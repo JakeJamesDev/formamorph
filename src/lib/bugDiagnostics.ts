@@ -1,12 +1,24 @@
 import { APP_VERSION } from '@/lib/version';
 import type { BugDiagnostics } from '@/types';
+import { i18n } from '@/i18n/instance';
 
-/** Labels for the diagnostics panel, so the reporter reads what is being sent rather than raw keys. */
+/** Labels of the diagnostics lines a report carries. Staff read them, so they stay fixed English. */
+/* eslint-disable no-restricted-syntax -- report labels staff read; the account site imports this file, so no fixedEnglish */
 export const DIAGNOSTIC_LABELS: Record<keyof BugDiagnostics, string> = {
   version: 'Version',
   platform: 'Platform',
   system: 'System',
 };
+/* eslint-enable no-restricted-syntax */
+
+/** A diagnostics line's label as the reporter reads it in the panel, in the UI Language. */
+export function diagnosticLabel(key: keyof BugDiagnostics): string {
+  switch (key) {
+    case 'version': return i18n.t(($) => $.shared.bugDiagnostics.labels.version);
+    case 'platform': return i18n.t(($) => $.shared.bugDiagnostics.labels.platform);
+    case 'system': return i18n.t(($) => $.shared.bugDiagnostics.labels.system);
+  }
+}
 
 /**
  * Reduce a user-agent string to the OS and browser worth reporting.
@@ -18,6 +30,7 @@ export const DIAGNOSTIC_LABELS: Record<keyof BugDiagnostics, string> = {
  * @param userAgent - `navigator.userAgent`
  * @returns Something like `Windows · Chrome 131`, or `Unknown` when neither is recognizable
  */
+/* eslint-disable i18next/no-literal-string -- OS and browser product names a report sends to staff, fixed English */
 export function summarizeUserAgent(userAgent: string): string {
   const ua = userAgent || '';
 
@@ -49,6 +62,7 @@ export function summarizeUserAgent(userAgent: string): string {
   const parts = [os, browser].filter(Boolean);
   return parts.length ? parts.join(' · ') : 'Unknown';
 }
+/* eslint-enable i18next/no-literal-string */
 
 /**
  * What the client reports about itself with a bug.
@@ -64,6 +78,7 @@ export function collectDiagnostics(): BugDiagnostics {
 
   return {
     version: APP_VERSION,
+    // eslint-disable-next-line i18next/no-literal-string -- diagnostics report text staff read; the site imports this file, so no fixedEnglish
     platform: desktop ? 'Desktop' : 'Browser',
     system: summarizeUserAgent(typeof navigator === 'undefined' ? '' : navigator.userAgent),
   };

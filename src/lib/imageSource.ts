@@ -6,6 +6,7 @@
  * prefix rather than from a companion field, so no stored shape changes and a world written before this
  * feature stays byte-identical.
  */
+import { i18n } from '@/i18n/instance';
 import { optimizeImageDataUrl, type ImageCap } from './imageOptim';
 import { imageHost } from './imageBytes';
 import { atCaller } from './callerStack';
@@ -13,6 +14,9 @@ import { atCaller } from './callerStack';
 // Re-exported so callers have one import for "anything about where an image comes from"; the predicates
 // themselves live in the DOM-free leaf so the optimize pipeline can use them too.
 export { isRemoteImage, imageHost } from './imageBytes';
+
+/** The error a link box shows for text that isn't an http(s) link. Here, not in `imageBytes`, which workers load. */
+export const webLinkError = (): string => i18n.t(($) => $.game.imageSource.notWebLink);
 
 /**
  * Download a remote image and return it as an optimized data URL.
@@ -46,7 +50,7 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onloadend = () => resolve(reader.result as string);
-    reader.onerror = () => reject(atCaller(origin, reader.error, 'Could not read the downloaded image.'));
+    reader.onerror = () => reject(atCaller(origin, reader.error, i18n.t(($) => $.game.imageSource.couldNotReadDownloaded)));
     reader.readAsDataURL(blob);
   });
 }

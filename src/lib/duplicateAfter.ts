@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { remintPlaceholdersDeep } from '@/lib/placeholders';
 import { randomUUID } from '@/lib/uuid';
 
@@ -16,5 +17,5 @@ export function duplicateAfter<T extends { id: string }>(
 /** A named world item's duplicate: new id, " (Copy)" name, and fresh Unique-chip rolls in every string. */
 export function copyWithFreshRolls<T extends { id: string; name: string }>(source: T): T {
   const copy = remintPlaceholdersDeep(structuredClone(source));
-  return { ...copy, id: randomUUID(), name: `${copy.name} (Copy)` };
+  return { ...copy, id: randomUUID(), name: i18n.t(($) => $.game.duplicateAfter.copyName, { name: copy.name }) };
 }

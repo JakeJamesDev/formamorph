@@ -30,6 +30,7 @@ export function carryMap(
 }
 
 /** The routine fields of an entity with a kind. */
+// eslint-disable-next-line no-restricted-syntax -- an entity field name
 export const ROUTINE_FIELDS = ["routines"] as const;
 export type RoutineFields = Pick<Entity, (typeof ROUTINE_FIELDS)[number]>;
 

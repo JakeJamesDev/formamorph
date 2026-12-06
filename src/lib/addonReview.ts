@@ -6,6 +6,7 @@
  * the row selected; it never reorders the list.
  */
 
+import { i18n } from '@/i18n/instance';
 import { parseServerDate } from '@/lib/serverDate';
 import { kindOf, KIND_LABELS } from '@/lib/catalogKinds';
 import { listingId, type AddonRow } from '@/lib/worldDependencies';
@@ -13,29 +14,29 @@ import type { ReviewState } from '@/lib/compatibleWorlds';
 
 /** The three-way control, left to right. Unreviewed is centered between the two decisions. */
 export const REVIEW_CHOICES = [
-  { value: 'approved', label: 'Approved' },
-  { value: 'unreviewed', label: 'Unreviewed' },
-  { value: 'declined', label: 'Declined' },
+  { value: 'approved', get label() { return i18n.t(($) => $.shared.addonReview.approved); } },
+  { value: 'unreviewed', get label() { return i18n.t(($) => $.shared.addonReview.unreviewed); } },
+  { value: 'declined', get label() { return i18n.t(($) => $.shared.addonReview.declined); } },
 ] as const satisfies readonly { value: ReviewState; label: string }[];
 
 /** What Show offers. `attention` is the default: unreviewed rows and changed rows. */
 export const SHOW_FILTERS = [
-  { value: 'attention', label: 'Needs Attention' },
-  { value: 'all', label: 'Everything' },
-  { value: 'approved', label: 'Approved' },
-  { value: 'unreviewed', label: 'Unreviewed' },
-  { value: 'declined', label: 'Declined' },
+  { value: 'attention', get label() { return i18n.t(($) => $.shared.addonReview.needsAttention); } },
+  { value: 'all', get label() { return i18n.t(($) => $.shared.addonReview.everything); } },
+  { value: 'approved', get label() { return i18n.t(($) => $.shared.addonReview.approved); } },
+  { value: 'unreviewed', get label() { return i18n.t(($) => $.shared.addonReview.unreviewed); } },
+  { value: 'declined', get label() { return i18n.t(($) => $.shared.addonReview.declined); } },
 ] as const;
 
 export type ShowFilter = (typeof SHOW_FILTERS)[number]['value'];
 
 /** What Sort offers. `oldestWaiting` is the default: the longest-waiting offer first. */
 export const SORT_ORDERS = [
-  { value: 'oldestWaiting', label: 'Oldest Waiting' },
-  { value: 'newestWaiting', label: 'Newest Waiting' },
-  { value: 'recentlyUpdated', label: 'Recently Updated' },
-  { value: 'name', label: 'Name' },
-  { value: 'author', label: 'Author' },
+  { value: 'oldestWaiting', get label() { return i18n.t(($) => $.shared.addonReview.oldestWaiting); } },
+  { value: 'newestWaiting', get label() { return i18n.t(($) => $.shared.addonReview.newestWaiting); } },
+  { value: 'recentlyUpdated', get label() { return i18n.t(($) => $.shared.addonReview.recentlyUpdated); } },
+  { value: 'name', get label() { return i18n.t(($) => $.shared.addonReview.name); } },
+  { value: 'author', get label() { return i18n.t(($) => $.shared.addonReview.author); } },
 ] as const;
 
 export type SortOrder = (typeof SORT_ORDERS)[number]['value'];
@@ -103,8 +104,8 @@ export function reviewRows(addons: readonly AddonRow[], pending: PendingReviews 
     const updated = Boolean(addon.updatedSinceReview);
     return {
       id,
-      name: addon.name || 'Untitled',
-      author: addon.author?.username || 'Another author',
+      name: addon.name || i18n.t(($) => $.shared.addonReview.untitled),
+      author: addon.author?.username || i18n.t(($) => $.shared.addonReview.anotherAuthor),
       kindLabel: KIND_LABELS[kindOf(addon)].one,
       saved,
       state: staged ?? saved,
@@ -198,11 +199,9 @@ const DAY_MS = 86_400_000;
  */
 export function durationLabel(ms: number): string {
   const days = Math.floor(Math.max(ms, 0) / DAY_MS);
-  if (days < 1) return 'less than a day';
-  if (days === 1) return '1 day';
-  if (days < 30) return `${days} days`;
-  const months = Math.round(days / 30);
-  return months === 1 ? '1 month' : `${months} months`;
+  if (days < 1) return i18n.t(($) => $.shared.addonReview.lessThanADay);
+  if (days < 30) return i18n.t(($) => $.shared.addonReview.days, { count: days });
+  return i18n.t(($) => $.shared.addonReview.months, { count: Math.round(days / 30) });
 }
 
 /**
@@ -215,5 +214,7 @@ export function durationLabel(ms: number): string {
 export function waitingLabel(row: ReviewRow, now: number): string {
   if (!row.waitingSince) return '';
   const span = durationLabel(now - row.waitingSince);
-  return row.needsAttention ? `Waiting ${span}` : `Reviewed ${span} ago`;
+  return row.needsAttention
+    ? i18n.t(($) => $.shared.addonReview.waiting, { span })
+    : i18n.t(($) => $.shared.addonReview.reviewedAgo, { span });
 }

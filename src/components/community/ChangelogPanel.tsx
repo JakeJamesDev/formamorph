@@ -19,7 +19,7 @@ import {
   type ChangelogEntry,
 } from "@/lib/listingChangelog";
 import {
-  HELD_CHANGE_TOAST, changelogCountAfter, withHeldCreate, type HeldChangelogEntry, type PendingUpdate,
+  heldChangeToast, changelogCountAfter, withHeldCreate, type HeldChangelogEntry, type PendingUpdate,
 } from "@/lib/listingModeration";
 
 interface ChangelogPanelProps {
@@ -69,7 +69,7 @@ export function ChangelogPanel({
   // A held write leaves the live entries as they are: the server answers the pending update instead.
   const heldWrite = (update: PendingUpdate, entryId: string) => {
     onPendingUpdateChange?.(update);
-    if (!heldIds.has(entryId)) toast.info(HELD_CHANGE_TOAST);
+    if (!heldIds.has(entryId)) toast.info(heldChangeToast());
   };
 
   // Thrown rather than caught: the popup keeps the draft on screen and shows the refusal beside the field.

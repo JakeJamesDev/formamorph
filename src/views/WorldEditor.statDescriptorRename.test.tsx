@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach, onTestFinished } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { asMobile, benchEditorWorld, openEditorTab, renderWorldEditorBench } from '@/test/worldEditorBench';
-import { NEW_STAT_NAME } from '@/lib/blankWorld';
 import type { Stat } from '@/types';
 
 /**
@@ -37,7 +36,7 @@ const addStat = async () => {
   // The rail or, on mobile, the Sections bar; either one may still be mounting.
   await waitFor(() => openEditorTab(/Stats/));
   fireEvent.click(await screen.findByRole('button', { name: 'Add to Stats' }));
-  await waitFor(() => expect(screen.getByRole('textbox', { name: 'Name' })).toHaveTextContent(NEW_STAT_NAME));
+  await waitFor(() => expect(screen.getByRole('textbox', { name: 'Name' })).toHaveTextContent('New Stat'));
 };
 
 /** Select the whole name in its field, the way select-all does, so the next key replaces it. Under jsdom a
@@ -114,7 +113,7 @@ describe('World Editor — default descriptors follow a stat rename', () => {
     // The name is the first hit; the descriptors carry the same words and sit behind it. One Replace
     // rewrites the name alone, so what the descriptors become is the rule's doing.
     await openReplace();
-    fireEvent.change(screen.getByLabelText('Find'), { target: { value: NEW_STAT_NAME } });
+    fireEvent.change(screen.getByLabelText('Find'), { target: { value: 'New Stat' } });
     await waitFor(() => expect(screen.getByText(/^1 \/ 4$/)).toBeInTheDocument());
     fireEvent.change(screen.getByRole('textbox', { name: 'Replace with' }), { target: { value: 'Sea Change' } });
     fireEvent.click(screen.getByRole('button', { name: 'Replace' }));

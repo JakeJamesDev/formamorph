@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  CATEGORY_OPTIONS, DEFAULT_CATEGORY, FEEDBACK_STATUS_STYLES, FEEDBACK_TYPE_LABELS, FILTERED_EMPTY_LABELS,
+  CATEGORY_OPTIONS, DEFAULT_CATEGORY, FEEDBACK_BOARD_PROMPT_NAMES, FEEDBACK_STATUS_STYLES, FEEDBACK_TYPE_LABELS, FILTERED_EMPTY_LABELS,
   SCOPE_LABELS, SEARCH_LABELS, SET_STATUS_OPTIONS, STATUS_OPTIONS, UNRESOLVED_LABELS, UNRESOLVED_STATUSES,
   staffFilterDefaults, statusStyle, userFilterDefaults,
 } from './feedbackPresentation';
@@ -80,5 +80,13 @@ describe('the release statuses', () => {
 
     expect(style).toEqual({ label: 'Needs Triage', badge: FEEDBACK_STATUS_STYLES.closed.badge, dot: FEEDBACK_STATUS_STYLES.closed.dot });
     expect(statusStyle('planned')).toBe(FEEDBACK_STATUS_STYLES.planned);
+  });
+});
+
+describe('the board names the help prompt reads', () => {
+  it('equal the screen names in English', () => {
+    for (const type of ['bug', 'suggestion', 'question'] as const) {
+      expect(FEEDBACK_BOARD_PROMPT_NAMES[type]).toBe(FEEDBACK_TYPE_LABELS[type].many);
+    }
   });
 });

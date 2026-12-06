@@ -24,6 +24,7 @@ export interface TimedConversionWorld {
 function effectOf(entry: TimedItemEffect, items: ReadonlyMap<string, Item>, effects: ReadonlyMap<string, Effect>): string {
   const found = (items.get(entry.itemId)?.modifiers ?? []).flatMap((row) => (row.kind === 'effect' ? [effects.get(row.effectId)] : []))
     .find((effect) => effect && effect.modifiers.some((row) => row.kind === entry.row && row.id === entry.rowId));
+  // eslint-disable-next-line i18next/no-literal-string -- an Effect id no Effect has
   return found?.id ?? `${entry.itemId}:gone`;
 }
 
@@ -78,6 +79,7 @@ export function convertTimedRows(state: GameState, world: TimedConversionWorld, 
   }
   for (const [key, entry] of Object.entries(legacy?.applied ?? {})) {
     if (!held(entry.ownerId)) continue;
+    // eslint-disable-next-line i18next/no-literal-string -- a ledger key prefix
     const instanceId = key.slice(`equipped:${entry.ownerId}:`.length);
     const source: HeldItemSource = entry.timing === 'equipped'
       ? { itemId: entry.itemId, when: 'equipped', instanceId }

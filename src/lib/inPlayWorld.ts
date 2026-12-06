@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { ancestors, parentLookup } from '@/lib/ancestors';
 import type { OpeningKey } from './drawnOpening';
 import { customPersonaEntity } from '@/lib/blueprints';
@@ -15,8 +16,8 @@ import type {
 /** What the player reads on a locked location: the author's Locked text, still to resolve, or the lock line. */
 export type LockLine = { text: string } | { line: string };
 
-/** The line of a lock with nothing left to show. */
-export const LOCKED_LINE: LockLine = { line: 'Locked' };
+/** The line of a lock with nothing left to show, in the UI Language. */
+export const lockedLine = (): LockLine => ({ line: i18n.t(($) => $.game.inPlayWorld.locked) });
 
 /** A lock line as plain text. */
 export const lockLinePlain = (line: LockLine, resolveText: (text: string) => string): string =>
@@ -119,7 +120,7 @@ type StartWorld = {
 export function startGateInput(
   world: StartWorld, playedEntityId: string | null, optionValues?: WorldOptionValues, picks?: GateActive, library: readonly Entity[] = [],
 ): GateInput {
-  const source = library.some((e) => e.id === playedEntityId) ? 'library' : 'world';
+  const source: Exclude<PersonaRef['source'], 'none'> = library.some((e) => e.id === playedEntityId) ? 'library' : 'world';
   const persona: PersonaRef = playedEntityId ? { source, entityId: playedEntityId } : { source: 'none' };
   const traits = world.traits ?? [];
   const traitGroups = world.traitGroups ?? [];
@@ -190,7 +191,7 @@ export function inPlayWorldFrom(source: InPlaySource, verdicts: GateVerdicts, pl
     if (!nearest) return null;
     const text = lockedTextOf(locationById.get(id)) ?? lockedTextOf(locationById.get(nearest));
     const line = gateLine(lockRoots.get(nearest));
-    return text ? { text } : line ? { line } : LOCKED_LINE;
+    return text ? { text } : line ? { line } : lockedLine();
   };
   return {
     entities: kept(runningEntities, isEntityOnstage),

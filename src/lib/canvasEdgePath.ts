@@ -7,6 +7,8 @@
  * about it, and every arrow keeps its dashed-or-solid weight, its arrowhead and its label in all three.
  */
 
+import { i18n } from '@/i18n/instance';
+
 /** A box in flow coordinates. */
 export interface EdgeRect { x: number; y: number; width: number; height: number }
 
@@ -17,9 +19,9 @@ export type ConnectionStyle = 'straight' | 'bezier' | 'elbow';
 
 /** The choice as the author is offered it, in the order it reads. */
 export const CONNECTION_STYLES: { value: ConnectionStyle; label: string }[] = [
-  { value: 'straight', label: 'Straight Connections' },
-  { value: 'bezier', label: 'Curved Connections' },
-  { value: 'elbow', label: 'Elbow Connections' },
+  { value: 'straight', get label() { return i18n.t(($) => $.game.canvasEdgePath.straight); } },
+  { value: 'bezier', get label() { return i18n.t(($) => $.game.canvasEdgePath.bezier); } },
+  { value: 'elbow', get label() { return i18n.t(($) => $.game.canvasEdgePath.elbow); } },
 ];
 
 /** Whether a stored or incoming name is one of the shapes on offer. */
@@ -109,9 +111,11 @@ const OUTER_LABEL_GAP = 4;
  */
 export function labelTransform(geometry: EdgeGeometry, { outer }: { outer: boolean }): string {
   const { labelAt, side } = geometry;
+  // eslint-disable-next-line i18next/no-literal-string -- a CSS transform
   if (!outer) return `translate(-50%, -50%) translate(${labelAt.x}px, ${labelAt.y - 10}px)`;
   const x = round(labelAt.x + side.x * OUTER_LABEL_GAP);
   const y = round(labelAt.y + side.y * OUTER_LABEL_GAP);
+  // eslint-disable-next-line i18next/no-literal-string -- a CSS transform
   return `translate(${x}px, ${y}px) translate(${round(-50 + side.x * 50)}%, ${round(-50 + side.y * 50)}%)`;
 }
 

@@ -118,6 +118,7 @@ export function promptCompatibleRows(
 /** The world listing ids this publish offers the component for. An unlisted component offers none: it is
  *  reachable only through a world that requires it, so it can never be an add-on. */
 export function offeredWorldIds(
+  // eslint-disable-next-line no-restricted-syntax -- visibility id, typed by its union
   rows: readonly CompatibleWorldRow[], visibility: 'public' | 'unlisted' = 'public',
 ): string[] {
   if (visibility === 'unlisted') return [];

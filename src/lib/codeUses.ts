@@ -8,6 +8,7 @@ import {
 } from './statCodeTargets';
 import { linkRowId } from './traitTree';
 import type { ScriptTiming } from '@/types';
+import { i18n } from '@/i18n/instance';
 
 /** One box and line that uses the item. */
 export interface CodeUse {
@@ -42,7 +43,7 @@ export interface CodeUse {
 const lineAt = (code: string, at: number) => code.slice(0, at).split('\n').length;
 
 /** What a world script's rows and offers call its owner. */
-export const WORLD_SCRIPT_OWNER = 'World';
+export const worldScriptOwner = (): string => i18n.t(($) => $.game.codeUses.worldScriptOwner);
 
 /** The row the World Editor selects for a box: a Link's root row carries the Link's id, and a row below it
  *  the Link's row id for the item. */
@@ -86,7 +87,7 @@ export function boxUses(owners: CodeOwners, box: UseBox, offsets: readonly numbe
   }
   if (isWorldScriptBox(box)) {
     return lines.map((line) => ({
-      entityId: null, rowId: box.id, world: true as const, timing: box.timing, scriptId: box.id, name: WORLD_SCRIPT_OWNER, line, noOwners: false,
+      entityId: null, rowId: box.id, world: true as const, timing: box.timing, scriptId: box.id, name: worldScriptOwner(), line, noOwners: false,
     }));
   }
   const entity = box.entity ? owners.codeName(box.entity.name) : undefined;

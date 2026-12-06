@@ -1,3 +1,5 @@
+import { i18n } from '@/i18n/instance';
+
 /** Insert-menu contents for `CodeArea`. Kept out of the component file so the constants can be imported
  *  without dragging a component along, and so fast refresh stays whole. */
 
@@ -24,10 +26,12 @@ export function snippetSelection(snippet: InsertSnippet): InsertSelection | unde
 
 /** The slot forms a template may declare. Only offered in the template editor — a stat's own code has no
  *  slots to fill, so the menu would only ever generate something the sandbox chokes on. */
+/* eslint-disable no-restricted-syntax -- each `text` and `select` is slot syntax, code the author edits */
 export const SLOT_SNIPPETS: InsertSnippet[] = [
-  { label: 'Stat picker', text: '{{name:stat}}', select: 'name' },
-  { label: 'Number', text: '{{name:number=0}}', select: 'name' },
-  { label: 'Time of Day picker', text: '{{name:daypart=night}}', select: 'name' },
-  { label: 'Choice', text: '{{name:choice(a|b)=a}}', select: 'name' },
-  { label: 'Free text', text: '{{name:text}}', select: 'name' },
+  { get label() { return i18n.t(($) => $.game.codeSnippets.statPicker); }, text: '{{name:stat}}', select: 'name' },
+  { get label() { return i18n.t(($) => $.game.codeSnippets.number); }, text: '{{name:number=0}}', select: 'name' },
+  { get label() { return i18n.t(($) => $.game.codeSnippets.daypartPicker); }, text: '{{name:daypart=night}}', select: 'name' },
+  { get label() { return i18n.t(($) => $.game.codeSnippets.choice); }, text: '{{name:choice(a|b)=a}}', select: 'name' },
+  { get label() { return i18n.t(($) => $.game.codeSnippets.freeText); }, text: '{{name:text}}', select: 'name' },
 ];
+/* eslint-enable no-restricted-syntax */

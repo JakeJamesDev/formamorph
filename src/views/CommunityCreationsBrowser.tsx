@@ -100,7 +100,7 @@ import { SurfaceLayer } from "@/components/ui/surface";
 import { APP_COMMUNITY_CAPABILITIES, type CommunityBrowserCapabilities } from '@/lib/communityBrowserCapabilities';
 import { API_BASE_URL } from '@/lib/apiBase';
 import WorldStorageService, { AnonymousLikeRefused } from '../services/WorldStorageService';
-import { ADDRESS_CAP_REACHED, readerKey, refusalAnswer, setShellOffersGuestLikes } from '@/lib/anonymousLikes';
+import { addressCapReached, readerKey, refusalAnswer, setShellOffersGuestLikes } from '@/lib/anonymousLikes';
 import AuthService from '../services/AuthService';
 import { getDownloadState, type DownloadState } from '@/lib/downloadState';
 import { type WorldRecord } from "@/components/WorldDetails";
@@ -926,7 +926,7 @@ const CommunityCreationsBrowser = ({
         case 'cap':
           toast.info(
             <div className="flex flex-col items-start gap-2">
-              <span>{ADDRESS_CAP_REACHED} {i18n.t(($) => $.shared.community.browser.logInToAddYours)}</span>
+              <span>{addressCapReached()} {i18n.t(($) => $.shared.community.browser.logInToAddYours)}</span>
               {onGuestLike && (
                 <Button size="sm" variant="secondary" onClick={() => onGuestLike(world)}>
                   {i18n.t(($) => $.shared.community.browser.login)}

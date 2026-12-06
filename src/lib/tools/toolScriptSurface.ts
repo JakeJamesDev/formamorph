@@ -84,6 +84,7 @@ export function toolScriptSurface(params: readonly ToolParam[]): CodeSurface {
   });
   return {
     ...WORLD_SCRIPT_SURFACE,
+    kind: 'tool',
     // eslint-disable-next-line i18next/no-literal-string -- a noun the code checker puts in its own sentence; its owner turns it into a kind
     label: 'a Tool script',
     /* eslint-disable i18next/no-literal-string -- script names and access ids */

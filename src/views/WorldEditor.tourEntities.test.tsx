@@ -4,7 +4,6 @@ import { benchEditorWorld, renderWorldEditorBench } from '@/test/worldEditorBenc
 import { AUTHORING_TOUR_SAVE_NOTE_ID, markTutorialSeen, resetTutorials } from '@/lib/tutorials';
 import { reloadTourProgress, writeTourRecord } from '@/lib/authoringTour/progress';
 import { TOUR_STEPS, replayTourSteps } from '@/lib/authoringTour/steps';
-import { NEW_ENTITY_NAME } from '@/lib/blankWorld';
 import WorldStorageService from '../services/WorldStorageService';
 import type { World } from '@/types';
 import { withFirstStarts } from '@/lib/entityKind';
@@ -185,7 +184,7 @@ describe('Authoring Tour — Entities steps', () => {
     await waitFor(() => expect(noteButton('Next')).toBeEnabled());
     await next();
     const added = () => ctx().entities.find((e) => e.id !== 'resident')!;
-    expect(added().name).toBe(NEW_ENTITY_NAME);
+    expect(added().name).toBe('New Entity');
     expect(noteButton('Next')).toBeDisabled();
 
     ctx().updateEntity({ ...added(), name: 'Old Tam' });

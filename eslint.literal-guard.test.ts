@@ -102,6 +102,14 @@ describe('the literal guard in a covered file', () => {
     expect(lint(code, PILOT)).toEqual([]);
   });
 
+  it('reads a long base64 value in linear time', () => {
+    // A key pattern that can split a run of letters many ways takes seconds here, doubling with each letter.
+    const base64 = `d09G${'A'.repeat(40)}+/=${'AAAACYAAAAUC+/='.repeat(100)}`;
+    const start = performance.now();
+    expect(lint(`export const font = '${base64}';\n`, PILOT)).toContain(GUARD);
+    expect(performance.now() - start).toBeLessThan(2000);
+  }, 60_000);
+
   it('passes a value its union type names, with type info', () => {
     // A one-file project, so the row skips the whole-repo project load.
     const file = 'scripts/fixtures/literalGuard/kind.ts';
@@ -290,6 +298,14 @@ describe('the literal guard outside the covered files', () => {
     'src/lib/turnPipeline/turnLandingFakePort.ts',
     'src/lib/turnPipeline/scriptLandingFakePort.ts',
     'src/lib/surface/surfaceReportChecks.ts',
+    'src/lib/auditPresentation.ts',
+    'src/lib/adminEvents.ts',
+    'src/lib/helpTopics.ts',
+    'src/lib/characterCandidates.ts',
+    'src/lib/locationContext.ts',
+    'src/lib/componentTypeDecisions.ts',
+    'src/lib/accountAge.ts',
+    'src/lib/bridgeDescription.ts',
   ])('exempts %s with every line on', (file) => {
     expect(existsSync(file), file).toBe(true);
     expect(covered(file, withOn(...LITERAL_GUARD_AREAS.map((area) => area.ticket)))).toBe(false);

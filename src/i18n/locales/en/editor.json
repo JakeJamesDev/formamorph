@@ -3563,5 +3563,287 @@
       "converted_one": "Converted {{count, number}} image to WebP.",
       "converted_other": "Converted {{count, number}} images to WebP."
     }
+  },
+  "editorMode": {
+    "descriptions": {
+      "simple": "Just the essentials",
+      "advanced": "Every tool and field"
+    },
+    "hiddenNotice": {
+      "label": "This world uses advanced features",
+      "tip": "This world uses advanced features. Switch to Advanced to see them."
+    }
+  },
+  "entityPresenceCopy": {
+    "knownIn": {
+      "nearby": "Nearby",
+      "nowhere": "Nowhere",
+      "picked": "Picked Locations"
+    },
+    "knownInInfo": "Sets where the AI gets this entity’s summary while it’s somewhere else\n\n- **Nearby:** At locations Nearby to where it is\n- **Nowhere:** At no other location\n- **Picked Locations:** Anywhere inside the locations you pick",
+    "pickModeHelp": {
+      "locations": "Click a location to add it or remove it",
+      "knownIn": "Click a location to pick it and every location inside it"
+    },
+    "pickedInFullScreenHelp": "Pick its locations in full screen",
+    "routineMapHelp": "Select a row to see only its locations"
+  },
+  "editorHistoryLabels": {
+    "withName": "{{action}} {{name}}",
+    "withField": "{{label}}: {{field}}",
+    "editWorld": "Edit World",
+    "entry": {
+      "add": "Add Entry",
+      "edit": "Edit Entry",
+      "remove": "Remove Entry"
+    },
+    "actions": {
+      "stats": {
+        "add": "Add Stat",
+        "edit": "Edit Stat",
+        "remove": "Remove Stat",
+        "editMany": "Edit Stats",
+        "reorder": "Reorder Stats"
+      },
+      "statGroups": {
+        "add": "Add Stat Group",
+        "edit": "Edit Stat Group",
+        "remove": "Remove Stat Group",
+        "editMany": "Edit Stat Groups",
+        "reorder": "Reorder Stat Groups"
+      },
+      "locations": {
+        "add": "Add Location",
+        "edit": "Edit Location",
+        "remove": "Remove Location",
+        "editMany": "Edit Locations",
+        "reorder": "Reorder Locations"
+      },
+      "connections": {
+        "add": "Add Connection",
+        "edit": "Edit Connection",
+        "remove": "Remove Connection",
+        "editMany": "Edit Connections",
+        "reorder": "Reorder Connections"
+      },
+      "entities": {
+        "add": "Add Entity",
+        "edit": "Edit Entity",
+        "remove": "Remove Entity",
+        "editMany": "Edit Entities",
+        "reorder": "Reorder Entities"
+      },
+      "entityGroups": {
+        "add": "Add Entity Group",
+        "edit": "Edit Entity Group",
+        "remove": "Remove Entity Group",
+        "editMany": "Edit Entity Groups",
+        "reorder": "Reorder Entity Groups"
+      },
+      "traits": {
+        "add": "Add Trait",
+        "edit": "Edit Trait",
+        "remove": "Remove Trait",
+        "editMany": "Edit Traits",
+        "reorder": "Reorder Traits"
+      },
+      "traitGroups": {
+        "add": "Add Trait Group",
+        "edit": "Edit Trait Group",
+        "remove": "Remove Trait Group",
+        "editMany": "Edit Trait Groups",
+        "reorder": "Reorder Trait Groups"
+      },
+      "statUpdates": {
+        "add": "Add Stat Update",
+        "edit": "Edit Stat Update",
+        "remove": "Remove Stat Update",
+        "editMany": "Edit Stat Updates",
+        "reorder": "Reorder Stat Updates"
+      },
+      "dictionaries": {
+        "add": "Add Dictionary",
+        "edit": "Edit Dictionary",
+        "remove": "Remove Dictionary",
+        "editMany": "Edit Dictionaries",
+        "reorder": "Reorder Dictionaries"
+      },
+      "placeholders": {
+        "add": "Add Placeholder",
+        "edit": "Edit Placeholder",
+        "remove": "Remove Placeholder",
+        "editMany": "Edit Placeholders",
+        "reorder": "Reorder Placeholders"
+      },
+      "placeholderGroups": {
+        "add": "Add Placeholder Group",
+        "edit": "Edit Placeholder Group",
+        "remove": "Remove Placeholder Group",
+        "editMany": "Edit Placeholder Groups",
+        "reorder": "Reorder Placeholder Groups"
+      },
+      "scripts": {
+        "add": "Add Script",
+        "edit": "Edit Script",
+        "remove": "Remove Script",
+        "editMany": "Edit Scripts",
+        "reorder": "Reorder Scripts"
+      },
+      "tools": {
+        "add": "Add Tool",
+        "edit": "Edit Tool",
+        "remove": "Remove Tool",
+        "editMany": "Edit Tools",
+        "reorder": "Reorder Tools"
+      },
+      "items": {
+        "add": "Add Item",
+        "edit": "Edit Item",
+        "remove": "Remove Item",
+        "editMany": "Edit Items",
+        "reorder": "Reorder Items"
+      },
+      "itemGroups": {
+        "add": "Add Item Group",
+        "edit": "Edit Item Group",
+        "remove": "Remove Item Group",
+        "editMany": "Edit Item Groups",
+        "reorder": "Reorder Item Groups"
+      },
+      "slots": {
+        "add": "Add Slot",
+        "edit": "Edit Slot",
+        "remove": "Remove Slot",
+        "editMany": "Edit Slots",
+        "reorder": "Reorder Slots"
+      },
+      "bodies": {
+        "add": "Add Body",
+        "edit": "Edit Body",
+        "remove": "Remove Body",
+        "editMany": "Edit Bodies",
+        "reorder": "Reorder Bodies"
+      },
+      "placements": {
+        "add": "Add Placement",
+        "edit": "Edit Placement",
+        "remove": "Remove Placement",
+        "editMany": "Edit Placements",
+        "reorder": "Reorder Placements"
+      },
+      "currencies": {
+        "add": "Add Currency",
+        "edit": "Edit Currency",
+        "remove": "Remove Currency",
+        "editMany": "Edit Currencies",
+        "reorder": "Reorder Currencies"
+      },
+      "effects": {
+        "add": "Add Effect",
+        "edit": "Edit Effect",
+        "remove": "Remove Effect",
+        "editMany": "Edit Effects",
+        "reorder": "Reorder Effects"
+      },
+      "effectGroups": {
+        "add": "Add Effect Group",
+        "edit": "Edit Effect Group",
+        "remove": "Remove Effect Group",
+        "editMany": "Edit Effect Groups",
+        "reorder": "Reorder Effect Groups"
+      },
+      "options": {
+        "add": "Add World Option",
+        "edit": "Edit World Option",
+        "remove": "Remove World Option",
+        "editMany": "Edit World Options",
+        "reorder": "Reorder World Options"
+      }
+    },
+    "fields": {
+      "common": {
+        "name": "Name",
+        "description": "Description",
+        "playerDescription": "Player-Facing Description",
+        "aiDescription": "AI-Facing Description",
+        "aiSummary": "AI-Facing Summary",
+        "aiVisible": "Show Heading to AI",
+        "imageTags": "Image Tags",
+        "placeholderPins": "Placeholder Pins",
+        "openings": "Openings",
+        "enabledWhen": "Enabled",
+        "unlockedWhen": "Unlocked",
+        "lockedText": "Locked Text"
+      },
+      "worldOverview": {
+        "name": "World Name",
+        "author": "Author",
+        "tags": "Tags",
+        "thumbnail": "Thumbnail",
+        "bgm": "Background Music",
+        "systemPrompt": "System Prompt",
+        "vrmStore": "Avatars",
+        "readme": "Readme",
+        "introReadme": "Intro Readme",
+        "promptOverrides": "Prompt Overrides",
+        "openingWeights": "Opening Weights",
+        "startPersona": "Starting Persona",
+        "mapBackground": "Map Background"
+      },
+      "stats": {
+        "type": "Type",
+        "min": "Min",
+        "max": "Max",
+        "value": "Base Value",
+        "starting": "Base Value",
+        "regen": "Regen",
+        "regenUnit": "Regen",
+        "descriptors": "Stat Descriptors",
+        "morphBindings": "Sliders",
+        "colorBindings": "Colors",
+        "scripts": "Scripts"
+      },
+      "locations": {
+        "images": "Background Image",
+        "ambientSound": "Ambient Sound",
+        "isStarting": "Starting Location",
+        "canvasPosition": "Position"
+      },
+      "traits": {
+        "morphPins": "Sliders",
+        "colorPins": "Colors"
+      },
+      "connections": {
+        "aToB": "Travel Hint",
+        "bToA": "Travel Hint"
+      },
+      "entities": {
+        "vrmPick": "Avatar"
+      },
+      "statUpdates": {
+        "prompt": "Prompt",
+        "stats": "Stats"
+      },
+      "dictionaries": {
+        "key": "Trigger Keywords",
+        "value": "Value",
+        "matchWholeWords": "Whole Words",
+        "caseSensitive": "Case-Sensitive",
+        "constant": "Always Inject",
+        "useRegex": "Regex",
+        "recursive": "Recursive",
+        "scanDepth": "Scan Depth",
+        "secondaryKeys": "Secondary Keywords",
+        "secondaryAll": "Require All",
+        "secondaryExclude": "Exclude"
+      },
+      "placeholders": {
+        "values": "Values",
+        "weights": "Weights"
+      },
+      "items": {
+        "currencyId": "Currency"
+      }
+    }
   }
 }

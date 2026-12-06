@@ -3,11 +3,13 @@ import type { ConnectionStyle } from './canvasEdgePath';
 import type { CanvasEdge } from './locationCanvas';
 import type { RoutineLine } from './canvasRoutine';
 
+/* eslint-disable no-restricted-syntax -- CSS colors */
 const ROUTINE_STROKE: Record<RoutineLine['tone'], string> = {
   stay: 'hsl(var(--routine-stay))',
   wander: 'hsl(var(--routine-wander))',
   patrol: 'hsl(var(--routine-patrol))',
 };
+/* eslint-enable no-restricted-syntax */
 
 /** A movement line of the Routine view: straight, full strength, in its action's color. */
 export function routineFlowEdge(line: RoutineLine): Edge {
@@ -17,6 +19,7 @@ export function routineFlowEdge(line: RoutineLine): Edge {
     source: line.source,
     target: line.target,
     type: 'floating',
+    // eslint-disable-next-line i18next/no-literal-string -- a connection style id
     data: { connectionStyle: 'straight', labelOuter: false, paired: false, tone: line.tone },
     selectable: false,
     focusable: false,
@@ -44,6 +47,7 @@ export function toFlowEdge(
   { selected = false, interactive = true }: { selected?: boolean; interactive?: boolean } = {},
 ): Edge {
   const implicit = edge.kind === 'implicit';
+  // eslint-disable-next-line i18next/no-literal-string -- CSS colors
   const color = implicit ? 'hsl(var(--muted-foreground))' : 'hsl(var(--primary))';
   const width = implicit ? 1.3 : edge.far ? 3 : 2;
   return {

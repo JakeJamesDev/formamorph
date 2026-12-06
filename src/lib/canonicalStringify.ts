@@ -35,6 +35,7 @@ export function canonicalStringify(value: unknown, cache: WeakMap<object, string
   let out: string;
   if (Array.isArray(value)) {
     // Order is data here — a list of entities is not a set — so only the elements are normalized.
+    // eslint-disable-next-line i18next/no-literal-string -- JSON syntax
     out = '[' + value.map((v) => canonicalStringify(v, cache) ?? 'null').join(',') + ']';
   } else {
     const parts: string[] = [];

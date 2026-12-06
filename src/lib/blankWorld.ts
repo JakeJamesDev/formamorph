@@ -1,18 +1,19 @@
 import { randomUUID } from '@/lib/uuid';
 import { defaultDescriptorBands } from '@/lib/statDescriptors';
 import type { Entity, GameLocation, Stat, Trait, World } from '@/types';
-import { firstRoutine } from '@/lib/entityKind';
+import { newFirstRoutine } from '@/lib/entityKind';
+import { i18n } from '@/i18n/instance';
 
-/** The name New World gives a world. */
-export const NEW_WORLD_NAME = 'New World';
+/** The name New World gives a world, in the UI Language at creation (Q8). */
+export const newWorldName = (): string => i18n.t(($) => $.game.blankWorld.newWorld);
 
 /** The world New World opens in the editor. It is not stored until the author saves it. */
 export function newBlankWorld(): World {
   return {
     id: `new-${randomUUID()}`,
     worldOverview: {
-      name: NEW_WORLD_NAME,
-      description: 'A blank world ready for editing',
+      name: newWorldName(),
+      description: i18n.t(($) => $.game.blankWorld.newWorldDescription),
       thumbnail: null,
       bgm: null,
       systemPrompt: '',
@@ -27,15 +28,15 @@ export function newBlankWorld(): World {
     entities: [],
     statUpdates: [], // This field is required by WorldStorageService
     // Seed one "Default" book so new worlds start with a dictionary (Foreground by default).
-    dictionaries: [{ id: randomUUID(), name: 'Default', enabled: true, entries: [] }],
+    dictionaries: [{ id: randomUUID(), name: i18n.t(($) => $.game.blankWorld.defaultDictionary), enabled: true, entries: [] }],
   };
 }
 
 /** The name the Locations tab's Add button gives a location. */
-export const NEW_LOCATION_NAME = 'New Location';
+export const newLocationName = (): string => i18n.t(($) => $.game.blankWorld.newLocation);
 
 /** A location as the editor's Add button makes it. */
-export function newLocation(id: string, name = NEW_LOCATION_NAME): GameLocation {
+export function newLocation(id: string, name = newLocationName()): GameLocation {
   return { id, name, playerDescription: '', aiDescription: '', aiSummary: '' };
 }
 
@@ -46,13 +47,13 @@ export function entityRootCount(world: Pick<World, 'entities' | 'entityGroups'>)
 }
 
 /** The name the Entities tab's Add button gives an entity. */
-export const NEW_ENTITY_NAME = 'New Entity';
+export const newEntityName = (): string => i18n.t(($) => $.game.blankWorld.newEntity);
 
 /** An entity as the editor's Add button makes it, placed `order`th among the ungrouped entities. */
-export function newEntity(id: string, order: number, name = NEW_ENTITY_NAME): Entity {
+export function newEntity(id: string, order: number, name = newEntityName()): Entity {
   return {
     id, name, playerDescription: '', aiDescription: '', aiSummary: '', type: '', groupId: null, order, kind: 'unique',
-    routines: [firstRoutine([], 'anywhere')],
+    routines: [newFirstRoutine([], 'anywhere')],
   };
 }
 
@@ -63,20 +64,20 @@ export function traitRootCount(world: Pick<World, 'traits' | 'traitGroups'>): nu
 }
 
 /** The name the Traits tab's Add button gives a trait. */
-export const NEW_TRAIT_NAME = 'New Trait';
+export const newTraitName = (): string => i18n.t(($) => $.game.blankWorld.newTrait);
 
 /** A trait as the editor's Add button makes it, placed `order`th at the trait tree's root. */
-export function newTrait(id: string, order: number, name = NEW_TRAIT_NAME): Trait {
+export function newTrait(id: string, order: number, name = newTraitName()): Trait {
   return {
     id, name, playerDescription: '', aiDescription: '', modifiers: [], groupId: null, isDefault: false, order,
   };
 }
 
 /** The name the Stats tab's Add button gives a stat. */
-export const NEW_STAT_NAME = 'New Stat';
+export const newStatName = (): string => i18n.t(($) => $.game.blankWorld.newStat);
 
 /** A stat as the editor's Add button makes it, before the world gives it its default descriptors. */
-export function newStat(id: string, name = NEW_STAT_NAME): Omit<Stat, 'descriptors'> {
+export function newStat(id: string, name = newStatName()): Omit<Stat, 'descriptors'> {
   return { id, name, type: 'number', description: '', min: 0, max: 100, value: 0, regen: 0 };
 }
 

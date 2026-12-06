@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { collectDiagnostics, formatDiagnostics } from './bugDiagnostics';
 /** An error whose message fits in a toast, plus the full text a user can copy when asking for help. */
 export class DetailedError extends Error {
@@ -7,6 +8,7 @@ export class DetailedError extends Error {
 
   constructor(message: string, details: string, status?: number) {
     super(message);
+    // eslint-disable-next-line i18next/no-literal-string -- the error class's name
     this.name = 'DetailedError';
     this.details = details;
     if (status !== undefined) this.status = status;
@@ -23,9 +25,12 @@ export type ToastText = string | { headline: string };
 
 const MAX_STACK_FRAMES = 10;
 const MAX_CAUSES = 5;
-const NO_REASON = 'No reason was given.';
+const noReason = (): string => i18n.t(($) => $.game.errorDetails.noReason);
 
-const field = (value: unknown, key: string): unknown =>
+/** The error fields the details read. */
+type ErrorField = 'details' | 'message' | 'cause' | 'errors';
+
+const field = (value: unknown, key: ErrorField): unknown =>
   typeof value === 'object' && value !== null ? (value as Record<string, unknown>)[key] : undefined;
 
 const ownDetails = (error: unknown): string => {
@@ -40,7 +45,7 @@ const ownMessage = (error: unknown): string => {
 
 function describe(value: unknown): string {
   if (value instanceof Error) return `${value.name}: ${value.message}`;
-  if (value === null || value === undefined) return NO_REASON;
+  if (value === null || value === undefined) return noReason();
   if (typeof value !== 'object') return String(value);
   try { return JSON.stringify(value); } catch { return String(value); }
 }
@@ -59,8 +64,10 @@ function chainLines(error: unknown): string[] {
   if (own) lines.push(own);
   const seen = new Set<unknown>([error]);
   for (let cause = field(error, 'cause'); cause !== undefined && !seen.has(cause); cause = field(cause, 'cause')) {
+    // eslint-disable-next-line i18next/no-literal-string -- Error Details field line staff read; the site imports this file, so no fixedEnglish
     if (seen.size > MAX_CAUSES) { lines.push('Caused by: …'); break; }
     seen.add(cause);
+    // eslint-disable-next-line i18next/no-literal-string -- Error Details field line staff read; the site imports this file, so no fixedEnglish
     lines.push(`Caused by: ${describe(cause)}`);
     const details = ownDetails(cause);
     if (details) lines.push(details);
@@ -73,9 +80,11 @@ function builtDetails(error: Error): string {
   // An AggregateError's failures each keep their own name and details.
   const failures = field(error, 'errors');
   if (Array.isArray(failures)) {
+    // eslint-disable-next-line i18next/no-literal-string -- Error Details field line staff read; the site imports this file, so no fixedEnglish
     failures.forEach((failure, i) => lines.push('', `Failure ${i + 1} of ${failures.length}:`, ...chainLines(failure)));
   }
   const frames = stackFrames(error);
+  // eslint-disable-next-line i18next/no-literal-string -- Error Details field line staff read; the site imports this file, so no fixedEnglish
   if (frames.length) lines.push('', 'Stack:', ...frames);
   return lines.join('\n');
 }
@@ -95,7 +104,7 @@ export function describeError(error: unknown, text: ToastText): ErrorDetails {
   const headline = typeof text === 'string' ? '' : text.headline;
   const fallback = typeof text === 'string' ? text : text.headline;
   // A failed result that carries only a string has no stack worth showing.
-  if (typeof error === 'string') return { message: headline || error || fallback, details: error || NO_REASON };
+  if (typeof error === 'string') return { message: headline || error || fallback, details: error || noReason() };
   const message = ownMessage(error);
   return { message: headline || message || fallback, details: detailsOf(error, headline && message) };
 }

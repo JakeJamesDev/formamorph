@@ -3,7 +3,7 @@ import { parseTurns } from './turnBanding';
 import { milestoneCandidates, agedMilestoneCandidates, resolveMilestoneKeep, type MemoryPinMap, type MilestoneSelection } from './milestoneMemory';
 import { applyMemoryOverrides, isRemoved, type MemoryOverrides } from './memoryOverrides';
 import { isMemoryDeleted, memoryRewrite } from './turnTextEdits';
-import { dayAndHour, daypart, formatStampPlain, hoursByPosition, type WorldCalendar } from './gameClock';
+import { dayAndHour, daypart, stampPlainLabel, hoursByPosition, type WorldCalendar } from './gameClock';
 import type { SandboxMemory } from './statCodeExecutor';
 
 /**
@@ -226,7 +226,7 @@ export function buildMemoryLedger(args: {
     // Same resolver the AI-facing stamp uses, so the two can't disagree. A turn with no measured delta
     // charges the flat hour, which keeps a history that straddles the setting monotonic.
     const hoursAt = hoursByPosition(rawTurns);
-    for (const row of rows) row.stamp = formatStampPlain(hoursAt(row.pos), clock.nowHours, clock.calendar);
+    for (const row of rows) row.stamp = stampPlainLabel(hoursAt(row.pos), clock.nowHours, clock.calendar);
   }
 
   const visible = rows.filter((r) => !r.deleted);

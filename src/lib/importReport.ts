@@ -1,3 +1,6 @@
+import { formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
+
 /** One card field an import dropped: its SillyTavern name and its text. */
 export interface DroppedField {
   field: string;
@@ -38,8 +41,8 @@ export function importReportNames(report: ImportReport): string[] {
   return [
     ...report.droppedFields.map(({ field }) => field),
     ...report.unappliedSettings,
-    ...(report.outletEntries.length ? ['outlet entries'] : []),
-    ...(report.skippedLorebook ? [`the lorebook “${report.skippedLorebook}”`] : []),
+    ...(report.outletEntries.length ? [i18n.t(($) => $.game.importReport.outletEntries)] : []),
+    ...(report.skippedLorebook ? [i18n.t(($) => $.game.importReport.lorebook, { name: report.skippedLorebook })] : []),
   ];
 }
 
@@ -47,9 +50,13 @@ export function importReportNames(report: ImportReport): string[] {
 export function importReportDetails(fileName: string, report: ImportReport): string {
   return [
     fileName,
-    ...(report.skippedLorebook ? [`Lorebook not imported: ${report.skippedLorebook}`] : []),
-    ...(report.unappliedSettings.length ? [`Settings that don't apply: ${report.unappliedSettings.join(', ')}`] : []),
-    ...(report.outletEntries.length ? [`Outlet entries, turned off: ${report.outletEntries.join(', ')}`] : []),
-    ...report.droppedFields.map(({ field, text }) => `Not imported, ${field}:\n${text}`),
+    ...(report.skippedLorebook ? [i18n.t(($) => $.game.importReport.lorebookNotImported, { name: report.skippedLorebook })] : []),
+    ...(report.unappliedSettings.length
+      ? [i18n.t(($) => $.game.importReport.settingsDontApply, { settings: formatList(report.unappliedSettings, 'unit') })]
+      : []),
+    ...(report.outletEntries.length
+      ? [i18n.t(($) => $.game.importReport.outletEntriesOff, { entries: formatList(report.outletEntries, 'unit') })]
+      : []),
+    ...report.droppedFields.map(({ field, text }) => `${i18n.t(($) => $.game.importReport.notImportedField, { field })}\n${text}`),
   ].join('\n');
 }

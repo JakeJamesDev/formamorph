@@ -1,7 +1,5 @@
 import type { SaveRecord } from '@/types';
-
-/** The fixed display name of the per-world autosave slot. */
-export const AUTOSAVE_NAME = 'Autosave';
+import { i18n } from '@/i18n/instance';
 
 /**
  * The id of the existing autosave slot for a world, or undefined if none yet. Matches by `worldId` when the
@@ -54,7 +52,7 @@ export function autosavesToTrim(
   return [...rest.slice(0, Math.max(0, rest.length - keep + 1)), ...replaced].map((s) => s.id);
 }
 
-/** An autosave's display name, by the turn it was taken after. */
+/** An autosave's display name, by the turn it was taken after, in the UI Language at creation (Q8). */
 export function autosaveName(turn: number | undefined): string {
-  return turn ? `${AUTOSAVE_NAME} · Turn ${turn}` : AUTOSAVE_NAME;
+  return turn ? i18n.t(($) => $.game.autosave.nameTurn, { turn }) : i18n.t(($) => $.game.autosave.name);
 }

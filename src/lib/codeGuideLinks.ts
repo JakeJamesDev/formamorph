@@ -6,12 +6,15 @@
 import type { DocTarget } from '@/lib/docs/docsLinks';
 
 /** A heading of the Scripts Reference. */
+// eslint-disable-next-line i18next/no-literal-string -- a Guide page id
 const scripts = (anchor: string): DocTarget => ({ page: 'Scripts-Reference', anchor });
 
 /** A heading of the Tools doc. */
+// eslint-disable-next-line i18next/no-literal-string -- a Guide page id
 const tools = (anchor: string): DocTarget => ({ page: 'Tools', anchor });
 
 /** The Scripts Reference heading of each script global. A script's timing decides which of them it reads. */
+/* eslint-disable no-restricted-syntax -- Guide heading anchors */
 export const STAT_CODE_GUIDE_LINKS: Readonly<Record<string, DocTarget>> = {
   self: scripts('self'),
   stats: scripts('stats'),
@@ -42,14 +45,17 @@ export const STAT_CODE_GUIDE_LINKS: Readonly<Record<string, DocTarget>> = {
   args: scripts('args'),
   instance: scripts('instance'),
 };
+/* eslint-enable no-restricted-syntax */
 
 /** The Tools doc heading of `args`, which only a Tool's script reads. */
+// eslint-disable-next-line no-restricted-syntax -- a Guide heading anchor
 export const ARGS_GUIDE_LINK: DocTarget = tools('args');
 
 /** The Guide heading of each user Tool script global: `args` in the Tools doc, the script surface's in the Scripts
  *  Guide, as a Script's card links them (Q24). */
 export const TOOL_GUIDE_LINKS: Readonly<Record<string, DocTarget>> = {
   args: ARGS_GUIDE_LINK,
+  // eslint-disable-next-line no-restricted-syntax -- script global names
   ...Object.fromEntries((['stats', 'clock', 'turn', 'opening', 'locations', 'location', 'memories', 'notes', 'placeholders', 'traits', 'entities', 'persona', 'dictionaries', 'items', 'currencies', 'effects', 'options', 'world'] as const)
     .map((name) => [name, STAT_CODE_GUIDE_LINKS[name]])),
 };

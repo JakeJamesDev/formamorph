@@ -1,3 +1,5 @@
+import { i18n } from '@/i18n/instance';
+import { formatList } from '@/i18n/formatLocale';
 import { findSavesUsingModel } from '@/lib/modelUsage';
 import { replaceLibraryItemContent } from '@/lib/librarySources';
 import EntityStorageService from '@/services/EntityStorageService';
@@ -11,11 +13,10 @@ export interface ModelUsage {
 
 /** Up to three names in quotes, and a count of the rest. */
 export const listNames = (names: string[]): string => {
-  const shown = names.slice(0, 3).map((name) => `"${name}"`);
+  const shown = names.slice(0, 3).map((name) => i18n.t(($) => $.game.libraryVrmDelete.quoted, { name }));
   const rest = names.length - shown.length;
-  if (rest > 0) return `${shown.join(', ')} and ${rest} more`;
-  if (shown.length === 1) return shown[0];
-  return `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`;
+  if (rest > 0) return i18n.t(($) => $.game.libraryVrmDelete.namesAndMore, { names: formatList(shown, 'unit'), count: rest });
+  return formatList(shown);
 };
 
 /** The library entities that pick the Avatar `modelId`. */
@@ -25,21 +26,20 @@ const libraryUsers = async (modelId: string) =>
 /** The saves and library entities that use the Avatar `modelId`. */
 export async function findModelUsage(modelId: string): Promise<ModelUsage> {
   const [saves, entities] = await Promise.all([findSavesUsingModel(modelId), libraryUsers(modelId)]);
-  return { saves, entities: entities.map((entity) => entity.name || 'Unnamed') };
+  return { saves, entities: entities.map((entity) => entity.name || i18n.t(($) => $.game.libraryVrmDelete.unnamed)) };
 }
 
 /** What the delete confirmation says. `null` while the usage is still being read. Saves fall back by the resolver's
  *  order, the same on every build. */
 export function deleteModelDescription(usage: ModelUsage | null): string {
-  if (!usage) return 'Checking what uses this Avatar…';
+  if (!usage) return i18n.t(($) => $.game.libraryVrmDelete.checking);
   const { saves, entities } = usage;
   const parts = [
-    'This Avatar is deleted from your library.',
-    ...(entities.length ? [`${listNames(entities)} will show no Avatar.`] : []),
-    ...(saves.length
-      ? [`${saves.length === 1 ? 'One save uses' : `${saves.length} saves use`} this Avatar: ${listNames(saves)}. ${saves.length === 1 ? 'It' : 'They'}'ll use your Default Avatar instead, or the first Avatar in your library. With no Avatars left, ${saves.length === 1 ? 'it' : 'they'}'ll show none.`]
-      : []),
-    "You can't undo this.",
+    i18n.t(($) => $.game.libraryVrmDelete.deleted),
+    ...(entities.length ? [i18n.t(($) => $.game.libraryVrmDelete.entitiesShowNone, { names: listNames(entities) })] : []),
+    ...(saves.length === 1 ? [i18n.t(($) => $.game.libraryVrmDelete.oneSaveUses, { names: listNames(saves) })] : []),
+    ...(saves.length > 1 ? [i18n.t(($) => $.game.libraryVrmDelete.savesUse, { count: saves.length, names: listNames(saves) })] : []),
+    i18n.t(($) => $.game.libraryVrmDelete.cannotUndo),
   ];
   return parts.join(' ');
 }

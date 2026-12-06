@@ -1,3 +1,5 @@
+import { i18n } from "@/i18n/instance";
+import { fixedEnglish } from "@/lib/fixedEnglish";
 import {
   PLAYER_START, type DiscoveredEntity, type Entity, type EntityKind, type EntityRoutine, type EntityStart, type ScheduleRow, type TraitRequirementRow,
   type Traversable,
@@ -31,12 +33,16 @@ export const withStartPlace = (start: EntityStart, place: string): EntityStart =
 
 /** The id a migrated or blank entity's one Routine takes. */
 export const FIRST_ROUTINE_ID = "routine-1";
-/** The default name of the `n`th Routine, from 1. */
-export const routineName = (n: number): string => `Routine ${n}`;
+/** The default name of the `n`th Routine, from 1, in the UI Language. */
+export const routineName = (n: number): string => i18n.t(($) => $.game.entityKind.routineName, { n });
 
-/** "Routine 1" with no gate. `traversable` absent = an empty list. */
+/** "Routine 1" with no gate. `traversable` absent = an empty list. The name stays English: the JSON file worker's migration calls this. */
 export const firstRoutine = (starts: EntityStart[] = [], traversable?: Traversable): EntityRoutine =>
-  ({ id: FIRST_ROUTINE_ID, name: routineName(1), starts, ...(traversable !== undefined && { traversable }) });
+  ({ id: FIRST_ROUTINE_ID, name: fixedEnglish('Routine 1'), starts, ...(traversable !== undefined && { traversable }) });
+
+/** {@link firstRoutine} named in the UI Language, for an entity the page creates (Q8). */
+export const newFirstRoutine = (starts: EntityStart[] = [], traversable?: Traversable): EntityRoutine =>
+  ({ ...firstRoutine(starts, traversable), name: routineName(1) });
 
 /** Whether a Routine's Requires rows hold. */
 export type RoutineGate = (rows: readonly TraitRequirementRow[] | undefined) => boolean;

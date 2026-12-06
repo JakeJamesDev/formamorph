@@ -4,7 +4,7 @@ import { WorldIcon } from '@/lib/elementIcons';
 import { cn } from '@/lib/utils';
 import type { CatalogKind } from '@/lib/catalogKinds';
 import {
-  ASSOCIATION_NOTES, NOT_RECOMMENDED,
+  ASSOCIATION_NOTES, notRecommendedLabel,
   hasAssociations, type AssociationGroups, type AssociationRow,
 } from '@/lib/listingAssociations';
 import { Meta } from '@/components/ui/typography';
@@ -104,7 +104,7 @@ export function ListingCompatibleWorlds({ groups, kind, onOpenWorld }: ListingCo
         {...(onOpenWorld ? { onOpenWorld } : {})}
       />
       <WorldGroup
-        heading={NOT_RECOMMENDED}
+        heading={notRecommendedLabel()}
         note={ASSOCIATION_NOTES.declined}
         rows={groups.declined}
         {...(onOpenWorld ? { onOpenWorld } : {})}

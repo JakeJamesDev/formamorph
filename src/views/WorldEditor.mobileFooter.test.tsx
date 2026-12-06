@@ -3,7 +3,6 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { asMobile, benchEditorWorld, renderWorldEditorBench, saveAnnouncement } from '@/test/worldEditorBench';
 import { AUTHORING_TOUR_OFFER_ID, markTutorialSeen, resetTutorials } from '@/lib/tutorials';
 import { reloadTourProgress, writeTourRecord } from '@/lib/authoringTour/progress';
-import { NEW_WORLD_NAME } from '@/lib/blankWorld';
 import type { World } from '@/types';
 
 /** The World Editor's mobile footer and pushed detail: one footer row, Export World once, and a detail with the full height. */
@@ -121,7 +120,7 @@ describe('World Editor detail (mobile)', () => {
 // Cast: the overview type requires fields that a New World overview does not have.
 const NEW_WORLD = benchEditorWorld({
   worldOverview: {
-    name: NEW_WORLD_NAME, description: 'A blank world ready for editing', author: '', thumbnail: null, bgm: null,
+    name: 'New World', description: 'A blank world ready for editing', author: '', thumbnail: null, bgm: null,
     systemPrompt: '', tags: [],
   },
 } as unknown as Partial<World>);

@@ -19,6 +19,7 @@ const offscreen: MaskCanvasFactory = (width, height) => {
   return canvas as unknown as ReturnType<MaskCanvasFactory>;
 };
 
+// eslint-disable-next-line i18next/no-literal-string -- canvas font shorthand, not text
 const fontSpec = (font: string) => `${MORPH_LETTER.fontWeight} ${MORPH_LETTER.fontSize}px ${font}`;
 
 // About 60 KB each; a grid of cards reuses a few dozen letters and tilts.

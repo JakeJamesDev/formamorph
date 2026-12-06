@@ -106,4 +106,5 @@ export function cameraAt(camera: FolderCamera, progress: number): {
 
 /** One transform as a CSS `transform` value. */
 export const cameraCss = (t: CameraTransform): string =>
+  // eslint-disable-next-line i18next/no-literal-string -- CSS transform value
   `translate(${t.x}px, ${t.y}px) scale(${t.scale})`;

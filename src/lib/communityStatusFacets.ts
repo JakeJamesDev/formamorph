@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { type DownloadState } from '@/lib/downloadState';
 import { type WorldRecord } from '@/components/WorldDetails';
 
@@ -8,20 +9,25 @@ import { type WorldRecord } from '@/components/WorldDetails';
  * way: every active facet must hold. `downloaded` and `undownloaded` together therefore match nothing,
  * which is the honest answer to asking for both rather than a case worth special-casing.
  */
+/* eslint-disable no-restricted-syntax -- facet ids that define the StatusFacet union */
 export const STATUS_FACETS = ['liked', 'downloaded', 'undownloaded', 'update', 'mine'] as const;
+/* eslint-enable no-restricted-syntax */
 
 export type StatusFacet = (typeof STATUS_FACETS)[number];
 
-export const STATUS_FACET_LABELS: Record<StatusFacet, string> = {
-  liked: 'Liked',
-  downloaded: 'Downloaded',
-  undownloaded: 'Not Downloaded',
-  update: 'Has Update',
-  mine: 'Mine',
-};
+/** A facet's name as the community browser shows it. */
+export function statusFacetLabel(facet: StatusFacet): string {
+  switch (facet) {
+    case 'liked': return i18n.t(($) => $.shared.communityStatusFacets.liked);
+    case 'downloaded': return i18n.t(($) => $.shared.communityStatusFacets.downloaded);
+    case 'undownloaded': return i18n.t(($) => $.shared.communityStatusFacets.undownloaded);
+    case 'update': return i18n.t(($) => $.shared.communityStatusFacets.update);
+    case 'mine': return i18n.t(($) => $.shared.communityStatusFacets.mine);
+  }
+}
 
 /** Facets that only mean anything to a signed-in reader — likes and authorship both need an account. */
-export const SIGNED_IN_FACETS: readonly StatusFacet[] = ['liked', 'mine'];
+const signedInFacets: readonly StatusFacet[] = ['liked', 'mine'];
 
 /** Narrow an arbitrary string to a facet id, for the stored state and the `status:` search prefix. */
 export function asStatusFacet(value: string): StatusFacet | null {
@@ -31,7 +37,7 @@ export function asStatusFacet(value: string): StatusFacet | null {
 
 /** The facets a reader may actually use: everything when signed in, the account-free ones when not. */
 export function availableFacets(signedIn: boolean): StatusFacet[] {
-  return STATUS_FACETS.filter((f) => signedIn || !SIGNED_IN_FACETS.includes(f));
+  return STATUS_FACETS.filter((f) => signedIn || !signedInFacets.includes(f));
 }
 
 /** Whether the signed-in viewer wrote this listing. No viewer owns nothing. */

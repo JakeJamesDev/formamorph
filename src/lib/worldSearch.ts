@@ -5,7 +5,7 @@ import { builtinLabel } from '@/lib/builtinPlaceholders';
 import { qualifiedPlaceholderName } from '@/lib/placeholderTree';
 import { foldSeparators, labelPlaceholders, worldPlacementLetters, type PlacementLetters } from '@/lib/placementLetters';
 import { allPlaceholders, placeholderOwners, type PlaceholderOwners } from '@/lib/placeholderHomes';
-import { PERSONA_TARGET_LABEL, UNKNOWN_TARGET_LABEL, YOU_TARGET } from '@/lib/entityRelationships';
+import { personaTargetLabel, unknownTargetLabel, YOU_TARGET } from '@/lib/entityRelationships';
 import { withPinnedValue } from '@/lib/placeholderPins';
 import { acceptsBlueprintChips, dropBlueprintChips } from '@/lib/blueprintChips';
 import {
@@ -294,9 +294,9 @@ export function collectSearchTargets(src: SearchSources): SearchTarget[] {
   // A relationship row is named by its target, a chip-bearing name in braces.
   const everyPlaceholder = allPlaceholders(src);
   const relationshipTargetName = (targetId: string) => {
-    if (targetId === YOU_TARGET) return PERSONA_TARGET_LABEL;
+    if (targetId === YOU_TARGET) return personaTargetLabel();
     const target = src.entities?.find((e) => e.id === targetId);
-    return target ? describePlaceholders(target.name, everyPlaceholder) : UNKNOWN_TARGET_LABEL;
+    return target ? describePlaceholders(target.name, everyPlaceholder) : unknownTargetLabel();
   };
   (src.entities ?? []).forEach((entity) => {
     const where = { tab: 'entities', itemId: entity.id, itemLabel: labeled(entity.name, 'Entity') };

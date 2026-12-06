@@ -12,7 +12,7 @@ import { Hint, Meta } from '@/components/ui/typography';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { KIND_LABELS } from '@/lib/catalogKinds';
 import { actionChoices, type UpdateAction } from '@/lib/componentUpdates';
-import { CONTENT_LINK_LABELS } from '@/lib/contentLink';
+import { contentLinkLabel } from '@/lib/contentLink';
 import { defaultWorldUpdateAction, type WorldUpdateRow, type WorldUpdateRowKind } from '@/lib/worldUpdateReview';
 import type { WorldUpdateReview } from '@/lib/useDownloadCoordinator';
 
@@ -73,7 +73,7 @@ function ComponentRow({ row, action, onChoose }: {
         {/* The state is what decides a changed row's default, so it is shown there. On a dropped row it
             would contradict the group's own note, which says the copy stops following anything. */}
         {row.rowKind === 'changed' && row.state && (
-          <Badge variant="secondary" className="shrink-0">{CONTENT_LINK_LABELS[row.state]}</Badge>
+          <Badge variant="secondary" className="shrink-0">{contentLinkLabel(row.state)}</Badge>
         )}
       </div>
 

@@ -9,7 +9,7 @@ import { createDocsIndex, type DocSection, type DocsIndex } from '@/lib/docs/doc
 import { presenceOf, type PlacesWorld } from '@/lib/entityPlaces';
 import { PANEL_TRAVEL_LABELS, travelLabelText } from '@/components/editor/connectionTravel';
 import { isGeneric, isUnique, traversableOf, startsOf } from '@/lib/entityKind';
-import { ITEM_WHEN_LABEL, WHEN_EMPTY_LABEL, stateWord, whenEmptyOf } from '@/lib/items';
+import { ITEM_WHEN_PROMPT_LABEL, WHEN_EMPTY_PROMPT_LABEL, stateWord, whenEmptyOf } from '@/lib/items';
 import { rowAmountShown, rowPerText } from '@/lib/regenUnits';
 import { durationText } from '@/lib/timedRowMigration';
 import { isFar, isTwoWay } from '@/lib/locationGraph';
@@ -256,10 +256,10 @@ export function buildWorldIndex(world: WorldIndexInput): WorldIndex {
   // A Becomes target outside this world, such as an unmet item in the player view, goes unnamed.
   const whenEmptyText = (item: Item): string => {
     const empty = whenEmptyOf(item);
-    if (empty.kind === 'changesState') return `${WHEN_EMPTY_LABEL.changesState} to ${empty.state.trim() || 'none'}`;
-    if (empty.kind !== 'becomes') return WHEN_EMPTY_LABEL[empty.kind];
+    if (empty.kind === 'changesState') return `${WHEN_EMPTY_PROMPT_LABEL.changesState} to ${empty.state.trim() || 'none'}`;
+    if (empty.kind !== 'becomes') return WHEN_EMPTY_PROMPT_LABEL[empty.kind];
     const target = world.items?.find((i) => i.id === empty.itemId);
-    return `${WHEN_EMPTY_LABEL.becomes} ${target?.name ?? 'another item'}`;
+    return `${WHEN_EMPTY_PROMPT_LABEL.becomes} ${target?.name ?? 'another item'}`;
   };
   const stateLine = (item: Item): string | false => { const word = stateWord(item.state); return !!word && `State: ${word}`; };
   for (const item of world.items ?? []) {
@@ -271,7 +271,7 @@ export function buildWorldIndex(world: WorldIndexInput): WorldIndex {
       field('Unidentified Description', text(item.unidentifiedDescription)),
       field('AI Description', text(item.aiDescription)),
       field('AI Summary', text(item.aiSummary)),
-      item.modifiers.length > 0 && `**Effects:**\n${item.modifiers.map((row) => `- ${ITEM_WHEN_LABEL[row.when]}: ${rowText(row)}`).join('\n')}`,
+      item.modifiers.length > 0 && `**Effects:**\n${item.modifiers.map((row) => `- ${ITEM_WHEN_PROMPT_LABEL[row.when]}: ${rowText(row)}`).join('\n')}`,
       scriptsBlock(item.scripts, text),
     ));
   }

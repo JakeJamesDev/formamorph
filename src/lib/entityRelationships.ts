@@ -1,11 +1,14 @@
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { Entity, EntityRelationship } from '@/types';
 
 /** The target id that reads as whoever the player plays. */
+// eslint-disable-next-line no-restricted-syntax -- a stored target id
 export const YOU_TARGET = 'you';
 
 /** What a relationship row names its You target, and a target the world lacks. */
-export const PERSONA_TARGET_LABEL = 'Persona';
-export const UNKNOWN_TARGET_LABEL = 'Unknown Entity';
+export const personaTargetLabel = (): string => i18n.t(($) => $.game.entityRelationships.personaTarget);
+export const unknownTargetLabel = (): string => i18n.t(($) => $.game.entityRelationships.unknownTarget);
 
 /** Whether the entity plays only when picked: a persona-only Persona, or the Custom Persona entity. Its You
  *  row would read as itself whenever it plays, so it never renders. */
@@ -66,7 +69,7 @@ export function relationshipLines(entities: readonly Entity[], listed: readonly 
     if (yields(owner, target)) continue;
     const printsOn = personaId !== undefined && (owner.id === personaId || target.id === personaId) ? personaId
       : shown.has(owner.id) ? owner.id : shown.has(target.id) ? target.id : null;
-    if (printsOn) (lines[printsOn] ??= []).push(`${target.name} is ${owner.name}'s ${role}`);
+    if (printsOn) (lines[printsOn] ??= []).push(fixedEnglish(`${target.name} is ${owner.name}'s ${role}`));
   }
   return lines;
 }

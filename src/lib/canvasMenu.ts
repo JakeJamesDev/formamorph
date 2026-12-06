@@ -1,5 +1,6 @@
 import { Redo2, Undo2, type LucideIcon } from "lucide-react";
 import { CONNECTION_STYLES, type ConnectionStyle } from "./canvasEdgePath";
+import { i18n } from "@/i18n/instance";
 
 /**
  * What the canvas's right-click menu offers, as groups rather than one undifferentiated run of rows. Walking
@@ -31,7 +32,13 @@ export interface CanvasMenuSection {
 /** The short word an author reads a connection shape by, once the "Connection Style" title above it already
  *  carries the shared word. A consumer with no title to carry it, like the toolbar picker, keeps the long
  *  form straight off `CONNECTION_STYLES`. */
-const STYLE_ROW_LABEL: Record<ConnectionStyle, string> = { straight: 'Straight', bezier: 'Curved', elbow: 'Elbow' };
+function styleRowLabel(style: ConnectionStyle): string {
+  switch (style) {
+    case 'straight': return i18n.t(($) => $.game.canvasMenu.straight);
+    case 'bezier': return i18n.t(($) => $.game.canvasMenu.bezier);
+    case 'elbow': return i18n.t(($) => $.game.canvasMenu.elbow);
+  }
+}
 
 /** What the menu is reporting on: how the map is drawn, and whether there is anything to walk back. */
 export interface CanvasMenuState {
@@ -67,24 +74,24 @@ export function canvasMenuSections(
   background: CanvasMenuItem[] = [],
 ): CanvasMenuSection[] {
   const grid: CanvasMenuItem[] = [
-    { label: "Snap To Grid", checked: state.snap, onSelect: () => actions.setSnap(!state.snap) },
-    { label: "Show Grid", checked: state.gridVisible, onSelect: () => actions.setGridVisible(!state.gridVisible) },
+    { label: i18n.t(($) => $.game.canvasMenu.snapToGrid), checked: state.snap, onSelect: () => actions.setSnap(!state.snap) },
+    { label: i18n.t(($) => $.game.canvasMenu.showGrid), checked: state.gridVisible, onSelect: () => actions.setGridVisible(!state.gridVisible) },
   ];
   const style: CanvasMenuItem[] = CONNECTION_STYLES.map(({ value }) => ({
-    label: STYLE_ROW_LABEL[value],
+    label: styleRowLabel(value),
     checked: state.connectionStyle === value,
     exclusive: true,
     onSelect: () => actions.setConnectionStyle(value),
   }));
   const history: CanvasMenuItem[] = [
-    { label: "Undo", icon: Undo2, disabled: !state.canUndo, onSelect: actions.undo },
-    { label: "Redo", icon: Redo2, disabled: !state.canRedo, onSelect: actions.redo },
+    { label: i18n.t(($) => $.game.canvasMenu.undo), icon: Undo2, disabled: !state.canUndo, onSelect: actions.undo },
+    { label: i18n.t(($) => $.game.canvasMenu.redo), icon: Redo2, disabled: !state.canRedo, onSelect: actions.redo },
   ];
   // A target with nothing to offer contributes no group, rather than a separator with nothing between it.
   return [
-    { title: "Grid", items: grid },
-    { title: "Connection Style", items: style },
-    ...(background.length ? [{ title: "Background", items: background }] : []),
+    { title: i18n.t(($) => $.game.canvasMenu.grid), items: grid },
+    { title: i18n.t(($) => $.game.canvasMenu.connectionStyle), items: style },
+    ...(background.length ? [{ title: i18n.t(($) => $.game.canvasMenu.background), items: background }] : []),
     { items: history },
     ...(targetActions.length ? [{ items: targetActions }] : []),
   ];

@@ -5,6 +5,7 @@
  * world that fails keeps the content it had while the rest of the batch stands.
  */
 
+import { i18n } from '@/i18n/instance';
 import { supporterCopyBlock, type SupporterCopyTarget } from '@/lib/supporterCopy';
 import {
   applyLibraryUpdate, routinePlacesOf, unlink, type LibrarySource, type LinkableContent, type RoutinePlaces,
@@ -131,7 +132,7 @@ function revisedCopy(
 ): { item: LinkableContent; toAdd: Placeholder[] } {
   if (action === 'keep') return { item: markReviewed(copy, source.revision), toAdd: [] };
   if (action === 'unlink') return { item: unlink(copy), toAdd: [] };
-  if (!sourceData) throw new Error(`"${source.name}" is no longer in your library.`);
+  if (!sourceData) throw new Error(i18n.t(($) => $.game.componentUpdateRun.goneFromLibrary, { name: source.name }));
   return applyLibraryUpdate(copy, sourceData, source, worldShared, places, traitWorld);
 }
 
@@ -173,7 +174,7 @@ export async function applyUpdate(
     : new Map<string, LibraryVrm>();
   if (world) {
     const copy = liveCopyFor(world, row);
-    if (!copy) throw new Error(`"${row.itemName}" is no longer in ${row.worldName}.`);
+    if (!copy) throw new Error(i18n.t(($) => $.game.componentUpdateRun.goneFromWorld, { name: row.itemName, world: row.worldName }));
     const revised = revisedCopy(copy, action, source, sourceData, world.placeholders, routinePlacesOf(world.locations), traitWorldOf(world));
     const hashes = vrms.size ? await storeHashes(world.getVrmStore?.()) : new Map<string, string>();
     const store = world.getVrmStore?.();
@@ -200,10 +201,10 @@ export async function applyUpdate(
     ? await loadMediaHashes([sourceData as Entity], overviewNow.mediaList)
     : NO_MEDIA_HASHES;
   await WorldStorageService.updateWorldContent(row.worldId, (data) => {
-    const listKey = row.kind === 'dictionary' ? 'dictionaries' : 'entities';
+    const listKey: 'dictionaries' | 'entities' = row.kind === 'dictionary' ? 'dictionaries' : 'entities';
     const list = (data[listKey] ?? []) as LinkableContent[];
     const index = list.findIndex((item) => item.id === row.itemId);
-    if (index < 0) throw new Error(`"${row.itemName}" is no longer in ${row.worldName}.`);
+    if (index < 0) throw new Error(i18n.t(($) => $.game.componentUpdateRun.goneFromWorld, { name: row.itemName, world: row.worldName }));
     const shared = (data.placeholders ?? []) as Placeholder[];
     const places = routinePlacesOf((data.locations ?? []) as GameLocation[]);
     const revised = revisedCopy(list[index], action, source, sourceData, shared, places, traitWorldOf(data as Parameters<typeof traitWorldOf>[0]));

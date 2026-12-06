@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ITEM_WHEN_LABEL, ITEM_WHEN_PROMPT_LABEL, WHEN_EMPTY_LABEL, WHEN_EMPTY_PROMPT_LABEL,
   blankItem, duplicateItem, itemStackable, itemTraitOptions, itemsInSlot, parseItems, parsePlacements, wholeCount,
   withoutItemPlacements, withoutSlotRefs,
 } from './items';
@@ -154,5 +155,16 @@ describe('itemTraitOptions', () => {
       { id: 'tom', name: 'Tom', traits: [t('fated', 'alwaysOn')] },
     ]);
     expect(options.map((o) => [o.name, o.traits.map((x) => x.id)])).toEqual([['Bram', ['brave']], ['Mira', ['sly']]]);
+  });
+});
+
+describe('the item labels Formaquestion reads', () => {
+  it('equal the editor labels in English', () => {
+    for (const when of ['equipped', 'owned', 'firstObtain', 'used'] as const) {
+      expect(ITEM_WHEN_PROMPT_LABEL[when]).toBe(ITEM_WHEN_LABEL[when]);
+    }
+    for (const kind of ['stays', 'gone', 'becomes', 'changesState'] as const) {
+      expect(WHEN_EMPTY_PROMPT_LABEL[kind]).toBe(WHEN_EMPTY_LABEL[kind]);
+    }
   });
 });

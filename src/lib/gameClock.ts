@@ -11,7 +11,9 @@
  * the same seam. Design: docs-internal/designs/time-system/design.md.
  */
 
+import { i18n } from '@/i18n/instance';
 import type { Daypart } from '@/types';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { ResponseSchema } from '@/lib/aiRequest/responseSchema';
 import { parseJsonReply } from '@/lib/aiRequest/jsonReply';
 
@@ -43,9 +45,11 @@ const WORD_NUMBERS: Record<string, number> = {
 };
 const WORD_PATTERN = Object.keys(WORD_NUMBERS).join('|');
 
+// eslint-disable-next-line no-restricted-syntax -- unit ids by the letter a reply writes
 const UNIT_NAMES: Record<string, TurnTimeUnit> = { m: 'minutes', h: 'hours', d: 'days', w: 'weeks' };
 
 /** A time of day a scene can run until. */
+// eslint-disable-next-line no-restricted-syntax -- anchor ids the clock pass writes
 export const CLOCK_ANCHORS = ['dawn', 'morning', 'noon', 'afternoon', 'evening', 'nightfall', 'midnight'] as const;
 export type ClockAnchor = (typeof CLOCK_ANCHORS)[number];
 
@@ -90,9 +94,9 @@ export function parseClockReading(reply: string): ClockReading | null {
 }
 
 /** The clock pass's text reply format, which rides after the user message out of the author's reach. */
-export const CLOCK_TEXT_FORMAT = `
+export const CLOCK_TEXT_FORMAT = fixedEnglish(`
 
-Write how long it took as a count followed by its unit: m for minutes, h for hours, d for days, w for weeks. Always write the count first - a bare unit letter is not an answer. When the passage ends at a time of day rather than after a length of time, answer with the word until and that time of day instead of a count. The times of day are: ${CLOCK_ANCHORS.join(', ')}. Your entire reply is that count and its unit, or until and a time of day, with nothing before or after it.`;
+Write how long it took as a count followed by its unit: m for minutes, h for hours, d for days, w for weeks. Always write the count first - a bare unit letter is not an answer. When the passage ends at a time of day rather than after a length of time, answer with the word until and that time of day instead of a count. The times of day are: ${CLOCK_ANCHORS.join(', ')}. Your entire reply is that count and its unit, or until and a time of day, with nothing before or after it.`);
 
 /** The clock pass's reply schema: the anchor first, then the unit before its count. */
 export const clockReadingSchema = (): ResponseSchema => ({
@@ -102,6 +106,7 @@ export const clockReadingSchema = (): ResponseSchema => ({
     additionalProperties: false,
     required: ['lasts_until', 'unit', 'count'],
     properties: {
+      // eslint-disable-next-line i18next/no-literal-string -- schema enum value
       lasts_until: { type: 'string', enum: ['none', ...CLOCK_ANCHORS] },
       unit: { type: 'string', enum: [...TURN_TIME_UNITS] },
       count: { type: 'integer', minimum: 0 },
@@ -110,11 +115,11 @@ export const clockReadingSchema = (): ResponseSchema => ({
 });
 
 /** The schema request's reply format, which describes the fields. */
-export const CLOCK_SCHEMA_FORMAT = `
+export const CLOCK_SCHEMA_FORMAT = fixedEnglish(`
 
 Answer with three fields:
 - lasts_until: when the passage runs on until a time of day it shows or names, that time of day. Otherwise none. The time of day the scene happens at is not enough on its own.
-- unit and count: how long it took. Choose the unit first - minutes, hours, days, weeks - then the whole number of that unit.`;
+- unit and count: how long it took. Choose the unit first - minutes, hours, days, weeks - then the whole number of that unit.`);
 
 /** A schema reply's reading: a count of 0 beside an anchor is still a count. */
 function jsonClockReading(reply: Record<string, unknown>): ClockReading | null {
@@ -218,6 +223,7 @@ export function dayAndHour(elapsed: number, calendar?: WorldCalendar): { day: nu
 }
 
 /** Every daypart `daypart()` emits, in clock order from midnight. */
+// eslint-disable-next-line no-restricted-syntax -- daypart ids
 export const DAYPARTS: readonly Daypart[] = ['night', 'dawn', 'morning', 'midday', 'afternoon', 'evening'];
 
 export const isDaypart = (v: unknown): v is Daypart => typeof v === 'string' && (DAYPARTS as readonly string[]).includes(v);
@@ -237,9 +243,11 @@ export function daypart(hour: number, calendar?: WorldCalendar): Daypart {
 }
 
 /** Where each daypart after midnight's night begins, as a fraction of the day: whole hours of a 24-hour day. */
+/* eslint-disable no-restricted-syntax -- daypart ids */
 const DAYPART_STARTS: readonly (readonly [number, Daypart])[] = [
   [6 / 24, 'dawn'], [8 / 24, 'morning'], [11 / 24, 'midday'], [13 / 24, 'afternoon'], [17 / 24, 'evening'], [20 / 24, 'night'],
 ];
+/* eslint-enable no-restricted-syntax */
 
 export const MINUTES_PER_DAY = 24 * 60;
 
@@ -274,7 +282,7 @@ export const daypartAt = (elapsed: number, calendar?: WorldCalendar): Daypart =>
 /** The daypart a story opens at when nothing set its hour: what authoring lenses read. */
 export const OPENING_DAYPART: Daypart = daypart(DEFAULT_START_HOUR);
 
-/** Absolute position in story time, e.g. `Day 3, evening`. */
+/** Absolute position in story time as the AI reads it, e.g. `Day 3, evening`: fixed English (Q7). A screen reads `absoluteLabel`. */
 export function formatAbsolute(elapsed: number, calendar?: WorldCalendar): string {
   return formatStoryTime(elapsed, calendar, 'daypart', true);
 }
@@ -282,7 +290,8 @@ export function formatAbsolute(elapsed: number, calendar?: WorldCalendar): strin
 /** How a story-time reading shows the time: the daypart, or a 24- or 12-hour clock. */
 export type ClockStyle = 'daypart' | '24h' | '12h';
 
-/** Story time in `style`, with or without the day: `Day 3, evening`, `19:00`, `Day 3, 7:00 PM`. */
+/** Story time in `style`, with or without the day, as a prompt reads it: `Day 3, evening`, `19:00`, `Day 3, 7:00 PM`.
+ *  Fixed English (Q7); a screen reads `storyTimeLabel`. */
 export function formatStoryTime(elapsed: number, calendar: WorldCalendar | undefined, style: ClockStyle, withDay: boolean): string {
   let day: number;
   let time: string;
@@ -296,9 +305,9 @@ export function formatStoryTime(elapsed: number, calendar: WorldCalendar | undef
     const mm = String(reading.minute).padStart(2, '0');
     time = style === '24h'
       ? `${String(reading.hour).padStart(2, '0')}:${mm}`
-      : `${reading.hour % 12 || 12}:${mm} ${reading.hour % 24 < 12 ? 'AM' : 'PM'}`;
+      : `${reading.hour % 12 || 12}:${mm} ${reading.hour % 24 < 12 ? fixedEnglish('AM') : fixedEnglish('PM')}`;
   }
-  return withDay ? `Day ${day}, ${time}` : time;
+  return withDay ? fixedEnglish(`Day ${day}, ${time}`) : time;
 }
 
 /** Position in story time as a readable timestamp, e.g. `Day 3, 19:00`. The player-facing log wants a
@@ -324,6 +333,7 @@ export function clockReading(elapsed: number, calendar?: WorldCalendar): { day: 
   };
 }
 
+// eslint-disable-next-line no-restricted-syntax -- prompt copy (Q7): number words of the AI's relative stamp
 const NUMBER_WORDS = ['', '', 'two', 'three', 'four', 'five', 'six'];
 
 /** How long ago `then` was, from `now`, in the phrasing a person would use. Measured in calendar days
@@ -331,18 +341,78 @@ const NUMBER_WORDS = ['', '', 'two', 'three', 'four', 'five', 'six'];
 export function formatRelative(then: number, now: number, calendar?: WorldCalendar): string {
   const gapHours = Math.max(0, now - then);
   const dayGap = dayAndHour(now, calendar).day - dayAndHour(Math.min(then, now), calendar).day;
-  if (dayGap <= 0) return gapHours < 1 ? 'moments ago' : 'earlier today';
-  if (dayGap === 1) return 'yesterday';
-  if (dayGap < 7) return `${NUMBER_WORDS[dayGap]} days ago`;
-  if (dayGap < 14) return 'about a week ago';
-  if (dayGap < 60) return `about ${Math.round(dayGap / 7)} weeks ago`;
-  return `about ${Math.round(dayGap / 30)} months ago`;
+  if (dayGap <= 0) return gapHours < 1 ? fixedEnglish('moments ago') : fixedEnglish('earlier today');
+  if (dayGap === 1) return fixedEnglish('yesterday');
+  if (dayGap < 7) return fixedEnglish(`${NUMBER_WORDS[dayGap]} days ago`);
+  if (dayGap < 14) return fixedEnglish('about a week ago');
+  if (dayGap < 60) return fixedEnglish(`about ${Math.round(dayGap / 7)} weeks ago`);
+  return fixedEnglish(`about ${Math.round(dayGap / 30)} months ago`);
 }
 
-/** Both readings of a remembered moment, unadorned — the form the Memory surfaces show the player. */
+/** Both readings of a remembered moment, unadorned, as a prompt reads them. A screen reads `stampPlainLabel`. */
 export function formatStampPlain(then: number, now: number, calendar?: WorldCalendar): string {
   return `${formatAbsolute(then, calendar)} — ${formatRelative(then, now, calendar)}`;
 }
+
+/** A daypart as a screen names it inside a time: `evening`. */
+function daypartWord(part: Daypart): string {
+  switch (part) {
+    case 'night': return i18n.t(($) => $.game.gameClock.dayparts.night);
+    case 'dawn': return i18n.t(($) => $.game.gameClock.dayparts.dawn);
+    case 'morning': return i18n.t(($) => $.game.gameClock.dayparts.morning);
+    case 'midday': return i18n.t(($) => $.game.gameClock.dayparts.midday);
+    case 'afternoon': return i18n.t(($) => $.game.gameClock.dayparts.afternoon);
+    case 'evening': return i18n.t(($) => $.game.gameClock.dayparts.evening);
+  }
+}
+
+/** Story time in `style` as the player reads it, in the UI Language: `Day 3, evening`, `19:00`, `Day 3, 7:00 PM`. */
+export function storyTimeLabel(elapsed: number, calendar: WorldCalendar | undefined, style: ClockStyle, withDay: boolean): string {
+  let day: number;
+  let time: string;
+  if (style === 'daypart') {
+    const reading = dayAndHour(elapsed, calendar);
+    day = reading.day;
+    time = daypartWord(daypart(reading.hour, calendar));
+  } else {
+    const reading = clockReading(elapsed, calendar);
+    day = reading.day;
+    const minute = String(reading.minute).padStart(2, '0');
+    const hour = String(reading.hour % 12 || 12);
+    time = style === '24h' ? `${String(reading.hour).padStart(2, '0')}:${minute}`
+      : reading.hour % 24 < 12 ? i18n.t(($) => $.game.gameClock.am, { hour, minute })
+        : i18n.t(($) => $.game.gameClock.pm, { hour, minute });
+  }
+  return withDay ? i18n.t(($) => $.game.gameClock.dayTime, { day, time }) : time;
+}
+
+/** `formatAbsolute` as the player reads it: `Day 3, evening`. */
+export const absoluteLabel = (elapsed: number, calendar?: WorldCalendar): string => storyTimeLabel(elapsed, calendar, 'daypart', true);
+
+/** `formatClock` as the player reads it: `Day 3, 19:00`. */
+export const clockLabel = (elapsed: number, calendar?: WorldCalendar): string => storyTimeLabel(elapsed, calendar, '24h', true);
+
+/** `formatRelative` as the player reads it, in the UI Language. */
+export function relativeLabel(then: number, now: number, calendar?: WorldCalendar): string {
+  const gapHours = Math.max(0, now - then);
+  const dayGap = dayAndHour(now, calendar).day - dayAndHour(Math.min(then, now), calendar).day;
+  if (dayGap <= 0) return gapHours < 1 ? i18n.t(($) => $.game.gameClock.relative.momentsAgo) : i18n.t(($) => $.game.gameClock.relative.earlierToday);
+  switch (dayGap) {
+    case 1: return i18n.t(($) => $.game.gameClock.relative.yesterday);
+    case 2: return i18n.t(($) => $.game.gameClock.relative.twoDaysAgo);
+    case 3: return i18n.t(($) => $.game.gameClock.relative.threeDaysAgo);
+    case 4: return i18n.t(($) => $.game.gameClock.relative.fourDaysAgo);
+    case 5: return i18n.t(($) => $.game.gameClock.relative.fiveDaysAgo);
+    case 6: return i18n.t(($) => $.game.gameClock.relative.sixDaysAgo);
+  }
+  if (dayGap < 14) return i18n.t(($) => $.game.gameClock.relative.aboutAWeekAgo);
+  if (dayGap < 60) return i18n.t(($) => $.game.gameClock.relative.aboutWeeksAgo, { count: Math.round(dayGap / 7) });
+  return i18n.t(($) => $.game.gameClock.relative.aboutMonthsAgo, { count: Math.round(dayGap / 30) });
+}
+
+/** `formatStampPlain` as the player reads it, in the UI Language. */
+export const stampPlainLabel = (then: number, now: number, calendar?: WorldCalendar): string =>
+  i18n.t(($) => $.game.gameClock.stampPlain, { absolute: absoluteLabel(then, calendar), relative: relativeLabel(then, now, calendar) });
 
 /** The label a remembered moment carries into context: both readings, in brackets, ready to prefix a
  *  digest. Empty when the moment is the present one — a stamp on the live scene is noise. */
@@ -387,9 +457,10 @@ export function buildStamper(args: {
 
 /** The present moment as a sentence for the recap's now-line closer. */
 export function formatNow(nowHours: number, calendar?: WorldCalendar): string {
-  return `It is now ${formatAbsolute(nowHours, calendar)}.`;
+  return fixedEnglish(`It is now ${formatAbsolute(nowHours, calendar)}.`);
 }
 
+// eslint-disable-next-line no-restricted-syntax -- unit ids
 export const TURN_TIME_UNITS = ['minutes', 'hours', 'days', 'weeks'] as const;
 export type TurnTimeUnit = (typeof TURN_TIME_UNITS)[number];
 const isTurnTimeUnit = (value: unknown): value is TurnTimeUnit => TURN_TIME_UNITS.some((u) => u === value);
@@ -400,9 +471,13 @@ const isWhole = (n: number) => Math.abs(n - Math.round(n)) < 1e-6;
 /** A span of story hours as its two largest parts, rounded up to the minute: "1 h 20 min", "2 d 3 h". */
 export function formatTimeLeft(hours: number): string {
   const minutes = Math.max(1, Math.ceil(hours * 60 - 1e-6));
-  const parts: [number, string][] = [[Math.floor(minutes / 1440), 'd'], [Math.floor((minutes % 1440) / 60), 'h'], [minutes % 60, 'min']];
+  const parts: [number, (n: number) => string][] = [
+    [Math.floor(minutes / 1440), (days) => i18n.t(($) => $.game.gameClock.timeLeft.days, { days })],
+    [Math.floor((minutes % 1440) / 60), (hours) => i18n.t(($) => $.game.gameClock.timeLeft.hours, { hours })],
+    [minutes % 60, (mins) => i18n.t(($) => $.game.gameClock.timeLeft.minutes, { minutes: mins })],
+  ];
   const first = parts.findIndex(([n]) => n > 0);
-  return parts.slice(first, first + 2).filter(([n]) => n > 0).map(([n, unit]) => `${n} ${unit}`).join(' ');
+  return parts.slice(first, first + 2).filter(([n]) => n > 0).map(([n, unit]) => unit(n)).join(' ');
 }
 
 /** Hours as an amount in the largest unit that holds it whole. Zero reads as hours. */

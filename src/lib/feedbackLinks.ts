@@ -4,6 +4,7 @@
  * copies run, copied from the server's `tests/fixtures/feedbackLinkCases.json`.
  */
 import type { FeedbackType } from '@/types';
+import type { CatalogKind } from './catalogKinds';
 import { usernameProfilePath } from './usernameRule';
 
 /** One community listing, by the kind and id its address carries. */
@@ -69,12 +70,12 @@ export const feedbackListingUrl = (listing: ListingRef): string =>
 export const feedbackProfileUrl = (username: string): string => `https://${FEEDBACK_SITE_HOST}${usernameProfilePath(username)}`;
 
 /** Listing kinds the website has a page for. A model has none, so its URL is not a link. */
-const LISTING_KINDS = ['world', 'entity', 'dictionary', 'prompt'];
+const listingKinds: readonly CatalogKind[] = ['world', 'entity', 'dictionary', 'prompt'];
 
 // The path ends the URL, or a query or fragment follows: `/feedback/23/comments` is not a link.
 const URL_PATTERN = new RegExp(
   `https?://(?:www\\.)?${FEEDBACK_SITE_HOST.replace(/\./g, '\\.')}`
-  + `(?:/feedback/([1-9]\\d{0,14})(?![\\w-])|/community/(${LISTING_KINDS.join('|')})/([^\\s/?#<>()\\[\\]]+))`
+  + `(?:/feedback/([1-9]\\d{0,14})(?![\\w-])|/community/(${listingKinds.join('|')})/([^\\s/?#<>()\\[\\]]+))`
   + '/?(?=$|[\\s?#<>()\\[\\]]|[.,;:!?]+(?:$|[\\s<>()\\[\\]]))(?:[?#][^\\s<>]*)?',
   'gu',
 );

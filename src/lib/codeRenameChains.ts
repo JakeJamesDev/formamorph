@@ -35,11 +35,13 @@ export interface CodeRenameKey {
 export function memberRenameKey(member: SyntaxNode, object: SyntaxNode, code: string): CodeRenameKey | null {
   const optional = code.slice(object.to, member.to).trimStart().startsWith('?.');
   const span = { optional, objectTo: object.to, memberTo: member.to };
+  // eslint-disable-next-line i18next/no-literal-string -- a syntax tree node name
   const property = member.getChild('PropertyName');
   if (property) {
     const name = code.slice(property.from, property.to);
     return { name, keyFrom: property.from, keyTo: property.to, quote: null, ...span };
   }
+  // eslint-disable-next-line i18next/no-literal-string -- a syntax tree node name
   const literal = member.getChild('String');
   const text = literal && stringText(literal, code);
   return literal && text ? { name: text.name, keyFrom: literal.from, keyTo: literal.to, quote: text.quote, ...span } : null;
@@ -101,9 +103,11 @@ export function codeRenameChains(code: string, root: ChainRoot): CodeRenameKey[]
 }
 
 /** The globals a media member hangs off. A local variable's `image` is nothing the sandbox owns. */
+// eslint-disable-next-line no-restricted-syntax -- sandbox path keys
 const MEDIA_ROOTS: ReadonlySet<string> = new Set(['entities', 'persona', 'owner', 'locations', 'location', 'world', 'items']);
 
 /** Entry members whose own entries are no media owner, so a `sound` or `image` key under one is no media member. */
+// eslint-disable-next-line no-restricted-syntax -- sandbox path keys
 const NOT_MEDIA_PATHS: ReadonlySet<string> = new Set(['stats', 'traits', 'placeholders', 'memories', 'dictionaries']);
 
 /** The global the chain ending at `node` starts at, or null where a step leaves the media owners. */
@@ -260,6 +264,7 @@ export function locationMoveKey(literal: SyntaxNode, code: string): CodeRenameKe
   const call = args?.name === 'ArgList' ? args.parent : null;
   const callee = call?.name === 'CallExpression' ? call.firstChild : null;
   const object = callee?.name === 'MemberExpression' ? callee.firstChild : null;
+  // eslint-disable-next-line i18next/no-literal-string -- a syntax tree node name
   const method = callee?.getChild('PropertyName');
   if (!args || object?.name !== 'VariableName' || code.slice(object.from, object.to) !== 'location') return null;
   // The first argument follows the `(`. Nodes are made per read, so the match is by place.

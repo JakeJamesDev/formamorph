@@ -29,6 +29,7 @@ export async function blobHash(blob: Blob): Promise<string> {
   const buffer = await blob.arrayBuffer();
   if (typeof crypto !== 'undefined' && crypto.subtle) {
     try {
+      // eslint-disable-next-line i18next/no-literal-string -- a digest algorithm name
       const digest = await crypto.subtle.digest('SHA-256', buffer);
       return Array.from(new Uint8Array(digest))
         .map((b) => b.toString(16).padStart(2, '0'))

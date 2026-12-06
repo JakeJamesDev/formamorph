@@ -37,6 +37,7 @@ export const matchKey = (text: string): string => pluralize.singular(text.trim()
 
 // A word-boundary match for `word` OR its singular/plural forms. Default case-insensitive; pass 'gi' for
 // iteration via exec().
+// eslint-disable-next-line no-restricted-syntax -- regex flags
 const makeWordRegex = (word: string, flags = 'i'): RegExp =>
   new RegExp(`\\b(?:${wordForms(word).map(escapeRegExp).join('|')})\\b`, flags);
 
@@ -99,6 +100,7 @@ function wordSpans(
   word: string,
   opts: { capitalizedOnly?: boolean; caseSensitive?: boolean } = {},
 ): TextSpan[] {
+  // eslint-disable-next-line i18next/no-literal-string -- regex flags
   return regexSpans(text, makeWordRegex(word, opts.caseSensitive ? 'g' : 'gi'), opts.capitalizedOnly);
 }
 
@@ -193,6 +195,7 @@ const QUOTED_SPEECH_RE = /["“][^"”]*(?:["”]|$)/g;
 const blankOut = (run: string): string => run.replace(/[^\n]/g, ' ');
 
 // The words a speaker names themself with: "I'm", "My name is", "Call me".
+// eslint-disable-next-line no-restricted-syntax -- a regex over English narration, which the matcher reads
 const SELF_INTRO_LEAD = String.raw`\b(?:I['’]m|I am|[Mm]y name(?:['’]s| is)|[Nn]ame['’]s|[Cc]all me)\s+`;
 // A self-introduction with up to three capitalized words of name: "I'm Freya", "My name is Ada Vance".
 const SELF_INTRO_RE = new RegExp(String.raw`${SELF_INTRO_LEAD}[A-Z][\w-]*(?:\s+[A-Z][\w-]*){0,2}`, 'g');
@@ -341,6 +344,7 @@ export function resolveEntityByName<T extends { name: string }>(name: string, en
 }
 
 // Short/function words dropped before loose matching so a name like "The Wolf" can't match on "the".
+// eslint-disable-next-line no-restricted-syntax -- English function words the name matcher skips in narration
 const LOOSE_STOPWORDS = new Set(['the', 'a', 'an', 'of', 'and', 'or', 'with']);
 
 // As written, so reported evidence quotes the author rather than a lowercased copy. Matching is
@@ -369,6 +373,7 @@ export const distinctiveWords = (name: string): string[] => {
  * the phrase as written, gap words included ("Emily J. Foster").
  */
 function inOrderSpans(text: string, words: string[]): TextSpan[] {
+  // eslint-disable-next-line i18next/no-literal-string -- a regex source
   const gap = String.raw`(?:\W+\w+){0,${MAX_NAME_GAP_WORDS}}\W+`;
   const parts = words.map((w) => `(?:${wordForms(w).map(escapeRegExp).join('|')})`);
   const spans = regexSpans(text, new RegExp(`\\b${parts.join(gap)}\\b`, 'gi'));

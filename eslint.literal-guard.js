@@ -67,7 +67,7 @@ export const LITERAL_GUARD_AREAS = [
       'src/lib/{__fixtures__,__parity__,__snapshots__}/**',
     ],
   },
-  { ticket: '20', on: false, files: ['src/lib/[a-lA-L]*'], ignores: SHARED_LIB_A_TO_L },
+  { ticket: '20', on: true, files: ['src/lib/[a-lA-L]*.{ts,tsx}'], ignores: SHARED_LIB_A_TO_L },
   { ticket: '21', on: false, files: ['src/lib/[m-zM-Z]*'], ignores: SHARED_LIB_M_TO_Z },
   { ticket: '22', on: true, files: ['src/services/**', 'src/contexts/**', 'src/hooks/**', 'src/App.tsx', 'src/main.tsx', 'src/fonts.ts'] },
   { ticket: '23', on: false, files: ['site/**'], ignores: CORRECTIONS_SITE },
@@ -118,6 +118,8 @@ export const PROMPT_COPY = [
   'src/lib/tools/{toolCatalog,rollTool}.ts',
   'src/lib/turnPipeline/turnPasses.ts',
   ...HELP_PROMPT_COPY,
+  'src/lib/locationContext.ts',
+  'src/lib/bridgeDescription.ts',
 ]
 
 /** Rewrites of script code: every string in them is code. */
@@ -130,6 +132,7 @@ export const SAMPLE_WORLD = ['src/lib/chipValues/sampleScene.ts', 'src/lib/tools
 export const ENGLISH_MODEL_DATA = [
   'src/lib/tts/{textCleanup,britishRules,homographs,textToPhonemes}.ts',
   'src/lib/coref/{mentionReading,wordTokenizer,bpe,probePassage}.ts',
+  'src/lib/characterCandidates.ts',
 ]
 
 /** Screens only staff can open: they stay English (spec Q9). A ticket adds its staff screens when it turns its line on. */
@@ -179,12 +182,19 @@ export const STAFF_ONLY = [
   'src/components/menu/UsageTab.tsx',
   'src/lib/coref/contributionReview.ts',
   'src/services/{HostedAiAdminService,MailHistoryService,MailReportService,StorageReportService,AuditService,ServerSettingsService}.ts',
+  'src/lib/auditPresentation.ts',
+  'src/lib/adminEvents.ts',
+  'src/lib/accountAge.ts',
 ]
+
+/** The bundled help topics: guide text stays English (spec Q15). */
+export const ENGLISH_GUIDE = ['src/lib/helpTopics.ts']
 
 /** Test support outside test files: only tests import these. */
 const TEST_SUPPORT = [
   'src/lib/turnPipeline/{turnTestInputs,parityTestInputs,turnLandingFakePort,scriptLandingFakePort}.ts',
   'src/lib/surface/surfaceReportChecks.ts',
+  'src/lib/componentTypeDecisions.ts',
 ]
 const TESTS = ['**/*.test.*', '**/*.spec.*', 'src/test/**', ...TEST_SUPPORT]
 
@@ -234,7 +244,8 @@ const CLASS_CHARS = '[\\w:[\\]/.%#!&>(),+*=-]'
 /** Strings that are never words: no letter, keys, routes, ids, class lists, protocol values. */
 const NOT_WORDS = [
   /^[^\p{L}]*$/u, // numbers, punctuation, symbols, emoji
-  /^[a-z][a-z0-9]*([A-Z.:_/-][a-zA-Z0-9]+)+$/, // camelCase, dotted, kebab, snake keys and routes
+  // camelCase, dotted, kebab, snake keys and routes; one way to match each string, so a long base64 value stays linear
+  /^[a-z][a-z0-9]*[A-Z.:_/-][a-zA-Z0-9]+([.:_/-][a-zA-Z0-9]+)*$/,
   /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/, // CONSTANT_CASE
   /^[#/.]\S*$/, // routes, hashes, paths, file extensions
   /^[\w+.-]+:\/\/\S*$/, // URLs
@@ -385,7 +396,7 @@ export function literalGuardConfig(areas = LITERAL_GUARD_AREAS) {
     .flatMap((area) => {
       const block = {
         files: area.files,
-        ignores: [...(area.ignores ?? []), ...TESTS, ...DEV_ONLY, ...VENDORED, ...PROMPT_COPY, ...SAMPLE_WORLD, ...ENGLISH_MODEL_DATA, ...CODE_TEXT, ...STAFF_ONLY],
+        ignores: [...(area.ignores ?? []), ...TESTS, ...DEV_ONLY, ...VENDORED, ...PROMPT_COPY, ...SAMPLE_WORLD, ...ENGLISH_MODEL_DATA, ...CODE_TEXT, ...STAFF_ONLY, ...ENGLISH_GUIDE],
         // Type info lets a string that a union type names (`variant="ghost"`) pass.
         languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
         plugins: { i18next, 'literal-guard': literalGuard },

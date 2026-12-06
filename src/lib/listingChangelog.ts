@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 /**
  * The Listing Changelog's logic, with no React in it: what order entries read in, what a draft has to
  * say before it is worth sending, which panel opens first, and how to tell a server that has never heard
@@ -55,6 +56,7 @@ export type ChangelogTab = 'changelog' | 'comments';
 export function isCalendarDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
 
+  // eslint-disable-next-line i18next/no-literal-string -- ISO timestamp, not text
   const parsed = new Date(`${value}T00:00:00.000Z`);
 
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
@@ -124,11 +126,11 @@ export function changelogDraftError(draft: ChangelogDraft): string | null {
   const title = draft.title.trim();
   const body = draft.body.trim();
 
-  if (!title) return 'Give the entry a title.';
-  if (title.length > CHANGELOG_TITLE_MAX) return `Titles are ${CHANGELOG_TITLE_MAX} characters at most.`;
-  if (!body) return 'Say what changed.';
-  if (body.length > CHANGELOG_BODY_MAX) return `Entries are ${CHANGELOG_BODY_MAX} characters at most.`;
-  if (!isCalendarDate(draft.date)) return 'Pick a date for the entry.';
+  if (!title) return i18n.t(($) => $.shared.listingChangelog.needTitle);
+  if (title.length > CHANGELOG_TITLE_MAX) return i18n.t(($) => $.shared.listingChangelog.titleTooLong, { max: CHANGELOG_TITLE_MAX });
+  if (!body) return i18n.t(($) => $.shared.listingChangelog.needBody);
+  if (body.length > CHANGELOG_BODY_MAX) return i18n.t(($) => $.shared.listingChangelog.bodyTooLong, { max: CHANGELOG_BODY_MAX });
+  if (!isCalendarDate(draft.date)) return i18n.t(($) => $.shared.listingChangelog.needDate);
 
   return null;
 }

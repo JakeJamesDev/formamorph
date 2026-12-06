@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { randomUUID } from "@/lib/uuid";
 import { copyWithFreshRolls, duplicateAfter } from "@/lib/duplicateAfter";
 import type { Dictionary, DictionaryEntry } from '@/types';
@@ -9,11 +10,14 @@ export function blankDictionaryEntry(name = ''): DictionaryEntry {
 
 /** The label an entry's row shows: its name, else its first keyword. */
 export function dictionaryEntryLabel(entry: DictionaryEntry): string {
-  return entry.name || entry.key?.[0] || 'Untitled';
+  return entry.name || entry.key?.[0] || i18n.t(($) => $.game.dictionaryTree.untitled);
 }
 
 /** The collapse key of a book's zone: `<bookId>:before` for Background, `<bookId>:after` for Foreground. */
-export const dictionaryZoneKey = (bookId: string, position: DictionaryEntry['position']) => `${bookId}:${position === 'before' ? 'before' : 'after'}`;
+export const dictionaryZoneKey = (bookId: string, position: DictionaryEntry['position']) => {
+  const zone: 'before' | 'after' = position === 'before' ? 'before' : 'after';
+  return `${bookId}:${zone}`;
+};
 
 /** Every book and zone key that holds at least one entry, for Collapse All. */
 export function dictionaryParentIds(books: readonly Dictionary[]): string[] {

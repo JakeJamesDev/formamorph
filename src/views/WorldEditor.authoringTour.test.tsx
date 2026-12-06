@@ -5,7 +5,6 @@ import { benchEditorWorld, editorModeSelect, renderWorldEditorBench } from '@/te
 import { AUTHORING_TOUR_SAVE_NOTE_ID, markTutorialSeen, resetTutorials } from '@/lib/tutorials';
 import { reloadTourProgress } from '@/lib/authoringTour/progress';
 import { TOUR_STEPS } from '@/lib/authoringTour/steps';
-import { NEW_WORLD_NAME } from '@/lib/blankWorld';
 import { readEditorMode } from '@/lib/editorMode';
 import { WORLD_EDITOR_TABS } from './worldEditorTabs';
 import WorldStorageService from '../services/WorldStorageService';
@@ -48,7 +47,7 @@ const getWorldMetadata = vi.mocked(WorldStorageService.getWorldMetadata);
 /** A world as New World makes it: a placeholder name and nothing for the AI. */
 const NEW_WORLD: World = benchEditorWorld({
   worldOverview: {
-    name: NEW_WORLD_NAME, description: 'A blank world ready for editing', author: '', thumbnail: null, bgm: null,
+    name: 'New World', description: 'A blank world ready for editing', author: '', thumbnail: null, bgm: null,
     systemPrompt: '', tags: [],
   },
 } as unknown as Partial<World>);

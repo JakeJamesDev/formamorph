@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { toast } from 'react-toastify';
 import { toastError } from '@/lib/linkToast';
 import { planWriteBack, type LinkStamp, type WorldContent } from '@/lib/linkedContent';
@@ -51,7 +52,7 @@ export async function planOwnedWriteBack(world: WorldToWriteBack): Promise<Owned
     sources = await loadLinkedSources(linkedIds);
   } catch (error) {
     console.error('Could not read your library:', (error as Error).message);
-    toastError(error, { headline: 'Could not read your library, so nothing was written to it.' });
+    toastError(error, { headline: i18n.t(($) => $.game.libraryWriteBack.couldNotRead) });
     return NOTHING_TO_WRITE;
   }
   const sourceEntities = sources.flatMap((source) => (source.data && !('entries' in source.data) ? [source.data as Entity] : []));
@@ -77,13 +78,13 @@ export async function planOwnedWriteBack(world: WorldToWriteBack): Promise<Owned
         await replaceLibraryItemContent(kindOf(copy), source.id, await withLibraryPick(content, world.vrmStore, world.supporterCopy ? marked.get(source.id) : undefined), revision);
         written.push(stamp);
       } catch (error) {
-        toastError(error, { headline: `Could not write “${source.name}” to your library: ${error instanceof Error ? error.message : String(error)}` });
+        toastError(error, { headline: i18n.t(($) => $.game.libraryWriteBack.couldNotWrite, { name: source.name, error: error instanceof Error ? error.message : String(error) }) });
       }
     }
     if (written.length) {
       toast.info(written.length === 1
-        ? 'Formamorph saved one linked copy to your library.'
-        : `Formamorph saved ${written.length} linked copies to your library.`);
+        ? i18n.t(($) => $.game.libraryWriteBack.savedOne)
+        : i18n.t(($) => $.game.libraryWriteBack.saved, { count: written.length }));
     }
     return written;
   };

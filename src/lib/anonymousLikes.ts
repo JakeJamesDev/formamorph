@@ -10,6 +10,7 @@
  * the server does not read is no header at all.
  */
 import { randomUUID } from '@/lib/uuid';
+import { i18n } from '@/i18n/instance';
 
 /** Where the id lives, under the prefix every other browser-stored value here uses. */
 export const INSTALL_STORAGE_KEY = 'FORMAMORPH_installId';
@@ -41,7 +42,7 @@ export const ADDRESS_CAP = 3;
  * The refusal only, without the way past it: signing in is the way past everywhere, but where to sign in
  * differs by surface, so each one adds its own recovery sentence after this.
  */
-export const ADDRESS_CAP_REACHED = `One connection can give a listing ${ADDRESS_CAP} likes.`;
+export const addressCapReached = (): string => i18n.t(($) => $.shared.anonymousLikes.addressCapReached, { cap: ADDRESS_CAP });
 
 /**
  * Whether this reader may press the heart.
@@ -235,5 +236,6 @@ export function readerKey(signedIn: boolean, account?: unknown): string {
   if (signedIn && account != null) return String(account);
 
   const install = readerInstallId();
+  // eslint-disable-next-line i18next/no-literal-string -- reader keys, never shown
   return install ? `install:${install}` : 'guest';
 }

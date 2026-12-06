@@ -22,6 +22,7 @@ export function worldToolSurface(params: readonly ToolParam[], timing: ToolScrip
   const surface = scriptSurface(WORLD_SCRIPT_SURFACE, SCRIPT_TIMING_OF_TOOL[timing]);
   return {
     ...surface,
+    kind: 'worldTool',
     // eslint-disable-next-line i18next/no-literal-string -- a noun the code checker puts in its own sentence; its owner turns it into a kind
     label: 'a World Tool script',
     globals: [

@@ -3,6 +3,7 @@
  * which listings belong to one, and what order they are shown in. No React, no network — the contest
  * tab, its slim bar and their tests all read the same answers from here.
  */
+import { i18n } from '@/i18n/instance';
 import { parseServerDate } from './serverDate';
 import { eventState, isContestEvent, placeOf, placementsOf } from './serverEvents';
 import type { WorldRecord } from '@/components/WorldDetails';
@@ -249,10 +250,10 @@ export interface ContestSection {
 }
 
 /** The heading over everything still going on — running or being judged. */
-const CURRENT_LABEL = 'Current';
+const currentLabel = (): string => i18n.t(($) => $.shared.contests.current);
 
 /** The heading a contest whose start cannot be read is filed under, rather than being dropped. */
-const UNDATED_LABEL = 'Undated';
+const undatedLabel = (): string => i18n.t(($) => $.shared.contests.undated);
 
 /**
  * The archive selector's sections: what has not concluded, then one heading per calendar year.
@@ -290,11 +291,11 @@ export function contestSections(contests: ServerEvent[], now: Date = new Date())
   });
 
   const sections: ContestSection[] = [];
-  if (current.length > 0) sections.push({ label: CURRENT_LABEL, contests: current });
+  if (current.length > 0) sections.push({ label: currentLabel(), contests: current });
   [...years.keys()]
     .sort((a, b) => b - a)
     .forEach((year) => sections.push({ label: String(year), contests: years.get(year) ?? [] }));
-  if (undated.length > 0) sections.push({ label: UNDATED_LABEL, contests: undated });
+  if (undated.length > 0) sections.push({ label: undatedLabel(), contests: undated });
 
   return sections;
 }

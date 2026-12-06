@@ -17,7 +17,7 @@ import {
   type ContentDiff, type UpdateAction, type UpdateRow,
 } from '@/lib/componentUpdates';
 import { applyUpdate, liveCopyFor, liveWorldFor, type LiveWorld } from '@/lib/componentUpdateRun';
-import { CONTENT_LINK_LABELS } from '@/lib/contentLink';
+import { contentLinkLabel } from '@/lib/contentLink';
 import type { LibrarySource, LinkableContent } from '@/lib/linkedContent';
 import { loadVrmLookup } from '@/lib/libraryVrm';
 import { loadMediaLookup } from '@/lib/libraryMedia';
@@ -139,7 +139,7 @@ function WorldUpdateRow({ row, action, diff, failure, busy, side, onChoose, onEx
           <p className="truncate text-label font-medium">{row.worldName}</p>
           <Meta as="p" className="truncate">{row.itemName}</Meta>
         </div>
-        <Badge variant="secondary" className="shrink-0">{CONTENT_LINK_LABELS[row.state]}</Badge>
+        <Badge variant="secondary" className="shrink-0">{contentLinkLabel(row.state)}</Badge>
       </div>
 
       {failure ? (

@@ -1,5 +1,7 @@
 import { placeholderAccent } from './highlightUtils';
 import type { PlaceholderOwnerRef } from './placeholderHomes';
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 
 /**
  * Built-in Placeholders: chips every world has, that no author creates, and that resolve from the playthrough
@@ -40,7 +42,8 @@ export interface BuiltinMatch {
 }
 
 export interface BuiltinPlaceholder {
-  id: string;
+  id: 'player-name' | 'character-name';
+  /** Fixed English: prompt text and file readers take it too (Q7). A screen reads `builtinRowLabel`. */
   label: string;
   /** The one stored spelling. */
   token: string;
@@ -61,6 +64,7 @@ const OPENERS = `["'“‘(\\[*_~«¿¡]*`;
 // Start of text or line, or sentence punctuation (plus any closing quote or emphasis) and whitespace.
 const SENTENCE_START_RE = new RegExp(`(?:^|\\n[ \\t]*|[.!?…]["'”’)\\]*_~»]*\\s+)${OPENERS}$`);
 
+/* eslint-disable no-restricted-syntax -- chip tokens, their patterns and the SillyTavern macro names the typeahead also matches */
 const USER_TOKEN = '{{user}}';
 
 /**
@@ -70,18 +74,19 @@ const USER_TOKEN = '{{user}}';
  */
 export const PLAYER_NAME: BuiltinPlaceholder = {
   id: 'player-name',
-  label: 'Persona Name',
+  label: fixedEnglish('Persona Name'),
   token: USER_TOKEN,
   source: String.raw`\{\{\s*[Uu][Ss][Ee][Rr]\s*\}\}`,
   suffixSource: String.raw`['’]s\b`,
   searchTerms: ['user', 'player name'],
   accent: placeholderAccent(USER_TOKEN),
   visible: ({ offered }) => offered,
-  hint: 'Shows your persona’s name during the game. With no persona, it reads “you” in an opening and “the player” elsewhere.',
+  get hint() { return i18n.t(($) => $.game.builtinPlaceholders.playerNameHint); },
   resolve: ({ before, suffix }, { name, kind = 'opening' }) => {
     const persona = name?.trim();
     if (persona) return persona + (suffix ?? '');
-    const word = kind === 'opening' ? (suffix ? 'your' : 'you') : `the player${suffix ?? ''}`;
+    // Story text the AI reads, in the world's language (Q7).
+    const word = kind === 'opening' ? (suffix ? fixedEnglish('your') : fixedEnglish('you')) : fixedEnglish(`the player${suffix ?? ''}`);
     return SENTENCE_START_RE.test(before) ? word[0].toUpperCase() + word.slice(1) : word;
   },
 };
@@ -91,21 +96,31 @@ const CHAR_TOKEN = '{{char}}';
 /** The owning entity's name. With no owner it reads as nothing, like a missing placeholder. */
 export const CHARACTER_NAME: BuiltinPlaceholder = {
   id: 'character-name',
-  label: 'Entity Name',
+  label: fixedEnglish('Entity Name'),
   token: CHAR_TOKEN,
   source: String.raw`\{\{\s*[Cc][Hh][Aa][Rr]\s*\}\}`,
   searchTerms: ['char', 'character name'],
   accent: placeholderAccent(CHAR_TOKEN),
   // A book is an owner too, but its entries have no entity to name.
   visible: ({ offered, ownerKind }) => offered && ownerKind === 'entity',
-  hint: 'Shows the name of the entity this text belongs to',
+  get hint() { return i18n.t(($) => $.game.builtinPlaceholders.characterNameHint); },
   resolve: (_match, { character }) => character?.trim() ?? '',
 };
 
+/* eslint-enable no-restricted-syntax */
+
 export const BUILTIN_PLACEHOLDERS: readonly BuiltinPlaceholder[] = [PLAYER_NAME, CHARACTER_NAME];
 
+/** A row's label on screen. */
+export function builtinRowLabel(id: BuiltinPlaceholder['id']): string {
+  switch (id) {
+    case 'player-name': return i18n.t(($) => $.game.builtinPlaceholders.playerName);
+    case 'character-name': return i18n.t(($) => $.game.builtinPlaceholders.characterName);
+  }
+}
+
 /** The heading the palette and the typeahead draw over the Built-in rows. */
-export const BUILTIN_HEADING = 'Built-in';
+export const builtinHeading = (): string => i18n.t(($) => $.game.builtinPlaceholders.heading);
 
 /** Every Built-in token in any spelling, as a pattern with no flags. */
 export const BUILTIN_TOKEN_SOURCE = BUILTIN_PLACEHOLDERS.map((row) => `(?:${row.source})`).join('|');
@@ -162,6 +177,7 @@ export const withCharacterName = (text: string, name: string): string => text.re
 const PLAYER_NAME_RE = new RegExp(PLAYER_NAME.source, 'g');
 
 /** The values-map key a chip Header reads the Persona Name from. Prompt text never looks it up. */
+// eslint-disable-next-line no-restricted-syntax -- a values-map key
 export const PLAYER_NAME_HEADER_KEY = `header:${PLAYER_NAME.token}`;
 
 /** Write every Persona Name in the text as `name`. */

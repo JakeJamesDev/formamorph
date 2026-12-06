@@ -110,5 +110,6 @@ export function shouldOfferPopOut({ embedded, localEndpoint, probeFailed }: {
 
 /** Open this page as a top-level tab. Must be called straight from a click, or popup blockers eat it. */
 export function openInOwnTab(): void {
+  // eslint-disable-next-line i18next/no-literal-string -- window target and features, not text
   window.open(window.location.href, '_blank', 'noopener');
 }

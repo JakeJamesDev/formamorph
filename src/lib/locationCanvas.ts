@@ -6,6 +6,7 @@ import {
 } from "./locationGraph";
 import { holderOf } from "./locationTree";
 import type { StepKey } from "./editorHistory";
+import { i18n } from '@/i18n/instance';
 
 /**
  * The canvas's mapping layer: world data in, node and edge descriptions out. Everything the map means lives
@@ -34,7 +35,7 @@ export const CANVAS_GRID = LAYOUT_GAP / 2;
 const LAYOUT_ROW_WIDTH = 660;
 
 /** What a location with no name of its own is called, wherever one is read for the author to see. */
-export const UNNAMED_LOCATION = "Unnamed Location";
+export const unnamedLocation = (): string => i18n.t(($) => $.game.locationCanvas.unnamedLocation);
 
 export interface CanvasNodeData {
   /** The location's name as the author reads it (chips resolved by the caller's resolver). */
@@ -236,8 +237,8 @@ export function buildLocationCanvas(
     const legLabel = (i: number): string | undefined => {
       const hint = hints[i];
       if (!far) return hint;
-      if (hint) return `Far · ${hint}`; // first, so a truncated hint never hides it
-      return i === 0 && !hints.some(Boolean) ? "Far" : undefined; // a hintless Far pair says Far once
+      if (hint) return i18n.t(($) => $.game.locationCanvas.farHint, { hint }); // first, so a truncated hint never hides it
+      return i === 0 && !hints.some(Boolean) ? i18n.t(($) => $.game.locationCanvas.far) : undefined; // a hintless Far pair says Far once
     };
     for (const [i, { key, from, to }] of legs.entries()) {
       const label = legLabel(i);

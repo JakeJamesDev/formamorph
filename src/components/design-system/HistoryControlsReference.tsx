@@ -9,15 +9,15 @@ import { HistoryControls, type HistoryView } from '@/components/editor/HistoryCo
 import type { StepLabelParts } from '@/lib/editorHistoryLabels';
 
 const SAMPLE_STEPS: StepLabelParts[] = [
-  { verb: 'Add', type: 'Stat', slice: 'stats', name: 'Hunger' },
-  { verb: 'Edit', type: 'Stat', slice: 'stats', name: 'Hunger', field: 'Description' },
-  { verb: 'Add', type: 'Location', slice: 'locations', name: 'Docks' },
-  { verb: 'Edit', type: 'Locations', slice: 'locations' },
-  { verb: 'Edit', type: 'World', slice: 'worldOverview', field: 'Thumbnail' },
-  { verb: 'Remove', type: 'Trait', slice: 'traits', name: 'Brave' },
-  { verb: 'Edit', type: 'Entity', slice: 'entities', name: 'Mara Featherstonehaugh of the Lantern Docks', field: 'Player-Facing Description' },
-  { verb: 'Edit', type: 'Location', slice: 'locations', name: 'Docks', field: 'Travel Hint' },
-  { verb: 'Import Lorebook' },
+  { action: 'Add Stat', slice: 'stats', name: 'Hunger' },
+  { action: 'Edit Stat', slice: 'stats', name: 'Hunger', field: 'Description' },
+  { action: 'Add Location', slice: 'locations', name: 'Docks' },
+  { action: 'Edit Locations', slice: 'locations' },
+  { action: 'Edit World', slice: 'worldOverview', field: 'Thumbnail' },
+  { action: 'Remove Trait', slice: 'traits', name: 'Brave' },
+  { action: 'Edit Entity', slice: 'entities', name: 'Mara Featherstonehaugh of the Lantern Docks', field: 'Player-Facing Description' },
+  { action: 'Edit Location', slice: 'locations', name: 'Docks', field: 'Travel Hint' },
+  { action: 'Import Lorebook' },
 ];
 const START = { count: 7, cursor: 7, saved: 5 as number | null };
 

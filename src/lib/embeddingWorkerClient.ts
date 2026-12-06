@@ -4,6 +4,7 @@
  * the shared factory has no channel for — progress messages invoke the request's callback without
  * settling its promise.
  */
+import { i18n } from '@/i18n/instance';
 import { randomUUID } from '@/lib/uuid';
 import { EMBEDDING_MODEL_ID } from './memoryRelevance';
 import { withTimeout } from './withTimeout';
@@ -56,7 +57,7 @@ const getWorker = (): Worker => {
         return; // progress never settles the promise
       }
       if (type === 'success') pending.resolve(result);
-      else pending.reject(new Error(error?.message || 'Embedding worker error'));
+      else pending.reject(new Error(error?.message || i18n.t(($) => $.game.embeddingWorkerClient.workerError)));
       pendingRequests.delete(id);
     });
     const failAll = (reason: string, discard = false) => {
@@ -68,8 +69,8 @@ const getWorker = (): Worker => {
         modelReady = false;
       }
     };
-    workerInstance.addEventListener('error', (event) => failAll(event.message || 'Embedding worker failed to load', true));
-    workerInstance.addEventListener('messageerror', () => failAll('Embedding worker message could not be deserialized'));
+    workerInstance.addEventListener('error', (event) => failAll(event.message || i18n.t(($) => $.game.embeddingWorkerClient.workerFailedToLoad), true));
+    workerInstance.addEventListener('messageerror', () => failAll(i18n.t(($) => $.game.embeddingWorkerClient.messageUnreadable)));
   }
   return workerInstance;
 };
@@ -140,6 +141,6 @@ export async function disposeEmbeddingModel(): Promise<void> {
   await run({ cmd: 'dispose' }).catch(() => {}); // dying anyway; terminate below is the real cleanup
   workerInstance.terminate();
   workerInstance = null;
-  pendingRequests.forEach((req) => req.reject(new Error('Embedding worker terminated before response')));
+  pendingRequests.forEach((req) => req.reject(new Error(i18n.t(($) => $.game.embeddingWorkerClient.terminated))));
   pendingRequests.clear();
 }

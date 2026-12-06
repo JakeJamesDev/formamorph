@@ -6,8 +6,10 @@ export const LANDING_RING_CLASS = 'landing-ring';
 export const LANDING_LAYER_CLASS = 'landing-layer';
 
 // A field, the selected option of a segmented group, a select, or a checkbox.
+// eslint-disable-next-line no-restricted-syntax -- CSS selector, not text
 const CONTROL = 'input, textarea, [role="radio"][data-state="on"], [role="combobox"], [role="checkbox"], [role="switch"], [role="slider"]';
 // The fallback for a row of buttons or link buttons; never the label's info button.
+// eslint-disable-next-line no-restricted-syntax -- CSS selector, not text
 const BUTTON = 'button:not(:disabled):not([data-hint-info]), a[href]:not([aria-disabled="true"])';
 
 // The ring starts this far outside its row and the pulse ends at the reach.

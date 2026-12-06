@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { assetHash, loadLibraryVrms } from '@/lib/libraryVrm';
 import { withVrmPick } from '@/lib/worldVrmStore';
 import ModelStorageService from '@/services/ModelStorageService';
@@ -21,7 +22,7 @@ export function readCarriedVrm(raw: unknown): CarriedVrm | undefined {
   // `data` is checked above; the other MediaAsset fields are optional strings the library import reads loosely.
   const file = raw.file as unknown as MediaAsset;
   return {
-    name: typeof raw.name === 'string' && raw.name ? raw.name : 'Avatar',
+    name: typeof raw.name === 'string' && raw.name ? raw.name : i18n.t(($) => $.shared.entityVrmCarry.avatarName),
     file,
     hash: typeof raw.hash === 'string' ? raw.hash : '',
   };

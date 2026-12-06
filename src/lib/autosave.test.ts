@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { autosaveName, autosavesToTrim, findAutosaveId, AUTOSAVE_NAME } from './autosave';
+import { autosaveName, autosavesToTrim, findAutosaveId } from './autosave';
 import type { SaveRecord } from '@/types';
 
 const rec = (over: Partial<SaveRecord>): SaveRecord =>
@@ -25,7 +25,7 @@ describe('findAutosaveId', () => {
   });
 
   it('never matches a manual save, even one named "Autosave"', () => {
-    const records = [rec({ id: 'manual-named', name: AUTOSAVE_NAME, worldId: 'w1' })];
+    const records = [rec({ id: 'manual-named', name: 'Autosave', worldId: 'w1' })];
     expect(findAutosaveId(records, 'Any', 'w1')).toBeUndefined();
   });
 

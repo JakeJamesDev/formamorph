@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Meta } from '@/components/ui/typography';
 import { cn } from '@/lib/utils';
 import { toastError } from '@/lib/linkToast';
-import { ADDRESS_CAP_REACHED, refusalAnswer } from '@/lib/anonymousLikes';
+import { addressCapReached, refusalAnswer } from '@/lib/anonymousLikes';
 import { markListingPrompted } from '@/lib/likePromptStore';
 import AuthService from '@/services/AuthService';
 import WorldStorageService, { AnonymousLikeRefused } from '@/services/WorldStorageService';
@@ -118,7 +118,7 @@ export function LikePrompt({
             answer(listingId);
             return;
           case 'cap':
-            toast.info(`${ADDRESS_CAP_REACHED} ${t(($) => $.play.like.capLogIn)}`);
+            toast.info(`${addressCapReached()} ${t(($) => $.play.like.capLogIn)}`);
             close();
             return;
           // The operator switched the feature off since the read. There is no sign-in here to send the

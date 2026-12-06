@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import type { WorldRecord } from "@/components/WorldDetails";
 import { isQuarantined, quarantineDaysLeft, quarantineDeadline } from "@/lib/quarantine";
-import { MODERATION_LABELS, PENDING_REVIEW_HINT, UPDATE_PENDING_HINT, moderationStatus, type ModerationStatus } from "@/lib/listingModeration";
+import { MODERATION_LABELS, pendingReviewHint, updatePendingHint, moderationStatus, type ModerationStatus } from "@/lib/listingModeration";
 
 interface ModerationMarkerProps {
   listing: WorldRecord;
@@ -31,7 +31,7 @@ export function ModerationMarker({ listing, showStaffQuarantine = true, titleOnl
           <Clock className="h-3 w-3 shrink-0" aria-hidden /> {MODERATION_LABELS[status]}
         </p>
         {!titleOnly && (
-          <p className="text-muted-foreground">{status === 'pending' ? PENDING_REVIEW_HINT : UPDATE_PENDING_HINT}</p>
+          <p className="text-muted-foreground">{status === 'pending' ? pendingReviewHint() : updatePendingHint()}</p>
         )}
       </div>
     );

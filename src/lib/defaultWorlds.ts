@@ -4,6 +4,8 @@
 // an absent default is indistinguishable from a never-seeded one and gets re-created. The tombstone below is
 // what tells those two states apart.
 
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { World } from '@/types';
 import { migrateWorld } from '@/lib/version';
 
@@ -22,16 +24,16 @@ export interface BundledWorlds {
   read(id: string): Promise<string>;
 }
 
-/** The bundled defaults. Shared so the seeder, the delete path, and the UI all agree on what "default" means. */
+/** The bundled defaults; their names are the bundled worlds' own titles (Q15). Shared so the seeder, the delete path, and the UI all agree on what "default" means. */
 export const DEFAULT_WORLDS: DefaultWorldSeed[] = [
-  { id: 'rampage', defaultName: 'City Rampage' },
-  { id: 'valentines', defaultName: 'Valentines Survival' },
-  { id: 'drone', defaultName: 'Reincarnated Drone' },
-  { id: 'veilwood', defaultName: 'Veilwood' },
-  { id: 'sugarscape', defaultName: 'Sugarscape Survival' },
-  { id: 'slime', defaultName: 'Slime Outbreak' },
-  { id: 'emberwatch', defaultName: 'Emberwatch' },
-  { id: 'open-chat', defaultName: 'Open Chat', needsLibraryEntity: true },
+  { id: 'rampage', defaultName: fixedEnglish('City Rampage') },
+  { id: 'valentines', defaultName: fixedEnglish('Valentines Survival') },
+  { id: 'drone', defaultName: fixedEnglish('Reincarnated Drone') },
+  { id: 'veilwood', defaultName: fixedEnglish('Veilwood') },
+  { id: 'sugarscape', defaultName: fixedEnglish('Sugarscape Survival') },
+  { id: 'slime', defaultName: fixedEnglish('Slime Outbreak') },
+  { id: 'emberwatch', defaultName: fixedEnglish('Emberwatch') },
+  { id: 'open-chat', defaultName: fixedEnglish('Open Chat'), needsLibraryEntity: true },
 ];
 
 export const isDefaultWorldId = (id: string): boolean => DEFAULT_WORLDS.some((w) => w.id === id);
@@ -50,7 +52,7 @@ export function seedWorldData(worldData: Record<string, unknown>, seed: DefaultW
     id: seed.id,
     worldOverview: worldData.worldOverview || {
       name: seed.defaultName,
-      description: `Default ${seed.defaultName} world`,
+      description: i18n.t(($) => $.game.defaultWorlds.overview, { name: seed.defaultName }),
       author: '',
       thumbnail: '',
       bgm: null,

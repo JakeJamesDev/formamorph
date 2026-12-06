@@ -1,5 +1,6 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
+import { i18n } from '@/i18n/instance';
 import { atCaller } from '@/lib/callerStack';
 import { toastError } from '@/lib/linkToast';
 import { randomUUID } from '@/lib/uuid';
@@ -8,6 +9,7 @@ interface FileExportPlugin {
   save(options: { uri: string; filename: string; mimeType: string }): Promise<void>;
 }
 
+// eslint-disable-next-line i18next/no-literal-string -- native plugin id
 const FileExport = registerPlugin<FileExportPlugin>('FormamorphFileExport');
 
 /**
@@ -29,7 +31,7 @@ async function toBase64(blob: Blob): Promise<string> {
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(atCaller(origin, reader.error, 'Could not read the export'));
+    reader.onerror = () => reject(atCaller(origin, reader.error, i18n.t(($) => $.game.downloadBlob.couldNotRead)));
     reader.readAsDataURL(blob);
   });
   return dataUrl.slice(dataUrl.indexOf(',') + 1);
@@ -37,6 +39,7 @@ async function toBase64(blob: Blob): Promise<string> {
 
 /** Stage each export separately while the native Save As picker is open. */
 async function saveFile(blob: Blob, filename: string): Promise<void> {
+  // eslint-disable-next-line i18next/no-literal-string -- cache path, not text
   const path = `exports/${randomUUID()}`;
   const { uri } = await Filesystem.writeFile({
     path,
@@ -63,7 +66,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
     saveFile(blob, filename).catch((error: unknown) => {
       // The plugin's own text names its internals, so the headline is ours and Error Details keeps the reason.
       console.error('Failed to save an export:', error);
-      toastError(error, { headline: `Could not save ${filename}.` });
+      toastError(error, { headline: i18n.t(($) => $.game.downloadBlob.couldNotSave, { filename }) });
     });
     return;
   }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { KNOWN_IN_INFO } from '@/lib/entityPresenceCopy';
+import { knownInInfo } from '@/lib/entityPresenceCopy';
 import { ON_MAP_INFO } from '@/lib/onMap';
 import { sentenceShapeViolation } from '@/test/copyShape';
 import { bodiesInfo } from './BodiesSection';
@@ -72,7 +72,7 @@ const TIPS: Record<string, string> = {
   'Custom Persona Body': customPersonaBodyInfo(),
   Placement: placementInfo(),
   'On Map': ON_MAP_INFO,
-  'Known In': KNOWN_IN_INFO,
+  'Known In': knownInInfo(),
   'Can Also Go': canAlsoGoInfo(),
   'Start Locations': startLocationsInfo(),
   'Known Here': knownHereInfo(),

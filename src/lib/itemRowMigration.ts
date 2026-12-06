@@ -17,6 +17,7 @@ function migrateItem(item: Raw): Raw {
     ...rowsOf(statEffects).map((row) => ({ id: row.id, when: row.timing, kind: 'stat', statId: row.statId, facet: row.facet, amount: row.amount })),
     ...rowsOf(traitEffects).map((row) => ({ id: row.id, when: row.timing, kind: 'trait', traitId: row.traitId })),
     ...rowsOf(effectApplies).map((row) => ({
+      // eslint-disable-next-line i18next/no-literal-string -- stored timing id
       id: row.id, when: 'used', kind: 'effect', effectId: row.effectId,
       ...(isRecord(row.duration) && { duration: row.duration }), ...(row.power !== undefined && { power: row.power }),
     })),

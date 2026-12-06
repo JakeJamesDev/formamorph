@@ -1,7 +1,14 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { collectDiagnostics, summarizeUserAgent } from './bugDiagnostics';
+import { collectDiagnostics, DIAGNOSTIC_LABELS, diagnosticLabel, summarizeUserAgent } from './bugDiagnostics';
 import { APP_VERSION } from './version';
+
+describe('diagnosticLabel', () => {
+  // The panel reads the catalog; the report staff read keeps the fixed English labels (Q7).
+  it.each(Object.keys(DIAGNOSTIC_LABELS) as (keyof typeof DIAGNOSTIC_LABELS)[])('shows %s as its fixed English label in English', (key) => {
+    expect(diagnosticLabel(key)).toBe(DIAGNOSTIC_LABELS[key]);
+  });
+});
 
 const UA = {
   chromeWindows: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',

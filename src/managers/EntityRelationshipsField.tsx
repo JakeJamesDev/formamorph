@@ -11,11 +11,11 @@ import { Tip } from '@/components/ui/tooltip';
 import { PlaceholderNameField } from '@/components/prompt/PlaceholderField';
 import type { ChipFocusHandle } from '@/components/prompt/ChipInput';
 import { fieldFrame } from '@/lib/historyField';
-import { PERSONA_TARGET_LABEL, UNKNOWN_TARGET_LABEL, YOU_TARGET, playsOnlyWhenPicked } from '@/lib/entityRelationships';
+import { personaTargetLabel, unknownTargetLabel, YOU_TARGET, playsOnlyWhenPicked } from '@/lib/entityRelationships';
 import type { Entity, EntityRelationship, Placeholder } from '@/types';
 
-const PERSONA_ROW = { value: YOU_TARGET, label: PERSONA_TARGET_LABEL, get role() { return i18n.t(($) => $.editor.entityRelationshipsField.personaRole); } };
-const UNKNOWN_ROW = { value: '', label: UNKNOWN_TARGET_LABEL, get role() { return i18n.t(($) => $.editor.entityRelationshipsField.unknownRole); } };
+const PERSONA_ROW = { value: YOU_TARGET, get label() { return personaTargetLabel(); }, get role() { return i18n.t(($) => $.editor.entityRelationshipsField.personaRole); } };
+const UNKNOWN_ROW = { value: '', get label() { return unknownTargetLabel(); }, get role() { return i18n.t(($) => $.editor.entityRelationshipsField.unknownRole); } };
 
 /** The Relationships list of an entity's Profile tab: one row per target with its role label and **Remove**,
  *  and a select that adds a target the entity doesn't use yet, Persona first. The Persona row isn't offered to

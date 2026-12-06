@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { atCaller } from './callerStack';
 import { isRemoteImage } from './imageBytes';
 
@@ -51,7 +52,7 @@ export const fileToDataUrl = (file: File): Promise<string> => {
   const origin = new Error();
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(atCaller(origin, reader.error, 'Could not read the file.'));
+    reader.onerror = () => reject(atCaller(origin, reader.error, i18n.t(($) => $.game.imageDrop.couldNotReadFile)));
     reader.onloadend = () => resolve(reader.result as string);
     reader.readAsDataURL(file);
   });

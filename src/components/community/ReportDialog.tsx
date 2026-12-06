@@ -14,7 +14,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useResetOnOpen } from "@/lib/useResetOnOpen";
 import {
   REPORT_CATEGORIES,
-  REPORT_CATEGORY_LABELS,
+  reportCategoryText,
   REPORT_DETAILS_MAX,
   reportDraftError,
   type ReportCategory,
@@ -185,7 +185,7 @@ export function ReportDialog({ open, onOpenChange, target }: ReportDialogProps) 
                   <div key={value} className="flex items-center gap-2">
                     <RadioGroupItem value={value} id={`report-${value}`} />
                     <label htmlFor={`report-${value}`} className="text-label cursor-pointer">
-                      {REPORT_CATEGORY_LABELS[value]}
+                      {reportCategoryText(value)}
                     </label>
                   </div>
                 ))}

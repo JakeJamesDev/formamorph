@@ -7,6 +7,7 @@ export function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 /** Input types whose text the browser can undo. */
+// eslint-disable-next-line no-restricted-syntax -- input type names
 const TEXT_INPUTS = new Set(['text', 'search', 'email', 'url', 'tel', 'password', 'number']);
 
 /**

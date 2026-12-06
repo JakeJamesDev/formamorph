@@ -71,7 +71,7 @@ describe('validating a draft', () => {
   it('refuses details past the server cap', () => {
     const error = reportDraftError({ category: 'spam', details: 'x'.repeat(REPORT_DETAILS_MAX + 1) });
 
-    expect(error).toMatch(new RegExp(String(REPORT_DETAILS_MAX)));
+    expect(error).toBe('Details are 2,000 characters at most.');
   });
 
   it('measures the trimmed text, as the server does', () => {

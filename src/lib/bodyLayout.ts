@@ -31,6 +31,7 @@ export const DOLL_MAX_HEIGHT = 320;
 /** The doll's column beside the Equipped list: a third of the width, between 120px and the doll's full width (V1). */
 export function dollColumnWidth(aspect: number): string {
   const full = DOLL_MAX_HEIGHT * aspect;
+  // eslint-disable-next-line i18next/no-literal-string -- a CSS width
   return `clamp(${Math.min(120, full)}px, 33%, ${full}px)`;
 }
 

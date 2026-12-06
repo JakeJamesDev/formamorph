@@ -4,6 +4,8 @@
  */
 
 import type { GameState, ItemRef, PersonaRef } from '@/types';
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 
 /** The item an action acted on: `key` is the authored or runtime item, `name` its display name when it ran (Q30). */
 export interface ActionItem {
@@ -12,16 +14,18 @@ export interface ActionItem {
 }
 
 /** The `ActionItem.key` of an item. */
+// eslint-disable-next-line i18next/no-literal-string -- item keys
 export const actionItemKey = (ref: ItemRef): string => (ref.kind === 'item' ? `item:${ref.itemId}` : `runtime:${ref.runtimeItemId}`);
 
-const INVENTORY_KINDS = ['use', 'equip', 'unequip', 'give', 'drop', 'pickup'] as const;
+type InventoryKind = 'use' | 'equip' | 'unequip' | 'give' | 'drop' | 'pickup';
+const inventoryKinds: readonly InventoryKind[] = ['use', 'equip', 'unequip', 'give', 'drop', 'pickup'];
 /** The facts of a panel action that moved or acted on items. */
-export type InventoryActionFacts = Extract<ListedActionFacts, { kind: (typeof INVENTORY_KINDS)[number] }>;
+export type InventoryActionFacts = Extract<ListedActionFacts, { kind: InventoryKind }>;
 export type ToldInventoryAction = ToldAction & { facts: InventoryActionFacts };
 
 /** The told entries that moved or acted on items, which the Inventory pass must not repeat (Q7, Q50). */
 export const toldInventoryActions = (told: readonly ToldAction[]): ToldInventoryAction[] =>
-  told.filter((entry): entry is ToldInventoryAction => (INVENTORY_KINDS as readonly string[]).includes(entry.facts.kind));
+  told.filter((entry): entry is ToldInventoryAction => (inventoryKinds as readonly string[]).includes(entry.facts.kind));
 
 /** A thing named by id, with its display name when the action ran (Q30). */
 export interface ActionRef {
@@ -71,8 +75,8 @@ export interface ListedAction<S> {
 
 export type ActionList<S> = readonly ListedAction<S>[];
 
-const REVERSE: Partial<Record<ListedActionKind, ListedActionKind>> = { equip: 'unequip', unequip: 'equip', drop: 'pickup', pickup: 'drop' };
-const COLLAPSES: readonly ListedActionKind[] = ['use', 'give', 'drop', 'pickup'];
+const reverseKind: Partial<Record<ListedActionKind, ListedActionKind>> = { equip: 'unequip', unequip: 'equip', drop: 'pickup', pickup: 'drop' };
+const collapses: readonly ListedActionKind[] = ['use', 'give', 'drop', 'pickup'];
 
 const quantityOf = (facts: ListedActionFacts): number => ('quantity' in facts ? facts.quantity : 1);
 const itemKeyOf = (facts: ListedActionFacts): string => ('item' in facts ? facts.item.key : '');
@@ -96,7 +100,7 @@ function reverses(newest: ListedActionFacts, next: ListedActionFacts): boolean {
   }
   if (newest.kind === 'travel' && next.kind === 'travel') return newest.from !== null && newest.from.id === next.to.id;
   if (newest.kind === 'persona' && next.kind === 'persona') return newest.from.id === next.to.id;
-  if (REVERSE[newest.kind] !== next.kind) return false;
+  if (reverseKind[newest.kind] !== next.kind) return false;
   if ((newest.kind === 'equip' || newest.kind === 'unequip') && (next.kind === 'equip' || next.kind === 'unequip')) {
     return newest.resultId !== undefined && newest.resultId === next.instanceId;
   }
@@ -105,7 +109,7 @@ function reverses(newest: ListedActionFacts, next: ListedActionFacts): boolean {
 
 /** Whether `next` repeats `newest`: same kind, item, target and quantity, of a kind that collapses (Q18, Q28). */
 const repeats = (newest: ListedActionFacts, next: ListedActionFacts): boolean =>
-  COLLAPSES.includes(next.kind) && newest.kind === next.kind && itemKeyOf(newest) === itemKeyOf(next)
+  collapses.includes(next.kind) && newest.kind === next.kind && itemKeyOf(newest) === itemKeyOf(next)
   && targetOf(newest) === targetOf(next) && quantityOf(newest) === quantityOf(next);
 
 /** The list without its newest repeat, and the snapshot to restore. Null on an empty list (Q2, Q16). */
@@ -179,7 +183,7 @@ export const toldActions = <S>(list: ActionList<S>): ToldAction[] =>
 
 /** The told entries' lines, one per entry, as the narration request carries them under the wrapper (Q19). */
 export const toldLines = (told: readonly ToldAction[]): string =>
-  told.map((entry) => `- ${entryLine(entry)}`).join('\n');
+  told.map((entry) => `- ${toldLine(entry)}`).join('\n');
 
 /** A sent entry. Only the newest turn's record keeps its snapshots (Q34). */
 export type SentAction<S> = Omit<ListedAction<S>, 'snapshots'> & { snapshots?: S[] };
@@ -305,25 +309,67 @@ export function listCounts<S>(list: ActionList<S>): { shown: number; hidden: num
   return { shown: list.length - hidden, hidden };
 }
 
-const counted = (quantity: number, name: string) => (quantity > 1 ? `${quantity}× ${name}` : name);
+const counted = (quantity: number, name: string) => (quantity > 1 ? fixedEnglish(`${quantity}× ${name}`) : name);
 
-/** The entry's line, written from its facts. A repeat adds ×N. */
-export function entryLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>): string {
+/** The entry's line as the narration request tells it (Q7). A repeat adds ×N. */
+function toldLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>): string {
   const { facts } = entry;
+  const ownerPrefix = facts.kind === 'stat' || facts.kind === 'trait' ? (facts.owner ? fixedEnglish(`${facts.owner.name}’s `) : '') : '';
   const text = (() => {
     switch (facts.kind) {
-      case 'use': return `Used ${facts.item.name}`;
-      case 'equip': return `Equipped ${facts.item.name}`;
-      case 'unequip': return `Unequipped ${facts.item.name}`;
-      case 'give': return `Gave ${counted(facts.quantity, facts.item.name)} to ${facts.to.name}`;
-      case 'drop': return `Dropped ${counted(facts.quantity, facts.item.name)}`;
-      case 'pickup': return `Picked up ${counted(facts.quantity, facts.item.name)}`;
-      case 'stat': return `${facts.owner ? `${facts.owner.name}’s ` : ''}${facts.stat.name} ${Math.round(facts.from)} → ${Math.round(facts.to)}`;
-      case 'trait': return `Turned ${facts.enabled ? 'on' : 'off'} ${facts.owner ? `${facts.owner.name}’s ` : ''}${facts.trait.name}`;
-      case 'travel': return `Traveled to ${facts.to.name}`;
-      case 'persona': return `Switched persona to ${facts.to.name ?? 'None'}`;
+      case 'use': return fixedEnglish(`Used ${facts.item.name}`);
+      case 'equip': return fixedEnglish(`Equipped ${facts.item.name}`);
+      case 'unequip': return fixedEnglish(`Unequipped ${facts.item.name}`);
+      case 'give': return fixedEnglish(`Gave ${counted(facts.quantity, facts.item.name)} to ${facts.to.name}`);
+      case 'drop': return fixedEnglish(`Dropped ${counted(facts.quantity, facts.item.name)}`);
+      case 'pickup': return fixedEnglish(`Picked up ${counted(facts.quantity, facts.item.name)}`);
+      case 'stat': return `${ownerPrefix}${facts.stat.name} ${Math.round(facts.from)} → ${Math.round(facts.to)}`;
+      case 'trait': return fixedEnglish(`Turned ${facts.enabled ? fixedEnglish('on') : fixedEnglish('off')} ${ownerPrefix}${facts.trait.name}`);
+      case 'travel': return fixedEnglish(`Traveled to ${facts.to.name}`);
+      case 'persona': return fixedEnglish(`Switched persona to ${facts.to.name ?? fixedEnglish('None')}`);
       case 'option': return `${facts.option.name} ${facts.from.name} → ${facts.to.name}`;
     }
   })();
   return entry.count > 1 ? `${text} ×${entry.count}` : text;
+}
+
+/** An item with its quantity, as a line shows it. */
+const countedLabel = (quantity: number, name: string): string =>
+  (quantity > 1 ? i18n.t(($) => $.game.actionList.counted, { quantity, name }) : name);
+
+/** The entry's line on screen, written from its facts. A repeat adds ×N. */
+export function entryLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>): string {
+  const { facts } = entry;
+  const text = (() => {
+    switch (facts.kind) {
+      case 'use': return i18n.t(($) => $.game.actionList.used, { item: facts.item.name });
+      case 'equip': return i18n.t(($) => $.game.actionList.equipped, { item: facts.item.name });
+      case 'unequip': return i18n.t(($) => $.game.actionList.unequipped, { item: facts.item.name });
+      case 'give': return i18n.t(($) => $.game.actionList.gave, { item: countedLabel(facts.quantity, facts.item.name), to: facts.to.name });
+      case 'drop': return i18n.t(($) => $.game.actionList.dropped, { item: countedLabel(facts.quantity, facts.item.name) });
+      case 'pickup': return i18n.t(($) => $.game.actionList.pickedUp, { item: countedLabel(facts.quantity, facts.item.name) });
+      case 'stat': {
+        const values = { stat: facts.stat.name, from: Math.round(facts.from), to: Math.round(facts.to) };
+        return facts.owner
+          ? i18n.t(($) => $.game.actionList.statOwned, { ...values, owner: facts.owner.name })
+          : i18n.t(($) => $.game.actionList.stat, values);
+      }
+      case 'trait': {
+        const trait = facts.trait.name;
+        if (facts.owner) {
+          const owner = facts.owner.name;
+          return facts.enabled
+            ? i18n.t(($) => $.game.actionList.traitOnOwned, { owner, trait })
+            : i18n.t(($) => $.game.actionList.traitOffOwned, { owner, trait });
+        }
+        return facts.enabled ? i18n.t(($) => $.game.actionList.traitOn, { trait }) : i18n.t(($) => $.game.actionList.traitOff, { trait });
+      }
+      case 'travel': return i18n.t(($) => $.game.actionList.traveled, { place: facts.to.name });
+      case 'persona': return facts.to.name == null
+        ? i18n.t(($) => $.game.actionList.personaNone)
+        : i18n.t(($) => $.game.actionList.persona, { persona: facts.to.name });
+      case 'option': return i18n.t(($) => $.game.actionList.option, { option: facts.option.name, from: facts.from.name, to: facts.to.name });
+    }
+  })();
+  return entry.count > 1 ? i18n.t(($) => $.game.actionList.repeated, { line: text, times: entry.count }) : text;
 }

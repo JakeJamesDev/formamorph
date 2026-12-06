@@ -201,6 +201,7 @@ export function copyValueState(copy: Placeholder, blueprint: Placeholder, valueI
   if (!own || !value) return { overridden: [], stale: [] };
   const { removed: _r, ...fields } = own;
   const state = effectiveRecord(copyValueFields(blueprint, value), fields);
+  // eslint-disable-next-line i18next/no-literal-string -- a copy value field id
   return { overridden: [...state.overridden, ...(own.removed ? ['removed' as const] : [])], stale: state.stale };
 }
 

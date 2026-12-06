@@ -9,11 +9,31 @@ import { embeddedImageFiles } from './entityImages';
 import { coverData } from './mediaImages';
 import { applyEntityImagesOptimize, applyWorldOptimize, type ImageCodec, type OptimizeMode } from './imageOptimCore';
 
-const NOT_JSON = 'Not a valid JSON file.';
-const NOT_BACKUP = 'This file is not a Formamorph backup.';
+/** Why a file is not a readable backup. */
+export type BackupFileProblem = 'notJson' | 'notBackup';
 
+/** Error names that carry the problem across the worker, which passes only `name` and `message`. */
+// eslint-disable-next-line i18next/no-literal-string -- error class names
+const problemNames: Record<BackupFileProblem, string> = { notJson: 'BackupNotJsonError', notBackup: 'NotABackupError' };
+
+/** A refusal the page words from its problem; the message is the worker's fixed English. */
+const backupFileError = (problem: BackupFileProblem): Error => Object.assign(
+  problem === 'notJson' ? new Error('Not a valid JSON file.') : new Error('This file is not a Formamorph backup.'),
+  { name: problemNames[problem] },
+);
+
+/** The problem a backup read was refused for, or null for any other error. */
+export function backupFileProblem(err: unknown): BackupFileProblem | null {
+  const name = err instanceof Error ? err.name : undefined;
+  if (name === problemNames.notJson) return 'notJson';
+  if (name === problemNames.notBackup) return 'notBackup';
+  return null;
+}
+
+/* eslint-disable no-restricted-syntax -- the category ids, which define their union */
 /** The category keys, in a stable display order. */
 export const BACKUP_CATEGORIES = ['worlds', 'saves', 'entities', 'dictionaries'] as const;
+/* eslint-enable no-restricted-syntax */
 export type BackupCategory = (typeof BACKUP_CATEGORIES)[number];
 
 /** Any stored record carrying a string `id` primary key (all four stores use `keyPath: 'id'`). */
@@ -99,7 +119,7 @@ const parseSpan = async (file: Blob, span: Span): Promise<unknown> => {
   try {
     return JSON.parse(await file.slice(span.start, span.end).text());
   } catch {
-    throw new Error(NOT_JSON);
+    throw backupFileError('notJson');
   }
 };
 
@@ -112,13 +132,13 @@ export async function indexBackup(file: Blob): Promise<BackupIndex> {
   try {
     spans = await scanBackupSpans(file, BACKUP_CATEGORIES);
   } catch (err) {
-    if (err instanceof BackupShapeError) throw new Error(NOT_BACKUP);
-    if (err instanceof BackupSyntaxError) throw new Error(NOT_JSON);
+    if (err instanceof BackupShapeError) throw backupFileError('notBackup');
+    if (err instanceof BackupSyntaxError) throw backupFileError('notJson');
     throw err;
   }
   const header = async (key: string) => (spans.header[key] ? parseSpan(file, spans.header[key]) : undefined);
   const format = await header('formamorphBackup');
-  if (typeof format !== 'number' || !spans.hasData) throw new Error(NOT_BACKUP);
+  if (typeof format !== 'number' || !spans.hasData) throw backupFileError('notBackup');
   const appVersion = await header('appVersion');
   const exportedAt = await header('exportedAt');
 
@@ -138,6 +158,7 @@ export async function indexBackup(file: Blob): Promise<BackupIndex> {
   }
   return {
     formamorphBackup: format,
+    // eslint-disable-next-line i18next/no-literal-string -- index data, never shown
     appVersion: typeof appVersion === 'string' ? appVersion : 'unknown',
     exportedAt: typeof exportedAt === 'string' ? exportedAt : '',
     file,

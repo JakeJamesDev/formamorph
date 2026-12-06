@@ -99,6 +99,7 @@ function layeredToken(image: GalleryLink, media: MediaLookup): string | undefine
   const entry = 'mediaId' in image ? layeredEntry(media.list, image.mediaId) : undefined;
   const rig = isEmbeddedLayered(image) ? image.layered : entry && embedLayered(entry, media.list);
   if (!rig) return undefined;
+  // eslint-disable-next-line i18next/no-literal-string -- comparison token, not text
   return `layered:${JSON.stringify(sorted(rig.layers.map(({ variants, ...layer }) => ({
     ...layer,
     variants: variants.map((v) => ({ media: mediaToken(v.data, undefined, media.hashes), ...(v.requires?.length ? { requires: v.requires } : {}) })),

@@ -25,6 +25,7 @@ import { toolTimingOf } from './tools/worldTools';
 export type OtherUseItem = Exclude<CodeCardItem, { kind: 'stat' }>;
 
 /** The nodes a card can name: identifiers, members and bracket keys. */
+// eslint-disable-next-line no-restricted-syntax -- syntax tree node names
 const NAME_NODES = new Set(['VariableName', 'PropertyName', 'String']);
 
 /** Whether a card's item is the searched one. A Blueprint placeholder stands for every Copy of it too. */

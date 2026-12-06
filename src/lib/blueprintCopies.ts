@@ -22,6 +22,7 @@ export interface CopyWorld extends OwnerWorld {
 export const isUntouchedCopy = (p: Placeholder): boolean => !!p.blueprintId && !p.values.length && !p.valueOverrides;
 
 /** The fields of a trait or group that hold chips. */
+// eslint-disable-next-line no-restricted-syntax -- record field names
 const TEXT_FIELDS = ['name', 'playerDescription', 'aiDescription'] as const;
 
 const texts = (strings: readonly (string | undefined)[]): string[] => strings.filter((s): s is string => !!s);

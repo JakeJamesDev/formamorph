@@ -45,12 +45,12 @@ function SavedMarker() {
 const showRow = (row: HTMLElement | null) => row?.scrollIntoView?.({ block: 'nearest' });
 
 /**
- * A Step's label in parts: a named row sets its name and field chip over the muted verb and type.
+ * A Step's label in parts: a named row sets its name and field chip over the muted action.
  * `wrapped` is the tip's form: the name wraps instead of truncating, and the chip wraps under it.
  */
-function StepRowLabel({ parts: { verb, type, name, field }, wrapped = false }: { parts: StepLabelParts; wrapped?: boolean }) {
+function StepRowLabel({ parts: { action, name, field }, wrapped = false }: { parts: StepLabelParts; wrapped?: boolean }) {
   // Flex drops the space nodes from layout; they keep the row's text readable as words.
-  const verbType = <><span className="shrink-0">{verb}</span>{type && <> <span className="shrink-0">{type}</span></>}</>;
+  const verbType = <span className="shrink-0">{action}</span>;
   const chip = field && <> <span className="shrink-0 rounded border px-1 text-meta opacity-80">{field}</span></>;
   const line = cn('flex min-w-0 items-baseline gap-1', wrapped && 'flex-wrap');
   if (!name) return <span className={cn(line, 'flex-grow')} data-step-label="">{verbType}{chip}</span>;

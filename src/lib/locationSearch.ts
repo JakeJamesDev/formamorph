@@ -1,6 +1,6 @@
 import { ancestors } from "@/lib/ancestors";
 import type { GameLocation } from "@/types";
-import { UNNAMED_LOCATION } from "./locationCanvas";
+import { unnamedLocation } from "./locationCanvas";
 import { holderOf } from "./locationTree";
 
 /**
@@ -47,7 +47,7 @@ export function searchLocations(
   const wanted = query.trim().toLowerCase();
   if (!wanted) return [];
   const resolveName = opts.resolveName ?? ((location: GameLocation) => location.name);
-  const nameOf = new Map(locations.map((l) => [l.id, resolveName(l) || UNNAMED_LOCATION]));
+  const nameOf = new Map(locations.map((l) => [l.id, resolveName(l) || unnamedLocation()]));
   const byId = new Map(locations.map((l) => [l.id, l]));
 
   const parentIdOf = (id: string) => holderOf(locations, byId.get(id)!); // only ids from `locations` come here

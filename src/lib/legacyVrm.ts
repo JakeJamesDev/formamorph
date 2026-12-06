@@ -78,7 +78,9 @@ export const defaultCharacterData: CharacterData = {
   currentHairStyle: '',
   hairLength: 0,
   hairTypes: {
+    // eslint-disable-next-line i18next/no-literal-string -- VRM shape key name, not text
     ponytail: { shapekey: 'Hair', canChangeLength: true },
+    // eslint-disable-next-line i18next/no-literal-string -- VRM shape key name, not text
     bobcut: { shapekey: 'Hair001', canChangeLength: false },
   },
   chosenVrm: null,

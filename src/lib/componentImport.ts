@@ -6,7 +6,7 @@
  */
 
 import type { WorldAssociation } from '@/lib/compatibleWorlds';
-import type { ComponentFileSource } from '@/lib/componentFileLinks';
+import { untitledWorldName, type ComponentFileSource } from '@/lib/componentFileLinks';
 import type { LibraryItemSummary } from '@/lib/librarySources';
 
 /** One world a component file is offered for, and where that world stands here. */
@@ -51,7 +51,7 @@ export function associationRows(
     const held = installed.get(id);
     rows.set(id, {
       listingId: id,
-      name: association.name?.trim() || held?.name || 'Untitled world',
+      name: association.name?.trim() || held?.name || untitledWorldName(),
       ...(held ? { worldId: held.id, worldName: held.name } : {}),
     });
   }

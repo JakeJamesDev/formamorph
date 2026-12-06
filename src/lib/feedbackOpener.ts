@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import type { FeedbackType } from '@/types';
 import type { ErrorDetails } from './errorDetails';
 import { FEEDBACK_BODY_MAX, FEEDBACK_TITLE_MAX } from './feedbackDraft';
@@ -8,7 +9,8 @@ export interface FeedbackFill {
   body: string;
 }
 
-const CUT_NOTE = '\n\n[The details are cut to fit this report. “Copy” in “Error Details” has the full text.]';
+/** The note that closes a cut report, in the UI Language. */
+const cutNote = (): string => `\n\n${i18n.t(($) => $.game.feedbackOpener.cutNote)}`;
 
 /** `text` cut to the title limit, with an ellipsis when it was cut. */
 function fitTitle(text: string): string {
@@ -30,8 +32,9 @@ export function bugReportFromError({ message, details }: ErrorDetails): Feedback
   const fence = fenceFor(details);
   const wrap = (text: string) => `${fence}\n${text}\n${fence}`;
   const whole = wrap(details);
+  const note = cutNote();
   const body = whole.length > FEEDBACK_BODY_MAX
-    ? `${wrap(details.slice(0, FEEDBACK_BODY_MAX - (whole.length - details.length) - CUT_NOTE.length))}${CUT_NOTE}`
+    ? `${wrap(details.slice(0, FEEDBACK_BODY_MAX - (whole.length - details.length) - note.length))}${note}`
     : whole;
   return { title: fitTitle(message), body };
 }

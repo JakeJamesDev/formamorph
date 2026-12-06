@@ -1,3 +1,4 @@
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { Dictionary, DictionaryEntry } from '@/types';
 import { escapeRegExp } from './utils';
 
@@ -30,6 +31,7 @@ export function parseKeywords(entry: DictionaryEntry): string[] {
  */
 function keyMatcher(key: string, entry: DictionaryEntry): RegExp | null {
   if (!key) return null;
+  // eslint-disable-next-line i18next/no-literal-string -- RegExp flags, not text
   const flags = (entry.caseSensitive ? '' : 'i') + 'g';
   if (entry.useRegex) {
     try { return new RegExp(key, flags); }
@@ -297,6 +299,7 @@ export function explainActivation(
     for (let pass = 0; pass < MAX_RECURSION_PASSES; pass++) {
       const valueSources: ScanSource[] = activeEntries
         .filter((e) => e.value)
+        // eslint-disable-next-line i18next/no-literal-string -- scan region id, not text
         .map((e) => ({ region: `recursion:${e.id}`, text: e.value }));
       const activeText = valueSources.map((s) => s.text).join('\n');
       let added = false;
@@ -335,8 +338,10 @@ export function getActivatedDictionary(
   opts: ActivationOptions = {},
 ): DictionaryEntry[] {
   if (!dictionary || dictionary.length === 0) return [];
+  /* eslint-disable i18next/no-literal-string -- scan region ids, not text */
   const scene = sceneTexts.map((text, i) => ({ region: `scene:${i}`, text }));
   const history = (opts.history ?? []).map((text, i) => ({ region: `history:${i}`, text }));
+  /* eslint-enable i18next/no-literal-string */
   const report = explainActivation(dictionary, scene, { history });
   return dictionary.filter((e) => e.enabled !== false && report.byId.get(e.id)?.activated);
 }
@@ -410,5 +415,5 @@ export function buildDictionaryContext(entries: DictionaryEntry[], includeHeadin
     });
   if (lines.length === 0) return '';
   const body = lines.join('\n');
-  return includeHeading ? `## Foreground Lore\n${body}` : body;
+  return includeHeading ? fixedEnglish(`## Foreground Lore\n${body}`) : body;
 }

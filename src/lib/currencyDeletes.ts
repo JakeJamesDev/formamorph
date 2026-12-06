@@ -58,6 +58,7 @@ export function withoutCurrencyRefs(items: Item[], currencyId: string): Item[] {
   });
 }
 
+/* eslint-disable i18next/no-literal-string -- used-by nouns, names and clauses that usedByText joins; ticket 26 makes them kinds */
 const namesOf = (currencies: readonly Currency[], label: (name: string) => string): string => {
   const names = currencies.map((currency) => label(currency.name) || 'a Currency');
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
@@ -95,3 +96,4 @@ export const currencyItemKind = (
 export const currencyUsedBy = (items: readonly Item[], currencyId: string): string | null => usedByText([
   { count: itemsPricedIn(items, currencyId), one: 'item', many: 'items', clause: (n) => `clears the Currency on ${n}` },
 ]);
+/* eslint-enable i18next/no-literal-string */

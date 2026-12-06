@@ -7,7 +7,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tip } from "@/components/ui/tooltip";
 import { TokenAutocomplete } from "@/components/TokenAutocomplete";
 import {
-  STATUS_FACET_LABELS, availableFacets, type StatusFacet,
+  statusFacetLabel, availableFacets, type StatusFacet,
 } from "@/lib/communityStatusFacets";
 import { TutorialPopover } from "@/components/TutorialPopover";
 import type { TutorialEntry, TutorialNav } from "@/lib/tutorials";
@@ -84,7 +84,7 @@ export function CommunityFilterBar({
                     checked={statusFilter.includes(facet)}
                     onCheckedChange={() => toggleStatus(facet)}
                   />
-                  {STATUS_FACET_LABELS[facet]}
+                  {statusFacetLabel(facet)}
                 </label>
               ))}
             </div>
@@ -161,10 +161,10 @@ export function CommunityFilterBar({
           {statusFilter.map((facet) => (
             <Chip
               key={`status-${facet}`}
-              label={STATUS_FACET_LABELS[facet]}
-              removeLabel={STATUS_FACET_LABELS[facet]}
+              label={statusFacetLabel(facet)}
+              removeLabel={statusFacetLabel(facet)}
               className="border-primary/40 bg-primary/10 text-foreground"
-              tip={t(($) => $.shared.community.filterBar.statusChipTip, { facet: STATUS_FACET_LABELS[facet] })}
+              tip={t(($) => $.shared.community.filterBar.statusChipTip, { facet: statusFacetLabel(facet) })}
               onRemove={() => toggleStatus(facet)}
             />
           ))}

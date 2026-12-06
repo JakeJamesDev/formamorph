@@ -23,7 +23,8 @@ const THREAD_RUN = /#([1-9]\d{0,14}|\p{L}[\p{L}\p{N} '-]{0,31})$/u;
 export function feedbackSuggestQuery(before: string): FeedbackSuggestQuery | null {
   const masked = maskCode(before);
   if (masked.split(/\n[ \t]*\n/).pop()?.includes('`')) return null;
-  for (const [pattern, kind] of [[USER_RUN, 'user'], [THREAD_RUN, 'thread']] as const) {
+  const runs: [RegExp, FeedbackSuggestQuery['kind']][] = [[USER_RUN, 'user'], [THREAD_RUN, 'thread']];
+  for (const [pattern, kind] of runs) {
     const match = pattern.exec(masked);
     if (match && sigilMayStartAt(masked, match.index)) return { kind, query: match[1], start: match.index };
   }

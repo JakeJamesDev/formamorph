@@ -15,6 +15,7 @@ export function bytesToDataUrl(bytes: Uint8Array, mime: string): string {
   for (let i = 0; i < bytes.length; i += chunk) {
     binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
   }
+  // eslint-disable-next-line i18next/no-literal-string -- data URL
   return `data:${mime};base64,${btoa(binary)}`;
 }
 
@@ -193,9 +194,6 @@ export function relabelDataUrl(url: string): string {
  */
 export const isRemoteUrl = (url: string | null | undefined): boolean =>
   typeof url === 'string' && /^https?:\/\//i.test(url.trim());
-
-/** The error a link box shows for text that isn't an http(s) link. */
-export const WEB_LINK_ERROR = "That isn't a web link. Enter one that starts with http:// or https://";
 
 /** `isRemoteUrl` under the name image fields read it by. */
 export const isRemoteImage = isRemoteUrl;

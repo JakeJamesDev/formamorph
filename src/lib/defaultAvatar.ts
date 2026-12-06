@@ -1,3 +1,5 @@
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { createStoredString } from './keyedStorage';
 
 /** The path of the bundled default Avatar. `BUNDLED_AVATARS` says whether this build holds it. */
@@ -27,14 +29,15 @@ const DEFAULT_ENTRY: BundledAvatar = {
   url: DEFAULT_AVATAR_URL,
   // Keeps its pre-rename spelling: rewording it would read as never-seeded and refill a delete.
   seededKey: 'FORMAMORPH_defaultModelSeeded',
-  fallbackName: 'Default Avatar',
+  // Written into the library record at seeding (Q8).
+  get fallbackName() { return i18n.t(($) => $.game.defaultAvatar.defaultAvatarName); },
 };
 
 const PRALINE_ENTRY: BundledAvatar = {
   id: PRALINE_AVATAR_ID,
   url: './praline-avatar.vrm',
   seededKey: 'FORMAMORPH_pralineAvatarSeeded',
-  fallbackName: 'Praline',
+  fallbackName: fixedEnglish('Praline'),
 };
 
 /** The Avatars a build holds by its `FORMAMORPH_AVATARS` value, in seed order. The library lists newest first,
@@ -52,6 +55,7 @@ export function setDevAvatarSet(avatarSet: string): void {
 }
 
 /** Pre-library saves picked the bundled avatar by this sentinel; `migrateSave` rewrites it to the id above. */
+// eslint-disable-next-line no-restricted-syntax -- a stored sentinel id, not text
 export const LEGACY_DEFAULT_AVATAR_SENTINEL = 'default';
 
 /** 2.5.0–2.9.2 id, back when the library called these models. `migrateSave` rewrites it in saves and

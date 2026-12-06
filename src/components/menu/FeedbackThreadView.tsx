@@ -11,7 +11,7 @@ import PromptField from "@/components/prompt/PromptField";
 import { FeedbackPreview } from "@/components/menu/FeedbackPreview";
 import { FeedbackSuggestPlugin } from "@/components/menu/FeedbackSuggestPlugin";
 import { plainVocabulary } from "@/lib/chipVocabulary";
-import { DIAGNOSTIC_LABELS } from "@/lib/bugDiagnostics";
+import { DIAGNOSTIC_LABELS, diagnosticLabel } from "@/lib/bugDiagnostics";
 import { UserAvatar } from "@/components/UserAvatar";
 import { UserName } from "@/components/UserName";
 import { FeedbackEditDialog } from "@/components/menu/FeedbackEditDialog";
@@ -71,7 +71,7 @@ interface FeedbackThreadViewProps {
 /** The reporter's diagnostics as filed. Read-only wherever it appears, and never on a suggestion or question. */
 function Diagnostics({ diagnostics }: { diagnostics: BugDiagnostics }) {
   const rows = (Object.keys(DIAGNOSTIC_LABELS) as (keyof BugDiagnostics)[])
-    .map((key) => [DIAGNOSTIC_LABELS[key], diagnostics[key]] as const)
+    .map((key) => [diagnosticLabel(key), diagnostics[key]] as const)
     .filter(([, value]) => Boolean(value));
 
   if (!rows.length) return null;

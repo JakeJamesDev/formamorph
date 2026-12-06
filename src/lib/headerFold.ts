@@ -24,6 +24,7 @@ export interface HeaderFold {
 }
 
 /** The fold order: the library tabs fold all the way first, then the action buttons, then the badges. */
+/* eslint-disable no-restricted-syntax -- fold step ids */
 export const HEADER_FOLD_LEVELS: readonly HeaderFold[] = [
   { tabs: 'full', center: 'full', badges: 'full' },
   { tabs: 'active', center: 'full', badges: 'full' },
@@ -31,6 +32,7 @@ export const HEADER_FOLD_LEVELS: readonly HeaderFold[] = [
   { tabs: 'icons', center: 'menu', badges: 'full' },
   { tabs: 'icons', center: 'menu', badges: 'count' },
 ];
+/* eslint-enable no-restricted-syntax */
 
 const row = (parts: (number | null)[], gap: number) => {
   const present = parts.filter((p): p is number => p !== null);

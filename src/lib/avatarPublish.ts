@@ -4,6 +4,8 @@ import { gateAvatarLicense, type AvatarLicenseRequirement } from '@/lib/avatarLi
 import { modelPublishPayload } from '@/lib/publishPayload';
 import { blobHash } from '@/lib/blobHash';
 import type { PublishPayload } from '@/lib/publishPayload';
+import { i18n } from '@/i18n/instance';
+import { formatList } from '@/i18n/formatLocale';
 
 /**
  * What one failed Permissive License requirement denies, phrased to complete "its file doesn't allow …".
@@ -11,27 +13,21 @@ import type { PublishPayload } from '@/lib/publishPayload';
  * The identifiers are the contract with the server, which reports the same names from its own copy of the
  * gate; this is the only place the client turns one into words a player reads.
  */
-const DENIALS: Record<AvatarLicenseRequirement, string> = {
-  metaVersion: 'VRM 1.0 license information',
-  avatarPermission: 'everyone to use it',
-  allowRedistribution: 'redistribution',
-  modification: 'modification',
-  commercialUsage: 'commercial use by companies',
-  allowExcessivelySexualUsage: 'sexual use',
-  allowExcessivelyViolentUsage: 'violent use',
-  allowPoliticalOrReligiousUsage: 'political or religious use',
-  allowAntisocialOrHateUsage: 'antisocial or hateful use',
-  creditNotation: 'use without credit',
-  licenseUrl: 'use under the standard VRM license',
-  otherLicenseUrl: 'use without added license terms',
-};
-
-/** "a, b, or c" — the reading of a list of things none of which is permitted. */
-const orList = (items: string[]): string => (
-  items.length <= 1 ? items.join('')
-    : items.length === 2 ? `${items[0]} or ${items[1]}`
-    : `${items.slice(0, -1).join(', ')}, or ${items[items.length - 1]}`
-);
+function denial(id: Exclude<AvatarLicenseRequirement, 'metaVersion'>): string {
+  switch (id) {
+    case 'avatarPermission': return i18n.t(($) => $.game.avatarPublish.denials.avatarPermission);
+    case 'allowRedistribution': return i18n.t(($) => $.game.avatarPublish.denials.allowRedistribution);
+    case 'modification': return i18n.t(($) => $.game.avatarPublish.denials.modification);
+    case 'commercialUsage': return i18n.t(($) => $.game.avatarPublish.denials.commercialUsage);
+    case 'allowExcessivelySexualUsage': return i18n.t(($) => $.game.avatarPublish.denials.allowExcessivelySexualUsage);
+    case 'allowExcessivelyViolentUsage': return i18n.t(($) => $.game.avatarPublish.denials.allowExcessivelyViolentUsage);
+    case 'allowPoliticalOrReligiousUsage': return i18n.t(($) => $.game.avatarPublish.denials.allowPoliticalOrReligiousUsage);
+    case 'allowAntisocialOrHateUsage': return i18n.t(($) => $.game.avatarPublish.denials.allowAntisocialOrHateUsage);
+    case 'creditNotation': return i18n.t(($) => $.game.avatarPublish.denials.creditNotation);
+    case 'licenseUrl': return i18n.t(($) => $.game.avatarPublish.denials.licenseUrl);
+    case 'otherLicenseUrl': return i18n.t(($) => $.game.avatarPublish.denials.otherLicenseUrl);
+  }
+}
 
 /**
  * Why a model cannot be published, in one sentence naming the requirements its file fails.
@@ -43,14 +39,13 @@ const orList = (items: string[]): string => (
  * @returns The sentence to show
  */
 export function avatarPublishRefusal(failed: AvatarLicenseRequirement[]): string {
-  if (failed.includes('metaVersion')) {
-    return `This Avatar can’t be published: its file carries no ${DENIALS.metaVersion}.`;
-  }
-  return `This Avatar can’t be published: its file doesn’t allow ${orList(failed.map((id) => DENIALS[id]))}.`;
+  if (failed.includes('metaVersion')) return i18n.t(($) => $.game.avatarPublish.noLicenseInfo);
+  const denials = failed.filter((id) => id !== 'metaVersion').map(denial);
+  return i18n.t(($) => $.game.avatarPublish.doesNotAllow, { denials: formatList(denials, 'disjunction') });
 }
 
 /** Why a bundled Avatar can't be published, whatever its license says. */
-const BUNDLED_AVATAR_REFUSAL = 'This Avatar comes with Formamorph. Upload your own VRM.';
+const bundledAvatarRefusal = (): string => i18n.t(($) => $.game.avatarPublish.bundledAvatar);
 
 /** A model that may be published, with the payload ready, or one that may not, with the reason to show. */
 export type AvatarPublishAttempt =
@@ -103,7 +98,7 @@ export async function buildAvatarPublish(target: AvatarPublishTarget): Promise<A
   // The server makes the same check, so a failed lookup here only moves the refusal there.
   const bundledHashes = await ModelStorageService.bundledAvatarHashes().catch((): string[] => []);
   if (bundledHashes.includes(data.hash || await blobHash(data.blob))) {
-    return { allowed: false, reason: 'bundledAvatar', message: BUNDLED_AVATAR_REFUSAL };
+    return { allowed: false, reason: 'bundledAvatar', message: bundledAvatarRefusal() };
   }
 
   const verdict = gateAvatarLicense(data.license ?? NOTHING_KNOWN);

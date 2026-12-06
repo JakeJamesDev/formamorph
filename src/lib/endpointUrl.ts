@@ -16,6 +16,7 @@ const PLAIN_HTTP_HOST = /^(?:localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|
 export function withScheme(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed || HAS_SCHEME.test(trimmed) || !/^[\w[]/.test(trimmed)) return trimmed;
+  // eslint-disable-next-line i18next/no-literal-string -- URL schemes
   return `${PLAIN_HTTP_HOST.test(trimmed) ? 'http' : 'https'}://${trimmed}`;
 }
 

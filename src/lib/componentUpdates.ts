@@ -6,6 +6,8 @@
  * writes: the caller applies the answers the player gives.
  */
 
+import { formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
 import type { ContentLinkState } from '@/lib/contentLink';
 import { storedConditionText } from '@/lib/traitGates';
 import { ruleText } from '@/lib/traitGateLine';
@@ -15,8 +17,8 @@ import {
 import { carriedMembership, ROUTINE_FIELDS } from '@/lib/entityPresence';
 import { namedPlacesOf } from '@/lib/entityPlaces';
 import type { LibraryKind } from '@/lib/librarySources';
-import { UNNAMED_LOCATION } from '@/lib/locationCanvas';
-import { ACTION_LABELS } from '@/lib/routineEditing';
+import { unnamedLocation } from '@/lib/locationCanvas';
+import type { ActionKind } from '@/lib/routineEditing';
 import { routineLabel } from '@/lib/routineList';
 import { chancePercent, rangeText } from '@/lib/routineTime';
 import { pickLabel, pickToken, type VrmLookup } from '@/lib/vrmPickMatch';
@@ -70,14 +72,14 @@ export function defaultAction(state: ContentLinkState): UpdateAction {
 export function actionChoices(state: ContentLinkState): { value: UpdateAction; label: string }[] {
   return state === 'local-replacement'
     ? [
-      { value: 'keep', label: 'Keep Mine' },
-      { value: 'update', label: "Use Author's" },
-      { value: 'unlink', label: 'Unlink' },
+      { value: 'keep', label: i18n.t(($) => $.game.componentUpdates.actions.keepMine) },
+      { value: 'update', label: i18n.t(($) => $.game.componentUpdates.actions.useAuthors) },
+      { value: 'unlink', label: i18n.t(($) => $.game.componentUpdates.actions.unlink) },
     ]
     : [
-      { value: 'update', label: 'Update' },
-      { value: 'keep', label: 'Keep Mine' },
-      { value: 'unlink', label: 'Unlink' },
+      { value: 'update', label: i18n.t(($) => $.game.componentUpdates.actions.update) },
+      { value: 'keep', label: i18n.t(($) => $.game.componentUpdates.actions.keepMine) },
+      { value: 'unlink', label: i18n.t(($) => $.game.componentUpdates.actions.unlink) },
     ];
 }
 
@@ -94,46 +96,60 @@ export function markReviewed<T extends LinkableContent>(item: T, revision: strin
 
 /** The fields whose value is bytes rather than text. A comparison says whether they changed, never what
  *  they hold. */
+// eslint-disable-next-line no-restricted-syntax -- field ids
 const MEDIA_FIELDS = new Set(['images', 'thumbnail', 'sound', 'model']);
 
 /** Fields a comparison never lists: the source's own world wrote them, and the update drops them. */
+// eslint-disable-next-line no-restricted-syntax -- field ids
 const SKIPPED_FIELDS = new Set(['entries', 'locationRefs']);
 
-/** What each field is called on screen. A field absent here reads as its own name, spaced and capitalized. */
-const FIELD_LABELS: Record<string, string> = {
-  name: 'Name',
-  aliases: 'Aliases',
-  type: 'Type',
-  playerDescription: 'Player-Facing Description',
-  aiDescription: 'AI-Facing Description',
-  aiSummary: 'AI-Facing Summary',
-  images: 'Images',
-  tags: 'Tags',
-  imageTags: 'Image Tags',
-  sound: 'Sound',
-  model: 'Model',
-  description: 'Description',
-  enabled: 'Enabled',
-  thumbnail: 'Cover Image',
-  vrmPick: 'Avatar',
-};
+/** What a field is called on screen, or undefined when nobody labeled it. */
+function knownFieldLabel(field: string): string | undefined {
+  switch (field) {
+    case 'name': return i18n.t(($) => $.game.componentUpdates.fields.name);
+    case 'aliases': return i18n.t(($) => $.game.componentUpdates.fields.aliases);
+    case 'type': return i18n.t(($) => $.game.componentUpdates.fields.type);
+    case 'playerDescription': return i18n.t(($) => $.game.componentUpdates.fields.playerDescription);
+    case 'aiDescription': return i18n.t(($) => $.game.componentUpdates.fields.aiDescription);
+    case 'aiSummary': return i18n.t(($) => $.game.componentUpdates.fields.aiSummary);
+    case 'images': return i18n.t(($) => $.game.componentUpdates.fields.images);
+    case 'tags': return i18n.t(($) => $.game.componentUpdates.fields.tags);
+    case 'imageTags': return i18n.t(($) => $.game.componentUpdates.fields.imageTags);
+    case 'sound': return i18n.t(($) => $.game.componentUpdates.fields.sound);
+    case 'model': return i18n.t(($) => $.game.componentUpdates.fields.model);
+    case 'description': return i18n.t(($) => $.game.componentUpdates.fields.description);
+    case 'enabled': return i18n.t(($) => $.game.componentUpdates.fields.enabled);
+    case 'thumbnail': return i18n.t(($) => $.game.componentUpdates.fields.thumbnail);
+    case 'vrmPick': return i18n.t(($) => $.game.componentUpdates.fields.vrmPick);
+    default: return undefined;
+  }
+}
 
-/** A field name nobody labeled, as words: `scanDepth` reads Scan Depth. */
+/** A field's label; a field nobody labeled reads as its own name in words: `scanDepth` reads Scan Depth. */
 function fieldLabel(field: string): string {
-  if (FIELD_LABELS[field]) return FIELD_LABELS[field];
+  const known = knownFieldLabel(field);
+  if (known) return known;
   const spaced = field.replace(/([a-z0-9])([A-Z])/g, '$1 $2');
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
 /** One field's value as a line of text. Media reports its size, never its bytes. */
 export function formatValue(field: string, value: unknown): string {
-  if (value === undefined || value === null || value === '') return 'Not set';
+  if (value === undefined || value === null || value === '') return notSet();
   if (MEDIA_FIELDS.has(field)) {
-    if (Array.isArray(value)) return value.length === 1 ? '1 image' : `${value.length} images`;
-    return 'Set';
+    if (Array.isArray(value)) return i18n.t(($) => $.game.componentUpdates.images, { count: value.length });
+    return i18n.t(($) => $.game.componentUpdates.set);
   }
-  if (typeof value === 'boolean') return value ? 'On' : 'Off';
-  if (Array.isArray(value)) return value.length ? value.map(String).join(', ') : 'Not set';
+  return valueText(value);
+}
+
+const notSet = (): string => i18n.t(($) => $.game.componentUpdates.notSet);
+
+/** A text field's value as a line of text. */
+function valueText(value: unknown): string {
+  if (value === undefined || value === null || value === '') return notSet();
+  if (typeof value === 'boolean') return value ? i18n.t(($) => $.game.componentUpdates.on) : i18n.t(($) => $.game.componentUpdates.off);
+  if (Array.isArray(value)) return value.length ? formatList(value.map(String), 'unit') : notSet();
   if (typeof value === 'object') return JSON.stringify(value);
   return String(value);
 }
@@ -180,12 +196,12 @@ function entryBody(entry: DictionaryEntry): string {
 
 /** The entry's value, as the comparison shows it. */
 function entryText(entry: DictionaryEntry): string {
-  return entry.value?.trim() || 'Not set';
+  return entry.value?.trim() || notSet();
 }
 
 /** The entry's heading: its name, or the keywords that stand in for one. */
 function entryLabel(entry: DictionaryEntry): string {
-  return entry.name?.trim() || (entry.key ?? []).join(', ') || 'Untitled entry';
+  return entry.name?.trim() || (entry.key?.length ? formatList(entry.key, 'unit') : '') || i18n.t(($) => $.game.componentUpdates.untitledEntry);
 }
 
 /**
@@ -227,33 +243,48 @@ const NO_LOOKUP: VrmLookup = { world: new Map(), library: new Map() };
 
 const ROUTINE_FIELD_SET = new Set<string>(ROUTINE_FIELDS);
 
+/** The routine rows a routine with a name of its own prefixes with that name. */
+type RoutineRowKey = 'name' | 'starts' | 'requires' | 'traversable';
+
 /** One schedule row in words: its hours, its action and its places. */
 function rowText(row: ScheduleRow, nameOf: (id: string) => string): string {
-  const time = row.time === 'allDay' ? 'All day' : rangeText(row.time);
+  const time = row.time === 'allDay' ? i18n.t(($) => $.game.componentUpdates.allDay) : rangeText(row.time);
   const { action } = row;
-  const names = placesOf(action).map(nameOf).join(', ');
-  const doing = action.kind === 'away' ? ACTION_LABELS.away
-    : action.kind === 'patrol' ? `${ACTION_LABELS.patrol} ${names}` : `${ACTION_LABELS[action.kind]} at ${names}`;
-  return `${time}: ${doing}${row.strict ? ', Locked' : ''}`;
+  const places = formatList(placesOf(action).map(nameOf), 'unit');
+  const doing = actionText(action.kind, places);
+  return row.strict ? i18n.t(($) => $.game.componentUpdates.scheduleRowLocked, { time, doing }) : i18n.t(($) => $.game.componentUpdates.scheduleRow, { time, doing });
+}
+
+/** A schedule action in words, at its places. */
+function actionText(kind: ActionKind, places: string): string {
+  switch (kind) {
+    case 'away': return i18n.t(($) => $.game.componentUpdates.rowAction.away);
+    case 'patrol': return i18n.t(($) => $.game.componentUpdates.rowAction.patrol, { places });
+    case 'stay': return i18n.t(($) => $.game.componentUpdates.rowAction.stay, { places });
+    case 'wander': return i18n.t(($) => $.game.componentUpdates.rowAction.wander, { places });
+  }
 }
 
 /** Each Start on a line, its place and, for a Unique entity with more than one, its chance, then its rows indented. */
 function startsText(starts: readonly EntityStart[] | undefined, kind: EntityKind, nameOf: (id: string) => string): string {
-  if (!starts?.length) return formatValue('starts', undefined);
+  if (!starts?.length) return notSet();
   const weights = starts.map((s) => s.weight);
   return starts.map((start, i) => {
-    const chance = kind === 'unique' && starts.length > 1 ? `, ${chancePercent(start.weight, weights)}%` : '';
+    const place = nameOf(start.place);
+    const head = kind === 'unique' && starts.length > 1
+      ? i18n.t(($) => $.game.componentUpdates.startChance, { n: i + 1, place, chance: chancePercent(start.weight, weights) })
+      : i18n.t(($) => $.game.componentUpdates.start, { n: i + 1, place });
     const rows = start.schedule.map((row) => `\n  ${rowText(row, nameOf)}`).join('');
-    return `Start ${i + 1} at ${nameOf(start.place)}${chance}${rows}`;
+    return `${head}${rows}`;
   }).join('\n');
 }
 
 const traversableText = (value: Traversable | undefined, nameOf: (id: string) => string): string =>
-  (value === 'anywhere' ? 'Anywhere' : formatValue('traversable', value?.map(nameOf)));
+  (value === 'anywhere' ? i18n.t(($) => $.game.componentUpdates.anywhere) : valueText(value?.map(nameOf)));
 
 /** A Routine's Requires as text, in the editor's words by the names the copy stores; "Always" with no rows. */
 const requiresText = (rows: readonly TraitRequirementRow[] | undefined): string =>
-  (rows?.length ? ruleText(rows.map((row) => row.all.map((req) => storedConditionText(req)))) : 'Always');
+  (rows?.length ? ruleText(rows.map((row) => row.all.map((req) => storedConditionText(req)))) : i18n.t(($) => $.game.componentUpdates.always));
 
 /**
  * The routine rows of an entity with a kind: what the copy holds against what an update would write, the source's
@@ -266,7 +297,7 @@ function routineChanges(
   const kind = source.kind ?? copy.kind;
   if (!kind) return undefined;
   const byId = new Map((locations ?? []).map((l) => [l.id, l.name]));
-  const nameOf = (id: string) => (id === PLAYER_START ? PLAYER_START_LABEL : byId.get(id) || UNNAMED_LOCATION);
+  const nameOf = (id: string) => (id === PLAYER_START ? PLAYER_START_LABEL : byId.get(id) || unnamedLocation());
   const offered = source.kind ? offeredRoutine(copy, source, source.kind, locations && routinePlacesOf(locations)) : {};
   const held = copy.routines ?? [];
   const offers = offered.routines ?? [];
@@ -286,31 +317,32 @@ function routineChanges(
   const orderOf = (list: readonly EntityRoutine[], other: readonly EntityRoutine[]) =>
     shared(list, other).map((r) => routineLabel(r, list.indexOf(r))).join(', ');
   if (shared(held, offers).map((r) => r.id).join() !== shared(offers, held).map((r) => r.id).join()) {
-    rows.push({ row: { field: 'routines/order', label: 'Routine Order', current: orderOf(held, offers), incoming: orderOf(offers, held) }, same: false });
+    rows.push({ row: { field: 'routines/order', label: i18n.t(($) => $.game.componentUpdates.rows.routineOrder), current: orderOf(held, offers), incoming: orderOf(offers, held) }, same: false });
   }
   for (const pair of pairs) {
     const { name } = pair;
-    const field = (key: string) => (lone ? key : `routines/${pair.id}/${key}`);
-    const label = (text: string) => (lone ? text : `${name}: ${text}`);
+    // eslint-disable-next-line i18next/no-literal-string -- diff field path, not text
+    const field = (key: RoutineRowKey) => (lone ? key : `routines/${pair.id}/${key}`);
+    const label = (text: string) => (lone ? text : i18n.t(($) => $.game.componentUpdates.rows.ofRoutine, { routine: name, label: text }));
     if (!lone && pair.held?.name !== pair.offers?.name) {
       rows.push({
-        row: { field: field('name'), label: label('Name'), current: formatValue('name', pair.held?.name), incoming: formatValue('name', pair.offers?.name) },
+        row: { field: field('name'), label: label(i18n.t(($) => $.game.componentUpdates.rows.name)), current: valueText(pair.held?.name), incoming: valueText(pair.offers?.name) },
         same: false,
       });
     }
     rows.push({
-      row: { field: field('starts'), label: label('Starts'), current: startsText(pair.held?.starts, kind, nameOf), incoming: startsText(pair.offers?.starts, kind, nameOf) },
+      row: { field: field('starts'), label: label(i18n.t(($) => $.game.componentUpdates.rows.starts)), current: startsText(pair.held?.starts, kind, nameOf), incoming: startsText(pair.offers?.starts, kind, nameOf) },
       same: !!pair.held && !!pair.offers && sameStarts(pair.held.starts, pair.offers.starts),
     });
     if (!lone) {
       const current = requiresText(pair.held?.requires);
       const incoming = requiresText(pair.offers?.requires);
-      rows.push({ row: { field: field('requires'), label: label('Requires'), current, incoming }, same: !!pair.held && !!pair.offers && current === incoming });
+      rows.push({ row: { field: field('requires'), label: label(i18n.t(($) => $.game.componentUpdates.rows.requires)), current, incoming }, same: !!pair.held && !!pair.offers && current === incoming });
     }
     if (kind === 'unique') {
       rows.push({
         row: {
-          field: field('traversable'), label: label('Can Also Go'),
+          field: field('traversable'), label: label(i18n.t(($) => $.game.componentUpdates.rows.canAlsoGo)),
           current: traversableText(pair.held?.traversable, nameOf), incoming: traversableText(pair.offers?.traversable, nameOf),
         },
         same: !!pair.held && !!pair.offers && JSON.stringify(pair.held.traversable) === JSON.stringify(pair.offers.traversable),
@@ -324,7 +356,8 @@ function routineChanges(
     const taken = source.kind || !places ? [] : carriedMembership(source, copy.link?.connections ?? {}, places.known);
     // One Routine's rows read Starts, Locations, Can Also Go.
     rows.splice(lone ? 1 : rows.length, 0, {
-      row: { field: 'locations', label: 'Locations', current: formatValue('locations', member.map(nameOf)), incoming: formatValue('locations', taken.map(nameOf)) },
+      // eslint-disable-next-line i18next/no-literal-string -- diff field id, not text
+      row: { field: 'locations', label: i18n.t(($) => $.game.componentUpdates.rows.locations), current: valueText(member.map(nameOf)), incoming: valueText(taken.map(nameOf)) },
       same: false,
     });
   }

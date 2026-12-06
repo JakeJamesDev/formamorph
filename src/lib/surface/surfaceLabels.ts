@@ -2,11 +2,11 @@
  * The label the player sees for each surface id. A label comes from the constant that renders it where
  * one exists; the rest are the fixed word of a title that has none, or a generic noun for a dynamic one.
  */
-import { CLOSE_APP_PROMPT } from '@/lib/leavePrompts';
+import { CLOSE_APP_TITLE } from '@/lib/leavePrompts';
 import { TOUR_STEPS } from '@/lib/authoringTour/steps';
-import { BROWSE_TAB_LABELS } from '@/lib/browseTabs';
-import { KIND_LABELS } from '@/lib/catalogKinds';
-import { FEEDBACK_TYPE_LABELS } from '@/lib/feedbackPresentation';
+import { FIXED_BROWSE_TAB_LABELS } from '@/lib/browseTabs';
+import { FIXED_KIND_LABELS } from '@/lib/catalogKinds';
+import { FEEDBACK_BOARD_PROMPT_NAMES } from '@/lib/feedbackPresentation';
 import { HUB_LABEL, OVERVIEW_LABEL, PROMPT_LABELS, SURFACE_LABELS as PROMPT_SURFACE_LABELS } from '@/lib/promptGroups';
 import { BENCH_TABS } from '@/lib/testBench/benchTabs';
 import type { SurfaceId } from '@/lib/docs/surfaceMap';
@@ -41,7 +41,7 @@ const ENTRIES: [string, string][] = [
   ['connectReferences', 'Connect World References'],
   ['dictionaryEditor', 'Dictionary'],
   ['entityEditor', 'Entity'],
-  ['exitApp', CLOSE_APP_PROMPT.title],
+  ['exitApp', CLOSE_APP_TITLE],
   ['importComponent', 'Import'],
   ['manageAddons', 'Manage Add-ons'],
   ['memoryManager', 'Memories'],
@@ -141,17 +141,17 @@ const ENTRIES: [string, string][] = [
   ...tabsOf('formaquestion', FORMAQUESTION_TABS),
   ...tabsOf('formaquestionSettings', FORMAQUESTION_SETTINGS_TABS),
   ...tabsOf('mainMenu', [
-    { value: 'worlds', label: BROWSE_TAB_LABELS.world.many },
-    { value: 'entities', label: BROWSE_TAB_LABELS.entity.many },
-    { value: 'dictionaries', label: BROWSE_TAB_LABELS.dictionary.many },
-    { value: 'models', label: BROWSE_TAB_LABELS.model.many },
+    { value: 'worlds', label: FIXED_BROWSE_TAB_LABELS.world.many },
+    { value: 'entities', label: FIXED_BROWSE_TAB_LABELS.entity.many },
+    { value: 'dictionaries', label: FIXED_BROWSE_TAB_LABELS.dictionary.many },
+    { value: 'models', label: FIXED_BROWSE_TAB_LABELS.model.many },
   ]),
-  ...(['world', 'entity', 'dictionary', 'model', 'prompt', 'mascot', 'contest'] as const).map((tab): [string, string] => [`community.${tab}`, BROWSE_TAB_LABELS[tab].many]),
-  ['publish.world', KIND_LABELS.world.one],
-  ['publish.prompt', KIND_LABELS.prompt.one],
-  ['feedbackHub.bugs', FEEDBACK_TYPE_LABELS.bug.many],
-  ['feedbackHub.suggestions', FEEDBACK_TYPE_LABELS.suggestion.many],
-  ['feedbackHub.questions', FEEDBACK_TYPE_LABELS.question.many],
+  ...(['world', 'entity', 'dictionary', 'model', 'prompt', 'mascot', 'contest'] as const).map((tab): [string, string] => [`community.${tab}`, FIXED_BROWSE_TAB_LABELS[tab].many]),
+  ['publish.world', FIXED_KIND_LABELS.world.one],
+  ['publish.prompt', FIXED_KIND_LABELS.prompt.one],
+  ['feedbackHub.bugs', FEEDBACK_BOARD_PROMPT_NAMES.bug],
+  ['feedbackHub.suggestions', FEEDBACK_BOARD_PROMPT_NAMES.suggestion],
+  ['feedbackHub.questions', FEEDBACK_BOARD_PROMPT_NAMES.question],
   ['corrections.strings', 'All Text'],
   ['corrections.mine', 'My Corrections'],
   ['corrections.review', 'Review'],

@@ -1,10 +1,12 @@
 // The Custom Persona mark on an entity: the Persona role it joins, the one-per-world rule, and the counts
 // its unmark and delete confirmations name.
 
+import { formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
 import { customPersonaEntity } from './blueprints';
 import { namedPlacesOf, withMembership, withoutMembership } from './entityPlaces';
 import { PLAYER_START, type Entity } from '@/types';
-import { everyStart, firstRoutine } from '@/lib/entityKind';
+import { everyStart, newFirstRoutine } from '@/lib/entityKind';
 
 /** The four states the `persona`, `personaOnly` and `customPersona` marks can take together. */
 export type PersonaRole = 'cast' | 'playable' | 'only' | 'custom';
@@ -40,7 +42,7 @@ export function withPersonaRole(entity: Entity, next: PersonaRole, newId: () => 
     const rest = withoutMembership(marked);
     if (!places.length) return rest;
     const starts = places.map((place) => ({ id: newId(), place, weight: 1, schedule: [] }));
-    return { ...rest, kind: 'unique', routines: [firstRoutine(starts)] };
+    return { ...rest, kind: 'unique', routines: [newFirstRoutine(starts)] };
   }
   const places = [...new Set(everyStart(entity).flatMap((s) => (s.place === PLAYER_START ? [] : [s.place])))];
   const { kind: _k, routines: _r, onMap: _m, knownIn: _i, ...rest } = marked;
@@ -72,23 +74,32 @@ export function customPersonaCounts(entity: Entity): CustomPersonaCounts {
   };
 }
 
-/** "2 links, 1 trait and 3 copies": each nonzero count with its noun. Null when every count is zero. */
-function countList(parts: readonly [number, string, string][]): string | null {
-  const named = parts.filter(([n]) => n > 0).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`);
-  if (!named.length) return null;
-  return named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named.at(-1)}`;
+type CountPart = 'links' | 'traits' | 'copies' | 'placeholders';
+
+/** One nonzero count with its noun. */
+function countText(part: CountPart, count: number): string {
+  switch (part) {
+    case 'links': return i18n.t(($) => $.game.customPersona.links, { count });
+    case 'traits': return i18n.t(($) => $.game.customPersona.traits, { count });
+    case 'copies': return i18n.t(($) => $.game.customPersona.copies, { count });
+    case 'placeholders': return i18n.t(($) => $.game.customPersona.placeholders, { count });
+  }
+}
+
+/** "2 links, 1 trait, and 3 copies": each nonzero count with its noun. Null when every count is zero. */
+function countList(parts: readonly [CountPart, number][]): string | null {
+  const named = parts.filter(([, n]) => n > 0).map(([part, n]) => countText(part, n));
+  return named.length ? formatList(named) : null;
 }
 
 /** The unmark confirmation's line; null when the entity carries nothing to name, so no confirmation. */
 export function unmarkLine(counts: CustomPersonaCounts): string | null {
-  const list = countList([[counts.links, 'link', 'links'], [counts.traits, 'trait', 'traits'], [counts.copies, 'copy', 'copies']]);
-  return list && `It becomes a regular entity and keeps its ${list}.`;
+  const list = countList([['links', counts.links], ['traits', counts.traits], ['copies', counts.copies]]);
+  return list && i18n.t(($) => $.game.customPersona.unmarkLine, { list });
 }
 
 /** The delete confirmation's line; null when the entity carries nothing to name, so no confirmation. */
 export function deleteLine(counts: CustomPersonaCounts): string | null {
-  const list = countList([
-    [counts.links, 'link', 'links'], [counts.traits, 'trait', 'traits'], [counts.placeholders, 'placeholder', 'placeholders'],
-  ]);
-  return list && `This also deletes its ${list}.`;
+  const list = countList([['links', counts.links], ['traits', counts.traits], ['placeholders', counts.placeholders]]);
+  return list && i18n.t(($) => $.game.customPersona.deleteLine, { list });
 }

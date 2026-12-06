@@ -7,22 +7,34 @@
  */
 
 import type { DocTarget } from '@/lib/docs/docsLinks';
+import { i18n } from '@/i18n/instance';
 
 /** Whether code can write a name: now, only from the next run on, or not at all. */
 export type CodeAccess = 'writable' | 'afterRun' | 'readOnly';
 
+/** Which kind of script a surface describes; a reader picks its whole sentences by it. */
+export type CodeSurfaceKind = 'stat' | 'trait' | 'world' | 'item' | 'effect' | 'tool' | 'worldTool';
+
 /** The badge label for each access, in the card's AP title case. */
-export const ACCESS_LABEL: Record<CodeAccess, string> = {
-  writable: 'Writable',
-  afterRun: 'Writable After This Run',
-  readOnly: 'Read-Only',
-};
+export function accessLabel(access: CodeAccess): string {
+  switch (access) {
+    case 'writable': return i18n.t(($) => $.game.codeSurface.access.writable);
+    case 'afterRun': return i18n.t(($) => $.game.codeSurface.access.afterRun);
+    case 'readOnly': return i18n.t(($) => $.game.codeSurface.access.readOnly);
+  }
+}
 
 /** `text` ended by a period, unless it already ends a sentence. */
 export const closeSentence = (text: string): string => (/[.!?]$/.test(text) ? text : `${text}.`);
 
-/** The access as a closing sentence, for a list that draws no badge. Prose keeps "read-only" in sentence case. */
-const accessSentence = (access: CodeAccess): string => closeSentence(ACCESS_LABEL[access].charAt(0) + ACCESS_LABEL[access].slice(1).toLowerCase());
+/** The access as a closing sentence, for a list that draws no badge. */
+function accessSentence(access: CodeAccess): string {
+  switch (access) {
+    case 'writable': return i18n.t(($) => $.game.codeSurface.accessSentence.writable);
+    case 'afterRun': return i18n.t(($) => $.game.codeSurface.accessSentence.afterRun);
+    case 'readOnly': return i18n.t(($) => $.game.codeSurface.accessSentence.readOnly);
+  }
+}
 
 /** `info` closed by its access as a sentence. Info lines carry no access words, so the badge-less lists add them here. */
 export function infoWithAccess({ info, access }: Pick<SurfaceEntry, 'info' | 'access'>): string {
@@ -48,9 +60,13 @@ export const isMethodEntry = (entry: Pick<SurfaceEntry, 'detail'>): boolean => /
 /** Whether a read-only surface leaves an entry out. */
 export const isDroppedMethod = (entry: Pick<SurfaceEntry, 'detail' | 'keptOnReadOnly'>): boolean => isMethodEntry(entry) && !entry.keptOnReadOnly;
 
+/** `entry` with `access` set; copies property descriptors, so a getter `info` keeps reading the catalog. */
+const withEntryAccess = (entry: SurfaceEntry, access: CodeAccess): SurfaceEntry =>
+  Object.defineProperties({}, { ...Object.getOwnPropertyDescriptors(entry), access: { value: access, enumerable: true, configurable: true, writable: true } }) as SurfaceEntry;
+
 /** `entries` with each field's access. A method and a name in `maps` carry none. */
 const applyAccess = (entries: readonly SurfaceEntry[], accessOf: (name: string) => CodeAccess, maps: readonly string[]) =>
-  entries.map((entry) => (isMethodEntry(entry) || maps.includes(entry.name) ? entry : { ...entry, access: accessOf(entry.name) }));
+  entries.map((entry) => (isMethodEntry(entry) || maps.includes(entry.name) ? entry : withEntryAccess(entry, accessOf(entry.name))));
 
 /** `entries` with each field's access, from an executor's own list of the fields a write reaches. */
 export const withAccess = (
@@ -68,6 +84,8 @@ export const readOnlyEntries = (entries: readonly SurfaceEntry[], maps: readonly
  * `statMaps` and lists that name among its globals.
  */
 export interface CodeSurface {
+  /** Which kind of script this is. */
+  kind: CodeSurfaceKind;
   /** What a message calls the code, as in “x” isn’t available in this script. */
   label: string;
   /** The names the sandbox injects, in the order an author meets them. Offered first. */

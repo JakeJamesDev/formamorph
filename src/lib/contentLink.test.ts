@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ContentLink } from '@/types';
 import {
-  CONTENT_LINK_LABELS, contentLinkState, contentLinkSourceName, normalizeLinkedItem,
+  contentLinkLabel, contentLinkState, contentLinkSourceName, normalizeLinkedItem,
 } from './contentLink';
 
 describe('contentLinkState', () => {
@@ -33,8 +33,8 @@ describe('contentLinkState', () => {
   });
 
   it('labels both states the way the spec words them', () => {
-    expect(CONTENT_LINK_LABELS.linked).toBe('Linked');
-    expect(CONTENT_LINK_LABELS['local-replacement']).toBe('Local replacement');
+    expect(contentLinkLabel('linked')).toBe('Linked');
+    expect(contentLinkLabel('local-replacement')).toBe('Local replacement');
   });
 });
 

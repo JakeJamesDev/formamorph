@@ -14,8 +14,10 @@ import { indexBackupInWorker, restoreBackupInWorker, serializeJsonBlobSplit } fr
 import { getAllSaveRecords } from '@/components/modals/dbUtils';
 import { APP_VERSION } from '@/lib/version';
 import { supporterCopyBlock, type SupporterCopyTarget } from '@/lib/supporterCopy';
+import { i18n } from '@/i18n/instance';
 import {
   BACKUP_CATEGORIES,
+  backupFileProblem,
   itemLabel,
   itemBreadcrumb,
   type BackupCategory,
@@ -42,12 +44,15 @@ export interface BackupBundle {
   data: Record<BackupCategory, IdRecord[]>;
 }
 
-export const CATEGORY_LABELS: Record<BackupCategory, string> = {
-  worlds: 'Worlds',
-  saves: 'Saves',
-  entities: 'Entities',
-  dictionaries: 'Dictionaries',
-};
+/** A category's name in the backup dialog. */
+export function categoryLabel(category: BackupCategory): string {
+  switch (category) {
+    case 'worlds': return i18n.t(($) => $.game.backup.categories.worlds);
+    case 'saves': return i18n.t(($) => $.game.backup.categories.saves);
+    case 'entities': return i18n.t(($) => $.game.backup.categories.entities);
+    case 'dictionaries': return i18n.t(($) => $.game.backup.categories.dictionaries);
+  }
+}
 
 async function readStore(target: StoreTarget): Promise<IdRecord[]> {
   const db = await target.open();
@@ -122,7 +127,13 @@ export async function buildBackup(selection: BackupSelection): Promise<BackupBun
 }
 
 /** Index a backup file for restore in the JSON file worker. Throws on a file that is not a backup. */
-export const readBackupIndex = (file: Blob): Promise<BackupIndex> => indexBackupInWorker(file);
+export const readBackupIndex = (file: Blob): Promise<BackupIndex> => indexBackupInWorker(file).catch((err: unknown) => {
+  switch (backupFileProblem(err)) {
+    case 'notJson': throw new Error(i18n.t(($) => $.game.backup.notJson));
+    case 'notBackup': throw new Error(i18n.t(($) => $.game.backup.notBackup));
+    case null: throw err;
+  }
+});
 
 /** Pure conflict split — separates incoming items into new vs. already-present by id. */
 export function splitByConflict<T extends { id: string }>(

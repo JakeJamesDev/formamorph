@@ -25,6 +25,7 @@ const HIGHLIGHT_NAME = 'editor-find-match';
 const MIRROR_CLASS = 'editor-find-mirror';
 
 /** Styles that decide where each glyph lands, copied so the mirror's text sits exactly over the real text. */
+/* eslint-disable no-restricted-syntax -- CSS property names */
 const MIRRORED_STYLES = [
   'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'fontVariant', 'fontSizeAdjust',
   'letterSpacing', 'wordSpacing', 'lineHeight', 'textIndent', 'textTransform', 'textAlign', 'direction',
@@ -32,6 +33,7 @@ const MIRRORED_STYLES = [
   'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth', 'borderStyle',
   'boxSizing', 'tabSize',
 ] as const;
+/* eslint-enable no-restricted-syntax */
 
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLElement;
 
@@ -90,7 +92,9 @@ function drawMirror(field: HTMLInputElement | HTMLTextAreaElement, at: number, l
   el.style.width = `${field.offsetWidth}px`;
   el.style.height = `${field.offsetHeight}px`;
   const multiline = field instanceof HTMLTextAreaElement;
+  // eslint-disable-next-line i18next/no-literal-string -- CSS values
   el.style.whiteSpace = multiline ? 'pre-wrap' : 'pre';
+  // eslint-disable-next-line i18next/no-literal-string -- CSS values
   el.style.overflowWrap = multiline ? 'break-word' : 'normal';
 
   const text = field.value;

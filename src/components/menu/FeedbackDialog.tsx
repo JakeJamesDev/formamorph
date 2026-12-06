@@ -26,7 +26,7 @@ import {
   clearFeedbackDraft, FEEDBACK_BODY_MAX, FEEDBACK_TITLE_MAX, hasDraftContent,
   loadFeedbackDraft, saveFeedbackDraft,
 } from "@/lib/feedbackDraft";
-import { collectDiagnostics, DIAGNOSTIC_LABELS } from "@/lib/bugDiagnostics";
+import { collectDiagnostics, DIAGNOSTIC_LABELS, diagnosticLabel } from "@/lib/bugDiagnostics";
 import { CATEGORY_OPTIONS, DEFAULT_CATEGORY, FEEDBACK_TYPE_LABELS, TAB_GRID_COLUMNS } from "@/lib/feedbackPresentation";
 import { isStaff } from "@/lib/roles";
 import { DetailedError } from "@/lib/errorDetails";
@@ -127,7 +127,7 @@ interface PendingFill {
 function DiagnosticsPanel({ diagnostics }: { diagnostics: BugDiagnostics }) {
   const { t } = useTranslation('shared');
   const rows = (Object.keys(DIAGNOSTIC_LABELS) as (keyof BugDiagnostics)[])
-    .map((key) => [DIAGNOSTIC_LABELS[key], diagnostics[key]] as const)
+    .map((key) => [diagnosticLabel(key), diagnostics[key]] as const)
     .filter(([, value]) => Boolean(value));
 
   return (

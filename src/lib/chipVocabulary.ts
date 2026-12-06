@@ -1,4 +1,5 @@
 import { randomUUID } from "@/lib/uuid";
+import { i18n } from '@/i18n/instance';
 import { createContext, useMemo } from 'react';
 import { usePlaceholderStoreOptional } from '@/contexts/PlaceholderStoreContext';
 import { usePlacementLetters } from '@/contexts/PlacementLettersContext';
@@ -31,7 +32,7 @@ import {
 } from './placeholderTree';
 import { placeholderGroupOf, placeholderGroupsInTreeOrder } from './placeholderGroups';
 import {
-  BUILTIN_HEADING, BUILTIN_PLACEHOLDERS, PLAYER_NAME, builtinForToken, withPlayerName, type BuiltinPlaceholder,
+  BUILTIN_PLACEHOLDERS, PLAYER_NAME, builtinForToken, builtinHeading, builtinRowLabel, withPlayerName, type BuiltinPlaceholder,
 } from './builtinPlaceholders';
 import type { PlaceholderGroup } from '@/types';
 import { acceptsBlueprintChips, isBlueprintChip, type ChipField } from './blueprintChips';
@@ -200,10 +201,14 @@ export interface ChipVocabulary {
   blueprint?(token: string): boolean;
 }
 
-const HEADER_FORMAT_AXIS: PromptVariantAxis = {
-  id: 'format', label: 'Format',
-  options: [{ id: null, label: 'Simple' }, { id: 'markdown', label: 'Markdown' }, { id: 'xml', label: 'XML' }],
-};
+const headerFormatAxis = (): PromptVariantAxis => ({
+  id: 'format', label: i18n.t(($) => $.game.chipVocabulary.format),
+  options: [
+    { id: null, label: i18n.t(($) => $.game.chipVocabulary.formatSimple) },
+    { id: 'markdown', label: i18n.t(($) => $.game.chipVocabulary.formatMarkdown) },
+    { id: 'xml', label: i18n.t(($) => $.game.chipVocabulary.formatXml) },
+  ],
+});
 
 /** Vocabulary backed by the static prompt-variable registry. `palette` is the subset a given prompt offers. */
 export function promptVocabulary(palette: PromptVariable[]): ChipVocabulary {
@@ -221,10 +226,10 @@ export function promptVocabulary(palette: PromptVariable[]): ChipVocabulary {
       const inlineName = decodeVariant(v, tokenVariant(t)).content === 'name';
       const axes = variableAxes(v);
       const hasHeader = !!splitToken(t)?.header?.trim();
-      if (hasHeader && !axes.some(axis => axis.id === 'format')) return [...axes, HEADER_FORMAT_AXIS];
+      if (hasHeader && !axes.some(axis => axis.id === 'format')) return [...axes, headerFormatAxis()];
       return axes.map(axis => inlineName && !hasHeader && axis.id === 'format'
         ? { ...axis, readOnly: true, readOnlyHelp: v.token === '<PERSONA>'
-          ? 'Sends the name and pronouns as plain text' : 'Sends names as plain text' }
+          ? i18n.t(($) => $.game.chipVocabulary.personaPlainText) : i18n.t(($) => $.game.chipVocabulary.namesPlainText) }
         : axis);
     },
     selection: (t) => {
@@ -282,45 +287,48 @@ export function promptVocabulary(palette: PromptVariable[]): ChipVocabulary {
 }
 
 // Placeholder chip mode axis: World (default) shares one value per placeholder; Unique rolls per placement.
-const PLACEHOLDER_MODE_AXIS: PromptVariantAxis = {
+const placeholderModeAxis = (): PromptVariantAxis => ({
   id: 'mode',
   label: '',
   options: [
-    { id: null, label: 'World', help: 'Rolls the same value everywhere in the world' },
-    { id: 'unique', label: 'Unique', help: 'Rolls its own value for this instance' },
+    { id: null, label: i18n.t(($) => $.game.chipVocabulary.modeWorld), help: i18n.t(($) => $.game.chipVocabulary.modeWorldHelp) },
+    { id: 'unique', label: i18n.t(($) => $.game.chipVocabulary.modeUnique), help: i18n.t(($) => $.game.chipVocabulary.modeUniqueHelp) },
   ],
-};
+});
 
 // Shown rather than hidden where no roll can differ per placement, so the author can tell a control that is
 // held shut from one that was never offered.
-const PLACEHOLDER_MODE_AXIS_FIXED: PromptVariantAxis = {
-  ...PLACEHOLDER_MODE_AXIS,
+const placeholderModeAxisFixed = (): PromptVariantAxis => ({
+  ...placeholderModeAxis(),
   readOnly: true,
-  readOnlyHelp: 'Draws the same value everywhere, so Unique would change nothing. Unlocks once the placeholder can roll.',
-};
+  readOnlyHelp: i18n.t(($) => $.game.chipVocabulary.modeFixedHelp),
+});
 
 const NO_IDS: ReadonlySet<string> = new Set();
 
 // Palette tokens carry a sentinel placement id; freshInsertToken re-mints a real one on insertion.
+// eslint-disable-next-line no-restricted-syntax -- a placement id
 const PALETTE_PID = 'palette';
 
 // What a chip reads as when the placeholder it names is gone. Displays only — resolution says `''`.
-const MISSING_NAME = '(missing)';
+const missingName = (): string => i18n.t(($) => $.game.chipVocabulary.missing);
 
 const isBuiltin = (token: string) => !!builtinForToken(token);
 
 // A Built-in needs no definition, so its row has no values.
 const builtinRow = (row: BuiltinPlaceholder): ChipRow => ({
-  token: row.token, label: row.label, color: row.accent,
-  heading: BUILTIN_HEADING, headingKind: 'builtin', searchTerms: row.searchTerms,
+  token: row.token, label: builtinRowLabel(row.id), color: row.accent,
+  heading: builtinHeading(), headingKind: 'builtin', searchTerms: row.searchTerms,
 });
 
 // What a level holds, by what the level is. A Variable holds one value, so it heads one row.
-const HOLDS_LABEL: Record<PlaceholderKindNoun, string> = {
-  Wildcard: 'Wildcard Variants',
-  Object: 'Object Values',
-  Variable: 'Variable Value',
-};
+function holdsLabel(kind: PlaceholderKindNoun): string {
+  switch (kind) {
+    case 'Wildcard': return i18n.t(($) => $.game.chipVocabulary.holds.wildcard);
+    case 'Object': return i18n.t(($) => $.game.chipVocabulary.holds.object);
+    case 'Variable': return i18n.t(($) => $.game.chipVocabulary.holds.variable);
+  }
+}
 
 /**
  * A vocabulary with no token family at all: everything is literal text and the insert toolbar is empty.
@@ -393,7 +401,7 @@ export function placeholderVocabulary(
   const offered = BUILTIN_PLACEHOLDERS.filter((row) => row.visible({ offered: builtins, ownerKind }));
   /** What one path segment adds, named by itself: a slot is already a name, a val names what it picks. */
   const segLabel = (seg: PlaceholderSegment) =>
-    (seg.kind === 'slot' ? seg.name : byId.get(seg.ref)?.name ?? MISSING_NAME);
+    (seg.kind === 'slot' ? seg.name : byId.get(seg.ref)?.name ?? missingName());
   // The entity or book these fields belong to, when they belong to one: named outright, or through the
   // placeholder whose values are being edited.
   const scope = scopeOwner ?? (ownerId ? owners?.get(ownerId) : undefined);
@@ -406,7 +414,7 @@ export function placeholderVocabulary(
     if (builtin) return builtin.label;
     const d = decodePlaceholderToken(t);
     if (!d) return t;
-    return chipPathName(d, placeholders, { relativeTo: ownerId, missing: MISSING_NAME, owners, letters }) ?? MISSING_NAME;
+    return chipPathName(d, placeholders, { relativeTo: ownerId, missing: missingName(), owners, letters }) ?? missingName();
   };
   const paletteToken = (p: Placeholder) => encodePlaceholderToken({ id: p.id, mode: 'world', placementId: PALETTE_PID });
   /**
@@ -463,7 +471,7 @@ export function placeholderVocabulary(
     display: (t) => {
       const d = decodePlaceholderToken(t);
       if (!d) return vocabLabel(t);
-      if (!byId.has(d.id)) return d.label ? `${MISSING_NAME} ${d.label}` : MISSING_NAME;
+      if (!byId.has(d.id)) return d.label ? i18n.t(($) => $.game.chipVocabulary.missingLabeled, { label: d.label }) : missingName();
       return placementDisplayName(d, vocabLabel(t), letters);
     },
     // A chip in a field names its placement; the placeholder's mode and what it will become go in the
@@ -475,12 +483,13 @@ export function placeholderVocabulary(
       const ph = d && byId.get(d.id);
       if (!ph) return undefined;
       // A path chip stands for the part it names, so it previews that part rather than the root's own pool.
-      const values = d.path?.length
-        ? describePlaceholders(t, placeholders) || 'no values'
-        : placeholderValueSummary(ph, placeholders) || 'no values';
-      return `${d.mode === 'unique' ? 'Unique' : 'World'} · ${values}`;
+      const values = d.path?.length ? describePlaceholders(t, placeholders) : placeholderValueSummary(ph, placeholders);
+      if (d.mode === 'unique') {
+        return values ? i18n.t(($) => $.game.chipVocabulary.hintUnique, { values }) : i18n.t(($) => $.game.chipVocabulary.hintUniqueNoValues);
+      }
+      return values ? i18n.t(($) => $.game.chipVocabulary.hintWorld, { values }) : i18n.t(($) => $.game.chipVocabulary.hintWorldNoValues);
     },
-    variantLabel: (t) => (decodePlaceholderToken(t)?.mode === 'unique' ? 'Unique' : null),
+    variantLabel: (t) => (decodePlaceholderToken(t)?.mode === 'unique' ? i18n.t(($) => $.game.chipVocabulary.modeUnique) : null),
     onlyWith: () => null,
     color: (t) => {
       const builtin = builtinForToken(t);
@@ -494,7 +503,7 @@ export function placeholderVocabulary(
     axes: (t) => {
       const d = decodePlaceholderToken(t);
       if (!d || !byId.has(d.id)) return [];
-      return [placeholderRandomizes(placeholders, d.id) ? PLACEHOLDER_MODE_AXIS : PLACEHOLDER_MODE_AXIS_FIXED];
+      return [placeholderRandomizes(placeholders, d.id) ? placeholderModeAxis() : placeholderModeAxisFixed()];
     },
     selection: (t) => ({ mode: decodePlaceholderToken(t)?.mode === 'unique' ? 'unique' : null }),
     setAxis: (t, axisId, optionId) => {
@@ -573,8 +582,8 @@ export function placeholderVocabulary(
       const path = (d.path ?? []).slice(0, level.depth);
       const color = placeholderAccent(d.id);
       return {
-        holdsLabel: HOLDS_LABEL[level.kind],
-        trail: [{ token: encodePlaceholderToken({ ...d, path: [] }), label: byId.get(d.id)?.name ?? MISSING_NAME, color },
+        holdsLabel: holdsLabel(level.kind),
+        trail: [{ token: encodePlaceholderToken({ ...d, path: [] }), label: byId.get(d.id)?.name ?? missingName(), color },
           ...path.map((seg, i) => ({
             token: encodePlaceholderToken({ ...d, path: path.slice(0, i + 1) }),
             label: segLabel(seg),
@@ -612,7 +621,7 @@ export function placeholderVocabulary(
       const owner = ownerId && byId.has(ownerId)
         ? byId.get(ownerId)?.name
         : scope && labelPlaceholders(scope.name, placeholders, { letters });
-      return owner ? `New Placeholder "${name}" in ${owner}` : `New Placeholder "${name}"`;
+      return owner ? i18n.t(($) => $.game.chipVocabulary.newPlaceholderIn, { name, owner }) : i18n.t(($) => $.game.chipVocabulary.newPlaceholder, { name });
     },
     promote: onPromote && ((token) => {
       const id = decodePlaceholderToken(token)?.id;

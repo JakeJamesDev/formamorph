@@ -4,6 +4,7 @@
 // pure and never mutates its inputs. The dnd-kit "sortable tree" recipe drives drag: one flat list where the
 // horizontal pointer offset during a drag decides drop depth (and thus parent); leaves can't be parents.
 
+import { i18n } from "@/i18n/instance";
 import { ancestors, parentLookup } from "@/lib/ancestors";
 import { randomUUID } from "@/lib/uuid";
 import { knownParent, planTreeDrop, projectDrop, removeCollapsedRows } from "@/lib/treeProjection";
@@ -176,7 +177,7 @@ export function duplicateNode<G extends TreeGroup, L extends TreeLeaf>(
   const root = isGroup
     ? clonedGroups.find((g) => g.id === newId)!
     : clonedLeaves.find((l) => l.id === newId)!;
-  root.name = `${root.name} (Copy)`;
+  root.name = i18n.t(($) => $.game.groupTree.copyName, { name: root.name });
 
   // Don't mutate inputs: shallow-copy existing rows, append the clones.
   const g2 = groups.map((g) => ({ ...g })).concat(clonedGroups);
@@ -249,6 +250,7 @@ export function applyDrop<G extends TreeGroup, L extends TreeLeaf>(
   const byLeaf = new Map(l2.map((l) => [l.id, l]));
   const orderByParent = new Map<string, number>();
   for (const item of plan.moved) {
+    // eslint-disable-next-line i18next/no-literal-string -- map key for the root
     const key = item.parentId ?? '\0root';
     const order = orderByParent.get(key) ?? 0;
     orderByParent.set(key, order + 1);

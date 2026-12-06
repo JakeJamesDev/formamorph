@@ -3,6 +3,7 @@ import { isFunnelStepSent, markFunnelStepSent } from '@/lib/firstTimeFlowStore';
 import { reportsUsage } from '@/lib/usageReports';
 
 /** Every entry point that opens The Road, in report order. */
+// eslint-disable-next-line no-restricted-syntax -- funnel source ids
 export const FUNNEL_SOURCES = ['setup', 'demo', 'engine', 'notice', 'locked'] as const;
 export type FunnelSource = (typeof FUNNEL_SOURCES)[number];
 

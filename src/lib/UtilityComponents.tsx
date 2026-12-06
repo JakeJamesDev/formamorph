@@ -14,8 +14,8 @@ import { ImageZoomViewer } from '../components/ImageZoomViewer';
 import { ImageConvertOverlay } from '../components/ImageConvertOverlay';
 import type { ImageCap } from './imageOptim';
 import { readSdPromptFromFile } from './sdMetadata';
-import { imageHost, isRemoteImage } from './imageSource';
-import { isExpiringImageHost, WEB_LINK_ERROR } from './imageBytes';
+import { imageHost, isRemoteImage, webLinkError } from './imageSource';
+import { isExpiringImageHost } from './imageBytes';
 import { useRemoteImage } from './useRemoteImage';
 import { fileToDataUrl } from './imageDrop';
 import { useImageDropTarget } from './useImageDropTarget';
@@ -233,7 +233,7 @@ export const ImageUpload = ({ onChange, id, value, picture, cap, previewClassNam
     const trimmed = urlDraft.trim();
     if (!trimmed) return;
     if (!isRemoteImage(trimmed)) {
-      setUrlError(WEB_LINK_ERROR);
+      setUrlError(webLinkError());
       return;
     }
     setUrlError(null);

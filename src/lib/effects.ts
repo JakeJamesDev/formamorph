@@ -1,4 +1,5 @@
 /** Authored Effects: parsing a world file's list, a new Effect, and the item rows that name one. */
+import { i18n } from '@/i18n/instance';
 import { rowRegenUnit } from '@/lib/regenUnits';
 import { randomUUID } from '@/lib/uuid';
 import type {
@@ -7,6 +8,7 @@ import type {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
 const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
+// eslint-disable-next-line no-restricted-syntax -- stat facet ids
 const FACETS = new Set(['value', 'min', 'max', 'regen']);
 
 /** A duration from untrusted input; anything unreadable reads as `fallback`. */
@@ -110,8 +112,8 @@ export function hasTag(effect: Pick<Effect, 'tags'>, tag: string): boolean {
 }
 
 /** A new, empty Effect. */
-export const blankEffect = (name = 'New Effect'): Effect =>
-  ({ id: randomUUID(), name, description: '', duration: NEW_EFFECT_DURATION, modifiers: [] });
+export const blankEffect = (name?: string): Effect =>
+  ({ id: randomUUID(), name: name ?? i18n.t(($) => $.game.effects.newEffect), description: '', duration: NEW_EFFECT_DURATION, modifiers: [] });
 
 /** An Effect copy with fresh row ids, so its rows never share an id with its source's. */
 export const remintEffectCopy = (effect: Effect): Effect =>

@@ -1,7 +1,7 @@
 import { useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import { toast } from 'react-toastify';
 import type { ImageAttachment } from '@/types';
-import { ATTACH_REFUSAL_COPY, addToPending, joinPending, pastedImageFiles } from './actionAttachments';
+import { attachRefusalText, addToPending, joinPending, pastedImageFiles } from './actionAttachments';
 import { useMountedRef } from './useMountedRef';
 
 /**
@@ -31,7 +31,7 @@ export function useAttachmentIntake({ enabled, pending, setPending }: {
       const added = encoded.slice(base.length);
       if (joinPending(pendingNow.current, added).overflow && !refused.includes('limit')) refused.push('limit');
       setPending((prev) => joinPending(prev, added).pending);
-      for (const reason of refused) toast.warning(ATTACH_REFUSAL_COPY[reason]);
+      for (const reason of refused) toast.warning(attachRefusalText(reason));
     } finally {
       if (mounted.current) setAttaching(false);
     }

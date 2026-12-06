@@ -87,6 +87,7 @@ export function withLink(connection: Connection, first: LegKey): Connection {
   return withHint(connection, otherLeg(first), connection[first]?.hint ?? '');
 }
 
+// eslint-disable-next-line no-restricted-syntax -- find bar field key prefix, not text
 const TRAVEL_HINT_KEY = 'travelHint:';
 
 /** The find bar's field key for one leg's Travel Hint. */

@@ -1,4 +1,5 @@
 import { AVATAR_SIZE } from '@/lib/avatar';
+import { i18n } from '@/i18n/instance';
 
 /** What the reader has chosen: how far the source is scaled up, and where they dragged it. */
 export interface CropTransform {
@@ -144,7 +145,7 @@ export function renderCrop(
   canvas.height = AVATAR_SIZE;
 
   const context = canvas.getContext('2d');
-  if (!context) throw new Error('This browser could not prepare the image');
+  if (!context) throw new Error(i18n.t(($) => $.shared.avatarCrop.browserCannotPrepare));
 
   const clamped = clampCrop(transform, width, height, frame);
   // The preview is `frame` wide and the output is AVATAR_SIZE; everything scales by the ratio between
@@ -175,7 +176,7 @@ export function renderCrop(
  * @returns The decoded image, whose object URL the caller must revoke
  */
 export function loadImageFile(file: File): Promise<{ image: HTMLImageElement; objectUrl: string }> {
-  const origin = new Error('That file could not be read as an image');
+  const origin = new Error(i18n.t(($) => $.shared.avatarCrop.notAnImage));
   return new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);
     const image = new Image();

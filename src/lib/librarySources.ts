@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { randomUUID } from '@/lib/uuid';
 import { splitLibraryContent } from './contentAuthor';
 import { NewerContentError, assertReadable } from './contentFormat';
@@ -25,9 +26,9 @@ import type { Picture } from '@/lib/layeredImages';
 
 /** What the link choice means for the content picked, by who owns it. */
 export const LINK_EXPLANATIONS = {
-  own: 'Edits to the library item apply to every linked copy.',
-  other: 'Source updates apply to this copy. Edits here stay in this world.',
-  independent: 'Add an independent copy.',
+  get own() { return i18n.t(($) => $.game.librarySources.linkExplanations.own); },
+  get other() { return i18n.t(($) => $.game.librarySources.linkExplanations.other); },
+  get independent() { return i18n.t(($) => $.game.librarySources.linkExplanations.independent); },
 } as const;
 
 /** Which library a piece of world content belongs to. */
@@ -65,13 +66,13 @@ export interface LibraryLines {
 export function libraryAuthorLine(record: LibraryStamps, owned: boolean): string {
   const credit = record.author ?? record.libraryDetails?.author;
   if (credit?.trim()) return credit.trim();
-  if (owned) return 'You';
-  return record.sourceAuthorName?.trim() || 'Another author';
+  if (owned) return i18n.t(($) => $.game.librarySources.you);
+  return record.sourceAuthorName?.trim() || i18n.t(($) => $.game.librarySources.anotherAuthor);
 }
 
 /** Where the item came from. An item you never published is only in your library. */
 export function librarySourceLine(record: LibraryStamps): string {
-  return record.sourceId ? 'Community Creations' : 'Your library';
+  return record.sourceId ? i18n.t(($) => $.game.librarySources.communityCreations) : i18n.t(($) => $.game.librarySources.yourLibrary);
 }
 
 /** The signed-in account's id, or undefined while nobody is signed in. */
@@ -266,7 +267,7 @@ export async function saveDownloadToLibrary(
   const now = new Date().toISOString();
   const shared = splitLibraryContent(await adoptListingVrm(kind, readable), listing.authorName);
   const data = { ...shared.content, id };
-  const name = data.name?.trim() || listing.name?.trim() || 'Untitled';
+  const name = data.name?.trim() || listing.name?.trim() || i18n.t(($) => $.game.librarySources.untitled);
   await LIBRARIES[kind].store({
     id,
     name,

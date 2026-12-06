@@ -55,7 +55,7 @@ import {
   applyCanvasDrops, applyCanvasIntent, beginCanvasDrag, buildLocationCanvas, canvasFocus, CANVAS_GRID,
   connectIntent, hintKey, implicitCanvasEdges,
   nudgeKey, isStationaryClick, leafTarget,
-  LONG_PRESS_MS, multiDropIntents, TOUCH_SLOP, UNNAMED_LOCATION,
+  LONG_PRESS_MS, multiDropIntents, TOUCH_SLOP, unnamedLocation,
   type CanvasDragSession, type CanvasIntent, type CanvasNodeData,
 } from '@/lib/locationCanvas';
 import type { TravelHintFocus } from '@/components/editor/TravelHintPair';
@@ -956,14 +956,14 @@ const CanvasInner = ({
   // One reading of a location's name, for the map, the inspector's header and the search box alike: what the
   // author sees written on a box is what they search for and what an arrow's panel calls it.
   const resolveName = useCallback(
-    (location: GameLocation) => labelPlaceholders(location.name, placeholders, { letters: placementLetters, owners: placeholderOwners }) || UNNAMED_LOCATION,
+    (location: GameLocation) => labelPlaceholders(location.name, placeholders, { letters: placementLetters, owners: placeholderOwners }) || unnamedLocation(),
     [placeholders, placementLetters, placeholderOwners],
   );
 
   const nameOf = useCallback(
     (id: string) => {
       const found = locations.find((l) => l.id === id);
-      return found ? resolveName(found) : UNNAMED_LOCATION;
+      return found ? resolveName(found) : unnamedLocation();
     },
     [locations, resolveName],
   );

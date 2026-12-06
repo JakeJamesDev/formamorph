@@ -4,6 +4,7 @@ import { blueprintIds, rootPlaceholder } from './placeholderBlueprints';
 import type { PlaceholderHomesWorld } from './placeholderHomes';
 import { decodePlaceholderToken, PLACEHOLDER_TOKEN_SOURCE } from './placeholders';
 import type { Dictionary, Entity, Placeholder, PlaceholderValue } from '@/types';
+import { i18n } from '@/i18n/instance';
 
 const TOKEN_RE = new RegExp(PLACEHOLDER_TOKEN_SOURCE, 'g');
 
@@ -52,8 +53,16 @@ export function dropBlueprintChips(text: string, blueprints: ReadonlySet<string>
 }
 
 /** The notice a paste or an import that lost blueprint chips shows. */
-export const blueprintChipsRemovedNotice = (count: number, lostBy: 'paste' | 'import'): string =>
-  `Blueprint chips go only in world trait text and in blueprint and copy values. This ${lostBy} lost ${count === 1 ? 'one' : count}.`;
+export function blueprintChipsRemovedNotice(count: number, lostBy: 'paste' | 'import'): string {
+  if (lostBy === 'paste') {
+    return count === 1
+      ? i18n.t(($) => $.game.blueprintChips.removedByPasteOne)
+      : i18n.t(($) => $.game.blueprintChips.removedByPaste, { lost: count });
+  }
+  return count === 1
+    ? i18n.t(($) => $.game.blueprintChips.removedByImportOne)
+    : i18n.t(($) => $.game.blueprintChips.removedByImport, { lost: count });
+}
 
 /** Drops blueprint chips from one record's texts, counting them across every call. */
 function dropper(blueprints: ReadonlySet<string>) {

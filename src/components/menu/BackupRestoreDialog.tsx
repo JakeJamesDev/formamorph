@@ -30,7 +30,7 @@ import {
   restoreBackup,
   optimizes,
   BACKUP_CATEGORIES,
-  CATEGORY_LABELS,
+  categoryLabel,
   type BackupCategory,
   type BackupIndex,
   type BackupItem,
@@ -122,7 +122,7 @@ function CategoryTree({
               <div className="flex items-center justify-between gap-2 border-b p-2">
                 <label className="flex items-center gap-2 text-label font-medium">
                   <Checkbox checked={parent} onCheckedChange={(v) => onToggleAll(category, v === true)} />
-                  {CATEGORY_LABELS[category]}
+                  {categoryLabel(category)}
                   <span className="font-normal text-muted-foreground">
                     ({onCount}/{open})
                   </span>

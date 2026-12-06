@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { DEFAULT_IMAGE_FILE_NAME } from './imageGen/fileName';
 import type { Codec } from './usePersistentState';
 import type { ImageProviderId } from './imageGen';
@@ -85,15 +86,17 @@ export const DEFAULT_IMAGE_ENDPOINT_VALUES: ImageEndpointValues = {
   fileName: DEFAULT_IMAGE_FILE_NAME,
 };
 
+// eslint-disable-next-line no-restricted-syntax -- preset id
 export const DEFAULT_IMAGE_PRESET_ID = 'default';
 
+// eslint-disable-next-line i18next/no-literal-string -- preset id
 export const envPresetId = (name: string) => `env:${name}`;
 
 /** Layer a raw JSON entry over the built-in defaults, coercing each field by type (unknown keys ignored). */
 function coerceValues(rec: Record<string, unknown>): ImageEndpointValues {
   const d = DEFAULT_IMAGE_ENDPOINT_VALUES;
-  const str = (k: string, dflt: string) => (typeof rec[k] === 'string' ? (rec[k] as string) : dflt);
-  const num = (k: string, dflt: number) => (typeof rec[k] === 'number' && Number.isFinite(rec[k]) ? (rec[k] as number) : dflt);
+  const str = (k: ImageEndpointValueKey, dflt: string) => (typeof rec[k] === 'string' ? (rec[k] as string) : dflt);
+  const num = (k: ImageEndpointValueKey, dflt: number) => (typeof rec[k] === 'number' && Number.isFinite(rec[k]) ? (rec[k] as number) : dflt);
   return {
     provider:
       rec.provider === 'openai' ? 'openai'
@@ -168,7 +171,7 @@ function diff(values: ImageEndpointValues, base: ImageEndpointValues): Partial<I
 export function makeDefaultStore(values: ImageEndpointValues = DEFAULT_IMAGE_ENDPOINT_VALUES): ImageEndpointPresetStore {
   return {
     activeId: DEFAULT_IMAGE_PRESET_ID,
-    presets: [{ id: DEFAULT_IMAGE_PRESET_ID, name: 'Default', overrides: diff(values, DEFAULT_IMAGE_ENDPOINT_VALUES) }],
+    presets: [{ id: DEFAULT_IMAGE_PRESET_ID, name: i18n.t(($) => $.game.imageEndpointPresets.defaultName), overrides: diff(values, DEFAULT_IMAGE_ENDPOINT_VALUES) }],
   };
 }
 

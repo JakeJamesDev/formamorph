@@ -32,6 +32,7 @@ const isContainer = (value: unknown): value is object =>
  */
 export function jsonParts(value: unknown, depth: number, out: string[] = []): string[] {
   if (depth <= 0 || !isContainer(value)) {
+    // eslint-disable-next-line i18next/no-literal-string -- JSON token
     out.push(JSON.stringify(value) ?? 'null');
     return out;
   }

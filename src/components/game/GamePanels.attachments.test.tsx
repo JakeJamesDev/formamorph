@@ -3,7 +3,6 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { toast } from 'react-toastify';
 import { renderMiddlePanel, stubChatLayout, type Gameplay, type Settings, type TurnFixture } from '@/test/gamePanels';
 import { decodedFake, fakeImageFile, installFakeImageCodec } from '@/test/fakeImageCodec';
-import { ATTACH_REFUSAL_COPY } from '@/lib/actionAttachments';
 import type { ImageAttachment } from '@/types';
 
 // three.js needs a WebGL context and the TTS engine a Web Audio graph; jsdom has neither.
@@ -66,7 +65,7 @@ describe('the action box with Image Attachments on', () => {
     const warn = vi.spyOn(toast, 'warning');
     const view = renderMiddlePanel({}, { turns: TURNS, settings: attachOn, seed: started });
     await pick(new File(['hello'], 'notes.txt', { type: 'text/plain' }));
-    await waitFor(() => expect(warn).toHaveBeenCalledWith(ATTACH_REFUSAL_COPY.notImage));
+    await waitFor(() => expect(warn).toHaveBeenCalledWith('You can attach only image files.'));
     expect(view.gameplay().pendingAttachments).toEqual([]);
   });
 
@@ -90,7 +89,7 @@ describe('the action box with Image Attachments on', () => {
     const warn = vi.spyOn(toast, 'warning');
     const view = renderMiddlePanel({}, { turns: TURNS, settings: attachOn, seed: started });
     await pick(fakeImageFile('1x1'), fakeImageFile('2x2'), fakeImageFile('3x3'), fakeImageFile('4x4'), fakeImageFile('5x5'));
-    await waitFor(() => expect(warn).toHaveBeenCalledWith(ATTACH_REFUSAL_COPY.limit));
+    await waitFor(() => expect(warn).toHaveBeenCalledWith('You can attach up to 4 images.'));
     expect(view.gameplay().pendingAttachments).toHaveLength(4);
   });
 });
@@ -140,7 +139,7 @@ describe('paste and drop with Image Attachments on', () => {
     const box = await zone();
     const notPrevented = fireEvent.drop(box, { dataTransfer: dragOf([new File(['x'], 'a.txt', { type: 'text/plain' })]) });
     expect(notPrevented).toBe(false);
-    await waitFor(() => expect(warn).toHaveBeenCalledWith(ATTACH_REFUSAL_COPY.notImage));
+    await waitFor(() => expect(warn).toHaveBeenCalledWith('You can attach only image files.'));
     expect(view.gameplay().pendingAttachments).toEqual([]);
   });
 
@@ -152,7 +151,7 @@ describe('paste and drop with Image Attachments on', () => {
       fireEvent.drop(box, { dataTransfer: dragOf([fakeImageFile('100x100'), new File(['x'], 'a.txt', { type: 'text/plain' })]) });
     });
     await waitFor(() => expect(view.gameplay().pendingAttachments).toHaveLength(1));
-    expect(warn).toHaveBeenCalledWith(ATTACH_REFUSAL_COPY.notImage);
+    expect(warn).toHaveBeenCalledWith('You can attach only image files.');
   });
 
   it('keeps the images of two pastes that arrive while the first is still encoding', async () => {
@@ -174,7 +173,7 @@ describe('paste and drop with Image Attachments on', () => {
     await act(async () => { fireEvent.paste(box, { clipboardData: clipboard([fakeImageFile('4x4')]) }); });
     await waitFor(() => expect(view.gameplay().pendingAttachments).toHaveLength(4));
     await act(async () => { fireEvent.drop(box, { dataTransfer: dragOf([fakeImageFile('5x5')]) }); });
-    await waitFor(() => expect(warn).toHaveBeenCalledWith(ATTACH_REFUSAL_COPY.limit));
+    await waitFor(() => expect(warn).toHaveBeenCalledWith('You can attach up to 4 images.'));
     expect(view.gameplay().pendingAttachments.map((a) => decodedFake(a.dataUrl).size)).toEqual(['1x1', '2x2', '3x3', '4x4']);
   });
 });

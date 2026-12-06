@@ -2,6 +2,7 @@ import type { ContextFormat } from './statContext';
 import { NONE_PLACEHOLDER } from './promptFallbacks';
 import { copyTime } from './modifierBreakdown';
 import { xmlEscape } from './utils';
+import { fixedEnglish } from './fixedEnglish';
 import type { Effect, Item, ModifierCopy, ModifierLedger } from '@/types';
 
 /** What the Effects block reads: the authored Effects and items, the ledger, and whom the narrator is told about. */
@@ -98,17 +99,17 @@ function heldSources(scene: EffectsScene, holderIds: readonly string[]): HeldSou
 
 /** Hours left as the narrator reads them, in whole hours under two days, else whole days. */
 export function timeLeftText(hours: number): string {
-  if (hours < 1) return 'under an hour left';
+  if (hours < 1) return fixedEnglish('under an hour left');
   const whole = Math.round(hours);
-  if (whole < 48) return `${whole} ${whole === 1 ? 'hour' : 'hours'} left`;
-  return `${Math.round(hours / 24)} days left`;
+  if (whole < 48) return whole === 1 ? fixedEnglish('1 hour left') : fixedEnglish(`${whole} hours left`);
+  return fixedEnglish(`${Math.round(hours / 24)} days left`);
 }
 
 /** A source's line: its name with its copy count, the unknown mark and the soonest copy's time left, then its description. */
 function sourceLine(held: HeldSource, now: number): string {
   const marks = [
     ...(held.copies > 1 ? [`×${held.copies}`] : []),
-    ...(held.unknown ? ['unknown to the player'] : []),
+    ...(held.unknown ? [fixedEnglish('unknown to the player')] : []),
     ...(Number.isFinite(held.soonest) ? [timeLeftText(Math.max(0, held.soonest - now))] : []),
   ];
   const name = marks.length ? `${held.name} (${marks.join(', ')})` : held.name;
@@ -127,6 +128,7 @@ export function buildEffectsContext(scene: EffectsScene, format: ContextFormat):
   const block = (name: string, held: readonly HeldSource[]) => {
     if (!held.length) return '';
     const lines = held.map((source) => sourceLine(source, scene.now));
+    // eslint-disable-next-line i18next/no-literal-string -- XML tags of the prompt block
     if (xml) return `<holder>\n  <name>${xmlEscape(name)}</name>\n${lines.map((line) => `  <effect>${xmlEscape(line)}</effect>\n`).join('')}</holder>\n`;
     if (md) return `- **${name}**\n${lines.map((line) => `  - ${line}\n`).join('')}`;
     return `${name}\n${lines.map((line) => `  ${line}\n`).join('')}`;

@@ -6,6 +6,7 @@ import { boxLabel, parseAspect, parseBackdrop, parseEntryLayout, type BoxRef } f
 import { itemsInSlot, occupiedSlots, ruleGaps, ruleKeeps } from '@/lib/items';
 import { usedByText } from '@/lib/usedByText';
 import type { Body, BodyEntry, BodyPick, Item, ItemInstance, ItemInstanceWhere, PersonaRef, Slot, SlotRule, Trait } from '@/types';
+import { i18n } from '@/i18n/instance';
 
 /** The authored slice the resolver reads. An absent slice reads as empty. */
 export interface BodyWorld {
@@ -32,8 +33,11 @@ export type SlotOwner = Exclude<ItemInstanceWhere, { kind: 'location' }>;
 /** The key an owner's Body pick sits under: the empty string for the played Persona, else the entity id. */
 export const slotOwnerKey = (owner: SlotOwner): string => (owner.kind === 'you' ? '' : owner.id);
 
+/** A Body's own name, or undefined when it has none, for a sentence that words the unnamed case itself. */
+export const bodyName = (body: Body): string | undefined => body.name || undefined;
+
 /** A Body's name as the editor shows it. */
-export const bodyLabel = (body: Body): string => body.name || 'Unnamed Body';
+export const bodyLabel = (body: Body): string => bodyName(body) ?? i18n.t(($) => $.game.bodies.unnamedBody);
 
 export const entryCapacity = (entry: BodyEntry): number => entry.capacity ?? 1;
 
@@ -139,10 +143,12 @@ export function withoutBodyPicks<E extends { body?: BodyPick }>(entities: E[], b
 }
 
 /** The confirm line for deleting a slot: the Body entries it deletes and the items it leaves without a slot. */
+/* eslint-disable i18next/no-literal-string -- used-by nouns and clauses that usedByText joins; ticket 26 makes them kinds */
 export const slotUsedBy = (items: readonly Item[], bodies: readonly Body[], slotId: string): string | null => usedByText([
   { count: slotEntryCount(bodies, slotId), one: 'Body entry', many: 'Body entries' },
   { count: itemsInSlot(items, slotId), one: 'item', many: 'items', clause: (n) => `clears the slot on ${n}` },
 ]);
+/* eslint-enable i18next/no-literal-string */
 
 /** A source whose rows can set a Body. */
 type BodyRowSource = { modifiers?: readonly { kind: string; pick?: BodyPick }[] };
@@ -183,8 +189,10 @@ export function withoutEntityBodyRefs<E extends { body?: BodyPick; traits?: Trai
 export const bodyUsedBy = (
   entities: readonly BodyPicker[], traits: readonly BodyRowSource[], bodyId: string, items: readonly BodyRowSource[] = [], effects: readonly BodyRowSource[] = [],
 ): string | null => usedByText([
+  /* eslint-disable i18next/no-literal-string -- used-by nouns and clauses that usedByText joins; ticket 26 makes them kinds */
   { count: entities.filter((e) => picksBody(e, bodyId)).length, one: 'pick', many: 'picks', clause: (n) => `resets ${n} to Default` },
   { count: bodyRowCount(traits, entities, bodyId, items, effects), one: 'Body row', many: 'Body rows', clause: (n) => `clears ${n}` },
+  /* eslint-enable i18next/no-literal-string */
 ]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';

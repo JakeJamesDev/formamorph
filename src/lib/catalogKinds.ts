@@ -1,6 +1,7 @@
 import { ScrollText, type LucideIcon } from 'lucide-react';
 
 import { ELEMENT_ICONS } from '@/lib/elementIcons';
+import { i18n } from '@/i18n/instance';
 
 /**
  * What a community listing can be. Mirrors the server's `config/kinds` — keep the two in step.
@@ -9,7 +10,9 @@ import { ELEMENT_ICONS } from '@/lib/elementIcons';
  * server names a single row's kind (singular). `CARD_TYPE_BY_KIND` bridges the two so neither side has to
  * adopt the other's vocabulary.
  */
+/* eslint-disable no-restricted-syntax -- kind ids; the list defines their union */
 export const CATALOG_KINDS = ['world', 'entity', 'dictionary', 'model', 'prompt', 'mascot'] as const;
+/* eslint-enable no-restricted-syntax */
 
 export type CatalogKind = (typeof CATALOG_KINDS)[number];
 
@@ -32,6 +35,7 @@ export const kindParam = (kind: CatalogKindQuery): string => (kind === 'all' ? C
 export type LibraryCatalogKind = Exclude<CatalogKind, 'prompt' | 'mascot'>;
 
 /** The local library's tab value for each kind that has one. */
+/* eslint-disable no-restricted-syntax -- library tab ids and kind ids */
 export const CARD_TYPE_BY_KIND: Record<LibraryCatalogKind, 'worlds' | 'entities' | 'dictionaries' | 'models'> = {
   world: 'worlds',
   entity: 'entities',
@@ -46,18 +50,49 @@ export const KIND_BY_CARD_TYPE = {
   dictionaries: 'dictionary',
   models: 'model',
 } as const satisfies Record<string, CatalogKind>;
+/* eslint-enable no-restricted-syntax */
 
 /** Player-facing name for a kind, singular and plural. */
-export const KIND_LABELS: Record<CatalogKind, { one: string; many: string }> = {
+export const KIND_LABELS: Record<CatalogKind, { readonly one: string; readonly many: string }> = {
+  world: {
+    get one() { return i18n.t(($) => $.shared.catalogKinds.world.one); },
+    get many() { return i18n.t(($) => $.shared.catalogKinds.world.many); },
+  },
+  entity: {
+    get one() { return i18n.t(($) => $.shared.catalogKinds.entity.one); },
+    get many() { return i18n.t(($) => $.shared.catalogKinds.entity.many); },
+  },
+  dictionary: {
+    get one() { return i18n.t(($) => $.shared.catalogKinds.dictionary.one); },
+    get many() { return i18n.t(($) => $.shared.catalogKinds.dictionary.many); },
+  },
+  // The kind id keeps the library's own `models` spelling, because `avatar` in code means Profile
+  // Picture on both sides of the wire. The player-facing word is Avatar.
+  model: {
+    get one() { return i18n.t(($) => $.shared.catalogKinds.model.one); },
+    get many() { return i18n.t(($) => $.shared.catalogKinds.model.many); },
+  },
+  mascot: {
+    get one() { return i18n.t(($) => $.shared.catalogKinds.mascot.one); },
+    get many() { return i18n.t(($) => $.shared.catalogKinds.mascot.many); },
+  },
+  prompt: {
+    get one() { return i18n.t(($) => $.shared.catalogKinds.prompt.one); },
+    get many() { return i18n.t(($) => $.shared.catalogKinds.prompt.many); },
+  },
+};
+
+/** The kinds' names as the help prompt's surface labels read them: fixed English (Q7). */
+/* eslint-disable no-restricted-syntax -- prompt copy (Q7); the account site imports this file, so no fixedEnglish */
+export const FIXED_KIND_LABELS: Record<CatalogKind, { one: string; many: string }> = {
   world: { one: 'World', many: 'Worlds' },
   entity: { one: 'Entity', many: 'Entities' },
   dictionary: { one: 'Dictionary', many: 'Dictionaries' },
-  // The kind id keeps the library's own `models` spelling, because `avatar` in code means Profile
-  // Picture on both sides of the wire. The player-facing word is Avatar.
   model: { one: 'Avatar', many: 'Avatars' },
   mascot: { one: 'Mascot', many: 'Mascots' },
   prompt: { one: 'Prompt', many: 'Prompts' },
 };
+/* eslint-enable no-restricted-syntax */
 
 /** The icon one item of each kind wears, such as a prompt's card art. */
 export const KIND_ICONS: Record<CatalogKind, LucideIcon> = {

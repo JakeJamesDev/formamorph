@@ -19,8 +19,6 @@ import { cn } from '@/lib/utils';
 import { EntityPickBody, type PickState } from '@/managers/EntityPickCard';
 import type { Connection, Entity, GameLocation } from '@/types';
 
-const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-
 const ROW_KEYS: Record<string, (at: number, count: number) => number> = {
   ArrowDown: (at, count) => Math.min(at + 1, count - 1),
   ArrowUp: (at) => Math.max(at - 1, 0),
@@ -96,10 +94,10 @@ export default function LocationEntitiesHere({ locationId, entities, locations, 
       {lines.length === 0 && <Hint>{t(($) => $.editor.locationEntitiesHere.noEntity)}</Hint>}
       {lines.length > 0 && (
         <ul aria-label={t(($) => $.editor.locationEntitiesHere.entitiesHere)} className="divide-y divide-border overflow-hidden rounded-md border border-border">
-          {lines.map(({ entity, reasons }, at) => {
+          {lines.map(({ entity, shown }, at) => {
             const label = labelOf(entity);
             const isSelected = entity === selected;
-            const reasonText = capitalized(formatList(reasons, 'unit'));
+            const reasonText = formatList(shown, 'unit');
             return (
               <li
                 key={entity.id}

@@ -1149,7 +1149,8 @@
   "errorDetails": {
     "title": "Error Details",
     "reportBug": "Report Bug",
-    "copy": "Copy"
+    "copy": "Copy",
+    "noReason": "No reason was given."
   },
   "unsavedChanges": {
     "title": "Unsaved changes",
@@ -3135,5 +3136,703 @@
   },
   "corefContributions": {
     "couldNotSendCorrection": "Could not send the correction"
+  },
+  "codeSurface": {
+    "access": {
+      "writable": "Writable",
+      "afterRun": "Writable After This Run",
+      "readOnly": "Read-Only"
+    },
+    "accessSentence": {
+      "writable": "Writable.",
+      "afterRun": "Writable after this run.",
+      "readOnly": "Read-only."
+    }
+  },
+  "actionAttachments": {
+    "notImage": "You can attach only image files.",
+    "limit": "You can attach up to {{max, number}} images.",
+    "unreadable": "Formamorph can't read that image. Try a PNG, JPEG, or WebP file."
+  },
+  "leavePrompts": {
+    "exitToMenuTitle": "Exit to Main Menu",
+    "exitToMenu": "Your game ends. Any progress you haven't saved is lost.",
+    "closeAppTitle": "Close Formamorph",
+    "closeApp": "Formamorph closes. Any progress you haven't saved is lost."
+  },
+  "componentFileLinks": {
+    "untitledWorld": "Untitled world"
+  },
+  "actionList": {
+    "counted": "{{quantity, number}}× {{name}}",
+    "used": "Used {{item}}",
+    "equipped": "Equipped {{item}}",
+    "unequipped": "Unequipped {{item}}",
+    "gave": "Gave {{item}} to {{to}}",
+    "dropped": "Dropped {{item}}",
+    "pickedUp": "Picked up {{item}}",
+    "stat": "{{stat}} {{from, number}} → {{to, number}}",
+    "statOwned": "{{owner}}’s {{stat}} {{from, number}} → {{to, number}}",
+    "traitOn": "Turned on {{trait}}",
+    "traitOff": "Turned off {{trait}}",
+    "traitOnOwned": "Turned on {{owner}}’s {{trait}}",
+    "traitOffOwned": "Turned off {{owner}}’s {{trait}}",
+    "traveled": "Traveled to {{place}}",
+    "persona": "Switched persona to {{persona}}",
+    "personaNone": "Switched persona to None",
+    "option": "{{option}} {{from}} → {{to}}",
+    "repeated": "{{line}} ×{{times, number}}"
+  },
+  "componentUpdateRun": {
+    "goneFromLibrary": "\"{{name}}\" is no longer in your library.",
+    "goneFromWorld": "\"{{name}}\" is no longer in {{world}}."
+  },
+  "editorScriptPrompts": {
+    "tell": "Tell: {{text}}",
+    "toast": "Toast: {{text}}",
+    "show": "Show: {{name}} ({{size}}, {{wrap}})"
+  },
+  "librarySources": {
+    "linkExplanations": {
+      "own": "Edits to the library item apply to every linked copy.",
+      "other": "Source updates apply to this copy. Edits here stay in this world.",
+      "independent": "Add an independent copy."
+    },
+    "you": "You",
+    "anotherAuthor": "Another author",
+    "communityCreations": "Community Creations",
+    "yourLibrary": "Your library",
+    "untitled": "Untitled"
+  },
+  "contentLink": {
+    "linked": "Linked",
+    "localReplacement": "Local replacement",
+    "pendingSave": "Link pending save"
+  },
+  "layeredEdit": {
+    "newEntryName": "Layered Image",
+    "newLayerName": "Layer"
+  },
+  "layeredFlatten": {
+    "couldNotReadLayer": "Could not read a Layer image."
+  },
+  "effectPresets": {
+    "damageOverTime": "Damage over Time",
+    "healOverTime": "Heal over Time",
+    "statBuff": "Stat Buff",
+    "statDebuff": "Stat Debuff",
+    "instantDamage": "Instant Damage",
+    "instantHeal": "Instant Heal"
+  },
+  "effects": {
+    "newEffect": "New Effect"
+  },
+  "anatomyPreview": {
+    "example": "This example is {{name}}.",
+    "locationAuto": "Sent before the narration. The move applies first, so the whole turn runs in the new place.",
+    "narratedMove": "Sent after the narration when your action moved you nowhere. The move applies before the rest of the turn.",
+    "locationSuggest": "Sent after the narration. The move is offered, and you choose whether to take it.",
+    "entityLocation": "Sent once with the location request, for every entity that can follow you. This example is {{name}}."
+  },
+  "crashReport": {
+    "stoppedWorking": "Formamorph stopped working."
+  },
+  "libraryVrmDelete": {
+    "quoted": "\"{{name}}\"",
+    "namesAndMore_one": "{{names}} and {{count, number}} more",
+    "namesAndMore_other": "{{names}} and {{count, number}} more",
+    "unnamed": "Unnamed",
+    "checking": "Checking what uses this Avatar…",
+    "deleted": "This Avatar is deleted from your library.",
+    "entitiesShowNone": "{{names}} will show no Avatar.",
+    "oneSaveUses": "One save uses this Avatar: {{names}}. It'll use your Default Avatar instead, or the first Avatar in your library. With no Avatars left, it'll show none.",
+    "savesUse_one": "{{count, number}} save uses this Avatar: {{names}}. It'll use your Default Avatar instead, or the first Avatar in your library. With no Avatars left, it'll show none.",
+    "savesUse_other": "{{count, number}} saves use this Avatar: {{names}}. They'll use your Default Avatar instead, or the first Avatar in your library. With no Avatars left, they'll show none.",
+    "cannotUndo": "You can't undo this."
+  },
+  "defaultAvatar": {
+    "defaultAvatarName": "Default Avatar"
+  },
+  "endpointTip": {
+    "sendsTo": "Sends to {{name}}",
+    "sendsToModel": "Sends to {{name}} · {{model}}"
+  },
+  "libraryWriteBack": {
+    "couldNotRead": "Could not read your library, so nothing was written to it.",
+    "couldNotWrite": "Could not write “{{name}}” to your library: {{error}}",
+    "savedOne": "Formamorph saved one linked copy to your library.",
+    "saved_one": "Formamorph saved {{count, number}} linked copy to your library.",
+    "saved_other": "Formamorph saved {{count, number}} linked copies to your library."
+  },
+  "feedbackOpener": {
+    "cutNote": "[The details are cut to fit this report. “Copy” in “Error Details” has the full text.]"
+  },
+  "autosave": {
+    "name": "Autosave",
+    "nameTurn": "Autosave · Turn {{turn}}"
+  },
+  "dictionaryTree": {
+    "untitled": "Untitled"
+  },
+  "fetchCatalogContent": {
+    "stalled": "The download stopped. No data arrived for {{seconds, number}} seconds. Try again.",
+    "downloadFailed": "Failed to download",
+    "invalidData": "Invalid data received"
+  },
+  "avatarChanges": {
+    "skinColor": "Skin Color",
+    "eyeColor": "Eye Color",
+    "hairColor": "Hair Color",
+    "more": "{{rest, number}} more",
+    "tip": "Changes the Avatar's appearance.\n{{list}}."
+  },
+  "formatPause": {
+    "seconds": "{{seconds, number}} s",
+    "minutes": "{{minutes, number}} min",
+    "minutesSeconds": "{{minutes, number}} min {{seconds, number}} s"
+  },
+  "avatarPublish": {
+    "noLicenseInfo": "This Avatar can’t be published: its file carries no VRM 1.0 license information.",
+    "doesNotAllow": "This Avatar can’t be published: its file doesn’t allow {{denials}}.",
+    "bundledAvatar": "This Avatar comes with Formamorph. Upload your own VRM.",
+    "denials": {
+      "avatarPermission": "everyone to use it",
+      "allowRedistribution": "redistribution",
+      "modification": "modification",
+      "commercialUsage": "commercial use by companies",
+      "allowExcessivelySexualUsage": "sexual use",
+      "allowExcessivelyViolentUsage": "violent use",
+      "allowPoliticalOrReligiousUsage": "political or religious use",
+      "allowAntisocialOrHateUsage": "antisocial or hateful use",
+      "creditNotation": "use without credit",
+      "licenseUrl": "use under the standard VRM license",
+      "otherLicenseUrl": "use without added license terms"
+    }
+  },
+  "droppedWrites": {
+    "line": "{{lead}} Writes ignored: {{names}}.",
+    "readOnlyFields": "Read-only fields."
+  },
+  "duplicateAfter": {
+    "copyName": "{{name}} (Copy)"
+  },
+  "downloadBlob": {
+    "couldNotRead": "Could not read the export",
+    "couldNotSave": "Could not save {{filename}}."
+  },
+  "globalErrorHandlers": {
+    "fallback": "Something went wrong."
+  },
+  "groupTree": {
+    "copyName": "{{name}} (Copy)"
+  },
+  "entityFile": {
+    "notEntityCard": "This file is not an entity card.",
+    "worldFile": "That's a world file. Import it from the Worlds tab.",
+    "saveFile": "That's a save file, not an entity.",
+    "dictionaryFile": "That's a dictionary, not an entity.",
+    "importedCharacter": "Imported Character",
+    "notFormamorphCard": "This image isn't a Formamorph entity card.",
+    "cardCorrupted": "This entity card is corrupted.",
+    "notTavernJson": "This JSON isn't a SillyTavern character card.",
+    "notAnyCard": "This image isn't a Formamorph entity card or a SillyTavern character card."
+  },
+  "heldReasons": {
+    "subject": {
+      "links": "{{subject}} already links {{name}}",
+      "owns": "{{subject}} already owns {{name}}",
+      "group": "{{subject}} already links {{group}}, which holds {{name}}",
+      "inside": "{{subject}} already links {{name}}, which {{group}} holds"
+    },
+    "plain": {
+      "links": "Already links {{name}}",
+      "owns": "Already owns {{name}}",
+      "group": "Already links {{group}}, which holds {{name}}",
+      "inside": "Already links {{name}}, which {{group}} holds"
+    }
+  },
+  "dictionaryFile": {
+    "notValid": "Not a valid dictionary file.",
+    "notDictionary": "This file is not a dictionary. Import worlds from the main menu.",
+    "importedName": "Imported Dictionary",
+    "noNovelAiLorebook": "This PNG has no readable NovelAI lorebook.",
+    "worldFile": "That's a world file. Import it from the Worlds tab.",
+    "saveFile": "That's a save file, not a dictionary.",
+    "notRecognized": "This file is not a dictionary. Import a Formamorph dictionary or a SillyTavern, Agnai, NovelAI, or RisuAI lorebook."
+  },
+  "backup": {
+    "notJson": "Not a valid JSON file.",
+    "notBackup": "This file is not a Formamorph backup.",
+    "categories": {
+      "worlds": "Worlds",
+      "saves": "Saves",
+      "entities": "Entities",
+      "dictionaries": "Dictionaries"
+    }
+  },
+  "imageSource": {
+    "notWebLink": "That isn't a web link. Enter one that starts with http:// or https://",
+    "couldNotReadDownloaded": "Could not read the downloaded image."
+  },
+  "imageDrop": {
+    "couldNotReadFile": "Could not read the file."
+  },
+  "imageEndpointPresets": {
+    "defaultName": "Default"
+  },
+  "blankWorld": {
+    "newWorld": "New World",
+    "newWorldDescription": "A blank world ready for editing",
+    "defaultDictionary": "Default",
+    "newLocation": "New Location",
+    "newEntity": "New Entity",
+    "newTrait": "New Trait",
+    "newStat": "New Stat"
+  },
+  "listingModeration": {
+    "kinds": {
+      "world": {
+        "sentWithEntry": "World sent for review with its changelog entry",
+        "sent": "World sent for review",
+        "updated": "World updated",
+        "published": "World published"
+      },
+      "entity": {
+        "sentWithEntry": "Entity sent for review with its changelog entry",
+        "sent": "Entity sent for review",
+        "updated": "Entity updated",
+        "published": "Entity published"
+      },
+      "dictionary": {
+        "sentWithEntry": "Dictionary sent for review with its changelog entry",
+        "sent": "Dictionary sent for review",
+        "updated": "Dictionary updated",
+        "published": "Dictionary published"
+      },
+      "model": {
+        "sentWithEntry": "Avatar sent for review with its changelog entry",
+        "sent": "Avatar sent for review",
+        "updated": "Avatar updated",
+        "published": "Avatar published"
+      },
+      "prompt": {
+        "sentWithEntry": "Prompt sent for review with its changelog entry",
+        "sent": "Prompt sent for review",
+        "updated": "Prompt updated",
+        "published": "Prompt published"
+      },
+      "mascot": {
+        "sentWithEntry": "Mascot sent for review with its changelog entry",
+        "sent": "Mascot sent for review",
+        "updated": "Mascot updated",
+        "published": "Mascot published"
+      }
+    }
+  },
+  "imageOptim": {
+    "keptImages_one": "Kept {{count, number}} image as it was — WebP wouldn’t make it smaller.",
+    "keptImages_other": "Kept {{count, number}} images as they were — WebP wouldn’t make them smaller.",
+    "megabytes": "{{megabytes}} MB",
+    "kilobytes": "{{kilobytes, number}} KB",
+    "bytes": "{{bytes, number}} B"
+  },
+  "entityRelationships": {
+    "personaTarget": "Persona",
+    "unknownTarget": "Unknown Entity"
+  },
+  "entityKind": {
+    "routineName": "Routine {{n}}"
+  },
+  "blueprintChips": {
+    "removedByPasteOne": "Blueprint chips go only in world trait text and in blueprint and copy values. This paste lost one.",
+    "removedByPaste": "Blueprint chips go only in world trait text and in blueprint and copy values. This paste lost {{lost, number}}.",
+    "removedByImportOne": "Blueprint chips go only in world trait text and in blueprint and copy values. This import lost one.",
+    "removedByImport": "Blueprint chips go only in world trait text and in blueprint and copy values. This import lost {{lost, number}}."
+  },
+  "localModels": {
+    "tiers": {
+      "tier4": "≤4 GB",
+      "tier8": "≤8 GB",
+      "tier16": "≤16 GB",
+      "unlimited": "No Limit"
+    },
+    "notes": {
+      "impishLlama4b": "Sicarius’s compact roleplay model",
+      "hauhauGemma412b": "The best fit for an 8 GB card, with clean stats, choices and location changes",
+      "anubisMini8b": "TheDrummer’s compact RP 8B (Llama 3.3)",
+      "stheno8bV34": "Sao10K’s classic 8B RP finetune, the standard roleplay model at this size",
+      "lunaris8bV1": "Sao10K’s well-rounded RP/creativity 8B blend",
+      "winglessImp8b": "Uncensored 8B with strong prose",
+      "cydonia24bV43": "TheDrummer’s flagship RP 24B; optional [THINK] prefill",
+      "rocinanteX12b": "A newer Rocinante: a reliable, well-rounded 12B",
+      "paintedfantasy24b": "zerofata’s vivid, scene-driven RP 24B",
+      "impishBloodmoon12b": "Sicarius’s current 12B RP model",
+      "g4Meromero31b": "Gemma-4 31B RP finetune. It scored highest in testing and leaves stats alone on quiet turns.",
+      "gemma4Styletune26bA4b": "Gryphe’s StyleTune on a Gemma-4 MoE. It scored second-highest in testing, with unusually accurate stats.",
+      "qwen3635bA3bAnko": "Allura’s RP finetune of Qwen3.6, a smart reasoning MoE with strong characters",
+      "skyfall31b": "Upscaled 31B for richer, longer writing",
+      "euryale70b": "A top 70B roleplay model. It needs a lot of VRAM, and a partial offload on 24 GB."
+    },
+    "millions": "{{value}}M",
+    "thousands": "{{value}}K",
+    "gigabytes": "{{size}} GB",
+    "megabytes": "{{size, number}} MB",
+    "kilobytes": "{{size, number}} KB"
+  },
+  "extraParams": {
+    "notJson": "Not valid JSON: {{reason}}",
+    "notObject": "Write one JSON object, like {{example}}.",
+    "protected": "These are set by the app and can't be replaced: {{fields}}."
+  },
+  "canvasEdgePath": {
+    "straight": "Straight Connections",
+    "bezier": "Curved Connections",
+    "elbow": "Elbow Connections"
+  },
+  "canvasRoutine": {
+    "allDay": "All day"
+  },
+  "canvasMenu": {
+    "straight": "Straight",
+    "bezier": "Curved",
+    "elbow": "Elbow",
+    "snapToGrid": "Snap To Grid",
+    "showGrid": "Show Grid",
+    "undo": "Undo",
+    "redo": "Redo",
+    "grid": "Grid",
+    "connectionStyle": "Connection Style",
+    "background": "Background"
+  },
+  "codeUses": {
+    "worldScriptOwner": "World"
+  },
+  "codeWorldLookup": {
+    "unnamedEntity": "Unnamed entity",
+    "change": "{{stat}} {{amount}}{{per}}",
+    "missingStatChange": {
+      "value": "a missing stat {{amount}}{{per}}",
+      "min": "Min a missing stat {{amount}}{{per}}",
+      "max": "Max a missing stat {{amount}}{{per}}",
+      "regen": "a missing stat Regen {{amount}}{{per}}"
+    }
+  },
+  "chipVocabulary": {
+    "format": "Format",
+    "formatSimple": "Simple",
+    "formatMarkdown": "Markdown",
+    "formatXml": "XML",
+    "personaPlainText": "Sends the name and pronouns as plain text",
+    "namesPlainText": "Sends names as plain text",
+    "modeWorld": "World",
+    "modeWorldHelp": "Rolls the same value everywhere in the world",
+    "modeUnique": "Unique",
+    "modeUniqueHelp": "Rolls its own value for this instance",
+    "modeFixedHelp": "Draws the same value everywhere, so Unique would change nothing. Unlocks once the placeholder can roll.",
+    "missing": "(missing)",
+    "missingLabeled": "(missing) {{label}}",
+    "holds": {
+      "wildcard": "Wildcard Variants",
+      "object": "Object Values",
+      "variable": "Variable Value"
+    },
+    "hintUnique": "Unique · {{values}}",
+    "hintUniqueNoValues": "Unique · no values",
+    "hintWorld": "World · {{values}}",
+    "hintWorldNoValues": "World · no values",
+    "newPlaceholder": "New Placeholder \"{{name}}\"",
+    "newPlaceholderIn": "New Placeholder \"{{name}}\" in {{owner}}"
+  },
+  "codeSnippets": {
+    "statPicker": "Stat picker",
+    "number": "Number",
+    "daypartPicker": "Time of Day picker",
+    "choice": "Choice",
+    "freeText": "Free text"
+  },
+  "codeCards": {
+    "kinds": {
+      "global": "global",
+      "property": "property",
+      "method": "method",
+      "stat": "stat",
+      "trait": "trait",
+      "placeholder": "placeholder",
+      "entity": "entity",
+      "dictionary": "dictionary",
+      "entry": "entry",
+      "location": "location",
+      "parameter": "parameter",
+      "slot": "slot"
+    },
+    "scoped": {
+      "global": {
+        "stat": "global stat",
+        "trait": "global trait",
+        "placeholder": "global placeholder"
+      },
+      "world": {
+        "stat": "world stat",
+        "trait": "world trait",
+        "placeholder": "world placeholder"
+      },
+      "blueprint": {
+        "stat": "Blueprint stat",
+        "trait": "Blueprint trait",
+        "placeholder": "Blueprint placeholder"
+      }
+    },
+    "statTypes": {
+      "number": "Number",
+      "percentage": "Percentage"
+    },
+    "regenPerStory": {
+      "minutes": "{{amount}} per story minute",
+      "hours": "{{amount}} per story hour",
+      "days": "{{amount}} per story day",
+      "weeks": "{{amount}} per story week"
+    },
+    "noOwners": "No Owners",
+    "rows": {
+      "type": "Type",
+      "range": "Range",
+      "startsAt": "Starts At",
+      "regen": "Regen",
+      "owners": "Owners",
+      "shownTo": "Shown To",
+      "mode": "Mode",
+      "requires": "Requires",
+      "changes": "Changes",
+      "parentPlaceholder": "Parent Placeholder",
+      "kind": "Kind",
+      "pinnedBy": "Pinned By",
+      "persona": "Persona",
+      "stats": "Stats",
+      "traits": "Traits",
+      "placeholders": "Placeholders",
+      "entries": "Entries",
+      "starting": "Starting",
+      "present": "Present",
+      "stat": "Stat",
+      "canPlay": "Can Play",
+      "triggerKeywords": "Trigger Keywords"
+    },
+    "aiOnly": "AI only",
+    "aiAndPlayer": "AI and player",
+    "none": "None",
+    "listMore_one": "{{shown}} and {{count, number}} more",
+    "listMore_other": "{{shown}} and {{count, number}} more",
+    "traitModes": {
+      "optional": "Optional",
+      "alwaysOn": "Automatic",
+      "hidden": "Hidden"
+    },
+    "requiresOr": "or {{clauses}}",
+    "playable": "Playable",
+    "yes": "Yes",
+    "statScoped": "{{name}} ({{kind}})",
+    "libraryPersonaNote": "Under a library persona, read the Custom Persona through entities[...]",
+    "ownerEmpty": "Empty in a global stat’s script. Writes through it are ignored.",
+    "declaredOnLine": "Declared on line {{line}}"
+  },
+  "importReport": {
+    "outletEntries": "outlet entries",
+    "lorebook": "the lorebook “{{name}}”",
+    "lorebookNotImported": "Lorebook not imported: {{name}}",
+    "settingsDontApply": "Settings that don't apply: {{settings}}",
+    "outletEntriesOff": "Outlet entries, turned off: {{entries}}",
+    "notImportedField": "Not imported, {{field}}:"
+  },
+  "bodies": {
+    "unnamedBody": "Unnamed Body"
+  },
+  "locationCanvas": {
+    "unnamedLocation": "Unnamed Location",
+    "far": "Far",
+    "farHint": "Far · {{hint}}"
+  },
+  "bodyMorphs": {
+    "bodySliders": "{{model}} · Body Sliders",
+    "headFeatures": "{{model}} · Head Features"
+  },
+  "inPlayWorld": {
+    "locked": "Locked"
+  },
+  "customPersona": {
+    "links_one": "{{count, number}} link",
+    "links_other": "{{count, number}} links",
+    "traits_one": "{{count, number}} trait",
+    "traits_other": "{{count, number}} traits",
+    "copies_one": "{{count, number}} copy",
+    "copies_other": "{{count, number}} copies",
+    "placeholders_one": "{{count, number}} placeholder",
+    "placeholders_other": "{{count, number}} placeholders",
+    "unmarkLine": "It becomes a regular entity and keeps its {{list}}.",
+    "deleteLine": "This also deletes its {{list}}."
+  },
+  "defaultWorlds": {
+    "overview": "Default {{name}} world"
+  },
+  "bubbleActions": {
+    "regenerateNarration": "Regenerate Narration",
+    "regenerateStats": "Regenerate Stats",
+    "generateSceneImage": "Generate Scene Image",
+    "writeSceneTags": "Write Scene Tags",
+    "edit": "Edit",
+    "textToSpeech": "Text to Speech",
+    "copyText": "Copy Text",
+    "regenerateAudio": "Regenerate Audio",
+    "rewindToHere": "Rewind to Here",
+    "regenerateChoices": "Regenerate Choices"
+  },
+  "items": {
+    "newItem": "New Item",
+    "usesLeft": "{{left, number}} of {{total, number}} uses",
+    "noUsesLeft": "No uses left",
+    "unknownItem": "Unknown Item",
+    "copyName": "{{name}} (Copy)",
+    "when": {
+      "equipped": "While Equipped",
+      "owned": "While Owned",
+      "firstObtain": "On First Obtain",
+      "used": "After Use"
+    },
+    "whenEmpty": {
+      "stays": "Stays",
+      "gone": "Gone",
+      "becomes": "Becomes",
+      "changesState": "Changes State"
+    }
+  },
+  "locationPresenceReasons": {
+    "restOfDay": "The rest of the day",
+    "allDay": "All day",
+    "begins": "begins here",
+    "beginsLead": "Begins here",
+    "beginsChance": "begins here ({{chance, number}}%)",
+    "beginsChanceLead": "Begins here ({{chance, number}}%)",
+    "stays": "stays here ({{time}})",
+    "staysLead": "Stays here ({{time}})",
+    "wanders": "wanders here ({{time}})",
+    "wandersLead": "Wanders here ({{time}})",
+    "patrols": "patrols here ({{time}})",
+    "patrolsLead": "Patrols here ({{time}})",
+    "away": "is away here ({{time}})",
+    "awayLead": "Is away here ({{time}})",
+    "led": "can be led here",
+    "ledLead": "Can be led here",
+    "named": "{{routine}}: {{reason}}"
+  },
+  "itemScriptTemplates": {
+    "giftRaisesStat": {
+      "name": "Gift Raises a Stat",
+      "description": "Raise a stat of whoever gets this item when the player gives it. A buy, a sale, a gift from someone else and a script’s transfer raise nothing."
+    }
+  },
+  "embeddingWorkerClient": {
+    "workerError": "Embedding worker error",
+    "workerFailedToLoad": "Embedding worker failed to load",
+    "messageUnreadable": "Embedding worker message could not be deserialized",
+    "terminated": "Embedding worker terminated before response"
+  },
+  "builtinPlaceholders": {
+    "playerName": "Persona Name",
+    "characterName": "Entity Name",
+    "playerNameHint": "Shows your persona’s name during the game. With no persona, it reads “you” in an opening and “the player” elsewhere.",
+    "characterNameHint": "Shows the name of the entity this text belongs to",
+    "heading": "Built-in"
+  },
+  "lorebookImport": {
+    "importedEntry": "Imported Entry",
+    "regexFlags": "regex flags",
+    "importedDictionary": "Imported Dictionary"
+  },
+  "gameClock": {
+    "dayparts": {
+      "night": "night",
+      "dawn": "dawn",
+      "morning": "morning",
+      "midday": "midday",
+      "afternoon": "afternoon",
+      "evening": "evening"
+    },
+    "am": "{{hour}}:{{minute}} AM",
+    "pm": "{{hour}}:{{minute}} PM",
+    "dayTime": "Day {{day}}, {{time}}",
+    "relative": {
+      "momentsAgo": "moments ago",
+      "earlierToday": "earlier today",
+      "yesterday": "yesterday",
+      "twoDaysAgo": "two days ago",
+      "threeDaysAgo": "three days ago",
+      "fourDaysAgo": "four days ago",
+      "fiveDaysAgo": "five days ago",
+      "sixDaysAgo": "six days ago",
+      "aboutAWeekAgo": "about a week ago",
+      "aboutWeeksAgo_one": "about {{count, number}} week ago",
+      "aboutWeeksAgo_other": "about {{count, number}} weeks ago",
+      "aboutMonthsAgo_one": "about {{count, number}} month ago",
+      "aboutMonthsAgo_other": "about {{count, number}} months ago"
+    },
+    "stampPlain": "{{absolute}} — {{relative}}",
+    "timeLeft": {
+      "days": "{{days, number}} d",
+      "hours": "{{hours, number}} h",
+      "minutes": "{{minutes, number}} min"
+    }
+  },
+  "componentUpdates": {
+    "actions": {
+      "keepMine": "Keep Mine",
+      "useAuthors": "Use Author's",
+      "unlink": "Unlink",
+      "update": "Update"
+    },
+    "fields": {
+      "name": "Name",
+      "aliases": "Aliases",
+      "type": "Type",
+      "playerDescription": "Player-Facing Description",
+      "aiDescription": "AI-Facing Description",
+      "aiSummary": "AI-Facing Summary",
+      "images": "Images",
+      "tags": "Tags",
+      "imageTags": "Image Tags",
+      "sound": "Sound",
+      "model": "Model",
+      "description": "Description",
+      "enabled": "Enabled",
+      "thumbnail": "Cover Image",
+      "vrmPick": "Avatar"
+    },
+    "images_one": "{{count, number}} image",
+    "images_other": "{{count, number}} images",
+    "set": "Set",
+    "notSet": "Not set",
+    "on": "On",
+    "off": "Off",
+    "untitledEntry": "Untitled entry",
+    "allDay": "All day",
+    "scheduleRow": "{{time}}: {{doing}}",
+    "scheduleRowLocked": "{{time}}: {{doing}}, Locked",
+    "rowAction": {
+      "away": "Away",
+      "patrol": "Patrol {{places}}",
+      "stay": "Stay at {{places}}",
+      "wander": "Wander at {{places}}"
+    },
+    "start": "Start {{n}} at {{place}}",
+    "startChance": "Start {{n}} at {{place}}, {{chance, number}}%",
+    "anywhere": "Anywhere",
+    "always": "Always",
+    "rows": {
+      "routineOrder": "Routine Order",
+      "ofRoutine": "{{routine}}: {{label}}",
+      "name": "Name",
+      "starts": "Starts",
+      "requires": "Requires",
+      "canAlsoGo": "Can Also Go",
+      "locations": "Locations"
+    }
   }
 }

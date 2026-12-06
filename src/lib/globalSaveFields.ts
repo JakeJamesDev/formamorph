@@ -31,6 +31,7 @@ export function savedCascadeOff(live: CascadeOffTraitIds | undefined): CascadeOf
 }
 
 /** The owner key a save before global scope's own fields kept the global cascade-off list under. */
+// eslint-disable-next-line no-restricted-syntax -- owner key in old saves
 const LEGACY_GLOBAL_KEY = 'world';
 
 /** A cascade-off map as a save before global scope's own fields held it, keyed by owner. */

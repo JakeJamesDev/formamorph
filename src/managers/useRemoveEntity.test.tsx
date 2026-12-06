@@ -51,7 +51,7 @@ describe('deleting an entity', () => {
     await user.click(screen.getByRole('button', { name: 'Delete Newcomer' }));
     const dialog = screen.getByRole('alertdialog');
     expect(dialog).toHaveTextContent('Delete Newcomer?');
-    expect(dialog).toHaveTextContent('This also deletes its 1 link, 1 trait and 1 placeholder.');
+    expect(dialog).toHaveTextContent('This also deletes its 1 link, 1 trait, and 1 placeholder.');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.getByRole('button', { name: 'Delete Newcomer' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Delete Newcomer' }));

@@ -22,6 +22,7 @@ export function storyText(history: ChatMessage[]): string {
     .join('\n\n');
 }
 
+/* eslint-disable no-restricted-syntax -- reasoning tag names and regex sources a model emits, not text */
 // Tags reasoning models (or our inline-thinking directive) use to wrap private scratchpad.
 const REASONING_TAGS = ['think', 'thinking', 'reasoning', 'thought'];
 const REASONING_ALT = REASONING_TAGS.join('|');
@@ -38,6 +39,7 @@ const REASONING_BLOCKS = [
 
 /** The start of any reasoning block, complete or not. (`\b` keeps `<thinker` from matching.) */
 const ANY_OPEN = `<(?:${REASONING_ALT})\\b|${CHANNEL_OPEN}`;
+/* eslint-enable no-restricted-syntax */
 
 /**
  * Remove complete reasoning blocks (`<think>…</think>`, the other known tags, and Gemma's thought

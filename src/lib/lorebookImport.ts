@@ -3,6 +3,7 @@ import type { Dictionary, DictionaryEntry } from '@/types';
 import { CHARACTER_NAME, canonicalImportedText } from './builtinPlaceholders';
 import { escapeRegExp } from './utils';
 import type { ImportReport } from './importReport';
+import { i18n } from '@/i18n/instance';
 
 /**
  * Convert an open-format lorebook into a Formamorph dictionary ("book"), or return `null` if `raw` isn't a
@@ -56,6 +57,7 @@ const isNonBlank = (v: unknown) => typeof v === 'string' && v.trim() !== '';
 const isNonZero = (v: unknown) => typeof v === 'number' && v !== 0;
 
 /** Unapplied settings by card-book name; `camel` is the World Info spelling. */
+/* eslint-disable no-restricted-syntax -- SillyTavern setting names, shown as the card names them */
 const UNAPPLIED: { name: string; camel: string; reported: (v: unknown) => boolean }[] = [
   { name: 'group', camel: 'group', reported: isNonBlank },
   { name: 'outlet_name', camel: 'outletName', reported: isNonBlank },
@@ -78,6 +80,7 @@ const UNAPPLIED: { name: string; camel: string; reported: (v: unknown) => boolea
   { name: 'match_scenario', camel: 'matchScenario', reported: isOn },
   { name: 'match_creator_notes', camel: 'matchCreatorNotes', reported: isOn },
 ];
+/* eslint-enable no-restricted-syntax */
 
 /** Strip leading V3 decorator lines (`@@position`, `@@depth`, …) from content; their semantics aren't applied. */
 function stripDecorators(content: string): string {
@@ -119,7 +122,7 @@ function convertEntry(
   const name =
     (typeof raw.name === 'string' && raw.name) ||
     (typeof raw.comment === 'string' && raw.comment) ||
-    rawKeys[0] || 'Imported Entry';
+    rawKeys[0] || i18n.t(($) => $.game.lorebookImport.importedEntry);
   const unapplied: string[] = [];
   const { position, outlet } = readPosition(ext.position ?? (typeof raw.position === 'number' ? raw.position : undefined), raw.position);
   // spec uses `enabled`; ST uses `disable` (inverted). An outlet entry has no place to render.
@@ -139,7 +142,7 @@ function convertEntry(
     secondary = secondaryRaw.map((key, i) => secondaryRegex[i]?.pattern ?? escapeRegExp(key));
     // Under regex, each key's flags set its case, as in ST.
     caseSensitive = !regexFlags.every((flags) => flags.includes('i'));
-    if (regexFlags.some((flags) => /[msu]/.test(flags))) unapplied.push('regex flags');
+    if (regexFlags.some((flags) => /[msu]/.test(flags))) unapplied.push(i18n.t(($) => $.game.lorebookImport.regexFlags));
   }
 
   const matchWholeWords = read('match_whole_words', 'matchWholeWords') === true;
@@ -149,6 +152,7 @@ function convertEntry(
   const recursive = book.recursive === true && read('exclude_recursion', 'excludeRecursion') !== true;
 
   // ST defaults useProbability to true when absent.
+  /* eslint-disable i18next/no-literal-string -- SillyTavern setting names, shown as the card names them */
   const probability = read('probability');
   if (read('useProbability') !== false && typeof probability === 'number' && probability !== 100) unapplied.push('probability');
   for (const { name: setting, camel, reported } of UNAPPLIED) if (reported(read(setting, camel))) unapplied.push(setting);
@@ -158,6 +162,7 @@ function convertEntry(
     const role = read('role');
     if (typeof role === 'number' && role !== 0) unapplied.push('role');
   }
+  /* eslint-enable i18next/no-literal-string */
 
   const entry: DictionaryEntry = { id: randomUUID(), name, key: keys, value };
   if (secondary.length) {
@@ -321,7 +326,7 @@ function convertLorebook(raw: unknown, { fallbackName, character }: LorebookOpti
   const name =
     (typeof source.name === 'string' && source.name) ||
     (typeof data?.name === 'string' && data.name) ||
-    fallbackName || 'Imported Dictionary';
+    fallbackName || i18n.t(($) => $.game.lorebookImport.importedDictionary);
   const description = typeof source.description === 'string' && source.description ? source.description : undefined;
 
   const report: ImportReport = {

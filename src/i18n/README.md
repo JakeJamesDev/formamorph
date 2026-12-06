@@ -51,7 +51,7 @@ Each area of the Catalog Move writes into one namespace:
 | `src/components/prompt/`, `src/lib/chipValues/` | 16 | `game`; `editor` for `PlaceholderField` and `PlaceholderPaletteBar` |
 | Formaquestion, the authoring tours, `src/lib/docs/` | 17 | `help`; `game` (`game.formaquestion`, `game.modelDownloadBar`) for the files an import path reaches outside the help gates |
 | `src/lib/testBench/` | 18 | `editor`; `game` for `openingPick.ts`, which the code area and the Library also read |
-| `src/lib/` | 19, 20, 21 | `game`; `shared` for a file the account site imports (`hostedAi/unconfirmedCopy`) |
+| `src/lib/` | 19, 20, 21 | `game`; `shared` for a file whose text a site page shows (`hostedAi/unconfirmedCopy`, `catalogKinds`, `feedbackPresentation`, `contentFormat`) |
 | `src/services/`, `src/contexts/`, `src/hooks/`, the entry files | 22 | `game` |
 | `site/` | 23 | `site` |
 | `electron/` | 24 | `shell` |
@@ -62,7 +62,7 @@ Each area of the Catalog Move writes into one namespace:
 - 🔎 Known case: the main menu shows `PromptDiff` and `MarkdownRenderer` from `src/components/game/`, so their text goes into `game`. Before a file takes a group's namespace, check every place that renders it.
 - 🔎 Known case: the prompt editor (`PromptField`, the chips, Chip Options, the code area) also renders in Settings, Formaquestion, the game view and the main menu's feedback dialogs, so its text goes into `game.promptEditor`. Only the two files that every path reaches through the World Editor or the Library's editor dialogs write `editor`.
 - 🧭 **The namespace follows where a file renders, not which ticket owns it.** Ticket 06 owns the Settings files, but the main menu, the game view, the World Editor and the dialog host also show some of them, so those write `game`. A copy module that several of them read splits per key: a key a `game` file reads goes to `game` (`game.settingsCopy.*`).
-- 🌐 A file that the account site imports writes into `shared`, whatever its area, because the site loads no `game`. Known cases: `EmailMarkerNotice`, `PatreonSection`, `RoleBadge`, `SupporterBadge`, `SupportersWall`, `UserAvatar`, `WorldDetails`, `DeleteAccountDialog`, `ProfileAvatarEditor`, `AvatarCropDialog`, `MyFeedbackSection`, `MyFeedbackTab`, `SimilarQuestions`, `feedbackTabs`, and the community browser with the feedback threads, whose site pages import them. Follow every import, not only the site's own: the site reaches `SimilarQuestions` through its feedback route.
+- 🌐 Text that a site page can show writes into `shared`, whatever its area, because the site loads no `game`. An error counts when it reaches a site page through a service the site calls (`toastError` after the site's device download). A file the site only imports, whose text no site page renders, stays in `game`: name the reason in the ticket's report. Known cases: `EmailMarkerNotice`, `PatreonSection`, `RoleBadge`, `SupporterBadge`, `SupportersWall`, `UserAvatar`, `WorldDetails`, `DeleteAccountDialog`, `ProfileAvatarEditor`, `AvatarCropDialog`, `MyFeedbackSection`, `MyFeedbackTab`, `SimilarQuestions`, `feedbackTabs`, and the community browser with the feedback threads, whose site pages import them. Follow every import, not only the site's own: the site reaches `SimilarQuestions` through its feedback route.
 
 ### Screen groups load later
 
@@ -124,6 +124,7 @@ error TS2551: Property 'enterGroupNam' does not exist on type ... Did you mean '
 - Group keys by screen or feature, then name what the text does: `library.enterGroupName`, `library.groupNameTaken`.
 - Use camelCase.
 - ⚠️ **Never build a key at runtime** (`$.game.status[kind]`). The test gate finds the tests a catalog edit can break by searching the code for each changed key. The search cannot see a key built at runtime, so its tests do not run. Write each key out, for example in a `switch`.
+- 🔀 A label that varies on two axes (scope × kind) is one `switch` over `` `${scope}:${kind}` as const ``, one written-out selector per case. The guard passes the case literals by their template-literal union (`scopedKind` in `codeCards.ts`).
 
 ## Pass a value
 
@@ -200,6 +201,8 @@ Some sentences are built from parts in code. Each part becomes a whole sentence:
 | Sentences joined with a mark that code adds (`[a, b].join('. ')`) | A key that wraps the two (`"{{text}}. {{next}}"`, `bench.scriptCheck.thenAlso`); join with a reduce |
 | A clause picked by kind inside one sentence (`${ref} ${FAILURE[kind]}, ${STAT_LEFT[kind]}`) | One whole sentence per combination, picked in a `switch` (`bench.scriptCheck.failure.<kind>.<left>`) |
 | A count headline shown only for two or more (`${count} aliases begin …`) | A plural key with both forms as written. `_one` is unreachable; it is not a copy fault |
+| A label shown in parts that a list styles one by one (`<muted>Edit</muted> Stat`) | One whole key per action and kind through a `switch` (`Edit Stat`); a name and a field wrap it by keys (`"{{action}} {{name}}"`, `"{{label}}: {{field}}"`), so the joined flat label still translates (`stepLabelParts` in `editorHistoryLabels.ts`). A label built from a phrase key and a name meets only in the wrap key, never a space or colon joined in code; the phrase cannot agree with the name, so the wrap keys carry a translator note on the copy fault list |
+| A reason list whose first item starts the sentence (the reader upper-cased it) | A `Lead` key beside each form (`begins`, `beginsLead`). The producer returns the shown list with the first item already in its lead form (`shown` in `locationPresenceReasons.ts`). A lead that opens with an author's name capitalizes the name's first letter, as the reader did. |
 
 ### Bold text or a link inside a sentence
 
@@ -543,6 +546,7 @@ formatList(names, 'disjunction');              // a, b or c
 ```
 
 - 🔢 A number inside a catalog sentence goes through the same module: write `{{value, number}}` in the sentence (see [A number in a sentence](#a-number-in-a-sentence)).
+- 📅 A month and year written from a hand list (`['Jan', …]`) becomes `formatDate(Date.UTC(y, m, 1), { month: 'short', year: 'numeric', timeZone: 'UTC' })` (`formatReleased` in `localModels.ts`).
 
 The **format locale** takes its words from the UI Language and its patterns from the device region:
 
@@ -571,6 +575,7 @@ export const groupNameTakenMessage = (): string => i18n.t(($) => $.game.library.
 A component that shows such text calls `useTranslation()`, so it renders again when the language changes.
 
 - ⏱️ Text that an effect builds when it fires (a toast, a stored error) reads `i18n.t`. Never add `t` to an effect's dependencies: the effect then runs on renders it did not run on before, and the timing of what it starts changes. `AiSetupGate` is the example: a `t` dependency moved a capability probe and broke the byte-equal request test.
+- 🏷️ A default name that the app writes into stored data reads the catalog when the record is made (Q8): a function (`newWorldName()`, `autosaveName(turn)`), or a getter field on a typed constant (`fallbackName` in `defaultAvatar.ts`). A test that compared to the old constant compares to the English literal. Where a worker also builds the record, it keeps a fixed English twin (`firstRoutine` beside `newFirstRoutine` in `entityKind.ts`).
 
 ### A table of copy
 
@@ -593,6 +598,8 @@ settingsCopy().theme.label; // a caller, where it used SETTINGS_COPY.theme.label
 - 🧩 A spread of such a constant into props reads each getter at render time, so `<StoryCard {...ENGINE_CARD_COPY} />` needs no edit in the caller's file.
 - 🧾 A table typed by a shared interface keeps the type: the function returns getters `as const satisfies TransitionCopy` (`layerTransitionCopy()` in `LayeredImageParts`).
 - 🏷️ A plain function that returns `<Trans>` takes `t: TFunction<'editor'>` from its component, or passes `i18n.getFixedT(null, 'editor')`. A bare `i18n.t` fails typecheck as `Trans`'s `t` (`entityStatPanels.tsx`).
+- 🧾 Options built at load from a label table (`CATEGORIES.map((c) => ({ value: c, label: LABELS[c] }))`) give each option a `label` getter, so the label resolves at render (`CATEGORY_OPTIONS` in `feedbackPresentation.ts`).
+- 🧩 A table that spreads another module's getter rows keeps them live: `{ ...KIND_LABELS, contest: { get one() { … } } }`. Its fixed twin spreads the other module's fixed twin (`FIXED_BROWSE_TAB_LABELS` spreads `FIXED_KIND_LABELS`).
 
 ### A label that a prompt also reads
 
@@ -610,6 +617,9 @@ export function settingsTabLabel(tab: SettingsTabId): string {
 
 - 🧪 A test pins that each catalog label equals its fixed copy in English (`settingsTabs.test.ts`), so the two cannot drift apart.
 - 🗂️ When renderers get the tabs from a function such as `entityPanelTabsFor(advanced)`, that function returns the catalog names: `withTabLabels(tabs, entityPanelTabLabel)` from `src/views/tabLabels.ts`. The renderers need no edit. A renderer that reads the constant itself passes it through `withTabLabels` (`EntityEditorModal`).
+- 📇 **On an exported row object** (a registry a worker or a prompt reads), the row's `label` stays fixed English and screens read a `…RowLabel(id)` switch, pinned equal in English (`builtinRowLabel` in `builtinPlaceholders.ts`).
+- ⏳ **A prompt reader that reads a table at module load** gets its own `fixedEnglish` copy, pinned by a test; the table keeps its name with getter fields for the screens (`CLOSE_APP_TITLE` beside `CLOSE_APP_PROMPT` in `leavePrompts.ts`).
+- 🕰️ **A formatter that both a prompt and a screen call** keeps its fixed English function for the prompt and gains a `…Label` twin per screen reader. One test pins each twin equal to its fixed form over a grid of inputs (`clockLabel` beside `formatClock`, `gameClock.labels.test.ts`).
 
 ### Text in a worker
 
@@ -632,6 +642,15 @@ Some text is an API value as well as screen text. A script reads a money refusal
 - 🧪 A test pins that the English log line equals the label and the fixed reason (`src/lib/inventory/fixedCopy.test.ts`).
 - 🏷️ A log line that echoes a model reply names the operation by its protocol word and the item as the reply wrote it, through one key that wraps them: `inventoryLog.label` is `{{op}} "{{item}}"`. A line that already is a whole sentence goes in as a value (`inventoryLog.pass.undone`: `… skipped {{label}}: {{line}}`).
 - ✂️ A sentence that a log line, a refusal or an error ended with a fallback word (`?? 'without a State'`) becomes two whole keys, one per case.
+
+### Text a worker produces
+
+The JSON file worker never reads the catalog. It keeps a fixed English developer message; the page words what the player reads from a kind and its values.
+
+- 🏷️ **A refusal the worker throws** carries its kind in `error.name` (`NotABackupError`), which `createWorkerClient` keeps. The page function that calls the worker maps the name to a key (`backupFileProblem` in `backupIndex.ts`, read by `readBackupIndex`). No message shape changes.
+- 🪞 **An error class that page code and the worker both build** keeps a fixed English constructor message. On the page, its `message` is a getter over the catalog sentence, so every reader (`toastError`, `describeError`) shows it with no edit (`NewerContentError` in `contentFormat.ts`).
+- 📦 **A screen label in a module the worker loads** moves to a page-side sibling module, so no worker path can read it (`WEB_LINK_ERROR` in `imageBytes.ts` became `webLinkError()` in `imageSource.ts`).
+- 🧭 A worker-reached module may hold catalog functions the worker never calls. Name the path in the report.
 
 ## Server error codes
 
@@ -805,6 +824,7 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 - 🔑 **A storage key under an all-caps name** passes when it starts `FORMAMORPH_` (`const KEY_OPEN = 'FORMAMORPH_canvasKeyOpen'`). Any other key (`'fm.catalogDownloads'` under an all-caps name) needs a disable with its reason.
 - 🏷️ **An error class's name is a class field.** Write `override name = 'PatreonError'`, not `this.name = …` in the constructor: the guard passes the field.
 - 🌐 **No `fixedEnglish` in a file the account site imports.** The helper adds a module to the site bundle, and `site/bundleBoundary.test.ts` caps that count. Use a reasoned disable there instead (the Error Details lines in `responseError`, the font names in `settingsDefaults`).
+- ⏱️ **A word pattern matches each string one way.** Nested quantifiers (`(…+)+`) backtrack on a long value such as a base64 font, and the lint never ends. Each new pattern gets a test row with a long value (`reads a long base64 value in linear time`).
 - 🧯 **An error message the player reads moves by hand.** The callee rule passes every `new …Error('…')`, so the guard never sees a message that a toast or an error row shows. Move it like any sentence (`new Error(i18n.t(($) => $.game.imageGen.comfyNoCheckpoints))`); a developer invariant stays inline.
 - 🧷 **An id list that defines its union** (`export const STATES = ['ready', 'locked'] as const`) fails the all-caps selector, which checks no types. Use one reasoned `/* eslint-disable no-restricted-syntax -- … */` / `/* eslint-enable … */` pair around it; a list typed by its union passes once it has a camelCase name.
 - 🔀 **Two rules report.** The plugin reports as `i18next/no-literal-string`; the guard's own selectors (an all-caps name, a default value, a native element's attribute) report as `no-restricted-syntax`. A disable names the rule that fired, or the lint reports it unused.
@@ -813,6 +833,7 @@ Whole paths stay out of the guard:
 
 - 🛠️ Developer-only screens and data: `DEV_ONLY` (the dev router, the design-system showcase, dev fixtures, dev-build tools).
 - 🤖 AI prompt text: `PROMPT_COPY`. It holds Formaquestion's prompt modules too, whose tool descriptions and tool results only the model reads.
+- 📖 The bundled help topics: `ENGLISH_GUIDE` (Q15). The guide stays English.
 - 🌊 The sample world that fills the chip preview: `SAMPLE_WORLD`. It is world content, so it stays English like the bundled worlds. Labels around the preview still move.
 - 📦 Third-party code copied into the repo, in which no string is text: `VENDORED` (animate-ui's icons).
 - 🗣️ Rules, word lists, tokenizers and probe text of the English-only speech and mention models: `ENGLISH_MODEL_DATA`. They follow the model's language, not the UI Language. A status or error sentence in those folders still moves.
@@ -874,6 +895,7 @@ The CLI's other lint checks are available but off. Turning one on is its own dec
 
 - 🧪 The shared test setup starts the real English catalog, so a test asserts on the English text as a player sees it.
 - 🔁 To prove a switch, change to the test language `qps` and back. The setup returns to English after each test.
+- ♻️ A test that calls `vi.resetModules()` gets a fresh instance that nothing started, so a catalog read returns `''`. Re-init or mock the instance in that test; keep the message inline only when it is developer text (`embeddingWorkerClient.test.ts`).
 - 🔤 `qps` is English with every letter accented (`Load Game` reads `Ļöáð Ĝáḿé`). Placeholders, `$t(…)` nesting and named tags stay as written. No test writes a test-language file.
 
 ```tsx

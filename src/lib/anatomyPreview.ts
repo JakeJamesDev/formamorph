@@ -1,4 +1,5 @@
 import type { AIRequestType, ChatMessage, Entity } from '@/types';
+import { i18n } from '@/i18n/instance';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
 import { buildNarrationPrompt } from './turnPipeline/narrationPrompt';
 import { milestoneSelectPass, narrationPass, sceneTagsPass, TURN_PASSES } from './turnPipeline/turnPasses';
@@ -99,6 +100,7 @@ export interface AnatomyPreviewPrompts {
   turn: TurnPrompts;
 }
 
+/* eslint-disable no-restricted-syntax -- sample world playthrough the preview request carries: world content, English like the sample world (Q15) */
 /** The playthrough the preview runs on: four turns in the prompt editor's own sample world, each with the
  *  digest a real turn would have written. Turn two is the one Scene Recall brings back. */
 const FIXTURE_TURNS = [
@@ -191,6 +193,7 @@ const FIXTURE_SUBJECT = {
 
 /** Where the location router could send this turn. Parse-side only — never rendered into a request. */
 const FIXTURE_DESTINATIONS = ['The Causeway', 'The Town Stair'];
+/* eslint-enable no-restricted-syntax */
 
 /** The fixture playthrough as flat chat history, in the shape a stored game holds it. */
 function fixtureHistory(): ChatMessage[] {
@@ -243,6 +246,7 @@ function previewMaterial(values: TokenValues, action: string, plannerRecap: stri
     ...emptyTurnMaterial({
       action,
       effectiveAction: action,
+      // eslint-disable-next-line i18next/no-literal-string -- the preview turn's id
       turnId: 'preview',
       baseCtx: values,
       destinations: FIXTURE_DESTINATIONS,
@@ -252,6 +256,7 @@ function previewMaterial(values: TokenValues, action: string, plannerRecap: stri
     lastStory: FIXTURE_TURNS[FIXTURE_TURNS.length - 1].narration,
     plannerRecap,
     turnPlan: FIXTURE_TURN_PLAN,
+    // eslint-disable-next-line i18next/no-literal-string -- a prompt token's name
     activeCharacterGuidance: readValue(values, '<ACTIVE CHARACTER GUIDANCE>') ?? '',
     directorScene: FIXTURE_SCENE,
     npcCastSize: FIXTURE_INTENTS.length,
@@ -282,10 +287,10 @@ const passById = (id: TurnPassId): TurnPassRecord => {
 
 /** What a fan-out hub says above the one request it draws: which subject the example is. When the request
  *  is sent, and how often, is the prompt description's job, shown over every surface. */
-const EXAMPLE_CAPTION = `This example is ${FIXTURE_SUBJECT.name}.`;
+const exampleCaption = (): string => i18n.t(($) => $.game.anatomyPreview.example, { name: FIXTURE_SUBJECT.name });
 
 /** Which pass each prompt's hub draws, beyond the two that decide for themselves. */
-const HUB_PASS: Record<string, TurnPassId> = {
+const hubPass: Record<string, TurnPassId> = {
   thinking: 'thinking',
   director: 'director',
   character: 'character',
@@ -301,32 +306,36 @@ const HUB_PASS: Record<string, TurnPassId> = {
   diary: 'diary',
 };
 
-const CAPTIONS: Record<string, string> = {
-  character: EXAMPLE_CAPTION,
-  discover: EXAMPLE_CAPTION,
-  diary: EXAMPLE_CAPTION,
-};
+/** The caption above a hub's one request, by tab. */
+function hubCaption(tab: string): string | undefined {
+  switch (tab) {
+    case 'character':
+    case 'discover':
+    case 'diary': return exampleCaption();
+    default: return undefined;
+  }
+}
 
 /** The location prompts each drive a request per detection mode; the hub asks the passes themselves which
  *  one a turn sends rather than restating the rule. */
-const LOCATION_PASSES: { id: TurnPassId; caption: string }[] = [
-  { id: 'locationAuto', caption: 'Sent before the narration. The move applies first, so the whole turn runs in the new place.' },
+const locationPasses: { id: TurnPassId; readonly caption: string }[] = [
+  { id: 'locationAuto', get caption() { return i18n.t(($) => $.game.anatomyPreview.locationAuto); } },
 ];
-const NARRATED_MOVE_PASSES: { id: TurnPassId; caption: string }[] = [
-  { id: 'narratedMove', caption: 'Sent after the narration when your action moved you nowhere. The move applies before the rest of the turn.' },
-  { id: 'locationSuggest', caption: 'Sent after the narration. The move is offered, and you choose whether to take it.' },
+const narratedMovePasses: { id: TurnPassId; readonly caption: string }[] = [
+  { id: 'narratedMove', get caption() { return i18n.t(($) => $.game.anatomyPreview.narratedMove); } },
+  { id: 'locationSuggest', get caption() { return i18n.t(($) => $.game.anatomyPreview.locationSuggest); } },
 ];
 
-const LOCATION_HUBS: Record<string, { id: TurnPassId; caption: string }[]> = {
-  location: LOCATION_PASSES,
-  narratedmove: NARRATED_MOVE_PASSES,
+const locationHubs: Record<string, { id: TurnPassId; readonly caption: string }[]> = {
+  location: locationPasses,
+  narratedmove: narratedMovePasses,
 };
 
 /** The entity location prompt rides beside whichever location request the turn sends. */
-const ENTITY_LOCATION_CAPTION = `Sent once with the location request, for every entity that can follow you. ${EXAMPLE_CAPTION}`;
-const ENTITY_LOCATION_PASSES: { id: TurnPassId; caption: string }[] = [
-  { id: 'entityLocationAuto', caption: ENTITY_LOCATION_CAPTION },
-  { id: 'entityLocationSuggest', caption: ENTITY_LOCATION_CAPTION },
+const entityLocationCaption = (): string => i18n.t(($) => $.game.anatomyPreview.entityLocation, { name: FIXTURE_SUBJECT.name });
+const entityLocationPasses: { id: TurnPassId; readonly caption: string }[] = [
+  { id: 'entityLocationAuto', get caption() { return entityLocationCaption(); } },
+  { id: 'entityLocationSuggest', get caption() { return entityLocationCaption(); } },
 ];
 
 /**
@@ -362,21 +371,21 @@ export function buildAnatomyHub(
       blocks: toAnatomyBlocks([{ role: 'system', content: request.systemPrompt }, ...request.messages], request.anatomy),
     };
   };
-  const locationPasses = LOCATION_HUBS[tab];
-  if (locationPasses) {
-    return locationPasses
+  const hubPasses = locationHubs[tab];
+  if (hubPasses) {
+    return hubPasses
       .filter(({ id }) => passById(id).isDue(input))
       .map(({ id, caption }) => draw(passById(id), caption));
   }
   if (tab === 'entitylocation') {
-    return ENTITY_LOCATION_PASSES
+    return entityLocationPasses
       .filter(({ id }) => passById(id).isDue(input))
       .map(({ id, caption }) => draw(passById(id), caption));
   }
   if (tab === 'scenetags') return [draw(sceneTagsPass)];
-  if (tab === 'milestone') return [draw(milestoneSelectPass, CAPTIONS.milestone)];
-  const id = HUB_PASS[tab];
-  return id ? [draw(passById(id), CAPTIONS[tab])] : [];
+  if (tab === 'milestone') return [draw(milestoneSelectPass, hubCaption(tab))];
+  const id = hubPass[tab];
+  return id ? [draw(passById(id), hubCaption(tab))] : [];
 }
 
 /** The digested older turns the precall planner is led with — the same band the narration is built on. */

@@ -27,7 +27,9 @@ export interface FeedbackCapabilities {
 
 /** The complete in-app feedback surface. */
 export const APP_FEEDBACK_CAPABILITIES: FeedbackCapabilities = {
+  // eslint-disable-next-line no-restricted-syntax -- board ids
   boards: ['bug', 'suggestion', 'question'],
+  // eslint-disable-next-line no-restricted-syntax -- board ids
   fileTypes: ['bug', 'suggestion', 'question'],
   staffControls: true,
   unreadBadge: true,
@@ -36,19 +38,19 @@ export const APP_FEEDBACK_CAPABILITIES: FeedbackCapabilities = {
   threadSearchTypes: null,
 };
 
-const VOTABLE_BOARDS: readonly FeedbackType[] = ['suggestion', 'question'];
+const votableBoards: readonly FeedbackType[] = ['suggestion', 'question'];
 
 /** The website board: Votable boards only, no staff powers, no unread marks. */
 export const WEBSITE_FEEDBACK_CAPABILITIES: FeedbackCapabilities = {
-  boards: VOTABLE_BOARDS,
-  fileTypes: VOTABLE_BOARDS,
+  boards: votableBoards,
+  fileTypes: votableBoards,
   staffControls: false,
   unreadBadge: false,
   followThreads: false,
   inlineNotes: true,
-  threadSearchTypes: VOTABLE_BOARDS,
+  threadSearchTypes: votableBoards,
   linkPlace: {
-    boards: VOTABLE_BOARDS,
+    boards: votableBoards,
     threadHref: feedbackThreadPath,
     listingHref: feedbackListingPath,
     profileHref: usernameProfilePath,

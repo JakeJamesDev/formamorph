@@ -9,6 +9,7 @@ export function feedbackThreadText({ thread, comments }: FeedbackDetail): string
     [
       FEEDBACK_CATEGORY_LABELS[thread.category],
       statusStyle(thread.status).label,
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the thread copy only staff can take
       ...(thread.locked ? ['Locked'] : []),
       thread.reporter.username,
       formatFeedbackDate(thread.createdAt),

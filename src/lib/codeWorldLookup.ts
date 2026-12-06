@@ -5,11 +5,12 @@
  */
 
 import type {
-  Connection, Dictionary, Entity, EntityGroup, GameLocation, Placeholder, Script, ScriptTiming, Stat, StatGroup, Trait, TraitGroup,
+  Connection, Dictionary, Entity, EntityGroup, GameLocation, ItemStatFacet, Placeholder, Script, ScriptTiming, Stat, StatGroup, Trait, TraitGroup,
 } from '@/types';
 import { idsAt, samplePlacement, type PlacesOf } from './entityPlaces';
 import { startRoutinePick } from './inPlayWorld';
-import { FACET_LABEL } from './inventory/effects';
+import { facetLabel } from './inventory/effects';
+import { i18n } from '@/i18n/instance';
 import { rowAmountShown, rowPerText } from './regenUnits';
 import { positionedCast } from './entityPresence';
 import { sampleStart } from './startingLocation';
@@ -190,7 +191,7 @@ export function statBoxLookups(world: CodeCardWorld): (box: CodeBox) => CodeWorl
   return (box) => lazyLookup(() => statBoxLookup(ownersOf(), box, world));
 }
 
-const UNNAMED = 'Unnamed entity';
+const unnamedEntity = (): string => i18n.t(($) => $.game.codeWorldLookup.unnamedEntity);
 
 /** A lookup that builds on its first question, so a box no card opens on never resolves the world. */
 export function lazyLookup(make: () => CodeWorldLookup): CodeWorldLookup {
@@ -211,6 +212,16 @@ export function lazyLookup(make: () => CodeWorldLookup): CodeWorldLookup {
     persona: () => at().persona(),
     uses: (item) => at().uses(item),
   };
+}
+
+/** A trait's change line on a stat the world no longer holds. */
+function missingStatChange(facet: ItemStatFacet, amount: string, per: string): string {
+  switch (facet) {
+    case 'value': return i18n.t(($) => $.game.codeWorldLookup.missingStatChange.value, { amount, per });
+    case 'min': return i18n.t(($) => $.game.codeWorldLookup.missingStatChange.min, { amount, per });
+    case 'max': return i18n.t(($) => $.game.codeWorldLookup.missingStatChange.max, { amount, per });
+    case 'regen': return i18n.t(($) => $.game.codeWorldLookup.missingStatChange.regen, { amount, per });
+  }
 }
 
 const signedAmount = (n: number, unit: string) => (n < 0 ? `−${-n}${unit}` : `+${n}${unit}`);
@@ -248,17 +259,21 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
   const books = codeDictionaries(world.dictionaries, placeholders);
   const stats = new Map([...owners.statWorld.stats, ...world.entities.flatMap((entity) => entity.stats ?? [])].map((stat) => [stat.id, stat]));
 
-  const statName = (id: string) => {
+  const statName = (id: string): string | undefined => {
     const stat = stats.get(id);
-    return stat ? owners.codeName(stat.name) : 'a missing stat';
+    return stat ? owners.codeName(stat.name) : undefined;
   };
   const changesOf = (trait: Trait): string[] => [
     ...traitStatRows(trait).map((row) => {
       const unit = stats.get(row.statId)?.type === 'percentage' ? '%' : '';
-      return `${FACET_LABEL[row.facet](statName(row.statId))} ${signedAmount(rowAmountShown(row), unit)}${rowPerText(row)}`;
+      const name = statName(row.statId);
+      const amount = signedAmount(rowAmountShown(row), unit);
+      const per = rowPerText(row);
+      return name === undefined ? missingStatChange(row.facet, amount, per)
+        : i18n.t(($) => $.game.codeWorldLookup.change, { stat: facetLabel(row.facet, name), amount, per });
     }),
   ];
-  const nameOf = (entityId: string) => named.get(entityId)?.name || UNNAMED;
+  const nameOf = (entityId: string) => named.get(entityId)?.name || unnamedEntity();
   const traitRecord = (trait: Trait, entityId?: string): CodeTraitRecord => ({
     trait,
     ...(entityId ? { entityId } : {}),
@@ -345,7 +360,7 @@ function sharedCardIndex(owners: CodeOwners, world: CodeCardWorld): CardIndex {
 /** A lookup over `owners`, bound to `box`. Without `world`, cards on traits, placeholders and dictionaries
  *  get no World Details, and an entity's lists hold its stats only. */
 export function statBoxLookup(owners: CodeOwners, box: CodeBox, world?: CodeCardWorld): CodeWorldLookup {
-  const entityName = (owner: CodeOwner | null) => (owner?.entity && owners.codeName(owner.entity.name)) || UNNAMED;
+  const entityName = (owner: CodeOwner | null) => (owner?.entity && owners.codeName(owner.entity.name)) || unnamedEntity();
   const boxEntityId = box.owner?.kind === 'entity' ? box.owner.entityId : null;
   const entityOwner = boxEntityId === null ? null : owners.all.find((owner) => owner.entity?.id === boxEntityId) ?? null;
   const boxOwnerName = entityName(entityOwner);

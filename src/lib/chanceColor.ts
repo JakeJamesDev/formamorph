@@ -20,6 +20,7 @@ import { clamp } from '@/lib/utils';
 
 export type ChanceStyle = Required<Pick<CSSProperties, 'backgroundColor' | 'color'>> & { opacity: number };
 
+/* eslint-disable no-restricted-syntax -- CSS colors */
 const FULL: ChanceStyle = {
   backgroundColor: 'hsl(var(--secondary))', color: 'hsl(var(--secondary-foreground))', opacity: 1,
 };
@@ -28,6 +29,7 @@ const FULL: ChanceStyle = {
 export const BENCHED: ChanceStyle = {
   backgroundColor: 'hsl(var(--muted))', color: 'hsl(var(--muted-foreground))', opacity: 0.6,
 };
+/* eslint-enable no-restricted-syntax */
 
 /** A value's chance against the strongest value of its placeholder, 0–100. `chances` is the whole value list,
  *  this value included. A benched value never sets the max, and a placeholder with nothing drawable reads 0
@@ -39,6 +41,7 @@ export function relativeChance(chance: number, chances: readonly number[]): numb
 }
 
 const mix = (from: string, to: string, fromShare: number) =>
+  // eslint-disable-next-line i18next/no-literal-string -- a CSS color
   `color-mix(in oklab, ${from} ${fromShare}%, ${to})`;
 
 /** The plain-text chip's look for a relative chance in percent. Clamped to the ramp's ends. */

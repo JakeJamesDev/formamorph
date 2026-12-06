@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { randomUUID } from "@/lib/uuid";
 import type { Dictionary, DictionaryEntry, Placeholder, LibraryDetails } from '@/types';
 import { WrittenImportError } from './writtenImportError';
@@ -13,6 +14,7 @@ import { carriedPlaceholders, sharedPlaceholdersUsed } from './placeholderHomes'
 import { portablePlaceholders } from './placeholderGroups';
 
 /** Discriminator identifying a standalone one-book dictionary file (vs. a world or save file). */
+// eslint-disable-next-line no-restricted-syntax -- file kind id
 export const DICTIONARY_FILE_KIND = 'dictionary' as const;
 
 /** The standalone export shape for a single book. */
@@ -77,10 +79,10 @@ export function buildDictionaryFile(
  * are migrated on the way in.
  */
 export function parseDictionaryFile(raw: unknown): Dictionary {
-  if (!raw || typeof raw !== 'object') throw new WrittenImportError('Not a valid dictionary file.');
+  if (!raw || typeof raw !== 'object') throw new WrittenImportError(i18n.t(($) => $.game.dictionaryFile.notValid));
   const obj = raw as Record<string, unknown>;
   if (obj.formamorphKind !== DICTIONARY_FILE_KIND) {
-    throw new WrittenImportError('This file is not a dictionary. Import worlds from the main menu.');
+    throw new WrittenImportError(i18n.t(($) => $.game.dictionaryFile.notDictionary));
   }
   assertReadable('dictionary', raw);
   // Fresh ids first: they also make each entry a record for the entry-key step.
@@ -91,7 +93,7 @@ export function parseDictionaryFile(raw: unknown): Dictionary {
     : [];
   return {
     id: randomUUID(),
-    name: typeof obj.name === 'string' && obj.name ? obj.name : 'Imported Dictionary',
+    name: typeof obj.name === 'string' && obj.name ? obj.name : i18n.t(($) => $.game.dictionaryFile.importedName),
     ...(typeof obj.description === 'string' && obj.description ? { description: obj.description } : {}),
     ...(obj.enabled === false ? { enabled: false } : {}),
     ...(tags.length ? { tags } : {}),
@@ -114,7 +116,7 @@ function readNovelAiPng(bytes: Uint8Array): unknown {
       // Damaged data gets the same cause as no data.
     }
   }
-  throw new WrittenImportError('This PNG has no readable NovelAI lorebook.');
+  throw new WrittenImportError(i18n.t(($) => $.game.dictionaryFile.noNovelAiLorebook));
 }
 
 /** The unparsed content of a picked dictionary file: its JSON text, or the lorebook inside a PNG. */
@@ -135,10 +137,10 @@ export function parseDictionaryImport(raw: unknown, fallbackName?: string): { bo
   if (raw && typeof raw === 'object') {
     const kind = (raw as Record<string, unknown>).formamorphKind;
     if (kind === DICTIONARY_FILE_KIND) return { book: parseDictionaryFile(raw), report: emptyImportReport() };
-    if (kind === WORLD_FILE_KIND) throw new WrittenImportError("That's a world file. Import it from the Worlds tab.");
-    if (kind === SAVE_FILE_KIND) throw new WrittenImportError("That's a save file, not a dictionary.");
+    if (kind === WORLD_FILE_KIND) throw new WrittenImportError(i18n.t(($) => $.game.dictionaryFile.worldFile));
+    if (kind === SAVE_FILE_KIND) throw new WrittenImportError(i18n.t(($) => $.game.dictionaryFile.saveFile));
   }
   const lorebook = importLorebook(raw, { fallbackName });
   if (lorebook) return lorebook;
-  throw new WrittenImportError('This file is not a dictionary. Import a Formamorph dictionary or a SillyTavern, Agnai, NovelAI, or RisuAI lorebook.');
+  throw new WrittenImportError(i18n.t(($) => $.game.dictionaryFile.notRecognized));
 }

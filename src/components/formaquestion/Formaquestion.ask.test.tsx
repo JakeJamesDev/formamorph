@@ -9,7 +9,7 @@ import { turnActivity } from '@/lib/turnActivity';
 import { openSseReply, sseFrame, sseReply } from '@/test/aiTextFixtures';
 import { helpAi } from '@/test/helpAiFixture';
 import { stubHelpStream, storeFramedWindow, storeWindowBox } from '@/test/helpFixtures';
-import { ATTACH_REFUSAL_COPY, MAX_ATTACHMENTS } from '@/lib/actionAttachments';
+import { MAX_ATTACHMENTS } from '@/lib/actionAttachments';
 import { decodedFake, fakeImageFile, installFakeImageCodec } from '@/test/fakeImageCodec';
 import type { HelpAi } from './useHelpAi';
 
@@ -624,7 +624,7 @@ describe('screenshots on a question', () => {
     const { field } = await openAsk();
     const files = ['1x1', '2x2', '3x3', '4x4', '5x5'].map((size) => fakeImageFile(size));
     await act(async () => { fireEvent.drop(askBox(field), { dataTransfer: dragOf(files) }); });
-    await waitFor(() => expect(warn).toHaveBeenCalledWith(ATTACH_REFUSAL_COPY.limit));
+    await waitFor(() => expect(warn).toHaveBeenCalledWith('You can attach up to 4 images.'));
     expect(screen.getAllByRole('button', { name: /^Remove attached image/ })).toHaveLength(MAX_ATTACHMENTS);
   });
 

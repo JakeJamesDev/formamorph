@@ -3,28 +3,29 @@
 
 import type { AiSettingsSnapshot } from '@/lib/aiRequest/aiRequestSpec';
 import { requestAiText } from '@/lib/aiRequest/aiText';
+import { fixedEnglish } from './fixedEnglish';
 import { renderPromptTemplate } from './promptTemplate';
 
 export type ImageSubjectKind = 'character' | 'location' | 'world';
 
 // Token in the (user-editable) tag prompt that expands to the per-kind guidance below. Uses the app's
 // `<ANGLE>` convention so it renders as a chip in PromptField (registered in promptVariables as SUBJECT).
-export const SUBJECT_TOKEN = '<SUBJECT>';
+export const SUBJECT_TOKEN = fixedEnglish('<SUBJECT>');
 
 /** Per-kind guidance substituted for `{subject}` in the tag prompt. */
 export const SUBJECT_GUIDANCE: Record<ImageSubjectKind, string> = {
-  character: 'a single character; include a subject-count tag (1girl, 1boy, or solo)',
-  location: 'a scenery/background image; include the tag "no humans"',
-  world: 'key art representing the setting',
+  character: fixedEnglish('a single character; include a subject-count tag (1girl, 1boy, or solo)'),
+  location: fixedEnglish('a scenery/background image; include the tag "no humans"'),
+  world: fixedEnglish('key art representing the setting'),
 };
 
 /** The default, user-editable tag-prompt template. Persisted in settings and overridable in the UI. */
 export const DEFAULT_TAG_PROMPT =
-  `You write prompts for an anime/booru text-to-image model. Convert the description into ${SUBJECT_TOKEN}. ` +
-  'Output one line of comma-separated danbooru tags describing subject, appearance, clothing, setting, ' +
-  'lighting, and art style. Each tag is lowercase plain words separated by spaces (e.g. "silver hair", ' +
-  '"white picket fence"). Never join words together, never use CamelCase, never use underscores, never ' +
-  'write sentences. No preamble, no labels, no quotes, no negative terms.';
+  fixedEnglish(`You write prompts for an anime/booru text-to-image model. Convert the description into ${SUBJECT_TOKEN}. `) +
+  fixedEnglish('Output one line of comma-separated danbooru tags describing subject, appearance, clothing, setting, ') +
+  fixedEnglish('lighting, and art style. Each tag is lowercase plain words separated by spaces (e.g. "silver hair", ') +
+  fixedEnglish('"white picket fence"). Never join words together, never use CamelCase, never use underscores, never ') +
+  fixedEnglish('write sentences. No preamble, no labels, no quotes, no negative terms.');
 
 const composeSystem = (template: string, kind: ImageSubjectKind) =>
   renderPromptTemplate(template, { [SUBJECT_TOKEN]: SUBJECT_GUIDANCE[kind] });
@@ -63,7 +64,7 @@ export async function buildImagePrompt(
   // a person's name. An author who wants one in the tags types it there.
   const content = await requestAiText(opts.snapshot, {
     systemPrompt: composeSystem(opts.tagPrompt || DEFAULT_TAG_PROMPT, subject.kind),
-    messages: [{ role: 'user', content: `Description:\n${subject.description}` }],
+    messages: [{ role: 'user', content: fixedEnglish(`Description:\n${subject.description}`) }],
     requestType: 'imageTags',
     maxTokensOverride: 200,
   }, { signal: opts.signal });

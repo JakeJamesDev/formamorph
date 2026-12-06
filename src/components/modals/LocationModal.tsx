@@ -6,12 +6,12 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import LocationMap from "@/components/game/LocationMap";
 import { LockLineText, LockMark } from "@/components/game/LockLineText";
-import { UNNAMED_LOCATION } from "@/lib/locationCanvas";
+import { unnamedLocation } from "@/lib/locationCanvas";
 import { defaultCollapsedLocations, locationRows, removeCollapsedChildren } from "@/lib/locationTree";
 import { ancestors, parentLookup } from "@/lib/ancestors";
 import { useTravelView, type TravelView } from "@/lib/travelPrefs";
 import { cn } from "@/lib/utils";
-import { LOCKED_LINE, type LockLine } from "@/lib/inPlayWorld";
+import { lockedLine, type LockLine } from "@/lib/inPlayWorld";
 import type { MapRoster } from "@/lib/mapRoster";
 import type { MapBackdrop } from "@/lib/useLocationBackdrop";
 import type { Connection, GameLocation } from "@/types";
@@ -88,7 +88,7 @@ export const LocationModal = ({
 
   /** The lock line of each location the gate refuses. */
   const refusedLine = useCallback(
-    (id: string): LockLine | null => (canEnter && !canEnter(id) ? lockLineOf?.(id) ?? LOCKED_LINE : null),
+    (id: string): LockLine | null => (canEnter && !canEnter(id) ? lockLineOf?.(id) ?? lockedLine() : null),
     [canEnter, lockLineOf],
   );
 
@@ -125,7 +125,7 @@ export const LocationModal = ({
                 {rows.map(({ id, depth, location }) => {
                   const here = id === currentLocationId;
                   const description = resolveText(location.playerDescription || location.description || "").trim();
-                  const name = location.name || UNNAMED_LOCATION;
+                  const name = location.name || unnamedLocation();
                   const hidden = descendantCount.get(id) ?? 0;
                   const isParent = hidden > 0;
                   const isCollapsed = collapsed.has(id);

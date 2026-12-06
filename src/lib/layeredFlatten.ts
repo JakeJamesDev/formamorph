@@ -1,6 +1,7 @@
 // A resolved Layered Image drawn to one bitmap at its canvas size (Q23, Q29), for cards, listings and any surface
 // that needs one file. Compositing runs over plain RGBA so it matches play's CSS and tests can read it.
 
+import { i18n } from '@/i18n/instance';
 import type { Base64Data, LayerBlend } from '@/types';
 import { isLayeredPicture, tintChannels, type LayeredPicture, type Picture } from './layeredImages';
 import { fetchAsDataUrl, isRemoteImage } from './imageSource';
@@ -86,7 +87,7 @@ const loadImage = async (stored: Base64Data): Promise<HTMLImageElement> => {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('Could not read a Layer image.'));
+    img.onerror = () => reject(new Error(i18n.t(($) => $.game.layeredFlatten.couldNotReadLayer)));
     img.src = data;
   });
 };

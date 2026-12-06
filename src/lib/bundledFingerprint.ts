@@ -9,7 +9,8 @@
 const MIN_TEXT_LENGTH = 40;
 
 /** Stat code sits under this key, and migration rewrites it. */
-const SKIPPED_KEY = 'code';
+// eslint-disable-next-line i18next/no-literal-string -- a world file key
+const skippedKey = 'code';
 
 function collectTexts(value: unknown, out: Set<string>): void {
   if (typeof value === 'string') {
@@ -19,7 +20,7 @@ function collectTexts(value: unknown, out: Set<string>): void {
     for (const item of value) collectTexts(item, out);
   } else if (value !== null && typeof value === 'object') {
     for (const [key, item] of Object.entries(value)) {
-      if (key !== SKIPPED_KEY) collectTexts(item, out);
+      if (key !== skippedKey) collectTexts(item, out);
     }
   }
 }
@@ -30,6 +31,7 @@ function collectTexts(value: unknown, out: Set<string>): void {
  * @param bytes - The bytes to hash
  */
 export async function sha256Hex(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+  // eslint-disable-next-line i18next/no-literal-string -- a digest algorithm name
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }

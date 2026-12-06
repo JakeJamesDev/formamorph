@@ -1,5 +1,6 @@
 // Authoring a Layered Image: pure edits on one entry, each returning a new entry. Layers are bottom first.
 
+import { i18n } from '@/i18n/instance';
 import type { LayerBlend, LayeredMediaEntry, LayerVariant, MediaLayer, MediaList, TraitRequirementRow } from '@/types';
 import { parseMascotTransition, sameTransition, type MascotTransition } from './formaquestion/mascotTransition';
 import { DEFAULT_LAYER_TRANSITION, normalizeTint } from './layeredImages';
@@ -8,7 +9,7 @@ import { randomUUID } from './uuid';
 
 /** A new, empty Layered Image whose name is free in `list`. */
 export const newLayeredEntry = (list: MediaList | undefined, id: string = randomUUID()): LayeredMediaEntry =>
-  ({ id, name: uniqueMediaName('Layered Image', list), kind: 'layered', layers: [] });
+  ({ id, name: uniqueMediaName(i18n.t(($) => $.game.layeredEdit.newEntryName), list), kind: 'layered', layers: [] });
 
 /** `name`, or `name (2)`, `name (3)`… when another Layer of the entry holds it (Q14). */
 export function uniqueLayerName(name: string, layers: readonly MediaLayer[], exceptId?: string): string {
@@ -35,7 +36,7 @@ const moved = <T,>(list: readonly T[], from: number, to: number): T[] => {
 
 /** The entry with a new top Layer named "Layer" (made unique), and that Layer's id. */
 export function addLayer(entry: LayeredMediaEntry, id: string = randomUUID()): { entry: LayeredMediaEntry; layerId: string } {
-  const layer: MediaLayer = { id, name: uniqueLayerName('Layer', entry.layers), variants: [] };
+  const layer: MediaLayer = { id, name: uniqueLayerName(i18n.t(($) => $.game.layeredEdit.newLayerName), entry.layers), variants: [] };
   return { entry: withLayers(entry, [...entry.layers, layer]), layerId: id };
 }
 

@@ -30,7 +30,7 @@ import type { TraitOwnerMaps } from './statCodeTraits';
 import type { EffectScriptHome } from './worldScripts';
 import { effectsInTabOrder } from './effectGroupTree';
 import { filledScripts } from './scripts';
-import { WORLD_SCRIPT_OWNER } from './codeUses';
+import { worldScriptOwner } from './codeUses';
 import {
   boxReferences, effectScriptBoxes, isEffectScriptBox, isItemScriptBox, itemScriptBoxes, nameHomeOf, statCodeBoxes, statCodeOwners, traitCodeBoxes, worldScriptBoxes, worldToolBoxes,
   type CodeHome, type CodeOwners, type EffectScriptsSource, type ItemScriptHome, type StatNameHome, type TraitCodeHome, type WorldScriptHome, type WorldToolHome,
@@ -486,7 +486,7 @@ function renameBoxes(input: CodeRenameInput, owners: CodeOwners) {
   // Only traits with ids hold scripts a home can name.
   const traits = (input.traits ?? []).flatMap((trait) => (trait.id === undefined ? [] : [{ modifiers: [], ...trait, id: trait.id }]));
   return [
-    ...worldScriptBoxes(input).map((box) => ({ box, name: WORLD_SCRIPT_OWNER })),
+    ...worldScriptBoxes(input).map((box) => ({ box, name: worldScriptOwner() })),
     ...worldToolBoxes(input).map((box) => ({ box, name: box.tool.name })),
     ...itemScriptBoxes(input).map((box) => ({ box, name: box.item.name })),
     ...effectScriptBoxes(input).map((box) => ({ box, name: box.effect.name })),
@@ -749,7 +749,7 @@ export function planCodeRename(input: CodeRenameInput): CodeRenamePlan | null {
   const edits: CodeRenameEdit[] = [];
   let references = 0;
   const homes: { home: CodeRenameEdit['home']; name: string; scripts: readonly Script[] }[] = [
-    { home: { kind: 'world' }, name: WORLD_SCRIPT_OWNER, scripts: filledScripts({ scripts: input.worldScripts }) },
+    { home: { kind: 'world' }, name: worldScriptOwner(), scripts: filledScripts({ scripts: input.worldScripts }) },
     ...worldToolBoxes(input).map(({ home, tool, id, timing, code }) => ({ home, name: tool.name, scripts: [{ id, timing, code }] })),
     ...(input.items ?? []).flatMap(({ id, name, scripts }) => (id === undefined ? []
       : [{ home: { kind: 'item' as const, itemId: id }, name, scripts: filledScripts({ scripts }) }])),

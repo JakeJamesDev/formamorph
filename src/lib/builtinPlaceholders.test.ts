@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  BUILTIN_PLACEHOLDERS, CHARACTER_NAME, PLAYER_NAME, builtinForToken, builtinLabel, canonicalBuiltins, hasBuiltin, labelBuiltins,
+  BUILTIN_PLACEHOLDERS, CHARACTER_NAME, PLAYER_NAME, builtinForToken, builtinLabel, builtinRowLabel, canonicalBuiltins, hasBuiltin, labelBuiltins,
   renderBuiltins,
 } from './builtinPlaceholders';
 
@@ -11,6 +11,11 @@ describe('the Built-in registry', () => {
     expect(PLAYER_NAME.label).toBe('Persona Name');
     expect(PLAYER_NAME.searchTerms).toContain('user');
     expect(PLAYER_NAME.searchTerms).toContain('player name');
+  });
+
+  // Prompt text and file readers take the fixed label (Q7); the palette reads the catalog. In English they say the same.
+  it.each(BUILTIN_PLACEHOLDERS.map((row) => [row.id, row] as const))('the %s label reads the same on screen and in the prompt', (_id, row) => {
+    expect(builtinRowLabel(row.id)).toBe(row.label);
   });
 
   it('offers Persona Name in fields that offer Built-ins and nowhere else', () => {

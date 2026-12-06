@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { isGeneric } from '@/lib/entityKind';
 import { shownRoutine, shownStart } from '@/lib/routineList';
 import { placesOf, startReach, type PlaceGraph } from '@/lib/positionEngine';
@@ -73,7 +74,7 @@ function blocks(start: EntityStart): Block<PlacedRow>[] {
       at: g.start,
       block: {
         row: base,
-        span: g.wholeDay ? { time: 'All day', pieces: [[0, MINUTES_PER_DAY]] as [number, number][] } : { time: rangeText(range), pieces: strip(range) },
+        span: g.wholeDay ? { time: i18n.t(($) => $.game.canvasRoutine.allDay), pieces: [[0, MINUTES_PER_DAY]] as [number, number][] } : { time: rangeText(range), pieces: strip(range) },
         places: base ? placesOf(base.action) : [start.place],
       },
     };
@@ -118,6 +119,7 @@ export function routineView(entity: Entity, selection: RoutineSelection, graph: 
   if (!start) return { marks, lines };
   const selected = start.schedule.find((r) => r.id === selection.rowId) ?? null;
 
+  // eslint-disable-next-line i18next/no-literal-string -- the Traversable id for no limit
   const traversable = generic ? 'anywhere' : shownRoutine(entity, selection).traversable ?? [];
   if (traversable === 'anywhere') {
     for (const id of startReach(start.place, graph)) mark(id, { kind: 'plain' });
@@ -157,6 +159,7 @@ export function routineView(entity: Entity, selection: RoutineSelection, graph: 
   const drawn = new Set<string>();
   const line = (source: string, target: string, row: PlacedRow, arrow: boolean) => {
     if (source === target || !marks.has(source) || !marks.has(target)) return;
+    // eslint-disable-next-line i18next/no-literal-string -- an edge id
     const id = `routine:${source}>${target}:${row.id}:${arrow ? 'go' : 'roam'}`;
     if (drawn.has(id) || (!arrow && drawn.has(`routine:${target}>${source}:${row.id}:roam`))) return;
     drawn.add(id);

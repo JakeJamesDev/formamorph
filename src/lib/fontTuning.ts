@@ -146,8 +146,10 @@ export function fontTuningVars(font: FontChoice, tuning: FontTuning, prefix: str
   return {
     [`${prefix}weight-semibold`]: String(tuning.boldWeight),
     [`${prefix}weight-bold`]: String(boldWeightFor(font, tuning)),
+    // eslint-disable-next-line i18next/no-literal-string -- CSS variable name and value
     [`${prefix}italic-skew`]: `${tuning.italicSkew}deg`,
     [`${prefix}line-height`]: String(tuning.lineHeight),
+    // eslint-disable-next-line i18next/no-literal-string -- CSS variable name and value
     [`${prefix}letter-spacing`]: `${tuning.letterSpacing}em`,
   };
 }

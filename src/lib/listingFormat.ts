@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 /** Which community listings this app cannot read, from the `format` the server sends with each one. */
 import { kindOf } from './catalogKinds';
 import { lockedFormat, type ContentKind } from './contentFormat';
@@ -37,7 +38,7 @@ export function requiredSourceNeed(world: WorldRecord, dependencies: readonly De
     // A Supporter-only world leaves its Supporter-only sources out, so they refuse nothing.
     if (status !== 'ok' || !listing || (isSupporterOnly(world) && isSupporterOnly(listing))) continue;
     const need = listingNeed(listing);
-    if (need) return { ...need, subject: String(listing.name || 'A required source') };
+    if (need) return { ...need, subject: String(listing.name || i18n.t(($) => $.shared.listingFormat.requiredSource)) };
   }
   return undefined;
 }

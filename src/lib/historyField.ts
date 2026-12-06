@@ -30,6 +30,7 @@ export function fieldOf(node: EventTarget | null): string | undefined {
 export const HISTORY_OVERLAY_ATTRIBUTE = 'data-history-overlay';
 
 // A popover or option list renders in a portal, outside the frame of the field that opened it.
+// eslint-disable-next-line no-restricted-syntax -- CSS selector
 const OVERLAY = `[data-radix-popper-content-wrapper], [role="listbox"], [role="menu"], [${HISTORY_OVERLAY_ATTRIBUTE}]`;
 
 /** Whether a node is in a popup that a field opens. */

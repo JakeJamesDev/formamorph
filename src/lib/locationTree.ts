@@ -111,6 +111,7 @@ export function applyLocationDrop(
   const orderByParent = new Map<string, number>();
   const orderOf = new Map<string, number>();
   for (const item of plan.moved) {
+    // eslint-disable-next-line i18next/no-literal-string -- map key, not text
     const key = item.parentId ?? '\0root';
     const order = orderByParent.get(key) ?? 0;
     orderByParent.set(key, order + 1);

@@ -6,6 +6,7 @@ import { bytesToDataUrl, dataUrlMime, fitWithin } from './imageBytes';
 import { parseTurnContent, pruneTurnMap } from './turnDigest';
 import { pageAssistantIndex } from './turnHistory';
 import { randomUUID } from '@/lib/uuid';
+import { i18n } from '@/i18n/instance';
 
 /** How many images one action carries. */
 export const MAX_ATTACHMENTS = 4;
@@ -23,12 +24,14 @@ export type AttachmentMap = Record<string, ImageAttachment[]>;
 /** Why a file was not attached. */
 export type AttachRefusal = 'notImage' | 'limit' | 'unreadable';
 
-/** The toast for each refusal. */
-export const ATTACH_REFUSAL_COPY: Record<AttachRefusal, string> = {
-  notImage: 'You can attach only image files.',
-  limit: `You can attach up to ${MAX_ATTACHMENTS} images.`,
-  unreadable: "Formamorph can't read that image. Try a PNG, JPEG, or WebP file.",
-};
+/** The toast for a refusal. */
+export function attachRefusalText(reason: AttachRefusal): string {
+  switch (reason) {
+    case 'notImage': return i18n.t(($) => $.game.actionAttachments.notImage);
+    case 'limit': return i18n.t(($) => $.game.actionAttachments.limit, { max: MAX_ATTACHMENTS });
+    case 'unreadable': return i18n.t(($) => $.game.actionAttachments.unreadable);
+  }
+}
 
 /** The shared empty list, so an action with no attachments keeps a stable reference. */
 export const NO_ATTACHMENTS: ImageAttachment[] = [];

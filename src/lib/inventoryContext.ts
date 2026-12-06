@@ -3,6 +3,7 @@ import { balanceText, worthText, type Balance } from './currency';
 import { instancesAt } from './inventory';
 import { instanceFace, instanceState, isUnidentified, slotRuleMark, usesLeft } from './items';
 import type { ContextFormat } from './statContext';
+import { fixedEnglish } from './fixedEnglish';
 import { NONE_PLACEHOLDER } from './promptFallbacks';
 import { xmlEscape } from './utils';
 import type { Currency, Item, ItemInstance, ItemInstanceWhere, RuntimeItem, Slot } from '@/types';
@@ -40,8 +41,8 @@ type Named = Pick<Item, 'name' | 'aiSummary' | 'aiDescription' | 'uses' | 'playe
 function usesMark(item: Named, instance: ItemInstance): string | null {
   const left = usesLeft(instance, item);
   if (left === undefined || item.uses === undefined) return null;
-  if (item.uses > 1) return `${left} of ${item.uses} uses left`;
-  return left === 0 ? 'no uses left' : null;
+  if (item.uses > 1) return fixedEnglish(`${left} of ${item.uses} uses left`);
+  return left === 0 ? fixedEnglish('no uses left') : null;
 }
 
 /** A slot with its count after it when above 1, as `Hand ×2`. */
@@ -55,7 +56,7 @@ function instanceName(item: Named, instance: ItemInstance, slotMark: string, wor
   const uses = usesMark(item, instance);
   const marks = [
     ...(slotMark ? [slotMark] : []), ...(state ? [state] : []), ...(uses ? [uses] : []),
-    ...(instance.quantity > 1 ? [`×${instance.quantity}`] : []), ...(worth ? [worth] : []), ...(instance.visibility === 'hidden' ? ['hidden'] : []),
+    ...(instance.quantity > 1 ? [`×${instance.quantity}`] : []), ...(worth ? [worth] : []), ...(instance.visibility === 'hidden' ? [fixedEnglish('hidden')] : []),
   ];
   return marks.length ? `${name} (${marks.join(', ')})` : name;
 }
@@ -67,7 +68,7 @@ const aiText = (item: Named): string => (item.aiSummary?.trim() || item.aiDescri
 function unidentifiedLine(item: Named, instance: ItemInstance, slotMark: string, worth: string | null): string {
   const seen = instanceFace(item, instance).description?.trim();
   const truth = aiText(item);
-  return `${instanceName(item, instance, slotMark, null)}${seen ? `: ${seen}` : ''} (unknown to the player: it is ${item.name}${worth ? `, ${worth}` : ''}${truth ? `: ${truth}` : ''})`;
+  return fixedEnglish(`${instanceName(item, instance, slotMark, null)}${seen ? `: ${seen}` : ''} (unknown to the player: it is ${item.name}${worth ? `, ${worth}` : ''}${truth ? `: ${truth}` : ''})`);
 }
 
 /**
@@ -91,7 +92,7 @@ export function buildInventoryContext(scene: InventoryScene, format: ContextForm
   const currencies = scene.currencies ?? [];
   const worthMark = (item: Named, instance: ItemInstance) => {
     const worth = worthText(item, currencies, scene.items);
-    return worth && `worth ${worth}${instance.quantity > 1 ? ' each' : ''}`;
+    return worth && fixedEnglish(`worth ${worth}${instance.quantity > 1 ? ' each' : ''}`);
   };
   const nameOf = (item: Named, instance: ItemInstance) => instanceName(item, instance, slotMark(item), worthMark(item, instance));
   const faceLine = (item: Named, instance: ItemInstance) => unidentifiedLine(item, instance, slotMark(item), worthMark(item, instance));
@@ -102,7 +103,7 @@ export function buildInventoryContext(scene: InventoryScene, format: ContextForm
     return xml ? `  <${tag}>${xmlEscape(value)}</${tag}>\n` : md ? `  - **${key}:** ${value}\n` : `  ${key}: ${value}\n`;
   };
   const block = (tag: string, name: string, fields: string) => (
-    xml ? `<${tag}>\n${field('name', name)}${fields}</${tag}>\n`
+    xml ? fixedEnglish(`<${tag}>\n${field('name', name)}${fields}</${tag}>\n`)
     : md ? `- **${name}**\n${fields}`
     : `${name}\n${fields}`
   );
@@ -119,24 +120,24 @@ export function buildInventoryContext(scene: InventoryScene, format: ContextForm
     const held = named(where);
     const balances = currencies.flatMap((currency) => {
       const balance = scene.balanceOf?.(currency, where);
-      return balance?.tracked ? [field('balance', balanceText(balance.amount, currency, scene.items))] : [];
+      return balance?.tracked ? [field(fixedEnglish('balance'), balanceText(balance.amount, currency, scene.items))] : [];
     });
     if (!held.length && !balances.length && !(where.kind === 'you' && scene.equipment)) return '';
     const own = scene.equipment?.slotsOf(where);
     // The owner's slots in force, or `none`; nothing in a world with no Bodies.
-    const slotsLine = own ? field('slots', own.length ? own.map((s) => slotText(s.slot.name, s.capacity)).join(', ') : 'none') : '';
+    const slotsLine = own ? field(fixedEnglish('slots'), own.length ? own.map((s) => slotText(s.slot.name, s.capacity)).join(', ') : fixedEnglish('none')) : '';
     const equipped = held.filter(({ instance }) => instance.equipped).map(({ item, instance }) => {
-      if (isUnidentified(instance)) return field('equipped', faceLine(item, instance));
+      if (isUnidentified(instance)) return field(fixedEnglish('equipped'), faceLine(item, instance));
       const text = aiText(item);
-      return field('equipped', text ? `${nameOf(item, instance)}: ${text}` : nameOf(item, instance));
+      return field(fixedEnglish('equipped'), text ? `${nameOf(item, instance)}: ${text}` : nameOf(item, instance));
     });
-    return block('owner', name, slotsLine + balances.join('') + equipped.join('') + listed('carried', held.filter(({ instance }) => !instance.equipped)));
+    return block(fixedEnglish('owner'), name, slotsLine + balances.join('') + equipped.join('') + listed(fixedEnglish('carried'), held.filter(({ instance }) => !instance.equipped)));
   };
   const here = scene.location && named({ kind: 'location', id: scene.location.id });
   const out = [
     ownerBlock(scene.playerName, { kind: 'you' }),
     ...scene.owners.map((owner) => ownerBlock(owner.name, { kind: 'entity', id: owner.id })),
-    scene.location && here?.length ? block('location', scene.location.name, listed('lying here', here)) : '',
+    scene.location && here?.length ? block(fixedEnglish('location'), scene.location.name, listed(fixedEnglish('lying here'), here)) : '',
   ].join('');
   return out || NONE_PLACEHOLDER;
 }

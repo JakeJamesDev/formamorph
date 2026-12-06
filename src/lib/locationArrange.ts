@@ -109,6 +109,7 @@ function boxOf(
     return { ...size, members: [{ id: members[0], dx: 0, dy: 0 }] };
   }
   const graph = new dagre.graphlib.Graph();
+  // eslint-disable-next-line i18next/no-literal-string -- dagre layout direction, not text
   graph.setGraph({ rankdir: "LR", nodesep: ARRANGE_GAP, ranksep: ARRANGE_GAP, marginx: 0, marginy: 0 });
   graph.setDefaultEdgeLabel(() => ({}));
   for (const id of members) graph.setNode(id, { ...sizeOf(id) });

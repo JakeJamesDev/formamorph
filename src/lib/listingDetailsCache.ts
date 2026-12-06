@@ -10,6 +10,7 @@ import { currentReader } from '@/lib/currentReader';
 import type { ListingDetails } from '@/services/WorldStorageService';
 
 const DB_NAME = 'FORMAMORPH_LISTING_DETAILS_DB';
+// eslint-disable-next-line no-restricted-syntax -- IndexedDB store name, not text
 const STORE_NAME = 'details';
 const DB_VERSION = 1;
 
@@ -27,6 +28,7 @@ interface DetailsRecord {
 /** This reader's key for a listing. */
 const entryKey = (listingId: string): EntryKey => [currentReader(), listingId];
 
+// eslint-disable-next-line i18next/no-literal-string -- IndexedDB key path, not text
 const openDB = cachedConnection(DB_NAME, DB_VERSION, [{ name: STORE_NAME, keyPath: 'key' }]);
 
 // Strictly increasing, so entries stored within one millisecond still have an order to evict by.

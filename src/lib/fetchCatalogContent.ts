@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { API_BASE_URL } from '@/lib/apiBase';
 import AuthService from '@/services/AuthService';
 import { responseError } from '@/services/responseError';
@@ -6,14 +7,14 @@ import { responseError } from '@/services/responseError';
 const LATE_TIMER_MS = 5_000;
 
 /** The body size a header states, or 0 when it is not a positive integer in plain digits. */
-function headerSize(headers: Headers, name: string): number {
+function headerSize(headers: Headers, name: 'X-Content-Size' | 'Content-Length'): number {
   const raw = headers.get(name);
   return raw && /^\d+$/.test(raw) ? Number(raw) : 0;
 }
 
 /** The message a stalled download rejects with, whatever text the browser gives its own abort. */
 export function downloadStalledMessage(stallMs: number): string {
-  return `The download stopped. No data arrived for ${Math.round(stallMs / 1000)} seconds. Try again.`;
+  return i18n.t(($) => $.game.fetchCatalogContent.stalled, { seconds: Math.round(stallMs / 1000) });
 }
 
 /**
@@ -70,7 +71,7 @@ export async function fetchCatalogContent(
     });
     armStall();
 
-    if (!response.ok) throw await responseError(response, 'Failed to download', ['message', 'error']);
+    if (!response.ok) throw await responseError(response, i18n.t(($) => $.game.fetchCatalogContent.downloadFailed), ['message', 'error']);
 
     // X-Content-Size counts decompressed bytes, as the reader does. The proxy's gzip drops Content-Length.
     const total = headerSize(response.headers, 'X-Content-Size') || headerSize(response.headers, 'Content-Length');
@@ -99,7 +100,7 @@ export async function fetchCatalogContent(
     }
 
     if (!payload.success || !payload.data) {
-      throw new Error('Invalid data received');
+      throw new Error(i18n.t(($) => $.game.fetchCatalogContent.invalidData));
     }
 
     return payload.data.contentData;

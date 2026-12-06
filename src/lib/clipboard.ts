@@ -1,4 +1,5 @@
 import { toast } from 'react-toastify';
+import { i18n } from '@/i18n/instance';
 
 /** Copies through a selected, hidden text box: the path left when a frame's permissions policy blocks the clipboard API. */
 function copyBySelection(text: string): boolean {
@@ -12,6 +13,7 @@ function copyBySelection(text: string): boolean {
   box.focus();
   box.select();
   try {
+    // eslint-disable-next-line i18next/no-literal-string -- an editing command id
     return document.execCommand('copy');
   } catch {
     return false;
@@ -32,7 +34,7 @@ export function copyText(text: string): Promise<boolean> {
 /** Copies text to the clipboard and confirms with a toast. */
 export function copyWithToast(text: string): void {
   void copyText(text).then((copied) => {
-    if (copied) toast.success('Copied');
-    else toast.error("Couldn't copy the text");
+    if (copied) toast.success(i18n.t(($) => $.shared.clipboard.copied));
+    else toast.error(i18n.t(($) => $.shared.clipboard.couldNotCopy));
   });
 }

@@ -4,7 +4,6 @@ import { benchEditorWorld, renderWorldEditorBench } from '@/test/worldEditorBenc
 import { AUTHORING_TOUR_SAVE_NOTE_ID, markTutorialSeen, resetTutorials } from '@/lib/tutorials';
 import { reloadTourProgress, writeTourRecord } from '@/lib/authoringTour/progress';
 import { TOUR_STEPS, replayTourSteps } from '@/lib/authoringTour/steps';
-import { NEW_STAT_NAME } from '@/lib/blankWorld';
 import WorldStorageService from '../services/WorldStorageService';
 import { activeDescriptor } from '@/lib/statContext';
 import type { Stat, World } from '@/types';
@@ -149,7 +148,7 @@ describe('Authoring Tour — Stats steps', () => {
     const { ctx } = await resumeAt('add-stat');
     await addTourStat();
     const added = onlyStat(ctx);
-    expect(added.name).toBe(NEW_STAT_NAME);
+    expect(added.name).toBe('New Stat');
     expect(noteButton('Next')).toBeDisabled();
 
     ctx().updateStat({ ...added, name: 'Grit' });
@@ -171,7 +170,7 @@ describe('Authoring Tour — Stats steps', () => {
 
     fireEvent.click(noteButton('Use Example')!);
     await waitFor(() => expect(noteButton('Next')).toBeEnabled());
-    expect(onlyStat(ctx).name).not.toBe(NEW_STAT_NAME);
+    expect(onlyStat(ctx).name).not.toBe('New Stat');
   });
 
   it('completes the Description step on any text', async () => {

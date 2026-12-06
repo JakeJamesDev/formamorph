@@ -30,6 +30,7 @@ export function openDatabase(
       }
     };
     request.onsuccess = () => resolve(request.result);
+    // eslint-disable-next-line i18next/no-literal-string -- developer fallback for a browser error with no message; runs in the JSON file worker (ruling B)
     request.onerror = () => reject(atCaller(origin, request.error, `Could not open ${name}`));
   });
 }
@@ -122,6 +123,7 @@ export function promisifyRequest<T>(request: IDBRequest<T>): Promise<T> {
   const origin = new Error();
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
+    // eslint-disable-next-line i18next/no-literal-string -- developer fallback for a browser error with no message; runs in the JSON file worker (ruling B)
     request.onerror = () => reject(atCaller(origin, request.error, 'The request failed'));
   });
 }
@@ -172,6 +174,7 @@ export function transactionDone(transaction: IDBTransaction): Promise<void> {
     const fail = (event: Event) => reject(atCaller(
       origin,
       (event.target as IDBRequest | IDBTransaction | null)?.error ?? transaction.error,
+      // eslint-disable-next-line i18next/no-literal-string -- developer fallback for a browser error with no message; runs in the JSON file worker (ruling B)
       `The write to ${Array.from(transaction.objectStoreNames).join(', ')} was aborted`,
     ));
     transaction.onerror = fail;

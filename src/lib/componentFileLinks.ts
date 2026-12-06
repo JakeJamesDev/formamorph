@@ -5,9 +5,13 @@
  * association names a world listing, and the importer decides whether to install or link anything.
  */
 
+import { i18n } from '@/i18n/instance';
 import type { WorldAssociation } from '@/lib/compatibleWorlds';
 import { linkText as text } from '@/lib/contentLink';
 import type { ContentLink } from '@/types';
+
+/** The name an association with no name of its own takes. */
+export const untitledWorldName = (): string => i18n.t(($) => $.game.componentFileLinks.untitledWorld);
 
 /** Where a component file came from, so an importer can reconnect it. */
 export interface ComponentFileSource {
@@ -71,7 +75,7 @@ export function readComponentFileLinks(raw: unknown): ComponentFileLinks {
       const fields = row as Record<string, unknown>;
       const id = text(fields.id);
       if (!id) return [];
-      return [{ id, name: text(fields.name) ?? 'Untitled world' } satisfies WorldAssociation];
+      return [{ id, name: text(fields.name) ?? untitledWorldName() } satisfies WorldAssociation];
     })
     : [];
 

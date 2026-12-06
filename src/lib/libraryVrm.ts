@@ -7,6 +7,7 @@ import type { Entity, LibrarySupporterCopyMarker, MediaAsset, VrmLicense, VrmPic
 
 /** A library Avatar's file name: its display name, with the extension its format calls for. */
 export const libraryFileName = (name: string, license: VrmLicense | undefined) =>
+  // eslint-disable-next-line i18next/no-literal-string -- file extensions, not text
   `${name}.${license?.metaVersion === null ? 'glb' : 'vrm'}`;
 
 const fileBlob = async (file: MediaAsset): Promise<Blob> => (await fetch(file.data)).blob();

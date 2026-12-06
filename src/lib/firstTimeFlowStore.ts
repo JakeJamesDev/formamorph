@@ -20,6 +20,7 @@ const PATREON_PAGE_OPENED_KEY = 'FORMAMORPH_patreonPageOpened';
 export const isPatreonPageOpened = (): boolean => isSet(PATREON_PAGE_OPENED_KEY);
 export const markPatreonPageOpened = (): void => mark(PATREON_PAGE_OPENED_KEY);
 
+// eslint-disable-next-line no-restricted-syntax -- storage key prefix
 const FUNNEL_SENT_PREFIX = 'FORMAMORPH_funnelSent_';
 
 /** This device already reported the funnel step. */
@@ -78,6 +79,7 @@ export const markMentionsCardSeen = (): void => mark(MENTIONS_CARD_SEEN_KEY);
 export const isMentionsOfferAccepted = (): boolean => isSet(MENTIONS_OFFER_ACCEPTED_KEY);
 export const markMentionsOfferAccepted = (): void => mark(MENTIONS_OFFER_ACCEPTED_KEY);
 
+// eslint-disable-next-line no-restricted-syntax -- storage key prefix
 const CONTRIBUTE_ASKED_PREFIX = 'FORMAMORPH_contributeAsked_';
 
 /** This account answered the Contribute Corrections question on this device (Q64, Q69). */

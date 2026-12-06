@@ -45,10 +45,12 @@ export interface WorldSlices {
 export type SliceName = keyof WorldSlices;
 export type RecordSliceName = Exclude<SliceName, "worldOverview">;
 
+/* eslint-disable no-restricted-syntax -- slice ids, typed by SliceName */
 export const WORLD_SLICES: readonly SliceName[] = [
   "worldOverview", "stats", "statGroups", "locations", "connections", "entities", "entityGroups", "traits", "traitGroups",
   "statUpdates", "dictionaries", "placeholders", "placeholderGroups", "scripts", "tools", "items", "itemGroups", "slots", "bodies", "placements", "currencies", "effects", "effectGroups", "options",
 ];
+/* eslint-enable no-restricted-syntax */
 
 /** One record slice's change: only the touched records, absent on a side where the record did not exist. */
 export type RecordEdit = {

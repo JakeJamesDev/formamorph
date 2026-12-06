@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 /**
  * A component listing's world associations, as a reader of that listing sees them.
  *
@@ -27,13 +28,13 @@ export interface AssociationGroups {
 
 /** What each group means to the reader. */
 export const ASSOCIATION_NOTES = {
-  approved: 'The authors of these worlds approved this add-on.',
-  community: 'This add-on is offered for these worlds. Their authors have not reviewed it.',
-  declined: 'The authors of these worlds declined this add-on.',
+  get approved() { return i18n.t(($) => $.shared.listingAssociations.notes.approved); },
+  get community() { return i18n.t(($) => $.shared.listingAssociations.notes.community); },
+  get declined() { return i18n.t(($) => $.shared.listingAssociations.notes.declined); },
 } as const;
 
 /** The label a declined row carries, per the spec's wording. */
-export const NOT_RECOMMENDED = 'Declined by the world author';
+export const notRecommendedLabel = (): string => i18n.t(($) => $.shared.listingAssociations.notRecommended);
 
 /**
  * Split one listing's associations into the groups its details section draws.
@@ -57,7 +58,7 @@ export function associationGroups(
     .filter((association) => Boolean(association?.id))
     .map((association) => ({
       id: association.id,
-      name: association.name || 'Untitled',
+      name: association.name || i18n.t(($) => $.shared.listingAssociations.untitled),
       reviewState: association.reviewState ?? 'unreviewed',
     }));
 

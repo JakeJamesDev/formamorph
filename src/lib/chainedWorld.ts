@@ -11,6 +11,7 @@ import { isScriptPinOf, pinId } from './scriptPins';
 import { nameKey, namedId } from './namedMemories';
 
 /** The id a turn's own digest row carries when the state names no turn. */
+// eslint-disable-next-line no-restricted-syntax -- a row id
 const FALLBACK_TURN_ID = 'turn';
 
 /** `rows` with each verb of `writes` laid on its row, as the Memory Manager's buttons settle it. */

@@ -11,19 +11,20 @@
  * aren't the World Editor and shouldn't lose fields.
  */
 import { createContext, useContext } from 'react';
+import { i18n } from '@/i18n/instance';
 
 export type EditorMode = 'simple' | 'advanced';
 
 /** What each mode says about itself in the mode select's list. */
 export const EDITOR_MODE_DESCRIPTIONS: Record<EditorMode, string> = {
-  simple: 'Just the essentials',
-  advanced: 'Every tool and field',
+  get simple() { return i18n.t(($) => $.editor.editorMode.descriptions.simple); },
+  get advanced() { return i18n.t(($) => $.editor.editorMode.descriptions.advanced); },
 };
 
 /** The dot's accessible name and tooltip while Simple hides something this world uses. */
 export const EDITOR_HIDDEN_NOTICE = {
-  label: 'This world uses advanced features',
-  tip: 'This world uses advanced features. Switch to Advanced to see them.',
+  get label() { return i18n.t(($) => $.editor.editorMode.hiddenNotice.label); },
+  get tip() { return i18n.t(($) => $.editor.editorMode.hiddenNotice.tip); },
 };
 
 const STORAGE_KEY = 'formamorph.worldEditorMode';

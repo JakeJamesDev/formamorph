@@ -35,8 +35,10 @@ export interface EntryRef {
 
 /** The key one member names, or null for a key only a run could know. */
 export function memberKey(node: SyntaxNode, code: string): EntryRef | null {
+  // eslint-disable-next-line i18next/no-literal-string -- a syntax tree node name
   const property = node.getChild('PropertyName');
   if (property) return { name: code.slice(property.from, property.to), from: property.from, to: property.to };
+  // eslint-disable-next-line i18next/no-literal-string -- a syntax tree node name
   const literal = node.getChild('String');
   if (!literal || literal.to - literal.from < 2 || code[literal.to - 1] !== code[literal.from]) return null;
   const name = code.slice(literal.from + 1, literal.to - 1);

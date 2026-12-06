@@ -402,3 +402,25 @@ describe('the live list in a save', () => {
     expect(isActionSnapshot('s0')).toBe(false);
   });
 });
+
+describe('the line on screen and the line the AI is told', () => {
+  // The narration request keeps fixed English (Q7); the panel reads the catalog. In English they say the same.
+  const owner = { id: 'mara', name: 'Mara' };
+  const brave = { id: 'brave', name: 'Brave' };
+  const facts: ListedActionFacts[] = [
+    use, equip, unequip, give(), drop(), pickup(), drop(3), pickup(2),
+    { kind: 'give', item: potion, quantity: 5, to: owner },
+    { kind: 'stat', stat: { id: 'hp', name: 'Health' }, from: 4.4, to: 9 },
+    { kind: 'stat', stat: { id: 'hp', name: 'Health' }, owner, from: 9, to: -2 },
+    { kind: 'trait', trait: brave, owner: null, enabled: true },
+    { kind: 'trait', trait: brave, owner: null, enabled: false },
+    { kind: 'trait', trait: brave, owner, enabled: true },
+    { kind: 'trait', trait: brave, owner, enabled: false },
+    { kind: 'travel', from: null, to: { id: 'yard', name: 'The Yard' } },
+    { kind: 'persona', from: { id: 'ash', name: 'Ash' }, to: { id: 'bo', name: 'Bo' } },
+    { kind: 'persona', from: { id: 'ash', name: 'Ash' }, to: { id: 'none', name: null } },
+  ];
+  it.each(facts.flatMap((f, i) => [1, 3].map((count) => [`${i}: ${f.kind} ×${count}`, { facts: f, count }] as const)))('%s', (_name, entry) => {
+    expect(toldLines([entry])).toBe(`- ${entryLine(entry)}`);
+  });
+});

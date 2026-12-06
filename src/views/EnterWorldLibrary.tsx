@@ -16,7 +16,7 @@ import { useLibraryAddBlock } from '@/lib/useSupporterCopyBlock';
 import { Hint, Meta } from '@/components/ui/typography';
 import { SearchField } from '@/components/ui/search-field';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { CONTENT_LINK_LABELS } from '@/lib/contentLink';
+import { contentLinkLabel } from '@/lib/contentLink';
 import type { DictionarySelectionItem } from '@/lib/dictionarySelection';
 import type { LibraryLines } from '@/lib/librarySources';
 import { useElementSize } from '@/lib/useElementSize';
@@ -230,7 +230,7 @@ function DictionaryRow({ item, selected, blocked, worldAuthor, buttonRef, onInsp
             onInspect={onInspect}
           />
         )}
-        meta={item.linked ? CONTENT_LINK_LABELS.linked : sourceLabel(item.source)}
+        meta={item.linked ? contentLinkLabel('linked') : sourceLabel(item.source)}
         metaTitle={item.linked
           ? i18n.t(($) => $.game.enterWorld.library.linkedCopy)
           : item.source === 'world' ? i18n.t(($) => $.game.enterWorld.library.bundled) : i18n.t(($) => $.game.enterWorld.library.fromYourLibrary)}

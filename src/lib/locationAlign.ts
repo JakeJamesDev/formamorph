@@ -109,7 +109,7 @@ export function distributeLocations(
       center: { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 },
     }));
   if (boxes.length < 3) return locations;
-  const along = axis === "horizontal" ? "x" : "y";
+  const along: "x" | "y" = axis === "horizontal" ? "x" : "y";
   const ordered = [...boxes].sort((a, b) => a.center[along] - b.center[along]);
   const from = ordered[0].center[along];
   const step = (ordered[ordered.length - 1].center[along] - from) / (ordered.length - 1);

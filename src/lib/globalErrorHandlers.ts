@@ -1,13 +1,15 @@
+import { i18n } from '@/i18n/instance';
 import { describeError } from './errorDetails';
+import { fixedEnglish } from './fixedEnglish';
 import { toastErrorDetails } from './linkToast';
 
 const REPEAT_WINDOW_MS = 10_000;
 const SESSION_TOAST_CAP = 5;
-const FALLBACK_MESSAGE = 'Something went wrong.';
 
 const RESIZE_OBSERVER_NOTICE = /^ResizeObserver loop (limit exceeded|completed with undelivered notifications)/;
 const EXTENSION_URL = /(chrome|moz|safari(-web)?)-extension:\/\//;
 // The browser hides the message of a script from another origin behind this text.
+// eslint-disable-next-line no-restricted-syntax -- the browser's own message, compared
 const OPAQUE_SCRIPT_ERROR = 'Script error.';
 
 const field = (value: unknown, key: string): unknown =>
@@ -16,6 +18,7 @@ const field = (value: unknown, key: string): unknown =>
 function isIgnored(error: unknown, message: string, filename: string): boolean {
   if (field(error, 'name') === 'AbortError') return true;
   if (message === OPAQUE_SCRIPT_ERROR || RESIZE_OBSERVER_NOTICE.test(message)) return true;
+  // eslint-disable-next-line i18next/no-literal-string -- property name
   const stack = field(error, 'stack');
   return EXTENSION_URL.test(filename) || (typeof stack === 'string' && EXTENSION_URL.test(stack));
 }
@@ -30,7 +33,7 @@ export function installGlobalErrorHandlers(): () => void {
   let toasted = 0;
 
   const handle = (label: string, error: unknown, filename = '') => {
-    const described = describeError(error, FALLBACK_MESSAGE);
+    const described = describeError(error, i18n.t(($) => $.game.globalErrorHandlers.fallback));
     const { message } = described;
     if (isIgnored(error, message, filename)) return;
     console.error(`${label}:`, error);
@@ -44,8 +47,8 @@ export function installGlobalErrorHandlers(): () => void {
     toastErrorDetails({ ...described, details: `${label}\n\n${described.details}` });
   };
 
-  const onRejection = (event: PromiseRejectionEvent) => handle('Unhandled rejection', event.reason);
-  const onError = (event: ErrorEvent) => handle('Unhandled error', event.error ?? event.message, event.filename);
+  const onRejection = (event: PromiseRejectionEvent) => handle(fixedEnglish('Unhandled rejection'), event.reason);
+  const onError = (event: ErrorEvent) => handle(fixedEnglish('Unhandled error'), event.error ?? event.message, event.filename);
 
   window.addEventListener('unhandledrejection', onRejection);
   window.addEventListener('error', onError);

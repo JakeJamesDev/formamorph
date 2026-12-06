@@ -3,6 +3,7 @@ import AgeGateService from '@/services/AgeGateService';
 import AuthService from '@/services/AuthService';
 import type { AgeGateAuthenticationFlow, BoundAgeGateAuthentication } from '@/types';
 import { randomUUID } from '@/lib/uuid';
+import { i18n } from '@/i18n/instance';
 
 const STORAGE_KEY = 'FORMAMORPH_ageGateAuthentication';
 export const AGE_GATE_AUTH_FLOW_PARAM = 'contentWarningFlow';
@@ -64,7 +65,7 @@ export function readAgeGateAuthentication(search = window.location.search): AgeG
 /** Bind the pending answer to the account created by this authentication attempt. */
 export function bindAgeGateAuthentication(flow: AgeGateAuthenticationFlow): BoundAgeGateAuthentication {
   if (!isStoredFlow(flow) || !AuthService.isAuthenticated()) {
-    throw new AgeGateAuthenticationChangedError('This sign-in flow is no longer active.');
+    throw new AgeGateAuthenticationChangedError(i18n.t(($) => $.shared.ageGateAuthentication.flowInactive));
   }
   return { ...flow, accountKey: accountKey() };
 }
@@ -83,7 +84,7 @@ export function cancelAgeGateAuthentication(flow: AgeGateAuthenticationFlow): vo
 const assertSameAccount = (flow: BoundAgeGateAuthentication) => {
   if (isStoredFlow(flow) && accountKey() === flow.accountKey) return;
   cancelAgeGateAuthentication(flow);
-  throw new AgeGateAuthenticationChangedError('Your signed-in account changed. Start sign-in again.');
+  throw new AgeGateAuthenticationChangedError(i18n.t(($) => $.shared.ageGateAuthentication.accountChanged));
 };
 
 /** Persist the displayed warning version, skipping the write when the account already has it. */
@@ -94,8 +95,8 @@ export async function completeAgeGateAuthentication(flow: BoundAgeGateAuthentica
 
   if (answer.requiredVersion !== flow.acceptanceVersion) {
     throw new Error(answer.requiredVersion > flow.acceptanceVersion
-      ? 'Update Formamorph to review the current adult-content warning.'
-      : 'The account server is not ready for this content warning. Try again later.');
+      ? i18n.t(($) => $.shared.ageGateAuthentication.updateToReview)
+      : i18n.t(($) => $.shared.ageGateAuthentication.serverNotReady));
   }
 
   if (!answer.accepted) {

@@ -1240,7 +1240,9 @@
     "loading": "Loading…",
     "zoom": "Zoom",
     "saving": "Saving…",
-    "save": "Save"
+    "save": "Save",
+    "browserCannotPrepare": "This browser could not prepare the image",
+    "notAnImage": "That file could not be read as an image"
   },
   "profileAvatar": {
     "tooLarge": "That image is larger than {{megabytes, number}}MB",
@@ -1448,5 +1450,246 @@
     },
     "fontSystem": "System (default)",
     "narrationFontGlobal": "Use Global"
+  },
+  "communityStatusFacets": {
+    "liked": "Liked",
+    "downloaded": "Downloaded",
+    "undownloaded": "Not Downloaded",
+    "update": "Has Update",
+    "mine": "Mine"
+  },
+  "feedbackPresentation": {
+    "types": {
+      "bug": {
+        "tab": "Bug",
+        "one": "Bug Report",
+        "many": "Bugs"
+      },
+      "suggestion": {
+        "tab": "Suggestion",
+        "one": "Suggestion",
+        "many": "Suggestions"
+      },
+      "question": {
+        "tab": "Question",
+        "one": "Question",
+        "many": "Questions"
+      }
+    },
+    "categories": {
+      "crash": "Crash or freeze",
+      "ai": "AI output",
+      "editor": "World Editor",
+      "community": "Community & publishing",
+      "visuals": "Visuals & layout",
+      "other": "Something else",
+      "gameplay": "Gameplay",
+      "writing": "AI & writing",
+      "interface": "Interface",
+      "setup": "AI setup & models",
+      "account": "Account"
+    },
+    "statuses": {
+      "open": "Open",
+      "needInfo": "Needs Info",
+      "confirmed": "Confirmed",
+      "pendingRelease": "Pending Release",
+      "resolved": "Fixed",
+      "wontfix": "Won't Fix",
+      "duplicate": "Duplicate",
+      "considering": "Considering",
+      "planned": "Planned",
+      "done": "Added",
+      "declined": "Declined",
+      "answered": "Answered",
+      "closed": "Closed"
+    },
+    "unresolved": {
+      "bug": "Unresolved",
+      "suggestion": "Still Open",
+      "question": "Unanswered"
+    },
+    "filteredEmpty": {
+      "bug": "No reports match this filter.",
+      "suggestion": "No suggestions match this filter.",
+      "question": "No questions match this filter."
+    },
+    "scopes": {
+      "bug": {
+        "mine": "My Reports",
+        "all": "All Reports"
+      },
+      "suggestion": {
+        "mine": "Mine",
+        "all": "Everyone’s"
+      },
+      "question": {
+        "mine": "Mine",
+        "all": "Everyone’s"
+      }
+    },
+    "search": {
+      "bug": "Search Reports",
+      "suggestion": "Search Suggestions",
+      "question": "Search Questions"
+    },
+    "sorts": {
+      "newest": "Newest",
+      "oldest": "Oldest",
+      "active": "Recently Active",
+      "votes": "Most Voted"
+    }
+  },
+  "addonReview": {
+    "approved": "Approved",
+    "unreviewed": "Unreviewed",
+    "declined": "Declined",
+    "needsAttention": "Needs Attention",
+    "everything": "Everything",
+    "oldestWaiting": "Oldest Waiting",
+    "newestWaiting": "Newest Waiting",
+    "recentlyUpdated": "Recently Updated",
+    "name": "Name",
+    "author": "Author",
+    "untitled": "Untitled",
+    "anotherAuthor": "Another author",
+    "lessThanADay": "less than a day",
+    "days_one": "{{count, number}} day",
+    "days_other": "{{count, number}} days",
+    "months_one": "{{count, number}} month",
+    "months_other": "{{count, number}} months",
+    "waiting": "Waiting {{span}}",
+    "reviewedAgo": "Reviewed {{span}} ago"
+  },
+  "contests": {
+    "current": "Current",
+    "undated": "Undated"
+  },
+  "anonymousLikes": {
+    "addressCapReached": "One connection can give a listing {{cap, number}} likes."
+  },
+  "listingAssociations": {
+    "notes": {
+      "approved": "The authors of these worlds approved this add-on.",
+      "community": "This add-on is offered for these worlds. Their authors have not reviewed it.",
+      "declined": "The authors of these worlds declined this add-on."
+    },
+    "notRecommended": "Declined by the world author",
+    "untitled": "Untitled"
+  },
+  "listingChangelog": {
+    "needTitle": "Give the entry a title.",
+    "titleTooLong": "Titles are {{max, number}} characters at most.",
+    "needBody": "Say what changed.",
+    "bodyTooLong": "Entries are {{max, number}} characters at most.",
+    "needDate": "Pick a date for the entry."
+  },
+  "entityFile": {
+    "portraitNotWebp": "Could not encode the portrait as WebP."
+  },
+  "entityVrmCarry": {
+    "avatarName": "Avatar"
+  },
+  "listingFormat": {
+    "requiredSource": "A required source"
+  },
+  "listingModeration": {
+    "status": {
+      "live": "Live",
+      "pending": "Pending Review",
+      "updatePending": "Update Pending",
+      "rejected": "Quarantined",
+      "resubmitted": "Resubmitted"
+    },
+    "pendingReviewHint": "Players can see it after a mod approves it",
+    "updatePendingHint": "Players see the live version until a mod approves the update",
+    "fields": {
+      "name": "Name",
+      "description": "Description",
+      "tags": "Tags",
+      "thumbnail": "Thumbnail",
+      "content": "Content",
+      "visibility": "Visibility",
+      "spoiler": "Spoiler",
+      "requiredDependencies": "Required Dependencies",
+      "compatibleWorlds": "Compatible Worlds",
+      "modelLicense": "Model License",
+      "models": "Models"
+    },
+    "heldChange": "Your change shows after a mod approves the update"
+  },
+  "contentFormat": {
+    "newerContent": {
+      "world": "This world requires a Formamorph update.",
+      "save": "This save requires a Formamorph update.",
+      "entity": "This entity requires a Formamorph update.",
+      "dictionary": "This dictionary requires a Formamorph update.",
+      "mascot": "This mascot card requires a Formamorph update.",
+      "prompt": "This prompt preset requires a Formamorph update.",
+      "toolPack": "This Tool pack requires a Formamorph update.",
+      "helpPreset": "This Formaquestion preset requires a Formamorph update.",
+      "statTemplatePack": "This template pack requires a Formamorph update."
+    }
+  },
+  "clipboard": {
+    "copied": "Copied",
+    "couldNotCopy": "Couldn't copy the text"
+  },
+  "catalogKinds": {
+    "world": {
+      "one": "World",
+      "many": "Worlds"
+    },
+    "entity": {
+      "one": "Entity",
+      "many": "Entities"
+    },
+    "dictionary": {
+      "one": "Dictionary",
+      "many": "Dictionaries"
+    },
+    "model": {
+      "one": "Avatar",
+      "many": "Avatars"
+    },
+    "mascot": {
+      "one": "Mascot",
+      "many": "Mascots"
+    },
+    "prompt": {
+      "one": "Prompt",
+      "many": "Prompts"
+    }
+  },
+  "contentReports": {
+    "categories": {
+      "illegal": "Illegal content",
+      "hate": "Hate or harassment",
+      "spam": "Spam or scam",
+      "stolen": "Stolen content",
+      "malicious": "Malicious content or links",
+      "other": "Other"
+    },
+    "chooseCategory": "Choose what’s wrong with it.",
+    "detailsTooLong": "Details are {{max, number}} characters at most."
+  },
+  "browseTabs": {
+    "contest": {
+      "one": "World",
+      "many": "Entries"
+    }
+  },
+  "ageGateAuthentication": {
+    "flowInactive": "This sign-in flow is no longer active.",
+    "accountChanged": "Your signed-in account changed. Start sign-in again.",
+    "updateToReview": "Update Formamorph to review the current adult-content warning.",
+    "serverNotReady": "The account server is not ready for this content warning. Try again later."
+  },
+  "bugDiagnostics": {
+    "labels": {
+      "version": "Version",
+      "platform": "Platform",
+      "system": "System"
+    }
   }
 }

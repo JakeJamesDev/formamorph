@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CATALOG_KINDS, CARD_TYPE_BY_KIND, KIND_BY_CARD_TYPE, KIND_ICONS, KIND_LABELS, kindHasThumbnail, kindOf, showsMorphArt } from './catalogKinds';
+import { CATALOG_KINDS, CARD_TYPE_BY_KIND, FIXED_KIND_LABELS, KIND_BY_CARD_TYPE, KIND_ICONS, KIND_LABELS, kindHasThumbnail, kindOf, showsMorphArt } from './catalogKinds';
 import { PUBLISH_LIMITS } from './publishLimits';
 import { BROWSE_TABS } from './browseTabs';
 
@@ -80,6 +80,10 @@ describe('kind mappings', () => {
       expect(KIND_LABELS[kind].one).toBeTruthy();
       expect(KIND_LABELS[kind].many).toBeTruthy();
     }
+  });
+
+  it('keeps the help prompt’s fixed kind names equal to the English catalog', () => {
+    for (const kind of CATALOG_KINDS) expect({ ...KIND_LABELS[kind] }).toEqual(FIXED_KIND_LABELS[kind]);
   });
 
   it('matches the server’s kinds', () => {

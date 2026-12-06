@@ -554,6 +554,7 @@ export const LANGUAGE_NAMES: readonly string[] = [
 
 /** Stat code's whole surface, as the editor and its reader take it. */
 export const STAT_CODE_SURFACE: CodeSurface = {
+  kind: 'stat',
   label: 'a stat script',
   globals: SANDBOX_GLOBALS,
   builtins: SANDBOX_BUILTINS,
@@ -572,6 +573,7 @@ export const SELF_TRAIT_FIELDS: readonly SurfaceEntry[] = readOnlyEntries(TRAIT_
 /** A trait script's surface: stat code's, with `self` as the trait and nothing owed back. */
 export const TRAIT_SCRIPT_SURFACE: CodeSurface = {
   ...STAT_CODE_SURFACE,
+  kind: 'trait',
   label: 'a trait script',
   globals: SANDBOX_GLOBALS.map((entry) => {
     if (entry.name === 'self') {
@@ -733,6 +735,7 @@ export const scriptSurface = (surface: CodeSurface, timing: ScriptTiming): CodeS
 /** A world script's surface: stat code's, with `self` and `owner` empty and nothing owed back (Q31). */
 export const WORLD_SCRIPT_SURFACE: CodeSurface = {
   ...STAT_CODE_SURFACE,
+  kind: 'world',
   label: 'a world script',
   globals: SANDBOX_GLOBALS.map((entry) => (entry.name === 'self' || entry.name === 'owner'
     ? { name: entry.name, detail: 'object', info: 'Empty in a world script', access: 'readOnly' }
@@ -744,6 +747,7 @@ export const WORLD_SCRIPT_SURFACE: CodeSurface = {
 /** An item script's surface: a world script's, with `self` as the item and `owner` as the Item Instance's owner (Q67). */
 export const ITEM_SCRIPT_SURFACE: CodeSurface = {
   ...WORLD_SCRIPT_SURFACE,
+  kind: 'item',
   label: 'an item script',
   globals: SANDBOX_GLOBALS.map((entry) => (entry.name === 'self'
     ? { name: 'self', detail: shapeOf(ITEM_FIELDS), info: 'The item this script belongs to, as its items entry', access: 'readOnly' }
@@ -755,6 +759,7 @@ export const ITEM_SCRIPT_SURFACE: CodeSurface = {
 /** An Effect script's surface: a world script's, with `self` as the Effect and `owner` as the character that has it (R28). */
 export const EFFECT_SCRIPT_SURFACE: CodeSurface = {
   ...WORLD_SCRIPT_SURFACE,
+  kind: 'effect',
   label: 'an Effect script',
   globals: SANDBOX_GLOBALS.map((entry) => (entry.name === 'self'
     ? { name: 'self', detail: shapeOf(EFFECT_FIELDS), info: 'The Effect this script belongs to, as its effects entry', access: 'readOnly' }

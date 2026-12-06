@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { KIND_LABELS, type CatalogKind } from '@/lib/catalogKinds';
 import { isQuarantined } from '@/lib/quarantine';
 import { parseServerDate } from '@/lib/serverDate';
@@ -75,38 +76,40 @@ export function moderationStatus(listing: ModeratedListing): ModerationStatus {
 
 /** The badge text for each status. `rejected` keeps the quarantine marker's own text. */
 export const MODERATION_LABELS: Record<ModerationStatus, string> = {
-  live: 'Live',
-  pending: 'Pending Review',
-  updatePending: 'Update Pending',
-  rejected: 'Quarantined',
-  resubmitted: 'Resubmitted',
+  get live() { return i18n.t(($) => $.shared.listingModeration.status.live); },
+  get pending() { return i18n.t(($) => $.shared.listingModeration.status.pending); },
+  get updatePending() { return i18n.t(($) => $.shared.listingModeration.status.updatePending); },
+  get rejected() { return i18n.t(($) => $.shared.listingModeration.status.rejected); },
+  get resubmitted() { return i18n.t(($) => $.shared.listingModeration.status.resubmitted); },
 };
 
 /** The line under the Pending Review badge. */
-export const PENDING_REVIEW_HINT = 'Players can see it after a mod approves it';
+export const pendingReviewHint = (): string => i18n.t(($) => $.shared.listingModeration.pendingReviewHint);
 
 /** The line under the Update Pending badge. */
-export const UPDATE_PENDING_HINT = 'Players see the live version until a mod approves the update';
+export const updatePendingHint = (): string => i18n.t(($) => $.shared.listingModeration.updatePendingHint);
 
 /** Display order for the fields an update can change. Fields the server adds later sort after these. */
+/* eslint-disable no-restricted-syntax -- server field names, not text */
 const FIELD_ORDER = [
   'name', 'description', 'tags', 'thumbnail', 'content', 'visibility', 'spoiler', 'required_dependencies',
   'compatible_worlds', 'model_license', 'models',
 ] as const;
+/* eslint-enable no-restricted-syntax */
 
 /** The label for each known field. An unknown field shows its server name. */
 export const FIELD_LABELS: Record<string, string> = {
-  name: 'Name',
-  description: 'Description',
-  tags: 'Tags',
-  thumbnail: 'Thumbnail',
-  content: 'Content',
-  visibility: 'Visibility',
-  spoiler: 'Spoiler',
-  required_dependencies: 'Required Dependencies',
-  compatible_worlds: 'Compatible Worlds',
-  model_license: 'Model License',
-  models: 'Models',
+  get name() { return i18n.t(($) => $.shared.listingModeration.fields.name); },
+  get description() { return i18n.t(($) => $.shared.listingModeration.fields.description); },
+  get tags() { return i18n.t(($) => $.shared.listingModeration.fields.tags); },
+  get thumbnail() { return i18n.t(($) => $.shared.listingModeration.fields.thumbnail); },
+  get content() { return i18n.t(($) => $.shared.listingModeration.fields.content); },
+  get visibility() { return i18n.t(($) => $.shared.listingModeration.fields.visibility); },
+  get spoiler() { return i18n.t(($) => $.shared.listingModeration.fields.spoiler); },
+  get required_dependencies() { return i18n.t(($) => $.shared.listingModeration.fields.requiredDependencies); },
+  get compatible_worlds() { return i18n.t(($) => $.shared.listingModeration.fields.compatibleWorlds); },
+  get model_license() { return i18n.t(($) => $.shared.listingModeration.fields.modelLicense); },
+  get models() { return i18n.t(($) => $.shared.listingModeration.fields.models); },
 };
 
 /**
@@ -118,7 +121,9 @@ export function changedFields(update: PendingUpdate | null | undefined): string[
   if (!update) return [];
 
   const names = new Set(Object.keys(update.fields ?? {}));
+  // eslint-disable-next-line i18next/no-literal-string -- server field name, not text
   if (update.content_changed) names.add('content');
+  // eslint-disable-next-line i18next/no-literal-string -- server field name, not text
   if (update.thumbnail_url) names.add('thumbnail');
 
   const rank = (name: string) => {
@@ -159,13 +164,16 @@ export const awaitsFirstReview = (listing: ModeratedListing): boolean => {
 };
 
 /** How a queue row names why the item waits. */
+/* eslint-disable no-restricted-syntax -- staff-only text (Q9): the review queue shows only in ReviewTab and ReviewItemDialog */
 export const REVIEW_TYPE_LABELS: Record<ReviewItemType, string> = {
   new: 'New',
   update: 'Update',
   resubmitted: 'Resubmitted',
 };
+/* eslint-enable no-restricted-syntax */
 
 /** How long an item has waited, in the largest whole unit: "under an hour", "5 hours", "3 days". */
+/* eslint-disable i18next/no-literal-string -- staff-only text (Q9): the review queue shows only in ReviewTab and ReviewItemDialog */
 export function waitedFor(queuedAt: string, now: Date = new Date()): string {
   const since = parseServerDate(queuedAt);
   if (!since) return 'unknown';
@@ -178,6 +186,7 @@ export function waitedFor(queuedAt: string, now: Date = new Date()): string {
 
   return days === 1 ? '1 day' : `${days} days`;
 }
+/* eslint-enable i18next/no-literal-string */
 
 /**
  * The toast after a publish (`updated` false) or an update, read from the listing the server answered with.
@@ -186,11 +195,53 @@ export function waitedFor(queuedAt: string, now: Date = new Date()): string {
 export function publishedMessage(
   kind: CatalogKind, updated: boolean, result: ModeratedListing | null | undefined, entryHeld = false,
 ): string {
-  const noun = KIND_LABELS[kind].one;
-  if (entryHeld) return `${noun} sent for review with its changelog entry`;
-  if (result && awaitsReview(result)) return `${noun} sent for review`;
+  const lines = publishedLines(kind);
+  if (entryHeld) return lines.sentWithEntry;
+  if (result && awaitsReview(result)) return lines.sent;
 
-  return `${noun} ${updated ? 'updated' : 'published'}`;
+  return updated ? lines.updated : lines.published;
+}
+
+/** The publish toasts of one kind, one whole sentence each. */
+function publishedLines(kind: CatalogKind) {
+  switch (kind) {
+    case 'world': return {
+      get sentWithEntry() { return i18n.t(($) => $.game.listingModeration.kinds.world.sentWithEntry); },
+      get sent() { return i18n.t(($) => $.game.listingModeration.kinds.world.sent); },
+      get updated() { return i18n.t(($) => $.game.listingModeration.kinds.world.updated); },
+      get published() { return i18n.t(($) => $.game.listingModeration.kinds.world.published); },
+    };
+    case 'entity': return {
+      get sentWithEntry() { return i18n.t(($) => $.game.listingModeration.kinds.entity.sentWithEntry); },
+      get sent() { return i18n.t(($) => $.game.listingModeration.kinds.entity.sent); },
+      get updated() { return i18n.t(($) => $.game.listingModeration.kinds.entity.updated); },
+      get published() { return i18n.t(($) => $.game.listingModeration.kinds.entity.published); },
+    };
+    case 'dictionary': return {
+      get sentWithEntry() { return i18n.t(($) => $.game.listingModeration.kinds.dictionary.sentWithEntry); },
+      get sent() { return i18n.t(($) => $.game.listingModeration.kinds.dictionary.sent); },
+      get updated() { return i18n.t(($) => $.game.listingModeration.kinds.dictionary.updated); },
+      get published() { return i18n.t(($) => $.game.listingModeration.kinds.dictionary.published); },
+    };
+    case 'model': return {
+      get sentWithEntry() { return i18n.t(($) => $.game.listingModeration.kinds.model.sentWithEntry); },
+      get sent() { return i18n.t(($) => $.game.listingModeration.kinds.model.sent); },
+      get updated() { return i18n.t(($) => $.game.listingModeration.kinds.model.updated); },
+      get published() { return i18n.t(($) => $.game.listingModeration.kinds.model.published); },
+    };
+    case 'prompt': return {
+      get sentWithEntry() { return i18n.t(($) => $.game.listingModeration.kinds.prompt.sentWithEntry); },
+      get sent() { return i18n.t(($) => $.game.listingModeration.kinds.prompt.sent); },
+      get updated() { return i18n.t(($) => $.game.listingModeration.kinds.prompt.updated); },
+      get published() { return i18n.t(($) => $.game.listingModeration.kinds.prompt.published); },
+    };
+    case 'mascot': return {
+      get sentWithEntry() { return i18n.t(($) => $.game.listingModeration.kinds.mascot.sentWithEntry); },
+      get sent() { return i18n.t(($) => $.game.listingModeration.kinds.mascot.sent); },
+      get updated() { return i18n.t(($) => $.game.listingModeration.kinds.mascot.updated); },
+      get published() { return i18n.t(($) => $.game.listingModeration.kinds.mascot.published); },
+    };
+  }
 }
 
 
@@ -230,9 +281,10 @@ export function withHeldCreate(update: PendingUpdate | null | undefined, entry: 
 }
 
 /** The toast when an edit or delete of a live changelog entry joined the pending update. */
-export const HELD_CHANGE_TOAST = 'Your change shows after a mod approves the update';
+export const heldChangeToast = (): string => i18n.t(($) => $.shared.listingModeration.heldChange);
 
 /** The toast when an update's approval must wait for its contest's results. */
+// eslint-disable-next-line no-restricted-syntax -- staff-only text (Q9): only the staff review decision shows it
 export const JUDGING_APPROVAL_TOAST = "This update waits for the contest results. Approve it after they're announced.";
 
 /**
@@ -243,9 +295,11 @@ export const JUDGING_APPROVAL_TOAST = "This update waits for the contest results
 export function rejectedUpdateTemplate(target: { kind: CatalogKind; name: string }): { subject: string; body: string } {
   const noun = KIND_LABELS[target.kind].one.toLowerCase();
 
+  /* eslint-disable i18next/no-literal-string -- staff-only text (Q9): the staff message composer's starting text */
   return {
     subject: `Your update to the ${noun} "${target.name}" was not approved`,
     body: `Your update to **"${target.name}"** was not approved, so players still see the live version.`
       + ' You can send a new update at any time.\n\n**What needs to change:** ',
   };
+  /* eslint-enable i18next/no-literal-string */
 }

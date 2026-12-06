@@ -12,7 +12,7 @@ import { effectsInTabOrder } from './effectGroupTree';
 import { itemsInTabOrder } from './itemGroupTree';
 import { setTraitLinkScripts } from './blueprints';
 import type { UnitHome } from './sandboxSnapshot';
-import { rowIdOf, WORLD_SCRIPT_OWNER } from './codeUses';
+import { rowIdOf, worldScriptOwner } from './codeUses';
 import { updateOwnedStat } from './ownedStats';
 import { linksInTreeOrder } from './owners';
 import { updateOwnedTrait } from './ownedTraits';
@@ -165,7 +165,7 @@ export function worldScriptEntries(world: ScriptTreeWorld): ScriptEntry<ScriptHo
     return traits.filter(onEntity(entity.id)).sort((a, b) => at(a) - at(b));
   };
   return [
-    ...worldScripts.map((box) => entryOf(box.home, box.script, WORLD_SCRIPT_OWNER, null)),
+    ...worldScripts.map((box) => entryOf(box.home, box.script, worldScriptOwner(), null)),
     ...stats.filter(global).map(statEntry),
     ...globalTraits().map(traitEntry),
     ...world.entities.flatMap((entity) => [

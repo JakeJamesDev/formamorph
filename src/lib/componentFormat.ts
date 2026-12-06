@@ -20,6 +20,7 @@ export interface ComponentFormats {
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
+/* eslint-disable no-restricted-syntax -- release versions and world signal names: ids that look up worldSignal, never shown */
 export const ENTITY_FORMATS: ComponentFormats = {
   formats: [
     { format: 1, release: '2.17.0', signals: [] },
@@ -61,6 +62,7 @@ export const DICTIONARY_FORMATS: ComponentFormats = {
     '14:Layered Images and masks', '15:Effects', '15:Item Modifier Rows', '15:Trait Modifier Rows', '15:Option Modifier Rows', '15:stat Enabled gate',
   ]),
 };
+/* eslint-enable no-restricted-syntax */
 
 /** An entity card's gallery fields read as the record's own, so one set of signals covers both. */
 function asEntityRecord(raw: Record<string, unknown>): Record<string, unknown> {

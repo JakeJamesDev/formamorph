@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { randomUUID } from "@/lib/uuid";
 import type {
   Base64Data, BlueprintOverride, VrmPick, WorldVrmStore, EmbeddedLayeredImage, Entity, GalleryImage, Opening, PortableLayered, Placeholder, PlaceholderPin, LibraryDetails, RequirementOwner, Stat, StatComparison, TraitRow, ItemStatFacet, StatGroup,
@@ -42,6 +43,7 @@ import { itemIdentity } from './items';
 import { adoptCarriedVrm, withCarriedVrm, type CarriedVrm, type PortableEntity } from './entityVrmCarry';
 
 /** Discriminator identifying a standalone character card (vs. a world, save, or dictionary file). */
+// eslint-disable-next-line no-restricted-syntax -- a file kind id
 export const ENTITY_FILE_KIND = 'entity' as const;
 
 /** The text payload embedded in a character-card image. The portrait is the image itself, so `image` is omitted. */
@@ -189,12 +191,12 @@ export const adoptCardVrm = (entity: Entity, fields: CardVrmFields): Promise<Ent
  * the gallery holds only the carried extras. Rejects world/save/dictionary payloads with a targeted message.
  */
 export function parseEntityCardData(raw: unknown, pixels?: Base64Data): Entity {
-  if (!raw || typeof raw !== 'object') throw new WrittenImportError('This file is not an entity card.');
+  if (!raw || typeof raw !== 'object') throw new WrittenImportError(i18n.t(($) => $.game.entityFile.notEntityCard));
   const kind = (raw as Record<string, unknown>).formamorphKind;
-  if (kind === WORLD_FILE_KIND) throw new WrittenImportError("That's a world file. Import it from the Worlds tab.");
-  if (kind === SAVE_FILE_KIND) throw new WrittenImportError("That's a save file, not an entity.");
-  if (kind === DICTIONARY_FILE_KIND) throw new WrittenImportError("That's a dictionary, not an entity.");
-  if (kind !== ENTITY_FILE_KIND) throw new WrittenImportError('This file is not an entity card.');
+  if (kind === WORLD_FILE_KIND) throw new WrittenImportError(i18n.t(($) => $.game.entityFile.worldFile));
+  if (kind === SAVE_FILE_KIND) throw new WrittenImportError(i18n.t(($) => $.game.entityFile.saveFile));
+  if (kind === DICTIONARY_FILE_KIND) throw new WrittenImportError(i18n.t(($) => $.game.entityFile.dictionaryFile));
+  if (kind !== ENTITY_FILE_KIND) throw new WrittenImportError(i18n.t(($) => $.game.entityFile.notEntityCard));
   assertReadable('entity', raw);
   // The fields below read the file in its current shape, as a Library read does.
   const obj = migrateLibraryEntity(raw as Record<string, unknown>);
@@ -222,7 +224,7 @@ export function parseEntityCardData(raw: unknown, pixels?: Base64Data): Entity {
   const { carried, ids: openingIds } = remintOpeningIds({ openings, openingWeights: weights });
   return withSelfOpeningIds({
     id: randomUUID(),
-    name: typeof obj.name === 'string' && obj.name ? obj.name : 'Imported Character',
+    name: typeof obj.name === 'string' && obj.name ? obj.name : i18n.t(($) => $.game.entityFile.importedCharacter),
     ...(aliases.length ? { aliases } : {}),
     ...(typeof obj.pronouns === 'string' && obj.pronouns ? { pronouns: obj.pronouns } : {}),
     ...(isQuoteSwatch(obj.quoteColor) ? { quoteColor: obj.quoteColor } : {}),
@@ -370,7 +372,7 @@ const rowTarget = (row: Record<string, unknown>): { target?: 'global' } => {
   return target ? { target } : {};
 };
 
-const ROW_FACETS: readonly unknown[] = ['value', 'min', 'max', 'regen'] satisfies ItemStatFacet[];
+const rowFacets: readonly unknown[] = ['value', 'min', 'max', 'regen'] satisfies ItemStatFacet[];
 
 /** A card's trait rows, Stat Changes already moved into them. */
 const cardTraitRows = (raw: unknown): TraitRow[] => (Array.isArray(raw) ? raw : []).flatMap((c): TraitRow[] => {
@@ -380,7 +382,7 @@ const cardTraitRows = (raw: unknown): TraitRow[] => (Array.isArray(raw) ? raw : 
     if (typeof c.effectId !== 'string') return [];
     return [{ id: c.id, kind: 'effect', effectId: c.effectId, ...(typeof c.power === 'number' && c.power > 0 && { power: c.power }) }];
   }
-  return c.kind === 'stat' && typeof c.statId === 'string' && typeof c.amount === 'number' && ROW_FACETS.includes(c.facet)
+  return c.kind === 'stat' && typeof c.statId === 'string' && typeof c.amount === 'number' && rowFacets.includes(c.facet)
     ? [{ id: c.id, kind: 'stat', statId: c.statId, facet: c.facet as ItemStatFacet, amount: c.amount, ...rowRegenUnit(c), ...rowTarget(c) }]
     : [];
 });
@@ -560,7 +562,7 @@ export async function exportEntityCard(
   // Force WebP even if it comes out larger than the source: the card embeds its metadata in a WebP chunk, so
   // a PNG/JPEG portrait (which the size-optimizing path would keep for an already-small image) is unusable.
   if (dataUrlMime(imageUrl) !== 'image/webp') imageUrl = await optimizeToWebpDataUrl(imageUrl, IMAGE_CAPS.entity);
-  if (dataUrlMime(imageUrl) !== 'image/webp') throw new Error('Could not encode the portrait as WebP.');
+  if (dataUrlMime(imageUrl) !== 'image/webp') throw new Error(i18n.t(($) => $.shared.entityFile.portraitNotWebp));
   const { w, h } = await measureDataUrl(imageUrl);
   const bytes = new Uint8Array(await (await fetch(imageUrl)).arrayBuffer());
   const card = embedEntityCard(bytes, JSON.stringify(buildEntityCardData(await withCarriedVrm(entity, vrmStore), available, links, libraryDetails, world, media)), { w, h });
@@ -571,12 +573,12 @@ export async function exportEntityCard(
 export async function importEntityCard(file: File): Promise<Entity> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const json = readEntityCard(bytes);
-  if (!json) throw new WrittenImportError("This image isn't a Formamorph entity card.");
+  if (!json) throw new WrittenImportError(i18n.t(($) => $.game.entityFile.notFormamorphCard));
   let raw: unknown;
   try {
     raw = JSON.parse(json);
   } catch {
-    throw new WrittenImportError('This entity card is corrupted.');
+    throw new WrittenImportError(i18n.t(($) => $.game.entityFile.cardCorrupted));
   }
   return adoptCardVrm(parseEntityCardData(raw, bytesToDataUrl(bytes, 'image/webp')), cardVrmFields(raw));
 }
@@ -596,7 +598,7 @@ export async function importCharacterFile(
 }> {
   if (file.type === 'application/json' || /\.json$/i.test(file.name)) {
     const tavern = readTavernJson(await file.text());
-    if (!tavern) throw new WrittenImportError("This JSON isn't a SillyTavern character card.");
+    if (!tavern) throw new WrittenImportError(i18n.t(($) => $.game.entityFile.notTavernJson));
     return { ...tavern, links: {} };
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -607,7 +609,7 @@ export async function importCharacterFile(
     try {
       raw = JSON.parse(cardJson);
     } catch {
-      throw new WrittenImportError('This entity card is corrupted.');
+      throw new WrittenImportError(i18n.t(($) => $.game.entityFile.cardCorrupted));
     }
     const parsed = parseEntityCardData(raw, bytesToDataUrl(bytes, 'image/webp'));
     const read = {
@@ -627,5 +629,5 @@ export async function importCharacterFile(
     return { ...tavern, links: {} };
   }
 
-  throw new WrittenImportError("This image isn't a Formamorph entity card or a SillyTavern character card.");
+  throw new WrittenImportError(i18n.t(($) => $.game.entityFile.notAnyCard));
 }

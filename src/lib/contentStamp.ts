@@ -6,10 +6,12 @@
 /** The field that names what a file is. */
 export const KIND_FIELD = 'formamorphKind';
 /** The field that holds the lowest format the content's shape needs. */
+// eslint-disable-next-line no-restricted-syntax -- file field name
 export const FORMAT_FIELD = 'format';
 /** The field that names the build that wrote the content. The gate never reads it. */
 export const APP_VERSION_FIELD = 'appVersion';
 /** The released name of {@link APP_VERSION_FIELD} on worlds, saves, entities and dictionaries. */
+// eslint-disable-next-line no-restricted-syntax -- file field name
 export const LEGACY_APP_VERSION_FIELD = 'version';
 
 /** A stamped format, when the content holds a usable one: a whole number of at least 1. */

@@ -12,7 +12,7 @@ import { knownInOf } from '@/lib/entityPresence';
 import { isGeneric } from '@/lib/entityKind';
 import type { PickMode } from '@/lib/entityPicking';
 import {
-  PICK_MODE_HELP, PICKED_IN_FULL_SCREEN_HELP, ROUTINE_MAP_HELP, type KnownInChoice,
+  PICK_MODE_HELP, pickedInFullScreenHelp, routineMapHelp, type KnownInChoice,
 } from '@/lib/entityPresenceCopy';
 import { KnownInField } from '@/managers/KnownInField';
 import PersonaPresenceHint from '@/managers/PersonaPresenceHint';
@@ -90,13 +90,13 @@ function ModeHint({ entity, mode, pickedPending, besidePanel, onEditFullScreen }
 }) {
   const { t } = useTranslation('editor');
   if (mode === 'locations') {
-    if (besidePanel) return <Hint>{ROUTINE_MAP_HELP}</Hint>;
+    if (besidePanel) return <Hint>{routineMapHelp()}</Hint>;
     const clicks = isGeneric(entity) || holdsStartList(entity);
     // Both lines share one cell, so a Placement choice moves nothing.
     return (
       <div className="grid">
         <Hint className={cn('col-start-1 row-start-1', !clicks && 'invisible')}>{PICK_MODE_HELP.locations}</Hint>
-        <Hint className={cn('col-start-1 row-start-1', clicks && 'invisible')}>{ROUTINE_MAP_HELP}</Hint>
+        <Hint className={cn('col-start-1 row-start-1', clicks && 'invisible')}>{routineMapHelp()}</Hint>
       </div>
     );
   }
@@ -105,7 +105,7 @@ function ModeHint({ entity, mode, pickedPending, besidePanel, onEditFullScreen }
   const picked = knownInChoiceOf(entity, pickedPending) === 'picked';
   return (
     <div className={cn('flex items-center gap-2', !picked && 'invisible')}>
-      <Hint className="min-w-0 flex-1">{PICKED_IN_FULL_SCREEN_HELP}</Hint>
+      <Hint className="min-w-0 flex-1">{pickedInFullScreenHelp()}</Hint>
       {onEditFullScreen && (
         <Button variant="secondary" size="xs" className="shrink-0 gap-1.5" onClick={onEditFullScreen}>
           <Maximize2 className="h-4 w-4" aria-hidden />

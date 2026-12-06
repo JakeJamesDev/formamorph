@@ -67,6 +67,11 @@ describe('presenceLines for an entity with two Routines (Q18)', () => {
     expect(presenceLines('cellar', [smith])[0].reasons).toEqual(['Day: can be led here']);
   });
 
+  it('opens the shown line with a capital when a lowercase Routine name leads it', () => {
+    const lower: Entity = { ...smith, routines: smith.routines?.map((routine) => ({ ...routine, name: routine.name.toLowerCase() })) };
+    expect(presenceLines('tavern', [lower])[0].shown).toEqual(['Day: begins here (50%)', 'night: begins here', 'night: stays here (Evening – Night)']);
+  });
+
   it('names no Routine for an entity with one', () => {
     expect(presenceLines('cellar', [farrier])[0].reasons).toEqual(['can be led here']);
   });

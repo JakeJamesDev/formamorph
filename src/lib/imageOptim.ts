@@ -1,3 +1,5 @@
+import { formatNumber } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
 import type { Entity, World } from '@/types';
 import { fitWithin } from './imageBytes';
 import { encodeInWorker, measureInWorker } from './imageOptimWorkerClient';
@@ -129,14 +131,15 @@ export const downscaleWorldImages = (
  */
 export function describeKeptImages(kept: number): string {
   if (kept <= 0) return '';
-  return kept === 1
-    ? 'Kept 1 image as it was — WebP wouldn’t make it smaller.'
-    : `Kept ${kept} images as they were — WebP wouldn’t make them smaller.`;
+  return i18n.t(($) => $.game.imageOptim.keptImages, { count: kept });
 }
 
 /** Human-readable byte size for prompt copy. */
 export function formatBytes(bytes: number): string {
-  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`;
-  if (bytes >= 1_000) return `${Math.round(bytes / 1_000)} KB`;
-  return `${bytes} B`;
+  if (bytes >= 1_000_000) {
+    const megabytes = formatNumber(bytes / 1_000_000, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    return i18n.t(($) => $.game.imageOptim.megabytes, { megabytes });
+  }
+  if (bytes >= 1_000) return i18n.t(($) => $.game.imageOptim.kilobytes, { kilobytes: Math.round(bytes / 1_000) });
+  return i18n.t(($) => $.game.imageOptim.bytes, { bytes });
 }

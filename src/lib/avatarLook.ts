@@ -5,7 +5,8 @@ import type { BodyTraitOn, ColorChannel, ColorPin, MorphPin, Stat, Trait } from 
 import { bindingBy, normalizeStat, resolveMorphAlias } from "./bodyMorphs";
 import type { ColorStep } from "./oklab";
 
-export const COLOR_CHANNELS: readonly ColorChannel[] = ["skin", "eye", "hair"];
+// eslint-disable-next-line no-restricted-syntax -- color channel ids
+export const COLOR_CHANNELS:readonly ColorChannel[] = ["skin", "eye", "hair"];
 
 /** One active trait that may hold the Avatar's sliders and colors. */
 export interface LookTrait extends BodyTraitOn {

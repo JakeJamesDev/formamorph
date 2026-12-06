@@ -9,40 +9,54 @@
  * and answer it from the payload rather than from a version number nobody sends.
  */
 
+import { i18n } from '@/i18n/instance';
+
 /** What a Report says is wrong. The order is the server's, worst first. */
+/* eslint-disable no-restricted-syntax -- category ids that define the ReportCategory union */
 export const REPORT_CATEGORIES = ['illegal', 'hate', 'spam', 'stolen', 'malicious', 'other'] as const;
+/* eslint-enable no-restricted-syntax */
 export type ReportCategory = (typeof REPORT_CATEGORIES)[number];
 
-/** How each category reads to the person picking one. */
-export const REPORT_CATEGORY_LABELS: Record<ReportCategory, string> = {
-  illegal: 'Illegal content',
-  hate: 'Hate or harassment',
-  spam: 'Spam or scam',
-  stolen: 'Stolen content',
-  malicious: 'Malicious content or links',
-  other: 'Other',
-};
+/** How a category reads to the person picking one. */
+export function reportCategoryText(category: ReportCategory): string {
+  switch (category) {
+    case 'illegal': return i18n.t(($) => $.shared.contentReports.categories.illegal);
+    case 'hate': return i18n.t(($) => $.shared.contentReports.categories.hate);
+    case 'spam': return i18n.t(($) => $.shared.contentReports.categories.spam);
+    case 'stolen': return i18n.t(($) => $.shared.contentReports.categories.stolen);
+    case 'malicious': return i18n.t(($) => $.shared.contentReports.categories.malicious);
+    case 'other': return i18n.t(($) => $.shared.contentReports.categories.other);
+  }
+}
 
 /** What can be reported. A changelog entry is reported through its listing, not on its own. */
+/* eslint-disable no-restricted-syntax -- target kind ids that define the ReportTargetKind union */
 export const REPORT_TARGET_KINDS = ['listing', 'comment', 'profile'] as const;
+/* eslint-enable no-restricted-syntax */
 export type ReportTargetKind = (typeof REPORT_TARGET_KINDS)[number];
 
 /** How each kind reads in a heading or a queue row. */
+/* eslint-disable no-restricted-syntax -- staff-only text (Q9): the Reports queue's target labels */
 export const REPORT_TARGET_LABELS: Record<ReportTargetKind, string> = {
   listing: 'Listing',
   comment: 'Comment',
   profile: 'Profile',
 };
+/* eslint-enable no-restricted-syntax */
 
 /** How a group closes. Two values, because a reporter is owed the answer and never the method. */
+/* eslint-disable no-restricted-syntax -- outcome ids that define the ReportOutcome union */
 export const REPORT_OUTCOMES = ['actioned', 'dismissed'] as const;
+/* eslint-enable no-restricted-syntax */
 export type ReportOutcome = (typeof REPORT_OUTCOMES)[number];
 
 /** How each outcome reads on the button that applies it. */
+/* eslint-disable no-restricted-syntax -- staff-only text (Q9): the Reports queue's outcome buttons */
 export const REPORT_OUTCOME_LABELS: Record<ReportOutcome, string> = {
   actioned: 'Action Taken',
   dismissed: 'Dismiss',
 };
+/* eslint-enable no-restricted-syntax */
 
 /** The server's cap on a reporter's own words, repeated so the field can stop rather than be refused. */
 export const REPORT_DETAILS_MAX = 2000;
@@ -116,9 +130,9 @@ export function serverSupportsReports(meta: { categories?: unknown } | null | un
  * @returns The message to show, or null
  */
 export function reportDraftError(draft: ReportDraft): string | null {
-  if (!draft.category) return 'Choose what’s wrong with it.';
+  if (!draft.category) return i18n.t(($) => $.shared.contentReports.chooseCategory);
   if (draft.details.trim().length > REPORT_DETAILS_MAX) {
-    return `Details are ${REPORT_DETAILS_MAX} characters at most.`;
+    return i18n.t(($) => $.shared.contentReports.detailsTooLong, { max: REPORT_DETAILS_MAX });
   }
 
   return null;
@@ -134,6 +148,7 @@ export function reportDraftError(draft: ReportDraft): string | null {
  * @returns A phrase like `Comment on "Sedge Landing"`
  */
 export function reportTargetTitle(group: ReportGroup): string {
+  /* eslint-disable i18next/no-literal-string -- staff-only text (Q9): the Reports queue's group titles */
   const kind = REPORT_TARGET_LABELS[group.target_kind] ?? 'Content';
 
   if (!group.target_name) return kind;
@@ -141,6 +156,7 @@ export function reportTargetTitle(group: ReportGroup): string {
   return group.target_kind === 'comment'
     ? `${kind} on "${group.target_name}"`
     : `${kind}: ${group.target_name}`;
+  /* eslint-enable i18next/no-literal-string */
 }
 
 /**
@@ -173,7 +189,7 @@ export function reportCategoryTally(group: ReportGroup): Array<{ category: strin
  * @returns Its label
  */
 export function reportCategoryLabel(category: string): string {
-  return REPORT_CATEGORY_LABELS[category as ReportCategory] ?? category;
+  return (REPORT_CATEGORIES as readonly string[]).includes(category) ? reportCategoryText(category as ReportCategory) : category;
 }
 
 /**

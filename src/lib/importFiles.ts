@@ -6,7 +6,7 @@ import { describeError, showErrorDetails } from '@/lib/errorDetails';
 import { filesFrom } from '@/lib/filesFrom';
 import { linkToast } from '@/lib/linkToast';
 import { diskWriteCause, isDiskWriteError, isQuotaError } from '@/lib/saveFailureToast';
-import { NEWER_CONTENT_ERROR } from '@/lib/contentFormat';
+import { NEWER_CONTENT_ERROR, newerContentMessage } from '@/lib/contentFormat';
 import { importReportDetails, importReportNames, isEmptyImportReport, type ImportReport } from '@/lib/importReport';
 
 /**
@@ -95,9 +95,9 @@ function cannotSaveCause(noun: ImportNoun): string {
 
 /** The written cause for a world file that failed before storing: its content, or the read itself. */
 export function worldFileCause(error: unknown): string {
-  const { name, message } = (error ?? {}) as { name?: unknown; message?: unknown };
-  // A worker's error arrives as a plain Error that keeps only its name and message.
-  if (name === NEWER_CONTENT_ERROR && typeof message === 'string') return message;
+  const { name } = (error ?? {}) as { name?: unknown };
+  // A worker's error arrives as a plain Error that keeps only its name; the world parse gates worlds only.
+  if (name === NEWER_CONTENT_ERROR) return newerContentMessage('world');
   return name === 'SyntaxError' || name === 'InvalidWorldDataError'
     ? i18n.t(($) => $.shared.import.invalidWorldFile)
     : i18n.t(($) => $.shared.import.cannotReadFile);

@@ -2,9 +2,9 @@
 
 import { formatList } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
-import { ACCESS_LABEL } from '@/lib/codeSurface';
+import { accessLabel } from '@/lib/codeSurface';
 import type { OpenCodeCardItem } from '@/lib/codeCardNavigation';
-import { NO_OWNERS_LABEL, scopedKind, type CodeCard, type CodeCardItem, type CodeCardSignature } from '@/lib/codeCards';
+import { noOwnersLabel, scopedKind, type CodeCard, type CodeCardItem, type CodeCardSignature } from '@/lib/codeCards';
 import type { CodeUse } from '@/lib/codeUses';
 import { docTargetId } from '@/lib/docs/docsLinks';
 import { openDocsFromClick } from '@/lib/formaquestion/docsOpener';
@@ -24,7 +24,7 @@ export function cardAnnouncement({ signature, access, description, rows = [], al
     weight === undefined ? text : i18n.t(($) => $.game.promptEditor.codeCard.valueWeight, { text, weight })
   )) ?? [];
   const parts = [
-    `${scopedKind(signature)} ${signatureText(signature)}`, access ? ACCESS_LABEL[access] : '', description ?? '',
+    `${scopedKind(signature)} ${signatureText(signature)}`, access ? accessLabel(access) : '', description ?? '',
     ...rows.map((row) => i18n.t(($) => $.game.promptEditor.codeCard.rowAnnouncement, { label: row.label, value: formatList(row.value.split('\n'), 'unit') })),
     values.length ? allowedValuesAnnouncement(formatList(values, 'unit'), allowedValues?.more ?? 0) : '',
   ];
@@ -79,7 +79,7 @@ export function renderCodeCard(card: CodeCard, actions: CodeCardActions = {}): H
     const tone = card.access === 'readOnly'
       ? 'border-border text-muted-foreground'
       : 'border-[hsl(var(--code-string)/0.4)] text-[hsl(var(--code-string))]';
-    signature.append(element('span', `shrink-0 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-meta ${tone}`, ACCESS_LABEL[card.access]));
+    signature.append(element('span', `shrink-0 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-meta ${tone}`, accessLabel(card.access)));
   }
   root.append(signature);
 
@@ -172,7 +172,7 @@ export function renderCodeUses(uses: readonly CodeUse[], onPick: (use: CodeUse) 
     const button = element('button', 'flex w-full items-baseline justify-between gap-2 px-2.5 py-1 text-left text-popover-foreground hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground focus-visible:outline-none');
     button.type = 'button';
     button.append(element('span', 'min-w-0 break-words', rowText(use)));
-    if (use.noOwners) button.append(element('span', 'shrink-0 text-meta text-muted-foreground', NO_OWNERS_LABEL));
+    if (use.noOwners) button.append(element('span', 'shrink-0 text-meta text-muted-foreground', noOwnersLabel()));
     button.addEventListener('click', () => onPick(use));
     const item = element('li', '');
     item.append(button);

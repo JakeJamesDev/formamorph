@@ -4,7 +4,6 @@ import { benchEditorWorld, renderWorldEditorBench } from '@/test/worldEditorBenc
 import { AUTHORING_TOUR_SAVE_NOTE_ID, markTutorialSeen, resetTutorials } from '@/lib/tutorials';
 import { reloadTourProgress, writeTourRecord } from '@/lib/authoringTour/progress';
 import { TOUR_STEPS, replayTourSteps } from '@/lib/authoringTour/steps';
-import { NEW_LOCATION_NAME } from '@/lib/blankWorld';
 import { connectionLegs } from '@/lib/locationGraph';
 import WorldStorageService from '../services/WorldStorageService';
 import type { World } from '@/types';
@@ -187,7 +186,7 @@ describe('Authoring Tour — add steps', () => {
     await waitFor(() => expect(noteButton('Next')).toBeEnabled());
     await next();
     const added = () => ctx().locations.find((l) => l.id !== 'harbor')!;
-    expect(added().name).toBe(NEW_LOCATION_NAME);
+    expect(added().name).toBe('New Location');
     expect(noteButton('Next')).toBeDisabled();
 
     ctx().updateLocation({ ...added(), name: 'Kelp Yard' });

@@ -8,7 +8,7 @@ import { InfoLabel } from '@/components/editor/InfoLabel';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useWorldHistoryStep } from '@/contexts/worldRecorder';
 import { knownInOf, withKnownIn } from '@/lib/entityPresence';
-import { KNOWN_IN_INFO, KNOWN_IN_LABEL, type KnownInChoice } from '@/lib/entityPresenceCopy';
+import { knownInInfo, KNOWN_IN_LABEL, type KnownInChoice } from '@/lib/entityPresenceCopy';
 import { fieldFrame } from '@/lib/historyField';
 import { cn } from '@/lib/utils';
 import { LocationPicker } from '@/managers/routine/RoutineFields';
@@ -75,7 +75,7 @@ export function KnownInField({ entity, onChange, list, pickedPending: heldPendin
   return (
     // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
     <div className={cn('space-y-1.5', list && 'border-t pt-3')} {...fieldFrame('entities', entity.id, 'knownIn')}>
-      <InfoLabel field={t(($) => $.editor.knownInField.knownIn)} info={KNOWN_IN_INFO} />
+      <InfoLabel field={t(($) => $.editor.knownInField.knownIn)} info={knownInInfo()} />
       <Select value={choice} onValueChange={(v) => choose(v as KnownInChoice)}>
         <SelectTrigger className={list ? 'h-9 w-56' : undefined} aria-label={t(($) => $.editor.knownInField.knownIn)}><SelectValue /></SelectTrigger>
         <SelectContent>

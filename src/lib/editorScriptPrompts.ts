@@ -3,6 +3,7 @@
  * in the run's own store for the inline prompt line (Q49, Q53); a tell, a toast or a show lands in the run's notes (Q54).
  */
 
+import { i18n } from '@/i18n/instance';
 import {
   cancelOpenPrompts, createScriptPromptStore, noticeHost, PromptCanceled, type ScriptPromptHost, type ScriptPromptStore,
 } from './scriptPrompts';
@@ -28,9 +29,10 @@ export function editorPromptRun(): EditorPromptRun {
     prompt: (request) => (closed ? Promise.reject(new PromptCanceled()) : store.prompt(request)),
   };
   const host = noticeHost(asks, {
-    onTell: (text) => { notes.push(`Tell: ${text}`); },
-    onToast: (text) => { notes.push(`Toast: ${text}`); },
-    onShow: ({ name, size, wrap }) => { notes.push(`Show: ${name} (${size}, ${wrap})`); },
+    onTell: (text) => { notes.push(i18n.t(($) => $.game.editorScriptPrompts.tell, { text })); },
+    onToast: (text) => { notes.push(i18n.t(($) => $.game.editorScriptPrompts.toast, { text })); },
+    // Size and wrap are the script's own option words.
+    onShow: ({ name, size, wrap }) => { notes.push(i18n.t(($) => $.game.editorScriptPrompts.show, { name, size, wrap })); },
   });
   return {
     host, store, notes,

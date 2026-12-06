@@ -28,7 +28,7 @@ export function stackChange(from: LayeredPicture | undefined, to: LayeredPicture
   const before = new Map(from.layers.map((layer) => [layer.id, layer.data]));
   const changes = to.layers.flatMap((layer): LayerChange[] => {
     if (!before.has(layer.id) || before.get(layer.id) === layer.data) return [];
-    const mode = reduced && layer.transition.mode === 'jelly' ? 'dissolve' : layer.transition.mode;
+    const mode: MascotTransitionMode = reduced && layer.transition.mode === 'jelly' ? 'dissolve' : layer.transition.mode;
     return [{ layerId: layer.id, mode, transition: layer.transition, ...(layer.data ? { to: layer.data } : {}) }];
   });
   if (!changes.length) return undefined;

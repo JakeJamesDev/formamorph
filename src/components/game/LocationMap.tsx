@@ -11,7 +11,7 @@ import { FloatingEdge } from '@/components/FloatingEdge';
 import { toFlowEdge } from '@/lib/canvasEdges';
 import { useCanvasConnectionStyle } from '@/lib/canvasPrefs';
 import {
-  buildLocationCanvas, CANVAS_GRID, implicitCanvasEdges, isTravelClick, mapFocus, TOUCH_SLOP, UNNAMED_LOCATION,
+  buildLocationCanvas, CANVAS_GRID, implicitCanvasEdges, isTravelClick, mapFocus, TOUCH_SLOP, unnamedLocation,
   type TravelPress,
 } from '@/lib/locationCanvas';
 import { useMediaQuery } from '@/lib/useMediaQuery';
@@ -173,7 +173,7 @@ const LocationMap = ({ locations, connections, currentLocationId, entitiesAt, ba
   // The layout does not depend on who is focused, so a hover redraws arrows and never the boxes.
   const map = useMemo(
     () => buildLocationCanvas(locations, connections, {
-      resolveName: (location) => location.name || UNNAMED_LOCATION,
+      resolveName: (location) => location.name || unnamedLocation(),
     }),
     [locations, connections],
   );

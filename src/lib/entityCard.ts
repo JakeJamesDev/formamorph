@@ -4,10 +4,12 @@
 // VP8/VP8L file is wrapped in a synthesized VP8X first. Mirrors the binary approach in `sdMetadata.ts` (which
 // does the same for PNG's big-endian tEXt/iTXt chunks).
 
+// eslint-disable-next-line i18next/no-literal-string -- a text encoding name
 const latin1 = new TextDecoder('latin1');
 const utf8 = new TextDecoder('utf-8');
 
 /** The chunk that carries our JSON. WebP's standard metadata slot; the fourCC's trailing space is required. */
+// eslint-disable-next-line no-restricted-syntax -- a RIFF chunk id
 const XMP_FOURCC = 'XMP ';
 /** VP8X feature-flag byte bits: XMP-present and alpha-present. */
 const VP8X_FLAG_XMP = 0x04;
@@ -54,8 +56,10 @@ function buildWebp(chunks: Chunk[]): Uint8Array<ArrayBuffer> {
   for (const c of chunks) body += 8 + c.data.length + (c.data.length & 1);
   const out = new Uint8Array(8 + body);
   const view = new DataView(out.buffer);
+  // eslint-disable-next-line i18next/no-literal-string -- a RIFF chunk id
   out.set(fourCCBytes('RIFF'), 0);
   view.setUint32(4, body, true);
+  // eslint-disable-next-line i18next/no-literal-string -- a RIFF chunk id
   out.set(fourCCBytes('WEBP'), 8);
   let pos = 12;
   for (const c of chunks) {
@@ -93,12 +97,14 @@ export function embedEntityCard(webpBytes: Uint8Array, json: string, dims: { w: 
     const header = new Uint8Array(chunks[0].data); // copy before mutating the flag byte
     header[0] |= VP8X_FLAG_XMP;
     const kept = chunks.slice(1).filter((c) => c.fourCC !== XMP_FOURCC);
+    // eslint-disable-next-line i18next/no-literal-string -- a RIFF chunk id
     return buildWebp([{ fourCC: 'VP8X', data: header }, ...kept, xmpChunk]);
   }
 
   const bitstream = chunks.find((c) => c.fourCC === 'VP8 ' || c.fourCC === 'VP8L') ?? chunks[0];
   const flags = VP8X_FLAG_XMP | (bitstream.fourCC === 'VP8L' ? VP8X_FLAG_ALPHA : 0);
   const kept = chunks.filter((c) => c.fourCC !== XMP_FOURCC);
+  // eslint-disable-next-line i18next/no-literal-string -- a RIFF chunk id
   return buildWebp([{ fourCC: 'VP8X', data: makeVp8x(flags, dims.w, dims.h) }, ...kept, xmpChunk]);
 }
 

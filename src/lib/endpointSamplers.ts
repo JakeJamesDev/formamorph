@@ -7,7 +7,9 @@ import {
   DEFAULT_MAX_TOKENS,
 } from '@/contexts/settingsDefaults';
 
+/* eslint-disable no-restricted-syntax -- sampler ids; this list defines their union */
 export const ENDPOINT_SAMPLERS = ['temperature', 'repetitionPenalty', 'topP', 'topK', 'minP'] as const;
+/* eslint-enable no-restricted-syntax */
 export type EndpointSampler = typeof ENDPOINT_SAMPLERS[number];
 
 export interface EndpointSamplerOverride {

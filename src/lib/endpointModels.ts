@@ -38,6 +38,7 @@ function isEmbeddingRow(row: Record<string, unknown>): boolean {
 export function modelIdsFromBody(body: unknown): string[] {
   if (!body || typeof body !== 'object') return [];
   const { data, models } = body as { data?: unknown; models?: unknown };
+  // eslint-disable-next-line i18next/no-literal-string -- response field names
   const [rows, field] = Array.isArray(data) ? [data, 'id'] : Array.isArray(models) ? [models, 'key'] : [[], 'id'];
   const ids: string[] = [];
   for (const row of rows as unknown[]) {
@@ -121,6 +122,7 @@ export function loadEndpointModels(
   target: ModelListTarget,
   { doFetch = defaultFetch, listEngine = defaultListEngine }: ModelListSources = {},
 ): Promise<string[]> {
+  // eslint-disable-next-line i18next/no-literal-string -- a cache key
   const key = target.localEngine ? 'engine' : `${target.url}\n${target.token}`;
   const hit = cache.get(key);
   if (hit) return hit;

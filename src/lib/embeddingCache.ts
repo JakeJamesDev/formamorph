@@ -8,6 +8,7 @@
 import { cachedConnection, promisifyRequest, pruneLeastRecent, transactionDone } from './idb';
 
 const DB_NAME = 'FORMAMORPH_EMBEDDINGS_DB';
+// eslint-disable-next-line no-restricted-syntax -- an IndexedDB store name
 const STORE_NAME = 'vectors';
 const DB_VERSION = 1;
 const MAX_ENTRIES = 5000;
@@ -19,6 +20,7 @@ interface VectorRecord {
   cachedAt: number; // epoch ms, used for LRU pruning
 }
 
+// eslint-disable-next-line i18next/no-literal-string -- IndexedDB key path
 const openDB = cachedConnection(DB_NAME, DB_VERSION, [{ name: STORE_NAME, keyPath: 'key' }]);
 
 /** Batch read: the found vectors by key; missing keys are simply absent from the map. */

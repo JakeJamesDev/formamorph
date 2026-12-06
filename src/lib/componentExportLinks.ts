@@ -6,7 +6,7 @@
  */
 
 import {
-  sourceFromLink, type ComponentFileLinks,
+  sourceFromLink, untitledWorldName, type ComponentFileLinks,
 } from '@/lib/componentFileLinks';
 import type { WorldAssociation } from '@/lib/compatibleWorlds';
 import { libraryItems, type LibraryKind } from '@/lib/librarySources';
@@ -35,7 +35,7 @@ export async function associatedWorlds(libraryId: string): Promise<WorldAssociat
       const listing = listings.get(copy.worldId);
       const id = listing?.sourceId?.trim();
       if (!id || rows.has(id)) continue;
-      rows.set(id, { id, name: listing?.name || copy.worldName || 'Untitled world' });
+      rows.set(id, { id, name: listing?.name || copy.worldName || untitledWorldName() });
     }
     return [...rows.values()];
   } catch (error) {

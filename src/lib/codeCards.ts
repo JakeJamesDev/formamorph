@@ -4,6 +4,8 @@
  */
 
 import type { SyntaxNode } from '@lezer/common';
+import { formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
 import { isMethodEntry, type CodeAccess, type SurfaceEntry } from '@/lib/codeSurface';
 import { namedEntries } from '@/lib/loreToggles';
 import { canBePlayer } from '@/lib/owners';
@@ -13,13 +15,13 @@ import type {
   CodePlaceholderRecord, CodeStatRecord, CodeTraitRecord, CodeWorldLookup,
 } from '@/lib/codeWorldLookup';
 import { placeholderKindNoun, placeholderWeight } from '@/lib/placeholders';
-import { REGEN_UNIT_LABELS, regenPer, regenUnitOf } from '@/lib/regenUnits';
+import { regenPer, regenUnitOf } from '@/lib/regenUnits';
 import { statMin, statStartValue } from '@/lib/statDescriptorGeometry';
 import { isUnknownEntry, memberEntries, placeholderAt, type SurfaceAnalysisOptions } from '@/lib/statCodeAnalysis';
 import { isIdentifier } from '@/lib/statCodePaths';
 import { parseCode, resolveCodeName, type ArrayElement, type CodeMapOwner, type CodeValue, type PlaceholderOwner } from '@/lib/statCodeResolver';
 import { DAYPART_OPTIONS, parseTemplateSlots } from '@/lib/statCodeTemplates';
-import type { Placeholder, Stat, TraitMode } from '@/types';
+import type { Placeholder, RegenUnit, Stat, TraitMode } from '@/types';
 
 /** What a name the code declares is, as the author wrote it. */
 export type DeclarationKind = 'const' | 'let' | 'var' | 'function' | 'class' | 'parameter';
@@ -39,10 +41,44 @@ export interface CodeCardSignature {
   type?: string;
 }
 
-const SCOPE_LABEL: Record<CodeItemScope, string> = { global: 'global', world: 'world', blueprint: 'Blueprint' };
+/** A card kind as the card names it. A declaration keyword stays as the code writes it. */
+function kindLabel(kind: CodeCardKind): string {
+  switch (kind) {
+    case 'global': return i18n.t(($) => $.game.codeCards.kinds.global);
+    case 'property': return i18n.t(($) => $.game.codeCards.kinds.property);
+    case 'method': return i18n.t(($) => $.game.codeCards.kinds.method);
+    case 'stat': return i18n.t(($) => $.game.codeCards.kinds.stat);
+    case 'trait': return i18n.t(($) => $.game.codeCards.kinds.trait);
+    case 'placeholder': return i18n.t(($) => $.game.codeCards.kinds.placeholder);
+    case 'entity': return i18n.t(($) => $.game.codeCards.kinds.entity);
+    case 'dictionary': return i18n.t(($) => $.game.codeCards.kinds.dictionary);
+    case 'entry': return i18n.t(($) => $.game.codeCards.kinds.entry);
+    case 'location': return i18n.t(($) => $.game.codeCards.kinds.location);
+    case 'parameter': return i18n.t(($) => $.game.codeCards.kinds.parameter);
+    case 'slot': return i18n.t(($) => $.game.codeCards.kinds.slot);
+    case 'const': case 'let': case 'var': case 'function': case 'class': return kind;
+  }
+}
 
-/** What the name is, as the card's first line says it: "stat", or "global stat" and "Blueprint stat". */
-export const scopedKind = ({ kind, scope }: Pick<CodeCardSignature, 'kind' | 'scope'>) => (scope ? `${SCOPE_LABEL[scope]} ${kind}` : kind);
+/** A stat, trait or placeholder named with where it lives. */
+function scopedLabel(kind: 'stat' | 'trait' | 'placeholder', scope: CodeItemScope): string {
+  switch (`${scope}:${kind}` as const) {
+    case 'global:stat': return i18n.t(($) => $.game.codeCards.scoped.global.stat);
+    case 'global:trait': return i18n.t(($) => $.game.codeCards.scoped.global.trait);
+    case 'global:placeholder': return i18n.t(($) => $.game.codeCards.scoped.global.placeholder);
+    case 'world:stat': return i18n.t(($) => $.game.codeCards.scoped.world.stat);
+    case 'world:trait': return i18n.t(($) => $.game.codeCards.scoped.world.trait);
+    case 'world:placeholder': return i18n.t(($) => $.game.codeCards.scoped.world.placeholder);
+    case 'blueprint:stat': return i18n.t(($) => $.game.codeCards.scoped.blueprint.stat);
+    case 'blueprint:trait': return i18n.t(($) => $.game.codeCards.scoped.blueprint.trait);
+    case 'blueprint:placeholder': return i18n.t(($) => $.game.codeCards.scoped.blueprint.placeholder);
+  }
+}
+
+/** What the name is, as the card's first line says it: "stat", or "global stat" and "Blueprint stat". Only a
+ *  stat, trait or placeholder carries a scope. */
+export const scopedKind = ({ kind, scope }: Pick<CodeCardSignature, 'kind' | 'scope'>): string =>
+  (scope && (kind === 'stat' || kind === 'trait' || kind === 'placeholder') ? scopedLabel(kind, scope) : kindLabel(kind));
 
 /** One World Details row. */
 export interface CodeCardRow {
@@ -101,6 +137,7 @@ const keyPath = (base: string, key: string) => (isIdentifier(key) ? `${base}.${k
 
 /** The path to an owner's own maps, with its trailing dot. Empty for the world's maps. */
 function ownerPrefix(owner: CodeMapOwner): string {
+  /* eslint-disable i18next/no-literal-string -- script paths */
   switch (owner.route) {
     case 'world': return '';
     case 'owner': return 'owner.';
@@ -108,13 +145,16 @@ function ownerPrefix(owner: CodeMapOwner): string {
     case 'entity': return `${keyPath('entities', owner.entity)}.`;
     case 'dictionary': return `${keyPath('dictionaries', owner.dictionary)}.`;
   }
+  /* eslint-enable i18next/no-literal-string */
 }
 
 /** The type an element of each array shape has. */
+// eslint-disable-next-line no-restricted-syntax -- script type names
 const ELEMENT_ROOT: Record<ArrayElement, string> = { memory: 'Memory', entity: 'Entity', exit: 'Exit', genericInstance: 'GenericEntityInstance' };
 
 /** What a member's path starts with: the type an entry of a map has, or the exact path of a one-off object. */
 function memberRootName(value: CodeValue): string {
+  /* eslint-disable i18next/no-literal-string -- script type names and paths */
   switch (value.is) {
     case 'stat': return 'Stat';
     case 'statPrevious': return 'Stat.previous';
@@ -132,19 +172,35 @@ function memberRootName(value: CodeValue): string {
     case 'element': return ELEMENT_ROOT[value.of];
     default: return value.is;
   }
+  /* eslint-enable i18next/no-literal-string */
 }
 
-const STAT_TYPE_LABEL: Record<Stat['type'], string> = { number: 'Number', percentage: 'Percentage' };
+function statTypeLabel(type: Stat['type']): string {
+  switch (type) {
+    case 'number': return i18n.t(($) => $.game.codeCards.statTypes.number);
+    case 'percentage': return i18n.t(($) => $.game.codeCards.statTypes.percentage);
+  }
+}
+
+/** A Regen amount per story unit. */
+function regenPerStory(amount: string, unit: RegenUnit): string {
+  switch (unit) {
+    case 'minutes': return i18n.t(($) => $.game.codeCards.regenPerStory.minutes, { amount });
+    case 'hours': return i18n.t(($) => $.game.codeCards.regenPerStory.hours, { amount });
+    case 'days': return i18n.t(($) => $.game.codeCards.regenPerStory.days, { amount });
+    case 'weeks': return i18n.t(($) => $.game.codeCards.regenPerStory.weeks, { amount });
+  }
+}
 
 /** A stat amount in the stat's own units. */
 const amount = (stat: Stat, n: number) => `${n}${stat.type === 'percentage' ? '%' : ''}`;
 const signed = (stat: Stat, n: number) => (n < 0 ? `−${amount(stat, -n)}` : `+${amount(stat, n)}`);
 
 /** The tag and the Owners value where no one owns an item. */
-export const NO_OWNERS_LABEL = 'No Owners';
+export const noOwnersLabel = (): string => i18n.t(($) => $.game.codeCards.noOwners);
 
 /** An owner list as one value, cut at the cap. */
-const ownersText = (owners: readonly string[]) => listText(owners, NO_OWNERS_LABEL);
+const ownersText = (owners: readonly string[]) => listText(owners, noOwnersLabel());
 
 type StatRecord = CodeStatRecord & { stat: Stat };
 
@@ -157,32 +213,40 @@ const STAT_ROWS: readonly {
   value: (record: StatRecord) => string;
   drops?: (record: StatRecord) => boolean;
 }[] = [
-  { label: 'Type', value: ({ stat }) => STAT_TYPE_LABEL[stat.type] ?? stat.type },
-  { label: 'Range', value: ({ stat }) => `${stat.min} – ${amount(stat, stat.max)}` },
-  { label: 'Starts At', value: ({ stat }) => amount(stat, statStartValue(stat)), drops: ({ stat }) => statStartValue(stat) === statMin(stat) },
+  { get label() { return i18n.t(($) => $.game.codeCards.rows.type); }, value: ({ stat }) => statTypeLabel(stat.type) ?? stat.type },
+  { get label() { return i18n.t(($) => $.game.codeCards.rows.range); }, value: ({ stat }) => `${stat.min} – ${amount(stat, stat.max)}` },
   {
-    label: 'Regen',
+    get label() { return i18n.t(($) => $.game.codeCards.rows.startsAt); },
+    value: ({ stat }) => amount(stat, statStartValue(stat)),
+    drops: ({ stat }) => statStartValue(stat) === statMin(stat),
+  },
+  {
+    get label() { return i18n.t(($) => $.game.codeCards.rows.regen); },
     value: ({ stat }) => {
       const unit = regenUnitOf(stat);
-      return `${signed(stat, regenPer(stat.regen, unit))} per story ${REGEN_UNIT_LABELS[unit].toLowerCase()}`;
+      return regenPerStory(signed(stat, regenPer(stat.regen, unit)), unit);
     },
     drops: ({ stat }) => !stat.regen,
   },
-  { label: 'Owners', value: ({ owners }) => ownersText(owners), drops: ({ scope }) => scope === 'global' },
-  { label: 'Shown To', value: ({ stat }) => (stat.hidden ? 'AI only' : 'AI and player'), drops: ({ stat }) => !stat.hidden },
+  { get label() { return i18n.t(($) => $.game.codeCards.rows.owners); }, value: ({ owners }) => ownersText(owners), drops: ({ scope }) => scope === 'global' },
+  {
+    get label() { return i18n.t(($) => $.game.codeCards.rows.shownTo); },
+    value: ({ stat }) => (stat.hidden ? i18n.t(($) => $.game.codeCards.aiOnly) : i18n.t(($) => $.game.codeCards.aiAndPlayer)),
+    drops: ({ stat }) => !stat.hidden,
+  },
 ];
 
 /** The most names or values a card lists before "and N more". */
 export const CARD_LIST_CAP = 12;
 
 /** `names` as a comma list, cut at the cap. */
-export function listText(names: readonly string[], empty = 'None'): string {
-  if (!names.length) return empty;
-  const shown = names.slice(0, CARD_LIST_CAP).join(', ');
-  return names.length > CARD_LIST_CAP ? `${shown} and ${names.length - CARD_LIST_CAP} more` : shown;
+export function listText(names: readonly string[], empty?: string): string {
+  if (!names.length) return empty ?? i18n.t(($) => $.game.codeCards.none);
+  const shown = formatList(names.slice(0, CARD_LIST_CAP), 'unit');
+  return names.length > CARD_LIST_CAP ? i18n.t(($) => $.game.codeCards.listMore, { shown, count: names.length - CARD_LIST_CAP }) : shown;
 }
 
-const ownersRow = (owners: readonly string[]): CodeCardRow => ({ label: 'Owners', value: ownersText(owners) });
+const ownersRow = (owners: readonly string[]): CodeCardRow => ({ label: i18n.t(($) => $.game.codeCards.rows.owners), value: ownersText(owners) });
 
 /** A stat's World Details. Only the Owners row where the lookup has no single stat to show (Q34). */
 export function statRows(record: CodeStatRecord): CodeCardRow[] {
@@ -205,17 +269,29 @@ function statDetails(record: CodeStatRecord): Pick<CodeCard, 'description' | 'ro
   };
 }
 
-const TRAIT_MODE_LABEL: Record<TraitMode | 'optional', string> = { optional: 'Optional', alwaysOn: 'Automatic', hidden: 'Hidden' };
+function traitModeLabel(mode: TraitMode | 'optional'): string {
+  switch (mode) {
+    case 'optional': return i18n.t(($) => $.game.codeCards.traitModes.optional);
+    case 'alwaysOn': return i18n.t(($) => $.game.codeCards.traitModes.alwaysOn);
+    case 'hidden': return i18n.t(($) => $.game.codeCards.traitModes.hidden);
+  }
+}
+
+/** One Requirement Row's line: a row after the first holds instead of the ones above it. */
+const requirementLine = (clauses: readonly string[], first: boolean): string => {
+  const joined = formatList(clauses, 'conjunction');
+  return first ? joined : i18n.t(($) => $.game.codeCards.requiresOr, { clauses: joined });
+};
 
 /** A trait's World Details: Mode, then Requires and Changes where set, then the owners. Only the owners where they differ (Q37). */
 export function traitRows(record: CodeTraitRecord | CodeOwnersRecord): CodeCardRow[] {
   if (!record.trait) return [ownersRow(record.owners)];
   const { trait, requires, changes, owners, scope } = record;
   return [
-    { label: 'Mode', value: TRAIT_MODE_LABEL[trait.mode ?? 'optional'] },
-    // One line per Requirement Row; a row after the first holds instead of the ones above it.
-    ...(requires.length ? [{ label: 'Requires', value: requires.map((row, i) => `${i ? 'or ' : ''}${row.join(' and ')}`).join('\n') }] : []),
-    ...(changes.length ? [{ label: 'Changes', value: listText(changes) }] : []),
+    { label: i18n.t(($) => $.game.codeCards.rows.mode), value: traitModeLabel(trait.mode ?? 'optional') },
+    // One line per Requirement Row.
+    ...(requires.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.requires), value: requires.map((row, i) => requirementLine(row, i === 0)).join('\n') }] : []),
+    ...(changes.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.changes), value: listText(changes) }] : []),
     // A global trait has no owner to list (Q8).
     ...(scope === 'global' ? [] : [ownersRow(owners)]),
   ];
@@ -244,9 +320,9 @@ function placeholderDetails(record: CodePlaceholderRecord | CodeOwnersRecord): P
   return {
     rows: [
       ...(owners.length ? [ownersRow(owners)] : []),
-      ...(parent ? [{ label: 'Parent Placeholder', value: parent }] : []),
-      { label: 'Kind', value: placeholderKindNoun(placeholder) },
-      ...(pins.length ? [{ label: 'Pinned By', value: pins.join('\n') }] : []),
+      ...(parent ? [{ label: i18n.t(($) => $.game.codeCards.rows.parentPlaceholder), value: parent }] : []),
+      { label: i18n.t(($) => $.game.codeCards.rows.kind), value: placeholderKindNoun(placeholder) },
+      ...(pins.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.pinnedBy), value: pins.join('\n') }] : []),
     ],
     item: { kind: 'placeholder', placeholderId: placeholder.id },
     allowedValues: placeholderValues(placeholder),
@@ -277,11 +353,11 @@ export function reachedPlaceholderOwners(
 /** An entity's World Details: what it is, then the names its maps hold. */
 export function entityRows({ entity, stats, traits, placeholders }: CodeEntityRecord): CodeCardRow[] {
   return [
-    ...(entity.type ? [{ label: 'Type', value: entity.type }] : []),
-    ...(canBePlayer(entity) ? [{ label: 'Persona', value: 'Playable' }] : []),
-    { label: 'Stats', value: listText(stats) },
-    { label: 'Traits', value: listText(traits) },
-    { label: 'Placeholders', value: listText(placeholders) },
+    ...(entity.type ? [{ label: i18n.t(($) => $.game.codeCards.rows.type), value: entity.type }] : []),
+    ...(canBePlayer(entity) ? [{ label: i18n.t(($) => $.game.codeCards.rows.persona), value: i18n.t(($) => $.game.codeCards.playable) }] : []),
+    { label: i18n.t(($) => $.game.codeCards.rows.stats), value: listText(stats) },
+    { label: i18n.t(($) => $.game.codeCards.rows.traits), value: listText(traits) },
+    { label: i18n.t(($) => $.game.codeCards.rows.placeholders), value: listText(placeholders) },
   ];
 }
 
@@ -293,7 +369,10 @@ function entityDetails(record: CodeEntityRecord): Pick<CodeCard, 'description' |
 function dictionaryDetails({ dictionary, placeholders }: CodeDictionaryRecord): Pick<CodeCard, 'description' | 'rows' | 'item'> {
   return {
     ...(dictionary.description ? { description: dictionary.description } : {}),
-    rows: [{ label: 'Placeholders', value: listText(placeholders) }, { label: 'Entries', value: String(dictionary.entries.length) }],
+    rows: [
+      { label: i18n.t(($) => $.game.codeCards.rows.placeholders), value: listText(placeholders) },
+      { label: i18n.t(($) => $.game.codeCards.rows.entries), value: String(dictionary.entries.length) },
+    ],
     item: { kind: 'dictionary', dictionaryId: dictionary.id },
   };
 }
@@ -302,12 +381,13 @@ function locationDetails({ location, present }: CodeLocationRecord): Pick<CodeCa
   const description = location.playerDescription;
   return {
     ...(description ? { description } : {}),
-    rows: [...(location.isStarting ? [{ label: 'Starting', value: 'Yes' }] : []), { label: 'Present', value: listText(present) }],
+    rows: [
+      ...(location.isStarting ? [{ label: i18n.t(($) => $.game.codeCards.rows.starting), value: i18n.t(($) => $.game.codeCards.yes) }] : []),
+      { label: i18n.t(($) => $.game.codeCards.rows.present), value: listText(present) },
+    ],
     item: { kind: 'location', locationId: location.id },
   };
 }
-
-const LIBRARY_PERSONA_NOTE = 'Under a library persona, read the Custom Persona through entities[...]';
 
 /** `self`, `owner` and `persona` as the lookup's world holds them, laid over their surface card. */
 function boxGlobal(card: CodeCard, lookup: CodeWorldLookup, options: SurfaceAnalysisOptions): CodeCard {
@@ -322,13 +402,15 @@ function boxGlobal(card: CodeCard, lookup: CodeWorldLookup, options: SurfaceAnal
       if (options.surface.selfIs === 'empty') return card;
       const record = lookup.self();
       const { rows = [], item } = statDetails(record);
-      const scope = record.scope ? ` (${scopedKind({ kind: 'stat', scope: record.scope })})` : '';
-      return { ...card, rows: [{ label: 'Stat', value: `${record.stat.name}${scope}` }, ...rows], ...(item ? { item } : {}) };
+      const value = record.scope
+        ? i18n.t(($) => $.game.codeCards.statScoped, { name: record.stat.name, kind: scopedKind({ kind: 'stat', scope: record.scope }) })
+        : record.stat.name;
+      return { ...card, rows: [{ label: i18n.t(($) => $.game.codeCards.rows.stat), value }, ...rows], ...(item ? { item } : {}) };
     }
     case 'persona': return {
       ...card,
-      description: [card.description, LIBRARY_PERSONA_NOTE].filter(Boolean).join(' '),
-      rows: [{ label: 'Can Play', value: listText(lookup.persona()) }],
+      description: [card.description, i18n.t(($) => $.game.codeCards.libraryPersonaNote)].filter(Boolean).join(' '),
+      rows: [{ label: i18n.t(($) => $.game.codeCards.rows.canPlay), value: listText(lookup.persona()) }],
     };
     // A world script's `owner` is empty too, and its surface line says so.
     case 'owner': return options.surface.selfIs === 'empty' ? card : ownerCard(card, lookup.owner());
@@ -339,7 +421,7 @@ function boxGlobal(card: CodeCard, lookup: CodeWorldLookup, options: SurfaceAnal
 function ownerCard(card: CodeCard, owner: CodeOwnerRecord | null): CodeCard {
   switch (owner?.kind) {
     case undefined: return card;
-    case 'empty': return { ...card, description: 'Empty in a global stat’s script. Writes through it are ignored.' };
+    case 'empty': return { ...card, description: i18n.t(($) => $.game.codeCards.ownerEmpty) };
     case 'blueprint': return { ...card, rows: [ownersRow(owner.owners)] };
     // The entity is a world name, so its own description replaces the global's line (T16-1).
     case 'entity': return { ...card, ...entityDetails(owner.entity) };
@@ -424,16 +506,19 @@ export function codeCard(code: string, pos: number, options: SurfaceAnalysisOpti
       return name.of.is === 'clock' && entry.name === 'daypart' ? { ...card, allowedValues: DAYPARTS } : card;
     }
     case 'stat': {
+      // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
       const card = world('stat', keyPath(`${ownerPrefix(name.owner)}stats`, name.key), 'Stat');
       const record = options.lookup?.stat(name.owner, name.key);
       return record ? { ...withScope(card, record.scope), ...statDetails(record) } : card;
     }
     case 'trait': {
+      // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
       const card = world('trait', keyPath(`${ownerPrefix(name.owner)}traits`, name.key), 'Trait');
       const record = options.lookup?.trait(name.owner, name.key);
       return record ? { ...withScope(card, record.trait ? record.scope : undefined), ...traitDetails(record) } : card;
     }
     case 'placeholder': {
+      // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
       const card = world('placeholder', name.path.reduce(keyPath, `${ownerPrefix(name.owner)}placeholders`), 'Placeholder');
       const { lookup } = options;
       if (!lookup) return card;
@@ -446,26 +531,30 @@ export function codeCard(code: string, pos: number, options: SurfaceAnalysisOpti
       return record ? { ...withScope(card, record.placeholder ? record.scope : undefined), ...placeholderDetails(record) } : card;
     }
     case 'entity': {
+      // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
       const card = world('entity', keyPath('entities', name.key), 'Entity');
       const record = options.lookup?.entity(name.key);
       return record ? { ...card, ...entityDetails(record) } : card;
     }
     case 'dictionary': {
+      // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
       const card = world('dictionary', keyPath('dictionaries', name.key), 'Dictionary');
       const record = options.lookup?.dictionary(name.key);
       return record ? { ...card, ...dictionaryDetails(record) } : card;
     }
     case 'dictionaryEntry': {
+      // eslint-disable-next-line i18next/no-literal-string -- a script path and type name
       const card = world('entry', keyPath(`${keyPath('dictionaries', name.dictionary)}.entries`, name.key), 'DictionaryEntry');
       const entries = options.placeholders?.dictionaries?.findLast((book) => book.name === name.dictionary)?.entries;
       const id = entries && namedEntries(entries).get(name.key)?.id;
       const record = options.lookup?.dictionary(name.dictionary);
       const entry = id === undefined ? undefined : record?.dictionary.entries.find((each) => each.id === id);
       return entry && record
-        ? { ...card, rows: [{ label: 'Trigger Keywords', value: listText(entry.key) }], item: { kind: 'dictionary', dictionaryId: record.dictionary.id } }
+        ? { ...card, rows: [{ label: i18n.t(($) => $.game.codeCards.rows.triggerKeywords), value: listText(entry.key) }], item: { kind: 'dictionary', dictionaryId: record.dictionary.id } }
         : card;
     }
     case 'location': {
+      // eslint-disable-next-line i18next/no-literal-string -- a script type name
       const card = world('location', name.key, 'Location');
       const record = options.lookup?.location(name.key);
       return record ? { ...card, ...locationDetails(record) } : card;
@@ -475,7 +564,7 @@ export function codeCard(code: string, pos: number, options: SurfaceAnalysisOpti
       return {
         ...span,
         signature: { kind: declarationKind(code, name.at), path: name.key },
-        description: `Declared on line ${line}`,
+        description: i18n.t(($) => $.game.codeCards.declaredOnLine, { line }),
         // On the declaration itself the caret is already there.
         ...(name.from === name.at ? {} : { links: [{ id: 'goToLine' as const, at: name.at, line }] }),
       };

@@ -4,10 +4,11 @@
 // quote stripping, or de-duping, which could mangle legitimately-authored choices.
 
 import { segmentQuotes, type QuoteSegment } from './quoteSegments';
+import { fixedEnglish } from './fixedEnglish';
 
 /** The hard-coded pseudo-choice: no AI request, it just stages this literal text in the input box.
  *  Bracketed so the OOC direction channel carries it as an authorial "keep going" instruction. */
-export const CONTINUE_CHOICE = '[Continue the Story]';
+export const CONTINUE_CHOICE = fixedEnglish('[Continue the Story]');
 
 /** Leading ordered/unordered list markers to peel off the front of a choice line. */
 const LEADING_MARKER = /^\s*(?:[-*•]|\d+[.)])\s+/;
@@ -38,10 +39,12 @@ export function keepSameRows(prev: string[], next: string[]): string[] {
 // "Glue" words carry no signal for which choice an action grew from; dropping them lets the shared
 // content words drive the score, so light rewording ("knock on the wall" → "I knock on the wall firmly")
 // still matches.
+/* eslint-disable no-restricted-syntax -- English words matched against the model's English choices */
 const CHOICE_GLUE = new Set([
   'the', 'a', 'an', 'to', 'of', 'and', 'or', 'you', 'your', 'i', 'my', 'me', 'is', 'it', 'on', 'in',
   'at', 'with', 'for', 'try', 'can',
 ]);
+/* eslint-enable no-restricted-syntax */
 
 /** Content-word set of a phrase: lowercased, markdown `**` + punctuation stripped, glue words dropped. */
 function choiceWordSet(s: string): Set<string> {

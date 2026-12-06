@@ -3,7 +3,6 @@ import { render, screen, fireEvent, cleanup, within, waitFor } from '@testing-li
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import CommunityCreationsBrowser from './CommunityCreationsBrowser';
 import type { WorldRecord } from '@/components/WorldDetails';
-import { PENDING_REVIEW_HINT, UPDATE_PENDING_HINT } from '@/lib/listingModeration';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
@@ -250,8 +249,8 @@ describe('the pinned review group', () => {
 
     expect(within(group).getByText('Pending Review')).toBeTruthy();
     expect(within(group).getByText('Update Pending')).toBeTruthy();
-    expect(within(group).queryByText(PENDING_REVIEW_HINT)).toBeNull();
-    expect(within(group).queryByText(UPDATE_PENDING_HINT)).toBeNull();
+    expect(within(group).queryByText('Players can see it after a mod approves it')).toBeNull();
+    expect(within(group).queryByText('Players see the live version until a mod approves the update')).toBeNull();
   });
 
   it('shows no group in the Quarantined view', async () => {
@@ -314,8 +313,8 @@ describe('Pin Pending', () => {
 
     expect(pinnedGroup()).toBeNull();
     expect(gridNames(ALL)).toEqual(['Live One', 'Update Four', 'Mine Five']);
-    expect(screen.getByText(PENDING_REVIEW_HINT)).toBeTruthy();
-    expect(screen.getByText(UPDATE_PENDING_HINT)).toBeTruthy();
+    expect(screen.getByText('Players can see it after a mod approves it')).toBeTruthy();
+    expect(screen.getByText('Players see the live version until a mod approves the update')).toBeTruthy();
   });
 
   it('stays off across a remount', async () => {

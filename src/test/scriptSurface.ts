@@ -2,6 +2,7 @@ import type { CodeSurface } from '@/lib/codeSurface';
 
 /** A surface shaped like a Tool script's: its own globals, one typed object, no stat-code names at all. */
 export const SCRIPT_SURFACE: CodeSurface = {
+  kind: 'tool',
   label: 'this script',
   globals: [
     { name: 'args', detail: '{ name }', info: 'The arguments the model sent.' },

@@ -13,15 +13,13 @@ import {
  * and the canvas is the only thing that reads them.
  */
 
-const PREFIX = 'FORMAMORPH_canvas';
-
 /** Snap dragged nodes to the grid. */
 export const useCanvasSnap = () =>
-  usePersistentState<boolean>(`${PREFIX}Snap`, DEFAULT_CANVAS_SNAP, boolCodec);
+  usePersistentState<boolean>('FORMAMORPH_canvasSnap', DEFAULT_CANVAS_SNAP, boolCodec);
 
 /** Draw the grid the nodes snap to. Independent of snapping: either can be had without the other. */
 export const useCanvasGridVisible = () =>
-  usePersistentState<boolean>(`${PREFIX}GridVisible`, DEFAULT_CANVAS_GRID_VISIBLE, boolCodec);
+  usePersistentState<boolean>('FORMAMORPH_canvasGridVisible', DEFAULT_CANVAS_GRID_VISIBLE, boolCodec);
 
 /** A shape retired from the picker leaves stored choices naming it, and a name nobody draws would be a canvas
  *  with no arrows at all — so an unrecognized one is refused and the default stands. */
@@ -36,5 +34,5 @@ const connectionStyleCodec: Codec<ConnectionStyle> = {
 /** How arrows are drawn between boxes. Presentation only: the world reads the same in all three. */
 export const useCanvasConnectionStyle = () =>
   usePersistentState<ConnectionStyle>(
-    `${PREFIX}ConnectionStyle`, DEFAULT_CANVAS_CONNECTION_STYLE, connectionStyleCodec,
+    'FORMAMORPH_canvasConnectionStyle', DEFAULT_CANVAS_CONNECTION_STYLE, connectionStyleCodec,
   );

@@ -6,6 +6,7 @@ import {
   allowedPlaces, isKeptOffNow, moveUniqueByScript, partWays, startFollowing, startWaiting, waitUntil, type PositionBook, type WaitLength,
 } from "@/lib/positionEngine";
 import { followerIds, placeAll, withPlayerAt, type PositionWorld } from "@/lib/positionPlay";
+import { fixedEnglish } from "@/lib/fixedEnglish";
 
 /**
  * Followers and the entity location request's replies, over the position engine's book. The turn commit joins
@@ -18,32 +19,32 @@ export type EntityMoveReply = "stay" | "comeAlong" | "keepFollowing" | "waitHour
 /** What an entity location request matched: a fixed reply, or a walk to one of its places, by id. */
 export type EntityMove = EntityMoveReply | { goTo: string };
 
-const WAIT_LENGTHS = { waitHour: "hour", waitThisDaypart: "thisDaypart", waitNextDaypart: "nextDaypart" } as const satisfies Partial<Record<EntityMoveReply, WaitLength>>;
+const waitLengths = { waitHour: "hour", waitThisDaypart: "thisDaypart", waitNextDaypart: "nextDaypart" } as const satisfies Partial<Record<EntityMoveReply, WaitLength>>;
 
-type WaitReply = keyof typeof WAIT_LENGTHS;
+type WaitReply = keyof typeof waitLengths;
 
-const isWaitReply = (move: EntityMove | null): move is WaitReply => typeof move === "string" && move in WAIT_LENGTHS;
+const isWaitReply = (move: EntityMove | null): move is WaitReply => typeof move === "string" && move in waitLengths;
 
-/** The fixed replies' lines. A wait's line also names when it ends, from the story clock. */
-const FIXED_LABELS: Record<Exclude<EntityMoveReply, WaitReply>, string> = {
-  stay: "Stay",
-  comeAlong: "Come along",
-  keepFollowing: "Keep following",
-  partWays: "Part ways",
+/** The fixed replies' lines, as the request offers them to the model. A wait's line also names when it ends, from the story clock. */
+const fixedLabels: Record<Exclude<EntityMoveReply, WaitReply>, string> = {
+  stay: fixedEnglish("Stay"),
+  comeAlong: fixedEnglish("Come along"),
+  keepFollowing: fixedEnglish("Keep following"),
+  partWays: fixedEnglish("Part ways"),
 };
 
-const FOLLOWER_REPLIES: readonly EntityMoveReply[] = ["keepFollowing", "waitHour", "waitThisDaypart", "waitNextDaypart", "partWays"];
-const NEWCOMER_REPLIES: readonly EntityMoveReply[] = ["stay", "comeAlong"];
+const followerReplies: readonly EntityMoveReply[] = ["keepFollowing", "waitHour", "waitThisDaypart", "waitNextDaypart", "partWays"];
+const newcomerReplies: readonly EntityMoveReply[] = ["stay", "comeAlong"];
 
 /** The replies an entity is offered (Q4, Q8): a follower keeps following, waits for one of three lengths, or
  *  parts ways; anyone else stays or comes along. */
 export function entityMoveOptions(following: boolean): EntityMoveReply[] {
-  return [...(following ? FOLLOWER_REPLIES : NEWCOMER_REPLIES)];
+  return [...(following ? followerReplies : newcomerReplies)];
 }
 
 /** A parsed reply narrowed back from a pass outcome. */
 export const isEntityMove = (value: unknown): value is EntityMove =>
-  (typeof value === "string" && [...NEWCOMER_REPLIES, ...FOLLOWER_REPLIES].some((reply) => reply === value))
+  (typeof value === "string" && [...newcomerReplies, ...followerReplies].some((reply) => reply === value))
   || (typeof value === "object" && value !== null && typeof (value as { goTo?: unknown }).goTo === "string");
 
 /** Minutes since that day's midnight. */
@@ -59,15 +60,15 @@ const daypartOf = (minute: number): string => daypart(minuteOfDay(minute) / 60);
 
 /** One reply's line at story minute `now`. */
 export function entityMoveLabel(move: EntityMoveReply, now: number): string {
-  if (!isWaitReply(move)) return FIXED_LABELS[move];
-  const until = waitUntil(WAIT_LENGTHS[move], now);
-  if (move === "waitHour") return `Wait here about an hour, until ${clockText(until)}, ${daypartOf(until)}`;
+  if (!isWaitReply(move)) return fixedLabels[move];
+  const until = waitUntil(waitLengths[move], now);
+  if (move === "waitHour") return fixedEnglish(`Wait here about an hour, until ${clockText(until)}, ${daypartOf(until)}`);
   // A minute past the edge, since edges round down from the daypart's fractional start.
-  return `Wait here until ${clockText(until)}, when ${daypartOf(until + 1)} begins`;
+  return fixedEnglish(`Wait here until ${clockText(until)}, when ${daypartOf(until + 1)} begins`);
 }
 
 /** The request's fixed time line (Q107): the clock and the daypart now. */
-export const entityMoveTimeLine = (now: number): string => `The time is ${clockText(now)}, ${daypartOf(now)}.`;
+export const entityMoveTimeLine = (now: number): string => fixedEnglish(`The time is ${clockText(now)}, ${daypartOf(now)}.`);
 
 /** Each line an entity is offered at story minute `now`, with the move it stands for: the fixed replies, then
  *  each place by name. */
@@ -84,7 +85,7 @@ export const entityMoveOptionsText = (moves: readonly EntityMoveReply[], destina
 
 /** One subject's state line in the entity location request: whether it already travels with the player. */
 export const entityMoveStateText = (name: string, following: boolean): string =>
-  following ? `${name} is following the player character.` : `${name} is not with the player character.`;
+  following ? fixedEnglish(`${name} is following the player character.`) : fixedEnglish(`${name} is not with the player character.`);
 
 /** Where tracked characters stand and their engine state. Followers are the ones in Following. */
 export type FollowerState = PositionBook;
@@ -209,7 +210,7 @@ export const isEntityReply = (value: unknown): value is EntityReply => {
 /** The replies that change anything, by entity id. "Stay" and "keep following" change nothing. */
 export function entityMoveIntents(replies: readonly EntityReply[]): EntityMoveIntents {
   const answering = (reply: EntityMoveReply) => replies.filter(({ move }) => move === reply).map(({ entity }) => entity.id);
-  const wait = replies.flatMap(({ entity, move }) => isWaitReply(move) ? [{ id: entity.id, length: WAIT_LENGTHS[move] }] : []);
+  const wait = replies.flatMap(({ entity, move }) => isWaitReply(move) ? [{ id: entity.id, length: waitLengths[move] }] : []);
   const parting = answering("partWays");
   const comeAlong = answering("comeAlong");
   const goTo = replies.flatMap(({ entity, move }) => typeof move === "object" && move ? [{ id: entity.id, to: move.goTo }] : []);

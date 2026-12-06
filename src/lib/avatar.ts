@@ -14,7 +14,8 @@ export const MAX_AVATAR_UPLOAD_BYTES = 10 * 1024 * 1024;
  * One list for every picker that feeds the community server — avatars and event posters both — so
  * adding or dropping a supported format is a single edit. An animated source is flattened.
  */
-export const IMAGE_UPLOAD_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
+// eslint-disable-next-line no-restricted-syntax -- MIME types of a file picker's accept list
+export const IMAGE_UPLOAD_ACCEPT ='image/png,image/jpeg,image/webp,image/gif';
 
 /** The letter shown when somebody has no image. Falls back to a shape rather than an empty circle. */
 export function avatarInitial(username: string | null | undefined): string {

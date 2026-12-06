@@ -2,6 +2,7 @@
  * The newer-content gate: whether this app reads a piece of content, from the format its shape needs. Every
  * boundary content enters through asks here before any migrator or parser runs.
  */
+import { i18n } from '@/i18n/instance';
 import { APP_VERSION } from './appVersion';
 import { APP_VERSION_FIELD, FORMAT_FIELD, KIND_FIELD, LEGACY_APP_VERSION_FIELD, stampedFormat } from './contentStamp';
 import { WORLD_FORMAT, WORLD_FORMATS, detectWorldFormat } from './worldFormat';
@@ -9,6 +10,7 @@ import { SAVE_FORMAT, SAVE_FORMATS, detectSaveFormat } from './saveFormat';
 import { DICTIONARY_FORMAT, DICTIONARY_FORMATS, ENTITY_FORMAT, ENTITY_FORMATS, detectDictionaryFormat, detectEntityFormat } from './componentFormat';
 import { SMALL_KIND_FORMATS, detectSmallKindFormat, type SmallKind } from './smallKindFormat';
 import { WrittenImportError } from './writtenImportError';
+import { fixedEnglish } from './fixedEnglish';
 
 /** The kinds the gate knows. */
 export type ContentKind = 'world' | 'save' | 'entity' | 'dictionary' | SmallKind;
@@ -28,8 +30,10 @@ const DETECTORS: Readonly<Record<ContentKind, (raw: unknown) => number>> = {
   save: detectSaveFormat,
   entity: detectEntityFormat,
   dictionary: detectDictionaryFormat,
+  /* eslint-disable no-restricted-syntax -- content kind ids */
   mascot: (raw) => detectSmallKindFormat('mascot', raw),
   prompt: (raw) => detectSmallKindFormat('prompt', raw),
+  /* eslint-enable no-restricted-syntax */
   toolPack: (raw) => detectSmallKindFormat('toolPack', raw),
   helpPreset: (raw) => detectSmallKindFormat('helpPreset', raw),
   statTemplatePack: (raw) => detectSmallKindFormat('statTemplatePack', raw),
@@ -91,7 +95,8 @@ export function formatRelease(kind: ContentKind, format: number): string | undef
   return FORMAT_RELEASES[kind].get(format);
 }
 
-/** What each kind is called to the player, as in "This world". */
+/** Each kind's noun in the fixed English message a worker sends, as in "This world". */
+/* eslint-disable no-restricted-syntax -- the worker's fixed English message (ruling B); needsVersion's feature phrase reads them until ticket 21 moves it */
 export const KIND_NOUNS: Readonly<Record<ContentKind, string>> = {
   world: 'world',
   save: 'save',
@@ -106,12 +111,33 @@ export const KIND_NOUNS: Readonly<Record<ContentKind, string>> = {
 
 /** {@link NewerContentError}'s name, which survives a worker's error reply where its class does not. */
 export const NEWER_CONTENT_ERROR = 'NewerContentError';
+/* eslint-enable no-restricted-syntax */
+
+/** The player's sentence for content of `kind` this app cannot read. */
+export function newerContentMessage(kind: ContentKind): string {
+  switch (kind) {
+    case 'world': return i18n.t(($) => $.shared.contentFormat.newerContent.world);
+    case 'save': return i18n.t(($) => $.shared.contentFormat.newerContent.save);
+    case 'entity': return i18n.t(($) => $.shared.contentFormat.newerContent.entity);
+    case 'dictionary': return i18n.t(($) => $.shared.contentFormat.newerContent.dictionary);
+    case 'mascot': return i18n.t(($) => $.shared.contentFormat.newerContent.mascot);
+    case 'prompt': return i18n.t(($) => $.shared.contentFormat.newerContent.prompt);
+    case 'toolPack': return i18n.t(($) => $.shared.contentFormat.newerContent.toolPack);
+    case 'helpPreset': return i18n.t(($) => $.shared.contentFormat.newerContent.helpPreset);
+    case 'statTemplatePack': return i18n.t(($) => $.shared.contentFormat.newerContent.statTemplatePack);
+  }
+}
 
 /** Content this app cannot read, refused at its boundary. */
 export class NewerContentError extends WrittenImportError {
   constructor(readonly kind: ContentKind, readonly format: number, readonly minVersion?: string) {
-    super(`This ${KIND_NOUNS[kind]} requires a Formamorph update.`);
+    super(fixedEnglish(`This ${KIND_NOUNS[kind]} requires a Formamorph update.`));
     this.name = NEWER_CONTENT_ERROR;
+    // On the page the message reads the catalog by kind; a worker keeps the fixed English (ruling B).
+    if (typeof window !== 'undefined') {
+      // eslint-disable-next-line i18next/no-literal-string -- Error property name, not text
+      Object.defineProperty(this, 'message', { get: () => newerContentMessage(kind), configurable: true, enumerable: false });
+    }
   }
 }
 

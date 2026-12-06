@@ -225,7 +225,7 @@ export async function scanBackupSpans<C extends string>(
         expect = top.kind === 'obj' ? 'key' : 'value';
       } else if (b === RB || b === RS) {
         const top = stack[stack.length - 1];
-        const kind = b === RB ? 'obj' : 'arr';
+        const kind: 'obj' | 'arr' = b === RB ? 'obj' : 'arr';
         const canClose = expect === 'commaOrClose' || expect === (kind === 'obj' ? 'keyOrClose' : 'valueOrClose');
         if (!top || top.kind !== kind || !canClose) throw new BackupSyntaxError('Unexpected bracket.');
         stack.pop();

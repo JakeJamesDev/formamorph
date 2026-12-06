@@ -2,10 +2,12 @@ import type { RoutineView } from '@/lib/canvasRoutine';
 import type { PickMark } from '@/lib/entityPicking';
 
 /** The things a canvas view can draw that the key explains, in the order the key lists them. */
+/* eslint-disable no-restricted-syntax -- key entry ids; the list defines their union */
 const ORDER = [
   'stay', 'wander', 'patrol', 'free', 'mixed', 'dayBar', 'start', 'chance', 'stop', 'reach', 'here',
   'entityLocation', 'knownIn', 'canBeHere', 'knownNearby',
 ] as const;
+/* eslint-enable no-restricted-syntax */
 export type KeyEntryId = typeof ORDER[number];
 
 const inOrder = (ids: ReadonlySet<KeyEntryId>) => ORDER.filter((id) => ids.has(id));

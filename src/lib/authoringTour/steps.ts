@@ -15,7 +15,7 @@ import { i18n } from '@/i18n/instance';
 import { hasValue } from '@/lib/editorMode';
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import {
-  NEW_ENTITY_NAME, NEW_LOCATION_NAME, NEW_STAT_NAME, NEW_TRAIT_NAME, NEW_WORLD_NAME, entityRootCount, newEntity,
+  newEntityName, newLocationName, newStatName, newTraitName, newWorldName, entityRootCount, newEntity,
   newLocation, newStat, newTrait, traitRootCount, withDefaultDescriptors,
 } from '@/lib/blankWorld';
 import { blankDictionaryEntry } from '@/lib/dictionaryTree';
@@ -349,7 +349,7 @@ const overviewSteps: readonly TourStep[] = [
     title: fixedEnglish('World Name'),
     heading: () => i18n.t(($) => $.help.tour.steps.worldName.title),
     body: () => i18n.t(($) => $.help.tour.steps.worldName.body),
-    isComplete: (world) => isChosenName(world.worldOverview.name, NEW_WORLD_NAME),
+    isComplete: (world) => isChosenName(world.worldOverview.name, newWorldName()),
     useExample: (api) => api.updateWorldOverview({ name: BRINEWELL.name }),
     inPlay: { sees: 'libraryCard', readers: [{ prompt: 'Narration Prompt', reads: 'world' }] },
   },
@@ -406,7 +406,7 @@ const locationSteps: readonly TourStep[] = [
     title: fixedEnglish('Location Name'),
     heading: () => i18n.t(($) => $.help.tour.steps.locationName.title),
     body: () => i18n.t(($) => $.help.tour.steps.locationName.body),
-    isComplete: (world, items) => isChosenName(tourLocation(world, items, 'location')?.name, NEW_LOCATION_NAME),
+    isComplete: (world, items) => isChosenName(tourLocation(world, items, 'location')?.name, newLocationName()),
     useExample: (api, world, items) => patchLocation(api, world, items, 'location', { name: TIDEWELL.name }),
     inPlay: {
       sees: 'locationTab',
@@ -496,7 +496,7 @@ const locationSteps: readonly TourStep[] = [
     title: fixedEnglish('Second Location Name'),
     heading: () => i18n.t(($) => $.help.tour.steps.secondLocationName.title),
     body: () => i18n.t(($) => $.help.tour.steps.secondLocationName.body),
-    isComplete: (world, items) => isChosenName(tourLocation(world, items, 'secondLocation')?.name, NEW_LOCATION_NAME),
+    isComplete: (world, items) => isChosenName(tourLocation(world, items, 'secondLocation')?.name, newLocationName()),
     useExample: async (api, world, items) => {
       const example = await importExample(world, 'saltLantern', SALT_LANTERN.name);
       linkExample(api, example, () => patchLocation(api, world, items, 'secondLocation', {
@@ -566,7 +566,7 @@ const entitySteps: readonly TourStep[] = [
     title: fixedEnglish('Entity Name'),
     heading: () => i18n.t(($) => $.help.tour.steps.entityName.title),
     body: () => i18n.t(($) => $.help.tour.steps.entityName.body),
-    isComplete: (world, items) => isChosenName(tourEntity(world, items)?.name, NEW_ENTITY_NAME),
+    isComplete: (world, items) => isChosenName(tourEntity(world, items)?.name, newEntityName()),
     useExample: (api, world, items) => patchEntity(api, world, items, { name: MAREN.name }),
     inPlay: {
       sees: 'entityRowAndCard',
@@ -702,7 +702,7 @@ const statSteps: readonly TourStep[] = [
     title: fixedEnglish('Stat Name'),
     heading: () => i18n.t(($) => $.help.tour.steps.statName.title),
     body: () => i18n.t(($) => $.help.tour.steps.statName.body),
-    isComplete: (world, items) => isChosenName(tourStat(world, items)?.name, NEW_STAT_NAME),
+    isComplete: (world, items) => isChosenName(tourStat(world, items)?.name, newStatName()),
     useExample: (api, world, items) => patchStat(api, world, items, {
       name: SEA_CHANGE.name, min: SEA_CHANGE.min, max: SEA_CHANGE.max, value: SEA_CHANGE.value,
     }),
@@ -775,7 +775,7 @@ const traitSteps: readonly TourStep[] = [
     body: () => i18n.t(($) => $.help.tour.steps.traitName.body),
     isComplete: (world, items) => {
       const trait = tourTrait(world, items);
-      return !!trait && isChosenName(trait.name, NEW_TRAIT_NAME) && hasValue((trait.playerDescription ?? '').trim());
+      return !!trait && isChosenName(trait.name, newTraitName()) && hasValue((trait.playerDescription ?? '').trim());
     },
     useExample: (api, world, items) => patchTrait(api, world, items, {
       name: TIDE_TOUCHED.name, playerDescription: TIDE_TOUCHED.playerDescription,

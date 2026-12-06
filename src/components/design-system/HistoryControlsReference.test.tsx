@@ -63,8 +63,7 @@ it('shows a long name and its field as their own parts', () => {
   const row = within(within(list(desktop())).getByRole('button', { name: `${MARA_LABEL}: Player-Facing Description` }));
   expect(row.getByText('Mara Featherstonehaugh of the Lantern Docks')).toBeInTheDocument();
   expect(row.getByText('Player-Facing Description')).toBeInTheDocument();
-  expect(row.getByText('Edit')).toBeInTheDocument();
-  expect(row.getByText('Entity')).toBeInTheDocument();
+  expect(row.getByText('Edit Entity')).toBeInTheDocument();
 });
 
 /** Counts each word of a row's visible text, the sr-only and Now markers left out. */
@@ -165,7 +164,7 @@ describe('the row tip', () => {
   /** The open tip's popup, found by the name it spells out in full. */
   const tip = async () => (await screen.findByText(MARA_NAME, { selector: '[data-step-tip] *' })).closest('[data-step-tip]') as HTMLElement;
 
-  it('opens on hover of a cut-off row with the whole name, the field, the verb and the type', async () => {
+  it('opens on hover of a cut-off row with the whole name, the field and the action', async () => {
     stubCutOff(MARA_NAME);
     renderReference();
     open(desktop());
@@ -173,8 +172,7 @@ describe('the row tip', () => {
 
     const popup = within(await tip());
     expect(popup.getByText('Player-Facing Description')).toBeInTheDocument();
-    expect(popup.getByText('Edit')).toBeInTheDocument();
-    expect(popup.getByText('Entity')).toBeInTheDocument();
+    expect(popup.getByText('Edit Entity')).toBeInTheDocument();
   });
 
   it('opens on keyboard focus of a cut-off row', async () => {

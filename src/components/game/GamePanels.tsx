@@ -101,7 +101,7 @@ import type { Entity, ItemInstance, PersonaRef, Stat, StatGroup, Trait } from '@
 import { gateStates } from '@/lib/traitGates';
 import { worldEntitiesOf } from '@/lib/persona';
 import type { TraitCascade } from './SetupTraitList';
-import { daypartAt, formatAbsolute, formatClock } from '@/lib/gameClock';
+import { absoluteLabel, clockLabel, daypartAt } from '@/lib/gameClock';
 import { clockWeatherText, hasWeather, isDaylight } from '@/lib/weather';
 import { skyWeatherIcon } from '@/components/weatherIcons';
 import { usePlayOpening } from '@/lib/usePlayOpening';
@@ -498,7 +498,7 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
               {logEntries.map((entry, index) => (
                 <p key={index} className={`mb-1${logKind(entry) === 'system' ? ' text-muted-foreground italic' : ''}`}>
                   {logKind(entry) === 'system' ? null : (
-                    <span className="text-muted-foreground">[{formatClock(entry.gameTime, calendar)}] </span>
+                    <span className="text-muted-foreground">[{clockLabel(entry.gameTime, calendar)}] </span>
                   )}
                   {entry.text}
                   {entry.repeat > 0 ? ` (${entry.repeat + 1})` : ''}
@@ -1755,10 +1755,10 @@ export const RightPanel = ({
       <CardContent className="flex flex-col h-full overflow-hidden p-4 sm:p-1">
       <div className="mb-4 sm:mb-1 flex-shrink-0 flex flex-col gap-2">
         {/* The daypart is what the prose is written around; the exact clock waits in the tip. */}
-        <Tip tip={showsWeather ? `${formatClock(gameTime, calendar)} · ${clockWeatherText(weather, !!displayLocation?.sheltered)}` : formatClock(gameTime, calendar)} labelsChild={false}>
+        <Tip tip={showsWeather ? `${clockLabel(gameTime, calendar)} · ${clockWeatherText(weather, !!displayLocation?.sheltered)}` : clockLabel(gameTime, calendar)} labelsChild={false}>
           <p tabIndex={0} className="self-center flex items-center gap-1.5 rounded-sm text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
             {showsWeather && React.createElement(skyWeatherIcon(weather, isDaylight(gameTime, calendar)), { className: 'h-4 w-4 shrink-0', 'aria-hidden': true })}
-            {formatAbsolute(gameTime, calendar)}
+            {absoluteLabel(gameTime, calendar)}
           </p>
         </Tip>
         <PersonaRow onChange={onPersonaChange} disabled={actionsBlocked} />

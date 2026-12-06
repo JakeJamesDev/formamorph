@@ -2,7 +2,9 @@
 // the binding migration. `avatarLook` composes them into the final morph map.
 
 import type { MorphBinding, Stat } from "@/types";
+import { i18n } from "@/i18n/instance";
 
+/* eslint-disable no-restricted-syntax -- stat and shape-key names in world and model files */
 /** The legacy v1.2 body stat → morph mapping the runtime used to hardcode (Stomach drives the Belly
  *  morph, Fatness the Fat morph, Breastsize the Breasts morph). Used by the import migration. */
 export const LEGACY_BODY_BINDINGS: Record<string, string[]> = {
@@ -18,6 +20,7 @@ export const MORPH_ALIAS_GROUPS: readonly (readonly string[])[] = [
   ["Thickness", "Weight", "Fat"],
   ["Bust", "Chest", "Breasts"],
 ];
+/* eslint-enable no-restricted-syntax */
 
 /**
  * Resolve a bound morph name against the names a model actually exposes: the exact name when present,
@@ -77,8 +80,8 @@ export function buildMorphGroups(sources: readonly MorphSource[]): MorphOptionGr
     if (options.length) groups.push({ heading, options });
   };
   for (const source of sources) {
-    add(`${source.heading} · Body Sliders`, source.morphs);
-    add(`${source.heading} · Head Features`, source.head ?? []);
+    add(i18n.t(($) => $.game.bodyMorphs.bodySliders, { model: source.heading }), source.morphs);
+    add(i18n.t(($) => $.game.bodyMorphs.headFeatures, { model: source.heading }), source.head ?? []);
   }
   return groups;
 }

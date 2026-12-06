@@ -15,7 +15,8 @@ import { useGameData } from '@/contexts/GameDataContext';
 import { addedEntries } from '@/lib/mediaGallery';
 import { isMediaRef, mediaEntry, urlFileName } from '@/lib/mediaList';
 import { placeSound, resolveSound, type SoundValue } from '@/lib/mediaSounds';
-import { isRemoteUrl, WEB_LINK_ERROR } from '@/lib/imageBytes';
+import { isRemoteUrl } from '@/lib/imageBytes';
+import { webLinkError } from '@/lib/imageSource';
 import { readMediaFile, SoundUpload, UrlCommitField } from '@/lib/UtilityComponents';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { cn } from '@/lib/utils';
@@ -67,7 +68,7 @@ export function MediaSoundSlot({ id, value, subject, onChange }: {
     const url = urlDraft.trim();
     if (!url) return;
     if (!isRemoteUrl(url)) {
-      setUrlError(WEB_LINK_ERROR);
+      setUrlError(webLinkError());
       return;
     }
     setUrlDraft('');

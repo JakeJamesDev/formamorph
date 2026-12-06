@@ -41,9 +41,11 @@ export interface LibrarySource<T extends LinkableContent = LinkableContent> {
  * Placeholders are here because the world resolved them when the copy arrived — a source's own ids mean
  * nothing in this world. Bringing a source's new references across is the Connect World References step.
  */
+/* eslint-disable no-restricted-syntax -- field names, not text */
 const WORLD_OWNED_FIELDS = [
   'id', 'link', 'groupId', 'order', 'traitPlacement', 'statPlacement', 'locations', 'placeholders', 'sharedPlaceholders', 'blueprints',
 ] as const;
+/* eslint-enable no-restricted-syntax */
 
 /** A world's location ids, for reading a source's routine mapped into that world (Q30). */
 export interface RoutinePlaces {

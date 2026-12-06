@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import type { ContentLink } from '@/types';
 
 /** What a world's copy is, where it follows a source at all. A copy with no record is an independent
@@ -5,10 +6,12 @@ import type { ContentLink } from '@/types';
 export type ContentLinkState = 'linked' | 'local-replacement';
 
 /** The words every surface uses for each state, so the row tip and the header label cannot drift. */
-export const CONTENT_LINK_LABELS: Record<ContentLinkState, string> = {
-  linked: 'Linked',
-  'local-replacement': 'Local replacement',
-};
+export function contentLinkLabel(state: ContentLinkState): string {
+  switch (state) {
+    case 'linked': return i18n.t(($) => $.game.contentLink.linked);
+    case 'local-replacement': return i18n.t(($) => $.game.contentLink.localReplacement);
+  }
+}
 
 /** One field of a record a hand-edited or later-version world may have written as anything at all. Shared
  *  by every reader of a link record, so a blank and a number mean the same absence everywhere. */
@@ -31,14 +34,14 @@ export function contentLinkState(link: ContentLink | undefined | null): ContentL
 }
 
 /** What a link made in this editing session reads as until the world save commits it. */
-export const PENDING_LINK_LABEL = 'Link pending save';
+export const pendingLinkLabel = (): string => i18n.t(($) => $.game.contentLink.pendingSave);
 
 /** The state alone, for the row marker's accessible name. `pending` holds the library ids linked this session
  *  and not yet saved with the world. Null for an independent copy. */
 export function contentLinkStateLabel(link: ContentLink | undefined | null, pending: readonly string[] = []): string | null {
   const state = contentLinkState(link);
   if (!state) return null;
-  return link?.libraryId && pending.includes(link.libraryId) ? PENDING_LINK_LABEL : CONTENT_LINK_LABELS[state];
+  return link?.libraryId && pending.includes(link.libraryId) ? pendingLinkLabel() : contentLinkLabel(state);
 }
 
 /** The state and the source on one line, for the footer button's tip and the row marker: "Linked · Sedge".
