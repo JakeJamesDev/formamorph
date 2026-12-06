@@ -157,7 +157,7 @@ A good test here checks what a player or a caller can observe: which season a da
 
 ## Further Notes
 
-- **Prototype:** branch `prototype/seasonal-menu`, last commit `f6dc4eb38`, worktree `.claude/worktrees/prototype-seasonal-menu`. Launch entry `prototype-seasonal-menu`, then `http://localhost:5352/#dev?view=mainMenu`. The pink bar changes theme, mode, motion and date.
+- **Prototype:** removed on 2026-12-06 after the close, on the user's request. It was branch `prototype/seasonal-menu`, last commit `f6dc4eb38`, never pushed. The commit stays in the local repository only until git prunes it.
 - **Question it settled:** what a seasonal layer over the color theme should look like. Three rounds. Round 1 picked the treeline over cast shadows and a still-only scene. Round 2 compared four light placements. Round 3 is the pick: feature tree plus top garland, with presents seated in the drift.
 - **Checked in the prototype:** static frames at 1440×900 in dark graphite, dark purple and dark forest, and round 1 in light graphite.
 - **Not checked:** light mode for the final scene, the motion itself, a narrow screen, and the cost on a slow device. The build must check these.
