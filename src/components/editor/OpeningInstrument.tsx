@@ -8,6 +8,10 @@
  * reaches the world.
  */
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { i18n } from '@/i18n/instance';
+import { formatList } from '@/i18n/formatLocale';
 import { AlertTriangle, ChevronDown, ChevronRight, Dices, Pin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -24,12 +28,15 @@ import { targetAttribute } from '@/lib/surface/surfaceTargets';
 import type {
   OpeningData, OpeningPoolRow, OpeningRollGroup, OpeningStat, OpeningTrait,
 } from '@/lib/testBench/opening';
-import { formatNumber } from '@/i18n/formatLocale';
-
-const tokenLabel = (tokens: number) => `~${formatNumber(tokens)}`;
 
 /** The ⓘ behind First Prompt. */
-export const FIRST_PROMPT_INFO = 'Shows turn one as the default prompts and settings build it. Custom prompt presets and this world’s **Custom Prompts** aren’t read here.';
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its panel; a reload costs nothing here
+export const firstPromptInfo = (): string => i18n.t(($) => $.editor.openingInstrument.firstPromptInfo);
+
+/** The two halves of the first prompt, by the id that tracks which is open. */
+type PromptBlockId = 'system' | 'user';
+const systemBlock: PromptBlockId = 'system';
+const userBlock: PromptBlockId = 'user';
 
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
@@ -39,6 +46,7 @@ const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
  * row itself is keyed on the settled numbers, so a world edit or PC change resets it to the real start.
  */
 const StatRow = ({ stat }: { stat: OpeningStat }) => {
+  const { t } = useTranslation('editor');
   const [value, setValue] = useState(stat.value);
   const scrubbed = value !== stat.value;
   const band = activeDescriptor(stat, value);
@@ -48,10 +56,14 @@ const StatRow = ({ stat }: { stat: OpeningStat }) => {
       <div className="flex items-baseline gap-1.5">
         <span className="min-w-0 flex-grow truncate text-label">{stat.name}</span>
         {stat.traitShift !== 0 && (
-          <Meta className="shrink-0">{signed(stat.traitShift)} from traits</Meta>
+          <Meta className="shrink-0">
+            {t(($) => $.editor.openingInstrument.fromTraits, { shift: signed(stat.traitShift) })}
+          </Meta>
         )}
         <Meta className="shrink-0">
-          Min {stat.min} · Regen {stat.regen === 0 ? 0 : signed(stat.regen)}
+          {t(($) => $.editor.openingInstrument.minRegen, {
+            min: stat.min, regen: stat.regen === 0 ? '0' : signed(stat.regen),
+          })}
         </Meta>
         <span className={cn('shrink-0 text-meta', scrubbed ? 'text-muted-foreground' : 'font-medium')}>
           {statValueLabel(stat, value)}
@@ -64,7 +76,7 @@ const StatRow = ({ stat }: { stat: OpeningStat }) => {
           max={stat.max}
           step={1}
           onValueChange={([next]) => setValue(next)}
-          aria-label={`Scrub ${stat.name}`}
+          aria-label={t(($) => $.editor.openingInstrument.scrub, { name: stat.name })}
           className="min-w-0 flex-grow"
         />
         <span
@@ -73,13 +85,15 @@ const StatRow = ({ stat }: { stat: OpeningStat }) => {
             gap ? 'text-warning' : 'text-muted-foreground',
           )}
         >
-          {band ? band.description : stat.descriptors.length > 0 ? 'no status' : '—'}
+          {band
+            ? band.description
+            : stat.descriptors.length > 0 ? t(($) => $.editor.openingInstrument.noStatus) : '—'}
         </span>
       </div>
       {stat.uncovered && (
         <p className="mt-0.5 flex items-start gap-1 text-meta text-warning">
           <AlertTriangle className="mt-px h-3 w-3 shrink-0" aria-hidden />
-          Starts above every descriptor band. The AI is told no status until the value drops.
+          {t(($) => $.editor.openingInstrument.startsAbove)}
         </p>
       )}
     </div>
@@ -88,10 +102,12 @@ const StatRow = ({ stat }: { stat: OpeningStat }) => {
 
 /** One owner's stat rows, each keyed on its settled numbers so a world edit resets its slider, and the
  *  stats its traits leave off. */
-const StatList = ({ stats, disabled }: { stats: OpeningStat[]; disabled: string[] }) => (
+const StatList = ({ stats, disabled }: { stats: OpeningStat[]; disabled: string[] }) => {
+  const { t } = useTranslation('editor');
+  return (
   <>
     {stats.length === 0 ? (
-      <Meta as="p">No stat is on at game start</Meta>
+      <Meta as="p">{t(($) => $.editor.openingInstrument.noStats)}</Meta>
     ) : (
       <div className="space-y-1">
         {stats.map((stat) => (
@@ -100,25 +116,33 @@ const StatList = ({ stats, disabled }: { stats: OpeningStat[]; disabled: string[
       </div>
     )}
     {disabled.length > 0 && (
-      <Meta as="p">Off at game start: {disabled.join(', ')}</Meta>
+      <Meta as="p">{t(($) => $.editor.openingInstrument.offAtStart, { stats: formatList(disabled, 'unit') })}</Meta>
     )}
   </>
-);
+  );
+};
 
 /** One trait that applies at game start, with its pins under it. */
-const TraitRow = ({ trait }: { trait: OpeningTrait }) => (
+const TraitRow = ({ trait }: { trait: OpeningTrait }) => {
+  const { t } = useTranslation('editor');
+  return (
   <div className="rounded-md border p-1.5">
     <span className="block min-w-0 truncate text-label">{trait.name}</span>
     {trait.pins.length > 0 && (
       <Meta as="p" className="mt-0.5">
-        {trait.pins.map((pin) => `Pins ${pin.placeholder} to “${pin.value}”`).join(' · ')}
+        {trait.pins
+          .map((pin) => t(($) => $.editor.openingInstrument.pin, { placeholder: pin.placeholder, value: pin.value }))
+          .join(' · ')}
       </Meta>
     )}
   </div>
-);
+  );
+};
 
 /** One wildcard's fresh-game draw: what came up, every value's true odds, and the repeat risk. */
-const RollRow = ({ group }: { group: OpeningRollGroup }) => (
+const RollRow = ({ group }: { group: OpeningRollGroup }) => {
+  const { t } = useTranslation('editor');
+  return (
   <div className="rounded-md border p-1.5">
     <div className="flex items-baseline gap-1.5">
       <span className="min-w-0 flex-grow truncate text-label">{group.name}</span>
@@ -149,15 +173,18 @@ const RollRow = ({ group }: { group: OpeningRollGroup }) => (
           {` ${Math.round(c.chance)}%`}
         </span>
       ))}
-      {group.uniqueValues.length > 1 && ` · ${group.uniqueValues.length} unique draws`}
+      {group.uniqueValues.length > 1 && (
+        <>{' · '}{t(($) => $.editor.openingInstrument.uniqueDraws, { count: group.uniqueValues.length })}</>
+      )}
     </Meta>
     {group.collisionChance != null && (
       <p className="text-meta text-warning">
-        ~{Math.round(group.collisionChance)}% chance that two unique draws match
+        {t(($) => $.editor.openingInstrument.collision, { chance: Math.round(group.collisionChance) })}
       </p>
     )}
   </div>
-);
+  );
+};
 
 /** One half of the first prompt, its text a click away — the AI Context block idiom. */
 const PromptBlock = ({ label, text, open, onToggle }: {
@@ -165,7 +192,9 @@ const PromptBlock = ({ label, text, open, onToggle }: {
   text: string;
   open: boolean;
   onToggle: () => void;
-}) => (
+}) => {
+  const { t } = useTranslation('editor');
+  return (
   <div className="rounded-md border p-1.5">
     <button
       type="button"
@@ -178,7 +207,7 @@ const PromptBlock = ({ label, text, open, onToggle }: {
         : <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" aria-hidden />}
       <span className="min-w-0 flex-grow truncate text-label">{label}</span>
       <Meta className="shrink-0">
-        {tokenLabel(estimateTokens(text.length))} tokens
+        {t(($) => $.editor.openingInstrument.tokens, { tokens: estimateTokens(text.length) })}
       </Meta>
     </button>
     {open && (
@@ -187,12 +216,20 @@ const PromptBlock = ({ label, text, open, onToggle }: {
       </pre>
     )}
   </div>
-);
+  );
+};
 
-const KIND_LABEL: Record<OpeningPoolRow['kind'], string> = { action: 'Player Action', narration: 'Narration' };
+function kindLabel(t: TFunction<'editor'>, kind: OpeningPoolRow['kind']): string {
+  switch (kind) {
+    case 'action': return t(($) => $.editor.openingInstrument.kind.action);
+    case 'narration': return t(($) => $.editor.openingInstrument.kind.narration);
+  }
+}
 
 /** One drawable opening: its owner, kind, text and chance. Selecting it shows what it sends on turn one. */
-const PoolRow = ({ row, selected, onSelect }: { row: OpeningPoolRow; selected: boolean; onSelect: () => void }) => (
+const PoolRow = ({ row, selected, onSelect }: { row: OpeningPoolRow; selected: boolean; onSelect: () => void }) => {
+  const { t } = useTranslation('editor');
+  return (
   <button
     type="button"
     onClick={onSelect}
@@ -203,21 +240,27 @@ const PoolRow = ({ row, selected, onSelect }: { row: OpeningPoolRow; selected: b
     )}
   >
     <Meta className="shrink-0 rounded bg-muted px-1">
-      {row.ownerName ?? row.locationName ?? 'This World'}
+      {row.ownerName ?? row.locationName ?? t(($) => $.editor.openingInstrument.thisWorld)}
     </Meta>
-    <Meta className="shrink-0">{row.self ? `${KIND_LABEL[row.kind]} (Self)` : KIND_LABEL[row.kind]}</Meta>
+    <Meta className="shrink-0">
+      {row.self
+        ? t(($) => $.editor.openingInstrument.self, { kind: kindLabel(t, row.kind) })
+        : kindLabel(t, row.kind)}
+    </Meta>
     <span className="min-w-0 flex-grow truncate text-label">{row.text}</span>
     <span className="shrink-0 text-meta font-medium">{Math.round(row.chance)}%</span>
   </button>
-);
+  );
+};
 
 export interface OpeningInstrumentProps extends OpeningProps {
   data: OpeningData;
 }
 
 export function OpeningInstrument({ data, onReroll, onStartChange, onOpeningChange }: OpeningInstrumentProps) {
-  const [openBlocks, setOpenBlocks] = useState<Set<string>>(new Set());
-  const toggle = (id: string) => setOpenBlocks((current) => {
+  const { t } = useTranslation('editor');
+  const [openBlocks, setOpenBlocks] = useState<Set<PromptBlockId>>(new Set());
+  const toggle = (id: PromptBlockId) => setOpenBlocks((current) => {
     const next = new Set(current);
     if (!next.delete(id)) next.add(id);
     return next;
@@ -227,22 +270,29 @@ export function OpeningInstrument({ data, onReroll, onStartChange, onOpeningChan
 
   if (!data.location) {
     return (
-      <Meta as="p">This world has no locations, so a new game has nowhere to start</Meta>
+      <Meta as="p">{t(($) => $.editor.openingInstrument.noLocations)}</Meta>
     );
   }
+
+  const persona = data.personaName;
+  const tokens = data.totalTokens;
+  const turnOne = persona
+    ? narrated
+      ? t(($) => $.editor.openingInstrument.turnOneAsNarrated, { persona })
+      : t(($) => $.editor.openingInstrument.turnOneAsTokens, { persona, tokens })
+    : narrated
+      ? t(($) => $.editor.openingInstrument.turnOneNoPersonaNarrated)
+      : t(($) => $.editor.openingInstrument.turnOneNoPersonaTokens, { tokens });
 
   return (
     <ScrollArea landingRoom className="h-full">
       <div className="space-y-2 pr-2">
         <div className="rounded-md border bg-muted/30 p-2">
-          <p className="text-label font-medium">
-            {data.personaName ? `Turn one as ${data.personaName}` : 'Turn one with no persona'}
-            {narrated ? ', opening on a written page one' : ` ≈ ${tokenLabel(data.totalTokens)} tokens`}
-          </p>
+          <p className="text-label font-medium">{turnOne}</p>
           {data.starts.length > 1 ? (
             <div className="mt-1 flex items-center gap-2">
               <Select value={data.location.id} onValueChange={onStartChange}>
-                <SelectTrigger className="h-6 w-auto min-w-0 max-w-[50%] px-2 text-meta" aria-label="Starting Location">
+                <SelectTrigger className="h-6 w-auto min-w-0 max-w-[50%] px-2 text-meta" aria-label={t(($) => $.editor.openingInstrument.startingLocation)}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -252,17 +302,20 @@ export function OpeningInstrument({ data, onReroll, onStartChange, onOpeningChan
                 </SelectContent>
               </Select>
               <Meta as="p" className="min-w-0 truncate">
-                One of {data.startPool} starting locations, picked at random in a new game
+                {t(($) => $.editor.openingInstrument.oneOfStarts, { count: data.startPool })}
               </Meta>
             </div>
           ) : (
-            <Meta as="p">Starts at {data.locationName}</Meta>
+            <Meta as="p">{t(($) => $.editor.openingInstrument.startsAt, { location: data.locationName })}</Meta>
           )}
         </div>
 
-        <InstrumentHeading label="Opening Pool" note={`what a new game at ${data.locationName} draws from`} />
+        <InstrumentHeading
+          label={t(($) => $.editor.openingInstrument.openingPool)}
+          note={t(($) => $.editor.openingInstrument.poolNote, { location: data.locationName })}
+        />
         {data.pool.length === 0 ? (
-          <Meta as="p">No opening here can be drawn, so the game starts with the default opening</Meta>
+          <Meta as="p">{t(($) => $.editor.openingInstrument.noPool)}</Meta>
         ) : (
           <div className="space-y-1">
             {data.pool.map((row) => (
@@ -277,20 +330,23 @@ export function OpeningInstrument({ data, onReroll, onStartChange, onOpeningChan
         )}
 
         <InstrumentHeading
-          label="Stats at Game Start"
-          note="drag a slider to test the bands without editing the world"
+          label={t(($) => $.editor.openingInstrument.statsAtStart)}
+          note={t(($) => $.editor.openingInstrument.statsNote)}
         />
         <StatList stats={data.stats} disabled={data.disabledStats} />
         {data.entityStats.map((entity) => (
           <div key={entity.id} className="space-y-1">
-            <InstrumentHeading label={entity.name} note="its own stats at game start" />
+            <InstrumentHeading label={entity.name} note={t(($) => $.editor.openingInstrument.entityStatsNote)} />
             <StatList stats={entity.stats} disabled={entity.disabledStats} />
           </div>
         ))}
 
-        <InstrumentHeading label="Active Traits" note="the defaults" />
+        <InstrumentHeading
+          label={t(($) => $.editor.openingInstrument.activeTraits)}
+          note={t(($) => $.editor.openingInstrument.defaults)}
+        />
         {data.traits.length === 0 ? (
-          <Meta as="p">No traits are active at game start</Meta>
+          <Meta as="p">{t(($) => $.editor.openingInstrument.noTraits)}</Meta>
         ) : (
           <div className="space-y-1">
             {data.traits.map((trait) => <TraitRow key={trait.id} trait={trait} />)}
@@ -299,19 +355,19 @@ export function OpeningInstrument({ data, onReroll, onStartChange, onOpeningChan
 
         {/* The row stays when no roll is open to a reroll, so it is the landing for the Reroll button. */}
         <div className="flex items-baseline gap-2 pt-1" {...targetAttribute('worldEditorBench.opening', 'placeholder-rolls')}>
-          <p className="text-meta font-medium">Placeholder Rolls</p>
+          <p className="text-meta font-medium">{t(($) => $.editor.openingInstrument.placeholderRolls)}</p>
           <Meta as="p" className="min-w-0 flex-grow truncate">
-            what this new game drew
+            {t(($) => $.editor.openingInstrument.drew)}
           </Meta>
           {data.rolls.some((group) => group.pinnedValue == null) && (
             <Button variant="outline" size="sm" className="h-6 shrink-0 px-2 text-meta" onClick={onReroll}>
               <Dices className="mr-1 h-3 w-3" aria-hidden />
-              Reroll
+              {t(($) => $.editor.openingInstrument.reroll)}
             </Button>
           )}
         </div>
         {data.rolls.length === 0 ? (
-          <Meta as="p">This world has no Wildcard chips, so nothing rolls</Meta>
+          <Meta as="p">{t(($) => $.editor.openingInstrument.noRolls)}</Meta>
         ) : (
           <div className="space-y-1">
             {data.rolls.map((group) => <RollRow key={group.placeholderId} group={group} />)}
@@ -320,27 +376,33 @@ export function OpeningInstrument({ data, onReroll, onStartChange, onOpeningChan
 
         {narrated ? (
           <>
-            <InstrumentHeading label="Page One" note="shown as written" />
+            <InstrumentHeading
+              label={t(($) => $.editor.openingInstrument.pageOne)}
+              note={t(($) => $.editor.openingInstrument.asWritten)}
+            />
             <pre className="max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md border bg-muted/30 p-2 text-meta leading-relaxed">
               {data.opening.text}
             </pre>
-            <Meta as="p">The Opening Narration is page one, so turn one sends no narration request</Meta>
+            <Meta as="p">{t(($) => $.editor.openingInstrument.pageOneNote)}</Meta>
           </>
         ) : (
           <>
-            <InstrumentHeading label="First Prompt" info={FIRST_PROMPT_INFO} />
+            <InstrumentHeading
+              label={t(($) => $.editor.openingInstrument.firstPrompt)}
+              info={t(($) => $.editor.openingInstrument.firstPromptInfo)}
+            />
             <div className="space-y-1">
               <PromptBlock
-                label="System Prompt"
+                label={t(($) => $.editor.openingInstrument.systemPrompt)}
                 text={data.system}
-                open={openBlocks.has('system')}
-                onToggle={() => toggle('system')}
+                open={openBlocks.has(systemBlock)}
+                onToggle={() => toggle(systemBlock)}
               />
               <PromptBlock
-                label="Opening User Turn"
+                label={t(($) => $.editor.openingInstrument.openingUserTurn)}
                 text={data.user}
-                open={openBlocks.has('user')}
-                onToggle={() => toggle('user')}
+                open={openBlocks.has(userBlock)}
+                onToggle={() => toggle(userBlock)}
               />
             </div>
           </>

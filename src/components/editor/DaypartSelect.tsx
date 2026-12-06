@@ -3,6 +3,7 @@ import { DAYPARTS, isDaypart } from '@/lib/gameClock';
 import { DAYPART_LABELS } from '@/lib/routineTime';
 import type { Daypart } from '@/types';
 
+// eslint-disable-next-line no-restricted-syntax -- the Select's value id for no daypart, not text
 const UNSET = 'unset';
 
 /** A daypart picker with one extra choice for "none": `unsetLabel` names what an empty value means. */

@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { fieldFrame } from '@/lib/historyField';
 import type { StatRow, StatRowSide } from '@/lib/traitTree';
 import type { Stat } from '@/types';
 
 /** The picker value of a global stat on an owner's trait, kept apart from an own stat with the same id. */
+// eslint-disable-next-line no-restricted-syntax -- Select value prefix, not text
 const GLOBAL_ITEM = 'global:';
 
 /** A stat row's picker value: its Global item when it moves a global stat on an owner. */
@@ -56,10 +58,11 @@ export function StatRowSelect<R extends StatRow>({ row, onPick, choices, label, 
   frame: ReturnType<typeof fieldFrame>;
   ariaLabel?: string;
 }) {
+  const { t } = useTranslation('editor');
   return (
     <Select value={pickerValue(row, side)} onValueChange={(value) => onPick(pickedRow(row, value))} disabled={disabled}>
       <SelectTrigger {...frame} {...(ariaLabel ? { 'aria-label': ariaLabel } : {})}>
-        <SelectValue placeholder="Select stat" />
+        <SelectValue placeholder={t(($) => $.editor.statRowsEditor.selectStat)} />
       </SelectTrigger>
       <SelectContent>
         <StatOptions choices={choices} label={label} />

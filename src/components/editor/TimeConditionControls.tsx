@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { DAYPARTS, daypartSet, isDaypart } from '@/lib/gameClock';
 import { DAYPART_LABELS as LABELS } from '@/lib/routineTime';
@@ -13,13 +14,14 @@ export function TimeConditionControls({ requirement, accepts, onChange }: {
   accepts: (next: TimeRequirement) => boolean;
   onChange: (next: TimeRequirement) => void;
 }) {
+  const { t } = useTranslation('editor');
   const on = daypartSet(requirement.dayparts);
   const toggled = (part: Daypart): TimeRequirement =>
     ({ kind: 'time', dayparts: daypartSet(on.includes(part) ? on.filter((d) => d !== part) : [...on, part]), ...notFlag(requirement.not) });
   return (
     <ToggleGroup
       type="multiple"
-      aria-label="Time of day"
+      aria-label={t(($) => $.editor.timeConditionControls.label)}
       value={on}
       onValueChange={(v) => {
         onChange({ kind: 'time', dayparts: daypartSet(v.filter(isDaypart)), ...notFlag(requirement.not) });

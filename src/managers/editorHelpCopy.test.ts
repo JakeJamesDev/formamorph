@@ -20,10 +20,10 @@ import { KIND_INFO, SHARED_ROW_INFO } from './PlaceholderManager';
 import { OWNER_PLACEHOLDERS_INFO } from './PlaceholderOwnerPanel';
 import { AVAILABILITY_INFO, STAT_COLORS_INFO, STAT_SLIDERS_INFO } from './StatManager';
 import { OWNED_BY_INFO } from './TraitManager';
-import { PUBLISH_SIZE_INFO } from '@/components/editor/IssuesInstrument';
-import { ENTITY_ENABLED_INFO, LOCATION_ENABLED_INFO, LOCATION_UNLOCKED_INFO } from '@/components/editor/HostGateField';
-import { DISTANCE_INFO } from '@/components/editor/ConnectionFields';
-import { VISIBILITY_RULE_INFO } from '@/components/editor/ImageRuleCog';
+import { publishSizeInfo } from '@/components/editor/IssuesInstrument';
+import { entityEnabledInfo, locationEnabledInfo, locationUnlockedInfo } from '@/components/editor/HostGateField';
+import { distanceInfo } from '@/components/editor/ConnectionFields';
+import { visibilityRuleInfo } from '@/components/editor/ImageRuleCog';
 import { EQUIP_REQUIREMENTS_INFO } from './ItemRequirementsField';
 import { CAN_ALSO_GO_INFO, PLACEMENT_INFO, ROUTINE_REQUIRES_INFO, START_LOCATIONS_INFO } from './routine/RoutineTab';
 import { DEFAULT_TIME_INFO, ENTITY_OPENINGS_INFO, LOCATION_OPENINGS_INFO, WORLD_OPENINGS_INFO } from './OpeningsPanel';
@@ -32,10 +32,10 @@ import { TOOLS_INFO } from './useWorldToolsAdapter';
 import { START_PERSONA_INFO } from './WorldOverviewManager';
 import { DEFAULT_WEATHER_INFO, WEATHER_INFO } from './WorldWeatherFields';
 import { BLEND_INFO, LAYER_TRANSITION_COPY } from './LayeredImageParts';
-import { STAT_PREVIEW_INFO } from '@/components/editor/AppearancePreviewDialog';
-import { DESTINATIONS_INFO, TURN_TOKENS_INFO } from '@/components/editor/AiContextInstrument';
-import { ENTITIES_PRESENT_INFO } from '@/components/editor/TriggersInstrument';
-import { FIRST_PROMPT_INFO } from '@/components/editor/OpeningInstrument';
+import { statPreviewInfo } from '@/components/editor/AppearancePreviewDialog';
+import { destinationsInfo, turnTokensInfo } from '@/components/editor/AiContextInstrument';
+import { entitiesPresentInfo } from '@/components/editor/TriggersInstrument';
+import { firstPromptInfo } from '@/components/editor/OpeningInstrument';
 import { scriptSlotsInfo, toolSlotsInfo } from '@/components/modals/StatCodeTemplateDialog';
 import { AI_DESCRIPTION_INFO, PLAYER_DESCRIPTION_INFO, README_INFO, WORLD_PROMPT_INFO } from './WorldDetailsManager';
 
@@ -77,14 +77,14 @@ const TIPS: Record<string, string> = {
   'Start Locations': START_LOCATIONS_INFO,
   'Known Here': KNOWN_HERE_INFO,
   Sheltered: SHELTERED_INFO,
-  Distance: DISTANCE_INFO,
+  Distance: distanceInfo(),
   'Automatic Links': AUTOMATIC_LINKS_INFO,
-  'Publish Size': PUBLISH_SIZE_INFO,
-  'Entity Enabled': ENTITY_ENABLED_INFO,
-  'Location Enabled': LOCATION_ENABLED_INFO,
-  'Location Unlocked': LOCATION_UNLOCKED_INFO,
+  'Publish Size': publishSizeInfo(),
+  'Entity Enabled': entityEnabledInfo(),
+  'Location Enabled': locationEnabledInfo(),
+  'Location Unlocked': locationUnlockedInfo(),
   'Locked Text': LOCKED_TEXT_INFO,
-  'Visibility Rule': VISIBILITY_RULE_INFO,
+  'Visibility Rule': visibilityRuleInfo(),
   'Routine Requires': ROUTINE_REQUIRES_INFO,
   'Equip Requirements': EQUIP_REQUIREMENTS_INFO,
   'Player-Facing Description': PLAYER_DESCRIPTION_INFO,
@@ -101,11 +101,11 @@ const TIPS: Record<string, string> = {
   Squash: LAYER_TRANSITION_COPY.jelly.squash.hint,
   Overshoot: LAYER_TRANSITION_COPY.jelly.overshoot.hint,
   'Settle Count': LAYER_TRANSITION_COPY.jelly.settle.hint,
-  'Stat Preview': STAT_PREVIEW_INFO,
-  'Turn Tokens': TURN_TOKENS_INFO,
-  Destinations: DESTINATIONS_INFO,
-  'Entities Present': ENTITIES_PRESENT_INFO,
-  'First Prompt': FIRST_PROMPT_INFO,
+  'Stat Preview': statPreviewInfo(),
+  'Turn Tokens': turnTokensInfo(),
+  Destinations: destinationsInfo(),
+  'Entities Present': entitiesPresentInfo(),
+  'First Prompt': firstPromptInfo(),
   'Script Template Slots': scriptSlotsInfo(),
   'Tool Template Slots': toolSlotsInfo(),
   Tools: TOOLS_INFO,

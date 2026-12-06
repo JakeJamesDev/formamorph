@@ -1,4 +1,5 @@
 import { forwardRef, useState, type ComponentProps } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CheckIcon, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandGroup, CommandItem, CommandList } from '@/components/ui/command';
@@ -20,18 +21,21 @@ const Check = ({ selected }: { selected: boolean }) => (
   </span>
 );
 
-const OpeningTrigger = forwardRef<HTMLButtonElement, { text: string } & ComponentProps<'button'>>(({ text, ...props }, ref) => (
-  <button
-    ref={ref}
-    {...props}
-    type="button"
-    aria-label={`Openings: ${text}`}
-    className="inline-flex min-w-0 items-center gap-1 rounded-sm px-1 text-label hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-  >
-    <span className="min-w-0 truncate">Opening {text}</span>
-    <ChevronDown className="h-3 w-3 shrink-0 opacity-60" aria-hidden />
-  </button>
-));
+const OpeningTrigger = forwardRef<HTMLButtonElement, { text: string } & ComponentProps<'button'>>(({ text, ...props }, ref) => {
+  const { t } = useTranslation('editor');
+  return (
+    <button
+      ref={ref}
+      {...props}
+      type="button"
+      aria-label={t(($) => $.editor.openingConditionControls.triggerLabel, { names: text })}
+      className="inline-flex min-w-0 items-center gap-1 rounded-sm px-1 text-label hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+    >
+      <span className="min-w-0 truncate">{t(($) => $.editor.openingConditionControls.trigger, { names: text })}</span>
+      <ChevronDown className="h-3 w-3 shrink-0 opacity-60" aria-hidden />
+    </button>
+  );
+});
 OpeningTrigger.displayName = 'OpeningTrigger';
 
 /**
@@ -46,6 +50,7 @@ export function OpeningConditionControls({ requirement, groups, accepts, onChang
   accepts: (next: OpeningRequirement) => boolean;
   onChange: (next: OpeningRequirement) => void;
 }) {
+  const { t } = useTranslation('editor');
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState<number | null>(null);
   const all = groups.flatMap((g) => g.options);
@@ -87,7 +92,7 @@ export function OpeningConditionControls({ requirement, groups, accepts, onChang
       <CommandGroup>
         <CommandItem value="select-all" aria-checked={done} disabled={!accepts(next)} onSelect={() => onChange(next)} className="cursor-pointer">
           <Check selected={done} />
-          Select All
+          {t(($) => $.editor.openingConditionControls.selectAll)}
         </CommandItem>
       </CommandGroup>
     );
@@ -98,7 +103,7 @@ export function OpeningConditionControls({ requirement, groups, accepts, onChang
     <Popover open={open} onOpenChange={close} modal>
       <PopoverTrigger asChild pressOpen><OpeningTrigger text={openingNames(requirement, openingLabelMap(groups))} /></PopoverTrigger>
       <PopoverContent align="start" className="w-auto min-w-56 max-w-80 p-0">
-        <Command label="Openings" key={page ?? 'all'}>
+        <Command label={t(($) => $.editor.openingConditionControls.openings)} key={page ?? 'all'}>
           {shown && (
             <button
               type="button"
@@ -131,7 +136,9 @@ export function OpeningConditionControls({ requirement, groups, accepts, onChang
                       <CommandItem key={`${at}:${group.label}`} value={`owner:${at}`} onSelect={() => setPage(at)} className="cursor-pointer justify-between">
                         <span className="truncate">{group.label}</span>
                         <span className="flex shrink-0 items-center gap-1 text-meta text-muted-foreground">
-                          {picked ? `${picked} of ${group.options.length}` : group.options.length}
+                          {picked
+                            ? t(($) => $.editor.openingConditionControls.pickedOf, { picked, total: group.options.length })
+                            : group.options.length}
                           <ChevronRight className="h-3.5 w-3.5" aria-hidden />
                         </span>
                       </CommandItem>

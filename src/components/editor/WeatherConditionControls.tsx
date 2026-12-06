@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { WEATHER_LABELS, isWeatherKind, weatherKindSet } from '@/lib/weather';
 import { notFlag } from '@/lib/requirementRows';
@@ -13,13 +14,14 @@ export function WeatherConditionControls({ requirement, kinds, accepts, onChange
   accepts: (next: WeatherRequirement) => boolean;
   onChange: (next: WeatherRequirement) => void;
 }) {
+  const { t } = useTranslation('editor');
   const on = weatherKindSet(requirement.kinds);
   const toggled = (kind: WeatherKind): WeatherRequirement =>
     ({ kind: 'weather', kinds: weatherKindSet(on.includes(kind) ? on.filter((k) => k !== kind) : [...on, kind]), ...notFlag(requirement.not) });
   return (
     <ToggleGroup
       type="multiple"
-      aria-label="Weather"
+      aria-label={t(($) => $.editor.weatherConditionControls.label)}
       value={on}
       onValueChange={(v) => {
         onChange({ kind: 'weather', kinds: weatherKindSet(v.filter(isWeatherKind)), ...notFlag(requirement.not) });

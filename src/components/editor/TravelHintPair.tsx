@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, Unlink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -34,8 +35,6 @@ interface LinkRecord {
   held?: string;
 }
 
-const COPIES = 'Copies the first Travel Hint';
-
 /**
  * A Connection's Travel Hint boxes, first leg on top, with a vertical link toggle beside a two-way pair.
  * Linked, the first box writes both legs and the second box shows its text read-only.
@@ -51,6 +50,7 @@ export function TravelHintPair({ connection, legs, idPrefix, onChange, focus, pl
   onChange: (next: Connection, typedLeg?: LegKey) => void;
   focus?: TravelHintFocus | null;
 }) {
+  const { t } = useTranslation('editor');
   const [records, setRecords] = useState<Record<string, LinkRecord>>({});
   const boxes = useRef<Partial<Record<LegKey, ChipFocusHandle | null>>>({});
 
@@ -91,6 +91,7 @@ export function TravelHintPair({ connection, legs, idPrefix, onChange, focus, pl
         {legs.map(({ key, label, name }) => {
           const copy = linked && key === second?.key;
           return (
+            // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
             <div key={key} className="space-y-1" {...fieldFrame('connections', connection.id, key)}>
               <Label className="flex h-4 items-center gap-1" onClick={() => boxes.current[key]?.focus()}>{label}</Label>
               <PlaceholderNameField
@@ -101,20 +102,20 @@ export function TravelHintPair({ connection, legs, idPrefix, onChange, focus, pl
                 ariaDescribedBy={copy ? describedBy : undefined}
                 className={cn(copy && 'bg-muted text-muted-foreground')}
                 onChange={(text) => editHint(key, text)}
-                placeholder="Travel Hint, e.g. through the shimmering portal"
+                placeholder={t(($) => $.editor.travelHintPair.placeholder)}
                 ariaLabel={name}
               />
             </div>
           );
         })}
-        {linked && <span id={describedBy} className="sr-only">{COPIES}</span>}
+        {linked && <span id={describedBy} className="sr-only">{t(($) => $.editor.travelHintPair.copies)}</span>}
       </div>
       {second && (
-        <Tip tip={linked ? 'Unlink Travel Hints' : 'Link Travel Hints'}>
+        <Tip tip={linked ? t(($) => $.editor.travelHintPair.unlinkTravelHints) : t(($) => $.editor.travelHintPair.linkTravelHints)}>
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Link Travel Hints"
+            aria-label={t(($) => $.editor.travelHintPair.linkTravelHints)}
             aria-pressed={linked}
             // The top margin is the first label's fixed height plus its gap, so the button spans only the boxes.
             className={cn('mt-5 h-auto w-7 shrink-0 self-stretch',linked ? 'text-primary' : 'text-muted-foreground')}

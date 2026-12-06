@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef, type MutableRefObject, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useRequestKey } from '@/lib/surface/useRequestKey';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useWorldHistoryMoves } from '@/contexts/worldRecorder';
@@ -155,10 +156,11 @@ import { useHelpWorldSource, useWorldIndexWarmup } from '@/lib/formaquestion/hel
 import type { WorldSource } from '@/lib/formaquestion/helpWorldSource';
 
 // The editor also shows the authoring tours and the play panels, so it waits for their text too.
-const EDITOR_NAMESPACES: readonly LazyNamespace[] = ['editor', 'help', 'play'];
+const editorNamespaces: readonly LazyNamespace[] = ['editor', 'help', 'play'];
 
 /** The Take Me There mark for a tab's search and add row. The registry says which tabs have one; Overview has no list. */
 function listToolbarTarget(tab: string): TargetAttribute | undefined {
+  // eslint-disable-next-line i18next/no-literal-string -- a surface route id, not text
   const surface = `worldEditor.${tab}`;
   return isSurfaceTarget(surface, 'list-toolbar') ? { [TARGET_ATTRIBUTE]: routeText(surface, 'list-toolbar') } : undefined;
 }
@@ -209,6 +211,7 @@ const WorldEditorInner = ({
    *  host (MainMenu modal) wants the back arrow without the toast/chrome; GameViewer's popup uses the X. */
   backButton?: boolean;
 }) => {
+  const { t, i18n: { language } } = useTranslation('editor');
   const showBackButton = backButton ?? !embedded;
   const {
     updateWorldOverview, addMedia, worldId, worldOverview,
@@ -278,7 +281,7 @@ const WorldEditorInner = ({
         controller.signal,
       );
       // Never apply after an abort — the editor is gone or the run is stale.
-      if (w && !controller.signal.aborted) await historyMoves.batch('Optimize Images', () => applyDownscaled(w));
+      if (w && !controller.signal.aborted) await historyMoves.batch(t(($) => $.editor.worldEditor.optimizeImages), () => applyDownscaled(w));
     } finally {
       optimizeAbortRef.current = null;
       setOptimizeProgress(null);
@@ -308,9 +311,29 @@ const WorldEditorInner = ({
   const { active: tutorial, nav: tutorialNav, dismiss } = useTutorial('worldEditor', { held: heldTutorials });
   const dismissTutorial = useCallback(() => dismiss(EDITOR_MODE_TUTORIAL_ID), [dismiss]);
   const offerAnchor = useTourAnchor(offerPending ? TOUR_STEPS[0].anchor : null);
-  const visibleTabs = useMemo(() => editorTabsFor(advanced), [advanced]);
-  const tabGroups = useMemo(() => editorTabGroupsFor(advanced), [advanced]);
+  // The tab tables hold catalog names, so they follow the UI Language as well as the mode.
+  const tabTables = useMemo(
+    () => ({
+      visibleTabs: editorTabsFor(advanced),
+      tabGroups: editorTabGroupsFor(advanced),
+      overviewTabs: overviewPanelTabsFor(advanced),
+      placeholderTabs: placeholderPanelTabsFor(advanced, true),
+      entityTabs: entityPanelTabsFor(advanced),
+      itemTabs: itemPanelTabsFor(advanced),
+      effectTabs: effectPanelTabsFor(advanced),
+      locationTabs: locationPanelTabsFor(advanced),
+      statTabs: statPanelTabsFor(advanced),
+      traitTabs: traitPanelTabsFor(advanced),
+      entryTabs: dictionaryPanelTabsFor(advanced),
+      bookTabs: dictionaryBookPanelTabsFor(advanced),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the tables read catalog names, so the language renews them
+    [advanced, language],
+  );
+  const visibleTabs = tabTables.visibleTabs;
+  const tabGroups = tabTables.tabGroups;
   const requestKey = useRequestKey(landingKey);
+  // eslint-disable-next-line i18next/no-literal-string -- a tab id, not text
   const [activeTab, setActiveTab] = useState(initialTab ?? "overview");
   const [sectionsOpen, setSectionsOpen] = useState(false);
   useEffect(() => { if (initialTab) setActiveTab(initialTab); }, [initialTab, requestKey]);
@@ -319,6 +342,7 @@ const WorldEditorInner = ({
   useEffect(() => { if (initialTarget) landTarget(initialTarget); }, [initialTarget, requestKey, landTarget]);
   // Switching to Simple while standing on a hidden tab would blank the panel with no way back to it.
   useEffect(() => {
+    // eslint-disable-next-line i18next/no-literal-string -- a tab id, not text
     if (!visibleTabs.some((t) => t.value === activeTab)) setActiveTab('overview');
   }, [visibleTabs, activeTab]);
   // Which of the Locations tab's two views is showing — the tree, or the canvas of the same locations.
@@ -326,22 +350,22 @@ const WorldEditorInner = ({
   // The Overview's right-column place and the Placeholders panel's tab, held here so a history reveal can
   // return to the one an edit was made on. Simple mode shows Details; the kept place returns with Advanced.
   const [overviewPlace, setOverviewPlace] = useState<OverviewPlace>(DEFAULT_OVERVIEW_PLACE);
-  const overviewTabs = useMemo(() => overviewPanelTabsFor(advanced), [advanced]);
+  const overviewTabs = tabTables.overviewTabs;
   const shownOverviewPlace = useMemo<OverviewPlace>(
     () => (overviewTabs.some((t) => t.value === overviewPlace.tab) ? overviewPlace : { ...overviewPlace, tab: 'details' }),
     [overviewTabs, overviewPlace],
   );
   const [placeholderTab, setPlaceholderTab] = useState<PlaceholderPanelTab>('details');
-  const placeholderTabs = useMemo(() => placeholderPanelTabsFor(advanced, true), [advanced]);
-  const shownPlaceholderTab = placeholderTabs.some((t) => t.value === placeholderTab) ? placeholderTab : 'details';
+  const placeholderTabs = tabTables.placeholderTabs;
+  const shownPlaceholderTab: PlaceholderPanelTab = placeholderTabs.some((t) => t.value === placeholderTab) ? placeholderTab : 'details';
   // Which of the entity panel's tabs is showing. Held here rather than in the panel, which remounts per
   // entity, so an author reviewing every entity's descriptions stays on Descriptions down the list.
   const [entityTab, setEntityTab] = useState<EntityPanelTab>('profile');
-  const entityTabs = useMemo(() => entityPanelTabsFor(advanced), [advanced]);
+  const entityTabs = tabTables.entityTabs;
   // Simple mode has no Openings or Placeholders tab. Derived rather than corrected in an effect, which would
   // draw one frame of a strip with nothing selected over an empty body. The choice itself is kept, so
   // returning to Advanced returns to the tab the author left.
-  const shownEntityTab = entityTabs.some((t) => t.value === entityTab) ? entityTab : 'profile';
+  const shownEntityTab: EntityPanelTab = entityTabs.some((t) => t.value === entityTab) ? entityTab : 'profile';
   // The entity Traits tab's open trait, held here for the same reason. Never reset here: the tab's editor
   // clears a selection the shown entity doesn't hold, and a tab switch away and back keeps it.
   const [entityTraitId, setEntityTraitId] = useState<string | null>(null);
@@ -352,39 +376,39 @@ const WorldEditorInner = ({
   const [bookPlaceholderId, setBookPlaceholderId] = useState<string | null>(null);
   // The item panel's tab and open placeholder, held and derived as the entity panel's are.
   const [itemTab, setItemTab] = useState<ItemPanelTab>('profile');
-  const itemTabs = useMemo(() => itemPanelTabsFor(advanced), [advanced]);
-  const shownItemTab = itemTabs.some((t) => t.value === itemTab) ? itemTab : 'profile';
+  const itemTabs = tabTables.itemTabs;
+  const shownItemTab: ItemPanelTab = itemTabs.some((t) => t.value === itemTab) ? itemTab : 'profile';
   const [itemPlaceholderId, setItemPlaceholderId] = useState<string | null>(null);
   // The Effect panel's tab, held and derived the same way.
   const [effectTab, setEffectTab] = useState<EffectPanelTab>('profile');
-  const effectTabs = useMemo(() => effectPanelTabsFor(advanced), [advanced]);
-  const shownEffectTab = effectTabs.some((t) => t.value === effectTab) ? effectTab : 'profile';
+  const effectTabs = tabTables.effectTabs;
+  const shownEffectTab: EffectPanelTab = effectTabs.some((t) => t.value === effectTab) ? effectTab : 'profile';
   // The location panel's own tabs, held here for the same reason and answered the same way.
   const [locationTab, setLocationTab] = useState<LocationPanelTab>('details');
-  const locationTabs = useMemo(() => locationPanelTabsFor(advanced), [advanced]);
-  const shownLocationTab = locationTabs.some((t) => t.value === locationTab) ? locationTab : 'details';
+  const locationTabs = tabTables.locationTabs;
+  const shownLocationTab: LocationPanelTab = locationTabs.some((t) => t.value === locationTab) ? locationTab : 'details';
   // The stat panel's own tabs, held here for the same reason. Simple mode leaves Details and Appearance.
   const [statTab, setStatTab] = useState<StatPanelTab>('details');
-  const statTabs = useMemo(() => statPanelTabsFor(advanced), [advanced]);
-  const shownStatTab = statTabs.some((t) => t.value === statTab) ? statTab : 'details';
+  const statTabs = tabTables.statTabs;
+  const shownStatTab: StatPanelTab = statTabs.some((t) => t.value === statTab) ? statTab : 'details';
   // The trait panel's own tabs, held here for the same reason. Pins is the only Advanced-only one, so Simple
   // mode keeps a strip of two.
   const [traitTab, setTraitTab] = useState<TraitPanelTab>('details');
-  const traitTabs = useMemo(() => traitPanelTabsFor(advanced), [advanced]);
-  const shownTraitTab = traitTabs.some((t) => t.value === traitTab) ? traitTab : 'details';
+  const traitTabs = tabTables.traitTabs;
+  const shownTraitTab: TraitPanelTab = traitTabs.some((t) => t.value === traitTab) ? traitTab : 'details';
   // The dictionary entry panel's own tabs, held here for the same reason. Matching is Advanced only, so
   // Simple mode leaves one tab and the panel reads that as no strip, as the stat panel does.
   const [entryTab, setEntryTab] = useState<DictionaryPanelTab>('details');
-  const entryTabs = useMemo(() => dictionaryPanelTabsFor(advanced), [advanced]);
-  const shownEntryTab = entryTabs.some((t) => t.value === entryTab) ? entryTab : 'details';
+  const entryTabs = tabTables.entryTabs;
+  const shownEntryTab: DictionaryPanelTab = entryTabs.some((t) => t.value === entryTab) ? entryTab : 'details';
   useEffect(() => {
     if (entryTabs.length === 1) setEntryTab('details');
   }, [entryTabs]);
   // The dictionary book panel's own tabs, held here for the same reason. Placeholders is Advanced only, so
   // Simple mode leaves one tab and no strip.
   const [bookTab, setBookTab] = useState<DictionaryBookPanelTab>('details');
-  const bookTabs = useMemo(() => dictionaryBookPanelTabsFor(advanced), [advanced]);
-  const shownBookTab = bookTabs.some((t) => t.value === bookTab) ? bookTab : 'details';
+  const bookTabs = tabTables.bookTabs;
+  const shownBookTab: DictionaryBookPanelTab = bookTabs.some((t) => t.value === bookTab) ? bookTab : 'details';
   useEffect(() => {
     if (bookTabs.length === 1) setBookTab('details');
   }, [bookTabs]);
@@ -469,14 +493,18 @@ const WorldEditorInner = ({
   const { requestReveal } = treeCollapse;
   // Each tab keeps its own selection, so leaving a tab and coming back reopens what it showed.
   const [selections, setSelections] = useState<Partial<Record<string, string | null>>>({});
-  const select = useCallback((tab: string, id: string | null) => {
+  const selectIn = useCallback((tab: string, id: string | null) => {
     setSelections((held) => (held[tab] === id ? held : { ...held, [tab]: id }));
   }, []);
+  // The same call, typed so a literal tab id reads as an id.
+  const select: (tab: RevealTab, id: string | null) => void = selectIn;
+  const showTab = useCallback((tab: RevealTab) => setActiveTab(tab), []);
+  const collapseFor = (tab: RevealTab) => treeCollapse.stateFor(tab);
   // A selection made from outside the list opens the closed groups above it, even when it is already selected.
   const selectFromOutside = useCallback((tab: string, id: string) => {
-    select(tab, id);
+    selectIn(tab, id);
     requestReveal(tab);
-  }, [select, requestReveal]);
+  }, [selectIn, requestReveal]);
   // And over the Items tab, where `equipment` and `currencies` open their pinned entries.
   useEffect(() => {
     if (import.meta.env.DEV && devRoute?.tab === 'items' && (devSubtab === EQUIPMENT_ID || devSubtab === CURRENCIES_ID)) select('items', devSubtab);
@@ -586,7 +614,7 @@ const WorldEditorInner = ({
     // Same reason as a Bench finding's Open: the list filter would hide the row the hit lives on.
     clearSearch();
     if (match.target.itemId) selectFromOutside(match.target.tab, match.target.itemId);
-    else select(match.target.tab, match.target.itemId);
+    else selectIn(match.target.tab, match.target.itemId);
     // A panel that hides some of its fields behind its own tabs (the Readme pair) needs telling which one
     // was asked for; text alone can't reach a field that isn't rendered.
     setFindField({ fieldKey: match.target.fieldKey, itemId: match.target.itemId });
@@ -614,7 +642,7 @@ const WorldEditorInner = ({
       // stays wherever it was, with the selected row off screen.
       revealSelectedRow(editorRootRef.current);
     });
-  }, [deferReveal, clearSearch, select, selectFromOutside]);
+  }, [deferReveal, clearSearch, selectIn, selectFromOutside]);
   useEffect(() => () => {
     if (revealTimerRef.current !== null) clearTimeout(revealTimerRef.current);
     cancelEditorReveals();
@@ -676,6 +704,7 @@ const WorldEditorInner = ({
       case 'dictionary': return navigateToBenchItem('dictionary', id);
       case 'script': return navigateToBenchItem('scripts', scriptEntryKey({ kind: 'world' }, id));
       case 'tool': return navigateToBenchItem('tools', id);
+      // eslint-disable-next-line i18next/no-literal-string -- a tab id, not text
       case 'prompt': return setActiveTab('overview');
     }
   }, [getWorldData, openCodeCardItem, navigateToBenchItem]);
@@ -699,7 +728,7 @@ const WorldEditorInner = ({
     if (tool) return navigateToBenchItem('tools', rowId);
     if (effect) return navigateToBenchItem('effects', rowId);
     if (item) return navigateToBenchItem('items', rowId);
-    const tab = trait ? 'traits' : 'stats';
+    const tab: RevealTab = trait ? 'traits' : 'stats';
     if (!entityId) return navigateToBenchItem(tab, rowId);
     if (trait) setEntityTraitId(rowId);
     else setEntityStatId(rowId);
@@ -734,9 +763,9 @@ const WorldEditorInner = ({
       const links = await exportedComponentLinks(book.link);
       const jsonData = JSON.stringify(buildDictionaryFile(book, placeholders, links), null, 2);
       // A chip in the name would otherwise put a raw placement id in the filename.
-      downloadBlob(new Blob([jsonData], { type: 'application/json' }), `${labelPlaceholders(book.name, placeholders, { letters: placementLetters, owners: placeholderOwners }) || 'Dictionary'}.json`);
+      downloadBlob(new Blob([jsonData], { type: 'application/json' }), `${labelPlaceholders(book.name, placeholders, { letters: placementLetters, owners: placeholderOwners }) || t(($) => $.editor.worldEditor.dictionaryFileName)}.json`);
     } catch (error) {
-      toastError(error, 'Could not export the dictionary.');
+      toastError(error, t(($) => $.editor.worldEditor.exportDictionaryFailed));
     }
   };
 
@@ -746,9 +775,9 @@ const WorldEditorInner = ({
     try {
       // The card's own data keeps the chips; only the filename is flattened, since a placement id is not a name.
       const links = await exportedComponentLinks(entity.link);
-      downloadBlob(await exportEntityCard(entity, placeholders, links, undefined, { traits, traitGroups, entities, stats, statGroups }, worldOverview?.vrmStore, worldOverview?.mediaList), `${labelPlaceholders(entity.name, placeholders, { letters: placementLetters, owners: placeholderOwners }) || 'Character'}.webp`);
+      downloadBlob(await exportEntityCard(entity, placeholders, links, undefined, { traits, traitGroups, entities, stats, statGroups }, worldOverview?.vrmStore, worldOverview?.mediaList), `${labelPlaceholders(entity.name, placeholders, { letters: placementLetters, owners: placeholderOwners }) || t(($) => $.editor.worldEditor.characterFileName)}.webp`);
     } catch (error) {
-      toastError(error, 'Could not export the entity.');
+      toastError(error, t(($) => $.editor.worldEditor.exportEntityFailed));
     }
   };
 
@@ -766,7 +795,7 @@ const WorldEditorInner = ({
 
   const linking = useLibraryLinking({
     worldId: worldId ?? '',
-    worldName: worldOverview?.name || 'This world',
+    worldName: worldOverview?.name || t(($) => $.editor.worldEditor.thisWorld),
     entities, dictionaries, placeholders, worldPlaceholders, placeholderGroups, locations, traits, traitGroups, stats, statGroups,
     updateEntity, updateDictionary, setEntities, setDictionaries,
     addEntityToWorld, addBookToWorld, addPlaceholder, addLocation, setOwnedLibraryIds,
@@ -816,7 +845,7 @@ const WorldEditorInner = ({
   const reloadSavedElsewhere = () => {
     reloadWorld().then((loaded) => {
       if (loaded && mounted.current) linking.clearPendingLinks();
-    }, (error: unknown) => { toastError(error, { headline: 'Formamorph can’t reload the world.' }); });
+    }, (error: unknown) => { toastError(error, { headline: t(($) => $.editor.worldEditor.reloadFailed) }); });
   };
   // The managers write edits straight into the store as you type, so leaving has to actively roll them
   // back — closing alone would keep them live for the next time this world is opened. The links made
@@ -1049,11 +1078,11 @@ const WorldEditorInner = ({
   const selectedEntityGroup = entityGroups.find(g => g.id === selections.entities);
   // The Traits tab runs on the List Editor; the host lays out its parts.
   const selectTrait = useCallback((id: string | null) => select('traits', id), [select]);
-  const openEffectsTab = useCallback(() => setActiveTab('effects'), []);
+  const openEffectsTab = useCallback(() => showTab('effects'), [showTab]);
   const { adapter: traitsAdapter, dialog: removeWorldTraitDialog } = useWorldTraitsAdapter({
     selectedId: selections.traits ?? null,
     onSelect: selectTrait,
-    collapse: treeCollapse.stateFor('traits'),
+    collapse: collapseFor('traits'),
     navigate: navigateToBenchItem,
     tab: shownTraitTab,
     onTabChange: setTraitTab,
@@ -1067,7 +1096,7 @@ const WorldEditorInner = ({
   const placeholdersEditor = useWorldPlaceholdersAdapter({
     selectedId: selections.placeholders ?? null,
     onSelect: selectPlaceholder,
-    collapse: treeCollapse.stateFor('placeholders'),
+    collapse: collapseFor('placeholders'),
     tab: shownPlaceholderTab,
     onTabChange: setPlaceholderTab,
     onOpenOwner: (owner) => (owner.kind === 'dictionary'
@@ -1081,12 +1110,12 @@ const WorldEditorInner = ({
   });
   const selectStat = useCallback((id: string | null) => select('stats', id), [select]);
   const { adapter: statsAdapter, dialog: removeWorldStatDialog } = useWorldStatsAdapter({
-    selectedId: selections.stats ?? null, onSelect: selectStat, collapse: treeCollapse.stateFor('stats'), navigate: navigateToBenchItem, search, tab: shownStatTab,
+    selectedId: selections.stats ?? null, onSelect: selectStat, collapse: collapseFor('stats'), navigate: navigateToBenchItem, search, tab: shownStatTab,
     onTabChange: setStatTab, focusField: findField,
   });
   const statsParts = useListEditor(statsAdapter, { selectedId: selections.stats ?? null, onSelect: selectStat, search });
   const selectScript = useCallback((id: string | null) => select('scripts', id), [select]);
-  const scriptsAdapter = useWorldScriptsAdapter({ selectedId: selections.scripts ?? null, onSelect: selectScript, collapse: treeCollapse.stateFor('scripts'), active: activeTab === 'scripts' });
+  const scriptsAdapter = useWorldScriptsAdapter({ selectedId: selections.scripts ?? null, onSelect: selectScript, collapse: collapseFor('scripts'), active: activeTab === 'scripts' });
   const scriptsParts = useListEditor(scriptsAdapter, { selectedId: selections.scripts ?? null, onSelect: selectScript, search });
   const selectTool = useCallback((id: string | null) => select('tools', id), [select]);
   const toolsAdapter = useWorldToolsAdapter({ selectedId: selections.tools ?? null, onSelect: selectTool, snapshot: editorToolWorld });
@@ -1098,7 +1127,7 @@ const WorldEditorInner = ({
   const { adapter: itemsAdapter, dialog: removeItemDialog } = useWorldItemsAdapter({
     selectedId: selections.items ?? null,
     onSelect: selectItem,
-    collapse: treeCollapse.stateFor('items'),
+    collapse: collapseFor('items'),
     tab: shownItemTab,
     onTabChange: setItemTab,
     placeholderId: itemPlaceholderId,
@@ -1110,7 +1139,7 @@ const WorldEditorInner = ({
   const itemsParts = useListEditor(itemsAdapter, { selectedId: selections.items ?? null, onSelect: selectItem, search });
   const selectEffect = useCallback((id: string | null) => select('effects', id), [select]);
   const effectsAdapter = useWorldEffectsAdapter({
-    selectedId: selections.effects ?? null, onSelect: selectEffect, collapse: treeCollapse.stateFor('effects'), tab: shownEffectTab, onTabChange: setEffectTab, focusField: findField,
+    selectedId: selections.effects ?? null, onSelect: selectEffect, collapse: collapseFor('effects'), tab: shownEffectTab, onTabChange: setEffectTab, focusField: findField,
   });
   const effectsParts = useListEditor(effectsAdapter, { selectedId: selections.effects ?? null, onSelect: selectEffect, search });
   // The entity panel's tab and its trait and placeholder rows live here, so a new entity keeps them.
@@ -1118,7 +1147,7 @@ const WorldEditorInner = ({
   const entitiesEditor = useWorldEntitiesAdapter({
     selectedId: selections.entities ?? null,
     onSelect: selectEntity,
-    collapse: treeCollapse.stateFor('entities'),
+    collapse: collapseFor('entities'),
     tab: shownEntityTab,
     onTabChange: setEntityTab,
     traitId: entityTraitId,
@@ -1154,7 +1183,7 @@ const WorldEditorInner = ({
     selectedId: selections.locations ?? null,
     onSelect: selectLocation,
     search,
-    collapse: treeCollapse.stateFor('locations'),
+    collapse: collapseFor('locations'),
     view: locationView,
     tab: shownLocationTab,
     onTabChange: setLocationTab,
@@ -1176,7 +1205,7 @@ const WorldEditorInner = ({
   const dictionaryEditor = useWorldDictionaryAdapter({
     selectedId: selections.dictionary ?? null,
     onSelect: selectDictionaryItem,
-    collapse: treeCollapse.stateFor('dictionary'),
+    collapse: collapseFor('dictionary'),
     bookTab: shownBookTab,
     onBookTabChange: setBookTab,
     bookPlaceholderId,
@@ -1194,15 +1223,15 @@ const WorldEditorInner = ({
   const selectMediaItem = useCallback((id: string | null) => select('media', id), [select]);
   const goToMediaParent = useCallback((parent: MediaParent) => {
     const target = mediaParentSpec(parent.kind).goTo;
-    if (target.to === 'overview') setActiveTab('overview');
+    if (target.to === 'overview') showTab('overview');
     else if (target.to === 'equipment') {
-      setActiveTab('items');
+      showTab('items');
       select('items', EQUIPMENT_ID);
     } else if (target.to === 'canvas') {
-      setActiveTab('locations');
+      showTab('locations');
       setLocationView('canvas');
     } else navigateToBenchItem(target.tab, parent.id);
-  }, [navigateToBenchItem, select]);
+  }, [navigateToBenchItem, select, showTab]);
   const mediaParts = useWorldMediaEditor({
     selectedId: selections.media ?? null, onSelect: selectMediaItem, search, onGoTo: goToMediaParent,
     publishBytes: bench.publishBytes,
@@ -1213,7 +1242,7 @@ const WorldEditorInner = ({
     selectedId: selections.openings ?? null,
     onSelect: selectOpeningsOwner,
     search,
-    collapse: treeCollapse.stateFor('openings'),
+    collapse: collapseFor('openings'),
     defaultToWorld: !isMobile,
     onOpenEntity: (id) => navigateToBenchItem('entities', id, 'openings'),
     onOpenLocation: (id) => { navigateToBenchItem('locations', id); setLocationTab('openings'); },
@@ -1360,12 +1389,12 @@ const WorldEditorInner = ({
     worldOverview: getWorldData().worldOverview, stats, entities, locations, traits, dictionaries, placeholders, tools: worldTools,
   });
   const findButton = (
-    <Tip tip="Find and replace" labelsChild={false}>
+    <Tip tip={t(($) => $.editor.worldEditor.findAndReplace)} labelsChild={false}>
       <Button
         variant="ghost"
         size="icon"
         onClick={() => openFind(false)}
-        aria-label="Find and replace"
+        aria-label={t(($) => $.editor.worldEditor.findAndReplace)}
         {...targetAttribute('worldEditor', 'find-button')}
       >
         <Search className="h-4 w-4" />
@@ -1389,7 +1418,7 @@ const WorldEditorInner = ({
   const pickMode = (next: EditorMode) => { dismissTutorial(); setMode(next); };
   // The span takes the tip and the tour's focus: a disabled control gets no pointer events or focus of its own.
   const modeShell = (control: ReactNode) => (
-    <Tip tip="End the Authoring Tour to switch modes" disabled={!touring} labelsChild={false}>
+    <Tip tip={t(($) => $.editor.worldEditor.endTourToSwitchModes)} disabled={!touring} labelsChild={false}>
       <span
         data-tour-anchor="editor-mode"
         className="inline-flex"
@@ -1409,7 +1438,7 @@ const WorldEditorInner = ({
       descriptions={EDITOR_MODE_DESCRIPTIONS}
       hiddenNotice={hasHiddenData ? EDITOR_HIDDEN_NOTICE : undefined}
       disabled={touring}
-      aria-label="Editor mode"
+      aria-label={t(($) => $.editor.worldEditor.editorMode)}
     />,
   );
   // Mobile's header. No control here shrinks, so a tight row never squeezes a square button; the gap fits 360px.
@@ -1419,7 +1448,7 @@ const WorldEditorInner = ({
         {showBackButton && <BackButton onClick={requestClose} />}
         {/* You have just come from tapping this world open, and the row needs every pixel for the controls that
             do something — so the heading is read out but not drawn. */}
-        <CardTitle className="sr-only">World Editor</CardTitle>
+        <CardTitle className="sr-only">{t(($) => $.editor.worldEditor.title)}</CardTitle>
       </div>
       {modeSelect}
       {/* History, the Bench and Search sit at the far right, in thumb reach. */}
@@ -1431,12 +1460,12 @@ const WorldEditorInner = ({
   );
   // Both modes and both layouts reach Export World here.
   const saveMenu = [{
-    label: 'Export World',
+    label: t(($) => $.editor.worldEditor.exportWorld),
     icon: <ActionIcon.export className="mr-2 h-4 w-4 shrink-0" />,
     onClick: exportCurrentWorld,
     disabledTip: exportWorldBlock,
   }, {
-    label: 'Autosave',
+    label: t(($) => $.editor.worldEditor.autosave),
     checked: editorAutoSave,
     onClick: () => setEditorAutoSave(!editorAutoSave),
   }];
@@ -1454,7 +1483,7 @@ const WorldEditorInner = ({
       start={(
         <>
           {showBackButton && <BackButton onClick={requestClose} />}
-          <CardTitle className={cn('shrink-0', showBackButton && 'ml-1')}>World Editor</CardTitle>
+          <CardTitle className={cn('shrink-0', showBackButton && 'ml-1')}>{t(($) => $.editor.worldEditor.title)}</CardTitle>
           {worldTitle}
         </>
       )}
@@ -1508,7 +1537,7 @@ const WorldEditorInner = ({
       type="single"
       value={locationView}
       onValueChange={(v) => { if (v) setLocationView(v as LocationView); }}
-      aria-label="Locations view"
+      aria-label={t(($) => $.editor.worldEditor.locationsView)}
       className="flex-shrink-0"
     >
       {LOCATION_VIEWS.map((v) => (
@@ -1536,7 +1565,7 @@ const WorldEditorInner = ({
       disabled={!selectedLinkable}
       {...(selectedLinkable
         ? linking.controlFor(selectedLinkable, advanced)
-        : { faceLabel: 'Save to Library', faceTip: 'Select an entity or a dictionary first', onFace: () => {}, menu: [] })}
+        : { faceLabel: t(($) => $.editor.worldEditor.saveToLibrary), faceTip: t(($) => $.editor.worldEditor.selectEntityOrDictionaryFirst), onFace: () => {}, menu: [] })}
     />
   ));
   // Desktop's world actions live in the app bar, so its footer draws only on a tab with actions of its own.
@@ -1592,7 +1621,7 @@ const WorldEditorInner = ({
               >
                 <EditorSectionsBar
                   groups={tabGroups}
-                  label="Editor Sections"
+                  label={t(($) => $.editor.worldEditor.editorSections)}
                   bodyId="world-editor-sections"
                   value={activeTab}
                   open={sectionsOpen}
@@ -1611,7 +1640,7 @@ const WorldEditorInner = ({
                       className={mobileListRow ? bodyGap : undefined}
                       showDetail={listEditorParts.showDetail}
                       onBack={listEditorParts.onBack}
-                      backLabel={visibleTabs.find((t) => t.value === activeTab)?.label ?? 'List'}
+                      backLabel={visibleTabs.find((t) => t.value === activeTab)?.label ?? t(($) => $.editor.worldEditor.list)}
                       scrollList={!listOwnsSlot}
                       scrollDetail={false}
                       list={<div className="h-full" onClick={deselectOnListClick}>{listContent}</div>}
@@ -1645,7 +1674,7 @@ const WorldEditorInner = ({
                     className="flex min-h-0 flex-1"
                   >
                     <NavRail
-                      label="Editor Sections"
+                      label={t(($) => $.editor.worldEditor.editorSections)}
                       groups={tabGroups}
                       value={activeTab}
                       storageKey={RAIL_STORAGE_KEY}
@@ -1722,7 +1751,7 @@ const WorldEditorInner = ({
       {isMobile && (
         <Drawer open={bench.open} onOpenChange={(open) => { if (!open) bench.closeBench(); }}>
           <DrawerContent className="h-[92dvh]">
-            <DrawerTitle className="sr-only">Test Bench</DrawerTitle>
+            <DrawerTitle className="sr-only">{t(($) => $.editor.worldEditor.testBench)}</DrawerTitle>
             <div className="min-h-0 flex-grow">{benchPanel}</div>
           </DrawerContent>
         </Drawer>
@@ -1737,7 +1766,7 @@ const WorldEditorInner = ({
               if (tour.step && !bench.open) focusTourField(tour.step.anchor);
             }}
           >
-            <DrawerTitle className="sr-only">In Game</DrawerTitle>
+            <DrawerTitle className="sr-only">{t(($) => $.editor.worldEditor.inGame)}</DrawerTitle>
             <div className="min-h-0 flex-grow">
               <TourInPlay worldId={worldId} step={tour.step} {...tourTestLine} />
             </div>
@@ -1817,7 +1846,7 @@ const WorldEditor = (props: Parameters<typeof WorldEditorInner>[0]) => {
   const { worldId } = useGameData();
   const touring = useTourRecord(worldId) !== null;
   // A request for a tab Simple hides is a request for Advanced.
-  const requestedMode = props.initialTab && !editorTabsFor(false).some((t) => t.value === props.initialTab)
+  const requestedMode: EditorMode | undefined = props.initialTab && !editorTabsFor(false).some((t) => t.value === props.initialTab)
     ? 'advanced'
     : undefined;
   const forcedMode = import.meta.env.DEV && (devRoute?.mode === 'simple' || devRoute?.mode === 'advanced')
@@ -1834,7 +1863,7 @@ const WorldEditor = (props: Parameters<typeof WorldEditorInner>[0]) => {
     nonce.current += 1;
   }
   return (
-    <LazyNamespaceGate namespaces={EDITOR_NAMESPACES}>
+    <LazyNamespaceGate namespaces={editorNamespaces}>
       <EditorModeProvider forcedMode={forcedMode} forcedNonce={nonce.current} lockedMode={touring ? 'simple' : undefined}>
         {/* One set of preview rolls for the whole editor, so every field's Preview shows one value per
             placeholder until a Reroll draws again. Editor state only — a save never sees it. */}

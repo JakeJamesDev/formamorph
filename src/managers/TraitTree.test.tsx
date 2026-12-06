@@ -18,7 +18,7 @@ describe('TraitDropRefusalNotice', () => {
   it('lists every entity that keeps a linked Blueprint in Blueprints', () => {
     render(<TraitDropRefusalNotice refusal={{ reason: 'blueprint-linked', name: 'Classes', owners: ['Albus', 'Bo', 'Cy'] }} placeholders={[]} onDismiss={() => {}} />);
     expect(screen.getByRole('status')).toHaveTextContent(
-      'Classes stays in Blueprints, because Albus, Bo and Cy link to it or to something in it. Remove those links first.',
+      'Classes stays in Blueprints, because Albus, Bo, and Cy link to it or to something in it. Remove those links first.',
     );
   });
 

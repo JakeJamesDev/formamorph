@@ -138,7 +138,7 @@ export function DevEditorPrompts({ modal, fixture, tab }: { modal: string | unde
     return (
       <ReplaceAllConfirm
         open onOpenChange={(open) => { if (!open) close(); }}
-        count={23} fields={9} skipped={0} missingChip="a chip" onConfirm={close}
+        count={23} fields={9} skipped={0} missingChip="chip" onConfirm={close}
       />
     );
   }

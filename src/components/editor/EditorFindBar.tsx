@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { CaseSensitive, ChevronDown, ChevronRight, ChevronsUpDown, ChevronUp, Crosshair, Plus, Replace, ReplaceAll, Search, Type, WholeWord, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -146,6 +147,9 @@ function StepCell({ onClick, disabled, label, children }: {
   );
 }
 
+/** What a skipped field lacks: a blueprint chip goes only in world trait text. */
+export type MissingChip = 'chip' | 'blueprintChip';
+
 /** The question Replace All asks before it writes: how many matches, across how many fields, and what it skips. */
 export function ReplaceAllConfirm({ open, onOpenChange, count, fields, skipped, missingChip, onConfirm }: {
   open: boolean;
@@ -153,23 +157,29 @@ export function ReplaceAllConfirm({ open, onOpenChange, count, fields, skipped, 
   count: number;
   fields: number;
   skipped: number;
-  missingChip: string;
+  missingChip: MissingChip;
   onConfirm: () => void;
 }) {
+  const { t } = useTranslation(['editor', 'shared']);
+  const question = t(($) => $.editor.editorFindBar.confirmQuestion, {
+    matches: t(($) => $.editor.editorFindBar.matchCount, { count }),
+    fields: t(($) => $.editor.editorFindBar.fieldCount, { count: fields }),
+  });
+  const skippedLine = !skipped ? null
+    : missingChip === 'blueprintChip' ? t(($) => $.editor.editorFindBar.confirmSkippedBlueprintChip, { count: skipped })
+      : t(($) => $.editor.editorFindBar.confirmSkippedChip, { count: skipped });
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent surface="replaceAll" data-editor-find-layer>
         <AlertDialogHeader>
-          <AlertDialogTitle>Replace All</AlertDialogTitle>
+          <AlertDialogTitle>{t(($) => $.editor.editorFindBar.replaceAllTitle)}</AlertDialogTitle>
           <AlertDialogDescription>
-            {`Replace ${count} match${count === 1 ? '' : 'es'} across ${fields} field${fields === 1 ? '' : 's'}?`
-              + (skipped ? ` ${skipped} in fields that can’t hold ${missingChip} will be skipped.` : '')
-              + ' The replacement is one Step, so Undo or History takes it back.'}
+            {[question, skippedLine, t(($) => $.editor.editorFindBar.confirmOneStep)].filter(Boolean).join(' ')}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm}>Replace All</AlertDialogAction>
+          <AlertDialogCancel>{t(($) => $.shared.buttons.cancel)}</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm}>{t(($) => $.editor.editorFindBar.replaceAllAction)}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
@@ -180,6 +190,7 @@ export default function EditorFindBar({
   layout = 'floating', focusSignal, onActiveChange, onLeave, expanded = false, onExpandedChange, fieldAttributes,
   targets, placeholders, placementLetters, placeholderOwners, placeholderGroups, allowPlaceholderReplace, startWithReplace = false, onNavigate, onAddPlaceholder, onClose,
 }: EditorFindBarProps) {
+  const { t } = useTranslation('editor');
   const docked = layout === 'docked';
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -215,8 +226,7 @@ export default function EditorFindBar({
     if (!active) return;
     onActiveChange?.(true);
     return () => onActiveChange?.(false);
-    // The host's callback is a state setter; only the field's own change reports.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the host's callback is a state setter; only the field's own change reports
   }, [active]);
   useEffect(() => { if (startWithReplace) setShowReplace(true); }, [startWithReplace]);
   useEffect(() => {
@@ -242,11 +252,14 @@ export default function EditorFindBar({
     // `null` when nothing matches, so emptying the box takes the marker with it — deleting the last
     // character is as much a change of what is found as typing one.
     onNavigate(current);
-    // Navigating is a response to the cursor moving, not to the world changing underneath it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- navigating answers the cursor moving, not the world changing underneath it
   }, [revealKey]);
 
-  const counter = debounced ? (matches.length ? `${Math.min(index, matches.length - 1) + 1} / ${matches.length}` : 'No results') : '';
+  const counter = debounced
+    ? (matches.length
+      ? t(($) => $.editor.editorFindBar.counter, { current: Math.min(index, matches.length - 1) + 1, total: matches.length })
+      : t(($) => $.editor.editorFindBar.noResults))
+    : '';
 
   const step = useCallback((delta: number) => {
     if (!matches.length) return;
@@ -275,7 +288,7 @@ export default function EditorFindBar({
   );
   // What a skip says the field lacks: a blueprint chip goes only in world trait text.
   const insertsBlueprint = placeholderMode ? !!chip && blueprints.has(chip.id) : dropBlueprintChips(replaceText, blueprints).dropped > 0;
-  const missingChip = insertsBlueprint ? 'a blueprint chip' : 'a chip';
+  const missingChip: MissingChip = insertsBlueprint ? 'blueprintChip' : 'chip';
 
   /** What one occurrence becomes in `target` — null when the field can't hold it. */
   const insertFor = useCallback((target: SearchTarget): string | null => {
@@ -312,21 +325,26 @@ export default function EditorFindBar({
     if (!current) return;
     if (current.chip) {
       // The hit is a chip. Text cannot replace one; its Chip Options is where it changes.
-      setNotice('Skipped a chip. Change a chip in its “Chip Options”.');
+      setNotice(t(($) => $.editor.editorFindBar.skippedChipHit));
       step(1);
       return;
     }
     const insert = insertFor(current.target);
     if (insert === null) {
       // Stepping past in silence reads as a dead button, and with a single match nothing moves at all.
-      setNotice(`Skipped: ${current.target.fieldLabel} can’t hold ${missingChip}`);
+      const field = current.target.fieldLabel;
+      setNotice(missingChip === 'blueprintChip'
+        ? t(($) => $.editor.editorFindBar.skippedFieldBlueprintChip, { field })
+        : t(($) => $.editor.editorFindBar.skippedFieldChip, { field }));
       step(1);
       return;
     }
     const next = spliceText(current.target.value, current.start, current.end, insert);
     const reason = current.target.refuses?.(next);
     if (reason) {
-      setNotice(`Skipped: ${current.target.itemLabel} can’t take that ${current.target.fieldLabel.toLowerCase()}. ${reason}.`);
+      setNotice(t(($) => $.editor.editorFindBar.skippedRefused, {
+        item: current.target.itemLabel, field: current.target.fieldLabel.toLowerCase(), reason,
+      }));
       step(1);
       return;
     }
@@ -338,21 +356,24 @@ export default function EditorFindBar({
   const runReplaceAll = () => {
     const summary = replaceAll(matches, insertFor, noteRename);
     setConfirmAll(false);
-    const skipped = summary.skipped
-      ? ` ${summary.skipped} skipped in ${summary.skippedFields.length} field${summary.skippedFields.length === 1 ? '' : 's'} that can’t hold ${missingChip}.`
-      : '';
-    const chips = summary.chips
-      ? ` Skipped ${summary.chips} chip${summary.chips === 1 ? '' : 's'}. Change a chip in its “Chip Options”.`
-      : '';
-    const refused = summary.refused
-      ? ` Skipped ${summary.refused} match${summary.refused === 1 ? '' : 'es'} where the new text isn’t valid.`
-      : '';
-    setNotice(`Replaced ${summary.replaced} match${summary.replaced === 1 ? '' : 'es'} across ${summary.fields} field${summary.fields === 1 ? '' : 's'}.${skipped}${refused}${chips}`);
+    const skippedFields = t(($) => $.editor.editorFindBar.fieldCount, { count: summary.skippedFields.length });
+    const skipped = !summary.skipped ? null
+      : missingChip === 'blueprintChip'
+        ? t(($) => $.editor.editorFindBar.replacedSkippedBlueprintChip, { count: summary.skipped, fields: skippedFields })
+        : t(($) => $.editor.editorFindBar.replacedSkippedChip, { count: summary.skipped, fields: skippedFields });
+    const chips = summary.chips ? t(($) => $.editor.editorFindBar.replacedChips, { count: summary.chips }) : null;
+    const refused = summary.refused ? t(($) => $.editor.editorFindBar.replacedRefused, { count: summary.refused }) : null;
+    const replaced = t(($) => $.editor.editorFindBar.replaced, {
+      matches: t(($) => $.editor.editorFindBar.matchCount, { count: summary.replaced }),
+      fields: t(($) => $.editor.editorFindBar.fieldCount, { count: summary.fields }),
+    });
+    setNotice([replaced, skipped, refused, chips].filter(Boolean).join(' '));
   };
-  useEffect(() => { if (notice) { const t = setTimeout(() => setNotice(null), 6000); return () => clearTimeout(t); } }, [notice]);
+  useEffect(() => { if (notice) { const timer = setTimeout(() => setNotice(null), 6000); return () => clearTimeout(timer); } }, [notice]);
 
+  const placeholderName = query.trim() || t(($) => $.editor.editorFindBar.newPlaceholderName);
   const createPlaceholder = () => {
-    const placeholder = newPlaceholder(query.trim() || 'New Placeholder', [query]);
+    const placeholder = newPlaceholder(placeholderName, [query]);
     onAddPlaceholder(placeholder);
     setChipId(placeholder.id);
   };
@@ -397,7 +418,7 @@ export default function EditorFindBar({
           size="icon"
           className="h-7 w-7 shrink-0"
           onClick={() => (docked ? onExpandedChange?.(false) : setShowReplace((v) => !v))}
-          aria-label={docked ? 'Collapse to search' : showReplace ? 'Hide replace' : 'Show replace'}
+          aria-label={docked ? t(($) => $.editor.editorFindBar.collapseToSearch) : showReplace ? t(($) => $.editor.editorFindBar.hideReplace) : t(($) => $.editor.editorFindBar.showReplace)}
           aria-expanded={replaceOpen}
         >
           {replaceOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -407,8 +428,8 @@ export default function EditorFindBar({
             ref={searchRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label={docked ? 'Search World' : 'Find'}
-            placeholder={docked ? 'Search World' : 'Find'}
+            aria-label={docked ? t(($) => $.editor.editorFindBar.searchWorld) : t(($) => $.editor.editorFindBar.find)}
+            placeholder={docked ? t(($) => $.editor.editorFindBar.searchWorld) : t(($) => $.editor.editorFindBar.find)}
             className={cn('h-8 focus-visible:ring-0', findClearable ? 'pr-[6rem]' : 'pr-[4.25rem]')}
           />
           {findClearable && (
@@ -420,11 +441,11 @@ export default function EditorFindBar({
           )}
           {/* One bordered control split in two rather than a ToggleGroup: the group owns its items' pressed
               state, so a pair driven by their own booleans rendered permanently unpressed. */}
-          <div className="absolute inset-y-0 right-0 flex items-center" role="group" aria-label="Match options">
-            <MatchToggle on={matchCase} onClick={() => setMatchCase((v) => !v)} label="Match case">
+          <div className="absolute inset-y-0 right-0 flex items-center" role="group" aria-label={t(($) => $.editor.editorFindBar.matchOptions)}>
+            <MatchToggle on={matchCase} onClick={() => setMatchCase((v) => !v)} label={t(($) => $.editor.editorFindBar.matchCase)}>
               <CaseSensitive className="h-4 w-4" />
             </MatchToggle>
-            <MatchToggle on={wholeWord} onClick={() => setWholeWord((v) => !v)} label="Match whole word" last>
+            <MatchToggle on={wholeWord} onClick={() => setWholeWord((v) => !v)} label={t(($) => $.editor.editorFindBar.matchWholeWord)} last>
               <WholeWord className="h-4 w-4" />
             </MatchToggle>
           </div>
@@ -440,13 +461,13 @@ export default function EditorFindBar({
               {counter}
             </span>
           )}
-          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => step(-1)} disabled={!matches.length} aria-label="Previous match">
+          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => step(-1)} disabled={!matches.length} aria-label={t(($) => $.editor.editorFindBar.previousMatch)}>
             <ChevronUp className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => step(1)} disabled={!matches.length} aria-label="Next match">
+          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => step(1)} disabled={!matches.length} aria-label={t(($) => $.editor.editorFindBar.nextMatch)}>
             <ChevronDown className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={close} aria-label={docked ? 'Close Search' : 'Close Find'}>
+          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={close} aria-label={docked ? t(($) => $.editor.editorFindBar.closeSearch) : t(($) => $.editor.editorFindBar.closeFind)}>
             <X className="h-5 w-5" />
           </Button>
         </div>
@@ -461,7 +482,7 @@ export default function EditorFindBar({
                   selectedId={chipId ?? ''}
                   onSelect={setChipId}
                   placeholders={placeholders}
-                  empty="Choose Placeholder"
+                  empty={t(($) => $.editor.editorFindBar.choosePlaceholder)}
                   trigger={(content) => (
                     <Button
                       variant="outline"
@@ -478,7 +499,7 @@ export default function EditorFindBar({
                       onClick={() => { createPlaceholder(); close(); }}
                     >
                       <Plus className="h-4 w-4" />
-                      Create “{query.trim() || 'New Placeholder'}”
+                      {t(($) => $.editor.editorFindBar.createPlaceholder, { name: placeholderName })}
                     </button>
                   )}
                 />
@@ -487,15 +508,15 @@ export default function EditorFindBar({
                   ref={replaceRef}
                   value={replaceText}
                   onChange={(e) => setReplaceText(e.target.value)}
-                  aria-label="Replace with"
-                  placeholder="Replace"
+                  aria-label={t(($) => $.editor.editorFindBar.replaceWith)}
+                  placeholder={t(($) => $.editor.editorFindBar.replacePlaceholder)}
                   className={cn('h-8 focus-visible:ring-0', replacePadding)}
                 />
               )}
               {replaceClearable && (
                 <ClearSearchButton
                   size="sm"
-                  aria-label="Clear Replace"
+                  aria-label={t(($) => $.editor.editorFindBar.clearReplace)}
                   onClick={() => { setReplaceText(''); replaceRef.current?.focus(); }}
                   className={cn('absolute top-1/2 -translate-y-1/2', allowPlaceholderReplace ? 'right-[2.25rem]' : 'right-1')}
                 />
@@ -505,7 +526,7 @@ export default function EditorFindBar({
                 <span className="absolute inset-y-0 right-0 flex items-center">
                   <ModeSwap
                     onClick={() => setMode((m) => (m === 'text' ? 'placeholder' : 'text'))}
-                    label={mode === 'text' ? 'Replace with a placeholder instead' : 'Replace with text instead'}
+                    label={mode === 'text' ? t(($) => $.editor.editorFindBar.replaceWithPlaceholderInstead) : t(($) => $.editor.editorFindBar.replaceWithTextInstead)}
                     last
                   >
                     {mode === 'text' ? <Type className="h-4 w-4" /> : <span className="text-meta font-semibold">{'{}'}</span>}
@@ -514,12 +535,12 @@ export default function EditorFindBar({
               )}
             </FieldWithTrailing>
             <div className="flex items-center gap-1">
-              <Tip tip="Replace">
+              <Tip tip={t(($) => $.editor.editorFindBar.replace)}>
                 <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={replaceCurrent} disabled={!canReplace}>
                   <Replace className="h-4 w-4" />
                 </Button>
               </Tip>
-              <Tip tip="Replace all">
+              <Tip tip={t(($) => $.editor.editorFindBar.replaceAll)}>
                 <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => setConfirmAll(true)} disabled={!canReplace}>
                   <ReplaceAll className="h-4 w-4" />
                 </Button>
@@ -579,7 +600,7 @@ export default function EditorFindBar({
         onKeyDown={onKeyDown}
         onBlur={leaveCheck}
         role="search"
-        aria-label="Search World"
+        aria-label={t(($) => $.editor.editorFindBar.searchWorld)}
       >
         {expanded ? (
           <>
@@ -601,13 +622,13 @@ export default function EditorFindBar({
               ref={searchRef}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search World"
-              placeholder="Search World"
+              aria-label={t(($) => $.editor.editorFindBar.searchWorld)}
+              placeholder={t(($) => $.editor.editorFindBar.searchWorld)}
               className="h-full min-w-0 flex-1 bg-transparent px-2 text-meta outline-none placeholder:text-muted-foreground"
             />
             {/* An option left on shows here, so a collapsed search never filters silently. */}
             {optionsOn && (
-              <Tip tip="Show match options">
+              <Tip tip={t(($) => $.editor.editorFindBar.showMatchOptions)}>
                 <button
                   type="button"
                   onClick={expand}
@@ -624,17 +645,17 @@ export default function EditorFindBar({
             </span>
             {/* After the counter, whose width changes with the count, so the X keeps one position. */}
             {findClearable && <ClearSearchButton size="sm" onClick={clearFind} className="mr-1" />}
-            <StepCell onClick={() => step(-1)} disabled={!matches.length} label="Previous match">
+            <StepCell onClick={() => step(-1)} disabled={!matches.length} label={t(($) => $.editor.editorFindBar.previousMatch)}>
               <ChevronUp className="h-4 w-4" />
             </StepCell>
-            <StepCell onClick={() => step(1)} disabled={!matches.length} label="Next match">
+            <StepCell onClick={() => step(1)} disabled={!matches.length} label={t(($) => $.editor.editorFindBar.nextMatch)}>
               <ChevronDown className="h-4 w-4" />
             </StepCell>
-            <Tip tip="Show options and replace (Ctrl+H)">
+            <Tip tip={t(($) => $.editor.editorFindBar.showOptionsAndReplaceTip)}>
               <button
                 type="button"
                 onClick={expand}
-                aria-label="Show options and replace"
+                aria-label={t(($) => $.editor.editorFindBar.showOptionsAndReplace)}
                 aria-expanded={false}
                 className={cn(FIELD_CELL, 'h-full shrink-0 rounded-r-md', FIELD_CELL_IDLE)}
               >
@@ -657,7 +678,7 @@ export default function EditorFindBar({
       data-editor-find-skip
       onKeyDown={onKeyDown}
       role="search"
-      aria-label="Find and replace in world"
+      aria-label={t(($) => $.editor.editorFindBar.findAndReplaceInWorld)}
     >
       {fullBar}
       {confirmDialog}

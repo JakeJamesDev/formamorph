@@ -7,6 +7,9 @@
  * desktop split and the mobile sheet. The only state it owns is which blocks the author has opened.
  */
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { i18n } from '@/i18n/instance';
 import { ChevronDown, ChevronRight, Route } from 'lucide-react';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
@@ -16,22 +19,22 @@ import { InstrumentHeading } from './InstrumentHeading';
 import type {
   AiContextData, ContextBlock, DestinationRow, RosterGroup, RosterEntity,
 } from '@/lib/testBench/aiContext';
-import { formatNumber } from '@/i18n/formatLocale';
-
-/** Estimates are always `~`-prefixed: worlds run against arbitrary endpoints, so no count here is exact. */
-const tokenLabel = (tokens: number) => `~${formatNumber(tokens)}`;
 
 /** The ⓘ behind the token estimate. */
-export const TURN_TOKENS_INFO = 'Adds up every block a prompt can use at this location. Each prompt uses only some of them.';
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its panel; a reload costs nothing here
+export const turnTokensInfo = (): string => i18n.t(($) => $.editor.aiContextInstrument.turnTokensInfo);
 /** The ⓘ behind Destinations. */
-export const DESTINATIONS_INFO = 'Lists the locations the player can reach from here in one turn. The AI decides whether an action counts as travel.';
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its panel; a reload costs nothing here
+export const destinationsInfo = (): string => i18n.t(($) => $.editor.aiContextInstrument.destinationsInfo);
 
 /** What one entity's description arrives as, in the scope it is listed under. */
-const DELIVERY_LABEL: Record<RosterEntity['delivery'], string> = {
-  full: 'Full',
-  summary: 'Summary',
-  none: 'Name Only',
-};
+function deliveryLabel(t: TFunction<'editor'>, delivery: RosterEntity['delivery']): string {
+  switch (delivery) {
+    case 'full': return t(($) => $.editor.aiContextInstrument.delivery.full);
+    case 'summary': return t(($) => $.editor.aiContextInstrument.delivery.summary);
+    case 'none': return t(($) => $.editor.aiContextInstrument.delivery.none);
+  }
+}
 
 /**
  * One block: what it costs on the face of the row, its text a click away. The chip that serves it is named
@@ -41,7 +44,9 @@ const BlockRow = ({ block, open, onToggle }: {
   block: ContextBlock;
   open: boolean;
   onToggle: () => void;
-}) => (
+}) => {
+  const { t } = useTranslation('editor');
+  return (
   <div className={cn('rounded-md border p-1.5', block.empty && 'border-dashed')}>
     <button
       type="button"
@@ -59,7 +64,9 @@ const BlockRow = ({ block, open, onToggle }: {
         {block.label}
       </span>
       <Meta className="shrink-0">
-        {block.empty ? 'empty' : `${tokenLabel(block.tokens)} tokens`}
+        {block.empty
+          ? t(($) => $.editor.aiContextInstrument.empty)
+          : t(($) => $.editor.aiContextInstrument.tokens, { tokens: block.tokens })}
       </Meta>
     </button>
     <Meta as="p" className="mt-0.5 truncate pl-[18px]">{block.token}</Meta>
@@ -70,31 +77,44 @@ const BlockRow = ({ block, open, onToggle }: {
       </pre>
     )}
   </div>
-);
+  );
+};
 
 /** One place a player can move to, and what the model is told the trip involves. */
 const DestinationLine = ({ destination }: { destination: DestinationRow }) => {
-  const tail = destination.route ? destination.route.join(', then ') : destination.hint;
+  const { t } = useTranslation('editor');
+  const tail = destination.route
+    ? destination.route.reduce(
+      (route, next) => (route ? t(($) => $.editor.aiContextInstrument.routeThen, { route, next }) : next), '',
+    )
+    : destination.hint;
   return (
     <div className="flex items-baseline gap-1.5 rounded-md border p-1.5">
       <Route className="h-3 w-3 shrink-0 translate-y-0.5 text-muted-foreground" aria-hidden />
       <span className="min-w-0 flex-grow truncate text-label">{destination.name}</span>
       <Meta className="shrink-0">
-        {tail ? `via ${tail}` : destination.via === 'connection' ? 'connection' : 'nested'}
+        {tail
+          ? t(($) => $.editor.aiContextInstrument.via, { route: tail })
+          : destination.via === 'connection'
+            ? t(($) => $.editor.aiContextInstrument.connection)
+            : t(($) => $.editor.aiContextInstrument.nested)}
       </Meta>
     </div>
   );
 };
 
 /** One scope's cast, each row saying which of its descriptions this scope's block carries. */
-const RosterSection = ({ group }: { group: RosterGroup }) => (
+const RosterSection = ({ group }: { group: RosterGroup }) => {
+  const { t } = useTranslation('editor');
+  return (
   <div className="space-y-1">
     <Meta as="p" className="truncate">
-      {group.label}
-      {group.prefersSummary && ' · sent as summaries'}
+      {group.prefersSummary
+        ? t(($) => $.editor.aiContextInstrument.sentAsSummaries, { scope: group.label })
+        : group.label}
     </Meta>
     {group.entities.length === 0 ? (
-      <Meta as="p" className="pl-2">No entities</Meta>
+      <Meta as="p" className="pl-2">{t(($) => $.editor.aiContextInstrument.noEntities)}</Meta>
     ) : (
       group.entities.map((entity) => (
         <div key={entity.id} className="flex items-center gap-1.5 rounded-md border p-1.5">
@@ -105,19 +125,21 @@ const RosterSection = ({ group }: { group: RosterGroup }) => (
               entity.delivery === 'none' ? 'bg-warning/20 text-warning' : 'bg-muted text-muted-foreground',
             )}
           >
-            {DELIVERY_LABEL[entity.delivery]}
+            {deliveryLabel(t, entity.delivery)}
           </span>
         </div>
       ))
     )}
   </div>
-);
+  );
+};
 
 export interface AiContextInstrumentProps {
   data: AiContextData;
 }
 
 export function AiContextInstrument({ data }: AiContextInstrumentProps) {
+  const { t } = useTranslation('editor');
   const [open, setOpen] = useState<Set<string>>(new Set());
   const toggle = (id: string) => setOpen((current) => {
     const next = new Set(current);
@@ -127,7 +149,7 @@ export function AiContextInstrument({ data }: AiContextInstrumentProps) {
 
   if (!data.location) {
     return (
-      <Meta as="p">Pick a location in the “at” list above to see what the AI gets from it</Meta>
+      <Meta as="p">{t(($) => $.editor.aiContextInstrument.pickLocation)}</Meta>
     );
   }
 
@@ -137,24 +159,32 @@ export function AiContextInstrument({ data }: AiContextInstrumentProps) {
       <div className="space-y-2 pr-2">
         <div className="rounded-md border bg-muted/30 p-2">
           <div className="flex items-center gap-2">
-            <p className="text-label font-medium">A turn from here ≈ {tokenLabel(data.totalTokens)} tokens</p>
-            <HintInfo field="Turn Tokens">{TURN_TOKENS_INFO}</HintInfo>
+            <p className="text-label font-medium">
+              {t(($) => $.editor.aiContextInstrument.turnFromHere, { tokens: data.totalTokens })}
+            </p>
+            <HintInfo field={t(($) => $.editor.aiContextInstrument.turnTokens)}>
+              {t(($) => $.editor.aiContextInstrument.turnTokensInfo)}
+            </HintInfo>
           </div>
         </div>
 
-        <InstrumentHeading label="Context Blocks" note={`${served} of ${data.blocks.length} have text`} />
+        <InstrumentHeading
+          label={t(($) => $.editor.aiContextInstrument.contextBlocks)}
+          note={t(($) => $.editor.aiContextInstrument.haveText, { served, total: data.blocks.length })}
+        />
         <div className="space-y-1">
           {data.blocks.map((block) => (
             <BlockRow key={block.id} block={block} open={open.has(block.id)} onToggle={() => toggle(block.id)} />
           ))}
         </div>
 
-        <InstrumentHeading label="Destinations" info={DESTINATIONS_INFO} note={`${data.destinations.length} offered`} />
+        <InstrumentHeading
+          label={t(($) => $.editor.aiContextInstrument.destinations)}
+          info={t(($) => $.editor.aiContextInstrument.destinationsInfo)}
+          note={t(($) => $.editor.aiContextInstrument.offered, { count: data.destinations.length })}
+        />
         {data.destinations.length === 0 ? (
-          <Meta as="p">
-            No destinations, so a player here can never leave. Give this location a parent location, a
-            sub-location or a connection.
-          </Meta>
+          <Meta as="p">{t(($) => $.editor.aiContextInstrument.noDestinations)}</Meta>
         ) : (
           <div className="space-y-1">
             {data.destinations.map((destination) => (
@@ -163,7 +193,7 @@ export function AiContextInstrument({ data }: AiContextInstrumentProps) {
           </div>
         )}
 
-        <InstrumentHeading label="Entities the AI Is Told About" />
+        <InstrumentHeading label={t(($) => $.editor.aiContextInstrument.entitiesTold)} />
         <div className="space-y-2">
           {data.rosters.map((group) => <RosterSection key={group.scope} group={group} />)}
         </div>

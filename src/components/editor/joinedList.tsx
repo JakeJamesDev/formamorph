@@ -1,11 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
+import { formatListParts } from '@/i18n/formatLocale';
 
-/** `A`, `A and B`, `A, B and C`. */
+/** `A`, `A and B`, `A, B, and C`, in the format locale's words. */
 export function joinedList(items: readonly ReactNode[]): ReactNode {
-  return items.map((item, i) => (
-    <Fragment key={i}>
-      {i === 0 ? '' : i === items.length - 1 ? ' and ' : ', '}
-      {item}
-    </Fragment>
-  ));
+  return formatListParts(items).map((part, i) => <Fragment key={i}>{part}</Fragment>);
 }

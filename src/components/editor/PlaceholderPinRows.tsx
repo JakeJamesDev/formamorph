@@ -1,4 +1,5 @@
 import { memo, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PinConflictNote } from '@/components/editor/PinConflictNote';
@@ -21,6 +22,7 @@ const PinRow = memo(function PinRow({ pin, index, rows, placeholders, vocabulary
   onSet: (index: number, next: PlaceholderPin) => void;
   onRemove: (index: number) => void;
 }) {
+  const { t } = useTranslation('editor');
   return (
     <div className="flex space-x-2">
       {/* Re-aiming the pin drops the value id with it — the id named a value of the old placeholder. */}
@@ -32,7 +34,7 @@ const PinRow = memo(function PinRow({ pin, index, rows, placeholders, vocabulary
         className="min-w-0 px-3"
       />
       <PinValueField pin={pin} placeholders={placeholders} vocabulary={vocabulary} onChange={(next) => onSet(index, next)} />
-      <Button variant="ghost" size="icon" aria-label="Remove Pin" onClick={() => onRemove(index)}>
+      <Button variant="ghost" size="icon" aria-label={t(($) => $.editor.placeholderPinRows.removePin)} onClick={() => onRemove(index)}>
         <Trash2 className="h-4 w-4" />
       </Button>
     </div>
@@ -59,6 +61,7 @@ export function PlaceholderPinRows({ pins, onChange, source, world, placeholders
   excludeId?: string;
   onOpenTrait?: (id: string) => void;
 }) {
+  const { t } = useTranslation('editor');
   // Stable for the memoized rows: an edit then draws the row it changed, not all of them.
   const setPin = useStableCallback((index: number, next: PlaceholderPin) => onChange(pins.map((p, i) => (i === index ? next : p))));
   const removePin = useStableCallback((index: number) => onChange(pins.filter((_, i) => i !== index)));
@@ -104,6 +107,7 @@ export function PlaceholderPinRows({ pins, onChange, source, world, placeholders
     <div className="space-y-2">
       {pins.map((pin, index) => (
         // A pin has no id, so its place in the list names it.
+        // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
         <div key={index} className="space-y-1" {...fieldFrame('pins', String(index))}>
           <PinRow
             pin={pin}
@@ -115,13 +119,13 @@ export function PlaceholderPinRows({ pins, onChange, source, world, placeholders
             onRemove={removePin}
           />
           {excludeId && pin.placeholderId === excludeId ? (
-            <p className="text-meta text-destructive pl-1">A value can&apos;t pin its own placeholder</p>
+            <p className="text-meta text-destructive pl-1">{t(($) => $.editor.placeholderPinRows.cantPinOwn)}</p>
           ) : (
             <PinConflictNote world={world} placeholderId={pin.placeholderId} source={source} onOpenTrait={onOpenTrait} />
           )}
         </div>
       ))}
-      <Button size="sm" onClick={() => onChange([...pins, { placeholderId: '', value: '' }])}>Add Placeholder Pin</Button>
+      <Button size="sm" onClick={() => onChange([...pins, { placeholderId: '', value: '' }])}>{t(($) => $.editor.placeholderPinRows.addPlaceholderPin)}</Button>
     </div>
   );
 }

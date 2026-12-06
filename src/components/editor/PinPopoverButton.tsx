@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Pin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -25,10 +26,14 @@ export function PinPopoverButton({ pins, onChange, source, world, placeholders, 
   /** The button's accessible name, naming the row it belongs to. */
   label: string;
 }) {
+  const { t } = useTranslation('editor');
   const count = pins.length;
+  const tip = count
+    ? t(($) => $.editor.pinPopoverButton.pinCount, { count })
+    : t(($) => $.editor.pinPopoverButton.placeholderPinsTip);
   return (
     <Popover modal>
-      <Tip tip={count ? `${count} placeholder pin${count === 1 ? '' : 's'}` : 'Placeholder pins'}>
+      <Tip tip={tip}>
         <PopoverTrigger asChild>
           <Button variant="ghost" size="icon" className="relative h-7 w-7 shrink-0" aria-label={label}>
             <Pin className="h-4 w-4" />
@@ -44,7 +49,7 @@ export function PinPopoverButton({ pins, onChange, source, world, placeholders, 
         </PopoverTrigger>
       </Tip>
       <PopoverContent align="start" className="w-[28rem] max-w-[calc(100vw-2rem)] space-y-2">
-        <Label className="text-meta text-muted-foreground">Placeholder Pins</Label>
+        <Label className="text-meta text-muted-foreground">{t(($) => $.editor.pinPopoverButton.placeholderPins)}</Label>
         <PlaceholderPinRows
           pins={pins}
           onChange={onChange}

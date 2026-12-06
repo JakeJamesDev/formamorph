@@ -76,6 +76,7 @@ The app starts with `shared`, `game` and `errors` in its main bundle. Each group
 | The World Editor in `src/views/WorldEditor.tsx` | `editor`, `help`, `play` |
 | The Settings window in `src/contexts/DialogHostContext.tsx` | `settings` |
 | The Formaquestion window in `src/App.tsx` | `help`, `settings` |
+| The Library's entity and dictionary editors in `src/components/modals/` | `editor` |
 
 A new entry point into a group wraps itself the same way:
 
@@ -88,6 +89,7 @@ import { LazyNamespaceGate } from '@/i18n/LazyNamespaces';
 ```
 
 - 🧪 The shared test setup holds every namespace in memory, so no test waits on a gate.
+- 🧭 **A group's files that another screen also shows get a gate at that screen's entry, not a second namespace.** The Library opens the editor's managers and `src/components/editor/` rows in its own dialogs on the main menu. Those dialogs wrap themselves in an `editor` gate, so the whole folder writes `editor`. Before a file takes a group's namespace, trace every import path to it: each one must pass a gate that waits for the group. Where an entry needs more than one small edit, the file writes `game` instead.
 
 ### The account site loads three namespaces
 
@@ -203,6 +205,8 @@ const { t } = useTranslation('game');
 ### A list joined with commas
 
 `formatList(values, 'unit')` gives `a, b, c` in English, equal to a `join(', ')`. Use it where the inline text had no "and" or "or".
+
+A list of elements, such as bold names, goes through `formatListParts(nodes)`. It returns the items in order with the list's words between them, ready to render: `joinedList` in `src/components/editor/` is the example. Its English is the format's: `A, B, and C`, with the serial comma.
 
 ### Labels the help prompt also reads
 
@@ -750,7 +754,8 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 - 🆔 **An id array passes by its type too.** When the union behind it is not exported, type it from the prop that takes it: `ComponentProps<typeof LinkExplanation>['choices']`. An all-caps name skips this check, so name the array in camelCase.
 - 🧱 **A disable on one JSX attribute** goes on its own line inside the opening tag (`// eslint-disable-next-line … -- why`), or as `{/* … */}` above the element.
 - 🎯 **An event name passes by its type.** Give the list its event-map type (`readonly (keyof WindowEventMap)[]`) and the plugin's type check passes each name. No word list holds event names.
-- 🏷️ **`as const` is not a type.** An id array passes only with a declared union type (`const boundFacets: readonly Exclude<StatFacet, 'value'>[] = […]`), and a string passed to a function never passes by the parameter's type.
+- 🏷️ **`as const` is not a type.** An id array passes only with a declared union type (`const boundFacets: readonly Exclude<StatFacet, 'value'>[] = […]`).
+- 🆔 **A function argument passes by the parameter's type** when that type is a union of literals: `select('items', id)` passes once `select` takes `tab: RevealTab`. A `string` parameter, a state setter (`setTab('overview')`) and the guard's own selectors do not check types.
 - 🔀 **Two rules report.** The plugin reports as `i18next/no-literal-string`; the guard's own selectors (an all-caps name, a default value, a native element's attribute) report as `no-restricted-syntax`. A disable names the rule that fired, or the lint reports it unused.
 
 Whole paths stay out of the guard:

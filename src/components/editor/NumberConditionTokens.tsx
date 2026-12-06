@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Input } from '@/components/ui/input';
 import { SentenceListToken, SentenceToken } from '@/components/ui/sentence-token';
 import type { BreadcrumbPickerRow } from '@/components/ui/breadcrumb-picker';
@@ -6,12 +8,13 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { COMPARISON_WORDS } from '@/lib/traitGates';
 import type { StatComparison, ThresholdUnit } from '@/types';
 
-const UNITS: readonly { value: ThresholdUnit; label: string; name: string }[] = [
-  { value: 'raw', label: 'Raw', name: 'Raw' },
-  { value: 'percent', label: '%', name: 'Percent' },
+const units = (t: TFunction<'editor'>): readonly { value: ThresholdUnit; label: string; name: string }[] => [
+  { value: 'raw', label: t(($) => $.editor.numberConditionTokens.units.raw), name: t(($) => $.editor.numberConditionTokens.units.raw) },
+  { value: 'percent', label: '%', name: t(($) => $.editor.numberConditionTokens.units.percent) },
 ];
 
-const COMPARISON_ROWS: BreadcrumbPickerRow<StatComparison>[] = (Object.entries(COMPARISON_WORDS) as [StatComparison, string][])
+/** The comparison list's rows, read when the list renders. */
+const comparisonRows = (): BreadcrumbPickerRow<StatComparison>[] => (Object.entries(COMPARISON_WORDS) as [StatComparison, string][])
   .map(([operator, name]) => ({ key: operator, value: operator, name }));
 
 /**
@@ -20,6 +23,7 @@ const COMPARISON_ROWS: BreadcrumbPickerRow<StatComparison>[] = (Object.entries(C
  * Condition, which the box then holds as a draft too.
  */
 export function ValueInput({ value, accepts, onChange }: { value: number; accepts: (value: number) => boolean; onChange: (value: number) => void }) {
+  const { t } = useTranslation('editor');
   const [draft, setDraft] = useState(String(value));
   // A change from outside, such as an undo, replaces the draft.
   useEffect(() => setDraft((prev) => (Number(prev) === value ? prev : String(value))), [value]);
@@ -27,7 +31,7 @@ export function ValueInput({ value, accepts, onChange }: { value: number; accept
     <Input
       type="number"
       size="sm"
-      aria-label="Value"
+      aria-label={t(($) => $.editor.numberConditionTokens.value)}
       className="h-6 w-20 shrink-0 px-2"
       value={draft}
       onChange={(e) => {
@@ -47,9 +51,10 @@ export function ComparisonToken({ word, operator, accepts, onPick }: {
   accepts: (operator: StatComparison) => boolean;
   onPick: (operator: StatComparison) => void;
 }) {
-  const rows = COMPARISON_ROWS.map((row) => ({ ...row, disabled: row.value !== operator && !accepts(row.value) }));
+  const { t } = useTranslation('editor');
+  const rows = comparisonRows().map((row) => ({ ...row, disabled: row.value !== operator && !accepts(row.value) }));
   return (
-    <SentenceListToken modal label={`Comparison: ${word}`} search="Search comparisons" rows={rows} value={operator} onPick={(next) => { if (next !== operator) onPick(next); }}>
+    <SentenceListToken modal label={t(($) => $.editor.numberConditionTokens.comparisonLabel, { word })} search={t(($) => $.editor.numberConditionTokens.searchComparisons)} rows={rows} value={operator} onPick={(next) => { if (next !== operator) onPick(next); }}>
       {word}
     </SentenceListToken>
   );
@@ -67,19 +72,20 @@ export function NumberValueToken({ text, value, unit, broken, accepts, onNumber,
   onNumber: (value: number) => void;
   onUnit?: (unit: ThresholdUnit) => void;
 }) {
+  const { t } = useTranslation('editor');
   return (
-    <SentenceToken modal label={`Value: ${text}`} broken={broken} editor={(
+    <SentenceToken modal label={t(($) => $.editor.numberConditionTokens.valueLabel, { text })} broken={broken} editor={(
       <div className="flex items-center gap-1.5">
         <ValueInput value={value} accepts={(next) => accepts({ value: next })} onChange={onNumber} />
         {unit && onUnit && (
           <ToggleGroup
             type="single"
-            aria-label="Unit"
+            aria-label={t(($) => $.editor.numberConditionTokens.unit)}
             value={unit}
             onValueChange={(v) => { if (v) onUnit(v as ThresholdUnit); }}
             className="h-8 shrink-0"
           >
-            {UNITS.map((u) => (
+            {units(t).map((u) => (
               <ToggleGroupItem
                 key={u.value}
                 value={u.value}

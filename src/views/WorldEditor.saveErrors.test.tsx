@@ -5,7 +5,6 @@ import { benchEditorWorld, renderWorldEditorBench, saveAnnouncement } from '@/te
 import { openLatestDetails, toastTexts } from '@/test/toastText';
 import { downloadBlob } from '@/lib/downloadBlob';
 import { serializeJsonBlob } from '@/lib/jsonFileWorkerUtils';
-import { SAVE_FAILED_TIP } from '@/components/editor/SaveSplitButton';
 import WorldStorageService from '../services/WorldStorageService';
 
 const SAVE_FAILED = 'Formamorph cannot save the world.';
@@ -87,7 +86,7 @@ describe('a save on a full disk', () => {
     fireEvent.pointerEnter(failed);
     fireEvent.focus(failed);
     // The tip, not the face's hidden description, which holds the same words.
-    expect(await screen.findByText(SAVE_FAILED_TIP, { ignore: '.sr-only, script, style' })).toBeInTheDocument();
+    expect(await screen.findByText('Save failed. Select to try again.', { ignore: '.sr-only, script, style' })).toBeInTheDocument();
 
     fireEvent.change(screen.getByDisplayValue('Brinewell'), { target: { value: 'Saltmarsh' } });
     expect(screen.getByRole('button', { name: 'Failed' })).toBe(failed);

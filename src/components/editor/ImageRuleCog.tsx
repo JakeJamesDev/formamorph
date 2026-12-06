@@ -1,4 +1,6 @@
 import { useContext, useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { Eye, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { RequirementRowsField } from '@/components/editor/RequirementRowsField';
@@ -76,10 +78,11 @@ export function useHasRuleSource(): boolean {
 }
 
 /** The ⓘ body beside an image's Visibility Rule. */
-export const VISIBILITY_RULE_INFO = 'Lets this image show to the player while any requirement is met';
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const visibilityRuleInfo = (): string => i18n.t(($) => $.editor.imageRuleCog.visibilityRuleInfo);
 
 /** The Requirement Rows editor over one rule of `host`, such as an image's, with the host as the default owner. */
-export function HostRuleRows({ host, rows, onChange, label = 'Visibility Rule', info, labelAside, emptyLabel }: {
+export function HostRuleRows({ host, rows, onChange, label, info, labelAside, emptyLabel }: {
   host: RuleHost;
   rows: TraitRequirementRow[];
   onChange: (rows: TraitRequirementRow[]) => void;
@@ -91,6 +94,7 @@ export function HostRuleRows({ host, rows, onChange, label = 'Visibility Rule', 
   /** What no rows means. */
   emptyLabel?: string;
 }) {
+  const { t } = useTranslation('editor');
   const source = useRuleSource();
   const read = useMemo(() => {
     if (!source) return null;
@@ -104,7 +108,7 @@ export function HostRuleRows({ host, rows, onChange, label = 'Visibility Rule', 
   if (!source || !read) return null;
   return (
     <RequirementRowsField
-      label={label}
+      label={label ?? t(($) => $.editor.imageRuleCog.visibilityRule)}
       info={info}
       labelAside={labelAside}
       emptyLabel={emptyLabel}
@@ -128,8 +132,9 @@ export function ImageRuleEditor(props: {
   rows: TraitRequirementRow[];
   onChange: (rows: TraitRequirementRow[]) => void;
 }) {
+  const { t } = useTranslation('editor');
   return (
-    <HostRuleRows {...props} info={VISIBILITY_RULE_INFO} emptyLabel="Always shows" />
+    <HostRuleRows {...props} info={visibilityRuleInfo()} emptyLabel={t(($) => $.editor.imageRuleCog.alwaysShows)} />
   );
 }
 
@@ -156,10 +161,14 @@ export function ImageRuleButton({ host, rows, onChange, className }: {
   onChange: (rows: TraitRequirementRow[]) => void;
   className?: string;
 }) {
+  const { t } = useTranslation('editor');
   const text = useHostRuleText(host, rows);
+  const tip = text
+    ? t(($) => $.editor.imageRuleCog.tipShownWhile, { rule: text })
+    : t(($) => $.editor.imageRuleCog.tipAlwaysShows);
   return (
     <Popover modal>
-      <Tip tip={`Visibility Rule: ${text ? `Shown while ${text}` : 'Always shows'}`}>
+      <Tip tip={tip}>
         <PopoverTrigger asChild>
           <Button
             type="button"
@@ -192,9 +201,10 @@ export function ImageRuleCog({ host, rows, onChange, className }: {
   onChange: (rows: TraitRequirementRow[]) => void;
   className?: string;
 }) {
+  const { t } = useTranslation('editor');
   return (
     <Popover modal>
-      <Tip tip="Visibility Rule">
+      <Tip tip={t(($) => $.editor.imageRuleCog.visibilityRule)}>
         <PopoverTrigger asChild>
           <button
             type="button"

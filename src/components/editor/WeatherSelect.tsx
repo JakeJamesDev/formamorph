@@ -2,6 +2,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { isWeatherKind, WEATHER_LABELS } from '@/lib/weather';
 import type { WeatherKind } from '@/types';
 
+// eslint-disable-next-line no-restricted-syntax -- the Select's value id for no weather, not text
 const UNSET = 'unset';
 
 /** A weather picker over `kinds` with one extra choice for "none": `unsetLabel` names what an empty value means. */

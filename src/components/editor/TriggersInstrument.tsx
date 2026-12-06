@@ -9,6 +9,10 @@
  * which of the two foldaway sections is open.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { i18n } from '@/i18n/instance';
+import { formatList, formatNumber } from '@/i18n/formatLocale';
 import { AlertTriangle, ChevronDown, ChevronRight, ClipboardPaste } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -34,18 +38,22 @@ const rowKey = (kind: 'entity' | 'entry', id: string): RowKey => `${kind}:${id}`
 const markKey = (mark: TriggerMark): RowKey => rowKey(mark.kind, mark.id);
 
 /** How an entity earned its detection, as its badge reads. */
-const VIA_LABEL: Record<EntityMatch['via'], string> = {
-  name: 'Name',
-  partial: 'Part of Name',
-  alias: 'Alias',
-  stranger: 'Stranger Name',
-};
+function viaLabel(t: TFunction<'editor'>, via: EntityMatch['via']): string {
+  switch (via) {
+    case 'name': return t(($) => $.editor.triggersInstrument.via.name);
+    case 'partial': return t(($) => $.editor.triggersInstrument.via.partial);
+    case 'alias': return t(($) => $.editor.triggersInstrument.via.alias);
+    case 'stranger': return t(($) => $.editor.triggersInstrument.via.stranger);
+  }
+}
 
 /** Which of the prompt's two lorebook blocks a rendered block is, as the prompt itself names them. */
-const BLOCK_LABEL: Record<RenderedBlock['position'], string> = {
-  before: 'Background Lore',
-  after: 'Foreground Lore',
-};
+function blockLabel(t: TFunction<'editor'>, position: RenderedBlock['position']): string {
+  switch (position) {
+    case 'before': return t(($) => $.editor.triggersInstrument.block.before);
+    case 'after': return t(($) => $.editor.triggersInstrument.block.after);
+  }
+}
 
 const Badge = ({ children, tone = 'muted' }: { children: React.ReactNode; tone?: 'muted' | 'active' }) => (
   <span
@@ -59,7 +67,8 @@ const Badge = ({ children, tone = 'muted' }: { children: React.ReactNode; tone?:
 );
 
 /** The ⓘ behind Entities Present. */
-export const ENTITIES_PRESENT_INFO = 'Lists the entities this text names. A name only inside quotation marks counts as a mention, and that entity isn’t present.';
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its panel; a reload costs nothing here
+export const entitiesPresentInfo = (): string => i18n.t(($) => $.editor.triggersInstrument.entitiesPresentInfo);
 
 /** A foldaway section: its heading always states what is inside, so the fold costs no information.
  *  Deliberately not `CollapsibleSection` — that one is sized for editor forms (a `text-label` title and a
@@ -92,27 +101,30 @@ const Foldaway = ({ label, note, open, onToggle, children }: {
  * The matching warnings about one row, raised by the rule engine Issues runs — so the sentence here is the
  * Issues sentence, and Fix is the Issues fix, which repairs every instance of that rule in the world.
  */
-const RowWarnings = ({ findings, onFix }: { findings: Finding[]; onFix: (ruleId: string) => void }) => (
-  <>
-    {findings.map((finding, i) => (
-      <div key={`${finding.ruleId}:${i}`} className="mt-1 flex items-start gap-1 text-meta leading-snug text-warning">
-        <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
-        <span className="min-w-0 flex-grow">{finding.message}</span>
-        {isRuleFixable(finding.ruleId) && (
-          <Tip tip="Repairs every instance of this problem in the world" labelsChild={false}>
-            <button
-              type="button"
-              onClick={() => onFix(finding.ruleId)}
-              className="shrink-0 rounded border border-warning/40 px-1 hover:bg-accent hover:text-foreground"
-            >
-              Fix
-            </button>
-          </Tip>
-        )}
-      </div>
-    ))}
-  </>
-);
+const RowWarnings = ({ findings, onFix }: { findings: Finding[]; onFix: (ruleId: string) => void }) => {
+  const { t } = useTranslation('editor');
+  return (
+    <>
+      {findings.map((finding, i) => (
+        <div key={`${finding.ruleId}:${i}`} className="mt-1 flex items-start gap-1 text-meta leading-snug text-warning">
+          <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
+          <span className="min-w-0 flex-grow">{finding.message}</span>
+          {isRuleFixable(finding.ruleId) && (
+            <Tip tip={t(($) => $.editor.triggersInstrument.fixTip)} labelsChild={false}>
+              <button
+                type="button"
+                onClick={() => onFix(finding.ruleId)}
+                className="shrink-0 rounded border border-warning/40 px-1 hover:bg-accent hover:text-foreground"
+              >
+                {t(($) => $.editor.triggersInstrument.fix)}
+              </button>
+            </Tip>
+          )}
+        </div>
+      ))}
+    </>
+  );
+};
 
 /**
  * The pasted text with every claimed run marked. A run belonging to more than one row cycles through them
@@ -152,17 +164,19 @@ const HighlightedText = ({ segments, selected, onSelect }: {
 
 /** The lore this run would inject, verbatim — the block the model receives, with what it costs. */
 const RenderedContext = ({ blocks, tokens }: { blocks: RenderedBlock[]; tokens: number }) => {
+  const { t } = useTranslation('editor');
   if (blocks.length === 0) {
     // The prompt's lore section still exists, empty.
-    return <Meta as="p">No entry activated, so no lore is injected</Meta>;
+    return <Meta as="p">{t(($) => $.editor.triggersInstrument.noLore)}</Meta>;
   }
   return (
     <div className="space-y-1">
       {blocks.map((block) => (
         <div key={block.position}>
           <Meta as="p">
-            {BLOCK_LABEL[block.position]} · {block.entryCount} {block.entryCount === 1 ? 'entry' : 'entries'} ·
-            {' '}~{block.tokens} tokens
+            {t(($) => $.editor.triggersInstrument.blockLine, {
+              block: blockLabel(t, block.position), count: block.entryCount, tokens: block.tokens,
+            })}
           </Meta>
           <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md border bg-muted/30 p-2 text-meta leading-relaxed">
             {block.text}
@@ -170,7 +184,7 @@ const RenderedContext = ({ blocks, tokens }: { blocks: RenderedBlock[]; tokens: 
         </div>
       ))}
       {blocks.length > 1 && (
-        <Meta as="p">Both blocks · ~{tokens} tokens in total</Meta>
+        <Meta as="p">{t(($) => $.editor.triggersInstrument.bothBlocks, { tokens })}</Meta>
       )}
     </div>
   );
@@ -189,9 +203,14 @@ const SemanticToggle = ({ status, on, onChange, summary }: {
   onChange: (on: boolean) => void;
   summary?: SemanticSummary;
 }) => {
+  const { t } = useTranslation('editor');
   const note = status === 'ready' && summary
-    ? `${summary.indexed} of ${summary.eligible} scored against ${summary.threshold.toFixed(2)}`
-    : SEMANTIC_NOTE[status];
+    ? t(($) => $.editor.triggersInstrument.semanticCoverage, {
+      indexed: summary.indexed,
+      eligible: summary.eligible,
+      threshold: formatNumber(summary.threshold, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    })
+    : semanticNote(t, status);
   return (
     <div className="flex items-center gap-1.5">
       <Checkbox
@@ -201,7 +220,7 @@ const SemanticToggle = ({ status, on, onChange, summary }: {
         onCheckedChange={(checked) => onChange(checked === true)}
         className="h-3.5 w-3.5"
       />
-      <label htmlFor="bench-semantic" className="shrink-0 text-meta font-medium">Semantic</label>
+      <label htmlFor="bench-semantic" className="shrink-0 text-meta font-medium">{t(($) => $.editor.triggersInstrument.semantic)}</label>
       <span
         className={cn(
           'min-w-0 truncate text-meta',
@@ -215,15 +234,17 @@ const SemanticToggle = ({ status, on, onChange, summary }: {
 };
 
 /** Why there are no scores, in the state the toggle is in. `ready` states its coverage instead. */
-const SEMANTIC_NOTE: Record<SemanticStatus, string> = {
-  checking: 'looking for embeddings…',
-  unavailable: 'no embeddings yet, so play this world once with “Semantic Lore” on in Settings',
-  off: 'off, so no result below is a semantic result',
-  waiting: 'paste text above to score it',
-  loading: 'embedding the text…',
-  ready: '',
-  error: 'can’t reach the embedding model',
-};
+function semanticNote(t: TFunction<'editor'>, status: SemanticStatus): string {
+  switch (status) {
+    case 'checking': return t(($) => $.editor.triggersInstrument.semanticNote.checking);
+    case 'unavailable': return t(($) => $.editor.triggersInstrument.semanticNote.unavailable);
+    case 'off': return t(($) => $.editor.triggersInstrument.semanticNote.off);
+    case 'waiting': return t(($) => $.editor.triggersInstrument.semanticNote.waiting);
+    case 'loading': return t(($) => $.editor.triggersInstrument.semanticNote.loading);
+    case 'ready': return '';
+    case 'error': return t(($) => $.editor.triggersInstrument.semanticNote.error);
+  }
+}
 
 /** One detected entity: which written form put it on the page, and the text that did it. */
 const EntityRow = ({ match, selected, warnings, onFix, register }: {
@@ -232,22 +253,28 @@ const EntityRow = ({ match, selected, warnings, onFix, register }: {
   warnings: Finding[];
   onFix: (ruleId: string) => void;
   register: (key: RowKey, el: HTMLDivElement | null) => void;
-}) => (
-  <div
-    ref={(el) => register(rowKey('entity', match.entityId), el)}
-    className={cn('rounded-md border p-1.5', selected && 'ring-1 ring-ring')}
-  >
-    <div className="flex items-center gap-1.5">
-      <p className="min-w-0 flex-grow truncate text-label">{match.name}</p>
-      <Badge>{VIA_LABEL[match.via]}</Badge>
+}) => {
+  const { t } = useTranslation('editor');
+  return (
+    <div
+      ref={(el) => register(rowKey('entity', match.entityId), el)}
+      className={cn('rounded-md border p-1.5', selected && 'ring-1 ring-ring')}
+    >
+      <div className="flex items-center gap-1.5">
+        <p className="min-w-0 flex-grow truncate text-label">{match.name}</p>
+        <Badge>{viaLabel(t, match.via)}</Badge>
+      </div>
+      <Meta as="p" className="mt-0.5 truncate">
+        {match.spans.length > 1
+          ? t(($) => $.editor.triggersInstrument.matchedTimes, {
+            matched: match.matched, text: match.spans[0].text, count: match.spans.length,
+          })
+          : t(($) => $.editor.triggersInstrument.matched, { matched: match.matched, text: match.spans[0].text })}
+      </Meta>
+      <RowWarnings findings={warnings} onFix={onFix} />
     </div>
-    <Meta as="p" className="mt-0.5 truncate">
-      Matched “{match.matched}” as “{match.spans[0].text}”
-      {match.spans.length > 1 && ` · ${match.spans.length} times`}
-    </Meta>
-    <RowWarnings findings={warnings} onFix={onFix} />
-  </div>
-);
+  );
+};
 
 /** One dictionary entry's verdict: the evidence when it fired, the reason it didn't when it didn't. */
 const EntryRow = ({ entry, selected, historyCount, semantic, warnings, onFix, register }: {
@@ -261,6 +288,7 @@ const EntryRow = ({ entry, selected, historyCount, semantic, warnings, onFix, re
   onFix: (ruleId: string) => void;
   register: (key: RowKey, el: HTMLDivElement | null) => void;
 }) => {
+  const { t } = useTranslation('editor');
   const hit = entry.hits[0];
   // A line each for the further messages a hit came out of: a history hit is the one an author cannot place
   // without being told how far back it was and what window the entry reads.
@@ -284,10 +312,12 @@ const EntryRow = ({ entry, selected, historyCount, semantic, warnings, onFix, re
       {entry.fired ? (
         <Meta as="p" className="mt-0.5 truncate">
           {entry.reason === 'semantic'
-            ? 'Activated on meaning alone. No keyword matched.'
+            ? t(($) => $.editor.triggersInstrument.semanticOnly)
             : hit
-              ? `“${hit.keyword}” as “${hit.matchedText}” · ${describeHitOrigin(entry, hit, historyCount)}`
-              : 'Injected on every turn'}
+              ? t(($) => $.editor.triggersInstrument.hitLine, {
+                keyword: hit.keyword, text: hit.matchedText, origin: describeHitOrigin(entry, hit, historyCount),
+              })
+              : t(($) => $.editor.triggersInstrument.everyTurn)}
         </Meta>
       ) : (
         <Meta as="p" className="mt-0.5 leading-snug">{describeNearMiss(entry)}</Meta>
@@ -305,13 +335,19 @@ const EntryRow = ({ entry, selected, historyCount, semantic, warnings, onFix, re
       )}
       {fromHistory.map((h) => (
         <Meta as="p" key={h.region} className="mt-0.5 truncate">
-          Also “{h.matchedText}” · {describeHitOrigin(entry, h, historyCount)}
+          {t(($) => $.editor.triggersInstrument.alsoHit, {
+            text: h.matchedText, origin: describeHitOrigin(entry, h, historyCount),
+          })}
         </Meta>
       ))}
       {entry.badPatterns.length > 0 && entry.nearMiss !== 'invalid-regex' && (
         <p className="mt-0.5 flex items-start gap-1 text-meta leading-snug text-warning">
           <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
-          Invalid regex: “{entry.badPatterns.join('”, “')}”
+          {t(($) => $.editor.triggersInstrument.invalidRegex, {
+            patterns: formatList(
+              entry.badPatterns.map((text) => t(($) => $.editor.triggersInstrument.quoted, { text })), 'unit',
+            ),
+          })}
         </p>
       )}
       <RowWarnings findings={warnings} onFix={onFix} />
@@ -342,6 +378,7 @@ export function TriggersInstrument({
   text, onTextChange, history, onHistoryChange, report, warnings, onFixRule, onPasteLastTurn,
   semanticStatus, semanticOn, onSemanticChange,
 }: TriggersInstrumentProps) {
+  const { t } = useTranslation('editor');
   const [selected, setSelected] = useState<RowKey | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [renderedOpen, setRenderedOpen] = useState(false);
@@ -389,7 +426,7 @@ export function TriggersInstrument({
           onClick={onPasteLastTurn}
         >
           <ClipboardPaste className="mr-1 h-3 w-3" aria-hidden />
-          Paste Last Turn
+          {t(($) => $.editor.triggersInstrument.pasteLastTurn)}
         </Button>
       )}
       {/* The wrapper takes the Landing Pulse: a text area draws no ring of its own. */}
@@ -398,18 +435,18 @@ export function TriggersInstrument({
           size="sm"
           value={text}
           onChange={(e) => onTextChange(e.target.value)}
-          placeholder="Paste scene text to see the entities and entries it matches"
-          aria-label="Scene text"
+          placeholder={t(($) => $.editor.triggersInstrument.scenePlaceholder)}
+          aria-label={t(($) => $.editor.triggersInstrument.sceneLabel)}
           className="min-h-[64px] resize-none"
           rows={3}
         />
       </div>
       <div className="shrink-0 space-y-1.5">
         <Foldaway
-          label="History"
+          label={t(($) => $.editor.triggersInstrument.history)}
           note={report.historyCount === 0
-            ? '· empty, so “Scan Depth” has no effect'
-            : `· ${messageCount(report.historyCount)}`}
+            ? t(($) => $.editor.triggersInstrument.historyEmpty)
+            : t(($) => $.editor.triggersInstrument.historyMessages, { messages: messageCount(report.historyCount) })}
           open={historyOpen}
           onToggle={() => setHistoryOpen((v) => !v)}
         >
@@ -417,8 +454,8 @@ export function TriggersInstrument({
             size="sm"
             value={history}
             onChange={(e) => onHistoryChange(e.target.value)}
-            placeholder={`Paste earlier messages, oldest first, with a ${HISTORY_SEPARATOR} line between them`}
-            aria-label="History messages"
+            placeholder={t(($) => $.editor.triggersInstrument.historyPlaceholder, { separator: HISTORY_SEPARATOR })}
+            aria-label={t(($) => $.editor.triggersInstrument.historyLabel)}
             className="min-h-[64px] resize-none"
             rows={3}
           />
@@ -437,8 +474,8 @@ export function TriggersInstrument({
           )}
 
           <Foldaway
-            label="Rendered Context"
-            note={`· ~${report.renderedTokens} tokens`}
+            label={t(($) => $.editor.triggersInstrument.renderedContext)}
+            note={t(($) => $.editor.triggersInstrument.renderedNote, { tokens: report.renderedTokens })}
             open={renderedOpen}
             onToggle={() => setRenderedOpen((v) => !v)}
           >
@@ -447,20 +484,20 @@ export function TriggersInstrument({
 
           {unlisted.length > 0 && (
             <div className="rounded-md border border-dashed p-1.5">
-              <p className="text-meta font-medium">Nothing below can show these</p>
+              <p className="text-meta font-medium">{t(($) => $.editor.triggersInstrument.unlisted)}</p>
               <RowWarnings findings={unlisted} onFix={onFixRule} />
             </div>
           )}
 
           <InstrumentHeading
-            label="Entities Present"
-            info={ENTITIES_PRESENT_INFO}
-            note={empty ? undefined : `${report.entities.length} detected`}
+            label={t(($) => $.editor.triggersInstrument.entitiesPresent)}
+            info={t(($) => $.editor.triggersInstrument.entitiesPresentInfo)}
+            note={empty ? undefined : t(($) => $.editor.triggersInstrument.detected, { count: report.entities.length })}
           />
           {empty ? (
-            <Meta as="p">Paste text above to see which entities it names</Meta>
+            <Meta as="p">{t(($) => $.editor.triggersInstrument.pasteForEntities)}</Meta>
           ) : report.entities.length === 0 ? (
-            <Meta as="p">This text names no entity, so no entity is present</Meta>
+            <Meta as="p">{t(($) => $.editor.triggersInstrument.noEntity)}</Meta>
           ) : (
             <div className="space-y-1">
               {report.entities.map((match) => (
@@ -477,23 +514,27 @@ export function TriggersInstrument({
           )}
 
           <InstrumentHeading
-            label="Dictionary"
-            note={report.checked === 0 ? undefined : `${report.fired} of ${report.checked} activated`}
+            label={t(($) => $.editor.triggersInstrument.dictionary)}
+            note={report.checked === 0
+              ? undefined
+              : t(($) => $.editor.triggersInstrument.activated, { fired: report.fired, checked: report.checked })}
           />
           {report.checked === 0 ? (
-            <Meta as="p">This world has no dictionary entries</Meta>
+            <Meta as="p">{t(($) => $.editor.triggersInstrument.noEntries)}</Meta>
           ) : (
             <>
               {empty && (
                 <Meta as="p">
                   {report.constant > 0
-                    ? `${report.constant} ${report.constant === 1 ? 'entry has' : 'entries have'} “Always Inject” on and ${report.constant === 1 ? 'is' : 'are'} injected on every turn. The rest activate on their keywords.`
-                    : 'No entry has “Always Inject” on, so no entry is injected until the text has a keyword'}
+                    ? t(($) => $.editor.triggersInstrument.alwaysInject, { count: report.constant })
+                    : t(($) => $.editor.triggersInstrument.noAlwaysInject)}
                 </Meta>
               )}
               {!empty && report.fired === 0 && (
                 <Meta as="p">
-                  No entry activated. {report.checked === 1 ? 'The entry below says' : `Each of the ${report.checked} entries below says`} why.
+                  {report.checked === 1
+                    ? t(($) => $.editor.triggersInstrument.noneActivatedOne)
+                    : t(($) => $.editor.triggersInstrument.noneActivated, { count: report.checked })}
                 </Meta>
               )}
               <div className="space-y-2">
@@ -505,8 +546,9 @@ export function TriggersInstrument({
                   return (
                     <div key={first.bookId} className="space-y-1">
                       <Meta as="p" className="truncate">
-                        {first.bookName}
-                        {!first.bookEnabled && ' · off'}
+                        {first.bookEnabled
+                          ? first.bookName
+                          : t(($) => $.editor.triggersInstrument.bookOff, { book: first.bookName })}
                       </Meta>
                       {inBook.map((entry) => (
                         <EntryRow

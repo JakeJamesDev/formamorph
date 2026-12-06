@@ -7,6 +7,9 @@
  * action is a callback the Bench fulfills.
  */
 import { useId, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { i18n } from '@/i18n/instance';
 import { AlertTriangle, CircleX, EyeOff, Info, Play, RefreshCw, Undo2 } from 'lucide-react';
 import { HintInfo } from '@/components/SettingsRows';
 import { Button } from '@/components/ui/button';
@@ -26,11 +29,13 @@ import {
   formatPublishBytes, PUBLISH_LIMITS, publishSizeBand, type PublishSizeBand,
 } from '@/lib/publishLimits';
 
-const SEVERITY_HEADING: Record<Severity, string> = {
-  error: 'Errors',
-  warning: 'Warnings',
-  info: 'Info',
-};
+function severityHeading(t: TFunction<'editor'>, severity: Severity): string {
+  switch (severity) {
+    case 'error': return t(($) => $.editor.issuesInstrument.severity.error);
+    case 'warning': return t(($) => $.editor.issuesInstrument.severity.warning);
+    case 'info': return t(($) => $.editor.issuesInstrument.severity.info);
+  }
+}
 
 const SEVERITY_HEADING_COLOR: Record<Severity, string> = {
   error: 'text-destructive',
@@ -51,23 +56,24 @@ export const BAND_FILL: Record<PublishSizeBand, string> = {
   red: 'bg-destructive',
 };
 
-export const PUBLISH_SIZE_INFO = `**Publish Size** counts the bytes of world content that publishing sends. Publishing stops when it's more than the publish limit.
-
-- Embedded images, Ambient Sound, Background Music, and 3D Model files add to the Publish Size
-- A linked image adds only its URL
-- The file from **Export World** is larger, because that export indents the file`;
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its panel; a reload costs nothing here
+export const publishSizeInfo = (): string => i18n.t(($) => $.editor.issuesInstrument.publishSizeInfo);
 
 /** The world's publish size against the world limit. The fill stops at full; the readout does not. */
 const PublishSizeBar = ({ bytes }: { bytes: number }) => {
+  const { t } = useTranslation('editor');
   const labelId = useId();
   const limit = PUBLISH_LIMITS.world;
   const { band, ratio } = publishSizeBand(bytes, limit);
-  const readout = `${formatPublishBytes(bytes)} of ${formatPublishBytes(limit)}`;
+  const readout = t(($) => $.editor.issuesInstrument.readout, {
+    used: formatPublishBytes(bytes), limit: formatPublishBytes(limit),
+  });
+  const label = t(($) => $.editor.issuesInstrument.publishSize);
   return (
     <div className="mb-2 space-y-1">
       <div className="flex items-center gap-1.5">
-        <span id={labelId} className="text-meta font-medium">Publish Size</span>
-        <HintInfo field="Publish Size">{PUBLISH_SIZE_INFO}</HintInfo>
+        <span id={labelId} className="text-meta font-medium">{label}</span>
+        <HintInfo field={label}>{t(($) => $.editor.issuesInstrument.publishSizeInfo)}</HintInfo>
         <Meta className="ml-auto tabular-nums">{readout}</Meta>
       </div>
       <div
@@ -88,9 +94,14 @@ const PublishSizeBar = ({ bytes }: { bytes: number }) => {
 
 /** The marker on a row carrying something the author hasn't been shown. A row is the unit they act on, so it
  *  is marked or it isn't — a count of the instances inside it isn't anything they can answer separately. */
-const NewMarker = () => (
-  <span className="shrink-0 rounded-full bg-warning/20 px-1.5 text-meta font-medium text-warning">New</span>
-);
+const NewMarker = () => {
+  const { t } = useTranslation('editor');
+  return (
+    <span className="shrink-0 rounded-full bg-warning/20 px-1.5 text-meta font-medium text-warning">
+      {t(($) => $.editor.issuesInstrument.new)}
+    </span>
+  );
+};
 
 /** One collapsed row: the problem in a line, then every item it names as its own way in. A row whose rule
  *  knows the repair also carries it — one button for the row, never a fix-everything across rows. */
@@ -101,7 +112,9 @@ const FindingRow = ({ group, fixing, onOpen, onFix, onDismiss }: {
   onOpen: OpenFindingItem;
   onFix: (ruleId: string) => void;
   onDismiss: (ruleId: string) => void;
-}) => (
+}) => {
+  const { t } = useTranslation('editor');
+  return (
   <div className="flex items-start gap-2 rounded-md border p-2">
     <SeverityIcon severity={group.severity} />
     <div className="min-w-0 flex-grow">
@@ -132,22 +145,27 @@ const FindingRow = ({ group, fixing, onOpen, onFix, onDismiss }: {
         disabled={fixing}
         onClick={() => onFix(group.ruleId)}
       >
-        {fixing ? 'Fixing…' : group.findings.length > 1 ? 'Fix All' : 'Fix'}
+        {fixing
+          ? t(($) => $.editor.issuesInstrument.fixing)
+          : group.findings.length > 1
+            ? t(($) => $.editor.issuesInstrument.fixAll)
+            : t(($) => $.editor.issuesInstrument.fix)}
       </Button>
     )}
-    <Tip tip="Dismiss" labelsChild={false}>
+    <Tip tip={t(($) => $.editor.issuesInstrument.dismiss)} labelsChild={false}>
       <Button
         variant="ghost"
         size="icon"
         className="h-6 w-6 shrink-0 text-muted-foreground"
         onClick={() => onDismiss(group.ruleId)}
-        aria-label={`Dismiss: ${group.headline}`}
+        aria-label={t(($) => $.editor.issuesInstrument.dismissNamed, { headline: group.headline })}
       >
         <EyeOff className="h-3.5 w-3.5" />
       </Button>
     </Tip>
   </div>
-);
+  );
+};
 
 /** One copy whose source is gone, with the repair the author picks for it. Nothing is selected to begin
  *  with, and Apply is what commits: a repair rewrites or removes content, so no dropdown does it by itself. */
@@ -157,6 +175,7 @@ const SourceRepairRow = ({ row, disabled, onOpen, onRepair }: {
   onOpen: OpenFindingItem;
   onRepair: (copyId: string, action: RepairAction) => void;
 }) => {
+  const { t } = useTranslation('editor');
   const [action, setAction] = useState<RepairAction | ''>('');
   const section = sourceSection(row.kind);
   return (
@@ -174,8 +193,8 @@ const SourceRepairRow = ({ row, disabled, onOpen, onRepair }: {
       </Tip>
       <div className="flex items-center gap-1.5">
         <Select value={action} onValueChange={(next) => setAction(next as RepairAction)} disabled={disabled}>
-          <SelectTrigger className="h-6 min-w-0 flex-grow px-2 text-meta" aria-label={`Repair for ${row.name}`}>
-            <SelectValue placeholder="Select a repair" />
+          <SelectTrigger className="h-6 min-w-0 flex-grow px-2 text-meta" aria-label={t(($) => $.editor.issuesInstrument.repairFor, { name: row.name })}>
+            <SelectValue placeholder={t(($) => $.editor.issuesInstrument.selectRepair)} />
           </SelectTrigger>
           <SelectContent>
             {REPAIR_CHOICES.map((choice) => (
@@ -190,7 +209,7 @@ const SourceRepairRow = ({ row, disabled, onOpen, onRepair }: {
           disabled={disabled || !action}
           onClick={() => { if (action) onRepair(row.id, action); }}
         >
-          Apply
+          {t(($) => $.editor.issuesInstrument.apply)}
         </Button>
       </div>
     </div>
@@ -213,6 +232,7 @@ const SourceFindingRow = ({ group, sources, onOpen }: {
   sources: SourceCheckProps;
   onOpen: OpenFindingItem;
 }) => {
+  const { t } = useTranslation('editor');
   const running = sources.status === 'running';
   const named = new Set(group.findings.flatMap((f) => f.items).map((item) => item.id));
   const rows = sources.missing.filter((row) => named.has(row.id));
@@ -243,7 +263,7 @@ const SourceFindingRow = ({ group, sources, onOpen }: {
           onClick={sources.onCheckSources}
         >
           <RefreshCw className="mr-1 h-3 w-3" aria-hidden />
-          {running ? 'Checking…' : 'Retry Check'}
+          {running ? t(($) => $.editor.issuesInstrument.checking) : t(($) => $.editor.issuesInstrument.retryCheck)}
         </Button>
       )}
     </div>
@@ -255,6 +275,7 @@ const DismissedSection = ({ groups, onRestore }: {
   groups: FindingGroup[];
   onRestore: (ruleId: string) => void;
 }) => {
+  const { t } = useTranslation('editor');
   const [shown, setShown] = useState(false);
   if (groups.length === 0) return null;
   return (
@@ -265,20 +286,20 @@ const DismissedSection = ({ groups, onRestore }: {
         className="text-meta text-muted-foreground hover:text-foreground"
         aria-expanded={shown}
       >
-        {groups.length} dismissed
+        {t(($) => $.editor.issuesInstrument.dismissed, { count: groups.length })}
       </button>
       {shown && (
         <div className="mt-1 space-y-1">
           {groups.map((group) => (
             <div key={group.ruleId} className="flex items-start gap-2 rounded-md border border-dashed p-1.5">
               <Meta as="p" className="min-w-0 flex-grow truncate">{group.headline}</Meta>
-              <Tip tip="Restore" labelsChild={false}>
+              <Tip tip={t(($) => $.editor.issuesInstrument.restore)} labelsChild={false}>
                 <Button
                   variant="ghost"
                   size="icon"
                   className="h-5 w-5 shrink-0 text-muted-foreground"
                   onClick={() => onRestore(group.ruleId)}
-                  aria-label={`Restore: ${group.headline}`}
+                  aria-label={t(($) => $.editor.issuesInstrument.restoreNamed, { headline: group.headline })}
                 >
                   <Undo2 className="h-3.5 w-3.5" />
                 </Button>
@@ -297,6 +318,7 @@ const DismissedSection = ({ groups, onRestore }: {
  * unseen. It says where the way in is instead.
  */
 const AdvancedOnlySection = ({ count }: { count: number }) => {
+  const { t } = useTranslation('editor');
   const [shown, setShown] = useState(false);
   if (count === 0) return null;
   return (
@@ -307,13 +329,10 @@ const AdvancedOnlySection = ({ count }: { count: number }) => {
         className="text-meta text-muted-foreground hover:text-foreground"
         aria-expanded={shown}
       >
-        {count} {count === 1 ? 'finding needs' : 'findings need'} Advanced mode
+        {t(($) => $.editor.issuesInstrument.advancedOnly, { count })}
       </button>
       {shown && (
-        <Meta as="p" className="mt-1">
-          These findings are about fields that Simple mode hides. To see them, switch to Advanced beside the
-          World Editor title.
-        </Meta>
+        <Meta as="p" className="mt-1">{t(($) => $.editor.issuesInstrument.advancedOnlyBody)}</Meta>
       )}
     </div>
   );
@@ -330,18 +349,24 @@ const ScriptCheck = ({ scriptCount, advanced, status, prompts, onRun }: {
   prompts: ScriptPromptStore | null;
   onRun: () => void;
 }) => {
+  const { t } = useTranslation('editor');
   if (scriptCount === 0 || !advanced) return null;
   const running = status === 'running';
-  const scripts = `${scriptCount} ${scriptCount === 1 ? 'script' : 'scripts'}`;
   return (
     <div className="mt-2 border-t pt-2">
       <div className="flex items-center gap-2">
         <Meta as="p" className="min-w-0 flex-grow">
-          {status === 'done' ? `Checked ${scripts}` : `${scripts}, checked only when you ask`}
+          {status === 'done'
+            ? t(($) => $.editor.issuesInstrument.checkedScripts, { count: scriptCount })
+            : t(($) => $.editor.issuesInstrument.scriptsOnAsk, { count: scriptCount })}
         </Meta>
         <Button variant="outline" size="sm" className="h-6 shrink-0 px-2 text-meta" onClick={onRun} disabled={running}>
           <Play className="mr-1 h-3 w-3" aria-hidden />
-          {running ? 'Running…' : status === 'done' ? 'Check Again' : 'Check Scripts'}
+          {running
+            ? t(($) => $.editor.issuesInstrument.running)
+            : status === 'done'
+              ? t(($) => $.editor.issuesInstrument.checkAgain)
+              : t(($) => $.editor.issuesInstrument.checkScripts)}
         </Button>
       </div>
       {prompts && <ScriptPromptLine store={prompts} className="mt-2" />}
@@ -356,6 +381,7 @@ const ScriptCheck = ({ scriptCount, advanced, status, prompts, onRun }: {
  * the author asked is worth reporting a source as gone over.
  */
 const SourceCheck = ({ sources }: { sources: SourceCheckProps }) => {
+  const { t } = useTranslation('editor');
   if (sources.sourceCount === 0) return null;
   const running = sources.status === 'running';
   const count = sources.sourceCount;
@@ -363,8 +389,8 @@ const SourceCheck = ({ sources }: { sources: SourceCheckProps }) => {
     <div className="mt-2 flex items-center gap-2 border-t pt-2">
       <Meta as="p" className="min-w-0 flex-grow">
         {sources.status === 'done'
-          ? `Checked ${count} linked ${count === 1 ? 'copy' : 'copies'}`
-          : `${count} linked ${count === 1 ? 'copy follows' : 'copies follow'} a source, checked only when you ask`}
+          ? t(($) => $.editor.issuesInstrument.checkedCopies, { count })
+          : t(($) => $.editor.issuesInstrument.copiesOnAsk, { count })}
       </Meta>
       <Button
         variant="outline"
@@ -374,7 +400,11 @@ const SourceCheck = ({ sources }: { sources: SourceCheckProps }) => {
         disabled={running}
       >
         <RefreshCw className="mr-1 h-3 w-3" aria-hidden />
-        {running ? 'Checking…' : sources.status === 'done' ? 'Check Again' : 'Check Sources'}
+        {running
+          ? t(($) => $.editor.issuesInstrument.checking)
+          : sources.status === 'done'
+            ? t(($) => $.editor.issuesInstrument.checkAgain)
+            : t(($) => $.editor.issuesInstrument.checkSources)}
       </Button>
     </div>
   );
@@ -390,28 +420,31 @@ export interface IssuesInstrumentProps {
  * a max-height box. Takes the Issues bundle whole, so both chromes hand it the same thing.
  */
 export function IssuesInstrument({ issues, onFix }: IssuesInstrumentProps) {
+  const { t } = useTranslation('editor');
   return (
     <div className="pr-2">
       {issues.newCount > 0 && (
         <div className="mb-2 flex items-center gap-2">
-          <span className="text-meta font-medium text-warning">{issues.newCount} new</span>
+          <span className="text-meta font-medium text-warning">
+            {t(($) => $.editor.issuesInstrument.newCount, { count: issues.newCount })}
+          </span>
           <Button variant="ghost" size="sm" className="ml-auto h-6 px-2 text-meta" onClick={issues.onMarkAllSeen}>
-            Mark All Seen
+            {t(($) => $.editor.issuesInstrument.markAllSeen)}
           </Button>
         </div>
       )}
       {issues.publishBytes !== null && <PublishSizeBar bytes={issues.publishBytes} />}
       {issues.groups.length === 0 && issues.checking ? (
         <div role="status" className="flex flex-col items-center gap-1 py-8 text-center">
-          <p className="text-label font-medium">Checking…</p>
+          <p className="text-label font-medium">{t(($) => $.editor.issuesInstrument.checking)}</p>
         </div>
       ) : issues.groups.length === 0 ? (
         // Only when there is genuinely nothing: a world whose every finding is folded away is not clean, and
         // the fold below is what says so.
         issues.advancedOnlyCount === 0 && (
           <div className="flex flex-col items-center gap-1 py-8 text-center">
-            <p className="text-label font-medium">No Problems Found</p>
-            <Meta as="p">{issues.ruleCount} rules checked</Meta>
+            <p className="text-label font-medium">{t(($) => $.editor.issuesInstrument.noProblems)}</p>
+            <Meta as="p">{t(($) => $.editor.issuesInstrument.rulesChecked, { count: issues.ruleCount })}</Meta>
           </div>
         )
       ) : (
@@ -422,7 +455,7 @@ export function IssuesInstrument({ issues, onFix }: IssuesInstrumentProps) {
             return (
               <div key={severity} className="space-y-2">
                 <p className={cn('pt-1 text-meta font-medium', SEVERITY_HEADING_COLOR[severity])}>
-                  {SEVERITY_HEADING[severity]}
+                  {severityHeading(t, severity)}
                 </p>
                 {inSeverity.map((group) => (isSourceRule(group.ruleId) ? (
                   <SourceFindingRow

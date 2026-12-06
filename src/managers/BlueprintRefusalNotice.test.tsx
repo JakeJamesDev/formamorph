@@ -21,7 +21,7 @@ describe('BlueprintRefusalNotice', () => {
 
   it('names the world-side uses that keep a placeholder out', () => {
     expect(line({ reason: 'into', names: ['Eyes'], uses: [{ kind: 'entity', name: 'Molly' }, { kind: 'location', name: 'Fen' }, { kind: 'stat', name: 'Hunger' }] }))
-      .toBe('Eyes stays out of Blueprints, because Entity: Molly, Location: Fen and Stat: Hunger use it. A blueprint works only in trait text and blueprint values.Dismiss');
+      .toBe('Eyes stays out of Blueprints, because Entity: Molly, Location: Fen, and Stat: Hunger use it. A blueprint works only in trait text and blueprint values.Dismiss');
   });
 
   it('words the group removal for the group, and dismisses', () => {

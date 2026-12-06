@@ -3,7 +3,6 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { asMobile, benchEditorWorld, openEditorTab, renderWorldEditorBench, saveAnnouncement as announced } from '@/test/worldEditorBench';
 import { downloadBlob } from '@/lib/downloadBlob';
 import { SAVED_HOLD_MS } from '@/components/editor/useSaveStatus';
-import { SAVE_FAILED_TIP } from '@/components/editor/SaveSplitButton';
 import WorldStorageService from '../services/WorldStorageService';
 
 /** The World Editor's desktop app bar: its order, the world actions per mode, the world name, and the footer. */
@@ -188,7 +187,7 @@ describe('World Editor app bar (desktop)', () => {
     act(() => { ctx().loadWorldData(WORLD, false, { stored: true }); });
     rename('Sedge Landing', 'Brinewell');
     await save();
-    expect(await screen.findByRole('button', { name: 'Failed' })).toHaveAccessibleDescription(SAVE_FAILED_TIP);
+    expect(await screen.findByRole('button', { name: 'Failed' })).toHaveAccessibleDescription('Save failed. Select to try again.');
   });
 
   it('stacks every face label and shows only the current one', () => {

@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { Label } from '@/components/ui/label';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tip } from '@/components/ui/tooltip';
@@ -10,18 +12,12 @@ import { distanceOf, withDistance, type ConnectionDistance } from '@/lib/locatio
 import { fieldFrame } from '@/lib/historyField';
 import type { Connection, LegKey, Placeholder } from '@/types';
 
-const DIRECTIONS: ConnectionDirection[] = ['two-way', 'outgoing', 'incoming'];
-const DISTANCES: ConnectionDistance[] = ['nearby', 'far'];
+const directions: readonly ConnectionDirection[] = ['two-way', 'outgoing', 'incoming'];
+const distances: readonly ConnectionDistance[] = ['nearby', 'far'];
 
 /** The ⓘ body beside Distance. */
-export const DISTANCE_INFO = [
-  'Sets what the AI knows about the entities at the other end',
-  '',
-  '- **Nearby:** The AI knows which entities are there. When the narration names a Unique entity there, it can come over to the player.',
-  '- **Far:** The AI knows nothing about the entities there, and no entity there comes over',
-  '',
-  'Travel works the same at both distances',
-].join('\n');
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const distanceInfo = (): string => i18n.t(($) => $.editor.connectionFields.distanceInfo);
 
 /**
  * One Connection's Travel, Distance and Travel Hints. Every control hands back the rewritten record.
@@ -41,20 +37,22 @@ export function ConnectionFields({ connection, viewpoint, travelLabels, groupNam
   onChange: (next: Connection, typedLeg?: LegKey) => void;
   focus?: TravelHintFocus | null;
 }) {
+  const { t } = useTranslation('editor');
   return (
     <div className="space-y-3">
       <div className="space-y-1">
-        <Label className="block">Travel</Label>
+        <Label className="block">{t(($) => $.editor.connectionFields.travel)}</Label>
         <ToggleGroup
           type="single"
           className="grid w-full grid-cols-3"
           value={directionFrom(connection, viewpoint)}
           aria-label={groupNames.travel}
+          // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
           {...fieldFrame('connections', connection.id, 'direction')}
           // Re-clicking the active choice empties a single ToggleGroup; a Connection always runs some way.
           onValueChange={(v) => { if (v) onChange(withDirection(connection, viewpoint, v as ConnectionDirection)); }}
         >
-          {DIRECTIONS.map((value) => {
+          {directions.map((value) => {
             const Icon = TRAVEL_ICONS[value];
             const label = travelLabels[value];
             if ('tip' in label) {
@@ -76,17 +74,18 @@ export function ConnectionFields({ connection, viewpoint, travelLabels, groupNam
         </ToggleGroup>
       </div>
       <div className="space-y-1">
-        <InfoLabel field="Distance" info={DISTANCE_INFO} />
+        <InfoLabel field={t(($) => $.editor.connectionFields.distance)} info={distanceInfo()} />
         <ToggleGroup
           type="single"
           // The width of two Travel choices plus the group's padding, so the choices sit under the first two.
           className="grid w-[calc((200%_+_0.5rem)_/_3)] grid-cols-2"
           value={distanceOf(connection)}
           aria-label={groupNames.distance}
+          // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
           {...fieldFrame('connections', connection.id, 'distance')}
           onValueChange={(v) => { if (v) onChange(withDistance(connection, v as ConnectionDistance)); }}
         >
-          {DISTANCES.map((value) => (
+          {distances.map((value) => (
             <ToggleGroupItem key={value} value={value} className="min-w-0 px-1">
               <DistanceMark distance={value} />
             </ToggleGroupItem>

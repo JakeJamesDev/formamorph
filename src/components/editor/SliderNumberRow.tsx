@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { WorldInput } from "@/components/editor/WorldField";
 
 /**
@@ -16,6 +17,7 @@ export function SliderNumberRow({ name, value, field, missing, note, disabled, o
   disabled?: boolean;
   onCommit: (value: number | undefined) => void;
 }) {
+  const { t } = useTranslation("editor");
   const shown = String(value);
   const [text, setText] = useState(shown);
   // A change from outside the field (undo, a link reset) replaces what it shows; the field's own edit doesn't.
@@ -32,13 +34,14 @@ export function SliderNumberRow({ name, value, field, missing, note, disabled, o
     <>
       <div className="min-w-0">
         <div className="truncate text-body">{name}</div>
-        {missing && <div className="text-helper text-muted-foreground">Not on this model</div>}
+        {missing && <div className="text-helper text-muted-foreground">{t(($) => $.editor.sliderNumberRow.notOnModel)}</div>}
         {note}
       </div>
       <WorldInput
         type="number"
+        // eslint-disable-next-line i18next/no-literal-string -- HTML step keyword, not text
         step="any"
-        aria-label={`${field} for ${name}`}
+        aria-label={t(($) => $.editor.sliderNumberRow.fieldFor, { field, name })}
         value={text}
         disabled={disabled}
         onChange={(e) => { setText(e.target.value); commit(e.target.value); }}

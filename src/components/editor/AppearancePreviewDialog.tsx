@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, dialogHeaderBar, dialogHeaderBarTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -24,7 +26,13 @@ import {
 import type { RowAvatar } from '@/lib/useSliderPicker';
 import type { ColorChannel } from '@/types';
 
-const CHANNEL_LABELS: Record<ColorChannel, string> = { hair: 'Hair Color', eye: 'Eye Color', skin: 'Skin Color' };
+const channelLabel = (channel: ColorChannel): string => {
+  switch (channel) {
+    case 'hair': return i18n.t(($) => $.editor.appearancePreviewDialog.hairColor);
+    case 'eye': return i18n.t(($) => $.editor.appearancePreviewDialog.eyeColor);
+    case 'skin': return i18n.t(($) => $.editor.appearancePreviewDialog.skinColor);
+  }
+};
 
 const avatarLoader = (avatar: RowAvatar) => (avatar.kind === 'library'
   ? () => ModelStorageService.getModelData(avatar.id)
@@ -49,7 +57,8 @@ interface Draft extends LoadedAvatar<DialogModel> {
   look: PreviewLook;
 }
 
-const avatarName = (avatar: RowAvatar, index: number) => avatar.name || `Avatar ${index + 1}`;
+const avatarName = (avatar: RowAvatar, index: number) =>
+  avatar.name || i18n.t(($) => $.editor.appearancePreviewDialog.avatarNumbered, { n: index + 1 });
 
 /** A stat's range, which the scrubber spans. Max is above Min. */
 export interface PreviewStatRange {
@@ -58,7 +67,8 @@ export interface PreviewStatRange {
 }
 
 /** The ⓘ behind a stat's name in its Preview. */
-export const STAT_PREVIEW_INFO = "Previews the sliders and colors at this stat value. In a game, slider changes add to the player's own slider values.";
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const statPreviewInfo = (): string => i18n.t(($) => $.editor.appearancePreviewDialog.statPreviewInfo);
 
 const formatStat = (value: number) => String(Math.round(value * 100) / 100);
 
@@ -80,6 +90,7 @@ export function AppearancePreviewDialog({ name, avatars, rows, stat, onSave, onC
   onSave: (rows: TraitLookRows) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation(['editor', 'shared']);
   const [index, setIndex] = useState(0);
   const avatar = avatars[Math.min(index, avatars.length - 1)];
   const load = useMemo(() => avatarLoader(avatar), [avatar]);
@@ -136,7 +147,7 @@ export function AppearancePreviewDialog({ name, avatars, rows, stat, onSave, onC
   };
 
   const viewer = failed ? (
-    <div className="flex h-full items-center justify-center p-4"><Hint>This Avatar couldn&apos;t be loaded</Hint></div>
+    <div className="flex h-full items-center justify-center p-4"><Hint>{t(($) => $.editor.appearancePreviewDialog.loadFailed)}</Hint></div>
   ) : url ? (
     <VRMViewer
       key={url}
@@ -150,7 +161,7 @@ export function AppearancePreviewDialog({ name, avatars, rows, stat, onSave, onC
       animate={!picking}
     />
   ) : (
-    <div className="flex h-full items-center justify-center"><Hint>Loading Avatar…</Hint></div>
+    <div className="flex h-full items-center justify-center"><Hint>{t(($) => $.editor.appearancePreviewDialog.loading)}</Hint></div>
   );
 
   const slider = (key: string, min: number, max: number) => draft && shown && shownBase && (
@@ -176,7 +187,7 @@ export function AppearancePreviewDialog({ name, avatars, rows, stat, onSave, onC
     return value !== undefined && base !== undefined && (
       <ColorRow
         key={channel}
-        label={CHANNEL_LABELS[channel]}
+        label={channelLabel(channel)}
         value={value}
         base={base}
         changed={colorChanged(d.look, d.base, channel)}
@@ -190,12 +201,12 @@ export function AppearancePreviewDialog({ name, avatars, rows, stat, onSave, onC
 
   const channels = draft ? modelChannels(draft.model) : [];
   const controls = !draft ? null : !draft.model.sliders.length && !channels.length ? (
-    <Hint>This Avatar has no sliders or colors</Hint>
+    <Hint>{t(($) => $.editor.appearancePreviewDialog.noControls)}</Hint>
   ) : (
     <>
       {stat && (
         <div className="space-y-2">
-          <InfoLabel field={name} info={STAT_PREVIEW_INFO} />
+          <InfoLabel field={name} info={statPreviewInfo()} />
           <Slider
             aria-label={name}
             min={stat.min}
@@ -209,19 +220,19 @@ export function AppearancePreviewDialog({ name, avatars, rows, stat, onSave, onC
       )}
       {draft.model.head.length > 0 && (
         <div className="space-y-4">
-          <h3 className="text-title font-semibold">Head Features</h3>
+          <h3 className="text-title font-semibold">{t(($) => $.editor.appearancePreviewDialog.headFeatures)}</h3>
           {draft.model.head.map((key) => slider(key, HEAD_MORPH_MIN, HEAD_MORPH_MAX))}
         </div>
       )}
       {draft.model.body.length > 0 && (
         <div className="space-y-4">
-          <h3 className="text-title font-semibold">Body Sliders</h3>
+          <h3 className="text-title font-semibold">{t(($) => $.editor.appearancePreviewDialog.bodySliders)}</h3>
           {draft.model.body.map((key) => slider(key, BODY_MORPH_MIN, BODY_MORPH_MAX))}
         </div>
       )}
       {channels.length > 0 && (
         <div className="space-y-4">
-          <h3 className="text-title font-semibold">Colors</h3>
+          <h3 className="text-title font-semibold">{t(($) => $.editor.appearancePreviewDialog.colors)}</h3>
           {channels.map((channel) => colorRow(draft, channel))}
         </div>
       )}
@@ -232,8 +243,10 @@ export function AppearancePreviewDialog({ name, avatars, rows, stat, onSave, onC
     <Dialog open onOpenChange={(open) => { if (!open) requestClose(); }}>
       <DialogContent surface={stat ? 'statAppearancePreview' : 'appearancePreview'} className="flex h-[85dvh] w-[95vw] max-w-[960px] flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className={dialogHeaderBar}>
-          <DialogTitle className={cn('truncate pr-8', dialogHeaderBarTitle)}>Preview {name}</DialogTitle>
-          <DialogDescription className="sr-only">{stat ? <>Set this stat&apos;s sliders and colors at Max on the Avatar</> : <>Set this trait&apos;s sliders and colors on the Avatar</>}</DialogDescription>
+          <DialogTitle className={cn('truncate pr-8', dialogHeaderBarTitle)}>{t(($) => $.editor.appearancePreviewDialog.title, { name })}</DialogTitle>
+          <DialogDescription className="sr-only">
+            {stat ? t(($) => $.editor.appearancePreviewDialog.descriptionStat) : t(($) => $.editor.appearancePreviewDialog.descriptionTrait)}
+          </DialogDescription>
         </DialogHeader>
         <div className="flex min-h-0 flex-1 flex-col md:flex-row">
           <div className="min-h-[40dvh] flex-1 bg-muted/30">{viewer}</div>
@@ -242,7 +255,7 @@ export function AppearancePreviewDialog({ name, avatars, rows, stat, onSave, onC
               <div className="space-y-6 px-4 py-3">
                 {avatars.length > 1 && (
                   <Select value={String(index)} onValueChange={(v) => switchAvatar(Number(v))}>
-                    <SelectTrigger aria-label="Avatar"><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label={t(($) => $.editor.appearancePreviewDialog.avatar)}><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {avatars.map((a, i) => <SelectItem key={i} value={String(i)}>{avatarName(a, i)}</SelectItem>)}
                     </SelectContent>
@@ -252,8 +265,8 @@ export function AppearancePreviewDialog({ name, avatars, rows, stat, onSave, onC
               </div>
             </ScrollArea>
             <DialogFooter className="shrink-0 border-t p-4">
-              <Button variant="outline" onClick={requestClose}>Cancel</Button>
-              <Button disabled={!changed} onClick={save}>Save</Button>
+              <Button variant="outline" onClick={requestClose}>{t(($) => $.shared.buttons.cancel)}</Button>
+              <Button disabled={!changed} onClick={save}>{t(($) => $.editor.appearancePreviewDialog.save)}</Button>
             </DialogFooter>
           </div>
         </div>
@@ -261,9 +274,9 @@ export function AppearancePreviewDialog({ name, avatars, rows, stat, onSave, onC
       <ConfirmDialog
         open={confirmingClose}
         onOpenChange={setConfirmingClose}
-        title="Discard Changes?"
-        description="You'll lose the slider and color changes you made in this Preview."
-        confirmLabel="Discard"
+        title={t(($) => $.editor.appearancePreviewDialog.discardTitle)}
+        description={t(($) => $.editor.appearancePreviewDialog.discardDescription)}
+        confirmLabel={t(($) => $.editor.appearancePreviewDialog.discard)}
         destructive
         onConfirm={() => { setConfirmingClose(false); onClose(); }}
         onCancel={() => setConfirmingClose(false)}

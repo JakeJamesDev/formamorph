@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Plus, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -39,6 +40,7 @@ export function PlaceholderPinsSection({ world, placeholder }: {
   /** The placeholder the section is about: what every row's pin aims at. */
   placeholder: Placeholder;
 }) {
+  const { t } = useTranslation('editor');
   // The add flow in progress: null while closed, then the kind picked so far.
   const [draft, setDraft] = useState<{ kind: PinSourceKind | null } | null>(null);
   const placeholders = world.placeholders;
@@ -79,19 +81,20 @@ export function PlaceholderPinsSection({ world, placeholder }: {
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <Label>Placeholder Pins</Label>
+        <Label>{t(($) => $.editor.placeholderPinsSection.placeholderPins)}</Label>
         <HelpButton topicId="worldEditor.pinsOnPlaceholder" className="h-6 w-6" />
       </div>
       {rows.length === 0 && !draft && (
-        <Hint>Nothing pins this placeholder</Hint>
+        <Hint>{t(($) => $.editor.placeholderPinsSection.nothingPins)}</Hint>
       )}
       {rows.map((row, index) => (
         // A pin has no id, so its source and place in the list name it.
+        // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
         <div key={`${pinSourceKey(row.source)}:${index}`} className="space-y-1" {...fieldFrame('pins', `${pinSourceKey(row.source)}:${index}`)}>
           <div className="flex space-x-2">
             {/* The row's own label names the picked item: it carries the kind a bare name would not. */}
             <OnDemandSelect
-              aria-label="Pin Source"
+              aria-label={t(($) => $.editor.placeholderPinsSection.pinSource)}
               value={pinSourceKey(row.source)}
               display={row.label}
               options={() => choicesOf(row.source.kind).items}
@@ -102,7 +105,7 @@ export function PlaceholderPinsSection({ world, placeholder }: {
               }}
             />
             <PinValueField pin={row.pin} placeholders={placeholders} onChange={(next) => setPin(row, next)} />
-            <Button variant="ghost" size="icon" aria-label="Remove Pin" onClick={() => remove(row)}>
+            <Button variant="ghost" size="icon" aria-label={t(($) => $.editor.placeholderPinsSection.removePin)} onClick={() => remove(row)}>
               <Trash2 className="h-4 w-4" />
             </Button>
           </div>
@@ -111,23 +114,23 @@ export function PlaceholderPinsSection({ world, placeholder }: {
       ))}
       {!draft ? (
         <Button size="sm" onClick={() => setDraft({ kind: null })}>
-          <Plus className="mr-1 h-3.5 w-3.5" /> Add Pin
+          <Plus className="mr-1 h-3.5 w-3.5" /> {t(($) => $.editor.placeholderPinsSection.addPin)}
         </Button>
       ) : (
         <div className="space-y-1">
           <div className="flex space-x-2">
             <OnDemandSelect
-              aria-label="Pin Kind"
+              aria-label={t(($) => $.editor.placeholderPinsSection.pinKind)}
               value={draft.kind ?? ''}
-              placeholder="Kind of source"
+              placeholder={t(($) => $.editor.placeholderPinsSection.kindOfSource)}
               options={() => kinds.map((k) => ({ value: k.kind, label: k.label }))}
               onValueChange={(v) => setDraft({ kind: v as PinSourceKind })}
             />
             {draft.kind && (
               <OnDemandSelect
-                aria-label="New Pin Source"
+                aria-label={t(($) => $.editor.placeholderPinsSection.newPinSource)}
                 value=""
-                placeholder="Source"
+                placeholder={t(($) => $.editor.placeholderPinsSection.source)}
                 options={() => draftOptions}
                 onValueChange={(key) => {
                   const picked = draft.kind && pickFrom(draft.kind, key);
@@ -135,7 +138,7 @@ export function PlaceholderPinsSection({ world, placeholder }: {
                 }}
               />
             )}
-            <Button variant="ghost" size="icon" aria-label="Cancel New Pin" onClick={() => setDraft(null)}>
+            <Button variant="ghost" size="icon" aria-label={t(($) => $.editor.placeholderPinsSection.cancelNewPin)} onClick={() => setDraft(null)}>
               <X className="h-4 w-4" />
             </Button>
           </div>

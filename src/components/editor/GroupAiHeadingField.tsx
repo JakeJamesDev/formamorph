@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Hint } from '@/components/ui/typography';
 import { headingReachesAi } from '@/lib/groupTree';
@@ -11,6 +12,7 @@ export function GroupAiHeadingField({ group, members, onChange, disabled = false
   onChange: (aiVisible: false | undefined) => void;
   disabled?: boolean;
 }) {
+  const { t } = useTranslation('editor');
   return (
     <div className="flex flex-wrap items-center gap-x-2">
       <label className="flex items-center space-x-2 cursor-pointer" {...fieldFrame('aiVisible')}>
@@ -19,9 +21,11 @@ export function GroupAiHeadingField({ group, members, onChange, disabled = false
           disabled={disabled}
           onCheckedChange={(c) => onChange(c === true ? undefined : false)}
         />
-        <span>Show Heading to AI</span>
+        <span>{t(($) => $.editor.groupAiHeadingField.showHeading)}</span>
       </label>
-      <Hint>Sends the name and description. Its {members} always reach the AI.</Hint>
+      <Hint>
+        {members === 'traits' ? t(($) => $.editor.groupAiHeadingField.hintTraits) : t(($) => $.editor.groupAiHeadingField.hintStats)}
+      </Hint>
     </div>
   );
 }

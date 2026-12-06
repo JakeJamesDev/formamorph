@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronDown, History, Redo2, Save, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -29,13 +30,16 @@ export interface HistoryView {
   jump(position: number): void;
 }
 
-const SAVED_MARKER = (
-  <Meta as="div" className="flex items-center gap-2 px-2 py-0.5">
-    <Save className="h-3 w-3" aria-hidden />
-    Saved
-    <Separator className="w-auto flex-grow" />
-  </Meta>
-);
+function SavedMarker() {
+  const { t } = useTranslation('editor');
+  return (
+    <Meta as="div" className="flex items-center gap-2 px-2 py-0.5">
+      <Save className="h-3 w-3" aria-hidden />
+      {t(($) => $.editor.historyControls.saved)}
+      <Separator className="w-auto flex-grow" />
+    </Meta>
+  );
+}
 
 // Brings the current row into view when the list opens or the cursor moves off-screen.
 const showRow = (row: HTMLElement | null) => row?.scrollIntoView?.({ block: 'nearest' });
@@ -100,6 +104,7 @@ function StepRowTip({ handle }: { handle: StepTipHandle }) {
 
 /** The head row, every Step, the Saved marker and the dimmed future. A click on a row only jumps. */
 export function HistoryList({ history }: { history: HistoryView }) {
+  const { t } = useTranslation('editor');
   const { rows, cursor, saved, jump } = history;
   const [tipHandle] = useState(() => createTooltipHandle<StepLabelParts>());
   return (
@@ -112,9 +117,9 @@ export function HistoryList({ history }: { history: HistoryView }) {
         onClick={() => jump(0)}
         aria-current={cursor === 0 ? 'step' : undefined}
       >
-        World opened
+        {t(($) => $.editor.historyControls.worldOpened)}
       </button>
-      {saved === 0 && SAVED_MARKER}
+      {saved === 0 && <SavedMarker />}
       {rows.map((row, i) => {
         const done = i < cursor;
         const current = i === cursor - 1;
@@ -131,16 +136,16 @@ export function HistoryList({ history }: { history: HistoryView }) {
                   className={cn(MENU_ROW, !done && 'text-muted-foreground/60', current && 'bg-accent')}
                   ref={current ? showRow : undefined}
                   onClick={() => jump(i + 1)}
-                  aria-label={done ? label : `${label}, undone`}
+                  aria-label={done ? label : t(($) => $.editor.historyControls.undoneRow, { label })}
                   aria-current={current ? 'step' : undefined}
                   data-undone={done ? undefined : 'true'}
                 >
                   <StepRowLabel parts={row} />
-                  {current && <Meta>Now</Meta>}
+                  {current && <Meta>{t(($) => $.editor.historyControls.now)}</Meta>}
                 </button>
               )}
             />
-            {saved === i + 1 && SAVED_MARKER}
+            {saved === i + 1 && <SavedMarker />}
           </div>
         );
       })}
@@ -152,13 +157,15 @@ export function HistoryList({ history }: { history: HistoryView }) {
 function HistoryFace({ move, history, disabled, className, size }: {
   move: 'undo' | 'redo'; history: HistoryView; disabled: boolean; className?: string; size: 'sm' | 'icon';
 }) {
+  const { t } = useTranslation('editor');
   const undo = move === 'undo';
   const Icon = undo ? Undo2 : Redo2;
   return (
-    <Tip tip={undo ? 'Undo (Ctrl+Z)' : 'Redo (Ctrl+Y or Ctrl+Shift+Z)'} labelsChild={false}>
+    <Tip tip={undo ? t(($) => $.editor.historyControls.undoTip) : t(($) => $.editor.historyControls.redoTip)} labelsChild={false}>
       <Button
         variant="ghost" size={size} className={className} onClick={undo ? history.undo : history.redo}
-        disabled={disabled || !(undo ? history.canUndo : history.canRedo)} aria-label={undo ? 'Undo' : 'Redo'}
+        disabled={disabled || !(undo ? history.canUndo : history.canRedo)}
+        aria-label={undo ? t(($) => $.editor.historyControls.undo) : t(($) => $.editor.historyControls.redo)}
       >
         <Icon className="h-4 w-4" />
       </Button>
@@ -181,19 +188,21 @@ export function HistoryControls({ history, layout, disabled = false, openRequest
   /** The Take Me There attribute for the control: on the pill's group, or on the icon button. */
   fieldAttributes?: TargetAttribute;
 }) {
+  const { t } = useTranslation('editor');
+  const historyLabel = t(($) => $.editor.historyControls.history);
   const [open, setOpen] = useState(false);
   useEffect(() => { if (openRequest && !disabled) setOpen(true); }, [openRequest, disabled]);
   useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
 
   const pill = layout === 'pill';
   const trigger: ReactNode = (
-    <Tip tip="History" labelsChild={false}>
+    <Tip tip={historyLabel} labelsChild={false}>
       <PopoverTrigger asChild pressOpen>
         <Button
           variant={open ? 'secondary' : 'ghost'}
           size={pill ? 'sm' : 'icon'}
           className={pill ? 'h-8 rounded-l-none rounded-r-md border px-1.5' : undefined}
-          aria-label="History"
+          aria-label={historyLabel}
           aria-pressed={open}
           disabled={disabled}
           {...(pill ? undefined : fieldAttributes)}
@@ -207,7 +216,7 @@ export function HistoryControls({ history, layout, disabled = false, openRequest
   return (
     <Popover open={open} onOpenChange={setOpen}>
       {pill ? (
-        <div className="flex items-center" role="group" aria-label="History" {...fieldAttributes}>
+        <div className="flex items-center" role="group" aria-label={historyLabel} {...fieldAttributes}>
           <HistoryFace move="undo" history={history} disabled={disabled} size="sm" className={cn(PILL_FACE, 'rounded-l-md')} />
           <HistoryFace move="redo" history={history} disabled={disabled} size="sm" className={PILL_FACE} />
           {trigger}
@@ -220,11 +229,11 @@ export function HistoryControls({ history, layout, disabled = false, openRequest
         align="end"
         sideOffset={8}
         className="flex w-80 max-w-[90vw] flex-col p-2"
-        aria-label="History"
+        aria-label={historyLabel}
       >
         <div className="flex items-center gap-2 pb-1">
           <History className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-          <Meta className="font-medium">History</Meta>
+          <Meta className="font-medium">{historyLabel}</Meta>
           {!pill && (
             <span className="ml-auto flex items-center">
               <HistoryFace move="undo" history={history} disabled={disabled} size="icon" />

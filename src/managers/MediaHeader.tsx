@@ -1,8 +1,8 @@
 import { useId, useState, type ReactNode } from 'react';
 import { ArrowDownWideNarrow, Check, ImageDown, Layers, ListFilter, Loader2, SquareStack, Upload } from 'lucide-react';
-import { OPTIMIZE_IMAGES_TIP } from '@/components/editor/appBarCopy';
+import { optimizeImagesTip } from '@/components/editor/appBarCopy';
 import { HintInfo } from '@/components/SettingsRows';
-import { BAND_FILL, PUBLISH_SIZE_INFO } from '@/components/editor/IssuesInstrument';
+import { BAND_FILL, publishSizeInfo } from '@/components/editor/IssuesInstrument';
 import { MENU_ROW } from '@/components/menuRow';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -22,7 +22,7 @@ export function MediaPublishMeter({ bytes }: { bytes: number | null }) {
     <div className="min-w-0 flex-1">
       <div className="flex items-center gap-1">
         <span id={labelId} className="truncate text-meta font-medium max-[480px]:sr-only">Publish Size</span>
-        <HintInfo field="Publish Size">{PUBLISH_SIZE_INFO}</HintInfo>
+        <HintInfo field="Publish Size">{publishSizeInfo()}</HintInfo>
         <Meta className="ml-auto shrink-0 tabular-nums">{readout}</Meta>
       </div>
       <div
@@ -107,7 +107,7 @@ export interface OptimizeControl {
 /** Optimize Images: a spinner on the icon and the count in the tooltip while it runs. */
 function OptimizeButton({ progress, onRun, blocked }: OptimizeControl) {
   const running = progress !== null || !!blocked;
-  const tip = blocked ? blocked : progress === null ? OPTIMIZE_IMAGES_TIP
+  const tip = blocked ? blocked : progress === null ? optimizeImagesTip()
     : progress === 'scanning' ? 'Scanning…' : `Optimizing ${progress.done}/${progress.total}…`;
   // aria-disabled keeps pointer events, so the tooltip shows the progress.
   return (

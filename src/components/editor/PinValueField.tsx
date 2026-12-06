@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TokenAutocomplete } from '@/components/TokenAutocomplete';
 import { placeholderVocabulary, type ChipVocabulary } from '@/lib/chipVocabulary';
 import { describePlaceholders, lonePlaceholderToken, placeholderValueLine } from '@/lib/placeholders';
@@ -20,6 +21,7 @@ export function PinValueField({ pin, placeholders, vocabulary, onChange }: {
   vocabulary?: ChipVocabulary;
   onChange: (next: PlaceholderPin) => void;
 }) {
+  const { t } = useTranslation('editor');
   const pinVocab = useMemo(() => vocabulary ?? placeholderVocabulary(placeholders), [vocabulary, placeholders]);
   /** A value as the box shows it. A value that is exactly one chip is a part, so it reads as the part it
    *  names — the same reading the Values field gives it, and the one an author picking a variant is after.
@@ -40,8 +42,8 @@ export function PinValueField({ pin, placeholders, vocabulary, onChange }: {
         onChange={(vals) => onChange(withPinnedValue(pin, vals[0] ?? '', placeholders))}
         options={pinTarget(pin, placeholders)?.values.map((v) => v.text) ?? []}
         describe={describeValue}
-        ariaLabel="Pinned Value"
-        placeholder="Pinned value"
+        ariaLabel={t(($) => $.editor.pinValueField.pinnedValueLabel)}
+        placeholder={t(($) => $.editor.pinValueField.pinnedValuePlaceholder)}
       />
     </div>
   );

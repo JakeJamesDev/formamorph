@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { i18n } from './instance';
-import { deviceRegion, formatDate, formatList, formatLocale, formatNumber, pinFormatLocale, setDeviceRegionForTests } from './formatLocale';
+import { deviceRegion, formatDate, formatList, formatListParts, formatLocale, formatNumber, pinFormatLocale, setDeviceRegionForTests } from './formatLocale';
 import { TEST_LANGUAGE } from '@/test/testLanguage';
 
 // 4 December 2026, 15:30 UTC.
@@ -46,6 +46,16 @@ describe('the format locale', () => {
     setDeviceRegionForTests('de-DE');
     expect(formatList(['rot', 'grün', 'blau'])).toBe('rot, grün und blau');
     expect(formatList(['rot', 'grün', 'blau'], 'disjunction')).toBe('rot, grün oder blau');
+  });
+
+  it('joins items of any kind in order, with the words the text list puts between them', async () => {
+    const nodes = [{ n: 'red' }, { n: 'green' }, { n: 'blue' }];
+    setDeviceRegionForTests('en-US');
+    expect(formatListParts(nodes)).toEqual([nodes[0], ', ', nodes[1], ', and ', nodes[2]]);
+    expect(formatListParts(nodes.slice(0, 2))).toEqual([nodes[0], ' and ', nodes[1]]);
+    await i18n.changeLanguage('de');
+    setDeviceRegionForTests('de-DE');
+    expect(formatListParts(nodes, 'disjunction')).toEqual([nodes[0], ', ', nodes[1], ' oder ', nodes[2]]);
   });
 
   it("holds a worker to the locale the page sent, over the worker's own device read", () => {

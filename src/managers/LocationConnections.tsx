@@ -25,7 +25,7 @@ import type { Connection, FocusFieldHint, GameLocation, LegKey, Placeholder } fr
 import { Tip } from '@/components/ui/tooltip';
 import { ConnectionFields } from '@/components/editor/ConnectionFields';
 import { DistanceMark } from '@/components/editor/DistanceMark';
-import { PANEL_TRAVEL_LABELS, TRAVEL_ICONS, travelLabelText } from '@/components/editor/connectionTravel';
+import { panelTravelLabels, TRAVEL_ICONS, travelLabelText } from '@/components/editor/connectionTravel';
 
 /** The ⓘ body beside Automatic Links. */
 export const AUTOMATIC_LINKS_INFO = 'Lists the locations the player can travel to and from with no Connection. Each is Nearby.';
@@ -129,7 +129,7 @@ function ConnectionRow({ view, locationId, partnerName, open, onToggle, onRemove
           type="button"
           className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
           aria-expanded={open}
-          aria-label={`${partnerName}, ${travelLabelText(PANEL_TRAVEL_LABELS[direction])}`}
+          aria-label={`${partnerName}, ${travelLabelText(panelTravelLabels()[direction])}`}
           onClick={onToggle}
         >
           <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform', !open && '-rotate-90')} />
@@ -148,7 +148,7 @@ function ConnectionRow({ view, locationId, partnerName, open, onToggle, onRemove
           <ConnectionFields
             connection={connection}
             viewpoint={locationId}
-            travelLabels={PANEL_TRAVEL_LABELS}
+            travelLabels={panelTravelLabels()}
             groupNames={{ travel: `Travel between here and ${partnerName}`, distance: `Distance to ${partnerName}` }}
             legs={legsAt(connection, locationId).map(({ key, word }) => ({
               key,

@@ -6,6 +6,8 @@
  * renders identically embedded in the editor's list panel, docked beside it, and inside the mobile sheet.
  */
 import { CircleX, FlaskConical, PanelLeft, PanelRight, SlidersHorizontal, X, type LucideIcon } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { OptionControl } from '@/components/game/SetupWorldOptions';
 import { isPreset, optionValue, valuedOptions } from '@/lib/worldOptions';
@@ -30,23 +32,24 @@ import { Tip } from '@/components/ui/tooltip';
 import { Meta } from '@/components/ui/typography';
 
 /** The toggle names the placement it would move to, not the one it is in — it is an action, not a label. */
-const PLACEMENT_TOGGLE: Record<BenchPlacement, { label: string; icon: typeof PanelLeft }> = {
-  embedded: { label: 'Pop Out', icon: PanelRight },
-  docked: { label: 'Embed in Editor', icon: PanelLeft },
+const PLACEMENT_TOGGLE: Record<BenchPlacement, { readonly label: string; icon: typeof PanelLeft }> = {
+  embedded: { get label() { return i18n.t(($) => $.editor.testBench.popOut); }, icon: PanelRight },
+  docked: { get label() { return i18n.t(($) => $.editor.testBench.embedInEditor); }, icon: PanelLeft },
 };
 
 export function TestBench({
   tab, onTabChange, onClose, onFixRule, issues, lens, triggers, aiContext, opening, placementControl,
 }: TestBenchProps) {
+  const { t } = useTranslation('editor');
   const toggle = placementControl && PLACEMENT_TOGGLE[placementControl.placement];
-  const parts = BENCH_TABS.find((t) => t.value === tab)?.lens;
+  const parts = BENCH_TABS.find((benchTab) => benchTab.value === tab)?.lens;
   return (
     // Embedded renders inside the editor's CardContent, which already pads — its own padding would stack, and
     // the Bench's chrome would no longer start where the tab strip it replaced did.
     <div className={cn('flex h-full flex-col gap-2', placementControl?.placement !== 'embedded' && 'p-3')}>
       <div className="flex items-center gap-2">
         <FlaskConical className="h-4 w-4 text-muted-foreground" aria-hidden />
-        <span className="text-label font-medium">Test Bench</span>
+        <span className="text-label font-medium">{t(($) => $.editor.testBench.title)}</span>
         {toggle && placementControl && (
           <Tip tip={toggle.label}>
             <Button
@@ -64,7 +67,7 @@ export function TestBench({
           size="icon"
           className={cn('h-7 w-7', !toggle && 'ml-auto')}
           onClick={onClose}
-          aria-label="Close Test Bench"
+          aria-label={t(($) => $.editor.testBench.close)}
         >
           <X className="h-5 w-5" />
         </Button>
@@ -76,26 +79,28 @@ export function TestBench({
         className="flex min-h-0 flex-grow flex-col gap-2"
       >
         <CollapsingTabsList
-          aria-label="Test Bench"
+          aria-label={t(($) => $.editor.testBench.title)}
           value={tab}
-          tabs={BENCH_TABS.map((t) => ({
-            value: t.value,
-            icon: t.icon,
-            label: t.value === 'issues' && issues.groups.length > 0 ? `${t.label} (${issues.groups.length})` : t.label,
+          tabs={BENCH_TABS.map((benchTab) => ({
+            value: benchTab.value,
+            icon: benchTab.icon,
+            label: benchTab.value === 'issues' && issues.groups.length > 0
+              ? t(($) => $.editor.testBench.tabWithCount, { label: benchTab.label, count: issues.groups.length })
+              : benchTab.label,
           }))}
         />
         {/* Below the strip, and only on the instruments that read it — the selection itself is Bench-level
             state, so it survives visits to a tab that hides the bar. */}
         {parts && (parts.persona || parts.location || parts.opening) && <LensBar {...lens} parts={parts} />}
         {/* One panel per trigger so every `aria-controls` resolves. */}
-        {BENCH_TABS.map((t) => (
-          <TabsContent key={t.value} value={t.value} className="mt-0 min-h-0 flex-grow">
-            {t.value === 'issues' && (
+        {BENCH_TABS.map((benchTab) => (
+          <TabsContent key={benchTab.value} value={benchTab.value} className="mt-0 min-h-0 flex-grow">
+            {benchTab.value === 'issues' && (
               <ScrollArea className="h-full">
                 <IssuesInstrument issues={issues} onFix={onFixRule} />
               </ScrollArea>
             )}
-            {t.value === 'triggers' && (
+            {benchTab.value === 'triggers' && (
               <TriggersInstrument
                 text={triggers.text}
                 onTextChange={triggers.onTextChange}
@@ -110,8 +115,8 @@ export function TestBench({
                 onSemanticChange={triggers.onSemanticChange}
               />
             )}
-            {t.value === 'aiContext' && <AiContextInstrument data={aiContext} />}
-            {t.value === 'opening' && <OpeningInstrument {...opening} />}
+            {benchTab.value === 'aiContext' && <AiContextInstrument data={aiContext} />}
+            {benchTab.value === 'opening' && <OpeningInstrument {...opening} />}
           </TabsContent>
         ))}
       </Tabs>
@@ -121,6 +126,7 @@ export function TestBench({
 
 /** Radix has no value for "nothing selected", and an empty string is not a legal item value — so the
  *  no-selection row carries a token of its own. */
+// eslint-disable-next-line no-restricted-syntax -- a Select item value, never shown
 const NO_SELECTION = '__none__';
 
 /** One half of the lens. Empty of options means the world has nothing of that kind to pick, so the selector
@@ -157,11 +163,13 @@ const LensWorldOptions = ({ options, values, onChange }: {
   options: readonly ValuedWorldOption[];
   values: WorldOptionValues | undefined;
   onChange: (optionId: string, value: WorldOptionValueOf) => void;
-}) => (
+}) => {
+  const { t } = useTranslation('editor');
+  return (
   <Popover>
-    <Tip tip="World Options">
+    <Tip tip={t(($) => $.editor.testBench.worldOptions)}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" size="icon" className="h-8 w-8 shrink-0" aria-label="World Options">
+        <Button type="button" variant="outline" size="icon" className="h-8 w-8 shrink-0" aria-label={t(($) => $.editor.testBench.worldOptions)}>
           <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
         </Button>
       </PopoverTrigger>
@@ -173,12 +181,13 @@ const LensWorldOptions = ({ options, values, onChange }: {
             option={option} value={optionValue(option, values)} onChange={(value) => onChange(option.id, value)}
             resolveText={(text) => text} commitOnRelease
           />
-          {!option.shownToPlayer && <Meta as="p" className="mt-1">Hidden from the player</Meta>}
+          {!option.shownToPlayer && <Meta as="p" className="mt-1">{t(($) => $.editor.testBench.hiddenFromPlayer)}</Meta>}
         </div>
       ))}
     </PopoverContent>
   </Popover>
-);
+  );
+};
 
 /** The Bench-level lens: who is being played, and at which location, as far as the open instrument reads. Its notes go
  *  under it because both follow from the picks directly above them. */
@@ -187,15 +196,17 @@ const LensBar = ({
 }: LensBarProps & {
   /** The lens parts the open instrument reads. */
   parts: { persona: boolean; location: boolean; opening: boolean };
-}) => (
+}) => {
+  const { t } = useTranslation('editor');
+  return (
   <div className="flex flex-col gap-1">
     <div className="flex items-center gap-1.5">
       {parts.persona && (
         <>
-          <Meta className="shrink-0">Testing as</Meta>
+          <Meta className="shrink-0">{t(($) => $.editor.testBench.testingAs)}</Meta>
           <LensSelect
             icon={PersonaIcon}
-            label="Testing as"
+            label={t(($) => $.editor.testBench.testingAs)}
             none={noneLabel}
             value={lens.persona?.id ?? null}
             options={personaOptions}
@@ -205,11 +216,11 @@ const LensBar = ({
       )}
       {parts.location && (
         <>
-          <Meta className="shrink-0">at</Meta>
+          <Meta className="shrink-0">{t(($) => $.editor.testBench.at)}</Meta>
           <LensSelect
             icon={LocationIcon}
-            label="Testing at"
-            none="Nowhere"
+            label={t(($) => $.editor.testBench.testingAt)}
+            none={t(($) => $.editor.testBench.nowhere)}
             value={lens.state.locationId}
             options={locationOptions}
             onChange={onLocationChange}
@@ -218,7 +229,7 @@ const LensBar = ({
       )}
       {parts.opening && (
         <>
-          <Meta className="shrink-0">Opening</Meta>
+          <Meta className="shrink-0">{t(($) => $.editor.testBench.opening)}</Meta>
           <OpeningPickSelect {...openingPick} className="flex-grow" />
         </>
       )}
@@ -232,11 +243,14 @@ const LensBar = ({
     ))}
     {statOverrides.length > 0 && (
       <Meta as="p">
-        {statOverrides.map((o) => `${o.enabled ? 'Adds' : 'Removes'} ${o.stat}`).join(' · ')}
+        {statOverrides.map((o) => (o.enabled
+          ? t(($) => $.editor.testBench.addsStat, { stat: o.stat })
+          : t(($) => $.editor.testBench.removesStat, { stat: o.stat }))).join(' · ')}
       </Meta>
     )}
   </div>
-);
+  );
+};
 
 /**
  * The editor header's persistent way in, carrying the finding count. Icon-sized in every state, so the count
@@ -251,12 +265,12 @@ export function TestBenchButton({ count, newCount, open, onClick }: {
   open: boolean;
   onClick: () => void;
 }) {
+  const { t } = useTranslation('editor');
   const fresh = newCount > 0;
   const shown = fresh ? newCount : count;
-  const noun = shown === 1 ? 'finding' : 'findings';
   return (
     // The count belongs in the spoken name and not in the tip, so the aria-label stays as it is.
-    <Tip tip="Test Bench" labelsChild={false}>
+    <Tip tip={t(($) => $.editor.testBench.title)} labelsChild={false}>
       <Button
         variant={open ? 'secondary' : 'ghost'}
         size="icon"
@@ -264,9 +278,9 @@ export function TestBenchButton({ count, newCount, open, onClick }: {
         onClick={onClick}
         aria-pressed={open}
         aria-label={
-          fresh ? `Test Bench, ${shown} new ${noun}`
-            : count > 0 ? `Test Bench, ${shown} ${noun}`
-              : 'Test Bench'
+          fresh ? t(($) => $.editor.testBench.buttonNew, { count: shown })
+            : count > 0 ? t(($) => $.editor.testBench.buttonCount, { count: shown })
+              : t(($) => $.editor.testBench.title)
         }
       >
         <FlaskConical className="h-4 w-4" />

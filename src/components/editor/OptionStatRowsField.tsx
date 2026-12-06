@@ -1,4 +1,7 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { i18n } from '@/i18n/instance';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { BreadcrumbPicker, type BreadcrumbPickerNode, type BreadcrumbPickerRow } from '@/components/ui/breadcrumb-picker';
 import { MUTED_SENTENCE_TOKEN_CLASS } from '@/components/ui/sentence-token';
@@ -22,10 +25,10 @@ interface StatTarget {
 /** An Option's facets: Starting Value takes the unnamed base facet, as Value does on an item. */
 const OPTION_FACETS: FacetSet = {
   choices: [
-    { value: 'value', label: 'Starting Value' },
-    { value: 'min', label: 'Min' },
-    { value: 'max', label: 'Max' },
-    { value: 'regen', label: 'Regen' },
+    { value: 'value', get label() { return i18n.t(($) => $.editor.optionStatRowsField.startingValue); } },
+    { value: 'min', get label() { return i18n.t(($) => $.editor.optionStatRowsField.min); } },
+    { value: 'max', get label() { return i18n.t(($) => $.editor.optionStatRowsField.max); } },
+    { value: 'regen', get label() { return i18n.t(($) => $.editor.optionStatRowsField.regen); } },
   ],
   width: 'w-36',
 };
@@ -35,7 +38,7 @@ const targetKey = ({ statId, ownerId }: StatTarget) => JSON.stringify([ownerId ?
 
 /** The stats a row can name: a World page of global stats, then a page per entity holding its own and Blueprint
  *  stats, each named in the owner form ("Wolf: Health"). */
-function statTree(world: RowsWorld): { tree: BreadcrumbPickerNode<string>[]; targets: Map<string, StatTarget>; names: Map<string, string>; stats: Map<string, Stat> } {
+function statTree(world: RowsWorld, t: TFunction<'editor'>): { tree: BreadcrumbPickerNode<string>[]; targets: Map<string, StatTarget>; names: Map<string, string>; stats: Map<string, Stat> } {
   const targets = new Map<string, StatTarget>();
   const names = new Map<string, string>();
   const stats = new Map<string, Stat>();
@@ -47,13 +50,14 @@ function statTree(world: RowsWorld): { tree: BreadcrumbPickerNode<string>[]; tar
     return { key, value: key, name, breadcrumb: [place] };
   };
   const statWorld = { stats: world.stats, statGroups: world.statGroups ?? [] };
-  const globals = globalStatsOf(world.stats, statWorld.statGroups).map((s) => row({ statId: s.id }, s, s.name, 'World'));
+  const worldWord = t(($) => $.editor.optionStatRowsField.world);
+  const globals = globalStatsOf(world.stats, statWorld.statGroups).map((s) => row({ statId: s.id }, s, s.name, worldWord));
   const entityPages = (world.entities ?? []).flatMap((entity): BreadcrumbPickerNode<string>[] => {
-    const rows = resolvedEntityStats(statWorld, entity).map((s) => row({ statId: s.id, ownerId: entity.id }, s, `${entity.name}: ${s.name}`, entity.name));
+    const rows = resolvedEntityStats(statWorld, entity).map((s) => row({ statId: s.id, ownerId: entity.id }, s, t(($) => $.editor.optionStatRowsField.ownerStat, { owner: entity.name, stat: s.name }), entity.name));
     return rows.length ? [{ kind: 'page', key: `entity:${entity.id}`, heading: entity.name, children: [{ kind: 'section', rows }] }] : [];
   });
   const tree: BreadcrumbPickerNode<string>[] = [
-    ...(globals.length ? [{ kind: 'page' as const, key: 'world', heading: 'World', children: [{ kind: 'section' as const, rows: globals }] }] : []),
+    ...(globals.length ? [{ kind: 'page' as const, key: 'world', heading: worldWord, children: [{ kind: 'section' as const, rows: globals }] }] : []),
     ...entityPages,
   ];
   return { tree, targets, names, stats };
@@ -72,16 +76,20 @@ export function OptionStatRowsField({ when, name, rows, onChange, list, world }:
   list: string;
   world: RowsWorld;
 }) {
+  const { t } = useTranslation('editor');
   const { placeholders } = world;
-  const { tree, targets, names, stats } = useMemo(() => statTree(world), [world]);
+  const { tree, targets, names, stats } = useMemo(() => statTree(world, t), [world, t]);
   const modifiers = rows.modifiers ?? [];
   const setModifiers = (next: OptionModifierRow[]) => onChange({ ...rows, modifiers: next.length ? next : undefined });
-  const heading = when ? `Stat Changes ${when}` : 'Stat Changes';
+  const heading = when
+    ? t(($) => $.editor.optionStatRowsField.statChangesWhen, { when })
+    : t(($) => $.editor.optionStatRowsField.statChanges);
+  const blankRow = (): OptionModifierRow => ({ id: randomUUID(), kind: 'stat', statId: '', facet: 'value', amount: 0 });
 
   const statToken: StatTokenOverride<OptionModifierRow> = {
     text: (row) => {
       const found = names.get(targetKey(row));
-      return found ? labelPlaceholders(found, placeholders) : 'a stat';
+      return found ? labelPlaceholders(found, placeholders) : t(($) => $.editor.optionStatRowsField.aStat);
     },
     stat: (row) => stats.get(targetKey(row)),
     editor: (row, onPick, frame) => {
@@ -97,11 +105,11 @@ export function OptionStatRowsField({ when, name, rows, onChange, list, world }:
               const { ownerId: _was, ...rest } = row;
               onPick({ ...rest, ...target });
             }}
-            searchPlaceholder="Search stats"
+            searchPlaceholder={t(($) => $.editor.optionStatRowsField.searchStats)}
             renderText={(text) => <PlaceholderText text={text} placeholders={placeholders ?? []} />}
             plainText={(text) => labelPlaceholders(text, placeholders)}
-            placeholder="Select stat"
-            ariaLabel="Stat"
+            placeholder={t(($) => $.editor.optionStatRowsField.selectStat)}
+            ariaLabel={t(($) => $.editor.optionStatRowsField.stat)}
             className="w-full min-w-0"
           />
         </div>
@@ -110,7 +118,7 @@ export function OptionStatRowsField({ when, name, rows, onChange, list, world }:
   };
 
   return (
-    <section aria-label={`${name} ${heading}`} className="space-y-1">
+    <section aria-label={t(($) => $.editor.optionStatRowsField.sectionName, { name, heading })} className="space-y-1">
       <Meta as="p" className="font-medium">{heading}</Meta>
       {modifiers.map((row) => (
         <ModifierSentence
@@ -124,8 +132,8 @@ export function OptionStatRowsField({ when, name, rows, onChange, list, world }:
           onRemove={() => setModifiers(modifiers.filter((m) => m.id !== row.id))}
         />
       ))}
-      <button type="button" className={cn(MUTED_SENTENCE_TOKEN_CLASS, 'text-label')} onClick={() => setModifiers([...modifiers, { id: randomUUID(), kind: 'stat', statId: '', facet: 'value', amount: 0 }])}>
-        Add a modifier…
+      <button type="button" className={cn(MUTED_SENTENCE_TOKEN_CLASS, 'text-label')} onClick={() => setModifiers([...modifiers, blankRow()])}>
+        {t(($) => $.editor.optionStatRowsField.addModifier)}
       </button>
     </section>
   );

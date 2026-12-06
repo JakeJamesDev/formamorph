@@ -177,7 +177,7 @@ describe('the literal guard outside the covered files', () => {
   const code = `// eslint-disable-next-line no-console\nexport const message = 'Your saves are here.';\n`;
 
   it.each([
-    ['a file on an off line', 'src/views/WorldEditor.tsx'],
+    ['a file on an off line', 'src/managers/StatManager.tsx'],
     ['a file in no line', 'src/i18n/app.ts'],
     ['a test of a covered file', 'src/components/modals/LoadGameDialog.test.tsx'],
   ])('passes %s', (_name, file) => {

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,20 +13,6 @@ import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { WorldChange } from '@/lib/worldChangeSignal';
 
-const COPY = {
-  saved: {
-    title: 'World Saved in Another Tab',
-    body: 'Another tab saved this world. Close the other tab, then choose a copy. “Reload” opens the other tab’s'
-      + ' save and discards your unsaved changes here. “Keep Mine” keeps this copy, and your next save replaces the other one.',
-    leave: 'Reload',
-  },
-  deleted: {
-    title: 'World Deleted in Another Tab',
-    body: 'Another tab deleted this world. Close the other tab first. “Keep Mine” saves this copy back to your'
-      + ' library. “Close” leaves the editor and discards your unsaved changes.',
-    leave: 'Close',
-  },
-} as const;
 
 /**
  * Asks what to do after another tab saved or deleted the open world. It takes no `onOpenChange`, so only an
@@ -36,11 +23,22 @@ export function ChangedElsewhereDialog({ change, onLeave, onKeepMine }: {
   onLeave: () => void;
   onKeepMine: () => void;
 }) {
+  const { t } = useTranslation(['editor', 'shared']);
   // The last kind stays on screen while the alert closes.
   const [shown, setShown] = useState<WorldChange>(change ?? 'saved');
   if (change && change !== shown) setShown(change);
   const kind = change ?? shown;
-  const copy = COPY[kind];
+  const copy = kind === 'saved'
+    ? {
+      title: t(($) => $.editor.changedElsewhereDialog.saved.title),
+      body: t(($) => $.editor.changedElsewhereDialog.saved.body),
+      leave: t(($) => $.editor.changedElsewhereDialog.saved.leave),
+    }
+    : {
+      title: t(($) => $.editor.changedElsewhereDialog.deleted.title),
+      body: t(($) => $.editor.changedElsewhereDialog.deleted.body),
+      leave: t(($) => $.shared.buttons.close),
+    };
   return (
     <AlertDialog open={change !== null}>
       <AlertDialogContent surface={kind === 'deleted' ? 'deletedElsewhere' : 'savedElsewhere'}>
@@ -55,7 +53,7 @@ export function ChangedElsewhereDialog({ change, onLeave, onKeepMine }: {
           >
             {copy.leave}
           </AlertDialogAction>
-          <AlertDialogAction onClick={(event) => { event.preventDefault(); onKeepMine(); }}>Keep Mine</AlertDialogAction>
+          <AlertDialogAction onClick={(event) => { event.preventDefault(); onKeepMine(); }}>{t(($) => $.editor.changedElsewhereDialog.keepMine)}</AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

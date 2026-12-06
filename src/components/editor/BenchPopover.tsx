@@ -7,6 +7,7 @@
  */
 import type { ReactNode } from 'react';
 import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FlaskConical, PanelRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
@@ -18,6 +19,7 @@ export function BenchPopover({ open, onClose, issues, onFixRule, onOpenPanel, ch
   /** The flask button. Anchored rather than made a Radix trigger, so its own onClick owns the toggle. */
   children: ReactNode;
 }) {
+  const { t } = useTranslation('editor');
   const anchorRef = useRef<HTMLSpanElement>(null);
   return (
     <Popover open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
@@ -31,7 +33,7 @@ export function BenchPopover({ open, onClose, issues, onFixRule, onOpenPanel, ch
         align="end"
         sideOffset={8}
         className="flex w-96 max-w-[90vw] flex-col p-2"
-        aria-label="World Doctor"
+        aria-label={t(($) => $.editor.benchPopover.worldDoctor)}
         onOpenAutoFocus={(e) => e.preventDefault()}
         onInteractOutside={(e) => {
           // The flask toggles this popover itself; letting outside-dismiss fire too would close then reopen.
@@ -40,7 +42,7 @@ export function BenchPopover({ open, onClose, issues, onFixRule, onOpenPanel, ch
       >
         <div className="flex items-center gap-2 pb-1">
           <FlaskConical className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-          <Meta className="font-medium">World Doctor</Meta>
+          <Meta className="font-medium">{t(($) => $.editor.benchPopover.worldDoctor)}</Meta>
         </div>
         {/* Native scroll box: the panel gives the list a ScrollArea sized `h-full`, which has nothing to
             resolve against a max-height-only parent. */}
@@ -51,7 +53,7 @@ export function BenchPopover({ open, onClose, issues, onFixRule, onOpenPanel, ch
           <div className="mt-2 border-t pt-2">
             <Button variant="outline" size="sm" className="h-7 w-full text-meta" onClick={onOpenPanel}>
               <PanelRight className="mr-1 h-3.5 w-3.5" aria-hidden />
-              Open Test Bench
+              {t(($) => $.editor.benchPopover.openTestBench)}
             </Button>
           </div>
         )}

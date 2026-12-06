@@ -1,4 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { formatList } from '@/i18n/formatLocale';
 import { useTraitStore } from '@/contexts/TraitStoreContext';
 import { RequirementRowsField } from '@/components/editor/RequirementRowsField';
 import { conditionClauses, isBlueprintTrait, ownerHolding, requirementOptions, type ClauseHost } from '@/lib/traitGates';
@@ -14,28 +16,32 @@ import { Hint } from '@/components/ui/typography';
  * "plus" never follows a blocker list.
  */
 export function RequirementSummaryText({ rows, name }: { rows: TraitRequirementRow[]; name: (c: TraitRequirement) => string }) {
+  const { t } = useTranslation('editor');
   const summary = summarizeRequirement(rows);
-  if (!summary) return <Hint>Always available</Hint>;
+  if (!summary) return <Hint>{t(($) => $.editor.traitRequiresField.alwaysAvailable)}</Hint>;
   const names = (list: TraitRequirement[]) => list.map(name);
   const blocked = names(summary.blocked);
   return (
     <Hint as="div" data-requirement-summary="" className="space-y-0.5">
-      {summary.needs.length > 0 && <p><span className="font-medium text-foreground">Needs:</span> {joinAnd(names(summary.needs))}</p>}
+      {summary.needs.length > 0 && <p><span className="font-medium text-foreground">{t(($) => $.editor.traitRequiresField.needs)}</span> {joinAnd(names(summary.needs))}</p>}
       {summary.options.length > 0 && (
         <>
-          <p className="font-medium text-foreground">{summary.needs.length ? 'Plus One Of:' : 'Needs One Of:'}</p>
+          <p className="font-medium text-foreground">{summary.needs.length ? t(($) => $.editor.traitRequiresField.plusOneOf) : t(($) => $.editor.traitRequiresField.needsOneOf)}</p>
           <ul className="list-disc pl-5">
             {summary.options.map((option, i) => {
               const needs = joinAnd(names(option.needs));
-              const by = option.blocked.length ? `blocked by ${joinAnd(names(option.blocked))}` : '';
+              const blockers = option.blocked.length ? joinAnd(names(option.blocked)) : '';
+              const line = !blockers ? needs
+                : needs ? t(($) => $.editor.traitRequiresField.optionNeedsBlockedBy, { needs, blockers })
+                  : t(($) => $.editor.traitRequiresField.optionBlockedBy, { blockers });
               // Options have no ids; the list is rebuilt from the rows on every render.
-              return <li key={i}>{needs && by ? `${needs}, ${by}` : needs || by}</li>;
+              return <li key={i}>{line}</li>;
             })}
           </ul>
         </>
       )}
       {blocked.length > 0 && (
-        <p><span className="font-medium text-foreground">Blocked By:</span> {blocked.length === 2 ? blocked.join(' and ') : blocked.join(', ')}</p>
+        <p><span className="font-medium text-foreground">{t(($) => $.editor.traitRequiresField.blockedBy)}</span> {formatList(blocked, blocked.length === 2 ? 'conjunction' : 'unit')}</p>
       )}
     </Hint>
   );
@@ -65,6 +71,7 @@ export function TraitRequiresField({ trait, onChange, onOpen, opens, ownerId, la
   ownerId?: string;
   labelAside?: ReactNode;
 }) {
+  const { t } = useTranslation('editor');
   const { gateInput, placeholders, offWorld } = useTraitStore();
   const { targets, options, clausesOf, clauseHost } = useMemo(() => {
     // A link's owner when the input holds it, else the first owner holding the trait.
@@ -94,7 +101,7 @@ export function TraitRequiresField({ trait, onChange, onOpen, opens, ownerId, la
       onOpen={onOpen}
       opens={opens}
       labelAside={labelAside}
-      emptyLabel={isAlwaysOn(trait) ? 'Always on' : 'Always available'}
+      emptyLabel={isAlwaysOn(trait) ? t(($) => $.editor.traitRequiresField.alwaysOn) : t(($) => $.editor.traitRequiresField.alwaysAvailable)}
     />
   );
 }

@@ -107,5 +107,15 @@ export function formatNumber(value: number, options: Intl.NumberFormatOptions = 
 
 /** Items joined as a list in the format locale: "a, b, and c" for a conjunction, "a, b, or c" for a disjunction. */
 export function formatList(items: Iterable<string>, type: Intl.ListFormatType = 'conjunction', locale = formatLocale()): string {
-  return cached('list', locale, { type }, () => new Intl.ListFormat(locale, { type })).format(items);
+  return listFormat(type, locale).format(items);
+}
+
+function listFormat(type: Intl.ListFormatType, locale: string): Intl.ListFormat {
+  return cached('list', locale, { type }, () => new Intl.ListFormat(locale, { type }));
+}
+
+/** Items of any kind, such as React nodes, joined as `formatList` joins text: the items in order, with the list's words between them. */
+export function formatListParts<T>(items: readonly T[], type: Intl.ListFormatType = 'conjunction', locale = formatLocale()): (T | string)[] {
+  const parts = listFormat(type, locale).formatToParts(items.map((_, i) => String(i)));
+  return parts.map((part) => (part.type === 'element' ? items[Number(part.value)] : part.value));
 }

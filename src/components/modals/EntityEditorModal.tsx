@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { i18n } from '@/i18n/instance';
+import { i18n, type LazyNamespace } from '@/i18n/instance';
+import { LazyNamespaceGate } from '@/i18n/LazyNamespaces';
 import { toastError } from '@/lib/linkToast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import EditorModalShell from './EditorModalShell';
@@ -41,6 +42,8 @@ import EntityStorageService from '@/services/EntityStorageService';
 import { EditorModeContext, type EditorModeValue } from '@/lib/editorMode';
 import type { Entity, EntityMetadata, LibraryDetails, FocusFieldHint, Placeholder } from '@/types';
 import { supporterCopyBlock } from '@/lib/supporterCopy';
+
+const editorNamespace: readonly LazyNamespace[] = ['editor'];
 
 /** The baseline in the same canonical form the live value is compared in — a fresh cache each time, since
  *  a baseline is taken once and the graph it describes is about to be edited. */
@@ -335,4 +338,11 @@ const EntityEditorModal = ({
   );
 };
 
-export default EntityEditorModal;
+/** Opens once the editor's text is in: the managers inside read the `editor` namespace. */
+const GatedEntityEditorModal = (props: ComponentProps<typeof EntityEditorModal>) => (
+  <LazyNamespaceGate namespaces={editorNamespace}>
+    <EntityEditorModal {...props} />
+  </LazyNamespaceGate>
+);
+
+export default GatedEntityEditorModal;

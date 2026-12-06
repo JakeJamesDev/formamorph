@@ -1,25 +1,24 @@
 import { useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TriangleAlert } from 'lucide-react';
 import { BLUEPRINT_RULE_HOST, HostRuleRows, LOCATION_RULE_HOST, PLAYER_RULE_HOST, useEntityRuleHost, type RuleHost } from '@/components/editor/ImageRuleCog';
 import { useGameData } from '@/contexts/GameDataContext';
+import { i18n } from '@/i18n/instance';
 import { ownGateIds, selfLocked, statSelfLocked, type StatHolder } from '@/lib/inPlayGates';
 import { resolvedEntityStats } from '@/lib/statLinks';
 import type { Entity, Stat, TraitRequirementRow } from '@/types';
 
 /** The ⓘ body beside an entity's Enabled gate. */
-export const ENTITY_ENABLED_INFO = `Keeps this entity on while any requirement is met
-
-- While it's off, the player and the AI never see it, and it pauses
-- A condition with no owner checks this entity
-- The entity the player plays is always on`;
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its gates; a reload costs nothing here
+export const entityEnabledInfo = (): string => i18n.t(($) => $.editor.hostGateField.entityEnabledInfo);
 
 /** The ⓘ body beside a location's Enabled gate. */
-export const LOCATION_ENABLED_INFO = 'Keeps this location and those inside it on while any requirement is met. A location above can still turn it off.';
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its gates; a reload costs nothing here
+export const locationEnabledInfo = (): string => i18n.t(($) => $.editor.hostGateField.locationEnabledInfo);
 
 /** The ⓘ body beside a location's Unlocked gate. */
-export const LOCATION_UNLOCKED_INFO = `Lets the player travel here and to the locations inside while any requirement is met. A location above can still lock it.
-
-A player already inside can move around and leave, except into a location with its own lock. A script can still move the player in.`;
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its gates; a reload costs nothing here
+export const locationUnlockedInfo = (): string => i18n.t(($) => $.editor.hostGateField.locationUnlockedInfo);
 
 /** A gate's Requirement Rows on `host`, such as an entity's or a location's Enabled gate, with an optional
  *  warning under it. */
@@ -50,6 +49,7 @@ export function HostGateField({ host, rows, onChange, label, info, labelAside, e
 
 /** An entity's Enabled gate, warning when its rows read only the entity's own traits and stats (Q48). */
 export function EntityEnabledField({ entity, onChange }: { entity: Entity; onChange: (entity: Entity) => void }) {
+  const { t } = useTranslation('editor');
   const { stats, statGroups } = useGameData();
   const host = useEntityRuleHost(entity.id);
   const locked = useMemo(
@@ -67,10 +67,10 @@ export function EntityEnabledField({ entity, onChange }: { entity: Entity; onCha
       host={host}
       rows={rows}
       onChange={write}
-      label="Enabled"
-      info={ENTITY_ENABLED_INFO}
-      emptyLabel="Always on"
-      warning={locked && 'These requirements check only this entity’s own traits and stats, which pause while it’s off. Once it turns off, it can’t turn back on.'}
+      label={t(($) => $.editor.hostGateField.enabled)}
+      info={t(($) => $.editor.hostGateField.entityEnabledInfo)}
+      emptyLabel={t(($) => $.editor.hostGateField.alwaysOn)}
+      warning={locked && t(($) => $.editor.hostGateField.entitySelfLocked)}
     />
   );
 }
@@ -82,18 +82,17 @@ interface LocationGateProps {
   onChange: (rows: TraitRequirementRow[]) => void;
 }
 
-const followsLabel = (follows: string | undefined, none: string) => (follows ? `Follows ${follows}` : none);
-
 /** A location's Enabled gate. A Condition with no owner reads the played persona (Q29). */
 export function LocationEnabledField({ rows, follows, onChange }: LocationGateProps) {
+  const { t } = useTranslation('editor');
   return (
     <HostGateField
       host={LOCATION_RULE_HOST}
       rows={rows}
       onChange={onChange}
-      label="Enabled"
-      info={LOCATION_ENABLED_INFO}
-      emptyLabel={followsLabel(follows, 'Always on')}
+      label={t(($) => $.editor.hostGateField.enabled)}
+      info={t(($) => $.editor.hostGateField.locationEnabledInfo)}
+      emptyLabel={follows ? t(($) => $.editor.hostGateField.follows, { name: follows }) : t(($) => $.editor.hostGateField.alwaysOn)}
     />
   );
 }
@@ -101,14 +100,15 @@ export function LocationEnabledField({ rows, follows, onChange }: LocationGatePr
 /** A location's Lock gate: the player may travel in while any row holds (Q3). A Condition with no owner reads the
  *  played persona. */
 export function LocationLockField({ rows, follows, onChange }: LocationGateProps) {
+  const { t } = useTranslation('editor');
   return (
     <HostGateField
       host={LOCATION_RULE_HOST}
       rows={rows}
       onChange={onChange}
-      label="Unlocked"
-      info={LOCATION_UNLOCKED_INFO}
-      emptyLabel={followsLabel(follows, 'Never locked')}
+      label={t(($) => $.editor.hostGateField.unlocked)}
+      info={t(($) => $.editor.hostGateField.locationUnlockedInfo)}
+      emptyLabel={follows ? t(($) => $.editor.hostGateField.follows, { name: follows }) : t(($) => $.editor.hostGateField.neverLocked)}
     />
   );
 }
@@ -121,6 +121,7 @@ export function StatEnabledField({ stat, holder, onChange, labelAside }: {
   /** Beside the label, such as a Link's Reset. */
   labelAside?: ReactNode;
 }) {
+  const { t } = useTranslation('editor');
   const entityId = holder.kind === 'entity' ? holder.id : undefined;
   const entityHost = useEntityRuleHost(entityId);
   const host = holder.kind === 'player' ? PLAYER_RULE_HOST : holder.kind === 'blueprint' ? BLUEPRINT_RULE_HOST : entityHost;
@@ -132,10 +133,10 @@ export function StatEnabledField({ stat, holder, onChange, labelAside }: {
       host={host}
       rows={rows}
       onChange={onChange}
-      label="Enabled"
+      label={t(($) => $.editor.hostGateField.enabled)}
       labelAside={labelAside}
-      emptyLabel="Always active"
-      warning={locked && 'These requirements check only this stat, which pauses while it’s inactive. Once it turns off, it can’t turn back on.'}
+      emptyLabel={t(($) => $.editor.hostGateField.alwaysActive)}
+      warning={locked && t(($) => $.editor.hostGateField.statSelfLocked)}
     />
   );
 }

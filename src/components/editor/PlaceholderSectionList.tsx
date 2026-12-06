@@ -1,4 +1,5 @@
 import { Fragment, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Check, ChevronDown } from 'lucide-react';
 import ChipRowHeading from '@/components/prompt/ChipRowHeading';
 import { OwnerIcon } from '@/components/prompt/OwnerHeading';
@@ -58,6 +59,7 @@ function SectionRows({ rows, selectedId, placeholders, onPick }: {
   placeholders?: readonly Placeholder[];
   onPick: (id: string) => void;
 }) {
+  const { t } = useTranslation('editor');
   return (
     <ScrollArea className="max-h-56">
       {/* A heading is drawn off the first row under it, so a section nothing offers shows none. */}
@@ -77,7 +79,7 @@ function SectionRows({ rows, selectedId, placeholders, onPick }: {
           </button>
         </Fragment>
       ))}
-      {!rows.length && <Hint className="px-2 py-1.5">No placeholders</Hint>}
+      {!rows.length && <Hint className="px-2 py-1.5">{t(($) => $.editor.placeholderSectionList.noPlaceholders)}</Hint>}
     </ScrollArea>
   );
 }
@@ -94,7 +96,7 @@ function SectionRows({ rows, selectedId, placeholders, onPick }: {
  * it.
  */
 export function PlaceholderSectionList({
-  rows, selectedId, onSelect, placeholders, empty = 'Select placeholder', footer, trigger, className,
+  rows, selectedId, onSelect, placeholders, empty, footer, trigger, className,
 }: {
   rows: readonly ChipRow[];
   /** The placeholder the picker has selected, or `''` while none is selected. */
@@ -111,10 +113,11 @@ export function PlaceholderSectionList({
   trigger?: (content: ReactNode) => ReactNode;
   className?: string;
 }) {
+  const { t } = useTranslation('editor');
   const [open, setOpen] = useState(false);
   const selected = pickedRow(rows, selectedId);
   const content = selected ? <PlaceholderRowPath row={selected} />
-    : <span className="truncate text-muted-foreground">{empty}</span>;
+    : <span className="truncate text-muted-foreground">{empty ?? t(($) => $.editor.placeholderSectionList.selectPlaceholder)}</span>;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>

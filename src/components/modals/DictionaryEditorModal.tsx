@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentProps, type SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { i18n } from '@/i18n/instance';
+import { i18n, type LazyNamespace } from '@/i18n/instance';
+import { LazyNamespaceGate } from '@/i18n/LazyNamespaces';
 import { toastError } from '@/lib/linkToast';
 import { ListEditor } from '@/components/ListEditor';
 import type { ListEditorAdapter } from '@/components/listEditorHooks';
@@ -39,6 +40,8 @@ import { withTabLabels } from '@/views/tabLabels';
 import type { Dictionary, DictionaryMetadata, Placeholder, LibraryDetails } from '@/types';
 import { supporterCopyBlock } from '@/lib/supporterCopy';
 import { Hint } from '@/components/ui/typography';
+
+const editorNamespace: readonly LazyNamespace[] = ['editor'];
 
 /** The baseline in the same canonical form the live value is compared in — a fresh cache each time, since
  *  a baseline is taken once and the graph it describes is about to be edited. */
@@ -318,4 +321,11 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
   );
 };
 
-export default DictionaryEditorModal;
+/** Opens once the editor's text is in: the managers inside read the `editor` namespace. */
+const GatedDictionaryEditorModal = (props: ComponentProps<typeof DictionaryEditorModal>) => (
+  <LazyNamespaceGate namespaces={editorNamespace}>
+    <DictionaryEditorModal {...props} />
+  </LazyNamespaceGate>
+);
+
+export default GatedDictionaryEditorModal;

@@ -1,5 +1,7 @@
 import { Fragment, useId, useState, type ReactElement, type ReactNode } from 'react';
+import type { TFunction } from 'i18next';
 import { Trash2, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Tip } from '@/components/ui/tooltip';
@@ -19,18 +21,40 @@ import type { PagedKind, RequirementPage, RequirementTargets } from '@/lib/requi
 import type { Placeholder, TraitRequirement, TraitRequirementRow } from '@/types';
 import { HintInfo } from '@/components/SettingsRows';
 
-/** The add menu's categories over the owner pages. `noun` follows the page's name in a section heading. */
-const PAGED_CATEGORIES: readonly { key: string; heading: string; kind: PagedKind; noun: string }[] = [
-  { key: 'traits', heading: 'Traits', kind: 'trait', noun: 'Traits' },
-  { key: 'groups', heading: 'Any Trait in a Group', kind: 'group', noun: 'Groups' },
-  { key: 'stats', heading: 'Stats', kind: 'stat', noun: 'Stats' },
+/** The add menu's categories over the owner pages. */
+const pagedCategories: readonly { key: 'traits' | 'groups' | 'stats'; kind: PagedKind }[] = [
+  { key: 'traits', kind: 'trait' },
+  { key: 'groups', kind: 'group' },
+  { key: 'stats', kind: 'stat' },
 ];
 
+type PagedKey = (typeof pagedCategories)[number]['key'];
+
+/** A paged category's heading. */
+function pagedHeading(t: TFunction<'editor'>, key: PagedKey): string {
+  switch (key) {
+    case 'traits': return t(($) => $.editor.requirementRowsField.categories.traits);
+    case 'groups': return t(($) => $.editor.requirementRowsField.categories.groups);
+    case 'stats': return t(($) => $.editor.requirementRowsField.categories.stats);
+  }
+}
+
+/** A page's section heading in a paged category, after the page's name. */
+function pagedSection(t: TFunction<'editor'>, key: PagedKey, page: string): string {
+  switch (key) {
+    case 'traits': return t(($) => $.editor.requirementRowsField.pageSection.traits, { page });
+    case 'groups': return t(($) => $.editor.requirementRowsField.pageSection.groups, { page });
+    case 'stats': return t(($) => $.editor.requirementRowsField.pageSection.stats, { page });
+  }
+}
+
 /** The picker's one time row: a time Condition starts with no daypart, unresolved until one is on. */
-const TIME_OPTION: RequirementOption = { requirement: { kind: 'time', dayparts: [] }, label: 'Time of Day', breadcrumb: [] };
+const timeOption = (label: string): RequirementOption => ({ requirement: { kind: 'time', dayparts: [] }, label, breadcrumb: [] });
 
 /** Where the open picker adds: a row's index for **And**, or `new` for a row of its own. */
 type AddTarget = number | 'new';
+
+const itemStatuses: readonly ('owned' | 'equipped')[] = ['owned', 'equipped'];
 
 /**
  * The Requires field over plain data: each Requirement Row is one sentence of Conditions joined by "and", the
@@ -47,7 +71,7 @@ type AddTarget = number | 'new';
  * with no owner reads.
  */
 export function RequirementRowsField({
-  rows, targets, options, clausesOf, clauseHost, placeholders, offWorld = false, onChange, onOpen, opens = () => true, label = 'Requires', info, labelAside, emptyLabel,
+  rows, targets, options, clausesOf, clauseHost, placeholders, offWorld = false, onChange, onOpen, opens = () => true, label, info, labelAside, emptyLabel,
 }: {
   rows: TraitRequirementRow[];
   targets: RequirementTargets;
@@ -67,6 +91,8 @@ export function RequirementRowsField({
   /** What no rows means, beside the add control while the list is empty. */
   emptyLabel?: string;
 }) {
+  const { t } = useTranslation('editor');
+  const fieldLabel = label ?? t(($) => $.editor.requirementRowsField.requires);
   const [target, setTarget] = useState<AddTarget | null>(null);
   const labelId = useId();
   const emptyId = useId();
@@ -139,28 +165,40 @@ export function RequirementRowsField({
   };
   const shownItems = offWorld ? [] : options.items ?? [];
   const worldOptions = options.worldOptions ?? [];
-  const category = (key: string, heading: string, children: BreadcrumbPickerNode<RequirementOption>[]): BreadcrumbPickerNode<RequirementOption>[] =>
+  const category = (key: PagedKey | 'items' | 'time' | 'weather' | 'opening' | 'worldOptions' | 'playingAs', heading: string, children: BreadcrumbPickerNode<RequirementOption>[]): BreadcrumbPickerNode<RequirementOption>[] =>
     (children.length ? [{ kind: 'page', key, heading, children }] : []);
-  const paged = PAGED_CATEGORIES.flatMap(({ key, heading, kind, noun }) => category(key, heading, targets.pages.map(rowsOf(kind)).flatMap((list, i): BreadcrumbPickerNode<RequirementOption>[] => {
+  const paged = pagedCategories.flatMap(({ key, kind }) => category(key, pagedHeading(t, key), targets.pages.map(rowsOf(kind)).flatMap((list, i): BreadcrumbPickerNode<RequirementOption>[] => {
     const p = targets.pages[i];
-    return list.length ? [{ kind: 'page', key: `${key}:${p.key}`, heading: p.heading, children: [{ kind: 'section', ...section(`${p.sectionName} ${noun}`, list, `${p.key}:`) }] }] : [];
+    return list.length ? [{ kind: 'page', key: `${key}:${p.key}`, heading: p.heading, children: [{ kind: 'section', ...section(pagedSection(t, key, p.sectionName), list, `${p.key}:`) }] }] : [];
   })));
   const hasStats = targets.pages.map(rowsOf('stat')).some((list) => list.length > 0);
   const searchable = joinAnd([
-    'traits', 'groups', ...(hasStats ? ['stats'] : []), ...(shownItems.length ? ['items'] : []), 'time of day', ...(options.weather ? ['weather'] : []), ...(options.opening ? ['openings'] : []),
-    ...(worldOptions.length ? ['World Options'] : []), ...(offWorld ? [] : ['personas']),
+    t(($) => $.editor.requirementRowsField.searchWords.traits), t(($) => $.editor.requirementRowsField.searchWords.groups),
+    ...(hasStats ? [t(($) => $.editor.requirementRowsField.searchWords.stats)] : []),
+    ...(shownItems.length ? [t(($) => $.editor.requirementRowsField.searchWords.items)] : []),
+    t(($) => $.editor.requirementRowsField.searchWords.timeOfDay),
+    ...(options.weather ? [t(($) => $.editor.requirementRowsField.searchWords.weather)] : []),
+    ...(options.opening ? [t(($) => $.editor.requirementRowsField.searchWords.openings)] : []),
+    ...(worldOptions.length ? [t(($) => $.editor.requirementRowsField.searchWords.worldOptions)] : []),
+    ...(offWorld ? [] : [t(($) => $.editor.requirementRowsField.searchWords.personas)]),
   ]);
+  const timeOfDay = t(($) => $.editor.requirementRowsField.categories.timeOfDay);
+  const weather = t(($) => $.editor.requirementRowsField.categories.weather);
+  const opening = t(($) => $.editor.requirementRowsField.categories.opening);
+  const worldOptionsHeading = t(($) => $.editor.requirementRowsField.categories.worldOptions);
+  const playingAs = t(($) => $.editor.requirementRowsField.categories.playingAs);
   const tree: BreadcrumbPickerNode<RequirementOption>[] = [
     ...paged,
-    ...category('items', 'Items', (['owned', 'equipped'] as const).flatMap((status) => {
+    ...category('items', t(($) => $.editor.requirementRowsField.categories.items), itemStatuses.flatMap((status) => {
       const list = shownItems.filter((o) => o.requirement.kind === 'item' && o.requirement.status === status);
-      return list.length ? [{ kind: 'section' as const, ...section(status === 'owned' ? 'Owned' : 'Equipped', list) }] : [];
+      const heading = status === 'owned' ? t(($) => $.editor.requirementRowsField.itemSections.owned) : t(($) => $.editor.requirementRowsField.itemSections.equipped);
+      return list.length ? [{ kind: 'section' as const, ...section(heading, list) }] : [];
     })),
-    ...category('time', 'Time of Day', [{ kind: 'section', ...section('Time of Day', [TIME_OPTION]) }]),
-    ...(options.weather ? category('weather', 'Weather', [{ kind: 'section', ...section('Weather', options.weather) }]) : []),
-    ...(options.opening ? category('opening', 'Opening', [{ kind: 'section', ...section('Opening', options.opening) }]) : []),
-    ...(worldOptions.length ? category('worldOptions', 'World Options', [{ kind: 'section', ...section('World Options', worldOptions) }]) : []),
-    ...(offWorld ? [] : category('playingAs', 'Playing As', [{ kind: 'section', ...section('Playing As', options.personas) }])),
+    ...category('time', timeOfDay, [{ kind: 'section', ...section(timeOfDay, [timeOption(timeOfDay)]) }]),
+    ...(options.weather ? category('weather', weather, [{ kind: 'section', ...section(weather, options.weather) }]) : []),
+    ...(options.opening ? category('opening', opening, [{ kind: 'section', ...section(opening, options.opening) }]) : []),
+    ...(worldOptions.length ? category('worldOptions', worldOptionsHeading, [{ kind: 'section', ...section(worldOptionsHeading, worldOptions) }]) : []),
+    ...(offWorld ? [] : category('playingAs', playingAs, [{ kind: 'section', ...section(playingAs, options.personas) }])),
   ];
 
   const picker = (key: AddTarget, trigger: ReactElement) => (
@@ -170,7 +208,7 @@ export function RequirementRowsField({
       open={target === key}
       onOpenChange={(next) => setTarget(next ? key : null)}
       closeOnPick={false}
-      searchPlaceholder={`Search ${searchable}`}
+      searchPlaceholder={t(($) => $.editor.requirementRowsField.searchPlaceholder, { targets: searchable })}
       renderText={renderText}
       plainText={plainText}
       trigger={trigger}
@@ -182,15 +220,15 @@ export function RequirementRowsField({
 
   return (
     <div className="space-y-2" role="group" aria-labelledby={labelId}>
-      <div className="flex items-center gap-2"><Label id={labelId}>{label}</Label>{info && <HintInfo field={label}>{info}</HintInfo>}{labelAside}</div>
+      <div className="flex items-center gap-2"><Label id={labelId}>{fieldLabel}</Label>{info && <HintInfo field={fieldLabel}>{info}</HintInfo>}{labelAside}</div>
       {rows.length > 0 && (
         <ul className="space-y-0.5">
           {rows.map((row, i) => {
-            const rowText = row.all.map(textOf).join(' and ');
+            const rowText = row.all.map(textOf).reduce((first, next, k) => (k ? t(($) => $.editor.requirementRowsField.conditionAnd, { first, next }) : next), '');
             return (
               // Rows have no ids; an index key remounts nothing that holds state.
               <li key={i}>
-                {i > 0 && <div className="pl-1 text-label leading-7 text-muted-foreground">or</div>}
+                {i > 0 && <div className="pl-1 text-label leading-7 text-muted-foreground">{t(($) => $.editor.requirementRowsField.or)}</div>}
                 <div data-requirement-row="" className="flex items-start gap-1 rounded px-1 py-0.5 text-label leading-7 hover:bg-muted/40">
                   <p className="min-w-0 flex-1">
                     {row.all.map((requirement, j) => (
@@ -203,23 +241,23 @@ export function RequirementRowsField({
                           edit={{ replace: (next) => replaceCondition(i, j, next), accepts: (next) => canReplace(i, j, next) }}
                         />
                         <button
-                          type="button" aria-label={`Remove ${textOf(requirement)}`}
+                          type="button" aria-label={t(($) => $.editor.requirementRowsField.removeCondition, { condition: textOf(requirement) })}
                           className="ml-0.5 inline-flex rounded-full p-0.5 align-middle text-muted-foreground hover:bg-muted hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
                           onClick={() => removeCondition(i, j)}
                         >
                           <X className="h-3 w-3" aria-hidden />
                         </button>
-                        {j < row.all.length - 1 ? ' and' : (
-                          <>{' '}{picker(i, <button type="button" aria-label="Add a condition to this requirement" className={MUTED_SENTENCE_TOKEN_CLASS}>and…</button>)}</>
+                        {j < row.all.length - 1 ? <>{' '}{t(($) => $.editor.requirementRowsField.and)}</> : (
+                          <>{' '}{picker(i, <button type="button" aria-label={t(($) => $.editor.requirementRowsField.addCondition)} className={MUTED_SENTENCE_TOKEN_CLASS}>{t(($) => $.editor.requirementRowsField.andMore)}</button>)}</>
                         )}
                       </span>
                       </Fragment>
                     ))}
                   </p>
-                  <Tip tip="Delete this requirement">
+                  <Tip tip={t(($) => $.editor.requirementRowsField.deleteRequirement)}>
                     <Button
                       type="button" variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
-                      aria-label={`Delete requirement: ${rowText}`} onClick={() => onChange(rows.filter((_, k) => k !== i))}
+                      aria-label={t(($) => $.editor.requirementRowsField.deleteRequirementNamed, { requirement: rowText })} onClick={() => onChange(rows.filter((_, k) => k !== i))}
                     >
                       <Trash2 className="h-4 w-4" aria-hidden />
                     </Button>
@@ -233,10 +271,10 @@ export function RequirementRowsField({
       <div className="pl-1 text-label leading-7">
         {picker('new', (
           <button
-            type="button" aria-label={rows.length ? 'Add another way' : undefined}
+            type="button" aria-label={rows.length ? t(($) => $.editor.requirementRowsField.addAnotherWay) : undefined}
             aria-describedby={empty ? emptyId : undefined} className={MUTED_SENTENCE_TOKEN_CLASS}
           >
-            {rows.length ? 'or…' : 'Add a requirement…'}
+            {rows.length ? t(($) => $.editor.requirementRowsField.orMore) : t(($) => $.editor.requirementRowsField.addRequirement)}
           </button>
         ))}
         {empty && <span id={emptyId} data-requirement-empty="" className="ml-2 text-muted-foreground">{empty}</span>}

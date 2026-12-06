@@ -1,1 +1,736 @@
-{}
+{
+  "aiContextInstrument": {
+    "turnTokensInfo": "Adds up every block a prompt can use at this location. Each prompt uses only some of them.",
+    "destinationsInfo": "Lists the locations the player can reach from here in one turn. The AI decides whether an action counts as travel.",
+    "delivery": {
+      "full": "Full",
+      "summary": "Summary",
+      "none": "Name Only"
+    },
+    "empty": "empty",
+    "tokens": "~{{tokens, number}} tokens",
+    "routeThen": "{{route}}, then {{next}}",
+    "via": "via {{route}}",
+    "connection": "connection",
+    "nested": "nested",
+    "sentAsSummaries": "{{scope}} · sent as summaries",
+    "noEntities": "No entities",
+    "pickLocation": "Pick a location in the “at” list above to see what the AI gets from it",
+    "turnFromHere": "A turn from here ≈ ~{{tokens, number}} tokens",
+    "turnTokens": "Turn Tokens",
+    "contextBlocks": "Context Blocks",
+    "haveText": "{{served, number}} of {{total, number}} have text",
+    "destinations": "Destinations",
+    "offered_one": "{{count, number}} offered",
+    "offered_other": "{{count, number}} offered",
+    "noDestinations": "No destinations, so a player here can never leave. Give this location a parent location, a sub-location or a connection.",
+    "entitiesTold": "Entities the AI Is Told About"
+  },
+  "appBarCopy": {
+    "optimizeImagesTip": "Optimize Images\nShrinks oversized images so the world file is smaller"
+  },
+  "appearancePreviewDialog": {
+    "hairColor": "Hair Color",
+    "eyeColor": "Eye Color",
+    "skinColor": "Skin Color",
+    "avatarNumbered": "Avatar {{n, number}}",
+    "statPreviewInfo": "Previews the sliders and colors at this stat value. In a game, slider changes add to the player's own slider values.",
+    "loadFailed": "This Avatar couldn't be loaded",
+    "loading": "Loading Avatar…",
+    "noControls": "This Avatar has no sliders or colors",
+    "headFeatures": "Head Features",
+    "bodySliders": "Body Sliders",
+    "colors": "Colors",
+    "title": "Preview {{name}}",
+    "descriptionStat": "Set this stat's sliders and colors at Max on the Avatar",
+    "descriptionTrait": "Set this trait's sliders and colors on the Avatar",
+    "avatar": "Avatar",
+    "save": "Save",
+    "discardTitle": "Discard Changes?",
+    "discardDescription": "You'll lose the slider and color changes you made in this Preview.",
+    "discard": "Discard"
+  },
+  "benchPopover": {
+    "worldDoctor": "World Doctor",
+    "openTestBench": "Open Test Bench"
+  },
+  "blueprintReset": {
+    "blueprintChanged": "Blueprint changed",
+    "resetField": "Reset {{field}}",
+    "reset": "Reset",
+    "editBlueprint": "Edit Blueprint",
+    "resetToBlueprint": "Reset to Blueprint"
+  },
+  "changedElsewhereDialog": {
+    "saved": {
+      "title": "World Saved in Another Tab",
+      "body": "Another tab saved this world. Close the other tab, then choose a copy. “Reload” opens the other tab’s save and discards your unsaved changes here. “Keep Mine” keeps this copy, and your next save replaces the other one.",
+      "leave": "Reload"
+    },
+    "deleted": {
+      "title": "World Deleted in Another Tab",
+      "body": "Another tab deleted this world. Close the other tab first. “Keep Mine” saves this copy back to your library. “Close” leaves the editor and discards your unsaved changes."
+    },
+    "keepMine": "Keep Mine"
+  },
+  "codeRenameOffer": {
+    "title": "Update Code References",
+    "referencesToPick": "References to Pick",
+    "leaveCode": "Leave Code",
+    "updateCode": "Update Code",
+    "owners": {
+      "stats_one": "{{count, number}} stat",
+      "stats_other": "{{count, number}} stats",
+      "traits_one": "{{count, number}} trait",
+      "traits_other": "{{count, number}} traits",
+      "worldScripts_one": "{{count, number}} world script",
+      "worldScripts_other": "{{count, number}} world scripts",
+      "worldTools_one": "{{count, number}} World Tool",
+      "worldTools_other": "{{count, number}} World Tools",
+      "items_one": "{{count, number}} item",
+      "items_other": "{{count, number}} items",
+      "effects_one": "{{count, number}} Effect",
+      "effects_other": "{{count, number}} Effects",
+      "and": "{{first}} and {{second}}"
+    },
+    "question": {
+      "stat_one": "The code of {{owners}} names the stat “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
+      "stat_other": "The code of {{owners}} names the stat “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
+      "placeholder_one": "The code of {{owners}} names the placeholder “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
+      "placeholder_other": "The code of {{owners}} names the placeholder “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
+      "trait_one": "The code of {{owners}} names the trait “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
+      "trait_other": "The code of {{owners}} names the trait “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
+      "location_one": "The code of {{owners}} names the location “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
+      "location_other": "The code of {{owners}} names the location “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
+      "worldOption_one": "The code of {{owners}} names the World Option “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
+      "worldOption_other": "The code of {{owners}} names the World Option “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
+      "effect_one": "The code of {{owners}} names the Effect “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
+      "effect_other": "The code of {{owners}} names the Effect “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
+      "mediaEntry_one": "The code of {{owners}} names the media entry “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
+      "mediaEntry_other": "The code of {{owners}} names the media entry “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
+      "layer_one": "The code of {{owners}} names the Layer “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
+      "layer_other": "The code of {{owners}} names the Layer “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
+      "opening_one": "The code of {{owners}} names the Opening “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
+      "opening_other": "The code of {{owners}} names the Opening “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
+      "entity_one": "The code of {{owners}} names the entity “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
+      "entity_other": "The code of {{owners}} names the entity “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
+      "dictionary_one": "The code of {{owners}} names the dictionary “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
+      "dictionary_other": "The code of {{owners}} names the dictionary “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
+      "image_one": "The code of {{owners}} names the image “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
+      "image_other": "The code of {{owners}} names the image “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
+      "sound_one": "The code of {{owners}} names the sound “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
+      "sound_other": "The code of {{owners}} names the sound “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?",
+      "layeredImage_one": "The code of {{owners}} names the Layered Image “{{oldName}}” {{count, number}} time. Update it to “{{newName}}”?",
+      "layeredImage_other": "The code of {{owners}} names the Layered Image “{{oldName}}” {{count, number}} times. Update them to “{{newName}}”?"
+    },
+    "where": {
+      "worldScript": "World script",
+      "worldScriptNumbered": "World script {{number}}",
+      "tool": "Tool “{{name}}”",
+      "item": "Item “{{name}}”",
+      "itemScript": "Item “{{name}}” script {{number}}",
+      "effect": "Effect “{{name}}”",
+      "effectScript": "Effect “{{name}}” script {{number}}",
+      "entityTrait": "{{entity}}’s trait “{{name}}”",
+      "entityStat": "{{entity}}’s stat “{{name}}”",
+      "trait": "Trait “{{name}}”",
+      "stat": "Stat “{{name}}”",
+      "line": "{{owner}}, line {{line}}"
+    },
+    "sharedName": {
+      "layer": "Another Layered Image also has a Layer named “{{oldName}}”",
+      "opening": "Another owner may also have an Opening named “{{oldName}}”",
+      "statOnItemHolder": "Another entity that can hold the item also has a stat named “{{oldName}}”",
+      "statOnItemOrEffectHolder": "Another entity that can hold the item or Effect also has a stat named “{{oldName}}”",
+      "statOnEffectHolder": "Another entity that can hold the Effect also has a stat named “{{oldName}}”"
+    },
+    "unsureAfterSure_one": "{{sharedName}}. This reference may name it instead. Check it to update it too.",
+    "unsureAfterSure_other": "{{sharedName}}. These references may name it instead. Check the ones to update too.",
+    "unsureAlone_one": "{{sharedName}}, so this reference may name either one. Check it to update to “{{newName}}”.",
+    "unsureAlone_other": "{{sharedName}}, so these references may name either one. Check the ones to update to “{{newName}}”."
+  },
+  "colorRowsField": {
+    "skin": "Skin",
+    "eye": "Eye",
+    "hair": "Hair",
+    "selectColors": "Select colors",
+    "notOnModel": "Not on this model",
+    "pickerLabel": "{{column}} for {{channel}}"
+  },
+  "connectionFields": {
+    "travel": "Travel",
+    "distance": "Distance",
+    "distanceInfo": "Sets what the AI knows about the entities at the other end\n\n- **Nearby:** The AI knows which entities are there. When the narration names a Unique entity there, it can come over to the player.\n- **Far:** The AI knows nothing about the entities there, and no entity there comes over\n\nTravel works the same at both distances"
+  },
+  "connectionTravel": {
+    "bothWays": "Both Ways",
+    "toThere": "To There",
+    "toHere": "To Here"
+  },
+  "distanceMark": {
+    "nearby": "Nearby",
+    "far": "Far"
+  },
+  "dropRefusalNotice": {
+    "dismiss": "Dismiss"
+  },
+  "editorFindBar": {
+    "matchCount_one": "{{count, number}} match",
+    "matchCount_other": "{{count, number}} matches",
+    "fieldCount_one": "{{count, number}} field",
+    "fieldCount_other": "{{count, number}} fields",
+    "replaceAllTitle": "Replace All",
+    "replaceAllAction": "Replace All",
+    "confirmQuestion": "Replace {{matches}} across {{fields}}?",
+    "confirmSkippedChip_one": "{{count, number}} in fields that can’t hold a chip will be skipped.",
+    "confirmSkippedChip_other": "{{count, number}} in fields that can’t hold a chip will be skipped.",
+    "confirmSkippedBlueprintChip_one": "{{count, number}} in fields that can’t hold a blueprint chip will be skipped.",
+    "confirmSkippedBlueprintChip_other": "{{count, number}} in fields that can’t hold a blueprint chip will be skipped.",
+    "confirmOneStep": "The replacement is one Step, so Undo or History takes it back.",
+    "counter": "{{current, number}} / {{total, number}}",
+    "noResults": "No results",
+    "skippedChipHit": "Skipped a chip. Change a chip in its “Chip Options”.",
+    "skippedFieldChip": "Skipped: {{field}} can’t hold a chip",
+    "skippedFieldBlueprintChip": "Skipped: {{field}} can’t hold a blueprint chip",
+    "skippedRefused": "Skipped: {{item}} can’t take that {{field}}. {{reason}}.",
+    "replaced": "Replaced {{matches}} across {{fields}}.",
+    "replacedSkippedChip_one": "{{count, number}} skipped in {{fields}} that can’t hold a chip.",
+    "replacedSkippedChip_other": "{{count, number}} skipped in {{fields}} that can’t hold a chip.",
+    "replacedSkippedBlueprintChip_one": "{{count, number}} skipped in {{fields}} that can’t hold a blueprint chip.",
+    "replacedSkippedBlueprintChip_other": "{{count, number}} skipped in {{fields}} that can’t hold a blueprint chip.",
+    "replacedRefused_one": "Skipped {{count, number}} match where the new text isn’t valid.",
+    "replacedRefused_other": "Skipped {{count, number}} matches where the new text isn’t valid.",
+    "replacedChips_one": "Skipped {{count, number}} chip. Change a chip in its “Chip Options”.",
+    "replacedChips_other": "Skipped {{count, number}} chips. Change a chip in its “Chip Options”.",
+    "newPlaceholderName": "New Placeholder",
+    "createPlaceholder": "Create “{{name}}”",
+    "collapseToSearch": "Collapse to search",
+    "hideReplace": "Hide replace",
+    "showReplace": "Show replace",
+    "searchWorld": "Search World",
+    "find": "Find",
+    "matchOptions": "Match options",
+    "matchCase": "Match case",
+    "matchWholeWord": "Match whole word",
+    "previousMatch": "Previous match",
+    "nextMatch": "Next match",
+    "closeSearch": "Close Search",
+    "closeFind": "Close Find",
+    "choosePlaceholder": "Choose Placeholder",
+    "replaceWith": "Replace with",
+    "replacePlaceholder": "Replace",
+    "clearReplace": "Clear Replace",
+    "replaceWithPlaceholderInstead": "Replace with a placeholder instead",
+    "replaceWithTextInstead": "Replace with text instead",
+    "replace": "Replace",
+    "replaceAll": "Replace all",
+    "showMatchOptions": "Show match options",
+    "showOptionsAndReplaceTip": "Show options and replace (Ctrl+H)",
+    "showOptionsAndReplace": "Show options and replace",
+    "findAndReplaceInWorld": "Find and replace in world"
+  },
+  "groupAiHeadingField": {
+    "showHeading": "Show Heading to AI",
+    "hintTraits": "Sends the name and description. Its traits always reach the AI.",
+    "hintStats": "Sends the name and description. Its stats always reach the AI."
+  },
+  "historyControls": {
+    "saved": "Saved",
+    "worldOpened": "World opened",
+    "undoneRow": "{{label}}, undone",
+    "now": "Now",
+    "undoTip": "Undo (Ctrl+Z)",
+    "redoTip": "Redo (Ctrl+Y or Ctrl+Shift+Z)",
+    "undo": "Undo",
+    "redo": "Redo",
+    "history": "History"
+  },
+  "hostGateField": {
+    "entityEnabledInfo": "Keeps this entity on while any requirement is met\n\n- While it's off, the player and the AI never see it, and it pauses\n- A condition with no owner checks this entity\n- The entity the player plays is always on",
+    "locationEnabledInfo": "Keeps this location and those inside it on while any requirement is met. A location above can still turn it off.",
+    "locationUnlockedInfo": "Lets the player travel here and to the locations inside while any requirement is met. A location above can still lock it.\n\nA player already inside can move around and leave, except into a location with its own lock. A script can still move the player in.",
+    "enabled": "Enabled",
+    "unlocked": "Unlocked",
+    "alwaysOn": "Always on",
+    "neverLocked": "Never locked",
+    "alwaysActive": "Always active",
+    "follows": "Follows {{name}}",
+    "entitySelfLocked": "These requirements check only this entity’s own traits and stats, which pause while it’s off. Once it turns off, it can’t turn back on.",
+    "statSelfLocked": "These requirements check only this stat, which pauses while it’s inactive. Once it turns off, it can’t turn back on."
+  },
+  "imageRuleCog": {
+    "visibilityRuleInfo": "Lets this image show to the player while any requirement is met",
+    "visibilityRule": "Visibility Rule",
+    "alwaysShows": "Always shows",
+    "tipShownWhile": "Visibility Rule: Shown while {{rule}}",
+    "tipAlwaysShows": "Visibility Rule: Always shows"
+  },
+  "issuesInstrument": {
+    "severity": {
+      "error": "Errors",
+      "warning": "Warnings",
+      "info": "Info"
+    },
+    "publishSizeInfo": "**Publish Size** counts the bytes of world content that publishing sends. Publishing stops when it's more than the publish limit.\n\n- Embedded images, Ambient Sound, Background Music, and 3D Model files add to the Publish Size\n- A linked image adds only its URL\n- The file from **Export World** is larger, because that export indents the file",
+    "publishSize": "Publish Size",
+    "readout": "{{used}} of {{limit}}",
+    "new": "New",
+    "fixing": "Fixing…",
+    "fixAll": "Fix All",
+    "fix": "Fix",
+    "dismiss": "Dismiss",
+    "dismissNamed": "Dismiss: {{headline}}",
+    "repairFor": "Repair for {{name}}",
+    "selectRepair": "Select a repair",
+    "apply": "Apply",
+    "checking": "Checking…",
+    "retryCheck": "Retry Check",
+    "dismissed_one": "{{count, number}} dismissed",
+    "dismissed_other": "{{count, number}} dismissed",
+    "restore": "Restore",
+    "restoreNamed": "Restore: {{headline}}",
+    "advancedOnly_one": "{{count, number}} finding needs Advanced mode",
+    "advancedOnly_other": "{{count, number}} findings need Advanced mode",
+    "advancedOnlyBody": "These findings are about fields that Simple mode hides. To see them, switch to Advanced beside the World Editor title.",
+    "checkedScripts_one": "Checked {{count, number}} script",
+    "checkedScripts_other": "Checked {{count, number}} scripts",
+    "scriptsOnAsk_one": "{{count, number}} script, checked only when you ask",
+    "scriptsOnAsk_other": "{{count, number}} scripts, checked only when you ask",
+    "running": "Running…",
+    "checkAgain": "Check Again",
+    "checkScripts": "Check Scripts",
+    "checkedCopies_one": "Checked {{count, number}} linked copy",
+    "checkedCopies_other": "Checked {{count, number}} linked copies",
+    "copiesOnAsk_one": "{{count, number}} linked copy follows a source, checked only when you ask",
+    "copiesOnAsk_other": "{{count, number}} linked copies follow a source, checked only when you ask",
+    "checkSources": "Check Sources",
+    "newCount_one": "{{count, number}} new",
+    "newCount_other": "{{count, number}} new",
+    "markAllSeen": "Mark All Seen",
+    "noProblems": "No Problems Found",
+    "rulesChecked_one": "{{count, number}} rules checked",
+    "rulesChecked_other": "{{count, number}} rules checked"
+  },
+  "itemConditionControls": {
+    "state": "State",
+    "anyState": "Any State",
+    "identityLabel": "Identity",
+    "identity": {
+      "any": "Any",
+      "identified": "Identified",
+      "unidentified": "Unidentified"
+    }
+  },
+  "numberConditionTokens": {
+    "value": "Value",
+    "unit": "Unit",
+    "units": {
+      "raw": "Raw",
+      "percent": "Percent"
+    },
+    "comparisonLabel": "Comparison: {{word}}",
+    "searchComparisons": "Search comparisons",
+    "valueLabel": "Value: {{text}}"
+  },
+  "openingConditionControls": {
+    "triggerLabel": "Openings: {{names}}",
+    "trigger": "Opening {{names}}",
+    "selectAll": "Select All",
+    "openings": "Openings",
+    "pickedOf": "{{picked, number}} of {{total, number}}"
+  },
+  "openingInstrument": {
+    "firstPromptInfo": "Shows turn one as the default prompts and settings build it. Custom prompt presets and this world’s **Custom Prompts** aren’t read here.",
+    "fromTraits": "{{shift}} from traits",
+    "minRegen": "Min {{min, number}} · Regen {{regen}}",
+    "scrub": "Scrub {{name}}",
+    "noStatus": "no status",
+    "startsAbove": "Starts above every descriptor band. The AI is told no status until the value drops.",
+    "noStats": "No stat is on at game start",
+    "offAtStart": "Off at game start: {{stats}}",
+    "pin": "Pins {{placeholder}} to “{{value}}”",
+    "uniqueDraws_one": "{{count, number}} unique draw",
+    "uniqueDraws_other": "{{count, number}} unique draws",
+    "collision": "~{{chance, number}}% chance that two unique draws match",
+    "tokens": "~{{tokens, number}} tokens",
+    "kind": {
+      "action": "Player Action",
+      "narration": "Narration"
+    },
+    "self": "{{kind}} (Self)",
+    "thisWorld": "This World",
+    "noLocations": "This world has no locations, so a new game has nowhere to start",
+    "turnOneAsNarrated": "Turn one as {{persona}}, opening on a written page one",
+    "turnOneAsTokens": "Turn one as {{persona}} ≈ ~{{tokens, number}} tokens",
+    "turnOneNoPersonaNarrated": "Turn one with no persona, opening on a written page one",
+    "turnOneNoPersonaTokens": "Turn one with no persona ≈ ~{{tokens, number}} tokens",
+    "startingLocation": "Starting Location",
+    "oneOfStarts_one": "One of {{count, number}} starting location, picked at random in a new game",
+    "oneOfStarts_other": "One of {{count, number}} starting locations, picked at random in a new game",
+    "startsAt": "Starts at {{location}}",
+    "openingPool": "Opening Pool",
+    "poolNote": "what a new game at {{location}} draws from",
+    "noPool": "No opening here can be drawn, so the game starts with the default opening",
+    "statsAtStart": "Stats at Game Start",
+    "statsNote": "drag a slider to test the bands without editing the world",
+    "entityStatsNote": "its own stats at game start",
+    "activeTraits": "Active Traits",
+    "defaults": "the defaults",
+    "noTraits": "No traits are active at game start",
+    "placeholderRolls": "Placeholder Rolls",
+    "drew": "what this new game drew",
+    "reroll": "Reroll",
+    "noRolls": "This world has no Wildcard chips, so nothing rolls",
+    "pageOne": "Page One",
+    "asWritten": "shown as written",
+    "pageOneNote": "The Opening Narration is page one, so turn one sends no narration request",
+    "firstPrompt": "First Prompt",
+    "systemPrompt": "System Prompt",
+    "openingUserTurn": "Opening User Turn"
+  },
+  "openingPickSelect": {
+    "opening": "Opening",
+    "none": "None"
+  },
+  "optionStatRowsField": {
+    "startingValue": "Starting Value",
+    "min": "Min",
+    "max": "Max",
+    "regen": "Regen",
+    "world": "World",
+    "ownerStat": "{{owner}}: {{stat}}",
+    "statChanges": "Stat Changes",
+    "statChangesWhen": "Stat Changes {{when}}",
+    "sectionName": "{{name}} {{heading}}",
+    "aStat": "a stat",
+    "searchStats": "Search stats",
+    "selectStat": "Select stat",
+    "stat": "Stat",
+    "addModifier": "Add a modifier…"
+  },
+  "pinConflictNote": {
+    "kindRule": "A stat band outranks a location, a location a trait, and a trait a value pin",
+    "orderRule": {
+      "trait": "The lowest in the trait list wins",
+      "descriptor": "The lowest stat in the list wins",
+      "value": "The lowest in the placeholder list wins",
+      "option": "The lowest in the Options list wins"
+    },
+    "self": {
+      "trait": "this trait",
+      "location": "this location",
+      "descriptor": "this band",
+      "value": "this value"
+    },
+    "theTrait": "the trait <name/>",
+    "theLocation": "the location <name/>",
+    "alsoPinnedBy": "Also pinned by <rivals/>. {{rule}}: <winner/>."
+  },
+  "pinPopoverButton": {
+    "pinCount_one": "{{count, number}} placeholder pin",
+    "pinCount_other": "{{count, number}} placeholder pins",
+    "placeholderPinsTip": "Placeholder pins",
+    "placeholderPins": "Placeholder Pins"
+  },
+  "pinValueField": {
+    "pinnedValueLabel": "Pinned Value",
+    "pinnedValuePlaceholder": "Pinned value"
+  },
+  "placeholderPinRows": {
+    "removePin": "Remove Pin",
+    "cantPinOwn": "A value can't pin its own placeholder",
+    "addPlaceholderPin": "Add Placeholder Pin"
+  },
+  "placeholderPinsSection": {
+    "placeholderPins": "Placeholder Pins",
+    "nothingPins": "Nothing pins this placeholder",
+    "pinSource": "Pin Source",
+    "removePin": "Remove Pin",
+    "addPin": "Add Pin",
+    "pinKind": "Pin Kind",
+    "kindOfSource": "Kind of source",
+    "newPinSource": "New Pin Source",
+    "source": "Source",
+    "cancelNewPin": "Cancel New Pin"
+  },
+  "placeholderSectionList": {
+    "noPlaceholders": "No placeholders",
+    "selectPlaceholder": "Select placeholder"
+  },
+  "requirementClause": {
+    "setLabel": {
+      "time": "Time of day: {{text}}",
+      "weather": "Weather: {{text}}",
+      "opening": "Opening: {{text}}"
+    },
+    "needsOwner": {
+      "trait": "This trait needs an owner.",
+      "group": "This group needs an owner.",
+      "playingAs": "This persona needs an owner.",
+      "stat": "This stat needs an owner.",
+      "item": "This item needs an owner.",
+      "time": "This time of day needs an owner.",
+      "weather": "This weather needs an owner.",
+      "opening": "This opening needs an owner.",
+      "option": "This World Option needs an owner."
+    },
+    "gone": {
+      "trait": "This trait no longer exists.",
+      "group": "This group no longer exists.",
+      "playingAs": "This persona no longer exists.",
+      "stat": "This stat no longer exists.",
+      "item": "This item no longer exists.",
+      "time": "This time of day no longer exists.",
+      "weather": "This weather no longer exists.",
+      "opening": "This opening no longer exists.",
+      "option": "This World Option no longer exists."
+    },
+    "optionValue": {
+      "choice": "This value is no longer a choice.",
+      "boolean": "This World Option is now on or off.",
+      "number": "This World Option now holds a number."
+    },
+    "noEntityHasStat": "No entity has this stat.",
+    "ownerGone": "This owner no longer exists.",
+    "noTimePicked": "No time of day is picked.",
+    "noWeatherPicked": "No weather is picked.",
+    "noOpeningPicked": "No opening is picked.",
+    "pickedOpeningGone": "A picked opening no longer exists.",
+    "noOwner": "No owner",
+    "thePlayer": "The player",
+    "brokenLabel": "{{name}}: {{reason}}",
+    "ownerLabel": "Owner: {{name}}",
+    "searchOwners": "Search owners",
+    "verbLabel": "Verb: {{text}}",
+    "checksLabel": "Checks: {{text}}",
+    "changeTo": "Change to “{{text}}”",
+    "changeToOn": "Change to “on”",
+    "changeToOff": "Change to “off”",
+    "changeToIs": "Change to “is”",
+    "changeToIsNot": "Change to “is not”",
+    "targetLabel": "Target: {{name}}",
+    "search": "Search",
+    "owner": "Owner",
+    "openNamed": "Open {{name}}",
+    "open": "Open",
+    "valueLabel": "Value: {{name}}",
+    "searchValues": "Search values"
+  },
+  "requirementRowsField": {
+    "requires": "Requires",
+    "categories": {
+      "traits": "Traits",
+      "groups": "Any Trait in a Group",
+      "stats": "Stats",
+      "items": "Items",
+      "timeOfDay": "Time of Day",
+      "weather": "Weather",
+      "opening": "Opening",
+      "worldOptions": "World Options",
+      "playingAs": "Playing As"
+    },
+    "pageSection": {
+      "traits": "{{page}} Traits",
+      "groups": "{{page}} Groups",
+      "stats": "{{page}} Stats"
+    },
+    "itemSections": {
+      "owned": "Owned",
+      "equipped": "Equipped"
+    },
+    "searchWords": {
+      "traits": "traits",
+      "groups": "groups",
+      "stats": "stats",
+      "items": "items",
+      "timeOfDay": "time of day",
+      "weather": "weather",
+      "openings": "openings",
+      "worldOptions": "World Options",
+      "personas": "personas"
+    },
+    "searchPlaceholder": "Search {{targets}}",
+    "conditionAnd": "{{first}} and {{next}}",
+    "or": "or",
+    "and": "and",
+    "andMore": "and…",
+    "orMore": "or…",
+    "removeCondition": "Remove {{condition}}",
+    "addCondition": "Add a condition to this requirement",
+    "deleteRequirement": "Delete this requirement",
+    "deleteRequirementNamed": "Delete requirement: {{requirement}}",
+    "addAnotherWay": "Add another way",
+    "addRequirement": "Add a requirement…"
+  },
+  "saveSplitButton": {
+    "announceSaving": "Saving",
+    "announceSaved": "Saved",
+    "announceFailed": "Save failed",
+    "failedTip": "Save failed. Select to try again.",
+    "faceSave": "Save",
+    "faceSaving": "Saving…",
+    "faceSaved": "Saved",
+    "faceFailed": "Failed",
+    "menuLabel": "Save options",
+    "saveTip": "Save",
+    "saveTipWithChord": "Save (Ctrl+S)"
+  },
+  "sliderNumberRow": {
+    "notOnModel": "Not on this model",
+    "fieldFor": "{{field}} for {{name}}"
+  },
+  "statRowsEditor": {
+    "selectStat": "Select stat"
+  },
+  "testBench": {
+    "popOut": "Pop Out",
+    "embedInEditor": "Embed in Editor",
+    "title": "Test Bench",
+    "close": "Close Test Bench",
+    "tabWithCount": "{{label}} ({{count, number}})",
+    "worldOptions": "World Options",
+    "hiddenFromPlayer": "Hidden from the player",
+    "testingAs": "Testing as",
+    "at": "at",
+    "testingAt": "Testing at",
+    "nowhere": "Nowhere",
+    "opening": "Opening",
+    "addsStat": "Adds {{stat}}",
+    "removesStat": "Removes {{stat}}",
+    "buttonNew_one": "Test Bench, {{count, number}} new finding",
+    "buttonNew_other": "Test Bench, {{count, number}} new findings",
+    "buttonCount_one": "Test Bench, {{count, number}} finding",
+    "buttonCount_other": "Test Bench, {{count, number}} findings"
+  },
+  "timeConditionControls": {
+    "label": "Time of day"
+  },
+  "traitAvailabilityRule": {
+    "mode": "Mode",
+    "startsName": "Starts",
+    "inGameName": "In Game",
+    "modes": {
+      "optional": "Optional",
+      "alwaysOn": "Automatic",
+      "hidden": "Hidden"
+    },
+    "starts": {
+      "off": "Off",
+      "on": "On"
+    },
+    "inGame": {
+      "fixed": "Fixed",
+      "toggleable": "Toggleable"
+    },
+    "modeLines": {
+      "optional": "The player chooses this trait",
+      "alwaysOn": "On while it meets its requirements. The player can't switch it.",
+      "hidden": "On while it meets its requirements. Only the AI sees it."
+    }
+  },
+  "traitRequiresField": {
+    "alwaysAvailable": "Always available",
+    "alwaysOn": "Always on",
+    "needs": "Needs:",
+    "plusOneOf": "Plus One Of:",
+    "needsOneOf": "Needs One Of:",
+    "optionBlockedBy": "blocked by {{blockers}}",
+    "optionNeedsBlockedBy": "{{needs}}, blocked by {{blockers}}",
+    "blockedBy": "Blocked By:"
+  },
+  "travelHintPair": {
+    "copies": "Copies the first Travel Hint",
+    "placeholder": "Travel Hint, e.g. through the shimmering portal",
+    "linkTravelHints": "Link Travel Hints",
+    "unlinkTravelHints": "Unlink Travel Hints"
+  },
+  "triggersInstrument": {
+    "via": {
+      "name": "Name",
+      "partial": "Part of Name",
+      "alias": "Alias",
+      "stranger": "Stranger Name"
+    },
+    "block": {
+      "before": "Background Lore",
+      "after": "Foreground Lore"
+    },
+    "entitiesPresentInfo": "Lists the entities this text names. A name only inside quotation marks counts as a mention, and that entity isn’t present.",
+    "fixTip": "Repairs every instance of this problem in the world",
+    "fix": "Fix",
+    "noLore": "No entry activated, so no lore is injected",
+    "blockLine_one": "{{block}} · {{count, number}} entry · ~{{tokens, number}} tokens",
+    "blockLine_other": "{{block}} · {{count, number}} entries · ~{{tokens, number}} tokens",
+    "bothBlocks": "Both blocks · ~{{tokens, number}} tokens in total",
+    "semanticCoverage": "{{indexed, number}} of {{eligible, number}} scored against {{threshold}}",
+    "semantic": "Semantic",
+    "semanticNote": {
+      "checking": "looking for embeddings…",
+      "unavailable": "no embeddings yet, so play this world once with “Semantic Lore” on in Settings",
+      "off": "off, so no result below is a semantic result",
+      "waiting": "paste text above to score it",
+      "loading": "embedding the text…",
+      "error": "can’t reach the embedding model"
+    },
+    "matched": "Matched “{{matched}}” as “{{text}}”",
+    "matchedTimes_one": "Matched “{{matched}}” as “{{text}}” · {{count, number}} time",
+    "matchedTimes_other": "Matched “{{matched}}” as “{{text}}” · {{count, number}} times",
+    "semanticOnly": "Activated on meaning alone. No keyword matched.",
+    "hitLine": "“{{keyword}}” as “{{text}}” · {{origin}}",
+    "everyTurn": "Injected on every turn",
+    "alsoHit": "Also “{{text}}” · {{origin}}",
+    "quoted": "“{{text}}”",
+    "invalidRegex": "Invalid regex: {{patterns}}",
+    "pasteLastTurn": "Paste Last Turn",
+    "scenePlaceholder": "Paste scene text to see the entities and entries it matches",
+    "sceneLabel": "Scene text",
+    "history": "History",
+    "historyEmpty": "· empty, so “Scan Depth” has no effect",
+    "historyMessages": "· {{messages}}",
+    "historyPlaceholder": "Paste earlier messages, oldest first, with a {{separator}} line between them",
+    "historyLabel": "History messages",
+    "renderedContext": "Rendered Context",
+    "renderedNote": "· ~{{tokens, number}} tokens",
+    "unlisted": "Nothing below can show these",
+    "entitiesPresent": "Entities Present",
+    "detected_one": "{{count, number}} detected",
+    "detected_other": "{{count, number}} detected",
+    "pasteForEntities": "Paste text above to see which entities it names",
+    "noEntity": "This text names no entity, so no entity is present",
+    "dictionary": "Dictionary",
+    "activated": "{{fired, number}} of {{checked, number}} activated",
+    "noEntries": "This world has no dictionary entries",
+    "alwaysInject_one": "{{count, number}} entry has “Always Inject” on and is injected on every turn. The rest activate on their keywords.",
+    "alwaysInject_other": "{{count, number}} entries have “Always Inject” on and are injected on every turn. The rest activate on their keywords.",
+    "noAlwaysInject": "No entry has “Always Inject” on, so no entry is injected until the text has a keyword",
+    "noneActivatedOne": "No entry activated. The entry below says why.",
+    "noneActivated_one": "No entry activated. Each of the {{count, number}} entries below says why.",
+    "noneActivated_other": "No entry activated. Each of the {{count, number}} entries below says why.",
+    "bookOff": "{{book}} · off"
+  },
+  "weatherConditionControls": {
+    "label": "Weather"
+  },
+  "worldEditor": {
+    "title": "World Editor",
+    "optimizeImages": "Optimize Images",
+    "dictionaryFileName": "Dictionary",
+    "characterFileName": "Character",
+    "exportDictionaryFailed": "Could not export the dictionary.",
+    "exportEntityFailed": "Could not export the entity.",
+    "thisWorld": "This world",
+    "reloadFailed": "Formamorph can’t reload the world.",
+    "findAndReplace": "Find and replace",
+    "endTourToSwitchModes": "End the Authoring Tour to switch modes",
+    "editorMode": "Editor mode",
+    "exportWorld": "Export World",
+    "autosave": "Autosave",
+    "locationsView": "Locations view",
+    "saveToLibrary": "Save to Library",
+    "selectEntityOrDictionaryFirst": "Select an entity or a dictionary first",
+    "list": "List",
+    "editorSections": "Editor Sections",
+    "testBench": "Test Bench",
+    "inGame": "In Game"
+  }
+}

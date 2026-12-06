@@ -1,18 +1,33 @@
+import { Trans, useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
+import { formatListParts } from '@/i18n/formatLocale';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { pinConflict, type PinEditorWorld, type PinRow, type PinSourceKind, type PinSourceRef } from '@/lib/placeholderPins';
 import { Meta } from '@/components/ui/typography';
 
-const KIND_RULE = 'A stat band outranks a location, a location a trait, and a trait a value pin';
+const kindRule = (): string => i18n.t(($) => $.editor.pinConflictNote.kindRule);
+
 /** The tie-break inside one kind, phrased for the kind being edited. Two locations never apply together,
- *  so a location has no entry. */
-const ORDER_RULE: Partial<Record<PinSourceKind, string>> = {
-  trait: 'The lowest in the trait list wins',
-  descriptor: 'The lowest stat in the list wins',
-  value: 'The lowest in the placeholder list wins',
-  option: 'The lowest in the Options list wins',
+ *  so a location has none. */
+const orderRule = (kind: PinSourceKind): string | undefined => {
+  switch (kind) {
+    case 'trait': return i18n.t(($) => $.editor.pinConflictNote.orderRule.trait);
+    case 'descriptor': return i18n.t(($) => $.editor.pinConflictNote.orderRule.descriptor);
+    case 'value': return i18n.t(($) => $.editor.pinConflictNote.orderRule.value);
+    case 'option': return i18n.t(($) => $.editor.pinConflictNote.orderRule.option);
+    case 'location': return undefined;
+  }
 };
-const SELF: Record<PinSourceKind, string> = {
-  trait: 'this trait', location: 'this location', descriptor: 'this band', value: 'this value', option: 'this value',
+
+/** The edited source itself, as the winner of its own conflict. */
+const selfName = (kind: PinSourceKind): string => {
+  switch (kind) {
+    case 'trait': return i18n.t(($) => $.editor.pinConflictNote.self.trait);
+    case 'location': return i18n.t(($) => $.editor.pinConflictNote.self.location);
+    case 'descriptor': return i18n.t(($) => $.editor.pinConflictNote.self.descriptor);
+    case 'value':
+    case 'option': return i18n.t(($) => $.editor.pinConflictNote.self.value);
+  }
 };
 
 /**
@@ -28,6 +43,7 @@ export function PinConflictNote({ world, placeholderId, source, onOpenTrait }: {
   /** Given, a rival trait's name navigates to it. */
   onOpenTrait?: (id: string) => void;
 }) {
+  const { t } = useTranslation('editor');
   const conflict = world && placeholderId ? pinConflict(world, placeholderId, source) : null;
   if (!conflict || !world) return null;
   const { placeholders } = world;
@@ -36,24 +52,30 @@ export function PinConflictNote({ world, placeholderId, source, onOpenTrait }: {
     switch (row.source.kind) {
       case 'trait': {
         const id = row.source.id;
-        return (
-          <>the trait {onOpenTrait ? (
-            <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => onOpenTrait(id)}>
-              {text}
-            </button>
-          ) : text}</>
-        );
+        const shown = onOpenTrait ? (
+          <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => onOpenTrait(id)}>
+            {text}
+          </button>
+        ) : text;
+        return <Trans t={t} i18nKey={($) => $.editor.pinConflictNote.theTrait} components={{ name: <>{shown}</> }} />;
       }
-      case 'location': return <>the location {text}</>;
+      case 'location': return <Trans t={t} i18nKey={($) => $.editor.pinConflictNote.theLocation} components={{ name: <>{text}</> }} />;
       default: return row.label;
     }
   };
-  const rule = (conflict.rule === 'order' && ORDER_RULE[source.kind]) || KIND_RULE;
+  const rule = (conflict.rule === 'order' && orderRule(source.kind)) || kindRule();
+  const rivals = formatListParts(conflict.rivals.map(name), 'unit').map((part, i) => <span key={i}>{part}</span>);
   return (
     <Meta as="p" className="pl-1">
-      Also pinned by {conflict.rivals.map((r, i) => (
-        <span key={i}>{i > 0 && ', '}{name(r)}</span>
-      ))}. {rule}: {conflict.winner ? name(conflict.winner) : SELF[source.kind]}.
+      <Trans
+        t={t}
+        i18nKey={($) => $.editor.pinConflictNote.alsoPinnedBy}
+        values={{ rule }}
+        components={{
+          rivals: <>{rivals}</>,
+          winner: <>{conflict.winner ? name(conflict.winner) : selfName(source.kind)}</>,
+        }}
+      />
     </Meta>
   );
 }

@@ -1,4 +1,5 @@
 import { Fragment, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import * as TabsPrimitive from '@radix-ui/react-tabs';
 import { NavDisclosure } from '@/components/NavDisclosure';
 import { NAV_TAB_STATES } from '@/lib/navSelection';
@@ -20,6 +21,7 @@ export interface EditorSectionsBarProps {
 /** A surface's mobile tab picker: a Sections bar folding the grouped tab list. Must render inside a vertical
  *  `Tabs` root with manual activation, so arrows browse the open list and a pick closes it. */
 export function EditorSectionsBar({ groups, label, bodyId, value, open, onOpenChange }: EditorSectionsBarProps) {
+  const { t } = useTranslation('game');
   const bar = useRef<HTMLButtonElement>(null);
   const drawn = groups.filter((group) => group.tabs.length > 0);
   const current = drawn.flatMap((group) => group.tabs).find((tab) => tab.value === value);
@@ -33,7 +35,7 @@ export function EditorSectionsBar({ groups, label, bodyId, value, open, onOpenCh
       ref={bar}
       open={open}
       onOpenChange={onOpenChange}
-      label="Sections"
+      label={t(($) => $.game.editorSectionsBar.sections)}
       current={current?.label}
       bodyId={bodyId}
       className="shrink-0"

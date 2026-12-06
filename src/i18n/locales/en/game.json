@@ -1210,6 +1210,9 @@
     "expand": "Expand",
     "collapse": "Collapse"
   },
+  "editorSectionsBar": {
+    "sections": "Sections"
+  },
   "fullscreen": {
     "closeTip": "Close (Esc)",
     "exit": "Exit full screen",

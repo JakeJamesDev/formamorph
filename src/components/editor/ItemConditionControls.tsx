@@ -1,16 +1,12 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { itemIdentity } from '@/lib/items';
 import type { ItemRequirement } from '@/types';
 
+// eslint-disable-next-line no-restricted-syntax -- the Select's value id for no identity check, not text
 const ANY = 'any';
-
-const IDENTITIES: readonly { value: string; label: string }[] = [
-  { value: ANY, label: 'Any' },
-  { value: 'identified', label: 'Identified' },
-  { value: 'unidentified', label: 'Unidentified' },
-];
 
 /** `requirement` with its State word set; a blank word clears the check. */
 const withState = (requirement: ItemRequirement, text: string): ItemRequirement => {
@@ -36,6 +32,12 @@ export function ItemConditionControls({ requirement, accepts, onChange }: {
   accepts: (next: ItemRequirement) => boolean;
   onChange: (next: ItemRequirement) => void;
 }) {
+  const { t } = useTranslation('editor');
+  const identities: readonly { value: string; label: string }[] = [
+    { value: ANY, label: t(($) => $.editor.itemConditionControls.identity.any) },
+    { value: 'identified', label: t(($) => $.editor.itemConditionControls.identity.identified) },
+    { value: 'unidentified', label: t(($) => $.editor.itemConditionControls.identity.unidentified) },
+  ];
   const [draft, setDraft] = useState(requirement.state ?? '');
   // A change from outside, such as an undo, replaces the draft.
   useEffect(() => setDraft((prev) => (prev.trim() === (requirement.state ?? '') ? prev : requirement.state ?? '')), [requirement.state]);
@@ -43,8 +45,8 @@ export function ItemConditionControls({ requirement, accepts, onChange }: {
     <>
       <Input
         size="sm"
-        aria-label="State"
-        placeholder="Any State"
+        aria-label={t(($) => $.editor.itemConditionControls.state)}
+        placeholder={t(($) => $.editor.itemConditionControls.anyState)}
         className="h-6 w-24 shrink-0 px-2"
         value={draft}
         onChange={(e) => {
@@ -55,11 +57,11 @@ export function ItemConditionControls({ requirement, accepts, onChange }: {
         onBlur={() => setDraft(requirement.state ?? '')}
       />
       <Select value={requirement.identity ?? ANY} onValueChange={(v) => onChange(withIdentity(requirement, v))}>
-        <SelectTrigger size="sm" aria-label="Identity" className="h-6 w-auto shrink-0 gap-1 px-2 text-helper">
+        <SelectTrigger size="sm" aria-label={t(($) => $.editor.itemConditionControls.identityLabel)} className="h-6 w-auto shrink-0 gap-1 px-2 text-helper">
           <SelectValue />
         </SelectTrigger>
         <SelectContent className="min-w-0">
-          {IDENTITIES.map((o) => (
+          {identities.map((o) => (
             <SelectItem
               key={o.value}
               value={o.value}
