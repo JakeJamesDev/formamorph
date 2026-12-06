@@ -90,8 +90,8 @@ function migrateLink(link: unknown, bodyRows: BodyRowsOf): unknown {
   return changed ? { ...link, overrides } : link;
 }
 
-/** One raw entity with its traits' and Links' Stat Changes as Modifier rows. A library entity never passes through
- *  `migrateWorld`, so its read boundary calls this too. Idempotent. */
+/** One raw entity with its traits' and Links' Stat Changes as Modifier rows. The Library entity entry
+ *  runs this too. Idempotent. */
 export function migrateEntityTraitRows<T>(entity: T, bodyRows: BodyRowsOf = new Map()): T {
   if (!isRecord(entity)) return entity;
   const traits = migrateTraitListRows(entity.traits);

@@ -109,7 +109,7 @@ const isCanonical = (raw: unknown): boolean => {
  * every load.
  */
 export function migrateEntityImages<T extends ImageBearing>(entity: T): T {
-  if (!('image' in entity) && Array.isArray(entity.images) && entity.images.every(isCanonical)) return entity;
+  if (!('image' in entity) && (!('images' in entity) || (Array.isArray(entity.images) && entity.images.every(isCanonical)))) return entity;
   const images = galleryLinks(entity);
   const { image: _legacy, images: _old, ...rest } = entity;
   return (images.length ? { ...rest, images } : rest) as T;

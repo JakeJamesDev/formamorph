@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  WORLD_STEPS, migrateEntityGlobalTargets, migrateEntityMorphBindings, migrateEntityRequirementRows, migrateEntityRoutine,
+  WORLD_STEPS, dropEntityStartLocation, migrateEntityGlobalTargets, migrateEntityMorphBindings, migrateEntityRequirementRows, migrateEntityRoutine,
   migrateEntityStatFields, migrateEntityStatScripts, migrateEntryKeys, type WorldStepEntityClass,
 } from './version';
 import { migrateEntityImages } from './entityImages';
@@ -15,6 +15,7 @@ const OLD_SHAPES = new Map<Lone['counterpart'], Record<string, unknown>>([
   [migrateEntryKeys, { key: 'harbor, dock', secondaryKeys: 'boat' }],
   [migrateEntityImages, { id: 'e', name: 'Mara', image: 'data:portrait' }],
   [migrateEntityRequirementRows, { id: 'e', traits: [{ id: 't', requires: [{ kind: 'trait', id: 'brave' }] }] }],
+  [dropEntityStartLocation, { id: 'e', name: 'Mara', persona: true, locations: ['dock'], startingLocationId: 'dock' }],
   [migrateEntityRoutine, { id: 'e', name: 'Mara', locations: ['dock', 'inn'], presence: 'fixed', movement: 'between' }],
   [migrateEntityStatFields, { id: 'e', statLinks: [null, 'trust', { id: 'l', originalId: 'trust' }] }],
   [migrateEntityGlobalTargets, { id: 'e', traits: [{ id: 't', statChanges: [{ statId: 'rage', value: 1, type: 'max', target: 'player' }] }] }],

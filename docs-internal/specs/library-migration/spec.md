@@ -64,6 +64,19 @@ The migration module exports one entry for each Library kind: an old record in, 
   - The diary check reports one verdict for each bind case: the home world that holds the named entity under that id, and a world that holds it only by name.
   - A test that describes correct behavior stays in the suite. A test that pins a fault does not land; its code and output go in the report.
   - The placeholder check also covers a save. A 2.15 play start could put a Library character copy and a Library book into a save with carried placeholders in the string form. The ticket reports what each reads as today. The user rules on the result with the rest of Q19.
+- **Q25.** Closed by the user with no code change. A diary call that names another entity by id fails in a world where that entity has a different id. A probe showed the same result for the retired form at v3.3.3, for the lone rewrite, and for a world load: the lookup tries the id, then the name, and a literal id matches neither. A lone record holds no map from ids to names. It is a limit of a script that names an entity by id, not a migration gap. The step list notes that the lone rewrite keeps a foreign id.
+- **Q26.** Ruled by the user on ticket 01's evidence. A 2.2.2 to 2.15.2 save can hold a Library character copy and a Library book with carried placeholders in the string form, and they read as empty text. Ticket 05 fixes both: the save form converts the copy's placeholders, and the save load runs the dictionary entry on the save's books. Ticket 05 is blocked by 06 as well as 03 and carries a changelog line under Fixed. This replaces "the dictionary copies inside a save keep their current conversion". Worlds are clean: no release wrote the string form on an entity or dictionary inside a world, so the step array gets no new step.
+- **Q27.** Carried from ticket 02's landing.
+  - Ticket 03: the steps carry no name string, and a build mangles function names. The parity transforms key on the step function, not on its name.
+  - Ticket 07: the fixture for the global-target counterpart uses the unreleased `player` target. When ticket 07 empties that counterpart, it gives the global scope step its new class and edits that fixture. This is a named exception to "tests pass unedited".
+  - Ticket 08: the step array is exported as the test seam, and its entries reach every step function. The guard covers the array: production code outside the migration module does not import it.
+- **Q28.** Ticket 03 rulings, from Q1, Q15 and Q12.
+  - The lone class says which record its counterpart takes: an entity, or one dictionary entry. Ticket 03 owns that field; ticket 06 uses it.
+  - A step that becomes lone gets a new old-shape fixture in the step-table test. Adding that entry is the test's purpose, not an edit of a case.
+  - A parity transform exists only for a world-only step, or a world part, that changes the fixture's entity in the world result. A test asserts each transform changes that result, so none is dead. The compare itself proves the rest leave the fixture equal.
+  - The module's placeholder conversion keeps its name. The entry converts carried and shared placeholders when present. Blueprints pass through.
+  - The entry runs in the world's order, so the stored read's order changes to it. The stat-list guard comes before every step that reads a stat link in that order. The characterization tests are the check that the new order gives the same result.
+  - A counterpart that spreads without need is changed to keep the reference when nothing changes. Its output stays equal, so no world result changes.
 - **Q20.** The review's other amendments are applied as recommended. They are folded into the rulings above and the sections below.
 
 ## User Stories

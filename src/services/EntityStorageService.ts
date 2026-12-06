@@ -1,14 +1,10 @@
 import { LibraryStore, lockedRecordRow, type StoredRecord } from './LibraryStore';
 import { assertReadable, gateContent, withStoredFormat } from '@/lib/contentFormat';
 import { withoutStamp } from '@/lib/contentStamp';
-import { migrateEntityImages } from '@/lib/entityImages';
 import { entityPicture } from '@/lib/entityLook';
 import { describePlaceholders } from '@/lib/placeholders';
 import { EMPTY_LETTERS, entityPlacementLetters, labelPlaceholders } from '@/lib/placementLetters';
-import { migrateEntityScriptText } from '@/lib/scriptTextMigration';
-import { migrateCarriedPlaceholders, migrateEntityGlobalTargets, migrateEntityRoutine, migrateEntityMorphBindings, migrateEntityRequirementRows, migrateEntityStatFields, migrateEntityStatScripts } from '@/lib/version';
-import { migrateEntityTraitRows } from "@/lib/traitRowMigration";
-import { migrateEntityStatToggles } from "@/lib/statToggleMigration";
+import { migrateCarriedPlaceholders, migrateLibraryEntity } from '@/lib/version';
 import { carriedPlaceholders } from '@/lib/placeholderHomes';
 import type { Entity, EntityMetadata } from '@/types';
 
@@ -79,20 +75,11 @@ class EntityStorageService {
     return (await this.store.count()) > 0;
   }
 
-  /** Load one character's full entity; rejects if missing. A library character never passes through
-   *  `migrateWorld`, so its carried defs take the value-record conversion, its trait gates take
-   *  Requirement Rows and Global row targets, its gallery takes image objects, its stats' code boxes become scripts, its stat bindings take the object form, its script
-   *  text takes the current surface, its old Presence and Movement go and its stat lists keep to the records they can hold here — the single read boundary the editor and
-   *  add-to-world both go through. */
+  /** Load one character's full entity, through the Library entity migration; rejects if missing. The single read
+   *  boundary the editor and add-to-world both go through. */
   async getEntityData(id: string): Promise<Entity> {
     // Stored data is untyped JSON; the gate has refused any shape this app cannot read.
-    const stored = withoutStamp(assertReadable('entity', await this.store.getData(id))) as unknown as Entity;
-    const entity = migrateEntityRoutine(migrateEntityImages(migrateEntityScriptText(migrateEntityMorphBindings(migrateEntityStatScripts(migrateEntityStatFields(migrateEntityStatToggles(migrateEntityTraitRows(migrateEntityGlobalTargets(migrateEntityRequirementRows(stored))))))))));
-    return {
-      ...entity,
-      ...(entity.placeholders ? { placeholders: migrateCarriedPlaceholders(entity.placeholders) } : {}),
-      ...(entity.sharedPlaceholders ? { sharedPlaceholders: migrateCarriedPlaceholders(entity.sharedPlaceholders) } : {}),
-    };
+    return migrateLibraryEntity(withoutStamp(assertReadable('entity', await this.store.getData(id)))) as unknown as Entity;
   }
 
   /** Upsert a character by `id`; `createdAt` is sticky (stamped once), `lastAccessed` bumped each store. */
