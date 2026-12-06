@@ -3122,7 +3122,7 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
 - 📏 **Depth.** Drifts and caps grow with the day's snow depth. Cap thickness is `2 + 8 × depth` px.
 - ⏳ **Settling.** With motion, a session starts at 55% of the day's depth and reaches it over a minute. The clock runs once per app session, so reopening the menu does not restart it. The still scene shows the full depth at once.
 - 🧊 **Still scene.** No flakes and no frame loop. Drifts redraw on mount and resize; caps also redraw once per batch of scrolls, layout changes and finished transitions.
-- 🔋 **Cost.** The frame loop runs only while the scene is mounted and the document is visible. Caps are measured when the layout may have moved, never per frame. Drifts stop redrawing once settled.
+- 🔋 **Cost.** The frame loop runs only while the scene is mounted and the document is visible. Caps are measured when the layout may have moved, and per frame only while a surface slides in a transition. Drifts stop redrawing once settled.
 - 🎨 **Paint.** Drifts and caps fill with `--season-snow` and carry a soft shadow. They have no edge line, so in light mode they stay faint against the page.
 
 ### Colors

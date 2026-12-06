@@ -13,7 +13,23 @@ function fakeContext(): CanvasRenderingContext2D {
 
 /** Frame requests not yet run or canceled. */
 const pending = new Set<number>();
+const callbacks = new Map<number, FrameRequestCallback>();
 let nextFrame = 1;
+let clock = 0;
+
+/** Runs every frame request that is waiting now, once. */
+function step() {
+  clock += 16;
+  for (const [id, fn] of [...callbacks]) {
+    callbacks.delete(id);
+    pending.delete(id);
+    fn(clock);
+  }
+}
+
+function transition(target: Element, type: string, propertyName: string) {
+  target.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { propertyName }));
+}
 const listeners = new Map<EventTarget, Map<string, number>>();
 let observers = 0;
 
@@ -42,8 +58,13 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(
     fakeContext as unknown as HTMLCanvasElement['getContext'],
   );
-  vi.stubGlobal('requestAnimationFrame', (_fn: FrameRequestCallback) => { pending.add(nextFrame); return nextFrame++; });
-  vi.stubGlobal('cancelAnimationFrame', (id: number) => { pending.delete(id); });
+  callbacks.clear();
+  vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => {
+    pending.add(nextFrame);
+    callbacks.set(nextFrame, fn);
+    return nextFrame++;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => { pending.delete(id); callbacks.delete(id); });
   const Native = MutationObserver;
   vi.stubGlobal('MutationObserver', class extends Native {
     observe(...args: Parameters<MutationObserver['observe']>) { observers++; super.observe(...args); }
@@ -121,5 +142,72 @@ describe('the snow', () => {
       marked.remove();
       plain.remove();
     }
+  });
+
+  describe('while a capped surface slides', () => {
+    let marked: HTMLElement;
+    let read: ReturnType<typeof vi.spyOn>;
+    /** How often the surface's rect was read during `frames` frames. */
+    const reads = () => read.mock.contexts.filter((element: unknown) => element === marked).length;
+    const readsOver = (frames: number) => {
+      const before = reads();
+      for (let i = 0; i < frames; i++) step();
+      return reads() - before;
+    };
+
+    beforeEach(() => {
+      marked = document.createElement('div');
+      marked.setAttribute('data-season-cap', '');
+      document.body.append(marked);
+      const rect = { top: 200, left: 0, right: 300, bottom: 400, width: 300, height: 200 } as DOMRect;
+      read = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(rect);
+    });
+    afterEach(() => marked.remove());
+
+    it.each([true, false])('measures the caps every frame, and stops when the slide ends (motion %s)', (motion) => {
+      scene(motion);
+      step();
+      expect(readsOver(3)).toBe(0);
+      transition(marked, 'transitionrun', 'transform');
+      expect(readsOver(3)).toBe(3);
+      transition(marked, 'transitionend', 'transform');
+      // One last measure at the resting place.
+      expect(readsOver(1)).toBe(1);
+      expect(readsOver(3)).toBe(0);
+      if (!motion) expect(pending.size).toBe(0);
+    });
+
+    it('stops when the slide is canceled, and when the surface leaves the document', () => {
+      scene(true);
+      step();
+      transition(marked, 'transitionrun', 'transform');
+      transition(marked, 'transitioncancel', 'transform');
+      step();
+      expect(readsOver(3)).toBe(0);
+      const other = document.createElement('div');
+      document.body.append(other);
+      transition(other, 'transitionrun', 'transform');
+      expect(readsOver(2)).toBe(2);
+      other.remove();
+      step();
+      expect(readsOver(3)).toBe(0);
+    });
+
+    it('ignores a transition that moves nothing', () => {
+      scene(true);
+      step();
+      transition(marked, 'transitionrun', 'background-color');
+      step();
+      expect(readsOver(3)).toBe(0);
+    });
+
+    it('leaves no frame request behind when it unmounts mid-slide in the still scene', () => {
+      const { unmount } = scene(false);
+      transition(marked, 'transitionrun', 'transform');
+      step();
+      expect(pending.size).toBeGreaterThan(0);
+      unmount();
+      expect(pending.size).toBe(0);
+    });
   });
 });

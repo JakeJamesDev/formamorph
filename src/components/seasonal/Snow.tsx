@@ -16,7 +16,11 @@ const DRIFT_STEP = 4;
 const CAP_BUMP = 44;
 const SCROLL_VIEWPORT = '[data-radix-scroll-area-viewport]';
 
-const CANVAS_CLASS = 'absolute inset-0 h-full w-full';
+const SLIDE_EVENTS = ['transitionrun', 'transitionend', 'transitioncancel'] as const;
+/** Transition properties that move or resize an element. */
+const GEOMETRY = /transform|translate|scale|rotate|width|height|top|bottom|left|right|inset|margin|padding|grid|flex|gap/;
+
+const CANVAS_CLASS ='absolute inset-0 h-full w-full';
 /** The soft shadow under drifts and caps. */
 const SNOW_SHADOW = 'rgba(0, 0, 0, 0.3)';
 /** The snow's color rides on a color property so the browser resolves the token; the canvas has no border. */
@@ -180,8 +184,8 @@ function paintCaps(ctx: CanvasRenderingContext2D, paint: string, sites: CapSite[
 
 /**
  * The falling snow and the caps, on one canvas in the front layer. The caps are measured when the
- * layout may have moved, never per frame. With motion a frame loop runs while the document is visible;
- * the still scene has no flakes and redraws once per layout change.
+ * layout may have moved, and per frame only while a surface slides. With motion a frame loop runs while
+ * the document is visible; the still scene has no flakes and redraws once per layout change.
  */
 export function Snowfall({ depth, motion }: SnowProps) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -239,9 +243,25 @@ export function Snowfall({ depth, motion }: SnowProps) {
         f.y += (f.speed * dt) / height;
         if (f.y > 1.02) f.y = -0.02;
       }
-      if (stale) { stale = false; measure(); }
+      if (stale || sliding()) { stale = false; measure(); }
       draw();
       raf = requestAnimationFrame(frame);
+    };
+
+    // Elements in a transition that moves or resizes them. Their rects change every frame with no DOM change.
+    const moving = new Map<Element, number>();
+    const sliding = () => {
+      for (const element of moving.keys()) if (!element.isConnected) moving.delete(element);
+      return moving.size > 0;
+    };
+    const onSlide = (event: Event) => {
+      const { target, type } = event;
+      if (target instanceof Element && GEOMETRY.test((event as TransitionEvent).propertyName ?? '')) {
+        const count = (moving.get(target) ?? 0) + (type === 'transitionrun' ? 1 : -1);
+        if (count > 0) moving.set(target, count);
+        else moving.delete(target);
+      }
+      onLayout();
     };
 
     const onVisibility = () => {
@@ -251,20 +271,27 @@ export function Snowfall({ depth, motion }: SnowProps) {
       if (document.visibilityState === 'visible') raf = requestAnimationFrame(frame);
     };
 
-    // With motion the next frame measures; the still scene measures and draws in one frame, however many changes came.
+    // With motion the next frame measures; the still scene measures and draws in one frame, however many
+    // changes came, and again each frame while a surface slides.
     let still = 0;
+    const stillFrame = () => {
+      still = 0;
+      measure();
+      draw();
+      if (sliding()) still = requestAnimationFrame(stillFrame);
+    };
     const onLayout = () => {
       if (motion) { stale = true; return; }
-      still ||= requestAnimationFrame(() => { still = 0; measure(); draw(); });
+      still ||= requestAnimationFrame(stillFrame);
     };
 
     measure();
     draw();
     const passive = { capture: true, passive: true } as const;
     window.addEventListener('resize', onLayout);
-    // Scrolls of any list, and the end of a transition that slid a surface.
+    // Scrolls of any list, and the start and end of a transition that slides a surface.
     document.addEventListener('scroll', onLayout, passive);
-    document.addEventListener('transitionend', onLayout, passive);
+    for (const type of SLIDE_EVENTS) document.addEventListener(type, onSlide, passive);
     // Tiles that mount, move or restyle after the scene, and a theme switch on the root.
     const observer = new MutationObserver(onLayout);
     observer.observe(document.documentElement, {
@@ -279,7 +306,7 @@ export function Snowfall({ depth, motion }: SnowProps) {
       cancelAnimationFrame(still);
       window.removeEventListener('resize', onLayout);
       document.removeEventListener('scroll', onLayout, passive);
-      document.removeEventListener('transitionend', onLayout, passive);
+      for (const type of SLIDE_EVENTS) document.removeEventListener(type, onSlide, passive);
       if (motion) document.removeEventListener('visibilitychange', onVisibility);
       observer.disconnect();
     };
