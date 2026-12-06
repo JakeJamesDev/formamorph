@@ -54,6 +54,7 @@ import { MenuScreens } from './views/MenuScreens';
 import type { CharacterData, Dictionary, Entity, OwnedTraitPicks, WorldOptionValues } from '@/types';
 import type { PersonaPick } from '@/lib/persona';
 
+// eslint-disable-next-line no-restricted-syntax -- namespace ids
 const HELP_NAMESPACES: readonly LazyNamespace[] = ['help', 'settings'];
 
 const DesignSystemShowcase = import.meta.env.DEV
@@ -143,6 +144,7 @@ function AppViews() {
   useEffect(() => { void preloadLazyNamespaces(); }, []);
   useEffect(() => registerDevHook('simulateKeyboard', ((px: number) => {
     const style = document.documentElement.style;
+    // eslint-disable-next-line i18next/no-literal-string -- a CSS length
     if (px > 0) style.setProperty(APP_HEIGHT_VAR, `${document.documentElement.clientHeight - px}px`);
     else installViewportHeightVar();
   }) as (...args: never[]) => unknown), []);
@@ -150,6 +152,7 @@ function AppViews() {
     if (import.meta.env.DEV && devRoute?.view) setCurrentView(devRoute.view as DevView);
   }, [devRoute?.view]);
   // DEV: `window.__fmDev.surface()` reads what the surface registry holds.
+  // eslint-disable-next-line i18next/no-literal-string -- a dev hook name
   useEffect(() => registerDevHook('surface', surfaceRegistry.get), []);
   const [selectedTraits, setSelectedTraits] = useState<string[]>([]);
   const [initialOwnedTraits, setInitialOwnedTraits] = useState<OwnedTraitPicks>({});
@@ -308,6 +311,7 @@ function App() {
     return (
       <ThemeProvider defaultTheme="system" storageKey="vite-ui-theme">
         <TooltipProvider>
+          {/* eslint-disable-next-line i18next/no-literal-string -- the fallback of a dev-only page */}
           <Suspense fallback={<main className="min-h-screen bg-background p-8 text-foreground">Loading…</main>}>
             <DevPage />
           </Suspense>

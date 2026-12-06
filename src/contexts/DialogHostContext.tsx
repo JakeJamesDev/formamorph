@@ -42,6 +42,7 @@ import { EventAckModal } from '@/components/events/EventAckModal';
 import { CudaNoticeHost } from '@/components/menu/CudaNotice';
 import { ProfileMergeHost } from '@/components/menu/ProfileMergeHost';
 import { useStartupSequence } from './useStartupSequence';
+import { i18n } from '@/i18n/instance';
 
 /** How a view answers the requests the host leaves to it. */
 export interface ViewRequests {
@@ -80,8 +81,10 @@ interface DialogHostState {
 }
 
 /** The bundled world the first-run step starts. */
+// eslint-disable-next-line no-restricted-syntax -- a bundled world id
 const FIRST_RUN_WORLD_ID = 'emberwatch';
 
+// eslint-disable-next-line no-restricted-syntax -- dialog ids
 const HOST_DIALOGS: ReadonlySet<string> = new Set(['settings', 'backup', 'aiSetup', 'profile', 'auth', 'feedbackHub', 'corrections']);
 const isHostDialog = (steps: SurfaceSteps) => steps.dialog !== null && HOST_DIALOGS.has(steps.dialog);
 
@@ -207,7 +210,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
   }, []);
   const logout = () => {
     AuthService.logout();
-    toast.success('Logged out');
+    toast.success(i18n.t(($) => $.game.dialogHost.loggedOut));
   };
 
   // A listing link steps Profile and the hub aside; in a game it asks to leave first, and a refusal keeps nothing.

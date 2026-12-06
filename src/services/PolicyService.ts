@@ -3,6 +3,7 @@ import { authHeaders, unwrap } from './authRequest';
 import type {
   AdminPolicies, AdminPolicy, PolicyId, PolicyState, PublicPrivacyPolicy, SavePolicyInput,
 } from '@/types';
+import { i18n } from '@/i18n/instance';
 
 /** The code the server returns when a publish is refused for want of an accepted gate. */
 export const TERMS_REQUIRED = 'TERMS_REQUIRED';
@@ -27,13 +28,13 @@ class PolicyService {
   /** The popups that apply to the current user, and whether they've accepted the gate. */
   async fetchPolicies(): Promise<PolicyState> {
     const response = await fetch(`${this.apiUrl}/policies`, { headers: authHeaders() });
-    return unwrap<PolicyState>(response, 'Failed to load policies');
+    return unwrap<PolicyState>(response, i18n.t(($) => $.shared.services.policy.failedLoadPolicies));
   }
 
   /** Both policies for editing, including disabled drafts. Admin only. */
   async fetchForAdmin(): Promise<AdminPolicies> {
     const response = await fetch(`${this.apiUrl}/policies/manage`, { headers: authHeaders() });
-    return unwrap<AdminPolicies>(response, 'Failed to load policies');
+    return unwrap<AdminPolicies>(response, i18n.t(($) => $.shared.services.policy.failedLoadPolicies));
   }
 
   /** Write a policy. `requireReaccept` invalidates every existing acceptance of the gate. */
@@ -44,6 +45,7 @@ class PolicyService {
       body: JSON.stringify(input),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the policies tab
     const body = await unwrap<{ data: AdminPolicy }>(response, 'Failed to save the policy');
     return body.data;
   }
@@ -55,7 +57,7 @@ class PolicyService {
       headers: authHeaders(),
     });
 
-    await unwrap(response, 'Failed to record your acceptance');
+    await unwrap(response, i18n.t(($) => $.shared.services.policy.failedRecordYourAcceptance));
   }
 
   /** Record a refusal. Enforces nothing — an unanswered gate already blocks — but it lets an admin tell
@@ -66,7 +68,7 @@ class PolicyService {
       headers: authHeaders(),
     });
 
-    await unwrap(response, 'Failed to record your answer');
+    await unwrap(response, i18n.t(($) => $.shared.services.policy.failedRecordYourAnswer));
   }
 
   /** Require the gate to be accepted again — by one user, or by everyone when `userId` is omitted. */
@@ -77,6 +79,7 @@ class PolicyService {
       body: JSON.stringify(userId ? { userId } : {}),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the policies tab
     await unwrap(response, 'Failed to reset the terms');
   }
 
@@ -91,7 +94,7 @@ class PolicyService {
     const response = await fetch(`${this.apiUrl}/policies/privacy-policy`);
     if (response.status === 404) return null;
 
-    const body = await unwrap<{ privacyPolicy: PublicPrivacyPolicy }>(response, 'Failed to load the privacy policy');
+    const body = await unwrap<{ privacyPolicy: PublicPrivacyPolicy }>(response, i18n.t(($) => $.shared.services.policy.failedLoadPrivacyPolicy));
     return body.privacyPolicy;
   }
 
@@ -110,7 +113,7 @@ class PolicyService {
 
     if (response.status === 404) return;
 
-    await unwrap(response, 'Failed to record your acceptance');
+    await unwrap(response, i18n.t(($) => $.shared.services.policy.failedRecordYourAcceptance));
   }
 
   /** Record a refusal of the Privacy Policy. Enforces nothing on its own — an unanswered policy already
@@ -121,7 +124,7 @@ class PolicyService {
       headers: authHeaders(),
     });
 
-    await unwrap(response, 'Failed to record your answer');
+    await unwrap(response, i18n.t(($) => $.shared.services.policy.failedRecordYourAnswer));
   }
 
   /** Which of these tags the tag notice covers. Empty when the notice is off or nothing matches. */
@@ -132,7 +135,7 @@ class PolicyService {
       body: JSON.stringify({ tags }),
     });
 
-    const body = await unwrap<{ matched: string[] }>(response, 'Failed to check tags');
+    const body = await unwrap<{ matched: string[] }>(response, i18n.t(($) => $.shared.services.policy.failedCheckTags));
     return body.matched;
   }
 }

@@ -12,9 +12,11 @@ import { isBuiltInTemplate, readTemplate, type CodeTemplate } from '@/lib/statCo
 import { APP_VERSION } from '@/lib/version';
 import { assertReadable } from '@/lib/contentFormat';
 import { isSmallKindFile, smallKindStamp } from '@/lib/smallKindFormat';
+import { i18n } from '@/i18n/instance';
 
 const DB_NAME = 'statTemplatesDB';
 const DB_VERSION = 1;
+// eslint-disable-next-line no-restricted-syntax -- an IndexedDB store name
 const STORE_NAME = 'templates';
 
 /**
@@ -29,6 +31,7 @@ export interface StatTemplatePack {
   templates: CodeTemplate[];
 }
 
+// eslint-disable-next-line i18next/no-literal-string -- an IndexedDB key path
 const connect = cachedConnection(DB_NAME, DB_VERSION, [{ name: STORE_NAME, keyPath: 'id' }]);
 
 /** Every saved template, newest edits last as stored (the UI sorts by name). A version 1 row reads back in the
@@ -71,10 +74,10 @@ export function parseTemplatePack(json: string): CodeTemplate[] {
   try {
     parsed = JSON.parse(json);
   } catch {
-    throw new Error('That file isn’t valid JSON.');
+    throw new Error(i18n.t(($) => $.game.statTemplates.notJson));
   }
 
-  const notAPack = () => new Error('That file isn’t a Formamorph template pack.');
+  const notAPack = () => new Error(i18n.t(($) => $.game.statTemplates.notAPack));
   const pack = parsed as { templates?: unknown } | null;
   if (!pack || typeof pack !== 'object') throw notAPack();
   // A pack with no kind field is known by its template list.
@@ -85,7 +88,7 @@ export function parseTemplatePack(json: string): CodeTemplate[] {
   const templates = (pack.templates as unknown[]).map(readTemplate)
     .filter((entry): entry is CodeTemplate => entry !== null);
 
-  if (templates.length === 0) throw new Error('That pack contains no templates.');
+  if (templates.length === 0) throw new Error(i18n.t(($) => $.game.statTemplates.noTemplates));
 
   return templates.map(entry => ({
     ...entry,

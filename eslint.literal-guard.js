@@ -69,7 +69,7 @@ export const LITERAL_GUARD_AREAS = [
   },
   { ticket: '20', on: false, files: ['src/lib/[a-lA-L]*'], ignores: SHARED_LIB_A_TO_L },
   { ticket: '21', on: false, files: ['src/lib/[m-zM-Z]*'], ignores: SHARED_LIB_M_TO_Z },
-  { ticket: '22', on: false, files: ['src/services/**', 'src/contexts/**', 'src/hooks/**', 'src/App.tsx', 'src/main.tsx', 'src/fonts.ts'] },
+  { ticket: '22', on: true, files: ['src/services/**', 'src/contexts/**', 'src/hooks/**', 'src/App.tsx', 'src/main.tsx', 'src/fonts.ts'] },
   { ticket: '23', on: false, files: ['site/**'], ignores: CORRECTIONS_SITE },
   // The root config ignores electron/; ticket 24 lifts that ignore when it turns this line on.
   { ticket: '24', on: false, files: ['electron/**'] },
@@ -178,6 +178,7 @@ export const STAFF_ONLY = [
   'src/components/menu/SuspendDialog.tsx',
   'src/components/menu/UsageTab.tsx',
   'src/lib/coref/contributionReview.ts',
+  'src/services/{HostedAiAdminService,MailHistoryService,MailReportService,StorageReportService,AuditService,ServerSettingsService}.ts',
 ]
 
 /** Test support outside test files: only tests import these. */
@@ -203,6 +204,8 @@ const DEVELOPER_CALLEES = [
   'Object\\.getOwnPropertyDescriptor', 'fieldPath', 'getData',
   // Analytics step ids.
   'sendFunnelStep',
+  // A request's query parameters.
+  '(params|query|searchParams)\\.set',
   // Event names and lookup keys; `set` and `emit` stay checked, since their values can be player text.
   'on', 'off', 'once', 'has', 'get', 'delete',
 ]
@@ -247,6 +250,7 @@ const NOT_WORDS = [
   /^(\\([nrt0]|u[\da-fA-F]{4}|u\{[\da-fA-F]+\})|[^\p{L}\\])*$/u, // escapes and marks only: a template's raw `\n` or `\u0000`
   /^FORMAMORPH_[a-zA-Z0-9]+$/, // a storage key
   /^X-Formamorph-[A-Za-z-]+$/, // a request or response header of our own
+  /^_[a-z][a-zA-Z0-9]*$/, // the suffix of a prefixed storage key: `${APP_ID}_revealFade`
   /^data:(image|audio|video|application)\/[\w.+-]+;base64,$/, // the head of a data URL
   // A CSS color, easing, filter or transform call with numeric arguments, whole or up to a value.
   /^(rgba?|hsla?|cubic-bezier|blur|translate[XY]?)\(([\d\s.,%-]|px|rem|em|deg)*\)?$/,

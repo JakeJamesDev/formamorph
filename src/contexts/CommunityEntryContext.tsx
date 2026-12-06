@@ -124,7 +124,7 @@ export function CommunityEntryProvider({ held, children }: { held: boolean; chil
   return <CommunityEntryContext.Provider value={value}>{children}</CommunityEntryContext.Provider>;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export function useCommunityEntry(): CommunityEntry {
   const entry = useContext(CommunityEntryContext);
   if (!entry) throw new Error('useCommunityEntry needs a CommunityEntryProvider');

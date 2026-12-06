@@ -3,6 +3,7 @@ import { authHeaders, unwrap } from './authRequest';
 import { readFailure, responseError } from './responseError';
 import type { CatalogKind } from '@/lib/catalogKinds';
 import type { PendingUpdate, ReviewItemType } from '@/lib/listingModeration';
+import { i18n } from '@/i18n/instance';
 
 /** Whether this server holds new listings for review right now. */
 export interface ReviewMeta {
@@ -118,6 +119,7 @@ class ReviewService {
   /** The waiting items in the server's order (staff only). */
   async fetchQueue(signal?: AbortSignal): Promise<ReviewQueueItem[]> {
     const response = await fetch(`${this.apiUrl}/reviews`, { headers: authHeaders(), signal });
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the review queue
     const body = await unwrap<{ data?: ReviewQueueItem[] }>(response, 'Failed to load the review queue');
 
     return body.data ?? [];
@@ -140,6 +142,7 @@ class ReviewService {
   /** The waiting content file, as the author sent it. The route wraps it in the listing row. */
   async fetchContent(id: string): Promise<unknown> {
     const response = await fetch(`${this.apiUrl}/reviews/${id}/content`, { headers: authHeaders() });
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the review queue
     const body = await unwrap<{ data?: { contentData?: unknown } }>(response, 'Failed to download the content');
 
     if (body.data?.contentData === undefined) throw new Error('The server sent no content');
@@ -154,6 +157,7 @@ class ReviewService {
       headers: authHeaders(true),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the review queue
     await this.throwUnlessOk(response, 'Failed to approve this');
   }
 
@@ -168,6 +172,7 @@ class ReviewService {
       body: JSON.stringify(days === undefined ? {} : { days }),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the review queue
     await this.throwUnlessOk(response, 'Failed to reject this');
     const body = (await response.json().catch(() => ({}))) as { data?: ReviewRejection };
 
@@ -182,6 +187,7 @@ class ReviewService {
   } = {}): Promise<AutoApprovalPage> {
     const query = new URLSearchParams({ page: String(page), limit: String(limit) });
     const response = await fetch(`${this.apiUrl}/reviews/auto?${query}`, { headers: authHeaders(), signal });
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the review queue
     const body = await unwrap<{ entries?: AutoApproval[]; total?: number }>(response, 'Failed to load the auto-approvals');
 
     return { entries: body.entries ?? [], total: body.total ?? 0 };
@@ -194,7 +200,7 @@ class ReviewService {
   async discardUpdate(id: string): Promise<boolean> {
     const response = await fetch(`${this.apiUrl}/reviews/${id}`, { method: 'DELETE', headers: authHeaders() });
     if (response.status === 404) return false;
-    if (!response.ok) throw await responseError(response, 'Failed to discard the update');
+    if (!response.ok) throw await responseError(response, i18n.t(($) => $.shared.services.reviews.discardUpdateFailed));
 
     return true;
   }
@@ -205,6 +211,7 @@ class ReviewService {
    */
   async fetchPendingThumbnail(url: string, signal?: AbortSignal): Promise<Blob> {
     const response = await fetch(new URL(url, this.apiUrl).href, { headers: authHeaders(), signal });
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the review queue
     if (!response.ok) throw await responseError(response, 'Failed to load the pending thumbnail');
 
     return response.blob();
@@ -216,6 +223,7 @@ class ReviewService {
       method: trusted ? 'PUT' : 'DELETE',
       headers: authHeaders(),
     });
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the review queue
     const body = await unwrap<{ user?: TrustAnswer }>(response, trusted ? 'Failed to trust this account' : 'Failed to remove trust');
     if (!body.user) throw new Error('The server sent no answer');
 
@@ -224,6 +232,7 @@ class ReviewService {
 
   private async throwUnlessOk(response: Response, fallback: string): Promise<void> {
     if (response.status === 409) {
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the review queue
       const { body, message } = await readFailure(response, 'This is no longer waiting for review', ['error']);
       throw new ReviewConflictError(message, typeof body.code === 'string' ? body.code : undefined);
     }

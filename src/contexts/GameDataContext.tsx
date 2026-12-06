@@ -87,6 +87,7 @@ import type {
   World,
   SupporterCopyMarker,
 } from '@/types';
+import { i18n } from '@/i18n/instance';
 
 /** What a world save answers: done, or the error that stopped it with the world it could not store. */
 export type SaveResult = { ok: true } | { ok: false; error: unknown; world: World };
@@ -94,7 +95,7 @@ export type SaveResult = { ok: true } | { ok: false; error: unknown; world: Worl
 type WorldData = Omit<World, 'id' | 'version'>;
 
 /** A fresh, empty "Default" book — the ≥1-book invariant's seed. */
-const makeDefaultBook = (): Dictionary => ({ id: randomUUID(), name: 'Default', enabled: true, entries: [] });
+const makeDefaultBook = (): Dictionary => ({ id: randomUUID(), name: i18n.t(($) => $.game.dictionaryStore.defaultBookName), enabled: true, entries: [] });
 
 // The canonical world payload: the single field list every serialize/save/export path shares. Add a new
 // world field to the slices and it flows to dirty-detection, save, and download at once. An empty optional
@@ -1032,7 +1033,7 @@ const GameDataActionsContext = createContext<GameDataActions | null>(null);
 /** Access the editor's world-definition store (overview, stats, locations, entities, traits, trait groups,
  *  stat updates, dictionary) plus their CRUD callbacks, load/save, and the `isWorldDirty` flag. Throws
  *  if called outside a `GameDataProvider`. */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export const useGameData = () => {
   const context = useContext(GameDataContext);
   if (!context) {
@@ -1043,12 +1044,12 @@ export const useGameData = () => {
 
 /** The same store, or null outside a `GameDataProvider` — for a widget the library's editors mount with
  *  no world behind it. */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export const useGameDataOptional = () => useContext(GameDataContext);
 
 /** Only the store's actions. A component that reads nothing else does not re-render when the world changes.
  *  Throws if called outside a `GameDataProvider`. */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export const useGameDataActions = (): GameDataActions => {
   const actions = useContext(GameDataActionsContext);
   if (!actions) throw new Error('useGameDataActions must be used within a GameDataProvider');

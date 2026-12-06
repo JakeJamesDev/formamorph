@@ -2,6 +2,7 @@
 import type { FontTuning, FontTuningMap } from '@/lib/fontTuning';
 import type { ConnectionStyle } from '@/lib/canvasEdgePath';
 import type { TravelView } from '@/lib/travelPrefs';
+import { i18n } from '@/i18n/instance';
 
 // Built-in endpoint defaults, behind the read-only default preset. Each honors its VITE_DEFAULT_* override.
 // Kept out of SettingsContext so that file only exports components/hooks (react-refresh).
@@ -11,6 +12,7 @@ import type { TravelView } from '@/lib/travelPrefs';
 export const HOSTED_ENDPOINT = 'https://api.lyonade.net/v1';
 export const DEFAULT_ENDPOINT = import.meta.env.VITE_DEFAULT_ENDPOINT || HOSTED_ENDPOINT;
 export const DEFAULT_API_TOKEN = import.meta.env.VITE_DEFAULT_API_TOKEN || '';
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const DEFAULT_MODEL_NAME = import.meta.env.VITE_DEFAULT_MODEL_NAME || 'default';
 export const DEFAULT_MAX_TOKENS = parseInt(import.meta.env.VITE_DEFAULT_MAX_TOKENS) || 1024;
 // 10750 matches the default endpoint's reported max_model_len (api.lyonade.net), so the locked
@@ -45,11 +47,14 @@ export const DEFAULT_LOCAL_UNIFIED_KV_CACHE = true;
 // for a little quality; a quantized V needs Flash Attention. Mirrors CACHE_TYPES in electron/cacheTypes.cjs.
 export type LocalCacheType = 'f16' | 'q8_0' | 'q4_0';
 export const LOCAL_CACHE_TYPES: { value: LocalCacheType; label: string }[] = [
+  // eslint-disable-next-line no-restricted-syntax -- a llama.cpp cache type name
   { value: 'f16', label: 'F16' },
   { value: 'q8_0', label: 'Q8_0' },
   { value: 'q4_0', label: 'Q4_0' },
 ];
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const DEFAULT_LOCAL_K_CACHE_TYPE: LocalCacheType = 'f16';
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const DEFAULT_LOCAL_V_CACHE_TYPE: LocalCacheType = 'f16';
 // Off keeps the context on the GPU (llama-server -nkvo left out); on moves it to system RAM.
 export const DEFAULT_LOCAL_KV_CACHE_IN_RAM = false;
@@ -57,23 +62,27 @@ export const DEFAULT_LOCAL_KV_CACHE_IN_RAM = false;
 // next request with no reload. Mirrors POLICIES in electron/contextOverflow.cjs.
 export type LocalContextOverflow = 'truncateMiddle' | 'rollingWindow' | 'stopAtLimit';
 export const LOCAL_CONTEXT_OVERFLOW_POLICIES: { value: LocalContextOverflow; label: string }[] = [
-  { value: 'truncateMiddle', label: 'Truncate Middle' },
-  { value: 'rollingWindow', label: 'Rolling Window' },
-  { value: 'stopAtLimit', label: 'Stop at Limit' },
+  { value: 'truncateMiddle', get label() { return i18n.t(($) => $.shared.settingsOptions.overflow.truncateMiddle); } },
+  { value: 'rollingWindow', get label() { return i18n.t(($) => $.shared.settingsOptions.overflow.rollingWindow); } },
+  { value: 'stopAtLimit', get label() { return i18n.t(($) => $.shared.settingsOptions.overflow.stopAtLimit); } },
 ];
 export const DEFAULT_LOCAL_CONTEXT_OVERFLOW: LocalContextOverflow = 'truncateMiddle';
 // Which GPU the bundled engine runs on, as a device *name* so the choice survives a driver update that
 // reorders the adapters. AUTO picks the discrete card and ignores an integrated one — see
 // electron/engineDevice.cjs for the policy; the value is only ever resolved to an index in main.
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const LOCAL_GPU_DEVICE_AUTO = 'auto';
 // "All GPUs": no pin at all, every visible device in play (llama.cpp multi-GPU splitting). The escape
 // hatch for a machine Auto pins. Mirrors ENGINE_DEVICE_ALL in electron/engineDevice.cjs.
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const LOCAL_GPU_DEVICE_ALL = 'all';
 export const DEFAULT_LOCAL_GPU_DEVICE = LOCAL_GPU_DEVICE_AUTO;
 // Which llama-server build the engine runs. Auto picks CUDA when it is installed and the machine passes
 // electron/engineBackend.cjs's rule; Vulkan and CUDA override it. Mirrors ENGINE_BACKENDS there.
 export type LocalEngineBackend = 'auto' | 'vulkan' | 'cuda';
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const LOCAL_ENGINE_BACKENDS: readonly LocalEngineBackend[] = ['auto', 'vulkan', 'cuda'];
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const DEFAULT_LOCAL_ENGINE_BACKEND: LocalEngineBackend = 'auto';
 // On by default: the engine picks an installed model and loads it as soon as anything routes to it, and a
 // finished download loads itself. Off leaves loading to the Load button, so VRAM is only spent on demand.
@@ -90,6 +99,7 @@ export const DEFAULT_GEN_MIN_P = 0;
 
 // Image generation defaults. There's no shared hosted image server, so these describe a local
 // A1111/Forge instance the user runs. Neutral fallbacks keep the built exe generic.
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const DEFAULT_IMAGE_PROVIDER = import.meta.env.VITE_DEFAULT_IMAGE_PROVIDER || 'comfyui';
 // Blank by default: a blank endpoint falls back to the selected provider's default at call time
 // (see resolveImageEndpoint / DEFAULT_ENDPOINT_BY_PROVIDER in lib/imageGen).
@@ -99,6 +109,7 @@ export const DEFAULT_IMAGE_MODEL = import.meta.env.VITE_DEFAULT_IMAGE_MODEL || '
 // Prepended to every generated prompt (e.g. quality tags). Neutral by default since good tags are
 // model-family specific (SDXL vs Pony vs Flux want different things) — the user fills this in.
 export const DEFAULT_IMAGE_POSITIVE = import.meta.env.VITE_DEFAULT_IMAGE_POSITIVE || '';
+// eslint-disable-next-line no-restricted-syntax -- a default image prompt, which only the image model reads
 export const DEFAULT_IMAGE_NEGATIVE = import.meta.env.VITE_DEFAULT_IMAGE_NEGATIVE || 'lowres, bad anatomy, worst quality, low quality, watermark, text';
 // Portrait dims are used for character/entity images; landscape for location backgrounds and the world
 // thumbnail. Defaults are the standard SDXL portrait/landscape buckets.
@@ -108,6 +119,7 @@ export const DEFAULT_IMAGE_LANDSCAPE_WIDTH = parseInt(import.meta.env.VITE_DEFAU
 export const DEFAULT_IMAGE_LANDSCAPE_HEIGHT = parseInt(import.meta.env.VITE_DEFAULT_IMAGE_LANDSCAPE_HEIGHT) || 832;
 export const DEFAULT_IMAGE_STEPS = parseInt(import.meta.env.VITE_DEFAULT_IMAGE_STEPS) || 25;
 export const DEFAULT_IMAGE_CFG = parseFloat(import.meta.env.VITE_DEFAULT_IMAGE_CFG) || 7;
+// eslint-disable-next-line no-restricted-syntax -- an image sampler id
 export const DEFAULT_IMAGE_SAMPLER = import.meta.env.VITE_DEFAULT_IMAGE_SAMPLER || 'Euler a';
 // A1111-only: run the ADetailer face/hand-fix pass (requires the extension installed on the server).
 export const DEFAULT_IMAGE_ADETAILER = import.meta.env.VITE_DEFAULT_IMAGE_ADETAILER === 'true';
@@ -126,10 +138,11 @@ export const DEFAULT_WEATHER_FOREGROUND = true;
 // it's an accessibility affordance. No VITE_DEFAULT_* override — a per-player toggle, not a deployment knob.
 export type ContinueChoiceMode = 'off' | 'on' | 'always';
 export const CONTINUE_CHOICE_MODES: { value: ContinueChoiceMode; label: string }[] = [
-  { value: 'off', label: 'Off' },
-  { value: 'on', label: 'On' },
-  { value: 'always', label: 'Always' },
+  { value: 'off', get label() { return i18n.t(($) => $.shared.settingsOptions.continueChoice.off); } },
+  { value: 'on', get label() { return i18n.t(($) => $.shared.settingsOptions.continueChoice.on); } },
+  { value: 'always', get label() { return i18n.t(($) => $.shared.settingsOptions.continueChoice.always); } },
 ];
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const DEFAULT_CONTINUE_CHOICE: ContinueChoiceMode = 'on';
 export const DEFAULT_IMAGE_ATTACHMENTS = false;
 
@@ -137,9 +150,10 @@ export const DEFAULT_IMAGE_ATTACHMENTS = false;
 // display preference, never part of a world or save. No VITE_DEFAULT_* override.
 export type NarrationLayout = 'pages' | 'chat';
 export const NARRATION_LAYOUTS: { value: NarrationLayout; label: string }[] = [
-  { value: 'pages', label: 'Pages' },
-  { value: 'chat', label: 'Chat' },
+  { value: 'pages', get label() { return i18n.t(($) => $.shared.settingsOptions.narrationLayout.pages); } },
+  { value: 'chat', get label() { return i18n.t(($) => $.shared.settingsOptions.narrationLayout.chat); } },
 ];
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const DEFAULT_NARRATION_LAYOUT: NarrationLayout = 'pages';
 
 // Locations Canvas presentation. Per-user editor preferences: they never enter a world export, so no
@@ -148,6 +162,7 @@ export const DEFAULT_NARRATION_LAYOUT: NarrationLayout = 'pages';
 export const DEFAULT_CANVAS_SNAP = true;
 export const DEFAULT_CANVAS_GRID_VISIBLE = true;
 // Straight lines are the plainest reading of the map, so curves and elbows are opted into.
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const DEFAULT_CANVAS_CONNECTION_STYLE: ConnectionStyle = 'straight';
 
 // The game's side panels on desktop. Per-device layout preferences, so no VITE_DEFAULT_* override.
@@ -155,6 +170,7 @@ export const DEFAULT_CANVAS_CONNECTION_STYLE: ConnectionStyle = 'straight';
 export const DEFAULT_GAME_LEFT_COLLAPSED = false;
 export const DEFAULT_GAME_RIGHT_COLLAPSED = false;
 // The story keeps its reading width, centered, until the player picks Full Width.
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const DEFAULT_GAME_STORY_WIDTH = 'reading' as const;
 
 // Snap to Others in the Body Layout editor. A per-user editor preference like the canvas ones above.
@@ -162,6 +178,7 @@ export const DEFAULT_BODY_LAYOUT_SNAP = true;
 
 // The Change Location dialog's first-open view. A per-player preference like the canvas ones above — the
 // dialog thereafter opens on whichever view was used last.
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const DEFAULT_TRAVEL_VIEW: TravelView = 'list';
 
 // Preset color themes. Each (except the base) is a full set of token overrides in index.css keyed by a
@@ -169,23 +186,26 @@ export const DEFAULT_TRAVEL_VIEW: TravelView = 'list';
 // `.light[data-theme="…"]` / `.dark[data-theme="…"]` block in index.css.
 export type ThemeColor = 'blue' | 'purple' | 'graphite' | 'rose' | 'bubblegum' | 'forest' | 'monochrome' | 'highcontrast';
 // The theme whose tokens live directly in :root/.dark; it applies with NO data-theme attribute.
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const BASE_THEME_COLOR: ThemeColor = 'blue';
 // What a fresh install starts on (independent of the base above).
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const DEFAULT_THEME_COLOR: ThemeColor = 'graphite';
 
 // Desktop auto-update release channel. 'stable' = only final GitHub releases; 'prerelease' = also betas.
 // No VITE_DEFAULT_* override (players get stable out of the box), so no .env.local coupling.
 export type UpdateChannel = 'stable' | 'prerelease';
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const DEFAULT_UPDATE_CHANNEL: UpdateChannel = 'stable';
 export const THEME_COLORS: { value: ThemeColor; label: string }[] = [
-  { value: 'graphite', label: 'Graphite (default)' },
-  { value: 'purple', label: 'Purple' },
-  { value: 'blue', label: 'Blue' },
-  { value: 'rose', label: 'Rose' },
-  { value: 'bubblegum', label: 'Bubble Gum' },
-  { value: 'forest', label: 'Forest' },
-  { value: 'monochrome', label: 'Monochrome' },
-  { value: 'highcontrast', label: 'High Contrast' },
+  { value: 'graphite', get label() { return i18n.t(($) => $.shared.settingsOptions.themeColor.graphite); } },
+  { value: 'purple', get label() { return i18n.t(($) => $.shared.settingsOptions.themeColor.purple); } },
+  { value: 'blue', get label() { return i18n.t(($) => $.shared.settingsOptions.themeColor.blue); } },
+  { value: 'rose', get label() { return i18n.t(($) => $.shared.settingsOptions.themeColor.rose); } },
+  { value: 'bubblegum', get label() { return i18n.t(($) => $.shared.settingsOptions.themeColor.bubblegum); } },
+  { value: 'forest', get label() { return i18n.t(($) => $.shared.settingsOptions.themeColor.forest); } },
+  { value: 'monochrome', get label() { return i18n.t(($) => $.shared.settingsOptions.themeColor.monochrome); } },
+  { value: 'highcontrast', get label() { return i18n.t(($) => $.shared.settingsOptions.themeColor.highcontrast); } },
 ];
 
 // Fonts (Settings). One shared registry feeds two selectors: the global app Font (Appearance) and the
@@ -209,18 +229,30 @@ export interface FontEntry {
   tuning?: Partial<FontTuning>;
 }
 export const FONT_LIST: FontEntry[] = [
+  // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
   { value: 'inter', label: 'Inter', stack: "'Inter Variable', 'Inter'", wmax: 900 },
+  // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
   { value: 'roboto', label: 'Roboto', stack: "'Roboto'" },
+  // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
   { value: 'opensans', label: 'Open Sans', stack: "'Open Sans Variable', 'Open Sans'", wmax: 800 },
+  // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
   { value: 'lato', label: 'Lato', stack: "'Lato'" },
+  // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
   { value: 'montserrat', label: 'Montserrat', stack: "'Montserrat Variable', 'Montserrat'", wmax: 900 },
+  // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
   { value: 'sourcesans', label: 'Source Sans 3', stack: "'Source Sans 3 Variable', 'Source Sans 3'", wmax: 900 },
+  // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
   { value: 'poppins', label: 'Poppins', stack: "'Poppins'" },
   // Its 600 reads too light for markdown bold (ink coverage +24% at 800), so it ships pre-tuned.
+  // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
   { value: 'jetbrainsmono', label: 'JetBrains Mono', stack: "'JetBrains Mono Variable', 'JetBrains Mono', monospace", fsa: 0.48, wmax: 800, tuning: { boldWeight: 800 } },
+  // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
   { value: 'opendyslexic', label: 'OpenDyslexic', stack: "'OpenDyslexic'", a11y: true },
+  // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
   { value: 'atkinson', label: 'Atkinson Hyperlegible', stack: "'Atkinson Hyperlegible'", a11y: true },
+  // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
   { value: 'lexend', label: 'Lexend', stack: "'Lexend Variable', 'Lexend'", a11y: true, wmax: 900 },
+  // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
   { value: 'andika', label: 'Andika', stack: "'Andika'", a11y: true },
 ];
 /** CSS family stack for a font value, or '' if unknown/sentinel. */
@@ -244,17 +276,20 @@ export const DEFAULT_FONT_TUNINGS: FontTuningMap = {};
 export const fontShippedTuning = (value: string): Partial<FontTuning> => FONT_LIST.find((f) => f.value === value)?.tuning ?? {};
 
 // The OS sans stack: both the `system` default (in index.css `:root`) and the fallback appended to a webfont.
+// eslint-disable-next-line no-restricted-syntax -- a CSS font stack
 export const SYSTEM_FONT_STACK = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
 // Global app font: `system` = the OS stack (default, ships no font).
 export type FontChoice = 'system' | FontValue;
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const DEFAULT_FONT: FontChoice = 'system';
-export const FONT_OPTIONS = [{ value: 'system', label: 'System (default)', stack: '' }, ...FONT_LIST];
+export const FONT_OPTIONS = [{ value: 'system', get label() { return i18n.t(($) => $.shared.settingsOptions.fontSystem); }, stack: '' }, ...FONT_LIST];
 
 // Narration font: `global` = inherit the app font (default). Same registry otherwise.
 export type NarrationFont = 'global' | FontValue;
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const DEFAULT_NARRATION_FONT: NarrationFont = 'global';
-export const NARRATION_FONT_OPTIONS = [{ value: 'global', label: 'Use Global', stack: '' }, ...FONT_LIST];
+export const NARRATION_FONT_OPTIONS = [{ value: 'global', get label() { return i18n.t(($) => $.shared.settingsOptions.narrationFontGlobal); }, stack: '' }, ...FONT_LIST];
 
 // Narration reading controls (Accessibility). Scale multiplies the inherited story text size (1 = no
 // change); line-height 1.5 matches the base. Both apply only to the story reading pane.
@@ -273,8 +308,10 @@ export const DEFAULT_QUOTE_COLOR_DARK: string | null = null;
 // Character Mentions: off until the player turns it on, since it downloads a model (Q4). Auto lets the probe
 // pick the model (Q5).
 export const DEFAULT_CHARACTER_MENTIONS = false;
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const CHARACTER_MENTIONS_MODELS = ['auto', 'big', 'small'] as const;
 export type CharacterMentionsModel = (typeof CHARACTER_MENTIONS_MODELS)[number];
+// eslint-disable-next-line no-restricted-syntax -- a setting id
 export const DEFAULT_CHARACTER_MENTIONS_MODEL: CharacterMentionsModel = 'auto';
 // Sending corrections to the training corpus is opt-in per account (Q9, Q60): the id of the account that opted in.
 export const DEFAULT_CONTRIBUTE_CORRECTIONS: string | null = null;

@@ -3,8 +3,10 @@ import AuthService from '@/services/AuthService';
 import { authHeaders } from '@/services/authRequest';
 import { SUPPORTER_TIERS } from '@/lib/supporterFlair';
 import type { SupporterTier } from '@/types';
+import { i18n } from '@/i18n/instance';
 
 /** The states the server reports. The app adds its own (signed out, outdated and the rest) from refusals. */
+// eslint-disable-next-line no-restricted-syntax -- allowance state ids
 const ALLOWANCE_STATES = ['ready', 'warned', 'exhausted', 'paused', 'locked', 'age-gate', 'unconfirmed'] as const;
 
 export type HostedAllowanceState = (typeof ALLOWANCE_STATES)[number];
@@ -20,9 +22,10 @@ export interface HostedAllowance {
 
 /** A hosted-state read that could not answer. */
 export class HostedStateError extends Error {
-  constructor(message = 'Couldn’t read your Formamorph AI allowance.') {
+  override name = 'HostedStateError';
+
+  constructor(message = i18n.t(($) => $.shared.services.hostedState.couldNotReadAllowance)) {
     super(message);
-    this.name = 'HostedStateError';
   }
 }
 

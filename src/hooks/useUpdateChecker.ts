@@ -11,6 +11,7 @@ import { initialUpdateState, updateReducer, type UpdateState } from '@/lib/updat
 import { updateBridge } from '@/lib/updates/updateBridge';
 import { useMountedRef } from '@/lib/useMountedRef';
 import type { UpdateChannel } from '@/contexts/settingsDefaults';
+import { i18n } from '@/i18n/instance';
 
 const CHECK_INTERVAL_MS = 3 * 60 * 60 * 1000; // ~3h
 
@@ -35,7 +36,7 @@ export function useUpdateChecker(channel: UpdateChannel): UpdateChecker {
     dispatch({ type: 'CHECK_START' });
     const res = await checkForUpdate(channel);
     if (!res.success || !res.result) {
-      dispatch({ type: 'ERROR', step: 'check', error: res.error ?? 'Update check failed' });
+      dispatch({ type: 'ERROR', step: 'check', error: res.error ?? i18n.t(($) => $.game.updateChecker.checkFailed) });
       return;
     }
     const r = res.result;
@@ -86,7 +87,7 @@ export function useUpdateChecker(channel: UpdateChannel): UpdateChecker {
     updateBridge()
       ?.download({ version: state.latestVersion, channel, ...assets.current })
       .then((r) => { if (mounted.current && r?.openedInBrowser) dispatch({ type: 'DOWNLOAD_OPENED_IN_BROWSER' }); })
-      .catch((e) => { if (mounted.current) dispatch({ type: 'ERROR', step: 'download', error: (e as Error)?.message ?? 'Update download failed' }); });
+      .catch((e) => { if (mounted.current) dispatch({ type: 'ERROR', step: 'download', error: (e as Error)?.message ?? i18n.t(($) => $.game.updateChecker.downloadFailed) }); });
   }, [state.latestVersion, channel, mounted]);
 
   const applyUpdate = useCallback(() => {
@@ -96,7 +97,7 @@ export function useUpdateChecker(channel: UpdateChannel): UpdateChecker {
     // sends the player to a setting they come back from, so the offer must survive. Only a rejection is an
     // error worth showing.
     void Promise.resolve(bridge.apply())
-      .catch((e) => dispatch({ type: 'ERROR', step: 'install', error: (e as Error)?.message ?? 'Update install failed' }));
+      .catch((e) => dispatch({ type: 'ERROR', step: 'install', error: (e as Error)?.message ?? i18n.t(($) => $.game.updateChecker.installFailed) }));
   }, []);
 
   return { state, check, download, applyUpdate };

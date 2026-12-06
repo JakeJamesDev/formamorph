@@ -1,7 +1,7 @@
 # 26: Rule Text Shapes
 
 Status: ready-for-agent
-Blocked by: 21
+Blocked by: 20, 21
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
 Model rationale: The same clause builder feeds prompts, scripts, stored comparisons and screens. A wrong split changes model input or a script value, and a wrong shape gives a translator a sentence that cannot be reordered.
@@ -21,6 +21,11 @@ The clause builder makes each Condition as ordered parts with roles (subject, ve
 - Weather and daypart names inside a clause come from the catalog label tables in UI mode and stay fixed English in fixed mode.
 - No English word is joined in code in UI mode: no possessive mark, no verb table lookup outside a key.
 
+**Second part: the in-use delete confirm.** The used-by text module builds the sentence of a delete confirm (`This also deletes its 2 Body entries and clears the slot on 3 items.`) from nouns, clause functions and names that its callers pass, and joins them with `and`. Ticket 21 left it English. No prompt reads it.
+
+- Callers pass a kind and counts, not nouns and clause functions. The module writes one whole sentence per combination of kinds through a written-out switch, with plural keys for the counts.
+- The callers are in the body and currency delete modules and in five editor managers. Edit only the call in each.
+
 Follow the translation guide. The rules of the spec apply: English is equal, character for character; faults are reported, not fixed.
 
 ## Acceptance criteria
@@ -29,6 +34,7 @@ Follow the translation guide. The rules of the spec apply: English is equal, cha
 - [ ] In English, each shape renders the same text as before, character for character, with the same roles and broken marks. A test covers every shape.
 - [ ] Every fixed mode reader gets the same English as before. A test pins each one under the test language.
 - [ ] The prompt request test stays green.
+- [ ] Every in-use delete confirm reads from the catalog as a whole sentence, and in English each one equals the text before, character for character. A test covers every combination that a caller can make.
 - [ ] The guard is clean on the owned files with no disable that lacks a reason, and the guard bites on one clause word put back inline.
 - [ ] The generated test language keeps the named tags, and the catalog test of the surface passes.
 - [ ] The Landed section reports: shapes and keys, tests edited, copy faults, and text that stayed English with its owner.

@@ -39,6 +39,7 @@ import { withoutStamp } from '@/lib/contentStamp';
 import {
   INSTALL_HEADER_NAME, installHeaderInUse, noteInstallHeaderRefused, readerInstallId, storedInstallId,
 } from '@/lib/anonymousLikes';
+import { i18n } from '@/i18n/instance';
 
 /**
  * What a conditional catalog fetch answers with: a fresh snapshot and the tag to store beside it, the
@@ -60,12 +61,12 @@ type LikeReply = LikeState & { liked: boolean };
  * about it.
  */
 export class AnonymousLikeRefused extends Error {
+  override name = 'AnonymousLikeRefused';
   readonly code: string;
   readonly details: string;
 
   constructor(code: string, message: string, details = '') {
     super(message);
-    this.name = 'AnonymousLikeRefused';
     this.code = code;
     this.details = details;
   }
@@ -121,7 +122,7 @@ export type ListingDetailsRead =
 
 /** The toast shown while another tab on an older build holds the library upgrade back. */
 const LIBRARY_BLOCKED_TOAST = 'world-library-upgrade-blocked';
-export const LIBRARY_BLOCKED_MESSAGE = 'Your world library is waiting to update. Close other Formamorph tabs to finish.';
+export const libraryBlockedMessage = (): string => i18n.t(($) => $.shared.services.worlds.libraryBlocked);
 
 /** The publish refused because this author already has an entry in the contest. */
 export const CONTEST_ALREADY_ENTERED = 'CONTEST_ALREADY_ENTERED';
@@ -135,7 +136,7 @@ export const CONTEST_PLACED = 'CONTEST_PLACED';
 /** World data that lacks a field `storeWorld` requires. */
 export class InvalidWorldDataError extends Error {
   override name = 'InvalidWorldDataError';
-  constructor() { super('Invalid world data: missing required fields'); }
+  constructor() { super(i18n.t(($) => $.shared.services.worlds.invalidWorldDataMissingFields)); }
 }
 
 /** Throws unless `data` has the fields `storeWorld` requires of a world. */
@@ -278,7 +279,7 @@ class WorldStorageService {
     let blocked = false;
     this.opening ??= openWorldLibrary(() => {
       blocked = true;
-      toast.info(LIBRARY_BLOCKED_MESSAGE, { toastId: LIBRARY_BLOCKED_TOAST, autoClose: false });
+      toast.info(libraryBlockedMessage(), { toastId: LIBRARY_BLOCKED_TOAST, autoClose: false });
     }).then((db) => {
       const drop = () => { if (this.db === db) this.db = null; };
       // `close` fires when the browser drops the connection (cleared site data, storage failure).
@@ -439,6 +440,7 @@ class WorldStorageService {
 
     // Validate worldId
     if (!worldId) {
+      // eslint-disable-next-line i18next/no-literal-string -- a developer invariant
       return Promise.reject('World ID is required');
     }
 
@@ -446,6 +448,7 @@ class WorldStorageService {
     const normalizedWorldId = String(worldId).trim();
     if (!normalizedWorldId) {
       console.error('Invalid world ID:', worldId);
+      // eslint-disable-next-line i18next/no-literal-string -- a developer invariant
       return Promise.reject('Invalid world ID');
     }
 
@@ -469,6 +472,7 @@ class WorldStorageService {
               reject(new NewerContentError('world', verdict.format));
             } else if (!verdict) {
               console.error('Missing or invalid data object');
+              // eslint-disable-next-line i18next/no-literal-string -- a developer invariant
               reject('Invalid world data format');
             } else if (!request.result.data.worldOverview ||
                        !request.result.data.stats ||
@@ -484,6 +488,7 @@ class WorldStorageService {
                 traits: !!request.result.data.traits,
                 statUpdates: !!request.result.data.statUpdates
               });
+              // eslint-disable-next-line i18next/no-literal-string -- a developer invariant
               reject('Invalid world data format');
             } else {
               // Add the ID to the data before returning it
@@ -493,6 +498,7 @@ class WorldStorageService {
             }
           } else {
             if (request.result === null) void this.noteUnreadableOnOpen(worldId);
+            // eslint-disable-next-line i18next/no-literal-string -- a rejection value that WorldEntryContext compares
             reject('World not found');
           }
         };
@@ -500,10 +506,12 @@ class WorldStorageService {
           console.error('Database error:', (event.target as IDBRequest).error);
           const refusal = (event.target as IDBRequest).error?.name;
           if (refusal === 'NotReadableError' || refusal === 'UnknownError') void this.noteUnreadableOnOpen(worldId);
+          // eslint-disable-next-line i18next/no-literal-string -- a developer error with the database detail
           reject(`Failed to get world data: ${(event.target as IDBRequest).error}`);
         };
       } catch (error) {
         console.error('Transaction setup error:', error);
+        // eslint-disable-next-line i18next/no-literal-string -- a developer error with the database detail
         reject(`Failed to set up database transaction: ${(error as Error).message}`);
       }
     });
@@ -608,7 +616,7 @@ class WorldStorageService {
           const fullWorld = {
             id: world.id,
             name: data.worldOverview?.name || world.defaultName,
-            description: data.worldOverview?.description || `Default ${world.defaultName} world`,
+            description: data.worldOverview?.description || i18n.t(($) => $.shared.services.worlds.defaultWorldDescription, { name: world.defaultName }),
             author: data.worldOverview?.author || '',
             thumbnail: coverData(data.worldOverview) || '',
             data,
@@ -720,7 +728,7 @@ class WorldStorageService {
 
       const response = await this.installFallbackFetch(`${this.API_URL}/worlds?page=1&limit=1000&kind=${encodeURIComponent(kindParam('all'))}`, init);
       if (response.status === 304) return { status: 'unchanged' };
-      if (!response.ok) throw await responseError(response, 'Failed to fetch worlds');
+      if (!response.ok) throw await responseError(response, i18n.t(($) => $.shared.services.worlds.failedFetchWorlds));
 
       const body = await response.json();
       // Absent against a server that predates the feature, which reads as off — the same answer the
@@ -740,13 +748,19 @@ class WorldStorageService {
 
   /** Fetch a page of community worlds with optional search/sort; `ownedOnly` switches to the caller's own
    *  worlds and requires auth. Never throws — errors resolve to `{success:false, error, data:[]}`. */
+  // eslint-disable-next-line no-restricted-syntax -- query values
   async fetchRemoteWorlds(page = 1, limit = 10, search = '', ownedOnly = false, searchByAuthor = false, sort = '', order = 'desc', kind: CatalogKindQuery = 'world') {
     try {
+      // eslint-disable-next-line i18next/no-literal-string -- query strings
       let url = `${this.API_URL}/worlds?page=${page}&limit=${limit}`;
+      // eslint-disable-next-line i18next/no-literal-string -- query strings
       if (search) url += `&search=${encodeURIComponent(search)}`;
+      // eslint-disable-next-line i18next/no-literal-string -- query strings
       if (searchByAuthor) url += `&searchByAuthor=true`;
+      // eslint-disable-next-line i18next/no-literal-string -- query strings
       if (sort) url += `&sort=${encodeURIComponent(sort)}&order=${encodeURIComponent(order)}`;
       // Omitted entirely for 'world' so the request stays byte-identical to what shipped before kinds.
+      // eslint-disable-next-line i18next/no-literal-string -- query strings
       if (kind !== 'world') url += `&kind=${encodeURIComponent(kindParam(kind))}`;
 
       const headers = authHeaders();
@@ -754,14 +768,14 @@ class WorldStorageService {
       // If ownedOnly is true, fetch only the user's worlds
       if (ownedOnly) {
         if (!AuthService.isAuthenticated()) {
-          return { success: false, error: 'Authentication required', data: [] };
+          return { success: false, error: i18n.t(($) => $.shared.services.worlds.authenticationRequired), data: [] };
         }
         url = `${this.API_URL}/users/me/worlds`;
       }
 
       const response = await fetch(url, { headers });
 
-      if (!response.ok) throw await responseError(response, 'Failed to fetch worlds');
+      if (!response.ok) throw await responseError(response, i18n.t(($) => $.shared.services.worlds.failedFetchWorlds));
 
       const responseData = await response.json();
 
@@ -794,7 +808,7 @@ class WorldStorageService {
       body: JSON.stringify({ liked }),
     });
 
-    if (!response.ok) throw await responseError(response, 'Failed to change that');
+    if (!response.ok) throw await responseError(response, i18n.t(($) => $.shared.services.worlds.failedChange));
     const body = await response.json().catch(() => ({}));
 
     return body.data as LikeReply;
@@ -827,7 +841,7 @@ class WorldStorageService {
     });
 
     if (!response.ok) {
-      const { body, message, details } = await readFailure(response, 'Failed to change that');
+      const { body, message, details } = await readFailure(response, i18n.t(($) => $.shared.services.worlds.failedChange));
       throw new AnonymousLikeRefused(typeof body.code === 'string' ? body.code : '', message, details);
     }
     const body = await response.json().catch(() => ({}));
@@ -910,7 +924,7 @@ class WorldStorageService {
       headers: { ...authHeaders(), [INSTALL_HEADER_NAME]: install },
     });
 
-    if (!response.ok) throw await responseError(response, 'Failed to claim those likes');
+    if (!response.ok) throw await responseError(response, i18n.t(($) => $.shared.services.worlds.failedClaimLikes));
     const body = await response.json().catch(() => ({}));
 
     return Number(body.data?.claimed) || 0;
@@ -931,6 +945,7 @@ class WorldStorageService {
       body: JSON.stringify({ days }),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): listing moderation
     if (!response.ok) throw await responseError(response, 'Failed to quarantine this');
     const body = await response.json().catch(() => ({}));
 
@@ -948,6 +963,7 @@ class WorldStorageService {
       headers: authHeaders(),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): listing moderation
     if (!response.ok) throw await responseError(response, 'Failed to release this');
   }
 
@@ -964,6 +980,7 @@ class WorldStorageService {
       headers: authHeaders(),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): listing moderation
     if (!response.ok) throw await responseError(response, pinned ? 'Failed to pin this' : 'Failed to unpin this');
     const body = await response.json().catch(() => ({}));
     const pinnedAt = (body.data ?? body)?.pinnedAt;
@@ -988,6 +1005,7 @@ class WorldStorageService {
       body: JSON.stringify({ supporterOnly }),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): listing moderation
     if (!response.ok) throw await responseError(response, 'Failed to change who can download this');
     const body = await response.json().catch(() => ({}));
     const held = (body.data ?? body)?.supporterOnly;
@@ -1017,6 +1035,7 @@ class WorldStorageService {
       ),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): listing moderation
     if (!response.ok) throw await responseError(response, 'Failed to change the schedule');
     const body = await response.json().catch(() => ({}));
     const held = body.data ?? body;
@@ -1036,7 +1055,7 @@ class WorldStorageService {
         `${this.API_URL}/worlds/${worldId}/comments?page=${page}&limit=${limit}`,
         { headers, signal },
       );
-      if (!response.ok) throw await responseError(response, 'Failed to fetch comments');
+      if (!response.ok) throw await responseError(response, i18n.t(($) => $.shared.services.worlds.failedFetchComments));
       const responseData = await response.json();
       return {
         success: true,
@@ -1053,14 +1072,14 @@ class WorldStorageService {
   /** Post a comment on a published world; throws if unauthenticated or the request fails. */
   async postComment(worldId: string, content: string) {
     if (!AuthService.isAuthenticated()) {
-      throw new Error('You must be logged in to comment');
+      throw new Error(i18n.t(($) => $.shared.services.worlds.signInToComment));
     }
     const response = await fetch(`${this.API_URL}/worlds/${worldId}/comments`, {
       method: 'POST',
       headers: authHeaders(true),
       body: JSON.stringify({ content }),
     });
-    if (!response.ok) throw await responseError(response, 'Failed to post comment', ['message']);
+    if (!response.ok) throw await responseError(response, i18n.t(($) => $.shared.services.worlds.failedPostComment), ['message']);
     const responseData = await response.json();
     return responseData.data || responseData;
   }
@@ -1076,14 +1095,14 @@ class WorldStorageService {
    */
   async updateComment(commentId: string, content: string) {
     if (!AuthService.isAuthenticated()) {
-      throw new Error('You must be logged in to comment');
+      throw new Error(i18n.t(($) => $.shared.services.worlds.signInToComment));
     }
     const response = await fetch(`${this.API_URL}/comments/${commentId}`, {
       method: 'PUT',
       headers: authHeaders(true),
       body: JSON.stringify({ content }),
     });
-    if (!response.ok) throw await responseError(response, 'Failed to save the comment');
+    if (!response.ok) throw await responseError(response, i18n.t(($) => $.shared.services.worlds.failedSaveComment));
     const responseData = await response.json();
     return responseData.data || responseData;
   }
@@ -1095,13 +1114,13 @@ class WorldStorageService {
    */
   async deleteComment(commentId: string) {
     if (!AuthService.isAuthenticated()) {
-      throw new Error('You must be logged in to comment');
+      throw new Error(i18n.t(($) => $.shared.services.worlds.signInToComment));
     }
     const response = await fetch(`${this.API_URL}/comments/${commentId}`, {
       method: 'DELETE',
       headers: authHeaders(),
     });
-    if (!response.ok) throw await responseError(response, 'Failed to delete the comment');
+    if (!response.ok) throw await responseError(response, i18n.t(($) => $.shared.services.worlds.failedDeleteComment));
   }
 
   /** Where a listing's live thumbnail file is served. */
@@ -1136,6 +1155,7 @@ class WorldStorageService {
     try {
       const headers = this.readerHeaders();
       const response = await this.installFallbackFetch(
+        // eslint-disable-next-line i18next/no-literal-string -- query strings
         `${this.API_URL}/worlds/${worldId}?includeChangelog=true`,
         { headers, signal },
       );
@@ -1277,7 +1297,7 @@ class WorldStorageService {
       body: JSON.stringify({ reviewState }),
     });
 
-    if (!response.ok) throw await responseError(response, 'Failed to save this decision');
+    if (!response.ok) throw await responseError(response, i18n.t(($) => $.shared.services.worlds.saveAddonDecisionFailed));
   }
 
   /**
@@ -1287,7 +1307,7 @@ class WorldStorageService {
    * @param draft - The three authored fields
    */
   async createChangelogEntry(worldId: string, draft: ChangelogDraft): Promise<ChangelogWriteAnswer> {
-    return this.writeChangelog('POST', `/worlds/${worldId}/changelog`, draft, 'Failed to add the entry');
+    return this.writeChangelog('POST', `/worlds/${worldId}/changelog`, draft, i18n.t(($) => $.shared.services.worlds.failedAddEntry));
   }
 
   /**
@@ -1299,7 +1319,7 @@ class WorldStorageService {
    */
   async updateChangelogEntry(worldId: string, entryId: string, draft: ChangelogDraft): Promise<ChangelogWriteAnswer> {
     return this.writeChangelog(
-      'PUT', `/worlds/${worldId}/changelog/${entryId}`, draft, 'Failed to save the entry',
+      'PUT', `/worlds/${worldId}/changelog/${entryId}`, draft, i18n.t(($) => $.shared.services.worlds.failedSaveEntry),
     );
   }
 
@@ -1310,14 +1330,14 @@ class WorldStorageService {
    * @param entryId - The entry's id
    */
   async deleteChangelogEntry(worldId: string, entryId: string): Promise<PendingUpdate | null> {
-    if (!AuthService.isAuthenticated()) throw new Error('You must be logged in to edit a changelog');
+    if (!AuthService.isAuthenticated()) throw new Error(i18n.t(($) => $.shared.services.worlds.signInToEditChangelog));
 
     const response = await fetch(`${this.API_URL}/worlds/${worldId}/changelog/${entryId}`, {
       method: 'DELETE',
       headers: authHeaders(),
     });
 
-    if (!response.ok) throw await responseError(response, 'Failed to delete the entry');
+    if (!response.ok) throw await responseError(response, i18n.t(($) => $.shared.services.worlds.failedDeleteEntry));
 
     const body = (await response.json().catch(() => ({}))) as { data?: { pending_update?: PendingUpdate | null } };
 
@@ -1331,7 +1351,7 @@ class WorldStorageService {
     draft: ChangelogDraft,
     fallbackError: string,
   ): Promise<ChangelogWriteAnswer> {
-    if (!AuthService.isAuthenticated()) throw new Error('You must be logged in to edit a changelog');
+    if (!AuthService.isAuthenticated()) throw new Error(i18n.t(($) => $.shared.services.worlds.signInToEditChangelog));
 
     const response = await fetch(`${this.API_URL}${path}`, {
       method,
@@ -1347,17 +1367,19 @@ class WorldStorageService {
   }
 
   /** Fetch the current user's published worlds; returns `[]` when unauthenticated or on error. */
+  // eslint-disable-next-line no-restricted-syntax -- query values
   async getUserWorlds(kind: CatalogKindQuery = 'world') {
     if (!AuthService.isAuthenticated()) return [];
 
     // Omitted for 'world' so the request stays byte-identical to what shipped before kinds.
+    // eslint-disable-next-line i18next/no-literal-string -- query strings
     const query = kind === 'world' ? '' : `?kind=${encodeURIComponent(kindParam(kind))}`;
     try {
       const response = await fetch(`${this.API_URL}/users/me/worlds${query}`, {
         headers: authHeaders()
       });
 
-      if (!response.ok) throw await responseError(response, 'Failed to fetch user worlds');
+      if (!response.ok) throw await responseError(response, i18n.t(($) => $.shared.services.worlds.failedFetchUserWorlds));
 
       const responseData = await response.json();
 
@@ -1389,14 +1411,14 @@ class WorldStorageService {
     }
 
     if (!AuthService.isAuthenticated()) {
-      throw new Error('You must be logged in to publish');
+      throw new Error(i18n.t(($) => $.shared.services.worlds.signInToPublish));
     }
 
     const endpoint = targetId
       ? `${this.API_URL}/worlds/${targetId}` // Update an existing listing
       : `${this.API_URL}/worlds`;            // Create a new one
 
-    const method = targetId ? 'PUT' : 'POST';
+    const method: 'PUT' | 'POST' = targetId ? 'PUT' : 'POST';
 
     try {
       const response = await fetch(endpoint, {
@@ -1408,7 +1430,7 @@ class WorldStorageService {
       if (!response.ok) {
         // The refusal carries a `code` when a policy blocked it; attach it so the caller can open the
         // right dialog instead of matching on error text.
-        throw await codedResponseError(response, 'Failed to publish', ['message', 'error']);
+        throw await codedResponseError(response, i18n.t(($) => $.shared.services.worlds.failedPublish), ['message', 'error']);
       }
 
       // The listing itself, not the envelope around it: what the caller wants is its id and its fresh
@@ -1432,7 +1454,7 @@ class WorldStorageService {
    */
   async withdrawFromContest(listingId: string): Promise<void> {
     if (!AuthService.isAuthenticated()) {
-      throw new Error('You must be logged in to withdraw an entry');
+      throw new Error(i18n.t(($) => $.shared.services.worlds.signInToWithdraw));
     }
 
     const response = await fetch(`${this.API_URL}/worlds/${listingId}/contest`, {
@@ -1440,7 +1462,7 @@ class WorldStorageService {
       headers: authHeaders(),
     });
 
-    if (!response.ok) throw await codedResponseError(response, 'Failed to withdraw the entry');
+    if (!response.ok) throw await codedResponseError(response, i18n.t(($) => $.shared.services.worlds.failedWithdrawEntry));
   }
 
   /**
@@ -1458,6 +1480,7 @@ class WorldStorageService {
       headers: authHeaders(),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): listing moderation
     if (!response.ok) throw await responseError(response, 'Failed to load who liked this');
     const body = await response.json().catch(() => ({}));
 
@@ -1494,6 +1517,7 @@ class WorldStorageService {
       headers: authHeaders(),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): listing moderation
     if (!response.ok) throw await responseError(response, 'Failed to audit these likes');
     const body = await response.json().catch(() => ({}));
 
@@ -1550,6 +1574,7 @@ class WorldStorageService {
       headers: authHeaders(),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): listing moderation
     if (!response.ok) throw await responseError(response, 'Failed to remove those Anonymous Likes');
     const body = await response.json().catch(() => ({}));
 
@@ -1578,6 +1603,7 @@ class WorldStorageService {
       { method: 'DELETE', headers: authHeaders() }
     );
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): listing moderation
     if (!response.ok) throw await responseError(response, 'Failed to remove that like');
     const body = await response.json().catch(() => ({}));
 

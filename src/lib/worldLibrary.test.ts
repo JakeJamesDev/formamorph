@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('react-toastify', () => ({ toast: { info: vi.fn(), error: vi.fn(), dismiss: vi.fn() } }));
 
 import { toast } from 'react-toastify';
-import WorldStorageService, { LIBRARY_BLOCKED_MESSAGE, type StoredWorldRecord } from '@/services/WorldStorageService';
+import WorldStorageService, { type StoredWorldRecord } from '@/services/WorldStorageService';
 import { getUnreadableWorlds, resetUnreadableWorlds } from '@/lib/unreadableWorlds';
 import { clearDeletedDefaultWorlds, readDeletedDefaultWorlds } from '@/lib/defaultWorlds';
 import { encodePlaceholderToken } from '@/lib/placeholders';
@@ -177,7 +177,7 @@ describe('the version 2 upgrade', () => {
     const v1 = await openVersion1();
     const reading = WorldStorageService.getWorldMetadata();
     try {
-      await vi.waitFor(() => expect(toast.info).toHaveBeenCalledWith(LIBRARY_BLOCKED_MESSAGE, expect.anything()));
+      await vi.waitFor(() => expect(toast.info).toHaveBeenCalledWith('Your world library is waiting to update. Close other Formamorph tabs to finish.', expect.anything()));
       expect(toast.dismiss).not.toHaveBeenCalled();
     } finally {
       v1.close();

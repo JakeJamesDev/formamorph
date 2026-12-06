@@ -1,6 +1,7 @@
 import AuthService from './AuthService';
 import { authHeaders, unwrap } from './authRequest';
 import type { ComposeMessageInput, EditMessageInput, InboxMessage, SentMessage } from '@/types';
+import { i18n } from '@/i18n/instance';
 
 /** A paged inbox fetch. `total` is everything visible, so the caller can tell the list was truncated. */
 export interface InboxResult {
@@ -33,7 +34,7 @@ class MessageService {
     });
 
     const body = await unwrap<{ data: InboxMessage[]; total: number; unread: number }>(
-      response, 'Failed to load messages',
+      response, i18n.t(($) => $.shared.services.messages.failedLoadMessages),
     );
 
     return { messages: body.data, total: body.total, unread: body.unread };
@@ -54,7 +55,7 @@ class MessageService {
 
     const body = await unwrap<{ unread: number; topSeverity?: string | null }>(
       response,
-      'Failed to load unread count'
+      i18n.t(($) => $.shared.services.messages.failedLoadUnreadCount)
     );
 
     // Absent from a server that predates the severity: a count with no color is the old behavior.
@@ -68,7 +69,7 @@ class MessageService {
       headers: authHeaders(),
     });
 
-    await unwrap(response, 'Failed to mark the message read');
+    await unwrap(response, i18n.t(($) => $.shared.services.messages.failedMarkMessageRead));
   }
 
   /** Clear a message from the current user's inbox. The server keeps the row for the admin's receipt. */
@@ -78,7 +79,7 @@ class MessageService {
       headers: authHeaders(),
     });
 
-    await unwrap(response, 'Failed to dismiss the message');
+    await unwrap(response, i18n.t(($) => $.shared.services.messages.failedDismissMessage));
   }
 
   /** Send to one user, several users, or everyone. Returns one record per message created. */
@@ -89,6 +90,7 @@ class MessageService {
       body: JSON.stringify(input),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the message composer
     const body = await unwrap<{ data: SentMessage[] }>(response, 'Failed to send the message');
     return body.data;
   }
@@ -112,6 +114,7 @@ class MessageService {
     });
 
     const body = await unwrap<{ data: SentMessage[]; total: number }>(
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the message composer
       response, 'Failed to load sent messages',
     );
 
@@ -129,6 +132,7 @@ class MessageService {
       body: JSON.stringify(input),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the message composer
     const body = await unwrap<{ data: SentMessage }>(response, 'Failed to save the message');
     return body.data;
   }
@@ -140,6 +144,7 @@ class MessageService {
       headers: authHeaders(),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the message composer
     await unwrap(response, 'Failed to recall the message');
   }
 }

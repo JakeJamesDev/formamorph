@@ -11,6 +11,8 @@ import { DEV_PRIVACY_SAMPLE } from '@/lib/devPrivacySample';
 import AuthService from '@/services/AuthService';
 import PolicyService, { PRIVACY_REQUIRED } from '@/services/PolicyService';
 import type { AnswerablePolicy } from '@/types';
+import { i18n } from '@/i18n/instance';
+import { useTranslation } from 'react-i18next';
 
 interface PrivacyPolicyValue {
   /** Whether the prompt is on screen. Other blocking dialogs hold themselves back while it is. */
@@ -39,6 +41,7 @@ const PrivacyPolicyContext = createContext<PrivacyPolicyValue | null>(null);
  * will not accept the policy still needs a way to leave.
  */
 export function PrivacyPolicyProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation('game');
   const [policy, setPolicy] = useState<AnswerablePolicy | null>(null);
   const [busy, setBusy] = useState(false);
   const devRoute = useDevRoute();
@@ -124,7 +127,7 @@ export function PrivacyPolicyProvider({ children }: { children: ReactNode }) {
       authenticationPrivacyResolved();
     } catch (error) {
       // Left open on failure: closing it would strand the account, still refused, with nothing on screen.
-      toastError(error, 'Failed to record your acceptance');
+      toastError(error, i18n.t(($) => $.shared.services.policy.failedRecordYourAcceptance));
     } finally {
       setBusy(false);
     }
@@ -137,7 +140,7 @@ export function PrivacyPolicyProvider({ children }: { children: ReactNode }) {
     AuthService.logout();
     // The header's own sign-out says so; this one follows a dialog the player did not open, so saying
     // nothing would leave them on a signed-out menu with no account of how they got there.
-    toast.info('Signed out. Your account is unchanged — accept the policy next time to carry on.');
+    toast.info(i18n.t(($) => $.game.privacyPolicy.signedOut));
   }, []);
 
   const value = useMemo(() => ({ promptOpen: policy !== null, checkNow }), [policy, checkNow]);
@@ -151,12 +154,12 @@ export function PrivacyPolicyProvider({ children }: { children: ReactNode }) {
           open
           title={policy.title}
           body={policy.body}
-          confirmLabel="Accept"
-          cancelLabel="Sign Out"
+          confirmLabel={t(($) => $.game.privacyPolicy.accept)}
+          cancelLabel={t(($) => $.game.privacyPolicy.signOut)}
           onConfirm={() => { void accept(); }}
           onCancel={signOut}
           // Left open behind the flow: backing out of the deletion returns to the answer still owed.
-          extraLabel="Delete My Account"
+          extraLabel={t(($) => $.game.privacyPolicy.deleteAccount)}
           onExtra={startDeletion}
           busy={busy}
         />
@@ -171,7 +174,7 @@ export function PrivacyPolicyProvider({ children }: { children: ReactNode }) {
  * Throws without a provider above rather than answering "nothing to ask": a sign-in path that quietly
  * lost its prompt would leave the account refused by the server with no way to answer.
  */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export function usePrivacyPolicy(): PrivacyPolicyValue {
   const value = useContext(PrivacyPolicyContext);
   if (!value) throw new Error('usePrivacyPolicy must be used within a PrivacyPolicyProvider');

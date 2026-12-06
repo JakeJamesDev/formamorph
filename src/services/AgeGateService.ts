@@ -1,6 +1,7 @@
 import AuthService from './AuthService';
 import { authHeaders } from './authRequest';
 import { responseError } from './responseError';
+import { i18n } from '@/i18n/instance';
 
 interface AccountAgeGateState {
   accepted: boolean;
@@ -18,7 +19,7 @@ class AgeGateService {
     const response = await fetch(`${AuthService.API_URL}/policies/age-gate`, {
       headers: authHeaders(),
     });
-    return readResponse(response, 'Failed to check your content-warning answer');
+    return readResponse(response, i18n.t(($) => $.shared.services.ageGate.failedCheckYourContentWarningAnswer));
   }
 
   async accept(acceptanceVersion: number): Promise<AccountAgeGateState> {
@@ -27,7 +28,7 @@ class AgeGateService {
       headers: authHeaders(true),
       body: JSON.stringify({ acceptanceVersion }),
     });
-    return readResponse(response, 'Failed to record your answer');
+    return readResponse(response, i18n.t(($) => $.shared.services.ageGate.failedRecordYourAnswer));
   }
 }
 

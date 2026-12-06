@@ -123,6 +123,7 @@ class CorrectionService implements CorrectionApi {
 
   /** One string with its terms and pending corrections. A token adds the caller's marks. */
   async string(language: string, namespace: string, key: string, signal?: AbortSignal): Promise<TranslationStringDetail> {
+    // eslint-disable-next-line i18next/no-literal-string -- URL path segments
     const path = [language, 'strings', namespace, key].map(encodeURIComponent).join('/');
     const response = await fetch(`${this.apiUrl}/${path}`, { headers: authHeaders(), signal });
     return (await read<{ data: TranslationStringDetail }>(response, failedToLoad())).data;
@@ -204,7 +205,8 @@ class CorrectionService implements CorrectionApi {
     return { total: body.total, items: body.data };
   }
 
-  private stringPath(language: string, { namespace, key }: StringRef, action: string): string {
+  private stringPath(language: string, { namespace, key }: StringRef, action: 'accept' | 'confirm' | 'decline'): string {
+    // eslint-disable-next-line i18next/no-literal-string -- URL path segments
     return `${this.apiUrl}/${[language, 'strings', namespace, key, action].map(encodeURIComponent).join('/')}`;
   }
 

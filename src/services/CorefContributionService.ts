@@ -2,6 +2,7 @@ import AuthService from './AuthService';
 import { authHeaders, unwrap } from './authRequest';
 import type { CharSpan } from '@/lib/coref/corefHost';
 import type { MentionCorrection } from '@/lib/coref/mentionCorrections';
+import { i18n } from '@/i18n/instance';
 
 /** One cast entity as the reading saw it, names resolved. `kind` is null for the persona. */
 export interface ContributionCastRecord {
@@ -76,12 +77,13 @@ class CorefContributionService {
   /** Send one passage's corrections. A later send for the same passage replaces the pending one. */
   async submit(body: CorefContributionBody): Promise<void> {
     const response = await fetch(this.url, { method: 'POST', headers: authHeaders(true), body: JSON.stringify(body) });
-    await unwrap(response, 'Could not send the correction');
+    await unwrap(response, i18n.t(($) => $.game.corefContributions.couldNotSendCorrection));
   }
 
   /** Pending contributions, oldest first. */
   async fetchQueue(): Promise<CorefContribution[]> {
     const response = await fetch(this.url, { headers: authHeaders() });
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the mentions review queue
     return (await unwrap<{ data: CorefContribution[] }>(response, 'Could not load the contributions')).data;
   }
 
@@ -105,6 +107,7 @@ class CorefContributionService {
   /** Rejects every pending contribution that changes no label; resolves to how many it rejected. */
   async rejectNoChange(): Promise<number> {
     const response = await fetch(`${this.url}/reject-no-change`, { method: 'POST', headers: authHeaders() });
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the mentions review queue
     return (await unwrap<{ rejected: number }>(response, 'Could not reject the contributions')).rejected;
   }
 
@@ -118,6 +121,7 @@ class CorefContributionService {
 
   private async review(id: string, action: ContributionDecision): Promise<void> {
     const response = await fetch(`${this.url}/${encodeURIComponent(id)}/${action}`, { method: 'POST', headers: authHeaders() });
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the mentions review queue
     await unwrap(response, `Could not ${action} the contribution`);
   }
 }

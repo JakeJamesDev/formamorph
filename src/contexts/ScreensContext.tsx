@@ -138,6 +138,7 @@ export function ScreensProvider({ gameShowing = false, children }: {
   const closeScreen = useCallback((name: ScreenName) => {
     setScreen((prev) => {
       const current = prev.phases[name];
+      // eslint-disable-next-line i18next/no-literal-string -- screen phase ids
       return current && current !== 'closing' ? { ...prev, phases: { ...prev.phases, [name]: 'closing' } } : prev;
     });
   }, []);
@@ -191,6 +192,7 @@ export function ScreensProvider({ gameShowing = false, children }: {
   const zoomEnded = useCallback((name: ScreenName) => {
     setScreen((prev) => {
       const current = prev.phases[name];
+      // eslint-disable-next-line i18next/no-literal-string -- screen phase ids
       if (current === 'opening') return { ...prev, phases: { ...prev.phases, [name]: 'open' } };
       if (current !== 'closing') return prev;
       const rest = { ...prev.phases };

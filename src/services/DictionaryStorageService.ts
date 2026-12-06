@@ -16,7 +16,9 @@ export type StoredDictionaryRecord = StoredRecord<Dictionary>;
 class DictionaryStorageService {
   private readonly store = new LibraryStore<Dictionary, DictionaryMetadata>({
     dbName: 'dictionariesDB',
+    // eslint-disable-next-line i18next/no-literal-string -- an IndexedDB store name
     storeName: 'dictionaries',
+    // eslint-disable-next-line i18next/no-literal-string -- the display noun of developer error messages
     noun: 'Dictionary',
     stamp: (data) => withStoredFormat('dictionary', data),
     isValid: (dictionary) => Array.isArray(dictionary.entries),

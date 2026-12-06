@@ -16,6 +16,7 @@ import { refreshEvents } from '@/lib/eventsCache';
 import { useListingReviewMeta } from '@/lib/useListingReviewMeta';
 import { useSession } from '@/contexts/SessionContext';
 import type { ServerEvent } from '@/types';
+import { i18n } from '@/i18n/instance';
 
 export interface CommunityCountsValue {
   unreadMessages: number;
@@ -70,7 +71,9 @@ export function CommunityCountsProvider({ children, announcementHeld = false }: 
   const [pendingAnnouncement, setPendingAnnouncement] = useState<number | null>(null);
   useEffect(() => {
     if (announcementHeld || pendingAnnouncement === null) return;
-    toast.info(pendingAnnouncement === 1 ? 'You have a new message' : `You have ${pendingAnnouncement} unread messages`);
+    toast.info(pendingAnnouncement === 1
+      ? i18n.t(($) => $.game.communityCounts.newMessage)
+      : i18n.t(($) => $.game.communityCounts.unreadMessages, { count: pendingAnnouncement }));
     setPendingAnnouncement(null);
   }, [announcementHeld, pendingAnnouncement]);
 

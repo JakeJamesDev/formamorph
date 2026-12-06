@@ -98,6 +98,7 @@ import type { AiEndpointTarget } from '@/lib/aiRequest/aiRequestSpec';
 /** The endpoint one capability resolve or Recheck runs against. */
 type CapabilityTarget = Pick<AiEndpointTarget, 'url' | 'apiToken' | 'model' | 'localEngine'>;
 import { FLAT_HOURS_PER_TURN } from '@/lib/gameClock';
+import { i18n } from '@/i18n/instance';
 
 /** A request to open the Settings modal at a given tab (and, for `endpoints`, a given sub-tab). The nonce
  *  distinguishes two identical requests so the second one still re-opens the modal. */
@@ -125,7 +126,10 @@ export type ThinkingMode = 'off' | 'precall' | 'inline' | 'staged';
 export type ReasoningEffort = 'auto' | 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 export type { ParagraphLimit };
 
+// eslint-disable-next-line no-restricted-syntax -- the storage key prefix
 const APP_ID = 'FORMAMORPH';
+// eslint-disable-next-line no-restricted-syntax -- the AI Language's storage key, older than the prefix
+const LANGUAGE_KEY = 'language';
 
 /** Build the initial image-endpoint preset store, migrating a pre-preset config from the legacy
  *  individual `FORMAMORPH_image*` keys into the seeded Default preset when present. With no legacy
@@ -196,7 +200,7 @@ function seedTextPresetStore(): TextEndpointPresetStore {
     try { toggleOn = JSON.parse(savedToggle) === true; } catch { toggleOn = true; }
   }
   const id = randomUUID();
-  return { activeId: toggleOn ? id : DEFAULT_TEXT_PRESET_ID, presets: [{ id, name: 'Custom', values: stashed }] };
+  return { activeId: toggleOn ? id : DEFAULT_TEXT_PRESET_ID, presets: [{ id, name: i18n.t(($) => $.shared.settingsStore.customPresetName), values: stashed }] };
 }
 
 /** A stored account id, or empty for none. */
@@ -344,7 +348,8 @@ function useProvideSettings() {
   }
 
   const [bgmEnabled, setBgmEnabled] = usePersistentState<boolean>('bgmEnabled', true, boolCodec);
-  const [language, setLanguage] = usePersistentState<string>('language', 'English', stringCodec);
+  // eslint-disable-next-line i18next/no-literal-string -- the AI Language default, a value the prompts read
+  const [language, setLanguage] = usePersistentState<string>(LANGUAGE_KEY, 'English', stringCodec);
 
   // Custom: validates the stored value and migrates the legacy shortform boolean (true→single,
   // false→none); new users default to auto. The two-key migration doesn't fit usePersistentState.
@@ -736,7 +741,7 @@ function useProvideSettings() {
   const activeServed = useMemo(
     () => servedModel(activeEndpointUrl, activeModelName, localModelActive),
     // servedVersion re-reads the store after a probe names another model.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- servedVersion re-reads the store after a probe names another model
     [activeEndpointUrl, activeModelName, localModelActive, servedVersion],
   );
   const reasoningCapabilitySig = endpointSignature(activeEndpointUrl, activeServed.id);
@@ -1209,7 +1214,7 @@ function useProvideSettings() {
   // Share (export/import). Export materializes the selected preset (built-ins → concrete text, empty tuning);
   // import adds a new preset or overwrites one by id, optionally including the shared tuning.
   const activePresetName = BUILTIN_PRESETS.find((b) => b.id === effectiveStore.activeId)?.name
-    ?? effectiveStore.presets.find((p) => p.id === effectiveStore.activeId)?.name ?? 'Preset';
+    ?? effectiveStore.presets.find((p) => p.id === effectiveStore.activeId)?.name ?? i18n.t(($) => $.shared.settingsStore.unnamedPreset);
   const exportActivePreset = (appVersion: string): SharedPreset =>
     buildSharedPreset({ name: activePresetName, style: activeSectionStyle, values: promptValues, samplers: promptSamplers, reasoning: promptReasoningSettings, reasoningBudget: promptReasoningBudget, maxOutput: promptMaxOutput, attachments: promptAttachments, verbatim: verbatimMap, overview: storedOverview(effectiveStore), enabledTools, tools: userTools }, appVersion);
   // Plans against a ref so two imports before a re-render see each other's additions.
@@ -1367,7 +1372,7 @@ function useProvideSettings() {
   const imageEndpointPresets = imagePresetStore.presets.map((p) => ({ id: p.id, name: p.name }));
   const activeImageEndpointPresetId = imagePresetStore.activeId;
   const activeImageEndpointPresetName =
-    imagePresetStore.presets.find((p) => p.id === imagePresetStore.activeId)?.name ?? 'Default';
+    imagePresetStore.presets.find((p) => p.id === imagePresetStore.activeId)?.name ?? i18n.t(($) => $.shared.settingsStore.defaultImagePreset);
   const selectImageEndpointPreset = (id: string) => setImagePresetStore((s) => imageSetActive(s, id));
   const addImageEndpointPreset = (name: string) => {
     const id = randomUUID();
@@ -1533,7 +1538,7 @@ function useProvideSettings() {
       reasoning: withEngineBudget(reasoningCapabilityCache[capabilitySig] ?? null),
     };
     // servedVersion re-reads the store after a probe names another model.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- servedVersion re-reads the store after a probe names another model
   }, [
     routeForKind, activeContextSig,
     contextWindow, reasoningCapability, contextCache, reasoningCapabilityCache, localContextSize,
@@ -2217,7 +2222,7 @@ const SettingsContext = createContext<SettingsContextValue | null>(null);
 /** Access all user settings (persisted to localStorage) — endpoint/model/token config, prompt presets,
  *  image-gen presets, TTS, memory/diary toggles, thinking mode — plus their setters and derived active
  *  values. Throws if called outside a `SettingsProvider`. */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export const useSettings = () => {
   const context = useContext(SettingsContext);
   if (!context) {
@@ -2227,11 +2232,11 @@ export const useSettings = () => {
 };
 
 /** The settings, or null outside a `SettingsProvider`. */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export const useSettingsOptional = (): SettingsContextValue | null => useContext(SettingsContext);
 
 /** The passed source, else the live settings. A source lets a component run outside a `SettingsProvider`. */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export function useSettingsSource<T>(source: T | undefined): T | SettingsContextValue {
   const context = useContext(SettingsContext);
   if (source) return source;

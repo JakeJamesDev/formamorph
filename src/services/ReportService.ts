@@ -2,6 +2,7 @@ import AuthService from './AuthService';
 import { authHeaders, unwrap } from './authRequest';
 import { readFailure } from './responseError';
 import { serverSupportsReports, type ReportGroup } from '@/lib/contentReports';
+import { i18n } from '@/i18n/instance';
 
 /** The caps and lists this server will accept, and — by existing at all — that it takes reports. */
 export interface ReportMeta {
@@ -81,11 +82,11 @@ class ReportService {
     });
 
     if (response.status === 409) {
-      const { message } = await readFailure(response, 'You have already reported this.', ['error']);
+      const { message } = await readFailure(response, i18n.t(($) => $.shared.services.reports.youHaveAlreadyReported), ['error']);
       throw new AlreadyReportedError(message);
     }
 
-    const body = await unwrap<{ data: FiledReport }>(response, 'Failed to send this report');
+    const body = await unwrap<{ data: FiledReport }>(response, i18n.t(($) => $.shared.services.reports.failedSendReport));
 
     return body.data;
   }
@@ -93,6 +94,7 @@ class ReportService {
   /** The open queue, one entry per reported target (staff only). */
   async fetchQueue(): Promise<ReportGroup[]> {
     const response = await fetch(`${this.apiUrl}/reports`, { headers: authHeaders() });
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the reports queue
     const body = await unwrap<{ data: ReportGroup[] }>(response, 'Failed to load the report queue');
 
     return body.data || [];
@@ -138,6 +140,7 @@ class ReportService {
 
     const body = await unwrap<{ data: { resolved: number; notified: number } }>(
       response,
+      // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the reports queue
       'Failed to resolve these reports',
     );
 

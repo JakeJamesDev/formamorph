@@ -6,7 +6,9 @@
 import { APP_VERSION } from '@/lib/version';
 import { isNewer, parseVersion, compareSemver } from '@/lib/updates/semver';
 import type { UpdateChannel } from '@/contexts/settingsDefaults';
+import { i18n } from '@/i18n/instance';
 
+// eslint-disable-next-line no-restricted-syntax -- a GitHub repository path
 const REPO = 'JakeJamesDev/formamorph';
 const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases`;
 const CACHE_KEY = 'FORMAMORPH_updateCache';
@@ -30,6 +32,7 @@ export interface GithubRelease {
 }
 
 /** The Android release asset. The name carries no version, so the GitHub "latest" redirect can point at it. */
+// eslint-disable-next-line no-restricted-syntax -- a release asset file name
 export const ANDROID_ASSET_NAME = 'Formamorph-android.apk';
 
 /** Where a release's Android files live. The Android plugin never reads GitHub, so it is handed both. */
@@ -98,7 +101,7 @@ function minorKey(tag: string): string {
  *  like the `## <minor>` group header above it), and category headers (`### Added`) are demoted to bold caption
  *  labels on their own line beneath it (indented via CSS). Pure. */
 function foldRelease(tag: string, body: string): string {
-  const text = (body || '_No release notes._').trim();
+  const text = (body || i18n.t(($) => $.shared.services.updates.noReleaseNotes)).trim();
   const demoted = text.replace(/^#{1,6}\s+(.+?)\s*$/gm, '**$1**'); // category headers → bold caption labels
   return `### ${tag}\n\n${demoted}`;
 }

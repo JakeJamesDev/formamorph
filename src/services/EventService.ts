@@ -1,6 +1,7 @@
 import AuthService from './AuthService';
 import { authHeaders, unwrap } from './authRequest';
 import type { ContestPlace, ServerEvent, ServerEventDraft } from '@/types';
+import { i18n } from '@/i18n/instance';
 
 /** One step of a podium as the write routes take it: which place, and which listing is on it. */
 export interface PodiumEntry {
@@ -23,7 +24,7 @@ class EventService {
   /** Every event currently running, of every type. Empty on a server that has no events layer. */
   async fetchActive(): Promise<ServerEvent[]> {
     const response = await fetch(`${this.apiUrl}/events/active`, { headers: authHeaders() });
-    const body = await unwrap<{ data: ServerEvent[] }>(response, 'Failed to load events');
+    const body = await unwrap<{ data: ServerEvent[] }>(response, i18n.t(($) => $.shared.services.events.failedLoadEvents));
     return body.data ?? [];
   }
 
@@ -39,14 +40,14 @@ class EventService {
    */
   async fetchList({ slim = false }: { slim?: boolean } = {}): Promise<ServerEvent[]> {
     const response = await fetch(`${this.apiUrl}/events${slim ? '?slim=1' : ''}`, { headers: authHeaders() });
-    const body = await unwrap<{ data: ServerEvent[] }>(response, 'Failed to load events');
+    const body = await unwrap<{ data: ServerEvent[] }>(response, i18n.t(($) => $.shared.services.events.failedLoadEvents));
     return body.data ?? [];
   }
 
   /** One event in full, prose included — what a slim row is read out to when a surface needs its text. */
   async fetchOne(id: string): Promise<ServerEvent> {
     const response = await fetch(`${this.apiUrl}/events/${id}`, { headers: authHeaders() });
-    return (await unwrap<{ data: ServerEvent }>(response, 'Failed to load the event')).data;
+    return (await unwrap<{ data: ServerEvent }>(response, i18n.t(($) => $.shared.services.events.failedLoadEvent))).data;
   }
 
   /**
@@ -60,6 +61,7 @@ class EventService {
       headers: authHeaders(true),
       body: JSON.stringify(draft),
     });
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the event form
     return (await unwrap<{ data: ServerEvent }>(response, 'Failed to create the event')).data;
   }
 
@@ -76,6 +78,7 @@ class EventService {
       headers: authHeaders(true),
       body: JSON.stringify(draft),
     });
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the event form
     return (await unwrap<{ data: ServerEvent }>(response, 'Failed to save the event')).data;
   }
 
@@ -85,6 +88,7 @@ class EventService {
       method: 'POST',
       headers: authHeaders(true),
     });
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the event form
     return (await unwrap<{ data: ServerEvent }>(response, 'Failed to cancel the event')).data;
   }
 
@@ -94,6 +98,7 @@ class EventService {
       method: 'DELETE',
       headers: authHeaders(true),
     });
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the event form
     await unwrap<{ success: boolean }>(response, 'Failed to delete the event');
   }
 
@@ -110,6 +115,7 @@ class EventService {
       headers: authHeaders(true),
       body: JSON.stringify({ placements }),
     });
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the event form
     return (await unwrap<{ data: ServerEvent }>(response, 'Failed to announce the results')).data;
   }
 
@@ -120,6 +126,7 @@ class EventService {
       headers: authHeaders(true),
       body: JSON.stringify({ placements }),
     });
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the event form
     return (await unwrap<{ data: ServerEvent }>(response, 'Failed to update the podium')).data;
   }
 }

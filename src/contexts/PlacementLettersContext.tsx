@@ -9,7 +9,7 @@ import { EMPTY_LETTERS, sameLetters, type PlacementLetters } from '@/lib/placeme
  */
 const PlacementLettersContext = createContext<PlacementLetters>(EMPTY_LETTERS);
 
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export const usePlacementLetters = (): PlacementLetters => useContext(PlacementLettersContext);
 
 /**
@@ -17,7 +17,7 @@ export const usePlacementLetters = (): PlacementLetters => useContext(PlacementL
  * walk runs on every keystroke, and the index's identity is what every chip vocabulary memoizes on. A
  * keystroke that adds no chip must not rebuild them all.
  */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export function useStablePlacementLetters(next: PlacementLetters): PlacementLetters {
   const ref = useRef(next);
   if (!sameLetters(ref.current, next)) ref.current = next;

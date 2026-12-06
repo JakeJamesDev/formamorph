@@ -3062,5 +3062,78 @@
     "newLayer": "New Layer",
     "supporterFallbackName": "Supporter Mascot",
     "numberedMascotName": "{{name}} {{n}}"
+  },
+  "statTemplates": {
+    "notJson": "That file isn’t valid JSON.",
+    "notAPack": "That file isn’t a Formamorph template pack.",
+    "noTemplates": "That pack contains no templates."
+  },
+  "accountDeletion": {
+    "canceledTitle": "Deletion Canceled",
+    "canceled": "Signing in canceled your account deletion.",
+    "unchanged": "Your account and everything in it are unchanged.",
+    "ok": "OK"
+  },
+  "ageGate": {
+    "updateToReview": "Update Formamorph to review the current adult-content warning.",
+    "serverNotReady": "The account server is not ready for this content warning. Try again later.",
+    "declineNote": "If you decline, you'll be signed out and asked again next time. Your library and your worlds stay as they are.",
+    "retry": "Retry",
+    "accept": "Accept"
+  },
+  "communityCounts": {
+    "newMessage": "You have a new message",
+    "unreadMessages_one": "You have {{count, number}} unread messages",
+    "unreadMessages_other": "You have {{count, number}} unread messages"
+  },
+  "dialogHost": {
+    "loggedOut": "Logged out"
+  },
+  "dictionaryStore": {
+    "defaultBookName": "Default"
+  },
+  "libraryStore": {
+    "defaultWorldsLoaded": "Loaded default worlds",
+    "someDefaultWorldsFailed": "Some default worlds failed to load: {{ids}}",
+    "defaultWorldsFailed": "Failed to load default worlds",
+    "defaultWorldsUpdated_one": "Updated {{count, number}} default world: {{names}}",
+    "defaultWorldsUpdated_other": "Updated {{count, number}} default worlds: {{names}}"
+  },
+  "privacyPolicy": {
+    "signedOut": "Signed out. Your account is unchanged — accept the policy next time to carry on.",
+    "accept": "Accept",
+    "signOut": "Sign Out",
+    "deleteAccount": "Delete My Account"
+  },
+  "worldEntry": {
+    "startFailed": "Couldn't start that world. Try again.",
+    "savedOpenFromLibrary": "Your world is saved. Open it from the library to play."
+  },
+  "updateChecker": {
+    "checkFailed": "Update check failed",
+    "downloadFailed": "Update download failed",
+    "installFailed": "Update install failed"
+  },
+  "gameLog": {
+    "enteredLocation": "Entered new location: {{name}}",
+    "loadStateFailed": "Failed to load game state",
+    "saveFailed": "Failed to save game",
+    "savedAs": "Game saved as \"{{name}}\"",
+    "removedOrphans_one": "Removed {{count, number}} item whose item, owner or location no longer exists",
+    "removedOrphans_other": "Removed {{count, number}} items whose item, owner or location no longer exists",
+    "noSaveData": "No save data found",
+    "defaultSaveName": "save",
+    "loadedFrom": "Game loaded from \"{{name}}\"",
+    "loadedFromUnnamed": "Game loaded from \"save\"",
+    "loadedWithErrors": "Game loaded from \"{{name}}\" (with conversion errors)",
+    "loadedWithErrorsUnnamed": "Game loaded from \"save\" (with conversion errors)",
+    "processingSave": "Processing save file...",
+    "converted": "Old save format converted to new format successfully",
+    "convertFailedToast": "Failed to convert old save format. Some features may not work correctly.",
+    "convertFailed": "Failed to convert old save format",
+    "loadFailed": "Failed to load game"
+  },
+  "corefContributions": {
+    "couldNotSendCorrection": "Could not send the correction"
   }
 }

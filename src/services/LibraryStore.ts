@@ -41,9 +41,11 @@ export function lockedRecordRow(record: StoredRecord<unknown>, lockedFormat: num
 
 /** A selected library record no longer exists by the time its full data is requested. */
 export class LibraryRecordNotFoundError extends Error {
+  override name = 'LibraryRecordNotFoundError';
+
   constructor(noun: string) {
+    // eslint-disable-next-line i18next/no-literal-string -- a developer error the caller catches by class
     super(`${noun} not found`);
-    this.name = 'LibraryRecordNotFoundError';
   }
 }
 
@@ -90,6 +92,7 @@ export class LibraryStore<T, M> {
     this.toMetadata = options.toMetadata;
     this.isValid = options.isValid ?? (() => true);
     this.stamp = options.stamp ?? ((data) => data);
+    // eslint-disable-next-line i18next/no-literal-string -- an IndexedDB key path
     this.connect = cachedConnection(this.dbName, 1, [{ name: this.storeName, keyPath: 'id' }]);
     // Warm the connection on construction so the first read isn't waiting on the open; every operation
     // opens it on demand, so this is an optimization rather than a precondition.
@@ -137,6 +140,7 @@ export class LibraryStore<T, M> {
   /** Load one record's full payload; rejects if missing or malformed. */
   async getData(id: string): Promise<T> {
     await this.ensureInitialized();
+    // eslint-disable-next-line i18next/no-literal-string -- a developer invariant
     if (!id) return Promise.reject(`${this.noun} ID is required`);
     const record = await this.withStore('readonly', (store) => promisifyRequest<StoredRecord<T> | undefined>(store.get(id)));
     if (!record?.data) throw new LibraryRecordNotFoundError(this.noun);

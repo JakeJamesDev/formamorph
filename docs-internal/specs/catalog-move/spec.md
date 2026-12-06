@@ -119,6 +119,27 @@ Rulings that stay from Translation Setup: the bundled guide and help topics, the
   - Ticket 20: the image format label, the byte format and the kept-images sentence, which reach finding sentences as values.
   - Ticket 21: the stat code timing labels and the weather labels, which the Test Bench rules index by key, so they stay indexable tables of getters; the rule and row text of a trait gate; the stat descriptor threshold texts; the pin row labels; the publish byte format; the script label; the copy name; the opening label; the placeholder label fallbacks.
   - The Test Bench worker holds its own copy of the English `shared`, `game` and `editor` text. A library module that the worker reaches reads the catalog there with no further work.
+- **Work that ticket 17 left for its owners.**
+  - Ticket 25: the Formaquestion intent ids (`Chat`, `Help`, `Code`, `World`, `Create`) are model values that AI Context and the Settings tools tab show as labels; give the screens catalog labels by id. Marks with no letters that join values in code (`{kind} › {name}`, `{worldKind} · {name}`, `{page} › {label}`); the AI Context lists show the raw kind id.
+  - Ticket 21: the script timing labels of the Insert menu and the publish limit refusal that the mascot size refusal joins in front.
+- **Rulings from ticket 22.**
+  - A service's client fallback sentence moves; the server's own sentences and codes stay for the server codes spec. A staff-only service joins the staff list with the per-file proof; a staff call in a mixed file takes the reasoned disable.
+  - What the account site's import trace reaches writes `shared`; other services, contexts and hooks write `game`.
+  - Default names at creation, never rewritten (Q8): the `Default` dictionary book, the `Custom` endpoint preset, and the Library record description of a bundled world (the app's sentence, with the world's name as a value).
+  - A game log line that a save stores is a whole sentence in the UI Language of that moment. A copy that a prompt reads stays fixed English.
+  - Font names, cache type labels, the AI Language default, image prompt and sampler defaults and Error Details field lines stay fixed English. Setting option labels are getters.
+  - A thrown message that a player reads moves; an invariant stays.
+- **Rulings from ticket 21.**
+  - The source that the stat code sandbox injects is code and is exempt by path. An error that the sandbox throws to a script stays fixed English; the host's sentence around it moves.
+  - A code template's code and comments stay English. Its name and description move, and a name that becomes a stored script's name comes from the catalog at insert (Q8).
+  - The help lines of the stat code surface move to `game`.
+  - A module that only builds prompt history joins the prompt copy list by path; its stopwords follow the story's language, not the UI Language.
+  - Sample input that is never stored is sample world content and stays English by path.
+  - **User ruling, an exception to Q7:** the code analysis findings and run errors have one copy. The editor shows them in the UI Language, and the help AI's `test_code` tool result always gets the English catalog text. Two tests guard it: the tool result under the test language is byte-equal to English, and a pinned hash fails when the English text of those keys changes, so an edit to the model's input is deliberate. A copy fix to those keys is a model-input change.
+  - **User ruling:** the words of a trait rule clause are a ticket of their own (26), which blocks ticket 25. Ticket 21 moves the frames around a rule and the list joins, and leaves the clause's words fixed English. Word-level keys are refused: they break the whole-sentence rule.
+  - A name that a world migration writes stays fixed English on the page and in a worker: a migration gives the same result in every UI Language. The JSON file worker gets no catalog; its fallback name and its one error stay English and go to ticket 25.
+  - The in-use delete confirm is a sentence grammar across seven files; it stays English in ticket 21 and is the second part of ticket 26.
+  - Ticket 21 raised the eager `game` text from 145 KB to 245 KB; about 360 keys are the stat code surface help, which only code editors read. Ticket 25 reports the eager size of each namespace and names what could move behind a gate; it does not move it without a ruling.
 - **Rulings from ticket 18.** The user picked the catalog in the Test Bench worker over findings that carry keys: the page sends the UI Language with each message, and the worker waits for the language and its text before it replies, so no reply holds raw keys. The seen record of findings stores its UI Language; after a switch the first pass gives each known finding its new wording with no "new" mark. Opening pick labels that the code editor and the Library reach write `game`; the Test Bench tab labels keep fixed English copies for the Formaquestion prompt, pinned by a test.
 - **Rulings from ticket 17.**
   - A file writes `help` only when an import trace proves that every path to it passes a gate that waits for `help`; this holds for a plain module also.

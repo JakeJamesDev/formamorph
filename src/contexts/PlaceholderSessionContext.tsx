@@ -210,7 +210,7 @@ export function PlaceholderSessionProvider({ children }: { children: ReactNode }
   );
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export function usePlaceholderSession(): PlaceholderSession {
   const ctx = useContext(PlaceholderSessionContext);
   if (!ctx) throw new Error('usePlaceholderSession must be used within a PlaceholderSessionProvider');

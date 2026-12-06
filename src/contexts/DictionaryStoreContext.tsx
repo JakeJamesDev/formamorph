@@ -3,9 +3,10 @@ import { createContext, useContext, useState, useCallback, useRef, type ReactNod
 import { markEdited } from '@/lib/linkedContent';
 import { followedLibraryId } from '@/lib/publishLinks';
 import type { Dictionary, DictionaryEntry } from '@/types';
+import { i18n } from '@/i18n/instance';
 
 /** A fresh, empty "Default" book — the ≥1-book invariant's seed. */
-const makeDefaultBook = (): Dictionary => ({ id: randomUUID(), name: 'Default', enabled: true, entries: [] });
+const makeDefaultBook = (): Dictionary => ({ id: randomUUID(), name: i18n.t(($) => $.game.dictionaryStore.defaultBookName), enabled: true, entries: [] });
 
 /**
  * The book/entry CRUD the dictionary editing widgets need, scoped to whatever collection of books is being
@@ -30,7 +31,7 @@ export interface DictionaryStore {
  * Local-state implementation of a `DictionaryStore`. The single source of the book/entry CRUD, reused by
  * `GameDataContext` (bound to the world's books) and the standalone dictionary editor (an isolated book).
  */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export function useDictionaryStoreState(initial: Dictionary[] = []): DictionaryStore {
   const [dictionaries, setDictionaries] = useState<Dictionary[]>(initial);
   // A ref, not state: read inside the edit callbacks and never rendered.
@@ -103,7 +104,7 @@ export function useDictionaryStoreState(initial: Dictionary[] = []): DictionaryS
 const DictionaryStoreContext = createContext<DictionaryStore | null>(null);
 
 /** Access the scoped dictionary store; throws if used outside a `DictionaryStoreProvider`. */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export const useDictionaryStore = (): DictionaryStore => {
   const store = useContext(DictionaryStoreContext);
   if (!store) throw new Error('useDictionaryStore must be used within a DictionaryStoreProvider');

@@ -148,3 +148,13 @@ One line per fault: `<ticket> · <key> · <sentence> · <fault>`
 - 18 · `editor:bench.rules.*` · messages mix sentences with and without a closing period.
 - 18 · `editor:bench.rules.aliasLowercaseNoTwin.message` · code upper-cases the alias's first letter, which is English casing.
 - 18 · `editor:bench.rules.*.summary_one` · `1 aliases …` · not a fault in English; a headline shows only for two or more.
+- 17 · `help:inGame.playersNeverSee`, `aiNeverReads` · `Players never see the {{field}}` · a step title placed as a noun after "the", in title case.
+- 17 · `help:settings.aiContext.switchOn`, `switchOff` · `{{label}} on` · a label joined to a fragment.
+- 17 · `help:settings.aiContext.labeled`, `noIntent`, `none`, `sent`, `noRanking` · `{{label}}:` · AI Context lines are label, colon and lowercase value fragments.
+- 17 · `help:mascotPublish.tooLarge` · `{{refusal}} Compress the layers, then publish again.` · a caller's sentence joined in front.
+- 17 · `help:settings.mascot.removeLayer`, `removeOverlay` · `Remove layer` · sentence case beside `Add Layer`.
+- 17 · `help:settings.mascot.locked.label` · `(Locked)` · code joins it after the name with a space.
+- 17 · `help:settings.mascot.deleteBody`, `prompts.resetBody`, `prompts.deleteBody` · straight double quotes around the name; `settings.wikiConfirm.description` uses curly quotes.
+- 17 · `help:settings.mascot.preview.info`, `settings.tools.unsupported` · `Mask's`, `won't` · straight apostrophe.
+- 17 · `help:settings.mascot.off` · the tab name `General` is written again inside the sentence and can drift from the tab's key.
+- 17 · `help:inGame.sampleHit` · `You ask about the {{keyword}}.` · the author's keyword after a fixed article.

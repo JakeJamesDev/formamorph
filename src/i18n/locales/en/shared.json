@@ -1302,5 +1302,151 @@
   },
   "hostedAi": {
     "unconfirmedReason": "We can't confirm your Patreon pledge right now. We'll get Formamorph AI working again as soon as we can."
+  },
+  "services": {
+    "ageGate": {
+      "failedCheckYourContentWarningAnswer": "Failed to check your content-warning answer",
+      "failedRecordYourAnswer": "Failed to record your answer"
+    },
+    "auth": {
+      "loginFailed": "Login failed",
+      "registrationFailed": "Registration failed",
+      "failedFetchUserProfile": "Failed to fetch user profile",
+      "failedChangePassword": "Failed to change password",
+      "failedRequestPasswordReset": "Failed to request a password reset",
+      "failedResetPassword": "Failed to reset the password",
+      "failedSaveEmailAddress": "Failed to save the email address",
+      "failedSendVerificationEmail": "Failed to send the verification email",
+      "couldNotReachServer": "Could not reach the server",
+      "verificationLinkCouldNotBeUsed": "That verification link could not be used",
+      "failedRequestDeletion": "Failed to request the deletion",
+      "failedSaveProfileImage": "Failed to save the profile image",
+      "failedRemoveProfileImage": "Failed to remove the profile image",
+      "passwordTooShort": "Use a password of at least 6 characters",
+      "enterValidEmail": "Enter a valid email address",
+      "notAuthenticated": "Not authenticated"
+    },
+    "events": {
+      "failedLoadEvents": "Failed to load events",
+      "failedLoadEvent": "Failed to load the event"
+    },
+    "feedback": {
+      "failedFile": "Failed to file this",
+      "failedLoadThese": "Failed to load these",
+      "failedLoadThis": "Failed to load this",
+      "failedSearchAccounts": "Failed to search accounts",
+      "failedSearchThreads": "Failed to search threads",
+      "failedResolveLinks": "Failed to resolve links",
+      "failedPostComment": "Failed to post the comment",
+      "failedSaveComment": "Failed to save the comment",
+      "failedDeleteComment": "Failed to delete the comment",
+      "failedUpdateAnswer": "Failed to update the answer",
+      "failedRecordYourVote": "Failed to record your vote",
+      "failedSaveChanges": "Failed to save the changes",
+      "failedReadFeedbackCount": "Failed to read the feedback count"
+    },
+    "messages": {
+      "failedLoadMessages": "Failed to load messages",
+      "failedLoadUnreadCount": "Failed to load unread count",
+      "failedMarkMessageRead": "Failed to mark the message read",
+      "failedDismissMessage": "Failed to dismiss the message"
+    },
+    "patreon": {
+      "couldNotStartLinkTryAgain": "Could not start the link. Try again in a moment.",
+      "couldNotReadYourPatreonStatus": "Could not read your Patreon status.",
+      "couldNotFinishLinkTryAgain": "Could not finish the link. Try again in a moment.",
+      "couldNotSaveFlairSetting": "Could not save the flair setting.",
+      "couldNotUnlinkPatreon": "Could not unlink Patreon.",
+      "couldNotLoadListOfSupporters": "Could not load the list of supporters.",
+      "notAuthenticated": "Not authenticated"
+    },
+    "policy": {
+      "failedLoadPolicies": "Failed to load policies",
+      "failedRecordYourAcceptance": "Failed to record your acceptance",
+      "failedRecordYourAnswer": "Failed to record your answer",
+      "failedLoadPrivacyPolicy": "Failed to load the privacy policy",
+      "failedCheckTags": "Failed to check tags"
+    },
+    "reports": {
+      "youHaveAlreadyReported": "You have already reported this.",
+      "failedSendReport": "Failed to send this report"
+    },
+    "users": {
+      "failedLoadProfile": "Failed to load this profile",
+      "failedLoadTheirCreations": "Failed to load their creations",
+      "failedFollowThem": "Failed to follow them",
+      "failedUnfollowThem": "Failed to unfollow them",
+      "failedLoadWhoYouFollow": "Failed to load who you follow",
+      "failedLoadYourNotifications": "Failed to load your notifications"
+    },
+    "worlds": {
+      "failedFetchWorlds": "Failed to fetch worlds",
+      "authenticationRequired": "Authentication required",
+      "failedChange": "Failed to change that",
+      "failedClaimLikes": "Failed to claim those likes",
+      "failedFetchComments": "Failed to fetch comments",
+      "failedPostComment": "Failed to post comment",
+      "failedSaveComment": "Failed to save the comment",
+      "failedDeleteComment": "Failed to delete the comment",
+      "failedAddEntry": "Failed to add the entry",
+      "failedSaveEntry": "Failed to save the entry",
+      "failedDeleteEntry": "Failed to delete the entry",
+      "failedFetchUserWorlds": "Failed to fetch user worlds",
+      "failedPublish": "Failed to publish",
+      "failedWithdrawEntry": "Failed to withdraw the entry",
+      "invalidWorldDataMissingFields": "Invalid world data: missing required fields",
+      "defaultWorldDescription": "Default {{name}} world",
+      "libraryBlocked": "Your world library is waiting to update. Close other Formamorph tabs to finish.",
+      "signInToComment": "You must be logged in to comment",
+      "signInToEditChangelog": "You must be logged in to edit a changelog",
+      "signInToPublish": "You must be logged in to publish",
+      "signInToWithdraw": "You must be logged in to withdraw an entry",
+      "saveAddonDecisionFailed": "Failed to save this decision"
+    },
+    "hostedState": {
+      "couldNotReadAllowance": "Couldn’t read your Formamorph AI allowance."
+    },
+    "updates": {
+      "noReleaseNotes": "_No release notes._"
+    },
+    "models": {
+      "portraitRenderedNoImage": "The portrait of {{name}} rendered no image."
+    },
+    "reviews": {
+      "discardUpdateFailed": "Failed to discard the update"
+    }
+  },
+  "settingsStore": {
+    "customPresetName": "Custom",
+    "unnamedPreset": "Preset",
+    "defaultImagePreset": "Default"
+  },
+  "settingsOptions": {
+    "overflow": {
+      "truncateMiddle": "Truncate Middle",
+      "rollingWindow": "Rolling Window",
+      "stopAtLimit": "Stop at Limit"
+    },
+    "continueChoice": {
+      "off": "Off",
+      "on": "On",
+      "always": "Always"
+    },
+    "narrationLayout": {
+      "pages": "Pages",
+      "chat": "Chat"
+    },
+    "themeColor": {
+      "graphite": "Graphite (default)",
+      "purple": "Purple",
+      "blue": "Blue",
+      "rose": "Rose",
+      "bubblegum": "Bubble Gum",
+      "forest": "Forest",
+      "monochrome": "Monochrome",
+      "highcontrast": "High Contrast"
+    },
+    "fontSystem": "System (default)",
+    "narrationFontGlobal": "Use Global"
   }
 }

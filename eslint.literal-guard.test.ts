@@ -51,6 +51,8 @@ describe('the literal guard in a covered file', () => {
     ['a sentence that opens with HTTP', `export const a = 'HTTP is down for now';\n`],
     ['a word after an escape', `export const a = (x: string) => \`\${x}\\nSaved to disk\`;\n`],
     ['a sentence that opens with a storage key prefix', `export const a = 'FORMAMORPH_ keys hold your saves';\n`],
+    ['a markdown sentence in underscores', `export const a = '_No release notes._';\n`],
+    ['a value set on a map named like a request', `export const a = (cache: Map<string, string>) => cache.set('note', 'Saved to disk');\n`],
   ])('fails on %s', (_form, code) => {
     expect(lint(code, PILOT)).toContain(GUARD);
   });
@@ -93,7 +95,9 @@ describe('the literal guard in a covered file', () => {
     ['a DOMException', `export const a = () => new DOMException('Aborted', 'AbortError');\n`],
     ['a data URL head', `export const a = (b: string) => \`data:image/png;base64,\${b}\`;\n`],
     ['an HTTP status', `export const a = (s: number) => \`HTTP \${s}\`;\n`],
-    ['escapes in a template', `export const a = (x: string, y: string) => [\`\${x}\\n\${y}\`, \`\${x}\\u0000\${y}\`];\n`],
+    ['a prefixed storage key', `declare const APP_ID: string;\nexport const a = [\`\${APP_ID}_revealFade\`, \`\${APP_ID}_genTopP\`];\n`],
+    ['query parameters', `export const a = (params: URLSearchParams, query: URLSearchParams, u: URL) => [params.set('state', 'pending'), query.set('search', 'x'), u.searchParams.set('sort', 'newest')];\n`],
+    ['escapes in a template',`export const a = (x: string, y: string) => [\`\${x}\\n\${y}\`, \`\${x}\\u0000\${y}\`];\n`],
   ])('passes %s', (_form, code) => {
     expect(lint(code, PILOT)).toEqual([]);
   });
@@ -188,7 +192,7 @@ describe('the literal guard outside the covered files', () => {
   const code = `// eslint-disable-next-line no-console\nexport const message = 'Your saves are here.';\n`;
 
   it.each([
-    ['a file on an off line', 'src/App.tsx'],
+    ['a file on an off line', 'site/main.tsx'],
     ['a file in no line', 'src/i18n/app.ts'],
     ['a test of a covered file', 'src/components/modals/LoadGameDialog.test.tsx'],
   ])('passes %s', (_name, file) => {

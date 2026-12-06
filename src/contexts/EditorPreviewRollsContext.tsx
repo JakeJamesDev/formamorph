@@ -76,6 +76,7 @@ function usePreviewRollStore(): EditorPreviewRolls {
       // A roll whose value the author has since removed is dropped before it is read, so a Preview never
       // shows a value the placeholder no longer holds.
       const rolls: PlaceholderRolls = {};
+      // eslint-disable-next-line i18next/no-literal-string -- roll scope ids
       for (const scope of ['world', 'unique'] as const) {
         const ids = valueIds.current[scope] ?? {};
         const texts: Record<string, string> = (rolls[scope] = {});
@@ -94,6 +95,7 @@ function usePreviewRollStore(): EditorPreviewRolls {
       // A stop this reader cannot see — a pin whose source it was not handed — is skipped, not dropped, so
       // a reader with the whole world still shows it.
       const chosen: ChosenTexts = {};
+      // eslint-disable-next-line i18next/no-literal-string -- roll scope ids
       for (const scope of ['world', 'unique'] as const) {
         for (const [key, stopKey] of Object.entries(chosenStops.current[scope] ?? {})) {
           const owner = ownerOf(scope, key);
@@ -157,7 +159,7 @@ export function EditorPreviewRollsProvider({ children }: { children: ReactNode }
 
 /** The shared store, or a store of this field's own where no editor provides one. The private store is
  *  built either way — hooks cannot be skipped — and costs a ref and an unused state slot. */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export function useEditorPreviewRolls(): EditorPreviewRolls {
   const shared = useContext(EditorPreviewRollsContext);
   const own = usePreviewRollStore();

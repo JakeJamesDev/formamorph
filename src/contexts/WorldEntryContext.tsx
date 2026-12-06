@@ -22,8 +22,10 @@ import { useReadmeVisibility } from '@/lib/useReadmeVisibility';
 import { useStableCallback } from '@/lib/useStableCallback';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { APP_VERSION } from '@/lib/version';
+import { i18n } from '@/i18n/instance';
 
 /** What `WorldStorageService.getWorldData` rejects with for an id it holds no record of. */
+// eslint-disable-next-line no-restricted-syntax -- the rejection value WorldStorageService sends for a missing world
 const WORLD_NOT_FOUND = 'World not found';
 
 /** The selected world and the way into it, owned above every view. */
@@ -187,7 +189,7 @@ export function WorldEntryProvider({ onStartGame: startGame, gameShowing = false
       setEntryAfterSelect({ worldId, quick: true });
     } catch (error) {
       console.error('Could not start the world:', error);
-      toastError(error, { headline: "Couldn't start that world. Try again." });
+      toastError(error, { headline: i18n.t(($) => $.game.worldEntry.startFailed) });
     }
   });
 
@@ -222,7 +224,7 @@ export function WorldEntryProvider({ onStartGame: startGame, gameShowing = false
     const list = await refreshWorlds();
     if (!mountedRef.current) return;
     if (!list.some((w) => w.id === worldId)) {
-      toast.error('Your world is saved. Open it from the library to play.');
+      toast.error(i18n.t(($) => $.game.worldEntry.savedOpenFromLibrary));
       return;
     }
     resync(list, worldId);
@@ -249,7 +251,7 @@ function useWorldEntryInternals() {
   return entry;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export function useWorldEntry(): WorldEntry {
   return useWorldEntryInternals();
 }

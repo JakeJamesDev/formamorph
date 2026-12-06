@@ -12,6 +12,7 @@ import { DeleteAccountDialog } from '@/components/menu/DeleteAccountDialog';
 import { useDevRoute } from '@/lib/devRouter';
 import { clearDeletionCancellation, hasDeletionCancellation } from '@/lib/deletionCancellation';
 import AuthService from '@/services/AuthService';
+import { useTranslation } from 'react-i18next';
 
 interface AccountDeletionValue {
   /** Open the deletion flow. Raised from the profile dialog and from the Privacy Policy prompt. */
@@ -35,6 +36,7 @@ const AccountDeletionContext = createContext<AccountDeletionValue | null>(null);
  * server says so in the login reply.
  */
 export function AccountDeletionProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation('game');
   const [flowOpen, setFlowOpen] = useState(false);
   const [cancelledOpen, setCancelledOpen] = useState(hasDeletionCancellation);
   // Lent by whoever owns the Feedback dialog, which is mounted far below this. Held in state rather
@@ -88,16 +90,16 @@ export function AccountDeletionProvider({ children }: { children: ReactNode }) {
       <Dialog open={cancelledOpen} onOpenChange={setCancelledOpen}>
         <DialogContent surface="deletionCancelled" className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Deletion Canceled</DialogTitle>
-            <DialogDescription>Signing in canceled your account deletion.</DialogDescription>
+            <DialogTitle>{t(($) => $.game.accountDeletion.canceledTitle)}</DialogTitle>
+            <DialogDescription>{t(($) => $.game.accountDeletion.canceled)}</DialogDescription>
           </DialogHeader>
 
           <p className="text-label text-muted-foreground">
-            Your account and everything in it are unchanged.
+            {t(($) => $.game.accountDeletion.unchanged)}
           </p>
 
           <DialogFooter>
-            <Button onClick={() => setCancelledOpen(false)}>OK</Button>
+            <Button onClick={() => setCancelledOpen(false)}>{t(($) => $.game.accountDeletion.ok)}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -111,7 +113,7 @@ export function AccountDeletionProvider({ children }: { children: ReactNode }) {
  * Throws without a provider above rather than answering with a flow that opens nothing: a Delete
  * button that silently does nothing is worse than a screen that fails loudly in development.
  */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export function useAccountDeletion(): AccountDeletionValue {
   const value = useContext(AccountDeletionContext);
   if (!value) throw new Error('useAccountDeletion must be used within an AccountDeletionProvider');

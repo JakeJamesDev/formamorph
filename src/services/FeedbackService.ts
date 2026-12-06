@@ -5,6 +5,7 @@ import type {
   FeedbackCategory, FeedbackComment, FeedbackDetail, FeedbackDraft, FeedbackLinkTarget, FeedbackStatus, FeedbackThread,
   FeedbackThreadSuggestion, FeedbackType, FeedbackUserSuggestion,
 } from '@/types';
+import { i18n } from '@/i18n/instance';
 
 /** A page of threads, with the match count before paging so a pager can be drawn. */
 export interface FeedbackPage {
@@ -40,7 +41,7 @@ class FeedbackService {
       }),
     });
 
-    const body = await unwrap<{ data: FeedbackThread }>(response, 'Failed to file this');
+    const body = await unwrap<{ data: FeedbackThread }>(response, i18n.t(($) => $.shared.services.feedback.failedFile));
     return body.data;
   }
 
@@ -70,7 +71,7 @@ class FeedbackService {
     if (sort) query.set('sort', sort);
 
     const response = await fetch(`${this.apiUrl}/feedback?${query}`, { headers: authHeaders() });
-    const body = await unwrap<{ data: FeedbackThread[]; total: number }>(response, 'Failed to load these');
+    const body = await unwrap<{ data: FeedbackThread[]; total: number }>(response, i18n.t(($) => $.shared.services.feedback.failedLoadThese));
 
     return { threads: body.data, total: body.total };
   }
@@ -78,7 +79,7 @@ class FeedbackService {
   /** One thread with its comments. Reading marks it seen for anyone it badges. */
   async fetchThread(id: string): Promise<FeedbackDetail> {
     const response = await fetch(`${this.apiUrl}/feedback/${id}`, { headers: authHeaders() });
-    const body = await unwrap<{ data: FeedbackThread; comments: FeedbackComment[] }>(response, 'Failed to load this');
+    const body = await unwrap<{ data: FeedbackThread; comments: FeedbackComment[] }>(response, i18n.t(($) => $.shared.services.feedback.failedLoadThis));
 
     return { thread: body.data, comments: body.comments };
   }
@@ -91,7 +92,7 @@ class FeedbackService {
     const params = new URLSearchParams({ q: query });
     if (thread) params.set('thread', thread);
     const response = await fetch(`${this.apiUrl}/feedback/search/users?${params}`, { headers: authHeaders(), signal });
-    const body = await unwrap<{ data: FeedbackUserSuggestion[] }>(response, 'Failed to search accounts');
+    const body = await unwrap<{ data: FeedbackUserSuggestion[] }>(response, i18n.t(($) => $.shared.services.feedback.failedSearchAccounts));
     return body.data;
   }
 
@@ -102,7 +103,7 @@ class FeedbackService {
     const params = new URLSearchParams({ q: query });
     if (types?.length) params.set('types', types.join(','));
     const response = await fetch(`${this.apiUrl}/feedback/search/threads?${params}`, { headers: authHeaders(), signal });
-    const body = await unwrap<{ data: FeedbackThreadSuggestion[] }>(response, 'Failed to search threads');
+    const body = await unwrap<{ data: FeedbackThreadSuggestion[] }>(response, i18n.t(($) => $.shared.services.feedback.failedSearchThreads));
     return body.data;
   }
 
@@ -114,7 +115,7 @@ class FeedbackService {
       body: JSON.stringify({ text }),
       signal,
     });
-    const body = await unwrap<{ data: { targets: FeedbackLinkTarget[] } }>(response, 'Failed to resolve links');
+    const body = await unwrap<{ data: { targets: FeedbackLinkTarget[] } }>(response, i18n.t(($) => $.shared.services.feedback.failedResolveLinks));
     return body.data.targets;
   }
 
@@ -126,7 +127,7 @@ class FeedbackService {
       body: JSON.stringify({ body }),
     });
 
-    const payload = await unwrap<{ data: FeedbackComment }>(response, 'Failed to post the comment');
+    const payload = await unwrap<{ data: FeedbackComment }>(response, i18n.t(($) => $.shared.services.feedback.failedPostComment));
     return payload.data;
   }
 
@@ -138,7 +139,7 @@ class FeedbackService {
       body: JSON.stringify({ body }),
     });
 
-    const payload = await unwrap<{ data: FeedbackComment }>(response, 'Failed to save the comment');
+    const payload = await unwrap<{ data: FeedbackComment }>(response, i18n.t(($) => $.shared.services.feedback.failedSaveComment));
     return payload.data;
   }
 
@@ -149,7 +150,7 @@ class FeedbackService {
       headers: authHeaders(),
     });
 
-    await unwrap(response, 'Failed to delete the comment');
+    await unwrap(response, i18n.t(($) => $.shared.services.feedback.failedDeleteComment));
   }
 
   /** Mark a reply as the answer to a question, or clear it with null. The asker and staff only. */
@@ -160,7 +161,7 @@ class FeedbackService {
       body: JSON.stringify({ commentId }),
     });
 
-    const body = await unwrap<{ data: FeedbackThread }>(response, 'Failed to update the answer');
+    const body = await unwrap<{ data: FeedbackThread }>(response, i18n.t(($) => $.shared.services.feedback.failedUpdateAnswer));
     return body.data;
   }
 
@@ -172,7 +173,7 @@ class FeedbackService {
       body: JSON.stringify({ voted }),
     });
 
-    const body = await unwrap<{ data: FeedbackThread }>(response, 'Failed to record your vote');
+    const body = await unwrap<{ data: FeedbackThread }>(response, i18n.t(($) => $.shared.services.feedback.failedRecordYourVote));
     return body.data;
   }
 
@@ -198,7 +199,7 @@ class FeedbackService {
       body: JSON.stringify(fields),
     });
 
-    const body = await unwrap<{ data: FeedbackThread }>(response, 'Failed to save the changes');
+    const body = await unwrap<{ data: FeedbackThread }>(response, i18n.t(($) => $.shared.services.feedback.failedSaveChanges));
     return body.data;
   }
 
@@ -210,6 +211,7 @@ class FeedbackService {
       body: JSON.stringify({ status }),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the triage controls
     const body = await unwrap<{ data: FeedbackThread }>(response, 'Failed to update the status');
     return body.data;
   }
@@ -222,6 +224,7 @@ class FeedbackService {
       body: JSON.stringify({ locked }),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the triage controls
     const body = await unwrap<{ data: FeedbackThread }>(response, 'Failed to lock the thread');
     return body.data;
   }
@@ -233,13 +236,14 @@ class FeedbackService {
       headers: authHeaders(),
     });
 
+    // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): the triage controls
     await unwrap(response, 'Failed to delete this');
   }
 
   /** How many of the caller's threads have something new in them, both branches together. */
   async fetchUnreadCount(): Promise<number> {
     const response = await fetch(`${this.apiUrl}/feedback/unread-count`, { headers: authHeaders() });
-    const body = await unwrap<{ unread: number }>(response, 'Failed to read the feedback count');
+    const body = await unwrap<{ unread: number }>(response, i18n.t(($) => $.shared.services.feedback.failedReadFeedbackCount));
 
     return body.unread || 0;
   }

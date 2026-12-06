@@ -24,6 +24,7 @@ interface KnownCode {
 
 /** An entry whose sentence needs `count` only. */
 const counted = (sentence: (count: number) => string): KnownCode => ({
+  // eslint-disable-next-line i18next/no-literal-string -- the names of server params
   needs: ['count'],
   // `needs` guarantees a finite number before the sentence runs.
   sentence: (values) => sentence(values.count as number),
@@ -36,6 +37,7 @@ const fixed = (sentence: () => string): KnownCode => ({ needs: [], sentence });
 const valued = (needs: readonly string[], sentence: (values: ErrorValues) => string): KnownCode => ({ needs, sentence });
 
 // One static selector per code: the test selector finds a key's sources by its written name.
+/* eslint-disable no-restricted-syntax -- server codes and the names of their params */
 const KNOWN_CODES = new Map<string, KnownCode>([
   ['NEW_PASSWORD_TOO_SHORT', counted((count) => i18n.t(($) => $.errors.NEW_PASSWORD_TOO_SHORT, { count }))],
   ['PASSWORD_TOO_SHORT', counted((count) => i18n.t(($) => $.errors.PASSWORD_TOO_SHORT, { count }))],
@@ -83,6 +85,7 @@ const KNOWN_CODES = new Map<string, KnownCode>([
   ['BLOCK_ACCOUNT_UNKNOWN', fixed(() => i18n.t(($) => $.errors.BLOCK_ACCOUNT_UNKNOWN))],
   ['CREDIT_CHOICE_INVALID', fixed(() => i18n.t(($) => $.errors.CREDIT_CHOICE_INVALID))],
 ]);
+/* eslint-enable no-restricted-syntax */
 
 const isValue = (name: string, value: unknown): value is string | number =>
   name === 'count'
@@ -108,6 +111,7 @@ function translatedReason(code: unknown, params: unknown): string | undefined {
 /** The body fields a call site reads its message from, in order. */
 export type ReasonFields = readonly ('error' | 'message')[];
 
+// eslint-disable-next-line no-restricted-syntax -- body field names
 const ERROR_FIRST: ReasonFields = ['error', 'message'];
 
 interface Failure {
@@ -137,10 +141,12 @@ function parseErrorBody(text: string): ErrorBody {
 /** Details for a failed response: the redacted route, the status and the body as sent. Headers never enter. */
 function responseDetails(response: Response, text: string): string {
   return [
+    /* eslint-disable i18next/no-literal-string -- Error Details field lines stay English: staff read them */
     `Route: ${response.url ? redactUrl(response.url) : 'unknown'}`,
     `Status: ${[response.status, response.statusText].filter(Boolean).join(' ')}`,
     '',
     'Response:',
+    /* eslint-enable i18next/no-literal-string */
     describeResponseBody(text),
   ].join('\n');
 }

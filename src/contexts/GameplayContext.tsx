@@ -109,6 +109,15 @@ import type {
 import { remapChosenVrm } from '../lib/legacyVrm';
 import { readOpeningKey, type OpeningKey } from '../lib/drawnOpening';
 import WorldStorageService from '../services/WorldStorageService';
+import { i18n } from '@/i18n/instance';
+
+/** The log line of a loaded save; a save with no name has sentences of its own. */
+function loadedLine(name: string | undefined, withErrors: boolean): string {
+  if (name == null) {
+    return withErrors ? i18n.t(($) => $.game.gameLog.loadedWithErrorsUnnamed) : i18n.t(($) => $.game.gameLog.loadedFromUnnamed);
+  }
+  return withErrors ? i18n.t(($) => $.game.gameLog.loadedWithErrors, { name }) : i18n.t(($) => $.game.gameLog.loadedFrom, { name });
+}
 
 const historyFree = (snapshot: ActionSnapshot): ActionSnapshot => ({ ...snapshot, state: stripSnapshotHistory(snapshot.state) });
 
@@ -345,6 +354,7 @@ function useProvideGameplay() {
   weatherRef.current = weather;
   useEffect(() => {
     if (!import.meta.env.DEV) return;
+    // eslint-disable-next-line i18next/no-literal-string -- a dev hook name
     return registerDevHook('weather', (next?: WeatherKind) => {
       if (next !== undefined && isWeatherKind(next)) setWeather(next);
       return next ?? weatherRef.current;
@@ -393,6 +403,7 @@ function useProvideGameplay() {
   // After `globalStats` in hook order, so a regen `add` reads the changes the stats updater just filled.
   const statDeltas = useStatDeltas(entityStatChanges);
   const clearStatDeltas = statDeltas.clear;
+  // eslint-disable-next-line i18next/no-literal-string -- a tab id
   const [activeTab, setActiveTab] = useState("stats");
   // The entity the entity view and the stat panel both show: an id, null for (None), undefined before any
   // pick. Runtime-only, like the gallery position. An id that matches no entity reads as no pick.
@@ -459,7 +470,7 @@ function useProvideGameplay() {
 
   const changeLocation = useCallback((newLocation: GameLocation) => {
     setCurrentLocation(newLocation);
-    addLogEntry(`Entered new location: ${newLocation.name}`);
+    addLogEntry(i18n.t(($) => $.game.gameLog.enteredLocation, { name: newLocation.name }));
   }, [addLogEntry]);
 
   // Note: flattenNestedGameStates has been moved to a web worker to prevent UI freezing
@@ -617,8 +628,9 @@ function useProvideGameplay() {
       return true;
     } catch (error) {
       console.error('Error loading game state:', error);
-      toastError(error, { headline: 'Failed to load game state' });
-      addSystemLogEntry('Failed to load game state');
+      const loadStateFailed = i18n.t(($) => $.game.gameLog.loadStateFailed);
+      toastError(error, { headline: loadStateFailed });
+      addSystemLogEntry(loadStateFailed);
       return false;
     }
   }, [addSystemLogEntry, resetEntityStats, clearStatDeltas, setEntityPositions, setUniqueStates, setGenericStates]);
@@ -642,8 +654,9 @@ function useProvideGameplay() {
     const failed = (error: unknown): SaveWriteResult => {
       console.error('Error saving game:', error);
       if (!isAutosave) {
-        toastError(error, { headline: 'Failed to save game' });
-        addSystemLogEntry('Failed to save game');
+        const saveFailed = i18n.t(($) => $.game.gameLog.saveFailed);
+        toastError(error, { headline: saveFailed });
+        addSystemLogEntry(saveFailed);
       }
       return { ok: false, error };
     };
@@ -696,7 +709,7 @@ function useProvideGameplay() {
         // Autosave is silent and doesn't become the "current slot": no prefill name, no log line, no toast.
         if (!isAutosave) {
           setLastSaveName(saveName);
-          addSystemLogEntry(`Game saved as "${saveName}"`);
+          addSystemLogEntry(i18n.t(($) => $.game.gameLog.savedAs, { name: saveName }));
         }
         return { ok: true };
       } catch (error) {
@@ -753,6 +766,7 @@ function useProvideGameplay() {
       const entityIds = worldEntities ? heldEntityIds(worldEntities.map((e) => e.id), raw, persona) : null;
       const player = { ...(persona && { persona }), ...(worldEntities && { entities: worldEntities }) };
       const converted = items ? convertTimedRows(raw, { items, effects, ...player }, (id) => !entityIds || entityIds.has(id)) : { state: raw, dropped: [] };
+      // eslint-disable-next-line i18next/no-literal-string -- an orphan id
       for (const key of converted.dropped) orphanIds.add(`timed:${key}`);
       const state = converted.state;
       if (!items || !worldEntities || !entityIds || (!state.itemInstances?.length && !state.modifiers)) return state;
@@ -778,8 +792,7 @@ function useProvideGameplay() {
     /** One log line for every orphan the load dropped, across the state and its history. */
     const logOrphans = () => {
       if (!orphanIds.size) return;
-      const n = orphanIds.size;
-      addSystemLogEntry(`Removed ${n} ${n === 1 ? 'item' : 'items'} whose item, owner or location no longer exists`);
+      addSystemLogEntry(i18n.t(($) => $.game.gameLog.removedOrphans, { count: orphanIds.size }));
     };
     /** The state with its chosen Avatar remapped against the world's Avatar store. */
     const withChosenVrmRemapped = (raw: GameState) => (raw.characterData
@@ -831,7 +844,7 @@ function useProvideGameplay() {
       const savedData = await getSaveRecord(saveId) as SaveObject | null;
 
       if (!savedData) {
-        addSystemLogEntry('No save data found');
+        addSystemLogEntry(i18n.t(($) => $.game.gameLog.noSaveData));
         return false;
       }
       const locked = lockedFormat('save', savedData);
@@ -839,7 +852,8 @@ function useProvideGameplay() {
         offerContentUpdate('save', locked);
         return false;
       }
-      const saveName = (savedData as SaveRecord).name ?? 'save';
+      const recordName = (savedData as SaveRecord).name;
+      const saveName = recordName ?? i18n.t(($) => $.game.gameLog.defaultSaveName);
       // Loading the autosave leaves the Save box empty (it's a system slot you can't manually overwrite).
       setLastSaveName((savedData as SaveRecord).isAutosave ? '' : saveName);
 
@@ -893,7 +907,7 @@ function useProvideGameplay() {
           setDrawnOpening(readOpeningKey(migrated.drawnOpening));
           setPendingAttachments([]);
           setActionList(mapLiveSnapshots(restoreLive(migrated.actionList, isActionSnapshot), loadedSnapshot));
-          addSystemLogEntry(`Game loaded from "${saveName}"`);
+          addSystemLogEntry(loadedLine(recordName, false));
           logOrphans();
           setSaveLoads((n) => n + 1);
         }
@@ -903,7 +917,7 @@ function useProvideGameplay() {
       else {
         try {
           // Show a loading toast for large save files
-          const loadingToastId = toast.info('Processing save file...', {
+          const loadingToastId = toast.info(i18n.t(($) => $.game.gameLog.processingSave), {
             position: "top-right",
             autoClose: false,
             hideProgressBar: false,
@@ -926,7 +940,7 @@ function useProvideGameplay() {
             setGameStates(flattenedStates.map((s) => backfilled(migrateLegacySaveState(s))));
 
             // Show toast message for successful conversion
-            toast.success('Old save format converted to new format successfully', {
+            toast.success(i18n.t(($) => $.game.gameLog.converted), {
               position: "top-right",
               autoClose: 3000,
               hideProgressBar: false,
@@ -935,7 +949,7 @@ function useProvideGameplay() {
               draggable: true
             });
 
-            addSystemLogEntry('Old save format converted to new format successfully');
+            addSystemLogEntry(i18n.t(($) => $.game.gameLog.converted));
           }
 
           const success = loadGameState(backfilled(migrateLegacySaveState(convertedData)), locations);
@@ -951,37 +965,39 @@ function useProvideGameplay() {
             setDrawnOpening(null);
             setPendingAttachments([]);
             setActionList([]);
-            addSystemLogEntry(`Game loaded from "${saveName}"`);
+            addSystemLogEntry(loadedLine(recordName, false));
             logOrphans();
             setSaveLoads((n) => n + 1);
           }
           return success;
         } catch (error) {
           console.error('Error converting old save format:', error);
-          toastError(error, { headline: 'Failed to convert old save format. Some features may not work correctly.' });
+          toastError(error, { headline: i18n.t(($) => $.game.gameLog.convertFailedToast) });
 
-          addSystemLogEntry('Failed to convert old save format');
+          addSystemLogEntry(i18n.t(($) => $.game.gameLog.convertFailed));
 
           // Try to load the save anyway (legacy shape, best-effort)
           try {
             const success = loadGameState(withChosenVrmRemapped(migrateSnapshotAiMax(migrateSnapshotTraitRows(migrateGlobalFields(savedData as unknown as GameState)))), locations);
             if (success) {
-              addSystemLogEntry(`Game loaded from "${saveName}" (with conversion errors)`);
+              addSystemLogEntry(loadedLine(recordName, true));
               setSaveLoads((n) => n + 1);
             }
             return success;
           } catch (loadError) {
             console.error('Error loading game after conversion failure:', loadError);
-            toastError(loadError, { headline: 'Failed to load game' });
-            addSystemLogEntry('Failed to load game');
+            const loadFailed = i18n.t(($) => $.game.gameLog.loadFailed);
+            toastError(loadError, { headline: loadFailed });
+            addSystemLogEntry(loadFailed);
             return false;
           }
         }
       }
     } catch (error) {
       console.error('Error loading game:', error);
-      toastError(error, { headline: 'Failed to load game' });
-      addSystemLogEntry('Failed to load game');
+      const loadFailed = i18n.t(($) => $.game.gameLog.loadFailed);
+      toastError(error, { headline: loadFailed });
+      addSystemLogEntry(loadFailed);
       return false;
     }
   }, [loadGameState, addSystemLogEntry, setPlaceholderRolls, worldStatGroups, setCarriedSupporterCopy]);
@@ -1353,7 +1369,7 @@ const GameplayContext = createContext<GameplayContextValue | null>(null);
 /** Access the live playthrough state — character, stats, traits, log, location, message history, choices,
  *  TTS playback, edit/wait flags — plus save/load and state-snapshot callbacks. Throws if called outside
  *  a `GameplayProvider`. */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export const useGameplay = () => {
   const context = useContext(GameplayContext);
   if (!context) {
@@ -1363,7 +1379,7 @@ export const useGameplay = () => {
 };
 
 /** The live playthrough state, or null outside a `GameplayProvider`, such as in the World Editor. */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export const useGameplayOptional = () => useContext(GameplayContext);
 
 /** Provides the live gameplay state (see `useGameplay`); terminates the save-conversion worker on unmount. */

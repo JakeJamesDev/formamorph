@@ -9,6 +9,7 @@ import { backStops, type BackStop } from './useBackStop';
  * selects and popovers all sit inside the popper wrapper, which only exists while one is open.
  */
 const OPEN_LAYER_SELECTOR =
+  // eslint-disable-next-line no-restricted-syntax -- a DOM selector
   '[role="dialog"][data-state="open"],[role="alertdialog"][data-state="open"],[data-radix-popper-content-wrapper]';
 
 /**

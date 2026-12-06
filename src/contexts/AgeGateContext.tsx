@@ -15,6 +15,8 @@ import {
   completeAgeGateAuthentication,
 } from '@/lib/ageGateAuthentication';
 import type { AgeGateAuthenticationFlow, BoundAgeGateAuthentication } from '@/types';
+import { i18n } from '@/i18n/instance';
+import { useTranslation } from 'react-i18next';
 
 /** What a surface wants done once the player has answered. */
 export interface AttestationRequest {
@@ -80,6 +82,7 @@ const initialState = (): GateState => {
  * asks again — the player who turns 18 tomorrow should not have to find a setting.
  */
 export function AgeGateProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation('game');
   // Each state carries the session it was set for, so a new account never inherits the old one's answer.
   const [gate, setGate] = useState(() => ({ state: initialState(), session: sessionKey() }));
   const state = gate.state;
@@ -184,6 +187,7 @@ export function AgeGateProvider({ children }: { children: ReactNode }) {
     }
 
     if (!bound && resolvedSessionRef.current === currentSession) return;
+    // eslint-disable-next-line i18next/no-literal-string -- a resolution key
     const resolutionKey = `${currentSession}:${bound?.id ?? 'lookup'}:${readAttempt}`;
     if (activeResolutionRef.current === resolutionKey) return;
     activeResolutionRef.current = resolutionKey;
@@ -206,8 +210,8 @@ export function AgeGateProvider({ children }: { children: ReactNode }) {
         if (id && !(answer.accepted && answer.requiredVersion === AGE_GATE_VERSION)) forgetAccountAgeGate(id);
         if (answer.requiredVersion !== AGE_GATE_VERSION) {
           setReadError(answer.requiredVersion > AGE_GATE_VERSION
-            ? 'Update Formamorph to review the current adult-content warning.'
-            : 'The account server is not ready for this content warning. Try again later.');
+            ? i18n.t(($) => $.game.ageGate.updateToReview)
+            : i18n.t(($) => $.game.ageGate.serverNotReady));
           setState('failed');
         } else if (answer.accepted) {
           resolvedSessionRef.current = currentSession;
@@ -226,7 +230,7 @@ export function AgeGateProvider({ children }: { children: ReactNode }) {
       .catch((error: unknown) => {
         if (!current || sessionKey() !== currentSession) return;
         if (remembered) return; // an unreachable server does not lock out a confirmed account
-        setReadError((error as Error).message || 'Failed to check your content-warning answer');
+        setReadError((error as Error).message || i18n.t(($) => $.shared.services.ageGate.failedCheckYourContentWarningAnswer));
         setState('failed');
       });
 
@@ -344,7 +348,7 @@ export function AgeGateProvider({ children }: { children: ReactNode }) {
       if (sessionKey() === acceptingSession) finishAcceptance();
     } catch (error) {
       if (sessionKey() === acceptingSession) {
-        setWriteError((error as Error).message || 'Failed to record your answer');
+        setWriteError((error as Error).message || i18n.t(($) => $.shared.services.ageGate.failedRecordYourAnswer));
       }
     } finally {
       if (sessionKey() === acceptingSession) setSaving(false);
@@ -396,10 +400,10 @@ export function AgeGateProvider({ children }: { children: ReactNode }) {
           open={gateOpen}
           onAccept={() => { void handleAccept(); }}
           onDecline={handleDecline}
-          declineNote="If you decline, you'll be signed out and asked again next time. Your library and your worlds stay as they are."
+          declineNote={t(($) => $.game.ageGate.declineNote)}
           busy={saving}
           error={state === 'failed' ? readError : writeError}
-          acceptLabel={state === 'failed' || writeError ? 'Retry' : 'Accept'}
+          acceptLabel={state === 'failed' || writeError ? t(($) => $.game.ageGate.retry) : t(($) => $.game.ageGate.accept)}
         />
       )}
     </AgeGateContext.Provider>
@@ -407,7 +411,7 @@ export function AgeGateProvider({ children }: { children: ReactNode }) {
 }
 
 /** Whether the player has attested; false without a provider, so a surface that only reads it fails closed. */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export function useAgeAttested(): boolean {
   return useContext(AgeGateContext)?.attested ?? false;
 }
@@ -418,7 +422,7 @@ export function useAgeAttested(): boolean {
  * Throws without a provider above, rather than answering "attested": a surface that quietly loses its
  * gate is exactly the failure this whole effort exists to prevent, so it fails loudly instead.
  */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export function useAgeGate(): AgeGateValue {
   const value = useContext(AgeGateContext);
   if (!value) throw new Error('useAgeGate must be used within an AgeGateProvider');

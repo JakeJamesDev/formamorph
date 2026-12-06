@@ -10,6 +10,8 @@ import { bundledWorlds } from '@/lib/bundledWorldText';
 import { toastError } from '@/lib/linkToast';
 import { onWorldSavedHere } from '@/lib/worldChangeSignal';
 import { useMountedRef } from '@/lib/useMountedRef';
+import { i18n } from '@/i18n/instance';
+import { formatList } from '@/i18n/formatLocale';
 
 /** The worlds, entities and dictionaries libraries, owned above every view. */
 export interface LibraryStore {
@@ -107,23 +109,26 @@ export function LibraryStoreProvider({ children }: { children: ReactNode }) {
       const { failed, errors, updated } = await WorldStorageService.loadDefaultWorlds(DEFAULT_WORLDS, bundledWorlds, { libraryHasEntity });
       if (!mountedRef.current) return;
       if (firstRun) {
-        if (failed.length === 0) toast.success("Loaded default worlds");
+        if (failed.length === 0) toast.success(i18n.t(($) => $.game.libraryStore.defaultWorldsLoaded));
         else toastError(new AggregateError(errors, "Default worlds failed to load"), {
           headline: failed.length < DEFAULT_WORLDS.length
-            ? `Some default worlds failed to load: ${failed.join(", ")}`
-            : "Failed to load default worlds",
+            ? i18n.t(($) => $.game.libraryStore.someDefaultWorldsFailed, { ids: formatList(failed, 'unit') })
+            : i18n.t(($) => $.game.libraryStore.defaultWorldsFailed),
         });
       }
       if (updated.length > 0) {
-        toast.info(`Updated ${updated.length} default world${updated.length > 1 ? "s" : ""}: ${updated.join(", ")}`);
+        toast.info(i18n.t(($) => $.game.libraryStore.defaultWorldsUpdated, { count: updated.length, names: formatList(updated, 'unit') }));
       }
     } catch (error) {
       console.error('Error seeding default worlds:', error);
     }
   }, [mountedRef]);
 
+  // eslint-disable-next-line i18next/no-literal-string -- a list name for the console
   const worlds = useStoredList('worlds', readWorldList, seed);
+  // eslint-disable-next-line i18next/no-literal-string -- a list name for the console
   const entities = useStoredList('characters', readEntityList);
+  // eslint-disable-next-line i18next/no-literal-string -- a list name for the console
   const dictionaries = useStoredList('dictionaries', readDictionaryList);
   const { refresh: refreshWorlds, loadFirst: loadWorlds } = worlds;
   const { refresh: refreshEntities, loadFirst: loadEntities } = entities;
@@ -174,7 +179,7 @@ export function LibraryStoreProvider({ children }: { children: ReactNode }) {
 }
 
 /** The App-level library store. */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
 export function useLibraryStore(): LibraryStore {
   const store = useContext(LibraryStoreContext);
   if (!store) throw new Error('useLibraryStore needs a LibraryStoreProvider above it');
