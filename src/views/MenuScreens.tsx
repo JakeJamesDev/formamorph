@@ -1,6 +1,7 @@
 import { Activity, useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScreenShell } from '@/components/ScreenShell';
+import { SeasonalOverlay } from '@/components/seasonal/SeasonalOverlay';
 import { currentHelpSettings, useHelpSettings } from '@/components/formaquestion/useHelpSettings';
 import { useCommunityEntry } from '@/contexts/CommunityEntryContext';
 import { useScreens, useScreensState, useWorldEditorScreenWiring } from '@/contexts/ScreensContext';
@@ -124,6 +125,8 @@ export function MenuScreens({ menu }: { menu: ReactNode }) {
   const { phase } = useScreensState();
   return (
     <>
+      {/* Before the menu, so its back layer paints under the menu's controls. */}
+      <SeasonalOverlay />
       <Activity mode={phase === 'open' ? 'hidden' : 'visible'}><HoldOpenLayers />{menu}</Activity>
       <WorldEditorScreen />
       {COMMUNITY_ENABLED && <CommunityScreen />}

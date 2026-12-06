@@ -79,7 +79,8 @@ The scene never takes a click and never moves or resizes anything on the menu.
 - **Seasonal overlay host**: mounted beside the main menu. It reads the schedule, the setting, and the reduced-motion preference, and renders the active season's scene or nothing. It owns the two layers (behind the menu, in front of the menu) and the rule that nothing takes pointer events.
 - **Christmas scene**: the treeline, feature tree, garland, snow, and presents. It receives depth, presents flag and motion flag from the host. It knows nothing about dates or settings.
 - **Settings**: one new boolean, default on, in the Display section, following the settings off-state pattern.
-- **Dev router**: a parameter that overrides the schedule's date on the main menu view.
+- **Dev router**: a `date=YYYY-MM-DD` parameter that overrides the schedule's date on the main menu view. It is read as a local date. An invalid value falls back to the real date.
+- **Mount rule**: a hidden main menu stays in the DOM, so the host does not live inside it. The host renders only while no other screen is open. The scene may show during the zoom between the menu and a screen.
 
 **Date rule**
 
@@ -125,7 +126,8 @@ The scene never takes a click and never moves or resizes anything on the menu.
 
 - The setting's label and hint are written from the Writing Guide at build time. This spec holds no player-facing strings.
 - The Design System gets an entry for the seasonal overlay and its color derivation.
-- The changelog gets one entry.
+- The changelog gets one group. Each ticket adds one short entry for what it ships, under the Topic that ticket 01 names, so every entry is true on the day it lands.
+- The season color tokens resolve in both layers.
 
 **No export-shape change.** The setting lives in Settings. Worlds and saves are untouched.
 
@@ -135,7 +137,7 @@ A good test here checks what a player or a caller can observe: which season a da
 
 - **Season schedule** (unit): November 30 gives no season. December 1 gives Christmas at depth 1/25. December 18 gives 18/25. December 25 gives full depth with presents. December 26 gives full depth with no presents. December 31 is still active. January 1 gives no season. Prior art: the pure-function suites beside the turn pipeline and the map background helpers.
 - **Main menu render check** (one test): with a December date the overlay is in the document; with the setting off it is not; outside the window it is not; its layers have `pointer-events: none`; with reduced motion the still scene renders. Prior art: the main menu test harness.
-- **No layout shift**: the render check reads the position of a menu control with the overlay on and off and expects the same rectangle.
+- **No layout shift**: jsdom has no layout, so a rectangle read there is all zeros. The render check asserts that both layers are outside the menu's layout and that a menu control keeps its parent and index with the overlay on and off. The rectangles of the Settings button and the first world tile are read in the live preview at 1440×900, on a December date and outside December, and each ticket's landing notes quote them.
 - **Motion** is not covered by the gates. It needs Playwright per-frame sampling if a claim about it is ever made. The Browser pane does not run animation.
 
 ## Out of Scope

@@ -1277,3 +1277,17 @@ b {
   caret-color: hsl(var(--foreground));
   outline: none;
 }
+/* Seasonal overlay colors, mixed from the theme. Both layer roots carry the attribute, so both resolve them. */
+[data-season-layer] {
+  --season-snow: color-mix(in oklab, hsl(var(--primary)) 10%, white);
+  --season-flake: color-mix(in oklab, hsl(var(--primary)) 65%, hsl(var(--foreground)));
+  --season-shade: color-mix(in oklab, hsl(var(--foreground)) 55%, hsl(var(--primary)));
+  --season-shade-alpha: 0.2;
+  --season-glow: 0.3;
+}
+.dark [data-season-layer] {
+  --season-flake: var(--season-snow);
+  --season-shade: color-mix(in oklab, hsl(var(--primary)) 14%, black);
+  --season-shade-alpha: 0.72;
+  --season-glow: 0.16;
+}

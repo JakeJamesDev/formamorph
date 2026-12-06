@@ -3091,6 +3091,62 @@ Below `sm` the grid is one column, in the same order: each Major, then its pair.
 
 Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both modes, or `#dev?modal=whatsNew` for the dialog. An emoji outside the icon map shows the default icon.
 
+## Pattern: Seasonal Overlay
+
+**Purpose:** Dress the main menu for a season, on top of the player's color theme. The theme stays; the scene takes its colors from it.
+
+> 📝 **Look picked in the Seasonal Menu prototype rounds.** It has no showcase tab: the main menu itself is the reference.
+
+**Density:** None of its own. The overlay changes no layout and takes no clicks.
+
+### Composition
+
+- 📅 **Schedule.** One pure function turns a date into the active season and its day values, or none. Nothing else reads dates.
+- 🪟 **Two layers.** Both are fixed, cover the window, and take no pointer events. They carry `data-season-layer`.
+  - **Back** renders before the menu with no z-index, so the menu's controls paint over it. The menu's root has no background.
+  - **Front** sits at z-30: over the menu's top bar (z-10), under screens and dialogs (z-50).
+- 🧭 **Where it shows.** The main menu only. The host lives beside the menu, not in it, and renders nothing while a screen such as the World Editor is fully open. It may show during the zoom.
+- 🔄 **Date.** The host reads the local date at mount and again when the window becomes visible.
+- ♿ **Motion.** The scene gets a motion flag, false with the operating system's reduced motion.
+- 🎄 **Christmas.** December 1 to 31. Snow depth is `min(day, 25) / 25`; presents show on December 25. The treeline is two rows of fir shadows along the bottom edge, tallest at the sides, in front of a glow in the primary color. The treeline shrinks with a short or narrow window.
+
+### Colors
+
+Every scene color mixes from theme tokens, apart from the warm white of bulbs, star and ribbons. The tokens resolve on `[data-season-layer]`, so both layers read them.
+
+| Token | Light | Dark |
+|---|---|---|
+| `--season-snow` | primary 10% into white | same |
+| `--season-flake` | primary 65% into foreground | `--season-snow` |
+| `--season-shade` | foreground 55% into primary | primary 14% into black |
+| `--season-shade-alpha` | 0.2 | 0.72 |
+| `--season-glow` | 0.3 | 0.16 |
+
+Firs fill with `--season-shade` at `--season-shade-alpha` (the back row at half). The glow is the primary color at `--season-glow`, fading to nothing upward.
+
+### Production mapping
+
+| Part | Code |
+|---|---|
+| Schedule | [`seasonSchedule.ts`](../src/lib/seasonSchedule.ts) |
+| Host and layers | [`SeasonalOverlay.tsx`](../src/components/seasonal/SeasonalOverlay.tsx) |
+| Christmas scene | [`ChristmasScene.tsx`](../src/components/seasonal/ChristmasScene.tsx) |
+| Fir shapes | [`firs.ts`](../src/components/seasonal/firs.ts) |
+| Color tokens | [`index.css`](../src/index.css) |
+
+A later season adds one member to the schedule's `ActiveSeason` type and one scene.
+
+### State reference
+
+Open `#dev?view=mainMenu&date=2026-12-18`. `date=` takes any local day as `YYYY-MM-DD`; an invalid value falls back to today.
+
+| Date | Menu shows |
+|---|---|
+| November 30, January 1 | No overlay |
+| December 1 to 24 | Christmas, snow depth by the day |
+| December 25 | Full depth, presents |
+| December 26 to 31 | Full depth, no presents |
+
 ## UI and prototype workflow
 
 The project `design-system` skill routes UI changes and prototypes here. Use the applicable named pattern and its production components, then inspect the result through the live reference. Agents verify established patterns themselves and report desktop/mobile states, theme/font inheritance, interaction results, and static evidence.

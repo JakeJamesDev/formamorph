@@ -62,6 +62,8 @@ export interface DevRoute {
   diary?: string;
   /** Save this UI Language choice on the device; `none` clears it. It holds across reloads. */
   uiLanguage?: string;
+  /** `YYYY-MM-DD`: the local day the main menu's season schedule reads in place of today. */
+  date?: string;
 }
 
 /** Parse the current hash into a DevRoute, or null when it isn't a `#dev` hash. */
@@ -94,6 +96,8 @@ function parseHash(hash: string): DevRoute | null {
   if (diary) route.diary = diary;
   const uiLanguage = params.get('uiLanguage');
   if (uiLanguage) route.uiLanguage = uiLanguage;
+  const date = params.get('date');
+  if (date) route.date = date;
   if (avatars) route.avatars = avatars;
   if (allowance) route.allowance = allowance;
   if (pick) route.pick = pick;
@@ -171,7 +175,7 @@ export function installDevRouter(): () => void {
   // SettingsContext) survive regardless of effect order — child effects run before this parent effect.
   w.__fmDev = Object.assign(w.__fmDev ?? {}, {
     /** Jump to a screen/modal/tab in one call — sets the `#dev` hash the consumers react to. */
-    goto(view?: string, opts?: { modal?: string; tab?: string; subtab?: string; surface?: string; bench?: string; tour?: string; find?: string; history?: string; fixture?: string; probe?: string; mode?: string; fullscreen?: boolean; attach?: string; allowance?: string; pick?: string; avatars?: string; vram?: string; vramClass?: string; uiLanguage?: string }) {
+    goto(view?: string, opts?: { modal?: string; tab?: string; subtab?: string; surface?: string; bench?: string; tour?: string; find?: string; history?: string; fixture?: string; probe?: string; mode?: string; fullscreen?: boolean; attach?: string; allowance?: string; pick?: string; avatars?: string; vram?: string; vramClass?: string; uiLanguage?: string; date?: string }) {
       const params = new URLSearchParams();
       if (view) params.set('view', view);
       if (opts?.modal) params.set('modal', opts.modal);
@@ -192,6 +196,7 @@ export function installDevRouter(): () => void {
       if (opts?.vram) params.set('vram', opts.vram);
       if (opts?.vramClass) params.set('vramClass', opts.vramClass);
       if (opts?.uiLanguage) params.set('uiLanguage', opts.uiLanguage);
+      if (opts?.date) params.set('date', opts.date);
       // A probe outlives the screen it was turned on over, so it carries across a goto unless replaced.
       const probe = opts?.probe ?? getDevRoute()?.probe;
       if (probe) params.set('probe', probe);

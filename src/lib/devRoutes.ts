@@ -357,3 +357,5 @@ export const DEV_MODAL_TABS = {
 // `tab=dictionaries`).
 // Mid-game boot fixtures live in `devFixtures.ts` (`DEV_FIXTURES`); reached via `bootFixture(name)`.
 // `bundled-<world id>` starts a new game in a bundled world on its first Opening Narration (`fixture=bundled-sugarscape`).
+// The main menu's season schedule reads `date=YYYY-MM-DD` as a local day in place of today
+// (`#dev?view=mainMenu&date=2026-12-18`). An invalid value falls back to today.
