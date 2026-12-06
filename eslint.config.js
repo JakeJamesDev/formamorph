@@ -35,6 +35,8 @@ const formamorph = {
 
 const TESTS = ['**/*.test.{ts,tsx}']
 
+const STEP_REASON = 'a migration step is not a way in. Call migrateLibraryEntity or migrateLibraryDictionary, so no caller builds its own chain.'
+
 /** A file's contract with the full-screen window: every surface shares one header, close button and animation. */
 const fullScreenContract = (files, options) => ({
   files,
@@ -135,6 +137,36 @@ export default tseslint.config(
           names: ['executeStatCode'],
           except: ['lib/sandboxSnapshot.ts', 'lib/statCodeExecutor.ts', 'test/'],
           reason: "only the Sandbox Snapshot calls the executor, so no caller assembles a Script's world its own way.",
+        },
+        {
+          module: 'version',
+          names: ['WORLD_STEPS', 'migrateEntryKeys', 'migrateEntityRequirementRows', 'migrateEntityMorphBindings', 'dropEntityStartLocation', 'migrateEntityRoutine', 'migrateEntityStatFields', 'migrateEntityStatScripts'],
+          except: ['lib/version.ts'],
+          reason: STEP_REASON,
+        },
+        {
+          module: 'entityImages',
+          names: ['migrateEntityImages'],
+          except: ['lib/entityImages.ts', 'lib/version.ts', 'lib/locationImages.ts'],
+          reason: 'a migration step is not a way in. Call migrateLibraryEntity or migrateLibraryDictionary; only location galleries call the image step.',
+        },
+        {
+          module: 'scriptTextMigration',
+          names: ['migrateEntityScriptText'],
+          except: ['lib/scriptTextMigration.ts', 'lib/version.ts'],
+          reason: STEP_REASON,
+        },
+        {
+          module: 'traitRowMigration',
+          names: ['migrateEntityTraitRows'],
+          except: ['lib/traitRowMigration.ts', 'lib/version.ts'],
+          reason: STEP_REASON,
+        },
+        {
+          module: 'statToggleMigration',
+          names: ['migrateEntityStatToggles'],
+          except: ['lib/statToggleMigration.ts', 'lib/version.ts'],
+          reason: STEP_REASON,
         },
         {
           module: 'bundledDocsIndex',

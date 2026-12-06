@@ -228,10 +228,8 @@ export function installDevRouter(): () => void {
      *  import path: migrate first, then derive the record's metadata from the migrated overview. `wrapper`
      *  sets local-only record fields, such as a download link. */
     async putWorld(world: unknown, wrapper: { sourceId?: string; downloadedAt?: string } = {}) {
-      const [{ default: svc }, { migrateWorld }] = await Promise.all([
-        import('@/services/WorldStorageService'),
-        import('@/lib/version'),
-      ]);
+      const { default: svc } = await import('@/services/WorldStorageService');
+      const { migrateWorld } = await import('@/lib/version');
       const data = migrateWorld(world);
       const id = (world as { id?: string }).id ?? randomUUID();
       await svc.storeWorld({

@@ -87,6 +87,7 @@ The migration module exports one entry for each Library kind: an old record in, 
   - The dictionary entry replaces the per-book conversion. The book list keeps its reference when no book changes.
 - **Q31.** Ruled by the user on ticket 07's proofs. Every candidate of Q18 is unreleased and goes. The same `player` target shape in the world-level global scope step and in the trait-row step goes too; the global scope step keeps its owner strip and becomes world-only. Three tests that assert only a dead shape are removed: the exclusive entity-owned group case and the `player` row target case for worlds, and the `player` target case of the stored read. The character file test and the shared global-scope fixture lose their `player` rows and keep their `global` and owner assertions.
 - **Q32.** Ruled by the user. Ticket 07 removes the world format page's callout that says older files write `player`.
+- **Q33.** Ticket 08 ruling, from Q9. A step in the migration module loses its export when no test and no other module imports it. A step that a test imports keeps its export and goes under the lint rule with the steps in their own files and the step array. The rule skips test files, so no test is edited. The placeholder conversion is not a step and stays open to callers.
 - **Q20.** The review's other amendments are applied as recommended. They are folded into the rulings above and the sections below.
 
 ## User Stories
