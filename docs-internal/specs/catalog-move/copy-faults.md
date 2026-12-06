@@ -91,3 +91,5 @@ One line per fault: `<ticket> · <key> · <sentence> · <fault>`
 - 13 · `editor:requirementClause` · code upper-cases a subject's first letter, which is English-only casing.
 - 13 · `editor:worldEditor.thisWorld` · `This world` · a fallback noun that another module places in its own sentences.
 - 13 · `editor:pinConflictNote.theTrait`, `theLocation`, `selfName` · noun phrases placed in `alsoPinnedBy`; they block article and gender agreement.
+- 16 · `game:promptEditor.variable.search` · `Search {{label}}` · code lowercases the level label, so a language cannot keep its own casing.
+- 16 · `game:promptEditor.codeCard.allowedValuesMore_one`, `andMore_one` · `… and 1 more` · not a fault in English; the count is always 2 or more, so `_one` never shows.

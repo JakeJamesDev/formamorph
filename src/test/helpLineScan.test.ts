@@ -188,6 +188,12 @@ describe('catalog text', () => {
   it('leaves a missing key or a key built at runtime unreadable', () => {
     expect(read('const P = () => <><Hint>{t(($) => $.game.p.gone)}</Hint><Hint>{t(key)}</Hint></>;')).toEqual([null, null]);
   });
+
+  it('reads the getter a list of options returns its line from, and leaves a getter with a body unreadable', () => {
+    const modes = (hint: string) => `const MODES = [{ get hint() { ${hint} } }, { hint: 'a' }]; const P = () => MODES.map((m) => <Hint>{m.hint}</Hint>);`;
+    expect(read(modes('return i18n.t(($) => $.game.p.long);'))).toEqual([14]);
+    expect(read(modes('const x = 1; return i18n.t(($) => $.game.p.long);'))).toEqual([null]);
+  });
 });
 
 describe('the cap', () => {

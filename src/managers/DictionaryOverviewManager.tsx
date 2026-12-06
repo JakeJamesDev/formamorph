@@ -1,4 +1,6 @@
+import { useTranslation } from 'react-i18next';
 import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
+import { i18n } from '@/i18n/instance';
 import { InfoLabel } from '@/components/editor/InfoLabel';
 import { TagsField } from '@/components/TagsField';
 import { LibraryAuthorField } from '@/components/LibraryAuthorField';
@@ -9,7 +11,8 @@ import DictionaryBookFields from './DictionaryBookFields';
 import type { Dictionary } from '@/types';
 
 /** The ⓘ body beside Cover Image. */
-export const DICTIONARY_COVER_INFO = "Shows on the dictionary's listing. Leave it empty to publish with a default cover.";
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const dictionaryCoverInfo = (): string => i18n.t(($) => $.editor.dictionaryOverviewManager.coverInfo);
 
 /**
  * Library metadata and cover beside the book's name and description; stacked below `sm`.
@@ -19,6 +22,7 @@ const DictionaryOverviewManager = ({ book, author, onAuthorChange }: {
   author?: string;
   onAuthorChange: (author: string) => void;
 }) => {
+  const { t } = useTranslation('editor');
   const { updateDictionary } = useDictionaryStore();
 
   return (
@@ -28,7 +32,7 @@ const DictionaryOverviewManager = ({ book, author, onAuthorChange }: {
         <TagsField values={book.tags} onChange={(tags) => updateDictionary({ ...book, tags })} />
 
         <div className="space-y-2">
-          <InfoLabel htmlFor="image-upload-dictionary-thumbnail" field="Cover Image" info={DICTIONARY_COVER_INFO} />
+          <InfoLabel htmlFor="image-upload-dictionary-thumbnail" field={t(($) => $.editor.dictionaryOverviewManager.coverImage)} info={dictionaryCoverInfo()} />
           {/* Capped like a world's thumbnail, and for the same reason: a book downloads as one JSON file
               carrying this inline, so a full-size cover would dwarf the text it is decorating. */}
           <ImageUpload

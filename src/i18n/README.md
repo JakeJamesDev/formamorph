@@ -182,6 +182,9 @@ Some sentences are built from parts in code. Each part becomes a whole sentence:
 | A sentence with markup and a plural (`rewrites the prompt below … <strong>…</strong>`) | Plural keys with tags; pass `count` to `<Trans>` (`mainMenu.customPromptsDescription`) |
 | A component that renders itself inside a sentence: a user name, a listing button | A self-closing tag mapped to the element: `"<user/> updated their world <listing/>"` (`notificationsTab.updatedWorld`) |
 | A file name a skipped part lives in (`the lorebook in ${file}`) | A flag on the skipped entry (`lorebook: true`); the shared helper holds the whole sentence (`shared.import.couldNotImportLorebook`) |
+| Verbs and pronouns that agree with a joined list's length and a second count (`{names} stay … because {uses} use them`) | One whole key per combination, not a plural: some languages' `one` form also covers 21 (`intoOneUseMany` in `BlueprintRefusalNotice`) |
+| An undo History label with a name, and a fallback when it has none (`Add Avatar: ${name \|\| 'Unnamed'}`) | Two keys per label (`addAvatar`, `addAvatarUnnamed`), picked in one `switch` helper and read with `i18n.t` when the step is recorded (`stepLabel` in `AvatarStore`) |
+| A display helper that bakes a fallback into its result, which a sentence now needs raw | A twin that returns the name or `undefined`, so code picks the named or unnamed key (`entryNamed` beside `entryName` in `layeredRig.ts`) |
 
 ### Bold text or a link inside a sentence
 
@@ -573,6 +576,8 @@ settingsCopy().theme.label; // a caller, where it used SETTINGS_COPY.theme.label
 - 🆔 Ids in the table (`value: 'light'`) stay as they are. The guard passes a `value` key.
 - 📌 A constant table that another area's file reads stays a constant: only its text fields become getters (`panelTabs.ts`, `glyphMap.ts`).
 - 🧩 A spread of such a constant into props reads each getter at render time, so `<StoryCard {...ENGINE_CARD_COPY} />` needs no edit in the caller's file.
+- 🧾 A table typed by a shared interface keeps the type: the function returns getters `as const satisfies TransitionCopy` (`layerTransitionCopy()` in `LayeredImageParts`).
+- 🏷️ A plain function that returns `<Trans>` takes `t: TFunction<'editor'>` from its component, or passes `i18n.getFixedT(null, 'editor')`. A bare `i18n.t` fails typecheck as `Trans`'s `t` (`entityStatPanels.tsx`).
 
 ### A label that a prompt also reads
 
@@ -759,6 +764,9 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 - 🎯 **An event name passes by its type.** Give the list its event-map type (`readonly (keyof WindowEventMap)[]`) and the plugin's type check passes each name. No word list holds event names.
 - 🏷️ **`as const` is not a type.** An id array passes only with a declared union type (`const boundFacets: readonly Exclude<StatFacet, 'value'>[] = […]`).
 - 🆔 **A function argument passes by the parameter's type** when that type is a union of literals: `select('items', id)` passes once `select` takes `tab: RevealTab`. A `string` parameter, a state setter (`setTab('overview')`) and the guard's own selectors do not check types.
+- 🗂️ **A record's field name passes through a typed wrapper.** `fieldFrame('name')` and a generic setter (`setField<K extends keyof T>('name')`) do not pass by type. A local wrapper with a `keyof` parameter does: `const itemFrame = (field: keyof Item) => fieldFrame(field)` in `ItemManager`. Otherwise use a disable with the reason `history field path, not text`.
+- 🧹 **An old disable without a reason fails in a guarded file.** A `react-hooks/exhaustive-deps` disable written before the guard needs its reason added when the area turns on.
+- 🔑 **A storage key under an all-caps name** (`const KEY_OPEN = 'FORMAMORPH_canvasKeyOpen'`) matches no word pattern and needs a disable with its reason.
 - 🔀 **Two rules report.** The plugin reports as `i18next/no-literal-string`; the guard's own selectors (an all-caps name, a default value, a native element's attribute) report as `no-restricted-syntax`. A disable names the rule that fired, or the lint reports it unused.
 
 Whole paths stay out of the guard:

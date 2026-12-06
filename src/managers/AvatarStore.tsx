@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useGameData } from '@/contexts/GameDataContext';
+import { formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/ui/typography';
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -18,15 +21,27 @@ import type { Entity, MediaAsset, ModelMetadata } from '@/types';
 import { useMediaStep } from './useMediaItemActions';
 import { useLibraryAddBlock } from '@/lib/useSupporterCopyBlock';
 
-export const VRM_STORE_HINT = 'Add Avatars to this world, then choose one for each entity';
+/** The Avatars section's hint. */
+// eslint-disable-next-line react-refresh/only-export-components -- the hint stays beside its store; a reload costs nothing here
+export const vrmStoreHint = (): string => i18n.t(($) => $.editor.avatarStore.storeHint);
 
-/** An Avatar's name as a history label shows it. */
-const labelName = (name: string) => name.trim() || 'Unnamed';
+/** A History step's label for one store Avatar, by its trimmed name. */
+function stepLabel(step: 'add' | 'rename' | 'replace' | 'delete', name: string): string {
+  const trimmed = name.trim();
+  switch (step) {
+    case 'add': return trimmed ? i18n.t(($) => $.editor.avatarStore.historyAdd, { name: trimmed }) : i18n.t(($) => $.editor.avatarStore.historyAddUnnamed);
+    case 'rename': return trimmed ? i18n.t(($) => $.editor.avatarStore.historyRename, { name: trimmed }) : i18n.t(($) => $.editor.avatarStore.historyRenameUnnamed);
+    case 'replace': return trimmed ? i18n.t(($) => $.editor.avatarStore.historyReplace, { name: trimmed }) : i18n.t(($) => $.editor.avatarStore.historyReplaceUnnamed);
+    case 'delete': return trimmed ? i18n.t(($) => $.editor.avatarStore.historyDelete, { name: trimmed }) : i18n.t(($) => $.editor.avatarStore.historyDeleteUnnamed);
+  }
+}
 
 /** What a delete confirmation says about the entities that use the Avatar. */
 export const deleteVrmDescription = (users: Entity[]): string => users.length
-  ? `${users.map((entity) => entity.name || 'Unnamed').join(', ')} will show no Avatar.`
-  : 'No entity uses this Avatar.';
+  ? i18n.t(($) => $.editor.avatarStore.usersShowNoAvatar, {
+    names: formatList(users.map((entity) => entity.name || i18n.t(($) => $.editor.avatarStore.unnamed)), 'unit'),
+  })
+  : i18n.t(($) => $.editor.avatarStore.noEntityUses);
 
 /** The delete confirmation for one store Avatar. Its own component so the dev route can raise it. */
 export const DeleteVrmConfirm = ({ name, users, open, onConfirm, onOpenChange }: {
@@ -35,18 +50,21 @@ export const DeleteVrmConfirm = ({ name, users, open, onConfirm, onOpenChange }:
   open: boolean;
   onConfirm: () => void;
   onOpenChange: (open: boolean) => void;
-}) => (
-  <ConfirmDialog
-    open={open}
-    onOpenChange={onOpenChange}
-    title={`Delete ${name || 'Unnamed'}?`}
-    description={deleteVrmDescription(users)}
-    confirmLabel="Delete"
-    destructive
-    surface="deleteWorldAvatar"
-    onConfirm={onConfirm}
-  />
-);
+}) => {
+  const { t } = useTranslation(['editor', 'shared']);
+  return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={name ? t(($) => $.editor.avatarStore.deleteTitle, { name }) : t(($) => $.editor.avatarStore.deleteTitleUnnamed)}
+      description={deleteVrmDescription(users)}
+      confirmLabel={t(($) => $.shared.buttons.delete)}
+      destructive
+      surface="deleteWorldAvatar"
+      onConfirm={onConfirm}
+    />
+  );
+};
 
 /**
  * The world's Avatar store writes: add, rename, replace and delete, each one labeled History Step that keeps
@@ -65,24 +83,24 @@ export function useAvatarStore() {
   const add = (name: string, file: MediaAsset, hash: string): string => {
     const { store: next, id } = addWorldVrm(storeRef.current, name, file, hash);
     storeRef.current = next;
-    void step(`Add Avatar: ${labelName(name)}`, () => updateWorldOverview({ vrmStore: next }));
+    void step(stepLabel('add', name), () => updateWorldOverview({ vrmStore: next }));
     return id;
   };
 
   const rename = (id: string, name: string) =>
-    step(`Rename Avatar: ${labelName(name)}`, () => updateWorldOverview({ vrmStore: renameWorldVrm(storeRef.current, id, name) }));
+    step(stepLabel('rename', name), () => updateWorldOverview({ vrmStore: renameWorldVrm(storeRef.current, id, name) }));
 
   const replace = async (id: string, media: MediaAsset) => {
     const hash = await blobHash(await (await fetch(media.data)).blob());
     // The panel closed during the read: the pick is dropped, as an upload is.
     if (!mounted.current) return;
     const file = { ...media, type: media.type || 'model/vrm' };
-    await step(`Replace Avatar: ${labelName(storeRef.current?.[id]?.name ?? '')}`, () =>
+    await step(stepLabel('replace', storeRef.current?.[id]?.name ?? ''), () =>
       updateWorldOverview({ vrmStore: replaceWorldVrm(storeRef.current, id, file, hash) }));
   };
 
   /** Deletes the Avatar, sets every pick of it to None, and clears a legacy fallback that pointed at it. */
-  const remove = (id: string) => step(`Delete Avatar: ${labelName(store?.[id]?.name ?? '')}`, () => {
+  const remove = (id: string) => step(stepLabel('delete', store?.[id]?.name ?? ''), () => {
     const next = deleteWorldVrm(store, entities, id);
     const fallback = worldOverview.legacyVrmFallback;
     const spent = fallback?.kind === 'world' && fallback.id === id;
@@ -95,6 +113,7 @@ export function useAvatarStore() {
 
 /** An Avatar's display name, committed on blur. A cleared name goes back to the stored one. */
 export function AvatarNameField({ id, name, onRename }: { id: string; name: string; onRename: (name: string) => void }) {
+  const { t } = useTranslation('editor');
   const [draft, setDraft] = useState(name);
   useEffect(() => setDraft(name), [name]);
   const commit = () => {
@@ -102,9 +121,10 @@ export function AvatarNameField({ id, name, onRename }: { id: string; name: stri
     else if (draft !== name) onRename(draft);
   };
   return (
+    // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
     <div {...fieldFrame('vrmStore', id, 'name')}>
       <WorldInput
-        aria-label="Avatar Name"
+        aria-label={t(($) => $.editor.avatarStore.avatarName)}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
@@ -139,6 +159,7 @@ export function useAvatarDelete(onDeleted?: () => void) {
 
 /** Upload Avatar… and Copy From Library, in the Avatars section's summary. */
 export function AvatarStoreControls() {
+  const { t } = useTranslation('editor');
   const { add } = useAvatarStore();
   const inputRef = useRef<HTMLInputElement>(null);
   const mounted = useMountedRef();
@@ -161,7 +182,7 @@ export function AvatarStoreControls() {
         // Browsers report an empty MIME for .vrm, so the filename is the format hint.
         add(vrmDisplayName(file.name), { data, type: file.type || 'model/vrm', name: file.name, size: file.size }, hash);
       })
-      .catch((error: unknown) => toastError(error, { headline: 'Error reading file. Please try again.' }));
+      .catch((error: unknown) => toastError(error, { headline: i18n.t(($) => $.editor.avatarStore.errorReadingFile) }));
   };
 
   const copyFromLibrary = async (modelId: string) => {
@@ -173,19 +194,19 @@ export function AvatarStoreControls() {
       if (!mounted.current) return;
       add(model.name, { data, type: type || 'model/vrm', name: libraryFileName(model.name, model.license), size: blob.size }, fileHash);
     } catch (error: unknown) {
-      toastError(error, { headline: 'Error copying the Avatar. Please try again.' });
+      toastError(error, { headline: i18n.t(($) => $.editor.avatarStore.errorCopying) });
     }
   };
 
   return (
     <div className="space-y-2" {...fieldFrame('vrmStore')}>
-      <Hint>{VRM_STORE_HINT}</Hint>
-      <input ref={inputRef} type="file" accept=".vrm,.glb" aria-label="Avatar File" onChange={handleUpload} className="hidden" />
+      <Hint>{vrmStoreHint()}</Hint>
+      <input ref={inputRef} type="file" accept=".vrm,.glb" aria-label={t(($) => $.editor.avatarStore.avatarFile)} onChange={handleUpload} className="hidden" />
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" onClick={() => inputRef.current?.click()}>Upload Avatar…</Button>
+        <Button variant="outline" onClick={() => inputRef.current?.click()}>{t(($) => $.editor.avatarStore.uploadAvatar)}</Button>
         <Select value="" onValueChange={(id) => void copyFromLibrary(id)} disabled={library.length === 0}>
-          <SelectTrigger aria-label="Copy From Library" className="w-64 max-w-full">
-            <SelectValue placeholder="Copy From Library" />
+          <SelectTrigger aria-label={t(($) => $.editor.avatarStore.copyFromLibrary)} className="w-64 max-w-full">
+            <SelectValue placeholder={t(($) => $.editor.avatarStore.copyFromLibrary)} />
           </SelectTrigger>
           <SelectContent>
             <SelectOptions options={library.map((m) => ({ value: m.id, label: m.name, blockedReason: addBlock(m) }))} />

@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Copy, FilePlus, FolderPlus, Link2, X } from 'lucide-react';
 import { ListEditor, type ListEditorLayout } from '@/components/ListEditor';
 import type { ListEditorAdapter, ListEditorRow } from '@/components/listEditorHooks';
@@ -29,7 +30,7 @@ export type EntityTraitStore = TraitStore & { entityRoot: EntityRoot };
  * group or Link panel beside or over the list. The caller holds the selection. While a search is typed the
  * list is flat: matching traits and Links, never groups.
  */
-const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity, ownerLine = true, emptyHint, detailHeader, placeholder = 'Search or add new traits', collapse, onOpenEffects }: {
+const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity, ownerLine = true, emptyHint, detailHeader, placeholder, collapse, onOpenEffects }: {
   store: EntityTraitStore;
   layout: ListEditorLayout;
   selectedId: string | null;
@@ -48,6 +49,7 @@ const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity,
   /** Opens the World Editor's Effects tab; absent where the host has none. */
   onOpenEffects?: () => void;
 }) => {
+  const { t } = useTranslation(['editor', 'shared']);
   const { owner, world } = store.entityRoot;
   const { placeholders, traits, traitGroups } = store;
   const [tab, setTab] = useState<TraitPanelTab>('details');
@@ -105,20 +107,20 @@ const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity,
     // A Link's row carries the name the tree shows for it: the Original's, or the stored one with no Original.
     const rowName = (id: string) => tree.traits.find((t) => t.id === id)?.name ?? tree.groups.find((g) => g.id === id)?.name ?? '';
     return [
-      ...traits.map((t): ListEditorRow => ({
-        id: t.id,
-        name: t.name,
+      ...traits.map((trait): ListEditorRow => ({
+        id: trait.id,
+        name: trait.name,
         actions: [
-          { icon: <Copy className="h-4 w-4" />, title: 'Duplicate', onClick: () => duplicate(t.id) },
-          { icon: <X className="h-4 w-4" />, destructive: true, title: 'Delete', onClick: () => remove(t.id) },
+          { icon: <Copy className="h-4 w-4" />, title: t(($) => $.shared.buttons.duplicate), onClick: () => duplicate(trait.id) },
+          { icon: <X className="h-4 w-4" />, destructive: true, title: t(($) => $.shared.buttons.delete), onClick: () => remove(trait.id) },
         ],
       })),
       ...[...tree.linkRows.values()].filter((row) => row.root).map((row): ListEditorRow => ({
         id: row.link.id,
         name: rowName(row.link.id),
-        icon: <Link2 className="h-4 w-4 shrink-0" aria-label="Link" />,
+        icon: <Link2 className="h-4 w-4 shrink-0" aria-label={t(($) => $.editor.entityTraitsEditor.link)} />,
         labelClass: row.unbound ? 'text-muted-foreground' : undefined,
-        actions: linkRowRemovable(row, world) ? [{ icon: <X className="h-4 w-4" />, destructive: true, title: 'Remove Link', onClick: () => removeLinkRow(row) }] : [],
+        actions: linkRowRemovable(row, world) ? [{ icon: <X className="h-4 w-4" />, destructive: true, title: t(($) => $.editor.entityTraitsEditor.removeLink), onClick: () => removeLinkRow(row) }] : [],
       })),
     ];
   };
@@ -129,8 +131,9 @@ const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity,
         linkRow.unbound ? (
           <ListDetailFirstRow align="center">
             <LinkNotice>
-              Linked to <strong><PlaceholderText text={linkRow.link.originalName} placeholders={placeholders} /></strong>.{' '}
-              {world ? "This world doesn't have it." : 'Open this entity from a world to edit the link.'}
+              {world
+                ? <Trans t={t} i18nKey={($) => $.editor.entityTraitsEditor.linkedToMissing} components={{ name: <strong><PlaceholderText text={linkRow.link.originalName} placeholders={placeholders} /></strong> }} />
+                : <Trans t={t} i18nKey={($) => $.editor.entityTraitsEditor.linkedToStandalone} components={{ name: <strong><PlaceholderText text={linkRow.link.originalName} placeholders={placeholders} /></strong> }} />}
             </LinkNotice>
           </ListDetailFirstRow>
         ) : (
@@ -173,7 +176,7 @@ const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity,
           onOpenEffects={onOpenEffects}
         />
       ) : (
-        <Hint>Select a trait to edit it, or add one</Hint>
+        <Hint>{t(($) => $.editor.entityTraitsEditor.selectTrait)}</Hint>
       )}
     </div>
   );
@@ -187,15 +190,15 @@ const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity,
     detail,
     footer: () => (linkRow && !linkRow.unbound ? <LinkFooter owner={owner} row={linkRow} /> : undefined),
     add: {
-      label: `Add to ${entityName}`,
+      label: t(($) => $.editor.entityTraitsEditor.addTo, { name: entityName }),
       menu: (
         <>
-          <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label={<>Add Group to {nameChips}</>} onAdd={(typed) => add(typed, addOwnedGroup)} />
-          <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label={<>Add Trait to {nameChips}</>} onAdd={(typed) => add(typed, addOwnedTrait)} />
+          <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label={<Trans t={t} i18nKey={($) => $.editor.entityTraitsEditor.addGroupTo} components={{ name: nameChips }} />} onAdd={(typed) => add(typed, addOwnedGroup)} />
+          <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label={<Trans t={t} i18nKey={($) => $.editor.entityTraitsEditor.addTraitTo} components={{ name: nameChips }} />} onAdd={(typed) => add(typed, addOwnedTrait)} />
         </>
       ),
     },
-    placeholder,
+    placeholder: placeholder ?? t(($) => $.editor.entityTraitsEditor.searchPlaceholder),
     holds: (id) => ownsItem(id) || tree.linkRows.has(id),
     isEmpty: !(traits.length || traitGroups.length || owner.traitLinks?.length),
     emptyHint,
@@ -204,7 +207,7 @@ const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity,
 
   return (
     <TraitStoreContext.Provider value={store}>
-      <ListEditor adapter={adapter} layout={layout} selectedId={selectedId} onSelect={onSelect} backLabel="Traits" detailHeader={detailHeader} />
+      <ListEditor adapter={adapter} layout={layout} selectedId={selectedId} onSelect={onSelect} backLabel={t(($) => $.editor.entityTraitsEditor.traits)} detailHeader={detailHeader} />
     </TraitStoreContext.Provider>
   );
 };

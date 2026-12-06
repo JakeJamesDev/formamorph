@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Hint } from '@/components/ui/typography';
 import { useGameData } from '@/contexts/GameDataContext';
 import type { Entity } from '@/types';
@@ -16,6 +17,7 @@ const EntityStatsMirror = ({ entity, selectedId, onSelect }: {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
 }) => {
+  const { t } = useTranslation('editor');
   const { stats, statGroups, placeholders, placementLetters, placeholderOwners, editEntity } = useGameData();
   const world = useMemo(() => ({ stats, statGroups }), [stats, statGroups]);
   const { ask, dialog } = useOwnedStatDelete();
@@ -31,8 +33,8 @@ const EntityStatsMirror = ({ entity, selectedId, onSelect }: {
         selectedId={selectedId}
         onSelect={onSelect}
         canLink
-        placeholder="Filter Stats"
-        emptyHint={<Hint className="p-2">Add a stat to track something about this entity</Hint>}
+        placeholder={t(($) => $.editor.entityStatsMirror.filterStats)}
+        emptyHint={<Hint className="p-2">{t(($) => $.editor.entityStatsMirror.emptyHint)}</Hint>}
       />
       {dialog}
     </>

@@ -1,4 +1,5 @@
 import { useState, type ComponentType } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ChevronRight, ChevronsDown, ChevronsUp, FilePlus, FolderPlus, Heart, HeartCrack, HeartPulse, Zap } from 'lucide-react';
 import { ListMenuRow } from '@/components/ListToolbar';
 import { useListAdd } from '@/components/listToolbarHooks';
@@ -25,6 +26,7 @@ export function EffectsAddMenu({ onAddGroup, onAddEffect, onAddPreset }: {
   onAddEffect: (typed: string) => void;
   onAddPreset: (preset: EffectPreset, statId: string, typed: string) => void;
 }) {
+  const { t } = useTranslation('editor');
   const { add } = useListAdd();
   const { placeholders } = useGameData();
   const { owners } = useStatOwners();
@@ -35,7 +37,7 @@ export function EffectsAddMenu({ onAddGroup, onAddEffect, onAddPreset }: {
 
   if (preset) {
     return (
-      <MenuLevel levelKey={preset.id} from={from} label="Stats" back={{ label: preset.name, onBack: () => drill(null) }}>
+      <MenuLevel levelKey={preset.id} from={from} label={t(($) => $.editor.effectsAddMenu.stats)} back={{ label: preset.name, onBack: () => drill(null) }}>
         {owners.map((owner) => (
           <div key={owner.id} role="group" aria-labelledby={`effect-preset-owner-${owner.id}`}>
             <div id={`effect-preset-owner-${owner.id}`} className="px-2 py-1.5 text-meta font-semibold text-muted-foreground">{text(owner.name)}</div>
@@ -52,8 +54,8 @@ export function EffectsAddMenu({ onAddGroup, onAddEffect, onAddPreset }: {
 
   return (
     <DrillSlide key="" from={from}>
-      {onAddGroup && <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label="Add Group" onAdd={onAddGroup} />}
-      <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label="Add Effect" onAdd={onAddEffect} />
+      {onAddGroup && <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label={t(($) => $.editor.effectsAddMenu.addGroup)} onAdd={onAddGroup} />}
+      <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label={t(($) => $.editor.effectsAddMenu.addEffect)} onAdd={onAddEffect} />
       {owners.length > 0 && EFFECT_PRESETS.map((entry) => {
         const Icon = PRESET_ICONS[entry.id];
         return (

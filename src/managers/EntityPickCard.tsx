@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { Maximize2, Megaphone, X } from 'lucide-react';
 import { LocationIcon } from '@/lib/elementIcons';
 import { Button } from '@/components/ui/button';
@@ -27,8 +29,8 @@ export interface PickState {
 }
 
 const MODES = [
-  { value: 'locations', label: 'Routine', Icon: LocationIcon },
-  { value: 'knownIn', label: 'Known In', Icon: Megaphone },
+  { value: 'locations', get label() { return i18n.t(($) => $.editor.entityPickCard.routine); }, Icon: LocationIcon },
+  { value: 'knownIn', get label() { return i18n.t(($) => $.editor.entityPickCard.knownIn); }, Icon: Megaphone },
 ] as const;
 
 const knownInChoiceOf = (entity: Entity, pickedPending: boolean): KnownInChoice => {
@@ -49,6 +51,7 @@ export default function EntityPickCard({
   onPickingChange: (next: PickState | null) => void;
   onChange: (next: Entity) => void;
 }) {
+  const { t } = useTranslation('editor');
   const entity = picking ? entities.find((e) => e.id === picking.entityId) : undefined;
   return (
     <div data-testid="entity-pick-card" className="space-y-3 rounded-md border bg-card p-3 shadow-md">
@@ -57,15 +60,15 @@ export default function EntityPickCard({
           value={entity?.id ?? ''}
           onValueChange={(id) => onPickingChange({ entityId: id, mode: picking?.mode ?? 'locations' })}
         >
-          <SelectTrigger aria-label="Entity" className="min-w-0 flex-1">
-            <SelectValue placeholder="Choose an entity" />
+          <SelectTrigger aria-label={t(($) => $.editor.entityPickCard.entity)} className="min-w-0 flex-1">
+            <SelectValue placeholder={t(($) => $.editor.entityPickCard.chooseEntity)} />
           </SelectTrigger>
           <SelectContent>
             {entities.map((e) => <SelectItem key={e.id} value={e.id}>{entityLabel(e)}</SelectItem>)}
           </SelectContent>
         </Select>
         {entity && (
-          <Tip tip="Close Entity">
+          <Tip tip={t(($) => $.editor.entityPickCard.closeEntity)}>
             <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => onPickingChange(null)}>
               <X className="h-5 w-5" />
             </Button>
@@ -85,6 +88,7 @@ function ModeHint({ entity, mode, pickedPending, besidePanel, onEditFullScreen }
   besidePanel: boolean;
   onEditFullScreen?: () => void;
 }) {
+  const { t } = useTranslation('editor');
   if (mode === 'locations') {
     if (besidePanel) return <Hint>{ROUTINE_MAP_HELP}</Hint>;
     const clicks = isGeneric(entity) || holdsStartList(entity);
@@ -105,7 +109,7 @@ function ModeHint({ entity, mode, pickedPending, besidePanel, onEditFullScreen }
       {onEditFullScreen && (
         <Button variant="secondary" size="xs" className="shrink-0 gap-1.5" onClick={onEditFullScreen}>
           <Maximize2 className="h-4 w-4" aria-hidden />
-          Edit Full Screen
+          {t(($) => $.editor.entityPickCard.editFullScreen)}
         </Button>
       )}
     </div>
@@ -123,6 +127,7 @@ export function EntityPickBody({ entity, picking, onPickingChange, onChange, her
   /** Beside the panel: opens the Locations Canvas in full screen with this pick. */
   onEditFullScreen?: () => void;
 }) {
+  const { t } = useTranslation('editor');
   const mode = picking?.mode ?? 'locations';
   const persona = holdsStartList(entity);
   return (
@@ -132,7 +137,7 @@ export function EntityPickBody({ entity, picking, onPickingChange, onChange, her
           type="single"
           className="grid w-full grid-cols-2"
           value={mode}
-          aria-label="Pick Mode"
+          aria-label={t(($) => $.editor.entityPickCard.pickMode)}
           // A single group clears its value when the active item is clicked again; one mode is always on.
           onValueChange={(v) => { if (v) onPickingChange({ entityId: entity.id, mode: v as PickMode }); }}
         >

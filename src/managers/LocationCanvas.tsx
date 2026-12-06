@@ -8,6 +8,10 @@ import {
   type Edge, type Node, type NodeProps,
 } from '@xyflow/react';
 import '@xyflow/react/dist/base.css';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { i18n } from '@/i18n/instance';
+import { formatList } from '@/i18n/formatLocale';
 import {
   AlertTriangle, AlignHorizontalDistributeCenter, AlignStartHorizontal, AlignStartVertical,
   AlignVerticalDistributeCenter, CornerDownRight, Flag, Grid2x2, ImagePlus,
@@ -16,7 +20,7 @@ import {
 } from 'lucide-react';
 import EntityPickCard, { type PickState } from '@/managers/EntityPickCard';
 import type { EntityPick } from '@/managers/useEntityPick';
-import { pickMarks, togglePick, type PickMark } from '@/lib/entityPicking';
+import { pickMarks, togglePick, type PickMark, type PickMode } from '@/lib/entityPicking';
 import { routineView, type RoutineMark, type RoutineSpan } from '@/lib/canvasRoutine';
 import { MINUTES_PER_DAY } from '@/lib/gameClock';
 import { pickKeyEntries, routineKeyEntries } from '@/lib/canvasKey';
@@ -110,7 +114,13 @@ const IDLE: DropTarget = { active: false, into: [], toTopLevel: false };
 const NO_OVERVIEW = {};
 const IGNORE_OVERVIEW = () => {};
 
-const MAP_STEP_LABELS: Record<MapGesture, string> = { move: 'Move Map Background', resize: 'Resize Map Background' };
+/** A Map Background gesture's History label, read when the step is recorded. */
+const mapStepLabel = (gesture: MapGesture): string => {
+  switch (gesture) {
+    case 'move': return i18n.t(($) => $.editor.locationCanvas.mapStepMove);
+    case 'resize': return i18n.t(($) => $.editor.locationCanvas.mapStepResize);
+  }
+};
 
 const sameDropTarget = (a: DropTarget, b: DropTarget) =>
   a.active === b.active && a.toTopLevel === b.toTopLevel
@@ -145,8 +155,6 @@ const HOVER_GRACE_MS = 250;
  *  welcome. Stands in place of the selection ring rather than beside it — two rings on one box is one ring. */
 const flashRing = 'ring-2 ring-primary motion-safe:animate-pulse';
 
-const UNREACHABLE_TITLE = 'No starting location can reach here';
-
 /** Every location's mark while an entity is picked; null when none is. */
 const PickMarkContext = createContext<Map<string, PickMark> | null>(null);
 
@@ -177,28 +185,40 @@ const routineClass = (mark: RoutineMark | undefined) => cn(
   mark?.kind === 'faded' && 'opacity-30',
 );
 
-const RoutineIcons = ({ mark }: { mark: RoutineMark | undefined }) => (
+const RoutineIcons = ({ mark }: { mark: RoutineMark | undefined }) => {
+  const { t } = useTranslation('editor');
+  return (
   <>
-    {mark?.begin && <Flag className="h-4 w-4 shrink-0 text-foreground" aria-label="Starts Here" />}
+    {mark?.begin && <Flag className="h-4 w-4 shrink-0 text-foreground" aria-label={t(($) => $.editor.locationCanvas.startsHere)} />}
     {mark?.badge && mark.tone && (
       <span data-routine-badge className={cn('shrink-0 rounded px-1 text-meta font-medium text-foreground ring-1', ROUTINE_BADGE[mark.tone])}>
         {mark.badge}
       </span>
     )}
   </>
-);
+  );
+};
 
 const SPAN_FILL: Record<RoutineSpan['tone'], string> = {
   stay: 'bg-routine-stay', wander: 'bg-routine-wander', patrol: 'bg-routine-patrol', free: 'bg-muted-foreground/60',
 };
-const SPAN_NAME: Record<RoutineSpan['tone'], string> = { stay: 'Stay', wander: 'Wander', patrol: 'Patrol', free: 'Free Time' };
+/** One span of a box's day, its time and what the entity does then. */
+const spanText = (t: TFunction<'editor'>, span: RoutineSpan): string => {
+  switch (span.tone) {
+    case 'stay': return t(($) => $.editor.locationCanvas.spanStay, { time: span.time });
+    case 'wander': return t(($) => $.editor.locationCanvas.spanWander, { time: span.time });
+    case 'patrol': return t(($) => $.editor.locationCanvas.spanPatrol, { time: span.time });
+    case 'free': return t(($) => $.editor.locationCanvas.spanFree, { time: span.time });
+  }
+};
 const dayPct = (minute: number) => `${(minute / MINUTES_PER_DAY) * 100}%`;
 
 /** A box's day on a thin Dawn-to-Dawn bar along its foot: colored where the entity can be there. `slim` fits the
  *  name row of a box that holds others. */
 const RoutineDayBar = ({ mark, slim = false }: { mark: RoutineMark | undefined; slim?: boolean }) => {
+  const { t } = useTranslation('editor');
   if (!mark?.spans?.length) return null;
-  const text = mark.spans.map((s) => `${s.time}: ${SPAN_NAME[s.tone]}`).join(', ');
+  const text = formatList(mark.spans.map((s) => spanText(t, s)), 'unit');
   return (
     <Tip tip={text} labelsChild={false}>
       <span
@@ -228,22 +248,26 @@ const pickClass = (mark: PickMark | undefined) => cn(
   mark?.kind === 'faded' && 'opacity-30',
 );
 
-const PickIcons = ({ mark }: { mark: PickMark | undefined }) => (
-  <>
-    {mark?.kind === 'member' && <LocationIcon className="h-4 w-4 shrink-0 text-primary" aria-label="Entity Location" />}
-    {mark?.pick && <Megaphone className="h-4 w-4 shrink-0 text-primary" aria-label="Known In Pick" />}
-  </>
-);
+const PickIcons = ({ mark }: { mark: PickMark | undefined }) => {
+  const { t } = useTranslation('editor');
+  return (
+    <>
+      {mark?.kind === 'member' && <LocationIcon className="h-4 w-4 shrink-0 text-primary" aria-label={t(($) => $.editor.locationCanvas.entityLocation)} />}
+      {mark?.pick && <Megaphone className="h-4 w-4 shrink-0 text-primary" aria-label={t(($) => $.editor.locationCanvas.knownInPick)} />}
+    </>
+  );
+};
 
 /** The badges a node carries: where a new game may begin, and where a player can never arrive. */
 const NodeBadges = ({ data }: { data: CanvasNodeData }) => {
   // The Routine view puts its own Start flag in place of the star.
+  const { t } = useTranslation('editor');
   const routine = useContext(RoutineMarkContext) !== null;
   return (
     <>
-      {data.isStarting && !routine && <Star className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="Starting location" />}
+      {data.isStarting && !routine && <Star className="h-3.5 w-3.5 shrink-0 text-primary" aria-label={t(($) => $.editor.locationCanvas.startingLocation)} />}
       {data.unreachable && (
-        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-destructive" aria-label={UNREACHABLE_TITLE} />
+        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-destructive" aria-label={t(($) => $.editor.locationCanvas.unreachable)} />
       )}
     </>
   );
@@ -258,17 +282,18 @@ const NodeBadges = ({ data }: { data: CanvasNodeData }) => {
  * rather than at a dot. A group's cover is its title strip, so the sub-locations inside it stay their own
  * targets.
  */
-const EdgeAnchors = ({ id, dropHeight }: { id: string; dropHeight: string }) => {
+const EdgeAnchors = ({ id, dropHeight }: { id: string; dropHeight: '!h-full' | '!h-9' }) => {
   const drawing = useConnection((c) => c.inProgress);
   // Hidden rather than removed while picking: edges attach to the handles xyflow measured at mount.
   const pickMarksShown = useContext(PickMarkContext) !== null;
   const routineShown = useContext(RoutineMarkContext) !== null;
   const picking = pickMarksShown || routineShown;
   const routineSource = useContext(RoutineSourceContext).has(id);
+  const { t } = useTranslation('editor');
   return (
     <>
       {/* No tip in the Routine view: a tip that appears at runtime remounts the grip and the drag never starts. */}
-      <Tip tip={picking ? undefined : 'Drag To Connect'}>
+      <Tip tip={picking ? undefined : t(($) => $.editor.locationCanvas.dragToConnect)}>
         <Handle
           type="source"
           position={Position.Right}
@@ -298,6 +323,7 @@ const EdgeAnchors = ({ id, dropHeight }: { id: string; dropHeight: string }) => 
 
 /** A location with no sub-locations: one box carrying its name. */
 const LocationNode = ({ id, data, selected }: NodeProps<LocationNodeType>) => {
+  const { t } = useTranslation('editor');
   const flashing = useContext(FlashContext) === id;
   // Armed by a drag resting on it: this box is about to become one holding what is being dragged, and saying
   // so before the release is what lets the author bail by moving away.
@@ -306,7 +332,7 @@ const LocationNode = ({ id, data, selected }: NodeProps<LocationNodeType>) => {
   const routine = useContext(RoutineMarkContext)?.get(id);
   return (
     // The box already carries its own name; the tip only says it cannot be reached.
-    <Tip tip={data.unreachable ? UNREACHABLE_TITLE : undefined} labelsChild={false}>
+    <Tip tip={data.unreachable ? t(($) => $.editor.locationCanvas.unreachable) : undefined} labelsChild={false}>
       <div
         data-drop-target={armed || undefined}
         data-flash={flashing || undefined}
@@ -335,13 +361,14 @@ const LocationNode = ({ id, data, selected }: NodeProps<LocationNodeType>) => {
 /** A location holding sub-locations: a box around them, named along its top. Being inside the box *is* the
  *  free travel to and from it, which is why no line joins a parent to its children. */
 const LocationGroupNode = ({ id, data, selected }: NodeProps<LocationNodeType>) => {
+  const { t } = useTranslation('editor');
   // Named while the drag is still in the air: this is the box that would come to hold what is being moved.
   const willTakeTheDrop = useContext(DropTargetContext).into.includes(id);
   const flashing = useContext(FlashContext) === id;
   const mark = useContext(PickMarkContext)?.get(id);
   const routine = useContext(RoutineMarkContext)?.get(id);
   return (
-    <Tip tip={data.unreachable ? UNREACHABLE_TITLE : undefined} labelsChild={false}>
+    <Tip tip={data.unreachable ? t(($) => $.editor.locationCanvas.unreachable) : undefined} labelsChild={false}>
       <div
         data-drop-target={willTakeTheDrop || undefined}
         data-flash={flashing || undefined}
@@ -380,6 +407,7 @@ const LocationGroupNode = ({ id, data, selected }: NodeProps<LocationNodeType>) 
  * the location is being filed into.
  */
 const TopLevelDrop = () => {
+  const { t } = useTranslation('editor');
   const { active, toTopLevel } = useContext(DropTargetContext);
   if (!active || !toTopLevel) return null;
   return (
@@ -389,7 +417,7 @@ const TopLevelDrop = () => {
       className="react-flow__container pointer-events-none border-2 border-dashed border-primary bg-primary/5"
     >
       <span className="m-2 inline-block rounded bg-primary px-2 py-0.5 text-meta text-primary-foreground">
-        Top Level
+        {t(($) => $.editor.locationCanvas.topLevel)}
       </span>
     </div>
   );
@@ -425,10 +453,12 @@ const CanvasMenu = ({ sections, menuRef, frameRef }: {
   menuRef: RefObject<HTMLDivElement | null>;
   /** Where focus goes back to on close — the pane takes none of its own, so nothing else is left holding it. */
   frameRef: RefObject<HTMLDivElement | null>;
-}) => (
+}) => {
+  const { t } = useTranslation('editor');
+  return (
   <ContextMenuContent
     ref={menuRef}
-    aria-label="Canvas Options"
+    aria-label={t(($) => $.editor.locationCanvas.canvasOptions)}
     className="min-w-44"
     onCloseAutoFocus={(event) => {
       event.preventDefault();
@@ -480,7 +510,8 @@ const CanvasMenu = ({ sections, menuRef, frameRef }: {
       </Fragment>
     ))}
   </ContextMenuContent>
-);
+  );
+};
 
 /**
  * Finding a location on a map too big to read. Full screen only: the pane shows a handful of boxes an author
@@ -493,6 +524,7 @@ const LocationSearch = ({ find, onPick }: {
   find: (query: string) => LocationMatch[];
   onPick: (id: string) => void;
 }) => {
+  const { t } = useTranslation('editor');
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const matches = useMemo(() => find(query), [find, query]);
@@ -528,8 +560,8 @@ const LocationSearch = ({ find, onPick }: {
         value={query}
         onChange={(next) => { setQuery(next); setActive(0); }}
         onKeyDown={onKeyDown}
-        placeholder="Find a Location"
-        aria-label="Find a Location"
+        placeholder={t(($) => $.editor.locationCanvas.findLocation)}
+        aria-label={t(($) => $.editor.locationCanvas.findLocation)}
         role="combobox"
         aria-expanded={matches.length > 0}
         aria-controls={listId}
@@ -541,7 +573,7 @@ const LocationSearch = ({ find, onPick }: {
         <ul
           id={listId}
           role="listbox"
-          aria-label="Matching Locations"
+          aria-label={t(($) => $.editor.locationCanvas.matchingLocations)}
           className="mt-1 max-h-64 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
         >
           {matches.map((match, index) => (
@@ -566,7 +598,7 @@ const LocationSearch = ({ find, onPick }: {
             </li>
           ))}
           {!matches.length && (
-            <Meta as="li" className="px-2 py-1.5">No locations match that name.</Meta>
+            <Meta as="li" className="px-2 py-1.5">{t(($) => $.editor.locationCanvas.noMatches)}</Meta>
           )}
         </ul>
       )}
@@ -583,22 +615,25 @@ const CanvasMiniMap = ({ onNavigate }: { onNavigate: (at: { x: number; y: number
   // A drag across the minimap ends in a click, and the library hands that click on with no idea a pan just
   // happened — taken at face value it would throw the view to wherever the finger came off. Where the press
   // began is what tells the two apart, exactly as it does for the canvas's own right button.
+  const { t } = useTranslation('editor');
   const pressedAt = useRef<{ x: number; y: number } | null>(null);
   return (
     <div onPointerDownCapture={(e) => { pressedAt.current = { x: e.clientX, y: e.clientY }; }}>
       <MiniMap
         pannable
         zoomable
-        ariaLabel="Locations Minimap"
+        ariaLabel={t(($) => $.editor.locationCanvas.minimap)}
         onClick={(event, position) => {
           if (isStationaryClick(pressedAt.current, { x: event.clientX, y: event.clientY })) onNavigate(position);
         }}
+        /* eslint-disable i18next/no-literal-string -- theme token colors, not text */
         bgColor="hsl(var(--muted))"
         maskColor="hsl(var(--background) / 0.6)"
         maskStrokeColor="hsl(var(--primary))"
         maskStrokeWidth={2}
         nodeColor="hsl(var(--muted-foreground))"
         nodeStrokeColor="hsl(var(--border))"
+        /* eslint-enable i18next/no-literal-string */
         className="!bottom-2 !right-2 rounded-md border shadow-md"
       />
     </div>
@@ -607,13 +642,13 @@ const CanvasMiniMap = ({ onNavigate }: { onNavigate: (at: { x: number; y: number
 
 /** The two edges a selection can be brought onto, and the two axes it can be spread along. Each carries how
  *  many boxes the command needs to mean anything: an edge takes two, an even spacing takes three. */
-const ALIGN_TOOLS: { label: string; Icon: typeof AlignStartVertical; edge: AlignEdge }[] = [
-  { label: 'Align Left', Icon: AlignStartVertical, edge: 'left' },
-  { label: 'Align Top', Icon: AlignStartHorizontal, edge: 'top' },
+const alignTools: { label: () => string; Icon: typeof AlignStartVertical; edge: AlignEdge }[] = [
+  { label: () => i18n.t(($) => $.editor.locationCanvas.alignLeft), Icon: AlignStartVertical, edge: 'left' },
+  { label: () => i18n.t(($) => $.editor.locationCanvas.alignTop), Icon: AlignStartHorizontal, edge: 'top' },
 ];
-const DISTRIBUTE_TOOLS: { label: string; Icon: typeof AlignStartVertical; axis: DistributeAxis }[] = [
-  { label: 'Distribute Horizontally', Icon: AlignHorizontalDistributeCenter, axis: 'horizontal' },
-  { label: 'Distribute Vertically', Icon: AlignVerticalDistributeCenter, axis: 'vertical' },
+const distributeTools: { label: () => string; Icon: typeof AlignStartVertical; axis: DistributeAxis }[] = [
+  { label: () => i18n.t(($) => $.editor.locationCanvas.distributeHorizontally), Icon: AlignHorizontalDistributeCenter, axis: 'horizontal' },
+  { label: () => i18n.t(($) => $.editor.locationCanvas.distributeVertically), Icon: AlignVerticalDistributeCenter, axis: 'vertical' },
 ];
 
 /** Which way an arrow key steps the selection: one grid cell, so the keyboard places a box exactly where a
@@ -660,14 +695,16 @@ const CanvasToolbar = ({
   canRedo: boolean;
   onUndo: () => void;
   onRedo: () => void;
-}) => (
+}) => {
+  const { t } = useTranslation('editor');
+  return (
   // Scrolls sideways rather than spilling off a narrow window: every tool stays reachable at any width, and
   // the row keeps its own height so the search box beneath it has a fixed place to sit. Centered, it keeps
   // the window's corner button and the window buttons clear on both sides. Centered on the header line at `md`.
   <Panel position="top-center" className="!m-2 md:!mt-[5px] max-w-[calc(100%-4.5rem-2*var(--window-buttons-width))] overflow-x-auto">
     <div
       role="toolbar"
-      aria-label="Canvas Tools"
+      aria-label={t(($) => $.editor.locationCanvas.canvasTools)}
       className="flex w-max items-center gap-1 rounded-md border bg-card p-1 shadow-md"
     >
       <Tip tip={arrangeLabel} labelsChild={false}>
@@ -677,8 +714,8 @@ const CanvasToolbar = ({
         </Button>
       </Tip>
       <Separator orientation="vertical" className="mx-0.5 h-6" />
-      {ALIGN_TOOLS.map(({ label, Icon, edge }) => (
-        <Tip key={edge} tip={label}>
+      {alignTools.map(({ label, Icon, edge }) => (
+        <Tip key={edge} tip={label()}>
           <Button
             variant="ghost" size="icon" className="h-8 w-8"
             disabled={!alignable} onClick={() => onAlign(edge)}
@@ -687,8 +724,8 @@ const CanvasToolbar = ({
           </Button>
         </Tip>
       ))}
-      {DISTRIBUTE_TOOLS.map(({ label, Icon, axis }) => (
-        <Tip key={axis} tip={label}>
+      {distributeTools.map(({ label, Icon, axis }) => (
+        <Tip key={axis} tip={label()}>
           <Button
             variant="ghost" size="icon" className="h-8 w-8"
             disabled={!distributable} onClick={() => onDistribute(axis)}
@@ -701,10 +738,10 @@ const CanvasToolbar = ({
       {/* Two switches rather than a choice between them: either can be had without the other. Plain pressed
           buttons rather than a multiple ToggleGroup, which is itself a toolbar and would nest one in this. */}
       {([
-        { label: 'Snap To Grid', Icon: Magnet, on: snap, set: setSnap },
-        { label: 'Show Grid', Icon: Grid2x2, on: gridVisible, set: setGridVisible },
-      ] as const).map(({ label, Icon, on, set }) => (
-        <Tip key={label} tip={label}>
+        { id: 'snap', label: t(($) => $.editor.locationCanvas.snapToGrid), Icon: Magnet, on: snap, set: setSnap },
+        { id: 'grid', label: t(($) => $.editor.locationCanvas.showGrid), Icon: Grid2x2, on: gridVisible, set: setGridVisible },
+      ] as const).map(({ id, label, Icon, on, set }) => (
+        <Tip key={id} tip={label}>
           <Button
             variant={on ? 'secondary' : 'ghost'} size="icon" className="h-8 w-8"
             aria-pressed={on} onClick={() => set(!on)}
@@ -718,7 +755,7 @@ const CanvasToolbar = ({
         type="single"
         className="h-8 gap-0.5 p-0.5"
         value={connectionStyle}
-        aria-label="Connection Style"
+        aria-label={t(($) => $.editor.locationCanvas.connectionStyle)}
         // A single group clears its value when the active item is clicked again; the arrows always have some
         // shape, so an empty result is ignored rather than stored.
         onValueChange={(value) => { if (isConnectionStyle(value)) setConnectionStyle(value); }}
@@ -738,10 +775,10 @@ const CanvasToolbar = ({
       {/* The keyboard's own pair, made visible. Trailing the row rather than leading it: these walk back what
           every tool to their left just did, and an empty stack says so by greying out rather than vanishing. */}
       {([
-        { label: 'Undo', Icon: Undo2, can: canUndo, act: onUndo },
-        { label: 'Redo', Icon: Redo2, can: canRedo, act: onRedo },
-      ] as const).map(({ label, Icon, can, act }) => (
-        <Tip key={label} tip={label}>
+        { id: 'undo', label: t(($) => $.editor.locationCanvas.undo), Icon: Undo2, can: canUndo, act: onUndo },
+        { id: 'redo', label: t(($) => $.editor.locationCanvas.redo), Icon: Redo2, can: canRedo, act: onRedo },
+      ] as const).map(({ id, label, Icon, can, act }) => (
+        <Tip key={id} tip={label}>
           <Button
             variant="ghost" size="icon" className="h-8 w-8"
             disabled={!can} onClick={act}
@@ -752,7 +789,8 @@ const CanvasToolbar = ({
       ))}
     </div>
   </Panel>
-);
+  );
+};
 
 /**
  * Everything the canvas is *doing* rather than everything it knows: what the author has picked, and which
@@ -803,6 +841,7 @@ const CanvasInner = ({
   onToggleFullscreen: () => void;
   entityPick: EntityPick;
 } & Pick<LocationCanvasInputs, 'data' | 'preferences'> & Pick<CanvasReveal, 'revealSelection' | 'onSelectionRevealed'>) => {
+  const { t } = useTranslation('editor');
   const {
     locations, setLocations, connections, setConnections, placeholders, placementLetters, placeholderOwners,
     entities, updateEntity, worldOverview, updateWorldOverview, addMedia,
@@ -813,7 +852,7 @@ const CanvasInner = ({
     ? entities?.find((e) => e.id === pickState.entityId)
     : undefined;
   const picking = fullscreen && !!pickedEntity;
-  const pickMode = pickedEntity?.customPersona ? 'locations' : pickState?.mode ?? 'locations';
+  const pickMode: PickMode = pickedEntity?.customPersona ? 'locations' : pickState?.mode ?? 'locations';
   // Routine mode draws the entity's routine in place of the Connections. A custom persona has no routine.
   const routineEntity = pickedEntity && pickMode === 'locations' && !pickedEntity.customPersona ? pickedEntity : undefined;
   const routineSelection = useRoutineSelection(routineEntity?.id ?? '');
@@ -1332,7 +1371,7 @@ const CanvasInner = ({
     }
     // Keyed by the location, so each click is its own Step rather than a typing run on the entity.
     history.keyNext({
-      slice: 'entities', id: pickedEntity.id, field: pickMode === 'knownIn' ? 'knownIn' : 'locations', ids: [locationId],
+      slice: 'entities', id: pickedEntity.id, field: pickMode, ids: [locationId],
     });
     updateEntity(togglePick(pickedEntity, pickMode, locationId));
   };
@@ -1416,7 +1455,7 @@ const CanvasInner = ({
   const menuActions = (target: MenuTarget): CanvasMenuItem[] => {
     if (target.kind === 'node') {
       const items: CanvasMenuItem[] = [{
-        label: 'Edit Location',
+        label: t(($) => $.editor.locationCanvas.editLocation),
         icon: Pencil,
         onSelect: () => {
           setSelection((id) => id === target.id);
@@ -1426,7 +1465,7 @@ const CanvasInner = ({
       }];
       if (locations.some((l) => holderOf(locations, l) === target.id)) {
         items.push({
-          label: 'Auto Arrange',
+          label: t(($) => $.editor.locationCanvas.autoArrange),
           // Both Auto Arrange rows share the toolbar's own arrangement icon.
           icon: LayoutGrid,
           onSelect: () => commitLocations(autoArrange(locations, connections, target.id)),
@@ -1438,25 +1477,25 @@ const CanvasInner = ({
       // The same finishing moves the toolbar carries, offered where the selection itself was right-clicked.
       // An even spacing needs three boxes to mean anything, so below that it is not offered at all.
       return [
-        ...ALIGN_TOOLS.map(({ label, edge, Icon }) => ({ label, icon: Icon, onSelect: () => alignSelection(edge) })),
+        ...alignTools.map(({ label, edge, Icon }) => ({ label: label(), icon: Icon, onSelect: () => alignSelection(edge) })),
         ...(selectedIds.length > 2
-          ? DISTRIBUTE_TOOLS.map(({ label, axis, Icon }) => (
-            { label, icon: Icon, onSelect: () => distributeSelection(axis) }
+          ? distributeTools.map(({ label, axis, Icon }) => (
+            { label: label(), icon: Icon, onSelect: () => distributeSelection(axis) }
           ))
           : []),
-        { label: 'Clear Selection', icon: X, onSelect: () => setSelection(() => false) },
+        { label: t(($) => $.editor.locationCanvas.clearSelection), icon: X, onSelect: () => setSelection(() => false) },
       ];
     }
     return [
-      { label: 'Select All Locations', icon: SquareCheck, onSelect: () => setSelection(() => true) },
+      { label: t(($) => $.editor.locationCanvas.selectAllLocations), icon: SquareCheck, onSelect: () => setSelection(() => true) },
       {
-        label: 'Auto Arrange All',
+        label: t(($) => $.editor.locationCanvas.autoArrangeAll),
         icon: LayoutGrid,
         onSelect: () => commitLocations(autoArrangeAll(locations, connections)),
       },
       ...(updateWorldOverview
         ? [{
-          label: mapPrimary ? 'Replace Background Image…' : 'Set Background Image…',
+          label: mapPrimary ? t(($) => $.editor.locationCanvas.replaceBackgroundImage) : t(($) => $.editor.locationCanvas.setBackgroundImage),
           icon: ImagePlus,
           onSelect: () => setMapPanel('set'),
         }]
@@ -1474,7 +1513,7 @@ const CanvasInner = ({
   };
 
   const mapBackgroundRows: CanvasMenuItem[] = mapPrimary && !picking
-    ? [{ label: 'Adjust Background', checked: adjustingMap, onSelect: () => setMapPanel(adjustingMap ? null : 'adjust') }]
+    ? [{ label: t(($) => $.editor.locationCanvas.adjustBackground), checked: adjustingMap, onSelect: () => setMapPanel(adjustingMap ? null : 'adjust') }]
     : [];
 
   return (
@@ -1539,6 +1578,7 @@ const CanvasInner = ({
         panOnDrag={picking ? [0, 1, 2] : [1, 2]}
         selectionOnDrag={!boxesHeld}
         selectionKeyCode={null}
+        // eslint-disable-next-line i18next/no-literal-string -- keyboard key names
         multiSelectionKeyCode={picking ? null : ['Shift', 'Control', 'Meta']}
         // Snapping applies to the drag itself, so what the author sees land is exactly what is stored.
         snapToGrid={snap}
@@ -1551,6 +1591,7 @@ const CanvasInner = ({
         // The same rule the gesture obeys, so a drag onto a pair that already has a record reads as
         // refused while it is being drawn rather than landing and doing nothing.
         isValidConnection={({ source, target }) => (editingRoutine ? !!routineDrag(source, target) : !!connectIntent(source, target, connections))}
+        // eslint-disable-next-line i18next/no-literal-string -- a theme token color, not text
         connectionLineStyle={{ stroke: 'hsl(var(--primary))', strokeWidth: 2 }}
         deleteKeyCode={null}
         // Under the zoom controls rather than alone in the far corner, where a lone bit of text on open canvas
@@ -1564,20 +1605,21 @@ const CanvasInner = ({
         {...{ [KEEPS_ROUTINE_SELECTION]: routine ? '' : undefined }}
       >
         {/* The dots mark the grid's own intersections; hiding it keeps the pane's color and drops the pattern. */}
+        {/* eslint-disable-next-line i18next/no-literal-string -- theme token colors, not text */}
         <Background className="!bg-background" color={gridVisible ? 'hsl(var(--border))' : 'transparent'} gap={CANVAS_GRID} />
         {mapPrimary && mapBackground.background && (
           <MapBackgroundLayer
             src={mapPrimary.data}
             frame={mapBackground.background.frame}
             opacity={mapBackground.background.opacity}
-            adjust={adjustingMap ? { onCommit: (frame, gesture) => void mapBackground.setFrame(frame, MAP_STEP_LABELS[gesture]) } : undefined}
+            adjust={adjustingMap ? { onCommit: (frame, gesture) => void mapBackground.setFrame(frame, mapStepLabel(gesture)) } : undefined}
           />
         )}
         {/* The embedded canvas's whole chrome: the zoom controls, and the way to the big one. Everything
             heavier belongs to full screen, so the quick view stays a view. */}
         <CanvasControls>
           {!fullscreen && (
-            <CanvasControlButton tip="Edit Full Screen" onClick={onToggleFullscreen}>
+            <CanvasControlButton tip={t(($) => $.editor.locationCanvas.editFullScreen)} onClick={onToggleFullscreen}>
               <Maximize2 />
             </CanvasControlButton>
           )}
@@ -1599,7 +1641,7 @@ const CanvasInner = ({
             already take in; these are for the map that has grown past it. */}
         {fullscreen && !picking && (
           <CanvasToolbar
-            arrangeLabel={arrangeScope() === undefined ? 'Auto Arrange All' : 'Auto Arrange'}
+            arrangeLabel={arrangeScope() === undefined ? t(($) => $.editor.locationCanvas.autoArrangeAll) : t(($) => $.editor.locationCanvas.autoArrange)}
             onArrange={arrangeFromToolbar}
             alignable={selectedIds.length > 1}
             distributable={selectedIds.length > 2}
@@ -1731,6 +1773,7 @@ export const LocationCanvasWorkspace = (props: LocationCanvasInputs & CanvasReve
   /** The host's entity pick. Without one the canvas keeps its own, which nothing beside it shows. */
   entityPick?: EntityPick;
 }) => {
+  const { t } = useTranslation('editor');
   const [ownPick, setOwnPick] = useState<PickState | null>(null);
   const ownEntityPick = useMemo<EntityPick>(() => ({ pick: ownPick, onPickChange: setOwnPick, shown: false }), [ownPick]);
   const entityPick = props.entityPick ?? ownEntityPick;
@@ -1781,8 +1824,7 @@ export const LocationCanvasWorkspace = (props: LocationCanvasInputs & CanvasReve
     inTransitRef.current = true;
     morph.open();
     onFullscreenRequestTaken?.();
-    // `morph` changes identity as it opens; only the request opens it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `morph` changes identity as it opens; only the request opens it
   }, [fullscreenRequested, onFullscreenRequestTaken]);
   const windowMorph = useMemo(
     () => ({ ...morph, close: () => { inTransitRef.current = true; morph.close(); } }),
@@ -1797,8 +1839,7 @@ export const LocationCanvasWorkspace = (props: LocationCanvasInputs & CanvasReve
   const devFullscreen = useDevRoute()?.fullscreen;
   useEffect(() => {
     if (import.meta.env.DEV && devFullscreen) morph.open();
-    // Only the route says so — re-running on `morph` identity would re-open a window the author just closed.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only the route opens it; a `morph` rerun would re-open a closed window
   }, [devFullscreen]);
 
   const canvas = (
@@ -1821,7 +1862,7 @@ export const LocationCanvasWorkspace = (props: LocationCanvasInputs & CanvasReve
       {morph.mounted && (
         <FullscreenShell
           morph={windowMorph}
-          title="Locations Canvas"
+          title={t(($) => $.editor.locationCanvas.locationsCanvas)}
           worldWindow
           // The control that opened the window went with the canvas, so closing has to be told where to land.
           returnFocus={() => hostRef.current?.querySelector<HTMLElement>('.react-flow__controls button:last-child')}

@@ -1,4 +1,5 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type DragEndEvent } from '@dnd-kit/core';
 import { useSortable, arrayMove, rectSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -142,9 +143,12 @@ const ImageTile = ({ id, url, picture, index, framed, onSelect, ruled }: {
   /** Whether the image has a rule, badged even where the frame's rule button is hidden. */
   ruled: boolean;
 }) => {
+  const { t } = useTranslation('editor');
   const { setNodeRef, setActivatorNodeRef, transform, transition, isDragging, attributes, listeners } = useSortable({ id });
   const primary = index === 0;
-  const name = primary ? 'Primary image' : `Image ${index + 1}`;
+  const number = index + 1;
+  const name = primary ? t(($) => $.editor.imageTagsField.primaryImage) : t(($) => $.editor.imageTagsField.imageNumber, { number });
+  const ruledName = primary ? t(($) => $.editor.imageTagsField.primaryRuled) : t(($) => $.editor.imageTagsField.imageRuled, { number });
   return (
     <div
       ref={setNodeRef}
@@ -155,8 +159,8 @@ const ImageTile = ({ id, url, picture, index, framed, onSelect, ruled }: {
       {/* The tip explains the tile; the short spoken name stays on the button. */}
       <Tip
         tip={primary
-          ? 'Primary image. Shows wherever one image is needed. Drag to reorder.'
-          : `Image ${index + 1}. Drag to reorder.`}
+          ? t(($) => $.editor.imageTagsField.primaryTip)
+          : t(($) => $.editor.imageTagsField.imageTip, { number })}
         labelsChild={false}
       >
         <button
@@ -165,7 +169,7 @@ const ImageTile = ({ id, url, picture, index, framed, onSelect, ruled }: {
           {...attributes}
           {...listeners}
           onClick={onSelect}
-          aria-label={ruled ? `${name}, has a Visibility rule` : name}
+          aria-label={ruled ? ruledName : name}
           aria-pressed={framed}
           className={cn(
             'relative h-full w-full overflow-hidden rounded-md border-2 touch-none',
@@ -203,6 +207,7 @@ const AddTile = ({ htmlFor, selected, onSelect, onUrl, onFiles }: {
 }) => {
   // Targeting this tile frames the slot it fills, so the picture doesn't convert on top of whichever one
   // happened to be on show — and the frame is already on the new picture when it lands.
+  const { t } = useTranslation('editor');
   const { dragOver, dropProps } = useImageDropTarget({ enabled: true, onUrl, onFiles, onTargeted: onSelect });
   return (
     <Label
@@ -210,8 +215,8 @@ const AddTile = ({ htmlFor, selected, onSelect, onUrl, onFiles }: {
       className="cursor-pointer"
       {...dropProps}
       onClick={onSelect}
-      title="Add an Image"
-      aria-label="Add an Image"
+      title={t(($) => $.editor.imageTagsField.addImage)}
+      aria-label={t(($) => $.editor.imageTagsField.addImage)}
     >
       <span
         className={cn(
@@ -256,6 +261,7 @@ export const ImageGallery = ({ tagsSlot }: { tagsSlot?: ReactNode }) => {
     label, images, onImagesChange, slots = 1, imageId, cap, description, kind, fileSubject, tags, onTagsChange, tourAnchor, ruleHost,
     framed, onFramedChange, ruleCog = true, editLayers = true, media, pictures, slotButton, slotOverlay,
   } = useImageWidget();
+  const { t } = useTranslation('editor');
   const ruleSourced = useHasRuleSource();
   // SD prompt pulled from an uploaded image, pending the user's OK to use it as Image Tags.
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
@@ -277,7 +283,7 @@ export const ImageGallery = ({ tagsSlot }: { tagsSlot?: ReactNode }) => {
   // One slot renders as the plain uploader it always was; several earn the frame-and-strip pane.
   const gallery = slots > 1;
   // A character is drawn portrait, a place landscape — the same split the image generator uses for its dimensions.
-  const shape = kind === 'character' ? 'portrait' : 'landscape';
+  const shape: keyof typeof FRAME_CLASS = kind === 'character' ? 'portrait' : 'landscape';
 
   // The batch of dropped pictures being re-encoded, covering the frame while it runs.
   const [batch, setBatch] = useState<{ thumb: string; done: number; total: number } | null>(null);
@@ -504,14 +510,14 @@ export const ImageGallery = ({ tagsSlot }: { tagsSlot?: ReactNode }) => {
       {coverRuled && (
         <p data-image-rule-cover-warning="" className="flex items-start gap-1 text-helper text-warning">
           <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-          Outside a game, the primary image shows even when its rule hides it
+          {t(($) => $.editor.imageTagsField.coverWarning)}
         </p>
       )}
       <ConfirmDialog
         open={pendingPrompt !== null}
         onOpenChange={(o) => { if (!o) setPendingPrompt(null); }}
-        title="Use the image's prompt?"
-        description="This image carries the AI prompt that made it. The prompt replaces the current Image Tags."
+        title={t(($) => $.editor.imageTagsField.usePromptTitle)}
+        description={t(($) => $.editor.imageTagsField.usePromptDescription)}
         onConfirm={() => { if (pendingPrompt) onTagsChange(pendingPrompt); setPendingPrompt(null); }}
         onCancel={() => setPendingPrompt(null)}
       />
@@ -544,13 +550,14 @@ export function ReplaceImageDialog({ open, images, slot, onSlotChange, idPrefix,
   idPrefix: string;
   onClose: (replace: boolean) => void;
 }) {
+  const { t } = useTranslation(['editor', 'shared']);
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(false); }}>
       <DialogContent surface="imageReplace" className="sm:max-w-[420px]">
         <DialogHeader>
-          <DialogTitle>Replace which image?</DialogTitle>
+          <DialogTitle>{t(($) => $.editor.imageTagsField.replaceTitle)}</DialogTitle>
           <DialogDescription>
-            Every slot holds an image. Select the image the generated one replaces.
+            {t(($) => $.editor.imageTagsField.replaceDescription)}
           </DialogDescription>
         </DialogHeader>
         <RadioGroup value={String(slot)} onValueChange={(v) => onSlotChange(Number(v))}>
@@ -562,13 +569,13 @@ export function ReplaceImageDialog({ open, images, slot, onSlotChange, idPrefix,
             >
               <RadioGroupItem value={String(i)} id={`${idPrefix}-overwrite-${i}`} />
               <RemoteImg src={url} alt="" className="h-12 w-12 rounded object-cover" />
-              <span>{i === 0 ? 'Primary' : `Image ${i + 1}`}</span>
+              <span>{i === 0 ? t(($) => $.editor.imageTagsField.primary) : t(($) => $.editor.imageTagsField.imageNumber, { number: i + 1 })}</span>
             </Label>
           ))}
         </RadioGroup>
         <DialogFooter className="flex flex-col sm:flex-row gap-2">
-          <Button type="button" variant="outline" onClick={() => onClose(false)}>Cancel</Button>
-          <Button type="button" onClick={() => onClose(true)}>Replace</Button>
+          <Button type="button" variant="outline" onClick={() => onClose(false)}>{t(($) => $.shared.buttons.cancel)}</Button>
+          <Button type="button" onClick={() => onClose(true)}>{t(($) => $.editor.imageTagsField.replace)}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -581,18 +588,19 @@ export function ReplaceImageDialog({ open, images, slot, onSlotChange, idPrefix,
  * tags land here wherever the host draws it.
  */
 export const ImageTags = () => {
+  const { t } = useTranslation('editor');
   const { tags, onTagsChange, placeholders = [], ownerId, description, kind } = useImageWidget();
   const { advanced } = useEditorMode();
   if (!advanced) return null;
   return (
     <div {...fieldFrame('imageTags')}>
       <TagField
-        label="Image Tags"
+        label={t(($) => $.editor.imageTagsField.imageTags)}
         value={tags || ''}
         onChange={onTagsChange}
         placeholders={placeholders}
         ownerId={ownerId}
-        placeholder="Danbooru tags, separated by commas"
+        placeholder={t(($) => $.editor.imageTagsField.tagsPlaceholder)}
         aside={<AiGenerateButton mode="tags" kind={kind} source={description} onChange={onTagsChange} />}
       />
     </div>

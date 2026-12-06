@@ -5,6 +5,7 @@ import {
   useMemo, useRef, useState, type ChangeEvent, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode,
   type WheelEvent as ReactWheelEvent,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type DragEndEvent } from '@dnd-kit/core';
 import { horizontalListSortingStrategy, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -23,6 +24,7 @@ import { Slider } from '@/components/ui/slider';
 import { Tip } from '@/components/ui/tooltip';
 import { Hint, Meta } from '@/components/ui/typography';
 import { useGameData } from '@/contexts/GameDataContext';
+import { i18n } from '@/i18n/instance';
 import { applyImageOptimize, IMAGE_CAPS } from '@/lib/imageOptim';
 import { unionBox, type DrawnBox, type ImageFacts } from '@/lib/imageFacts';
 import {
@@ -43,7 +45,7 @@ import { useMountedRef } from '@/lib/useMountedRef';
 import { RemoteImg } from '@/lib/useRemoteImage';
 import { cn } from '@/lib/utils';
 import type { LayerBlend, MediaLayer, MediaList } from '@/types';
-import { DEFAULT_LOOK, draftOpacity, entryName, rigPicture, type Rig } from './layeredRig';
+import { DEFAULT_LOOK, draftOpacity, entryName, entryNamed, rigPicture, type Rig } from './layeredRig';
 import { MediaChooseButton } from './MediaPicker';
 
 
@@ -51,6 +53,7 @@ import { MediaChooseButton } from './MediaPicker';
  * The composed picture on a checkerboard, so transparent areas read as empty. It scales to fill the box:
  * by its height, or by its width with `fit="width"` for a box with no height of its own.
  */
+// eslint-disable-next-line no-restricted-syntax -- a layout value, not text
 export function RigPreview({ rig, hidden, fit = 'height', zoomable = false, className }: {
   rig: Rig;
   hidden?: ReadonlySet<string>;
@@ -59,6 +62,7 @@ export function RigPreview({ rig, hidden, fit = 'height', zoomable = false, clas
   zoomable?: boolean;
   className?: string;
 }) {
+  const { t } = useTranslation('editor');
   const picture = rigPicture(rig, hidden);
   const size = canvasOf(rig)?.facts.size;
   const ratio = size ? size.width / size.height : 3 / 4;
@@ -82,7 +86,7 @@ export function RigPreview({ rig, hidden, fit = 'height', zoomable = false, clas
             <PictureImg src={picture} crop alt={rig.entry.name} draggable={false} className="block h-full w-full" />
           </div>
         )
-        : <Hint className="p-4 text-center">Add a Variant to see the picture</Hint>}
+        : <Hint className="p-4 text-center">{t(($) => $.editor.layeredImageParts.addVariantToSee)}</Hint>}
       {zoomable && picture && <ZoomBar zoom={zoom} />}
     </div>
   );
@@ -148,21 +152,22 @@ function useCanvasZoom() {
 
 /** Zoom Out, the zoom level and Zoom In, then Fit, at the canvas's corner. */
 function ZoomBar({ zoom }: { zoom: ReturnType<typeof useCanvasZoom> }) {
+  const { t } = useTranslation('editor');
   const { scale } = zoom.view;
   return (
     <div className="absolute bottom-2 right-2 flex items-center gap-0.5 rounded-md border bg-background/90 p-0.5 backdrop-blur" data-zoom-bar="">
-      <Tip tip="Zoom Out">
+      <Tip tip={t(($) => $.editor.layeredImageParts.zoomOut)}>
         <Button type="button" variant="ghost" size="icon" className="h-7 w-7" disabled={scale <= 1} onClick={() => zoom.zoomBy(1 / ZOOM_STEP)}>
           <ZoomOut className="h-4 w-4" />
         </Button>
       </Tip>
-      <Meta className="w-11 text-center tabular-nums" data-zoom-level="">{Math.round(scale * 100)}%</Meta>
-      <Tip tip="Zoom In">
+      <Meta className="w-11 text-center tabular-nums" data-zoom-level="">{t(($) => $.editor.layeredImageParts.percent, { percent: Math.round(scale * 100) })}</Meta>
+      <Tip tip={t(($) => $.editor.layeredImageParts.zoomIn)}>
         <Button type="button" variant="ghost" size="icon" className="h-7 w-7" disabled={scale >= MAX_ZOOM} onClick={() => zoom.zoomBy(ZOOM_STEP)}>
           <ZoomIn className="h-4 w-4" />
         </Button>
       </Tip>
-      <Tip tip="Fit">
+      <Tip tip={t(($) => $.editor.layeredImageParts.fit)}>
         <Button type="button" variant="ghost" size="icon" className="h-7 w-7" disabled={scale === 1} onClick={() => zoom.zoomBy(0)}>
           <Maximize className="h-4 w-4" />
         </Button>
@@ -176,19 +181,21 @@ const CHECKER = 'bg-[conic-gradient(hsl(var(--muted))_25%,transparent_0_50%,hsl(
 
 /** Preview As: Default Look, then every world entity by name. */
 export function PreviewAs({ rig, className }: { rig: Rig; className?: string }) {
+  const { t } = useTranslation('editor');
   const { entities, placeholders } = useGameData();
+  const unnamed = t(($) => $.editor.layeredImageParts.unnamed);
   const named = useMemo(
-    () => entities.map((e) => ({ id: e.id, name: labelPlaceholders(e.name, placeholders) || 'Unnamed' }))
+    () => entities.map((e) => ({ id: e.id, name: labelPlaceholders(e.name, placeholders) || unnamed }))
       .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true })),
-    [entities, placeholders],
+    [entities, placeholders, unnamed],
   );
   return (
     <div className={cn('flex items-center gap-2', className)}>
-      <Label className="shrink-0 text-meta text-muted-foreground">Preview As</Label>
+      <Label className="shrink-0 text-meta text-muted-foreground">{t(($) => $.editor.layeredImageParts.previewAs)}</Label>
       <Select value={rig.as} onValueChange={rig.setAs}>
-        <SelectTrigger className="h-8 w-48" aria-label="Preview As"><SelectValue /></SelectTrigger>
+        <SelectTrigger className="h-8 w-48" aria-label={t(($) => $.editor.layeredImageParts.previewAs)}><SelectValue /></SelectTrigger>
         <SelectContent>
-          <SelectItem value={DEFAULT_LOOK}>Default Look</SelectItem>
+          <SelectItem value={DEFAULT_LOOK}>{t(($) => $.editor.layeredImageParts.defaultLook)}</SelectItem>
           {named.map((e) => <SelectItem key={e.id} value={e.id}>{e.name}</SelectItem>)}
         </SelectContent>
       </Select>
@@ -250,7 +257,7 @@ export function LayerList({ rig, row }: { rig: Rig; row: (layer: MediaLayer, han
     const to = top.findIndex((l) => l.id === over.id);
     if (from === -1 || to === -1) return;
     // The list is top first; the entry is bottom first.
-    rig.write(`Reorder Layers: ${rig.entry.name}`, moveLayer(rig.entry, n - 1 - from, n - 1 - to));
+    rig.write(i18n.t(($) => $.editor.layeredImageParts.historyReorderLayers, { name: rig.entry.name }), moveLayer(rig.entry, n - 1 - from, n - 1 - to));
   };
   return (
     <EditorDndContext onDragEnd={onDragEnd}>
@@ -264,6 +271,7 @@ export function LayerList({ rig, row }: { rig: Rig; row: (layer: MediaLayer, han
 }
 
 function SortableLayerRow({ layer, row }: { layer: MediaLayer; row: (layer: MediaLayer, handle: ReactNode) => ReactNode }) {
+  const { t } = useTranslation('editor');
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition } = useSortable({ id: layer.id });
   const handle = (
     <button
@@ -271,7 +279,7 @@ function SortableLayerRow({ layer, row }: { layer: MediaLayer; row: (layer: Medi
       type="button"
       {...attributes}
       {...listeners}
-      aria-label={`Drag ${layer.name}`}
+      aria-label={t(($) => $.editor.layeredImageParts.dragLayer, { name: layer.name })}
       className="shrink-0 cursor-grab touch-none rounded text-muted-foreground hover:text-foreground"
     >
       <GripVertical className="h-4 w-4" />
@@ -286,9 +294,10 @@ function SortableLayerRow({ layer, row }: { layer: MediaLayer; row: (layer: Medi
 
 /** The eye that hides a Layer in the editor only. */
 export function EyeToggle({ layer, hidden, onToggle }: { layer: MediaLayer; hidden: boolean; onToggle: () => void }) {
+  const { t } = useTranslation('editor');
   return (
-    <Tip tip={hidden ? 'Show in Editor' : 'Hide in Editor'}>
-      <button type="button" aria-pressed={hidden} aria-label={`${hidden ? 'Show' : 'Hide'} ${layer.name} in Editor`} onClick={onToggle} className="shrink-0 rounded p-0.5 hover:bg-muted">
+    <Tip tip={hidden ? t(($) => $.editor.layeredImageParts.showInEditor) : t(($) => $.editor.layeredImageParts.hideInEditor)}>
+      <button type="button" aria-pressed={hidden} aria-label={hidden ? t(($) => $.editor.layeredImageParts.showLayerInEditor, { name: layer.name }) : t(($) => $.editor.layeredImageParts.hideLayerInEditor, { name: layer.name })} onClick={onToggle} className="shrink-0 rounded p-0.5 hover:bg-muted">
         {hidden ? <EyeOff className="h-4 w-4 text-muted-foreground" /> : <Eye className="h-4 w-4" />}
       </button>
     </Tip>
@@ -297,6 +306,7 @@ export function EyeToggle({ layer, hidden, onToggle }: { layer: MediaLayer; hidd
 
 /** Add Layer: a new top Layer, selected. */
 export function AddLayerButton({ rig, className }: { rig: Rig; className?: string }) {
+  const { t } = useTranslation('editor');
   return (
     <Button
       type="button"
@@ -305,11 +315,11 @@ export function AddLayerButton({ rig, className }: { rig: Rig; className?: strin
       className={className}
       onClick={() => {
         const added = addLayer(rig.entry);
-        rig.write(`Add Layer: ${rig.entry.name}`, added.entry);
+        rig.write(i18n.t(($) => $.editor.layeredImageParts.historyAddLayer, { name: rig.entry.name }), added.entry);
         rig.select(added.layerId);
       }}
     >
-      <Plus className="mr-1 h-4 w-4" />Add Layer
+      <Plus className="mr-1 h-4 w-4" />{t(($) => $.editor.layeredImageParts.addLayer)}
     </Button>
   );
 }
@@ -334,7 +344,7 @@ export function VariantStrip({ rig, layer, className }: { rig: Rig; layer: Media
     const from = ids.indexOf(String(active.id));
     const to = ids.indexOf(String(over.id));
     if (from === -1 || to === -1) return;
-    rig.write(`Reorder Variants: ${layer.name}`, moveVariant(rig.entry, layer.id, from, to));
+    rig.write(i18n.t(($) => $.editor.layeredImageParts.historyReorderVariants, { name: layer.name }), moveVariant(rig.entry, layer.id, from, to));
     onSelect(String(active.id));
   };
   return (
@@ -370,7 +380,9 @@ function VariantTile({ rig, layer, index, box, showing, selected, onSelect }: {
   onSelect: () => void;
 }) {
   const variant = layer.variants[index];
+  const { t } = useTranslation('editor');
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: variant.mediaId });
+  const named = entryNamed(rig, variant.mediaId);
   const name = entryName(rig, variant.mediaId);
   const src = rig.dataOf(variant.mediaId);
   const ruled = !!variant.requires?.length;
@@ -389,7 +401,7 @@ function VariantTile({ rig, layer, index, box, showing, selected, onSelect }: {
         {...listeners}
         onClick={onSelect}
         aria-pressed={selected}
-        aria-label={ruled ? `${name}, has a Visibility rule` : name}
+        aria-label={ruled ? (named !== undefined ? t(($) => $.editor.layeredImageParts.variantRuled, { name: named }) : t(($) => $.editor.layeredImageParts.variantRuledUnnamed)) : name}
         className={cn(
           'relative block aspect-square w-full touch-none overflow-hidden rounded-md border-2 bg-muted/40',
           selected ? 'border-primary' : 'border-border hover:border-muted-foreground',
@@ -406,23 +418,29 @@ function VariantTile({ rig, layer, index, box, showing, selected, onSelect }: {
       <ImageRuleCog
         host={rig.host}
         rows={variant.requires ?? []}
-        onChange={(rows) => rig.write(`Edit Visibility Rule: ${name}`, setVariantRule(rig.entry, layer.id, index, rows))}
+        onChange={(rows) => rig.write(
+          named !== undefined ? i18n.t(($) => $.editor.layeredImageParts.historyEditVisibilityRule, { name: named }) : i18n.t(($) => $.editor.layeredImageParts.historyEditVisibilityRuleUnnamed),
+          setVariantRule(rig.entry, layer.id, index, rows),
+        )}
         className="absolute right-0.5 top-0.5"
       />
-      <Tip tip="Remove Variant">
+      <Tip tip={t(($) => $.editor.layeredImageParts.removeVariant)}>
         <button
           type="button"
-          aria-label={`Remove ${name}`}
-          onClick={() => rig.write(`Remove Variant: ${name}`, removeVariant(rig.entry, layer.id, index))}
+          aria-label={named !== undefined ? t(($) => $.editor.layeredImageParts.removeNamed, { name: named }) : t(($) => $.editor.layeredImageParts.removeUnnamed)}
+          onClick={() => rig.write(
+            named !== undefined ? i18n.t(($) => $.editor.layeredImageParts.historyRemoveVariant, { name: named }) : i18n.t(($) => $.editor.layeredImageParts.historyRemoveVariantUnnamed),
+            removeVariant(rig.entry, layer.id, index),
+          )}
           className="absolute left-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-overlay/70 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
         >
           <X className="h-3 w-3" />
         </button>
       </Tip>
       {mismatch && (
-        <Tip tip={`${mismatch.size.width} × ${mismatch.size.height}, not the picture's ${mismatch.canvas.width} × ${mismatch.canvas.height}`}>
+        <Tip tip={t(($) => $.editor.layeredImageParts.sizeMismatch, sizeValues(mismatch))}>
           <span data-variant-size-warning="" className="absolute bottom-6 right-0.5 rounded-full bg-background/90 p-0.5">
-            <TriangleAlert className="h-3.5 w-3.5 text-warning" aria-label="Size differs from the picture's" />
+            <TriangleAlert className="h-3.5 w-3.5 text-warning" aria-label={t(($) => $.editor.layeredImageParts.sizeDiffers)} />
           </span>
         </Tip>
       )}
@@ -433,6 +451,7 @@ function VariantTile({ rig, layer, index, box, showing, selected, onSelect }: {
 
 /** Choose and Import, which add images as the Layer's last Variants. */
 function AddVariant({ rig, layer, onAdded }: { rig: Rig; layer: MediaLayer; onAdded: (mediaId: string) => void }) {
+  const { t } = useTranslation('editor');
   const input = useRef<HTMLInputElement>(null);
   const mounted = useMountedRef();
   const { promptImagesBatch, dialog } = useDownscalePrompt();
@@ -462,20 +481,20 @@ function AddVariant({ rig, layer, onAdded }: { rig: Rig; layer: MediaLayer; onAd
       list = next.list;
       ids.push(next.id);
     }
-    add(`Import Variants: ${layer.name}`, ids, addedEntries(before, list));
+    add(i18n.t(($) => $.editor.layeredImageParts.historyImportVariants, { name: layer.name }), ids, addedEntries(before, list));
   };
   const picked = (e: ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files ?? [])];
     e.target.value = '';
-    if (files.length) void trackWork(take(files).catch((error: unknown) => toastError(error, { headline: "Couldn't import the images" })));
+    if (files.length) void trackWork(take(files).catch((error: unknown) => toastError(error, { headline: i18n.t(($) => $.editor.layeredImageParts.couldNotImportImages) })));
   };
   return (
     <div className="flex w-28 shrink-0 flex-col gap-1.5" data-add-variant="">
       {dialog}
-      <input ref={input} type="file" multiple accept="image/*" aria-label="Variant Images" className="hidden" onChange={picked} />
-      <MediaChooseButton list={rig.list} linkedIds={linked} onPick={(entry) => add(`Add Variant: ${entry.name}`, [entry.id])} />
+      <input ref={input} type="file" multiple accept="image/*" aria-label={t(($) => $.editor.layeredImageParts.variantImages)} className="hidden" onChange={picked} />
+      <MediaChooseButton list={rig.list} linkedIds={linked} onPick={(entry) => add(i18n.t(($) => $.editor.layeredImageParts.historyAddVariant, { name: entry.name }), [entry.id])} />
       <Button type="button" variant="outline" onClick={() => input.current?.click()}>
-        <Upload className="mr-2 h-4 w-4" />Import
+        <Upload className="mr-2 h-4 w-4" />{t(($) => $.editor.layeredImageParts.import)}
       </Button>
     </div>
   );
@@ -483,17 +502,17 @@ function AddVariant({ rig, layer, onAdded }: { rig: Rig; layer: MediaLayer; onAd
 
 /** The selected Variant's rule as a sentence, and its size warning. */
 export function VariantSummary({ rig, layer, index }: { rig: Rig; layer: MediaLayer; index: number }) {
+  const { t } = useTranslation('editor');
   const variant = layer.variants[index];
   const mismatch = variant && mismatchOf(rig, layer, variant.mediaId);
-  const sizeLine = mismatch
-    && `${mismatch.size.width} × ${mismatch.size.height}, not the picture's ${mismatch.canvas.width} × ${mismatch.canvas.height}. It draws stretched.`;
+  const sizeLine = mismatch && t(($) => $.editor.layeredImageParts.sizeMismatchStretched, sizeValues(mismatch));
   // Two rows of one line each, whatever is selected, so selecting a Variant never resizes the picture above.
   return (
     <div className="space-y-0.5" data-variant-summary={variant?.mediaId ?? ''}>
       <div className={SUMMARY_ROW}>
         {variant
           ? <p className="truncate text-meta font-medium">{entryName(rig, variant.mediaId)}</p>
-          : <Hint className="truncate">{layer.variants.length ? 'No Variant Selected' : 'No Variants Yet'}</Hint>}
+          : <Hint className="truncate">{layer.variants.length ? t(($) => $.editor.layeredImageParts.noVariantSelected) : t(($) => $.editor.layeredImageParts.noVariantsYet)}</Hint>}
         {sizeLine && (
           <Tip tip={sizeLine}>
             <span data-variant-size-line="" aria-label={sizeLine} className="shrink-0">
@@ -503,10 +522,10 @@ export function VariantSummary({ rig, layer, index }: { rig: Rig; layer: MediaLa
         )}
       </div>
       <div className={SUMMARY_ROW}>
-        {!variant && <Hint className="truncate">{layer.variants.length ? 'The first Variant whose rule holds shows' : 'Choose or import an image'}</Hint>}
+        {!variant && <Hint className="truncate">{layer.variants.length ? t(($) => $.editor.layeredImageParts.firstVariantShows) : t(($) => $.editor.layeredImageParts.chooseOrImport)}</Hint>}
         {variant && (variant.requires?.length
           ? <ImageRuleSummary host={rig.host} rows={variant.requires} className="truncate" />
-          : <Hint className="truncate">Always shown</Hint>)}
+          : <Hint className="truncate">{t(($) => $.editor.layeredImageParts.alwaysShown)}</Hint>)}
       </div>
     </div>
   );
@@ -514,8 +533,14 @@ export function VariantSummary({ rig, layer, index }: { rig: Rig; layer: MediaLa
 
 const SUMMARY_ROW = 'flex h-5 min-w-0 items-center gap-1';
 
+/** A size mismatch's values for its sentences. */
+const sizeValues = (m: { size: { width: number; height: number }; canvas: { width: number; height: number } }) => ({
+  width: m.size.width, height: m.size.height, canvasWidth: m.canvas.width, canvasHeight: m.canvas.height,
+});
+
 /** The Layer's name, which renames it on blur or Enter. A taken name comes back suffixed. */
 export function LayerNameField({ rig, layer, className }: { rig: Rig; layer: MediaLayer; className?: string }) {
+  const { t } = useTranslation('editor');
   const [draft, setDraft] = useState(layer.name);
   const [seen, setSeen] = useState(layer.name);
   const offerCodeRename = useCodeRenameOffer();
@@ -523,7 +548,7 @@ export function LayerNameField({ rig, layer, className }: { rig: Rig; layer: Med
   const commit = () => {
     if (draft.trim() && draft.trim() !== layer.name) {
       const next = renameLayer(rig.entry, layer.id, draft);
-      rig.write(`Rename Layer: ${draft.trim()}`, next);
+      rig.write(i18n.t(($) => $.editor.layeredImageParts.historyRenameLayer, { name: draft.trim() }), next);
       // The suffixed name the rig keeps is the one scripts follow (Q14).
       const kept = next.layers.find((l) => l.id === layer.id)?.name ?? draft.trim();
       offerCodeRename({ root: 'layers', oldName: layer.name, newName: kept, otherNames: [], mediaId: rig.entry.id });
@@ -539,7 +564,7 @@ export function LayerNameField({ rig, layer, className }: { rig: Rig; layer: Med
         if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); }
         if (e.key === 'Escape') setDraft(layer.name);
       }}
-      aria-label="Layer Name"
+      aria-label={t(($) => $.editor.layeredImageParts.layerName)}
       className={className}
     />
   );
@@ -547,17 +572,18 @@ export function LayerNameField({ rig, layer, className }: { rig: Rig; layer: Med
 
 /** The Layer's opacity. It previews while dragging and writes one History Step on release. */
 export function OpacityField({ rig, layer }: { rig: Rig; layer: MediaLayer }) {
+  const { t } = useTranslation('editor');
   const stored = layer.opacity ?? 1;
   const value = draftOpacity(rig, layer.id) ?? stored;
   const set = (next: number | null) => rig.setDraft(next === null ? null : { layerId: layer.id, opacity: next });
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
-        <Label>Opacity</Label>
-        <Meta className="tabular-nums">{Math.round(value * 100)}%</Meta>
+        <Label>{t(($) => $.editor.layeredImageParts.opacity)}</Label>
+        <Meta className="tabular-nums">{t(($) => $.editor.layeredImageParts.percent, { percent: Math.round(value * 100) })}</Meta>
       </div>
       <Slider
-        aria-label="Opacity"
+        aria-label={t(($) => $.editor.layeredImageParts.opacity)}
         value={[Math.round(value * 100)]}
         min={0}
         max={100}
@@ -565,7 +591,7 @@ export function OpacityField({ rig, layer }: { rig: Rig; layer: MediaLayer }) {
         onValueChange={([v]) => set(v / 100)}
         onValueCommit={([v]) => {
           set(null);
-          if (v / 100 !== stored) rig.write(`Set Opacity: ${layer.name}`, setLayerOpacity(rig.entry, layer.id, v / 100));
+          if (v / 100 !== stored) rig.write(i18n.t(($) => $.editor.layeredImageParts.historySetOpacity, { name: layer.name }), setLayerOpacity(rig.entry, layer.id, v / 100));
         }}
       />
     </div>
@@ -574,19 +600,20 @@ export function OpacityField({ rig, layer }: { rig: Rig; layer: MediaLayer }) {
 
 /** The Layer's tint. It multiplies the Layer's pixels and keeps their alpha; Clear Tint removes it. */
 export function TintField({ rig, layer }: { rig: Rig; layer: MediaLayer }) {
+  const { t } = useTranslation('editor');
   const tint = normalizeTint(layer.tint);
   return (
     <div className="space-y-1.5">
-      <Label>Tint</Label>
+      <Label>{t(($) => $.editor.layeredImageParts.tint)}</Label>
       <div className="flex items-center gap-2">
         <ColorPicker
           value={tint ?? '#ffffff'}
-          aria-label="Tint"
-          onChange={(hex) => { if (hex !== (tint ?? '#ffffff')) rig.write(`Set Tint: ${layer.name}`, setLayerTint(rig.entry, layer.id, hex)); }}
+          aria-label={t(($) => $.editor.layeredImageParts.tint)}
+          onChange={(hex) => { if (hex !== (tint ?? '#ffffff')) rig.write(i18n.t(($) => $.editor.layeredImageParts.historySetTint, { name: layer.name }), setLayerTint(rig.entry, layer.id, hex)); }}
         />
         {tint && (
-          <Button type="button" variant="outline" size="sm" onClick={() => rig.write(`Clear Tint: ${layer.name}`, setLayerTint(rig.entry, layer.id, null))}>
-            Clear Tint
+          <Button type="button" variant="outline" size="sm" onClick={() => rig.write(i18n.t(($) => $.editor.layeredImageParts.historyClearTint, { name: layer.name }), setLayerTint(rig.entry, layer.id, null))}>
+            {t(($) => $.editor.layeredImageParts.clearTint)}
           </Button>
         )}
       </div>
@@ -594,28 +621,32 @@ export function TintField({ rig, layer }: { rig: Rig; layer: MediaLayer }) {
   );
 }
 
-const BLEND_LABELS: Record<LayerBlend, string> = { normal: 'Normal', multiply: 'Multiply', screen: 'Screen', add: 'Add' };
+const blendModes: readonly LayerBlend[] = ['normal', 'multiply', 'screen', 'add'];
+
+function blendLabel(mode: LayerBlend): string {
+  switch (mode) {
+    case 'normal': return i18n.t(($) => $.editor.layeredImageParts.blendNormal);
+    case 'multiply': return i18n.t(($) => $.editor.layeredImageParts.blendMultiply);
+    case 'screen': return i18n.t(($) => $.editor.layeredImageParts.blendScreen);
+    case 'add': return i18n.t(($) => $.editor.layeredImageParts.blendAdd);
+  }
+}
 
 /** The ⓘ behind Blend Mode. */
-export const BLEND_INFO = `Sets how this Layer's colors mix with the Layers below it
-
-- **Normal** draws the Layer over the Layers below it
-- **Multiply** darkens the Layers below it. White leaves them as they are, and black makes them black. Use it for shadows and shading.
-- **Screen** lightens the Layers below it. Black leaves them as they are, and white makes them white. Use it for soft light and haze.
-- **Add** adds its colors to the Layers below it, so it brightens the most. Black leaves them as they are. Use it for glows, sparks and light.
-
-A mode acts on the Layers below it inside this image only, never on the page behind it`;
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const blendInfo = (): string => i18n.t(($) => $.editor.layeredImageParts.blendInfo);
 
 /** The Layer's blend mode over the Layers below it. */
 export function BlendField({ rig, layer }: { rig: Rig; layer: MediaLayer }) {
+  const { t } = useTranslation('editor');
   const value = layer.blend ?? 'normal';
   return (
     <div className="space-y-1.5">
-      <InfoLabel field="Blend Mode" info={BLEND_INFO} />
-      <Select value={value} onValueChange={(next) => rig.write(`Set Blend Mode: ${layer.name}`, setLayerBlend(rig.entry, layer.id, next as LayerBlend))}>
-        <SelectTrigger className="h-8" aria-label="Blend Mode"><SelectValue /></SelectTrigger>
+      <InfoLabel field={t(($) => $.editor.layeredImageParts.blendMode)} info={blendInfo()} />
+      <Select value={value} onValueChange={(next) => rig.write(i18n.t(($) => $.editor.layeredImageParts.historySetBlendMode, { name: layer.name }), setLayerBlend(rig.entry, layer.id, next as LayerBlend))}>
+        <SelectTrigger className="h-8" aria-label={t(($) => $.editor.layeredImageParts.blendMode)}><SelectValue /></SelectTrigger>
         <SelectContent>
-          {(Object.keys(BLEND_LABELS) as LayerBlend[]).map((mode) => <SelectItem key={mode} value={mode}>{BLEND_LABELS[mode]}</SelectItem>)}
+          {blendModes.map((mode) => <SelectItem key={mode} value={mode}>{blendLabel(mode)}</SelectItem>)}
         </SelectContent>
       </Select>
     </div>
@@ -624,41 +655,45 @@ export function BlendField({ rig, layer }: { rig: Rig; layer: MediaLayer }) {
 
 /** Delete Layer. History takes it back. */
 export function DeleteLayerButton({ rig, layer }: { rig: Rig; layer: MediaLayer }) {
+  const { t } = useTranslation('editor');
   return (
-    <Button type="button" variant="outline" size="sm" onClick={() => rig.write(`Delete Layer: ${layer.name}`, removeLayer(rig.entry, layer.id))}>
-      <Trash2 className="mr-1 h-4 w-4" />Delete Layer
+    <Button type="button" variant="outline" size="sm" onClick={() => rig.write(i18n.t(($) => $.editor.layeredImageParts.historyDeleteLayer, { name: layer.name }), removeLayer(rig.entry, layer.id))}>
+      <Trash2 className="mr-1 h-4 w-4" />{t(($) => $.editor.layeredImageParts.deleteLayer)}
     </Button>
   );
 }
 
 /** Each "hint" is the ⓘ beside its label; Play's is its tooltip. */
-export const LAYER_TRANSITION_COPY = {
-  mode: { label: 'Transition', hint: 'Sets how this Layer changes when it shows another Variant' },
-  modes: { none: 'None', dissolve: 'Dissolve', jelly: 'Jelly' },
-  reducedMotion: "Jelly plays as Dissolve while your system's reduced-motion setting is on",
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const layerTransitionCopy = () => ({
+  mode: { get label() { return i18n.t(($) => $.editor.layeredImageParts.transition.modeLabel); }, get hint() { return i18n.t(($) => $.editor.layeredImageParts.transition.modeHint); } },
+  modes: { get none() { return i18n.t(($) => $.editor.layeredImageParts.transition.none); }, get dissolve() { return i18n.t(($) => $.editor.layeredImageParts.transition.dissolve); }, get jelly() { return i18n.t(($) => $.editor.layeredImageParts.transition.jelly); } },
+  get reducedMotion() { return i18n.t(($) => $.editor.layeredImageParts.transition.reducedMotion); },
   jelly: {
-    durationMs: { label: 'Duration', hint: 'Sets how long the bounce takes' },
-    squash: { label: 'Squash', hint: 'Sets how far the picture squashes before the new Variant shows' },
-    overshoot: { label: 'Overshoot', hint: 'Sets how far the picture stretches past full height' },
-    settle: { label: 'Settle Count', hint: 'Sets how many times the picture bounces before it rests' },
+    durationMs: { get label() { return i18n.t(($) => $.editor.layeredImageParts.transition.durationLabel); }, get hint() { return i18n.t(($) => $.editor.layeredImageParts.transition.jellyDurationHint); } },
+    squash: { get label() { return i18n.t(($) => $.editor.layeredImageParts.transition.squashLabel); }, get hint() { return i18n.t(($) => $.editor.layeredImageParts.transition.squashHint); } },
+    overshoot: { get label() { return i18n.t(($) => $.editor.layeredImageParts.transition.overshootLabel); }, get hint() { return i18n.t(($) => $.editor.layeredImageParts.transition.overshootHint); } },
+    settle: { get label() { return i18n.t(($) => $.editor.layeredImageParts.transition.settleLabel); }, get hint() { return i18n.t(($) => $.editor.layeredImageParts.transition.settleHint); } },
   },
-  dissolveDuration: { label: 'Duration', hint: 'Sets how long the new Variant takes to fade in' },
-  play: { label: 'Play', hint: "Show this Layer's next Variant in the preview, with its transition" },
-} as const satisfies TransitionCopy;
+  dissolveDuration: { get label() { return i18n.t(($) => $.editor.layeredImageParts.transition.durationLabel); }, get hint() { return i18n.t(($) => $.editor.layeredImageParts.transition.dissolveDurationHint); } },
+  play: { get label() { return i18n.t(($) => $.editor.layeredImageParts.transition.playLabel); }, get hint() { return i18n.t(($) => $.editor.layeredImageParts.transition.playHint); } },
+} as const satisfies TransitionCopy);
 
 /** The Layer's transition: the Mascot's modes and tuning, and Play. A slider writes when its drag ends. */
 export function TransitionField({ rig, layer }: { rig: Rig; layer: MediaLayer }) {
+  // Renders again on a language change, so the copy's getters read the new language.
+  useTranslation('editor');
   const stored = layerTransition(layer);
   const [draft, setDraft] = useState<MascotTransition | null>(null);
   const write = (next: MascotTransition) => {
     setDraft(null);
-    if (!sameTransition(next, stored)) rig.write(`Set Transition: ${layer.name}`, setLayerTransition(rig.entry, layer.id, next));
+    if (!sameTransition(next, stored)) rig.write(i18n.t(($) => $.editor.layeredImageParts.historySetTransition, { name: layer.name }), setLayerTransition(rig.entry, layer.id, next));
   };
   return (
     <div data-layer-transition={layer.id}>
       <TransitionControls
         transition={draft ?? stored}
-        copy={LAYER_TRANSITION_COPY}
+        copy={layerTransitionCopy()}
         idPrefix={`layer-${layer.id}`}
         readOnly={false}
         onTransition={(next, group) => (group ? setDraft(next) : write(next))}

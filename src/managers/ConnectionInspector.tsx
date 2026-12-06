@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
@@ -17,6 +18,7 @@ export const ConnectionInspector = ({ connection, focus, nameOf, onIntent, onClo
   onIntent: (intent: CanvasIntent, typedLeg?: LegKey) => void;
   onClose: () => void;
 }) => {
+  const { t } = useTranslation(['editor', 'shared']);
   const [a, b] = connectionEnds(connection);
   const names = [nameOf(a), nameOf(b)] as const;
   return (
@@ -27,13 +29,13 @@ export const ConnectionInspector = ({ connection, focus, nameOf, onIntent, onClo
             {names[0]} — {names[1]}
           </span>
         </Tip>
-        <Tip tip="Delete Connection">
+        <Tip tip={t(($) => $.editor.connectionInspector.deleteConnection)}>
           <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0"
             onClick={() => onIntent(deleteIntent(connection))}>
             <Trash2 className="h-4 w-4" />
           </Button>
         </Tip>
-        <Tip tip="Close">
+        <Tip tip={t(($) => $.shared.buttons.close)}>
           <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={onClose}>
             <X className="h-5 w-5" />
           </Button>
@@ -42,11 +44,14 @@ export const ConnectionInspector = ({ connection, focus, nameOf, onIntent, onClo
       <ConnectionFields
         connection={connection}
         viewpoint={a}
-        groupNames={{ travel: `Travel between ${names[0]} and ${names[1]}`, distance: `Distance between ${names[0]} and ${names[1]}` }}
+        groupNames={{
+          travel: t(($) => $.editor.connectionInspector.travelBetween, { first: names[0], second: names[1] }),
+          distance: t(($) => $.editor.connectionInspector.distanceBetween, { first: names[0], second: names[1] }),
+        }}
         travelLabels={{
-          'two-way': { tip: `Travel both ways between ${names[0]} and ${names[1]}` },
-          outgoing: { tip: `Travel one way, ${names[0]} to ${names[1]}` },
-          incoming: { tip: `Travel one way, ${names[1]} to ${names[0]}` },
+          'two-way': { tip: t(($) => $.editor.connectionInspector.travelBothWays, { first: names[0], second: names[1] }) },
+          outgoing: { tip: t(($) => $.editor.connectionInspector.travelOneWay, { from: names[0], to: names[1] }) },
+          incoming: { tip: t(($) => $.editor.connectionInspector.travelOneWay, { from: names[1], to: names[0] }) },
         }}
         legs={connectionLegs(connection).map(({ key }) => {
           const [Icon, destination] = key === 'aToB' ? [ArrowRight, names[1]] : [ArrowLeft, names[0]];
@@ -58,7 +63,7 @@ export const ConnectionInspector = ({ connection, focus, nameOf, onIntent, onClo
                 <span className="min-w-0 truncate">{destination}</span>
               </>
             ),
-            name: `Travel Hint to ${destination}`,
+            name: t(($) => $.editor.connectionInspector.travelHintTo, { name: destination }),
           };
         })}
         idPrefix={`canvas-connection-${connection.id}`}

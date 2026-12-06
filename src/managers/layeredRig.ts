@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import type { RuleHost } from '@/components/editor/ImageRuleCog';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useRuleSource } from '@/contexts/RuleSourceContext';
+import { i18n } from '@/i18n/instance';
 import { useImageFacts, type ImageFacts } from '@/lib/imageFacts';
 import {
   layeredSizeMismatches, OUTSIDE_PLAY, resolveLayered, shownVariant, type LayerReads, type LayeredPicture, type SizeMismatch,
@@ -14,6 +15,7 @@ import type { LayeredMediaEntry, MediaLayer, MediaList } from '@/types';
 import { useMediaStep } from './useMediaItemActions';
 
 /** Preview As's value for the picture outside play. */
+// eslint-disable-next-line no-restricted-syntax -- Preview As's value id, never shown
 export const DEFAULT_LOOK = ':default';
 
 /** One Layered Image as the editor reads and writes it. Every write is one History Step. */
@@ -115,13 +117,17 @@ export function rigPicture(rig: Rig, hidden?: ReadonlySet<string>): LayeredPictu
 export const draftOpacity = (rig: Rig, layerId: string): number | undefined =>
   (rig.draft?.layerId === layerId ? rig.draft.opacity : undefined);
 
+/** A Media List entry's name, or undefined when it has none. */
+export const entryNamed = (rig: Rig, mediaId: string): string | undefined => rig.list?.[mediaId]?.name || undefined;
+
 /** A Media List entry's name, or "Unnamed". */
-export const entryName = (rig: Rig, mediaId: string): string => rig.list?.[mediaId]?.name || 'Unnamed';
+export const entryName = (rig: Rig, mediaId: string): string =>
+  entryNamed(rig, mediaId) ?? i18n.t(($) => $.editor.layeredRig.unnamed);
 
 /** The name of the Variant a Layer shows now, or "Nothing". */
 export function shownName(rig: Rig, layer: MediaLayer): string {
   const shown = layer.variants[shownVariant(layer, rig.list, rig.reads)];
-  return shown ? entryName(rig, shown.mediaId) : 'Nothing';
+  return shown ? entryName(rig, shown.mediaId) : i18n.t(($) => $.editor.layeredRig.nothing);
 }
 
 /** Whether any Variant of `layer` differs in size from the canvas. */

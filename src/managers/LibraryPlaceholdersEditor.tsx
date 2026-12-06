@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import type { TreeCollapse } from '@/components/treeCollapse';
+import { useTranslation } from 'react-i18next';
+import type { ListCollapse, TreeCollapse } from '@/components/treeCollapse';
 import { ListEditor } from '@/components/ListEditor';
 import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
 import { usePlacementLetters } from '@/contexts/PlacementLettersContext';
@@ -24,6 +25,7 @@ const LibraryPlaceholdersEditor = ({ ownerName, carriedBlueprints, detailHeader,
   /** The modal's collapsed groups, which outlive this tab. */
   collapse?: TreeCollapse;
 }) => {
+  const { t } = useTranslation('editor');
   const { placeholders } = usePlaceholderStore();
   const letters = usePlacementLetters();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -43,13 +45,14 @@ const LibraryPlaceholdersEditor = ({ ownerName, carriedBlueprints, detailHeader,
     detail,
     footer,
     fills,
-    addLabel: 'Add Placeholder',
+    addLabel: t(($) => $.editor.libraryPlaceholdersEditor.addPlaceholder),
     onSelect: setSelectedId,
   });
-  const adapter = collapse ? { ...listAdapter, collapse: { noun: 'placeholders' as const, parents, state: collapse } } : listAdapter;
+  const listCollapse: ListCollapse | null = collapse ? { noun: 'placeholders', parents, state: collapse } : null;
+  const adapter = listCollapse ? { ...listAdapter, collapse: listCollapse } : listAdapter;
   return (
     <>
-      <ListEditor adapter={adapter} layout="sideBySide" selectedId={selectedId} onSelect={setSelectedId} backLabel="Placeholders" detailHeader={detailHeader} />
+      <ListEditor adapter={adapter} layout="sideBySide" selectedId={selectedId} onSelect={setSelectedId} backLabel={t(($) => $.editor.libraryPlaceholdersEditor.placeholders)} detailHeader={detailHeader} />
       {dialog}
     </>
   );

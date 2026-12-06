@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { Label } from "@/components/ui/label";
 import { HelpButton } from "@/components/HelpButton";
 import { EFFECT_SCRIPT_TIMINGS } from "@/lib/scripts";
@@ -17,13 +18,14 @@ export function EffectScripts({ effect, ownerName, reveal, onChange }: {
   reveal?: CodeUseReveal | null;
   onChange: (scripts: Script[] | undefined) => void;
 }) {
+  const { t } = useTranslation('editor');
   const home = useMemo<ScriptHomeRef>(() => ({ kind: 'effect', effectId: effect.id }), [effect.id]);
   const context = useScriptBoxContext(home);
 
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
-        <Label>Scripts</Label>
+        <Label>{t(($) => $.editor.effectScripts.scripts)}</Label>
         <HelpButton topicId="worldEditor.scriptBox" className="h-6 w-6" />
       </div>
       <ScriptsSection

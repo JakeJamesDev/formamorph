@@ -2,6 +2,7 @@
 // on mobile a master–detail pane (Q25).
 
 import { useState, type MouseEvent, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Layers, TriangleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, dialogCenteredAnimation, dialogFullHeight, dialogHeaderBar, dialogHeaderBarTitle } from '@/components/ui/dialog';
@@ -34,9 +35,10 @@ const clearPickOnEmptyClick = (rig: Rig) => (e: MouseEvent<HTMLElement>) => {
 
 /** The Layers' empty state, with Add Layer. */
 function NoLayers({ rig }: { rig: Rig }) {
+  const { t } = useTranslation('editor');
   return (
     <div className="space-y-2 rounded-md border border-dashed p-3 text-center" data-layered-empty="">
-      <Hint>No Layers yet</Hint>
+      <Hint>{t(($) => $.editor.layeredImageEditor.noLayersYet)}</Hint>
       <AddLayerButton rig={rig} />
     </div>
   );
@@ -47,6 +49,7 @@ function NoLayers({ rig }: { rig: Rig }) {
  * mobile master–detail. `openOnMount` opens the desktop editor at once.
  */
 export function LayeredImageEditor({ entryId, openOnMount = false }: { entryId: string; openOnMount?: boolean }) {
+  const { t } = useTranslation('editor');
   const rig = useRig(entryId);
   const mobile = useIsMobile();
   if (!rig) return null;
@@ -54,7 +57,7 @@ export function LayeredImageEditor({ entryId, openOnMount = false }: { entryId: 
   return (
     <div className="space-y-3" data-layered-summary={rig.entry.id}>
       <RigPreview rig={rig} className="h-64 p-2" />
-      {rig.entry.layers.length ? <Hint>{layerNames(rig.entry)}</Hint> : <Hint>No Layers yet</Hint>}
+      {rig.entry.layers.length ? <Hint>{layerNames(rig.entry)}</Hint> : <Hint>{t(($) => $.editor.layeredImageEditor.noLayersYet)}</Hint>}
       <EditLayersButton entryId={entryId} variant="default" openOnMount={openOnMount} />
     </div>
   );
@@ -75,6 +78,7 @@ export function EditLayersButton({ entryId, previewAs, variant = 'outline', size
   iconOnly?: boolean;
   className?: string;
 }) {
+  const { t } = useTranslation('editor');
   const entry = layeredEntry(useGameDataOptional()?.worldOverview.mediaList, entryId);
   const mobile = useIsMobile();
   const [open, setOpen] = useState(openOnMount);
@@ -83,7 +87,7 @@ export function EditLayersButton({ entryId, previewAs, variant = 'outline', size
     <>
       {iconOnly
         ? (
-          <Tip tip="Edit Layers">
+          <Tip tip={t(($) => $.editor.layeredImageEditor.editLayers)}>
             <Button type="button" variant={variant} size="icon" className={className} onClick={() => setOpen(true)} data-edit-layers={entry.id}>
               <Layers className="h-4 w-4" aria-hidden />
             </Button>
@@ -91,7 +95,7 @@ export function EditLayersButton({ entryId, previewAs, variant = 'outline', size
         )
         : (
           <Button type="button" variant={variant} size={size} className={className} onClick={() => setOpen(true)} data-edit-layers={entry.id}>
-            <Layers className="mr-1 h-4 w-4" />Edit Layers
+            <Layers className="mr-1 h-4 w-4" />{t(($) => $.editor.layeredImageEditor.editLayers)}
           </Button>
         )}
       <Dialog open={open} onOpenChange={setOpen}>
@@ -129,6 +133,7 @@ function OpenRig({ entryId, previewAs, editor: Editor }: { entryId: string; prev
 
 /** The full-screen editor: a large canvas, the selected Layer's Variants under it, and the Layer panel beside it. */
 function DesktopRigEditor({ rig }: { rig: Rig }) {
+  const { t } = useTranslation('editor');
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const { layer } = rig;
   const toggle = (id: string) => setHidden((h) => {
@@ -151,17 +156,17 @@ function DesktopRigEditor({ rig }: { rig: Rig }) {
                 // The summary sits above the strip: the panel grows upward from the bottom edge, so a Variant
                 // with a longer summary never moves the strip being clicked through.
                 <div className="space-y-2">
-                  <Meta>{layer.name} Variants</Meta>
+                  <Meta>{t(($) => $.editor.layeredImageEditor.layerVariants, { name: layer.name })}</Meta>
                   <VariantSummary rig={rig} layer={layer} index={pickedIndex(rig, layer)} />
                   <VariantStrip rig={rig} layer={layer} />
                 </div>
               )
-              : <Hint>Add a Layer to give it Variants</Hint>}
+              : <Hint>{t(($) => $.editor.layeredImageEditor.addLayerForVariants)}</Hint>}
           </div>
         </div>
         <div className="flex w-80 shrink-0 flex-col border-l">
           <div className="flex items-center justify-between px-3 pt-3">
-            <Label>Layers</Label>
+            <Label>{t(($) => $.editor.layeredImageEditor.layers)}</Label>
             {!!rig.entry.layers.length && <AddLayerButton rig={rig} />}
           </div>
           <ScrollArea className="min-h-0 flex-1">
@@ -206,6 +211,7 @@ function LayerRow({ rig, layer, selected, handle, children, detail }: {
   /** The line under the name; the opacity shows when none is given. */
   detail?: ReactNode;
 }) {
+  const { t } = useTranslation('editor');
   const mismatched = layerMismatched(rig, layer);
   const opacity = draftOpacity(rig, layer.id) ?? layer.opacity ?? 1;
   return (
@@ -218,8 +224,8 @@ function LayerRow({ rig, layer, selected, handle, children, detail }: {
           <span className="block truncate text-body">{layer.name}</span>
           {detail && <Meta className="block truncate">{detail}</Meta>}
         </span>
-        {mismatched && <TriangleAlert className="h-4 w-4 shrink-0 text-warning" aria-label="A Variant's size differs from the picture's" />}
-        {!detail && <Meta className="shrink-0 tabular-nums">{Math.round(opacity * 100)}%</Meta>}
+        {mismatched && <TriangleAlert className="h-4 w-4 shrink-0 text-warning" aria-label={t(($) => $.editor.layeredImageEditor.variantSizeDiffers)} />}
+        {!detail && <Meta className="shrink-0 tabular-nums">{t(($) => $.editor.layeredImageEditor.percent, { percent: Math.round(opacity * 100) })}</Meta>}
       </button>
     </div>
   );
@@ -227,6 +233,7 @@ function LayerRow({ rig, layer, selected, handle, children, detail }: {
 
 /** Mobile: the preview beside a compact Layer list, and the selected Layer below with Variants, Look and Motion tabs. */
 function MobileRigEditor({ rig }: { rig: Rig }) {
+  const { t } = useTranslation('editor');
   const { layer } = rig;
   return (
     <div className="space-y-3" data-layered-mobile={rig.entry.id} onClick={clearPickOnEmptyClick(rig)}>
@@ -235,7 +242,7 @@ function MobileRigEditor({ rig }: { rig: Rig }) {
         <RigPreview rig={rig} fit="width" className="w-32 shrink-0 self-start" />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center justify-between">
-            <Label>Layers</Label>
+            <Label>{t(($) => $.editor.layeredImageEditor.layers)}</Label>
             {!!rig.entry.layers.length && <AddLayerButton rig={rig} />}
           </div>
           {rig.entry.layers.length
@@ -253,11 +260,12 @@ function MobileRigEditor({ rig }: { rig: Rig }) {
           <div className="flex items-center gap-2">
             <LayerNameField key={layer.id} rig={rig} layer={layer} className="h-8 flex-1" />
           </div>
+          {/* eslint-disable-next-line i18next/no-literal-string -- the tab's value id, not text */}
           <Tabs defaultValue="variants">
             <TabsList>
-              <TabsTrigger value="variants">Variants</TabsTrigger>
-              <TabsTrigger value="look">Look</TabsTrigger>
-              <TabsTrigger value="motion">Motion</TabsTrigger>
+              <TabsTrigger value="variants">{t(($) => $.editor.layeredImageEditor.tabVariants)}</TabsTrigger>
+              <TabsTrigger value="look">{t(($) => $.editor.layeredImageEditor.tabLook)}</TabsTrigger>
+              <TabsTrigger value="motion">{t(($) => $.editor.layeredImageEditor.tabMotion)}</TabsTrigger>
             </TabsList>
             <TabsContent value="variants" className="space-y-2">
               <VariantStrip rig={rig} layer={layer} />

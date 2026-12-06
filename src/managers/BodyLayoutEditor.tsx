@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { BodyBackdropArt } from '@/components/BodyBackdropArt';
 import { ValueSlider } from '@/components/SettingsRows';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -6,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tip } from '@/components/ui/tooltip';
 import { Hint } from '@/components/ui/typography';
+import { i18n } from '@/i18n/instance';
 import {
   boxAt, boxKey, boxStyle, clampAspect, dragMove, dragResize, grownBox, KEY_STEP, MAX_ASPECT, MIN_ASPECT, movedBox, sameBox, snapLines, stackOrder, withBackdropImage, withBackdropOpacity, withBox, withOutline,
   type BoxCorner, type BoxRef, type OutlineKind, type SnappedBox, type SnapReach,
@@ -21,15 +23,15 @@ import { cn } from '@/lib/utils';
 import type { Body, GalleryLink, SlotBox } from '@/types';
 import { galleryLinkData } from '@/lib/mediaList';
 
-const OUTLINES: { kind: OutlineKind; label: string }[] = [
-  { kind: 'humanoid', label: 'Humanoid' },
-  { kind: 'quadruped', label: 'Quadruped' },
-  { kind: 'plain', label: 'Plain' },
+const OUTLINES: { kind: OutlineKind; readonly label: string }[] = [
+  { kind: 'humanoid', get label() { return i18n.t(($) => $.editor.bodyLayoutEditor.outlineHumanoid); } },
+  { kind: 'quadruped', get label() { return i18n.t(($) => $.editor.bodyLayoutEditor.outlineQuadruped); } },
+  { kind: 'plain', get label() { return i18n.t(($) => $.editor.bodyLayoutEditor.outlinePlain); } },
 ];
 
-const CUSTOM_IMAGE = 'image';
+const customImage: Body['backdrop']['kind'] = 'image';
 
-const CORNERS: BoxCorner[] = ['nw', 'ne', 'sw', 'se'];
+const boxCorners: BoxCorner[] = ['nw', 'ne', 'sw', 'se'];
 const CORNER_SPOT: Record<BoxCorner, string> = {
   nw: '-left-2 -top-2 cursor-nwse-resize',
   ne: '-right-2 -top-2 cursor-nesw-resize',
@@ -37,6 +39,7 @@ const CORNER_SPOT: Record<BoxCorner, string> = {
   se: '-right-2 -bottom-2 cursor-nwse-resize',
 };
 // A finger needs more than the dot it sees.
+// eslint-disable-next-line no-restricted-syntax -- a class list, not text
 const COARSE_HIT = 'after:absolute after:content-[""] [@media(pointer:coarse)]:after:-inset-3';
 
 const SNAP_PX = 6;
@@ -58,6 +61,7 @@ function BodyLayoutCanvas({ body, onChange, labelOf, selected, onSelect, focusRe
   focusRequest: number;
   snap: boolean;
 }) {
+  const { t } = useTranslation('editor');
   const stage = useRef<HTMLDivElement>(null);
   const boxNodes = useRef(new Map<string, HTMLDivElement>());
   const stopGesture = useRef<(() => void) | null>(null);
@@ -190,7 +194,7 @@ function BodyLayoutCanvas({ body, onChange, labelOf, selected, onSelect, focusRe
       {/* Selection never reorders boxes; only its handles sit above them (Q47). */}
       {selected && selectedBox && (
         <div className="pointer-events-none absolute" style={boxStyle(selectedBox, topLayer)}>
-          {CORNERS.map((corner) => (
+          {boxCorners.map((corner) => (
             <span
               key={corner}
               data-box-handle={corner}
@@ -204,7 +208,7 @@ function BodyLayoutCanvas({ body, onChange, labelOf, selected, onSelect, focusRe
         <span
           role="slider"
           tabIndex={0}
-          aria-label="Backdrop Height"
+          aria-label={t(($) => $.editor.bodyLayoutEditor.backdropHeight)}
           aria-orientation="vertical"
           aria-valuemin={MIN_ASPECT}
           aria-valuemax={MAX_ASPECT}
@@ -234,6 +238,7 @@ export function BodyLayoutEditor({ body, onChange, labelOf, selected, onSelect, 
   /** The slot rows. */
   children: ReactNode;
 }) {
+  const { t } = useTranslation('editor');
   const mounted = useMountedRef();
   const latest = useRef(body);
   latest.current = body;
@@ -243,7 +248,7 @@ export function BodyLayoutEditor({ body, onChange, labelOf, selected, onSelect, 
   const choosing = asking || isImage;
 
   const pickBackdrop = (kind: string) => {
-    if (kind === CUSTOM_IMAGE) {
+    if (kind === customImage) {
       setAsking(true);
       return;
     }
@@ -274,19 +279,19 @@ export function BodyLayoutEditor({ body, onChange, labelOf, selected, onSelect, 
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-2">
-          <span className="text-label" aria-hidden>Backdrop</span>
-          <Select value={choosing ? CUSTOM_IMAGE : body.backdrop.kind} onValueChange={pickBackdrop}>
-            <SelectTrigger className="h-8 w-36 text-label" aria-label="Backdrop"><SelectValue /></SelectTrigger>
+          <span className="text-label" aria-hidden>{t(($) => $.editor.bodyLayoutEditor.backdrop)}</span>
+          <Select value={choosing ? customImage : body.backdrop.kind} onValueChange={pickBackdrop}>
+            <SelectTrigger className="h-8 w-36 text-label" aria-label={t(($) => $.editor.bodyLayoutEditor.backdrop)}><SelectValue /></SelectTrigger>
             <SelectContent>
               {OUTLINES.map(({ kind, label }) => <SelectItem key={kind} value={kind}>{label}</SelectItem>)}
-              <SelectItem value={CUSTOM_IMAGE}>Custom Image</SelectItem>
+              <SelectItem value={customImage}>{t(($) => $.editor.bodyLayoutEditor.customImage)}</SelectItem>
             </SelectContent>
           </Select>
         </div>
-        <Tip tip="Lines boxes up as you drag. Hold Alt to skip it for one drag." labelsChild={false}>
+        <Tip tip={t(($) => $.editor.bodyLayoutEditor.snapTip)} labelsChild={false}>
           <label className="flex items-center gap-2 text-label">
             <Checkbox checked={snap} onCheckedChange={(on) => onSnap(on === true)} />
-            Snap to Others
+            {t(($) => $.editor.bodyLayoutEditor.snapToOthers)}
           </label>
         </Tip>
       </div>
@@ -303,15 +308,15 @@ export function BodyLayoutEditor({ body, onChange, labelOf, selected, onSelect, 
       )}
       {body.backdrop.kind === 'image' && (
         <div className="max-w-[260px] space-y-1.5">
-          <Label htmlFor={`body-backdrop-opacity-${body.id}`}>Opacity</Label>
+          <Label htmlFor={`body-backdrop-opacity-${body.id}`}>{t(($) => $.editor.bodyLayoutEditor.opacity)}</Label>
           <ValueSlider
             id={`body-backdrop-opacity-${body.id}`}
-            ariaLabel="Opacity"
+            ariaLabel={t(($) => $.editor.bodyLayoutEditor.opacity)}
             min={0}
             max={100}
             step={1}
             value={Math.round((body.backdrop.opacity ?? 1) * 100)}
-            format={(v) => `${v}%`}
+            format={(v) => t(($) => $.editor.bodyLayoutEditor.percent, { percent: v })}
             valueClassName="w-12"
             onChange={(value) => onChange(withBackdropOpacity(latest.current, value / 100))}
           />
@@ -320,7 +325,7 @@ export function BodyLayoutEditor({ body, onChange, labelOf, selected, onSelect, 
       <div className="flex flex-wrap items-start gap-3">
         <div className="grid w-[260px] max-w-full shrink-0 gap-2.5">
           <BodyLayoutCanvas body={body} onChange={onChange} labelOf={labelOf} selected={selected} onSelect={onSelect} focusRequest={focusRequest} snap={snap} />
-          <Hint>Arrow keys move the selected box. Shift + arrow keys resize it.</Hint>
+          <Hint>{t(($) => $.editor.bodyLayoutEditor.keysHint)}</Hint>
         </div>
         <div className="grid min-w-[220px] flex-1 gap-1">{children}</div>
       </div>

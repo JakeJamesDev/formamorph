@@ -1,4 +1,5 @@
 import { useState, type FocusEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Meta } from '@/components/ui/typography';
 import { WorldInput } from '@/components/editor/WorldField';
 import { valueOfItems, type CurrencyItemAmount } from '@/lib/currency';
@@ -21,6 +22,7 @@ export default function ItemValueFields({ id, fields, hasValue, label, onChange 
   label: (name: string) => string;
   onChange: (value: number | undefined) => void;
 }) {
+  const { t } = useTranslation('editor');
   const [draft, setDraft] = useState<string[] | null>(null);
   const shown = (at: number) => draft?.[at] ?? (hasValue ? String(fields[at].count) : '');
 
@@ -34,7 +36,7 @@ export default function ItemValueFields({ id, fields, hasValue, label, onChange 
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Value" onBlur={onGroupBlur}>
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t(($) => $.editor.itemValueFields.value)} onBlur={onGroupBlur}>
       {fields.map((row, at) => (
         <div key={row.itemId} className="flex items-center gap-1">
           <WorldInput
@@ -42,7 +44,7 @@ export default function ItemValueFields({ id, fields, hasValue, label, onChange 
             type="number"
             min={0}
             className="w-24"
-            aria-label={`Value in ${row.name}`}
+            aria-label={t(($) => $.editor.itemValueFields.valueIn, { name: row.name })}
             value={shown(at)}
             onChange={(e) => typeInto(at, e.target.value)}
           />

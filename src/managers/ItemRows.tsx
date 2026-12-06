@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type DragEndEvent } from '@dnd-kit/core';
 import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -15,12 +16,13 @@ import type { Currency, CurrencyItem, Item } from '@/types';
 
 /** An item's worth, typed freely and applied when focus leaves. A worth the rules refuse snaps back with a note. */
 function WorthInput({ worth, onCommit }: { worth: number; onCommit: (worth: number) => boolean }) {
+  const { t } = useTranslation('editor');
   const [draft, setDraft] = useState<string | null>(null);
   const [refused, setRefused] = useState(false);
   return (
     <>
       <WorldInput
-        aria-label="Item Worth"
+        aria-label={t(($) => $.editor.itemRows.itemWorth)}
         aria-invalid={refused}
         type="number"
         min={1}
@@ -33,7 +35,7 @@ function WorthInput({ worth, onCommit }: { worth: number; onCommit: (worth: numb
           setDraft(null);
         }}
       />
-      {refused && <Hint role="alert">Use a whole number no other item has</Hint>}
+      {refused && <Hint role="alert">{t(($) => $.editor.itemRows.worthRefused)}</Hint>}
     </>
   );
 }
@@ -50,6 +52,7 @@ export default function ItemRows({ currency, rows, items, currencies, label, onC
   label: (name: string) => string;
   onChange: (rows: CurrencyItem[]) => void;
 }) {
+  const { t } = useTranslation('editor');
   const choices = currencyItemChoices(items, currencies);
   const sortable = rows.map((row) => ({ ...row, id: row.itemId }));
   const onDragEnd = (event: DragEndEvent) => {
@@ -59,11 +62,13 @@ export default function ItemRows({ currency, rows, items, currencies, label, onC
 
   return (
     <div className="grid gap-2" data-testid={`item-rows-${currency.id}`}>
-      {lacksBaseItem(rows, items) && <Hint>Add an item worth 1, the smallest one</Hint>}
+      {lacksBaseItem(rows, items) && <Hint>{t(($) => $.editor.itemRows.addBaseItem, { worth: 1 })}</Hint>}
       {rows.length > 0 && (
         <EditorDndContext modifiers={ROW_LIST_MODIFIERS} onDragEnd={onDragEnd}>
           <StableSortableContext items={sortable} strategy={verticalListSortingStrategy}>
-            <EditorRowList className="min-w-0" aria-label={`${currency.name || 'Currency'} Items`}>
+            <EditorRowList className="min-w-0" aria-label={currency.name
+              ? t(($) => $.editor.itemRows.currencyItemsNamed, { name: currency.name })
+              : t(($) => $.editor.itemRows.currencyItemsUnnamed)}>
               {rows.map((row, at) => (
                 <SortableItemRow
                   key={row.itemId}
@@ -85,8 +90,8 @@ export default function ItemRows({ currency, rows, items, currencies, label, onC
         </EditorDndContext>
       )}
       <Select value="" onValueChange={(itemId) => onChange(addCurrencyItem(rows, itemId, items))} disabled={choices.length === 0}>
-        <SelectTrigger className="h-8 w-48" aria-label="Add Item">
-          <SelectValue placeholder={choices.length === 0 ? 'No Stackable items left' : 'Add Item'} />
+        <SelectTrigger className="h-8 w-48" aria-label={t(($) => $.editor.itemRows.addItem)}>
+          <SelectValue placeholder={choices.length === 0 ? t(($) => $.editor.itemRows.noStackableLeft) : t(($) => $.editor.itemRows.addItem)} />
         </SelectTrigger>
         <SelectContent>
           {choices.map((choice) => <SelectItem key={choice.id} value={choice.id}>{label(choice.name)}</SelectItem>)}
@@ -107,7 +112,8 @@ function SortableItemRow({ row, item, choices, label, onItem, onWorth, onRemove 
   onRemove: () => void;
 }) {
   const { attributes, listeners, setNodeRef, ...drag } = useSortable({ id: row.itemId });
-  const name = item?.name ?? 'Item';
+  const { t } = useTranslation('editor');
+  const removeLabel = item ? t(($) => $.editor.itemRows.removeNamed, { name: item.name }) : t(($) => $.editor.itemRows.removeUnnamed);
   return (
     <EditorRow
       setNodeRef={setNodeRef}
@@ -118,8 +124,8 @@ function SortableItemRow({ row, item, choices, label, onItem, onWorth, onRemove 
       label={(
         <div className="flex flex-wrap items-center gap-2">
           <Select value={row.itemId} onValueChange={onItem}>
-            <SelectTrigger className="h-8 w-48" aria-label="Item">
-              <SelectValue placeholder="Select item" />
+            <SelectTrigger className="h-8 w-48" aria-label={t(($) => $.editor.itemRows.item)}>
+              <SelectValue placeholder={t(($) => $.editor.itemRows.selectItem)} />
             </SelectTrigger>
             <SelectContent>
               {choices.map((choice) => (
@@ -128,10 +134,10 @@ function SortableItemRow({ row, item, choices, label, onItem, onWorth, onRemove 
             </SelectContent>
           </Select>
           <WorthInput key={row.worth} worth={row.worth} onCommit={onWorth} />
-          {item && !itemStackable(item) && <Hint>{label(item.name)} isn&apos;t Stackable</Hint>}
+          {item && !itemStackable(item) && <Hint>{t(($) => $.editor.itemRows.notStackable, { name: label(item.name) })}</Hint>}
         </div>
       )}
-      actions={[{ icon: <X className="h-4 w-4" />, destructive: true, title: `Remove ${name}`, onClick: onRemove }]}
+      actions={[{ icon: <X className="h-4 w-4" />, destructive: true, title: removeLabel, onClick: onRemove }]}
     />
   );
 }

@@ -1,4 +1,5 @@
 import { useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { TreeCollapse } from '@/components/treeCollapse';
 import { Hint } from '@/components/ui/typography';
 import { usePlacementLetters } from '@/contexts/PlacementLettersContext';
@@ -23,6 +24,7 @@ const LibraryStatsEditor = ({ entity, setEntity, placeholders, world = null, det
   /** The modal's collapsed groups, which outlive this tab. */
   collapse?: TreeCollapse;
 }) => {
+  const { t } = useTranslation('editor');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const letters = usePlacementLetters();
   const linkWorld = useMemo<StatLinkWorld>(
@@ -45,8 +47,8 @@ const LibraryStatsEditor = ({ entity, setEntity, placeholders, world = null, det
       onSelect={setSelectedId}
       canLink={false}
       standalone={linkWorld === NO_STAT_WORLD}
-      placeholder="Search or add new stats"
-      emptyHint={<Hint className="p-2">No stats yet. Add one to track something about this entity.</Hint>}
+      placeholder={t(($) => $.editor.libraryStatsEditor.searchPlaceholder)}
+      emptyHint={<Hint className="p-2">{t(($) => $.editor.libraryStatsEditor.empty)}</Hint>}
       detailHeader={detailHeader}
       collapse={collapse}
     />

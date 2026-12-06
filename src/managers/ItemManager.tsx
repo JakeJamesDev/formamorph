@@ -1,4 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { useGameData } from '@/contexts/GameDataContext';
 import { PanelTabContent, PanelTabs } from '@/components/ui/panel-tabs';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -33,25 +35,27 @@ import ItemValueFields from './ItemValueFields';
 import { itemPanelTabsFor, itemTabForField, type ItemPanelTab } from '@/views/itemPanelTabs';
 import type { FocusFieldHint, Item, ItemWhenEmpty } from '@/types';
 
-const WHEN_EMPTY_KINDS = ['stays', 'gone', 'becomes', 'changesState'] as const satisfies readonly ItemWhenEmpty['kind'][];
-const isWhenEmptyKind = (value: string): value is ItemWhenEmpty['kind'] => (WHEN_EMPTY_KINDS as readonly string[]).includes(value);
+const whenEmptyKinds: readonly ItemWhenEmpty['kind'][] = ['stays', 'gone', 'becomes', 'changesState'];
+const isWhenEmptyKind = (value: string): value is ItemWhenEmpty['kind'] => (whenEmptyKinds as readonly string[]).includes(value);
 
 /** The ⓘ body beside State. */
-export const ITEM_STATE_INFO = `Sets the word each instance of this item starts with, such as sealed
-
-- It shows beside the item's name, to the player and the AI
-- The story and scripts can change it
-- Instances with different States never stack`;
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const itemStateInfo = (): string => i18n.t(($) => $.editor.itemManager.itemStateInfo);
 
 /** The ⓘ body beside Bound. */
-export const ITEM_BOUND_INFO = "Keeps the player from dropping the item or giving it away";
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const itemBoundInfo = (): string => i18n.t(($) => $.editor.itemManager.itemBoundInfo);
 
+// eslint-disable-next-line no-restricted-syntax -- a Select value id, not text
 const NO_CURRENCY = 'none';
+
+/** An item field's history frame. */
+const itemFrame = (field: keyof Item) => fieldFrame(field);
 
 /** One switch with its label, and an optional ⓘ, and an optional help line inline after it. */
 const CheckRow = ({ id, field, label, info, checked, disabled, onChange, children }: {
   id: string;
-  field: string;
+  field: keyof Item;
   label: string;
   info?: string;
   checked: boolean;
@@ -59,7 +63,7 @@ const CheckRow = ({ id, field, label, info, checked, disabled, onChange, childre
   onChange: (checked: boolean) => void;
   children?: ReactNode;
 }) => (
-  <div className="space-y-1" {...fieldFrame(field)}>
+  <div className="space-y-1" {...itemFrame(field)}>
     <div className="flex flex-wrap items-center gap-x-2">
       <Checkbox id={id} checked={checked} disabled={disabled} onCheckedChange={(c) => onChange(!!c)} />
       <Label htmlFor={id}>{label}</Label>
@@ -71,6 +75,7 @@ const CheckRow = ({ id, field, label, info, checked, disabled, onChange, childre
 
 /** The item fields beyond its descriptions: value, stacking, uses, the lock, and equipping. */
 const ItemPropertiesFields = ({ item, apply }: { item: Item; apply: (patch: Partial<Item>) => void }) => {
+  const { t } = useTranslation('editor');
   const { currencies, placeholders, items, itemGroups } = useGameData();
   const label = (name: string) => labelPlaceholders(name, placeholders);
   const multiUse = (item.uses ?? 1) > 1;
@@ -88,9 +93,9 @@ const ItemPropertiesFields = ({ item, apply }: { item: Item; apply: (patch: Part
 
   return (
     <div className="space-y-5">
-      <div className="space-y-2" {...fieldFrame('value')}>
-        <Label htmlFor={id('value')}>Value</Label>
-        {!currencies.length && <Hint>Add currencies in <b>Currencies</b></Hint>}
+      <div className="space-y-2" {...itemFrame('value')}>
+        <Label htmlFor={id('value')}>{t(($) => $.editor.itemManager.value)}</Label>
+        {!currencies.length && <Hint><Trans t={t} i18nKey={($) => $.editor.itemManager.addCurrenciesIn} components={{ b: <b /> }} /></Hint>}
         <div className="flex flex-wrap items-center gap-2">
           {itemSplit ? (
             <ItemValueFields key={itemSplit.map((row) => `${row.itemId}:${row.worth}`).join()} id={id('value')} fields={itemSplit} hasValue={item.value !== undefined} label={label} onChange={(value) => apply({ value })} />
@@ -111,11 +116,11 @@ const ItemPropertiesFields = ({ item, apply }: { item: Item; apply: (patch: Part
             value={currencyOf(item, currencies)?.id ?? NO_CURRENCY}
             onValueChange={(picked) => apply({ currencyId: picked === NO_CURRENCY ? undefined : picked })}
           >
-            <SelectTrigger className="w-48" aria-label="Currency" {...fieldFrame('currencyId')}>
+            <SelectTrigger className="w-48" aria-label={t(($) => $.editor.itemManager.currency)} {...fieldFrame('currencyId')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={NO_CURRENCY}>No Currency</SelectItem>
+              <SelectItem value={NO_CURRENCY}>{t(($) => $.editor.itemManager.noCurrency)}</SelectItem>
               {currencies.map((currency) => <SelectItem key={currency.id} value={currency.id}>{label(currency.name)}</SelectItem>)}
             </SelectContent>
           </Select>
@@ -125,25 +130,25 @@ const ItemPropertiesFields = ({ item, apply }: { item: Item; apply: (patch: Part
       <CheckRow
         id={id('stackable')}
         field="stackable"
-        label="Stackable"
+        label={t(($) => $.editor.itemManager.stackable)}
         checked={itemStackable(item)}
         disabled={multiUse}
         onChange={(stackable) => apply({ stackable })}
       >
         {/* Both lines share one cell, so the fields below keep their place. */}
         <div className="grid">
-          <Hint className={cn('col-start-1 row-start-1', multiUse && 'invisible')}>Groups Item Instances into one row with a quantity</Hint>
-          <Hint className={cn('col-start-1 row-start-1', !multiUse && 'invisible')}>Set Uses to 1 or blank to turn this on</Hint>
+          <Hint className={cn('col-start-1 row-start-1', multiUse && 'invisible')}>{t(($) => $.editor.itemManager.stackableHint)}</Hint>
+          <Hint className={cn('col-start-1 row-start-1', !multiUse && 'invisible')}>{t(($) => $.editor.itemManager.stackableOffHint)}</Hint>
         </div>
       </CheckRow>
-      <div className="space-y-2" {...fieldFrame('uses')}>
-        <Label htmlFor={id('uses')}>Uses</Label>
+      <div className="space-y-2" {...itemFrame('uses')}>
+        <Label htmlFor={id('uses')}>{t(($) => $.editor.itemManager.uses)}</Label>
         <WorldInput
           id={id('uses')}
           type="number"
           min={1}
           className="w-32"
-          placeholder="Unlimited"
+          placeholder={t(($) => $.editor.itemManager.unlimited)}
           value={item.uses ?? ''}
           onChange={(e) => {
             const typed = wholeCount(e.target.value);
@@ -154,8 +159,8 @@ const ItemPropertiesFields = ({ item, apply }: { item: Item; apply: (patch: Part
           }}
         />
       </div>
-      <div className="space-y-2" {...fieldFrame('state')}>
-        <InfoLabel htmlFor={id('state')} field="State" info={ITEM_STATE_INFO} />
+      <div className="space-y-2" {...itemFrame('state')}>
+        <InfoLabel htmlFor={id('state')} field={t(($) => $.editor.itemManager.state)} info={itemStateInfo()} />
         <WorldInput
           id={id('state')}
           className="w-48"
@@ -165,33 +170,33 @@ const ItemPropertiesFields = ({ item, apply }: { item: Item; apply: (patch: Part
       </div>
       {empty && (
         <div className="space-y-2" {...fieldFrame('whenEmpty')}>
-          <Label id={id('when-empty-label')}>When Empty</Label>
+          <Label id={id('when-empty-label')}>{t(($) => $.editor.itemManager.whenEmpty)}</Label>
           <div className="flex flex-wrap items-center gap-2">
             <Select value={empty.kind} onValueChange={(kind) => { if (isWhenEmptyKind(kind)) pickEmpty(kind); }}>
               <SelectTrigger className="w-48" aria-labelledby={id('when-empty-label')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {WHEN_EMPTY_KINDS.map((kind) => (
+                {whenEmptyKinds.map((kind) => (
                   <SelectItem key={kind} value={kind} disabled={kind === 'becomes' && !others.length}>{WHEN_EMPTY_LABEL[kind]}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
             {empty.kind === 'becomes' && (
               <Select value={empty.itemId || undefined} onValueChange={(itemId) => apply({ whenEmpty: { kind: 'becomes', itemId } })}>
-                <SelectTrigger className="w-48" aria-label="Becomes Item">
-                  <SelectValue placeholder="Select item" />
+                <SelectTrigger className="w-48" aria-label={t(($) => $.editor.itemManager.becomesItem)}>
+                  <SelectValue placeholder={t(($) => $.editor.itemManager.selectItem)} />
                 </SelectTrigger>
                 <SelectContent>
-                  {others.map((i) => <SelectItem key={i.id} value={i.id}>{label(i.name) || 'Unnamed Item'}</SelectItem>)}
+                  {others.map((i) => <SelectItem key={i.id} value={i.id}>{label(i.name) || t(($) => $.editor.itemManager.unnamedItem)}</SelectItem>)}
                 </SelectContent>
               </Select>
             )}
             {empty.kind === 'changesState' && (
               <WorldInput
-                aria-label="New State"
+                aria-label={t(($) => $.editor.itemManager.newState)}
                 className="w-40"
-                placeholder="opened"
+                placeholder={t(($) => $.editor.itemManager.newStatePlaceholder)}
                 value={empty.state}
                 onChange={(e) => apply({ whenEmpty: { kind: 'changesState', state: e.target.value } })}
               />
@@ -203,8 +208,8 @@ const ItemPropertiesFields = ({ item, apply }: { item: Item; apply: (patch: Part
       <CheckRow
         id={id('bound')}
         field="bound"
-        label="Bound"
-        info={ITEM_BOUND_INFO}
+        label={t(($) => $.editor.itemManager.bound)}
+        info={itemBoundInfo()}
         checked={!!item.bound}
         onChange={(bound) => apply({ bound: bound || undefined })}
       />
@@ -229,6 +234,7 @@ const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdCha
   /** The search target the find bar just navigated to; its field's tab opens. */
   focusField?: FocusFieldHint | null;
 }) => {
+  const { t } = useTranslation('editor');
   const { updateItem, placeholders } = useGameData();
   const { advanced } = useEditorMode();
   const { draft, apply, setField } = useEditingDraft<Item>(item, updateItem);
@@ -253,7 +259,7 @@ const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdCha
       tabs={itemPanelTabsFor(advanced)}
       value={tab}
       onValueChange={onTabChange}
-      stripLabel="Item Fields"
+      stripLabel={t(($) => $.editor.itemManager.itemFields)}
       surfaceTabs="worldEditorItem"
     >
       <PanelTabContent value="profile">
@@ -263,24 +269,24 @@ const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdCha
             <div className="space-y-4">
               <SplitNameRow
                 name={(
-                  <SplitNameField historyField="name" label="Name">
+                  <SplitNameField historyField="name" label={t(($) => $.editor.itemManager.name)}>
                     <PlaceholderNameField
                       value={draft.name}
                       onChange={(v) => setField('name', v)}
                       placeholders={placeholders}
                       ownerId={item.id}
-                      ariaLabel="Name"
+                      ariaLabel={t(($) => $.editor.itemManager.name)}
                     />
                   </SplitNameField>
                 )}
                 partner={(
-                  <SplitNameField historyField="unidentifiedName" label="Unidentified Name" helpTopicId="worldEditor.unidentifiedName">
+                  <SplitNameField historyField="unidentifiedName" label={t(($) => $.editor.itemManager.unidentifiedName)} helpTopicId="worldEditor.unidentifiedName">
                     <PlaceholderNameField
                       value={draft.unidentifiedName ?? ''}
                       onChange={(v) => setField('unidentifiedName', v || undefined)}
                       placeholders={placeholders}
                       ownerId={item.id}
-                      ariaLabel="Unidentified Name"
+                      ariaLabel={t(($) => $.editor.itemManager.unidentifiedName)}
                     />
                   </SplitNameField>
                 )}
@@ -297,8 +303,8 @@ const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdCha
           {...groupProps}
           afterPlayer={(
             <PlaceholderField
-              label="Unidentified Description"
-              ariaLabel="Unidentified Description"
+              label={t(($) => $.editor.itemManager.unidentifiedDescription)}
+              ariaLabel={t(($) => $.editor.itemManager.unidentifiedDescription)}
               historyField="unidentifiedDescription"
               labelAside={<HelpButton topicId="worldEditor.unidentifiedDescription" className="h-6 w-6" />}
               value={draft.unidentifiedDescription ?? ''}
@@ -327,7 +333,9 @@ const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdCha
       {advanced && (
         <PanelTabContent value="scripts">
           <ItemScripts
-            item={draft} ownerName={labelPlaceholders(draft.name, placeholders)} reveal={reveal} onChange={(scripts) => setField('scripts', scripts)}
+            item={draft} ownerName={labelPlaceholders(draft.name, placeholders)} reveal={reveal}
+            // eslint-disable-next-line i18next/no-literal-string -- an Item field key, not text
+            onChange={(scripts) => setField('scripts', scripts)}
           />
         </PanelTabContent>
       )}

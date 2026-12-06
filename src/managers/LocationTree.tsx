@@ -1,5 +1,6 @@
 import { copyWithFreshRolls, duplicateAfter } from "@/lib/duplicateAfter";
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useGameData } from '@/contexts/GameDataContext';
 import {
   locationRows, removeCollapsedChildren, getLocationDropProjection,
@@ -19,6 +20,7 @@ const LocationTree = ({ selectedId, onSelect, collapse }: {
   /** The host's collapsed groups, which outlive the tree. */
   collapse?: TreeCollapse;
 }) => {
+  const { t } = useTranslation('editor');
   const { locations, setLocations, removeLocation, placeholders } = useGameData();
 
   // Ids that are a parent of at least one location — drives the chevron (from the full list, so a
@@ -42,7 +44,7 @@ const LocationTree = ({ selectedId, onSelect, collapse }: {
     },
     rowSpec: (node) => ({
       lead: parentIds.has(node.id) ? 'chevron' : 'none',
-      collapseLabels: ['Expand sub-locations', 'Collapse sub-locations'],
+      collapseLabels: [t(($) => $.editor.locationTree.expand), t(($) => $.editor.locationTree.collapse)],
       label: <PlaceholderText text={node.location.name} placeholders={placeholders} />,
       remove: () => removeLocation(node.id),
       duplicate: () => {

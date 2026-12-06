@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Brush } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useGameData } from '@/contexts/GameDataContext';
+import { i18n } from '@/i18n/instance';
 import { galleryLink, outsidePlayPicture } from '@/lib/entityImages';
 import type { MediaUse } from '@/lib/mediaUsage';
 import { labelPlaceholders } from '@/lib/placementLetters';
@@ -19,6 +21,7 @@ export function EditMaskButton({ entry, uses, placeholders }: {
   uses: readonly MediaUse[];
   placeholders: readonly Placeholder[];
 }) {
+  const { t } = useTranslation('editor');
   const { worldOverview, locations, addMedia } = useGameData();
   const step = useMediaStep();
   const [open, setOpen] = useState(false);
@@ -27,18 +30,23 @@ export function EditMaskButton({ entry, uses, placeholders }: {
     if (use.field !== 'weatherMask' || use.owner.kind !== 'location' || use.index === undefined) return [];
     const link = galleryLink(locations.find((l) => l.id === use.owner.id)?.images?.[use.index]);
     const picture = link && outsidePlayPicture(link, list);
-    return picture ? [{ key: `${use.owner.id}:${use.index}`, label: `${labelPlaceholders(use.owner.name, placeholders) || 'Unnamed'}, Image ${use.index + 1}`, picture }] : [];
-  }), [uses, locations, list, placeholders]);
+    const name = labelPlaceholders(use.owner.name, placeholders);
+    const number = use.index + 1;
+    const label = name
+      ? t(($) => $.editor.editMaskButton.pictureChoice, { name, number })
+      : t(($) => $.editor.editMaskButton.pictureChoiceUnnamed, { number });
+    return picture ? [{ key: `${use.owner.id}:${use.index}`, label, picture }] : [];
+  }), [uses, locations, list, placeholders, t]);
 
   const saved = (data: string) => {
     setOpen(false);
     const { hash: _stale, ...rest } = entry;
-    void step(`Edit Weather Mask: ${entry.name}`, () => addMedia({ [entry.id]: { ...rest, data, type: 'image/png' } }));
+    void step(i18n.t(($) => $.editor.editMaskButton.historyEditWeatherMask, { name: entry.name }), () => addMedia({ [entry.id]: { ...rest, data, type: 'image/png' } }));
   };
   return (
     <>
       <Button variant="outline" size="sm" onClick={() => setOpen(true)} data-edit-mask="">
-        <Brush className="mr-1 h-4 w-4" />Edit
+        <Brush className="mr-1 h-4 w-4" />{t(($) => $.editor.editMaskButton.edit)}
       </Button>
       <WeatherMaskEditor
         open={open}

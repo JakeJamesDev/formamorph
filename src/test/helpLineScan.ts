@@ -126,6 +126,12 @@ export function createHelpLineScan(sources: HelpLineSources): (file: string) => 
     return items;
   };
 
+  /** A getter's value: the expression of its body's single `return`, or null for any other body. */
+  const getterReturn = (getter: ts.GetAccessorDeclaration): ts.Expression | null => {
+    const [only, ...rest] = getter.body?.statements ?? [];
+    return only && !rest.length && ts.isReturnStatement(only) && only.expression ? only.expression : null;
+  };
+
   /** What `record.key` or `record[key]` can be; a computed key reads every value. */
   const membersOf = (node: ts.Expression, seen: Set<ts.Node>): ts.Expression[] | null => {
     if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) return null;
@@ -145,7 +151,11 @@ export function createHelpLineScan(sources: HelpLineSources): (file: string) => 
         if (!property.name || ts.isComputedPropertyName(property.name)) return null;
         if (key !== null && property.name.text !== key) continue;
         if (ts.isPropertyAssignment(property)) found.push(property.initializer);
-        else return null;
+        else {
+          const value = ts.isGetAccessorDeclaration(property) ? getterReturn(property) : null;
+          if (!value) return null;
+          found.push(value);
+        }
       }
     }
     return found.length ? found : null;

@@ -1,6 +1,7 @@
 import { LOCATION_RULE_HOST } from '@/components/editor/ImageRuleCog';
 import { IMAGE_CAPS } from '@/lib/imageOptim';
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { locationLinks } from '@/lib/mediaGallery';
 import { useLinkedGallery } from '@/lib/useLinkedGallery';
 import { labelPlaceholders } from '@/lib/placementLetters';
@@ -24,6 +25,7 @@ export function LocationImageField({ location, onChange, placeholders, imageId =
   /** A host that shows the framed image's details controls the frame. */
   frame?: GalleryFrameProps;
 }) {
+  const { t } = useTranslation('editor');
   const subject = labelPlaceholders(location.name, placeholders);
   const write = useCallback((links: GalleryLink[]) => onChange('images', links), [onChange]);
   const gallery = useLinkedGallery(locationLinks(location), write, subject, LAYERED_SLOTS);
@@ -48,7 +50,7 @@ export function LocationImageField({ location, onChange, placeholders, imageId =
     : undefined;
   return (
     <ImageTagsField
-      label="Background Image"
+      label={t(($) => $.editor.locationImageField.backgroundImage)}
       tourAnchor={tourAnchor}
       images={gallery.images}
       onImagesChange={gallery.onImagesChange}

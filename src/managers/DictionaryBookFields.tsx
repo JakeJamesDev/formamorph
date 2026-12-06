@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -15,6 +16,7 @@ const EMPTY_PLACEHOLDERS: Placeholder[] = [];
 
 /** What a book is: its Name, with the rename offer, its Description, and Enabled in Advanced mode. */
 const DictionaryBookFields = ({ book, showEnabled = true }: { book: Dictionary; showEnabled?: boolean }) => {
+  const { t } = useTranslation('editor');
   const { updateDictionary, dictionaries } = useDictionaryStore();
   const { advanced } = useEditorMode();
   // A book that owns placeholders is a node of the `placeholders` map, so a rename moves the owner segment
@@ -30,34 +32,37 @@ const DictionaryBookFields = ({ book, showEnabled = true }: { book: Dictionary; 
   });
   return (
     <div className="space-y-4">
+      {/* eslint-disable-next-line i18next/no-literal-string -- history field path, not text */}
       <div className="space-y-2" {...fieldFrame('name')}>
-        <Label>Name</Label>
+        <Label>{t(($) => $.editor.dictionaryBookFields.name)}</Label>
         <WorldInput
           value={book.name}
           onChange={(e) => updateDictionary({ ...book, name: e.target.value })}
-          aria-label="Name"
+          aria-label={t(($) => $.editor.dictionaryBookFields.name)}
           onFocus={rename.onFocus}
           onBlur={rename.onBlur}
           onKeyDown={(e) => { if (e.key === 'Enter') rename.onSubmit(); }}
         />
       </div>
+      {/* eslint-disable-next-line i18next/no-literal-string -- history field path, not text */}
       <div className="space-y-2" {...fieldFrame('description')}>
-        <Label>Description</Label>
-        <Hint>Shows on the dictionary&apos;s listing. The AI never reads it.</Hint>
+        <Label>{t(($) => $.editor.dictionaryBookFields.description)}</Label>
+        <Hint>{t(($) => $.editor.dictionaryBookFields.descriptionHint)}</Hint>
         <WorldTextarea
           value={book.description ?? ''}
           onChange={(e) => updateDictionary({ ...book, description: e.target.value })}
-          aria-label="Description"
+          aria-label={t(($) => $.editor.dictionaryBookFields.description)}
           rows={3}
         />
       </div>
       {advanced && showEnabled && (
+        // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
         <label className="flex items-center gap-2 text-label" {...fieldFrame('enabled')}>
           <Checkbox
             checked={book.enabled !== false}
             onCheckedChange={(v) => updateDictionary({ ...book, enabled: v === true })}
           />
-          Enabled
+          {t(($) => $.editor.dictionaryBookFields.enabled)}
         </label>
       )}
     </div>

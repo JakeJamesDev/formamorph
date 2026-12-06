@@ -1,4 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
 import { useEditingDraft } from '@/lib/useEditingDraft';
 import { Checkbox } from "@/components/ui/checkbox";
@@ -16,35 +18,30 @@ import { WorldInput } from '@/components/editor/WorldField';
 import { fieldFrame } from '@/lib/historyField';
 
 /** The ⓘ body beside Trigger Keywords: what they do, then the chip editor's own controls. */
-export const KEYWORDS_INFO = `**Trigger Keywords** activate this entry. When a message contains one, the Value is injected into the prompt.
-
-- Press Enter after each keyword
-- Tap or double-click a chip to edit it
-- Drag a chip to reorder it. Click its × to remove it.`;
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its fields; a reload costs nothing here
+export const keywordsInfo = (): string => i18n.t(($) => $.editor.dictionaryManager.keywordsInfo);
 
 /** The long form behind the Activation ⓘ: one line per switch. */
-export const ACTIVATION_INFO = `**Always Inject** injects the Value into every prompt. No keyword match is needed.
-
-**Regex** matches each keyword as a regular expression
-
-**Recursive** lets a Value injected by another entry activate this one`;
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its fields; a reload costs nothing here
+export const activationInfo = (): string => i18n.t(($) => $.editor.dictionaryManager.activationInfo);
 
 /** The ⓘ body beside an entry's Name. */
-export const ENTRY_NAME_INFO = 'Names the entry in the list, and goes before its Value in the prompt';
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its fields; a reload costs nothing here
+export const entryNameInfo = (): string => i18n.t(($) => $.editor.dictionaryManager.entryNameInfo);
 
 /** The ⓘ body beside Scan Depth. */
-export const SCAN_DEPTH_INFO = 'Sets how many earlier messages to scan for keywords. Enter 0 to scan only the current scene.';
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its fields; a reload costs nothing here
+export const scanDepthInfo = (): string => i18n.t(($) => $.editor.dictionaryManager.scanDepthInfo);
 
 /** The ⓘ body beside Secondary Keywords: what each pair of the two switches does. */
-export const SECONDARY_KEYWORDS_INFO = `Adds a second check after the Trigger Keywords
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its fields; a reload costs nothing here
+export const secondaryKeywordsInfo = (): string => i18n.t(($) => $.editor.dictionaryManager.secondaryKeywordsInfo);
 
-- With both switches off, one of these must match too
-- **Require All** needs every one of them to match
-- **Exclude** stops the entry when one of them matches
-- **Require All** with **Exclude** stops the entry only when every one of them matches`;
+/** The entry switches a check row writes. */
+type CheckField = 'matchWholeWords' | 'caseSensitive' | 'constant' | 'useRegex' | 'recursive' | 'secondaryAll' | 'secondaryExclude';
 
 /** A compact labeled checkbox for the entry panel's switch rows. */
-function CheckRow({ field, label, checked, onChange }: { field: string; label: string; checked: boolean; onChange: (v: boolean) => void }) {
+function CheckRow({ field, label, checked, onChange }: { field: CheckField; label: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <label className="flex items-center gap-2 text-label" {...fieldFrame(field)}>
       <Checkbox checked={checked} onCheckedChange={(v) => onChange(v === true)} />
@@ -76,6 +73,7 @@ const DictionaryManager = ({ entry, placeholders = [], ownerId, tab, onTabChange
   onTabChange: (tab: DictionaryPanelTab) => void;
   focusField?: FocusFieldHint | null;
 }) => {
+  const { t } = useTranslation('editor');
   const { updateDictionaryEntry } = useDictionaryStore();
   const { draft: editingEntry, setField: handleChange } = useEditingDraft<DictionaryEntry>(entry, updateDictionaryEntry);
   const { advanced } = useEditorMode();
@@ -93,10 +91,10 @@ const DictionaryManager = ({ entry, placeholders = [], ownerId, tab, onTabChange
   // doesn't offer — Simple can find a secondary keyword, and Matching is not there to open.
   useEffect(() => {
     const owning = focusField ? dictionaryTabForField(focusField.fieldKey) : null;
-    if (owning && tabs.some((t) => t.value === owning)) onTabChange(owning);
+    if (owning && tabs.some((item) => item.value === owning)) onTabChange(owning);
     // Only a new hint moves the panel. `tabs` is left out on purpose: re-running when the mode widens would
     // act on the last hint again and open a tab the author never asked for.
-  }, [focusField, onTabChange]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [focusField, onTabChange]); // eslint-disable-line react-hooks/exhaustive-deps -- only a new hint moves the panel
 
   if (!editingEntry) return null;
 
@@ -108,34 +106,41 @@ const DictionaryManager = ({ entry, placeholders = [], ownerId, tab, onTabChange
   // Secondary keywords share the trigger-keyword chip UI and the same array shape; empty clears the field.
   const secondaryKeywords = editingEntry.secondaryKeys ?? [];
   const handleSecondaryChange = (arr: string[]) => handleChange('secondaryKeys', arr.length ? arr : undefined);
+  const toggle = (field: CheckField) => (v: boolean) => handleChange(field, v);
 
   const detailsPanel = (
     <>
+      {/* eslint-disable-next-line i18next/no-literal-string -- history field path, not text */}
       <div className="space-y-2" data-tour-anchor="dictionary-name" {...fieldFrame('name')}>
-        <InfoLabel field="Name" info={ENTRY_NAME_INFO} />
+        <InfoLabel field={t(($) => $.editor.dictionaryManager.name)} info={entryNameInfo()} />
         <PlaceholderNameField
           value={editingEntry.name ?? ''}
+          // eslint-disable-next-line i18next/no-literal-string -- entry field key, not text
           onChange={(v) => handleChange('name', v)}
           placeholders={placeholders}
           ownerId={ownerId}
-          placeholder="First Trigger Keyword"
-          ariaLabel="Name"
+          placeholder={t(($) => $.editor.dictionaryManager.namePlaceholder)}
+          ariaLabel={t(($) => $.editor.dictionaryManager.name)}
         />
       </div>
+      {/* eslint-disable-next-line i18next/no-literal-string -- history field path, not text */}
       <div className="space-y-2" {...fieldFrame('key')}>
-        <InfoLabel field="Trigger Keywords" info={KEYWORDS_INFO} />
+        <InfoLabel field={t(($) => $.editor.dictionaryManager.triggerKeywords)} info={keywordsInfo()} />
+        {/* eslint-disable-next-line i18next/no-literal-string -- entry field key, not text */}
         <KeywordChips keywords={keywords} onChange={(key) => handleChange('key', key)} placeholders={chipPlaceholders} ownerId={ownerId} offerCommaSplit={!editingEntry.useRegex} />
         {/* The two switches that modify these keywords, kept beside them: they are also the only matching
             switches Simple mode shows. */}
         <div className="flex flex-wrap gap-x-4 gap-y-2">
-          <CheckRow field="matchWholeWords" label="Whole Words" checked={!!editingEntry.matchWholeWords} onChange={(v) => handleChange('matchWholeWords', v)} />
-          <CheckRow field="caseSensitive" label="Case-Sensitive" checked={!!editingEntry.caseSensitive} onChange={(v) => handleChange('caseSensitive', v)} />
+          <CheckRow field="matchWholeWords" label={t(($) => $.editor.dictionaryManager.wholeWords)} checked={!!editingEntry.matchWholeWords} onChange={toggle('matchWholeWords')} />
+          <CheckRow field="caseSensitive" label={t(($) => $.editor.dictionaryManager.caseSensitive)} checked={!!editingEntry.caseSensitive} onChange={toggle('caseSensitive')} />
         </div>
       </div>
       <PlaceholderField
-        label="Value"
+        label={t(($) => $.editor.dictionaryManager.value)}
+        // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
         historyField="value"
         value={editingEntry.value || ''}
+        // eslint-disable-next-line i18next/no-literal-string -- entry field key, not text
         onChange={(v) => handleChange('value', v)}
         placeholders={placeholders}
         ownerId={ownerId}
@@ -148,23 +153,23 @@ const DictionaryManager = ({ entry, placeholders = [], ownerId, tab, onTabChange
   const matchingPanel = (
     <>
       <div className="space-y-2">
-        <InfoLabel field="Activation" info={ACTIVATION_INFO} />
+        <InfoLabel field={t(($) => $.editor.dictionaryManager.activation)} info={activationInfo()} />
         <div className="flex flex-wrap gap-x-4 gap-y-2">
-          <CheckRow field="constant" label="Always Inject" checked={!!editingEntry.constant} onChange={(v) => handleChange('constant', v)} />
-          <CheckRow field="useRegex" label="Regex" checked={!!editingEntry.useRegex} onChange={(v) => handleChange('useRegex', v)} />
-          <CheckRow field="recursive" label="Recursive" checked={!!editingEntry.recursive} onChange={(v) => handleChange('recursive', v)} />
+          <CheckRow field="constant" label={t(($) => $.editor.dictionaryManager.alwaysInject)} checked={!!editingEntry.constant} onChange={toggle('constant')} />
+          <CheckRow field="useRegex" label={t(($) => $.editor.dictionaryManager.regex)} checked={!!editingEntry.useRegex} onChange={toggle('useRegex')} />
+          <CheckRow field="recursive" label={t(($) => $.editor.dictionaryManager.recursive)} checked={!!editingEntry.recursive} onChange={toggle('recursive')} />
         </div>
       </div>
       <div className="space-y-2" {...fieldFrame('scanDepth')}>
-        <InfoLabel field="Scan Depth" info={SCAN_DEPTH_INFO} />
-        <WorldInput type="number" min={0} value={editingEntry.scanDepth ?? ''} onChange={(e) => handleNumber('scanDepth', e.target.value)} placeholder="All history" />
+        <InfoLabel field={t(($) => $.editor.dictionaryManager.scanDepth)} info={scanDepthInfo()} />
+        <WorldInput type="number" min={0} value={editingEntry.scanDepth ?? ''} onChange={(e) => handleNumber('scanDepth', e.target.value)} placeholder={t(($) => $.editor.dictionaryManager.allHistory)} />
       </div>
       <div className="space-y-2" {...fieldFrame('secondaryKeys')}>
-        <InfoLabel field="Secondary Keywords" info={SECONDARY_KEYWORDS_INFO} />
-        <KeywordChips keywords={secondaryKeywords} onChange={handleSecondaryChange} placeholders={chipPlaceholders} ownerId={ownerId} placeholder="e.g. red" offerCommaSplit={!editingEntry.useRegex} />
+        <InfoLabel field={t(($) => $.editor.dictionaryManager.secondaryKeywords)} info={secondaryKeywordsInfo()} />
+        <KeywordChips keywords={secondaryKeywords} onChange={handleSecondaryChange} placeholders={chipPlaceholders} ownerId={ownerId} placeholder={t(($) => $.editor.dictionaryManager.secondaryPlaceholder)} offerCommaSplit={!editingEntry.useRegex} />
         <div className="flex flex-wrap gap-x-4 gap-y-2">
-          <CheckRow field="secondaryAll" label="Require All" checked={!!editingEntry.secondaryAll} onChange={(v) => handleChange('secondaryAll', v)} />
-          <CheckRow field="secondaryExclude" label="Exclude" checked={!!editingEntry.secondaryExclude} onChange={(v) => handleChange('secondaryExclude', v)} />
+          <CheckRow field="secondaryAll" label={t(($) => $.editor.dictionaryManager.requireAll)} checked={!!editingEntry.secondaryAll} onChange={toggle('secondaryAll')} />
+          <CheckRow field="secondaryExclude" label={t(($) => $.editor.dictionaryManager.exclude)} checked={!!editingEntry.secondaryExclude} onChange={toggle('secondaryExclude')} />
         </div>
       </div>
     </>
@@ -174,9 +179,9 @@ const DictionaryManager = ({ entry, placeholders = [], ownerId, tab, onTabChange
 
 
   return (
-    <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel="Entry Fields" surfaceTabs={surfaceTabs} focus={{ kind: 'entry', id: entry.id, name: entry.name }}>
-      {tabs.map((t) => (
-        <PanelTabContent key={t.value} value={t.value}>{panels[t.value]}</PanelTabContent>
+    <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel={t(($) => $.editor.dictionaryManager.fieldsStrip)} surfaceTabs={surfaceTabs} focus={{ kind: 'entry', id: entry.id, name: entry.name }}>
+      {tabs.map((item) => (
+        <PanelTabContent key={item.value} value={item.value}>{panels[item.value]}</PanelTabContent>
       ))}
     </PanelTabs>
   );

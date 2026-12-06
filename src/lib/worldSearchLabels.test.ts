@@ -33,13 +33,30 @@ const RELIED_ON_PLAIN = [
   'Tags',
 ];
 
+const EDITOR = JSON.parse(readFileSync(join(process.cwd(), 'src', 'i18n', 'locales', 'en', 'editor.json'), 'utf8')) as Record<string, unknown>;
+
+/** The English text of an `editor` selector path such as `editor.a.b`; null for another namespace or a missing key. */
+const editorText = (path: string): string | null => {
+  const [namespace, ...keys] = path.split('.');
+  if (namespace !== 'editor') return null;
+  const value = keys.reduce<unknown>((at, key) => (at && typeof at === 'object' ? (at as Record<string, unknown>)[key] : undefined), EDITOR);
+  return typeof value === 'string' ? value : null;
+};
+
+/** A caption written inline, or read from the catalog through `t(($) => $.editor.…)`. */
+const SELECTOR = String.raw`\{t\(\(\$\) => \$\.([\w.]+)\)\}`;
+
 const captions = () => {
   const found = new Set<string>();
+  const add = (text: string | null | undefined) => { if (text) found.add(text.trim()); };
   for (const file of readdirSync(MANAGERS).filter((f) => f.endsWith('.tsx') && !f.includes('.test.'))) {
     const source = readFileSync(join(MANAGERS, file), 'utf8');
-    for (const m of source.matchAll(/\blabel="([^"]+)"/g)) found.add(m[1]);
-    for (const m of source.matchAll(/<Label[^>]*>([^<{]+)<\/Label>/g)) found.add(m[1].trim());
-    for (const m of source.matchAll(/<InfoLabel[^>]*\bfield="([^"]+)"/g)) found.add(m[1]);
+    for (const m of source.matchAll(/\blabel="([^"]+)"/g)) add(m[1]);
+    for (const m of source.matchAll(/<Label[^>]*>([^<{]+)<\/Label>/g)) add(m[1]);
+    for (const m of source.matchAll(/<InfoLabel[^>]*\bfield="([^"]+)"/g)) add(m[1]);
+    for (const m of source.matchAll(new RegExp(String.raw`\blabel=` + SELECTOR, 'g'))) add(editorText(m[1]));
+    for (const m of source.matchAll(new RegExp(String.raw`<Label[^>]*>` + SELECTOR + String.raw`</Label>`, 'g'))) add(editorText(m[1]));
+    for (const m of source.matchAll(new RegExp(String.raw`<InfoLabel[^>]*\bfield=` + SELECTOR, 'g'))) add(editorText(m[1]));
   }
   return [...found];
 };

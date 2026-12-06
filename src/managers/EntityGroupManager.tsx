@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEditingDraft } from '@/lib/useEditingDraft';
 import { useGameDataActions } from '@/contexts/GameDataContext';
 import { Label } from '@/components/ui/label';
@@ -8,8 +9,11 @@ import { fieldFrame } from '@/lib/historyField';
 import { Hint } from '@/components/ui/typography';
 import GroupFooterActions, { type GroupFooterProps } from './GroupFooterActions';
 
+const nameField: keyof EntityGroup = 'name';
+
 /** Right-panel editor for an entity group: just a name — groups are editor-only folders with no AI fields. */
 const EntityGroupManager = ({ group, onDelete, onDuplicate }: { group: EntityGroup } & Required<GroupFooterProps>) => {
+  const { t } = useTranslation('editor');
   const { updateEntityGroup } = useGameDataActions();
   const { draft: editingGroup, setField } = useEditingDraft(group, updateEntityGroup);
 
@@ -18,12 +22,12 @@ const EntityGroupManager = ({ group, onDelete, onDuplicate }: { group: EntityGro
   return (
     <div className="space-y-4">
       <ListDetailFirstRow>
-        <div className="space-y-2" {...fieldFrame('name')}>
-          <Label>Group Name</Label>
-          <WorldInput value={editingGroup.name || ''} onChange={(e) => setField('name', e.target.value)} />
+        <div className="space-y-2" {...fieldFrame(nameField)}>
+          <Label>{t(($) => $.editor.entityGroupManager.groupName)}</Label>
+          <WorldInput value={editingGroup.name || ''} onChange={(e) => setField(nameField, e.target.value)} />
         </div>
       </ListDetailFirstRow>
-      <Hint>Organizes entities in the editor only. The AI never sees groups.</Hint>
+      <Hint>{t(($) => $.editor.entityGroupManager.editorOnlyHint)}</Hint>
       <GroupFooterActions onDelete={onDelete} onDuplicate={onDuplicate} />
     </div>
   );

@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
+import { Trans, useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
+import { cn } from '@/lib/utils';
 import { useEntityRuleHost, type RuleHost } from '@/components/editor/ImageRuleCog';
 import { Label } from "@/components/ui/label";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -32,7 +35,7 @@ import { vrmPickFromValue, vrmPickValue } from '@/lib/worldVrmStore';
 import { pickLabel } from '@/lib/vrmPickMatch';
 import { WorldInput } from '@/components/editor/WorldField';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { QUOTE_SWATCHES, isQuoteSwatch, swatchColor } from '@/lib/coref/speakerPalette';
+import { QUOTE_SWATCHES, isQuoteSwatch, swatchColor, type QuoteSwatch } from '@/lib/coref/speakerPalette';
 import { SelectOptions } from "@/components/SelectOptions";
 import { useGameDataOptional } from '@/contexts/GameDataContext';
 import { useWorldHistoryStep } from '@/contexts/worldRecorder';
@@ -43,14 +46,15 @@ import ModelStorageService from '@/services/ModelStorageService';
 
 /** The fields an entity shares with an item, which the description and image editors read. */
 /** The ⓘ body beside AI-Facing Summary, shared by every record with a summary. */
-export const AI_SUMMARY_INFO = "Sends the AI this short version where a full description doesn't fit. Leave it blank to send the full description.";
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const aiSummaryInfo = (): string => i18n.t(($) => $.editor.entityFields.aiSummaryInfo);
 
 export type DescribedRecord = Pick<Entity, 'id' | 'name' | 'playerDescription' | 'aiDescription' | 'aiSummary' | 'images' | 'imageTags'>;
 
 /** What a description or image editor needs: the record, a field writer, and the chip vocabulary to offer. */
 export interface DescribedFieldGroupProps<T extends DescribedRecord = DescribedRecord> {
   value: T;
-  onChange: (field: string, value: unknown) => void;
+  onChange: (field: keyof T & string, value: unknown) => void;
   /** The world's placeholders (World Editor only — a library character has no world to draw them from). */
   placeholders?: Placeholder[];
   /** The entity, as the owner of these fields: its own scoped placeholders read bare here and come first
@@ -61,6 +65,9 @@ export interface DescribedFieldGroupProps<T extends DescribedRecord = DescribedR
 /** What every entity field group needs. */
 export type EntityFieldGroupProps = DescribedFieldGroupProps<Entity>;
 
+/** An entity field's history frame. */
+const entityFrame = (field: keyof Entity & string) => fieldFrame(field);
+
 /** The short identity fields beside the picture, with Advanced-only Aliases and Type. */
 export const EntityIdentityFields = ({ value, onChange, placeholders = [], ownerId, nameHandlers, home }: EntityFieldGroupProps & {
   /** What reports a committed rename of this entity, so the code that reaches its placeholders by path can
@@ -69,39 +76,40 @@ export const EntityIdentityFields = ({ value, onChange, placeholders = [], owner
   /** Where the entity lives. Only a world entity shows the Stranger Name beside Name. */
   home?: EntityHome;
 }) => {
+  const { t } = useTranslation('editor');
   const { advanced } = useEditorMode();
   return (
     <>
       <SplitNameRow
         name={(
-          <SplitNameField historyField="name" label="Name" tourAnchor="entity-name">
+          <SplitNameField historyField="name" label={t(($) => $.editor.entityFields.name)} tourAnchor="entity-name">
             <PlaceholderNameField
               value={value.name || ''}
               onChange={(v) => onChange('name', v)}
               placeholders={placeholders}
               ownerId={ownerId}
-              ariaLabel="Name"
+              ariaLabel={t(($) => $.editor.entityFields.name)}
               {...nameHandlers}
             />
           </SplitNameField>
         )}
         partner={advanced && home === 'world' ? (
-          <SplitNameField historyField="strangerName" label="Stranger Name" helpTopicId="worldEditor.strangerName">
+          <SplitNameField historyField="strangerName" label={t(($) => $.editor.entityFields.strangerName)} helpTopicId="worldEditor.strangerName">
             <PlaceholderNameField
               value={value.strangerName ?? ''}
               onChange={(v) => onChange('strangerName', v.trim() ? v : undefined)}
               placeholders={placeholders}
               ownerId={ownerId}
-              ariaLabel="Stranger Name"
-              placeholder="a hooded figure"
+              ariaLabel={t(($) => $.editor.entityFields.strangerName)}
+              placeholder={t(($) => $.editor.entityFields.strangerNamePlaceholder)}
             />
           </SplitNameField>
         ) : undefined}
       />
       {advanced && (
-      <div className="space-y-2" {...fieldFrame('aliases')}>
+      <div className="space-y-2" {...entityFrame('aliases')}>
         <div className="flex items-center gap-2">
-          <Label>Aliases</Label>
+          <Label>{t(($) => $.editor.entityFields.aliases)}</Label>
           <HelpButton topicId="worldEditor.aliases" className="h-6 w-6" />
         </div>
         <KeywordChips
@@ -109,29 +117,29 @@ export const EntityIdentityFields = ({ value, onChange, placeholders = [], owner
           onChange={(aliases) => onChange('aliases', aliases)}
           placeholders={placeholders}
           ownerId={ownerId}
-          placeholder="Press Enter after each alias"
+          placeholder={t(($) => $.editor.entityFields.aliasesPlaceholder)}
         />
       </div>
       )}
-      <div data-tour-anchor="entity-pronouns" className="space-y-2" {...fieldFrame('pronouns')}>
-        <Label>Pronouns</Label>
+      <div data-tour-anchor="entity-pronouns" className="space-y-2" {...entityFrame('pronouns')}>
+        <Label>{t(($) => $.editor.entityFields.pronouns)}</Label>
         <PlaceholderNameField
           value={value.pronouns || ''}
           onChange={(v) => onChange('pronouns', v)}
           placeholders={placeholders}
           ownerId={ownerId}
-          ariaLabel="Pronouns"
-          placeholder="she/her, he/him, it/its"
+          ariaLabel={t(($) => $.editor.entityFields.pronouns)}
+          placeholder={t(($) => $.editor.entityFields.pronounsPlaceholder)}
         />
       </div>
       {advanced && <EntityQuoteColorField value={value} onChange={onChange} />}
       {advanced && (
-        <div className="space-y-2" {...fieldFrame('type')}>
-          <Label>Type</Label>
+        <div className="space-y-2" {...entityFrame('type')}>
+          <Label>{t(($) => $.editor.entityFields.type)}</Label>
           <WorldInput
             value={value.type || ''}
             onChange={(e) => onChange('type', e.target.value)}
-            placeholder="Enter entity type"
+            placeholder={t(($) => $.editor.entityFields.typePlaceholder)}
           />
         </div>
       )}
@@ -139,38 +147,68 @@ export const EntityIdentityFields = ({ value, onChange, placeholders = [], owner
   );
 };
 
-const AUTO_QUOTE_COLOR = 'auto';
-const QUOTE_COLOR_OPTIONS = QUOTE_SWATCHES.map((key) => ({ key, label: key[0].toUpperCase() + key.slice(1), color: swatchColor(key) }));
+const autoQuoteColor: 'auto' | QuoteSwatch = 'auto';
+const QUOTE_COLOR_OPTIONS = QUOTE_SWATCHES.map((key) => ({ key, color: swatchColor(key) }));
+
+/** A quote swatch's name in the Quote Color list. */
+const quoteSwatchLabel = (key: QuoteSwatch): string => {
+  switch (key) {
+    case 'amber': return i18n.t(($) => $.editor.entityFields.quoteSwatches.amber);
+    case 'green': return i18n.t(($) => $.editor.entityFields.quoteSwatches.green);
+    case 'violet': return i18n.t(($) => $.editor.entityFields.quoteSwatches.violet);
+    case 'rose': return i18n.t(($) => $.editor.entityFields.quoteSwatches.rose);
+    case 'ocean': return i18n.t(($) => $.editor.entityFields.quoteSwatches.ocean);
+    case 'gold': return i18n.t(($) => $.editor.entityFields.quoteSwatches.gold);
+    case 'lime': return i18n.t(($) => $.editor.entityFields.quoteSwatches.lime);
+    case 'indigo': return i18n.t(($) => $.editor.entityFields.quoteSwatches.indigo);
+    case 'red': return i18n.t(($) => $.editor.entityFields.quoteSwatches.red);
+    case 'coral': return i18n.t(($) => $.editor.entityFields.quoteSwatches.coral);
+    case 'brown': return i18n.t(($) => $.editor.entityFields.quoteSwatches.brown);
+    case 'olive': return i18n.t(($) => $.editor.entityFields.quoteSwatches.olive);
+    case 'emerald': return i18n.t(($) => $.editor.entityFields.quoteSwatches.emerald);
+    case 'teal': return i18n.t(($) => $.editor.entityFields.quoteSwatches.teal);
+    case 'sky': return i18n.t(($) => $.editor.entityFields.quoteSwatches.sky);
+    case 'blue': return i18n.t(($) => $.editor.entityFields.quoteSwatches.blue);
+    case 'plum': return i18n.t(($) => $.editor.entityFields.quoteSwatches.plum);
+    case 'magenta': return i18n.t(($) => $.editor.entityFields.quoteSwatches.magenta);
+    case 'pink': return i18n.t(($) => $.editor.entityFields.quoteSwatches.pink);
+    case 'slate': return i18n.t(($) => $.editor.entityFields.quoteSwatches.slate);
+  }
+};
 
 /** The swatch the entity's quotes take in narration. Each option shows in its own color, like the Font list. */
-const EntityQuoteColorField = ({ value, onChange }: Pick<EntityFieldGroupProps, 'value' | 'onChange'>) => (
-  <div className="space-y-2" {...fieldFrame('quoteColor')}>
-    <Label htmlFor="entity-quote-color">Quote Color</Label>
-    <Select
-      value={isQuoteSwatch(value.quoteColor) ? value.quoteColor : AUTO_QUOTE_COLOR}
-      onValueChange={(v) => onChange('quoteColor', v === AUTO_QUOTE_COLOR ? undefined : v)}
-    >
-      <SelectTrigger id="entity-quote-color" className="w-48">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value={AUTO_QUOTE_COLOR}>Auto</SelectItem>
-        {QUOTE_COLOR_OPTIONS.map((o) => (
-          <SelectItem key={o.key} value={o.key} style={{ color: o.color }}>{o.label}</SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  </div>
-);
+const EntityQuoteColorField = ({ value, onChange }: Pick<EntityFieldGroupProps, 'value' | 'onChange'>) => {
+  const { t } = useTranslation('editor');
+  return (
+    <div className="space-y-2" {...fieldFrame('quoteColor')}>
+      <Label htmlFor="entity-quote-color">{t(($) => $.editor.entityFields.quoteColor)}</Label>
+      <Select
+        value={isQuoteSwatch(value.quoteColor) ? value.quoteColor : autoQuoteColor}
+        onValueChange={(v) => onChange('quoteColor', v === autoQuoteColor ? undefined : v)}
+      >
+        <SelectTrigger id="entity-quote-color" className="w-48">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={autoQuoteColor}>{t(($) => $.editor.entityFields.quoteColorAuto)}</SelectItem>
+          {QUOTE_COLOR_OPTIONS.map((o) => (
+            <SelectItem key={o.key} value={o.key} style={{ color: o.color }}>{quoteSwatchLabel(o.key)}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+};
 
 /** What the player reads before meeting the entity, for `afterPlayer` on the Descriptions tab. World Editor and Advanced only. */
 export const EntityStrangerDescriptionField = ({ value, onChange, placeholders = [], ownerId, home }: EntityFieldGroupProps & { home: EntityHome }) => {
+  const { t } = useTranslation('editor');
   const { advanced } = useEditorMode();
   if (!advanced || home !== 'world') return null;
   return (
     <PlaceholderField
-      label="Stranger Description"
-      ariaLabel="Stranger Description"
+      label={t(($) => $.editor.entityFields.strangerDescription)}
+      ariaLabel={t(($) => $.editor.entityFields.strangerDescription)}
       historyField="strangerDescription"
       labelAside={<HelpButton topicId="worldEditor.strangerDescription" className="h-6 w-6" />}
       value={value.strangerDescription ?? ''}
@@ -186,16 +224,16 @@ export const EntityStrangerDescriptionField = ({ value, onChange, placeholders =
 /** Where an entity lives, which decides what its Persona mark means. */
 export type EntityHome = 'world' | 'library';
 
-const PERSONA_ROLES: Record<EntityHome, { value: PersonaRole; label: string; hint: string }[]> = {
+const PERSONA_ROLES: Record<EntityHome, { value: PersonaRole; readonly label: string; readonly hint: string }[]> = {
   world: [
-    { value: 'cast', label: 'Cast', hint: 'Appears in the world as a regular entity' },
-    { value: 'playable', label: 'Playable', hint: 'Lets the player play as this entity, or meet it' },
-    { value: 'only', label: 'Persona-Only', hint: 'Appears only when the player picks it as their persona' },
-    { value: 'custom', label: 'Custom Persona', hint: 'Becomes the persona the player creates' },
+    { value: 'cast', get label() { return i18n.t(($) => $.editor.entityFields.roles.world.castLabel); }, get hint() { return i18n.t(($) => $.editor.entityFields.roles.world.castHint); } },
+    { value: 'playable', get label() { return i18n.t(($) => $.editor.entityFields.roles.world.playableLabel); }, get hint() { return i18n.t(($) => $.editor.entityFields.roles.world.playableHint); } },
+    { value: 'only', get label() { return i18n.t(($) => $.editor.entityFields.roles.world.onlyLabel); }, get hint() { return i18n.t(($) => $.editor.entityFields.roles.world.onlyHint); } },
+    { value: 'custom', get label() { return i18n.t(($) => $.editor.entityFields.roles.world.customLabel); }, get hint() { return i18n.t(($) => $.editor.entityFields.roles.world.customHint); } },
   ],
   library: [
-    { value: 'cast', label: 'Cast', hint: 'Joins a world as a regular entity' },
-    { value: 'playable', label: 'Playable', hint: 'Lets you play as this entity in any world' },
+    { value: 'cast', get label() { return i18n.t(($) => $.editor.entityFields.roles.library.castLabel); }, get hint() { return i18n.t(($) => $.editor.entityFields.roles.library.castHint); } },
+    { value: 'playable', get label() { return i18n.t(($) => $.editor.entityFields.roles.library.playableLabel); }, get hint() { return i18n.t(($) => $.editor.entityFields.roles.library.playableHint); } },
   ],
 };
 
@@ -209,9 +247,6 @@ const useSpendFallback = () => {
   };
 };
 
-// The world's four go across only once the column clears the widest label on each; two-up below that.
-const ROLE_GRID: Record<EntityHome, string> = { world: 'h-auto grid-cols-2 [@container(min-width:32rem)]:grid-cols-4', library: 'grid-cols-2' };
-
 /** The Persona role. Advanced only in the World Editor; the library editor is always Advanced. Leaving the
  *  Custom Persona role asks first when the entity carries links, traits or copies. */
 export const EntityPersonaField = ({ value, onChange, placeholders = [], home, customPersonaEntityName }: EntityFieldGroupProps & {
@@ -219,6 +254,7 @@ export const EntityPersonaField = ({ value, onChange, placeholders = [], home, c
   /** The name of another entity holding the Custom Persona mark, which keeps the role off this one. */
   customPersonaEntityName?: string;
 }) => {
+  const { t } = useTranslation('editor');
   const { advanced } = useEditorMode();
   const spendFallback = useSpendFallback();
   const [pending, setPending] = useState<{ role: PersonaRole; line: string } | null>(null);
@@ -226,13 +262,13 @@ export const EntityPersonaField = ({ value, onChange, placeholders = [], home, c
   const roles = PERSONA_ROLES[home];
   const role = personaRole(value);
   // One History Step: the marks, the converted start places and the dropped routine fields land together.
-  const apply = (next: PersonaRole) => spendFallback('Set Persona', next === 'custom' && !!value.vrmPick, () => {
+  const apply = (next: PersonaRole) => spendFallback(i18n.t(($) => $.editor.entityFields.setPersonaStep), next === 'custom' && !!value.vrmPick, () => {
     // Indexed by field name so every changed or dropped field is written through `onChange`.
     const converted = withPersonaRole(value, next, randomUUID) as unknown as Record<string, unknown>;
     const before = value as unknown as Record<string, unknown>;
     const marks = Object.keys(personaRolePatch(next));
     for (const field of new Set([...marks, ...Object.keys(before), ...Object.keys(converted)])) {
-      if (marks.includes(field) || before[field] !== converted[field]) onChange(field, converted[field]);
+      if (marks.includes(field) || before[field] !== converted[field]) onChange(field as keyof Entity & string, converted[field]);
     }
   });
   const pick = (next: PersonaRole) => {
@@ -241,15 +277,16 @@ export const EntityPersonaField = ({ value, onChange, placeholders = [], home, c
     else apply(next);
   };
   return (
-    <div className="space-y-2 [container-type:inline-size]" {...fieldFrame('persona')}>
-      <Label id={`entity-persona-${value.id}`}>Persona</Label>
+    <div className="space-y-2 [container-type:inline-size]" {...entityFrame('persona')}>
+      <Label id={`entity-persona-${value.id}`}>{t(($) => $.editor.entityFields.persona)}</Label>
       <ToggleGroup
         type="single"
         value={role}
         aria-labelledby={`entity-persona-${value.id}`}
         // A single ToggleGroup clears its value when the active item is clicked again; a role is always set.
         onValueChange={(v) => { if (v) pick(v as PersonaRole); }}
-        className={`grid w-full ${ROLE_GRID[home]}`}
+        // The world's four go across only once the column clears the widest label on each; two-up below that.
+        className={cn('grid w-full', home === 'world' ? 'h-auto grid-cols-2 [@container(min-width:32rem)]:grid-cols-4' : 'grid-cols-2')}
       >
         {roles.map((r) => (
           <ToggleGroupItem key={r.value} value={r.value} disabled={r.value === 'custom' && !!customPersonaEntityName}>
@@ -265,14 +302,17 @@ export const EntityPersonaField = ({ value, onChange, placeholders = [], home, c
       </div>
       {customPersonaEntityName && (
         <Hint>
-          Only one entity can be the Custom Persona.{' '}
-          <strong><PlaceholderText text={customPersonaEntityName} placeholders={placeholders} /></strong> has it now.
+          <Trans
+            t={t}
+            i18nKey={($) => $.editor.entityFields.customPersonaTaken}
+            components={{ name: <strong><PlaceholderText text={customPersonaEntityName} placeholders={placeholders} /></strong> }}
+          />
         </Hint>
       )}
       <ConfirmDialog
         open={!!pending}
         onOpenChange={(open) => { if (!open) setPending(null); }}
-        title={`Remove the Custom Persona Role from ${labelPlaceholders(value.name, placeholders)}?`}
+        title={t(($) => $.editor.entityFields.removeCustomPersonaTitle, { name: labelPlaceholders(value.name, placeholders) })}
         description={pending?.line}
         onConfirm={() => {
           if (pending) apply(pending.role);
@@ -288,11 +328,12 @@ export const EntityDescriptionFields = ({ value, onChange, placeholders = [], ow
   /** The replacement description, rendered directly under Player-Facing Description. */
   afterPlayer?: ReactNode;
 }) => {
+  const { t } = useTranslation('editor');
   const { advanced } = useEditorMode();
   return (
     <>
       <PlaceholderField
-        label="Player-Facing Description"
+        label={t(($) => $.editor.entityFields.playerFacingDescription)}
         historyField="playerDescription"
         labelAside={(
           <AiGenerateButton
@@ -312,7 +353,7 @@ export const EntityDescriptionFields = ({ value, onChange, placeholders = [], ow
       />
       {afterPlayer}
       <PlaceholderField
-        label="AI-Facing Description"
+        label={t(($) => $.editor.entityFields.aiFacingDescription)}
         historyField="aiDescription"
         labelAside={(
           <AiGenerateButton
@@ -332,7 +373,7 @@ export const EntityDescriptionFields = ({ value, onChange, placeholders = [], ow
       />
       {advanced && (
         <PlaceholderField
-          label="AI-Facing Summary"
+          label={t(($) => $.editor.entityFields.aiFacingSummary)}
           historyField="aiSummary"
           labelAside={(
             <AiGenerateButton
@@ -341,7 +382,7 @@ export const EntityDescriptionFields = ({ value, onChange, placeholders = [], ow
               onChange={(s) => onChange('aiSummary', s)}
             />
           )}
-          info={<HintInfo field="AI-Facing Summary">{AI_SUMMARY_INFO}</HintInfo>}
+          info={<HintInfo field={t(($) => $.editor.entityFields.aiFacingSummary)}>{aiSummaryInfo()}</HintInfo>}
           value={value.aiSummary || ''}
           onChange={(v) => onChange('aiSummary', v)}
           placeholders={placeholders}
@@ -403,10 +444,11 @@ const EntityImageBody = ({
 }: Omit<EntityImageWidgetProps, 'linked'> & {
   images: GalleryImage[]; onImagesChange: (next: GalleryImage[]) => void; media?: GalleryMedia; pictures?: ReadonlyMap<string, LayeredPicture>;
 }) => {
+  const { t } = useTranslation('editor');
   const entityHost = useEntityRuleHost(value.id);
   return (
     <ImageWidget
-      label="Image"
+      label={t(($) => $.editor.entityFields.image)}
       tourAnchor={ruleHost ? undefined : 'entity-image'}
       images={images}
       onImagesChange={onImagesChange}
@@ -419,7 +461,7 @@ const EntityImageBody = ({
       kind="character"
       fileSubject={labelPlaceholders(value.name, placeholders)}
       tags={value.imageTags}
-      onTagsChange={(t) => onChange('imageTags', t)}
+      onTagsChange={(tags) => onChange('imageTags', tags)}
       placeholders={placeholders}
       ownerId={ownerId}
       ruleHost={ruleHost ?? entityHost}
@@ -439,12 +481,13 @@ export const EntityGalleryField = (props: EntityFieldGroupProps) => (
 
 /** The entity's sound, played from its card. Advanced only. A library entity keeps its file embedded (Q41). */
 export const EntitySoundField = ({ value, onChange, placeholders = [], home }: EntityFieldGroupProps & { home: EntityHome }) => {
+  const { t } = useTranslation('editor');
   const { advanced } = useEditorMode();
   if (!advanced) return null;
   const id = `entity-${value.id}`;
   return (
-    <div className="space-y-2" {...fieldFrame('sound')}>
-      <Label htmlFor={home === 'world' ? `sound-import-${id}` : `sound-upload-${id}`}>Sound</Label>
+    <div className="space-y-2" {...entityFrame('sound')}>
+      <Label htmlFor={home === 'world' ? `sound-import-${id}` : `sound-upload-${id}`}>{t(($) => $.editor.entityFields.sound)}</Label>
       {home === 'world'
         ? <MediaSoundSlot id={id} value={value.sound} subject={labelPlaceholders(value.name, placeholders)} onChange={(next) => onChange('sound', next)} />
         : <SoundUpload id={id} value={isMediaRef(value.sound) ? undefined : value.sound} onChange={(next) => onChange('sound', next)} />}
@@ -454,11 +497,12 @@ export const EntitySoundField = ({ value, onChange, placeholders = [], home }: E
 
 /** The 3D model slot. Advanced only. */
 export const EntityModelField = ({ value, onChange }: EntityFieldGroupProps) => {
+  const { t } = useTranslation('editor');
   const { advanced } = useEditorMode();
   if (!advanced) return null;
   return (
     <div className="space-y-2">
-      <Label>3D Model</Label>
+      <Label>{t(($) => $.editor.entityFields.model3d)}</Label>
       <ModelUpload
         model={value.model}
         onModelChange={(model) => onChange('model', model)}
@@ -479,16 +523,17 @@ const AvatarPickField = ({ entityId, addHint, named, stored, onPick }: {
   stored: string;
   onPick: (pick: VrmPick | undefined) => void;
 }) => {
+  const { t } = useTranslation('editor');
   const none = vrmPickValue(undefined);
   const options = [
-    { value: none, label: 'None' },
-    { value: vrmPickValue({ kind: 'default' }), label: "User's Default" },
+    { value: none, label: t(($) => $.editor.entityFields.none) },
+    { value: vrmPickValue({ kind: 'default' }), label: t(($) => $.editor.entityFields.usersDefault) },
     ...named,
   ];
   const selected = options.some((o) => o.value === stored) ? stored : none;
   return (
     <div className="space-y-2" {...fieldFrame('vrmPick')}>
-      <Label htmlFor={`entity-vrm-${entityId}`}>Avatar</Label>
+      <Label htmlFor={`entity-vrm-${entityId}`}>{t(($) => $.editor.entityFields.avatar)}</Label>
       {addHint}
       <Select value={selected} onValueChange={(v) => onPick(vrmPickFromValue(v))}>
         <SelectTrigger id={`entity-vrm-${entityId}`} className="w-64 max-w-full">
@@ -504,16 +549,18 @@ const AvatarPickField = ({ entityId, addHint, named, stored, onPick }: {
 
 /** The entity's Avatar: none, the player's default, or one of the world's. World Editor, Simple and Advanced. */
 export const EntityVrmPickField = ({ value, onChange }: EntityFieldGroupProps) => {
+  const { t } = useTranslation('editor');
   const spendFallback = useSpendFallback();
   const store = useGameDataOptional()?.worldOverview?.vrmStore;
   const pick = (next: VrmPick | undefined) =>
-    spendFallback('Set Avatar', !!next && !!value.customPersona, () => onChange('vrmPick', next));
-  const named = Object.entries(store ?? {}).map(([id, vrm]) => ({ value: vrmPickValue({ kind: 'world', id }), label: vrm.name || 'Unnamed' }));
-  return <AvatarPickField entityId={value.id} addHint={named.length === 0 && <Hint>Add Avatars on the <b>Media</b> tab</Hint>} named={named} stored={vrmPickValue(value.vrmPick)} onPick={pick} />;
+    spendFallback(i18n.t(($) => $.editor.entityFields.setAvatarStep), !!next && !!value.customPersona, () => onChange('vrmPick', next));
+  const named = Object.entries(store ?? {}).map(([id, vrm]) => ({ value: vrmPickValue({ kind: 'world', id }), label: vrm.name || t(($) => $.editor.entityFields.unnamed) }));
+  return <AvatarPickField entityId={value.id} addHint={named.length === 0 && <Hint><Trans t={t} i18nKey={($) => $.editor.entityFields.addAvatarsMedia} components={{ b: <b /> }} /></Hint>} named={named} stored={vrmPickValue(value.vrmPick)} onPick={pick} />;
 };
 
 /** A library entity's Avatar: none, the player's default, or one from the player's Avatar library. */
 export const LibraryEntityVrmPickField = ({ value, onChange }: EntityFieldGroupProps) => {
+  const { t } = useTranslation('editor');
   const [library, setLibrary] = useState<ModelMetadata[] | undefined>();
   const mounted = useMountedRef();
   const addBlock = useLibraryAddBlock();
@@ -524,14 +571,14 @@ export const LibraryEntityVrmPickField = ({ value, onChange }: EntityFieldGroupP
   }, [mounted]);
   // A library Avatar saved from a Supporter Copy would ride into this entity's export, so it stays out of reach here.
   const named: { value: string; label: string; blockedReason?: string | null }[] = (library ?? []).map((model) => ({
-    value: vrmPickValue({ kind: 'library', id: model.id }), label: model.name || 'Unnamed', blockedReason: addBlock(model),
+    value: vrmPickValue({ kind: 'library', id: model.id }), label: model.name || t(($) => $.editor.entityFields.unnamed), blockedReason: addBlock(model),
   }));
   const stored = vrmPickValue(value.vrmPick);
   // Once the library is read, a library id it lacks keeps its own option, named as the link review names it.
   if (library && value.vrmPick?.kind === 'library' && !named.some((o) => o.value === stored)) {
     named.push({ value: stored, label: pickLabel(value.vrmPick, { world: new Map(), library: new Map() }) });
   }
-  return <AvatarPickField entityId={value.id} addHint={library?.length === 0 && <Hint>Add Avatars on the <b>Avatars</b> tab</Hint>} named={named} stored={stored} onPick={(next) => onChange('vrmPick', next)} />;
+  return <AvatarPickField entityId={value.id} addHint={library?.length === 0 && <Hint><Trans t={t} i18nKey={($) => $.editor.entityFields.addAvatarsLibrary} components={{ b: <b /> }} /></Hint>} named={named} stored={stored} onPick={(next) => onChange('vrmPick', next)} />;
 };
 
 /**

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useGameData } from '../contexts/GameDataContext';
 import { weatherKindsOf } from '@/lib/weather';
 import { PanelTabContent, PanelTabs } from '@/components/ui/panel-tabs';
@@ -55,6 +56,7 @@ const EntityManager = ({
   onOpenEffects?: () => void;
   focusField?: FocusFieldHint | null;
 }) => {
+  const { t } = useTranslation('editor');
   const { updateEntity, entities, entityGroups, placeholders, placementLetters, placeholderOwners, worldOverview } = useGameData();
   const weatherKinds = weatherKindsOf(worldOverview);
   const { draft: editingEntity, setDraft, setField: handleChange } = useEditingDraft<Entity>(entity, updateEntity);
@@ -90,7 +92,7 @@ const EntityManager = ({
   const tabs = entityPanelTabsFor(advanced);
 
   return (
-    <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel="Entity Fields" surfaceTabs="worldEditorEntity" focus={{ kind: 'entity', id: entity.id, name: entity.name }}>
+    <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel={t(($) => $.editor.entityManager.entityFields)} surfaceTabs="worldEditorEntity" focus={{ kind: 'entity', id: entity.id, name: entity.name }}>
 
         <PanelTabContent value="profile">
           <EntityProfileFields
@@ -122,7 +124,7 @@ const EntityManager = ({
           <EntityBodyField entity={entity} />
           <PlacementsSection
             where={{ kind: 'entity', id: entity.id }}
-            label="Starting Items"
+            label={t(($) => $.editor.entityManager.startingItems)}
           />
         </PanelTabContent>
 

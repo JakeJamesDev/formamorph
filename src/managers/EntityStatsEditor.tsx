@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ListEditor, type ListEditorLayout } from '@/components/ListEditor';
 import type { TreeCollapse } from '@/components/treeCollapse';
 import type { PlaceholderOwners } from '@/lib/placeholderHomes';
@@ -49,6 +50,7 @@ const EntityStatsEditor = ({
   /** The host's collapsed groups, which outlive the list. Absent = no Collapse All button. */
   collapse?: TreeCollapse;
 }) => {
+  const { t } = useTranslation('editor');
   const { placeholders, letters, owners } = names;
   const [tab, setTab] = useState<StatPanelTab>('details');
   const rows = useMemo(() => entityStatRows(world, entity), [world, entity]);
@@ -88,7 +90,7 @@ const EntityStatsEditor = ({
     tree: { onDrop: (next) => edit((e) => applyEntityStatRows(e, rows, next) ?? e) },
     onWriteGroup: (group) => edit((e) => updateOwnedStatGroup(e, group)),
     add: {
-      label: `Add to ${labelPlaceholders(entity.name, placeholders)}`,
+      label: t(($) => $.editor.entityStatsEditor.addTo, { name: labelPlaceholders(entity.name, placeholders) }),
       menu: (
         <EntityStatsAddMenu
           world={canLink ? world : NO_STAT_WORLD}
@@ -120,7 +122,7 @@ const EntityStatsEditor = ({
     },
   });
 
-  return <ListEditor adapter={adapter} layout={layout} selectedId={selectedId} onSelect={onSelect} backLabel="Stats" detailHeader={detailHeader} />;
+  return <ListEditor adapter={adapter} layout={layout} selectedId={selectedId} onSelect={onSelect} backLabel={t(($) => $.editor.entityStatsEditor.stats)} detailHeader={detailHeader} />;
 };
 
 export default EntityStatsEditor;

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Trash2 } from 'lucide-react';
 import { DESTRUCTIVE_ROW_ACTION_HOVER } from '@/components/EditorRow';
 import { Button } from '@/components/ui/button';
@@ -9,11 +10,13 @@ import { SelectOptions } from '@/components/SelectOptions';
 import { Tip } from '@/components/ui/tooltip';
 import { knownHere, toggleKnownInPick } from '@/lib/entityPresence';
 import { fieldFrame } from '@/lib/historyField';
+import { i18n } from '@/i18n/instance';
 import { cn } from '@/lib/utils';
 import type { Entity, GameLocation } from '@/types';
 
 /** The ⓘ body beside Known Here. */
-export const KNOWN_HERE_INFO = 'Sends these entities’ summaries to the AI anywhere inside this location, where they aren’t present';
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const knownHereInfo = (): string => i18n.t(($) => $.editor.locationKnownHere.knownHereInfo);
 
 /** The Known Here section of a location's Presence tab: each entity known at this location through its Known In
  *  picks, with a remove button on this location's own picks, and a select that adds this location to another one's. */
@@ -26,6 +29,7 @@ export default function LocationKnownHere({ location, locations, entities, label
   locationLabel: (id: string) => string;
   onChange: (next: Entity) => void;
 }) {
+  const { t } = useTranslation('editor');
   const rows = useMemo(() => knownHere(location.id, locations, entities), [location.id, locations, entities]);
   const addable = useMemo(() => {
     const known = new Set(rows.map((row) => row.entity.id));
@@ -34,20 +38,21 @@ export default function LocationKnownHere({ location, locations, entities, label
 
   return (
     <div className="space-y-2">
-      <InfoLabel field="Known Here" info={KNOWN_HERE_INFO} />
+      <InfoLabel field={t(($) => $.editor.locationKnownHere.knownHere)} info={knownHereInfo()} />
       {rows.map(({ entity, via }) => {
         const label = labelOf(entity);
         return (
+          // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
           <div key={entity.id} className="flex items-center gap-2 rounded-md border p-2" {...fieldFrame('entities', entity.id, 'knownIn')}>
             <span className="min-w-0 flex-1 truncate font-medium">{label}</span>
             {via === null ? (
-              <Tip tip={`Remove ${label} from Known Here`}>
+              <Tip tip={t(($) => $.editor.locationKnownHere.removeFromKnownHere, { name: label })}>
                 <Button variant="ghost" size="icon" className={cn('h-8 w-8 shrink-0', DESTRUCTIVE_ROW_ACTION_HOVER)} onClick={() => onChange(toggleKnownInPick(entity, location.id))}>
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </Tip>
             ) : (
-              <Hint className="shrink-0">Known in {locationLabel(via)}</Hint>
+              <Hint className="shrink-0">{t(($) => $.editor.locationKnownHere.knownIn, { location: locationLabel(via) })}</Hint>
             )}
           </div>
         );
@@ -61,8 +66,8 @@ export default function LocationKnownHere({ location, locations, entities, label
           }}
           disabled={addable.length === 0}
         >
-          <SelectTrigger aria-label="Make an Entity Known Here">
-            <SelectValue placeholder="Make an entity known here" />
+          <SelectTrigger aria-label={t(($) => $.editor.locationKnownHere.makeKnownLabel)}>
+            <SelectValue placeholder={t(($) => $.editor.locationKnownHere.makeKnownPlaceholder)} />
           </SelectTrigger>
           <SelectContent>
             <SelectOptions options={addable.map((e) => ({ value: e.id, label: labelOf(e) }))} />

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
 import { useWorldHistoryMovesOptional } from '@/contexts/worldRecorder';
 import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
@@ -32,6 +33,7 @@ function EntryRow({ entry, selected, onSelect, onToggleEnabled, onDuplicate, onR
   onDuplicate: (id: string) => void;
   onRemove: (id: string) => void;
 }) {
+  const { t } = useTranslation(['editor', 'shared']);
   const { placeholders } = usePlaceholderStore();
   const { advanced } = useEditorMode();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: entry.id });
@@ -48,14 +50,14 @@ function EntryRow({ entry, selected, onSelect, onToggleEnabled, onDuplicate, onR
       setNodeRef={setNodeRef}
       style={style}
       gripProps={{ ...attributes, ...listeners }}
-      gripTitle="Drag to reorder, or move to another dictionary"
+      gripTitle={t(($) => $.editor.dictionaryTree.entryGrip)}
       selected={selected}
       onSelect={() => onSelect(entry.id)}
       checkbox={advanced ? { checked: entry.enabled !== false, onChange: (v) => onToggleEnabled(entry, v), field: fieldPath('rows', entry.id, 'enabled') } : undefined}
       label={<PlaceholderText text={dictionaryEntryLabel(entry)} placeholders={placeholders} />}
       actions={[
-        { icon: <Copy className="h-4 w-4" />, title: 'Duplicate', onClick: () => onDuplicate(entry.id) },
-        { icon: <X className="h-4 w-4" />, destructive: true, title: 'Delete', onClick: () => onRemove(entry.id) },
+        { icon: <Copy className="h-4 w-4" />, title: t(($) => $.shared.buttons.duplicate), onClick: () => onDuplicate(entry.id) },
+        { icon: <X className="h-4 w-4" />, destructive: true, title: t(($) => $.shared.buttons.delete), onClick: () => onRemove(entry.id) },
       ]}
     />
   );
@@ -118,6 +120,7 @@ function DictZone({ bookId, position, entries, collapsed, onToggleCollapse, flat
   onDuplicateEntry: (id: string) => void;
   onRemoveEntry: (id: string) => void;
 }) {
+  const { t } = useTranslation('editor');
   const { setNodeRef, isOver } = useDroppable({ id: `zone:${bookId}:${position}` });
 
   // An empty zone is a drop target only; with no heading to explain it there is nothing to show.
@@ -137,7 +140,7 @@ function DictZone({ bookId, position, entries, collapsed, onToggleCollapse, flat
       >
         {collapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
         <span className="text-[0.65rem] font-semibold uppercase tracking-wide">
-          {position === 'before' ? 'Background' : 'Foreground'}
+          {position === 'before' ? t(($) => $.editor.dictionaryTree.background) : t(($) => $.editor.dictionaryTree.foreground)}
         </span>
         <span className="text-[0.65rem]">({entries.length})</span>
       </button>
@@ -168,7 +171,7 @@ function DictZone({ bookId, position, entries, collapsed, onToggleCollapse, flat
                 onRemove={onRemoveEntry}
               />
             ))}
-            {!flat && entries.length === 0 && <Meta as="p" className="px-2 py-1">Drag entries here</Meta>}
+            {!flat && entries.length === 0 && <Meta as="p" className="px-2 py-1">{t(($) => $.editor.dictionaryTree.dragEntriesHere)}</Meta>}
           </EditorRowList>
           )}
         </StableSortableContext>
@@ -195,6 +198,7 @@ function BookRow({ book, pendingLinks, addEntryTourAnchor, collapsed, collapsedZ
   onDeleteBook: (bookId: string) => void;
   entryHandlers: EntryHandlers;
 }) {
+  const { t } = useTranslation('editor');
   const { advanced } = useEditorMode();
   const { placeholders } = usePlaceholderStore();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: book.id });
@@ -210,25 +214,25 @@ function BookRow({ book, pendingLinks, addEntryTourAnchor, collapsed, collapsedZ
         attached
         className={faded ? 'opacity-50' : undefined}
         gripProps={{ ...attributes, ...listeners }}
-        gripTitle="Drag to reorder dictionaries"
+        gripTitle={t(($) => $.editor.dictionaryTree.bookGrip)}
         selected={selected}
         onSelect={() => onSelect(book.id)}
         lead="chevron"
         collapsed={collapsed}
         onToggleCollapse={() => onToggleCollapse(book.id)}
-        collapseLabels={['Expand dictionary', 'Collapse dictionary']}
+        collapseLabels={[t(($) => $.editor.dictionaryTree.expandDictionary), t(($) => $.editor.dictionaryTree.collapseDictionary)]}
         checkbox={advanced ? { checked: book.enabled !== false, onChange: (v) => onToggleEnabled(book, v), field: fieldPath('rows', book.id, 'enabled') } : undefined}
         icon={<ContentLinkIcon link={book.link} pending={pendingLinks} />}
         label={<PlaceholderText text={book.name} placeholders={placeholders} />}
         labelClass="font-medium"
         meta={advanced ? `${enabledCount}/${book.entries.length}` : book.entries.length}
-        metaTitle={advanced ? 'Enabled entries / total entries' : 'Entries'}
+        metaTitle={advanced ? t(($) => $.editor.dictionaryTree.enabledOfTotal) : t(($) => $.editor.dictionaryTree.entries)}
         actions={[
           {
-            icon: <FilePlus className="h-4 w-4" />, title: 'Add entry', onClick: () => onAddEntry(book.id),
+            icon: <FilePlus className="h-4 w-4" />, title: t(($) => $.editor.dictionaryTree.addEntry), onClick: () => onAddEntry(book.id),
             tourAnchor: addEntryTourAnchor,
           },
-          { icon: <X className="h-4 w-4" />, destructive: true, title: 'Delete dictionary', onClick: () => onDeleteBook(book.id) },
+          { icon: <X className="h-4 w-4" />, destructive: true, title: t(($) => $.editor.dictionaryTree.deleteDictionary), onClick: () => onDeleteBook(book.id) },
         ]}
       />
       {!collapsed && (
@@ -366,6 +370,7 @@ const DictionaryTree = ({ selectedId, onSelect, hideBookRow = false, collapse: h
   const entryHandlers = {
     onSelectEntry: onSelect,
     onToggleEntryEnabled: (entry: DictionaryEntry, enabled: boolean) => {
+      // eslint-disable-next-line i18next/no-literal-string -- history field key, not text
       worldHistory?.keyNext({ slice: 'dictionaries', id: entry.id, field: 'enabled' });
       setDictionaries(dictionaries.map((b) => ({
         ...b, entries: b.entries.map((e) => (e.id === entry.id ? { ...e, enabled } : e)),

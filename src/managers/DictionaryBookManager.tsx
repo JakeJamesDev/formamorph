@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Hint } from '@/components/ui/typography';
 import { PanelTabContent, PanelTabs } from '@/components/ui/panel-tabs';
 import { useEditorMode } from '@/lib/editorMode';
@@ -29,6 +30,7 @@ const DictionaryBookManager = ({
   onOpenWorldPlaceholder: (id: string) => void;
   focusField?: FocusFieldHint | null;
 }) => {
+  const { t } = useTranslation('editor');
   const { advanced } = useEditorMode();
   const tabs = dictionaryBookPanelTabsFor(advanced);
 
@@ -43,14 +45,14 @@ const DictionaryBookManager = ({
       <DictionaryBookFields book={book} />
       <Hint>
         {book.entries.length
-          ? `${book.entries.length} ${book.entries.length === 1 ? 'entry' : 'entries'}`
-          : 'No entries yet. Add one with the + on this dictionary.'}
+          ? t(($) => $.editor.dictionaryBookManager.entryCount, { count: book.entries.length })
+          : t(($) => $.editor.dictionaryBookManager.noEntries)}
       </Hint>
     </>
   );
 
   return (
-    <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel="Dictionary Fields" surfaceTabs="worldEditorBook">
+    <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel={t(($) => $.editor.dictionaryBookManager.fieldsStrip)} surfaceTabs="worldEditorBook">
       <PanelTabContent value="details">{detailsPanel}</PanelTabContent>
       <PanelTabContent value="placeholders" fill>
         <ScopedPlaceholdersSection

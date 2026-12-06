@@ -1,4 +1,5 @@
 import { useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { TreeCollapse } from '@/components/treeCollapse';
 import { Hint } from '@/components/ui/typography';
 import type { EntityRoot, TraitStore } from '@/contexts/TraitStoreContext';
@@ -55,6 +56,7 @@ const LibraryTraitsEditor = ({ entity, setEntity, placeholders, onOpenEntity, wo
   /** The modal's collapsed groups, which outlive this tab. */
   collapse?: TreeCollapse;
 }) => {
+  const { t } = useTranslation('editor');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const store = useMemo(() => libraryTraitStore(entity, setEntity, placeholders, world), [entity, setEntity, placeholders, world]);
   return (
@@ -64,7 +66,7 @@ const LibraryTraitsEditor = ({ entity, setEntity, placeholders, onOpenEntity, wo
       selectedId={selectedId}
       onSelect={setSelectedId}
       onOpenEntity={onOpenEntity}
-      emptyHint={<Hint className="p-2">No traits yet. Add one to describe this entity to the AI.</Hint>}
+      emptyHint={<Hint className="p-2">{t(($) => $.editor.libraryTraitsEditor.empty)}</Hint>}
       detailHeader={detailHeader}
       collapse={collapse}
     />

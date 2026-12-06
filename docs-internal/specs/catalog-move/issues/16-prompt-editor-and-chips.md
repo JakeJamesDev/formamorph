@@ -69,7 +69,7 @@ For you: open a prompt in the prompt editor and open one chip's options. Both mu
 - CodeMirror's built-in phrases (lint and autocomplete chrome) are not routed through the catalog. No ticket owns them yet.
 
 **Not verified**
-- None. Every criterion above is checked.
+- The byte-equal prompt test is green, but flaky: "are byte-equal to English with thinking mode off" failed in the first prepare. Rate: 1 of 21 isolated runs on the branch, plus that prepare run under full-suite load; 0 of 13 on the main checkout. Symptom: in the test-language arm the tool-capability probe body is missing and the later calls carry `reasoning_effort`, so the English arm's probe result was still cached. No file on that screen changed beyond comments. Saved message: `ticket16-byte-equal-failure.txt` in the Catalog Move session notes folder. The harness fix goes to the user as a finding of the spec session.
 
 **For you**
 - Open a prompt in the prompt editor and open one chip's options. Both must read as before.

@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { ChevronRight, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -7,7 +9,7 @@ import { DrillSlide, type SlideFrom } from '@/components/DrillSlide';
 import { MENU_ROW } from '@/components/menuRow';
 import { cn } from '@/lib/utils';
 import type { ModifierRow } from '@/types';
-import { MODIFIER_KINDS, MODIFIER_KIND_LABEL } from './ModifierSentence';
+import { MODIFIER_KINDS } from './ModifierSentence';
 import { MENU_ROW_NAME, MenuLevel } from './OwnerPicker';
 import { useModifierWorld } from './modifierWorld';
 
@@ -16,6 +18,16 @@ export interface AddModifierWhen<W extends string> {
   value: W;
   label: string;
   hint: string;
+}
+
+/** The menu row that adds one modifier of `kind`. */
+function addKindLabel(t: TFunction<'editor'>, kind: ModifierRow['kind']): string {
+  switch (kind) {
+    case 'stat': return t(($) => $.editor.addModifierMenu.addStat);
+    case 'trait': return t(($) => $.editor.addModifierMenu.addTrait);
+    case 'effect': return t(($) => $.editor.addModifierMenu.addEffect);
+    case 'body': return t(($) => $.editor.addModifierMenu.addBody);
+  }
 }
 
 /**
@@ -31,6 +43,7 @@ export function AddModifierMenu<W extends string>({ whens, kinds = MODIFIER_KIND
   /** Opens the World Editor's Effects tab; absent, the line names it without a link. */
   onOpenEffects?: () => void;
 }) {
+  const { t } = useTranslation('editor');
   const { effects, bodies } = useModifierWorld();
   const [open, setOpen] = useState(false);
   const [when, setWhen] = useState<AddModifierWhen<W> | null>(null);
@@ -45,25 +58,31 @@ export function AddModifierMenu<W extends string>({ whens, kinds = MODIFIER_KIND
     <>
       {kinds.map((kind) => {
         if (kind === 'body' && !bodies.length) return null;
-        const disabled = kind === 'effect' && !effects.length ? 'No Effects yet' : kind === 'body' && hasBody(picked) ? 'Has a Body' : undefined;
+        const disabled = kind === 'effect' && !effects.length ? t(($) => $.editor.addModifierMenu.noEffectsYet)
+          : kind === 'body' && hasBody(picked) ? t(($) => $.editor.addModifierMenu.hasBody) : undefined;
         return (
           <button
             key={kind} type="button" className={MENU_ROW} disabled={!!disabled}
             onClick={() => { onAdd(kind, picked); setMenuOpen(false); }}
           >
             <Plus className="h-4 w-4 shrink-0" aria-hidden />
-            <span className={MENU_ROW_NAME}>Add {MODIFIER_KIND_LABEL[kind]}</span>
+            <span className={MENU_ROW_NAME}>{addKindLabel(t, kind)}</span>
             {disabled && <span className="text-meta text-muted-foreground">{disabled}</span>}
           </button>
         );
       })}
       {kinds.includes('effect') && !effects.length && (
         <p className="px-2 pb-1 pt-1 text-meta text-muted-foreground">
-          Add Effects on the{' '}
-          {onOpenEffects
-            ? <Button variant="link" className="h-auto p-0 text-meta font-semibold" onClick={() => { setMenuOpen(false); onOpenEffects(); }}>Effects</Button>
-            : <b>Effects</b>}{' '}
-          tab under <b>Combat</b>
+          <Trans
+            t={t}
+            i18nKey={($) => $.editor.addModifierMenu.addEffectsOnTab}
+            components={{
+              effects: onOpenEffects
+                ? <Button variant="link" className="h-auto p-0 text-meta font-semibold" onClick={() => { setMenuOpen(false); onOpenEffects(); }} />
+                : <b />,
+              b: <b />,
+            }}
+          />
         </p>
       )}
     </>
@@ -96,7 +115,7 @@ export function AddModifierMenu<W extends string>({ whens, kinds = MODIFIER_KIND
   return (
     <Popover open={open} onOpenChange={setMenuOpen}>
       <PopoverTrigger asChild pressOpen>
-        <button type="button" className={cn(MUTED_SENTENCE_TOKEN_CLASS, 'text-label')}>Add a modifier…</button>
+        <button type="button" className={cn(MUTED_SENTENCE_TOKEN_CLASS, 'text-label')}>{t(($) => $.editor.addModifierMenu.addModifier)}</button>
       </PopoverTrigger>
       <PopoverContent align="start" collisionPadding={16} className="w-72 p-1">{content}</PopoverContent>
     </Popover>

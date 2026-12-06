@@ -1,19 +1,23 @@
+import { useTranslation } from 'react-i18next';
 import SlotsSection from './SlotsSection';
 import BodiesSection from './BodiesSection';
 import PlacementsSection from './PlacementsSection';
 
 /** The Items tab's Equipment Settings entry: the world's slots, its Bodies and the player's starting items. */
-const EquipmentEditor = () => (
-  <div className="space-y-6" data-testid="equipment-editor">
-    <h2 className="font-medium">Equipment Settings</h2>
-    <SlotsSection />
-    <BodiesSection />
-    <PlacementsSection
-      where={{ kind: 'you' }}
-      label="Persona Items"
-      hint="Gives the player items when a game starts, whoever they play"
-    />
-  </div>
-);
+const EquipmentEditor = () => {
+  const { t } = useTranslation('editor');
+  return (
+    <div className="space-y-6" data-testid="equipment-editor">
+      <h2 className="font-medium">{t(($) => $.editor.equipmentEditor.equipmentSettings)}</h2>
+      <SlotsSection />
+      <BodiesSection />
+      <PlacementsSection
+        where={{ kind: 'you' }}
+        label={t(($) => $.editor.equipmentEditor.personaItems)}
+        hint={t(($) => $.editor.equipmentEditor.personaItemsHint)}
+      />
+    </div>
+  );
+};
 
 export default EquipmentEditor;

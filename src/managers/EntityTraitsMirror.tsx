@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useOpeningPickContext } from '@/contexts/OpeningPickContext';
 import { Hint } from '@/components/ui/typography';
@@ -60,6 +61,7 @@ const EntityTraitsMirror = ({ entity, selectedId, onSelect, onOpenEffects }: {
   onSelect: (id: string | null) => void;
   onOpenEffects?: () => void;
 }) => {
+  const { t } = useTranslation('editor');
   const store = useWorldEntityTraitStore(entity);
   return (
     <EntityTraitsEditor
@@ -69,8 +71,8 @@ const EntityTraitsMirror = ({ entity, selectedId, onSelect, onOpenEffects }: {
       onSelect={onSelect}
       onOpenEffects={onOpenEffects}
       ownerLine={false}
-      placeholder="Filter Traits"
-      emptyHint={<Hint className="p-2">Add a trait to describe this entity to the AI</Hint>}
+      placeholder={t(($) => $.editor.entityTraitsMirror.filterTraits)}
+      emptyHint={<Hint className="p-2">{t(($) => $.editor.entityTraitsMirror.emptyHint)}</Hint>}
     />
   );
 };

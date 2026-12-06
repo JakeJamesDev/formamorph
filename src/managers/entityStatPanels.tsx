@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { Trans } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { BlueprintFooter, EditBlueprintButton } from '@/components/editor/BlueprintReset';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { updateOwnedStat } from '@/lib/ownedStats';
@@ -20,6 +22,18 @@ function originalPath(groups: readonly StatGroup[], item: { name: string; parent
   const start = item.groupId ?? item.parentId;
   const above = start ? [start, ...ancestors(start, parentLookup(groups, (g) => g.parentId))] : [];
   return [...above.reverse().flatMap((id) => byId.get(id)?.name ?? []), item.name];
+}
+
+/** A link panel's notice line, naming the original in `name`. */
+function linkLine(line: 'missing' | 'standalone' | 'from' | 'partOf', name: ReactNode): ReactNode {
+  const t = i18n.getFixedT(null, 'editor');
+  const components = { name: <>{name}</> };
+  switch (line) {
+    case 'missing': return <Trans t={t} i18nKey={($) => $.editor.entityStatPanels.linkedToMissing} components={components} />;
+    case 'standalone': return <Trans t={t} i18nKey={($) => $.editor.entityStatPanels.linkedToStandalone} components={components} />;
+    case 'from': return <Trans t={t} i18nKey={($) => $.editor.entityStatPanels.linkedFrom} components={components} />;
+    case 'partOf': return <Trans t={t} i18nKey={($) => $.editor.entityStatPanels.partOfLinked} components={components} />;
+  }
 }
 
 /** What one entity's stat panels read and write. */
@@ -66,13 +80,13 @@ export function entityStatPanels({ entity, world, edit, rows, resolved, placehol
     if (row.unbound) {
       return (
         <LinkNotice>
-          Linked to {linkName}. {standalone ? 'Open this entity from a world to edit the link.' : "This world doesn't have it."}
+          {linkLine(standalone ? 'standalone' : 'missing', linkName)}
         </LinkNotice>
       );
     }
     const header = row.root
-      ? <LinkNotice>Linked from {linkName}</LinkNotice>
-      : <LinkNotice>Part of the linked {linkName}</LinkNotice>;
+      ? <LinkNotice>{linkLine('from', linkName)}</LinkNotice>
+      : <LinkNotice>{linkLine('partOf', linkName)}</LinkNotice>;
     const original = row.kind === 'stat' ? world.stats.find((s) => s.id === originalId) : undefined;
     if (!original) return header;
     const { overridden, stale } = statLinkState(original, link);

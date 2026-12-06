@@ -1,4 +1,7 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { i18n } from '@/i18n/instance';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { WorldInput } from '@/components/editor/WorldField';
 import { fieldFrame } from '@/lib/historyField';
@@ -16,22 +19,26 @@ export interface FacetSet {
 
 const FACETS: FacetSet = {
   choices: [
-    { value: 'value', label: 'Value' },
-    { value: 'min', label: 'Min' },
-    { value: 'max', label: 'Max' },
-    { value: 'regen', label: 'Regen' },
+    { value: 'value', get label() { return i18n.t(($) => $.editor.itemEffectsFields.facetValue); } },
+    { value: 'min', get label() { return i18n.t(($) => $.editor.itemEffectsFields.facetMin); } },
+    { value: 'max', get label() { return i18n.t(($) => $.editor.itemEffectsFields.facetMax); } },
+    { value: 'regen', get label() { return i18n.t(($) => $.editor.itemEffectsFields.facetRegen); } },
   ],
   width: 'w-28',
 };
 
-const UNIT_LABELS: Record<TurnTimeUnit, [one: string, many: string]> = {
-  minutes: ['Minute', 'Minutes'],
-  hours: ['Hour', 'Hours'],
-  days: ['Day', 'Days'],
-  weeks: ['Week', 'Weeks'],
-};
+/** A time unit's name, singular when `count` is one. */
+function unitLabel(t: TFunction<'editor'>, unit: TurnTimeUnit, count: number): string {
+  switch (unit) {
+    case 'minutes': return t(($) => $.editor.itemEffectsFields.unitMinutes, { count });
+    case 'hours': return t(($) => $.editor.itemEffectsFields.unitHours, { count });
+    case 'days': return t(($) => $.editor.itemEffectsFields.unitDays, { count });
+    case 'weeks': return t(($) => $.editor.itemEffectsFields.unitWeeks, { count });
+  }
+}
 
 /** The pick that leaves an apply row on the Effect's own duration. */
+// eslint-disable-next-line no-restricted-syntax -- a Select value id, not text
 const EFFECT_DURATION = 'effect';
 
 /** A duration: Instant, Until Removed (`permanent`), or an amount of story time (Q7). With `inherit`, also the Effect's own
@@ -41,6 +48,7 @@ export function DurationField({ value, onChange, frame, inherit, plain }: {
   inherit?: string;
   plain?: boolean;
 }) {
+  const { t } = useTranslation('editor');
   const hours = value?.kind === 'time' ? value.hours : null;
   const [draft, setDraft] = useState(() => ({ hours, ...splitTurnHours(hours ?? 1) }));
   // A change from elsewhere (undo, another row) replaces the draft.
@@ -61,21 +69,22 @@ export function DurationField({ value, onChange, frame, inherit, plain }: {
   return (
     <>
       <Select value={picked} onValueChange={pick}>
-        <SelectTrigger className={inherit ? 'w-44' : 'w-32'} aria-label="Duration" {...frame}>
+        <SelectTrigger className={inherit ? 'w-44' : 'w-32'} aria-label={t(($) => $.editor.itemEffectsFields.duration)} {...frame}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
           {inherit && <SelectItem value={EFFECT_DURATION}>{inherit}</SelectItem>}
-          <SelectItem value="instant">{plain ? 'Permanent' : 'Instant'}</SelectItem>
-          {!plain && <SelectItem value="permanent">Until Removed</SelectItem>}
+          <SelectItem value="instant">{plain ? t(($) => $.editor.itemEffectsFields.permanent) : t(($) => $.editor.itemEffectsFields.instant)}</SelectItem>
+          {!plain && <SelectItem value="permanent">{t(($) => $.editor.itemEffectsFields.untilRemoved)}</SelectItem>}
           {TURN_TIME_UNITS.map((unit) => (
-            <SelectItem key={unit} value={unit}>{UNIT_LABELS[unit][Number(draft.amount) === 1 ? 0 : 1]}</SelectItem>
+            <SelectItem key={unit} value={unit}>{unitLabel(t, unit, Number(draft.amount))}</SelectItem>
           ))}
         </SelectContent>
       </Select>
       {hours !== null && (
         <WorldInput
-          type="number" min={0} step="any" aria-label="Duration Amount" className="w-20"
+          // eslint-disable-next-line i18next/no-literal-string -- an input step keyword, not text
+          type="number" min={0} step="any" aria-label={t(($) => $.editor.itemEffectsFields.durationAmount)} className="w-20"
           value={draft.amount} onChange={(e) => edit({ amount: e.target.value })}
         />
       )}
@@ -91,13 +100,14 @@ export function useStatOwners() {
 
 /** A stat picker over each entity's own stats, grouped by entity. */
 export function StatSelect({ statId, onChange, frame }: { statId: string; onChange: (statId: string) => void; frame: ReturnType<typeof fieldFrame> }) {
+  const { t } = useTranslation('editor');
   const { label } = useModifierWorld();
   const { owners, known } = useStatOwners();
   const stat = known.get(statId);
   return (
     <Select value={statId || undefined} onValueChange={onChange}>
-      <SelectTrigger className="w-44" aria-label="Stat" {...frame}>
-        <SelectValue placeholder="Select stat">{stat ? label(stat.name) : statId}</SelectValue>
+      <SelectTrigger className="w-44" aria-label={t(($) => $.editor.itemEffectsFields.stat)} {...frame}>
+        <SelectValue placeholder={t(($) => $.editor.itemEffectsFields.selectStat)}>{stat ? label(stat.name) : statId}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {owners.map((owner) => (
@@ -118,9 +128,10 @@ export function FacetSelect({ facet, facets = FACETS, onChange, frame }: {
   onChange: (facet: ItemStatFacet) => void;
   frame: ReturnType<typeof fieldFrame>;
 }) {
+  const { t } = useTranslation('editor');
   return (
     <Select value={facet} onValueChange={(v) => onChange(v as ItemStatFacet)}>
-      <SelectTrigger className={facets.width} aria-label="Facet" {...frame}>
+      <SelectTrigger className={facets.width} aria-label={t(($) => $.editor.itemEffectsFields.facet)} {...frame}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -132,13 +143,14 @@ export function FacetSelect({ facet, facets = FACETS, onChange, frame }: {
 
 /** A row's amount, kept to finite numbers. A blank or partial entry such as "-" stays in the field unsaved. */
 export function AmountInput({ amount, onChange, frame }: { amount: number; onChange: (amount: number) => void; frame: ReturnType<typeof fieldFrame> }) {
+  const { t } = useTranslation('editor');
   const [draft, setDraft] = useState(() => ({ amount, text: String(amount) }));
   // A new amount from the host (a saved edit, undo, another row) replaces the draft.
   if (draft.amount !== amount) setDraft({ amount, text: String(amount) });
   return (
     <WorldInput
       type="number"
-      aria-label="Amount"
+      aria-label={t(($) => $.editor.itemEffectsFields.amount)}
       className="w-24"
       value={draft.text}
       onChange={(e) => {
@@ -154,9 +166,10 @@ export function AmountInput({ amount, onChange, frame }: { amount: number; onCha
 
 /** The span a Regen row's amount reads per. */
 export function RegenUnitSelect({ unit, onChange, frame }: { unit: RegenUnit; onChange: (unit: RegenUnit) => void; frame: ReturnType<typeof fieldFrame> }) {
+  const { t } = useTranslation('editor');
   return (
     <Select value={unit} onValueChange={(v) => onChange(v as RegenUnit)}>
-      <SelectTrigger className="w-28" aria-label="Regen Unit" {...frame}>
+      <SelectTrigger className="w-28" aria-label={t(($) => $.editor.itemEffectsFields.regenUnit)} {...frame}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -168,12 +181,14 @@ export function RegenUnitSelect({ unit, onChange, frame }: { unit: RegenUnit; on
 
 /** An application's power: a number above 0, blank for 1. Other typed values stay in the field unsaved. */
 export function PowerInput({ power, onChange, frame }: { power: number | undefined; onChange: (power: number | undefined) => void; frame: ReturnType<typeof fieldFrame> }) {
+  const { t } = useTranslation('editor');
   const [draft, setDraft] = useState(() => ({ power, text: power === undefined ? '' : String(power) }));
   // A change from elsewhere (undo, another row) replaces the draft.
   if (draft.power !== power) setDraft({ power, text: power === undefined ? '' : String(power) });
   return (
     <WorldInput
-      type="number" min={0} step="any" aria-label="Power" placeholder="1" className="w-20" value={draft.text}
+      // eslint-disable-next-line i18next/no-literal-string -- an input step keyword, not text
+      type="number" min={0} step="any" aria-label={t(($) => $.editor.itemEffectsFields.power)} placeholder="1" className="w-20" value={draft.text}
       onChange={(e) => {
         const text = e.target.value;
         const next = text.trim() === '' ? undefined : Number(text);
@@ -190,22 +205,23 @@ export function PowerInput({ power, onChange, frame }: { power: number | undefin
 export function TraitSelect({ traitId, onChange, frame, ownerId }: {
   traitId: string; onChange: (traitId: string) => void; frame: ReturnType<typeof fieldFrame>; ownerId?: string;
 }) {
+  const { t } = useTranslation('editor');
   const { traitOwners, traitLabel: label } = useModifierWorld();
   const owners = useMemo(
     () => itemTraitOptions(traitOwners.filter((owner) => ownerId === undefined || owner.id === ownerId)), [traitOwners, ownerId],
   );
-  const known = useMemo(() => new Map<string, Trait>(owners.flatMap((o) => o.traits.map((t) => [t.id, t]))), [owners]);
+  const known = useMemo(() => new Map<string, Trait>(owners.flatMap((o) => o.traits.map((tr) => [tr.id, tr]))), [owners]);
   const trait = known.get(traitId);
   return (
     <Select value={traitId || undefined} onValueChange={onChange}>
-      <SelectTrigger className="w-44" aria-label="Trait" {...frame}>
-        <SelectValue placeholder="Select trait">{trait ? label(trait.name) : traitId}</SelectValue>
+      <SelectTrigger className="w-44" aria-label={t(($) => $.editor.itemEffectsFields.trait)} {...frame}>
+        <SelectValue placeholder={t(($) => $.editor.itemEffectsFields.selectTrait)}>{trait ? label(trait.name) : traitId}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {owners.map((owner) => (
           <SelectGroup key={owner.id}>
             <SelectLabel>{label(owner.name)}</SelectLabel>
-            {owner.traits.map((t) => <SelectItem key={t.id} value={t.id}>{label(t.name)}</SelectItem>)}
+            {owner.traits.map((tr) => <SelectItem key={tr.id} value={tr.id}>{label(tr.name)}</SelectItem>)}
           </SelectGroup>
         ))}
       </SelectContent>
@@ -213,21 +229,23 @@ export function TraitSelect({ traitId, onChange, frame, ownerId }: {
   );
 }
 
+// eslint-disable-next-line no-restricted-syntax -- a Select value id, not text
 const NONE_BODY = 'none:';
 
 /** A Body picker: None, then the world's Bodies. */
 export function BodySelect({ pick, onChange, frame, disabled }: {
   pick: BodyPick | undefined; onChange: (pick: BodyPick) => void; frame: ReturnType<typeof fieldFrame>; disabled?: boolean;
 }) {
+  const { t } = useTranslation('editor');
   const { bodies, label } = useModifierWorld();
   const value = pick ? (pick.kind === 'none' ? NONE_BODY : pick.id) : '';
   return (
     <Select value={value || undefined} onValueChange={(v) => onChange(v === NONE_BODY ? { kind: 'none' } : { kind: 'body', id: v })} disabled={disabled}>
-      <SelectTrigger className="w-44" aria-label="Body" {...frame}>
-        <SelectValue placeholder="Select Body" />
+      <SelectTrigger className="w-44" aria-label={t(($) => $.editor.itemEffectsFields.body)} {...frame}>
+        <SelectValue placeholder={t(($) => $.editor.itemEffectsFields.selectBody)} />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={NONE_BODY}>None</SelectItem>
+        <SelectItem value={NONE_BODY}>{t(($) => $.editor.itemEffectsFields.none)}</SelectItem>
         {bodies.map((body) => <SelectItem key={body.id} value={body.id}>{label(body.name)}</SelectItem>)}
       </SelectContent>
     </Select>

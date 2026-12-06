@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { useGameData } from '@/contexts/GameDataContext';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -23,35 +25,48 @@ import { EffectScripts } from './EffectScripts';
 import { ModifiersField } from './ModifiersField';
 
 /** The ⓘ body beside Tags. */
-export const EFFECT_TAGS_INFO = 'Lets a script end every Effect with the same tag at once';
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its fields; a reload costs nothing here
+export const effectTagsInfo = (): string => i18n.t(($) => $.editor.effectManager.tagsInfo);
 
 /** The ⓘ body beside Tell the AI. */
-export const EFFECT_TELL_AI_INFO = "Sends the Effect's name and description to the AI that writes the narration";
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its fields; a reload costs nothing here
+export const effectTellAiInfo = (): string => i18n.t(($) => $.editor.effectManager.tellAiInfo);
 
 /** The ⓘ body beside Duration. */
-export const EFFECT_DURATION_INFO = 'Sets how long the Effect lasts when whatever applies it sets no duration';
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its fields; a reload costs nothing here
+export const effectDurationInfo = (): string => i18n.t(($) => $.editor.effectManager.durationInfo);
 
 /** The ⓘ body beside Max Copies. */
-export const EFFECT_MAX_COPIES_INFO = 'Sets how many copies one holder keeps. A new copy past this count replaces the oldest.';
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its fields; a reload costs nothing here
+export const effectMaxCopiesInfo = (): string => i18n.t(($) => $.editor.effectManager.maxCopiesInfo);
 
 /** The ⓘ body beside Separate by Source. */
-export const EFFECT_PER_SOURCE_INFO = `Keeps a separate copy for each entity that applies it, so two snakes' venom runs side by side
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its fields; a reload costs nothing here
+export const effectPerSourceInfo = (): string => i18n.t(($) => $.editor.effectManager.perSourceInfo);
 
-A script with no source counts as the world`;
-
-const STACK_MODES: readonly { value: EffectStackMode; label: string; hint: string }[] = [
-  { value: 'refresh', label: 'Refresh', hint: 'Restarts its time unless the new power is lower' },
-  { value: 'extend', label: 'Extend', hint: 'Adds the new time unless the new power is lower' },
-  { value: 'stack', label: 'Stack', hint: 'Adds another copy with its own time and modifiers' },
+const STACK_MODES: readonly { value: EffectStackMode; readonly label: string; readonly hint: string }[] = [
+  {
+    value: 'refresh',
+    get label() { return i18n.t(($) => $.editor.effectManager.stackModes.refresh); },
+    get hint() { return i18n.t(($) => $.editor.effectManager.stackModes.refreshHint); },
+  },
+  {
+    value: 'extend',
+    get label() { return i18n.t(($) => $.editor.effectManager.stackModes.extend); },
+    get hint() { return i18n.t(($) => $.editor.effectManager.stackModes.extendHint); },
+  },
+  {
+    value: 'stack',
+    get label() { return i18n.t(($) => $.editor.effectManager.stackModes.stack); },
+    get hint() { return i18n.t(($) => $.editor.effectManager.stackModes.stackHint); },
+  },
 ];
 
 /** Apply Effect rows stay out, so no Effect applies another in a loop. */
-const ROW_KINDS: readonly EffectRow['kind'][] = ['stat', 'trait', 'body'];
+const rowKinds: readonly EffectRow['kind'][] = ['stat', 'trait', 'body'];
 
-export const EFFECT_MODIFIERS_INFO = `**Modifiers** change the entity that has this Effect until it ends
-
-- An **Instant** Effect's modifiers stay for good
-- Each trait comes from that entity's own traits`;
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its fields; a reload costs nothing here
+export const effectModifiersInfo = (): string => i18n.t(($) => $.editor.effectManager.modifiersInfo);
 
 /**
  * Right-panel editor for one Effect: Profile, Modifiers and, in Advanced mode, Scripts. The panel remounts per
@@ -64,6 +79,7 @@ const EffectManager = ({ effect, tab, onTabChange, focusField }: {
   /** The search target the find bar just navigated to; its field's tab opens. */
   focusField?: FocusFieldHint | null;
 }) => {
+  const { t } = useTranslation('editor');
   const { effects, updateEffect: onChange, placeholders } = useGameData();
   const { advanced } = useEditorMode();
 
@@ -82,7 +98,7 @@ const EffectManager = ({ effect, tab, onTabChange, focusField }: {
   const rename = useRenameField({
     root: 'effects', value: effect.name, siblings: effects, ownId: effect.id, codeNameOf: (name) => statCodeName(name, placeholders),
   });
-  const title = labelPlaceholders(effect.name, placeholders) || 'Effect';
+  const title = labelPlaceholders(effect.name, placeholders) || t(($) => $.editor.effectManager.unnamedEffect);
   const id = (field: string) => `effect-${field}-${effect.id}`;
   const stackMode: EffectStackMode = effect.stackMode ?? 'refresh';
   const writeStack = (mode: EffectStackMode, maxCopies: number | undefined) => {
@@ -95,28 +111,31 @@ const EffectManager = ({ effect, tab, onTabChange, focusField }: {
       tabs={effectPanelTabsFor(advanced)}
       value={tab}
       onValueChange={onTabChange}
-      stripLabel="Effect Fields"
+      stripLabel={t(($) => $.editor.effectManager.fieldsStrip)}
       surfaceTabs="worldEditorEffect"
     >
       <PanelTabContent value="profile">
         <div className="grid gap-5">
+          {/* eslint-disable-next-line i18next/no-literal-string -- history field path, not text */}
           <div className="space-y-2" {...fieldFrame('name')}>
-            <Label htmlFor={id('name')}>Name</Label>
+            <Label htmlFor={id('name')}>{t(($) => $.editor.effectManager.name)}</Label>
             <WorldInput
               id={id('name')} className="h-8 w-60" value={effect.name} onChange={(e) => onChange({ ...effect, name: e.target.value })}
               onFocus={rename.onFocus} onBlur={rename.onBlur} onKeyDown={(e) => { if (e.key === 'Enter') rename.onSubmit(); }}
             />
           </div>
+          {/* eslint-disable-next-line i18next/no-literal-string -- history field path, not text */}
           <div className="space-y-2" {...fieldFrame('description')}>
-            <Label htmlFor={id('description')}>Description</Label>
+            <Label htmlFor={id('description')}>{t(($) => $.editor.effectManager.description)}</Label>
             <WorldTextarea id={id('description')} rows={2} value={effect.description} onChange={(e) => onChange({ ...effect, description: e.target.value })} />
           </div>
+          {/* eslint-disable-next-line i18next/no-literal-string -- history field path, not text */}
           <div className="space-y-2" {...fieldFrame('tags')}>
-            <InfoLabel field="Tags" info={EFFECT_TAGS_INFO} />
+            <InfoLabel field={t(($) => $.editor.effectManager.tags)} info={effectTagsInfo()} />
             <KeywordChips
               keywords={effect.tags ?? []}
-              placeholder="Press Enter after each tag"
-              addPlaceholder="Add tag"
+              placeholder={t(($) => $.editor.effectManager.tagsPlaceholder)}
+              addPlaceholder={t(($) => $.editor.effectManager.addTag)}
               onChange={(tags) => {
                 const { tags: _old, ...rest } = effect;
                 onChange({ ...rest, ...withTags(tags) });
@@ -124,6 +143,7 @@ const EffectManager = ({ effect, tab, onTabChange, focusField }: {
             />
           </div>
           <div className="space-y-2">
+            {/* eslint-disable-next-line i18next/no-literal-string -- history field path, not text */}
             <label className="flex w-fit cursor-pointer items-center space-x-2" {...fieldFrame('hidden')}>
               <Checkbox
                 checked={effect.hidden === true}
@@ -132,9 +152,9 @@ const EffectManager = ({ effect, tab, onTabChange, focusField }: {
                   onChange(checked === true ? { ...rest, hidden: true } : rest);
                 }}
               />
-              <span>Hidden</span>
+              <span>{t(($) => $.editor.effectManager.hidden)}</span>
             </label>
-            <Hint>Hides it from the player. Its modifiers still apply.</Hint>
+            <Hint>{t(($) => $.editor.effectManager.hiddenHint)}</Hint>
           </div>
           <div className="space-y-2">
             <div className="flex items-center gap-2">
@@ -146,21 +166,22 @@ const EffectManager = ({ effect, tab, onTabChange, focusField }: {
                     onChange(checked === true ? rest : { ...rest, tellNarrator: false });
                   }}
                 />
-                <span>Tell the AI</span>
+                <span>{t(($) => $.editor.effectManager.tellAi)}</span>
               </label>
-              <HintInfo field="Tell the AI">{EFFECT_TELL_AI_INFO}</HintInfo>
+              <HintInfo field={t(($) => $.editor.effectManager.tellAi)}>{effectTellAiInfo()}</HintInfo>
             </div>
           </div>
           <div className="space-y-2">
-            <InfoLabel field="Duration" info={EFFECT_DURATION_INFO} />
+            <InfoLabel field={t(($) => $.editor.effectManager.duration)} info={effectDurationInfo()} />
             <div className="flex flex-wrap items-center gap-2">
+              {/* eslint-disable-next-line i18next/no-literal-string -- history field path, not text */}
               <DurationField value={effect.duration} frame={fieldFrame('duration')} onChange={(next) => next && onChange({ ...effect, duration: next })} />
             </div>
           </div>
           <div className="space-y-2" {...fieldFrame('stackMode')}>
-            <Label>When Applied Again</Label>
+            <Label>{t(($) => $.editor.effectManager.whenAppliedAgain)}</Label>
             <OptionSwitcher
-              ariaLabel="When Applied Again" value={stackMode} options={STACK_MODES}
+              ariaLabel={t(($) => $.editor.effectManager.whenAppliedAgain)} value={stackMode} options={STACK_MODES}
               onChange={(next) => writeStack(next, effect.maxCopies)}
             />
             {/* Hints stacked in one cell so switching modes doesn't move the fields below. */}
@@ -172,9 +193,9 @@ const EffectManager = ({ effect, tab, onTabChange, focusField }: {
           </div>
           {/* Hidden outside Stack, and still holding its space. */}
           <div className={`space-y-2${stackMode === 'stack' ? '' : ' invisible'}`} data-testid="effect-max-copies" {...fieldFrame('maxCopies')}>
-            <InfoLabel htmlFor={id('max-copies')} field="Max Copies" info={EFFECT_MAX_COPIES_INFO} />
+            <InfoLabel htmlFor={id('max-copies')} field={t(($) => $.editor.effectManager.maxCopies)} info={effectMaxCopiesInfo()} />
             <WorldInput
-              id={id('max-copies')} type="number" min={1} className="h-8 w-32" placeholder="No limit" value={effect.maxCopies ?? ''}
+              id={id('max-copies')} type="number" min={1} className="h-8 w-32" placeholder={t(($) => $.editor.effectManager.noLimit)} value={effect.maxCopies ?? ''}
               onChange={(e) => {
                 const typed = wholeCount(e.target.value);
                 writeStack('stack', typed === undefined ? undefined : Math.max(1, typed));
@@ -191,9 +212,9 @@ const EffectManager = ({ effect, tab, onTabChange, focusField }: {
                     onChange(checked === true ? { ...rest, perSource: true } : rest);
                   }}
                 />
-                <span>Separate by Source</span>
+                <span>{t(($) => $.editor.effectManager.separateBySource)}</span>
               </label>
-              <HintInfo field="Separate by Source">{EFFECT_PER_SOURCE_INFO}</HintInfo>
+              <HintInfo field={t(($) => $.editor.effectManager.separateBySource)}>{effectPerSourceInfo()}</HintInfo>
             </div>
           </div>
         </div>
@@ -201,8 +222,8 @@ const EffectManager = ({ effect, tab, onTabChange, focusField }: {
 
       <PanelTabContent value="changes">
         <div className="space-y-2">
-          <InfoLabel field="Modifiers" info={EFFECT_MODIFIERS_INFO} />
-          <ModifiersField rows={effect.modifiers} kinds={ROW_KINDS} onChange={(modifiers) => onChange({ ...effect, modifiers })} />
+          <InfoLabel field={t(($) => $.editor.effectManager.modifiers)} info={effectModifiersInfo()} />
+          <ModifiersField rows={effect.modifiers} kinds={rowKinds} onChange={(modifiers) => onChange({ ...effect, modifiers })} />
         </div>
       </PanelTabContent>
 
