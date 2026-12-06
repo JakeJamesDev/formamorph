@@ -69,7 +69,7 @@ describe('the Library entity migration', () => {
   it('reads a stored start location as gone', async () => {
     await EntityStorageService.storeEntity({
       id: 'w-mara', name: 'Mara',
-      // The record type no longer allows the retired field.
+      // The record type excludes the retired field.
       data: { id: 'w-mara', name: 'Mara', persona: true, locations: ['dock'], startingLocationId: 'dock' } as unknown as StoredEntityRecord['data'],
     });
     const entity = await EntityStorageService.getEntityData('w-mara');

@@ -93,6 +93,15 @@ describe('EntityStorageService', () => {
     expect(read.traitLinks![0].overrides!.smite.requires).toEqual({ value: [{ all: [owned(ash)] }], blueprint: [] });
   });
 
+  it('keeps a stored owner on a trait requirement', async () => {
+    const owner = { kind: 'entity', id: 'w-ash', name: 'Ash' };
+    const requires = [{ all: [{ kind: 'trait', id: 'w-brave', owner }] }];
+    const stored = { id: 'e1', name: 'Mara', traits: [{ id: 't-oath', name: 'Oath', requires }] } as unknown as StoredEntityRecord['data'];
+    await EntityStorageService.storeEntity({ id: 'e1', name: 'Mara', data: stored });
+    const read = await EntityStorageService.getEntityData('e1');
+    expect(read.traits![0].requires).toEqual(requires);
+  });
+
   it('reads a stat’s two code boxes as scripts, and keeps a link’s box override for the world that binds it', async () => {
     const stored = {
       id: 'e1', name: 'Mara',

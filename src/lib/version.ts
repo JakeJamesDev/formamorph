@@ -830,8 +830,7 @@ function migrateWorldPlaceholders(world: Record<string, unknown>): void {
     (ph && typeof ph === 'object' ? migratePlaceholderValues(ph as Record<string, unknown>) : ph));
 }
 
-/** {@link migratePlaceholderValues} over a carried def list — what an entity card or a dictionary file
- *  brings with it, which never passes through `migrateWorld`. */
+/** {@link migratePlaceholderValues} over a carried def list: the defs a Library entity or dictionary holds. */
 export function migrateCarriedPlaceholders(raw: unknown): Placeholder[] {
   return (Array.isArray(raw) ? carriedValueRecords(raw) : []) as Placeholder[];
 }

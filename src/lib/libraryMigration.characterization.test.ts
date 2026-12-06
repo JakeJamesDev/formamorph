@@ -7,13 +7,13 @@ import { embedEntityCard } from './entityCard';
 import { tinyWebp } from '@/test/webpFixture';
 import type { Entity } from '@/types';
 
-// Today's results for old shapes a release wrote, each case named by that release.
+// The results for old shapes a release wrote, each case named by that release.
 
 let stored = 0;
 /** The entity the stored Library read returns for `data`, as a release stored it. */
 async function readStored(data: Record<string, unknown>): Promise<Entity> {
   const id = `old-${++stored}`;
-  // The record type no longer allows the old shapes these cases store.
+  // The record type excludes the old shapes these cases store.
   await EntityStorageService.storeEntity({ id, name: 'Mara', data: { id, name: 'Mara', ...data } as unknown as StoredEntityRecord['data'] });
   return EntityStorageService.getEntityData(id);
 }
