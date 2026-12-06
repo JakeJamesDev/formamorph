@@ -73,3 +73,6 @@ One line per gap, newest last:
 - 2026-12-05 · script-landing · src/lib/turnPipeline/scriptLandingTurn.ts:121-125,150-154,172-201 · 26 mutants survive the module's own tests: the stat response's lay-down and the output run's finish.
 - 2026-12-05 · script-landing · src/lib/turnPipeline/turnLanding.ts:491 · an ArrayDeclaration mutant survives.
 - 2026-12-05 · script-landing · src/lib/turnPipeline/scriptLanding.ts, src/lib/statCodeTestRun.ts, src/lib/openingState.ts, src/lib/statCodeTurn.ts · the close ran no mutants on these: two passed the 5-minute cap and two fell outside the 20 minutes.
+- 2026-12-06 · library-migration · Q16 "returns the same object when nothing changes" · The stat-list guard rebuilds a save copy that holds an empty stats, stat group or stat link list, so its snapshot is rebuilt on each load until the save is written again; not verified that play writes an empty list.
+- 2026-12-06 · library-migration · src/lib/entityFile.ts:347,368,395-419,469,481,500 · 29 mutants survive in the character card's row, link-override and trait field readers (ConditionalExpression, LogicalOperator, ArrayDeclaration, StringLiteral, ArrowFunction, ObjectLiteral, BooleanLiteral, Regex).
+- 2026-12-06 · library-migration · src/lib/entityImages.ts:112 · a MethodExpression mutant survives the gallery step's reference-kept check.

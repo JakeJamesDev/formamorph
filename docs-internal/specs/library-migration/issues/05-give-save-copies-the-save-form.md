@@ -1,6 +1,6 @@
 # 05: Give Save Copies The Save Form
 
-Status: ready-for-human
+Status: done
 Blocked by: 03, 06
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high

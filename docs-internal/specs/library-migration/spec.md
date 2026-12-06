@@ -1,11 +1,12 @@
 # Spec: Library Migration
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-06. Tickets 01–09, last landing 2aaff2cdb. Review: spec text corrected; fixes in 5dfadd863. 3 gaps deferred to the backlog. Closed red: electron/modelDownload.test.mjs and src/components/menu/EventFormDialog.test.tsx, which pass when run alone.
 Spec session: library-migration — spec
 
 A Library entity and a Library dictionary each get one migration entry, beside `migrateWorld`. Every path that reads one alone calls that entry. `migrateWorld` becomes an ordered list of classified steps, so a new step that changes entities cannot miss the entry without a failed test.
 
-This is a consolidation. It makes no change that a player or an author can see, unless one of the two investigations finds a fault.
+This is a consolidation. Two fixes came out of it that a player or an author can see: old placeholders in a 2.2.2 to 2.15.2 save resolve again (Q26), and a character file keeps its trait fields through an export and import (Q17).
 
 ## Problem Statement
 
@@ -124,13 +125,13 @@ The migration module exports one entry for each Library kind: an old record in, 
 - It converts carried and shared placeholders. Blueprints pass through.
 - It is idempotent. It returns the same object when nothing changes. A read mints new placeholder value ids until something stores the result, as today; the doc comment says so.
 - It never writes.
-- Steps that take world context run without it, as they do today on a lone record: the routine, trait rows, stat scripts on a link, the script text rewrite, and stat toggles. The step list holds the reason for each.
+- Steps that take world context run without it, as they do today on a lone record: the routine, stat lists, trait rows, stat scripts on a link, the script text rewrite, and stat toggles. The step list holds the reason for each.
 
 **The save form**
 
 - A function in the migration module runs the entry without the routine step on each character copy in a save.
 - It keeps the reference when nothing changes, so a snapshot that needs no migration is returned as it is.
-- The dictionary copies inside a save keep their current conversion.
+- The Library books inside a save run the dictionary entry (Q26).
 
 **The dictionary entry**
 
@@ -150,7 +151,7 @@ The migration module exports one entry for each Library kind: an old record in, 
 **Dead compatibility code (Q18)**
 
 - Candidates: the entity branch of the exclusive group step, the `player` row target readers in the migration module and the file reader, the Blueprint conversion in the file import.
-- A branch is deleted only with the Q3 proof in the ticket. The world-level `player` to `global` scope rewrite is checked on its own; it stays if a release wrote it.
+- A branch is deleted only with the Q3 proof in the ticket. The world-level `player` to `global` scope rewrite was checked on its own and removed: no release wrote it (Q31).
 
 **Investigations**
 
@@ -164,7 +165,7 @@ The migration module exports one entry for each Library kind: an old record in, 
 
 **Changelog**
 
-- No line, unless Q19 finds a real fault and it is fixed.
+- Two lines under Fixed: the old placeholders in a save (ticket 05, Q26) and the trait fields through the character file (ticket 09, Q17).
 
 ## Testing Decisions
 
