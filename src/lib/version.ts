@@ -17,7 +17,7 @@ import { migrateLocationImages } from './locationImages';
 import { normalizeLinkedItem } from './contentLink';
 import { migrateStatLookups } from './statLookupMigration';
 import { migrateStatCodeRoutes } from './statCodeRoutes';
-import { migrateWorldScriptText } from './scriptTextMigration';
+import { migrateEntityScriptText, migrateWorldScriptText } from './scriptTextMigration';
 import { migrateActionListKeys, migrateItemInstanceKeys, migrateMessageInstanceKeys, migrateSentActionKeys } from './itemInstanceKeys';
 import { migrateStatBoxes, migrateStatLinkBoxes, type OriginalOf } from './scripts';
 import { allPlaceholders, placeholderOwners, type PlaceholderHomesWorld } from './placeholderHomes';
@@ -919,51 +919,72 @@ function migrateStatScripts(world: Record<string, unknown>): void {
   world.entities = world.entities.map((entity) => migrateEntityStatScripts(entity, (id) => originals.get(id)));
 }
 
+/** What a world step does to entity or dictionary data, and how a lone Library record gets the same change. */
+export type WorldStepEntityClass =
+  | {
+    kind: 'lone';
+    /** Does this step's change to one entity or dictionary entry, with no world. */
+    counterpart: (record: Record<string, unknown>) => unknown;
+    /** The part of the step that needs the world, which a lone record goes without. */
+    worldPart?: string;
+  }
+  | { kind: 'worldOnly'; reason: string }
+  | { kind: 'none' };
+
+/** One step of {@link migrateWorld}: it reshapes the raw world in place. */
+export interface WorldStep {
+  run: (world: Record<string, unknown>) => void;
+  entity: WorldStepEntityClass;
+}
+
+const NOT_ENTITY: WorldStepEntityClass = { kind: 'none' };
+
+/** The steps every world takes, in order. None is version-gated: shipped worlds carry old shapes under the current version. */
+export const WORLD_STEPS: readonly WorldStep[] = [
+  { run: foldDictionaryIntoBooks, entity: NOT_ENTITY },
+  { run: migrateDictionaryKeys, entity: { kind: 'lone', counterpart: migrateEntryKeys } },
+  { run: migrateEntityGalleries, entity: { kind: 'lone', counterpart: migrateEntityImages } },
+  { run: migrateLocationGalleries, entity: NOT_ENTITY },
+  { run: flipEntityLocationMembership, entity: { kind: 'worldOnly', reason: 'reads the location rosters' } },
+  { run: migrateLocationConnections, entity: NOT_ENTITY },
+  { run: migrateConnectionLegs, entity: NOT_ENTITY },
+  { run: dropNearbyUsesConnections, entity: NOT_ENTITY },
+  { run: migrateStartLocationFlag, entity: NOT_ENTITY },
+  { run: migrateWorldPlaceholders, entity: NOT_ENTITY },
+  { run: migrateOpeningCue, entity: NOT_ENTITY },
+  { run: migratePlayerSetting, entity: NOT_ENTITY },
+  { run: migrateAllowedPersonas, entity: NOT_ENTITY },
+  { run: migrateExclusiveGroups, entity: { kind: 'worldOnly', reason: 'owned exclusive groups never shipped (Q14)' } },
+  { run: migrateRequirementRows, entity: { kind: 'lone', counterpart: migrateEntityRequirementRows } },
+  { run: dropRootTraitLinks, entity: { kind: 'worldOnly', reason: 'reads the world Blueprints' } },
+  { run: dropEntityStartLocations, entity: { kind: 'worldOnly', reason: 'no lone counterpart until the entity entry (ticket 03)' } },
+  { run: migrateEntityRoutines, entity: { kind: 'lone', counterpart: migrateEntityRoutine, worldPart: 'reads the world locations and people fields' } },
+  { run: migrateStatLists, entity: { kind: 'lone', counterpart: migrateEntityStatFields, worldPart: 'merges duplicate stat links against world stats' } },
+  { run: migrateGlobalScope, entity: { kind: 'lone', counterpart: migrateEntityGlobalTargets, worldPart: 'strips owners of global items' } },
+  { run: normalizeContentLinks, entity: { kind: 'worldOnly', reason: 'a Library item has no link field' } },
+  { run: migrateStatScripts, entity: { kind: 'lone', counterpart: migrateEntityStatScripts, worldPart: 'folds link overrides with the original' } },
+  { run: migrateWorldScriptText, entity: { kind: 'lone', counterpart: migrateEntityScriptText, worldPart: 'names other entities by id' } },
+  { run: migrateLegacyPlayerAvatar, entity: NOT_ENTITY },
+  { run: migrateWorldMorphBindings, entity: { kind: 'lone', counterpart: migrateEntityMorphBindings } },
+  { run: migrateGalleriesToMediaList, entity: { kind: 'worldOnly', reason: 'moves images into the world Media List' } },
+  { run: migrateOtherImagesToMediaList, entity: NOT_ENTITY },
+  { run: migrateSoundsToMediaList, entity: { kind: 'worldOnly', reason: 'moves sounds into the world Media List' } },
+  { run: migrateTimedRows, entity: NOT_ENTITY },
+  { run: migrateItemRows, entity: NOT_ENTITY },
+  { run: migrateTraitRows, entity: { kind: 'lone', counterpart: migrateEntityTraitRows, worldPart: 'reads Body rows from world traits' } },
+  { run: migrateOptionRows, entity: NOT_ENTITY },
+  { run: migrateStatToggles, entity: { kind: 'lone', counterpart: migrateEntityStatToggles, worldPart: 'pulls world trait and Option toggles' } },
+];
+
 /**
- * Bring an imported world up to the current format and stamp it with `APP_VERSION`. The dictionary→books
- * fold, the keyword-array migration, the entity- and location-gallery folds, the entity-location flip, the
- * connection-record pair-merge, the Connection-leg conversion, the start-flag rename, the placeholder value-record conversion, the
- * opening-cue move, the player-setting split, the requirement-row wrap, the global-scope rewrite, the entity-stat shape guard, the stat-group shape guard, the content-link guard, the code-box-to-scripts rewrite, the stat-code route rewrite, the persona start-location drop, the legacy player-Avatar move, the stat-binding object form, the gallery move into the Media List, the timed-row move into Effects, the Option Stat Changes' move into Modifier rows and the stat-toggle move onto Enabled rows run unconditionally (they aren't version-gated — see `foldDictionaryIntoBooks`); the
- * rest is skipped for a world already at `APP_VERSION`. Auto-binds legacy body stats to morphs,
- * and renames v1.2 description keys on entities/locations/traits to the audience-based keys. Remaining field defaults are left to `loadWorldData`. Add further 2.0 → 2.x steps here when the shape changes — a version
- * bump is the user's call (see the export-shape-versioning note); shipped worlds are only reshaped through
- * this load-time path, never autonomously re-persisted.
+ * Bring an imported world up to the current format and stamp it with `APP_VERSION`. Every world runs
+ * {@link WORLD_STEPS}, where a new shape change adds its step. A world below `APP_VERSION` then auto-binds legacy
+ * body stats to morphs and takes the audience-based description keys. Remaining field defaults are left to
+ * `loadWorldData`. Shipped worlds are only reshaped through this load-time path, never autonomously re-persisted.
  */
 export function migrateWorld(raw: unknown): World {
   const world = withoutStamp(raw);
-  foldDictionaryIntoBooks(world);
-  migrateDictionaryKeys(world);
-  migrateEntityGalleries(world);
-  migrateLocationGalleries(world);
-  flipEntityLocationMembership(world);
-  migrateLocationConnections(world);
-  migrateConnectionLegs(world);
-  dropNearbyUsesConnections(world);
-  migrateStartLocationFlag(world);
-  migrateWorldPlaceholders(world);
-  migrateOpeningCue(world);
-  migratePlayerSetting(world);
-  migrateAllowedPersonas(world);
-  migrateExclusiveGroups(world);
-  migrateRequirementRows(world);
-  dropRootTraitLinks(world);
-  dropEntityStartLocations(world);
-  migrateEntityRoutines(world);
-  migrateStatLists(world);
-  migrateGlobalScope(world);
-  normalizeContentLinks(world);
-  migrateStatScripts(world);
-  migrateWorldScriptText(world);
-  migrateLegacyPlayerAvatar(world);
-  migrateWorldMorphBindings(world);
-  migrateGalleriesToMediaList(world);
-  migrateOtherImagesToMediaList(world);
-  migrateSoundsToMediaList(world);
-  migrateTimedRows(world);
-  migrateItemRows(world);
-  migrateTraitRows(world);
-  migrateOptionRows(world);
-  migrateStatToggles(world);
+  for (const step of WORLD_STEPS) step.run(world);
   if (world.version === APP_VERSION) return world as unknown as World;
 
   if (Array.isArray(world.stats)) {
