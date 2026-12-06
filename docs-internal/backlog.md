@@ -76,3 +76,11 @@ One line per gap, newest last:
 - 2026-12-06 · library-migration · Q16 "returns the same object when nothing changes" · The stat-list guard rebuilds a save copy that holds an empty stats, stat group or stat link list, so its snapshot is rebuilt on each load until the save is written again; not verified that play writes an empty list.
 - 2026-12-06 · library-migration · src/lib/entityFile.ts:347,368,395-419,469,481,500 · 29 mutants survive in the character card's row, link-override and trait field readers (ConditionalExpression, LogicalOperator, ArrayDeclaration, StringLiteral, ArrowFunction, ObjectLiteral, BooleanLiteral, Regex).
 - 2026-12-06 · library-migration · src/lib/entityImages.ts:112 · a MethodExpression mutant survives the gallery step's reference-kept check.
+- 2026-12-06 · seasonal-menu · Q5 "The still scene shows 100% at once" · A cap paints one frame at the old thickness when the scene turns on or the menu returns (SeasonCap.tsx settled state).
+- 2026-12-06 · seasonal-menu · ticket 06 "The scrollbar track does not move" · The scroll thumb is slightly longer while the cap room is open; only the track was measured.
+- 2026-12-06 · seasonal-menu · ticket 06 "on its top edge" · On the bordered event banner the cap sits 1 px lower and 2 px narrower than its surface.
+- 2026-12-06 · seasonal-menu · ticket 06 cap room · The list root and viewport take no pointer events while the room is open, so a click on empty list area falls through; not checked live.
+- 2026-12-06 · seasonal-menu · ticket 06 cap room · The scroll-linked clip has no automated test; one Playwright sample at landing is the only proof.
+- 2026-12-06 · seasonal-menu · ticket 05 lifecycle · The presents' frame loop and visibility listener have no unmount test.
+- 2026-12-06 · seasonal-menu · src/lib/seasonSchedule.ts:22 · a Regex mutant survives the dev date parse (the start anchor removed).
+- 2026-12-06 · seasonal-menu · src/lib/seasonSchedule.ts:26 · LogicalOperator and ConditionalExpression mutants survive the date round-trip check.

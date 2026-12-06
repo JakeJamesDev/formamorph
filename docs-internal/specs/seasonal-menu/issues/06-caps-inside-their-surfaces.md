@@ -1,6 +1,6 @@
 # 06: Caps Inside Their Surfaces
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-06: snow caps lag behind their tiles while the main menu scrolls
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

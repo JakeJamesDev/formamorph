@@ -1,6 +1,7 @@
 # Seasonal Menu
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-06. Tickets 01 to 06 done; last landing 888112bff. Review: spec text corrected; the presents seat, the drift color and the cap test were fixed before the close. 8 gaps deferred to the backlog. Closed red: scripts/runTests.test.mjs (it passes alone; lint green).
 Spec session: seasonal-menu — spec
 
 ## Problem Statement
@@ -170,6 +171,8 @@ A good test here checks what a player or a caller can observe: which season a da
 - **Snow shadow.** Drifts and caps carry a soft black shadow at 30%, as in the prototype. It is the scene's second fixed color, besides the warm white (Q1). The user's "no edge" pick was made on frames that had this shadow.
 - **Theme switch.** The drifts redraw when the theme or the mode changes. On mobile the treeline shows only around the footer, and the footer and account button cover most of the presents.
 - **Caps move into their surfaces (ticket 06).** The user saw the caps trail the tiles on scroll, because one fixed canvas draws them a frame or more after the browser scrolls. The user picked the clean fix: each cap is an element inside its surface. Ticket 06 replaces the canvas caps, the per-frame slide measure, and the cap lines under Snow above ("A cap follows its surface as the list scrolls…").
+- **First-row caps (ticket 06).** The tile list clips at its top edge, so the list reaches 12 px up into the gap under the banner while a season is active, and a scroll-linked CSS clip removes that band as the list scrolls. A first-row cap vanishes at once when the list scrolls, where the canvas cap shrank. Firefox has no scroll timelines: there the list keeps its edge and first-row caps are clipped. This is accepted; the desktop and Android apps are Chromium. A dragged tile can rise 12 px higher while the room is open.
+- **Canvas caps are gone (ticket 06).** The cap lines under Snow in Implementation Decisions ("A cap follows its surface…", "The still scene also redraws caps…", the "A sliding tile" note below) describe the canvas caps that ticket 06 replaced. The snowfall canvas now draws flakes only.
 - **A dragged tile.** While a tile is carried, its empty slot wears no cap, and the drag ghost wears none.
 - **A sliding tile.** Caps are measured on every frame only while an element is in a transition that moves or resizes it. The still scene runs a frame loop for the length of that slide and no longer. This narrows the "no frame loop" rule of the still scene.
 - **Light mode.** The glow is the dark primary at 30%, so it reads as a gray haze. The feature tree is a little darker than the treeline (shade alpha 0.25 against 0.2).
