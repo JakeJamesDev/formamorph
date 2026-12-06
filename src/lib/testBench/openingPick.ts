@@ -4,6 +4,7 @@
  *
  * Pure and world-shaped: nothing here reads storage or React.
  */
+import { i18n } from '@/i18n/instance';
 import { sameOpeningKey, type OpeningKey } from '@/lib/drawnOpening';
 import { openingLabel } from '@/lib/openings';
 import { openingKeyId } from '@/lib/openingCondition';
@@ -39,9 +40,13 @@ export function openingPickGroups(world: LensWorld): OpeningPickGroup[] {
     }),
   });
   return [
-    group('World', world.worldOverview?.openings, (o) => ({ ownerId: null, openingId: o.id })),
-    ...(world.entities ?? []).map((e) => group(named(e.name) || 'Unnamed', e.openings, (o) => ({ ownerId: e.id, openingId: o.id }))),
-    ...(world.locations ?? []).map((l) => group(named(l.name) || 'Untitled location', l.openings, (o) => ({ ownerId: null, openingId: o.id, locationId: l.id }))),
+    group(i18n.t(($) => $.game.openingPick.world), world.worldOverview?.openings, (o) => ({ ownerId: null, openingId: o.id })),
+    ...(world.entities ?? []).map((e) => group(
+      named(e.name) || i18n.t(($) => $.game.openingPick.unnamed), e.openings, (o) => ({ ownerId: e.id, openingId: o.id }),
+    )),
+    ...(world.locations ?? []).map((l) => group(
+      named(l.name) || i18n.t(($) => $.game.openingPick.untitledLocation), l.openings, (o) => ({ ownerId: null, openingId: o.id, locationId: l.id }),
+    )),
   ].filter((g) => g.options.length > 0);
 }
 

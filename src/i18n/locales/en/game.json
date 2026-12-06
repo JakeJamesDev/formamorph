@@ -2968,5 +2968,10 @@
   "tts": {
     "voiceFailed": "Voice \"{{voice}}\" failed to load ({{status}}).",
     "phonemesFailed": "Phoneme data failed to load ({{status}})."
+  },
+  "openingPick": {
+    "world": "World",
+    "unnamed": "Unnamed",
+    "untitledLocation": "Untitled location"
   }
 }

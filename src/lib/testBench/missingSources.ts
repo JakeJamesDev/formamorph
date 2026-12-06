@@ -4,6 +4,7 @@
  * The rules module owns the two rows this raises ({@link SOURCE_NOT_FOUND} and {@link SOURCE_UNAVAILABLE}),
  * so they group, sort, and dismiss exactly like a static finding.
  */
+import { i18n } from '@/i18n/instance';
 import { missingSources, type MissingSource, type SourceCopy, type SourceCheckResults } from '@/lib/sourceChecks';
 import type { LibraryKind } from '@/lib/librarySources';
 import {
@@ -26,8 +27,8 @@ const asItem = (row: MissingSource): FindingItem => ({
 /** What one removed source costs the world: a required one stops a new game, an optional one nothing. */
 const removedMessage = (row: MissingSource): string =>
   row.required
-    ? `This world requires “${row.sourceName}”. Its author removed the listing.`
-    : `Its author removed the source “${row.sourceName}”.`;
+    ? i18n.t(($) => $.editor.bench.missingSources.requiredRemoved, { source: row.sourceName })
+    : i18n.t(($) => $.editor.bench.missingSources.removed, { source: row.sourceName });
 
 /**
  * One finding per copy whose source the check could not confirm.
@@ -45,7 +46,7 @@ export function checkMissingSources(
       .map((row) => finding(SOURCE_NOT_FOUND, removedMessage(row), [asItem(row)])),
     ...rows.filter((row) => row.status === 'unavailable')
       .map((row) => finding(
-        SOURCE_UNAVAILABLE, `Formamorph couldn’t check “${row.sourceName}”`, [asItem(row)],
+        SOURCE_UNAVAILABLE, i18n.t(($) => $.editor.bench.missingSources.unavailable, { source: row.sourceName }), [asItem(row)],
       )),
   ];
 }

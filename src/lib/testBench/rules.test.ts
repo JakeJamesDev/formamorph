@@ -2415,7 +2415,7 @@ describe('trait group rules', () => {
   it('flags defaults over any maximum, and passes defaults at the maximum', () => {
     const found = only(grouped({ max: 2, members: 3, defaults: 3 }), 'trait-group-defaults-over-max');
     expect(found).toHaveLength(1);
-    expect(found[0].message).toBe('“Origin” allows 2 active traits but marks Origin 1, Origin 2 and Origin 3 as defaults, so only 2 can apply');
+    expect(found[0].message).toBe('“Origin” allows 2 active traits but marks Origin 1, Origin 2, and Origin 3 as defaults, so only 2 can apply');
     expect(only(grouped({ max: 2, members: 3, defaults: 2 }), 'trait-group-defaults-over-max')).toEqual([]);
   });
 
@@ -4127,7 +4127,7 @@ describe('placeholder pin rules', () => {
         placeholders: [hue, { id: 'p2', name: 'Region', values: [{ id: 'v-n', text: 'Northern', pins: [pinTo('blue')] }] }],
       }), 'placeholder-pin-conflict');
       expect(found.message).toBe(
-        '“Hue” is pinned by “Trait: Sworn”, “Trait: Woven” and “Region = Northern”, and “Trait: Sworn” or “Trait: Woven” wins, whichever applies',
+        '“Hue” is pinned by “Trait: Sworn”, “Trait: Woven”, and “Region = Northern”, and “Trait: Sworn” or “Trait: Woven” wins, whichever applies',
       );
     });
   });

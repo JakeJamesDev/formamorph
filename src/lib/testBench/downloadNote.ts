@@ -7,6 +7,7 @@
  */
 import { readStorageJson, writeStorageJson } from '@/lib/keyedStorage';
 
+// eslint-disable-next-line no-restricted-syntax -- storage key, not text
 const STORAGE_KEY = 'FORMAMORPH_benchDownloadNoted';
 
 const notedIds = (): string[] => {

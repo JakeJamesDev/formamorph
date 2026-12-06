@@ -6,6 +6,8 @@
  * Everything here is pure: no React, no storage, no world mutation. A rule diagnoses; where the repair is
  * unambiguous it also carries a `fix`, which returns a new world rather than editing the one it was given.
  */
+import { formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
 import type { OpeningKey } from '@/lib/drawnOpening';
 import {
   collectPlaceholderPlacements, decodePlaceholderToken, describePlaceholders, encodePlaceholderToken,
@@ -98,6 +100,7 @@ export type RuleWorld = Omit<World, 'id' | 'version'>;
 export type Severity = 'error' | 'warning' | 'info';
 
 /** Severity order for display: the broken things first, wherever in the world they live. */
+// eslint-disable-next-line no-restricted-syntax -- severity ids, not text
 export const SEVERITIES: readonly Severity[] = ['error', 'warning', 'info'] as const;
 
 /** The editor tab that owns a finding's items — where Open navigates to. */
@@ -151,18 +154,40 @@ export interface Rule extends RuleHead {
   check(world: RuleWorld): Finding[];
 }
 
-const quote = (text: string) => `“${text}”`;
+const quote = (text: string) => i18n.t(($) => $.editor.bench.quoted, { text });
+
+/** What a finding calls an item the author left blank. */
+const untitled = () => i18n.t(($) => $.editor.bench.rules.untitled);
+
+/** What a finding calls the world when it has no name. */
+const thisWorld = () => i18n.t(($) => $.editor.bench.rules.thisWorld);
 
 /** The owner a world script's fallback name reads (Q6). */
-export const WORLD_SCRIPT_OWNER = 'World';
+export const worldScriptOwner = (): string => i18n.t(($) => $.editor.bench.rules.worldScriptOwner);
 
 /** A script as a finding names it: by its name, its timing and its home; unnamed, by its home and timing (Q6, Q49).
- *  A null home is the world. `of` names the entity that holds the home, as ` of “Mira”`. */
-export const scriptRef = (script: Pick<Script, 'name' | 'timing'>, home: string | null, of = ''): string => {
+ *  A null home is the world. `owner` names the entity that holds the home, as in `of “Mira”`. */
+export const scriptRef = (script: Pick<Script, 'name' | 'timing'>, home: string | null, owner?: string): string => {
   const name = script.name?.trim();
   const timing = TIMING_LABEL[script.timing];
-  if (!name) return `${quote(`${home ?? WORLD_SCRIPT_OWNER} · ${timing}`)}${of}`;
-  return `${quote(name)} (${timing}) on ${home === null ? 'the world' : quote(home)}${of}`;
+  if (!name) {
+    if (home === null) {
+      return owner === undefined
+        ? i18n.t(($) => $.editor.bench.rules.scriptRef.unnamedWorld, { timing })
+        : i18n.t(($) => $.editor.bench.rules.scriptRef.unnamedWorldOf, { timing, owner });
+    }
+    return owner === undefined
+      ? i18n.t(($) => $.editor.bench.rules.scriptRef.unnamed, { home, timing })
+      : i18n.t(($) => $.editor.bench.rules.scriptRef.unnamedOf, { home, timing, owner });
+  }
+  if (home === null) {
+    return owner === undefined
+      ? i18n.t(($) => $.editor.bench.rules.scriptRef.namedWorld, { name, timing })
+      : i18n.t(($) => $.editor.bench.rules.scriptRef.namedWorldOf, { name, timing, owner });
+  }
+  return owner === undefined
+    ? i18n.t(($) => $.editor.bench.rules.scriptRef.named, { name, timing, home })
+    : i18n.t(($) => $.editor.bench.rules.scriptRef.namedOf, { name, timing, home, owner });
 };
 
 /** A finding for `rule` — the boilerplate trio copied from the rule itself. */
@@ -207,9 +232,8 @@ const withMappedPlaceholders = (world: RuleWorld, fn: (ph: Placeholder) => Place
 const withoutDeadPlaceholders = (world: RuleWorld, ids: ReadonlySet<string>): RuleWorld =>
   withPlaceholderSlices(world, withoutPlaceholders(world, ids));
 
-/** "a, b and c" — how a finding names the handful of items it covers. */
-const listNames = (names: string[]): string =>
-  names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+/** "a, b, and c" — how a finding names the handful of items it covers. */
+const listNames = (names: string[]): string => formatList(names, 'conjunction');
 
 /** The world's placement letters, walked once per world object: a pass names dozens of items, and every
  *  one reads its chips through this. */
@@ -227,7 +251,7 @@ const lettersOf = (world: RuleWorld): PlacementLetters => {
  *  own list. */
 const asItem = (entity: Entity, world: RuleWorld): FindingItem => ({
   id: entity.id,
-  name: labelPlaceholders(entity.name ?? '', allPlaceholders(world), { letters: lettersOf(world) }) || 'Untitled',
+  name: labelPlaceholders(entity.name ?? '', allPlaceholders(world), { letters: lettersOf(world) }) || untitled(),
 });
 
 /** An entity's written forms — its name and aliases, chips resolved, blanks dropped. */
@@ -275,14 +299,13 @@ const aliasLeadingArticle: Rule = {
   section: 'entities',
   matching: true,
   advanced: true,
-  summary: (count) =>
-    `${count} aliases begin with an article. Alias matching is case-sensitive, so they miss wherever a sentence capitalizes them differently.`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.aliasLeadingArticle.summary, { count }),
   check: (world) => (world.entities ?? []).flatMap((entity) =>
     aliasesOf(entity, world)
       .filter((alias) => LEADING_ARTICLE.test(alias))
       .map((alias) => finding(
         aliasLeadingArticle,
-        `Alias ${quote(alias)} begins with an article. Alias matching is case-sensitive, so it misses wherever a sentence capitalizes it differently.`,
+        i18n.t(($) => $.editor.bench.rules.aliasLeadingArticle.message, { alias }),
         [asItem(entity, world)],
       )),
   ),
@@ -299,8 +322,7 @@ const entityMatchCollision: Rule = {
   severity: 'warning',
   section: 'entities',
   matching: true,
-  summary: (count) =>
-    `${count} written forms match more than one entity, so one mention detects all of them`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.entityMatchCollision.summary, { count }),
   check: (world) => {
     // One bucket per piece of text the matcher can see, holding every entity that lays claim to it.
     const claims = new Map<string, { text: string; entities: Entity[] }>();
@@ -321,7 +343,9 @@ const entityMatchCollision: Rule = {
         const items = bucket.entities.map((e) => asItem(e, world));
         return finding(
           entityMatchCollision,
-          `${quote(bucket.text)} matches ${listNames(items.map((i) => i.name))}, so a mention of ${items.length > 2 ? 'any one detects them all' : 'either detects both'}`,
+          items.length > 2
+            ? i18n.t(($) => $.editor.bench.rules.entityMatchCollision.messageMany, { text: bucket.text, names: listNames(items.map((i) => i.name)) })
+            : i18n.t(($) => $.editor.bench.rules.entityMatchCollision.messageTwo, { text: bucket.text, names: listNames(items.map((i) => i.name)) }),
           items,
         );
       });
@@ -346,7 +370,7 @@ const aliasSelfDuplicate: Rule = {
   section: 'entities',
   matching: true,
   advanced: true,
-  summary: (count) => `${count} aliases repeat their own entity’s name, which already matches on its own`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.aliasSelfDuplicate.summary, { count }),
   check: (world) => (world.entities ?? []).flatMap((entity) => {
     const name = describePlaceholders(entity.name ?? '', allPlaceholders(world));
     return aliasesOf(entity, world)
@@ -356,7 +380,7 @@ const aliasSelfDuplicate: Rule = {
       .filter((alias) => nameCoversAlias(name, alias))
       .map((alias) => finding(
         aliasSelfDuplicate,
-        `Alias ${quote(alias)} repeats its own entity’s name, which already matches on its own`,
+        i18n.t(($) => $.editor.bench.rules.aliasSelfDuplicate.message, { alias }),
         [asItem(entity, world)],
       ));
   }),
@@ -374,7 +398,7 @@ const aliasSelfDuplicate: Rule = {
 
 /** Authored text as a finding names it: chips by their placement labels, blank as Untitled. */
 const labelOf = (text: string | undefined, world: RuleWorld): string =>
-  labelPlaceholders(text ?? '', allPlaceholders(world), { letters: lettersOf(world) }).trim() || 'Untitled';
+  labelPlaceholders(text ?? '', allPlaceholders(world), { letters: lettersOf(world) }).trim() || untitled();
 
 /** The world's traits, then every trait an entity owns. */
 const everyTrait = (world: RuleWorld): Trait[] => [
@@ -433,7 +457,7 @@ const linkConnectionBroken: Rule = {
   id: 'link-connection-broken',
   severity: 'warning',
   section: 'entities',
-  summary: (count) => `${count} linked copies are connected to things this world no longer has`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.linkConnectionBroken.summary, { count }),
   check: (world) => {
     const known = new Set([
       ...allPlaceholders(world).map((p) => p.id),
@@ -449,7 +473,7 @@ const linkConnectionBroken: Rule = {
       .filter(({ link }) => Object.values(link?.connections ?? {}).some((id) => !known.has(id)))
       .map(({ item }) => finding(
         linkConnectionBroken,
-        `${quote(item.name)} is connected to something this world no longer has. Use ${quote('Save Connections')} to connect it to an item this world has.`,
+        i18n.t(($) => $.editor.bench.rules.linkConnectionBroken.message, { name: item.name }),
         [item],
       ));
   },
@@ -463,14 +487,14 @@ const entityLocationOrphan: Rule = {
   id: 'entity-location-orphan',
   severity: 'error',
   section: 'entities',
-  summary: (count) => `${count} entities are placed at locations that don’t exist`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.entityLocationOrphan.summary, { count }),
   check: (world) => {
     const known = new Set((world.locations ?? []).map((l) => l.id));
     return (world.entities ?? [])
       .filter((entity) => routineMissing(entity, known).length > 0)
       .map((entity) => {
         const item = asItem(entity, world);
-        return finding(entityLocationOrphan, `${quote(item.name)} is placed at a location that doesn’t exist`, [item]);
+        return finding(entityLocationOrphan, i18n.t(($) => $.editor.bench.rules.entityLocationOrphan.message, { name: item.name }), [item]);
       });
   },
   fix: (world) => {
@@ -492,7 +516,7 @@ const itemBecomesMissingItem: Rule = {
   id: 'item-becomes-missing-item',
   severity: 'error',
   section: 'items',
-  summary: (count) => `${count} items become an item that doesn’t exist when used up`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.itemBecomesMissingItem.summary, { count }),
   // An item with no Uses never reads its When Empty.
   check: (world) => {
     const known = new Set((world.items ?? []).map((i) => i.id));
@@ -500,7 +524,7 @@ const itemBecomesMissingItem: Rule = {
       .filter((i) => i.uses !== undefined && i.whenEmpty?.kind === 'becomes' && !known.has(i.whenEmpty.itemId))
       .map((i) => {
         const item = namedItem(i.id, i.name, world, 'items');
-        return finding(itemBecomesMissingItem, `${quote(item.name)} becomes an item that doesn’t exist when used up`, [item]);
+        return finding(itemBecomesMissingItem, i18n.t(($) => $.editor.bench.rules.itemBecomesMissingItem.message, { name: item.name }), [item]);
       });
   },
 };
@@ -538,6 +562,7 @@ const pinRowsOf = (world: RuleWorld): PinRow[] => {
 
 /** Which tab a pin source's finding item opens on, and whether the item reads by the source's own name or
  *  by the label every pin surface gives the row. One row per kind, beside the source table's own. */
+/* eslint-disable no-restricted-syntax -- editor section ids, not text */
 const PIN_SOURCE_TABS: Record<PinSourceKind, { section: FindingSection; byLabel?: boolean }> = {
   trait: { section: 'traits' },
   location: { section: 'locations' },
@@ -545,6 +570,7 @@ const PIN_SOURCE_TABS: Record<PinSourceKind, { section: FindingSection; byLabel?
   value: { section: 'placeholders', byLabel: true },
   option: { section: 'options', byLabel: true },
 };
+/* eslint-enable no-restricted-syntax */
 
 /** A pin's source as a finding item: the trait or location by its name, a band or a value by the label
  *  every pin surface gives it, each opening on the tab that holds the source. */
@@ -561,7 +587,7 @@ const placeholderPinBroken: Rule = {
   severity: 'error',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} placeholder pins name a placeholder that doesn’t exist`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderPinBroken.summary, { count }),
   // Only the placeholder has to exist. Pinning a value its list doesn't carry is the feature — a source
   // forcing a shade nobody else rolls — and play applies it verbatim.
   check: (world) => {
@@ -569,7 +595,7 @@ const placeholderPinBroken: Rule = {
     return pinRowsOf(world)
       .filter((row) => !known.has(row.pin.placeholderId))
       .map((row) => finding(
-        placeholderPinBroken, `${quote(row.label)} pins a placeholder that doesn’t exist`, [pinSourceItem(row, world)],
+        placeholderPinBroken, i18n.t(($) => $.editor.bench.rules.placeholderPinBroken.message, { label: row.label }), [pinSourceItem(row, world)],
       ));
   },
 };
@@ -612,7 +638,7 @@ const placeholderPinUnknownValue: Rule = {
   severity: 'warning',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} placeholder pins name a value their placeholder no longer has`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderPinUnknownValue.summary, { count }),
   check: (world) => {
     const placeholders = allPlaceholders(world);
     const byId = indexPlaceholders(placeholders);
@@ -620,12 +646,14 @@ const placeholderPinUnknownValue: Rule = {
       .filter((row) => deadPinTarget(row.pin, byId))
       .map((row) => {
         const target = placeholderItem(row.pin.placeholderId, world);
-        const applies = row.pin.value
-          ? `${quote(describePlaceholders(row.pin.value, placeholders))} applies as written`
-          : 'the pin is ignored';
+        const values = { label: row.label, target: target.name };
         return finding(
           placeholderPinUnknownValue,
-          `${quote(row.label)} pins ${quote(target.name)} to a value it no longer has, so ${applies}`,
+          row.pin.value
+            ? i18n.t(($) => $.editor.bench.rules.placeholderPinUnknownValue.appliesAsWritten, {
+              ...values, value: describePlaceholders(row.pin.value, placeholders),
+            })
+            : i18n.t(($) => $.editor.bench.rules.placeholderPinUnknownValue.ignored, values),
           [pinSourceItem(row, world), target],
         );
       });
@@ -654,7 +682,7 @@ const placeholderPinConflict: Rule = {
   severity: 'info',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} placeholders are pinned by more than one source that can apply at once`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderPinConflict.summary, { count }),
   // The editors' own conflict note decides who competes: pins that can never apply together (two
   // locations, two bands of one stat, two values of one Wildcard, exclusive trait siblings) are no contest,
   // and pins forcing the same text disagree about nothing.
@@ -670,13 +698,13 @@ const placeholderPinConflict: Rule = {
       if (contested.length < 2 || texts.size < 2) return [];
       // A row no rival beats is a winner; two exclusive siblings can both be one, each over the same rival.
       const winners = contested.filter((entry) => entry.conflict?.winner === null).map((entry) => quote(entry.row.label));
-      const verdict = winners.length === 1
-        ? `${winners[0]} wins whenever it applies`
-        : `${winners.slice(0, -1).join(', ')} or ${winners[winners.length - 1]} wins, whichever applies`;
       const target = placeholderItem(id, world);
+      const values = { target: target.name, names: listNames(contested.map((entry) => quote(entry.row.label))) };
       return [finding(
         placeholderPinConflict,
-        `${quote(target.name)} is pinned by ${listNames(contested.map((entry) => quote(entry.row.label)))}, and ${verdict}`,
+        winners.length === 1
+          ? i18n.t(($) => $.editor.bench.rules.placeholderPinConflict.oneWinner, { ...values, winner: winners[0] })
+          : i18n.t(($) => $.editor.bench.rules.placeholderPinConflict.eitherWinner, { ...values, winners: formatList(winners, 'disjunction') }),
         [target, ...contested.map((entry) => pinSourceItem(entry.row, world))],
       )];
     });
@@ -688,17 +716,21 @@ const placeholderPinEntityTie: Rule = {
   severity: 'warning',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} placeholders are pinned to different values by more than one entity`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderPinEntityTie.summary, { count }),
   check: (world) => {
     const editor = pinEditorWorld(world);
     const byId = indexPlaceholders(editor.placeholders);
     const targets = [...new Set(pinRowsOf(world).map((row) => row.pin.placeholderId))].filter((id) => byId.has(id));
     return targets.flatMap((id) => entityPinTies(editor, id).map((tie) => {
       const target = placeholderItem(id, world);
+      const values = { target: target.name, names: listNames(tie.rows.map((row) => quote(row.label))), winner: tie.winner.label };
       return finding(
         placeholderPinEntityTie,
-        `${quote(target.name)} is pinned to different values by ${listNames(tie.rows.map((row) => quote(row.label)))}. ${quote(tie.winner.label)} wins when they apply at once${
-          tie.unlessPlayed.length ? `, unless the player plays ${tie.unlessPlayed.map((e) => quote(labelOf(e.name, world))).join(' or ')}` : ''}`,
+        tie.unlessPlayed.length
+          ? i18n.t(($) => $.editor.bench.rules.placeholderPinEntityTie.messageUnlessPlayed, {
+            ...values, played: formatList(tie.unlessPlayed.map((e) => quote(labelOf(e.name, world))), 'disjunction'),
+          })
+          : i18n.t(($) => $.editor.bench.rules.placeholderPinEntityTie.message, values),
         [target, ...tie.rows.map((row) => pinSourceItem(row, world))],
       );
     }));
@@ -769,7 +801,7 @@ const placeholderPinCycle: Rule = {
   severity: 'error',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} sets of value pins overwrite each other in a loop`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderPinCycle.summary, { count }),
   // The game's own collector decides: each loop of placeholders whose values pin each other is settled
   // under every roll it can start from, and the first roll that never settles is the finding. Pins from
   // traits, locations and bands only fix a value in place, so they are left out — they can end a loop,
@@ -782,8 +814,12 @@ const placeholderPinCycle: Rule = {
       (byId.get(id)?.values ?? []).flatMap((v) => (v.pins ?? []).map((pin) => pin.placeholderId).filter((to) => pinnerIds.has(to))),
     )]]));
     const name = (id: string) => placeholderItem(id, world).name;
-    const readAs = (state: Record<string, string>, ids: string[]) =>
-      ids.map((id) => `${name(id)} = ${describePlaceholders(state[id] ?? '', placeholders) || '(nothing)'}`).join(', ');
+    const readAs = (state: Record<string, string>, ids: string[]) => formatList(ids.map((id) => {
+      const value = describePlaceholders(state[id] ?? '', placeholders);
+      return value
+        ? i18n.t(($) => $.editor.bench.rules.placeholderPinCycle.reads, { name: name(id), value })
+        : i18n.t(($) => $.editor.bench.rules.placeholderPinCycle.readsNothing, { name: name(id) });
+    }), 'unit');
     const reported = new Set<string>();
     return cyclicComponents(edges).flatMap((members) => {
       const choices = members.map((id) => byId.get(id) as Placeholder).filter((p) => placeholderIsChoice(p) && p.values.length >= 2);
@@ -795,9 +831,15 @@ const placeholderPinCycle: Rule = {
         if (reported.has(ids.join('|'))) return [];
         reported.add(ids.join('|'));
         const start = readAs(rolled, ids.filter((id) => id in rolled));
+        const values = {
+          names: listNames(ids.map((id) => quote(name(id)))),
+          loop: hit.loop.map((s) => readAs(s, ids)).join(i18n.t(($) => $.editor.bench.rules.thenSeparator)),
+        };
         return [finding(
           placeholderPinCycle,
-          `${listNames(ids.map((id) => quote(name(id))))} pin each other in a loop: ${start ? `rolled ${start}, they` : 'they'} resolve to ${hit.loop.map((s) => readAs(s, ids)).join(', then ')}, and repeat`,
+          start
+            ? i18n.t(($) => $.editor.bench.rules.placeholderPinCycle.messageRolled, { ...values, start })
+            : i18n.t(($) => $.editor.bench.rules.placeholderPinCycle.message, values),
           ids.map((id) => placeholderItem(id, world)),
         )];
       }
@@ -814,7 +856,7 @@ const placeholderPinSelf: Rule = {
   severity: 'error',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} placeholder values pin the placeholder they belong to`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderPinSelf.summary, { count }),
   // Direct self-pin only. A value pinning a placeholder that pins back is a loop, which the cycle rule
   // reports in the terms that loop needs.
   check: (world) => {
@@ -824,7 +866,7 @@ const placeholderPinSelf: Rule = {
         const target = placeholderItem(row.pin.placeholderId, world);
         return finding(
           placeholderPinSelf,
-          `${quote(row.label)} pins ${quote(target.name)}, the placeholder that value belongs to. A value can’t pin its own placeholder, so the pin is ignored.`,
+          i18n.t(($) => $.editor.bench.rules.placeholderPinSelf.message, { label: row.label, target: target.name }),
           [target],
         );
       });
@@ -843,9 +885,11 @@ const placeholderPinSelf: Rule = {
 
 /** One owner of chip-bearing text: the finding item it maps to, and every field of it chips resolve in.
  *  The field list mirrors the gameplay priming pass (PlaceholderSessionContext) — the ground truth for
- *  where a chip actually works. */
+ *  where a chip actually works. The item is built on demand: `chipBearingTexts` runs outside the editor gate
+ *  and reads only the texts, so it must not read the item names' catalog text. */
 interface ChipOwner {
-  item: FindingItem;
+  section: FindingSection;
+  item: () => FindingItem;
   texts: Array<string | undefined>;
 }
 
@@ -855,45 +899,54 @@ const locationLabel = (id: string, world: RuleWorld): string =>
 
 const chipOwners = (world: RuleWorld): ChipOwner[] => [
   {
-    item: { id: 'overview', name: world.worldOverview?.name || 'Overview', section: 'overview' },
+    section: 'overview',
+    item: () => ({ id: 'overview', name: world.worldOverview?.name || i18n.t(($) => $.editor.bench.rules.overview), section: 'overview' }),
     texts: overviewTexts(world.worldOverview),
   },
-  ...(world.entities ?? []).map((e) => ({
-    item: { ...asItem(e, world), section: 'entities' as const },
+  ...(world.entities ?? []).map((e): ChipOwner => ({
+    section: 'entities',
+    item: () => ({ ...asItem(e, world), section: 'entities' }),
     texts: entityTexts(e),
   })),
-  ...(world.items ?? []).map((i) => ({
-    item: namedItem(i.id, i.name, world, 'items'),
+  ...(world.items ?? []).map((i): ChipOwner => ({
+    section: 'items',
+    item: () => namedItem(i.id, i.name, world, 'items'),
     texts: itemTexts(i),
   })),
-  ...(world.locations ?? []).map((l) => ({
-    item: namedItem(l.id, l.name, world, 'locations'),
+  ...(world.locations ?? []).map((l): ChipOwner => ({
+    section: 'locations',
+    item: () => namedItem(l.id, l.name, world, 'locations'),
     texts: [l.name, l.playerDescription, l.aiDescription, l.aiSummary, l.description, l.imageTags],
   })),
   // Each leg is filed under the location it leaves, whose panel shows that box first.
-  ...(world.connections ?? []).flatMap((c) => connectionLegs(c).map(({ from, to, leg }) => ({
-    item: {
+  ...(world.connections ?? []).flatMap((c) => connectionLegs(c).map(({ from, to, leg }): ChipOwner => ({
+    section: 'locations',
+    item: () => ({
       id: from,
-      name: `${locationLabel(from, world)} → ${locationLabel(to, world)} Travel Hint`,
-      section: 'locations' as const,
-    },
+      name: i18n.t(($) => $.editor.bench.rules.travelHintItem, { from: locationLabel(from, world), to: locationLabel(to, world) }),
+      section: 'locations',
+    }),
     texts: [leg.hint],
   }))),
-  ...allEntries(world).map((entry) => ({
-    item: { ...entryItem(entry, world), section: 'dictionary' as const },
+  ...allEntries(world).map((entry): ChipOwner => ({
+    section: 'dictionary',
+    item: () => ({ ...entryItem(entry, world), section: 'dictionary' }),
     texts: [entry.name, ...(entry.key ?? []), ...(entry.secondaryKeys ?? []), entry.value],
   })),
-  ...(world.stats ?? []).map((s) => ({
-    item: namedItem(s.id, s.name, world, 'stats'),
+  ...(world.stats ?? []).map((s): ChipOwner => ({
+    section: 'stats',
+    item: () => namedItem(s.id, s.name, world, 'stats'),
     texts: [s.name, s.description, ...(s.descriptors ?? []).map((d) => d.description)],
   })),
   // Play primes an entity's own traits and groups too. A linked trait's text lives on its world original.
-  ...everyTrait(world).map((t) => ({
-    item: namedItem(t.id, t.name, world, 'traits'),
+  ...everyTrait(world).map((t): ChipOwner => ({
+    section: 'traits',
+    item: () => namedItem(t.id, t.name, world, 'traits'),
     texts: [t.name, t.playerDescription, t.aiDescription],
   })),
-  ...everyTraitGroup(world).map((g) => ({
-    item: namedItem(g.id, g.name, world, 'traits'),
+  ...everyTraitGroup(world).map((g): ChipOwner => ({
+    section: 'traits',
+    item: () => namedItem(g.id, g.name, world, 'traits'),
     texts: [g.name, g.playerDescription, g.aiDescription],
   })),
 ];
@@ -916,16 +969,15 @@ const chipUnknownPlaceholder: Rule = {
   severity: 'error',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} items hold chips of placeholders that don’t exist`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.chipUnknownPlaceholder.summary, { count }),
   check: (world) => {
     const known = new Set(allPlaceholders(world).map((p) => p.id));
     return chipOwners(world)
       .filter((owner) => [...chipIds(owner.texts)].some((id) => !known.has(id)))
-      .map((owner) => finding(
-        chipUnknownPlaceholder,
-        `${quote(owner.item.name)} holds a chip of a placeholder that doesn’t exist`,
-        [owner.item],
-      ));
+      .map((owner) => {
+        const item = owner.item();
+        return finding(chipUnknownPlaceholder, i18n.t(($) => $.editor.bench.rules.chipUnknownPlaceholder.message, { name: item.name }), [item]);
+      });
   },
 };
 
@@ -963,12 +1015,12 @@ const placeholderUnused: Rule = {
   severity: 'info',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} placeholders are defined but never used`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderUnused.summary, { count }),
   check: (world) => unplacedPlaceholders(world)
     .filter(({ pinnedBy }) => pinnedBy.length === 0)
     .map(({ placeholder }) => {
       const item = placeholderItem(placeholder.id, world);
-      return finding(placeholderUnused, `${quote(item.name)} is defined but never used`, [item]);
+      return finding(placeholderUnused, i18n.t(($) => $.editor.bench.rules.placeholderUnused.message, { name: item.name }), [item]);
     }),
   fix: (world) => {
     const dead = new Set(unplacedPlaceholders(world)
@@ -986,7 +1038,7 @@ const placeholderPinnedUnused: Rule = {
   severity: 'warning',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} placeholders are pinned by traits but placed in no text`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderPinnedUnused.summary, { count }),
   check: (world) => {
     const flagged = unplacedPlaceholders(world).filter(({ pinnedBy }) => pinnedBy.length > 0);
     // A trait's chip carries every flagged placeholder it pins. The grouped row dedups items by id, so a
@@ -998,13 +1050,15 @@ const placeholderPinnedUnused: Rule = {
         .map((pin) => flaggedNames.get(pin.placeholderId))
         .filter((name): name is string => name !== undefined);
       const base = namedItem(t.id, t.name, world, 'traits');
-      return { ...base, name: `${base.name} (pins ${listNames(pinned.map(quote))})` };
+      return { ...base, name: i18n.t(($) => $.editor.bench.rules.placeholderPinnedUnused.traitItem, { name: base.name, pinned: listNames(pinned.map(quote)) }) };
     };
     return flagged.map(({ placeholder, pinnedBy }) => {
       const item = placeholderItem(placeholder.id, world);
       return finding(
         placeholderPinnedUnused,
-        `${quote(item.name)} is pinned by ${listNames(pinnedBy.map((t) => namedItem(t.id, t.name, world).name))} but placed in no text, so the pinned value never shows`,
+        i18n.t(($) => $.editor.bench.rules.placeholderPinnedUnused.message, {
+          name: item.name, traits: listNames(pinnedBy.map((t) => namedItem(t.id, t.name, world).name)),
+        }),
         [item, ...pinnedBy.map(traitItem)],
       );
     });
@@ -1056,7 +1110,7 @@ export const ruleScripts = (world: RuleWorld, owners: CodeOwners = codeOwnersOf(
     const { box, section } = listed;
     const label = (home: string) => scriptLabel(box, home);
     if (listed.kind === 'world') {
-      const worldLabel = label(WORLD_SCRIPT_OWNER);
+      const worldLabel = label(worldScriptOwner());
       return { listed, ref: scriptRef(box, null), label: worldLabel, item: { id: listed.key, name: worldLabel, section } };
     }
     const { box: { entity } } = listed;
@@ -1064,7 +1118,7 @@ export const ruleScripts = (world: RuleWorld, owners: CodeOwners = codeOwnersOf(
     const home = labelOf(name, world);
     if (!entity) return { listed, ref: scriptRef(box, home), label: label(home), item: namedItem(id, name, world, section) };
     return {
-      listed, ref: scriptRef(box, home, ` of ${quote(labelOf(entity.name, world))}`), label: label(home),
+      listed, ref: scriptRef(box, home, labelOf(entity.name, world)), label: label(home),
       item: { ...asItem(entity, world), section },
     };
   });
@@ -1073,15 +1127,15 @@ export const ruleScripts = (world: RuleWorld, owners: CodeOwners = codeOwnersOf(
 /** What a script's `owner` holds where the rules judge it. */
 type OwnerReach =
   /** No owner: the sentence says which kind of script has none. */
-  | { none: string }
+  | { none: 'world' | 'stat' | 'trait' }
   /** One owner's stats; `blueprint` marks a Blueprint stat's group, which an owner can outgrow. */
   | { stats: ReadonlyMap<string, Stat>; blueprint: boolean }
   /** A Blueprint trait's owners: each entity whose link runs its scripts (Q12). */
   | { linkers: readonly CodeOwner[] };
 
 const ownerReachOf = ({ kind, box }: ListedScript): OwnerReach => {
-  if (kind === 'world') return { none: 'a world script has no owner' };
-  if (!box.owner) return { none: kind === 'stat' ? 'a global stat has no owner' : 'a global trait has no owner' };
+  if (kind === 'world') return { none: 'world' };
+  if (!box.owner) return { none: kind };
   const blueprint = !box.entity;
   if (kind === 'trait' && blueprint) return { linkers: box.runs.flatMap(({ owner }) => (owner ? [owner] : [])) };
   return { stats: box.owner.byCodeName, blueprint };
@@ -1089,10 +1143,19 @@ const ownerReachOf = ({ kind, box }: ListedScript): OwnerReach => {
 
 /** Every unknown stat name in a script, each once per box. `blueprintOwner` marks an `owner.stats` miss in a
  *  Blueprint stat's box, where an owner can hold more than the group. */
-const unknownStatMisses = (world: RuleWorld): { label: string; item: FindingItem; miss: string; blueprintOwner: boolean }[] => {
+/** A lookup of `stat` on the owner of a script that has none, said for the kind of script it is. */
+const ownerlessLookup = (ref: string, stat: string, kind: 'world' | 'stat' | 'trait'): string => {
+  switch (kind) {
+    case 'world': return i18n.t(($) => $.editor.bench.rules.statLookup.noOwnerWorld, { ref, stat });
+    case 'stat': return i18n.t(($) => $.editor.bench.rules.statLookup.noOwnerGlobalStat, { ref, stat });
+    case 'trait': return i18n.t(($) => $.editor.bench.rules.statLookup.noOwnerGlobalTrait, { ref, stat });
+  }
+};
+
+const unknownStatMisses = (world: RuleWorld): { item: FindingItem; miss: string; blueprintOwner: boolean }[] => {
   const owners = codeOwnersOf(world);
   const inWorld = owners.world.byCodeName;
-  return ruleScripts(world, owners).flatMap(({ listed, ref: label, item }) => {
+  return ruleScripts(world, owners).flatMap(({ listed, ref, item }) => {
     const { code } = listed.box;
     const reach = ownerReachOf(listed);
     const ownerKnows = (name: string) => ('stats' in reach ? reach.stats.has(name)
@@ -1100,32 +1163,31 @@ const unknownStatMisses = (world: RuleWorld): { label: string; item: FindingItem
     const misses = new Map<string, boolean>();
     const miss = (text: string, blueprintOwner = false) => misses.set(text, blueprintOwner);
     for (const name of comparedStatNames(code)) {
-      if (!inWorld.has(name) && !ownerKnows(name)) miss(`looks up the unknown stat name ${quote(name)}`);
+      if (!inWorld.has(name) && !ownerKnows(name)) miss(i18n.t(($) => $.editor.bench.rules.statLookup.unknownName, { ref, stat: name }));
     }
     for (const { root, entity = '', stat } of scanStatLookups(code)) {
-      const named = quote(stat);
       if (root === 'stats') {
-        if (!inWorld.has(stat)) miss(`looks up the unknown stat name ${named}`);
+        if (!inWorld.has(stat)) miss(i18n.t(($) => $.editor.bench.rules.statLookup.unknownName, { ref, stat }));
       } else if (root === 'owner') {
-        if ('none' in reach) miss(`looks up ${named} on its owner, but ${reach.none}`);
+        if ('none' in reach) miss(ownerlessLookup(ref, stat, reach.none));
         else if ('linkers' in reach) {
           for (const { entity: linker } of reach.linkers.filter((owner) => !owner.byCodeName.has(stat))) {
-            miss(`looks up the stat ${named} on its owner, which ${quote(labelOf(linker?.name, world))} doesn’t have`);
+            miss(i18n.t(($) => $.editor.bench.rules.statLookup.linkerLacks, { ref, stat, linker: labelOf(linker?.name, world) }));
           }
         } else if (reach.stats.has(stat)) continue;
-        else if (reach.blueprint) miss(`looks up the stat ${named} on its owner, which its Blueprint group doesn’t have`, true);
-        else miss(`looks up the unknown stat name ${named} on its owner`);
+        else if (reach.blueprint) miss(i18n.t(($) => $.editor.bench.rules.statLookup.blueprintGroupLacks, { ref, stat }), true);
+        else miss(i18n.t(($) => $.editor.bench.rules.statLookup.unknownOnOwner, { ref, stat }));
       } else if (root === 'persona') {
         if (!owners.playable.some((o) => o.byCodeName.has(stat))) {
-          miss(`looks up the stat ${named} on the persona, but no playable entity has it`);
+          miss(i18n.t(($) => $.editor.bench.rules.statLookup.noPlayableHas, { ref, stat }));
         }
       } else {
         const target = owners.byName.get(entity);
-        if (!target) miss(`looks up a stat on the unknown entity name ${quote(entity)}`);
-        else if (!target.byCodeName.has(stat)) miss(`looks up the unknown stat name ${named} on ${quote(entity)}`);
+        if (!target) miss(i18n.t(($) => $.editor.bench.rules.statLookup.unknownEntity, { ref, entity }));
+        else if (!target.byCodeName.has(stat)) miss(i18n.t(($) => $.editor.bench.rules.statLookup.unknownOnEntity, { ref, stat, entity }));
       }
     }
-    return [...misses].map(([text, blueprintOwner]) => ({ label, item, miss: text, blueprintOwner }));
+    return [...misses].map(([text, blueprintOwner]) => ({ item, miss: text, blueprintOwner }));
   });
 };
 
@@ -1134,11 +1196,11 @@ const scriptUnknownStat: Rule = {
   severity: 'error',
   section: 'stats',
   advanced: true,
-  summary: (count) => `${count} scripts look up unknown stat names`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.scriptUnknownStat.summary, { count }),
   // Code reaches a stat by its code name, which is the same in every playthrough.
   check: (world) => unknownStatMisses(world)
     .filter(({ blueprintOwner }) => !blueprintOwner)
-    .map(({ label, item, miss }) => finding(scriptUnknownStat, `${label} ${miss}`, [item])),
+    .map(({ item, miss }) => finding(scriptUnknownStat, miss, [item])),
 };
 
 const scriptUnknownBlueprintOwnerStat: Rule = {
@@ -1146,10 +1208,10 @@ const scriptUnknownBlueprintOwnerStat: Rule = {
   severity: 'warning',
   section: 'stats',
   advanced: true,
-  summary: (count) => `${count} Blueprint stat scripts look up owner stats their Blueprint group doesn’t have`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.scriptUnknownBlueprintOwnerStat.summary, { count }),
   check: (world) => unknownStatMisses(world)
     .filter(({ blueprintOwner }) => blueprintOwner)
-    .map(({ label, item, miss }) => finding(scriptUnknownBlueprintOwnerStat, `${label} ${miss}`, [item])),
+    .map(({ item, miss }) => finding(scriptUnknownBlueprintOwnerStat, miss, [item])),
 };
 
 // A literal Body name assigned to the `body` of the persona, the owner or an entity. A computed name is skipped.
@@ -1166,12 +1228,12 @@ const scriptUnknownBody: Rule = {
   severity: 'error',
   section: 'stats',
   advanced: true,
-  summary: (count) => `${count} scripts write Body names the world doesn’t have`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.scriptUnknownBody.summary, { count }),
   check: (world) => {
     const known = new Set((world.bodies ?? []).map((body) => body.name));
     return ruleScripts(world).flatMap(({ listed, label, item }) => [...new Set(assignedBodyNames(listed.box.code))]
       .filter((name) => !known.has(name))
-      .map((name) => scriptFinding(scriptUnknownBody, `${label} assigns the unknown Body name ${quote(name)}`, item)));
+      .map((name) => scriptFinding(scriptUnknownBody, i18n.t(($) => $.editor.bench.rules.scriptUnknownBody.message, { label, name }), item)));
   },
 };
 
@@ -1180,13 +1242,13 @@ const scriptUnknownMedia: Rule = {
   severity: 'warning',
   section: 'stats',
   advanced: true,
-  summary: (count) => `${count} scripts name media the world doesn’t have`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.scriptUnknownMedia.summary, { count }),
   // Judged on the literals, so a branch no run reaches is read too.
   check: (world) => {
     const known = new Set(Object.values(world.worldOverview?.mediaList ?? {}).map((entry) => entry.name));
     return ruleScripts(world).flatMap(({ listed, label, item }) => [...new Set(mediaNameKeys(listed.box.code).map((key) => key.name))]
       .filter((name) => !known.has(name))
-      .map((name) => scriptFinding(scriptUnknownMedia, `${label} names the unknown media entry ${quote(name)}`, item)));
+      .map((name) => scriptFinding(scriptUnknownMedia, i18n.t(($) => $.editor.bench.rules.scriptUnknownMedia.message, { label, name }), item)));
   },
 };
 
@@ -1199,12 +1261,12 @@ const scriptBeforeReadsDelta: Rule = {
   severity: 'warning',
   section: 'stats',
   advanced: true,
-  summary: (count) => `${count} scripts read delta in their ${TIMING_LABEL.before} timing, where every delta is zero`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.scriptBeforeReadsDelta.summary, { count, timing: TIMING_LABEL.before }),
   check: (world) => ruleScripts(world)
     .filter(({ listed: { box } }) => box.timing === 'before' && DELTA_READ.test(box.code))
     .map(({ ref, item }) => finding(
       scriptBeforeReadsDelta,
-      `${ref} reads delta, but it runs before the AI and before Regen, so every delta is zero`,
+      i18n.t(($) => $.editor.bench.rules.scriptBeforeReadsDelta.message, { ref }),
       [item],
     )),
 };
@@ -1220,12 +1282,24 @@ interface WrittenField {
   writers: Map<string, { owner: CodeOwner; label: string; rowKey: string | null }>;
 }
 
+/** The two-writers sentence: two scripts by word, more by number, with the entity that holds the field. */
+function twoWritersText(count: number, values: { field: string; target: string; order: string }, entity?: string): string {
+  if (count === 2) {
+    return entity === undefined
+      ? i18n.t(($) => $.editor.bench.rules.scriptTwoWriters.two, values)
+      : i18n.t(($) => $.editor.bench.rules.scriptTwoWriters.twoOn, { ...values, entity });
+  }
+  return entity === undefined
+    ? i18n.t(($) => $.editor.bench.rules.scriptTwoWriters.many, { ...values, count })
+    : i18n.t(($) => $.editor.bench.rules.scriptTwoWriters.manyOn, { ...values, count, entity });
+}
+
 const scriptTwoWriters: Rule = {
   id: 'script-two-writers',
   severity: 'warning',
   section: 'stats',
   advanced: true,
-  summary: (count) => `${count} stat fields have more than one script of one timing writing them`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.scriptTwoWriters.summary, { count }),
   // Judged per timing, owner and field across every world, stat and trait script. A Blueprint stat or trait runs
   // once per owner, so each owner's script is its own writer and each owner's copy its own target.
   check: (world) => {
@@ -1263,19 +1337,19 @@ const scriptTwoWriters: Rule = {
     }
     const treeWorld = scriptTreeWorldOf(world);
     return [...fields.values()].filter(({ writers }) => writers.size > 1).map(({ owner, target, field, timing, writers }) => {
-      const howMany = writers.size === 2 ? 'Two' : String(writers.size);
       const { entity } = owner;
-      const at = entity ? ` on ${quote(labelOf(entity.name, world))}` : '';
+      // eslint-disable-next-line i18next/no-literal-string -- editor section id, not text
       const item = entity ? { ...asItem(entity, world), section: 'entities' as const } : namedItem(target.id, target.name, world);
       const placeOf = runRowPlace(treeWorld, timing);
       // A writer from another entity names it; a world script and a same-owner script need no owner.
       const labels = [...writers.values()].sort((a, b) => placeOf(a.rowKey) - placeOf(b.rowKey)).map(({ owner: from, label }) =>
-        (from.entity && from !== owner ? `${label} of ${quote(labelOf(from.entity.name, world))}` : label));
-      return finding(
-        scriptTwoWriters,
-        `${howMany} scripts write the ${field} of ${quote(labelOf(target.name, world))}${at}, in this order: ${labels.join(', then ')}. Each reads what the one before it wrote.`,
-        [item],
-      );
+        (from.entity && from !== owner
+          ? i18n.t(($) => $.editor.bench.rules.scriptTwoWriters.writerOf, { label, owner: labelOf(from.entity.name, world) })
+          : label));
+      const values = {
+        field, target: labelOf(target.name, world), order: labels.join(i18n.t(($) => $.editor.bench.rules.thenSeparator)),
+      };
+      return finding(scriptTwoWriters, twoWritersText(writers.size, values, entity ? labelOf(entity.name, world) : undefined), [item]);
     });
   },
 };
@@ -1288,7 +1362,7 @@ const entrySecondaryWithoutPrimary: Rule = {
   section: 'dictionary',
   matching: true,
   advanced: true,
-  summary: (count) => `${count} dictionary entries have secondary keywords but no primary ones, so they never activate`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.entrySecondaryWithoutPrimary.summary, { count }),
   check: (world) => allEntries(world)
     // A constant entry fires regardless of keys, so "can never fire" would be false of it.
     .filter((entry) => !entry.constant && primaryKeys(entry).length === 0 && secondaryKeys(entry).length > 0)
@@ -1296,7 +1370,7 @@ const entrySecondaryWithoutPrimary: Rule = {
       const item = entryItem(entry, world);
       return finding(
         entrySecondaryWithoutPrimary,
-        `${quote(item.name)} has secondary keywords but no primary ones. Secondary keywords only filter a primary match, so it never activates.`,
+        i18n.t(($) => $.editor.bench.rules.entrySecondaryWithoutPrimary.message, { name: item.name }),
         [item],
       );
     }),
@@ -1307,13 +1381,13 @@ const entryInert: Rule = {
   severity: 'error',
   section: 'dictionary',
   matching: true,
-  summary: (count) => `${count} dictionary entries have no keywords and ${quote('Always Inject')} off, so they never activate`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.entryInert.summary, { count }),
   check: (world) => allEntries(world)
     // Secondary-without-primary is the sharper diagnosis; this rule covers the entries with nothing at all.
     .filter((entry) => !entry.constant && primaryKeys(entry).length === 0 && secondaryKeys(entry).length === 0)
     .map((entry) => {
       const item = entryItem(entry, world);
-      return finding(entryInert, `${quote(item.name)} has no keywords and ${quote('Always Inject')} off, so it never activates`, [item]);
+      return finding(entryInert, i18n.t(($) => $.editor.bench.rules.entryInert.message, { name: item.name }), [item]);
     }),
 };
 
@@ -1322,7 +1396,7 @@ const entryRegexInvalid: Rule = {
   severity: 'error',
   section: 'dictionary',
   advanced: true,
-  summary: (count) => `${count} dictionary entries have regex keywords that don’t compile, so those keywords never match`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.entryRegexInvalid.summary, { count }),
   check: (world) => allEntries(world).flatMap((entry) => {
     if (!entry.useRegex) return [];
     // Mirrors the matcher's own compilation (dictionaryUtils.keyMatcher), which silently never matches on failure.
@@ -1335,7 +1409,7 @@ const entryRegexInvalid: Rule = {
     const item = entryItem(entry, world);
     return [finding(
       entryRegexInvalid,
-      `${quote(item.name)} has a regex keyword that doesn’t compile (${quote(broken[0])}), so it never matches`,
+      i18n.t(($) => $.editor.bench.rules.entryRegexInvalid.message, { name: item.name, pattern: broken[0] }),
       [item],
     )];
   }),
@@ -1347,11 +1421,11 @@ const noStartingLocation: Rule = {
   id: 'no-starting-location',
   severity: 'error',
   section: 'locations',
-  summary: () => 'No location is a starting location',
+  summary: () => i18n.t(($) => $.editor.bench.rules.noStartingLocation.summary),
   check: (world) => (world.locations ?? []).some((l) => l.isStarting) ? [] : [finding(
     noStartingLocation,
-    'No location is a starting location, so a new game picks any location at random',
-    [{ id: 'locations', name: world.worldOverview?.name || 'This World' }],
+    i18n.t(($) => $.editor.bench.rules.noStartingLocation.message),
+    [{ id: 'locations', name: world.worldOverview?.name || thisWorld() }],
   )],
 };
 
@@ -1366,19 +1440,18 @@ const legacyStartLocation: Rule = {
   id: 'legacy-start-location',
   severity: 'warning',
   section: 'locations',
-  summary: (count) => `${count} locations have the legacy isStartLocation field, which the game ignores`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.legacyStartLocation.summary, { count }),
   check: (world) => {
     // Mirrors the fix: only a truthy value signals start intent, and only while no live flag carries it —
     // once one does, the leftover has nothing left to say and just needs deleting.
     const hasLiveStart = (world.locations ?? []).some((l) => l.isStarting);
     return (world.locations ?? []).filter(hasLegacyStart).map((location) => {
       const item = namedItem(location.id, location.name, world);
-      const advice = legacyStartValue(location) && !hasLiveStart
-        ? 'Mark it as a starting location instead.'
-        : 'Delete the field.';
       return finding(
         legacyStartLocation,
-        `${quote(item.name)} has the legacy isStartLocation field, which the game ignores. ${advice}`,
+        legacyStartValue(location) && !hasLiveStart
+          ? i18n.t(($) => $.editor.bench.rules.legacyStartLocation.markStarting, { name: item.name })
+          : i18n.t(($) => $.editor.bench.rules.legacyStartLocation.deleteField, { name: item.name }),
         [item],
       );
     });
@@ -1406,7 +1479,7 @@ const entityNowhere: Rule = {
   id: 'entity-nowhere',
   severity: 'warning',
   section: 'entities',
-  summary: (count) => `${count} entities are placed in no location, so they can never appear`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.entityNowhere.summary, { count }),
   // The Custom Persona entity is the player, never a scene's entity, so it stands nowhere.
   // A place the world lacks is the orphan rule's finding, so an entity that names one is not also "nowhere".
   check: (world) => {
@@ -1415,7 +1488,7 @@ const entityNowhere: Rule = {
       .filter((entity) => !entity.customPersona && places(entity).length === 0 && namedPlacesOf(entity).length === 0)
       .map((entity) => {
         const item = asItem(entity, world);
-        return finding(entityNowhere, `${quote(item.name)} is placed in no location, so it can never appear`, [item]);
+        return finding(entityNowhere, i18n.t(($) => $.editor.bench.rules.entityNowhere.message, { name: item.name }), [item]);
       });
   },
 };
@@ -1424,7 +1497,7 @@ const entityRowUnreachable: Rule = {
   id: 'entity-row-unreachable',
   severity: 'warning',
   section: 'entities',
-  summary: (count) => `${count} entities have a Routine row at a location their Start can’t reach`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.entityRowUnreachable.summary, { count }),
   // Presence leaves such a place out (Q8), so this finding is the author's only sign of the broken row.
   check: (world) => {
     const graph = placesWorld(world);
@@ -1433,7 +1506,7 @@ const entityRowUnreachable: Rule = {
       if (!lost.length) return [];
       const item = asItem(entity, world);
       const names = listNames(lost.map((id) => quote(locationLabel(id, world))));
-      return [finding(entityRowUnreachable, `${quote(item.name)} has a Routine row at ${names}, which its Start can’t reach`, [item])];
+      return [finding(entityRowUnreachable, i18n.t(($) => $.editor.bench.rules.entityRowUnreachable.message, { name: item.name, places: names }), [item])];
     });
   },
 };
@@ -1443,15 +1516,20 @@ const entityNoCodeName: Rule = {
   severity: 'warning',
   section: 'entities',
   advanced: true,
-  summary: (count) => `${count} entities have no code name, so scripts can’t look them up`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.entityNoCodeName.summary, { count }),
   check: (world) => {
     if (!(world.stats ?? []).some((stat) => filledCodeBoxes(stat).length)) return [];
     return (world.entities ?? [])
       .filter((entity) => !statCodeName(entity.name, allPlaceholders(world)))
       .map((entity) => {
         const item = asItem(entity, world);
-        const who = (entity.name ?? '').trim() ? `${quote(item.name)} has no code name` : 'An entity has no name';
-        return finding(entityNoCodeName, `${who}, so scripts can’t look it up`, [item]);
+        return finding(
+          entityNoCodeName,
+          (entity.name ?? '').trim()
+            ? i18n.t(($) => $.editor.bench.rules.entityNoCodeName.message, { name: item.name })
+            : i18n.t(($) => $.editor.bench.rules.entityNoCodeName.messageNoName),
+          [item],
+        );
       });
   },
 };
@@ -1471,12 +1549,12 @@ const statStartingOutOfRange: Rule = {
   id: 'stat-starting-out-of-range',
   severity: 'error',
   section: 'stats',
-  summary: (count) => `${count} stats start at a value outside their own min and max`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.statStartingOutOfRange.summary, { count }),
   check: (world) => (world.stats ?? []).filter((stat) => !startsInRange(stat)).map((stat) => {
     const item = namedItem(stat.id, stat.name, world);
     return finding(
       statStartingOutOfRange,
-      `${quote(item.name)} starts at ${statAuthoredStart(stat)}, outside its range of ${stat.min} to ${stat.max}`,
+      i18n.t(($) => $.editor.bench.rules.statStartingOutOfRange.message, { name: item.name, start: statAuthoredStart(stat), min: stat.min, max: stat.max }),
       [item],
     );
   }),
@@ -1487,7 +1565,7 @@ const statStartNoDescriptor: Rule = {
   severity: 'warning',
   section: 'stats',
   advanced: true,
-  summary: (count) => `${count} stats start above every descriptor band, so the AI is told no status for them`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.statStartNoDescriptor.summary, { count }),
   check: (world) => (world.stats ?? [])
     // A start outside the range is the sharper diagnosis and already fires; its band is nobody's question.
     .filter((stat) => (stat.descriptors ?? []).length > 0 && startsInRange(stat)
@@ -1500,8 +1578,9 @@ const statStartNoDescriptor: Rule = {
       // is exactly the reading that made this message unreadable.
       return finding(
         statStartNoDescriptor,
-        `${quote(item.name)} starts at ${describeInThresholdUnits(stat, statAuthoredStart(stat))}, above its top band, `
-        + `which stops at ${describeInThresholdUnits(stat, top.to)}. The AI is told no status for it until the value drops.`,
+        i18n.t(($) => $.editor.bench.rules.statStartNoDescriptor.message, {
+          name: item.name, start: describeInThresholdUnits(stat, statAuthoredStart(stat)), top: describeInThresholdUnits(stat, top.to),
+        }),
         [item],
       );
     }),
@@ -1512,19 +1591,19 @@ const statDescriptorOutOfRange: Rule = {
   severity: 'warning',
   section: 'stats',
   advanced: true,
-  summary: (count) => `${count} stats have a descriptor threshold outside the values the stat can hold`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.statDescriptorOutOfRange.summary, { count }),
   check: (world) => (world.stats ?? []).flatMap((stat) => {
     const stray = (stat.descriptors ?? []).find((d) => isThresholdOutOfRange(stat, d.threshold));
     if (!stray) return [];
     const item = namedItem(stat.id, stat.name, world);
-    const above = thresholdValue(stat, stray.threshold) > stat.max;
+    const values = {
+      name: item.name, band: stray.description, threshold: describeThreshold(stat, stray.threshold), min: stat.min, max: stat.max,
+    };
     return [finding(
       statDescriptorOutOfRange,
-      `${quote(item.name)} has the band ${quote(stray.description)} at ${describeThreshold(stat, stray.threshold)}, `
-      + `outside its range of ${stat.min} to ${stat.max}. `
-      + (above
-        ? 'The value never reaches it, so the band below it covers the rest of the range up to Max.'
-        : 'The value never falls that low, so the band never applies.'),
+      thresholdValue(stat, stray.threshold) > stat.max
+        ? i18n.t(($) => $.editor.bench.rules.statDescriptorOutOfRange.above, values)
+        : i18n.t(($) => $.editor.bench.rules.statDescriptorOutOfRange.below, values),
       [item],
     )];
   }),
@@ -1535,7 +1614,7 @@ const statDescriptorCoverageGap: Rule = {
   severity: 'warning',
   section: 'stats',
   advanced: true,
-  summary: (count) => `${count} stats’ descriptor bands stop short of Max, so the top of the range has no status`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.statDescriptorCoverageGap.summary, { count }),
   // Every gap found in real worlds was the same misreading — thresholds taken as a band's floor, so the
   // top band silently covers nothing above it. Deliberate silence at the full end is legitimate but rare;
   // that author dismisses the row once.
@@ -1545,8 +1624,7 @@ const statDescriptorCoverageGap: Rule = {
     const item = namedItem(stat.id, stat.name, world);
     return [finding(
       statDescriptorCoverageGap,
-      `${quote(item.name)}’s bands stop at ${describeInThresholdUnits(stat, gap.from)}, short of Max, so the AI `
-      + 'is told no status for the rest of the range',
+      i18n.t(($) => $.editor.bench.rules.statDescriptorCoverageGap.message, { name: item.name, from: describeInThresholdUnits(stat, gap.from) }),
       [item],
     )];
   }),
@@ -1568,7 +1646,7 @@ const statDescriptorDuplicateThreshold: Rule = {
   severity: 'warning',
   section: 'stats',
   advanced: true,
-  summary: (count) => `${count} stats have two descriptors on one threshold, so the second can never apply`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.statDescriptorDuplicateThreshold.summary, { count }),
   check: (world) => (world.stats ?? []).flatMap((stat) => {
     // The band sort is stable, so among equal thresholds the one written first is the one that wins.
     const claimed = new Set<number>();
@@ -1581,7 +1659,9 @@ const statDescriptorDuplicateThreshold: Rule = {
     const item = namedItem(stat.id, stat.name, world);
     return [finding(
       statDescriptorDuplicateThreshold,
-      `${quote(item.name)} has two descriptors at ${describeThreshold(stat, dead[0].threshold)}. Only the first applies, so ${quote(dead[0].description)} never shows.`,
+      i18n.t(($) => $.editor.bench.rules.statDescriptorDuplicateThreshold.message, {
+        name: item.name, threshold: describeThreshold(stat, dead[0].threshold), band: dead[0].description,
+      }),
       [item],
     )];
   }),
@@ -1604,12 +1684,12 @@ const statPercentageBounds: Rule = {
   id: 'stat-percentage-bounds',
   severity: 'warning',
   section: 'stats',
-  summary: (count) => `${count} percentage stats don’t run from 0 to 100, so the “%” the player sees is a raw number`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.statPercentageBounds.summary, { count }),
   check: (world) => (world.stats ?? []).filter(isOffRangePercentage).map((stat) => {
     const item = namedItem(stat.id, stat.name, world);
     return finding(
       statPercentageBounds,
-      `${quote(item.name)} is a percentage stat but runs from ${stat.min} to ${stat.max}, so the player sees the raw number with a “%”`,
+      i18n.t(($) => $.editor.bench.rules.statPercentageBounds.message, { name: item.name, min: stat.min, max: stat.max }),
       [item],
     );
   }),
@@ -1650,14 +1730,16 @@ const statTraitDeltaClamped: Rule = {
   severity: 'warning',
   section: 'stats',
   advanced: true,
-  summary: (count) => `${count} trait stat penalties apply to a stat already at its floor, so the clamp cancels them`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.statTraitDeltaClamped.summary, { count }),
   check: (world) => traitValueChanges(world)
     .filter(({ stat, trait, delta }) => delta < 0 && statStartValue(stat) <= traitFloor(stat, trait))
     .map(({ stat, trait, delta }) => {
       const items = statAndTrait(stat, trait, world);
       return finding(
         statTraitDeltaClamped,
-        `${quote(items[1].name)} lowers ${quote(items[0].name)} by ${Math.abs(delta)}, but ${quote(items[0].name)} starts at its floor of ${traitFloor(stat, trait)}, so the clamp cancels the whole change`,
+        i18n.t(($) => $.editor.bench.rules.statTraitDeltaClamped.message, {
+          trait: items[1].name, stat: items[0].name, amount: Math.abs(delta), floor: traitFloor(stat, trait),
+        }),
         items,
       );
     }),
@@ -1682,7 +1764,7 @@ const scriptOverridesTrait: Rule = {
   severity: 'warning',
   section: 'stats',
   advanced: true,
-  summary: (count) => `${count} trait stat changes target stats whose scripts recompute them, which overwrites the change`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.scriptOverridesTrait.summary, { count }),
   // Judged per box, because a stat can read itself in one box and recompute from scratch in the other, and
   // only a box that recomputes erases the change. Reported per trait change, so the count stays a count of
   // changes: the message names every box at fault rather than raising the same change twice.
@@ -1691,13 +1773,16 @@ const scriptOverridesTrait: Rule = {
     if (!guilty.length) return [];
     const items = statAndTrait(stat, trait, world);
     const boxes = listNames(guilty.map((box) => TIMING_LABEL[box.timing]));
-    return [finding(
-      scriptOverridesTrait,
-      `${quote(items[1].name)} ${delta < 0 ? 'lowers' : 'raises'} ${quote(items[0].name)} by ${Math.abs(delta)}, `
-      + `but that stat’s ${boxes} ${guilty.length > 1 ? 'scripts recompute' : 'script recomputes'} its value `
-      + 'without reading it, so the next run overwrites the change',
-      items,
-    )];
+    const values = { trait: items[1].name, stat: items[0].name, amount: Math.abs(delta), boxes };
+    const many = guilty.length > 1;
+    const message = delta < 0
+      ? (many
+        ? i18n.t(($) => $.editor.bench.rules.scriptOverridesTrait.lowersMany, values)
+        : i18n.t(($) => $.editor.bench.rules.scriptOverridesTrait.lowersOne, values))
+      : (many
+        ? i18n.t(($) => $.editor.bench.rules.scriptOverridesTrait.raisesMany, values)
+        : i18n.t(($) => $.editor.bench.rules.scriptOverridesTrait.raisesOne, values));
+    return [finding(scriptOverridesTrait, message, items)];
   }),
 };
 
@@ -1706,7 +1791,7 @@ const statAiLockFrozen: Rule = {
   severity: 'info',
   section: 'stats',
   advanced: true,
-  summary: (count) => `${count} stats block AI changes, and nothing else changes them`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.statAiLockFrozen.summary, { count }),
   check: (world) => {
     const movedByTrait = new Set((world.traits ?? []).flatMap((trait) =>
       traitStatRows({ modifiers: trait.modifiers ?? [] }).filter((row) => row.facet === 'value').map((row) => row.statId),
@@ -1718,7 +1803,7 @@ const statAiLockFrozen: Rule = {
         const item = namedItem(stat.id, stat.name, world);
         return finding(
           statAiLockFrozen,
-          `${quote(item.name)} blocks AI changes in both directions and has no script, Regen or trait change, so its value never changes during the game`,
+          i18n.t(($) => $.editor.bench.rules.statAiLockFrozen.message, { name: item.name }),
           [item],
         );
       });
@@ -1731,7 +1816,7 @@ const locationParentOrphan: Rule = {
   id: 'location-parent-orphan',
   severity: 'error',
   section: 'locations',
-  summary: (count) => `${count} locations have a parent location that doesn’t exist`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.locationParentOrphan.summary, { count }),
   check: (world) => {
     const known = new Set((world.locations ?? []).map((l) => l.id));
     return (world.locations ?? [])
@@ -1740,7 +1825,7 @@ const locationParentOrphan: Rule = {
         const item = namedItem(location.id, location.name, world);
         return finding(
           locationParentOrphan,
-          `${quote(item.name)} has a parent location that doesn’t exist`,
+          i18n.t(($) => $.editor.bench.rules.locationParentOrphan.message, { name: item.name }),
           [item],
         );
       });
@@ -1758,7 +1843,7 @@ const connectionEndpointOrphan: Rule = {
   id: 'connection-endpoint-orphan',
   severity: 'warning',
   section: 'locations',
-  summary: (count) => `${count} travel links name locations that don’t exist`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.connectionEndpointOrphan.summary, { count }),
   check: (world) => {
     const byId = new Map((world.locations ?? []).map((l) => [l.id, l]));
     return (world.connections ?? []).flatMap((connection) => {
@@ -1769,9 +1854,11 @@ const connectionEndpointOrphan: Rule = {
       const survivor = from ?? to;
       // The way in is the endpoint that still exists — the link itself has no row of its own to open.
       const item = survivor ? namedItem(survivor.id, survivor.name, world) : worldItem(world);
-      const message = survivor
-        ? `A travel link ${from ? 'from' : 'to'} ${quote(item.name)} names a location that doesn’t exist, so the player can never travel it`
-        : 'A travel link connects two locations that don’t exist';
+      const message = !survivor
+        ? i18n.t(($) => $.editor.bench.rules.connectionEndpointOrphan.bothGone)
+        : from
+          ? i18n.t(($) => $.editor.bench.rules.connectionEndpointOrphan.from, { name: item.name })
+          : i18n.t(($) => $.editor.bench.rules.connectionEndpointOrphan.to, { name: item.name });
       return [finding(connectionEndpointOrphan, message, [item])];
     });
   },
@@ -1781,7 +1868,7 @@ const statUpdateUnknownStat: Rule = {
   id: 'stat-update-unknown-stat',
   severity: 'warning',
   section: 'stats',
-  summary: (count) => `${count} stat updates target stats that don’t exist`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.statUpdateUnknownStat.summary, { count }),
   check: (world) => {
     // Updates target runtime names, where chips have resolved — so both spellings are valid targets.
     const known = new Set((world.stats ?? []).flatMap(
@@ -1793,7 +1880,7 @@ const statUpdateUnknownStat: Rule = {
         .filter((name) => name && !known.has(name))
         .map((name) => finding(
           statUpdateUnknownStat,
-          `${quote(item.name)} targets a stat named ${quote(name)}, which doesn’t exist`,
+          i18n.t(($) => $.editor.bench.rules.statUpdateUnknownStat.message, { name: item.name, stat: name }),
           [item],
         ));
     });
@@ -1808,8 +1895,7 @@ const aliasLowercaseNoTwin: Rule = {
   section: 'entities',
   matching: true,
   advanced: true,
-  summary: (count) =>
-    `${count} lowercase multi-word aliases have no capitalized copy. Alias matching is case-sensitive, so they miss wherever the text capitalizes them.`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.aliasLowercaseNoTwin.summary, { count }),
   check: (world) => (world.entities ?? []).flatMap((entity) => {
     const aliases = aliasesOf(entity, world);
     const name = describePlaceholders(entity.name ?? '', allPlaceholders(world));
@@ -1823,7 +1909,7 @@ const aliasLowercaseNoTwin: Rule = {
       .filter((alias) => !aliases.some((twin) => twin !== alias && twin.toLowerCase() === alias.toLowerCase()))
       .map((alias) => finding(
         aliasLowercaseNoTwin,
-        `Alias ${quote(alias)} is all lowercase with no capitalized copy. Alias matching is case-sensitive, so ${quote(alias.charAt(0).toUpperCase() + alias.slice(1))} at a sentence start is never detected.`,
+        i18n.t(($) => $.editor.bench.rules.aliasLowercaseNoTwin.message, { alias, capitalized: alias.charAt(0).toUpperCase() + alias.slice(1) }),
         [asItem(entity, world)],
       ));
   }),
@@ -1835,7 +1921,7 @@ const entityNameInWildcardPool: Rule = {
   section: 'entities',
   matching: true,
   advanced: true,
-  summary: (count) => `${count} entity names are also Wildcard values, so a roll can read as a mention of the entity`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.entityNameInWildcardPool.summary, { count }),
   check: (world) => (world.entities ?? []).flatMap((entity) => {
     const nameKey = matchKey(describePlaceholders(entity.name ?? '', allPlaceholders(world)));
     if (!nameKey) return [];
@@ -1845,7 +1931,7 @@ const entityNameInWildcardPool: Rule = {
         const item = asItem(entity, world);
         return finding(
           entityNameInWildcardPool,
-          `${quote(item.name)} is also a value of the Wildcard ${quote(ph.name)}, so a roll of that value reads as a mention of the entity`,
+          i18n.t(($) => $.editor.bench.rules.entityNameInWildcardPool.message, { name: item.name, wildcard: ph.name }),
           [item, placeholderItem(ph.id, world, 'placeholders')],
         );
       });
@@ -1854,9 +1940,7 @@ const entityNameInWildcardPool: Rule = {
 
 // An authored summary is served wherever a prompt prefers one, so only the narrator's roster of who is
 // here is left with a bare name. Saying "only its name" for that entity would simply be untrue.
-const aiBlindTail = (entity: Entity): string => entity.aiSummary?.trim()
-  ? '. The Narration Prompt’s list of entities here gets only its name, and every other prompt gets its AI summary.'
-  : ', so the AI gets only its name';
+const hasAiSummary = (entity: Entity): boolean => !!entity.aiSummary?.trim();
 
 /** The description-coverage rules, one per gap — split so each grouped row counts one kind of gap. They are
  *  mutually exclusive: an entity missing both descriptions is only the both-rule's finding. */
@@ -1874,7 +1958,7 @@ const descriptionRule = (
     check: (world) => (world.entities ?? []).flatMap((entity) => {
       if (!fires(!entity.playerDescription?.trim(), !entity.aiDescription?.trim())) return [];
       const item = asItem(entity, world);
-      return [finding(rule, message(entity, quote(item.name)), [item])];
+      return [finding(rule, message(entity, item.name), [item])];
     }),
   };
   return rule;
@@ -1882,23 +1966,27 @@ const descriptionRule = (
 
 const entityMissingPlayerDescription = descriptionRule(
   'entity-missing-player-description',
-  (count) => `${count} entities have no player description`,
+  (count) => i18n.t(($) => $.editor.bench.rules.entityMissingPlayerDescription.summary, { count }),
   (noPlayer, noAi) => noPlayer && !noAi,
-  (_entity, name) => `${name} has no player description`,
+  (_entity, name) => i18n.t(($) => $.editor.bench.rules.entityMissingPlayerDescription.message, { name }),
 );
 
 const entityMissingAiDescription = descriptionRule(
   'entity-missing-ai-description',
-  (count) => `${count} entities have no AI description`,
+  (count) => i18n.t(($) => $.editor.bench.rules.entityMissingAiDescription.summary, { count }),
   (noPlayer, noAi) => noAi && !noPlayer,
-  (entity, name) => `${name} has no AI description${aiBlindTail(entity)}`,
+  (entity, name) => (hasAiSummary(entity)
+    ? i18n.t(($) => $.editor.bench.rules.entityMissingAiDescription.withSummary, { name })
+    : i18n.t(($) => $.editor.bench.rules.entityMissingAiDescription.nameOnly, { name })),
 );
 
 const entityMissingBothDescriptions = descriptionRule(
   'entity-missing-both-descriptions',
-  (count) => `${count} entities have neither a player nor an AI description`,
+  (count) => i18n.t(($) => $.editor.bench.rules.entityMissingBothDescriptions.summary, { count }),
   (noPlayer, noAi) => noPlayer && noAi,
-  (entity, name) => `${name} has neither a player nor an AI description${aiBlindTail(entity)}`,
+  (entity, name) => (hasAiSummary(entity)
+    ? i18n.t(($) => $.editor.bench.rules.entityMissingBothDescriptions.withSummary, { name })
+    : i18n.t(($) => $.editor.bench.rules.entityMissingBothDescriptions.nameOnly, { name })),
 );
 
 /** What the two summary rules read: the AI description/summary pair, and the item as its own tab's list
@@ -1938,14 +2026,13 @@ const entityLongDescriptionNoSummary: Rule = {
   severity: 'info',
   section: 'entities',
   advanced: true,
-  summary: (count) =>
-    `${count} items have a long AI description and no AI summary, so every prompt gets the whole description`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.entityLongDescriptionNoSummary.summary, { count }),
   check: (world) => summaryOwners(world).flatMap((owner) => {
     const tokens = resolvedTokens(owner.text.aiDescription, world);
     if (owner.text.aiSummary?.trim() || tokens <= LONG_AI_DESCRIPTION_TOKENS) return [];
     return [finding(
       entityLongDescriptionNoSummary,
-      `${quote(owner.item.name)}’s AI description is ~${tokens} tokens with no AI summary, so every prompt gets the whole description`,
+      i18n.t(($) => $.editor.bench.rules.entityLongDescriptionNoSummary.message, { name: owner.item.name, tokens }),
       [owner.item],
     )];
   }),
@@ -1956,7 +2043,7 @@ const aiSummaryHidesDescription: Rule = {
   severity: 'info',
   section: 'entities',
   advanced: true,
-  summary: (count) => `${count} items’ AI summaries save almost nothing over their AI descriptions`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.aiSummaryHidesDescription.summary, { count }),
   // The summary against the description it replaces, not the description alone: a summary earns hiding the
   // full text by what it saves, so real savings clear a marginal ratio and tiny savings don't.
   check: (world) => summaryOwners(world).flatMap((owner) => {
@@ -1967,14 +2054,14 @@ const aiSummaryHidesDescription: Rule = {
     if (summary <= description * SUMMARY_COMPRESSION_RATIO) return [];
     const savings = description - summary;
     if (savings >= SUMMARY_SAVINGS_FLOOR_TOKENS) return [];
-    const trade = savings > 0
-      ? `it only saves ~${savings} tokens a turn`
-      : savings === 0
-        ? 'it saves nothing'
-        : `it costs ~${-savings} tokens more a turn`;
+    const values = { name: owner.item.name, description, summary };
     return [finding(
       aiSummaryHidesDescription,
-      `${quote(owner.item.name)} has a ~${description}-token AI description and a ~${summary}-token AI summary, so ${trade}`,
+      savings > 0
+        ? i18n.t(($) => $.editor.bench.rules.aiSummaryHidesDescription.savesLittle, { ...values, savings })
+        : savings === 0
+          ? i18n.t(($) => $.editor.bench.rules.aiSummaryHidesDescription.savesNothing, values)
+          : i18n.t(($) => $.editor.bench.rules.aiSummaryHidesDescription.costsMore, { ...values, extra: -savings }),
       [owner.item],
     )];
   }),
@@ -1984,7 +2071,7 @@ const locationNoEntities: Rule = {
   id: 'location-no-entities',
   severity: 'info',
   section: 'locations',
-  summary: (count) => `${count} locations contain no entities`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.locationNoEntities.summary, { count }),
   check: (world) => {
     // The Custom Persona entity is the player, so it occupies nothing.
     const places = presenceIn(placesWorld(world));
@@ -1993,7 +2080,7 @@ const locationNoEntities: Rule = {
       .filter((location) => !occupied.has(location.id))
       .map((location) => {
         const item = namedItem(location.id, location.name, world);
-        return finding(locationNoEntities, `${quote(item.name)} contains no entities`, [item]);
+        return finding(locationNoEntities, i18n.t(($) => $.editor.bench.rules.locationNoEntities.message, { name: item.name }), [item]);
       });
   },
 };
@@ -2003,16 +2090,18 @@ const locationNoEntities: Rule = {
 /** A group as a pick-count finding names it: the group, then "on" its owner when an entity holds it. */
 const groupSubject = (group: TraitGroup, owner: Owner | undefined, world: RuleWorld): string => {
   const on = entityNameOf(owner);
-  return on === null ? quote(labelOf(group.name, world)) : `${quote(labelOf(group.name, world))} on ${quote(labelOf(on, world))}`;
+  return on === null
+    ? quote(labelOf(group.name, world))
+    : i18n.t(($) => $.editor.bench.rules.traitGroup.groupOn, { group: labelOf(group.name, world), owner: labelOf(on, world) });
 };
 
-const picksOf = (count: number) => `${count} pick${count === 1 ? '' : 's'}`;
+const picksOf = (count: number) => i18n.t(($) => $.editor.bench.rules.traitGroup.picks, { count });
 
 const traitGroupDefaultsOverMax: Rule = {
   id: 'trait-group-defaults-over-max',
   severity: 'warning',
   section: 'traits',
-  summary: (count) => `${count} trait groups mark more traits as default than they allow`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.traitGroupDefaultsOverMax.summary, { count }),
   check: (world) => treesOf(world).flatMap(({ owner, tree }) => tree.groups.flatMap((group) => {
     const max = group.maxPicks;
     if (max === undefined) return [];
@@ -2020,10 +2109,12 @@ const traitGroupDefaultsOverMax: Rule = {
     if (defaults.length <= max) return [];
     const groupItem = ownerTraitItem(group, owner, world);
     const defaultItems = defaults.map((t) => ownerTraitItem(t, owner, world));
-    const allowed = max === 1 ? 'one active trait' : `${max} active traits`;
+    const values = { group: groupSubject(group, owner, world), defaults: listNames(defaultItems.map((i) => i.name)) };
     return [finding(
       traitGroupDefaultsOverMax,
-      `${groupSubject(group, owner, world)} allows ${allowed} but marks ${listNames(defaultItems.map((i) => i.name))} as defaults, so only ${max === 1 ? 'one' : max} can apply`,
+      max === 1
+        ? i18n.t(($) => $.editor.bench.rules.traitGroupDefaultsOverMax.messageOne, values)
+        : i18n.t(($) => $.editor.bench.rules.traitGroupDefaultsOverMax.message, { ...values, max }),
       [groupItem, ...defaultItems],
     )];
   })),
@@ -2033,7 +2124,7 @@ const traitGroupAlwaysOnOverMax: Rule = {
   id: 'trait-group-always-on-over-max',
   severity: 'warning',
   section: 'traits',
-  summary: (count) => `${count} trait groups can have more Automatic traits active than they allow`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.traitGroupAlwaysOnOverMax.summary, { count }),
   // Under every persona choice; a group reports the largest set any one of them opens together.
   check: (world) => {
     const found = new Map<string, { owner: Owner | undefined; group: TraitGroup; traits: Trait[] }>();
@@ -2054,7 +2145,9 @@ const traitGroupAlwaysOnOverMax: Rule = {
       const items = traits.map((t) => ownerTraitItem(t, owner, world));
       return finding(
         traitGroupAlwaysOnOverMax,
-        `${groupSubject(group, owner, world)} allows at most ${picksOf(group.maxPicks ?? 0)} but ${listNames(items.map((i) => i.name))} are Automatic and can be active together`,
+        i18n.t(($) => $.editor.bench.rules.traitGroupAlwaysOnOverMax.message, {
+          group: groupSubject(group, owner, world), picks: picksOf(group.maxPicks ?? 0), traits: listNames(items.map((i) => i.name)),
+        }),
         [ownerTraitItem(group, owner, world), ...items],
       );
     });
@@ -2065,13 +2158,13 @@ const traitGroupMinAboveMax: Rule = {
   id: 'trait-group-min-above-max',
   severity: 'error',
   section: 'traits',
-  summary: (count) => `${count} trait groups need more picks than they allow`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.traitGroupMinAboveMax.summary, { count }),
   check: (world) => treesOf(world).flatMap(({ owner, tree }) => tree.groups.flatMap((group) => {
     const min = group.minPicks ?? 0;
     if (group.maxPicks === undefined || min <= group.maxPicks) return [];
     return [finding(
       traitGroupMinAboveMax,
-      `${groupSubject(group, owner, world)} needs at least ${picksOf(min)} but allows at most ${group.maxPicks}`,
+      i18n.t(($) => $.editor.bench.rules.traitGroupMinAboveMax.message, { group: groupSubject(group, owner, world), picks: picksOf(min), max: group.maxPicks }),
       [ownerTraitItem(group, owner, world)],
     )];
   })),
@@ -2085,10 +2178,14 @@ const traitGroupMinUnreachable: Rule = {
   id: 'trait-group-min-unreachable',
   severity: 'error',
   section: 'traits',
-  summary: (count) => `${count} trait groups need more picks than their traits can unlock`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.traitGroupMinUnreachable.summary, { count }),
   check: (world) => gateReportOf(world).picks.filter((p) => p.kind === 'unreachable').map((p) => finding(
     traitGroupMinUnreachable,
-    `${groupSubject(p.group, p.owner, world)} needs at least ${picksOf(p.min)} but ${p.count === 0 ? 'none' : `only ${p.count}`} of its traits can ever unlock`,
+    p.count === 0
+      ? i18n.t(($) => $.editor.bench.rules.traitGroupMinUnreachable.none, { group: groupSubject(p.group, p.owner, world), picks: picksOf(p.min) })
+      : i18n.t(($) => $.editor.bench.rules.traitGroupMinUnreachable.some, {
+        group: groupSubject(p.group, p.owner, world), picks: picksOf(p.min), unlockable: p.count,
+      }),
     shortfallItems(p, world),
   )),
 };
@@ -2097,10 +2194,12 @@ const traitGroupDefaultsBelowMin: Rule = {
   id: 'trait-group-defaults-below-min',
   severity: 'error',
   section: 'traits',
-  summary: (count) => `${count} trait groups start with fewer picks than they need`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.traitGroupDefaultsBelowMin.summary, { count }),
   check: (world) => gateReportOf(world).picks.filter((p) => p.kind === 'defaults').map((p) => finding(
     traitGroupDefaultsBelowMin,
-    `${groupSubject(p.group, p.owner, world)} needs at least ${picksOf(p.min)} but a new game starts with ${p.count}, so the defaults don’t meet the minimum`,
+    i18n.t(($) => $.editor.bench.rules.traitGroupDefaultsBelowMin.message, {
+      group: groupSubject(p.group, p.owner, world), picks: picksOf(p.min), starting: p.count,
+    }),
     shortfallItems(p, world),
   )),
 };
@@ -2109,7 +2208,7 @@ const traitGroupTooSmall: Rule = {
   id: 'trait-group-too-small',
   severity: 'info',
   section: 'traits',
-  summary: (count) => `${count} exclusive trait groups hold fewer than two traits`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.traitGroupTooSmall.summary, { count }),
   check: (world) => {
     const traits = world.traits ?? [];
     return (world.traitGroups ?? [])
@@ -2120,7 +2219,9 @@ const traitGroupTooSmall: Rule = {
         const item = namedItem(group.id, group.name, world);
         return finding(
           traitGroupTooSmall,
-          `${quote(item.name)} is an exclusive group with ${size === 0 ? 'no traits' : 'only one trait'}, so the player has nothing to choose`,
+          size === 0
+            ? i18n.t(($) => $.editor.bench.rules.traitGroupTooSmall.noTraits, { name: item.name })
+            : i18n.t(($) => $.editor.bench.rules.traitGroupTooSmall.oneTrait, { name: item.name }),
           [item],
         );
       });
@@ -2135,6 +2236,7 @@ export type OwnerSource = Partial<Pick<RuleWorld, 'traits' | 'traitGroups' | 'en
   benchOpening?: OpeningKey | null;
 };
 
+// eslint-disable-next-line i18next/no-literal-string -- dedupe key, not text
 const pairKey = (a: OwnerId, b: string) => `${scopeKey(a)}\u0000${b}`;
 
 /** The gates a report opens: world and owned traits by id, and link requirement overrides by
@@ -2194,7 +2296,8 @@ const statsReadBy = (world: RuleWorld, stats: GateStats, ownerId: OwnerId, req: 
 const entityNameOf = (owner: Owner | undefined): string | null => (owner?.entity ? owner.name : null);
 
 /** "“Smite”", or "“Smite” on “Albus”" for a trait an entity owns. Both names arrive quoted. */
-const onOwner = (trait: string, owner: string | null): string => (owner === null ? trait : `${trait} on ${owner}`);
+const onOwner = (trait: string, owner: string | null): string =>
+  (owner === null ? trait : i18n.t(($) => $.editor.bench.rules.gates.onOwner, { trait, owner }));
 
 /** A trait on one owner, as a gate finding names it and opens it. */
 interface GateTrait {
@@ -2555,13 +2658,21 @@ function stuckMessage(set: GateTrait[], world: RuleWorld): string {
   const ownerIds = new Set(set.map((t) => (t.ownerName === null ? null : t.ownerId)));
   const ownerLabel = ownerIds.size === 1 ? set[0].ownerName : null;
   if (ownerLabel === null) {
-    return `${onOwners(set, world)} can never unlock, because no pick or persona meets ${set.length === 1 ? 'its' : 'their'} requirements`;
+    return set.length === 1
+      ? i18n.t(($) => $.editor.bench.rules.gates.neverUnlockOne, { traits: onOwners(set, world) })
+      : i18n.t(($) => $.editor.bench.rules.gates.neverUnlockMany, { traits: onOwners(set, world) });
   }
-  const verb = set.every((t) => t.link) ? 'links' : 'has';
+  const owner = labelOf(ownerLabel, world);
+  const links = set.every((t) => t.link);
   if (set.length === 1) {
-    return `${name(ownerLabel)} ${verb} ${traits} but can never meet ${set[0].requirements}, so it never unlocks`;
+    const values = { owner, traits, requirements: set[0].requirements };
+    return links
+      ? i18n.t(($) => $.editor.bench.rules.gates.ownerLinksOne, values)
+      : i18n.t(($) => $.editor.bench.rules.gates.ownerHasOne, values);
   }
-  return `${name(ownerLabel)} ${verb} ${traits}, which can never unlock, because nothing ${name(ownerLabel)} can have meets their requirements`;
+  return links
+    ? i18n.t(($) => $.editor.bench.rules.gates.ownerLinksMany, { owner, traits })
+    : i18n.t(($) => $.editor.bench.rules.gates.ownerHasMany, { owner, traits });
 }
 
 /** Each trait of a gate finding by name, with its owner when an entity owns it. */
@@ -2578,7 +2689,7 @@ const traitRequirementNeverUnlockable: Rule = {
   id: 'trait-requirement-never-unlockable',
   severity: 'error',
   section: 'traits',
-  summary: (count) => `${count} sets of traits can never unlock`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.traitRequirementNeverUnlockable.summary, { count }),
   check: (world) => gateReportOf(world).stuck.map((set) => finding(traitRequirementNeverUnlockable, stuckMessage(set, world), gateItems(set, world))),
 };
 
@@ -2586,11 +2697,11 @@ const traitRequirementUnstable: Rule = {
   id: 'trait-requirement-unstable',
   severity: 'error',
   section: 'traits',
-  summary: (count) => `${count} sets of traits can never settle`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.traitRequirementUnstable.summary, { count }),
   check: (world) => gateReportOf(world).unstable.map((set) => {
     return finding(
       traitRequirementUnstable,
-      `${onOwners(set, world)} can never settle, because their requirements loop through a Not`,
+      i18n.t(($) => $.editor.bench.rules.traitRequirementUnstable.message, { traits: onOwners(set, world) }),
       gateItems(set, world),
     );
   }),
@@ -2604,20 +2715,36 @@ const heldItem = (gate: HeldGate, world: RuleWorld): FindingItem =>
 const subjectOf = (gate: HeldGate, item: FindingItem, world: RuleWorld): string =>
   onOwner(quote(item.name), gate.link ? quote(labelOf(gate.owner.name, world)) : null);
 
+/** A requirement Condition the world lost, said by what it lost, with the row it breaks when it shares one. */
+function unresolvedText(lost: 'stat' | 'not' | 'gone', values: { subject: string; condition: string }, row: string | null): string {
+  switch (lost) {
+    case 'stat':
+      return row
+        ? i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.statRow, { ...values, row })
+        : i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.stat, values);
+    case 'not':
+      return row
+        ? i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.notRow, { ...values, row })
+        : i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.not, values);
+    case 'gone':
+      return row
+        ? i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.goneRow, { ...values, row })
+        : i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.gone, values);
+  }
+}
+
 const traitRequirementUnresolved: Rule = {
   id: 'trait-requirement-unresolved',
   severity: 'error',
   section: 'traits',
-  summary: (count) => `${count} requirements name something this world no longer has`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.summary, { count }),
   check: (world) => gateReportOf(world).unresolved.map(({ gate, not, condition, row, stat }) => {
     const item = heldItem(gate, world);
     const subject = subjectOf(gate, item, world);
     // The world lost a Not Condition's target, not the "not" the chip reads.
-    const gone = stat ? 'which names a stat its owner doesn’t have'
-      : not ? 'which names something this world no longer has' : 'which this world no longer has';
     return finding(
       traitRequirementUnresolved,
-      `${subject} requires ${condition}, ${gone}${row ? `, so ${row} never holds` : ''}`,
+      unresolvedText(stat ? 'stat' : not ? 'not' : 'gone', { subject, condition }, row),
       [item],
     );
   }),
@@ -2627,11 +2754,13 @@ const traitRequirementRowNeverHolds: Rule = {
   id: 'trait-requirement-row-never-holds',
   severity: 'warning',
   section: 'traits',
-  summary: (count) => `${count} requirements can never be met`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.traitRequirementRowNeverHolds.summary, { count }),
   check: (world) => gateReportOf(world).deadRows.map(({ gate, row }) => {
     const item = heldItem(gate, world);
-    const subject = gate.link ? `${quote(labelOf(gate.owner.name, world))} links ${quote(item.name)} with` : `${quote(item.name)} has`;
-    return finding(traitRequirementRowNeverHolds, `${subject} a requirement that can never be met: ${row}`, [item]);
+    const message = gate.link
+      ? i18n.t(($) => $.editor.bench.rules.traitRequirementRowNeverHolds.links, { owner: labelOf(gate.owner.name, world), name: item.name, row })
+      : i18n.t(($) => $.editor.bench.rules.traitRequirementRowNeverHolds.has, { name: item.name, row });
+    return finding(traitRequirementRowNeverHolds, message, [item]);
   }),
 };
 
@@ -2639,12 +2768,12 @@ const traitRequirementGlobalSameOwner: Rule = {
   id: 'trait-requirement-global-same-owner',
   severity: 'warning',
   section: 'traits',
-  summary: (count) => `${count} global traits require an entity's item from the same owner`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.traitRequirementGlobalSameOwner.summary, { count }),
   check: (world) => gateReportOf(world).crossings.map(({ gate, condition }) => {
     const item = heldItem(gate, world);
     return finding(
       traitRequirementGlobalSameOwner,
-      `${quote(item.name)} is a global trait and requires ${condition} from the same owner. Only entities have it, so the requirement never holds. Pick ${quote('You')} or an entity as the owner.`,
+      i18n.t(($) => $.editor.bench.rules.traitRequirementGlobalSameOwner.message, { name: item.name, condition }),
       [item],
     );
   }),
@@ -2654,13 +2783,13 @@ const traitGateReadsOwnStat: Rule = {
   id: 'trait-gate-reads-own-stat',
   severity: 'warning',
   section: 'traits',
-  summary: (count) => `${count} traits require a stat whose regen they change`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.traitGateReadsOwnStat.summary, { count }),
   check: (world) => gateReportOf(world).ownStatReads.map(({ gate, stat }) => {
     const item = heldItem(gate, world);
     const subject = subjectOf(gate, item, world);
     return finding(
       traitGateReadsOwnStat,
-      `${subject} requires ${quote(stat)} and changes the Regen of ${quote(stat)}. Its own Regen can switch it off. Base the requirement on another stat.`,
+      i18n.t(($) => $.editor.bench.rules.traitGateReadsOwnStat.message, { subject, stat }),
       [item],
     );
   }),
@@ -2670,13 +2799,13 @@ const requirementPercentZeroSpan: Rule = {
   id: 'requirement-percent-zero-span',
   severity: 'warning',
   section: 'traits',
-  summary: (count) => `${count} percent requirements read a stat with no range`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.requirementPercentZeroSpan.summary, { count }),
   check: (world) => gateReportOf(world).zeroSpans.map(({ gate, condition, stat }) => {
     const item = heldItem(gate, world);
     const subject = subjectOf(gate, item, world);
     return finding(
       requirementPercentZeroSpan,
-      `${subject} requires ${condition}, but ${quote(stat)} has the same min and max, so it always reads 0%. Use a raw number or widen its range.`,
+      i18n.t(($) => $.editor.bench.rules.requirementPercentZeroSpan.message, { subject, condition, stat }),
       [item],
     );
   }),
@@ -2686,14 +2815,14 @@ const traitDefaultGated: Rule = {
   id: 'trait-default-gated',
   severity: 'warning',
   section: 'traits',
-  summary: (count) => `${count} default traits start unselected because their requirements aren’t met`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.traitDefaultGated.summary, { count }),
   check: (world) => {
     return gateReportOf(world).offDefaults.map(({ traitId, gate, requirements }) => {
       const item = gate ? heldItem(gate, world) : traitItem(traitId, world);
       const subject = onOwner(quote(item.name), gate?.link ? quote(labelOf(gate.owner.name, world)) : null);
       return finding(
         traitDefaultGated,
-        `${subject} is a default but starts unselected, because no starting default or persona choice meets ${requirements}`,
+        i18n.t(($) => $.editor.bench.rules.traitDefaultGated.message, { subject, requirements }),
         [item],
       );
     });
@@ -2776,6 +2905,7 @@ const imageReportOf = (world: RuleWorld): ImageRuleReport => {
   const ruled = (world.entities ?? []).map((entity) => ({ entity, images: entityImages(entity, world.worldOverview?.mediaList) }))
     .filter(({ images }) => images.some((img) => img.requires?.length));
   const stats = startingGateStats({ stats: world.stats, statGroups: world.statGroups, entities: world.entities ?? [] });
+  // eslint-disable-next-line i18next/no-literal-string -- dedupe key, not text
   const imageId = (entity: Entity, i: number) => `image\u0000${entity.id}\u0000${i}`;
   const asTrait = (entity: Entity, i: number, requires: TraitRequirementRow[]): Trait =>
     ({ id: imageId(entity, i), name: '', modifiers: [], requires });
@@ -2832,15 +2962,18 @@ const imageRuleMissingTarget: Rule = {
   id: 'image-rule-missing-target',
   severity: 'error',
   section: 'entities',
-  summary: (count) => `${count} image rules name something their owner doesn’t have`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.summary, { count }),
   check: (world) => imageReportOf(world).missing.map(({ entity, position, condition, row, stat }) => {
     const item = asItem(entity, world);
-    const gone = stat ? 'which names a stat its owner doesn’t have' : 'which this world no longer has';
-    return finding(
-      imageRuleMissingTarget,
-      `${quote(item.name)}, image ${position} requires ${condition}, ${gone}${row ? `, so ${row} never holds` : ''}`,
-      [item],
-    );
+    const values = { name: item.name, position, condition };
+    const message = stat
+      ? (row
+        ? i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.statRow, { ...values, row })
+        : i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.stat, values))
+      : (row
+        ? i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.goneRow, { ...values, row })
+        : i18n.t(($) => $.editor.bench.rules.imageRuleMissingTarget.gone, values));
+    return finding(imageRuleMissingTarget, message, [item]);
   }),
 };
 
@@ -2848,12 +2981,12 @@ const entityImagesAllHideable: Rule = {
   id: 'entity-images-all-hideable',
   severity: 'warning',
   section: 'entities',
-  summary: (count) => `${count} entities can end up with no image`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.entityImagesAllHideable.summary, { count }),
   check: (world) => imageReportOf(world).hideable.map((entity) => {
     const item = asItem(entity, world);
     return finding(
       entityImagesAllHideable,
-      `${quote(item.name)} can end up with no image. Every image has a Visibility Rule, and the rules cover neither a Condition and its opposite nor every pick of a required one-pick group.`,
+      i18n.t(($) => $.editor.bench.rules.entityImagesAllHideable.message, { name: item.name }),
       [item],
     );
   }),
@@ -2863,12 +2996,12 @@ const imageRulePercentZeroSpan: Rule = {
   id: 'image-rule-percent-zero-span',
   severity: 'warning',
   section: 'entities',
-  summary: (count) => `${count} image rules read a percent of a stat with no range`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.imageRulePercentZeroSpan.summary, { count }),
   check: (world) => imageReportOf(world).zeroSpans.map(({ entity, position, condition, stat }) => {
     const item = asItem(entity, world);
     return finding(
       imageRulePercentZeroSpan,
-      `${quote(item.name)}, image ${position} requires ${condition}, but ${quote(stat)} has the same min and max, so it always reads 0%. Use a raw number or widen its range.`,
+      i18n.t(($) => $.editor.bench.rules.imageRulePercentZeroSpan.message, { name: item.name, position, condition, stat }),
       [item],
     );
   }),
@@ -2879,12 +3012,12 @@ const imageRulePercentZeroSpan: Rule = {
 /** What a rig's Variant rules read: an entity, a location (the persona), or any subject (an item, or a rig no slot links). */
 interface RigSubject { owner: OwnerId; kind: 'entity' | 'location' | 'anywhere'; name?: string }
 
-/** `whose` is who lacks the target: an entity's name, else the world. */
-interface RigMissing { rig: LayeredMediaEntry; layer: MediaLayer; variant: LayerVariant; condition: string; row: string | null; whose: string; stat: boolean }
+/** `whose` is who lacks the target: the subject's name, or null for the world. */
+interface RigMissing { rig: LayeredMediaEntry; layer: MediaLayer; variant: LayerVariant; condition: string; row: string | null; whose: string | null; stat: boolean }
 interface RigReport {
   missing: RigMissing[];
   /** Rigs whose bottom Layer can resolve empty, with the reason after "the bottom Layer". */
-  emptyBottom: Array<{ rig: LayeredMediaEntry; layer: MediaLayer; why: string }>;
+  emptyBottom: Array<{ rig: LayeredMediaEntry; layer: MediaLayer; why: 'noImage' | 'canHide' }>;
   noLayers: LayeredMediaEntry[];
 }
 
@@ -2939,6 +3072,7 @@ const rigReportOf = (world: RuleWorld): RigReport => {
         const states = statesFor(subject, variant.requires!);
         variant.requires!.forEach((row, r) => row.all.forEach((req, c) => {
           const state = states[r]?.conditions[c];
+          // eslint-disable-next-line i18next/no-literal-string -- dedupe key, not text
           const key = `${layer.id}\n${v}\n${r}\n${c}\n${subject.kind === 'entity' ? subject.owner : ''}`;
           if (!state?.unresolved || seen.has(key)) return;
           if (req.kind === 'stat' && inertFor(subject, req)) return;
@@ -2946,7 +3080,7 @@ const rigReportOf = (world: RuleWorld): RigReport => {
           const texts = states[r].conditions.map((cond) => labelOf(cond.clause, world));
           report!.missing.push({
             rig, layer, variant, condition: quote(texts[c]), row: row.all.length > 1 ? quote(rowText(texts)) : null,
-            whose: subject.name ? quote(subject.name) : 'this world', stat: req.kind === 'stat',
+            whose: subject.name || null, stat: req.kind === 'stat',
           });
         }));
       }
@@ -2954,7 +3088,7 @@ const rigReportOf = (world: RuleWorld): RigReport => {
     const bottom = rig.layers[0];
     const shows = bottom.variants.filter((variant) => mediaEntry(media, variant.mediaId, 'image'));
     if (shows.length === 0) {
-      report.emptyBottom.push({ rig, layer: bottom, why: 'has no Variant with an image, so it shows nothing' });
+      report.emptyBottom.push({ rig, layer: bottom, why: 'noImage' });
       continue;
     }
     // An empty rule or an empty row always holds, so that Variant never hides.
@@ -2970,7 +3104,7 @@ const rigReportOf = (world: RuleWorld): RigReport => {
     if (uncovered) {
       report.emptyBottom.push({
         rig, layer: bottom,
-        why: 'can show nothing. Every Variant has a Visibility Rule, and the rules cover neither a Condition and its opposite nor every pick of a required one-pick group',
+        why: 'canHide',
       });
     }
   }
@@ -2982,17 +3116,45 @@ const rigReportOf = (world: RuleWorld): RigReport => {
 export const rigItem = (rig: Pick<LayeredMediaEntry, 'id' | 'name'>): FindingItem => ({ id: rig.id, name: rig.name, section: 'media' });
 
 /** "“Rig · Layer”", the way a finding names one Layer of a rig. */
-export const layerRef = (rig: Pick<LayeredMediaEntry, 'name'>, layer: Pick<MediaLayer, 'name'>): string => quote(`${rig.name} · ${layer.name}`);
+export const layerRef = (rig: Pick<LayeredMediaEntry, 'name'>, layer: Pick<MediaLayer, 'name'>): string =>
+  i18n.t(($) => $.editor.bench.rules.layerRef, { rig: rig.name, layer: layer.name });
+
+/** A Layered Image Condition that names what its subject lacks, said by what is missing and whose it is. */
+function rigMissingText(
+  stat: boolean, whose: string | null, values: { layer: string; variant: string; condition: string }, row: string | null,
+): string {
+  if (whose === null) {
+    if (stat) {
+      return row
+        ? i18n.t(($) => $.editor.bench.rules.layeredRuleMissingTarget.worldStatRow, { ...values, row })
+        : i18n.t(($) => $.editor.bench.rules.layeredRuleMissingTarget.worldStat, values);
+    }
+    return row
+      ? i18n.t(($) => $.editor.bench.rules.layeredRuleMissingTarget.worldSomethingRow, { ...values, row })
+      : i18n.t(($) => $.editor.bench.rules.layeredRuleMissingTarget.worldSomething, values);
+  }
+  if (stat) {
+    return row
+      ? i18n.t(($) => $.editor.bench.rules.layeredRuleMissingTarget.statRow, { ...values, whose, row })
+      : i18n.t(($) => $.editor.bench.rules.layeredRuleMissingTarget.stat, { ...values, whose });
+  }
+  return row
+    ? i18n.t(($) => $.editor.bench.rules.layeredRuleMissingTarget.somethingRow, { ...values, whose, row })
+    : i18n.t(($) => $.editor.bench.rules.layeredRuleMissingTarget.something, { ...values, whose });
+}
 
 const layeredRuleMissingTarget: Rule = {
   id: 'layered-rule-missing-target',
   severity: 'error',
   section: 'media',
-  summary: (count) => `${count} Layered Image rules name something their subject doesn’t have`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.layeredRuleMissingTarget.summary, { count }),
   check: (world) => rigReportOf(world).missing.map(({ rig, layer, variant, condition, row, whose, stat }) => finding(
     layeredRuleMissingTarget,
-    `${layerRef(rig, layer)}, ${quote(world.worldOverview?.mediaList?.[variant.mediaId]?.name || 'Unnamed')} requires ${condition}, `
-    + `${stat ? 'a stat' : 'something'} that ${whose} doesn’t have${row ? `, so ${row} never holds` : ''}`,
+    rigMissingText(stat, whose, {
+      layer: layerRef(rig, layer),
+      variant: world.worldOverview?.mediaList?.[variant.mediaId]?.name || i18n.t(($) => $.editor.bench.unnamed),
+      condition,
+    }, row),
     [rigItem(rig)],
   )),
 };
@@ -3001,9 +3163,13 @@ const layeredBottomEmpty: Rule = {
   id: 'layered-bottom-empty',
   severity: 'warning',
   section: 'media',
-  summary: (count) => `${count} Layered Images can lose the bottom Layer`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.layeredBottomEmpty.summary, { count }),
   check: (world) => rigReportOf(world).emptyBottom.map(({ rig, layer, why }) => finding(
-    layeredBottomEmpty, `${layerRef(rig, layer)} is the bottom Layer and ${why}`, [rigItem(rig)],
+    layeredBottomEmpty,
+    why === 'noImage'
+      ? i18n.t(($) => $.editor.bench.rules.layeredBottomEmpty.noImage, { layer: layerRef(rig, layer) })
+      : i18n.t(($) => $.editor.bench.rules.layeredBottomEmpty.canHide, { layer: layerRef(rig, layer) }),
+    [rigItem(rig)],
   )),
 };
 
@@ -3011,9 +3177,9 @@ const layeredNoLayers: Rule = {
   id: 'layered-no-layers',
   severity: 'warning',
   section: 'media',
-  summary: (count) => `${count} Layered Images have no Layers`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.layeredNoLayers.summary, { count }),
   check: (world) => rigReportOf(world).noLayers.map((rig) => finding(
-    layeredNoLayers, `${quote(rig.name)} has no Layers, so it draws nothing`, [rigItem(rig)],
+    layeredNoLayers, i18n.t(($) => $.editor.bench.rules.layeredNoLayers.message, { name: rig.name }), [rigItem(rig)],
   )),
 };
 
@@ -3023,9 +3189,11 @@ const layeredNoLayers: Rule = {
  */
 export const LAYERED_SIZE_MISMATCH: RuleHead = {
   id: 'layered-size-mismatch',
+  // eslint-disable-next-line no-restricted-syntax -- severity id, not text
   severity: 'warning',
+  // eslint-disable-next-line no-restricted-syntax -- editor section id, not text
   section: 'media',
-  summary: (count) => `${count} Layered Image Variants differ in size from their canvas`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.layeredSizeMismatch.summary, { count }),
 };
 
 /**
@@ -3034,10 +3202,12 @@ export const LAYERED_SIZE_MISMATCH: RuleHead = {
  */
 export const MASK_ASPECT_MISMATCH: RuleHead = {
   id: 'mask-aspect-mismatch',
+  // eslint-disable-next-line no-restricted-syntax -- severity id, not text
   severity: 'warning',
+  // eslint-disable-next-line no-restricted-syntax -- editor section id, not text
   section: 'locations',
   advanced: true,
-  summary: (count) => `${count} Weather Masks differ in shape from their picture`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.maskAspectMismatch.summary, { count }),
 };
 
 // ── Trait links ───────────────────────────────────────────────────────────────────────────────────────────
@@ -3058,29 +3228,31 @@ function redundancyOf(
   return links.slice(0, i).some((other) => other.originalId === link.originalId) ? { reason: 'duplicate' } : null;
 }
 
-/** What follows "“Albus” links “Smite”" in a redundant-link finding. */
-function redundancyTail(why: Redundancy, originalName: (link: TraitLink) => string): string {
-  return why.reason === 'reached' ? `, which its link to ${quote(originalName(why.by))} already brings` : ' twice';
+/** A redundant link as its finding says it: the link that already brings it, or the same link twice. */
+function redundancyText(why: Redundancy, values: { owner: string; name: string }, originalName: (link: TraitLink) => string): string {
+  return why.reason === 'reached'
+    ? i18n.t(($) => $.editor.bench.rules.traitLinkRedundant.reached, { ...values, by: originalName(why.by) })
+    : i18n.t(($) => $.editor.bench.rules.traitLinkRedundant.twice, values);
 }
 
 const traitLinkRedundant: Rule = {
   id: 'trait-link-redundant',
   severity: 'warning',
   section: 'traits',
-  summary: (count) => `${count} links bring a trait or group their owner already has`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.traitLinkRedundant.summary, { count }),
   // Any owner can hold one original twice through a linked group.
   check: (world) => {
     const lists = { traits: world.traits ?? [], traitGroups: world.traitGroups ?? [] };
     const originalName = (link: TraitLink) => labelOf(originalOf(lists, link.originalId)?.item.name ?? link.originalName, world);
     return (world.entities ?? []).flatMap((entity) => {
       const links = linksInTreeOrder(entity);
-      const owner = quote(labelOf(entity.name ?? '', world));
+      const owner = labelOf(entity.name ?? '', world);
       return links.flatMap((link, i) => {
         if (!originalOf(lists, link.originalId)) return [];
         const why = redundancyOf(lists, links, i);
         if (!why) return [];
         const item = linkItem(link, originalName(link), world);
-        return [finding(traitLinkRedundant, `${owner} links ${quote(item.name)}${redundancyTail(why, originalName)}`, [item])];
+        return [finding(traitLinkRedundant, redundancyText(why, { owner, name: item.name }, originalName), [item])];
       });
     });
   },
@@ -3156,7 +3328,7 @@ const traitStatNoTarget: Rule = {
   id: 'trait-stat-no-target',
   severity: 'warning',
   section: 'traits',
-  summary: (count) => `${count} entity traits change stats that their entity doesn’t own`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.traitStatNoTarget.summary, { count }),
   // A blank row is an edit in progress. A trait on any entity may also name a global stat.
   check: (world) => {
     const statWorld = { stats: world.stats ?? [], statGroups: world.statGroups ?? [] };
@@ -3167,12 +3339,12 @@ const traitStatNoTarget: Rule = {
       if (!owner) return [];
       const own = new Set(resolvedEntityStats(statWorld, entity).map((s) => s.id));
       const namesOwnedStat = (row: StatRow) => !row.statId || statRowSide(row, own, globalStats) !== null;
-      const name = quote(labelOf(entity.name, world));
+      const name = labelOf(entity.name, world);
       return owner.traits
         .filter((trait) => statRows(trait).some((row) => !namesOwnedStat(row)))
         .map((trait) => {
           const item = ownerTraitItem(trait, owner, world);
-          return finding(traitStatNoTarget, `${quote(item.name)} on ${name} changes a stat that ${name} doesn’t own`, [item]);
+          return finding(traitStatNoTarget, i18n.t(($) => $.editor.bench.rules.traitStatNoTarget.message, { trait: item.name, entity: name }), [item]);
         });
     });
   },
@@ -3187,7 +3359,7 @@ const copyPinRemovedValue: Rule = {
   severity: 'warning',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} pins name a value their copy removed`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.copyPinRemovedValue.summary, { count }),
   // A blueprint pin reads the copy of each entity that owns the trait, or plays the root trait; a pin a
   // Detach rewrote names the copy itself.
   check: (world) => {
@@ -3210,7 +3382,9 @@ const copyPinRemovedValue: Rule = {
       };
       for (const t of traits) {
         for (const pin of t.placeholderPins ?? []) {
-          if (pin.placeholderId === copy.blueprintId) add(pin, `Trait: ${labelOf(t.name, world)}`, () => ownerTraitItem(t, resolvedOwner, world));
+          if (pin.placeholderId === copy.blueprintId) {
+            add(pin, i18n.t(($) => $.editor.bench.rules.copyPinRemovedValue.traitSource, { name: labelOf(t.name, world) }), () => ownerTraitItem(t, resolvedOwner, world));
+          }
         }
       }
       for (const row of pinRowsOf(world)) if (row.pin.placeholderId === copy.id) add(row.pin, row.label, () => pinSourceItem(row, world));
@@ -3218,7 +3392,7 @@ const copyPinRemovedValue: Rule = {
       const valueText = (id: string) => labelOf(byId.get(copy.blueprintId)?.values.find((v) => v.id === id)?.text, world);
       return [...hits.values()].map(({ valueId, label, item }) => finding(
         copyPinRemovedValue,
-        `${quote(target.name)} removes ${quote(valueText(valueId))}, the value ${quote(label)} pins, so the pin is ignored`,
+        i18n.t(($) => $.editor.bench.rules.copyPinRemovedValue.message, { copy: target.name, value: valueText(valueId), label }),
         [target, item],
       ));
     });
@@ -3236,11 +3410,13 @@ interface FieldTexts {
 const blueprintChipFields = (world: RuleWorld): FieldTexts[] => {
   const text = { kind: 'text' } as const;
   return [
-    ...chipOwners(world).filter((o) => o.item.section !== 'traits').map((o) => ({ item: () => o.item, texts: o.texts, field: text })),
+    ...chipOwners(world).filter((o) => o.section !== 'traits').map((o) => ({ item: o.item, texts: o.texts, field: text })),
     { item: () => worldItem(world), texts: [world.worldOverview?.description], field: text },
     ...(world.statUpdates ?? []).map((u) => ({ item: () => namedItem(u.id, u.name, world, 'stats'), texts: [u.prompt], field: text })),
     ...(world.entities ?? []).flatMap((e) => [...(e.traits ?? []), ...(e.traitGroups ?? [])].map((t) => ({
-      item: (): FindingItem => ({ id: t.id, name: `${asItem(e, world).name}'s ${labelOf(t.name, world)}`, section: 'traits' }),
+      item: (): FindingItem => ({
+        id: t.id, name: i18n.t(($) => $.editor.bench.rules.blueprintRefusedField.ownedTrait, { owner: asItem(e, world).name, trait: labelOf(t.name, world) }), section: 'traits',
+      }),
       texts: [t.name, t.playerDescription, t.aiDescription],
       field: { kind: 'trait', owned: true } as const,
     }))),
@@ -3252,26 +3428,24 @@ const blueprintChipFields = (world: RuleWorld): FieldTexts[] => {
   ];
 };
 
-const BLUEPRINT_CHIP_PLACES = 'world traits, blueprint values and copy values';
-
 const blueprintRefusedField: Rule = {
   id: 'blueprint-refused-field',
   severity: 'warning',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} items hold a blueprint chip or pin in a field that doesn’t accept it`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.blueprintRefusedField.summary, { count }),
   // Every insert path refuses these, so a hit is one that got through, such as in a hand-edited file.
   check: (world) => {
     const blueprints = blueprintIds(world);
     if (!blueprints.size) return [];
-    const name = (id: string) => quote(placeholderItem(id, world).name);
+    const name = (id: string) => placeholderItem(id, world).name;
     const chips = blueprintChipFields(world).flatMap(({ item, texts, field }) => {
       const hit = [...chipIds(texts)].find((id) => blueprints.has(id));
       if (!hit || acceptsBlueprintChips(field, world)) return [];
       const at = item();
       return [finding(
         blueprintRefusedField,
-        `${quote(at.name)} holds a chip of the blueprint ${name(hit)}, but only ${BLUEPRINT_CHIP_PLACES} take blueprint chips`,
+        i18n.t(($) => $.editor.bench.rules.blueprintRefusedField.chip, { name: at.name, blueprint: name(hit) }),
         [at],
       )];
     });
@@ -3280,7 +3454,7 @@ const blueprintRefusedField: Rule = {
       .filter((row) => blueprints.has(row.pin.placeholderId) && !isBlueprintSideSource(editor, row.source))
       .map((row) => finding(
         blueprintRefusedField,
-        `${quote(row.label)} pins the blueprint ${name(row.pin.placeholderId)}, but only ${BLUEPRINT_CHIP_PLACES} pin blueprints`,
+        i18n.t(($) => $.editor.bench.rules.blueprintRefusedField.pin, { label: row.label, blueprint: name(row.pin.placeholderId) }),
         [pinSourceItem(row, world)],
       ));
     return [...chips, ...pins];
@@ -3292,7 +3466,7 @@ const copyEditedUnused: Rule = {
   severity: 'info',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} edited copies have no trait or chip that uses them`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.copyEditedUnused.summary, { count }),
   // An untouched copy goes with its last use; an edited one stays for the author to keep or delete.
   check: (world) => {
     const edited = [...copiesOf(world).values()].filter(({ copy }) => !isUntouchedCopy(copy));
@@ -3302,7 +3476,7 @@ const copyEditedUnused: Rule = {
       .filter(({ owner, copy }) => !needs.get(owner.id)?.has(copy.blueprintId))
       .map((owned) => {
         const item = copyItem(owned, world);
-        return finding(copyEditedUnused, `${quote(item.name)} is edited, but no trait or chip uses it`, [item]);
+        return finding(copyEditedUnused, i18n.t(($) => $.editor.bench.rules.copyEditedUnused.message, { name: item.name }), [item]);
       });
   },
 };
@@ -3312,7 +3486,7 @@ const copyMissing: Rule = {
   severity: 'warning',
   section: 'entities',
   advanced: true,
-  summary: (count) => `${count} owners need a copy they don’t have`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.copyMissing.summary, { count }),
   // The reconcile adds every needed copy after each edit, so a hit is a world that skipped it.
   check: (world) => {
     const byId = new Map((world.entities ?? []).map((e) => [e.id, e]));
@@ -3325,10 +3499,13 @@ const copyMissing: Rule = {
         const source = why.kind === 'trait'
           ? ownerTraitItem(why.item, ownersOf(world).get(entityId), world)
           : placeholderItem(why.placeholderId, world);
+        // eslint-disable-next-line i18next/no-literal-string -- editor section id, not text
         const ownerItem = { ...asItem(entity, world), section: 'entities' as const };
         return [finding(
           copyMissing,
-          `${quote(ownerItem.name)} needs a copy of ${quote(placeholderItem(blueprintId, world).name)} for ${quote(source.name)} but has none, so it reads the blueprint`,
+          i18n.t(($) => $.editor.bench.rules.copyMissing.message, {
+            owner: ownerItem.name, blueprint: placeholderItem(blueprintId, world).name, source: source.name,
+          }),
           [ownerItem, source],
         )];
       });
@@ -3358,7 +3535,7 @@ const placeholderWeightUnknownValue: Rule = {
   severity: 'warning',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} placeholders weight values their pool doesn’t contain`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderWeightUnknownValue.summary, { count }),
   check: (world) => allPlaceholders(world).flatMap((ph) => {
     const dead = deadWeightKeys(ph);
     if (dead.length === 0) return [];
@@ -3367,8 +3544,8 @@ const placeholderWeightUnknownValue: Rule = {
     return [finding(
       placeholderWeightUnknownValue,
       dead.length === 1
-        ? `${quote(item.name)} weights a value it doesn’t have, so that weight is ignored`
-        : `${quote(item.name)} weights ${dead.length} values it doesn’t have, so those weights are ignored`,
+        ? i18n.t(($) => $.editor.bench.rules.placeholderWeightUnknownValue.one, { name: item.name })
+        : i18n.t(($) => $.editor.bench.rules.placeholderWeightUnknownValue.many, { name: item.name, count: dead.length }),
       [item],
     )];
   }),
@@ -3390,7 +3567,7 @@ const wildcardSingleValue: Rule = {
   severity: 'info',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} Wildcards can only ever draw one value, so they never vary`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.wildcardSingleValue.summary, { count }),
   check: (world) => allPlaceholders(world)
     // One authored value is a Variable, which is supposed to be fixed — only weights can strand a Wildcard.
     .filter((ph) => (ph.values ?? []).length >= 2 && drawableValues(ph).length === 1)
@@ -3398,7 +3575,7 @@ const wildcardSingleValue: Rule = {
       const item = placeholderItem(ph.id, world);
       return finding(
         wildcardSingleValue,
-        `${quote(item.name)} weights every value but ${quote(drawableValues(ph)[0].text)} to zero, so every roll draws that value`,
+        i18n.t(($) => $.editor.bench.rules.wildcardSingleValue.message, { name: item.name, value: drawableValues(ph)[0].text }),
         [item],
       );
     }),
@@ -3456,8 +3633,7 @@ const placeholderSlotMiss: Rule = {
   severity: 'warning',
   section: 'placeholders',
   advanced: true,
-  summary: (count) =>
-    `${count} placed paths name a slot some variant doesn’t have, so they resolve to nothing whenever that variant rolls`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderSlotMiss.summary, { count }),
   // Reported against the variant that came up short, not the chip that asked: one missing slot strands every
   // sentence pointing at it, and the repair is always in the placeholder, never in the text.
   check: (world) => {
@@ -3475,7 +3651,7 @@ const placeholderSlotMiss: Rule = {
       const item = placeholderItem(placeholderId, world);
       return finding(
         placeholderSlotMiss,
-        `${quote(item.name)} has no ${quote(asked)}, so a placed ${quote(asked)} path through it resolves to nothing`,
+        i18n.t(($) => $.editor.bench.rules.placeholderSlotMiss.message, { name: item.name, slot: asked }),
         [item],
       );
     });
@@ -3489,7 +3665,7 @@ const placeholderDanglingReference: Rule = {
   severity: 'error',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} placeholder chips name a placeholder that doesn’t exist`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderDanglingReference.summary, { count }),
   check: (world) => {
     const known = new Set(allPlaceholders(world).map((p) => p.id));
     const gone = (id: string) => !known.has(id);
@@ -3502,18 +3678,17 @@ const placeholderDanglingReference: Rule = {
         .filter((token) => gone(token.id) || drilledIntoNothing(token))
         .map(() => finding(
           placeholderDanglingReference,
-          `A value of ${quote(item.name)} names a placeholder that doesn’t exist`,
+          i18n.t(($) => $.editor.bench.rules.placeholderDanglingReference.inValue, { name: item.name }),
           [item],
         ));
     });
     const inText = chipOwners(world).flatMap((owner) => owner.texts
       .flatMap(chipTokens)
       .filter(drilledIntoNothing)
-      .map(() => finding(
-        placeholderDanglingReference,
-        `${quote(owner.item.name)} has a path through a placeholder that doesn’t exist`,
-        [owner.item],
-      )));
+      .map(() => {
+        const item = owner.item();
+        return finding(placeholderDanglingReference, i18n.t(($) => $.editor.bench.rules.placeholderDanglingReference.inPath, { name: item.name }), [item]);
+      }));
     return [...inValues, ...inText];
   },
 };
@@ -3555,15 +3730,15 @@ const placeholderReferenceCycle: Rule = {
   severity: 'error',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} placeholders reference themselves in a loop, so every chip of one shows nothing`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderReferenceCycle.summary, { count }),
   check: (world) => {
     const placeholders = allPlaceholders(world);
     return referenceCycles(placeholders).map((ring) => {
       const items = ring.map((id) => placeholderItem(id, world));
-      const loop = items.length === 1
-        ? `${quote(items[0].name)} references itself`
-        : `${listNames(items.map((i) => quote(i.name)))} reference each other in a loop`;
-      return finding(placeholderReferenceCycle, `${loop}, so every chip of them shows nothing`, items);
+      const message = items.length === 1
+        ? i18n.t(($) => $.editor.bench.rules.placeholderReferenceCycle.self, { name: items[0].name })
+        : i18n.t(($) => $.editor.bench.rules.placeholderReferenceCycle.loop, { names: listNames(items.map((i) => quote(i.name))) });
+      return finding(placeholderReferenceCycle, message, items);
     });
   },
 };
@@ -3575,13 +3750,14 @@ const placeholderEmptyRecord: Rule = {
   advanced: true,
   // Both nouns can reach this branch, so the count line names neither: an Object joins every value, and a Variable
   // has the one. Each finding says which it is.
-  summary: (count) => `${count} placeholders join their values into nothing, so a chip of one shows no text`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderEmptyRecord.summary, { count }),
   // Never a Wildcard: one of those showing nothing is one empty value in a pool, which is the author's business.
   check: (world) => {
     const rounds = probeRounds(world);
     return allPlaceholders(world)
       .filter((ph) => (ph.values ?? []).length > 0 && !placeholderIsChoice(ph))
       .flatMap((ph) => {
+        // eslint-disable-next-line i18next/no-literal-string -- placement id, not text
         const token = encodePlaceholderToken({ id: ph.id, mode: 'world', placementId: 'bench' });
         const { findings: raised, results } = probeText(token, world, rounds);
         // A cycle, a dead reference and an over-deep walk all empty the join as well, and each already has
@@ -3592,8 +3768,8 @@ const placeholderEmptyRecord: Rule = {
         return [finding(
           placeholderEmptyRecord,
           placeholderKindNoun(ph) === 'Object'
-            ? `${quote(item.name)} is an Object whose values join into empty text, so a chip of it shows no text`
-            : `${quote(item.name)} is a Variable whose one value is empty, so a chip of it shows no text`,
+            ? i18n.t(($) => $.editor.bench.rules.placeholderEmptyRecord.object, { name: item.name })
+            : i18n.t(($) => $.editor.bench.rules.placeholderEmptyRecord.variable, { name: item.name }),
           [item],
         )];
       });
@@ -3605,7 +3781,7 @@ const placeholderDuplicateSlot: Rule = {
   severity: 'warning',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} placeholders have two slots with one name, so a path that names it always resolves to the first`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderDuplicateSlot.summary, { count }),
   check: (world) => allPlaceholders(world).flatMap((ph) => {
     const names = placeholderChildren(ph, allPlaceholders(world)).map((child) => child.target.name);
     const repeated = [...new Set(names.filter((name, i) => names.indexOf(name) !== i))];
@@ -3613,7 +3789,7 @@ const placeholderDuplicateSlot: Rule = {
     const item = placeholderItem(ph.id, world);
     return [finding(
       placeholderDuplicateSlot,
-      `${quote(item.name)} has ${listNames(repeated.map(quote))} more than once. A path that names one always resolves to the first.`,
+      i18n.t(($) => $.editor.bench.rules.placeholderDuplicateSlot.message, { name: item.name, slots: listNames(repeated.map(quote)) }),
       [item],
     )];
   }),
@@ -3666,18 +3842,18 @@ const placeholderSharedWeightUnknownValue: Rule = {
   severity: 'warning',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} shared rows weight values their original doesn’t have`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderSharedWeightUnknownValue.summary, { count }),
   check: (world) => {
     const byId = placeholdersById(world);
     return allPlaceholders(world).flatMap((ph) => deadSharedWeights(ph, byId).map(({ original, dead }) => {
       const item = placeholderItem(ph.id, world);
-      const from = quote(placeholderItem(original.id, world).name);
+      const from = placeholderItem(original.id, world).name;
       // Dead keys are value ids, which say nothing to an author, so the count carries the finding.
       return finding(
         placeholderSharedWeightUnknownValue,
         dead.length === 1
-          ? `${quote(item.name)} weights a value ${from} doesn’t have, so that weight is ignored`
-          : `${quote(item.name)} weights ${dead.length} values ${from} doesn’t have, so those weights are ignored`,
+          ? i18n.t(($) => $.editor.bench.rules.placeholderSharedWeightUnknownValue.one, { name: item.name, original: from })
+          : i18n.t(($) => $.editor.bench.rules.placeholderSharedWeightUnknownValue.many, { name: item.name, original: from, count: dead.length }),
         [item],
       );
     }));
@@ -3731,12 +3907,12 @@ const placeholderOwnerOrphan: Rule = {
   severity: 'warning',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} placeholders belong to a placeholder that doesn’t exist`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderOwnerOrphan.summary, { count }),
   check: (world) => staleOwners(world, 'orphan').map((ph) => {
     const item = placeholderItem(ph.id, world);
     return finding(
       placeholderOwnerOrphan,
-      `${quote(item.name)} belongs to a placeholder that doesn’t exist, so it shows at the top level`,
+      i18n.t(($) => $.editor.bench.rules.placeholderOwnerOrphan.message, { name: item.name }),
       [item],
     );
   }),
@@ -3750,13 +3926,13 @@ const placeholderOwnerDropped: Rule = {
   severity: 'warning',
   section: 'placeholders',
   advanced: true,
-  summary: (count) => `${count} owned placeholders aren’t held by the placeholder they belong to`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.placeholderOwnerDropped.summary, { count }),
   check: (world) => staleOwners(world, 'dropped').map((ph) => {
     const item = placeholderItem(ph.id, world);
-    const owner = quote(placeholderItem(ph.ownerId ?? '', world).name);
+    const owner = placeholderItem(ph.ownerId ?? '', world).name;
     return finding(
       placeholderOwnerDropped,
-      `${quote(item.name)} belongs to ${owner}, which doesn’t hold it, so it shows at the top level`,
+      i18n.t(($) => $.editor.bench.rules.placeholderOwnerDropped.message, { name: item.name, owner }),
       [item],
     );
   }),
@@ -3770,8 +3946,7 @@ const dictionaryKeywordSubstring: Rule = {
   severity: 'warning',
   section: 'dictionary',
   matching: true,
-  summary: (count) =>
-    `${count} dictionary keywords are substrings of another entry’s keyword with ${quote('Whole Words')} off, so text meant for one activates both`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.dictionaryKeywordSubstring.summary, { count }),
   check: (world) => {
     const entries = allEntries(world);
     return entries.flatMap((entry) => {
@@ -3793,7 +3968,7 @@ const dictionaryKeywordSubstring: Rule = {
             const otherItem = entryItem(other, world);
             return [finding(
               dictionaryKeywordSubstring,
-              `${quote(item.name)}’s keyword ${quote(keyword)} is a substring of ${quote(hit)} on ${quote(otherItem.name)}, and ${quote('Whole Words')} is off, so text meant for one activates both`,
+              i18n.t(($) => $.editor.bench.rules.dictionaryKeywordSubstring.message, { name: item.name, keyword, hit, other: otherItem.name }),
               [item, otherItem],
             )];
           });
@@ -3846,7 +4021,7 @@ const dictionaryDisabled: Rule = {
   severity: 'info',
   section: 'dictionary',
   advanced: true,
-  summary: (count) => `${count} dictionary books or entries are disabled`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.dictionaryDisabled.summary, { count }),
   check: (world) => {
     const writes = allScriptCode(world).flatMap(entryEnabledWrites);
     const placeholders = allPlaceholders(world);
@@ -3856,7 +4031,7 @@ const dictionaryDisabled: Rule = {
         // The book is the broader diagnosis, so its entries' own toggles aren't repeated under it.
         return [finding(
           dictionaryDisabled,
-          `The book ${quote(item.name)} is disabled, so none of its entries can activate`,
+          i18n.t(($) => $.editor.bench.rules.dictionaryDisabled.book, { name: item.name }),
           [item],
         )];
       }
@@ -3870,7 +4045,7 @@ const dictionaryDisabled: Rule = {
         })
         .map((entry) => {
           const item = entryItem(entry, world);
-          return finding(dictionaryDisabled, `${quote(item.name)} is disabled and no script turns it on, so it can’t activate`, [item]);
+          return finding(dictionaryDisabled, i18n.t(($) => $.editor.bench.rules.dictionaryDisabled.entry, { name: item.name }), [item]);
         });
     });
   },
@@ -3881,17 +4056,17 @@ const dictionaryDisabled: Rule = {
 /** The world as a finding names it — for rules whose subject has no list row of its own. */
 export const worldItem = (world: RuleWorld): FindingItem => ({
   id: 'overview',
-  name: describePlaceholders(world.worldOverview?.name ?? '', allPlaceholders(world)).trim() || 'This World',
+  name: describePlaceholders(world.worldOverview?.name ?? '', allPlaceholders(world)).trim() || thisWorld(),
 });
 
 const worldEmptySystemPrompt: Rule = {
   id: 'world-empty-system-prompt',
   severity: 'warning',
   section: 'overview',
-  summary: () => 'The world’s system prompt is empty',
+  summary: () => i18n.t(($) => $.editor.bench.rules.worldEmptySystemPrompt.summary),
   check: (world) => world.worldOverview?.systemPrompt?.trim() ? [] : [finding(
     worldEmptySystemPrompt,
-    'The system prompt is empty, so the AI gets no instructions for this world',
+    i18n.t(($) => $.editor.bench.rules.worldEmptySystemPrompt.message),
     [worldItem(world)],
   )],
 };
@@ -3900,11 +4075,11 @@ const worldNoReadme: Rule = {
   id: 'world-no-readme',
   severity: 'info',
   section: 'overview',
-  summary: () => 'The world has no readme',
+  summary: () => i18n.t(($) => $.editor.bench.rules.worldNoReadme.summary),
   // An introduction readme counts: the two share one show-on-enter toggle, so either one greets the player.
   check: (world) => world.worldOverview?.readme?.trim() || world.worldOverview?.introReadme?.trim() ? [] : [finding(
     worldNoReadme,
-    'The world has no readme, so a player gets no introduction',
+    i18n.t(($) => $.editor.bench.rules.worldNoReadme.message),
     [worldItem(world)],
   )],
 };
@@ -3913,7 +4088,7 @@ const weatherNotAllowed: Rule = {
   id: 'weather-not-allowed',
   severity: 'warning',
   section: 'overview',
-  summary: (count) => `${count} starting weathers are not on the allowed list`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.weatherNotAllowed.summary, { count }),
   // A kind taken off the allowed list after a pick is skipped at start; the game reads the next level instead.
   check: (world) => {
     const weather = world.worldOverview?.weather;
@@ -3922,19 +4097,22 @@ const weatherNotAllowed: Rule = {
     const allowed = allowedWeatherKinds(weather);
     const outside = (kind: WeatherKind | undefined): kind is WeatherKind => !!kind && !allowed.includes(kind);
     const out: Finding[] = [];
-    const flag = (kind: WeatherKind, whose: string, item: FindingItem) => out.push(finding(
+    // `opening` is the 1-based Opening of `item` the weather belongs to; absent, it is the world's Default Weather.
+    const flag = (kind: WeatherKind, item: FindingItem, opening?: number) => out.push(finding(
       weatherNotAllowed,
-      `${whose} is ${WEATHER_LABELS[kind]}, which the world does not allow, so a game ignores it`,
+      opening === undefined
+        ? i18n.t(($) => $.editor.bench.rules.weatherNotAllowed.defaultWeather, { weather: WEATHER_LABELS[kind] })
+        : i18n.t(($) => $.editor.bench.rules.weatherNotAllowed.opening, { weather: WEATHER_LABELS[kind], index: opening, name: item.name }),
       [item],
     ));
-    if (outside(weather.defaultWeather)) flag(weather.defaultWeather, 'Default Weather', worldItem(world));
+    if (outside(weather.defaultWeather)) flag(weather.defaultWeather, worldItem(world));
     const owners: Array<{ item: FindingItem; openings: Opening[] | undefined }> = [
       { item: worldItem(world), openings: world.worldOverview?.openings },
       ...(world.locations ?? []).map((l) => ({ item: namedItem(l.id, l.name, world, 'locations' as const), openings: l.openings })),
       ...(world.entities ?? []).map((e) => ({ item: asItem(e, world), openings: e.openings })),
     ];
     owners.forEach(({ item, openings }) => (openings ?? []).forEach((opening, i) => {
-      if (outside(opening.weather)) flag(opening.weather, `Opening ${i + 1} of ${quote(item.name)}`, item);
+      if (outside(opening.weather)) flag(opening.weather, item, i + 1);
     }));
     return out;
   },
@@ -3956,7 +4134,7 @@ const weatherConditionNotAllowed: Rule = {
   id: 'weather-condition-not-allowed',
   severity: 'warning',
   section: 'overview',
-  summary: (count) => `${count} weather Conditions name a weather the world does not allow`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.weatherConditionNotAllowed.summary, { count }),
   // A kind taken off the allowed list leaves its Condition holding for no weather; the other kinds in it still work.
   check: (world) => {
     const allowed = allowedWeatherKinds(world.worldOverview?.weather);
@@ -3971,7 +4149,11 @@ const weatherConditionNotAllowed: Rule = {
       const outside = req.kinds.filter((kind) => !allowed.includes(kind));
       return outside.length ? [finding(
         weatherConditionNotAllowed,
-        `A weather Condition of ${quote(item.name)} names ${outside.map((kind) => WEATHER_LABELS[kind]).join(' and ')}, which the world does not allow, so it never holds for ${outside.length > 1 ? 'them' : 'it'}`,
+        outside.length > 1
+          ? i18n.t(($) => $.editor.bench.rules.weatherConditionNotAllowed.many, {
+            name: item.name, weathers: listNames(outside.map((kind) => WEATHER_LABELS[kind])),
+          })
+          : i18n.t(($) => $.editor.bench.rules.weatherConditionNotAllowed.one, { name: item.name, weather: WEATHER_LABELS[outside[0]] }),
         [item],
       )] : [];
     }));
@@ -3999,12 +4181,12 @@ const worldOversizedImages: Rule = {
   id: 'world-oversized-images',
   severity: 'info',
   section: 'overview',
-  summary: (count) => `${count} embedded images are over their size budget. ${quote('Optimize Images')} can shrink them.`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.worldOversizedImages.summary, { count }),
   check: (world) => embeddedImageSlots(world)
     .filter(({ overBudget }) => overBudget)
     .map(({ item, url, cap }) => finding(
       worldOversizedImages,
-      `${quote(item.name)}’s image is ${formatBytes(dataUrlBytes(url))}, over its ${formatBytes(cap.maxBytes)} budget. ${quote('Optimize Images')} can shrink it.`,
+      i18n.t(($) => $.editor.bench.rules.worldOversizedImages.message, { name: item.name, size: formatBytes(dataUrlBytes(url)), budget: formatBytes(cap.maxBytes) }),
       [item],
     )),
 };
@@ -4019,13 +4201,12 @@ const imageNotWebp: Rule = {
   section: 'overview',
   // The repair decodes and re-encodes every image, which the pure pass can't do — `useTestBench` runs it.
   asyncFix: true,
-  summary: (count) => `${count} embedded images would be smaller as lossless WebP`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.imageNotWebp.summary, { count }),
   check: (world) => embeddedImageSlots(world)
     .filter(({ url }) => isConvertibleImage(url))
     .map(({ item, url }) => finding(
       imageNotWebp,
-      `${quote(item.name)}’s image is ${imageFormatLabel(dataUrlRealMime(url))}`
-      + '. Lossless WebP makes it smaller with no quality loss.',
+      i18n.t(($) => $.editor.bench.rules.imageNotWebp.message, { name: item.name, format: imageFormatLabel(dataUrlRealMime(url)) }),
       [item],
     )),
 };
@@ -4040,13 +4221,14 @@ const imageMislabeled: Rule = {
   id: 'image-mislabeled',
   severity: 'info',
   section: 'overview',
-  summary: (count) => `${count} embedded images are labeled as a format their bytes are not`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.imageMislabeled.summary, { count }),
   check: (world) => embeddedImageSlots(world)
     .filter(({ url }) => isMislabeledImage(url))
     .map(({ item, url }) => finding(
       imageMislabeled,
-      `${quote(item.name)}’s image is labeled ${imageFormatLabel(dataUrlMime(url))} but its bytes are `
-      + `${imageFormatLabel(sniffDataUrlMime(url))}. ${quote('Fix')} corrects the label.`,
+      i18n.t(($) => $.editor.bench.rules.imageMislabeled.message, {
+        name: item.name, labeled: imageFormatLabel(dataUrlMime(url)), actual: imageFormatLabel(sniffDataUrlMime(url)),
+      }),
       [item],
     )),
   // Format decisions everywhere already read the bytes, so the label is corrected, never trusted.
@@ -4108,10 +4290,12 @@ export const RULES: readonly Rule[] = [
  */
 export const SCRIPT_EXECUTION: RuleHead = {
   id: 'script-execution',
+  // eslint-disable-next-line no-restricted-syntax -- severity id, not text
   severity: 'error',
+  // eslint-disable-next-line no-restricted-syntax -- editor section id, not text
   section: 'stats',
   advanced: true,
-  summary: (count) => `${count} scripts fail when they run`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.scriptExecution.summary, { count }),
 };
 
 /**
@@ -4121,10 +4305,12 @@ export const SCRIPT_EXECUTION: RuleHead = {
  */
 export const SCRIPT_UNKNOWN_NAME: RuleHead = {
   id: 'script-unknown-name',
+  // eslint-disable-next-line no-restricted-syntax -- severity id, not text
   severity: 'warning',
+  // eslint-disable-next-line no-restricted-syntax -- editor section id, not text
   section: 'stats',
   advanced: true,
-  summary: (count) => `${count} scripts write names the world doesn’t have`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.scriptUnknownName.summary, { count }),
 };
 
 /**
@@ -4134,9 +4320,11 @@ export const SCRIPT_UNKNOWN_NAME: RuleHead = {
  */
 export const WORLD_TOO_LARGE: RuleHead = {
   id: 'world-too-large',
+  // eslint-disable-next-line no-restricted-syntax -- severity id, not text
   severity: 'warning',
+  // eslint-disable-next-line no-restricted-syntax -- editor section id, not text
   section: 'media',
-  summary: () => 'The world is over the publish limit',
+  summary: () => i18n.t(($) => $.editor.bench.rules.worldTooLarge.summary),
 };
 
 /**
@@ -4146,9 +4334,11 @@ export const WORLD_TOO_LARGE: RuleHead = {
  */
 export const SOURCE_NOT_FOUND: RuleHead = {
   id: 'source-not-found',
+  // eslint-disable-next-line no-restricted-syntax -- severity id, not text
   severity: 'error',
+  // eslint-disable-next-line no-restricted-syntax -- editor section id, not text
   section: 'entities',
-  summary: (count) => `${count} linked copies follow a source the author removed`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.sourceNotFound.summary, { count }),
 };
 
 /**
@@ -4158,9 +4348,11 @@ export const SOURCE_NOT_FOUND: RuleHead = {
  */
 export const SOURCE_UNAVAILABLE: RuleHead = {
   id: 'source-unavailable',
+  // eslint-disable-next-line no-restricted-syntax -- severity id, not text
   severity: 'warning',
+  // eslint-disable-next-line no-restricted-syntax -- editor section id, not text
   section: 'entities',
-  summary: (count) => `Formamorph couldn’t check the sources of ${count} linked copies`,
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.sourceUnavailable.summary, { count }),
 };
 
 /** Everything that can put a row in the Issues list — the live rules plus the on-demand checks. */

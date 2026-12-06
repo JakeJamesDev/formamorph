@@ -9,6 +9,7 @@ import { readStorageJson, writeStorageJson } from '@/lib/keyedStorage';
 
 export type BenchPlacement = 'embedded' | 'docked';
 
+// eslint-disable-next-line no-restricted-syntax -- storage key, not text
 const STORAGE_KEY = 'FORMAMORPH_benchPlacement';
 
 /** The stored placement. Embedded by default: the Bench gets real width without costing a third column. */

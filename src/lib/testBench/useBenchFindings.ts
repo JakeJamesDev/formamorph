@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { groupFindings, isAdvancedRule, type Finding, type FindingGroup } from './rules';
 import {
   EMPTY_BENCH_STATE,
@@ -6,6 +7,7 @@ import {
   readBenchState,
   withDismissed,
   withRestored,
+  withLanguage,
   withSeen,
   withSource,
   writeBenchState,
@@ -34,13 +36,18 @@ export interface BenchFindings {
  * `advanced` is the editor's own mode. Simple folds away the rows about fields it hides — off the badge, off
  * the list, and out of what closing the Bench marks seen, so one of them first read in Advanced is still new.
  * It defaults to Advanced, matching every surface outside the World Editor's mode switch.
+ *
+ * `wordedIn` is the UI Language every one of `findings` is worded in, or null while some are not yet. Once it
+ * differs from the record's, the record re-baselines in it, so a language switch marks nothing new.
  */
 export function useBenchFindings(
   worldId: string | null | undefined,
   sourceVersion: string | undefined,
   findings: Finding[],
   advanced = true,
+  wordedIn: string | null = null,
 ): BenchFindings {
+  const { i18n: { language } } = useTranslation();
   // Read on the first render rather than in the effect: the badge is on screen before an effect runs, and an
   // empty record would paint every known finding as new for that frame — the one thing the badge must not do.
   const [state, setState] = useState<BenchWorldState>(
@@ -62,7 +69,11 @@ export function useBenchFindings(
     setState(next);
   }, [worldId, state]);
 
-  const { live, dismissed } = useMemo(() => partitionFindings(findings, state), [findings, state]);
+  useEffect(() => {
+    if (wordedIn) apply(withLanguage(state, findings, wordedIn));
+  }, [wordedIn, findings, state, apply]);
+
+  const { live, dismissed } = useMemo(() => partitionFindings(findings, state, language), [findings, state, language]);
   const shown = useMemo(
     () => (advanced ? live : live.filter((f) => !isAdvancedRule(f.ruleId))),
     [live, advanced],

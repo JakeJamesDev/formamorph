@@ -7,6 +7,7 @@
  * world's own record, which is also what the main menu gates a new game and a publish on.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import WorldStorageService from '@/services/WorldStorageService';
 import { runSourceCheck, type SourceCheckPorts } from '@/lib/sourceCheckRun';
 import { readSourceCheck, writeSourceCheck, type SourceCheckRecord } from '@/lib/sourceCheckStore';
@@ -65,7 +66,10 @@ export function useSourceChecks(
     [world, record.required],
   );
   const missing = useMemo(() => missingSources(copies, record.results), [copies, record.results]);
-  const findings = useMemo(() => checkMissingSources(copies, record.results), [copies, record.results]);
+  // Worded in the UI Language, so a switch rewords them.
+  const { i18n: { language } } = useTranslation();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- language rewords the findings
+  const findings = useMemo(() => checkMissingSources(copies, record.results), [copies, record.results, language]);
 
   const run = useCallback(() => {
     const ticket = ++newest.current;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { asBenchTab, BENCH_TABS, BUILT_BENCH_TABS } from './benchTabs';
+import { asBenchTab, BENCH_TABS, benchTabLabel, BUILT_BENCH_TABS } from './benchTabs';
 
 describe('bench tab routing', () => {
   it('accepts every instrument in the strip', () => {
@@ -20,6 +20,11 @@ describe('bench tab routing', () => {
     expect(shown('aiContext')).toBe(true);
     expect(shown('issues')).toBe(true);
     expect(shown('opening')).toBe(false);
+  });
+
+  // The fixed English label feeds the surface labels and the help prompt; the catalog name is what the strip shows.
+  it.each(BENCH_TABS.map((tab) => [tab.value, tab.label] as const))('%s reads its fixed label in English', (value, label) => {
+    expect(benchTabLabel(value)).toBe(label);
   });
 
   it('lists the built instruments as a subset of the strip', () => {

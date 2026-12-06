@@ -6,6 +6,8 @@
  * part play has no reason to compute: why an entry that *didn't* fire didn't, phrased as something an
  * author can act on.
  */
+import { formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
 import { allPlaceholders } from '@/lib/placeholderHomes';
 import {
   buildDictionaryContext, explainActivation, historyForEntry, invalidRegexKeys, matchHits, matchRuleOf,
@@ -141,9 +143,11 @@ export interface SemanticSummary {
 }
 
 /** The region label the scene text is scanned under — the coordinate space the highlights live in. */
+// eslint-disable-next-line no-restricted-syntax -- region id, not text
 const SCENE_REGION = 'scene';
 
 /** The region prefix a history message is scanned under; the suffix is its index, oldest first. */
+// eslint-disable-next-line no-restricted-syntax -- region id prefix, not text
 const HISTORY_REGION_PREFIX = 'history:';
 
 /** What separates one pasted message from the next. A blank line cannot do it: narration is several
@@ -158,12 +162,13 @@ export function splitHistory(text: string): string[] {
 
 /** `messages` as the history box holds them, ready to paste back in. */
 export function joinHistory(messages: string[]): string {
+  // eslint-disable-next-line i18next/no-literal-string -- newline escapes around a rule line, not text
   return messages.join(`\n\n${HISTORY_SEPARATOR}\n\n`);
 }
 
 /** An entry as the dictionary list labels it. */
 const entryLabel = (entry: DictionaryEntry, placeholders: TriggerWorld['placeholders'], pins: Pins): string =>
-  resolveLensText(entry.name, placeholders, pins) || parseKeywords(entry)[0] || 'Untitled entry';
+  resolveLensText(entry.name, placeholders, pins) || parseKeywords(entry)[0] || i18n.t(($) => $.editor.bench.triggers.untitledEntry);
 
 /** An entity with its authored chips resolved, so matching runs against the words that will be on the page.
  *  An unpinned multi-value Wildcard resolves to a summary rather than a value and so matches nothing — which
@@ -307,7 +312,7 @@ export function buildTriggerReport(
 
   const scene: ScanSource[] = sceneText ? [{ region: SCENE_REGION, text: sceneText }] : [];
   const history: ScanSource[] = (opts.history ?? [])
-    .map((text, i) => ({ region: `history:${i}`, text }))
+    .map((text, i) => ({ region: `${HISTORY_REGION_PREFIX}${i}`, text }))
     .filter((s) => s.text);
 
   // The muted books are held back from the pass rather than filtered out of it: play never scans them, so
@@ -462,16 +467,12 @@ function buildSegments(text: string, entities: EntityMatch[], entries: TriggerEn
   return segments;
 }
 
-const quote = (text: string) => `“${text}”`;
-
 /** "1 message" / "3 messages" — the unit every history distance and scan depth is stated in. */
-export const messageCount = (count: number): string => `${count} ${count === 1 ? 'message' : 'messages'}`;
+export const messageCount = (count: number): string => i18n.t(($) => $.editor.bench.triggers.messageCount, { count });
 
 /** "a, b and c" — how a reason names the handful of keywords it is about. */
-const listKeywords = (keywords: string[]): string => {
-  const quoted = keywords.map(quote);
-  return quoted.length <= 1 ? (quoted[0] ?? '') : `${quoted.slice(0, -1).join(', ')} and ${quoted[quoted.length - 1]}`;
-};
+const listKeywords = (keywords: string[]): string =>
+  formatList(keywords.map((text) => i18n.t(($) => $.editor.bench.quoted, { text })), 'conjunction');
 
 /**
  * The near-miss as a sentence the author can act on. These strings are the feature — an entry that didn't
@@ -481,34 +482,35 @@ export function describeNearMiss(entry: TriggerEntry): string {
   const keys = listKeywords(entry.nearMissKeywords);
   switch (entry.nearMiss) {
     case 'book-disabled':
-      return `The ${quote(entry.bookName)} book is off, so none of its entries are scanned.`;
+      return i18n.t(($) => $.editor.bench.triggers.nearMiss.bookDisabled, { book: entry.bookName });
     case 'entry-disabled':
-      return 'This entry is off.';
+      return i18n.t(($) => $.editor.bench.triggers.nearMiss.entryDisabled);
     case 'no-keywords':
-      return `This entry has no keywords and ${quote('Always Inject')} is off, so it never activates.`;
+      return i18n.t(($) => $.editor.bench.triggers.nearMiss.noKeywords);
     case 'invalid-regex':
-      return `${keys} isn’t valid regex, so it never matches.`;
+      return i18n.t(($) => $.editor.bench.triggers.nearMiss.invalidRegex, { keys });
     case 'secondary-excluded':
-      return `${keys} is present, and ${quote('Exclude')} activates this entry only when it’s absent.`;
+      return i18n.t(($) => $.editor.bench.triggers.nearMiss.secondaryExcluded, { keys });
     case 'secondary-absent':
       return entry.secondary?.requireAll
-        ? `A keyword matched, but ${quote('Require All')} needs every secondary keyword. Missing: ${keys}.`
-        : `A keyword matched, but no secondary keyword did. It needs one of ${keys}.`;
+        ? i18n.t(($) => $.editor.bench.triggers.nearMiss.secondaryMissingRequireAll, { keys })
+        : i18n.t(($) => $.editor.bench.triggers.nearMiss.secondaryMissing, { keys });
     case 'beyond-scan-depth': {
-      const depth = entry.scanDepth ?? 0;
-      const back = entry.nearMissDistance ? `${messageCount(entry.nearMissDistance)} back, ` : '';
-      return `${keys} matched ${back}further back than its scan depth of ${messageCount(depth)}.`;
+      const depth = messageCount(entry.scanDepth ?? 0);
+      return entry.nearMissDistance
+        ? i18n.t(($) => $.editor.bench.triggers.nearMiss.beyondScanDepthBy, { keys, back: messageCount(entry.nearMissDistance), depth })
+        : i18n.t(($) => $.editor.bench.triggers.nearMiss.beyondScanDepth, { keys, depth });
     }
     case 'whole-word-blocked':
       return entry.nearMissSample
-        ? `${keys} appears only inside ${quote(entry.nearMissSample)}, and ${quote('Whole Words')} is on.`
-        : `${keys} appears only inside a longer word, and ${quote('Whole Words')} is on.`;
+        ? i18n.t(($) => $.editor.bench.triggers.nearMiss.wholeWordInside, { keys, sample: entry.nearMissSample })
+        : i18n.t(($) => $.editor.bench.triggers.nearMiss.wholeWordLonger, { keys });
     case 'case-blocked':
       return entry.nearMissSample
-        ? `${keys} appears only as ${quote(entry.nearMissSample)}, and ${quote('Case-Sensitive')} is on.`
-        : `${keys} appears only in another case, and ${quote('Case-Sensitive')} is on.`;
+        ? i18n.t(($) => $.editor.bench.triggers.nearMiss.caseAs, { keys, sample: entry.nearMissSample })
+        : i18n.t(($) => $.editor.bench.triggers.nearMiss.caseOther, { keys });
     case 'no-match':
-      return 'The text has no keyword.';
+      return i18n.t(($) => $.editor.bench.triggers.nearMiss.noMatch);
     default:
       return '';
   }
@@ -519,12 +521,14 @@ export function describeNearMiss(entry: TriggerEntry): string {
  * `historyCount` is how many messages were offered, so the newest reads as one back.
  */
 export function describeRegion(region: string, historyCount = 0): string {
-  if (region === SCENE_REGION) return 'Scene';
+  if (region === SCENE_REGION) return i18n.t(($) => $.editor.bench.triggers.region.scene);
   if (isHistoryRegion(region)) {
     const back = historyDistance(region, historyCount);
-    return back > 0 ? `History, ${messageCount(back)} back` : 'History';
+    return back > 0
+      ? i18n.t(($) => $.editor.bench.triggers.region.historyBack, { back: messageCount(back) })
+      : i18n.t(($) => $.editor.bench.triggers.region.history);
   }
-  if (region.startsWith('recursion:')) return 'Another entry';
+  if (region.startsWith('recursion:')) return i18n.t(($) => $.editor.bench.triggers.region.anotherEntry);
   return region;
 }
 
@@ -537,15 +541,15 @@ export function describeHitOrigin(entry: TriggerEntry, hit: MatchHit, historyCou
   if (!isHistoryRegion(hit.region)) return where;
   const depth = entry.scanDepth;
   return depth == null
-    ? `${where} · no scan depth, so every history message is scanned`
-    : `${where} · inside its scan depth of ${messageCount(depth)}`;
+    ? i18n.t(($) => $.editor.bench.triggers.origin.noScanDepth, { where })
+    : i18n.t(($) => $.editor.bench.triggers.origin.insideScanDepth, { where, depth: messageCount(depth) });
 }
 
 /** Why a firing happened, as its badge reads. */
 export const REASON_LABEL: Record<ActivationReason, string> = {
-  constant: 'Always Inject',
-  keyword: 'Keyword',
-  recursive: 'Recursive',
-  semantic: 'Semantic',
+  get constant() { return i18n.t(($) => $.editor.bench.triggers.reason.constant); },
+  get keyword() { return i18n.t(($) => $.editor.bench.triggers.reason.keyword); },
+  get recursive() { return i18n.t(($) => $.editor.bench.triggers.reason.recursive); },
+  get semantic() { return i18n.t(($) => $.editor.bench.triggers.reason.semantic); },
   none: '',
 };

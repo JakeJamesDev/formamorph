@@ -16,6 +16,7 @@
  */
 import { defaultNarrationUserPrompt, defaultSystemPrompt } from '@/components/game/GamePrompts';
 import { copyLookup, readerFor, type CopyLookup } from '@/lib/blueprints';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { ownerPins, ownerPriming } from '@/lib/ownedTraitsInPlay';
 import { resolveOwners } from '@/lib/owners';
 import { setupStatsOf } from '@/lib/setupGateStats';
@@ -532,7 +533,7 @@ export function buildOpening(
     actionVec: null,
     semanticLore: false,
     embedVectors: new Map(),
-    language: 'English',
+    language: fixedEnglish('English'),
     paragraphLimit: 'auto',
     maxTokens: DEFAULT_MAX_TOKENS,
     markdownOutput: true,

@@ -10,8 +10,10 @@ import { EMPTY_LENS, type LensState } from './lens';
 import { readOpeningKey, type OpeningKey } from '@/lib/drawnOpening';
 import type { WorldOptionValues } from '@/types';
 
+// eslint-disable-next-line i18next/no-literal-string -- storage key, not text
 const store = createKeyedRecordStore('session', 'FORMAMORPH_benchLens');
 // Its own record: Test Code reads it while the Bench, which owns the lens record, may never have opened.
+// eslint-disable-next-line i18next/no-literal-string -- storage key, not text
 const openingStore = createKeyedRecordStore('session', 'FORMAMORPH_benchOpening');
 
 const asId = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);

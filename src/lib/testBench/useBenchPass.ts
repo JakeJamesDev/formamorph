@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { formatLocale } from '@/i18n/formatLocale';
 import { createWorkerClient } from '@/lib/createWorkerClient';
 import { useMountedRef } from '@/lib/useMountedRef';
@@ -13,7 +14,7 @@ export const PASS_DEBOUNCE_MS = 400;
 
 /** Runs the pass in the Bench worker; in-thread where no worker exists or the worker failed. */
 interface BenchRunner {
-  run(world: RuleWorld): Promise<BenchPassResult>;
+  run(world: RuleWorld, uiLanguage: string): Promise<BenchPassResult>;
   terminate(): void;
 }
 
@@ -32,10 +33,10 @@ function createBenchRunner(): BenchRunner {
   // The worker's last findings. Every reply arrives in order, so a reply without findings means these.
   let last: Pick<BenchPassResult, 'findings' | 'keys'> = { findings: [], keys: [] };
   return {
-    async run(world) {
+    async run(world, uiLanguage) {
       if (failed) return runLocal(world);
       try {
-        const reply = await client.run({ patch: patcher.patch(world), formatLocale: formatLocale() }) as BenchReply;
+        const reply = await client.run({ patch: patcher.patch(world), formatLocale: formatLocale(), uiLanguage }) as BenchReply;
         if (reply.findings && reply.keys) {
           reply.findings.forEach((finding, i) => rememberFindingKeys(finding, reply.keys![i]));
           last = { findings: reply.findings, keys: reply.keys };
@@ -58,16 +59,20 @@ export interface BenchCheck {
   findings: Finding[] | null;
   /** The world's publish size in bytes, null until the first pass finishes. */
   bytes: number | null;
+  /** The UI Language the findings are worded in, null until the first pass finishes. */
+  language: string | null;
 }
 
 /**
  * The rule findings and publish size for `world`, worked out off the main thread. The first pass starts at
  * mount; later ones wait until the world has been still for `delayMs`, and the last answer stays in place
  * while one is pending. Pass a value whose identity changes only when the world data does — the editor's
- * memoized payload — because that identity is what schedules the pass.
+ * memoized payload — because that identity is what schedules the pass. A UI Language change schedules one too,
+ * since the findings are worded in it.
  */
 export function useBenchPass(world: RuleWorld, delayMs = PASS_DEBOUNCE_MS): BenchCheck {
-  const [result, setResult] = useState<BenchCheck>({ findings: null, bytes: null });
+  const { i18n: { language } } = useTranslation();
+  const [result, setResult] = useState<BenchCheck>({ findings: null, bytes: null, language: null });
   const mounted = useMountedRef();
   const runner = useRef<BenchRunner | null>(null);
   // Only the newest pass may apply; a slow one for an older world must not overwrite it.
@@ -84,15 +89,15 @@ export function useBenchPass(world: RuleWorld, delayMs = PASS_DEBOUNCE_MS): Benc
     const run = () => {
       ran.current = true;
       const ticket = ++newest.current;
-      runner.current?.run(world).then(
-        ({ findings, bytes }) => { if (mounted.current && ticket === newest.current) setResult({ findings, bytes }); },
+      runner.current?.run(world, language).then(
+        ({ findings, bytes }) => { if (mounted.current && ticket === newest.current) setResult({ findings, bytes, language }); },
         // A pass that breaks reaches the editor's error boundary, as a rule throwing in render would.
         (error: unknown) => { if (mounted.current) setResult(() => { throw error; }); },
       );
     };
     const timer = setTimeout(run, ran.current ? delayMs : 0);
     return () => clearTimeout(timer);
-  }, [world, delayMs, mounted]);
+  }, [world, delayMs, mounted, language]);
 
   return result;
 }

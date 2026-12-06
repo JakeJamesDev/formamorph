@@ -3,6 +3,7 @@
  * each location picture that links it. Out of band because sizes come from decoding the images. The rules
  * module owns the row this raises ({@link MASK_ASPECT_MISMATCH}).
  */
+import { i18n } from '@/i18n/instance';
 import { layeredCanvas, type ImageSize } from '@/lib/layeredImages';
 import { galleryLink } from '@/lib/entityImages';
 import { maskEntry } from '@/lib/weatherMask';
@@ -39,7 +40,15 @@ function pairsOf(world: RuleWorld): Pair[] {
 /** The `data` of every Mask and picture a checked slot holds, for the caller to decode. */
 export const maskAspectSources = (world: RuleWorld): string[] => pairsOf(world).flatMap((p) => [p.mask, p.picture]);
 
-const dims = ({ width, height }: ImageSize) => `${width}×${height}`;
+const dims = ({ width, height }: ImageSize) => i18n.t(($) => $.editor.bench.dimensions, { width, height });
+
+/** The finding's sentence, with a whole sentence for each name the author left blank. */
+function mismatchText(location: string, maskName: string, values: { image: number; mask: string; picture: string }): string {
+  if (location && maskName) return i18n.t(($) => $.editor.bench.maskAspects.mismatch, { ...values, location, maskName });
+  if (location) return i18n.t(($) => $.editor.bench.maskAspects.mismatchMaskUnnamed, { ...values, location });
+  if (maskName) return i18n.t(($) => $.editor.bench.maskAspects.mismatchLocationUnnamed, { ...values, maskName });
+  return i18n.t(($) => $.editor.bench.maskAspects.mismatchBothUnnamed, values);
+}
 
 /** One finding per slot whose Mask shape differs from its picture. `sizeOf` reads a decoded size by image data. */
 export function checkMaskAspects(world: RuleWorld, sizeOf: (data: string) => ImageSize | undefined): Finding[] {
@@ -49,11 +58,10 @@ export function checkMaskAspects(world: RuleWorld, sizeOf: (data: string) => Ima
     if (!m || !p || !m.width || !m.height || !p.width || !p.height) return [];
     const ratio = m.width / m.height / (p.width / p.height);
     if (Math.abs(ratio - 1) <= MASK_ASPECT_TOLERANCE) return [];
-    const where = location.name || 'Unnamed';
     return [finding(
       MASK_ASPECT_MISMATCH,
-      `“${where}”, image ${slot + 1}: the Weather Mask “${maskName || 'Unnamed'}” is ${dims(m)}, but the picture is ${dims(p)}, so the mask stretches`,
-      [{ id: location.id, name: where, section: 'locations' }],
+      mismatchText(location.name, maskName, { image: slot + 1, mask: dims(m), picture: dims(p) }),
+      [{ id: location.id, name: location.name || i18n.t(($) => $.editor.bench.unnamed), section: 'locations' }],
     )];
   });
 }

@@ -6,6 +6,8 @@
  * compute: a score for the entries that did *not* activate, and the difference between "too far" and "close
  * enough, but the cap was already full".
  */
+import { formatNumber } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
 import { cosineSimilarity } from '@/lib/memoryRelevance';
 import { describePlaceholders } from '@/lib/placeholders';
 import {
@@ -106,22 +108,22 @@ export function traceSemantic(
 }
 
 /** Similarity as the row prints it — two places, enough to separate neighbors without implying precision. */
-const score2 = (value: number) => value.toFixed(2);
+const score2 = (value: number) => formatNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /**
  * One entry's semantic verdict as a sentence. Every scored state states the score against the threshold it
  * was judged by: a bare "fired" or "didn't" is exactly the claim an author cannot act on.
  */
 export function describeSemantic(semantic: EntrySemantic, threshold: number, cap: number): string {
-  if (semantic.score === undefined) return 'Not embedded yet, so it can’t activate on meaning.';
-  const against = `${score2(semantic.score)} vs the ${score2(threshold)} threshold`;
+  if (semantic.score === undefined) return i18n.t(($) => $.editor.bench.semantic.notEmbedded);
+  const values = { score: score2(semantic.score), threshold: score2(threshold) };
   switch (semantic.state) {
     case 'activates':
-      return `${against}, close enough to activate on meaning.`;
+      return i18n.t(($) => $.editor.bench.semantic.activates, values);
     case 'capped':
-      return `${against}, but only the closest ${cap} activate.`;
+      return i18n.t(($) => $.editor.bench.semantic.capped, { ...values, count: cap });
     case 'below':
-      return `${against}, too far to activate on meaning.`;
+      return i18n.t(($) => $.editor.bench.semantic.below, values);
     default:
       return '';
   }

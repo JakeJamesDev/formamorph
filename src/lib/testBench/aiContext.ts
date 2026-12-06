@@ -11,6 +11,7 @@
  *
  * Pure and world-shaped: no React, no storage, no world mutation.
  */
+import { i18n } from '@/i18n/instance';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues, knownPulledIds } from '@/lib/chipValues/chipValues';
 import type { CopyLookup } from '@/lib/blueprints';
@@ -117,24 +118,46 @@ export const EMPTY_AI_CONTEXT: AiContextData = {
 // only ever placed name-only in the now-line, and `destinations` belongs to the location router — both are
 // listed in their family's shape so the panel reads as one set. The Dictionary block joins both lore
 // positions under one row, Background first, so it shows every entry a turn could inject.
-const BLOCK_TOKENS: Record<ContextBlockId, { label: string; token: string; parts?: string[] }> = {
-  world: { label: 'World Description', token: '<WORLD DESCRIPTION>' },
-  persona: { label: 'Persona', token: '<PERSONA|norange.nodescription.markdown>' },
-  stats: { label: 'Stats', token: '<STATS DESCRIPTION|descriptions.markdown>' },
-  traits: { label: 'Traits', token: '<TRAITS DESCRIPTION|markdown>' },
-  location: { label: 'Location', token: '<LOCATION|markdown>' },
-  sublocations: { label: 'Sub-Locations', token: '<LOCATION|sublocations.summary.markdown>' },
-  parent: { label: 'Parent Location', token: '<LOCATION|parent.summary.markdown>' },
-  reachable: { label: 'Reachable Locations', token: '<LOCATION|reachable.summary.markdown>' },
-  destinations: { label: 'Destinations', token: '<LOCATION|destinations.summary.markdown>' },
-  entities: { label: 'Entities Here', token: '<ENTITIES|norange.nodescription.markdown>' },
-  subEntities: { label: 'Entities in Sub-Locations', token: '<ENTITIES|sublocations.markdown>' },
-  reachableEntities: { label: 'Entities Reachable', token: '<ENTITIES|reachable.summary.markdown>' },
-  knownEntities: { label: 'Entities Known Here', token: '<ENTITIES|known.summary.markdown>' },
-  dictionary: { label: 'Dictionary', token: '<DICTIONARY>', parts: ['<DICTIONARY|before>', '<DICTIONARY>'] },
+/* eslint-disable no-restricted-syntax -- prompt variable tokens, not text */
+const BLOCK_TOKENS: Record<ContextBlockId, { token: string; parts?: string[] }> = {
+  world: { token: '<WORLD DESCRIPTION>' },
+  persona: { token: '<PERSONA|norange.nodescription.markdown>' },
+  stats: { token: '<STATS DESCRIPTION|descriptions.markdown>' },
+  traits: { token: '<TRAITS DESCRIPTION|markdown>' },
+  location: { token: '<LOCATION|markdown>' },
+  sublocations: { token: '<LOCATION|sublocations.summary.markdown>' },
+  parent: { token: '<LOCATION|parent.summary.markdown>' },
+  reachable: { token: '<LOCATION|reachable.summary.markdown>' },
+  destinations: { token: '<LOCATION|destinations.summary.markdown>' },
+  entities: { token: '<ENTITIES|norange.nodescription.markdown>' },
+  subEntities: { token: '<ENTITIES|sublocations.markdown>' },
+  reachableEntities: { token: '<ENTITIES|reachable.summary.markdown>' },
+  knownEntities: { token: '<ENTITIES|known.summary.markdown>' },
+  dictionary: { token: '<DICTIONARY>', parts: ['<DICTIONARY|before>', '<DICTIONARY>'] },
 };
 
 const STATS_TOKEN = '<STATS DESCRIPTION>';
+/* eslint-enable no-restricted-syntax */
+
+/** A block's name, as the panel's row heads it. */
+function blockLabel(id: ContextBlockId): string {
+  switch (id) {
+    case 'world': return i18n.t(($) => $.editor.bench.aiContext.blocks.world);
+    case 'persona': return i18n.t(($) => $.editor.bench.aiContext.blocks.persona);
+    case 'stats': return i18n.t(($) => $.editor.bench.aiContext.blocks.stats);
+    case 'traits': return i18n.t(($) => $.editor.bench.aiContext.blocks.traits);
+    case 'location': return i18n.t(($) => $.editor.bench.aiContext.blocks.location);
+    case 'sublocations': return i18n.t(($) => $.editor.bench.aiContext.blocks.sublocations);
+    case 'parent': return i18n.t(($) => $.editor.bench.aiContext.blocks.parent);
+    case 'reachable': return i18n.t(($) => $.editor.bench.aiContext.blocks.reachable);
+    case 'destinations': return i18n.t(($) => $.editor.bench.aiContext.blocks.destinations);
+    case 'entities': return i18n.t(($) => $.editor.bench.aiContext.blocks.entities);
+    case 'subEntities': return i18n.t(($) => $.editor.bench.aiContext.blocks.subEntities);
+    case 'reachableEntities': return i18n.t(($) => $.editor.bench.aiContext.blocks.reachableEntities);
+    case 'knownEntities': return i18n.t(($) => $.editor.bench.aiContext.blocks.knownEntities);
+    case 'dictionary': return i18n.t(($) => $.editor.bench.aiContext.blocks.dictionary);
+  }
+}
 
 /** Whether a scoped chip's token asks for summaries — what decides each roster row's delivery. */
 const prefersSummary = (id: ContextBlockId): boolean => scopedChipOpts(BLOCK_TOKENS[id].token).preferSummary === true;
@@ -165,6 +188,7 @@ export function statsChipIn(template: string): string | undefined {
 }
 
 /** The chip `template` places for block `id`, with its affixes and Header kept. `position` picks the Dictionary part. */
+// eslint-disable-next-line no-restricted-syntax -- lore position id, not text
 export function blockChipPlacedIn(template: string, id: ContextBlockId, position: 'before' | 'after' = 'after'): string | undefined {
   const { token, parts } = BLOCK_TOKENS[id];
   const want = splitToken(parts ? parts[position === 'before' ? 0 : 1] : token)?.key;
@@ -180,12 +204,22 @@ export function buildStatBlock(world: AiContextWorld, lens: BenchLens, token: st
 }
 
 /** The scopes' rosters, each paired with the entity block that renders it. */
-const ROSTERS: { scope: RosterScope; label: string; block: ContextBlockId }[] = [
-  { scope: 'here', label: 'Here', block: 'entities' },
-  { scope: 'sublocations', label: 'In Sub-Locations', block: 'subEntities' },
-  { scope: 'reachable', label: 'In Reachable Locations', block: 'reachableEntities' },
-  { scope: 'known', label: 'Known Here', block: 'knownEntities' },
+const rosterScopes: { scope: RosterScope; block: ContextBlockId }[] = [
+  { scope: 'here', block: 'entities' },
+  { scope: 'sublocations', block: 'subEntities' },
+  { scope: 'reachable', block: 'reachableEntities' },
+  { scope: 'known', block: 'knownEntities' },
 ];
+
+/** A roster's name, as its group heads it. */
+function rosterLabel(scope: RosterScope): string {
+  switch (scope) {
+    case 'here': return i18n.t(($) => $.editor.bench.aiContext.rosters.here);
+    case 'sublocations': return i18n.t(($) => $.editor.bench.aiContext.rosters.sublocations);
+    case 'reachable': return i18n.t(($) => $.editor.bench.aiContext.rosters.reachable);
+    case 'known': return i18n.t(($) => $.editor.bench.aiContext.rosters.known);
+  }
+}
 
 /** The traits active under this lens, as the shared fresh-game substitution computes them. */
 const activeTraitIds = (world: AiContextWorld, lens: BenchLens): string[] =>
@@ -265,13 +299,13 @@ export function buildAiContext(world: AiContextWorld, lens: BenchLens): AiContex
     const empty = text.trim() === '' || text.trim() === NONE_PLACEHOLDER;
     return {
       id,
-      label: BLOCK_TOKENS[id].label,
+      label: blockLabel(id),
       token: BLOCK_TOKENS[id].token,
       text,
       tokens: empty ? 0 : estimateTokens(text.length),
       empty,
       note: id === 'dictionary' && !empty
-        ? `Lists every enabled entry (${scene.lore.length}), because no scene text is here to match keywords`
+        ? i18n.t(($) => $.editor.bench.aiContext.dictionaryAllEntries, { entries: scene.lore.length })
         : undefined,
     };
   });
@@ -298,8 +332,9 @@ export function buildAiContext(world: AiContextWorld, lens: BenchLens): AiContex
       route: entry.route.length ? entry.route.map((place) => resolve(place.name)) : undefined,
       via: entry.via,
     })),
-    rosters: ROSTERS.map((scope) => ({
+    rosters: rosterScopes.map((scope) => ({
       ...scope,
+      label: rosterLabel(scope.scope),
       prefersSummary: prefersSummary(scope.block),
       entities: roster(scopeIds[scope.scope], prefersSummary(scope.block)),
     })),

@@ -7,6 +7,7 @@
  *
  * Pure and world-shaped: nothing here reads storage or React, and nothing writes the world.
  */
+import { i18n } from '@/i18n/instance';
 import { customPersonaEntity } from '@/lib/blueprints';
 import { personaStartLocation, preselectPersona, startingPersona, worldStartPersona } from '@/lib/personaPick';
 import { describePlaceholders } from '@/lib/placeholders';
@@ -220,15 +221,15 @@ export function lensPersonaOptions(world: LensWorld): LensOption[] {
   const letters = worldPlacementLetters(world);
   return lensOffer(world).world.map((e) => ({
     id: e.id,
-    name: labelPlaceholders(e.name, placeholders, { letters }) || 'Unnamed',
+    name: labelPlaceholders(e.name, placeholders, { letters }) || i18n.t(($) => $.editor.bench.unnamed),
   }));
 }
 
 /** What the None row reads as: the Custom Persona entity standing in its place, else None. */
 export function lensNoneLabel(world: LensWorld): string {
   const offer = lensOffer(world);
-  if (!offer.custom) return 'None';
-  return labelPlaceholders(offer.custom.name, allPlaceholders(world), { letters: worldPlacementLetters(world) }) || 'Unnamed';
+  if (!offer.custom) return i18n.t(($) => $.editor.bench.lens.none);
+  return labelPlaceholders(offer.custom.name, allPlaceholders(world), { letters: worldPlacementLetters(world) }) || i18n.t(($) => $.editor.bench.unnamed);
 }
 
 /** Everywhere the author can stand, in authored order, named as the editor's own list names it. */
@@ -237,7 +238,7 @@ export function lensLocationOptions(world: LensWorld): LensOption[] {
   const letters = worldPlacementLetters(world);
   return (world.locations ?? []).map((l) => ({
     id: l.id,
-    name: labelPlaceholders(l.name, placeholders, { letters }) || 'Untitled location',
+    name: labelPlaceholders(l.name, placeholders, { letters }) || i18n.t(($) => $.editor.bench.lens.untitledLocation),
   }));
 }
 
@@ -430,12 +431,10 @@ export function lensStatOverrides(world: LensWorld, lens: BenchLens): StatOverri
     .map((s) => ({ stat: s.name || s.id, enabled: lens.statEnabled[s.id] }));
 }
 
-const quote = (text: string) => `“${text}”`;
-
 /** A broken pin as the sentence under the selector reads. Names the value it claims to force, since
  *  "broken" alone sends the author looking for which end of the pin moved. */
 export function describeBrokenPin(pin: BrokenPin): string {
-  return `${quote(pin.source)} pins a placeholder that doesn’t exist, so ${quote(pin.shown)} is never applied.`;
+  return i18n.t(($) => $.editor.bench.lens.brokenPin, { source: pin.source, shown: pin.shown });
 }
 
 /**

@@ -3,6 +3,7 @@
  * against its canvas. Out of band because sizes come from decoding the images, which the synchronous pass
  * can't do. The rules module owns the row this raises ({@link LAYERED_SIZE_MISMATCH}).
  */
+import { i18n } from '@/i18n/instance';
 import { layeredSizeMismatches, type ImageSize } from '@/lib/layeredImages';
 import { mediaEntry } from '@/lib/mediaList';
 import type { LayeredMediaEntry, MediaList } from '@/types';
@@ -15,7 +16,7 @@ export function layeredVariantSources(media: MediaList | undefined): string[] {
     .flatMap((rig) => rig.layers.flatMap((l) => l.variants.flatMap((v) => mediaEntry(media, v.mediaId, 'image')?.data ?? [])));
 }
 
-const dims = ({ width, height }: ImageSize) => `${width}×${height}`;
+const dims = ({ width, height }: ImageSize) => i18n.t(($) => $.editor.bench.dimensions, { width, height });
 
 /** One finding per Variant whose size differs from its Layered Image's canvas. `sizeOf` reads a decoded size by image data. */
 export function checkLayeredSizes(world: RuleWorld, sizeOf: (data: string) => ImageSize | undefined): Finding[] {
@@ -27,9 +28,13 @@ export function checkLayeredSizes(world: RuleWorld, sizeOf: (data: string) => Im
       return data ? sizeOf(data) : undefined;
     }).map((m) => {
       const layer = rig.layers.find((l) => l.id === m.layerId)!;
+      const name = media?.[m.mediaId]?.name;
+      const values = { layer: layerRef(rig, layer), size: dims(m.size), canvas: dims(m.canvas) };
       return finding(
         LAYERED_SIZE_MISMATCH,
-        `${layerRef(rig, layer)}, “${media?.[m.mediaId]?.name || 'Unnamed'}” is ${dims(m.size)}, but the canvas is ${dims(m.canvas)}, so it draws stretched`,
+        name
+          ? i18n.t(($) => $.editor.bench.layeredSizes.mismatch, { ...values, name })
+          : i18n.t(($) => $.editor.bench.layeredSizes.mismatchUnnamed, values),
         [rigItem(rig)],
       );
     }));

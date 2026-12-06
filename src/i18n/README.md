@@ -50,7 +50,7 @@ Each area of the Catalog Move writes into one namespace:
 | `src/managers/` | 14, 15 | `editor` |
 | `src/components/prompt/`, `src/lib/chipValues/` | 16 | `game`; `editor` for `PlaceholderField` and `PlaceholderPaletteBar` |
 | Formaquestion, the authoring tours, `src/lib/docs/` | 17 | `help` |
-| `src/lib/testBench/` | 18 | `editor` |
+| `src/lib/testBench/` | 18 | `editor`; `game` for `openingPick.ts`, which the code area and the Library also read |
 | `src/lib/` | 19, 20, 21 | `game`; `shared` for a file the account site imports (`hostedAi/unconfirmedCopy`) |
 | `src/services/`, `src/contexts/`, `src/hooks/`, the entry files | 22 | `game` |
 | `site/` | 23 | `site` |
@@ -189,6 +189,11 @@ Some sentences are built from parts in code. Each part becomes a whole sentence:
 | A clause shared by several reasons (`${stays}, because …`) | One whole sentence per pair, under one group per clause (`worldStatTree.ownerStat.readBy`), never the clause passed into the reason as a tag |
 | An undo-history label (`step(\`Add Weather Mask: ${subject}\`)`) | One whole key per label, read with `i18n.t` at the call: `"Add Weather Mask: {{subject}}"`. The label keeps the language of the moment it was made. A label per kind goes through a switch (`mediaPicker.entryKinds.<kind>.renameStep`). |
 | An error message a toast shows (`toastError(new Error('…'))`) | The message reads a key, though the guard passes it as a thrown error (`weatherMaskEditor.pictureDidNotLoad`) |
+| A phrase that several sentences splice in (`only ${PLACES} take blueprint chips`) | Each sentence holds the phrase as written (`bench.rules.blueprintRefusedField.chip`, `.pin`) |
+| A noun phrase that code builds once and many sentences name (`“Mira” (Before AI) on “Hand”`, `“Group” on “Mira”`) | Its own key, passed as a value (`bench.rules.scriptRef.*`, `bench.rules.traitGroup.groupOn`). A fallback inside it gets its own key (`unnamedWorld`) |
+| Sentences joined with a mark that code adds (`[a, b].join('. ')`) | A key that wraps the two (`"{{text}}. {{next}}"`, `bench.scriptCheck.thenAlso`); join with a reduce |
+| A clause picked by kind inside one sentence (`${ref} ${FAILURE[kind]}, ${STAT_LEFT[kind]}`) | One whole sentence per combination, picked in a `switch` (`bench.scriptCheck.failure.<kind>.<left>`) |
+| A count headline shown only for two or more (`${count} aliases begin …`) | A plural key with both forms as written. `_one` is unreachable; it is not a copy fault |
 
 ### Bold text or a link inside a sentence
 
@@ -543,7 +548,7 @@ The **format locale** takes its words from the UI Language and its patterns from
 
 - 🌍 The device region comes from the desktop shell's `regionLocale`, else the device's first language tag.
 - 🔒 **Text a model, a save, a world file or the server reads keeps a fixed form.** Pass `FIXED_FORMAT_LOCALE` as the last argument. The equip refusal in `src/lib/inventory/settle.ts` is the example: a list builder that serves both the screen and such a reader takes a `locale` argument.
-- 👷 A worker sees neither the UI Language nor the desktop region. Send `formatLocale()` with each message and call `pinFormatLocale` in the worker, as the Test Bench worker does.
+- 👷 A worker sees neither the UI Language nor the desktop region. Send `formatLocale()` with each message and call `pinFormatLocale` in the worker, as the Test Bench worker does. For its text, see [Text in a worker](#text-in-a-worker).
 - 🔤 Sorting (`localeCompare`, `Intl.Collator`) is not a format. It keeps its own rules.
 - 🧪 Tests run with the device region `en-US`, set by the shared setup. A test that needs another region calls `setDeviceRegionForTests('de-DE')`; the setup sets `en-US` again after it.
 
@@ -600,7 +605,18 @@ export function settingsTabLabel(tab: SettingsTabId): string {
 - 🧪 A test pins that each catalog label equals its fixed copy in English (`settingsTabs.test.ts`), so the two cannot drift apart.
 - 🗂️ When renderers get the tabs from a function such as `entityPanelTabsFor(advanced)`, that function returns the catalog names: `withTabLabels(tabs, entityPanelTabLabel)` from `src/views/tabLabels.ts`. The renderers need no edit. A renderer that reads the constant itself passes it through `withTabLabels` (`EntityEditorModal`).
 
-> ⚠️ A worker has its own copy of every module, and nothing starts the instance there yet. Pass the text in from the page.
+### Text in a worker
+
+A worker has its own copy of every module, so the page's instance is not there. A worker whose code reads the catalog starts its own: [`workerStart.ts`](./workerStart.ts) starts it with English `shared`, `game` and `editor`, the Test Bench worker's namespaces.
+
+- 📨 The page sends `uiLanguage: i18n.language` with each message. The worker awaits `pinUiLanguage(uiLanguage)` before it answers, one message at a time, so no answer holds raw keys.
+- 🛟 A language with no catalog, or a chunk that fails to load, answers in English.
+- 🔁 The hook that sends the messages takes the language as an effect dependency, so a switch runs the work again in the new language (`useBenchPass`).
+- 🧾 Text the page builds from the same data follows the switch too: add the language to each memo that words it, with a reasoned `react-hooks/exhaustive-deps` disable (`useTestBench`).
+- 🏷️ A text that the page stores to compare later, such as the Bench's seen findings, stores the language with it. Under a new language a known item is not new; the first answer in that language re-baselines the record, and a known item that answer lacks waits on a `relearn` list until it next appears (`withLanguage` in `seenState.ts`).
+- 📏 Cost for the Test Bench worker: about 300 KB of bundle, 3 ms of start and 1 MB of heap.
+- 🧪 `benchWorker.language.test.ts` builds the worker and runs it with no document, in English, the test language and a language with no catalog.
+- A new worker that needs other namespaces gets its own start module with its own globs, and a row in `nonUiCatalogFiles.test.ts`.
 
 ### A reason a script reads and a log line the player reads
 

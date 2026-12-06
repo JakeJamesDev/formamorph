@@ -6,6 +6,7 @@
  * It re-derives what to convert from the world it is handed, so a run started before an edit converts what
  * that world held, and the caller decides whether that result is still current.
  */
+import { i18n } from '@/i18n/instance';
 import { galleryLinks } from '@/lib/entityImages';
 import { locationLinks, rewriteMediaImages } from '@/lib/mediaGallery';
 import { isEmbeddedImage } from '@/lib/mediaList';
@@ -119,18 +120,14 @@ export async function convertWorldImagesToWebp(world: RuleWorld): Promise<WebpFi
  *  with the images WebP simply wouldn't shrink — those two rows clear on different days. */
 const describeSkippedAnimated = (skipped: number): string => {
   if (skipped <= 0) return '';
-  return skipped === 1
-    ? 'Skipped 1 GIF, because converting it in this browser removes its animation.'
-    : `Skipped ${skipped} GIFs, because converting them in this browser removes their animation.`;
+  return i18n.t(($) => $.editor.bench.webpFix.skippedAnimated, { count: skipped });
 };
 
 /** Labels corrected to what the bytes say — its own line because the image is deliberately still not WebP,
  *  and a row that just vanished with no conversion deserves its explanation. */
 const describeRelabeled = (relabeled: number): string => {
   if (relabeled <= 0) return '';
-  return relabeled === 1
-    ? 'Corrected 1 image whose format label didn’t match its bytes.'
-    : `Corrected ${relabeled} images whose format labels didn’t match their bytes.`;
+  return i18n.t(($) => $.editor.bench.webpFix.relabeled, { count: relabeled });
 };
 
 /** What to tell the author a run did. Empty when it converted everything it looked at — the row clearing
@@ -140,6 +137,6 @@ export function describeWebpFixRun({ converted, kept, skippedAnimated, relabeled
     describeKeptImages(kept), describeSkippedAnimated(skippedAnimated), describeRelabeled(relabeled),
   ].filter(Boolean);
   if (reasons.length === 0) return '';
-  const done = converted === 1 ? 'Converted 1 image to WebP.' : `Converted ${converted} images to WebP.`;
+  const done = i18n.t(($) => $.editor.bench.webpFix.converted, { count: converted });
   return [...(converted > 0 ? [done] : []), ...reasons].join(' ');
 }

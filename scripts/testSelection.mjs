@@ -71,6 +71,7 @@ export const ALWAYS_RUN = {
 export const NEVER_SKIP = {
   'src/lib/entityMatch.workerBundle.test.ts': 'bundles src/lib/entityMatch.ts from a path',
   'src/lib/workerBundles.test.ts': 'bundles the worker entries from their paths',
+  'src/lib/testBench/benchWorker.language.test.ts': 'bundles src/lib/testBench/benchWorker.ts from a path',
 };
 
 /** Tests, and modules that tests import, that read from disk, but only what the module graph already covers. */

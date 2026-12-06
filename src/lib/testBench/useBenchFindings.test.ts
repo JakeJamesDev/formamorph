@@ -2,7 +2,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { Entity, WorldOverview } from '@/types';
+import { i18n } from '@/i18n/instance';
+import { TEST_LANGUAGE } from '@/test/testLanguage';
 import { runRules, type RuleWorld } from './rules';
+import { readBenchState } from './seenState';
 import { useBenchFindings } from './useBenchFindings';
 
 // Structurally sound and described, so only the authored alias defect fires.
@@ -222,5 +225,74 @@ describe('useBenchFindings dismissal', () => {
     const { result } = renderBench();
     act(() => result.current.dismissRule('alias-leading-article'));
     expect(result.current.newCount).toBe(0);
+  });
+
+  describe('a UI Language switch', () => {
+    // `wordedIn` stands in for the pass: the language every finding is worded in, or null while some are not.
+    const renderWorded = (findings: ReturnType<typeof runRules>, wordedIn: string | null) =>
+      renderHook(
+        ({ f, w }: { f: ReturnType<typeof runRules>; w: string | null }) => useBenchFindings('w1', undefined, f, true, w),
+        { initialProps: { f: findings, w: wordedIn } },
+      );
+
+    it('marks nothing new, before and after the pass answers in the new language', async () => {
+      const { result, rerender } = renderWorded(articled, 'en');
+      act(() => result.current.markAllSeen());
+      expect(result.current.newCount).toBe(0);
+
+      await act(() => i18n.changeLanguage(TEST_LANGUAGE));
+      const reworded = findingsFor(['the visitor']);
+      expect(reworded[0].message).not.toBe(articled[0].message);
+      rerender({ f: reworded, w: null });
+      expect(result.current.newCount).toBe(0);
+      rerender({ f: reworded, w: TEST_LANGUAGE });
+      expect(result.current.newCount).toBe(0);
+      expect(readBenchState('w1').language).toBe(TEST_LANGUAGE);
+    });
+
+    it('still raises a real wording change once the record is in the new language', async () => {
+      const { result, rerender } = renderWorded(articled, 'en');
+      act(() => result.current.markAllSeen());
+      await act(() => i18n.changeLanguage(TEST_LANGUAGE));
+      rerender({ f: findingsFor(['the visitor']), w: TEST_LANGUAGE });
+      expect(result.current.newCount).toBe(0);
+
+      rerender({ f: findingsFor(['the wanderer']), w: TEST_LANGUAGE });
+      expect(result.current.newCount).toBe(1);
+    });
+
+    it('keeps a finding the record never held new across the switch', async () => {
+      const { result, rerender } = renderWorded(articled, 'en');
+      act(() => result.current.markAllSeen());
+      await act(() => i18n.changeLanguage(TEST_LANGUAGE));
+      rerender({ f: findingsFor(['the visitor', 'a stranger']), w: TEST_LANGUAGE });
+      expect(result.current.groups[0].newCount).toBe(1);
+    });
+
+    it('keeps a known finding the switch did not see known when it comes back, and new once it really changes', async () => {
+      // Two entities, so each finding has its own identity.
+      const pair = (second: string) => runRules(world([
+        { id: 'e1', name: 'Maren', aliases: ['the visitor'] }, { id: 'e2', name: 'Tobb', aliases: [second] },
+      ]));
+      const { result, rerender } = renderWorded(pair('the stranger'), 'en');
+      act(() => result.current.markAllSeen());
+      await act(() => i18n.changeLanguage(TEST_LANGUAGE));
+      // The first answer in the new language lacks Tobb's finding, as a script check the switch cleared would.
+      rerender({ f: findingsFor(['the visitor']), w: TEST_LANGUAGE });
+      expect(result.current.newCount).toBe(0);
+
+      rerender({ f: pair('the stranger'), w: TEST_LANGUAGE });
+      expect(result.current.groups[0].newCount).toBe(0);
+      expect(readBenchState('w1').relearn).toBeUndefined();
+
+      rerender({ f: pair('the wanderer'), w: TEST_LANGUAGE });
+      expect(result.current.groups[0].newCount).toBe(1);
+    });
+
+    it('writes nothing for a record that was English all along', () => {
+      const { result } = renderWorded(articled, 'en');
+      act(() => result.current.markAllSeen());
+      expect(readBenchState('w1').language).toBeUndefined();
+    });
   });
 });

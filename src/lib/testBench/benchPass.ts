@@ -21,6 +21,7 @@ const utf8 = (text: string) => encoder.encode(text).length;
 /** The JSON length of each field of a record whose whole JSON overflowed the engine's string limit. */
 function fieldLengths(record: object): string {
   return Object.entries(record).map(([key, field]) => {
+    // eslint-disable-next-line i18next/no-literal-string -- developer error detail, not text
     try { return `${key}=${JSON.stringify(field)?.length ?? 0}`; } catch { return `${key}=overflow`; }
   }).join(' ');
 }
@@ -62,6 +63,7 @@ export function createJsonByteCounter(): (value: unknown) => number {
     }
     return sum + Math.max(0, fields - 1);
   };
+  // eslint-disable-next-line i18next/no-literal-string -- measure path, not text
   return (value) => measure(value, 0, 'world');
 }
 

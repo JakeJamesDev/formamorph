@@ -8,8 +8,10 @@
  * and receives everything as `panelProps`.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { useGameData } from '@/contexts/GameDataContext';
+import { i18n } from '@/i18n/instance';
 import { asBenchTab } from './benchTabs';
 import { readBenchPlacement, writeBenchPlacement, type BenchPlacement } from './benchPlacement';
 import type { BenchPopoverProps, CheckStatus, TestBenchProps } from '@/lib/testBench/benchProps';
@@ -119,6 +121,8 @@ export function useTestBench({
     setTraits, setTraitGroups, setStatUpdates, setDictionaries, setWorldPlaceholders, setPlaceholderGroups, setItems,
   } = useGameData();
 
+  // The findings are worded in the UI Language, so a switch rewords the ones raised here too.
+  const { i18n: { language } } = useTranslation();
   const [benchOpen, setBenchOpen] = useState(false);
   // A suspension hides the panel without closing it, so the panel is back where it was once it lifts.
   const panelShown = benchOpen && !panelSuspended;
@@ -157,7 +161,7 @@ export function useTestBench({
     setCodeFindings((prev) => (prev.length === 0 ? prev : []));
     setCodeCheckStatus((prev) => (prev === 'idle' ? prev : 'idle'));
     closeCodePrompts();
-  }, [benchWorld, closeCodePrompts]);
+  }, [benchWorld, closeCodePrompts, language]);
   // Which start and opening the author is looking at: view state, never stored.
   const [openingChoice, setOpeningChoice] = useState<OpeningChoice>({});
   const lensPersona = benchLens.lens.persona?.id;
@@ -186,15 +190,18 @@ export function useTestBench({
   const scriptCount = useMemo(() => checkedScriptCount(benchWorld), [benchWorld]);
   // Out of the rule catalog, since its input is the measured byte count rather than the world.
   // Kept while it says the same thing: a keystroke in an over-limit world must not re-mark every finding.
-  const sizeFindings = useSameFindings(useMemo(() => checkWorldSize(benchWorld, publishBytes), [benchWorld, publishBytes]));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- language rewords the findings
+  const sizeFindings = useSameFindings(useMemo(() => checkWorldSize(benchWorld, publishBytes), [benchWorld, publishBytes, language]));
   // Out of band too: pixel sizes come from decoding each Variant's image. Nothing is raised until they load.
   const variantFacts = useImageFacts(useMemo(() => layeredVariantSources(benchWorld.worldOverview?.mediaList), [benchWorld]));
   const layeredSizeFindings = useSameFindings(useMemo(
-    () => checkLayeredSizes(benchWorld, (data) => variantFacts.get(data)?.size), [benchWorld, variantFacts],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- language rewords the findings
+    () => checkLayeredSizes(benchWorld, (data) => variantFacts.get(data)?.size), [benchWorld, variantFacts, language],
   ));
   const maskFacts = useImageFacts(useMemo(() => maskAspectSources(benchWorld), [benchWorld]));
   const maskAspectFindings = useSameFindings(useMemo(
-    () => checkMaskAspects(benchWorld, (data) => maskFacts.get(data)?.size), [benchWorld, maskFacts],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- language rewords the findings
+    () => checkMaskAspects(benchWorld, (data) => maskFacts.get(data)?.size), [benchWorld, maskFacts, language],
   ));
   const benchWorldMeta = worldMetadata.find((m) => m.id === worldId);
   // Out of band for a third reason: the answers come from the server, and only when the author asks. The
@@ -283,7 +290,9 @@ export function useTestBench({
   }, [lastTurn]);
   // Newness and dismissals are per world and outlive the session, so the rule pass's raw output goes through
   // the stored marks before it reaches the panel or the badge.
-  const bench = useBenchFindings(worldId, benchWorldMeta?.sourceUpdatedAt, findings, advanced);
+  // Every finding is in the UI Language once the pass answered in it; the others follow it at once.
+  const wordedIn = pass.findings !== null && pass.language === language ? language : null;
+  const bench = useBenchFindings(worldId, benchWorldMeta?.sourceUpdatedAt, findings, advanced, wordedIn);
   // Triggers shows the matching-related half of what Issues lists — the same rows, filtered rather than
   // re-run, and taken after the dismissals so a rule muted on one tab stops nagging on both. Taken after the
   // mode fold too: alias hygiene is an Advanced field, and a Fix there would rewrite it unseen.
@@ -321,7 +330,7 @@ export function useTestBench({
   // The write is out here rather than inside the updater: a state updater that stores as a side effect
   // toggles twice, back to where it started, the moment anything replays it.
   const togglePlacement = useCallback(() => {
-    const next = placement === 'embedded' ? 'docked' : 'embedded';
+    const next: BenchPlacement = placement === 'embedded' ? 'docked' : 'embedded';
     writeBenchPlacement(next);
     setPlacement(next);
   }, [placement]);
@@ -339,7 +348,7 @@ export function useTestBench({
     if (!worldId || !benchWorldMeta?.sourceId || benchWorldMeta.dirty) return;
     if (hasSeenDownloadNote(worldId)) return;
     markDownloadNoteSeen(worldId);
-    toast.info('This world is a download, so saving this fix marks your copy as edited.');
+    toast.info(i18n.t(($) => $.editor.bench.downloadFixNote));
   }, [worldId, benchWorldMeta?.sourceId, benchWorldMeta?.dirty]);
   // A quick fix is a hand edit made all at once: the repaired world's every rebuilt slice is written back
   // through the same setter the panels use, so the world goes dirty and Exit Without Saving is still the
@@ -416,7 +425,7 @@ export function useTestBench({
       const before = latestWorld.current();
       writeFixedWorld(before, applyRepair(before, copyId, 'replace', pick, hashes));
     } catch (error) {
-      toastError(error, 'Could not read the replacement images.');
+      toastError(error, i18n.t(($) => $.editor.bench.replacementImagesUnreadable));
     }
   }, [replaceSource, getWorldData, writeFixedWorld, mounted]);
   const applyBenchFix = useCallback((ruleId: string) => {

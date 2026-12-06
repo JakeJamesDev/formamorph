@@ -7,8 +7,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { asBenchTab, type BenchTab } from './benchTabs';
 import { createKeyedRecordStore } from '@/lib/keyedStorage';
 
+// eslint-disable-next-line i18next/no-literal-string -- storage key, not text
 const store = createKeyedRecordStore('session', 'FORMAMORPH_benchTab');
 
+// eslint-disable-next-line no-restricted-syntax -- tab id, not text
 export const DEFAULT_BENCH_TAB: BenchTab = 'issues';
 
 /** The stored tab for one world — only where it still names a built, routable Instrument. */

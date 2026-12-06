@@ -130,3 +130,11 @@ One line per fault: `<ticket> · <key> · <sentence> · <fault>`
 - 15 · `editor:mediaEntryPanel.nothingUses.model` and the other lowercased kind words · `Nothing uses this 3d model` · English casing that code made before the move.
 - 15 · `editor:mediaPicker.entryKinds.*.nothingUses` · end with a period; `mediaEntryPanel.nothingUses.*` do not.
 - 15 · no key · the trash button of the stat descriptors section has no accessible name.
+- 19 · `game:hostedCopy.turnsLeft_one` · `About {{count, number}} turns left` · plural noun for one.
+- 19 · `game:inventoryLog.*` · `Inventory (pass) skipped gain "Sword": …`, `Item Instance {{instance}}` · developer wording and raw ids in a player panel; the op words are the model's.
+- 19 · `game:toolValidation.problem.*` · `it has no id` · lowercase clauses that other sentences place as `{{reason}}`.
+- 19 · `game:aiRequest.failed`, `imageGen.fetchImageFailed`, `imageGen.novelai.failed`, `supporterContent.*`, `characterMentions.*`, `aiRequest.cutThought*`, `toolScriptSurface.argsInfo`, `toolScriptSurface.globals.location`, several `hostedCopy.reasons.*` · no closing period; "Failed to …" openings.
+- 19 · `game:imageGen.invokeai.generationFailedUnknown` · `…: unknown error` · lowercase tail.
+- 19 · `game:hostedCopy.reasons.*`, `aiRequest.unreachable`, `extraParamsError`, `imagesDropped`, `raiseMaxOutputHelp`, `imageGen.unreachable.*`, `comfyRefused`, `toolValidation.problem.notATool`, `inventoryLog.body.entity*`, `op.cantUse`, `op.cantGoIn`, `pass.notMoney`, `refusal.cantMake*`, `refusal.itemsCover` · straight apostrophe.
+- 19 · `game:inventoryLog.body.none` · `Body: None` · a fallback word in the place of a value.
+- 19 · `game:imageGen.invokeai.unreachableSetup`, `unreachableBrowserSetup` · `(Settings → How to Set Up).` · the hint is inside the closing period.

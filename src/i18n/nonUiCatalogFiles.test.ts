@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { NON_UI_CATALOG_FILES } from './nonUiCatalogFiles.mjs';
 
 // The sources whose catalog globs load namespaces.
-const LOADERS = ['src/i18n/app.ts', 'src/i18n/siteStart.ts', 'src/test/i18nSetup.ts'];
+const LOADERS = ['src/i18n/app.ts', 'src/i18n/siteStart.ts', 'src/i18n/workerStart.ts', 'src/test/i18nSetup.ts'];
 
 /** The pattern lists of every `import.meta.glob` call in a source. */
 const globsOf = (source: string): string[][] =>

@@ -20,7 +20,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { describeBrokenPin, type LensOption } from '@/lib/testBench/lens';
-import { BENCH_TABS, type BenchTab } from '@/lib/testBench/benchTabs';
+import { BENCH_TABS, benchTabLabel, type BenchTab } from '@/lib/testBench/benchTabs';
+import { withTabLabels } from '@/views/tabLabels';
 import type { BenchPlacement } from '@/lib/testBench/benchPlacement';
 import type { LensBarProps, TestBenchProps } from '@/lib/testBench/benchProps';
 import { AiContextInstrument } from './AiContextInstrument';
@@ -81,7 +82,7 @@ export function TestBench({
         <CollapsingTabsList
           aria-label={t(($) => $.editor.testBench.title)}
           value={tab}
-          tabs={BENCH_TABS.map((benchTab) => ({
+          tabs={withTabLabels(BENCH_TABS, benchTabLabel).map((benchTab) => ({
             value: benchTab.value,
             icon: benchTab.icon,
             label: benchTab.value === 'issues' && issues.groups.length > 0

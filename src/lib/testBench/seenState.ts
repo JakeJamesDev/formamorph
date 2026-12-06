@@ -7,10 +7,12 @@
  * the same finding across recomputes. The seen record also holds what the finding *said*: editing a named
  * item changes its wording, which raises it as new again, so a stale mark can never hide a fresh defect.
  */
+import { ENGLISH } from '@/i18n/instance';
 import { createKeyedRecordStore } from '@/lib/keyedStorage';
 import { findingKeys } from './findingKeys';
 import type { Finding } from './rules';
 
+// eslint-disable-next-line i18next/no-literal-string -- storage key, not text
 const store = createKeyedRecordStore('local', 'FORMAMORPH_benchFindingState');
 
 export interface BenchWorldState {
@@ -20,6 +22,11 @@ export interface BenchWorldState {
   seen: Record<string, string>;
   /** The identities the author muted. */
   dismissed: string[];
+  /** The UI Language the seen wordings were recorded in; absent reads as English. */
+  language?: string;
+  /** Seen identities whose wording is still from an earlier language: absent at the switch, re-baselined when
+   *  they next appear. */
+  relearn?: string[];
 }
 
 /** A finding placed against the seen record: what it is, and whether the author has been shown it. */
@@ -30,21 +37,31 @@ export interface MarkedFinding extends Finding {
 
 export const EMPTY_BENCH_STATE: BenchWorldState = { seen: {}, dismissed: [] };
 
-const mark = (finding: Finding, state: BenchWorldState): MarkedFinding => {
+/** Whether the record's wordings were recorded in `language`, so a different wording is a real change. */
+const wordedIn = (state: BenchWorldState, language: string) => (state.language ?? ENGLISH) === language;
+
+const mark = (finding: Finding, state: BenchWorldState, sameLanguage: boolean, relearn: ReadonlySet<string>): MarkedFinding => {
   const keys = findingKeys(finding);
-  return { ...finding, identity: keys.identity, isNew: state.seen[keys.identity] !== keys.wording };
+  const seen = state.seen[keys.identity];
+  const reworded = sameLanguage && !relearn.has(keys.identity) && seen !== keys.wording;
+  return { ...finding, identity: keys.identity, isNew: seen === undefined || reworded };
 };
 
-/** The findings the Issues list shows, and the ones the author muted, each marked new-or-known. */
-export function partitionFindings(findings: Finding[], state: BenchWorldState): {
+/**
+ * The findings the Issues list shows, and the ones the author muted, each marked new-or-known. Until the record
+ * is re-baselined in `language`, a known finding is not new: its wording changed with the language.
+ */
+export function partitionFindings(findings: Finding[], state: BenchWorldState, language = ENGLISH): {
   live: MarkedFinding[];
   dismissed: MarkedFinding[];
 } {
   const muted = new Set(state.dismissed);
   const live: MarkedFinding[] = [];
   const dismissed: MarkedFinding[] = [];
+  const sameLanguage = wordedIn(state, language);
+  const relearn = new Set(state.relearn);
   for (const finding of findings) {
-    const marked = mark(finding, state);
+    const marked = mark(finding, state, sameLanguage, relearn);
     (muted.has(marked.identity) ? dismissed : live).push(marked);
   }
   return { live, dismissed };
@@ -64,6 +81,32 @@ export function withSeen(state: BenchWorldState, findings: Finding[]): BenchWorl
     changed = true;
   }
   return changed ? { ...state, seen } : state;
+}
+
+/**
+ * `state` re-baselined in `language`, or `state` itself when it was recorded in it. Each known finding takes
+ * its wording in `language` with no new mark; a finding the record does not know stays new.
+ */
+export function withLanguage(state: BenchWorldState, findings: Finding[], language: string): BenchWorldState {
+  const switched = !wordedIn(state, language);
+  const relearn = new Set(state.relearn);
+  if (!switched && relearn.size === 0) return state;
+  const seen = { ...state.seen };
+  const present = new Set<string>();
+  let changed = switched;
+  for (const finding of findings) {
+    const { identity, wording } = findingKeys(finding);
+    present.add(identity);
+    if (!Object.hasOwn(seen, identity) || (!switched && !relearn.has(identity))) continue;
+    seen[identity] = wording;
+    relearn.delete(identity);
+    changed = true;
+  }
+  if (!changed) return state;
+  // A known finding the switch did not see keeps its old wording until it next appears.
+  if (switched) for (const identity of Object.keys(seen)) if (!present.has(identity)) relearn.add(identity);
+  const { relearn: _old, ...rest } = state;
+  return { ...rest, seen, language, ...(relearn.size ? { relearn: [...relearn] } : {}) };
 }
 
 /** `state` with `findings` muted. Dismissals key on identity alone, so a rename doesn't un-mute them. */
@@ -93,16 +136,21 @@ export function withRestored(state: BenchWorldState, findings: Finding[]): Bench
  */
 export function withSource(state: BenchWorldState, source: string | undefined): BenchWorldState {
   if (source === undefined || state.source === source) return state;
-  return state.source === undefined ? { ...state, source } : { ...state, source, seen: {} };
+  if (state.source === undefined) return { ...state, source };
+  const { relearn: _gone, ...rest } = state;
+  return { ...rest, source, seen: {} };
 }
 
 /** The stored state for one world, sanitized — a hand-edited or half-written record reads as no marks. */
 export function readBenchState(worldId: string): BenchWorldState {
   const stored = store.read(worldId);
   if (!stored || typeof stored !== 'object') return EMPTY_BENCH_STATE;
-  const { source, seen, dismissed } = stored as Partial<BenchWorldState>;
+  const { source, seen, dismissed, language, relearn } = stored as Partial<BenchWorldState>;
+  const relearnIds = Array.isArray(relearn) ? relearn.filter((id): id is string => typeof id === 'string') : [];
   return {
     ...(typeof source === 'string' ? { source } : {}),
+    ...(typeof language === 'string' ? { language } : {}),
+    ...(relearnIds.length ? { relearn: relearnIds } : {}),
     seen: seen && typeof seen === 'object' && !Array.isArray(seen) ? seen : {},
     dismissed: Array.isArray(dismissed) ? dismissed.filter((id): id is string => typeof id === 'string') : [],
   };

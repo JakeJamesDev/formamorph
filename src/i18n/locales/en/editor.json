@@ -2811,5 +2811,757 @@
     "deselectAll": "Deselect All",
     "defaultWeather": "Default Weather",
     "notSet": "Not Set"
+  },
+  "bench": {
+    "quoted": "“{{text}}”",
+    "unnamed": "Unnamed",
+    "dimensions": "{{width, number}}×{{height, number}}",
+    "worldTooLarge": "The world is {{size}}, over the {{limit}} publish limit.",
+    "downloadFixNote": "This world is a download, so saving this fix marks your copy as edited.",
+    "replacementImagesUnreadable": "Could not read the replacement images.",
+    "aiContext": {
+      "blocks": {
+        "world": "World Description",
+        "persona": "Persona",
+        "stats": "Stats",
+        "traits": "Traits",
+        "location": "Location",
+        "sublocations": "Sub-Locations",
+        "parent": "Parent Location",
+        "reachable": "Reachable Locations",
+        "destinations": "Destinations",
+        "entities": "Entities Here",
+        "subEntities": "Entities in Sub-Locations",
+        "reachableEntities": "Entities Reachable",
+        "knownEntities": "Entities Known Here",
+        "dictionary": "Dictionary"
+      },
+      "rosters": {
+        "here": "Here",
+        "sublocations": "In Sub-Locations",
+        "reachable": "In Reachable Locations",
+        "known": "Known Here"
+      },
+      "dictionaryAllEntries": "Lists every enabled entry ({{entries, number}}), because no scene text is here to match keywords"
+    },
+    "layeredSizes": {
+      "mismatch": "{{layer}}, “{{name}}” is {{size}}, but the canvas is {{canvas}}, so it draws stretched",
+      "mismatchUnnamed": "{{layer}}, “Unnamed” is {{size}}, but the canvas is {{canvas}}, so it draws stretched"
+    },
+    "lens": {
+      "none": "None",
+      "untitledLocation": "Untitled location",
+      "brokenPin": "“{{source}}” pins a placeholder that doesn’t exist, so “{{shown}}” is never applied."
+    },
+    "maskAspects": {
+      "mismatch": "“{{location}}”, image {{image}}: the Weather Mask “{{maskName}}” is {{mask}}, but the picture is {{picture}}, so the mask stretches",
+      "mismatchMaskUnnamed": "“{{location}}”, image {{image}}: the Weather Mask “Unnamed” is {{mask}}, but the picture is {{picture}}, so the mask stretches",
+      "mismatchLocationUnnamed": "“Unnamed”, image {{image}}: the Weather Mask “{{maskName}}” is {{mask}}, but the picture is {{picture}}, so the mask stretches",
+      "mismatchBothUnnamed": "“Unnamed”, image {{image}}: the Weather Mask “Unnamed” is {{mask}}, but the picture is {{picture}}, so the mask stretches"
+    },
+    "missingSources": {
+      "requiredRemoved": "This world requires “{{source}}”. Its author removed the listing.",
+      "removed": "Its author removed the source “{{source}}”.",
+      "unavailable": "Formamorph couldn’t check “{{source}}”"
+    },
+    "rules": {
+      "untitled": "Untitled",
+      "worldScriptOwner": "World",
+      "scriptRef": {
+        "unnamed": "“{{home}} · {{timing}}”",
+        "unnamedOf": "“{{home}} · {{timing}}” of “{{owner}}”",
+        "unnamedWorld": "“World · {{timing}}”",
+        "unnamedWorldOf": "“World · {{timing}}” of “{{owner}}”",
+        "named": "“{{name}}” ({{timing}}) on “{{home}}”",
+        "namedOf": "“{{name}}” ({{timing}}) on “{{home}}” of “{{owner}}”",
+        "namedWorld": "“{{name}}” ({{timing}}) on the world",
+        "namedWorldOf": "“{{name}}” ({{timing}}) on the world of “{{owner}}”"
+      },
+      "aliasLeadingArticle": {
+        "summary_one": "{{count, number}} aliases begin with an article. Alias matching is case-sensitive, so they miss wherever a sentence capitalizes them differently.",
+        "summary_other": "{{count, number}} aliases begin with an article. Alias matching is case-sensitive, so they miss wherever a sentence capitalizes them differently.",
+        "message": "Alias “{{alias}}” begins with an article. Alias matching is case-sensitive, so it misses wherever a sentence capitalizes it differently."
+      },
+      "entityMatchCollision": {
+        "summary_one": "{{count, number}} written forms match more than one entity, so one mention detects all of them",
+        "summary_other": "{{count, number}} written forms match more than one entity, so one mention detects all of them",
+        "messageTwo": "“{{text}}” matches {{names}}, so a mention of either detects both",
+        "messageMany": "“{{text}}” matches {{names}}, so a mention of any one detects them all"
+      },
+      "aliasSelfDuplicate": {
+        "summary_one": "{{count, number}} aliases repeat their own entity’s name, which already matches on its own",
+        "summary_other": "{{count, number}} aliases repeat their own entity’s name, which already matches on its own",
+        "message": "Alias “{{alias}}” repeats its own entity’s name, which already matches on its own"
+      },
+      "linkConnectionBroken": {
+        "summary_one": "{{count, number}} linked copies are connected to things this world no longer has",
+        "summary_other": "{{count, number}} linked copies are connected to things this world no longer has",
+        "message": "“{{name}}” is connected to something this world no longer has. Use “Save Connections” to connect it to an item this world has."
+      },
+      "entityLocationOrphan": {
+        "summary_one": "{{count, number}} entities are placed at locations that don’t exist",
+        "summary_other": "{{count, number}} entities are placed at locations that don’t exist",
+        "message": "“{{name}}” is placed at a location that doesn’t exist"
+      },
+      "itemBecomesMissingItem": {
+        "summary_one": "{{count, number}} items become an item that doesn’t exist when used up",
+        "summary_other": "{{count, number}} items become an item that doesn’t exist when used up",
+        "message": "“{{name}}” becomes an item that doesn’t exist when used up"
+      },
+      "placeholderPinBroken": {
+        "summary_one": "{{count, number}} placeholder pins name a placeholder that doesn’t exist",
+        "summary_other": "{{count, number}} placeholder pins name a placeholder that doesn’t exist",
+        "message": "“{{label}}” pins a placeholder that doesn’t exist"
+      },
+      "placeholderWeightUnknownValue": {
+        "summary_one": "{{count, number}} placeholders weight values their pool doesn’t contain",
+        "summary_other": "{{count, number}} placeholders weight values their pool doesn’t contain",
+        "one": "“{{name}}” weights a value it doesn’t have, so that weight is ignored",
+        "many_one": "“{{name}}” weights {{count, number}} values it doesn’t have, so those weights are ignored",
+        "many_other": "“{{name}}” weights {{count, number}} values it doesn’t have, so those weights are ignored"
+      },
+      "wildcardSingleValue": {
+        "summary_one": "{{count, number}} Wildcards can only ever draw one value, so they never vary",
+        "summary_other": "{{count, number}} Wildcards can only ever draw one value, so they never vary",
+        "message": "“{{name}}” weights every value but “{{value}}” to zero, so every roll draws that value"
+      },
+      "placeholderSlotMiss": {
+        "summary_one": "{{count, number}} placed paths name a slot some variant doesn’t have, so they resolve to nothing whenever that variant rolls",
+        "summary_other": "{{count, number}} placed paths name a slot some variant doesn’t have, so they resolve to nothing whenever that variant rolls",
+        "message": "“{{name}}” has no “{{slot}}”, so a placed “{{slot}}” path through it resolves to nothing"
+      },
+      "placeholderDanglingReference": {
+        "summary_one": "{{count, number}} placeholder chips name a placeholder that doesn’t exist",
+        "summary_other": "{{count, number}} placeholder chips name a placeholder that doesn’t exist",
+        "inValue": "A value of “{{name}}” names a placeholder that doesn’t exist",
+        "inPath": "“{{name}}” has a path through a placeholder that doesn’t exist"
+      },
+      "placeholderReferenceCycle": {
+        "summary_one": "{{count, number}} placeholders reference themselves in a loop, so every chip of one shows nothing",
+        "summary_other": "{{count, number}} placeholders reference themselves in a loop, so every chip of one shows nothing",
+        "self": "“{{name}}” references itself, so every chip of them shows nothing",
+        "loop": "{{names}} reference each other in a loop, so every chip of them shows nothing"
+      },
+      "placeholderEmptyRecord": {
+        "summary_one": "{{count, number}} placeholders join their values into nothing, so a chip of one shows no text",
+        "summary_other": "{{count, number}} placeholders join their values into nothing, so a chip of one shows no text",
+        "object": "“{{name}}” is an Object whose values join into empty text, so a chip of it shows no text",
+        "variable": "“{{name}}” is a Variable whose one value is empty, so a chip of it shows no text"
+      },
+      "placeholderDuplicateSlot": {
+        "summary_one": "{{count, number}} placeholders have two slots with one name, so a path that names it always resolves to the first",
+        "summary_other": "{{count, number}} placeholders have two slots with one name, so a path that names it always resolves to the first",
+        "message": "“{{name}}” has {{slots}} more than once. A path that names one always resolves to the first."
+      },
+      "placeholderSharedWeightUnknownValue": {
+        "summary_one": "{{count, number}} shared rows weight values their original doesn’t have",
+        "summary_other": "{{count, number}} shared rows weight values their original doesn’t have",
+        "one": "“{{name}}” weights a value “{{original}}” doesn’t have, so that weight is ignored",
+        "many_one": "“{{name}}” weights {{count, number}} values “{{original}}” doesn’t have, so those weights are ignored",
+        "many_other": "“{{name}}” weights {{count, number}} values “{{original}}” doesn’t have, so those weights are ignored"
+      },
+      "placeholderOwnerOrphan": {
+        "summary_one": "{{count, number}} placeholders belong to a placeholder that doesn’t exist",
+        "summary_other": "{{count, number}} placeholders belong to a placeholder that doesn’t exist",
+        "message": "“{{name}}” belongs to a placeholder that doesn’t exist, so it shows at the top level"
+      },
+      "placeholderOwnerDropped": {
+        "summary_one": "{{count, number}} owned placeholders aren’t held by the placeholder they belong to",
+        "summary_other": "{{count, number}} owned placeholders aren’t held by the placeholder they belong to",
+        "message": "“{{name}}” belongs to “{{owner}}”, which doesn’t hold it, so it shows at the top level"
+      },
+      "dictionaryKeywordSubstring": {
+        "summary_one": "{{count, number}} dictionary keywords are substrings of another entry’s keyword with “Whole Words” off, so text meant for one activates both",
+        "summary_other": "{{count, number}} dictionary keywords are substrings of another entry’s keyword with “Whole Words” off, so text meant for one activates both",
+        "message": "“{{name}}”’s keyword “{{keyword}}” is a substring of “{{hit}}” on “{{other}}”, and “Whole Words” is off, so text meant for one activates both"
+      },
+      "dictionaryDisabled": {
+        "summary_one": "{{count, number}} dictionary books or entries are disabled",
+        "summary_other": "{{count, number}} dictionary books or entries are disabled",
+        "book": "The book “{{name}}” is disabled, so none of its entries can activate",
+        "entry": "“{{name}}” is disabled and no script turns it on, so it can’t activate"
+      },
+      "worldEmptySystemPrompt": {
+        "summary": "The world’s system prompt is empty",
+        "message": "The system prompt is empty, so the AI gets no instructions for this world"
+      },
+      "worldNoReadme": {
+        "summary": "The world has no readme",
+        "message": "The world has no readme, so a player gets no introduction"
+      },
+      "weatherNotAllowed": {
+        "summary_one": "{{count, number}} starting weathers are not on the allowed list",
+        "summary_other": "{{count, number}} starting weathers are not on the allowed list",
+        "defaultWeather": "Default Weather is {{weather}}, which the world does not allow, so a game ignores it",
+        "opening": "Opening {{index}} of “{{name}}” is {{weather}}, which the world does not allow, so a game ignores it"
+      },
+      "weatherConditionNotAllowed": {
+        "summary_one": "{{count, number}} weather Conditions name a weather the world does not allow",
+        "summary_other": "{{count, number}} weather Conditions name a weather the world does not allow",
+        "one": "A weather Condition of “{{name}}” names {{weather}}, which the world does not allow, so it never holds for it",
+        "many": "A weather Condition of “{{name}}” names {{weathers}}, which the world does not allow, so it never holds for them"
+      },
+      "worldOversizedImages": {
+        "summary_one": "{{count, number}} embedded images are over their size budget. “Optimize Images” can shrink them.",
+        "summary_other": "{{count, number}} embedded images are over their size budget. “Optimize Images” can shrink them.",
+        "message": "“{{name}}”’s image is {{size}}, over its {{budget}} budget. “Optimize Images” can shrink it."
+      },
+      "imageNotWebp": {
+        "summary_one": "{{count, number}} embedded images would be smaller as lossless WebP",
+        "summary_other": "{{count, number}} embedded images would be smaller as lossless WebP",
+        "message": "“{{name}}”’s image is {{format}}. Lossless WebP makes it smaller with no quality loss."
+      },
+      "imageMislabeled": {
+        "summary_one": "{{count, number}} embedded images are labeled as a format their bytes are not",
+        "summary_other": "{{count, number}} embedded images are labeled as a format their bytes are not",
+        "message": "“{{name}}”’s image is labeled {{labeled}} but its bytes are {{actual}}. “Fix” corrects the label."
+      },
+      "scriptExecution": {
+        "summary_one": "{{count, number}} scripts fail when they run",
+        "summary_other": "{{count, number}} scripts fail when they run"
+      },
+      "scriptUnknownName": {
+        "summary_one": "{{count, number}} scripts write names the world doesn’t have",
+        "summary_other": "{{count, number}} scripts write names the world doesn’t have"
+      },
+      "worldTooLarge": {
+        "summary": "The world is over the publish limit"
+      },
+      "sourceNotFound": {
+        "summary_one": "{{count, number}} linked copies follow a source the author removed",
+        "summary_other": "{{count, number}} linked copies follow a source the author removed"
+      },
+      "sourceUnavailable": {
+        "summary_one": "Formamorph couldn’t check the sources of {{count, number}} linked copies",
+        "summary_other": "Formamorph couldn’t check the sources of {{count, number}} linked copies"
+      },
+      "placeholderPinUnknownValue": {
+        "summary_one": "{{count, number}} placeholder pins name a value their placeholder no longer has",
+        "summary_other": "{{count, number}} placeholder pins name a value their placeholder no longer has",
+        "appliesAsWritten": "“{{label}}” pins “{{target}}” to a value it no longer has, so “{{value}}” applies as written",
+        "ignored": "“{{label}}” pins “{{target}}” to a value it no longer has, so the pin is ignored"
+      },
+      "placeholderPinConflict": {
+        "summary_one": "{{count, number}} placeholders are pinned by more than one source that can apply at once",
+        "summary_other": "{{count, number}} placeholders are pinned by more than one source that can apply at once",
+        "oneWinner": "“{{target}}” is pinned by {{names}}, and {{winner}} wins whenever it applies",
+        "eitherWinner": "“{{target}}” is pinned by {{names}}, and {{winners}} wins, whichever applies"
+      },
+      "placeholderPinEntityTie": {
+        "summary_one": "{{count, number}} placeholders are pinned to different values by more than one entity",
+        "summary_other": "{{count, number}} placeholders are pinned to different values by more than one entity",
+        "message": "“{{target}}” is pinned to different values by {{names}}. “{{winner}}” wins when they apply at once",
+        "messageUnlessPlayed": "“{{target}}” is pinned to different values by {{names}}. “{{winner}}” wins when they apply at once, unless the player plays {{played}}"
+      },
+      "placeholderPinCycle": {
+        "summary_one": "{{count, number}} sets of value pins overwrite each other in a loop",
+        "summary_other": "{{count, number}} sets of value pins overwrite each other in a loop",
+        "reads": "{{name}} = {{value}}",
+        "readsNothing": "{{name}} = (nothing)",
+        "message": "{{names}} pin each other in a loop: they resolve to {{loop}}, and repeat",
+        "messageRolled": "{{names}} pin each other in a loop: rolled {{start}}, they resolve to {{loop}}, and repeat"
+      },
+      "placeholderPinSelf": {
+        "summary_one": "{{count, number}} placeholder values pin the placeholder they belong to",
+        "summary_other": "{{count, number}} placeholder values pin the placeholder they belong to",
+        "message": "“{{label}}” pins “{{target}}”, the placeholder that value belongs to. A value can’t pin its own placeholder, so the pin is ignored."
+      },
+      "overview": "Overview",
+      "travelHintItem": "{{from}} → {{to}} Travel Hint",
+      "chipUnknownPlaceholder": {
+        "summary_one": "{{count, number}} items hold chips of placeholders that don’t exist",
+        "summary_other": "{{count, number}} items hold chips of placeholders that don’t exist",
+        "message": "“{{name}}” holds a chip of a placeholder that doesn’t exist"
+      },
+      "placeholderUnused": {
+        "summary_one": "{{count, number}} placeholders are defined but never used",
+        "summary_other": "{{count, number}} placeholders are defined but never used",
+        "message": "“{{name}}” is defined but never used"
+      },
+      "placeholderPinnedUnused": {
+        "summary_one": "{{count, number}} placeholders are pinned by traits but placed in no text",
+        "summary_other": "{{count, number}} placeholders are pinned by traits but placed in no text",
+        "traitItem": "{{name}} (pins {{pinned}})",
+        "message": "“{{name}}” is pinned by {{traits}} but placed in no text, so the pinned value never shows"
+      },
+      "thenSeparator": ", then ",
+      "statLookup": {
+        "unknownName": "{{ref}} looks up the unknown stat name “{{stat}}”",
+        "noOwnerWorld": "{{ref}} looks up “{{stat}}” on its owner, but a world script has no owner",
+        "noOwnerGlobalStat": "{{ref}} looks up “{{stat}}” on its owner, but a global stat has no owner",
+        "noOwnerGlobalTrait": "{{ref}} looks up “{{stat}}” on its owner, but a global trait has no owner",
+        "linkerLacks": "{{ref}} looks up the stat “{{stat}}” on its owner, which “{{linker}}” doesn’t have",
+        "blueprintGroupLacks": "{{ref}} looks up the stat “{{stat}}” on its owner, which its Blueprint group doesn’t have",
+        "unknownOnOwner": "{{ref}} looks up the unknown stat name “{{stat}}” on its owner",
+        "noPlayableHas": "{{ref}} looks up the stat “{{stat}}” on the persona, but no playable entity has it",
+        "unknownEntity": "{{ref}} looks up a stat on the unknown entity name “{{entity}}”",
+        "unknownOnEntity": "{{ref}} looks up the unknown stat name “{{stat}}” on “{{entity}}”"
+      },
+      "scriptUnknownStat": {
+        "summary_one": "{{count, number}} scripts look up unknown stat names",
+        "summary_other": "{{count, number}} scripts look up unknown stat names"
+      },
+      "scriptUnknownBlueprintOwnerStat": {
+        "summary_one": "{{count, number}} Blueprint stat scripts look up owner stats their Blueprint group doesn’t have",
+        "summary_other": "{{count, number}} Blueprint stat scripts look up owner stats their Blueprint group doesn’t have"
+      },
+      "scriptUnknownBody": {
+        "summary_one": "{{count, number}} scripts write Body names the world doesn’t have",
+        "summary_other": "{{count, number}} scripts write Body names the world doesn’t have",
+        "message": "{{label}} assigns the unknown Body name “{{name}}”"
+      },
+      "scriptUnknownMedia": {
+        "summary_one": "{{count, number}} scripts name media the world doesn’t have",
+        "summary_other": "{{count, number}} scripts name media the world doesn’t have",
+        "message": "{{label}} names the unknown media entry “{{name}}”"
+      },
+      "scriptBeforeReadsDelta": {
+        "summary_one": "{{count, number}} scripts read delta in their {{timing}} timing, where every delta is zero",
+        "summary_other": "{{count, number}} scripts read delta in their {{timing}} timing, where every delta is zero",
+        "message": "{{ref}} reads delta, but it runs before the AI and before Regen, so every delta is zero"
+      },
+      "scriptTwoWriters": {
+        "summary_one": "{{count, number}} stat fields have more than one script of one timing writing them",
+        "summary_other": "{{count, number}} stat fields have more than one script of one timing writing them",
+        "writerOf": "{{label}} of “{{owner}}”",
+        "two": "Two scripts write the {{field}} of “{{target}}”, in this order: {{order}}. Each reads what the one before it wrote.",
+        "twoOn": "Two scripts write the {{field}} of “{{target}}” on “{{entity}}”, in this order: {{order}}. Each reads what the one before it wrote.",
+        "many_one": "{{count, number}} scripts write the {{field}} of “{{target}}”, in this order: {{order}}. Each reads what the one before it wrote.",
+        "many_other": "{{count, number}} scripts write the {{field}} of “{{target}}”, in this order: {{order}}. Each reads what the one before it wrote.",
+        "manyOn_one": "{{count, number}} scripts write the {{field}} of “{{target}}” on “{{entity}}”, in this order: {{order}}. Each reads what the one before it wrote.",
+        "manyOn_other": "{{count, number}} scripts write the {{field}} of “{{target}}” on “{{entity}}”, in this order: {{order}}. Each reads what the one before it wrote."
+      },
+      "thisWorld": "This World",
+      "entrySecondaryWithoutPrimary": {
+        "summary_one": "{{count, number}} dictionary entries have secondary keywords but no primary ones, so they never activate",
+        "summary_other": "{{count, number}} dictionary entries have secondary keywords but no primary ones, so they never activate",
+        "message": "“{{name}}” has secondary keywords but no primary ones. Secondary keywords only filter a primary match, so it never activates."
+      },
+      "entryInert": {
+        "summary_one": "{{count, number}} dictionary entries have no keywords and “Always Inject” off, so they never activate",
+        "summary_other": "{{count, number}} dictionary entries have no keywords and “Always Inject” off, so they never activate",
+        "message": "“{{name}}” has no keywords and “Always Inject” off, so it never activates"
+      },
+      "entryRegexInvalid": {
+        "summary_one": "{{count, number}} dictionary entries have regex keywords that don’t compile, so those keywords never match",
+        "summary_other": "{{count, number}} dictionary entries have regex keywords that don’t compile, so those keywords never match",
+        "message": "“{{name}}” has a regex keyword that doesn’t compile (“{{pattern}}”), so it never matches"
+      },
+      "noStartingLocation": {
+        "summary": "No location is a starting location",
+        "message": "No location is a starting location, so a new game picks any location at random"
+      },
+      "legacyStartLocation": {
+        "summary_one": "{{count, number}} locations have the legacy isStartLocation field, which the game ignores",
+        "summary_other": "{{count, number}} locations have the legacy isStartLocation field, which the game ignores",
+        "markStarting": "“{{name}}” has the legacy isStartLocation field, which the game ignores. Mark it as a starting location instead.",
+        "deleteField": "“{{name}}” has the legacy isStartLocation field, which the game ignores. Delete the field."
+      },
+      "entityNowhere": {
+        "summary_one": "{{count, number}} entities are placed in no location, so they can never appear",
+        "summary_other": "{{count, number}} entities are placed in no location, so they can never appear",
+        "message": "“{{name}}” is placed in no location, so it can never appear"
+      },
+      "entityRowUnreachable": {
+        "summary_one": "{{count, number}} entities have a Routine row at a location their Start can’t reach",
+        "summary_other": "{{count, number}} entities have a Routine row at a location their Start can’t reach",
+        "message": "“{{name}}” has a Routine row at {{places}}, which its Start can’t reach"
+      },
+      "entityNoCodeName": {
+        "summary_one": "{{count, number}} entities have no code name, so scripts can’t look them up",
+        "summary_other": "{{count, number}} entities have no code name, so scripts can’t look them up",
+        "message": "“{{name}}” has no code name, so scripts can’t look it up",
+        "messageNoName": "An entity has no name, so scripts can’t look it up"
+      },
+      "statStartingOutOfRange": {
+        "summary_one": "{{count, number}} stats start at a value outside their own min and max",
+        "summary_other": "{{count, number}} stats start at a value outside their own min and max",
+        "message": "“{{name}}” starts at {{start, number}}, outside its range of {{min, number}} to {{max, number}}"
+      },
+      "statStartNoDescriptor": {
+        "summary_one": "{{count, number}} stats start above every descriptor band, so the AI is told no status for them",
+        "summary_other": "{{count, number}} stats start above every descriptor band, so the AI is told no status for them",
+        "message": "“{{name}}” starts at {{start}}, above its top band, which stops at {{top}}. The AI is told no status for it until the value drops."
+      },
+      "statDescriptorOutOfRange": {
+        "summary_one": "{{count, number}} stats have a descriptor threshold outside the values the stat can hold",
+        "summary_other": "{{count, number}} stats have a descriptor threshold outside the values the stat can hold",
+        "above": "“{{name}}” has the band “{{band}}” at {{threshold}}, outside its range of {{min, number}} to {{max, number}}. The value never reaches it, so the band below it covers the rest of the range up to Max.",
+        "below": "“{{name}}” has the band “{{band}}” at {{threshold}}, outside its range of {{min, number}} to {{max, number}}. The value never falls that low, so the band never applies."
+      },
+      "statDescriptorCoverageGap": {
+        "summary_one": "{{count, number}} stats’ descriptor bands stop short of Max, so the top of the range has no status",
+        "summary_other": "{{count, number}} stats’ descriptor bands stop short of Max, so the top of the range has no status",
+        "message": "“{{name}}”’s bands stop at {{from}}, short of Max, so the AI is told no status for the rest of the range"
+      },
+      "statDescriptorDuplicateThreshold": {
+        "summary_one": "{{count, number}} stats have two descriptors on one threshold, so the second can never apply",
+        "summary_other": "{{count, number}} stats have two descriptors on one threshold, so the second can never apply",
+        "message": "“{{name}}” has two descriptors at {{threshold}}. Only the first applies, so “{{band}}” never shows."
+      },
+      "statPercentageBounds": {
+        "summary_one": "{{count, number}} percentage stats don’t run from 0 to 100, so the “%” the player sees is a raw number",
+        "summary_other": "{{count, number}} percentage stats don’t run from 0 to 100, so the “%” the player sees is a raw number",
+        "message": "“{{name}}” is a percentage stat but runs from {{min, number}} to {{max, number}}, so the player sees the raw number with a “%”"
+      },
+      "statTraitDeltaClamped": {
+        "summary_one": "{{count, number}} trait stat penalties apply to a stat already at its floor, so the clamp cancels them",
+        "summary_other": "{{count, number}} trait stat penalties apply to a stat already at its floor, so the clamp cancels them",
+        "message": "“{{trait}}” lowers “{{stat}}” by {{amount, number}}, but “{{stat}}” starts at its floor of {{floor, number}}, so the clamp cancels the whole change"
+      },
+      "scriptOverridesTrait": {
+        "summary_one": "{{count, number}} trait stat changes target stats whose scripts recompute them, which overwrites the change",
+        "summary_other": "{{count, number}} trait stat changes target stats whose scripts recompute them, which overwrites the change",
+        "lowersOne": "“{{trait}}” lowers “{{stat}}” by {{amount, number}}, but that stat’s {{boxes}} script recomputes its value without reading it, so the next run overwrites the change",
+        "lowersMany": "“{{trait}}” lowers “{{stat}}” by {{amount, number}}, but that stat’s {{boxes}} scripts recompute its value without reading it, so the next run overwrites the change",
+        "raisesOne": "“{{trait}}” raises “{{stat}}” by {{amount, number}}, but that stat’s {{boxes}} script recomputes its value without reading it, so the next run overwrites the change",
+        "raisesMany": "“{{trait}}” raises “{{stat}}” by {{amount, number}}, but that stat’s {{boxes}} scripts recompute its value without reading it, so the next run overwrites the change"
+      },
+      "statAiLockFrozen": {
+        "summary_one": "{{count, number}} stats block AI changes, and nothing else changes them",
+        "summary_other": "{{count, number}} stats block AI changes, and nothing else changes them",
+        "message": "“{{name}}” blocks AI changes in both directions and has no script, Regen or trait change, so its value never changes during the game"
+      },
+      "locationParentOrphan": {
+        "summary_one": "{{count, number}} locations have a parent location that doesn’t exist",
+        "summary_other": "{{count, number}} locations have a parent location that doesn’t exist",
+        "message": "“{{name}}” has a parent location that doesn’t exist"
+      },
+      "connectionEndpointOrphan": {
+        "summary_one": "{{count, number}} travel links name locations that don’t exist",
+        "summary_other": "{{count, number}} travel links name locations that don’t exist",
+        "from": "A travel link from “{{name}}” names a location that doesn’t exist, so the player can never travel it",
+        "to": "A travel link to “{{name}}” names a location that doesn’t exist, so the player can never travel it",
+        "bothGone": "A travel link connects two locations that don’t exist"
+      },
+      "statUpdateUnknownStat": {
+        "summary_one": "{{count, number}} stat updates target stats that don’t exist",
+        "summary_other": "{{count, number}} stat updates target stats that don’t exist",
+        "message": "“{{name}}” targets a stat named “{{stat}}”, which doesn’t exist"
+      },
+      "aliasLowercaseNoTwin": {
+        "summary_one": "{{count, number}} lowercase multi-word aliases have no capitalized copy. Alias matching is case-sensitive, so they miss wherever the text capitalizes them.",
+        "summary_other": "{{count, number}} lowercase multi-word aliases have no capitalized copy. Alias matching is case-sensitive, so they miss wherever the text capitalizes them.",
+        "message": "Alias “{{alias}}” is all lowercase with no capitalized copy. Alias matching is case-sensitive, so “{{capitalized}}” at a sentence start is never detected."
+      },
+      "entityNameInWildcardPool": {
+        "summary_one": "{{count, number}} entity names are also Wildcard values, so a roll can read as a mention of the entity",
+        "summary_other": "{{count, number}} entity names are also Wildcard values, so a roll can read as a mention of the entity",
+        "message": "“{{name}}” is also a value of the Wildcard “{{wildcard}}”, so a roll of that value reads as a mention of the entity"
+      },
+      "entityMissingPlayerDescription": {
+        "summary_one": "{{count, number}} entities have no player description",
+        "summary_other": "{{count, number}} entities have no player description",
+        "message": "“{{name}}” has no player description"
+      },
+      "entityMissingAiDescription": {
+        "summary_one": "{{count, number}} entities have no AI description",
+        "summary_other": "{{count, number}} entities have no AI description",
+        "nameOnly": "“{{name}}” has no AI description, so the AI gets only its name",
+        "withSummary": "“{{name}}” has no AI description. The Narration Prompt’s list of entities here gets only its name, and every other prompt gets its AI summary."
+      },
+      "entityMissingBothDescriptions": {
+        "summary_one": "{{count, number}} entities have neither a player nor an AI description",
+        "summary_other": "{{count, number}} entities have neither a player nor an AI description",
+        "nameOnly": "“{{name}}” has neither a player nor an AI description, so the AI gets only its name",
+        "withSummary": "“{{name}}” has neither a player nor an AI description. The Narration Prompt’s list of entities here gets only its name, and every other prompt gets its AI summary."
+      },
+      "entityLongDescriptionNoSummary": {
+        "summary_one": "{{count, number}} items have a long AI description and no AI summary, so every prompt gets the whole description",
+        "summary_other": "{{count, number}} items have a long AI description and no AI summary, so every prompt gets the whole description",
+        "message": "“{{name}}”’s AI description is ~{{tokens, number}} tokens with no AI summary, so every prompt gets the whole description"
+      },
+      "aiSummaryHidesDescription": {
+        "summary_one": "{{count, number}} items’ AI summaries save almost nothing over their AI descriptions",
+        "summary_other": "{{count, number}} items’ AI summaries save almost nothing over their AI descriptions",
+        "savesLittle": "“{{name}}” has a ~{{description, number}}-token AI description and a ~{{summary, number}}-token AI summary, so it only saves ~{{savings, number}} tokens a turn",
+        "savesNothing": "“{{name}}” has a ~{{description, number}}-token AI description and a ~{{summary, number}}-token AI summary, so it saves nothing",
+        "costsMore": "“{{name}}” has a ~{{description, number}}-token AI description and a ~{{summary, number}}-token AI summary, so it costs ~{{extra, number}} tokens more a turn"
+      },
+      "locationNoEntities": {
+        "summary_one": "{{count, number}} locations contain no entities",
+        "summary_other": "{{count, number}} locations contain no entities",
+        "message": "“{{name}}” contains no entities"
+      },
+      "traitGroup": {
+        "groupOn": "“{{group}}” on “{{owner}}”",
+        "picks_one": "{{count, number}} pick",
+        "picks_other": "{{count, number}} picks"
+      },
+      "traitGroupDefaultsOverMax": {
+        "summary_one": "{{count, number}} trait groups mark more traits as default than they allow",
+        "summary_other": "{{count, number}} trait groups mark more traits as default than they allow",
+        "messageOne": "{{group}} allows one active trait but marks {{defaults}} as defaults, so only one can apply",
+        "message": "{{group}} allows {{max, number}} active traits but marks {{defaults}} as defaults, so only {{max, number}} can apply"
+      },
+      "traitGroupAlwaysOnOverMax": {
+        "summary_one": "{{count, number}} trait groups can have more Automatic traits active than they allow",
+        "summary_other": "{{count, number}} trait groups can have more Automatic traits active than they allow",
+        "message": "{{group}} allows at most {{picks}} but {{traits}} are Automatic and can be active together"
+      },
+      "traitGroupMinAboveMax": {
+        "summary_one": "{{count, number}} trait groups need more picks than they allow",
+        "summary_other": "{{count, number}} trait groups need more picks than they allow",
+        "message": "{{group}} needs at least {{picks}} but allows at most {{max, number}}"
+      },
+      "traitGroupMinUnreachable": {
+        "summary_one": "{{count, number}} trait groups need more picks than their traits can unlock",
+        "summary_other": "{{count, number}} trait groups need more picks than their traits can unlock",
+        "none": "{{group}} needs at least {{picks}} but none of its traits can ever unlock",
+        "some": "{{group}} needs at least {{picks}} but only {{unlockable, number}} of its traits can ever unlock"
+      },
+      "traitGroupDefaultsBelowMin": {
+        "summary_one": "{{count, number}} trait groups start with fewer picks than they need",
+        "summary_other": "{{count, number}} trait groups start with fewer picks than they need",
+        "message": "{{group}} needs at least {{picks}} but a new game starts with {{starting, number}}, so the defaults don’t meet the minimum"
+      },
+      "traitGroupTooSmall": {
+        "summary_one": "{{count, number}} exclusive trait groups hold fewer than two traits",
+        "summary_other": "{{count, number}} exclusive trait groups hold fewer than two traits",
+        "noTraits": "“{{name}}” is an exclusive group with no traits, so the player has nothing to choose",
+        "oneTrait": "“{{name}}” is an exclusive group with only one trait, so the player has nothing to choose"
+      },
+      "gates": {
+        "onOwner": "{{trait}} on {{owner}}",
+        "neverUnlockOne": "{{traits}} can never unlock, because no pick or persona meets its requirements",
+        "neverUnlockMany": "{{traits}} can never unlock, because no pick or persona meets their requirements",
+        "ownerHasOne": "“{{owner}}” has {{traits}} but can never meet {{requirements}}, so it never unlocks",
+        "ownerLinksOne": "“{{owner}}” links {{traits}} but can never meet {{requirements}}, so it never unlocks",
+        "ownerHasMany": "“{{owner}}” has {{traits}}, which can never unlock, because nothing “{{owner}}” can have meets their requirements",
+        "ownerLinksMany": "“{{owner}}” links {{traits}}, which can never unlock, because nothing “{{owner}}” can have meets their requirements"
+      },
+      "traitRequirementNeverUnlockable": {
+        "summary_one": "{{count, number}} sets of traits can never unlock",
+        "summary_other": "{{count, number}} sets of traits can never unlock"
+      },
+      "traitRequirementUnstable": {
+        "summary_one": "{{count, number}} sets of traits can never settle",
+        "summary_other": "{{count, number}} sets of traits can never settle",
+        "message": "{{traits}} can never settle, because their requirements loop through a Not"
+      },
+      "traitRequirementUnresolved": {
+        "summary_one": "{{count, number}} requirements name something this world no longer has",
+        "summary_other": "{{count, number}} requirements name something this world no longer has",
+        "stat": "{{subject}} requires {{condition}}, which names a stat its owner doesn’t have",
+        "statRow": "{{subject}} requires {{condition}}, which names a stat its owner doesn’t have, so {{row}} never holds",
+        "not": "{{subject}} requires {{condition}}, which names something this world no longer has",
+        "notRow": "{{subject}} requires {{condition}}, which names something this world no longer has, so {{row}} never holds",
+        "gone": "{{subject}} requires {{condition}}, which this world no longer has",
+        "goneRow": "{{subject}} requires {{condition}}, which this world no longer has, so {{row}} never holds"
+      },
+      "traitRequirementRowNeverHolds": {
+        "summary_one": "{{count, number}} requirements can never be met",
+        "summary_other": "{{count, number}} requirements can never be met",
+        "links": "“{{owner}}” links “{{name}}” with a requirement that can never be met: {{row}}",
+        "has": "“{{name}}” has a requirement that can never be met: {{row}}"
+      },
+      "traitRequirementGlobalSameOwner": {
+        "summary_one": "{{count, number}} global traits require an entity's item from the same owner",
+        "summary_other": "{{count, number}} global traits require an entity's item from the same owner",
+        "message": "“{{name}}” is a global trait and requires {{condition}} from the same owner. Only entities have it, so the requirement never holds. Pick “You” or an entity as the owner."
+      },
+      "traitGateReadsOwnStat": {
+        "summary_one": "{{count, number}} traits require a stat whose regen they change",
+        "summary_other": "{{count, number}} traits require a stat whose regen they change",
+        "message": "{{subject}} requires “{{stat}}” and changes the Regen of “{{stat}}”. Its own Regen can switch it off. Base the requirement on another stat."
+      },
+      "requirementPercentZeroSpan": {
+        "summary_one": "{{count, number}} percent requirements read a stat with no range",
+        "summary_other": "{{count, number}} percent requirements read a stat with no range",
+        "message": "{{subject}} requires {{condition}}, but “{{stat}}” has the same min and max, so it always reads 0%. Use a raw number or widen its range."
+      },
+      "traitDefaultGated": {
+        "summary_one": "{{count, number}} default traits start unselected because their requirements aren’t met",
+        "summary_other": "{{count, number}} default traits start unselected because their requirements aren’t met",
+        "message": "{{subject}} is a default but starts unselected, because no starting default or persona choice meets {{requirements}}"
+      },
+      "imageRuleMissingTarget": {
+        "summary_one": "{{count, number}} image rules name something their owner doesn’t have",
+        "summary_other": "{{count, number}} image rules name something their owner doesn’t have",
+        "stat": "“{{name}}”, image {{position}} requires {{condition}}, which names a stat its owner doesn’t have",
+        "statRow": "“{{name}}”, image {{position}} requires {{condition}}, which names a stat its owner doesn’t have, so {{row}} never holds",
+        "gone": "“{{name}}”, image {{position}} requires {{condition}}, which this world no longer has",
+        "goneRow": "“{{name}}”, image {{position}} requires {{condition}}, which this world no longer has, so {{row}} never holds"
+      },
+      "entityImagesAllHideable": {
+        "summary_one": "{{count, number}} entities can end up with no image",
+        "summary_other": "{{count, number}} entities can end up with no image",
+        "message": "“{{name}}” can end up with no image. Every image has a Visibility Rule, and the rules cover neither a Condition and its opposite nor every pick of a required one-pick group."
+      },
+      "imageRulePercentZeroSpan": {
+        "summary_one": "{{count, number}} image rules read a percent of a stat with no range",
+        "summary_other": "{{count, number}} image rules read a percent of a stat with no range",
+        "message": "“{{name}}”, image {{position}} requires {{condition}}, but “{{stat}}” has the same min and max, so it always reads 0%. Use a raw number or widen its range."
+      },
+      "layerRef": "“{{rig}} · {{layer}}”",
+      "layeredRuleMissingTarget": {
+        "summary_one": "{{count, number}} Layered Image rules name something their subject doesn’t have",
+        "summary_other": "{{count, number}} Layered Image rules name something their subject doesn’t have",
+        "stat": "{{layer}}, “{{variant}}” requires {{condition}}, a stat that “{{whose}}” doesn’t have",
+        "statRow": "{{layer}}, “{{variant}}” requires {{condition}}, a stat that “{{whose}}” doesn’t have, so {{row}} never holds",
+        "something": "{{layer}}, “{{variant}}” requires {{condition}}, something that “{{whose}}” doesn’t have",
+        "somethingRow": "{{layer}}, “{{variant}}” requires {{condition}}, something that “{{whose}}” doesn’t have, so {{row}} never holds",
+        "worldStat": "{{layer}}, “{{variant}}” requires {{condition}}, a stat that this world doesn’t have",
+        "worldStatRow": "{{layer}}, “{{variant}}” requires {{condition}}, a stat that this world doesn’t have, so {{row}} never holds",
+        "worldSomething": "{{layer}}, “{{variant}}” requires {{condition}}, something that this world doesn’t have",
+        "worldSomethingRow": "{{layer}}, “{{variant}}” requires {{condition}}, something that this world doesn’t have, so {{row}} never holds"
+      },
+      "layeredBottomEmpty": {
+        "summary_one": "{{count, number}} Layered Images can lose the bottom Layer",
+        "summary_other": "{{count, number}} Layered Images can lose the bottom Layer",
+        "noImage": "{{layer}} is the bottom Layer and has no Variant with an image, so it shows nothing",
+        "canHide": "{{layer}} is the bottom Layer and can show nothing. Every Variant has a Visibility Rule, and the rules cover neither a Condition and its opposite nor every pick of a required one-pick group"
+      },
+      "layeredNoLayers": {
+        "summary_one": "{{count, number}} Layered Images have no Layers",
+        "summary_other": "{{count, number}} Layered Images have no Layers",
+        "message": "“{{name}}” has no Layers, so it draws nothing"
+      },
+      "layeredSizeMismatch": {
+        "summary_one": "{{count, number}} Layered Image Variants differ in size from their canvas",
+        "summary_other": "{{count, number}} Layered Image Variants differ in size from their canvas"
+      },
+      "maskAspectMismatch": {
+        "summary_one": "{{count, number}} Weather Masks differ in shape from their picture",
+        "summary_other": "{{count, number}} Weather Masks differ in shape from their picture"
+      },
+      "traitLinkRedundant": {
+        "summary_one": "{{count, number}} links bring a trait or group their owner already has",
+        "summary_other": "{{count, number}} links bring a trait or group their owner already has",
+        "reached": "“{{owner}}” links “{{name}}”, which its link to “{{by}}” already brings",
+        "twice": "“{{owner}}” links “{{name}}” twice"
+      },
+      "traitStatNoTarget": {
+        "summary_one": "{{count, number}} entity traits change stats that their entity doesn’t own",
+        "summary_other": "{{count, number}} entity traits change stats that their entity doesn’t own",
+        "message": "“{{trait}}” on “{{entity}}” changes a stat that “{{entity}}” doesn’t own"
+      },
+      "copyPinRemovedValue": {
+        "summary_one": "{{count, number}} pins name a value their copy removed",
+        "summary_other": "{{count, number}} pins name a value their copy removed",
+        "traitSource": "Trait: {{name}}",
+        "message": "“{{copy}}” removes “{{value}}”, the value “{{label}}” pins, so the pin is ignored"
+      },
+      "blueprintRefusedField": {
+        "summary_one": "{{count, number}} items hold a blueprint chip or pin in a field that doesn’t accept it",
+        "summary_other": "{{count, number}} items hold a blueprint chip or pin in a field that doesn’t accept it",
+        "ownedTrait": "{{owner}}'s {{trait}}",
+        "chip": "“{{name}}” holds a chip of the blueprint “{{blueprint}}”, but only world traits, blueprint values and copy values take blueprint chips",
+        "pin": "“{{label}}” pins the blueprint “{{blueprint}}”, but only world traits, blueprint values and copy values pin blueprints"
+      },
+      "copyEditedUnused": {
+        "summary_one": "{{count, number}} edited copies have no trait or chip that uses them",
+        "summary_other": "{{count, number}} edited copies have no trait or chip that uses them",
+        "message": "“{{name}}” is edited, but no trait or chip uses it"
+      },
+      "copyMissing": {
+        "summary_one": "{{count, number}} owners need a copy they don’t have",
+        "summary_other": "{{count, number}} owners need a copy they don’t have",
+        "message": "“{{owner}}” needs a copy of “{{blueprint}}” for “{{source}}” but has none, so it reads the blueprint"
+      }
+    },
+    "scriptCheck": {
+      "failure": {
+        "timeout": {
+          "output": "{{ref}} times out and never finishes, so its sentence passes unchanged",
+          "stat": "{{ref}} times out and never finishes, so the stat keeps its value",
+          "other": "{{ref}} times out and never finishes, so the run’s writes are ignored"
+        },
+        "nonNumber": {
+          "output": "{{ref}} doesn’t return a number, so its sentence passes unchanged",
+          "stat": "{{ref}} doesn’t return a number, so the stat keeps its manual value",
+          "other": "{{ref}} doesn’t return a number, so the run’s writes are ignored"
+        },
+        "throw": {
+          "output": "{{ref}} throws when it runs, so its sentence passes unchanged",
+          "stat": "{{ref}} throws when it runs, so the stat keeps its manual value",
+          "other": "{{ref}} throws when it runs, so the run’s writes are ignored"
+        },
+        "badWrite": {
+          "output": "{{ref}} writes a placeholder or trait a value of the wrong type, so its sentence passes unchanged",
+          "other": "{{ref}} writes a placeholder or trait a value of the wrong type, so the run’s writes are ignored"
+        },
+        "canceled": {
+          "output": "{{ref}} asked the player and the prompt was closed, so its sentence passes unchanged",
+          "other": "{{ref}} asked the player and the prompt was closed, so the run’s writes are ignored"
+        }
+      },
+      "unknown": {
+        "placeholders": "{{ref}} writes to unknown names. Writes ignored: no placeholder is named {{placeholders}}",
+        "traits": "{{ref}} writes to unknown names. Writes ignored: no trait is named {{traits}}",
+        "placeholdersAndTraits": "{{ref}} writes to unknown names. Writes ignored: no placeholder is named {{placeholders}} and no trait is named {{traits}}"
+      },
+      "diary": {
+        "one": "{{ref}} writes a diary for {{names}}, a name no entity has yet. An entity with that name can appear during play.",
+        "many": "{{ref}} writes a diary for {{names}}, names no entity has yet. Entities with those names can appear during play.",
+        "alsoOne": "It also writes a diary for {{names}}, a name no entity has yet. An entity with that name can appear during play.",
+        "alsoMany": "It also writes a diary for {{names}}, names no entity has yet. Entities with those names can appear during play."
+      },
+      "memory": {
+        "one": "{{ref}} writes to the memory {{names}}, a name no memory has yet. A script can pin it during play.",
+        "many": "{{ref}} writes to the memories {{names}}, names no memory has yet. A script can pin them during play.",
+        "alsoOne": "It also writes to the memory {{names}}, a name no memory has yet. A script can pin it during play.",
+        "alsoMany": "It also writes to the memories {{names}}, names no memory has yet. A script can pin them during play."
+      },
+      "thenAlso": "{{text}}. {{next}}"
+    },
+    "semantic": {
+      "notEmbedded": "Not embedded yet, so it can’t activate on meaning.",
+      "activates": "{{score}} vs the {{threshold}} threshold, close enough to activate on meaning.",
+      "capped_one": "{{score}} vs the {{threshold}} threshold, but only the closest {{count, number}} activate.",
+      "capped_other": "{{score}} vs the {{threshold}} threshold, but only the closest {{count, number}} activate.",
+      "below": "{{score}} vs the {{threshold}} threshold, too far to activate on meaning."
+    },
+    "tabs": {
+      "issues": "Issues",
+      "triggers": "Triggers",
+      "aiContext": "AI Context",
+      "opening": "Opening"
+    },
+    "triggers": {
+      "untitledEntry": "Untitled entry",
+      "messageCount_one": "{{count, number}} message",
+      "messageCount_other": "{{count, number}} messages",
+      "nearMiss": {
+        "bookDisabled": "The “{{book}}” book is off, so none of its entries are scanned.",
+        "entryDisabled": "This entry is off.",
+        "noKeywords": "This entry has no keywords and “Always Inject” is off, so it never activates.",
+        "invalidRegex": "{{keys}} isn’t valid regex, so it never matches.",
+        "secondaryExcluded": "{{keys}} is present, and “Exclude” activates this entry only when it’s absent.",
+        "secondaryMissingRequireAll": "A keyword matched, but “Require All” needs every secondary keyword. Missing: {{keys}}.",
+        "secondaryMissing": "A keyword matched, but no secondary keyword did. It needs one of {{keys}}.",
+        "beyondScanDepthBy": "{{keys}} matched {{back}} back, further back than its scan depth of {{depth}}.",
+        "beyondScanDepth": "{{keys}} matched further back than its scan depth of {{depth}}.",
+        "wholeWordInside": "{{keys}} appears only inside “{{sample}}”, and “Whole Words” is on.",
+        "wholeWordLonger": "{{keys}} appears only inside a longer word, and “Whole Words” is on.",
+        "caseAs": "{{keys}} appears only as “{{sample}}”, and “Case-Sensitive” is on.",
+        "caseOther": "{{keys}} appears only in another case, and “Case-Sensitive” is on.",
+        "noMatch": "The text has no keyword."
+      },
+      "region": {
+        "scene": "Scene",
+        "history": "History",
+        "historyBack": "History, {{back}} back",
+        "anotherEntry": "Another entry"
+      },
+      "origin": {
+        "noScanDepth": "{{where}} · no scan depth, so every history message is scanned",
+        "insideScanDepth": "{{where}} · inside its scan depth of {{depth}}"
+      },
+      "reason": {
+        "constant": "Always Inject",
+        "keyword": "Keyword",
+        "recursive": "Recursive",
+        "semantic": "Semantic"
+      }
+    },
+    "webpFix": {
+      "skippedAnimated_one": "Skipped {{count, number}} GIF, because converting it in this browser removes its animation.",
+      "skippedAnimated_other": "Skipped {{count, number}} GIFs, because converting them in this browser removes their animation.",
+      "relabeled_one": "Corrected {{count, number}} image whose format label didn’t match its bytes.",
+      "relabeled_other": "Corrected {{count, number}} images whose format labels didn’t match their bytes.",
+      "converted_one": "Converted {{count, number}} image to WebP.",
+      "converted_other": "Converted {{count, number}} images to WebP."
+    }
   }
 }

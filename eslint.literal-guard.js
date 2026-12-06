@@ -57,7 +57,7 @@ export const LITERAL_GUARD_AREAS = [
     on: false,
     files: ['src/components/formaquestion/**', 'src/components/authoringTour/**', 'src/lib/formaquestion/**', 'src/lib/authoringTour/**', 'src/lib/docs/**'],
   },
-  { ticket: '18', on: false, files: ['src/lib/testBench/**'] },
+  { ticket: '18', on: true, files: ['src/lib/testBench/**'] },
   {
     ticket: '19',
     on: true,
