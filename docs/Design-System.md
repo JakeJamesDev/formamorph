@@ -3122,7 +3122,7 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
 - ⏳ **Settling.** With motion, a session starts at 55% of the day's depth and reaches it over a minute. The clock runs once per app session, so reopening the menu does not restart it. The still scene shows the full depth at once.
 - 🧊 **Still scene.** No flakes and no frame loop. Drifts redraw on mount and resize; caps also redraw once per batch of scrolls, layout changes and finished transitions.
 - 🔋 **Cost.** The frame loop runs only while the scene is mounted and the document is visible. Caps are measured when the layout may have moved, never per frame. Drifts stop redrawing once settled.
-- 🎨 **Paint.** Drifts and caps fill with `--season-snow` and trace their edge with `--season-snow-edge`, which keeps them visible in light mode.
+- 🎨 **Paint.** Drifts and caps fill with `--season-snow` and carry a soft shadow. They have no edge line, so in light mode they stay faint against the page.
 
 ### Colors
 
@@ -3131,7 +3131,6 @@ Every scene color mixes from theme tokens, apart from the warm white of bulbs, s
 | Token | Light | Dark |
 |---|---|---|
 | `--season-snow` | primary 10% into white | same |
-| `--season-snow-edge` | foreground at 30% | transparent |
 | `--season-flake` | primary 65% into foreground | `--season-snow` |
 | `--season-shade` | foreground 55% into primary | primary 14% into black |
 | `--season-shade-alpha` | 0.2 | 0.72 |

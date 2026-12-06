@@ -116,7 +116,7 @@ The scene never takes a click and never moves or resizes anything on the menu.
 - Cap thickness is `2 + 8·d` px. A cap follows its surface as the list scrolls and is not drawn while its surface is scrolled out of the list's visible area.
 - Surfaces opt in to a cap with a marker attribute. The prototype used class selectors; the build must not.
 - The presents read the same drift shape the canvas draws, so they sit on the surface at any depth.
-- In light mode the snow color is 1.15:1 against the page. Ticket 03 gives drifts and caps a 1 px edge in one more token (foreground at 30% in light mode, transparent in dark mode; 1.91:1). This is ticket 03's default. The user has not picked it yet.
+- In light mode the snow color is 1.15:1 against the page. Drifts and caps have no edge line. The user compared a 1 px edge (1.91:1) with no edge and picked no edge (2026-12-06).
 - The still scene also redraws caps when tiles mount or finish a transition, coalesced into one frame.
 - The settle runs once per app session. Its clock starts when the scene first shows with motion, so a return from another screen does not restart it at 55%.
 - Paint order: back layer is treeline, feature tree, presents, drifts. Front layer is snowfall and caps, then the garland.

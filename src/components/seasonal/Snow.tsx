@@ -19,25 +19,13 @@ const SCROLL_VIEWPORT = '[data-radix-scroll-area-viewport]';
 const CANVAS_CLASS = 'absolute inset-0 h-full w-full';
 /** The soft shadow under drifts and caps. */
 const SNOW_SHADOW = 'rgba(0, 0, 0, 0.3)';
-/** The snow's colors ride on color properties so the browser resolves the tokens; the canvas has no border or outline. */
-const SNOW_COLORS = { borderColor: 'var(--season-snow)', outlineColor: 'var(--season-snow-edge)' };
+/** The snow's color rides on a color property so the browser resolves the token; the canvas has no border. */
+const SNOW_COLORS = { borderColor: 'var(--season-snow)' };
 
-interface SnowPaint { fill: string; edge: string }
-
-function snowPaint(style: CSSStyleDeclaration): SnowPaint {
-  return { fill: style.borderColor, edge: style.outlineColor };
-}
-
-/** Fills the current path with snow, then traces its edge with no shadow. */
-function paintSnow(ctx: CanvasRenderingContext2D, paint: SnowPaint) {
-  ctx.fillStyle = paint.fill;
+/** Fills the current path with snow. */
+function paintSnow(ctx: CanvasRenderingContext2D, snow: string) {
+  ctx.fillStyle = snow;
   ctx.fill();
-  ctx.save();
-  ctx.shadowColor = 'transparent';
-  ctx.strokeStyle = paint.edge;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.restore();
 }
 
 /** The depth on the ground now. Only a scene with motion starts the session's settle clock. */
@@ -72,7 +60,7 @@ function seeded(seed: number): () => number {
   };
 }
 
-function paintDrift(ctx: CanvasRenderingContext2D, paint: SnowPaint, side: DriftSide, view: View, depth: number) {
+function paintDrift(ctx: CanvasRenderingContext2D, paint: string, side: DriftSide, view: View, depth: number) {
   const scale = driftScale(view);
   const x = (d: number) => (side === 'left' ? d : view.width - d);
   ctx.beginPath();
@@ -98,7 +86,7 @@ export function Drifts({ depth, motion }: SnowProps) {
     const draw = () => {
       const view = fit(canvas, ctx);
       const amount = sceneDepth(depth, motion);
-      const paint = snowPaint(getComputedStyle(canvas));
+      const paint = getComputedStyle(canvas).borderColor;
       ctx.shadowColor = SNOW_SHADOW;
       ctx.shadowBlur = 8;
       paintDrift(ctx, paint, 'left', view, amount);
@@ -153,7 +141,7 @@ function measureCaps(seedOf: (surface: Element) => number): CapSite[] {
 }
 
 /** An uneven cap along the top edge of `rect`, its bumps fixed by `seed`. */
-function paintCap(ctx: CanvasRenderingContext2D, paint: SnowPaint, rect: DOMRect, seed: number, thickness: number) {
+function paintCap(ctx: CanvasRenderingContext2D, paint: string, rect: DOMRect, seed: number, thickness: number) {
   const x0 = rect.left + 5;
   const x1 = rect.right - 5;
   const top = rect.top + 2;
@@ -175,7 +163,7 @@ function paintCap(ctx: CanvasRenderingContext2D, paint: SnowPaint, rect: DOMRect
 }
 
 /** The caps. One paints above its list only into room the list has not scrolled away, so an unscrolled first row keeps its cap. */
-function paintCaps(ctx: CanvasRenderingContext2D, paint: SnowPaint, sites: CapSite[], depth: number) {
+function paintCaps(ctx: CanvasRenderingContext2D, paint: string, sites: CapSite[], depth: number) {
   const thickness = capThickness(depth);
   ctx.save();
   ctx.shadowColor = SNOW_SHADOW;
@@ -216,7 +204,7 @@ export function Snowfall({ depth, motion }: SnowProps) {
     };
     const flakes = makeFlakes();
     let sites: CapSite[] = [];
-    let paint: SnowPaint = { fill: '', edge: '' };
+    let paint = '';
     let flakeColor = '';
     let stale = false;
     let raf = 0;
@@ -226,7 +214,7 @@ export function Snowfall({ depth, motion }: SnowProps) {
     const measure = () => {
       sites = measureCaps(seedOf);
       const style = getComputedStyle(canvas);
-      paint = snowPaint(style);
+      paint = style.borderColor;
       flakeColor = style.color;
     };
 

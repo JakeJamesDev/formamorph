@@ -44,4 +44,4 @@ For you: open the menu on a slow device or with other work running, and say if t
 
 - For you: watch the menu for one minute on a December date. Judge the snowfall's speed and density, and whether you can see the drifts grow.
 - For you: open the menu on a slow device or with other work running, and say if the menu still feels responsive.
-- Snow edge in light mode: compare row A (no edge) with row B (1 px `--season-snow-edge`) in `.scratch/seasonal-menu-03/frames/snow-edge-compare.png`. "No edge" is a one-line change: set the light value of `--season-snow-edge` to `transparent` in `src/index.css`.
+- Snow edge in light mode: settled 2026-12-06. The user compared the rows in `.scratch/seasonal-menu-03/frames/snow-edge-compare.png` and picked no edge. The spec session removed `--season-snow-edge` and its stroke after this ticket landed.
