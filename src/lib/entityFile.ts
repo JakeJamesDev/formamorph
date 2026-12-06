@@ -13,7 +13,7 @@ import { remintOpeningIds } from './openings';
 import { readOpeningKey } from './drawnOpening';
 import { WrittenImportError } from './writtenImportError';
 import { assertReadable, stampFields } from './contentFormat';
-import { WORLD_FILE_KIND, SAVE_FILE_KIND, conditionWithOwnerKey, globalRowTarget, migrateCarriedPlaceholders, migrateLibraryEntity } from './version';
+import { WORLD_FILE_KIND, SAVE_FILE_KIND, migrateLibraryEntity } from './version';
 import { DICTIONARY_FILE_KIND } from './dictionaryFile';
 import type { WorldAssociation } from './compatibleWorlds';
 import { readComponentFileLinks, type ComponentFileLinks, type ComponentFileSource } from './componentFileLinks';
@@ -242,7 +242,7 @@ export function parseEntityCardData(raw: unknown, pixels?: Base64Data): Entity {
     // ones merge into the world's list (see `adoptEntityPlaceholders`).
     ...(Array.isArray(obj.placeholders) ? { placeholders: obj.placeholders as Placeholder[] } : {}),
     ...(Array.isArray(obj.sharedPlaceholders) ? { sharedPlaceholders: obj.sharedPlaceholders as Placeholder[] } : {}),
-    ...(Array.isArray(obj.blueprints) ? { blueprints: migrateCarriedPlaceholders(obj.blueprints) } : {}),
+    ...(Array.isArray(obj.blueprints) ? { blueprints: obj.blueprints as Placeholder[] } : {}),
     ...(carried.openings ? { openings: carried.openings } : {}),
     ...(carried.openingWeights ? { openingWeights: carried.openingWeights } : {}),
     ...cardOwnedTraits(obj),
@@ -276,8 +276,7 @@ function cardOwner(raw: unknown): { owner?: RequirementOwner } {
 const STAT_COMPARISONS: Record<StatComparison, true> = { '>': true, '<': true, '>=': true, '<=': true, '=': true, '≠': true };
 const isStatComparison = (v: unknown): v is StatComparison => typeof v === 'string' && Object.hasOwn(STAT_COMPARISONS, v);
 
-function cardRequirement(condition: unknown): TraitRequirement[] {
-  const raw = conditionWithOwnerKey(condition);
+function cardRequirement(raw: unknown): TraitRequirement[] {
   if (isRecord(raw) && raw.kind === 'time') {
     const dayparts = Array.isArray(raw.dayparts) ? daypartSet(raw.dayparts.filter(isDaypart)) : [];
     return dayparts.length ? [{ kind: 'time', dayparts, ...notFlag(raw.not) }] : [];
@@ -342,11 +341,10 @@ function cardImage(raw: unknown): (GalleryImage | EmbeddedLayeredImage)[] {
   return [{ data: raw.data, ...name, ...(requires.length ? { requires } : {}) }];
 }
 
-/** The card's Requirement Rows. A bare Condition reads as a row of its own; a row left with no Condition is
- *  dropped. */
+/** The card's Requirement Rows; a row left with no Condition is dropped. */
 function cardRows(raw: unknown[]): TraitRequirementRow[] {
   return raw.flatMap((entry) => {
-    const all = isRecord(entry) && Array.isArray(entry.all) ? entry.all.flatMap(cardRequirement) : cardRequirement(entry);
+    const all = isRecord(entry) && Array.isArray(entry.all) ? entry.all.flatMap(cardRequirement) : [];
     return all.length ? [{ all }] : [];
   });
 }
@@ -366,11 +364,8 @@ const cardPins = (raw: unknown): PlaceholderPin[] => (Array.isArray(raw) ? raw :
     ? [{ placeholderId: p.placeholderId, value: p.value, ...(typeof p.valueId === 'string' ? { valueId: p.valueId } : {}) }]
     : []));
 
-/** A row's target as the card stores it; a legacy `player` reads as `global`. */
-const rowTarget = (row: Record<string, unknown>): { target?: 'global' } => {
-  const target = globalRowTarget(row.target);
-  return target ? { target } : {};
-};
+/** A row's target as the card stores it. */
+const rowTarget = (row: Record<string, unknown>): { target?: 'global' } => (row.target === 'global' ? { target: 'global' } : {});
 
 const rowFacets: readonly unknown[] = ['value', 'min', 'max', 'regen'] satisfies ItemStatFacet[];
 

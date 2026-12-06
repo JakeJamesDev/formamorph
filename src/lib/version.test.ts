@@ -1235,7 +1235,6 @@ describe('migrateWorld — exclusive groups to pick counts', () => {
     entities: [{ id: 'e', name: 'Maren', traitGroups: [{ id: 'bond', name: 'Bond', parentId: null, exclusive: true }] }],
   });
   const groupsOf = (world: World) => world.traitGroups as unknown as Record<string, unknown>[];
-  const ownedOf = (world: World) => world.entities[0].traitGroups as unknown as Record<string, unknown>[];
 
   it('turns an exclusive world group into a max of one', () => {
     const [cls, perks] = groupsOf(migrateWorld(raw()));
@@ -1243,12 +1242,6 @@ describe('migrateWorld — exclusive groups to pick counts', () => {
     expect('exclusive' in cls).toBe(false);
     expect(perks.maxPicks).toBeUndefined();
     expect('exclusive' in perks).toBe(false);
-  });
-
-  it('turns an exclusive entity-owned group into a max of one', () => {
-    const [bond] = ownedOf(migrateWorld(raw()));
-    expect(bond.maxPicks).toBe(1);
-    expect('exclusive' in bond).toBe(false);
   });
 
   it('is idempotent', () => {
@@ -1392,8 +1385,7 @@ describe('migrateWorld — global scope (Q5, Q19)', () => {
     statGroups: [{ id: 'sbp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
     traitGroups: [{ id: 'cave', name: 'Cave', parentId: null }, { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
     traits: [
-      { ...rows('brave'), groupId: 'cave', statChanges: [{ statId: 'rage', value: 1, type: 'max', target: 'player' }, { statId: 'rage', value: 2, type: 'max' }],
-        statToggles: [{ statId: 'rage', enabled: true, target: 'player' }] },
+      { ...rows('brave'), groupId: 'cave', statChanges: [{ statId: 'rage', value: 2, type: 'max' }] },
       { ...rows('smite'), groupId: 'bp' },
       { ...rows('gate'), requires: row(onMira(brave), onYou(cave), onMira(rage), onYou(rage), onMira(grit), onYou(vow)) },
     ],
@@ -1402,32 +1394,15 @@ describe('migrateWorld — global scope (Q5, Q19)', () => {
       stats: [{ id: 'grit', name: 'Grit' }],
       images: [{ data: 'a', requires: row(onMira(brave)) }],
       traits: [
-        { ...rows('vow'), statChanges: [{ statId: 'grit', value: 1, type: 'starting', target: 'player' }], requires: row(onMira(brave), onMira(vow)) },
+        { ...rows('vow'), requires: row(onMira(brave), onMira(vow)) },
       ],
       traitLinks: [{
         id: 'l', originalId: 'smite', kind: 'trait', originalName: 'Smite', groupId: null,
         overrides: { smite: {
           requires: { value: row(onMira(brave), onMira({ kind: 'trait', id: 'smite' })), blueprint: row(onMira(brave)) },
-          statChanges: { value: [{ statId: 'rage', value: 3, type: 'regen', target: 'player' }], blueprint: [{ statId: 'rage', value: 3, type: 'regen', target: 'player' }] },
         } },
       }],
     }],
-  });
-
-  it('loads a `player` row target as `global` on world traits, owned traits and link overrides', () => {
-    const world = migrateWorld(raw());
-    expect(world.traits[0].modifiers).toEqual([
-      { id: 'brave:0', kind: 'stat', statId: 'rage', facet: 'max', amount: 1, target: 'global' },
-      { id: 'brave:1', kind: 'stat', statId: 'rage', facet: 'max', amount: 2 },
-    ]);
-    // An "on" toggle on a stat that starts on leaves it ungated, and the toggle leaves the trait.
-    expect(world.traits[0]).not.toHaveProperty('statToggles');
-    expect(world.stats.find((s) => s.id === 'rage')).not.toHaveProperty('enabledWhen');
-    const [mira2] = world.entities;
-    expect(mira2.traits![0].modifiers[0]).toMatchObject({ target: 'global' });
-    const linkRow = { id: 'smite:0', kind: 'stat', statId: 'rage', facet: 'regen', amount: 3, target: 'global' };
-    expect(mira2.traitLinks![0].overrides!.smite.modifiers).toEqual({ value: [linkRow], blueprint: [linkRow] });
-    expect(JSON.stringify(world)).not.toContain('"player"');
   });
 
   it('removes the stored owner from a Condition that names a global item, on traits, links and gallery rules', () => {

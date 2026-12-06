@@ -271,8 +271,6 @@ A trait changes its holder's stats with a list of these. Every row holds while t
 
 > 🔁 Files from Formamorph 3.7 and earlier write a trait's rows as `statChanges`, each with `value` and `type` (`"starting"` for `"value"`). The app reads them as trait rows. A row with no `type` changed nothing, so it's dropped.
 
-> 🔁 Older files write `"target": "player"`. The app reads it as `"global"`, and new files write `"global"` only. Formamorph 3.2 and earlier don't read `"global"`, so they apply these rows to the entity's own stat.
-
 ### Stat Groups
 
 A group holds stats and other groups. The world's `statGroups` group the global stats. An entity's `statGroups` group its own stats. A group only organizes: it has no modes or pick counts.

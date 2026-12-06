@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  WORLD_STEPS, dropEntityStartLocation, migrateEntityGlobalTargets, migrateEntityMorphBindings, migrateEntityRequirementRows, migrateEntityRoutine,
+  WORLD_STEPS, dropEntityStartLocation, migrateEntityMorphBindings, migrateEntityRequirementRows, migrateEntityRoutine,
   migrateEntityStatFields, migrateEntityStatScripts, migrateEntryKeys, type WorldStepEntityClass,
 } from './version';
 import { migrateEntityImages } from './entityImages';
@@ -18,7 +18,6 @@ const OLD_SHAPES = new Map<Lone['counterpart'], Record<string, unknown>>([
   [dropEntityStartLocation, { id: 'e', name: 'Mara', persona: true, locations: ['dock'], startingLocationId: 'dock' }],
   [migrateEntityRoutine, { id: 'e', name: 'Mara', locations: ['dock', 'inn'], presence: 'fixed', movement: 'between' }],
   [migrateEntityStatFields, { id: 'e', statLinks: [null, 'trust', { id: 'l', originalId: 'trust' }] }],
-  [migrateEntityGlobalTargets, { id: 'e', traits: [{ id: 't', statChanges: [{ statId: 'rage', value: 1, type: 'max', target: 'player' }] }] }],
   [migrateEntityStatScripts, { id: 'e', stats: [{ id: 'grit', name: 'Grit', beforeCode: 'return 1;', code: 'return 2;' }] }],
   [migrateEntityScriptText, { id: 'e', name: 'Mara', stats: [{ id: 's', scripts: [{ id: 'a', timing: 'after', code: 'diary(who, "Hi.");' }] }] }],
   [migrateEntityMorphBindings, { id: 'e', stats: [{ id: 'belly', morphBindings: ['Belly'] }] }],
@@ -49,7 +48,7 @@ describe('the world migration step table', () => {
   it('names the world part of each lone step that does world work too', () => {
     const withWorldPart = WORLD_STEPS.flatMap((s) => (s.entity.kind === 'lone' && s.entity.worldPart?.trim() ? [label(s.run)] : []));
     expect(withWorldPart).toEqual([
-      'migrateEntityRoutines', 'migrateStatLists', 'migrateGlobalScope', 'migrateStatScripts',
+      'migrateEntityRoutines', 'migrateStatLists', 'migrateStatScripts',
       'migrateWorldScriptText', 'migrateTraitRows', 'migrateStatToggles',
     ]);
   });

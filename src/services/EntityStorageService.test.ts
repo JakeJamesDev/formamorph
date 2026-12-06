@@ -93,27 +93,6 @@ describe('EntityStorageService', () => {
     expect(read.traitLinks![0].overrides!.smite.requires).toEqual({ value: [{ all: [owned(ash)] }], blueprint: [] });
   });
 
-  it('reads a character stored with `player` row targets as `global`, and keeps a stored owner (Q5, Q19)', async () => {
-    const owner = { kind: 'entity', id: 'w-ash', name: 'Ash' };
-    const stored = {
-      id: 'e1', name: 'Mara',
-      traits: [{ id: 't-oath', name: 'Oath', requires: [{ all: [{ kind: 'trait', id: 'w-brave', owner }] }],
-        statChanges: [{ statId: 'rage', value: 2, type: 'max', target: 'player' }], statToggles: [{ statId: 'rage', enabled: false, target: 'player' }] }],
-      traitLinks: [{
-        id: 'l', originalId: 'smite', kind: 'trait', originalName: 'Smite', groupId: null,
-        overrides: { smite: { statChanges: { value: [{ statId: 'rage', value: 1, type: 'max', target: 'player' }], blueprint: [] } } },
-      }],
-    } as unknown as StoredEntityRecord['data'];
-    await EntityStorageService.storeEntity({ id: 'e1', name: 'Mara', data: stored });
-    const read = await EntityStorageService.getEntityData('e1');
-    expect(read.traits![0].modifiers).toEqual([{ id: 't-oath:0', kind: 'stat', statId: 'rage', facet: 'max', amount: 2, target: 'global' }]);
-    // A library entity holds no global stat, so a toggle on one drops (spec ruling Q5).
-    expect(read.traits![0]).not.toHaveProperty('statToggles');
-    expect(read.traitLinks![0].overrides!.smite.modifiers)
-      .toEqual({ value: [{ id: 'smite:0', kind: 'stat', statId: 'rage', facet: 'max', amount: 1, target: 'global' }], blueprint: [] });
-    expect(read.traits![0].requires).toEqual([{ all: [{ kind: 'trait', id: 'w-brave', owner }] }]);
-  });
-
   it('reads a stat’s two code boxes as scripts, and keeps a link’s box override for the world that binds it', async () => {
     const stored = {
       id: 'e1', name: 'Mara',

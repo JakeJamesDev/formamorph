@@ -436,26 +436,20 @@ function migrateAllowedPersonas(world: Record<string, unknown>): void {
 }
 
 /**
- * Turn the shipped `exclusive: true` into `maxPicks: 1` on world and entity-owned trait groups, and drop the
- * old key. Not version-gated: 3.x worlds carry `version === APP_VERSION`. Idempotent.
+ * Turn the shipped `exclusive: true` into `maxPicks: 1` on world trait groups, and drop the old key. Not
+ * version-gated: 3.x worlds carry `version === APP_VERSION`. Idempotent.
  */
 function migrateExclusiveGroups(world: Record<string, unknown>): void {
-  const groups = (list: unknown[]) => list.map((raw) => {
+  if (!Array.isArray(world.traitGroups)) return;
+  world.traitGroups = world.traitGroups.map((raw) => {
     if (!raw || typeof raw !== 'object' || !('exclusive' in raw)) return raw;
     const { exclusive, ...group } = raw as Record<string, unknown>;
     return exclusive === true ? { ...group, maxPicks: 1 } : group;
   });
-  if (Array.isArray(world.traitGroups)) world.traitGroups = groups(world.traitGroups);
-  if (Array.isArray(world.entities)) {
-    world.entities = world.entities.map((raw) => {
-      const owned = raw && typeof raw === 'object' ? (raw as Record<string, unknown>).traitGroups : undefined;
-      return Array.isArray(owned) ? { ...(raw as object), traitGroups: groups(owned) } : raw;
-    });
-  }
 }
 
 /** One Condition with its legacy `bearer` key stored as `owner`. An `owner` already there wins. Idempotent. */
-export function conditionWithOwnerKey(raw: unknown): unknown {
+function conditionWithOwnerKey(raw: unknown): unknown {
   if (!raw || typeof raw !== 'object' || !('bearer' in raw)) return raw;
   const { bearer, ...rest } = raw as Record<string, unknown>;
   return 'owner' in rest || bearer === undefined ? rest : { ...rest, owner: bearer };
@@ -479,7 +473,7 @@ const requirementsAsRows = (value: unknown): unknown => {
   return rows.length === value.length && rows.every((row, i) => row === value[i]) ? value : rows;
 };
 
-// ---- Global scope: stat row targets and requirement owners ----
+// ---- Global scope: requirement owners ----
 
 const isRecordLike = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
@@ -497,20 +491,6 @@ const mapList = (fn: (item: unknown) => unknown) => (value: unknown): unknown =>
   return out.every((item, i) => item === value[i]) ? value : out;
 };
 
-/** A stat row's target as stored: the legacy `player` reads as `global`. */
-export const globalRowTarget = (target: unknown): 'global' | undefined =>
-  (target === 'global' || target === 'player' ? 'global' : undefined);
-
-/** One stat change or toggle with a legacy `player` target stored as `global`. */
-const rowWithGlobalTarget = (row: unknown): unknown =>
-  (isRecordLike(row) && row.target === 'player' ? { ...row, target: 'global' } : row);
-
-const rowsWithGlobalTarget = mapList(rowWithGlobalTarget);
-
-/** One trait with its stat rows' legacy `player` target stored as `global`. */
-const traitWithGlobalTargets = (raw: unknown): unknown =>
-  withField(withField(raw, 'statChanges', rowsWithGlobalTarget), 'statToggles', rowsWithGlobalTarget);
-
 /** One link with `fn` over both sides of `field` on each of its overrides. */
 const linkWithOverrideSides = (field: string, fn: (side: unknown) => unknown) => (raw: unknown): unknown =>
   withField(raw, 'overrides', (overrides) => {
@@ -523,8 +503,6 @@ const linkWithOverrideSides = (field: string, fn: (side: unknown) => unknown) =>
     }));
     return changed ? out : overrides;
   });
-
-const linkWithGlobalTargets = linkWithOverrideSides('statChanges', rowsWithGlobalTarget);
 
 const linkWithMorphBindings = linkWithOverrideSides('morphBindings', migrateMorphBindingList);
 
@@ -559,11 +537,6 @@ export function migrateEntityMorphBindings<T>(entity: T): T {
 function migrateWorldMorphBindings(world: Record<string, unknown>): void {
   if (Array.isArray(world.stats)) world.stats = migrateStatListMorphBindings(world.stats);
   if (Array.isArray(world.entities)) world.entities = mapList(migrateEntityMorphBindings)(world.entities);
-}
-
-/** One entity with its owned traits' and its links' legacy `player` row targets stored as `global`. Idempotent. */
-export function migrateEntityGlobalTargets<T>(entity: T): T {
-  return withField(withField(entity, 'traits', mapList(traitWithGlobalTargets)), 'traitLinks', mapList(linkWithGlobalTargets)) as T;
 }
 
 /** The ids a requirement can name that no one owns (Q10). */
@@ -638,13 +611,10 @@ const linkWithoutGlobalOwners = (global: GlobalItems) =>
   linkWithOverrideSides('requires', mapList(rowWithoutGlobalOwners(global)));
 
 /**
- * Store a trait stat row's legacy `player` target as `global` (Q5) on world traits, entity traits and links.
  * Remove the stored owner from every requirement Condition that names a global item (Q19), on traits, links and
- * entity gallery rules. Not version-gated: 3.2.x worlds carry both under the current version. Idempotent.
+ * entity gallery rules. Not version-gated: 3.2.x worlds carry owners under the current version. Idempotent.
  */
 function migrateGlobalScope(world: Record<string, unknown>): void {
-  if (Array.isArray(world.traits)) world.traits = world.traits.map(traitWithGlobalTargets);
-  if (Array.isArray(world.entities)) world.entities = world.entities.map(migrateEntityGlobalTargets);
   const global = globalItemsOf(world);
   const strip = ruledItemWithoutGlobalOwners(global);
   if (Array.isArray(world.traits)) world.traits = world.traits.map(strip);
@@ -954,13 +924,13 @@ export const WORLD_STEPS: readonly WorldStep[] = [
   { run: migrateOpeningCue, entity: NOT_ENTITY },
   { run: migratePlayerSetting, entity: NOT_ENTITY },
   { run: migrateAllowedPersonas, entity: NOT_ENTITY },
-  { run: migrateExclusiveGroups, entity: { kind: 'worldOnly', reason: 'owned exclusive groups never shipped (Q14)' } },
+  { run: migrateExclusiveGroups, entity: NOT_ENTITY },
   { run: migrateRequirementRows, entity: { kind: 'lone', record: 'entity', counterpart: migrateEntityRequirementRows } },
   { run: dropRootTraitLinks, entity: { kind: 'worldOnly', reason: 'reads the world Blueprints' } },
   { run: dropEntityStartLocations, entity: { kind: 'lone', record: 'entity', counterpart: dropEntityStartLocation } },
   { run: migrateEntityRoutines, entity: { kind: 'lone', record: 'entity', counterpart: migrateEntityRoutine, worldPart: 'reads the world locations and people fields' } },
   { run: migrateStatLists, entity: { kind: 'lone', record: 'entity', counterpart: migrateEntityStatFields, worldPart: 'merges duplicate stat links against world stats' } },
-  { run: migrateGlobalScope, entity: { kind: 'lone', record: 'entity', counterpart: migrateEntityGlobalTargets, worldPart: 'strips owners of global items' } },
+  { run: migrateGlobalScope, entity: { kind: 'worldOnly', reason: 'reads the world global items' } },
   { run: normalizeContentLinks, entity: { kind: 'worldOnly', reason: 'a Library item has no link field' } },
   { run: migrateStatScripts, entity: { kind: 'lone', record: 'entity', counterpart: migrateEntityStatScripts, worldPart: 'folds link overrides with the original' } },
   { run: migrateWorldScriptText, entity: { kind: 'lone', record: 'entity', counterpart: migrateEntityScriptText, worldPart: 'names other entities by id' } },
@@ -998,7 +968,7 @@ const libraryEntityEntry = entityEntry(loneSteps('entity'));
  * One Library entity in its current shape: the entity counterpart of each {@link WORLD_STEPS} step, in the
  * world's order, then its carried and shared defs' values as records. Blueprints pass through. These run
  * without the world: the routine (several locations always give the Wander), stat lists (no merge of duplicate
- * links), global targets (no owner stripped), stat scripts (no link override folded with its original), script
+ * links), stat scripts (no link override folded with its original), script
  * text (no other entity named by id), trait rows (no Body rows from world traits) and stat toggles (no world
  * toggles pulled). Idempotent, and the same record when nothing changes. It never writes, so a def's values
  * converted on read get new ids on every read until something stores the result.

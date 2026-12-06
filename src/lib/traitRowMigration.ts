@@ -1,6 +1,6 @@
 /**
  * A trait's Stat Changes become its Modifier rows: a Starting row a value row, a min, max or regen row the same facet.
- * `target: 'global'` stays, the legacy `player` read as it; `interval` and a row with no facet, which moved nothing,
+ * `target: 'global'` stays; `interval` and a row with no facet, which moved nothing,
  * go. A trait's Body row becomes a Body row last. Raw JSON. Idempotent. A row's id is its trait's id and its place,
  * so a Link's override and the blueprint side it was made against agree on ids.
  */
@@ -32,7 +32,7 @@ const renamed = (raw: Raw, from: string, to: string, value: unknown): Raw =>
 
 /** Old Stat Changes as Modifier rows of the trait `traitId`. */
 const rowsOf = (changes: unknown, traitId: string): Raw[] => statChangeRows(changes, traitId,
-  ({ target }) => (target === 'global' || target === 'player' ? { target: 'global' } : {}));
+  ({ target }) => (target === 'global' ? { target: 'global' } : {}));
 
 /** One raw trait with its Stat Changes moved into `modifiers`; the same trait when it has none. */
 function migrateStatChanges(trait: Raw): Raw {

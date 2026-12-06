@@ -218,27 +218,18 @@ describe('parseEntityCardData', () => {
     expect(() => parseEntityCardData(null)).toThrow();
   });
 
-  it('loads a `player` row target as `global`, keeps `global`, and keeps a stored owner (Q5, Q19)', () => {
+  it('keeps a `global` row target and a stored owner (Q5, Q19)', () => {
     const owner = { kind: 'entity', id: 'w-ash', name: 'Ash' };
     const card = {
       formamorphKind: 'entity', name: 'Mara',
       traits: [{
         id: 't', name: 'Oath', requires: [{ all: [{ kind: 'trait', id: 'w-brave', owner }] }],
-        statChanges: [{ statId: 'rage', value: 2, type: 'max', target: 'player' }, { statId: 'rage', value: 1, type: 'max', target: 'global' }, { statId: 'rage', value: 3, type: 'max' }],
-        statToggles: [{ statId: 'rage', enabled: false, target: 'player' }],
-      }],
-      traitLinks: [{
-        id: 'l', originalId: 'smite', kind: 'trait', originalName: 'Smite', groupId: null,
-        overrides: { smite: { statChanges: { value: [{ statId: 'rage', value: 1, type: 'max', target: 'player' }], blueprint: [] } } },
+        statChanges: [{ statId: 'rage', value: 1, type: 'max', target: 'global' }, { statId: 'rage', value: 3, type: 'max' }],
       }],
     };
     const parsed = parseEntityCardData(card);
     const row = (n: number, amount: number) => ({ id: `t:${n}`, kind: 'stat', statId: 'rage', facet: 'max', amount });
-    expect(parsed.traits![0].modifiers).toEqual([{ ...row(0, 2), target: 'global' }, { ...row(1, 1), target: 'global' }, row(2, 3)]);
-    // A card holds no global stat, so a toggle on one drops (spec ruling Q5).
-    expect(parsed.traits![0]).not.toHaveProperty('statToggles');
-    expect(parsed.traitLinks![0].overrides!.smite.modifiers)
-      .toEqual({ value: [{ id: 'smite:0', kind: 'stat', statId: 'rage', facet: 'max', amount: 1, target: 'global' }], blueprint: [] });
+    expect(parsed.traits![0].modifiers).toEqual([{ ...row(0, 1), target: 'global' }, row(1, 3)]);
     expect(parsed.traits![0].requires).toEqual([{ all: [{ kind: 'trait', id: 'w-brave', owner }] }]);
     expect(parseEntityCardData(JSON.parse(JSON.stringify(buildEntityCardData(parsed)))).traits![0].modifiers[0]).toMatchObject({ target: 'global' });
   });
