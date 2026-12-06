@@ -67,6 +67,11 @@ export function settleElapsed(now: number = performance.now()): number {
   return now - sessionStart;
 }
 
+/** The depth on the ground now. Only a scene with motion starts the session's settle clock. */
+export function sceneDepth(depth: number, motion: boolean): number {
+  return motion ? settledDepth(depth, settleElapsed(), true) : depth;
+}
+
 /** Restarts the session's settle clock. For tests. */
 export function resetSettleClock(): void {
   sessionStart = null;

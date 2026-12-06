@@ -3111,6 +3111,7 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
 - 🎄 **Christmas.** December 1 to 31. Snow depth is `min(day, 25) / 25`; presents show on December 25. The treeline is two rows of fir shadows along the bottom edge, tallest at the sides, in front of a glow in the primary color. The treeline shrinks with a short or narrow window.
   - 🎄 **Feature tree.** One fir in the bottom-left corner of the back layer, at 1.25× the treeline's shade alpha so it reads darker. A string of lights winds down it side to side, and a star sits on top. It scales with the treeline; at 1440×900 the star's halo starts below the second row of world tiles. `featureTree()` owns its position, so other parts of the scene can stand at its foot.
   - 💡 **Garland.** A string of lights along the top edge, in the front layer, drooping 5 px between stops about 190 px apart. It takes no clicks: a click on a top bar button under a bulb reaches the button.
+  - 🎁 **Presents.** On December 25, three boxes stand at the feature tree's foot: one left of the trunk, two right, each its own size. They paint after the feature tree and before the drifts, in the back layer. Each base sits a few px below the lowest snow under the box, so the drift covers its foot with no gap. With motion they rise with the drift while it settles. Boxes mix from the primary color (plain, toward the background, toward `--season-warm`), so no two read as one block; ribbons and bows are `--season-warm`.
   - ✨ **Bulbs.** Bulbs alternate between the primary color and `--season-warm`; the star is `--season-warm`. Each has a halo, a second shape at 20% opacity, with no filter. With motion each fades between full and 30% over 2.8 s, starting at its own point in the cycle. Without motion they hold at full.
 
 ### Snow
@@ -3150,6 +3151,7 @@ Firs fill with `--season-shade` at `--season-shade-alpha` (the back row at half)
 | Feature tree and star positions, light strings | [`featureTree.ts`](../src/components/seasonal/featureTree.ts) |
 | Feature tree, garland, bulbs | [`Lights.tsx`](../src/components/seasonal/Lights.tsx) |
 | Falling snow, drifts, caps | [`Snow.tsx`](../src/components/seasonal/Snow.tsx) |
+| Presents and their seats in the drift | [`Presents.tsx`](../src/components/seasonal/Presents.tsx), [`presentSeats.ts`](../src/components/seasonal/presentSeats.ts) |
 | Drift shape, cap thickness, settling | [`snowDepth.ts`](../src/components/seasonal/snowDepth.ts) |
 | Color tokens | [`index.css`](../src/index.css) |
 

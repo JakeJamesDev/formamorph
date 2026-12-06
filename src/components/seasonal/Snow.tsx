@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import {
-  MAX_FLAKES, SEASON_CAP_ATTR, capThickness, driftHeight, driftScale, flakeCount, settleElapsed, settledDepth,
+  MAX_FLAKES, SEASON_CAP_ATTR, capThickness, driftHeight, driftScale, flakeCount, sceneDepth,
   type DriftSide, type View,
 } from './snowDepth';
 
@@ -26,11 +26,6 @@ const SNOW_COLORS = { borderColor: 'var(--season-snow)' };
 function paintSnow(ctx: CanvasRenderingContext2D, snow: string) {
   ctx.fillStyle = snow;
   ctx.fill();
-}
-
-/** The depth on the ground now. Only a scene with motion starts the session's settle clock. */
-function sceneDepth(depth: number, motion: boolean): number {
-  return motion ? settledDepth(depth, settleElapsed(), true) : depth;
 }
 
 /** Sizes the canvas to the window at device resolution, and returns the window's size in CSS pixels. */
