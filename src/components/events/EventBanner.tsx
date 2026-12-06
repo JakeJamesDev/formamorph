@@ -18,6 +18,8 @@ interface SurfaceProps {
   onOpenEvent?: (event: ServerEvent) => void;
   /** Applied to each card, or to the chip cluster, so a host with its own padding can drop theirs. */
   className?: string;
+  /** Each card carries the snow-cap marker, so a seasonal scene can cap it. */
+  seasonCap?: boolean;
 }
 
 /**
@@ -35,8 +37,8 @@ function bannerIcon(event: ServerEvent) {
  * is generic, and only a known type earns the extra action.
  */
 function EventBannerCard(
-  { event, onOpenEvent, onDismiss, className }:
-  { event: ServerEvent; onOpenEvent?: (event: ServerEvent) => void; onDismiss: () => void; className?: string },
+  { event, onOpenEvent, onDismiss, className, seasonCap }:
+  { event: ServerEvent; onOpenEvent?: (event: ServerEvent) => void; onDismiss: () => void; className?: string; seasonCap?: boolean },
 ) {
   const { t } = useTranslation('shared');
   const contest = isContestEvent(event);
@@ -60,7 +62,7 @@ function EventBannerCard(
   const open = contest && onOpenEvent ? () => onOpenEvent(event) : undefined;
 
   return (
-    <div className={cn('mx-4 mb-3 flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border bg-card px-4 py-3', className)}>
+    <div data-season-cap={seasonCap ? '' : undefined} className={cn('mx-4 mb-3 flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border bg-card px-4 py-3', className)}>
       <button
         type="button"
         onClick={open}
@@ -114,7 +116,7 @@ function EventBannerChip({ event, onClick }: { event: ServerEvent; onClick: () =
  * one hid whichever the server listed second. Nothing renders once they have all been dismissed — the
  * chips they collapsed to live in the host's top row instead, so this row costs nothing when empty.
  */
-export function EventBanner({ banners, onOpenEvent, className }: SurfaceProps) {
+export function EventBanner({ banners, onOpenEvent, className, seasonCap }: SurfaceProps) {
   if (banners.cards.length === 0) return null;
 
   return (
@@ -126,6 +128,7 @@ export function EventBanner({ banners, onOpenEvent, className }: SurfaceProps) {
           onOpenEvent={onOpenEvent}
           onDismiss={() => banners.dismiss(event)}
           className={className}
+          seasonCap={seasonCap}
         />
       ))}
     </div>

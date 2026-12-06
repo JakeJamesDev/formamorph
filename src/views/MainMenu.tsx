@@ -1356,7 +1356,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
 
       {/* Running-event banner. In-flow and shrink-0 like the mobile nav and footer, so it compresses the
           scroll frame rather than covering anything; the root's top padding already clears the fixed bar. */}
-      {COMMUNITY_ENABLED && <EventBanner banners={banners} onOpenEvent={openEvent} />}
+      {COMMUNITY_ENABLED && <EventBanner banners={banners} onOpenEvent={openEvent} seasonCap />}
 
       {/* Top control bar: card-type switcher (left) + action buttons (center) + view toggle, Load Game &
           Settings (right). items-center keeps every control on the header line. The side cells are equal flex-1 so the center section sits at true viewport-center when
@@ -1695,6 +1695,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
           minMediumWidth={WORLD_MIN_TILE}
           detailedColumnsClass={DETAILED_GRID_CLASS}
           thumbnailOf={(world) => world.thumbnail}
+          seasonCaps
           groupPresetName={(groupId) => presetName(worldTiles.group(groupId)?.settings.promptPreset)}
           groupSettings={(groupId) => (
             <div className="flex items-center gap-2">

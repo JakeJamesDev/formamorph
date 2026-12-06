@@ -3113,6 +3113,17 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
   - 💡 **Garland.** A string of lights along the top edge, in the front layer, drooping 5 px between stops about 190 px apart. It takes no clicks: a click on a top bar button under a bulb reaches the button.
   - ✨ **Bulbs.** Bulbs alternate between the primary color and `--season-warm`; the star is `--season-warm`. Each has a halo, a second shape at 20% opacity, with no filter. With motion each fades between full and 30% over 2.8 s, starting at its own point in the cycle. Without motion they hold at full.
 
+### Snow
+
+- ❄️ **Falling snow.** About 90 flakes on one canvas in the front layer, fewer on a narrow window. Flakes fill with `--season-flake`.
+- 🏔️ **Drifts.** One in each bottom corner, on a canvas in the back layer, so the menu's corner buttons paint over them. One drift-shape function gives the snow height at a distance from the screen edge; the canvas and anything seated in the snow read it. Drifts shrink with a short or narrow window.
+- 🧢 **Caps.** A thin, uneven cap on the top edge of each surface that carries `data-season-cap`: the world tiles and the notice banner. A surface in a scroll list wears its cap only while its top edge is in view, and the cap never paints into space the list scrolled away.
+- 📏 **Depth.** Drifts and caps grow with the day's snow depth. Cap thickness is `2 + 8 × depth` px.
+- ⏳ **Settling.** With motion, a session starts at 55% of the day's depth and reaches it over a minute. The clock runs once per app session, so reopening the menu does not restart it. The still scene shows the full depth at once.
+- 🧊 **Still scene.** No flakes and no frame loop. Drifts redraw on mount and resize; caps also redraw once per batch of scrolls, layout changes and finished transitions.
+- 🔋 **Cost.** The frame loop runs only while the scene is mounted and the document is visible. Caps are measured when the layout may have moved, never per frame. Drifts stop redrawing once settled.
+- 🎨 **Paint.** Drifts and caps fill with `--season-snow` and trace their edge with `--season-snow-edge`, which keeps them visible in light mode.
+
 ### Colors
 
 Every scene color mixes from theme tokens, apart from the warm white of bulbs, star and ribbons. The tokens resolve on `[data-season-layer]`, so both layers read them.
@@ -3120,6 +3131,7 @@ Every scene color mixes from theme tokens, apart from the warm white of bulbs, s
 | Token | Light | Dark |
 |---|---|---|
 | `--season-snow` | primary 10% into white | same |
+| `--season-snow-edge` | foreground at 30% | transparent |
 | `--season-flake` | primary 65% into foreground | `--season-snow` |
 | `--season-shade` | foreground 55% into primary | primary 14% into black |
 | `--season-shade-alpha` | 0.2 | 0.72 |
@@ -3138,6 +3150,8 @@ Firs fill with `--season-shade` at `--season-shade-alpha` (the back row at half)
 | Fir shapes | [`firs.ts`](../src/components/seasonal/firs.ts) |
 | Feature tree and star positions, light strings | [`featureTree.ts`](../src/components/seasonal/featureTree.ts) |
 | Feature tree, garland, bulbs | [`Lights.tsx`](../src/components/seasonal/Lights.tsx) |
+| Falling snow, drifts, caps | [`Snow.tsx`](../src/components/seasonal/Snow.tsx) |
+| Drift shape, cap thickness, settling | [`snowDepth.ts`](../src/components/seasonal/snowDepth.ts) |
 | Color tokens | [`index.css`](../src/index.css) |
 
 A later season adds one member to the schedule's `ActiveSeason` type and one scene.

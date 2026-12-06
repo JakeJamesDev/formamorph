@@ -291,6 +291,7 @@ export function LibraryTileGrid<T>({
   itemActions,
   toolbar,
   filter,
+  seasonCaps = false,
 }: {
   items: T[];
   idOf: (item: T) => string;
@@ -320,6 +321,8 @@ export function LibraryTileGrid<T>({
   itemActions?: (id: string) => React.ReactNode;
   toolbar?: React.ReactNode;
   filter?: (item: T) => boolean;
+  /** Each tile carries the snow-cap marker, so a seasonal scene can cap it. */
+  seasonCaps?: boolean;
 }) {
   const [openGroupId, setOpenGroupId] = useState<string | null>(null);
   // The drag in progress. The grid layout draws the pre-drag board until a reading has rested, and the
@@ -907,6 +910,7 @@ export function LibraryTileGrid<T>({
             style={style}
             data-tile-id={id}
             data-group-target={id === preview.folderTarget ? '' : undefined}
+            data-season-cap={seasonCaps ? '' : undefined}
             className={cn(
               'relative min-w-0',
               layout === 'detailed' && 'h-full',

@@ -4,6 +4,7 @@ import type { SceneLayers } from './sceneLayers';
 import { firPath, firRow } from './firs';
 import { sceneScale } from './featureTree';
 import { FeatureTree, Garland } from './Lights';
+import { Drifts, Snowfall } from './Snow';
 
 export type ChristmasProps = Omit<Extract<ActiveSeason, { season: 'christmas' }>, 'season'> & { motion: boolean };
 
@@ -54,9 +55,9 @@ function TopGarland({ motion }: { motion: boolean }) {
 }
 
 /** The Christmas scene's two layers. */
-export function christmasScene({ motion }: ChristmasProps): SceneLayers {
+export function christmasScene({ depth, motion }: ChristmasProps): SceneLayers {
   return {
-    back: <><Treeline /><DecoratedTree motion={motion} /></>,
-    front: <TopGarland motion={motion} />,
+    back: <><Treeline /><DecoratedTree motion={motion} /><Drifts depth={depth} motion={motion} /></>,
+    front: <><Snowfall depth={depth} motion={motion} /><TopGarland motion={motion} /></>,
   };
 }
