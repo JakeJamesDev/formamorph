@@ -115,6 +115,8 @@ The scene never takes a click and never moves or resizes anything on the menu.
 - Cap thickness is `2 + 8·d` px. A cap follows its surface as the list scrolls and is not drawn while its surface is scrolled out of the list's visible area.
 - Surfaces opt in to a cap with a marker attribute. The prototype used class selectors; the build must not.
 - The presents read the same drift shape the canvas draws, so they sit on the surface at any depth.
+- The settle runs once per app session. Its clock starts when the scene first shows with motion, so a return from another screen does not restart it at 55%.
+- Paint order: back layer is treeline, feature tree, presents, drifts. Front layer is snowfall and caps, then the garland.
 
 **Performance and lifecycle**
 

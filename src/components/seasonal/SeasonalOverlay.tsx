@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useScreensState } from '@/contexts/ScreensContext';
+import { useSettings } from '@/contexts/SettingsContext';
 import { useDevRoute } from '@/lib/devRouter';
 import { parseLocalDate, seasonFor, type ActiveSeason } from '@/lib/seasonSchedule';
 import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion';
@@ -38,8 +39,9 @@ export function SeasonalOverlay() {
   const date = (import.meta.env.DEV && devDate && parseLocalDate(devDate)) || today;
   const motion = !usePrefersReducedMotion();
   const { phase } = useScreensState();
+  const { seasonalScenes } = useSettings();
   const active = seasonFor(date);
-  if (!active || phase === 'open') return null;
+  if (!seasonalScenes || !active || phase === 'open') return null;
   const { back, front } = sceneFor(active, motion);
   return (
     <>

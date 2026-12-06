@@ -13,6 +13,10 @@
       "description": "Sets the typeface for the whole app",
       "info": "Four typefaces serve reading needs:\n\n- **OpenDyslexic** for dyslexia\n- **Atkinson Hyperlegible** for low vision\n- **Lexend** for reading fluency\n- **Andika** for early literacy"
     },
+    "seasonalScenes": {
+      "label": "Seasonal Scenes",
+      "description": "Shows holiday scenes on the main menu"
+    },
     "backgroundMusic": {
       "label": "Background Music",
       "description": "Plays each location’s music during the scene"

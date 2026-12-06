@@ -1,6 +1,6 @@
 # 02: Setting To Turn Seasonal Scenes Off
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 01
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
@@ -16,9 +16,19 @@ A player can turn seasonal scenes off (Q10). One boolean setting, on by default,
 
 ## Acceptance criteria
 
-- [ ] The setting is on for a new profile: read from the settings defaults in a test.
-- [ ] The main menu render test from ticket 01 gains a case: December date, setting off, no overlay in the document.
-- [ ] Turning the setting off while the menu shows removes the overlay with no reload: a DOM read in the preview.
-- [ ] The toggle sits in the Display section and follows the settings off-state pattern: a DOM read of the section.
-- [ ] The label and hint pass the copy sweep.
-- [ ] The changelog fragment covers the setting, folded into the unreleased Seasonal Menu entry.
+- [x] The setting is on for a new profile: read from the settings defaults in a test. `useLocalSettingsSource.test.tsx` checks a fresh provider's `seasonalScenes` against the default, which is `true`.
+- [x] The main menu render test from ticket 01 gains a case: December date, setting off, no overlay in the document. "is absent on a December day when the setting is off".
+- [x] Turning the setting off while the menu shows removes the overlay with no reload: a DOM read in the preview. On `#dev?view=mainMenu&date=2026-12-18`, 2 layers before the click, 0 after; `aria-checked` and the stored key read `false`.
+- [x] The toggle sits in the Display section and follows the settings off-state pattern: a DOM read of the section. `#seasonalScenes` sits under the Appearance heading. A plain checkbox has no dependent rows, so the off-state pattern adds nothing.
+- [ ] The label and hint pass the copy sweep. Checked by hand against the Writing Guide; the `copy-sweep` skill did not run.
+- [x] The changelog fragment covers the setting, folded into the unreleased Seasonal Menu entry. Fragment `seasonal-menu-02.md`, Topic "Christmas Main Menu".
+
+## Landed
+
+**Not verified**
+- The label and hint against the `copy-sweep` skill: only a hand check against the Writing Guide ran.
+- The new render test case in jsdom ran in prepare's gates only, not in the review gates.
+
+**For you**
+- Read "Seasonal Scenes" and "Shows holiday scenes on the main menu" in Settings, Display, Appearance. The hint says "holiday" because Christmas is the only season; check it still reads right when a second season ships.
+- No `VITE_DEFAULT_*` twin exists, so `.env.local` needs no change.

@@ -61,6 +61,7 @@ export function DisplaySettingsSection({ source, mode }: { source: DisplaySettin
     locationBackground, setLocationBackground,
     weatherBackground, setWeatherBackground,
     weatherForeground, setWeatherForeground,
+    seasonalScenes, setSeasonalScenes,
     backgroundOverlay, setBackgroundOverlay,
     imageGenDisabled,
     sceneImageAuto, setSceneImageAuto,
@@ -140,6 +141,12 @@ export function DisplaySettingsSection({ source, mode }: { source: DisplaySettin
           <FontTuneButton font={fontFamily} source={source} />
         </div>
       </Row>
+      <CheckRow
+        htmlFor="seasonalScenes"
+        checked={seasonalScenes}
+        onChange={setSeasonalScenes}
+        {...rowCopy('seasonalScenes')}
+      />
       </Section>
 
       <Section title={t(($) => $.settings.displaySettingsSection.sceneTitle)}>

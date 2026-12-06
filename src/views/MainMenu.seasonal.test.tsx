@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderMainMenu } from '@/test/mainMenu';
 import { DEFAULT_WORLDS, tombstoneDefaultWorld } from '@/lib/defaultWorlds';
 import { acceptAgeGate } from '@/lib/ageGate';
-
 vi.mock('react-toastify', () => ({
   toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn() },
   ToastContainer: () => null,
@@ -72,6 +71,12 @@ describe('the seasonal overlay on the main menu', () => {
 
   it('is absent on a day outside December', async () => {
     await menuOn(11, 30);
+    expect(layers()).toHaveLength(0);
+  });
+
+  it('is absent on a December day when the setting is off', async () => {
+    localStorage.setItem('FORMAMORPH_seasonalScenes', 'false');
+    await menuOn(12, 18);
     expect(layers()).toHaveLength(0);
   });
 

@@ -58,6 +58,12 @@ export const settingsCopy = () => ({
     get info() { return i18n.t(($) => $.settings.copy.font.info); },
   },
 
+  // ── Display · Appearance ────────────────────────────────────────────────────
+  seasonalScenes: {
+    get label() { return i18n.t(($) => $.settings.copy.seasonalScenes.label); },
+    get description() { return i18n.t(($) => $.settings.copy.seasonalScenes.description); },
+  },
+
   // ── Display · Scene ─────────────────────────────────────────────────────────
   backgroundMusic: {
     get label() { return i18n.t(($) => $.settings.copy.backgroundMusic.label); },
