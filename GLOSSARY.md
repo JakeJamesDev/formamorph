@@ -551,6 +551,10 @@ _Avoid_: turn state, commit object
 The ordered application of a **Turn Commit** to the game: output-script writes, the Inventory pass, stat changes and stat code, time, follower placement, the stored turn, script memory, the Effect step, settle, item events, the snapshot. One module with two modes, the live turn and the stat re-roll.
 _Avoid_: apply step, turn apply, commit handler
 
+**Save Codec**:
+The module that turns playthrough state into a save record, and turns any stored save form back into playthrough state fitted to the open world. It reads and writes no storage, and it reports what a load did as notices.
+_Avoid_: save loader, save serializer
+
 **Stat Request**:
 The stat pass's request, which asks the AI how a turn moved each **owner**'s stats. It has three owner kinds, each with its own reply key: the played **entities** (`Player Character`), the **Global Stats** no one owns (`Global Stats`), and each present entity that owns stats (its name). A **persona** with no stats has no block and no key. Owner keys stay unique across all three kinds. The stat pass renames each owned stat to its request key before any chip renders; narration keeps raw names.
 _Avoid_: stat update (the prompt's name), player stats (for global stats), other stats
