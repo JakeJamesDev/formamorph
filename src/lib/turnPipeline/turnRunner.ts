@@ -95,7 +95,7 @@ export interface TurnRunnerInput {
 }
 
 /** Stage order. Every turn walks all five; a stage with no due passes simply dispatches nothing. */
-const STAGES: TurnStage[] = ['preNarration', 'planning', 'narration', 'narratedMove', 'postNarration'];
+const stages: TurnStage[] = ['preNarration', 'planning', 'narration', 'narratedMove', 'postNarration'];
 
 /** One request to send: the pass that owns it, the subject it is about, and the built payload. */
 interface PlannedRequest {
@@ -198,7 +198,7 @@ export async function runTurn(input: TurnRunnerInput): Promise<TurnResult> {
   });
 
   try {
-    for (const stage of STAGES) {
+    for (const stage of stages) {
       if (signal.aborted) return { status: 'aborted', run: run() };
       await applyAdvance({ at: 'stage', stage });
       if (stage === 'narration' && plan.writtenNarration !== null) {

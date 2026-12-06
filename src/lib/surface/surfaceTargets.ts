@@ -6,6 +6,7 @@
 import type { SurfaceTargets } from '@/lib/docs/docsChecks';
 import type { SurfaceId } from '@/lib/docs/surfaceMap';
 
+/* eslint-disable no-restricted-syntax -- surface and target ids */
 export const SURFACE_TARGETS = {
   gameViewer: ['action-box', 'pager'],
   export: ['story-format'],
@@ -47,6 +48,7 @@ export const SURFACE_TARGETS = {
   'settingsEndpoints.image': ['enable-image-generation'],
   'settingsPromptSurfaces.options': ['prompt-endpoint'],
 } as const satisfies Partial<Record<SurfaceId, readonly string[]>>;
+/* eslint-enable no-restricted-syntax */
 
 /** Targets inside an open item's panel, which only an in-app action such as Insert lands on; never a route. */
 export const PANEL_TARGETS = {

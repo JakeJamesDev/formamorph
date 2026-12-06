@@ -33,9 +33,11 @@ export interface ItemRecord extends SupporterItemRef {
   content: unknown;
 }
 
+/* eslint-disable no-restricted-syntax -- IndexedDB names */
 const DB_NAME = 'FormamorphSupporterContent';
 const ITEMS = 'items';
 const META = 'meta';
+/* eslint-enable no-restricted-syntax */
 const CHECK_KEY = 'lastGoodCheck';
 
 export const itemKey = (id: string, revision: number) => `${id}@${revision}`;
@@ -43,7 +45,9 @@ export const itemKey = (id: string, revision: number) => `${id}@${revision}`;
 /** The records of one database, on one connection opened at first use. */
 export function createSupporterCache(name = DB_NAME) {
   const connect = cachedConnection(name, 1, [
+    // eslint-disable-next-line i18next/no-literal-string -- an IndexedDB key path
     { name: ITEMS, keyPath: 'key' },
+    // eslint-disable-next-line i18next/no-literal-string -- an IndexedDB key path
     { name: META, keyPath: 'key' },
   ]);
 

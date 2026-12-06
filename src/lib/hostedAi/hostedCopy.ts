@@ -1,7 +1,8 @@
+import { i18n } from '@/i18n/instance';
 import { formatResetTime } from '@/lib/resetTime';
 import type { HostedState } from './hostedState';
 import type { HostedPresetState } from './refusals';
-import { HOSTED_UNCONFIRMED_REASON } from './unconfirmedCopy';
+import { hostedUnconfirmedReason } from './unconfirmedCopy';
 
 /** What a state's action does. */
 export type HostedAction = 'signIn' | 'privacy' | 'ageGate' | 'patreon' | 'update' | 'recheck' | 'switchBack';
@@ -17,49 +18,52 @@ export interface HostedStateCopy {
   extra?: HostedStateAction;
 }
 
-export const HOSTED_SUPPORT_LABEL = 'Support on Patreon';
-export const HOSTED_SWITCH_BACK_LABEL = 'Switch Back';
+export const hostedSupportLabel = (): string => i18n.t(($) => $.game.hostedCopy.supportOnPatreon);
+export const hostedSwitchBackLabel = (): string => i18n.t(($) => $.game.hostedCopy.switchBack);
 
-const RECHECK: HostedStateAction = { kind: 'recheck', label: 'Check Again' };
+const action = (kind: HostedAction, label: () => string): HostedStateAction => ({ kind, get label() { return label(); } });
+const recheck = () => action('recheck', () => i18n.t(($) => $.game.hostedCopy.checkAgain));
+const support = () => action('patreon', hostedSupportLabel);
+const switchBack = () => action('switchBack', hostedSwitchBackLabel);
 
-const COPY: Record<HostedPresetState, HostedStateCopy | null> = {
-  ready: null,
-  warned: null,
-  'signed-out': { reason: 'Sign in to use Formamorph AI', action: { kind: 'signIn', label: 'Sign In' } },
-  'privacy-required': {
-    reason: 'Accept the current Privacy Policy to use Formamorph AI',
-    action: { kind: 'privacy', label: 'Review Policy' },
-  },
-  suspended: { reason: "Your account is suspended, so you can't use Formamorph AI", action: null },
-  'age-gate': { reason: "Confirm that you're 18 or older to use Formamorph AI", action: { kind: 'ageGate', label: 'Confirm Age' } },
-  locked: { reason: 'Formamorph AI is for Patreon Supporters', action: { kind: 'patreon', label: HOSTED_SUPPORT_LABEL } },
-  exhausted: {
-    reason: "You've used this week's Formamorph AI allowance",
-    action: { kind: 'switchBack', label: HOSTED_SWITCH_BACK_LABEL },
-    extra: { kind: 'patreon', label: HOSTED_SUPPORT_LABEL },
-  },
-  paused: {
-    reason: "Formamorph AI is paused for everyone right now. This doesn't use your allowance.",
-    action: RECHECK,
-  },
-  unconfirmed: {
-    reason: HOSTED_UNCONFIRMED_REASON,
-    action: RECHECK,
-    extra: { kind: 'switchBack', label: HOSTED_SWITCH_BACK_LABEL },
-  },
-  outdated: { reason: 'Update Formamorph to keep using Formamorph AI', action: { kind: 'update', label: 'Update' } },
-  unavailable: {
-    reason: "Formamorph AI can't report your allowance right now. Your turns still send.",
-    action: RECHECK,
-  },
-};
+/** The copy of a state, read in the UI Language of the call. */
+function copyOf(state: HostedPresetState): HostedStateCopy | null {
+  switch (state) {
+    case 'ready':
+    case 'warned':
+      return null;
+    case 'signed-out':
+      return { reason: i18n.t(($) => $.game.hostedCopy.reasons.signedOut), action: action('signIn', () => i18n.t(($) => $.game.hostedCopy.signIn)) };
+    case 'privacy-required':
+      return {
+        reason: i18n.t(($) => $.game.hostedCopy.reasons.privacyRequired),
+        action: action('privacy', () => i18n.t(($) => $.game.hostedCopy.reviewPolicy)),
+      };
+    case 'suspended':
+      return { reason: i18n.t(($) => $.game.hostedCopy.reasons.suspended), action: null };
+    case 'age-gate':
+      return { reason: i18n.t(($) => $.game.hostedCopy.reasons.ageGate), action: action('ageGate', () => i18n.t(($) => $.game.hostedCopy.confirmAge)) };
+    case 'locked':
+      return { reason: i18n.t(($) => $.game.hostedCopy.reasons.locked), action: support() };
+    case 'exhausted':
+      return { reason: i18n.t(($) => $.game.hostedCopy.reasons.exhausted), action: switchBack(), extra: support() };
+    case 'paused':
+      return { reason: i18n.t(($) => $.game.hostedCopy.reasons.paused), action: recheck() };
+    case 'unconfirmed':
+      return { reason: hostedUnconfirmedReason(), action: recheck(), extra: switchBack() };
+    case 'outdated':
+      return { reason: i18n.t(($) => $.game.hostedCopy.reasons.outdated), action: action('update', () => i18n.t(($) => $.game.hostedCopy.update)) };
+    case 'unavailable':
+      return { reason: i18n.t(($) => $.game.hostedCopy.reasons.unavailable), action: recheck() };
+  }
+}
 
 /** The copy of a state. `resetAt` adds the local reset time to the exhausted reason. */
 export function hostedStateCopy(state: HostedPresetState, resetAt?: string | null): HostedStateCopy | null {
-  const copy = COPY[state];
+  const copy = copyOf(state);
   if (state !== 'exhausted' || !copy) return copy;
   const date = formatResetTime(resetAt ?? null);
-  return date ? { ...copy, reason: `${copy.reason}. It comes back ${date}.` } : copy;
+  return date ? { ...copy, reason: i18n.t(($) => $.game.hostedCopy.reasons.exhaustedComesBack, { date }) } : copy;
 }
 
 /** The allowance lines in AI settings; null when the state holds no usage. */
@@ -75,14 +79,18 @@ export function hostedUsageCopy(hosted: HostedState | null, tierLabel: string | 
   const date = formatResetTime(hosted.resetAt);
   return {
     tier: tierLabel,
-    used: `${Math.min(100, Math.round(hosted.percentUsed))}% used`,
-    turnsLeft: hosted.turnsLeft === null || hosted.percentUsed >= 100 ? null : `About ${Math.max(0, Math.floor(hosted.turnsLeft))} turns left`,
-    resets: date ? `Resets ${date}` : null,
+    used: i18n.t(($) => $.game.hostedCopy.used, { percent: Math.min(100, Math.round(hosted.percentUsed)) }),
+    turnsLeft: hosted.turnsLeft === null || hosted.percentUsed >= 100
+      ? null
+      : i18n.t(($) => $.game.hostedCopy.turnsLeft, { count: Math.max(0, Math.floor(hosted.turnsLeft)) }),
+    resets: date ? i18n.t(($) => $.game.hostedCopy.resets, { date }) : null,
   };
 }
 
 /** A threshold notice's text. */
 export function hostedWarningText(threshold: number, hosted: HostedState | null): string {
   const date = formatResetTime(hosted?.resetAt ?? null);
-  return `You've used ${threshold}% of this week's Formamorph AI allowance.${date ? ` It resets ${date}.` : ''}`;
+  return date
+    ? i18n.t(($) => $.game.hostedCopy.warningResets, { threshold, date })
+    : i18n.t(($) => $.game.hostedCopy.warning, { threshold });
 }

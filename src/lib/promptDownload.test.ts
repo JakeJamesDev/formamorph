@@ -4,8 +4,9 @@ import { renderHook, act, waitFor } from '@testing-library/react';
 import { toast } from 'react-toastify';
 import { useLibraryDownload, type LibraryRecord } from './useLibraryDownload';
 import { promptLibraryTarget } from './promptDownload';
-import { PRESET_SCRIPT_TOOL_WARNING } from './tools/toolPack';
 import * as fetchModule from './fetchCatalogContent';
+
+const SCRIPT_TOOL_WARNING = 'This preset adds a Script Tool and turns it on. Its script runs code when the AI calls it. Read the script in the “Tools” tab.';
 
 const SERVER_STAMP = '2026-09-10T00:00:00.000Z';
 const listing = (updatedAt = SERVER_STAMP) =>
@@ -92,7 +93,7 @@ describe('prompt listing download', () => {
       const { hook, store } = setup([], added);
       await act(async () => { hook.result.current.startDownload(listing()); });
       await waitFor(() => expect(store).toHaveBeenCalled());
-      expect(warn.mock.calls.flat().includes(PRESET_SCRIPT_TOOL_WARNING)).toBe(added);
+      expect(warn.mock.calls.flat().includes(SCRIPT_TOOL_WARNING)).toBe(added);
     }
   });
 

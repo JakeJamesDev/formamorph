@@ -32,9 +32,11 @@ function paramProblem(param: ToolParam, params: readonly ToolParam[]): ParamProb
 }
 
 /** A new Tool: a lookup on entities with no parameters yet, offered to narration, or to no prompt where one request takes every Tool. */
+// eslint-disable-next-line no-restricted-syntax -- a prompt id
 export const blankTool = (id: string, offeredTo: AIRequestType[] = ['narration']): Tool => ({
   id, name: '', description: '', params: [],
   handler: { kind: 'lookup', source: 'entities', param: '', returns: 'full' },
+  // eslint-disable-next-line i18next/no-literal-string -- an empty lookup result, as the model reads it
   emptyResult: '{"matches": []}', offeredTo,
 });
 

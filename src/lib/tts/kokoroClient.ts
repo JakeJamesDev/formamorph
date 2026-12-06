@@ -1,5 +1,6 @@
 // Adapted from kokoro-js (https://github.com/hexgrad/kokoro, Apache-2.0, copyright hexgrad and contributors):
 // src/kokoro.js and src/voices.js. Holds the calls Text to Speech uses: load, generate, and dispose.
+import { i18n } from '@/i18n/instance';
 import { StyleTextToSpeech2Model, AutoTokenizer, Tensor, RawAudio, type ProgressInfo } from "@huggingface/transformers";
 import modelPin from "./kokoroModelPin.json";
 import { phonemize, releasePhonemeStep, type Accent } from "./phonemeStep";
@@ -99,7 +100,7 @@ async function fetchVoiceBuffer(id: string): Promise<ArrayBuffer> {
     console.warn("Unable to open cache", error);
   }
   const response = await fetch(url);
-  if (!response.ok) throw new Error(`Voice "${id}" failed to load (${response.status}).`);
+  if (!response.ok) throw new Error(i18n.t(($) => $.game.tts.voiceFailed, { voice: id, status: response.status }));
   const buffer = await response.arrayBuffer();
   if (cache) {
     try {
@@ -159,6 +160,7 @@ export class KokoroClient {
   /** Loads the model and its tokenizer. */
   static async from_pretrained(
     modelId: string,
+    // eslint-disable-next-line no-restricted-syntax -- a model data type id
     { dtype = "fp32", device, revision, onProgress }: KokoroLoadOptions = {},
   ): Promise<KokoroClient> {
     const progress_callback = onProgress && progressSum(onProgress);

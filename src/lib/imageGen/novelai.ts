@@ -3,6 +3,8 @@
 // so no desktop bridge is involved and the web build can use it too. POST /ai/generate-image returns a ZIP
 // holding the PNG. Request shape verified against the caru-ini/novelai-sdk client.
 import { unzipSync } from 'fflate';
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { ImageGenOpts, ImageGenParams, ImageProvider, ImageProviderId } from './types';
 import { trimUrl, authHeaders, reachFetch } from './http';
 import { bytesToDataUrl } from '../imageOptim';
@@ -15,15 +17,16 @@ export interface NovelAIModel {
   label: string;
 }
 
+// NovelAI's own model names.
 export const NOVELAI_MODELS: readonly NovelAIModel[] = [
-  { id: 'nai-diffusion-5-full', label: 'Diffusion V5 Full' },
-  { id: 'nai-diffusion-5-curated', label: 'Diffusion V5 Curated' },
-  { id: 'nai-diffusion-4-5-full', label: 'Diffusion V4.5 Full' },
-  { id: 'nai-diffusion-4-5-curated', label: 'Diffusion V4.5 Curated' },
-  { id: 'nai-diffusion-4-full', label: 'Diffusion V4 Full' },
-  { id: 'nai-diffusion-4-curated', label: 'Diffusion V4 Curated' },
-  { id: 'nai-diffusion-3', label: 'Diffusion V3 (Anime)' },
-  { id: 'nai-diffusion-3-furry', label: 'Diffusion V3 (Furry)' },
+  { id: 'nai-diffusion-5-full', label: fixedEnglish('Diffusion V5 Full') },
+  { id: 'nai-diffusion-5-curated', label: fixedEnglish('Diffusion V5 Curated') },
+  { id: 'nai-diffusion-4-5-full', label: fixedEnglish('Diffusion V4.5 Full') },
+  { id: 'nai-diffusion-4-5-curated', label: fixedEnglish('Diffusion V4.5 Curated') },
+  { id: 'nai-diffusion-4-full', label: fixedEnglish('Diffusion V4 Full') },
+  { id: 'nai-diffusion-4-curated', label: fixedEnglish('Diffusion V4 Curated') },
+  { id: 'nai-diffusion-3', label: fixedEnglish('Diffusion V3 (Anime)') },
+  { id: 'nai-diffusion-3-furry', label: fixedEnglish('Diffusion V3 (Furry)') },
 ];
 
 /** Values a preset switching to NovelAI starts on: one image at these settings falls inside the Opus
@@ -36,14 +39,17 @@ export const NOVELAI_DEFAULTS = {
 } as const;
 
 /** NovelAI's own sampler vocabulary. */
+/* eslint-disable no-restricted-syntax -- sampler ids */
 const NOVELAI_SAMPLERS: readonly string[] = [
   'k_euler', 'k_euler_ancestral', 'k_dpm_2', 'k_dpm_2_ancestral',
   'k_dpmpp_2m', 'k_dpmpp_2s_ancestral', 'k_dpmpp_sde', 'ddim',
 ];
+/* eslint-enable no-restricted-syntax */
 
 const FALLBACK_SAMPLER = 'k_euler_ancestral';
 
 /** A1111 sampler names (lowercased) mapped onto NovelAI's. */
+/* eslint-disable no-restricted-syntax -- sampler names */
 const SAMPLER_ALIASES: Record<string, string> = {
   'euler a': 'k_euler_ancestral',
   'euler': 'k_euler',
@@ -56,6 +62,7 @@ const SAMPLER_ALIASES: Record<string, string> = {
   'dpm++ sde karras': 'k_dpmpp_sde',
   'ddim': 'ddim',
 };
+/* eslint-enable no-restricted-syntax */
 
 /** Resolve a sampler name to one NovelAI accepts; anything unrecognized becomes Euler Ancestral. */
 export function toNovelAISampler(name: string): string {
@@ -165,6 +172,7 @@ export function buildNovelAIBody(params: ImageGenParams): NovelAIRequest {
     autoSmea: false,
     prefer_brownian: true,
     // The pairing NovelAI's own UI produces: DDIM runs on the native schedule, the k_* samplers on karras.
+    // eslint-disable-next-line i18next/no-literal-string -- NovelAI schedule ids
     noise_schedule: sampler === 'ddim' ? 'native' : 'karras',
     cfg_rescale: 0,
   };
@@ -211,11 +219,15 @@ export function extractImageBytes(bytes: Uint8Array): Uint8Array {
   return files[name];
 }
 
-const STATUS_MESSAGES: Record<number, string> = {
-  401: 'NovelAI rejected the API token. Generate a fresh persistent token in your NovelAI account settings.',
-  402: 'NovelAI declined the request because you have too few Anlas. Buy more, or lower the resolution and steps.',
-  429: 'NovelAI is already generating for this account. Wait for that image to finish, then retry.',
-};
+/** The player's sentence for a refused status. */
+function statusMessage(status: number): string {
+  switch (status) {
+    case 401: return i18n.t(($) => $.game.imageGen.novelai.rejectedToken);
+    case 402: return i18n.t(($) => $.game.imageGen.novelai.tooFewAnlas);
+    case 429: return i18n.t(($) => $.game.imageGen.novelai.busy);
+    default: return i18n.t(($) => $.game.imageGen.novelai.failed, { status });
+  }
+}
 
 /** Whatever the server said, if it said anything readable — its errors are `{ message }` JSON. */
 function errorDetail(body: string): string {
@@ -233,8 +245,8 @@ function errorDetail(body: string): string {
 /** Turn a failed response into the message the player sees. */
 async function novelaiErrorMessage(res: Pick<Response, 'status' | 'text'>): Promise<string> {
   const detail = errorDetail(await res.text().catch(() => ''));
-  const base = STATUS_MESSAGES[res.status] ?? `NovelAI request failed (HTTP ${res.status})`;
-  return detail ? `${base} (${detail})` : base;
+  const message = statusMessage(res.status);
+  return detail ? i18n.t(($) => $.game.imageGen.withDetail, { message, detail }) : message;
 }
 
 export const novelaiProvider: ImageProvider = async (params: ImageGenParams, opts: ImageGenOpts) => {

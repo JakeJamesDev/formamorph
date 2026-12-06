@@ -16,7 +16,7 @@ import {
   tileSize,
   topLevelIds,
 } from './operations';
-import { emptyTabOrganization, NEW_GROUP_NAME, type LibraryTabOrganization } from './types';
+import { emptyTabOrganization, type LibraryTabOrganization } from './types';
 
 /** A tab holding `ids` at the top level and nothing else. */
 const withItems = (...ids: string[]): LibraryTabOrganization => ({ ...emptyTabOrganization(), order: ids });
@@ -43,7 +43,7 @@ describe('createGroupFromItem', () => {
     const org = withTwoGroups();
     const next = createGroupFromItem(org, { groupId: 'named', itemId: 'b', name: '  Expeditions  ' });
     expect(next.groups.named).toMatchObject({ name: 'Expeditions', members: ['b'] });
-    expect(next.groups.g1.name).toBe(NEW_GROUP_NAME);
+    expect(next.groups.g1.name).toBe('New Group');
     expect(next.groups.g2).toEqual(org.groups.g2);
   });
   it('puts a lone tile in a folder standing where the tile stood', () => {
@@ -51,7 +51,7 @@ describe('createGroupFromItem', () => {
 
     expect(org.order).toEqual(['a', 'g1', 'c']);
     expect(org.groups.g1.members).toEqual(['b']);
-    expect(org.groups.g1.name).toBe(NEW_GROUP_NAME);
+    expect(org.groups.g1.name).toBe('New Group');
   });
 
   it('gives the new folder the size of the tile it grew from', () => {
@@ -205,7 +205,7 @@ describe('renameGroup', () => {
   });
 
   it('keeps the old name when the field is emptied, so a folder is never nameless', () => {
-    expect(renameGroup(withGroup(), 'g1', '   ').groups.g1.name).toBe(NEW_GROUP_NAME);
+    expect(renameGroup(withGroup(), 'g1', '   ').groups.g1.name).toBe('New Group');
   });
 
   it.each(['Favorites', '  favorites ', 'FAVORITES'])('refuses the name %j that another group holds', (name) => {

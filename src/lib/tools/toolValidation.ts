@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import type {
   AIRequestType, Intent, Tool, ToolEnabledMap, ToolHandler, ToolLookupSource, ToolParam, ToolParamType, ToolScriptHandler, ToolScriptTiming,
 } from '@/types';
@@ -15,15 +16,14 @@ export const TOOL_NAME_PATTERN = new RegExp(`^[A-Za-z0-9_-]{1,${TOOL_NAME_MAX}}$
 /** Why a Tool name can't be saved: bad characters or length, used by another user Tool, or a catalog name. */
 export type ToolNameProblem = 'format' | 'taken' | 'builtin';
 
-const NAME_PROBLEM_TEXT: Record<ToolNameProblem, string> = {
-  format: `Use only letters, digits, _ and -, from 1 to ${TOOL_NAME_MAX} characters`,
-  taken: 'Another of your Tools uses this name',
-  builtin: 'A built-in Tool uses this name',
-};
-
 /** The line that tells a player why a name can't be saved, as the Save Tool check words it. */
-export const toolNameProblemText = (problem: ToolNameProblem, world: boolean): string =>
-  world && problem === 'taken' ? 'Another Tool in this world uses this name' : NAME_PROBLEM_TEXT[problem];
+export function toolNameProblemText(problem: ToolNameProblem, world: boolean): string {
+  switch (problem) {
+    case 'format': return i18n.t(($) => $.game.toolValidation.nameFormat, { max: TOOL_NAME_MAX });
+    case 'taken': return world ? i18n.t(($) => $.game.toolValidation.nameTakenWorld) : i18n.t(($) => $.game.toolValidation.nameTaken);
+    case 'builtin': return i18n.t(($) => $.game.toolValidation.nameBuiltin);
+  }
+}
 
 /** Whether two Tool names clash, ignoring case. */
 export const sameToolName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -51,13 +51,13 @@ export function toolNameProblem(name: string, tools: readonly Tool[], { selfId, 
 
 type Raw = Record<string, unknown>;
 export const isRecord = (v: unknown): v is Raw => !!v && typeof v === 'object' && !Array.isArray(v);
-const PARAM_TYPES: readonly ToolParamType[] = ['string', 'number', 'boolean', 'enum'];
+const paramTypes: readonly ToolParamType[] = ['string', 'number', 'boolean', 'enum'];
 
 /** The lookup sources a user Tool can store; `memories` is catalog-only. */
-const USER_LOOKUP_SOURCES: readonly ToolLookupSource[] = ['entities', 'locations', 'dictionary'];
+const userLookupSources: readonly ToolLookupSource[] = ['entities', 'locations', 'dictionary'];
 
 /** Whether a user Tool can store `handler`, so a copy of a Tool with it can save. */
-export const userCanStore = (handler: ToolHandler) => handler.kind !== 'lookup' || USER_LOOKUP_SOURCES.includes(handler.source);
+export const userCanStore = (handler: ToolHandler) => handler.kind !== 'lookup' || userLookupSources.includes(handler.source);
 const REQUEST_KINDS: readonly string[] = PROMPT_REQUEST_KINDS;
 
 /** Known prompt kinds only; a kind from a newer version drops. Null when `raw` isn't a list. */
@@ -79,13 +79,13 @@ function parseParam(raw: unknown): ToolParam | null {
   if (!isRecord(raw)) return null;
   const { name, type, description, required, options } = raw;
   if (typeof name !== 'string' || !name) return null;
-  if (typeof type !== 'string' || !(PARAM_TYPES as readonly string[]).includes(type)) return null;
+  if (typeof type !== 'string' || !(paramTypes as readonly string[]).includes(type)) return null;
   if (typeof description !== 'string' || typeof required !== 'boolean') return null;
   if (!Array.isArray(options) || !options.every((o) => typeof o === 'string')) return null;
   return { name, type: type as ToolParamType, description, required, options: [...options] };
 }
 
-const SCRIPT_TIMINGS: readonly ToolScriptTiming[] = ['call', 'output', 'after'];
+const scriptTimings: readonly ToolScriptTiming[] = ['call', 'output', 'after'];
 
 /** Whether a Script handler at `timing` arms a trigger rather than running at the call. */
 export const armsTrigger = (timing: ToolScriptTiming | undefined): timing is 'output' | 'after' =>
@@ -94,10 +94,10 @@ export const armsTrigger = (timing: ToolScriptTiming | undefined): timing is 'ou
 /** A Script handler's World Tool fields, or why they can't be read. A user Tool may hold none of them (Q12). */
 function parseScriptFields(raw: Raw, world: boolean): Omit<ToolScriptHandler, 'kind' | 'code'> | string {
   const { timing, reply, stack } = raw;
-  if (!world) return timing === undefined && reply === undefined && stack === undefined ? {} : 'only a World Tool can have a timing, Reply or Stack Calls';
-  if (timing !== undefined && !SCRIPT_TIMINGS.includes(timing as ToolScriptTiming)) return 'its timing is unknown';
-  if (reply !== undefined && typeof reply !== 'string') return 'its reply is not text';
-  if (stack !== undefined && typeof stack !== 'boolean') return 'its Stack Calls setting is not true or false';
+  if (!world) return timing === undefined && reply === undefined && stack === undefined ? {} : i18n.t(($) => $.game.toolValidation.problem.userTiming);
+  if (timing !== undefined && !scriptTimings.includes(timing as ToolScriptTiming)) return i18n.t(($) => $.game.toolValidation.problem.timingUnknown);
+  if (reply !== undefined && typeof reply !== 'string') return i18n.t(($) => $.game.toolValidation.problem.replyNotText);
+  if (stack !== undefined && typeof stack !== 'boolean') return i18n.t(($) => $.game.toolValidation.problem.stackNotBoolean);
   const at = timing as ToolScriptTiming | undefined;
   if (!armsTrigger(at)) return at ? { timing: at } : {};
   return { timing: at, ...(reply ? { reply } : {}), ...(stack ? { stack } : {}) };
@@ -107,7 +107,7 @@ function parseHandler(raw: unknown, world: boolean): ToolHandler | string | null
   if (!isRecord(raw)) return null;
   if (raw.kind === 'lookup') {
     const { param, returns } = raw;
-    const source = USER_LOOKUP_SOURCES.find((s) => s === raw.source);
+    const source = userLookupSources.find((s) => s === raw.source);
     if (!source) return null;
     if (typeof param !== 'string' || (returns !== 'full' && returns !== 'summary')) return null;
     return { kind: 'lookup', source, param, returns };
@@ -127,30 +127,30 @@ function parseHandler(raw: unknown, world: boolean): ToolHandler | string | null
  * whole Tool is rejected with a reason; only prompt kinds from a newer version are dropped quietly.
  */
 export function parseTool(raw: unknown, { world = false, help = false }: { world?: boolean; help?: boolean } = {}): { tool: Tool } | { error: string } {
-  if (!isRecord(raw)) return { error: "it isn't a Tool" };
+  if (!isRecord(raw)) return { error: i18n.t(($) => $.game.toolValidation.problem.notATool) };
   const { id, name, description, emptyResult, callLimit } = raw;
-  if (typeof id !== 'string' || !id) return { error: 'it has no id' };
-  if (typeof name !== 'string') return { error: 'it has no name' };
+  if (typeof id !== 'string' || !id) return { error: i18n.t(($) => $.game.toolValidation.problem.noId) };
+  if (typeof name !== 'string') return { error: i18n.t(($) => $.game.toolValidation.problem.noName) };
   const nameProblem = toolNameProblem(name, [], { world });
-  if (nameProblem === 'format') return { error: 'its name uses characters other than letters, digits, _ and -, or is over 64 characters' };
-  if (nameProblem === 'builtin') return { error: 'its name is a built-in Tool name' };
-  if (typeof description !== 'string') return { error: 'it has no description' };
-  if (!Array.isArray(raw.params)) return { error: 'its parameters are unreadable' };
+  if (nameProblem === 'format') return { error: i18n.t(($) => $.game.toolValidation.problem.nameFormat, { max: TOOL_NAME_MAX }) };
+  if (nameProblem === 'builtin') return { error: i18n.t(($) => $.game.toolValidation.problem.nameBuiltin) };
+  if (typeof description !== 'string') return { error: i18n.t(($) => $.game.toolValidation.problem.noDescription) };
+  if (!Array.isArray(raw.params)) return { error: i18n.t(($) => $.game.toolValidation.problem.paramsUnreadable) };
   const params: ToolParam[] = [];
   for (const p of raw.params) {
     const param = parseParam(p);
-    if (!param) return { error: 'a parameter is unreadable' };
-    if (params.some((q) => q.name === param.name)) return { error: `the parameter "${param.name}" appears twice` };
+    if (!param) return { error: i18n.t(($) => $.game.toolValidation.problem.paramUnreadable) };
+    if (params.some((q) => q.name === param.name)) return { error: i18n.t(($) => $.game.toolValidation.problem.paramTwice, { name: param.name }) };
     params.push(param);
   }
   const handler = parseHandler(raw.handler, world);
-  if (!handler) return { error: 'its handler is unreadable' };
+  if (!handler) return { error: i18n.t(($) => $.game.toolValidation.problem.handlerUnreadable) };
   if (typeof handler === 'string') return { error: handler };
-  if (typeof emptyResult !== 'string') return { error: 'it has no empty result' };
+  if (typeof emptyResult !== 'string') return { error: i18n.t(($) => $.game.toolValidation.problem.noEmptyResult) };
   const offeredTo = parseOfferedTo(raw.offeredTo);
-  if (!offeredTo) return { error: 'its prompt list is unreadable' };
+  if (!offeredTo) return { error: i18n.t(($) => $.game.toolValidation.problem.promptsUnreadable) };
   if (callLimit !== undefined && !isCallLimit(callLimit)) {
-    return { error: 'its call limit is not a whole number of 1 or more' };
+    return { error: i18n.t(($) => $.game.toolValidation.problem.callLimit) };
   }
   // Only a Formaquestion Tool carries an Intent list; a malformed one reads as absent.
   const intents = help ? parseIntents(raw.intents) : null;

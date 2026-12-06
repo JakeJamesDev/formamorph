@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { env } from "@huggingface/transformers";
 // The runtime instance transformers imports; package.json's override keeps both on one version.
 import * as ort from "onnxruntime-web";
@@ -21,7 +22,7 @@ if (env.backends.onnx.wasm) {
 
 async function fetchAsset(url: string): Promise<Response> {
   const response = await fetch(new URL(url, import.meta.url).href);
-  if (!response.ok) throw new Error(`Phoneme data failed to load (${response.status}).`);
+  if (!response.ok) throw new Error(i18n.t(($) => $.game.tts.phonemesFailed, { status: response.status }));
   return response;
 }
 
@@ -31,6 +32,7 @@ async function loadModel(): Promise<G2pModel> {
     fetchAsset(decoderUrl).then((r) => r.arrayBuffer()),
   ]);
   // The runtime's overloads do not fit OrtRuntime's single signatures.
+  // eslint-disable-next-line i18next/no-literal-string -- an execution provider id
   return loadG2pModel(ort as unknown as OrtRuntime, new Uint8Array(encoder), new Uint8Array(decoder), { executionProviders: ["wasm"] });
 }
 
@@ -66,6 +68,7 @@ export async function releasePhonemeStep(): Promise<void> {
 }
 
 /** Turns text into Kokoro phonemes in a voice's accent. */
+// eslint-disable-next-line no-restricted-syntax -- an accent id
 export async function phonemize(text: string, accent: Accent = "a"): Promise<string> {
   return (await loadPipeline())(text, accent);
 }

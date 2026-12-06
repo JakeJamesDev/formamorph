@@ -2,6 +2,8 @@
  * The Inventory pass's half of the module: its reply schema, its two parsers, and the step that turns the
  * named operations it returns into the validator's id-form operations (Q23, Q24, Q56). Pure.
  */
+import { fixedEnglish } from '@/lib/fixedEnglish';
+import { i18n } from '@/i18n/instance';
 import type { ResponseSchema } from '@/lib/aiRequest/responseSchema';
 import { parseJsonReply } from '@/lib/aiRequest/jsonReply';
 import type { PaymentStats } from '@/lib/currency/payment';
@@ -11,16 +13,18 @@ import type { InventoryPassOp, InventoryPassOpKind, InventoryUseAfter, ItemInsta
 import type { InventoryCall, InventoryResult } from './index';
 import { guardTold } from './passGuard';
 import { coveredByMoney, settleListedBuy, settlePays } from './passMoney';
-import { candidates, distribute, gainId, itemNameKey, listedName, nameMatches, ownerOf, runOps, skip, startPass, type PassRun, type PassScene } from './passRun';
+import { candidates, distribute, gainId, itemNameKey, listedName, nameMatches, opLabel, ownerOf, runOps, skip, startPass, type PassRun, type PassScene } from './passRun';
 
 export { itemNameKey, passOwners, PASS_HERE, PASS_YOU, type PassMoney, type PassOwner, type PassScene } from './passRun';
 
+// eslint-disable-next-line no-restricted-syntax -- the pass's operation words, which define their union
 export const PASS_OP_KINDS = ['gain', 'lose', 'transfer', 'equip', 'unequip', 'use', 'change', 'reveal', 'pay', 'buy'] as const satisfies readonly InventoryPassOpKind[];
 // Fails to compile when the union gains an operation the list lacks.
 const _everyOpListed: Exclude<InventoryPassOpKind, (typeof PASS_OP_KINDS)[number]> extends never ? true : never = true;
 void _everyOpListed;
 
 /** The words `after` takes on a use. */
+// eslint-disable-next-line no-restricted-syntax -- the pass's protocol words
 export const PASS_AFTER_WORDS = ['kept', 'used up'] as const satisfies readonly InventoryUseAfter[];
 
 /** The most one operation moves, so a stray number cannot flood the inventory. */
@@ -60,14 +64,14 @@ export const inventoryPassSchema = (): ResponseSchema => ({
 });
 
 /** The text pass's reply format, which rides after the user message out of the author's reach. */
-export const INVENTORY_TEXT_FORMAT = `
+export const INVENTORY_TEXT_FORMAT = fixedEnglish(`
 
-Reply with one line per change: the operation, the item, the quantity, the owner, the receiver, the state, the after, the target, the slot, the price and the currency, split by " | ". Leave a field empty when the operation has none. Reply NONE when no item or money changed.`;
+Reply with one line per change: the operation, the item, the quantity, the owner, the receiver, the state, the after, the target, the slot, the price and the currency, split by " | ". Leave a field empty when the operation has none. Reply NONE when no item or money changed.`);
 
 /** The schema request's reply format: what the text format's NONE is for the JSON reply. */
-export const INVENTORY_JSON_FORMAT = `
+export const INVENTORY_JSON_FORMAT = fixedEnglish(`
 
-Reply with one operation per change. Reply with an empty operations list when no item or money changed.`;
+Reply with one operation per change. Reply with an empty operations list when no item or money changed.`);
 
 const isKind = (value: string): value is InventoryPassOpKind => (PASS_OP_KINDS as readonly string[]).includes(value);
 
@@ -178,18 +182,18 @@ function applyItemOp(pass: PassRun, named: InventoryPassOp): void {
 }
 
 function applyGain(pass: PassRun, op: ItemOp, key: string): void {
-  const label = `${op.op} "${op.item}"`;
+  const label = opLabel(op.op, op.item);
   const here = pass.scene.location;
   const to = ownerOf(pass, op.to || op.owner);
   if (!to) {
-    skip(pass, `${label}: nothing present is named "${op.to || op.owner}"`);
+    skip(pass, i18n.t(($) => $.game.inventoryLog.pass.nothingNamed, { label, name: op.to || op.owner }));
     return;
   }
   // A gain from someone who holds the item is them handing it over.
   const giver = op.owner ? ownerOf(pass, op.owner) : null;
   // A gain whose source is its own recipient is the item it already holds.
   if (giver && sameWhere(giver, to)) {
-    skip(pass, `${label}: it comes from "${op.owner}", who receives it`);
+    skip(pass, i18n.t(($) => $.game.inventoryLog.pass.comesFromReceiver, { label, owner: op.owner }));
     return;
   }
   const held = giver && giver.kind !== 'location' && !sameWhere(giver, to)
@@ -221,12 +225,12 @@ function applyGain(pass: PassRun, op: ItemOp, key: string): void {
   }
   // An item already lying here is the scene as listed, not a new one.
   if (to.kind === 'location' && candidates(pass, key, to, 'transfer').some((c) => c.visibility === 'visible')) {
-    skip(pass, `${label}: it is already at "${op.to || op.owner}"`);
+    skip(pass, i18n.t(($) => $.game.inventoryLog.pass.alreadyAt, { label, place: op.to || op.owner }));
     return;
   }
   const itemId = gainId(pass, op.item, key);
   if (!itemId) {
-    skip(pass, `${label}: the world has no item of that name`);
+    skip(pass, i18n.t(($) => $.game.inventoryLog.pass.noSuchItem, { label }));
     return;
   }
   runOps(pass, [{ kind: 'gain', itemId, quantity: op.quantity, to }]);
@@ -234,29 +238,32 @@ function applyGain(pass: PassRun, op: ItemOp, key: string): void {
 
 /** Lose, transfer, reveal, equip, unequip, use and change: each acts on instances `op.owner` holds. */
 function applyHeldOp(pass: PassRun, op: HeldOp, key: string): void {
-  const label = `${op.op} "${op.item}"`;
+  const label = opLabel(op.op, op.item);
   const where = ownerOf(pass, op.owner);
   if (!where) {
-    skip(pass, `${label}: nothing present is named "${op.owner}"`);
+    skip(pass, i18n.t(($) => $.game.inventoryLog.pass.nothingNamed, { label, name: op.owner }));
     return;
   }
   if (op.op === 'transfer' && !ownerOf(pass, op.to)) {
-    skip(pass, `${label}: nothing present is named "${op.to}"`);
+    skip(pass, i18n.t(($) => $.game.inventoryLog.pass.nothingNamed, { label, name: op.to }));
     return;
   }
   // A change needs any instance here; its State check follows.
   const held = op.op === 'change' ? pass.list.some((c) => nameMatches(pass, c, key) && sameWhere(c.where, where)) : candidates(pass, key, where, op.op).length > 0;
   if (!held) {
-    skip(pass, `${label}: none at "${op.owner}"`);
+    skip(pass, i18n.t(($) => $.game.inventoryLog.pass.noneAt, { label, owner: op.owner }));
     return;
   }
   if (op.op === 'change') {
     if (op.state === undefined) {
-      skip(pass, `${label}: it names no state`);
+      skip(pass, i18n.t(($) => $.game.inventoryLog.pass.namesNoState, { label }));
       return;
     }
     if (!candidates(pass, key, where, op.op, op.state).length) {
-      skip(pass, `${label}: every one at "${op.owner}" is already ${stateWord(op.state) ?? 'without a State'}`);
+      const state = stateWord(op.state);
+      skip(pass, state === undefined
+        ? i18n.t(($) => $.game.inventoryLog.pass.everyAlreadyNoState, { label, owner: op.owner })
+        : i18n.t(($) => $.game.inventoryLog.pass.everyAlready, { label, owner: op.owner, state }));
       return;
     }
   }
@@ -277,11 +284,11 @@ function applyHeldOp(pass: PassRun, op: HeldOp, key: string): void {
     const aimed = op.op !== 'use' ? '' : op.target || (op.to && !ownerOf(pass, op.to) ? op.to : '');
     // The item named as its own target is a plain use.
     const target = aimed && itemNameKey(listedName(pass, aimed.replace(/^the\s+/i, ''))) !== key ? targetOf(pass, aimed, where, instance.id) : undefined;
-    if (target === null) skip(pass, `target "${aimed}" of ${label}: none at "${op.owner}" or here`);
+    if (target === null) skip(pass, i18n.t(($) => $.game.inventoryLog.pass.targetNone, { label, target: aimed, owner: op.owner }));
     // The name holds one instance; a further one takes the first free slot.
     const slotId = op.op === 'equip' && i === 0 ? namedSlot(pass, instance, op.slot) : undefined;
     if (slotId === null) {
-      skip(pass, `${label}: no slot is named "${op.slot}"`);
+      skip(pass, i18n.t(($) => $.game.inventoryLog.pass.noSlotNamed, { label, slot: op.slot }));
       break;
     }
     runOps(pass, [op.op === 'change' ? { kind: 'change', instanceId: instance.id, state: op.state ?? '' }

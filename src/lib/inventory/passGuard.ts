@@ -2,10 +2,11 @@
  * The Inventory pass's guard against repeating the player's panel actions: a reply operation that reports a
  * shown Listed Action is dropped, unit by unit, up to what that entry did (Q7, Q21, Q44, Q45). Pure.
  */
+import { i18n } from '@/i18n/instance';
 import { toldInventoryActions, type InventoryActionFacts } from '@/lib/actionList';
 import { sameWhere } from '@/lib/items';
 import type { InventoryPassOp, ItemInstanceWhere } from '@/types';
-import { actionKeyNamed, ownerOf, skip, type PassRun } from './passRun';
+import { actionKeyNamed, opLabel, ownerOf, skip, type PassRun } from './passRun';
 
 const at = (where: ItemInstanceWhere | null, place: ItemInstanceWhere) => !!where && sameWhere(where, place);
 const isYou = (where: ItemInstanceWhere | null) => at(where, { kind: 'you' });
@@ -50,8 +51,10 @@ export function guardTold(pass: PassRun, ops: readonly InventoryPassOp[]): Inven
       left -= taken;
     }
     if (left === op.quantity) return [op];
-    const label = `${op.op} "${op.item}"`;
-    skip(pass, `${left ? `${op.quantity - left} of ${op.quantity} of ` : ''}${label}: the player already did it`);
+    const label = opLabel(op.op, op.item);
+    skip(pass, left
+      ? i18n.t(($) => $.game.inventoryLog.pass.alreadyDidPart, { label, done: op.quantity - left, quantity: op.quantity })
+      : i18n.t(($) => $.game.inventoryLog.pass.alreadyDid, { label }));
     return left ? [{ ...op, quantity: left }] : [];
   });
 }

@@ -76,6 +76,7 @@ export function buildNarrationPrompt(input: NarrationPromptInput): NarrationProm
     ctx,
     action,
     // Notes reach the model only through their chip, so a prompt without one has no notes to scan.
+    // eslint-disable-next-line i18next/no-literal-string -- a prompt chip token
     notes: chips.has("<NOTES>") ? readValue(ctx, "<NOTES>") ?? "" : "",
     history,
   });
@@ -113,6 +114,7 @@ export function buildNarrationPrompt(input: NarrationPromptInput): NarrationProm
   const report = activationReport.entries;
   const recursionSources: ScanSource[] = activatedEntries
     .filter((e) => e.value)
+    // eslint-disable-next-line i18next/no-literal-string -- a region id
     .map((e) => ({ region: `recursion:${e.id}`, text: e.value }));
   // Keep only the scanned strings a hit actually landed in, so the debug/export JSON stays lean.
   const hitRegions = new Set(report.flatMap((e) => e.hits.map((h) => h.region)));

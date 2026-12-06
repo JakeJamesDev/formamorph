@@ -184,6 +184,7 @@ export function validateParityFixture(value: unknown): ParityFixture {
 
   let expectedSeq = 0;
   const seen: number[] = [];
+  // eslint-disable-next-line i18next/no-literal-string -- a field path in a developer error
   value.orphans.forEach((r, i) => seen.push(validateRequest(r, `orphans[${i}]`).seq));
   value.turns.forEach((t, i) => {
     assert(isRecord(t), `turns[${i}] is not an object`);
@@ -191,6 +192,7 @@ export function validateParityFixture(value: unknown): ParityFixture {
     assert(typeof t.action === 'string', `turns[${i}].action is not a string`);
     assert(t.turnId === null || typeof t.turnId === 'string', `turns[${i}].turnId is neither null nor a string`);
     assert(Array.isArray(t.requests), `turns[${i}].requests is not an array`);
+    // eslint-disable-next-line i18next/no-literal-string -- a field path in a developer error
     t.requests.forEach((r, j) => seen.push(validateRequest(r, `turns[${i}].requests[${j}]`).seq));
   });
   // Dispatch order is the fixture's whole point: the flattened sequence must be the counter, gap-free.

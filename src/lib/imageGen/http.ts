@@ -1,9 +1,14 @@
 // Small HTTP helpers shared by the image providers (A1111/Forge, ComfyUI, OpenAI-compatible).
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { redactUrl } from '@/lib/redactUrl';
 import { describeResponseBody } from '@/lib/responseBody';
 import { DetailedError } from '../errorDetails';
 import { isDesktop } from './desktop';
 import type { ImageProviderId } from './types';
+
+/** A request method; the named ones let a call site pass one by type. */
+export type HttpMethod = 'GET' | 'POST' | (string & {});
 
 /** Strip trailing slashes so `${base}/path` never doubles up. */
 export const trimUrl = (u: string): string => u.replace(/\/+$/, '');
@@ -42,12 +47,12 @@ export async function readBody(res: Response): Promise<string> {
 }
 
 /** The Error Details text for a refused request: the redacted request, the status and the body as sent. */
-export function refusalDetails(method: string, url: string, res: { status: number; statusText?: string }, body: string): string {
+export function refusalDetails(method: HttpMethod, url: string, res: { status: number; statusText?: string }, body: string): string {
   return [
-    `Request: ${method} ${redactUrl(url)}`,
-    `Status: ${[res.status, res.statusText].filter(Boolean).join(' ')}`,
+    fixedEnglish(`Request: ${method} ${redactUrl(url)}`),
+    fixedEnglish(`Status: ${[res.status, res.statusText].filter(Boolean).join(' ')}`),
     '',
-    'Response:',
+    fixedEnglish('Response:'),
     describeResponseBody(body),
   ].join('\n');
 }
@@ -55,43 +60,41 @@ export function refusalDetails(method: string, url: string, res: { status: numbe
 /** A request that got no response: the server is off, the URL is wrong, or the browser blocked it. */
 export class ImageConnectionError extends DetailedError {
   readonly provider: ImageProviderId;
+  override name = 'ImageConnectionError';
 
   constructor(provider: ImageProviderId, message: string, details: string, cause: unknown) {
     super(message, details);
-    this.name = 'ImageConnectionError';
     this.provider = provider;
     this.cause = cause;
   }
 }
 
-const PROVIDER_NAMES: Record<ImageProviderId, string> = {
-  a1111: 'Automatic1111',
-  comfyui: 'ComfyUI',
-  invokeai: 'InvokeAI',
-  novelai: 'NovelAI',
-  openai: 'the image API',
-};
-
-// Browser only: desktop adds CORS headers (corsShim.cjs) and strips ComfyUI's Origin (originStrip.cjs).
-const BROWSER_CORS_STEP: Partial<Record<ImageProviderId, string>> = {
-  a1111: 'it started with --api and --cors-allow-origins',
-  comfyui: 'it started with --enable-cors-header',
-  invokeai: "the app's origin is in its allow_origins",
-};
-
 /** Player-facing advice for a request that got no response from the image server. */
 export function imageConnectionMessage(provider: ImageProviderId, endpointUrl: string): string {
-  if (provider === 'novelai') return "Couldn't reach NovelAI. Check your internet connection.";
   const base = trimUrl(endpointUrl);
-  if (provider === 'openai') return `Couldn't reach ${base}. Check the URL and your internet connection.`;
-  const cors = isDesktop() ? undefined : BROWSER_CORS_STEP[provider];
-  const checks = cors ? `it's running, the URL is right, and ${cors}` : "it's running and the URL is right";
-  return `Couldn't reach ${PROVIDER_NAMES[provider]} at ${base}. Check that ${checks}.`;
+  // Browser only: desktop adds CORS headers (corsShim.cjs) and strips ComfyUI's Origin (originStrip.cjs).
+  const browser = !isDesktop();
+  switch (provider) {
+    case 'novelai': return i18n.t(($) => $.game.imageGen.unreachable.novelai);
+    case 'openai': return i18n.t(($) => $.game.imageGen.unreachable.openai, { base });
+    case 'a1111':
+      return browser
+        ? i18n.t(($) => $.game.imageGen.unreachable.a1111Browser, { base })
+        : i18n.t(($) => $.game.imageGen.unreachable.a1111, { base });
+    case 'comfyui':
+      return browser
+        ? i18n.t(($) => $.game.imageGen.unreachable.comfyuiBrowser, { base })
+        : i18n.t(($) => $.game.imageGen.unreachable.comfyui, { base });
+    case 'invokeai':
+      return browser
+        ? i18n.t(($) => $.game.imageGen.unreachable.invokeaiBrowser, { base })
+        : i18n.t(($) => $.game.imageGen.unreachable.invokeai, { base });
+  }
 }
 
 /** The ImageConnectionError for one failed request, keeping the browser's own error in the details. */
 export function imageConnectionError(
-  provider: ImageProviderId, endpointUrl: string, method: string, url: string, cause: unknown,
+  provider: ImageProviderId, endpointUrl: string, method: HttpMethod, url: string, cause: unknown,
 ): ImageConnectionError {
   const reason = cause instanceof Error ? `${cause.name}: ${cause.message}` : String(cause);
   return new ImageConnectionError(

@@ -1,4 +1,6 @@
 import type { WireMessage } from '@/types';
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { ReasoningDialect } from '@/lib/reasoningDialect';
 import { redactUrl } from '@/lib/redactUrl';
 import { describeResponseBody } from '@/lib/responseBody';
@@ -30,6 +32,7 @@ export interface AiServerError {
 }
 
 export class AiStreamError extends Error {
+  override name = 'AiStreamError';
   readonly kind: AiStreamErrorKind;
   readonly status?: number;
   readonly response?: Response;
@@ -43,7 +46,6 @@ export class AiStreamError extends Error {
     status?: number; response?: Response; serverError?: AiServerError; details?: string; cause?: unknown; hosted?: HostedRefusal;
   }) {
     super(message, { cause: detail?.cause });
-    this.name = 'AiStreamError';
     this.kind = kind;
     this.status = detail?.status;
     this.response = detail?.response;
@@ -78,33 +80,33 @@ function parseServerError(raw: string): AiServerError | undefined {
   }
 }
 
-/** The Error Details lines that name the request. */
+/** The Error Details lines that name the request; staff read these field lines in English. */
 const requestLines = (spec: AiStreamSpec): string[] =>
-  [`Request: POST ${redactUrl(spec.url)}`, spec.body.model ? `Model: ${spec.body.model}` : ''].filter(Boolean);
+  [fixedEnglish(`Request: POST ${redactUrl(spec.url)}`), spec.body.model ? fixedEnglish(`Model: ${spec.body.model}`) : ''].filter(Boolean);
 
-/** Where the player raises the cap a request type sends, or `null` for a fixed cap. */
-function maxOutputWhere(requestType: AiStreamSpec['requestType'], prompt: string): string | null {
+/** The hint that says where the player raises the cap a request type sends, or `null` for a fixed cap. */
+function maxOutputHint(requestType: AiStreamSpec['requestType'], prompt: string): string | null {
   // Help requests take their cap from the help window's own prompt options.
-  if (requestType === 'help') return "under Options in the help window's Prompts settings";
-  return isMaxOutputKind(requestType) ? `for ${prompt}` : null;
+  if (requestType === 'help') return i18n.t(($) => $.game.aiRequest.raiseMaxOutputHelp);
+  return isMaxOutputKind(requestType) ? i18n.t(($) => $.game.aiRequest.raiseMaxOutput, { prompt }) : null;
 }
 
 /** The error for a reply the server stopped on its token limit before any answer or call. */
 export function cutThoughtFailure(spec: AiStreamSpec): AiStreamError {
-  const limit = spec.body.max_tokens === undefined ? [] : [`max_tokens: ${spec.body.max_tokens}`];
+  const limit = spec.body.max_tokens === undefined ? [] : [fixedEnglish(`max_tokens: ${spec.body.max_tokens}`)];
   const { thinkingRoom: room } = spec;
   const roomLines = room
-    ? [`Thinking Room: ${room.tokens}`, `Thinking Room Strength: ${reasoningLevelLabel(room.strength)}`]
+    ? [fixedEnglish(`Thinking Room: ${room.tokens}`), fixedEnglish(`Thinking Room Strength: ${reasoningLevelLabel(room.strength)}`)]
     : [];
   const prompt = REQUEST_LABELS[spec.requestType] ?? spec.requestType;
   const message = room
-    ? `The model used all its Thinking Room before it wrote an answer for ${prompt}`
-    : `The model reached its token limit before it wrote an answer for ${prompt}`;
+    ? i18n.t(($) => $.game.aiRequest.cutThoughtRoom, { prompt })
+    : i18n.t(($) => $.game.aiRequest.cutThoughtLimit, { prompt });
   // With no room, the app didn't know the model thinks, so the cap held the thought too.
-  const where = room ? null : maxOutputWhere(spec.requestType, prompt);
-  const hint = where ? ['', `If this model thinks before it answers, raise Max Output ${where}.`] : [];
+  const hintLine = room ? null : maxOutputHint(spec.requestType, prompt);
+  const hint = hintLine ? ['', hintLine] : [];
   return new AiStreamError('cut-thought', message, {
-    details: [`Prompt: ${prompt}`, ...requestLines(spec), ...limit, ...roomLines, ...hint].join('\n'),
+    details: [fixedEnglish(`Prompt: ${prompt}`), ...requestLines(spec), ...limit, ...roomLines, ...hint].join('\n'),
   });
 }
 
@@ -118,18 +120,18 @@ async function httpFailure(response: Response, spec: AiStreamSpec): Promise<AiSt
   const hosted = spec.target?.hosted ? readHostedRefusal(response.status, parseJson(raw)) : undefined;
   const lines = [
     ...requestLines(spec),
-    `Status: ${[response.status, response.statusText].filter(Boolean).join(' ')}`,
-    serverError?.message && `Message: ${serverError.message}`,
-    serverError?.parameter && `Param: ${serverError.parameter}`,
-    serverError?.type && `Type: ${serverError.type}`,
-    serverError?.code && `Code: ${serverError.code}`,
+    fixedEnglish(`Status: ${[response.status, response.statusText].filter(Boolean).join(' ')}`),
+    serverError?.message && fixedEnglish(`Message: ${serverError.message}`),
+    serverError?.parameter && fixedEnglish(`Param: ${serverError.parameter}`),
+    serverError?.type && fixedEnglish(`Type: ${serverError.type}`),
+    serverError?.code && fixedEnglish(`Code: ${serverError.code}`),
   ].filter(Boolean);
   return new AiStreamError('http', hosted?.message || `HTTP ${response.status}`, {
     status: response.status,
     response,
     serverError,
     hosted,
-    details: [...lines, '', 'Response:', describeResponseBody(raw)].join('\n'),
+    details: [...lines, '', fixedEnglish('Response:'), describeResponseBody(raw)].join('\n'),
   });
 }
 
@@ -139,9 +141,9 @@ function parseJson(raw: string): unknown {
 
 /** The error for a Formamorph AI call its preset state refuses before it is sent. */
 function hostedStateFailure(spec: AiStreamSpec, state: HostedPresetState): AiStreamError {
-  return new AiStreamError('hosted', hostedStateCopy(state)?.reason ?? "Formamorph AI can't take this request", {
+  return new AiStreamError('hosted', hostedStateCopy(state)?.reason ?? i18n.t(($) => $.game.aiRequest.hostedCantTake), {
     hosted: { status: 0, code: null, message: '', presetState: state },
-    details: [...requestLines(spec), `Formamorph AI: ${state}`].join('\n'),
+    details: [...requestLines(spec), fixedEnglish(`Formamorph AI: ${state}`)].join('\n'),
   });
 }
 
@@ -247,9 +249,11 @@ export const DEFAULT_REASONING_THROTTLE_MS = 80;
 
 /** The finish reason a caller-stopped turn ends with. Compared against by consumers, so it is a constant
  *  rather than a literal they can mistype. */
+// eslint-disable-next-line no-restricted-syntax -- a finish reason
 export const ABORTED_FINISH_REASON = 'aborted';
 
 /** The finish reason of a reply cut at a cap: the server's own, or the Answer Cap. */
+// eslint-disable-next-line no-restricted-syntax -- a finish reason
 export const LENGTH_FINISH_REASON = 'length';
 
 /** Reads one `data:` line. Returns null for a non-data line, the `[DONE]` sentinel, or a frame with nothing in it. */

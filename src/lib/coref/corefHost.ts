@@ -60,8 +60,10 @@ const PRONOUN_GROUPS: Record<string, number> = {
   they: 6, them: 6, their: 6, themselves: 6,
   that: 7, this: 7,
 };
+/* eslint-disable no-restricted-syntax -- English stopwords of the English-only mention model */
 const STOPWORDS = new Set(["'s", 'a', 'all', 'an', 'and', 'at', 'for', 'from', 'in', 'into',
   'more', 'of', 'on', 'or', 'some', 'the', 'these', 'those']);
+/* eslint-enable no-restricted-syntax */
 /** LingMess's six pair categories plus the all-pairs mask. */
 const NUM_CATEGORIES = 7;
 

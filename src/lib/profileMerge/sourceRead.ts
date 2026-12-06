@@ -1,4 +1,5 @@
 /** Reads from the AppData profile through the desktop bridge, shared by the merge categories. */
+import { i18n } from '@/i18n/instance';
 import type { IdRecord } from '@/lib/backupIndex';
 import { MergeHalt, reasonOf, type MergeItem } from './engine';
 import type { ProfileMergeBridge, SourceSummary } from './bridge';
@@ -27,10 +28,10 @@ export async function readRecord(bridge: ProfileMergeBridge, key: MergeKey, id: 
   try {
     record = await bridge.record(key, id);
   } catch (err) {
-    throw new MergeHalt(`The other copy stopped answering (${reasonOf(err)})`);
+    throw new MergeHalt(i18n.t(($) => $.game.profileMergeCopy.stoppedAnswering, { reason: reasonOf(err) }));
   }
   if (!record || typeof record !== 'object' || (record as { id?: unknown }).id !== id) {
-    throw new Error('The other copy no longer holds it');
+    throw new Error(i18n.t(($) => $.game.profileMergeCopy.noLongerHolds));
   }
   return reviveBlobs(record as IdRecord);
 }

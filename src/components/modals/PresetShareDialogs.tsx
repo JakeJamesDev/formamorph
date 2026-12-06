@@ -20,7 +20,7 @@ import {
   serializeSharedJson, serializeSharedCode, parseSharedAny, presetFileName,
   type SharedPreset, type ImportedPreset, type ParseResult,
 } from '@/lib/promptPresetShare';
-import { PRESET_SCRIPT_TOOL_WARNING, planPresetTools } from '@/lib/tools/toolPack';
+import { presetScriptToolWarning, planPresetTools } from '@/lib/tools/toolPack';
 import type { Tool } from '@/types';
 
 /** Export dialog: the share code (copy) plus a .json download, for the selected preset. */
@@ -126,7 +126,7 @@ export function ImportPresetDialog({ open, onOpenChange, currentAppVersion, exis
   const warnings = useMemo(() => {
     if (!parsed?.preset) return [];
     const addsScript = planPresetTools(userTools, parsed.preset.tools ?? [], () => '').hasScript;
-    return addsScript ? [...parsed.warnings, PRESET_SCRIPT_TOOL_WARNING] : parsed.warnings;
+    return addsScript ? [...parsed.warnings, presetScriptToolWarning()] : parsed.warnings;
   }, [parsed, userTools]);
   const hasTuning = !!(parsed?.preset && (parsed.preset.samplers || parsed.preset.reasoning || parsed.preset.maxOutput || parsed.preset.attachments || parsed.preset.verbatim));
   const collision = parsed?.ok ? existingUserNames.find((p) => p.name.trim().toLowerCase() === name.trim().toLowerCase()) : undefined;

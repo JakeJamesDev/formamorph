@@ -12,11 +12,14 @@
 import type { ImageGenOpts, ImageGenParams, ImageProgress, ImageProvider } from './types';
 import { bytesToDataUrl } from '../imageOptim';
 import {
-  trimUrl, authHeaders, POLL_INTERVAL_MS, readBody, refusalDetails, reachFetch, imageConnectionError, imageConnectionMessage,
+  trimUrl, authHeaders, POLL_INTERVAL_MS, readBody, refusalDetails, reachFetch, imageConnectionError,
 } from './http';
 import { DetailedError } from '../errorDetails';
+import { isDesktop } from './desktop';
 import { readJson } from '../responseBody';
+import { i18n } from '@/i18n/instance';
 
+/* eslint-disable i18next/no-literal-string, no-restricted-syntax -- InvokeAI graph nodes, fields, model ids and scheduler names */
 /** Model bases this provider can build a graph for. */
 export type InvokeBase = 'sdxl' | 'sd-1' | 'sd-2' | 'z-image' | 'anima';
 export const SUPPORTED_INVOKE_BASES: readonly InvokeBase[] = ['sdxl', 'sd-1', 'sd-2', 'z-image', 'anima'];
@@ -449,9 +452,18 @@ export function vaesFor(models: InvokeModel[], base: string): InvokeModel[] {
   return [...vaes.filter((m) => m.base === base), ...vaes.filter((m) => m.base === 'flux')];
 }
 
-/** Label for the error messages and Settings hints — the architecture as the user sees it named. */
-function baseLabel(base: string): string {
-  return base === 'anima' ? 'Anima' : 'Z-Image';
+/* eslint-enable i18next/no-literal-string, no-restricted-syntax */
+
+/** The sentence for a prefixed base that lacks its Qwen3 text encoder. */
+function missingEncoderText(base: string): string {
+  if (base === 'anima') return i18n.t(($) => $.game.imageGen.invokeai.missingEncoderAnima);
+  return i18n.t(($) => $.game.imageGen.invokeai.missingEncoderZImage);
+}
+
+/** The sentence for a prefixed base that lacks its VAE. */
+function missingVaeText(base: string): string {
+  if (base === 'anima') return i18n.t(($) => $.game.imageGen.invokeai.missingVaeAnima);
+  return i18n.t(($) => $.game.imageGen.invokeai.missingVaeZImage);
 }
 
 /** Pick the Qwen3 encoder + VAE for a Z-Image or Anima model. Honors explicit refs (by name/key);
@@ -459,17 +471,10 @@ function baseLabel(base: string): string {
 export function resolveSubmodels(
   models: InvokeModel[], base: string, encoderRef: string, vaeRef: string,
 ): { encoder: InvokeModel; vae: InvokeModel } {
-  const label = baseLabel(base);
   const encoder = (encoderRef.trim() && findModel(models, encoderRef)) || encodersFor(models, base)[0];
-  if (!encoder) {
-    const variant = REQUIRED_ENCODER_VARIANT[base] === 'qwen3_06b' ? 'Qwen3 0.6B' : 'Qwen3 4B';
-    throw new Error(`${label} needs a ${variant} text encoder model. Install one in InvokeAI, or set the Qwen3 Encoder override.`);
-  }
+  if (!encoder) throw new Error(missingEncoderText(base));
   const vae = (vaeRef.trim() && findModel(models, vaeRef)) || vaesFor(models, base)[0];
-  if (!vae) {
-    const hint = base === 'anima' ? 'a QwenImage/Wan 2.1 VAE' : 'a FLUX-type VAE (e.g. FLUX.1-schnell VAE)';
-    throw new Error(`${label} needs ${hint}. Install one in InvokeAI, or set the VAE override.`);
-  }
+  if (!vae) throw new Error(missingVaeText(base));
   return { encoder, vae };
 }
 
@@ -482,9 +487,9 @@ export class InvokeHttpError extends Error {
   readonly status: number;
   /** The Error Details text: the request, the status and the body. */
   readonly details: string;
+  override name = 'InvokeHttpError';
   constructor(status: number, details: string) {
     super(`HTTP ${status}`);
-    this.name = 'InvokeHttpError';
     this.status = status;
     this.details = details;
   }
@@ -501,11 +506,14 @@ export function invokeConnectionMessage(error: unknown, endpointUrl: string): st
   const base = trimUrl(endpointUrl);
   if (error instanceof InvokeHttpError) {
     if (error.status === 401 || error.status === 403) {
-      return `InvokeAI rejected the request (HTTP ${error.status}). Check the API Token in Settings → Endpoints → Image.`;
+      return i18n.t(($) => $.game.imageGen.invokeai.rejected, { status: error.status });
     }
-    return `InvokeAI answered with HTTP ${error.status} at ${base}. Check the server and its logs.`;
+    return i18n.t(($) => $.game.imageGen.invokeai.answeredWith, { status: error.status, base });
   }
-  return imageConnectionMessage('invokeai', endpointUrl).replace(/\.$/, ' (Settings → How to Set Up).');
+  // Browser only: desktop adds the CORS headers itself.
+  return isDesktop()
+    ? i18n.t(($) => $.game.imageGen.invokeai.unreachableSetup, { base })
+    : i18n.t(($) => $.game.imageGen.invokeai.unreachableBrowserSetup, { base });
 }
 
 /** Fetch the model list from /api/v2/models/. */
@@ -741,11 +749,11 @@ export const invokeaiProvider: ImageProvider = async (params: ImageGenParams, op
   const model = findModel(models, params.model);
   if (!model) {
     throw new Error(params.model.trim()
-      ? `InvokeAI model not found: "${params.model}". Pick an installed model in Settings.`
-      : 'InvokeAI has no default model. Choose one in Settings → Endpoints → Image → Model.');
+      ? i18n.t(($) => $.game.imageGen.invokeai.modelNotFound, { model: params.model })
+      : i18n.t(($) => $.game.imageGen.invokeai.noDefaultModel));
   }
   if (!(SUPPORTED_INVOKE_BASES as readonly string[]).includes(model.base)) {
-    throw new Error(`Formamorph can't use ${model.base} models through InvokeAI. Pick an SDXL, SD1.5, Z-Image or Anima model.`);
+    throw new Error(i18n.t(($) => $.game.imageGen.invokeai.unsupportedBase, { base: model.base }));
   }
 
   // Boards are cosmetic filing, so a failed lookup falls back to Uncategorized rather than blocking the run.
@@ -769,6 +777,7 @@ export const invokeaiProvider: ImageProvider = async (params: ImageGenParams, op
     opts.onProgress?.({ ...p, progress: reported });
   };
 
+  // eslint-disable-next-line i18next/no-literal-string -- a queue status id
   report({ progress: statusProgress('queued') });
 
   // Subscribe before enqueuing so no early frame is missed. The watcher reads the item id through a
@@ -792,7 +801,7 @@ export const invokeaiProvider: ImageProvider = async (params: ImageGenParams, op
         const body = JSON.parse(raw);
         detail = body?.detail ? JSON.stringify(body.detail) : JSON.stringify(body);
       } catch { /* keep the status */ }
-      throw new DetailedError(`InvokeAI rejected the batch: ${detail}`, refusalDetails('POST', enqueueUrl, res, raw));
+      throw new DetailedError(i18n.t(($) => $.game.imageGen.invokeai.batchRejected, { detail }), refusalDetails('POST', enqueueUrl, res, raw));
     }
     const enq = (await readJson(res)) as { item_ids?: number[] };
     itemId = enq.item_ids?.[0] ?? null;
@@ -817,10 +826,16 @@ export const invokeaiProvider: ImageProvider = async (params: ImageGenParams, op
           report({ progress: statusProgress(item.status) });
         }
         if (item.status === 'completed') return item;
-        if (item.status === 'failed') throw new Error(`InvokeAI generation failed: ${item.error_message ?? 'unknown error'}`);
+        if (item.status === 'failed') {
+          throw new Error(item.error_message != null
+            ? i18n.t(($) => $.game.imageGen.invokeai.generationFailed, { detail: item.error_message })
+            : i18n.t(($) => $.game.imageGen.invokeai.generationFailedUnknown));
+        }
         if (item.status === 'canceled') throw new DOMException('Aborted', 'AbortError');
       } else if (++consecutiveErrors >= 5) {
-        throw new Error(`InvokeAI stopped responding while generating${poll ? ` (HTTP ${poll.status})` : ''}.`);
+        throw new Error(poll
+          ? i18n.t(($) => $.game.imageGen.invokeai.stoppedRespondingStatus, { status: poll.status })
+          : i18n.t(($) => $.game.imageGen.invokeai.stoppedResponding));
       }
       // Abortable wait: resolve early the moment the run is canceled, so Stop doesn't hang for a poll cycle.
       await new Promise<void>((resolve) => {
@@ -849,6 +864,7 @@ export const invokeaiProvider: ImageProvider = async (params: ImageGenParams, op
 
     span = { lo: 0.8, hi: 1 };
     const item = await runGraph(buildDetailGraph(model, srcName, maskName, bb, gw, gh, params, seed, boardId));
+    // eslint-disable-next-line i18next/no-literal-string -- a graph node id
     return nodeImageName(item, 'paste');
   };
 
@@ -879,7 +895,7 @@ export const invokeaiProvider: ImageProvider = async (params: ImageGenParams, op
     const viewUrl = `${base}/api/v1/images/i/${encodeURIComponent(name)}/full`;
     const view = await reachFetch('invokeai', opts.endpointUrl, viewUrl, { headers: auth, signal: opts.signal });
     if (!view.ok) {
-      throw new DetailedError(`Failed to fetch image: HTTP ${view.status}`, refusalDetails('GET', viewUrl, view, await readBody(view)));
+      throw new DetailedError(i18n.t(($) => $.game.imageGen.fetchImageFailed, { status: view.status }), refusalDetails('GET', viewUrl, view, await readBody(view)));
     }
     const bytes = new Uint8Array(await view.arrayBuffer());
     return bytesToDataUrl(bytes, view.headers.get('content-type') || 'image/png');

@@ -6,6 +6,7 @@
  * checks and signed-out starts keep the cache usable until 7 days after the last good check, then remove it.
  * Items installed for one account are never handed out while another account is signed in.
  */
+import { i18n } from '@/i18n/instance';
 import { CLIENT_UPDATE_REQUIRED, type ClientRequestInit } from '@/lib/clientIdentity';
 import { NewerContentError, READABLE_FORMATS, gateContent, lockedFormat } from '@/lib/contentFormat';
 import { isSupporterTier, tierNotOpenMessage } from '@/lib/supporterSchedule';
@@ -71,9 +72,9 @@ export type SupporterCopyRule = { removeAll: true } | { accountId: string; keep:
 export type SupporterContentRefusal = 'signed-out' | 'not-entitled' | 'tier-not-open';
 
 export class SupporterContentError extends Error {
+  override name = 'SupporterContentError';
   constructor(readonly reason: SupporterContentRefusal, message: string) {
     super(message);
-    this.name = 'SupporterContentError';
   }
 }
 
@@ -222,7 +223,7 @@ export function createSupporterContent(deps: SupporterContentDeps) {
       clearTimeout(timer);
       timer = setTimeout(() => {
         controller.abort();
-        expire(new Error('The Supporter content request timed out'));
+        expire(new Error(i18n.t(($) => $.game.supporterContent.timedOut)));
       }, ms);
     };
     arm();
@@ -276,7 +277,7 @@ export function createSupporterContent(deps: SupporterContentDeps) {
       const opensAt = typeof body.opensAt === 'string' ? body.opensAt : null;
       throw new SupporterContentError('tier-not-open', tierNotOpenMessage(body.requiredTier, opensAt));
     }
-    throw new Error(`The Supporter content download failed with status ${response.status}`);
+    throw new Error(i18n.t(($) => $.game.supporterContent.downloadFailed, { status: response.status }));
   };
 
   /** Record a Mascot download this app cannot read, tell the listeners, and throw. */
@@ -304,7 +305,7 @@ export function createSupporterContent(deps: SupporterContentDeps) {
     if (!response.ok) return failDownload(response);
     const data = asObject(body?.data);
     const ref = asItemRef({ id, kind: data?.kind, revision: data?.revision });
-    if (!data || !ref || data.contentData === undefined) throw new Error('The Supporter content download returned no content');
+    if (!data || !ref || data.contentData === undefined) throw new Error(i18n.t(($) => $.game.supporterContent.noContent));
     if (ref.kind === 'mascot') {
       const verdict = gateContent('mascot', data.contentData);
       if (!verdict.readable) return refuseMascot(id, session.accountId, ref.revision, verdict.format);
@@ -319,14 +320,14 @@ export function createSupporterContent(deps: SupporterContentDeps) {
   const entitledSession = async (id: string): Promise<SupporterSession> => {
     await load();
     const session = deps.session();
-    if (!session) throw new SupporterContentError('signed-out', 'Sign in to install Supporter content');
+    if (!session) throw new SupporterContentError('signed-out', i18n.t(($) => $.game.supporterContent.signIn));
     const listedNow = () => {
       const usable = usableCheck();
       return !!usable?.qualifies && usable.entitled.some((item) => item.id === id);
     };
     if (!listedNow()) await runCheck();
     if (!listedNow()) {
-      throw new SupporterContentError('not-entitled', 'This account cannot install that Supporter content');
+      throw new SupporterContentError('not-entitled', i18n.t(($) => $.game.supporterContent.notEntitled));
     }
     return session;
   };
@@ -428,7 +429,7 @@ export function createSupporterContent(deps: SupporterContentDeps) {
       if (!response.ok) return failDownload(response);
       const data = asObject(asObject(response.body)?.data);
       if (!data || data.contentData === undefined || !Number.isInteger(data.revision)) {
-        throw new Error('The Supporter content download returned no content');
+        throw new Error(i18n.t(($) => $.game.supporterContent.noContent));
       }
       return { contentData: data.contentData, revision: data.revision as number, accountId: session.accountId };
     }),

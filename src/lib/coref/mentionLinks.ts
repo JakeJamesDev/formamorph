@@ -5,6 +5,7 @@ import type { MentionLink, MentionReading } from './mentionReading';
 import { turnMentionReading, type MentionReadingMap } from './mentionReadings';
 
 /** The mark a mention link carries, before `<start>:<end>:<entity id>` (its span in the narration). */
+// eslint-disable-next-line no-restricted-syntax -- a link scheme
 export const MENTION_MARK = 'mention:';
 
 /** A mention mark's entity and narration span, or null for any other mark. */

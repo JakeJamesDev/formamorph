@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOSTED_SUPPORT_LABEL, hostedStateCopy } from './hostedCopy';
+import { hostedStateCopy } from './hostedCopy';
 import type { HostedPresetState } from './refusals';
 
 const STATES: HostedPresetState[] = [
@@ -18,8 +18,8 @@ describe('hosted preset copy reads as a donation', () => {
   });
 
   it('offers Support on Patreon when the account has no support and when the allowance is spent', () => {
-    expect(hostedStateCopy('locked')?.action?.label).toBe(HOSTED_SUPPORT_LABEL);
-    expect(hostedStateCopy('exhausted')?.extra?.label).toBe(HOSTED_SUPPORT_LABEL);
+    expect(hostedStateCopy('locked')?.action?.label).toBe('Support on Patreon');
+    expect(hostedStateCopy('exhausted')?.extra?.label).toBe('Support on Patreon');
   });
 
   it('tells an unconfirmed pledge it will recover, offers a recheck and a way out, and blames no one', () => {

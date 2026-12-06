@@ -6,6 +6,7 @@
  * bridge, and its update is a reload.
  */
 
+import { i18n } from '@/i18n/instance';
 import { registerPlugin } from '@capacitor/core';
 
 /** Which release a download is for, and where its files are. */
@@ -88,6 +89,7 @@ declare global {
   }
 }
 
+// eslint-disable-next-line no-restricted-syntax -- a native plugin name
 const PLUGIN_NAME = 'FormamorphUpdate';
 
 // Registering publishes the plugin's proxy on `Capacitor.Plugins`, once, before anything can ask for the
@@ -114,7 +116,7 @@ function androidAdapter(plugin: AndroidUpdatePlugin): UpdateBridge {
       return version ? { version } : null;
     },
     download: async ({ url, sha512Url, version }) => {
-      if (!url || !sha512Url) throw new Error('This release has no Android download.');
+      if (!url || !sha512Url) throw new Error(i18n.t(($) => $.game.updates.noAndroidDownload));
       await plugin.download({ url, sha512Url, version: version ?? '' });
     },
     apply: () => plugin.apply(),

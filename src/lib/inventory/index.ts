@@ -2,6 +2,8 @@
  * The Inventory module: every change to Item Instances goes through here. Pure: no React, no AI, no storage. Ids
  * come from an injected maker, as the turn commit's do.
  */
+import { fixedEnglish } from '@/lib/fixedEnglish';
+import { i18n } from '@/i18n/instance';
 import {
   byEquipOrder, isUnidentified, itemStackable, itemUsable, occupiedSlots, ruleGaps, ruleSlots, sameState, sameWhere, seededState, stateWord, usesLeft, whenEmptyOf,
 } from '@/lib/items';
@@ -117,7 +119,7 @@ function seedPlacements(world: SeedWorld, persona: PersonaRef | undefined, newId
     const where = placementRecipient(placement, world, persona);
     const quantity = Math.floor(placement.quantity);
     if (!item || !where || !(quantity > 0)) continue;
-    const visibility = placement.hidden ? 'hidden' : 'visible';
+    const visibility: ItemInstance['visibility'] = placement.hidden ? 'hidden' : 'visible';
     const ref = { kind: 'item', itemId: item.id } as const;
     const state = seededState(item);
     if (itemStackable(item)) {
@@ -159,7 +161,7 @@ export type InventoryOp =
   | { kind: 'change'; instanceId: string; state: string };
 
 /** The cause an operation's events read, by who sent the list. */
-const SOURCE_CAUSE: Readonly<Record<InventorySource, TriggerCause>> = { pass: 'story', panel: 'player', script: 'script' };
+const sourceCause: Readonly<Record<InventorySource, TriggerCause>> = { pass: 'story', panel: 'player', script: 'script' };
 
 /** One Item Instance event an item's scripts of that timing run on (Q33). `where` is the owner or location it
  *  happened at; `quantity` is how many it moved. */
@@ -242,7 +244,77 @@ const identified = (instance: ItemInstance): ItemInstance => {
   return Object.keys(state).length ? { ...rest, state } : rest;
 };
 
-const whereText = (where: ItemInstanceWhere): string => (where.kind === 'you' ? 'you' : `${where.kind} ${where.id}`);
+/** A place as a log line names it: `you`, or its kind and id. */
+const whereText = (where: ItemInstanceWhere): string => (where.kind === 'you' ? fixedEnglish('you') : fixedEnglish(`${where.kind} ${where.id}`));
+
+/** Why `applyInventoryOps` skipped one operation. `op` is the operation's kind, a protocol word the line shows. */
+type OpSkip =
+  | { kind: 'gainNoItem'; item: string }
+  | { kind: 'gainQuantity'; quantity: number }
+  | { kind: 'gainNotPresent'; where: string }
+  | { kind: 'noInstance'; op: string; instance: string }
+  | { kind: 'notPresent'; op: string; instance: string }
+  | { kind: 'bound'; op: string; instance: string }
+  | { kind: 'quantityNotFit'; op: string; quantity: string; held: number }
+  | { kind: 'transferNotPresent'; where: string }
+  | { kind: 'transferAlreadyAt'; instance: string; where: string }
+  | { kind: 'revealNeither'; instance: string }
+  | { kind: 'noOwner'; op: string; instance: string }
+  | { kind: 'cantUse'; instance: string }
+  | { kind: 'noUsesLeft'; instance: string }
+  | { kind: 'noUses'; instance: string }
+  | { kind: 'usesNotNumber'; uses: string }
+  | { kind: 'alreadyState'; instance: string; state: string | undefined }
+  | { kind: 'notEquipped'; instance: string }
+  | { kind: 'alreadyEquipped'; instance: string }
+  | { kind: 'noSlot'; instance: string }
+  | { kind: 'cantGoIn'; instance: string; slot: string }
+  | { kind: 'lacksSlot'; slot: string; where: string }
+  | { kind: 'noRoom'; slot: string; where: string }
+  | { kind: 'requirement'; refusal: string };
+
+/** The Logs line for a skipped operation, in the UI Language of the moment. */
+function opSkipLine(source: InventorySource, skip: OpSkip): string {
+  switch (skip.kind) {
+    case 'gainNoItem': return i18n.t(($) => $.game.inventoryLog.op.gainNoItem, { source, item: skip.item });
+    case 'gainQuantity': return i18n.t(($) => $.game.inventoryLog.op.gainQuantity, { source, quantity: skip.quantity });
+    case 'gainNotPresent': return i18n.t(($) => $.game.inventoryLog.op.gainNotPresent, { source, where: skip.where });
+    case 'noInstance': return i18n.t(($) => $.game.inventoryLog.op.noInstance, { source, op: skip.op, instance: skip.instance });
+    case 'notPresent': return i18n.t(($) => $.game.inventoryLog.op.notPresent, { source, op: skip.op, instance: skip.instance });
+    case 'bound': return i18n.t(($) => $.game.inventoryLog.op.bound, { source, op: skip.op, instance: skip.instance });
+    case 'quantityNotFit':
+      return i18n.t(($) => $.game.inventoryLog.op.quantityNotFit, { source, op: skip.op, quantity: skip.quantity, held: skip.held });
+    case 'transferNotPresent': return i18n.t(($) => $.game.inventoryLog.op.transferNotPresent, { source, where: skip.where });
+    case 'transferAlreadyAt': return i18n.t(($) => $.game.inventoryLog.op.transferAlreadyAt, { source, instance: skip.instance, where: skip.where });
+    case 'revealNeither': return i18n.t(($) => $.game.inventoryLog.op.revealNeither, { source, instance: skip.instance });
+    case 'noOwner': return i18n.t(($) => $.game.inventoryLog.op.noOwner, { source, op: skip.op, instance: skip.instance });
+    case 'cantUse': return i18n.t(($) => $.game.inventoryLog.op.cantUse, { source, instance: skip.instance });
+    case 'noUsesLeft': return i18n.t(($) => $.game.inventoryLog.op.noUsesLeft, { source, instance: skip.instance });
+    case 'noUses': return i18n.t(($) => $.game.inventoryLog.op.noUses, { source, instance: skip.instance });
+    case 'usesNotNumber': return i18n.t(($) => $.game.inventoryLog.op.usesNotNumber, { source, uses: skip.uses });
+    case 'alreadyState':
+      return skip.state === undefined
+        ? i18n.t(($) => $.game.inventoryLog.op.alreadyNoState, { source, instance: skip.instance })
+        : i18n.t(($) => $.game.inventoryLog.op.alreadyState, { source, instance: skip.instance, state: skip.state });
+    case 'notEquipped': return i18n.t(($) => $.game.inventoryLog.op.notEquipped, { source, instance: skip.instance });
+    case 'alreadyEquipped': return i18n.t(($) => $.game.inventoryLog.op.alreadyEquipped, { source, instance: skip.instance });
+    case 'noSlot': return i18n.t(($) => $.game.inventoryLog.op.noSlot, { source, instance: skip.instance });
+    case 'cantGoIn': return i18n.t(($) => $.game.inventoryLog.op.cantGoIn, { source, instance: skip.instance, slot: skip.slot });
+    case 'lacksSlot': return i18n.t(($) => $.game.inventoryLog.op.lacksSlot, { source, slot: skip.slot, where: skip.where });
+    case 'noRoom': return i18n.t(($) => $.game.inventoryLog.op.noRoom, { source, slot: skip.slot, where: skip.where });
+    case 'requirement': return i18n.t(($) => $.game.inventoryLog.op.requirement, { source, refusal: skip.refusal });
+  }
+}
+
+/** The Logs line for a used-up item whose Becomes item could not be gained; only a gain's skips reach here. */
+function goneLine(source: InventorySource, instance: string, skip: OpSkip): string {
+  switch (skip.kind) {
+    case 'gainNoItem': return i18n.t(($) => $.game.inventoryLog.gone.noItem, { source, instance, item: skip.item });
+    case 'gainQuantity': return i18n.t(($) => $.game.inventoryLog.gone.quantity, { source, instance, quantity: skip.quantity });
+    case 'gainNotPresent': return i18n.t(($) => $.game.inventoryLog.gone.notPresent, { source, instance, where: skip.where });
+    default: return i18n.t(($) => $.game.inventoryLog.gone.other, { source, instance, line: opSkipLine(source, skip) });
+  }
+}
 
 /**
  * Applies `ops` in order: the one validator every writer uses (Q45 hook 4). An invalid operation is skipped
@@ -296,19 +368,19 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
     return put(rest, { ...changed, id: call.newId(), quantity: 1 });
   };
 
-  const one = (op: InventoryOp, by: TriggerCause = SOURCE_CAUSE[call.source]): string | null => {
+  const one = (op: InventoryOp, by: TriggerCause = sourceCause[call.source]): OpSkip | null => {
     if (op.kind === 'gain') {
       const item = items.get(op.itemId);
       const runtime = item ? undefined : call.runtimeItems?.find((r) => r.id === op.itemId);
       const quantity = Math.floor(op.quantity);
-      if (!item && !runtime) return `gain: no item ${op.itemId}`;
-      if (!(quantity > 0)) return `gain: quantity ${op.quantity} is not above 0`;
-      if (!isPresent(op.to, call.presence)) return `gain: ${whereText(op.to)} is not present`;
+      if (!item && !runtime) return { kind: 'gainNoItem', item: op.itemId };
+      if (!(quantity > 0)) return { kind: 'gainQuantity', quantity: op.quantity };
+      if (!isPresent(op.to, call.presence)) return { kind: 'gainNotPresent', where: whereText(op.to) };
       if (runtime) {
         list = put(list, { id: call.newId(), item: { kind: 'runtime', runtimeItemId: runtime.id }, where: op.to, quantity, visibility: 'visible' });
         return null;
       }
-      if (!item) return `gain: no item ${op.itemId}`;
+      if (!item) return { kind: 'gainNoItem', item: op.itemId };
       const ref = { kind: 'item', itemId: item.id } as const;
       const state = seededState(item);
       if (itemStackable(item)) {
@@ -326,8 +398,8 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
     }
 
     const instance = list.find((c) => c.id === op.instanceId);
-    if (!instance) return `${op.kind}: no Item Instance ${op.instanceId}`;
-    if (!isPresent(instance.where, call.presence)) return `${op.kind}: Item Instance ${instance.id} is not present`;
+    if (!instance) return { kind: 'noInstance', op: op.kind, instance: op.instanceId };
+    if (!isPresent(instance.where, call.presence)) return { kind: 'notPresent', op: op.kind, instance: instance.id };
     const item = instance.item.kind === 'item' ? items.get(instance.item.itemId) : undefined;
     // Bound stops the panel letting go of an Item Instance, never picking one up.
     const bound = call.source === 'panel' && !!item?.bound && instance.where.kind !== 'location';
@@ -335,12 +407,12 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
     switch (op.kind) {
       case 'lose':
       case 'transfer': {
-        if (bound) return `${op.kind}: Item Instance ${instance.id} is Bound`;
+        if (bound) return { kind: 'bound', op: op.kind, instance: instance.id };
         const quantity = op.quantity === undefined ? instance.quantity : Math.floor(op.quantity);
-        if (!(quantity > 0) || quantity > instance.quantity) return `${op.kind}: quantity ${op.quantity} does not fit ${instance.quantity}`;
+        if (!(quantity > 0) || quantity > instance.quantity) return { kind: 'quantityNotFit', op: op.kind, quantity: String(op.quantity), held: instance.quantity };
         if (op.kind === 'transfer') {
-          if (!isPresent(op.to, call.presence)) return `transfer: ${whereText(op.to)} is not present`;
-          if (sameWhere(op.to, instance.where)) return `transfer: Item Instance ${instance.id} is already at ${whereText(op.to)}`;
+          if (!isPresent(op.to, call.presence)) return { kind: 'transferNotPresent', where: whereText(op.to) };
+          if (sameWhere(op.to, instance.where)) return { kind: 'transferAlreadyAt', instance: instance.id, where: whereText(op.to) };
         }
         const left = instance.quantity - quantity;
         list = left > 0
@@ -359,9 +431,9 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
       case 'reveal': {
         // A hidden instance comes into view and stays unidentified; a visible unidentified one is identified (Q8).
         const hidden = instance.visibility === 'hidden';
-        if (!hidden && !isUnidentified(instance)) return `reveal: Item Instance ${instance.id} is neither hidden nor unidentified`;
+        if (!hidden && !isUnidentified(instance)) return { kind: 'revealNeither', instance: instance.id };
         const quantity = op.quantity === undefined ? instance.quantity : Math.floor(op.quantity);
-        if (!(quantity > 0) || quantity > instance.quantity) return `reveal: quantity ${op.quantity} does not fit ${instance.quantity}`;
+        if (!(quantity > 0) || quantity > instance.quantity) return { kind: 'quantityNotFit', op: op.kind, quantity: String(op.quantity), held: instance.quantity };
         const shown = (c: ItemInstance): ItemInstance => (hidden ? { ...c, visibility: 'visible' } : identified(c));
         // A revealed row merges into a carried stack it now matches, in the same place (Q18, Q65, Q94).
         if (quantity === instance.quantity) {
@@ -373,13 +445,15 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
         return null;
       }
       case 'use': {
-        if (instance.where.kind === 'location') return `use: Item Instance ${instance.id} has no owner`;
+        if (instance.where.kind === 'location') return { kind: 'noOwner', op: op.kind, instance: instance.id };
         // Runtime items can always be used; a use removes one unless the pass says it was kept (Q10, Q56).
-        if (item && !itemUsable(item)) return `use: Item Instance ${instance.id} can't be used`;
+        if (item && !itemUsable(item)) return { kind: 'cantUse', instance: instance.id };
         const left = usesLeft(instance, item);
-        if (left !== undefined && !(left > 0)) return `use: Item Instance ${instance.id} has no uses left`;
+        if (left !== undefined && !(left > 0)) return { kind: 'noUsesLeft', instance: instance.id };
         const target = op.targetInstanceId !== undefined ? list.find((c) => c.id === op.targetInstanceId && c !== instance) : undefined;
-        if (op.targetInstanceId !== undefined && !target) diagnostics.push(`Inventory (${call.source}) used Item Instance ${instance.id} on nothing: no Item Instance ${op.targetInstanceId}`);
+        if (op.targetInstanceId !== undefined && !target) {
+          diagnostics.push(i18n.t(($) => $.game.inventoryLog.usedOnNothing, { source: call.source, instance: instance.id, target: op.targetInstanceId }));
+        }
         if (item) itemUses.push({ itemId: item.id, where: instance.where, hidden: instance.visibility === 'hidden', ...(isUnidentified(instance) && { unidentified: true }) });
         fire('used', instance.item, instance.id, instance.where, 1, { by, was: instance, ...(target && { target }) });
         const empty = item ? (left === 1 ? whenEmptyOf(item) : undefined) : op.after === 'kept' ? undefined : { kind: 'gone' as const };
@@ -391,15 +465,15 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
           if (empty.kind === 'becomes') {
             // The result is carried by the same owner, keeps the instance's visibility and seeds like any gain (Q12, Q28).
             const missing = one({ kind: 'gain', itemId: empty.itemId, quantity: 1, to: instance.where, visibility: instance.visibility }, 'rule');
-            if (missing) diagnostics.push(`Inventory (${call.source}) removed Item Instance ${instance.id} as Gone: ${missing}`);
+            if (missing) diagnostics.push(goneLine(call.source, instance.id, missing));
           }
         }
         return null;
       }
       case 'setUses': {
         const max = item?.uses;
-        if (max === undefined) return `setUses: Item Instance ${instance.id} has no Uses`;
-        if (!Number.isFinite(op.uses)) return `setUses: ${op.uses} is not a number`;
+        if (max === undefined) return { kind: 'noUses', instance: instance.id };
+        if (!Number.isFinite(op.uses)) return { kind: 'usesNotNumber', uses: String(op.uses) };
         const uses = Math.min(max, Math.max(0, Math.floor(op.uses)));
         // An instance that now matches a stack's uses merges into it.
         list = put(list, { ...instance, state: { ...instance.state, uses } });
@@ -407,29 +481,29 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
       }
       case 'change': {
         const state = stateWord(op.state);
-        if (sameState(instance, { state: { state } })) return `change: Item Instance ${instance.id} is already ${state ?? 'without a State'}`;
+        if (sameState(instance, { state: { state } })) return { kind: 'alreadyState', instance: instance.id, state };
         // One instance of a stack splits off and merges with any row it now matches.
         list = withOneInstance(instance, { state });
         return null;
       }
       case 'unequip': {
-        if (!instance.equipped) return `unequip: Item Instance ${instance.id} is not equipped`;
+        if (!instance.equipped) return { kind: 'notEquipped', instance: instance.id };
         list = put(list, unequipped(instance));
         fire('unequipped', instance.item, rowOf(instance), instance.where, instance.quantity, { by });
         return null;
       }
       case 'equip': {
-        if (instance.equipped) return `equip: Item Instance ${instance.id} is already equipped`;
-        if (instance.where.kind === 'location') return `equip: Item Instance ${instance.id} has no owner`;
+        if (instance.equipped) return { kind: 'alreadyEquipped', instance: instance.id };
+        if (instance.where.kind === 'location') return { kind: 'noOwner', op: op.kind, instance: instance.id };
         const rule = item?.slotRule;
-        if (!rule) return `equip: Item Instance ${instance.id} has no slot`;
+        if (!rule) return { kind: 'noSlot', instance: instance.id };
         const slotName = (slotId: string) => slots.find((s) => s.id === slotId)?.name ?? slotId;
-        if (op.slotId !== undefined && !rule.slotIds.includes(op.slotId)) return `equip: Item Instance ${instance.id} can't go in ${slotName(op.slotId)}`;
+        if (op.slotId !== undefined && !rule.slotIds.includes(op.slotId)) return { kind: 'cantGoIn', instance: instance.id, slot: slotName(op.slotId) };
         // Capacity comes from the owner's Body in force; a slot that Body lacks refuses the equip (Q8, Q39).
         const capacities = new Map(slotsInForce(call.world, instance.where, call.persona).map((s) => [s.slot.id, s.capacity]));
         const held = rule.slotIds.filter((id) => capacities.has(id));
         const lacks = op.slotId !== undefined && !capacities.has(op.slotId) ? op.slotId : ruleGaps(rule, (id) => capacities.has(id))[0];
-        if (lacks !== undefined) return `equip: no ${slotName(lacks)} slot on ${whereText(instance.where)}`;
+        if (lacks !== undefined) return { kind: 'lacksSlot', slot: slotName(lacks), where: whereText(instance.where) };
         // The owner's equipped items, longest equipped first (Q14, Q96).
         const worn = list.filter((c) => c.equipped && sameWhere(c.where, instance.where)).sort(byEquipOrder);
         const slotsOf = (c: ItemInstance) => occupiedSlots(c, itemOf(c));
@@ -445,7 +519,7 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
           }
         }
         const full = taken.find((id) => unitsLeft(id, leaving) < 1);
-        if (full !== undefined) return `equip: no room in ${slotName(full)} on ${whereText(instance.where)}`;
+        if (full !== undefined) return { kind: 'noRoom', slot: slotName(full), where: whereText(instance.where) };
         // A later swap-out can free an earlier one's unit, so one that still fits stays on.
         for (const out of [...leaving]) {
           const without = leaving.filter((c) => c !== out);
@@ -454,7 +528,7 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
         const swapped = leaving.reduce((next, out) => put(next, unequipped(out)), list);
         // The requirement reads the slot after the swap-out, so an item leaving it never counts.
         const refused = call.requirement?.(swapped.find((c) => c.id === instance.id) ?? instance, swapped);
-        if (refused) return `equip: ${refused}`;
+        if (refused) return { kind: 'requirement', refusal: refused };
         list = swapped;
         // A full slot forces the swap-out, so it reads as a rule's.
         for (const out of leaving) fire('unequipped', out.item, rowOf(unequipped(out)), out.where, out.quantity, { by: 'rule' });
@@ -477,7 +551,7 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
 
   for (const op of ops) {
     const skipped = one(op);
-    if (skipped) diagnostics.push(`Inventory (${call.source}) skipped ${skipped}`);
+    if (skipped) diagnostics.push(opSkipLine(call.source, skipped));
   }
   return { instances: list, itemUses, diagnostics, events };
 }

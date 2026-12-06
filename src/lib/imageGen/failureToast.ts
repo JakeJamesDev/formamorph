@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { linkToast, toastError } from '@/lib/linkToast';
 import type { ToastText } from '@/lib/errorDetails';
 import { ImageConnectionError } from './http';
@@ -38,7 +39,7 @@ export function getImageSetupGuideState(): SetupGuideState {
 export function toastImageFailure(error: unknown, toastText: ToastText): void {
   if (error instanceof ImageConnectionError) {
     const { provider } = error;
-    linkToast(error.message, 'Fix connection →', () => openImageSetupGuide(provider));
+    linkToast(error.message, i18n.t(($) => $.game.aiRequest.fixConnection), () => openImageSetupGuide(provider));
   } else {
     toastError(error, toastText);
   }

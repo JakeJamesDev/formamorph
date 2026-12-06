@@ -40,6 +40,7 @@ export interface ParsedReleaseSummary {
   problems: SummaryProblem[];
 }
 
+/* eslint-disable no-restricted-syntax -- icon component names */
 const ICON_SOURCE: Record<string, string> = {
   '⏳': 'Hourglass',
   '🗓️': 'CalendarClock',
@@ -72,6 +73,7 @@ const ICON_SOURCE: Record<string, string> = {
   '⭐': 'Star',
   '🚀': 'Rocket',
 };
+/* eslint-enable no-restricted-syntax */
 
 const VARIATION_SELECTOR = /\uFE0F/g;
 
@@ -92,6 +94,7 @@ export function majorIcon(emoji: string): string | null {
 /** Visible characters past which What's New scrolls at 1440×900: about 10% past the 3.7.0 seed. */
 export const SUMMARY_LENGTH_WARNING = 1450;
 
+/* eslint-disable i18next/no-literal-string, no-restricted-syntax -- the release summary's headings and its validator's messages, which release tooling and the design-system page show */
 const SECTIONS = ['Major', 'New', 'Fixes'] as const;
 type SectionName = (typeof SECTIONS)[number];
 
@@ -292,3 +295,4 @@ export function parseReleaseSummary(markdown: string, options: { version?: strin
   problems.sort((a, b) => (a.line ?? Infinity) - (b.line ?? Infinity));
   return { summary, problems };
 }
+/* eslint-enable i18next/no-literal-string, no-restricted-syntax */

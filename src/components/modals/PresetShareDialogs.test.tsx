@@ -5,7 +5,8 @@ import { ExportPresetDialog, ImportPresetDialog } from './PresetShareDialogs';
 import { buildSharedPreset, serializeSharedCode } from '@/lib/promptPresetShare';
 import type { PresetOverview, PromptValues } from '@/lib/promptPresets';
 import type { Tool } from '@/types';
-import { PRESET_SCRIPT_TOOL_WARNING } from '@/lib/tools/toolPack';
+
+const SCRIPT_TOOL_WARNING = 'This preset adds a Script Tool and turns it on. Its script runs code when the AI calls it. Read the script in the “Tools” tab.';
 
 vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -82,12 +83,12 @@ describe('ImportPresetDialog: embedded Script Tools', () => {
 
   it('warns before import when the preset will add a Script Tool', () => {
     paste([]);
-    expect(screen.getByText(PRESET_SCRIPT_TOOL_WARNING, { exact: false })).toBeTruthy();
+    expect(screen.getByText(SCRIPT_TOOL_WARNING, { exact: false })).toBeTruthy();
   });
 
   it('does not warn when the name matches a local Tool, since nothing is added', () => {
     paste([{ ...dice, id: 'mine', handler: { kind: 'template', body: '4' } }]);
-    expect(screen.queryByText(PRESET_SCRIPT_TOOL_WARNING, { exact: false })).toBeNull();
+    expect(screen.queryByText(SCRIPT_TOOL_WARNING, { exact: false })).toBeNull();
     expect(screen.getByDisplayValue('Gift')).toBeTruthy();
   });
 });

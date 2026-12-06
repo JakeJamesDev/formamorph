@@ -3,6 +3,8 @@
  * changes are recorded on held copies and reverse exactly what they moved (Q6); min, max and regen derive from the
  * copies as trait contributions do (Q51), and a cap carry rides on the value record (Q110). Pure.
  */
+import { fixedEnglish } from '@/lib/fixedEnglish';
+import { i18n } from '@/i18n/instance';
 import { foldSighting, instanceSighting, type SourceSighting } from '@/lib/items';
 import { playedEntityIds } from '@/lib/scope';
 import { settleModifiers, type HeldEffectWant, type HeldWant, type ModifierSettleResult } from '@/lib/modifierSettle';
@@ -35,6 +37,7 @@ export function statOwnerOf(where: ItemInstanceWhere, world: ItemEffectWorld, en
   if (where.kind === 'location') return null;
   if (where.kind === 'entity') return where.id;
   const played = world.persona ? playedEntityIds(world.persona, world.entities) : [];
+  // eslint-disable-next-line i18next/no-literal-string -- the persona's slot-owner id
   return played.find((id) => entityStats[id]) ?? played[0] ?? 'you';
 }
 
@@ -92,9 +95,20 @@ export function settleHeldItems(
   );
 }
 
+/** A stat facet's name in a line the AI or a script reads: fixed English (Q7). A screen reads `facetLabel`. */
 export const FACET_LABEL: Record<ItemStatFacet, (name: string) => string> = {
   value: (name) => name,
-  min: (name) => `Min ${name}`,
-  max: (name) => `Max ${name}`,
-  regen: (name) => `${name} Regen`,
+  min: (name) => fixedEnglish(`Min ${name}`),
+  max: (name) => fixedEnglish(`Max ${name}`),
+  regen: (name) => fixedEnglish(`${name} Regen`),
 };
+
+/** A stat facet's name as the player reads it, in the UI Language. */
+export function facetLabel(facet: ItemStatFacet, name: string): string {
+  switch (facet) {
+    case 'value': return name;
+    case 'min': return i18n.t(($) => $.game.statFacet.min, { name });
+    case 'max': return i18n.t(($) => $.game.statFacet.max, { name });
+    case 'regen': return i18n.t(($) => $.game.statFacet.regen, { name });
+  }
+}

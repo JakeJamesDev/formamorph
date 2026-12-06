@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import type { MainMenuCardTab } from '@/views/mainMenuTabs';
 import {
   emptyTabOrganization,
@@ -27,7 +28,7 @@ export const LEGACY_ORDER_KEYS: Record<MainMenuCardTab, string> = {
   models: 'FORMAMORPH_modelOrder',
 };
 
-const SIZES: LibraryTileSize[] = ['small', 'medium', 'large'];
+const tileSizes: LibraryTileSize[] = ['small', 'medium', 'large'];
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -82,7 +83,8 @@ const readGroup = (id: string, value: unknown, taken: Set<string>): LibraryGroup
 
   return {
     id,
-    name: typeof value.name === 'string' && value.name.trim() ? value.name : 'Group',
+    // A stored group that lost its name gets one at repair (Q8).
+    name: typeof value.name === 'string' && value.name.trim() ? value.name : i18n.t(($) => $.game.libraryOrganization.groupFallback),
     members,
     settings: isRecord(value.settings) ? (value.settings as LibraryGroupSettings) : {},
   };
@@ -119,7 +121,7 @@ export function loadTabOrganization(tab: MainMenuCardTab): LibraryTabOrganizatio
   const sizes: Record<string, LibraryTileSize> = {};
   if (isRecord(raw.sizes)) {
     for (const [id, value] of Object.entries(raw.sizes)) {
-      if (SIZES.includes(value as LibraryTileSize)) sizes[id] = value as LibraryTileSize;
+      if (tileSizes.includes(value as LibraryTileSize)) sizes[id] = value as LibraryTileSize;
     }
   }
 

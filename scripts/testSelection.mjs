@@ -77,6 +77,7 @@ export const NEVER_SKIP = {
 export const GRAPH_COVERED = {
   'scripts/catalog/keyTests.mjs': 'tests call only keySelections, which reads nothing',
   'electron/modelDownload.test.mjs': 'reads only its own temp folder',
+  'src/lib/surface/surfaceLabels.test.ts': 'reads only surfaceLabels.ts, which it also imports',
   'electron/modelMove.test.mjs': 'reads only its own temp folder',
   'electron/modelScan.test.mjs': 'reads only its own temp folder',
   'electron/profileMerge.test.mjs': 'reads only its own temp folder',

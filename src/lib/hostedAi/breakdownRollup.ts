@@ -1,41 +1,45 @@
+import { i18n } from '@/i18n/instance';
 import { REQUEST_LABELS } from '@/lib/promptGroups';
 import type { AIRequestType, EditorRequestType } from '@/types';
 
 /** The server's name for spend with no known prompt type. */
-const OTHER_TYPE = 'other';
-
-const OTHER_LABEL = 'Other';
+// eslint-disable-next-line i18next/no-literal-string -- the server's id for spend with no known prompt type
+const otherType = 'other';
 
 /** The prompt names the editor types carry, since AI settings has no row for them. */
-const EDITOR_LABELS: Record<EditorRequestType, string> = {
-  help: 'Help',
-  descriptionSummary: 'Description Summary',
-  descriptionBridge: 'Description Bridge',
-  imageTags: 'Image Tags',
-};
+function editorLabel(type: EditorRequestType): string {
+  switch (type) {
+    case 'help': return i18n.t(($) => $.game.breakdownRollup.editor.help);
+    case 'descriptionSummary': return i18n.t(($) => $.game.breakdownRollup.editor.descriptionSummary);
+    case 'descriptionBridge': return i18n.t(($) => $.game.breakdownRollup.editor.descriptionBridge);
+    case 'imageTags': return i18n.t(($) => $.game.breakdownRollup.editor.imageTags);
+  }
+}
+
+const editorTypes: ReadonlySet<string> = new Set<EditorRequestType>(['help', 'descriptionSummary', 'descriptionBridge', 'imageTags']);
 
 /** Every prompt type sits in exactly one group; the order here is the order shown. */
-export const BREAKDOWN_GROUPS: readonly { id: string; label: string; types: readonly AIRequestType[] }[] = [
-  { id: 'narration', label: 'Narration', types: ['narration'] },
-  { id: 'planning', label: 'Story Planning', types: ['thinking', 'director', 'character', 'storyboard'] },
-  { id: 'choices', label: 'Choices', types: ['choices'] },
+export const breakdownGroups: readonly { id: string; readonly label: string; types: readonly AIRequestType[] }[] = [
+  { id: 'narration', get label() { return i18n.t(($) => $.game.breakdownRollup.groups.narration); }, types: ['narration'] },
+  { id: 'planning', get label() { return i18n.t(($) => $.game.breakdownRollup.groups.planning); }, types: ['thinking', 'director', 'character', 'storyboard'] },
+  { id: 'choices', get label() { return i18n.t(($) => $.game.breakdownRollup.groups.choices); }, types: ['choices'] },
   {
     id: 'tracking',
-    label: 'Stats and World Tracking',
+    get label() { return i18n.t(($) => $.game.breakdownRollup.groups.tracking); },
     types: ['statUpdates', 'locationChange', 'narratedMove', 'entityLocation', 'discoverEntity', 'timePassed', 'openingTime', 'weather', 'sceneTags'],
   },
-  { id: 'inventory', label: 'Inventory', types: ['inventory'] },
-  { id: 'memory', label: 'Memory', types: ['summary', 'milestoneSelect', 'diary'] },
-  { id: 'help', label: 'Help and Editor', types: ['help', 'descriptionSummary', 'descriptionBridge', 'imageTags'] },
+  { id: 'inventory', get label() { return i18n.t(($) => $.game.breakdownRollup.groups.inventory); }, types: ['inventory'] },
+  { id: 'memory', get label() { return i18n.t(($) => $.game.breakdownRollup.groups.memory); }, types: ['summary', 'milestoneSelect', 'diary'] },
+  { id: 'help', get label() { return i18n.t(($) => $.game.breakdownRollup.groups.help); }, types: ['help', 'descriptionSummary', 'descriptionBridge', 'imageTags'] },
 ];
 
 const GROUP_OF = new Map<string, string>(
-  BREAKDOWN_GROUPS.flatMap((group) => group.types.map((type) => [type, group.id] as const)),
+  breakdownGroups.flatMap((group) => group.types.map((type) => [type, group.id] as const)),
 );
 
 /** The name a prompt carries in a breakdown: its AI settings name, or its own for an editor type. */
 export function breakdownPromptLabel(type: AIRequestType): string {
-  return type in EDITOR_LABELS ? EDITOR_LABELS[type as EditorRequestType] : REQUEST_LABELS[type];
+  return editorTypes.has(type) ? editorLabel(type as EditorRequestType) : REQUEST_LABELS[type];
 }
 
 export interface BreakdownPromptRow {
@@ -80,13 +84,13 @@ export function rollupBreakdown(breakdown: Record<string, number>, threshold: nu
   for (const [type, share] of Object.entries(breakdown)) {
     if (!(share > 0)) continue;
     total += share;
-    const group = type === OTHER_TYPE ? undefined : GROUP_OF.get(type);
+    const group = type === otherType ? undefined : GROUP_OF.get(type);
     if (group) groupSums.set(group, (groupSums.get(group) ?? 0) + share);
     else other += share;
   }
   if (total <= 0) return { empty: true, groups: [] };
 
-  const rows = BREAKDOWN_GROUPS.map((group) => ({ group, raw: groupSums.get(group.id) ?? 0 }));
+  const rows = breakdownGroups.map((group) => ({ group, raw: groupSums.get(group.id) ?? 0 }));
   const raws = [...rows.map((row) => row.raw), ...(other > 0 ? [other] : [])];
   const percents = largestRemainder(raws.map((raw) => (raw / total) * 100));
 
@@ -98,13 +102,14 @@ export function rollupBreakdown(breakdown: Record<string, number>, threshold: nu
     );
     return {
       id: group.id,
-      label: group.label,
+      // Read at render, so a rollup kept in a memo follows the UI Language.
+      get label() { return group.label; },
       percent: percents[i],
       prompts: group.types.length < 2 || threshold === null ? [] : group.types
-        .map((type, t) => ({ type, label: breakdownPromptLabel(type), percent: split[t] }))
+        .map((type, t) => ({ type, get label() { return breakdownPromptLabel(type); }, percent: split[t] }))
         .filter(({ type }) => (breakdown[type] ?? 0) >= threshold),
     };
   });
-  if (other > 0) groups.push({ id: OTHER_TYPE, label: OTHER_LABEL, percent: percents[rows.length], prompts: [] });
+  if (other > 0) groups.push({ id: otherType, get label() { return i18n.t(($) => $.game.breakdownRollup.other); }, percent: percents[rows.length], prompts: [] });
   return { empty: false, groups };
 }

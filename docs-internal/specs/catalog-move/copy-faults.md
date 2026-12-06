@@ -93,3 +93,40 @@ One line per fault: `<ticket> · <key> · <sentence> · <fault>`
 - 13 · `editor:pinConflictNote.theTrait`, `theLocation`, `selfName` · noun phrases placed in `alsoPinnedBy`; they block article and gender agreement.
 - 16 · `game:promptEditor.variable.search` · `Search {{label}}` · code lowercases the level label, so a language cannot keep its own casing.
 - 16 · `game:promptEditor.codeCard.allowedValuesMore_one`, `andMore_one` · `… and 1 more` · not a fault in English; the count is always 2 or more, so `_one` never shows.
+- 14 · `editor:itemRows.notStackable` · `{{name}} isn't Stackable` · straight apostrophe.
+- 14 · `editor:itemEffectsFields.selectStat`, `selectTrait`, `currenciesEditor.selectStat`, `itemManager.selectItem`, `itemRows.selectItem` · `Select stat`, `Select trait`, `Select item` · lowercase noun beside `Select Body`.
+- 14 · `editor:addModifierMenu.noEffectsYet`, `itemRows.noStackableLeft` · `No Effects yet`, `No Stackable items left` · mixed case.
+- 14 · `editor:entityOwnerRow.expandEntity`, `collapseEntity` · `Expand entity`, `Collapse entity` · sentence case on a control label.
+- 14 · `editor:entityTraitsEditor.searchPlaceholder` · `Search or add new traits` · other boxes say "Filter …"; "add new" is redundant.
+- 14 · `editor:locationConnections.makeConnectionTip`, `makeConnectionLabel` · `Make a Connection to {{name}}`, `Make Connection to {{name}}` · one button, two wordings.
+- 14 · `editor:locationKnownHere.makeKnownLabel`, `makeKnownPlaceholder` · `Make an Entity Known Here`, `Make an entity known here` · one control, two casings.
+- 14 · `editor:locationCanvas.startingLocation` · `Starting location` · sentence case; `locationManager.startingLocation` is `Starting Location`.
+- 14 · `editor:locationCanvas.knownInPick` · `Known In Pick` · the Canvas Key calls the mark `Known In`.
+- 14 · `editor:dictionaryTree.addEntry`, `deleteDictionary`, `expandDictionary`, `collapseDictionary`, `effectManager.addTag` · `Add entry`, `Delete dictionary` · sentence case beside Title Case siblings.
+- 14 · `editor:layeredImageParts.noVariantSelected`, `noVariantsYet` · `No Variant Selected`, `No Variants Yet` · title case beside `No Layers yet`.
+- 14 · `editor:avatarStore.errorReadingFile`, `errorCopying` · `Error … Please try again.` · opens with "Error" and says "Please".
+- 14 · `editor:imageTagsField.addImage`, `primaryImage` · `Add an Image`, `Primary image` · mixed case in one widget.
+- 14 · `editor:layeredImageParts.dragLayer` · `Drag {{name}}` · names the gesture, not the handle's action.
+- 14 · `editor:avatarStore.deleteTitleUnnamed` · `Delete Unnamed?` · reads as a name.
+- 14 · `editor:editMaskButton.pictureChoiceUnnamed` · `Unnamed, Image {{number, number}}` · reads as a name.
+- 15 · `editor:placeholderManager.statePicksOne_one`, `stateShowsAll_one` · `…{{count, number}} values` · plural noun for one; the form never shows.
+- 15 · `editor:weatherMaskEditor.sharedNotice_one`, `weatherMaskButton.sharedBy_one`, `mediaGallery.stackImages_one`, `useWorldStatsAdapter.detachedMany_one`, `useRemoveWorldTrait.detachedMany_one` · not a fault in English; `_one` never shows.
+- 15 · `editor:placeholderCopyEditor.valueField` · `value {{n, number}}` · lowercase fragment placed into `Reset {{field}}`.
+- 15 · `editor:scopedPlaceholdersSection.readsAs` · the syntax sample's words `Name` and `Placeholder` are translatable.
+- 15 · `editor:openingsPanel.defaultStartsEverywhere` · `No opening can come up, so every game starts on this text` · no closing period, unlike `defaultStartsAt`.
+- 15 · `editor:worldOverviewManager.playersDefault`, `useWorldOptionsAdapter.cantApply`, `rangeStuck`, `optionsInfo`, `otherChoicesInfo`, `useWorldToolsAdapter.toolsInfo`, `modifierSentence.forEffectDuration`, `effectDuration`, `routineFields.playerStartName`, `routineTab.startLocationsInfo`, `canAlsoGoInfo`, `weatherMaskEditor.cannotDraw` · straight apostrophe.
+- 15 · `editor:openingsPanel.neverDraws*` · `Self` in straight double quotes.
+- 15 · `editor:worldOverviewManager.addTags`, `useDictionaryActions.addEntry`, `deleteDictionary` · `Add tags`, `Add entry`, `Delete dictionary` · sentence case beside Title Case.
+- 15 · `editor:worldDetailsManager.rowCustom`, `rowDefault` · `{{name}}, Custom` · a label tail joined with a comma.
+- 15 · `editor:worldStatTree.held` · `<reason/>.` · wraps a sentence that a library module builds.
+- 15 · `editor:traitTree.refusal.blueprintLinked` · the plural picks the verb only; no number shows.
+- 15 · `editor:useWorldStatsAdapter.blueprintsLine`, `useRemoveWorldTrait.blueprintsLine` · whole sentences joined with a space in code.
+- 15 · `editor:traitLinkPanel.linkedFrom` · a path joined with ` › ` in code.
+- 15 · `editor:routineFields.amountLabel`, `unitLabel` · `{{label}} Amount` · joins the caller's word `Waits`.
+- 15 · `editor:routineRow.restOfDay`, `allDay` · capitalized because the token starts the English sentence.
+- 15 · `editor:useWorldOptionsAdapter.rowNumbered` · `{{label}} Row {{number}}` · joins a value's name.
+- 15 · `editor:useWorldOptionsAdapter.deletedOne`, `deleted` · `Option` capitalized; `trait`, `persona`, `location` not.
+- 15 · `editor:scriptBox.testing` · `Testing...` · three dots, not an ellipsis; the `hint*` keys start with `// `.
+- 15 · `editor:mediaEntryPanel.nothingUses.model` and the other lowercased kind words · `Nothing uses this 3d model` · English casing that code made before the move.
+- 15 · `editor:mediaPicker.entryKinds.*.nothingUses` · end with a period; `mediaEntryPanel.nothingUses.*` do not.
+- 15 · no key · the trash button of the stat descriptors section has no accessible name.

@@ -9,7 +9,7 @@ export interface SummaryCandidates {
   bundled: string | null;
 }
 
-const ORDER: readonly SummarySource[] = ['github', 'cache', 'bundled'];
+const order: readonly SummarySource[] = ['github', 'cache', 'bundled'];
 
 /**
  * The summary What's New can show for `version`, or null. An unmapped emoji is the one error it shows anyway,
@@ -23,7 +23,7 @@ export function renderableSummary(markdown: string, version: string): ReleaseSum
 
 /** The first candidate that renders for `version`, or null when none does. */
 export function pickSummary(candidates: SummaryCandidates, version: string): ReleaseSummary | null {
-  for (const source of ORDER) {
+  for (const source of order) {
     const text = candidates[source];
     const summary = text ? renderableSummary(text, version) : null;
     if (summary) return summary;

@@ -34,6 +34,7 @@ export interface SurfaceRoute {
 type DialogRoute = { host: DevView | 'any' } | { ancestor: SurfaceId | null };
 type LedgerRoute = { parent: SurfaceId } | { ancestor: SurfaceId };
 
+/* eslint-disable no-restricted-syntax -- surface, dialog and tab ids */
 const DIALOGS: Record<DevModal, DialogRoute> = {
   settings: { host: 'any' },
   worldEditor: { host: 'any' },
@@ -180,6 +181,7 @@ const LEDGERS: Record<TabKey, LedgerRoute> = {
   formaquestionSettings: { parent: 'formaquestionSettings' },
   profileMerge: { ancestor: 'mainMenu' },
 };
+/* eslint-enable no-restricted-syntax */
 
 const KNOWN: ReadonlySet<string> = new Set(SURFACE_IDS);
 const VIEWS: ReadonlySet<string> = new Set(DEV_VIEWS);
@@ -215,7 +217,9 @@ function surfaceSteps(id: string): SurfaceSteps | null {
   return parent && { ...parent, tabs: [...parent.tabs, id as SurfaceId] };
 }
 
+/* eslint-disable no-restricted-syntax -- surface ids */
 const HELP_WINDOW: ReadonlySet<DevModal> = new Set(['formaquestion', 'formaquestionSettings', 'formaquestionAiContext']);
+/* eslint-enable no-restricted-syntax */
 
 /** Whether the help window opens these steps itself. The app's screens leave them alone. */
 export function opensInHelpWindow(steps: SurfaceSteps): boolean {

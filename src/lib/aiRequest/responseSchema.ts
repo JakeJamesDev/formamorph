@@ -49,9 +49,10 @@ export function followsResponseSchema(text: string, schema: ResponseSchemaNode, 
 
 /** A schema request the endpoint refused with a client error, before a text-pass answer proves the schema was why. */
 export class SchemaRefused extends Error {
+  override name = 'SchemaRefused';
   constructor(readonly target: { url: string; model: string }, cause: unknown) {
+    // eslint-disable-next-line i18next/no-literal-string -- developer error; the transport catches it and retries without the schema
     super('The endpoint refused the response schema.', { cause });
-    this.name = 'SchemaRefused';
   }
 }
 

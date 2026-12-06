@@ -25,7 +25,7 @@ import { presetHeaderActions } from '@/lib/presetHeaderActions';
 import { useMorphFullscreen } from '@/lib/useMorphFullscreen';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { targetAttribute } from '@/lib/surface/surfaceTargets';
-import { PRESET_SCRIPT_TOOL_WARNING } from '@/lib/tools/toolPack';
+import { presetScriptToolWarning } from '@/lib/tools/toolPack';
 import { randomUUID } from '@/lib/uuid';
 import { APP_VERSION } from '@/lib/version';
 import { PROMPTS_COPY } from './formaquestionSettingsTabs';
@@ -100,7 +100,7 @@ export function PromptsTab({ settings, onChange }: { settings: HelpSettings; onC
       onChange(change);
       toast.success(`Imported the “${presetName}” preset`);
       if (skipped.length) toast.info(`Already in My Tools: ${skipped.join(', ')}`);
-      if (scriptOn) toast.warn(PRESET_SCRIPT_TOOL_WARNING);
+      if (scriptOn) toast.warn(presetScriptToolWarning());
     } catch (error) {
       toastError(error, 'Couldn’t import that preset');
     }

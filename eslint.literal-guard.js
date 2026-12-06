@@ -60,7 +60,7 @@ export const LITERAL_GUARD_AREAS = [
   { ticket: '18', on: false, files: ['src/lib/testBench/**'] },
   {
     ticket: '19',
-    on: false,
+    on: true,
     files: ['src/lib/*/**'],
     ignores: [
       'src/lib/{chipValues,formaquestion,authoringTour,docs,testBench}/**',
@@ -94,17 +94,36 @@ export const DEV_ONLY = [
   'src/lib/dev/**',
   'src/lib/devFixtures/**',
   'src/lib/dev[A-Z]*',
+  'src/lib/hostedAi/devHostedSamples.ts',
   'src/components/ViewportReadout.tsx',
 ]
 
 /** Third-party code copied into the repo: no string in it is text. */
 export const VENDORED = ['src/components/game/statusGlyphs/animate-ui/**']
 
-/** AI prompt text: it stays English (spec Q15). */
-export const PROMPT_COPY = ['src/components/game/GamePrompts.ts', 'src/components/game/ExperimentalPrompts.ts']
+/**
+ * AI prompt text: it stays English (spec Q15). The surface labels feed only Formaquestion's prompt; the built-in Tools
+ * are definitions the model reads.
+ */
+export const PROMPT_COPY = [
+  'src/components/game/GamePrompts.ts',
+  'src/components/game/ExperimentalPrompts.ts',
+  'src/lib/surface/surfaceLabels.ts',
+  'src/lib/tools/{toolCatalog,rollTool}.ts',
+  'src/lib/turnPipeline/turnPasses.ts',
+]
 
-/** The sample world behind the chip preview: world content, so it stays English like the bundled worlds (spec Q15). */
-export const SAMPLE_WORLD = ['src/lib/chipValues/sampleScene.ts']
+/** Rewrites of script code: every string in them is code. */
+export const CODE_TEXT = ['src/lib/tools/toolTextMigration.ts']
+
+/** Sample worlds behind the chip preview and the Tool Try It: world content, so they stay English like the bundled worlds (spec Q15). */
+export const SAMPLE_WORLD = ['src/lib/chipValues/sampleScene.ts', 'src/lib/tools/sampleToolSnapshot.ts']
+
+/** Rules, word lists, tokenizers and probe text of the English-only speech and mention models: they follow the model's language. */
+export const ENGLISH_MODEL_DATA = [
+  'src/lib/tts/{textCleanup,britishRules,homographs,textToPhonemes}.ts',
+  'src/lib/coref/{mentionReading,wordTokenizer,bpe,probePassage}.ts',
+]
 
 /** Screens only staff can open: they stay English (spec Q9). A ticket adds its staff screens when it turns its line on. */
 export const STAFF_ONLY = [
@@ -151,9 +170,15 @@ export const STAFF_ONLY = [
   'src/components/menu/SupporterScheduleFields.tsx',
   'src/components/menu/SuspendDialog.tsx',
   'src/components/menu/UsageTab.tsx',
+  'src/lib/coref/contributionReview.ts',
 ]
 
-const TESTS = ['**/*.test.*', '**/*.spec.*', 'src/test/**']
+/** Test support outside test files: only tests import these. */
+const TEST_SUPPORT = [
+  'src/lib/turnPipeline/{turnTestInputs,parityTestInputs,turnLandingFakePort,scriptLandingFakePort}.ts',
+  'src/lib/surface/surfaceReportChecks.ts',
+]
+const TESTS = ['**/*.test.*', '**/*.spec.*', 'src/test/**', ...TEST_SUPPORT]
 
 /** Callees whose string arguments never reach the player. A dotted prefix matches too (`foo.t` for `t`). */
 const DEVELOPER_CALLEES = [
@@ -167,7 +192,7 @@ const DEVELOPER_CALLEES = [
   'getElementById', 'querySelector(All)?', 'closest', 'matches', 'createElement', 'getAttribute', 'setAttribute', 'removeAttribute', 'hasAttribute',
   '(local|session)Storage\\.\\w+', 'getItem', 'setItem', 'removeItem',
   'includes', 'indexOf', 'lastIndexOf', 'startsWith', 'endsWith', 'split', 'replace(All)?', 'match(All)?', 'search', 'padStart', 'padEnd',
-  'JSON\\.\\w+', 'RegExp', 'URL', 'URLSearchParams', 'Intl\\.\\w+', 'Symbol', 'Symbol\\.for', 'fetch\\w*', 'matchMedia',
+  'JSON\\.\\w+', 'RegExp', 'URL', 'URLSearchParams', 'DOMException', 'Intl\\.\\w+', 'Symbol', 'Symbol\\.for', 'fetch\\w*', 'matchMedia',
   'Object\\.getOwnPropertyDescriptor', 'fieldPath', 'getData',
   // Analytics step ids.
   'sendFunnelStep',
@@ -211,7 +236,11 @@ const NOT_WORDS = [
   /^[a-z][\w-]*-\[[^\s\]]+\]$/, // one utility with an arbitrary value
   /^\[[a-z-]+:[^\s]+\]$/, // one arbitrary property
   /^(var|calc|min|max|clamp)\($/, // the start of a CSS function
-  /^(Formamorph( AI)?|Patreon|CUDA|Vulkan)$/, // a brand or product name alone; a sentence that holds one still moves
+  /^(Formamorph( AI)?|Patreon|CUDA|Vulkan|HTTP)$/, // a brand or product name alone; a sentence that holds one still moves
+  /^(\\([nrt0]|u[\da-fA-F]{4}|u\{[\da-fA-F]+\})|[^\p{L}\\])*$/u, // escapes and marks only: a template's raw `\n` or `\u0000`
+  /^FORMAMORPH_[a-zA-Z0-9]+$/, // a storage key
+  /^X-Formamorph-[A-Za-z-]+$/, // a request or response header of our own
+  /^data:(image|audio|video|application)\/[\w.+-]+;base64,$/, // the head of a data URL
   // A CSS color, easing, filter or transform call with numeric arguments, whole or up to a value.
   /^(rgba?|hsla?|cubic-bezier|blur|translate[XY]?)\(([\d\s.,%-]|px|rem|em|deg)*\)?$/,
   /^m?s\s+cubic-bezier\([\d\s.,-]*\)$/, // a duration's unit and its easing
@@ -232,6 +261,8 @@ const STYLE_PROPERTIES = [
 const DEVELOPER_PROPERTIES = [
   '[A-Z_]+', 'id', 'key', 'value', 'type', 'kind', 'className', 'variant', 'size', 'role', 'mode', 'tone', 'icon', 'route', 'path', 'href', 'src', 'url', 'namespace', 'ns', 'storageKey',
   'displayName', 'glyph', '--[\\w-]+', ...STYLE_PROPERTIES,
+  // A request's method and its header names; a worker message's command; a JSON Schema's required field names.
+  'method', 'Authorization', 'cmd', 'required',
 ]
 
 export const LITERAL_GUARD_OPTIONS = {
@@ -244,7 +275,8 @@ export const LITERAL_GUARD_OPTIONS = {
   'jsx-attributes': { include: [], exclude: DEVELOPER_ATTRIBUTES },
   callees: { include: [], exclude: DEVELOPER_CALLEES },
   'object-properties': { include: [], exclude: DEVELOPER_PROPERTIES },
-  'class-properties': { include: [], exclude: ['displayName'] },
+  // An error class's `name`.
+  'class-properties': { include: [], exclude: ['displayName', 'name'] },
 }
 
 /** A regex as an esquery literal; esquery ends a regex at any `/`, so slashes go in as `\x2F`. */
@@ -342,7 +374,7 @@ export function literalGuardConfig(areas = LITERAL_GUARD_AREAS) {
     .flatMap((area) => {
       const block = {
         files: area.files,
-        ignores: [...(area.ignores ?? []), ...TESTS, ...DEV_ONLY, ...VENDORED, ...PROMPT_COPY, ...SAMPLE_WORLD, ...STAFF_ONLY],
+        ignores: [...(area.ignores ?? []), ...TESTS, ...DEV_ONLY, ...VENDORED, ...PROMPT_COPY, ...SAMPLE_WORLD, ...ENGLISH_MODEL_DATA, ...CODE_TEXT, ...STAFF_ONLY],
         // Type info lets a string that a union type names (`variant="ghost"`) pass.
         languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
         plugins: { i18next, 'literal-guard': literalGuard },

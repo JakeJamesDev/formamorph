@@ -2,6 +2,7 @@
  * The merge categories for Avatars, Stat Templates and Mascot Images. Avatars follow newer wins by library
  * revision; stat templates and Mascot images have no stamps and copy only what the folder lacks.
  */
+import { i18n } from '@/i18n/instance';
 import { libraryRevision } from '@/lib/linkedContent';
 import { LEGACY_DEFAULT_AVATAR_ID } from '@/lib/defaultAvatar';
 import { readTemplate } from '@/lib/statCodeTemplates';
@@ -38,7 +39,7 @@ function wrappedAvatar(record: StoredModelRecord | FlatAvatar): StoredModelRecor
 function avatarsCategory(bridge: ProfileMergeBridge): MergeCategory {
   return {
     key: MERGE_KEYS.avatars,
-    label: 'Avatars',
+    label: i18n.t(($) => $.game.profileMergeCopy.avatars),
     stamped: true,
     unit: 'items',
     target: async () => (await modelStorageService.getModelMetadata()).map((meta) => ({
@@ -54,7 +55,7 @@ function avatarsCategory(bridge: ProfileMergeBridge): MergeCategory {
       // The AppData profile wrote this record as a stored Avatar or the older flat shape.
       const stored = (await readRecord(bridge, MERGE_KEYS.avatars, item.id)) as unknown as StoredModelRecord | FlatAvatar;
       const record = wrappedAvatar(stored);
-      if (!record.data?.blob) throw new Error('Its file is missing');
+      if (!record.data?.blob) throw new Error(i18n.t(($) => $.game.profileMergeCopy.fileMissing));
       // The library keeps the folder's creation stamp; an edit stamp makes a repeat run tie.
       await modelStorageService.storeModel({ ...record, editedAt: record.editedAt ?? (libraryRevision(record) || undefined) });
     },
@@ -64,7 +65,7 @@ function avatarsCategory(bridge: ProfileMergeBridge): MergeCategory {
 function statTemplatesCategory(bridge: ProfileMergeBridge): MergeCategory {
   return {
     key: MERGE_KEYS.statTemplates,
-    label: 'Stat Templates',
+    label: i18n.t(($) => $.game.profileMergeCopy.statTemplates),
     stamped: false,
     unit: 'items',
     target: async () => (await listUserTemplates()).map((template) => ({
@@ -75,7 +76,7 @@ function statTemplatesCategory(bridge: ProfileMergeBridge): MergeCategory {
     source: () => sourceItems(bridge, MERGE_KEYS.statTemplates, () => undefined),
     copy: async (item) => {
       const template = readTemplate(await readRecord(bridge, MERGE_KEYS.statTemplates, item.id));
-      if (!template) throw new Error('It isn’t a stat template');
+      if (!template) throw new Error(i18n.t(($) => $.game.profileMergeCopy.notStatTemplate));
       await saveUserTemplate(template);
     },
   };
@@ -84,16 +85,16 @@ function statTemplatesCategory(bridge: ProfileMergeBridge): MergeCategory {
 function mascotImagesCategory(bridge: ProfileMergeBridge): MergeCategory {
   return {
     key: MERGE_KEYS.mascotImages,
-    label: 'Mascot Images',
+    label: i18n.t(($) => $.game.profileMergeCopy.mascotImages),
     stamped: false,
     unit: 'items',
     target: async () => (await listMascotImageIds()).map((id) => ({ id, label: id, size: 0 })),
     source: async () => (await sourceItems(bridge, MERGE_KEYS.mascotImages, () => undefined))
-      .map((item, index) => ({ ...item, label: `Image ${index + 1}` })),
+      .map((item, index) => ({ ...item, label: i18n.t(($) => $.game.profileMergeCopy.imageNumbered, { number: index + 1 }) })),
     copy: async (item) => {
       // Narrowed below: the reader sends whatever the AppData store holds.
       const { blob } = (await readRecord(bridge, MERGE_KEYS.mascotImages, item.id)) as unknown as { blob?: unknown };
-      if (!(blob instanceof Blob)) throw new Error('Its file is missing');
+      if (!(blob instanceof Blob)) throw new Error(i18n.t(($) => $.game.profileMergeCopy.fileMissing));
       await putMascotImage(item.id, blob);
     },
   };

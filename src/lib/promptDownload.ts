@@ -3,7 +3,7 @@ import { APP_VERSION } from '@/lib/version';
 import { parseSharedContent, type ImportedPreset } from '@/lib/promptPresetShare';
 import type { LibraryRecord, LibraryTarget } from '@/lib/useLibraryDownload';
 import type { PresetDownloadLink } from '@/lib/promptPresets';
-import { PRESET_SCRIPT_TOOL_WARNING } from '@/lib/tools/toolPack';
+import { presetScriptToolWarning } from '@/lib/tools/toolPack';
 
 /** The preset store as the settings context offers it: every user preset, and a way to store a download. */
 export interface PresetStoreAccess {
@@ -38,7 +38,7 @@ export function promptLibraryTarget(
       if (!parsed.ok || !parsed.preset) throw new Error(parsed.error ?? 'This listing is not a prompt preset.');
       const { scriptToolAdded } = library.store(id, parsed.preset, link, listingName);
       for (const warning of parsed.warnings) toast.warning(warning);
-      if (scriptToolAdded) toast.warning(PRESET_SCRIPT_TOOL_WARNING);
+      if (scriptToolAdded) toast.warning(presetScriptToolWarning());
     },
     // The store is React state, so the browser re-renders on its own.
     refresh: () => {},

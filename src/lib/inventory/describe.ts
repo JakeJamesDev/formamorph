@@ -2,6 +2,7 @@
  * The runtime item description: a background request that describes an item the Inventory pass made, from
  * the narration of the turn that made it (Q148). The pass's own reply never carries one. Pure.
  */
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { TransportRequest } from '@/lib/aiRequest/requestTransport';
 import { stripReasoning } from '@/lib/aiResponse';
 import { parseTurnContent } from '@/lib/turnDigest';
@@ -21,14 +22,14 @@ export interface DescribeItemTarget {
   narration: string;
 }
 
-const ITEM_DESCRIPTION_SYSTEM = `You describe one item from an interactive story. Reply with one short sentence that says what the item is, what it is made of and what it looks like, from what the passage shows. Describe the object itself, apart from where it lies and who holds it. Write only that sentence.`;
+const ITEM_DESCRIPTION_SYSTEM = fixedEnglish(`You describe one item from an interactive story. Reply with one short sentence that says what the item is, what it is made of and what it looks like, from what the passage shows. Describe the object itself, apart from where it lies and who holds it. Write only that sentence.`);
 
 /** The request for one item. It runs as the Inventory pass's type, so it follows that prompt's endpoint and pinned samplers. */
 export function describeItemRequest(target: DescribeItemTarget): TransportRequest {
   return {
     type: 'inventory',
     systemPrompt: ITEM_DESCRIPTION_SYSTEM,
-    messages: [{ role: 'user', content: `## Passage\n${target.narration.trim()}\n\n## Item\n${target.name}` }],
+    messages: [{ role: 'user', content: fixedEnglish(`## Passage\n${target.narration.trim()}\n\n## Item\n${target.name}`) }],
     maxTokens: ITEM_DESCRIPTION_MAX_TOKENS,
     silent: true,
     attachTurnId: target.turnId,

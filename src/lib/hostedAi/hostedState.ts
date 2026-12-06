@@ -1,10 +1,11 @@
-import { isReasoningDialect } from '@/lib/reasoningDialect';
+import { isReasoningDialect, type ReasoningDialect } from '@/lib/reasoningDialect';
 import {
   REASONING_CANDIDATES, UNKNOWN_REASONING_CAPABILITY,
   type ReasoningCapability, type ReasoningEffortField,
 } from '@/lib/reasoningEffort';
 
 /** The states the hosted-state route itself reports. */
+// eslint-disable-next-line no-restricted-syntax -- state ids that define their union
 const SERVER_STATES = ['age-gate', 'locked', 'unconfirmed', 'paused', 'exhausted', 'warned', 'ready'] as const;
 type ServerState = (typeof SERVER_STATES)[number];
 
@@ -117,7 +118,7 @@ export function hostedPromptWindow(state: HostedState | null): number | null {
 export function hostedReasoningCapability(capabilities: HostedCapabilities | undefined): ReasoningCapability {
   if (!capabilities) return UNKNOWN_REASONING_CAPABILITY;
   const { tools, reasoning, budget, efforts } = capabilities;
-  const dialect = isReasoningDialect(reasoning) ? reasoning : 'unknown';
+  const dialect: ReasoningDialect | 'unknown' = isReasoningDialect(reasoning) ? reasoning : 'unknown';
   // An explicit null says the model does not reason; an absent or unknown dialect says nothing.
   const reasons = reasoning === null ? false : dialect !== 'unknown' ? true : null;
   const levels = reasons === false

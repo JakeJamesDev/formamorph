@@ -2,6 +2,7 @@
  * The merge categories for settings and sign-in (the localStorage keys) and the model-folder choice. Both copy
  * only what the folder lacks.
  */
+import { i18n } from '@/i18n/instance';
 import type { MergeCategory, MergeItem } from './engine';
 import type { ModelFolderField, ProfileMergeBridge } from './bridge';
 import { MERGE_KEYS } from './keys';
@@ -15,10 +16,10 @@ export const SETTINGS_CACHE_KEYS: readonly string[] = [
   'FORMAMORPH_reasoningCatalog',
 ];
 
-const MODEL_FOLDER_FIELDS: readonly { field: ModelFolderField; label: string }[] = [
-  { field: 'downloadDir', label: 'Download Folder' },
-  { field: 'externalDir', label: 'Extra Model Folder' },
-  { field: 'searchSubfolders', label: 'Search Subfolders' },
+const MODEL_FOLDER_FIELDS: readonly { field: ModelFolderField; readonly label: string }[] = [
+  { field: 'downloadDir', get label() { return i18n.t(($) => $.game.profileMergeCopy.downloadFolder); } },
+  { field: 'externalDir', get label() { return i18n.t(($) => $.game.profileMergeCopy.extraModelFolder); } },
+  { field: 'searchSubfolders', get label() { return i18n.t(($) => $.game.profileMergeCopy.searchSubfolders); } },
 ];
 
 const isCopied = (key: string) => !SETTINGS_CACHE_KEYS.includes(key);
@@ -39,7 +40,7 @@ export function settingsCategory(bridge: ProfileMergeBridge, storage: Storage = 
   const sourceEntries = () => (entries ??= bridge.settings());
   return {
     key: MERGE_KEYS.settings,
-    label: 'Settings and Sign-In',
+    label: i18n.t(($) => $.game.profileMergeCopy.settings),
     stamped: false,
     unit: 'items',
     target: async () => readEntries(storage),
@@ -51,7 +52,7 @@ export function settingsCategory(bridge: ProfileMergeBridge, storage: Storage = 
     },
     copy: async (item) => {
       const value = (await sourceEntries())[item.id];
-      if (typeof value !== 'string') throw new Error('The other copy no longer holds it');
+      if (typeof value !== 'string') throw new Error(i18n.t(($) => $.game.profileMergeCopy.noLongerHolds));
       storage.setItem(item.id, value);
     },
   };
@@ -65,7 +66,7 @@ export function modelFolderCategory(bridge: ProfileMergeBridge): MergeCategory {
   };
   return {
     key: MERGE_KEYS.modelFolder,
-    label: 'Model Folder',
+    label: i18n.t(($) => $.game.profileMergeCopy.modelFolder),
     stamped: false,
     unit: 'items',
     target: fieldsOf('target'),

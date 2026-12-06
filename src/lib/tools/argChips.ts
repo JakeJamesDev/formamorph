@@ -5,6 +5,7 @@ const ARG_CHIP_RE = /\{\{arg:([^{}]+)\}\}/g;
 const WHOLE_ARG_CHIP_RE = new RegExp(`^${ARG_CHIP_RE.source}$`);
 
 /** The chip a Template body carries for the parameter `name`. */
+// eslint-disable-next-line i18next/no-literal-string -- a chip token in template syntax
 export const argChipToken = (name: string): string => `{{arg:${name}}}`;
 
 /** The parameter an arg chip names, or null when `token` is not one. */

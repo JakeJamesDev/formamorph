@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import type { Tool, ToolEnabledMap } from '@/types';
 import { assertReadable } from '@/lib/contentFormat';
 import { isSmallKindFile, smallKindStamp } from '@/lib/smallKindFormat';
@@ -22,9 +23,9 @@ export function parseToolPack(json: string, options: { help?: boolean } = {}): {
   try {
     parsed = JSON.parse(json);
   } catch {
-    throw new Error('That file isn’t valid JSON.');
+    throw new Error(i18n.t(($) => $.game.toolPack.notJson));
   }
-  const notAPack = () => new Error('That file isn’t a Formamorph Tool pack.');
+  const notAPack = () => new Error(i18n.t(($) => $.game.toolPack.notAPack));
   if (!isRecord(parsed) || !isSmallKindFile('toolPack', parsed, typeof parsed.formamorphTools === 'number')) throw notAPack();
   assertReadable('toolPack', parsed);
   if (!Array.isArray(parsed.tools)) throw notAPack();
@@ -38,7 +39,11 @@ export function parseToolList(list: readonly unknown[], options: { help?: boolea
   for (const raw of list) {
     const result = parseTool(raw, options);
     if ('tool' in result) tools.push(result.tool);
-    else warnings.push(`Skipped ${isRecord(raw) && typeof raw.name === 'string' ? `"${raw.name}"` : 'a Tool'}: ${result.error}.`);
+    else {
+      warnings.push(isRecord(raw) && typeof raw.name === 'string'
+        ? i18n.t(($) => $.game.toolPack.skippedNamed, { name: raw.name, reason: result.error })
+        : i18n.t(($) => $.game.toolPack.skippedUnnamed, { reason: result.error }));
+    }
   }
   return { tools, warnings };
 }
@@ -62,7 +67,7 @@ export function planToolImport(held: readonly Tool[], imported: readonly Tool[],
 }
 
 /** Shown when a preset import adds a Script Tool. */
-export const PRESET_SCRIPT_TOOL_WARNING = 'This preset adds a Script Tool and turns it on. Its script runs code when the AI calls it. Read the script in the “Tools” tab.';
+export const presetScriptToolWarning = (): string => i18n.t(($) => $.game.toolPack.presetScriptTool);
 
 /**
  * How a shared preset's embedded Tools join `held`. An unknown name is added under a fresh id; a known name keeps the
@@ -84,6 +89,7 @@ export function planPresetTools(held: readonly Tool[], embedded: readonly Tool[]
   return { added, enabled, hasScript: added.some((t) => t.handler.kind === 'script') };
 }
 
+// eslint-disable-next-line no-restricted-syntax -- an id suffix
 const COPY_SUFFIX = '_copy';
 
 /** A copy of `tool` as a new user Tool, named `<name>_copy` (numbered when taken among `held` or `reserved`) so it saves.

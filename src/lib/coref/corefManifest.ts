@@ -2,10 +2,12 @@
  * The coref model manifest (format 1, `testing/coref/README.md`): which weights exist for each model, where
  * they live, and how to check them.
  */
+import { i18n } from '@/i18n/instance';
 import { COREF_GRAPH_CONTRACT, type CorefHostConfig } from './corefHost';
 
 export type CorefModelId = 'big' | 'small';
 
+// eslint-disable-next-line no-restricted-syntax -- file keys that define their union
 export const COREF_FILE_KEYS = ['graph_a', 'graph_b', 'tokenizer', 'hostConfig'] as const;
 export type CorefFileKey = (typeof COREF_FILE_KEYS)[number];
 
@@ -56,9 +58,10 @@ function parseEntry(model: CorefModelId, raw: unknown, base: string): CorefManif
 /** The manifest's models this host can run. A malformed model, or one needing a newer graph contract, is left
  *  out. File URLs resolve against `base`, the manifest's own URL. */
 export function parseCorefManifest(raw: unknown, base: string): CorefManifest {
-  if (!isRecord(raw) || raw.format !== 1 || !isRecord(raw.models)) throw new Error('The model list is not in a known format');
+  if (!isRecord(raw) || raw.format !== 1 || !isRecord(raw.models)) throw new Error(i18n.t(($) => $.game.characterMentions.manifestUnknown));
   const manifest: CorefManifest = {};
-  for (const model of ['big', 'small'] as const) {
+  const models: readonly CorefModelId[] = ['big', 'small'];
+  for (const model of models) {
     const entry = parseEntry(model, raw.models[model], base);
     if (entry && entry.minHostVersion <= COREF_GRAPH_CONTRACT) manifest[model] = entry;
   }
@@ -71,8 +74,10 @@ export const entrySize = (entry: CorefManifestEntry): number =>
 
 /** The host config from a model's `host-config.json`, which the training kit writes in snake case. */
 export function parseHostConfig(raw: unknown): CorefHostConfig {
-  if (!isRecord(raw)) throw new Error('The model settings file is malformed');
+  if (!isRecord(raw)) throw new Error(i18n.t(($) => $.game.characterMentions.settingsMalformed));
+  // The training kit's field names, in snake and camel case.
   const pick = (snake: string, camel: string): unknown => raw[snake] ?? raw[camel];
+  // eslint-disable-next-line i18next/no-literal-string -- a settings file field name
   const architecture = pick('architecture', 'architecture');
   const topLambda = pick('top_lambda', 'topLambda');
   const maxSpanLength = pick('max_span_length', 'maxSpanLength');
@@ -81,9 +86,9 @@ export function parseHostConfig(raw: unknown): CorefHostConfig {
   const graphContract = pick('graphContract', 'graphContract');
   if ((architecture !== 'lingmess' && architecture !== 'fcoref') || typeof topLambda !== 'number'
     || typeof maxSpanLength !== 'number' || typeof maxSegmentLen !== 'number' || typeof graphContract !== 'number') {
-    throw new Error('The model settings file is malformed');
+    throw new Error(i18n.t(($) => $.game.characterMentions.settingsMalformed));
   }
-  if (graphContract > COREF_GRAPH_CONTRACT) throw new Error('This model needs a newer version of Formamorph');
+  if (graphContract > COREF_GRAPH_CONTRACT) throw new Error(i18n.t(($) => $.game.characterMentions.needsNewer));
   return {
     architecture, topLambda, maxSpanLength, maxSegmentLen, graphContract,
     ...(typeof maxDocLen === 'number' ? { maxDocLen } : {}),

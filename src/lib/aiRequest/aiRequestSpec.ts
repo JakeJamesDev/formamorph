@@ -1,4 +1,5 @@
 import type { AIRequestType, RequestMessage, WireMessage } from '@/types';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { toolSchema, type OfferedFunction, type ToolFunctionSchema } from '@/lib/tools/toolSchema';
 import type { ThinkingMode, ReasoningEffort } from '@/contexts/SettingsContext';
 import type { ParagraphLimit } from '@/lib/outputLength';
@@ -133,7 +134,7 @@ export interface AiRequestSpec<TMessage extends WireMessage = RequestMessage, TT
 /** The `/no_think` soft switch (Qwen-style) applies to every request type, so a reasoning model's scratchpad
  *  is off wherever the setting is on. */
 function resolveSystemPrompt(systemPrompt: string, disableThinking: boolean): string {
-  return disableThinking ? `${systemPrompt}\n\n/no_think` : systemPrompt;
+  return disableThinking ? fixedEnglish(`${systemPrompt}\n\n/no_think`) : systemPrompt;
 }
 
 /** The samplers actually sent for one call. `undefined` means omit the field so the endpoint's own value applies. */

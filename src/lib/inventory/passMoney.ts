@@ -1,16 +1,47 @@
 /** The Inventory pass's pays and buys: what a reply's money says, and how it settles (Q56, Q68). */
+import { i18n } from '@/i18n/instance';
 import { slotOwnerKey, type SlotOwner } from '@/lib/bodies';
-import { currencyOf, isRefusal, refuse, type Refusal } from '@/lib/currency';
+import { currencyOf, isRefusal, refuse, type Refusal, type RefusalWhy } from '@/lib/currency';
 import { applyPaymentStats, moneyReading, planPayment } from '@/lib/currency/payment';
 import { namesMoney, quoteBuy, readStatedPrice, type BuyQuote, type StatedPrice } from '@/lib/currency/price';
 import type { TriggerPurchase } from '@/lib/triggerArgs';
 import type { Currency, InventoryPassOp, ItemInstance, ItemInstanceWhere } from '@/types';
-import { authoredNamed, candidates, distribute, gainId, itemIdentity, itemNameKey, listedName, ownerOf, partyOf, runOps, skip, type PassRun } from './passRun';
+import { authoredNamed, candidates, distribute, gainId, itemIdentity, itemNameKey, listedName, opLabel, ownerOf, partyOf, runOps, skip, type PassRun } from './passRun';
+
+/** The Logs line for a pay or buy that money refused; its English equals the skip label and the script's `reason`. */
+export function refusalLine(label: string, why: RefusalWhy): string {
+  switch (why.kind) {
+    case 'cantMake': return i18n.t(($) => $.game.inventoryLog.pass.refusal.cantMake, { label, amount: why.amount });
+    case 'payerHas': return i18n.t(($) => $.game.inventoryLog.pass.refusal.payerHas, { label, amount: why.amount, has: why.has });
+    case 'itemsCover': return i18n.t(($) => $.game.inventoryLog.pass.refusal.itemsCover, { label, amount: why.amount, cover: why.cover });
+    case 'cantMakeChange': return i18n.t(($) => $.game.inventoryLog.pass.refusal.cantMakeChange, { label, amount: why.amount });
+    case 'cantMakeForPayee': return i18n.t(($) => $.game.inventoryLog.pass.refusal.cantMakeForPayee, { label, amount: why.amount });
+    case 'noBalance': return i18n.t(($) => $.game.inventoryLog.pass.refusal.noBalance, { label });
+    case 'noDecrease': return i18n.t(($) => $.game.inventoryLog.pass.refusal.noDecrease, { label, stat: why.statId });
+    case 'spendsLess': return i18n.t(($) => $.game.inventoryLog.pass.refusal.spendsLess, { label, amount: why.amount, has: why.has });
+    case 'noIncrease': return i18n.t(($) => $.game.inventoryLog.pass.refusal.noIncrease, { label, stat: why.statId });
+    case 'noParties': return i18n.t(($) => $.game.inventoryLog.pass.refusal.noParties, { label });
+    case 'payerReceives': return i18n.t(($) => $.game.inventoryLog.pass.refusal.payerReceives, { label });
+    case 'noAmount': return i18n.t(($) => $.game.inventoryLog.pass.refusal.noAmount, { label, amount: why.amount });
+    case 'statesNoPrice': return i18n.t(($) => $.game.inventoryLog.pass.refusal.statesNoPrice, { label });
+    case 'noCurrencyNamed': return i18n.t(($) => $.game.inventoryLog.pass.refusal.noCurrencyNamed, { label, name: why.name });
+    case 'partNoAmount': return i18n.t(($) => $.game.inventoryLog.pass.refusal.partNoAmount, { label, part: why.part });
+    case 'partNamesNoMoney': return i18n.t(($) => $.game.inventoryLog.pass.refusal.partNamesNoMoney, { label, part: why.part });
+    case 'noMoneyNamed': return i18n.t(($) => $.game.inventoryLog.pass.refusal.noMoneyNamed, { label, word: why.word });
+    case 'worldNoCurrency': return i18n.t(($) => $.game.inventoryLog.pass.refusal.worldNoCurrency, { label });
+    case 'fitsMany': return i18n.t(($) => $.game.inventoryLog.pass.refusal.fitsMany, { label, price: why.price });
+    case 'drawsMany': return i18n.t(($) => $.game.inventoryLog.pass.refusal.drawsMany, { label, price: why.price });
+    case 'priceNoAmount': return i18n.t(($) => $.game.inventoryLog.pass.refusal.priceNoAmount, { label, price: why.price });
+    case 'priceNotWhole': return i18n.t(($) => $.game.inventoryLog.pass.refusal.priceNotWhole, { label, price: why.price });
+    case 'hasNoPrice': return i18n.t(($) => $.game.inventoryLog.pass.refusal.hasNoPrice, { label });
+    case 'amountNotWhole': return i18n.t(($) => $.game.inventoryLog.pass.refusal.amountNotWhole, { label, amount: why.amount });
+  }
+}
 
 /** Moves the money, or answers why it can't move. */
 function movePayment(pass: PassRun, currency: Currency, payer: SlotOwner | null, payee: SlotOwner | null, amount: number): Refusal | null {
   const { scene: { money }, moneyStats: stats, moneyNames } = pass;
-  if (!money || !stats) return refuse('the world has no Currency');
+  if (!money || !stats) return refuse({ kind: 'worldNoCurrency' });
   const reading = moneyReading(money, stats);
   const plan = planPayment(currency, payer, payee, amount, reading.stateOver(pass.list), moneyNames);
   if (!plan.settled) return plan;
@@ -19,7 +50,7 @@ function movePayment(pass: PassRun, currency: Currency, payer: SlotOwner | null,
   return null;
 }
 
-const payLabel = (op: InventoryPassOp) => `pay "${op.price ?? ''}"`;
+const payLabel = (op: InventoryPassOp) => opLabel('pay', op.price ?? '');
 
 /** The words of a pay's sum. A reply can name the money as the item or the currency alone, with how many as a quantity above 1. */
 const payPrice = (op: InventoryPassOp) => op.price || op.item || (op.currency && op.quantity > 1 ? String(op.quantity) : '');
@@ -34,55 +65,56 @@ const statedPay = (pass: PassRun, op: InventoryPassOp): StatedPrice =>
 function settlePay(pass: PassRun, op: InventoryPassOp): readonly Currency[] {
   const { moneyCurrencies, moneyNames } = pass;
   if (!pass.scene.money) {
-    skip(pass, `${payLabel(op)}: the world has no Currency`);
+    skip(pass, refusalLine(payLabel(op), { kind: 'worldNoCurrency' }));
     return [];
   }
   // A refused pay from a stray line governs nothing; one that states a price or charges the player governs all the money.
   const governedWhenRefused = () => (!op.price && partyOf(pass, op.owner)?.kind !== 'you' ? [] : moneyCurrencies);
   // A pay names no item, so one that names anything but money is talk about a price (Q70).
   if (op.item && !namesMoney(listedName(pass, op.item), moneyCurrencies, moneyNames)) {
-    skip(pass, `${payLabel(op)}: "${op.item}" isn't money`);
+    skip(pass, i18n.t(($) => $.game.inventoryLog.pass.notMoney, { label: payLabel(op), item: op.item }));
     return governedWhenRefused();
   }
   const stated = statedPay(pass, op);
   if (isRefusal(stated)) {
-    skip(pass, `${payLabel(op)}: ${stated.reason}`);
+    skip(pass, refusalLine(payLabel(op), stated.why));
     return governedWhenRefused();
   }
   const payer = partyOf(pass, op.owner);
   const payee = partyOf(pass, op.to);
   const refused = movePayment(pass, stated.currency, payer, payee, stated.amount);
-  if (refused) skip(pass, `${payLabel(op)}: ${refused.reason}`);
+  if (refused) skip(pass, refusalLine(payLabel(op), refused.why));
   return payer || payee ? [stated.currency] : [];
 }
 
 /** Settles one buy: the money and the item apply together, or nothing changes and it logs why (Q69). */
 function settleBuy(pass: PassRun, op: InventoryPassOp, quote: BuyQuote): void {
-  const label = `buy "${op.item}"`;
+  const label = opLabel('buy', op.item);
   if (isRefusal(quote)) {
-    skip(pass, `${label}: ${quote.reason}`);
+    skip(pass, refusalLine(label, quote.why));
     return;
   }
   const seller = partyOf(pass, op.owner);
   const buyer = partyOf(pass, op.to);
   const sold = seller?.kind === 'you';
   if (!buyer && !sold) {
-    skip(pass, `${label}: nothing present is named "${op.to}" to buy it`);
+    skip(pass, i18n.t(($) => $.game.inventoryLog.pass.nothingNamedToBuy, { label, name: op.to }));
     return;
   }
   if (buyer && seller && slotOwnerKey(buyer) === slotOwnerKey(seller)) {
-    skip(pass, `${label}: "${op.owner}" sells it to itself`);
+    skip(pass, i18n.t(($) => $.game.inventoryLog.pass.sellsToItself, { label, owner: op.owner }));
     return;
   }
   const before = { list: pass.list, runtimeItems: pass.runtimeItems, moneyStats: pass.moneyStats, lines: pass.diagnostics.length, uses: pass.itemUses.length, fired: pass.events.length };
-  const undo = (why: string) => {
+  /** Puts the pass back as the buy found it and logs `line`, a whole skip line. */
+  const undo = (line: string) => {
     pass.list = before.list;
     pass.runtimeItems = before.runtimeItems;
     pass.moneyStats = before.moneyStats;
     pass.diagnostics.length = before.lines;
     pass.itemUses.length = before.uses;
     pass.events.length = before.fired;
-    skip(pass, `${label}: ${why}`);
+    skip(pass, line);
   };
   const key = itemNameKey(listedName(pass, op.item));
   const visibleAt = (where: ItemInstanceWhere) => candidates(pass, key, where, 'transfer').filter((instance) => instance.visibility === 'visible');
@@ -90,13 +122,13 @@ function settleBuy(pass: PassRun, op: InventoryPassOp, quote: BuyQuote): void {
   const held = sellerPlace ? visibleAt(sellerPlace) : [];
   // The new-instance rule stocks shops, so a player sells only what they hold (Q63).
   if (sold && held.reduce((sum, instance) => sum + instance.quantity, 0) < op.quantity) {
-    undo(`none or too few at "${op.owner}"`);
+    undo(i18n.t(($) => $.game.inventoryLog.pass.tooFewAt, { label, owner: op.owner }));
     return;
   }
   if (quote.kind === 'priced') {
     const unpaid = movePayment(pass, quote.currency, buyer, seller, quote.amount);
     if (unpaid) {
-      undo(unpaid.reason);
+      undo(refusalLine(label, unpaid.why));
       return;
     }
   }
@@ -111,12 +143,12 @@ function settleBuy(pass: PassRun, op: InventoryPassOp, quote: BuyQuote): void {
   if (left > 0 && buyer) {
     const itemId = gainId(pass, op.item, key);
     if (!itemId) {
-      undo('the world has no item of that name');
+      undo(i18n.t(($) => $.game.inventoryLog.pass.noSuchItem, { label }));
       return;
     }
     runOps(pass, [{ kind: 'gain', itemId, quantity: left, to: buyer, purchase }]);
   }
-  if (pass.diagnostics.length > before.lines) undo(pass.diagnostics[pass.diagnostics.length - 1]);
+  if (pass.diagnostics.length > before.lines) undo(i18n.t(($) => $.game.inventoryLog.pass.undone, { label, line: pass.diagnostics[pass.diagnostics.length - 1] }));
 }
 
 /** The reply's buys, each with its quote. A reply that repeats a buy word for word states one buy (Q68). */
@@ -152,7 +184,7 @@ function foldPayIntoBuy(pass: PassRun, pay: InventoryPassOp, buys: Map<Inventory
     pricedByPay.add(unpriced);
     buys.set(unpriced, { kind: 'priced', ...stated });
   }
-  skip(pass, `${payLabel(pay)}: a buy in the reply is the same sum`);
+  skip(pass, i18n.t(($) => $.game.inventoryLog.pass.sameSum, { label: payLabel(pay) }));
   return true;
 }
 
@@ -179,7 +211,7 @@ export function settlePays(pass: PassRun, passOps: readonly InventoryPassOp[]): 
 export function settleListedBuy(pass: PassRun, op: InventoryPassOp, buys: ReplyMoney['buys']): void {
   const quote = buys.get(op);
   if (quote) settleBuy(pass, op, quote);
-  else skip(pass, `buy "${op.item}": the reply repeats it`);
+  else skip(pass, i18n.t(($) => $.game.inventoryLog.pass.repeats, { label: opLabel('buy', op.item) }));
   buys.delete(op);
 }
 
@@ -188,18 +220,18 @@ export function coveredByMoney(pass: PassRun, named: InventoryPassOp, { boughtIt
   const movesHands = named.op === 'gain' || named.op === 'lose' || named.op === 'transfer';
   const movesMoney = (currencies: readonly Currency[]) => movesHands && namesMoney(listedName(pass, named.item), currencies, pass.moneyNames);
   if (movesHands && boughtItems.has(itemIdentity(pass, named.item))) {
-    skip(pass, `${named.op} "${named.item}": a buy in the reply covers this item`);
+    skip(pass, i18n.t(($) => $.game.inventoryLog.pass.buyCovers, { label: opLabel(named.op, named.item) }));
     return true;
   }
   if (movesMoney(paidIn)) {
-    skip(pass, `${named.op} "${named.item}": a pay in the reply covers this money`);
+    skip(pass, i18n.t(($) => $.game.inventoryLog.pass.payCovers, { label: opLabel(named.op, named.item) }));
     return true;
   }
   // A reply that repeats a gain of money, by item, quantity and receiver, states one gain (Q56).
   if (named.op === 'gain' && movesMoney(pass.moneyCurrencies)) {
     const said = JSON.stringify([itemNameKey(named.item), named.quantity, itemNameKey(named.to || named.owner)]);
     if (handMoves.has(said)) {
-      skip(pass, `${named.op} "${named.item}": the reply repeats it`);
+      skip(pass, i18n.t(($) => $.game.inventoryLog.pass.repeats, { label: opLabel(named.op, named.item) }));
       return true;
     }
     handMoves.add(said);

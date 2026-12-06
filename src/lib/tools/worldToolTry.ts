@@ -2,6 +2,7 @@
  * Try It and the Variable menu for a Script World Tool run on the script surface. A run reads the authored world,
  * applies nothing, and reports what the AI would read back and every write the script staged.
  */
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { Tool } from '@/types';
 import type { ScriptPromptHost } from '@/lib/scriptPrompts';
 import { runTestCode, type TestCodeReport } from '@/lib/statCodeTestRun';
@@ -39,7 +40,8 @@ export async function tryWorldToolScript(
   tool: Tool, argsText: string, world: OpeningFoldWorld, { sentence, prompts }: WorldToolTryOptions = {},
 ): Promise<WorldToolTry> {
   const { handler } = tool;
-  if (handler.kind !== 'script') return errorResult('handler', 'The Tool has no script');
+  // Try It shows the call's result as the model reads it: fixed English (Q7).
+  if (handler.kind !== 'script') return errorResult('handler', fixedEnglish('The Tool has no script'));
   const parsed = parseToolArgs(tool.params, argsText);
   if ('error' in parsed) return errorResult('arguments', parsed.error);
   const timing = toolTimingOf(tool);
@@ -49,10 +51,10 @@ export async function tryWorldToolScript(
       args: parsed.args, ...(timing === 'output' && { sentence: sentence ?? '' }), ...(prompts && { prompts }),
     });
   } catch (error) {
-    return errorResult('handler', `The Tool failed: ${error instanceof Error ? error.message : String(error)}`);
+    return errorResult('handler', fixedEnglish(`The Tool failed: ${error instanceof Error ? error.message : String(error)}`));
   }
   // The first line only: the stack trace is the author's, not the AI's.
-  if (report.error) return errorResult('script', `The script failed: ${report.error.replace(/^Error: /, '').split('\n')[0]}`);
+  if (report.error) return errorResult('script', fixedEnglish(`The script failed: ${report.error.replace(/^Error: /, '').split('\n')[0]}`));
   const reply = armsTrigger(timing)
     ? handler.reply?.trim() ? handler.reply : DEFAULT_REPLY
     : report.reply?.trim() ? report.reply : tool.emptyResult;

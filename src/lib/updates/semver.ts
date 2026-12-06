@@ -42,7 +42,8 @@ export function compareSemver(a: string, b: string): number {
   const pa = parseVersion(a);
   const pb = parseVersion(b);
   if (!pa || !pb) return 0;
-  for (const k of ['major', 'minor', 'patch'] as const) {
+  const parts: readonly ('major' | 'minor' | 'patch')[] = ['major', 'minor', 'patch'];
+  for (const k of parts) {
     if (pa[k] !== pb[k]) return pa[k] < pb[k] ? -1 : 1;
   }
   // Same core version: a final release outranks a prerelease of it.

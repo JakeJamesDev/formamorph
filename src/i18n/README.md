@@ -51,7 +51,7 @@ Each area of the Catalog Move writes into one namespace:
 | `src/components/prompt/`, `src/lib/chipValues/` | 16 | `game`; `editor` for `PlaceholderField` and `PlaceholderPaletteBar` |
 | Formaquestion, the authoring tours, `src/lib/docs/` | 17 | `help` |
 | `src/lib/testBench/` | 18 | `editor` |
-| `src/lib/` | 19, 20, 21 | `game` |
+| `src/lib/` | 19, 20, 21 | `game`; `shared` for a file the account site imports (`hostedAi/unconfirmedCopy`) |
 | `src/services/`, `src/contexts/`, `src/hooks/`, the entry files | 22 | `game` |
 | `site/` | 23 | `site` |
 | `electron/` | 24 | `shell` |
@@ -602,6 +602,15 @@ export function settingsTabLabel(tab: SettingsTabId): string {
 
 > ⚠️ A worker has its own copy of every module, and nothing starts the instance there yet. Pass the text in from the page.
 
+### A reason a script reads and a log line the player reads
+
+Some text is an API value as well as screen text. A script reads a money refusal's `reason` and may compare it, so it stays fixed English; the Logs panel shows the same refusal in the UI Language.
+
+- 🧩 The result carries a kind and its values (`RefusalWhy` in `src/lib/currency`). One function writes the fixed English for the script (`refusalReason`), another the catalog line for the log (`refusalLine` in `passMoney`), each through a written-out `switch`.
+- 🧪 A test pins that the English log line equals the label and the fixed reason (`src/lib/inventory/fixedCopy.test.ts`).
+- 🏷️ A log line that echoes a model reply names the operation by its protocol word and the item as the reply wrote it, through one key that wraps them: `inventoryLog.label` is `{{op}} "{{item}}"`. A line that already is a whole sentence goes in as a value (`inventoryLog.pass.undone`: `… skipped {{label}}: {{line}}`).
+- ✂️ A sentence that a log line, a refusal or an error ended with a fallback word (`?? 'without a State'`) becomes two whole keys, one per case.
+
 ## Server error codes
 
 A server error can carry a stable `code` and flat `params` beside its English sentence. The response-error module, [`responseError.ts`](../services/responseError.ts), shows the `errors` sentence for a code it knows, in the game app and on the account site alike.
@@ -754,10 +763,11 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 
 | Exemption | Passes | List |
 |---|---|---|
-| 📞 Callee | `console.*`, `logger.*`, thrown `Error`s, `t()`, `cn()`, `fieldPath()`, storage and DOM calls, a clipboard format (`getData('text')`), a funnel step id (`sendFunnelStep`) | `DEVELOPER_CALLEES` |
+| 📞 Callee | `console.*`, `logger.*`, thrown `Error`s, `DOMException`, `t()`, `cn()`, `fieldPath()`, storage and DOM calls, a clipboard format (`getData('text')`), a funnel step id (`sendFunnelStep`) | `DEVELOPER_CALLEES` |
 | 🏷️ Attribute | `className`, `id`, `key`, `data-*`, `href`, `variant`, `size`, `placement`; a destructured layout prop's default (`({ align = 'center' })`) passes too | `DEVELOPER_ATTRIBUTES` |
-| 🗝️ Object key | `id`, `value`, `type`, `kind`, `status`, `route`, `displayName`, all-caps keys, `--` custom properties, inline-style properties (`el.style.width = …`, `Object.assign(el.style, { clipPath })`, a Web Animations `easing`) | `DEVELOPER_PROPERTIES` |
-| 🔤 Word pattern | No letter, camelCase and dotted keys, routes, paths, URLs, MIME types, class lists, CSS lengths and functions, a brand or product name alone (`Patreon`, `CUDA`, `Formamorph AI`) | `NOT_WORDS` |
+| 🗝️ Object key | `id`, `value`, `type`, `kind`, `status`, `route`, `displayName`, all-caps keys, `--` custom properties, inline-style properties (`el.style.width = …`, `Object.assign(el.style, { clipPath })`, a Web Animations `easing`), a request's `method` and `Authorization`, a worker message's `cmd`, a JSON Schema's `required` | `DEVELOPER_PROPERTIES` |
+| 🏷️ Class field | `displayName`, and an error class's `name` (`override name = 'LoadError'`) | `class-properties` |
+| 🔤 Word pattern | No letter, camelCase and dotted keys, routes, paths, URLs, MIME types, class lists, CSS lengths and functions, a brand or product name alone (`Patreon`, `CUDA`, `Formamorph AI`, `HTTP`), a `FORMAMORPH_` storage key, an `X-Formamorph-` header, a data URL's head, a template part that holds only escapes (`\n`, `\u0000`) | `NOT_WORDS` |
 | 🏷️ Element | The text of `code`, `pre`, `kbd` and `style` | `jsx-components` |
 | 📌 Marked helper | `fixedEnglish('…')` from [`fixedEnglish.ts`](../lib/fixedEnglish.ts): text that stays English by ruling, such as a prompt's copy of a sentence, or a path segment a server stores (`'library'` in an image's save path) | |
 
@@ -770,7 +780,9 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 - 🆔 **A function argument passes by the parameter's type** when that type is a union of literals: `select('items', id)` passes once `select` takes `tab: RevealTab`. A `string` parameter, a state setter (`setTab('overview')`) and the guard's own selectors do not check types.
 - 🗂️ **A record's field name passes through a typed wrapper.** `fieldFrame('name')` and a generic setter (`setField<K extends keyof T>('name')`) do not pass by type. A local wrapper with a `keyof` parameter does: `const itemFrame = (field: keyof Item) => fieldFrame(field)` in `ItemManager`. Otherwise use a disable with the reason `history field path, not text`.
 - 🧹 **An old disable without a reason fails in a guarded file.** A `react-hooks/exhaustive-deps` disable written before the guard needs its reason added when the area turns on.
-- 🔑 **A storage key under an all-caps name** (`const KEY_OPEN = 'FORMAMORPH_canvasKeyOpen'`) matches no word pattern and needs a disable with its reason.
+- 🔑 **A storage key under an all-caps name** passes when it starts `FORMAMORPH_` (`const KEY_OPEN = 'FORMAMORPH_canvasKeyOpen'`). Any other key (`'fm.catalogDownloads'` under an all-caps name) needs a disable with its reason.
+- 🧯 **An error message the player reads moves by hand.** The callee rule passes every `new …Error('…')`, so the guard never sees a message that a toast or an error row shows. Move it like any sentence (`new Error(i18n.t(($) => $.game.imageGen.comfyNoCheckpoints))`); a developer invariant stays inline.
+- 🧷 **An id list that defines its union** (`export const STATES = ['ready', 'locked'] as const`) fails the all-caps selector, which checks no types. Use one reasoned `/* eslint-disable no-restricted-syntax -- … */` / `/* eslint-enable … */` pair around it; a list typed by its union passes once it has a camelCase name.
 - 🔀 **Two rules report.** The plugin reports as `i18next/no-literal-string`; the guard's own selectors (an all-caps name, a default value, a native element's attribute) report as `no-restricted-syntax`. A disable names the rule that fired, or the lint reports it unused.
 
 Whole paths stay out of the guard:
@@ -779,9 +791,11 @@ Whole paths stay out of the guard:
 - 🤖 AI prompt text: `PROMPT_COPY`.
 - 🌊 The sample world that fills the chip preview: `SAMPLE_WORLD`. It is world content, so it stays English like the bundled worlds. Labels around the preview still move.
 - 📦 Third-party code copied into the repo, in which no string is text: `VENDORED` (animate-ui's icons).
+- 🗣️ Rules, word lists, tokenizers and probe text of the English-only speech and mention models: `ENGLISH_MODEL_DATA`. They follow the model's language, not the UI Language. A status or error sentence in those folders still moves.
+- 🧬 Rewrites of script code, in which every string is code: `CODE_TEXT`.
 - 🛡️ Staff-only screens: `STAFF_ONLY`. The area that owns a staff screen adds it when it turns its line on, once every place that renders it checks for staff.
   - A staff control inside a player file stays inline with a disable whose reason starts `staff-only text (Q9)`. Around a block of JSX, use one `{/* eslint-disable … -- staff-only text (Q9): … */}` / `{/* eslint-enable … */}` pair.
-- 🧪 Tests.
+- 🧪 Tests, and test support that only tests import (`TEST_SUPPORT`: the turn pipeline's test inputs and fake ports).
 
 For one string that fits no rule, use a disable comment with its reason.
 

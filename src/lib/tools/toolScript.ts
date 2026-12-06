@@ -1,3 +1,4 @@
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { SandboxSnapshot } from '@/lib/sandboxSnapshot';
 import type { ToolSnapshot } from './toolSnapshot';
 
@@ -25,9 +26,10 @@ export async function runToolScript(
     sandboxes.set(snapshot, sandbox);
   }
   const result = await sandbox.run({ home: { kind: 'tool' }, timing: 'before', code, args, readOnly: true });
-  if (result.kind === 'timeout') return { error: 'The script ran too long and was stopped.', kind: 'timeout' };
+  // The model reads these as the call's result: fixed English (Q7).
+  if (result.kind === 'timeout') return { error: fixedEnglish('The script ran too long and was stopped.'), kind: 'timeout' };
   // The first line only, without the executor's label: the stack trace is the author's, not the AI's.
-  if (result.error !== null) return { error: `The script failed: ${result.error.split('\n')[0].replace(/^Error: /, '')}`, kind: 'script' };
+  if (result.error !== null) return { error: fixedEnglish(`The script failed: ${result.error.split('\n')[0].replace(/^Error: /, '')}`), kind: 'script' };
   const text = result.reply ?? null;
   return result.readOnlyWrites?.length ? { text, dropped: result.readOnlyWrites } : { text };
 }

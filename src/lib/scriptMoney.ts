@@ -55,7 +55,7 @@ export function scriptMoney(state: ScriptMoneyState): SandboxMoney {
   const settlePay = (currency: Currency, payer: SlotOwner | null, payee: SlotOwner | null, price: number | string) => {
     const stated: StatedPrice = typeof price === 'number'
       ? (price > 0 && Number.isFinite(price) && fitsBacking(price, currency)
-        ? { currency, amount: price } : refuse(`${price} is no amount`))
+        ? { currency, amount: price } : refuse({ kind: 'noAmount', amount: price }))
       : readStatedPrice(price, '', [currency], state.itemNames);
     if (isRefusal(stated)) return refused(stated.reason);
     const plan = planPayment(currency, payer, payee, stated.amount, reading(instances.filter((instance) => known.has(instance.id))), state.itemNames);

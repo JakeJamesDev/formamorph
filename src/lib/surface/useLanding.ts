@@ -35,6 +35,7 @@ export function useLanding<T>(find: (target: T) => HTMLElement | null, options: 
         if (++frames < LANDING_FRAMES) frame = requestAnimationFrame(look);
         return;
       }
+      // eslint-disable-next-line no-restricted-syntax -- a scroll block id
       const { pulse = true, block = 'nearest', focus = landingControl } = latest.current.options;
       const control = focus(row);
       // A disabled control cannot take focus. It may enable in a frame or two, once the data behind it loads.

@@ -45,29 +45,29 @@ function leadingAmount(part: string): { count: number | null; word: string } {
 export function readStatedPrice(price: string, named: string, currencies: readonly Currency[], items: readonly ItemName[], count?: number): StatedPrice {
   const termsOf = (word: string) => moneyTerms(word, currencies, items);
   const parts = price.replace(/(\d),(\d{3})\b/g, '$1$2').split(/,|&|\+|\band\b/i).map((part) => part.trim()).filter(Boolean);
-  if (!parts.length) return refuse('it states no price');
+  if (!parts.length) return refuse({ kind: 'statesNoPrice' });
   const statedTerms = named.trim() ? termsOf(named) : [];
   // A price that names its own money needs no Currency, so a `named` that names no money is ignored.
   const selfNamed = parts.every((part) => { const { word } = leadingAmount(part); return !!word && termsOf(word).length > 0; });
-  if (named.trim() && !statedTerms.length && !selfNamed) return refuse(`no Currency is named "${named}"`);
+  if (named.trim() && !statedTerms.length && !selfNamed) return refuse({ kind: 'noCurrencyNamed', name: named });
   const namedTerms = statedTerms.length ? statedTerms : null;
   const terms: { count: number; options: { currency: Currency; worth: number }[] }[] = [];
   for (const part of parts) {
     const { count: stated, word } = leadingAmount(part);
     const amountOf = stated ?? (parts.length === 1 ? count : undefined);
-    if (amountOf === undefined) return refuse(`"${part}" is no amount`);
-    if (!word && parts.length > 1) return refuse(`"${part}" names no money`);
+    if (amountOf === undefined) return refuse({ kind: 'partNoAmount', part });
+    if (!word && parts.length > 1) return refuse({ kind: 'partNamesNoMoney', part });
     const options = word ? termsOf(word) : namedTerms ?? currencies.slice(0, 1).map((currency) => ({ currency, worth: 1 }));
-    if (!options.length) return refuse(word ? `no money is named "${word}"` : 'the world has no Currency');
+    if (!options.length) return refuse(word ? { kind: 'noMoneyNamed', word } : { kind: 'worldNoCurrency' });
     terms.push({ count: amountOf, options });
   }
   const fits = currencies.filter((currency) => terms.every(({ options }) => options.some((option) => option.currency === currency))
     && (!namedTerms || namedTerms.some((term) => term.currency === currency)));
-  if (fits.length !== 1) return refuse(fits.length ? `"${price}" fits more than one Currency` : `"${price}" draws on more than one Currency`);
+  if (fits.length !== 1) return refuse(fits.length ? { kind: 'fitsMany', price } : { kind: 'drawsMany', price });
   const [currency] = fits;
   const amount = terms.reduce((sum, term) => sum + term.count * term.options.find((option) => option.currency === currency)!.worth, 0);
-  if (!(amount > 0)) return refuse(`"${price}" is no amount`);
-  if (!fitsBacking(amount, currency)) return refuse(`"${price}" is no whole number of items`);
+  if (!(amount > 0)) return refuse({ kind: 'priceNoAmount', price });
+  if (!fitsBacking(amount, currency)) return refuse({ kind: 'priceNotWhole', price });
   return { currency, amount };
 }
 
@@ -87,10 +87,10 @@ export function quoteBuy(
     const stated = readStatedPrice(buy.price, buy.currency ?? '', order, items);
     return isRefusal(stated) ? stated : { kind: 'priced', ...stated };
   }
-  if (!own) return refuse('it has no price');
+  if (!own) return refuse({ kind: 'hasNoPrice' });
   if (own.backing.kind === 'name' || item?.value === 0) return { kind: 'alone', currency: own };
-  if (item?.value === undefined) return refuse('it has no price');
+  if (item?.value === undefined) return refuse({ kind: 'hasNoPrice' });
   const amount = item.value * buy.quantity;
-  if (!fitsBacking(amount, own)) return refuse(`${amount} is no whole number of items`);
+  if (!fitsBacking(amount, own)) return refuse({ kind: 'amountNotWhole', amount });
   return { kind: 'priced', currency: own, amount };
 }

@@ -3,10 +3,12 @@ import type { SpeakerColors } from '@/lib/quoteSegments';
 
 /** The swatches an author can pin, by key; a swatch's place in this list is its `--speaker-N` token. The first
  *  `SPEAKER_PALETTE_SIZE` are the auto palette. */
+/* eslint-disable no-restricted-syntax -- swatch keys that define their union */
 export const QUOTE_SWATCHES = [
   'amber', 'green', 'violet', 'rose', 'ocean', 'gold', 'lime', 'indigo',
   'red', 'coral', 'brown', 'olive', 'emerald', 'teal', 'sky', 'blue', 'plum', 'magenta', 'pink', 'slate',
 ] as const;
+/* eslint-enable no-restricted-syntax */
 
 export type QuoteSwatch = (typeof QUOTE_SWATCHES)[number];
 
@@ -14,6 +16,7 @@ export type QuoteSwatch = (typeof QUOTE_SWATCHES)[number];
 export const SPEAKER_PALETTE_SIZE = 8;
 
 /** The CSS color of an auto palette slot, following the active mode. */
+// eslint-disable-next-line i18next/no-literal-string -- a CSS color
 export const slotColor = (slot: number): string => `hsl(var(--speaker-${slot % SPEAKER_PALETTE_SIZE}))`;
 
 /** Whether a stored value is a swatch key. */
@@ -21,6 +24,7 @@ export const isQuoteSwatch = (key: unknown): key is QuoteSwatch => (QUOTE_SWATCH
 
 /** The CSS color of a pinned swatch, following the active mode; undefined for an unknown key. */
 export const swatchColor = (key: string | undefined): string | undefined =>
+  // eslint-disable-next-line i18next/no-literal-string -- a CSS color
   isQuoteSwatch(key) ? `hsl(var(--speaker-${QUOTE_SWATCHES.indexOf(key)}))` : undefined;
 
 /** The played persona's Auto color: the player's Quote Color for the active mode, else the theme's (Q61). */

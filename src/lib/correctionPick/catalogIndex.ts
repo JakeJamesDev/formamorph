@@ -44,6 +44,7 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&
 
 // A count or a `number` value shows as a formatted number, so it never takes words.
 const NUMBER_VALUE = /^\{\{\s*(?:count\b|[^,}]+,\s*number\b)/;
+// eslint-disable-next-line no-restricted-syntax -- a regular expression source
 const NUMBER_TEXT = '[\\p{Nd}][\\p{Nd}.,\\s\'’]*?';
 
 /** The anchored pattern of a sentence with values, or null when it has no values or too few words of its own. */

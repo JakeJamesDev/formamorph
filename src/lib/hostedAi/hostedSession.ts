@@ -245,7 +245,7 @@ export class HostedSession {
   settleTurn() {
     const hosted = this.hosted;
     if (!hosted || (hosted.state !== 'ready' && hosted.state !== 'warned') || hosted.percentUsed === null) return;
-    const state = hosted.percentUsed >= 100 ? 'exhausted'
+    const state: HostedState['state'] = hosted.percentUsed >= 100 ? 'exhausted'
       : hosted.warnThresholds && hosted.percentUsed >= hosted.warnThresholds[0] ? 'warned' : hosted.state;
     if (state === hosted.state) return;
     this.hosted = { ...hosted, state };
@@ -266,6 +266,7 @@ export class HostedSession {
 
   /** True once per reset date, so the exhausted notice shows once per week. */
   claimExhaustedNotice(): boolean {
+    // eslint-disable-next-line i18next/no-literal-string -- a lookup key, never shown
     const key = this.hosted?.resetAt ?? 'unknown';
     if (this.exhaustedShownFor === key) return false;
     this.exhaustedShownFor = key;

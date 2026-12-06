@@ -1299,5 +1299,8 @@
     "erasedOn": "Your account will be erased on {{date}}.",
     "signInBeforeCancels": "Signing in before then cancels the deletion.",
     "done": "Done"
+  },
+  "hostedAi": {
+    "unconfirmedReason": "We can't confirm your Patreon pledge right now. We'll get Formamorph AI working again as soon as we can."
   }
 }

@@ -10,6 +10,7 @@ export interface TextPick {
 }
 
 /** Marks the elements a pick never reads: text fields, and the pick's own menu and dialog. */
+// eslint-disable-next-line no-restricted-syntax -- CSS selectors
 const PICK_SKIP_SELECTOR = 'input, textarea, select, [contenteditable=""], [contenteditable="true"], [data-correction-skip]';
 /** How many elements a pick reads, from the one under the pointer up. */
 const PICK_ANCESTOR_LIMIT = 6;
@@ -17,6 +18,7 @@ const PICK_ANCESTOR_LIMIT = 6;
 export const ANCHOR_ATTRIBUTE = 'data-correction-anchor';
 const ANCHOR_SELECTOR = `[${ANCHOR_ATTRIBUTE}]`;
 /** A surface's own menu that a hold opens, so the pick leaves the opening to it. */
+// eslint-disable-next-line no-restricted-syntax -- a CSS selector
 const SURFACE_MENU_SELECTOR = '[data-context-menu-trigger]:not([data-disabled])';
 const PICKED_ATTRIBUTE = 'data-correction-picked';
 // Longer text is a container, never one sentence.

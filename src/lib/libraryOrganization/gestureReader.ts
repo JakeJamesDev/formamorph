@@ -112,6 +112,7 @@ function applyMove(
       cols: Math.abs(anchor.col - carried.col) + carried.span,
     };
     movers = others.filter((tile) => hits(band, rectOf(tile)));
+    // eslint-disable-next-line i18next/no-literal-string -- an axis id
     const axis = sameRow ? 'col' : 'row';
     const toward = anchor[axis] > carried[axis] ? -carried.span : carried.span;
     vector = sameRow ? { row: 0, col: toward } : { row: toward, col: 0 };
@@ -126,13 +127,16 @@ function applyMove(
   }));
   for (const mover of moved) {
     if (mover.row < 0 || mover.col < 0 || mover.col + mover.span > columns) {
+      // eslint-disable-next-line i18next/no-literal-string -- a debug reason, never shown
       return { ...asIs, blocked: true, reason: `${mover.id} would leave the board` };
     }
     if (hits(pinned, rectOf(mover))) {
+      // eslint-disable-next-line i18next/no-literal-string -- a debug reason, never shown
       return { ...asIs, blocked: true, reason: `${mover.id} would still sit under ${carried.id}` };
     }
     const bystander = stay.find((tile) => hits(rectOf(tile), rectOf(mover)));
     if (bystander) {
+      // eslint-disable-next-line i18next/no-literal-string -- a debug reason, never shown
       return { ...asIs, blocked: true, reason: `${mover.id} would land on ${bystander.id}` };
     }
   }

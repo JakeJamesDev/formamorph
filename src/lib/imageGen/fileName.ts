@@ -5,6 +5,7 @@
  * pattern's own `/` makes folders. The server adds its own counter and extension.
  */
 
+// eslint-disable-next-line no-restricted-syntax -- a path pattern the image server stores (path segments stay fixed)
 export const DEFAULT_IMAGE_FILE_NAME = 'formamorph/{world}/{subject}';
 /** What a prefix falls back to when the pattern leaves nothing. */
 const FALLBACK = 'Formamorph';

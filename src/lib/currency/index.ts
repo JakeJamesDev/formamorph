@@ -1,15 +1,75 @@
 import type { SlotOwner } from '@/lib/bodies';
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { instancesAt } from '@/lib/inventory';
 import { isSpendable, isUnidentified } from '@/lib/items';
 import type { Currency, CurrencyItem, Item, ItemInstance, Placement, PlayerStat } from '@/types';
 
-/** Why money can't be read or moved. A refused step changes nothing. */
+/** Why money can't be read or moved, as its kind and values. */
+export type RefusalWhy =
+  | { kind: 'cantMake'; amount: number }
+  | { kind: 'payerHas'; amount: number; has: number }
+  | { kind: 'itemsCover'; amount: number; cover: number }
+  | { kind: 'cantMakeChange'; amount: number }
+  | { kind: 'cantMakeForPayee'; amount: number }
+  | { kind: 'noBalance' }
+  | { kind: 'noDecrease'; statId: string }
+  | { kind: 'spendsLess'; amount: number; has: number }
+  | { kind: 'noIncrease'; statId: string }
+  | { kind: 'noParties' }
+  | { kind: 'payerReceives' }
+  | { kind: 'noAmount'; amount: number }
+  | { kind: 'statesNoPrice' }
+  | { kind: 'noCurrencyNamed'; name: string }
+  | { kind: 'partNoAmount'; part: string }
+  | { kind: 'partNamesNoMoney'; part: string }
+  | { kind: 'noMoneyNamed'; word: string }
+  | { kind: 'worldNoCurrency' }
+  | { kind: 'fitsMany'; price: string }
+  | { kind: 'drawsMany'; price: string }
+  | { kind: 'priceNoAmount'; price: string }
+  | { kind: 'priceNotWhole'; price: string }
+  | { kind: 'hasNoPrice' }
+  | { kind: 'amountNotWhole'; amount: number };
+
+/** Why money can't be read or moved. A refused step changes nothing. `reason` is what a script reads: fixed English. */
 export interface Refusal {
   settled: false;
   reason: string;
+  why: RefusalWhy;
 }
 
-export const refuse = (reason: string): Refusal => ({ settled: false, reason });
+/** The fixed English reason a script reads for `why`; the Logs panel reads the catalog copy (passMoney). */
+export function refusalReason(why: RefusalWhy): string {
+  switch (why.kind) {
+    case 'cantMake': return fixedEnglish(`the items can't make ${why.amount}`);
+    case 'payerHas': return fixedEnglish(`it costs ${why.amount} and the payer has ${why.has}`);
+    case 'itemsCover': return fixedEnglish(`it costs ${why.amount} and the payer's items cover ${why.cover}`);
+    case 'cantMakeChange': return fixedEnglish(`the items can't make ${why.amount} in change`);
+    case 'cantMakeForPayee': return fixedEnglish(`the items can't make ${why.amount} for the payee`);
+    case 'noBalance': return fixedEnglish('the player has no balance in it');
+    case 'noDecrease': return fixedEnglish(`stat ${why.statId} has No Decrease`);
+    case 'spendsLess': return fixedEnglish(`it costs ${why.amount} and the payer can spend less from ${why.has}`);
+    case 'noIncrease': return fixedEnglish(`stat ${why.statId} has No Increase`);
+    case 'noParties': return fixedEnglish('no one pays and no one receives');
+    case 'payerReceives': return fixedEnglish('the payer receives it');
+    case 'noAmount': return fixedEnglish(`${why.amount} is no amount`);
+    case 'statesNoPrice': return fixedEnglish('it states no price');
+    case 'noCurrencyNamed': return fixedEnglish(`no Currency is named "${why.name}"`);
+    case 'partNoAmount': return fixedEnglish(`"${why.part}" is no amount`);
+    case 'partNamesNoMoney': return fixedEnglish(`"${why.part}" names no money`);
+    case 'noMoneyNamed': return fixedEnglish(`no money is named "${why.word}"`);
+    case 'worldNoCurrency': return fixedEnglish('the world has no Currency');
+    case 'fitsMany': return fixedEnglish(`"${why.price}" fits more than one Currency`);
+    case 'drawsMany': return fixedEnglish(`"${why.price}" draws on more than one Currency`);
+    case 'priceNoAmount': return fixedEnglish(`"${why.price}" is no amount`);
+    case 'priceNotWhole': return fixedEnglish(`"${why.price}" is no whole number of items`);
+    case 'hasNoPrice': return fixedEnglish('it has no price');
+    case 'amountNotWhole': return fixedEnglish(`${why.amount} is no whole number of items`);
+  }
+}
+
+export const refuse = (why: RefusalWhy): Refusal => ({ settled: false, reason: refusalReason(why), why });
 
 export const isRefusal = <T extends object>(result: T | Refusal): result is Refusal => 'settled' in result && result.settled === false;
 
@@ -98,7 +158,7 @@ export const instanceWorthText = (instance: Pick<ItemInstance, 'state'>, item: P
 /** The item popup's worth fact, when the instance shows one. */
 export const instanceWorthFacts = (instance: Pick<ItemInstance, 'state'>, item: Pick<Item, 'value' | 'currencyId'> | undefined, currencies: readonly Currency[], resolveText: (text: string) => string, items: readonly ItemName[]): string[] => {
   const worth = instanceWorthText(instance, item, currencies, items);
-  return worth ? [`Worth ${resolveText(worth)}`] : [];
+  return worth ? [i18n.t(($) => $.game.currencyWorth, { worth: resolveText(worth) })] : [];
 };
 
 /** What Balance reads. Each stat list holds the stats its reader may count, so a stat left out reads as untracked. */

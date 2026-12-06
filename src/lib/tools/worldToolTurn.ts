@@ -2,6 +2,7 @@
  * A turn's World Tool calls: a Script World Tool with a later timing arms a trigger and returns its Reply; an
  * On Call one runs at once. The trigger list lives as long as this object, which a turn opens and drops (R6).
  */
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { Tool, ToolScriptHandler, TurnToolCall } from '@/types';
 import type { ToolExecutor } from '@/lib/aiRequest/toolLoop';
 import { parseToolArgs, type ToolArgs, type ToolCallResult } from './toolRunner';
@@ -9,7 +10,7 @@ import { armsTrigger } from './toolValidation';
 import type { ReplayedTrigger, SavedScriptWrites, ScriptTrigger } from '@/lib/statCodeTurn';
 
 /** What an armed call returns when its Reply is blank (Q1). */
-export const DEFAULT_REPLY = 'Done.';
+export const DEFAULT_REPLY = fixedEnglish('Done.');
 
 /** One call the AI made: the World Tool, the arguments it passed, and what an On Call run wrote. */
 interface MadeCall {

@@ -12,7 +12,7 @@ const isBridgeNetworkError = (error: unknown): boolean =>
 
 // OpenAI's Images API only accepts a fixed set of sizes; snap the requested dimensions to the nearest
 // by aspect ratio (square / portrait / landscape).
-export function nearestOpenAISize(width: number, height: number): string {
+export function nearestOpenAISize(width: number, height: number): '1536x1024' | '1024x1536' | '1024x1024' {
   const ratio = width / Math.max(1, height);
   if (ratio > 1.2) return '1536x1024';
   if (ratio < 0.83) return '1024x1536';

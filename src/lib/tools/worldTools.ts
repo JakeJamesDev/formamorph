@@ -1,8 +1,10 @@
 /** A world's own Tools (`World.tools`): reading them off an untrusted world and naming the Tool one replaces. */
+import { i18n } from '@/i18n/instance';
 import type { ScriptTiming, Tool, ToolScriptTiming } from '@/types';
 import { catalogToolNamed, isRecord, parseTool, sameToolName } from './toolValidation';
 
 /** The script timing a Script World Tool runs on: On Call is the Before the AI box's turn state (Q40). */
+// eslint-disable-next-line no-restricted-syntax -- timing ids
 export const SCRIPT_TIMING_OF_TOOL = { call: 'before', output: 'output', after: 'after' } as const satisfies Record<ToolScriptTiming, ScriptTiming>;
 
 /** The timing of a Tool's handler: a Script's own, else On Call, which a Lookup and a Template share. */
@@ -35,7 +37,10 @@ export function readWorldTools(raw: unknown): { tools: Tool[]; dropped: DroppedW
     const { tool } = result;
     const repeat = tools.find((kept) => kept.id === tool.id || sameToolName(kept.name, tool.name));
     if (repeat) {
-      dropped.push({ name: tool.name, reason: sameToolName(repeat.name, tool.name) ? 'another World Tool has its name' : 'another World Tool has its id' });
+      dropped.push({
+        name: tool.name,
+        reason: sameToolName(repeat.name, tool.name) ? i18n.t(($) => $.game.toolValidation.problem.nameRepeated) : i18n.t(($) => $.game.toolValidation.problem.idRepeated),
+      });
       continue;
     }
     tools.push(tool);
@@ -51,10 +56,12 @@ export const parseWorldTools = (raw: unknown): Tool[] => readWorldTools(raw).too
 export function withImportedWorldTools<W extends { tools?: Tool[] }>(world: W): { world: W; warning: string | null } {
   const { tools, dropped } = readWorldTools(world.tools);
   if (!dropped.length) return { world, warning: null };
-  const each = dropped.map(({ name, reason }) => `${name === null ? 'a Tool' : `"${name}"`}: ${reason}`);
+  const each = dropped.map(({ name, reason }) => (name === null
+    ? i18n.t(($) => $.game.worldTools.droppedUnnamed, { reason })
+    : i18n.t(($) => $.game.worldTools.droppedNamed, { name, reason })));
   return {
     world: { ...world, tools },
-    warning: `Dropped ${dropped.length} World ${dropped.length === 1 ? 'Tool' : 'Tools'}. ${each.join('; ')}.`,
+    warning: i18n.t(($) => $.game.worldTools.dropped, { count: dropped.length, reasons: each.join(i18n.t(($) => $.game.worldTools.reasonSeparator)) }),
   };
 }
 

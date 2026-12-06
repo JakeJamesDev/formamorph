@@ -4,6 +4,8 @@
 // (electron/originStrip.cjs). Direct browser fetch +
 // WS, so this works in the web dev build and the desktop app (not the hosted https build — mixed content).
 import { randomUUID } from "@/lib/uuid";
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { ImageGenOpts, ImageGenParams, ImageProvider } from './types';
 import { bytesToDataUrl } from '../imageOptim';
 import { DetailedError } from '../errorDetails';
@@ -11,16 +13,15 @@ import { readJson } from '../responseBody';
 import { withTimeout } from '../withTimeout';
 import { trimUrl, authHeaders, POLL_INTERVAL_MS, reachFetch, readBody, refusalDetails } from './http';
 
-// The browser can't read the Origin check's 403, and the desktop app strips Origin, so a 403 here is auth.
-const REFUSED = 'ComfyUI refused the request (HTTP 403). Check the API Token.';
-
 /** The error for a 403, with the request and body in the details. */
-async function refused(method: string, url: string, res: Response): Promise<DetailedError> {
-  return new DetailedError(REFUSED, refusalDetails(method, url, res, await readBody(res)));
+async function refused(method: 'GET' | 'POST', url: string, res: Response): Promise<DetailedError> {
+  // The browser can't read the Origin check's 403, and the desktop app strips Origin, so a 403 here is auth.
+  return new DetailedError(i18n.t(($) => $.game.imageGen.comfyRefused), refusalDetails(method, url, res, await readBody(res)));
 }
 
 /** The canonical ComfyUI txt2img API-format graph, with %tokens% for the values we inject. Users can edit
  *  this in Settings or paste their own "Save (API Format)" export as long as the tokens are present. */
+// eslint-disable-next-line no-restricted-syntax -- the ComfyUI API graph template
 export const DEFAULT_COMFY_WORKFLOW = `{
   "3": {
     "class_type": "KSampler",
@@ -72,6 +73,7 @@ function resolveSeed(seed: number): number {
 // The Sampler field is shared with A1111 (default "Euler a"), but ComfyUI uses its own lowercase names.
 // Map the common A1111 names so the default preset works out of the box; anything already ComfyUI-shaped
 // (or unknown) passes through unchanged.
+/* eslint-disable no-restricted-syntax -- A1111 and ComfyUI sampler names */
 const COMFY_SAMPLER_ALIASES: Record<string, string> = {
   'euler': 'euler',
   'euler a': 'euler_ancestral',
@@ -91,6 +93,7 @@ const COMFY_SAMPLER_ALIASES: Record<string, string> = {
   'lcm': 'lcm',
   'restart': 'restart',
 };
+/* eslint-enable no-restricted-syntax */
 
 /** Normalize a sampler name to ComfyUI's vocabulary: map a known A1111 name, else pass the value through
  *  (users who typed a real ComfyUI name like `dpmpp_2m` keep it verbatim). */
@@ -103,10 +106,10 @@ export function toComfySampler(name: string): string {
  *  the *quoted* form so the value is JSON-escaped safely; numeric tokens replace bare. Throws on bad JSON. */
 export function buildComfyGraph(template: string, params: ImageGenParams): unknown {
   let out = template;
-  const str = (token: string, value: string) => {
+  const str = (token: 'prompt' | 'negative' | 'sampler' | 'ckpt' | 'prefix', value: string) => {
     out = out.split(`"%${token}%"`).join(JSON.stringify(value));
   };
-  const num = (token: string, value: number) => {
+  const num = (token: 'width' | 'height' | 'steps' | 'cfg' | 'seed', value: number) => {
     out = out.split(`%${token}%`).join(String(value));
   };
   str('prompt', params.prompt);
@@ -122,7 +125,7 @@ export function buildComfyGraph(template: string, params: ImageGenParams): unkno
   try {
     return JSON.parse(out);
   } catch (error) {
-    throw new Error(`Invalid ComfyUI workflow JSON: ${(error as Error).message}`);
+    throw new Error(i18n.t(($) => $.game.imageGen.comfyInvalidWorkflow, { detail: (error as Error).message }));
   }
 }
 
@@ -157,13 +160,13 @@ export function comfyRejection(status: number, body: unknown): DetailedError {
   const { error, node_errors } = (body ?? {}) as ComfyRejection;
   const summary = (typeof error === 'string' ? error : error?.message) || `HTTP ${status}`;
   const reason = (e: ComfyValidationError) => [e.message, e.details].filter(Boolean).join(': ');
-  const reasons = Object.entries(node_errors ?? {}).flatMap(([id, node]) =>
-    (node.errors ?? []).map((e) => `${node.class_type ?? 'Node'} #${id}: ${reason(e)}`),
+  const reasons: string[] = Object.entries(node_errors ?? {}).flatMap(([id, node]) =>
+    (node.errors ?? []).map((e) => fixedEnglish(`${node.class_type ?? 'Node'} #${id}: ${reason(e)}`)),
   );
   if (typeof error === 'object' && error?.details) reasons.push(error.details);
-  const response = `Response (HTTP ${status}):\n${JSON.stringify(body, null, 2)}`;
+  const response = fixedEnglish(`Response (HTTP ${status}):\n${JSON.stringify(body, null, 2)}`);
   return new DetailedError(
-    `ComfyUI rejected the workflow: ${summary}`,
+    i18n.t(($) => $.game.imageGen.comfyRejected, { summary }),
     [reasons.join('\n'), response].filter(Boolean).join('\n\n'),
   );
 }
@@ -175,7 +178,9 @@ function comfyHistoryError(entry?: ComfyHistoryEntry): string {
     errMsg && typeof errMsg[1] === 'object' && errMsg[1] !== null
       ? (errMsg[1] as { exception_message?: string }).exception_message
       : undefined;
-  return `ComfyUI generation failed${detail ? `: ${detail}` : ' (the run finished without an image).'}`;
+  return detail
+    ? i18n.t(($) => $.game.imageGen.comfyFailedDetail, { detail })
+    : i18n.t(($) => $.game.imageGen.comfyFailedNoImage);
 }
 
 /** Pull the first output image reference for a prompt out of a /history payload. */
@@ -216,8 +221,11 @@ export interface ComfyMeta {
   schedulers: string[];
 }
 
+/** The ComfyUI nodes whose inputs the app reads. */
+type ComfyNode = 'CheckpointLoaderSimple' | 'KSampler';
+
 /** Read a node input's enum list from an /object_info payload: `info[node].input.required[field][0]`. */
-function extractEnum(info: unknown, node: string, field: string): string[] {
+function extractEnum(info: unknown, node: ComfyNode, field: 'ckpt_name' | 'sampler_name' | 'scheduler'): string[] {
   const required = (info as Record<string, { input?: { required?: Record<string, unknown> } }>)?.[node]?.input?.required;
   const spec = required?.[field];
   const list = Array.isArray(spec) ? spec[0] : undefined;
@@ -229,7 +237,7 @@ function extractEnum(info: unknown, node: string, field: string): string[] {
 export async function fetchComfyMeta(endpointUrl: string, apiToken?: string): Promise<ComfyMeta> {
   const base = trimUrl(endpointUrl);
   const headers = authHeaders(apiToken, 'Bearer');
-  const get = async (node: string): Promise<unknown> => {
+  const get = async (node: ComfyNode): Promise<unknown> => {
     const url = `${base}/object_info/${node}`;
     const res = await fetch(url, { headers });
     if (res.status === 403) throw await refused('GET', url, res);
@@ -252,7 +260,7 @@ async function firstComfyCheckpoint(base: string, opts: ImageGenOpts): Promise<s
     signal: opts.signal,
   });
   if (res.status === 403) throw await refused('GET', url, res);
-  if (!res.ok) throw new Error(`ComfyUI could not list its checkpoints: HTTP ${res.status}`);
+  if (!res.ok) throw new Error(i18n.t(($) => $.game.imageGen.comfyNoCheckpointList, { status: res.status }));
   return extractEnum(await readJson(res), 'CheckpointLoaderSimple', 'ckpt_name')[0] ?? '';
 }
 
@@ -332,7 +340,9 @@ async function pollHistory(base: string, promptId: string, opts: ImageGenOpts): 
         }
       }
     } else if (++consecutiveErrors >= MAX_POLL_ERRORS) {
-      throw new Error(`ComfyUI stopped responding while generating${res ? ` (HTTP ${res.status})` : ''}.`);
+      throw new Error(res
+        ? i18n.t(($) => $.game.imageGen.comfyStoppedRespondingStatus, { status: res.status })
+        : i18n.t(($) => $.game.imageGen.comfyStoppedResponding));
     }
     await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
   }
@@ -347,7 +357,7 @@ export const comfyuiProvider: ImageProvider = async (params: ImageGenParams, opt
   let model = params.model.trim();
   if (!model && template.includes('%ckpt%')) {
     model = await firstComfyCheckpoint(base, opts);
-    if (!model) throw new Error('ComfyUI has no checkpoints installed. Put one in its models/checkpoints folder.');
+    if (!model) throw new Error(i18n.t(($) => $.game.imageGen.comfyNoCheckpoints));
   }
   const graph = buildComfyGraph(template, { ...params, model });
   const auth = authHeaders(opts.apiToken, 'Bearer');
@@ -369,7 +379,7 @@ export const comfyuiProvider: ImageProvider = async (params: ImageGenParams, opt
       try {
         body = await res.json();
       } catch {
-        throw new Error(`ComfyUI rejected the workflow: HTTP ${res.status}`);
+        throw new Error(i18n.t(($) => $.game.imageGen.comfyRejected, { summary: `HTTP ${res.status}` }));
       }
       throw comfyRejection(res.status, body);
     }
@@ -382,7 +392,7 @@ export const comfyuiProvider: ImageProvider = async (params: ImageGenParams, opt
 
     const img = await pollHistory(base, promptId, opts);
     const view = await reachFetch('comfyui', opts.endpointUrl, viewUrl(base, img), { headers: auth, signal: opts.signal });
-    if (!view.ok) throw new Error(`Failed to fetch image: HTTP ${view.status}`);
+    if (!view.ok) throw new Error(i18n.t(($) => $.game.imageGen.fetchImageFailed, { status: view.status }));
     const bytes = new Uint8Array(await view.arrayBuffer());
     return bytesToDataUrl(bytes, view.headers.get('content-type') || 'image/png');
   } finally {

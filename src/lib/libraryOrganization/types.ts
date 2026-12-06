@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 /**
  * How much room a library tile takes in the grid layout. Half, one, or double a medium tile per side,
  * which the packer turns into 1x1, 2x2, and 4x4 base cells.
@@ -49,8 +50,11 @@ export interface LibraryTabOrganization {
   placements: Record<number, PlacementMap>;
 }
 
-/** The name a group takes until the player renames it. */
-export const NEW_GROUP_NAME = 'New Group';
+/** The name a new group takes, read at creation (Q8). */
+export const newGroupName = (): string => i18n.t(($) => $.game.libraryOrganization.newGroup);
+
+/** The numbered name of a further new group, read at creation (Q8). */
+export const newGroupNameNumbered = (number: number): string => i18n.t(($) => $.game.libraryOrganization.newGroupNumbered, { number });
 
 export const emptyTabOrganization = (): LibraryTabOrganization => ({
   order: [],

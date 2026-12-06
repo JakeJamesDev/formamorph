@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import type { EndpointSampler } from '@/lib/endpointSamplers';
 import { extraParamsOf } from '@/lib/extraParams';
 import { AiStreamError } from './aiStream';
@@ -6,20 +7,19 @@ import type { AiRequestSpec } from './aiRequestSpec';
 /** The endpoint setting a failed request proved the server rejected. */
 export type RejectedEndpointOverride = EndpointSampler | 'maxOutput';
 
-const OVERRIDE_LABELS: Readonly<Record<RejectedEndpointOverride, string>> = {
-  temperature: 'Temperature',
-  repetitionPenalty: 'Repetition Penalty',
-  topP: 'Top P',
-  topK: 'Top K',
-  minP: 'Min P',
-  maxOutput: 'Max Output',
-};
-
-export function rejectedEndpointOverrideLabel(override: RejectedEndpointOverride): string {
-  return OVERRIDE_LABELS[override];
+/** The sentence that says a rejected override was turned off for `preset`. */
+export function rejectedOverrideDisabledText(override: RejectedEndpointOverride, preset: string): string {
+  switch (override) {
+    case 'temperature': return i18n.t(($) => $.game.aiRequest.overrideDisabled.temperature, { preset });
+    case 'repetitionPenalty': return i18n.t(($) => $.game.aiRequest.overrideDisabled.repetitionPenalty, { preset });
+    case 'topP': return i18n.t(($) => $.game.aiRequest.overrideDisabled.topP, { preset });
+    case 'topK': return i18n.t(($) => $.game.aiRequest.overrideDisabled.topK, { preset });
+    case 'minP': return i18n.t(($) => $.game.aiRequest.overrideDisabled.minP, { preset });
+    case 'maxOutput': return i18n.t(($) => $.game.aiRequest.overrideDisabled.maxOutput, { preset });
+  }
 }
 
-const SAMPLER_BY_PARAMETER: Readonly<Record<string, EndpointSampler>> = {
+const samplerByParameter: Readonly<Record<string, EndpointSampler>> = {
   temperature: 'temperature',
   repetition_penalty: 'repetitionPenalty',
   repeat_penalty: 'repetitionPenalty',
@@ -44,6 +44,6 @@ export function rejectedEndpointOverride(error: unknown, spec: AiRequestSpec): R
     if (parameter === 'max_completion_tokens' && Object.hasOwn(extraParamsOf(spec.target.extraParams), parameter)) return null;
     return spec.maxTokensSource === 'endpoint' ? 'maxOutput' : null;
   }
-  const sampler = SAMPLER_BY_PARAMETER[parameter];
+  const sampler = samplerByParameter[parameter];
   return sampler && spec.samplerSources[sampler] === 'endpoint' ? sampler : null;
 }

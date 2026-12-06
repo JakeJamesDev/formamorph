@@ -6,7 +6,7 @@ import { speakerHeadWord, type LearnedNames, type MentionCast, type MentionScene
 import { narrationHash, turnNarrations, type MentionReadingMap } from './mentionReadings';
 
 // The speech-tag rules and the beat opener; their mention names the speaker.
-const TEACHING_RULES: ReadonlySet<QuoteRule> = new Set(['after-subject-verb', 'after-verb-subject', 'before-verb', 'beat']);
+const teachingRules: ReadonlySet<QuoteRule> = new Set<QuoteRule>(['after-subject-verb', 'after-verb-subject', 'before-verb', 'beat']);
 
 /** Each head word the corrections teach, to its entity. A head word two entities claim names nobody. */
 export function learnSpeakerNames(
@@ -27,7 +27,7 @@ export function learnSpeakerNames(
       if (fix.kind !== 'quote' || fix.entityId === null) continue;
       const quote = entry.reading.quotes.find((q) => q.start === fix.start && q.end === fix.end);
       const mention = quote?.mention;
-      if (!mention || !quote.rule || !TEACHING_RULES.has(quote.rule)) continue;
+      if (!mention || !quote.rule || !teachingRules.has(quote.rule)) continue;
       const cluster = clusters.findIndex((c) => c.some(([s, e]) => s === mention.start && e === mention.end));
       if (cluster < 0 || clusterEntities[cluster] !== null) continue;
       const head = speakerHeadWord(narration.slice(mention.start, mention.end), cast, scene);

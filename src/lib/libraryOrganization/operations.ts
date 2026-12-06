@@ -6,7 +6,8 @@ import {
   withPlacements,
 } from './placements';
 import {
-  NEW_GROUP_NAME,
+  newGroupName,
+  newGroupNameNumbered,
   type LibraryGroup,
   type LibraryTabOrganization,
   type LibraryTileSize,
@@ -57,7 +58,7 @@ export const isGroupNameTaken = (groups: LibraryGroup[], name: string, exceptId?
 /** The first free name in the series New Group, New Group 2, New Group 3. */
 const nextFreeGroupName = (org: LibraryTabOrganization): string => {
   for (let n = 1; ; n += 1) {
-    const candidate = n === 1 ? NEW_GROUP_NAME : `${NEW_GROUP_NAME} ${n}`;
+    const candidate = n === 1 ? newGroupName() : newGroupNameNumbered(n);
     if (!isGroupNameTaken(Object.values(org.groups), candidate)) return candidate;
   }
 };

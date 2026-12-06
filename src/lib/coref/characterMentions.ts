@@ -3,6 +3,7 @@
  * loads it into the Coref Host, and reads finished passages. One controller per app; the UI and the turn
  * runner read its state.
  */
+import { i18n } from '@/i18n/instance';
 import type { CorefCluster, CorefDevice, CorefModelFiles } from './corefClient';
 import { entrySize, parseCorefManifest, type CorefManifest, type CorefManifestEntry, type CorefModelId } from './corefManifest';
 import {
@@ -86,7 +87,7 @@ export interface CharacterMentions {
   readPassage(text: string, cast: MentionCast, scene: MentionSceneContext): Promise<PassageReading | null>;
 }
 
-const OFF: CharacterMentionsState = { status: 'off', progress: null, error: null, model: null, version: null };
+const off: CharacterMentionsState = { status: 'off', progress: null, error: null, model: null, version: null };
 
 class Superseded extends Error {}
 
@@ -94,13 +95,13 @@ class Superseded extends Error {}
 function firstPick(list: CorefManifest, choice: CorefModelChoice, gpu: boolean, probe: ProbeRecord | null): { entry: CorefManifestEntry; probe: boolean } {
   if (choice !== 'auto') {
     const entry = list[choice];
-    if (!entry) throw new Error('That model is not available yet');
+    if (!entry) throw new Error(i18n.t(($) => $.game.characterMentions.modelNotAvailable));
     return { entry, probe: false };
   }
   const { big, small } = list;
   if (!big || !gpu || !small) {
     const entry = (gpu ? big : undefined) ?? small ?? big;
-    if (!entry) throw new Error('No model is available yet');
+    if (!entry) throw new Error(i18n.t(($) => $.game.characterMentions.noModelAvailable));
     return { entry, probe: false };
   }
   if (probe?.bigVersion === big.version) return { entry: probe.passed ? big : small, probe: false };
@@ -108,7 +109,7 @@ function firstPick(list: CorefManifest, choice: CorefModelChoice, gpu: boolean, 
 }
 
 export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterMentions {
-  let state = OFF;
+  let state = off;
   const listeners = new Set<() => void>();
   let generation = 0;
   let abort: AbortController | null = null;
@@ -144,7 +145,7 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
 
   const fetchManifest = async (signal?: AbortSignal): Promise<CorefManifest> => {
     const response = await deps.store.fetch(deps.manifestUrl, { signal, cache: 'no-store' });
-    if (!response.ok) throw new Error(`Could not reach the model list (error ${response.status})`);
+    if (!response.ok) throw new Error(i18n.t(($) => $.game.characterMentions.manifestUnreachable, { status: response.status }));
     return parseCorefManifest(await response.json(), new URL(deps.manifestUrl, globalThis.location?.href).href);
   };
   const manifest = (signal?: AbortSignal): Promise<CorefManifest> => {
@@ -180,7 +181,7 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
     // Start from the cache when the last entry still suits the choice, so a session opens without the network.
     const active = readJson<CorefManifestEntry>(ACTIVE_KEY);
     const probe = readJson<ProbeRecord>(PROBE_KEY);
-    const autoModel = probe ? (probe.passed ? 'big' : 'small') : gpu ? null : 'small';
+    const autoModel: CorefModelId | null = probe ? (probe.passed ? 'big' : 'small') : gpu ? null : 'small';
     const suits = (model: CorefModelId) => choice === model || (choice === 'auto' && autoModel === model);
     const cached = active && suits(active.model) && (same(loaded, active) || (await isEntryCached(active, deps.store))) ? active : null;
     if (cached) {
@@ -239,7 +240,7 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
     abort?.abort();
     abort = new AbortController();
     if (!settings.enabled || settings.blocked) {
-      set(OFF);
+      set(off);
       // Turning it off deletes the files; a delete an earlier session never finished runs at this start.
       const removeFiles = !settings.enabled && (!!previous?.enabled || readJson(ACTIVE_KEY) !== null);
       queue = queue.then(async () => {

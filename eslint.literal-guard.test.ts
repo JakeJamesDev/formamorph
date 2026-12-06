@@ -48,6 +48,9 @@ describe('the literal guard in a covered file', () => {
     ['a sentence that opens like a CSS call', `export const a = 'blur(the edges) to hide it';\n`],
     ['a word that starts with M and a digit', `export const a = 'M3 Max';\n`],
     ['a bracketed note that is no property', `export const a = '[Note: read the map]';\n`],
+    ['a sentence that opens with HTTP', `export const a = 'HTTP is down for now';\n`],
+    ['a word after an escape', `export const a = (x: string) => \`\${x}\\nSaved to disk\`;\n`],
+    ['a sentence that opens with a storage key prefix', `export const a = 'FORMAMORPH_ keys hold your saves';\n`],
   ])('fails on %s', (_form, code) => {
     expect(lint(code, PILOT)).toContain(GUARD);
   });
@@ -84,6 +87,13 @@ describe('the literal guard in a covered file', () => {
     ['an id prefix', `export const a = (id: string) => [\`setup-option-\${id}\`, \`persona-\${id}\`];\n`],
     ['SVG path data',`export const a = ['M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3', 'M19 17V5a2 2 0 0 0 -2 -2H4'];\n`],
     ['a field path and a property descriptor',`export const a = [fieldPath('rows', 'enabled'), Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')];\n`],
+    ['a request method, an auth header and a worker command', `export const a = (t: string) => [{ method: 'POST', headers: { Authorization: \`Bearer \${t}\` } }, { cmd: 'load' }];\n`],
+    ['the required names of a JSON Schema', `export const a = { required: ['operations', 'item'] };\n`],
+    ['an error name as a class field', `export class LoadError extends Error { override name = 'LoadError'; }\n`],
+    ['a DOMException', `export const a = () => new DOMException('Aborted', 'AbortError');\n`],
+    ['a data URL head', `export const a = (b: string) => \`data:image/png;base64,\${b}\`;\n`],
+    ['an HTTP status', `export const a = (s: number) => \`HTTP \${s}\`;\n`],
+    ['escapes in a template', `export const a = (x: string, y: string) => [\`\${x}\\n\${y}\`, \`\${x}\\u0000\${y}\`];\n`],
   ])('passes %s', (_form, code) => {
     expect(lint(code, PILOT)).toEqual([]);
   });
@@ -136,6 +146,7 @@ describe('the literal guard in a covered file', () => {
     ['a live region on a native element', `export const Live = () => <div aria-live="polite" aria-atomic="true" />;\n`],
     ['an all-caps style object', `export const NO_BOX = { display: 'contents' };\n`],
     ['an all-caps table of option ids', `export const THEMES = [{ value: 'light' }, { value: 'dark' }];\n`],
+    ['an all-caps storage key and header name', `export const DEVICE_KEY = 'FORMAMORPH_hostedAiDevice';\nexport const TURN_HEADER = 'X-Formamorph-Turn';\n`],
   ])('passes %s', (_form, code) => {
     expect(lint(code, PILOT)).toEqual([]);
   });
@@ -252,6 +263,27 @@ describe('the literal guard outside the covered files', () => {
     'src/components/community/SupporterScheduleDialog.tsx',
     'src/components/community/UserLikesTab.tsx',
     'src/components/community/LikesMarker.tsx',
+    'src/lib/coref/contributionReview.ts',
+    'src/lib/hostedAi/devHostedSamples.ts',
+    'src/lib/surface/surfaceLabels.ts',
+    'src/lib/tools/toolCatalog.ts',
+    'src/lib/tools/rollTool.ts',
+    'src/lib/turnPipeline/turnPasses.ts',
+    'src/lib/tools/toolTextMigration.ts',
+    'src/lib/tools/sampleToolSnapshot.ts',
+    'src/lib/tts/textCleanup.ts',
+    'src/lib/tts/britishRules.ts',
+    'src/lib/tts/homographs.ts',
+    'src/lib/tts/textToPhonemes.ts',
+    'src/lib/coref/mentionReading.ts',
+    'src/lib/coref/wordTokenizer.ts',
+    'src/lib/coref/bpe.ts',
+    'src/lib/coref/probePassage.ts',
+    'src/lib/turnPipeline/turnTestInputs.ts',
+    'src/lib/turnPipeline/parityTestInputs.ts',
+    'src/lib/turnPipeline/turnLandingFakePort.ts',
+    'src/lib/turnPipeline/scriptLandingFakePort.ts',
+    'src/lib/surface/surfaceReportChecks.ts',
   ])('exempts %s with every line on', (file) => {
     expect(existsSync(file), file).toBe(true);
     expect(covered(file, withOn(...LITERAL_GUARD_AREAS.map((area) => area.ticket)))).toBe(false);

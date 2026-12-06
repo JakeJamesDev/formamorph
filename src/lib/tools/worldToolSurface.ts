@@ -3,6 +3,7 @@
  * there, plus `args` typed from the Tool's parameters. It describes the sandbox in `statCodeExecutor`; it never
  * widens it. A user Tool's script is `toolScriptSurface`'s, a different sandbox.
  */
+import { i18n } from '@/i18n/instance';
 import type { ToolParam, ToolScriptTiming } from '@/types';
 import type { CodeSurface } from '@/lib/codeSurface';
 import { WORLD_TOOL_GUIDE_LINKS } from '@/lib/codeGuideLinks';
@@ -11,7 +12,7 @@ import { scriptSurface, TURN_MEMBERS, WORLD_SCRIPT_SURFACE } from '@/lib/statCod
 import type { VariableNode } from '@/lib/statCodeVariableTree';
 import { SCRIPT_TIMING_OF_TOOL } from './worldTools';
 import { namedParams } from './toolDraft';
-import { ARGS_INFO, argEntry, TOOL_MISSING_RETURN } from './toolScriptSurface';
+import { argEntry, argsInfo, toolMissingReturn } from './toolScriptSurface';
 
 const shapeOf = (names: readonly string[]) => `{ ${names.join(', ')} }`;
 
@@ -21,14 +22,17 @@ export function worldToolSurface(params: readonly ToolParam[], timing: ToolScrip
   const surface = scriptSurface(WORLD_SCRIPT_SURFACE, SCRIPT_TIMING_OF_TOOL[timing]);
   return {
     ...surface,
+    // eslint-disable-next-line i18next/no-literal-string -- a noun the code checker puts in its own sentence; its owner turns it into a kind
     label: 'a World Tool script',
     globals: [
-      { name: 'args', detail: shapeOf(argEntries.map((entry) => entry.name)), info: ARGS_INFO, access: 'readOnly' },
+      // eslint-disable-next-line i18next/no-literal-string -- a script name and an access id
+      { name: 'args', detail: shapeOf(argEntries.map((entry) => entry.name)), info: argsInfo(), access: 'readOnly' },
       ...surface.globals.filter((entry) => entry.name !== 'args'),
     ],
     // A Tool's `turn.choices` write drops at every timing (Q21).
+    // eslint-disable-next-line i18next/no-literal-string -- script names and an access id
     members: new Map([...surface.members, ['turn', TURN_MEMBERS], ['args', argEntries.map((entry) => ({ ...entry, access: 'readOnly' as const }))]]),
-    missingReturn: timing === 'call' ? TOOL_MISSING_RETURN : null,
+    missingReturn: timing === 'call' ? toolMissingReturn() : null,
     guide: WORLD_TOOL_GUIDE_LINKS,
   };
 }
@@ -36,10 +40,11 @@ export function worldToolSurface(params: readonly ToolParam[], timing: ToolScrip
 /** The Variable menu's Arguments group: one leaf per parameter, inserted as a path off `args`. */
 export function worldToolArgsNodes(params: readonly ToolParam[]): VariableNode[] {
   const leaves = namedParams(params).map(argEntry).map((entry): VariableNode => ({
+    // eslint-disable-next-line i18next/no-literal-string -- an access id and a script name
     kind: 'field', label: entry.name, detail: entry.detail, info: entry.info, access: 'readOnly', insert: `args${memberStep(entry.name)}`,
   }));
   return [{
-    kind: 'group', label: 'Arguments', info: ARGS_INFO,
-    children: leaves.length ? leaves : [{ kind: 'empty', message: 'No parameters in this Tool' }],
+    kind: 'group', label: i18n.t(($) => $.game.toolScriptSurface.arguments), info: argsInfo(),
+    children: leaves.length ? leaves : [{ kind: 'empty', message: i18n.t(($) => $.game.toolScriptSurface.noParameters) }],
   }];
 }

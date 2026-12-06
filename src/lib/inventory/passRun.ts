@@ -2,6 +2,7 @@
  * One Inventory pass reply in progress: what its names resolve against, what it has done so far, and the
  * name and owner readings every operation shares (Q56).
  */
+import { i18n } from '@/i18n/instance';
 import { actionItemKey, type ToldAction } from '@/lib/actionList';
 import type { SlotOwner } from '@/lib/bodies';
 import type { MoneyOwners, PaymentStats } from '@/lib/currency/payment';
@@ -11,10 +12,12 @@ import type { Currency, Entity, InventoryOwner, InventoryPassOpKind, Item, ItemI
 import { applyInventoryOps, type InventoryCall, type InventoryOp, type InventoryResult } from './index';
 
 /** The owner word the pass writes for the player character, and the one for the location. */
+/* eslint-disable no-restricted-syntax -- the pass's owner words, which the model writes */
 export const PASS_YOU = 'you';
 export const PASS_HERE = 'here';
 /** What models write for the player character besides `you`, after a leading "the". */
 const PLAYER_WORDS = new Set([PASS_YOU, 'i', 'me', 'player', 'player character']);
+/* eslint-enable no-restricted-syntax */
 
 /** How a pass name is compared: case and surrounding spaces ignored (Q56). */
 export const itemNameKey = (name: string): string => name.trim().toLowerCase();
@@ -86,7 +89,11 @@ export function startPass(instances: readonly ItemInstance[], scene: PassScene, 
   };
 }
 
-export const skip = (pass: PassRun, why: string) => pass.diagnostics.push(`Inventory (pass) skipped ${why}`);
+/** Logs a skipped line of the reply: `line` is a whole `inventoryLog.pass` sentence. */
+export const skip = (pass: PassRun, line: string) => pass.diagnostics.push(line);
+
+/** How a skip line names a reply's operation: its op word and the item or sum it named, as the reply wrote them. */
+export const opLabel = (op: InventoryPassOpKind, item: string): string => i18n.t(($) => $.game.inventoryLog.label, { op, item });
 
 export function runOps(pass: PassRun, ops: InventoryOp[]): void {
   const result = applyInventoryOps(pass.list, ops, { ...pass.call, source: 'pass', presence: pass.presence, runtimeItems: pass.runtimeItems });

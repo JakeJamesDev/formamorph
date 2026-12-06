@@ -1,3 +1,4 @@
+import { argPassedInfo } from './toolScriptSurface';
 import type { ToolParam } from '@/types';
 import type { ChipVocabulary } from '@/lib/chipVocabulary';
 import { plainVocabulary, promptVocabulary } from '@/lib/chipVocabulary';
@@ -30,7 +31,7 @@ function argVocabulary(params: readonly ToolParam[]): ChipVocabulary {
     label: (t) => argOf(t)?.name ?? t,
     hint: (t) => {
       const param = argOf(t);
-      return param ? param.description.trim() || 'What the AI passed' : undefined;
+      return param ? param.description.trim() || argPassedInfo() : undefined;
     },
     color: () => ARG_COLOR,
     palette: () => [...byName.keys()].map((name) => ({ token: argChipToken(name), label: name, color: ARG_COLOR })),

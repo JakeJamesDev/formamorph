@@ -1,4 +1,5 @@
 import type { AssistantToolCallMessage, RequestMessage, Tool, ToolCallPart, WireMessage } from '@/types';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { DEFAULT_TOOL_CALL_LIMIT } from '@/contexts/settingsDefaults';
 import type { ToolCallFailure, ToolCallResult } from '@/lib/tools/toolRunner';
 import type { OfferedFunction } from '@/lib/tools/toolSchema';
@@ -223,19 +224,19 @@ export async function* streamAiToolLoop<TTool extends OfferedFunction = Tool>(
     const tool = tools.find((t) => t.name === call.function.name);
     if (!tool) {
       const known = tools.map((t) => t.name).join(', ');
-      return { text: errorResult(`Unknown Tool ${JSON.stringify(call.function.name)}. Tools: ${known}.`), failure: 'unknown' };
+      return { text: errorResult(fixedEnglish(`Unknown Tool ${JSON.stringify(call.function.name)}. Tools: ${known}.`)), failure: 'unknown' };
     }
     const limit = tool.callLimit ?? callLimit;
     const made = callsMade.get(tool.id) ?? 0;
     if (made >= limit) {
-      const calls = limit === 1 ? '1 call' : `${limit} calls`;
-      return { text: errorResult(`${tool.name} has reached its limit of ${calls} for this request.`), failure: 'limit' };
+      const calls = limit === 1 ? fixedEnglish('1 call') : fixedEnglish(`${limit} calls`);
+      return { text: errorResult(fixedEnglish(`${tool.name} has reached its limit of ${calls} for this request.`)), failure: 'limit' };
     }
     callsMade.set(tool.id, made + 1);
     try {
       return await execute(tool, call.function.arguments, signal);
     } catch (error) {
-      return { text: errorResult(`The Tool failed: ${(error as Error).message}`), failure: 'handler' };
+      return { text: errorResult(fixedEnglish(`The Tool failed: ${(error as Error).message}`)), failure: 'handler' };
     }
   };
 
@@ -356,6 +357,7 @@ export async function* streamAiToolLoop<TTool extends OfferedFunction = Tool>(
     }
     if (answered) {
       for (const event of held) yield event;
+      // eslint-disable-next-line i18next/no-literal-string -- a finish reason
       yield { type: 'done', result: finalResult(result, content, 'stop') };
       return;
     }

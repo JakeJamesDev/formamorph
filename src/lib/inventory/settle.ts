@@ -4,6 +4,8 @@
  * whose owner's Body no longer holds it, unequips and its effects reverse (Q12, Q48); the passes repeat to a
  * fixed point under a cap (Q66). Pure.
  */
+import { fixedEnglish } from '@/lib/fixedEnglish';
+import { i18n } from '@/i18n/instance';
 import { bodyInForce, bodyMisfits, slotOwnerKey, type BodyPicks, type BodyWorld, type SlotOwner } from '@/lib/bodies';
 import { activeBodySources, bodyPicksOf, effectBodyPick, holderBodyKey, nextSourcesOn } from '@/lib/bodySources';
 import { itemRuleStates } from '@/lib/imageVisibility';
@@ -16,13 +18,13 @@ import {
 } from '@/lib/traitRuntime';
 import type { RowState } from '@/lib/traitGates';
 import { ruleText } from '@/lib/traitGateLine';
-import { FIXED_FORMAT_LOCALE } from '@/i18n/formatLocale';
+import { FIXED_FORMAT_LOCALE, formatList } from '@/i18n/formatLocale';
 import {
   effectLog, effectTraitHolds, plainHours, settleModifiers, type EffectApplication, type EffectCodeWrite, type EffectTraitHold, type EffectWrite,
   type EffectEvent, type RowApplication,
 } from '@/lib/modifierSettle';
 import type {
-  Body, BodyModifierRow, BodyPick, BodyRuntime, BodySourceOn, BodyTraitOn, Effect, ModifierLedger, EntityStatValues, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ItemTiming, PersonaRef, Slot,
+  BodyModifierRow, BodyPick, BodyRuntime, BodySourceOn, BodyTraitOn, Effect, ModifierLedger, EntityStatValues, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ItemTiming, PersonaRef, Slot,
   StatModifierRow, Trait, TraitModifierRow,
 } from '@/types';
 import type { StoredSighting } from '@/lib/items';
@@ -216,11 +218,13 @@ function reader(world: InventorySettleWorld) {
     return { firstObtained, firsts };
   };
   const itemOf = (instance: ItemInstance) => (instance.item.kind === 'item' ? items.get(instance.item.itemId) : undefined);
-  /** An instance as the log names it: "An item" when it is hidden (Q63), the unidentified face when unidentified (Q17). */
-  const instanceName = (instance: ItemInstance) => {
+  /** An instance as the log names it: "An item" when it is hidden (Q63), the unidentified face when unidentified (Q17).
+   *  `fixed` names a hidden one in fixed English, for the equip refusal a save and a script read. */
+  const instanceName = (instance: ItemInstance, fixed = false) => {
     const item = itemOf(instance);
     const name = item && seenItemName(item, instanceSighting(instance));
-    return name ? resolve(name) : 'An item';
+    if (name) return resolve(name);
+    return fixed ? fixedEnglish('An item') : i18n.t(($) => $.game.inventoryLog.anItem);
   };
 
   /** The settle writes `codeWrites` make, each on the stat owner of its holder. */
@@ -272,7 +276,7 @@ function reader(world: InventorySettleWorld) {
       const name = source && seenItemName(source.item, source);
       const byTrait = source ? undefined : chain.sources.get(key) ?? grantingTrait(ownerId, trait.id, chainWorld(tw));
       const traitBy = byTrait && !isHidden(byTrait.trait) ? traitNameIn(tw, byTrait.trait.id, nameOf, byTrait.ownerId) ?? byTrait.trait.name : undefined;
-      const by = source ? (name ? resolve(name) : 'An item') : traitBy;
+      const by = source ? (name ? resolve(name) : i18n.t(($) => $.game.inventoryLog.anItem)) : traitBy;
       log.push(...traitSwitchLog(traitNameIn(tw, trait.id, nameOf, ownerId) ?? trait.name, on ? 'on' : 'off', [], by));
     }
     for (const [key, source] of grants.sources) lastSources.set(key, source);
@@ -402,7 +406,7 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
     }
     instances = instances.map((instance) => (failing.includes(instance) || misfits.includes(instance) ? unequipped(instance) : instance));
     for (const instance of failing) {
-      if (!world.quietUnequips) log.push(`Unequipped ${read.instanceName(instance)}: requirement no longer holds`);
+      if (!world.quietUnequips) log.push(i18n.t(($) => $.game.inventoryLog.requirementUnequipped, { item: read.instanceName(instance) }));
       fireUnequipped(instance);
     }
     for (const instance of misfits) fireUnequipped(instance);
@@ -435,7 +439,7 @@ interface BodyChange {
   before: { picks: BodyPicks; base: BodyPicks; persona: PersonaRef | undefined };
   after: { picks: BodyPicks; base: BodyPicks; persona: PersonaRef | undefined };
   offByBody: readonly ItemInstance[];
-  instanceName: (instance: ItemInstance) => string;
+  instanceName: (instance: ItemInstance, fixed?: boolean) => string;
   resolve: (text: string) => string;
 }
 
@@ -448,16 +452,23 @@ function bodyChangeLog(change: BodyChange): string[] {
     ...change.offByBody.flatMap((instance) => (instance.where.kind === 'entity' ? [instance.where.id] : [])),
   ]);
   const owners: SlotOwner[] = [{ kind: 'you' }, ...[...entityIds].filter(Boolean).map((id) => ({ kind: 'entity' as const, id }))];
-  const nameOf = (body: Body | undefined) => (body ? change.resolve(body.name) : 'None');
   return owners.flatMap((owner) => {
     const was = bodyInForce({ ...world, modifierPicks: before.picks, basePicks: before.base }, owner, before.persona);
     const is = bodyInForce({ ...world, modifierPicks: after.picks, basePicks: after.base }, owner, after.persona);
     if (was?.id === is?.id) return [];
     const key = slotOwnerKey(owner);
-    const off = change.offByBody.filter((instance) => instance.where.kind !== 'location' && slotOwnerKey(instance.where) === key).map(change.instanceName);
+    const off = change.offByBody.filter((instance) => instance.where.kind !== 'location' && slotOwnerKey(instance.where) === key)
+      .map((instance) => change.instanceName(instance));
     const entity = owner.kind === 'entity' ? world.entities?.find((e) => e.id === owner.id) : undefined;
-    const who = owner.kind === 'entity' ? `${change.resolve(entity?.name ?? owner.id)}'s ` : '';
-    return [`${who}Body: ${nameOf(is)}${off.length ? `. Unequipped ${off.join(', ')}` : ''}`];
+    const body = is ? change.resolve(is.name) : null;
+    const items = formatList(off, 'unit');
+    if (owner.kind !== 'entity') {
+      if (body === null) return [off.length ? i18n.t(($) => $.game.inventoryLog.body.noneUnequipped, { items }) : i18n.t(($) => $.game.inventoryLog.body.none)];
+      return [off.length ? i18n.t(($) => $.game.inventoryLog.body.isUnequipped, { body, items }) : i18n.t(($) => $.game.inventoryLog.body.is, { body })];
+    }
+    const name = change.resolve(entity?.name ?? owner.id);
+    if (body === null) return [off.length ? i18n.t(($) => $.game.inventoryLog.body.entityNoneUnequipped, { name, items }) : i18n.t(($) => $.game.inventoryLog.body.entityNone, { name })];
+    return [off.length ? i18n.t(($) => $.game.inventoryLog.body.entityIsUnequipped, { name, body, items }) : i18n.t(($) => $.game.inventoryLog.body.entityIs, { name, body })];
   });
 }
 
@@ -468,7 +479,7 @@ export function equipRequirement(state: Omit<InventorySettleState, 'instances'>,
   return (instance: ItemInstance, instances: readonly ItemInstance[]): string | null => {
     const rows = read.requirementStates(state, instance, instances);
     if (!rows || rows.some((row) => row.holds)) return null;
-    return `${read.instanceName(instance)} requires that ${rowsText(rows)}`;
+    return fixedEnglish(`${read.instanceName(instance, true)} requires that ${rowsText(rows)}`);
   };
 }
 

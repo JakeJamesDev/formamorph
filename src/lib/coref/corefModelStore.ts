@@ -2,6 +2,7 @@
  * Coref Model Store: downloads one manifest entry's files into the browser cache, checks each file's size and
  * SHA-256, and reads them back for the Coref Host.
  */
+import { i18n } from '@/i18n/instance';
 import type { TokenizerJson } from './bpe';
 import type { CorefModelFiles } from './corefClient';
 import { COREF_FILE_KEYS, entrySize, parseHostConfig, type CorefManifestEntry } from './corefManifest';
@@ -24,6 +25,7 @@ export interface CorefStoreDeps {
 
 /** Hex SHA-256 of `bytes`. */
 export async function sha256Hex(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+  // eslint-disable-next-line i18next/no-literal-string -- a digest algorithm id
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -40,9 +42,9 @@ export const browserStoreDeps = (): CorefStoreDeps => ({
 
 /** Raised when a downloaded file is not the file the manifest lists. */
 export class CorefFileMismatchError extends Error {
+  override name = 'CorefFileMismatchError';
   constructor() {
-    super('A downloaded file did not match its checksum');
-    this.name = 'CorefFileMismatchError';
+    super(i18n.t(($) => $.game.characterMentions.checksumMismatch));
   }
 }
 
@@ -107,7 +109,7 @@ async function readFile(cache: Cache, url: string, size: number, partBytes: numb
   const whole = new Uint8Array(new ArrayBuffer(size));
   for (let part = 0; part < partCount(size, partBytes); part++) {
     const hit = await cache.match(partUrl(url, part));
-    if (!hit) throw new Error('A model file is missing from the cache');
+    if (!hit) throw new Error(i18n.t(($) => $.game.characterMentions.fileMissing));
     const bytes = new Uint8Array(await hit.arrayBuffer());
     if (part * partBytes + bytes.length > size) throw new CorefFileMismatchError();
     whole.set(bytes, part * partBytes);
@@ -134,7 +136,7 @@ export async function downloadEntry(
       continue;
     }
     const response = await deps.fetch(file.url, { signal, cache: 'no-store' });
-    if (!response.ok) throw new Error(`Could not download a model file (error ${response.status})`);
+    if (!response.ok) throw new Error(i18n.t(($) => $.game.characterMentions.downloadFailed, { status: response.status }));
     const bytes = await readBody(response, file.size, (n) => onProgress({ loaded: done + n, total }));
     if ((await deps.sha256(bytes)) !== file.sha256) throw new CorefFileMismatchError();
     signal?.throwIfAborted();

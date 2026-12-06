@@ -20,6 +20,7 @@ export type TurnErrorKind =
   | 'unknown';
 
 /** The message a JSON-shaped answer fails with; kept as a constant so the check can't drift from the throw. */
+// eslint-disable-next-line no-restricted-syntax -- an error message the check matches; the player reads the turn error's kind
 export const UNPARSEABLE_MESSAGE = 'Unable to parse input';
 
 const statusOf = (error: unknown): number | undefined => {

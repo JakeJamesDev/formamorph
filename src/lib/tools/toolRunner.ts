@@ -2,6 +2,7 @@
  * The Tool Runner: one call of one Tool, from the model's argument string to the text the model reads back.
  * React-free. It reads only the Tool Snapshot it is given and never throws into the caller.
  */
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { Tool, ToolHandler, ToolParam } from '@/types';
 import { resolvePromptSegments } from '@/lib/promptTemplate';
 import { layerValues } from '@/lib/promptValues';
@@ -42,12 +43,13 @@ function fitsParam(param: ToolParam, value: unknown): value is ToolArgValue {
   }
 }
 
+// The model reads these argument errors as the call's result: fixed English (Q7).
 const TYPE_WORDING: Record<Exclude<ToolParam['type'], 'enum'>, string> =
-  { string: 'text', number: 'a number', boolean: 'true or false' };
+  { string: fixedEnglish('text'), number: fixedEnglish('a number'), boolean: fixedEnglish('true or false') };
 
 function typeProblem(param: ToolParam): string {
-  const wanted = param.type === 'enum' ? `one of: ${param.options.join(', ')}` : TYPE_WORDING[param.type];
-  return `Parameter ${JSON.stringify(param.name)} must be ${wanted}.`;
+  const wanted = param.type === 'enum' ? fixedEnglish(`one of: ${param.options.join(', ')}`) : TYPE_WORDING[param.type];
+  return fixedEnglish(`Parameter ${JSON.stringify(param.name)} must be ${wanted}.`);
 }
 
 /** The model's argument string checked against the Tool's parameters. Blank reads as no arguments. */
@@ -60,12 +62,12 @@ export function parseToolArgs(params: readonly ToolParam[], argsText: string): {
       raw = null;
     }
   }
-  if (!isRecord(raw)) return { error: 'Arguments must be a JSON object.' };
+  if (!isRecord(raw)) return { error: fixedEnglish('Arguments must be a JSON object.') };
   const byName = new Map(params.map((p) => [p.name, p]));
   for (const key of Object.keys(raw)) {
     if (!byName.has(key)) {
-      const known = params.length ? ` Parameters: ${params.map((p) => p.name).join(', ')}.` : ' This Tool takes no parameters.';
-      return { error: `Unknown parameter ${JSON.stringify(key)}.${known}` };
+      const known = params.length ? fixedEnglish(` Parameters: ${params.map((p) => p.name).join(', ')}.`) : fixedEnglish(' This Tool takes no parameters.');
+      return { error: fixedEnglish(`Unknown parameter ${JSON.stringify(key)}.${known}`) };
     }
   }
   // No prototype, so a parameter named `__proto__` is a plain key.
@@ -73,7 +75,7 @@ export function parseToolArgs(params: readonly ToolParam[], argsText: string): {
   for (const param of params) {
     const value = Object.hasOwn(raw, param.name) ? raw[param.name] : undefined;
     if (value === undefined || value === null) {
-      if (param.required) return { error: `Missing required parameter ${JSON.stringify(param.name)}.` };
+      if (param.required) return { error: fixedEnglish(`Missing required parameter ${JSON.stringify(param.name)}.`) };
       continue;
     }
     if (!fitsParam(param, value)) return { error: typeProblem(param) };
@@ -95,7 +97,7 @@ async function runRecall(tool: Tool, query: string, { memories, meaning, stripMe
 
 async function runLookup(tool: Tool, handler: Lookup, args: ToolArgs, snapshot: ToolSnapshot): Promise<ToolCallResult> {
   if (!tool.params.some((p) => p.name === handler.param)) {
-    return failed('handler', `The lookup reads parameter ${JSON.stringify(handler.param)}, which this Tool doesn't define.`);
+    return failed('handler', fixedEnglish(`The lookup reads parameter ${JSON.stringify(handler.param)}, which this Tool doesn't define.`));
   }
   if (handler.source === 'memories') return runRecall(tool, String(args[handler.param] ?? ''), snapshot);
   const { world } = snapshot;
@@ -153,6 +155,6 @@ export async function runToolCall(tool: Tool, argsText: string, snapshot: ToolSn
   try {
     return await runHandler(tool, parsed.args, snapshot);
   } catch (error) {
-    return failed('handler', `The Tool failed: ${(error as Error).message}`);
+    return failed('handler', fixedEnglish(`The Tool failed: ${(error as Error).message}`));
   }
 }

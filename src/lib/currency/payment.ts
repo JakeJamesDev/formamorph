@@ -82,10 +82,10 @@ function itemPlan(currency: Currency, payer: SlotOwner | null, payee: SlotOwner 
   if (!payer || !paying.tracked) {
     if (!tracked) return SETTLES_NOTHING;
     const made = fewestItems(amount, rows);
-    if (!made) return refuse(`the items can't make ${amount}`);
+    if (!made) return refuse({ kind: 'cantMake', amount });
     return { settled: true, stats: [], ops: [...made].map(([itemId, quantity]) => ({ kind: 'gain', itemId, quantity, to: tracked })) };
   }
-  if (paying.amount < amount) return refuse(`it costs ${amount} and the payer has ${paying.amount}`);
+  if (paying.amount < amount) return refuse({ kind: 'payerHas', amount, has: paying.amount });
   const net = new Map<string, number>();
   let rest = amount;
   for (const row of rows) {
@@ -95,9 +95,9 @@ function itemPlan(currency: Currency, payer: SlotOwner | null, payee: SlotOwner 
     net.set(row.itemId, take);
     rest -= take * row.worth;
   }
-  if (rest > 0) return refuse(`it costs ${amount} and the payer's items cover ${amount - rest}`);
+  if (rest > 0) return refuse({ kind: 'itemsCover', amount, cover: amount - rest });
   const change = rest < 0 ? fewestItems(-rest, rows) : new Map<string, number>();
-  if (!change) return refuse(`the items can't make ${-rest} in change`);
+  if (!change) return refuse({ kind: 'cantMakeChange', amount: -rest });
   for (const [itemId, count] of change) net.set(itemId, (net.get(itemId) ?? 0) - count);
   const returned = new Map([...net].filter(([, count]) => count < 0).map(([itemId, count]) => [itemId, tracked
     ? takeItems(itemId, -count, tracked, state.instances, (instanceId, quantity) => [{ kind: 'transfer', instanceId, to: payer, quantity }])
@@ -114,7 +114,7 @@ function itemPlan(currency: Currency, payer: SlotOwner | null, payee: SlotOwner 
     owed -= drop * worth;
   }
   const topUp = owed < 0 ? fewestItems(-owed, rows) : new Map<string, number>();
-  if (!topUp) return refuse(`the items can't make ${-owed} for the payee`);
+  if (!topUp) return refuse({ kind: 'cantMakeForPayee', amount: -owed });
   const ops: InventoryOp[] = [];
   for (const [itemId, count] of net) {
     if (count > 0) {
@@ -139,15 +139,15 @@ function itemPlan(currency: Currency, payer: SlotOwner | null, payee: SlotOwner 
 function statPlan(statId: string, payer: SlotOwner | null, payee: SlotOwner | null, amount: number, state: PaymentState): PaymentPlan {
   const paying = payer && balanceStat(statId, payer, state);
   const receiving = payee && balanceStat(statId, payee, state);
-  if ((payer?.kind === 'you' && !paying) || (payee?.kind === 'you' && !receiving)) return refuse('the player has no balance in it');
+  if ((payer?.kind === 'you' && !paying) || (payee?.kind === 'you' && !receiving)) return refuse({ kind: 'noBalance' });
   const stats: PaymentStatChange[] = [];
   if (paying) {
-    if (paying.stat.noDecrease) return refuse(`stat ${statId} has No Decrease`);
-    if (paying.stat.value < amount || paying.stat.value - amount < paying.stat.min) return refuse(`it costs ${amount} and the payer can spend less from ${paying.stat.value}`);
+    if (paying.stat.noDecrease) return refuse({ kind: 'noDecrease', statId });
+    if (paying.stat.value < amount || paying.stat.value - amount < paying.stat.min) return refuse({ kind: 'spendsLess', amount, has: paying.stat.value });
     stats.push({ owner: paying.global ? null : payer, statId, delta: -amount });
   }
   if (receiving) {
-    if (receiving.stat.noIncrease) return refuse(`stat ${statId} has No Increase`);
+    if (receiving.stat.noIncrease) return refuse({ kind: 'noIncrease', statId });
     const delta = Math.min(amount, receiving.stat.max - receiving.stat.value);
     if (delta > 0) stats.push({ owner: receiving.global ? null : payee, statId, delta });
   }
@@ -156,9 +156,9 @@ function statPlan(statId: string, payer: SlotOwner | null, payee: SlotOwner | nu
 
 /** Moves `amount` base units from `payer` to `payee`, where null on either side is outside the world (Q8, Q51, Q54). */
 export function planPayment(currency: Currency, payer: SlotOwner | null, payee: SlotOwner | null, amount: number, state: PaymentState, items: readonly ItemName[]): PaymentPlan {
-  if (!payer && !payee) return refuse('no one pays and no one receives');
-  if (payer && payee && slotOwnerKey(payer) === slotOwnerKey(payee)) return refuse('the payer receives it');
-  if (!(amount > 0)) return refuse(`${amount} is no amount`);
+  if (!payer && !payee) return refuse({ kind: 'noParties' });
+  if (payer && payee && slotOwnerKey(payer) === slotOwnerKey(payee)) return refuse({ kind: 'payerReceives' });
+  if (!(amount > 0)) return refuse({ kind: 'noAmount', amount });
   const { backing } = currency;
   if (backing.kind === 'name') return SETTLES_NOTHING;
   if (backing.kind === 'stat') return statPlan(backing.statId, payer, payee, amount, state);

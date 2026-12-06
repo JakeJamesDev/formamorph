@@ -2,6 +2,8 @@
  * Item trait grants: which owner traits the Item Instances hold on (Q52). A grant reaches only the owner's own
  * tree: an entity's, or for `you` the played entity's (Q117). Pure.
  */
+import { fixedEnglish } from '@/lib/fixedEnglish';
+import { i18n } from '@/i18n/instance';
 import { instanceSighting, faceName, foldSighting, isUnidentified, type SourceSighting } from '@/lib/items';
 import { playedEntityIds } from '@/lib/scope';
 import { isAlwaysOn } from '@/lib/traitEffects';
@@ -58,7 +60,8 @@ export function effectTraitOwnerOf(holderId: string, traitId: string, world: Pic
   return played.find((id) => !!world.owners.find((o) => o.id === id)?.traits.some((t) => t.id === traitId)) ?? holderId;
 }
 
-const whereText = (where: ItemInstanceWhere): string => (where.kind === 'you' ? 'you' : where.id);
+/** An owner as a diagnostic names it: `you`, or its id. */
+const whereText = (where: ItemInstanceWhere): string => (where.kind === 'you' ? fixedEnglish('you') : where.id);
 
 /**
  * The grants the Item Instances put in force: While Owned rows once per owner and item, While Equipped rows per
@@ -96,11 +99,11 @@ export function wantedGrants(
       const ownerId = treeOwnerOf(itemUse.where, row.traitId, world);
       const trait = ownerId === null ? undefined : traitOf(ownerId, row.traitId);
       if (ownerId === null || !trait) {
-        diagnostics.add(`Item ${faceName(item, !!itemUse.unidentified)}: owner ${whereText(itemUse.where)} has no trait ${row.traitId}`);
+        diagnostics.add(i18n.t(($) => $.game.inventoryLog.grants.noTrait, { item: faceName(item, !!itemUse.unidentified), owner: whereText(itemUse.where), trait: row.traitId }));
         continue;
       }
       if (isAlwaysOn(trait)) {
-        diagnostics.add(`Item ${faceName(item, !!itemUse.unidentified)}: trait ${trait.name} is Automatic`);
+        diagnostics.add(i18n.t(($) => $.game.inventoryLog.grants.automatic, { item: faceName(item, !!itemUse.unidentified), trait: trait.name }));
         continue;
       }
       const forGood = (firstObtainTraits[ownerId] ??= []);
@@ -113,8 +116,8 @@ export function wantedGrants(
     const holderId = effectTraitOwnerOf(copyHolderId, traitId, world);
     const trait = traitOf(holderId, traitId);
     const report = (line: string) => { (hidden ? hiddenDiagnostics : diagnostics).add(line); };
-    if (!trait) report(`${sourceLabel}: holder ${holderId} has no trait ${traitId}`);
-    else if (isAlwaysOn(trait)) report(`${sourceLabel}: trait ${trait.name} is Automatic`);
+    if (!trait) report(i18n.t(($) => $.game.inventoryLog.grants.holderNoTrait, { source: sourceLabel, holder: holderId, trait: traitId }));
+    else if (isAlwaysOn(trait)) report(i18n.t(($) => $.game.inventoryLog.grants.holderAutomatic, { source: sourceLabel, trait: trait.name }));
     else return { holderId, trait };
     return undefined;
   };
@@ -134,11 +137,11 @@ export function wantedGrants(
       const ownerId = treeOwnerOf(instance.where, row.traitId, world);
       const trait = ownerId === null ? undefined : world.owners.find((o) => o.id === ownerId)?.traits.find((t) => t.id === row.traitId);
       if (ownerId === null || !trait) {
-        diagnostics.add(`Item ${faceName(item, isUnidentified(instance))}: owner ${whereText(instance.where)} has no trait ${row.traitId}`);
+        diagnostics.add(i18n.t(($) => $.game.inventoryLog.grants.noTrait, { item: faceName(item, isUnidentified(instance)), owner: whereText(instance.where), trait: row.traitId }));
         continue;
       }
       if (isAlwaysOn(trait)) {
-        diagnostics.add(`Item ${faceName(item, isUnidentified(instance))}: trait ${trait.name} is Automatic`);
+        diagnostics.add(i18n.t(($) => $.game.inventoryLog.grants.automatic, { item: faceName(item, isUnidentified(instance)), trait: trait.name }));
         continue;
       }
       if (row.when === 'firstObtain') {

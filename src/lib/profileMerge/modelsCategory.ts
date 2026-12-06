@@ -2,6 +2,7 @@
  * The merge category for local models: files in the AppData profile's models folder move into the folder's
  * models directory. A file the folder already holds stays on both sides.
  */
+import { i18n } from '@/i18n/instance';
 import type { MergeCategory, MergeItem } from './engine';
 import type { ModelFile, ProfileMergeBridge } from './bridge';
 import { MERGE_KEYS } from './keys';
@@ -17,7 +18,7 @@ export function modelsCategory(bridge: ProfileMergeBridge): MergeCategory {
   const read = () => (sides ??= bridge.models());
   return {
     key: MERGE_KEYS.models,
-    label: 'Local Models',
+    label: i18n.t(($) => $.game.profileMergeCopy.localModels),
     stamped: false,
     unit: 'bytes',
     last: true,

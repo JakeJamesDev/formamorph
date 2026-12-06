@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { REQUEST_STATUS } from '@/components/game/statusGlyphs/glyphMap';
 import { REQUEST_LABELS } from '@/lib/promptGroups';
-import { BREAKDOWN_GROUPS, breakdownPromptLabel, rollupBreakdown } from './breakdownRollup';
+import { breakdownGroups, breakdownPromptLabel, rollupBreakdown } from './breakdownRollup';
 
 const ALL_TYPES = Object.keys(REQUEST_STATUS);
 const group = (rollup: ReturnType<typeof rollupBreakdown>, id: string) => rollup.groups.find((g) => g.id === id)!;
 
-describe('BREAKDOWN_GROUPS', () => {
+describe('breakdownGroups', () => {
   it('holds every prompt type in exactly one group', () => {
-    const grouped = BREAKDOWN_GROUPS.flatMap((g) => g.types as readonly string[]);
+    const grouped = breakdownGroups.flatMap((g) => g.types as readonly string[]);
     expect([...grouped].sort()).toEqual([...ALL_TYPES].sort());
   });
 
@@ -19,7 +19,7 @@ describe('BREAKDOWN_GROUPS', () => {
   });
 
   it('repeats no group name as a prompt name', () => {
-    for (const g of BREAKDOWN_GROUPS) {
+    for (const g of breakdownGroups) {
       if (g.types.length < 2) continue;
       for (const type of g.types) expect(breakdownPromptLabel(type)).not.toBe(g.label);
     }

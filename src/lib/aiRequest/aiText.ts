@@ -1,3 +1,5 @@
+import { fixedEnglish } from '@/lib/fixedEnglish';
+import { i18n } from '@/i18n/instance';
 import { stripReasoning } from '@/lib/aiResponse';
 import { buildAiRequestSpec, type AiCall, type AiRequestSpec, type AiSettingsSnapshot } from './aiRequestSpec';
 import { ABORTED_FINISH_REASON, type AiStreamOptions, type AiStreamResult } from './aiStream';
@@ -30,6 +32,9 @@ export async function requestAiText(
     throw new DOMException('The operation was aborted.', 'AbortError');
   }
   const text = stripReasoning(result?.content ?? '').trim();
-  if (!text) throw new Error(`The model sent an empty answer (finish reason: ${result?.finishReason ?? 'none'})`);
+  if (!text) {
+    // The finish reason is the server's protocol word, as Error Details shows it.
+    throw new Error(i18n.t(($) => $.game.aiRequest.emptyAnswer, { reason: result?.finishReason ?? fixedEnglish('none') }));
+  }
   return text;
 }
