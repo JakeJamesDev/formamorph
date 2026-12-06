@@ -77,6 +77,9 @@ The migration module exports one entry for each Library kind: an old record in, 
   - The module's placeholder conversion keeps its name. The entry converts carried and shared placeholders when present. Blueprints pass through.
   - The entry runs in the world's order, so the stored read's order changes to it. The stat-list guard comes before every step that reads a stat link in that order. The characterization tests are the check that the new order gives the same result.
   - A counterpart that spreads without need is changed to keep the reference when nothing changes. Its output stays equal, so no world result changes.
+- **Q29.** Ticket 04 rulings, from Q10 and Q18.
+  - Ticket 04 removes the inline step calls and the placeholder conversion of carried and shared placeholders from the file reader. The Blueprint conversion, the owner-key rename and the legacy row-target read stay in the reader for ticket 07, which needs the release proof for each.
+  - The file takes the entry's world order. Steps that find no key on a file are no-ops there. A test proves it: a current-shape file imports to the same result as before, and the entry adds no key to the file object that the file did not have.
 - **Q20.** The review's other amendments are applied as recommended. They are folded into the rulings above and the sections below.
 
 ## User Stories

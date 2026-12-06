@@ -2,7 +2,7 @@ import { randomUUID } from "@/lib/uuid";
 import type { Dictionary, DictionaryEntry, Placeholder, LibraryDetails } from '@/types';
 import { WrittenImportError } from './writtenImportError';
 import { assertReadable, stampFields } from './contentFormat';
-import { WORLD_FILE_KIND, SAVE_FILE_KIND, migrateCarriedPlaceholders, migrateEntryKeys } from './version';
+import { WORLD_FILE_KIND, SAVE_FILE_KIND, migrateLibraryDictionary } from './version';
 import { importLorebook } from './lorebookImport';
 import { decodeBase64Utf8, readPngTextChunks } from './sdMetadata';
 import { emptyImportReport, type ImportReport } from './importReport';
@@ -83,7 +83,9 @@ export function parseDictionaryFile(raw: unknown): Dictionary {
     throw new WrittenImportError('This file is not a dictionary. Import worlds from the main menu.');
   }
   assertReadable('dictionary', raw);
-  const entries = Array.isArray(obj.entries) ? (obj.entries as DictionaryEntry[]) : [];
+  // Fresh ids first: they also make each entry a record for the entry-key step.
+  const withFreshIds = Array.isArray(obj.entries) ? (obj.entries as DictionaryEntry[]).map((e) => ({ ...e, id: randomUUID() })) : [];
+  const { entries, placeholders, sharedPlaceholders } = migrateLibraryDictionary<Record<string, unknown>>({ ...obj, entries: withFreshIds });
   const tags = Array.isArray(obj.tags)
     ? (obj.tags as unknown[]).filter((t): t is string => typeof t === 'string' && !!t.trim())
     : [];
@@ -94,11 +96,11 @@ export function parseDictionaryFile(raw: unknown): Dictionary {
     ...(obj.enabled === false ? { enabled: false } : {}),
     ...(tags.length ? { tags } : {}),
     ...(typeof obj.thumbnail === 'string' && obj.thumbnail ? { thumbnail: obj.thumbnail } : {}),
-    entries: entries.map((e) => migrateEntryKeys({ ...e, id: randomUUID() })),
+    entries: entries as DictionaryEntry[],
     // Carried placeholders ride along: the owned ones stay the book's when it is added to a world, the shared
     // merge into the world's list (see `adoptBookPlaceholders`).
-    ...(Array.isArray(obj.placeholders) ? { placeholders: migrateCarriedPlaceholders(obj.placeholders) } : {}),
-    ...(Array.isArray(obj.sharedPlaceholders) ? { sharedPlaceholders: migrateCarriedPlaceholders(obj.sharedPlaceholders) } : {}),
+    ...(Array.isArray(obj.placeholders) ? { placeholders: placeholders as Placeholder[] } : {}),
+    ...(Array.isArray(obj.sharedPlaceholders) ? { sharedPlaceholders: sharedPlaceholders as Placeholder[] } : {}),
   };
 }
 

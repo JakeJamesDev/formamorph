@@ -1,6 +1,6 @@
 # 06: Give Library Dictionaries One Migration Entry
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 03
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium
@@ -17,11 +17,22 @@ A Library dictionary passes through one dictionary entry in the migration module
 
 ## Acceptance criteria
 
-- [ ] The stored dictionary read and the dictionary file import call the entry and import no single migration step.
-- [ ] The file import runs the entry after its kind check and format gate.
-- [ ] A parity test migrates one old-shape book inside a small world and alone, and compares, with placeholder value ids normalized.
-- [ ] A current-shape book comes back as the same object.
-- [ ] The dictionary grid rows use the module's placeholder conversion.
-- [ ] The existing stored-read and dictionary file tests pass unedited.
-- [ ] World and save `.json` shape unchanged.
-- [ ] No changelog fragment.
+- [x] The stored dictionary read and the dictionary file import call the entry and import no single migration step. `migrateLibraryDictionary` in both; neither imports `migrateEntryKeys`.
+- [x] The file import runs the entry after its kind check and format gate. After `assertReadable` in `parseDictionaryFile`.
+- [x] A parity test migrates one old-shape book inside a small world and alone, and compares, with placeholder value ids normalized. `matches the world migration of the same book`; it bites with the entry steps skipped.
+- [x] A current-shape book comes back as the same object. `returns a current book as the same object`; it bites with a spread on every call.
+- [x] The dictionary grid rows use the module's placeholder conversion. `toMetadata` already called `migrateCarriedPlaceholders`; unchanged.
+- [x] The existing stored-read and dictionary file tests pass unedited. `DictionaryStorageService.test.ts` and `dictionaryFile.test.ts` green, no diff.
+- [x] World and save `.json` shape unchanged. No writer touched; `migrateSave`'s books are ticket 05's.
+- [x] No changelog fragment.
+
+## Landed
+
+**Not verified**: none.
+
+**For you**: nothing a player can see; the change adds no behavior.
+
+Notes for later tickets:
+- The file import gives each entry its fresh id before the entry runs, so a non-record entry still reads as `{ id, key: [] }` instead of throwing in the key step.
+- `withTextValues` moved to `src/test/defValueText.ts`, shared by the entity and dictionary parity tests.
+- The parity test's placeholder half compares text only: `migrateWorld` leaves a book's carried defs as strings (Q26). The third test checks the conversion itself.

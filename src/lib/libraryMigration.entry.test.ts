@@ -7,6 +7,7 @@ import { migrateEntityImages } from './entityImages';
 import { migrateGalleriesToMediaList, galleryView } from './mediaGallery';
 import { migrateSoundsToMediaList, resolveSound, type SoundValue } from './mediaSounds';
 import { APP_VERSION } from './appVersion';
+import { withTextValues } from '@/test/defValueText';
 import type { Entity, GalleryLink, MediaList } from '@/types';
 
 type Fields = Record<string, unknown>;
@@ -58,21 +59,6 @@ const WORLD_TRANSFORMS = new Map<WorldStep['run'], (entity: Fields, world: Field
 ]);
 
 const mediaListOf = (world: Fields) => (world.worldOverview as { mediaList?: MediaList }).mediaList;
-
-/** Def lists with each value as its text and each weight keyed by that text, so minted ids compare. */
-function withTextValues(entity: Fields): Fields {
-  const asText = (defs: unknown) => (defs as Fields[]).map((def) => {
-    const values = def.values as Array<string | { id: string; text: string }>;
-    const textOf = new Map(values.map((v) => (typeof v === 'string' ? [v, v] : [v.id, v.text])));
-    const weights = def.weights as Record<string, number> | undefined;
-    return {
-      ...def,
-      values: values.map((v) => (typeof v === 'string' ? v : v.text)),
-      ...(weights && { weights: Object.fromEntries(Object.entries(weights).map(([k, w]) => [textOf.get(k) ?? k, w])) }),
-    };
-  });
-  return { ...entity, placeholders: asText(entity.placeholders), sharedPlaceholders: asText(entity.sharedPlaceholders) };
-}
 
 function migratedInWorld(): { entity: Fields; world: Fields } {
   const world = migrateWorld(worldAround(oldEntity())) as unknown as Fields;

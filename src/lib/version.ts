@@ -973,9 +973,18 @@ export const WORLD_STEPS: readonly WorldStep[] = [
   { run: migrateStatToggles, entity: { kind: 'lone', record: 'entity', counterpart: migrateEntityStatToggles, worldPart: 'pulls world trait and Option toggles' } },
 ];
 
-/** The entity counterparts of {@link WORLD_STEPS}, in the world's order. */
-const LIBRARY_ENTITY_STEPS = WORLD_STEPS.flatMap((step) =>
-  (step.entity.kind === 'lone' && step.entity.record === 'entity' ? [step.entity.counterpart] : []));
+/** The counterparts of {@link WORLD_STEPS} that take `record`, in the world's order, as one function. */
+function loneSteps(record: 'entity' | 'dictionaryEntry'): (raw: unknown) => unknown {
+  const steps = WORLD_STEPS.flatMap((step) =>
+    (step.entity.kind === 'lone' && step.entity.record === record ? [step.entity.counterpart] : []));
+  return (raw) => steps.reduce((out, step) => step(out as Record<string, unknown>), raw);
+}
+
+const libraryEntitySteps = loneSteps('entity');
+
+/** A Library record with its carried and shared defs' values as records. */
+const withDefValueRecords = (raw: unknown): unknown =>
+  withField(withField(raw, 'placeholders', defListWithValueRecords), 'sharedPlaceholders', defListWithValueRecords);
 
 /**
  * One Library entity in its current shape: the entity counterpart of each {@link WORLD_STEPS} step, in the
@@ -988,9 +997,21 @@ const LIBRARY_ENTITY_STEPS = WORLD_STEPS.flatMap((step) =>
  */
 export function migrateLibraryEntity<T>(record: T): T {
   if (!isRecordLike(record)) return record;
-  let out: unknown = record;
-  for (const step of LIBRARY_ENTITY_STEPS) out = step(out as Record<string, unknown>);
-  return withField(withField(out, 'placeholders', defListWithValueRecords), 'sharedPlaceholders', defListWithValueRecords) as T;
+  return withDefValueRecords(libraryEntitySteps(record)) as T;
+}
+
+/** Each entry of a book through the dictionary-entry steps; the same list when no entry changes. */
+const entriesInCurrentShape = mapList(loneSteps('dictionaryEntry'));
+
+/**
+ * One Library dictionary in its current shape: the dictionary-entry counterpart of each {@link WORLD_STEPS}
+ * step on every entry, in the world's order, then its carried and shared defs' values as records. Idempotent,
+ * and the same book when nothing changes. It never writes, so a def's values converted on read get new ids on
+ * every read until something stores the result.
+ */
+export function migrateLibraryDictionary<T>(book: T): T {
+  if (!isRecordLike(book)) return book;
+  return withDefValueRecords(withField(book, 'entries', entriesInCurrentShape)) as T;
 }
 
 /**

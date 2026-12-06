@@ -1,7 +1,7 @@
 import { LibraryStore, lockedRecordRow, type StoredRecord } from './LibraryStore';
 import { assertReadable, gateContent, withStoredFormat } from '@/lib/contentFormat';
 import { withoutStamp } from '@/lib/contentStamp';
-import { migrateCarriedPlaceholders, migrateEntryKeys } from '@/lib/version';
+import { migrateCarriedPlaceholders, migrateLibraryDictionary } from '@/lib/version';
 import { carriedPlaceholders } from '@/lib/placeholderHomes';
 import { describePlaceholders } from '@/lib/placeholders';
 import { dictionaryPlacementLetters, EMPTY_LETTERS, labelPlaceholders } from '@/lib/placementLetters';
@@ -67,20 +67,10 @@ class DictionaryStorageService {
     return this.store.getMetadata(options);
   }
 
-  /**
-   * Load one dictionary's full book (with entries); rejects if missing or malformed. Library books never pass
-   * through `migrateWorld`, so the keyword-array migration is applied here — the single read boundary every
-   * caller (editor, add-to-world, selection) goes through.
-   */
+  /** Load one dictionary's full book (with entries) in its current shape; rejects if missing or malformed. */
   async getDictionaryData(id: string): Promise<Dictionary> {
     // Stored data is untyped JSON; the gate has refused any shape this app cannot read.
-    const book = withoutStamp(assertReadable('dictionary', await this.store.getData(id))) as unknown as Dictionary;
-    return {
-      ...book,
-      entries: (book.entries ?? []).map(migrateEntryKeys),
-      ...(book.placeholders ? { placeholders: migrateCarriedPlaceholders(book.placeholders) } : {}),
-      ...(book.sharedPlaceholders ? { sharedPlaceholders: migrateCarriedPlaceholders(book.sharedPlaceholders) } : {}),
-    };
+    return migrateLibraryDictionary(withoutStamp(assertReadable('dictionary', await this.store.getData(id)))) as unknown as Dictionary;
   }
 
   /** Upsert a dictionary by `id`; `createdAt` is sticky (stamped once), `lastAccessed` bumped each store. */
