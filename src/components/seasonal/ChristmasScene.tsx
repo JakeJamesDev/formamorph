@@ -71,6 +71,7 @@ export function christmasScene({ depth, presents, motion }: ChristmasProps): Sce
         <Drifts depth={depth} motion={motion} />
       </>
     ),
-    front: <><Snowfall depth={depth} motion={motion} /><TopGarland motion={motion} /></>,
+    front: <><Snowfall motion={motion} /><TopGarland motion={motion} /></>,
+    capDepth: depth,
   };
 }

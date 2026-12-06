@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { useScreensState } from '@/contexts/ScreensContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useDevRoute } from '@/lib/devRouter';
@@ -6,6 +6,7 @@ import { parseLocalDate, seasonFor, type ActiveSeason } from '@/lib/seasonSchedu
 import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion';
 import { christmasScene } from './ChristmasScene';
 import type { SceneLayers } from './sceneLayers';
+import { SeasonCapsProvider } from './SeasonCap';
 
 // Inline, so no stylesheet can give a layer a click or a place in the menu's layout.
 const LAYER: CSSProperties = { position: 'fixed', inset: 0, overflow: 'hidden', pointerEvents: 'none' };
@@ -30,10 +31,11 @@ function sceneFor(active: ActiveSeason, motion: boolean): SceneLayers {
 }
 
 /**
- * The main menu's seasonal scene. Mount it before the menu: the back layer paints under the menu's
- * controls, the front layer over them. Renders nothing outside a season and while a screen covers the menu.
+ * The main menu's seasonal scene, wrapped around the menu: the back layer paints under the menu's
+ * controls, the front layer over them, and the menu's capped surfaces read the cap depth. Paints nothing
+ * outside a season and while a screen covers the menu.
  */
-export function SeasonalOverlay() {
+export function SeasonalOverlay({ children }: { children: ReactNode }) {
   const today = useToday();
   const devDate = useDevRoute()?.date;
   const date = (import.meta.env.DEV && devDate && parseLocalDate(devDate)) || today;
@@ -41,12 +43,16 @@ export function SeasonalOverlay() {
   const { phase } = useScreensState();
   const { seasonalScenes } = useSettings();
   const active = seasonFor(date);
-  if (!seasonalScenes || !active || phase === 'open') return null;
-  const { back, front } = sceneFor(active, motion);
+  const scene = seasonalScenes && active && phase !== 'open' ? sceneFor(active, motion) : null;
   return (
     <>
-      <div data-season-layer="back" data-season={active.season} aria-hidden style={LAYER}>{back}</div>
-      <div data-season-layer="front" data-season={active.season} aria-hidden style={FRONT}>{front}</div>
+      {scene && active && (
+        <>
+          <div data-season-layer="back" data-season={active.season} aria-hidden style={LAYER}>{scene.back}</div>
+          <div data-season-layer="front" data-season={active.season} aria-hidden style={FRONT}>{scene.front}</div>
+        </>
+      )}
+      <SeasonCapsProvider depth={scene?.capDepth ?? null} motion={motion}>{children}</SeasonCapsProvider>
     </>
   );
 }

@@ -8,6 +8,7 @@ import { Meta } from '@/components/ui/typography';
 import { formatServerDate } from '@/lib/serverDate';
 import { eventChipMarker, eventPhase, firstPlaceOf, isContestEvent, resultsAnnounced } from '@/lib/serverEvents';
 import { tiedForFirstLine } from '@/lib/placeLabels';
+import { SEASON_CAP_MARKER, SeasonCap, useSeasonCaps } from '@/components/seasonal/SeasonCap';
 import type { EventBanners } from './useEventBanners';
 import type { ServerEvent } from '@/types';
 
@@ -18,7 +19,7 @@ interface SurfaceProps {
   onOpenEvent?: (event: ServerEvent) => void;
   /** Applied to each card, or to the chip cluster, so a host with its own padding can drop theirs. */
   className?: string;
-  /** Each card carries the snow-cap marker, so a seasonal scene can cap it. */
+  /** Each card wears a snow cap while a seasonal scene dresses the menu. */
   seasonCap?: boolean;
 }
 
@@ -60,9 +61,13 @@ function EventBannerCard(
   // The whole card leads where its own action does: a contest's entries. An announcement has nowhere to
   // be sent, so its body is inert rather than a navigation to nothing — and never a second Dismiss.
   const open = contest && onOpenEvent ? () => onOpenEvent(event) : undefined;
+  const capped = useSeasonCaps() && seasonCap;
 
   return (
-    <div data-season-cap={seasonCap ? '' : undefined} className={cn('mx-4 mb-3 flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border bg-card px-4 py-3', className)}>
+    <div
+      {...(capped ? SEASON_CAP_MARKER : undefined)}
+      className={cn('mx-4 mb-3 flex flex-col sm:flex-row sm:items-center gap-3 rounded-lg border bg-card px-4 py-3', capped && 'relative', className)}
+    >
       <button
         type="button"
         onClick={open}
@@ -82,6 +87,7 @@ function EventBannerCard(
           <Button size="sm" onClick={() => onOpenEvent(event)}>{t(($) => $.shared.events.banner.viewEntries)}</Button>
         )}
       </div>
+      {capped && <SeasonCap seedKey={String(event.id)} />}
     </div>
   );
 }

@@ -4,4 +4,6 @@ import type { ReactNode } from 'react';
 export interface SceneLayers {
   back: ReactNode;
   front: ReactNode;
+  /** The snow depth the menu's capped surfaces wear, 0 to 1; absent when the season has no caps. */
+  capDepth?: number;
 }

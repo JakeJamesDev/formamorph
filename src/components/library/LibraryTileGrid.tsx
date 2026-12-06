@@ -52,6 +52,7 @@ import { folderRegion, type FolderRegion } from '@/lib/folderRegion';
 import { LibraryTileContextMenu } from '@/components/library/LibraryTileContextMenu';
 import { useFolderZoom } from '@/components/library/useFolderZoom';
 import { pulseLanding } from '@/lib/landingPulse';
+import { SEASON_CAP_MARKER, SeasonCap, useSeasonCaps } from '@/components/seasonal/SeasonCap';
 
 // How often a fresh tile is checked for being in view, only while one is waiting.
 const FRESH_CHECK_MS = 400;
@@ -321,9 +322,11 @@ export function LibraryTileGrid<T>({
   itemActions?: (id: string) => React.ReactNode;
   toolbar?: React.ReactNode;
   filter?: (item: T) => boolean;
-  /** Each tile carries the snow-cap marker, so a seasonal scene can cap it. */
+  /** Each tile wears a snow cap while a seasonal scene dresses the menu. */
   seasonCaps?: boolean;
 }) {
+  const capsOn = useSeasonCaps();
+  const capping = seasonCaps && capsOn;
   const [openGroupId, setOpenGroupId] = useState<string | null>(null);
   // The drag in progress. The grid layout draws the pre-drag board until a reading has rested, and the
   // armed reading's board after — so the only movement on screen is one the player waited for. The
@@ -874,6 +877,8 @@ export function LibraryTileGrid<T>({
     const face = folderFaces.get(id);
     const size = tiles.size(id);
     const compact = layout === 'grid' && size === 'small';
+    // The carried tile's empty slot wears no cap.
+    const capped = capping && id !== activeId;
     // `transform` and `transition` are left out on purpose: the slide effect owns both, and a value
     // written here would be reset by React on the very next render mid-gesture.
     const style: React.CSSProperties | undefined = spot && layout === 'grid'
@@ -910,8 +915,7 @@ export function LibraryTileGrid<T>({
             style={style}
             data-tile-id={id}
             data-group-target={id === preview.folderTarget ? '' : undefined}
-            // The carried tile's empty slot wears no cap.
-            data-season-cap={seasonCaps && id !== activeId ? '' : undefined}
+            {...(capped ? SEASON_CAP_MARKER : undefined)}
             className={cn(
               'relative min-w-0',
               layout === 'detailed' && 'h-full',
@@ -945,6 +949,7 @@ export function LibraryTileGrid<T>({
             ) : (
               renderCard(item as T, { layout, fill: layout === 'grid', compact })
             )}
+            {capped && <SeasonCap seedKey={id} />}
           </div>
       </LibraryTileContextMenu>
     );
@@ -1032,7 +1037,7 @@ export function LibraryTileGrid<T>({
           />
         </div>
       )}
-      <ScrollArea className="flex-1 min-h-0 px-4">
+      <ScrollArea className="flex-1 min-h-0 px-4" capRoom={capping}>
         {renderedIds.length === 0 && !openGroup ? emptyState : (
           <div
             ref={measureGrid}

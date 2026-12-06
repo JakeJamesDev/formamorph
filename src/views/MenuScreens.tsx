@@ -125,9 +125,10 @@ export function MenuScreens({ menu }: { menu: ReactNode }) {
   const { phase } = useScreensState();
   return (
     <>
-      {/* Before the menu, so its back layer paints under the menu's controls. */}
-      <SeasonalOverlay />
-      <Activity mode={phase === 'open' ? 'hidden' : 'visible'}><HoldOpenLayers />{menu}</Activity>
+      {/* Around the menu: its back layer paints before the menu, under the menu's controls. */}
+      <SeasonalOverlay>
+        <Activity mode={phase === 'open' ? 'hidden' : 'visible'}><HoldOpenLayers />{menu}</Activity>
+      </SeasonalOverlay>
       <WorldEditorScreen />
       {COMMUNITY_ENABLED && <CommunityScreen />}
     </>

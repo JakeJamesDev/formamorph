@@ -1277,8 +1277,9 @@ b {
   caret-color: hsl(var(--foreground));
   outline: none;
 }
-/* Seasonal overlay colors, mixed from the theme. Both layer roots carry the attribute, so both resolve them. */
-[data-season-layer] {
+/* Seasonal overlay colors, mixed from the theme. Both layer roots and each cap carry an attribute, so all resolve them. */
+[data-season-layer],
+[data-season-cap-snow] {
   --season-snow: color-mix(in oklab, hsl(var(--primary)) 10%, white);
   --season-flake: color-mix(in oklab, hsl(var(--primary)) 65%, hsl(var(--foreground)));
   --season-shade: color-mix(in oklab, hsl(var(--foreground)) 55%, hsl(var(--primary)));
@@ -1295,4 +1296,29 @@ b {
 @keyframes season-twinkle {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.3; }
+}
+/* Room for the first row's caps above a scroll list: 12px holds the thickest cap and its shadow. The
+   room shows only while the list is unscrolled, and takes no clicks. Without scroll timelines the list
+   keeps its edge and the first row's caps are clipped. */
+@supports (animation-timeline: scroll()) {
+  [data-season-cap-room] { margin-top: -12px; pointer-events: none; }
+  [data-season-cap-room] > [data-orientation="vertical"] { margin-top: 12px; height: calc(100% - 12px); pointer-events: auto; }
+  [data-season-cap-room] > [data-radix-scroll-area-viewport] {
+    padding-top: 12px;
+    scroll-padding-top: 12px;
+    pointer-events: none;
+    animation: season-cap-room linear both;
+    animation-timeline: scroll(self);
+    animation-range: 0 1px;
+  }
+  /* The content reaches over the viewport's scroll bar gutter, so a wheel there still scrolls. */
+  [data-season-cap-room] > [data-radix-scroll-area-viewport] > div {
+    pointer-events: auto;
+    margin-right: -11px;
+    padding-right: 11px;
+  }
+}
+@keyframes season-cap-room {
+  from { clip-path: inset(0); }
+  to { clip-path: inset(12px 0 0 0); }
 }

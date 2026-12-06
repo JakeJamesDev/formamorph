@@ -34,13 +34,17 @@ const ScrollArea = React.forwardRef<
     /** Pads the viewport 12px a side for the Landing Pulse, and pulls the root out by the same, so the
      *  content and the bar keep their place. */
     landingRoom?: boolean
+    /** Opens room above the viewport for the snow caps of its first row while it is unscrolled; the
+     *  content and the bar keep their place. */
+    capRoom?: boolean
     /** Puts the viewport in the tab order with the shared focus ring, so arrow keys scroll a pane that
      *  holds no control of its own. */
     focusable?: boolean
   }
->(({ className, children, viewportRef, viewportProps, marks, onMarkSelect, landingRoom, focusable, ...props }, ref) => (
+>(({ className, children, viewportRef, viewportProps, marks, onMarkSelect, landingRoom, capRoom, focusable, ...props }, ref) => (
   <ScrollAreaPrimitive.Root
     ref={ref}
+    data-season-cap-room={capRoom ? "" : undefined}
     className={cn("relative flex flex-col overflow-hidden", landingRoom && "-ml-3 -mr-px", className)}
     {...props}>
     {/* The viewport is sized by flex (`flex-auto min-h-0`), not `h-full`: a percentage height cannot

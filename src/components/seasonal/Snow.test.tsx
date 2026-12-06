@@ -3,12 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Drifts, Snowfall } from './Snow';
 import { resetSettleClock, settleElapsed } from './snowDepth';
 
-/** A 2D context whose drawing calls do nothing; jsdom has no canvas. */
-function fakeContext(): CanvasRenderingContext2D {
-  return new Proxy({} as Record<string | symbol, unknown>, {
+/** Each canvas's 2D context, by canvas. */
+const contexts = new Map<HTMLCanvasElement, CanvasRenderingContext2D>();
+
+/** A 2D context whose drawing calls do nothing and whose fields keep what was set; jsdom has no canvas. */
+function fakeContext(this: HTMLCanvasElement): CanvasRenderingContext2D {
+  const ctx = new Proxy({} as Record<string | symbol, unknown>, {
     get: (target, key) => (key in target ? target[key] : () => undefined),
     set: (target, key, value) => { target[key] = value; return true; },
   }) as unknown as CanvasRenderingContext2D;
+  contexts.set(this, ctx);
+  return ctx;
 }
 
 /** Frame requests not yet run or canceled. */
@@ -27,9 +32,6 @@ function step() {
   }
 }
 
-function transition(target: Element, type: string, propertyName: string) {
-  target.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { propertyName }));
-}
 const listeners = new Map<EventTarget, Map<string, number>>();
 let observers = 0;
 
@@ -52,6 +54,7 @@ const live = (target: EventTarget) => [...(listeners.get(target) ?? [])].filter(
 
 beforeEach(() => {
   resetSettleClock();
+  contexts.clear();
   pending.clear();
   observers = 0;
   vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval'] });
@@ -82,15 +85,37 @@ afterEach(() => {
 });
 
 function scene(motion: boolean, depth = 0.6) {
-  return render(<><Drifts depth={depth} motion={motion} /><Snowfall depth={depth} motion={motion} /></>);
+  return render(<><Drifts depth={depth} motion={motion} /><Snowfall motion={motion} /></>);
 }
 
 describe('the snow', () => {
   it('requests no frame with the motion flag off', () => {
     scene(false);
     expect(document.querySelector('[data-season-drifts]')).not.toBeNull();
-    expect(document.querySelector('[data-season-snowfall]')).not.toBeNull();
     expect(pending.size).toBe(0);
+  });
+
+  it('renders no snowfall in the still scene', () => {
+    render(<Snowfall motion={false} />);
+    expect(document.querySelector('[data-season-snowfall]')).toBeNull();
+  });
+
+  it.each([true, false])('watches no scroll, transition or document change for the snowfall (motion %s)', (motion) => {
+    render(<Snowfall motion={motion} />);
+    const types = [...live(window), ...live(document)].map(([type]) => type);
+    for (const type of ['scroll', 'transitionrun', 'transitionend', 'transitioncancel']) expect(types).not.toContain(type);
+    expect(observers).toBe(0);
+  });
+
+  it('recolors the flakes on the next frame after a theme switch', () => {
+    render(<Snowfall motion />);
+    const canvas = document.querySelector('[data-season-snowfall]') as HTMLCanvasElement;
+    canvas.style.color = 'rgb(1, 2, 3)';
+    step();
+    expect(contexts.get(canvas)?.fillStyle).toBe('rgb(1, 2, 3)');
+    canvas.style.color = 'rgb(4, 5, 6)';
+    step();
+    expect(contexts.get(canvas)?.fillStyle).toBe('rgb(4, 5, 6)');
   });
 
   it('leaves the settle clock unstarted in the still scene', () => {
@@ -139,90 +164,5 @@ describe('the snow', () => {
     } finally {
       document.documentElement.removeAttribute('data-theme');
     }
-  });
-
-  it('caps only the surfaces that carry the marker', () => {
-    const marked = document.createElement('div');
-    marked.setAttribute('data-season-cap', '');
-    const plain = document.createElement('div');
-    document.body.append(marked, plain);
-    const rect = { top: 200, left: 0, right: 300, bottom: 400, width: 300, height: 200 } as DOMRect;
-    const read = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(rect);
-    try {
-      scene(false);
-      const readFrom = read.mock.contexts;
-      expect(readFrom).toContain(marked);
-      expect(readFrom).not.toContain(plain);
-    } finally {
-      marked.remove();
-      plain.remove();
-    }
-  });
-
-  describe('while a capped surface slides', () => {
-    let marked: HTMLElement;
-    let read: ReturnType<typeof vi.spyOn>;
-    /** How often the surface's rect was read during `frames` frames. */
-    const reads = () => read.mock.contexts.filter((element: unknown) => element === marked).length;
-    const readsOver = (frames: number) => {
-      const before = reads();
-      for (let i = 0; i < frames; i++) step();
-      return reads() - before;
-    };
-
-    beforeEach(() => {
-      marked = document.createElement('div');
-      marked.setAttribute('data-season-cap', '');
-      document.body.append(marked);
-      const rect = { top: 200, left: 0, right: 300, bottom: 400, width: 300, height: 200 } as DOMRect;
-      read = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(rect);
-    });
-    afterEach(() => marked.remove());
-
-    it.each([true, false])('measures the caps every frame, and stops when the slide ends (motion %s)', (motion) => {
-      scene(motion);
-      step();
-      expect(readsOver(3)).toBe(0);
-      transition(marked, 'transitionrun', 'transform');
-      expect(readsOver(3)).toBe(3);
-      transition(marked, 'transitionend', 'transform');
-      // One last measure at the resting place.
-      expect(readsOver(1)).toBe(1);
-      expect(readsOver(3)).toBe(0);
-      if (!motion) expect(pending.size).toBe(0);
-    });
-
-    it('stops when the slide is canceled, and when the surface leaves the document', () => {
-      scene(true);
-      step();
-      transition(marked, 'transitionrun', 'transform');
-      transition(marked, 'transitioncancel', 'transform');
-      step();
-      expect(readsOver(3)).toBe(0);
-      const other = document.createElement('div');
-      document.body.append(other);
-      transition(other, 'transitionrun', 'transform');
-      expect(readsOver(2)).toBe(2);
-      other.remove();
-      step();
-      expect(readsOver(3)).toBe(0);
-    });
-
-    it('ignores a transition that moves nothing', () => {
-      scene(true);
-      step();
-      transition(marked, 'transitionrun', 'background-color');
-      step();
-      expect(readsOver(3)).toBe(0);
-    });
-
-    it('leaves no frame request behind when it unmounts mid-slide in the still scene', () => {
-      const { unmount } = scene(false);
-      transition(marked, 'transitionrun', 'transform');
-      step();
-      expect(pending.size).toBeGreaterThan(0);
-      unmount();
-      expect(pending.size).toBe(0);
-    });
   });
 });

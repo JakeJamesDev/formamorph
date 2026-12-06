@@ -4,6 +4,7 @@ import { emptyTabOrganization, saveSeenTiles, saveTabOrganization } from '@/lib/
 import { useLibraryTiles } from '@/lib/useLibraryTiles';
 import { LibraryTileGrid } from './LibraryTileGrid';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { SeasonCapsProvider } from '@/components/seasonal/SeasonCap';
 
 const MEMBERS = ['m1', 'm2'];
 const items = ['loose', ...MEMBERS].map((id) => ({ id, name: `Item ${id}` }));
@@ -21,12 +22,12 @@ const seed = () => {
 
 function Grid({ seasonCaps = false }: { seasonCaps?: boolean }) {
   const tiles = useLibraryTiles('worlds', items.map((item) => item.id), true);
-  return <TooltipProvider><LibraryTileGrid
+  return <SeasonCapsProvider depth={seasonCaps ? 0.6 : null} motion={false}><TooltipProvider><LibraryTileGrid
     seasonCaps={seasonCaps}
     items={items} idOf={(item) => item.id} nameOf={(item) => item.name} tiles={tiles}
     layout="grid" aspect="landscape" minMediumWidth={200} detailedColumnsClass="grid-cols-1"
     thumbnailOf={(item) => `/art/${item.id}.webp`} renderCard={(item) => <button>{item.name}</button>}
-  /></TooltipProvider>;
+  /></TooltipProvider></SeasonCapsProvider>;
 }
 
 const CARRIED = { left: 0, top: 0, width: 240, height: 180 };
@@ -82,14 +83,19 @@ describe('a drag the grid never sees the end of', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('takes the snow-cap marker off the carried tile and keeps it on the others', () => {
+  it('takes the snow cap off the carried tile and keeps it on the others', () => {
     const { unmount } = render(<Grid seasonCaps />);
     const capped = () => [...document.querySelectorAll('[data-season-cap]')].map((tile) => tile.getAttribute('data-tile-id'));
+    const wearing = () => [...document.querySelectorAll('[data-season-cap-snow]')]
+      .map((cap) => cap.parentElement?.getAttribute('data-tile-id'));
     expect(capped()).toEqual(['loose', 'gF']);
+    expect(wearing()).toEqual(['loose', 'gF']);
     carry();
     expect(document.querySelector('[data-drag-overlay]')).not.toBeNull();
     expect(capped()).toEqual(['loose']);
-    expect(document.querySelector('[data-drag-overlay] [data-season-cap]')).toBeNull();
+    expect(wearing()).toEqual(['loose']);
+    expect(document.querySelector('[data-tile-id="gF"] [data-season-cap-snow]')).toBeNull();
+    expect(document.querySelector('[data-drag-overlay] [data-season-cap], [data-drag-overlay] [data-season-cap-snow]')).toBeNull();
     unmount();
   });
 });
