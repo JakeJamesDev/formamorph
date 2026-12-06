@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { useGameData } from '@/contexts/GameDataContext';
 import { ListToolbar } from '@/components/ListToolbar';
 import { SearchField } from '@/components/ui/search-field';
@@ -41,10 +43,11 @@ export function useWorldMediaEditor({ selectedId, onSelect, search, onGoTo, publ
   optimize: OptimizeControl;
 }): ListEditorParts {
   const { worldOverview, entities, entityGroups, locations, dictionaries, bodies, items: worldItems, placeholders, addMedia } = useGameData();
+  const { t } = useTranslation('editor');
   const step = useMediaStep();
   const newLayered = () => {
     const entry = newLayeredEntry(worldOverview.mediaList);
-    void step(`New Layered Image: ${entry.name}`, () => addMedia({ [entry.id]: entry }));
+    void step(i18n.t(($) => $.editor.useWorldMediaEditor.newLayeredStep, { name: entry.name }), () => addMedia({ [entry.id]: entry }));
     onSelect(`${ENTRY_ITEM_PREFIX}${entry.id}`);
   };
   // DEV: the `layeredEditor` route opens the world's first Layered Image in its full-screen editor.
@@ -147,7 +150,7 @@ export function useWorldMediaEditor({ selectedId, onSelect, search, onGoTo, publ
       ? (
         <div className="space-y-1">
           <h2 className="text-title font-semibold">{sectionTitle(section)}</h2>
-          <Hint>{section.items.length} {section.items.length === 1 ? 'card has' : 'cards have'} no image</Hint>
+          <Hint>{t(($) => $.editor.useWorldMediaEditor.cardsWithoutImage, { count: section.items.length })}</Hint>
         </div>
       )
     : section
@@ -163,18 +166,18 @@ export function useWorldMediaEditor({ selectedId, onSelect, search, onGoTo, publ
       : totalItems.length
         ? (
           <div className="space-y-3">
-            <MediaSummaryPanel title="World Media" items={totalItems} placeholders={placeholders} onSelect={onSelect} />
-            <Hint>Select a card to see it here</Hint>
+            <MediaSummaryPanel title={t(($) => $.editor.useWorldMediaEditor.worldMedia)} items={totalItems} placeholders={placeholders} onSelect={onSelect} />
+            <Hint>{t(($) => $.editor.useWorldMediaEditor.selectCard)}</Hint>
           </div>
         )
         : null;
 
   const list = !sections.length
-    ? <Hint className="p-2">{term ? <>No media matches &ldquo;{search.typed}&rdquo;</> : 'No media matches this filter'}</Hint>
+    ? <Hint className="p-2">{term ? t(($) => $.editor.useWorldMediaEditor.noSearchMatches, { term: search.typed }) : t(($) => $.editor.useWorldMediaEditor.noFilterMatches)}</Hint>
     : (
       // The list pane deselects on a bubbled click; cards select through their own handlers.
       <div onClick={(e) => e.stopPropagation()}>
-        {!totalItems.length && !blankOnly && <Hint className="p-2">This world has no images, sounds, 3D Models or Avatars yet</Hint>}
+        {!totalItems.length && !blankOnly && <Hint className="p-2">{t(($) => $.editor.useWorldMediaEditor.noMediaYet)}</Hint>}
         <MediaGallery sections={sections} selectedId={selectedId} onSelect={onSelect} placeholders={placeholders} />
       </div>
     );
@@ -199,7 +202,7 @@ export function useWorldMediaEditor({ selectedId, onSelect, search, onGoTo, publ
           {extras?.children}
           <SearchField
             data-editor-find-skip
-            placeholder="Search media"
+            placeholder={t(($) => $.editor.useWorldMediaEditor.searchMedia)}
             value={search.term}
             onChange={search.setTerm}
             onClear={search.clear}

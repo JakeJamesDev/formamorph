@@ -1,5 +1,8 @@
 import { useId, type ReactNode } from 'react';
 import { Plus, TriangleAlert, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
+import { formatList } from '@/i18n/formatLocale';
 import { useGameData } from '@/contexts/GameDataContext';
 import { Button } from '@/components/ui/button';
 import { DESTRUCTIVE_ROW_ACTION_HOVER } from '@/components/EditorRow';
@@ -30,10 +33,42 @@ interface PlacementsSectionProps {
 /** Why a row's starting equip will start carried, in the author's words. */
 const gapText = (gap: StartingEquipGap, item: string, slotName: (slotId: string) => string): string => {
   switch (gap.kind) {
-    case 'noBody': return `Body is None. ${item} starts carried.`;
-    case 'noSlot': return `${gap.body.name || 'This Body'} has no ${gap.slotIds.map(slotName).join(' or ')} slot. ${item} starts carried.`;
+    case 'noBody': return i18n.t(($) => $.editor.placementsSection.gapNoBody, { item });
+    case 'noSlot': {
+      const slots = formatList(gap.slotIds.map(slotName), 'disjunction');
+      return gap.body.name
+        ? i18n.t(($) => $.editor.placementsSection.gapNoSlot, { body: gap.body.name, slots, item })
+        : i18n.t(($) => $.editor.placementsSection.gapNoSlotThisBody, { slots, item });
+    }
   }
 };
+
+/** A row control's accessible name. */
+type RowControl = 'item' | 'quantity' | 'hidden' | 'equipped' | 'slot' | 'delete';
+
+/** A row control's name after its item, and after its list's `owner` when the rows name one. */
+function rowControlLabel(control: RowControl, item: string, owner: string): string {
+  switch (control) {
+    case 'item': return owner
+      ? i18n.t(($) => $.editor.placementsSection.ownerItemControl, { owner })
+      : i18n.t(($) => $.editor.placementsSection.itemControl);
+    case 'quantity': return owner
+      ? i18n.t(($) => $.editor.placementsSection.ownerQuantity, { owner, item })
+      : i18n.t(($) => $.editor.placementsSection.quantity, { item });
+    case 'hidden': return owner
+      ? i18n.t(($) => $.editor.placementsSection.ownerHiddenControl, { owner, item })
+      : i18n.t(($) => $.editor.placementsSection.hiddenControl, { item });
+    case 'equipped': return owner
+      ? i18n.t(($) => $.editor.placementsSection.ownerEquippedControl, { owner, item })
+      : i18n.t(($) => $.editor.placementsSection.equippedControl, { item });
+    case 'slot': return owner
+      ? i18n.t(($) => $.editor.placementsSection.ownerSlot, { owner, item })
+      : i18n.t(($) => $.editor.placementsSection.slot, { item });
+    case 'delete': return owner
+      ? i18n.t(($) => $.editor.placementsSection.ownerDeleteRow, { owner, item })
+      : i18n.t(($) => $.editor.placementsSection.deleteRow, { item });
+  }
+}
 
 /** `p` with its starting slot set, or back to the first free one when `slotId` is absent. */
 const withSlot = (p: Placement, slotId: string | undefined): Placement => {
@@ -60,11 +95,13 @@ export function PlacementRows({ rows, onRowsChange, where, recipient, ariaPrefix
   ariaPrefix?: string;
   labelledBy?: string;
 }) {
+  const { t } = useTranslation(['editor', 'shared']);
   const { items: worldItems, itemGroups, placeholders, slots, bodies, entities } = useGameData();
   const items = itemsInTabOrder(itemGroups, worldItems);
   const itemOf = (itemId: string) => items.find((i) => i.id === itemId);
-  const name = (itemId: string) => labelPlaceholders(itemOf(itemId)?.name ?? '', placeholders) || 'Unnamed Item';
-  const aria = (p: Placement, part: string) => `${ariaPrefix}${name(p.source.itemId)} ${part}`;
+  const name = (itemId: string) => labelPlaceholders(itemOf(itemId)?.name ?? '', placeholders) || t(($) => $.editor.placementsSection.unnamedItem);
+  const owner = ariaPrefix.trim();
+  const aria = (p: Placement, control: RowControl) => rowControlLabel(control, name(p.source.itemId), owner);
   /** The rule a row can equip under: its item's, never at a location. */
   const ruleOf = (at: PlacementWhere, item: Item | undefined) => (at.kind !== 'location' ? item?.slotRule : undefined);
   const slotName = (slotId: string) => slots.find((slot) => slot.id === slotId)?.name ?? '';
@@ -96,7 +133,7 @@ export function PlacementRows({ rows, onRowsChange, where, recipient, ariaPrefix
                       ...withFlag(p, 'equipped', !!p.equipped && !!ruleOf(p.where, itemOf(itemId))), source: { kind: 'item', itemId },
                     })}
                   >
-                    <SelectTrigger className="min-w-0 flex-1" aria-label={`${ariaPrefix}Item`}>
+                    <SelectTrigger className="min-w-0 flex-1" aria-label={aria(p, 'item')}>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -105,7 +142,7 @@ export function PlacementRows({ rows, onRowsChange, where, recipient, ariaPrefix
                   </Select>
                   {recipient?.(p, (next) => update({ ...withFlag(p, 'equipped', !!p.equipped && !!ruleOf(next, item)), where: next }))}
                   <WorldInput
-                    aria-label={aria(p, 'Quantity')}
+                    aria-label={aria(p, 'quantity')}
                     type="number"
                     min={1}
                     className="w-20"
@@ -117,36 +154,36 @@ export function PlacementRows({ rows, onRowsChange, where, recipient, ariaPrefix
                   />
                   <Label className="flex items-center gap-1.5 font-normal">
                     <Checkbox
-                      aria-label={aria(p, 'Hidden')}
+                      aria-label={aria(p, 'hidden')}
                       checked={!!p.hidden}
                       onCheckedChange={(checked) => update(withFlag(p, 'hidden', checked === true))}
                     />
-                    Hidden
+                    {t(($) => $.editor.placementsSection.hidden)}
                   </Label>
                   {rule && (
                     <Label className="flex items-center gap-1.5 font-normal">
                       <Checkbox
-                        aria-label={aria(p, 'Equipped')}
+                        aria-label={aria(p, 'equipped')}
                         checked={!!p.equipped}
                         onCheckedChange={(checked) => update(withFlag(p, 'equipped', checked === true))}
                       />
-                      Equipped
+                      {t(($) => $.editor.placementsSection.equipped)}
                     </Label>
                   )}
                   {p.equipped && rule?.mode === 'either' && rule.slotIds.length >= 2 && (
                     <Select value={p.slotId && rule.slotIds.includes(p.slotId) ? p.slotId : FIRST_FREE} onValueChange={(slotId) => update(withSlot(p, slotId === FIRST_FREE ? undefined : slotId))}>
-                      <SelectTrigger className="w-40" aria-label={aria(p, 'Slot')}>
+                      <SelectTrigger className="w-40" aria-label={aria(p, 'slot')}>
                         {/* A named slot the Body lacks has no item, so the trigger names it and the warning explains. */}
-                        <SelectValue>{p.slotId && rule.slotIds.includes(p.slotId) ? slotName(p.slotId) || 'Unnamed Slot' : 'First Free Slot'}</SelectValue>
+                        <SelectValue>{p.slotId && rule.slotIds.includes(p.slotId) ? slotName(p.slotId) || t(($) => $.editor.placementsSection.unnamedSlot) : t(($) => $.editor.placementsSection.firstFreeSlot)}</SelectValue>
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={FIRST_FREE}>First Free Slot</SelectItem>
-                        {rule.slotIds.filter((id) => held.has(id)).map((id) => <SelectItem key={id} value={id}>{slotName(id) || 'Unnamed Slot'}</SelectItem>)}
+                        <SelectItem value={FIRST_FREE}>{t(($) => $.editor.placementsSection.firstFreeSlot)}</SelectItem>
+                        {rule.slotIds.filter((id) => held.has(id)).map((id) => <SelectItem key={id} value={id}>{slotName(id) || t(($) => $.editor.placementsSection.unnamedSlot)}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   )}
-                  <Tip tip="Delete">
-                    <Button variant="ghost" size="icon" className={DESTRUCTIVE_ROW_ACTION_HOVER} aria-label={`Delete ${ariaPrefix}${name(p.source.itemId)}`} onClick={() => remove(p.id)}>
+                  <Tip tip={t(($) => $.shared.buttons.delete)}>
+                    <Button variant="ghost" size="icon" className={DESTRUCTIVE_ROW_ACTION_HOVER} aria-label={aria(p, 'delete')} onClick={() => remove(p.id)}>
                       <X className="h-4 w-4" />
                     </Button>
                   </Tip>
@@ -163,7 +200,7 @@ export function PlacementRows({ rows, onRowsChange, where, recipient, ariaPrefix
         </ul>
       )}
       <Button variant="outline" size="sm" onClick={add} disabled={!items.length}>
-        <Plus className="mr-1 h-4 w-4" aria-hidden />Add Item
+        <Plus className="mr-1 h-4 w-4" aria-hidden />{t(($) => $.editor.placementsSection.addItem)}
       </Button>
     </>
   );
@@ -171,6 +208,7 @@ export function PlacementRows({ rows, onRowsChange, where, recipient, ariaPrefix
 
 /** The starting Item Instances placed at one place. */
 const PlacementsSection = ({ where, label, hint }: PlacementsSectionProps) => {
+  const { t } = useTranslation('editor');
   const { items, placements, setPlacements } = useGameData();
   const labelId = useId();
   const rows = placementsAt(placements, where);
@@ -185,10 +223,14 @@ const PlacementsSection = ({ where, label, hint }: PlacementsSectionProps) => {
   };
 
   return (
-    <div className="space-y-2" {...fieldFrame('placements')}>
+    <div
+      className="space-y-2"
+      // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
+      {...fieldFrame('placements')}
+    >
       <Label id={labelId}>{label}</Label>
       {items.length > 0 && hint && <Hint>{hint}</Hint>}
-      {items.length === 0 && <Hint>Add items on the Items tab first</Hint>}
+      {items.length === 0 && <Hint>{t(($) => $.editor.placementsSection.addItemsFirst)}</Hint>}
       <PlacementRows rows={rows} onRowsChange={onRowsChange} where={where} labelledBy={labelId} />
     </div>
   );

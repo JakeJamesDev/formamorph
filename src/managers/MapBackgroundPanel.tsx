@@ -1,4 +1,5 @@
 import { Trash2, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { ValueSlider } from '@/components/SettingsRows';
@@ -24,15 +25,18 @@ export function MapBackgroundPanel({ mode, overview, placeholders, opacity, onIm
   onRemove: () => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation(['editor', 'shared']);
   const percent = Math.round(opacity * 100);
   const replacing = mapImages(overview).length > 0;
   return (
     <div className="space-y-3 rounded-md border bg-card p-3 shadow-md" data-map-background-panel={mode}>
       <div className="flex items-center gap-1">
         <span className="min-w-0 flex-grow truncate text-label">
-          {mode === 'adjust' ? 'Adjust Background' : replacing ? 'Replace Background Image' : 'Set Background Image'}
+          {mode === 'adjust'
+            ? t(($) => $.editor.mapBackgroundPanel.adjustTitle)
+            : replacing ? t(($) => $.editor.mapBackgroundPanel.replaceTitle) : t(($) => $.editor.mapBackgroundPanel.setTitle)}
         </span>
-        <Tip tip={mode === 'adjust' ? 'Stop Adjusting' : 'Close'}>
+        <Tip tip={mode === 'adjust' ? t(($) => $.editor.mapBackgroundPanel.stopAdjusting) : t(($) => $.shared.buttons.close)}>
           <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={onClose}>
             <X className="h-5 w-5" />
           </Button>
@@ -50,10 +54,10 @@ export function MapBackgroundPanel({ mode, overview, placeholders, opacity, onIm
         : (
           <>
             <div className="space-y-1.5">
-              <Label htmlFor="map-background-opacity">Opacity</Label>
+              <Label htmlFor="map-background-opacity">{t(($) => $.editor.mapBackgroundPanel.opacity)}</Label>
               <ValueSlider
                 id="map-background-opacity"
-                ariaLabel="Opacity"
+                ariaLabel={t(($) => $.editor.mapBackgroundPanel.opacity)}
                 min={0}
                 max={100}
                 step={1}
@@ -64,7 +68,7 @@ export function MapBackgroundPanel({ mode, overview, placeholders, opacity, onIm
               />
             </div>
             <Button variant="outline" size="sm" onClick={onRemove}>
-              <Trash2 className="mr-1 h-4 w-4" />Remove Image
+              <Trash2 className="mr-1 h-4 w-4" />{t(($) => $.editor.mapBackgroundPanel.removeImage)}
             </Button>
           </>
         )}

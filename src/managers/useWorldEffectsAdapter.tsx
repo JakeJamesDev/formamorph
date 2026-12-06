@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import { Copy, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { Hint } from '@/components/ui/typography';
 import type { ListEditorAdapter } from '@/components/listEditorHooks';
 import { treeParentIds, type TreeCollapse } from '@/components/treeCollapse';
@@ -21,7 +23,8 @@ import { EffectsAddMenu } from './EffectsAddMenu';
 import { useStatOwners } from './ItemEffectsFields';
 
 const durationOf = (effect: Effect) =>
-  (effect.duration.kind === 'time' ? formatTimeLeft(effect.duration.hours) : effect.duration.kind === 'instant' ? 'Instant' : 'Until Removed');
+  (effect.duration.kind === 'time' ? formatTimeLeft(effect.duration.hours) : effect.duration.kind === 'instant'
+    ? i18n.t(($) => $.editor.useWorldEffectsAdapter.instant) : i18n.t(($) => $.editor.useWorldEffectsAdapter.untilRemoved));
 
 const durationMeta = (effect: Effect) => <span className="block truncate max-sm:max-w-20">{durationOf(effect)}</span>;
 
@@ -39,6 +42,7 @@ export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, on
   /** The search target the find bar just navigated to. */
   focusField?: FocusFieldHint | null;
 }): ListEditorAdapter {
+  const { t } = useTranslation(['editor', 'shared']);
   const {
     effects, effectGroups, setEffects, setEffectGroups, addEffectGroup, removeEffectGroup, removeEffect, placeholders, placementLetters, placeholderOwners,
   } = useGameData();
@@ -57,7 +61,7 @@ export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, on
   };
   const addGroup = (typed: string) => {
     const id = randomUUID();
-    addEffectGroup({ id, name: typed || 'New Group', parentId: null, order: effectRootCount(effectGroups, effects) });
+    addEffectGroup({ id, name: typed || i18n.t(($) => $.editor.useWorldEffectsAdapter.newGroupName), parentId: null, order: effectRootCount(effectGroups, effects) });
     onSelect(id);
   };
   const duplicate = (id: string) => {
@@ -89,8 +93,8 @@ export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, on
     }
     return (
       <div className="space-y-2">
-        <span className="font-medium">Effects</span>
-        <Hint>Select an Effect to edit it, or add one</Hint>
+        <span className="font-medium">{t(($) => $.editor.useWorldEffectsAdapter.effects)}</span>
+        <Hint>{t(($) => $.editor.useWorldEffectsAdapter.selectHint)}</Hint>
       </div>
     );
   };
@@ -106,8 +110,8 @@ export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, on
       name: leaf.name,
       meta: durationMeta(leaf),
       actions: [
-        { icon: <Copy className="h-4 w-4" />, title: 'Duplicate', onClick: () => duplicate(leaf.id) },
-        { icon: <X className="h-4 w-4" />, destructive: true, title: 'Delete', onClick: () => remove(leaf.id) },
+        { icon: <Copy className="h-4 w-4" />, title: t(($) => $.shared.buttons.duplicate), onClick: () => duplicate(leaf.id) },
+        { icon: <X className="h-4 w-4" />, destructive: true, title: t(($) => $.shared.buttons.delete), onClick: () => remove(leaf.id) },
       ],
     }] : [])),
     names: { placeholders, letters: placementLetters, owners: placeholderOwners },
@@ -116,7 +120,7 @@ export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, on
     // The tabbed Effect panel keeps its strip above a body that scrolls itself.
     fills: (id) => byId.has(id),
     add: {
-      label: 'Add to Effects',
+      label: t(($) => $.editor.useWorldEffectsAdapter.addMenu),
       menu: (
         <EffectsAddMenu
           onAddGroup={advanced ? addGroup : undefined}
@@ -125,9 +129,9 @@ export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, on
         />
       ),
     },
-    placeholder: 'Filter Effects',
+    placeholder: t(($) => $.editor.useWorldEffectsAdapter.filter),
     holds: (id) => byId.has(id) || groupById.has(id),
     isEmpty: effects.length === 0 && effectGroups.length === 0,
-    emptyHint: <Hint className="p-3">Add an Effect an item can apply</Hint>,
+    emptyHint: <Hint className="p-3">{t(($) => $.editor.useWorldEffectsAdapter.emptyHint)}</Hint>,
   };
 }

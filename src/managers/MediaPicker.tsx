@@ -5,6 +5,8 @@
  */
 import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { Contrast, Images, Layers, Music, Trash2, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SearchField } from '@/components/ui/search-field';
@@ -15,7 +17,7 @@ import { Meta } from '@/components/ui/typography';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useGameData } from '@/contexts/GameDataContext';
 import { labelPlaceholders } from '@/lib/placementLetters';
-import { MEDIA_KIND_WORDS, isMediaRef, mediaEntry, mediaNameFromFile, mediaNameKey, resolveMedia, urlFileName } from '@/lib/mediaList';
+import { isMediaRef, mediaEntry, mediaNameFromFile, mediaNameKey, resolveMedia, urlFileName } from '@/lib/mediaList';
 import { linkSingle } from '@/lib/mediaImages';
 import { renameMediaEntry } from '@/lib/mediaUnlink';
 import { useCodeRenameOffer } from '@/lib/useCodeRename';
@@ -57,6 +59,58 @@ function LayeredChoice({ entry, list }: { entry: LayeredMediaEntry; list: MediaL
   );
 }
 
+/** Choose's lines that name a file kind, one whole sentence per kind. */
+function fileKindLines(kind: MediaFileKind) {
+  switch (kind) {
+    case 'image': return {
+      get search() { return i18n.t(($) => $.editor.mediaPicker.fileKinds.image.search); },
+      get noneYet() { return i18n.t(($) => $.editor.mediaPicker.fileKinds.image.noneYet); },
+    };
+    case 'sound': return {
+      get search() { return i18n.t(($) => $.editor.mediaPicker.fileKinds.sound.search); },
+      get noneYet() { return i18n.t(($) => $.editor.mediaPicker.fileKinds.sound.noneYet); },
+    };
+    case 'mask': return {
+      get search() { return i18n.t(($) => $.editor.mediaPicker.fileKinds.mask.search); },
+      get noneYet() { return i18n.t(($) => $.editor.mediaPicker.fileKinds.mask.noneYet); },
+    };
+  }
+}
+
+/** The lines that name an entry's kind, one whole sentence per kind. */
+function entryKindLines(kind: MediaEntryKind) {
+  switch (kind) {
+    case 'image': return {
+      get nothingUses() { return i18n.t(($) => $.editor.mediaPicker.entryKinds.image.nothingUses); },
+      get nameField() { return i18n.t(($) => $.editor.mediaPicker.entryKinds.image.nameField); },
+      get removeTip() { return i18n.t(($) => $.editor.mediaPicker.entryKinds.image.removeTip); },
+      renameStep: (name: string) => i18n.t(($) => $.editor.mediaPicker.entryKinds.image.renameStep, { name }),
+      deleteStep: (name: string) => i18n.t(($) => $.editor.mediaPicker.entryKinds.image.deleteStep, { name }),
+    };
+    case 'sound': return {
+      get nothingUses() { return i18n.t(($) => $.editor.mediaPicker.entryKinds.sound.nothingUses); },
+      get nameField() { return i18n.t(($) => $.editor.mediaPicker.entryKinds.sound.nameField); },
+      get removeTip() { return i18n.t(($) => $.editor.mediaPicker.entryKinds.sound.removeTip); },
+      renameStep: (name: string) => i18n.t(($) => $.editor.mediaPicker.entryKinds.sound.renameStep, { name }),
+      deleteStep: (name: string) => i18n.t(($) => $.editor.mediaPicker.entryKinds.sound.deleteStep, { name }),
+    };
+    case 'layered': return {
+      get nothingUses() { return i18n.t(($) => $.editor.mediaPicker.entryKinds.layered.nothingUses); },
+      get nameField() { return i18n.t(($) => $.editor.mediaPicker.entryKinds.layered.nameField); },
+      get removeTip() { return i18n.t(($) => $.editor.mediaPicker.entryKinds.layered.removeTip); },
+      renameStep: (name: string) => i18n.t(($) => $.editor.mediaPicker.entryKinds.layered.renameStep, { name }),
+      deleteStep: (name: string) => i18n.t(($) => $.editor.mediaPicker.entryKinds.layered.deleteStep, { name }),
+    };
+    case 'mask': return {
+      get nothingUses() { return i18n.t(($) => $.editor.mediaPicker.entryKinds.mask.nothingUses); },
+      get nameField() { return i18n.t(($) => $.editor.mediaPicker.entryKinds.mask.nameField); },
+      get removeTip() { return i18n.t(($) => $.editor.mediaPicker.entryKinds.mask.removeTip); },
+      renameStep: (name: string) => i18n.t(($) => $.editor.mediaPicker.entryKinds.mask.renameStep, { name }),
+      deleteStep: (name: string) => i18n.t(($) => $.editor.mediaPicker.entryKinds.mask.deleteStep, { name }),
+    };
+  }
+}
+
 /** The icon each kind's Choose shows. */
 const CHOOSE_ICON = { image: Images, sound: Music, mask: Contrast } as const;
 
@@ -76,6 +130,7 @@ export function MediaChooseButton({ list, linkedIds, onPick, onPickLayered, kind
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
+  const { t } = useTranslation('editor');
   const [ownOpen, setOwnOpen] = useState(false);
   const open = openProp ?? ownOpen;
   const setOpen = (next: boolean) => { setOwnOpen(next); onOpenChange?.(next); };
@@ -83,7 +138,7 @@ export function MediaChooseButton({ list, linkedIds, onPick, onPickLayered, kind
   useEffect(() => { if (!open) setQuery(''); }, [open]);
   const withLayered = kind === 'image' && !!onPickLayered;
   const entries = useMemo(() => choosable(list, kind, withLayered), [list, kind, withLayered]);
-  const words = MEDIA_KIND_WORDS[kind];
+  const words = fileKindLines(kind);
   const Icon = CHOOSE_ICON[kind];
   const pictures = kind !== 'sound';
   const key = mediaNameKey(query);
@@ -95,7 +150,7 @@ export function MediaChooseButton({ list, linkedIds, onPick, onPickLayered, kind
         : (
           <PopoverTrigger asChild pressOpen>
             <Button type="button" variant="outline" disabled={disabled}>
-              <Icon className="mr-2 h-4 w-4" />Choose
+              <Icon className="mr-2 h-4 w-4" />{t(($) => $.editor.mediaPicker.choose)}
             </Button>
           </PopoverTrigger>
         )}
@@ -104,8 +159,8 @@ export function MediaChooseButton({ list, linkedIds, onPick, onPickLayered, kind
         <SearchField
           value={query}
           onChange={setQuery}
-          placeholder={`Search ${words.many}`}
-          aria-label={`Search ${words.many}`}
+          placeholder={words.search}
+          aria-label={words.search}
           autoFocus
         />
         <ScrollArea className="max-h-80">
@@ -120,7 +175,7 @@ export function MediaChooseButton({ list, linkedIds, onPick, onPickLayered, kind
                     if (entry.kind === 'layered') { if (onPickLayered) onPickLayered(entry); } else onPick(entry);
                     setOpen(false);
                   }}
-                  aria-label={here ? `${entry.name}, already used here` : entry.name}
+                  aria-label={here ? t(($) => $.editor.mediaPicker.alreadyUsedHere, { name: entry.name }) : entry.name}
                   data-media-entry={entry.id}
                   className={cn(
                     'rounded-md p-1 text-left hover:bg-muted',
@@ -139,7 +194,7 @@ export function MediaChooseButton({ list, linkedIds, onPick, onPickLayered, kind
             })}
             {!shown.length && (
               <Meta className="col-span-full py-4 text-center">
-                {entries.length ? 'No matches' : `No ${words.many.toLowerCase()} yet`}
+                {entries.length ? t(($) => $.editor.mediaPicker.noMatches) : words.noneYet}
               </Meta>
             )}
           </div>
@@ -161,29 +216,30 @@ export function DeleteMediaConfirm({ open, name, kind = 'image', uses, parts = [
   onConfirm: () => void;
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation(['editor', 'shared']);
   const usesBlock = uses.length ? (
     <>
-      <span className="block">This takes it out of:</span>
+      <span className="block">{t(($) => $.editor.mediaPicker.takesItOutOf)}</span>
       <ul className="mt-1 list-disc pl-5" data-media-uses="">
         {uses.map((use) => <li key={use}>{use}</li>)}
       </ul>
     </>
-  ) : <span className="block">Nothing uses this {MEDIA_KIND_WORDS[kind].one.toLowerCase()}.</span>;
+  ) : <span className="block">{entryKindLines(kind).nothingUses}</span>;
   return (
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={`Delete ${name || 'Unnamed'} From World?`}
+      title={name ? t(($) => $.editor.mediaPicker.deleteTitle, { name }) : t(($) => $.editor.mediaPicker.deleteTitleUnnamed)}
       description={parts.length ? (
         <>
           {usesBlock}
-          <span className="mt-2 block">It also deletes these images, which only it uses:</span>
+          <span className="mt-2 block">{t(($) => $.editor.mediaPicker.alsoDeletesParts)}</span>
           <ul className="mt-1 list-disc pl-5" data-media-parts="">
             {parts.map((part, i) => <li key={`${i}-${part}`}>{part}</li>)}
           </ul>
         </>
       ) : usesBlock}
-      confirmLabel="Delete"
+      confirmLabel={t(($) => $.shared.buttons.delete)}
       destructive
       surface="deleteMediaEntry"
       onConfirm={onConfirm}
@@ -202,9 +258,9 @@ export function useMediaEntryActions() {
     if (!list?.[id] || !name.trim() || name.trim() === list[id].name) return;
     // The name the list keeps, made unique, is the one scripts follow.
     const kept = renameMediaEntry(list, id, name)?.[id]?.name ?? name.trim();
-    void step(`Rename ${MEDIA_KIND_WORDS[list[id].kind].one}: ${name.trim()}`, () => renameMedia({ mediaId: id, name }));
+    void step(entryKindLines(list[id].kind).renameStep(name.trim()), () => renameMedia({ mediaId: id, name }));
     // No script reads a Mask by name.
-    if (list[id].kind !== 'mask') offerCodeRename({ root: 'media', oldName: list[id].name, newName: kept, otherNames: [], noun: list[id].kind === 'layered' ? 'Layered Image' : list[id].kind });
+    if (list[id].kind !== 'mask') offerCodeRename({ root: 'media', oldName: list[id].name, newName: kept, otherNames: [], noun: list[id].kind === 'layered' ? 'layeredImage' : list[id].kind });
   };
   const world = { worldOverview, entities, locations, items, bodies, dictionaries };
   const uses = deleting
@@ -222,11 +278,11 @@ export function useMediaEntryActions() {
       name={(deleting && list?.[deleting]?.name) || ''}
       kind={(deleting && list?.[deleting]?.kind) || 'image'}
       uses={uses}
-      parts={parts.map((part) => list?.[part]?.name || 'Unnamed')}
+      parts={parts.map((part) => list?.[part]?.name || i18n.t(($) => $.editor.mediaPicker.unnamed))}
       onConfirm={() => {
         const id = deleting;
         setDeleting(null);
-        if (id) void step(`Delete ${MEDIA_KIND_WORDS[list?.[id]?.kind ?? 'image'].one}: ${list?.[id]?.name ?? ''}`, () => {
+        if (id) void step(entryKindLines(list?.[id]?.kind ?? 'image').deleteStep(list?.[id]?.name ?? ''), () => {
           for (const each of [id, ...parts]) removeMedia(each);
         });
       }}
@@ -242,6 +298,7 @@ export function MediaNameField({ entry, rename, className }: {
   rename: (id: string, name: string) => void;
   className?: string;
 }) {
+  useTranslation('editor');
   const [draft, setDraft] = useState(entry.name);
   useEffect(() => { setDraft(entry.name); }, [entry.name]);
   const commit = () => {
@@ -258,7 +315,7 @@ export function MediaNameField({ entry, rename, className }: {
         if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); }
         if (e.key === 'Escape') setDraft(entry.name);
       }}
-      aria-label={`${MEDIA_KIND_WORDS[entry.kind].one} Name`}
+      aria-label={entryKindLines(entry.kind).nameField}
       className={className}
     />
   );
@@ -269,20 +326,21 @@ export function MediaNameField({ entry, rename, className }: {
  * show disabled, so a gallery's row keeps its place as the author steps between filled and empty slots.
  */
 export function MediaEntryBar({ entry, onUnlink }: { entry?: MediaEntry; onUnlink: () => void }) {
+  const { t } = useTranslation('editor');
   const { rename, askDelete, confirm } = useMediaEntryActions();
   return (
     <div className="flex items-center gap-1" data-media-entry-bar={entry?.id ?? ''}>
       {confirm}
       {entry
         ? <MediaNameField entry={entry} rename={rename} className="h-8 flex-1" />
-        : <Input disabled placeholder="Empty Slot" aria-label="Image Name" className="h-8 flex-1" />}
-      <Tip tip={entry ? `Removes the ${MEDIA_KIND_WORDS[entry.kind].one.toLowerCase()} here and keeps it in the world` : 'Remove From Slot'}>
-        <Button type="button" variant="ghost" size="icon" aria-label="Remove From Slot" disabled={!entry} onClick={onUnlink}>
+        : <Input disabled placeholder={t(($) => $.editor.mediaPicker.emptySlot)} aria-label={entryKindLines('image').nameField} className="h-8 flex-1" />}
+      <Tip tip={entry ? entryKindLines(entry.kind).removeTip : t(($) => $.editor.mediaPicker.removeFromSlot)}>
+        <Button type="button" variant="ghost" size="icon" aria-label={t(($) => $.editor.mediaPicker.removeFromSlot)} disabled={!entry} onClick={onUnlink}>
           <X className="h-4 w-4" />
         </Button>
       </Tip>
-      <Tip tip="Delete From World">
-        <Button type="button" variant="ghost" size="icon" aria-label="Delete From World" disabled={!entry} onClick={() => entry && askDelete(entry.id)}>
+      <Tip tip={t(($) => $.editor.mediaPicker.deleteFromWorld)}>
+        <Button type="button" variant="ghost" size="icon" aria-label={t(($) => $.editor.mediaPicker.deleteFromWorld)} disabled={!entry} onClick={() => entry && askDelete(entry.id)}>
           <Trash2 className="h-4 w-4 text-destructive" />
         </Button>
       </Tip>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ChevronRight, Plus } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 import { DrillSlide, type SlideFrom } from '@/components/DrillSlide';
 import { useListAdd } from '@/components/listToolbarHooks';
 import { MENU_ROW } from '@/components/menuRow';
@@ -24,6 +25,7 @@ export function OpeningsAddMenu({ locations, entityChoices, onPickLocation, onPi
   onPickLocation: (location: GameLocation) => void;
   onPickEntity: (entityId: string) => void;
 }) {
+  const { t } = useTranslation('editor');
   const { add } = useListAdd();
   const [drill, setDrill] = useState<Drill | null>(null);
   // The drill-in last left, whose row takes focus back.
@@ -42,9 +44,9 @@ export function OpeningsAddMenu({ locations, entityChoices, onPickLocation, onPi
       <DrillSlide key="entity" from={from}>
         <OwnerList
           choices={entityChoices}
-          label="Entities"
+          label={t(($) => $.editor.openingsAddMenu.entities)}
           onPick={(id) => add(() => onPickEntity(id))}
-          back={{ label: 'Entity', onBack: () => go(null) }}
+          back={{ label: t(($) => $.editor.openingsAddMenu.entity), onBack: () => go(null) }}
         />
       </DrillSlide>
     );
@@ -58,8 +60,8 @@ export function OpeningsAddMenu({ locations, entityChoices, onPickLocation, onPi
   }
   return (
     <DrillSlide key="" from={from}>
-      {drillRow('location', LocationIcon, 'Location', locations.any)}
-      {drillRow('entity', EntityIcon, 'Entity', entityChoices.length > 0)}
+      {drillRow('location', LocationIcon, t(($) => $.editor.openingsAddMenu.location), locations.any)}
+      {drillRow('entity', EntityIcon, t(($) => $.editor.openingsAddMenu.entity), entityChoices.length > 0)}
     </DrillSlide>
   );
 }
@@ -74,6 +76,7 @@ function LocationLevels({ picker, onPick, onBack }: {
   /** Returns to the menu from the top level. */
   onBack: () => void;
 }) {
+  const { t } = useTranslation('editor');
   const { placeholders } = useGameData();
   const [path, setPath] = useState<GameLocation[]>([]);
   const [from, setFrom] = useState<SlideFrom>(null);
@@ -81,19 +84,21 @@ function LocationLevels({ picker, onPick, onBack }: {
   const here = path.at(-1) ?? null;
   const name = (location: GameLocation) => (location.name
     ? <PlaceholderText text={location.name} placeholders={placeholders} />
-    : 'Unnamed Location');
+    : t(($) => $.editor.openingsAddMenu.unnamedLocation));
   return (
     <MenuLevel
       levelKey={here?.id ?? ''}
       from={from}
-      back={{ label: here ? name(here) : 'Location', onBack: () => (here ? go(path.slice(0, -1), 'left') : onBack()) }}
-      label="Locations"
+      back={{ label: here ? name(here) : t(($) => $.editor.openingsAddMenu.location), onBack: () => (here ? go(path.slice(0, -1), 'left') : onBack()) }}
+      label={t(($) => $.editor.openingsAddMenu.locations)}
     >
       {here && picker.pickable(here.id) && (
         <>
           <button type="button" className={MENU_ROW} onClick={() => onPick(here)}>
             <Plus className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-            <span className={MENU_ROW_NAME}>Add to {name(here)}</span>
+            <span className={MENU_ROW_NAME}>
+              <Trans t={t} i18nKey={($) => $.editor.openingsAddMenu.addTo} components={{ place: <>{name(here)}</> }} />
+            </span>
           </button>
           <div role="separator" className="-mx-1 my-1 h-px bg-border" />
         </>
@@ -103,6 +108,7 @@ function LocationLevels({ picker, onPick, onBack }: {
           key={location.id}
           type="button"
           className={MENU_ROW}
+          // eslint-disable-next-line no-restricted-syntax -- a slide direction, not text
           onClick={() => (drills ? go([...path, location], 'right') : onPick(location))}
         >
           <LocationIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />

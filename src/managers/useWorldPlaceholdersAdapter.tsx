@@ -1,4 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { FilePlus, FolderPlus } from 'lucide-react';
 import { BlueprintIcon } from '@/lib/elementIcons';
 import type { ListEditorAdapter } from '@/components/listEditorHooks';
@@ -32,6 +34,7 @@ export function useWorldPlaceholdersAdapter({ selectedId, onSelect, collapse, on
   tab: PlaceholderPanelTab;
   onTabChange: (tab: PlaceholderPanelTab) => void;
 }): { adapter: ListEditorAdapter; ownerId?: string; dialog: ReactNode } {
+  const { t } = useTranslation('editor');
   const { placementLetters, placeholderOwners, placeholderGroups, addPlaceholder, addPlaceholderGroup } = useGameData();
   const { placeholders, lists } = usePlaceholderStore();
   const { advanced } = useEditorMode();
@@ -43,7 +46,7 @@ export function useWorldPlaceholdersAdapter({ selectedId, onSelect, collapse, on
   const parents = useMemo(() => [...new Set(nodes.flatMap((n) => (n.parentId === null ? [] : [n.parentId])))], [nodes]);
 
   const handleAddPlaceholder = (typed: string) => {
-    const p = newPlaceholder(typed || 'New Placeholder');
+    const p = newPlaceholder(typed || i18n.t(($) => $.editor.editorFindBar.newPlaceholderName));
     addPlaceholder(p);
     onSelect(p.id);
   };
@@ -51,13 +54,13 @@ export function useWorldPlaceholdersAdapter({ selectedId, onSelect, collapse, on
   const rootCount = () => placeholderGroups.filter((g) => g.parentId === null).length;
   const handleAddGroup = (typed: string) => {
     const id = randomUUID();
-    addPlaceholderGroup({ id, name: typed || 'New Group', parentId: null, order: rootCount() });
+    addPlaceholderGroup({ id, name: typed || i18n.t(($) => $.editor.useWorldPlaceholdersAdapter.newGroupName), parentId: null, order: rootCount() });
     onSelect(id);
   };
   // The world holds at most one placeholder Blueprints group, so its add hides once it exists.
   const handleAddBlueprints = () => {
     const id = randomUUID();
-    addPlaceholderGroup({ id, name: 'Blueprints', parentId: null, order: rootCount(), system: 'blueprints' });
+    addPlaceholderGroup({ id, name: i18n.t(($) => $.editor.useWorldPlaceholdersAdapter.blueprintsGroupName), parentId: null, order: rootCount(), system: 'blueprints' });
     onSelect(id);
   };
 
@@ -72,18 +75,18 @@ export function useWorldPlaceholdersAdapter({ selectedId, onSelect, collapse, on
     // The tabbed panel keeps its strip above a body that scrolls itself.
     fills: (id) => id === selectedId && fills,
     add: advanced ? {
-      label: 'Add to Placeholders',
+      label: t(($) => $.editor.useWorldPlaceholdersAdapter.addToPlaceholders),
       menu: (
         <>
-          <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label="Add Group" onAdd={handleAddGroup} />
-          <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label="Add Placeholder" onAdd={handleAddPlaceholder} />
+          <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldPlaceholdersAdapter.addGroup)} onAdd={handleAddGroup} />
+          <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldPlaceholdersAdapter.addPlaceholder)} onAdd={handleAddPlaceholder} />
           {!blueprintsPlaceholderGroup(placeholderGroups) && (
-            <ListMenuRow icon={<BlueprintIcon className="h-4 w-4" />} label="Add Blueprints Group" onAdd={handleAddBlueprints} />
+            <ListMenuRow icon={<BlueprintIcon className="h-4 w-4" />} label={t(($) => $.editor.useWorldPlaceholdersAdapter.addBlueprintsGroup)} onAdd={handleAddBlueprints} />
           )}
         </>
       ),
-    } : { label: 'Add to Placeholders', onAdd: handleAddPlaceholder },
-    placeholder: 'Filter Placeholders',
+    } : { label: t(($) => $.editor.useWorldPlaceholdersAdapter.addToPlaceholders), onAdd: handleAddPlaceholder },
+    placeholder: t(($) => $.editor.useWorldPlaceholdersAdapter.filterPlaceholders),
     // What the detail router resolves: a drawn row or folder, an owner, or a bare placeholder id.
     holds: (id) => {
       if (nodeIds.has(id) || placeholders.some((p) => p.id === id)) return true;

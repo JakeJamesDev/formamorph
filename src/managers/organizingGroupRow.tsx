@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import type { TreeRowSpec } from './SortableTree';
 
 /** How many rows sit directly in each group, from every row's parent id. */
@@ -11,7 +12,10 @@ export function childCounts(parentIds: Iterable<string | null | undefined>): Rea
  *  authored fields that play or the AI reads keeps the plain group row. */
 export const organizingGroupRow = (count: number) => ({
   lead: 'chevron',
-  collapseLabels: ['Expand group', 'Collapse group'],
+  collapseLabels: [
+    i18n.t(($) => $.editor.organizingGroupRow.expandGroup),
+    i18n.t(($) => $.editor.organizingGroupRow.collapseGroup),
+  ],
   heading: 'folder',
   meta: count || undefined,
 }) satisfies Partial<TreeRowSpec>;

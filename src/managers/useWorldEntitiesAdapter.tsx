@@ -1,6 +1,8 @@
 import { useMemo, type ReactNode } from 'react';
 import { arrayMove } from '@dnd-kit/sortable';
 import { Copy, FilePlus, FolderPlus, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { ContentLinkIcon } from '@/components/ContentLinkStatus';
 import type { ListEditorAdapter, ListEditorRow } from '@/components/listEditorHooks';
 import { ListMenuRow } from '@/components/ListToolbar';
@@ -49,6 +51,7 @@ export function useWorldEntitiesAdapter({
   /** Library ids linked this session and not yet saved, for the row markers. */
   pendingLinks: readonly string[];
 }): { adapter: ListEditorAdapter; dialog: ReactNode } {
+  const { t } = useTranslation(['editor', 'shared']);
   const {
     entities, entityGroups, placeholders, placementLetters, placeholderOwners, addEntity, addEntityGroup, removeEntityGroup,
     setEntities, setEntityGroups,
@@ -69,7 +72,7 @@ export function useWorldEntitiesAdapter({
   };
   const handleAddGroup = (typed: string) => {
     const id = randomUUID();
-    addEntityGroup({ id, name: typed || 'New Group', parentId: null, order: rootCount() });
+    addEntityGroup({ id, name: typed || i18n.t(($) => $.editor.useWorldEntitiesAdapter.newGroupName), parentId: null, order: rootCount() });
     onSelect(id);
   };
   // A copy needs fresh ids for what it owns, which the node duplicate gives it.
@@ -86,8 +89,8 @@ export function useWorldEntitiesAdapter({
     icon: <ContentLinkIcon link={e.link} pending={pendingLinks} />,
     sortable: true,
     actions: [
-      { icon: <Copy className="h-4 w-4" />, title: 'Duplicate', onClick: () => duplicate(e.id) },
-      { icon: <X className="h-4 w-4" />, destructive: true, title: 'Delete', onClick: () => { askRemoveEntity(e.id); onSelect(null); } },
+      { icon: <Copy className="h-4 w-4" />, title: t(($) => $.shared.buttons.duplicate), onClick: () => duplicate(e.id) },
+      { icon: <X className="h-4 w-4" />, destructive: true, title: t(($) => $.shared.buttons.delete), onClick: () => { askRemoveEntity(e.id); onSelect(null); } },
     ],
   }));
 
@@ -147,16 +150,16 @@ export function useWorldEntitiesAdapter({
     fills: (id) => !!shown(id).entity,
     onReorder,
     add: {
-      label: 'Add to Entities',
+      label: t(($) => $.editor.useWorldEntitiesAdapter.addMenu),
       menu: (
         <>
-          {advanced && <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label="Add Group" onAdd={handleAddGroup} />}
-          <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label="Add Entity" onAdd={handleAddEntity} />
+          {advanced && <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldEntitiesAdapter.addGroup)} onAdd={handleAddGroup} />}
+          <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldEntitiesAdapter.addEntity)} onAdd={handleAddEntity} />
           <LibraryAddRows noun="Entity" routes={library} />
         </>
       ),
     },
-    placeholder: 'Filter Entities',
+    placeholder: t(($) => $.editor.useWorldEntitiesAdapter.filter),
     holds: (id) => { const { group, entity } = shown(id); return !!(group ?? entity); },
     // The tree draws its own empty hint.
     isEmpty: false,

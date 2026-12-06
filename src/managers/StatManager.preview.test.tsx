@@ -7,7 +7,7 @@ import { EditorModeContext } from '@/lib/editorMode';
 import { DetailFooter, DetailFooterScope } from '@/components/ui/detail-footer';
 import { blendColor } from '@/lib/oklab';
 import type { VRMCapabilities } from '@/views/VRMViewer';
-import StatManager, { FLAT_RANGE_PREVIEW_HINT } from './StatManager';
+import StatManager from './StatManager';
 
 const CAPS: VRMCapabilities = {
   headMorphs: ['Ear Shape'],
@@ -137,11 +137,11 @@ describe('the Preview button on a stat whose Max is not above its Min', () => {
     );
     // The row's Avatar resolves first, so only the range keeps the Preview closed.
     await waitFor(() => expect(previewButton()).toBeEnabled());
-    expect(screen.queryByText(FLAT_RANGE_PREVIEW_HINT)).toBeNull();
+    expect(screen.queryByText('Set a Max above Min to preview')).toBeNull();
     world.stats = [{ ...growth, max: 0 }, bulk];
     act(() => world.rerender());
 
-    expect(await screen.findByText(FLAT_RANGE_PREVIEW_HINT)).toBeInTheDocument();
+    expect(await screen.findByText('Set a Max above Min to preview')).toBeInTheDocument();
     expect(previewButton()).toBeDisabled();
   });
 });

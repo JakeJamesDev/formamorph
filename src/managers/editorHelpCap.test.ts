@@ -31,7 +31,7 @@ const EXEMPTIONS: HelpExemption[] = [
   { file: 'src/managers/LayeredImageEditor.tsx', source: '{layerNames(rig.entry)}', reason: "status: the image's Layer names" },
   {
     file: 'src/managers/PlaceholderDetail.tsx',
-    source: 'This copy&apos;s blueprint isn&apos;t in this card, so its values can&apos;t be shown. Add the entity to a world that has the blueprint to edit the copy.',
+    source: '{t(($) => $.editor.placeholderDetail.missingBlueprint)}',
     reason: "status: why the copy's values don't show, and the way to edit them",
   },
   { file: 'src/managers/useWorldOpeningsEditor.tsx', source: '<MapPinOff className="h-3.5 w-3.5 shrink-0" aria-hidden />{noStart}', reason: 'warning: the owner has no Starting Location' },

@@ -1,4 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { FilePlus, FolderPlus } from 'lucide-react';
 import type { ListEditorAdapter } from '@/components/listEditorHooks';
 import { ListMenuRow } from '@/components/ListToolbar';
@@ -38,8 +40,10 @@ import WorldStatTree from './WorldStatTree';
 /** What removing the Blueprints stat group does to the links and the stats it holds. */
 function blueprintsLine({ detached, movedUp }: StatBlueprintsRemoval): string {
   return [
-    detached ? `${detached === 1 ? "Its link becomes that entity's own stat" : `Its ${detached} links become each entity's own stat`}, and this deletes the linked originals.` : '',
-    movedUp ? `${detached ? 'The other stats move' : 'Its stats move'} to the top level, where they become global stats.` : '',
+    detached === 1 ? i18n.t(($) => $.editor.useWorldStatsAdapter.detachedOne)
+      : detached ? i18n.t(($) => $.editor.useWorldStatsAdapter.detachedMany, { count: detached }) : '',
+    !movedUp ? '' : detached ? i18n.t(($) => $.editor.useWorldStatsAdapter.otherStatsMoveUp)
+      : i18n.t(($) => $.editor.useWorldStatsAdapter.statsMoveUp),
   ].filter(Boolean).join(' ');
 }
 
@@ -65,6 +69,7 @@ export function useWorldStatsAdapter({ selectedId, onSelect, collapse, navigate,
     stats, statGroups, entities, currencies, placeholders, placementLetters, placeholderOwners, addStat, addStatGroup, updateStatGroup, removeStat,
     removeStatGroup, setStats, setStatGroups, editEntity,
   } = useGameData();
+  const { t } = useTranslation('editor');
   const { advanced } = useEditorMode();
   const [pending, setPending] = useState<Pending | null>(null);
   const world = useMemo(() => ({ stats, statGroups }), [stats, statGroups]);
@@ -85,7 +90,7 @@ export function useWorldStatsAdapter({ selectedId, onSelect, collapse, navigate,
   // The world holds at most one Blueprints group, so its add hides once it exists.
   const handleAddBlueprints = () => {
     const id = randomUUID();
-    addStatGroup({ ...newStatGroup(id, statRootCount(statGroups, stats), 'Blueprints'), system: 'blueprints' });
+    addStatGroup({ ...newStatGroup(id, statRootCount(statGroups, stats), i18n.t(($) => $.editor.useWorldStatsAdapter.blueprintsName)), system: 'blueprints' });
     onSelect(id);
   };
   // The copy lands right after its original; a group brings its stats and subgroups.
@@ -144,17 +149,17 @@ export function useWorldStatsAdapter({ selectedId, onSelect, collapse, navigate,
     },
     onWriteGroup: updateStatGroup,
     add: advanced ? {
-      label: 'Add to Stats',
+      label: t(($) => $.editor.useWorldStatsAdapter.addToStats),
       menu: (
         <>
-          <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label="Add Group" onAdd={handleAddGroup} />
-          <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label="Add Stat" onAdd={handleAdd} />
+          <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldStatsAdapter.addGroup)} onAdd={handleAddGroup} />
+          <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldStatsAdapter.addStat)} onAdd={handleAdd} />
           {!blueprintsGroup(statGroups)
-            && <ListMenuRow icon={<BlueprintIcon className="h-4 w-4" />} label="Add Blueprints Group" onAdd={handleAddBlueprints} />}
+            && <ListMenuRow icon={<BlueprintIcon className="h-4 w-4" />} label={t(($) => $.editor.useWorldStatsAdapter.addBlueprintsGroup)} onAdd={handleAddBlueprints} />}
         </>
       ),
-    } : { label: 'Add to Stats', onAdd: handleAdd },
-    placeholder: 'Filter Stats',
+    } : { label: t(($) => $.editor.useWorldStatsAdapter.addToStats), onAdd: handleAdd },
+    placeholder: t(($) => $.editor.useWorldStatsAdapter.filterStats),
     emptyHint,
     search,
     tab,
@@ -230,7 +235,9 @@ export function useWorldStatsAdapter({ selectedId, onSelect, collapse, navigate,
     <ConfirmDialog
       open={!!pending}
       onOpenChange={(open) => { if (!open) setPending(null); }}
-      title={pending?.isGroup ? `Remove ${name}?` : `Delete ${name}?`}
+      title={pending?.isGroup
+        ? t(($) => $.editor.useWorldStatsAdapter.removeNamed, { name })
+        : t(($) => $.editor.useWorldStatsAdapter.deleteNamed, { name })}
       description={pending?.description ?? ''}
       onConfirm={() => {
         if (pending) {

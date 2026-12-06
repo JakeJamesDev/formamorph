@@ -59,4 +59,5 @@ export const screenSize = (view: MaskView, size: number, boxWidth: number, maskW
   (size / maskWidth) * boxWidth * view.zoom;
 
 /** The CSS transform that draws the picture at `view`, with its origin at the top left. */
+// eslint-disable-next-line i18next/no-literal-string -- CSS transform value, not text
 export const viewTransform = ({ zoom, x, y }: MaskView) => `translate(${x * 100}%, ${y * 100}%) scale(${zoom})`;

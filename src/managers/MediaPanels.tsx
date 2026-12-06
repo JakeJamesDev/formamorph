@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { mediaParentSpec } from '@/lib/mediaParents';
@@ -38,15 +39,19 @@ export function GoToButton({ parent, placeholders, onGoTo }: {
   placeholders: readonly Placeholder[];
   onGoTo: (parent: MediaParent) => void;
 }) {
+  const { t } = useTranslation('editor');
   return (
     <Button variant="ghost" size="sm" onClick={() => onGoTo(parent)}>
-      {mediaParentSpec(parent.kind).goToLabel ?? <>Go to{' '}<PlaceholderText text={parent.name} placeholders={placeholders} /></>}
+      {mediaParentSpec(parent.kind).goToLabel ?? (
+        <Trans t={t} i18nKey={($) => $.editor.mediaPanels.goTo} components={{ name: <PlaceholderText text={parent.name} placeholders={placeholders} /> }} />
+      )}
     </Button>
   );
 }
 
 /** An item's size, an image's budget, and the over-budget badge, after whatever leads the line. */
 export function MediaFacts({ item, className, children }: { item: MediaItem; className?: string; children?: ReactNode }) {
+  const { t } = useTranslation('editor');
   return (
     <div className={cn('flex flex-wrap items-center gap-2 text-meta text-muted-foreground', className)}>
       {children}
@@ -54,13 +59,13 @@ export function MediaFacts({ item, className, children }: { item: MediaItem; cla
         <>
           <span>{MEDIA_KIND_LABELS.layered.one}</span>
           <span aria-hidden>·</span>
-          <span>{item.layerCount} {item.layerCount === 1 ? 'Layer' : 'Layers'}</span>
+          <span>{t(($) => $.editor.mediaPanels.layerCount, { count: item.layerCount })}</span>
           <span aria-hidden>·</span>
         </>
       )}
       <MediaSize item={item} />
-      {item.budget && !item.linked && <span>· Up to {item.budget.maxDim} px on the long edge, {formatMediaBytes(item.budget.maxBytes)}</span>}
-      {item.overBudget && <Badge variant="outline" className="border-warning text-warning">Over Budget</Badge>}
+      {item.budget && !item.linked && <span>{t(($) => $.editor.mediaPanels.budget, { maxDim: item.budget.maxDim, size: formatMediaBytes(item.budget.maxBytes) })}</span>}
+      {item.overBudget && <Badge variant="outline" className="border-warning text-warning">{t(($) => $.editor.mediaPanels.overBudget)}</Badge>}
     </div>
   );
 }
@@ -68,9 +73,10 @@ export function MediaFacts({ item, className, children }: { item: MediaItem; cla
 /** An Avatar in the viewer. The bytes are held only while the panel shows it. */
 function AvatarPreview({ value }: { value: string }) {
   const load = useMemo(() => async () => ({ blob: await (await fetch(value)).blob() }), [value]);
+  const { t } = useTranslation('editor');
   const { url, failed } = useHeldModelBlob(load);
-  if (failed) return <Hint className="m-auto">This Avatar couldn&apos;t be loaded</Hint>;
-  return url ? <VRMViewer key={url} modelUrl={url} /> : <Hint className="m-auto">Loading Avatar…</Hint>;
+  if (failed) return <Hint className="m-auto">{t(($) => $.editor.mediaPanels.avatarLoadFailed)}</Hint>;
+  return url ? <VRMViewer key={url} modelUrl={url} /> : <Hint className="m-auto">{t(($) => $.editor.mediaPanels.loadingAvatar)}</Hint>;
 }
 
 /** A large preview by kind. */
@@ -98,6 +104,7 @@ function AvatarPanel({ item, placeholders, onGoTo }: {
   placeholders: readonly Placeholder[];
   onGoTo: (parent: MediaParent) => void;
 }) {
+  const { t } = useTranslation(['editor', 'shared']);
   const id = item.key.slice('avatar:'.length);
   const { rename, replace } = useAvatarStore();
   const { ask, confirm } = useAvatarDelete();
@@ -116,10 +123,10 @@ function AvatarPanel({ item, placeholders, onGoTo }: {
         placeholders={placeholders}
         onReplace={(media) => void trackWork(replace(id, media))}
         onRemove={() => ask(id)}
-        removeLabel="Delete"
+        removeLabel={t(($) => $.shared.buttons.delete)}
       />
       <div className="space-y-1.5">
-        <Label>Used By</Label>
+        <Label>{t(($) => $.editor.mediaPanels.usedBy)}</Label>
         {item.users?.length
           ? (
             <div className="flex flex-wrap gap-1.5">
@@ -130,7 +137,7 @@ function AvatarPanel({ item, placeholders, onGoTo }: {
               ))}
             </div>
           )
-          : <Hint>No entity uses this Avatar</Hint>}
+          : <Hint>{t(($) => $.editor.mediaPanels.noEntityUsesAvatar)}</Hint>}
       </div>
       {confirm}
     </div>
@@ -143,6 +150,7 @@ export function MediaItemPanel({ item, placeholders, onGoTo }: {
   placeholders: readonly Placeholder[];
   onGoTo: (parent: MediaParent) => void;
 }) {
+  const { t } = useTranslation('editor');
   const titled = !namedBySlot(item);
   const { replace, remove, writeSound, writeImageLink } = useMediaItemActions();
   if (item.kind === 'avatar') return <AvatarPanel key={item.id} item={item} placeholders={placeholders} onGoTo={onGoTo} />;
@@ -179,7 +187,7 @@ export function MediaItemPanel({ item, placeholders, onGoTo }: {
           <span className="truncate">{item.slot}</span>
         </h2>
         {item.blank
-          ? <Hint className="mt-1">No image yet</Hint>
+          ? <Hint className="mt-1">{t(($) => $.editor.mediaPanels.noImageYet)}</Hint>
           : (
             <MediaFacts item={item} className="mt-1">
               <span>{MEDIA_KIND_LABELS[item.kind].one}</span>
@@ -210,17 +218,18 @@ export function MediaSummaryPanel({ title, items, placeholders, onSelect, contro
   /** What the section adds below its totals: the Avatars section's Upload and Copy controls. */
   controls?: ReactNode;
 }) {
+  const { t } = useTranslation('editor');
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-baseline gap-2">
         <h2 className="text-title font-semibold">{title}</h2>
-        <Meta className="tabular-nums">{items.length} {items.length === 1 ? 'item' : 'items'} · {formatMediaBytes(totalBytes(items))}</Meta>
+        <Meta className="tabular-nums">{t(($) => $.editor.mediaPanels.itemsSize, { count: items.length, size: formatMediaBytes(totalBytes(items)) })}</Meta>
       </div>
       {controls}
       <div className="grid grid-cols-[auto_auto_1fr] gap-x-4 gap-y-1 text-label">
         {kindBreakdown(items).map((row) => (
           <div key={row.kind} className="contents">
-            <span>{MEDIA_KIND_LABELS[row.kind][row.count === 1 ? 'one' : 'many']}</span>
+            <span>{row.count === 1 ? MEDIA_KIND_LABELS[row.kind].one : MEDIA_KIND_LABELS[row.kind].many}</span>
             <span className="tabular-nums text-muted-foreground">{row.count}</span>
             <span className="text-right tabular-nums">{formatMediaBytes(row.bytes)}</span>
           </div>
@@ -228,7 +237,7 @@ export function MediaSummaryPanel({ title, items, placeholders, onSelect, contro
       </div>
       {items.length > 0 && (
         <div className="space-y-1.5">
-          <Label>Largest</Label>
+          <Label>{t(($) => $.editor.mediaPanels.largest)}</Label>
           <ol className="space-y-1">
             {largestItems(items, LARGEST_COUNT).map((item) => (
               <li key={item.id}>

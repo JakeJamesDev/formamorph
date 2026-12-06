@@ -1,4 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import type { TreeCollapse } from '@/components/treeCollapse';
 import { dictionaryParentIds } from '@/lib/dictionaryTree';
 import { BookPlus } from 'lucide-react';
@@ -44,6 +46,7 @@ export function useWorldDictionaryAdapter({
   /** Library ids linked this session and not yet saved, for the row markers. */
   pendingLinks: readonly string[];
 }): { adapter: ListEditorAdapter; dialog: ReactNode; book: Dictionary | undefined } {
+  const { t } = useTranslation('editor');
   const { placeholders, placementLetters, placeholderOwners } = useGameData();
   const { dictionaries, addDictionary } = useDictionaryStore();
   const collapse = useDictionaryCollapse(collapseState);
@@ -91,7 +94,7 @@ export function useWorldDictionaryAdapter({
   // The + adds a whole book; entries are added per book.
   const addBook = (typed: string) => {
     const id = randomUUID();
-    addDictionary({ id, name: typed || 'New Dictionary', enabled: true, entries: [] });
+    addDictionary({ id, name: typed || i18n.t(($) => $.editor.useWorldDictionaryAdapter.newDictionaryName), enabled: true, entries: [] });
     onSelect(id);
   };
 
@@ -105,15 +108,15 @@ export function useWorldDictionaryAdapter({
     // Both panels keep their tab strip above a body that scrolls itself.
     fills: () => true,
     add: {
-      label: 'Add to Dictionary',
+      label: t(($) => $.editor.useWorldDictionaryAdapter.addMenu),
       menu: (
         <>
-          <ListMenuRow icon={<BookPlus className="h-4 w-4" />} label="Add Dictionary" onAdd={addBook} />
+          <ListMenuRow icon={<BookPlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldDictionaryAdapter.addDictionary)} onAdd={addBook} />
           <LibraryAddRows noun="Dictionary" routes={library} />
         </>
       ),
     },
-    placeholder: 'Filter Dictionaries',
+    placeholder: t(($) => $.editor.useWorldDictionaryAdapter.filter),
     holds: (id) => { const { book, entry } = lookup(id); return !!(book ?? entry); },
     // The tree draws its own empty hint.
     isEmpty: false,

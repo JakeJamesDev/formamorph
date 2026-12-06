@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { ChevronRight, FilePlus, FolderPlus } from 'lucide-react';
 import { BlueprintIcon } from '@/lib/elementIcons';
 import { ListMenuRow } from '@/components/ListToolbar';
@@ -12,7 +14,13 @@ import type { Entity, EntityGroup } from '@/types';
 /** What the + menu's drill-in adds to an entity. */
 export type OwnedKind = 'trait' | 'group';
 
-const TO_ENTITY_LABEL: Record<OwnedKind, string> = { trait: 'Add Trait to Entity', group: 'Add Group to Entity' };
+/** The drill-in row's label, which also heads the entity list it opens. */
+function toEntityLabel(kind: OwnedKind): string {
+  switch (kind) {
+    case 'trait': return i18n.t(($) => $.editor.traitsAddMenu.addTraitToEntity);
+    case 'group': return i18n.t(($) => $.editor.traitsAddMenu.addGroupToEntity);
+  }
+}
 
 /**
  * The Traits tab's + menu: world adds, the drill-in to an entity, and the world's one-of system nodes.
@@ -32,6 +40,7 @@ export function TraitsAddMenu({
   onAddToEntity: (kind: OwnedKind, entityId: string, typed: string) => void;
   onAddBlueprints: () => void;
 }) {
+  const { t } = useTranslation('editor');
   const { add } = useListAdd();
   const [drilled, setDrilled] = useState<OwnedKind | null>(null);
   const [from, setFrom] = useState<SlideFrom>(null);
@@ -39,7 +48,7 @@ export function TraitsAddMenu({
   // A drill-in row: its label heads the entity list it opens in place of the menu.
   const drillRow = (icon: ReactNode, kind: OwnedKind) => entities.length > 0 && (
     <button type="button" className={MENU_ROW} onClick={() => drill(kind)}>
-      {icon} <span className="flex-1">{TO_ENTITY_LABEL[kind]}</span>
+      {icon} <span className="flex-1">{toEntityLabel(kind)}</span>
       <ChevronRight className="h-4 w-4 text-muted-foreground" aria-hidden />
     </button>
   );
@@ -48,18 +57,18 @@ export function TraitsAddMenu({
       {drilled ? (
         <OwnerList
           choices={ownerChoices(entityGroups, entities)}
-          label="Entities"
+          label={t(($) => $.editor.traitsAddMenu.entities)}
           onPick={(id) => add((typed) => onAddToEntity(drilled, id, typed))}
-          back={{ label: TO_ENTITY_LABEL[drilled], onBack: () => drill(null) }}
+          back={{ label: toEntityLabel(drilled), onBack: () => drill(null) }}
         />
       ) : (
         <>
-          {advanced && <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label="Add Group" onAdd={onAddGroup} />}
-          <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label="Add Trait" onAdd={onAddTrait} />
+          {advanced && <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label={t(($) => $.editor.traitsAddMenu.addGroup)} onAdd={onAddGroup} />}
+          <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label={t(($) => $.editor.traitsAddMenu.addTrait)} onAdd={onAddTrait} />
           {advanced && drillRow(<FolderPlus className="h-4 w-4" />, 'group')}
           {advanced && drillRow(<FilePlus className="h-4 w-4" />, 'trait')}
           {advanced && !hasBlueprints
-            && <ListMenuRow icon={<BlueprintIcon className="h-4 w-4" />} label="Add Blueprints Group" onAdd={onAddBlueprints} />}
+            && <ListMenuRow icon={<BlueprintIcon className="h-4 w-4" />} label={t(($) => $.editor.traitsAddMenu.addBlueprintsGroup)} onAdd={onAddBlueprints} />}
         </>
       )}
     </DrillSlide>

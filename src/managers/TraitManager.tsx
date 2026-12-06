@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
+import { formatListParts } from '@/i18n/formatLocale';
 import { ownerPreview } from '@/lib/ownedTraitsInPlay';
 import { useTraitStore } from '@/contexts/TraitStoreContext';
 import { useEditingDraft } from '@/lib/useEditingDraft';
@@ -60,22 +63,23 @@ const SliderOverlapNote = ({ others, placeholders, onOpen }: {
   placeholders: Placeholder[];
   onOpen: (id: string) => void;
 }) => {
+  const { t } = useTranslation('editor');
   if (!others?.length) return null;
+  const names = formatListParts(others.map((other) => (
+    <button key={other.id} type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => onOpen(other.id)}>
+      <PlaceholderText text={other.name} placeholders={placeholders} />
+    </button>
+  )), 'unit').map((part, i) => <Fragment key={i}>{part}</Fragment>);
   return (
     <Meta as="p">
-      Also set by {others.map((t, i) => (
-        <span key={t.id}>{i > 0 && ', '}
-          <button type="button" className="underline underline-offset-2 hover:text-foreground" onClick={() => onOpen(t.id)}>
-            <PlaceholderText text={t.name} placeholders={placeholders} />
-          </button>
-        </span>
-      ))}. The trait switched on last wins.
+      <Trans t={t} i18nKey={($) => $.editor.traitManager.alsoSetBy} components={{ names: <>{names}</> }} />
     </Meta>
   );
 };
 
 /** The ⓘ body beside an owned trait's owner. */
-export const OWNED_BY_INFO = "Describes this entity to the AI, and joins the player's traits when they play as it";
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const ownedByInfo = (): string => i18n.t(($) => $.editor.traitManager.ownedByInfo);
 
 const NO_MORPH_PINS: readonly MorphPin[] = [];
 const NO_COLOR_PINS: readonly ColorPin[] = [];
@@ -129,6 +133,7 @@ const TraitManager = ({
   const {
     updateTrait, editEntity, stats, statGroups, placeholders, placementLetters, placeholderOwners, traits, traitGroups, pinWorld, entities, entityRoot,
   } = useTraitStore();
+  const { t } = useTranslation('editor');
   const ownerId = owner?.id;
   // A linked trait's scripts run as the trait it brings, on the link's owner.
   const linkOwnerId = link?.ownerId;
@@ -242,7 +247,7 @@ const TraitManager = ({
   const globalStats = traitOwner ? globalStatsOf(stats, statWorld.statGroups) : [];
   const statChoices: StatChoices[] = !traitOwner ? [{ stats }] : [
     { label: statLabel(traitOwner.name), stats: resolvedEntityStats(statWorld, traitOwner) },
-    ...(globalStats.length ? [{ label: 'Global', stats: globalStats, global: true }] : []),
+    ...(globalStats.length ? [{ label: t(($) => $.editor.traitManager.global), stats: globalStats, global: true }] : []),
   ];
   const rowStat = (row: { statId: string; target?: 'global' }) => {
     const global = rowSide(row) === 'global';
@@ -251,16 +256,17 @@ const TraitManager = ({
   const statToken: StatTokenOverride<TraitRow> = {
     text: (row) => {
       const stat = rowStat(row);
-      return stat ? statLabel(stat.name) : 'a stat';
+      return stat ? statLabel(stat.name) : t(($) => $.editor.traitManager.aStat);
     },
     stat: rowStat,
     editor: (row, onPick, frame) => (
       <div className="w-44">
-        <StatRowSelect row={row} onPick={onPick} choices={statChoices} label={statLabel} side={rowSide(row)} frame={frame} ariaLabel="Stat" />
+        <StatRowSelect row={row} onPick={onPick} choices={statChoices} label={statLabel} side={rowSide(row)} frame={frame} ariaLabel={t(($) => $.editor.traitManager.stat)} />
       </div>
     ),
   };
-  const shownTab = tabs.some((t) => t.value === tab) ? tab : 'details';
+  const firstTab: TraitPanelTab = 'details';
+  const shownTab = tabs.some((shown) => shown.value === tab) ? tab : firstTab;
 
   const detailsPanel = (
     <>
@@ -270,34 +276,43 @@ const TraitManager = ({
           <EntityIcon className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
           <div className="flex min-w-0 items-center gap-2">
             <p className="text-label">
-              Owned by{' '}
-              <button
-                type="button"
-                className="font-semibold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                onClick={() => onOpenEntity?.(owner.id)}
-              >
-                <PlaceholderText text={owner.name} placeholders={placeholders} />
-              </button>
+              <Trans
+                t={t}
+                i18nKey={($) => $.editor.traitManager.ownedBy}
+                components={{
+                  owner: (
+                    <button
+                      type="button"
+                      className="font-semibold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                      onClick={() => onOpenEntity?.(owner.id)}
+                    >
+                      <PlaceholderText text={owner.name} placeholders={placeholders} />
+                    </button>
+                  ),
+                }}
+              />
             </p>
-            <HintInfo field="Owned By">{OWNED_BY_INFO}</HintInfo>
+            <HintInfo field={t(($) => $.editor.traitManager.ownedByField)}>{t(($) => $.editor.traitManager.ownedByInfo)}</HintInfo>
           </div>
         </div>
       )}
+      {/* eslint-disable-next-line i18next/no-literal-string -- history field path, not text */}
       <div data-tour-anchor="trait-name" className="space-y-2" {...fieldFrame('name')}>
-        <Label>Name</Label>
+        <Label>{t(($) => $.editor.traitManager.name)}</Label>
         <PlaceholderNameField
           value={editingTrait.name || ''}
+          // eslint-disable-next-line i18next/no-literal-string -- the trait's field key, not text
           onChange={(v) => handleChange('name', v)}
           placeholders={placeholders}
           trait={traitField}
-          ariaLabel="Name"
+          ariaLabel={t(($) => $.editor.traitManager.name)}
           readOnly={readOnly}
           // Code reaches world traits only, so an owned trait's rename has nothing to rewrite.
           {...(owner || link ? {} : { onFocus: rename.onFocus, onBlur: rename.onBlur, onSubmit: rename.onSubmit })}
         />
       </div>
       <PlaceholderField
-        label="Player-Facing Description"
+        label={t(($) => $.editor.traitManager.playerFacingDescription)}
         historyField="playerDescription"
         trait={traitField}
         value={editingTrait.playerDescription || ''}
@@ -309,7 +324,7 @@ const TraitManager = ({
         resizable
       />
       <PlaceholderField
-        label="AI-Facing Description"
+        label={t(($) => $.editor.traitManager.aiFacingDescription)}
         historyField="aiDescription"
         trait={traitField}
         value={editingTrait.aiDescription || ''}
@@ -333,7 +348,7 @@ const TraitManager = ({
         onOpen={openRequirement}
         opens={requirementOpens}
         ownerId={link?.ownerId}
-        labelAside={resetControl('requires', 'Requires')}
+        labelAside={resetControl('requires', t(($) => $.editor.traitManager.requires))}
       />
       {availabilityFooter}
     </>
@@ -341,8 +356,8 @@ const TraitManager = ({
 
   const modifiersPanel = (
     <div data-tour-anchor="trait-stat-changes" className="space-y-2">
-      <LabelRow reset={resetControl('modifiers', 'Modifiers')}>
-        <Label>Modifiers</Label>
+      <LabelRow reset={resetControl('modifiers', t(($) => $.editor.traitManager.modifiers))}>
+        <Label>{t(($) => $.editor.traitManager.modifiers)}</Label>
         <HelpButton topicId="worldEditor.statChanges" className="h-6 w-6" />
       </LabelRow>
       <ModifiersField
@@ -361,7 +376,7 @@ const TraitManager = ({
       {!readOnly && (
         <>
           <DetailFooterLead>
-            <Button size="sm" variant="outline" disabled={!previewAvatar} onClick={() => setPreviewOpen(true)}>Preview</Button>
+            <Button size="sm" variant="outline" disabled={!previewAvatar} onClick={() => setPreviewOpen(true)}>{t(($) => $.editor.traitManager.preview)}</Button>
           </DetailFooterLead>
           {previewHint && <Hint>{previewHint}</Hint>}
         </>
@@ -378,7 +393,7 @@ const TraitManager = ({
       {showSliders && (
       <div className="space-y-2" {...fieldFrame('morphPins')}>
         <div className="flex items-center gap-2">
-          <Label>Sliders</Label>
+          <Label>{t(($) => $.editor.traitManager.sliders)}</Label>
           <HelpButton topicId="worldEditor.traitSliders" className="h-6 w-6" />
         </div>
         <MultiSelect
@@ -387,21 +402,21 @@ const TraitManager = ({
           defaultValue={morphPins.map((p) => p.name)}
           onValueChange={pickMorphPins}
           onOpenChange={(open) => { if (open) sliders.load(); }}
-          placeholder="Select sliders"
-          emptyIndicator={sliders.loading ? "Loading sliders…" : sliders.emptyText}
+          placeholder={t(($) => $.editor.traitManager.selectSliders)}
+          emptyIndicator={sliders.loading ? t(($) => $.editor.traitManager.loadingSliders) : sliders.emptyText}
           maxCount={6}
           disabled={readOnly}
         />
         {morphPins.length > 0 && (
           <div className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-x-3 gap-y-2 pt-1">
             <span />
-            <Label className="text-meta text-muted-foreground">Set To</Label>
+            <Label className="text-meta text-muted-foreground">{t(($) => $.editor.traitManager.setTo)}</Label>
             {morphPins.map((pin) => (
               <SliderNumberRow
                 key={pin.name}
                 name={pin.name}
                 value={pin.value}
-                field="Set To"
+                field={t(($) => $.editor.traitManager.setTo)}
                 missing={sliders.keyOf(pin.name) === null}
                 disabled={readOnly}
                 note={<SliderOverlapNote others={pinOverlaps[pin.name]} placeholders={placeholders} onOpen={onOpenTrait} />}
@@ -417,9 +432,9 @@ const TraitManager = ({
       <div {...fieldFrame('colorPins')}>
         <ColorRowsField
           id={trait.id}
-          label={<Label>Colors</Label>}
+          label={<Label>{t(($) => $.editor.traitManager.colors)}</Label>}
           rows={colorPins}
-          column="Set To"
+          column={t(($) => $.editor.traitManager.setTo)}
           lacksChannel={sliders.lacksChannel}
           seedColor={sliders.seedColor}
           note={(channel) => <SliderOverlapNote others={colorOverlaps[channel]} placeholders={placeholders} onOpen={onOpenTrait} />}
@@ -434,8 +449,8 @@ const TraitManager = ({
 
   const pinsPanel = (
     <div className="space-y-2">
-      <LabelRow reset={resetControl('placeholderPins', 'Placeholder Pins')}>
-        <Label>Placeholder Pins</Label>
+      <LabelRow reset={resetControl('placeholderPins', t(($) => $.editor.traitManager.placeholderPins))}>
+        <Label>{t(($) => $.editor.traitManager.placeholderPins)}</Label>
         <HelpButton topicId="worldEditor.placeholderPins" className="h-6 w-6" />
       </LabelRow>
       <PlaceholderPinRows
@@ -456,7 +471,7 @@ const TraitManager = ({
       offWorld={scriptOffWorld ?? undefined}
       ownerName={statLabel(editingTrait.name)}
       onChange={(scripts) => apply({ scripts })}
-      reset={resetControl('scripts', 'Scripts')}
+      reset={resetControl('scripts', t(($) => $.editor.traitManager.scripts))}
       reveal={reveal}
     />
   );
@@ -466,7 +481,7 @@ const TraitManager = ({
   };
 
   return (
-    <PanelTabs tabs={tabs} value={shownTab} onValueChange={onTabChange} stripLabel="Trait Fields" surfaceTabs={surfaceTabs} focus={{ kind: 'trait', id: trait.id, name: trait.name }}>
+    <PanelTabs tabs={tabs} value={shownTab} onValueChange={onTabChange} stripLabel={t(($) => $.editor.traitManager.traitFields)} surfaceTabs={surfaceTabs} focus={{ kind: 'trait', id: trait.id, name: trait.name }}>
       {tabs.map((t) => (
         <PanelTabContent key={t.value} value={t.value}>{panels[t.value]}</PanelTabContent>
       ))}

@@ -1,5 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Coins, Copy, FilePlus, FolderPlus, Shield, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Hint } from '@/components/ui/typography';
 import { currencyItemKind } from '@/lib/currencyDeletes';
@@ -25,8 +27,10 @@ import CurrenciesEditor from './CurrenciesEditor';
 import EquipmentEditor from './EquipmentEditor';
 
 /** The selection id of the pinned Equipment Settings entry; item ids are UUIDs, so it never meets one. */
+// eslint-disable-next-line no-restricted-syntax -- selection id, not text
 export const EQUIPMENT_ID = 'equipment';
 /** The selection id of the pinned Currencies entry. */
+// eslint-disable-next-line no-restricted-syntax -- selection id, not text
 export const CURRENCIES_ID = 'currencies';
 
 /**
@@ -51,6 +55,7 @@ export function useWorldItemsAdapter({
   /** The search target the find bar just navigated to. */
   focusField?: FocusFieldHint | null;
 }): { adapter: ListEditorAdapter; dialog: ReactNode } {
+  const { t } = useTranslation(['editor', 'shared']);
   const {
     items, itemGroups, setItems, setItemGroups, addItemGroup, removeItemGroup, removeItem, currencies, placeholders, placementLetters, placeholderOwners,
   } = useGameData();
@@ -69,7 +74,7 @@ export function useWorldItemsAdapter({
   };
   const addGroup = (typed: string) => {
     const id = randomUUID();
-    addItemGroup({ id, name: typed || 'New Group', parentId: null, order: itemRootCount(itemGroups, items) });
+    addItemGroup({ id, name: typed || i18n.t(($) => $.editor.useWorldItemsAdapter.newGroupName), parentId: null, order: itemRootCount(itemGroups, items) });
     onSelect(id);
   };
   const duplicate = (id: string) => {
@@ -78,6 +83,9 @@ export function useWorldItemsAdapter({
     setItems(next.items);
     onSelect(next.newId);
   };
+  const deleteTitle = (name: string) => (name
+    ? t(($) => $.editor.useWorldItemsAdapter.deleteTitle, { name })
+    : t(($) => $.editor.useWorldItemsAdapter.deleteTitleUnnamed));
   const remove = (id: string) => {
     removeItem(id);
     if (selectedId === id) onSelect(null);
@@ -122,16 +130,16 @@ export function useWorldItemsAdapter({
     }
     return (
       <div className="space-y-2">
-        <span className="font-medium">Items</span>
-        <Hint>Select an item to edit it, or add one</Hint>
+        <span className="font-medium">{t(($) => $.editor.useWorldItemsAdapter.items)}</span>
+        <Hint>{t(($) => $.editor.useWorldItemsAdapter.selectHint)}</Hint>
       </div>
     );
   };
 
   const adapter: ListEditorAdapter = {
     pinned: [
-      { id: EQUIPMENT_ID, name: 'Equipment Settings', icon: <Shield className="h-4 w-4" aria-hidden /> },
-      { id: CURRENCIES_ID, name: 'Currencies', icon: <Coins className="h-4 w-4" aria-hidden /> },
+      { id: EQUIPMENT_ID, name: t(($) => $.editor.useWorldItemsAdapter.equipmentSettings), icon: <Shield className="h-4 w-4" aria-hidden /> },
+      { id: CURRENCIES_ID, name: t(($) => $.editor.useWorldItemsAdapter.currencies), icon: <Coins className="h-4 w-4" aria-hidden /> },
     ],
     tree: <ItemTree selectedId={selectedId} onSelect={onSelect} collapse={collapse} onDuplicate={duplicate} onRemoveItem={askRemove} />,
     collapse: { noun: 'items', parents, state: collapse },
@@ -140,8 +148,8 @@ export function useWorldItemsAdapter({
       name: item.name,
       sortable: true,
       actions: [
-        { icon: <Copy className="h-4 w-4" />, title: 'Duplicate', onClick: () => duplicate(item.id) },
-        { icon: <X className="h-4 w-4" />, destructive: true, title: 'Delete', onClick: () => askRemove(item.id) },
+        { icon: <Copy className="h-4 w-4" />, title: t(($) => $.shared.buttons.duplicate), onClick: () => duplicate(item.id) },
+        { icon: <X className="h-4 w-4" />, destructive: true, title: t(($) => $.shared.buttons.delete), onClick: () => askRemove(item.id) },
       ],
     })),
     names: { placeholders, letters: placementLetters, owners: placeholderOwners },
@@ -157,27 +165,27 @@ export function useWorldItemsAdapter({
     // Simple mode has no groups, so its + adds an item directly.
     add: advanced
       ? {
-        label: 'Add to Items',
+        label: t(($) => $.editor.useWorldItemsAdapter.addMenu),
         menu: (
           <>
-            <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label="Add Group" onAdd={addGroup} />
-            <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label="Add Item" onAdd={add} />
+            <ListMenuRow icon={<FolderPlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldItemsAdapter.addGroup)} onAdd={addGroup} />
+            <ListMenuRow icon={<FilePlus className="h-4 w-4" />} label={t(($) => $.editor.useWorldItemsAdapter.addItem)} onAdd={add} />
           </>
         ),
       }
-      : { label: 'Add Item', onAdd: add },
-    placeholder: 'Filter Items',
+      : { label: t(($) => $.editor.useWorldItemsAdapter.addItem), onAdd: add },
+    placeholder: t(($) => $.editor.useWorldItemsAdapter.filter),
     holds: (id) => id === EQUIPMENT_ID || id === CURRENCIES_ID || byId.has(id) || groupById.has(id),
     isEmpty: items.length === 0 && itemGroups.length === 0,
-    emptyHint: <Hint className="p-3">Add an item the player or an entity can own</Hint>,
+    emptyHint: <Hint className="p-3">{t(($) => $.editor.useWorldItemsAdapter.emptyHint)}</Hint>,
   };
   const dialog = (
     <ConfirmDialog
       open={!!pending}
       onOpenChange={(open) => { if (!open) setPending(null); }}
-      title={`Delete ${labelPlaceholders(pending?.name ?? '', placeholders) || 'Item'}?`}
+      title={deleteTitle(labelPlaceholders(pending?.name ?? '', placeholders))}
       description={pending?.text ?? ''}
-      confirmLabel="Delete"
+      confirmLabel={t(($) => $.shared.buttons.delete)}
       destructive
       onConfirm={() => {
         if (pending) remove(pending.id);

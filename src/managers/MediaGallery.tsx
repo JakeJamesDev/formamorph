@@ -1,4 +1,6 @@
 import { Box, Contrast, FileAudio, Image as ImageIcon, Layers, Link2, UserSquare } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { Badge } from '@/components/ui/badge';
 import { Meta } from '@/components/ui/typography';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
@@ -44,10 +46,11 @@ export function MediaThumb({ item, className }: { item: MediaItem; className?: s
 
 /** The stored size, in the warning color over budget, or the Linked badge for a linked image. */
 export function MediaSize({ item }: { item: MediaItem }) {
+  const { t } = useTranslation('editor');
   // A Media List entry's Layered Image has no size; a gallery slot's counts its parts.
   if (item.kind === 'layered' && item.layerCount === undefined) return null;
   if (item.linked) {
-    return <Badge variant="outline" className="gap-1 px-1.5 py-0 text-meta font-normal"><Link2 className="h-3 w-3" />Linked</Badge>;
+    return <Badge variant="outline" className="gap-1 px-1.5 py-0 text-meta font-normal"><Link2 className="h-3 w-3" />{t(($) => $.editor.mediaGallery.linked)}</Badge>;
   }
   return <span className={cn('tabular-nums', item.overBudget && 'text-warning')}>{formatMediaBytes(item.bytes)}</span>;
 }
@@ -58,7 +61,7 @@ export function MediaName({ item, placeholders }: { item: MediaItem; placeholder
   return <PlaceholderText text={item.parent.name} placeholders={placeholders} />;
 }
 
-const rulesLabel = (count: number) => `${count} ${count === 1 ? 'rule' : 'rules'}`;
+const rulesLabel = (count: number) => i18n.t(($) => $.editor.mediaGallery.rules, { count });
 
 /** One card. A stack shows its primary image, a count, two offset sheets behind it, and its images' total, in
  *  the warning color when any of them is over budget. Its rules badge counts every image's rules. */
@@ -70,6 +73,7 @@ function MediaCard({ item, images, selected, onSelect, placeholders }: {
   onSelect: () => void;
   placeholders: readonly Placeholder[];
 }) {
+  const { t } = useTranslation('editor');
   const stacked = !!images && images.length > 1;
   const members = stacked ? images : [item];
   const rules = members.reduce((n, i) => n + (i.rules?.length ?? 0), 0);
@@ -93,9 +97,9 @@ function MediaCard({ item, images, selected, onSelect, placeholders }: {
         <Badge variant="secondary" className="absolute left-1 top-1 px-1.5 py-0 text-meta font-normal">{rulesLabel(rules)}</Badge>
       )}
       {item.unused && (
-        <Badge variant="outline" className="absolute left-1 top-1 bg-card px-1.5 py-0 text-meta font-normal">Unused</Badge>
+        <Badge variant="outline" className="absolute left-1 top-1 bg-card px-1.5 py-0 text-meta font-normal">{t(($) => $.editor.mediaGallery.unused)}</Badge>
       )}
-      {stacked && <Badge className="absolute right-1 top-1 px-1.5 py-0 text-meta" aria-label={`${images.length} images`}>{images.length}</Badge>}
+      {stacked && <Badge className="absolute right-1 top-1 px-1.5 py-0 text-meta" aria-label={t(($) => $.editor.mediaGallery.stackImages, { count: images.length })}>{images.length}</Badge>}
       <span className="flex items-center justify-between gap-1 rounded-b-md px-1.5 py-1 text-meta">
         <span className="truncate"><MediaName item={item} placeholders={placeholders} /></span>
         {item.blank
@@ -114,6 +118,7 @@ export function MediaGallery({ sections, selectedId, onSelect, placeholders }: {
   onSelect: (id: string) => void;
   placeholders: readonly Placeholder[];
 }) {
+  const { t } = useTranslation('editor');
   return (
     <div className="space-y-4">
       {sections.map((section) => {
@@ -129,7 +134,7 @@ export function MediaGallery({ sections, selectedId, onSelect, placeholders }: {
               <span className="truncate text-label font-medium">{sectionTitle(section)}</span>
               <Meta className="ml-auto shrink-0 tabular-nums">{formatMediaBytes(totalBytes(section.items))}</Meta>
             </button>
-            {!section.items.length && <Meta className="px-1">No Avatars yet</Meta>}
+            {!section.items.length && <Meta className="px-1">{t(($) => $.editor.mediaGallery.noAvatarsYet)}</Meta>}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] items-start gap-2 pt-1.5">
               {sectionCards(section.items).map(({ item, images }) => (
                 <MediaCard

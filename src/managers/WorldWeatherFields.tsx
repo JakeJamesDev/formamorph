@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { useGameData } from '@/contexts/GameDataContext';
 import { HintInfo } from '@/components/SettingsRows';
 import { MultiSelect } from '@/components/ui/multi-select';
@@ -11,18 +13,18 @@ import type { WorldWeather } from '@/types';
 
 const KIND_OPTIONS = ALL_WEATHER_KINDS.map((kind) => ({ value: kind, label: WEATHER_LABELS[kind] }));
 /** The ⓘ behind Weather. */
-export const WEATHER_INFO = `Sets the kinds of weather this world can have
-
-- With two or more kinds, the AI changes the weather as the story goes
-- One kind lasts the whole story
-- Leave it blank for **Clear**`;
+// eslint-disable-next-line react-refresh/only-export-components -- text read at call time beside the component that shows it
+export const weatherInfo = (): string => i18n.t(($) => $.editor.worldWeatherFields.weatherInfo);
 /** The ⓘ behind Default Weather. */
-export const DEFAULT_WEATHER_INFO = 'Sets the weather a game starts in when its opening sets no weather. Pick **Not Set** to let the AI read it from page one.';
+// eslint-disable-next-line react-refresh/only-export-components -- text read at call time beside the component that shows it
+export const defaultWeatherInfo = (): string => i18n.t(($) => $.editor.worldWeatherFields.defaultWeatherInfo);
 
+// eslint-disable-next-line no-restricted-syntax -- a weather kind id, typed by WorldWeather
 const CLEAR_ONLY: WorldWeather = { allowed: ['clear'] };
 
 /** The world's Weather: the kinds it allows, and the weather a game starts in while it can change. */
 export const WorldWeatherFields = () => {
+  const { t } = useTranslation('editor');
   const { worldOverview, updateWorldOverview } = useGameData();
   const stored = worldOverview.weather ?? CLEAR_ONLY;
   // A hand-edited world can lack the list.
@@ -32,27 +34,27 @@ export const WorldWeatherFields = () => {
   return (
     <div className="space-y-3" {...targetAttribute('worldEditor.overview', 'weather')}>
       <div className="space-y-1" {...fieldFrame('worldOverview', 'weatherAllowed')}>
-        <InfoLabel id="world-weather-allowed-label" field="Weather" info={WEATHER_INFO} />
+        <InfoLabel id="world-weather-allowed-label" field={t(($) => $.editor.worldWeatherFields.weather)} info={weatherInfo()} />
         <MultiSelect
           aria-labelledby="world-weather-allowed-label"
           options={KIND_OPTIONS}
           defaultValue={picked}
           onValueChange={(kinds) => write({ allowed: weatherKindSet(kinds.filter(isWeatherKind)) })}
           placeholder={WEATHER_LABELS.clear}
-          clearLabel="Deselect All"
+          clearLabel={t(($) => $.editor.worldWeatherFields.deselectAll)}
         />
       </div>
       {weatherChanges(stored) && (
         <div className="space-y-1" {...fieldFrame('worldOverview', 'defaultWeather')}>
           <div className="flex items-center gap-2">
-            <span className="text-label font-medium">Default Weather</span>
-            <HintInfo field="Default Weather">{DEFAULT_WEATHER_INFO}</HintInfo>
+            <span className="text-label font-medium">{t(($) => $.editor.worldWeatherFields.defaultWeather)}</span>
+            <HintInfo field={t(($) => $.editor.worldWeatherFields.defaultWeather)}>{defaultWeatherInfo()}</HintInfo>
             <WeatherSelect
               value={stored.defaultWeather}
               kinds={allowedWeatherKinds(stored)}
               onChange={(defaultWeather) => write({ defaultWeather: defaultWeather ?? undefined })}
-              unsetLabel="Not Set"
-              ariaLabel="Default Weather"
+              unsetLabel={t(($) => $.editor.worldWeatherFields.notSet)}
+              ariaLabel={t(($) => $.editor.worldWeatherFields.defaultWeather)}
             />
           </div>
         </div>

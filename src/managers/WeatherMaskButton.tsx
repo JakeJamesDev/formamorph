@@ -1,5 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Brush, Contrast, Copy, Eye, EyeOff, Upload, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { Button } from '@/components/ui/button';
 import {
   ContextMenu,
@@ -30,6 +32,9 @@ const NONE_LINKED: ReadonlySet<string> = new Set();
 
 const TINT_COLOR = `rgba(${MASK_TINTS[DEFAULT_MASK_SHADE].join(', ')}, ${MASK_TINT_ALPHA})`;
 
+/** The menu's actions, which key its items. */
+type MaskAction = 'paint' | 'upload' | 'choose' | 'copy' | 'show' | 'remove';
+
 /**
  * One location image slot's Weather Mask button, drawn on the frame. Its menu offers Paint, Upload and Choose with
  * no mask; Edit, Replace, Choose, Show or Hide Mask and Remove with one, plus Copy for This Image while it is shared.
@@ -47,6 +52,7 @@ export function WeatherMaskButton({ images, index, onImagesChange, pictures, sub
   shown: boolean;
   onShownChange: (shown: boolean) => void;
 }) {
+  const { t } = useTranslation('editor');
   const { worldOverview, locations, addMedia } = useGameData();
   const list = worldOverview.mediaList;
   const step = useMediaStep();
@@ -63,7 +69,7 @@ export function WeatherMaskButton({ images, index, onImagesChange, pictures, sub
   const shared = entry ? maskUseCount(locations, entry.id) : 0;
   const isShared = shared >= 2;
   const disabled = !image || !list || reading;
-  const name = entry ? `Weather Mask: ${entry.name}` : 'Weather Mask';
+  const name = entry ? t(($) => $.editor.weatherMaskButton.namedLabel, { name: entry.name }) : t(($) => $.editor.weatherMaskButton.label);
 
   const link = (id: string | undefined) => onImagesChange(withSlotMask(images, index, id));
 
@@ -74,17 +80,17 @@ export function WeatherMaskButton({ images, index, onImagesChange, pictures, sub
       if (!mounted.current) return;
       if (entry) {
         const { hash: _stale, ...rest } = entry;
-        void step(`Replace Weather Mask: ${subject}`, () => addMedia({ [entry.id]: { ...rest, data, type: 'image/png' } }));
+        void step(i18n.t(($) => $.editor.weatherMaskButton.replaceStep, { subject }), () => addMedia({ [entry.id]: { ...rest, data, type: 'image/png' } }));
       } else {
         const added = newMaskEntry(list, data, file.name, subject);
         // The record's write first, so the History Step is the record's.
-        void step(`Add Weather Mask: ${subject}`, () => {
+        void step(i18n.t(($) => $.editor.weatherMaskButton.addStep, { subject }), () => {
           link(added.id);
           addMedia({ [added.id]: added });
         });
       }
     } catch (e: unknown) {
-      toastError(e, { headline: "Couldn't read the file" });
+      toastError(e, { headline: i18n.t(($) => $.editor.weatherMaskButton.readFailed) });
     } finally {
       if (mounted.current) setReading(false);
     }
@@ -94,7 +100,7 @@ export function WeatherMaskButton({ images, index, onImagesChange, pictures, sub
     if (!entry) return;
     const copy = copySlotMask(list, entry, images, index);
     // The record's write first, so the History Step is the record's.
-    void step(`Copy Weather Mask: ${subject}`, () => {
+    void step(i18n.t(($) => $.editor.weatherMaskButton.copyStep, { subject }), () => {
       onImagesChange(copy.images);
       addMedia({ [copy.entry.id]: copy.entry });
     });
@@ -104,11 +110,11 @@ export function WeatherMaskButton({ images, index, onImagesChange, pictures, sub
     setPainting(false);
     if (entry) {
       const { hash: _stale, ...rest } = entry;
-      void step(`Edit Weather Mask: ${subject}`, () => addMedia({ [entry.id]: { ...rest, data, type: 'image/png' } }));
+      void step(i18n.t(($) => $.editor.weatherMaskButton.editStep, { subject }), () => addMedia({ [entry.id]: { ...rest, data, type: 'image/png' } }));
       return;
     }
     const added = newMaskEntry(list, data, undefined, subject);
-    void step(`Paint Weather Mask: ${subject}`, () => {
+    void step(i18n.t(($) => $.editor.weatherMaskButton.paintStep, { subject }), () => {
       link(added.id);
       addMedia({ [added.id]: added });
     });
@@ -122,7 +128,7 @@ export function WeatherMaskButton({ images, index, onImagesChange, pictures, sub
   };
 
   /** `now` runs inside the click, for a file picker that needs one; the rest wait for the menu to close. */
-  const item = (key: string, label: string, Icon: typeof Brush, run: () => void, { destructive = false, now = false } = {}) => (
+  const item = (key: MaskAction, label: string, Icon: typeof Brush, run: () => void, { destructive = false, now = false } = {}) => (
     <ContextMenuItem
       key={key}
       onSelect={() => { if (now) run(); else pending.current = run; }}
@@ -159,7 +165,7 @@ export function WeatherMaskButton({ images, index, onImagesChange, pictures, sub
         linkedIds={NONE_LINKED}
         open={choosing}
         onOpenChange={setChoosing}
-        onPick={(chosen) => void step(`Add Weather Mask: ${subject}`, () => link(chosen.id))}
+        onPick={(chosen) => void step(i18n.t(($) => $.editor.weatherMaskButton.addStep, { subject }), () => link(chosen.id))}
         anchor={(
           <span className="block">
             <ContextMenu>
@@ -182,7 +188,7 @@ export function WeatherMaskButton({ images, index, onImagesChange, pictures, sub
                   <>
                     {/* The count leads, so a long name truncates, never the count. */}
                     <ContextMenuLabel className="truncate" data-weather-mask-shared={shared}>
-                      {`Shared by ${shared} images · ${entry.name}`}
+                      {t(($) => $.editor.weatherMaskButton.sharedBy, { count: shared, name: entry.name })}
                     </ContextMenuLabel>
                     <ContextMenuSeparator />
                   </>
@@ -190,20 +196,26 @@ export function WeatherMaskButton({ images, index, onImagesChange, pictures, sub
                 <CorrectionMenuSection />
                 {entry
                   ? [
-                      item('paint', 'Edit', Brush, () => setPainting(true)),
-                      item('upload', 'Replace', Upload, () => input.current?.click(), { now: true }),
-                      item('choose', 'Choose', Contrast, () => setChoosing(true)),
-                      ...(isShared ? [item('copy', 'Copy for This Image', Copy, copyForImage)] : []),
+                      item('paint', t(($) => $.editor.weatherMaskButton.edit), Brush, () => setPainting(true)),
+                      item('upload', t(($) => $.editor.weatherMaskButton.replace), Upload, () => input.current?.click(), { now: true }),
+                      item('choose', t(($) => $.editor.weatherMaskButton.choose), Contrast, () => setChoosing(true)),
+                      ...(isShared ? [item('copy', t(($) => $.editor.weatherMaskButton.copyForImage), Copy, copyForImage)] : []),
                       shown
-                        ? item('show', 'Hide Mask', EyeOff, () => onShownChange(false))
-                        : item('show', 'Show Mask', Eye, () => onShownChange(true)),
+                        ? item('show', t(($) => $.editor.weatherMaskButton.hideMask), EyeOff, () => onShownChange(false))
+                        : item('show', t(($) => $.editor.weatherMaskButton.showMask), Eye, () => onShownChange(true)),
                       <ContextMenuSeparator key="sep" />,
-                      item('remove', 'Remove', X, () => void step(`Remove Weather Mask: ${subject}`, () => link(undefined)), { destructive: true }),
+                      item(
+                        'remove',
+                        t(($) => $.editor.weatherMaskButton.remove),
+                        X,
+                        () => void step(i18n.t(($) => $.editor.weatherMaskButton.removeStep, { subject }), () => link(undefined)),
+                        { destructive: true },
+                      ),
                     ]
                   : [
-                      item('paint', 'Paint', Brush, () => setPainting(true)),
-                      item('upload', 'Upload', Upload, () => input.current?.click(), { now: true }),
-                      item('choose', 'Choose', Contrast, () => setChoosing(true)),
+                      item('paint', t(($) => $.editor.weatherMaskButton.paint), Brush, () => setPainting(true)),
+                      item('upload', t(($) => $.editor.weatherMaskButton.upload), Upload, () => input.current?.click(), { now: true }),
+                      item('choose', t(($) => $.editor.weatherMaskButton.choose), Contrast, () => setChoosing(true)),
                     ]}
               </ContextMenuContent>
             </ContextMenu>

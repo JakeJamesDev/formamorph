@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { DrillSlide, type SlideFrom } from '@/components/DrillSlide';
 import { useListAdd } from '@/components/listToolbarHooks';
 import { MENU_ROW } from '@/components/menuRow';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { useGameData } from '@/contexts/GameDataContext';
+import { i18n } from '@/i18n/instance';
 import { EffectIcon, ItemIcon, StatIcon, TraitIcon, WorldIcon } from '@/lib/elementIcons';
 import { scriptOwners, type ScriptAddKind } from '@/lib/scriptAddChoices';
 import { SCRIPT_TIMING_LABEL } from '@/lib/scripts';
@@ -14,12 +16,12 @@ import { MENU_ROW_NAME, MenuLevel, OwnerList } from './OwnerPicker';
 
 type Kind = ScriptAddKind | 'world';
 
-const KINDS: { kind: Kind; label: string; Icon: typeof WorldIcon }[] = [
-  { kind: 'world', label: 'World', Icon: WorldIcon },
-  { kind: 'stat', label: 'Stat', Icon: StatIcon },
-  { kind: 'trait', label: 'Trait', Icon: TraitIcon },
-  { kind: 'item', label: 'Item', Icon: ItemIcon },
-  { kind: 'effect', label: 'Effect', Icon: EffectIcon },
+const KINDS: { kind: Kind; readonly label: string; Icon: typeof WorldIcon }[] = [
+  { kind: 'world', get label() { return i18n.t(($) => $.editor.scriptsAddMenu.kinds.world); }, Icon: WorldIcon },
+  { kind: 'stat', get label() { return i18n.t(($) => $.editor.scriptsAddMenu.kinds.stat); }, Icon: StatIcon },
+  { kind: 'trait', get label() { return i18n.t(($) => $.editor.scriptsAddMenu.kinds.trait); }, Icon: TraitIcon },
+  { kind: 'item', get label() { return i18n.t(($) => $.editor.scriptsAddMenu.kinds.item); }, Icon: ItemIcon },
+  { kind: 'effect', get label() { return i18n.t(($) => $.editor.scriptsAddMenu.kinds.effect); }, Icon: EffectIcon },
 ];
 
 /** The owner picked: its home, its authored name, and the owner list level the Timing level goes back to. */
@@ -37,6 +39,7 @@ interface Picked {
 export function ScriptsAddMenu({ onPick }: {
   onPick: (home: ScriptHomeRef, timing: ScriptTiming, name: string) => void;
 }) {
+  const { t } = useTranslation('editor');
   const { add } = useListAdd();
   const { stats, statGroups, traits, traitGroups, entities, entityGroups, items, itemGroups, effects, effectGroups, placeholders } = useGameData();
   const owners = useMemo(
@@ -53,7 +56,7 @@ export function ScriptsAddMenu({ onPick }: {
   const openKind = (next: Kind) => {
     setKind(next);
     setOwnerPath([]);
-    setPicked(next === 'world' ? { home: { kind: 'world' }, name: 'World', path: [] } : null);
+    setPicked(next === 'world' ? { home: { kind: 'world' }, name: i18n.t(($) => $.editor.scriptsAddMenu.kinds.world), path: [] } : null);
     setFrom('right');
   };
   const closeKind = () => { setLeft(kind); setKind(null); setPicked(null); setFrom('left'); };
@@ -69,10 +72,11 @@ export function ScriptsAddMenu({ onPick }: {
     return (
       <DrillSlide key="timing" from={from}>
         <MenuLevel
+          // eslint-disable-next-line i18next/no-literal-string -- the level's id, not text
           levelKey="timing"
           from={null}
           back={{ label: <PlaceholderText text={picked.name} placeholders={placeholders} />, onBack: back }}
-          label="Timings"
+          label={t(($) => $.editor.scriptsAddMenu.timings)}
         >
           {timingsOfHome(picked.home).map((timing) => (
             <button key={timing} type="button" className={MENU_ROW} onClick={() => add((typed) => onPick(picked.home, timing, typed))}>

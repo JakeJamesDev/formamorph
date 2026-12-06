@@ -1,11 +1,12 @@
 /** The brush editor's canvas side: reads a stored mask into a raster, draws a raster as a tint, and saves one as a PNG. */
+import { i18n } from '@/i18n/instance';
 import { grayFromRgba, rgbaFromGray, type MaskRect } from '@/lib/maskDocument';
 import { MASK_TINTS, MASK_TINT_ALPHA, type MaskShade } from '@/lib/weatherMask';
 
 /** `read` marks a canvas whose pixels the editor reads back; drawn-only canvases stay on the GPU. */
 function context2d(canvas: HTMLCanvasElement, read = false): CanvasRenderingContext2D {
   const context = canvas.getContext('2d', read ? { willReadFrequently: true } : undefined);
-  if (!context) throw new Error("This browser can't draw the Weather Mask");
+  if (!context) throw new Error(i18n.t(($) => $.editor.weatherMaskEditor.cannotDraw));
   return context;
 }
 

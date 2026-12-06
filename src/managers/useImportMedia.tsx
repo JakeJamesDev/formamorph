@@ -1,7 +1,10 @@
 import { useRef, type ChangeEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
+import { formatList } from '@/i18n/formatLocale';
 import { useGameData } from '@/contexts/GameDataContext';
 import { blobHash } from '@/lib/blobHash';
-import { applyImageOptimize } from '@/lib/imageOptim';
+import { applyImageOptimize, type OptimizeMode } from '@/lib/imageOptim';
 import { toastError } from '@/lib/linkToast';
 import { addedEntries, mediaContentKey, placeGalleryFile } from '@/lib/mediaGallery';
 import { ENTRY_ITEM_PREFIX, UNUSED_IMAGE_CAP, avatarItemId } from '@/lib/mediaIndex';
@@ -17,6 +20,7 @@ import type { MediaList } from '@/types';
 import { useAvatarStore } from './AvatarStore';
 import { useMediaStep } from './useMediaItemActions';
 
+// eslint-disable-next-line no-restricted-syntax -- file-picker accept pattern (MIME types, extensions), not text
 const IMPORT_ACCEPT = 'image/*,audio/*,.vrm,.glb';
 
 const isAvatarFile = (file: File) => /\.(vrm|glb)$/i.test(file.name);
@@ -27,6 +31,7 @@ const isAvatarFile = (file: File) => /\.(vrm|glb)$/i.test(file.name);
  * moves to the first new card. Render `input` and `dialog` once; `open` raises the file picker.
  */
 export function useImportMedia(onSelect: (id: string) => void) {
+  const { t } = useTranslation('editor');
   const { worldOverview, addMedia } = useGameData();
   const { add: addAvatar } = useAvatarStore();
   const step = useMediaStep();
@@ -41,14 +46,17 @@ export function useImportMedia(onSelect: (id: string) => void) {
     const vrmFlags = await Promise.all(files.map(async (f) => isAvatarFile(f) && (/\.vrm$/i.test(f.name) || (await readVrmMeta(f)).license.metaVersion !== null)));
     const avatars = files.filter((_, i) => vrmFlags[i]);
     const skipped = files.filter((f, i) => isAvatarFile(f) && !vrmFlags[i]);
-    if (skipped.length) toastError(new Error(`${skipped.map((f) => f.name).join(', ')} ${skipped.length === 1 ? 'has' : 'have'} no VRM data, so ${skipped.length === 1 ? 'it was' : 'they were'} not imported.`), { headline: 'Not an Avatar' });
+    if (skipped.length) {
+      const message = i18n.t(($) => $.editor.useImportMedia.noVrmData, { count: skipped.length, files: formatList(skipped.map((f) => f.name), 'unit') });
+      toastError(new Error(message), { headline: i18n.t(($) => $.editor.useImportMedia.notAnAvatar) });
+    }
     const media = files.filter((f) => !isAvatarFile(f) && /^(image|audio)\//.test(f.type));
     const read = await Promise.all(media.map(readMediaFile));
     // An image the list already holds is reused as is, so only new ones meet the downscale prompt.
     const held = new Set(fileEntries(listRef.current).filter((e) => e.kind === 'image').map((e) => mediaContentKey(e.data)));
     const fresh = (f: { type: string; data: string }) => f.type.startsWith('image/') && !held.has(mediaContentKey(f.data));
     const imageUrls = read.filter(fresh).map((f) => f.data);
-    const mode = imageUrls.length ? await promptImagesBatch(imageUrls, UNUSED_IMAGE_CAP) : 'off';
+    const mode: OptimizeMode = imageUrls.length ? await promptImagesBatch(imageUrls, UNUSED_IMAGE_CAP) : 'off';
     const placed = await Promise.all(read.map(async (f) => (fresh(f)
       ? { ...f, data: (await applyImageOptimize(f.data, mode, UNUSED_IMAGE_CAP)) ?? f.data }
       : f)));
@@ -72,7 +80,10 @@ export function useImportMedia(onSelect: (id: string) => void) {
     const added = addedEntries(before, list);
     if (Object.keys(added).length) {
       const one = Object.keys(added).length === 1;
-      await step(one ? `Import Media: ${Object.values(added)[0].name}` : 'Import Media', () => addMedia(added));
+      const label = one
+        ? i18n.t(($) => $.editor.useImportMedia.importStepNamed, { name: Object.values(added)[0].name })
+        : i18n.t(($) => $.editor.useImportMedia.importStep);
+      await step(label, () => addMedia(added));
     }
     if (!mounted.current) return;
     // Browsers report an empty MIME for .vrm, so the filename is the format hint.
@@ -85,11 +96,11 @@ export function useImportMedia(onSelect: (id: string) => void) {
     const files = [...(e.target.files ?? [])];
     // Cleared so picking the same files again still fires.
     e.target.value = '';
-    if (files.length) void trackWork(take(files).catch((error: unknown) => toastError(error, { headline: "Couldn't import the files" })));
+    if (files.length) void trackWork(take(files).catch((error: unknown) => toastError(error, { headline: i18n.t(($) => $.editor.useImportMedia.couldNotImport) })));
   };
 
   const input = (
-    <input ref={ref} type="file" multiple accept={IMPORT_ACCEPT} aria-label="Media Files" data-media-import="" className="hidden" onChange={picked} />
+    <input ref={ref} type="file" multiple accept={IMPORT_ACCEPT} aria-label={t(($) => $.editor.useImportMedia.mediaFiles)} data-media-import="" className="hidden" onChange={picked} />
   );
   return { open: () => ref.current?.click(), input, dialog };
 }

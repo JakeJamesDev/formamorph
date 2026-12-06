@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
 import { ArrowDownWideNarrow, Check, ImageDown, Layers, ListFilter, Loader2, SquareStack, Upload } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { optimizeImagesTip } from '@/components/editor/appBarCopy';
 import { HintInfo } from '@/components/SettingsRows';
 import { BAND_FILL, publishSizeInfo } from '@/components/editor/IssuesInstrument';
@@ -14,15 +15,16 @@ import { cn } from '@/lib/utils';
 
 /** The world's worker-measured publish size against the limit, thin enough for the header row. */
 export function MediaPublishMeter({ bytes }: { bytes: number | null }) {
+  const { t } = useTranslation('editor');
   const labelId = useId();
   const limit = PUBLISH_LIMITS.world;
   const { band, ratio } = publishSizeBand(bytes ?? 0, limit);
-  const readout = bytes === null ? 'Measuring…' : `${formatPublishBytes(bytes)} / ${formatPublishBytes(limit)}`;
+  const readout = bytes === null ? t(($) => $.editor.mediaHeader.measuring) : `${formatPublishBytes(bytes)} / ${formatPublishBytes(limit)}`;
   return (
     <div className="min-w-0 flex-1">
       <div className="flex items-center gap-1">
-        <span id={labelId} className="truncate text-meta font-medium max-[480px]:sr-only">Publish Size</span>
-        <HintInfo field="Publish Size">{publishSizeInfo()}</HintInfo>
+        <span id={labelId} className="truncate text-meta font-medium max-[480px]:sr-only">{t(($) => $.editor.mediaHeader.publishSize)}</span>
+        <HintInfo field={t(($) => $.editor.mediaHeader.publishSize)}>{publishSizeInfo()}</HintInfo>
         <Meta className="ml-auto shrink-0 tabular-nums">{readout}</Meta>
       </div>
       <div
@@ -61,6 +63,7 @@ function IconToggle({ label, pressed, onClick, children }: { label: string; pres
 
 /** The filter popover's button: it names the active filter in place of its tooltip. */
 function FilterMenu({ filter, onChange }: { filter: MediaFilter; onChange: (filter: MediaFilter) => void }) {
+  const { t } = useTranslation('editor');
   const [open, setOpen] = useState(false);
   const active = filter !== 'all';
   const activeLabel = MEDIA_FILTERS.find((f) => f.value === filter)?.label;
@@ -71,7 +74,7 @@ function FilterMenu({ filter, onChange }: { filter: MediaFilter; onChange: (filt
           type="button"
           variant={active ? 'secondary' : 'ghost'}
           size="icon"
-          aria-label={active ? `Filter: ${activeLabel}` : 'Filter'}
+          aria-label={active ? t(($) => $.editor.mediaHeader.filterActive, { filter: activeLabel }) : t(($) => $.editor.mediaHeader.filter)}
           className={cn('h-9 shrink-0', active ? 'w-auto max-w-[8.5rem] gap-1 px-2' : 'w-9')}
         >
           <ListFilter className="h-4 w-4 shrink-0" />
@@ -106,9 +109,11 @@ export interface OptimizeControl {
 
 /** Optimize Images: a spinner on the icon and the count in the tooltip while it runs. */
 function OptimizeButton({ progress, onRun, blocked }: OptimizeControl) {
+  const { t } = useTranslation('editor');
   const running = progress !== null || !!blocked;
   const tip = blocked ? blocked : progress === null ? optimizeImagesTip()
-    : progress === 'scanning' ? 'Scanning…' : `Optimizing ${progress.done}/${progress.total}…`;
+    : progress === 'scanning' ? t(($) => $.editor.mediaHeader.scanning)
+    : t(($) => $.editor.mediaHeader.optimizing, { done: progress.done, total: progress.total });
   // aria-disabled keeps pointer events, so the tooltip shows the progress.
   return (
     <Tip tip={tip}>
@@ -117,7 +122,7 @@ function OptimizeButton({ progress, onRun, blocked }: OptimizeControl) {
         variant="ghost"
         size="icon"
         className="h-9 w-9 shrink-0 aria-disabled:opacity-50"
-        aria-label="Optimize Images"
+        aria-label={t(($) => $.editor.mediaHeader.optimizeImages)}
         aria-disabled={running}
         aria-busy={progress !== null}
         onClick={() => { if (!running) onRun(); }}
@@ -139,18 +144,19 @@ export function MediaHeader({ publishBytes, grouping, onGroupingChange, largestF
   onFilterChange: (filter: MediaFilter) => void;
   optimize: OptimizeControl;
 }) {
+  const { t } = useTranslation('editor');
   const byType = grouping === 'type';
   return (
     <div className="flex flex-shrink-0 items-center gap-1" data-media-header>
       <MediaPublishMeter bytes={publishBytes} />
       <IconToggle
-        label="Group by Type"
+        label={t(($) => $.editor.mediaHeader.groupByType)}
         pressed={byType}
         onClick={() => onGroupingChange(byType ? 'parent' : 'type')}
       >
         <Layers className="h-4 w-4" />
       </IconToggle>
-      <IconToggle label="Largest First" pressed={largestFirst} onClick={() => onLargestFirstChange(!largestFirst)}>
+      <IconToggle label={t(($) => $.editor.mediaHeader.largestFirst)} pressed={largestFirst} onClick={() => onLargestFirstChange(!largestFirst)}>
         <ArrowDownWideNarrow className="h-4 w-4" />
       </IconToggle>
       <FilterMenu filter={filter} onChange={onFilterChange} />
@@ -165,13 +171,14 @@ export function MediaListActions({ onImport, onNewLayered }: {
   onImport: () => void;
   onNewLayered: () => void;
 }) {
+  const { t } = useTranslation('editor');
   return (
     <>
       <Button type="button" variant="outline" onClick={onImport}>
-        <Upload className="mr-1 h-4 w-4" />Import Media
+        <Upload className="mr-1 h-4 w-4" />{t(($) => $.editor.mediaHeader.importMedia)}
       </Button>
       <Button type="button" variant="outline" onClick={onNewLayered}>
-        <SquareStack className="mr-1 h-4 w-4" />New Layered Image
+        <SquareStack className="mr-1 h-4 w-4" />{t(($) => $.editor.mediaHeader.newLayeredImage)}
       </Button>
     </>
   );

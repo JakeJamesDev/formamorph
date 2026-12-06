@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEditingDraft } from '@/lib/useEditingDraft';
 import { useGameDataActions } from '@/contexts/GameDataContext';
 import { Label } from '@/components/ui/label';
@@ -12,6 +13,7 @@ import GroupFooterActions, { type GroupFooterProps } from './GroupFooterActions'
  *  the name is a plain input rather than a chip field. The Blueprints group keeps its name and has no footer
  *  actions. A folder has no duplicate: its copy would need every placeholder inside re-minted. */
 const PlaceholderGroupManager = ({ group, onDelete }: { group: PlaceholderGroup } & Pick<GroupFooterProps, 'onDelete'>) => {
+  const { t } = useTranslation('editor');
   const { updatePlaceholderGroup } = useGameDataActions();
   const { draft: editingGroup, setField } = useEditingDraft(group, updatePlaceholderGroup);
 
@@ -21,11 +23,13 @@ const PlaceholderGroupManager = ({ group, onDelete }: { group: PlaceholderGroup 
   return (
     <div className="space-y-4">
       <ListDetailFirstRow>
+        {/* eslint-disable-next-line i18next/no-literal-string -- history field path, not text */}
         <div className="space-y-2" {...fieldFrame('name')}>
-          <Label htmlFor={`group-name-${editingGroup.id}`}>Group Name</Label>
+          <Label htmlFor={`group-name-${editingGroup.id}`}>{t(($) => $.editor.placeholderGroupManager.groupName)}</Label>
           <WorldInput
             id={`group-name-${editingGroup.id}`}
             value={editingGroup.name || ''}
+            // eslint-disable-next-line i18next/no-literal-string -- draft field key, not text
             onChange={(e) => setField('name', e.target.value)}
             disabled={blueprints}
           />
@@ -33,8 +37,8 @@ const PlaceholderGroupManager = ({ group, onDelete }: { group: PlaceholderGroup 
       </ListDetailFirstRow>
       <Hint>
         {blueprints
-          ? 'Holds blueprints. Each entity reads its own copy.'
-          : 'Organizes shared placeholders in the editor only'}
+          ? t(($) => $.editor.placeholderGroupManager.holdsBlueprints)
+          : t(($) => $.editor.placeholderGroupManager.organizesShared)}
       </Hint>
       {!blueprints && <GroupFooterActions onDelete={onDelete} />}
     </div>

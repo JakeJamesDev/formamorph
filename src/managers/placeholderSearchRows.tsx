@@ -1,5 +1,6 @@
 import { Copy, Link2, X } from 'lucide-react';
 import type { EditorRowAction } from '@/components/EditorRow';
+import { i18n } from '@/i18n/instance';
 import type { ListEditorRow } from '@/components/listEditorHooks';
 import { copyName } from '@/lib/placeholderBlueprints';
 import { allPlaceholders, placeholderOwnerRef, type PlaceholderHomesWorld } from '@/lib/placeholderHomes';
@@ -31,14 +32,14 @@ export function placeholderSearchRows(
     }
     const { copy, duplicate, remove, removeBlocked } = rowRules(node);
     const actions: EditorRowAction[] = [];
-    if (duplicate) actions.push({ icon: <Copy className="h-4 w-4" />, title: 'Duplicate', onClick: duplicate });
+    if (duplicate) actions.push({ icon: <Copy className="h-4 w-4" />, title: i18n.t(($) => $.editor.placeholderSearchRows.duplicate), onClick: duplicate });
     if (remove || removeBlocked) {
-      actions.push({ icon: <X className="h-4 w-4" />, destructive: true, title: 'Delete', onClick: remove ?? (() => {}), disabledReason: removeBlocked });
+      actions.push({ icon: <X className="h-4 w-4" />, destructive: true, title: i18n.t(($) => $.editor.placeholderSearchRows.delete), onClick: remove ?? (() => {}), disabledReason: removeBlocked });
     }
     out.push({
       id: node.id,
       name: rowLabel(node, byId, lists, withOwner),
-      icon: copy ? <Link2 className="h-4 w-4 shrink-0" aria-label="Copy" /> : undefined,
+      icon: copy ? <Link2 className="h-4 w-4 shrink-0" aria-label={i18n.t(($) => $.editor.placeholderSearchRows.copy)} /> : undefined,
       actions,
     });
   }

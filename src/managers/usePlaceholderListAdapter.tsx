@@ -1,4 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import type { ListEditorAdapter } from '@/components/listEditorHooks';
 import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
 import type { ListSearchNames } from '@/lib/listSearch';
@@ -15,7 +17,7 @@ import { Hint } from '@/components/ui/typography';
  * prefix, the router's detail and footer, and an add named from the search text. It holds every drawn row
  * and the bare id of each placeholder in it, so a shared row's link still opens its original.
  */
-export function usePlaceholderListAdapter({ nodes, lists, rowRules, names, tree, detail, footer, fills, addLabel, onSelect, placeholder = 'Search or add new placeholders' }: {
+export function usePlaceholderListAdapter({ nodes, lists, rowRules, names, tree, detail, footer, fills, addLabel, onSelect, placeholder }: {
   nodes: readonly PlaceholderRowNode[];
   lists: PlaceholderHomesWorld;
   rowRules: (node: PlaceholderRowNode) => PlaceholderRowRules;
@@ -30,6 +32,7 @@ export function usePlaceholderListAdapter({ nodes, lists, rowRules, names, tree,
   /** The list box's text: a host under the World Editor's header search reads "Filter …". */
   placeholder?: string;
 }): ListEditorAdapter {
+  const { t } = useTranslation('editor');
   const { addPlaceholder } = usePlaceholderStore();
   const heldIds = useMemo(() => new Set(nodes.flatMap((n) => [n.id, n.placeholder.id])), [nodes]);
   return {
@@ -39,7 +42,7 @@ export function usePlaceholderListAdapter({ nodes, lists, rowRules, names, tree,
     noun: 'placeholders',
     detail: (id) => (
       <div className={cn('p-4 [--panel-gutter:theme(spacing.4)]', id && fills && 'flex min-h-0 flex-1 flex-col')}>
-        {id ? detail : <Hint>Select a placeholder to edit it, or add one</Hint>}
+        {id ? detail : <Hint>{t(($) => $.editor.usePlaceholderListAdapter.selectHint)}</Hint>}
       </div>
     ),
     footer: () => footer,
@@ -47,12 +50,12 @@ export function usePlaceholderListAdapter({ nodes, lists, rowRules, names, tree,
     add: {
       label: addLabel,
       onAdd: (typed) => {
-        const p = newPlaceholder(typed || 'New Placeholder');
+        const p = newPlaceholder(typed || i18n.t(($) => $.editor.editorFindBar.newPlaceholderName));
         addPlaceholder(p);
         onSelect(p.id);
       },
     },
-    placeholder,
+    placeholder: placeholder ?? t(($) => $.editor.usePlaceholderListAdapter.searchOrAdd),
     holds: (id) => heldIds.has(id),
     // The tree draws its own empty hint.
     isEmpty: false,

@@ -8,6 +8,7 @@
 // depth-based nesting (see TraitTree history), which is why this passes `restrictYToScrollAncestor` rather
 // than taking the shared layer's vertical-list default.
 import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { EditorRow, type EditorRowAction, type EditorRowProps } from '@/components/EditorRow';
 import { X, Copy } from 'lucide-react';
 import {
@@ -129,6 +130,8 @@ interface BuiltRow {
   inputs: readonly unknown[];
   spec: TreeRowSpec;
   actions: EditorRowAction[];
+  /** The translator the action titles were read with; a language change builds them again. */
+  t: unknown;
 }
 
 /** One flat row with a depth-based left indent. */
@@ -136,21 +139,22 @@ function TreeRowBase<N extends { id: string; depth: number }>({
   node, depth, selectId, selected, onSelect, isCollapsed, toggleCollapse, inputs, epoch, guides, adapterRef,
 }: RowProps<N>) {
   const id = node.id;
+  const { t } = useTranslation(['editor', 'shared']);
   // The spec holds new elements on every call, so it is built again only when the row's node, inputs or
   // epoch change. A redraw for a drag frame then hands EditorRow the same label element, and the label does
   // not render again.
   const built = useRef<BuiltRow | null>(null);
-  if (!built.current || built.current.node !== node || built.current.epoch !== epoch || !sameDeps(built.current.inputs, inputs)) {
+  if (!built.current || built.current.node !== node || built.current.epoch !== epoch || built.current.t !== t || !sameDeps(built.current.inputs, inputs)) {
     const spec = adapterRef.current.rowSpec(node, onSelect);
     // A click asks the adapter again, so a row that has not redrawn still acts on current state.
     const latest = () => adapterRef.current.rowSpec(node, onSelect);
     built.current = {
-      node, epoch, inputs, spec,
+      node, epoch, inputs, spec, t,
       actions: [
         ...(spec.actions ?? []).map((a, i) => ({ ...a, onClick: () => latest().actions?.[i]?.onClick() })),
-        ...(spec.duplicate ? [{ icon: <Copy className="h-4 w-4" />, title: 'Duplicate', onClick: () => latest().duplicate?.() }] : []),
-        ...(spec.remove ? [{ icon: <X className="h-4 w-4" />, destructive: true, title: spec.removeTitle ?? 'Delete', onClick: () => latest().remove?.() }]
-          : spec.removeBlocked ? [{ icon: <X className="h-4 w-4" />, destructive: true, title: spec.removeTitle ?? 'Delete', onClick: () => {}, disabledReason: spec.removeBlocked }]
+        ...(spec.duplicate ? [{ icon: <Copy className="h-4 w-4" />, title: t(($) => $.shared.buttons.duplicate), onClick: () => latest().duplicate?.() }] : []),
+        ...(spec.remove ? [{ icon: <X className="h-4 w-4" />, destructive: true, title: spec.removeTitle ?? t(($) => $.shared.buttons.delete), onClick: () => latest().remove?.() }]
+          : spec.removeBlocked ? [{ icon: <X className="h-4 w-4" />, destructive: true, title: spec.removeTitle ?? t(($) => $.shared.buttons.delete), onClick: () => {}, disabledReason: spec.removeBlocked }]
           : []),
       ],
     };
@@ -177,7 +181,7 @@ function TreeRowBase<N extends { id: string; depth: number }>({
       gripProps={row.fixed || griplessRow ? undefined : { ...attributes, ...listeners }}
       grip={griplessRow ? 'none' : !row.fixed}
       guidesGripless={gripless !== undefined}
-      gripTitle="Drag to reorder or nest"
+      gripTitle={t(($) => $.editor.sortableTree.dragToReorder)}
       selected={selected}
       onSelect={() => onSelect(selectId)}
       lead={row.lead === 'none' ? undefined : row.lead}

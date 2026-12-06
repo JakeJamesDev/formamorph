@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, Check, ChevronRight, Link2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { EntityIcon, GroupIcon, PersonaIcon } from '@/lib/elementIcons';
 import { useGameData, useGameDataOptional } from '@/contexts/GameDataContext';
 import type { Entity, Placeholder } from '@/types';
@@ -50,6 +51,7 @@ export function OwnerList({ choices, label, onPick, refusal, back, startPath, le
   const [path, setPath] = useState<string[]>(startPath ?? []);
   const [from, setFrom] = useState<SlideFrom>(null);
   const go = (next: string[], side: SlideFrom) => { setPath(next); setFrom(side); };
+  const openGroup = (id: string) => go([...path, id], 'right');
   const levelId = path.at(-1) ?? null;
   const level = choices.filter((c) => c.parentId === levelId);
   const backRow = levelId
@@ -64,7 +66,7 @@ export function OwnerList({ choices, label, onPick, refusal, back, startPath, le
           return (
             <Fragment key={row.id}>
               {row.ruled && <MenuSeparator />}
-              <button type="button" className={MENU_ROW} onClick={() => go([...path, row.id], 'right')}>
+              <button type="button" className={MENU_ROW} onClick={() => openGroup(row.id)}>
                 {checkSlot(false)}
                 {row.entity
                   ? <EntityIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -143,6 +145,7 @@ function LinkToButton({ held, link }: {
   held: (entityId: string) => HeldReason | null;
   link: (entity: Entity) => Entity | null;
 }) {
+  const { t } = useTranslation('editor');
   const { entities, entityGroups, editEntity } = useGameData();
   const [open, setOpen] = useState(false);
   const choices = useMemo(() => ownerChoices(entityGroups, entities), [entityGroups, entities]);
@@ -162,12 +165,12 @@ function LinkToButton({ held, link }: {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild pressOpen>
         <Button type="button" variant="outline" size="sm" className="shrink-0 gap-1">
-          <Link2 className="h-3.5 w-3.5" aria-hidden />Link To…
+          <Link2 className="h-3.5 w-3.5" aria-hidden />{t(($) => $.editor.ownerPicker.linkToButton)}
         </Button>
       </PopoverTrigger>
       {/* Inline, so the editor's modal scroll lock lets the wheel reach the list. */}
       <PopoverContent portal={false} side="top" align="end" className="w-60 overflow-hidden p-1">
-        <OwnerList choices={choices} label="Link To" onPick={pick} refusal={(id) => reasons.get(id) ?? null} />
+        <OwnerList choices={choices} label={t(($) => $.editor.ownerPicker.linkTo)} onPick={pick} refusal={(id) => reasons.get(id) ?? null} />
       </PopoverContent>
     </Popover>
   );

@@ -1,5 +1,7 @@
 import { randomUUID } from "@/lib/uuid";
 import { useState, useMemo, useCallback, useEffect, useRef, type ReactNode } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import { i18n } from "@/i18n/instance";
 import { useGameDataOptional } from "@/contexts/GameDataContext";
 import { useStatEditorWorld } from "@/lib/useStatEditorWorld";
 import { useEditingDraft } from "@/lib/useEditingDraft";
@@ -51,15 +53,16 @@ import { StatEnabledField } from '@/components/editor/HostGateField';
 import type { StatHolder } from '@/lib/inPlayGates';
 
 /** The ⓘ body beside Sliders. */
-export const STAT_SLIDERS_INFO = 'Moves each slider as the stat rises, by its **Change By** at Max';
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const statSlidersInfo = (): string => i18n.t(($) => $.editor.statManager.slidersInfo);
 
 /** The ⓘ body beside Colors. */
-export const STAT_COLORS_INFO = 'Shifts each color toward its **Target Color** as the stat nears Max';
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const statColorsInfo = (): string => i18n.t(($) => $.editor.statManager.colorsInfo);
 
 /** The ⓘ body beside Availability. */
-export const AVAILABILITY_INFO = `**Enabled** keeps the stat active while any of its requirements is met. With no requirements, it's always active. An inactive stat isn't shown to the player or sent to the AI, and its Regen and scripts don't run.
-
-**Hidden** hides the stat from the player. It's still sent to the AI, and its Regen and scripts run. Use it for dice rolls, cooldowns, and other bookkeeping.`;
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const availabilityInfo = (): string => i18n.t(($) => $.editor.statManager.availabilityInfo);
 
 /** What the stat editor reads and writes besides the world: the stats beside the open one, and its write. */
 export interface StatEditorStore {
@@ -94,8 +97,8 @@ const normalizeStat = (stat: EditingStat): EditingStat => ({
   type: stat?.type || "number",
 });
 
-/** The Preview button's hint on a stat whose Max is not above its Min. */
-export const FLAT_RANGE_PREVIEW_HINT = "Set a Max above Min to preview";
+/** A stat field's frame. */
+const statFrame = (field: keyof Stat) => fieldFrame(field);
 
 const NO_BINDINGS: readonly MorphBinding[] = [];
 const NO_COLOR_BINDINGS: readonly ColorBinding[] = [];
@@ -123,6 +126,7 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
   /** Edits the stat as an entity's link reads it: writes go to the link's overrides. */
   link?: StatLinkEdit;
 }) => {
+  const { t } = useTranslation('editor');
   const { placeholders, placeholderOwners, placementLetters } = useStatEditorWorld();
   // A store carries an owner's own stats; only a world stat reads the world, which an owned stat's editor may not have.
   const world = useGameDataOptional();
@@ -150,7 +154,7 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
   const statRange = { min: editingStat.min ?? 0, max: editingStat.max ?? 100 };
   // Play never moves the Avatar for a stat with no span, so the Preview has no look to show.
   const flatRange = statRange.max <= statRange.min;
-  const previewHint = sliders.noModelHint ?? sliders.noAvatarHint ?? (flatRange ? FLAT_RANGE_PREVIEW_HINT : undefined);
+  const previewHint = sliders.noModelHint ?? sliders.noAvatarHint ?? (flatRange ? t(($) => $.editor.statManager.flatRangePreviewHint) : undefined);
   // A picked slider keeps its Change By; a new one starts at the default.
   const pickSliders = (names: string[]) =>
     handleChange("morphBindings", names.map((name) => bindings.find((b) => b.name === name) ?? { name }));
@@ -194,7 +198,7 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
     return reset ? <LabelRow reset={reset}>{named}</LabelRow> : named;
   };
 
-  const handleChange = (field: string, value: unknown) => {
+  const handleChange = (field: keyof EditingStat, value: unknown) => {
     apply({ [field]: value } as EditingStat);
   };
 
@@ -307,42 +311,55 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
   // shown, so typing 2 then picking Day means 2 per day.
   const regenUnit = regenUnitOf(editingStat);
   const regenShown = regenPer(editingStat.regen || 0, regenUnit);
-  const regenLinkFields = (['regen', 'regenUnit'] as const).filter((f) => link?.overridden.includes(f));
+  const regenFields: readonly (keyof StatLinkFields)[] = ['regen', 'regenUnit'];
+  const regenLinkFields = regenFields.filter((f) => link?.overridden.includes(f));
   const regenReset = link && regenLinkFields.length > 0
-    ? <FieldReset field="Regen" stale={regenLinkFields.some((f) => link.stale.includes(f))} onReset={() => link.reset('regen')} />
+    ? <FieldReset field={t(($) => $.editor.statManager.regen)} stale={regenLinkFields.some((f) => link.stale.includes(f))} onReset={() => link.reset('regen')} />
     : undefined;
+  const regenUnitSelect = (
+    <Select
+      value={regenUnit}
+      onValueChange={(unit: RegenUnit) => apply({ regenUnit: unit, regen: regenPerHour(regenShown, unit) })}
+    >
+      <SelectTrigger className="w-auto shrink-0 gap-1 px-2" aria-label={t(($) => $.editor.statManager.regenUnit)}>
+        {/* Every label stacks invisibly under the value, so the trigger holds the widest one's width.
+            `!grid` beats the trigger's `[&>span]:line-clamp-1`, which would lay the labels side by side. */}
+        <span className="!grid text-left">
+          {REGEN_UNITS.map((unit) => (
+            <span key={unit} aria-hidden className="invisible col-start-1 row-start-1">{REGEN_UNIT_LABELS[unit]}</span>
+          ))}
+          <span className="col-start-1 row-start-1"><SelectValue /></span>
+        </span>
+      </SelectTrigger>
+      <SelectContent>
+        {REGEN_UNITS.map((unit) => (
+          <SelectItem key={unit} value={unit}>{REGEN_UNIT_LABELS[unit]}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+
   const regenField = (
-    <div {...fieldFrame('regen')}>
-      {regenReset ? <LabelRow reset={regenReset}><Label>Regen</Label></LabelRow> : <Label>Regen</Label>}
+    <div {...statFrame('regen')}>
+      {regenReset ? <LabelRow reset={regenReset}><Label>{t(($) => $.editor.statManager.regen)}</Label></LabelRow> : <Label>{t(($) => $.editor.statManager.regen)}</Label>}
       <div className="flex items-center gap-1.5">
-        <WorldInput
-          type="number"
-          className="min-w-0 flex-1"
-          aria-label="Regen"
-          value={regenShown}
-          onChange={(e) => handleChange("regen", regenPerHour(Number(e.target.value), regenUnit))}
+        <Trans
+          t={t}
+          i18nKey={($) => $.editor.statManager.regenRate}
+          components={{
+            amount: (
+              <WorldInput
+                type="number"
+                className="min-w-0 flex-1"
+                aria-label={t(($) => $.editor.statManager.regen)}
+                value={regenShown}
+                onChange={(e) => handleChange("regen", regenPerHour(Number(e.target.value), regenUnit))}
+              />
+            ),
+            per: <span className="shrink-0 text-meta text-muted-foreground" aria-hidden="true" />,
+            unit: regenUnitSelect,
+          }}
         />
-        <span className="shrink-0 text-meta text-muted-foreground" aria-hidden="true">per</span>
-        <Select
-          value={regenUnit}
-          onValueChange={(unit: RegenUnit) => apply({ regenUnit: unit, regen: regenPerHour(regenShown, unit) })}
-        >
-          <SelectTrigger className="w-auto shrink-0 gap-1 px-2" aria-label="Regen Unit">
-            {/* Every label stacks invisibly under the value, so the trigger holds the widest one's width.
-                `!grid` beats the trigger's `[&>span]:line-clamp-1`, which would lay the labels side by side. */}
-            <span className="!grid text-left">
-              {REGEN_UNITS.map((unit) => (
-                <span key={unit} aria-hidden className="invisible col-start-1 row-start-1">{REGEN_UNIT_LABELS[unit]}</span>
-              ))}
-              <span className="col-start-1 row-start-1"><SelectValue /></span>
-            </span>
-          </SelectTrigger>
-          <SelectContent>
-            {REGEN_UNITS.map((unit) => (
-              <SelectItem key={unit} value={unit}>{REGEN_UNIT_LABELS[unit]}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
       </div>
     </div>
   );
@@ -352,42 +369,42 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
       {/* The identity line: the name takes the room it needs and the type select keeps a fixed width, so
           the two read as one row until the pane is too narrow to hold them side by side. */}
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_11rem]">
-        <div data-tour-anchor="stat-name" className="space-y-2" {...fieldFrame('name')}>
-          <Label>Name</Label>
+        <div data-tour-anchor="stat-name" className="space-y-2" {...statFrame('name')}>
+          <Label>{t(($) => $.editor.statManager.name)}</Label>
           <PlaceholderNameField
             value={editingStat.name || ""}
             onChange={(v) => handleChange("name", v)}
             placeholders={placeholders}
-            ariaLabel="Name"
+            ariaLabel={t(($) => $.editor.statManager.name)}
             readOnly={!!link}
             onFocus={rename?.onFocus}
             onBlur={rename?.onBlur}
             onSubmit={rename?.onSubmit}
           />
         </div>
-        <div className="space-y-2" {...fieldFrame('type')}>
-          {fieldLabel('type', 'Type')}
+        <div className="space-y-2" {...statFrame('type')}>
+          {fieldLabel('type', t(($) => $.editor.statManager.type))}
           <Select
             value={editingStat.type || "number"}
             onValueChange={handleTypeChange}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Select stat type" />
+              <SelectValue placeholder={t(($) => $.editor.statManager.selectStatType)} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="number">Number</SelectItem>
-              <SelectItem value="percentage">Percentage</SelectItem>
+              <SelectItem value="number">{t(($) => $.editor.statManager.number)}</SelectItem>
+              <SelectItem value="percentage">{t(($) => $.editor.statManager.percentage)}</SelectItem>
             </SelectContent>
           </Select>
         </div>
       </div>
-      <div data-tour-anchor="stat-description" className="space-y-2" {...fieldFrame('description')}>
-        {fieldLabel('description', 'Description')}
+      <div data-tour-anchor="stat-description" className="space-y-2" {...statFrame('description')}>
+        {fieldLabel('description', t(($) => $.editor.statManager.description))}
         <PlaceholderNameField
           value={editingStat.description || ""}
           onChange={(v) => handleChange("description", v)}
           placeholders={placeholders}
-          ariaLabel="Description"
+          ariaLabel={t(($) => $.editor.statManager.description)}
         />
       </div>
       {isNumeric && (
@@ -396,8 +413,8 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {isPercentage ? (
               <>
-                <div {...fieldFrame('value')}>
-                  {fieldLabel('value', 'Base Value (%)')}
+                <div {...statFrame('value')}>
+                  {fieldLabel('value', t(($) => $.editor.statManager.baseValuePercent))}
                   <WorldInput
                     type="number"
                     min={0}
@@ -407,35 +424,35 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
                   />
                 </div>
                 <div>
-                  <Label>Min</Label>
+                  <Label>{t(($) => $.editor.statManager.min)}</Label>
                   <Input type="number" value={0} readOnly disabled />
                 </div>
                 <div>
-                  <Label>Max</Label>
+                  <Label>{t(($) => $.editor.statManager.max)}</Label>
                   <Input type="number" value={100} readOnly disabled />
                 </div>
                 {regenField}
               </>
             ) : (
               <>
-                <div {...fieldFrame('value')}>
-                  {fieldLabel('value', 'Base Value')}
+                <div {...statFrame('value')}>
+                  {fieldLabel('value', t(($) => $.editor.statManager.baseValue))}
                   <WorldInput
                     type="number"
                     value={(editingStat.value as number) || 0}
                     onChange={(e) => handleChange("value", Number(e.target.value))}
                   />
                 </div>
-                <div {...fieldFrame('min')}>
-                  {fieldLabel('min', 'Min')}
+                <div {...statFrame('min')}>
+                  {fieldLabel('min', t(($) => $.editor.statManager.min))}
                   <WorldInput
                     type="number"
                     value={editingStat.min || 0}
                     onChange={(e) => handleChange("min", Number(e.target.value))}
                   />
                 </div>
-                <div {...fieldFrame('max')}>
-                  {fieldLabel('max', 'Max')}
+                <div {...statFrame('max')}>
+                  {fieldLabel('max', t(($) => $.editor.statManager.max))}
                   <WorldInput
                     type="number"
                     value={editingStat.max || 100}
@@ -450,72 +467,72 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
       )}
       {advanced && (
         <div className="space-y-2">
-          <InfoLabel field="Availability" info={AVAILABILITY_INFO} />
+          <InfoLabel field={t(($) => $.editor.statManager.availability)} info={t(($) => $.editor.statManager.availabilityInfo)} />
           <div className="grid grid-cols-2 gap-2">
-            <LabelRow reset={resetControl('hidden', "Hidden")}>
-              <label className="flex items-center space-x-2 cursor-pointer" {...fieldFrame('hidden')}>
+            <LabelRow reset={resetControl('hidden', t(($) => $.editor.statManager.hidden))}>
+              <label className="flex items-center space-x-2 cursor-pointer" {...statFrame('hidden')}>
                 <Checkbox
                   checked={editingStat.hidden === true}
                   onCheckedChange={(c) => handleChange("hidden", c === true)}
                 />
-                <span>Hidden</span>
+                <span>{t(($) => $.editor.statManager.hidden)}</span>
               </label>
             </LabelRow>
           </div>
-          <div {...fieldFrame('enabledWhen')}>
+          <div {...statFrame('enabledWhen')}>
             <StatEnabledField
               stat={{ id: stat.id, enabledWhen: editingStat.enabledWhen }}
               holder={holder}
               onChange={(rows) => handleChange('enabledWhen', rows.length ? rows : undefined)}
-              labelAside={resetControl('enabledWhen', 'Enabled')}
+              labelAside={resetControl('enabledWhen', t(($) => $.editor.statManager.enabled))}
             />
           </div>
         </div>
       )}
       {advanced && (
         <div className="space-y-2">
-          <Label>Prevent AI Changes</Label>
+          <Label>{t(($) => $.editor.statManager.preventAiChanges)}</Label>
           <div className="grid grid-cols-2 gap-2">
-            <LabelRow reset={resetControl('noIncrease', "Don't Increase")}>
-              <label className="flex items-center space-x-2 cursor-pointer" {...fieldFrame('noIncrease')}>
+            <LabelRow reset={resetControl('noIncrease', t(($) => $.editor.statManager.dontIncrease))}>
+              <label className="flex items-center space-x-2 cursor-pointer" {...statFrame('noIncrease')}>
                 <Checkbox
                   checked={!!editingStat.noIncrease}
                   onCheckedChange={(c) => handleChange("noIncrease", c === true)}
                 />
-                <span>Don&apos;t Increase</span>
+                <span>{t(($) => $.editor.statManager.dontIncrease)}</span>
               </label>
             </LabelRow>
 
             {!isPercentage && (
-              <LabelRow reset={resetControl('noIncreaseMax', "Don't Increase Max")}>
-                <label className="flex items-center space-x-2 cursor-pointer" {...fieldFrame('noIncreaseMax')}>
+              <LabelRow reset={resetControl('noIncreaseMax', t(($) => $.editor.statManager.dontIncreaseMax))}>
+                <label className="flex items-center space-x-2 cursor-pointer" {...statFrame('noIncreaseMax')}>
                   <Checkbox
                     checked={!!editingStat.noIncreaseMax}
                     onCheckedChange={(c) => handleChange("noIncreaseMax", c === true)}
                   />
-                  <span>Don&apos;t Increase Max</span>
+                  <span>{t(($) => $.editor.statManager.dontIncreaseMax)}</span>
                 </label>
               </LabelRow>
             )}
 
-            <LabelRow reset={resetControl('noDecrease', "Don't Decrease")}>
-              <label className="flex items-center space-x-2 cursor-pointer" {...fieldFrame('noDecrease')}>
+            <LabelRow reset={resetControl('noDecrease', t(($) => $.editor.statManager.dontDecrease))}>
+              <label className="flex items-center space-x-2 cursor-pointer" {...statFrame('noDecrease')}>
                 <Checkbox
                   checked={!!editingStat.noDecrease}
                   onCheckedChange={(c) => handleChange("noDecrease", c === true)}
                 />
-                <span>Don&apos;t Decrease</span>
+                <span>{t(($) => $.editor.statManager.dontDecrease)}</span>
               </label>
             </LabelRow>
 
             {!isPercentage && (
-              <LabelRow reset={resetControl('noDecreaseMax', "Don't Decrease Max")}>
-                <label className="flex items-center space-x-2 cursor-pointer" {...fieldFrame('noDecreaseMax')}>
+              <LabelRow reset={resetControl('noDecreaseMax', t(($) => $.editor.statManager.dontDecreaseMax))}>
+                <label className="flex items-center space-x-2 cursor-pointer" {...statFrame('noDecreaseMax')}>
                   <Checkbox
                     checked={!!editingStat.noDecreaseMax}
                     onCheckedChange={(c) => handleChange("noDecreaseMax", c === true)}
                   />
-                  <span>Don&apos;t Decrease Max</span>
+                  <span>{t(($) => $.editor.statManager.dontDecreaseMax)}</span>
                 </label>
               </LabelRow>
             )}
@@ -529,7 +546,7 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
   const appearance = (
     <div className="flex flex-col gap-4">
       <DetailFooterLead>
-        <Button size="sm" variant="outline" disabled={!previewAvatar || flatRange} onClick={() => setPreviewOpen(true)}>Preview</Button>
+        <Button size="sm" variant="outline" disabled={!previewAvatar || flatRange} onClick={() => setPreviewOpen(true)}>{t(($) => $.editor.statManager.preview)}</Button>
       </DetailFooterLead>
       {previewHint && <Hint>{previewHint}</Hint>}
       {previewOpen && previewAvatar && !flatRange && (
@@ -542,28 +559,28 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
           onClose={() => setPreviewOpen(false)}
         />
       )}
-      <div className="space-y-2" {...fieldFrame('morphBindings')}>
-        {fieldLabel('morphBindings', 'Sliders', STAT_SLIDERS_INFO)}
+      <div className="space-y-2" {...statFrame('morphBindings')}>
+        {fieldLabel('morphBindings', t(($) => $.editor.statManager.sliders), t(($) => $.editor.statManager.slidersInfo))}
         <MultiSelect
           key={stat.id}
           options={sliders.groups}
           defaultValue={bindings.map((b) => b.name)}
           onValueChange={pickSliders}
           onOpenChange={(open) => { if (open) sliders.load(); }}
-          placeholder="Select sliders"
-          emptyIndicator={sliders.loading ? "Loading sliders…" : sliders.emptyText}
+          placeholder={t(($) => $.editor.statManager.selectSliders)}
+          emptyIndicator={sliders.loading ? t(($) => $.editor.statManager.loadingSliders) : sliders.emptyText}
           maxCount={6}
         />
         {bindings.length > 0 && (
           <div className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-x-3 gap-y-2 pt-1">
             <span />
-            <Label className="text-meta text-muted-foreground">Change By</Label>
+            <Label className="text-meta text-muted-foreground">{t(($) => $.editor.statManager.changeBy)}</Label>
             {bindings.map((binding) => (
               <SliderNumberRow
                 key={binding.name}
                 name={binding.name}
                 value={binding.by ?? 1}
-                field="Change By"
+                field={t(($) => $.editor.statManager.changeBy)}
                 missing={sliders.keyOf(binding.name) === null}
                 onCommit={(by) => setChangeBy(binding.name, by)}
               />
@@ -571,12 +588,12 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
           </div>
         )}
       </div>
-      <div {...fieldFrame('colorBindings')}>
+      <div {...statFrame('colorBindings')}>
         <ColorRowsField
           id={stat.id}
-          label={fieldLabel('colorBindings', 'Colors', STAT_COLORS_INFO)}
+          label={fieldLabel('colorBindings', t(($) => $.editor.statManager.colors), t(($) => $.editor.statManager.colorsInfo))}
           rows={colorBindings}
-          column="Target Color"
+          column={t(($) => $.editor.statManager.targetColor)}
           lacksChannel={sliders.lacksChannel}
           seedColor={sliders.seedColor}
           onOpen={() => setColorsOpened(true)}
@@ -600,7 +617,7 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
 
   const descriptors = (
     <>
-    {tabResets([['descriptors', 'Descriptors'], ['thresholdUnit', 'Threshold Unit']])}
+    {tabResets([['descriptors', t(($) => $.editor.statManager.descriptors)], ['thresholdUnit', t(($) => $.editor.statManager.thresholdUnit)]])}
     <StatDescriptorsSection
       stat={editingStat}
       newDescriptor={newDescriptor}
@@ -618,9 +635,9 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
 
   const code = (
     <div className="space-y-4">
-      <LabelRow reset={resetControl('scripts', 'Scripts')}>
+      <LabelRow reset={resetControl('scripts', t(($) => $.editor.statManager.scripts))}>
         <div className="flex items-center gap-2">
-          <Label>Scripts</Label>
+          <Label>{t(($) => $.editor.statManager.scripts)}</Label>
           <HelpButton topicId="worldEditor.scriptBox" className="h-6 w-6" />
         </div>
       </LabelRow>
@@ -643,7 +660,7 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
   return (
     <>
       {header && <div className="mb-4">{header}</div>}
-      <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel="Stat Fields" surfaceTabs="worldEditorStat" focus={{ kind: 'stat', id: stat.id, name: stat.name }}>
+      <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel={t(($) => $.editor.statManager.statFields)} surfaceTabs="worldEditorStat" focus={{ kind: 'stat', id: stat.id, name: stat.name }}>
         {tabs.map((t) => (
           <PanelTabContent key={t.value} value={t.value}>{panels[t.value]}</PanelTabContent>
         ))}

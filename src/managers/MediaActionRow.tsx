@@ -1,5 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Download, ExternalLink, Trash2, Upload } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { Button } from '@/components/ui/button';
 import { downloadBlob } from '@/lib/downloadBlob';
 import { fileToDataUrl } from '@/lib/imageDrop';
@@ -21,6 +23,7 @@ import { EditLayersButton } from './LayeredImageEditor';
 import { entityParentId } from './MediaGallery';
 
 /** The files Replace offers for each kind. */
+/* eslint-disable no-restricted-syntax -- file-picker accept patterns (MIME types, extensions), not text */
 const ACCEPT: Record<MediaKind, string> = {
   image: 'image/*',
   sound: 'audio/*',
@@ -29,17 +32,19 @@ const ACCEPT: Record<MediaKind, string> = {
   avatar: '.vrm,.glb',
   mask: 'image/*',
 };
+/* eslint-enable no-restricted-syntax */
 
 /** A Layered Image slot's picture under `reads`, flattened lossless. */
 async function layeredFile(item: MediaItem, list: MediaList | undefined, reads: LayerReads): Promise<string> {
   const entry = item.mediaId ? layeredEntry(list, item.mediaId) : undefined;
   const picture = entry && resolveLayered(entry, list, reads);
-  if (!picture) throw new Error('This Layered Image has no images to show');
+  if (!picture) throw new Error(i18n.t(($) => $.editor.mediaActionRow.layeredHasNoImages));
   return pictureFile(picture, undefined, FLAT_LOSSLESS);
 }
 
 /** Download: embedded bytes under a name from the parent and slot, or the link itself for a linked image. */
 function DownloadButton({ item, placeholders }: { item: MediaItem; placeholders: readonly Placeholder[] }) {
+  const { t } = useTranslation('editor');
   const mounted = useMountedRef();
   const [busy, setBusy] = useState(false);
   const blocked = useSupporterCopyBlock('downloadMedia');
@@ -48,7 +53,7 @@ function DownloadButton({ item, placeholders }: { item: MediaItem; placeholders:
   if (item.linked) {
     return (
       <Button variant="outline" size="sm" asChild>
-        <a href={item.value} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-1 h-4 w-4" />Open Link</a>
+        <a href={item.value} target="_blank" rel="noopener noreferrer"><ExternalLink className="mr-1 h-4 w-4" />{t(($) => $.editor.mediaActionRow.openLink)}</a>
       </Button>
     );
   }
@@ -56,7 +61,7 @@ function DownloadButton({ item, placeholders }: { item: MediaItem; placeholders:
     return (
       <Tip tip={blocked} labelsChild={false}>
         <Button variant="outline" size="sm" aria-disabled aria-description={blocked} className="cursor-not-allowed opacity-50">
-          <Download className="mr-1 h-4 w-4" />Download
+          <Download className="mr-1 h-4 w-4" />{t(($) => $.editor.mediaActionRow.download)}
         </Button>
       </Tip>
     );
@@ -68,14 +73,14 @@ function DownloadButton({ item, placeholders }: { item: MediaItem; placeholders:
       const blob = await (await fetch(data)).blob();
       downloadBlob(blob, mediaFileName({ ...item, value: data }, labelPlaceholders(item.parent.name, placeholders)));
     } catch (e: unknown) {
-      toastError(e, { headline: "Couldn't save the file" });
+      toastError(e, { headline: i18n.t(($) => $.editor.mediaActionRow.couldNotSave) });
     } finally {
       if (mounted.current) setBusy(false);
     }
   };
   return (
     <Button variant="outline" size="sm" disabled={busy} onClick={() => void save()}>
-      <Download className="mr-1 h-4 w-4" />Download
+      <Download className="mr-1 h-4 w-4" />{t(($) => $.editor.mediaActionRow.download)}
     </Button>
   );
 }
@@ -84,7 +89,7 @@ function DownloadButton({ item, placeholders }: { item: MediaItem; placeholders:
  * A media item's actions: Replace, Download (Open Link for a linked image) and Remove. Replace hands over the
  * picked file as a data URL; an image passes the downscale consent against its budget first.
  */
-export function MediaActionRow({ item, placeholders, onReplace, onRemove, removeLabel = 'Remove', className = 'flex flex-wrap gap-2' }: {
+export function MediaActionRow({ item, placeholders, onReplace, onRemove, removeLabel, className = 'flex flex-wrap gap-2' }: {
   item: MediaItem;
   className?: string;
   placeholders: readonly Placeholder[];
@@ -92,6 +97,7 @@ export function MediaActionRow({ item, placeholders, onReplace, onRemove, remove
   onRemove?: () => void;
   removeLabel?: string;
 }) {
+  const { t } = useTranslation('editor');
   const mounted = useMountedRef();
   const input = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
@@ -105,7 +111,7 @@ export function MediaActionRow({ item, placeholders, onReplace, onRemove, remove
       const data = item.kind === 'image' && item.budget ? await promptImage(read, item.budget) : read;
       if (mounted.current) onReplace({ data, type: file.type, name: file.name, size: file.size });
     } catch (e: unknown) {
-      toastError(e, { headline: "Couldn't read the file" });
+      toastError(e, { headline: i18n.t(($) => $.editor.mediaActionRow.couldNotRead) });
     } finally {
       if (mounted.current) setReading(false);
     }
@@ -123,7 +129,7 @@ export function MediaActionRow({ item, placeholders, onReplace, onRemove, remove
         <>
           <input ref={input} data-media-replace="" type="file" accept={ACCEPT[item.kind]} className="hidden" onChange={picked} />
           <Button variant="outline" size="sm" disabled={reading} onClick={() => input.current?.click()}>
-            <Upload className="mr-1 h-4 w-4" />{item.blank ? 'Upload' : 'Replace'}
+            <Upload className="mr-1 h-4 w-4" />{item.blank ? t(($) => $.editor.mediaActionRow.upload) : t(($) => $.editor.mediaActionRow.replace)}
           </Button>
         </>
       )}
@@ -131,7 +137,7 @@ export function MediaActionRow({ item, placeholders, onReplace, onRemove, remove
       {item.kind === 'layered' && item.mediaId && <EditLayersButton entryId={item.mediaId} previewAs={entityParentId(item)} size="sm" />}
       {onRemove && (
         <Button variant="outline" size="sm" onClick={onRemove}>
-          <Trash2 className="mr-1 h-4 w-4" />{removeLabel}
+          <Trash2 className="mr-1 h-4 w-4" />{removeLabel ?? t(($) => $.editor.mediaActionRow.remove)}
         </Button>
       )}
       {dialog}

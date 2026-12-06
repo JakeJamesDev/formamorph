@@ -1,5 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Brush, Contrast, Eraser, Eye, EyeOff, PaintBucket, Redo2, Trash2, Undo2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { PictureImg } from '@/components/PictureImg';
 import { Button } from '@/components/ui/button';
@@ -80,11 +82,13 @@ interface Loaded { width: number; height: number; base: Uint8ClampedArray }
 function EditorBody({ pictures, mask, sharedCount, onSave, onClose }: {
   pictures: readonly PictureChoice[]; mask?: string; sharedCount: number; onSave: (data: string) => void; onClose: () => void;
 }) {
+  const { t } = useTranslation(['editor', 'shared']);
   const [chosen, setChosen] = useState(0);
   const index = Math.min(chosen, pictures.length - 1);
   const current: PictureChoice | undefined = pictures[index];
   const picture = current?.picture;
   // Touch has no hover to bring faded controls back, so a touch screen stacks them at any width.
+  // eslint-disable-next-line i18next/no-literal-string -- media query, not text
   const touch = useMediaQuery('(pointer: coarse)');
   const stacked = useIsMobile(STACKED_BELOW) || touch;
   const mounted = useMountedRef();
@@ -101,6 +105,7 @@ function EditorBody({ pictures, mask, sharedCount, onSave, onClose }: {
   const [painting, setPainting] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [weather, setWeather] = useState<AllowedWeatherKind>('rain');
+  // eslint-disable-next-line i18next/no-literal-string -- media query, not text
   const calm = useMediaQuery('(prefers-reduced-motion: reduce)');
   const raster = useRef<Uint8ClampedArray | null>(null);
   const tint = useRef<HTMLCanvasElement | null>(null);
@@ -150,7 +155,7 @@ function EditorBody({ pictures, mask, sharedCount, onSave, onClose }: {
       setLoaded({ width: w, height: h, base });
       setDoc(newMaskDocument(w, h));
     } catch (e: unknown) {
-      toastError(e, { headline: "Couldn't open the Weather Mask" });
+      toastError(e, { headline: i18n.t(($) => $.editor.weatherMaskEditor.openFailed) });
       if (mounted.current) onClose();
     }
   };
@@ -302,7 +307,7 @@ function EditorBody({ pictures, mask, sharedCount, onSave, onClose }: {
     try {
       onSave(encodeMaskRaster(raster.current, loaded.width, loaded.height));
     } catch (e: unknown) {
-      toastError(e, { headline: "Couldn't save the Weather Mask" });
+      toastError(e, { headline: i18n.t(($) => $.editor.weatherMaskEditor.saveFailed) });
     }
   };
 
@@ -330,21 +335,21 @@ function EditorBody({ pictures, mask, sharedCount, onSave, onClose }: {
   const zoomPercent = Math.round(view.zoom * 100);
   const tools = (
     <div className="flex w-max items-center gap-1" data-mask-tools="">
-      <ToolButton label="Brush" tip="Brush (B)" active={tool === 'brush'} disabled={!ready} onClick={() => setTool('brush')}><Brush /></ToolButton>
-      <ToolButton label="Eraser" tip="Eraser (E)" active={tool === 'eraser'} disabled={!ready} onClick={() => setTool('eraser')}><Eraser /></ToolButton>
+      <ToolButton label={t(($) => $.editor.weatherMaskEditor.brush)} tip={t(($) => $.editor.weatherMaskEditor.brushTip)} active={tool === 'brush'} disabled={!ready} onClick={() => setTool('brush')}><Brush /></ToolButton>
+      <ToolButton label={t(($) => $.editor.weatherMaskEditor.eraser)} tip={t(($) => $.editor.weatherMaskEditor.eraserTip)} active={tool === 'eraser'} disabled={!ready} onClick={() => setTool('eraser')}><Eraser /></ToolButton>
       <div className="mx-1 h-6 w-px bg-border" />
-      <ToolButton label="Fill" tip="Shows the weather everywhere" disabled={!ready} onClick={() => apply({ kind: 'fill' })}><PaintBucket /></ToolButton>
-      <ToolButton label="Clear" tip="Hides the weather everywhere" disabled={!ready} onClick={() => apply({ kind: 'clear' })}><Trash2 /></ToolButton>
-      <ToolButton label="Invert" tip="Swaps where the weather shows and where it's hidden" disabled={!ready} onClick={() => apply({ kind: 'invert' })}><Contrast /></ToolButton>
+      <ToolButton label={t(($) => $.editor.weatherMaskEditor.fill)} tip={t(($) => $.editor.weatherMaskEditor.fillTip)} disabled={!ready} onClick={() => apply({ kind: 'fill' })}><PaintBucket /></ToolButton>
+      <ToolButton label={t(($) => $.editor.weatherMaskEditor.clear)} tip={t(($) => $.editor.weatherMaskEditor.clearTip)} disabled={!ready} onClick={() => apply({ kind: 'clear' })}><Trash2 /></ToolButton>
+      <ToolButton label={t(($) => $.editor.weatherMaskEditor.invert)} tip={t(($) => $.editor.weatherMaskEditor.invertTip)} disabled={!ready} onClick={() => apply({ kind: 'invert' })}><Contrast /></ToolButton>
       <div className="mx-1 h-6 w-px bg-border" />
-      <ToolButton label="Undo" disabled={!doc || !canUndoMask(doc)} onClick={undo}><Undo2 /></ToolButton>
-      <ToolButton label="Redo" disabled={!doc || !canRedoMask(doc)} onClick={redo}><Redo2 /></ToolButton>
+      <ToolButton label={t(($) => $.editor.weatherMaskEditor.undo)} disabled={!doc || !canUndoMask(doc)} onClick={undo}><Undo2 /></ToolButton>
+      <ToolButton label={t(($) => $.editor.weatherMaskEditor.redo)} disabled={!doc || !canRedoMask(doc)} onClick={redo}><Redo2 /></ToolButton>
       {!touch && (
         <>
           <div className="mx-1 h-6 w-px bg-border" />
-          <Tip tip="Fit (0)">
+          <Tip tip={t(($) => $.editor.weatherMaskEditor.fitTip)}>
             <Button
-              type="button" size="sm" variant="ghost" aria-label={`Fit, ${zoomPercent}%`} disabled={!ready}
+              type="button" size="sm" variant="ghost" aria-label={t(($) => $.editor.weatherMaskEditor.fitLabel, { percent: zoomPercent })} disabled={!ready}
               onClick={() => setView(FIT_VIEW)} className="w-16 tabular-nums" data-mask-fit=""
             >
               {zoomPercent}%
@@ -358,19 +363,19 @@ function EditorBody({ pictures, mask, sharedCount, onSave, onClose }: {
   const sliders = (
     <div className={cn('flex gap-4', stacked ? 'flex-col' : 'items-center')}>
       <LabeledSlider
-        label="Size" value={size} min={MIN_SIZE} max={MAX_SIZE} step={1} onChange={changeSize} stacked={stacked}
-        valueTip={`${size} px`} tipCycle={valueTip?.slider === 'size' ? valueTip.count : 0}
+        label={t(($) => $.editor.weatherMaskEditor.size)} value={size} min={MIN_SIZE} max={MAX_SIZE} step={1} onChange={changeSize} stacked={stacked}
+        valueTip={t(($) => $.editor.weatherMaskEditor.sizeValue, { size })} tipCycle={valueTip?.slider === 'size' ? valueTip.count : 0}
       />
       <LabeledSlider
-        label="Soft Edge" value={softEdge} min={0} max={100} step={1} onChange={changeSoftness} stacked={stacked}
+        label={t(($) => $.editor.weatherMaskEditor.softEdge)} value={softEdge} min={0} max={100} step={1} onChange={changeSoftness} stacked={stacked}
         valueTip={`${softEdge}%`} tipCycle={valueTip?.slider === 'softness' ? valueTip.count : 0}
       />
     </div>
   );
   const actions = (
     <>
-      <Button type="button" variant="outline" onClick={requestCancel}>Cancel</Button>
-      <Button type="button" disabled={!edited} onClick={save}>Save</Button>
+      <Button type="button" variant="outline" onClick={requestCancel}>{t(($) => $.shared.buttons.cancel)}</Button>
+      <Button type="button" disabled={!edited} onClick={save}>{t(($) => $.editor.weatherMaskEditor.save)}</Button>
     </>
   );
 
@@ -381,7 +386,7 @@ function EditorBody({ pictures, mask, sharedCount, onSave, onClose }: {
   const boxRatio = naturalRatio ?? (loaded ? loaded.width / loaded.height : 1);
   const weatherPicker = (
     <Select value={weather} onValueChange={(v) => setWeather(ALLOWED_KINDS.find((k) => k === v) ?? weather)}>
-      <SelectTrigger aria-label="Weather Preview" className="h-8 w-full" data-mask-weather="">
+      <SelectTrigger aria-label={t(($) => $.editor.weatherMaskEditor.weatherPreview)} className="h-8 w-full" data-mask-weather="">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -391,7 +396,7 @@ function EditorBody({ pictures, mask, sharedCount, onSave, onClose }: {
   );
   const switcher = pictures.length >= 2 && (
     <Select value={String(index)} onValueChange={(v) => setChosen(Number(v))}>
-      <SelectTrigger aria-label="Picture" className="h-8 w-full" data-mask-pictures="">
+      <SelectTrigger aria-label={t(($) => $.editor.weatherMaskEditor.picture)} className="h-8 w-full" data-mask-pictures="">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -402,11 +407,11 @@ function EditorBody({ pictures, mask, sharedCount, onSave, onClose }: {
   const card = (
     <div className="flex w-full max-w-60 flex-col items-start gap-2">
       <div className="flex w-full items-center gap-1">
-        <ToolButton label={showMask ? 'Hide Mask' : 'Show Mask'} disabled={!ready} onClick={() => setShowMask((s) => !s)}>
+        <ToolButton label={showMask ? t(($) => $.editor.weatherMaskEditor.hideMask) : t(($) => $.editor.weatherMaskEditor.showMask)} disabled={!ready} onClick={() => setShowMask((s) => !s)}>
           {showMask ? <Eye /> : <EyeOff />}
         </ToolButton>
         <Select value={shade} onValueChange={(v) => setShade(MASK_SHADES.find((s) => s === v) ?? shade)}>
-          <SelectTrigger aria-label="Mask Color" className="h-8 min-w-0 flex-1" data-mask-shade="">
+          <SelectTrigger aria-label={t(($) => $.editor.weatherMaskEditor.maskColor)} className="h-8 min-w-0 flex-1" data-mask-shade="">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -416,7 +421,7 @@ function EditorBody({ pictures, mask, sharedCount, onSave, onClose }: {
       </div>
       {switcher}
       {weatherPicker}
-      {sharedCount >= 2 && <Meta data-mask-shared={sharedCount}>Shared by {sharedCount} images. Saving changes all of them.</Meta>}
+      {sharedCount >= 2 && <Meta data-mask-shared={sharedCount}>{t(($) => $.editor.weatherMaskEditor.sharedNotice, { count: sharedCount })}</Meta>}
     </div>
   );
   const scene = (
@@ -427,7 +432,7 @@ function EditorBody({ pictures, mask, sharedCount, onSave, onClose }: {
           onLoad={(e) => void measured(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight)}
           onError={() => {
             if (!mounted.current) return;
-            toastError(new Error("The picture didn't load"), { headline: "Couldn't open the Weather Mask" });
+            toastError(new Error(i18n.t(($) => $.editor.weatherMaskEditor.pictureDidNotLoad)), { headline: i18n.t(($) => $.editor.weatherMaskEditor.openFailed) });
             onClose();
           }}
         />
@@ -461,6 +466,7 @@ function EditorBody({ pictures, mask, sharedCount, onSave, onClose }: {
             onPointerUp={endStroke}
             onPointerCancel={endStroke}
             onLostPointerCapture={endStroke}
+            // eslint-disable-next-line no-restricted-syntax -- inline style value, not text
             onPointerLeave={() => { if (ring.current) ring.current.style.display = 'none'; }}
             data-mask-paint=""
           >
@@ -493,8 +499,8 @@ function EditorBody({ pictures, mask, sharedCount, onSave, onClose }: {
         )}
         data-mask-editor={stacked ? 'stacked' : 'floating'}
       >
-        <DialogTitle className="sr-only">Weather Mask</DialogTitle>
-        <DialogDescription className="sr-only">Paint where the weather shows over this image.</DialogDescription>
+        <DialogTitle className="sr-only">{t(($) => $.editor.weatherMaskEditor.title)}</DialogTitle>
+        <DialogDescription className="sr-only">{t(($) => $.editor.weatherMaskEditor.description)}</DialogDescription>
         {stacked
           ? (
             <>
@@ -530,9 +536,9 @@ function EditorBody({ pictures, mask, sharedCount, onSave, onClose }: {
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title="Discard Changes?"
-        description="You'll lose what you painted on this Weather Mask."
-        confirmLabel="Discard"
+        title={t(($) => $.editor.weatherMaskEditor.discardTitle)}
+        description={t(($) => $.editor.weatherMaskEditor.discardDescription)}
+        confirmLabel={t(($) => $.editor.weatherMaskEditor.discard)}
         destructive
         onConfirm={() => { setConfirming(false); onClose(); }}
         onCancel={() => setConfirming(false)}

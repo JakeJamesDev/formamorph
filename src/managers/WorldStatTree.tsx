@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import type { TreeCollapse } from '@/components/treeCollapse';
 import { DropRefusalNotice } from '@/components/editor/DropRefusalNotice';
 import { joinedList } from '@/components/editor/joinedList';
@@ -26,35 +27,68 @@ export function StatDropRefusalNotice({ refusal, placeholders, onDismiss }: {
   placeholders: Placeholder[];
   onDismiss: () => void;
 }) {
-  const text = (t: string) => <PlaceholderText text={t} placeholders={placeholders} />;
-  const bold = (t: string) => <strong>{text(t)}</strong>;
+  const { t } = useTranslation('editor');
+  const text = (s: string) => <PlaceholderText text={s} placeholders={placeholders} />;
+  const bold = (s: string) => <strong>{text(s)}</strong>;
   const line = (): ReactNode => {
-    if (refusal.reason === 'held') return <>{text(heldReasonText(refusal.held, refusal.owner))}.</>;
+    if (refusal.reason === 'held') {
+      return (
+        <Trans
+          t={t}
+          i18nKey={($) => $.editor.worldStatTree.held}
+          components={{ reason: text(heldReasonText(refusal.held, refusal.owner)) }}
+        />
+      );
+    }
     const name = bold(refusal.name);
     switch (refusal.reason) {
       case 'duplicate':
-        return refusal.owner === null ? <>The world already has {name}.</> : <>{text(refusal.owner)} already has {name}.</>;
+        return refusal.owner === null
+          ? <Trans t={t} i18nKey={($) => $.editor.worldStatTree.duplicateWorld} components={{ name }} />
+          : <Trans t={t} i18nKey={($) => $.editor.worldStatTree.duplicateOwner} components={{ owner: text(refusal.owner), name }} />;
       case 'blueprint-linked':
         return (
-          <>
-            {name} stays in Blueprints, because {joinedList(refusal.owners.map(bold))}{' '}
-            {refusal.owners.length === 1 ? 'links' : 'link'} to it or to something in it. Remove those links first.
-          </>
+          <Trans
+            t={t}
+            i18nKey={($) => $.editor.worldStatTree.blueprintLinked}
+            count={refusal.owners.length}
+            components={{ name, owners: <>{joinedList(refusal.owners.map(bold))}</> }}
+          />
         );
       case 'root':
-        return <>{name} stays at the top level, because the Custom Persona can&apos;t go in a group.</>;
+        return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.root} components={{ name }} />;
       case 'read':
       case 'into-blueprints': {
-        const stays = refusal.reason === 'into-blueprints' ? <>{name} stays out of Blueprints</>
-          : refusal.owner === null ? <>{name} stays a world stat</> : <>{name} stays {text(refusal.owner)}&apos;s stat</>;
         const { reader } = refusal;
-        if (reader.kind === 'readByWorld') return <>{stays}, because a world script reads it.</>;
-        const other = bold('trait' in reader ? reader.trait : reader.stat);
+        const components = {
+          name,
+          owner: text(refusal.reason === 'read' ? refusal.owner ?? '' : ''),
+          other: reader.kind === 'readByWorld' ? <></> : bold('trait' in reader ? reader.trait : reader.stat),
+        };
+        if (refusal.reason === 'into-blueprints') {
+          switch (reader.kind) {
+            case 'readByWorld': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.outOfBlueprints.readByWorld} components={components} />;
+            case 'change': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.outOfBlueprints.change} components={components} />;
+            case 'readBy': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.outOfBlueprints.readBy} components={components} />;
+            case 'readByTrait': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.outOfBlueprints.readByTrait} components={components} />;
+            case 'reads': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.outOfBlueprints.reads} components={components} />;
+          }
+        }
+        if (refusal.owner === null) {
+          switch (reader.kind) {
+            case 'readByWorld': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.worldStat.readByWorld} components={components} />;
+            case 'change': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.worldStat.change} components={components} />;
+            case 'readBy': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.worldStat.readBy} components={components} />;
+            case 'readByTrait': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.worldStat.readByTrait} components={components} />;
+            case 'reads': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.worldStat.reads} components={components} />;
+          }
+        }
         switch (reader.kind) {
-          case 'change': return <>{stays}, because {other} changes it. Remove that stat change first.</>;
-          case 'readBy': return <>{stays}, because the code of {other} reads it.</>;
-          case 'readByTrait': return <>{stays}, because a script of {other} reads it.</>;
-          case 'reads': return <>{stays}, because its code reads {other}.</>;
+          case 'readByWorld': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.ownerStat.readByWorld} components={components} />;
+          case 'change': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.ownerStat.change} components={components} />;
+          case 'readBy': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.ownerStat.readBy} components={components} />;
+          case 'readByTrait': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.ownerStat.readByTrait} components={components} />;
+          case 'reads': return <Trans t={t} i18nKey={($) => $.editor.worldStatTree.ownerStat.reads} components={components} />;
         }
       }
     }

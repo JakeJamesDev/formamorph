@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useGameData } from '@/contexts/GameDataContext';
 import { backingStatKind, lostStatIds } from '@/lib/currencyDeletes';
@@ -15,6 +16,7 @@ type Pending = { entityId: string; remove: Removal; name: string; text: string }
  */
 export function useOwnedStatDelete(): { ask: (entityId: string, remove: Removal, name?: string) => void; dialog: ReactNode } {
   const { stats, entities, currencies, placeholders, editEntity } = useGameData();
+  const { t } = useTranslation(['editor', 'shared']);
   const [pending, setPending] = useState<Pending | null>(null);
   const ask = (entityId: string, remove: Removal, name = '') => {
     const before = entities.find((entity) => entity.id === entityId);
@@ -25,13 +27,16 @@ export function useOwnedStatDelete(): { ask: (entityId: string, remove: Removal,
     if (text) setPending({ entityId, remove, name, text });
     else editEntity(entityId, remove);
   };
+  const shownName = labelPlaceholders(pending?.name ?? '', placeholders);
   const dialog = (
     <ConfirmDialog
       open={!!pending}
       onOpenChange={(open) => { if (!open) setPending(null); }}
-      title={`Delete ${labelPlaceholders(pending?.name ?? '', placeholders) || 'Stat'}?`}
+      title={shownName
+        ? t(($) => $.editor.useOwnedStatDelete.deleteNamed, { name: shownName })
+        : t(($) => $.editor.useOwnedStatDelete.deleteUnnamed)}
       description={pending?.text ?? ''}
-      confirmLabel="Delete"
+      confirmLabel={t(($) => $.shared.buttons.delete)}
       destructive
       onConfirm={() => {
         if (pending) editEntity(pending.entityId, pending.remove);

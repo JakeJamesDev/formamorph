@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useRef } from 'react';
 import type { OpeningOwnerRef } from '@/lib/openingNameCode';
-import type { CodeRenameSubject, RenamedStat, RenameRoot } from '@/lib/statCodeRename';
+import type { CodeRenameSubject, MediaRenameNoun, RenamedStat, RenameRoot } from '@/lib/statCodeRename';
 
 /**
  * Asking the rename offer, from a name field or from find-and-replace.
@@ -26,7 +26,7 @@ export interface CodeRenameRequest {
   /** The renamed stat, so the rename follows every route that reaches it and no other. */
   stat?: RenamedStat;
   /** What the offer calls the renamed thing, where the root alone does not say: a Media Entry's kind. */
-  noun?: string;
+  noun?: MediaRenameNoun;
   /** The Layered Image a renamed Layer belongs to. */
   mediaId?: string;
   /** Whose Opening was renamed. */

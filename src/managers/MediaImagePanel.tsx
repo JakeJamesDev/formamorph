@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Meta } from '@/components/ui/typography';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
@@ -38,13 +39,18 @@ function PickedAvatar({ entity, avatar, onSelect }: {
   avatar?: MediaItem;
   onSelect: (id: string) => void;
 }) {
+  const { t } = useTranslation('editor');
   const pick = entity.vrmPick;
   const libraryName = useLibraryAvatarName(pick?.kind === 'library' ? pick.id : undefined);
   const shown = avatar
     ? <Button variant="link" size="sm" className="h-auto p-0 text-meta" onClick={() => onSelect(avatar.id)}>{avatar.slot}</Button>
-    : libraryName;
+    : libraryName && <>{libraryName}</>;
   if (!shown) return null;
-  return <Meta className="flex items-center gap-1">Avatar: {shown}</Meta>;
+  return (
+    <Meta className="flex items-center gap-1">
+      <Trans t={t} i18nKey={($) => $.editor.mediaImagePanel.pickedAvatar} components={{ avatar: shown }} />
+    </Meta>
+  );
 }
 
 /**
@@ -63,6 +69,7 @@ export function MediaImagePanel({ parent, images, framed, onFrame, avatar, place
   onGoTo: (parent: MediaParent) => void;
   onSelect: (id: string) => void;
 }) {
+  const { t } = useTranslation('editor');
   const { entities, editEntity, locations, updateLocation, worldOverview, updateWorldOverview, addMedia } = useGameData();
   const map = useMapBackground({ worldOverview, updateWorldOverview, addMedia, locations });
   const isMap = parent.kind === 'map';
@@ -85,7 +92,7 @@ export function MediaImagePanel({ parent, images, framed, onFrame, avatar, place
         <div className="flex flex-wrap items-baseline gap-2">
           <h2 className="min-w-0 truncate text-title font-semibold"><PlaceholderText text={parent.name} placeholders={placeholders} /></h2>
           <Meta className="tabular-nums">
-            {images.length} {images.length === 1 ? 'image' : 'images'} · {formatMediaBytes(totalBytes(images))}
+            {t(($) => $.editor.mediaImagePanel.imagesSize, { count: images.length, size: formatMediaBytes(totalBytes(images)) })}
           </Meta>
           <span className="ml-auto"><GoToButton parent={parent} placeholders={placeholders} onGoTo={onGoTo} /></span>
         </div>

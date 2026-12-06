@@ -253,13 +253,16 @@ export interface CodeRenameEdit {
   scripts: Record<string, string>;
 }
 
+/** What a rename offer calls a renamed Media Entry, by its kind. */
+export type MediaRenameNoun = 'image' | 'sound' | 'layeredImage';
+
 /** What a rename would do to the world's stat code. */
 export interface CodeRenamePlan {
   root: RenameRoot;
   /** What was renamed, where the rename moved a node of the placeholder tree. The offer names it. */
   subject?: CodeRenameSubject;
   /** What the offer calls the renamed thing where the root alone does not say: a Media Entry's kind. */
-  noun?: string;
+  noun?: MediaRenameNoun;
   oldName: string;
   newName: string;
   /** The stats whose code changes: the world's in authored order, then each entity's. */
@@ -326,8 +329,8 @@ export interface CodeRenameInput {
   stat?: RenamedStat;
   /** The renamed Opening's owner. An Opening rename without it offers nothing. */
   opening?: OpeningRenameScope;
-  /** The noun the offer says for a renamed Media Entry: `image` or `sound`. */
-  noun?: string;
+  /** The noun the offer says for a renamed Media Entry. */
+  noun?: MediaRenameNoun;
   /** The Layered Image whose Layer was renamed. Absent, every key of the old name moves. */
   mediaId?: string;
   /** The world's Media List, for the Layered Images that share a Layer name. */

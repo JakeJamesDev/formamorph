@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { MapPinOff, Plus } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { EditorRow, EditorRowList } from '@/components/EditorRow';
 import { ListSearchToolbar } from '@/components/ListToolbar';
 import type { ListEditorParts } from '@/components/listEditorHooks';
@@ -26,7 +28,7 @@ import {
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { cn } from '@/lib/utils';
 import {
-  DefaultOpeningNote, DefaultTimeField, ENTITY_OPENINGS_INFO, LOCATION_OPENINGS_INFO, OpeningsList, WORLD_OPENINGS_INFO,
+  DefaultOpeningNote, DefaultTimeField, entityOpeningsInfo, locationOpeningsInfo, OpeningsList, worldOpeningsInfo,
 } from './OpeningsPanel';
 import { OpeningsAddMenu } from './OpeningsAddMenu';
 
@@ -46,16 +48,22 @@ function groupsAbove(rows: ReturnType<typeof openingsTabRows>, ownerKey: string)
   return out;
 }
 
-const OPENINGS_INFO: Record<OwnerKind, string> = {
-  world: WORLD_OPENINGS_INFO, location: LOCATION_OPENINGS_INFO, entity: ENTITY_OPENINGS_INFO,
-};
+function openingsInfo(kind: OwnerKind): string {
+  switch (kind) {
+    case 'world': return worldOpeningsInfo();
+    case 'location': return locationOpeningsInfo();
+    case 'entity': return entityOpeningsInfo();
+  }
+}
 
 const KIND_ICON = { world: WorldIcon, location: LocationIcon, entity: EntityIcon } as const;
 
-const NO_START_TIP: Record<Exclude<OwnerKind, 'world'>, string> = {
-  location: "Isn't a starting location, so its openings never come up",
-  entity: "Isn't at any starting location, so its openings never come up",
-};
+function noStartTip(kind: Exclude<OwnerKind, 'world'>): string {
+  switch (kind) {
+    case 'location': return i18n.t(($) => $.editor.useWorldOpeningsEditor.noStartLocation);
+    case 'entity': return i18n.t(($) => $.editor.useWorldOpeningsEditor.noStartEntity);
+  }
+}
 
 /**
  * The World Editor's Openings tab: This World and every location and entity with openings, in their own
@@ -80,6 +88,7 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
     worldOverview, updateWorldOverview, entities, entityGroups, updateEntity, locations, updateLocation, placeholders,
     placementLetters, placeholderOwners,
   } = useGameData();
+  const { t } = useTranslation('editor');
   // Folded groups live in the World Editor's per-tab store, so they outlast a tab switch.
   const [searchFolds, setSearchFolds] = useState<{ query: string; collapsed: ReadonlySet<string> }>({ query: '', collapsed: NONE_COLLAPSED });
   const view = openingsEditorView({ overview: worldOverview, entities, locations });
@@ -132,15 +141,16 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
   const held = heldKey ? owners.get(heldKey) : undefined;
 
   const displayName = (owner: OpeningsTabOwner) => (owner.kind === 'world'
-    ? 'This World'
-    : label(owner.name) || (owner.kind === 'location' ? 'Unnamed Location' : 'Unnamed Entity'));
+    ? t(($) => $.editor.useWorldOpeningsEditor.thisWorld)
+    : label(owner.name) || (owner.kind === 'location' ? t(($) => $.editor.useWorldOpeningsEditor.unnamedLocation) : t(($) => $.editor.useWorldOpeningsEditor.unnamedEntity)));
 
   const noStartIcon = (kind: OwnerKind, className?: string) => kind !== 'world' && (
-    <span role="img" aria-label="No Starting Location" className={cn('inline-flex shrink-0', className)}>
+    <span role="img" aria-label={t(($) => $.editor.useWorldOpeningsEditor.noStartingLocation)} className={cn('inline-flex shrink-0', className)}>
       <MapPinOff className="h-3.5 w-3.5" aria-hidden />
     </span>
   );
 
+  // eslint-disable-next-line i18next/no-literal-string -- EditorRow lead variant, not text
   const lead = (parent: boolean) => (parent ? 'chevron' as const : undefined);
 
   const ownerRow = (owner: OpeningsTabOwner, depth: number, parent = false, isCollapsed = false, guides?: readonly boolean[]) => {
@@ -155,10 +165,10 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
         lead={lead(parent)}
         collapsed={isCollapsed}
         onToggleCollapse={() => toggleFold(owner.key)}
-        collapseLabels={[`Expand ${name}`, `Collapse ${name}`]}
+        collapseLabels={[t(($) => $.editor.useWorldOpeningsEditor.expand, { name }), t(($) => $.editor.useWorldOpeningsEditor.collapse, { name })]}
         selected={heldKey === owner.key}
         onSelect={() => onSelect(owner.key)}
-        selectionLabel={`Select ${name}`}
+        selectionLabel={t(($) => $.editor.useWorldOpeningsEditor.select, { name })}
         icon={<Icon className="h-4 w-4 shrink-0" aria-hidden />}
         label={name}
         meta={(
@@ -167,7 +177,7 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
             <span className="tabular-nums">{count}</span>
           </span>
         )}
-        metaTitle={`${count} ${count === 1 ? 'opening' : 'openings'}${owner.group.atNoStart ? ', No Starting Location' : ''}`}
+        metaTitle={owner.group.atNoStart ? t(($) => $.editor.useWorldOpeningsEditor.openingCountNoStart, { count }) : t(($) => $.editor.useWorldOpeningsEditor.openingCount, { count })}
         actions={[]}
         guides={guides}
       />
@@ -190,7 +200,7 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
             if (row.kind === 'owner') return ownerRow(row.owner, row.depth, row.parent, row.collapsed, guidesOf.get(row.owner.key));
             if (row.kind === 'rule') return <div key={row.key} role="separator" className="my-1 border-b" />;
             const Icon = row.context === 'location' ? LocationIcon : GroupIcon;
-            const name = label(row.name) || (row.context === 'location' ? 'Unnamed Location' : 'Unnamed Folder');
+            const name = label(row.name) || (row.context === 'location' ? t(($) => $.editor.useWorldOpeningsEditor.unnamedLocation) : t(($) => $.editor.useWorldOpeningsEditor.unnamedFolder));
             // Context only: a parent that holds no listed owner. It never selects; a click anywhere folds it.
             const fold = () => { if (row.parent) toggleFold(row.key); };
             return (
@@ -201,7 +211,7 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
                 lead={lead(row.parent)}
                 collapsed={row.collapsed}
                 onToggleCollapse={fold}
-                collapseLabels={[`Expand ${name}`, `Collapse ${name}`]}
+                collapseLabels={[t(($) => $.editor.useWorldOpeningsEditor.expand, { name }), t(($) => $.editor.useWorldOpeningsEditor.collapse, { name })]}
                 selected={false}
                 onSelect={fold}
                 heading="icon"
@@ -214,7 +224,7 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
           })}
         </EditorRowList>
       )}
-      {typed && !anyOwned && <Hint className="p-2">Nothing else matches &ldquo;{typed}&rdquo;</Hint>}
+      {typed && !anyOwned && <Hint className="p-2">{t(($) => $.editor.useWorldOpeningsEditor.nothingElseMatches, { typed })}</Hint>}
     </div>
   );
 
@@ -236,7 +246,7 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
         else if (held.group.entity) onOpenEntity(held.group.entity.id);
       }}
       onAdd={() => patchOwner(held, addOpening(ownerOf(held)))}
-      noStart={held.group.atNoStart && held.kind !== 'world' ? NO_START_TIP[held.kind] : null}
+      noStart={held.group.atNoStart && held.kind !== 'world' ? noStartTip(held.kind) : null}
     >
       {held.kind === 'world' && (
         <DefaultTimeField value={worldOverview.defaultTime} onChange={(defaultTime) => updateWorldOverview({ defaultTime })} />
@@ -252,13 +262,13 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
         renameOwner={held.kind === 'world' ? { kind: 'world' }
           : held.group.location ? { kind: 'location', id: held.group.location.id }
             : held.group.entity ? { kind: 'entity', id: held.group.entity.id } : undefined}
-        labelOwner={held.kind === 'world' ? 'World' : held.group.name}
+        labelOwner={held.kind === 'world' ? t(($) => $.editor.useWorldOpeningsEditor.worldOwner) : held.group.name}
         search={typed}
         names={names}
         addButton={false}
         selfSwitch={held.group.showSelf}
         weatherKinds={weatherKinds}
-        empty={held.kind === 'world' && view.defaultOpening ? null : <Hint>No openings yet</Hint>}
+        empty={held.kind === 'world' && view.defaultOpening ? null : <Hint>{t(($) => $.editor.useWorldOpeningsEditor.noOpeningsYet)}</Hint>}
       />
     </OwnerPane>
   ) : null;
@@ -285,8 +295,8 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
       <ListSearchToolbar
         className={className}
         search={search}
-        placeholder="Search openings"
-        add={{ label: 'Add to Openings', menu: addMenu }}
+        placeholder={t(($) => $.editor.useWorldOpeningsEditor.searchOpenings)}
+        add={{ label: t(($) => $.editor.useWorldOpeningsEditor.addToOpenings), menu: addMenu }}
         after={(
           <>
             {/* The search keeps the tree, so the button stays enabled while it has text. */}
@@ -320,6 +330,7 @@ function OwnerPane({ owner, name, onOpen, onAdd, noStart, children }: {
   noStart: string | null;
   children: ReactNode;
 }) {
+  const { t } = useTranslation('editor');
   const Icon = KIND_ICON[owner.kind];
   return (
     <section aria-label={name} className="space-y-3">
@@ -328,16 +339,16 @@ function OwnerPane({ owner, name, onOpen, onAdd, noStart, children }: {
         <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
         <h2 className="min-w-0 truncate text-body font-semibold">
           {owner.kind === 'world' ? name : (
-            <Tip tip={owner.kind === 'location' ? "Open this location's Openings tab" : "Open this entity's Openings tab"} labelsChild={false}>
+            <Tip tip={owner.kind === 'location' ? t(($) => $.editor.useWorldOpeningsEditor.openLocationTab) : t(($) => $.editor.useWorldOpeningsEditor.openEntityTab)} labelsChild={false}>
               <Button type="button" variant="link" className="h-auto max-w-full p-0 text-body font-semibold" onClick={onOpen}>
                 <span className="truncate">{name}</span>
               </Button>
             </Tip>
           )}
         </h2>
-        <HintInfo field="Openings">{OPENINGS_INFO[owner.kind]}</HintInfo>
+        <HintInfo field={t(($) => $.editor.useWorldOpeningsEditor.openings)}>{openingsInfo(owner.kind)}</HintInfo>
         <Button type="button" size="sm" variant="outline" className="ml-auto shrink-0" onClick={onAdd}>
-          <Plus className="mr-1 h-4 w-4" aria-hidden /> Add Opening
+          <Plus className="mr-1 h-4 w-4" aria-hidden /> {t(($) => $.editor.useWorldOpeningsEditor.addOpening)}
         </Button>
       </div>
       {noStart && (

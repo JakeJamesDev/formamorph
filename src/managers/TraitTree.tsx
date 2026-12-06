@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { joinedList } from '@/components/editor/joinedList';
 import { originalsOf, useTraitStore } from '@/contexts/TraitStoreContext';
 import { Link2, Lock, Unlink } from 'lucide-react';
@@ -62,25 +63,40 @@ export function TraitDropRefusalNotice({ refusal, placeholders, onDismiss }: {
   placeholders: Placeholder[];
   onDismiss: () => void;
 }) {
+  const { t } = useTranslation('editor');
   const bold = (text: string) => <strong><PlaceholderText text={text} placeholders={placeholders} /></strong>;
   const name = bold(refusal.name);
   return (
     <DropRefusalNotice onDismiss={onDismiss}>
       {refusal.reason === 'duplicate' ? (
-        <><PlaceholderText text={refusal.owner} placeholders={placeholders} /> already has {name}.</>
+        <Trans
+          t={t}
+          i18nKey={($) => $.editor.traitTree.refusal.duplicate}
+          components={{ owner: <PlaceholderText text={refusal.owner} placeholders={placeholders} />, name }}
+        />
       ) : refusal.reason === 'blueprint-linked' ? (
-        <>
-          {name} stays in Blueprints, because {ownerList(refusal.owners, placeholders)}{' '}
-          {refusal.owners.length === 1 ? 'links' : 'link'} to it or to something in it. Remove those links first.
-        </>
+        <Trans
+          t={t}
+          i18nKey={($) => $.editor.traitTree.refusal.blueprintLinked}
+          count={refusal.owners.length}
+          components={{ name, owners: <>{ownerList(refusal.owners, placeholders)}</> }}
+        />
       ) : refusal.reason === 'into-blueprints' ? (
         refusal.reader.kind === 'requires' ? (
-          <>{name} stays out of Blueprints, because {bold(refusal.reader.trait)} requires it. Remove that requirement first.</>
+          <Trans
+            t={t}
+            i18nKey={($) => $.editor.traitTree.refusal.requiredBy}
+            components={{ name, trait: bold(refusal.reader.trait) }}
+          />
         ) : (
-          <>{name} stays out of Blueprints, because the code of {bold(refusal.reader.stat)} reads it.</>
+          <Trans
+            t={t}
+            i18nKey={($) => $.editor.traitTree.refusal.readByCode}
+            components={{ name, stat: bold(refusal.reader.stat) }}
+          />
         )
       ) : (
-        <>{name} stays at the top level, because the Custom Persona can&apos;t go in a group.</>
+        <Trans t={t} i18nKey={($) => $.editor.traitTree.refusal.customPersonaTopLevel} components={{ name }} />
       )}
     </DropRefusalNotice>
   );
@@ -101,6 +117,7 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
   const {
     traits, traitGroups, entities, setTraits, setTraitGroups, editEntity, placeholders, gateInput, entityRoot, stats, statGroups,
   } = useTraitStore();
+  const { t } = useTranslation(['editor', 'shared']);
   const originals = useMemo(() => originalsOf({ traits, traitGroups, entityRoot }), [traits, traitGroups, entityRoot]);
   const { advanced } = useEditorMode();
   const gates = useMemo(() => gateStates(gateInput), [gateInput]);
@@ -138,15 +155,15 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
       return {
         lead: 'none',
         icon: (
-          <Tip tip={`Linked to ${labelPlaceholders(name, placeholders)} in a world`} labelsChild={false}>
-            <span className="shrink-0 px-0.5"><Link2 className="h-4 w-4" aria-label="Link" /></span>
+          <Tip tip={t(($) => $.editor.traitTree.linkedInWorld, { name: labelPlaceholders(name, placeholders) })} labelsChild={false}>
+            <span className="shrink-0 px-0.5"><Link2 className="h-4 w-4" aria-label={t(($) => $.editor.traitTree.link)} /></span>
           </Tip>
         ),
         label: <PlaceholderText text={name} placeholders={placeholders} />,
         labelClass: 'text-muted-foreground',
         fixed: true,
         ...(linkRowRemovable(linkRow, entityRoot?.world ?? null) ? {
-          removeTitle: 'Remove Link',
+          removeTitle: t(($) => $.editor.traitTree.removeLink),
           remove: () => editEntity(linkRow.entityId, (e) => removeLink(e, linkRow.link.id)),
         } : {}),
       };
@@ -154,12 +171,11 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
     // A link row reads its owner's gate on the original.
     const { unresolved, meta, metaTitle } = isGroup ? {} : gateMeta(gateOfRow(node, linkRow), placeholders);
     const overrides = linkRow.link.overrides?.[linkRow.originalId];
-    const modified = overrides && Object.keys(overrides).length ? 'Modified for this link' : undefined;
-    // The glyph's tip names the modification its badge marks.
-    const withModified = (tip: string) => (modified ? `${tip}. ${modified}` : tip);
+    const modified = overrides && Object.keys(overrides).length ? t(($) => $.editor.traitTree.modified) : undefined;
+    const shownName = labelPlaceholders(name, placeholders);
     const shared = {
       lead: isGroup ? 'chevron' : 'none',
-      collapseLabels: ['Expand group', 'Collapse group'],
+      collapseLabels: [t(($) => $.editor.traitTree.expandGroup), t(($) => $.editor.traitTree.collapseGroup)],
       label: <PlaceholderText text={name} placeholders={placeholders} />,
       labelClass: isGroup ? 'font-medium' : unresolved ? UNRESOLVED : undefined,
       meta,
@@ -169,19 +185,25 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
     // A linked group's subtree is the original's, so its rows are read here and edited there.
     if (!linkRow.root) {
       const linkName = labelPlaceholders(linkRow.link.originalName, placeholders);
-      const tip = withModified(`Part of the linked ${linkName}, opens ${labelPlaceholders(name, placeholders)}`);
+      // The glyph's tip names the modification its badge marks.
+      const tip = modified
+        ? t(($) => $.editor.traitTree.partOfLinkedOpensModified, { link: linkName, name: shownName })
+        : t(($) => $.editor.traitTree.partOfLinkedOpens, { link: linkName, name: shownName });
+      const rootTip = modified
+        ? t(($) => $.editor.traitTree.partOfLinkedModified, { link: linkName })
+        : t(($) => $.editor.traitTree.partOfLinked, { link: linkName });
       const glyph = <Link2 className="h-4 w-4 opacity-50" />;
       return {
         ...shared,
         icon: entityRoot ? (
-          <Tip tip={withModified(`Part of the linked ${linkName}`)} labelsChild={false}>
-            <span className="shrink-0 px-0.5" aria-label="Linked">{glyph}</span>
+          <Tip tip={rootTip} labelsChild={false}>
+            <span className="shrink-0 px-0.5" aria-label={t(($) => $.editor.traitTree.linked)}>{glyph}</span>
           </Tip>
         ) : (
           <Tip tip={tip} labelsChild={false}>
             <button
               type="button"
-              aria-label={`Open ${labelPlaceholders(name, placeholders)}`}
+              aria-label={t(($) => $.editor.traitTree.openNamed, { name: shownName })}
               onClick={(e) => { e.stopPropagation(); select(linkRow.originalId); }}
               className="shrink-0 px-0.5"
             >
@@ -190,8 +212,10 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
           </Tip>
         ),
         fixed: true,
-        removeTitle: 'Remove',
-        removeBlocked: `Detach ${linkName} to remove this ${isGroup ? 'group' : 'trait'}`,
+        removeTitle: t(($) => $.editor.traitTree.remove),
+        removeBlocked: isGroup
+          ? t(($) => $.editor.traitTree.detachToRemoveGroup, { link: linkName })
+          : t(($) => $.editor.traitTree.detachToRemoveTrait, { link: linkName }),
       };
     }
     // A root entity's tree holds no original to open, so the icon opens the link's own row.
@@ -199,10 +223,15 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
     return {
       ...shared,
       icon: (
-        <Tip tip={withModified(`Linked, opens ${labelPlaceholders(name, placeholders)}`)} labelsChild={false}>
+        <Tip
+          tip={modified
+            ? t(($) => $.editor.traitTree.linkedOpensModified, { name: shownName })
+            : t(($) => $.editor.traitTree.linkedOpens, { name: shownName })}
+          labelsChild={false}
+        >
           <button
             type="button"
-            aria-label={`Open ${labelPlaceholders(name, placeholders)}`}
+            aria-label={t(($) => $.editor.traitTree.openNamed, { name: shownName })}
             onClick={(e) => { e.stopPropagation(); select(opens); }}
             className="shrink-0 px-0.5"
           >
@@ -210,15 +239,15 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
           </button>
         </Tip>
       ),
-      actions: [{ icon: <Unlink className="h-4 w-4" />, title: 'Detach', onClick: () => detach(linkRow.entityId, linkRow.link.id) }],
-      removeTitle: 'Remove Link',
+      actions: [{ icon: <Unlink className="h-4 w-4" />, title: t(($) => $.editor.traitTree.detach), onClick: () => detach(linkRow.entityId, linkRow.link.id) }],
+      removeTitle: t(($) => $.editor.traitTree.removeLink),
       remove: () => editEntity(linkRow.entityId, (e) => removeLink(e, linkRow.link.id)),
     };
   };
 
   const adapter: SortableTreeAdapter<FlatTraitNode> = {
     visibleDeps: [tree],
-    rowDeps: [entityRoot],
+    rowDeps: [entityRoot, t],
     rowInputs: (node) => {
       const linkRow = tree.linkRows.get(node.id);
       const entity = tree.entityNodes.get(node.id);
@@ -276,18 +305,18 @@ const TraitTree = ({ selectedId, onSelect, collapse }: {
       if (node.group?.system === 'blueprints') {
         return {
           lead: 'chevron',
-          collapseLabels: ['Expand group', 'Collapse group'],
+          collapseLabels: [t(($) => $.editor.traitTree.expandGroup), t(($) => $.editor.traitTree.collapseGroup)],
           icon: <BlueprintIcon className="h-4 w-4 shrink-0" aria-hidden />,
           label: <PlaceholderText text={node.group.name} placeholders={placeholders} />,
           labelClass: 'font-medium',
-          removeTitle: 'Remove Blueprints',
+          removeTitle: t(($) => $.editor.traitTree.removeBlueprints),
           remove: () => askRemoveOriginal(node.id, true),
         };
       }
       return {
         // Only groups collapse; traits get no leading slot (matching the original layout).
         lead: isGroup ? 'chevron' : 'none',
-        collapseLabels: ['Expand group', 'Collapse group'],
+        collapseLabels: [t(($) => $.editor.traitTree.expandGroup), t(($) => $.editor.traitTree.collapseGroup)],
         icon: isGroup ? <GroupIcon className="h-4 w-4 shrink-0" /> : undefined,
         label: <PlaceholderText text={isGroup ? node.group?.name ?? '' : node.leaf?.name ?? ''} placeholders={placeholders} />,
         labelClass: isGroup ? 'font-medium' : unresolved ? UNRESOLVED : undefined,

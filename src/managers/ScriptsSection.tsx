@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +32,7 @@ export function ScriptRow({ script, ownerName, context, onChange, onRemove, reve
   /** The timings the home's scripts run at. Absent, a stat's, a trait's or the world's. */
   timings?: readonly ScriptTiming[];
 }) {
+  const { t } = useTranslation("editor");
   const [removing, setRemoving] = useState(false);
   const label = scriptLabel(script, ownerName);
   const fallback = scriptLabel({ timing: script.timing }, ownerName);
@@ -39,14 +41,19 @@ export function ScriptRow({ script, ownerName, context, onChange, onRemove, reve
       <div className="flex items-center gap-2">
         <Input
           className="min-w-0 flex-1"
+          // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
           {...fieldFrame('scripts', script.id, 'name')}
-          aria-label="Name"
+          aria-label={t(($) => $.editor.scriptsSection.name)}
           placeholder={fallback}
           value={script.name ?? ''}
           onChange={(e) => onChange({ name: e.target.value || undefined })}
         />
         <Select value={script.timing} onValueChange={(timing: ScriptTiming) => onChange({ timing })}>
-          <SelectTrigger className="w-auto shrink-0 gap-1" aria-label="Timing" {...fieldFrame('scripts', script.id, 'timing')}>
+          <SelectTrigger
+            className="w-auto shrink-0 gap-1" aria-label={t(($) => $.editor.scriptsSection.timing)}
+            // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
+            {...fieldFrame('scripts', script.id, 'timing')}
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -59,13 +66,14 @@ export function ScriptRow({ script, ownerName, context, onChange, onRemove, reve
           variant="ghost"
           size="icon"
           className="shrink-0"
-          aria-label="Remove Script"
+          aria-label={t(($) => $.editor.scriptsSection.removeScript)}
           onClick={() => (hasCode(script) ? setRemoving(true) : onRemove())}
         >
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
       <ScriptBox
+        // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
         frame={fieldFrame('scripts', script.id, 'code')}
         script={script}
         label={label}
@@ -77,9 +85,9 @@ export function ScriptRow({ script, ownerName, context, onChange, onRemove, reve
       <ConfirmDialog
         open={removing}
         onOpenChange={setRemoving}
-        title="Remove This Script"
-        description="This script has code. Removing it erases the code."
-        confirmLabel="Remove"
+        title={t(($) => $.editor.scriptsSection.removeTitle)}
+        description={t(($) => $.editor.scriptsSection.removeDescription)}
+        confirmLabel={t(($) => $.editor.scriptsSection.remove)}
         destructive
         onConfirm={onRemove}
       />
@@ -107,6 +115,7 @@ export function ScriptsSection({ scripts, onChange, ownerName, context, reveal, 
   /** The timings the home's scripts run at; a new script takes the first. Absent, a stat's, a trait's or the world's. */
   timings?: readonly ScriptTiming[];
 }) {
+  const { t } = useTranslation("editor");
   const [added, setAdded] = useState<string | null>(null);
   const focused = added ?? focusId;
   const landOn = useLanding(scriptRow, { pulse: false, focus: noFocus });
@@ -140,7 +149,7 @@ export function ScriptsSection({ scripts, onChange, ownerName, context, reveal, 
 
       <Button variant="outline" onClick={add} {...addTarget}>
         <Plus className="h-4 w-4 mr-1" />
-        Add Script
+        {t(($) => $.editor.scriptsSection.addScript)}
       </Button>
     </div>
   );

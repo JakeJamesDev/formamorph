@@ -1,4 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { arrayMove } from '@dnd-kit/sortable';
 import { Copy, Link2, X } from 'lucide-react';
 import type { ListEditorAdapter, ListEditorRow } from '@/components/listEditorHooks';
@@ -48,6 +50,7 @@ export function useWorldTraitsAdapter({ selectedId, onSelect, collapse, navigate
     traits, traitGroups, entities, entityGroups, placeholders, placementLetters, placeholderOwners,
     addTrait, addTraitGroup, setTraits, setTraitGroups, editEntity,
   } = useGameData();
+  const { t } = useTranslation(['editor', 'shared']);
   const { advanced } = useEditorMode();
   const { ask: askRemoveWorldTrait, dialog } = useRemoveWorldTrait();
 
@@ -79,7 +82,7 @@ export function useWorldTraitsAdapter({ selectedId, onSelect, collapse, navigate
   const handleAddGroup = (typed: string) => {
     const id = randomUUID();
     addTraitGroup({
-      id, name: typed || 'New Group', playerDescription: '', aiDescription: '', parentId: null,
+      id, name: typed || i18n.t(($) => $.editor.useWorldTraitsAdapter.newGroupName), playerDescription: '', aiDescription: '', parentId: null,
       order: traitRootCount({ traits, traitGroups }),
     });
     onSelect(id);
@@ -88,7 +91,7 @@ export function useWorldTraitsAdapter({ selectedId, onSelect, collapse, navigate
   const handleAddBlueprints = () => {
     const id = randomUUID();
     addTraitGroup({
-      id, name: 'Blueprints', playerDescription: '', aiDescription: '', parentId: null,
+      id, name: i18n.t(($) => $.editor.useWorldTraitsAdapter.blueprintsName), playerDescription: '', aiDescription: '', parentId: null,
       order: traitRootCount({ traits, traitGroups }), system: 'blueprints',
     });
     onSelect(id);
@@ -120,30 +123,30 @@ export function useWorldTraitsAdapter({ selectedId, onSelect, collapse, navigate
     const under = (ownerName: string, name: string) => `${ownerName}${OWNER_NAME_SEPARATOR}${name}`;
     const linkRows = [...tree.linkRows.values()].filter((row) => row.root);
     return [
-      ...traits.map((t): ListEditorRow => ({
-        id: t.id,
-        name: t.name,
+      ...traits.map((item): ListEditorRow => ({
+        id: item.id,
+        name: item.name,
         sortable: true,
         actions: [
-          { icon: <Copy className="h-4 w-4" />, title: 'Duplicate', onClick: () => duplicateWorldTrait(t.id) },
-          { icon: <X className="h-4 w-4" />, destructive: true, title: 'Delete', onClick: () => { askRemoveWorldTrait(t.id, false); onSelect(null); } },
+          { icon: <Copy className="h-4 w-4" />, title: t(($) => $.shared.buttons.duplicate), onClick: () => duplicateWorldTrait(item.id) },
+          { icon: <X className="h-4 w-4" />, destructive: true, title: t(($) => $.shared.buttons.delete), onClick: () => { askRemoveWorldTrait(item.id, false); onSelect(null); } },
         ],
       })),
       ...entities.flatMap((entity) => [
-        ...(entity.traits ?? []).map((t): ListEditorRow => ({
-          id: t.id,
-          name: under(entity.name, t.name),
+        ...(entity.traits ?? []).map((item): ListEditorRow => ({
+          id: item.id,
+          name: under(entity.name, item.name),
           actions: [
-            { icon: <Copy className="h-4 w-4" />, title: 'Duplicate', onClick: () => duplicateOwnedTrait(entity.id, t.id) },
-            { icon: <X className="h-4 w-4" />, destructive: true, title: 'Delete', onClick: () => editEntity(entity.id, (e) => removeOwnedItem(e, t.id)) },
+            { icon: <Copy className="h-4 w-4" />, title: t(($) => $.shared.buttons.duplicate), onClick: () => duplicateOwnedTrait(entity.id, item.id) },
+            { icon: <X className="h-4 w-4" />, destructive: true, title: t(($) => $.shared.buttons.delete), onClick: () => editEntity(entity.id, (e) => removeOwnedItem(e, item.id)) },
           ],
         })),
         ...linkRows.filter((row) => row.entityId === entity.id).map((row): ListEditorRow => ({
           id: row.link.id,
           name: under(entity.name, originalOf({ traits, traitGroups }, row.originalId)?.item.name ?? row.link.originalName),
-          icon: <Link2 className="h-4 w-4 shrink-0" aria-label="Link" />,
+          icon: <Link2 className="h-4 w-4 shrink-0" aria-label={t(($) => $.editor.useWorldTraitsAdapter.link)} />,
           actions: [{
-            icon: <X className="h-4 w-4" />, destructive: true, title: 'Remove Link',
+            icon: <X className="h-4 w-4" />, destructive: true, title: t(($) => $.editor.useWorldTraitsAdapter.removeLink),
             onClick: () => editEntity(entity.id, (e) => removeLink(e, row.link.id)),
           }],
         })),
@@ -231,7 +234,7 @@ export function useWorldTraitsAdapter({ selectedId, onSelect, collapse, navigate
     fills: () => (!group && !!trait) || (!!linkRow && !!linkOwner && !!linkedTrait),
     onReorder,
     add: advanced ? {
-      label: 'Add to Traits',
+      label: t(($) => $.editor.useWorldTraitsAdapter.addToTraits),
       menu: (
         <TraitsAddMenu
           advanced={advanced}
@@ -244,8 +247,8 @@ export function useWorldTraitsAdapter({ selectedId, onSelect, collapse, navigate
           onAddBlueprints={handleAddBlueprints}
         />
       ),
-    } : { label: 'Add to Traits', onAdd: handleAddTrait },
-    placeholder: 'Filter Traits',
+    } : { label: t(($) => $.editor.useWorldTraitsAdapter.addToTraits), onAdd: handleAddTrait },
+    placeholder: t(($) => $.editor.useWorldTraitsAdapter.filterTraits),
     holds: (id) => traits.some((t) => t.id === id) || traitGroups.some((g) => g.id === id) || !!findOwnedItem(entities, id)
       || tree.entityNodes.has(id) || tree.linkRows.has(id),
     // The tree draws its own empty hint.

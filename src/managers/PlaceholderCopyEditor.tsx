@@ -1,4 +1,5 @@
 import { Plus, Trash2 } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -40,6 +41,7 @@ function ValueText({ value, onChange, placeholders, ownerId, label, historyField
 }
 
 function WeightBox({ value, onChange, label, historyField }: { value: number; onChange: (weight: number) => void; label: string; historyField: string }) {
+  const { t } = useTranslation('editor');
   return (
     <span className="inline-flex" {...fieldFrame(historyField)}>
       <WorldInput
@@ -50,15 +52,16 @@ function WeightBox({ value, onChange, label, historyField }: { value: number; on
         onChange={(e) => onChange(typedWeight(e.target.value))}
         className="h-6 w-14 px-1.5 text-helper"
         aria-label={label}
-        title="Draw weight"
+        title={t(($) => $.editor.placeholderCopyEditor.drawWeight)}
       />
     </span>
   );
 }
 
 function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
+  const { t } = useTranslation('editor');
   return (
-    <Tip tip="Remove value" labelsChild={false}>
+    <Tip tip={t(($) => $.editor.placeholderCopyEditor.removeValue)} labelsChild={false}>
       <Button type="button" variant="ghost" size="icon" className="h-6 w-6" aria-label={label} onClick={onClick}>
         <Trash2 className="h-3.5 w-3.5" />
       </Button>
@@ -72,6 +75,7 @@ function RemoveButton({ label, onClick }: { label: string; onClick: () => void }
  * footer. The copy's own values sit after the blueprint's. The name is always the blueprint's.
  */
 export function PlaceholderCopyEditor({ copy, blueprint, ownerName }: { copy: Placeholder; blueprint: Placeholder; ownerName: string }) {
+  const { t } = useTranslation('editor');
   const { placeholders, updatePlaceholder } = usePlaceholderStore();
   const effective = effectiveCopy(copy, blueprint);
   const weighable = placeholderIsChoice(effective);
@@ -99,54 +103,54 @@ export function PlaceholderCopyEditor({ copy, blueprint, ownerName }: { copy: Pl
     <div className="space-y-4">
       <ListDetailFirstRow align="center">
         <Hint className="rounded-md border border-dashed px-2 py-1.5">
-          Copy of the blueprint <strong>{blueprint.name}</strong>. Values follow it until you change them.
+          <Trans t={t} i18nKey={($) => $.editor.placeholderCopyEditor.copyOfBlueprint} components={{ name: <strong>{blueprint.name}</strong> }} />
         </Hint>
       </ListDetailFirstRow>
       <div className="space-y-2">
-        <Label htmlFor={`copy-name-${copy.id}`}>Name</Label>
+        <Label htmlFor={`copy-name-${copy.id}`}>{t(($) => $.editor.placeholderCopyEditor.name)}</Label>
         <Input id={`copy-name-${copy.id}`} value={copyName(ownerName, blueprint.name)} disabled readOnly />
       </div>
       <div className="space-y-3">
-        <Label>Blueprint Values</Label>
+        <Label>{t(($) => $.editor.placeholderCopyEditor.blueprintValues)}</Label>
         {blueprint.values.map((value, i) => {
           const n = i + 1;
           const own = copy.valueOverrides?.[value.id];
           const state = copyValueState(copy, blueprint, value.id);
           const reset = state.overridden.length
-            ? <FieldReset field={`value ${n}`} stale={state.stale.length > 0} onReset={() => updatePlaceholder(resetCopyValue(copy, value.id))} />
+            ? <FieldReset field={t(($) => $.editor.placeholderCopyEditor.valueField, { n })} stale={state.stale.length > 0} onReset={() => updatePlaceholder(resetCopyValue(copy, value.id))} />
             : undefined;
           const shown = effective.values.find((v) => v.id === value.id);
           return (
             <div key={value.id} className={cn('space-y-2 rounded-md border bg-card p-2', own?.removed && 'opacity-60')}>
               <LabelRow reset={reset}>
-                <span className="text-helper font-medium text-muted-foreground">Value {n}</span>
+                <span className="text-helper font-medium text-muted-foreground">{t(($) => $.editor.placeholderCopyEditor.valueNumbered, { n })}</span>
                 {own?.removed ? (
-                  <span className="text-meta text-muted-foreground">Removed</span>
+                  <span className="text-meta text-muted-foreground">{t(($) => $.editor.placeholderCopyEditor.removed)}</span>
                 ) : (
                   <>
-                    {weighable && shown && <WeightBox value={weightOf(shown)} onChange={(w) => setWeight(value, w)} label={`Draw weight for value ${n}`} historyField={fieldPath('values', value.id, 'weight')} />}
-                    <RemoveButton label={`Remove value ${n}`} onClick={() => updatePlaceholder(removeCopyValue(copy, value.id))} />
+                    {weighable && shown && <WeightBox value={weightOf(shown)} onChange={(w) => setWeight(value, w)} label={t(($) => $.editor.placeholderCopyEditor.drawWeightForValue, { n })} historyField={fieldPath('values', value.id, 'weight')} />}
+                    <RemoveButton label={t(($) => $.editor.placeholderCopyEditor.removeValueNumbered, { n })} onClick={() => updatePlaceholder(removeCopyValue(copy, value.id))} />
                   </>
                 )}
               </LabelRow>
               {own?.removed || !shown
                 ? <p className="text-helper text-muted-foreground">{value.text}</p>
-                : <ValueText value={shown.text} onChange={(t) => setText(value, t)} placeholders={placeholders} ownerId={copy.id} label={`Value ${n}`} historyField={fieldPath('values', value.id, 'text')} />}
+                : <ValueText value={shown.text} onChange={(text) => setText(value, text)} placeholders={placeholders} ownerId={copy.id} label={t(($) => $.editor.placeholderCopyEditor.valueNumbered, { n })} historyField={fieldPath('values', value.id, 'text')} />}
             </div>
           );
         })}
       </div>
       <div className="space-y-3">
-        <Label>Own Values</Label>
+        <Label>{t(($) => $.editor.placeholderCopyEditor.ownValues)}</Label>
         {copy.values.map((value, i) => {
           const n = count + i + 1;
           return (
             <div key={value.id} className="space-y-2 rounded-md border bg-card p-2">
               <LabelRow>
-                <span className="text-helper font-medium text-muted-foreground">Value {n}</span>
+                <span className="text-helper font-medium text-muted-foreground">{t(($) => $.editor.placeholderCopyEditor.valueNumbered, { n })}</span>
                 <span className="ml-auto flex items-center gap-2">
-                  {weighable && <WeightBox value={weightOf(value)} onChange={(w) => setOwnWeight(value, w)} label={`Draw weight for value ${n}`} historyField={fieldPath('values', value.id, 'weight')} />}
-                  <RemoveButton label={`Remove value ${n}`} onClick={() => setOwn(copy.values.filter((v) => v.id !== value.id))} />
+                  {weighable && <WeightBox value={weightOf(value)} onChange={(w) => setOwnWeight(value, w)} label={t(($) => $.editor.placeholderCopyEditor.drawWeightForValue, { n })} historyField={fieldPath('values', value.id, 'weight')} />}
+                  <RemoveButton label={t(($) => $.editor.placeholderCopyEditor.removeValueNumbered, { n })} onClick={() => setOwn(copy.values.filter((v) => v.id !== value.id))} />
                 </span>
               </LabelRow>
               <ValueText
@@ -154,14 +158,14 @@ export function PlaceholderCopyEditor({ copy, blueprint, ownerName }: { copy: Pl
                 onChange={(text) => setOwn(copy.values.map((v) => (v.id === value.id ? { ...v, text } : v)))}
                 placeholders={placeholders}
                 ownerId={copy.id}
-                label={`Value ${n}`}
+                label={t(($) => $.editor.placeholderCopyEditor.valueNumbered, { n })}
                 historyField={fieldPath('values', value.id, 'text')}
               />
             </div>
           );
         })}
         <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => setOwn([...copy.values, newPlaceholderValue('')])}>
-          <Plus className="mr-1 h-3.5 w-3.5" /> Add Value
+          <Plus className="mr-1 h-3.5 w-3.5" /> {t(($) => $.editor.placeholderCopyEditor.addValue)}
         </Button>
       </div>
     </div>

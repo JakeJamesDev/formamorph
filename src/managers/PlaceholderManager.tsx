@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { ChevronDown, Dices, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
 import { CollapseAllButton } from '@/components/CollapseAllButton';
 import { useCardCollapse } from '@/lib/cardCollapse';
@@ -50,21 +52,22 @@ type PlaceholderKind = 'wildcard' | 'object';
 
 // The brief line under the selector decides; this defines. Kept out of the state line so a Wildcard's own
 // row reads as one short sentence.
-export const KIND_INFO = `**Wildcard** randomizes. One of its values is picked, and every chip of it shows that pick.
-
-**Object** holds. All of its values apply, joined together wherever it's placed.
-
-- With one value the two coincide. It's a **Variable**, and always resolves to that value.
-- When a Variable's one value holds Wildcard chips, it works as a template. It rolls those chips, and picks World or Unique like a Wildcard.
-- A chip that can roll chooses **World** (one pick shared everywhere) or **Unique** (its own)
-- A value that is exactly one chip nests that placeholder under this one, addressable as \`Owner › Name\``;
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its panel; a reload costs nothing here
+export const kindInfo = (): string => i18n.t(($) => $.editor.placeholderManager.kindInfo);
 
 /** The ⓘ body beside the Shared Row notice. */
-export const SHARED_ROW_INFO = `This row shows a placeholder that the one above it uses as a value
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its panel; a reload costs nothing here
+export const sharedRowInfo = (): string => i18n.t(($) => $.editor.placeholderManager.sharedRowInfo);
 
-- The name, the kind and the values come from the original
-- A Wildcard's draw weights are this row's own. A change here changes nothing anywhere else.
-- An Object applies every value and never draws, so it has no draw weights`;
+/** The line under the Kind selector: what this placeholder resolves to, given its values. */
+function kindStateLine(count: number, rollingVariable: boolean, kind: PlaceholderKind): string {
+  if (count === 0) return i18n.t(($) => $.editor.placeholderManager.stateNoValues);
+  if (rollingVariable) return i18n.t(($) => $.editor.placeholderManager.stateTemplateVariable);
+  if (count === 1) return i18n.t(($) => $.editor.placeholderManager.stateVariable);
+  return kind === 'wildcard'
+    ? i18n.t(($) => $.editor.placeholderManager.statePicksOne, { count })
+    : i18n.t(($) => $.editor.placeholderManager.stateShowsAll, { count });
+}
 
 /** One multiline box: its text as typed, under an id of its own so a box survives being emptied, renamed,
  *  or collapsed — none of which the value string it holds could key. */
@@ -116,6 +119,7 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
   tab: PlaceholderPanelTab;
   onTabChange: (tab: PlaceholderPanelTab) => void;
 }) => {
+  const { t } = useTranslation('editor');
   const { placeholders, updatePlaceholder } = usePlaceholderStore();
   const { draft: editing, apply } = useEditingDraft(placeholder, updatePlaceholder);
   const [openValue, setOpenValue] = useState<string | null>(null);
@@ -192,16 +196,7 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
   const rollingVariable = count === 1 && placeholderRandomizes(
     [editing, ...placeholders.filter((p) => p.id !== editing.id)], editing.id,
   );
-  const state =
-    count === 0
-      ? 'No values yet, so this resolves to nothing'
-      : rollingVariable
-        ? 'A template Variable, so it rolls its chips'
-        : count === 1
-          ? 'A Variable, so it always resolves to its one value'
-          : kind === 'wildcard'
-          ? `Picks one of ${count} values`
-          : `Shows all ${count} values`;
+  const state = kindStateLine(count, rollingVariable, kind);
 
   // The world behind the editor, when there is one: what a value's pin rows read rivals from. The library's
   // editors mount this with no world, and there the pins still write but no note can name a rival.
@@ -229,7 +224,7 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
         world={world}
         placeholders={placeholders}
         excludeId={editing.id}
-        label={`Pins for ${valueLine(v)}`}
+        label={t(($) => $.editor.placeholderManager.pinsFor, { value: valueLine(v) })}
       />
     );
   };
@@ -330,20 +325,20 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
       {openValue !== null && (
         <>
           <p className="truncate text-label font-medium">{valueLine(openValue)}</p>
-          <Label className="text-meta text-muted-foreground">Draw Weight</Label>
+          <Label className="text-meta text-muted-foreground">{t(($) => $.editor.placeholderManager.drawWeightLabel)}</Label>
           <WorldInput
             type="number"
             min={0}
             step={1}
             autoFocus
-            aria-label="Draw weight"
+            aria-label={t(($) => $.editor.placeholderManager.drawWeight)}
             value={weightOf(openValue)}
             onChange={(e) => setWeight(openValue, Math.max(0, Math.round(Number(e.target.value) || 0)))}
           />
           <Meta as="p">
             {(chances[byText.get(openValue)?.id ?? ''] ?? 0) === 0
-              ? 'Weight 0, so it never rolls but stays in the list'
-              : `Rolls ${pct(openValue)} of the time. Weight 2 rolls twice as often as 1.`}
+              ? t(($) => $.editor.placeholderManager.weightZero)
+              : t(($) => $.editor.placeholderManager.rollsPercent, { percent: Math.round(chances[byText.get(openValue)?.id ?? ''] ?? 0) })}
           </Meta>
         </>
       )}
@@ -351,13 +346,14 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
   );
 
   const nameInput = (
+    // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
     <div className="space-y-2" {...fieldFrame('name')}>
-      <Label>Name</Label>
+      <Label>{t(($) => $.editor.placeholderManager.name)}</Label>
       <WorldInput
         value={editing.name}
         onChange={(e) => apply({ name: e.target.value })}
         disabled={locked}
-        placeholder="e.g. Eye Color"
+        placeholder={t(($) => $.editor.placeholderManager.namePlaceholder)}
         onFocus={rename.onFocus}
         onBlur={rename.onBlur}
         onKeyDown={(e) => { if (e.key === 'Enter') rename.onSubmit(); }}
@@ -370,15 +366,15 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
       tabs={placeholderPanelTabsFor(advanced, !!world)}
       value={tab}
       onValueChange={onTabChange}
-      stripLabel="Placeholder Fields"
+      stripLabel={t(($) => $.editor.placeholderManager.fieldsStripLabel)}
       surfaceTabs="worldEditorPlaceholder"
     >
       <PanelTabContent value="details">
         {locked && (
           <ListDetailFirstRow align="center">
             <div className="flex items-center gap-2 rounded-md border border-dashed px-2 py-1.5">
-              <Hint>{weighable ? 'Shared row. Only its draw weights change here.' : 'Shared row. Its values come from the original.'}</Hint>
-              <HintInfo field="Shared Row">{SHARED_ROW_INFO}</HintInfo>
+              <Hint>{weighable ? t(($) => $.editor.placeholderManager.sharedRowWeights) : t(($) => $.editor.placeholderManager.sharedRowValues)}</Hint>
+              <HintInfo field={t(($) => $.editor.placeholderManager.sharedRowField)}>{sharedRowInfo()}</HintInfo>
             </div>
           </ListDetailFirstRow>
         )}
@@ -386,13 +382,12 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
           {locked ? nameInput : <ListDetailFirstRow>{nameInput}</ListDetailFirstRow>}
           {shadowsMember && (
             <p role="status" className="text-meta text-warning">
-              Every placeholder has a member named <code>{editing.name}</code>, which shadows this part in scripts.
-              Rename it so scripts resolve to this part.
+              <Trans t={t} i18nKey={($) => $.editor.placeholderManager.shadowsMember} components={{ name: <code>{editing.name}</code> }} />
             </p>
           )}
         </div>
         <div className="space-y-2">
-          <InfoLabel field="Kind" info={KIND_INFO} />
+          <InfoLabel field={t(($) => $.editor.placeholderManager.kindField)} info={kindInfo()} />
           <ToggleGroup
             type="single"
             value={kind}
@@ -405,12 +400,13 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
               // An Object has no eye to turn the numbers back off and no chip to close the pop-out from.
               if (v === 'object') { setOpenValue(null); setShowChances(false); }
             }}
-            aria-label="Placeholder kind"
+            aria-label={t(($) => $.editor.placeholderManager.kindAriaLabel)}
             className="h-8"
+            // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
             {...fieldFrame('roll')}
           >
-            <ToggleGroupItem value="wildcard" className="h-6 px-2 text-helper">Wildcard</ToggleGroupItem>
-            <ToggleGroupItem value="object" className="h-6 px-2 text-helper">Object</ToggleGroupItem>
+            <ToggleGroupItem value="wildcard" className="h-6 px-2 text-helper">{t(($) => $.editor.placeholderManager.wildcard)}</ToggleGroupItem>
+            <ToggleGroupItem value="object" className="h-6 px-2 text-helper">{t(($) => $.editor.placeholderManager.object)}</ToggleGroupItem>
           </ToggleGroup>
           <Meta as="p">{state}</Meta>
         </div>
@@ -419,7 +415,7 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
         {count > 0 && (
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <Tip tip="Preview a sample of this placeholder" labelsChild={false}>
+              <Tip tip={t(($) => $.editor.placeholderManager.previewTip)} labelsChild={false}>
                 <Button
                   type="button"
                   variant="outline"
@@ -428,13 +424,13 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
                   onClick={() => setSample(drawPlaceholderSpans(editing, placeholders, effective))}
                 >
                   <Dices className="mr-1 h-3.5 w-3.5" aria-hidden />
-                  Preview
+                  {t(($) => $.editor.placeholderManager.preview)}
                 </Button>
               </Tip>
               {sample !== null && (
                 <p
                   role="status"
-                  aria-label="Sample preview"
+                  aria-label={t(($) => $.editor.placeholderManager.samplePreview)}
                   className="min-w-0 flex-1 whitespace-pre-wrap break-words rounded-md border bg-muted/30 px-2 py-1 text-label"
                 >
                   {/* Each direct chip's run reads in its placeholder's tint, the same mark the Preview pane
@@ -450,7 +446,7 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
                       ) : (
                         <span key={i}>{span.text}</span>
                       ))
-                    : <span className="text-muted-foreground">(nothing)</span>}
+                    : <span className="text-muted-foreground">{t(($) => $.editor.placeholderManager.sampleNothing)}</span>}
                 </p>
               )}
             </div>
@@ -458,11 +454,11 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
         )}
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <Label>Values</Label>
+            <Label>{t(($) => $.editor.placeholderManager.values)}</Label>
             {/* Chips carry their chance in color always; the eye adds the number. Chips only: the multiline
                 boxes carry a chance apiece, so there is nothing left to reveal. */}
             {style === 'chips' && weighable && (
-              <Tip tip={showChances ? 'Hide roll chances' : 'Show roll chances'}>
+              <Tip tip={showChances ? t(($) => $.editor.placeholderManager.hideChances) : t(($) => $.editor.placeholderManager.showChances)}>
                 <Button
                   type="button"
                   variant="ghost"
@@ -487,11 +483,11 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
                 // A single ToggleGroup clears its value when the active item is clicked again; one of the two
                 // styles is always in force, so an empty result is ignored rather than applied.
                 onValueChange={(v) => { if (v) pickStyle(v as ValueStyle); }}
-                aria-label="Value editor style"
+                aria-label={t(($) => $.editor.placeholderManager.valueStyleAriaLabel)}
                 className="h-8"
               >
-                <ToggleGroupItem value="chips" className="h-6 px-2 text-helper">Chips</ToggleGroupItem>
-                <ToggleGroupItem value="multiline" className="h-6 px-2 text-helper">Multiline</ToggleGroupItem>
+                <ToggleGroupItem value="chips" className="h-6 px-2 text-helper">{t(($) => $.editor.placeholderManager.chips)}</ToggleGroupItem>
+                <ToggleGroupItem value="multiline" className="h-6 px-2 text-helper">{t(($) => $.editor.placeholderManager.multiline)}</ToggleGroupItem>
               </ToggleGroup>
               )}
             </div>
@@ -531,6 +527,7 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
           ) : (
           <Popover open={openValue !== null} onOpenChange={(o) => !o && setOpenValue(null)}>
             <PopoverAnchor virtualRef={anchor} />
+            {/* eslint-disable-next-line i18next/no-literal-string -- history field path, not text */}
             <div {...fieldFrame('values')}>
               <KeywordChips
                 keywords={editing.values.map((v) => v.text)}
@@ -540,7 +537,7 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
                 // A value that is only a chip is a part of this placeholder, so it reads as the part it names
                 // rather than as what that part will become.
                 lonePlaceholderAsPath
-                placeholder="e.g. Red, then Enter for each"
+                placeholder={t(($) => $.editor.placeholderManager.valuesPlaceholder)}
                 // Toggles, like the placeholder chips' own pop-out: without this, clicking the open chip
                 // re-opened it and the only way out was clicking somewhere else entirely.
                 onChipClick={weighable ? (v) => {
@@ -592,9 +589,11 @@ const SharedValues = ({ values, line, style, suffix, register, onOpen }: {
   register: (value: string, el: HTMLElement | null) => void;
   /** Omitted where there is no weight to set — an Object, or a list too short to weigh. */
   onOpen?: (value: string) => void;
-}) => (
+}) => {
+  const { t } = useTranslation('editor');
+  return (
   <div className="flex flex-wrap items-center gap-1 rounded-md border border-border bg-background/80 p-2">
-    {values.length === 0 && <Meta>No values</Meta>}
+    {values.length === 0 && <Meta>{t(($) => $.editor.placeholderManager.noValues)}</Meta>}
     {values.map((v) => {
       const label = line(v.text);
       const chip = (
@@ -602,7 +601,7 @@ const SharedValues = ({ values, line, style, suffix, register, onOpen }: {
           label={suffix?.(v.text) ? <>{label} {suffix(v.text)}</> : label}
           removeLabel={label}
           style={style(v.text)}
-          tip={onOpen ? 'Click to set this row’s draw weight' : 'From the original'}
+          tip={onOpen ? t(($) => $.editor.placeholderManager.setRowWeightTip) : t(($) => $.editor.placeholderManager.fromOriginal)}
         />
       );
       return onOpen ? (
@@ -611,7 +610,7 @@ const SharedValues = ({ values, line, style, suffix, register, onOpen }: {
           type="button"
           ref={(el) => register(v.text, el)}
           className="inline-flex"
-          aria-label={`Draw weight for ${label}`}
+          aria-label={t(($) => $.editor.placeholderManager.drawWeightFor, { value: label })}
           onClick={() => onOpen(v.text)}
         >
           {chip}
@@ -621,7 +620,8 @@ const SharedValues = ({ values, line, style, suffix, register, onOpen }: {
       );
     })}
   </div>
-);
+  );
+};
 
 /** The multiline style: one bordered card per value, each holding the markdown field the readme uses. A card
  *  collapses to its first line with its weight and remove still live, so a long list stays tunable while
@@ -647,7 +647,9 @@ const MultilineValues = ({
   onWeight: (value: string, weight: number) => void;
   onRemove: (id: string) => void;
   onAdd: () => void;
-}) => (
+}) => {
+  const { t } = useTranslation('editor');
+  return (
   <div className="space-y-3">
     {boxes.map((box, i) => {
       const open = isOpen(box.id);
@@ -661,14 +663,16 @@ const MultilineValues = ({
               type="button"
               className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
               aria-expanded={open}
-              aria-label={`${open ? 'Collapse' : 'Expand'} value ${i + 1}`}
+              aria-label={open
+                ? t(($) => $.editor.placeholderManager.collapseValue, { n: i + 1 })
+                : t(($) => $.editor.placeholderManager.expandValue, { n: i + 1 })}
               onClick={() => onToggleCollapsed(box.id)}
             >
               <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform', !open && '-rotate-90')} />
-              <span className="shrink-0 text-helper font-medium text-muted-foreground">Value {i + 1}</span>
+              <span className="shrink-0 text-helper font-medium text-muted-foreground">{t(($) => $.editor.placeholderManager.valueNumbered, { n: i + 1 })}</span>
               {!open && (
                 <span className="min-w-0 truncate text-helper text-muted-foreground/70">
-                  {line(value) || 'Empty value'}
+                  {line(value) || t(($) => $.editor.placeholderManager.emptyValue)}
                 </span>
               )}
             </button>
@@ -676,6 +680,7 @@ const MultilineValues = ({
               {weight && value && (
                 <>
                   {/* A box's id is redrawn whenever the values change, so its place in the list names it. */}
+                  {/* eslint-disable-next-line i18next/no-literal-string -- history field path, not text */}
                   <span className="inline-flex" {...fieldFrame('values', String(i), 'weight')}>
                     <WorldInput
                       type="number"
@@ -684,21 +689,21 @@ const MultilineValues = ({
                       value={weight(value)}
                       onChange={(e) => onWeight(value, Math.max(0, Math.round(Number(e.target.value) || 0)))}
                       className="h-6 w-14 px-1.5 text-helper"
-                      aria-label={`Draw weight for value ${i + 1}`}
-                      title="Draw weight"
+                      aria-label={t(($) => $.editor.placeholderManager.drawWeightForValue, { n: i + 1 })}
+                      title={t(($) => $.editor.placeholderManager.drawWeight)}
                     />
                   </span>
                   <span className="w-10 text-right text-meta text-muted-foreground">{chance(value)}</span>
                 </>
               )}
               {value && aside?.(value)}
-              <Tip tip="Remove value" labelsChild={false}>
+              <Tip tip={t(($) => $.editor.placeholderManager.removeValue)} labelsChild={false}>
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon"
                   className="h-6 w-6"
-                  aria-label={`Remove value ${i + 1}`}
+                  aria-label={t(($) => $.editor.placeholderManager.removeValueNumbered, { n: i + 1 })}
                   onClick={() => onRemove(box.id)}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -715,8 +720,8 @@ const MultilineValues = ({
                 placeholders={placeholders}
                 ownerId={ownerId}
                 markdown
-                ariaLabel={`Value ${i + 1}`}
-                placeholder="Value text, markdown supported"
+                ariaLabel={t(($) => $.editor.placeholderManager.valueNumbered, { n: i + 1 })}
+                placeholder={t(($) => $.editor.placeholderManager.valueTextPlaceholder)}
               />
             </div>
           )}
@@ -724,9 +729,10 @@ const MultilineValues = ({
       );
     })}
     <Button type="button" variant="outline" size="sm" className="w-full" onClick={onAdd}>
-      <Plus className="mr-1 h-3.5 w-3.5" /> Add Value
+      <Plus className="mr-1 h-3.5 w-3.5" /> {t(($) => $.editor.placeholderManager.addValue)}
     </Button>
   </div>
-);
+  );
+};
 
 export default PlaceholderManager;

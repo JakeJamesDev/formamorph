@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { arrayMove } from '@dnd-kit/sortable';
 import { Copy, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { EmptyListHint } from '@/components/EmptyListHint';
 import type { ListEditorAdapter, ListEditorRow } from '@/components/listEditorHooks';
 import type { ListSearch } from '@/components/listToolbarHooks';
@@ -54,6 +55,7 @@ export function useWorldLocationsAdapter({
   /** The World Editor's entity pick, which the canvas picks and shows. */
   entityPick?: EntityPick;
 }): ListEditorAdapter {
+  const { t } = useTranslation(['editor', 'shared']);
   const { locations, placeholders, placementLetters, placeholderOwners, addLocation, removeLocation, setLocations } = useGameData();
   const names = { placeholders, letters: placementLetters, owners: placeholderOwners };
   const parents = useMemo(() => treeParentIds(locationRows(locations)), [locations]);
@@ -76,8 +78,8 @@ export function useWorldLocationsAdapter({
     name: l.name,
     sortable: true,
     actions: [
-      { icon: <Copy className="h-4 w-4" />, title: 'Duplicate', onClick: () => handleDuplicate(l.id) },
-      { icon: <X className="h-4 w-4" />, destructive: true, title: 'Delete', onClick: () => { removeLocation(l.id); onSelect(null); } },
+      { icon: <Copy className="h-4 w-4" />, title: t(($) => $.shared.buttons.duplicate), onClick: () => handleDuplicate(l.id) },
+      { icon: <X className="h-4 w-4" />, destructive: true, title: t(($) => $.shared.buttons.delete), onClick: () => { removeLocation(l.id); onSelect(null); } },
     ],
   }));
 
@@ -137,8 +139,8 @@ export function useWorldLocationsAdapter({
     // The tabbed panel keeps its strip above a body that scrolls itself.
     fills: (id) => !!shown(id),
     onReorder,
-    add: { label: 'Add to Locations', onAdd: handleAdd },
-    placeholder: 'Filter Locations',
+    add: { label: t(($) => $.editor.useWorldLocationsAdapter.addMenu), onAdd: handleAdd },
+    placeholder: t(($) => $.editor.useWorldLocationsAdapter.filter),
     holds: (id) => locations.some((l) => l.id === id),
     isEmpty: locations.length === 0,
     emptyHint: <EmptyListHint noun="locations" />,

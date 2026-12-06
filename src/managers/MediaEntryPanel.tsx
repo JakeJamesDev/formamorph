@@ -1,10 +1,12 @@
 import { Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Hint, Meta } from '@/components/ui/typography';
 import { useGameData } from '@/contexts/GameDataContext';
-import { ENTRY_ITEM_PREFIX, MEDIA_KIND_LABELS, type MediaItem, type MediaParent } from '@/lib/mediaIndex';
+import { ENTRY_ITEM_PREFIX, MEDIA_KIND_LABELS, type MediaItem, type MediaKind, type MediaParent } from '@/lib/mediaIndex';
 import { mediaUseLabel, variantUseLabel } from '@/lib/mediaUsage';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import type { Placeholder } from '@/types';
@@ -13,6 +15,18 @@ import { LayeredImageEditor } from './LayeredImageEditor';
 import { MediaActionRow } from './MediaActionRow';
 import { MediaFacts, Preview } from './MediaPanels';
 import { MediaNameField, useMediaEntryActions } from './MediaPicker';
+
+/** Used By's empty line, one whole sentence per kind. */
+function nothingUses(t: TFunction<'editor'>, kind: MediaKind): string {
+  switch (kind) {
+    case 'image': return t(($) => $.editor.mediaEntryPanel.nothingUses.image);
+    case 'sound': return t(($) => $.editor.mediaEntryPanel.nothingUses.sound);
+    case 'model': return t(($) => $.editor.mediaEntryPanel.nothingUses.model);
+    case 'avatar': return t(($) => $.editor.mediaEntryPanel.nothingUses.avatar);
+    case 'layered': return t(($) => $.editor.mediaEntryPanel.nothingUses.layered);
+    case 'mask': return t(($) => $.editor.mediaEntryPanel.nothingUses.mask);
+  }
+}
 
 /**
  * One Media List entry, as Group by Type selects it: its name, preview and size, Download and Delete From World,
@@ -27,6 +41,7 @@ export function MediaEntryPanel({ item, placeholders, onGoTo, onSelect, openEdit
   /** A Layered Image opens its full-screen editor at once. */
   openEditor?: boolean;
 }) {
+  const { t } = useTranslation('editor');
   const { worldOverview } = useGameData();
   const { rename, askDelete, confirm } = useMediaEntryActions();
   const entry = item.mediaId ? worldOverview.mediaList?.[item.mediaId] : undefined;
@@ -36,7 +51,7 @@ export function MediaEntryPanel({ item, placeholders, onGoTo, onSelect, openEdit
   const label = (name: string) => labelPlaceholders(name, placeholders);
   // A Layered Image holds no file of its own, so it has no size and nothing to download.
   const file = item.kind !== 'layered';
-  const unused = item.unused && <Badge variant="outline" className="px-1.5 py-0 text-meta font-normal">Unused</Badge>;
+  const unused = item.unused && <Badge variant="outline" className="px-1.5 py-0 text-meta font-normal">{t(($) => $.editor.mediaEntryPanel.unused)}</Badge>;
   return (
     <div className="space-y-4" data-media-panel={item.id}>
       {confirm}
@@ -59,11 +74,11 @@ export function MediaEntryPanel({ item, placeholders, onGoTo, onSelect, openEdit
         {entry.kind === 'mask' && <EditMaskButton entry={entry} uses={uses} placeholders={placeholders} />}
         {file && <MediaActionRow className="contents" item={item} placeholders={placeholders} />}
         <Button variant="outline" size="sm" onClick={() => askDelete(entry.id)}>
-          <Trash2 className="mr-1 h-4 w-4" />Delete From World
+          <Trash2 className="mr-1 h-4 w-4" />{t(($) => $.editor.mediaEntryPanel.deleteFromWorld)}
         </Button>
       </div>
       <div className="space-y-1.5">
-        <Label>Used By</Label>
+        <Label>{t(($) => $.editor.mediaEntryPanel.usedBy)}</Label>
         {uses.length || variantUses.length
           ? (
             <div className="flex flex-wrap gap-1.5" data-media-used-by="">
@@ -79,7 +94,7 @@ export function MediaEntryPanel({ item, placeholders, onGoTo, onSelect, openEdit
               ))}
             </div>
           )
-          : <Hint>Nothing uses this {MEDIA_KIND_LABELS[item.kind].one.toLowerCase()}</Hint>}
+          : <Hint>{nothingUses(t, item.kind)}</Hint>}
       </div>
     </div>
   );

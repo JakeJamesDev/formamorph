@@ -13,7 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Hint } from '@/components/ui/typography';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { openingRenameScope } from '@/lib/openingNameCode';
-import { pickedEdits, planCodeRename, type CodeRenamePlan, type PickBox, type RenameRoot } from '@/lib/statCodeRename';
+import { pickedEdits, planCodeRename, type CodeRenamePlan, type MediaRenameNoun, type PickBox, type RenameRoot } from '@/lib/statCodeRename';
 import { setStatLinkScripts, withStatLinks } from '@/lib/statLinks';
 import { traitOwnerMaps } from '@/lib/statCodeTraits';
 import { scriptsOf, withScriptCode } from '@/lib/scripts';
@@ -38,12 +38,11 @@ type RenameNoun = 'stat' | 'placeholder' | 'trait' | 'location' | 'worldOption' 
 const rootNouns: Record<RenameRoot, RenameNoun> = { stats: 'stat', placeholders: 'placeholder', traits: 'trait', locations: 'location', options: 'worldOption', effects: 'effect', media: 'mediaEntry', layers: 'layer', openings: 'opening' };
 
 /** The media noun a caller names, as one of the dialog's nouns. */
-function mediaNoun(noun: string): RenameNoun {
+function mediaNoun(noun: MediaRenameNoun): RenameNoun {
   switch (noun) {
     case 'image': return 'image';
     case 'sound': return 'sound';
-    case 'Layered Image': return 'layeredImage';
-    default: return 'mediaEntry';
+    case 'layeredImage': return 'layeredImage';
   }
 }
 

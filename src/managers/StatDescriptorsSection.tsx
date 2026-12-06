@@ -7,6 +7,7 @@
  * computes, which is the same geometry the prompt's band lookup and the Bench's rules read.
  */
 import { useLayoutEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { WorldInput } from '@/components/editor/WorldField';
@@ -36,7 +37,7 @@ export interface StatDescriptorsSectionProps {
   stat: Partial<Stat>;
   newDescriptor: { threshold: number | string; description: string };
   setNewDescriptor: (next: { threshold: number | string; description: string }) => void;
-  onDescriptorChange: (index: number, field: string, value: DescriptorFieldValue) => void;
+  onDescriptorChange: (index: number, field: 'threshold' | 'description' | 'placeholderPins', value: DescriptorFieldValue) => void;
   onDescriptorBlur: () => void;
   onAddDescriptor: () => void;
   onRemoveDescriptor: (id: string | number) => void;
@@ -115,9 +116,11 @@ const BarSegment = ({ text, width, className, tip }: {
     const span = box?.firstElementChild as HTMLElement | null;
     if (!box || !span) return;
     let size = 12;
+    // eslint-disable-next-line i18next/no-literal-string -- a CSS length, not text
     box.style.fontSize = `${size}px`;
     while (size > 8 && (span.scrollHeight > span.clientHeight + 1 || span.scrollWidth > span.clientWidth + 1)) {
       size -= 1;
+      // eslint-disable-next-line i18next/no-literal-string -- a CSS length, not text
       box.style.fontSize = `${size}px`;
     }
   }, [text, width]);
@@ -137,6 +140,7 @@ const BarSegment = ({ text, width, className, tip }: {
 /** The turn-one marker under the bar: an arrow at the exact starting value, and a caption that centers
  *  under it when it can and hugs the bar's edges when it can't — the arrow never moves for the caption. */
 const StartMarker = ({ fraction, start }: { fraction: number; start: number }) => {
+  const { t } = useTranslation('editor');
   const rowRef = useRef<HTMLDivElement>(null);
   const captionRef = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
@@ -158,7 +162,7 @@ const StartMarker = ({ fraction, start }: { fraction: number; start: number }) =
         style={{ left: `${fraction * 100}%` }}
       />
       <span ref={captionRef} className="absolute top-[7px] whitespace-nowrap text-helper leading-none text-muted-foreground motion-safe:transition-[left] motion-safe:duration-100">
-        starts at {start}
+        {t(($) => $.editor.statDescriptorsSection.startsAt, { value: start })}
       </span>
     </div>
   );
@@ -168,6 +172,7 @@ export const StatDescriptorsSection = ({
   stat, newDescriptor, setNewDescriptor, onDescriptorChange, onDescriptorBlur, onAddDescriptor,
   onRemoveDescriptor, onUnitChange, ownerId, linkId,
 }: StatDescriptorsSectionProps) => {
+  const { t } = useTranslation('editor');
   const { placeholders, placementLetters, placeholderOwners } = useStatEditorWorld();
   // Off world, a pin has no rival placements to read.
   const world = useGameDataOptional();
@@ -200,20 +205,21 @@ export const StatDescriptorsSection = ({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label>Stat Descriptors</Label>
+        <Label>{t(($) => $.editor.statDescriptorsSection.statDescriptors)}</Label>
         {offersUnits && (
           <div className="flex items-center gap-2">
-            <span className="text-helper text-muted-foreground">Thresholds in</span>
+            <span className="text-helper text-muted-foreground">{t(($) => $.editor.statDescriptorsSection.thresholdsIn)}</span>
             <ToggleGroup
               type="single"
               value={unit}
               onValueChange={(v) => { if (v) switchUnit(v as ThresholdUnit); }}
-              aria-label="Threshold units"
+              aria-label={t(($) => $.editor.statDescriptorsSection.thresholdUnits)}
               className="h-8"
+              // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
               {...fieldFrame('descriptors', 'unit')}
             >
-              <ToggleGroupItem value="raw" className="h-6 px-2 text-helper">Raw</ToggleGroupItem>
-              <ToggleGroupItem value="percent" className="h-6 px-2 text-helper">% of Max</ToggleGroupItem>
+              <ToggleGroupItem value="raw" className="h-6 px-2 text-helper">{t(($) => $.editor.statDescriptorsSection.raw)}</ToggleGroupItem>
+              <ToggleGroupItem value="percent" className="h-6 px-2 text-helper">{t(($) => $.editor.statDescriptorsSection.percentOfMax)}</ToggleGroupItem>
             </ToggleGroup>
           </div>
         )}
@@ -229,15 +235,15 @@ export const StatDescriptorsSection = ({
                 text={chipText(span.description)}
                 width={width(span.from, span.to)}
                 className={`${BAND_TINTS[i % BAND_TINTS.length]} text-primary-foreground${span.id === startBand?.id ? ' font-semibold' : ''}`}
-                tip={`${span.from} – ${span.to}: ${chipText(span.description)}`}
+                tip={t(($) => $.editor.statDescriptorsSection.bandTip, { from: span.from, to: span.to, text: chipText(span.description) })}
               />
             ))}
             {gap && (
               <BarSegment
-                text="no status"
+                text={t(($) => $.editor.statDescriptorsSection.noStatus)}
                 width={width(gap.from, gap.to)}
                 className={`bg-destructive/15 text-destructive${startBand ? '' : ' font-semibold'}`}
-                tip={`${gap.from} – ${gap.to}: no status`}
+                tip={t(($) => $.editor.statDescriptorsSection.noStatusTip, { from: gap.from, to: gap.to })}
               />
             )}
           </div>
@@ -255,17 +261,23 @@ export const StatDescriptorsSection = ({
                 historyField={fieldPath('descriptors', String(descriptor.id), 'threshold')}
                 value={descriptor.threshold}
                 unit={tag}
-                ariaLabel={`Threshold for ${chipText(descriptor.description) || 'descriptor'}`}
+                ariaLabel={chipText(descriptor.description)
+                  ? t(($) => $.editor.statDescriptorsSection.thresholdFor, { name: chipText(descriptor.description) })
+                  : t(($) => $.editor.statDescriptorsSection.thresholdForDescriptor)}
                 onChange={(v) => onDescriptorChange(index, 'threshold', Number(v))}
                 onBlur={onDescriptorBlur}
               />
-              <div className={ROW_TEXT} {...fieldFrame('descriptors', String(descriptor.id), 'description')}>
+              <div
+                className={ROW_TEXT}
+                // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
+                {...fieldFrame('descriptors', String(descriptor.id), 'description')}
+              >
                 <PlaceholderNameField
                   value={descriptor.description}
                   onChange={(v) => onDescriptorChange(index, 'description', v)}
                   placeholders={placeholders}
-                  placeholder="Description"
-                  ariaLabel="Description"
+                  placeholder={t(($) => $.editor.statDescriptorsSection.description)}
+                  ariaLabel={t(($) => $.editor.statDescriptorsSection.description)}
                 />
               </div>
               <div className={ROW_CONTROLS}>
@@ -276,7 +288,9 @@ export const StatDescriptorsSection = ({
                     source={{ kind: 'descriptor', statId: stat.id ?? '', descriptorId: descriptor.id, ...(ownerId ? { ownerId } : {}), ...(linkId ? { linkId } : {}) }}
                     world={world}
                     placeholders={placeholders}
-                    label={`Pins for ${chipText(descriptor.description) || 'descriptor'}`}
+                    label={chipText(descriptor.description)
+                      ? t(($) => $.editor.statDescriptorsSection.pinsFor, { name: chipText(descriptor.description) })
+                      : t(($) => $.editor.statDescriptorsSection.pinsForDescriptor)}
                   />
                 )}
                 <Button variant="ghost" size="icon" onClick={() => onRemoveDescriptor(descriptor.id)}>
@@ -286,19 +300,25 @@ export const StatDescriptorsSection = ({
             </div>
             {span && (
               <Meta as="p" className="ml-1 mt-0.5">
-                covers {span.from} – {span.to}{unit === 'percent' ? ` of ${max}` : ''}
+                {unit === 'percent'
+                  ? t(($) => $.editor.statDescriptorsSection.coversOfMax, { from: span.from, to: span.to, max })
+                  : t(($) => $.editor.statDescriptorsSection.covers, { from: span.from, to: span.to })}
               </Meta>
             )}
           </div>
         );
       })}
 
-      <div className={ROW} {...fieldFrame('descriptors', 'new')}>
+      <div
+        className={ROW}
+        // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
+        {...fieldFrame('descriptors', 'new')}
+      >
         <UnitInput
           value={newDescriptor.threshold}
           unit={tag}
-          placeholder="Up to"
-          ariaLabel="New threshold"
+          placeholder={t(($) => $.editor.statDescriptorsSection.upTo)}
+          ariaLabel={t(($) => $.editor.statDescriptorsSection.newThreshold)}
           onChange={(v) => setNewDescriptor({ ...newDescriptor, threshold: v === '' ? '' : Number(v) })}
         />
         <div className={ROW_TEXT}>
@@ -306,12 +326,12 @@ export const StatDescriptorsSection = ({
             value={newDescriptor.description}
             onChange={(v) => setNewDescriptor({ ...newDescriptor, description: v })}
             placeholders={placeholders}
-            placeholder="New Description"
-            ariaLabel="New Description"
+            placeholder={t(($) => $.editor.statDescriptorsSection.newDescription)}
+            ariaLabel={t(($) => $.editor.statDescriptorsSection.newDescription)}
           />
         </div>
         <div className={ROW_CONTROLS}>
-          <Tip tip="Add Descriptor">
+          <Tip tip={t(($) => $.editor.statDescriptorsSection.addDescriptor)}>
             <Button onClick={onAddDescriptor} size="icon" className="h-9 w-9 shrink-0"><Plus className="h-4 w-4" /></Button>
           </Tip>
         </div>

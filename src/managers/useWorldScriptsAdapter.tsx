@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Layers, Pin, RefreshCw, Wrench } from 'lucide-react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { CollapsingToggleGroup, type CollapsingToggleOption } from '@/components/ui/collapsing-toggle-group';
 import type { TreeCollapse } from '@/components/treeCollapse';
@@ -9,6 +10,7 @@ import { DropRefusalNotice } from '@/components/editor/DropRefusalNotice';
 import type { ListEditorAdapter } from '@/components/listEditorHooks';
 import PlaceholderText from '@/components/prompt/PlaceholderText';
 import { useGameData } from '@/contexts/GameDataContext';
+import { i18n } from '@/i18n/instance';
 import { useCodeCardNavigation } from '@/lib/codeCardNavigation';
 import { BlueprintIcon, EffectIcon, ELEMENT_ICONS, EntityIcon, ItemIcon, StatIcon, TraitIcon, WorldIcon } from '@/lib/elementIcons';
 import { WorldToolCodeArea } from '@/components/modals/ToolEditor';
@@ -63,10 +65,10 @@ type OwnerTreeRow =
 type ScriptsView = 'turn' | 'each' | 'items' | 'owners';
 
 const VIEW_OPTIONS: CollapsingToggleOption<ScriptsView>[] = [
-  { value: 'turn', label: 'Turn', icon: RefreshCw },
-  { value: 'each', label: 'Each Turn', icon: ELEMENT_ICONS.effect },
-  { value: 'items', label: 'Items', icon: ELEMENT_ICONS.item },
-  { value: 'owners', label: 'Owners', icon: Layers },
+  { value: 'turn', get label() { return i18n.t(($) => $.editor.useWorldScriptsAdapter.views.turn); }, icon: RefreshCw },
+  { value: 'each', get label() { return i18n.t(($) => $.editor.useWorldScriptsAdapter.views.each); }, icon: ELEMENT_ICONS.effect },
+  { value: 'items', get label() { return i18n.t(($) => $.editor.useWorldScriptsAdapter.views.items); }, icon: ELEMENT_ICONS.item },
+  { value: 'owners', get label() { return i18n.t(($) => $.editor.useWorldScriptsAdapter.views.owners); }, icon: Layers },
 ];
 
 const viewCodec: Codec<ScriptsView> = {
@@ -81,9 +83,19 @@ const viewCodec: Codec<ScriptsView> = {
 /** The view choice persists per device; it is view state and never reaches the world. */
 const SCRIPTS_VIEW_KEY = 'fm-scripts-view';
 
-const KIND_LABEL: Record<ScriptOwnerKind, string> = {
-  world: 'World', stat: 'Stats', trait: 'Traits', entity: 'Entities', blueprint: 'Blueprints', item: 'Items', effect: 'Effects', tool: 'Tools',
-};
+/** A kind's group heading in the Owners view. */
+function kindLabel(kind: ScriptOwnerKind): string {
+  switch (kind) {
+    case 'world': return i18n.t(($) => $.editor.useWorldScriptsAdapter.kinds.world);
+    case 'stat': return i18n.t(($) => $.editor.useWorldScriptsAdapter.kinds.stat);
+    case 'trait': return i18n.t(($) => $.editor.useWorldScriptsAdapter.kinds.trait);
+    case 'entity': return i18n.t(($) => $.editor.useWorldScriptsAdapter.kinds.entity);
+    case 'blueprint': return i18n.t(($) => $.editor.useWorldScriptsAdapter.kinds.blueprint);
+    case 'item': return i18n.t(($) => $.editor.useWorldScriptsAdapter.kinds.item);
+    case 'effect': return i18n.t(($) => $.editor.useWorldScriptsAdapter.kinds.effect);
+    case 'tool': return i18n.t(($) => $.editor.useWorldScriptsAdapter.kinds.tool);
+  }
+}
 const KIND_ICON: Record<ScriptOwnerKind, ReactNode> = {
   world: <WorldIcon className="h-4 w-4 shrink-0" aria-hidden />,
   stat: <StatIcon className="h-4 w-4 shrink-0" aria-hidden />,
@@ -95,8 +107,16 @@ const KIND_ICON: Record<ScriptOwnerKind, ReactNode> = {
   tool: <Wrench className="h-4 w-4 shrink-0" aria-hidden />,
 };
 /** The kinds whose scripts are listed directly under the kind's row: one owner, or one script per owner. */
+// eslint-disable-next-line no-restricted-syntax -- kind ids, not text
 const FLAT_KINDS: ReadonlySet<ScriptOwnerKind> = new Set(['world', 'tool']);
 
+/** A group row's Expand and Collapse names. */
+const collapseLabels = (name: string): [string, string] => [
+  i18n.t(($) => $.editor.useWorldScriptsAdapter.expandNamed, { name }),
+  i18n.t(($) => $.editor.useWorldScriptsAdapter.collapseNamed, { name }),
+];
+
+/* eslint-disable i18next/no-literal-string, no-restricted-syntax -- row ids, not text */
 const kindGroupId = (kind: ScriptOwnerKind) => `owners:${kind}`;
 const ownerGroupId = (kind: ScriptOwnerKind, ownerId: string) => `owners:${kind}:${ownerId}`;
 
@@ -108,6 +128,7 @@ const groupTiming = (id: string): ScriptTiming | null => {
 };
 
 const ITEM_GROUP_PREFIX = 'itemTiming:';
+/* eslint-enable i18next/no-literal-string, no-restricted-syntax */
 const itemTimingGroupId = (timing: ItemScriptTiming) => `${ITEM_GROUP_PREFIX}${timing}`;
 const itemGroupId = (timing: ItemScriptTiming, itemId: string) => `${ITEM_GROUP_PREFIX}${timing}:${itemId}`;
 /** The item timing whose own group row `id` is; null for an item's group. */
@@ -193,24 +214,30 @@ function WorldScriptDetail({ entry, home, onWrite, autoFocus }: {
 
 /** A World Tool's script in the tab: its code alone, since its name and timing are the Tool's (T02-6). */
 function ToolScriptDetail({ entry, toolId, onWrite }: { entry: ScriptEntry; toolId: string; onWrite: (edits: ScriptEdit[]) => void }) {
+  const { t } = useTranslation('editor');
   const { worldTools, placeholders } = useGameData();
   const worldCode = useWorldToolCode();
   const tool = worldTools.find((each) => each.id === toolId);
   if (!tool) return null;
   const write = (code: string) => onWrite([{ home: entry.home, edit: (scripts) => patchScript(scripts, tool.id, { code }) }]);
   return (
-    <div role="group" aria-label={entry.label} {...fieldFrame('tools', tool.id, 'code')} className="space-y-2 rounded-md border p-3">
+    <div
+      role="group" aria-label={entry.label} className="space-y-2 rounded-md border p-3"
+      // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
+      {...fieldFrame('tools', tool.id, 'code')}
+    >
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate font-medium"><PlaceholderText text={entry.label} placeholders={placeholders} /></span>
         <Meta>{SCRIPT_TIMING_LABEL[entry.script.timing]}</Meta>
       </div>
-      <WorldToolCodeArea tool={tool} worldCode={worldCode} onChange={write} ariaLabel={`Code ${entry.label}`} />
+      <WorldToolCodeArea tool={tool} worldCode={worldCode} onChange={write} ariaLabel={t(($) => $.editor.useWorldScriptsAdapter.codeNamed, { label: entry.label })} />
     </div>
   );
 }
 
 /** The detail footer's way to what holds the script: its own tab, the script revealed. A world script has none (Q46). */
 function OpenOwnerFooter({ entry }: { entry: ScriptEntry }) {
+  const { t } = useTranslation('editor');
   const { placeholders } = useGameData();
   const navigation = useCodeCardNavigation();
   const { box, entity, script, home } = entry;
@@ -225,10 +252,15 @@ function OpenOwnerFooter({ entry }: { entry: ScriptEntry }) {
     ...at, entityId: entity?.id ?? null, rowId, ...('trait' in box && { trait: true as const }),
   } : null);
   if (!use) return null;
-  const ownerText = entity ? `${entity.name} › ${entry.ownerName}` : entry.ownerName;
+  const ownerText = entity
+    ? t(($) => $.editor.useWorldScriptsAdapter.entityOwner, { entity: entity.name, owner: entry.ownerName })
+    : entry.ownerName;
   return (
     <Button type="button" variant="outline" size="sm" onClick={() => navigation.goToUse(use)}>
-      Open <PlaceholderText text={ownerText} placeholders={placeholders} />
+      <Trans
+        t={t} i18nKey={($) => $.editor.useWorldScriptsAdapter.openOwner}
+        components={{ owner: <PlaceholderText text={ownerText} placeholders={placeholders} /> }}
+      />
     </Button>
   );
 }
@@ -250,6 +282,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
   /** True while the Scripts tab shows: the help window's Insert targets the world then. */
   active?: boolean;
 }): ListEditorAdapter {
+  const { t } = useTranslation('editor');
   const {
     worldScripts, stats, statGroups, traits, traitGroups, entities, placeholders, items, itemGroups, effects, effectGroups, worldTools,
   } = useGameData();
@@ -312,7 +345,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
   useEffect(() => {
     if (!active) return;
     return registerScriptInsert({
-      homeName: 'World Scripts',
+      homeName: i18n.t(($) => $.editor.useWorldScriptsAdapter.worldScripts),
       insert: (timing, code) => {
         latestAdd.current({ kind: 'world' }, timing, '', code);
         reportScriptInsert('written');
@@ -326,8 +359,9 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
   /** A script row: its label, with its entity or "Tool" as the meta. */
   const scriptRowSpec = (entry: ScriptEntry) => {
     const meta = entry.entity ? <PlaceholderText text={entry.entity.name} placeholders={placeholders} />
-      : entry.home.kind === 'tool' ? 'Tool' : undefined;
+      : entry.home.kind === 'tool' ? t(($) => $.editor.useWorldScriptsAdapter.tool) : undefined;
     return {
+      // eslint-disable-next-line i18next/no-literal-string -- a row lead mode, not text
       lead: 'none' as const,
       label: <PlaceholderText text={entry.label} placeholders={placeholders} />,
       ...(meta && { meta }),
@@ -354,6 +388,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
       const overTiming = groupTiming(overId) ?? over?.script.timing;
       // A World Tool's script is pinned above the rest, so a drop on one goes to the top (T02-8).
       const top = groupTiming(overId) !== null || over?.home.kind === 'tool';
+      // eslint-disable-next-line i18next/no-literal-string -- a drop position, not text
       const writes = overTiming === timing ? reorderWrites(byTiming[timing], activeId, top ? 'top' : overId) : null;
       if (!writes) {
         setRefused({ entry: active, reason: 'timing' });
@@ -366,7 +401,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
       if (!node.entry) {
         return {
           lead: 'chevron',
-          collapseLabels: [`Expand ${SCRIPT_TIMING_LABEL[node.timing]}`, `Collapse ${SCRIPT_TIMING_LABEL[node.timing]}`],
+          collapseLabels: collapseLabels(SCRIPT_TIMING_LABEL[node.timing]),
           heading: 'folder',
           label: SCRIPT_TIMING_LABEL[node.timing],
           meta: String(countAt(node.timing)),
@@ -374,7 +409,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
         };
       }
       if (node.entry.home.kind === 'tool') {
-        return { ...scriptRowSpec(node.entry), icon: <Pin className="h-4 w-4 shrink-0" aria-label="Pinned" />, fixed: true };
+        return { ...scriptRowSpec(node.entry), icon: <Pin className="h-4 w-4 shrink-0" aria-label={t(($) => $.editor.useWorldScriptsAdapter.pinned)} />, fixed: true };
       }
       return scriptRowSpec(node.entry);
     },
@@ -409,6 +444,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
       const overItem = overGroup?.itemId ?? (over?.home.kind === 'item' ? over.home.itemId : null);
       const rows = (isItemTiming(timing) ? itemsByTiming[timing] : []).find((group) => group.itemId === itemId)?.entries ?? [];
       // A drop on its own item's row goes to the top of that item (T03-2).
+      // eslint-disable-next-line i18next/no-literal-string -- a drop position, not text
       const writes = overTiming === timing && overItem === itemId ? reorderWrites(rows, activeId, overGroup ? 'top' : overId) : null;
       if (!writes) {
         setRefused({ entry: active, reason: overTiming === timing ? 'item' : 'timing' });
@@ -421,7 +457,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
       if (node.type === 'timing') {
         return {
           lead: 'chevron',
-          collapseLabels: [`Expand ${SCRIPT_TIMING_LABEL[node.timing]}`, `Collapse ${SCRIPT_TIMING_LABEL[node.timing]}`],
+          collapseLabels: collapseLabels(SCRIPT_TIMING_LABEL[node.timing]),
           heading: 'folder',
           label: SCRIPT_TIMING_LABEL[node.timing],
           meta: String(node.count),
@@ -431,7 +467,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
       if (node.type === 'item') {
         return {
           lead: 'chevron',
-          collapseLabels: [`Expand ${node.name}`, `Collapse ${node.name}`],
+          collapseLabels: collapseLabels(node.name),
           heading: 'icon',
           icon: KIND_ICON.item,
           label: <PlaceholderText text={node.name} placeholders={placeholders} />,
@@ -482,10 +518,10 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
       if (node.type === 'kind') {
         return {
           lead: 'chevron',
-          collapseLabels: [`Expand ${KIND_LABEL[node.kind]}`, `Collapse ${KIND_LABEL[node.kind]}`],
+          collapseLabels: collapseLabels(kindLabel(node.kind)),
           heading: 'icon',
           icon: KIND_ICON[node.kind],
-          label: KIND_LABEL[node.kind],
+          label: kindLabel(node.kind),
           meta: String(node.count),
           fixed: true,
         };
@@ -493,7 +529,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
       if (node.type === 'owner') {
         return {
           lead: 'chevron',
-          collapseLabels: [`Expand ${node.name}`, `Collapse ${node.name}`],
+          collapseLabels: collapseLabels(node.name),
           heading: 'icon',
           icon: KIND_ICON[node.kind],
           label: <PlaceholderText text={node.name} placeholders={placeholders} />,
@@ -517,10 +553,10 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
     turn: <SortableTree key="turn" adapter={tree} selectedId={selectedId} onSelect={onSelect} collapse={collapse} revealSelected />,
     each: effectEntries.length
       ? <SortableTree key="each" adapter={eachTurnTree} selectedId={selectedId} onSelect={onSelect} collapse={collapse} revealSelected />
-      : <Hint className="p-2">No Effects have Each Turn scripts.</Hint>,
+      : <Hint className="p-2">{t(($) => $.editor.useWorldScriptsAdapter.noEachTurnScripts)}</Hint>,
     items: itemEntries.length
       ? <SortableTree key="items" adapter={itemsTree} selectedId={selectedId} onSelect={onSelect} collapse={collapse} revealSelected />
-      : <Hint className="p-2">No items have scripts.</Hint>,
+      : <Hint className="p-2">{t(($) => $.editor.useWorldScriptsAdapter.noItemScripts)}</Hint>,
     owners: <SortableTree key="owners" adapter={ownersTree} selectedId={selectedId} onSelect={onSelect} collapse={collapse} revealSelected />,
   };
 
@@ -534,7 +570,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
     const timing = id ? groupTiming(id) ?? itemGroupTiming(id) : null;
     return (
       <div className="flex items-center gap-2">
-        <span className="font-medium">{timing ? SCRIPT_TIMING_LABEL[timing] : 'Scripts'}</span>
+        <span className="font-medium">{timing ? SCRIPT_TIMING_LABEL[timing] : t(($) => $.editor.useWorldScriptsAdapter.scripts)}</span>
         <HelpButton topicId="worldEditor.scriptBox" className="h-6 w-6" />
       </div>
     );
@@ -547,15 +583,27 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
       <>
         {refused && (
           <DropRefusalNotice onDismiss={() => setRefused(null)}>
-            <strong><PlaceholderText text={refused.entry.label} placeholders={placeholders} /></strong>
             {refused.reason === 'item' ? (
-              <> stays with <strong><PlaceholderText text={refused.entry.ownerName} placeholders={placeholders} /></strong>.</>
+              <Trans
+                t={t} i18nKey={($) => $.editor.useWorldScriptsAdapter.refusedItem}
+                components={{
+                  script: <strong><PlaceholderText text={refused.entry.label} placeholders={placeholders} /></strong>,
+                  owner: <strong><PlaceholderText text={refused.entry.ownerName} placeholders={placeholders} /></strong>,
+                }}
+              />
             ) : (
-              <> stays in {SCRIPT_TIMING_LABEL[refused.entry.script.timing]}. Change its timing with the <strong>Timing</strong> menu.</>
+              <Trans
+                t={t} i18nKey={($) => $.editor.useWorldScriptsAdapter.refusedTiming}
+                values={{ timing: SCRIPT_TIMING_LABEL[refused.entry.script.timing] }}
+                components={{
+                  script: <strong><PlaceholderText text={refused.entry.label} placeholders={placeholders} /></strong>,
+                  strong: <strong />,
+                }}
+              />
             )}
           </DropRefusalNotice>
         )}
-        <CollapsingToggleGroup fill aria-label="Scripts View" className="mb-2" value={view} onValueChange={setView} options={VIEW_OPTIONS} />
+        <CollapsingToggleGroup fill aria-label={t(($) => $.editor.useWorldScriptsAdapter.scriptsView)} className="mb-2" value={view} onValueChange={setView} options={VIEW_OPTIONS} />
         {viewList[view]}
       </>
     ),
@@ -569,10 +617,10 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
       return entry && <OpenOwnerFooter entry={entry} />;
     },
     add: {
-      label: 'Add Script',
+      label: t(($) => $.editor.useWorldScriptsAdapter.addScript),
       menu: <ScriptsAddMenu onPick={add} />,
     },
-    placeholder: 'Search scripts',
+    placeholder: t(($) => $.editor.useWorldScriptsAdapter.searchScripts),
     holds: (id) => byKey.has(id) || groupTiming(id) !== null || ownerParents.includes(id) || itemParents.includes(id),
     isEmpty: false,
     emptyHint: null,

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ListEditor } from '@/components/ListEditor';
 import { PlaceholderStoreProvider, usePlaceholderStore, usePlaceholderStoreOptional, type PlaceholderStore } from '@/contexts/PlaceholderStoreContext';
 import { useEditorMode } from '@/lib/editorMode';
@@ -28,6 +29,7 @@ interface ScopedSelection {
 /** One owner's placeholders on the List Editor, stacked: its tree, a flat search over its rows, and the
  *  detail router's pane over the list. Reads the scoped store. */
 const ScopedPlaceholdersEditor = ({ home, selectedId, onSelect, onOpenWorldPlaceholder }: ScopedSelection & { home: PlaceholderHome & { ownerId: string } }) => {
+  const { t } = useTranslation('editor');
   const { placeholders, lists, owners } = usePlaceholderStore();
   const letters = useGameDataOptional()?.placementLetters;
   const { detail, footer, fills } = usePlaceholderDetail({ selectedId, onSelect: onOpenWorldPlaceholder });
@@ -48,14 +50,14 @@ const ScopedPlaceholdersEditor = ({ home, selectedId, onSelect, onOpenWorldPlace
     detail,
     footer,
     fills,
-    addLabel: `Add Placeholder to ${ownerName}`,
+    addLabel: t(($) => $.editor.scopedPlaceholdersSection.addToOwner, { name: ownerName }),
     onSelect,
-    placeholder: 'Filter Placeholders',
+    placeholder: t(($) => $.editor.scopedPlaceholdersSection.filterPlaceholders),
   });
   if (!lists) return null;
   return (
     <>
-      <ListEditor adapter={adapter} layout="stacked" selectedId={selectedId} onSelect={onSelect} backLabel="Placeholders" />
+      <ListEditor adapter={adapter} layout="stacked" selectedId={selectedId} onSelect={onSelect} backLabel={t(($) => $.editor.scopedPlaceholdersSection.backLabel)} />
       {dialog}
     </>
   );
@@ -71,6 +73,7 @@ const ScopedPlaceholdersSection = ({ kind, ownerId, ...selection }: ScopedSelect
   kind: PlaceholderOwnerKind;
   ownerId: string;
 }) => {
+  const { t } = useTranslation('editor');
   const { advanced } = useEditorMode();
   const store = usePlaceholderStoreOptional();
   const home = useMemo(() => ({ kind, ownerId }), [kind, ownerId]);
@@ -79,7 +82,7 @@ const ScopedPlaceholdersSection = ({ kind, ownerId, ...selection }: ScopedSelect
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
       <Hint>
-        Elsewhere in the world, these read as {'{'}Name{OWNER_NAME_SEPARATOR}Placeholder{'}'}
+        {t(($) => $.editor.scopedPlaceholdersSection.readsAs, { separator: OWNER_NAME_SEPARATOR })}
       </Hint>
       <PlaceholderStoreProvider value={scoped}>
         <ScopedPlaceholdersEditor home={home} {...selection} />

@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { i18n } from '@/i18n/instance';
 import { readImageAspect } from '@/lib/imageAspect';
 import { galleryLinks } from '@/lib/entityImages';
 import { editGallery } from '@/lib/mediaGallery';
@@ -58,7 +59,7 @@ export function useMapBackground({ worldOverview, updateWorldOverview, addMedia,
 
   /** Remove Image: slot 0 leaves, and the frame and opacity go with the last image (Q77). */
   const removePrimary = useCallback(() =>
-    step('Remove Image 1: Map Background', () => write(withMapImages(background, galleryLinks({ images: background?.images }).slice(1)))),
+    step(i18n.t(($) => $.editor.useMapBackground.removeFirstImageStep), () => write(withMapImages(background, galleryLinks({ images: background?.images }).slice(1)))),
   [background, step, write]);
 
   const setFrame = useCallback((frame: MapFrame, label: string) =>

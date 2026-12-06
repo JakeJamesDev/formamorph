@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { useGameData } from '@/contexts/GameDataContext';
 import { Label } from "@/components/ui/label";
 import { TokenAutocomplete } from "@/components/TokenAutocomplete";
@@ -21,23 +23,30 @@ import { fieldFrame } from '@/lib/historyField';
 import { WorldWeatherFields } from './WorldWeatherFields';
 
 /** The ⓘ behind Starting Persona. */
-export const START_PERSONA_INFO = 'Starts new players on this persona, and they can pick another. Returning players start on their last pick.';
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const startPersonaInfo = (): string => i18n.t(($) => $.editor.worldOverviewManager.startPersonaInfo);
 
+// eslint-disable-next-line no-restricted-syntax -- Select sentinel value, not text
 const PLAYER_DEFAULT = 'default';
+// eslint-disable-next-line no-restricted-syntax -- Select sentinel value, not text
 const NONE = 'none';
 
 /** The persona a new player starts on. Advanced only; the player's default writes no field. */
 const StartPersonaField = () => {
+  const { t } = useTranslation('editor');
   const { worldOverview, updateWorldOverview, entities, placeholders } = useGameData();
   const start = worldStartPersona(worldOverview);
   const personas = useMemo(() => entities.filter((entity) => entity.persona === true), [entities]);
   const custom = useMemo(() => customPersonaEntity(entities), [entities]);
 
   const options = useMemo(() => [
-    { value: PLAYER_DEFAULT, label: "Player's Default" },
-    { value: NONE, label: custom ? custom.name || 'Custom Persona' : 'None' },
-    ...personas.map((entity) => ({ value: entity.id, label: entity.name || 'Unnamed' })),
-  ], [custom, personas]);
+    { value: PLAYER_DEFAULT, label: t(($) => $.editor.worldOverviewManager.playersDefault) },
+    {
+      value: NONE,
+      label: custom ? custom.name || t(($) => $.editor.worldOverviewManager.customPersona) : t(($) => $.editor.worldOverviewManager.none),
+    },
+    ...personas.map((entity) => ({ value: entity.id, label: entity.name || t(($) => $.editor.worldOverviewManager.unnamed) })),
+  ], [custom, personas, t]);
   // A stale pick reads as the player's default.
   const stored = start?.source === 'world' ? start.entityId : start ? NONE : PLAYER_DEFAULT;
   const selected = options.some((o) => o.value === stored) ? stored : PLAYER_DEFAULT;
@@ -47,7 +56,7 @@ const StartPersonaField = () => {
 
   return (
     <div className="space-y-2" {...fieldFrame('startPersona')}>
-      <InfoLabel htmlFor="start-persona" field="Starting Persona" info={START_PERSONA_INFO} />
+      <InfoLabel htmlFor="start-persona" field={t(($) => $.editor.worldOverviewManager.startPersona)} info={startPersonaInfo()} />
       <Select value={selected} onValueChange={writeStart}>
         <SelectTrigger id="start-persona" className="w-64 max-w-full">
           <SelectValue />
@@ -63,6 +72,7 @@ const StartPersonaField = () => {
 };
 
 const WorldOverviewManager = () => {
+  const { t } = useTranslation('editor');
   const { worldOverview, updateWorldOverview } = useGameData();
   const placeCover = useSinglePlacement(COVER_SUBJECT);
   const { advanced } = useEditorMode();
@@ -71,16 +81,25 @@ const WorldOverviewManager = () => {
   return (
     // The listing fields first, then the music: the library card's name, author, tags and image read as one block.
     <div className="space-y-4">
-      <div className="space-y-2" data-tour-anchor="world-name" {...fieldFrame('name')}>
-        <Label htmlFor="worldName">World Name</Label>
+      <div
+        className="space-y-2"
+        data-tour-anchor="world-name"
+        // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
+        {...fieldFrame('name')}
+      >
+        <Label htmlFor="worldName">{t(($) => $.editor.worldOverviewManager.worldName)}</Label>
         <WorldInput
           id="worldName"
           value={worldOverview.name}
           onChange={(e) => updateWorldOverview({ name: e.target.value })}
         />
       </div>
-      <div className="space-y-2" {...fieldFrame('author')}>
-        <Label htmlFor="worldAuthor">Author</Label>
+      <div
+        className="space-y-2"
+        // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
+        {...fieldFrame('author')}
+      >
+        <Label htmlFor="worldAuthor">{t(($) => $.editor.worldOverviewManager.author)}</Label>
         <WorldInput
           id="worldAuthor"
           value={worldOverview.author}
@@ -88,7 +107,7 @@ const WorldOverviewManager = () => {
         />
       </div>
       <div className="space-y-2">
-        <Label>Tags</Label>
+        <Label>{t(($) => $.editor.worldOverviewManager.tags)}</Label>
         <TokenAutocomplete
           values={worldOverview.tags || []}
           onChange={(tags) => updateWorldOverview({ tags })}
@@ -96,11 +115,11 @@ const WorldOverviewManager = () => {
           preserveOrder
           reorderable
           editable
-          placeholder="Add tags"
+          placeholder={t(($) => $.editor.worldOverviewManager.addTags)}
         />
       </div>
       <div className="space-y-2" data-tour-anchor="world-thumbnail" {...targetAttribute('worldEditor.overview', 'thumbnail')}>
-        <Label htmlFor="image-upload-thumbnail">Thumbnail</Label>
+        <Label htmlFor="image-upload-thumbnail">{t(($) => $.editor.worldOverviewManager.thumbnail)}</Label>
         {/* The frame and its Generate button share one box, so the button is as wide as the picture it
             makes rather than centered under it. */}
         <div className="mx-auto w-full max-w-[400px] space-y-2">
@@ -124,7 +143,7 @@ const WorldOverviewManager = () => {
       {advanced && <StartPersonaField />}
       <WorldWeatherFields />
       <div className="space-y-2" {...targetAttribute('worldEditor.overview', 'background-music')}>
-        <Label htmlFor="sound-import-world-bgm">Background Music</Label>
+        <Label htmlFor="sound-import-world-bgm">{t(($) => $.editor.worldOverviewManager.backgroundMusic)}</Label>
         <MediaSoundSlot
           id="world-bgm"
           value={worldOverview.bgm}

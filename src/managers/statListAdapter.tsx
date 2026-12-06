@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { i18n } from '@/i18n/instance';
 import { Copy, Link2, X } from 'lucide-react';
 import type { LinkedStatRow } from '@/lib/statLinks';
 import type { ListEditorAdapter, ListEditorRow } from '@/components/listEditorHooks';
@@ -63,13 +64,13 @@ export function statListAdapter({
   const rows = (): ListEditorRow[] => stats.map((s) => {
     const remove = { icon: <X className="h-4 w-4" />, destructive: true, onClick: () => { onRemoveStat(s.id); onSelect(null); } };
     const linked = links?.rows.get(s.id);
-    if (linked && !linked.root) return { id: s.id, name: s.name, icon: <Link2 className="h-4 w-4 shrink-0 opacity-50" aria-label="Linked" />, actions: [] };
+    if (linked && !linked.root) return { id: s.id, name: s.name, icon: <Link2 className="h-4 w-4 shrink-0 opacity-50" aria-label={i18n.t(($) => $.editor.statListAdapter.linked)} />, actions: [] };
     return linked
-      ? { id: s.id, name: s.name, icon: <Link2 className="h-4 w-4 shrink-0" aria-label="Link" />, actions: [{ ...remove, title: 'Remove Link' }] }
+      ? { id: s.id, name: s.name, icon: <Link2 className="h-4 w-4 shrink-0" aria-label={i18n.t(($) => $.editor.statListAdapter.link)} />, actions: [{ ...remove, title: i18n.t(($) => $.editor.statListAdapter.removeLink) }] }
       : {
         id: s.id,
         name: s.name,
-        actions: [{ icon: <Copy className="h-4 w-4" />, title: 'Duplicate', onClick: () => onDuplicate(s.id) }, { ...remove, title: 'Delete' }],
+        actions: [{ icon: <Copy className="h-4 w-4" />, title: i18n.t(($) => $.shared.buttons.duplicate), onClick: () => onDuplicate(s.id) }, { ...remove, title: i18n.t(($) => $.shared.buttons.delete) }],
       };
   });
 

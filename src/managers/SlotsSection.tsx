@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { Plus, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { useGameData } from '@/contexts/GameDataContext';
 import { Button } from '@/components/ui/button';
 import { EditorRow, EditorRowList } from '@/components/EditorRow';
@@ -17,10 +19,11 @@ import type { Slot } from '@/types';
 
 /** The world's equipment slots, by name and in order. Each Body gives a slot its capacity. */
 const SlotsSection = () => {
+  const { t } = useTranslation(['editor', 'shared']);
   const { slots, setSlots, updateSlot, removeSlot, items, bodies } = useGameData();
   const [pending, setPending] = useState<{ slot: Slot; text: string } | null>(null);
 
-  const add = () => setSlots([...slots, { id: randomUUID(), name: 'New Slot' }]);
+  const add = () => setSlots([...slots, { id: randomUUID(), name: i18n.t(($) => $.editor.slotsSection.newSlotName) }]);
   // A slot nothing uses goes at once; one in use asks first (Q25).
   const askRemove = (slot: Slot) => {
     const text = slotUsedBy(items, bodies, slot.id);
@@ -33,8 +36,12 @@ const SlotsSection = () => {
   };
 
   return (
-    <div className="space-y-2" {...fieldFrame('slots')}>
-      <Label id="world-slots-label">Slots</Label>
+    <div
+      className="space-y-2"
+      // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
+      {...fieldFrame('slots')}
+    >
+      <Label id="world-slots-label">{t(($) => $.editor.slotsSection.slots)}</Label>
       {slots.length > 0 && (
         <EditorDndContext onDragEnd={onDragEnd}>
           <StableSortableContext items={slots} strategy={verticalListSortingStrategy}>
@@ -47,14 +54,14 @@ const SlotsSection = () => {
         </EditorDndContext>
       )}
       <Button variant="outline" size="sm" onClick={add}>
-        <Plus className="mr-1 h-4 w-4" aria-hidden />Add Slot
+        <Plus className="mr-1 h-4 w-4" aria-hidden />{t(($) => $.editor.slotsSection.addSlot)}
       </Button>
       <ConfirmDialog
         open={!!pending}
         onOpenChange={(open) => { if (!open) setPending(null); }}
-        title={`Delete ${pending?.slot.name || 'Slot'}?`}
+        title={pending?.slot.name ? t(($) => $.editor.slotsSection.deleteTitle, { name: pending.slot.name }) : t(($) => $.editor.slotsSection.deleteTitleUnnamed)}
         description={pending?.text ?? ''}
-        confirmLabel="Delete"
+        confirmLabel={t(($) => $.shared.buttons.delete)}
         destructive
         onConfirm={() => {
           if (pending) removeSlot(pending.slot.id);
@@ -67,6 +74,7 @@ const SlotsSection = () => {
 
 /** One slot: a grip, its name field and Delete. */
 function SortableSlot({ slot, onRename, onRemove }: { slot: Slot; onRename: (name: string) => void; onRemove: () => void }) {
+  const { t } = useTranslation('editor');
   const { attributes, listeners, setNodeRef, ...drag } = useSortable({ id: slot.id });
   return (
     <EditorRow
@@ -75,8 +83,13 @@ function SortableSlot({ slot, onRename, onRemove }: { slot: Slot; onRename: (nam
       gripProps={{ ...attributes, ...listeners }}
       selected={false}
       onSelect={() => undefined}
-      label={<WorldInput aria-label="Slot Name" className="h-8" value={slot.name} onChange={(e) => onRename(e.target.value)} />}
-      actions={[{ icon: <X className="h-4 w-4" />, destructive: true, title: `Delete ${slot.name || 'Slot'}`, onClick: onRemove }]}
+      label={<WorldInput aria-label={t(($) => $.editor.slotsSection.slotName)} className="h-8" value={slot.name} onChange={(e) => onRename(e.target.value)} />}
+      actions={[{
+        icon: <X className="h-4 w-4" />,
+        destructive: true,
+        title: slot.name ? t(($) => $.editor.slotsSection.deleteSlot, { name: slot.name }) : t(($) => $.editor.slotsSection.deleteSlotUnnamed),
+        onClick: onRemove,
+      }]}
     />
   );
 }

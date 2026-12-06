@@ -1,4 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
 import { isUntouchedCopy } from '@/lib/blueprintCopies';
@@ -41,6 +44,7 @@ export function usePlaceholderRowActions({ selectedId, onSelect, openDuplicate }
   /** Opens a fresh duplicate's row, given the id of the placeholder it copies; absent, the row is selected. */
   openDuplicate?: (rowId: string, sourceId: string) => void;
 }) {
+  const { t } = useTranslation('editor');
   const { placeholders, setPlaceholders, removePlaceholder, lists, copiesInUse } = usePlaceholderStore();
   // The placeholder a delete is waiting on, held so the confirmation can name what goes with it.
   const [pendingDelete, setPendingDelete] = useState<PlaceholderTreeRow | null>(null);
@@ -78,7 +82,7 @@ export function usePlaceholderRowActions({ selectedId, onSelect, openDuplicate }
       if (i === -1) return prev;
       // Re-mint value-chip placements so the copy never shares a nested Unique roll with the original.
       const source = prev[i];
-      const copy = { ...remintPlaceholderDef(source), id: randomUUID(), name: `${source.name} (Copy)` };
+      const copy = { ...remintPlaceholderDef(source), id: randomUUID(), name: i18n.t(($) => $.editor.usePlaceholderRowActions.copyName, { name: source.name }) };
       // Selection speaks in row ids. Only a copy that stays owned lands under the row it came from; a copy
       // of a shared row belongs to nobody, so its row is a top-level one named by its id alone.
       const rowId = copy.ownerId && row.parentId ? `${row.parentId}/${copy.id}` : copy.id;
@@ -119,8 +123,8 @@ export function usePlaceholderRowActions({ selectedId, onSelect, openDuplicate }
       duplicate: node.placeholder.blueprintId ? undefined : () => duplicate(node),
       remove: copy?.inUse ? undefined : () => askRemove(node),
       removeBlocked: !copy?.inUse ? undefined
-        : copy.untouched ? 'A trait uses this copy. It goes away when nothing uses it.'
-        : 'A trait uses this copy. Use Reset to Blueprint to undo your edits.',
+        : copy.untouched ? t(($) => $.editor.usePlaceholderRowActions.removeBlockedUntouched)
+        : t(($) => $.editor.usePlaceholderRowActions.removeBlockedEdited),
     };
   };
 
@@ -128,8 +132,8 @@ export function usePlaceholderRowActions({ selectedId, onSelect, openDuplicate }
     <ConfirmDialog
       open={!!pendingDelete}
       onOpenChange={(open) => { if (!open) setPendingDelete(null); }}
-      title={`Delete ${pendingDelete?.placeholder.name ?? ''}?`}
-      description={`This also deletes what it owns: ${doomed.map((p) => p.name).join(', ')}.`}
+      title={t(($) => $.editor.usePlaceholderRowActions.deleteTitle, { name: pendingDelete?.placeholder.name ?? '' })}
+      description={t(($) => $.editor.usePlaceholderRowActions.deleteAlsoOwns, { names: formatList(doomed.map((p) => p.name), 'unit') })}
       onConfirm={() => {
         if (pendingDelete) remove(pendingDelete.placeholder.id, pendingDelete.holderId);
         setPendingDelete(null);

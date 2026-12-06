@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Lock } from 'lucide-react';
+import { i18n } from '@/i18n/instance';
 import { DAYPART_ICON } from '@/components/editor/daypartIcons';
 import { Tip } from '@/components/ui/tooltip';
 import { useWorldHistoryMovesOptional } from '@/contexts/worldRecorder';
@@ -49,6 +51,7 @@ function EdgeHandle({ row, time, edge, asHours, covered, canFill, top, barRef, o
   barRef: RefObject<HTMLDivElement | null>;
   onGrab: () => void; onMove: (next: ScheduleRow['time'], gesture: boolean) => void;
 }) {
+  const { t } = useTranslation('editor');
   const history = useWorldHistoryMovesOptional();
   const [dragging, setDragging] = useState(false);
   const grouped = useRef(false);
@@ -61,7 +64,7 @@ function EdgeHandle({ row, time, edge, asHours, covered, canFill, top, barRef, o
 
   const position = timePositions(time)[edge];
   const label = edgeText(time === 'allDay' ? STRIP_START : time[edge], edge, asHours);
-  const timeText = time === 'allDay' ? 'All day' : rangeText(time, asHours);
+  const timeText = time === 'allDay' ? t(($) => $.editor.dayStrip.allDay) : rangeText(time, asHours);
   const same = (a: ScheduleRow['time'], b: ScheduleRow['time']) =>
     (a === 'allDay' || b === 'allDay' ? a === b : a.start === b.start && a.end === b.end);
   const write = (next: ScheduleRow['time'], gesture: boolean) => { if (!same(next, time)) onMove(next, gesture); };
@@ -72,7 +75,7 @@ function EdgeHandle({ row, time, edge, asHours, covered, canFill, top, barRef, o
     e.currentTarget.focus({ preventScroll: true });
     e.currentTarget.setPointerCapture?.(e.pointerId);
     onGrab();
-    history?.beginGroup('Move Routine Time');
+    history?.beginGroup(i18n.t(($) => $.editor.dayStrip.moveRoutineTime));
     grouped.current = !!history;
     setDragging(true);
   };
@@ -93,7 +96,8 @@ function EdgeHandle({ row, time, edge, asHours, covered, canFill, top, barRef, o
   return (
     <div
       {...{ [STRIP_PART]: '' }}
-      role="slider" tabIndex={0} aria-label={`${edge === 'start' ? 'Start' : 'End'} of ${timeText}`}
+      role="slider" tabIndex={0}
+      aria-label={edge === 'start' ? t(($) => $.editor.dayStrip.startOf, { time: timeText }) : t(($) => $.editor.dayStrip.endOf, { time: timeText })}
       aria-valuemin={0} aria-valuemax={MINUTES_PER_DAY} aria-valuenow={position} aria-valuetext={label}
       data-row={row.id} data-edge={edge}
       className={cn(
@@ -125,6 +129,8 @@ const actionLabel = (row: ScheduleRow) => ACTIONS.find((a) => a.value === row.ac
 /** Pointer travel, in pixels, before a press on a band becomes a move. */
 const MOVE_SLOP = 4;
 
+const rangeEdges: readonly RangeEdge[] = ['start', 'end'];
+
 const sameRange = (a: ScheduleRange, b: ScheduleRange) => a.start === b.start && a.end === b.end;
 
 /** The Start's day on a 24-hour strip that begins at Dawn: a band per row in its action's color, the All-day row underneath, free time
@@ -140,6 +146,7 @@ export function DayStrip({ rows, free, lockable = true, asHoursOf, selected, onS
   /** `gesture` is true for a pointer drag, which the strip groups into one Step. */
   onMove: (rowId: string, time: ScheduleRow['time'], gesture: boolean) => void;
 }) {
+  const { t } = useTranslation('editor');
   const barRef = useRef<HTMLDivElement>(null);
   const history = useWorldHistoryMovesOptional();
   // A band's move, measured from where the press began so the row lands the same whatever path the pointer took.
@@ -165,7 +172,7 @@ export function DayStrip({ rows, free, lockable = true, asHoursOf, selected, onS
     if (!move || !row || row.time === 'allDay' || !rect || rect.width === 0) return;
     const travel = e.clientX - move.x;
     if (!move.grouped && Math.abs(travel) < MOVE_SLOP) return;
-    if (!move.grouped && history) { history.beginGroup('Move Routine Time'); move.grouped = true; }
+    if (!move.grouped && history) { history.beginGroup(i18n.t(($) => $.editor.dayStrip.moveRoutineTime)); move.grouped = true; }
     const next = moveRange(move.from, (travel / rect.width) * MINUTES_PER_DAY, asHoursOf(row), others(row.id));
     if (!sameRange(next, row.time)) onMove(row.id, next, true);
   };
@@ -177,10 +184,15 @@ export function DayStrip({ rows, free, lockable = true, asHoursOf, selected, onS
     if (!sameRange(next, row.time)) { onSelect(row.id); onMove(row.id, next, false); }
   };
   const timed = rows.some((r) => r.time !== 'allDay');
-  const timeOf = (row: ScheduleRow) => (row.time === 'allDay' ? (timed ? 'The rest of the day' : 'All day') : rangeText(row.time, asHoursOf(row)));
+  const timeOf = (row: ScheduleRow) => (row.time === 'allDay'
+    ? (timed ? t(($) => $.editor.dayStrip.restOfDay) : t(($) => $.editor.dayStrip.allDay))
+    : rangeText(row.time, asHoursOf(row)));
+  const bandText = (row: ScheduleRow, locked: boolean) => (locked
+    ? t(($) => $.editor.dayStrip.bandLocked, { time: timeOf(row), action: actionLabel(row) })
+    : t(($) => $.editor.dayStrip.band, { time: timeOf(row), action: actionLabel(row) }));
 
   return (
-    <div className="space-y-0.5" aria-label="Day" role="group">
+    <div className="space-y-0.5" aria-label={t(($) => $.editor.dayStrip.day)} role="group">
       <DaypartAxis />
       <div className="relative">
         <div
@@ -191,10 +203,12 @@ export function DayStrip({ rows, free, lockable = true, asHoursOf, selected, onS
           {free.flatMap((gap) => {
             const range: ScheduleRange = { start: gap.start, end: gap.end % MINUTES_PER_DAY };
             const time: ScheduleRow['time'] = gap.wholeDay ? 'allDay' : range;
-            const text = gap.wholeDay ? 'the whole day' : rangeText(range);
+            const tip = gap.wholeDay
+              ? t(($) => $.editor.dayStrip.addStayWholeDay)
+              : t(($) => $.editor.dayStrip.addStayFor, { time: rangeText(range) });
             const pieces: [number, number][] = gap.wholeDay ? [[0, MINUTES_PER_DAY]] : strip(range);
             return pieces.map(([a, b]) => (
-              <Tip key={`gap-${a}`} tip={`Add a Stay for ${text}`}>
+              <Tip key={`gap-${a}`} tip={tip}>
                 <button
                   type="button" {...{ [STRIP_PART]: '' }} onClick={() => onFill(time)}
                   className="absolute inset-y-0 bg-[repeating-linear-gradient(45deg,hsl(var(--muted-foreground)/0.35)_0_4px,transparent_4px_8px)] hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
@@ -206,10 +220,10 @@ export function DayStrip({ rows, free, lockable = true, asHoursOf, selected, onS
           {rows.flatMap((row) => {
             const pieces: [number, number][] = row.time === 'allDay' ? [[0, MINUTES_PER_DAY]] : strip(row.time);
             return pieces.map(([a, b], i) => (
-              <Tip key={`${row.id}-${i}`} tip={`${timeOf(row)}: ${actionLabel(row)}${lockable && row.strict ? ', Locked' : ''}`}>
+              <Tip key={`${row.id}-${i}`} tip={bandText(row, lockable && !!row.strict)}>
                 <button
                   type="button" {...{ [STRIP_PART]: '' }} data-band={row.id} aria-pressed={selected === row.id}
-                  aria-label={`${timeOf(row)}: ${actionLabel(row)}`}
+                  aria-label={bandText(row, false)}
                   onClick={() => onSelect(row.id)}
                   onPointerDown={(e) => grabBand(e, row)} onKeyDown={(e) => stepBand(e, row)}
                   className={cn(
@@ -230,7 +244,7 @@ export function DayStrip({ rows, free, lockable = true, asHoursOf, selected, onS
           if (row.time === 'allDay' && timed) return null;
           const covered = timedCover(rows.filter((r) => r.id !== row.id));
           const canFill = !rows.some((r) => r.id !== row.id && r.time === 'allDay');
-          return (['start', 'end'] as const).map((edge) => (
+          return rangeEdges.map((edge) => (
             <EdgeHandle
               key={`${row.id}-${edge}`} row={row} time={row.time} edge={edge} asHours={asHoursOf(row)} covered={covered} canFill={canFill}
               top={row.id === selected} barRef={barRef}

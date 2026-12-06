@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { InfoLabel } from '@/components/editor/InfoLabel';
@@ -21,7 +23,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { HintInfo } from "@/components/SettingsRows";
 import {
   clearWorldPromptOverride, hasWorldPrompt, setWorldPromptOverride, storedWorldPrompt, worldPromptEnabled,
-  WORLD_PROMPT_KINDS, WORLD_PROMPT_KIND_LABELS, type WorldPromptKind,
+  WORLD_PROMPT_KINDS, type WorldPromptKind,
 } from "@/lib/worldPrompt";
 import type { OverviewPanelTab, OverviewPlace } from '@/views/overviewPanelTabs';
 import type { FieldReveal } from '@/views/useHistoryReveal';
@@ -30,35 +32,68 @@ import type { FocusFieldHint } from "@/types";
 
 /** Which preset field each kind replaces, and which chip palette that prompt is written against. */
 const PROMPT_KIND_VARIABLE_KEY = {
+  // eslint-disable-next-line no-restricted-syntax -- chip palette keys, not text
   narration: 'narration', choices: 'choices', statUpdates: 'statupdates',
 } as const;
 
 /** Whether the shown prompt reaches the player, and what stops it. */
-const PROMPT_STATUS = {
-  used: 'Used in this world',
-  unchecked: 'Not used until you check it above',
-  blank: 'Not used until you check it above and edit the text',
-  unwritten: 'Not used until you edit the text',
-} as const;
-type PromptStatus = keyof typeof PROMPT_STATUS;
+type PromptStatus = 'used' | 'unchecked' | 'blank' | 'unwritten';
+
+/** The status line under a prompt panel. */
+function promptStatusText(status: PromptStatus): string {
+  switch (status) {
+    case 'used': return i18n.t(($) => $.editor.worldDetailsManager.status.used);
+    case 'unchecked': return i18n.t(($) => $.editor.worldDetailsManager.status.unchecked);
+    case 'blank': return i18n.t(($) => $.editor.worldDetailsManager.status.blank);
+    case 'unwritten': return i18n.t(($) => $.editor.worldDetailsManager.status.unwritten);
+  }
+}
+
+/** Each kind's own lines, so a language words every sentence whole. */
+function kindLines(kind: WorldPromptKind) {
+  switch (kind) {
+    case 'narration': return {
+      get name() { return i18n.t(($) => $.editor.worldDetailsManager.kinds.narration.name); },
+      get useToggle() { return i18n.t(($) => $.editor.worldDetailsManager.kinds.narration.useToggle); },
+      get heading() { return i18n.t(($) => $.editor.worldDetailsManager.kinds.narration.heading); },
+      get fieldLabel() { return i18n.t(($) => $.editor.worldDetailsManager.kinds.narration.fieldLabel); },
+      get discardTitle() { return i18n.t(($) => $.editor.worldDetailsManager.kinds.narration.discardTitle); },
+    };
+    case 'choices': return {
+      get name() { return i18n.t(($) => $.editor.worldDetailsManager.kinds.choices.name); },
+      get useToggle() { return i18n.t(($) => $.editor.worldDetailsManager.kinds.choices.useToggle); },
+      get heading() { return i18n.t(($) => $.editor.worldDetailsManager.kinds.choices.heading); },
+      get fieldLabel() { return i18n.t(($) => $.editor.worldDetailsManager.kinds.choices.fieldLabel); },
+      get discardTitle() { return i18n.t(($) => $.editor.worldDetailsManager.kinds.choices.discardTitle); },
+    };
+    case 'statUpdates': return {
+      get name() { return i18n.t(($) => $.editor.worldDetailsManager.kinds.statUpdates.name); },
+      get useToggle() { return i18n.t(($) => $.editor.worldDetailsManager.kinds.statUpdates.useToggle); },
+      get heading() { return i18n.t(($) => $.editor.worldDetailsManager.kinds.statUpdates.heading); },
+      get fieldLabel() { return i18n.t(($) => $.editor.worldDetailsManager.kinds.statUpdates.fieldLabel); },
+      get discardTitle() { return i18n.t(($) => $.editor.worldDetailsManager.kinds.statUpdates.discardTitle); },
+    };
+  }
+}
 
 /** The ⓘ behind the shown prompt. */
-export const WORLD_PROMPT_INFO = `Replaces the player's own prompt while they play this world
-
-- Players can decline all of this world's prompts from its details window
-- Until you edit it, the box shows your own current prompt and follows its changes`;
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const worldPromptInfo = (): string => i18n.t(($) => $.editor.worldDetailsManager.worldPromptInfo);
 
 /** The status-and-Reset row under whichever panel is open. Reset appears only for text the author stored. */
-const PanelFooter = ({ status, onReset }: { status: PromptStatus; onReset?: () => void }) => (
-  <div className="flex min-h-9 items-start justify-between gap-2">
-    <Hint>{PROMPT_STATUS[status]}</Hint>
-    {onReset && (
-      <Button variant="ghost" size="sm" className="shrink-0" onClick={onReset}>
-        Reset
-      </Button>
-    )}
-  </div>
-);
+const PanelFooter = ({ status, onReset }: { status: PromptStatus; onReset?: () => void }) => {
+  const { t } = useTranslation('editor');
+  return (
+    <div className="flex min-h-9 items-start justify-between gap-2">
+      <Hint>{promptStatusText(status)}</Hint>
+      {onReset && (
+        <Button variant="ghost" size="sm" className="shrink-0" onClick={onReset}>
+          {t(($) => $.editor.worldDetailsManager.reset)}
+        </Button>
+      )}
+    </div>
+  );
+};
 
 /**
  * The system prompts this world supplies in place of the player's own: narration, choices, and stat
@@ -68,6 +103,7 @@ const PanelFooter = ({ status, onReset }: { status: PromptStatus; onReset?: () =
  * running on the player's own preset.
  */
 // Chips a world alone cannot fill, in every variant; the sample turn supplies them.
+// eslint-disable-next-line no-restricted-syntax -- chip tokens, not text
 const SAMPLE_ONLY_CHIPS = new Set(['<NOTES>', '<TIME>']);
 
 const CustomPromptsSection = ({ kind, onKindChange }: {
@@ -78,6 +114,7 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
     worldOverview, updateWorldOverview, stats, statGroups, locations, connections, entities, traits, traitGroups, dictionaries,
     placeholders, items, placements, slots, bodies, currencies, options: worldOptions,
   } = useGameData();
+  const { t } = useTranslation('editor');
   const {
     paragraphLimit, maxTokens, markdownOutput, activeSectionStyle, limitActiveCharacters, activeCharacterLimit,
     language,
@@ -131,31 +168,34 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
 
   const stored = storedWorldPrompt(worldOverview, kind);
   const enabled = worldPromptEnabled(worldOverview, kind);
-  const kindName = WORLD_PROMPT_KIND_LABELS[kind];
-  const label = kindName.toLowerCase();
+  const lines = kindLines(kind);
 
   return (
     <div className="space-y-2">
-      <ul aria-label="Custom Prompt Kinds" className="divide-y divide-border overflow-hidden rounded-md border border-border">
+      <ul aria-label={t(($) => $.editor.worldDetailsManager.kindListLabel)} className="divide-y divide-border overflow-hidden rounded-md border border-border">
         {WORLD_PROMPT_KINDS.map((k) => {
-          const rowName = WORLD_PROMPT_KIND_LABELS[k];
+          const rowLines = kindLines(k);
           const rowEnabled = worldPromptEnabled(worldOverview, k);
           const selected = k === kind;
           const custom = hasWorldPrompt(worldOverview, k);
-          const status = custom ? 'Custom' : 'Default';
+          const status = custom ? t(($) => $.editor.worldDetailsManager.custom) : t(($) => $.editor.worldDetailsManager.default);
           return (
             <li key={k} className={cn('flex items-center', selected ? 'bg-accent' : 'hover:bg-accent/60')}>
-              <span className="flex items-center pl-3" {...fieldFrame('prompts', k, 'enabled')}>
+              <span
+                className="flex items-center pl-3"
+                // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
+                {...fieldFrame('prompts', k, 'enabled')}
+              >
                 <Checkbox
                   checked={rowEnabled}
-                  aria-label={`Use ${rowName} Prompt`}
+                  aria-label={rowLines.useToggle}
                   onCheckedChange={(c) => write(k, { enabled: c === true })}
                 />
               </span>
               <button
                 type="button"
                 aria-current={selected ? 'true' : undefined}
-                aria-label={`${rowName}, ${status}`}
+                aria-label={custom ? t(($) => $.editor.worldDetailsManager.rowCustom, { name: rowLines.name }) : t(($) => $.editor.worldDetailsManager.rowDefault, { name: rowLines.name })}
                 onClick={() => onKindChange(k)}
                 className={cn(
                   'flex min-w-0 flex-1 items-center gap-2 py-2 pl-2 pr-3 text-left text-label outline-none',
@@ -163,7 +203,7 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
                   selected && 'font-medium',
                 )}
               >
-                <span className="flex-1 truncate">{rowName}</span>
+                <span className="flex-1 truncate">{rowLines.name}</span>
                 <span className={cn('text-meta', custom ? 'text-foreground' : 'text-muted-foreground')}>{status}</span>
                 <ChevronRight aria-hidden className={cn('h-4 w-4 shrink-0', !selected && 'invisible')} />
               </button>
@@ -172,8 +212,8 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
         })}
       </ul>
       <div className="flex items-center gap-2 pt-1">
-        <p className="text-helper font-medium text-muted-foreground">{kindName} Prompt</p>
-        <HintInfo field={`${kindName} Prompt`}>{WORLD_PROMPT_INFO}</HintInfo>
+        <p className="text-helper font-medium text-muted-foreground">{lines.heading}</p>
+        <HintInfo field={lines.heading}>{worldPromptInfo()}</HintInfo>
       </div>
       <PlaceholderField
         key={kind}
@@ -193,9 +233,9 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
           previewValues: kind === 'choices'
             ? layerValues(previewValues, languagePreviewValue('choices', language))
             : previewValues,
-          sampleData: 'Your world, sample turn',
+          sampleData: t(($) => $.editor.worldDetailsManager.sampleTurn),
         }}
-        ariaLabel={`World ${label} prompt`}
+        ariaLabel={lines.fieldLabel}
         resizable
       />
       <PanelFooter
@@ -206,8 +246,8 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
       <ConfirmDialog
         open={resetKind !== null}
         onOpenChange={(open) => { if (!open) setResetKind(null); }}
-        title={`Discard this world's ${WORLD_PROMPT_KIND_LABELS[resetKind ?? 'narration'].toLowerCase()} prompt?`}
-        description="It goes back to following your own prompt. The text you wrote here is not kept."
+        title={kindLines(resetKind ?? 'narration').discardTitle}
+        description={t(($) => $.editor.worldDetailsManager.discardDescription)}
         onConfirm={reset}
       />
     </div>
@@ -215,13 +255,12 @@ const CustomPromptsSection = ({ kind, onKindChange }: {
 };
 
 /** The readme tab that shows each readme field, by its find-bar field key and its field identity alike. */
-const README_TABS: Partial<Record<string, 'introduction' | 'gameplay'>> = { introReadme: 'introduction', readme: 'gameplay' };
+type ReadmeTab = 'introduction' | 'gameplay';
+const readmeTabs: Partial<Record<string, ReadmeTab>> = { introReadme: 'introduction', readme: 'gameplay' };
 
 /** The ⓘ behind the Readme. */
-export const README_INFO = `Holds text the player reads, one tab for each time it shows
-
-- **Introduction** shows before the player makes any setup choices
-- **Gameplay** shows when the player enters the world`;
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const readmeInfo = (): string => i18n.t(($) => $.editor.worldDetailsManager.readmeInfo);
 
 /**
  * The world's two readmes, one tab each. The player never sees them together: the Introduction opens over
@@ -236,28 +275,29 @@ const ReadmeSection = ({ focusField, fieldReveal }: {
   focusField?: FocusFieldHint | null;
   fieldReveal?: FieldReveal | null;
 }) => {
+  const { t } = useTranslation('editor');
   const { worldOverview, updateWorldOverview, placeholders } = useGameData();
   // Opens on the Introduction, except for a world that only has the older Gameplay readme — an author
   // whose readme is on the other tab would otherwise be met by an empty field where their text used to be.
-  const [tab, setTab] = useState(() =>
+  const [tab, setTab] = useState<ReadmeTab>(() =>
     !worldOverview.introReadme?.trim() && worldOverview.readme?.trim() ? 'gameplay' : 'introduction');
 
   useEffect(() => {
-    const shows = README_TABS[focusField?.fieldKey ?? ''];
+    const shows = readmeTabs[focusField?.fieldKey ?? ''];
     if (shows) setTab(shows);
   }, [focusField]);
   useEffect(() => {
-    const shows = README_TABS[fieldReveal?.field ?? ''];
+    const shows = readmeTabs[fieldReveal?.field ?? ''];
     if (shows) setTab(shows);
   }, [fieldReveal]);
 
   return (
-    <Tabs value={tab} onValueChange={setTab} className="space-y-2">
+    <Tabs value={tab} onValueChange={(value) => setTab(value as ReadmeTab)} className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <InfoLabel className="leading-none" field="Readme" info={README_INFO} />
+        <InfoLabel className="leading-none" field={t(($) => $.editor.worldDetailsManager.readme)} info={readmeInfo()} />
         <TabsList>
-          <TabsTrigger value="introduction">Introduction</TabsTrigger>
-          <TabsTrigger value="gameplay">Gameplay</TabsTrigger>
+          <TabsTrigger value="introduction">{t(($) => $.editor.worldDetailsManager.introduction)}</TabsTrigger>
+          <TabsTrigger value="gameplay">{t(($) => $.editor.worldDetailsManager.gameplay)}</TabsTrigger>
         </TabsList>
       </div>
       {/* Both are shown once a playthrough's rolls exist, so placeholders resolve in either. */}
@@ -268,18 +308,19 @@ const ReadmeSection = ({ focusField, fieldReveal }: {
           onChange={(introReadme) => updateWorldOverview({ introReadme })}
           placeholders={placeholders}
           markdown
-          ariaLabel="Introduction Readme"
+          ariaLabel={t(($) => $.editor.worldDetailsManager.introductionReadme)}
           resizable
         />
       </TabsContent>
       <TabsContent value="gameplay" className="space-y-2">
         <PlaceholderField
+          // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
           historyField="readme"
           value={worldOverview.readme ?? ''}
           onChange={(readme) => updateWorldOverview({ readme })}
           placeholders={placeholders}
           markdown
-          ariaLabel="Gameplay Readme"
+          ariaLabel={t(($) => $.editor.worldDetailsManager.gameplayReadme)}
           resizable
         />
       </TabsContent>
@@ -288,8 +329,10 @@ const ReadmeSection = ({ focusField, fieldReveal }: {
 };
 
 /** The ⓘ behind each Overview description: who reads it, and who never does. */
-export const PLAYER_DESCRIPTION_INFO = 'Shows on your world\'s library card and community listing. The AI never reads it.';
-export const AI_DESCRIPTION_INFO = "Goes to the AI on every turn as your world's description. Players never see it.";
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const playerDescriptionInfo = (): string => i18n.t(($) => $.editor.worldDetailsManager.playerDescriptionInfo);
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const aiDescriptionInfo = (): string => i18n.t(($) => $.editor.worldDetailsManager.aiDescriptionInfo);
 
 /** The Overview's right column: the world's descriptions and readme on Details, then its custom prompts
  *  on a tab of their own. The listing fields live in WorldOverviewManager (left column). */
@@ -303,6 +346,7 @@ const WorldDetailsManager = ({ focusField, fieldReveal, place, onPlaceChange, ta
   /** The tabs the editor mode offers. */
   tabs: readonly (PanelTab & { value: OverviewPanelTab })[];
 }) => {
+  const { t } = useTranslation('editor');
   const { worldOverview, updateWorldOverview, placeholders } = useGameData();
   // The description shows in the library, before a playthrough exists — so placeholders can never be rolled
   // for it. No chip family here: any `{{ph…}}` an old world carries stays inert text, exactly as it'd read.
@@ -312,14 +356,15 @@ const WorldDetailsManager = ({ focusField, fieldReveal, place, onPlaceChange, ta
       tabs={tabs}
       value={place.tab}
       onValueChange={(tab) => onPlaceChange((held) => ({ ...held, tab }))}
-      stripLabel="Overview Fields"
+      stripLabel={t(($) => $.editor.worldDetailsManager.overviewFields)}
       surfaceTabs="worldEditorOverview"
     >
       <PanelTabContent value="details">
         <PromptField
-          label="Player-Facing Description"
+          label={t(($) => $.editor.worldDetailsManager.playerDescription)}
+          // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
           historyField="description"
-          info={<HintInfo field="Player-Facing Description">{PLAYER_DESCRIPTION_INFO}</HintInfo>}
+          info={<HintInfo field={t(($) => $.editor.worldDetailsManager.playerDescription)}>{playerDescriptionInfo()}</HintInfo>}
           value={worldOverview.description}
           onChange={(description) => updateWorldOverview({ description })}
           vocabulary={plainVocab}
@@ -330,9 +375,9 @@ const WorldDetailsManager = ({ focusField, fieldReveal, place, onPlaceChange, ta
         <ReadmeSection focusField={focusField} fieldReveal={fieldReveal} />
 
         <PlaceholderField
-          label="AI-Facing Description"
+          label={t(($) => $.editor.worldDetailsManager.aiDescription)}
           historyField="systemPrompt"
-          info={<HintInfo field="AI-Facing Description">{AI_DESCRIPTION_INFO}</HintInfo>}
+          info={<HintInfo field={t(($) => $.editor.worldDetailsManager.aiDescription)}>{aiDescriptionInfo()}</HintInfo>}
           value={worldOverview.systemPrompt || ''}
           onChange={(systemPrompt) => updateWorldOverview({ systemPrompt })}
           placeholders={placeholders}

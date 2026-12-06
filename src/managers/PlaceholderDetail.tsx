@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
 import { useDevRoute } from '@/lib/devRouter';
 import { placeholderOwnerRef, type PlaceholderOwnerRef } from '@/lib/placeholderHomes';
@@ -30,12 +31,14 @@ export interface PlaceholderDetailProps {
 }
 
 /** A copy whose blueprint the card doesn't carry: its values live in the blueprint, so there is nothing to edit. */
-const MissingBlueprintNotice = () => (
-  <Hint className="rounded-md border border-dashed px-2 py-1.5">
-    This copy&apos;s blueprint isn&apos;t in this card, so its values can&apos;t be shown. Add the entity to a world
-    that has the blueprint to edit the copy.
-  </Hint>
-);
+const MissingBlueprintNotice = () => {
+  const { t } = useTranslation('editor');
+  return (
+    <Hint className="rounded-md border border-dashed px-2 py-1.5">
+      {t(($) => $.editor.placeholderDetail.missingBlueprint)}
+    </Hint>
+  );
+};
 
 export interface PlaceholderDetailParts {
   /** The pane for the selection, or null when it resolves to nothing. */

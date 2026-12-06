@@ -1,4 +1,6 @@
 import { useCallback, useId, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { i18n } from "@/i18n/instance";
 import type { VariableTreeOwner } from "@/lib/statCodeVariableTree";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,6 +89,7 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
   /** The code field's history frame. */
   frame?: HistoryFieldAttribute;
 }) {
+  const { t } = useTranslation("editor");
   /** What the last run wrote: the value, each bound, each placeholder, then each trait switch, as one
    *  line. Null when it wrote nothing. */
   const [result, setResult] = useState<string | null>(null);
@@ -186,11 +189,14 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
       if (!prompts.isCurrent(run)) return;
       // A tell or toast before a failure still showed, so the report keeps it.
       const parts = report.error ? run.notes : [
-        ...(testsOpening ? [`Opening: ${opening?.label ?? 'None'}`] : []),
-        ...(report.sentence !== undefined ? [`Sentence: ${report.sentence}`] : []),
-        ...(report.value !== null ? [`Result: ${report.value}`] : []), ...report.writes, ...run.notes,
+        ...(testsOpening ? [opening
+          ? i18n.t(($) => $.editor.scriptBox.reportOpening, { name: opening.label })
+          : i18n.t(($) => $.editor.scriptBox.reportOpeningNone)] : []),
+        ...(report.sentence !== undefined ? [i18n.t(($) => $.editor.scriptBox.reportSentence, { sentence: report.sentence })] : []),
+        ...(report.value !== null ? [i18n.t(($) => $.editor.scriptBox.reportResult, { value: String(report.value) })] : []),
+        ...report.writes, ...run.notes,
       ];
-      if (parts.length) setResult(parts.join(' · '));
+      if (parts.length) setResult(parts.reduce((before, after) => i18n.t(($) => $.editor.scriptBox.reportJoin, { before, after })));
       if (report.error) setError(report.error);
       else setWarnings(report.dropped);
     } catch (thrown) {
@@ -203,10 +209,10 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
 
   // One line per box. The completions, the ? and Templates teach the rest of the sandbox.
   const hint = !isStat
-    ? '// Set a stat, pin a placeholder, or switch a trait. Start typing to see what you can use.'
+    ? t(($) => $.editor.scriptBox.hintWorld)
     : timing === 'before'
-      ? '// Set self, pin a placeholder, or switch a trait. Start typing to see what you can use.'
-      : '// Return a number, or set self. Start typing to see what you can use.';
+      ? t(($) => $.editor.scriptBox.hintStatBefore)
+      : t(($) => $.editor.scriptBox.hintStat);
 
   return (
     <div className="space-y-2">
@@ -214,7 +220,7 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
         <CodeArea
           value={value}
           onChange={write}
-          ariaLabel={`Code ${label}`}
+          ariaLabel={t(($) => $.editor.scriptBox.codeNamed, { label })}
           surface={analysis.surface}
           statNames={analysis.statNames}
           owner={treeOwner}
@@ -260,12 +266,12 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
 
       {isOutput && (
         <div className="space-y-1">
-          <Label htmlFor={sampleId}>Sample Sentence</Label>
+          <Label htmlFor={sampleId}>{t(($) => $.editor.scriptBox.sampleSentence)}</Label>
           <Input
             id={sampleId}
             value={sample}
             onChange={(event) => { clearReport(); setSample(event.target.value); }}
-            placeholder="Type a sentence for Test Code to rewrite"
+            placeholder={t(($) => $.editor.scriptBox.samplePlaceholder)}
           />
         </div>
       )}
@@ -277,21 +283,21 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
             onClick={() => void run()}
             disabled={testing || !value.trim() || (isOutput && !sample.trim())}
             variant="outline"
-            aria-label={`Test Code ${label}`}
+            aria-label={t(($) => $.editor.scriptBox.testCodeNamed, { label })}
           >
-            {testing ? "Testing..." : "Test Code"}
+            {testing ? t(($) => $.editor.scriptBox.testing) : t(($) => $.editor.scriptBox.testCode)}
           </Button>
           {hasTemplates && (
-            <Button variant="outline" onClick={() => setTemplatesOpen(true)} aria-label={`Templates ${label}`}>
+            <Button variant="outline" onClick={() => setTemplatesOpen(true)} aria-label={t(($) => $.editor.scriptBox.templatesNamed, { label })}>
               <SquareFunction className="h-4 w-4 mr-1" />
-              Templates
+              {t(($) => $.editor.scriptBox.templates)}
             </Button>
           )}
         </div>
 
         <div className="min-w-0 text-right">
           {result !== null && <div className="text-success">{result}</div>}
-          {error && <div className="text-destructive text-label">Error: {error}</div>}
+          {error && <div className="text-destructive text-label">{t(($) => $.editor.scriptBox.error, { error })}</div>}
           {warnings.map((warning) => <div key={warning} className="text-warning text-label">{warning}</div>)}
           {/* Always beside what the run reported, never instead of it: a run says what the code did
               this once, which is silent about a typo on a branch it didn't take. */}
@@ -302,13 +308,13 @@ export function ScriptBox({ script, label, onChange, context, reveal, autoFocus,
       {/* Below the Test Code row, so typing `opening` adds it without moving the button. */}
       {testsOpening && (
         <div className="space-y-1">
-          <Label htmlFor={openingId}>Test Opening</Label>
+          <Label htmlFor={openingId}>{t(($) => $.editor.scriptBox.testOpening)}</Label>
           <OpeningPickSelect
             id={openingId}
             pick={opening?.key ?? null}
             groups={openings}
             setPick={(key) => { clearReport(); setOpeningKey(key); }}
-            label={`Test Opening ${label}`}
+            label={t(($) => $.editor.scriptBox.testOpeningNamed, { label })}
             className="w-auto max-w-56"
           />
         </div>

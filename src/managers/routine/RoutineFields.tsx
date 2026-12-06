@@ -1,8 +1,10 @@
 import { useId, type ReactElement, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type DragEndEvent } from '@dnd-kit/core';
 import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import { arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { GripVertical, Plus, TriangleAlert, X } from 'lucide-react';
+import { i18n } from '@/i18n/instance';
 import { Button } from '@/components/ui/button';
 import { BreadcrumbPicker, type BreadcrumbPickerRow } from '@/components/ui/breadcrumb-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -25,19 +27,22 @@ export interface PlaceBook {
   all: readonly string[];
 }
 
-export const UNCONNECTED_TIP = 'Not connected to the start location, so the game skips it';
-
 /** The mark on a listed location that the start location no longer connects to. */
-export const UnconnectedFlag = () => (
-  <Tip tip={UNCONNECTED_TIP}>
-    <span role="img" aria-label={UNCONNECTED_TIP} className="inline-flex shrink-0">
-      <TriangleAlert className="h-4 w-4 text-warning" aria-hidden />
-    </span>
-  </Tip>
-);
+export const UnconnectedFlag = () => {
+  const { t } = useTranslation('editor');
+  const tip = t(($) => $.editor.routineFields.unconnectedTip);
+  return (
+    <Tip tip={tip}>
+      <span role="img" aria-label={tip} className="inline-flex shrink-0">
+        <TriangleAlert className="h-4 w-4 text-warning" aria-hidden />
+      </span>
+    </Tip>
+  );
+};
 
 /** How a Start at `PLAYER_START` reads inside a routine sentence. */
-export const PLAYER_START_NAME = "the player's starting location";
+// eslint-disable-next-line react-refresh/only-export-components -- text read at call time beside the components that show it
+export const playerStartName = (): string => i18n.t(($) => $.editor.routineFields.playerStartName);
 
 const PLAYER_START_ROW = { key: PLAYER_START, value: PLAYER_START, name: PLAYER_START_LABEL };
 
@@ -46,20 +51,29 @@ export function LocationPicker({ book, places, value, onPick, trigger, ariaLabel
   book: PlaceBook; places: readonly string[]; value?: string; onPick: (id: string) => void;
   trigger?: ReactElement; ariaLabel?: string; playerStart?: boolean;
 }) {
+  const { t } = useTranslation('editor');
   return (
     <BreadcrumbPicker
       sections={[...(playerStart ? [{ rows: [PLAYER_START_ROW] }] : []), { rows: book.rowsOf(places) }]}
       value={value}
       onPick={onPick}
-      searchPlaceholder="Search locations"
-      placeholder="Pick a location"
+      searchPlaceholder={t(($) => $.editor.routineFields.searchLocations)}
+      placeholder={t(($) => $.editor.routineFields.pickLocation)}
       ariaLabel={ariaLabel}
       trigger={trigger}
     />
   );
 }
 
-const UNIT_LABELS: Record<IdleUnit, string> = { minutes: 'Minutes', hours: 'Hours', dayparts: 'Parts of the Day' };
+const idleUnits: readonly IdleUnit[] = ['minutes', 'hours', 'dayparts'];
+
+function unitLabel(unit: IdleUnit): string {
+  switch (unit) {
+    case 'minutes': return i18n.t(($) => $.editor.routineFields.unit.minutes);
+    case 'hours': return i18n.t(($) => $.editor.routineFields.unit.hours);
+    case 'dayparts': return i18n.t(($) => $.editor.routineFields.unit.dayparts);
+  }
+}
 
 /** How long the entity waits: a number and its unit, stored in minutes. */
 export function IdleField({ minutes, onChange, label, field }: {
@@ -67,19 +81,24 @@ export function IdleField({ minutes, onChange, label, field }: {
   /** `typed` is true for a keystroke in the number box, false for a unit pick. */
   onChange: (minutes: number, typed: boolean) => void;
 }) {
+  const { t } = useTranslation('editor');
   const { amount, unit } = idleParts(minutes);
   return (
     <div className="flex items-center gap-1.5" {...fieldFrame(field)}>
       {label && <span className="shrink-0 text-meta text-muted-foreground">{label}</span>}
       <WorldInput
-        type="number" min={1} step={1} inputMode="numeric" className="h-8 w-16 px-2" aria-label={`${label ?? 'Wait'} Amount`}
+        type="number" min={1} step={1} inputMode="numeric" className="h-8 w-16 px-2"
+        aria-label={label === undefined ? t(($) => $.editor.routineFields.waitAmount) : t(($) => $.editor.routineFields.amountLabel, { label })}
         value={amount}
         onChange={(e) => onChange(idleMinutes(Number(e.target.value) || 1, unit), true)}
       />
       <Select value={unit} onValueChange={(next) => onChange(idleMinutes(amount, next as IdleUnit), false)}>
-        <SelectTrigger className="h-8 w-auto gap-1 px-2" aria-label={`${label ?? 'Wait'} Unit`}><SelectValue /></SelectTrigger>
+        <SelectTrigger
+          className="h-8 w-auto gap-1 px-2"
+          aria-label={label === undefined ? t(($) => $.editor.routineFields.waitUnit) : t(($) => $.editor.routineFields.unitLabel, { label })}
+        ><SelectValue /></SelectTrigger>
         <SelectContent>
-          {(Object.keys(UNIT_LABELS) as IdleUnit[]).map((u) => <SelectItem key={u} value={u}>{UNIT_LABELS[u]}</SelectItem>)}
+          {idleUnits.map((u) => <SelectItem key={u} value={u}>{unitLabel(u)}</SelectItem>)}
         </SelectContent>
       </Select>
     </div>
@@ -104,6 +123,7 @@ export function RoutinePlaceList<T extends { place: string }>({ items, book, con
   after?: ReactNode;
   listLabel: string;
 }) {
+  const { t } = useTranslation('editor');
   const labelId = useId();
   const rows = items.map((_, i) => ({ id: `place-${i}` }));
   const onDragEnd = (event: DragEndEvent) => {
@@ -141,7 +161,7 @@ export function RoutinePlaceList<T extends { place: string }>({ items, book, con
           onPick={(place) => onChange([...items, make(place)], false)}
           trigger={(
             <Button variant="ghost" size="sm" className="h-7 gap-1 px-1.5" disabled={open.length === 0}>
-              <Plus className="h-4 w-4" aria-hidden />Add Location
+              <Plus className="h-4 w-4" aria-hidden />{t(($) => $.editor.routineFields.addLocation)}
             </Button>
           )}
         />
@@ -154,10 +174,11 @@ export function RoutinePlaceList<T extends { place: string }>({ items, book, con
 function PlaceListRow({ id, index, numbered, name, unconnected, right, onRemove }: {
   id: string; index: number; numbered?: boolean; name: string; unconnected: boolean; right: ReactNode; onRemove: () => void;
 }) {
+  const { t } = useTranslation('editor');
   const { attributes, listeners, setNodeRef, ...drag } = useSortable({ id });
   return (
     <li ref={setNodeRef} style={dragStyle(drag)} data-routine-place="" className="flex min-w-0 items-center gap-1 rounded-md bg-background">
-      <Tip tip="Drag to reorder">
+      <Tip tip={t(($) => $.editor.routineFields.dragToReorder)}>
         <span
           {...attributes}
           {...listeners}
@@ -170,8 +191,8 @@ function PlaceListRow({ id, index, numbered, name, unconnected, right, onRemove 
       <span className={cn('min-w-0 flex-1 truncate text-label', unconnected && 'text-warning')}>{name}</span>
       {unconnected && <UnconnectedFlag />}
       {right}
-      <Tip tip={`Remove ${name}`}>
-        <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label={`Remove ${name}`} onClick={onRemove}>
+      <Tip tip={t(($) => $.editor.routineFields.remove, { name })}>
+        <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" aria-label={t(($) => $.editor.routineFields.remove, { name })} onClick={onRemove}>
           <X className="h-4 w-4" />
         </Button>
       </Tip>

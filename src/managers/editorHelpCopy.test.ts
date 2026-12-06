@@ -16,28 +16,28 @@ import { pickCountInfo } from './GroupManager';
 import { automaticLinksInfo } from './LocationConnections';
 import { knownHereInfo } from './LocationKnownHere';
 import { lockedTextInfo, shelteredInfo, startingInfo } from './LocationManager';
-import { KIND_INFO, SHARED_ROW_INFO } from './PlaceholderManager';
-import { OWNER_PLACEHOLDERS_INFO } from './PlaceholderOwnerPanel';
-import { AVAILABILITY_INFO, STAT_COLORS_INFO, STAT_SLIDERS_INFO } from './StatManager';
-import { OWNED_BY_INFO } from './TraitManager';
+import { kindInfo, sharedRowInfo } from './PlaceholderManager';
+import { ownerPlaceholdersInfo } from './PlaceholderOwnerPanel';
+import { availabilityInfo, statColorsInfo, statSlidersInfo } from './StatManager';
+import { ownedByInfo } from './TraitManager';
 import { publishSizeInfo } from '@/components/editor/IssuesInstrument';
 import { entityEnabledInfo, locationEnabledInfo, locationUnlockedInfo } from '@/components/editor/HostGateField';
 import { distanceInfo } from '@/components/editor/ConnectionFields';
 import { visibilityRuleInfo } from '@/components/editor/ImageRuleCog';
 import { equipRequirementsInfo } from './ItemRequirementsField';
-import { CAN_ALSO_GO_INFO, PLACEMENT_INFO, ROUTINE_REQUIRES_INFO, START_LOCATIONS_INFO } from './routine/RoutineTab';
-import { DEFAULT_TIME_INFO, ENTITY_OPENINGS_INFO, LOCATION_OPENINGS_INFO, WORLD_OPENINGS_INFO } from './OpeningsPanel';
-import { OPTIONS_INFO, OTHER_CHOICES_INFO } from './useWorldOptionsAdapter';
-import { TOOLS_INFO } from './useWorldToolsAdapter';
-import { START_PERSONA_INFO } from './WorldOverviewManager';
-import { DEFAULT_WEATHER_INFO, WEATHER_INFO } from './WorldWeatherFields';
+import { canAlsoGoInfo, placementInfo, routineRequiresInfo, startLocationsInfo } from './routine/RoutineTab';
+import { defaultTimeInfo, entityOpeningsInfo, locationOpeningsInfo, worldOpeningsInfo } from './OpeningsPanel';
+import { optionsInfo, otherChoicesInfo } from './useWorldOptionsAdapter';
+import { toolsInfo } from './useWorldToolsAdapter';
+import { startPersonaInfo } from './WorldOverviewManager';
+import { defaultWeatherInfo, weatherInfo } from './WorldWeatherFields';
 import { blendInfo, layerTransitionCopy } from './LayeredImageParts';
 import { statPreviewInfo } from '@/components/editor/AppearancePreviewDialog';
 import { destinationsInfo, turnTokensInfo } from '@/components/editor/AiContextInstrument';
 import { entitiesPresentInfo } from '@/components/editor/TriggersInstrument';
 import { firstPromptInfo } from '@/components/editor/OpeningInstrument';
 import { scriptSlotsInfo, toolSlotsInfo } from '@/components/modals/StatCodeTemplateDialog';
-import { AI_DESCRIPTION_INFO, PLAYER_DESCRIPTION_INFO, README_INFO, WORLD_PROMPT_INFO } from './WorldDetailsManager';
+import { aiDescriptionInfo, playerDescriptionInfo, readmeInfo, worldPromptInfo } from './WorldDetailsManager';
 
 /** Every World Editor ⓘ body that lives as a constant, by the field it sits beside. */
 const TIPS: Record<string, string> = {
@@ -59,22 +59,22 @@ const TIPS: Record<string, string> = {
   'Separate by Source': effectPerSourceInfo(),
   'Starting Location': startingInfo(),
   Modifiers: effectModifiersInfo(),
-  Kind: KIND_INFO,
-  'Shared Row': SHARED_ROW_INFO,
-  'Owner Placeholders': OWNER_PLACEHOLDERS_INFO,
-  Availability: AVAILABILITY_INFO,
-  'Stat Sliders': STAT_SLIDERS_INFO,
-  'Stat Colors': STAT_COLORS_INFO,
-  'Owned By': OWNED_BY_INFO,
+  Kind: kindInfo(),
+  'Shared Row': sharedRowInfo(),
+  'Owner Placeholders': ownerPlaceholdersInfo(),
+  Availability: availabilityInfo(),
+  'Stat Sliders': statSlidersInfo(),
+  'Stat Colors': statColorsInfo(),
+  'Owned By': ownedByInfo(),
   'Pick Count': pickCountInfo(),
   'AI-Facing Summary': aiSummaryInfo(),
   Body: bodyInfo(),
   'Custom Persona Body': customPersonaBodyInfo(),
-  Placement: PLACEMENT_INFO,
+  Placement: placementInfo(),
   'On Map': ON_MAP_INFO,
   'Known In': KNOWN_IN_INFO,
-  'Can Also Go': CAN_ALSO_GO_INFO,
-  'Start Locations': START_LOCATIONS_INFO,
+  'Can Also Go': canAlsoGoInfo(),
+  'Start Locations': startLocationsInfo(),
   'Known Here': knownHereInfo(),
   Sheltered: shelteredInfo(),
   Distance: distanceInfo(),
@@ -85,15 +85,15 @@ const TIPS: Record<string, string> = {
   'Location Unlocked': locationUnlockedInfo(),
   'Locked Text': lockedTextInfo(),
   'Visibility Rule': visibilityRuleInfo(),
-  'Routine Requires': ROUTINE_REQUIRES_INFO,
+  'Routine Requires': routineRequiresInfo(),
   'Equip Requirements': equipRequirementsInfo(),
-  'Player-Facing Description': PLAYER_DESCRIPTION_INFO,
-  'AI-Facing Description': AI_DESCRIPTION_INFO,
-  Readme: README_INFO,
-  'World Prompt': WORLD_PROMPT_INFO,
-  'Starting Persona': START_PERSONA_INFO,
-  Weather: WEATHER_INFO,
-  'Default Weather': DEFAULT_WEATHER_INFO,
+  'Player-Facing Description': playerDescriptionInfo(),
+  'AI-Facing Description': aiDescriptionInfo(),
+  Readme: readmeInfo(),
+  'World Prompt': worldPromptInfo(),
+  'Starting Persona': startPersonaInfo(),
+  Weather: weatherInfo(),
+  'Default Weather': defaultWeatherInfo(),
   'Blend Mode': blendInfo(),
   Transition: layerTransitionCopy().mode.hint,
   'Dissolve Duration': layerTransitionCopy().dissolveDuration.hint,
@@ -108,13 +108,13 @@ const TIPS: Record<string, string> = {
   'First Prompt': firstPromptInfo(),
   'Script Template Slots': scriptSlotsInfo(),
   'Tool Template Slots': toolSlotsInfo(),
-  Tools: TOOLS_INFO,
-  Options: OPTIONS_INFO,
-  'Other Choices': OTHER_CHOICES_INFO,
-  'Default Time': DEFAULT_TIME_INFO,
-  'World Openings': WORLD_OPENINGS_INFO,
-  'Location Openings': LOCATION_OPENINGS_INFO,
-  'Entity Openings': ENTITY_OPENINGS_INFO,
+  Tools: toolsInfo(),
+  Options: optionsInfo(),
+  'Other Choices': otherChoicesInfo(),
+  'Default Time': defaultTimeInfo(),
+  'World Openings': worldOpeningsInfo(),
+  'Location Openings': locationOpeningsInfo(),
+  'Entity Openings': entityOpeningsInfo(),
 };
 
 /** The lines a reader takes one at a time: each paragraph and each bullet, with the bullet mark dropped. */

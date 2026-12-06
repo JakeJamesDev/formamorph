@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { OPEN_TREE, revealKeys, type TreeCollapse, type TreeCollapseState } from '@/components/treeCollapse';
 import { Copy, FilePlus, X } from 'lucide-react';
+import { i18n } from '@/i18n/instance';
 import type { ListEditorRow } from '@/components/listEditorHooks';
 import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
 import { blankDictionaryEntry, dictionaryEntryLabel, duplicateEntryInBooks } from '@/lib/dictionaryTree';
@@ -98,16 +99,16 @@ export function dictionarySearchRows(dictionaries: Dictionary[], actions: Dictio
       name: book.name,
       labelClass: 'font-medium',
       actions: [
-        { icon: <FilePlus className="h-4 w-4" />, title: 'Add entry', onClick: () => actions.addEntry(book.id) },
-        { icon: <X className="h-4 w-4" />, destructive: true, title: 'Delete dictionary', onClick: () => actions.askRemoveBook(book.id) },
+        { icon: <FilePlus className="h-4 w-4" />, title: i18n.t(($) => $.editor.useDictionaryActions.addEntry), onClick: () => actions.addEntry(book.id) },
+        { icon: <X className="h-4 w-4" />, destructive: true, title: i18n.t(($) => $.editor.useDictionaryActions.deleteDictionary), onClick: () => actions.askRemoveBook(book.id) },
       ],
     }] : []),
     ...book.entries.map((entry): ListEditorRow => ({
       id: entry.id,
       name: withBooks ? `${book.name}${OWNER_NAME_SEPARATOR}${dictionaryEntryLabel(entry)}` : dictionaryEntryLabel(entry),
       actions: [
-        { icon: <Copy className="h-4 w-4" />, title: 'Duplicate', onClick: () => actions.duplicateEntry(entry.id) },
-        { icon: <X className="h-4 w-4" />, destructive: true, title: 'Delete', onClick: () => actions.removeEntry(entry.id) },
+        { icon: <Copy className="h-4 w-4" />, title: i18n.t(($) => $.shared.buttons.duplicate), onClick: () => actions.duplicateEntry(entry.id) },
+        { icon: <X className="h-4 w-4" />, destructive: true, title: i18n.t(($) => $.shared.buttons.delete), onClick: () => actions.removeEntry(entry.id) },
       ],
     })),
   ]);

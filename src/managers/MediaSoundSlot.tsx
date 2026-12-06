@@ -5,6 +5,7 @@
  */
 import { useState, type ChangeEvent } from 'react';
 import { Link as LinkIcon, Upload, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -34,6 +35,7 @@ export function MediaSoundSlot({ id, value, subject, onChange }: {
   subject: string | undefined;
   onChange: (next: SoundWrite) => void;
 }) {
+  const { t } = useTranslation('editor');
   const { worldOverview, addMedia } = useGameData();
   const mounted = useMountedRef();
   const list = worldOverview.mediaList;
@@ -80,21 +82,21 @@ export function MediaSoundSlot({ id, value, subject, onChange }: {
         <div className="flex items-center gap-2">
           <AudioPlayer src={sound.data} className="flex-1" onError={() => setBrokenSrc(sound.data)} />
           {linked && (
-            <Tip tip={`Plays only while online.\n${sound.data}`}>
-              <span className="shrink-0"><Badge variant="outline" className="gap-1"><LinkIcon className="h-3 w-3" />Linked</Badge></span>
+            <Tip tip={t(($) => $.editor.mediaSoundSlot.playsOnlyOnline, { url: sound.data })}>
+              <span className="shrink-0"><Badge variant="outline" className="gap-1"><LinkIcon className="h-3 w-3" />{t(($) => $.editor.mediaSoundSlot.linked)}</Badge></span>
             </Tip>
           )}
         </div>
         {brokenSrc === sound.data && (
           <p className="text-meta text-destructive" data-sound-broken="">
-            {linked ? "This sound couldn't be loaded. Check the link." : "This sound couldn't be played."}
+            {linked ? t(($) => $.editor.mediaSoundSlot.linkedBroken) : t(($) => $.editor.mediaSoundSlot.fileBroken)}
           </p>
         )}
         {entry
           ? <MediaEntryBar entry={entry} onUnlink={() => onChange(undefined)} />
           : (
-            <Tip tip="Remove Sound">
-              <Button type="button" variant="ghost" size="sm" aria-label="Remove Sound" onClick={() => onChange(undefined)}>
+            <Tip tip={t(($) => $.editor.mediaSoundSlot.removeSound)}>
+              <Button type="button" variant="ghost" size="sm" aria-label={t(($) => $.editor.mediaSoundSlot.removeSound)} onClick={() => onChange(undefined)}>
                 <X className="h-4 w-4" />
               </Button>
             </Tip>
@@ -108,7 +110,7 @@ export function MediaSoundSlot({ id, value, subject, onChange }: {
       <input type="file" accept="audio/*" className="hidden" id={`sound-import-${id}`} onChange={takeFile} />
       <div className="grid grid-cols-2 gap-2">
         <Label htmlFor={`sound-import-${id}`} className={cn(buttonVariants({ variant: 'outline' }), 'cursor-pointer')}>
-          <Upload className="mr-2 h-4 w-4" />Import
+          <Upload className="mr-2 h-4 w-4" />{t(($) => $.editor.mediaSoundSlot.import)}
         </Label>
         <MediaChooseButton kind="sound" list={list} linkedIds={NONE_LINKED} onPick={(picked) => onChange({ mediaId: picked.id })} />
       </div>

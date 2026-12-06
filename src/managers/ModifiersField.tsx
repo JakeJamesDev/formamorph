@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Hint } from '@/components/ui/typography';
 import type { ModifierRow } from '@/types';
 import { AddModifierMenu } from './AddModifierMenu';
@@ -18,12 +19,13 @@ export function ModifiersField<T extends ModifierRow>({ rows, onChange, kinds, s
   /** Opens the World Editor's Effects tab; absent, the Add menu names it without a link. */
   onOpenEffects?: () => void;
 }) {
+  const { t } = useTranslation('editor');
   const { effects } = useModifierWorld();
   const replace = (id: string, next: T | null) => onChange(rows.flatMap((row) => (row.id === id ? (next ? [next] : []) : [row])));
 
   return (
     <div className="space-y-1">
-      {!rows.length && <Hint>No modifiers yet</Hint>}
+      {!rows.length && <Hint>{t(($) => $.editor.modifiersField.noModifiersYet)}</Hint>}
       {rows.length > 0 && (
         <div className="space-y-0.5">
           {rows.map((row) => (

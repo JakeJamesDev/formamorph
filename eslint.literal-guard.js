@@ -50,7 +50,7 @@ export const LITERAL_GUARD_AREAS = [
   },
   { ticket: '13', on: true, files: ['src/views/WorldEditor.tsx', 'src/components/editor/**'] },
   { ticket: '14', on: true, files: ['src/managers/[a-lA-L]*'] },
-  { ticket: '15', on: false, files: ['src/managers/[m-zM-Z]*', 'src/managers/*/**'] },
+  { ticket: '15', on: true, files: ['src/managers/[m-zM-Z]*', 'src/managers/*/**'] },
   { ticket: '16', on: true, files: ['src/components/prompt/**', 'src/lib/chipValues/**'] },
   {
     ticket: '17',

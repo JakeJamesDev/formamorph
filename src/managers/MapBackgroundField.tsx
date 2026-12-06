@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { LOCATION_RULE_HOST } from '@/components/editor/ImageRuleCog';
 import { IMAGE_CAPS } from '@/lib/imageSlots';
 import { galleryLinks } from '@/lib/entityImages';
@@ -13,11 +14,12 @@ export function MapBackgroundField({ overview, onImagesChange, placeholders, fra
   frame?: GalleryFrameProps;
   imageId?: string;
 }) {
+  const { t } = useTranslation('editor');
   const view = galleryView(galleryLinks({ images: overview.mapBackground?.images }), overview.mediaList);
   const media: GalleryMedia | undefined = overview.mediaList ? { list: overview.mediaList, links: view.links } : undefined;
   return (
     <ImageWidget
-      label="Map Background"
+      label={t(($) => $.editor.mapBackgroundField.label)}
       images={view.images}
       media={media}
       onImagesChange={onImagesChange}

@@ -1,4 +1,6 @@
 import { createElement, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { type DragEndEvent } from '@dnd-kit/core';
 import { useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -36,29 +38,27 @@ import { useRenameField } from '@/lib/useCodeRename';
 import { formatList } from '@/i18n/formatLocale';
 
 /** The ⓘ beside Default Time. */
-export const DEFAULT_TIME_INFO = `Sets the time of day the story starts at
-
-- An opening with its own **Time** starts at that time instead
-- With **Not Set**, the AI reads the time from page one. With **Measured Clock** off, the story starts at 8 in the morning.`;
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const defaultTimeInfo = (): string => i18n.t(($) => $.editor.openingsPanel.defaultTimeInfo);
 
 /** The ⓘ for how the world's openings draw. */
-export const WORLD_OPENINGS_INFO = `Draws one opening by weight when a player starts this world
-
-- **Player Action** fills the player's input box with text to edit and send
-- **Narration** shows as the first page, as written
-- Locations and entities can have openings too. With none anywhere, players start on the default opening.`;
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const worldOpeningsInfo = (): string => i18n.t(($) => $.editor.openingsPanel.worldOpeningsInfo);
 
 /** The ⓘ for how an entity's openings draw. It holds for every Persona choice, and in the library. */
-export const ENTITY_OPENINGS_INFO = `Adds ways a game can start with this entity
-
-- **Others** openings join the world's draw when a game starts at one of this entity's locations. When the player adds this entity from the library, they replace the world's draw. In a world, those of the **Custom Persona** or a **Persona-Only** entity never draw.
-- **Self** openings are for an entity the player can play. While the player plays it, only they draw. The **Custom Persona** entity's also draw for a library persona without any.`;
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const entityOpeningsInfo = (): string => i18n.t(($) => $.editor.openingsPanel.entityOpeningsInfo);
 
 /** The ⓘ for how a location's openings draw. */
-export const LOCATION_OPENINGS_INFO = `Adds openings to the world's draw when a game starts at this location
+// eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
+export const locationOpeningsInfo = (): string => i18n.t(($) => $.editor.openingsPanel.locationOpeningsInfo);
 
-- A game that starts at a location inside this one doesn't draw them
-- A persona with **Self** openings draws only those`;
+/** Whose mark keeps a row out of the world's draw. */
+type NeverDrawsOwner = 'customPersona' | 'personaOnly';
+
+/** The Drawn For toggle's value for a row. */
+type DrawnFor = 'self' | 'others';
+const drawnFor = (self: boolean | undefined): DrawnFor => (self ? 'self' : 'others');
 
 /** An outline badge with a tip. A span, not Badge: the tip's trigger needs a ref, and Badge forwards none. */
 const TipBadge = ({ tip, children }: { tip: string; children: ReactNode }) => (
@@ -69,16 +69,17 @@ const TipBadge = ({ tip, children }: { tip: string; children: ReactNode }) => (
 
 /** What a game starts on where no opening can come up, and where that is. */
 export function DefaultOpeningNote({ view, label }: { view: OpeningsEditorView; label: (name: string) => string }) {
+  const { t } = useTranslation('editor');
   return (
     <div className="space-y-1">
       <Hint>
         {view.defaultStarts.length
-          ? `No opening comes up at ${formatList(view.defaultStarts.map((l) => label(l.name)), 'disjunction')}. Games there start on this text.`
-          : 'No opening can come up, so every game starts on this text'}
+          ? t(($) => $.editor.openingsPanel.defaultStartsAt, { places: formatList(view.defaultStarts.map((l) => label(l.name)), 'disjunction') })
+          : t(($) => $.editor.openingsPanel.defaultStartsEverywhere)}
       </Hint>
       <div
         role="note"
-        aria-label="Default Opening"
+        aria-label={t(($) => $.editor.openingsPanel.defaultOpening)}
         className="whitespace-pre-wrap rounded-md border bg-muted/40 px-3 py-2 text-helper text-muted-foreground"
       >
         {DEFAULT_OPENING.text}
@@ -89,16 +90,17 @@ export function DefaultOpeningNote({ view, label }: { view: OpeningsEditorView; 
 
 /** The time of day a game starts at when its opening sets none. */
 export function DefaultTimeField({ value, onChange }: { value: Daypart | undefined; onChange: (time: Daypart | undefined) => void }) {
+  const { t } = useTranslation('editor');
   return (
     <div {...fieldFrame('worldOverview', 'defaultTime')}>
       <div className="flex items-center gap-2">
-        <span className="text-label font-medium">Default Time</span>
-        <HintInfo field="Default Time">{DEFAULT_TIME_INFO}</HintInfo>
+        <span className="text-label font-medium">{t(($) => $.editor.openingsPanel.defaultTime)}</span>
+        <HintInfo field={t(($) => $.editor.openingsPanel.defaultTime)}>{defaultTimeInfo()}</HintInfo>
         <DaypartSelect
           value={value}
           onChange={(time) => onChange(time ?? undefined)}
-          unsetLabel="Not Set"
-          ariaLabel="Default Time"
+          unsetLabel={t(($) => $.editor.openingsPanel.notSet)}
+          ariaLabel={t(($) => $.editor.openingsPanel.defaultTime)}
         />
       </div>
     </div>
@@ -117,6 +119,7 @@ export function EntityOpenings({ entity, library = false, onChange, placeholders
   /** How the search reads chips; defaults to the placeholders alone. */
   names?: ListSearchNames;
 }) {
+  const { t } = useTranslation('editor');
   const search = useListSearch();
   const showSelf = library ? !!entity.persona : canOwnSelfOpenings(entity);
   // A library entity's marks mean nothing until a world holds it.
@@ -125,9 +128,9 @@ export function EntityOpenings({ entity, library = false, onChange, placeholders
     <div className="space-y-2">
       <ListSearchToolbar
         search={search}
-        add={{ label: 'Add Opening', onAdd: () => onChange(addOpening(entity)) }}
-        after={<HintInfo field="Openings">{ENTITY_OPENINGS_INFO}</HintInfo>}
-        placeholder="Search openings"
+        add={{ label: t(($) => $.editor.openingsPanel.addOpening), onAdd: () => onChange(addOpening(entity)) }}
+        after={<HintInfo field={t(($) => $.editor.openingsPanel.openings)}>{entityOpeningsInfo()}</HintInfo>}
+        placeholder={t(($) => $.editor.openingsPanel.searchOpenings)}
       />
       <OpeningsList
         owner={entity}
@@ -142,7 +145,7 @@ export function EntityOpenings({ entity, library = false, onChange, placeholders
         addButton={false}
         selfSwitch={showSelf}
         weatherKinds={weatherKinds}
-        empty={<Hint>No openings yet</Hint>}
+        empty={<Hint>{t(($) => $.editor.openingsPanel.noOpeningsYet)}</Hint>}
       />
     </div>
   );
@@ -157,14 +160,15 @@ export function LocationOpenings({ location, onChange, placeholders, names = { p
   /** How the search reads chips; defaults to the placeholders alone. */
   names?: ListSearchNames;
 }) {
+  const { t } = useTranslation('editor');
   const search = useListSearch();
   return (
     <div className="space-y-2">
       <ListSearchToolbar
         search={search}
-        add={{ label: 'Add Opening', onAdd: () => onChange(addOpening(location)) }}
-        after={<HintInfo field="Openings">{LOCATION_OPENINGS_INFO}</HintInfo>}
-        placeholder="Search openings"
+        add={{ label: t(($) => $.editor.openingsPanel.addOpening), onAdd: () => onChange(addOpening(location)) }}
+        after={<HintInfo field={t(($) => $.editor.openingsPanel.openings)}>{locationOpeningsInfo()}</HintInfo>}
+        placeholder={t(($) => $.editor.openingsPanel.searchOpenings)}
       />
       <OpeningsList
         owner={location}
@@ -177,7 +181,7 @@ export function LocationOpenings({ location, onChange, placeholders, names = { p
         search={search.typed}
         names={names}
         addButton={false}
-        empty={<Hint>No openings yet</Hint>}
+        empty={<Hint>{t(($) => $.editor.openingsPanel.noOpeningsYet)}</Hint>}
       />
     </div>
   );
@@ -189,7 +193,8 @@ function matchingRows(rows: EditorOpeningRow[], typed: string, names: ListSearch
 }
 
 function NoMatch({ typed }: { typed: string }) {
-  return <Meta as="p" className="p-2">No openings match &ldquo;{typed}&rdquo;.</Meta>;
+  const { t } = useTranslation('editor');
+  return <Meta as="p" className="p-2">{t(($) => $.editor.openingsPanel.noMatch, { typed })}</Meta>;
 }
 
 /**
@@ -229,6 +234,7 @@ export function OpeningsList({
   /** A Self row names itself with a badge, where several owners share one screen. */
   selfBadge?: boolean;
 }) {
+  const { t } = useTranslation('editor');
   const shown = search ? matchingRows(rows, search, names ?? { placeholders }) : rows;
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
@@ -239,7 +245,7 @@ export function OpeningsList({
     if (from !== -1 && to !== -1) onChange(moveOpening(owner, from, to));
   };
   const collapse = useCardCollapse(shown.map((row) => row.opening.id));
-  const neverDrawsOwner = owner.customPersona ? 'the Custom Persona' : 'a Persona-Only entity';
+  const neverDrawsOwner: NeverDrawsOwner = owner.customPersona ? 'customPersona' : 'personaOnly';
 
   return (
     <div className="space-y-2">
@@ -258,10 +264,10 @@ export function OpeningsList({
                   opening={opening}
                   siblings={owner.openings ?? []}
                   renameOwner={renameOwner}
-                  label={openingLabel(opening, labelOwner ?? ownerName ?? 'World', i)}
+                  label={openingLabel(opening, labelOwner ?? ownerName ?? t(($) => $.editor.openingsPanel.worldOwner), i)}
                   nameTaken={(name) => openingNameTaken(owner, opening.id, name)}
                   onName={(name) => onChange(setOpeningName(owner, opening.id, name))}
-                  a11yLabel={ownerLabel ? `${ownerLabel} Opening ${i + 1}` : `Opening ${i + 1}`}
+                  a11yLabel={ownerLabel ? t(($) => $.editor.openingsPanel.ownerOpeningNumber, { owner: ownerLabel, number: i + 1 }) : t(($) => $.editor.openingsPanel.openingNumber, { number: i + 1 })}
                   open={collapse.isOpen(opening.id)}
                   onToggle={() => collapse.toggle(opening.id)}
                   weight={weight}
@@ -293,7 +299,7 @@ export function OpeningsList({
           className="w-full"
           onClick={() => onChange(addOpening(owner))}
         >
-          <Plus className="mr-1 h-3.5 w-3.5" /> {ownerLabel ? `Add Opening to ${ownerLabel}` : 'Add Opening'}
+          <Plus className="mr-1 h-3.5 w-3.5" /> {ownerLabel ? t(($) => $.editor.openingsPanel.addOpeningTo, { owner: ownerLabel }) : t(($) => $.editor.openingsPanel.addOpening)}
         </Button>
       )}
     </div>
@@ -316,6 +322,7 @@ function OpeningNameField({ opening, siblings, renameOwner, placeholder, a11yLab
   taken: (name: string) => boolean;
   onName: (name: string) => void;
 }) {
+  const { t } = useTranslation('editor');
   const [draft, setDraft] = useState<string | null>(null);
   const clash = draft !== null && taken(draft);
   // A draft that is neither refused nor what the row holds is stale, such as after an undo.
@@ -333,7 +340,11 @@ function OpeningNameField({ opening, siblings, renameOwner, placeholder, a11yLab
     ...(renameOwner && { openingOwner: renameOwner }),
   });
   return (
-    <div className="space-y-1" {...fieldFrame('openings', opening.id, 'name')}>
+    <div
+      className="space-y-1"
+      // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
+      {...fieldFrame('openings', opening.id, 'name')}
+    >
       <WorldInput
         value={shown}
         onChange={(e) => change(e.target.value)}
@@ -341,11 +352,11 @@ function OpeningNameField({ opening, siblings, renameOwner, placeholder, a11yLab
         onBlur={() => { rename.onBlur(); setDraft(null); }}
         onKeyDown={(e) => { if (e.key === 'Enter') rename.onSubmit(); }}
         placeholder={placeholder}
-        aria-label={`Name, ${a11yLabel}`}
+        aria-label={t(($) => $.editor.openingsPanel.nameOf, { label: a11yLabel })}
         aria-invalid={clash}
         className="h-7 text-helper"
       />
-      {clash && <Hint role="alert">Another opening here has this name. Type a different one.</Hint>}
+      {clash && <Hint role="alert">{t(($) => $.editor.openingsPanel.nameTaken)}</Hint>}
     </div>
   );
 }
@@ -370,7 +381,7 @@ const OpeningCard = ({
   weight: number;
   chance: number | null;
   /** Names the owner in the Never Draws mark's tip. Absent on a row that can draw. */
-  neverDrawsOn?: string;
+  neverDrawsOn?: NeverDrawsOwner;
   placeholders: Placeholder[];
   ownerId?: string;
   ownerName?: string;
@@ -383,6 +394,7 @@ const OpeningCard = ({
   onWeight: (weight: number) => void;
   onRemove: () => void;
 }) => {
+  const { t } = useTranslation('editor');
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: opening.id });
   const { time } = opening;
   const weather = weatherKinds ? opening.weather : undefined;
@@ -399,7 +411,7 @@ const OpeningCard = ({
         <button
           type="button"
           className="cursor-grab touch-none text-muted-foreground"
-          aria-label={`Reorder ${a11yLabel}`}
+          aria-label={t(($) => $.editor.openingsPanel.reorder, { label: a11yLabel })}
           {...attributes}
           {...listeners}
         >
@@ -409,7 +421,7 @@ const OpeningCard = ({
           type="button"
           className="text-muted-foreground"
           aria-expanded={open}
-          aria-label={`${open ? 'Collapse' : 'Expand'} ${a11yLabel}`}
+          aria-label={open ? t(($) => $.editor.openingsPanel.collapse, { label: a11yLabel }) : t(($) => $.editor.openingsPanel.expand, { label: a11yLabel })}
           onClick={onToggle}
         >
           <ChevronDown className={cn('h-3.5 w-3.5 shrink-0 transition-transform', !open && '-rotate-90')} />
@@ -426,51 +438,59 @@ const OpeningCard = ({
           />
         </div>
         {!open && time && (
-          <Tip tip={`Starts at ${DAYPART_LABELS[time]}`} labelsChild={false}>
-            <span role="img" aria-label={`Time, ${DAYPART_LABELS[time]}`} className="inline-flex text-muted-foreground">
+          <Tip tip={t(($) => $.editor.openingsPanel.startsAt, { time: DAYPART_LABELS[time] })} labelsChild={false}>
+            <span role="img" aria-label={t(($) => $.editor.openingsPanel.timeValue, { time: DAYPART_LABELS[time] })} className="inline-flex text-muted-foreground">
               {createElement(DAYPART_ICON[time], { className: 'h-3.5 w-3.5', 'aria-hidden': true })}
             </span>
           </Tip>
         )}
         {!open && weather && (
-          <Tip tip={`Starts with ${WEATHER_LABELS[weather]}`} labelsChild={false}>
-            <span role="img" aria-label={`Weather, ${WEATHER_LABELS[weather]}`} className="inline-flex text-muted-foreground">
+          <Tip tip={t(($) => $.editor.openingsPanel.startsWith, { weather: WEATHER_LABELS[weather] })} labelsChild={false}>
+            <span role="img" aria-label={t(($) => $.editor.openingsPanel.weatherValue, { weather: WEATHER_LABELS[weather] })} className="inline-flex text-muted-foreground">
               {createElement(WEATHER_ICON[weather], { className: 'h-3.5 w-3.5', 'aria-hidden': true })}
             </span>
           </Tip>
         )}
-        {selfBadge && <Badge variant="outline">Self</Badge>}
+        {selfBadge && <Badge variant="outline">{t(($) => $.editor.openingsPanel.self)}</Badge>}
         {neverDrawsOn && (
-          <TipBadge tip={`Never draws on ${neverDrawsOn}. Select "Self" to draw this opening.`}>
-            <Ban className="h-3 w-3" aria-hidden /> Never Draws
+          <TipBadge
+            tip={neverDrawsOn === 'customPersona' ? t(($) => $.editor.openingsPanel.neverDrawsCustomPersona) : t(($) => $.editor.openingsPanel.neverDrawsPersonaOnly)}
+          >
+            <Ban className="h-3 w-3" aria-hidden /> {t(($) => $.editor.openingsPanel.neverDraws)}
           </TipBadge>
         )}
         <ToggleGroup
           type="single"
           value={opening.kind}
           onValueChange={(v) => { if (v) onKind(v as OpeningKind); }}
-          aria-label={`Opens As, ${a11yLabel}`}
+          aria-label={t(($) => $.editor.openingsPanel.opensAs, { label: a11yLabel })}
           className="h-6"
+          // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
           {...fieldFrame('openings', opening.id, 'kind')}
         >
-          <ToggleGroupItem value="action" className="px-2 py-0 text-helper">Player Action</ToggleGroupItem>
-          <ToggleGroupItem value="narration" className="px-2 py-0 text-helper">Narration</ToggleGroupItem>
+          <ToggleGroupItem value="action" className="px-2 py-0 text-helper">{t(($) => $.editor.openingsPanel.playerAction)}</ToggleGroupItem>
+          <ToggleGroupItem value="narration" className="px-2 py-0 text-helper">{t(($) => $.editor.openingsPanel.narration)}</ToggleGroupItem>
         </ToggleGroup>
         {onSelf && (
           <ToggleGroup
             type="single"
-            value={opening.self ? 'self' : 'others'}
-            onValueChange={(v) => { if (v) onSelf(v === 'self'); }}
-            aria-label={`Drawn For, ${a11yLabel}`}
+            value={drawnFor(opening.self)}
+            onValueChange={(v) => { if (v) onSelf(v === drawnFor(true)); }}
+            aria-label={t(($) => $.editor.openingsPanel.drawnFor, { label: a11yLabel })}
             className="h-6"
+            // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
             {...fieldFrame('openings', opening.id, 'self')}
           >
-            <ToggleGroupItem value="others" className="px-2 py-0 text-helper">Others</ToggleGroupItem>
-            <ToggleGroupItem value="self" className="px-2 py-0 text-helper">Self</ToggleGroupItem>
+            <ToggleGroupItem value="others" className="px-2 py-0 text-helper">{t(($) => $.editor.openingsPanel.others)}</ToggleGroupItem>
+            <ToggleGroupItem value="self" className="px-2 py-0 text-helper">{t(($) => $.editor.openingsPanel.self)}</ToggleGroupItem>
           </ToggleGroup>
         )}
         <div className="ml-auto flex items-center gap-2">
-          <span className="inline-flex" {...fieldFrame('openings', opening.id, 'weight')}>
+          <span
+            className="inline-flex"
+            // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
+            {...fieldFrame('openings', opening.id, 'weight')}
+          >
             <WorldInput
               type="number"
               min={0}
@@ -478,20 +498,20 @@ const OpeningCard = ({
               value={weight}
               onChange={(e) => onWeight(Math.max(0, Math.round(Number(e.target.value) || 0)))}
               className="h-6 w-14 px-1.5 text-helper"
-              aria-label={`Draw weight for ${a11yLabel}`}
-              title="Draw weight"
+              aria-label={t(($) => $.editor.openingsPanel.drawWeightFor, { label: a11yLabel })}
+              title={t(($) => $.editor.openingsPanel.drawWeight)}
             />
           </span>
-          <span className="w-10 text-right text-meta text-muted-foreground" aria-label={`Chance for ${a11yLabel}`}>
+          <span className="w-10 text-right text-meta text-muted-foreground" aria-label={t(($) => $.editor.openingsPanel.chanceFor, { label: a11yLabel })}>
             {chance === null ? '—' : `${Math.round(chance)}%`}
           </span>
-          <Tip tip="Remove opening" labelsChild={false}>
+          <Tip tip={t(($) => $.editor.openingsPanel.removeOpening)} labelsChild={false}>
             <Button
               type="button"
               variant="ghost"
               size="icon"
               className="h-6 w-6"
-              aria-label={`Remove ${a11yLabel}`}
+              aria-label={t(($) => $.editor.openingsPanel.removeLabel, { label: a11yLabel })}
               onClick={onRemove}
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -504,24 +524,32 @@ const OpeningCard = ({
           <PlaceholderField
             leading={(
               <>
-                <span className="inline-flex items-center gap-2" {...fieldFrame('openings', opening.id, 'time')}>
-                  <span className="text-helper font-medium text-muted-foreground">Time</span>
+                <span
+                  className="inline-flex items-center gap-2"
+                  // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
+                  {...fieldFrame('openings', opening.id, 'time')}
+                >
+                  <span className="text-helper font-medium text-muted-foreground">{t(($) => $.editor.openingsPanel.time)}</span>
                   <DaypartSelect
                     value={time}
                     onChange={onTime}
-                    unsetLabel="World Default"
-                    ariaLabel={`Time, ${a11yLabel}`}
+                    unsetLabel={t(($) => $.editor.openingsPanel.worldDefault)}
+                    ariaLabel={t(($) => $.editor.openingsPanel.timeOf, { label: a11yLabel })}
                   />
                 </span>
                 {weatherKinds && (
-                  <span className="inline-flex items-center gap-2" {...fieldFrame('openings', opening.id, 'weather')}>
-                    <span className="text-helper font-medium text-muted-foreground">Weather</span>
+                  <span
+                    className="inline-flex items-center gap-2"
+                    // eslint-disable-next-line i18next/no-literal-string -- history field path, not text
+                    {...fieldFrame('openings', opening.id, 'weather')}
+                  >
+                    <span className="text-helper font-medium text-muted-foreground">{t(($) => $.editor.openingsPanel.weather)}</span>
                     <WeatherSelect
                       value={opening.weather}
                       kinds={weatherKinds}
                       onChange={onWeather}
-                      unsetLabel="World Default"
-                      ariaLabel={`Weather, ${a11yLabel}`}
+                      unsetLabel={t(($) => $.editor.openingsPanel.worldDefault)}
+                      ariaLabel={t(($) => $.editor.openingsPanel.weatherOf, { label: a11yLabel })}
                     />
                   </span>
                 )}
@@ -534,7 +562,7 @@ const OpeningCard = ({
             ownerId={ownerId}
             ownerName={ownerName}
             ariaLabel={a11yLabel}
-            placeholder={opening.kind === 'narration' ? 'Page one, exactly as the player reads it' : "What the player's first action says"}
+            placeholder={opening.kind === 'narration' ? t(($) => $.editor.openingsPanel.narrationPlaceholder) : t(($) => $.editor.openingsPanel.actionPlaceholder)}
             resizable
           />
         </div>

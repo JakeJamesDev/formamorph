@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { useEditingDraft } from '@/lib/useEditingDraft';
 import { useStatEditorWorld } from '@/lib/useStatEditorWorld';
 import { Label } from '@/components/ui/label';
@@ -12,6 +13,7 @@ import type { StatGroup } from '@/types';
  *  the same panel; `write` says where the edit lands. A group sets no modes, pick counts or gates. The Blueprints
  *  group keeps its name and shows nothing else. */
 const StatGroupManager = ({ group, write }: { group: StatGroup; write: (group: StatGroup) => void }) => {
+  const { t } = useTranslation('editor');
   const { placeholders } = useStatEditorWorld();
   const { draft: editingGroup, setField } = useEditingDraft(group, write);
 
@@ -20,13 +22,15 @@ const StatGroupManager = ({ group, write }: { group: StatGroup; write: (group: S
 
   const nameRow = (
     <ListDetailFirstRow>
+      {/* eslint-disable-next-line i18next/no-literal-string -- history field path, not text */}
       <div className="space-y-2" {...fieldFrame('name')}>
-        <Label>Group Name</Label>
+        <Label>{t(($) => $.editor.statGroupManager.groupName)}</Label>
         <PlaceholderNameField
           value={editingGroup.name || ''}
+          // eslint-disable-next-line i18next/no-literal-string -- the group's field key, not text
           onChange={(v) => setField('name', v)}
           placeholders={placeholders}
-          ariaLabel="Group Name"
+          ariaLabel={t(($) => $.editor.statGroupManager.groupName)}
           readOnly={blueprints}
         />
       </div>
@@ -38,7 +42,7 @@ const StatGroupManager = ({ group, write }: { group: StatGroup; write: (group: S
     return (
       <div className="space-y-4">
         {nameRow}
-        <Hint>Holds stats that entities link to</Hint>
+        <Hint>{t(($) => $.editor.statGroupManager.blueprintsHint)}</Hint>
       </div>
     );
   }
@@ -47,7 +51,7 @@ const StatGroupManager = ({ group, write }: { group: StatGroup; write: (group: S
     <div className="space-y-4">
       {nameRow}
       <PlaceholderField
-        label="AI-Facing Description"
+        label={t(($) => $.editor.statGroupManager.aiFacingDescription)}
         historyField="aiDescription"
         value={editingGroup.aiDescription || ''}
         onChange={(v) => setField('aiDescription', v)}

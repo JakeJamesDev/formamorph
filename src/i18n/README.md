@@ -185,6 +185,10 @@ Some sentences are built from parts in code. Each part becomes a whole sentence:
 | Verbs and pronouns that agree with a joined list's length and a second count (`{names} stay … because {uses} use them`) | One whole key per combination, not a plural: some languages' `one` form also covers 21 (`intoOneUseMany` in `BlueprintRefusalNotice`) |
 | An undo History label with a name, and a fallback when it has none (`Add Avatar: ${name \|\| 'Unnamed'}`) | Two keys per label (`addAvatar`, `addAvatarUnnamed`), picked in one `switch` helper and read with `i18n.t` when the step is recorded (`stepLabel` in `AvatarStore`) |
 | A display helper that bakes a fallback into its result, which a sentence now needs raw | A twin that returns the name or `undefined`, so code picks the named or unnamed key (`entryNamed` beside `entryName` in `layeredRig.ts`) |
+| A sentence built from interactive tokens (`Modify [Stat] by [Amount]`) | One `<Trans>` key per sentence shape, one self-closing tag per token: `"<lead/>modify <stat/> by <amount/> <duration/>."` with `components={{ stat: <SentenceToken …/> }}`. A phrase shown as token text is its own whole key. When the English word order changes with the tokens that show, each shape is its own key (`modifierSentence`, `routineRow`). |
+| A clause shared by several reasons (`${stays}, because …`) | One whole sentence per pair, under one group per clause (`worldStatTree.ownerStat.readBy`), never the clause passed into the reason as a tag |
+| An undo-history label (`step(\`Add Weather Mask: ${subject}\`)`) | One whole key per label, read with `i18n.t` at the call: `"Add Weather Mask: {{subject}}"`. The label keeps the language of the moment it was made. A label per kind goes through a switch (`mediaPicker.entryKinds.<kind>.renameStep`). |
+| An error message a toast shows (`toastError(new Error('…'))`) | The message reads a key, though the guard passes it as a thrown error (`weatherMaskEditor.pictureDidNotLoad`) |
 
 ### Bold text or a link inside a sentence
 
