@@ -1,3 +1,4 @@
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { AITurnResult, PlayerStat, TurnStatAsk } from '@/types';
 import type { StatPlacement } from './statContext';
 import { stripMarkdown } from './stripMarkdown';
@@ -15,10 +16,10 @@ const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
 const symbolKey = (name: string) => nameKey(name).replace(/\p{Variation_Selector}|[^\p{L}\p{N}\p{M}]/gu, '');
 
 /** The heading every played entity's stats sit under, and their key in a schema reply. */
-export const PLAYER_STAT_HEADING = 'Player Character';
+export const PLAYER_STAT_HEADING = fixedEnglish('Player Character');
 
 /** The heading the global stats sit under, and their key in a schema reply. */
-export const GLOBAL_STATS_HEADING = 'Global Stats';
+export const GLOBAL_STATS_HEADING = fixedEnglish('Global Stats');
 
 export interface StatRequestTarget {
   id: string;
@@ -85,7 +86,7 @@ export interface StatResponse {
 /** Unique owner keys, in order, after the keys already `taken`: a plain name, or its first free numbered form. */
 function ownerKeys(names: readonly string[], taken: Set<string>): string[] {
   return names.map((name) => {
-    const base = stripMarkdown(name).trim() || 'Character';
+    const base = stripMarkdown(name).trim() || fixedEnglish('Character');
     let key = base;
     for (let n = 2; taken.has(key); n++) key = `${base} (${n})`;
     taken.add(key);
@@ -263,6 +264,7 @@ export function readStatResponse(raw: string, snapshot: StatRequestSnapshot): St
     const plain = stripMarkdown(line);
     const separator = plain.lastIndexOf(':');
     const name = plain.slice(0, separator).trim();
+    // eslint-disable-next-line i18next/no-literal-string -- a parse key, code
     const { values, maxes } = parseStatUpdates(`stat:${plain.slice(separator + 1)}`);
     if (separator < 0 || !name || (values.stat === undefined && maxes.stat === undefined)) {
       diagnostics.push({ name: line.trim(), reason: 'invalid' });

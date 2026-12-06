@@ -32,7 +32,7 @@ import { EDITOR_MODE_TUTORIAL_ID, markTutorialSeen } from '@/lib/tutorials';
 import type { InPlaySpec, ReaderSpec } from './inPlay';
 import { loadTourImage, type TourImage } from './tourImages';
 import { editGallery } from '@/lib/mediaGallery';
-import { COVER_SUBJECT, coverData, linkSingle, storedCover } from '@/lib/mediaImages';
+import { coverSubject, coverData, linkSingle, storedCover } from '@/lib/mediaImages';
 
 /** The world as the editor holds it while the tour reads it. */
 export type TourWorld = Omit<World, 'id' | 'version'>;
@@ -381,7 +381,7 @@ const overviewSteps: readonly TourStep[] = [
     body: () => i18n.t(($) => $.help.tour.steps.worldThumbnail.body),
     isComplete: (world) => !!coverData(world.worldOverview),
     useExample: async (api, world) => {
-      const example = linkSingle(world.worldOverview.mediaList, { data: await loadTourImage('brinewell') }, COVER_SUBJECT);
+      const example = linkSingle(world.worldOverview.mediaList, { data: await loadTourImage('brinewell') }, coverSubject());
       linkExample(api, example, () => api.updateWorldOverview({ thumbnail: storedCover(example.link) }));
     },
     inPlay: { sees: 'libraryCard', readers: [{ prompt: 'Narration Prompt', reads: 'world' }] },

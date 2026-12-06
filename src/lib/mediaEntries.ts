@@ -1,4 +1,5 @@
 /** The Media List as Media tab cards: one per entry, with every place that links it. */
+import { i18n } from '@/i18n/instance';
 import type { ImageCap } from './imageSlots';
 import { dataUrlBytes, isRemoteImage } from './imageBytes';
 import { ENTRY_ITEM_PREFIX, isPartOnly, largerCap, storedBytes, UNUSED_IMAGE_CAP, type MediaItem, type MediaParent, type MediaSection, type MediaWorld } from './mediaIndex';
@@ -7,7 +8,7 @@ import { mediaParentSpec } from './mediaParents';
 import { mediaUsage, mediaUseLabel, variantUsage, variantUseLabel, type MediaUse } from './mediaUsage';
 
 /** What an entry card names as its holder: the list itself, so the card goes by the entry's name. */
-export const MEDIA_LIST_PARENT: MediaParent = { kind: 'world', id: 'mediaList', name: 'Media List' };
+export const MEDIA_LIST_PARENT: MediaParent = { kind: 'world', id: 'mediaList', get name() { return i18n.t(($) => $.game.mediaEntries.mediaList); } };
 
 /** The largest budget among the uses, by long edge; an entry nothing links takes `UNUSED_IMAGE_CAP`. */
 function entryBudget(uses: readonly MediaUse[]): ImageCap {

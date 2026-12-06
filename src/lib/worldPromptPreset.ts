@@ -9,6 +9,7 @@ export interface PresetIdSource {
 const STORAGE_KEY = 'FORMAMORPH_worldPromptPresets';
 
 /** The dropdown entry meaning "whatever preset is selected globally" — the default for every world. */
+// eslint-disable-next-line no-restricted-syntax -- select value id
 export const GLOBAL_PRESET_VALUE = '__global__';
 
 /**

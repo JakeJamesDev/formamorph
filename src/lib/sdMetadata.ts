@@ -22,6 +22,7 @@ export function readPngTextChunks(bytes: Uint8Array): Map<string, string> {
   const map = new Map<string, string>();
   if (!isPng(bytes)) return map;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  // eslint-disable-next-line i18next/no-literal-string -- an encoding label
   const latin1 = new TextDecoder('latin1');
   const utf8 = new TextDecoder('utf-8');
   let pos = 8; // skip the signature
@@ -60,6 +61,7 @@ function positiveBeforeNegative(text: string): string | null {
 
 // Ordered by preference; the first string field found wins. `prompt` last so a flat string is used but a
 // ComfyUI-style graph object under `prompt` is skipped (not a string).
+// eslint-disable-next-line no-restricted-syntax -- metadata field names
 const POSITIVE_KEYS = ['positive_prompt', 'positive', 'prompt'];
 
 /** If `value` is JSON carrying a positive-prompt string field, return it (InvokeAI, NovelAI, …). */
@@ -89,6 +91,7 @@ function resolveComfyText(graph: ComfyGraph, id: string, visited: Set<string>, d
   visited.add(id);
   const inputs = graph[id]?.inputs;
   if (!inputs) return null;
+  // eslint-disable-next-line i18next/no-literal-string -- ComfyUI input field names
   for (const key of ['text', 'text_g', 'positive']) {
     const v = inputs[key];
     if (typeof v === 'string' && v.trim()) return v.trim();

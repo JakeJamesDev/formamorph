@@ -1,9 +1,10 @@
+import { i18n } from '@/i18n/instance';
 import { isDefaultWorldId } from '@/lib/defaultWorlds';
 import { worldPublishPayload, type PublishPayload } from '@/lib/publishPayload';
 import type { World } from '@/types';
 
 /** What the player reads when a bundled world they never changed is refused. */
-export const BUNDLED_WORLD_REFUSAL = 'This is a bundled world. Edit it to make it your own, then publish.';
+export const bundledWorldRefusal = (): string => i18n.t(($) => $.game.worldPublish.bundledWorldRefusal);
 
 /** A world that may be published, with the payload ready, or one that may not, with the reason. */
 export type WorldPublishAttempt =
@@ -27,6 +28,6 @@ export interface WorldPublishTarget {
  * @returns The verdict, with a ready payload when it passed
  */
 export function buildWorldPublish(target: WorldPublishTarget): WorldPublishAttempt {
-  if (isDefaultWorldId(target.id) && !target.dirty) return { allowed: false, message: BUNDLED_WORLD_REFUSAL };
+  if (isDefaultWorldId(target.id) && !target.dirty) return { allowed: false, message: bundledWorldRefusal() };
   return { allowed: true, payload: worldPublishPayload(target.data) };
 }

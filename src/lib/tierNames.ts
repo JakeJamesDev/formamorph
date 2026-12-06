@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { i18n } from '@/i18n/instance';
 import { API_BASE_URL } from '@/lib/apiBase';
 import { SUPPORTER_TIERS } from '@/lib/supporterFlair';
 import type { SupporterTier } from '@/types';
 
 /** The name shown for a tier the server has not named. */
-const TIER_NAME_FALLBACK = 'Member';
+const tierNameFallback = (): string => i18n.t(($) => $.shared.tierNames.member);
 
 const CACHE_KEY = 'formamorph.tierNames';
 const PRICES_CACHE_KEY = 'formamorph.tierPrices';
@@ -83,7 +84,7 @@ export function loadTierNames(): Promise<void> {
 }
 
 /** The tier's name now: the server's, else the cached one, else "Member". */
-export const tierName = (tier: SupporterTier): string => current()[tier] ?? TIER_NAME_FALLBACK;
+export const tierName = (tier: SupporterTier): string => current()[tier] ?? tierNameFallback();
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -95,7 +96,7 @@ export function useTierName(): (tier: SupporterTier) => string {
   const snapshot = useSyncExternalStore(subscribe, current);
   useEffect(() => { void loadTierNames(); }, []);
 
-  return useCallback((tier) => snapshot[tier] ?? TIER_NAME_FALLBACK, [snapshot]);
+  return useCallback((tier) => snapshot[tier] ?? tierNameFallback(), [snapshot]);
 }
 
 /** A tier-to-name function like `useTierName`, undefined for a tier with no name, so the caller can pick its own fallback. */

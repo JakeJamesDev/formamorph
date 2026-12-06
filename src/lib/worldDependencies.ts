@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { kindOf as catalogKindOf } from '@/lib/catalogKinds';
 import type { ReviewState } from '@/lib/compatibleWorlds';
 import type { LinkedWorldContent } from '@/lib/publishLinks';
@@ -63,9 +64,9 @@ export interface ListingRef {
 }
 
 /** A listing record reduced to its id and name. `fallbackName` covers a record with no name. */
-export const listingRef = (listing: WorldRecord, fallbackName = 'Untitled'): ListingRef => ({
+export const listingRef = (listing: WorldRecord, fallbackName?: string): ListingRef => ({
   id: listingId(listing),
-  name: String(listing?.name ?? fallbackName),
+  name: String(listing?.name ?? fallbackName ?? i18n.t(($) => $.shared.worldDependencies.untitled)),
 });
 
 /**

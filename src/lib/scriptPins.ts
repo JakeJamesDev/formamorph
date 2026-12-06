@@ -5,6 +5,7 @@ import type { ChatMessage } from '@/types';
 import type { MemoryNote } from './memoryOverrides';
 import { survivingTurnIds } from './turnDigest';
 
+// eslint-disable-next-line no-restricted-syntax -- the id prefix of a script pin's memory note
 const PREFIX = 'script:';
 
 /** The id the turn's `index`th script pin takes as a Memory Manager note. */

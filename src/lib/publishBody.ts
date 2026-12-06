@@ -37,6 +37,7 @@ export function buildPublishBody(payload: PublishPayload, contestEventId: string
     ...(payload.markPicks ? { markPicks: payload.markPicks } : {}),
   });
   // `head` ends with `}` and `tail` starts with `{`; both always hold a field.
+  // eslint-disable-next-line i18next/no-literal-string -- JSON syntax, not text
   const parts = content ? [head.slice(0, -1), ',"contentData":', content, ',', tail.slice(1)] : [head.slice(0, -1), ',', tail.slice(1)];
   const bytes = payload.kind === 'mascot' ? measureMascotBytes(payload.contentData) : content?.size ?? 0;
   return { bytes, body: new Blob(parts, { type: 'application/json' }) };

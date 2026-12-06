@@ -202,11 +202,11 @@ export interface ChipVocabulary {
 }
 
 const headerFormatAxis = (): PromptVariantAxis => ({
-  id: 'format', label: i18n.t(($) => $.game.chipVocabulary.format),
+  id: 'format', label: i18n.t(($) => $.game.promptVariables.format.label),
   options: [
-    { id: null, label: i18n.t(($) => $.game.chipVocabulary.formatSimple) },
-    { id: 'markdown', label: i18n.t(($) => $.game.chipVocabulary.formatMarkdown) },
-    { id: 'xml', label: i18n.t(($) => $.game.chipVocabulary.formatXml) },
+    { id: null, label: i18n.t(($) => $.game.promptVariables.format.simple) },
+    { id: 'markdown', label: i18n.t(($) => $.game.promptVariables.format.markdown) },
+    { id: 'xml', label: i18n.t(($) => $.game.promptVariables.format.xml) },
   ],
 });
 

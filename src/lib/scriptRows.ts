@@ -14,4 +14,5 @@ export const scriptRow = (id: string): HTMLElement | null =>
 export const noFocus = (): null => null;
 
 /** A new script: blank, Before the AI unless a timing is given. */
+// eslint-disable-next-line no-restricted-syntax -- a timing id
 export const newScript = (timing: ScriptTiming = 'before', code = ''): Script => ({ id: randomUUID(), timing, code });

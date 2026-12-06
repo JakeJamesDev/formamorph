@@ -3,6 +3,7 @@ import type { ColorChannel } from "@/types";
 import { dominantClusterRGB, tintSeedRGB, toByte } from "./textureMedian";
 import { COLOR_CHANNELS } from "./avatarLook";
 
+// eslint-disable-next-line no-restricted-syntax -- words matched against model material names
 const CLOTH_WORDS = ['cloth', 'top', 'bottom', 'shoe', 'skirt', 'pant', 'shirt', 'dress', 'jacket', 'sock', 'glove', 'sleeve', 'coat', 'bra', 'accessor'];
 
 /**

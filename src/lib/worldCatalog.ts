@@ -8,9 +8,11 @@
 import { cachedConnection, clearStore, promisifyRequest, transactionDone } from './idb';
 
 const DB_NAME = 'FORMAMORPH_CATALOG_DB';
+/* eslint-disable no-restricted-syntax -- IndexedDB store and key names */
 const STORE_NAME = 'worlds';
 const META_STORE = 'meta';
 const TAG_KEY = 'etag';
+/* eslint-enable no-restricted-syntax */
 const ANONYMOUS_LIKES_KEY = 'anonymousLikes';
 const DB_VERSION = 2;
 
@@ -38,7 +40,9 @@ interface FlagRecord {
 }
 
 const openDB = cachedConnection(DB_NAME, DB_VERSION, [
+  // eslint-disable-next-line i18next/no-literal-string -- IndexedDB key path
   { name: STORE_NAME, keyPath: 'id' },
+  // eslint-disable-next-line i18next/no-literal-string -- IndexedDB key path
   { name: META_STORE, keyPath: 'key' },
 ]);
 

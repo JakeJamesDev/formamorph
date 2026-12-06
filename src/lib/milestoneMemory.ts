@@ -1,4 +1,5 @@
 import type { BandTurn } from './turnBanding';
+import { fixedEnglish } from './fixedEnglish';
 
 /**
  * Pure helpers for milestone memory: the AI selects (never rewrites) which old-band digests survive as
@@ -30,9 +31,9 @@ const numbered = (items: string[], from: number): string =>
 /** The selector's two list chips. Both lists are numbered as one, kept first, so a reply index is
  *  unambiguous; each chip carries its own header, and the kept one is empty on a first run. */
 export function milestoneMomentValues(kept: string[], fresh: string[]): Record<string, string> {
-  const freshHeader = kept.length ? 'New moments to judge:' : 'New moments to judge, oldest first:';
+  const freshHeader = kept.length ? fixedEnglish('New moments to judge:') : fixedEnglish('New moments to judge, oldest first:');
   return {
-    '<REMEMBERED MOMENTS>': kept.length ? `Moments already in memory, oldest first:\n${numbered(kept, 0)}` : '',
+    '<REMEMBERED MOMENTS>': kept.length ? fixedEnglish(`Moments already in memory, oldest first:\n${numbered(kept, 0)}`) : '',
     '<NEW MOMENTS>': `${freshHeader}\n${numbered(fresh, kept.length)}`,
   };
 }
@@ -41,9 +42,9 @@ export function milestoneMomentValues(kept: string[], fresh: string[]): Record<s
  *  template. With no kept context (first run, or everything so far dropped) only the Keep line is asked for. */
 export function milestoneReplyFormat(hasKept: boolean): string {
   if (!hasKept) {
-    return `\n\nReply with one line:\nKeep: the numbers worth remembering, comma-separated, or "none".`;
+    return fixedEnglish(`\n\nReply with one line:\nKeep: the numbers worth remembering, comma-separated, or "none".`);
   }
-  return `\n\nReply with three lines:\nKeep: the numbers of the NEW moments worth remembering, comma-separated, or "none".\nForget: the numbers of already-kept moments whose outcome a new moment now carries, or "none".\nWeight: each kept number with its weight, like "<number>=<weight>", comma-separated, or "none".`;
+  return fixedEnglish(`\n\nReply with three lines:\nKeep: the numbers of the NEW moments worth remembering, comma-separated, or "none".\nForget: the numbers of already-kept moments whose outcome a new moment now carries, or "none".\nWeight: each kept number with its weight, like "<number>=<weight>", comma-separated, or "none".`);
 }
 
 /** One incremental verdict: zero-based indices into the fresh list to keep, and zero-based indices

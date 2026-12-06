@@ -102,8 +102,10 @@ export function useRowReveal(
   if (!settings || !active || states.current.size === 0) return STILL;
   const { revealSpec, revealEasing } = settings;
   const vars = revealVars(revealSpec) as CSSProperties;
+  // eslint-disable-next-line i18next/no-literal-string -- CSS animation
   const effect = `sd-${revealAnimName(revealSpec)} ${duration}ms ${revealEasing}`;
   // The chrome only fades, so it carries no motion onto the words inside it.
+  // eslint-disable-next-line i18next/no-literal-string -- CSS animation
   const chrome = { '--rl-o': '0', animation: `sd-reveal ${duration}ms ${revealEasing} both` } as CSSProperties;
   return {
     streaming: true,
@@ -121,6 +123,7 @@ export function useRowReveal(
         delay = Math.max(0, Math.round(target - now));
         state.delays.set(word, delay);
       }
+      // eslint-disable-next-line i18next/no-literal-string -- CSS values
       return { ...vars, display: 'inline-block', whiteSpace: 'pre', transformOrigin: 'var(--rl-origin, center)', animation: `${effect} ${delay}ms both` };
     },
   };

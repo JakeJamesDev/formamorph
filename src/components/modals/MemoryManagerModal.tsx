@@ -3,7 +3,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { useSettings } from '@/contexts/SettingsContext';
-import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, memorySentTip, CLEAR_PIN_LABEL, type MemoryRow, type MemoryFilter } from '@/lib/memoryView';
+import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, memorySentTip, clearPinLabel, type MemoryRow, type MemoryFilter } from '@/lib/memoryView';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, dialogTitleControl } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { SearchField } from '@/components/ui/search-field';
@@ -597,7 +597,7 @@ export const MemoryManagerModal = ({
                                       </Tip>
                                     )}
                                     {!row.isNote && (row.pin ? (
-                                      <Tip tip={CLEAR_PIN_LABEL}>
+                                      <Tip tip={clearPinLabel()}>
                                         <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => setPin(row.id, null)}>
                                           <RotateCcw className="h-3.5 w-3.5" />
                                         </Button>

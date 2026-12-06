@@ -75,6 +75,7 @@ export function useEndpointReachable(
   apiToken: string,
   model: string,
   enabled = true,
+  // eslint-disable-next-line no-restricted-syntax -- probe provider id
   provider: ProbeProvider = 'text',
 ): EndpointReachable {
   const sig = `${provider}|${endpointSignature(url, model)}`;

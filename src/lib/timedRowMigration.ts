@@ -2,6 +2,8 @@
  * Timed After Use rows become Effects (Q15): each item's timed rows move into one Effect per duration, and the item
  * applies it. Raw JSON, in place, as the other `migrateWorld` steps run. Idempotent.
  */
+import { i18n } from '@/i18n/instance';
+
 type Raw = Record<string, unknown>;
 
 const isRecord = (value: unknown): value is Raw => !!value && typeof value === 'object' && !Array.isArray(value);
@@ -20,14 +22,29 @@ export const migratedEffectId = (itemId: string, hours: number): string => {
   return `effect-${fnv(key, 0x811c9dc5)}${fnv(key, 0x050c5d1f)}`;
 };
 
+/** Whole hours and the minutes left over, rounded to the minute. */
+const hoursAndMinutes = (hours: number): { h: number; m: number } => {
+  const total = Math.round(hours * 60);
+  return { h: Math.floor(total / 60), m: total % 60 };
+};
+
+/* eslint-disable i18next/no-literal-string -- fixed English: migrated Effect names and the help prompt read it (Q7) */
 const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
 
-/** "1 hour", "30 minutes", "1 hour 30 minutes". */
+/** "1 hour", "30 minutes", "1 hour 30 minutes", in fixed English. */
 export function durationText(hours: number): string {
-  const total = Math.round(hours * 60);
-  const h = Math.floor(total / 60);
-  const m = total % 60;
+  const { h, m } = hoursAndMinutes(hours);
   return [h ? plural(h, 'hour') : '', m || !h ? plural(m, 'minute') : ''].filter(Boolean).join(' ');
+}
+/* eslint-enable i18next/no-literal-string */
+
+/** {@link durationText} in the UI Language, for a screen. */
+export function durationLabel(hours: number): string {
+  const { h, m } = hoursAndMinutes(hours);
+  const hoursText = i18n.t(($) => $.game.timedRowMigration.hours, { count: h });
+  const minutesText = i18n.t(($) => $.game.timedRowMigration.minutes, { count: m });
+  if (!h) return minutesText;
+  return m ? i18n.t(($) => $.game.timedRowMigration.hoursAndMinutes, { hours: hoursText, minutes: minutesText }) : hoursText;
 }
 
 /** A row's story-time hours, when it is a timed After Use row. */

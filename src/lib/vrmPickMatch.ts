@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { addWorldVrm, withVrmPick } from '@/lib/worldVrmStore';
 import type { Entity, MediaAsset, VrmPick, WorldVrmStore as Store } from '@/types';
 
@@ -20,20 +21,23 @@ export interface VrmLookup {
  */
 export function pickToken(pick: VrmPick | undefined, lookup: VrmLookup): string | undefined {
   if (!pick) return undefined;
+  // eslint-disable-next-line i18next/no-literal-string -- comparison token
   if (pick.kind === 'default') return 'default';
   const named = lookup[pick.kind].get(pick.id);
+  // eslint-disable-next-line i18next/no-literal-string -- comparison token
   if (named) return `avatar:${named.hash}`;
   return pick.kind === 'world' && !lookup.world.has(pick.id) ? undefined : `${pick.kind}:${pick.id}`;
 }
 
 /** How a library pick this device lacks reads. */
-export const MISSING_AVATAR = 'Missing Avatar';
+export const missingAvatarLabel = (): string => i18n.t(($) => $.game.vrmPickMatch.missingAvatar);
 
 /** A pick as a reader names it. */
 export function pickLabel(pick: VrmPick | undefined, lookup: VrmLookup): string {
-  if (!pick) return 'None';
-  if (pick.kind === 'default') return "User's Default";
-  return lookup[pick.kind].get(pick.id)?.name || (pick.kind === 'world' ? 'None' : MISSING_AVATAR);
+  const none = () => i18n.t(($) => $.game.vrmPickMatch.none);
+  if (!pick) return none();
+  if (pick.kind === 'default') return i18n.t(($) => $.game.vrmPickMatch.usersDefault);
+  return lookup[pick.kind].get(pick.id)?.name || (pick.kind === 'world' ? none() : missingAvatarLabel());
 }
 
 /** A library Avatar ready to embed in a world. */

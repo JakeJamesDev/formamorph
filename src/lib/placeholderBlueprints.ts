@@ -3,6 +3,7 @@
 // pin naming a blueprint belongs in blueprint-side text only: a world trait or group, a blueprint's values,
 // a copy's values. A move across the group's edge that would strand one on the wrong side is refused.
 
+import { i18n } from '@/i18n/instance';
 import { entityTexts } from './entityTexts';
 import { openingTexts } from './openings';
 import { overviewTexts } from './overviewTexts';
@@ -105,7 +106,7 @@ function sourcesOfUse(world: BlueprintUseWorld, blueprints: ReadonlySet<string>)
   for (const g of world.traitGroups ?? []) add('trait', g.name, true, named(traitTexts(g)));
   for (const e of world.entities ?? []) {
     add('entity', e.name, false, named(entityTexts(e)));
-    const own = (name: string) => `${e.name}'s ${name}`;
+    const own = (name: string) => i18n.t(($) => $.game.placeholderBlueprints.ownedName, { owner: e.name, name });
     for (const t of e.traits ?? []) add('trait', own(t.name), false, named(traitTexts(t), t.placeholderPins));
     for (const g of e.traitGroups ?? []) add('trait', own(g.name), false, named(traitTexts(g)));
     // A link's pins are the original's, overridden for one owner.
@@ -128,7 +129,7 @@ function sourcesOfUse(world: BlueprintUseWorld, blueprints: ReadonlySet<string>)
     add('entry', entry.name || entry.key?.[0] || '', false, named([entry.name, ...(entry.key ?? []), ...(entry.secondaryKeys ?? []), entry.value]));
   }
   const ov = world.worldOverview;
-  if (ov) add('overview', ov.name || 'Overview', false, named([...overviewTexts(ov), ov.description]));
+  if (ov) add('overview', ov.name || i18n.t(($) => $.game.placeholderBlueprints.overview), false, named([...overviewTexts(ov), ov.description]));
 
   const all = allPlaceholders(world);
   const byId = new Map(all.map((p) => [p.id, p]));
@@ -142,6 +143,7 @@ function sourcesOfUse(world: BlueprintUseWorld, blueprints: ReadonlySet<string>)
   for (const p of all) {
     const root = rootPlaceholder(p, byId);
     const blueprint = byId.get(root.blueprintId ?? '');
+    // eslint-disable-next-line i18next/no-literal-string -- use kind ids
     const kind = blueprints.has(root.id) ? 'blueprint' : root.blueprintId ? 'copy' : 'placeholder';
     const name = kind === 'copy' ? copyName(ownerName.get(root.id) ?? '', blueprint?.name ?? root.name) : root === p ? p.name : `${root.name} › ${p.name}`;
     const ids = named(p.values.map((v) => v.text), p.values.flatMap((v) => v.pins ?? []), p === root && p.blueprintId ? [p.blueprintId] : []);

@@ -10,6 +10,7 @@
 //   switching it off must give back nothing. Each switch stores what actually moved and the next switch of
 //   that trait reverses it, rather than the authored number.
 
+import { i18n } from '@/i18n/instance';
 import type { ItemScriptEvent } from './inventory';
 import type { EffectEvent } from './modifierSettle';
 import type { SwitchCause } from './triggerArgs';
@@ -239,6 +240,7 @@ function bases(stat: PlayerStat) {
   };
 }
 
+// eslint-disable-next-line no-restricted-syntax -- stat facet ids
 const CODE_BOUND_KEYS = ['min', 'max', 'regen'] as const satisfies readonly (keyof CodeBoundDeltas)[];
 
 /** A stat's bounds from every layer under code, before any floor. A code delta is measured against these. */
@@ -701,16 +703,21 @@ export type TraitSwitchKind = 'on' | 'off' | 'acquired';
 /** The turn log lines for one switch: each retired sibling, then the switch. `by` names the stat whose code
  *  made it; the player's own switch has none. */
 export function traitSwitchLog(name: string, kind: TraitSwitchKind, retired: readonly string[], by?: string): string[] {
-  const from = by === undefined ? '' : ` (by ${by})`;
-  return [
-    ...retired.map((sibling) => `Trait switched off: ${sibling}${from}`),
-    kind === 'acquired' ? `Acquired trait: ${name}${from}` : `Trait switched ${kind}: ${name}${from}`,
-  ];
+  return [...retired.map((sibling) => switchLine('off', sibling, by)), switchLine(kind, name, by)];
+}
+
+/** One switch's log line, with the stat that made it when there is one. */
+function switchLine(kind: TraitSwitchKind, name: string, by: string | undefined): string {
+  switch (kind) {
+    case 'on': return by === undefined ? i18n.t(($) => $.game.traitRuntime.switchLog.on, { name }) : i18n.t(($) => $.game.traitRuntime.switchLog.onBy, { name, by });
+    case 'off': return by === undefined ? i18n.t(($) => $.game.traitRuntime.switchLog.off, { name }) : i18n.t(($) => $.game.traitRuntime.switchLog.offBy, { name, by });
+    case 'acquired': return by === undefined ? i18n.t(($) => $.game.traitRuntime.switchLog.acquired, { name }) : i18n.t(($) => $.game.traitRuntime.switchLog.acquiredBy, { name, by });
+  }
 }
 
 /** The turn log lines for the traits a new game starts with. A Hidden trait moves unseen. */
 export const startingTraitLog = (traits: readonly Trait[], nameOf: (trait: Trait) => string): string[] =>
-  traits.filter((trait) => !isHidden(trait)).map((trait) => `Applied trait: ${nameOf(trait)}`);
+  traits.filter((trait) => !isHidden(trait)).map((trait) => i18n.t(($) => $.game.traitRuntime.switchLog.applied, { name: nameOf(trait) }));
 
 /** One trait switch a stat's code made. `by` is that stat's name. */
 export interface CodeTraitSwitch {
@@ -1095,7 +1102,7 @@ function labeler(world: TraitWorld, nameOf: (trait: Trait) => string) {
   const owners = new Map(entityOwners(world).map((o) => [o.id, o]));
   return (trait: Trait, ownerId: OwnerId): string => {
     const owner = ownerId === null || isPlayedOwner(world, ownerId) ? undefined : owners.get(ownerId);
-    return owner ? `${owner.name}'s ${nameOf(trait)}` : nameOf(trait);
+    return owner ? i18n.t(($) => $.game.traitRuntime.ownedTrait, { owner: owner.name, trait: nameOf(trait) }) : nameOf(trait);
   };
 }
 
@@ -1298,7 +1305,7 @@ export function applyCodeTraitSwitches(
     const result = enabled && isLocked(next, world, null, traitId)
       ? { state: switchTrait(acquired ? next : { ...next, traits: [...next.traits, trait] }, trait, true, world), retired: [] }
       : acquired ? setTraitEnabled(next, traitId, enabled, world) : acquireTrait(next, trait, world);
-    const kind = !acquired ? 'acquired' : enabled ? 'on' : 'off';
+    const kind: TraitSwitchKind = !acquired ? 'acquired' : enabled ? 'on' : 'off';
     log.push(...traitSwitchLog(nameOf(trait), kind, result.retired.map(nameOf), by));
     const settled = settleTraits(result.state, world, nameOf, by);
     next = settled.state;

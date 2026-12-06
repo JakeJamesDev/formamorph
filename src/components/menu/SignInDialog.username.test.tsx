@@ -5,7 +5,6 @@ import { PrivacyPolicyProvider } from '@/contexts/PrivacyPolicyContext';
 import { AccountDeletionProvider } from '@/contexts/AccountDeletionContext';
 import { AgeGateProvider } from '@/contexts/AgeGateContext';
 import { acceptAgeGate } from '@/lib/ageGate';
-import { USERNAME_RULE_HELP, USERNAME_TAKEN_MESSAGE } from '@/lib/usernameRule';
 import PolicyService from '@/services/PolicyService';
 import AuthService from '@/services/AuthService';
 import type { PolicyState } from '@/types';
@@ -90,11 +89,11 @@ describe('the username box', () => {
 describe('the username rule at signup', () => {
   it('shows the help line in register mode only', () => {
     renderAuth();
-    expect(screen.queryByText(USERNAME_RULE_HELP)).toBeNull();
+    expect(screen.queryByText('3–20 letters, numbers, spaces, _ or -')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Create Account' }));
 
-    expect(screen.getByText(USERNAME_RULE_HELP)).toBeTruthy();
+    expect(screen.getByText('3–20 letters, numbers, spaces, _ or -')).toBeTruthy();
   });
 
   it.each(['ann\tlee', 'ann.lee', 'ab'])('refuses %j with the help text before any request', async (name) => {
@@ -104,7 +103,7 @@ describe('the username rule at signup', () => {
     submitRegistration(name);
 
     // The help line is also on screen, so the error is the second match.
-    await waitFor(() => expect(screen.getAllByText(USERNAME_RULE_HELP)).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByText('3–20 letters, numbers, spaces, _ or -')).toHaveLength(2));
     expect(PolicyService.fetchPublicPrivacyPolicy).not.toHaveBeenCalled();
     expect(register).not.toHaveBeenCalled();
   });
@@ -127,7 +126,7 @@ describe('the username rule at signup', () => {
 
     submitRegistration('Newcomer');
 
-    expect(await screen.findByText(USERNAME_TAKEN_MESSAGE)).toBeTruthy();
+    expect(await screen.findByText('That username is taken')).toBeTruthy();
     expect(screen.queryByText('Username already exists')).toBeNull();
   });
 });

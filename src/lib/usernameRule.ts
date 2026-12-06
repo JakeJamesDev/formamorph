@@ -1,21 +1,27 @@
+import { i18n } from '@/i18n/instance';
+
 /** Attributes for a username box, so a mobile keyboard leaves the name as typed. */
+/* eslint-disable no-restricted-syntax -- input attribute values */
 export const USERNAME_INPUT_PROPS = {
   autoCapitalize: 'off',
   autoCorrect: 'off',
   spellCheck: false,
 } as const;
+/* eslint-enable no-restricted-syntax */
 
 /** Help line under the Username field. Doubles as the error text for every rule failure. */
-export const USERNAME_RULE_HELP = '3–20 letters, numbers, spaces, _ or -';
+export const usernameRuleHelp = (): string => i18n.t(($) => $.shared.usernameRule.help);
 
 /** Shown when the server refuses a name another account already holds, ignoring case. */
-export const USERNAME_TAKEN_MESSAGE = 'That username is taken';
+export const usernameTakenMessage = (): string => i18n.t(($) => $.shared.usernameRule.taken);
 
 /** Shown when a rename fails and the server gave no text. */
-export const USERNAME_RENAME_FAILED_MESSAGE = 'Failed to change the username';
+export const usernameRenameFailedMessage = (): string => i18n.t(($) => $.shared.usernameRule.renameFailed);
 
-/** First clause of the rename screens' intro. The caller adds the current name and the closing sentence. */
-export const USERNAME_RULE_INTRO = 'Usernames have a set format';
+/** The rename screen's intro, naming the current name when there is one. */
+export const usernameRenameIntro = (currentName?: string): string => (currentName
+  ? i18n.t(($) => $.shared.usernameRule.renameIntroNamed, { name: currentName })
+  : i18n.t(($) => $.shared.usernameRule.renameIntro));
 
 // The server applies the same rule; `usernameRuleCases.json` is copied from its `tests/fixtures/usernameRuleCases.json`.
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]+(?: [A-Za-z0-9_-]+)*$/;
@@ -35,8 +41,8 @@ export type UsernameVerdict =
 /** Trims the typed name, collapses space runs, then checks it against the rule. `username` is the collapsed name to send. */
 export function checkUsername(typed: string): UsernameVerdict {
   const username = typed.trim().replace(/ {2,}/g, ' ');
-  if (!username) return { ok: false, error: 'Enter a username' };
+  if (!username) return { ok: false, error: i18n.t(($) => $.shared.usernameRule.enterUsername) };
   const sized = username.length >= USERNAME_MIN && username.length <= USERNAME_MAX;
-  if (!sized || !USERNAME_PATTERN.test(username)) return { ok: false, error: USERNAME_RULE_HELP };
+  if (!sized || !USERNAME_PATTERN.test(username)) return { ok: false, error: usernameRuleHelp() };
   return { ok: true, username };
 }

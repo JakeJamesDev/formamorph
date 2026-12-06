@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+// eslint-disable-next-line i18next/no-literal-string -- module specifier, not text
 type DevEventSampleModule = typeof import('@/lib/devEventSample');
 
 /**

@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { toast } from 'react-toastify';
 import { APP_VERSION } from '@/lib/version';
 import { parseSharedContent, type ImportedPreset } from '@/lib/promptPresetShare';
@@ -35,7 +36,7 @@ export function promptLibraryTarget(
     records: library.presets,
     store: async (id, content, link, listingName) => {
       const parsed = parseSharedContent(content, appVersion);
-      if (!parsed.ok || !parsed.preset) throw new Error(parsed.error ?? 'This listing is not a prompt preset.');
+      if (!parsed.ok || !parsed.preset) throw new Error(parsed.error ?? i18n.t(($) => $.game.promptDownload.notAPreset));
       const { scriptToolAdded } = library.store(id, parsed.preset, link, listingName);
       for (const warning of parsed.warnings) toast.warning(warning);
       if (scriptToolAdded) toast.warning(presetScriptToolWarning());

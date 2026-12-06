@@ -72,7 +72,7 @@ function unpinFillers(words: Change[]): Change[] {
  * reads as one mark, and neighbours with the same marking are joined.
  */
 function hunkSide(words: Change[], side: 'added' | 'removed'): PromptDiffPart[] {
-  const other = side === 'added' ? 'removed' : 'added';
+  const other: 'added' | 'removed' = side === 'added' ? 'removed' : 'added';
   const runs = words.filter((word) => !word[other]);
   const parts: PromptDiffPart[] = runs.map((word, i) => {
     const between = i > 0 && i < runs.length - 1 && runs[i - 1][side] && runs[i + 1][side];
@@ -114,7 +114,8 @@ function dropAppendedNewline(parts: PromptDiffPart[]): PromptDiffPart[] {
   const trimEnd = (i: number) => { out[i] = { ...out[i], value: out[i].value.replace(/\n$/, '') }; };
   if (u === out.length - 1) { trimEnd(u); return out; }
   if (u >= 0) trimEnd(u);
-  for (const side of ['added', 'removed'] as const) {
+  const sides: readonly ('added' | 'removed')[] = ['added', 'removed'];
+  for (const side of sides) {
     const tail = out.map((part, i) => ({ part, i })).filter(({ part, i }) => i > u && part[side]);
     if (!tail.length) continue;
     if (u >= 0) out[tail[0].i] = { ...out[tail[0].i], value: `\n${out[tail[0].i].value}` };

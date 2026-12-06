@@ -20,9 +20,10 @@ import { optionDefault, optionValue, valuedOptions } from './worldOptions';
 import { faceName, isUnidentified, itemHasUnidentifiedFace, stateKey, stateTextKey } from './items';
 import { partOf, playedEntityIds, scoped, scopedEntries, scopeKey, withPart, type OwnerId, type Scoped } from './scope';
 import { formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
 
 /** The breadcrumb of a world trait or group with no group above it. */
-export const WORLD_BREADCRUMB: readonly string[] = ['World'];
+export const worldBreadcrumb = (): readonly string[] => [i18n.t(($) => $.game.traitGates.worldBreadcrumb)];
 
 /** One tree of traits and groups: global scope's, or an entity owner's. */
 export interface GateTree {
@@ -209,6 +210,7 @@ export const requirementOwnerOf = (req: TraitRequirement): RequirementOwner | un
 
 /** One key per owner choice, so two requirements compare by it. */
 export const requirementOwnerKey = (owner?: RequirementOwner): string =>
+  // eslint-disable-next-line i18next/no-literal-string -- owner keys
   (owner === undefined ? 'same' : owner.kind === 'you' ? 'you' : `entity:${owner.id}`);
 
 /** The State word an item Condition requires as stacking compares it: trimmed and lower case, empty for none (Q31). */
@@ -517,6 +519,7 @@ const growthHolds = (trait: Located<Trait>, activeIn: ActiveIn, idx: Index, read
 
 /** The owner's name as chip text reads it, or null when the named entity is gone. The persona owner reads "Persona". */
 function ownerName(owner: RequirementOwner, idx: Index): { name: string } | null {
+  // eslint-disable-next-line i18next/no-literal-string -- a Condition clause word; ticket 26 moves the clause grammar
   if (owner.kind === 'you') return { name: 'Persona' };
   const name = idx.entities.get(owner.id)?.name ?? idx.owners.get(owner.id)?.owner.name;
   return name === undefined ? null : { name };
@@ -587,6 +590,7 @@ export interface ClauseView {
   locale?: string;
 }
 
+/* eslint-disable i18next/no-literal-string, no-restricted-syntax -- the Condition clause grammar stays English: scripts and the help AI read it; ticket 26 adds its UI text mode */
 /** The six comparison words, in the order a list offers them. */
 export const COMPARISON_WORDS: Record<StatComparison, string> = {
   '>': 'above', '<': 'below', '>=': 'at least', '<=': 'at most', '=': 'exactly', '≠': 'different from',
@@ -761,6 +765,8 @@ function buildClauseReader(idx: Index): ClauseReader {
     return [{ ...first, text: first.text.charAt(0).toUpperCase() + first.text.slice(1) }, ...rest];
   };
 }
+
+/* eslint-enable i18next/no-literal-string, no-restricted-syntax */
 
 /** A clause's parts as plain text. */
 export const clauseText = (parts: readonly ClausePart[]): string =>
@@ -1488,7 +1494,7 @@ export const withRequirementOwner = (requirement: TraitRequirement, owner?: Requ
   (requirement.kind === 'playingAs' || requirement.kind === 'time' || requirement.kind === 'weather' || requirement.kind === 'opening' || requirement.kind === 'option' || !owner ? requirement : { ...requirement, owner });
 
 /** The breadcrumb root of a world trait or group with no group above it, in the add menu. */
-const GLOBAL_BREADCRUMB: readonly string[] = ['Global'];
+const globalBreadcrumb = (): string => i18n.t(($) => $.game.traitGates.globalBreadcrumb);
 
 /**
  * Every trait and group each scope holds that `traitId` can require, in tree order per scope. The trait itself,
@@ -1514,7 +1520,7 @@ export function heldTargets(input: Omit<GateInput, 'active' | 'persona'>, traitI
       id = group.parentId;
     }
     if (owner.id !== null) path.unshift(owner.name);
-    return path.length > 0 ? path : [...GLOBAL_BREADCRUMB];
+    return path.length > 0 ? path : [globalBreadcrumb()];
   };
   const seen = new Set<string>();
   const held: HeldTarget[] = [];
@@ -1540,16 +1546,16 @@ export function heldTargets(input: Omit<GateInput, 'active' | 'persona'>, traitI
 /** The add menu's personas, items, World Options, weather and Opening rows. */
 export function requirementOptions(input: Omit<GateInput, 'active' | 'persona'>): RequirementOptions {
   const row = (requirement: TraitRequirement, label: string, breadcrumb: string[] = []): RequirementOption => ({ requirement, label, breadcrumb });
-  const personas = input.entities.filter((e) => e.persona).map((e) => row({ kind: 'playingAs', id: e.id }, e.name, ['Persona']));
+  const personas = input.entities.filter((e) => e.persona).map((e) => row({ kind: 'playingAs', id: e.id }, e.name, [i18n.t(($) => $.game.traitGates.personaBreadcrumb)]));
   const items = (input.worldItems ?? []).flatMap((item) => [
     row({ kind: 'item', id: item.id, status: 'owned' }, item.name),
     ...(item.slotRule ? [row({ kind: 'item', id: item.id, status: 'equipped' }, item.name)] : []),
   ]);
   const weatherKinds = input.weatherKinds;
   // A new weather Condition starts with no kind, unresolved until the author turns one on.
-  const weather = weatherKinds?.length ? [row({ kind: 'weather', kinds: [] }, 'Weather')] : undefined;
+  const weather = weatherKinds?.length ? [row({ kind: 'weather', kinds: [] }, i18n.t(($) => $.game.traitGates.weatherRow))] : undefined;
   // A new Opening Condition starts with none picked, unresolved until the author checks one.
-  const opening = input.openings?.length ? [row({ kind: 'opening', openings: [] }, 'Opening')] : undefined;
+  const opening = input.openings?.length ? [row({ kind: 'opening', openings: [] }, i18n.t(($) => $.game.traitGates.openingRow))] : undefined;
   return {
     personas, items, worldOptions: worldOptionRows(input.worldOptions), ...(weather && { weather, weatherKinds }),
     ...(opening && { opening, openings: input.openings }),

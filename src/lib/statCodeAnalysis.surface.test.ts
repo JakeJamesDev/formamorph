@@ -32,20 +32,20 @@ describe('a surface other than stat code', () => {
   });
 
   it('flags stat-code names as unknown, in its own words', () => {
-    expect(messages('return stats.Health.value;', SCRIPT)).toEqual(['“stats” isn’t available in this script.']);
+    expect(messages('return stats.Health.value;', SCRIPT)).toEqual(['“stats” isn’t available in a Tool script.']);
   });
 
   it('suggests the nearest of its own names', () => {
-    expect(messages('return arg.name;', SCRIPT)).toEqual(['“arg” isn’t available in this script. Did you mean “args”?']);
+    expect(messages('return arg.name;', SCRIPT)).toEqual(['“arg” isn’t available in a Tool script. Did you mean “args”?']);
   });
 
   it('does not check clock fields, since clock is not one of its names', () => {
-    expect(messages('return clock.time;', SCRIPT)).toEqual(['“clock” isn’t available in this script.']);
+    expect(messages('return clock.time;', SCRIPT)).toEqual(['“clock” isn’t available in a Tool script.']);
   });
 
   it('does not read self or stats as whole stats, since neither is one of its names', () => {
     expect(messages('return self + stats.A;', SCRIPT))
-      .toEqual(['“self” isn’t available in this script.', '“stats” isn’t available in this script.']);
+      .toEqual(['“self” isn’t available in a Tool script.', '“stats” isn’t available in a Tool script.']);
   });
 
   it('accepts its own names, built-ins and language names', () => {
@@ -53,14 +53,14 @@ describe('a surface other than stat code', () => {
   });
 
   it('warns about a missing return in its own words, and a write to self does not count', () => {
-    expect(messages('const x = 1;', SCRIPT)).toEqual(['This script never returns a result.']);
+    expect(messages('const x = 1;', SCRIPT)).toEqual(['This script never returns. The Tool sends its “Empty Result”.']);
     expect(messages('self.value = 3;', SCRIPT)).toEqual([
-      '“self” isn’t available in this script.', 'This script never returns a result.',
+      '“self” isn’t available in a Tool script.', 'This script never returns. The Tool sends its “Empty Result”.',
     ]);
   });
 
   it('says nothing about a missing return when the surface does not ask for one', () => {
-    expect(messages('const x = 1;', { ...SCRIPT, missingReturn: null })).toEqual([]);
+    expect(messages('const x = 1;', { ...SCRIPT, missingReturn: false })).toEqual([]);
   });
 });
 

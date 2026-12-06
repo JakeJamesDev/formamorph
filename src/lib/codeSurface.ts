@@ -86,8 +86,6 @@ export const readOnlyEntries = (entries: readonly SurfaceEntry[], maps: readonly
 export interface CodeSurface {
   /** Which kind of script this is. */
   kind: CodeSurfaceKind;
-  /** What a message calls the code, as in “x” isn’t available in this script. */
-  label: string;
   /** The names the sandbox injects, in the order an author meets them. Offered first. */
   globals: readonly SurfaceEntry[];
   /** Built-ins the VM already has that are worth offering. */
@@ -97,8 +95,8 @@ export interface CodeSurface {
   members: ReadonlyMap<string, readonly SurfaceEntry[]>;
   /** Language-level names a reference may use without being a typo. Never offered. */
   languageNames: readonly string[];
-  /** The warning for code that neither returns nor writes anything, or null when that is fine. */
-  missingReturn: string | null;
+  /** Whether code that never returns gets a warning. */
+  missingReturn: boolean;
   /** True when `stats`, `self`, `placeholders` and `traits` are stat code's maps, with their rules. */
   statMaps: boolean;
   /** What `self` holds with `statMaps`: a trait's script reads its trait's entry, read-only; a world script's is

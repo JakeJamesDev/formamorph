@@ -29,6 +29,7 @@ const byQueueTime = (a: WorldRecord, b: WorldRecord): number =>
 const DEFAULT_PAGE_SIZE = 12;
 const ROWS_PER_PAGE = 3; // the grid shows this many full rows per page…
 const PORTRAIT_PAGE_SIZE = 10; // …except a flat count in portrait orientation.
+// eslint-disable-next-line no-restricted-syntax -- a media query
 const PORTRAIT_QUERY = '(orientation: portrait)';
 
 const FILTERS_KEY = 'FORMAMORPH_communityFilters';
@@ -74,6 +75,7 @@ const emptyFilters = (sortField = 'updated_at'): TabFilters => ({
   modelFilter: [],
   statusFilter: [],
   sortField,
+  // eslint-disable-next-line i18next/no-literal-string -- a sort order id
   sortOrder: 'desc',
   sortUpdatesFirst: true,
   showHiddenGems: true,
@@ -112,6 +114,7 @@ function readStoredFilters(storageKey: string, defaultSortField: string): Record
           .map(asStatusFacet)
           .filter((f): f is StatusFacet => f !== null),
         sortField: typeof s.sortField === 'string' ? s.sortField : defaultSortField,
+        // eslint-disable-next-line i18next/no-literal-string -- sort order ids
         sortOrder: s.sortOrder === 'asc' ? 'asc' : 'desc',
         sortUpdatesFirst: s.sortUpdatesFirst !== false,
         showHiddenGems: s.showHiddenGems !== false,
@@ -157,6 +160,7 @@ export function useCommunityBrowserFilters(
   remoteWorlds: WorldRecord[],
   downloadStateOf: (record: WorldRecord) => DownloadState,
   open: boolean,
+  // eslint-disable-next-line no-restricted-syntax -- tab and review ids
   { tab = 'world', viewerId, order, preferences, review = 'none' }: CommunityBrowserFilterOptions = {},
 ) {
   const storageKey = preferences?.storageKey ?? FILTERS_KEY;

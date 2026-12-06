@@ -1,5 +1,6 @@
 /** The setup screen's trait categories and nav. A category is a group that holds traits directly, plus General
  *  for root traits; an entity node is always one. Every nav node opens a page with its whole subtree. */
+import { i18n } from '@/i18n/instance';
 import type { Trait, TraitGroup } from '@/types';
 import { isShown } from './traitEffects';
 import { groupPickState } from './traitGates';
@@ -120,7 +121,7 @@ export const buildTraitWorkspace = (
   const navigationNodes: TraitNavNode[] = [];
   const general = directTraits(null);
   if (showsAny(null)) {
-    categories.push({ kind: 'traits', id: null, name: 'General', path: [], depth: 0, traits: general });
+    categories.push({ kind: 'traits', id: null, name: i18n.t(($) => $.game.setupTraitWorkspace.general), path: [], depth: 0, traits: general });
   }
 
   const walk = (parentId: string | null, path: TraitGroup[], ancestorIds: string[], depth: number, within?: string) => {

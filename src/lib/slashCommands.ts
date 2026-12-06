@@ -28,6 +28,7 @@ const PROFILES = Object.keys(REVEAL_TEST_PROFILES);
 /** Every command the action box runs, for completion. Commands list alphabetically, arguments in order. */
 export const SLASH_COMMANDS: SlashCommandTree = {
   choices: { test: leaves(PROFILES) },
+  // eslint-disable-next-line no-restricted-syntax -- a command argument the player types
   markdown: { test: leaves(['render', ...PROFILES]) },
   turn: { test: leaves(PROFILES) },
 };

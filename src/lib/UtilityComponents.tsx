@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type MouseEvent, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -60,11 +61,13 @@ const typeFromExtension = (fileName: string): ModelType => {
 
 /** Browsers report model MIME types inconsistently — often empty for .fbx/.obj — so this map is a hint, not a source of truth. */
 const MODEL_MIME_TYPES: Record<string, ModelType> = {
+  /* eslint-disable no-restricted-syntax -- MIME types and model type ids */
   'model/gltf-binary': 'glb',
   'model/gltf+json': 'glb',
   'model/obj': 'obj',
   'application/x-tgif': 'obj',
   'application/octet-stream': 'unknown',
+/* eslint-enable no-restricted-syntax */
 };
 
 /** Last resort: read the file's leading bytes. GLB and binary FBX both carry a magic string; the text formats are matched by their opening tokens. */
@@ -85,8 +88,9 @@ const typeFromMagic = (data: string): ModelType => {
 };
 
 /** Pick the loader for an uploaded model: filename first, then MIME, then the file's own bytes. */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- the model viewer callers share this helper
 export const resolveModelType = (model: Partial<MediaAsset>): ModelType => {
+  // eslint-disable-next-line i18next/no-literal-string -- model type id
   const byName = model.name ? typeFromExtension(model.name) : 'unknown';
   if (byName !== 'unknown') return byName;
   const mime = (model.type || model.data?.slice(5, model.data.indexOf(';')) || '').toLowerCase();
@@ -134,6 +138,7 @@ export const UrlCommitField = ({ noun, value, onChange, onCommit, error }: {
   onCommit: () => void;
   error: string | null;
 }) => {
+  const { t } = useTranslation('game');
   // Lit only once the draft is a link the slot could take.
   const committable = isRemoteImage(value.trim());
   return (
@@ -147,15 +152,15 @@ export const UrlCommitField = ({ noun, value, onChange, onCommit, error }: {
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onCommit(); } }}
-          placeholder={`Or paste ${noun === 'image' ? 'an image' : 'a sound'} URL`}
-          aria-label={noun === 'image' ? 'Image URL' : 'Sound URL'}
+          placeholder={noun === 'image' ? t(($) => $.game.utilityComponents.image.pastePlaceholder) : t(($) => $.game.utilityComponents.sound.pastePlaceholder)}
+          aria-label={noun === 'image' ? t(($) => $.game.utilityComponents.image.urlLabel) : t(($) => $.game.utilityComponents.sound.urlLabel)}
           // The focus ring is drawn by the overlay below instead, so it covers both cells rather than
           // being covered by the button along the edge they share.
           className="pr-10 focus-visible:ring-0"
         />
         {/* Icon-only: the Enter key already commits, and the icon says so. Inert until the draft is a link,
             so the cell says whether pressing it would do anything. */}
-        <Tip tip={`Use this ${noun} URL`}>
+        <Tip tip={noun === 'image' ? t(($) => $.game.utilityComponents.image.useUrl) : t(($) => $.game.utilityComponents.sound.useUrl)}>
           <Button
             type="button"
             variant="ghost"
@@ -188,6 +193,7 @@ export const UrlCommitField = ({ noun, value, onChange, onCommit, error }: {
   );
 };
 
+// eslint-disable-next-line no-restricted-syntax -- object-fit id
 export const ImageUpload = ({ onChange, id, value, picture, cap, previewClassName, objectFit = 'contain', onPromptExtracted, onFiles, onFile, choose, frameOverlay }: {
   /** A picked file's name rides along, for a slot that names its picture. */
   onChange: (value: string, fileName?: string) => void;
@@ -214,6 +220,7 @@ export const ImageUpload = ({ onChange, id, value, picture, cap, previewClassNam
   /** Drawn over a filled preview box's picture, under its badges. */
   frameOverlay?: ReactNode;
 }) => {
+  const { t } = useTranslation('game');
   const { promptImage, dialog } = useDownscalePrompt();
   const [zoomOpen, setZoomOpen] = useState(false);
   const [urlDraft, setUrlDraft] = useState('');
@@ -279,12 +286,12 @@ export const ImageUpload = ({ onChange, id, value, picture, cap, previewClassNam
   // works. Dropping onto a picture and silently replacing it is the hard gesture to take back.
   const { dragOver, dropProps } = useImageDropTarget({
     enabled: !value,
-    onUrl: onFile ? () => setUrlError("This slot doesn't take links. Drop an image file instead.") : (url) => onChange(url, urlFileName(url)),
+    onUrl: onFile ? () => setUrlError(t(($) => $.game.utilityComponents.noLinks)) : (url) => onChange(url, urlFileName(url)),
     onFiles: takeDropped,
   });
 
   const removeButton = !choose && (
-    <Tip tip="Remove image">
+    <Tip tip={t(($) => $.game.utilityComponents.removeImage)}>
       <button
         type="button"
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); onChange(""); }}
@@ -328,11 +335,11 @@ export const ImageUpload = ({ onChange, id, value, picture, cap, previewClassNam
     <div className="flex w-full max-w-[280px] flex-col gap-2">
       <div className="grid grid-cols-2 gap-2">
         <Label htmlFor={`image-upload-${id}`} className={cn(buttonVariants({ variant: 'outline' }), 'cursor-pointer')}>
-          <Upload className="mr-2 h-4 w-4" />Import
+          <Upload className="mr-2 h-4 w-4" />{t(($) => $.game.utilityComponents.import)}
         </Label>
         {choose}
       </div>
-      {dragOver && <span className="text-label text-muted-foreground">Drop to add</span>}
+      {dragOver && <span className="text-label text-muted-foreground">{t(($) => $.game.utilityComponents.dropToAdd)}</span>}
       {linkSlot}
     </div>
   );
@@ -341,20 +348,20 @@ export const ImageUpload = ({ onChange, id, value, picture, cap, previewClassNam
   // comes with a catch. An expiring host outranks an unreadable one: it breaks everything, just later.
   const badge = expiring
     ? {
-        label: 'Expiring link',
-        tip: `Discord links expire after a while. Use a permanent host to keep this image.\n${value ?? ''}`,
+        label: t(($) => $.game.utilityComponents.expiringLink),
+        tip: t(($) => $.game.utilityComponents.expiringLinkTip, { url: value ?? '' }),
         className: 'bg-amber-500/90',
         icon: <AlertTriangle className="h-3 w-3" />,
       }
     : status === 'unreadable'
       ? {
-          label: 'Linked image, display only',
-          tip: `${imageHost(value ?? '')} blocks downloads, so this image shows only online. An entity with it as its first image can't be exported.\n${value ?? ''}`,
+          label: t(($) => $.game.utilityComponents.linkedDisplayOnly),
+          tip: t(($) => $.game.utilityComponents.linkedDisplayOnlyTip, { host: imageHost(value ?? ''), url: value ?? '' }),
           className: 'bg-amber-500/90',
           icon: <LucideLink className="h-3 w-3" />,
         }
       : {
-          label: 'Linked image',
+          label: t(($) => $.game.utilityComponents.linkedImage),
           tip: value ?? '',
           className: 'bg-overlay/60',
           icon: <LucideLink className="h-3 w-3" />,
@@ -376,7 +383,7 @@ export const ImageUpload = ({ onChange, id, value, picture, cap, previewClassNam
   // A dead link is worth showing at authoring time rather than letting it surface mid-play.
   const brokenFrame = (
     <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 p-2 text-center text-muted-foreground">
-      <span className="text-label">Couldn&apos;t load this image</span>
+      <span className="text-label">{t(($) => $.game.utilityComponents.couldNotLoad)}</span>
       <span className="max-w-full truncate text-meta opacity-70">{value}</span>
     </div>
   );
@@ -408,11 +415,11 @@ export const ImageUpload = ({ onChange, id, value, picture, cap, previewClassNam
             <>
               {/* displaySrc lags value by a render; an <img src=""> fires error and would latch the broken frame. */}
               {picture ? (
-                <PictureImg src={picture} crop center contain={objectFit !== 'cover'} alt="Uploaded" onClick={openZoom} className="absolute inset-0 h-full w-full rounded-md" />
+                <PictureImg src={picture} crop center contain={objectFit !== 'cover'} alt={t(($) => $.game.utilityComponents.uploadedAlt)} onClick={openZoom} className="absolute inset-0 h-full w-full rounded-md" />
               ) : loadFailed ? brokenFrame : displaySrc ? (
                 <img
                   src={displaySrc}
-                  alt="Uploaded"
+                  alt={t(($) => $.game.utilityComponents.uploadedAlt)}
                   onClick={openZoom}
                   onError={() => setLoadFailed(true)}
                   className={`absolute inset-0 w-full h-full rounded-md ${objectFit === 'cover' ? 'object-cover' : 'object-contain'}`}
@@ -431,7 +438,7 @@ export const ImageUpload = ({ onChange, id, value, picture, cap, previewClassNam
             ) : (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 p-3 text-center text-muted-foreground">
                 <span className="text-label">
-                  {dragOver ? 'Drop to add' : 'Click to upload image'}
+                  {dragOver ? t(($) => $.game.utilityComponents.dropToAdd) : t(($) => $.game.utilityComponents.clickToUpload)}
                 </span>
                 <div className="w-full max-w-[280px]">{linkSlot}</div>
               </div>
@@ -441,13 +448,13 @@ export const ImageUpload = ({ onChange, id, value, picture, cap, previewClassNam
           value ? (
             <div className="relative">
               {picture ? (
-                <PictureImg src={picture} alt="Uploaded" onClick={openZoom} className="max-w-full max-h-32 object-contain" />
+                <PictureImg src={picture} alt={t(($) => $.game.utilityComponents.uploadedAlt)} onClick={openZoom} className="max-w-full max-h-32 object-contain" />
               ) : loadFailed ? (
                 <div className="flex h-32 w-48 items-center justify-center">{brokenFrame}</div>
               ) : displaySrc ? (
                 <img
                   src={displaySrc}
-                  alt="Uploaded"
+                  alt={t(($) => $.game.utilityComponents.uploadedAlt)}
                   onClick={openZoom}
                   onError={() => setLoadFailed(true)}
                   className="max-w-full max-h-32 object-contain"
@@ -460,7 +467,7 @@ export const ImageUpload = ({ onChange, id, value, picture, cap, previewClassNam
             encoding ? null : choose ? pickerSlot : (
               <>
                 <ImagePlus className="mr-2" />
-                <span>{dragOver ? 'Drop to add' : 'Add Image'}</span>
+                <span>{dragOver ? t(($) => $.game.utilityComponents.dropToAdd) : t(($) => $.game.utilityComponents.addImage)}</span>
               </>
             )
           )
@@ -471,7 +478,7 @@ export const ImageUpload = ({ onChange, id, value, picture, cap, previewClassNam
           author is long past hovering this slot. */}
       {expiring && (
         <p className="text-meta text-amber-600 dark:text-amber-500">
-          This Discord link expires. Upload the image file or use a permanent host.
+          {t(($) => $.game.utilityComponents.discordExpires)}
         </p>
       )}
       {/* A frame sized by its caller holds this inside itself; a compact box has no room, so it sits below. */}
@@ -485,6 +492,7 @@ export const SoundUpload = ({ onChange, id, value }: {
   id: string | number;
   value?: { name?: string; data?: string } | null;
 }) => {
+  const { t } = useTranslation('game');
   const handleSoundChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) readMediaFile(file).then(onChange);
@@ -505,7 +513,7 @@ export const SoundUpload = ({ onChange, id, value }: {
             <AudioPlayer src={value.data} className="w-full" />
             <div className="flex items-center justify-between gap-2 mt-2">
               <Meta as="p" className="truncate">{value.name}</Meta>
-              <Tip tip="Remove sound">
+              <Tip tip={t(($) => $.game.utilityComponents.removeSound)}>
                 <Button
                   type="button"
                   variant="ghost"
@@ -520,7 +528,7 @@ export const SoundUpload = ({ onChange, id, value }: {
         ) : (
           <>
             <Music className="mr-2" />
-            <span>Add Sound</span>
+            <span>{t(($) => $.game.utilityComponents.addSound)}</span>
           </>
         )}
       </Dropzone>
@@ -533,6 +541,7 @@ export const ModelUpload = ({ model, onModelChange, uniqueId }: {
   onModelChange: (model: UploadedMedia | undefined) => void;
   uniqueId: string | number;
 }) => {
+  const { t } = useTranslation('game');
   const [isModelViewerOpen, setIsModelViewerOpen] = useState(false);
 
   const handleModelChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -544,20 +553,20 @@ export const ModelUpload = ({ model, onModelChange, uniqueId }: {
     <div className="space-y-2">
       {model ? (
         <div className="flex items-center space-x-2">
-          <span className="truncate">{model.name ?? '3D model'}</span>
+          <span className="truncate">{model.name ?? t(($) => $.game.utilityComponents.modelFallbackName)}</span>
           <Dialog open={isModelViewerOpen} onOpenChange={setIsModelViewerOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline">View 3D Model</Button>
+              <Button variant="outline">{t(($) => $.game.utilityComponents.viewModel)}</Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[425px]">
               <DialogHeader>
-                <DialogTitle>3D Model Viewer</DialogTitle>
-              <DialogDescription className="sr-only">Interactive 3D model. Drag to rotate, scroll to zoom.</DialogDescription>
+                <DialogTitle>{t(($) => $.game.utilityComponents.modelViewerTitle)}</DialogTitle>
+              <DialogDescription className="sr-only">{t(($) => $.game.utilityComponents.modelViewerDescription)}</DialogDescription>
               </DialogHeader>
               <ModelViewer model={model} modelType={resolveModelType(model)} />
             </DialogContent>
           </Dialog>
-          <Tip tip="Remove model">
+          <Tip tip={t(($) => $.game.utilityComponents.removeModel)}>
             <Button
               type="button"
               variant="ghost"
@@ -579,7 +588,7 @@ export const ModelUpload = ({ model, onModelChange, uniqueId }: {
           />
           <Dropzone htmlFor={`model-upload-${uniqueId}`}>
             <LucideBox className="mr-2" />
-            <span>Add 3D Model</span>
+            <span>{t(($) => $.game.utilityComponents.addModel)}</span>
           </Dropzone>
         </div>
       )}

@@ -1,5 +1,6 @@
 // The Requires field's summary: Conditions every row shares, then what each row adds.
 
+import { formatList } from '@/i18n/formatLocale';
 import { sameRequirement } from '@/lib/traitGates';
 import type { TraitRequirement, TraitRequirementRow } from '@/types';
 
@@ -34,8 +35,5 @@ export function summarizeRequirement(rows: readonly TraitRequirementRow[]): Requ
   return { ...split(shared), options };
 }
 
-/** `names` joined as "A", "A and B", or "A, B, and C". */
-export function joinAnd(names: readonly string[]): string {
-  if (names.length < 3) return names.join(' and ');
-  return `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
-}
+/** `names` joined as "A", "A and B", or "A, B, and C" in English. */
+export const joinAnd = (names: readonly string[]): string => formatList(names, 'conjunction');

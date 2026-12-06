@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
 import { toast } from 'react-toastify';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { toastError } from '@/lib/linkToast';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,6 +31,7 @@ interface PendingExport {
  * `promptWorld` comes from the host's own `useDownscalePrompt` so both dialogs share one instance.
  */
 export function useWorldExport(promptWorld: (world: World) => Promise<World | null>) {
+  const { t } = useTranslation('game');
   const [pending, setPending] = useState<PendingExport | null>(null);
   const [embedding, setEmbedding] = useState<{ done: number; total: number } | null>(null);
 
@@ -43,11 +46,11 @@ export function useWorldExport(promptWorld: (world: World) => Promise<World | nu
     try {
       const { world: embedded, failures } = await embedWorldRemoteImages(world, (done, total) => setEmbedding({ done, total }));
       if (failures.length) {
-        toast.warning(`Couldn't download ${failures.length} image${failures.length > 1 ? 's' : ''}. The file keeps ${failures.length > 1 ? 'them as links' : 'it as a link'}.`);
+        toast.warning(i18n.t(($) => $.game.useWorldExport.someImagesFailed, { count: failures.length }));
       }
       await writeWorldFile(embedded, filename);
     } catch (error) {
-      toastError(error, 'Could not export the world.');
+      toastError(error, i18n.t(($) => $.game.useWorldExport.exportFailed));
     } finally {
       setEmbedding(null);
       setPending(null);
@@ -59,7 +62,7 @@ export function useWorldExport(promptWorld: (world: World) => Promise<World | nu
     // This affects only the exported file — the caller's state and the stored world are left untouched.
     const downscaled = await promptWorld(world);
     const w = downscaled ?? world;
-    const filename = w.worldOverview?.name || 'rpg_world';
+    const filename = w.worldOverview?.name || i18n.t(($) => $.game.useWorldExport.fileFallback);
     // A world with linked images has a choice to make first; one without exports straight through.
     if (remoteWorldImages(w).length) { setPending({ world: w, filename }); return; }
     await writeWorldFile(w, filename);
@@ -71,22 +74,22 @@ export function useWorldExport(promptWorld: (world: World) => Promise<World | nu
     <Dialog open={pending !== null} onOpenChange={(o) => { if (!o && !embedding) setPending(null); }}>
       <DialogContent className="sm:max-w-[460px]">
         <DialogHeader>
-          <DialogTitle>Linked Images</DialogTitle>
+          <DialogTitle>{t(($) => $.game.useWorldExport.linkedImagesTitle)}</DialogTitle>
           <DialogDescription>
-            {pending && `This world stores ${linked} image${linked > 1 ? 's' : ''} as links. Keep Links makes a smaller file. Download and Embed stores them in the file, so it works offline.`}
+            {pending && t(($) => $.game.useWorldExport.linkedImages, { count: linked })}
           </DialogDescription>
         </DialogHeader>
         {embedding ? (
           <Meta as="p">
-            Downloading images… {embedding.done} of {embedding.total}
+            {t(($) => $.game.useWorldExport.downloadingImages, { done: embedding.done, total: embedding.total })}
           </Meta>
         ) : (
           <DialogFooter className="flex-col gap-2 sm:flex-col">
             <Button className="w-full" onClick={async () => { const p = pending; setPending(null); if (p) await writeWorldFile(p.world, p.filename); }}>
-              Keep Links
+              {t(($) => $.game.useWorldExport.keepLinks)}
             </Button>
             <Button variant="outline" className="w-full" onClick={() => { if (pending) void exportEmbedded(pending); }}>
-              Download and Embed
+              {t(($) => $.game.useWorldExport.downloadAndEmbed)}
             </Button>
           </DialogFooter>
         )}

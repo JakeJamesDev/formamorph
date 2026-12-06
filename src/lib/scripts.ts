@@ -5,7 +5,10 @@
  */
 
 import type { EffectScriptTiming, ItemScriptTiming, Script, ScriptTiming } from '@/types';
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 
+/* eslint-disable no-restricted-syntax -- script timing ids */
 /** Every timing of a stat, a trait or the world, in the order a turn reaches them: the lists and menus an author reads. */
 export const SCRIPT_TIMINGS = ['start', 'before', 'output', 'after', 'switch'] as const satisfies readonly ScriptTiming[];
 
@@ -14,6 +17,7 @@ export const HELP_SCRIPT_TIMINGS = ['before', 'after', 'output', 'start', 'switc
 
 /** The timings an item's scripts run at, one per Item Instance event (Q33). */
 export const ITEM_SCRIPT_TIMINGS = ['gained', 'lost', 'equipped', 'unequipped', 'used'] as const satisfies readonly ItemScriptTiming[];
+/* eslint-enable no-restricted-syntax */
 
 /** Whether `timing` is one of an item's. */
 export const isItemTiming = (timing: ScriptTiming): timing is ItemScriptTiming =>
@@ -26,19 +30,34 @@ export const EFFECT_SCRIPT_TIMINGS = ['eachTurn'] as const satisfies readonly Ef
 export const isEffectTiming = (timing: ScriptTiming): timing is EffectScriptTiming =>
   (EFFECT_SCRIPT_TIMINGS as readonly ScriptTiming[]).includes(timing);
 
-/** A timing's name wherever an author reads it. */
-export const SCRIPT_TIMING_LABEL: Record<ScriptTiming, string> = {
-  before: 'Before the AI',
-  after: 'After the AI',
-  output: 'During AI Output',
-  start: 'At Game Start',
-  switch: 'When a Trait Switches',
-  gained: 'When Gained',
-  lost: 'When Lost',
-  equipped: 'When Equipped',
-  unequipped: 'When Unequipped',
-  used: 'When Used',
-  eachTurn: 'Each Turn',
+/** A timing's name wherever an author reads it on screen, in the UI Language. */
+export const SCRIPT_TIMING_LABEL: Readonly<Record<ScriptTiming, string>> = {
+  get before() { return i18n.t(($) => $.game.scripts.timing.before); },
+  get after() { return i18n.t(($) => $.game.scripts.timing.after); },
+  get output() { return i18n.t(($) => $.game.scripts.timing.output); },
+  get start() { return i18n.t(($) => $.game.scripts.timing.start); },
+  get switch() { return i18n.t(($) => $.game.scripts.timing.switch); },
+  get gained() { return i18n.t(($) => $.game.scripts.timing.gained); },
+  get lost() { return i18n.t(($) => $.game.scripts.timing.lost); },
+  get equipped() { return i18n.t(($) => $.game.scripts.timing.equipped); },
+  get unequipped() { return i18n.t(($) => $.game.scripts.timing.unequipped); },
+  get used() { return i18n.t(($) => $.game.scripts.timing.used); },
+  get eachTurn() { return i18n.t(($) => $.game.scripts.timing.eachTurn); },
+};
+
+/** A timing's name where the help AI or a script reads it (Q7). */
+export const FIXED_SCRIPT_TIMING_NAMES: Readonly<Record<ScriptTiming, string>> = {
+  before: fixedEnglish('Before the AI'),
+  after: fixedEnglish('After the AI'),
+  output: fixedEnglish('During AI Output'),
+  start: fixedEnglish('At Game Start'),
+  switch: fixedEnglish('When a Trait Switches'),
+  gained: fixedEnglish('When Gained'),
+  lost: fixedEnglish('When Lost'),
+  equipped: fixedEnglish('When Equipped'),
+  unequipped: fixedEnglish('When Unequipped'),
+  used: fixedEnglish('When Used'),
+  eachTurn: fixedEnglish('Each Turn'),
 };
 
 /** Anything that holds scripts: a stat, a trait, the world, an item. */
@@ -51,7 +70,7 @@ export const scriptsOf = (home: ScriptHome): readonly Script[] => home.scripts ?
 
 /** A script's name, or its owner and timing where the name is blank (Q6), such as "Health · After the AI". */
 export const scriptLabel = (script: Pick<Script, 'name' | 'timing'>, ownerName: string): string =>
-  script.name?.trim() || `${ownerName} · ${SCRIPT_TIMING_LABEL[script.timing]}`;
+  script.name?.trim() || i18n.t(($) => $.game.scripts.ownerAndTiming, { owner: ownerName, timing: SCRIPT_TIMING_LABEL[script.timing] });
 
 /** Whether a script holds code to run. */
 export const hasCode = (script: Pick<Script, 'code'>): boolean => script.code.trim() !== '';
@@ -124,6 +143,7 @@ export function inRowOrder<T extends { script: Pick<Script, 'order'> }>(rows: re
 // ---- Migration from the two code boxes ----
 
 /** The two code boxes a stat stored before scripts, by the timing each became. */
+// eslint-disable-next-line no-restricted-syntax -- stored field names
 const BOX_FIELDS = { before: 'beforeCode', after: 'code' } as const;
 
 type BoxTiming = keyof typeof BOX_FIELDS;

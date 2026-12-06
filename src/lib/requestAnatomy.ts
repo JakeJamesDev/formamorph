@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import type { ChatMessage, RequestMessage } from '@/types';
 import { messageText } from '@/lib/aiRequest/imageParts';
 
@@ -248,56 +249,56 @@ export function anatomyRegions<T extends { role: AnatomyBlock['role'] }>(blocks:
 }
 
 /** What each editor surface is called, so a run points at the field that owns it. */
-export const SOURCE_LABELS: Record<AnatomySource, string> = {
-  'system-template': 'System Prompt',
-  'user-template': 'User Message',
-  recap: 'Recap Message',
-  now: 'Now Message',
-  recall: 'Recall Message',
-  direction: 'Direction Message',
-  'action-list': 'Since Last Turn Message',
-  effects: 'Effects Message',
+export const SOURCE_LABELS: Readonly<Record<AnatomySource, string>> = {
+  get 'system-template'() { return i18n.t(($) => $.game.requestAnatomyLib.sources.systemTemplate); },
+  get 'user-template'() { return i18n.t(($) => $.game.requestAnatomyLib.sources.userTemplate); },
+  get recap() { return i18n.t(($) => $.game.requestAnatomyLib.sources.recap); },
+  get now() { return i18n.t(($) => $.game.requestAnatomyLib.sources.now); },
+  get recall() { return i18n.t(($) => $.game.requestAnatomyLib.sources.recall); },
+  get direction() { return i18n.t(($) => $.game.requestAnatomyLib.sources.direction); },
+  get 'action-list'() { return i18n.t(($) => $.game.requestAnatomyLib.sources.actionList); },
+  get effects() { return i18n.t(($) => $.game.requestAnatomyLib.sources.effects); },
 };
 
 /** What each assembled run is called on its chip — short and title-case, so a chip stays pill-sized. */
-export const CONTEXT_LABELS: Record<ContextLabel, string> = {
-  condensed: 'Memory Recap',
-  notes: 'Notes',
-  recalled: 'Recalled Turn',
-  'past-action': 'Past Action',
-  'past-narration': 'Past Narration',
-  action: 'Your Action',
-  'mode-directive': 'Mode Directive',
-  'turn-plan': 'Turn Plan',
-  narration: 'Narration',
-  'character-brief': 'Character Brief',
-  'diary-brief': 'Diary Brief',
-  intents: 'Intents',
-  'scene-cast': 'Scene Cast',
-  'reply-format': 'Reply Format',
-  placeholder: 'Placeholder',
-  'listed-actions': 'Since Last Turn',
-  'held-effects': 'Your Effects',
+export const CONTEXT_LABELS: Readonly<Record<ContextLabel, string>> = {
+  get condensed() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.condensed); },
+  get notes() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.notes); },
+  get recalled() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.recalled); },
+  get 'past-action'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.pastAction); },
+  get 'past-narration'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.pastNarration); },
+  get action() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.action); },
+  get 'mode-directive'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.modeDirective); },
+  get 'turn-plan'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.turnPlan); },
+  get narration() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.narration); },
+  get 'character-brief'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.characterBrief); },
+  get 'diary-brief'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.diaryBrief); },
+  get intents() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.intents); },
+  get 'scene-cast'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.sceneCast); },
+  get 'reply-format'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.replyFormat); },
+  get placeholder() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.placeholder); },
+  get 'listed-actions'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.listedActions); },
+  get 'held-effects'() { return i18n.t(($) => $.game.requestAnatomyLib.contextLabels.heldEffects); },
 };
 
 /** What each assembled run is, in the player's own words — the chip's tooltip. One sentence each, so a
  *  jump tooltip can add its own sentence after a period. */
-export const CONTEXT_HINTS: Record<ContextLabel, string> = {
-  condensed: 'Older turns, condensed by Memory Summaries',
-  notes: 'Your own memory notes, as you wrote them',
-  recalled: 'The turn Scene Recall brought back, word for word',
-  'past-action': 'Your action on a recent turn',
-  'past-narration': 'The narration that answered it, word for word',
-  action: 'Your action, as you typed it',
-  'mode-directive': 'The instruction your Thinking mode adds',
-  'turn-plan': 'The plan this turn was given before it was written',
-  narration: 'The narration this turn produced',
-  'character-brief': 'Who this character is, what they remember, and where the scene left them',
-  'diary-brief': "Who's writing, and the turn they're writing about",
-  intents: 'What each character said they want this turn',
-  'scene-cast': "Who's in frame for this picture",
-  'reply-format': 'The reply lines the answer is read from',
-  placeholder: 'A world placeholder, as this playthrough reads it',
-  'listed-actions': 'What you did outside the action box since your last turn',
-  'held-effects': 'The Effects on your persona right now',
+export const CONTEXT_HINTS: Readonly<Record<ContextLabel, string>> = {
+  get condensed() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.condensed); },
+  get notes() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.notes); },
+  get recalled() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.recalled); },
+  get 'past-action'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.pastAction); },
+  get 'past-narration'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.pastNarration); },
+  get action() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.action); },
+  get 'mode-directive'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.modeDirective); },
+  get 'turn-plan'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.turnPlan); },
+  get narration() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.narration); },
+  get 'character-brief'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.characterBrief); },
+  get 'diary-brief'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.diaryBrief); },
+  get intents() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.intents); },
+  get 'scene-cast'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.sceneCast); },
+  get 'reply-format'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.replyFormat); },
+  get placeholder() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.placeholder); },
+  get 'listed-actions'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.listedActions); },
+  get 'held-effects'() { return i18n.t(($) => $.game.requestAnatomyLib.contextHints.heldEffects); },
 };

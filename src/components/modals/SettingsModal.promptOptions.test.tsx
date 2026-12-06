@@ -260,7 +260,7 @@ describe('the Reasoning Budget readout', () => {
   it('shows a fresh narration prompt at 150% with its tokens', () => {
     seedEndpointMaxOutput({ enabled: true, value: 800 });
     openOptions('narration');
-    expect(screen.getByText('150% · 1200 tok')).toBeTruthy();
+    expect(screen.getByText('150% · 1,200 tok')).toBeTruthy();
   });
 
   it('reads a stored 25% as 50%', () => {
@@ -282,9 +282,9 @@ describe('the Reasoning Budget readout', () => {
     expect(slider.getAttribute('aria-valuemin')).toBe('50');
     expect(slider.getAttribute('aria-valuemax')).toBe('200');
     fireEvent.keyDown(slider, { key: 'End' });
-    expect(screen.getByText('200% · 1600 tok')).toBeTruthy();
+    expect(screen.getByText('200% · 1,600 tok')).toBeTruthy();
     fireEvent.keyDown(slider, { key: 'ArrowLeft' });
-    expect(screen.getByText('195% · 1560 tok')).toBeTruthy();
+    expect(screen.getByText('195% · 1,560 tok')).toBeTruthy();
     fireEvent.keyDown(slider, { key: 'Home' });
     expect(screen.getByText('50% · 400 tok')).toBeTruthy();
   });

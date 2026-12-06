@@ -422,6 +422,7 @@ type StatReferenceRoute = StatRoute & { root: StatCodeReference['route']; stat: 
 /** The route each chain off a global spells, in text order. */
 export function routesIn(code: string): RouteKey[] {
   const found: RouteKey[] = codeRenameChains(code, 'stats').map((chain) => ({ route: { root: 'stats', stat: chain[0].name }, key: chain[0] }));
+  // eslint-disable-next-line i18next/no-literal-string -- script globals, code
   for (const root of ['owner', 'persona'] as const) {
     for (const chain of codeRenameChains(code, root)) {
       if (chain[0].name === 'stats' && chain[1]) found.push({ route: { root, stat: chain[1].name }, key: chain[1] });

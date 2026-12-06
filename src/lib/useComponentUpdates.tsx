@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'react-toastify';
+import { i18n } from '@/i18n/instance';
 import { toastError } from '@/lib/linkToast';
 import { UpdateAvailableDialog, type IncomingFile } from '@/components/modals/UpdateAvailableDialog';
 import { affectedCopies, type LiveWorld } from '@/lib/componentUpdateRun';
@@ -41,17 +42,17 @@ export function useComponentUpdates(live?: LiveWorld[]) {
     try {
       const item = (await libraryItems(kind)).find((row) => row.id === libraryId);
       if (!item) {
-        toast.error("The library item this copy follows was deleted, so there's nothing to check.");
+        toast.error(i18n.t(($) => $.game.useComponentUpdates.copySourceDeleted));
         return;
       }
       const rows = await affectedCopies(item, liveRef.current);
       if (!rows.length) {
-        toast.info(`“${item.name}” is up to date.`);
+        toast.info(i18n.t(($) => $.game.useComponentUpdates.upToDate, { name: item.name }));
         return;
       }
       setReview({ source: item, sourceData: await libraryItemData(kind, libraryId), rows });
     } catch (error) {
-      toastError(error, "Couldn't check for updates.");
+      toastError(error, i18n.t(($) => $.game.useComponentUpdates.checkFailed));
     }
   }, []);
 
@@ -70,7 +71,7 @@ export function useComponentUpdates(live?: LiveWorld[]) {
     kind: LibraryKind, libraryId: string, content: LinkableContent, libraryDetails?: LibraryDetails,
   ) => {
     const item = (await libraryItems(kind)).find((row) => row.id === libraryId);
-    if (!item) throw new Error('The library item this file follows was deleted.');
+    if (!item) throw new Error(i18n.t(($) => $.game.useComponentUpdates.fileSourceDeleted));
 
     const held = await libraryItemData(kind, libraryId);
     const existingDetails = libraryDetails ? await libraryItemDetails(kind, libraryId) : undefined;
@@ -80,10 +81,10 @@ export function useComponentUpdates(live?: LiveWorld[]) {
     if (held && contentMatchesSource(content, held, undefined, undefined, undefined, media || undefined)) {
       if (details && JSON.stringify(details) !== JSON.stringify(existingDetails)) {
         await replaceLibraryItemContent(kind, libraryId, content, new Date().toISOString(), details);
-        toast.success(`“${item.name}” updated from the imported file.`);
+        toast.success(i18n.t(($) => $.game.useComponentUpdates.updatedFromFile, { name: item.name }));
         return;
       }
-      toast.info(`“${item.name}” already has this file's content.`);
+      toast.info(i18n.t(($) => $.game.useComponentUpdates.alreadyHasContent, { name: item.name }));
       return;
     }
 
@@ -94,7 +95,7 @@ export function useComponentUpdates(live?: LiveWorld[]) {
     const rows = await affectedCopies(source, liveRef.current);
     if (!rows.length) {
       await commit();
-      toast.success(`“${item.name}” updated from the imported file.`);
+      toast.success(i18n.t(($) => $.game.useComponentUpdates.updatedFromFile, { name: item.name }));
       return;
     }
 
@@ -103,8 +104,10 @@ export function useComponentUpdates(live?: LiveWorld[]) {
       sourceData: content,
       rows,
       incoming: {
-        label: 'File',
-        description: `The imported file differs from the library ${kind === 'dictionary' ? 'dictionary' : 'entity'} “${item.name}”. Select an action for each world.`,
+        label: i18n.t(($) => $.game.useComponentUpdates.incomingLabel),
+        description: kind === 'dictionary'
+          ? i18n.t(($) => $.game.useComponentUpdates.fileDiffersDictionary, { name: item.name })
+          : i18n.t(($) => $.game.useComponentUpdates.fileDiffersEntity, { name: item.name }),
         commit,
       },
     });

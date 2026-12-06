@@ -5,11 +5,13 @@ import type { ReasoningEffortField } from '@/lib/reasoningEffort';
  * ideas — a token budget and an off switch — under different keys, and some reject the spelling the others
  * accept. `unknown` is the default and sends what the app has always sent.
  */
+/* eslint-disable no-restricted-syntax -- dialect ids, not text */
 export const REASONING_DIALECTS = [
   'unknown', 'engine', 'openai', 'lmstudio', 'vllm', 'openrouter',
   'anthropic-budget', 'anthropic-adaptive', 'google-2.5', 'google-3', 'moonshot-k3', 'moonshot-k2', 'novita',
   'llamacpp',
 ] as const;
+/* eslint-enable no-restricted-syntax */
 
 export type ReasoningDialect = (typeof REASONING_DIALECTS)[number];
 
@@ -66,6 +68,7 @@ export interface DialectSpelling {
   readonly controlsNeedProof?: true;
 }
 
+/* eslint-disable no-restricted-syntax -- request body field paths and values, and field label ids that no screen shows */
 const EFFORT_PATH = ['reasoning_effort'] as const;
 const THINKING_DISABLED: readonly FieldWrite[] = [{ path: ['thinking', 'type'], value: 'disabled', label: 'Reasoning' }];
 
@@ -82,8 +85,8 @@ const THINKING_DISABLED: readonly FieldWrite[] = [{ path: ['thinking', 'type'], 
  * `thinking_budget` on 2.5 and `thinking_level` on 3.x, and the documented budget per effort); Kimi's chat
  * API reference (k3 takes `reasoning_effort` and always thinks, k2.6 switches with `thinking.type`). Novita's
  * chat-completions reference, read 2026-09-30 (`enable_thinking`, default `true`). llama.cpp's server source,
- * read 2026-10-14 (`reasoning_budget_tokens`, honored on templates with thinking end tags; `reasoning_effort:
- * none` disables thinking on any template).
+ * read 2026-10-14 (`reasoning_budget_tokens`, honored on templates with thinking end tags;
+ * `reasoning_effort: none` disables thinking on any template).
  */
 export const DIALECT_SPELLINGS: Record<ReasoningDialect, DialectSpelling> = {
   // What the app sends wherever nothing has named a dialect. This row is the compatibility contract: change
@@ -142,6 +145,7 @@ export const DIALECT_SPELLINGS: Record<ReasoningDialect, DialectSpelling> = {
     offWhenDisengaged: true,
   },
 };
+/* eslint-enable no-restricted-syntax */
 
 /** Every field shape a dialect writes. One optional per spelling, so the table and the body type move together. */
 export interface ReasoningBodyFields {
@@ -296,8 +300,10 @@ export interface ReasoningWireField {
 export function reasoningWireFields(dialect: ReasoningDialect, body: ReasoningBodyFields): ReasoningWireField[] {
   const spelling = DIALECT_SPELLINGS[dialect];
   const slots: { label: FieldLabel; path: readonly string[] }[] = [
+    /* eslint-disable i18next/no-literal-string -- field label ids that no screen shows */
     ...(spelling.levelPath ? [{ label: 'Effort' as const, path: spelling.levelPath }] : []),
     ...(spelling.budgetPath ? [{ label: 'Budget' as const, path: spelling.budgetPath }] : []),
+    /* eslint-enable i18next/no-literal-string */
     ...(spelling.budgetWith ?? []).map((f) => ({ label: f.label, path: f.path })),
     ...(spelling.on ?? []).map((f) => ({ label: f.label, path: f.path })),
     ...(spelling.off ?? []).map((f) => ({ label: f.label, path: f.path })),

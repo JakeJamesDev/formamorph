@@ -1,9 +1,11 @@
 import { type ClassValue, clsx } from "clsx"
 import { extendTailwindMerge } from "tailwind-merge"
+import { formatList } from "@/i18n/formatLocale"
 
 /** The role-named sizes from `tailwind.config.js`. Unknown to tailwind-merge's stock config, which
  *  would file them under text-color — so `cn("text-helper text-muted-foreground")` would drop the
  *  size, and `cn("text-sm", "text-helper")` would emit both and let CSS order decide. */
+// eslint-disable-next-line no-restricted-syntax -- font-size role ids
 const FONT_SIZE_ROLES = ["display", "heading", "title", "body", "label", "helper", "meta"] as const
 
 const twMerge = extendTailwindMerge({
@@ -20,10 +22,9 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-/** "a, b and c" — how one line names the handful of things it covers. No Oxford comma. */
+/** "a, b, and c" in the format locale — how one line names the handful of things it covers. */
 export function listNames(names: string[]): string {
-  if (names.length <= 1) return names[0] ?? ''
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+  return formatList(names, 'conjunction')
 }
 
 /** Escape a string for literal use inside a `RegExp`. */

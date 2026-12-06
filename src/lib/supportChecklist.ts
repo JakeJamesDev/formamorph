@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import type { PatreonStatus } from '@/services/PatreonService';
 import type { SupporterTier } from '@/types';
 
@@ -32,29 +33,29 @@ export function checklistRows(facts: ChecklistFacts): readonly ChecklistRow[] {
   return [
     {
       id: 'signIn',
-      title: 'Sign In',
+      title: i18n.t(($) => $.game.supportChecklist.signIn.title),
       done: signedIn,
-      hint: signedIn ? 'You’re signed in and confirmed 18 or older' : 'Sign in and confirm you’re 18 or older',
+      hint: signedIn ? i18n.t(($) => $.game.supportChecklist.signIn.done) : i18n.t(($) => $.game.supportChecklist.signIn.todo),
     },
     {
       id: 'pledge',
-      title: 'Pledge on Patreon',
+      title: i18n.t(($) => $.game.supportChecklist.pledge.title),
       done: pledged(facts),
       hint: pledged(facts)
-        ? 'Your pledge is active'
-        : linked(facts) ? 'Patreon shows no pledge on your account yet' : 'Pick a level on the Patreon page',
+        ? i18n.t(($) => $.game.supportChecklist.pledge.done)
+        : linked(facts) ? i18n.t(($) => $.game.supportChecklist.pledge.noPledgeYet) : i18n.t(($) => $.game.supportChecklist.pledge.todo),
     },
     {
       id: 'link',
-      title: 'Link Patreon',
+      title: i18n.t(($) => $.game.supportChecklist.link.title),
       done: linked(facts),
-      hint: linked(facts) ? 'Your Patreon account is linked' : 'Connect your Patreon account to Formamorph',
+      hint: linked(facts) ? i18n.t(($) => $.game.supportChecklist.link.done) : i18n.t(($) => $.game.supportChecklist.link.todo),
     },
     {
       id: 'switch',
-      title: 'Switch to Formamorph AI',
+      title: i18n.t(($) => $.game.supportChecklist.switch.title),
       done: facts.onFormamorphAi,
-      hint: facts.onFormamorphAi ? 'Formamorph AI is on' : 'Use it for your stories',
+      hint: facts.onFormamorphAi ? i18n.t(($) => $.game.supportChecklist.switch.done) : i18n.t(($) => $.game.supportChecklist.switch.todo),
     },
   ];
 }

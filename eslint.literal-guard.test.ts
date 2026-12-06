@@ -91,6 +91,7 @@ describe('the literal guard in a covered file', () => {
     ['a field path and a property descriptor',`export const a = [fieldPath('rows', 'enabled'), Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')];\n`],
     ['a request method, an auth header and a worker command', `export const a = (t: string) => [{ method: 'POST', headers: { Authorization: \`Bearer \${t}\` } }, { cmd: 'load' }];\n`],
     ['the required names of a JSON Schema', `export const a = { required: ['operations', 'item'] };\n`],
+    ['script code and a code type beside help', `export const a = { code: \`return self.value + 1; // Add one\`, detail: '(minutes) => void' };\n`],
     ['an error name as a class field', `export class LoadError extends Error { override name = 'LoadError'; }\n`],
     ['a DOMException', `export const a = () => new DOMException('Aborted', 'AbortError');\n`],
     ['a data URL head', `export const a = (b: string) => \`data:image/png;base64,\${b}\`;\n`],

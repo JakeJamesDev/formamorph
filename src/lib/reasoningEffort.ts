@@ -11,7 +11,8 @@ import {
   type ReasoningDialect,
 } from '@/lib/reasoningDialect';
 import { reasoningIdentityAnswer } from '@/lib/reasoningIdentity';
-import { formatNumber } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 
 /** The `reasoning_effort` values a chat-completions endpoint may accept as a passthrough hint. `auto` is
  *  deliberately absent — it isn't a wire value; the UI's "Default" maps to sending nothing. */
@@ -20,6 +21,7 @@ export type ReasoningEffortField = Exclude<ReasoningEffort, 'auto'>;
 /** Every effort literal the app knows, in canonical display order (least → most thinking). Different
  *  backends accept different subsets (e.g. cloud takes `minimal`, Ollama takes `max`), so the strengths
  *  actually offered are whichever of these the endpoint advertises — see `resolveReasoningCapability`. */
+/* eslint-disable no-restricted-syntax -- effort literals, capability sources and question ids, not text */
 export const REASONING_CANDIDATES: readonly ReasoningEffortField[] = [
   'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max',
 ];
@@ -38,6 +40,7 @@ const CAPABILITY_SOURCES: readonly ReasoningCapabilitySource[] = [
 export type ReasoningQuestion = 'reasons' | 'levels' | 'budget' | 'dialect' | 'offAllowed' | 'tools' | 'structuredOutput';
 
 const CAPABILITY_QUESTIONS: readonly ReasoningQuestion[] = ['reasons', 'levels', 'budget', 'dialect', 'offAllowed', 'tools', 'structuredOutput'];
+/* eslint-enable no-restricted-syntax */
 
 /**
  * What the app knows about one endpoint-and-model pair's native reasoning. Every reader asks this record:
@@ -67,6 +70,7 @@ export interface ReasoningCapability {
 
 /** The record for a target nothing has answered for yet. */
 export const UNKNOWN_REASONING_CAPABILITY: ReasoningCapability = {
+  // eslint-disable-next-line no-restricted-syntax -- a dialect id, not text
   reasons: null, levels: null, budget: null, dialect: 'unknown', offAllowed: null, tools: null, structuredOutput: null, sources: {},
 };
 
@@ -215,18 +219,36 @@ export interface ReasoningSetting { enabled: boolean; level: ReasoningLevel }
 export interface PromptReasoningSetting { enabled: boolean; level: PromptReasoningLevel }
 
 /** Shipped endpoint-wide setting: on, Model Default. */
-export const DEFAULT_REASONING_SETTING: ReasoningSetting = { enabled: true, level: 'auto' };
+export const DEFAULT_REASONING_SETTING: ReasoningSetting = { enabled: true, level: 'auto' }; // eslint-disable-line no-restricted-syntax -- a level id, not text
 
+// eslint-disable-next-line no-restricted-syntax -- level ids, not text
 const REASONING_LEVELS: readonly ReasoningLevel[] = ['auto', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 
 /** Full-word strength labels for the dropdowns, where a short tab label no longer has to fit. */
-const REASONING_LEVEL_LABELS: Record<PromptReasoningLevel, string> = {
-  global: 'Global', auto: 'Model Default', minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra High', max: 'Max',
+const REASONING_LEVEL_LABELS: Readonly<Record<PromptReasoningLevel, string>> = {
+  get global() { return i18n.t(($) => $.game.reasoningEffort.levels.global); },
+  get auto() { return i18n.t(($) => $.game.reasoningEffort.levels.auto); },
+  get minimal() { return i18n.t(($) => $.game.reasoningEffort.levels.minimal); },
+  get low() { return i18n.t(($) => $.game.reasoningEffort.levels.low); },
+  get medium() { return i18n.t(($) => $.game.reasoningEffort.levels.medium); },
+  get high() { return i18n.t(($) => $.game.reasoningEffort.levels.high); },
+  get xhigh() { return i18n.t(($) => $.game.reasoningEffort.levels.xhigh); },
+  get max() { return i18n.t(($) => $.game.reasoningEffort.levels.max); },
+};
+
+/** The same labels in fixed English, for the Error Details field lines staff read. */
+const FIXED_REASONING_LEVEL_LABELS: Readonly<Record<PromptReasoningLevel, string>> = {
+  global: fixedEnglish('Global'), auto: fixedEnglish('Model Default'), minimal: fixedEnglish('Minimal'), low: fixedEnglish('Low'), medium: fixedEnglish('Medium'), high: fixedEnglish('High'), xhigh: fixedEnglish('Extra High'), max: fixedEnglish('Max'),
 };
 
 /** The full-word label of one strength. */
 export function reasoningLevelLabel(level: PromptReasoningLevel): string {
   return REASONING_LEVEL_LABELS[level];
+}
+
+/** One strength's label in fixed English, for an Error Details field line. */
+export function fixedReasoningLevelLabel(level: PromptReasoningLevel): string {
+  return FIXED_REASONING_LEVEL_LABELS[level];
 }
 
 /** The switch-off form of a setting, as the request layer reads it. */
@@ -273,6 +295,7 @@ export function parsePromptReasoningSetting(raw: unknown): PromptReasoningSettin
  *  selection weigh several facts at once, so cheap thinking helps them. Summary, diary, parsers and choices
  *  ship switched off. */
 const LOW_REASONING_KINDS: readonly AIRequestType[] = [
+  // eslint-disable-next-line no-restricted-syntax -- request type ids, not text
   'thinking', 'director', 'character', 'storyboard', 'milestoneSelect',
 ];
 
@@ -316,6 +339,7 @@ export function nativeReasoningSuppressed(mode: ThinkingMode, kind: AIRequestTyp
 }
 
 /** Every prompt the preset tunes: for checks that consider a shipped default, and for validating an imported kind. */
+/* eslint-disable no-restricted-syntax -- request type ids, not text */
 export const PROMPT_REQUEST_KINDS = [
   'thinking', 'director', 'character', 'storyboard', 'narration', 'choices', 'statUpdates', 'locationChange',
   'narratedMove', 'entityLocation', 'summary', 'milestoneSelect', 'diary', 'discoverEntity', 'timePassed', 'openingTime', 'sceneTags',
@@ -324,6 +348,7 @@ export const PROMPT_REQUEST_KINDS = [
 
 export const EDITOR_REQUEST_KINDS = ['descriptionSummary', 'descriptionBridge', 'imageTags', 'help'] as const satisfies readonly EditorRequestType[];
 
+/* eslint-enable no-restricted-syntax */
 export const ALL_REQUEST_KINDS = [...PROMPT_REQUEST_KINDS, ...EDITOR_REQUEST_KINDS] as const;
 
 /** The editor kinds that always send reasoning off. Help reads its own setting, which the help session puts in the snapshot. */
@@ -439,7 +464,7 @@ const THINKING_ROOM: Readonly<Record<Exclude<ReasoningLevel, 'auto'>, number>> =
 
 /** One strength's Thinking Room. */
 export function thinkingRoom(strength: ReasoningLevel): number {
-  return THINKING_ROOM[strength === 'auto' ? 'medium' : strength];
+  return THINKING_ROOM[strength === 'auto' ? 'medium' : strength]; // eslint-disable-line i18next/no-literal-string -- a level id, not text
 }
 
 /** The Thinking Room one call holds above its Answer Cap, and the strength that sized it. */
@@ -455,7 +480,7 @@ export function thinkingRoomFor(strength: ReasoningLevel, floor = 0): ThinkingRo
 
 /** The room readout beside a strength, such as "Low · 1,024 tok". */
 export function roomReadout(room: ThinkingRoom): string {
-  return `${reasoningLevelLabel(room.strength)} · ${formatNumber(room.tokens)} tok`;
+  return i18n.t(($) => $.game.reasoningEffort.roomReadout, { level: reasoningLevelLabel(room.strength), tokens: room.tokens });
 }
 
 /** The budget slider's floor. Off is the prompt's switch, not a 0% position, so the slider never reads as off. */
@@ -463,7 +488,9 @@ export const MIN_REASONING_BUDGET_PCT = 50;
 
 /** The budget readout: the percent, and its token result when the prompt's cap is known. */
 export function budgetReadout(pct: number, tokens: number | undefined): string {
-  return tokens === undefined ? `${pct}%` : `${pct}% · ${tokens} tok`;
+  return tokens === undefined
+    ? i18n.t(($) => $.game.reasoningEffort.budgetReadout, { pct })
+    : i18n.t(($) => $.game.reasoningEffort.budgetReadoutTokens, { pct, tokens });
 }
 
 /** Shipped reasoning budget (percent of max output) per prompt: narration 150%, everything else 75%. The budget
@@ -640,6 +667,7 @@ async function readAdvertisement(
 /** LM Studio's reasoning options mapped to our literals. `on` names the switch, not a strength, so it
  *  maps to nothing and an on/off model lists `none` alone. */
 const LM_STUDIO_LEVELS: Record<string, ReasoningEffortField> = {
+  // eslint-disable-next-line no-restricted-syntax -- effort literals, not text
   off: 'none', low: 'low', medium: 'medium', high: 'high',
 };
 
@@ -743,6 +771,7 @@ const llamaCppSource: NativeSource = async (target, doFetch, signal) => {
 };
 
 /** The parameter names a gateway lists when it takes a reasoning field of some kind. */
+// eslint-disable-next-line no-restricted-syntax -- parameter names, not text
 const GATEWAY_REASONING_PARAMS: readonly string[] = ['reasoning', 'reasoning_effort', 'include_reasoning'];
 
 /**
@@ -815,7 +844,7 @@ const modelListSource: NativeSource = async (target, doFetch, signal) => {
   if (!urls) return null;
   const host = hostOf(target.url);
   const nanoGpt = host === NANO_GPT_HOST || !!host?.endsWith(`.${NANO_GPT_HOST}`);
-  const listUrl = nanoGpt ? `${urls.openai}?detailed=true` : urls.openai;
+  const listUrl = nanoGpt ? `${urls.openai}?detailed=true` : urls.openai; // eslint-disable-line i18next/no-literal-string -- a query string, not text
   const body = await readAdvertisement(listUrl, doFetch, { headers: authHeaders(target.token) }, signal);
   const data = body?.data;
   if (!Array.isArray(data)) return null;
@@ -850,7 +879,7 @@ const modelListSource: NativeSource = async (target, doFetch, signal) => {
 const identitySource: NativeSource = async (target) => {
   const answer = reasoningIdentityAnswer(target.url, lookupModel(target));
   if (!answer) return null;
-  const from = 'identity' as const;
+  const from = 'identity' as const; // eslint-disable-line i18next/no-literal-string -- a source id, not text
   return {
     reasons: answer.reasons,
     levels: answer.levels,
@@ -880,10 +909,12 @@ interface ProbeFields {
 }
 
 /** The Tool a probe carries. It does nothing and takes nothing. */
+/* eslint-disable no-restricted-syntax -- a Tool definition's protocol values; its description is fixed English */
 const PROBE_TOOL = {
   type: 'function',
-  function: { name: 'noop', description: 'Does nothing.', parameters: { type: 'object', properties: {} } },
+  function: { name: 'noop', description: fixedEnglish('Does nothing.'), parameters: { type: 'object', properties: {} } },
 } as const;
+/* eslint-enable no-restricted-syntax */
 
 /** Sends one probe completion: `true` for a 200, `false` for a 400, `null` for anything that proves nothing. */
 async function sendProbe(
@@ -940,7 +971,7 @@ async function probeCompletions(
     recordCompletionProbe(target.url, model, both ? { reasoning: true, tools: true } : { bundleRejected: true });
     if (both) return completionProbeAnswers(target.url, model);
   }
-  for (const field of ['reasoning', 'tools'] as const) {
+  for (const field of ['reasoning', 'tools'] as const) { // eslint-disable-line i18next/no-literal-string -- question ids, not text
     if (!open[field]) continue;
     const accepted = await sendProbe(target, doFetch, { reasoning: field === 'reasoning', tools: field === 'tools' }, signal);
     if (accepted !== null) recordCompletionProbe(target.url, model, { [field]: accepted });

@@ -5,7 +5,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import WorldStorageService from '@/services/WorldStorageService';
 import type { World } from '@/types';
 import { clearDeletedDefaultWorlds } from '@/lib/defaultWorlds';
-import { buildWorldPublish, BUNDLED_WORLD_REFUSAL } from './worldPublish';
+import { buildWorldPublish } from './worldPublish';
 import { bundledWorlds } from '@/lib/bundledWorldText';
 
 // The real bundled world, seeded through the real loader — the smallest one keeps the parse cheap.
@@ -34,8 +34,7 @@ describe('buildWorldPublish', () => {
 
     const attempt = buildWorldPublish(await libraryRecord('rampage'));
 
-    expect(attempt).toEqual({ allowed: false, message: BUNDLED_WORLD_REFUSAL });
-    expect(BUNDLED_WORLD_REFUSAL).toBe('This is a bundled world. Edit it to make it your own, then publish.');
+    expect(attempt).toEqual({ allowed: false, message: 'This is a bundled world. Edit it to make it your own, then publish.' });
   });
 
   it('allows the same bundled world after one editor save', async () => {

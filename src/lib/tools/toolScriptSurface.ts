@@ -53,7 +53,6 @@ const USER_TOOL_GLOBAL: Readonly<Record<string, Partial<SurfaceEntry>>> = {
 };
 
 export const argsInfo = (): string => i18n.t(($) => $.game.toolScriptSurface.argsInfo);
-export const toolMissingReturn = (): string => i18n.t(($) => $.game.toolScriptSurface.missingReturn);
 export const argPassedInfo = (): string => i18n.t(($) => $.game.toolScriptSurface.argPassed);
 
 /** The new form of each `world` and `scene` read, for the mark on one that load left as written (Q51). */
@@ -85,13 +84,11 @@ export function toolScriptSurface(params: readonly ToolParam[]): CodeSurface {
   return {
     ...WORLD_SCRIPT_SURFACE,
     kind: 'tool',
-    // eslint-disable-next-line i18next/no-literal-string -- a noun the code checker puts in its own sentence; its owner turns it into a kind
-    label: 'a Tool script',
     /* eslint-disable i18next/no-literal-string -- script names and access ids */
     globals: [{ name: 'args', detail: shapeOf(argEntries), info: argsInfo(), access: 'readOnly' }, ...globals],
     members: new Map([...WORLD_SCRIPT_SURFACE.members, ['args', argEntries.map((entry) => ({ ...entry, access: 'readOnly' as const }))]]),
     /* eslint-enable i18next/no-literal-string */
-    missingReturn: toolMissingReturn(),
+    missingReturn: true,
     readOnly: true,
     guide: TOOL_GUIDE_LINKS,
     retired: RETIRED_READS,

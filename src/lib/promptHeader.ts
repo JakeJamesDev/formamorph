@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-restricted-syntax -- the English title-case rule's small words, which prompt headers follow, not text
 const CONNECTING_WORDS = new Set(['a', 'an', 'and', 'as', 'at', 'but', 'by', 'for', 'from', 'in', 'nor', 'of', 'on', 'or', 'per', 'the', 'to', 'up', 'via', 'with']);
 
 function titleCase(text: string): string {
@@ -18,9 +19,11 @@ export function promptHeader(header: string | undefined, format: string | null |
   const text = header?.replace(/[\r\n\u2028\u2029]+/g, ' ').trim();
   if (!text) return null;
   if (format === 'xml') {
+    /* eslint-disable i18next/no-literal-string -- an XML tag name in the prompt, not text */
     let tag = text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
       .replace(/[^a-z0-9_]+/g, '_').replace(/^_+|_+$/g, '') || 'section';
     if (!/^[a-z_]/.test(tag) || /^xml/i.test(tag)) tag = `section_${tag}`;
+    /* eslint-enable i18next/no-literal-string */
     return { pre: `\n<${tag}>\n`, post: `\n</${tag}>\n` };
   }
   if (format === 'markdown') {

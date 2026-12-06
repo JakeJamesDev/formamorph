@@ -31,10 +31,12 @@ export type PlaceholderStop = ValueStop | PinStop;
 export const isPinStop = (stop: PlaceholderStop): stop is PinStop => 'row' in stop;
 
 /** A value stop's key. Keys of both kinds are unique within one placeholder, and stable across an edit. */
+/* eslint-disable i18next/no-literal-string -- stop keys, not text */
 export const valueStopKey = (valueId: string): string => `v:${valueId}`;
 
 /** A pin stop's key: its source and its place there, so an edit to the pin's own text keeps the key. */
 export const pinStopKey = (row: PinRow, place: number): string => `p:${pinSourceKey(row.source)}#${place}`;
+/* eslint-enable i18next/no-literal-string */
 
 /**
  * Every stop of `ph`, from the world's pin rows in the order the rows give them: strongest source kind

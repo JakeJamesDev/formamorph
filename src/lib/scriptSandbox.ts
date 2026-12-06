@@ -46,6 +46,7 @@ export async function runInSandbox<T>(
   program: string,
   read: (outcome: SandboxOutcome) => T,
   hostFunctions: Readonly<Record<string, SandboxHostFunction>> = {},
+  // eslint-disable-next-line no-restricted-syntax -- an engine id
   engine: SandboxEngine = 'sync',
 ): Promise<T> {
   if (engine === 'sync') return runOn(await loadQuickJS(), program, read, hostFunctions, engine);
@@ -74,6 +75,7 @@ async function runOn<T>(
   try {
     // QuickJS has no console: collect the output and forward it to the host console.
     let consoleOutput = '';
+    /* eslint-disable i18next/no-literal-string -- the sandbox's console global and its method names, code */
     const logFn = vm.newFunction('log', (...args) => {
       const started = Date.now();
       const parts = args.map((arg) => vm.dump(arg));
@@ -84,6 +86,7 @@ async function runOn<T>(
     const consoleObj = vm.newObject();
     vm.setProp(consoleObj, 'log', logFn);
     vm.setProp(vm.global, 'console', consoleObj);
+    /* eslint-enable i18next/no-literal-string */
     logFn.dispose();
     consoleObj.dispose();
 

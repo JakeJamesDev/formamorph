@@ -12,6 +12,7 @@
  */
 
 /** Every kind of waiting thing, quietest first. Index is the rank. */
+// eslint-disable-next-line no-restricted-syntax -- unread kind ids
 export const UNREAD_KINDS = ['follow', 'feedback', 'info', 'warning', 'urgent'] as const;
 export type UnreadKind = (typeof UNREAD_KINDS)[number];
 

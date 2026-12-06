@@ -48,7 +48,7 @@ function splitDelimited(value: string): MdastNode[] | null {
     const inner = sub ?? sup;
     out.push({
       type: sub === undefined ? 'superscript' : 'subscript',
-      data: { hName: sub === undefined ? 'sup' : 'sub' },
+      data: { hName: sub === undefined ? 'sup' : 'sub' }, // eslint-disable-line i18next/no-literal-string -- HTML tag names, not text
       // Recurse so the forms nest; inner text with no delimiters just comes back as one text node.
       children: splitDelimited(inner) ?? [{ type: 'text', value: inner }],
     });

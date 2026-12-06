@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import type {
   Connection, Dictionary, DictionaryEntry, Entity, EntityGroup, GameLocation, Item, Placeholder, Stat, Trait, TraitGroup, WorldOverview,
 } from '@/types';
@@ -193,8 +194,6 @@ export const dictionaryPlacementLetters = (book: Dictionary): PlacementLetters =
 
 /** What a chip whose placeholder is gone reads as on a text surface. */
 const MISSING = '?';
-/** What a Unique chip reads as where no index letters it — a field outside any walk, or a bare test. */
-const UNLETTERED = 'Unique';
 
 /**
  * The text one placement reads as: its author label if set; else `Name (A)` for a Unique chip with a letter,
@@ -203,7 +202,9 @@ const UNLETTERED = 'Unique';
 export function placementDisplayName(token: PlaceholderToken, name: string, letters: PlacementLetters = EMPTY_LETTERS): string {
   if (token.label) return token.label;
   if (token.mode !== 'unique') return name;
-  return `${name} (${letters.get(token.placementId) ?? UNLETTERED})`;
+  const letter = letters.get(token.placementId);
+  // A Unique chip no index letters: a field outside any walk, or a bare test.
+  return letter === undefined ? i18n.t(($) => $.game.placementLetters.unlettered, { name }) : `${name} (${letter})`;
 }
 
 /** What joins an owner's name to a scoped placeholder's: `Molly › Eyes`. One mark for every nesting, so

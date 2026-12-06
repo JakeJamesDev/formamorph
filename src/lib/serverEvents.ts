@@ -3,6 +3,7 @@
  * looking at, and how long is left. No React, no storage — the banner, the modal and their tests all
  * read the same answers from here.
  */
+import { i18n } from '@/i18n/instance';
 import { DAY_MS, parseServerDate } from './serverDate';
 import type { ContestPlace, EventPlacement, ServerEvent, ServerEventPhase } from '@/types';
 
@@ -121,7 +122,9 @@ export function daysRemaining(event: ServerEvent, now: Date = new Date()): numbe
 
 /** The short "12d left" / "Results" marker the dismissed chip carries; empty when there is nothing to say. */
 export function eventChipMarker(event: ServerEvent, now: Date = new Date()): string {
-  if (eventPhase(event, now) === 'end') return resultsAnnounced(event) ? 'Results' : 'Ended';
+  if (eventPhase(event, now) === 'end') {
+    return resultsAnnounced(event) ? i18n.t(($) => $.shared.serverEvents.chipResults) : i18n.t(($) => $.shared.serverEvents.chipEnded);
+  }
   const days = daysRemaining(event, now);
-  return days === null ? '' : `${days}d`;
+  return days === null ? '' : i18n.t(($) => $.shared.serverEvents.chipDaysLeft, { days });
 }

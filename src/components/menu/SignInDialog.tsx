@@ -19,7 +19,7 @@ import { useAccountDeletion } from "@/contexts/AccountDeletionContext";
 import PolicyService from "@/services/PolicyService";
 import AuthService from "@/services/AuthService";
 import { useResetOnOpen } from "@/lib/useResetOnOpen";
-import { USERNAME_INPUT_PROPS, USERNAME_RULE_HELP, checkUsername } from "@/lib/usernameRule";
+import { USERNAME_INPUT_PROPS, usernameRuleHelp, checkUsername } from "@/lib/usernameRule";
 import type { PublicPrivacyPolicy } from "@/types";
 
 interface SignInDialogProps {
@@ -247,7 +247,7 @@ export function SignInDialog({ open, onOpenChange, onAuthenticated }: SignInDial
             <div className="space-y-2">
               <label htmlFor="username" className="text-label font-medium">{authMode === 'login' ? t(($) => $.game.signIn.usernameOrEmail) : t(($) => $.game.signIn.username)}</label>
               {authMode === 'register' && (
-                <Hint>{USERNAME_RULE_HELP}</Hint>
+                <Hint>{usernameRuleHelp()}</Hint>
               )}
               <Input
                 id="username"

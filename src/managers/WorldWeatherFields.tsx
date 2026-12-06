@@ -11,7 +11,7 @@ import { targetAttribute } from '@/lib/surface/surfaceTargets';
 import { ALL_WEATHER_KINDS, allowedWeatherKinds, isWeatherKind, weatherChanges, weatherKindSet, WEATHER_LABELS } from '@/lib/weather';
 import type { WorldWeather } from '@/types';
 
-const KIND_OPTIONS = ALL_WEATHER_KINDS.map((kind) => ({ value: kind, label: WEATHER_LABELS[kind] }));
+const kindOptions = () => ALL_WEATHER_KINDS.map((kind) => ({ value: kind, label: WEATHER_LABELS[kind] }));
 /** The ⓘ behind Weather. */
 // eslint-disable-next-line react-refresh/only-export-components -- text read at call time beside the component that shows it
 export const weatherInfo = (): string => i18n.t(($) => $.editor.worldWeatherFields.weatherInfo);
@@ -37,7 +37,7 @@ export const WorldWeatherFields = () => {
         <InfoLabel id="world-weather-allowed-label" field={t(($) => $.editor.worldWeatherFields.weather)} info={weatherInfo()} />
         <MultiSelect
           aria-labelledby="world-weather-allowed-label"
-          options={KIND_OPTIONS}
+          options={kindOptions()}
           defaultValue={picked}
           onValueChange={(kinds) => write({ allowed: weatherKindSet(kinds.filter(isWeatherKind)) })}
           placeholder={WEATHER_LABELS.clear}

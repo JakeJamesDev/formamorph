@@ -37,7 +37,7 @@ import { resolvePromptSegments } from '@/lib/promptTemplate';
 import type { TokenValues } from '@/lib/promptValues';
 import {
   tintValue, emptyMarker, stripTintSentinels, tintMarkStyle, emptyMarkStyle,
-  TINT_MARK_CLASS, EMPTY_MARK_CLASS, EMPTY_MARK_LABEL,
+  TINT_MARK_CLASS, EMPTY_MARK_CLASS, emptyMarkLabel,
 } from '@/lib/previewTint';
 import { ChipVocabularyContext, promptVocabulary, type ChipVocabulary } from '@/lib/chipVocabulary';
 import { cn } from '@/lib/utils';
@@ -423,7 +423,7 @@ function PreviewPane({ value, previewValues, vocab, scrollRef, onScroll }: {
             <mark
               key={i}
               role="img"
-              aria-label={EMPTY_MARK_LABEL}
+              aria-label={emptyMarkLabel()}
               className={EMPTY_MARK_CLASS}
               style={emptyMarkStyle(color)}
               data-tint=""

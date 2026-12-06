@@ -1,3 +1,4 @@
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { PlayerStat, Stat, StatDescriptor, StatGroup } from '@/types';
 import { NONE_PLACEHOLDER } from './promptFallbacks';
 import { headingReachesAi } from './groupTree';
@@ -80,12 +81,12 @@ function statEntry(stat: PlayerStat, pieces: StatPieces, format: ContextFormat):
     const child = (tag: string, value: string | number, ...origins: TextOrigin[]) =>
       runs('\n  ', mark(origins, `<${tag}>${xmlEscape(String(value))}</${tag}>`));
     return runs(
-      '<stat>',
-      child('name', stat.name),
-      pieces.values ? child('value', valueStr, 'range') : '',
-      status ? child('status', status, 'descriptor') : '',
-      pieces.meaning && stat.description ? child('meaning', stat.description, 'meaning') : '',
-      '\n</stat>',
+      fixedEnglish('<stat>'),
+      child(fixedEnglish('name'), stat.name),
+      pieces.values ? child(fixedEnglish('value'), valueStr, 'range') : '',
+      status ? child(fixedEnglish('status'), status, 'descriptor') : '',
+      pieces.meaning && stat.description ? child(fixedEnglish('meaning'), stat.description, 'meaning') : '',
+      fixedEnglish('\n</stat>'),
     );
   }
   let body: MarkedRun[] = pieces.values ? mark(['range'], valueStr) : [];
@@ -111,8 +112,8 @@ const aiVisibleLayout = <T>(nodes: StatLayoutNode<T>[]): StatLayoutNode<T>[] => 
 function groupBlock(group: StatGroup, body: MarkedText, format: ContextFormat): MarkedRun[] {
   const desc = group.aiDescription?.trim();
   if (format === 'xml') {
-    const head = [`  <name>${xmlEscape(group.name)}</name>`, ...(desc ? [`  <description>${xmlEscape(desc)}</description>`] : [])];
-    return joinRuns(['<group>', ...head, indentRuns(body, '  '), '</group>'], '\n');
+    const head = [fixedEnglish(`  <name>${xmlEscape(group.name)}</name>`), ...(desc ? [fixedEnglish(`  <description>${xmlEscape(desc)}</description>`)] : [])];
+    return joinRuns([fixedEnglish('<group>'), ...head, indentRuns(body, '  '), fixedEnglish('</group>')], '\n');
   }
   if (format === 'markdown') return runs(`- **${group.name}:**${desc ? ` ${desc}` : ''}\n`, indentRuns(body, '  '));
   return joinRuns([`${group.name}:`, ...(desc ? [`  ${desc}`] : []), indentRuns(body, '  ')], '\n');
@@ -129,6 +130,7 @@ function groupBlock(group: StatGroup, body: MarkedText, format: ContextFormat): 
 export function buildStatContext(
   stats: PlayerStat[],
   pieces: StatPieces,
+  // eslint-disable-next-line no-restricted-syntax -- a format id
   format: ContextFormat = 'simple',
   placement?: StatPlacement,
 ): string {
@@ -139,6 +141,7 @@ export function buildStatContext(
 export function statContextRuns(
   stats: PlayerStat[],
   pieces: StatPieces,
+  // eslint-disable-next-line no-restricted-syntax -- a format id
   format: ContextFormat = 'simple',
   placement?: StatPlacement,
 ): MarkedRun[] {

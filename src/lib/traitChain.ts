@@ -1,5 +1,6 @@
 // The traits and Effect Copies that traits hold through their trait and Apply Effect rows. Pure.
 
+import { i18n } from '@/i18n/instance';
 import { effectTraitRows } from '@/lib/effects';
 import { effectTraitOwnerOf, grantKey } from '@/lib/inventory/grants';
 import { statOwnerOf } from '@/lib/inventory/effects';
@@ -98,8 +99,8 @@ function follow(
     const trait = treeOf(ownerId)?.find((t) => t.id === traitId);
     // A Hidden Effect's lines stay out of the log.
     const report = (line: string) => { if (!hidden) diagnostics.add(line); };
-    if (!trait) return report(`${label}: owner ${ownerId} has no trait ${traitId}`);
-    if (isAlwaysOn(trait)) return report(`${label}: trait ${trait.name} is Automatic`);
+    if (!trait) return report(i18n.t(($) => $.game.traitChain.ownerLacksTrait, { label, owner: ownerId, trait: traitId }));
+    if (isAlwaysOn(trait)) return report(i18n.t(($) => $.game.traitChain.traitAutomatic, { label, trait: trait.name }));
     if (!(held[ownerId] ??= []).includes(trait.id)) held[ownerId].push(trait.id);
     const key = grantKey(ownerId, trait.id);
     if (!sources.has(key)) sources.set(key, source);
@@ -120,10 +121,10 @@ function follow(
   while (queue.length) {
     const source = queue.shift()!;
     const { ownerId, trait } = source;
-    const label = `Trait ${trait.name}`;
+    const label = i18n.t(($) => $.game.traitChain.traitLabel, { name: trait.name });
     for (const row of traitGrantRows(trait)) {
       const target = ownerId ?? played.find((id) => !!treeOf(id)?.some((t) => t.id === row.traitId));
-      if (target === undefined) diagnostics.add(`${label}: no played entity has trait ${row.traitId}`);
+      if (target === undefined) diagnostics.add(i18n.t(($) => $.game.traitChain.noPlayedHolder, { label, trait: row.traitId }));
       else grant(target, row.traitId, source, label);
     }
     const holderId = ownerId ?? statOwnerOf({ kind: 'you' }, { persona, entities: world.entities ?? tw.entities }, entityStats);
@@ -131,7 +132,7 @@ function follow(
     for (const row of traitEffectRows(trait)) {
       const effect = effects.get(row.effectId);
       if (!effect) {
-        diagnostics.add(`${label}: no Effect ${row.effectId}`);
+        diagnostics.add(i18n.t(($) => $.game.traitChain.noEffect, { label, effect: row.effectId }));
         continue;
       }
       const want: HeldEffectWant = {
@@ -141,7 +142,7 @@ function follow(
       wants.set(`${holderId}\u0000${ownerId ?? ''}\u0000${trait.id}\u0000${row.id}`, want);
       for (const effectRow of effectTraitRows(effect)) {
         const target = effectTraitOwnerOf(holderId, effectRow.traitId, { owners, persona, entities: world.entities ?? tw.entities });
-        grant(target, effectRow.traitId, source, `Effect ${effect.name}`, !!effect.hidden);
+        grant(target, effectRow.traitId, source, i18n.t(($) => $.game.traitChain.effectLabel, { name: effect.name }), !!effect.hidden);
       }
     }
   }

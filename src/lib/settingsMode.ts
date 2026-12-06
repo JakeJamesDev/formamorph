@@ -7,18 +7,20 @@
  * enumerated once more in `settingsAdvancedData`, which is what the mode select's dot reads. Hidden
  * settings keep applying — the mode is a visibility filter and nothing else.
  */
+import { i18n } from '@/i18n/instance';
+
 export type SettingsMode = 'simple' | 'advanced';
 
 /** What each mode says about itself in the mode select's list. */
 export const SETTINGS_MODE_DESCRIPTIONS: Record<SettingsMode, string> = {
-  simple: 'Just the essentials',
-  advanced: 'Every setting',
+  get simple() { return i18n.t(($) => $.game.settingsMode.descriptions.simple); },
+  get advanced() { return i18n.t(($) => $.game.settingsMode.descriptions.advanced); },
 };
 
 /** The dot's accessible name and tooltip while Simple hides a setting that is off its default. */
 export const SETTINGS_HIDDEN_NOTICE = {
-  label: 'Hidden settings differ from their defaults',
-  tip: 'Some hidden settings differ from their defaults. Switch to Advanced to see them.',
+  get label() { return i18n.t(($) => $.game.settingsMode.hiddenNotice.label); },
+  get tip() { return i18n.t(($) => $.game.settingsMode.hiddenNotice.tip); },
 };
 
 const STORAGE_KEY = 'formamorph.settingsMode';

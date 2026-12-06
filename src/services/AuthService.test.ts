@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import AuthService, { emailMarkerOf } from './AuthService';
-import { USERNAME_RULE_HELP } from '@/lib/usernameRule';
 
 // Minimal fetch Response stub (only the bits AuthService reads).
 const res = (body: unknown, ok = true, status = 200): Response =>
@@ -42,12 +41,12 @@ describe('isValidEmail', () => {
 
 describe('register validation (rejects before any network call)', () => {
   it('rejects a too-short username', async () => {
-    await expect(AuthService.register('ab', 'password')).rejects.toThrow(USERNAME_RULE_HELP);
+    await expect(AuthService.register('ab', 'password')).rejects.toThrow('3–20 letters, numbers, spaces, _ or -');
     expect(fetch).not.toHaveBeenCalled();
   });
   it('rejects a username with a tab or a dot', async () => {
-    await expect(AuthService.register('ann\tlee', 'password')).rejects.toThrow(USERNAME_RULE_HELP);
-    await expect(AuthService.register('ann.lee', 'password')).rejects.toThrow(USERNAME_RULE_HELP);
+    await expect(AuthService.register('ann\tlee', 'password')).rejects.toThrow('3–20 letters, numbers, spaces, _ or -');
+    await expect(AuthService.register('ann.lee', 'password')).rejects.toThrow('3–20 letters, numbers, spaces, _ or -');
     expect(fetch).not.toHaveBeenCalled();
   });
   it('rejects a too-short password', async () => {

@@ -7,6 +7,7 @@ import {
 import { canBePlayer } from './owners';
 import { partOf, type OwnerId } from './scope';
 import type { RequirementOwner, TraitRequirement } from '@/types';
+import { i18n } from '@/i18n/instance';
 
 /** A target kind the add menu lists by owner page. */
 export type PagedKind = 'trait' | 'group' | 'stat';
@@ -36,7 +37,7 @@ export interface RequirementTargets {
   owners: ReadonlyMap<string, OwnerChoices>;
 }
 
-const keyOf = (kind: string, id: string) => `${kind}:${id}`;
+const keyOf = (kind: TraitRequirement['kind'] | 'stat' | 'item', id: string) => `${kind}:${id}`;
 
 /** The key of a Condition's target in `RequirementTargets.owners`. */
 export const targetKey = (req: TraitRequirement): string => keyOf(req.kind, 'id' in req ? req.id ?? '' : '');
@@ -79,16 +80,18 @@ export function requirementTargets(input: TargetInput, host: ClauseHost, traitId
   const playable = input.entities.filter(canBePlayer).map((e) => e.id);
   const hostId = host.kind === 'entity' ? host.id : undefined;
 
-  const page = (key: string, heading: string, holders: readonly Holder[], owner?: RequirementOwner, sectionName = heading): RequirementPage => ({
+  const page = (key: 'global' | 'blueprints' | 'persona' | 'itemOwner' | `entity:${string}`, heading: string, holders: readonly Holder[], owner?: RequirementOwner, sectionName = heading): RequirementPage => ({
     key, heading, sectionName, ...(owner && { owner }),
     options: firstOf(holders.flatMap((h) => held.get(h) ?? []), (h) => h.key)
       .map((h) => ({ ...h.option, requirement: withRequirementOwner(h.option.requirement, owner) })),
   });
   const own = (p: RequirementPage): RequirementPage => ({ ...p, own: true });
-  const global = page('global', 'Global', [null]);
-  const blueprints = page('blueprints', 'Blueprints', [BLUEPRINTS], undefined, 'Blueprint');
-  const persona = page('persona', 'Persona', playable, { kind: 'you' });
+  const personaHeading = i18n.t(($) => $.game.requirementTargets.persona);
+  const global = page('global', i18n.t(($) => $.game.requirementTargets.global), [null]);
+  const blueprints = page('blueprints', i18n.t(($) => $.game.requirementTargets.blueprints), [BLUEPRINTS], undefined, i18n.t(($) => $.game.requirementTargets.blueprint));
+  const persona = page('persona', personaHeading, playable, { kind: 'you' });
   const others = entities.filter((e) => e.id !== hostId)
+    // eslint-disable-next-line i18next/no-literal-string -- a page key, not text
     .map((e) => page(`entity:${e.id}`, e.name, [e.id], { kind: 'entity', id: e.id, name: e.name }));
 
   // Each host's pages, and the scopes it reads with no owner besides the world's own (Q43, Q44).
@@ -96,10 +99,11 @@ export function requirementTargets(input: TargetInput, host: ClauseHost, traitId
     switch (host.kind) {
       case 'world': return { list: [own(global), blueprints, persona, ...others], reads: () => false };
       case 'blueprint': return { list: [own(blueprints), global, persona, ...others], reads: (h) => h === BLUEPRINTS };
-      case 'persona': return { list: [own(page('persona', 'Persona', playable)), global, blueprints, ...others], reads: (h) => typeof h === 'string' && playable.includes(h) };
+      case 'persona': return { list: [own(page('persona', personaHeading, playable)), global, blueprints, ...others], reads: (h) => typeof h === 'string' && playable.includes(h) };
       // Linked Blueprint targets reach Item Owner through the entities that link them.
-      case 'item': return { list: [own(page('itemOwner', 'Item Owner', [null, ...entities.map((e) => e.id)])), persona, ...others], reads: () => true };
+      case 'item': return { list: [own(page('itemOwner', i18n.t(($) => $.game.requirementTargets.itemOwner), [null, ...entities.map((e) => e.id)])), persona, ...others], reads: () => true };
       case 'entity': {
+        // eslint-disable-next-line i18next/no-literal-string -- a page key, not text
         const ownPage = hostId ? [own(page(`entity:${hostId}`, host.name ?? entities.find((e) => e.id === hostId)?.name ?? '', [hostId]))] : [];
         // With no id the model cannot know what the host holds, so its own reading stands.
         return { list: [...ownPage, global, blueprints, persona, ...others], reads: (h) => hostId === undefined || h === hostId };

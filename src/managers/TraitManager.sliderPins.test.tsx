@@ -4,7 +4,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Entity, Trait, TraitGroup } from '@/types';
 import { EditorModeContext } from '@/lib/editorMode';
-import { NO_MODEL_HINT, WORLD_NO_MODEL_HINT } from '@/lib/useSliderPicker';
+import { worldNoModelHintText } from '@/lib/useSliderPicker';
 import TraitManager, { type TraitLinkEdit } from './TraitManager';
 
 const elf: Trait = { id: 'elf', name: 'Elf', modifiers: [] };
@@ -110,9 +110,9 @@ describe("the trait's Sliders", () => {
     world.overview = {};
     world.entities = [{ id: 'p1', name: 'P', persona: true, locations: [] }];
     renderTrait();
-    expect(await screen.findByText(WORLD_NO_MODEL_HINT)).toBeInTheDocument();
-    expect(screen.queryByText(NO_MODEL_HINT)).toBeNull();
-    expect(WORLD_NO_MODEL_HINT).not.toMatch(/Profile/);
+    expect(await screen.findByText('Give a playable persona an Avatar, or add one to your library, to bind sliders')).toBeInTheDocument();
+    expect(screen.queryByText('Set an Avatar or 3D model on the Profile tab to bind sliders')).toBeNull();
+    expect(worldNoModelHintText()).not.toMatch(/Profile/);
   });
 
   it("shows the world-row hint when the personas use User's Default and the library is empty", async () => {
@@ -120,8 +120,8 @@ describe("the trait's Sliders", () => {
     world.overview = {};
     world.entities = [{ id: 'p1', name: 'P', persona: true, locations: [], vrmPick: { kind: 'default' } }];
     renderTrait();
-    expect(await screen.findByText(WORLD_NO_MODEL_HINT)).toBeInTheDocument();
-    expect(screen.queryByText(NO_MODEL_HINT)).toBeNull();
+    expect(await screen.findByText('Give a playable persona an Avatar, or add one to your library, to bind sliders')).toBeInTheDocument();
+    expect(screen.queryByText('Set an Avatar or 3D model on the Profile tab to bind sliders')).toBeNull();
   });
 
   it("marks a slider the world's player Avatar lacks", async () => {
@@ -152,7 +152,7 @@ describe("an owned trait's Sliders", () => {
     const owner = { id: 'ash', name: 'Ash', locations: [] } as unknown as Entity;
     world.entities = [owner];
     renderTrait('elf', owner);
-    expect(await screen.findByText(NO_MODEL_HINT)).toBeInTheDocument();
+    expect(await screen.findByText('Set an Avatar or 3D model on the Profile tab to bind sliders')).toBeInTheDocument();
   });
 
   it('shows no hint when the entity has an Avatar', async () => {
@@ -162,7 +162,7 @@ describe("an owned trait's Sliders", () => {
     const field = screen.getByText('Sliders').parentElement!.parentElement!;
     await userEvent.click(within(field).getByRole('combobox'));
     expect(await screen.findByText('Aurelia · Body Sliders')).toBeInTheDocument();
-    expect(screen.queryByText(NO_MODEL_HINT)).toBeNull();
+    expect(screen.queryByText('Set an Avatar or 3D model on the Profile tab to bind sliders')).toBeNull();
   });
 });
 

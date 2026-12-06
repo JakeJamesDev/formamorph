@@ -134,6 +134,7 @@ export function useVramStats(helperUrl: string, { enabled = true, intervalMs = 2
   if (import.meta.env.DEV && Number.isFinite(devMB) && devMB > 0) {
     return {
       status: "online", processes: [], selfPid: null, lastUpdated: 0,
+      // eslint-disable-next-line i18next/no-literal-string -- dev-only stub GPU name
       gpus: [{ index: 0, name: "Dev GPU", totalMB: devMB, usedMB: 0, freeMB: devMB }],
     };
   }

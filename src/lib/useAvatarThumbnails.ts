@@ -1,4 +1,5 @@
 import { useCallback, useEffect, type Dispatch, type SetStateAction } from 'react';
+import { i18n } from '@/i18n/instance';
 import ModelStorageService from '@/services/ModelStorageService';
 import { toastError } from '@/lib/linkToast';
 import { useMountedRef } from '@/lib/useMountedRef';
@@ -34,14 +35,16 @@ export function useAvatarThumbnails(
     })();
     return () => { cancelled = true; };
     // Keyed on the id set, so a landing card doesn't restart the loop.
-  }, [active, models.map((m) => m.id).join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [active, models.map((m) => m.id).join(',')]); // eslint-disable-line react-hooks/exhaustive-deps -- keyed on the id set
 
   return useCallback(async (id: string, source: AvatarThumbnailSource) => {
     try {
       const card = await ModelStorageService.setThumbnailSource(id, source);
       if (card && mounted.current) replace(card);
     } catch (error) {
-      const headline = source === 'generated' ? "Couldn't generate the thumbnail." : "Couldn't change the thumbnail.";
+      const headline = source === 'generated'
+        ? i18n.t(($) => $.game.useAvatarThumbnails.generateFailed)
+        : i18n.t(($) => $.game.useAvatarThumbnails.changeFailed);
       if (mounted.current) toastError(error, { headline });
     }
   }, [mounted, replace]);

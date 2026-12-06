@@ -20,6 +20,7 @@ export const PROMPT_TAB_FOR_REQUEST: Partial<Record<AIRequestType, PromptTab>> =
 /** The conditional narration lines the Messages view stacks, each its own field there. */
 export type MessageField = 'recap' | 'now' | 'recall' | 'direction' | 'action-list' | 'effects';
 
+// eslint-disable-next-line no-restricted-syntax -- message field ids, not text
 const MESSAGE_FIELDS: readonly AnatomySource[] = ['recap', 'now', 'recall', 'direction', 'action-list', 'effects'];
 
 /**
@@ -70,6 +71,7 @@ export function resolveChipJump(
  * from a template chip (`<NARRATION>`, `<IN FRAME>`), and a template chip's click already goes to the more
  * specific place: its own placement in the editor that holds it. An owner row for either could never fire.
  */
+/* eslint-disable no-restricted-syntax -- context label and prompt tab ids, not text */
 export const CONTEXT_OWNER: Partial<Record<ContextLabel, PromptTab>> = {
   'turn-plan': 'thinking',
   'character-brief': 'character',
@@ -77,6 +79,7 @@ export const CONTEXT_OWNER: Partial<Record<ContextLabel, PromptTab>> = {
   'diary-brief': 'diary',
   condensed: 'summary',
 };
+/* eslint-enable no-restricted-syntax */
 
 /** The prompt whose anatomy an assembled run leads to, or null where nothing wrote it. */
 export function resolveContextJump(label: ContextLabel): PromptJumpTarget | null {

@@ -3845,5 +3845,34 @@
         "currencyId": "Currency"
       }
     }
+  },
+  "worldSearch": {
+    "world": "World",
+    "thisWorld": "This World",
+    "untitled": {
+      "location": "Location",
+      "entity": "Entity",
+      "stat": "Stat",
+      "group": "Group",
+      "item": "Item",
+      "effect": "Effect",
+      "trait": "Trait",
+      "dictionary": "Dictionary",
+      "entry": "Entry",
+      "placeholder": "Placeholder",
+      "script": "Script",
+      "tool": "Tool"
+    },
+    "descriptor": "Descriptor",
+    "relationshipTo": "Relationship to {{name}}",
+    "code": "Code",
+    "scriptName": "Script Name",
+    "scriptCode": "Script Code",
+    "parameter": "Parameter {{name}}",
+    "customPrompt": {
+      "narration": "Custom Prompt (Narration)",
+      "choices": "Custom Prompt (Choices)",
+      "statUpdates": "Custom Prompt (Stats)"
+    }
   }
 }

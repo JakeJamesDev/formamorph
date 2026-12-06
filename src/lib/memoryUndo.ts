@@ -37,6 +37,7 @@ export interface RowState {
   row: MemoryRowState;
 }
 
+// eslint-disable-next-line no-restricted-syntax -- row field names, not text
 const PARTS = ['verdict', 'edit', 'note'] as const;
 
 const samePart = (a: MemoryRowState[typeof PARTS[number]], b: MemoryRowState[typeof PARTS[number]]): boolean => {

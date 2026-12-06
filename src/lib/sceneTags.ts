@@ -3,6 +3,7 @@
 // the action tags the text model writes from this turn's narration. The authored tags go in verbatim — the
 // model only ever contributes action/pose/composition — so a world keeps a consistent look across turns.
 
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { Entity } from '@/types';
 import { sameCharacterName } from './entityMatch';
 import { normalizeBooruTags } from './imagePrompt';
@@ -139,9 +140,9 @@ export function deriveCountTags(characters: SceneCharacter[]): string[] {
     else others += 1;
   }
   const out: string[] = [];
-  if (girls) out.push(countTag(girls, 'girl', 'girls'));
-  if (boys) out.push(countTag(boys, 'boy', 'boys'));
-  if (others) out.push(countTag(others, 'other', 'others'));
+  if (girls) out.push(countTag(girls, fixedEnglish('girl'), fixedEnglish('girls')));
+  if (boys) out.push(countTag(boys, fixedEnglish('boy'), fixedEnglish('boys')));
+  if (others) out.push(countTag(others, fixedEnglish('other'), fixedEnglish('others')));
   return out;
 }
 

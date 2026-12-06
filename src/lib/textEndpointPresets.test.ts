@@ -175,7 +175,10 @@ describe('editPreset', () => {
 // Each case rebuilds the module under its own VITE_DEFAULT_ENDPOINT, because the name follows the build.
 describe('the Default preset name follows the hosted URL', () => {
   const load = async (defaultEndpoint: string) => {
+    // The rebuilt module keeps the started catalog instance, which reads the preset names.
+    const instance = await import('@/i18n/instance');
     vi.resetModules();
+    vi.doMock('@/i18n/instance', () => instance);
     vi.stubEnv('VITE_DEFAULT_ENDPOINT', defaultEndpoint);
     return import('./textEndpointPresets');
   };

@@ -2,13 +2,14 @@
  * Sounds on the Media List: entity sounds, location ambience and world music. The load-time move of embedded
  * sounds into the list, the one read every player goes through, and the editor's write of a sound slot.
  */
+import { i18n } from '@/i18n/instance';
 import type { MediaAsset, MediaList, MediaRef, Placeholder } from '@/types';
 import { placeGalleryFile } from './mediaGallery';
 import { isFileEntry, isMediaRef, mediaNameFromAsset, resolveMedia, type MediaValue } from './mediaList';
 import { labelPlaceholders } from './placementLetters';
 
 /** World music's subject for the Q10 fallback name (Q43): `Music 1`. */
-export const MUSIC_SUBJECT = 'Music';
+export const musicSubject = (): string => i18n.t(($) => $.game.mediaSounds.musicSubject);
 
 /** A stored sound field: a link, an embedded file, or (world music) embedded data. */
 export type SoundValue = MediaRef | MediaAsset | string | null | undefined;
@@ -53,7 +54,7 @@ export function migrateSoundsToMediaList(world: Fields): void {
   let list = start;
   const placeholders = Array.isArray(world.placeholders) ? world.placeholders as Placeholder[] : [];
   const subjectOf = (record: Fields) => (typeof record.name === 'string' ? labelPlaceholders(record.name, placeholders) : undefined);
-  const moveField = (record: unknown, field: string) => {
+  const moveField = (record: unknown, field: 'sound' | 'ambientSound') => {
     if (!isRecord(record) || !(field in record) || isMediaRef(record[field])) return record;
     const file = embeddedSound(record[field]);
     if (!file) return record;
@@ -66,7 +67,7 @@ export function migrateSoundsToMediaList(world: Fields): void {
   let nextOverview: Fields = overview;
   const music = embeddedSound(overview.bgm);
   if (music) {
-    const placed = placeSound(list, music, MUSIC_SUBJECT);
+    const placed = placeSound(list, music, musicSubject());
     list = placed.list;
     nextOverview = { ...overview, bgm: placed.link };
   }

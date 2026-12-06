@@ -1,6 +1,8 @@
 // Import SillyTavern's persona backup: the JSON its Persona Management panel downloads. It holds three keys,
 // `personas` (avatar filename → name), `persona_descriptions` (avatar filename → description data), and
 // `default_persona`. It holds no images, so the player picks the avatar files beside it.
+import { fixedEnglish } from '@/lib/fixedEnglish';
+import { i18n } from '@/i18n/instance';
 import { randomUUID } from '@/lib/uuid';
 import type { Entity } from '@/types';
 import { renderBuiltins } from './builtinPlaceholders';
@@ -13,9 +15,12 @@ export interface StPersona {
   image?: string;
 }
 
+/** Why a backup entry was skipped: a persona with no name, or a description whose persona is gone. */
+export type StPersonaSkipReason = 'noName' | 'noPersona';
+
 export interface StPersonaSkip {
   key: string;
-  reason: string;
+  reason: StPersonaSkipReason;
 }
 
 export interface StPersonaBackup {
@@ -27,7 +32,7 @@ export interface StPersonaBackup {
   unusedImages: string[];
 }
 
-const NOT_A_BACKUP = "This file isn't a SillyTavern persona backup.";
+const notABackup = (): string => i18n.t(($) => $.game.stPersonaImport.notABackup);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -41,10 +46,10 @@ export function convertStPersonaBackup(text: string, imageNames: string[]): StPe
   try {
     raw = JSON.parse(text);
   } catch {
-    throw new Error(NOT_A_BACKUP);
+    throw new Error(notABackup());
   }
   if (!isRecord(raw) || !isRecord(raw.personas) || !isRecord(raw.persona_descriptions)) {
-    throw new Error(NOT_A_BACKUP);
+    throw new Error(notABackup());
   }
   const descriptions = raw.persona_descriptions;
   const images = new Set(imageNames);
@@ -54,12 +59,12 @@ export function convertStPersonaBackup(text: string, imageNames: string[]): StPe
   for (const [key, value] of Object.entries(raw.personas)) {
     const name = typeof value === 'string' ? value.trim() : '';
     if (!name) {
-      skipped.push({ key, reason: 'no name' });
+      skipped.push({ key, reason: 'noName' });
       continue;
     }
     const data = descriptions[key];
     const description = isRecord(data) && typeof data.description === 'string' ? data.description.trim() : '';
-    const aiDescription = renderBuiltins(description, { name, character: 'the other character' });
+    const aiDescription = renderBuiltins(description, { name, character: fixedEnglish('the other character') });
     personas.push({
       key,
       entity: { id: randomUUID(), name, ...(aiDescription ? { aiDescription } : {}), persona: true },
@@ -67,9 +72,9 @@ export function convertStPersonaBackup(text: string, imageNames: string[]): StPe
     });
   }
   for (const key of Object.keys(descriptions)) {
-    if (!(key in raw.personas)) skipped.push({ key, reason: 'a description with no persona' });
+    if (!(key in raw.personas)) skipped.push({ key, reason: 'noPersona' });
   }
-  if (!personas.length) throw new Error('This SillyTavern backup holds no personas.');
+  if (!personas.length) throw new Error(i18n.t(($) => $.game.stPersonaImport.noPersonas));
 
   const keys = new Set(personas.map((p) => p.key));
   const defaultId = personas.find((p) => p.key === raw.default_persona)?.entity.id;
@@ -98,11 +103,13 @@ export function importedDefaultPersona(
 export function stPersonaReport(backup: StPersonaBackup, failed: ReadonlySet<string> = new Set()): string[] {
   return [
     ...backup.personas.flatMap(({ key, entity, image }) => {
-      if (failed.has(entity.id)) return [`${entity.name}: not saved`];
-      return image ? [] : [`${entity.name}: no image named ${key}`];
+      if (failed.has(entity.id)) return [i18n.t(($) => $.game.stPersonaImport.report.notSaved, { name: entity.name })];
+      return image ? [] : [i18n.t(($) => $.game.stPersonaImport.report.noImage, { name: entity.name, key })];
     }),
-    ...backup.skipped.map(({ key, reason }) => `${key}: skipped, ${reason}`),
-    ...backup.unusedImages.map((name) => `${name}: matches no persona`),
+    ...backup.skipped.map(({ key, reason }) => (reason === 'noName'
+      ? i18n.t(($) => $.game.stPersonaImport.report.skippedNoName, { key })
+      : i18n.t(($) => $.game.stPersonaImport.report.skippedNoPersona, { key }))),
+    ...backup.unusedImages.map((name) => i18n.t(($) => $.game.stPersonaImport.report.unusedImage, { name })),
   ];
 }
 

@@ -10,6 +10,9 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import type { Entity, World } from '@/types';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
+import { formatList } from '@/i18n/formatLocale';
 import { toast } from 'react-toastify';
 import { dataUrlMime } from './imageBytes';
 import { useClosingSnapshot } from './useClosingSnapshot';
@@ -77,38 +80,74 @@ const optimizeStats = (items: ScannedImage[]): OptimizeStats => ({
  * per caller, so the size figures and the what-Optimize-does claim are worded once. `many` picks the pronouns.
  */
 const optimizeTail = (s: OptimizeStats, many: boolean): string => {
-  const them = many ? 'them' : 'it';
   // Named as a count whenever it isn't all of them: a photo's lossless WebP is bigger, so the encoder keeps
   // it — and an offer that says "converts them" describes a run that cannot happen.
-  const subject = s.optCount < s.n ? `${s.optCount} of ${them}` : them;
-  // Downscale's sentence, like its button, exists only when the set holds a Downscale target, and names its
-  // own count whenever the set holds images it would leave alone.
-  const downSubject = s.losslessCount > 0
-    ? (s.downCount < s.n ? `${s.downCount} of ${them}` : them)
-    : s.overCount < s.n ? `the ${s.overCount} larger than recommended` : `${them}${many ? '' : ' to fit'}`;
-  return (
-    (s.canOptimize
-      ? `Optimize converts ${subject} to lossless WebP${many ? '' : ' at the same resolution'} (~${formatBytes(s.optTotal)}, no quality loss). `
-      : '') +
-    (s.downCount > 0
-      ? `Downscale ${s.canOptimize ? 'also shrinks' : 'shrinks'} ${downSubject} (~${formatBytes(s.downTotal)}). `
-      : '') +
-    'Animated GIFs keep their animation.'
-  );
+  const sentences = [
+    ...(s.canOptimize ? [optimizeSentence(s, many)] : []),
+    // Downscale's sentence, like its button, exists only when the set holds a Downscale target, and names its
+    // own count whenever the set holds images it would leave alone.
+    ...(s.downCount > 0 ? [downscaleSentence(s, many)] : []),
+    i18n.t(($) => $.shared.useDownscalePrompt.gifsKeepAnimation),
+  ];
+  return sentences.join(' ');
+};
+
+/** The Optimize sentence: what it converts and its size. */
+const optimizeSentence = (s: OptimizeStats, many: boolean): string => {
+  const values = { n: s.optCount, size: formatBytes(s.optTotal) };
+  const some = s.optCount < s.n;
+  if (many) return some ? i18n.t(($) => $.shared.useDownscalePrompt.optimize.someOfThem, values) : i18n.t(($) => $.shared.useDownscalePrompt.optimize.them, values);
+  return some ? i18n.t(($) => $.shared.useDownscalePrompt.optimize.someOfIt, values) : i18n.t(($) => $.shared.useDownscalePrompt.optimize.it, values);
+};
+
+/** Which images the Downscale sentence names. */
+type DownSubject = 'someOfThem' | 'someOfIt' | 'them' | 'it' | 'theLarger' | 'itToFit';
+
+const downSubject = (s: OptimizeStats, many: boolean): DownSubject => {
+  if (s.losslessCount > 0) {
+    if (s.downCount < s.n) return many ? 'someOfThem' : 'someOfIt';
+    return many ? 'them' : 'it';
+  }
+  if (s.overCount < s.n) return 'theLarger';
+  return many ? 'them' : 'itToFit';
+};
+
+/** The Downscale sentence: what it shrinks and its size, after Optimize's sentence or alone. */
+const downscaleSentence = (s: OptimizeStats, many: boolean): string => {
+  const subject = downSubject(s, many);
+  const n = subject === 'theLarger' ? s.overCount : s.downCount;
+  const values = { n, size: formatBytes(s.downTotal) };
+  if (s.canOptimize) {
+    switch (subject) {
+      case 'someOfThem': return i18n.t(($) => $.shared.useDownscalePrompt.downscaleAlso.someOfThem, values);
+      case 'someOfIt': return i18n.t(($) => $.shared.useDownscalePrompt.downscaleAlso.someOfIt, values);
+      case 'them': return i18n.t(($) => $.shared.useDownscalePrompt.downscaleAlso.them, values);
+      case 'it': return i18n.t(($) => $.shared.useDownscalePrompt.downscaleAlso.it, values);
+      case 'theLarger': return i18n.t(($) => $.shared.useDownscalePrompt.downscaleAlso.theLarger, values);
+      case 'itToFit': return i18n.t(($) => $.shared.useDownscalePrompt.downscaleAlso.itToFit, values);
+    }
+  }
+  switch (subject) {
+    case 'someOfThem': return i18n.t(($) => $.shared.useDownscalePrompt.downscale.someOfThem, values);
+    case 'someOfIt': return i18n.t(($) => $.shared.useDownscalePrompt.downscale.someOfIt, values);
+    case 'them': return i18n.t(($) => $.shared.useDownscalePrompt.downscale.them, values);
+    case 'it': return i18n.t(($) => $.shared.useDownscalePrompt.downscale.it, values);
+    case 'theLarger': return i18n.t(($) => $.shared.useDownscalePrompt.downscale.theLarger, values);
+    case 'itToFit': return i18n.t(($) => $.shared.useDownscalePrompt.downscale.itToFit, values);
+  }
 };
 
 /** The scanned set as one noun phrase — how many images, and why they're listed. */
 const describeScan = (s: OptimizeStats): string => {
-  const plural = s.n > 1 ? 's' : '';
-  const images = `${s.n} image${plural}`;
-  if (s.overCount === s.n) return `${images} larger than recommended`;
-  if (s.losslessCount === s.n) return `${s.n} lossless image${plural} Downscale would shrink`;
-  if (s.downCount === 0) return `${images} lossless WebP would shrink`;
+  const count = s.n;
+  if (s.overCount === s.n) return i18n.t(($) => $.shared.useDownscalePrompt.scan.allLarger, { count });
+  if (s.losslessCount === s.n) return i18n.t(($) => $.shared.useDownscalePrompt.scan.allLossless, { count });
+  if (s.downCount === 0) return i18n.t(($) => $.shared.useDownscalePrompt.scan.webpWouldShrink, { count });
   const reasons = [
-    ...(s.overCount > 0 ? [`${s.overCount} larger than recommended`] : []),
-    ...(s.losslessCount > 0 ? [`${s.losslessCount} lossless`] : []),
+    ...(s.overCount > 0 ? [i18n.t(($) => $.shared.useDownscalePrompt.scan.reasonLarger, { n: s.overCount })] : []),
+    ...(s.losslessCount > 0 ? [i18n.t(($) => $.shared.useDownscalePrompt.scan.reasonLossless, { n: s.losslessCount })] : []),
   ];
-  return `${images} worth optimizing: ${reasons.join(', ')}`;
+  return i18n.t(($) => $.shared.useDownscalePrompt.scan.worthOptimizing, { count, reasons: formatList(reasons, 'unit') });
 };
 
 /**
@@ -134,7 +173,7 @@ interface PendingPrompt {
   description: ReactNode;
   actions: PromptAction[];
   cancel: () => void;
-  cancelLabel?: string; // the "do nothing and continue" button; defaults to 'Cancel'
+  cancelLabel?: string; // the "do nothing and continue" button; defaults to Cancel
 }
 
 /**
@@ -145,6 +184,7 @@ interface PendingPrompt {
  * encoded resolve immediately with no popup.
  */
 export function useDownscalePrompt() {
+  const { t } = useTranslation('shared');
   const [pending, setPending] = useState<PendingPrompt | null>(null);
   const confirmingRef = useRef(false);
   const close = useCallback(() => setPending(null), []);
@@ -166,10 +206,10 @@ export function useDownscalePrompt() {
           title,
           description,
           actions: [
-            ...(stats.canOptimize ? [{ label: 'Optimize', run: () => finish('optimize') }] : []),
+            ...(stats.canOptimize ? [{ label: i18n.t(($) => $.shared.useDownscalePrompt.optimizeAction), run: () => finish('optimize') }] : []),
             // Downscale only exists for a set with a Downscale target — on within-budget GIFs alone it would
             // re-encode nothing, and a button that does nothing is a broken promise.
-            ...(stats.downCount > 0 ? [{ label: 'Downscale', run: () => finish('downscale') }] : []),
+            ...(stats.downCount > 0 ? [{ label: i18n.t(($) => $.shared.useDownscalePrompt.downscaleAction), run: () => finish('downscale') }] : []),
           ],
           cancel: () => finish('off'),
           cancelLabel,
@@ -189,9 +229,12 @@ export function useDownscalePrompt() {
       const [item] = await scanImages([url], cap);
       if (!item) return url;
       const mode = await promptOptimizeChoice([item], (s) => ({
-        title: item.oversized ? 'Large image' : 'Optimize image?',
-        description: `This image is ${formatBytes(s.totalBytes)} (${item.w}×${item.h}). ` + optimizeTail(s, false),
-        cancelLabel: 'Keep original',
+        title: item.oversized ? i18n.t(($) => $.shared.useDownscalePrompt.largeImageTitle) : i18n.t(($) => $.shared.useDownscalePrompt.optimizeImageTitle),
+        description: [
+          i18n.t(($) => $.shared.useDownscalePrompt.imageLead, { size: formatBytes(s.totalBytes), w: item.w, h: item.h }),
+          optimizeTail(s, false),
+        ].join(' '),
+        cancelLabel: i18n.t(($) => $.shared.useDownscalePrompt.keepOriginal),
       }));
       if (mode === 'off') return url;
       if (onEncoding) {
@@ -211,11 +254,12 @@ export function useDownscalePrompt() {
     async (world: World, onProgress?: (done: number, total: number) => void, signal?: AbortSignal): Promise<World | null> => {
       const { items } = await scanWorldImages(world);
       const mode = await promptOptimizeChoice(items, (s) => ({
-        title: 'Optimize world images?',
-        description:
-          `This world has ${describeScan(s)} (${formatBytes(s.totalBytes)} total). ` +
+        title: i18n.t(($) => $.shared.useDownscalePrompt.worldTitle),
+        description: [
+          i18n.t(($) => $.shared.useDownscalePrompt.worldLead, { scan: describeScan(s), size: formatBytes(s.totalBytes) }),
           optimizeTail(s, s.n > 1),
-        cancelLabel: 'Keep as-is',
+        ].join(' '),
+        cancelLabel: i18n.t(($) => $.shared.useDownscalePrompt.keepAsIs),
       }));
       if (mode === 'off') return null;
       // The run starts now, before the first image lands, so a caller's progress shows from the choice on.
@@ -242,11 +286,14 @@ export function useDownscalePrompt() {
     async (entity: Entity): Promise<Entity> => {
       const images = embeddedImageFiles(entity);
       const mode = await promptOptimizeChoice(await scanImages(images, IMAGE_CAPS.entity), (s) => ({
-        title: s.n > 1 ? 'Optimize entity images?' : s.overCount > 0 ? 'Large image' : 'Optimize image?',
-        description:
-          `This entity has ${describeScan(s)} (${formatBytes(s.totalBytes)} total). ` +
+        title: s.n > 1
+          ? i18n.t(($) => $.shared.useDownscalePrompt.entityTitle)
+          : s.overCount > 0 ? i18n.t(($) => $.shared.useDownscalePrompt.largeImageTitle) : i18n.t(($) => $.shared.useDownscalePrompt.optimizeImageTitle),
+        description: [
+          i18n.t(($) => $.shared.useDownscalePrompt.entityLead, { scan: describeScan(s), size: formatBytes(s.totalBytes) }),
           optimizeTail(s, s.n > 1),
-        cancelLabel: 'Keep as-is',
+        ].join(' '),
+        cancelLabel: i18n.t(($) => $.shared.useDownscalePrompt.keepAsIs),
       }));
       if (mode === 'off') return entity;
       return withOptimizeProgress(images.length, (tick) => {
@@ -259,11 +306,12 @@ export function useDownscalePrompt() {
 
   /** The wording an import batch uses — shared by the world and image batch prompts. */
   const batchCopy = (s: OptimizeStats): PromptCopy => ({
-    title: 'Optimize imported images?',
-    description:
-      `This import has ${describeScan(s)} (${formatBytes(s.totalBytes)} total). ` +
+    title: i18n.t(($) => $.shared.useDownscalePrompt.importTitle),
+    description: [
+      i18n.t(($) => $.shared.useDownscalePrompt.importLead, { scan: describeScan(s), size: formatBytes(s.totalBytes) }),
       optimizeTail(s, s.n > 1),
-    cancelLabel: 'Keep as-is',
+    ].join(' '),
+    cancelLabel: i18n.t(($) => $.shared.useDownscalePrompt.keepAsIs),
   });
 
   /** One optimize choice for a batch of worlds — scans every world's images and prompts once. */
@@ -304,7 +352,7 @@ export function useDownscalePrompt() {
           <AlertDialogDescription>{shown?.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={() => pending?.cancel()}>{shown?.cancelLabel ?? 'Cancel'}</AlertDialogCancel>
+          <AlertDialogCancel onClick={() => pending?.cancel()}>{shown?.cancelLabel ?? t(($) => $.shared.buttons.cancel)}</AlertDialogCancel>
           {shown?.actions.map((a) => (
             <AlertDialogAction
               key={a.label}

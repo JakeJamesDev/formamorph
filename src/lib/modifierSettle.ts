@@ -10,7 +10,8 @@ import { deriveEffectiveStats, movement, negated, settleValues } from '@/lib/tra
 import { formatStatDelta } from '@/lib/statBar';
 import { clamp } from '@/lib/utils';
 import { effectStatRows, effectTraitRows, hasTag } from '@/lib/effects';
-import { FACET_LABEL } from '@/lib/inventory/effects';
+import { facetLabel } from '@/lib/inventory/effects';
+import { i18n } from '@/i18n/instance';
 import type { SlotOwner } from '@/lib/bodies';
 import { faceName, storedSighting, type StoredSighting } from '@/lib/items';
 import { addBoundDeltas } from '@/lib/modifierDelta';
@@ -155,17 +156,27 @@ export interface ModifierSettleResult {
   instantTraits: EffectTraitHold[];
 }
 
+// eslint-disable-next-line no-restricted-syntax -- stat facet ids
 const BOUND_FACETS = ['min', 'max', 'regen'] as const;
 
 /** The name a copy of a deleted Effect goes by. */
-const GONE_NAME = 'An Effect';
+const goneName = (): string => i18n.t(($) => $.game.modifierSettle.goneEffect);
 
 /** The name a copy of a deleted or hidden item goes by. */
-export const HIDDEN_ITEM = 'An item';
+export const hiddenItemName = (): string => i18n.t(($) => $.game.modifierSettle.hiddenItem);
 
 /** The name an Instant write's events go by; empty for a world-level script. */
-export const instantName = (source: InstantSource): string =>
-  (source.kind === 'ai' ? 'Narration' : source.kind === 'regen' ? 'Regen' : source.name ?? '');
+export const instantName = (source: InstantSource): string => {
+  switch (source.kind) {
+    case 'ai': return i18n.t(($) => $.game.modifierSettle.narration);
+    case 'regen': return i18n.t(($) => $.game.modifierSettle.regen);
+    default: return source.name ?? '';
+  }
+};
+
+/** The source a trait grant names in the Logs panel. */
+const effectSource = (name: string): string => i18n.t(($) => $.game.modifierSettle.effectSource, { name });
+const itemSource = (name: string): string => i18n.t(($) => $.game.modifierSettle.itemSource, { name });
 
 /** The authored Effects and items a settle reads, by id. */
 export interface ModifierLookup {
@@ -192,9 +203,9 @@ export const isHeldCopy = (copy: Pick<ModifierCopy, 'origin'>): boolean =>
 /** The name a copy goes by: "An item" from a hidden Item Instance, the item's unidentified face from an unidentified one,
  *  else its Effect's name. */
 export function copyName(effect: Pick<Effect, 'name'> | undefined, copy: CopySource, items: readonly Pick<Item, 'id' | 'name' | 'unidentifiedName'>[] = []): string {
-  if (copy.hidden) return HIDDEN_ITEM;
+  if (copy.hidden) return hiddenItemName();
   const item = copy.unidentified ? items.find((candidate) => candidate.id === copy.itemId) : undefined;
-  return item ? faceName(item, true) : effect?.name ?? GONE_NAME;
+  return item ? faceName(item, true) : effect?.name ?? goneName();
 }
 
 /** The name any copy goes by: an Effect Copy's as `copyName` gives it, an item row's or held source's its item's face. */
@@ -202,7 +213,7 @@ export function anyCopyName(copy: ModifierCopy, lookup: ModifierLookup): string 
   const effectId = effectIdOf(copy);
   if (effectId !== undefined) return copyName(lookup.effects.get(effectId), copy, [...lookup.items.values()]);
   const item = copy.itemId === undefined ? undefined : lookup.items.get(copy.itemId);
-  return copy.hidden || !item ? HIDDEN_ITEM : faceName(item, !!copy.unidentified);
+  return copy.hidden || !item ? hiddenItemName() : faceName(item, !!copy.unidentified);
 }
 
 /** The authored Effects by id. */
@@ -290,17 +301,20 @@ export function copyIdFor(copies: readonly ModifierCopy[], holderId: string, sou
 
 /** The key a held source goes by within one holder. */
 const heldParts = (source: HeldSource, rowId?: string): string[] => (source.when === 'trait'
+  // eslint-disable-next-line i18next/no-literal-string -- a held source's key part
   ? ['trait', source.ownerId ?? '', source.traitId, rowId ?? '']
   : [source.itemId, source.when, source.when === 'equipped' ? source.instanceId : '', rowId ?? '']);
 const heldKey = (source: HeldSource, rowId?: string): string => heldParts(source, rowId).join('\u0000');
 
 /** The copy id a held source's copy goes by; a save conversion makes the same one. */
+// eslint-disable-next-line i18next/no-literal-string -- a stored copy id
 export const heldCopyId = (source: HeldSource, rowId?: string): string => `held:${heldParts(source, rowId).join(':')}`;
 
 /** The held source a copy holds under, as `heldKey` reads it; null for a copy with an end. */
 const copyHeldKey = (copy: ModifierCopy): string | null => {
   const { origin } = copy;
   if (origin.kind === 'held') return heldKey(origin);
+  // eslint-disable-next-line i18next/no-literal-string -- a lookup key
   if (origin.kind === 'effect' && origin.held) return `effect\u0000${origin.effectId}\u0000${heldKey(origin.held, origin.held.rowId)}`;
   return null;
 };
@@ -377,7 +391,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
   const itemRowsHeld = <T extends StatRowLike>(holderId: string, itemId: string, rows: readonly T[], sighting: StoredSighting): T[] => rows.filter((row) => {
     if (has(holderId, row.statId)) return true;
     const item = items.get(itemId);
-    if (item) report(`Item ${faceName(item, !!sighting.unidentified)}: owner ${holderId} has no stat ${row.statId}`);
+    if (item) report(i18n.t(($) => $.game.modifierSettle.itemOwnerNoStat, { item: faceName(item, !!sighting.unidentified), holder: holderId, stat: row.statId }));
     return false;
   });
 
@@ -447,7 +461,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
       const power = powerOf(want);
       const rows = effectStatRows(effect).filter((row) => {
         if (has(holderId, row.statId)) return true;
-        report(`Effect ${effect.name}: holder ${holderId} has no stat ${row.statId}`, effect);
+        report(i18n.t(($) => $.game.modifierSettle.effectHolderNoStat, { effect: effect.name, holder: holderId, stat: row.statId }), effect);
         return false;
       });
       const copy = startCopy(holderId, {
@@ -459,6 +473,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
       events.push({ kind: 'started', ...eventSource(copy) });
       logMoves(eventSource(copy), holderId, copy.values, rows.filter((row) => row.facet !== 'value'), power);
   };
+  // eslint-disable-next-line i18next/no-literal-string -- a lookup key
   const heldEffectKey = (want: HeldEffectWant) => `effect\u0000${want.effectId}\u0000${heldKey(want.source, want.rowId)}`;
   const isEffectCopy = (copy: ModifierCopy) => copy.origin.kind === 'effect';
   if (state.heldEffects) reconcileHeld(state.heldEffects, (copy) => isEffectCopy(copy) && !isTraitHeldCopy(copy), heldEffectKey, startHeldEffect);
@@ -480,7 +495,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
   const apply = (application: EffectApplication) => {
     const effect = effects.get(application.effectId);
     if (!effect) {
-      report(`No Effect ${application.effectId}`);
+      report(i18n.t(($) => $.game.modifierSettle.noEffect, { id: application.effectId }));
       return;
     }
     const { holderId } = application;
@@ -489,7 +504,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
     const source = application.source ?? {};
     const rowsHeld = (rows: readonly StatRowLike[], diagnose: boolean) => rows.filter((row) => {
       if (has(holderId, row.statId)) return true;
-      if (diagnose) report(`Effect ${effect.name}: holder ${holderId} has no stat ${row.statId}`, effect);
+      if (diagnose) report(i18n.t(($) => $.game.modifierSettle.effectHolderNoStat, { effect: effect.name, holder: holderId, stat: row.statId }), effect);
       return false;
     });
     const face = { effectName: copyName(effect, source, world.items), ...(effect.hidden && { hidden: true as const }) };
@@ -500,7 +515,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
       const moved = settleHolder(holderId, valueDeltas(rows, power), true, (stats) => rebased(stats, bounds, power));
       logMoves(face, holderId, moved, bounds, power);
       for (const row of effectTraitRows(effect)) {
-        instantTraits.push({ holderId, traitId: row.traitId, sourceLabel: `Effect ${effect.name}`, ...(effect.hidden && { hidden: true as const }) });
+        instantTraits.push({ holderId, traitId: row.traitId, sourceLabel: effectSource(effect.name), ...(effect.hidden && { hidden: true as const }) });
       }
       return;
     }
@@ -561,7 +576,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
   const applyRows = ({ holderId, itemId, rows, sighting }: RowApplication) => {
     const item = items.get(itemId);
     if (!item) return;
-    const face = { effectName: sighting.hidden ? HIDDEN_ITEM : faceName(item, !!sighting.unidentified) };
+    const face = { effectName: sighting.hidden ? hiddenItemName() : faceName(item, !!sighting.unidentified) };
     const stats = rows.filter((row): row is StatModifierRow => row.kind === 'stat');
     // Instant rows act for good: bounds move the stats' bases, and nothing records them (Q111).
     const instant = itemRowsHeld(holderId, itemId, stats.filter((row) => plainHours(row) === null), sighting);
@@ -671,11 +686,13 @@ export function retimeCopies(
 /** The log line for one event: "Blessed started", "Blessed: Strength +2". Null when a change rounds to nothing. */
 export function effectEventLine(event: EffectEvent, resolve: (text: string) => string = (text) => text): string | null {
   const name = resolve(event.effectName);
-  if (event.kind !== 'change') return `${name} ${event.kind}`;
+  if (event.kind !== 'change') {
+    return event.kind === 'started' ? i18n.t(($) => $.game.modifierSettle.started, { name }) : i18n.t(($) => $.game.modifierSettle.ended, { name });
+  }
   const amount = formatStatDelta(event.amount);
   if (amount === null) return null;
-  const change = `${FACET_LABEL[event.facet](resolve(event.statName))} ${amount}`;
-  return name ? `${name}: ${change}` : change;
+  const change = i18n.t(($) => $.game.modifierSettle.change, { stat: facetLabel(event.facet, resolve(event.statName)), amount });
+  return name ? i18n.t(($) => $.game.modifierSettle.named, { name, change }) : change;
 }
 
 /** Whether the player's log shows `event`: never a Hidden Effect's or a regen tick's. */
@@ -709,7 +726,7 @@ export function effectTraitHolds(ledger: ModifierLedger | undefined, world: Modi
       const effect = effectOfCopy(copy, lookup.effects);
       if (effectId !== undefined && !effect) continue;
       const item = copy.itemId === undefined ? undefined : lookup.items.get(copy.itemId);
-      const sourceLabel = effect ? `Effect ${effect.name}` : `Item ${item ? faceName(item, !!copy.unidentified) : copy.itemId}`;
+      const sourceLabel = effect ? effectSource(effect.name) : itemSource(item ? faceName(item, !!copy.unidentified) : String(copy.itemId));
       for (const traitId of copyTraitIds(copy, lookup)) {
         const key = `${holderId}:${traitId}`;
         const held = holds.get(key);

@@ -3,6 +3,7 @@
 // They live on orthogonal CSS properties, so any combination composes into a single keyframe
 // (sd-reveal / sd-reveal-blur in index.css) driven by CSS vars — GPU-composited, no reflow. With no
 // effect enabled the reveal falls back to the smooth character crawl.
+import { i18n } from '@/i18n/instance';
 import { clamp } from './utils';
 
 export type RevealDirection = 'bottom' | 'top' | 'left' | 'right';
@@ -22,34 +23,36 @@ export interface RevealSpec {
   blurAmount: number; // px
 }
 
-export const REVEAL_EASINGS = [
-  { label: 'Ease out', value: 'cubic-bezier(0.16, 1, 0.3, 1)' },
-  { label: 'Ease in-out', value: 'ease-in-out' },
-  { label: 'Linear', value: 'linear' },
-  { label: 'Overshoot (bounce)', value: 'cubic-bezier(0.34, 1.56, 0.64, 1)' },
-  { label: 'Soft', value: 'ease' },
+export const REVEAL_EASINGS: readonly { readonly label: string; value: string }[] = [
+  { get label() { return i18n.t(($) => $.game.narrationRevealConfig.easing.easeOut); }, value: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+  { get label() { return i18n.t(($) => $.game.narrationRevealConfig.easing.easeInOut); }, value: 'ease-in-out' },
+  { get label() { return i18n.t(($) => $.game.narrationRevealConfig.easing.linear); }, value: 'linear' },
+  { get label() { return i18n.t(($) => $.game.narrationRevealConfig.easing.overshoot); }, value: 'cubic-bezier(0.34, 1.56, 0.64, 1)' },
+  { get label() { return i18n.t(($) => $.game.narrationRevealConfig.easing.soft); }, value: 'ease' },
 ];
 
-export const REVEAL_DIRECTIONS: { label: string; value: RevealDirection }[] = [
-  { label: 'From bottom', value: 'bottom' },
-  { label: 'From top', value: 'top' },
-  { label: 'From left', value: 'left' },
-  { label: 'From right', value: 'right' },
+export const REVEAL_DIRECTIONS: readonly { readonly label: string; value: RevealDirection }[] = [
+  { get label() { return i18n.t(($) => $.game.narrationRevealConfig.direction.bottom); }, value: 'bottom' },
+  { get label() { return i18n.t(($) => $.game.narrationRevealConfig.direction.top); }, value: 'top' },
+  { get label() { return i18n.t(($) => $.game.narrationRevealConfig.direction.left); }, value: 'left' },
+  { get label() { return i18n.t(($) => $.game.narrationRevealConfig.direction.right); }, value: 'right' },
 ];
 
-export const REVEAL_SCALE_MODES: { label: string; value: RevealScaleMode }[] = [
-  { label: 'Uniform (grow)', value: 'uniform' },
-  { label: 'One axis (stretch)', value: 'axis' },
+export const REVEAL_SCALE_MODES: readonly { readonly label: string; value: RevealScaleMode }[] = [
+  { get label() { return i18n.t(($) => $.game.narrationRevealConfig.scaleMode.uniform); }, value: 'uniform' },
+  { get label() { return i18n.t(($) => $.game.narrationRevealConfig.scaleMode.axis); }, value: 'axis' },
 ];
 
 export const DEFAULT_REVEAL_EASING = REVEAL_EASINGS[0].value;
 export const DEFAULT_REVEAL_FADE = true; // preserves the prior fade-on default
 export const DEFAULT_REVEAL_MOVE = false;
+/* eslint-disable no-restricted-syntax -- direction and scale-mode ids, not text */
 export const DEFAULT_REVEAL_MOVE_DIRECTION: RevealDirection = 'bottom';
 export const DEFAULT_REVEAL_MOVE_DISTANCE = 0.5;
 export const DEFAULT_REVEAL_SCALE = false;
 export const DEFAULT_REVEAL_SCALE_MODE: RevealScaleMode = 'uniform';
 export const DEFAULT_REVEAL_SCALE_DIRECTION: RevealDirection = 'bottom';
+/* eslint-enable no-restricted-syntax */
 export const DEFAULT_REVEAL_SCALE_AMOUNT = 0.4;
 export const DEFAULT_REVEAL_BLUR = false;
 export const DEFAULT_REVEAL_BLUR_AMOUNT = 4;
@@ -84,6 +87,7 @@ export const revealActive = (s: RevealSpec): boolean => s.fade || s.move || s.sc
 
 /** The composed keyframe to use — the blur variant only when Blur is on, so words don't carry a
  *  filter layer for nothing. */
+// eslint-disable-next-line i18next/no-literal-string -- keyframe names, not text
 export const revealAnimName = (s: RevealSpec): string => (s.blur ? 'reveal-blur' : 'reveal');
 
 const moveOffset = (direction: RevealDirection, dist: number): [number, number] => {
@@ -100,8 +104,10 @@ export function revealVars(s: RevealSpec): Record<string, string> {
   if (s.fade) vars['--rl-o'] = '0';
   if (s.move) {
     const [x, y] = moveOffset(s.moveDirection, s.moveDistance);
+    /* eslint-disable i18next/no-literal-string -- CSS lengths, not text */
     vars['--rl-x'] = `${x}em`;
     vars['--rl-y'] = `${y}em`;
+    /* eslint-enable i18next/no-literal-string */
   }
   if (s.scale) {
     if (s.scaleMode === 'uniform') {
@@ -114,6 +120,7 @@ export function revealVars(s: RevealSpec): Record<string, string> {
       vars['--rl-origin'] = s.scaleDirection; // valid transform-origin keyword
     }
   }
+  // eslint-disable-next-line i18next/no-literal-string -- a CSS length, not text
   if (s.blur) vars['--rl-blur'] = `${s.blurAmount}px`;
   // Transforms need a box; inline words wrap exactly as the settled text does.
   if (s.move || s.scale) vars['--rl-display'] = 'inline-block';

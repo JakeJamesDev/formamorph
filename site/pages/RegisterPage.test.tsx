@@ -9,7 +9,6 @@ import { leaveTo } from '../leaveSite';
 import { at, res, resetAccountPage, signIn } from '../test/support';
 import { AGE_GATE_VERSION, acceptAgeGate } from '@/lib/ageGate';
 import AuthService from '@/services/AuthService';
-import { USERNAME_RULE_HELP, USERNAME_TAKEN_MESSAGE } from '@/lib/usernameRule';
 
 vi.mock('../leaveSite', () => ({ leaveTo: vi.fn() }));
 vi.mock('@/lib/communityCaches', () => ({ purgeCommunityCaches: vi.fn().mockResolvedValue(undefined) }));
@@ -413,7 +412,7 @@ describe('RegisterPage', () => {
 
     await fillIn('alice', 'hunter22');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(USERNAME_TAKEN_MESSAGE);
+    expect(await screen.findByRole('alert')).toHaveTextContent('That username is taken');
     expect(localStorage.getItem('authToken')).toBeNull();
     expect(leaveTo).not.toHaveBeenCalled();
   });
@@ -431,7 +430,7 @@ describe('RegisterPage', () => {
   it('shows the username help line under the field', () => {
     render(<RegisterPage />);
 
-    expect(screen.getByText(USERNAME_RULE_HELP)).toBeInTheDocument();
+    expect(screen.getByText('3–20 letters, numbers, spaces, _ or -')).toBeInTheDocument();
   });
 
   it('keeps a keyboard from changing the username', () => {
@@ -451,7 +450,7 @@ describe('RegisterPage', () => {
 
       await fillIn(name, 'hunter22');
 
-      expect(await screen.findByRole('alert')).toHaveTextContent(USERNAME_RULE_HELP);
+      expect(await screen.findByRole('alert')).toHaveTextContent('3–20 letters, numbers, spaces, _ or -');
       expect(fetch).not.toHaveBeenCalled();
     },
   );

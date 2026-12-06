@@ -31,6 +31,7 @@ interface HastNode {
  *  can produce that is not named here carries a quote rather than cutting it.
  *  `br` is here although it is inline: `remarkBreaks` turns every single newline into one, and a model
  *  that drops a closing mark would otherwise color every line after it down to the blank line. */
+/* eslint-disable no-restricted-syntax -- HTML tag names, not text */
 const ENDS_QUOTE = new Set([
   'br',
   'p', 'div', 'section', 'article', 'aside', 'header', 'footer', 'main', 'blockquote',
@@ -42,6 +43,7 @@ const ENDS_QUOTE = new Set([
 
 /** Code keeps its quotes as written: a quotation mark there is syntax, not speech. */
 const SKIP = new Set(['code', 'pre', 'kbd', 'samp']);
+/* eslint-enable no-restricted-syntax */
 
 /** One rendered quote: its spans (emphasis can split it), its text, and whether it ran out unclosed. */
 interface QuoteRun {
@@ -58,7 +60,7 @@ interface WalkState {
 function spanNode(text: string): HastNode {
   return {
     type: 'element',
-    tagName: 'span',
+    tagName: 'span', // eslint-disable-line i18next/no-literal-string -- an HTML tag name, not text
     properties: { className: [QUOTE_CLASS] },
     children: [{ type: 'text', value: text }],
   };
@@ -135,6 +137,7 @@ export function rehypeQuoteSpans(options?: { speakers?: QuoteSpeakerSource }) {
       // A speaker without a color (unresolved, unnamed, or gone from the cast) keeps only its span, so it can be corrected.
       const color = quote.speaker ? speakers.colors.get(quote.speaker) : undefined;
       const from = speakers.recolor?.get(spanKey(quote));
+      // eslint-disable-next-line i18next/no-literal-string -- inline CSS, not text
       const styles = [color && `--quote-speaker: ${color}`, from && `--quote-from: ${from}`].filter(Boolean).join('; ');
       const mark = {
         ...(color && quote.speaker ? { dataSpeaker: quote.speaker } : {}),

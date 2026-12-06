@@ -2,6 +2,7 @@
 // machinery to Trait/TraitGroup, plus the trait-only `buildTraitContext` that renders the selected traits into
 // the block sent to the AI. The editor and selection screen build/walk the tree from the two flat world arrays.
 
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import {
   buildTree, flattenTree, getDropProjection, applyDrop, duplicateNode, aiVisibleTree, projectionPastBlocked,
   removeChildrenOf as removeChildrenOfGeneric, isDescendantGroup as isDescendantGroupGeneric,
@@ -476,8 +477,10 @@ export function buildTraitContext(
   selectedIds: Iterable<string>,
   traits: Trait[],
   groups: TraitGroup[],
+  /* eslint-disable no-restricted-syntax -- format and content ids */
   format: 'simple' | 'markdown' | 'xml' = 'simple',
   content: TraitContent = 'description',
+  /* eslint-enable no-restricted-syntax */
 ): string {
   const sel = new Set(selectedIds);
   const namesOnly = content === 'name';
@@ -525,9 +528,9 @@ function buildTraitContextXml(sel: Set<string>, traits: Trait[], groups: TraitGr
 
   const traitXml = (t: Trait, pad: string): string => {
     const desc = namesOnly ? undefined : t.aiDescription?.trim();
-    let inner = `\n${pad}  <name>${xmlEscape(t.name)}</name>`;
-    if (desc) inner += `\n${pad}  <description>${xmlEscape(desc)}</description>`;
-    return `${pad}<trait>${inner}\n${pad}</trait>`;
+    let inner = fixedEnglish(`\n${pad}  <name>${xmlEscape(t.name)}</name>`);
+    if (desc) inner += fixedEnglish(`\n${pad}  <description>${xmlEscape(desc)}</description>`);
+    return fixedEnglish(`${pad}<trait>${inner}\n${pad}</trait>`);
   };
 
   const walk = (nodes: TraitTreeNode[], pad: string): string[] => {
@@ -541,11 +544,11 @@ function buildTraitContextXml(sel: Set<string>, traits: Trait[], groups: TraitGr
         continue;
       }
       const desc = node.group.aiDescription?.trim();
-      let inner = `\n${pad}  <name>${xmlEscape(node.group.name)}</name>`;
-      if (desc) inner += `\n${pad}  <description>${xmlEscape(desc)}</description>`;
+      let inner = fixedEnglish(`\n${pad}  <name>${xmlEscape(node.group.name)}</name>`);
+      if (desc) inner += fixedEnglish(`\n${pad}  <description>${xmlEscape(desc)}</description>`);
       for (const t of groupTraits) inner += `\n${traitXml(t, `${pad}  `)}`;
       for (const cb of childBlocks) inner += `\n${cb}`;
-      out.push(`${pad}<group>${inner}\n${pad}</group>`);
+      out.push(fixedEnglish(`${pad}<group>${inner}\n${pad}</group>`));
     }
     return out;
   };

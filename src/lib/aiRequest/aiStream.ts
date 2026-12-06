@@ -4,8 +4,8 @@ import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { ReasoningDialect } from '@/lib/reasoningDialect';
 import { redactUrl } from '@/lib/redactUrl';
 import { describeResponseBody } from '@/lib/responseBody';
-import { reasoningLevelLabel } from '@/lib/reasoningEffort';
-import { REQUEST_LABELS } from '@/lib/promptGroups';
+import { fixedReasoningLevelLabel } from '@/lib/reasoningEffort';
+import { FIXED_REQUEST_LABELS, REQUEST_LABELS } from '@/lib/promptGroups';
 import { isMaxOutputKind } from '@/lib/promptMaxOutput';
 import type { AiRequestBody, AiRequestSpec } from './aiRequestSpec';
 import { noteImagesDropped } from './localEngineImageDrop';
@@ -96,7 +96,7 @@ export function cutThoughtFailure(spec: AiStreamSpec): AiStreamError {
   const limit = spec.body.max_tokens === undefined ? [] : [fixedEnglish(`max_tokens: ${spec.body.max_tokens}`)];
   const { thinkingRoom: room } = spec;
   const roomLines = room
-    ? [fixedEnglish(`Thinking Room: ${room.tokens}`), fixedEnglish(`Thinking Room Strength: ${reasoningLevelLabel(room.strength)}`)]
+    ? [fixedEnglish(`Thinking Room: ${room.tokens}`), fixedEnglish(`Thinking Room Strength: ${fixedReasoningLevelLabel(room.strength)}`)]
     : [];
   const prompt = REQUEST_LABELS[spec.requestType] ?? spec.requestType;
   const message = room
@@ -106,7 +106,7 @@ export function cutThoughtFailure(spec: AiStreamSpec): AiStreamError {
   const hintLine = room ? null : maxOutputHint(spec.requestType, prompt);
   const hint = hintLine ? ['', hintLine] : [];
   return new AiStreamError('cut-thought', message, {
-    details: [fixedEnglish(`Prompt: ${prompt}`), ...requestLines(spec), ...limit, ...roomLines, ...hint].join('\n'),
+    details: [fixedEnglish(`Prompt: ${FIXED_REQUEST_LABELS[spec.requestType] ?? spec.requestType}`), ...requestLines(spec), ...limit, ...roomLines, ...hint].join('\n'),
   });
 }
 

@@ -17,7 +17,7 @@ import { useDevRoute } from '@/lib/devRouter';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { watchRefusals } from '@/lib/refusalWatch';
 import { getSignInState, subscribeSignIn } from '@/lib/signInStore';
-import { USERNAME_RULE_HELP } from '@/lib/usernameRule';
+import { usernameRuleHelp } from '@/lib/usernameRule';
 import { useRenameSubmit } from '@/lib/useRenameSubmit';
 import AuthService, { USERNAME_RENAME_REQUIRED } from '@/services/AuthService';
 import type { UsernameRename } from '@/types';
@@ -85,7 +85,7 @@ export function UsernameRenameDialog({ prompt, onClose }: UsernameRenameDialogPr
             <label htmlFor="username-rename-field" className="text-label font-medium">{t(($) => $.game.usernameRename.newUsername)}</label>
             {error
               ? <FieldError id="username-rename-help" role="alert">{error}</FieldError>
-              : <Hint id="username-rename-help">{USERNAME_RULE_HELP}</Hint>}
+              : <Hint id="username-rename-help">{usernameRuleHelp()}</Hint>}
             <Input
               id="username-rename-field"
               value={name}

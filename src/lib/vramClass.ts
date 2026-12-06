@@ -9,6 +9,7 @@ import { useMountedRef } from '@/lib/useMountedRef';
 /** The VRAM class of the device the built-in engine uses. */
 export type VramClass = ReturnType<typeof engineVramClass>;
 
+// eslint-disable-next-line no-restricted-syntax -- VRAM class ids
 export const VRAM_CLASSES: readonly VramClass[] = ['low', 'ok', 'unknown'];
 
 /** The class one reported total falls in, through the shell's limit. */

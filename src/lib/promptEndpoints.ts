@@ -206,6 +206,7 @@ interface SamplerBodyFields {
 /** The samplers a body sent. The engine spells the penalty `repeat_penalty`, and the app can send both spellings. */
 function samplersOf(body: SamplerBodyFields): DebugSampler[] {
   const penalty = body.repetition_penalty === undefined ? 'repeat_penalty' : 'repetition_penalty';
+  // eslint-disable-next-line i18next/no-literal-string -- sampler field names, not text
   return (['temperature', penalty, 'top_p', 'top_k', 'min_p'] as const).flatMap((name) => {
     const value = body[name];
     return value === undefined ? [] : [{ name, value }];

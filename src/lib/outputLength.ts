@@ -1,3 +1,4 @@
+import { fixedEnglish } from './fixedEnglish';
 // Output-length mode: 'none' = unbounded, 'single' = one paragraph, 'auto' = scale to maxTokens.
 export type ParagraphLimit = 'none' | 'single' | 'auto';
 
@@ -22,10 +23,10 @@ export function outputReserve(maxTokens: number | undefined): number {
 /** The length directive injected into the game-text prompt for the chosen mode. */
 export function lengthGuidance(mode: ParagraphLimit, maxTokens: number | undefined): string {
   if (maxTokens === undefined) return '';
-  if (mode === 'single') return 'Write a single paragraph.';
+  if (mode === 'single') return fixedEnglish('Write a single paragraph.');
   if (mode === 'auto') {
     const n = paragraphsForTokens(maxTokens);
-    return n <= 1 ? 'Write a single paragraph.' : `Write at most ${n} short paragraphs.`;
+    return n <= 1 ? fixedEnglish('Write a single paragraph.') : fixedEnglish(`Write at most ${n} short paragraphs.`);
   }
   return ''; // 'none' — no length constraint
 }

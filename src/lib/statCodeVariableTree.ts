@@ -4,8 +4,9 @@
  * names, so each name list is one `Name` row to type over.
  */
 
+import { i18n } from '@/i18n/instance';
 import type { AnalysisOptions, CodeDictionaryNames, CodeEntityNames, CodeTraitPlace } from '@/lib/statCodeAnalysis';
-import { WORLD_BREADCRUMB } from '@/lib/traitGates';
+import { worldBreadcrumb } from '@/lib/traitGates';
 import { isMethodEntry, isDroppedMethod, surfaceHasGlobal, type CodeAccess, type CodeSurface, type SurfaceEntry } from '@/lib/codeSurface';
 import { placeholderKindNoun, type PlaceholderKindNoun } from '@/lib/placeholders';
 import { hasEntityKey } from '@/lib/statCodeNames';
@@ -93,6 +94,7 @@ export interface VariableEmpty {
 export type VariableNode = VariableGroup | VariableNameList | VariableField | VariableEmpty;
 
 /** The type-over name a template inserts. */
+// eslint-disable-next-line no-restricted-syntax -- inserted script code
 export const TEMPLATE_NAME = 'Name';
 
 /** A path being built, with the first type-over name's offsets once one is in it. */
@@ -103,7 +105,12 @@ interface Path {
   optional?: true;
 }
 
-const root = (text: string): Path => ({ text });
+/** A script global a menu path starts from. */
+type RootName = 'self' | 'owner' | 'stats' | 'traits' | 'entities' | 'persona' | 'placeholders' | 'dictionaries' | 'items' | 'currencies'
+  | 'effects' | 'options' | 'clock' | 'turn' | 'opening' | 'locations' | 'location' | 'world' | 'discover' | 'memories' | 'notes'
+  | 'narration' | 'player' | 'trait' | 'instance' | 'args';
+
+const root = (text: RootName): Path => ({ text });
 
 /** `path` one key deeper: dot form for a plain identifier, bracket form otherwise. */
 const keyed = (path: Path, name: string): Path => ({ text: path.text + memberStep(name), selection: path.selection });
@@ -130,7 +137,7 @@ const field = (path: Path, entry: SurfaceEntry, call = ''): VariableField => ({
   ...(path.selection ? { selection: path.selection } : {}),
 });
 
-const globalInfo = (name: string) => SANDBOX_GLOBALS.find((entry) => entry.name === name)?.info;
+const globalInfo = (name: RootName) => SANDBOX_GLOBALS.find((entry) => entry.name === name)?.info;
 
 /** A name list, or its empty marker when it has no rows. */
 function nameList(label: string, rows: readonly VariableNameRow[], empty: string, info?: string): VariableNode {
@@ -158,14 +165,45 @@ interface OwnLists {
   entries?: (at: Path) => readonly VariableNameRow[];
 }
 
-/** An entity's, the persona's or a dictionary's fields, its maps as name lists. `where` ends their empty messages. */
-const ownerFields = (path: Path, entries: readonly SurfaceEntry[], lists: OwnLists, where: string): VariableNode[] =>
+/** Where an owner's lists live, for their empty messages. */
+type OwnerPlace = 'entity' | 'dictionary' | 'persona' | 'item' | 'blueprint';
+
+/** Each place's empty message per list it shows. */
+const ownEmpty: Record<OwnerPlace, Partial<Record<keyof OwnLists, () => string>>> = {
+  entity: {
+    traits: () => i18n.t(($) => $.game.statCodeVariableTree.owned.traitsOnEntity),
+    placeholders: () => i18n.t(($) => $.game.statCodeVariableTree.owned.placeholdersOnEntity),
+    stats: () => i18n.t(($) => $.game.statCodeVariableTree.owned.statsOnEntity),
+  },
+  dictionary: {
+    placeholders: () => i18n.t(($) => $.game.statCodeVariableTree.owned.placeholdersInDictionary),
+    entries: () => i18n.t(($) => $.game.statCodeVariableTree.owned.entriesInDictionary),
+  },
+  persona: {
+    traits: () => i18n.t(($) => $.game.statCodeVariableTree.owned.traitsOnPersona),
+    placeholders: () => i18n.t(($) => $.game.statCodeVariableTree.owned.placeholdersOnPersona),
+    stats: () => i18n.t(($) => $.game.statCodeVariableTree.owned.statsOnPersona),
+  },
+  item: {
+    placeholders: () => i18n.t(($) => $.game.statCodeVariableTree.owned.placeholdersOnItem),
+  },
+  blueprint: {
+    traits: () => i18n.t(($) => $.game.statCodeVariableTree.owned.traitsInBlueprint),
+    placeholders: () => i18n.t(($) => $.game.statCodeVariableTree.owned.placeholdersInBlueprint),
+    stats: () => i18n.t(($) => $.game.statCodeVariableTree.owned.statsInBlueprint),
+  },
+};
+
+/** An entity's, the persona's or a dictionary's fields, its maps as name lists. `where` picks their empty messages. */
+const ownerFields = (path: Path, entries: readonly SurfaceEntry[], lists: OwnLists, where: OwnerPlace): VariableNode[] =>
   fields(path, entries, (entry, at) => {
-    if (entry.name === 'traits' && lists.traits) return nameList('Traits', lists.traits(at), `No traits ${where}`, entry.info);
-    if (entry.name === 'placeholders') return nameList('Placeholders', lists.placeholders(at), `No placeholders ${where}`, entry.info);
-    if (entry.name === 'stats' && lists.stats) return nameList('Stats', lists.stats(at), `No stats ${where}`, entry.info);
+    // A place lists an empty message for every list it passes; the fallback is never shown.
+    const none = (list: keyof OwnLists) => ownEmpty[where][list]?.() ?? '';
+    if (entry.name === 'traits' && lists.traits) return nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.traits), lists.traits(at), none('traits'), entry.info);
+    if (entry.name === 'placeholders') return nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.placeholders), lists.placeholders(at), none('placeholders'), entry.info);
+    if (entry.name === 'stats' && lists.stats) return nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.stats), lists.stats(at), none('stats'), entry.info);
     if (entry.name === 'diary') return lineCallField(path, entry);
-    if (entry.name === 'entries' && lists.entries) return nameList('Entries', lists.entries(at), `No entries ${where}`, entry.info);
+    if (entry.name === 'entries' && lists.entries) return nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.entries), lists.entries(at), none('entries'), entry.info);
     return undefined;
   });
 
@@ -190,6 +228,7 @@ const callField = ({ access: _method, ...call }: VariableField, arg: string): Va
 
 /** A call that takes a line, `path.entry("Line")`. A type-over name in `path` stays selected; else the line is. */
 const lineCallField = (path: Path, entry: SurfaceEntry): VariableField => {
+  // eslint-disable-next-line i18next/no-literal-string -- inserted script code
   const call = callField(field(path, entry), '"Line"');
   return path.selection ? { ...call, selection: path.selection } : call;
 };
@@ -225,24 +264,25 @@ const locationFields = (): VariableNode[] => fields(root('location'), LOCATION_M
 });
 
 /** A call at the top level, `name(arg)`. */
-const topCallField = (name: string, arg: string): VariableField => {
+const topCallField = (name: RootName, arg: string): VariableField => {
   const entry = SANDBOX_GLOBALS.find((global) => global.name === name);
   return callField({ kind: 'field', label: name, detail: entry?.detail ?? '', info: entry?.info ?? '', insert: name }, arg);
 };
 
-const MEMORY_ELEMENT_INFO = 'One memory in the list, by its place from 0, with the fields of a memories entry';
-
 /** A memory's verb, called complete with the index left selected: `memories[0]?.edit("Text")`. */
 const memoryVerb = (path: Path, entry: SurfaceEntry): VariableField =>
+  // eslint-disable-next-line i18next/no-literal-string -- inserted script code
   ({ ...callField(field(path, entry), entry.detail.startsWith('()') ? '' : '"Text"'), selection: path.selection });
 
 /** The list's calls, then one memory's fields and verbs. */
 const memoryFields = (): VariableNode[] => {
   const element = indexed(root('memories'));
   return [
+    // eslint-disable-next-line i18next/no-literal-string -- inserted script code
     ...MEMORY_MEMBERS.map((entry) => callField(field(root('memories'), entry), '"Line"')),
     {
-      kind: 'group', label: 'memories[0]', info: MEMORY_ELEMENT_INFO,
+      // eslint-disable-next-line i18next/no-literal-string -- a script path, as code reads it
+      kind: 'group', label: 'memories[0]', info: i18n.t(($) => $.game.statCodeVariableTree.memoryElementInfo),
       children: fields(element, MEMORY_ENTRY_FIELDS, (entry) => (isMethodEntry(entry) ? memoryVerb(element, entry) : undefined)),
     },
   ];
@@ -326,6 +366,7 @@ export interface TimingGlobals {
 /** The timing globals of a surface, read off the one list the editor and the menu share. */
 export const timingGlobalsOf = (surface: CodeSurface): TimingGlobals => {
   const turn = surface.members.get('turn');
+  /* eslint-disable i18next/no-literal-string -- script global names */
   const trait = surfaceHasGlobal(surface, 'trait');
   const instance = surfaceHasGlobal(surface, 'instance');
   // A timing's args come with its subject; a Tool lists its own Arguments.
@@ -335,6 +376,7 @@ export const timingGlobalsOf = (surface: CodeSurface): TimingGlobals => {
   const calls = partialPlayerCalls(surface);
   return {
     narration: surfaceHasGlobal(surface, 'narration'),
+    /* eslint-enable i18next/no-literal-string */
     player: !!player,
     ...(player && calls && { playerCalls: { info: player.info, calls } }),
     trait,
@@ -357,12 +399,12 @@ function playerFields(calls: readonly SurfaceEntry[]): VariableNode[] {
 /** The groups a script's timing adds, in the order its surface lists them. */
 function timingGroups(globals: TimingGlobals): VariableNode[] {
   return [
-    ...(globals.narration ? [{ kind: 'group' as const, label: 'Narration', info: NARRATION_GLOBAL.info, children: fields(root('narration'), NARRATION_FIELDS) }] : []),
-    ...(globals.player ? [{ kind: 'group' as const, label: 'Player', info: globals.playerCalls?.info ?? PLAYER_GLOBAL.info, children: playerFields(globals.playerCalls?.calls ?? PLAYER_CALL_ENTRIES) }] : []),
-    ...(globals.trait ? [{ kind: 'group' as const, label: 'Switched Trait', info: SWITCHED_TRAIT_GLOBAL.info, children: fields(root('trait'), SWITCHED_TRAIT_FIELDS) }] : []),
+    ...(globals.narration ? [{ kind: 'group' as const, label: i18n.t(($) => $.game.statCodeVariableTree.labels.narration), info: NARRATION_GLOBAL.info, children: fields(root('narration'), NARRATION_FIELDS) }] : []),
+    ...(globals.player ? [{ kind: 'group' as const, label: i18n.t(($) => $.game.statCodeVariableTree.labels.player), info: globals.playerCalls?.info ?? PLAYER_GLOBAL.info, children: playerFields(globals.playerCalls?.calls ?? PLAYER_CALL_ENTRIES) }] : []),
+    ...(globals.trait ? [{ kind: 'group' as const, label: i18n.t(($) => $.game.statCodeVariableTree.labels.switchedTrait), info: SWITCHED_TRAIT_GLOBAL.info, children: fields(root('trait'), SWITCHED_TRAIT_FIELDS) }] : []),
     ...(globals.instance
-      ? [{ kind: 'group' as const, label: 'Item Instance', info: INSTANCE_GLOBAL.info, children: fields(root('instance'), ITEM_INSTANCE_FIELDS) }] : []),
-    ...(globals.args ? [{ kind: 'group' as const, label: 'Arguments', info: globals.args.info, children: fields(root('args'), globals.args.fields) }] : []),
+      ? [{ kind: 'group' as const, label: i18n.t(($) => $.game.statCodeVariableTree.labels.itemInstance), info: INSTANCE_GLOBAL.info, children: fields(root('instance'), ITEM_INSTANCE_FIELDS) }] : []),
+    ...(globals.args ? [{ kind: 'group' as const, label: i18n.t(($) => $.game.statCodeVariableTree.labels.arguments), info: globals.args.info, children: fields(root('args'), globals.args.fields) }] : []),
   ];
 }
 
@@ -375,6 +417,7 @@ const ownerInfo = (self: 'stat' | 'trait' | 'empty'): string | undefined =>
  * global stats in every box; an `owner` adds the Owner group, which lists the owner's own.
  */
 export function buildVariableTree(
+  // eslint-disable-next-line no-restricted-syntax -- a self id
   names?: VariableTreeNames, owner: VariableTreeOwner | null = null, self: 'stat' | 'trait' | 'empty' = 'stat',
   timing: TimingGlobals = { narration: false, player: false, trait: false },
 ): VariableNode[] {
@@ -395,7 +438,7 @@ export function buildVariableTree(
     traits: (at) => traitRows(at, entity.traits.map((trait) => ({ name: trait.name, trail: trait.path }))),
     placeholders: (at) => ownedRows(entity.id, at, []),
     stats: (at) => statNameRows(at, (entity.stats ?? []).map((name) => ({ name, trail: [] }))),
-  } : typeOverLists, 'on this entity');
+  } : typeOverLists, 'entity');
 
   const entryFields = (at: Path) => fields(at, DICTIONARY_ENTRY_FIELDS);
   const dictionaryFields = (path: Path, dictionary: CodeDictionaryNames | null) => ownerFields(path, DICTIONARY_FIELDS, {
@@ -403,7 +446,7 @@ export function buildVariableTree(
     entries: (at) => (dictionary?.entries
       ? keyedLastWins(dictionary.entries).map((entry) => ({ name: entry.name, trail: [], children: entryFields(keyed(at, entry.name)) }))
       : templateRows(at, entryFields)),
-  }, 'in this dictionary');
+  }, 'dictionary');
 
   // Any persona entity can be played, so the persona's lists hold each one's names once, its owner as the trail.
   const personas = (names?.entities ?? []).filter((entity) => entity.persona);
@@ -415,7 +458,7 @@ export function buildVariableTree(
       (row) => JSON.stringify([...row.trail.slice(1), row.name]),
     ),
     stats: (at) => statNameRows(at, personas.flatMap((entity) => (entity.stats ?? []).map((name) => ({ name, trail: [entity.name] })))),
-  } : typeOverLists, 'on a persona entity');
+  } : typeOverLists, 'persona');
 
   const stats = root('stats');
   const ownerRoot = root('owner');
@@ -432,7 +475,7 @@ export function buildVariableTree(
     : templateRows(stats, statFields);
   const traitList = names
     ? traitRows(traits, (names.traits ?? []).map((trait) => ({
-      name: trait.name, trail: trait.path.length > 0 ? trait.path : WORLD_BREADCRUMB,
+      name: trait.name, trail: trait.path.length > 0 ? trait.path : worldBreadcrumb(),
     })))
     : typeOverTraits(traits);
   const entityRows = names
@@ -448,7 +491,7 @@ export function buildVariableTree(
     : templateRows(dictionaries, (at) => dictionaryFields(at, null));
   const itemFields = (path: Path, itemId: string | null) => ownerFields(path, ITEM_FIELDS, {
     placeholders: (at) => (itemId === null ? typeOverPlaceholders(at) : ownedRows(itemId, at, [])),
-  }, 'on this item');
+  }, 'item');
   const itemRows = names
     ? keyedLastWins(names.items ?? []).map((item) => ({ name: item.name, trail: [], children: itemFields(keyed(items, item.name), item.id) }))
     : templateRows(items, (at) => itemFields(at, null));
@@ -476,44 +519,46 @@ export function buildVariableTree(
 
   // A Blueprint group holds stats only, so its Owner has no traits or placeholders.
   const ownerChildren = (at: VariableTreeOwner): VariableNode[] => {
-    if (at.kind === 'entity') return at.entity && names ? entityFields(ownerRoot, at.entity) : ownerFields(ownerRoot, ENTITY_FIELDS, typeOverLists, 'on this entity');
+    if (at.kind === 'entity') return at.entity && names ? entityFields(ownerRoot, at.entity) : ownerFields(ownerRoot, ENTITY_FIELDS, typeOverLists, 'entity');
     const groupStats = at.statNames;
-    if (!groupStats || !names) return ownerFields(ownerRoot, ENTITY_FIELDS, typeOverLists, 'on this entity');
+    if (!groupStats || !names) return ownerFields(ownerRoot, ENTITY_FIELDS, typeOverLists, 'entity');
     return ownerFields(ownerRoot, ENTITY_FIELDS, {
       traits: () => [],
       placeholders: () => [],
       stats: (path) => statNameRows(path, groupStats.map((name) => ({ name, trail: [] }))),
-    }, 'in this Blueprint group');
+    }, 'blueprint');
   };
 
   // A world script's `self` is empty, so it gets no group.
   const selfGroup: VariableNode[] = self === 'empty' ? []
     : self === 'trait'
-      ? [{ kind: 'group', label: 'This Trait', info: TRAIT_SCRIPT_SURFACE.globals.find((entry) => entry.name === 'self')?.info, children: fields(root('self'), SELF_TRAIT_FIELDS) }]
-      : [{ kind: 'group', label: 'This Stat', info: globalInfo('self'), children: statFields(root('self')) }];
+      ? [{ kind: 'group', label: i18n.t(($) => $.game.statCodeVariableTree.labels.thisTrait), info: TRAIT_SCRIPT_SURFACE.globals.find((entry) => entry.name === 'self')?.info, children: fields(root('self'), SELF_TRAIT_FIELDS) }]
+      : [{ kind: 'group', label: i18n.t(($) => $.game.statCodeVariableTree.labels.thisStat), info: globalInfo('self'), children: statFields(root('self')) }];
   const top: VariableNode[] = [
     ...selfGroup,
-    ...(owner ? [{ kind: 'group' as const, label: 'Owner', info: ownerInfo(self), children: ownerChildren(owner) }] : []),
+    ...(owner ? [{ kind: 'group' as const, label: i18n.t(($) => $.game.statCodeVariableTree.labels.owner), info: ownerInfo(self), children: ownerChildren(owner) }] : []),
     ...timingGroups(timing),
-    nameList('Stats', statRows, 'No stats in this world', globalInfo('stats')),
-    nameList('Traits', traitList, 'No traits in this world', globalInfo('traits')),
-    nameList('Entities', entityRows, 'No entities in this world', globalInfo('entities')),
-    { kind: 'group', label: 'Persona', info: globalInfo('persona'), children: personaFields },
-    nameList('Placeholders', placeholderList, 'No placeholders in this world', globalInfo('placeholders')),
-    nameList('Dictionaries', dictionaryRows, 'No dictionaries in this world', globalInfo('dictionaries')),
-    nameList('Items', itemRows, 'No items in this world', globalInfo('items')),
-    nameList('Currencies', currencyRows, 'No currencies in this world', globalInfo('currencies')),
-    nameList('Effects', effectRows, 'No Effects in this world', globalInfo('effects')),
-    nameList('World Options', optionRows, 'No World Options in this world', globalInfo('options')),
-    { kind: 'group', label: 'Clock', info: globalInfo('clock'), children: clockFields(root('clock')) },
-    { kind: 'group', label: 'Turn', info: globalInfo('turn'), children: fields(root('turn'), timing.turn ?? TURN_MEMBERS) },
-    { kind: 'group', label: 'Opening', info: globalInfo('opening'), children: fields(root('opening'), OPENING_MEMBERS) },
-    nameList('Locations', locationRows, 'No locations in this world', globalInfo('locations')),
-    { kind: 'group', label: 'Location', info: globalInfo('location'), children: locationFields() },
+    nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.stats), statRows, i18n.t(($) => $.game.statCodeVariableTree.empty.statsInWorld), globalInfo('stats')),
+    nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.traits), traitList, i18n.t(($) => $.game.statCodeVariableTree.empty.traitsInWorld), globalInfo('traits')),
+    nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.entities), entityRows, i18n.t(($) => $.game.statCodeVariableTree.empty.entitiesInWorld), globalInfo('entities')),
+    { kind: 'group', label: i18n.t(($) => $.game.statCodeVariableTree.labels.persona), info: globalInfo('persona'), children: personaFields },
+    nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.placeholders), placeholderList, i18n.t(($) => $.game.statCodeVariableTree.empty.placeholdersInWorld), globalInfo('placeholders')),
+    nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.dictionaries), dictionaryRows, i18n.t(($) => $.game.statCodeVariableTree.empty.dictionariesInWorld), globalInfo('dictionaries')),
+    nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.items), itemRows, i18n.t(($) => $.game.statCodeVariableTree.empty.itemsInWorld), globalInfo('items')),
+    nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.currencies), currencyRows, i18n.t(($) => $.game.statCodeVariableTree.empty.currenciesInWorld), globalInfo('currencies')),
+    nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.effects), effectRows, i18n.t(($) => $.game.statCodeVariableTree.empty.effectsInWorld), globalInfo('effects')),
+    nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.worldOptions), optionRows, i18n.t(($) => $.game.statCodeVariableTree.empty.worldOptionsInWorld), globalInfo('options')),
+    { kind: 'group', label: i18n.t(($) => $.game.statCodeVariableTree.labels.clock), info: globalInfo('clock'), children: clockFields(root('clock')) },
+    { kind: 'group', label: i18n.t(($) => $.game.statCodeVariableTree.labels.turn), info: globalInfo('turn'), children: fields(root('turn'), timing.turn ?? TURN_MEMBERS) },
+    { kind: 'group', label: i18n.t(($) => $.game.statCodeVariableTree.labels.opening), info: globalInfo('opening'), children: fields(root('opening'), OPENING_MEMBERS) },
+    nameList(i18n.t(($) => $.game.statCodeVariableTree.labels.locations), locationRows, i18n.t(($) => $.game.statCodeVariableTree.empty.locationsInWorld), globalInfo('locations')),
+    { kind: 'group', label: i18n.t(($) => $.game.statCodeVariableTree.labels.location), info: globalInfo('location'), children: locationFields() },
     // `world` holds two members, so the menu offers each as a field of its own.
-    ...WORLD_MEMBERS.map((member) => ({ ...field(root('world'), member), label: member.name === 'music' ? 'Music' : 'Weather' })),
-    { kind: 'group', label: 'Discover', info: globalInfo('discover'), children: [topCallField('discover', '"Name"')] },
-    { kind: 'group', label: 'Memories', info: globalInfo('memories'), children: memoryFields() },
+    ...WORLD_MEMBERS.map((member) => ({ ...field(root('world'), member), label: member.name === 'music' ? i18n.t(($) => $.game.statCodeVariableTree.labels.music) : i18n.t(($) => $.game.statCodeVariableTree.labels.weather) })),
+    // eslint-disable-next-line i18next/no-literal-string -- inserted script code
+    { kind: 'group', label: i18n.t(($) => $.game.statCodeVariableTree.labels.discover), info: globalInfo('discover'), children: [topCallField('discover', '"Name"')] },
+    { kind: 'group', label: i18n.t(($) => $.game.statCodeVariableTree.labels.memories), info: globalInfo('memories'), children: memoryFields() },
+    // eslint-disable-next-line i18next/no-literal-string -- a script global name, as code reads it
     { kind: 'field', label: 'notes', detail: 'string', info: globalInfo('notes') ?? '', access: 'readOnly', insert: 'notes' },
   ];
   return groupsFieldsVerbs(top.map(verbsLast).map(leafForOneChild));

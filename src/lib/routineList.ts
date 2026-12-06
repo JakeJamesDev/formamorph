@@ -1,4 +1,5 @@
 import { firstRoutine, routineName } from '@/lib/entityKind';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { Entity, EntityRoutine, EntityStart, TraitRequirementRow, Traversable } from '@/types';
 
 // The Routine tab's view of an entity's Routines and its writes to them. Each write returns the whole entity.
@@ -64,7 +65,8 @@ export const withRoutineRequires = <E extends WithRoutines>(entity: E, routineId
 function newRoutineName(routines: readonly EntityRoutine[]): string {
   const names = new Set(routines.map((r) => r.name));
   let n = routines.length + 1;
-  while (names.has(routineName(n))) n += 1;
+  // A migrated entity's first Routine keeps its English name, so that name counts as taken too.
+  while (names.has(routineName(n)) || names.has(fixedEnglish(`Routine ${n}`))) n += 1;
   return routineName(n);
 }
 

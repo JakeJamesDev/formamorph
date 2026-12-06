@@ -4,7 +4,7 @@ import { bodyWinners, type BodyPickLookup } from '@/lib/bodySources';
 import { faceName, foldSighting, instanceSighting, type SourceSighting } from '@/lib/items';
 import { effectTraitOwnerOf, grantKey, wantedGrants } from '@/lib/inventory/grants';
 import {
-  HIDDEN_ITEM, anyCopyName, copyStatRows, copyTraitIds, effectIdOf, effectOfCopy, effectTraitHolds, isHeldCopy, isTraitHeldCopy, type ModifierLookup,
+  hiddenItemName, anyCopyName, copyStatRows, copyTraitIds, effectIdOf, effectOfCopy, effectTraitHolds, isHeldCopy, isTraitHeldCopy, type ModifierLookup,
 } from '@/lib/modifierSettle';
 import { traitChain, withoutTraitHeld } from '@/lib/traitChain';
 import { effectBodyRow, effectTraitRows } from '@/lib/effects';
@@ -51,6 +51,7 @@ export function copySource(copy: ModifierCopy, lookup: ModifierLookup, traitName
   return { name: anyCopyName(copy, lookup) };
 }
 
+// eslint-disable-next-line no-restricted-syntax -- stat facet ids, not text
 const BOUND_FACETS = ['min', 'max', 'regen'] as const;
 
 /** Each stat's breakdown, by stat id: Base, the value's Modifiers, then each bound's. A line's amount is what it moves. */
@@ -172,7 +173,7 @@ export function traitSources(input: TraitGrantInput, lookup: ModifierLookup, tra
   const add = (key: string, view: TraitSourceView) => { out.set(key, [...out.get(key) ?? [], view]); };
   for (const [key, items] of input.items) {
     for (const { item, hidden, unidentified } of items) {
-      add(key, { key: `item:${item.id}`, source: { name: hidden ? HIDDEN_ITEM : faceName(item, unidentified) }, time: HELD });
+      add(key, { key: `item:${item.id}`, source: { name: hidden ? hiddenItemName() : faceName(item, unidentified) }, time: HELD });
     }
   }
   for (const [holderId, copies] of Object.entries(input.ledger ?? {})) {
@@ -180,6 +181,7 @@ export function traitSources(input: TraitGrantInput, lookup: ModifierLookup, tra
       if (isTraitHeldCopy(copy)) continue;
       const source = copySource(copy, lookup, traitName);
       const time = copyTime(copy, input.now);
+      // eslint-disable-next-line i18next/no-literal-string -- a grouping key, not text
       const sourceKey = `copy:${effectIdOf(copy) ?? copy.itemId ?? ''}:${source.hidden ? '' : source.name ?? ''}`;
       for (const traitId of copyTraitIds(copy, lookup)) {
         const key = grantKey(input.traitOwnerOf(holderId, traitId), traitId);
@@ -250,7 +252,7 @@ function bodySourceView(on: BodySourceOn, pickBody: Body | undefined, world: Bod
   if (on.kind === 'item') {
     const item = world.modifierLookup.items.get(on.source.itemId);
     const seen = itemSighting(world.instances, on.source.itemId, on.owner, on.source.when === 'equipped' ? on.source.instanceId : undefined);
-    const name = !item || seen.hidden ? HIDDEN_ITEM : anyCopyName(
+    const name = !item || seen.hidden ? hiddenItemName() : anyCopyName(
       { copyId: '', origin: { kind: 'held', ...on.source }, startedAt: 0, values: {}, itemId: item.id, ...(seen.unidentified && { unidentified: true }) },
       world.modifierLookup,
     );

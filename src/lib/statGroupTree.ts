@@ -8,15 +8,13 @@ import {
   type GroupTreeNode, type FlatTreeNode, type TreeLeaf,
 } from './groupTree';
 import type { Stat, StatGroup } from '@/types';
+import { i18n } from '@/i18n/instance';
 
 export type StatTreeNode = GroupTreeNode<StatGroup, Stat>;
 export type FlatStatNode = FlatTreeNode<StatGroup, Stat>;
 
-/** The name the Stats tab's Add Group gives a group. */
-const NEW_STAT_GROUP_NAME = 'New Group';
-
 /** A stat group as the editor's Add Group makes it, placed `order`th at the tree's root. */
-export const newStatGroup = (id: string, order: number, name = NEW_STAT_GROUP_NAME): StatGroup =>
+export const newStatGroup = (id: string, order: number, name = i18n.t(($) => $.game.statGroupTree.newGroup)): StatGroup =>
   ({ id, name, aiDescription: '', parentId: null, order });
 
 /** How many stats and stat groups sit at the tree's root: the `order` a new root item takes. */

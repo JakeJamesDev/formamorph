@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { placesOf } from '@/lib/positionEngine';
 import { firstFreeRange, ONE_DAYPART_MINUTES } from '@/lib/routineTime';
 import { PLAYER_START, type Entity, type EntityStart, type ScheduleAction, type ScheduleRow } from '@/types';
@@ -8,7 +9,12 @@ import { routineOfStart, routinesOf, withRoutineStartAdded, withRoutineStarts, w
 export type ActionKind = ScheduleAction['kind'];
 
 /** Each schedule action's name in the editor. */
-export const ACTION_LABELS: Record<ActionKind, string> = { stay: 'Stay', wander: 'Wander', patrol: 'Patrol', away: 'Away' };
+export const ACTION_LABELS: Record<ActionKind, string> = {
+  get stay() { return i18n.t(($) => $.game.routineEditing.actions.stay); },
+  get wander() { return i18n.t(($) => $.game.routineEditing.actions.wander); },
+  get patrol() { return i18n.t(($) => $.game.routineEditing.actions.patrol); },
+  get away() { return i18n.t(($) => $.game.routineEditing.actions.away); },
+};
 
 /** A schedule action at one or more places: every kind but Away. */
 export type PlacedAction = Exclude<ScheduleAction, { kind: 'away' }>;

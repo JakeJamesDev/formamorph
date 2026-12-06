@@ -102,10 +102,12 @@ function pickKnown<T extends string>(value: string | undefined, allowed: readonl
   return allowed.includes(value as T) ? (value as T) : undefined;
 }
 
+/* eslint-disable no-restricted-syntax -- VRM license field values */
 const COMMERCIAL_USES = ['personalNonProfit', 'personalProfit', 'corporation'] as const;
 const AVATAR_PERMISSIONS = ['onlyAuthor', 'explicitlyLicensedPerson', 'everyone'] as const;
 const MODIFICATIONS = ['prohibited', 'allowModification', 'allowModificationRedistribution'] as const;
 const CREDIT_NOTATIONS = ['required', 'unnecessary'] as const;
+/* eslint-enable no-restricted-syntax */
 
 const pickBoolean = (value: unknown): boolean | undefined => (typeof value === 'boolean' ? value : undefined);
 
@@ -204,6 +206,7 @@ function imageToDataUrl(index: number | undefined, { json, bin }: GlbChunks): st
   if (start + view.byteLength > bin.byteLength) return undefined;
 
   const bytes = bin.subarray(start, start + view.byteLength);
+  // eslint-disable-next-line i18next/no-literal-string -- data URL
   return `data:${image.mimeType || 'image/png'};base64,${bytesToBase64(bytes)}`;
 }
 

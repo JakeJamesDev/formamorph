@@ -5,5 +5,5 @@
  * `shouldOverrideUrlLoading` sends a host other than the app's to an `ACTION_VIEW` intent.
  */
 export function openExternal(url: string): void {
-  window.open(url, '_blank', 'noopener,noreferrer');
+  window.open(url, '_blank', 'noopener,noreferrer'); // eslint-disable-line i18next/no-literal-string -- a window target and features, not text
 }

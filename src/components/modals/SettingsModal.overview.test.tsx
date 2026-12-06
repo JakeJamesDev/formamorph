@@ -6,7 +6,6 @@ import { SettingsProvider } from '@/contexts/SettingsContext';
 import { ThemeProvider } from '@/components/theme-provider';
 import { SettingsModal } from './SettingsModal';
 import { presetStoreCodec, type PromptPresetStore } from '@/lib/promptPresets';
-import { OVERVIEW_LABEL } from '@/lib/promptGroups';
 import { resetEndpointModelCache } from '@/lib/endpointModels';
 import { resetProbeMemo } from '@/lib/probeMemo';
 import { clearCatalog, replaceCatalog } from '@/lib/worldCatalog';
@@ -54,7 +53,7 @@ describe('Settings → Prompts: preset Overview', () => {
   it('a built-in preset has no Overview entry', () => {
     seed('default');
     openPrompts();
-    expect(screen.queryByRole('button', { name: OVERVIEW_LABEL })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Overview' })).toBeNull();
   });
 
   it('a built-in preset routed to the Overview lands on a prompt instead', () => {
@@ -67,13 +66,13 @@ describe('Settings → Prompts: preset Overview', () => {
   it('a user preset lists the Overview first in the rail', () => {
     seed('mine');
     openPrompts();
-    expect(railButtons()[0].textContent).toBe(OVERVIEW_LABEL);
+    expect(railButtons()[0].textContent).toBe('Overview');
   });
 
   it('opens the fields in order and writes each through to the stored preset', () => {
     seed('mine');
     openPrompts();
-    fireEvent.click(screen.getByRole('button', { name: OVERVIEW_LABEL }));
+    fireEvent.click(screen.getByRole('button', { name: 'Overview' }));
 
     const labels = screen.getAllByText(/^(Author|Description|Tags|Models)$/).map((n) => n.textContent);
     expect(labels).toEqual(['Author', 'Description', 'Tags', 'Models']);
@@ -102,7 +101,7 @@ describe('Settings → Prompts: preset Overview', () => {
     seed('mine');
     openPrompts();
     openPromptDropdown();
-    expect(screen.getAllByRole('option')[0].textContent).toBe(OVERVIEW_LABEL);
+    expect(screen.getAllByRole('option')[0].textContent).toBe('Overview');
   });
 
   it('the mobile prompt dropdown has no Overview for a built-in preset', () => {
@@ -110,7 +109,7 @@ describe('Settings → Prompts: preset Overview', () => {
     openPrompts();
     openPromptDropdown();
     expect(screen.getAllByRole('option').length).toBeGreaterThan(0);
-    expect(screen.queryByRole('option', { name: OVERVIEW_LABEL })).toBeNull();
+    expect(screen.queryByRole('option', { name: 'Overview' })).toBeNull();
   });
 
   describe('Models suggestions from the endpoint', () => {
@@ -201,7 +200,7 @@ describe('Settings → Prompts: preset Overview', () => {
       await waitFor(() => expect(screen.getByLabelText('Tags')).toBeTruthy());
       fireEvent.click(screen.getAllByRole('button', { name: 'Narration' }).at(-1)!);
       await replaceCatalog([{ id: 'p1', kind: 'prompt', tags: ['slow burn'], models: [] }]);
-      fireEvent.click(screen.getByRole('button', { name: OVERVIEW_LABEL }));
+      fireEvent.click(screen.getByRole('button', { name: 'Overview' }));
 
       typeInto('Tags', 'slow');
       expect(await screen.findByRole('button', { name: 'slow burn' })).toBeTruthy();

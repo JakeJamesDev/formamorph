@@ -20,6 +20,7 @@ import {
 } from './statCodePaths';
 
 /** Each retired global, and its new route. */
+/* eslint-disable no-restricted-syntax -- script globals and routes, code */
 const RETIRED_GLOBALS: ReadonlyMap<string, string> = new Map([
   ['deltaHours', 'clock.deltaHours'],
   ['elapsedHours', 'clock.elapsedHours'],
@@ -29,6 +30,7 @@ const RETIRED_GLOBALS: ReadonlyMap<string, string> = new Map([
   ['startDaypart', 'clock.previous.daypart'],
   ['currentStatId', 'self.id'],
 ]);
+/* eslint-enable no-restricted-syntax */
 
 /** The reads of each retired global. A name the code declares, or whose new root it declares, is its own. */
 function globalSplices(code: string): CodeSplice[] {
@@ -117,6 +119,7 @@ function placeholderSplice(
   const parents = node.path.slice(owner ? 1 : 0, -1);
   const start = owner ? map.owners.get(owner.id) ?? null : null;
   if (walkPlaceholderPath(map, [...parents, node.name], start).node !== node) return null;
+  // eslint-disable-next-line i18next/no-literal-string -- script code
   const head = owner ? ownerPrefix(owner, memberStep(node.path[0])) : 'placeholders';
   return { ...span, insert: `${head}${parents.map(memberStep).join('')}${authored}` };
 }

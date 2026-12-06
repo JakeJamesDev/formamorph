@@ -19,7 +19,7 @@ import {
   PLACEHOLDER_ENTRY_MEMBERS, placeholderPathExpression, placeholderPathLabel, type PlaceholderPathRoot,
 } from './statCodePaths';
 import { clockReading, FLAT_HOURS_PER_TURN, type WorldCalendar } from './gameClock';
-import { SCRIPT_TIMING_LABEL } from './scripts';
+import { FIXED_SCRIPT_TIMING_NAMES } from './scripts';
 import { namedEntries, type LoreWrite } from './loreToggles';
 import type { NamedWrite } from './namedMemories';
 
@@ -3111,7 +3111,7 @@ const SHOW_HOOK = '__formamorphShow';
  *  sentence cannot wait on a dialog (Q5). */
 const OUTPUT_PLAYER = [
   `const player = ((report, stringify, isArray, media) => {`,
-  `  const refuse = (call) => () => { throw new Error('player.' + call + " can't run in ${SCRIPT_TIMING_LABEL.output}"); };`,
+  `  const refuse = (call) => () => { throw new Error('player.' + call + " can't run in ${FIXED_SCRIPT_TIMING_NAMES.output}"); };`,
   `  return Object.freeze({`,
   `    tell: refuse('tell'), toast: refuse('toast'),`,
   `    show: ${SHOW_CALL}((request) => { report(stringify(request)); }, stringify, isArray, media),`,

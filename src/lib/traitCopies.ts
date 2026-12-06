@@ -23,6 +23,7 @@ function copiesOf(records: Iterable<[holderId: string, ownerId: string | null, t
   for (const [holderId, ownerId, traitId, values] of records) {
     // A trait copy's start time is not kept: it holds while its trait does.
     (ledger[holderId] ??= []).push({
+      // eslint-disable-next-line i18next/no-literal-string -- a copy id, code
       copyId: `trait:${keyOf(holderId, { ownerId, traitId })}`, origin: { kind: 'trait', ownerId, traitId }, startedAt: 0, values: { ...values },
     });
   }

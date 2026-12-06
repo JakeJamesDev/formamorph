@@ -69,9 +69,9 @@ describe('convertStPersonaBackup', () => {
     }), ['1700000000-Aria.png']);
     expect(result.personas.filter((p) => !p.image).map((p) => p.entity.name)).toEqual(['Bram', 'Cole']);
     expect(result.skipped).toEqual([
-      { key: 'blank.png', reason: 'no name' },
-      { key: 'number.png', reason: 'no name' },
-      { key: 'orphan.png', reason: 'a description with no persona' },
+      { key: 'blank.png', reason: 'noName' },
+      { key: 'number.png', reason: 'noName' },
+      { key: 'orphan.png', reason: 'noPersona' },
     ]);
   });
 

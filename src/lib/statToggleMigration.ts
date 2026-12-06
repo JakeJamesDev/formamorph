@@ -35,12 +35,14 @@ function negated(condition: Raw): Raw {
   return rest;
 }
 
+/* eslint-disable i18next/no-literal-string -- world record field names this migration reads, code */
 /** Two gates ANDed: every pair of rows joined. Either one empty is always on. */
 function bothHold(a: Raw[], b: Raw[]): Raw[] {
   if (!a.length) return b;
   if (!b.length) return a;
   return a.flatMap((x) => b.map((y) => ({ all: [...listOf(x, 'all'), ...listOf(y, 'all')] })));
 }
+/* eslint-enable i18next/no-literal-string */
 
 const sameCondition = (a: Raw, b: Raw) => JSON.stringify(a) === JSON.stringify(b);
 const pushOnce = (list: Raw[], condition: Raw) => { if (!list.some((c) => sameCondition(c, condition))) list.push(condition); };
@@ -152,6 +154,7 @@ function linkedIds(links: Raw[], items: Raw[], groups: Raw[]): Set<unknown> {
   return out;
 }
 
+/* eslint-disable i18next/no-literal-string -- world record field names this migration reads, code */
 function blueprintsOf(world: Raw): Blueprints {
   const stats = recordsOf(world, 'stats');
   const traits = recordsOf(world, 'traits');
@@ -219,6 +222,7 @@ function settleEntity(
   if (!differs('stats', stats) && !differs('statLinks', statLinks)) return entity;
   return { ...entity, ...(Array.isArray(entity.stats) && { stats }), ...(Array.isArray(entity.statLinks) && { statLinks }) };
 }
+/* eslint-enable i18next/no-literal-string */
 
 /** One entity card or library entity: its own traits' toggles on its own stats, toggles reaching any other stat
  *  dropped, and its Links' overrides kept to their own default. Idempotent. */
@@ -253,6 +257,7 @@ function optionPulls(option: Raw, gates: Gates, global: Map<unknown, Raw>, entit
   return values.some((v, i) => v !== (option.values as unknown[])[i]) ? { ...option, values } : option;
 }
 
+/* eslint-disable i18next/no-literal-string -- world record field names this migration reads, code */
 /** Every stat toggle and `enabled` default in the world as Enabled rows. In place, as the other `migrateWorld` steps
  *  run. Not version-gated, since shipped worlds carry the old fields under the current version. */
 export function migrateStatToggles(world: Raw): void {
@@ -291,3 +296,4 @@ export function migrateStatToggles(world: Raw): void {
     world.entities = strippedEntities.map((e) => (isRecord(e) ? settleEntity(e, gates, blueprints.slots, (id) => settled.get(id)) : e));
   }
 }
+/* eslint-enable i18next/no-literal-string */

@@ -2,6 +2,7 @@ import type { RevealArrivalEvent } from './revealTestScripts';
 
 /** One SSE frame of an OpenAI-style chat-completions stream. */
 const frame = (delta: object, finishReason: string | null = null) =>
+  // eslint-disable-next-line i18next/no-literal-string -- an SSE frame, protocol text
   `data: ${JSON.stringify({ choices: [{ delta, finish_reason: finishReason }] })}\n\n`;
 
 /**
@@ -37,6 +38,7 @@ export function scriptedFetch(text: string, schedule: RevealArrivalEvent[]): typ
             return;
           }
           if (sent < text.length) controller.enqueue(encoder.encode(frame({ content: text.slice(sent) })));
+          // eslint-disable-next-line i18next/no-literal-string -- the SSE end frame and a finish reason, protocol text
           controller.enqueue(encoder.encode(`${frame({}, 'stop')}data: [DONE]\n\n`));
           signal?.removeEventListener('abort', onAbort);
           controller.close();

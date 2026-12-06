@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PublishOptionSwitch } from '@/components/menu/PublishOptionSwitch';
 import { formatSupporterDate, MAX_SUPPORTER_DAYS } from '@/lib/supporterEndDate';
-import { SCHEDULE_DAYS_RANGE, SCHEDULE_STAGES, type DaysText, type PlannedSchedule } from '@/lib/supporterScheduleEdit';
+import { scheduleDaysRange, SCHEDULE_STAGES, type DaysText, type PlannedSchedule } from '@/lib/supporterScheduleEdit';
 import { useTierName } from '@/lib/tierNames';
 import type { SupporterTier } from '@/types';
 
@@ -51,7 +51,7 @@ export function SupporterScheduleFields({ text, onTextChange, goPublic, onGoPubl
             />
             <Hint as="div" role={invalid ? 'alert' : undefined}>
               {invalid
-                ? SCHEDULE_DAYS_RANGE
+                ? scheduleDaysRange()
                 : anyDays && !blank ? `Opens ${dateOf(tier)}` : anyDays ? `Skipped. Opens ${dateOf(tier)}.` : 'Opens at publish'}
             </Hint>
           </div>

@@ -3,6 +3,7 @@
  * resolving, placing and comparing; the one async step is `mediaHash`.
  */
 import type { GalleryImage, GalleryLink, LayeredMediaEntry, LayerVariant, MediaAsset, MediaLayer, MediaEntry, MediaFileEntry, MediaList, MediaRef } from '@/types';
+import { i18n } from '@/i18n/instance';
 import { randomUUID } from '@/lib/uuid';
 import { blobHash } from '@/lib/blobHash';
 import { dataUrlMime, dataUrlToBuffer, isRemoteImage } from '@/lib/imageBytes';
@@ -71,11 +72,11 @@ export function uniqueMediaName(name: string, list: MediaList | undefined, excep
 }
 
 /** Copy that names an entry's kind. */
-export const MEDIA_KIND_WORDS: Record<MediaEntryKind, { one: string; many: string }> = {
-  image: { one: 'Image', many: 'Images' },
-  sound: { one: 'Sound', many: 'Sounds' },
-  layered: { one: 'Layered Image', many: 'Layered Images' },
-  mask: { one: 'Mask', many: 'Masks' },
+export const MEDIA_KIND_WORDS: Record<MediaEntryKind, { readonly one: string; readonly many: string }> = {
+  image: { get one() { return i18n.t(($) => $.game.mediaIndex.kinds.image.one); }, get many() { return i18n.t(($) => $.game.mediaIndex.kinds.image.many); } },
+  sound: { get one() { return i18n.t(($) => $.game.mediaIndex.kinds.sound.one); }, get many() { return i18n.t(($) => $.game.mediaIndex.kinds.sound.many); } },
+  layered: { get one() { return i18n.t(($) => $.game.mediaIndex.kinds.layered.one); }, get many() { return i18n.t(($) => $.game.mediaIndex.kinds.layered.many); } },
+  mask: { get one() { return i18n.t(($) => $.game.mediaIndex.kinds.mask.one); }, get many() { return i18n.t(($) => $.game.mediaIndex.kinds.mask.many); } },
 };
 
 /** The subject's name plus the next free number, starting at 1 (Q10). A blank subject reads as the kind. */
@@ -218,9 +219,11 @@ export function mediaToken(value: MediaValue | GalleryLink, list: MediaList | un
     hash = entry?.hash;
   } else if (value && 'data' in value) data = value.data;
   if (!data) return undefined;
+  /* eslint-disable i18next/no-literal-string -- content keys, not text */
   if (isRemoteImage(data)) return `url:${data}`;
   hash ??= hashes.get(data);
   return hash ? `media:${hash}` : `data:${data}`;
+  /* eslint-enable i18next/no-literal-string */
 }
 
 /** Every embedded value a token needs hashed: the given values and the list's entries without a hash. */

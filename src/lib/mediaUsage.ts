@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import type { MediaList, TraitRequirementRow } from '@/types';
 import { bodyLabel } from './bodies';
 import { galleryLink } from './entityImages';
@@ -16,17 +17,27 @@ export interface MediaUse {
   requires?: TraitRequirementRow[];
 }
 
-const WORLD_OWNER: MediaParent = { kind: 'world', id: 'world', name: 'World' };
+const WORLD_OWNER: MediaParent = { kind: 'world', id: 'world', get name() { return i18n.t(($) => $.game.mediaUsage.world); } };
 
-const FIELD_LABELS: Record<Exclude<MediaUseField, 'images' | 'weatherMask'>, string> = {
-  sound: 'Sound', ambientSound: 'Ambient Sound', backdrop: 'Backdrop', thumbnail: 'Cover', bgm: 'Music',
-};
+/** The field a use sits in, as copy names it. */
+function slotLabelOf(use: MediaUse): string {
+  const index = (use.index ?? 0) + 1;
+  switch (use.field) {
+    case 'images': return i18n.t(($) => $.game.mediaUsage.slot.image, { index });
+    case 'weatherMask': return i18n.t(($) => $.game.mediaUsage.slot.weatherMask, { index });
+    case 'sound': return i18n.t(($) => $.game.mediaUsage.slot.sound);
+    case 'ambientSound': return i18n.t(($) => $.game.mediaUsage.slot.ambientSound);
+    case 'backdrop': return i18n.t(($) => $.game.mediaUsage.slot.backdrop);
+    case 'thumbnail': return i18n.t(($) => $.game.mediaUsage.slot.thumbnail);
+    case 'bgm': return i18n.t(($) => $.game.mediaUsage.slot.bgm);
+  }
+}
 
 /** One use as copy names it: "Wren, Image 2", "Dock, Image 1 Weather Mask", "World, Cover". `ownerName` labels the owner's placeholders. */
 export function mediaUseLabel(use: MediaUse, ownerName: (name: string) => string = (name) => name): string {
-  const image = `Image ${(use.index ?? 0) + 1}`;
-  const slot = use.field === 'images' ? image : use.field === 'weatherMask' ? `${image} Weather Mask` : FIELD_LABELS[use.field];
-  return `${ownerName(use.owner.name) || 'Unnamed'}, ${slot}`;
+  const slot = slotLabelOf(use);
+  const owner = ownerName(use.owner.name);
+  return owner ? i18n.t(($) => $.game.mediaUsage.use, { owner, slot }) : i18n.t(($) => $.game.mediaUsage.useUnnamed, { slot });
 }
 
 /** Each Media Entry id with every entity, location, item, map, backdrop and world field that links it, in world order. A
@@ -77,7 +88,12 @@ export interface VariantUse {
 }
 
 /** A Variant use as copy names it: "Scout Rig · Face". */
-export const variantUseLabel = (use: VariantUse): string => `${use.entryName || 'Unnamed'} · ${use.layerName || 'Unnamed'}`;
+export function variantUseLabel({ entryName: entry, layerName: layer }: VariantUse): string {
+  if (entry && layer) return i18n.t(($) => $.game.mediaUsage.variantUse, { entry, layer });
+  if (entry) return i18n.t(($) => $.game.mediaUsage.variantUseLayerUnnamed, { entry });
+  if (layer) return i18n.t(($) => $.game.mediaUsage.variantUseEntryUnnamed, { layer });
+  return i18n.t(($) => $.game.mediaUsage.variantUseUnnamed);
+}
 
 /** Each image entry id with every Layer that holds it as a Variant, in list and Layer order. */
 export function variantUsage(list: MediaList | undefined): Map<string, VariantUse[]> {

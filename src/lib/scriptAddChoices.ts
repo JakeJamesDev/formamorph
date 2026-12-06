@@ -75,9 +75,11 @@ function withEntities<L extends TreeLeaf>(
   const leaves = [...top.leaves];
   const entityRows = treeChoices(world.entityGroups ?? [], [...holders.values()].map(({ entity }) => entity))
     .flatMap((row): OwnerChoice[] => {
+      /* eslint-disable i18next/no-literal-string -- owner choice ids, code */
       const parentId = row.parentId === null ? null : `entities/${row.parentId}`;
       if (row.kind === 'group') return [{ ...row, id: `entities/${row.id}`, parentId }];
       const id = `entity/${row.id}`;
+      /* eslint-enable i18next/no-literal-string */
       const own = rowsOf(holders.get(row.id)!.own, `${id}/`, id);
       leaves.push(...own.leaves);
       return [{ kind: 'group', id, name: row.name, parentId, entity: true }, ...own.choices];

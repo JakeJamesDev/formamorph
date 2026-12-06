@@ -1,6 +1,7 @@
 // What reads a trait or trait group from outside Blueprints: the requirements that name it and the stat code that
 // reads it by name. A drag into Blueprints that would leave one of them reading nothing is refused (Q81, Q82).
 
+import { i18n } from '@/i18n/instance';
 import type { Entity, Placeholder, Stat, StatGroup, Trait, TraitGroup, TraitRequirementRow } from '@/types';
 import { canBePlayer } from './owners';
 import { statCodeChains } from './statCodeRename';
@@ -48,12 +49,12 @@ export function traitReaderOutsideBlueprints(
   }
   for (const e of world.entities) {
     for (const t of e.traits ?? []) {
-      const found = !moved.has(t.id) && hit(t.requires, `${e.name}'s ${t.name}`);
+      const found = !moved.has(t.id) && hit(t.requires, i18n.t(($) => $.game.traitMoveReaders.entityTrait, { entity: e.name, trait: t.name }));
       if (found) return found;
     }
     for (const link of e.traitLinks ?? []) {
       for (const [traitId, fields] of Object.entries(link.overrides ?? {})) {
-        const found = hit(fields.requires?.value, `${e.name}'s ${worldNames.get(traitId) ?? link.originalName}`);
+        const found = hit(fields.requires?.value, i18n.t(($) => $.game.traitMoveReaders.entityTrait, { entity: e.name, trait: worldNames.get(traitId) ?? link.originalName }));
         if (found) return found;
       }
     }

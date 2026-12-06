@@ -6,6 +6,7 @@
  * is a device-local preference.
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { i18n } from '@/i18n/instance';
 
 /** Screens that host tutorials. One popover shows at a time, per screen. */
 export type TutorialScreen = 'worldEditor' | 'community' | 'mainMenu' | 'settings';
@@ -27,7 +28,7 @@ export interface TutorialEntry {
 /** The Authoring Tour offer. Every place that offers the tour shares this one seen-state. */
 export const AUTHORING_TOUR_OFFER_ID = 'authoring-tour-offer';
 /** The offer's body on a world that is not new, where Start Tour builds a new one. */
-export const AUTHORING_TOUR_FIRST_VISIT_BODY = 'Build a new world one field at a time, with an example for every step';
+export const authoringTourFirstVisitBody = (): string => i18n.t(($) => $.game.tutorials.authoringTourFirstVisitBody);
 
 /** The Authoring Tour's one-time note on Save. The tour shows it, so it has no registry entry. */
 export const AUTHORING_TOUR_SAVE_NOTE_ID = 'authoring-tour-save';
@@ -39,88 +40,90 @@ export const EDITOR_MODE_TUTORIAL_ID = 'world-editor-mode-toggle';
 export const HELP_TAB_TUTORIAL_ID = 'help-tab';
 
 /** Registry order is display order: the first unseen entry for a screen is the one that shows. */
+/* eslint-disable no-restricted-syntax -- tutorial and screen ids; each text field reads the catalog */
 export const TUTORIALS: readonly TutorialEntry[] = [
   {
     id: HELP_TAB_TUTORIAL_ID,
     screen: 'mainMenu',
-    title: 'Ask Morphie!',
-    body: 'Ask Morphie how anything works, and she can take you to the right screen. Select this tab or press F1 to chat with her. Drag the tab to move it along the edge.',
+    get title() { return i18n.t(($) => $.game.tutorials.helpTab.title); },
+    get body() { return i18n.t(($) => $.game.tutorials.helpTab.body); },
   },
   {
     id: AUTHORING_TOUR_OFFER_ID,
     screen: 'worldEditor',
-    title: 'Take the Authoring Tour?',
-    body: 'Build this world one field at a time, with an example for every step',
-    primaryLabel: 'Start Tour',
-    secondaryLabel: 'No Thanks',
+    get title() { return i18n.t(($) => $.game.tutorials.authoringTourOffer.title); },
+    get body() { return i18n.t(($) => $.game.tutorials.authoringTourOffer.body); },
+    get primaryLabel() { return i18n.t(($) => $.game.tutorials.authoringTourOffer.primaryLabel); },
+    get secondaryLabel() { return i18n.t(($) => $.game.tutorials.authoringTourOffer.secondaryLabel); },
   },
   {
     id: EDITOR_MODE_TUTORIAL_ID,
     screen: 'worldEditor',
-    title: 'Simple vs. Advanced',
+    get title() { return i18n.t(($) => $.game.tutorials.editorMode.title); },
     points: [
-      { term: 'Simple', text: 'Just the essentials' },
-      { term: 'Advanced', text: 'Every tool and field' },
+      { get term() { return i18n.t(($) => $.game.tutorials.editorMode.points.simple.term); }, get text() { return i18n.t(($) => $.game.tutorials.editorMode.points.simple.text); } },
+      { get term() { return i18n.t(($) => $.game.tutorials.editorMode.points.advanced.term); }, get text() { return i18n.t(($) => $.game.tutorials.editorMode.points.advanced.text); } },
     ],
   },
   {
     id: 'settings-mode-toggle',
     screen: 'settings',
-    title: 'Simple vs. Advanced',
+    get title() { return i18n.t(($) => $.game.tutorials.settingsMode.title); },
     points: [
-      { term: 'Simple', text: 'Just the essentials' },
-      { term: 'Advanced', text: 'Every setting' },
+      { get term() { return i18n.t(($) => $.game.tutorials.settingsMode.points.simple.term); }, get text() { return i18n.t(($) => $.game.tutorials.settingsMode.points.simple.text); } },
+      { get term() { return i18n.t(($) => $.game.tutorials.settingsMode.points.advanced.term); }, get text() { return i18n.t(($) => $.game.tutorials.settingsMode.points.advanced.text); } },
     ],
   },
   {
     id: 'community-kind-tabs',
     screen: 'community',
-    title: 'Worlds, Entities, Dictionaries, Avatars & Prompts',
+    get title() { return i18n.t(($) => $.game.tutorials.communityKindTabs.title); },
     points: [
-      { term: 'Worlds', text: 'Complete adventures to play' },
-      { term: 'Entities', text: 'People, creatures and objects to add to your worlds' },
-      { term: 'Dictionaries', text: "Sets of entries that tell the AI your world's terms" },
-      { term: 'Avatars', text: 'Player models to wear in any world' },
-      { term: 'Prompts', text: 'Prompt presets that change how the AI writes' },
+      { get term() { return i18n.t(($) => $.game.tutorials.communityKindTabs.points.worlds.term); }, get text() { return i18n.t(($) => $.game.tutorials.communityKindTabs.points.worlds.text); } },
+      { get term() { return i18n.t(($) => $.game.tutorials.communityKindTabs.points.entities.term); }, get text() { return i18n.t(($) => $.game.tutorials.communityKindTabs.points.entities.text); } },
+      { get term() { return i18n.t(($) => $.game.tutorials.communityKindTabs.points.dictionaries.term); }, get text() { return i18n.t(($) => $.game.tutorials.communityKindTabs.points.dictionaries.text); } },
+      { get term() { return i18n.t(($) => $.game.tutorials.communityKindTabs.points.avatars.term); }, get text() { return i18n.t(($) => $.game.tutorials.communityKindTabs.points.avatars.text); } },
+      { get term() { return i18n.t(($) => $.game.tutorials.communityKindTabs.points.prompts.term); }, get text() { return i18n.t(($) => $.game.tutorials.communityKindTabs.points.prompts.text); } },
     ],
   },
   {
     id: 'community-filters',
     screen: 'community',
-    title: 'Narrow the Catalog',
-    body: 'Filter by author, tag or download status, in any combination. Your filters stay until you change them.',
+    get title() { return i18n.t(($) => $.game.tutorials.communityFilters.title); },
+    get body() { return i18n.t(($) => $.game.tutorials.communityFilters.body); },
   },
   {
     id: 'community-like',
     screen: 'community',
-    title: 'Show Some Love',
-    body: 'Select the heart on anything you enjoyed. Likes help other players find it, and you can sort the catalog by them.',
+    get title() { return i18n.t(($) => $.game.tutorials.communityLike.title); },
+    get body() { return i18n.t(($) => $.game.tutorials.communityLike.body); },
   },
   {
     id: 'community-search-prefixes',
     screen: 'community',
-    title: 'Search Shortcuts',
-    body: 'Type author:, tag:, or status: in the search box to turn what follows into a filter chip.',
+    get title() { return i18n.t(($) => $.game.tutorials.communitySearchPrefixes.title); },
+    get body() { return i18n.t(($) => $.game.tutorials.communitySearchPrefixes.body); },
   },
   {
     id: 'community-hidden',
     screen: 'community',
-    title: "Hide What You're Done With",
-    body: "Hide items, tags or authors you don't want to see. Undo any of it from the same panel.",
+    get title() { return i18n.t(($) => $.game.tutorials.communityHidden.title); },
+    get body() { return i18n.t(($) => $.game.tutorials.communityHidden.body); },
   },
   {
     id: 'main-menu-sign-in',
     screen: 'mainMenu',
-    title: 'Sign In',
-    body: 'Create a free account to like and comment on Community Creations, and to publish your own',
+    get title() { return i18n.t(($) => $.game.tutorials.mainMenuSignIn.title); },
+    get body() { return i18n.t(($) => $.game.tutorials.mainMenuSignIn.body); },
   },
   {
     id: 'main-menu-feedback',
     screen: 'mainMenu',
-    title: 'Bugs & Suggestions',
-    body: 'Report a bug or send a suggestion to the developers. Replies show in your profile. Suggestions are public, so other players can read them and vote on them.',
+    get title() { return i18n.t(($) => $.game.tutorials.mainMenuFeedback.title); },
+    get body() { return i18n.t(($) => $.game.tutorials.mainMenuFeedback.body); },
   },
 ];
+/* eslint-enable no-restricted-syntax */
 
 const STORAGE_KEY = 'formamorph.tutorialsSeen';
 

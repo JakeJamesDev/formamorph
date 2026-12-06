@@ -44,7 +44,7 @@ export interface ToolFileTransfer {
 const iconButton = 'rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40';
 
 /** The prompts a Tool can be offered to, in the Prompts rail's order. */
-const OFFER_OPTIONS: MultiSelectOption[] = Object.values(PROMPT_TAB_REQUESTS)
+const offerOptions = (): MultiSelectOption[] => Object.values(PROMPT_TAB_REQUESTS)
   .map((kind) => ({ value: kind, label: REQUEST_LABELS[kind] }));
 
 /** Max Calls per Request: a blank field is the default. */
@@ -124,7 +124,7 @@ export function AvailabilityFields({ tool, onChange, offeredTo, intents = false 
         <Label id={`${id}-offered`}>{t(($) => $.game.toolsTab.offeredTo)}</Label>
         <Hint>{t(($) => $.game.toolsTab.offeredToHint)}</Hint>
         <MultiSelect
-          aria-labelledby={`${id}-offered`} options={OFFER_OPTIONS} placeholder={t(($) => $.game.toolsTab.noPrompts)} allSelectedLabel={t(($) => $.game.toolsTab.allPrompts)}
+          aria-labelledby={`${id}-offered`} options={offerOptions()} placeholder={t(($) => $.game.toolsTab.noPrompts)} allSelectedLabel={t(($) => $.game.toolsTab.allPrompts)}
           defaultValue={tool.offeredTo} onValueChange={(kinds) => onChange({ ...tool, offeredTo: kinds as AIRequestType[] })}
         />
       </div>

@@ -1,3 +1,4 @@
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { SlotOwner } from '@/lib/bodies';
 import { balanceOf, fitsBacking, isRefusal, refuse, type ItemName } from '@/lib/currency';
 import { applyPaymentStats, moneyReading, planPayment, type MoneyOwners, type PaymentStats } from '@/lib/currency/payment';
@@ -21,7 +22,7 @@ export interface ScriptMoneyState extends MoneyOwners {
 
 const refused = (reason: string) => ({ paid: false, reason });
 
-const NEW_ITEMS_REFUSAL = "this script can't spend the items it just made, but the next script can";
+const NEW_ITEMS_REFUSAL = fixedEnglish("this script can't spend the items it just made, but the next script can");
 
 const statKey = (ownerId: string | null, statId: string) => JSON.stringify([ownerId, statId]);
 
@@ -61,7 +62,7 @@ export function scriptMoney(state: ScriptMoneyState): SandboxMoney {
     const plan = planPayment(currency, payer, payee, stated.amount, reading(instances.filter((instance) => known.has(instance.id))), state.itemNames);
     if (!plan.settled) {
       const noPersona = !state.playedIds.length && (payer?.kind === 'you' || payee?.kind === 'you');
-      if (noPersona) return refused('the player has no money: no persona is in play');
+      if (noPersona) return refused(fixedEnglish('the player has no money: no persona is in play'));
       const withNew = planPayment(currency, payer, payee, stated.amount, reading(instances), state.itemNames);
       return refused(withNew.settled ? NEW_ITEMS_REFUSAL : plan.reason);
     }
@@ -104,7 +105,7 @@ export function scriptMoney(state: ScriptMoneyState): SandboxMoney {
     },
     pay: (currencyId, payer, payee, price) => {
       const currency = currencyOf(currencyId);
-      if (!currency) return refused('the world has no such Currency');
+      if (!currency) return refused(fixedEnglish('the world has no such Currency'));
       const result = settlePay(currency, payer, payee, price);
       payments.push({ currencyId, payer, payee, amount: price, ...result });
       return result;

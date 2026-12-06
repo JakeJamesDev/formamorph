@@ -9,6 +9,7 @@ import { cachedConnection, clearStore, promisifyRequest, pruneLeastRecent, trans
 import { parseServerDate } from './serverDate';
 
 const DB_NAME = 'FORMAMORPH_THUMBS_DB';
+// eslint-disable-next-line no-restricted-syntax -- an IndexedDB store name
 const STORE_NAME = 'thumbnails';
 const DB_VERSION = 1;
 const MAX_ENTRIES = 800;
@@ -31,6 +32,7 @@ export const toEpoch = (s: string | number | null | undefined): number => {
 };
 
 // One shared connection — opening a fresh DB per image (many per page) was a real cost.
+// eslint-disable-next-line i18next/no-literal-string -- an IndexedDB key path
 const openDB = cachedConnection(DB_NAME, DB_VERSION, [{ name: STORE_NAME, keyPath: 'file' }]);
 
 export const getThumb = async (file: string): Promise<ThumbRecord | null> => {

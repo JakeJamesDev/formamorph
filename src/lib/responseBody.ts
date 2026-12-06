@@ -1,5 +1,7 @@
 import { DetailedError } from './errorDetails';
 import { redactUrl } from './redactUrl';
+import { fixedEnglish } from './fixedEnglish';
+import { i18n } from '@/i18n/instance';
 
 const HTML_START =/^<(?:!doctype\s+html|html[\s>]|head[\s>]|!--)/i;
 const TITLE = /<title[^>]*>([\s\S]*?)<\/title>/i;
@@ -23,11 +25,11 @@ export function isHtmlBody(raw: string): boolean {
 
 /** A response body as Error Details text: an HTML page becomes its title and Ray ID; other text stays as sent. */
 export function describeResponseBody(raw: string): string {
-  if (!raw.trim()) return '(empty)';
+  if (!raw.trim()) return fixedEnglish('(empty)');
   if (!isHtmlBody(raw)) return raw;
   const title = decodeEntities(TITLE.exec(raw)?.[1] ?? '').replace(/\s+/g, ' ').trim();
   const ray = RAY_ID.exec(raw)?.[1];
-  return [title ? `HTML page "${title}"` : 'HTML page (no title)', ray && `(Ray ID: ${ray})`].filter(Boolean).join(' ');
+  return [title ? fixedEnglish(`HTML page "${title}"`) : fixedEnglish('HTML page (no title)'), ray && fixedEnglish(`(Ray ID: ${ray})`)].filter(Boolean).join(' ');
 }
 
 /** A response's JSON body. An HTML page throws a DetailedError that names the page, not a bare SyntaxError. */
@@ -35,13 +37,13 @@ export async function readJson(response: Response): Promise<unknown> {
   const raw = await response.text();
   if (isHtmlBody(raw)) {
     const details = [
-      ...(response.url ? [`URL: ${redactUrl(response.url)}`] : []),
-      `Status: ${[response.status, response.statusText].filter(Boolean).join(' ')}`,
+      ...(response.url ? [fixedEnglish(`URL: ${redactUrl(response.url)}`)] : []),
+      fixedEnglish(`Status: ${[response.status, response.statusText].filter(Boolean).join(' ')}`),
       '',
-      'Response:',
+      fixedEnglish('Response:'),
       describeResponseBody(raw),
     ].join('\n');
-    throw new DetailedError('The server sent back a web page instead of data. Check the address.', details, response.status);
+    throw new DetailedError(i18n.t(($) => $.game.responseBody.webPageNotData), details, response.status);
   }
   return JSON.parse(raw);
 }

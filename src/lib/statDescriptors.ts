@@ -1,10 +1,11 @@
+import { i18n } from '@/i18n/instance';
 import type { Stat, StatDescriptor } from '@/types';
 
 /** The low, medium and high bands every added stat starts with, worded for `name`. */
 export const defaultDescriptorBands = (name: string): Omit<StatDescriptor, 'id'>[] => [
-  { threshold: 30, description: `${name} is low` },
-  { threshold: 60, description: `${name} is medium` },
-  { threshold: 100, description: `${name} is high` },
+  { threshold: 30, description: i18n.t(($) => $.game.statDescriptors.low, { name }) },
+  { threshold: 60, description: i18n.t(($) => $.game.statDescriptors.medium, { name }) },
+  { threshold: 100, description: i18n.t(($) => $.game.statDescriptors.high, { name }) },
 ];
 
 /**

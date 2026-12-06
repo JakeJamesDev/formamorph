@@ -41,6 +41,7 @@ const vrmOffer = async (url: string): Promise<ModelOffer> => {
 };
 
 /** A loader for a library Avatar's offer. */
+// eslint-disable-next-line i18next/no-literal-string -- cache key
 const libraryLoader = (id: string) => () => cached(`library:${id}`, () => withLibraryModelUrl(id, vrmOffer));
 
 /** Several models as one offer: every key and channel any carries; a later model's color wins. */
@@ -53,8 +54,10 @@ const mergeOffers = (offers: ModelOffer[]): ModelOffer => ({
 /** A loader for one row model's offer. A non-VRM 3D model has no color channels. */
 function rowLoader(row: RowModel): () => Promise<ModelOffer> {
   if (row.kind === "model") {
+    // eslint-disable-next-line i18next/no-literal-string -- cache key
     return () => cached(dataKey("owner", row.model.data), async () => ({ keys: await loadModelMorphNames(row.model), channels: [], colors: {} }));
   }
+  // eslint-disable-next-line i18next/no-literal-string -- cache key
   if (row.kind === "world") return () => cached(dataKey("world", row.data), () => vrmOffer(row.data));
   return libraryLoader(row.id);
 }

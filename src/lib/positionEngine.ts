@@ -541,7 +541,7 @@ export const isKeptOffNow = (course: Course, st: UniqueState | undefined, now: n
   isStrictNow(course, st, now) || isAwayNow(course, st, now);
 
 /** The row id `awayAllDay` gives its one row. */
-export const AWAY_ROW_ID = "@away";
+export const AWAY_ROW_ID = "@away"; // eslint-disable-line no-restricted-syntax -- a row id, not text
 
 /** `routine` Away all day on every Start, its rolls kept: the entity while no Routine holds (Q24). */
 const awayAllDay = (routine: PlayedRoutine): PlayedRoutine => ({

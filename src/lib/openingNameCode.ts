@@ -35,7 +35,7 @@ const OWNER_EQUALITY = ['==', '==='];
 const textOf = (node: SyntaxNode, code: string) => code.slice(node.from, node.to);
 
 /** Whether `node` reads `opening.<member>`, through a dot, `?.` or a plain string key. */
-function isOpeningMember(node: SyntaxNode | null, code: string, member: string): boolean {
+function isOpeningMember(node: SyntaxNode | null, code: string, member: 'owner' | 'name'): boolean {
   const object = node?.name === 'MemberExpression' ? node.firstChild : null;
   if (!node || object?.name !== 'VariableName' || textOf(object, code) !== 'opening') return false;
   return memberRenameKey(node, object, code)?.name === member;
@@ -107,6 +107,7 @@ function comparisonOf(literal: SyntaxNode, code: string): SyntaxNode | null {
   const parent = literal.parent;
   if (parent?.name === 'CaseLabel') {
     const statement = parent.parent?.parent;
+    // eslint-disable-next-line i18next/no-literal-string -- a syntax node name, not text
     const subject = statement?.name === 'SwitchStatement' ? statement.getChild('ParenthesizedExpression')?.firstChild?.nextSibling : null;
     return statement && isOpeningMember(subject ?? null, code, 'name') ? statement : null;
   }

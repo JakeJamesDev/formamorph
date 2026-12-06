@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import type { Codec } from './usePersistentState';
 import type { AIRequestType, CommunityLink, Tool, ToolEnabledMap } from '@/types';
 import { parseTool, parseToolEnabledMap, toolNameProblem } from './tools/toolValidation';
@@ -114,12 +115,14 @@ export interface PromptPresetStore {
 }
 
 /** The read-only built-in presets, in dropdown order. */
-export const BUILTIN_PRESETS: { id: string; name: string; style: SectionStyle }[] = [
-  { id: 'default', name: 'Default', style: 'markdown' },
-  { id: 'simple', name: 'Simple', style: 'labels' },
-  { id: 'xml', name: 'XML', style: 'xml' },
-  { id: 'experimental', name: 'Experimental', style: 'markdown' },
+/* eslint-disable no-restricted-syntax -- preset ids and section styles, not text; each name reads the catalog */
+export const BUILTIN_PRESETS: readonly { id: string; readonly name: string; style: SectionStyle }[] = [
+  { id: 'default', get name() { return i18n.t(($) => $.game.promptPresets.builtIn.default); }, style: 'markdown' },
+  { id: 'simple', get name() { return i18n.t(($) => $.game.promptPresets.builtIn.simple); }, style: 'labels' },
+  { id: 'xml', get name() { return i18n.t(($) => $.game.promptPresets.builtIn.xml); }, style: 'xml' },
+  { id: 'experimental', get name() { return i18n.t(($) => $.game.promptPresets.builtIn.experimental); }, style: 'markdown' },
 ];
+/* eslint-enable no-restricted-syntax */
 
 const BUILTIN_IDS = new Set(BUILTIN_PRESETS.map((b) => b.id));
 
@@ -129,7 +132,7 @@ export const BUILTIN_ENABLED_TOOLS: Record<string, ToolEnabledMap> = {
 };
 
 /** The initial/default built-in id (also the sole preset id before styles existed — kept for back-compat). */
-export const DEFAULT_PRESET_ID = 'default';
+export const DEFAULT_PRESET_ID = 'default'; // eslint-disable-line no-restricted-syntax -- a preset id, not text
 
 /** The initial store: no user presets, Default built-in active. */
 export const emptyStore: PromptPresetStore = { activeId: DEFAULT_PRESET_ID, presets: [] };

@@ -5,6 +5,9 @@
  * hiding a control the server would refuse anyway is a courtesy, not a defense.
  */
 
+import { i18n } from '@/i18n/instance';
+
+/* eslint-disable no-restricted-syntax -- role ids, the server's account types */
 /** Every account type. `dev` and `mod` are peers with different names, not a rank. */
 export const ROLES = ['normal', 'mod', 'dev', 'admin'] as const;
 export type Role = (typeof ROLES)[number];
@@ -14,13 +17,14 @@ export const STAFF_ROLES: readonly Role[] = ['mod', 'dev', 'admin'];
 
 /** What an administrator may set somebody to. `admin` is made on the server and nowhere else. */
 export const ASSIGNABLE_ROLES: readonly Role[] = ['normal', 'mod', 'dev'];
+/* eslint-enable no-restricted-syntax */
 
 /** How each role reads in a badge or a dropdown. */
 export const ROLE_LABELS: Record<Role, string> = {
-  normal: 'User',
-  mod: 'Mod',
-  dev: 'Dev',
-  admin: 'Admin',
+  get normal() { return i18n.t(($) => $.shared.roles.labels.normal); },
+  get mod() { return i18n.t(($) => $.shared.roles.labels.mod); },
+  get dev() { return i18n.t(($) => $.shared.roles.labels.dev); },
+  get admin() { return i18n.t(($) => $.shared.roles.labels.admin); },
 };
 
 /** The tint each staff badge carries, so the three read apart at a glance. */

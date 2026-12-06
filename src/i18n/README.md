@@ -619,6 +619,7 @@ export function settingsTabLabel(tab: SettingsTabId): string {
 - 🗂️ When renderers get the tabs from a function such as `entityPanelTabsFor(advanced)`, that function returns the catalog names: `withTabLabels(tabs, entityPanelTabLabel)` from `src/views/tabLabels.ts`. The renderers need no edit. A renderer that reads the constant itself passes it through `withTabLabels` (`EntityEditorModal`).
 - 📇 **On an exported row object** (a registry a worker or a prompt reads), the row's `label` stays fixed English and screens read a `…RowLabel(id)` switch, pinned equal in English (`builtinRowLabel` in `builtinPlaceholders.ts`).
 - ⏳ **A prompt reader that reads a table at module load** gets its own `fixedEnglish` copy, pinned by a test; the table keeps its name with getter fields for the screens (`CLOSE_APP_TITLE` beside `CLOSE_APP_PROMPT` in `leavePrompts.ts`).
+- 🪞 **A getter table a prompt also reads** gets a `FIXED_…` twin of the same shape for the prompt reader (`FIXED_WEATHER_NAMES` beside `WEATHER_LABELS`). `src/lib/fixedLabels.test.ts` pins each pair equal in English and different in the test language.
 - 🕰️ **A formatter that both a prompt and a screen call** keeps its fixed English function for the prompt and gains a `…Label` twin per screen reader. One test pins each twin equal to its fixed form over a grid of inputs (`clockLabel` beside `formatClock`, `gameClock.labels.test.ts`).
 
 ### Text in a worker
@@ -642,6 +643,14 @@ Some text is an API value as well as screen text. A script reads a money refusal
 - 🧪 A test pins that the English log line equals the label and the fixed reason (`src/lib/inventory/fixedCopy.test.ts`).
 - 🏷️ A log line that echoes a model reply names the operation by its protocol word and the item as the reply wrote it, through one key that wraps them: `inventoryLog.label` is `{{op}} "{{item}}"`. A line that already is a whole sentence goes in as a value (`inventoryLog.pass.undone`: `… skipped {{label}}: {{line}}`).
 - ✂️ A sentence that a log line, a refusal or an error ended with a fallback word (`?? 'without a State'`) becomes two whole keys, one per case.
+
+### A code report the editor shows and the help AI reads
+
+The script editor shows code findings and Test Code run lines in the UI Language. The help AI's `test_code` tool reads the same lines, which must stay English.
+
+- 🔤 The builders take a `CodeText` (`TFunction<'game'>`) and read every line through it. The editor passes nothing and gets `uiCodeText()`; the help tool passes `englishCodeText()` (`statCodeAnalysis.ts`, `helpCodeTestRun.ts`).
+- 📁 Text the tool path reads lives under `game.codeReport`. A sentence that names the kind of script is one key per `CodeSurfaceKind`, not a spliced noun.
+- 🧪 `src/lib/codeReport.test.ts` runs the tool under the test language and expects the same bytes, one case per kind of line. A sha256 pin on `game.codeReport` fails on any English edit there: change the text on purpose, then set the new hash.
 
 ### Text a worker produces
 

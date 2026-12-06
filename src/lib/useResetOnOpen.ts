@@ -13,6 +13,6 @@ export function useResetOnOpen(open: boolean, reset: () => void): void {
     if (open) reset();
     // `reset` is intentionally not a dependency: fire only on the open transition (using the latest reset),
     // not on every render — which would re-clear the form as the user types.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fires on the open transition only
   }, [open]);
 }

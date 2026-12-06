@@ -1,4 +1,5 @@
 import { OPENING_SCENE_CUE } from '@/components/game/GamePrompts';
+import { i18n } from '@/i18n/instance';
 import { daypartAt, daypartStartHour } from '@/lib/gameClock';
 import { authoredStartWeather, fallbackWeather, type ResolvedStart } from '@/lib/weather';
 import { idsAt, idsAtAny, startPlacesOf, type PlacesOf } from '@/lib/entityPlaces';
@@ -431,6 +432,7 @@ export function remintOpeningIds(owner: OpeningOwner): { carried: OpeningOwner; 
 /** An absent map already means every weight is 1, so an empty one is stored as absent. */
 const weightsOrAbsent = (weights: Record<string, number>) => (Object.keys(weights).length ? weights : undefined);
 
+// eslint-disable-next-line no-restricted-syntax -- a find-bar key prefix
 const FIELD_KEY_PREFIX = 'openings:';
 
 /** The find bar's target key for one row. */
@@ -460,8 +462,14 @@ export const openingName = (opening: Pick<Opening, 'name'>): string | null => op
 
 /** A row's label in the editor: its name, else "Owner · Opening N", N being its place in the owner's list from 1.
  *  `ownerName` is the entity's or location's name, "World" for the world's own. Code never sees the fallback. */
-export const openingLabel = (opening: Pick<Opening, 'name'>, ownerName: string, index: number): string =>
-  openingName(opening) ?? `${ownerName.trim() || 'Unnamed'} · Opening ${index + 1}`;
+export const openingLabel = (opening: Pick<Opening, 'name'>, ownerName: string, index: number): string => {
+  const named = openingName(opening);
+  if (named) return named;
+  const owner = ownerName.trim();
+  return owner
+    ? i18n.t(($) => $.game.openings.ownerRow, { owner, number: index + 1 })
+    : i18n.t(($) => $.game.openings.unnamedOwnerRow, { number: index + 1 });
+};
 
 /** Whether another row of this owner, Self rows included, already has `name`. Case-sensitive; blank never clashes. */
 export function openingNameTaken(owner: OpeningOwner, id: string, name: string): boolean {

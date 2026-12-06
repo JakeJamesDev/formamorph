@@ -6,7 +6,7 @@ import { QuietTrashButton } from '@/components/ui/quiet-trash-button';
 import { SentenceToken } from '@/components/ui/sentence-token';
 import { fieldFrame } from '@/lib/historyField';
 import { regenUnitOf, rowAmountShown, rowShowing } from '@/lib/regenUnits';
-import { durationText } from '@/lib/timedRowMigration';
+import { durationLabel } from '@/lib/timedRowMigration';
 import { randomUUID } from '@/lib/uuid';
 import type { BodyPick, ItemEffectDuration, ItemStatFacet, ModifierRow, RegenUnit, Stat, StatModifierRow } from '@/types';
 import { AmountInput, BodySelect, DurationField, FacetSelect, PowerInput, RegenUnitSelect, StatSelect, TraitSelect, type FacetSet } from './ItemEffectsFields';
@@ -98,7 +98,7 @@ const framed = (list: string, rowId: string, field: RowField, token: ReactNode) 
 /** How long a once row lasts, as the words after its action. A plain row's Instant change stays for good; an Apply
  *  Effect row's absent duration is the Effect's own. */
 const durationWords = (duration: ItemEffectDuration | undefined, effect: boolean) => {
-  if (duration?.kind === 'time') return i18n.t(($) => $.editor.modifierSentence.forDuration, { duration: durationText(duration.hours) });
+  if (duration?.kind === 'time') return i18n.t(($) => $.editor.modifierSentence.forDuration, { duration: durationLabel(duration.hours) });
   if (!effect) return i18n.t(($) => $.editor.modifierSentence.permanently);
   if (duration?.kind === 'permanent') return i18n.t(($) => $.editor.modifierSentence.untilRemoved);
   return duration ? i18n.t(($) => $.editor.modifierSentence.forAnInstant) : i18n.t(($) => $.editor.modifierSentence.forEffectDuration);

@@ -11,7 +11,7 @@ import { idsAt, samplePlacement, type PlacesOf } from './entityPlaces';
 import { startRoutinePick } from './inPlayWorld';
 import { facetLabel } from './inventory/effects';
 import { i18n } from '@/i18n/instance';
-import { rowAmountShown, rowPerText } from './regenUnits';
+import { rowAmountShown, rowPerLabel } from './regenUnits';
 import { positionedCast } from './entityPresence';
 import { sampleStart } from './startingLocation';
 import { effectiveCopy } from './blueprints';
@@ -268,16 +268,17 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
       const unit = stats.get(row.statId)?.type === 'percentage' ? '%' : '';
       const name = statName(row.statId);
       const amount = signedAmount(rowAmountShown(row), unit);
-      const per = rowPerText(row);
+      const per = rowPerLabel(row);
       return name === undefined ? missingStatChange(row.facet, amount, per)
         : i18n.t(($) => $.game.codeWorldLookup.change, { stat: facetLabel(row.facet, name), amount, per });
     }),
   ];
   const nameOf = (entityId: string) => named.get(entityId)?.name || unnamedEntity();
+  // A clause stays English until ticket 26, so an unnamed host reads as its English “this entity”.
   const traitRecord = (trait: Trait, entityId?: string): CodeTraitRecord => ({
     trait,
     ...(entityId ? { entityId } : {}),
-    requires: (trait.requires ?? []).map((row) => row.all.map((req) => clauseText(clausesOf(req, { host: entityId ? { kind: 'entity', id: entityId, name: nameOf(entityId) } : { kind: 'world' } })))),
+    requires: (trait.requires ?? []).map((row) => row.all.map((req) => clauseText(clausesOf(req, { host: entityId ? { kind: 'entity', id: entityId, name: named.get(entityId)?.name ?? '' } : { kind: 'world' } })))),
     changes: changesOf(trait),
     // Entity owners only: global scope holds a Blueprint trait too, and is never an owner (Q8).
     owners: gateTrees(gate).flatMap((owner) => (owner.id !== null && owner.traits.some((held) => held.id === trait.id) ? [nameOf(owner.id)] : [])),

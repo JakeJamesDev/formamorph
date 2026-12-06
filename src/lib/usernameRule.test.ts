@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { USERNAME_RULE_HELP, checkUsername, usernameLinkForm, usernameProfilePath } from './usernameRule';
+import { checkUsername, usernameLinkForm, usernameProfilePath } from './usernameRule';
 import cases from './usernameRuleCases.json';
 
 describe('usernameLinkForm', () => {
@@ -20,7 +20,7 @@ describe('usernameProfilePath', () => {
 
 describe('checkUsername', () => {
   it.each(cases.map((c) => [c.name, c] as const))('%s', (_name, { typed, username }) => {
-    expect(checkUsername(typed)).toEqual(username === null ? { ok: false, error: USERNAME_RULE_HELP } : { ok: true, username });
+    expect(checkUsername(typed)).toEqual(username === null ? { ok: false, error: '3–20 letters, numbers, spaces, _ or -' } : { ok: true, username });
   });
 
   it('reports an empty or blank field as required', () => {

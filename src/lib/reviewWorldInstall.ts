@@ -8,6 +8,7 @@ import type { ReviewQueueItem } from '@/services/ReviewService';
 import { coverData } from '@/lib/mediaImages';
 
 /** Library name of a copy taken from the review queue. */
+// eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): only the staff review queue installs a copy
 export const reviewCopyName = (name: string) => `${name} (Pending Review)`;
 
 /**
@@ -31,6 +32,7 @@ export async function installReviewWorld(
 
   const id = `uploaded-${randomUUID()}`;
   world.id = id;
+  // eslint-disable-next-line i18next/no-literal-string -- staff-only text (Q9): only the staff review queue installs a copy
   const name = reviewCopyName(world.worldOverview?.name || item.name || 'World');
   await WorldStorageService.storeWorld({
     id,

@@ -1,8 +1,10 @@
 import { randomUUID } from "@/lib/uuid";
+import { i18n } from '@/i18n/instance';
 import type { Placeholder, PlaceholderPin, PlaceholderRolls, PlaceholderValue } from '@/types';
 import type { PromptSegment } from './promptTemplate';
 import {
-  BUILTIN_TOKEN_SOURCE, CHARACTER_NAME, builtinForToken, characterAsPlayer, hasBuiltin, labelBuiltins, renderBuiltins, withCharacterName,
+  BUILTIN_PLACEHOLDERS, BUILTIN_TOKEN_SOURCE, CHARACTER_NAME, builtinForToken, builtinRowLabel, characterAsPlayer, hasBuiltin, labelBuiltins,
+  renderBuiltins, withCharacterName,
   type BuiltinPlaceholder, type BuiltinRender,
 } from './builtinPlaceholders';
 import { withEffectiveCopies, type CopyLookup } from './blueprints';
@@ -72,6 +74,7 @@ const unescapeSeg = (s: string) => s.replace(/%([0-9A-F]{2})/g, (_m, hex: string
 
 /** Encode a drill path to its in-token form. An empty path encodes to `''` (no path segment in the token). */
 export function encodePlaceholderPath(path: PlaceholderSegment[]): string {
+  // eslint-disable-next-line i18next/no-literal-string -- token syntax, not text
   return path.map((s) => (s.kind === 'val' ? `v${escapeSeg(s.ref)}` : `s${escapeSeg(s.name)}`)).join(SEG_SEP);
 }
 
@@ -95,6 +98,7 @@ const tokenTail = (path?: string, label?: string) =>
 /** Encode a chip placement to its stored token string. */
 export function encodePlaceholderToken(t: PlaceholderToken): string {
   const tail = tokenTail(t.path?.length ? encodePlaceholderPath(t.path) : '', t.label && escapeSeg(t.label));
+  // eslint-disable-next-line i18next/no-literal-string -- token syntax, not text
   return `{{ph:${t.id}:${t.mode}:${t.placementId}${tail}}}`;
 }
 
@@ -609,6 +613,11 @@ export function absorbPlaceholders(
   return { toAdd, idMap, unmatched };
 }
 
+const SCREEN_ROW_RES = BUILTIN_PLACEHOLDERS.map((row) => ({ id: row.id, re: new RegExp(row.source, 'g') }));
+
+/** Each Built-in in the text as its row label on screen, for an editor preview. */
+const screenBuiltins = (text: string): string => SCREEN_ROW_RES.reduce((out, { id, re }) => out.replace(re, () => builtinRowLabel(id)), text);
+
 /**
  * Author-time preview: a `token → resolved value` map for every distinct chip in `text`, so a design-time
  * Preview pane can swap chips for values without any save/rolls. Mirrors {@link resolvePlaceholders} exactly —
@@ -634,15 +643,15 @@ export function buildPlaceholderPreview(
     // Drawn once, in the same context, so a chip the name shares with the text reads one value.
     let character: string | undefined;
     const previewBuiltin = (builtin: BuiltinPlaceholder): string => {
-      if (builtin !== CHARACTER_NAME || !ownerName) return builtin.label;
-      character ??= labelBuiltins(resolveText(ownerName, ctx)).trim();
+      if (builtin !== CHARACTER_NAME || !ownerName) return builtinRowLabel(builtin.id);
+      character ??= screenBuiltins(resolveText(ownerName, ctx)).trim();
       return character || builtin.label;
     };
     const out: Record<string, string> = {};
     for (const [chip] of text.matchAll(CHIP_RE)) {
       if (chip in out) continue;
       const builtin = builtinForToken(chip);
-      out[chip] = builtin ? previewBuiltin(builtin) : labelBuiltins(resolveText(chip, ctx));
+      out[chip] = builtin ? previewBuiltin(builtin) : screenBuiltins(resolveText(chip, ctx));
     }
     return out;
   });
@@ -782,7 +791,7 @@ export function drawPlaceholderSpans(
   const rootPick: PlaceholderPick = (values, w) => pick(values, values === ph.values && weights ? weights : w);
   // Starts at the placeholder itself: a root World chip of it would resolve to the same thing.
   return drawWithValuePins({ placeholders: list, rolls: {}, pick: rootPick }, (ctx) => phSpans(ph, ctx))
-    .map((span) => ({ ...span, text: labelBuiltins(span.text) }));
+    .map((span) => ({ ...span, text: screenBuiltins(span.text) }));
 }
 
 /**
@@ -1236,6 +1245,15 @@ function walkToPath(token: PlaceholderToken, byId: Map<string, Placeholder>): Pl
 /** What a placeholder is, in the words every surface uses for it. One value is a Variable whichever kind it
  *  declares — the two coincide there — and past that `roll` decides. */
 export type PlaceholderKindNoun = 'Variable' | 'Wildcard' | 'Object';
+
+/** A kind's name on screen, in the UI Language. */
+export function placeholderKindLabel(kind: PlaceholderKindNoun): string {
+  switch (kind) {
+    case 'Variable': return i18n.t(($) => $.game.placeholders.kindNames.variable);
+    case 'Wildcard': return i18n.t(($) => $.game.placeholders.kindNames.wildcard);
+    case 'Object': return i18n.t(($) => $.game.placeholders.kindNames.object);
+  }
+}
 
 /** What to call a placeholder, for any surface that names its kind. One word per thing, so a picker heading
  *  and a Test Bench finding never disagree about what a placeholder is. */

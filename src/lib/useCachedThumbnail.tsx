@@ -112,6 +112,7 @@ export function useThumbnailPreload(items: { file: string | null | undefined; up
 
 /** Ergonomic <img> that resolves its source through the thumbnail cache. Renders nothing
  *  until a real src is ready, so the parent's placeholder shows instead of a broken-image icon. */
+// eslint-disable-next-line no-restricted-syntax -- an aspect id
 export function CachedThumbnail({ file, url, updatedAt, alt, className, aspect = 'landscape' }: {
   file: string | null | undefined;
   url: string;

@@ -61,6 +61,7 @@ export function sandboxMediaOf({ list, overrides, entities, personaId, locations
     rulePicks(layered, list, (rows) => statesOf(input(), rows));
   const itemOf = new Map(items.map((item) => [item.id, item]));
   const entityRules = (id: string) => picks((gates, rows) => ruleStates(gates, id, rows));
+  /* eslint-disable i18next/no-literal-string -- owner keys of the script media table (`e:`, `l:`, `t:`) */
   const layerRules: NonNullable<SandboxMedia['layerRules']> = !layered.length ? {} : {
     ...Object.fromEntries(entities.map((entity) => [`e:${entity.id}`, entityRules(entity.id)])),
     ...(personaId && { 'e:': entityRules(personaId) }),
@@ -68,6 +69,7 @@ export function sandboxMediaOf({ list, overrides, entities, personaId, locations
     ...Object.fromEntries(itemInstances.flatMap((instance) =>
       (instance.item.kind === 'item' && itemOf.has(instance.item.itemId) ? [[`t:${instance.id}`, picks((gates, rows) => itemRuleStates(gates, instance, rows))]] : []))),
   };
+  /* eslint-enable i18next/no-literal-string */
   return {
     ...(layered.length ? { layered: sandboxLayered(layered), layerRules } : {}),
     entries: Object.values(list ?? {}).flatMap(({ id, name, kind }): ScriptMediaEntry[] => (kind === 'mask' ? [] : [{ id, name, kind }])),

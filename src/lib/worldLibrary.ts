@@ -18,6 +18,7 @@ import { READABLE_FORMATS, gateContent } from './contentFormat';
 export const WORLD_LIBRARY_DB = 'worldsDB';
 /** Version 3 derives every metadata row again, through the format gate. */
 export const WORLD_LIBRARY_VERSION = 3;
+// eslint-disable-next-line no-restricted-syntax -- IndexedDB store name
 export const WORLD_STORE = 'worlds';
 export const WORLD_META_STORE = 'worldMeta';
 
@@ -161,8 +162,10 @@ export function openWorldLibrary(onBlocked?: () => void): Promise<IDBDatabase> {
     let rederive = false;
     request.onupgradeneeded = (event) => {
       const db = request.result;
+      // eslint-disable-next-line i18next/no-literal-string -- IndexedDB key path
       if (!db.objectStoreNames.contains(WORLD_STORE)) db.createObjectStore(WORLD_STORE, { keyPath: 'id' });
       if (!db.objectStoreNames.contains(WORLD_META_STORE)) {
+        // eslint-disable-next-line i18next/no-literal-string -- IndexedDB key path
         db.createObjectStore(WORLD_META_STORE, { keyPath: 'id' });
         metaCreated = true;
       } else if (event.oldVersion < 3) {
@@ -181,6 +184,7 @@ export function openWorldLibrary(onBlocked?: () => void): Promise<IDBDatabase> {
       else if (rederive) rederiveAllWorldMeta(db).catch(() => {}).then(() => resolve(db));
       else resolve(db);
     };
+    // eslint-disable-next-line i18next/no-literal-string -- the JSON file worker has no catalog; ticket 25 decides
     request.onerror = () => reject(atCaller(origin, request.error, 'Could not open the world library'));
   });
 }

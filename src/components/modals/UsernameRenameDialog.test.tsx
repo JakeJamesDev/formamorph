@@ -5,7 +5,6 @@ import { PrivacyPolicyProvider } from '@/contexts/PrivacyPolicyContext';
 import { AccountDeletionProvider } from '@/contexts/AccountDeletionContext';
 import { AgeGateProvider } from '@/contexts/AgeGateContext';
 import { AGE_GATE_VERSION, acceptAgeGate } from '@/lib/ageGate';
-import { USERNAME_RULE_HELP } from '@/lib/usernameRule';
 import { cancelSignIn, requestSignIn } from '@/lib/signInStore';
 import AgeGateService from '@/services/AgeGateService';
 import PolicyService from '@/services/PolicyService';
@@ -220,7 +219,7 @@ describe('saving', () => {
     fireEvent.change(field(), { target: { value: 'ann.lee' } });
     save();
 
-    expect((await screen.findByRole('alert')).textContent).toBe(USERNAME_RULE_HELP);
+    expect((await screen.findByRole('alert')).textContent).toBe('3–20 letters, numbers, spaces, _ or -');
     expect(renameCalls()).toHaveLength(0);
   });
 

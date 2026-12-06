@@ -2,6 +2,8 @@ import { HIGHLIGHT_PALETTE } from './highlightUtils';
 import { escapeRegExp } from './utils';
 import { WALK_MOVE_CAP } from './locationGraph';
 import type { TextOrigin } from './markedText';
+import { i18n } from '@/i18n/instance';
+import { formatList } from '@/i18n/formatLocale';
 
 /** An optional alternate form a variable's chip can be switched to in Chip Options. `id: null` is the
  *  default form with no token suffix; a non-null id contributes to the token suffix (e.g. `|summary`). */
@@ -14,6 +16,9 @@ export interface PromptVariant {
   /** For a toggle axis: this stored id means the piece is on, where the axis's other stored ids mean off. */
   on?: boolean;
 }
+
+/** A Chip Options row that holds several toggle axes. */
+export type PromptVariantRow = 'statDetail' | 'onlyWith' | 'include' | 'strangers';
 
 /** One independent dimension of a variable's variants (e.g. Stats has a `content` axis and a `format`
  *  axis). Each axis renders as its own row in Chip Options. A variable with a single axis can
@@ -35,8 +40,8 @@ export interface PromptVariantAxis {
   onByDefaultWhen?: (selection: Record<string, string | null>) => boolean;
   /** For a toggle axis: stays live under Name content, which sends this piece beside each name. */
   keptInNames?: boolean;
-  /** For a toggle axis: the Chip Options row its checkbox sits in. Axes that share a row name share a row. */
-  row?: string;
+  /** For a toggle axis: the Chip Options row its checkbox sits in. Axes that share a row share a row. */
+  row?: PromptVariantRow;
   /** One line for the row, read from the first axis of the row that carries it. */
   rowHelp?: string;
   /** Help shown beside a toggle axis's checkbox. */
@@ -47,6 +52,16 @@ export interface PromptVariantAxis {
   readOnlyHelp?: string;
   /** The rendered text this axis's control lights in Chip Options, where the chip's renderer reports it. */
   lights?: TextOrigin;
+}
+
+/** The name Chip Options shows for a row of toggle axes. */
+export function variantRowLabel(row: PromptVariantRow): string {
+  switch (row) {
+    case 'statDetail': return i18n.t(($) => $.game.promptVariables.rows.statDetail);
+    case 'onlyWith': return i18n.t(($) => $.game.promptVariables.rows.onlyWith);
+    case 'include': return i18n.t(($) => $.game.promptVariables.rows.include);
+    case 'strangers': return i18n.t(($) => $.game.promptVariables.rows.strangers);
+  }
 }
 
 /** Registry of the angle-bracket variables that prompt templates can embed. The base `token`
@@ -70,58 +85,64 @@ export interface PromptVariable {
 /** Every prompt editor maps to one of these kinds (mirrors the Settings → Output → Turn Extras toggles). */
 export type PromptKind = 'narration' | 'thinking' | 'choices' | 'statupdates' | 'location' | 'narratedmove' | 'entitylocation' | 'summary' | 'milestone' | 'diary' | 'director' | 'character' | 'storyboard' | 'timepassed' | 'timeopening' | 'weather' | 'scenetags' | 'discover' | 'inventory';
 
+/** Reads one catalog text when a field is read, so the registry follows the UI Language. */
+type Text = () => string;
+
+// Text fields are getters, so a spread or copy of an entry below reads them once; build a variant with its own getters instead.
+/* eslint-disable no-restricted-syntax -- prompt token syntax, stored option ids, row ids and `lights` origins; every text field reads the catalog */
 const SUMMARY_VARIANT: PromptVariant = {
   id: 'summary',
-  label: 'Summary',
-  help: 'Sends the short AI summary, or the full description if there is none',
+  get label() { return i18n.t(($) => $.game.promptVariables.summary.label); },
+  get help() { return i18n.t(($) => $.game.promptVariables.summary.help); },
 };
 
 // Location and entity context are each ONE chip with a `scope` axis (current/sub-locations/reachable/…), a
 // shared content axis (Full/Summary), and the format axis. `scope: null` = the current location / here.
 const LOCATION_SCOPE_AXIS: PromptVariantAxis = {
   id: 'scope',
-  label: 'Scope',
+  get label() { return i18n.t(($) => $.game.promptVariables.scope); },
   options: [
-    { id: null, label: 'Current', help: 'Sends the location the player is in' },
-    { id: 'sublocations', label: 'Sub', help: "Sends the current location's direct sub-locations" },
-    { id: 'parent', label: 'Parent', help: 'Sends the containing location, or nothing at the top level' },
-    { id: 'reachable', label: 'Reachable', help: 'Sends the containing location and its neighbors' },
-    { id: 'destinations', label: 'Destinations', help: `Sends every place the story can move the player to, up to ${WALK_MOVE_CAP} steps away, with the places on the way` },
+    { id: null, get label() { return i18n.t(($) => $.game.promptVariables.locationScope.current); }, get help() { return i18n.t(($) => $.game.promptVariables.locationScope.currentHelp); } },
+    { id: 'sublocations', get label() { return i18n.t(($) => $.game.promptVariables.locationScope.sub); }, get help() { return i18n.t(($) => $.game.promptVariables.locationScope.subHelp); } },
+    { id: 'parent', get label() { return i18n.t(($) => $.game.promptVariables.locationScope.parent); }, get help() { return i18n.t(($) => $.game.promptVariables.locationScope.parentHelp); } },
+    { id: 'reachable', get label() { return i18n.t(($) => $.game.promptVariables.locationScope.reachable); }, get help() { return i18n.t(($) => $.game.promptVariables.locationScope.reachableHelp); } },
+    { id: 'destinations', get label() { return i18n.t(($) => $.game.promptVariables.locationScope.destinations); },
+      get help() { return i18n.t(($) => $.game.promptVariables.locationScope.destinationsHelp, { count: WALK_MOVE_CAP }); } },
   ],
 };
 
 const ENTITY_SCOPE_AXIS: PromptVariantAxis = {
   id: 'scope',
-  label: 'Scope',
+  get label() { return i18n.t(($) => $.game.promptVariables.scope); },
   options: [
-    { id: null, label: 'Here', help: 'Sends the entities at the current location' },
-    { id: 'sublocations', label: 'In Sub', help: 'Sends the entities in the direct sub-locations' },
-    { id: 'reachable', label: 'Reachable', help: 'Sends the entities in the containing location and its neighbors' },
-    { id: 'known', label: 'Known', help: 'Sends the summaries of entities whose Known In covers this location' },
-    { id: 'inscene', label: 'In Scene', help: 'Sends the entities from the last few turns, wherever they are' },
+    { id: null, get label() { return i18n.t(($) => $.game.promptVariables.entityScope.here); }, get help() { return i18n.t(($) => $.game.promptVariables.entityScope.hereHelp); } },
+    { id: 'sublocations', get label() { return i18n.t(($) => $.game.promptVariables.entityScope.inSub); }, get help() { return i18n.t(($) => $.game.promptVariables.entityScope.inSubHelp); } },
+    { id: 'reachable', get label() { return i18n.t(($) => $.game.promptVariables.entityScope.reachable); }, get help() { return i18n.t(($) => $.game.promptVariables.entityScope.reachableHelp); } },
+    { id: 'known', get label() { return i18n.t(($) => $.game.promptVariables.entityScope.known); }, get help() { return i18n.t(($) => $.game.promptVariables.entityScope.knownHelp); } },
+    { id: 'inscene', get label() { return i18n.t(($) => $.game.promptVariables.entityScope.inScene); }, get help() { return i18n.t(($) => $.game.promptVariables.entityScope.inSceneHelp); } },
   ],
 };
 
 const CONTENT_AXIS: PromptVariantAxis = {
   id: 'content',
-  label: 'Content',
+  get label() { return i18n.t(($) => $.game.promptVariables.content.label); },
   lights: 'content',
   options: [
-    { id: null, label: 'Full', help: 'Sends full detail for each item' },
+    { id: null, get label() { return i18n.t(($) => $.game.promptVariables.content.full); }, get help() { return i18n.t(($) => $.game.promptVariables.content.fullHelp); } },
     SUMMARY_VARIANT,
-    { id: 'name', label: 'Name', help: 'Sends only the names, comma-separated, for use inside a sentence' },
+    { id: 'name', get label() { return i18n.t(($) => $.game.promptVariables.content.name); }, get help() { return i18n.t(($) => $.game.promptVariables.content.nameHelp); } },
   ],
 };
 
 // The persona is one entity, so its content axis speaks of one person rather than of each item in a list.
 const PERSONA_CONTENT_AXIS: PromptVariantAxis = {
   id: 'content',
-  label: 'Content',
+  get label() { return i18n.t(($) => $.game.promptVariables.content.label); },
   lights: 'content',
   options: [
-    { id: null, label: 'Full', help: "Sends the persona's name, aliases, pronouns, and full description" },
-    { id: 'summary', label: 'Summary', help: 'Sends the short AI summary, or the full description if there is none' },
-    { id: 'name', label: 'Name', help: 'Sends only the name and pronouns, for use inside a sentence' },
+    { id: null, get label() { return i18n.t(($) => $.game.promptVariables.content.full); }, get help() { return i18n.t(($) => $.game.promptVariables.personaContent.fullHelp); } },
+    SUMMARY_VARIANT,
+    { id: 'name', get label() { return i18n.t(($) => $.game.promptVariables.content.name); }, get help() { return i18n.t(($) => $.game.promptVariables.personaContent.nameHelp); } },
   ],
 };
 
@@ -129,201 +150,222 @@ const PERSONA_CONTENT_AXIS: PromptVariantAxis = {
 // markdown. The labels-style preset strips this axis back to plain (see sectionStyle `stripChipFormat`).
 const FORMAT_AXIS: PromptVariantAxis = {
   id: 'format',
-  label: 'Format',
+  get label() { return i18n.t(($) => $.game.promptVariables.format.label); },
   options: [
-    { id: null, label: 'Simple', help: 'Writes plain lines, with no bullets or bold' },
-    { id: 'markdown', label: 'Markdown', help: 'Writes bullets with bold names' },
-    { id: 'xml', label: 'XML', help: 'Writes nested tags for each item' },
+    { id: null, get label() { return i18n.t(($) => $.game.promptVariables.format.simple); }, get help() { return i18n.t(($) => $.game.promptVariables.format.simpleHelp); } },
+    { id: 'markdown', get label() { return i18n.t(($) => $.game.promptVariables.format.markdown); }, get help() { return i18n.t(($) => $.game.promptVariables.format.markdownHelp); } },
+    { id: 'xml', get label() { return i18n.t(($) => $.game.promptVariables.format.xml); }, get help() { return i18n.t(($) => $.game.promptVariables.format.xmlHelp); } },
   ],
 };
 
-const STAT_DETAIL_ROW_HELP = 'Picks which parts of each stat the AI reads';
+const statDetailRowHelp: Text = () => i18n.t(($) => $.game.promptVariables.statDetail.rowHelp);
 // One wording for each piece on the Stats, Entities and Persona chips, so the three read the same everywhere.
-const STAT_RANGE_HELP = "Sends each stat's value and bounds, like \"10/100\"";
-const STAT_DESCRIPTOR_HELP = "Sends the word for the stat's current level, like \"Critical\"";
-const STAT_DESCRIPTION_HELP = 'Sends what the stat measures';
+const rangeLabel: Text = () => i18n.t(($) => $.game.promptVariables.statDetail.range);
+const rangeHelp: Text = () => i18n.t(($) => $.game.promptVariables.statDetail.rangeHelp);
+const descriptorLabel: Text = () => i18n.t(($) => $.game.promptVariables.statDetail.descriptor);
+const descriptorHelp: Text = () => i18n.t(($) => $.game.promptVariables.statDetail.descriptorHelp);
+const descriptionLabel: Text = () => i18n.t(($) => $.game.promptVariables.statDetail.description);
+const descriptionHelp: Text = () => i18n.t(($) => $.game.promptVariables.statDetail.descriptionHelp);
+
+/** A toggle axis whose label, help and row help read the catalog when read. `named` keeps the stored
+ *  option in the chip label's pick list. */
+function toggleAxis(
+  id: string, label: Text, stored: string, help: Text,
+  extra: Omit<Partial<PromptVariantAxis>, 'label' | 'help' | 'rowHelp' | 'options'> = {}, rowHelp?: Text, named = false,
+): PromptVariantAxis {
+  const axis: PromptVariantAxis = {
+    id, toggle: true, ...extra,
+    get label() { return label(); },
+    get help() { return help(); },
+    options: [
+      { id: null, get label() { return label(); } },
+      { id: stored, get label() { return label(); }, ...(named ? {} : { hideInLabel: true }) },
+    ],
+  };
+  if (rowHelp) Object.defineProperty(axis, 'rowHelp', { get: rowHelp, enumerable: true, configurable: true });
+  return axis;
+}
 
 // Stats content is three independent pieces (each a checkbox), plus the shared format axis. The stat's Name
 // is always present; with every piece off a stat sends its name only. The ids are `numbers` (Range),
 // `descriptions` (Descriptor) and `meaning` (Description).
-const STAT_VALUES_AXIS: PromptVariantAxis = {
-  id: 'numbers', label: 'Range', toggle: true, lights: 'range', row: 'Stat Detail', rowHelp: STAT_DETAIL_ROW_HELP, help: STAT_RANGE_HELP,
-  options: [{ id: null, label: 'Range' }, { id: 'numbers', label: 'Range' }],
-};
-const STAT_STATUS_AXIS: PromptVariantAxis = {
-  id: 'descriptions', label: 'Descriptor', toggle: true, lights: 'descriptor', row: 'Stat Detail', help: STAT_DESCRIPTOR_HELP,
-  options: [{ id: null, label: 'Descriptor' }, { id: 'descriptions', label: 'Descriptor' }],
-};
-const STAT_MEANING_AXIS: PromptVariantAxis = {
-  id: 'meaning', label: 'Description', toggle: true, lights: 'meaning', row: 'Stat Detail', help: STAT_DESCRIPTION_HELP,
-  options: [{ id: null, label: 'Description' }, { id: 'meaning', label: 'Description' }],
-};
+const STAT_VALUES_AXIS = toggleAxis('numbers', rangeLabel, 'numbers', rangeHelp, { lights: 'range', row: 'statDetail' }, statDetailRowHelp, true);
+const STAT_STATUS_AXIS = toggleAxis('descriptions', descriptorLabel, 'descriptions', descriptorHelp, { lights: 'descriptor', row: 'statDetail' }, undefined, true);
+const STAT_MEANING_AXIS = toggleAxis('meaning', descriptionLabel, 'meaning', descriptionHelp, { lights: 'meaning', row: 'statDetail' }, undefined, true);
 
-/** A toggle axis on the Entities and Persona chips that the chip label never names. */
-function rosterToggle(
-  id: string, label: string, stored: string, help: string, extra: Partial<PromptVariantAxis> = {},
-): PromptVariantAxis {
-  return {
-    id, label, toggle: true, help, ...extra,
-    options: [{ id: null, label }, { id: stored, label, hideInLabel: true }],
-  };
-}
+const onlyWithStatsLabel: Text = () => i18n.t(($) => $.game.promptVariables.onlyWith.stats);
+const onlyWithTraitsLabel: Text = () => i18n.t(($) => $.game.promptVariables.onlyWith.traits);
+const includeTraitsLabel: Text = () => i18n.t(($) => $.game.promptVariables.include.traits);
 
 // Only With: keep only the entities that own a picked kind. Off by default; picks read as or.
-const ONLY_WITH_STATS_AXIS = rosterToggle('withstats', 'Stats', 'withstats', 'Keeps only entities that own stats', {
-  row: 'Only With', rowHelp: 'Keeps entities that own any checked kind', lights: 'ownsStats',
-});
-const ONLY_WITH_TRAITS_AXIS = rosterToggle('withtraits', 'Traits', 'withtraits', 'Keeps only entities that own traits', {
-  row: 'Only With', lights: 'ownsTraits',
-});
-const PERSONA_ONLY_WITH_STATS_AXIS = { ...ONLY_WITH_STATS_AXIS, help: 'Sends the persona only when it owns stats',
-  rowHelp: 'Sends the persona only if it owns any checked kind' };
-const PERSONA_ONLY_WITH_TRAITS_AXIS = { ...ONLY_WITH_TRAITS_AXIS, help: 'Sends the persona only when it owns traits' };
+const ONLY_WITH_STATS_AXIS = toggleAxis('withstats', onlyWithStatsLabel, 'withstats',
+  () => i18n.t(($) => $.game.promptVariables.onlyWith.statsHelp), { row: 'onlyWith', lights: 'ownsStats' },
+  () => i18n.t(($) => $.game.promptVariables.onlyWith.rowHelp));
+const ONLY_WITH_TRAITS_AXIS = toggleAxis('withtraits', onlyWithTraitsLabel, 'withtraits',
+  () => i18n.t(($) => $.game.promptVariables.onlyWith.traitsHelp), { row: 'onlyWith', lights: 'ownsTraits' });
+const PERSONA_ONLY_WITH_STATS_AXIS = toggleAxis('withstats', onlyWithStatsLabel, 'withstats',
+  () => i18n.t(($) => $.game.promptVariables.onlyWith.personaStatsHelp), { row: 'onlyWith', lights: 'ownsStats' },
+  () => i18n.t(($) => $.game.promptVariables.onlyWith.personaRowHelp));
+const PERSONA_ONLY_WITH_TRAITS_AXIS = toggleAxis('withtraits', onlyWithTraitsLabel, 'withtraits',
+  () => i18n.t(($) => $.game.promptVariables.onlyWith.personaTraitsHelp), { row: 'onlyWith', lights: 'ownsTraits' });
 // Include Traits and the Stat Detail pieces are on by default, so each stored id is the off state.
-const INCLUDE_TRAITS_AXIS = rosterToggle('traits', 'Traits', 'notraits', "Sends each entity's owned traits", {
-  onByDefault: true, row: 'Include', rowHelp: 'Picks what each entity sends besides its name', lights: 'traits',
-});
-const PERSONA_INCLUDE_TRAITS_AXIS = { ...INCLUDE_TRAITS_AXIS, help: "Sends the persona's owned traits",
-  rowHelp: 'Picks what the persona sends besides its name' };
+const INCLUDE_TRAITS_AXIS = toggleAxis('traits', includeTraitsLabel, 'notraits',
+  () => i18n.t(($) => $.game.promptVariables.include.traitsHelp), { onByDefault: true, row: 'include', lights: 'traits' },
+  () => i18n.t(($) => $.game.promptVariables.include.rowHelp));
+const PERSONA_INCLUDE_TRAITS_AXIS = toggleAxis('traits', includeTraitsLabel, 'notraits',
+  () => i18n.t(($) => $.game.promptVariables.include.personaTraitsHelp), { onByDefault: true, row: 'include', lights: 'traits' },
+  () => i18n.t(($) => $.game.promptVariables.include.personaRowHelp));
 const ROSTER_STAT_DETAIL_AXES: PromptVariantAxis[] = [
-  rosterToggle('range', 'Range', 'norange', STAT_RANGE_HELP, { onByDefault: true, row: 'Stat Detail', rowHelp: STAT_DETAIL_ROW_HELP, lights: 'range' }),
-  rosterToggle('descriptor', 'Descriptor', 'nodescriptor', STAT_DESCRIPTOR_HELP, { onByDefault: true, row: 'Stat Detail', lights: 'descriptor' }),
-  rosterToggle('description', 'Description', 'nodescription', STAT_DESCRIPTION_HELP, { onByDefault: true, row: 'Stat Detail', lights: 'meaning' }),
+  toggleAxis('range', rangeLabel, 'norange', rangeHelp, { onByDefault: true, row: 'statDetail', lights: 'range' }, statDetailRowHelp),
+  toggleAxis('descriptor', descriptorLabel, 'nodescriptor', descriptorHelp, { onByDefault: true, row: 'statDetail', lights: 'descriptor' }),
+  toggleAxis('description', descriptionLabel, 'nodescription', descriptionHelp, { onByDefault: true, row: 'statDetail', lights: 'meaning' }),
+];
+
+const STATS_PIECE_OPTIONS: PromptVariant[] = [
+  { id: null, get label() { return i18n.t(($) => $.game.promptVariables.include.stats); } },
+  { id: 'nostats', get label() { return i18n.t(($) => $.game.promptVariables.include.noStats); } },
 ];
 
 // The Entities chip's stats piece: null is the scope's default (on for Here and In Scene), `nostats` stores off, `stats` on.
 const ENTITY_STATS_AXIS: PromptVariantAxis = {
-  id: 'stats', label: 'Stats', toggle: true, onByDefault: true, row: 'Include', lights: 'stats',
+  id: 'stats', toggle: true, onByDefault: true, row: 'include', lights: 'stats',
+  get label() { return i18n.t(($) => $.game.promptVariables.include.stats); },
   onByDefaultWhen: (selection) => selection.scope == null || selection.scope === 'inscene',
-  help: "Sends each entity's stats: range, descriptor and description",
-  options: [{ id: null, label: 'Stats' }, { id: 'nostats', label: 'No Stats' }, { id: 'stats', label: 'Stats', hideInLabel: true, on: true }],
+  get help() { return i18n.t(($) => $.game.promptVariables.include.statsHelp); },
+  options: [...STATS_PIECE_OPTIONS, { id: 'stats', get label() { return i18n.t(($) => $.game.promptVariables.include.stats); }, hideInLabel: true, on: true }],
 };
 
 // The Entities chip's movement piece: on in a bare token, `nomovement` turns it off.
-const ENTITY_MOVEMENT_AXIS = rosterToggle('movement', 'Movement', 'nomovement',
-  "Marks each entity that follows the player, waits for them, or can't leave right now", {
-    onByDefault: true, keptInNames: true, row: 'Include', lights: 'movement',
-  });
+const ENTITY_MOVEMENT_AXIS = toggleAxis('movement', () => i18n.t(($) => $.game.promptVariables.include.movement), 'nomovement',
+  () => i18n.t(($) => $.game.promptVariables.include.movementHelp), { onByDefault: true, keptInNames: true, row: 'include', lights: 'movement' });
 
 // The Entities chip's stranger piece: off in a bare token, `knownname` heads each unmet stranger with its label.
-const ENTITY_KNOWN_NAME_AXIS = rosterToggle('knownname', 'Known Name Only', 'knownname',
-  'Sends each stranger under the name the player knows', { keptInNames: true, row: 'Strangers' });
+const ENTITY_KNOWN_NAME_AXIS = toggleAxis('knownname', () => i18n.t(($) => $.game.promptVariables.strangers.knownNameOnly), 'knownname',
+  () => i18n.t(($) => $.game.promptVariables.strangers.knownNameOnlyHelp), { keptInNames: true, row: 'strangers' });
 
 // The Persona chip's stats piece: on in a bare token, `nostats` turns it off.
 const PERSONA_STATS_AXIS: PromptVariantAxis = {
-  ...ENTITY_STATS_AXIS, onByDefaultWhen: undefined, help: "Sends the persona's own stats: range, descriptor and description",
-  options: ENTITY_STATS_AXIS.options.slice(0, 2),
+  id: 'stats', toggle: true, onByDefault: true, row: 'include', lights: 'stats',
+  get label() { return i18n.t(($) => $.game.promptVariables.include.stats); },
+  get help() { return i18n.t(($) => $.game.promptVariables.include.personaStatsHelp); },
+  options: STATS_PIECE_OPTIONS,
 };
 
 // Each variable gets a fixed palette slot so its color is stable everywhere (chip + preview, every prompt).
-const WORLD: PromptVariable = { token: '<WORLD DESCRIPTION>', label: 'World', color: HIGHLIGHT_PALETTE[0], affixable: true };
-const STATS: PromptVariable = { token: '<STATS DESCRIPTION>', label: 'Stats', color: HIGHLIGHT_PALETTE[1], axes: [STAT_VALUES_AXIS, STAT_STATUS_AXIS, STAT_MEANING_AXIS, FORMAT_AXIS] };
+const WORLD: PromptVariable = { token: '<WORLD DESCRIPTION>', get label() { return i18n.t(($) => $.game.promptVariables.chips.world); }, color: HIGHLIGHT_PALETTE[0], affixable: true };
+const STATS: PromptVariable = { token: '<STATS DESCRIPTION>', get label() { return i18n.t(($) => $.game.promptVariables.chips.stats); }, color: HIGHLIGHT_PALETTE[1], axes: [STAT_VALUES_AXIS, STAT_STATUS_AXIS, STAT_MEANING_AXIS, FORMAT_AXIS] };
 // Traits have no AI summary, so the chip's Content row offers Description and Name only.
 const TRAITS_CONTENT_AXIS: PromptVariantAxis = {
   id: 'content',
-  label: 'Content',
+  get label() { return i18n.t(($) => $.game.promptVariables.content.label); },
   options: [
-    { id: null, label: 'Description', help: "Sends each trait's name and description" },
-    { id: 'name', label: 'Name', help: 'Sends only the trait names, one per line' },
+    { id: null, get label() { return i18n.t(($) => $.game.promptVariables.traitsContent.description); }, get help() { return i18n.t(($) => $.game.promptVariables.traitsContent.descriptionHelp); } },
+    { id: 'name', get label() { return i18n.t(($) => $.game.promptVariables.content.name); }, get help() { return i18n.t(($) => $.game.promptVariables.traitsContent.nameHelp); } },
   ],
 };
-const TRAITS: PromptVariable = { token: '<TRAITS DESCRIPTION>', label: 'Traits', color: HIGHLIGHT_PALETTE[2], axes: [TRAITS_CONTENT_AXIS, FORMAT_AXIS] };
-const LOCATION: PromptVariable = { token: '<LOCATION>', label: 'Location', color: HIGHLIGHT_PALETTE[3], axes: [LOCATION_SCOPE_AXIS, CONTENT_AXIS, FORMAT_AXIS], affixable: true };
+const TRAITS: PromptVariable = { token: '<TRAITS DESCRIPTION>', get label() { return i18n.t(($) => $.game.promptVariables.chips.traits); }, color: HIGHLIGHT_PALETTE[2], axes: [TRAITS_CONTENT_AXIS, FORMAT_AXIS] };
+const LOCATION: PromptVariable = { token: '<LOCATION>', get label() { return i18n.t(($) => $.game.promptVariables.chips.location); }, color: HIGHLIGHT_PALETTE[3], axes: [LOCATION_SCOPE_AXIS, CONTENT_AXIS, FORMAT_AXIS], affixable: true };
 // The entity the player plays. Affixable so a placement can carry its own heading, which then disappears
 // with the value when no persona is set.
-const PERSONA: PromptVariable = { token: '<PERSONA>', label: 'Persona', color: HIGHLIGHT_PALETTE[17], axes: [
+const PERSONA: PromptVariable = { token: '<PERSONA>', get label() { return i18n.t(($) => $.game.promptVariables.chips.persona); }, color: HIGHLIGHT_PALETTE[17], axes: [
   PERSONA_ONLY_WITH_STATS_AXIS, PERSONA_ONLY_WITH_TRAITS_AXIS, PERSONA_CONTENT_AXIS, PERSONA_INCLUDE_TRAITS_AXIS, PERSONA_STATS_AXIS,
   ...ROSTER_STAT_DETAIL_AXES, FORMAT_AXIS,
 ], affixable: true };
 // What each present owner has and what lies at the location (see lib/inventoryContext).
-const INVENTORY: PromptVariable = { token: '<INVENTORY>', label: 'Inventory', color: HIGHLIGHT_PALETTE[16], axes: [FORMAT_AXIS] };
+const INVENTORY: PromptVariable = { token: '<INVENTORY>', get label() { return i18n.t(($) => $.game.promptVariables.chips.inventory); }, color: HIGHLIGHT_PALETTE[16], axes: [FORMAT_AXIS] };
 // The told Effects the player and each In Scene entity are under (see lib/effectsContext).
-const EFFECTS: PromptVariable = { token: '<EFFECTS>', label: 'Effects', color: HIGHLIGHT_PALETTE[15], axes: [FORMAT_AXIS] };
-const NOTES: PromptVariable = { token: '<NOTES>', label: 'Notes', color: HIGHLIGHT_PALETTE[4], affixable: true };
-const LENGTH: PromptVariable = { token: '<LENGTH GUIDANCE>', label: 'Length Guidance', color: HIGHLIGHT_PALETTE[5] };
+const EFFECTS: PromptVariable = { token: '<EFFECTS>', get label() { return i18n.t(($) => $.game.promptVariables.chips.effects); }, color: HIGHLIGHT_PALETTE[15], axes: [FORMAT_AXIS] };
+const NOTES: PromptVariable = { token: '<NOTES>', get label() { return i18n.t(($) => $.game.promptVariables.chips.notes); }, color: HIGHLIGHT_PALETTE[4], affixable: true };
+const LENGTH: PromptVariable = { token: '<LENGTH GUIDANCE>', get label() { return i18n.t(($) => $.game.promptVariables.chips.lengthGuidance); }, color: HIGHLIGHT_PALETTE[5] };
 const MARKDOWN: PromptVariable = {
   token: '<MARKDOWN GUIDANCE>',
-  label: 'Markdown Guidance',
+  get label() { return i18n.t(($) => $.game.promptVariables.chips.markdownGuidance); },
   color: HIGHLIGHT_PALETTE[6],
   retiredVariants: ['definitions'],
 };
 // Director prompt only: expands to the cast-size guidance derived from the Limit Active Characters setting.
-const ACTIVE_CHARACTER: PromptVariable = { token: '<ACTIVE CHARACTER GUIDANCE>', label: 'Active Character Guidance', color: HIGHLIGHT_PALETTE[13] };
+const ACTIVE_CHARACTER: PromptVariable = { token: '<ACTIVE CHARACTER GUIDANCE>', get label() { return i18n.t(($) => $.game.promptVariables.chips.activeCharacterGuidance); }, color: HIGHLIGHT_PALETTE[13] };
 // Entities are one chip whose `scope` axis picks here / sub-locations / reachable siblings.
-const ENTITIES: PromptVariable = { token: '<ENTITIES>', label: 'Entities', color: HIGHLIGHT_PALETTE[8], axes: [
+const ENTITIES: PromptVariable = { token: '<ENTITIES>', get label() { return i18n.t(($) => $.game.promptVariables.chips.entities); }, color: HIGHLIGHT_PALETTE[8], axes: [
   ENTITY_SCOPE_AXIS, ONLY_WITH_STATS_AXIS, ONLY_WITH_TRAITS_AXIS, CONTENT_AXIS, INCLUDE_TRAITS_AXIS, ENTITY_STATS_AXIS, ENTITY_MOVEMENT_AXIS, ENTITY_KNOWN_NAME_AXIS, ...ROSTER_STAT_DETAIL_AXES, FORMAT_AXIS,
 ], affixable: true };
 // The activated-dictionary lore for the turn — supplied by GameViewer per turn (narration prompt only). The
 // `before` variant renders the early "## Background Lore" block; the default renders the late "## Foreground Lore".
 const DICTIONARY: PromptVariable = {
   token: '<DICTIONARY>',
-  label: 'Dictionary',
+  get label() { return i18n.t(($) => $.game.promptVariables.chips.dictionary); },
   color: HIGHLIGHT_PALETTE[11],
   affixable: true,
   variants: [
-    { id: null, label: 'Foreground', help: 'Sends keyword-triggered lore late in the prompt, under "## Foreground Lore"' },
-    { id: 'before', label: 'Background', help: 'Sends lore early with the world setup, under "## Background Lore"' },
+    { id: null, get label() { return i18n.t(($) => $.game.promptVariables.dictionary.foreground); }, get help() { return i18n.t(($) => $.game.promptVariables.dictionary.foregroundHelp); } },
+    { id: 'before', get label() { return i18n.t(($) => $.game.promptVariables.dictionary.background); }, get help() { return i18n.t(($) => $.game.promptVariables.dictionary.backgroundHelp); } },
   ],
 };
 // Runtime value-token for the staged character pass — the name of the character whose motivation is being written.
-const CHARACTER: PromptVariable = { token: '<CHARACTER NAME>', label: 'Character', color: HIGHLIGHT_PALETTE[7] };
+const CHARACTER: PromptVariable = { token: '<CHARACTER NAME>', get label() { return i18n.t(($) => $.game.promptVariables.chips.character); }, color: HIGHLIGHT_PALETTE[7] };
 
 // Runtime value-tokens for the aux requests' user-message templates (the player's action + the turn's
 // game text), distinct from the world/context tokens above.
-const PLAYER_ACTION: PromptVariable = { token: '<PLAYER ACTION>', label: 'Player Action', color: HIGHLIGHT_PALETTE[9] };
-const NARRATION: PromptVariable = { token: '<NARRATION>', label: 'Narration', color: HIGHLIGHT_PALETTE[10] };
+const PLAYER_ACTION: PromptVariable = { token: '<PLAYER ACTION>', get label() { return i18n.t(($) => $.game.promptVariables.chips.playerAction); }, color: HIGHLIGHT_PALETTE[9] };
+const NARRATION: PromptVariable = { token: '<NARRATION>', get label() { return i18n.t(($) => $.game.promptVariables.chips.narration); }, color: HIGHLIGHT_PALETTE[10] };
 // Image-gen tag prompt only (Settings → Endpoints → Tag Prompt): expands to per-kind guidance. Registered
 // here so the shared prompt parser/chip recognize it; it is never offered in a game prompt's toolbar.
-export const SUBJECT: PromptVariable = { token: '<SUBJECT>', label: 'Subject', color: HIGHLIGHT_PALETTE[12] };
+export const SUBJECT: PromptVariable = { token: '<SUBJECT>', get label() { return i18n.t(($) => $.game.promptVariables.chips.subject); }, color: HIGHLIGHT_PALETTE[12] };
 
 // Not `format`: the labels-style preset strips an axis with that id.
 const TIME_CLOCK_AXIS: PromptVariantAxis = {
   id: 'clock',
-  label: 'Format',
+  get label() { return i18n.t(($) => $.game.promptVariables.time.format); },
   options: [
-    { id: null, label: 'Time of Day', help: 'Sends the time of day, like "evening"' },
-    { id: 'hours', label: '24-Hour', help: 'Sends the time on a 24-hour clock, like "19:00"' },
-    { id: 'ampm', label: '12-Hour', help: 'Sends the time on a 12-hour clock, like "7:00 PM"' },
+    { id: null, get label() { return i18n.t(($) => $.game.promptVariables.time.timeOfDay); }, get help() { return i18n.t(($) => $.game.promptVariables.time.timeOfDayHelp); } },
+    { id: 'hours', get label() { return i18n.t(($) => $.game.promptVariables.time.hours24); }, get help() { return i18n.t(($) => $.game.promptVariables.time.hours24Help); } },
+    { id: 'ampm', get label() { return i18n.t(($) => $.game.promptVariables.time.hours12); }, get help() { return i18n.t(($) => $.game.promptVariables.time.hours12Help); } },
   ],
 };
 const TIME_DAY_AXIS: PromptVariantAxis = {
-  id: 'day', label: 'Include Day', toggle: true, onByDefault: true, help: 'Sends the day number before the time, like "Day 3"',
-  options: [{ id: null, label: 'Include Day' }, { id: 'noday', label: 'No Day' }],
+  id: 'day', toggle: true, onByDefault: true,
+  get label() { return i18n.t(($) => $.game.promptVariables.time.includeDay); },
+  get help() { return i18n.t(($) => $.game.promptVariables.time.includeDayHelp); },
+  options: [
+    { id: null, get label() { return i18n.t(($) => $.game.promptVariables.time.includeDay); } },
+    { id: 'noday', get label() { return i18n.t(($) => $.game.promptVariables.time.noDay); } },
+  ],
 };
 
 // The story's own clock — "Day 3, evening" — as a plain inline value. Renders the uniform placeholder while
 // Time in Memory is off, so an affixed placement simply disappears rather than needing its own switch.
 const TIME: PromptVariable = {
-  token: '<TIME>', label: 'Time', color: HIGHLIGHT_PALETTE[10], affixable: true, axes: [TIME_CLOCK_AXIS, TIME_DAY_AXIS],
+  token: '<TIME>', get label() { return i18n.t(($) => $.game.promptVariables.chips.time); }, color: HIGHLIGHT_PALETTE[10], affixable: true, axes: [TIME_CLOCK_AXIS, TIME_DAY_AXIS],
 };
 
 // The World Weather as one line, with a Sheltered note. Renders the uniform placeholder while the world
 // allows Clear alone, so its placement disappears.
-const WEATHER: PromptVariable = { token: '<WEATHER>', label: 'Weather', color: HIGHLIGHT_PALETTE[16], affixable: true };
+const WEATHER: PromptVariable = { token: '<WEATHER>', get label() { return i18n.t(($) => $.game.promptVariables.chips.weather); }, color: HIGHLIGHT_PALETTE[16], affixable: true };
 
 // Scene-image tag pass only: the characters the composer has put in frame, so the action tags describe
 // those people and no others. A value token like <NARRATION> — never a context block.
-const IN_FRAME: PromptVariable = { token: '<IN FRAME>', label: 'In Frame', color: HIGHLIGHT_PALETTE[8] };
+const IN_FRAME: PromptVariable = { token: '<IN FRAME>', get label() { return i18n.t(($) => $.game.promptVariables.chips.inFrame); }, color: HIGHLIGHT_PALETTE[8] };
 
 // Character-note pass only: two headed blocks, each rendering its own header or nothing. The later
 // material is empty on a first note, so a first note and a rewrite share one template.
-const FIRST_PASSAGE: PromptVariable = { token: '<FIRST PASSAGE>', label: 'First Passage', color: HIGHLIGHT_PALETTE[10] };
-const LATER_MATERIAL: PromptVariable = { token: '<LATER MATERIAL>', label: 'Later Material', color: HIGHLIGHT_PALETTE[12] };
+const FIRST_PASSAGE: PromptVariable = { token: '<FIRST PASSAGE>', get label() { return i18n.t(($) => $.game.promptVariables.chips.firstPassage); }, color: HIGHLIGHT_PALETTE[10] };
+const LATER_MATERIAL: PromptVariable = { token: '<LATER MATERIAL>', get label() { return i18n.t(($) => $.game.promptVariables.chips.laterMaterial); }, color: HIGHLIGHT_PALETTE[12] };
 
 // Milestone selector only: two headed, numbered digest lists. The remembered list is empty on a first run.
-const REMEMBERED_MOMENTS: PromptVariable = { token: '<REMEMBERED MOMENTS>', label: 'Remembered Moments', color: HIGHLIGHT_PALETTE[11] };
-const NEW_MOMENTS: PromptVariable = { token: '<NEW MOMENTS>', label: 'New Moments', color: HIGHLIGHT_PALETTE[15] };
+const REMEMBERED_MOMENTS: PromptVariable = { token: '<REMEMBERED MOMENTS>', get label() { return i18n.t(($) => $.game.promptVariables.chips.rememberedMoments); }, color: HIGHLIGHT_PALETTE[11] };
+const NEW_MOMENTS: PromptVariable = { token: '<NEW MOMENTS>', get label() { return i18n.t(($) => $.game.promptVariables.chips.newMoments); }, color: HIGHLIGHT_PALETTE[15] };
 
 // Entity location request only, and parsed only: the reply lists ride after the user message, and these chips
 // render nothing.
-const MOVE_OPTIONS: PromptVariable = { token: '<MOVE OPTIONS>', label: 'Move Options', color: HIGHLIGHT_PALETTE[8] };
-const MOVE_STATE: PromptVariable = { token: '<MOVE STATE>', label: 'Move State', color: HIGHLIGHT_PALETTE[7] };
+const MOVE_OPTIONS: PromptVariable = { token: '<MOVE OPTIONS>', get label() { return i18n.t(($) => $.game.promptVariables.chips.moveOptions); }, color: HIGHLIGHT_PALETTE[8] };
+const MOVE_STATE: PromptVariable = { token: '<MOVE STATE>', get label() { return i18n.t(($) => $.game.promptVariables.chips.moveState); }, color: HIGHLIGHT_PALETTE[7] };
 
 // The AI Language setting, as the directive the prompt actually carries (lib/languages `languageDirective`).
 // Placement is the author's: the default templates put it last, where recency makes a small model honor it,
 // and an author who knows their model better can move it. Renders nothing at all for English or a blank
 // value, so the chip costs those prompts neither a line nor a blank one.
-const LANGUAGE: PromptVariable = { token: '<LANGUAGE>', label: 'Language', color: HIGHLIGHT_PALETTE[14] };
+const LANGUAGE: PromptVariable = { token: '<LANGUAGE>', get label() { return i18n.t(($) => $.game.promptVariables.chips.language); }, color: HIGHLIGHT_PALETTE[14] };
+/* eslint-enable no-restricted-syntax */
 
 /** The chips the now-line message offers. All ordinary chips: the wording that used to be welded into
  *  bespoke `<SCENE …>` tokens now lives in each placement's prefix/suffix, so it can be reworded. */
@@ -511,7 +553,10 @@ function baseWithVariant(variable: PromptVariable): string {
 // `[^"]+` (not `*`): an empty affix has no canonical spelling, so `pre=""` must not parse.
 const AFFIX_BODY = '"([^"]+)"';
 // Header uses JSON string escaping; affixes retain their literal grammar.
+/* eslint-disable no-restricted-syntax -- regex source for the token grammar */
 const HEADER_BODY = '"((?:[^"\\\\\\x00-\\x1f]|\\\\(?:["\\\\/bfnrt]|u[0-9a-fA-F]{4}))*)"';
+/* eslint-enable no-restricted-syntax */
+// eslint-disable-next-line no-restricted-syntax -- regex source for the token grammar
 const TOKEN_TAIL = `(?:\\|pre=${AFFIX_BODY})?(?:\\|post=${AFFIX_BODY})?(?:\\|format=(markdown|xml))?(?:\\|header=${HEADER_BODY})?>`;
 export const TOKEN_PATTERN = `(?:${BY_BASE_LENGTH.map(baseWithVariant).join('|')})${TOKEN_TAIL}`;
 
@@ -553,10 +598,12 @@ export function splitToken(token: string): TokenParts | null {
 export function joinToken(parts: { base: string; variantId?: string | null; pre?: string; post?: string; header?: string; headerFormat?: 'markdown' | 'xml' }): string {
   const inner = parts.base.slice(0, -1);
   const variant = parts.variantId ? `|${parts.variantId}` : '';
+  /* eslint-disable i18next/no-literal-string -- prompt token syntax */
   const pre = parts.pre ? `|pre="${parts.pre}"` : '';
   const post = parts.post ? `|post="${parts.post}"` : '';
   const header = parts.header ? `|header=${JSON.stringify(parts.header)}` : '';
   const format = parts.headerFormat ? `|format=${parts.headerFormat}` : '';
+  /* eslint-enable i18next/no-literal-string */
   return `${inner}${variant}${pre}${post}${format}${header}>`;
 }
 
@@ -597,7 +644,7 @@ export function labelForToken(token: string): string {
   return variableForToken(token)?.label ?? baseToken(token).replace(/^<|>$/g, '');
 }
 
-/** The label(s) of a token's active, non-default variant selections, joined by ', ' (`<LOCATION|list>` →
+/** The label(s) of a token's active, non-default variant selections, joined as a list (`<LOCATION|list>` →
  *  `'List'`, `<STATS DESCRIPTION|descriptions.markdown>` → `'Words, Default'`), or null when all axes are
  *  at their default. */
 export function variantLabelForToken(token: string): string | null {
@@ -610,7 +657,7 @@ export function variantLabelForToken(token: string): string | null {
       const opt = chosen != null ? axis.options.find((o) => o.id === chosen) : undefined;
       return opt && !opt.hideInLabel ? [opt.label] : [];
     });
-  return labels.length ? labels.join(', ') : null;
+  return labels.length ? formatList(labels, 'unit') : null;
 }
 
 const ONLY_WITH_AXIS_IDS = new Set([ONLY_WITH_STATS_AXIS.id, ONLY_WITH_TRAITS_AXIS.id]);
@@ -624,7 +671,7 @@ export function onlyWithForToken(token: string): string | null {
   const picks = variableAxes(variable)
     .filter((axis) => ONLY_WITH_AXIS_IDS.has(axis.id) && selection[axis.id] != null)
     .map((axis) => axis.label);
-  return picks.length ? `Only With ${picks.join(' or ')}` : null;
+  return picks.length ? i18n.t(($) => $.game.promptVariables.onlyWithTip, { kinds: formatList(picks, 'disjunction') }) : null;
 }
 
 /** The affix-free key a chip is identified by — the same string Chip Values look a value up by, so

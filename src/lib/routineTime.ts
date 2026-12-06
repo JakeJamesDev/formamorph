@@ -1,14 +1,29 @@
 import { DAYPART_START_MINUTE, MINUTES_PER_DAY } from '@/lib/gameClock';
 import type { Daypart, ScheduleRange, ScheduleRow } from '@/types';
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 
 // A routine's times as the editor reads and writes them. Times are minutes from midnight; a range whose end is
 // before its start wraps past midnight, and a full day is never a timed range.
 
 /** The dayparts in the order a day runs through them, from dawn. */
+// eslint-disable-next-line no-restricted-syntax -- daypart ids
 export const CLOCK_ORDER: readonly Daypart[] = ['dawn', 'morning', 'midday', 'afternoon', 'evening', 'night'];
 
-export const DAYPART_LABELS: Record<Daypart, string> = {
-  night: 'Night', dawn: 'Dawn', morning: 'Morning', midday: 'Midday', afternoon: 'Afternoon', evening: 'Evening',
+/** Each daypart's name in fixed English, as the help AI's world index reads it (Q7). */
+export const FIXED_DAYPART_NAMES: Readonly<Record<Daypart, string>> = {
+  night: fixedEnglish('Night'), dawn: fixedEnglish('Dawn'), morning: fixedEnglish('Morning'),
+  midday: fixedEnglish('Midday'), afternoon: fixedEnglish('Afternoon'), evening: fixedEnglish('Evening'),
+};
+
+/** Each daypart's name on screen, in the UI Language. */
+export const DAYPART_LABELS: Readonly<Record<Daypart, string>> = {
+  get night() { return i18n.t(($) => $.game.dayparts.night); },
+  get dawn() { return i18n.t(($) => $.game.dayparts.dawn); },
+  get morning() { return i18n.t(($) => $.game.dayparts.morning); },
+  get midday() { return i18n.t(($) => $.game.dayparts.midday); },
+  get afternoon() { return i18n.t(($) => $.game.dayparts.afternoon); },
+  get evening() { return i18n.t(($) => $.game.dayparts.evening); },
 };
 
 /** An idle that lasts "one daypart" (Q99): a sixth of the day, since real dayparts are uneven. */
@@ -56,9 +71,9 @@ export function parseHhmm(value: string): number {
 }
 
 /** A range in words: dayparts when both ends sit on daypart edges and `asHours` is off, else clock times. */
-export function rangeText(range: ScheduleRange, asHours = false): string {
+export function rangeText(range: ScheduleRange, asHours = false, names: Readonly<Record<Daypart, string>> = DAYPART_LABELS): string {
   const a = edgeDaypart(range.start, 'start'); const b = edgeDaypart(range.end, 'end');
-  if (!asHours && a && b) return a === b ? DAYPART_LABELS[a] : `${DAYPART_LABELS[a]} – ${DAYPART_LABELS[b]}`;
+  if (!asHours && a && b) return a === b ? names[a] : `${names[a]} – ${names[b]}`;
   return `${hhmm(range.start)} – ${hhmm(range.end)}`;
 }
 
@@ -114,6 +129,7 @@ export type RangeEdge = 'start' | 'end';
 
 /** The clock minute at the strip's left edge. The strip runs Dawn to Dawn, so Night is one stretch at its right end
  *  and no daypart wraps. */
+// eslint-disable-next-line no-restricted-syntax -- a daypart id
 export const STRIP_START = daypartStart('dawn');
 
 /** A clock minute as a position on the strip, 0 at Dawn. */
@@ -257,8 +273,12 @@ export function stepRange(range: ScheduleRange, direction: -1 | 1, asHours: bool
 /** An edge's position in the row's own format: "From Morning", "Through Evening", "To 14:00". */
 export function edgeText(minute: number, edge: RangeEdge, asHours: boolean): string {
   const d = asHours ? null : edgeDaypart(minute, edge);
-  if (d) return `${edge === 'start' ? 'From' : 'Through'} ${DAYPART_LABELS[d]}`;
-  return `${edge === 'start' ? 'From' : 'To'} ${hhmm(minute)}`;
+  if (d) {
+    const daypart = DAYPART_LABELS[d];
+    return edge === 'start' ? i18n.t(($) => $.game.routineTime.fromDaypart, { daypart }) : i18n.t(($) => $.game.routineTime.throughDaypart, { daypart });
+  }
+  const time = hhmm(minute);
+  return edge === 'start' ? i18n.t(($) => $.game.routineTime.fromTime, { time }) : i18n.t(($) => $.game.routineTime.toTime, { time });
 }
 
 /** Sort key for clock order: the All-day row first, then timed rows by their start. */
@@ -276,14 +296,14 @@ export function idleParts(minutes: number): { amount: number; unit: IdleUnit } {
 export const idleMinutes = (amount: number, unit: IdleUnit): number =>
   Math.max(1, Math.round(amount)) * (unit === 'dayparts' ? ONE_DAYPART_MINUTES : unit === 'hours' ? 60 : 1);
 
-const UNIT_WORDS: Record<IdleUnit, [string, string]> = {
-  minutes: ['minute', 'minutes'], hours: ['hour', 'hours'], dayparts: ['part of the day', 'parts of the day'],
-};
-
 /** An idle in words: "1 part of the day", "2 hours", "30 minutes". */
 export function idleText(minutes: number): string {
-  const { amount, unit } = idleParts(minutes);
-  return `${amount} ${UNIT_WORDS[unit][amount === 1 ? 0 : 1]}`;
+  const { amount: count, unit } = idleParts(minutes);
+  switch (unit) {
+    case 'minutes': return i18n.t(($) => $.game.routineTime.idleMinutes, { count });
+    case 'hours': return i18n.t(($) => $.game.routineTime.idleHours, { count });
+    case 'dayparts': return i18n.t(($) => $.game.routineTime.idleDayparts, { count });
+  }
 }
 
 /** `weight` as a whole percent of `all`. */

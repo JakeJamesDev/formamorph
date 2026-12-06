@@ -7,6 +7,7 @@ export type WorldTypeDecision =
   | { hash: string; decision: 'baseline' | 'additive'; note: string }
   | { hash: string; decision: 'format'; format: number; note: string };
 
+/* eslint-disable no-restricted-syntax -- developer record of World type changes */
 export const WORLD_TYPE_DECISIONS: readonly WorldTypeDecision[] = [
   { hash: '02d491ff8ddb97b9', decision: 'baseline', note: 'The 3.9.0 shape, world format 14.' },
   { hash: 'd53573cd71791c5c', decision: 'additive', note: 'Effects: the world gains `effects` and an item gains `effectApplies`.' },
@@ -27,3 +28,4 @@ export const WORLD_TYPE_DECISIONS: readonly WorldTypeDecision[] = [
   { hash: '174e8450f9d668a9', decision: 'format', format: 15, note: 'Option rows: an Option value\'s `statChanges` becomes `modifiers`, and a Boolean Option\'s `onStatChanges` and `offStatChanges` become `onModifiers` and `offModifiers`.' },
   { hash: '917dafd28c7160a7', decision: 'additive', note: 'Regen row units: a stat row gains the optional `regenUnit`, the span the editor shows a Regen amount per. The amount stays per hour, so an older reader plays the row the same.' },
 ];
+/* eslint-enable no-restricted-syntax */

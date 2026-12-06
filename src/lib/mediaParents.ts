@@ -2,13 +2,14 @@
  * One entry per media parent kind: its image cap, how its slots are written, which rule host its rows use, where
  * Go to lands and how a step is labeled. DOM-free, so the editor and the Optimize walk read the same table.
  */
+import { i18n } from '@/i18n/instance';
 import type { Body, Dictionary, Entity, GalleryImage, GalleryLink, GameLocation, Item, MediaAsset, MediaList, MediaRef, WorldOverview } from '@/types';
 import { withBackdropImage, withOutline } from './bodyLayout';
 import { galleryLinks } from './entityImages';
 import { addedEntries, editGallery, galleryView, locationLinks } from './mediaGallery';
 import { isMediaRef, mediaNameFromFile } from './mediaList';
-import { BODY_SUBJECT, COVER_SUBJECT, MAP_SUBJECT, linkSingle, storedCover } from './mediaImages';
-import { MUSIC_SUBJECT, placeSound, storedMusic } from './mediaSounds';
+import { bodySubject, coverSubject, mapSubject, linkSingle, storedCover } from './mediaImages';
+import { musicSubject, placeSound, storedMusic } from './mediaSounds';
 import { mapGalleryStepLabel, mapImages, withMapImages } from './mapBackground';
 import { IMAGE_CAPS, type ImageCap } from './imageSlots';
 import type { MediaItem, MediaParent, MediaParentKind } from './mediaIndex';
@@ -117,14 +118,14 @@ const ITEM_GALLERY: GalleryWriter = {
 const MAP_GALLERY: GalleryWriter = {
   write: (editor, _parent, edit) => {
     const links = galleryLinks({ images: editor.read.overview()?.mapBackground?.images });
-    editLinked(editor, links, MAP_SUBJECT, edit, (next) => editor.overview((o) => ({ mapBackground: withMapImages(o.mapBackground, next) })));
+    editLinked(editor, links, mapSubject(), edit, (next) => editor.overview((o) => ({ mapBackground: withMapImages(o.mapBackground, next) })));
   },
 };
 
 /** Sets or clears a Body's Custom Image, placing a file into the list. `aspect` is the file's, read by a replace. */
 export function writeBackdrop(editor: MediaEditor, parent: Pick<MediaParent, 'id' | 'name'>, next: MediaWrite, aspect?: number): void {
   const name = editor.read.body(parent.id)?.name;
-  const placed = next ? placeSingle(editor, next, name ? editor.read.subject(name) : BODY_SUBJECT) : undefined;
+  const placed = next ? placeSingle(editor, next, name ? editor.read.subject(name) : bodySubject()) : undefined;
   editor.body(parent.id, (b) => (placed ? withBackdropImage(b, placed.link, aspect) : withOutline(b, 'humanoid')));
   if (placed && Object.keys(placed.added).length) editor.addMedia(placed.added);
 }
@@ -153,7 +154,7 @@ function storedSound(editor: MediaEditor, next: SoundSlotWrite, subject: string)
 /** Writes a sound field (entity sound, ambience, world music), placing a file into the list. */
 export function writeSoundSlot(editor: MediaEditor, { parent, key }: Pick<MediaItem, 'parent' | 'key'>, next: SoundSlotWrite): void {
   if (parent.kind === 'world' && key === 'bgm') {
-    const value = storedSound(editor, next, MUSIC_SUBJECT);
+    const value = storedSound(editor, next, musicSubject());
     editor.overview(() => ({ bgm: storedMusic(value) }));
   } else if (parent.kind === 'entity' && key === 'sound') {
     const value = storedSound(editor, next, editor.read.subject(editor.read.entity(parent.id)?.name ?? parent.name));
@@ -164,15 +165,15 @@ export function writeSoundSlot(editor: MediaEditor, { parent, key }: Pick<MediaI
   }
 }
 
-const MEDIA_PARENTS: Record<MediaParentKind, MediaParentSpec> = {
+const parentSpecs: Record<MediaParentKind, MediaParentSpec> = {
   world: {
     cap: IMAGE_CAPS.thumbnail,
     stacks: false,
     goTo: { to: 'overview' },
-    goToLabel: 'Go to Overview',
+    get goToLabel() { return i18n.t(($) => $.game.mediaParents.goToOverview); },
     write: (editor, item, next) => {
       if (item.key === 'thumbnail') {
-        const placed = next ? placeSingle(editor, next, COVER_SUBJECT) : undefined;
+        const placed = next ? placeSingle(editor, next, coverSubject()) : undefined;
         editor.overview(() => ({ thumbnail: storedCover(placed?.link ?? null) }));
         if (placed && Object.keys(placed.added).length) editor.addMedia(placed.added);
       }
@@ -184,7 +185,7 @@ const MEDIA_PARENTS: Record<MediaParentKind, MediaParentSpec> = {
     stacks: true,
     ruleHost: 'location',
     goTo: { to: 'canvas' },
-    goToLabel: 'Go to Locations',
+    get goToLabel() { return i18n.t(($) => $.game.mediaParents.goToLocations); },
     gallery: MAP_GALLERY,
     write: (editor, item, next) => writeGallerySlot(MAP_GALLERY, editor, item, next),
     // The canvas card labels its gallery writes the same way.
@@ -230,7 +231,7 @@ const MEDIA_PARENTS: Record<MediaParentKind, MediaParentSpec> = {
     cap: IMAGE_CAPS.entity,
     stacks: false,
     goTo: { to: 'equipment' },
-    goToLabel: 'Go to Equipment Settings',
+    get goToLabel() { return i18n.t(($) => $.game.mediaParents.goToEquipment); },
     // A removed file leaves the Humanoid outline (Q72).
     write: (editor, { parent, key }, next) => {
       if (key !== 'backdrop') return;
@@ -246,8 +247,8 @@ const MEDIA_PARENTS: Record<MediaParentKind, MediaParentSpec> = {
   },
 };
 
-export const mediaParentSpec = (kind: MediaParentKind): MediaParentSpec => MEDIA_PARENTS[kind];
+export const mediaParentSpec = (kind: MediaParentKind): MediaParentSpec => parentSpecs[kind];
 
 /** Writes one slot through its parent's entry. */
 export const writeMediaSlot = (editor: MediaEditor, item: Pick<MediaItem, 'parent' | 'key' | 'galleryIndex'>, next: MediaWrite): void =>
-  MEDIA_PARENTS[item.parent.kind].write(editor, item, next);
+  parentSpecs[item.parent.kind].write(editor, item, next);

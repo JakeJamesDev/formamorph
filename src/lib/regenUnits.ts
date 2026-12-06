@@ -1,17 +1,29 @@
+import { i18n } from '@/i18n/instance';
 import type { RegenUnit, Stat, StatModifierRow } from '@/types';
+import { fixedEnglish } from './fixedEnglish';
 import { TURN_TIME_UNITS, TURN_TIME_UNIT_HOURS } from './gameClock';
 
 export const REGEN_UNITS: readonly RegenUnit[] = TURN_TIME_UNITS;
 
-export const REGEN_UNIT_LABELS: Record<RegenUnit, string> = {
-  minutes: 'Minute',
-  hours: 'Hour',
-  days: 'Day',
-  weeks: 'Week',
+export const REGEN_UNIT_LABELS: Readonly<Record<RegenUnit, string>> = {
+  get minutes() { return i18n.t(($) => $.game.regenUnits.labels.minutes); },
+  get hours() { return i18n.t(($) => $.game.regenUnits.labels.hours); },
+  get days() { return i18n.t(($) => $.game.regenUnits.labels.days); },
+  get weeks() { return i18n.t(($) => $.game.regenUnits.labels.weeks); },
 };
 
 /** The span a readout names after a Regen amount, as in "-2 / h". */
-export const REGEN_UNIT_SHORT: Record<RegenUnit, string> = { minutes: 'min', hours: 'h', days: 'day', weeks: 'wk' };
+export const REGEN_UNIT_SHORT: Readonly<Record<RegenUnit, string>> = {
+  get minutes() { return i18n.t(($) => $.game.regenUnits.short.minutes); },
+  get hours() { return i18n.t(($) => $.game.regenUnits.short.hours); },
+  get days() { return i18n.t(($) => $.game.regenUnits.short.days); },
+  get weeks() { return i18n.t(($) => $.game.regenUnits.short.weeks); },
+};
+
+/** Each unit's word in {@link rowPerText}, which the help search's world index also reads. */
+const FIXED_REGEN_UNIT_WORDS: Readonly<Record<RegenUnit, string>> = {
+  minutes: fixedEnglish('minute'), hours: fixedEnglish('hour'), days: fixedEnglish('day'), weeks: fixedEnglish('week'),
+};
 
 export const regenUnitOf = (stat: Pick<Stat, 'regenUnit'>): RegenUnit =>
   stat.regenUnit && stat.regenUnit in TURN_TIME_UNIT_HOURS ? stat.regenUnit : 'hours';
@@ -41,7 +53,18 @@ type AmountRow = Pick<StatModifierRow, 'facet' | 'amount' | 'regenUnit'>;
 export const rowAmountShown = (row: AmountRow): number => (row.facet === 'regen' ? regenPer(row.amount, regenUnitOf(row)) : row.amount);
 
 /** The span after a Regen row's shown amount, such as " per minute"; empty on any other row. */
-export const rowPerText = (row: AmountRow): string => (row.facet === 'regen' ? ` per ${REGEN_UNIT_LABELS[regenUnitOf(row)].toLowerCase()}` : '');
+export const rowPerText = (row: AmountRow): string => (row.facet === 'regen' ? fixedEnglish(` per ${FIXED_REGEN_UNIT_WORDS[regenUnitOf(row)]}`) : '');
+
+/** {@link rowPerText} in the UI Language, for a card on screen. */
+export function rowPerLabel(row: AmountRow): string {
+  if (row.facet !== 'regen') return '';
+  switch (regenUnitOf(row)) {
+    case 'minutes': return i18n.t(($) => $.game.regenUnits.per.minutes);
+    case 'hours': return i18n.t(($) => $.game.regenUnits.per.hours);
+    case 'days': return i18n.t(($) => $.game.regenUnits.per.days);
+    case 'weeks': return i18n.t(($) => $.game.regenUnits.per.weeks);
+  }
+}
 
 /** `row` showing `shown` on `facet`, a Regen row per `unit`. Only a Regen row off hours stores a unit. */
 export function rowShowing<R extends AmountRow>(row: R, shown: number, facet: StatModifierRow['facet'] = row.facet, unit: RegenUnit = regenUnitOf(row)): R {

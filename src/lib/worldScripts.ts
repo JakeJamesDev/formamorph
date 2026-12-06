@@ -83,6 +83,7 @@ export const timingsOfHome = (home: ScriptHomeRef): readonly ScriptTiming[] =>
 /** One key per stored script list. */
 export const homeKey = (home: ScriptListHome): string => {
   switch (home.kind) {
+    /* eslint-disable i18next/no-literal-string -- script list keys */
     case 'world': return 'world';
     case 'stat': return `stat/${home.statId}`;
     case 'entity': return `entity/${home.entityId}/${home.statId}`;
@@ -93,6 +94,7 @@ export const homeKey = (home: ScriptListHome): string => {
     case 'item': return `item/${home.itemId}`;
     case 'effect': return `effect/${home.effectId}`;
     case 'tool': return `tool/${home.toolId}`;
+  /* eslint-enable i18next/no-literal-string */
   }
 };
 
@@ -117,6 +119,7 @@ export type ListedScript = { key: string; section: ScriptSection } & (
 export function worldScriptList(
   world: ScriptTreeWorld, pick: ScriptPick = filledScripts, owners: CodeOwners = statCodeOwners(world),
 ): ListedScript[] {
+  // eslint-disable-next-line i18next/no-literal-string -- editor section ids
   const onEntity = (box: StatCodeBox | TraitCodeBox, own: ScriptSection) => (box.entity ? 'entities' : own);
   return [
     ...worldScriptBoxes({ worldScripts: world.scripts }, pick).map((box): ListedScript => ({
@@ -258,6 +261,7 @@ export function itemScriptsByTiming(entries: readonly ScriptEntry[]): Record<Ite
 
 /** What holds a script, as the Owners view groups it, in the editor's tab order. */
 export type ScriptOwnerKind = 'world' | 'stat' | 'trait' | 'entity' | 'blueprint' | 'item' | 'effect' | 'tool';
+// eslint-disable-next-line no-restricted-syntax -- owner kind ids
 export const SCRIPT_OWNER_KINDS: readonly ScriptOwnerKind[] = ['world', 'stat', 'trait', 'entity', 'blueprint', 'item', 'effect', 'tool'];
 
 /** One owner's scripts: a stat, a trait, an entity, a Blueprint, an item, an Effect, a Tool, or the world. */
@@ -278,7 +282,9 @@ export interface ScriptOwnerGroup {
 /** The Blueprint a Blueprint stat or trait belongs to: its own group, or itself directly under Blueprints. */
 function blueprintOf(world: ScriptTreeWorld, box: StatCodeBox | TraitCodeBox): { id: string; name: string } {
   const [record, groups, prefix] = 'trait' in box
+    // eslint-disable-next-line i18next/no-literal-string -- owner key prefix
     ? [box.trait, world.traitGroups, 'trait'] as const
+    // eslint-disable-next-line i18next/no-literal-string -- owner key prefix
     : [box.stat, world.statGroups, 'stat'] as const;
   const group = groups.find((g) => g.id === record.groupId);
   return group && group.id !== blueprintsGroup(groups)?.id

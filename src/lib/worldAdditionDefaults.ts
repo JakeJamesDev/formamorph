@@ -13,6 +13,7 @@ interface StoredDefaults {
   dictionaries: { key: string; enabled: boolean }[];
 }
 
+// eslint-disable-next-line i18next/no-literal-string -- storage key
 const storageKey = (worldId: string) => `FORMAMORPH_worldAdditions:${worldId}`;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>

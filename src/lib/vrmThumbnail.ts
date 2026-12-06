@@ -85,6 +85,7 @@ export function frameModel(head: THREE.Vector3 | null, bounds: THREE.Box3, eye: 
 const stubMetaPlugin = (parser: GLTFParser, metaVersion: '0' | '1' | null): VRMMetaLoaderPlugin =>
   ({
     parser,
+    // eslint-disable-next-line i18next/no-literal-string -- loader plugin name
     name: 'VRMMetaLoaderPlugin',
     afterRoot: async (gltf: GLTF) => {
       if (metaVersion) gltf.userData.vrmMeta = { metaVersion };

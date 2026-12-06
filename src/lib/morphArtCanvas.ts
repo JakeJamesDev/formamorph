@@ -146,6 +146,7 @@ export function drawMorphCard(art: MorphArt, font: string, palette: MorphPalette
   return canvas;
 }
 
+// eslint-disable-next-line i18next/no-literal-string -- a canvas font spec, not text
 const fontSpec = (font: string) => `${MORPH_LETTER.fontWeight} ${MORPH_LETTER.fontSize}px ${font}`;
 
 /** The app font stack, as the Font setting last set it. */

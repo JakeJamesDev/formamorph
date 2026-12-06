@@ -1,5 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { toast } from 'react-toastify';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { toastError } from '@/lib/linkToast';
 import { Trophy } from 'lucide-react';
 import {
@@ -43,6 +45,7 @@ interface ContestWithdrawal {
  *                      surface needs to re-read
  */
 export function useContestWithdrawal(onWithdrawn?: (listingId: string) => void): ContestWithdrawal {
+  const { t } = useTranslation('shared');
   const [pending, setPending] = useState<WithdrawTarget | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -53,14 +56,14 @@ export function useContestWithdrawal(onWithdrawn?: (listingId: string) => void):
     setBusy(true);
     try {
       await WorldStorageService.withdrawFromContest(pending.id);
-      toast.success(`${pending.name} is out of the contest.`);
+      toast.success(i18n.t(($) => $.shared.useContestWithdrawal.withdrawn, { name: pending.name }));
       onWithdrawn?.(pending.id);
     } catch (error) {
       // A placed entry is a refusal, not a failure, so it stays a plain toast.
       if ((error as { code?: string }).code === CONTEST_PLACED) {
-        toast.error('A world that placed cannot be withdrawn. Delete the listing if you want it gone.');
+        toast.error(i18n.t(($) => $.shared.useContestWithdrawal.placedRefusal));
       } else {
-        toastError(error, 'Failed to withdraw the entry');
+        toastError(error, i18n.t(($) => $.shared.useContestWithdrawal.failed));
       }
     } finally {
       setBusy(false);
@@ -77,17 +80,16 @@ export function useContestWithdrawal(onWithdrawn?: (listingId: string) => void):
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2">
             <Trophy className="h-5 w-5 text-gold" aria-hidden />
-            Withdraw “{shown?.name}”?
+            {t(($) => $.shared.useContestWithdrawal.title, { name: shown?.name })}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            It stays published with its likes and comments, but it&apos;s no longer an entry. To enter it
-            again, publish it again before the contest closes.
+            {t(($) => $.shared.useContestWithdrawal.description)}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={busy}>Keep It Entered</AlertDialogCancel>
+          <AlertDialogCancel disabled={busy}>{t(($) => $.shared.useContestWithdrawal.keepEntered)}</AlertDialogCancel>
           <AlertDialogAction disabled={busy} onClick={(e) => { e.preventDefault(); void confirm(); }}>
-            Withdraw It
+            {t(($) => $.shared.useContestWithdrawal.withdraw)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -4,6 +4,7 @@
  */
 
 // An inline destination: `(url)`, `(<url>)` or `(url "title")`, with one level of balanced parentheses.
+// eslint-disable-next-line no-restricted-syntax -- a regex pattern
 const DESTINATION = String.raw`\(\s*(?:<[^>\n]*>|[^()\s]*(?:\([^()\s]*\)[^()\s]*)*)(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\s*\)`;
 // Link text may hold one level of brackets, so a link around an image reads.
 const LABEL = String.raw`((?:[^[\]]|\[[^\]]*\])*)`;

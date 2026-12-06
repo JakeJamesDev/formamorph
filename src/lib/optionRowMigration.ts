@@ -26,6 +26,7 @@ function migrateOption(option: unknown): unknown {
   const on = migrateList(option, 'onStatChanges', 'onModifiers', `${option.id}:${BOOLEAN_ON}`);
   const out = migrateList(on, 'offStatChanges', 'offModifiers', `${option.id}:${BOOLEAN_OFF}`);
   if (!Array.isArray(out.values)) return out;
+  // eslint-disable-next-line i18next/no-literal-string -- stored field names and an id, not text
   return { ...out, values: out.values.map((value) => (isRecord(value) ? migrateList(value, 'statChanges', 'modifiers', `${option.id}:${value.id}`) : value)) };
 }
 

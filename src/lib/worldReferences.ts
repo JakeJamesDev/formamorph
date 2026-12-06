@@ -16,6 +16,7 @@ import type { Dictionary, GameLocation, Placeholder } from '@/types';
 export type ReferenceKind = 'placeholder' | 'location';
 
 /** The answer that makes the world gain the thing instead of reusing one it has. */
+// eslint-disable-next-line no-restricted-syntax -- select value id
 export const CREATE_NEW = 'new';
 
 /** One thing in this world a row can connect to. */

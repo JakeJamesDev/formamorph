@@ -5,7 +5,7 @@
  */
 import type { SurfaceId } from '@/lib/docs/surfaceMap';
 import type { Surface } from '@/lib/surface/surfaceRegistry';
-import { SCRIPT_TIMING_LABEL, HELP_SCRIPT_TIMINGS } from '@/lib/scripts';
+import { FIXED_SCRIPT_TIMING_NAMES, HELP_SCRIPT_TIMINGS } from '@/lib/scripts';
 import type { ScriptTiming } from '@/types';
 
 /** The language the rider asks for, as the Scripts guide writes its fences. */
@@ -14,7 +14,7 @@ export const CODE_RIDER_LANGUAGE = 'javascript';
 /** The stat panel's Code tab, as the surface registry reports it. */
 export const SCRIPT_TAB: SurfaceId = 'worldEditorStat.code';
 
-const boxName = (timing: ScriptTiming) => SCRIPT_TIMING_LABEL[timing];
+const boxName = (timing: ScriptTiming) => FIXED_SCRIPT_TIMING_NAMES[timing];
 /** When each box runs, so a small model picks the box by the task's moment, not by its label. */
 const RUNS_WHEN: Record<(typeof HELP_SCRIPT_TIMINGS)[number], string> = {
   before: 'at the start of each turn',

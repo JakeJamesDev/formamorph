@@ -5,6 +5,7 @@
  */
 
 import type { EffectScriptTiming, ItemScriptTiming, Script } from '@/types';
+import { i18n } from '@/i18n/instance';
 import { filledScripts, SCRIPT_TIMING_LABEL, type ScriptHome } from './scripts';
 
 /** The two timings a stat's Code tab shows a box for. */
@@ -25,6 +26,7 @@ export const turnOneClock = (timing: RunTiming) => (readsTurnStart(timing)
   : { deltaHours: 1, elapsedHours: 1 });
 
 /** Both boxes in the order the turn runs them. */
+// eslint-disable-next-line no-restricted-syntax -- script timing ids
 export const STAT_CODE_TIMINGS = ['before', 'after'] as const satisfies readonly StatCodeTiming[];
 
 /** What each box is called wherever an author reads it: the editor caption, the template menu, the help,
@@ -32,14 +34,23 @@ export const STAT_CODE_TIMINGS = ['before', 'after'] as const satisfies readonly
 export const TIMING_LABEL = SCRIPT_TIMING_LABEL;
 
 /** A box's name where its stat is named beside it, as in a Find All Uses row. */
-export const TIMING_SHORT: Record<Script['timing'], string> = {
-  before: 'Before', after: 'After', output: 'Output', start: 'Start', switch: 'Switch',
-  gained: 'Gained', lost: 'Lost', equipped: 'Equipped', unequipped: 'Unequipped', used: 'Used', eachTurn: 'Each Turn',
+export const TIMING_SHORT: Readonly<Record<Script['timing'], string>> = {
+  get before() { return i18n.t(($) => $.game.scripts.timingShort.before); },
+  get after() { return i18n.t(($) => $.game.scripts.timingShort.after); },
+  get output() { return i18n.t(($) => $.game.scripts.timingShort.output); },
+  get start() { return i18n.t(($) => $.game.scripts.timingShort.start); },
+  get switch() { return i18n.t(($) => $.game.scripts.timingShort.switch); },
+  get gained() { return i18n.t(($) => $.game.scripts.timingShort.gained); },
+  get lost() { return i18n.t(($) => $.game.scripts.timingShort.lost); },
+  get equipped() { return i18n.t(($) => $.game.scripts.timingShort.equipped); },
+  get unequipped() { return i18n.t(($) => $.game.scripts.timingShort.unequipped); },
+  get used() { return i18n.t(($) => $.game.scripts.timingShort.used); },
+  get eachTurn() { return i18n.t(($) => $.game.scripts.timingShort.eachTurn); },
 };
 
 /** The confirm before a template replaces a box's code. */
-export const REPLACE_CODE_TITLE = 'Replace The Existing Code';
-export const REPLACE_CODE_DESCRIPTION = 'This box already has code. Inserting this template overwrites it.';
+export const replaceCodeTitle = (): string => i18n.t(($) => $.game.scripts.replaceCodeTitle);
+export const replaceCodeDescription = (): string => i18n.t(($) => $.game.scripts.replaceCodeDescription);
 
 /** A stat as far as its scripts go. Everything that reads code takes this much and no more. */
 export type CodedStat = ScriptHome;

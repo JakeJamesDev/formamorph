@@ -45,7 +45,9 @@ export const LEGACY_VERSION = '1.2';
 /** Optional self-identifying tag stamped on exported files. `dictionary` (see `dictionaryFile.ts`) is
  *  load-bearing; `world`/`save` are additive labels — import still works without them (structural
  *  detection stays authoritative), they just enable friendlier "wrong file" messages. */
+// eslint-disable-next-line no-restricted-syntax -- file kind id
 export const WORLD_FILE_KIND = 'world';
+// eslint-disable-next-line no-restricted-syntax -- file kind id
 export const SAVE_FILE_KIND = 'save';
 
 /** Audience-based description rename: old key → new key (entities and locations). */
@@ -100,11 +102,13 @@ function foldDictionaryIntoBooks(world: Record<string, unknown>): void {
   if (Array.isArray(world.dictionaries)) {
     delete world.dictionary; // drop a stray legacy key if both somehow present
     if ((world.dictionaries as unknown[]).length === 0) {
+      // eslint-disable-next-line i18next/no-literal-string -- a migration gives the same result on every thread and in every UI Language
       world.dictionaries = [{ id: randomUUID(), name: 'Default', enabled: true, entries: [] }];
     }
     return;
   }
   const entries = Array.isArray(world.dictionary) ? world.dictionary : [];
+  // eslint-disable-next-line i18next/no-literal-string -- a migration gives the same result on every thread and in every UI Language
   world.dictionaries = [{ id: randomUUID(), name: 'Default', enabled: true, entries }];
   delete world.dictionary;
 }
@@ -371,6 +375,7 @@ function migratePlaceholderValues(ph: Record<string, unknown>): Record<string, u
  * version-gated, for the same reason as `foldDictionaryIntoBooks`.
  */
 function normalizeContentLinks(world: Record<string, unknown>): void {
+  // eslint-disable-next-line i18next/no-literal-string -- field names
   for (const key of ['entities', 'dictionaries'] as const) {
     const items = world[key];
     if (!Array.isArray(items)) continue;
@@ -413,7 +418,9 @@ function migratePlayerSetting(world: Record<string, unknown>): void {
   if (!ov || typeof ov !== 'object' || !('playerSetting' in ov)) return;
   const { playerSetting, ...next } = ov;
   const playable = Array.isArray(world.entities) && world.entities.some((e) => (e as Record<string, unknown>)?.persona === true);
+  // eslint-disable-next-line i18next/no-literal-string -- persona setting ids
   if (playerSetting === 'cast') next.allowedPersonas = 'world';
+  // eslint-disable-next-line i18next/no-literal-string -- persona setting ids
   if (playerSetting === 'fixed' || (playerSetting === 'cast' && !playable)) next.startPersona = { source: 'none' };
   world.worldOverview = next;
 }
@@ -431,6 +438,7 @@ function migrateAllowedPersonas(world: Record<string, unknown>): void {
   const hasCustom = entities.some((e) => !!e?.customPersona);
   const start = next.startPersona as { source?: unknown; entityId?: unknown } | undefined;
   const offered = start?.source === 'none' ? hasCustom : start?.source === 'world' && personas.includes(start.entityId);
+  // eslint-disable-next-line i18next/no-literal-string -- persona setting ids
   if (allowedPersonas === 'world' && !offered && personas.length) next.startPersona = { source: 'world', entityId: personas[0] };
   world.worldOverview = next;
 }
@@ -493,10 +501,12 @@ const mapList = (fn: (item: unknown) => unknown) => (value: unknown): unknown =>
 
 /** One link with `fn` over both sides of `field` on each of its overrides. */
 const linkWithOverrideSides = (field: string, fn: (side: unknown) => unknown) => (raw: unknown): unknown =>
+  // eslint-disable-next-line i18next/no-literal-string -- field name
   withField(raw, 'overrides', (overrides) => {
     if (!isRecordLike(overrides)) return overrides;
     let changed = false;
     const out = Object.fromEntries(Object.entries(overrides).map(([id, fields]) => {
+      // eslint-disable-next-line i18next/no-literal-string -- field names
       const next = withField(fields, field, (override) => withField(withField(override, 'value', fn), 'blueprint', fn));
       if (next !== fields) changed = true;
       return [id, next];
@@ -506,13 +516,16 @@ const linkWithOverrideSides = (field: string, fn: (side: unknown) => unknown) =>
 
 const linkWithMorphBindings = linkWithOverrideSides('morphBindings', migrateMorphBindingList);
 
+// eslint-disable-next-line i18next/no-literal-string -- field name
 const traitWithRows = (raw: unknown): unknown => withField(raw, 'requires', requirementsAsRows);
 
+// eslint-disable-next-line i18next/no-literal-string -- field name
 const linkWithRows = linkWithOverrideSides('requires', requirementsAsRows);
 
 /** One entity with its owned traits and both sides of each link's `requires` override in Requirement Rows.
  *  Idempotent; the same entity when nothing changes. */
 export function migrateEntityRequirementRows<T>(entity: T): T {
+  // eslint-disable-next-line i18next/no-literal-string -- field names
   return withField(withField(entity, 'traits', mapList(traitWithRows)), 'traitLinks', mapList(linkWithRows)) as T;
 }
 
@@ -529,6 +542,7 @@ function migrateRequirementRows(world: Record<string, unknown>): void {
 /** One entity with its own stats' and its stat links' `morphBindings` as objects. The Library entity entry
  *  calls this too. Idempotent. */
 export function migrateEntityMorphBindings<T>(entity: T): T {
+  // eslint-disable-next-line i18next/no-literal-string -- field names
   return withField(withField(entity, 'stats', migrateStatListMorphBindings), 'statLinks', mapList(linkWithMorphBindings)) as T;
 }
 
@@ -600,14 +614,17 @@ export function withoutGlobalOwner<R extends TraitRequirement>(world: GlobalScop
 
 /** One Requirement Row with each of its Conditions read through {@link conditionWithoutGlobalOwner}. */
 const rowWithoutGlobalOwners = (global: GlobalItems) => (raw: unknown): unknown =>
+  // eslint-disable-next-line i18next/no-literal-string -- field name
   withField(raw, 'all', mapList(conditionWithoutGlobalOwner(global)));
 
 /** One trait or image with the owner stripped from its `requires` rows. */
 const ruledItemWithoutGlobalOwners = (global: GlobalItems) => (raw: unknown): unknown =>
+  // eslint-disable-next-line i18next/no-literal-string -- field name
   withField(raw, 'requires', mapList(rowWithoutGlobalOwners(global)));
 
 /** One link with the owner stripped from both sides of each override's `requires`. */
 const linkWithoutGlobalOwners = (global: GlobalItems) =>
+  // eslint-disable-next-line i18next/no-literal-string -- field name
   linkWithOverrideSides('requires', mapList(rowWithoutGlobalOwners(global)));
 
 /**
@@ -620,8 +637,10 @@ function migrateGlobalScope(world: Record<string, unknown>): void {
   if (Array.isArray(world.traits)) world.traits = world.traits.map(strip);
   if (!Array.isArray(world.entities)) return;
   world.entities = world.entities.map((raw) => {
+    // eslint-disable-next-line i18next/no-literal-string -- field name
     const traits = withField(raw, 'traits', mapList(strip));
     const links = withField(traits, 'traitLinks', mapList(linkWithoutGlobalOwners(global)));
+    // eslint-disable-next-line i18next/no-literal-string -- field name
     return withField(links, 'images', mapList(strip));
   });
 }
@@ -910,6 +929,7 @@ export interface WorldStep {
 const NOT_ENTITY: WorldStepEntityClass = { kind: 'none' };
 
 /** The steps every world takes, in order. None is version-gated: shipped worlds carry old shapes under the current version. */
+/* eslint-disable no-restricted-syntax -- developer notes on why a step reads the whole world, never shown */
 export const WORLD_STEPS: readonly WorldStep[] = [
   { run: foldDictionaryIntoBooks, entity: NOT_ENTITY },
   { run: migrateDictionaryKeys, entity: { kind: 'lone', record: 'dictionaryEntry', counterpart: migrateEntryKeys } },
@@ -945,6 +965,7 @@ export const WORLD_STEPS: readonly WorldStep[] = [
   { run: migrateOptionRows, entity: NOT_ENTITY },
   { run: migrateStatToggles, entity: { kind: 'lone', record: 'entity', counterpart: migrateEntityStatToggles, worldPart: 'pulls world trait and Option toggles' } },
 ];
+/* eslint-enable no-restricted-syntax */
 
 /** The counterparts of {@link WORLD_STEPS} that take `record`, in the world's order, as one function. `skip` leaves
  *  those counterparts out. */
@@ -956,6 +977,7 @@ function loneSteps(record: 'entity' | 'dictionaryEntry', skip: readonly WorldSte
 
 /** A Library record with its carried and shared defs' values as records. */
 const withDefValueRecords = (raw: unknown): unknown =>
+  // eslint-disable-next-line i18next/no-literal-string -- field names
   withField(withField(raw, 'placeholders', defListWithValueRecords), 'sharedPlaceholders', defListWithValueRecords);
 
 /** An entity entry: `steps`, then the carried and shared defs' values as records; anything not a record as it is. */
@@ -992,6 +1014,7 @@ const entriesInCurrentShape = mapList(loneSteps('dictionaryEntry'));
  */
 export function migrateLibraryDictionary<T>(book: T): T {
   if (!isRecordLike(book)) return book;
+  // eslint-disable-next-line i18next/no-literal-string -- field name
   return withDefValueRecords(withField(book, 'entries', entriesInCurrentShape)) as T;
 }
 
@@ -1098,6 +1121,7 @@ type LegacyCharacterBody = {
 
 /** Legacy fixed body field → the morph name it drove. */
 const LEGACY_BODY_MORPHS: Array<[keyof Omit<LegacyCharacterBody, 'bodyShape'>, string]> = [
+  /* eslint-disable no-restricted-syntax -- legacy field and model morph names */
   ['bellySize', 'Belly'],
   ['bodyWeight', 'Fat'],
   ['breastsSize', 'Breasts'],
@@ -1107,6 +1131,7 @@ const LEGACY_SHAPE_MORPHS: Array<[keyof NonNullable<LegacyCharacterBody['bodySha
   ['hourglass', 'B_HourGlass'],
   ['apple', 'B_Apple'],
 ];
+/* eslint-enable no-restricted-syntax */
 
 /**
  * Fold a legacy character's fixed body fields (`bellySize`/`bodyWeight`/`breastsSize` and the `bodyShape`
@@ -1218,6 +1243,7 @@ export const migrateSnapshotTraitRows = (state: GameState): GameState => migrate
 function migrateSnapshotModifierRows(state: GameState): GameState {
   const { appliedTraitValues: saved, ...rest }: PreModifierTraitSnapshot = state;
   const globalTraits = migrateTraitListRows(state.globalTraits);
+  // eslint-disable-next-line i18next/no-literal-string -- field name
   const discoveredEntities = state.discoveredEntities && mapList((d) => withField(d, 'entity', migrateSaveEntity))(state.discoveredEntities) as GameState['discoveredEntities'];
   if (saved === undefined && globalTraits === state.globalTraits && discoveredEntities === state.discoveredEntities) return state;
   const copies = savedRecordCopies(saved);

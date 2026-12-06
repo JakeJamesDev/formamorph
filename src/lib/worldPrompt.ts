@@ -4,6 +4,8 @@ import {
 } from '@/components/game/GamePrompts';
 import { parsePlaceholderText } from '@/lib/placeholders';
 import { builtinForToken } from '@/lib/builtinPlaceholders';
+import { i18n } from '@/i18n/instance';
+import { formatList } from '@/i18n/formatLocale';
 import type { WorldOverview, WorldPromptOverrides } from '@/types';
 
 const STORAGE_KEY = 'FORMAMORPH_worldPromptOptOut';
@@ -12,13 +14,14 @@ const STORAGE_KEY = 'FORMAMORPH_worldPromptOptOut';
 export type WorldPromptKind = 'narration' | 'choices' | 'statUpdates';
 
 /** In the order the editor tabs and the player-facing notice list them. */
+// eslint-disable-next-line no-restricted-syntax -- prompt kind ids
 export const WORLD_PROMPT_KINDS: WorldPromptKind[] = ['narration', 'choices', 'statUpdates'];
 
 /** What each kind is called wherever an author or a player reads it. */
-export const WORLD_PROMPT_KIND_LABELS: Record<WorldPromptKind, string> = {
-  narration: 'Narration',
-  choices: 'Choices',
-  statUpdates: 'Stats',
+export const WORLD_PROMPT_KIND_LABELS: Readonly<Record<WorldPromptKind, string>> = {
+  get narration() { return i18n.t(($) => $.game.worldPrompt.kindLabels.narration); },
+  get choices() { return i18n.t(($) => $.game.worldPrompt.kindLabels.choices); },
+  get statUpdates() { return i18n.t(($) => $.game.worldPrompt.kindLabels.statUpdates); },
 };
 
 /** The prompt each pass runs on out of the box — what a world's own text is read against. */
@@ -130,17 +133,24 @@ export function worldPromptChipValues(
  * narration and choices prompts". Empty only for a world that customizes nothing, which advertises nothing.
  */
 export function promptKindsPhrase(kinds: WorldPromptKind[]): string {
-  const names = kinds.map((kind) => WORLD_PROMPT_KIND_LABELS[kind].toLowerCase());
+  const names = kinds.map(kindWord);
   if (names.length === 0) return '';
-  if (names.length === 1) return `a custom ${names[0]} prompt`;
-  const list = names.length === 2
-    ? names.join(' and ')
-    : `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;
-  return `custom ${list} prompts`;
+  if (names.length === 1) return i18n.t(($) => $.game.worldPrompt.customOne, { kind: names[0] });
+  return i18n.t(($) => $.game.worldPrompt.customMany, { kinds: formatList(names, 'conjunction') });
+}
+
+/** A kind as the notice's phrase names it, in lowercase. */
+function kindWord(kind: WorldPromptKind): string {
+  switch (kind) {
+    case 'narration': return i18n.t(($) => $.game.worldPrompt.kindWords.narration);
+    case 'choices': return i18n.t(($) => $.game.worldPrompt.kindWords.choices);
+    case 'statUpdates': return i18n.t(($) => $.game.worldPrompt.kindWords.statUpdates);
+  }
 }
 
 /** The find bar's target key for this kind's stored text — how a search hit navigates to its tab. */
 export function worldPromptFieldKey(kind: WorldPromptKind): string {
+  // eslint-disable-next-line i18next/no-literal-string -- find bar field key
   return `promptOverrides.${OVERRIDE_KEYS[kind].text}`;
 }
 

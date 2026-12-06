@@ -1,5 +1,7 @@
 // SillyTavern JSON/PNG cards; the Character Card V3 spec is credited in THIRD-PARTY-NOTICES.md.
 
+import { fixedEnglish } from '@/lib/fixedEnglish';
+import { i18n } from '@/i18n/instance';
 import { randomUUID } from "@/lib/uuid";
 import type { Entity, Dictionary, Opening, LibraryDetails } from '@/types';
 import { decodeBase64Utf8, readPngTextChunks } from './sdMetadata';
@@ -70,17 +72,17 @@ const exampleDialogue = (v: unknown): string =>
 
 /** Build an entity from card fields. `{{char}}` and `{{user}}` stay in entity text as chips, so a rename reaches them. */
 function cardToEntity(data: TavernData): Entity {
-  const name = str(data.name) || 'Imported Character';
+  const name = str(data.name) || i18n.t(($) => $.game.tavernCard.importedCharacter);
   const personality = str(data.personality);
   const scenario = str(data.scenario);
   const note = str(asRecord(asRecord(data.extensions).depth_prompt).prompt);
   const dialogue = exampleDialogue(data.mes_example);
   const aiDescription = canonicalImportedText([
     str(data.description),
-    personality && `Personality: ${personality}`,
-    scenario && `Scenario: ${scenario}`,
-    note && `Character's Note: ${note}`,
-    dialogue && `Example dialogue:\n${dialogue}`,
+    personality && fixedEnglish(`Personality: ${personality}`),
+    scenario && fixedEnglish(`Scenario: ${scenario}`),
+    note && fixedEnglish(`Character's Note: ${note}`),
+    dialogue && fixedEnglish(`Example dialogue:\n${dialogue}`),
   ].filter(Boolean).join('\n\n'));
   const nickname = str(data.nickname);
   const aliases = nickname && nickname.toLowerCase() !== name.toLowerCase() ? [nickname] : [];
@@ -119,6 +121,7 @@ function droppedFields(data: TavernData): DroppedField[] {
     ['system_prompt', data.system_prompt],
     ['post_history_instructions', data.post_history_instructions],
     // V1 spells the creator notes `creatorcomment`.
+    // eslint-disable-next-line i18next/no-literal-string -- card field names
     droppedText(data.creator_notes) ? ['creator_notes', data.creator_notes] : ['creatorcomment', data.creatorcomment],
     ['character_version', data.character_version],
     ['extensions.world', extensions.world],
@@ -168,6 +171,7 @@ export function readTavernJson(text: string): TavernImport | null {
     if (!obj.data || typeof obj.data !== 'object' || Array.isArray(obj.data)) return null;
     data = obj.data as TavernData;
   } else {
+    // eslint-disable-next-line i18next/no-literal-string -- card field names
     if (!['description', 'personality', 'scenario', 'first_mes', 'mes_example']
       .some((key) => typeof obj[key] === 'string')) return null;
     data = obj;

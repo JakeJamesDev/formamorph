@@ -171,7 +171,7 @@ describe('unit labels', () => {
   it('compacts a five-digit ceiling and leaves four digits exact', () => {
     expect(thresholdUnitTag({ min: 0, max: 100999 })).toBe('of 101k');
     expect(thresholdUnitTag({ min: 0, max: 10000 })).toBe('of 10k');
-    expect(thresholdUnitTag({ min: 0, max: 9999 })).toBe('of 9999');
+    expect(thresholdUnitTag({ min: 0, max: 9999 })).toBe('of 9,999');
   });
 
   it('never compacts a percent tag', () => {

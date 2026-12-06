@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import AuthService from '@/services/AuthService';
-import { USERNAME_INPUT_PROPS, USERNAME_RULE_HELP, checkUsername } from '@/lib/usernameRule';
+import { USERNAME_INPUT_PROPS, usernameRuleHelp, checkUsername } from '@/lib/usernameRule';
 import PolicyService from '@/services/PolicyService';
 import type { PublicPrivacyPolicy } from '@/types';
 import { AccountForm, Field } from '../components/AccountForm';
@@ -290,7 +290,7 @@ function RegisterForm() {
           autoComplete="username"
           inputProps={USERNAME_INPUT_PROPS}
           autoFocus
-          hint={USERNAME_RULE_HELP}
+          hint={usernameRuleHelp()}
           value={username}
           onChange={setUsername}
         />

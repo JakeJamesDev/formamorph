@@ -1,32 +1,54 @@
 import type { AllowedWeatherKind, GameLocation, Opening, WeatherKind, WorldOverview, WorldWeather } from '@/types';
 import { daypartAt, type WorldCalendar } from '@/lib/gameClock';
 import { formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 
 /** True after `elapsed` story hours in any daypart but night: when Bright Sun can show. */
 export const isDaylight = (elapsed: number, calendar?: WorldCalendar): boolean => daypartAt(elapsed, calendar) !== 'night';
 
 /** Every kind but Clear, in list order. */
+/* eslint-disable no-restricted-syntax -- weather kind ids */
 export const ALLOWED_KINDS = [
   'brightSun', 'rain', 'storm', 'snow', 'blizzard', 'hail', 'fog', 'fallingLeaves', 'sandstorm', 'ashfall',
 ] as const satisfies readonly AllowedWeatherKind[];
+/* eslint-enable no-restricted-syntax */
 
-export const WEATHER_LABELS: Record<WeatherKind, string> = {
-  clear: 'Clear', rain: 'Rain', snow: 'Snow', storm: 'Storm', blizzard: 'Blizzard', hail: 'Hail', fog: 'Fog',
-  sandstorm: 'Sandstorm', ashfall: 'Ashfall', fallingLeaves: 'Falling Leaves', brightSun: 'Bright Sun',
+/** Each kind's name on screen, in the UI Language. */
+export const WEATHER_LABELS: Readonly<Record<WeatherKind, string>> = {
+  get clear() { return i18n.t(($) => $.game.weather.kinds.clear); },
+  get rain() { return i18n.t(($) => $.game.weather.kinds.rain); },
+  get snow() { return i18n.t(($) => $.game.weather.kinds.snow); },
+  get storm() { return i18n.t(($) => $.game.weather.kinds.storm); },
+  get blizzard() { return i18n.t(($) => $.game.weather.kinds.blizzard); },
+  get hail() { return i18n.t(($) => $.game.weather.kinds.hail); },
+  get fog() { return i18n.t(($) => $.game.weather.kinds.fog); },
+  get sandstorm() { return i18n.t(($) => $.game.weather.kinds.sandstorm); },
+  get ashfall() { return i18n.t(($) => $.game.weather.kinds.ashfall); },
+  get fallingLeaves() { return i18n.t(($) => $.game.weather.kinds.fallingLeaves); },
+  get brightSun() { return i18n.t(($) => $.game.weather.kinds.brightSun); },
+};
+
+/** Each kind's name in the Condition clauses, which a script and the help AI also read (Q7). */
+export const FIXED_WEATHER_NAMES: Readonly<Record<WeatherKind, string>> = {
+  clear: fixedEnglish('Clear'), rain: fixedEnglish('Rain'), snow: fixedEnglish('Snow'), storm: fixedEnglish('Storm'),
+  blizzard: fixedEnglish('Blizzard'), hail: fixedEnglish('Hail'), fog: fixedEnglish('Fog'), sandstorm: fixedEnglish('Sandstorm'),
+  ashfall: fixedEnglish('Ashfall'), fallingLeaves: fixedEnglish('Falling Leaves'), brightSun: fixedEnglish('Bright Sun'),
 };
 
 export const isWeatherKind = (value: unknown): value is WeatherKind =>
   value === 'clear' || (ALLOWED_KINDS as readonly unknown[]).includes(value);
 
 /** Every kind, Clear first. */
+// eslint-disable-next-line no-restricted-syntax -- a weather kind id
 export const ALL_WEATHER_KINDS: readonly WeatherKind[] = ['clear', ...ALLOWED_KINDS];
 
 /** `kinds` once each, in list order. */
 export const weatherKindSet = (kinds: readonly WeatherKind[]): WeatherKind[] => ALL_WEATHER_KINDS.filter((kind) => kinds.includes(kind));
 
-/** Weather kinds in words, in list order: "Rain or Storm". */
+/** Weather kinds in words, in list order, for the Condition clauses: "Rain or Storm". */
 export const weatherKindsText = (kinds: readonly WeatherKind[], locale?: string): string =>
-  formatList(weatherKindSet(kinds).map((kind) => WEATHER_LABELS[kind]), 'disjunction', locale);
+  formatList(weatherKindSet(kinds).map((kind) => FIXED_WEATHER_NAMES[kind]), 'disjunction', locale);
 
 /** The kinds the world allows, in list order. Empty or absent = Clear alone. */
 export const allowedWeatherKinds = (weather: WorldWeather | null | undefined): WeatherKind[] => {
@@ -69,27 +91,28 @@ export const experiencedWeather = (
   location: Pick<GameLocation, 'sheltered'> | null | undefined,
 ): WeatherKind | null => (location?.sheltered ? null : worldWeather ?? 'clear');
 
+/** The narrator's weather sentences: prompt text (Q7). */
 const WEATHER_SENTENCES: Record<WeatherKind, string> = {
-  clear: 'The sky is clear.',
-  rain: 'It is raining.',
-  snow: 'It is snowing.',
-  storm: 'A storm is raging.',
-  blizzard: 'A blizzard is blowing.',
-  hail: 'It is hailing.',
-  fog: 'A thick fog hangs in the air.',
-  sandstorm: 'A sandstorm is blowing.',
-  ashfall: 'Ash is falling from the sky.',
-  fallingLeaves: 'Leaves are falling on the breeze.',
-  brightSun: 'The sun is bright overhead.',
+  clear: fixedEnglish('The sky is clear.'),
+  rain: fixedEnglish('It is raining.'),
+  snow: fixedEnglish('It is snowing.'),
+  storm: fixedEnglish('A storm is raging.'),
+  blizzard: fixedEnglish('A blizzard is blowing.'),
+  hail: fixedEnglish('It is hailing.'),
+  fog: fixedEnglish('A thick fog hangs in the air.'),
+  sandstorm: fixedEnglish('A sandstorm is blowing.'),
+  ashfall: fixedEnglish('Ash is falling from the sky.'),
+  fallingLeaves: fixedEnglish('Leaves are falling on the breeze.'),
+  brightSun: fixedEnglish('The sun is bright overhead.'),
 };
 
 /** The narrator's weather line: the World Weather, and a Sheltered note while there is weather to shelter from. */
 export const weatherLine = (weather: WeatherKind, sheltered: boolean): string =>
-  (sheltered && weather !== 'clear' ? `${WEATHER_SENTENCES[weather]} You are under shelter from it.` : WEATHER_SENTENCES[weather]);
+  (sheltered && weather !== 'clear' ? `${WEATHER_SENTENCES[weather]} ${fixedEnglish('You are under shelter from it.')}` : WEATHER_SENTENCES[weather]);
 
 /** The clock tip's weather: the kind's name, and a Sheltered note while there is weather to shelter from. */
 export const clockWeatherText = (weather: WeatherKind, sheltered: boolean): string =>
-  (sheltered && weather !== 'clear' ? `${WEATHER_LABELS[weather]}, sheltered` : WEATHER_LABELS[weather]);
+  (sheltered && weather !== 'clear' ? i18n.t(($) => $.game.weather.sheltered, { weather: WEATHER_LABELS[weather] }) : WEATHER_LABELS[weather]);
 
 /** The kinds the Weather Pass may answer with: the allowed kinds, without Bright Sun outside daylight. */
 export const offeredWeatherKinds = (weather: WorldWeather | null | undefined, daylight: boolean): WeatherKind[] =>

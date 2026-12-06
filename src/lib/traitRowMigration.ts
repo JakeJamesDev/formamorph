@@ -11,6 +11,7 @@ type Raw = Record<string, unknown>;
 const isRecord = (value: unknown): value is Raw => !!value && typeof value === 'object' && !Array.isArray(value);
 
 /** The facet each Stat Change type moves. */
+// eslint-disable-next-line no-restricted-syntax -- stat facet ids
 const STAT_CHANGE_FACET = { starting: 'value', min: 'min', max: 'max', regen: 'regen' } as const satisfies Record<NonNullable<StatChange['type']>, ItemStatFacet>;
 
 /** Old Stat Changes as stat rows, each with what `extra` keeps of its change. A row's id is `idPrefix` and its place. A
@@ -32,12 +33,14 @@ const renamed = (raw: Raw, from: string, to: string, value: unknown): Raw =>
 
 /** Old Stat Changes as Modifier rows of the trait `traitId`. */
 const rowsOf = (changes: unknown, traitId: string): Raw[] => statChangeRows(changes, traitId,
+  // eslint-disable-next-line i18next/no-literal-string -- a target id
   ({ target }) => (target === 'global' ? { target: 'global' } : {}));
 
 /** One raw trait with its Stat Changes moved into `modifiers`; the same trait when it has none. */
 function migrateStatChanges(trait: Raw): Raw {
   if (!('statChanges' in trait)) return trait;
   const kept = Array.isArray(trait.modifiers) ? trait.modifiers : [];
+  // eslint-disable-next-line i18next/no-literal-string -- world field names, code
   return renamed(trait, 'statChanges', 'modifiers', [...kept, ...rowsOf(trait.statChanges, String(trait.id))]);
 }
 
@@ -85,6 +88,7 @@ function migrateLink(link: unknown, bodyRows: BodyRowsOf): unknown {
     const { value, blueprint } = fields.statChanges;
     const body = bodyRows.get(traitId);
     const side = (rows: unknown) => [...rowsOf(rows, traitId), ...(body ? [body] : [])];
+    // eslint-disable-next-line i18next/no-literal-string -- world field names, code
     return [traitId, renamed(fields, 'statChanges', 'modifiers', { value: side(value), blueprint: side(blueprint) })];
   }));
   return changed ? { ...link, overrides } : link;

@@ -84,6 +84,7 @@ export const renameCodeReferences = (code: string, root: MapRoot, oldName: strin
   spliced(code, codeRenameReferences(code, root, oldName).map((key) => rewrittenKey(key, newName)));
 
 /** What identifies one node of the map across two readings of the tree. */
+// eslint-disable-next-line i18next/no-literal-string -- node keys, code
 const nodeKey = (node: PlaceholderPathNode) => (node.placeholder ? `p:${node.placeholder.id}` : `o:${node.owner?.id}`);
 
 /** The new key each node takes, by `nodeKey`, for the nodes a rename moves. */
@@ -152,6 +153,7 @@ function rewriteCode(code: string, rewrite: CodeRewrite): { code: string; refere
   if (rewrite.paths) {
     const { map, renames, owned } = rewrite.paths;
     for (const chain of codeRenameChains(code, 'placeholders')) edits.push(...pathSplices(map, chain, renames));
+    // eslint-disable-next-line i18next/no-literal-string -- script globals, code
     for (const [root, starts] of [['entities', owned.entities], ['dictionaries', owned.dictionaries]] as const) {
       for (const chain of codeRenameChains(code, root)) {
         const start = chain[1]?.name === 'placeholders' ? starts.get(chain[0].name) : undefined;
@@ -197,6 +199,7 @@ function rewriteCode(code: string, rewrite: CodeRewrite): { code: string; refere
  * An entity and a book are here because each owns placeholders, and so opens a path. Groups are absent on
  * purpose: a trait group and a placeholder folder are not entries of any map code reads.
  */
+/* eslint-disable no-restricted-syntax -- search target kinds and script roots, code */
 const TARGET_ROOTS: Record<string, { root: RenameRoot; kind?: CodeRenameSubject['kind'] }> = {
   stat: { root: 'stats' },
   trait: { root: 'traits' },
@@ -207,6 +210,7 @@ const TARGET_ROOTS: Record<string, { root: RenameRoot; kind?: CodeRenameSubject[
   // so what the offer says. The two spellings meet here.
   book: { root: 'placeholders', kind: 'dictionary' },
 };
+/* eslint-enable no-restricted-syntax */
 
 /** What a replaced search target renames: its map, and the tree node it moves. Null where the replace is
  *  not a rename. */
@@ -377,6 +381,7 @@ function movedNodes(
   before: PlaceholderPathSource, after: PlaceholderPathSource, subject: CodeRenameSubject, newName: string,
 ): PathRenames {
   const moved = new Map<string, string>();
+  // eslint-disable-next-line i18next/no-literal-string -- node keys, code
   if (!isOwnerSubject(subject)) moved.set(`p:${subject.id}`, newName);
   const seen = new Set<string>();
   for (const [held, was] of before.owners ?? []) {
@@ -384,6 +389,7 @@ function movedNodes(
     if (!now || seen.has(was.id)) continue;
     seen.add(was.id);
     const to = statCodeName(now.name, after.list);
+    // eslint-disable-next-line i18next/no-literal-string -- node keys, code
     if (statCodeName(was.name, before.list) !== to) moved.set(`o:${was.id}`, to);
   }
   return moved;
@@ -425,12 +431,14 @@ function treeRewrite(
   const after = sourceNaming(source, subject, newName);
   const renames = movedNodes(before, after, subject, newName);
   const names = new Map<ChainRoot, NameRenames>();
+  // eslint-disable-next-line i18next/no-literal-string -- script globals, code
   for (const [root, entries] of [['stats', stats], ['traits', traits], ['entities', entities], ['dictionaries', dictionaries]] as const) {
     const moved = movedNames(entries, before, after);
     if (moved.size) names.set(root, moved);
   }
   // An entity or a book is keyed by its code name, which is what the rename carries.
   if (subject.kind === 'entity' || subject.kind === 'dictionary') {
+    // eslint-disable-next-line i18next/no-literal-string -- script globals, code
     const root = subject.kind === 'entity' ? 'entities' : 'dictionaries';
     names.set(root, new Map([...names.get(root) ?? [], [oldName, newName]]));
   }
@@ -591,9 +599,11 @@ function layerVerdicts(input: CodeRenameInput, boxes: ReturnType<typeof renameBo
     for (const id of ids) if (id && holding.has(id)) held.add(id);
     shows.set(key, held);
   };
+  /* eslint-disable i18next/no-literal-string -- owner kinds, code */
   for (const entity of input.entities ?? []) add('entity', entity.name, linkedIds(entity.images));
   for (const place of input.locations ?? []) add('location', place.name, linkedIds(place.images));
   for (const item of input.items ?? []) add('item', item.name, linkedIds(item.images));
+  /* eslint-enable i18next/no-literal-string */
   for (const { box } of boxes) {
     for (const { subject, name } of namedImageWrites(box.code)) add(subject.kind, subject.name, [idOfName.get(name)]);
   }
@@ -621,6 +631,7 @@ function layerRenameBoxes(input: CodeRenameInput, from: string, to: string): Pic
   const holding = new Set(Object.values(input.mediaList ?? {}).flatMap((entry) =>
     (entry.kind === 'layered' && (entry.id === input.mediaId || entry.layers.some((layer) => layer.name === from)) ? [entry.id] : [])));
   const shared = input.mediaId !== undefined && [...holding].some((id) => id !== input.mediaId);
+  // eslint-disable-next-line i18next/no-literal-string -- a verdict id
   const verdictOf = shared ? layerVerdicts(input, boxes, holding) : () => 'sure' as const;
   const picks = pickBoxes(input);
   return boxes.flatMap(({ box, name }) => {

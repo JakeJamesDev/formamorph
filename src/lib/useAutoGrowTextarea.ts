@@ -16,6 +16,7 @@ export function useAutoGrowTextarea(value: string, lineHeight: number, maxHeight
     if (!el) return;
     if (!focused) {
       el.style.height = '';
+      // eslint-disable-next-line i18next/no-literal-string -- a CSS value
       el.style.overflowY = 'hidden';
       setHeight(lineHeight);
       return;
@@ -23,6 +24,7 @@ export function useAutoGrowTextarea(value: string, lineHeight: number, maxHeight
     el.style.height = 'auto';
     const h = Math.min(Math.max(el.scrollHeight, lineHeight), maxHeight);
     el.style.height = `${h}px`;
+    // eslint-disable-next-line i18next/no-literal-string -- CSS values
     el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden';
     setHeight(h);
   }, [value, focused, lineHeight, maxHeight]);

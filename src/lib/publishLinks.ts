@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import type { LibraryItemSummary, LibraryKind } from '@/lib/librarySources';
 import type { ContentLink, Dictionary, Entity, GameLocation, Stat, StatGroup, Trait, TraitGroup } from '@/types';
 
@@ -5,10 +6,10 @@ import type { ContentLink, Dictionary, Entity, GameLocation, Stat, StatGroup, Tr
 export type ListingVisibility = 'public' | 'unlisted';
 
 /** The two listing choices, in the order every surface offers them. */
-export const LISTING_OPTIONS = [
-  { value: 'public', label: 'Public' },
-  { value: 'unlisted', label: 'Unlisted' },
-] as const satisfies readonly { value: ListingVisibility; label: string }[];
+export const LISTING_OPTIONS: readonly { value: ListingVisibility; readonly label: string }[] = [
+  { value: 'public', get label() { return i18n.t(($) => $.shared.publishLinks.public); } },
+  { value: 'unlisted', get label() { return i18n.t(($) => $.shared.publishLinks.unlisted); } },
+];
 
 /** Library id to the listing it was published as. */
 export type ResolvedSources = Readonly<Record<string, string>>;
@@ -104,7 +105,7 @@ export function linkedContentRows(
     rows.set(libraryId, {
       libraryId,
       kind,
-      name: source?.name || item.link?.sourceName || item.name || 'Untitled',
+      name: source?.name || item.link?.sourceName || item.name || i18n.t(($) => $.shared.publishLinks.untitled),
       state,
       ...(sourceId ? { sourceId } : {}),
       required: state === 'unavailable' ? false : declared ? Boolean(sourceId && declared.includes(sourceId)) : true,

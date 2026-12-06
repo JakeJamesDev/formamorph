@@ -1,4 +1,5 @@
 import { SUPPORTER_TIERS } from '@/lib/supporterFlair';
+import { i18n } from '@/i18n/instance';
 import { formatSupporterDate } from '@/lib/supporterEndDate';
 import { tierName } from '@/lib/tierNames';
 import type { SupporterTier } from '@/types';
@@ -85,14 +86,14 @@ export function scheduleStages(listing: ScheduledListing): SupporterScheduleStag
   const entries = parseSupporterSchedule(listing.supporterSchedule);
   if (entries.length === 0) return [];
   const publicAt = timeOf(listing.supporter_until);
-  const notScheduled = 'Not scheduled';
+  const notScheduled = i18n.t(($) => $.shared.supporterSchedule.notScheduled);
   // The top tier has no row: it is open for as long as the listing is Supporter-only.
-  const stages: SupporterScheduleStage[] = [{ key: TOP_TIER, name: tierName(TOP_TIER), when: 'Open now' }];
+  const stages: SupporterScheduleStage[] = [{ key: TOP_TIER, name: tierName(TOP_TIER), when: i18n.t(($) => $.shared.supporterSchedule.openNow) }];
   for (const entry of entries) {
     const time = timeOf(entry.opensAt) ?? publicAt;
     stages.push({ key: entry.tier, name: tierName(entry.tier), when: time === null ? notScheduled : formatSupporterDate(new Date(time)) });
   }
-  stages.push({ key: 'public', name: 'Everyone', when: publicAt === null ? notScheduled : formatSupporterDate(new Date(publicAt)) });
+  stages.push({ key: 'public', name: i18n.t(($) => $.shared.supporterSchedule.everyone), when: publicAt === null ? notScheduled : formatSupporterDate(new Date(publicAt)) });
 
   return stages;
 }
@@ -100,7 +101,8 @@ export function scheduleStages(listing: ScheduledListing): SupporterScheduleStag
 /** What a refusal for a tier that isn't open yet says, from the server's `requiredTier` and `opensAt`. */
 export function tierNotOpenMessage(requiredTier: SupporterTier, opensAt: string | null): string {
   const time = timeOf(opensAt);
-  const open = `This listing is open to the ${tierName(requiredTier)} tier now.`;
-
-  return time === null ? `${open} Your tier isn't scheduled yet.` : `${open} It opens to your tier on ${formatSupporterDate(new Date(time))}.`;
+  const tier = tierName(requiredTier);
+  return time === null
+    ? i18n.t(($) => $.shared.supporterSchedule.tierNotOpenUnscheduled, { tier })
+    : i18n.t(($) => $.shared.supporterSchedule.tierNotOpen, { tier, date: formatSupporterDate(new Date(time)) });
 }

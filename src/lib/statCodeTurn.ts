@@ -1,7 +1,9 @@
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type {
   CascadeOffTraitIds, CodeBounds, CodePins, Connection, Currency, Dictionary, Effect, ModifierLedger, Entity, EntityPositions, EntityStatValues, GameLocation, Item, ItemInstance, LoreToggles,
   OwnedTraitStates, Placeholder, Placement, PersonaRef, PlayerStat, Script, Slot, Trait,
 } from '@/types';
+import { i18n } from '@/i18n/instance';
 import type { BodyWorld, SlotOwner } from './bodies';
 import { bareLoreWrite, withLoreWrites, type LoreWrite } from './loreToggles';
 import { withMediaWrites, type MediaWrite } from './mediaOverrides';
@@ -29,7 +31,7 @@ import {
 import type { GateStats } from './traitGates';
 import type { RoutineReading } from './positionPlay';
 import { readsTurnStart, type RunTiming } from './statCodeTiming';
-import { eachTurnScripts, filledScriptsAt, inRowOrder, inRunOrder, SCRIPT_TIMING_LABEL, scriptLabel } from './scripts';
+import { eachTurnScripts, filledScriptsAt, FIXED_SCRIPT_TIMING_NAMES, inRowOrder, inRunOrder, SCRIPT_TIMING_LABEL, scriptLabel } from './scripts';
 import { rowKeyOf } from './worldScripts';
 import { inAuthoredOrder, traitOrderIndex } from './traitEffects';
 import { clamp } from './utils';
@@ -415,6 +417,7 @@ export function playthroughPlaceholderSet({ runtimeDictionaries, ...set }: Omit<
 }
 
 /** Each result field that lists dropped writes, and how the turn's warning describes it. */
+/* eslint-disable no-restricted-syntax -- console text */
 const RESULT_WARNINGS = {
   unknownPlaceholders: 'wrote placeholders the world does not have',
   unknownOwnerPlaceholders: 'wrote placeholders of owners not in the game',
@@ -434,6 +437,7 @@ const ENTITY_WARNINGS = {
   unknownTraits: (whose: string) => `switched traits ${whose} does not have`,
   acquiredWrites: (whose: string) => `wrote acquired on traits of ${whose}`,
 } as const satisfies Partial<Record<keyof EntityTraitWrites, (whose: string) => string>>;
+/* eslint-enable no-restricted-syntax */
 
 /** Warn of every write a run dropped, one line per result field that lists any. `who` names the script. */
 function warnDroppedWrites(who: string, result: StatCodeResult): void {
@@ -445,13 +449,14 @@ function warnDroppedWrites(who: string, result: StatCodeResult): void {
   }
   for (const row of result.entities ?? []) {
     for (const [field, message] of Object.entries(ENTITY_WARNINGS) as [keyof typeof ENTITY_WARNINGS, (whose: string) => string][]) {
+      // eslint-disable-next-line i18next/no-literal-string -- console text
       warn(message(row.owner ? 'the owner' : row.entity || 'the persona'), row[field]);
     }
   }
 }
 
 /** The owner name a world script's fallback label carries (Q6). */
-const WORLD_OWNER = 'World';
+const WORLD_OWNER = fixedEnglish('World');
 
 /** A run's scope: global scope, with a null id, or an entity owner. */
 type RunOwner = Omit<OwnerCodeTurn, 'id'> & { id: OwnerId };
@@ -667,8 +672,9 @@ export interface ActionTotals {
 
 /** Full totals for one action. `reportItems` takes the item total's one line. */
 export const actionTotals = (reportItems: (line: string) => void): ActionTotals => ({
+  // eslint-disable-next-line i18next/no-literal-string -- console text
   switches: runTotal(SWITCH_RUN_TOTAL, `Trait switches fired ${SWITCH_RUN_TOTAL} runs in one action; further switches skipped their scripts`),
-  itemRuns: runTotal(ITEM_RUN_TOTAL, `Item scripts fired ${ITEM_RUN_TOTAL} runs in one action; further events skipped their scripts`, reportItems),
+  itemRuns: runTotal(ITEM_RUN_TOTAL, i18n.t(($) => $.game.statCodeTurn.itemRunsCapped, { total: ITEM_RUN_TOTAL }), reportItems),
 });
 
 /** What every run nested inside one action shares. */
@@ -838,7 +844,7 @@ async function itemRuns(
     const instance = now.state.itemInstances?.find((c) => c.id === event.instanceId) ?? event.was;
     const itemName = turn.inventory.itemNameOf({ name: faceName(item, !!instance && isUnidentified(instance)) });
     if (itemLevel > ITEM_EVENT_DEPTH) {
-      action.log.push(`Item scripts nested past ${ITEM_EVENT_DEPTH} levels; ${SCRIPT_TIMING_LABEL[event.timing]} of ${itemName} did not run`);
+      action.log.push(i18n.t(($) => $.game.statCodeTurn.itemsNestedTooDeep, { depth: ITEM_EVENT_DEPTH, timing: SCRIPT_TIMING_LABEL[event.timing], item: itemName }));
       continue;
     }
     if (!action.itemRuns.take()) continue;
@@ -1282,9 +1288,11 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
   const replayed = (turn.choicesOnly ? [] : turn.replayed ?? []).map(({ name, owner, writes }) =>
     toolUnit(name, '', { writes: scriptWritesOf(writes), ...(owner !== undefined && { ownerName: name }) }, owner));
   /** A script's name in the logs: its stat's or trait's, else its own name or the world-and-timing fallback. */
+  /* eslint-disable i18next/no-literal-string -- console text */
   const whoRan = ({ stat, trait, itemName, effectName, script, args }: ScriptUnit) => (stat ? `Stat ${stat.name}`
     : trait ? `Trait ${trait.name}` : itemName !== undefined ? `Item ${itemName}` : effectName !== undefined ? `Effect ${effectName}`
       : `${args ? 'Tool' : 'Script'} ${scriptLabel(script, WORLD_OWNER)}`);
+  /* eslint-enable i18next/no-literal-string */
   // The sentence a During AI Output run hands from one script to the next.
   let sentence = timing === 'output' ? turn.narration?.sentence : undefined;
   // The choices an After the AI script left, which the next one reads (Q14). Unset until a script changes them.
@@ -1339,7 +1347,7 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
     });
     const first = args && unit === triggers[0];
     if (result.error) {
-      console.error(`Error executing code for ${whoRan(unit)}${args ? '' : ` (${SCRIPT_TIMING_LABEL[script.timing]})`}:`, result.error);
+      console.error(`Error executing code for ${whoRan(unit)}${args ? '' : ` (${FIXED_SCRIPT_TIMING_NAMES[script.timing]})`}:`, result.error);
       if (first) reply = { error: result.error };
       return;
     }
@@ -1484,6 +1492,7 @@ const ownerNameOf = (turn: StatCodeTurn, { stat, trait, itemName, effectName, ow
  *  change events from `source`. A hidden stat's go unlogged. */
 function boundEvents(before: readonly PlayerStat[], after: readonly PlayerStat[], source: InstantSource, holderId: string): EffectEvent[] {
   const effectName = instantName(source);
+  // eslint-disable-next-line i18next/no-literal-string -- stat facet ids
   return after.flatMap((stat, i) => (['min', 'max', 'regen', 'value'] as const).flatMap((facet): EffectEvent[] => {
     const amount = (stat[facet] ?? 0) - (before[i][facet] ?? 0);
     return amount ? [{

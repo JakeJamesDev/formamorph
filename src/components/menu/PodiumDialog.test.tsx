@@ -725,7 +725,7 @@ describe('sharing a place', () => {
     fireEvent.click(tie('Salt-Bright Reaches'));
 
     expect(screen.getByText(
-      'First place: Pearl of the Undertow by mirelle, Ninth Wave Shoals by corrin and Salt-Bright Reaches by ashgrove',
+      'First place: Pearl of the Undertow by mirelle, Ninth Wave Shoals by corrin, and Salt-Bright Reaches by ashgrove',
     )).toBeTruthy();
     expect(screen.queryByText(/Second place|Third place/)).toBeNull();
   });

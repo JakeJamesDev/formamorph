@@ -3,6 +3,7 @@
  * device-local manual order. Kept free of IndexedDB/React so they're unit-testable; the modal supplies
  * the raw records + stored order and renders the result.
  */
+import { i18n } from '@/i18n/instance';
 import { reorderVisible } from './sortableOrder';
 import { formatDate, DATE_AND_TIME } from '@/i18n/formatLocale';
 
@@ -40,6 +41,7 @@ export interface SaveFolder {
 }
 
 /** Reserved order-store key holding the folder (world) order. */
+// eslint-disable-next-line no-restricted-syntax -- an order-store key
 export const FOLDER_ORDER_KEY = '__folders__';
 
 /**
@@ -96,10 +98,11 @@ export function folderRefFor(
   idToName: Map<string, string>,
 ): { key: string; worldId?: string; worldName: string } {
   const wn = save.worldName ?? '';
+  const unknown = () => i18n.t(($) => $.game.saveOrdering.unknownWorld);
   const wid = resolveWorldId(save, nameToId, idToName);
-  if (wid) return { key: wid, worldId: wid, worldName: idToName.get(wid) || wn || 'Unknown world' };
-  if (save.worldId) return { key: save.worldId, worldId: save.worldId, worldName: wn || 'Unknown world' };
-  return { key: `name:${wn}`, worldName: wn || 'Unknown world' };
+  if (wid) return { key: wid, worldId: wid, worldName: idToName.get(wid) || wn || unknown() };
+  if (save.worldId) return { key: save.worldId, worldId: save.worldId, worldName: wn || unknown() };
+  return { key: `name:${wn}`, worldName: wn || unknown() };
 }
 
 /** Saves whose `worldId` names no installed world but whose world name does, rebound to that world. */

@@ -23,7 +23,7 @@ import { withoutGlobalOwner } from './version';
 
 /** Off-world, a "playing as" or a named owner on the entity itself names it by this id, since each copy has
  *  its own id. */
-export const SELF_ENTITY = 'self';
+export const SELF_ENTITY = 'self'; // eslint-disable-line no-restricted-syntax -- an entity id, not text
 
 /** The traits, groups, and entities a requirement or a link can point at in one world, and its stats when a
  *  carried entity's stat Links bind to them. */

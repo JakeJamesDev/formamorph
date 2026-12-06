@@ -36,6 +36,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 
 const USER_MACRO = /\{\{\s*user\s*\}\}/i;
 const CHAR_MACRO = /\{\{\s*char\s*\}\}/i;
+// eslint-disable-next-line no-restricted-syntax -- world field names
 const CODE_KEYS = new Set(['code', 'beforeCode']);
 
 /** One walk of a raw tree for the signals. `raw` is a world, or a record placed where a world holds it. */
@@ -71,10 +72,12 @@ const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/[^\n]*/g;
 const someCode = (pattern: RegExp) => (shape: WorldShape) => shape.code.some((text) => pattern.test(text.replace(COMMENTS, '')));
 const listOf = (record: Record<string, unknown>, key: string): unknown[] => (Array.isArray(record[key]) ? record[key] as unknown[] : []);
 /** The lists a placeholder sits in: a world's or record's own, and an off-world record's carried shared ones. */
+// eslint-disable-next-line no-restricted-syntax -- world field names
 const PLACEHOLDER_KEYS = new Set(['placeholders', 'sharedPlaceholders']);
 const nonEmpty = (v: unknown) => Array.isArray(v) && v.length > 0;
 
 /** Every world format, oldest first. Format 1 is the shape v2.17.0 reads and has no signal. */
+/* eslint-disable no-restricted-syntax -- world format signal ids, matched by name */
 export const WORLD_FORMATS: readonly WorldFormatEntry[] = [
   { format: 1, release: '2.17.0', signals: [] },
   {
@@ -195,6 +198,7 @@ export const WORLD_FORMATS: readonly WorldFormatEntry[] = [
     ],
   },
 ];
+/* eslint-enable no-restricted-syntax */
 
 /** The world signal `name` of world format `format`; throws when there is none, so a rename cannot drop it. */
 export function worldSignal(format: number, name: string): WorldSignal {

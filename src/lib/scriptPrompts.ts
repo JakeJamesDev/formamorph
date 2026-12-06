@@ -6,6 +6,7 @@
 
 import { randomUUID } from './uuid';
 
+/* eslint-disable no-restricted-syntax -- size and wrap ids that scripts pass */
 /** How wide a shown image is (Q21). */
 export const SHOW_SIZES = ['small', 'medium', 'large'] as const;
 export type ShowSize = (typeof SHOW_SIZES)[number];
@@ -13,6 +14,7 @@ export type ShowSize = (typeof SHOW_SIZES)[number];
 /** How a shown image sits in the text: its own line, or floated to a side (Q3). */
 export const SHOW_WRAPS = ['block', 'left', 'right'] as const;
 export type ShowWrap = (typeof SHOW_WRAPS)[number];
+/* eslint-enable no-restricted-syntax */
 
 /** What one `player.*` call asks the host for. `ask` carries labels only; the picked values stay in the VM.
  *  `asker` is the asking script's display name, set by a host that runs many scripts (the Test Bench). */
@@ -60,8 +62,10 @@ export interface ScriptPromptHost {
 /** The rejection a closed prompt hands the script, which the executor reports as canceled (Q15). */
 export class PromptCanceled extends Error {
   constructor() {
+    /* eslint-disable i18next/no-literal-string -- developer error: the executor reads the class, not the message */
     super('The player closed the prompt');
     this.name = 'PromptCanceled';
+    /* eslint-enable i18next/no-literal-string */
   }
 }
 

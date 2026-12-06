@@ -3,7 +3,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { useSettings } from '@/contexts/SettingsContext';
-import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, memorySentTip, CLEAR_PIN_LABEL, type MemoryFilter } from '@/lib/memoryView';
+import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, memorySentTip, clearPinLabel, type MemoryFilter } from '@/lib/memoryView';
 import { MemoryManagerModal } from '@/components/modals/MemoryManagerModal';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -204,7 +204,7 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
                   </div>
                   <div className="flex flex-shrink-0 items-center gap-0.5">
                     {row.pin && (
-                      <Tip tip={CLEAR_PIN_LABEL}>
+                      <Tip tip={clearPinLabel()}>
                         <Button
                           variant="ghost"
                           size="icon"

@@ -16,6 +16,7 @@ import type { ThemeInput } from '@streamdown/code';
 /** A theme object, typed by the code plugin that reads it. */
 type ThemeRegistrationAny = Exclude<ThemeInput, string>;
 
+/* eslint-disable i18next/no-literal-string, no-restricted-syntax -- Shiki theme scopes and CSS color values, not text */
 const v = (token: string) => `hsl(var(--code-${token}))`;
 
 const SETTINGS: NonNullable<ThemeRegistrationAny['settings']> = [
@@ -47,3 +48,4 @@ export const markdownCodeThemes: [ThemeRegistrationAny, ThemeRegistrationAny] = 
   { ...base, name: 'formamorph-light', type: 'light' },
   { ...base, name: 'formamorph-dark', type: 'dark' },
 ];
+/* eslint-enable i18next/no-literal-string, no-restricted-syntax */

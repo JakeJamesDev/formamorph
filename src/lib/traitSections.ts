@@ -4,6 +4,7 @@
 //
 // Pure and display-only: nothing here decides what a trait does, only where its row lands.
 
+import { i18n } from '@/i18n/instance';
 import { buildTraitTree, type TraitTreeNode } from './traitTree';
 import { isAlwaysOn, isHidden } from './traitEffects';
 import type { Trait, TraitGroup } from '@/types';
@@ -69,7 +70,7 @@ export function buildTraitSections(
   if (ungrouped.length > 0) {
     sections.push({
       key: 'general',
-      name: 'General',
+      name: i18n.t(($) => $.game.traitSections.general),
       blocks: [{ key: 'general', subheader: null, group: null, traits: ungrouped }],
     });
   }
@@ -113,7 +114,7 @@ export function groupGlobalSections(sections: TraitSection[]): TraitSection[] {
     globalBlocks.push(...unowned.map(named));
     if (entityBlocks.length > 0) rest.push({ ...section, blocks: entityBlocks });
   }
-  return globalBlocks.length > 0 ? [{ key: 'global', name: 'Global', blocks: globalBlocks }, ...rest] : rest;
+  return globalBlocks.length > 0 ? [{ key: 'global', name: i18n.t(($) => $.game.traitSections.global), blocks: globalBlocks }, ...rest] : rest;
 }
 
 /** One section narrowed to the filter and split enabled-first. */

@@ -8,6 +8,7 @@
 // Inside one kind: global, then the played persona, then the entity later in the list (`ownerPins`).
 // Within one source the later row wins.
 
+import { i18n } from '@/i18n/instance';
 import type {
   CodePins, Entity, GameLocation, Placeholder, PlaceholderGroup, PlaceholderPin, PlaceholderRolls, PlaceholderValue, Stat, StatDescriptor,
   StatGroup, Trait, TraitGroup, TraitLink, WorldOption,
@@ -523,10 +524,13 @@ function editorOwners(world: PinEditorWorld): { owner: Owner; entity: Entity }[]
 }
 const ownersCache = new WeakMap<PinEditorWorld, { owner: Owner; entity: Entity }[]>();
 
+/** A row's name under the entity that owns it: "Mira's Brave". */
+const ownedName = (owner: string, name: string): string => i18n.t(($) => $.game.placeholderPins.ownedName, { owner, name });
+
 /** One trait as a source row, named with its owner when an entity owns it. */
 function traitEntry(name: ReturnType<typeof labeler>, trait: Trait, entity: Entity | null): PinSourceEntry<'trait'> {
-  const shown = `${entity ? `${name.text(entity.name)}'s ` : ''}${name.text(trait.name)}`;
-  return { source: { kind: 'trait', id: trait.id }, name: trait.name, label: `Trait: ${shown}`, option: shown, pins: trait.placeholderPins };
+  const shown = entity ? ownedName(name.text(entity.name), name.text(trait.name)) : name.text(trait.name);
+  return { source: { kind: 'trait', id: trait.id }, name: trait.name, label: i18n.t(($) => $.game.placeholderPins.traitRow, { name: shown }), option: shown, pins: trait.placeholderPins };
 }
 
 /** A link's own pins list for `trait`, when the link overrides it: one row holding that list. `trait` is
@@ -609,18 +613,18 @@ interface PinSourceSpec<K extends PinSourceKind> {
 
 const PIN_SOURCE_KINDS: { [K in PinSourceKind]: PinSourceSpec<K> } = {
   descriptor: {
-    label: 'Stat Descriptor',
-    empty: 'No stat descriptors to pin from.',
+    get label() { return i18n.t(($) => $.game.placeholderPins.kinds.descriptor.label); },
+    get empty() { return i18n.t(($) => $.game.placeholderPins.kinds.descriptor.empty); },
     // Cast bands in entity order, then those of entities present only while played, then the world's; later wins.
     sources(world) {
       const name = labeler(world);
       const rows = (stat: Stat, entity: Entity | null, linkId?: string) => (stat.descriptors ?? []).map((band): PinSourceEntry<'descriptor'> => {
-        const label = `${entity ? `${name.text(entity.name)}'s ` : ''}${name.band(stat, band)}`;
+        const label = entity ? ownedName(name.text(entity.name), name.band(stat, band)) : name.band(stat, band);
         return {
           source: { kind: 'descriptor', statId: stat.id, descriptorId: band.id, ...(entity ? { ownerId: entity.id } : {}), ...(linkId ? { linkId } : {}) },
           name: stat.name,
           label,
-          option: band.description ? `${label}: ${name.text(band.description)}` : label,
+          option: band.description ? i18n.t(($) => $.game.placeholderPins.descriptorOption, { label, description: name.text(band.description) }) : label,
           pins: band.placeholderPins,
         };
       });
@@ -679,14 +683,14 @@ const PIN_SOURCE_KINDS: { [K in PinSourceKind]: PinSourceSpec<K> } = {
     }),
   },
   location: {
-    label: 'Location',
-    empty: 'No locations to pin from.',
+    get label() { return i18n.t(($) => $.game.placeholderPins.kinds.location.label); },
+    get empty() { return i18n.t(($) => $.game.placeholderPins.kinds.location.empty); },
     sources(world) {
       const name = labeler(world);
       return (world.locations ?? []).map((location) => ({
         source: { kind: 'location' as const, id: location.id },
         name: location.name,
-        label: `Location: ${name.text(location.name)}`,
+        label: i18n.t(($) => $.game.placeholderPins.locationRow, { name: name.text(location.name) }),
         option: name.text(location.name),
         pins: location.placeholderPins,
       }));
@@ -706,8 +710,8 @@ const PIN_SOURCE_KINDS: { [K in PinSourceKind]: PinSourceSpec<K> } = {
     }),
   },
   trait: {
-    label: 'Trait',
-    empty: 'No traits to pin from.',
+    get label() { return i18n.t(($) => $.game.placeholderPins.kinds.trait.label); },
+    get empty() { return i18n.t(($) => $.game.placeholderPins.kinds.trait.empty); },
     // Each entity's traits in its own tree order, owned traits and link rows, then the world's: later lays
     // last and wins.
     sources(world) {
@@ -755,17 +759,19 @@ const PIN_SOURCE_KINDS: { [K in PinSourceKind]: PinSourceSpec<K> } = {
     }),
   },
   option: {
-    label: 'World Option',
-    empty: 'No World Option values to pin from.',
+    get label() { return i18n.t(($) => $.game.placeholderPins.kinds.option.label); },
+    get empty() { return i18n.t(($) => $.game.placeholderPins.kinds.option.empty); },
     sources(world) {
       const name = labeler(world);
       return (world.options ?? []).flatMap((option): PinSourceEntry<'option'>[] => {
         const entry = (valueId: string, valueName: string, pins: PinList | undefined): PinSourceEntry<'option'> => {
-          const label = `${name.text(option.name)} = ${name.text(valueName)}`;
-          return { source: { kind: 'option', optionId: option.id, valueId }, name: option.name, label: `Option: ${label}`, option: label, pins };
+          const label = i18n.t(($) => $.game.placeholderPins.optionValue, { option: name.text(option.name), value: name.text(valueName) });
+          return { source: { kind: 'option', optionId: option.id, valueId }, name: option.name, label: i18n.t(($) => $.game.placeholderPins.optionRow, { name: label }), option: label, pins };
         };
         if (option.type === 'choice') return option.values.map((v) => entry(v.id, v.name, v.placeholderPins));
-        if (option.type === 'boolean') return [entry(BOOLEAN_ON, 'On', option.onPins), entry(BOOLEAN_OFF, 'Off', option.offPins)];
+        if (option.type === 'boolean') {
+          return [entry(BOOLEAN_ON, i18n.t(($) => $.game.placeholderPins.on), option.onPins), entry(BOOLEAN_OFF, i18n.t(($) => $.game.placeholderPins.off), option.offPins)];
+        }
         return [];
       });
     },
@@ -1090,6 +1096,7 @@ function conflictFrom(world: PinEditorWorld, { rows, strength }: PinCompetition,
   // The rule is read from the source's side: what decided between the winner and the source, or, when the
   // source wins, between it and the strongest rival.
   const loser = winner ? source : rows[strongest].source;
+  // eslint-disable-next-line i18next/no-literal-string -- rule ids
   const rule = (winner?.source ?? source).kind === loser.kind ? 'order' : 'kind';
   return { rivals: rivalsAt.map((i) => rows[i]), winner, rule };
 }
@@ -1115,6 +1122,7 @@ export function entityPinTies(world: PinEditorWorld, placeholderId: string): Ent
   const { byTarget, order } = pinIndex(world);
   const byId = worldFacts(world).placeholders;
   const rows = byTarget.get(placeholderId) ?? [];
+  // eslint-disable-next-line i18next/no-literal-string -- pin source kind ids
   return (['descriptor', 'trait'] as const).flatMap((kind) => {
     const spec = specFor(kind);
     const chars = rows.filter((r) => r.source.kind === kind && pinEntity(world, r.source) !== null);

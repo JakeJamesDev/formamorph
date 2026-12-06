@@ -9,6 +9,7 @@ import { contentHash } from './contentHash';
 
 /** The embedding model every cached vector must come from; part of each cache key so a model swap
  *  silently invalidates old vectors. */
+// eslint-disable-next-line no-restricted-syntax -- a model id, not text
 export const EMBEDDING_MODEL_ID = 'Xenova/all-MiniLM-L6-v2';
 
 /** The bound a caller that must not hang passes to `embedTexts`; normal inference takes milliseconds. */

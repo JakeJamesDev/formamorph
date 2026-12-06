@@ -17,6 +17,7 @@ export const DAY_MS = 86_400_000;
 export function parseServerDate(timestamp: string): Date | null {
   const zoned = /[TZ]|[+-]\d{2}:?\d{2}$/.test(timestamp)
     ? timestamp
+    // eslint-disable-next-line i18next/no-literal-string -- ISO date syntax
     : `${timestamp.replace(' ', 'T')}Z`;
 
   const date = new Date(zoned);

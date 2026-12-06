@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** The root attributes that switch the theme: the mode class and the theme name. */
+// eslint-disable-next-line no-restricted-syntax -- attribute names
 const THEME_ATTRIBUTES = ['class', 'data-theme'];
 
 function subscribe(onChange: () => void): () => void {
@@ -16,4 +17,5 @@ export function useRootSnapshot<T extends string | number | boolean>(read: () =>
 
 /** The mode the root renders in, as the theme provider's class sets it. */
 export const readRootMode = (): 'light' | 'dark' =>
+  // eslint-disable-next-line i18next/no-literal-string -- class name and theme ids
   document.documentElement.classList.contains('dark') ? 'dark' : 'light';

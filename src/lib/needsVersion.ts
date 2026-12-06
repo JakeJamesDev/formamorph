@@ -1,5 +1,6 @@
 /** What the player is told about content this app cannot read, and the Update it offers. */
-import { KIND_NOUNS, NEWER_CONTENT_ERROR, formatRelease, type ContentKind } from './contentFormat';
+import { i18n } from '@/i18n/instance';
+import { NEWER_CONTENT_ERROR, formatRelease, type ContentKind } from './contentFormat';
 import { requestClientUpdate } from '@/components/modals/UpdateRequiredDialog';
 
 /** The release to name: this app's own table, else the server's `min_version` for a listing. */
@@ -9,12 +10,27 @@ const releaseOf = (kind: ContentKind, format: number, minVersion?: string): stri
 /** The short label a locked tile or listing shows. */
 export function needsVersionText(kind: ContentKind, format: number, minVersion?: string): string {
   const release = releaseOf(kind, format, minVersion);
-  return release ? `Requires ${release}` : 'Update Required';
+  return release ? i18n.t(($) => $.shared.needsVersionLib.requires, { release }) : i18n.t(($) => $.shared.needsVersionLib.updateRequired);
+}
+
+/** The content the Update Required dialog names: "This world". */
+function thisContent(kind: ContentKind): string {
+  switch (kind) {
+    case 'world': return i18n.t(($) => $.shared.needsVersionLib.thisContent.world);
+    case 'save': return i18n.t(($) => $.shared.needsVersionLib.thisContent.save);
+    case 'entity': return i18n.t(($) => $.shared.needsVersionLib.thisContent.entity);
+    case 'dictionary': return i18n.t(($) => $.shared.needsVersionLib.thisContent.dictionary);
+    case 'mascot': return i18n.t(($) => $.shared.needsVersionLib.thisContent.mascot);
+    case 'prompt': return i18n.t(($) => $.shared.needsVersionLib.thisContent.prompt);
+    case 'toolPack': return i18n.t(($) => $.shared.needsVersionLib.thisContent.toolPack);
+    case 'helpPreset': return i18n.t(($) => $.shared.needsVersionLib.thisContent.helpPreset);
+    case 'statTemplatePack': return i18n.t(($) => $.shared.needsVersionLib.thisContent.statTemplatePack);
+  }
 }
 
 /** Raise the Update Required dialog for content this app cannot read. */
 export function offerContentUpdate(kind: ContentKind, format: number, minVersion?: string): void {
-  requestClientUpdate({ feature: `This ${KIND_NOUNS[kind]}`, minVersion: releaseOf(kind, format, minVersion) ?? '' });
+  requestClientUpdate({ feature: thisContent(kind), minVersion: releaseOf(kind, format, minVersion) ?? '' });
 }
 
 /**

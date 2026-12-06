@@ -6,6 +6,7 @@
 import type { GameState, ItemRef, PersonaRef } from '@/types';
 import { i18n } from '@/i18n/instance';
 import { fixedEnglish } from '@/lib/fixedEnglish';
+import { booleanValueLabel } from '@/lib/worldOptions';
 
 /** The item an action acted on: `key` is the authored or runtime item, `name` its display name when it ran (Q30). */
 export interface ActionItem {
@@ -368,7 +369,11 @@ export function entryLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>)
       case 'persona': return facts.to.name == null
         ? i18n.t(($) => $.game.actionList.personaNone)
         : i18n.t(($) => $.game.actionList.persona, { persona: facts.to.name });
-      case 'option': return i18n.t(($) => $.game.actionList.option, { option: facts.option.name, from: facts.from.name, to: facts.to.name });
+      case 'option': return i18n.t(($) => $.game.actionList.option, {
+        option: facts.option.name,
+        from: booleanValueLabel(facts.from.id) ?? facts.from.name,
+        to: booleanValueLabel(facts.to.id) ?? facts.to.name,
+      });
     }
   })();
   return entry.count > 1 ? i18n.t(($) => $.game.actionList.repeated, { line: text, times: entry.count }) : text;

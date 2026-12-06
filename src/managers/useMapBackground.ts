@@ -3,7 +3,7 @@ import { i18n } from '@/i18n/instance';
 import { readImageAspect } from '@/lib/imageAspect';
 import { galleryLinks } from '@/lib/entityImages';
 import { editGallery } from '@/lib/mediaGallery';
-import { MAP_SUBJECT } from '@/lib/mediaImages';
+import { mapSubject } from '@/lib/mediaImages';
 import { firstMapFrame, mapGalleryStepLabel, mapImages, withMapImages } from '@/lib/mapBackground';
 import { useMountedRef } from '@/lib/useMountedRef';
 import type { GalleryImage, GameLocation, MapBackground, MapFrame, MediaList, WorldOverview } from '@/types';
@@ -30,7 +30,7 @@ export function useMapBackground({ worldOverview, updateWorldOverview, addMedia,
 
   /** The background holding `images`, relinked into the list, with a first frame read from the first image when there is none yet. */
   const resolve = useCallback(async (images: GalleryImage[], visible?: MapFrame | null) => {
-    const edited = editGallery(galleryLinks({ images: background?.images }), worldOverview.mediaList, images, MAP_SUBJECT);
+    const edited = editGallery(galleryLinks({ images: background?.images }), worldOverview.mediaList, images, mapSubject());
     const first = images.find((img) => img.data);
     const next = background || !first
       ? withMapImages(background, edited.links)

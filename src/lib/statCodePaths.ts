@@ -22,6 +22,7 @@ import { statCodeName } from './statCodeNames';
  * The members every entry of the map carries. A child named like one of them loses to the member, so the
  * member is what the path reaches and the child is unreachable under its parent.
  */
+// eslint-disable-next-line no-restricted-syntax -- script member names, code
 export const PLACEHOLDER_ENTRY_MEMBERS: readonly string[] = ['id', 'name', 'value', 'values', 'text', 'roll', 'pin', 'unpin'];
 
 const MEMBERS: ReadonlySet<string> = new Set(PLACEHOLDER_ENTRY_MEMBERS);
@@ -218,12 +219,14 @@ export const memberStep = (name: string): string => (isIdentifier(name) ? `.${na
 export type PlaceholderPathRoot = PlaceholderOwnerRef['kind'] | 'persona' | 'owner';
 
 /** The global each kind of owner's entry hangs off. */
+// eslint-disable-next-line no-restricted-syntax -- script global names, code
 export const OWNER_GLOBAL: Record<PlaceholderOwnerRef['kind'], string> = { entity: 'entities', item: 'items', dictionary: 'dictionaries' };
 
 /** A path as the whole expression: `placeholders.Hair`, `entities["Old Molly"].placeholders["Eye Color"]`.
  *  Under an owner, the first segment is the owner's name, or `persona` or `owner`. */
 export const placeholderPathExpression = (segments: readonly string[], root?: PlaceholderPathRoot): string => {
   const steps = (list: readonly string[]) => list.map(memberStep).join('');
+  // eslint-disable-next-line i18next/no-literal-string -- script code
   if (!root) return `placeholders${steps(segments)}`;
   const [owner, ...rest] = segments;
   const head = root === 'persona' || root === 'owner' ? root : `${OWNER_GLOBAL[root]}${memberStep(owner)}`;

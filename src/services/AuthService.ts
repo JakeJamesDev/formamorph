@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '@/lib/apiBase';
-import { USERNAME_RENAME_FAILED_MESSAGE, USERNAME_RULE_HELP, USERNAME_TAKEN_MESSAGE, checkUsername } from '@/lib/usernameRule';
+import { usernameRenameFailedMessage, usernameRuleHelp, usernameTakenMessage, checkUsername } from '@/lib/usernameRule';
 import type { AuthUser, EmailMarker } from '@/types';
 import { DetailedError } from '@/lib/errorDetails';
 import { codedResponseError, readFailure, responseError } from './responseError';
@@ -11,8 +11,8 @@ export const USERNAME_RENAME_REQUIRED = 'USERNAME_RENAME_REQUIRED';
 /** A refused registration or rename, with the rule module's text for the two username codes. */
 async function usernameRefusal(response: Response, fallback: string) {
   const failure = await codedResponseError(response, fallback);
-  if (failure.code === 'USERNAME_TAKEN') failure.message = USERNAME_TAKEN_MESSAGE;
-  if (failure.code === 'USERNAME_INVALID') failure.message = USERNAME_RULE_HELP;
+  if (failure.code === 'USERNAME_TAKEN') failure.message = usernameTakenMessage();
+  if (failure.code === 'USERNAME_INVALID') failure.message = usernameRuleHelp();
   return failure;
 }
 
@@ -458,7 +458,7 @@ class AuthService {
     });
 
     if (!response.ok) {
-      throw await usernameRefusal(response, USERNAME_RENAME_FAILED_MESSAGE);
+      throw await usernameRefusal(response, usernameRenameFailedMessage());
     }
 
     const data = await response.json();

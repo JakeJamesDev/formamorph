@@ -10,6 +10,7 @@ export function withVrmPick<T extends Pick<Entity, 'vrmPick'>>(entity: T, pick?:
 
 /** A file's name without its extension, the display name a new Avatar starts on. */
 export const vrmDisplayName = (fileName: string | undefined): string =>
+  // eslint-disable-next-line i18next/no-literal-string -- the JSON file worker has no catalog; ticket 25 decides
   (fileName ?? '').replace(/\.[^.]+$/, '').trim() || 'Avatar';
 
 /** The store with `file` added under a fresh id. */
@@ -34,10 +35,12 @@ export function replaceWorldVrm(store: Store | undefined, id: string, file: Medi
 
 const isPickOf = (pick: VrmPick | undefined, id: string) => pick?.kind === 'world' && pick.id === id;
 
+/* eslint-disable no-restricted-syntax -- select value ids */
 const NONE = 'none';
 const DEFAULT = 'default';
 const WORLD = 'world:';
 const LIBRARY = 'library:';
+/* eslint-enable no-restricted-syntax */
 
 /** A pick as one select value. None is the absent pick. */
 export const vrmPickValue = (pick: VrmPick | undefined): string =>

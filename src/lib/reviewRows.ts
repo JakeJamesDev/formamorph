@@ -38,6 +38,7 @@ export const decidedRow = (
       : { ...world, ...NO_PENDING_UPDATE };
   }
   // Approval ends any quarantine; a rejected resubmission keeps its own deadline.
+  /* eslint-disable i18next/no-literal-string -- moderation states are server protocol values */
   return outcome === 'approved'
     ? { ...world, moderation_state: 'approved', quarantined_at: null, quarantine_expires_at: null, quarantine_extended: 0 }
     : {
@@ -47,4 +48,5 @@ export const decidedRow = (
       quarantine_expires_at: rejection?.quarantineExpiresAt ?? world.quarantine_expires_at,
       quarantine_extended: rejection?.quarantineExtended ? 1 : world.quarantine_extended,
     };
+  /* eslint-enable i18next/no-literal-string */
 };

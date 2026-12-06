@@ -7,7 +7,7 @@ import { TOUR_STEPS } from '@/lib/authoringTour/steps';
 import { FIXED_BROWSE_TAB_LABELS } from '@/lib/browseTabs';
 import { FIXED_KIND_LABELS } from '@/lib/catalogKinds';
 import { FEEDBACK_BOARD_PROMPT_NAMES } from '@/lib/feedbackPresentation';
-import { HUB_LABEL, OVERVIEW_LABEL, PROMPT_LABELS, SURFACE_LABELS as PROMPT_SURFACE_LABELS } from '@/lib/promptGroups';
+import { FIXED_HUB_LABEL, FIXED_OVERVIEW_LABEL, FIXED_PROMPT_LABELS, FIXED_SURFACE_LABELS as PROMPT_SURFACE_LABELS } from '@/lib/promptGroups';
 import { BENCH_TABS } from '@/lib/testBench/benchTabs';
 import type { SurfaceId } from '@/lib/docs/surfaceMap';
 import { FORMAQUESTION_TABS } from '@/components/formaquestion/formaquestionTabs';
@@ -117,10 +117,10 @@ const ENTRIES: [string, string][] = [
   ...tabsOf('settings', SETTINGS_TABS),
   ...tabsOf('settingsEndpoints', SETTINGS_ENDPOINT_TABS.map((tab) => ({ value: tab.route, label: tab.label }))),
   ...tabsOf('settingsToolEdit', TOOL_EDIT_TABS),
-  ...Object.entries(PROMPT_LABELS).map(([tab, label]): [string, string] => [`settingsPrompts.${tab}`, label]),
+  ...Object.entries(FIXED_PROMPT_LABELS).map(([tab, label]): [string, string] => [`settingsPrompts.${tab}`, label]),
   ...Object.entries(PROMPT_SURFACE_LABELS).map(([tab, label]): [string, string] => [`settingsPromptSurfaces.${tab}`, label]),
-  ['settingsPromptSurfaces.anatomy', HUB_LABEL],
-  ['settingsPromptPreset.overview', OVERVIEW_LABEL],
+  ['settingsPromptSurfaces.anatomy', FIXED_HUB_LABEL],
+  ['settingsPromptPreset.overview', FIXED_OVERVIEW_LABEL],
   ...tabsOf('worldEditor', WORLD_EDITOR_TABS),
   ...tabsOf('worldEditorLocations', [{ value: 'list', label: 'List' }, { value: 'canvas', label: 'Canvas' }]),
   ...tabsOf('worldEditorOverview', OVERVIEW_PANEL_TABS),

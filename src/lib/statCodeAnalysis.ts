@@ -7,10 +7,12 @@
  */
 
 import type { SyntaxNode, Tree } from '@lezer/common';
+import type { TFunction } from 'i18next';
+import { formatList } from '@/i18n/formatLocale';
+import { ENGLISH, i18n } from '@/i18n/instance';
 import type { CodeWorldLookup } from '@/lib/codeWorldLookup';
 import type { PlaceholderOwners } from '@/lib/placeholderHomes';
 import { placeholderKindNoun } from '@/lib/placeholders';
-import { SCRIPT_TIMING_LABEL } from '@/lib/scripts';
 import { hasEntityKey } from '@/lib/statCodeNames';
 import { memberRenameKey } from '@/lib/codeRenameChains';
 import { openingNameReferences } from '@/lib/openingNameCode';
@@ -133,7 +135,20 @@ export interface CodeEntityNames extends CodeOwnerName {
   tabPosition?: number;
 }
 
+/**
+ * The words of findings and Test Code reports. The editor reads the UI Language; the help AI's code test reads fixed
+ * English (a user exception to Q7), so `game.codeReport` is the model's input: codeReport.test.ts pins its text.
+ */
+export type CodeText = TFunction<'game'>;
+export const uiCodeText = (): CodeText => i18n.getFixedT(null, 'game');
+export const englishCodeText = (): CodeText => i18n.getFixedT(ENGLISH, 'game');
+
+/** The words of the `codeDiagnostics` call in progress. */
+let tx: CodeText;
+
 export interface AnalysisOptions {
+  /** The words findings take. Default: the UI Language. */
+  text?: CodeText;
   /** Treat `{{name:type=default}}` spans as opaque. Template editing only. */
   slots?: boolean;
   /** Absent, placeholder names are neither offered nor checked. */
@@ -204,27 +219,65 @@ const reachesOwnStat = (text: string, selfName: string | undefined, owned: boole
   /\bself\b/.test(text.replace(/!==?\s*self\.id\b|\bself\.id\s*!==?/g, ''))
   || (selfName !== undefined && indexesStat(text, selfName, owned));
 
-/** What one entry of a name-keyed sandbox map is called in a message. */
+/** What one entry of a name-keyed sandbox map is called in a message. The help AI reads it as a missing name's `kind`. */
 export type EntryNoun = 'placeholder' | 'trait' | 'stat' | 'entity' | 'dictionary' | 'World Option';
 
-const PLURAL: Record<EntryNoun, string> = {
-  placeholder: 'placeholders', trait: 'traits', stat: 'stats', entity: 'entities', dictionary: 'dictionaries', 'World Option': 'World Options',
-};
+/** The warning's first sentence: `count` entries of `noun` share `name`. */
+function sharedNameSentence(noun: EntryNoun, count: number, name: string): string {
+  switch (noun) {
+    case 'placeholder': return tx(($) => $.game.codeReport.analysis.sharedName.placeholder, { count, name });
+    case 'trait': return tx(($) => $.game.codeReport.analysis.sharedName.trait, { count, name });
+    case 'stat': return tx(($) => $.game.codeReport.analysis.sharedName.stat, { count, name });
+    case 'entity': return tx(($) => $.game.codeReport.analysis.sharedName.entity, { count, name });
+    case 'dictionary': return tx(($) => $.game.codeReport.analysis.sharedName.dictionary, { count, name });
+    case 'World Option': return tx(($) => $.game.codeReport.analysis.sharedName.worldOption, { count, name });
+  }
+}
+
+/** The error for a `noun` no entry is named. */
+function noneNamedSentence(noun: Exclude<EntryNoun, 'placeholder'>, name: string): string {
+  switch (noun) {
+    case 'trait': return tx(($) => $.game.codeReport.analysis.noneNamed.trait, { name });
+    case 'stat': return tx(($) => $.game.codeReport.analysis.noneNamed.stat, { name });
+    case 'entity': return tx(($) => $.game.codeReport.analysis.noneNamed.entity, { name });
+    case 'dictionary': return tx(($) => $.game.codeReport.analysis.noneNamed.dictionary, { name });
+    case 'World Option': return tx(($) => $.game.codeReport.analysis.noneNamed.worldOption, { name });
+  }
+}
+
+/** The sentence with its near name offered, or the sentence alone. */
+const withSuggestion = (lead: string, suggestion: string | null): string =>
+  (suggestion ? tx(($) => $.game.codeReport.analysis.didYouMean, { lead, suggestion }) : lead);
+
+/** The map nouns a completion list names. */
+type ListedNoun = 'trait' | 'stat' | 'entity' | 'dictionary';
+
+/** A completion's line for the `kind` entry called `name`. */
+function inWorldInfo(kind: ListedNoun, name: string): string {
+  switch (kind) {
+    case 'trait': return i18n.t(($) => $.game.statCodeAnalysis.inWorld.trait, { name });
+    case 'stat': return i18n.t(($) => $.game.statCodeAnalysis.inWorld.stat, { name });
+    case 'entity': return i18n.t(($) => $.game.statCodeAnalysis.inWorld.entity, { name });
+    case 'dictionary': return i18n.t(($) => $.game.statCodeAnalysis.inWorld.dictionary, { name });
+  }
+}
 
 /** One entry per distinct name of a `kind` of map entry. `dotted` keeps only the names a `.` can reach; the
  *  rest need bracket syntax. */
-function mapNameEntries(names: readonly string[], kind: EntryNoun, dotted: boolean): SurfaceEntry[] {
+function mapNameEntries(names: readonly string[], kind: ListedNoun, dotted: boolean): SurfaceEntry[] {
   return [...new Set(names)]
     .filter((name) => !dotted || isIdentifier(name))
-    .map((name) => ({ name, detail: kind, info: `The “${name}” ${kind} in this world` }));
+    .map((name) => ({ name, detail: kind, info: inWorldInfo(kind, name) }));
 }
 
+/* eslint-disable no-restricted-syntax -- regex sources, not text */
 /** One key of a member chain, by dot or by quoted bracket; the name is in group 1 or group 2. No
  *  backreference, so the pattern can repeat in one expression. */
 const KEY_STEP = String.raw`(?:\??\.([A-Za-z_$][\w$]*)|\??\.?\[\s*["']([^"'\\]*)["']\s*\])`;
 /** The source of an owner's stat map: `entities.Name.stats`, `persona.stats` or `owner.stats`. The entity name is
  *  in group 1 or 2, absent for the other two. */
 const OWNER_STATS_MAP = `(?:entities${KEY_STEP}|persona|owner)\\??\\.stats`;
+/* eslint-enable no-restricted-syntax */
 const OWNER_STATS_EXPRESSION = new RegExp(`^${OWNER_STATS_MAP}$`);
 /** One entry of any stat map, the key literal or computed: every key reads a stat, if only a blank one. The
  *  map is `stats`, or an owner's `stats`. */
@@ -288,7 +341,7 @@ export const personaTraitsOf = (entities: readonly CodeEntityNames[] | undefined
 const personaTraitEntries = (names: readonly string[], dotted: boolean): SurfaceEntry[] =>
   [...new Set(names)]
     .filter((name) => !dotted || isIdentifier(name))
-    .map((name) => ({ name, detail: 'trait', info: `The “${name}” trait of a persona in this world` }));
+    .map((name) => ({ name, detail: 'trait', info: i18n.t(($) => $.game.statCodeAnalysis.personaTrait, { name }) }));
 
 /** Which tree a placeholder chain walks: the world's `placeholders`, or one owner entry's `placeholders`. */
 type PlaceholderRouteKind = 'world' | 'entity' | 'persona' | 'dictionary';
@@ -301,9 +354,11 @@ interface PlaceholderRoute {
 }
 
 /** The global each route hangs off. */
+/* eslint-disable no-restricted-syntax -- global names, typed by MissingName['root'] */
 const ROUTE_GLOBAL: Record<PlaceholderRouteKind, Exclude<MissingName['root'], 'stats' | 'traits'>> = {
   world: 'placeholders', entity: 'entities', persona: 'persona', dictionary: 'dictionaries',
 };
+/* eslint-enable no-restricted-syntax */
 
 /** The route a resolved `placeholders` value walks. */
 function placeholderRouteOf(owner: PlaceholderOwner, path: readonly string[]): PlaceholderRoute | null {
@@ -334,6 +389,7 @@ function routeStart(
   const map = pathMapOf(placeholders);
   if (route.kind === 'persona') {
     const played = (options.entities ?? []).filter((entity) => entity.persona);
+    // eslint-disable-next-line i18next/no-literal-string -- the global's name as a path key, not text
     return { ...emptyOwner('persona'), children: played.flatMap((entity) => map.owners.get(entity.id)?.children ?? []) };
   }
   const named = (route.kind === 'entity' ? options.entities : placeholders.dictionaries)?.findLast((owner) => owner.name === route.owner);
@@ -342,12 +398,15 @@ function routeStart(
 
 /** One node as a completion: the placeholder it reads, or the owner whose placeholders it carries. */
 function nodeEntry(node: PlaceholderPathNode): SurfaceEntry {
+  const { name } = node;
   if (!node.placeholder) {
-    const noun = node.owner?.kind === 'dictionary' ? 'book' : 'entity';
-    return { name: node.name, detail: noun, info: `The “${node.name}” ${noun}, with its own placeholders` };
+    return node.owner?.kind === 'dictionary'
+      ? { name, detail: 'book', info: i18n.t(($) => $.game.statCodeAnalysis.ownerWithPlaceholders.book, { name }) }
+      : { name, detail: 'entity', info: i18n.t(($) => $.game.statCodeAnalysis.ownerWithPlaceholders.entity, { name }) };
   }
-  const own = node.children.length ? '. It has placeholders of its own.' : '';
-  return { name: node.name, detail: 'placeholder', info: `The “${node.name}” placeholder in this world${own}` };
+  const info = node.children.length ? i18n.t(($) => $.game.statCodeAnalysis.placeholderWithOwn, { name })
+    : i18n.t(($) => $.game.statCodeAnalysis.placeholderInWorld, { name });
+  return { name, detail: 'placeholder', info };
 }
 
 /** Whether a parenthesized argument list closes only at its last character, so nothing chains after it. */
@@ -372,11 +431,13 @@ function looksLikeStat(code: string, tree: Tree, expression: string): boolean {
  *  `owner.stats` when `owned`, else the global `stats`, which no member of another owner's `stats` is. */
 function indexesStat(text: string, name: string, owned: boolean): boolean {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  /* eslint-disable i18next/no-literal-string -- regex sources, not text */
   // The global `stats` has no dot in front of it: a dotted one is a member of another object, caught in group 1.
   const map = owned ? String.raw`()\bowner\s*\??\.\s*stats` : String.raw`(\??\.\s*)?\bstats`;
   const reaches = (pattern: string) => [...text.matchAll(new RegExp(pattern, 'g'))].some((match) => !match[1]);
   if (reaches(`${map}\\s*(?:\\?\\.)?\\[\\s*(["'\`])${escaped}\\2\\s*\\]`)) return true;
   return isIdentifier(name) && reaches(`${map}\\s*\\??\\.\\s*${escaped}(?![\\w$])`);
+  /* eslint-enable i18next/no-literal-string */
 }
 
 /** Where a `placeholders` value's walk starts and the keys it walks. The box owner's start is every entity
@@ -390,6 +451,7 @@ function placeholderWalk(
     const ids = rules.owner ? options.lookup?.ownerEntityIds() : undefined;
     if (!ids) return null;
     const map = pathMapOf(placeholders);
+    // eslint-disable-next-line i18next/no-literal-string -- the global's name as a path key, not text
     return { start: { ...emptyOwner('owner'), children: ids.flatMap((id) => map.owners.get(id)?.children ?? []) }, segments: path };
   }
   const route = placeholderRouteOf(owner, path);
@@ -445,10 +507,12 @@ function mapKeyEntries(map: CodeValue, options: AnalysisOptions, dotted: boolean
       const entries = book ? book.entries : [];
       return entries && [...new Set(entries.map((entry) => entry.name))]
         .filter((name) => hasEntityKey(name) && (!dotted || isIdentifier(name)))
-        .map((name) => ({ name, detail: 'entry', info: `The “${name}” entry in the “${map.dictionary}” dictionary` }));
+        .map((name) => ({
+          name, detail: 'entry', info: i18n.t(($) => $.game.statCodeAnalysis.dictionaryEntry, { name, dictionary: map.dictionary }),
+        }));
     }
     case 'locationMap': return options.locations ? [...new Set(options.locations)].filter((name) => hasEntityKey(name) && (!dotted || isIdentifier(name)))
-      .map((name) => ({ name, detail: 'location', info: `The “${name}” location in this world` })) : null;
+      .map((name) => ({ name, detail: 'location', info: i18n.t(($) => $.game.statCodeAnalysis.locationInWorld, { name }) })) : null;
     default: return undefined;
   }
 }
@@ -557,22 +621,28 @@ export function isUnknownEntry(name: ResolvedCodeName, options: SurfaceAnalysisO
   return !!keys && !keys.some((entry) => entry.name === name.key);
 }
 
+/** The Lezer node a member expression's dotted name is. */
+// eslint-disable-next-line no-restricted-syntax -- syntax node name, not text
+const PROPERTY_NODE = 'PropertyName';
+
 /** The span of a retired global's member read at `name`, `scene.traits`, and the sentence naming its new form. */
 function retiredRead(name: SyntaxNode, code: string, surface: CodeSurface): { from: number; to: number; newForm: string } | null {
   const members = surface.retired?.[code.slice(name.from, name.to)];
   const read = name.parent;
   if (!members || read?.name !== 'MemberExpression' || read.firstChild?.from !== name.from) return null;
-  const property = read.getChild('PropertyName');
+  const property = read.getChild(PROPERTY_NODE);
   const member = property ? code.slice(property.from, property.to) : '';
   return Object.hasOwn(members, member) ? { from: read.from, to: read.to, newForm: members[member] } : null;
 }
 
 /** The `kind` node an assignment, `++` or `--` writes to: a member expression, or a bare name such as `notes`. */
+// eslint-disable-next-line no-restricted-syntax -- syntax node name, typed by its union
 function writeTarget(node: SyntaxNode, code: string, kind: 'MemberExpression' | 'VariableName' = 'MemberExpression'): SyntaxNode | null {
   if (node.name === 'AssignmentExpression') {
     return node.firstChild?.name === kind ? node.firstChild : null;
   }
   if (node.name !== 'PostfixExpression' && node.name !== 'UnaryExpression') return null;
+  // eslint-disable-next-line i18next/no-literal-string -- syntax node name, not text
   const op = node.getChild('ArithOp');
   if (!op || !['++', '--'].includes(code.slice(op.from, op.to))) return null;
   return node.getChild(kind);
@@ -597,8 +667,8 @@ function checkField(field: SyntaxNode | null, path: string, code: string, listed
   const known = STAT_FIELDS.some((entry) => entry.name === name);
   if (known && SELF_WRITABLE_FIELDS.includes(name)) return { writes: true, problem: null };
   const suggestion = known ? null : nearestName(name, STAT_FIELDS.map((entry) => entry.name));
-  const message = known ? `${path}.${name} can’t be written. Only ${writableList(listedAs)} can.`
-    : suggestion ? `${path} has no field “${name}”. Did you mean “${suggestion}”?` : `${path} has no field “${name}”.`;
+  const message = known ? tx(($) => $.game.codeReport.analysis.fieldNotWritable, { field: `${path}.${name}`, writable: writableList(listedAs) })
+    : withSuggestion(tx(($) => $.game.codeReport.analysis.noField, { path, name }), suggestion);
   return { writes: true, problem: suggested({ from: field.from, to: field.to, severity: 'error', message }, suggestion) };
 }
 
@@ -609,7 +679,9 @@ function checkWrite(
   // `stats.Name = …` replaces the whole entry, which the host never reads back, even for the stat's own name.
   const targetText = code.slice(target.from, target.to);
   if (STAT_ENTRY_EXPRESSION.test(targetText)) {
-    const message = `Write to ${reachesOwn(targetText) ? 'self' : targetText}.value instead.`;
+    // eslint-disable-next-line i18next/no-literal-string -- the sandbox global's name, not text
+    const written = reachesOwn(targetText) ? 'self' : targetText;
+    const message = tx(($) => $.game.codeReport.analysis.writeInstead, { target: `${written}.value` });
     return { writes: false, problem: { from: target.from, to: target.to, severity: 'warning', message } };
   }
   // Walk in to the stat the chain starts from, so a write nested in `previous` or `delta` is caught too.
@@ -619,7 +691,8 @@ function checkWrite(
     const text = code.slice(entry.from, entry.to);
     if (text === 'self' && declared.has('self')) return { writes: true, problem: null };
     if (!looksLikeStat(code, tree, text)) continue;
-    return checkField(member.getChild('PropertyName'), text, code, reachesOwn(text) ? 'self' : text);
+    // eslint-disable-next-line i18next/no-literal-string -- the sandbox global's name, not text
+    return checkField(member.getChild(PROPERTY_NODE), text, code, reachesOwn(text) ? 'self' : text);
   }
   return { writes: false, problem: null };
 }
@@ -637,7 +710,7 @@ function memberRoot(member: SyntaxNode, code: string): string | null {
 function isPlaceholderWriteCall(node: SyntaxNode, code: string, inScope: (root: string | null) => boolean): boolean {
   const callee = node.firstChild;
   if (callee?.name !== 'MemberExpression') return false;
-  const property = callee.getChild('PropertyName');
+  const property = callee.getChild(PROPERTY_NODE);
   if (!property) return false;
   const name = code.slice(property.from, property.to);
   return (name === 'pin' || name === 'unpin') && inScope(memberRoot(callee, code));
@@ -656,7 +729,7 @@ function entryRef(
 /** Whether `node` is `persona.traits` or `owner.traits`, `root`'s trait map. */
 function isRootTraits(node: SyntaxNode | null, code: string, root: 'persona' | 'owner'): boolean {
   if (node?.name !== 'MemberExpression') return false;
-  const property = node.getChild('PropertyName');
+  const property = node.getChild(PROPERTY_NODE);
   return !!property && code.slice(property.from, property.to) === 'traits' && !!entryRef(node, code, root);
 }
 
@@ -672,7 +745,7 @@ const ownerTraitRef = (node: SyntaxNode, code: string): EntryRef | null =>
 function entityTraitParts(node: SyntaxNode, code: string): { entity: EntryRef; trait: EntryRef } | null {
   const traits = node.firstChild;
   if (traits?.name !== 'MemberExpression') return null;
-  const property = traits.getChild('PropertyName');
+  const property = traits.getChild(PROPERTY_NODE);
   const entry = traits.firstChild;
   if (!property || code.slice(property.from, property.to) !== 'traits' || entry?.name !== 'MemberExpression') return null;
   const entity = entryRef(entry, code, 'entities');
@@ -727,13 +800,24 @@ function placeholderChainRoute(node: SyntaxNode, code: string): PlaceholderChain
 const routeOfChain = (chain: PlaceholderChain): PlaceholderRoute =>
   ({ kind: chain.kind, owner: chain.owner?.name, segments: chain.refs.map((ref) => ref.name) });
 
+/** Which of several entries sharing a name the code reads: the last one authored, shown as `winner` where its
+ *  display differs from the name as written. A stat that's on also shadows a switched-off one. */
+function sharedNameRule(stat: boolean, winner: string | null): string {
+  if (stat) {
+    return winner === null ? tx(($) => $.game.codeReport.analysis.statReadsLast)
+      : tx(($) => $.game.codeReport.analysis.statReadsWinner, { winner });
+  }
+  return winner === null ? tx(($) => $.game.codeReport.analysis.readsLast)
+    : tx(($) => $.game.codeReport.analysis.readsWinner, { winner });
+}
+
 /** What is wrong with a reference to the `noun` called `name`: none has it, or several share it. `winner`
  *  is how the last-authored one displays, where that differs from the name as written. `missing` tags a
  *  miss with no near name. */
 function checkEntryName(
   { name, from, to }: EntryRef,
   names: readonly string[],
-  noun: EntryNoun,
+  noun: Exclude<EntryNoun, 'placeholder'>,
   winner: (last: number) => string = () => name,
   missing?: MissingName,
 ): CodeDiagnostic | null {
@@ -741,14 +825,12 @@ function checkEntryName(
   if (count === 1) return null;
   if (count > 1) {
     const display = winner(names.lastIndexOf(name));
-    const reads = display === name ? 'the last one authored' : `“${display}”, the last one authored`;
-    const rule = noun === 'stat'
-      ? `A stat that’s on shadows a switched-off one. Otherwise this reads ${reads}.`
-      : `This reads ${reads}.`;
-    return { from, to, severity: 'warning', message: `${count} ${PLURAL[noun]} are named “${name}”. ${rule}` };
+    const rule = sharedNameRule(noun === 'stat', display === name ? null : display);
+    const message = tx(($) => $.game.codeReport.analysis.twoSentences, { first: sharedNameSentence(noun, count, name), second: rule });
+    return { from, to, severity: 'warning', message };
   }
   const suggestion = nearestName(name, [...new Set(names)]);
-  const message = suggestion ? `No ${noun} is named “${name}”. Did you mean “${suggestion}”?` : `No ${noun} is named “${name}”.`;
+  const message = withSuggestion(noneNamedSentence(noun, name), suggestion);
   return suggested({ from, to, severity: 'error', message }, suggestion, missing ?? false);
 }
 
@@ -763,7 +845,7 @@ const checkTraitName = (ref: EntryRef, names: readonly string[], held: ReadonlyS
 const suggested = (diagnostic: CodeDiagnostic, suggestion: string | null, missing: MissingName | false = false): CodeDiagnostic => {
   if (suggestion) {
     const { from, to } = diagnostic;
-    return { ...diagnostic, fixes: [{ label: `Change to ${suggestion}`, from, to, insert: suggestion }] };
+    return { ...diagnostic, fixes: [{ label: tx(($) => $.game.codeReport.analysis.changeTo, { suggestion }), from, to, insert: suggestion }] };
   }
   return missing ? { ...diagnostic, missing } : diagnostic;
 };
@@ -790,7 +872,10 @@ function placeholderNames(map: PlaceholderPathMap): Set<string> {
 function checkSharedKey(map: PlaceholderPathMap, { name, from, to }: EntryRef): CodeDiagnostic | null {
   const { count } = placeholderKeyWinner(map, name);
   if (count < 2) return null;
-  return { from, to, severity: 'warning', message: `${count} placeholders are named “${name}”. This reads the last one authored.` };
+  const message = tx(($) => $.game.codeReport.analysis.twoSentences, {
+    first: sharedNameSentence('placeholder', count, name), second: sharedNameRule(false, null),
+  });
+  return { from, to, severity: 'warning', message };
 }
 
 /**
@@ -815,12 +900,11 @@ function checkPlaceholderPath(refs: readonly EntryRef[], placeholders: CodePlace
   if (node?.placeholder && isPlaceholderEntryMember(ref.name)) return out;
   const candidates = node ? node.children.map((entry) => entry.name) : [...map.keys.keys()];
   const suggestion = nearestName(ref.name, candidates);
-  const lead = node ? `Unknown placeholder name “${ref.name}” under “${placeholderPathLabel(node.path)}”`
-    : `Unknown placeholder name “${ref.name}”`;
+  const lead = node ? tx(($) => $.game.codeReport.analysis.unknownPlaceholderUnder, { name: ref.name, parent: placeholderPathLabel(node.path) })
+    : tx(($) => $.game.codeReport.analysis.unknownPlaceholder, { name: ref.name });
   const segments = refs.slice(0, refs.length - rest.length + 1).map((at) => at.name);
   out.push(suggested({
-    from: ref.from, to: ref.to, severity: 'error',
-    message: suggestion ? `${lead}. Did you mean “${suggestion}”?` : `${lead}.`,
+    from: ref.from, to: ref.to, severity: 'error', message: withSuggestion(lead, suggestion),
   }, suggestion, !suggestion && !heldNear(ref.name, placeholderNames(map)) && { kind: 'placeholder', root: 'placeholders', segments }));
   return out;
 }
@@ -828,8 +912,7 @@ function checkPlaceholderPath(refs: readonly EntryRef[], placeholders: CodePlace
 /** The warning for a child that a member of every placeholder entry shadows. */
 const shadowedChild = (ref: EntryRef, parent: PlaceholderPathNode): CodeDiagnostic => ({
   from: ref.from, to: ref.to, severity: 'warning',
-  message: `Every placeholder has a ${ref.name} member, which shadows the placeholder named “${ref.name}” `
-    + `under “${placeholderPathLabel(parent.path)}”. Code can’t read that placeholder.`,
+  message: tx(($) => $.game.codeReport.analysis.shadowedChild, { name: ref.name, parent: placeholderPathLabel(parent.path) }),
 });
 
 /** What is wrong with a path through an owner's `placeholders`: a key that resolves to no placeholder, or a child that
@@ -846,14 +929,14 @@ function checkOwnedPlaceholderPath(
   const ref = chain.refs[chain.refs.length - rest.length];
   if (shadowed) return shadowedChild(ref, node);
   if (node.placeholder && isPlaceholderEntryMember(ref.name)) return null;
-  const lead = node !== start ? `Unknown placeholder name “${ref.name}” under “${placeholderPathLabel(node.path)}”.`
-    : chain.kind === 'persona' ? `Unknown persona placeholder name “${ref.name}”. A library persona can have it.`
-      : `“${route.owner}” has no placeholder named “${ref.name}”.`;
+  const lead = node !== start
+    ? tx(($) => $.game.codeReport.analysis.unknownPlaceholderUnder, { name: ref.name, parent: placeholderPathLabel(node.path) })
+    : chain.kind === 'persona' ? tx(($) => $.game.codeReport.analysis.unknownPersonaPlaceholder, { name: ref.name })
+      : tx(($) => $.game.codeReport.analysis.ownerNoPlaceholder, { owner: route.owner, name: ref.name });
   const suggestion = nearestName(ref.name, node.children.map((child) => child.name));
   const segments = [...route.owner === undefined ? [] : [route.owner], ...route.segments.slice(0, route.segments.length - rest.length + 1)];
   return suggested({
-    from: ref.from, to: ref.to, severity: 'warning',
-    message: suggestion ? `${lead} Did you mean “${suggestion}”?` : lead,
+    from: ref.from, to: ref.to, severity: 'warning', message: withSuggestion(lead, suggestion),
   }, suggestion, !suggestion && !heldNear(ref.name, placeholderNames(map)) && { kind: 'placeholder', root: ROUTE_GLOBAL[chain.kind], segments });
 }
 
@@ -866,7 +949,7 @@ function checkOwnedEntryWrite(
   const { from, to } = target;
   const written = code.slice(from, to);
   // An owner's own keys are always placeholders, so one key needs no world to name the fix.
-  const fix: CodeDiagnostic = { from, to, severity: 'warning', message: `Write to ${written}.value instead.` };
+  const fix: CodeDiagnostic = { from, to, severity: 'warning', message: tx(($) => $.game.codeReport.analysis.writeInstead, { target: `${written}.value` }) };
   const { placeholders } = options;
   const start = placeholders && routeStart(routeOfChain(chain), placeholders, options, rules);
   if (!placeholders || !start) return chain.refs.length === 1 ? fix : null;
@@ -874,10 +957,13 @@ function checkOwnedEntryWrite(
   return rest.length === 0 && node?.placeholder ? fix : null;
 }
 
+/** The error on a write to `target`, a code path, that run time drops. */
+const readOnlySentence = (target: string): string => tx(($) => $.game.codeReport.analysis.readOnly, { target });
+
 /** What is wrong with a write into `dictionaries`: to an entry, or to one of its members other than `enabled`. */
 function checkDictionaryWrite(target: SyntaxNode, code: string): CodeDiagnostic | null {
   const readOnly = (from: number, to: number): CodeDiagnostic =>
-    ({ from, to, severity: 'error', message: `${code.slice(target.from, target.to)} is read-only.` });
+    ({ from, to, severity: 'error', message: readOnlySentence(code.slice(target.from, target.to)) });
   const entry = entryRef(target, code, 'dictionaries');
   if (entry) return readOnly(entry.from, entry.to);
   const own = target.firstChild && entryRef(target.firstChild, code, 'dictionaries') ? memberKey(target, code) : null;
@@ -894,17 +980,14 @@ function checkPlaceholderEntryWrite(
   const { from, to } = target;
   const written = code.slice(from, to);
   const warn = (message: string): CodeDiagnostic => ({ from, to, severity: 'warning', message });
-  if (!placeholders) return entryRef(target, code, 'placeholders') ? warn(`Write to ${written}.value instead.`) : null;
+  const writeValue = () => warn(tx(($) => $.game.codeReport.analysis.writeInstead, { target: `${written}.value` }));
+  if (!placeholders) return entryRef(target, code, 'placeholders') ? writeValue() : null;
   const chain = placeholderChainRoute(target, code);
   const refs = chain?.kind === 'world' ? chain.refs : [];
   if (!refs.length) return null;
   const { node, rest } = walkPlaceholderPath(pathMapOf(placeholders), refs.map((ref) => ref.name));
-  return rest.length === 0 && node ? warn(`Write to ${written}.value instead.`) : null;
+  return rest.length === 0 && node ? writeValue() : null;
 }
-
-/** The error on a write to a trait script's own `self`. */
-const SELF_TRAIT_READ_ONLY = 'self is read-only in a trait’s script. Switch a trait through traits or owner.traits.';
-const SWITCHED_TRAIT_READ_ONLY = 'trait is read-only. Switch a trait through traits or owner.traits.';
 
 /** What is wrong with a write into a trait map: to the entry itself, or to a field other than `enabled`. */
 function checkTraitWrite(
@@ -912,18 +995,21 @@ function checkTraitWrite(
 ): CodeDiagnostic | null {
   const { from, to } = target;
   if (entryOf(target, code)) {
-    return assignment ? { from, to, severity: 'warning', message: `Write to ${code.slice(from, to)}.${TRAIT_WRITABLE_FIELD} instead.` } : null;
+    if (!assignment) return null;
+    const message = tx(($) => $.game.codeReport.analysis.writeInstead, { target: `${code.slice(from, to)}.${TRAIT_WRITABLE_FIELD}` });
+    return { from, to, severity: 'warning', message };
   }
   const entry = target.firstChild;
-  const field = target.getChild('PropertyName');
+  const field = target.getChild(PROPERTY_NODE);
   if (!entry || !field || !entryOf(entry, code)) return null;
   const name = code.slice(field.from, field.to);
   if (name === TRAIT_WRITABLE_FIELD) return null;
   const path = code.slice(entry.from, entry.to);
   const known = TRAIT_ENTRY_FIELDS.some((f) => f.name === name);
   const suggestion = known ? null : nearestName(name, TRAIT_ENTRY_FIELDS.map((f) => f.name));
-  const message = known ? `${path}.${name} can’t be written. Only ${path}.${TRAIT_WRITABLE_FIELD} can.`
-    : suggestion ? `A trait has no field “${name}”. Did you mean “${suggestion}”?` : `A trait has no field “${name}”.`;
+  const message = known
+    ? tx(($) => $.game.codeReport.analysis.fieldNotWritable, { field: `${path}.${name}`, writable: `${path}.${TRAIT_WRITABLE_FIELD}` })
+    : withSuggestion(tx(($) => $.game.codeReport.analysis.traitNoField, { name }), suggestion);
   return suggested({ from: field.from, to: field.to, severity: 'error', message }, suggestion);
 }
 
@@ -936,7 +1022,8 @@ function checkPersonaWrite(target: SyntaxNode, code: string, assignment: boolean
   const own = entryRef(target, code, 'persona');
   if (own && isWritableField(PERSONA_FIELDS, own.name)) return null;
   if (own) {
-    const message = `persona.${own.name} is read-only.`;
+    // eslint-disable-next-line i18next/no-literal-string -- a code path, not text
+    const message = readOnlySentence(`persona.${own.name}`);
     return { from: own.from, to: own.to, severity: 'error', message };
   }
   return checkTraitWrite(target, code, assignment, personaTraitRef);
@@ -947,23 +1034,26 @@ function checkPersonaWrite(target: SyntaxNode, code: string, assignment: boolean
 function checkOwnerWrite(target: SyntaxNode, code: string, assignment: boolean): CodeDiagnostic | null {
   const own = entryRef(target, code, 'owner');
   if (own && isWritableField(ENTITY_FIELDS, own.name)) return null;
-  if (own) return { from: own.from, to: own.to, severity: 'error', message: `owner.${own.name} is read-only.` };
+  // eslint-disable-next-line i18next/no-literal-string -- a code path, not text
+  if (own) return { from: own.from, to: own.to, severity: 'error', message: readOnlySentence(`owner.${own.name}`) };
   return checkTraitWrite(target, code, assignment, ownerTraitRef);
 }
 
 /** The globals whose writes run time drops, unless the surface lists a member as writable (Q21, Q25). */
+/* eslint-disable no-restricted-syntax -- sandbox global and method names, not text */
 const READ_ONLY_GLOBALS = ['turn', 'opening', 'clock', 'location', 'notes'] as const;
 type ReadOnlyGlobal = typeof READ_ONLY_GLOBALS[number];
 
 /** The array methods that change their array in place. */
 const MUTATING_METHODS = new Set(['push', 'pop', 'shift', 'unshift', 'splice', 'sort', 'reverse', 'fill', 'copyWithin']);
+/* eslint-enable no-restricted-syntax */
 
 /** The read-only error on the member of `root` that `member` names, unless the surface lists it as writable. */
 function readOnlyMember(member: SyntaxNode, code: string, surface: CodeSurface, root: ReadOnlyGlobal): CodeDiagnostic | null {
   const own = entryRef(member, code, root);
   if (!own) return null;
   const access = surface.members.get(root)?.find((entry) => entry.name === own.name)?.access;
-  return access === 'writable' ? null : { from: own.from, to: own.to, severity: 'error', message: `${root}.${own.name} is read-only.` };
+  return access === 'writable' ? null : { from: own.from, to: own.to, severity: 'error', message: readOnlySentence(`${root}.${own.name}`) };
 }
 
 /** What is wrong with a write into a read-only global: to a member, or into one, the surface lists as read-only.
@@ -982,17 +1072,23 @@ function checkReadOnlyGlobalWrite(
 /** What is wrong with a mutating call such as `turn.choices.push(x)` on a `turn` member the surface lists as read-only. */
 function checkTurnMutatingCall(call: SyntaxNode, code: string, surface: CodeSurface): CodeDiagnostic | null {
   const callee = call.firstChild;
-  const method = callee?.name === 'MemberExpression' ? callee.getChild('PropertyName') : null;
+  const method = callee?.name === 'MemberExpression' ? callee.getChild(PROPERTY_NODE) : null;
   const member = method && MUTATING_METHODS.has(code.slice(method.from, method.to)) ? callee?.firstChild : null;
   return member?.name === 'MemberExpression' ? readOnlyMember(member, code, surface, 'turn') : null;
+}
+
+/** “name” isn’t available in this kind of script. */
+function notAvailable(surface: CodeSurface, name: string): string {
+  return tx(($) => $.game.codeReport.analysis.notAvailable[surface.kind], { name });
 }
 
 /** What is wrong with a `currencies.Name.pay(...)` call on a read-only surface: the run stops on it. */
 function checkReadOnlyPay(call: SyntaxNode, code: string, surface: CodeSurface): CodeDiagnostic | null {
   const callee = call.firstChild;
-  const method = callee?.name === 'MemberExpression' ? callee.getChild('PropertyName') : null;
+  const method = callee?.name === 'MemberExpression' ? callee.getChild(PROPERTY_NODE) : null;
   if (!surface.readOnly || !method || code.slice(method.from, method.to) !== 'pay' || memberRoot(callee!, code) !== 'currencies') return null;
-  return { from: method.from, to: method.to, severity: 'error', message: `“pay” isn’t available in ${surface.label}.` };
+  // eslint-disable-next-line i18next/no-literal-string -- a script method name
+  return { from: method.from, to: method.to, severity: 'error', message: notAvailable(surface, 'pay') };
 }
 
 
@@ -1000,7 +1096,7 @@ function checkReadOnlyPay(call: SyntaxNode, code: string, surface: CodeSurface):
  *  entry's traits as `traits`. */
 function checkEntityWrite(target: SyntaxNode, code: string, assignment: boolean): CodeDiagnostic | null {
   const readOnly = (from: number, to: number): CodeDiagnostic =>
-    ({ from, to, severity: 'error', message: `${code.slice(target.from, target.to)} is read-only.` });
+    ({ from, to, severity: 'error', message: readOnlySentence(code.slice(target.from, target.to)) });
   const entry = entryRef(target, code, 'entities');
   if (entry) return readOnly(entry.from, entry.to);
   const own = target.firstChild && entryRef(target.firstChild, code, 'entities') ? memberKey(target, code) : null;
@@ -1012,7 +1108,7 @@ function checkEntityWrite(target: SyntaxNode, code: string, assignment: boolean)
 /** What is wrong with a read of `clock.<field>` or `clock.previous.<field>`: the clock carries no such field. */
 function checkClockField(member: SyntaxNode, code: string): CodeDiagnostic | null {
   const object = member.firstChild;
-  const field = member.getChild('PropertyName');
+  const field = member.getChild(PROPERTY_NODE);
   if (!object || !field) return null;
   // `clock?.previous` and `clock . previous` name the same object as `clock.previous`.
   const path = code.slice(object.from, object.to).replace(/\s+/g, '').replace(/\?\./g, '.');
@@ -1020,19 +1116,23 @@ function checkClockField(member: SyntaxNode, code: string): CodeDiagnostic | nul
   const name = code.slice(field.from, field.to);
   if (!fields || fields.some((entry) => entry.name === name)) return null;
   const suggestion = nearestName(name, fields.map((entry) => entry.name));
-  const lead = `${path} has no field “${name}”.`;
-  return suggested({ from: field.from, to: field.to, severity: 'error', message: suggestion ? `${lead} Did you mean “${suggestion}”?` : lead }, suggestion);
+  const lead = tx(($) => $.game.codeReport.analysis.noField, { path, name });
+  return suggested({ from: field.from, to: field.to, severity: 'error', message: withSuggestion(lead, suggestion) }, suggestion);
 }
 
 /** What is wrong with `player.<call>` where the timing's `player` lacks that call: During AI Output's holds
  *  `show` alone, and the run throws on the rest (Q29). */
 function checkPlayerCall(member: SyntaxNode, code: string, calls: readonly SurfaceEntry[]): CodeDiagnostic | null {
   const object = member.firstChild;
-  const field = member.getChild('PropertyName');
+  const field = member.getChild(PROPERTY_NODE);
   if (!object || !field || code.slice(object.from, object.to) !== 'player') return null;
   const name = code.slice(field.from, field.to);
   if (calls.some((entry) => entry.name === name) || !PLAYER_CALL_ENTRIES.some((entry) => entry.name === name)) return null;
-  return { from: field.from, to: field.to, severity: 'error', message: `player.${name} can’t run in ${SCRIPT_TIMING_LABEL.output}.` };
+  const message = tx(($) => $.game.codeReport.analysis.playerCallCantRun, {
+    // eslint-disable-next-line i18next/no-literal-string -- a code path, not text
+    call: `player.${name}`, timing: tx(($) => $.game.scripts.timing.output),
+  });
+  return { from: field.from, to: field.to, severity: 'error', message };
 }
 
 /** What is wrong with a read of `<root>.<field>` on a trait entry, `self` in a trait's script or `trait` in a
@@ -1041,13 +1141,13 @@ function checkTraitEntryField(
   member: SyntaxNode, code: string, root: 'self' | 'trait', fields: readonly SurfaceEntry[],
 ): CodeDiagnostic | null {
   const object = member.firstChild;
-  const field = member.getChild('PropertyName');
+  const field = member.getChild(PROPERTY_NODE);
   if (!object || !field || code.slice(object.from, object.to) !== root) return null;
   const name = code.slice(field.from, field.to);
   if (fields.some((entry) => entry.name === name)) return null;
   const suggestion = nearestName(name, fields.map((entry) => entry.name));
-  const lead = `A trait has no field “${name}”.`;
-  return suggested({ from: field.from, to: field.to, severity: 'error', message: suggestion ? `${lead} Did you mean “${suggestion}”?` : lead }, suggestion);
+  const lead = tx(($) => $.game.codeReport.analysis.traitNoField, { name });
+  return suggested({ from: field.from, to: field.to, severity: 'error', message: withSuggestion(lead, suggestion) }, suggestion);
 }
 
 /** Operators that read their operands as numbers. */
@@ -1103,7 +1203,7 @@ function checkWholeStatOperands(
 ): CodeDiagnostic[] {
   return numericOperands(node, code, inSlot).map(unwrapParens).filter(isEntry).map(({ from, to }) => {
     const entry = code.slice(from, to);
-    return { from, to, severity: 'error', message: `${entry} is a whole stat, not a number. Use ${entry}.value.` };
+    return { from, to, severity: 'error', message: tx(($) => $.game.codeReport.analysis.wholeStat, { entry }) };
   });
 }
 
@@ -1111,10 +1211,11 @@ function checkWholeStatOperands(
  *  item can still have it, so the miss is only a warning. */
 function checkOwnerName(ref: EntryRef, names: readonly string[], noun: 'entity' | 'dictionary'): CodeDiagnostic | null {
   if (names.includes(ref.name)) return checkEntryName(ref, names, noun);
-  const lead = `Unknown ${noun} name “${ref.name}”. A library ${noun} can have it.`;
+  const lead = noun === 'entity' ? tx(($) => $.game.codeReport.analysis.unknownLibraryName.entity, { name: ref.name })
+    : tx(($) => $.game.codeReport.analysis.unknownLibraryName.dictionary, { name: ref.name });
   const suggestion = nearestName(ref.name, [...new Set(names)]);
   return suggested(
-    { from: ref.from, to: ref.to, severity: 'warning', message: suggestion ? `${lead} Did you mean “${suggestion}”?` : lead },
+    { from: ref.from, to: ref.to, severity: 'warning', message: withSuggestion(lead, suggestion) },
     suggestion, { kind: noun, root: noun === 'entity' ? 'entities' : 'dictionaries', segments: [ref.name] },
   );
 }
@@ -1147,9 +1248,10 @@ function checkOwnerStatName(
   if (withStats.length === 0) return null;
   const names = [...new Set(withStats.flatMap((each) => each.stats ?? []))];
   if (names.includes(ref.name)) return null;
-  const lead = entity ? `“${entity.name}” has no stat named “${ref.name}”.` : `Unknown persona stat name “${ref.name}”. A library persona can have it.`;
+  const lead = entity ? tx(($) => $.game.codeReport.analysis.ownerNoStat, { owner: entity.name, name: ref.name })
+    : tx(($) => $.game.codeReport.analysis.unknownPersonaStat, { name: ref.name });
   const suggestion = nearestName(ref.name, names);
-  return suggested({ from: ref.from, to: ref.to, severity: 'warning', message: suggestion ? `${lead} Did you mean “${suggestion}”?` : lead }, suggestion);
+  return suggested({ from: ref.from, to: ref.to, severity: 'warning', message: withSuggestion(lead, suggestion) }, suggestion);
 }
 
 /** What is wrong with a trait name on a known entity: its set has no trait called that. A later library
@@ -1160,9 +1262,9 @@ function checkEntityTraitName(
   const names = traitsOfEntity(entities, entity.name);
   if (!names || names.includes(trait.name)) return null;
   const suggestion = nearestName(trait.name, [...new Set(names)]);
-  const lead = `“${entity.name}” has no trait named “${trait.name}”.`;
+  const lead = tx(($) => $.game.codeReport.analysis.ownerNoTrait, { owner: entity.name, name: trait.name });
   return suggested(
-    { from: trait.from, to: trait.to, severity: 'warning', message: suggestion ? `${lead} Did you mean “${suggestion}”?` : lead },
+    { from: trait.from, to: trait.to, severity: 'warning', message: withSuggestion(lead, suggestion) },
     suggestion, !heldNear(trait.name, held) && { kind: 'trait', root: 'entities', segments: [entity.name, trait.name] },
   );
 }
@@ -1171,10 +1273,10 @@ function checkEntityTraitName(
  *  hold it, so this is only a warning. */
 function checkPersonaTraitName({ name, from, to }: EntryRef, names: readonly string[], held: ReadonlySet<string>): CodeDiagnostic | null {
   if (names.includes(name)) return null;
-  const lead = `Unknown persona trait name “${name}”. A library persona can have it.`;
+  const lead = tx(($) => $.game.codeReport.analysis.unknownPersonaTrait, { name });
   const suggestion = nearestName(name, [...new Set(names)]);
   return suggested(
-    { from, to, severity: 'warning', message: suggestion ? `${lead} Did you mean “${suggestion}”?` : lead },
+    { from, to, severity: 'warning', message: withSuggestion(lead, suggestion) },
     suggestion, !heldNear(name, held) && { kind: 'trait', root: 'persona', segments: [name] },
   );
 }
@@ -1185,6 +1287,7 @@ const asCompletion = (entry: SurfaceEntry, type: CompletionKind, boost?: number)
 });
 
 /** The keywords worth offering: what a function body of a few lines actually uses. */
+// eslint-disable-next-line no-restricted-syntax -- JavaScript keywords, not text
 const KEYWORDS = ['return', 'const', 'let', 'if', 'else', 'for', 'of', 'function', 'true', 'false', 'null'];
 
 /**
@@ -1236,7 +1339,7 @@ export function codeCompletions(
       from,
       to: pos,
       options: names.map((name) => ({
-        label: name, type: 'variable', detail: 'slot', info: `The “${name}” slot declared in this template`,
+        label: name, type: 'variable', detail: 'slot', info: i18n.t(($) => $.game.statCodeAnalysis.slotDeclared, { name }),
       })),
     };
   }
@@ -1272,7 +1375,7 @@ export function codeCompletions(
       ...surface.globals.map((entry) => asCompletion(entry, 'variable', 1)),
       ...[...declared]
         .filter((name) => name !== typed && !known.has(name))
-        .map((name) => ({ label: name, type: 'variable' as const, detail: 'yours', info: 'Declared in this code' })),
+        .map((name) => ({ label: name, type: 'variable' as const, detail: 'yours', info: i18n.t(($) => $.game.statCodeAnalysis.declaredHere) })),
       ...surface.builtins.map((entry) => asCompletion(entry, 'variable')),
       ...KEYWORDS.map((keyword) => ({ label: keyword, type: 'keyword' as const })),
     ],
@@ -1293,17 +1396,28 @@ export function summarizeProblems(diagnostics: readonly CodeDiagnostic[]): strin
   const warnings = diagnostics.filter((diagnostic) => diagnostic.severity === 'warning').length;
   if (errors === 0 && warnings === 0) return null;
   const parts: string[] = [];
-  if (errors > 0) parts.push(`${errors} error${errors === 1 ? '' : 's'}`);
-  if (warnings > 0) parts.push(`${warnings} warning${warnings === 1 ? '' : 's'}`);
-  return `${parts.join(', ')} in this code`;
+  if (errors > 0) parts.push(i18n.t(($) => $.game.statCodeAnalysis.errorCount, { count: errors }));
+  if (warnings > 0) parts.push(i18n.t(($) => $.game.statCodeAnalysis.warningCount, { count: warnings }));
+  return i18n.t(($) => $.game.statCodeAnalysis.problemsInCode, { problems: formatList(parts, 'unit') });
 }
 
 /**
  * What looks wrong with a piece of code: syntax the grammar can't read, references to names the surface
  * never provides, and code that can never hand a result back. Advisory — the Test button remains the
- * ground truth, and nothing here blocks saving.
+ * ground truth, and nothing here blocks saving. Findings take `options.text`'s words.
  */
 export function codeDiagnostics(code: string, options: SurfaceAnalysisOptions): CodeDiagnostic[] {
+  const outer = tx;
+  tx = options.text ?? uiCodeText();
+  try {
+    return diagnosticsOf(code, options);
+  } finally {
+    tx = outer;
+  }
+}
+
+/** `codeDiagnostics` once `tx` holds the words. */
+function diagnosticsOf(code: string, options: SurfaceAnalysisOptions): CodeDiagnostic[] {
   if (!code.trim()) return [];
 
   const { surface } = options;
@@ -1328,12 +1442,14 @@ export function codeDiagnostics(code: string, options: SurfaceAnalysisOptions): 
   const entitiesInScope = rules.entities && !declared.has('entities');
   const dictionariesInScope = rules.dictionaries && !declared.has('dictionaries');
   const statsInScope = rules.stats && !declared.has('stats');
+  /* eslint-disable i18next/no-literal-string -- sandbox global names, not text */
   const optionsInScope = surfaceHasGlobal(surface, 'options') && !declared.has('options');
   const clockInScope = rules.stats && !declared.has('clock');
   const selfInScope = rules.self && !declared.has('self');
   const switchedTraitInScope = surfaceHasGlobal(surface, 'trait') && !declared.has('trait');
   // A `player` short of some calls: the ones it lacks are flagged.
   const limitedPlayer = surfaceHasGlobal(surface, 'player') && !declared.has('player') ? partialPlayerCalls(surface) : undefined;
+  /* eslint-enable i18next/no-literal-string */
   const readOnlyInScope = new Set(READ_ONLY_GLOBALS.filter((name) => surfaceHasGlobal(surface, name) && !declared.has(name)));
   /** The read-only global a name is, when the code has not shadowed it. */
   const readOnlyGlobal = (name: string | null) => READ_ONLY_GLOBALS.find((global) => global === name && readOnlyInScope.has(global));
@@ -1367,16 +1483,16 @@ export function codeDiagnostics(code: string, options: SurfaceAnalysisOptions): 
       // author can actually see underlined.
       const end = to > from ? to : Math.min(code.length, from + 1);
       const start = end > from ? from : Math.max(0, from - 1);
-      diagnostics.push({ from: start, to: end, severity: 'error', message: 'Syntax error. The code isn’t valid JavaScript.' });
+      diagnostics.push({ from: start, to: end, severity: 'error', message: tx(($) => $.game.codeReport.analysis.syntaxError) });
       continue;
     }
     if (cursor.type.name === 'ReturnStatement') { sawReturn = true; continue; }
     const target = writeTarget(cursor.node, code);
     if (target && !overlapsAny(target.from, target.to, ranges)) {
       if (surface.selfIs === 'trait' && !declared.has('self') && memberRoot(target, code) === 'self') {
-        diagnostics.push({ from: target.from, to: target.to, severity: 'error', message: SELF_TRAIT_READ_ONLY });
+        diagnostics.push({ from: target.from, to: target.to, severity: 'error', message: tx(($) => $.game.codeReport.analysis.selfTraitReadOnly) });
       } else if (switchedTraitInScope && memberRoot(target, code) === 'trait') {
-        diagnostics.push({ from: target.from, to: target.to, severity: 'error', message: SWITCHED_TRAIT_READ_ONLY });
+        diagnostics.push({ from: target.from, to: target.to, severity: 'error', message: tx(($) => $.game.codeReport.analysis.switchedTraitReadOnly) });
       } else if (statWrites) {
         const { writes, problem } = checkWrite(target, code, tree, declared, options.selfName, options.owner !== undefined);
         if (writes) sawStatWrite = true;
@@ -1422,7 +1538,7 @@ export function codeDiagnostics(code: string, options: SurfaceAnalysisOptions): 
     }
     const written = writeTarget(cursor.node, code, 'VariableName');
     if (written && readOnlyGlobal(code.slice(written.from, written.to)) && !overlapsAny(written.from, written.to, ranges)) {
-      diagnostics.push({ from: written.from, to: written.to, severity: 'error', message: `${code.slice(written.from, written.to)} is read-only.` });
+      diagnostics.push({ from: written.from, to: written.to, severity: 'error', message: readOnlySentence(code.slice(written.from, written.to)) });
     }
     const mutation = cursor.type.name === 'CallExpression' && readOnlyInScope.has('turn') ? checkTurnMutatingCall(cursor.node, code, surface) : null;
     if (mutation && !overlapsAny(mutation.from, mutation.to, ranges)) diagnostics.push(mutation);
@@ -1507,7 +1623,7 @@ export function codeDiagnostics(code: string, options: SurfaceAnalysisOptions): 
     // A retired member is marked even on a global that lives on, as `world.entities` beside `world.music` (Q55).
     const retired = retiredRead(cursor.node, code, surface);
     if (retired) {
-      diagnostics.push({ ...retired, severity: 'error', message: `“${code.slice(retired.from, retired.to)}” isn’t available in ${surface.label}. ${retired.newForm}` });
+      diagnostics.push({ ...retired, severity: 'error', message: tx(($) => $.game.codeReport.analysis.twoSentences, { first: notAvailable(surface, code.slice(retired.from, retired.to)), second: retired.newForm }) });
       continue;
     }
     if (known.has(name)) continue;
@@ -1517,11 +1633,12 @@ export function codeDiagnostics(code: string, options: SurfaceAnalysisOptions): 
       to,
       severity: 'error',
       message: suggestion
-        ? `“${name}” isn’t available in ${surface.label}. Did you mean “${suggestion}”?`
-        : `“${name}” isn’t available in ${surface.label}.`,
+        ? tx(($) => $.game.codeReport.analysis.didYouMean, { lead: notAvailable(surface, name), suggestion })
+        : notAvailable(surface, name),
     }, suggestion));
   } while (cursor.next());
 
+  // eslint-disable-next-line i18next/no-literal-string -- sandbox global name, not text
   if (options.openingNames && surfaceHasGlobal(surface, 'opening') && !declared.has('opening')) {
     for (const { key } of openingNameReferences(code)) {
       if (overlapsAny(key.keyFrom, key.keyTo, ranges) || options.openingNames.includes(key.name)) continue;
@@ -1530,7 +1647,7 @@ export function codeDiagnostics(code: string, options: SurfaceAnalysisOptions): 
       const safe = suggestion !== null && !suggestion.includes(quote) && !suggestion.includes('\\');
       diagnostics.push(suggested({
         from: key.keyFrom, to: key.keyTo, severity: 'warning',
-        message: suggestion ? `No Opening is named “${key.name}”. Did you mean “${suggestion}”?` : `No Opening is named “${key.name}”.`,
+        message: withSuggestion(tx(($) => $.game.codeReport.analysis.noneNamed.opening, { name: key.name }), suggestion),
       }, safe ? `${quote}${suggestion}${quote}` : null));
     }
   }
@@ -1543,7 +1660,9 @@ export function codeDiagnostics(code: string, options: SurfaceAnalysisOptions): 
       from: 0,
       to: Math.min(code.length, code.indexOf('\n') === -1 ? code.length : code.indexOf('\n')),
       severity: 'warning',
-      message: surface.missingReturn,
+      message: surface.kind === 'stat'
+        ? tx(($) => $.game.codeReport.analysis.missingReturn.stat)
+        : tx(($) => $.game.codeReport.analysis.missingReturn.tool),
     });
   }
 

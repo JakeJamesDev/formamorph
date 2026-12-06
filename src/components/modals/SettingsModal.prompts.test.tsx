@@ -6,7 +6,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
 import { ThemeProvider } from '@/components/theme-provider';
 import { SettingsModal } from './SettingsModal';
-import { SURFACE_LABELS, HUB_LABEL } from '@/lib/promptGroups';
+import { SURFACE_LABELS } from '@/lib/promptGroups';
 import { CONTEXT_LABELS } from '@/lib/requestAnatomy';
 import { LANDING_PULSE_CLASS } from '@/lib/landingPulse';
 import { ringOn } from '@/test/landing';
@@ -135,7 +135,7 @@ describe('Settings → Prompts landing', () => {
     for (const label of Object.values(SURFACE_LABELS)) {
       expect(screen.getAllByRole('button', { name: label }).length).toBeGreaterThan(0);
     }
-    expect(screen.queryAllByRole('button', { name: HUB_LABEL })).toHaveLength(0);
+    expect(screen.queryAllByRole('button', { name: 'Anatomy' })).toHaveLength(0);
   });
 
   it('opens an editor from its sub-row, and returns to the hub when the prompt is re-selected', () => {

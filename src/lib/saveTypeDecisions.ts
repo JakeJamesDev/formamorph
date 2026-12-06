@@ -7,6 +7,7 @@ export type SaveTypeDecision =
   | { hash: string; decision: 'baseline' | 'additive'; note: string }
   | { hash: string; decision: 'format'; format: number; note: string };
 
+/* eslint-disable no-restricted-syntax -- developer records for the type snapshot test: hashes, decision ids and notes; never shown */
 export const SAVE_TYPE_DECISIONS: readonly SaveTypeDecision[] = [
   { hash: '24ffd34841a204c5', decision: 'baseline', note: 'The 3.9.0 shape, save format 14.' },
   { hash: 'c3945c9f43ce3153', decision: 'additive', note: 'Effects: a state gains `effects`, and a stat gains `effectDelta`.' },
@@ -22,3 +23,4 @@ export const SAVE_TYPE_DECISIONS: readonly SaveTypeDecision[] = [
   { hash: '4ffff452da20c483', decision: 'additive', note: 'Stat availability moves onto the stat: saved stat and trait copies drop `enabled` and `statToggles`, which play never reads; the gates read the world\'s `enabledWhen`.' },
   { hash: 'dfb302db02f78f19', decision: 'additive', note: 'Regen row units: a saved stat row copy may carry `regenUnit`, which play never reads; the amount stays per hour.' },
 ];
+/* eslint-enable no-restricted-syntax */

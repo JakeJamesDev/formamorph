@@ -10,9 +10,9 @@ import {
   clampToOwnRange, CODE_BOUND_FIELDS, entityTraitsPath, memberPath, traitWritesPath, SELF_WRITABLE_FIELDS, type CodeBoundField,
   type OwnerStatWrites, type PlaceholderWrite, type SandboxPlace, type ScriptPayment, type StatWrite, type TraitWrite, type WorldWrites,
 } from '@/lib/statCodeExecutor';
-import type { MissingName } from '@/lib/statCodeAnalysis';
+import { uiCodeText, type CodeText, type MissingName } from '@/lib/statCodeAnalysis';
+import { formatList } from '@/i18n/formatLocale';
 import { cardWorldNames, codeLocationsOf, type StatCodeNames } from '@/lib/statCodeBoxOptions';
-import { droppedLine, readOnlyWritesLines } from '@/lib/droppedWrites';
 import { statCodeName, statCodeNamed } from '@/lib/statCodeNames';
 import { blueprintItemIds } from '@/lib/traitTree';
 import { placeholderPathExpression, placeholderPathLabel } from '@/lib/statCodePaths';
@@ -31,7 +31,35 @@ import type { EffectCodeWrite } from '@/lib/modifierSettle';
 import type { OpeningKey } from '@/lib/drawnOpening';
 
 /** Test Code names each bound a run wrote with its Details field label. */
-const BOUND_LABELS: Record<CodeBoundField, string> = { min: 'Min', max: 'Max', regen: 'Regen' };
+function boundLine(tx: CodeText, field: CodeBoundField, value: number): string {
+  switch (field) {
+    case 'min': return tx(($) => $.game.codeReport.testRun.bound.min, { value });
+    case 'max': return tx(($) => $.game.codeReport.testRun.bound.max, { value });
+    case 'regen': return tx(($) => $.game.codeReport.testRun.bound.regen, { value });
+  }
+}
+
+/** The kinds of write a run can drop, each with its own line. */
+type DroppedKind = 'unknownStats' | 'switchedOffStats' | 'unknownPlaceholders' | 'ownerlessPlaceholders' | 'unknownTraits' | 'acquired'
+  | 'unknownEntities' | 'unknownLore' | 'unknownMemories' | 'readOnly';
+
+/** The line of a dropped kind of write, or none when no names are left. */
+function droppedLine(tx: CodeText, kind: DroppedKind, names: readonly string[] | undefined): string[] {
+  if (!names?.length) return [];
+  const writes = formatList(names, 'unit');
+  switch (kind) {
+    case 'unknownStats': return [tx(($) => $.game.codeReport.testRun.dropped.unknownStats, { writes })];
+    case 'switchedOffStats': return [tx(($) => $.game.codeReport.testRun.dropped.switchedOffStats, { writes })];
+    case 'unknownPlaceholders': return [tx(($) => $.game.codeReport.testRun.dropped.unknownPlaceholders, { writes })];
+    case 'ownerlessPlaceholders': return [tx(($) => $.game.codeReport.testRun.dropped.ownerlessPlaceholders, { writes })];
+    case 'unknownTraits': return [tx(($) => $.game.codeReport.testRun.dropped.unknownTraits, { writes })];
+    case 'acquired': return [tx(($) => $.game.codeReport.testRun.dropped.acquired, { writes })];
+    case 'unknownEntities': return [tx(($) => $.game.codeReport.testRun.dropped.unknownEntities, { writes })];
+    case 'unknownLore': return [tx(($) => $.game.codeReport.testRun.dropped.unknownLore, { writes })];
+    case 'unknownMemories': return [tx(($) => $.game.codeReport.testRun.dropped.unknownMemories, { writes })];
+    case 'readOnly': return [tx(($) => $.game.codeReport.testRun.dropped.readOnly, { writes })];
+  }
+}
 
 /** The parts of an authored world a stat's code reaches. */
 export type StatCodeWorld = Pick<World, 'stats' | 'statGroups' | 'traits' | 'traitGroups' | 'entities' | 'entityGroups' | 'placeholders' | 'placeholderGroups' | 'dictionaries'>
@@ -139,10 +167,13 @@ export interface TestRunOptions {
   args?: ToolArgs;
   /** The Opening picked beside Test Code, which `opening` reads. Absent, None. */
   opening?: OpeningKey | null;
+  /** The words of the report. Default: the UI Language. */
+  text?: CodeText;
 }
 
 /** The keys of a missing name from its map's root, `persona` first under `persona`. */
 export const missingSegments = ({ root, segments }: MissingName): readonly string[] =>
+  // eslint-disable-next-line i18next/no-literal-string -- a script global name
   (root === 'persona' ? ['persona', ...segments] : segments);
 
 /** A trait by its owner: null for the world's `traits`, '' for `persona`, else the entity's code name. */
@@ -169,7 +200,9 @@ function droppedFilter(missing: readonly MissingName[]) {
 /** Keeps every dropped write. */
 const KEEP_DROPPED: ReturnType<typeof droppedFilter> = { trait: () => () => true, entity: () => true, placeholder: () => true };
 
-const switchLine = (at: string, { name, enabled }: TraitWrite) => `${at}${name} switched ${enabled ? 'on' : 'off'}`;
+const switchLine = (tx: CodeText, at: string, { name, enabled }: TraitWrite) => (enabled
+  ? tx(($) => $.game.codeReport.testRun.switchedOn, { name: `${at}${name}` })
+  : tx(($) => $.game.codeReport.testRun.switchedOff, { name: `${at}${name}` }));
 
 /** One line per field a run wrote to another stat, as code names it: `stats.Luck.max = 12`. `map` is the stat
  *  map the code wrote through. */
@@ -188,6 +221,7 @@ function ownerMaps(entityNames: ReadonlyMap<string, string>, home: UnitHome) {
   return ({ ownerId: wrote }: OwnerStatWrites): { map: string; pending: boolean } => {
     if (wrote === PENDING_PERSONA_ID) return { map: 'persona.stats', pending: true };
     if (wrote === ownerId) return { map: 'owner.stats', pending: false };
+    // eslint-disable-next-line i18next/no-literal-string -- a code path
     return { map: `${memberPath('entities', entityNames.get(wrote) ?? wrote)}.stats`, pending: false };
   };
 }
@@ -195,26 +229,29 @@ function ownerMaps(entityNames: ReadonlyMap<string, string>, home: UnitHome) {
 /** One line for a move, one for the advances together, and one per discovery, memory line, pin, diary line and
  *  entity write. */
 const worldWriteLines = (
-  writes: WorldWrites | undefined, locations: readonly SandboxPlace[], entityNames: ReadonlyMap<string, string>,
+  tx: CodeText, writes: WorldWrites | undefined, locations: readonly SandboxPlace[], entityNames: ReadonlyMap<string, string>,
 ): string[] => {
   if (!writes) return [];
   const { location, minutes, discover = [], memory = [], pins = [], namedWrites = [], diary = [], entities: entityWrites = [] } = writes;
   const entityName = (entity: string) => entityNames.get(entity) ?? entity;
   const placeName = (id: string) => locations.find((place) => place.id === id)?.name ?? id;
+  /* eslint-disable i18next/no-literal-string -- each line echoes the code call that wrote it */
   return [
     ...(location === undefined ? [] : [`location.move: ${placeName(location)}`]),
-    ...(minutes === undefined ? [] : [`clock.advance: ${minutes} minutes`]),
+    ...(minutes === undefined ? [] : [tx(($) => $.game.codeReport.testRun.advance, { minutes })]),
     ...(writes.weather === undefined ? [] : [`world.weather: ${writes.weather}`]),
-    ...discover.map(({ name, description }) => `discover: ${name}${description === undefined ? '' : ', described'}`),
+    ...discover.map(({ name, description }) => (description === undefined ? `discover: ${name}` : tx(($) => $.game.codeReport.testRun.discoverDescribed, { name }))),
     ...memory.map((line) => `memories.append: ${line}`),
     ...pins.map((line) => `memories.pin: ${line}`),
     ...namedWrites.map((write) => ('remove' in write ? `memories[${JSON.stringify(write.name)}].remove()` : `memories.pin: ${write.name}: ${write.text}`)),
     ...diary.map(({ entity, line }) => `diary: ${entityName(entity)}: ${line}`),
     ...entityWrites.map((write) => `${memberPath('entities', entityName(write.entity))}.${write.kind === 'move' ? `move: ${placeName(write.location)}` : `${write.kind}()`}`),
   ];
+  /* eslint-enable i18next/no-literal-string */
 };
 
 /** One line per media assignment, as code would write it: a Layer write names its Layer, field and value. */
+/* eslint-disable i18next/no-literal-string -- each line echoes the code call that wrote it, its option names included */
 const mediaWriteLines = (
   writes: readonly MediaWrite[], list: MediaList | undefined, locations: readonly SandboxPlace[], entityNames: ReadonlyMap<string, string>,
 ): string[] => writes.map((write) => {
@@ -258,6 +295,7 @@ const paymentLines = (
     return `${memberPath('currencies', currencyName(currencyId))}.pay: ${[amount, ...parties].join(' ')}${paid ? '' : `, refused: ${reason}`}`;
   });
 };
+/* eslint-enable i18next/no-literal-string */
 
 /** Test Code's snapshot of `world` at turn one for a `timing` run, through the Script Landing's assembly over the
  *  turn-one read (Script Landing Q23). No playthrough: no picks and no rolls (Q3). The editor holds no discovered
@@ -273,8 +311,9 @@ export const testCodeSnapshotOf = (
  */
 export async function runTestCode(
   code: string, timing: ScriptTiming, home: UnitHome, world: OpeningFoldWorld & LivePlacesWorld,
-  { pendingPersona: pending = false, persona, missing, sentence, prompts, args, opening }: TestRunOptions = {},
+  { pendingPersona: pending = false, persona, missing, sentence, prompts, args, opening, text }: TestRunOptions = {},
 ): Promise<TestCodeReport> {
+  const tx = text ?? uiCodeText();
   const seeded = openingHomeOf(home);
   const stat = 'stat' in seeded ? seeded.stat : null;
   const list = allPlaceholders(world);
@@ -297,7 +336,7 @@ export async function runTestCode(
   const personaWrites = pending ? outcome.entities?.find((row) => row.entity === '' && !row.owner) : undefined;
   // Under a pending persona, only the stand-in's placeholder node is rooted at `persona`.
   const isPersonaPin = (entry: PlaceholderWrite) => pending && entry.path[0] === 'persona';
-  const pinLine = (entry: PlaceholderWrite, at: string) => ('unpin' in entry ? `${at} unpinned` : `${at} = ${codePinText(entry.value)}`);
+  const pinLine = (entry: PlaceholderWrite, at: string) => ('unpin' in entry ? tx(($) => $.game.codeReport.testRun.unpinned, { name: at }) : `${at} = ${codePinText(entry.value)}`);
   // Each owner's stat writes under the map code wrote through; the stand-in persona's are pending.
   const mapOf = ownerMaps(entityNames, home);
   const ownerLines = (outcome.ownerStatWrites ?? []).map((row) => {
@@ -307,44 +346,47 @@ export async function runTestCode(
   const writes = [
     ...CODE_BOUND_FIELDS.flatMap((field) => {
       const bound = outcome.bounds?.[field];
-      return bound === undefined ? [] : [`${BOUND_LABELS[field]}: ${bound}`];
+      return bound === undefined ? [] : [boundLine(tx, field, bound)];
     }),
-    ...(outcome.hidden === undefined ? [] : [`Hidden: ${outcome.hidden}`]),
+    ...(outcome.hidden === undefined ? [] : [tx(($) => $.game.codeReport.testRun.hidden, { value: String(outcome.hidden) })]),
+    // eslint-disable-next-line i18next/no-literal-string -- a script global name
     ...(outcome.statWrites ?? []).flatMap((write) => statWriteLines('stats', write)),
     ...ownerLines.filter((row) => !row.pending).flatMap((row) => row.lines),
     // The path the code wrote, not the placeholder's bare name: that is what the author typed.
     ...(outcome.placeholders ?? []).filter((entry) => !isPersonaPin(entry)).map((entry) => pinLine(entry, placeholderPathLabel(entry.path))),
-    ...(outcome.traits ?? []).map((entry) => switchLine('', entry)),
+    ...(outcome.traits ?? []).map((entry) => switchLine(tx, '', entry)),
     ...(outcome.entities ?? []).filter((entry) => entry !== personaWrites).flatMap((row) =>
-      (row.traits ?? []).map((entry) => switchLine(`${traitWritesPath(row)}.`, entry))),
+      (row.traits ?? []).map((entry) => switchLine(tx, `${traitWritesPath(row)}.`, entry))),
     ...(outcome.lore ?? []).map(({ path, value }) => `${path} = ${value}`),
+    // eslint-disable-next-line i18next/no-literal-string -- a code line
     ...(outcome.choices ? [`turn.choices = ${JSON.stringify(outcome.choices)}`] : []),
-    ...worldWriteLines(outcome.worldWrites, locations, entityNames),
+    ...worldWriteLines(tx, outcome.worldWrites, locations, entityNames),
     ...mediaWriteLines(outcome.mediaWrites ?? [], world.worldOverview?.mediaList, locations, entityNames),
     ...paymentLines(outcome.payments ?? [], currencyName, entityNames),
     ...effectWriteLines(outcome.worldWrites?.effects ?? [], effectName, entityNames),
   ];
   const keep = missing ? droppedFilter(missing) : KEEP_DROPPED;
   const dropped = [
-    ...droppedLine('Unknown stat names.', outcome.unknownStatWrites),
-    ...droppedLine('Switched-off stats.', outcome.disabledStatWrites),
-    ...droppedLine('Unknown placeholder paths.', outcome.unknownPlaceholders?.filter(keep.placeholder)),
-    ...droppedLine('Placeholders of owners not in the game.', outcome.unknownOwnerPlaceholders?.filter(keep.placeholder)),
-    ...droppedLine('Unknown trait names.', outcome.unknownTraits?.filter(keep.trait(null))),
-    ...droppedLine('acquired is read-only.', outcome.acquiredWrites),
-    ...droppedLine('Unknown entity names.', outcome.unknownEntities?.filter(keep.entity)),
-    ...droppedLine('Unknown dictionary entries.', outcome.unknownLore),
-    ...droppedLine('Unknown memory names.', outcome.unknownMemories?.map((name) => `memories[${JSON.stringify(name)}]`)),
-    ...readOnlyWritesLines(outcome.readOnlyWrites),
-    ...(outcome.maybeDiary ?? []).map((name) => `Diary target “${name}” may be discovered in play.`),
+    ...droppedLine(tx, 'unknownStats', outcome.unknownStatWrites),
+    ...droppedLine(tx, 'switchedOffStats', outcome.disabledStatWrites),
+    ...droppedLine(tx, 'unknownPlaceholders', outcome.unknownPlaceholders?.filter(keep.placeholder)),
+    ...droppedLine(tx, 'ownerlessPlaceholders', outcome.unknownOwnerPlaceholders?.filter(keep.placeholder)),
+    ...droppedLine(tx, 'unknownTraits', outcome.unknownTraits?.filter(keep.trait(null))),
+    ...droppedLine(tx, 'acquired', outcome.acquiredWrites),
+    ...droppedLine(tx, 'unknownEntities', outcome.unknownEntities?.filter(keep.entity)),
+    ...droppedLine(tx, 'unknownLore', outcome.unknownLore),
+    // eslint-disable-next-line i18next/no-literal-string -- a code path
+    ...droppedLine(tx, 'unknownMemories', outcome.unknownMemories?.map((name) => `memories[${JSON.stringify(name)}]`)),
+    ...droppedLine(tx, 'readOnly', outcome.readOnlyWrites),
+    ...(outcome.maybeDiary ?? []).map((name) => tx(($) => $.game.codeReport.testRun.maybeDiary, { name })),
     ...(outcome.entities ?? []).flatMap((row) => {
       const { entity, unknownTraits, acquiredWrites } = row;
       const at = (names: string[]) => names.map((name) => `${traitWritesPath(row)}.${name}`);
       // No missing name sits under `owner`, so its unknown traits all stay.
       const kept = row.owner ? () => true : keep.trait(entity);
       return [
-        ...droppedLine('Unknown trait names.', unknownTraits && at(unknownTraits.filter(kept))),
-        ...droppedLine('acquired is read-only.', acquiredWrites && at(acquiredWrites)),
+        ...droppedLine(tx, 'unknownTraits', unknownTraits && at(unknownTraits.filter(kept))),
+        ...droppedLine(tx, 'acquired', acquiredWrites && at(acquiredWrites)),
       ];
     }),
   ];
@@ -353,7 +395,7 @@ export async function runTestCode(
     error: null, value: outcome.value === null || !stat ? null : clampToOwnRange(outcome.value, stat, outcome.bounds), writes,
     ...(pending && {
       pending: [
-        ...(personaWrites?.traits ?? []).map((entry) => switchLine(`${entityTraitsPath('')}.`, entry)),
+        ...(personaWrites?.traits ?? []).map((entry) => switchLine(tx, `${entityTraitsPath('')}.`, entry)),
         ...(outcome.placeholders ?? []).filter(isPersonaPin).map((entry) => pinLine(entry, placeholderPathExpression(entry.path, 'persona'))),
         ...ownerLines.filter((row) => row.pending).flatMap((row) => row.lines),
       ],

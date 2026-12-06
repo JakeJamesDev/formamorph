@@ -20,6 +20,7 @@ export type SupporterListingAction =
 export const isSupporterOnly = (listing: { supporter_only?: unknown }): boolean => listing.supporter_only === true;
 
 /** The kinds the Supporter content module has a consumer for. */
+/* eslint-disable no-restricted-syntax -- listing kinds and action ids */
 const INSTALLABLE_KINDS: readonly string[] = ['mascot', 'world'];
 
 /** The kind that downloads into the world store, so its state is the world store's, not the module's. */
@@ -30,6 +31,7 @@ const WORLD_ACTIONS: Record<DownloadState, SupporterListingAction> = {
   update: 'update',
   refresh: 'redownload',
 };
+/* eslint-enable no-restricted-syntax */
 
 /**
  * Pick the button for a Supporter-only listing. Sign-in state comes first, then the account's tier.
@@ -51,6 +53,7 @@ export function supporterListingAction(input: {
   listing?: ScheduledListing;
   now?: number;
 }): SupporterListingAction {
+  // eslint-disable-next-line no-restricted-syntax -- a download state id
   const { signedIn, kind, id, snapshot, downloadState = 'none', listing, now } = input;
   if (!signedIn) return 'sign-in';
   if (snapshot.status !== 'ready') return 'checking';

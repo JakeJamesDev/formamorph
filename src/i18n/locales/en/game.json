@@ -2886,7 +2886,6 @@
     "absentWhenLeftOut": "Absent when the AI leaves it out.",
     "argPassed": "What the AI passed",
     "argsInfo": "The arguments the AI sent, checked against the parameters",
-    "missingReturn": "This script never returns. The Tool sends its “Empty Result”.",
     "arguments": "Arguments",
     "noParameters": "No parameters in this Tool",
     "globals": {
@@ -3518,10 +3517,6 @@
     }
   },
   "chipVocabulary": {
-    "format": "Format",
-    "formatSimple": "Simple",
-    "formatMarkdown": "Markdown",
-    "formatXml": "XML",
     "personaPlainText": "Sends the name and pronouns as plain text",
     "namesPlainText": "Sends names as plain text",
     "modeWorld": "World",
@@ -3833,6 +3828,2602 @@
       "requires": "Requires",
       "canAlsoGo": "Can Also Go",
       "locations": "Locations"
+    }
+  },
+  "weather": {
+    "kinds": {
+      "clear": "Clear",
+      "rain": "Rain",
+      "snow": "Snow",
+      "storm": "Storm",
+      "blizzard": "Blizzard",
+      "hail": "Hail",
+      "fog": "Fog",
+      "sandstorm": "Sandstorm",
+      "ashfall": "Ashfall",
+      "fallingLeaves": "Falling Leaves",
+      "brightSun": "Bright Sun"
+    },
+    "sheltered": "{{weather}}, sheltered"
+  },
+  "statCodeSurface": {
+    "clockPrevious": {
+      "day": {
+        "info": "Day number at the start of this turn"
+      },
+      "daypart": {
+        "info": "Time of day at the start of this turn"
+      },
+      "hour": {
+        "info": "Hour of the day at the start of this turn, from 0"
+      },
+      "minute": {
+        "info": "Minute of the hour at the start of this turn, 0 to 59"
+      }
+    },
+    "clock": {
+      "day": {
+        "info": "Day number at the end of this turn"
+      },
+      "daypart": {
+        "info": "Time of day at the end of this turn: night, dawn, morning, midday, afternoon or evening"
+      },
+      "hour": {
+        "info": "Hour of the day at the end of this turn, from 0"
+      },
+      "minute": {
+        "info": "Minute of the hour at the end of this turn, 0 to 59"
+      },
+      "deltaHours": {
+        "info": "Story hours this turn consumed"
+      },
+      "elapsedHours": {
+        "info": "Total story hours at the end of this turn"
+      },
+      "previous": {
+        "info": "Clock at the start of this turn, with day, daypart, hour and minute"
+      },
+      "advance": {
+        "info": "Sets how long this turn takes, in story minutes, in place of the AI’s measure. Calls in one turn add up. The clock reads the same for the rest of the script."
+      }
+    },
+    "turn": {
+      "action": {
+        "info": "The player’s action this turn, OOC brackets included. On the opening turn, it’s the opening the AI gets. It’s empty on an Opening Narration and between turns."
+      },
+      "number": {
+        "info": "Turn number on the scale of memories[].turn: 1 on the opening turn, 0 before it. Between turns, the last turn that ended."
+      },
+      "narration": {
+        "info": "The page the player sees this turn, with During AI Output rewrites applied. It’s empty until After the AI. Between turns, the last turn’s page."
+      },
+      "choices": {
+        "info": "The choices the player sees this turn, in order. It’s empty until After the AI, and when choices are off. Between turns, the last turn’s choices."
+      }
+    },
+    "opening": {
+      "category": {
+        "info": "Always \"opening\", the kind of entry this is"
+      },
+      "id": {
+        "info": "Unique id of the opening within its owner’s list"
+      },
+      "name": {
+        "info": "Name of the opening, or null when it has none"
+      },
+      "owner": {
+        "info": "The entities or locations entry the opening belongs to, or null for one of the world’s own. Its category tells which."
+      },
+      "kind": {
+        "info": "\"action\" for an Opening Action, \"narration\" for an Opening Narration"
+      },
+      "self": {
+        "info": "True for a Self Opening, written for playing as its owner"
+      },
+      "time": {
+        "info": "The opening’s Time, or null when it uses the world’s Default Time"
+      },
+      "weather": {
+        "info": "The opening’s Weather, or null when it uses the world’s Default Weather"
+      },
+      "text": {
+        "info": "Text of the opening, its placeholders filled in as the player saw it"
+      }
+    },
+    "shared": {
+      "locationImage": "Name of the image the location shows first, or null; assign an image’s name to show it",
+      "layers": "The Layers of the Layered Image it shows, by name; each has a variant, opacity and tint",
+      "locationAmbience": "Name of the sound the location plays as ambience, or null; assign a sound’s name to play it",
+      "body": "The Body in force, slots and equipped Item Instances included, or null; assign a Body name to set it",
+      "entityImage": "Name of the image the entity shows first, or null; assign an image’s name to show it",
+      "entitySound": "Name of the sound the entity plays, or null; assign a sound’s name to play it",
+      "instances": "A Generic entity’s copies, one per Start in order, each with its own image, sound and layers",
+      "heldEffects": "The Effects it has as the script starts, soonest end first, each with its name, tags, hoursLeft and copies",
+      "removeEffects": "Ends every Effect it has with this tag, in any letter case, when the script ends",
+      "itemArgs": "What the item event passed this script"
+    },
+    "locationEntry": {
+      "id": {
+        "info": "Unique id of the location"
+      },
+      "category": {
+        "info": "Always \"location\", the kind of entry this is"
+      },
+      "name": {
+        "info": "Code name of the location"
+      },
+      "description": {
+        "info": "Full AI description of the location, its placeholders filled in"
+      },
+      "summary": {
+        "info": "Short AI summary of the location, its placeholders filled in"
+      },
+      "starting": {
+        "info": "True when the game can start at the location"
+      },
+      "present": {
+        "info": "The entities at the location, each an entry of entities, the persona first when the player is there"
+      },
+      "parent": {
+        "info": "Code name of the location this one is inside, or empty at the top level"
+      },
+      "children": {
+        "info": "Code names of the locations inside this one, in the order the editor lists them"
+      },
+      "exits": {
+        "info": "The direct ways out of the location, each exit with a code name, travel hint, distance and direction"
+      },
+      "items": {
+        "info": "The Item Instances lying at the location, each with the fields of an Item Instance entry"
+      }
+    },
+    "locationExit": {
+      "name": {
+        "info": "Code name of the location the exit leads to, a key of locations"
+      },
+      "hint": {
+        "info": "Travel hint of the Connection the exit takes, its placeholders filled in, or empty when it has none"
+      },
+      "distance": {
+        "info": "far when the exit takes a Far Connection, else nearby"
+      },
+      "oneWay": {
+        "info": "True when the exit takes a Connection that runs this way only"
+      }
+    },
+    "location": {
+      "id": {
+        "info": "Unique id of the location the turn is at, or empty in a world with no location"
+      },
+      "category": {
+        "info": "Always \"location\", the kind of entry this is"
+      },
+      "name": {
+        "info": "Code name of the location the turn is at, or empty in a world with no location"
+      },
+      "description": {
+        "info": "Full AI description of the location the turn is at, its placeholders filled in"
+      },
+      "summary": {
+        "info": "Short AI summary of the location the turn is at, its placeholders filled in"
+      },
+      "starting": {
+        "info": "True when the game can start at the location the turn is at"
+      },
+      "present": {
+        "info": "The entities at the turn’s location, the persona first, or none in a world with no location"
+      },
+      "parent": {
+        "info": "Code name of the location the turn’s location is inside, or empty at the top level"
+      },
+      "children": {
+        "info": "Code names of the locations inside the turn’s location, in the order the editor lists them"
+      },
+      "exits": {
+        "info": "The direct ways out of the turn’s location, each exit with a code name, travel hint, distance and direction"
+      },
+      "items": {
+        "info": "The Item Instances lying at the turn’s location, each with the fields of an Item Instance entry"
+      },
+      "move": {
+        "info": "Moves the turn to a location of the world, in place of the AI’s move. A name the world has no location for stops the script with an error."
+      }
+    },
+    "world": {
+      "music": {
+        "info": "Name of the sound playing as the world’s music, or null; assign a sound’s name to play it"
+      },
+      "weather": {
+        "info": "The World Weather: \"clear\", \"rain\", \"snow\", \"storm\", \"blizzard\", \"hail\", \"fog\", \"sandstorm\", \"ashfall\", \"fallingLeaves\" or \"brightSun\". Assign an allowed kind to change it; the change applies when the turn ends."
+      }
+    },
+    "memories": {
+      "append": {
+        "info": "Adds a line to this turn’s memory, after the AI’s summary. Recall finds it on later turns when it fits, and it isn’t sent with every request."
+      },
+      "pin": {
+        "info": "Adds a memory that’s sent with every request, listed under Custom as in the Memory Manager. The memory limit never removes it. With a name and a line, it overwrites the text of the memory with that name, or adds one. Read it on a later turn with memories[\"Name\"]."
+      }
+    },
+    "memoryEntry": {
+      "id": {
+        "info": "Unique id of the memory"
+      },
+      "category": {
+        "info": "Always \"memory\", the kind of entry this is"
+      },
+      "turn": {
+        "info": "Turn number of the memory, from 1, or the turn before it was added for a Custom memory"
+      },
+      "timestamp": {
+        "info": "Total story hours at the end of that turn, on the scale of clock.elapsedHours"
+      },
+      "day": {
+        "info": "Day number at the end of that turn"
+      },
+      "daypart": {
+        "info": "Time of day at the end of that turn: night, dawn, morning, midday, afternoon or evening"
+      },
+      "text": {
+        "info": "Text of the memory as the Memory panel shows it, edits included"
+      },
+      "name": {
+        "info": "Name a script pinned the memory under with memories.pin(name, line), or empty"
+      },
+      "custom": {
+        "info": "True for a memory listed under Custom: one the player wrote or a script pinned"
+      },
+      "kept": {
+        "info": "True when the story keeps the memory, though recall can still leave it out of a turn"
+      },
+      "inContext": {
+        "info": "True when the memory went to the AI on the last turn"
+      },
+      "pinned": {
+        "info": "True when the memory is pinned to stay"
+      },
+      "forgotten": {
+        "info": "True when the memory is pinned to go"
+      },
+      "pin": {
+        "info": "Pins the memory to stay when the turn ends, as Pin This Memory in the Memory Manager does. On a Custom memory the call is ignored, and the run lists it."
+      },
+      "forget": {
+        "info": "Pins the memory to go when the turn ends, as Forget This Memory in the Memory Manager does. On a Custom memory the call is ignored, and the run lists it."
+      },
+      "edit": {
+        "info": "Rewrites the memory when the turn ends, as an edit in the Memory Manager does. A summary keeps its original and stays pinned, and on a named memory the edit rewinds with its turn."
+      },
+      "remove": {
+        "info": "Erases the memory when the turn ends, as Delete This Memory in the Memory Manager does. You can restore it there, and on a named memory the removal rewinds with its turn."
+      }
+    },
+    "globals": {
+      "self": {
+        "info": "The stat this code belongs to. Assign to self.value to set its value."
+      },
+      "owner": {
+        "info": "The entity that owns this stat, with the fields of an entities entry, or empty in a global stat. A Blueprint stat’s script runs once for each owner. Use owner.stats[\"Two Words\"] for a name with a space."
+      },
+      "stats": {
+        "info": "The global stats by name, in every script. An entity’s own stats are on owner.stats. Use stats[\"Two Words\"] for a name with a space."
+      },
+      "clock": {
+        "info": "The story clock"
+      },
+      "turn": {
+        "info": "The player’s action, the turn number, and the turn’s page and choices. Test Code and the Test Bench read a sample turn 2, with a page and choices in After the AI. An At Game Start script reads the opening at turn 1."
+      },
+      "opening": {
+        "info": "The opening that started this playthrough, on every turn. It’s null when the game started without one of your openings, or that opening was deleted. Test Code and the Test Bench read the opening picked beside them, None at first."
+      },
+      "locations": {
+        "info": "Every location in the world by name, with the entities at each. Use locations[\"Two Words\"] for a name with a space."
+      },
+      "location": {
+        "info": "The location the turn is at, with the fields of a locations entry. Call location.move to move it."
+      },
+      "discover": {
+        "info": "Adds a new entity to the turn, described by the AI unless you pass a description. A name an entity already has is ignored."
+      },
+      "memories": {
+        "info": "The story’s memories as the Memory panel lists them, oldest first, or empty in Test Code and the Test Bench. Each entry has its id, turn, day, daypart, text, name, Custom flag and pins. Call memories.append or memories.pin to add one. Use memories[\"Name\"] for a memory pinned under a name."
+      },
+      "notes": {
+        "info": "The player’s notes. It’s empty in Test Code and the Test Bench."
+      },
+      "placeholders": {
+        "info": "The world’s own placeholders by name. An entity’s or a dictionary’s are on its entry. Use placeholders[\"Two Words\"] for a name with a space."
+      },
+      "traits": {
+        "info": "Every trait in the world by name. Use traits[\"Two Words\"] for a name with a space."
+      },
+      "entities": {
+        "info": "Every entity in the game by name, with its own traits, placeholders and stats. Use entities[\"Two Words\"] for a name with a space."
+      },
+      "persona": {
+        "info": "The entity the player plays, with its own traits, placeholders and stats. Empty when the player plays no entity."
+      },
+      "dictionaries": {
+        "info": "Every dictionary in the game by name, with its own placeholders. A dictionary the player turned off isn’t listed. Use dictionaries[\"Two Words\"] for a name with a space."
+      },
+      "items": {
+        "info": "Every item in the world by name, with its own placeholders and every Item Instance of it. Call items.Lamp.give to give one. Use items[\"Two Words\"] for a name with a space."
+      },
+      "currencies": {
+        "info": "Every Currency in the world by name. Call currencies.Gold.balance to read what an owner has, and currencies.Gold.pay to move money. Use currencies[\"Two Words\"] for a name with a space."
+      },
+      "effects": {
+        "info": "Every Effect in the world by name. Call effects.Poisoned.apply to give one to an entity or the persona, and effects.Poisoned.remove to end it. Use effects[\"Two Words\"] for a name with a space."
+      },
+      "options": {
+        "info": "Every World Option by name, hidden ones included. A Choice reads its value’s name, an On or Off reads true or false, and a Number reads its number. Set one to change it. Use options[\"Two Words\"] for a name with a space."
+      },
+      "world": {
+        "info": "The world’s music and weather. Assign world.music or world.weather to change it."
+      },
+      "console": {
+        "info": "Only console.log. Output shows in the browser console."
+      },
+      "trait": {
+        "info": "The trait that switched. Its enabled field tells you which way."
+      },
+      "narration": {
+        "info": "The narration around the completed sentence this script runs on. Assign narration.sentence to overwrite the sentence."
+      },
+      "player": {
+        "info": "The human playing, not the entity they play. Tell or ask them through its calls. A call that asks waits for the answer, with no await."
+      },
+      "outputPlayer": {
+        "info": "The human playing. In During AI Output, only player.show runs: the other calls can’t run while the narration streams."
+      },
+      "switchArgs": {
+        "info": "What the trait switch passed this script"
+      },
+      "emptyArgs": {
+        "info": "Empty in this timing"
+      },
+      "eachTurnArgs": {
+        "info": "What the turn passed this script"
+      },
+      "instance": {
+        "info": "The Item Instance the event happened to. Once it’s gone, it holds its fields from before the event."
+      }
+    },
+    "deltaFields": {
+      "value": {
+        "info": "Amount the value changed by"
+      },
+      "min": {
+        "info": "Amount the lower bound changed by"
+      },
+      "max": {
+        "info": "Amount the upper bound changed by"
+      },
+      "regen": {
+        "info": "Amount regen per story hour changed by"
+      }
+    },
+    "delta": {
+      "ai": {
+        "info": "Amount the AI asked for this turn, before flags and the range"
+      },
+      "regen": {
+        "info": "What regen did this turn, after clamping. Only value changes."
+      },
+      "total": {
+        "info": "Sum of every source: what this turn asked of the stat, before flags and the range"
+      },
+      "actual": {
+        "info": "Current values minus previous"
+      }
+    },
+    "stat": {
+      "id": {
+        "info": "Unique id of the stat"
+      },
+      "category": {
+        "info": "Always \"stat\", the kind of entry this is"
+      },
+      "name": {
+        "info": "Code name: the authored name, with each placeholder chip replaced by that placeholder’s name"
+      },
+      "type": {
+        "info": "number, percentage or another type the stat was given"
+      },
+      "description": {
+        "info": "Description text of the stat"
+      },
+      "enabled": {
+        "info": "True when the stat is on. False when a trait switched it off, or for an unknown name."
+      },
+      "min": {
+        "info": "Lower bound that results are clamped to"
+      },
+      "max": {
+        "info": "Upper bound that results are clamped to"
+      },
+      "value": {
+        "info": "Current value, with this turn’s AI change and regen applied"
+      },
+      "regen": {
+        "info": "Regen per story hour, with traits applied"
+      },
+      "hidden": {
+        "info": "True when the stat is hidden from the player. The AI still reads it. Set it to hide or show the stat."
+      },
+      "descriptor": {
+        "info": "Text of the band the value falls in, with chips filled in, as the AI reads it. It’s empty when no band applies."
+      },
+      "previous": {
+        "info": "The whole stat at the start of this turn"
+      },
+      "delta": {
+        "info": "Every change this turn made to the stat, by source"
+      }
+    },
+    "statPrevious": {
+      "id": {
+        "info": "Unique id at the start of this turn"
+      },
+      "category": {
+        "info": "Always \"stat\", the kind of entry this is"
+      },
+      "name": {
+        "info": "Code name at the start of this turn"
+      },
+      "type": {
+        "info": "number, percentage or another type the stat was given, at the start of this turn"
+      },
+      "description": {
+        "info": "Description text at the start of this turn"
+      },
+      "min": {
+        "info": "Lower bound at the start of this turn, with traits and code writes applied"
+      },
+      "max": {
+        "info": "Upper bound at the start of this turn, with traits and code writes applied"
+      },
+      "value": {
+        "info": "Value at the start of this turn"
+      },
+      "regen": {
+        "info": "Regen per story hour at the start of this turn, with traits applied"
+      },
+      "hidden": {
+        "info": "True when the stat is hidden from the player, at the start of this turn"
+      },
+      "descriptor": {
+        "info": "Text of the band the value fell in at the start of this turn"
+      }
+    },
+    "placeholderEntry": {
+      "id": {
+        "info": "Unique id of the placeholder"
+      },
+      "name": {
+        "info": "Code name of the placeholder"
+      },
+      "valueList": {
+        "info": "Current values as a list, with pins applied"
+      },
+      "value": {
+        "info": "Text the placeholder reads as now, with pins applied"
+      },
+      "values": {
+        "info": "Every value the author wrote, in order, as text. Values with weight 0 are included."
+      },
+      "text": {
+        "info": "What the prompt sees for this placeholder. A list joins with \", \"."
+      },
+      "roll": {
+        "info": "Draws one value with the author’s weights. The draw doesn’t persist."
+      },
+      "pinList": {
+        "info": "Pins the placeholder to a list of text, after this run. One text pins a one-item list."
+      },
+      "pin": {
+        "info": "Pins the placeholder to any text, after this run"
+      },
+      "unpin": {
+        "info": "Clears the pin that code set, after this run. The next pin in rank applies, or the rolled value when none is left."
+      }
+    },
+    "traitEntry": {
+      "enabled": {
+        "info": "True when the trait is held and on. Assign a boolean to switch the trait on or off."
+      },
+      "acquired": {
+        "info": "True when the trait is held, on or off"
+      },
+      "id": {
+        "info": "Unique id of the trait"
+      },
+      "category": {
+        "info": "Always \"trait\", the kind of entry this is"
+      },
+      "name": {
+        "info": "Code name of the trait"
+      },
+      "mode": {
+        "info": "\"optional\", \"alwaysOn\" or \"hidden\""
+      },
+      "available": {
+        "info": "True when the trait’s requirements hold for its owner now"
+      },
+      "group": {
+        "info": "Code name of the trait’s group, or empty when it has none"
+      },
+      "playerToggle": {
+        "info": "True when the player can switch the trait during the game"
+      }
+    },
+    "genericInstance": {
+      "id": {
+        "info": "Unique id of the Start this copy runs"
+      },
+      "location": {
+        "info": "Code name of the location it stands at, or empty when it stands nowhere"
+      },
+      "image": {
+        "info": "Name of the image this instance shows first, or null; an assigned name beats the entity’s own"
+      },
+      "sound": {
+        "info": "Name of the sound this instance plays, or null; an assigned name beats the entity’s own"
+      },
+      "layers": {
+        "info": "The Layers of the Layered Image this instance shows, by name; a value set here beats the entity’s own"
+      }
+    },
+    "persona": {
+      "id": {
+        "info": "Unique id of the persona entity, or empty when the player plays no entity"
+      },
+      "category": {
+        "info": "Always \"entity\", the kind of entry this is"
+      },
+      "name": {
+        "info": "Code name of the persona, or empty when the player plays no entity"
+      },
+      "type": {
+        "info": "Type text of the persona, or empty when it has none"
+      },
+      "pronouns": {
+        "info": "Pronouns text of the persona, or empty when it has none"
+      },
+      "inScene": {
+        "info": "True when the persona plays, false when the player plays no entity"
+      },
+      "met": {
+        "info": "Always true for the persona"
+      },
+      "location": {
+        "info": "Code name of the location the player is at, or empty in a world with no location"
+      },
+      "following": {
+        "info": "Always false, since the persona moves with the player"
+      },
+      "waiting": {
+        "info": "Always false, since the persona moves with the player"
+      },
+      "kind": {
+        "info": "Always empty for the persona"
+      },
+      "action": {
+        "info": "Always empty for the persona"
+      },
+      "held": {
+        "info": "Always false for the persona"
+      },
+      "knownIn": {
+        "info": "Always empty for the persona"
+      },
+      "knownInPlaces": {
+        "info": "Always empty for the persona"
+      },
+      "description": {
+        "info": "Full AI description of the persona, its placeholders filled in"
+      },
+      "summary": {
+        "info": "Short AI summary of the persona, its placeholders filled in"
+      },
+      "aliases": {
+        "info": "Other names of the persona, its placeholders filled in"
+      },
+      "traits": {
+        "info": "The persona’s own traits by name, owned or linked. Use persona.traits[\"Two Words\"] for a name with a space."
+      },
+      "placeholders": {
+        "info": "The persona’s own placeholders by name, or empty when the player plays no entity"
+      },
+      "stats": {
+        "info": "The persona’s own stats by name, each a stats entry, or empty when the player plays no entity"
+      },
+      "items": {
+        "info": "The Item Instances the player owns, carried and equipped, each with the fields of an Item Instance entry"
+      }
+    },
+    "entity": {
+      "id": {
+        "info": "Unique id of the entity"
+      },
+      "category": {
+        "info": "Always \"entity\", the kind of entry this is"
+      },
+      "name": {
+        "info": "Code name of the entity"
+      },
+      "type": {
+        "info": "Type text of the entity, or empty when it has none"
+      },
+      "pronouns": {
+        "info": "Pronouns text of the entity, or empty when it has none"
+      },
+      "inScene": {
+        "info": "True when the Entities tab lists the entity under In Scene"
+      },
+      "met": {
+        "info": "True when the player has met the entity, so they see its name, and never false again"
+      },
+      "location": {
+        "info": "Code name of its own location: the player’s for a follower, empty for a Generic entity or no position"
+      },
+      "following": {
+        "info": "True when the entity follows the player"
+      },
+      "waiting": {
+        "info": "True when the entity stopped following and waits where it stands"
+      },
+      "kind": {
+        "info": "unique or generic, or empty when the entity has no kind, and unique for an entity the story added"
+      },
+      "action": {
+        "info": "What its routine row does now: stay, wander or patrol, or empty with no row in force"
+      },
+      "held": {
+        "info": "True when the narration or a script moved it off its routine, even with no action"
+      },
+      "knownIn": {
+        "info": "Where the AI receives it while it’s not present: nowhere, nearby, or picked for the places in knownInPlaces"
+      },
+      "knownInPlaces": {
+        "info": "Code names of the locations Known In picks, or empty unless knownIn is picked"
+      },
+      "description": {
+        "info": "Full AI description of the entity, its placeholders filled in"
+      },
+      "summary": {
+        "info": "Short AI summary of the entity, its placeholders filled in"
+      },
+      "aliases": {
+        "info": "Other names of the entity, its placeholders filled in"
+      },
+      "traits": {
+        "info": "The entity’s own traits by name, owned or linked. Use entities.Mira.traits[\"Two Words\"] for a name with a space."
+      },
+      "placeholders": {
+        "info": "The entity’s own placeholders by name. Use entities.Mira.placeholders[\"Two Words\"] for a name with a space."
+      },
+      "stats": {
+        "info": "The entity’s own stats by name, each with the fields of a stats entry. Entries take writes to value, min, max, regen and hidden. Use entities.Mira.stats[\"Two Words\"] for a name with a space."
+      },
+      "items": {
+        "info": "The Item Instances the entity owns, carried and equipped, each with the fields of an Item Instance entry"
+      },
+      "move": {
+        "info": "Moves a Unique entity to a location when the turn ends and ends a follow, for a while. A Generic entity ignores it, and a name the world has no location for stops the script with an error."
+      },
+      "follow": {
+        "info": "Makes a Unique entity follow the player when the turn ends, past a locked row and Can Also Go. A Generic entity ignores it."
+      },
+      "unfollow": {
+        "info": "Stops a Unique entity following or waiting when the turn ends, so it goes back to its usual places. A Generic entity ignores it."
+      },
+      "meet": {
+        "info": "Makes the player meet the entity, so they see its name. Ignored when met is already true."
+      },
+      "diary": {
+        "info": "Adds a line to the entity’s diary for this turn, after the AI’s entry. An entity the game doesn’t have stops the script with an error."
+      }
+    },
+    "itemInstance": {
+      "id": {
+        "info": "Unique id of the Item Instance"
+      },
+      "category": {
+        "info": "Always \"itemInstance\", the kind of entry this is"
+      },
+      "item": {
+        "info": "Code name of its item, a key of items"
+      },
+      "owner": {
+        "info": "Code name of the entity that owns it, the persona included, or empty while it lies at a location"
+      },
+      "location": {
+        "info": "Code name of the location it lies at, or empty while an entity owns it"
+      },
+      "quantity": {
+        "info": "How many it holds"
+      },
+      "equipped": {
+        "info": "True when it’s equipped"
+      },
+      "slot": {
+        "info": "Name of the slot it’s equipped in, or empty when it’s carried. An All of item reads its first listed slot."
+      },
+      "hidden": {
+        "info": "True when the player can’t see it"
+      },
+      "unidentified": {
+        "info": "True when the player sees its item’s unidentified face"
+      },
+      "uses": {
+        "info": "Uses left, or null when its item has no Uses"
+      },
+      "state": {
+        "info": "Its State word, or null when it has none"
+      },
+      "image": {
+        "info": "Name of the image it shows, or null; assign an image’s name to show it"
+      },
+      "lose": {
+        "info": "Removes it, or the quantity you pass. Bound doesn’t stop a script."
+      },
+      "moveTo": {
+        "info": "Moves it, or the quantity you pass, to an entity, the persona or a location, by entry or by name"
+      },
+      "equip": {
+        "info": "Equips it in the slot you name, by name, or in the first free slot its item lists. Unequips the one equipped longest when the slot is full."
+      },
+      "unequip": {
+        "info": "Unequips it. It stays owned."
+      },
+      "use": {
+        "info": "Uses it once, as Use does"
+      },
+      "reveal": {
+        "info": "Makes it visible to the player when it’s hidden, else identifies it when it’s unidentified. Acts on the quantity you pass, or all of it."
+      },
+      "setUses": {
+        "info": "Sets its uses left, from 0 up to its item’s Uses"
+      },
+      "setState": {
+        "info": "Sets its State word. An empty string clears it."
+      }
+    },
+    "item": {
+      "id": {
+        "info": "Unique id of the item"
+      },
+      "category": {
+        "info": "Always \"item\", the kind of entry this is"
+      },
+      "name": {
+        "info": "Code name of the item"
+      },
+      "unidentifiedName": {
+        "info": "Name the player sees on an unidentified Item Instance, or empty when blank"
+      },
+      "unidentifiedDescription": {
+        "info": "Description the player sees on an unidentified Item Instance, or empty when blank"
+      },
+      "placeholders": {
+        "info": "The item’s own placeholders by name. Use items.Lamp.placeholders[\"Two Words\"] for a name with a space."
+      },
+      "instances": {
+        "info": "Every Item Instance of the item, each with the fields of an Item Instance entry"
+      },
+      "give": {
+        "info": "Gives a new Item Instance to an entity, the persona or a location, by entry or by name"
+      }
+    },
+    "currency": {
+      "id": {
+        "info": "Unique id of the Currency"
+      },
+      "category": {
+        "info": "Always \"currency\", the kind of entry this is"
+      },
+      "name": {
+        "info": "Code name of the Currency"
+      },
+      "kind": {
+        "info": "\"stat\", \"items\" or \"name\": what backs the Currency"
+      },
+      "balance": {
+        "info": "What an entity or the persona has, by entry or by name, or null when it has no balance. Counts every write so far, this script’s own included."
+      },
+      "pay": {
+        "info": "Moves money as the game does, with change, and answers { paid, reason }. A null payer is income and a null payee takes the money out of the world."
+      }
+    },
+    "effect": {
+      "id": {
+        "info": "Unique id of the Effect"
+      },
+      "category": {
+        "info": "Always \"effect\", the kind of entry this is"
+      },
+      "name": {
+        "info": "Code name of the Effect"
+      },
+      "description": {
+        "info": "Description of the Effect"
+      },
+      "tags": {
+        "info": "Tags of the Effect, which removeEffects matches"
+      },
+      "apply": {
+        "info": "Gives the Effect to an entity or the persona for its own duration, the hours you pass, \"instant\" or \"permanent\". `power` multiplies its stat rows, and `from` names who applies it."
+      },
+      "remove": {
+        "info": "Ends every copy of the Effect that an entity or the persona has, by entry or by name"
+      }
+    },
+    "dictionaryEntry": {
+      "id": {
+        "info": "Unique id of the entry"
+      },
+      "category": {
+        "info": "Always \"dictionaryEntry\", the kind of entry this is"
+      },
+      "name": {
+        "info": "Code name of the entry"
+      },
+      "keys": {
+        "info": "Trigger Keywords of the entry, where a match in a message activates it"
+      },
+      "value": {
+        "info": "Value of the entry: the text the AI gets when the entry activates"
+      },
+      "enabled": {
+        "info": "True when the entry is on and can activate"
+      },
+      "constant": {
+        "info": "True when the AI gets the entry on every turn, with no keyword match"
+      }
+    },
+    "dictionary": {
+      "id": {
+        "info": "Unique id of the dictionary"
+      },
+      "category": {
+        "info": "Always \"dictionary\", the kind of entry this is"
+      },
+      "name": {
+        "info": "Code name of the dictionary"
+      },
+      "enabled": {
+        "info": "True when the dictionary is on, so the AI can get its entries. A dictionary the player turned off is an unknown name."
+      },
+      "entries": {
+        "info": "The dictionary’s entries by name, each with id, category, name, keys, value, enabled and constant. It lists disabled entries too. Use dictionaries.Lore.entries[\"Two Words\"] for a name with a space."
+      },
+      "placeholders": {
+        "info": "The dictionary’s own placeholders by name. Use dictionaries.Lore.placeholders[\"Two Words\"] for a name with a space."
+      }
+    },
+    "builtins": {
+      "math": {
+        "info": "min, max, round, floor, abs, random and the rest"
+      },
+      "json": {
+        "info": "parse and stringify"
+      },
+      "number": {
+        "info": "Converts a value to a number, with Number.isFinite and related functions on it"
+      },
+      "string": {
+        "info": "Converts a value to a string"
+      },
+      "boolean": {
+        "info": "Converts a value to true or false"
+      },
+      "array": {
+        "info": "Array.isArray, Array.from"
+      },
+      "object": {
+        "info": "Object.keys, Object.values, Object.entries"
+      },
+      "date": {
+        "info": "Real-world clock. For story time, use clock."
+      },
+      "parseInt": {
+        "info": "Reads a whole number out of a string"
+      },
+      "parseFloat": {
+        "info": "Reads a decimal number out of a string"
+      },
+      "isNaN": {
+        "info": "True when a value isn’t a number"
+      },
+      "isFinite": {
+        "info": "True when a value is a finite number"
+      },
+      "nan": {
+        "info": "The not-a-number value"
+      },
+      "infinity": {
+        "info": "Positive infinity"
+      },
+      "undefined": {
+        "info": "The absent value"
+      }
+    },
+    "builtinMembers": {
+      "math": {
+        "min": {
+          "info": "Picks the smallest of its arguments"
+        },
+        "max": {
+          "info": "Picks the largest of its arguments"
+        },
+        "round": {
+          "info": "Rounds to the nearest whole number, with halves rounding up"
+        },
+        "floor": {
+          "info": "Rounds down to a whole number"
+        },
+        "ceil": {
+          "info": "Rounds up to a whole number"
+        },
+        "trunc": {
+          "info": "Drops the fractional part, toward zero"
+        },
+        "abs": {
+          "info": "Finds the distance from zero, never negative"
+        },
+        "sign": {
+          "info": "Reads the sign as -1, 0 or 1"
+        },
+        "pow": {
+          "info": "Raises the first argument to the second"
+        },
+        "sqrt": {
+          "info": "Takes the square root"
+        },
+        "hypot": {
+          "info": "Takes the square root of the sum of the squares"
+        },
+        "log": {
+          "info": "Takes the natural logarithm"
+        },
+        "exp": {
+          "info": "Raises e to the given power"
+        },
+        "random": {
+          "info": "Draws a number from 0 up to but not including 1, reseeded each run"
+        },
+        "pi": {
+          "info": "Ratio of a circle’s circumference to its diameter"
+        },
+        "e": {
+          "info": "Base of the natural logarithm"
+        }
+      },
+      "json": {
+        "parse": {
+          "info": "Reads a value back out of JSON text"
+        },
+        "stringify": {
+          "info": "Writes a value as JSON text"
+        }
+      },
+      "object": {
+        "keys": {
+          "info": "Lists the object’s own property names"
+        },
+        "values": {
+          "info": "Lists the object’s own property values"
+        },
+        "entries": {
+          "info": "Lists one [name, value] pair per own property"
+        },
+        "assign": {
+          "info": "Copies properties onto the first object"
+        },
+        "fromEntries": {
+          "info": "Builds an object from [name, value] pairs"
+        },
+        "freeze": {
+          "info": "Stops further changes to an object"
+        }
+      },
+      "number": {
+        "isFinite": {
+          "info": "True when the value is a number and not infinite"
+        },
+        "isInteger": {
+          "info": "True when the value is a whole number"
+        },
+        "isNaN": {
+          "info": "True when the value is the not-a-number value"
+        },
+        "parseFloat": {
+          "info": "Reads a decimal number out of a string"
+        },
+        "parseInt": {
+          "info": "Reads a whole number out of a string"
+        },
+        "epsilon": {
+          "info": "Smallest gap between two representable numbers near 1"
+        },
+        "maxSafeInteger": {
+          "info": "Largest whole number that stays exact"
+        },
+        "minSafeInteger": {
+          "info": "Smallest whole number that stays exact"
+        }
+      },
+      "array": {
+        "isArray": {
+          "info": "True when the value is an array"
+        },
+        "from": {
+          "info": "Builds an array from anything list-shaped"
+        },
+        "of": {
+          "info": "Builds an array from its arguments"
+        }
+      },
+      "string": {
+        "fromCharCode": {
+          "info": "Builds a string from character codes"
+        },
+        "raw": {
+          "info": "Reads a template literal with its escapes as written"
+        }
+      },
+      "date": {
+        "now": {
+          "info": "Real-world milliseconds since 1970. The story clock is clock.elapsedHours."
+        },
+        "parse": {
+          "info": "Reads a date string as milliseconds"
+        },
+        "utc": {
+          "info": "Converts a date given in UTC parts to milliseconds"
+        }
+      }
+    },
+    "switchedTrait": {
+      "owner": {
+        "info": "Code name of the entity the trait belongs to, or empty for a global trait"
+      },
+      "enabled": {
+        "info": "True when the switch turned the trait on. False when it turned it off."
+      }
+    },
+    "narration": {
+      "sentence": {
+        "info": "The completed sentence this script runs on. Assign it, or return a string, to overwrite it."
+      },
+      "sent": {
+        "info": "The earlier sentences the reveal already released"
+      },
+      "buffered": {
+        "info": "The complete sentences the reveal still has queued, whose scripts already ran"
+      },
+      "full": {
+        "info": "Everything received so far, the sentence and the partial tail included"
+      },
+      "index": {
+        "info": "The position of the sentence in the reply, from 0"
+      }
+    },
+    "player": {
+      "show": {
+        "info": "Shows a Media List image in the story. Before the AI and At Game Start put it above the narration. After the AI puts it below, and During AI Output after the sentence. Size is small, medium or large. In During AI Output, wrap is block, left or right. It persists with the turn, and the AI never gets it."
+      },
+      "tell": {
+        "info": "Shows the player a message under the narration. It persists with the turn, and the AI never gets it."
+      },
+      "toast": {
+        "info": "Shows the player a toast. It isn’t saved."
+      },
+      "confirm": {
+        "info": "Asks a yes or no question and waits for the answer"
+      },
+      "ask": {
+        "info": "Asks the player to pick from text or { label, value } options, and waits. The result is the value picked, or a list with multiple."
+      },
+      "input": {
+        "info": "Asks the player for typed text and waits for the answer"
+      }
+    },
+    "itemArgs": {
+      "by": {
+        "info": "What caused the event: the story, the player’s Inventory panel, a script’s write, or a rule such as a Becomes result or a forced unequip"
+      },
+      "from": {
+        "info": "Where the Item Instance came from: persona, an entity or a location. It’s null when the Item Instance is new."
+      },
+      "to": {
+        "info": "Where the Item Instance went: persona, an entity or a location. It’s null when the Item Instance is gone for good."
+      },
+      "purchase": {
+        "info": "The buy that moved the Item Instance: the whole buy’s price in the Currency’s base unit, and the Currency’s name. Both are null when the buy moved no money. purchase is null when no one bought it."
+      },
+      "quantity": {
+        "info": "How many the event moved"
+      },
+      "target": {
+        "info": "The Item Instance the use acted on, such as the lantern oil was poured into. It’s null when the use named none or that Item Instance is gone."
+      }
+    },
+    "switchArgs": {
+      "by": {
+        "info": "What switched the trait: the player in the Traits tab, a script’s write, or a rule such as a gate or another trait turning it off"
+      }
+    },
+    "eachTurnArgs": {
+      "minutes": {
+        "info": "Story minutes the turn took. A 3-hour rest reads 180."
+      }
+    },
+    "selfTrait": {
+      "enabled": {
+        "info": "True when the trait is held and on"
+      }
+    },
+    "traitScript": {
+      "self": {
+        "info": "The trait this script belongs to. Switch a trait through traits or owner.traits."
+      },
+      "owner": {
+        "info": "The entity this trait belongs to, with the fields of an entities entry. It’s empty for a global trait. Use owner.stats[\"Two Words\"] for a name with a space."
+      }
+    },
+    "worldScript": {
+      "selfOrOwner": {
+        "info": "Empty in a world script"
+      }
+    },
+    "itemScript": {
+      "self": {
+        "info": "The item this script belongs to, as its items entry"
+      },
+      "owner": {
+        "info": "The entity that owns the Item Instance, with the fields of an entities entry. It’s empty while the Item Instance lies at a location."
+      }
+    },
+    "effectScript": {
+      "self": {
+        "info": "The Effect this script belongs to, as its effects entry"
+      },
+      "owner": {
+        "info": "The entity or persona that has the Effect, with the fields of an entities entry"
+      }
+    }
+  },
+  "statCodeVariableTree": {
+    "labels": {
+      "traits": "Traits",
+      "placeholders": "Placeholders",
+      "stats": "Stats",
+      "entries": "Entries",
+      "narration": "Narration",
+      "player": "Player",
+      "switchedTrait": "Switched Trait",
+      "itemInstance": "Item Instance",
+      "arguments": "Arguments",
+      "thisTrait": "This Trait",
+      "thisStat": "This Stat",
+      "owner": "Owner",
+      "persona": "Persona",
+      "clock": "Clock",
+      "turn": "Turn",
+      "opening": "Opening",
+      "location": "Location",
+      "discover": "Discover",
+      "memories": "Memories",
+      "entities": "Entities",
+      "dictionaries": "Dictionaries",
+      "items": "Items",
+      "currencies": "Currencies",
+      "effects": "Effects",
+      "worldOptions": "World Options",
+      "locations": "Locations",
+      "music": "Music",
+      "weather": "Weather"
+    },
+    "empty": {
+      "statsInWorld": "No stats in this world",
+      "traitsInWorld": "No traits in this world",
+      "entitiesInWorld": "No entities in this world",
+      "placeholdersInWorld": "No placeholders in this world",
+      "dictionariesInWorld": "No dictionaries in this world",
+      "itemsInWorld": "No items in this world",
+      "currenciesInWorld": "No currencies in this world",
+      "effectsInWorld": "No Effects in this world",
+      "worldOptionsInWorld": "No World Options in this world",
+      "locationsInWorld": "No locations in this world"
+    },
+    "owned": {
+      "traitsOnEntity": "No traits on this entity",
+      "placeholdersOnEntity": "No placeholders on this entity",
+      "statsOnEntity": "No stats on this entity",
+      "placeholdersInDictionary": "No placeholders in this dictionary",
+      "entriesInDictionary": "No entries in this dictionary",
+      "traitsOnPersona": "No traits on a persona entity",
+      "placeholdersOnPersona": "No placeholders on a persona entity",
+      "statsOnPersona": "No stats on a persona entity",
+      "placeholdersOnItem": "No placeholders on this item",
+      "traitsInBlueprint": "No traits in this Blueprint group",
+      "placeholdersInBlueprint": "No placeholders in this Blueprint group",
+      "statsInBlueprint": "No stats in this Blueprint group"
+    },
+    "memoryElementInfo": "One memory in the list, by its place from 0, with the fields of a memories entry"
+  },
+  "statCodeTemplates": {
+    "slotErrors": {
+      "twoTypes": "Slot \"{{name}}\" is declared as both {{first}} and {{second}}.",
+      "unknownType": "Slot \"{{name}}\" has unknown type \"{{type}}\". It reads as text.",
+      "strayParam": "Slot \"{{name}}\" is a parameter slot, and only World Tool templates take one. It reads as text.",
+      "choiceWithoutOptions": "Slot \"{{name}}\" is a choice but lists no options.",
+      "unknownParamType": "Slot \"{{name}}\" has unknown Parameter type \"{{type}}\". It reads as text."
+    },
+    "slotProblems": {
+      "required": "Required",
+      "notANumber": "Must be a number",
+      "notAnOption": "Not one of the options"
+    },
+    "templates": {
+      "weightedBlend": {
+        "name": "Weighted Blend",
+        "description": "Combine two other stats. A weight of 0.5 is a plain average; 1 is all of the first stat."
+      },
+      "inverse": {
+        "name": "Inverse of Another Stat",
+        "description": "Invert another stat across this stat’s range. High Rest reads as low Fatigue."
+      },
+      "thresholdFlag": {
+        "name": "Threshold Flag",
+        "description": "Set this stat to Max when another stat passes a threshold, and to Min when it doesn’t"
+      },
+      "perTurnChange": {
+        "name": "Hourly Change",
+        "description": "Add a signed amount to this stat each story hour. It stacks with Regen, so set one or the other."
+      },
+      "timer": {
+        "name": "Timer",
+        "description": "Set this stat across its range over a set number of story hours, counting up or down"
+      },
+      "daypartModifier": {
+        "name": "Time of Day Modifier",
+        "description": "Follow another stat, with a bonus that applies during one part of the day"
+      },
+      "randomRoll": {
+        "name": "Random Per-Turn Roll",
+        "description": "Set this stat to a random value in its range each turn"
+      },
+      "regenTowardTarget": {
+        "name": "Regen Toward Target",
+        "description": "Set this stat closer to a target each story hour, by a step that shrinks near the target. It stacks with Regen, so set one or the other."
+      },
+      "boundFromStat": {
+        "name": "Bound From Another Stat",
+        "description": "Set this stat’s Min, Max, or Regen from another stat times a factor. The value keeps its normal changes."
+      },
+      "personaTraitBonus": {
+        "name": "Bonus From Persona Trait",
+        "description": "Follow another stat, with a bonus while the played persona has a trait on. A persona with no such trait gets no bonus."
+      },
+      "entityTraitPenalty": {
+        "name": "Penalty From Entity Trait",
+        "description": "Follow another stat, with a penalty while one entity has a trait on. An entity that isn’t in the game adds no penalty."
+      },
+      "diceRollConsequences": {
+        "name": "Dice Roll With Consequences",
+        "description": "Roll a d20 into this stat each turn, and pin the placeholder to that roll’s value. A 1 halves one stat, and a 20 adds 1 to another. Set this stat’s range to 1–20."
+      },
+      "placeholderFollowsStat": {
+        "name": "Placeholder by Range",
+        "description": "Map this stat’s range onto the placeholder’s values. Min pins the first value, and Max pins the last."
+      },
+      "traitByThreshold": {
+        "name": "Trait by Threshold",
+        "description": "Switch a trait on while this stat is past a threshold, and off when it returns. A script can switch a trait the player can’t."
+      },
+      "openingValue": {
+        "name": "Opening Turn Value",
+        "description": "Set this stat on the opening turn only, for a value the first narration reads. Later turns skip it."
+      },
+      "randomStartingValue": {
+        "name": "Random Starting Value",
+        "description": "Start this stat at a random whole number between two limits. Both limits stay inside this stat’s range."
+      },
+      "startFromPersonaTrait": {
+        "name": "Start From Persona Trait",
+        "description": "Start this stat at one value when the played persona has a trait on, and at another when it doesn’t"
+      },
+      "changeOnTraitSwitch": {
+        "name": "Change When a Trait Switches",
+        "description": "Add a signed amount to this stat when a trait turns on. A switch-off adds nothing."
+      },
+      "mirrorTrait": {
+        "name": "Mirror a Trait",
+        "description": "Set this stat to Max when a trait turns on, and to Min when it turns off"
+      },
+      "replaceWord": {
+        "name": "Replace a Word",
+        "description": "Replace one word with another in each narration sentence. The match uses the exact spelling and case."
+      },
+      "countWord": {
+        "name": "Count a Word",
+        "description": "Add an amount to this stat for each narration sentence that contains a word. The sentence stays as written."
+      },
+      "boldWordPastThreshold": {
+        "name": "Bold a Word Past a Threshold",
+        "description": "Bold a word in the narration while this stat is past a threshold. Below it, the sentence stays as written."
+      }
+    }
+  },
+  "worldScriptTemplates": {
+    "openingLocation": {
+      "name": "Opening Location",
+      "description": "Move the player at game start. An entity at \"Player’s Starting Location\" without \"Follows the Player\" stays at the location the player started at."
+    },
+    "timeWhileTrait": {
+      "name": "Advance Time While a Trait Is On",
+      "description": "Advance the story clock by a set number of minutes each turn while a trait is on"
+    },
+    "leaveWhenEmpty": {
+      "name": "Leave When a Stat Runs Out",
+      "description": "Move the turn to a location when a stat reaches its Min"
+    },
+    "placeholderByDaypart": {
+      "name": "Placeholder by Time of Day",
+      "description": "Pin a placeholder to one of its values during one part of the day. Position 1 is the first value, and a position past the last pins nothing."
+    },
+    "memoryOnTrait": {
+      "name": "Memory When a Trait Turns On",
+      "description": "Pin a memory line, sent with every request, when a trait turns on. A switch-off pins nothing."
+    },
+    "diaryOnTrait": {
+      "name": "Diary Line When a Trait Turns On",
+      "description": "Add a line to an entity’s diary when a trait turns on. A switch-off adds nothing."
+    },
+    "replaceWord": {
+      "name": "Replace a Word",
+      "description": "Replace one word with another in each narration sentence. The match uses the exact spelling and case."
+    },
+    "entityFollowsStat": {
+      "name": "Entity Stat Follows a Global Stat",
+      "description": "Set one stat of an entity to the value of a global stat. The entity’s stat keeps its own range."
+    }
+  },
+  "worldToolTemplates": {
+    "reportStat": {
+      "name": "Report a Stat",
+      "description": "Return a stat’s value and range to the AI"
+    },
+    "rollDice": {
+      "name": "Roll Dice",
+      "description": "Roll a die with the sides the AI sent, and return the roll. When the AI sends no usable number, the die uses the default sides."
+    },
+    "changeStat": {
+      "name": "Change a Stat",
+      "description": "Add the amount the AI sent to a stat, inside the stat’s range. A negative amount subtracts."
+    },
+    "moveLocation": {
+      "name": "Move to Location",
+      "description": "Move the turn to the location the AI named. An unknown name fails the call."
+    },
+    "passTime": {
+      "name": "Pass Time",
+      "description": "Advance the story clock by the minutes the AI sent"
+    },
+    "discoverEntity": {
+      "name": "Discover an Entity",
+      "description": "Add the entity the AI named to the turn. The AI then describes it."
+    },
+    "pinMemory": {
+      "name": "Pin a Memory",
+      "description": "Pin the line the AI sent as a memory. A pinned memory goes with every request."
+    },
+    "diaryLine": {
+      "name": "Add a Diary Line",
+      "description": "Add the line the AI sent to an entity’s diary, after the AI’s own entry"
+    },
+    "highlightName": {
+      "name": "Highlight a Name",
+      "description": "Bold the name the AI sent in each later sentence of the turn. A sentence that already bolds it stays as written."
+    },
+    "replaceWord": {
+      "name": "Replace a Word",
+      "description": "Replace the word the AI sent with your own word in each later sentence of the turn"
+    }
+  },
+  "promptVariables": {
+    "chips": {
+      "world": "World",
+      "stats": "Stats",
+      "traits": "Traits",
+      "location": "Location",
+      "persona": "Persona",
+      "inventory": "Inventory",
+      "effects": "Effects",
+      "notes": "Notes",
+      "lengthGuidance": "Length Guidance",
+      "markdownGuidance": "Markdown Guidance",
+      "activeCharacterGuidance": "Active Character Guidance",
+      "entities": "Entities",
+      "dictionary": "Dictionary",
+      "character": "Character",
+      "playerAction": "Player Action",
+      "narration": "Narration",
+      "subject": "Subject",
+      "time": "Time",
+      "weather": "Weather",
+      "inFrame": "In Frame",
+      "firstPassage": "First Passage",
+      "laterMaterial": "Later Material",
+      "rememberedMoments": "Remembered Moments",
+      "newMoments": "New Moments",
+      "moveOptions": "Move Options",
+      "moveState": "Move State",
+      "language": "Language"
+    },
+    "rows": {
+      "statDetail": "Stat Detail",
+      "onlyWith": "Only With",
+      "include": "Include",
+      "strangers": "Strangers"
+    },
+    "onlyWithTip": "Only With {{kinds}}",
+    "summary": {
+      "label": "Summary",
+      "help": "Sends the short AI summary, or the full description if there is none"
+    },
+    "scope": "Scope",
+    "locationScope": {
+      "current": "Current",
+      "currentHelp": "Sends the location the player is in",
+      "sub": "Sub",
+      "subHelp": "Sends the current location's direct sub-locations",
+      "parent": "Parent",
+      "parentHelp": "Sends the containing location, or nothing at the top level",
+      "reachable": "Reachable",
+      "reachableHelp": "Sends the containing location and its neighbors",
+      "destinations": "Destinations",
+      "destinationsHelp_one": "Sends every place the story can move the player to, up to {{count, number}} step away, with the places on the way",
+      "destinationsHelp_other": "Sends every place the story can move the player to, up to {{count, number}} steps away, with the places on the way"
+    },
+    "entityScope": {
+      "here": "Here",
+      "hereHelp": "Sends the entities at the current location",
+      "inSub": "In Sub",
+      "inSubHelp": "Sends the entities in the direct sub-locations",
+      "reachable": "Reachable",
+      "reachableHelp": "Sends the entities in the containing location and its neighbors",
+      "known": "Known",
+      "knownHelp": "Sends the summaries of entities whose Known In covers this location",
+      "inScene": "In Scene",
+      "inSceneHelp": "Sends the entities from the last few turns, wherever they are"
+    },
+    "content": {
+      "label": "Content",
+      "full": "Full",
+      "fullHelp": "Sends full detail for each item",
+      "name": "Name",
+      "nameHelp": "Sends only the names, comma-separated, for use inside a sentence"
+    },
+    "personaContent": {
+      "fullHelp": "Sends the persona's name, aliases, pronouns, and full description",
+      "nameHelp": "Sends only the name and pronouns, for use inside a sentence"
+    },
+    "traitsContent": {
+      "description": "Description",
+      "descriptionHelp": "Sends each trait's name and description",
+      "nameHelp": "Sends only the trait names, one per line"
+    },
+    "format": {
+      "label": "Format",
+      "simple": "Simple",
+      "simpleHelp": "Writes plain lines, with no bullets or bold",
+      "markdown": "Markdown",
+      "markdownHelp": "Writes bullets with bold names",
+      "xml": "XML",
+      "xmlHelp": "Writes nested tags for each item"
+    },
+    "statDetail": {
+      "rowHelp": "Picks which parts of each stat the AI reads",
+      "range": "Range",
+      "rangeHelp": "Sends each stat's value and bounds, like \"10/100\"",
+      "descriptor": "Descriptor",
+      "descriptorHelp": "Sends the word for the stat's current level, like \"Critical\"",
+      "description": "Description",
+      "descriptionHelp": "Sends what the stat measures"
+    },
+    "onlyWith": {
+      "rowHelp": "Keeps entities that own any checked kind",
+      "personaRowHelp": "Sends the persona only if it owns any checked kind",
+      "stats": "Stats",
+      "statsHelp": "Keeps only entities that own stats",
+      "personaStatsHelp": "Sends the persona only when it owns stats",
+      "traits": "Traits",
+      "traitsHelp": "Keeps only entities that own traits",
+      "personaTraitsHelp": "Sends the persona only when it owns traits"
+    },
+    "include": {
+      "rowHelp": "Picks what each entity sends besides its name",
+      "personaRowHelp": "Picks what the persona sends besides its name",
+      "traits": "Traits",
+      "traitsHelp": "Sends each entity's owned traits",
+      "personaTraitsHelp": "Sends the persona's owned traits",
+      "stats": "Stats",
+      "noStats": "No Stats",
+      "statsHelp": "Sends each entity's stats: range, descriptor and description",
+      "personaStatsHelp": "Sends the persona's own stats: range, descriptor and description",
+      "movement": "Movement",
+      "movementHelp": "Marks each entity that follows the player, waits for them, or can't leave right now"
+    },
+    "strangers": {
+      "knownNameOnly": "Known Name Only",
+      "knownNameOnlyHelp": "Sends each stranger under the name the player knows"
+    },
+    "dictionary": {
+      "foreground": "Foreground",
+      "foregroundHelp": "Sends keyword-triggered lore late in the prompt, under \"## Foreground Lore\"",
+      "background": "Background",
+      "backgroundHelp": "Sends lore early with the world setup, under \"## Background Lore\""
+    },
+    "time": {
+      "format": "Format",
+      "timeOfDay": "Time of Day",
+      "timeOfDayHelp": "Sends the time of day, like \"evening\"",
+      "hours24": "24-Hour",
+      "hours24Help": "Sends the time on a 24-hour clock, like \"19:00\"",
+      "hours12": "12-Hour",
+      "hours12Help": "Sends the time on a 12-hour clock, like \"7:00 PM\"",
+      "includeDay": "Include Day",
+      "includeDayHelp": "Sends the day number before the time, like \"Day 3\"",
+      "noDay": "No Day"
+    }
+  },
+  "codeReport": {
+    "testRun": {
+      "bound": {
+        "min": "Min: {{value, number}}",
+        "max": "Max: {{value, number}}",
+        "regen": "Regen: {{value, number}}"
+      },
+      "hidden": "Hidden: {{value}}",
+      "switchedOn": "{{name}} switched on",
+      "switchedOff": "{{name}} switched off",
+      "unpinned": "{{name}} unpinned",
+      "advance": "clock.advance: {{minutes, number}} minutes",
+      "discoverDescribed": "discover: {{name}}, described",
+      "maybeDiary": "Diary target “{{name}}” may be discovered in play.",
+      "dropped": {
+        "unknownStats": "Unknown stat names. Writes ignored: {{writes}}.",
+        "switchedOffStats": "Switched-off stats. Writes ignored: {{writes}}.",
+        "unknownPlaceholders": "Unknown placeholder paths. Writes ignored: {{writes}}.",
+        "ownerlessPlaceholders": "Placeholders of owners not in the game. Writes ignored: {{writes}}.",
+        "unknownTraits": "Unknown trait names. Writes ignored: {{writes}}.",
+        "acquired": "acquired is read-only. Writes ignored: {{writes}}.",
+        "unknownEntities": "Unknown entity names. Writes ignored: {{writes}}.",
+        "unknownLore": "Unknown dictionary entries. Writes ignored: {{writes}}.",
+        "unknownMemories": "Unknown memory names. Writes ignored: {{writes}}.",
+        "readOnly": "Read-only fields. Writes ignored: {{writes}}."
+      }
+    },
+    "analysis": {
+      "didYouMean": "{{lead}} Did you mean “{{suggestion}}”?",
+      "twoSentences": "{{first}} {{second}}",
+      "changeTo": "Change to {{suggestion}}",
+      "syntaxError": "Syntax error. The code isn’t valid JavaScript.",
+      "fieldNotWritable": "{{field}} can’t be written. Only {{writable}} can.",
+      "noField": "{{path}} has no field “{{name}}”.",
+      "traitNoField": "A trait has no field “{{name}}”.",
+      "writeInstead": "Write to {{target}} instead.",
+      "readOnly": "{{target}} is read-only.",
+      "selfTraitReadOnly": "self is read-only in a trait’s script. Switch a trait through traits or owner.traits.",
+      "switchedTraitReadOnly": "trait is read-only. Switch a trait through traits or owner.traits.",
+      "playerCallCantRun": "{{call}} can’t run in {{timing}}.",
+      "wholeStat": "{{entry}} is a whole stat, not a number. Use {{entry}}.value.",
+      "sharedName": {
+        "placeholder_one": "{{count, number}} placeholder is named “{{name}}”.",
+        "placeholder_other": "{{count, number}} placeholders are named “{{name}}”.",
+        "trait_one": "{{count, number}} trait is named “{{name}}”.",
+        "trait_other": "{{count, number}} traits are named “{{name}}”.",
+        "stat_one": "{{count, number}} stat is named “{{name}}”.",
+        "stat_other": "{{count, number}} stats are named “{{name}}”.",
+        "entity_one": "{{count, number}} entity is named “{{name}}”.",
+        "entity_other": "{{count, number}} entities are named “{{name}}”.",
+        "dictionary_one": "{{count, number}} dictionary is named “{{name}}”.",
+        "dictionary_other": "{{count, number}} dictionaries are named “{{name}}”.",
+        "worldOption_one": "{{count, number}} World Option is named “{{name}}”.",
+        "worldOption_other": "{{count, number}} World Options are named “{{name}}”."
+      },
+      "readsLast": "This reads the last one authored.",
+      "readsWinner": "This reads “{{winner}}”, the last one authored.",
+      "statReadsLast": "A stat that’s on shadows a switched-off one. Otherwise this reads the last one authored.",
+      "statReadsWinner": "A stat that’s on shadows a switched-off one. Otherwise this reads “{{winner}}”, the last one authored.",
+      "noneNamed": {
+        "trait": "No trait is named “{{name}}”.",
+        "stat": "No stat is named “{{name}}”.",
+        "entity": "No entity is named “{{name}}”.",
+        "dictionary": "No dictionary is named “{{name}}”.",
+        "worldOption": "No World Option is named “{{name}}”.",
+        "opening": "No Opening is named “{{name}}”."
+      },
+      "unknownPlaceholder": "Unknown placeholder name “{{name}}”.",
+      "unknownPlaceholderUnder": "Unknown placeholder name “{{name}}” under “{{parent}}”.",
+      "shadowedChild": "Every placeholder has a {{name}} member, which shadows the placeholder named “{{name}}” under “{{parent}}”. Code can’t read that placeholder.",
+      "unknownPersonaPlaceholder": "Unknown persona placeholder name “{{name}}”. A library persona can have it.",
+      "ownerNoPlaceholder": "“{{owner}}” has no placeholder named “{{name}}”.",
+      "unknownLibraryName": {
+        "entity": "Unknown entity name “{{name}}”. A library entity can have it.",
+        "dictionary": "Unknown dictionary name “{{name}}”. A library dictionary can have it."
+      },
+      "ownerNoStat": "“{{owner}}” has no stat named “{{name}}”.",
+      "unknownPersonaStat": "Unknown persona stat name “{{name}}”. A library persona can have it.",
+      "ownerNoTrait": "“{{owner}}” has no trait named “{{name}}”.",
+      "unknownPersonaTrait": "Unknown persona trait name “{{name}}”. A library persona can have it.",
+      "notAvailable": {
+        "stat": "“{{name}}” isn’t available in a stat script.",
+        "trait": "“{{name}}” isn’t available in a trait script.",
+        "world": "“{{name}}” isn’t available in a world script.",
+        "item": "“{{name}}” isn’t available in an item script.",
+        "effect": "“{{name}}” isn’t available in an Effect script.",
+        "tool": "“{{name}}” isn’t available in a Tool script.",
+        "worldTool": "“{{name}}” isn’t available in a World Tool script."
+      },
+      "missingReturn": {
+        "stat": "This script never returns a number or sets self.value. The stat keeps its value.",
+        "tool": "This script never returns. The Tool sends its “Empty Result”."
+      }
+    }
+  },
+  "traitGateLine": {
+    "twoRows": "{{first}}, or {{second}}",
+    "shownWhile": "Shown while {{rule}}.",
+    "requires": "Requires: {{rule}}.",
+    "unlockedBy": "Unlocked by: {{rule}}.",
+    "locked": "Locked"
+  },
+  "modifierSettle": {
+    "goneEffect": "An Effect",
+    "hiddenItem": "An item",
+    "narration": "Narration",
+    "regen": "Regen",
+    "effectSource": "Effect {{name}}",
+    "itemSource": "Item {{name}}",
+    "itemOwnerNoStat": "Item {{item}}: owner {{holder}} has no stat {{stat}}",
+    "effectHolderNoStat": "Effect {{effect}}: holder {{holder}} has no stat {{stat}}",
+    "noEffect": "No Effect {{id}}",
+    "started": "{{name}} started",
+    "ended": "{{name}} ended",
+    "change": "{{stat}} {{amount}}",
+    "named": "{{name}}: {{change}}"
+  },
+  "openings": {
+    "ownerRow": "{{owner}} · Opening {{number}}",
+    "unnamedOwnerRow": "Unnamed · Opening {{number}}"
+  },
+  "placeholderPins": {
+    "kinds": {
+      "descriptor": {
+        "label": "Stat Descriptor",
+        "empty": "No stat descriptors to pin from."
+      },
+      "location": {
+        "label": "Location",
+        "empty": "No locations to pin from."
+      },
+      "trait": {
+        "label": "Trait",
+        "empty": "No traits to pin from."
+      },
+      "option": {
+        "label": "World Option",
+        "empty": "No World Option values to pin from."
+      }
+    },
+    "ownedName": "{{owner}}'s {{name}}",
+    "traitRow": "Trait: {{name}}",
+    "locationRow": "Location: {{name}}",
+    "optionValue": "{{option}} = {{value}}",
+    "optionRow": "Option: {{name}}",
+    "descriptorOption": "{{label}}: {{description}}",
+    "on": "On",
+    "off": "Off"
+  },
+  "promptDownload": {
+    "notAPreset": "This listing is not a prompt preset."
+  },
+  "promptGroups": {
+    "groups": {
+      "story": "Story",
+      "trackers": "Trackers",
+      "memory": "Memory",
+      "images": "Images"
+    },
+    "labels": {
+      "narration": "Narration",
+      "thinking": "Planning",
+      "choices": "Choices",
+      "statupdates": "Stat Updates",
+      "inventory": "Inventory",
+      "location": "Location Change",
+      "narratedmove": "Narrated Move",
+      "entitylocation": "Entity Location",
+      "summary": "Summaries",
+      "milestone": "Milestone Select",
+      "timepassed": "Clock",
+      "timeopening": "Opening",
+      "weather": "Weather",
+      "scenetags": "Scene Tags",
+      "diary": "Diary",
+      "director": "Director",
+      "character": "Character",
+      "discover": "Discover Entity",
+      "storyboard": "Storyboard"
+    },
+    "descriptions": {
+      "narration": "Writes the story itself, the prose you read each turn",
+      "thinking": "Plans the turn before it's written: who's present, and what happens next",
+      "choices": "Offers your options for the turn, written in your own voice",
+      "statupdates": "Reads what happened and records which stats it changed",
+      "inventory": "Reads what happened and records who gained, lost, moved, used or found an item",
+      "location": "Decides whether your action takes you somewhere new",
+      "narratedmove": "Decides whether the narration ends with you somewhere new",
+      "entitylocation": "Decides whether each entity here comes with you or stays",
+      "summary": "Condenses an older turn into one line the AI can still read later",
+      "milestone": "Decides, between turns, which summarized turns stay in long-term memory",
+      "diary": "Records each present character's private, first-person note on the turn",
+      "timepassed": "Measures how much in-world time a turn took",
+      "timeopening": "Reads the opening scene once to decide what time of day the story starts",
+      "weather": "Reads what happened and records whether the weather changed",
+      "scenetags": "Tags only the action in a scene image. The entities' looks and the location come from their own tags.",
+      "director": "Describes the scene for the turn: who's here, and what each of them is doing",
+      "character": "States what one character wants this turn, in the first person",
+      "discover": "Writes a lasting note for each new character the story names, and rewrites it on request",
+      "storyboard": "Reconciles every character's intentions into a single plan for the turn"
+    },
+    "surfaces": {
+      "system": "System Prompt",
+      "user": "User Message",
+      "messages": "Messages",
+      "options": "Options"
+    },
+    "hub": "Anatomy",
+    "overview": "Overview"
+  },
+  "dayparts": {
+    "night": "Night",
+    "dawn": "Dawn",
+    "morning": "Morning",
+    "midday": "Midday",
+    "afternoon": "Afternoon",
+    "evening": "Evening"
+  },
+  "routineTime": {
+    "fromDaypart": "From {{daypart}}",
+    "throughDaypart": "Through {{daypart}}",
+    "fromTime": "From {{time}}",
+    "toTime": "To {{time}}",
+    "idleMinutes_one": "{{count, number}} minute",
+    "idleMinutes_other": "{{count, number}} minutes",
+    "idleHours_one": "{{count, number}} hour",
+    "idleHours_other": "{{count, number}} hours",
+    "idleDayparts_one": "{{count, number}} part of the day",
+    "idleDayparts_other": "{{count, number}} parts of the day"
+  },
+  "scripts": {
+    "timing": {
+      "before": "Before the AI",
+      "after": "After the AI",
+      "output": "During AI Output",
+      "start": "At Game Start",
+      "switch": "When a Trait Switches",
+      "gained": "When Gained",
+      "lost": "When Lost",
+      "equipped": "When Equipped",
+      "unequipped": "When Unequipped",
+      "used": "When Used",
+      "eachTurn": "Each Turn"
+    },
+    "timingShort": {
+      "before": "Before",
+      "after": "After",
+      "output": "Output",
+      "start": "Start",
+      "switch": "Switch",
+      "gained": "Gained",
+      "lost": "Lost",
+      "equipped": "Equipped",
+      "unequipped": "Unequipped",
+      "used": "Used",
+      "eachTurn": "Each Turn"
+    },
+    "ownerAndTiming": "{{owner}} · {{timing}}",
+    "replaceCodeTitle": "Replace The Existing Code",
+    "replaceCodeDescription": "This box already has code. Inserting this template overwrites it."
+  },
+  "placeholderBlueprints": {
+    "ownedName": "{{owner}}'s {{name}}",
+    "overview": "Overview"
+  },
+  "publishLimits": {
+    "megabytes": "{{size}} MB",
+    "refusal": {
+      "world": "World is {{size}}, over the {{limit}} publish limit.",
+      "entity": "Entity is {{size}}, over the {{limit}} publish limit.",
+      "dictionary": "Dictionary is {{size}}, over the {{limit}} publish limit.",
+      "model": "Avatar is {{size}}, over the {{limit}} publish limit.",
+      "mascot": "Mascot is {{size}}, over the {{limit}} publish limit.",
+      "prompt": "Prompt is {{size}}, over the {{limit}} publish limit."
+    }
+  },
+  "statDescriptorGeometry": {
+    "ofMax": "of {{max, number}}",
+    "ofCompact": "of {{max}}"
+  },
+  "previewTint": {
+    "emptyValue": "Empty Value"
+  },
+  "statDescriptors": {
+    "low": "{{name}} is low",
+    "medium": "{{name}} is medium",
+    "high": "{{name}} is high"
+  },
+  "traitGates": {
+    "worldBreadcrumb": "World",
+    "globalBreadcrumb": "Global",
+    "personaBreadcrumb": "Persona",
+    "weatherRow": "Weather",
+    "openingRow": "Opening"
+  },
+  "responseBody": {
+    "webPageNotData": "The server sent back a web page instead of data. Check the address."
+  },
+  "routineEditing": {
+    "actions": {
+      "stay": "Stay",
+      "wander": "Wander",
+      "patrol": "Patrol",
+      "away": "Away"
+    }
+  },
+  "routineMapEditing": {
+    "steps": {
+      "editRoutine": "Edit Routine",
+      "changeLocations": "Change Locations",
+      "changeCanAlsoGo": "Change Can Also Go"
+    },
+    "restOfDay": "the rest of the day",
+    "allDay": "all day",
+    "rowSummary": "{{action}}, {{time}}",
+    "status": {
+      "rowLocations": "Locations of this row",
+      "routineOf": "Routine of {{label}}",
+      "toggleLocation": "Click a location to add or remove it",
+      "addStart": "Add a Start to give this entity a routine",
+      "selectRow": "Select a row to edit its locations here",
+      "toggleCanAlsoGo": "Click a location to add or remove it from \"Can Also Go\"",
+      "awayNoLocation": "Away uses no location",
+      "stayThere": "Click a location to stay there",
+      "addPlace": "Click a location to add it",
+      "togglePlace": "Click a location to add or remove it. Drag from one to add another.",
+      "firstStop": "Click the first stop",
+      "nextStop": "Click the next stop, or the last stop to remove it. Drag from a stop to add one after it."
+    }
+  },
+  "saveOrdering": {
+    "unknownWorld": "Unknown world"
+  },
+  "settingsMode": {
+    "descriptions": {
+      "simple": "Just the essentials",
+      "advanced": "Every setting"
+    },
+    "hiddenNotice": {
+      "label": "Hidden settings differ from their defaults",
+      "tip": "Some hidden settings differ from their defaults. Switch to Advanced to see them."
+    }
+  },
+  "setupTraitWorkspace": {
+    "general": "General"
+  },
+  "sourceChecks": {
+    "untitled": "Untitled",
+    "requiresRemoved_one": "This world requires a source its author removed: {{names}}.",
+    "requiresRemoved_other": "This world requires sources their authors removed: {{names}}.",
+    "repair": {
+      "replace": "Replace from Library",
+      "unlink": "Unlink and Keep Content",
+      "remove": "Remove from World"
+    }
+  },
+  "stPersonaImport": {
+    "notABackup": "This file isn't a SillyTavern persona backup.",
+    "noPersonas": "This SillyTavern backup holds no personas.",
+    "report": {
+      "notSaved": "{{name}}: not saved",
+      "noImage": "{{name}}: no image named {{key}}",
+      "skippedNoName": "{{key}}: skipped, no name",
+      "skippedNoPersona": "{{key}}: skipped, a description with no persona",
+      "unusedImage": "{{name}}: matches no persona"
+    }
+  },
+  "statCodeTurn": {
+    "itemRunsCapped": "Item scripts fired {{total, number}} runs in one action; further events skipped their scripts",
+    "itemsNestedTooDeep": "Item scripts nested past {{depth, number}} levels; {{timing}} of {{item}} did not run"
+  },
+  "statGroupTree": {
+    "newGroup": "New Group"
+  },
+  "supportChecklist": {
+    "signIn": {
+      "title": "Sign In",
+      "done": "You’re signed in and confirmed 18 or older",
+      "todo": "Sign in and confirm you’re 18 or older"
+    },
+    "pledge": {
+      "title": "Pledge on Patreon",
+      "done": "Your pledge is active",
+      "noPledgeYet": "Patreon shows no pledge on your account yet",
+      "todo": "Pick a level on the Patreon page"
+    },
+    "link": {
+      "title": "Link Patreon",
+      "done": "Your Patreon account is linked",
+      "todo": "Connect your Patreon account to Formamorph"
+    },
+    "switch": {
+      "title": "Switch to Formamorph AI",
+      "done": "Formamorph AI is on",
+      "todo": "Use it for your stories"
+    }
+  },
+  "tavernCard": {
+    "importedCharacter": "Imported Character"
+  },
+  "textEndpointPresets": {
+    "demoAi": "Demo AI",
+    "default": "Default",
+    "builtInEngine": "Built-In Engine"
+  },
+  "timedRowMigration": {
+    "hours_one": "{{count, number}} hour",
+    "hours_other": "{{count, number}} hours",
+    "minutes_one": "{{count, number}} minute",
+    "minutes_other": "{{count, number}} minutes",
+    "hoursAndMinutes": "{{hours}} {{minutes}}"
+  },
+  "traitChain": {
+    "traitLabel": "Trait {{name}}",
+    "effectLabel": "Effect {{name}}",
+    "ownerLacksTrait": "{{label}}: owner {{owner}} has no trait {{trait}}",
+    "traitAutomatic": "{{label}}: trait {{trait}} is Automatic",
+    "noPlayedHolder": "{{label}}: no played entity has trait {{trait}}",
+    "noEffect": "{{label}}: no Effect {{effect}}"
+  },
+  "traitMoveReaders": {
+    "entityTrait": "{{entity}}'s {{trait}}"
+  },
+  "traitRuntime": {
+    "switchLog": {
+      "on": "Trait switched on: {{name}}",
+      "onBy": "Trait switched on: {{name}} (by {{by}})",
+      "off": "Trait switched off: {{name}}",
+      "offBy": "Trait switched off: {{name}} (by {{by}})",
+      "acquired": "Acquired trait: {{name}}",
+      "acquiredBy": "Acquired trait: {{name}} (by {{by}})",
+      "applied": "Applied trait: {{name}}"
+    },
+    "ownedTrait": "{{owner}}'s {{trait}}"
+  },
+  "traitSections": {
+    "general": "General",
+    "global": "Global"
+  },
+  "tutorials": {
+    "helpTab": {
+      "title": "Ask Morphie!",
+      "body": "Ask Morphie how anything works, and she can take you to the right screen. Select this tab or press F1 to chat with her. Drag the tab to move it along the edge."
+    },
+    "authoringTourOffer": {
+      "title": "Take the Authoring Tour?",
+      "body": "Build this world one field at a time, with an example for every step",
+      "primaryLabel": "Start Tour",
+      "secondaryLabel": "No Thanks"
+    },
+    "editorMode": {
+      "title": "Simple vs. Advanced",
+      "points": {
+        "simple": {
+          "term": "Simple",
+          "text": "Just the essentials"
+        },
+        "advanced": {
+          "term": "Advanced",
+          "text": "Every tool and field"
+        }
+      }
+    },
+    "settingsMode": {
+      "title": "Simple vs. Advanced",
+      "points": {
+        "simple": {
+          "term": "Simple",
+          "text": "Just the essentials"
+        },
+        "advanced": {
+          "term": "Advanced",
+          "text": "Every setting"
+        }
+      }
+    },
+    "communityKindTabs": {
+      "title": "Worlds, Entities, Dictionaries, Avatars & Prompts",
+      "points": {
+        "worlds": {
+          "term": "Worlds",
+          "text": "Complete adventures to play"
+        },
+        "entities": {
+          "term": "Entities",
+          "text": "People, creatures and objects to add to your worlds"
+        },
+        "dictionaries": {
+          "term": "Dictionaries",
+          "text": "Sets of entries that tell the AI your world's terms"
+        },
+        "avatars": {
+          "term": "Avatars",
+          "text": "Player models to wear in any world"
+        },
+        "prompts": {
+          "term": "Prompts",
+          "text": "Prompt presets that change how the AI writes"
+        }
+      }
+    },
+    "communityFilters": {
+      "title": "Narrow the Catalog",
+      "body": "Filter by author, tag or download status, in any combination. Your filters stay until you change them."
+    },
+    "communityLike": {
+      "title": "Show Some Love",
+      "body": "Select the heart on anything you enjoyed. Likes help other players find it, and you can sort the catalog by them."
+    },
+    "communitySearchPrefixes": {
+      "title": "Search Shortcuts",
+      "body": "Type author:, tag:, or status: in the search box to turn what follows into a filter chip."
+    },
+    "communityHidden": {
+      "title": "Hide What You're Done With",
+      "body": "Hide items, tags or authors you don't want to see. Undo any of it from the same panel."
+    },
+    "mainMenuSignIn": {
+      "title": "Sign In",
+      "body": "Create a free account to like and comment on Community Creations, and to publish your own"
+    },
+    "mainMenuFeedback": {
+      "title": "Bugs & Suggestions",
+      "body": "Report a bug or send a suggestion to the developers. Replies show in your profile. Suggestions are public, so other players can read them and vote on them."
+    },
+    "authoringTourFirstVisitBody": "Build a new world one field at a time, with an example for every step"
+  },
+  "useAvatarThumbnails": {
+    "generateFailed": "Couldn't generate the thumbnail.",
+    "changeFailed": "Couldn't change the thumbnail."
+  },
+  "useComponentFileImport": {
+    "addToWorldFailed": "Could not add \"{{name}}\" to {{world}}.",
+    "addToLibraryFailed": "Could not add this file to your library.",
+    "savedToLibrary": "“{{name}}” is saved to your library.",
+    "connectAndAdd": "Connect & Add"
+  },
+  "useComponentUpdates": {
+    "copySourceDeleted": "The library item this copy follows was deleted, so there's nothing to check.",
+    "upToDate": "“{{name}}” is up to date.",
+    "checkFailed": "Couldn't check for updates.",
+    "fileSourceDeleted": "The library item this file follows was deleted.",
+    "updatedFromFile": "“{{name}}” updated from the imported file.",
+    "alreadyHasContent": "“{{name}}” already has this file's content.",
+    "incomingLabel": "File",
+    "fileDiffersDictionary": "The imported file differs from the library dictionary “{{name}}”. Select an action for each world.",
+    "fileDiffersEntity": "The imported file differs from the library entity “{{name}}”. Select an action for each world."
+  },
+  "usePersonaNotice": {
+    "personaGone": "Your persona for this save no longer exists. You're playing with no persona."
+  },
+  "usePublishLinks": {
+    "noListingAnswer": "The server did not answer with a listing.",
+    "failedToPublish": "Failed to publish."
+  },
+  "vrmPickMatch": {
+    "none": "None",
+    "usersDefault": "User's Default",
+    "missingAvatar": "Missing Avatar"
+  },
+  "weatherMask": {
+    "maskName": "{{subject}} Mask",
+    "copyName": "{{name}} (Copy)",
+    "shades": {
+      "magenta": "Magenta",
+      "cyan": "Cyan",
+      "blackWhite": "Black and White"
+    },
+    "cannotDraw": "This browser can't draw the Weather Mask"
+  },
+  "worldBundle": {
+    "untitled": "Untitled"
+  },
+  "worldOptions": {
+    "valueName": "Value {{n}}",
+    "on": "On",
+    "off": "Off"
+  },
+  "worldPrompt": {
+    "kindWords": {
+      "narration": "narration",
+      "choices": "choices",
+      "statUpdates": "stats"
+    },
+    "customOne": "a custom {{kind}} prompt",
+    "customMany": "custom {{kinds}} prompts",
+    "kindLabels": {
+      "narration": "Narration",
+      "choices": "Choices",
+      "statUpdates": "Stats"
+    }
+  },
+  "worldPublish": {
+    "bundledWorldRefusal": "This is a bundled world. Edit it to make it your own, then publish."
+  },
+  "useSliderPicker": {
+    "noModelHint": "Set an Avatar or 3D model on the Profile tab to bind sliders",
+    "worldNoModelHint": "Give a playable persona an Avatar, or add one to your library, to bind sliders",
+    "noAvatarPreviewHint": "Set an Avatar on the Profile tab to preview",
+    "worldAvatarsNoSliders": "The Avatars players can use have no sliders",
+    "noSliders": "No sliders to bind",
+    "modelAndAvatarNoSliders": "Neither this entity's 3D model nor its Avatar has sliders",
+    "modelNoSliders": "This entity's 3D model has no body sliders",
+    "avatarNoSliders": "This entity's Avatar has no sliders"
+  },
+  "useWorldExport": {
+    "someImagesFailed_one": "Couldn't download {{count, number}} image. The file keeps it as a link.",
+    "someImagesFailed_other": "Couldn't download {{count, number}} images. The file keeps them as links.",
+    "exportFailed": "Could not export the world.",
+    "fileFallback": "rpg_world",
+    "linkedImagesTitle": "Linked Images",
+    "linkedImages_one": "This world stores {{count, number}} image as links. Keep Links makes a smaller file. Download and Embed stores them in the file, so it works offline.",
+    "linkedImages_other": "This world stores {{count, number}} images as links. Keep Links makes a smaller file. Download and Embed stores them in the file, so it works offline.",
+    "downloadingImages": "Downloading images… {{done, number}} of {{total, number}}",
+    "keepLinks": "Keep Links",
+    "downloadAndEmbed": "Download and Embed"
+  },
+  "useVrmCustomization": {
+    "undo": "Undo",
+    "undoNamed": "Undo {{label}}",
+    "setBy": "Set by {{trait}}",
+    "valueSetBy": "{{value}} · Set by {{trait}}",
+    "animateAvatar": "Animate Avatar",
+    "hair": "Hair",
+    "selectHairStyle": "Select a hair style",
+    "hairLength": "Hair Length",
+    "headFeatures": "Head Features",
+    "initialBodyFeatures": "Initial Body Features",
+    "colors": "Colors",
+    "hairColor": "Hair Color",
+    "eyeColor": "Eye Color",
+    "skinColor": "Skin Color",
+    "otherColors": "Other Colors",
+    "selectOption": "Select an Option"
+  },
+  "utilityComponents": {
+    "image": {
+      "pastePlaceholder": "Or paste an image URL",
+      "urlLabel": "Image URL",
+      "useUrl": "Use this image URL"
+    },
+    "sound": {
+      "pastePlaceholder": "Or paste a sound URL",
+      "urlLabel": "Sound URL",
+      "useUrl": "Use this sound URL"
+    },
+    "noLinks": "This slot doesn't take links. Drop an image file instead.",
+    "removeImage": "Remove image",
+    "import": "Import",
+    "dropToAdd": "Drop to add",
+    "expiringLink": "Expiring link",
+    "expiringLinkTip": "Discord links expire after a while. Use a permanent host to keep this image.\n{{url}}",
+    "linkedDisplayOnly": "Linked image, display only",
+    "linkedDisplayOnlyTip": "{{host}} blocks downloads, so this image shows only online. An entity with it as its first image can't be exported.\n{{url}}",
+    "linkedImage": "Linked image",
+    "couldNotLoad": "Couldn't load this image",
+    "uploadedAlt": "Uploaded",
+    "clickToUpload": "Click to upload image",
+    "addImage": "Add Image",
+    "discordExpires": "This Discord link expires. Upload the image file or use a permanent host.",
+    "removeSound": "Remove sound",
+    "addSound": "Add Sound",
+    "modelFallbackName": "3D model",
+    "viewModel": "View 3D Model",
+    "modelViewerTitle": "3D Model Viewer",
+    "modelViewerDescription": "Interactive 3D model. Drag to rotate, scroll to zoom.",
+    "removeModel": "Remove model",
+    "addModel": "Add 3D Model"
+  },
+  "useLibraryLinking": {
+    "couldNotReadUpdatedImages": "Could not read the updated images.",
+    "couldNotReadAvatarLibrary": "Could not read your Avatar library.",
+    "updatedOneCopy": "Formamorph updated one linked copy from your library.",
+    "updatedCopies_one": "Formamorph updated {{count, number}} linked copies from your library.",
+    "updatedCopies_other": "Formamorph updated {{count, number}} linked copies from your library.",
+    "nowIndependent": "“{{name}}” is now an independent copy. Its library item is gone.",
+    "nowIndependentUnnamed": "“Untitled” is now an independent copy. Its library item is gone.",
+    "copiesIndependent_one": "{{count, number}} copies are now independent. Their library items are gone.",
+    "copiesIndependent_other": "{{count, number}} copies are now independent. Their library items are gone.",
+    "savedToLibrary": "“{{name}}” saved to your library.",
+    "couldNotSave": "Could not save to your library.",
+    "couldNotReadImagesToAdd": "Could not read the images to add.",
+    "libraryItemDeleted": "The library item this copy follows was deleted. There is nothing to connect.",
+    "allConnected": "Every reference this copy needs is already connected.",
+    "openInLibrary": "Open in Library",
+    "saveToLibrary": "Save to Library",
+    "openFollowed": {
+      "dictionary": "Open the library dictionary this copy follows",
+      "entity": "Open the library entity this copy follows"
+    },
+    "saveTip": "Save this copy to your library. This world's copy then follows the library item.",
+    "publishedSource": "This copy follows a published source. It has no library item to open.",
+    "export": {
+      "dictionary": "Export Dictionary…",
+      "entity": "Export Entity…"
+    },
+    "aboutLinkedContent": "About Linked Content…",
+    "checkForUpdates": "Check for Updates",
+    "saveConnectionsMenu": "Save Connections…",
+    "unlink": "Unlink",
+    "linkToLibraryItem": "Link to Library Item…",
+    "couldNotReadFile": "Could not read this file.",
+    "couldNotAddAvatar": "Could not add the Avatar to your library.",
+    "saveConnections": "Save Connections",
+    "connectAndAdd": "Connect & Add"
+  },
+  "statCodeAnalysis": {
+    "inWorld": {
+      "trait": "The “{{name}}” trait in this world",
+      "stat": "The “{{name}}” stat in this world",
+      "entity": "The “{{name}}” entity in this world",
+      "dictionary": "The “{{name}}” dictionary in this world"
+    },
+    "personaTrait": "The “{{name}}” trait of a persona in this world",
+    "ownerWithPlaceholders": {
+      "book": "The “{{name}}” book, with its own placeholders",
+      "entity": "The “{{name}}” entity, with its own placeholders"
+    },
+    "placeholderInWorld": "The “{{name}}” placeholder in this world",
+    "placeholderWithOwn": "The “{{name}}” placeholder in this world. It has placeholders of its own.",
+    "dictionaryEntry": "The “{{name}}” entry in the “{{dictionary}}” dictionary",
+    "locationInWorld": "The “{{name}}” location in this world",
+    "slotDeclared": "The “{{name}}” slot declared in this template",
+    "declaredHere": "Declared in this code",
+    "errorCount_one": "{{count, number}} error",
+    "errorCount_other": "{{count, number}} errors",
+    "warningCount_one": "{{count, number}} warning",
+    "warningCount_other": "{{count, number}} warnings",
+    "problemsInCode": "{{problems}} in this code"
+  },
+  "mapBackground": {
+    "setStep": "Set Map Background",
+    "removeImageStep": "Remove Image {{index, number}}: Map Background",
+    "addImageStep": "Add Image {{index, number}}: Map Background",
+    "reorderStep": "Reorder Images: Map Background",
+    "replaceImageStep": "Replace Image {{index, number}}: Map Background",
+    "editStep": "Edit Map Background"
+  },
+  "markdownToolbar": {
+    "boldText": "bold text",
+    "italicText": "italic text",
+    "struckText": "struck text",
+    "code": "code",
+    "sub": "sub",
+    "sup": "sup",
+    "highlightedText": "highlighted text",
+    "alt": "alt",
+    "text": "text",
+    "tableSkeleton": "| Column | Column |\n| --- | --- |\n| Cell | Cell |"
+  },
+  "mediaIndex": {
+    "world": "World",
+    "mapBackground": "Map Background",
+    "imageSlot": "Image {{index, number}}",
+    "sound": "Sound",
+    "model": "3D Model",
+    "ambientSound": "Ambient Sound",
+    "thumbnail": "Thumbnail",
+    "backgroundMusic": "Background Music",
+    "coverImage": "Cover Image",
+    "backdrop": "Backdrop",
+    "avatars": "Avatars",
+    "entities": "Entities",
+    "locations": "Locations",
+    "dictionaries": "Dictionaries",
+    "bodies": "Bodies",
+    "unused": "Unused",
+    "kinds": {
+      "image": {
+        "one": "Image",
+        "many": "Images"
+      },
+      "sound": {
+        "one": "Sound",
+        "many": "Sounds"
+      },
+      "model": {
+        "one": "3D Model",
+        "many": "3D Models"
+      },
+      "avatar": {
+        "one": "Avatar",
+        "many": "Avatars"
+      },
+      "layered": {
+        "one": "Layered Image",
+        "many": "Layered Images"
+      },
+      "mask": {
+        "one": "Mask",
+        "many": "Masks"
+      }
+    },
+    "filters": {
+      "all": "All Media",
+      "linked": "Linked",
+      "embedded": "Embedded",
+      "rules": "Has Visibility Rules",
+      "overBudget": "Over Size Budget",
+      "unused": "Unused",
+      "noImages": "No Images"
+    },
+    "bytes": "{{n, number}} B",
+    "kilobytes": "{{n, number}} KB",
+    "megabytes": "{{size}} MB",
+    "fallbackFileName": "Media"
+  },
+  "mediaImages": {
+    "mapSubject": "Map",
+    "coverSubject": "Cover",
+    "bodySubject": "Body"
+  },
+  "mediaSounds": {
+    "musicSubject": "Music"
+  },
+  "mediaParents": {
+    "goToOverview": "Go to Overview",
+    "goToLocations": "Go to Locations",
+    "goToEquipment": "Go to Equipment Settings"
+  },
+  "mediaEntries": {
+    "mediaList": "Media List"
+  },
+  "mediaUsage": {
+    "world": "World",
+    "slot": {
+      "image": "Image {{index, number}}",
+      "weatherMask": "Image {{index, number}} Weather Mask",
+      "sound": "Sound",
+      "ambientSound": "Ambient Sound",
+      "backdrop": "Backdrop",
+      "thumbnail": "Cover",
+      "bgm": "Music"
+    },
+    "use": "{{owner}}, {{slot}}",
+    "useUnnamed": "Unnamed, {{slot}}",
+    "variantUse": "{{entry}} · {{layer}}",
+    "variantUseLayerUnnamed": "{{entry}} · Unnamed",
+    "variantUseEntryUnnamed": "Unnamed · {{layer}}",
+    "variantUseUnnamed": "Unnamed · Unnamed"
+  },
+  "memoryView": {
+    "filters": {
+      "all": "All",
+      "verbatim": "Verbatim",
+      "summary": "Summary",
+      "held": "Held",
+      "letGo": "Let Go",
+      "edited": "Edited",
+      "custom": "Custom",
+      "deleted": "Deleted"
+    },
+    "countLabels": {
+      "all": "Total Memories",
+      "verbatim": "Memories in Full",
+      "summary": "Memories in Summary",
+      "held": "Memories Held Back",
+      "letGo": "Memories Let Go",
+      "edited": "Memories Edited",
+      "custom": "Memories You Wrote",
+      "deleted": "Memories Deleted"
+    },
+    "sentAsScene": "Sent to the AI as the full scene last turn",
+    "sent": "Sent to the AI last turn",
+    "clearPin": "Clear the Pin and Let the Story Decide"
+  },
+  "onMap": {
+    "always": "Always",
+    "onceMet": "Once Met",
+    "whenNearby": "When Nearby",
+    "never": "Never",
+    "info": "Sets when the player’s map shows this entity\n\n- **Always:** Wherever it is\n- **Once Met:** Only after the player meets it\n- **When Nearby:** Only in the player’s location and Nearby locations\n- **Never:** Nowhere"
+  },
+  "narrationRevealConfig": {
+    "easing": {
+      "easeOut": "Ease out",
+      "easeInOut": "Ease in-out",
+      "linear": "Linear",
+      "overshoot": "Overshoot (bounce)",
+      "soft": "Soft"
+    },
+    "direction": {
+      "bottom": "From bottom",
+      "top": "From top",
+      "left": "From left",
+      "right": "From right"
+    },
+    "scaleMode": {
+      "uniform": "Uniform (grow)",
+      "axis": "One axis (stretch)"
+    }
+  },
+  "ownedTraits": {
+    "newGroup": "New Group"
+  },
+  "placeholderInsert": {
+    "hintAfter": "{{base}}, or type {{trigger}} to insert a placeholder",
+    "hint": "Type {{trigger}} to insert a placeholder"
+  },
+  "placementLetters": {
+    "unlettered": "{{name}} (Unique)"
+  },
+  "portableLayered": {
+    "fallbackName": "Layered Image"
+  },
+  "presetHeaderActions": {
+    "duplicate": "Duplicate",
+    "rename": "Rename",
+    "import": "Import",
+    "export": "Export",
+    "publish": "Publish",
+    "fullscreen": "View full screen",
+    "reset": "Reset",
+    "resetTitle": "Reset Preset",
+    "delete": "Delete",
+    "deleteTitle": "Delete Preset"
+  },
+  "promptPresetShare": {
+    "fallbackFileName": "preset",
+    "invalidJson": "That file isn't valid JSON.",
+    "unreadableCode": "That share code isn't readable.",
+    "notPresetFile": "Not a preset file.",
+    "notPromptPreset": "This file is not a Formamorph prompt preset.",
+    "versionMismatch": "This preset was made for Formamorph {{sourceAppVersion}} (you have {{currentAppVersion}}); it was imported as-is.",
+    "droppedFields_one": "{{count, number}} unrecognized field(s) were ignored.",
+    "droppedFields_other": "{{count, number}} unrecognized field(s) were ignored.",
+    "importedName": "Imported Preset"
+  },
+  "promptPresets": {
+    "builtIn": {
+      "default": "Default",
+      "simple": "Simple",
+      "xml": "XML",
+      "experimental": "Experimental"
+    }
+  },
+  "regenUnits": {
+    "labels": {
+      "minutes": "Minute",
+      "hours": "Hour",
+      "days": "Day",
+      "weeks": "Week"
+    },
+    "short": {
+      "minutes": "min",
+      "hours": "h",
+      "days": "day",
+      "weeks": "wk"
+    },
+    "per": {
+      "minutes": " per minute",
+      "hours": " per hour",
+      "days": " per day",
+      "weeks": " per week"
+    }
+  },
+  "requirementTargets": {
+    "global": "Global",
+    "blueprints": "Blueprints",
+    "blueprint": "Blueprint",
+    "persona": "Persona",
+    "itemOwner": "Item Owner"
+  },
+  "reasoningEffort": {
+    "levels": {
+      "global": "Global",
+      "auto": "Model Default",
+      "minimal": "Minimal",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "xhigh": "Extra High",
+      "max": "Max"
+    },
+    "roomReadout": "{{level}} · {{tokens, number}} tok",
+    "budgetReadout": "{{pct, number}}%",
+    "budgetReadoutTokens": "{{pct, number}}% · {{tokens, number}} tok"
+  },
+  "requestAnatomyLib": {
+    "sources": {
+      "systemTemplate": "System Prompt",
+      "userTemplate": "User Message",
+      "recap": "Recap Message",
+      "now": "Now Message",
+      "recall": "Recall Message",
+      "direction": "Direction Message",
+      "actionList": "Since Last Turn Message",
+      "effects": "Effects Message"
+    },
+    "contextLabels": {
+      "condensed": "Memory Recap",
+      "notes": "Notes",
+      "recalled": "Recalled Turn",
+      "pastAction": "Past Action",
+      "pastNarration": "Past Narration",
+      "action": "Your Action",
+      "modeDirective": "Mode Directive",
+      "turnPlan": "Turn Plan",
+      "narration": "Narration",
+      "characterBrief": "Character Brief",
+      "diaryBrief": "Diary Brief",
+      "intents": "Intents",
+      "sceneCast": "Scene Cast",
+      "replyFormat": "Reply Format",
+      "placeholder": "Placeholder",
+      "listedActions": "Since Last Turn",
+      "heldEffects": "Your Effects"
+    },
+    "contextHints": {
+      "condensed": "Older turns, condensed by Memory Summaries",
+      "notes": "Your own memory notes, as you wrote them",
+      "recalled": "The turn Scene Recall brought back, word for word",
+      "pastAction": "Your action on a recent turn",
+      "pastNarration": "The narration that answered it, word for word",
+      "action": "Your action, as you typed it",
+      "modeDirective": "The instruction your Thinking mode adds",
+      "turnPlan": "The plan this turn was given before it was written",
+      "narration": "The narration this turn produced",
+      "characterBrief": "Who this character is, what they remember, and where the scene left them",
+      "diaryBrief": "Who's writing, and the turn they're writing about",
+      "intents": "What each character said they want this turn",
+      "sceneCast": "Who's in frame for this picture",
+      "replyFormat": "The reply lines the answer is read from",
+      "placeholder": "A world placeholder, as this playthrough reads it",
+      "listedActions": "What you did outside the action box since your last turn",
+      "heldEffects": "The Effects on your persona right now"
+    }
+  },
+  "publishPayload": {
+    "untitledWorld": "Untitled World",
+    "unnamedCharacter": "Unnamed Character",
+    "untitledDictionary": "Untitled Dictionary",
+    "untitledAvatar": "Untitled Avatar",
+    "untitledPrompt": "Untitled Prompt",
+    "untitledMascot": "Untitled Mascot",
+    "creditLine": "By {{names}}."
+  },
+  "placeholders": {
+    "kindNames": {
+      "variable": "Variable",
+      "wildcard": "Wildcard",
+      "object": "Object"
     }
   }
 }

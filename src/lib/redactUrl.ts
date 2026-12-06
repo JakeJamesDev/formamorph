@@ -1,6 +1,8 @@
+/* eslint-disable no-restricted-syntax -- a log mark staff read in Error Details, and query parameter names, not text */
 const REDACTED = '[redacted]';
 
 const SECRET_WORDS = new Set(['key', 'apikey', 'token', 'password', 'passwd', 'pass', 'pwd', 'secret', 'auth', 'sig', 'signature']);
+/* eslint-enable no-restricted-syntax */
 
 // Whole words only, so `max_tokens` and `author` keep their values.
 const isSecretName = (name: string): boolean =>

@@ -2,7 +2,7 @@
  * The code test's work: the analysis, then a Test Code run. The help session imports this module only at the
  * first code test call, since it pulls in the analysis and the sandbox engine.
  */
-import { codeDiagnostics, type SurfaceAnalysisOptions, type CodeDiagnostic, type EntryNoun, type MissingName } from '@/lib/statCodeAnalysis';
+import { codeDiagnostics, englishCodeText, type SurfaceAnalysisOptions, type CodeDiagnostic, type EntryNoun, type MissingName } from '@/lib/statCodeAnalysis';
 import { memberStep, placeholderPathExpression } from '@/lib/statCodePaths';
 import { statBoxAnalysisOptions, type StatCodeNames } from '@/lib/statCodeBoxOptions';
 import {
@@ -67,7 +67,7 @@ function missingPath(name: MissingName): string {
 
 /** The findings and the names the world does not have yet. A missing name is neither error nor warning. */
 function analysis(code: string, options: SurfaceAnalysisOptions): Omit<CodeTestResult, 'world' | 'run'> & { missing: MissingName[] } {
-  const diagnostics = codeDiagnostics(code, options);
+  const diagnostics = codeDiagnostics(code, { ...options, text: englishCodeText() });
   const of = (severity: CodeDiagnostic['severity']) =>
     diagnostics.filter((d) => d.severity === severity && !d.missing).map((d) => findingOf(code, d));
   const notInWorld = new Map<string, CodeTestMissing>();
@@ -122,6 +122,7 @@ export async function testScript(code: string, timing: ScriptTiming, owner: Code
     world: true,
     ...rest,
     run: await runTestCode(code, timing, home, world, {
+      text: englishCodeText(),
       pendingPersona: true, missing, ...(timing === 'output' && { sentence: SAMPLE_SENTENCE }),
     }),
   };

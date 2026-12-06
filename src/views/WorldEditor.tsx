@@ -20,7 +20,7 @@ import { EDITOR_HIDDEN_NOTICE, EDITOR_MODE_DESCRIPTIONS, useEditorMode, type Edi
 import { EditorModeProvider } from '@/components/EditorModeProvider';
 import { TutorialPopover } from '@/components/TutorialPopover';
 import {
-  AUTHORING_TOUR_FIRST_VISIT_BODY, AUTHORING_TOUR_OFFER_ID, EDITOR_MODE_TUTORIAL_ID, markTutorialSeen, useTutorial,
+  authoringTourFirstVisitBody, AUTHORING_TOUR_OFFER_ID, EDITOR_MODE_TUTORIAL_ID, markTutorialSeen, useTutorial,
   useTutorialSeen,
 } from '@/lib/tutorials';
 import {
@@ -1820,7 +1820,7 @@ const WorldEditorInner = ({
       {linking.dialogs}
       <TutorialPopover
         entry={tutorial?.id !== AUTHORING_TOUR_OFFER_ID ? null
-          : newWorld ? tutorial : { ...tutorial, body: AUTHORING_TOUR_FIRST_VISIT_BODY }}
+          : newWorld ? tutorial : { ...tutorial, body: authoringTourFirstVisitBody() }}
         nav={tutorialNav}
         anchor={offerAnchor}
         align="start"

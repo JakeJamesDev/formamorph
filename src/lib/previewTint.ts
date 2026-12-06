@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import type { CSSProperties } from 'react';
 
 /**
@@ -27,6 +28,7 @@ const TINT_START = '\uE000';
 const TINT_END = '\uE001';
 const EMPTY_AT = '\uE002';
 const HEX_BASE = 0xe010;
+// eslint-disable-next-line no-restricted-syntax -- hex digits
 const HEX_DIGITS = '0123456789abcdef';
 const SENTINEL_RANGE = /[\uE000-\uE01F]/;
 const SENTINEL_RANGE_G = /[\uE000-\uE01F]/g;
@@ -47,7 +49,7 @@ export const EMPTY_MARK_CLASS =
   'mx-px inline-block h-[0.85em] w-[0.4em] translate-y-[0.1em] rounded-[2px] border border-muted-foreground/50 bg-muted-foreground/25 align-baseline';
 
 /** Names the marker for assistive tech, which has nothing else to go on — the marker holds no text. */
-export const EMPTY_MARK_LABEL = 'Empty Value';
+export const emptyMarkLabel = (): string => i18n.t(($) => $.game.previewTint.emptyValue);
 
 /** Inline style for a tinted run in the plain preview. */
 export function tintMarkStyle(color: string | undefined): CSSProperties | undefined {
@@ -107,6 +109,7 @@ interface HastNode {
   children?: HastNode[];
 }
 
+/* eslint-disable i18next/no-literal-string -- hast tag names and inline styles */
 function markNode(color: string, children: HastNode[]): HastNode {
   return {
     type: 'element',
@@ -128,12 +131,13 @@ function emptyNode(color: string): HastNode {
       className: EMPTY_MARK_CLASS.split(' '),
       style: `border-color:${color};background-color:${color}${TINT_ALPHA}`,
       role: 'img',
-      ariaLabel: EMPTY_MARK_LABEL,
+      ariaLabel: emptyMarkLabel(),
       dataTint: '',
     },
     children: [],
   };
 }
+/* eslint-enable i18next/no-literal-string */
 
 /** Strip sentinels from a subtree without tinting it — for code, where a mark has no business. */
 function scrub(node: HastNode): void {

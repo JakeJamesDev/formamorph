@@ -26,6 +26,7 @@ function morphsForModel(id: string): Promise<MorphSplit> {
 
 /** Read the world's embedded custom VRM morphs. */
 function morphsForCustom(dataUrl: string): Promise<MorphSplit> {
+  // eslint-disable-next-line i18next/no-literal-string -- a cache key kind
   return cachedLoad(dataKey("custom", dataUrl), () => loadMorphSplit(dataUrl));
 }
 
@@ -42,6 +43,7 @@ async function ownerSplit(model: Partial<MediaAsset>): Promise<MorphSplit> {
 /** A row model's sliders under its heading; undefined when it has none. */
 async function rowModelSource(row: RowModel): Promise<MorphSource | undefined> {
   const [heading, split] = row.kind === "model"
+    // eslint-disable-next-line i18next/no-literal-string -- a cache key kind
     ? [row.name, await cachedLoad(dataKey("owner", row.model.data), () => ownerSplit(row.model))]
     : row.kind === "world"
       ? [row.name, await morphsForCustom(row.data)]

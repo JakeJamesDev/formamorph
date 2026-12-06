@@ -55,10 +55,12 @@ export function installViewportHeightVar(host: ViewportHost = window): () => voi
 
   const apply = () => {
     if (vv.scale > ZOOM_EPSILON) { clear(); return; }
+    /* eslint-disable i18next/no-literal-string -- CSS lengths */
     style.setProperty(APP_HEIGHT_VAR, `${Math.round(vv.height)}px`);
     style.setProperty(APP_WIDTH_VAR, `${Math.round(vv.width)}px`);
     style.setProperty(APP_TOP_VAR, `${Math.round(vv.offsetTop)}px`);
     style.setProperty(APP_LEFT_VAR, `${Math.round(vv.offsetLeft)}px`);
+  /* eslint-enable i18next/no-literal-string */
   };
 
   apply();

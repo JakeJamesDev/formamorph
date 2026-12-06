@@ -38,7 +38,9 @@ export function useHeaderFold(bar: RefObject<HTMLElement | null>, tabs: Record<S
         gap: GAP,
         tabs: tabsShown ? tabs ?? UNMEASURED_TABS : null,
         center: Math.max(0, ...centers),
+        // eslint-disable-next-line i18next/no-literal-string -- CSS selectors
         right: { toggle: width('[data-fold-live="toggle"]'), direct: width('[data-fold-measure="right-direct"]'), more: width('[data-fold-measure="right-more"]') },
+        // eslint-disable-next-line i18next/no-literal-string -- CSS selectors
         badges: hasBadges ? { full: width('[data-fold-measure="badges-full"]'), count: width('[data-fold-measure="badges-count"]') } : null,
       };
       const next = headerFold(widths);

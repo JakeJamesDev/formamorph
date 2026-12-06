@@ -6,10 +6,11 @@ import { NONE_PLACEHOLDER } from './promptFallbacks';
 import type { ValueLookup } from './promptValues';
 import type { StatChipPart } from './statContext';
 import type { Entity, PlayerStat } from '@/types';
+import { fixedEnglish } from './fixedEnglish';
 
 /** The line under a world persona's block: the world's entities know this person, and its name means the player. */
 export const knownPersonaLine = (name: string): string =>
-  `Everyone in this world already knows ${name}. Wherever the world's text names ${name}, it means the player character.`;
+  fixedEnglish(`Everyone in this world already knows ${name}. Wherever the world's text names ${name}, it means the player character.`);
 
 /**
  * The `<PERSONA>` chip's value: the entity the player plays, as one entity block. Full and Summary are the
@@ -83,6 +84,7 @@ export function personaContextValues(
 ): ValueLookup {
   const over = persona && personaOver(persona, ownedTraits, stats, others);
   const ownedStats = over && over.stats.length ? { [over.persona.entity.id]: over.stats } : undefined;
+  // eslint-disable-next-line i18next/no-literal-string -- a chip token, not text
   return scopedChipRuns('<PERSONA>', {
     '': (opts) => personaContextRuns(over?.persona ?? null, {
       ...opts, ownedTraits: over?.ownedTraits ?? ownedTraits, ownedStats, relationshipLines,

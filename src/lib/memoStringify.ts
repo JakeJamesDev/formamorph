@@ -22,7 +22,7 @@ export function memoStringify(value: unknown, cache: WeakMap<object, string>): s
   let out: string;
   if (Array.isArray(value)) {
     // JSON.stringify renders a hole/undefined/function element as `null`.
-    out = '[' + value.map((v) => memoStringify(v, cache) ?? 'null').join(',') + ']';
+    out = '[' + value.map((v) => memoStringify(v, cache) ?? 'null').join(',') + ']'; // eslint-disable-line i18next/no-literal-string -- JSON tokens, not text
   } else {
     const parts: string[] = [];
     for (const key of Object.keys(obj)) {

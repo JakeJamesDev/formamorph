@@ -1,3 +1,4 @@
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import { randomUUID } from "@/lib/uuid";
 import type { ChatMessage, Entity, DiscoveredEntity } from '@/types';
 import { survivingTurnIds } from '@/lib/turnDigest';
@@ -10,9 +11,9 @@ import { idsAtAny, positionsIn } from '@/lib/entityPlaces';
 
 /** Labels in the character-note user message. Shared by the request builder and the response cleaner —
  *  a small model often parrots these back into its output. */
-export const DISCOVER_NAME_LABEL = 'Character name:';
-export const DISCOVER_PASSAGE_LABEL = 'The passage they first appeared in:';
-export const DISCOVER_LATER_LABEL = 'What the story has shown of them since:';
+export const DISCOVER_NAME_LABEL = fixedEnglish('Character name:');
+export const DISCOVER_PASSAGE_LABEL = fixedEnglish('The passage they first appeared in:');
+export const DISCOVER_LATER_LABEL = fixedEnglish('What the story has shown of them since:');
 
 /**
  * Pure helpers for "runtime characters" (Slice 2): promoting a director-invented ad-hoc character that
@@ -31,6 +32,7 @@ export function findEntityByCharacterName<T extends { name: string }>(name: stri
 
 /** Sentinel `sourceTurnId` for a world-authored character present from the start — anchored to no turn,
  *  so rewind pruning must never drop it. */
+// eslint-disable-next-line no-restricted-syntax -- a stored turn id
 export const INITIAL_SOURCE_TURN_ID = 'initial';
 
 /** The entities the player picked at Enter World: those seeded at the initial turn. */

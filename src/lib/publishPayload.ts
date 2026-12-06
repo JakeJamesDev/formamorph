@@ -12,6 +12,8 @@ import type { SharedPreset } from '@/lib/promptPresetShare';
 import { coverData } from '@/lib/mediaImages';
 import { worldMarkPicks, type MarkPick } from '@/lib/markPicks';
 import { stampContent } from '@/lib/contentFormat';
+import { formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
 
 /**
  * What a publish request carries, whatever kind it is. The server takes the same body for all three; only
@@ -66,7 +68,7 @@ export function worldPublishPayload(world: Omit<World, 'id'>): PublishPayload {
   const markPicks = safeMarkPicks(world);
   return {
     kind: 'world',
-    name: overview.name || 'Untitled World',
+    name: overview.name || i18n.t(($) => $.game.publishPayload.untitledWorld),
     description: describePlaceholders(overview.description || '', allPlaceholders(world)),
     thumbnail: coverData(overview) || undefined,
     contentData: stampContent('world', { ...world, worldOverview: { ...overview, tags: overview.tags ?? [] } }),
@@ -98,7 +100,7 @@ export async function entityPublishPayload(entity: Entity, libraryDetails?: { au
   const primary = entityPicture(entity);
   return {
     kind: 'entity',
-    name: labelPlaceholders(entity.name, entity.placeholders, { letters: entityPlacementLetters(entity) }) || 'Unnamed Character',
+    name: labelPlaceholders(entity.name, entity.placeholders, { letters: entityPlacementLetters(entity) }) || i18n.t(($) => $.game.publishPayload.unnamedCharacter),
     description: describePlaceholders(entity.playerDescription || entity.aiSummary || '', entity.placeholders),
     thumbnail: primary && await pictureFile(primary, io), // optional; the server supplies stand-in art
     contentData: stampContent('entity', libraryDetails?.author ? { ...entity, author: libraryDetails.author } : entity),
@@ -111,7 +113,7 @@ export async function entityPublishPayload(entity: Entity, libraryDetails?: { au
 export function dictionaryPublishPayload(book: Dictionary, libraryDetails?: { author?: string }): PublishPayload {
   return {
     kind: 'dictionary',
-    name: book.name || 'Untitled Dictionary',
+    name: book.name || i18n.t(($) => $.game.publishPayload.untitledDictionary),
     description: describePlaceholders(book.description || '', book.placeholders),
     thumbnail: book.thumbnail || undefined, // optional; the server supplies stand-in art
     contentData: stampContent('dictionary', libraryDetails?.author ? { ...book, author: libraryDetails.author } : book),
@@ -135,9 +137,7 @@ export interface ModelPublishSource {
 export function creditLine(authors: string[] | undefined): string {
   const names = authors?.filter((name) => name.trim()) ?? [];
   if (names.length === 0) return '';
-  if (names.length === 1) return `By ${names[0]}.`;
-  if (names.length === 2) return `By ${names[0]} and ${names[1]}.`;
-  return `By ${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}.`;
+  return i18n.t(($) => $.game.publishPayload.creditLine, { names: formatList(names, 'conjunction') });
 }
 
 /**
@@ -151,7 +151,7 @@ export function creditLine(authors: string[] | undefined): string {
 export function modelPublishPayload(model: ModelPublishSource): PublishPayload {
   return {
     kind: 'model',
-    name: model.license?.title?.trim() || model.name.trim() || 'Untitled Avatar',
+    name: model.license?.title?.trim() || model.name.trim() || i18n.t(($) => $.game.publishPayload.untitledAvatar),
     description: creditLine(model.license?.authors),
     thumbnail: model.thumbnail || undefined, // optional; the server supplies stand-in art
     contentData: { vrm: model.vrm, license: model.license, hash: model.hash },
@@ -168,7 +168,7 @@ export function promptPublishPayload(shared: SharedPreset): PublishPayload {
   const overview = shared.overview;
   return {
     kind: 'prompt',
-    name: shared.name || 'Untitled Prompt',
+    name: shared.name || i18n.t(($) => $.game.publishPayload.untitledPrompt),
     description: overview?.description ?? '',
     contentData: shared,
     tags: overview?.tags ?? [],
@@ -178,7 +178,7 @@ export function promptPublishPayload(shared: SharedPreset): PublishPayload {
 
 /** A Mascot publishes its card data. It has no blurb or tags; the thumbnail is the Initial render or the author's own. */
 export function mascotPublishPayload(name: string, card: unknown, thumbnail: string): PublishPayload {
-  return { kind: 'mascot', name: name.trim() || 'Untitled Mascot', description: '', thumbnail, contentData: card, tags: [] };
+  return { kind: 'mascot', name: name.trim() || i18n.t(($) => $.game.publishPayload.untitledMascot), description: '', thumbnail, contentData: card, tags: [] };
 }
 
 /** Why a preset can't be published yet: `models` while its Overview names no model, else null. */

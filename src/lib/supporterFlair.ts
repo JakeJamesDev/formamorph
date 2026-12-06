@@ -1,15 +1,18 @@
 import type { AvatarSize } from '@/components/UserAvatar';
+import { i18n } from '@/i18n/instance';
 import { parseServerDate } from '@/lib/serverDate';
 import type { SupporterTier } from '@/types';
 
 /** Every tier, in display order. */
+// eslint-disable-next-line no-restricted-syntax -- tier ids
 export const SUPPORTER_TIERS: readonly SupporterTier[] = ['supporter', 'supporter_plus', 'supporter_top'];
 
 /** The tier to draw, or null. An absent field, a null, and a tier this build doesn't know all mean no flair. */
 export const flairTier = (supporter: { tier: string } | null | undefined): SupporterTier | null =>
   supporter && (SUPPORTER_TIERS as readonly string[]).includes(supporter.tier) ? (supporter.tier as SupporterTier) : null;
 
-const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+const monthsText = (count: number) => i18n.t(($) => $.shared.supporterFlair.months, { count });
+const yearsText = (count: number) => i18n.t(($) => $.shared.supporterFlair.years, { count });
 
 /**
  * How long a pledge has run: whole months under a year, then years and months. Null when `since` is null
@@ -23,16 +26,18 @@ export function supporterTenure(since: string | null | undefined, now: Date = ne
   if (now.getDate() < start.getDate()) months -= 1;
   months = Math.max(0, months);
 
-  if (months < 12) return plural(months, 'month');
+  if (months < 12) return monthsText(months);
   const years = Math.floor(months / 12);
   const rest = months % 12;
-  return rest === 0 ? plural(years, 'year') : `${plural(years, 'year')}, ${plural(rest, 'month')}`;
+  return rest === 0
+    ? yearsText(years)
+    : i18n.t(($) => $.shared.supporterFlair.yearsAndMonths, { years: yearsText(years), months: monthsText(rest) });
 }
 
 /** The tenure tooltip text, or null when there is no tenure to show. */
 export function supporterTenureTip(since: string | null | undefined): string | null {
   const tenure = supporterTenure(since);
-  return tenure ? `Supporting for ${tenure}` : null;
+  return tenure ? i18n.t(($) => $.shared.supporterFlair.supportingFor, { tenure }) : null;
 }
 
 /** Name color per tier. */

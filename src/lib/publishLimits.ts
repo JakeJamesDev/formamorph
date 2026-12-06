@@ -1,4 +1,6 @@
-import { KIND_LABELS, type CatalogKind } from '@/lib/catalogKinds';
+import { i18n } from '@/i18n/instance';
+import type { CatalogKind } from '@/lib/catalogKinds';
+import { formatNumber } from '@/i18n/formatLocale';
 import { dataUrlBytes } from '@/lib/imageBytes';
 
 /**
@@ -39,10 +41,19 @@ export function publishSizeBand(bytes: number, limit: number): { band: PublishSi
 
 /** "12.4 MB", "100 MB" — 1024-based, one decimal, a whole number bare, so it agrees with the server's own "100MB" wording. */
 export function formatPublishBytes(bytes: number): string {
-  return `${(bytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, '')} MB`;
+  const size = formatNumber(Number((bytes / (1024 * 1024)).toFixed(1)), { maximumFractionDigits: 1 });
+  return i18n.t(($) => $.game.publishLimits.megabytes, { size });
 }
 
 /** The refusal message: kind label, its size, and its limit — "World is 105.3 MB, over the 100 MB publish limit." */
 export function publishLimitRefusal(kind: CatalogKind, bytes: number): string {
-  return `${KIND_LABELS[kind].one} is ${formatPublishBytes(bytes)}, over the ${formatPublishBytes(PUBLISH_LIMITS[kind])} publish limit.`;
+  const values = { size: formatPublishBytes(bytes), limit: formatPublishBytes(PUBLISH_LIMITS[kind]) };
+  switch (kind) {
+    case 'world': return i18n.t(($) => $.game.publishLimits.refusal.world, values);
+    case 'entity': return i18n.t(($) => $.game.publishLimits.refusal.entity, values);
+    case 'dictionary': return i18n.t(($) => $.game.publishLimits.refusal.dictionary, values);
+    case 'model': return i18n.t(($) => $.game.publishLimits.refusal.model, values);
+    case 'mascot': return i18n.t(($) => $.game.publishLimits.refusal.mascot, values);
+    case 'prompt': return i18n.t(($) => $.game.publishLimits.refusal.prompt, values);
+  }
 }

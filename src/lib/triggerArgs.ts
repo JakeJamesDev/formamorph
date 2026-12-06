@@ -29,6 +29,7 @@ export interface ItemEventArgs {
 export type ItemArgsField = keyof ItemEventArgs;
 
 /** The `args` fields each item timing reads, in the order `args` lists them. */
+/* eslint-disable no-restricted-syntax -- script argument field names and cause ids */
 export const ITEM_ARGS_FIELDS: Readonly<Record<ItemScriptTiming, readonly ItemArgsField[]>> = {
   gained: ['by', 'from', 'purchase', 'quantity'],
   lost: ['by', 'to', 'purchase', 'quantity'],
@@ -48,6 +49,7 @@ export const SAMPLE_SWITCH_ARGS: SwitchEventArgs = { by: 'player' };
 
 /** The fixed item event an editor run reads (Q11): one instance at the persona, from and to nowhere, no buy, used on nothing. */
 export const SAMPLE_ITEM_ARGS: ItemEventArgs = { quantity: 1, by: 'story', from: null, to: null, purchase: null, target: null };
+/* eslint-enable no-restricted-syntax */
 
 /** The tick an editor run reads: a one-hour turn. */
 export const SAMPLE_EACH_TURN_ARGS = { minutes: 60 } as const;

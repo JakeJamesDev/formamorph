@@ -12,6 +12,7 @@ export type NamedWrite = { name: string; text: string } | { name: string; remove
 export const nameKey = (name: string): string => name.trim().toLowerCase();
 
 /** The id a memory takes when `turnId`'s pin creates it under `name`. */
+// eslint-disable-next-line i18next/no-literal-string -- a memory id, not text
 export const namedId = (turnId: string, name: string): string => `named:${turnId}:${nameKey(name)}`;
 
 /** The memory that holds `name`, or undefined. A player-deleted memory holds no name; a script-removed one still does. */

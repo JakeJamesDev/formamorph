@@ -13,7 +13,9 @@ import type { ChipVocabulary } from '@/lib/chipVocabulary';
 import { HISTORY_OVERLAY_ATTRIBUTE } from '@/lib/historyField';
 import { splitRunLines, type TextOrigin } from '@/lib/markedText';
 import { resolveTokenRuns } from '@/lib/promptTemplate';
-import { AFFIX_FORBIDDEN, isValidAffix, toggleIsOn, toggleOptionFor, type PromptVariantAxis } from '@/lib/promptVariables';
+import {
+  AFFIX_FORBIDDEN, isValidAffix, toggleIsOn, toggleOptionFor, variantRowLabel, type PromptVariantAxis, type PromptVariantRow,
+} from '@/lib/promptVariables';
 import type { TokenValues } from '@/lib/promptValues';
 import { cn } from '@/lib/utils';
 import { Meta } from '@/components/ui/typography';
@@ -167,17 +169,17 @@ function OptionRows({ token, vocab, editable, update, hasActions, light }: Omit<
   const namesOnly = selection.content === 'name';
   const statsAxis = axes.find((a) => a.toggle && a.id === 'stats');
   const statsOff = !!statsAxis && !toggleIsOn(statsAxis, selection);
-  const moot = (row: string, axis: PromptVariantAxis) =>
-    row !== 'Only With' && namesOnly && !axis.keptInNames
+  const moot = (row: PromptVariantRow | undefined, axis: PromptVariantAxis) =>
+    row !== 'onlyWith' && namesOnly && !axis.keptInNames
       ? t(($) => $.game.promptEditor.chipOptions.mootNameTip)
-      : row === 'Stat Detail' && statsOff ? t(($) => $.game.promptEditor.chipOptions.mootStatsTip) : undefined;
+      : row === 'statDetail' && statsOff ? t(($) => $.game.promptEditor.chipOptions.mootStatsTip) : undefined;
 
-  const toggleRow = (name: string, group: PromptVariantAxis[]) => {
-    const tips = group.map((axis) => moot(name, axis));
+  const toggleRow = (rowKey: string, name: string, row: PromptVariantRow | undefined, group: PromptVariantAxis[]) => {
+    const tips = group.map((axis) => moot(row, axis));
     // A row whose every checkbox is moot explains itself once, on the row.
     const rowMoot = tips.every(Boolean) ? tips[0] : undefined;
     return (
-      <Row key={name} label={name} tip={rowMoot ?? group.find((a) => a.rowHelp)?.rowHelp}>
+      <Row key={rowKey} label={name} tip={rowMoot ?? group.find((a) => a.rowHelp)?.rowHelp}>
         <div role="group" aria-label={name} className="flex min-h-7 flex-wrap items-center gap-x-4 gap-y-1">
           {group.map((axis, i) => {
             const isOn = toggleIsOn(axis, selection);
@@ -202,9 +204,12 @@ function OptionRows({ token, vocab, editable, update, hasActions, light }: Omit<
   const placedRows = new Set<string>();
   for (const axis of axes) {
     if (axis.toggle) {
-      const name = axis.row ?? axis.label;
-      if (!placedRows.has(name)) rows.push(toggleRow(name, axes.filter((a) => a.toggle && (a.row ?? a.label) === name)));
-      placedRows.add(name);
+      const rowKey = axis.row ?? axis.id;
+      if (!placedRows.has(rowKey)) {
+        rows.push(toggleRow(rowKey, axis.row ? variantRowLabel(axis.row) : axis.label, axis.row,
+          axes.filter((a) => a.toggle && (a.row ?? a.id) === rowKey)));
+      }
+      placedRows.add(rowKey);
       continue;
     }
     const label = axis.label || t(($) => $.game.promptEditor.chipOptions.mode);

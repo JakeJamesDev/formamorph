@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { randomUUID } from '@/lib/uuid';
 import type { Codec } from './usePersistentState';
 import { isDesktop, DEFAULT_LOCAL_LLM_ENDPOINT } from '@/lib/imageGen/desktop';
@@ -52,6 +53,7 @@ export interface TextEndpointPresetStore {
 }
 
 /** The read-only "Default" preset — the shipped/embedded shared endpoint. Selecting it = "use our endpoint". */
+// eslint-disable-next-line no-restricted-syntax -- a preset id
 export const DEFAULT_TEXT_PRESET_ID = 'default';
 
 /**
@@ -67,6 +69,7 @@ export const BUILTIN_ENGINE_PRESET_ID = 'builtin-engine';
 export const BUILTIN_ENGINE_VALUES: TextEndpointValues = {
   endpoint: DEFAULT_LOCAL_LLM_ENDPOINT,
   apiToken: '',
+  // eslint-disable-next-line no-restricted-syntax -- a model id the engine reads
   model: 'default',
   contextWindowOverride: null,
   maxOutputOverride: { enabled: true, value: DEFAULT_MAX_TOKENS },
@@ -104,7 +107,7 @@ export function isDemoAI(resolved: { endpointId: string; endpoint: string }): bo
 
 /** The Default preset's display name: the Demo AI on the hosted service, "Default" on a build that overrides it. */
 export function defaultPresetName(): string {
-  return isDemoAI({ endpointId: DEFAULT_TEXT_PRESET_ID, endpoint: DEFAULT_ENDPOINT }) ? 'Demo AI' : 'Default';
+  return isDemoAI({ endpointId: DEFAULT_TEXT_PRESET_ID, endpoint: DEFAULT_ENDPOINT }) ? i18n.t(($) => $.game.textEndpointPresets.demoAi) : i18n.t(($) => $.game.textEndpointPresets.default);
 }
 
 /** The read-only presets available on this platform, in dropdown order. */
@@ -113,7 +116,7 @@ export function builtinTextPresets(): { id: string; name: string }[] {
   // A build with no community server has no proxy to reach.
   const hosted = HOSTED_CHAT_URL ? [{ id: FORMAMORPH_AI_PRESET_ID, name: 'Formamorph AI' }] : [];
   return isDesktop()
-    ? [{ id: BUILTIN_ENGINE_PRESET_ID, name: 'Built-In Engine' }, defaultPreset, ...hosted]
+    ? [{ id: BUILTIN_ENGINE_PRESET_ID, name: i18n.t(($) => $.game.textEndpointPresets.builtInEngine) }, defaultPreset, ...hosted]
     : [defaultPreset, ...hosted];
 }
 
@@ -153,9 +156,11 @@ function coerceValues(rec: Record<string, unknown>): TextEndpointValues {
   const str = (k: string, dflt: string) => (typeof rec[k] === 'string' ? (rec[k] as string) : dflt);
   const num = (k: string, dflt: number) => (typeof rec[k] === 'number' && Number.isFinite(rec[k]) ? (rec[k] as number) : dflt);
   return {
+    /* eslint-disable i18next/no-literal-string -- stored field names */
     endpoint: str('endpoint', d.endpoint),
     apiToken: str('apiToken', d.apiToken),
     model: str('model', d.model),
+    /* eslint-enable i18next/no-literal-string */
     contextWindowOverride:
       typeof rec.contextWindowOverride === 'number' && Number.isFinite(rec.contextWindowOverride)
         ? (rec.contextWindowOverride as number)

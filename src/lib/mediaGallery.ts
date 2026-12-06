@@ -15,9 +15,11 @@ import { OUTSIDE_PLAY, resolveLayered, type LayeredPicture, type LayerReads } fr
 
 /** What makes two stored values one file: a link's URL, or embedded data's base64 payload (its MIME string aside). */
 export function mediaContentKey(data: string): string {
+  /* eslint-disable i18next/no-literal-string -- content keys, not text */
   if (isRemoteImage(data)) return `url:${data.trim()}`;
   const comma = data.indexOf(',');
   return `data:${comma === -1 ? data : data.slice(comma + 1)}`;
+  /* eslint-enable i18next/no-literal-string */
 }
 
 /** The id a file's content gives it, so a world migrated twice from the same JSON gets the same ids. */
@@ -52,7 +54,8 @@ export function placeGalleryFile(list: MediaList, file: GalleryFile, kind: Media
 
 /** The list with an embedded rig placed in it, Variants as gallery pictures, and the id that holds it. */
 export const placeGalleryLayered = (list: MediaList, layered: PortableLayered): { list: MediaList; id: string } =>
-  placeLayered(list, layered, (into, variant, layerName) => placeGalleryFile(into, variant, 'image', layerName), (into, key) => contentId(`layered:${key}`, into));
+  placeLayered(list, layered, (into, variant, layerName) => placeGalleryFile(into, variant, 'image', layerName), // eslint-disable-next-line i18next/no-literal-string -- a content key, not text
+  (into, key) => contentId(`layered:${key}`, into));
 
 /** `links` with every embedded picture and Layered Image placed into `list` and linked by id, rules kept. */
 function linkGallery(links: readonly GalleryLink[], list: MediaList, subject: string | undefined): { links: GalleryLink[]; list: MediaList } {
@@ -101,8 +104,10 @@ export interface GalleryMedia {
 }
 
 /** The tile a gallery widget shows for a Layered Image link. Its data names the entry, so relinking keeps each link. */
+/* eslint-disable i18next/no-literal-string -- SVG markup, not text */
 export const layeredTile = (entryId: string): string =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="288" viewBox="0 0 24 28" data-layered="${entryId.replace(/[^\w-]/g, '')}"><rect width="24" height="28" fill="#8884"/><g transform="translate(6 8) scale(.5)" fill="none" stroke="#888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></g></svg>`)}`;
+/* eslint-enable i18next/no-literal-string */
 
 /** A gallery link's picture for the widget: an image's own, or a Layered Image's tile, with the link's rule. */
 function widgetImage(link: GalleryLink, list: MediaList | undefined): GalleryImage | null {

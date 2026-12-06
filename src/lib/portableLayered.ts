@@ -1,6 +1,7 @@
 // Layered Images across the world boundary: a world links its rig's images by id, the portable form (library,
 // card, publish) embeds them named as their entries. Convert at the boundary, as galleries do.
 
+import { i18n } from '@/i18n/instance';
 import type {
   EmbeddedLayeredImage, GalleryLink, LayerBlend, LayeredMediaEntry, LayerVariant, MediaLayer, MediaList, PortableLayer, PortableLayered,
   PortableLayerVariant, TraitRequirement, TraitRequirementRow,
@@ -100,7 +101,7 @@ export function placeLayered(
 }
 
 /** The entry id a portable rig resolves under, apart from any world. */
-const PORTABLE_ID = 'portable';
+const PORTABLE_ID = 'portable'; // eslint-disable-line no-restricted-syntax -- an entry id, not text
 
 /** A portable rig as a world entry over its own list, so the world-form readers draw it. */
 export function portableAsEntry(layered: PortableLayered): { entry: LayeredMediaEntry; list: MediaList } {
@@ -123,9 +124,10 @@ export function portableOutsidePlay(layered: PortableLayered, reads: LayerReads 
   return resolveLayered(entry, list, reads);
 }
 
-const stringField = (raw: Record<string, unknown>, key: string): Record<string, string> =>
+const stringField = (raw: Record<string, unknown>, key: 'name'): Record<string, string> =>
   (typeof raw[key] === 'string' && raw[key] ? { [key]: raw[key] as string } : {});
 
+// eslint-disable-next-line no-restricted-syntax -- blend mode ids, not text
 const BLENDS: ReadonlySet<string> = new Set<LayerBlend>(['normal', 'multiply', 'screen', 'add']);
 
 const rulesOf = (raw: Record<string, unknown>): { requires?: TraitRequirementRow[] } =>
@@ -149,5 +151,5 @@ export function readPortableLayered(raw: unknown): PortableLayered | null {
       variants,
     }];
   });
-  return { name: typeof raw.name === 'string' && raw.name.trim() ? raw.name : 'Layered Image', layers };
+  return { name: typeof raw.name === 'string' && raw.name.trim() ? raw.name : i18n.t(($) => $.game.portableLayered.fallbackName), layers };
 }

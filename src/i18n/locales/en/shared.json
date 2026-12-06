@@ -1691,5 +1691,251 @@
       "platform": "Platform",
       "system": "System"
     }
+  },
+  "supporterSchedule": {
+    "notScheduled": "Not scheduled",
+    "openNow": "Open now",
+    "everyone": "Everyone",
+    "tierNotOpenUnscheduled": "This listing is open to the {{tier}} tier now. Your tier isn't scheduled yet.",
+    "tierNotOpen": "This listing is open to the {{tier}} tier now. It opens to your tier on {{date}}."
+  },
+  "resetTime": {
+    "dayAtTime": "{{day}} at {{time}}"
+  },
+  "roles": {
+    "labels": {
+      "normal": "User",
+      "mod": "Mod",
+      "dev": "Dev",
+      "admin": "Admin"
+    }
+  },
+  "serverEvents": {
+    "chipResults": "Results",
+    "chipEnded": "Ended",
+    "chipDaysLeft": "{{days, number}}d"
+  },
+  "supporterEndDate": {
+    "supporterOnlyUntil": "Supporter-only until {{date}}"
+  },
+  "supporterFlair": {
+    "months_one": "{{count, number}} month",
+    "months_other": "{{count, number}} months",
+    "years_one": "{{count, number}} year",
+    "years_other": "{{count, number}} years",
+    "yearsAndMonths": "{{years}}, {{months}}",
+    "supportingFor": "Supporting for {{tenure}}"
+  },
+  "supporterScheduleEdit": {
+    "daysRange": "Enter a whole number from 1 to {{max, number}}"
+  },
+  "tierNames": {
+    "member": "Member"
+  },
+  "useCatalogSync": {
+    "loadFailed": "Failed to load Community Creations"
+  },
+  "worldDependencies": {
+    "untitled": "Untitled"
+  },
+  "worldUpdateReview": {
+    "thisSource": "This source"
+  },
+  "useLibraryDownload": {
+    "downloaded": "\"{{name}}\" downloaded",
+    "kinds": {
+      "world": {
+        "defaultName": "World",
+        "downloadedUnnamed": "\"World\" downloaded",
+        "failed": "Failed to download world"
+      },
+      "entity": {
+        "defaultName": "Entity",
+        "downloadedUnnamed": "\"Entity\" downloaded",
+        "failed": "Failed to download entity"
+      },
+      "dictionary": {
+        "defaultName": "Dictionary",
+        "downloadedUnnamed": "\"Dictionary\" downloaded",
+        "failed": "Failed to download dictionary"
+      },
+      "model": {
+        "defaultName": "Avatar",
+        "downloadedUnnamed": "\"Avatar\" downloaded",
+        "failed": "Failed to download avatar"
+      },
+      "mascot": {
+        "defaultName": "Mascot",
+        "downloadedUnnamed": "\"Mascot\" downloaded",
+        "failed": "Failed to download mascot"
+      },
+      "prompt": {
+        "defaultName": "Prompt",
+        "downloadedUnnamed": "\"Prompt\" downloaded",
+        "failed": "Failed to download prompt"
+      }
+    }
+  },
+  "useDeviceDownload": {
+    "untitled": "Untitled",
+    "unknownKind": "This kind of listing can't be saved to your device.",
+    "notAPromptPreset": "This listing is not a Formamorph prompt preset.",
+    "fileFallback": {
+      "character": "character",
+      "dictionary": "dictionary",
+      "avatar": "avatar",
+      "mascot": "mascot",
+      "world": "rpg_world"
+    },
+    "downloaded": "\"{{name}}\" downloaded",
+    "kinds": {
+      "world": {
+        "downloadedUnnamed": "\"World\" downloaded",
+        "failed": "Failed to download world"
+      },
+      "entity": {
+        "downloadedUnnamed": "\"Entity\" downloaded",
+        "failed": "Failed to download entity"
+      },
+      "dictionary": {
+        "downloadedUnnamed": "\"Dictionary\" downloaded",
+        "failed": "Failed to download dictionary"
+      },
+      "model": {
+        "downloadedUnnamed": "\"Avatar\" downloaded",
+        "failed": "Failed to download avatar"
+      },
+      "mascot": {
+        "downloadedUnnamed": "\"Mascot\" downloaded",
+        "failed": "Failed to download mascot"
+      },
+      "prompt": {
+        "downloadedUnnamed": "\"Prompt\" downloaded",
+        "failed": "Failed to download prompt"
+      },
+      "unknown": {
+        "downloadedUnnamed": "\"Listing\" downloaded",
+        "failed": "Failed to download listing"
+      }
+    }
+  },
+  "useContestWithdrawal": {
+    "withdrawn": "{{name}} is out of the contest.",
+    "placedRefusal": "A world that placed cannot be withdrawn. Delete the listing if you want it gone.",
+    "failed": "Failed to withdraw the entry",
+    "title": "Withdraw “{{name}}”?",
+    "description": "It stays published with its likes and comments, but it's no longer an entry. To enter it again, publish it again before the contest closes.",
+    "keepEntered": "Keep It Entered",
+    "withdraw": "Withdraw It"
+  },
+  "usernameRule": {
+    "help": "3–20 letters, numbers, spaces, _ or -",
+    "taken": "That username is taken",
+    "renameFailed": "Failed to change the username",
+    "renameIntroNamed": "Usernames have a set format, and {{name}} doesn't fit it. Choose a new name to keep using your account.",
+    "renameIntro": "Usernames have a set format. Choose a new name to keep using your account.",
+    "enterUsername": "Enter a username"
+  },
+  "useDownscalePrompt": {
+    "gifsKeepAnimation": "Animated GIFs keep their animation.",
+    "optimize": {
+      "them": "Optimize converts them to lossless WebP (~{{size}}, no quality loss).",
+      "someOfThem": "Optimize converts {{n, number}} of them to lossless WebP (~{{size}}, no quality loss).",
+      "it": "Optimize converts it to lossless WebP at the same resolution (~{{size}}, no quality loss).",
+      "someOfIt": "Optimize converts {{n, number}} of it to lossless WebP at the same resolution (~{{size}}, no quality loss)."
+    },
+    "downscale": {
+      "someOfThem": "Downscale shrinks {{n, number}} of them (~{{size}}).",
+      "someOfIt": "Downscale shrinks {{n, number}} of it (~{{size}}).",
+      "them": "Downscale shrinks them (~{{size}}).",
+      "it": "Downscale shrinks it (~{{size}}).",
+      "theLarger": "Downscale shrinks the {{n, number}} larger than recommended (~{{size}}).",
+      "itToFit": "Downscale shrinks it to fit (~{{size}})."
+    },
+    "downscaleAlso": {
+      "someOfThem": "Downscale also shrinks {{n, number}} of them (~{{size}}).",
+      "someOfIt": "Downscale also shrinks {{n, number}} of it (~{{size}}).",
+      "them": "Downscale also shrinks them (~{{size}}).",
+      "it": "Downscale also shrinks it (~{{size}}).",
+      "theLarger": "Downscale also shrinks the {{n, number}} larger than recommended (~{{size}}).",
+      "itToFit": "Downscale also shrinks it to fit (~{{size}})."
+    },
+    "scan": {
+      "allLarger_one": "{{count, number}} image larger than recommended",
+      "allLarger_other": "{{count, number}} images larger than recommended",
+      "allLossless_one": "{{count, number}} lossless image Downscale would shrink",
+      "allLossless_other": "{{count, number}} lossless images Downscale would shrink",
+      "webpWouldShrink_one": "{{count, number}} image lossless WebP would shrink",
+      "webpWouldShrink_other": "{{count, number}} images lossless WebP would shrink",
+      "reasonLarger": "{{n, number}} larger than recommended",
+      "reasonLossless": "{{n, number}} lossless",
+      "worthOptimizing_one": "{{count, number}} image worth optimizing: {{reasons}}",
+      "worthOptimizing_other": "{{count, number}} images worth optimizing: {{reasons}}"
+    },
+    "optimizeAction": "Optimize",
+    "downscaleAction": "Downscale",
+    "largeImageTitle": "Large image",
+    "optimizeImageTitle": "Optimize image?",
+    "imageLead": "This image is {{size}} ({{w}}×{{h}}).",
+    "keepOriginal": "Keep original",
+    "worldTitle": "Optimize world images?",
+    "worldLead": "This world has {{scan}} ({{size}} total).",
+    "entityTitle": "Optimize entity images?",
+    "entityLead": "This entity has {{scan}} ({{size}} total).",
+    "importTitle": "Optimize imported images?",
+    "importLead": "This import has {{scan}} ({{size}} total).",
+    "keepAsIs": "Keep as-is"
+  },
+  "useDownloadCoordinator": {
+    "missingSource": "This required source is no longer on the server.",
+    "unsupportedSource": "This source isn't an entity or a dictionary, so it can't be installed.",
+    "withdrawnAddon": "This world no longer offers this add-on.",
+    "notDownloadedYet": "Not downloaded yet.",
+    "sourceFailed": "Failed to download this source.",
+    "addonFailed": "Failed to download this add-on.",
+    "defaultWorldName": "Downloaded World",
+    "defaultDescription": "Downloaded from server",
+    "worldUpdated": "\"{{name}}\" updated",
+    "worldDownloaded": "\"{{name}}\" downloaded",
+    "leftOut": "Left out {{names}}. Supporter-only sources can't come with a world.",
+    "thisWorld": "This world",
+    "requiredReadFailed": "Could not read what this world requires.",
+    "addons": "Add-ons",
+    "addonsReadFailed": "Could not read this world's add-ons.",
+    "couldNotReadHeld": "Couldn't read what \"{{name}}\" holds, so it wasn't updated.",
+    "couldNotReadHeldUnnamed": "Couldn't read what \"This world\" holds, so it wasn't updated."
+  },
+  "needsVersionLib": {
+    "requires": "Requires {{release}}",
+    "updateRequired": "Update Required",
+    "thisContent": {
+      "world": "This world",
+      "save": "This save",
+      "entity": "This entity",
+      "dictionary": "This dictionary",
+      "mascot": "This mascot card",
+      "prompt": "This prompt preset",
+      "toolPack": "This Tool pack",
+      "helpPreset": "This Formaquestion preset",
+      "statTemplatePack": "This template pack"
+    }
+  },
+  "optimizeProgress": {
+    "optimizing": "Optimizing images… {{done, number}}/{{total, number}}",
+    "progress": "{{label}}… {{done, number}}/{{total, number}}"
+  },
+  "placeLabels": {
+    "first": "1st Place",
+    "second": "2nd Place",
+    "third": "3rd Place",
+    "tiedForFirstLine_one": "{{count, number}} worlds tied for 1st",
+    "tiedForFirstLine_other": "{{count, number}} worlds tied for 1st",
+    "tiedForFirstTitle_one": "{{count, number}} Worlds Tied for 1st",
+    "tiedForFirstTitle_other": "{{count, number}} Worlds Tied for 1st"
+  },
+  "publishLinks": {
+    "public": "Public",
+    "unlisted": "Unlisted",
+    "untitled": "Untitled"
   }
 }

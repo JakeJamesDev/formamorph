@@ -6,6 +6,7 @@ import type {
 import { heldVariant, layeredEntry } from './mediaList';
 
 /** The script members that take a Media Entry's name, by the entry they sit on. */
+/* eslint-disable no-restricted-syntax -- script member names and entry kinds, not text */
 export const MEDIA_NAME_MEMBERS = {
   /** On `entities.X`, `persona`, `owner` and each entry of `entities.X.instances`. */
   entity: ['image', 'sound'],
@@ -19,6 +20,7 @@ export const MEDIA_NAME_MEMBERS = {
 
 /** The entry kind each member takes. */
 export const MEDIA_MEMBER_KIND = { image: 'image', sound: 'sound', ambience: 'sound', music: 'sound' } as const satisfies Record<string, MediaEntry['kind']>;
+/* eslint-enable no-restricted-syntax */
 
 export type MediaField = keyof typeof MEDIA_MEMBER_KIND;
 

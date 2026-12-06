@@ -1,5 +1,7 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'react-toastify';
+import { useTranslation } from 'react-i18next';
+import { i18n } from '@/i18n/instance';
 import { toastError } from '@/lib/linkToast';
 import ConnectReferencesModal from '@/components/modals/ConnectReferencesModal';
 import { ImportComponentModal } from '@/components/modals/ImportComponentModal';
@@ -62,6 +64,7 @@ const NOTHING_TO_CONNECT: ConnectionPlan = {
  * update review with the file as the incoming revision.
  */
 export function useComponentFileImport({ onFindWorld, onImported }: ComponentFileImportOptions) {
+  const { t } = useTranslation('game');
   const [pending, setPending] = useState<PendingImport | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [connect, setConnect] = useState<ConnectFlow | null>(null);
@@ -81,7 +84,7 @@ export function useComponentFileImport({ onFindWorld, onImported }: ComponentFil
       if (blueprintChipsDropped) toast.info(blueprintChipsRemovedNotice(blueprintChipsDropped, 'import'));
     } catch (error) {
       console.error('Could not add the imported component to a world:', error);
-      toastError(error, { headline: `Could not add "${held.source.name}" to ${world.worldName}.` });
+      toastError(error, { headline: i18n.t(($) => $.game.useComponentFileImport.addToWorldFailed, { name: held.source.name, world: world.worldName }) });
     }
   }, []);
 
@@ -170,12 +173,12 @@ export function useComponentFileImport({ onFindWorld, onImported }: ComponentFil
     try {
       source = await storeFile(kind, content, links, libraryDetails);
     } catch (error) {
-      toastError(error, 'Could not add this file to your library.');
+      toastError(error, i18n.t(($) => $.game.useComponentFileImport.addToLibraryFailed));
       return;
     }
 
     onImported(kind);
-    toast.success(`“${source.name}” is saved to your library.`);
+    toast.success(i18n.t(($) => $.game.useComponentFileImport.savedToLibrary, { name: source.name }));
 
     const chosen = new Set(selected);
     queue.current = rows
@@ -204,7 +207,7 @@ export function useComponentFileImport({ onFindWorld, onImported }: ComponentFil
       <ConnectReferencesModal
         rows={connect?.rows ?? null}
         choices={choices}
-        confirmLabel="Connect & Add"
+        confirmLabel={t(($) => $.game.useComponentFileImport.connectAndAdd)}
         onChoose={(key, value) => setChoices((held) => ({ ...held, [key]: value }))}
         onCancel={() => {
           // Backing out leaves this world without the copy; the rest of the queue still runs.

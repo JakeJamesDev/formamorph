@@ -98,6 +98,7 @@ export function useActiveEvents({ onPoll, enabled = true }: ActiveEventsOptions 
   // DEV: `#dev?modal=eventAck` serves a canned event instead of the network, so the banner and the
   // acknowledge modal are checkable offline and whether or not one is really running.
   const samples = useDevEventSample(devFixture);
+  // eslint-disable-next-line i18next/no-literal-string -- dev route phase ids
   const phase = devRoute?.tab === 'end' ? 'end' : 'start';
   // Memoized because the sample's id is fresh per call: built in the render body it would be a new event
   // every frame, and an acknowledgment keyed by id would never stick.

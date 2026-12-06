@@ -4,10 +4,13 @@
 // Every action toggles: applying one that is already in effect removes it. Headings and lists share a
 // slot (applying one replaces the other), while quote nests around them independently.
 
+import { i18n } from '@/i18n/instance';
+
 export type WrapAction = 'bold' | 'italic' | 'strike' | 'code' | 'sub' | 'sup';
 export type PrefixAction = 'h1' | 'h2' | 'h3' | 'h4' | 'ul' | 'ol' | 'task' | 'quote';
 
 /** The color keys `=r=text==` takes, letters matching the color initials the stylesheet paints. */
+/* eslint-disable no-restricted-syntax -- color names that build each swatch's class; the toolbar's labels read the catalog */
 export const HIGHLIGHT_COLORS = [
   { key: 'r', label: 'Red' },
   { key: 'o', label: 'Orange' },
@@ -19,6 +22,7 @@ export const HIGHLIGHT_COLORS = [
   { key: 'q', label: 'Pink' },
   { key: 'x', label: 'Gray' },
 ] as const;
+/* eslint-enable no-restricted-syntax */
 
 export type HighlightColorKey = (typeof HIGHLIGHT_COLORS)[number]['key'];
 /** `highlight` is the keyless base, which takes the theme's own color. */
@@ -37,16 +41,28 @@ export interface SelectionEdit {
   selectionEnd: number;
 }
 
-/** Markers and empty-selection placeholder for the inline-wrap actions. */
-const WRAP: Record<WrapAction, { marker: string; placeholder: string }> = {
-  bold: { marker: '**', placeholder: 'bold text' },
-  italic: { marker: '*', placeholder: 'italic text' },
-  strike: { marker: '~~', placeholder: 'struck text' },
-  code: { marker: '`', placeholder: 'code' },
+/** Markers for the inline-wrap actions. */
+const WRAP_MARKER: Record<WrapAction, string> = {
+  bold: '**',
+  italic: '*',
+  strike: '~~',
+  code: '`',
   // Pandoc-style sub/sup, per remarkSubSuper. Their content may not contain whitespace.
-  sub: { marker: '~', placeholder: 'sub' },
-  sup: { marker: '^', placeholder: 'sup' },
+  sub: '~',
+  sup: '^',
 };
+
+/** The empty-selection placeholder an inline-wrap action inserts. */
+function wrapPlaceholder(action: WrapAction): string {
+  switch (action) {
+    case 'bold': return i18n.t(($) => $.game.markdownToolbar.boldText);
+    case 'italic': return i18n.t(($) => $.game.markdownToolbar.italicText);
+    case 'strike': return i18n.t(($) => $.game.markdownToolbar.struckText);
+    case 'code': return i18n.t(($) => $.game.markdownToolbar.code);
+    case 'sub': return i18n.t(($) => $.game.markdownToolbar.sub);
+    case 'sup': return i18n.t(($) => $.game.markdownToolbar.sup);
+  }
+}
 
 /** Line-level prefixes; `ol` is handled specially (sequential numbering). */
 const LINE_PREFIX: Record<Exclude<PrefixAction, 'ol'>, string> = {
@@ -112,7 +128,6 @@ function wrap(
   };
 }
 
-const HIGHLIGHT_PLACEHOLDER = 'highlighted text';
 const HIGHLIGHT_CLOSE = '==';
 /** An opening marker sitting immediately before a position, capturing the color key it carries. */
 const HIGHLIGHT_OPEN_BEFORE = /=([a-z]?)=$/;
@@ -173,7 +188,7 @@ function highlight(value: string, selStart: number, selEnd: number, key: string)
     };
   }
 
-  const selected = value.slice(selStart, selEnd) || HIGHLIGHT_PLACEHOLDER;
+  const selected = value.slice(selStart, selEnd) || i18n.t(($) => $.game.markdownToolbar.highlightedText);
   const innerStart = selStart + open.length;
   return {
     value: value.slice(0, selStart) + open + selected + HIGHLIGHT_CLOSE + value.slice(selEnd),
@@ -190,6 +205,7 @@ function link(value: string, selStart: number, selEnd: number, image: boolean): 
   const lead = image ? '![' : '[';
   const selected = value.slice(selStart, selEnd);
   if (selected) {
+    // eslint-disable-next-line i18next/no-literal-string -- markdown link syntax; `url` is the target slot the selection covers
     const inserted = `${lead}${selected}](url)`;
     const urlStart = selStart + lead.length + selected.length + 2; // after `](`
     return {
@@ -198,7 +214,8 @@ function link(value: string, selStart: number, selEnd: number, image: boolean): 
       selectionEnd: urlStart + 3, // "url"
     };
   }
-  const label = image ? 'alt' : 'text';
+  const label = image ? i18n.t(($) => $.game.markdownToolbar.alt) : i18n.t(($) => $.game.markdownToolbar.text);
+  // eslint-disable-next-line i18next/no-literal-string -- markdown link syntax; `url` is the target slot
   const inserted = `${lead}${label}](url)`;
   const labelStart = selStart + lead.length;
   return {
@@ -208,7 +225,6 @@ function link(value: string, selStart: number, selEnd: number, image: boolean): 
   };
 }
 
-const TABLE_SKELETON = '| Column | Column |\n| --- | --- |\n| Cell | Cell |';
 
 /**
  * Insert a block that stands on its own line — a fenced code block around the selection, a rule, or a
@@ -219,8 +235,9 @@ function insertBlock(
 ): SelectionEdit {
   const selected = value.slice(selStart, selEnd);
   const body = action === 'codeblock'
-    ? `\`\`\`\n${selected || 'code'}\n\`\`\``
-    : action === 'rule' ? '---' : TABLE_SKELETON;
+    // eslint-disable-next-line i18next/no-literal-string -- markdown fence syntax, not text
+    ? `\`\`\`\n${selected || i18n.t(($) => $.game.markdownToolbar.code)}\n\`\`\``
+    : action === 'rule' ? '---' : i18n.t(($) => $.game.markdownToolbar.tableSkeleton);
 
   const before = value.slice(0, selStart).endsWith('\n') || selStart === 0 ? '' : '\n';
   const after = value.slice(selEnd).startsWith('\n') || selEnd === value.length ? '' : '\n';
@@ -300,8 +317,7 @@ export function applyMarkdownAction(
     case 'code':
     case 'sub':
     case 'sup': {
-      const { marker, placeholder } = WRAP[action];
-      return wrap(value, selStart, selEnd, marker, placeholder);
+      return wrap(value, selStart, selEnd, WRAP_MARKER[action], wrapPlaceholder(action));
     }
     case 'link':
     case 'image':

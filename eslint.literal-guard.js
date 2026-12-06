@@ -68,7 +68,7 @@ export const LITERAL_GUARD_AREAS = [
     ],
   },
   { ticket: '20', on: true, files: ['src/lib/[a-lA-L]*.{ts,tsx}'], ignores: SHARED_LIB_A_TO_L },
-  { ticket: '21', on: false, files: ['src/lib/[m-zM-Z]*'], ignores: SHARED_LIB_M_TO_Z },
+  { ticket: '21', on: true, files: ['src/lib/[m-zM-Z]*'], ignores: SHARED_LIB_M_TO_Z },
   { ticket: '22', on: true, files: ['src/services/**', 'src/contexts/**', 'src/hooks/**', 'src/App.tsx', 'src/main.tsx', 'src/fonts.ts'] },
   { ticket: '23', on: false, files: ['site/**'], ignores: CORRECTIONS_SITE },
   // The root config ignores electron/; ticket 24 lifts that ignore when it turns this line on.
@@ -120,13 +120,25 @@ export const PROMPT_COPY = [
   ...HELP_PROMPT_COPY,
   'src/lib/locationContext.ts',
   'src/lib/bridgeDescription.ts',
+  // Prompt history assembly and its English keyword stopwords; the Weather Pass and the staged planner's prompts and reply parsing.
+  'src/lib/{turnBanding,weatherPass,stagedPlanning}.ts',
 ]
 
-/** Rewrites of script code: every string in them is code. */
-export const CODE_TEXT = ['src/lib/tools/toolTextMigration.ts']
+/** Rewrites of script code, and the sandbox source the script engine runs: every string in them is code. */
+export const CODE_TEXT = ['src/lib/tools/toolTextMigration.ts', 'src/lib/statCodeExecutor.ts']
 
-/** Sample worlds behind the chip preview and the Tool Try It: world content, so they stay English like the bundled worlds (spec Q15). */
-export const SAMPLE_WORLD = ['src/lib/chipValues/sampleScene.ts', 'src/lib/tools/sampleToolSnapshot.ts']
+/**
+ * Sample worlds behind the chip preview and the Tool Try It, and sample turns that editor runs and the reveal
+ * test command feed: world content, so they stay English like the bundled worlds (spec Q15).
+ */
+export const SAMPLE_WORLD = [
+  'src/lib/chipValues/sampleScene.ts',
+  'src/lib/tools/sampleToolSnapshot.ts',
+  'src/lib/scriptTestSamples.ts',
+  'src/lib/revealTestScripts.ts',
+  'src/lib/markdownSample.ts',
+  'src/lib/previewValuePool.ts',
+]
 
 /** Rules, word lists, tokenizers and probe text of the English-only speech and mention models: they follow the model's language. */
 export const ENGLISH_MODEL_DATA = [
@@ -185,6 +197,10 @@ export const STAFF_ONLY = [
   'src/lib/auditPresentation.ts',
   'src/lib/adminEvents.ts',
   'src/lib/accountAge.ts',
+  'src/lib/usageReport.ts',
+  'src/lib/storageReport.ts',
+  'src/lib/suspension.ts',
+  'src/lib/takedownNotice.ts',
 ]
 
 /** The bundled help topics: guide text stays English (spec Q15). */
@@ -195,6 +211,8 @@ const TEST_SUPPORT = [
   'src/lib/turnPipeline/{turnTestInputs,parityTestInputs,turnLandingFakePort,scriptLandingFakePort}.ts',
   'src/lib/surface/surfaceReportChecks.ts',
   'src/lib/componentTypeDecisions.ts',
+  // The username rule's shared fixture, copied from the server's tests.
+  'src/lib/usernameRuleCases.json',
 ]
 const TESTS = ['**/*.test.*', '**/*.spec.*', 'src/test/**', ...TEST_SUPPORT]
 
@@ -285,6 +303,8 @@ const DEVELOPER_PROPERTIES = [
   'displayName', 'glyph', '--[\\w-]+', ...STYLE_PROPERTIES,
   // A request's method and its header names; a worker message's command; a JSON Schema's required field names.
   'method', 'Authorization', 'cmd', 'required',
+  // Script code a template inserts, and a script API member's type in completions.
+  'code', 'detail',
 ]
 
 export const LITERAL_GUARD_OPTIONS = {

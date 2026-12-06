@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { isGeneric } from '@/lib/entityKind';
 import { shownRoutine, shownStart, withGenericStartToggled, withRoutineTraversable } from '@/lib/routineList';
 import { placesOf, startReach, type PlaceGraph } from '@/lib/positionEngine';
@@ -39,7 +40,7 @@ function rowEdit(entity: Entity, { start, row }: Selected, place: string, graph:
     reaches: startReach(start.place, graph).has(place),
     write: (action: ScheduleAction): RoutineMapEdit => ({
       entity: withRow(entity, start.id, row.id, (r) => ({ ...r, action })),
-      label: 'Edit Routine',
+      label: i18n.t(($) => $.game.routineMapEditing.steps.editRoutine),
     }),
   };
 }
@@ -61,7 +62,7 @@ export function routineMapClick(entity: Entity, selection: RoutineSelection, pla
   const selected = selectedOf(target);
   if (!selected && isGeneric(entity)) {
     const next = withGenericStartToggled(entity, shownRoutine(entity, selection).id, place, randomUUID);
-    return next === entity ? null : { entity: next, label: 'Change Locations' };
+    return next === entity ? null : { entity: next, label: i18n.t(($) => $.game.routineMapEditing.steps.changeLocations) };
   }
   if (!target) return null;
   if (!selected) {
@@ -69,7 +70,7 @@ export function routineMapClick(entity: Entity, selection: RoutineSelection, pla
     const list = routine.traversable ?? [];
     if (list === 'anywhere') return null;
     const traversable = list.includes(place) ? list.filter((p) => p !== place) : [...list, place];
-    return { entity: withRoutineTraversable(entity, routine.id, traversable), label: 'Change Can Also Go' };
+    return { entity: withRoutineTraversable(entity, routine.id, traversable), label: i18n.t(($) => $.game.routineMapEditing.steps.changeCanAlsoGo) };
   }
   const { action, reaches, write } = rowEdit(entity, selected, place, graph);
   if (!reaches || action.kind === 'away') return null;
@@ -111,7 +112,9 @@ export function routineMapDrag(entity: Entity, selection: RoutineSelection, from
 
 function timeOf(row: ScheduleRow, start: EntityStart): string {
   if (row.time !== 'allDay') return rangeText(row.time);
-  return start.schedule.some((r) => r.time !== 'allDay') ? 'the rest of the day' : 'all day';
+  return start.schedule.some((r) => r.time !== 'allDay')
+    ? i18n.t(($) => $.game.routineMapEditing.restOfDay)
+    : i18n.t(($) => $.game.routineMapEditing.allDay);
 }
 
 /** The status line over the map: the selected row, and what a click or a drag does right now. */
@@ -124,29 +127,31 @@ export interface RoutineMapStatus {
 /** The status line over a map that only shows the routine: the selected row, or whose routine it is. */
 export function routineShownStatus(entity: Entity, selection: RoutineSelection, label: string): RoutineMapStatus {
   const { row } = routineMapStatus(entity, selection);
-  return row ? { row, text: 'Locations of this row' } : { text: `Routine of ${label}` };
+  return row
+    ? { row, text: i18n.t(($) => $.game.routineMapEditing.status.rowLocations) }
+    : { text: i18n.t(($) => $.game.routineMapEditing.status.routineOf, { label }) };
 }
 
 export function routineMapStatus(entity: Entity, selection: RoutineSelection): RoutineMapStatus {
   const target = targetOf(entity, selection);
   const selected = selectedOf(target);
-  if (!selected && isGeneric(entity)) return { text: 'Click a location to add or remove it' };
-  if (!target) return { text: 'Add a Start to give this entity a routine' };
+  if (!selected && isGeneric(entity)) return { text: i18n.t(($) => $.game.routineMapEditing.status.toggleLocation) };
+  if (!target) return { text: i18n.t(($) => $.game.routineMapEditing.status.addStart) };
   if (!selected) {
     return shownRoutine(entity, selection).traversable === 'anywhere'
-      ? { text: 'Select a row to edit its locations here' }
-      : { text: 'Click a location to add or remove it from "Can Also Go"' };
+      ? { text: i18n.t(($) => $.game.routineMapEditing.status.selectRow) }
+      : { text: i18n.t(($) => $.game.routineMapEditing.status.toggleCanAlsoGo) };
   }
   const { action } = selected.row;
-  const row = `${ACTION_LABELS[action.kind]}, ${timeOf(selected.row, selected.start)}`;
-  if (action.kind === 'away') return { row, text: 'Away uses no location' };
-  if (action.kind === 'stay') return { row, text: 'Click a location to stay there' };
+  const row = i18n.t(($) => $.game.routineMapEditing.rowSummary, { action: ACTION_LABELS[action.kind], time: timeOf(selected.row, selected.start) });
+  if (action.kind === 'away') return { row, text: i18n.t(($) => $.game.routineMapEditing.status.awayNoLocation) };
+  if (action.kind === 'stay') return { row, text: i18n.t(($) => $.game.routineMapEditing.status.stayThere) };
   if (action.kind === 'wander') {
     return action.places.length === 0
-      ? { row, text: 'Click a location to add it' }
-      : { row, text: 'Click a location to add or remove it. Drag from one to add another.' };
+      ? { row, text: i18n.t(($) => $.game.routineMapEditing.status.addPlace) }
+      : { row, text: i18n.t(($) => $.game.routineMapEditing.status.togglePlace) };
   }
   return action.stops.length === 0
-    ? { row, text: 'Click the first stop' }
-    : { row, text: 'Click the next stop, or the last stop to remove it. Drag from a stop to add one after it.' };
+    ? { row, text: i18n.t(($) => $.game.routineMapEditing.status.firstStop) }
+    : { row, text: i18n.t(($) => $.game.routineMapEditing.status.nextStop) };
 }

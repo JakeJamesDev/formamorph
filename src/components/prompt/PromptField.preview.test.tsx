@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import PromptField from './PromptField';
 import { promptVocabulary } from '@/lib/chipVocabulary';
 import { colorForToken, joinToken } from '@/lib/promptVariables';
-import { tintValue, emptyMarker, stripTintSentinels, EMPTY_MARK_LABEL } from '@/lib/previewTint';
+import { tintValue, emptyMarker, stripTintSentinels } from '@/lib/previewTint';
 
 // The Preview tab must show what the MODEL receives, not a raw token — which means it has to apply each
 // placement's affixes and the vanish-when-empty rule, exactly as renderPromptTemplate does. The value map
@@ -55,7 +55,7 @@ describe('PromptField preview resolves affixes', () => {
     // model receives. The preview still marks the spot, so a chip contributing nothing is visible.
     expect(screen.queryByText(/Notes:/)).not.toBeInTheDocument();
     expect(screen.queryByText(/N\/A/)).not.toBeInTheDocument();
-    expect(screen.getByLabelText(EMPTY_MARK_LABEL)).toBeInTheDocument();
+    expect(screen.getByLabelText('Empty Value')).toBeInTheDocument();
   });
 
   it('leaves a marker where a chip resolved to an empty value', async () => {
@@ -68,13 +68,13 @@ describe('PromptField preview resolves affixes', () => {
       />,
     );
     await openPreview();
-    expect(screen.getByLabelText(EMPTY_MARK_LABEL)).toBeInTheDocument();
+    expect(screen.getByLabelText('Empty Value')).toBeInTheDocument();
   });
 
   it('leaves no marker where every chip resolved to something', async () => {
     show(`at <LOCATION|name>${cast}.`);
     await openPreview();
-    expect(screen.queryByLabelText(EMPTY_MARK_LABEL)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Empty Value')).not.toBeInTheDocument();
   });
 
   it('still shows N/A for the same chip without affixes', async () => {

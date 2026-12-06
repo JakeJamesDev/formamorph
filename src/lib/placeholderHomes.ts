@@ -63,6 +63,7 @@ export const NO_OWNERS: PlaceholderOwners = new Map();
 
 const WORLD: PlaceholderHome = { kind: 'world' };
 const EMPTY: Placeholder[] = [];
+// eslint-disable-next-line no-restricted-syntax -- owner kind ids, not text
 const OWNER_KINDS: readonly PlaceholderOwnerKind[] = ['entity', 'item', 'dictionary'];
 
 /** The records of one owner kind. */
@@ -511,6 +512,7 @@ export function mapEntityChips<T extends Entity>(entity: T, map: (text: string) 
   return same ? entity : next;
 }
 
+// eslint-disable-next-line no-restricted-syntax -- field names, not text
 const TRAIT_TEXT_FIELDS = ['name', 'playerDescription', 'aiDescription'] as const;
 
 /** The item with `text` over each chip field; the same object when nothing changes. */

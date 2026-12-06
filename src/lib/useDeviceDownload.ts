@@ -5,7 +5,8 @@ import type { AvatarListingContent, Dictionary, Entity, World } from '@/types';
 import type { WorldRecord } from '@/components/WorldDetails';
 import WorldStorageService from '@/services/WorldStorageService';
 import type { ComponentFileLinks } from './componentFileLinks';
-import { CATALOG_KINDS, kindOf, KIND_LABELS, type CatalogKind } from './catalogKinds';
+import { CATALOG_KINDS, kindOf, type CatalogKind } from './catalogKinds';
+import { i18n } from '@/i18n/instance';
 import type { SharedPreset } from './promptPresetShare';
 import { APP_VERSION } from './version';
 import { fetchCatalogContent } from './fetchCatalogContent';
@@ -28,12 +29,12 @@ async function listingLinks(listingId: string, listing: WorldRecord): Promise<Co
   const details = await WorldStorageService.fetchListingDetails(listingId);
   const associations = details?.compatibleWorlds ?? [];
   return {
-    source: { sourceId: listingId, sourceName: String(listing.name ?? '') || 'Untitled' },
+    source: { sourceId: listingId, sourceName: String(listing.name ?? '') || i18n.t(($) => $.shared.useDeviceDownload.untitled) },
     ...(associations.length ? { associations } : {}),
   };
 }
 
-const UNKNOWN_KIND = "This kind of listing can't be saved to your device.";
+const unknownKind = (): string => i18n.t(($) => $.shared.useDeviceDownload.unknownKind);
 
 /** The kind a listing saves as: a listing with no kind is a world, and one this build doesn't know is null. */
 function savedKind(listing: WorldRecord): CatalogKind | null {
@@ -46,20 +47,20 @@ async function deviceFile(kind: CatalogKind, content: unknown, listingId: string
   switch (kind) {
     case 'world': {
       const world = content as World;
-      return { blob: await serializeWorldFile(world), filename: `${world.worldOverview?.name || listing.name || 'rpg_world'}.json` };
+      return { blob: await serializeWorldFile(world), filename: `${world.worldOverview?.name || listing.name || i18n.t(($) => $.shared.useDeviceDownload.fileFallback.world)}.json` };
     }
     case 'entity': {
       const entity = content as Entity;
       const blob = await exportEntityCard(entity, undefined, await listingLinks(listingId, listing), readLibraryDetails(content, listing.author?.username));
-      return { blob, filename: `${entity.name || listing.name || 'character'}.webp` };
+      return { blob, filename: `${entity.name || listing.name || i18n.t(($) => $.shared.useDeviceDownload.fileFallback.character)}.webp` };
     }
     case 'dictionary': {
       const file = buildDictionaryFile(content as Dictionary, undefined, await listingLinks(listingId, listing), readLibraryDetails(content, listing.author?.username));
-      return { blob: await serializeJsonBlob(file, 2), filename: `${file.name || listing.name || 'dictionary'}.json` };
+      return { blob: await serializeJsonBlob(file, 2), filename: `${file.name || listing.name || i18n.t(($) => $.shared.useDeviceDownload.fileFallback.dictionary)}.json` };
     }
     case 'model':
       // The `.vrm` file itself, not a JSON wrapper: the one kind whose device download is the raw asset.
-      return { blob: await avatarListingBlob(content as AvatarListingContent), filename: `${listing.name || 'avatar'}.vrm` };
+      return { blob: await avatarListingBlob(content as AvatarListingContent), filename: `${listing.name || i18n.t(($) => $.shared.useDeviceDownload.fileFallback.avatar)}.vrm` };
     case 'prompt': {
       // Loaded on use, so the browser chunk the website mounts never carries the preset modules.
       const [{ parseSharedContent, presetFileName, restampSharedPreset, serializeSharedJson }, { assertReadable }] = await Promise.all([import('./promptPresetShare'), import('./contentFormat')]);
@@ -68,19 +69,53 @@ async function deviceFile(kind: CatalogKind, content: unknown, listingId: string
       assertReadable('prompt', shared);
       const parsed = parseSharedContent(shared, APP_VERSION);
       // The parser's text says "file"; this source is a listing.
-      if (!parsed.ok) throw new Error('This listing is not a Formamorph prompt preset.');
+      if (!parsed.ok) throw new Error(i18n.t(($) => $.shared.useDeviceDownload.notAPromptPreset));
       return { blob: new Blob([serializeSharedJson(restampSharedPreset(shared))], { type: 'application/json' }), filename: presetFileName(shared.name) };
     }
     case 'mascot': {
       // Loaded on use, so the browser chunk the website mounts never carries the Mascot modules.
       const [{ parseMascotCardData }, { mascotCardFileFromData }] = await Promise.all([import('./formaquestion/mascotCard'), import('./formaquestion/mascotCardFile')]);
       const card = parseMascotCardData(content);
-      return { blob: await mascotCardFileFromData(card), filename: `${card.name || listing.name || 'mascot'}.webp` };
+      return { blob: await mascotCardFileFromData(card), filename: `${card.name || listing.name || i18n.t(($) => $.shared.useDeviceDownload.fileFallback.mascot)}.webp` };
     }
     default: {
       const unhandled: never = kind;
-      throw new Error(`${UNKNOWN_KIND} (${String(unhandled)})`);
+      throw new Error(`${unknownKind()} (${String(unhandled)})`);
     }
+  }
+}
+
+/** The download sentences for one kind, or for a listing of a kind this build does not know. */
+function kindLines(kind: CatalogKind | null) {
+  switch (kind) {
+    case 'world': return {
+      get downloadedUnnamed() { return i18n.t(($) => $.shared.useDeviceDownload.kinds.world.downloadedUnnamed); },
+      get failed() { return i18n.t(($) => $.shared.useDeviceDownload.kinds.world.failed); },
+    };
+    case 'entity': return {
+      get downloadedUnnamed() { return i18n.t(($) => $.shared.useDeviceDownload.kinds.entity.downloadedUnnamed); },
+      get failed() { return i18n.t(($) => $.shared.useDeviceDownload.kinds.entity.failed); },
+    };
+    case 'dictionary': return {
+      get downloadedUnnamed() { return i18n.t(($) => $.shared.useDeviceDownload.kinds.dictionary.downloadedUnnamed); },
+      get failed() { return i18n.t(($) => $.shared.useDeviceDownload.kinds.dictionary.failed); },
+    };
+    case 'model': return {
+      get downloadedUnnamed() { return i18n.t(($) => $.shared.useDeviceDownload.kinds.model.downloadedUnnamed); },
+      get failed() { return i18n.t(($) => $.shared.useDeviceDownload.kinds.model.failed); },
+    };
+    case 'mascot': return {
+      get downloadedUnnamed() { return i18n.t(($) => $.shared.useDeviceDownload.kinds.mascot.downloadedUnnamed); },
+      get failed() { return i18n.t(($) => $.shared.useDeviceDownload.kinds.mascot.failed); },
+    };
+    case 'prompt': return {
+      get downloadedUnnamed() { return i18n.t(($) => $.shared.useDeviceDownload.kinds.prompt.downloadedUnnamed); },
+      get failed() { return i18n.t(($) => $.shared.useDeviceDownload.kinds.prompt.failed); },
+    };
+    case null: return {
+      get downloadedUnnamed() { return i18n.t(($) => $.shared.useDeviceDownload.kinds.unknown.downloadedUnnamed); },
+      get failed() { return i18n.t(($) => $.shared.useDeviceDownload.kinds.unknown.failed); },
+    };
   }
 }
 
@@ -96,19 +131,21 @@ export function useDeviceDownload() {
     activeDownloads.current.add(listingId);
     setDownloadProgress((progress) => ({ ...progress, [listingId]: -1 }));
     const kind = savedKind(listing);
-    const label = kind ? KIND_LABELS[kind].one : 'Listing';
+    const lines = kindLines(kind);
     try {
-      if (!kind) throw new Error(UNKNOWN_KIND);
+      if (!kind) throw new Error(unknownKind());
       const content = await fetchCatalogContent(listingId, (fraction) =>
         setDownloadProgress((progress) => ({ ...progress, [listingId]: fraction })));
       // A file of content this app cannot read would be written with a format it can.
       if (kind === 'world' || kind === 'entity' || kind === 'dictionary') assertReadable(kind, content);
       const { blob, filename } = await deviceFile(kind, content, listingId, listing);
       downloadBlob(blob, filename);
-      toast.success(`"${listing.name || label}" downloaded`);
+      toast.success(listing.name
+        ? i18n.t(($) => $.shared.useDeviceDownload.downloaded, { name: listing.name })
+        : lines.downloadedUnnamed);
     } catch (error) {
       console.error(`Error downloading ${kind ?? String(listing.kind)} for device:`, error);
-      toastError(error, `Failed to download ${label.toLowerCase()}`);
+      toastError(error, lines.failed);
     } finally {
       activeDownloads.current.delete(listingId);
       setDownloadProgress((progress) => {

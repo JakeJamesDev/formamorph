@@ -1,5 +1,6 @@
 // Traits an entity owns: pure edits of one entity's own trait tree, and the gate input that sees every owner.
 
+import { i18n } from '@/i18n/instance';
 import type { Entity, Trait, TraitGroup, TraitLink, TraitRequirement } from '@/types';
 import { randomUUID } from './uuid';
 import { removeGroupPromotingChildren } from './groupTree';
@@ -29,7 +30,7 @@ export const addOwnedTrait = (entity: Entity, id: string, name?: string): Entity
   withOwnedTraits(entity, [...traitsOf(entity), newTrait(id, rootCount(entity), name)], groupsOf(entity));
 
 /** Append a new group at the entity's root. */
-export const addOwnedGroup = (entity: Entity, id: string, name = 'New Group'): Entity =>
+export const addOwnedGroup = (entity: Entity, id: string, name = i18n.t(($) => $.game.ownedTraits.newGroup)): Entity =>
   withOwnedTraits(entity, traitsOf(entity), [
     ...groupsOf(entity),
     { id, name, playerDescription: '', aiDescription: '', parentId: null, order: rootCount(entity) },

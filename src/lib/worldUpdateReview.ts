@@ -10,6 +10,7 @@
  */
 
 import { defaultAction, needsReview, type UpdateAction } from '@/lib/componentUpdates';
+import { i18n } from '@/i18n/instance';
 import { contentLinkState, type ContentLinkState } from '@/lib/contentLink';
 import { getDownloadState } from '@/lib/downloadState';
 import { chipTexts, unlink, type LinkableContent } from '@/lib/linkedContent';
@@ -141,7 +142,7 @@ export function buildWorldUpdateReview(
     const unavailable = dependency.status !== 'ok' || !listing;
     rows.push({
       sourceId: dependency.id,
-      name: listing?.name || 'This source',
+      name: listing?.name || i18n.t(($) => $.shared.worldUpdateReview.thisSource),
       rowKind: 'added',
       ...(library ? { library } : {}),
       ...(unavailable ? { unavailable: true } : {}),
@@ -230,6 +231,7 @@ export function protectedCopies(
     if (action === 'update' && source) return [];
     const held = {
       sourceId: row.sourceId,
+      // eslint-disable-next-line i18next/no-literal-string -- held action ids
       action: action === 'unlink' ? ('unlink' as const) : ('keep' as const),
       ...(source ? { installed: source } : {}),
       ...(row.rowKind === 'dropped' ? { embedded: true } : {}),

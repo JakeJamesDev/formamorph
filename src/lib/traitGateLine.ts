@@ -1,21 +1,27 @@
-import { formatList } from '@/i18n/formatLocale';
+import { FIXED_FORMAT_LOCALE, formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 import type { GateState, RowState } from './traitGates';
 
 /** One row's Conditions joined by "and". */
 export const rowText = (row: readonly string[], locale?: string): string => formatList(row, 'conjunction', locale);
 
+/** Two rows joined by "or" after a comma; the fixed locale keeps the English that a script reads. */
+const twoRows = (first: string, second: string, locale?: string): string =>
+  (locale === FIXED_FORMAT_LOCALE ? `${first}${fixedEnglish(', or ')}${second}` : i18n.t(($) => $.game.traitGateLine.twoRows, { first, second }));
+
 /** Rows joined by "or", Conditions by "and". A comma closes an "and" row before the "or", so
  *  "A and B, or C" never reads as "A and (B or C)". */
 export function ruleText(rows: readonly (readonly string[])[], locale?: string): string {
   const texts = rows.map((row) => rowText(row, locale));
-  if (texts.length === 1 || rows.every((row) => row.length === 1)) return formatList(texts, 'disjunction', locale);
-  return `${texts.slice(0, -1).join(', ')}, or ${texts[texts.length - 1]}`;
+  if (texts.length === 2 && rows.some((row) => row.length > 1)) return twoRows(texts[0], texts[1], locale);
+  return formatList(texts, 'disjunction', locale);
 }
 
 /** "Shown while A and B, or C." for an image's Visibility rule, from each row's Condition clauses; null with no rows.
  *  Author tools, so nothing is left out. */
 export function shownWhileLine(rows: readonly (readonly string[])[]): string | null {
-  return rows.length ? `Shown while ${ruleText(rows)}.` : null;
+  return rows.length ? i18n.t(($) => $.game.traitGateLine.shownWhile, { rule: ruleText(rows) }) : null;
 }
 
 /**
@@ -30,8 +36,8 @@ export function gateLine(gate: GateState | undefined, { revealHidden = false } =
     .filter((clauses) => clauses.length > 0);
   if (!gate.unlocked) {
     const rows = shown(gate.rows);
-    return rows.length ? `Requires: ${ruleText(rows)}.` : 'Locked';
+    return rows.length ? i18n.t(($) => $.game.traitGateLine.requires, { rule: ruleText(rows) }) : i18n.t(($) => $.game.traitGateLine.locked);
   }
   const holding = shown(gate.rows.filter((row) => row.holds));
-  return holding.length ? `Unlocked by: ${ruleText(holding)}.` : null;
+  return holding.length ? i18n.t(($) => $.game.traitGateLine.unlockedBy, { rule: ruleText(holding) }) : null;
 }

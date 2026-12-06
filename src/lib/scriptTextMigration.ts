@@ -26,6 +26,7 @@ export type ScriptTextRewrite = (code: string, context: ScriptTextContext) => st
 /** A string literal with no escape in it, and its text. */
 const PLAIN_LITERAL = /^(['"])([^'"\\\n]*)\1$/;
 
+/* eslint-disable i18next/no-literal-string -- script code this migration matches and writes */
 /** The splice that turns one `diary(who, line)` call into `entities[who].diary(line)`, or null when the call is
  *  anything else: a member call, another argument count, a spread, a comment or a syntax error in its head. */
 function diarySplice(call: SyntaxNode, code: string, { entityNames }: ScriptTextContext): CodeSplice | null {
@@ -44,6 +45,7 @@ function diarySplice(call: SyntaxNode, code: string, { entityNames }: ScriptText
   const key = name === undefined ? `[${whoText}]` : name === literal && !/^[A-Za-z_$][\w$]*$/.test(name) ? `[${whoText}]` : memberStep(name);
   return { from: callee.from, to: line.from, insert: `entities${key}.diary(` };
 }
+/* eslint-enable i18next/no-literal-string */
 
 const hasError = (node: SyntaxNode): boolean => {
   let found = false;
@@ -83,8 +85,10 @@ export function migrateDiaryCalls(code: string, context: ScriptTextContext = NO_
   return out;
 }
 
+// eslint-disable-next-line no-restricted-syntax -- script method names this migration matches
 const MEMORY_VERBS = new Set(['add', 'pin']);
 
+/* eslint-disable i18next/no-literal-string -- script code this migration matches and writes */
 /** Rewrite the retired `memory.add` and `memory.pin` to `memories.add` and `memories.pin`; `migrateMemoriesAppend`
  *  then renames `add`, so it runs after this. A script that declares `memory` keeps its text. */
 export function migrateMemoryCalls(code: string): string {
@@ -146,6 +150,8 @@ export function migratePlayerInput(code: string): string {
   return declared || !edits.length ? code : spliced(code, edits);
 }
 
+/* eslint-enable i18next/no-literal-string */
+
 /** `node`'s object and property when it is an `object.property` or `object?.property` read, else null. */
 function dotted(node: SyntaxNode, code: string): { object: SyntaxNode; at: SyntaxNode; property: string } | null {
   if (node.name !== 'MemberExpression') return null;
@@ -155,6 +161,7 @@ function dotted(node: SyntaxNode, code: string): { object: SyntaxNode; at: Synta
   return { object, at, property: code.slice(at.from, at.to) };
 }
 
+/* eslint-disable i18next/no-literal-string -- script code this migration matches and writes */
 /** What `self.event.<property>` reads now; null for the timing of a script that has none. */
 function eventRead(property: string, timing: string | undefined): string | null {
   if (property === 'copy') return 'instance';
@@ -200,6 +207,7 @@ export function migrateItemEvent(code: string, { timing, itemScript = false }: S
   const kept = edits.filter(({ unless }) => !unless.some((name) => declared.has(name))).map(({ splice }) => splice);
   return kept.length ? spliced(code, kept) : code;
 }
+/* eslint-enable i18next/no-literal-string */
 
 /** Every script-text rewrite, in the order they run. */
 export const SCRIPT_TEXT_REWRITES: readonly ScriptTextRewrite[] = [migrateDiaryCalls, migrateMemoryCalls, migrateMemoriesAppend, migratePlayerInput, migrateItemEvent];

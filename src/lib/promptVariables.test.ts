@@ -207,7 +207,7 @@ describe('phase 2 registry changes', () => {
 
 describe('stat detail help', () => {
   const help = (token: string) => Object.fromEntries(
-    variableAxes(variableForToken(token)!).filter((axis) => axis.row === 'Stat Detail').map((axis) => [axis.label, axis.help]),
+    variableAxes(variableForToken(token)!).filter((axis) => axis.row === 'statDetail').map((axis) => [axis.label, axis.help]),
   );
 
   it('reads the same on the Stats, Entities and Persona chips', () => {

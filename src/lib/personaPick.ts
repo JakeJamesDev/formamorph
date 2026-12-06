@@ -49,7 +49,7 @@ export interface PersonaChoices {
   available: { world: string[]; library: string[]; custom?: boolean };
 }
 
-const NONE: PersonaRef = { source: 'none' };
+const NONE: PersonaRef = { source: 'none' }; // eslint-disable-line no-restricted-syntax -- a persona source id, not text
 
 /** The persona the picker starts on: the world's remembered pick, then the world's Starting Persona, then the
  *  global default, then None. A pick the picker does not offer falls through to the next rule. */

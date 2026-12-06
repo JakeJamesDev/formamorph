@@ -50,6 +50,7 @@ const SRC = fileURLToPath(new URL('../', import.meta.url));
 const NODE_MODULES = path.join(SRC, '../node_modules');
 const CACHE_DIR = path.join(NODE_MODULES, '.cache/formamorph-shipped-worlds');
 /** The packages that decode and encode the shipped images. */
+// eslint-disable-next-line no-restricted-syntax -- package names
 const CODEC_PACKAGES = ['wasm-webp', 'sharp'];
 
 /** A static value import's module path; `import type` lines are skipped. */
@@ -77,6 +78,7 @@ export const shipRuleFiles = (): string[] => [
 
 function shipRuleHash(): string {
   if (ruleHash) return ruleHash;
+  // eslint-disable-next-line i18next/no-literal-string -- a hash algorithm id
   const hash = createHash('sha256');
   for (const file of shipRuleFiles()) hash.update(path.relative(SRC, file)).update(readFileSync(file));
   return (ruleHash = hash.digest('hex'));
@@ -89,6 +91,7 @@ function shipRuleHash(): string {
  * @param source - A bundled world file's text
  */
 export async function shippedWorldText(source: string): Promise<string> {
+  // eslint-disable-next-line i18next/no-literal-string -- a hash algorithm id
   const key = createHash('sha256').update(shipRuleHash()).update(source).digest('hex');
   const file = path.join(CACHE_DIR, `${key}.json`);
   try {

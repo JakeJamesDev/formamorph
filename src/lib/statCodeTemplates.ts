@@ -11,12 +11,14 @@
  * `trait(persona)` and `stat(persona)` list the persona's, unless the template declares an `entity` slot named `persona`.
  */
 
+import { i18n } from '@/i18n/instance';
 import type { ItemScriptTiming, ScriptTiming, ToolParam, ToolParamType, ToolScriptTiming } from '@/types';
 import { ITEM_SCRIPT_TIMINGS, SCRIPT_TIMING_LABEL, SCRIPT_TIMINGS } from './scripts';
 import { ITEM_SCRIPT_TEMPLATES } from './itemScriptTemplates';
 import { WORLD_SCRIPT_TEMPLATES } from './worldScriptTemplates';
 import { WORLD_TOOL_TEMPLATES } from './worldToolTemplates';
 
+/* eslint-disable no-restricted-syntax -- slot type ids, daypart ids and Parameter type ids */
 export const SLOT_TYPES = ['stat', 'placeholder', 'trait', 'entity', 'location', 'param', 'number', 'daypart', 'choice', 'text'] as const;
 export type SlotType = (typeof SLOT_TYPES)[number];
 
@@ -33,6 +35,7 @@ export const DAYPART_OPTIONS = ['night', 'dawn', 'morning', 'midday', 'afternoon
 /** The Parameter types a `param` slot can create. A list needs options, which a slot can't give. */
 export const SLOT_PARAM_TYPES = ['string', 'number', 'boolean'] as const satisfies readonly ToolParamType[];
 export type SlotParamType = (typeof SLOT_PARAM_TYPES)[number];
+/* eslint-enable no-restricted-syntax */
 
 export interface TemplateSlot {
   name: string;
@@ -48,6 +51,7 @@ export interface TemplateSlot {
 }
 
 /** The `trait(…)` or `stat(…)` owner that lists the persona's traits or stats. */
+// eslint-disable-next-line no-restricted-syntax -- a slot owner id, as templates write it
 export const PERSONA_SLOT_OWNER = 'persona';
 
 /** The surface a template is written for: a stat script box, a world script box, an item's script box, or a World Tool's Script box. */
@@ -61,6 +65,7 @@ export const TEMPLATE_TIMINGS = {
   script: SCRIPT_TIMINGS,
   worldScript: SCRIPT_TIMINGS,
   itemScript: ITEM_SCRIPT_TIMINGS,
+  // eslint-disable-next-line no-restricted-syntax -- timing ids
   worldTool: ['call', 'output', 'after'],
 } as const satisfies {
   script: readonly ScriptTiming[]; worldScript: readonly ScriptTiming[]; itemScript: readonly ItemScriptTiming[]; worldTool: readonly ToolScriptTiming[];
@@ -73,7 +78,11 @@ export const TEMPLATE_TIMING_LABEL: {
   script: SCRIPT_TIMING_LABEL,
   worldScript: SCRIPT_TIMING_LABEL,
   itemScript: SCRIPT_TIMING_LABEL,
-  worldTool: { call: 'On Call', output: 'During AI Output', after: 'After the AI' },
+  worldTool: {
+    get call() { return i18n.t(($) => $.game.toolEditor.timingCall); },
+    get output() { return i18n.t(($) => $.game.toolEditor.timingOutput); },
+    get after() { return i18n.t(($) => $.game.toolEditor.timingAfter); },
+  },
 };
 
 /** The names of every timing a template runs in. */
@@ -176,16 +185,16 @@ export function parseTemplateSlots(code: string, kind?: TemplateKind): ParsedTem
 
     if (existing) {
       if (rawType && !stray && rawType !== existing.type) {
-        errors.push(`Slot "${name}" is declared as both ${existing.type} and ${rawType}.`);
+        errors.push(i18n.t(($) => $.game.statCodeTemplates.slotErrors.twoTypes, { name, first: existing.type, second: rawType }));
       }
       continue;
     }
 
     const type: SlotType = rawType && isSlotType(rawType) && !stray ? rawType : 'text';
     if (rawType && !isSlotType(rawType)) {
-      errors.push(`Slot "${name}" has unknown type "${rawType}". It reads as text.`);
+      errors.push(i18n.t(($) => $.game.statCodeTemplates.slotErrors.unknownType, { name, type: rawType }));
     } else if (stray) {
-      errors.push(`Slot "${name}" is a parameter slot, and only World Tool templates take one. It reads as text.`);
+      errors.push(i18n.t(($) => $.game.statCodeTemplates.slotErrors.strayParam, { name }));
     }
 
     const options = rawOptions === undefined
@@ -193,7 +202,7 @@ export function parseTemplateSlots(code: string, kind?: TemplateKind): ParsedTem
       : rawOptions.split('|').map(option => option.trim()).filter(Boolean);
 
     if (type === 'choice' && (!options || options.length === 0)) {
-      errors.push(`Slot "${name}" is a choice but lists no options.`);
+      errors.push(i18n.t(($) => $.game.statCodeTemplates.slotErrors.choiceWithoutOptions, { name }));
     }
 
     const slot: TemplateSlot = { name, type };
@@ -201,7 +210,7 @@ export function parseTemplateSlots(code: string, kind?: TemplateKind): ParsedTem
     if (type === 'param') {
       const paramType = options?.[0];
       const known = paramType === undefined || isSlotParamType(paramType);
-      if (!known) errors.push(`Slot "${name}" has unknown Parameter type "${paramType}". It reads as text.`);
+      if (!known) errors.push(i18n.t(($) => $.game.statCodeTemplates.slotErrors.unknownParamType, { name, type: paramType }));
       slot.paramType = known && paramType ? paramType : 'string';
     } else if ((type === 'trait' || type === 'stat') && options?.length === 1) slot.owner = options[0];
     else if (options && options.length > 0) slot.options = options;
@@ -310,17 +319,18 @@ export function validateSlotValues(slots: TemplateSlot[], values: Record<string,
   for (const slot of slots) {
     const value = resolveSlotValue(slot, values);
     if (value === '') {
-      problems[slot.name] = 'Required';
+      problems[slot.name] = i18n.t(($) => $.game.statCodeTemplates.slotProblems.required);
     } else if (slot.type === 'number' && !Number.isFinite(Number(value))) {
-      problems[slot.name] = 'Must be a number';
+      problems[slot.name] = i18n.t(($) => $.game.statCodeTemplates.slotProblems.notANumber);
     } else if (slot.type === 'choice' && slot.options && !slot.options.includes(value)) {
-      problems[slot.name] = 'Not one of the options';
+      problems[slot.name] = i18n.t(($) => $.game.statCodeTemplates.slotProblems.notAnOption);
     }
   }
   return problems;
 }
 
 // A stat or trait slot's answer is a name, or an owner's name behind this control-character mark.
+// eslint-disable-next-line no-restricted-syntax -- a control-character mark inside an answer, never shown
 const OWNER_MARK = '\u0001owner\u0001';
 
 /** The answer a stat or trait slot takes for the owner's own stat or trait `name`. */
@@ -335,6 +345,7 @@ export function slotAnswer(answer: string): { route: 'owner' | 'world'; name: st
 
 // `stats` or `traits` as the word that indexes a slot, by `[` or `?.[`: not a member of something (`foo.stats`) or a longer name.
 const indexedBy = (list: string) => new RegExp(`(^|[^\\w$.])(${list})(\\s*(?:\\?\\.\\s*)?\\[\\s*)$`);
+// eslint-disable-next-line no-restricted-syntax -- script map names the route matches
 const OWNER_ROUTES: Partial<Record<SlotType, RegExp>> = { stat: indexedBy('stats'), trait: indexedBy('traits') };
 
 /** Fill a template's slots and return runnable sandbox code. Unfilled slots resolve to their declared
@@ -374,6 +385,7 @@ export function fillTemplate(code: string, values: Record<string, string>): stri
  * Each reads its own bounds from the stat it belongs to instead of assuming 0–100. The World Tool, world
  * script and item script sets lead, from their own files.
  */
+/* eslint-disable no-restricted-syntax -- template timing ids; names and descriptions are in the catalog */
 export const BUILT_IN_TEMPLATES: readonly CodeTemplate[] = [
   ...WORLD_TOOL_TEMPLATES,
   ...WORLD_SCRIPT_TEMPLATES,
@@ -382,8 +394,8 @@ export const BUILT_IN_TEMPLATES: readonly CodeTemplate[] = [
     id: 'builtin-weighted-blend',
     kind: 'script',
     timings: ['before', 'after', 'start', 'switch'],
-    name: 'Weighted Blend',
-    description: 'Combine two other stats. A weight of 0.5 is a plain average; 1 is all of the first stat.',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.weightedBlend.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.weightedBlend.description); },
     code: `const a = stats[{{firstStat:stat}}].value;
 const b = stats[{{secondStat:stat}}].value;
 const weight = {{weight:number=0.5}};
@@ -393,8 +405,8 @@ return a * weight + b * (1 - weight);`,
     id: 'builtin-inverse',
     kind: 'script',
     timings: ['before', 'after', 'start', 'switch'],
-    name: 'Inverse of Another Stat',
-    description: 'Invert another stat across this stat’s range. High Rest reads as low Fatigue.',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.inverse.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.inverse.description); },
     code: `const source = stats[{{source:stat}}];
 return source.max - source.value;`,
   },
@@ -402,8 +414,8 @@ return source.max - source.value;`,
     id: 'builtin-threshold-flag',
     kind: 'script',
     timings: ['before', 'after', 'start', 'switch'],
-    name: 'Threshold Flag',
-    description: 'Set this stat to Max when another stat passes a threshold, and to Min when it doesn’t',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.thresholdFlag.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.thresholdFlag.description); },
     code: `const source = stats[{{source:stat}}].value;
 return source {{comparison:choice(>=|<=)=>=}} {{threshold:number=50}} ? self.max : self.min;`,
   },
@@ -411,8 +423,8 @@ return source {{comparison:choice(>=|<=)=>=}} {{threshold:number=50}} ? self.max
     id: 'builtin-per-turn-change',
     kind: 'script',
     timings: ['after'],
-    name: 'Hourly Change',
-    description: 'Add a signed amount to this stat each story hour. It stacks with Regen, so set one or the other.',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.perTurnChange.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.perTurnChange.description); },
     code: `const ratePerHour = {{ratePerHour:number=-5}};
 return self.value + ratePerHour * clock.deltaHours;`,
   },
@@ -420,8 +432,8 @@ return self.value + ratePerHour * clock.deltaHours;`,
     id: 'builtin-timer',
     kind: 'script',
     timings: ['before', 'after'],
-    name: 'Timer',
-    description: 'Set this stat across its range over a set number of story hours, counting up or down',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.timer.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.timer.description); },
     code: `const totalHours = {{totalHours:number=24}};
 const fraction = Math.min(1, Math.max(0, clock.elapsedHours / totalHours));
 const progress = '{{direction:choice(up|down)=up}}' === 'up' ? fraction : 1 - fraction;
@@ -431,8 +443,8 @@ return self.min + (self.max - self.min) * progress;`,
     id: 'builtin-daypart-modifier',
     kind: 'script',
     timings: ['before', 'after', 'start', 'switch'],
-    name: 'Time of Day Modifier',
-    description: 'Follow another stat, with a bonus that applies during one part of the day',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.daypartModifier.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.daypartModifier.description); },
     code: `const base = stats[{{base:stat}}].value;
 return base + (clock.daypart === {{when:daypart=night}} ? {{bonus:number=20}} : 0);`,
   },
@@ -440,8 +452,8 @@ return base + (clock.daypart === {{when:daypart=night}} ? {{bonus:number=20}} : 
     id: 'builtin-random-roll',
     kind: 'script',
     timings: ['before', 'after'],
-    name: 'Random Per-Turn Roll',
-    description: 'Set this stat to a random value in its range each turn',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.randomRoll.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.randomRoll.description); },
     code: `// Adding clock.elapsedHours changes the roll even when the random seed repeats between turns.
 const roll = (Math.random() * 100 + clock.elapsedHours) % 100;
 return self.min + (self.max - self.min) * (roll / 100);`,
@@ -450,8 +462,8 @@ return self.min + (self.max - self.min) * (roll / 100);`,
     id: 'builtin-regen-toward-target',
     kind: 'script',
     timings: ['after'],
-    name: 'Regen Toward Target',
-    description: 'Set this stat closer to a target each story hour, by a step that shrinks near the target. It stacks with Regen, so set one or the other.',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.regenTowardTarget.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.regenTowardTarget.description); },
     code: `// A target at this stat’s Max gives a soft-capped regen.
 const value = self.value;
 const target = {{target:number=100}};
@@ -462,8 +474,8 @@ return value + (target - value) * rate * clock.deltaHours;`,
     id: 'builtin-bound-from-stat',
     kind: 'script',
     timings: ['before', 'after', 'start', 'switch'],
-    name: 'Bound From Another Stat',
-    description: 'Set this stat’s Min, Max, or Regen from another stat times a factor. The value keeps its normal changes.',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.boundFromStat.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.boundFromStat.description); },
     code: `const source = stats[{{source:stat}}].value;
 self.{{bound:choice(max|min|regen)=max}} = Math.round(source * {{factor:number=2}});`,
   },
@@ -471,8 +483,8 @@ self.{{bound:choice(max|min|regen)=max}} = Math.round(source * {{factor:number=2
     id: 'builtin-persona-trait-bonus',
     kind: 'script',
     timings: ['before', 'after', 'start', 'switch'],
-    name: 'Bonus From Persona Trait',
-    description: 'Follow another stat, with a bonus while the played persona has a trait on. A persona with no such trait gets no bonus.',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.personaTraitBonus.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.personaTraitBonus.description); },
     code: `const base = stats[{{base:stat}}].value;
 const active = persona.traits[{{trait:trait(persona)}}].enabled;
 return base + (active ? {{bonus:number=10}} : 0);`,
@@ -481,8 +493,8 @@ return base + (active ? {{bonus:number=10}} : 0);`,
     id: 'builtin-entity-trait-penalty',
     kind: 'script',
     timings: ['before', 'after', 'start', 'switch'],
-    name: 'Penalty From Entity Trait',
-    description: 'Follow another stat, with a penalty while one entity has a trait on. An entity that isn’t in the game adds no penalty.',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.entityTraitPenalty.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.entityTraitPenalty.description); },
     code: `const base = stats[{{base:stat}}].value;
 const active = entities[{{entity:entity}}].traits[{{trait:trait(entity)}}].enabled;
 return base - (active ? {{penalty:number=10}} : 0);`,
@@ -491,8 +503,8 @@ return base - (active ? {{penalty:number=10}} : 0);`,
     id: 'builtin-dice-roll-consequences',
     kind: 'script',
     timings: ['after'],
-    name: 'Dice Roll With Consequences',
-    description: 'Roll a d20 into this stat each turn, and pin the placeholder to that roll’s value. A 1 halves one stat, and a 20 adds 1 to another. Set this stat’s range to 1–20.',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.diceRollConsequences.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.diceRollConsequences.description); },
     // Writes to one stat field apply in the Scripts tab's order. The last write wins.
     code: `const roll = Math.floor(Math.random() * 20) + 1;
 const target = placeholders[{{bandPlaceholder:placeholder}}];
@@ -507,8 +519,8 @@ return roll;`,
     id: 'builtin-placeholder-follows-stat',
     kind: 'script',
     timings: ['before', 'after', 'start'],
-    name: 'Placeholder by Range',
-    description: 'Map this stat’s range onto the placeholder’s values. Min pins the first value, and Max pins the last.',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.placeholderFollowsStat.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.placeholderFollowsStat.description); },
     code: `const target = placeholders[{{placeholder:placeholder}}];
 const span = self.max - self.min || 1;
 const band = Math.floor((self.value - self.min) / span * target.values.length);
@@ -518,16 +530,16 @@ if (target.values.length) target.pin(target.values[Math.max(0, Math.min(band, ta
     id: 'builtin-trait-by-threshold',
     kind: 'script',
     timings: ['before', 'after', 'start'],
-    name: 'Trait by Threshold',
-    description: 'Switch a trait on while this stat is past a threshold, and off when it returns. A script can switch a trait the player can’t.',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.traitByThreshold.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.traitByThreshold.description); },
     code: `traits[{{trait:trait}}].enabled = self.value {{comparison:choice(>=|<=)=>=}} {{threshold:number=50}};`,
   },
   {
     id: 'builtin-opening-value',
     kind: 'script',
     timings: ['before'],
-    name: 'Opening Turn Value',
-    description: 'Set this stat on the opening turn only, for a value the first narration reads. Later turns skip it.',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.openingValue.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.openingValue.description); },
     // The before box reads the clock at turn start, so the opening turn is the one with no hours behind
     // it. Returning nothing leaves the value where the turn found it.
     code: `if (clock.elapsedHours > 0) return;
@@ -537,8 +549,8 @@ return {{openingValue:number=50}};`,
     id: 'builtin-random-starting-value',
     kind: 'script',
     timings: ['start'],
-    name: 'Random Starting Value',
-    description: 'Start this stat at a random whole number between two limits. Both limits stay inside this stat’s range.',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.randomStartingValue.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.randomStartingValue.description); },
     // Both limits clamp to the stat's own bounds and sort, so no slot value starts the stat out of range.
     code: `const [low, high] = [{{low:number=20}}, {{high:number=80}}]
   .map((limit) => Math.min(self.max, Math.max(self.min, limit)))
@@ -549,8 +561,8 @@ return low + Math.floor(Math.random() * (high - low + 1));`,
     id: 'builtin-start-from-persona-trait',
     kind: 'script',
     timings: ['start'],
-    name: 'Start From Persona Trait',
-    description: 'Start this stat at one value when the played persona has a trait on, and at another when it doesn’t',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.startFromPersonaTrait.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.startFromPersonaTrait.description); },
     code: `const active = persona.traits[{{trait:trait(persona)}}].enabled;
 return active ? {{withTrait:number=75}} : {{withoutTrait:number=25}};`,
   },
@@ -558,8 +570,8 @@ return active ? {{withTrait:number=75}} : {{withoutTrait:number=25}};`,
     id: 'builtin-change-on-trait-switch',
     kind: 'script',
     timings: ['switch'],
-    name: 'Change When a Trait Switches',
-    description: 'Add a signed amount to this stat when a trait turns on. A switch-off adds nothing.',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.changeOnTraitSwitch.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.changeOnTraitSwitch.description); },
     code: `if (trait.name !== {{trait:trait}} || !trait.enabled) return;
 return self.value + {{amount:number=10}};`,
   },
@@ -567,8 +579,8 @@ return self.value + {{amount:number=10}};`,
     id: 'builtin-mirror-trait',
     kind: 'script',
     timings: ['switch'],
-    name: 'Mirror a Trait',
-    description: 'Set this stat to Max when a trait turns on, and to Min when it turns off',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.mirrorTrait.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.mirrorTrait.description); },
     code: `if (trait.name !== {{trait:trait}}) return;
 return trait.enabled ? self.max : self.min;`,
   },
@@ -576,8 +588,8 @@ return trait.enabled ? self.max : self.min;`,
     id: 'builtin-replace-word',
     kind: 'script',
     timings: ['output'],
-    name: 'Replace a Word',
-    description: 'Replace one word with another in each narration sentence. The match uses the exact spelling and case.',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.replaceWord.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.replaceWord.description); },
     // The word is in a template literal in the generated code, so an apostrophe or quote in it is safe.
     code: `return narration.sentence.split(\`{{word:text=door}}\`).join(\`{{replacement:text=[redacted]}}\`);`,
   },
@@ -585,8 +597,8 @@ return trait.enabled ? self.max : self.min;`,
     id: 'builtin-count-word',
     kind: 'script',
     timings: ['output'],
-    name: 'Count a Word',
-    description: 'Add an amount to this stat for each narration sentence that contains a word. The sentence stays as written.',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.countWord.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.countWord.description); },
     // Output code that returns anything replaces the sentence, so this one writes the stat and returns nothing.
     code: `if (!narration.sentence.includes(\`{{word:text=door}}\`)) return;
 self.value += {{amount:number=1}};`,
@@ -595,12 +607,13 @@ self.value += {{amount:number=1}};`,
     id: 'builtin-bold-word-past-threshold',
     kind: 'script',
     timings: ['output'],
-    name: 'Bold a Word Past a Threshold',
-    description: 'Bold a word in the narration while this stat is past a threshold. Below it, the sentence stays as written.',
+    get name() { return i18n.t(($) => $.game.statCodeTemplates.templates.boldWordPastThreshold.name); },
+    get description() { return i18n.t(($) => $.game.statCodeTemplates.templates.boldWordPastThreshold.description); },
     code: `if (!(self.value {{comparison:choice(>=|<=)=>=}} {{threshold:number=25}})) return;
 return narration.sentence.split(\`{{word:text=door}}\`).join(\`**{{word}}**\`);`,
   },
 ];
+/* eslint-enable no-restricted-syntax */
 
 /** Whether a template is one of the bundled, read-only ones. */
 export const isBuiltInTemplate = (id: string): boolean => BUILT_IN_TEMPLATES.some(template => template.id === id);

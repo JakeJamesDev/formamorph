@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { toast } from 'react-toastify';
+import { i18n } from '@/i18n/instance';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { useResolvedWorld } from './useResolvedWorld';
 import type { PersonaRef } from '@/types';
@@ -14,6 +15,6 @@ export function usePersonaNotice(): void {
   useEffect(() => {
     if (!personaUnresolved || !personaRef || noticed.has(personaRef)) return;
     noticed.add(personaRef);
-    toast.warn('Your persona for this save no longer exists. You\'re playing with no persona.');
+    toast.warn(i18n.t(($) => $.game.usePersonaNotice.personaGone));
   }, [personaUnresolved, personaRef]);
 }

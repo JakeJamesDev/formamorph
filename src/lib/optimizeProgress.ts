@@ -1,4 +1,5 @@
 import { toast } from 'react-toastify';
+import { i18n } from '@/i18n/instance';
 
 /**
  * Run an encode pass behind a non-blocking progress toast — the work lives in a worker, so the app stays
@@ -9,9 +10,11 @@ import { toast } from 'react-toastify';
 export async function withOptimizeProgress<T>(
   total: number,
   fn: (tick: (done: number) => void) => Promise<T>,
-  label = 'Optimizing images',
+  label?: string,
 ): Promise<T> {
-  const render = (done: number) => `${label}… ${done}/${total}`;
+  const render = (done: number) => (label === undefined
+    ? i18n.t(($) => $.shared.optimizeProgress.optimizing, { done, total })
+    : i18n.t(($) => $.shared.optimizeProgress.progress, { label, done, total }));
   const id = toast(render(0), { autoClose: false, progress: 0 });
   try {
     return await fn((done) => toast.update(id, { render: render(done), progress: done / total }));

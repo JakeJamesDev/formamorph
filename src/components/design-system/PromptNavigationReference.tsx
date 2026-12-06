@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { PromptNavigationRail } from '@/components/modals/PromptNavigationRail';
 import { Hint, SectionTitle } from '@/components/ui/typography';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { HUB_LABEL, PROMPT_GROUPS, PROMPT_LABELS, SURFACE_LABELS, type PromptSurface, type PromptTab } from '@/lib/promptGroups';
+import { hubLabel, PROMPT_GROUPS, PROMPT_LABELS, SURFACE_LABELS, type PromptSurface, type PromptTab } from '@/lib/promptGroups';
 
 export function PromptNavigationReference() {
   const [prompt, setPrompt] = useState('location');
@@ -17,14 +17,14 @@ export function PromptNavigationReference() {
         <Select value={surface ?? 'anatomy'} onValueChange={value => setSurface(value === 'anatomy' ? null : value as PromptSurface)}>
           <SelectTrigger aria-label="Prompt Section"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="anatomy">{HUB_LABEL}</SelectItem>
+            <SelectItem value="anatomy">{hubLabel()}</SelectItem>
             {surfaces.map(part => <SelectItem key={part} value={part}>{SURFACE_LABELS[part]}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
       <div className="min-w-0 flex-1 space-y-2">
         <SectionTitle>{PROMPT_LABELS[prompt as PromptTab]}</SectionTitle>
-        <Hint>{surface ? SURFACE_LABELS[surface] : HUB_LABEL}</Hint>
+        <Hint>{surface ? SURFACE_LABELS[surface] : hubLabel()}</Hint>
       </div>
     </section>
   );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import AuthService from '@/services/AuthService';
-import { USERNAME_RENAME_FAILED_MESSAGE, checkUsername } from '@/lib/usernameRule';
+import { usernameRenameFailedMessage, checkUsername } from '@/lib/usernameRule';
 import { useMountedRef } from '@/lib/useMountedRef';
 import type { AuthUser } from '@/types';
 
@@ -27,7 +27,7 @@ export function useRenameSubmit(onRenamed: (user: AuthUser) => void) {
       onRenamed(await AuthService.renameUsername(verdict.username));
     } catch (failure: unknown) {
       if (!mounted.current) return;
-      setError(failure instanceof Error && failure.message ? failure.message : USERNAME_RENAME_FAILED_MESSAGE);
+      setError(failure instanceof Error && failure.message ? failure.message : usernameRenameFailedMessage());
       setBusy(false);
     }
   };

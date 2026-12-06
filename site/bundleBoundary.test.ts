@@ -382,8 +382,9 @@ describe('the site entry stays out of the game bundle', () => {
     // 46: the correction screens, their service and the policy service, the list-detail and dialog
     // wrappers, the confirm dialog, and the markdown renderer. 48: the send hook and outcome line the
     // in-app correction dialog shares. 53: the review queue with its radio group. 56: the flag dialog, the
-    // credit choice's checkbox, and the credits list the second route draws.
-    expect(reachableFrom(TRANSLATE_PAGES).size).toBeLessThanOrEqual(56);
+    // credit choice's checkbox, and the credits list the second route draws. 57: the format module, which
+    // `listNames` in utils joins its list through.
+    expect(reachableFrom(TRANSLATE_PAGES).size).toBeLessThanOrEqual(57);
   });
 
   it('scans every shared component the lazy corrections route reaches', () => {

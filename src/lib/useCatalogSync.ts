@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { toastError } from "@/lib/linkToast";
 import WorldStorageService from "@/services/WorldStorageService";
@@ -117,7 +118,7 @@ export function useCatalogSync(
         setRemoteWorlds((held) => reuseRows(held, fresh));
         setAnonymousLikes(result.anonymousLikes);
       } else if (result.status === 'error' && !cached.length) {
-        toastError(result.error, 'Failed to load Community Creations');
+        toastError(result.error, i18n.t(($) => $.shared.useCatalogSync.loadFailed));
       }
       settle();
 

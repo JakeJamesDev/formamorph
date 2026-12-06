@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import type { Stat, StatDescriptor, ThresholdUnit } from '@/types';
 import { clamp } from '@/lib/utils';
 import { formatNumber } from '@/i18n/formatLocale';
@@ -110,7 +111,9 @@ const COMPACT_TAG_FLOOR = 10000;
 export function thresholdUnitTag(stat: BandedStat): string {
   if (thresholdUnitOf(stat) === 'percent') return '%';
   const max = round2(statMax(stat));
-  return `of ${max >= COMPACT_TAG_FLOOR ? formatNumber(max, { notation: 'compact', maximumFractionDigits: 1 }).toLowerCase() : max}`;
+  return max >= COMPACT_TAG_FLOOR
+    ? i18n.t(($) => $.game.statDescriptorGeometry.ofCompact, { max: formatNumber(max, { notation: 'compact', maximumFractionDigits: 1 }).toLowerCase() })
+    : i18n.t(($) => $.game.statDescriptorGeometry.ofMax, { max });
 }
 
 /** The right inset that keeps a typed value clear of its tag, in rem. */

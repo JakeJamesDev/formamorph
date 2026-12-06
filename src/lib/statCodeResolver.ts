@@ -114,6 +114,7 @@ export function statLikeNames(code: string, tree: Tree): Map<string, string> {
   return names;
 }
 
+/* eslint-disable no-restricted-syntax, i18next/no-literal-string -- method and syntax node names, code */
 /** The methods that hand back one element of an array. `filter` hands back another array. */
 const PICK_ONE = new Set(['find', 'findLast', 'at', 'pop', 'shift']);
 
@@ -162,6 +163,7 @@ function dottedPath(node: SyntaxNode, code: string): string | null {
 
 /** The nodes that can name something. */
 const NAME_NODES = new Set(['VariableName', 'VariableDefinition', 'PropertyName', 'String']);
+/* eslint-enable no-restricted-syntax, i18next/no-literal-string */
 
 /** The member expression `node` sits in directly, as its key or as its object. */
 export function keyOwner(node: SyntaxNode): SyntaxNode | null {
@@ -232,12 +234,15 @@ export function codeResolver(
       if (cursor.type.name === 'CallExpression') {
         const call = methodCall(cursor.node, code);
         if (call && ELEMENT_CALLBACK.has(call.method)) {
+          // eslint-disable-next-line i18next/no-literal-string -- a syntax node name, code
           const args = cursor.node.getChild('ArgList');
           bind(firstParam(args ? collectArgs(args)[0] : undefined), valueOf(call.object));
         }
       } else if (cursor.type.name === 'ForOfSpec') {
+        // eslint-disable-next-line i18next/no-literal-string -- a syntax node name, code
         const of = cursor.node.getChild('of');
         const iterated = of?.nextSibling;
+        // eslint-disable-next-line i18next/no-literal-string -- a syntax node name, code
         if (iterated && iterated.name !== ')') bind(cursor.node.getChild('VariableDefinition'), valueOf(iterated));
       }
     } while (cursor.next());
@@ -268,6 +273,7 @@ export function codeResolver(
       case 'dictionaryMap': return { is: 'dictionary', key };
       case 'locationMap': return { is: 'locationEntry', key };
       case 'locationEntry': return locationList(key, null);
+      // eslint-disable-next-line i18next/no-literal-string -- a script path, code
       case 'listed': return base.path === 'location' ? locationList(key, `location.${key}`) : null;
       case 'entity': return ownerMap({ route: 'entity', entity: base.key }, key);
       case 'persona': return ownerMap({ route: 'persona' }, key);
@@ -294,6 +300,7 @@ export function codeResolver(
   function valuesOfStatMap(call: SyntaxNode): Extract<CodeValue, { is: 'statMap' }> | null {
     const callee = call.firstChild;
     if (call.name !== 'CallExpression' || callee?.name !== 'MemberExpression' || dottedPath(callee, code) !== 'Object.values') return null;
+    // eslint-disable-next-line i18next/no-literal-string -- a syntax node name, code
     const args = call.getChild('ArgList');
     const inner = args ? collectArgs(args) : [];
     if (inner.length !== 1) return null;
@@ -321,6 +328,7 @@ export function codeResolver(
     if (node.name !== 'MemberExpression') return null;
     const object = node.firstChild;
     const key = memberKey(node, code);
+    // eslint-disable-next-line i18next/no-literal-string -- a syntax node name, code
     const bracket = !node.getChild('PropertyName');
     const iterated = bracket && object ? valuesOfStatMap(object) : null;
     if (iterated) return { is: 'stat', owner: iterated.owner, key: null };

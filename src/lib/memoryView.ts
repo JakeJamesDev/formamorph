@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import type { ChatMessage } from '@/types';
 import { parseTurns } from './turnBanding';
 import { milestoneCandidates, agedMilestoneCandidates, resolveMilestoneKeep, type MemoryPinMap, type MilestoneSelection } from './milestoneMemory';
@@ -63,38 +64,38 @@ export interface MemoryLedger {
  *  turn. Labels that implied a ladder read as a bug once the sets overlapped. */
 export type MemoryFilter = 'all' | 'verbatim' | 'summary' | 'held' | 'letGo' | 'edited' | 'custom' | 'deleted';
 
-export const MEMORY_FILTER_LABELS: Record<MemoryFilter, string> = {
-  all: 'All',
-  verbatim: 'Verbatim',
-  summary: 'Summary',
-  held: 'Held',
-  letGo: 'Let Go',
-  edited: 'Edited',
-  custom: 'Custom',
-  deleted: 'Deleted',
+export const MEMORY_FILTER_LABELS: Readonly<Record<MemoryFilter, string>> = {
+  get all() { return i18n.t(($) => $.game.memoryView.filters.all); },
+  get verbatim() { return i18n.t(($) => $.game.memoryView.filters.verbatim); },
+  get summary() { return i18n.t(($) => $.game.memoryView.filters.summary); },
+  get held() { return i18n.t(($) => $.game.memoryView.filters.held); },
+  get letGo() { return i18n.t(($) => $.game.memoryView.filters.letGo); },
+  get edited() { return i18n.t(($) => $.game.memoryView.filters.edited); },
+  get custom() { return i18n.t(($) => $.game.memoryView.filters.custom); },
+  get deleted() { return i18n.t(($) => $.game.memoryView.filters.deleted); },
 };
 
 /** What the header counts under each filter — the phrase after "N of M". `all` is the exception: it
  *  reads as a bare total, since "5 of 5" says nothing. */
-export const MEMORY_FILTER_COUNT_LABELS: Record<MemoryFilter, string> = {
-  all: 'Total Memories',
+export const MEMORY_FILTER_COUNT_LABELS: Readonly<Record<MemoryFilter, string>> = {
+  get all() { return i18n.t(($) => $.game.memoryView.countLabels.all); },
   // No verb: the floor rides in every request whether or not a turn has run yet, so "sent" would claim
   // something that hasn't happened on a freshly loaded save. These name a form, like the chips do.
-  verbatim: 'Memories in Full',
-  summary: 'Memories in Summary',
-  held: 'Memories Held Back',
-  letGo: 'Memories Let Go',
-  edited: 'Memories Edited',
-  custom: 'Memories You Wrote',
-  deleted: 'Memories Deleted',
+  get verbatim() { return i18n.t(($) => $.game.memoryView.countLabels.verbatim); },
+  get summary() { return i18n.t(($) => $.game.memoryView.countLabels.summary); },
+  get held() { return i18n.t(($) => $.game.memoryView.countLabels.held); },
+  get letGo() { return i18n.t(($) => $.game.memoryView.countLabels.letGo); },
+  get edited() { return i18n.t(($) => $.game.memoryView.countLabels.edited); },
+  get custom() { return i18n.t(($) => $.game.memoryView.countLabels.custom); },
+  get deleted() { return i18n.t(($) => $.game.memoryView.countLabels.deleted); },
 };
 
 /** The row tooltip in the panel and the manager: what the AI got from this memory last turn. */
 export const memorySentTip = (row: Pick<MemoryRow, 'asScene' | 'inContext'>): string | undefined =>
-  row.asScene ? 'Sent to the AI as the full scene last turn' : row.inContext ? 'Sent to the AI last turn' : undefined;
+  row.asScene ? i18n.t(($) => $.game.memoryView.sentAsScene) : row.inContext ? i18n.t(($) => $.game.memoryView.sent) : undefined;
 
 /** The pin-clearing control's name in the panel and the manager. */
-export const CLEAR_PIN_LABEL = 'Clear the Pin and Let the Story Decide';
+export const clearPinLabel = (): string => i18n.t(($) => $.game.memoryView.clearPin);
 
 /** The story has this memory's real text — riding in the verbatim floor, or pulled back whole by Scene
  *  Recall. Either way the model sees more than the one line the row shows. */

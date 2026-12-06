@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { CompactSelectionRow } from '@/components/ui/compact-selection-row';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Meta } from '@/components/ui/typography';
-import { OVERVIEW_LABEL, SURFACE_LABELS, type PromptGroup, type PromptSurface } from '@/lib/promptGroups';
+import { overviewLabel, SURFACE_LABELS, type PromptGroup, type PromptSurface } from '@/lib/promptGroups';
 
 interface PromptNavigationRailProps {
   groups: PromptGroup[];
@@ -27,7 +27,7 @@ export function PromptNavigationRail({ groups, labels, activePrompt, surface, su
         {hasOverview && (
           <CompactSelectionRow selected={showingOverview} showCheck={false} aria-pressed={undefined}
             aria-current={showingOverview ? 'true' : undefined} onClick={onOverview}>
-            {OVERVIEW_LABEL}
+            {overviewLabel()}
           </CompactSelectionRow>
         )}
         {groups.map(group => (

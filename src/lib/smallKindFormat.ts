@@ -16,6 +16,7 @@ export const SMALL_KIND_FORMATS: Readonly<Record<SmallKind, number>> = {
 };
 
 /** Per kind: the field that counts the shape on a released file. */
+/* eslint-disable no-restricted-syntax -- file field names */
 const RELEASED_FORMAT_FIELDS: Readonly<Record<SmallKind, string>> = {
   mascot: 'version',
   prompt: 'formatVersion',
@@ -23,6 +24,7 @@ const RELEASED_FORMAT_FIELDS: Readonly<Record<SmallKind, string>> = {
   helpPreset: 'formamorphHelpPreset',
   statTemplatePack: 'formamorphTemplates',
 };
+/* eslint-enable no-restricted-syntax */
 
 /** The format of a file with no `format`: its released count, else 1. */
 export function detectSmallKindFormat(kind: SmallKind, raw: unknown): number {

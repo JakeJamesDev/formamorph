@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import AuthService from '@/services/AuthService';
-import { USERNAME_RULE_HELP, USERNAME_RULE_INTRO } from '@/lib/usernameRule';
+import { usernameRenameIntro, usernameRuleHelp } from '@/lib/usernameRule';
 import { useRenameSubmit } from '@/lib/useRenameSubmit';
 import { AccountForm, Field } from '../components/AccountForm';
 import { SiteLayout } from '../components/SiteLayout';
@@ -63,9 +63,7 @@ export function RenamePage() {
   return (
     <SiteLayout
       title="Choose a New Username"
-      subtitle={currentName
-        ? `${USERNAME_RULE_INTRO}, and ${currentName} doesn't fit it. Choose a new name to keep using your account.`
-        : `${USERNAME_RULE_INTRO}. Choose a new name to keep using your account.`}
+      subtitle={usernameRenameIntro(currentName || undefined)}
     >
       <AccountForm
         onSubmit={() => { void submit(name); }}
@@ -89,7 +87,7 @@ export function RenamePage() {
           label="New Username"
           autoComplete="username"
           autoFocus
-          hint={USERNAME_RULE_HELP}
+          hint={usernameRuleHelp()}
           value={name}
           onChange={(value) => { setName(value); clearError(); }}
         />

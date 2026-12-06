@@ -5,8 +5,10 @@ export interface NoticeEntry {
   text: string;
 }
 
+/* eslint-disable no-restricted-syntax -- headings of THIRD-PARTY-NOTICES.md that the parser and the Licenses panel match; the panel shows catalog labels */
 export const SUMMARY_SECTION = 'Software license summary';
 export const PACKAGES_SECTION = 'Components and license texts';
+/* eslint-enable no-restricted-syntax */
 
 const FENCE = /^\s*(`{3,})/;
 

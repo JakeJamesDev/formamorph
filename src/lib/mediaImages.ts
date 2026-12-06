@@ -2,6 +2,7 @@
  * The other image fields on the Media List: the load-time move of item pictures, map pictures, body backdrops
  * and the world cover into the list. Dictionary covers stay embedded (Q1).
  */
+import { i18n } from '@/i18n/instance';
 import type { GalleryLink, MediaList, Placeholder, WorldOverview } from '@/types';
 import { galleryLinks, type ImageBearing } from './entityImages';
 import { addedEntries, placeGalleryFile } from './mediaGallery';
@@ -15,10 +16,10 @@ const isRecord = (value: unknown): value is Fields => !!value && typeof value ==
 const isEmbedded = (value: unknown): value is string => typeof value === 'string' && value.length > 0;
 
 /** The subject names the fallback uses: the map and the cover have no record to name them. */
-export const MAP_SUBJECT = 'Map';
-export const COVER_SUBJECT = 'Cover';
+export const mapSubject = (): string => i18n.t(($) => $.game.mediaImages.mapSubject);
+export const coverSubject = (): string => i18n.t(($) => $.game.mediaImages.coverSubject);
 /** An unnamed Body's fallback subject (Q42). */
-export const BODY_SUBJECT = 'Body';
+export const bodySubject = (): string => i18n.t(($) => $.game.mediaImages.bodySubject);
 
 /** The world cover's displayable data, whatever form it is stored in. A link the list lacks reads empty. */
 export const coverData = (overview: Pick<WorldOverview, 'thumbnail' | 'mediaList'> | null | undefined): string | undefined =>
@@ -64,7 +65,7 @@ export function migrateOtherImagesToMediaList(world: Fields): void {
   if (Array.isArray(world.bodies)) {
     world.bodies = world.bodies.map((body) => {
       if (!isRecord(body) || !isRecord(body.backdrop) || body.backdrop.kind !== 'image' || !isRecord(body.backdrop.image)) return body;
-      const [link] = linkAll(galleryLinks({ images: [body.backdrop.image as unknown as GalleryLink] }), subjectOf(body) || BODY_SUBJECT);
+      const [link] = linkAll(galleryLinks({ images: [body.backdrop.image as unknown as GalleryLink] }), subjectOf(body) || bodySubject());
       return link ? { ...body, backdrop: { ...body.backdrop, image: link } } : body;
     });
   }
@@ -72,10 +73,10 @@ export function migrateOtherImagesToMediaList(world: Fields): void {
   let next: Fields = { ...overview };
   const map = overview.mapBackground;
   if (isRecord(map) && Array.isArray(map.images) && !map.images.every(isMediaRef)) {
-    next = { ...next, mapBackground: { ...map, images: linkAll(galleryLinks(map as ImageBearing), MAP_SUBJECT) } };
+    next = { ...next, mapBackground: { ...map, images: linkAll(galleryLinks(map as ImageBearing), mapSubject()) } };
   }
   if (isEmbedded(overview.thumbnail)) {
-    const placed = placeGalleryFile(list, { data: overview.thumbnail }, 'image', COVER_SUBJECT);
+    const placed = placeGalleryFile(list, { data: overview.thumbnail }, 'image', coverSubject());
     list = placed.list;
     next = { ...next, thumbnail: { mediaId: placed.id } };
   }

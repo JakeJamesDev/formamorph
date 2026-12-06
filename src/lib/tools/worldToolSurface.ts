@@ -12,7 +12,7 @@ import { scriptSurface, TURN_MEMBERS, WORLD_SCRIPT_SURFACE } from '@/lib/statCod
 import type { VariableNode } from '@/lib/statCodeVariableTree';
 import { SCRIPT_TIMING_OF_TOOL } from './worldTools';
 import { namedParams } from './toolDraft';
-import { argEntry, argsInfo, toolMissingReturn } from './toolScriptSurface';
+import { argEntry, argsInfo } from './toolScriptSurface';
 
 const shapeOf = (names: readonly string[]) => `{ ${names.join(', ')} }`;
 
@@ -23,8 +23,6 @@ export function worldToolSurface(params: readonly ToolParam[], timing: ToolScrip
   return {
     ...surface,
     kind: 'worldTool',
-    // eslint-disable-next-line i18next/no-literal-string -- a noun the code checker puts in its own sentence; its owner turns it into a kind
-    label: 'a World Tool script',
     globals: [
       // eslint-disable-next-line i18next/no-literal-string -- a script name and an access id
       { name: 'args', detail: shapeOf(argEntries.map((entry) => entry.name)), info: argsInfo(), access: 'readOnly' },
@@ -33,7 +31,7 @@ export function worldToolSurface(params: readonly ToolParam[], timing: ToolScrip
     // A Tool's `turn.choices` write drops at every timing (Q21).
     // eslint-disable-next-line i18next/no-literal-string -- script names and an access id
     members: new Map([...surface.members, ['turn', TURN_MEMBERS], ['args', argEntries.map((entry) => ({ ...entry, access: 'readOnly' as const }))]]),
-    missingReturn: timing === 'call' ? toolMissingReturn() : null,
+    missingReturn: timing === 'call',
     guide: WORLD_TOOL_GUIDE_LINKS,
   };
 }

@@ -8,8 +8,10 @@ const DIMMED: Rgba = [255, 255, 255, 64];
 const FADE_STEPS = 5;
 const FADE_STEP_MS = 30;
 /** What dims the page behind a popup. A full-window dialog covers its own. */
+// eslint-disable-next-line no-restricted-syntax -- CSS selector
 const DIM_LAYER = '[data-dim-layer]';
 /** Where an animation can change what reaches the corner: dimming layers and the dialogs above them. */
+// eslint-disable-next-line no-restricted-syntax -- CSS selector
 const LAYERED = `${DIM_LAYER}, [role="dialog"], [role="alertdialog"]`;
 
 /** `#rrggbb`, or `#rrggbbaa` below full alpha. */
@@ -128,6 +130,7 @@ export function installWindowChrome(): void {
   };
 
   sync();
+  // eslint-disable-next-line i18next/no-literal-string -- attribute name
   new MutationObserver(schedule).observe(root, { attributes: true, attributeFilter: ['class'] });
   // Popups mount and unmount as children of the body.
   new MutationObserver(schedule).observe(document.body, { childList: true });
@@ -135,5 +138,6 @@ export function installWindowChrome(): void {
   const onAnimation = (event: Event) => {
     if (event.target instanceof Element && event.target.matches(LAYERED)) schedule();
   };
+  // eslint-disable-next-line i18next/no-literal-string -- DOM event names
   for (const type of ['animationstart', 'animationend', 'transitionend']) document.addEventListener(type, onAnimation, true);
 }

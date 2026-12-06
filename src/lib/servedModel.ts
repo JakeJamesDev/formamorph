@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** The configured name that lets the server pick its loaded model. */
+// eslint-disable-next-line no-restricted-syntax -- a model id the server reads
 export const SERVER_PICKS_MODEL = 'default';
 
 /** The model a capability answer describes. */

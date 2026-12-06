@@ -1,5 +1,6 @@
 import type { UniqueStates } from "@/types";
 import { isKeptOffNow, type Course } from "./positionEngine";
+import { fixedEnglish } from "./fixedEnglish";
 
 /** A Unique entity's follow state and whether its row in force is Strict or Away. */
 export interface MovementState { follow?: "following" | "waiting"; strict: boolean }
@@ -27,14 +28,14 @@ export function movementLabels(
 ): Record<string, string> {
   const out: Record<string, string> = {};
   for (const id of nearbyIds) {
-    if (states[id]?.strict && states[id].follow !== "following") out[id] = "stays there";
+    if (states[id]?.strict && states[id].follow !== "following") out[id] = fixedEnglish("stays there");
   }
   for (const id of hereIds) {
     const state = states[id];
     const label = !state ? undefined
-      : state.follow === "following" ? "following the player"
-      : state.follow === "waiting" ? "waiting here"
-      : state.strict ? "stays here"
+      : state.follow === "following" ? fixedEnglish("following the player")
+      : state.follow === "waiting" ? fixedEnglish("waiting here")
+      : state.strict ? fixedEnglish("stays here")
       : undefined;
     if (label) out[id] = label;
     else delete out[id];

@@ -15,10 +15,12 @@ export const MAX_OUTPUT_MAX = 2048;
 export const MAX_OUTPUT_STEP = 8;
 
 /** The prompts that show a Max Output row. Each has a shipped cap in the pass cap table. */
+/* eslint-disable no-restricted-syntax -- request type ids, not text */
 export const MAX_OUTPUT_KINDS = [
   'thinking', 'director', 'character', 'storyboard', 'summary', 'diary', 'choices', 'sceneTags', 'discoverEntity',
   'milestoneSelect', 'inventory',
 ] as const satisfies readonly (AIRequestType & keyof typeof TURN_PASS_CAPS)[];
+/* eslint-enable no-restricted-syntax */
 
 export type MaxOutputKind = (typeof MAX_OUTPUT_KINDS)[number];
 

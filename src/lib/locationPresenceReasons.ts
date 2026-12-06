@@ -3,7 +3,7 @@ import { fixedEnglish } from '@/lib/fixedEnglish';
 import { isGeneric, isUnique } from '@/lib/entityKind';
 import { presenceOf, type PlacesWorld } from '@/lib/entityPlaces';
 import { startingLocationIds } from '@/lib/locationGraph';
-import { chancePercent, rangeText } from '@/lib/routineTime';
+import { chancePercent, FIXED_DAYPART_NAMES, rangeText } from '@/lib/routineTime';
 import { PLAYER_START, type Entity, type ScheduleAction, type ScheduleRow } from '@/types';
 
 /** One entity that can be at a location, with each reason, in the order the Presence tab reads them. */
@@ -28,7 +28,7 @@ const ROW_VERB: Record<ScheduleAction['kind'], string> = { stay: 'stays', wander
 
 /** The row's time as the Routine tab words it: an All-day row beside timed rows is the rest of the day. Fixed English (Q7). */
 export function timeText(row: ScheduleRow, schedule: readonly ScheduleRow[]): string {
-  if (row.time !== 'allDay') return rangeText(row.time);
+  if (row.time !== 'allDay') return rangeText(row.time, false, FIXED_DAYPART_NAMES);
   return schedule.some((r) => r.time !== 'allDay') ? fixedEnglish('The rest of the day') : fixedEnglish('All day');
 }
 

@@ -9,6 +9,7 @@ export interface ReferenceKind {
   named?: string;
 }
 
+/* eslint-disable i18next/no-literal-string -- the used-by sentences and their nouns move in ticket 26 */
 const joined = (parts: readonly string[]) => (parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`);
 const counted = (k: ReferenceKind) => k.named ?? `${k.count} ${k.count === 1 ? k.one : k.many}`;
 
@@ -28,3 +29,4 @@ export function usedByText(kinds: readonly ReferenceKind[]): string | null {
 
 /** The links kind both the stat and trait deletes count. */
 export const linksKind = (count: number): ReferenceKind => ({ count, one: 'link', many: 'links' });
+/* eslint-enable i18next/no-literal-string */

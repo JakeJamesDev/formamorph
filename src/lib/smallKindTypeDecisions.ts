@@ -11,6 +11,7 @@ export interface SmallKindTypeDecision {
   note: string;
 }
 
+/* eslint-disable no-restricted-syntax -- developer records for the type snapshot test: hashes, decision ids and notes; never shown */
 export const SMALL_KIND_TYPE_DECISIONS: Readonly<Record<SmallKind, readonly SmallKindTypeDecision[]>> = {
   mascot: [{ hash: '7478812bfdbea9f4', decision: 'baseline', note: 'The mascot card at format 2.' }],
   prompt: [
@@ -21,3 +22,4 @@ export const SMALL_KIND_TYPE_DECISIONS: Readonly<Record<SmallKind, readonly Smal
   helpPreset: [{ hash: '703a4c68c692efea', decision: 'baseline', note: 'The help preset at format 2.' }],
   statTemplatePack: [{ hash: '23fd0678951a006b', decision: 'baseline', note: 'The stat template pack at format 2.' }],
 };
+/* eslint-enable no-restricted-syntax */

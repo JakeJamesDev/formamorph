@@ -10,6 +10,7 @@
  * replaced by a library item's version, and a local replacement stays a local replacement.
  */
 
+import { i18n } from '@/i18n/instance';
 import { linkText as text } from '@/lib/contentLink';
 import { contentMatchesSource, linkToSource, routinePlacesOf, type LibrarySource, type LinkableContent } from '@/lib/linkedContent';
 import type { LibraryKind } from '@/lib/librarySources';
@@ -173,7 +174,7 @@ export function bundledSources(world: LinkedWorldContent): BundledSource[] {
     rows.set(from, {
       bundledFrom: from,
       kind,
-      name: text(item.link?.sourceName) ?? text(item.name) ?? 'Untitled',
+      name: text(item.link?.sourceName) ?? text(item.name) ?? i18n.t(($) => $.game.worldBundle.untitled),
       itemIds: [item.id],
       placed: !!text(item.link?.libraryId),
     });

@@ -34,12 +34,14 @@ export type TellMap = Record<string, ScriptTell[]>;
 
 /** The timings a stats re-roll runs again, its settle's switch and item scripts and its Each Turn scripts included (Q34, Q36);
  *  never `call` (Q33). */
+/* eslint-disable no-restricted-syntax -- timing ids */
 export const REROLLED_TIMINGS: readonly TellTiming[] = ['start', 'before', 'after', 'switch', ...ITEM_SCRIPT_TIMINGS, ...EFFECT_SCRIPT_TIMINGS];
 
 const TIMINGS: readonly TellTiming[] = ['before', 'after', 'output', 'start', 'switch', 'call', ...ITEM_SCRIPT_TIMINGS, ...EFFECT_SCRIPT_TIMINGS];
 
 /** The timings whose images show above the narration (Q11, Q30). */
 const ABOVE_TIMINGS: readonly TellTiming[] = ['start', 'before', 'call'];
+/* eslint-enable no-restricted-syntax */
 
 const NO_TELLS: readonly ScriptTell[] = [];
 

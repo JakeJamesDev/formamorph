@@ -58,6 +58,7 @@ export function observationAnswer(observation: ReasoningObservation | null | und
 }
 
 /** The sources one reply may correct. An advertisement, the catalog and the engine's own answer outrank it. */
+// eslint-disable-next-line no-restricted-syntax -- source ids, not text
 const OUTRANKED_BY_OBSERVATION: readonly ReasoningCapabilitySource[] = ['observed', 'probe', 'cache'];
 
 /**

@@ -2,6 +2,8 @@
  * Every media item a world holds, with its stored size, and the sections the Media tab lays them out in.
  * DOM-free: sizes come from string lengths, so nothing decodes to list.
  */
+import { i18n } from '@/i18n/instance';
+import { formatNumber } from '@/i18n/formatLocale';
 import type { Body, Entity, GalleryImage, GalleryLink, GameLocation, LayeredMediaEntry, MediaList, TraitRequirementRow, World } from '@/types';
 import { bodyLabel } from './bodies';
 import { entityImages, galleryLinks } from './entityImages';
@@ -73,9 +75,9 @@ export interface MediaItem {
 
 export type MediaWorld = Pick<World, 'worldOverview' | 'entities' | 'locations' | 'dictionaries'> & Pick<Partial<World>, 'entityGroups' | 'bodies' | 'items'>;
 
-const WORLD_PARENT: MediaParent = { kind: 'world', id: 'world', name: 'World' };
+const WORLD_PARENT: MediaParent = { kind: 'world', id: 'world', get name() { return i18n.t(($) => $.game.mediaIndex.world); } };
 /** The Map Background's gallery, which cards name like an entity's. */
-export const MAP_PARENT: MediaParent = { kind: 'map', id: 'map', name: 'Map Background' };
+export const MAP_PARENT: MediaParent = { kind: 'map', id: 'map', get name() { return i18n.t(($) => $.game.mediaIndex.mapBackground); } };
 
 /** UTF-8 length without an encode: a data URL is ASCII, so only a link can hold wider characters. */
 export function storedBytes(value: string): number {
@@ -135,11 +137,15 @@ const capOf = (parent: MediaParent): ImageCap => mediaParentSpec(parent.kind).ca
 const entityParent = (e: Entity): MediaParent => ({ kind: 'entity', id: e.id, name: e.name });
 const locationParent = (l: GameLocation): MediaParent => ({ kind: 'location', id: l.id, name: l.name });
 
+/** A gallery position's slot name: "Image 2". */
+const imageSlotLabel = (index: number): string => i18n.t(($) => $.game.mediaIndex.imageSlot, { index: index + 1 });
+
 /** One gallery's images, each with its position, rule and the entry it links. */
 const galleryMedia = (parent: MediaParent, images: readonly GalleryImage[], links?: readonly GalleryLink[]): MediaItem[] =>
   images.map((img, i) => {
     const link = links?.[i];
-    return image(parent, `image:${i}`, `Image ${i + 1}`, img.data, capOf(parent), {
+    // eslint-disable-next-line i18next/no-literal-string -- a slot key, not text
+    return image(parent, `image:${i}`, imageSlotLabel(i), img.data, capOf(parent), {
       galleryIndex: i, ...(img.requires?.length ? { rules: img.requires } : {}), ...(link && isMediaRef(link) ? { mediaId: link.mediaId } : {}),
     });
   });
@@ -170,9 +176,9 @@ const linkedGalleryMedia = (parent: MediaParent, links: GalleryLink[], media: Me
 function entityMedia(e: Entity, media: MediaList | undefined): MediaItem[] {
   const parent = entityParent(e);
   const items = linkedGalleryMedia(parent, galleryLinks(e), media);
-  const sound = soundItem(parent, 'sound', 'Sound', e.sound, media);
+  const sound = soundItem(parent, 'sound', i18n.t(($) => $.game.mediaIndex.sound), e.sound, media);
   if (sound) items.push(sound);
-  if (e.model?.data) items.push(file(parent, 'model', 'model', '3D Model', e.model.data, e.model.name));
+  if (e.model?.data) items.push(file(parent, 'model', 'model', i18n.t(($) => $.game.mediaIndex.model), e.model.data, e.model.name));
   return items;
 }
 
@@ -180,7 +186,7 @@ function entityMedia(e: Entity, media: MediaList | undefined): MediaItem[] {
 function locationMedia(l: GameLocation, media: MediaList | undefined): MediaItem[] {
   const parent = locationParent(l);
   const items = linkedGalleryMedia(parent, locationLinks(l), media);
-  const sound = soundItem(parent, 'ambientSound', 'Ambient Sound', l.ambientSound, media);
+  const sound = soundItem(parent, 'ambientSound', i18n.t(($) => $.game.mediaIndex.ambientSound), l.ambientSound, media);
   if (sound) items.push(sound);
   return items;
 }
@@ -200,12 +206,12 @@ interface MediaSource {
   bodies: (w: MediaWorld) => MediaItem[];
 }
 
-const BLANK_SOURCE: MediaSource = {
-  world: (w) => (coverData(w.worldOverview) ? [] : [blankImage(WORLD_PARENT, 'thumbnail', 'Thumbnail')]),
+const blankSource: MediaSource = {
+  world: (w) => (coverData(w.worldOverview) ? [] : [blankImage(WORLD_PARENT, 'thumbnail', i18n.t(($) => $.game.mediaIndex.thumbnail))]),
   avatars: () => [],
-  map: (w) => (mapImages(w.worldOverview).length ? [] : [blankImage(MAP_PARENT, 'image:0', 'Image 1')]),
-  entity: (e, media) => (entityImages(e, media).length ? [] : [blankImage(entityParent(e), 'image:0', 'Image 1')]),
-  location: (l, media) => (locationImages(l, media).length ? [] : [blankImage(locationParent(l), 'image:0', 'Image 1')]),
+  map: (w) => (mapImages(w.worldOverview).length ? [] : [blankImage(MAP_PARENT, 'image:0', imageSlotLabel(0))]),
+  entity: (e, media) => (entityImages(e, media).length ? [] : [blankImage(entityParent(e), 'image:0', imageSlotLabel(0))]),
+  location: (l, media) => (locationImages(l, media).length ? [] : [blankImage(locationParent(l), 'image:0', imageSlotLabel(0))]),
   // A dictionary's Cover Image is optional, so an empty one is not a gap.
   dictionaries: () => [],
   // A Body's Custom Image is optional too.
@@ -216,17 +222,19 @@ function worldMedia(w: MediaWorld): MediaItem[] {
   const o = w.worldOverview;
   const items: MediaItem[] = [];
   const cover = coverData(o);
-  if (cover) items.push(image(WORLD_PARENT, 'thumbnail', 'Thumbnail', cover, capOf(WORLD_PARENT), isMediaRef(o.thumbnail) ? { mediaId: o.thumbnail.mediaId } : {}));
-  const music = soundItem(WORLD_PARENT, 'bgm', 'Background Music', o.bgm, o.mediaList);
+  if (cover) items.push(image(WORLD_PARENT, 'thumbnail', i18n.t(($) => $.game.mediaIndex.thumbnail), cover, capOf(WORLD_PARENT), isMediaRef(o.thumbnail) ? { mediaId: o.thumbnail.mediaId } : {}));
+  const music = soundItem(WORLD_PARENT, 'bgm', i18n.t(($) => $.game.mediaIndex.backgroundMusic), o.bgm, o.mediaList);
   if (music) items.push(music);
   return items;
 }
 
 /** A world Avatar's card id. */
+// eslint-disable-next-line i18next/no-literal-string -- a slot key, not text
 export const avatarItemId = (id: string): string => itemId(WORLD_PARENT, `avatar:${id}`);
 
 function avatarMedia(w: MediaWorld): MediaItem[] {
   return Object.entries(w.worldOverview.vrmStore ?? {}).filter(([, vrm]) => vrm.file?.data).map(([id, vrm]) => ({
+    // eslint-disable-next-line i18next/no-literal-string -- a slot key, not text
     ...file(WORLD_PARENT, 'avatar', `avatar:${id}`, vrm.name, vrm.file.data, vrm.file.name),
     users: w.entities.filter((e) => e.vrmPick?.kind === 'world' && e.vrmPick.id === id).map(entityParent),
   }));
@@ -235,7 +243,7 @@ function avatarMedia(w: MediaWorld): MediaItem[] {
 function dictionaryMedia(w: MediaWorld): MediaItem[] {
   return w.dictionaries.flatMap((d) => {
     const parent: MediaParent = { kind: 'dictionary', id: d.id, name: d.name };
-    return d.thumbnail ? [image(parent, 'thumbnail', 'Cover Image', d.thumbnail, capOf(parent))] : [];
+    return d.thumbnail ? [image(parent, 'thumbnail', i18n.t(($) => $.game.mediaIndex.coverImage), d.thumbnail, capOf(parent))] : [];
   });
 }
 
@@ -247,7 +255,7 @@ function bodyMedia(w: MediaWorld): MediaItem[] {
     const data = link ? galleryLinkData(link, w.worldOverview.mediaList) : undefined;
     if (!link || !data) return [];
     const parent: MediaParent = { kind: 'body', id: b.id, name: bodyLabel(b) };
-    return [image(parent, 'backdrop', 'Backdrop', data, capOf(parent), isMediaRef(link) ? { mediaId: link.mediaId } : {})];
+    return [image(parent, 'backdrop', i18n.t(($) => $.game.mediaIndex.backdrop), data, capOf(parent), isMediaRef(link) ? { mediaId: link.mediaId } : {})];
   });
 }
 
@@ -259,11 +267,14 @@ export interface MediaSection {
   items: MediaItem[];
 }
 
+/** A section id of the parent grouping. */
+type ParentSectionId = 'world' | 'avatars' | 'mapBackground' | 'entities' | 'locations' | 'dictionaries' | 'bodies' | `group:${string}` | `location:${string}`;
+
 const sectionBuilder = () => {
   const sections: MediaSection[] = [];
   return {
     sections,
-    add: (id: string, path: string[], items: MediaItem[]) => { if (items.length) sections.push({ id, path, items }); },
+    add: (id: ParentSectionId, path: string[], items: MediaItem[]) => { if (items.length) sections.push({ id, path, items }); },
   };
 };
 
@@ -275,33 +286,36 @@ const sectionBuilder = () => {
 export const mediaSections = (w: MediaWorld): MediaSection[] => sectionsFrom(w, MEDIA_SOURCE);
 
 /** The same sections holding only blank cards: each entity and location with no image, an empty world thumbnail and an empty Map Background. */
-export const blankSections = (w: MediaWorld): MediaSection[] => sectionsFrom(w, BLANK_SOURCE);
+export const blankSections = (w: MediaWorld): MediaSection[] => sectionsFrom(w, blankSource);
 
 function sectionsFrom(w: MediaWorld, source: MediaSource): MediaSection[] {
   const { sections, add } = sectionBuilder();
   const media = w.worldOverview.mediaList;
-  add('world', ['World'], source.world(w));
-  add('avatars', ['World', 'Avatars'], source.avatars(w));
-  add('mapBackground', ['World', 'Map Background'], source.map(w));
+  const world = i18n.t(($) => $.game.mediaIndex.world);
+  add('world', [world], source.world(w));
+  add('avatars', [world, i18n.t(($) => $.game.mediaIndex.avatars)], source.avatars(w));
+  add('mapBackground', [world, i18n.t(($) => $.game.mediaIndex.mapBackground)], source.map(w));
 
-  const entityFolder = (id: string, path: string[], nodes: EntityTreeNode[]) => {
+  const entityFolder = (id: ParentSectionId, path: string[], nodes: EntityTreeNode[]) => {
     const leaves = nodes.flatMap((n) => (n.kind === 'leaf' ? [n.leaf] : []));
     add(id, path, leaves.flatMap((e) => source.entity(e, media)));
+    // eslint-disable-next-line i18next/no-literal-string -- a section id, not text
     for (const n of nodes) if (n.kind === 'group') entityFolder(`group:${n.id}`, [...path, n.group.name], n.children);
   };
-  entityFolder('entities', ['Entities'], buildEntityTree(w.entityGroups ?? [], w.entities));
+  entityFolder('entities', [i18n.t(($) => $.game.mediaIndex.entities)], buildEntityTree(w.entityGroups ?? [], w.entities));
 
   // A location with children is a folder of its own, holding its own media and its leaf children's.
-  const locationFolder = (id: string, path: string[], own: MediaItem[], nodes: LocationTreeNode[]) => {
+  const locationFolder = (id: ParentSectionId, path: string[], own: MediaItem[], nodes: LocationTreeNode[]) => {
     add(id, path, [...own, ...nodes.filter((n) => !n.children.length).flatMap((n) => source.location(n.location, media))]);
     for (const n of nodes) {
+      // eslint-disable-next-line i18next/no-literal-string -- a section id, not text
       if (n.children.length) locationFolder(`location:${n.id}`, [...path, n.location.name], source.location(n.location, media), n.children);
     }
   };
-  locationFolder('locations', ['Locations'], [], buildLocationTree(w.locations));
+  locationFolder('locations', [i18n.t(($) => $.game.mediaIndex.locations)], [], buildLocationTree(w.locations));
 
-  add('dictionaries', ['Dictionaries'], source.dictionaries(w));
-  add('bodies', ['Bodies'], source.bodies(w));
+  add('dictionaries', [i18n.t(($) => $.game.mediaIndex.dictionaries)], source.dictionaries(w));
+  add('bodies', [i18n.t(($) => $.game.mediaIndex.bodies)], source.bodies(w));
   return sections;
 }
 
@@ -310,6 +324,7 @@ const MEDIA_SOURCE: MediaSource = {
 };
 
 /** The selection id of a section's header, apart from any item's. */
+// eslint-disable-next-line i18next/no-literal-string -- a selection id, not text
 export const sectionSelection = (id: string): string => `section:${id}`;
 
 /** A section's folder path as copy shows it: "Entities › Crew". */
@@ -375,6 +390,7 @@ export const countWorldImages = (w: Partial<MediaWorld>): number => {
 };
 
 /** The section ids that hold Avatars: by parent, and by type. */
+// eslint-disable-next-line no-restricted-syntax -- section ids, not text
 const AVATAR_SECTION_IDS: readonly string[] = ['avatars', 'type:avatar'];
 
 /** Whether a section is the Avatars section, which carries the Avatar controls. */
@@ -388,7 +404,8 @@ export function withAvatarsSection(sections: readonly MediaSection[], grouping: 
   if (sections.some(isAvatarSection)) return [...sections];
   if (grouping === 'type') return [...sections, { id: 'type:avatar', path: [MEDIA_KIND_LABELS.avatar.many], items: [] }];
   const at = sections[0]?.id === 'world' ? 1 : 0;
-  return [...sections.slice(0, at), { id: 'avatars', path: ['World', 'Avatars'], items: [] }, ...sections.slice(at)];
+  const path = [i18n.t(($) => $.game.mediaIndex.world), i18n.t(($) => $.game.mediaIndex.avatars)];
+  return [...sections.slice(0, at), { id: 'avatars', path, items: [] }, ...sections.slice(at)];
 }
 
 /** Whether the gallery holds a selection: a card's id or a section header's. The Avatars header always stands. */
@@ -402,15 +419,17 @@ export function mediaHolds(w: MediaWorld, id: string): boolean {
 
 export const totalBytes = (items: readonly MediaItem[]): number => items.reduce((n, i) => n + i.bytes, 0);
 
+// eslint-disable-next-line no-restricted-syntax -- media kind ids, not text
 const MEDIA_KINDS: readonly MediaKind[] = ['image', 'layered', 'mask', 'sound', 'model', 'avatar'];
 
-export const MEDIA_KIND_LABELS: Record<MediaKind, { one: string; many: string }> = {
-  image: { one: 'Image', many: 'Images' },
-  sound: { one: 'Sound', many: 'Sounds' },
-  model: { one: '3D Model', many: '3D Models' },
-  avatar: { one: 'Avatar', many: 'Avatars' },
-  layered: { one: 'Layered Image', many: 'Layered Images' },
-  mask: { one: 'Mask', many: 'Masks' },
+/** Each kind's name, alone and for a section of many. */
+export const MEDIA_KIND_LABELS: Record<MediaKind, { readonly one: string; readonly many: string }> = {
+  image: { get one() { return i18n.t(($) => $.game.mediaIndex.kinds.image.one); }, get many() { return i18n.t(($) => $.game.mediaIndex.kinds.image.many); } },
+  sound: { get one() { return i18n.t(($) => $.game.mediaIndex.kinds.sound.one); }, get many() { return i18n.t(($) => $.game.mediaIndex.kinds.sound.many); } },
+  model: { get one() { return i18n.t(($) => $.game.mediaIndex.kinds.model.one); }, get many() { return i18n.t(($) => $.game.mediaIndex.kinds.model.many); } },
+  avatar: { get one() { return i18n.t(($) => $.game.mediaIndex.kinds.avatar.one); }, get many() { return i18n.t(($) => $.game.mediaIndex.kinds.avatar.many); } },
+  layered: { get one() { return i18n.t(($) => $.game.mediaIndex.kinds.layered.one); }, get many() { return i18n.t(($) => $.game.mediaIndex.kinds.layered.many); } },
+  mask: { get one() { return i18n.t(($) => $.game.mediaIndex.kinds.mask.one); }, get many() { return i18n.t(($) => $.game.mediaIndex.kinds.mask.many); } },
 };
 
 /** Count and bytes per kind, in kind order, kinds with no items left out. */
@@ -461,12 +480,14 @@ export function typeSections(sections: readonly MediaSection[]): MediaSection[] 
   });
 }
 
+/* eslint-disable no-restricted-syntax -- item and section ids, not text */
 /** An entry card's item id prefix; the entry id follows. */
 export const ENTRY_ITEM_PREFIX = 'entry:';
 /** The default view's last section: the entries nothing links. */
 export const UNUSED_SECTION_ID = 'unused';
 /** The default view's section of the Masks a slot links; no record holds them as media of its own. */
 export const MASKS_SECTION_ID = 'masks';
+/* eslint-enable no-restricted-syntax */
 /** An image entry only Layers use: no field links it, so both groupings leave it out and its Layered Image shows it. */
 export const isPartOnly = (item: Pick<MediaItem, 'uses' | 'variantUses'>): boolean => !item.uses?.length && !!item.variantUses?.length;
 
@@ -501,20 +522,20 @@ export function groupSections(sections: MediaSection[], grouping: MediaGrouping,
   return [
     ...sections,
     ...(masks.length ? [{ id: MASKS_SECTION_ID, path: [MEDIA_KIND_LABELS.mask.many], items: masks }] : []),
-    ...(unused.length ? [{ id: UNUSED_SECTION_ID, path: ['Unused'], items: unused }] : []),
+    ...(unused.length ? [{ id: UNUSED_SECTION_ID, path: [i18n.t(($) => $.game.mediaIndex.unused)], items: unused }] : []),
   ];
 }
 
 export type MediaFilter = 'all' | 'linked' | 'embedded' | 'rules' | 'overBudget' | 'unused' | 'noImages';
 
-export const MEDIA_FILTERS: readonly { value: MediaFilter; label: string }[] = [
-  { value: 'all', label: 'All Media' },
-  { value: 'linked', label: 'Linked' },
-  { value: 'embedded', label: 'Embedded' },
-  { value: 'rules', label: 'Has Visibility Rules' },
-  { value: 'overBudget', label: 'Over Size Budget' },
-  { value: 'unused', label: 'Unused' },
-  { value: 'noImages', label: 'No Images' },
+export const MEDIA_FILTERS: readonly { value: MediaFilter; readonly label: string }[] = [
+  { value: 'all', get label() { return i18n.t(($) => $.game.mediaIndex.filters.all); } },
+  { value: 'linked', get label() { return i18n.t(($) => $.game.mediaIndex.filters.linked); } },
+  { value: 'embedded', get label() { return i18n.t(($) => $.game.mediaIndex.filters.embedded); } },
+  { value: 'rules', get label() { return i18n.t(($) => $.game.mediaIndex.filters.rules); } },
+  { value: 'overBudget', get label() { return i18n.t(($) => $.game.mediaIndex.filters.overBudget); } },
+  { value: 'unused', get label() { return i18n.t(($) => $.game.mediaIndex.filters.unused); } },
+  { value: 'noImages', get label() { return i18n.t(($) => $.game.mediaIndex.filters.noImages); } },
 ];
 
 /**
@@ -558,16 +579,18 @@ export function sortSectionsLargestFirst(sections: MediaSection[]): MediaSection
 
 /** "640 KB", "12.4 MB": 1024-based, so a section's figure agrees with the Publish Size readout. */
 export function formatMediaBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, '')} MB`;
+  if (bytes < 1024) return i18n.t(($) => $.game.mediaIndex.bytes, { n: bytes });
+  if (bytes < 1024 * 1024) return i18n.t(($) => $.game.mediaIndex.kilobytes, { n: Math.round(bytes / 1024) });
+  return i18n.t(($) => $.game.mediaIndex.megabytes, { size: formatNumber(Number((bytes / (1024 * 1024)).toFixed(1)), { maximumFractionDigits: 1 }) });
 }
 
+/* eslint-disable no-restricted-syntax -- MIME types and file extensions, not text */
 const EXTENSIONS: Record<string, string> = {
   'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/bmp': 'bmp', 'image/svg+xml': 'svg',
   'audio/mpeg': 'mp3', 'audio/ogg': 'ogg', 'audio/wav': 'wav', 'audio/x-wav': 'wav', 'audio/webm': 'webm', 'audio/mp4': 'm4a',
   'audio/flac': 'flac', 'model/gltf-binary': 'glb', 'model/gltf+json': 'gltf',
 };
+/* eslint-enable no-restricted-syntax */
 
 /**
  * The name Download saves an embedded item under: the parent's name and the slot ("Bram Image 2.webp"), or an
@@ -578,7 +601,8 @@ export function mediaFileName(item: MediaItem, parentName: string): string {
   const fromName = item.fileName && /\.([a-z0-9]{1,5})$/i.exec(item.fileName)?.[1];
   const mime = /^data:([^;,]+)/.exec(item.value)?.[1]?.toLowerCase() ?? '';
   // The data's type wins, since a downscale changes it; an Avatar's .vrm and .glb share one type, so its name wins.
+  // eslint-disable-next-line i18next/no-literal-string -- file extensions, not text
   const ext = (item.kind === 'avatar' && fromName) || EXTENSIONS[mime] || fromName || (item.kind === 'avatar' ? 'vrm' : 'bin');
-  const safe = base.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Media';
+  const safe = base.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || i18n.t(($) => $.game.mediaIndex.fallbackFileName);
   return `${safe}.${ext.toLowerCase()}`;
 }

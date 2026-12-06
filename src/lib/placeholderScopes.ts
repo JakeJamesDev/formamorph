@@ -52,7 +52,7 @@ export type PlaceholderTreeNode = PlaceholderRowNode | PlaceholderOwnerNode | Pl
 const WORLD: PlaceholderHome = { kind: 'world' };
 
 // Row ids are chains of placeholder ids; an owner node id carries a prefix no placeholder id has.
-const OWNER_NODE_PREFIX = 'owner:';
+const OWNER_NODE_PREFIX = 'owner:'; // eslint-disable-line no-restricted-syntax -- a row id prefix, not text
 
 /** The node id the tab gives an owner — what selection speaks in when an owner node is picked. */
 export const ownerNodeId = (ownerId: string): string => `${OWNER_NODE_PREFIX}${ownerId}`;

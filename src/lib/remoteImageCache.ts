@@ -14,7 +14,7 @@ import { atCaller } from './callerStack';
 import { cachedConnection, promisifyRequest } from './idb';
 
 const DB_NAME = 'FORMAMORPH_REMOTE_IMAGES_DB';
-const STORE_NAME = 'images';
+const STORE_NAME = 'images'; // eslint-disable-line no-restricted-syntax -- a store name, not text
 const DB_VERSION = 1;
 const MAX_BYTES = 100_000_000;
 
@@ -26,7 +26,7 @@ export interface RemoteImageRecord {
 }
 
 // One shared connection: a world's gallery resolves many images at once.
-const openDB = cachedConnection(DB_NAME, DB_VERSION, [{ name: STORE_NAME, keyPath: 'url' }]);
+const openDB = cachedConnection(DB_NAME, DB_VERSION, [{ name: STORE_NAME, keyPath: 'url' }] /* eslint-disable-line i18next/no-literal-string -- a key path, not text */);
 
 export const getCachedImage = async (url: string): Promise<RemoteImageRecord | null> => {
   const db = await openDB();
@@ -109,6 +109,7 @@ export const pruneCachedImages = async (maxBytes = MAX_BYTES): Promise<void> => 
       }
       resolve();
     };
+    // eslint-disable-next-line i18next/no-literal-string -- a developer error a best-effort prune swallows
     getAll.onerror = () => reject(atCaller(origin, getAll.error, 'The cached images could not be read'));
   });
 };

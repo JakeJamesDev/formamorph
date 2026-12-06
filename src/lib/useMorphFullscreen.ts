@@ -23,7 +23,9 @@ export type MorphPhase = 'closed' | 'entering' | 'open' | 'leaving';
 function invertOnto(box: HTMLElement, from: DOMRect): string | null {
   const to = box.getBoundingClientRect();
   if (!to.width || !to.height || !from.width || !from.height) return null;
+  // eslint-disable-next-line i18next/no-literal-string -- CSS transform
   return `translate(${from.left - to.left}px, ${from.top - to.top}px)`
+    // eslint-disable-next-line i18next/no-literal-string -- CSS transform
     + ` scale(${from.width / to.width}, ${from.height / to.height})`;
 }
 
@@ -61,6 +63,7 @@ export function useMorphResize(key: string | number): (element: HTMLElement | nu
     // element's own resting position.
     // A CSS animation writing `transform` beats an inline one, and `animate-in` holds its last keyframe
     // for good (`fill-mode: both`) — so the box's own open animation would swallow every trip after it.
+    // eslint-disable-next-line i18next/no-literal-string -- CSS value
     box.style.animation = 'none';
     const base = baseTransform(box);
     const inverted = invertOnto(box, from);
@@ -110,6 +113,7 @@ function baseTransform(el: HTMLElement): string {
  * positioned as its styles intend, and the trip then moves it from there. The other order scales the
  * centering offset along with the box and lands it somewhere else entirely.
  */
+// eslint-disable-next-line i18next/no-literal-string -- CSS value
 const withBase = (base: string, trip: string): string => [base, trip].filter(Boolean).join(' ') || 'none';
 
 export interface MorphFullscreen {
@@ -218,6 +222,7 @@ export function useMorphFullscreen(sourceRef: RefObject<HTMLElement | null>): Mo
       // A panel with `scroll-behavior: smooth` would animate the correction too, and animating back from a
       // jump is still a jump. Put it back instantly, then hand the behavior back.
       const behavior = el.style.scrollBehavior;
+      // eslint-disable-next-line i18next/no-literal-string -- CSS value
       el.style.scrollBehavior = 'auto';
       el.scrollTop = top;
       el.scrollLeft = left;

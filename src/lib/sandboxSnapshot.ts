@@ -297,6 +297,7 @@ function personaPlaceholders(playables: readonly string[], owners: ReadonlyMap<s
   const rooted = (node: SandboxPlaceholderNode): SandboxPlaceholderNode =>
     ({ ...node, path: ['persona', ...node.path.slice(1)], ownedBy: 'persona', children: (node.children ?? []).map(rooted) });
   const children = playables.flatMap((id) => owners?.get(id)?.children ?? []);
+  // eslint-disable-next-line i18next/no-literal-string -- the persona node's script path name, code
   return { name: 'persona', path: ['persona'], ownedBy: 'persona', children: children.map(rooted) };
 }
 
@@ -386,6 +387,7 @@ function boardOf(state: SandboxState, { readings, pendingPersona, assumedStats =
   const effectsById = new Map(authoredEffects.map((effect) => [effect.id, effect]));
   const effectName = (effect: Effect) => statCodeName(effect.name, placeholderDefs);
   const heldEffects = Object.fromEntries(Object.entries(state.effects?.ledger ?? {}).map(([holderId, copies]) => [
+    // eslint-disable-next-line i18next/no-literal-string -- holder keys of the script effects table, code
     holderId === 'you' || holderId === played ? 'you' : `entity:${holderId}`,
     heldEffectRows(copies, effectsById, state.effects?.now ?? 0, effectName),
   ]));

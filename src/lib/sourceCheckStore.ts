@@ -22,6 +22,7 @@ export interface SourceCheckRecord {
 
 export const EMPTY_SOURCE_CHECK: SourceCheckRecord = { checkedAt: '', results: {}, required: [] };
 
+// eslint-disable-next-line no-restricted-syntax -- source status ids
 const STATUSES = new Set<string>(['ok', 'not_found', 'unavailable']);
 
 const asStatuses = (value: unknown): SourceCheckResults => {

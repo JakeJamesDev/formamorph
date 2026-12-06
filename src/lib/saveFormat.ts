@@ -32,6 +32,7 @@ const someKey = (...keys: string[]) => (shape: SaveShape) => keys.some((key) => 
 /** A release whose save shape broke nothing beyond the world records a save embeds. */
 const worldOnly = (format: number, release: string): SaveFormatEntry => ({ format, release, signals: [] });
 
+/* eslint-disable no-restricted-syntax -- release versions, save keys and the signals' developer names; none is shown */
 /** Every save format, oldest first. Format 1 is the shape v2.17.0 reads. Every world release has a save format. */
 export const SAVE_FORMATS: readonly SaveFormatEntry[] = [
   worldOnly(1, '2.17.0'),
@@ -73,6 +74,7 @@ export const SAVE_FORMAT = SAVE_FORMATS[SAVE_FORMATS.length - 1].format;
 const STAT_KEYS = ['globalStats', 'playerStats'];
 const TRAIT_KEYS = ['globalTraits', 'playerTraits'];
 const EMBEDDED_KEYS = new Set(['discoveredEntities', 'dictionaries', 'entityStats', ...STAT_KEYS, ...TRAIT_KEYS]);
+/* eslint-enable no-restricted-syntax */
 
 /** The save's own keys, and the world records it embeds in every snapshot, as one raw world. */
 function readSave(save: Record<string, unknown>): { shape: SaveShape; world: Record<string, unknown> } {

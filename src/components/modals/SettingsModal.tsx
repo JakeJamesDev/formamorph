@@ -46,7 +46,7 @@ import { PresetOverviewPanel } from './PresetOverviewPanel';
 import { useEndpointModelSuggestions } from './useEndpointModelSuggestions';
 import { usePromptCatalogSuggestions } from './usePromptCatalogSuggestions';
 import { mergeModelSuggestions } from '@/lib/promptCatalogSuggestions';
-import { visibleGroups, SURFACE_LABELS, HUB_LABEL, HUB_ROUTE, OVERVIEW_LABEL, OVERVIEW_ROUTE, PROMPT_DESCRIPTIONS, PROMPT_LABELS, PROMPT_TAB_REQUESTS, isPromptTab, type PromptSurface, type PromptTab } from '@/lib/promptGroups';
+import { visibleGroups, SURFACE_LABELS, hubLabel, HUB_ROUTE, overviewLabel, OVERVIEW_ROUTE, PROMPT_DESCRIPTIONS, PROMPT_LABELS, PROMPT_TAB_REQUESTS, isPromptTab, type PromptSurface, type PromptTab } from '@/lib/promptGroups';
 import type { MessageField, PromptJumpTarget } from '@/lib/promptJump';
 import { revealEditorChip, cancelEditorReveals } from '@/lib/editorFieldFocus';
 import type { AnatomyViewMode } from '@/components/game/RequestAnatomyView';
@@ -1638,13 +1638,13 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                       the reader needs to see which prompt they're in. */}
                   <SelectTrigger>
                     <span className="truncate leading-normal">
-                      {showingOverview ? OVERVIEW_LABEL : <>{selectedPrompt.label} &middot; {promptView ? SURFACE_LABELS[promptView] : HUB_LABEL}</>}
+                      {showingOverview ? overviewLabel() : <>{selectedPrompt.label} &middot; {promptView ? SURFACE_LABELS[promptView] : hubLabel()}</>}
                     </span>
                   </SelectTrigger>
                   <SelectContent>
                     {presetOverview && (
                       <>
-                        <SelectItem value={overviewOption}>{OVERVIEW_LABEL}</SelectItem>
+                        <SelectItem value={overviewOption}>{overviewLabel()}</SelectItem>
                         <SelectSeparator />
                       </>
                     )}
@@ -1661,7 +1661,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                       <SelectLabel>{selectedPrompt.label}</SelectLabel>
                       {/* The hub is a destination on mobile as well, since there is no prompt row to
                           re-tap here — the dropdown carries both levels at once. */}
-                      <SelectItem value={`surface:${HUB_ROUTE}`}>{HUB_LABEL}</SelectItem>
+                      <SelectItem value={`surface:${HUB_ROUTE}`}>{hubLabel()}</SelectItem>
                       {activeSurfaces.map((s) => (
                         <SelectItem key={s} value={`surface:${s}`}>{SURFACE_LABELS[s]}</SelectItem>
                       ))}

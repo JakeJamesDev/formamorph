@@ -25,6 +25,7 @@ export function useAnchorCovered(anchor: HTMLElement | null, watching: boolean):
     observer.observe(document.body, {
       subtree: true,
       attributes: true,
+      // eslint-disable-next-line i18next/no-literal-string -- attribute names
       attributeFilter: ['aria-hidden', 'inert'],
     });
     return () => observer.disconnect();

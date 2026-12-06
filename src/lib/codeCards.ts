@@ -14,7 +14,7 @@ import type {
   CodeDictionaryRecord, CodeEntityRecord, CodeItemScope, CodeLocationRecord, CodeOwnersRecord, CodeOwnerRecord, CodePlaceholderOwner,
   CodePlaceholderRecord, CodeStatRecord, CodeTraitRecord, CodeWorldLookup,
 } from '@/lib/codeWorldLookup';
-import { placeholderKindNoun, placeholderWeight } from '@/lib/placeholders';
+import { placeholderKindLabel, placeholderKindNoun, placeholderWeight } from '@/lib/placeholders';
 import { regenPer, regenUnitOf } from '@/lib/regenUnits';
 import { statMin, statStartValue } from '@/lib/statDescriptorGeometry';
 import { isUnknownEntry, memberEntries, placeholderAt, type SurfaceAnalysisOptions } from '@/lib/statCodeAnalysis';
@@ -321,7 +321,7 @@ function placeholderDetails(record: CodePlaceholderRecord | CodeOwnersRecord): P
     rows: [
       ...(owners.length ? [ownersRow(owners)] : []),
       ...(parent ? [{ label: i18n.t(($) => $.game.codeCards.rows.parentPlaceholder), value: parent }] : []),
-      { label: i18n.t(($) => $.game.codeCards.rows.kind), value: placeholderKindNoun(placeholder) },
+      { label: i18n.t(($) => $.game.codeCards.rows.kind), value: placeholderKindLabel(placeholderKindNoun(placeholder)) },
       ...(pins.length ? [{ label: i18n.t(($) => $.game.codeCards.rows.pinnedBy), value: pins.join('\n') }] : []),
     ],
     item: { kind: 'placeholder', placeholderId: placeholder.id },

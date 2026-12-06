@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n/instance';
 import { SUPPORTER_TIERS } from '@/lib/supporterFlair';
 import { MAX_SUPPORTER_DAYS, parseSupporterDays } from '@/lib/supporterEndDate';
 import { parseSupporterSchedule } from '@/lib/supporterSchedule';
@@ -80,7 +81,7 @@ export function planSchedule(text: DaysText, goPublic: boolean, now = Date.now()
 }
 
 /** The range hint for a days field. */
-export const SCHEDULE_DAYS_RANGE = `Enter a whole number from 1 to ${MAX_SUPPORTER_DAYS}`;
+export const scheduleDaysRange = (): string => i18n.t(($) => $.shared.supporterScheduleEdit.daysRange, { max: MAX_SUPPORTER_DAYS });
 
 const pad = (value: number): string => String(value).padStart(2, '0');
 
@@ -90,6 +91,7 @@ export function toInputValue(iso: string | null | undefined): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
 
+  // eslint-disable-next-line i18next/no-literal-string -- datetime-local input syntax
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 

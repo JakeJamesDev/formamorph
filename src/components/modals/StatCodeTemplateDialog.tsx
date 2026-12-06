@@ -51,7 +51,7 @@ import {
   type TemplateKind,
   type TemplateSlot,
 } from '@/lib/statCodeTemplates';
-import { REPLACE_CODE_DESCRIPTION, REPLACE_CODE_TITLE } from '@/lib/statCodeTiming';
+import { replaceCodeDescription, replaceCodeTitle } from '@/lib/statCodeTiming';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { SCRIPT_SURFACES, scriptSurface } from '@/lib/statCodeSurface';
 import { isItemTiming } from '@/lib/scripts';
@@ -59,7 +59,7 @@ import type { VariableTreeOwner } from '@/lib/statCodeVariableTree';
 import { keyedEntity, type CodeEntityNames, type CodeTraitPlace } from '@/lib/statCodeAnalysis';
 import type { SandboxPlace } from '@/lib/statCodeExecutor';
 import { BreadcrumbPicker, type BreadcrumbPickerRow } from '@/components/ui/breadcrumb-picker';
-import { WORLD_BREADCRUMB } from '@/lib/traitGates';
+import { worldBreadcrumb } from '@/lib/traitGates';
 import {
   buildTemplatePack,
   deleteUserTemplate,
@@ -248,7 +248,7 @@ function slotOptions(slot: TemplateSlot, slots: readonly TemplateSlot[], values:
       if (tied !== undefined) return tied ? entityStatRows(tied, []) : [];
       if (slot.owner === PERSONA_SLOT_OWNER) return personaStatRows(names.entities);
       // An owned box lists both lists under a crumb each; the answer carries the list, so equal names stay two rows.
-      const crumb = names.ownerStat ? { breadcrumb: WORLD_BREADCRUMB } : {};
+      const crumb = names.ownerStat ? { breadcrumb: worldBreadcrumb() } : {};
       const world = names.stat.map((stat) => ({ key: stat.id, value: stat.name, name: stat.name, ...crumb }));
       const owner = (names.ownerStat ?? []).map((stat) => ({
         key: `owner:${stat.id}`, value: ownerAnswer(stat.name), name: stat.name, breadcrumb: ownerCrumb(),
@@ -269,7 +269,7 @@ function slotOptions(slot: TemplateSlot, slots: readonly TemplateSlot[], values:
         key: `owner:${trait.id}`, value: ownerAnswer(trait.name), name: trait.name, breadcrumb: [...ownerCrumb(), ...trait.path],
       }));
       const world = names.trait.map((trait) => ({
-        key: trait.id, value: trait.name, name: trait.name, breadcrumb: trait.path.length > 0 ? trait.path : WORLD_BREADCRUMB,
+        key: trait.id, value: trait.name, name: trait.name, breadcrumb: trait.path.length > 0 ? trait.path : worldBreadcrumb(),
       }));
       return [...owner, ...world];
     }
@@ -817,8 +817,8 @@ export function StatCodeTemplateDialog({
         <ConfirmDialog
           open={confirmReplace}
           onOpenChange={setConfirmReplace}
-          title={REPLACE_CODE_TITLE}
-          description={REPLACE_CODE_DESCRIPTION}
+          title={replaceCodeTitle()}
+          description={replaceCodeDescription()}
           onConfirm={doInsert}
         />
       </DialogContent>

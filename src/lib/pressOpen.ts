@@ -6,9 +6,11 @@ export function isMenuPress(event: ReactPointerEvent) {
 }
 
 // What a release over a popup can pick: list rows, menu rows, plain buttons and links.
+/* eslint-disable no-restricted-syntax -- CSS selectors, not text */
 const PICK_TARGET = '[cmdk-item], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], button, a[href]';
 const POPUP = '[data-radix-popper-content-wrapper]';
 const DISABLED = ':disabled, [aria-disabled="true"], [data-disabled="true"]';
+/* eslint-enable no-restricted-syntax */
 
 /**
  * After a menu opens on press, picks the row the same press is released over. The browser sends the

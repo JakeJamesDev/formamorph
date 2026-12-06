@@ -12,6 +12,7 @@ interface Splice {
 type Lookup = { by: 'name'; literal: string } | { by: 'id' };
 
 /** Statement lists a deleted declaration can leave without breaking the syntax around it. */
+// eslint-disable-next-line no-restricted-syntax -- syntax node names
 const STATEMENT_LISTS = new Set(['Script', 'Block', 'SwitchBody']);
 
 /** A syntax node's children, in order. */
@@ -107,9 +108,11 @@ export function migrateStatLookups(code: string): string {
       if (ref.name !== 'CallExpression') return true;
       const lookup = matchLookup(ref.node, code);
       if (!lookup) return true;
+      /* eslint-disable i18next/no-literal-string -- script code this migration writes */
       splices.push(lookup.by === 'name'
         ? { from: ref.from, to: ref.to, insert: `stats[${lookup.literal}]` }
         : dropSelfDeclarator(ref.node, code) ?? { from: ref.from, to: ref.to, insert: 'self' });
+      /* eslint-enable i18next/no-literal-string */
       return false;
     },
   });

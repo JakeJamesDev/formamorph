@@ -6,9 +6,11 @@ import { ownerChoices } from './ownerChoices';
 import { canOwnSelfOpenings, type EditorOpeningGroup, type EditorOpeningRow, type OpeningsEditorView } from './openings';
 import type { Entity, EntityGroup, GameLocation } from '@/types';
 
+/* eslint-disable no-restricted-syntax, i18next/no-literal-string -- owner keys, not text */
 export const WORLD_OWNER_KEY = 'world';
 export const locationOwnerKey = (id: string): string => `location:${id}`;
 export const entityOwnerKey = (id: string): string => `entity:${id}`;
+/* eslint-enable no-restricted-syntax, i18next/no-literal-string */
 
 export type OwnerKind = 'world' | 'location' | 'entity';
 

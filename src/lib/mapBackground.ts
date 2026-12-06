@@ -1,5 +1,6 @@
 // The Map Background's shape and geometry: which images it holds, where its frame sits, and how a gesture moves it.
 
+import { i18n } from '@/i18n/instance';
 import type { GalleryImage, GalleryLink, GameLocation, MapBackground, MapFrame, WorldOverview } from '@/types';
 import { canvasRects } from './locationCanvas';
 import { entityImages, galleryLinks } from './entityImages';
@@ -100,13 +101,13 @@ export function resizeFrame(frame: MapFrame, corner: MapCorner, dx: number, dy: 
 /** The History Step label for a gallery write that turns `before` into `after`. */
 export function mapGalleryStepLabel(before: GalleryImage[], after: GalleryImage[]): string {
   const kept = after.filter((img) => !!img.data);
-  if (!before.length) return 'Set Map Background';
+  if (!before.length) return i18n.t(($) => $.game.mapBackground.setStep);
   const changed = (list: GalleryImage[], other: GalleryImage[]) => list.findIndex((img, i) => img.data !== other[i]?.data);
-  if (kept.length < before.length) return `Remove Image ${changed(before, kept) + 1}: Map Background`;
-  if (kept.length > before.length) return `Add Image ${kept.length}: Map Background`;
+  if (kept.length < before.length) return i18n.t(($) => $.game.mapBackground.removeImageStep, { index: changed(before, kept) + 1 });
+  if (kept.length > before.length) return i18n.t(($) => $.game.mapBackground.addImageStep, { index: kept.length });
   const at = changed(kept, before);
   const sameSet = kept.map((img) => img.data).sort().join('\n') === before.map((img) => img.data).sort().join('\n');
-  if (at !== -1 && sameSet) return 'Reorder Images: Map Background';
-  if (at !== -1) return `Replace Image ${at + 1}: Map Background`;
-  return 'Edit Map Background';
+  if (at !== -1 && sameSet) return i18n.t(($) => $.game.mapBackground.reorderStep);
+  if (at !== -1) return i18n.t(($) => $.game.mapBackground.replaceImageStep, { index: at + 1 });
+  return i18n.t(($) => $.game.mapBackground.editStep);
 }

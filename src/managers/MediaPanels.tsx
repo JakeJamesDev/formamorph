@@ -25,8 +25,8 @@ import { MediaActionRow } from './MediaActionRow';
 import { actsInItemPanel, useMediaItemActions } from './useMediaItemActions';
 import { AvatarNameField, useAvatarDelete, useAvatarStore } from './AvatarStore';
 import { MediaSoundSlot } from './MediaSoundSlot';
-import { MUSIC_SUBJECT } from '@/lib/mediaSounds';
-import { BODY_SUBJECT, COVER_SUBJECT } from '@/lib/mediaImages';
+import { musicSubject } from '@/lib/mediaSounds';
+import { bodySubject, coverSubject } from '@/lib/mediaImages';
 import { LinkedImageUpload } from './MediaPicker';
 import { labelPlaceholders } from '@/lib/placementLetters';
 
@@ -160,7 +160,7 @@ export function MediaItemPanel({ item, placeholders, onGoTo }: {
     <LinkedImageUpload
       id={`media-${item.id}`}
       value={item.mediaId ? { mediaId: item.mediaId } : item.value || null}
-      subject={isCover ? COVER_SUBJECT : labelPlaceholders(item.parent.name || BODY_SUBJECT, placeholders)}
+      subject={isCover ? coverSubject() : labelPlaceholders(item.parent.name || bodySubject(), placeholders)}
       cap={mediaParentSpec(item.parent.kind).cap}
       onChange={(link, data) => void trackWork(writeImageLink(item, link, data))}
     />
@@ -170,7 +170,7 @@ export function MediaItemPanel({ item, placeholders, onGoTo }: {
     <MediaSoundSlot
       id={`media-${item.id}`}
       value={item.mediaId ? { mediaId: item.mediaId } : item.value}
-      subject={item.parent.kind === 'world' ? MUSIC_SUBJECT : labelPlaceholders(item.parent.name, placeholders)}
+      subject={item.parent.kind === 'world' ? musicSubject() : labelPlaceholders(item.parent.name, placeholders)}
       onChange={(next) => void writeSound(item, next ?? null)}
     />
   );

@@ -16,6 +16,7 @@ import {
 import { dictionaryPublishPayload, entityPublishPayload, type PublishPayload } from '@/lib/publishPayload';
 import { withCarriedVrm } from '@/lib/entityVrmCarry';
 import { readWorldPromptPins } from '@/lib/worldPromptPreset';
+import { i18n } from '@/i18n/instance';
 import type { Dictionary, Entity } from '@/types';
 
 /** One source this publish could not create a listing for. */
@@ -187,14 +188,14 @@ export function usePublishLinks({ open, kind, contentData, localId, overwriteTar
           : await entityPublishPayload(await withCarriedVrm(data as Entity), details);
         const created = await publishOne({ ...payload, visibility: row.visibility });
         const listingId = created?._id || created?.id;
-        if (!listingId) throw new Error('The server did not answer with a listing.');
+        if (!listingId) throw new Error(i18n.t(($) => $.game.usePublishLinks.noListingAnswer));
         resolved.current[row.libraryId] = String(listingId);
         await linkLibraryItemToListing(row.kind, row.libraryId, String(listingId), {
           id: author?.id ? String(author.id) : undefined,
           name: author?.username,
         });
       } catch (error) {
-        failures.push({ name: row.name, message: (error as Error).message || 'Failed to publish.' });
+        failures.push({ name: row.name, message: (error as Error).message || i18n.t(($) => $.game.usePublishLinks.failedToPublish) });
       }
     }
 

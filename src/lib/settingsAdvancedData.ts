@@ -70,9 +70,11 @@ export interface SettingsAdvancedInput {
 
 /** Every hidden field's shipped default. Guarded against the live context defaults in this module's test. */
 export const HIDDEN_SETTING_DEFAULTS = {
+  // eslint-disable-next-line no-restricted-syntax -- a setting value id
   paragraphLimit: 'auto',
   markdownOutput: true,
   stripLinksAndImages: true,
+  // eslint-disable-next-line no-restricted-syntax -- a setting value id
   reasoningEffort: 'auto',
   limitActiveCharacters: true,
   activeCharacterLimit: 5,

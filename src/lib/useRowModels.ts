@@ -152,7 +152,7 @@ export function useRowModels(owner: MorphOwner | undefined): RowModels | undefin
     const models = ownerRowModels({ name, model, vrmPick: pick }, { store, library, deviceDefault });
     return models ? { models, resolving: false } : { models: [], resolving: true };
     // The pick's kind and id name its Avatar; the object around them may be rebuilt every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the pick's kind and id stand for the pick
   }, [name, model, pickKind, pickId, picks, overview, store, library, deviceDefault]);
 }
 

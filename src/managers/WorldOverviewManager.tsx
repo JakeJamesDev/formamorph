@@ -6,9 +6,9 @@ import { Label } from "@/components/ui/label";
 import { TokenAutocomplete } from "@/components/TokenAutocomplete";
 import { useDanbooruTags } from "@/lib/useDanbooruTags";
 import { LinkedImageUpload, useSinglePlacement } from './MediaPicker';
-import { COVER_SUBJECT, storedCover } from '@/lib/mediaImages';
+import { coverSubject, storedCover } from '@/lib/mediaImages';
 import { MediaSoundSlot } from './MediaSoundSlot';
-import { MUSIC_SUBJECT, storedMusic } from '@/lib/mediaSounds';
+import { musicSubject, storedMusic } from '@/lib/mediaSounds';
 import { targetAttribute } from '@/lib/surface/surfaceTargets';
 import { IMAGE_CAPS } from '../lib/imageOptim';
 import { GenerateImageButton } from '../components/GenerateImageButton';
@@ -74,7 +74,7 @@ const StartPersonaField = () => {
 const WorldOverviewManager = () => {
   const { t } = useTranslation('editor');
   const { worldOverview, updateWorldOverview } = useGameData();
-  const placeCover = useSinglePlacement(COVER_SUBJECT);
+  const placeCover = useSinglePlacement(coverSubject());
   const { advanced } = useEditorMode();
   const tagOptions = useDanbooruTags();
 
@@ -126,7 +126,7 @@ const WorldOverviewManager = () => {
           <LinkedImageUpload
             id="thumbnail"
             value={worldOverview.thumbnail}
-            subject={COVER_SUBJECT}
+            subject={coverSubject()}
             onChange={(link) => updateWorldOverview({ thumbnail: storedCover(link) })}
             cap={IMAGE_CAPS.thumbnail}
             objectFit="cover"
@@ -147,7 +147,7 @@ const WorldOverviewManager = () => {
         <MediaSoundSlot
           id="world-bgm"
           value={worldOverview.bgm}
-          subject={MUSIC_SUBJECT}
+          subject={musicSubject()}
           onChange={(next) => updateWorldOverview({ bgm: storedMusic(next) })}
         />
       </div>

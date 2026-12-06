@@ -5,6 +5,7 @@
  */
 
 /** The fields code may write on a stat. The executor's `SELF_WRITABLE_FIELDS` is the source; a test holds them equal. */
+// eslint-disable-next-line no-restricted-syntax -- stat field names, code
 export const SCANNED_STAT_FIELDS: readonly string[] = ['value', 'min', 'max', 'regen', 'hidden'];
 
 /** The sandbox global a write or lookup starts at. Every root but `self` and `stats` reaches its stats through `.stats`. */
@@ -31,8 +32,10 @@ const blankCommentsAndStrings = (code: string): string =>
     return `${quote}${text.slice(1, -1).replace(keep, (_char, code?: string) => code || ' ')}${quote}`;
   });
 
+/* eslint-disable no-restricted-syntax -- script syntax patterns */
 const MEMBER = String.raw`(?:\s*\.\s*[A-Za-z_$][\w$]*|\s*\[\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`
   + String.raw`\x60(?:\\.|[^\x60\\])*\x60)\s*\])`;
+/* eslint-enable no-restricted-syntax */
 const ASSIGN = String.raw`(?:\*\*|>>>|<<|>>|&&|\|\||\?\?|[-+*/%&|^])?=(?!=)`;
 // A chain rooted at a sandbox global that is assigned to, or stepped before or after. A postfix step stays
 // on the chain's line, as JS reads it.
@@ -94,8 +97,10 @@ export interface ScannedLookup {
   stat: string;
 }
 
+/* eslint-disable no-restricted-syntax -- script syntax patterns */
 const LOOKUP_MEMBER = String.raw`(?:\s*\??\.\s*[A-Za-z_$][\w$]*|\s*(?:\?\.\s*)?\[\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`
   + String.raw`\x60(?:\\.|[^\x60\\])*\x60)\s*\])`;
+/* eslint-enable no-restricted-syntax */
 // A chain rooted at a global that holds stats, read or written, optional steps included. A trailing `(` marks a call.
 const LOOKUP = new RegExp(String.raw`(?<![\w$.])(stats|owner|persona|entities)((?:${LOOKUP_MEMBER})+)(\s*\()?`, 'g');
 

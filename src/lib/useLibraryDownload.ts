@@ -4,7 +4,8 @@ import { toastError } from "@/lib/linkToast";
 import { fetchCatalogContent } from "@/lib/fetchCatalogContent";
 import { randomUUID } from "@/lib/uuid";
 import { getDownloadState, type DownloadState } from "@/lib/downloadState";
-import { KIND_LABELS, type CatalogKind } from "@/lib/catalogKinds";
+import { type CatalogKind } from "@/lib/catalogKinds";
+import { i18n } from "@/i18n/instance";
 import { type WorldRecord } from "@/components/WorldDetails";
 import type { CommunityLink, LibraryDetails } from "@/types";
 import { splitLibraryContent } from './contentAuthor';
@@ -19,6 +20,42 @@ export interface LibraryRecord extends CommunityLink {
   name: string;
   /** Set when this app cannot read the copy: the format its content needs. */
   lockedFormat?: number;
+}
+
+/** The download sentences for one kind, each a whole sentence. */
+function kindLines(kind: CatalogKind) {
+  switch (kind) {
+    case 'world': return {
+      get defaultName() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.world.defaultName); },
+      get downloadedUnnamed() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.world.downloadedUnnamed); },
+      get failed() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.world.failed); },
+    };
+    case 'entity': return {
+      get defaultName() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.entity.defaultName); },
+      get downloadedUnnamed() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.entity.downloadedUnnamed); },
+      get failed() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.entity.failed); },
+    };
+    case 'dictionary': return {
+      get defaultName() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.dictionary.defaultName); },
+      get downloadedUnnamed() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.dictionary.downloadedUnnamed); },
+      get failed() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.dictionary.failed); },
+    };
+    case 'model': return {
+      get defaultName() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.model.defaultName); },
+      get downloadedUnnamed() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.model.downloadedUnnamed); },
+      get failed() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.model.failed); },
+    };
+    case 'mascot': return {
+      get defaultName() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.mascot.defaultName); },
+      get downloadedUnnamed() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.mascot.downloadedUnnamed); },
+      get failed() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.mascot.failed); },
+    };
+    case 'prompt': return {
+      get defaultName() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.prompt.defaultName); },
+      get downloadedUnnamed() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.prompt.downloadedUnnamed); },
+      get failed() { return i18n.t(($) => $.shared.useLibraryDownload.kinds.prompt.failed); },
+    };
+  }
 }
 
 /** The kinds whose listings carry the standard fields and pass the newer-content gate here. */
@@ -86,7 +123,7 @@ export function useLibraryDownload<T extends { id?: string }>(target: LibraryTar
   /** Fetch and store, replacing any copy of this listing. */
   const run = async (listing: WorldRecord) => {
     const listingId = listing._id || listing.id;
-    const noun = KIND_LABELS[target.kind].one;
+    const lines = kindLines(target.kind);
     // Indeterminate until the size is known, so the card swaps to a bar immediately.
     setDownloadProgress((p) => ({ ...p, [listingId]: -1 }));
     try {
@@ -120,13 +157,15 @@ export function useLibraryDownload<T extends { id?: string }>(target: LibraryTar
         sourceAuthorId: listing.author?.id,
         sourceAuthorName: listing.author?.username,
         ...(shared.libraryDetails ? { libraryDetails: shared.libraryDetails } : {}),
-      }, listing.name || noun);
+      }, listing.name || lines.defaultName);
       target.refresh();
-      toast.success(`"${listing.name || noun}" downloaded`);
+      toast.success(listing.name
+        ? i18n.t(($) => $.shared.useLibraryDownload.downloaded, { name: listing.name })
+        : lines.downloadedUnnamed);
     } catch (error) {
       if (offerNewerContentUpdate(error)) return;
       console.error(`Error downloading ${target.kind}:`, error);
-      toastError(error, `Failed to download ${noun.toLowerCase()}`);
+      toastError(error, lines.failed);
     } finally {
       setDownloadProgress((p) => { const next = { ...p }; delete next[listingId]; return next; });
     }
