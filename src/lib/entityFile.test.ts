@@ -586,6 +586,68 @@ describe('a character card’s owned traits', () => {
   });
 });
 
+describe('a character card’s trait mode, scripts and avatar pins', () => {
+  const smiteScripts = [{ id: 'ls', name: 'Strike', timing: 'before', code: 'return 1;', order: 2 }] as const;
+  const shaper: Entity = {
+    id: 'ash', name: 'Ash',
+    traits: [{
+      id: 't-wolf', name: 'Wolf', modifiers: [], mode: 'hidden',
+      scripts: [{ id: 'sc', name: 'Howl', timing: 'after', code: 'return 2;', order: 1 }, { id: 'sd', timing: 'start', code: '' }],
+      morphPins: [{ name: 'Ears', value: 0.8 }],
+      colorPins: [{ channel: 'eye', color: '#ffaa00' }, { channel: 'hair', color: '#222222' }],
+    }],
+    traitLinks: [{
+      id: 'l', originalId: 'w-smite', kind: 'trait', originalName: 'Smite', groupId: null,
+      overrides: { 'w-smite': { scripts: { value: [...smiteScripts], blueprint: [] } } },
+    }],
+  };
+  const origin = { traits: [{ id: 'w-smite', name: 'Smite', modifiers: [] }], traitGroups: [], entities: [shaper] };
+  const card = (traits: unknown[], traitLinks: unknown[] = []) => parseEntityCardData({ formamorphKind: 'entity', name: 'X', traits, traitLinks });
+
+  it('keeps each field through an export and an import', () => {
+    const parsed = parseEntityCardData(JSON.parse(JSON.stringify(buildEntityCardData(shaper, undefined, {}, undefined, origin))));
+    expect(parsed.traits).toEqual(shaper.traits);
+    expect(parsed.traitLinks![0].overrides).toEqual(shaper.traitLinks![0].overrides);
+  });
+
+  it('drops a field or an element with a wrong shape and imports the rest of the trait', () => {
+    const parsed = card([
+      {
+        id: 'a', name: 'A', modifiers: [], mode: 'sometimes',
+        scripts: [{ id: 's', timing: 'after', code: 'x;' }, { id: 's2', timing: 'gained', code: 'x;' }, { id: '', timing: 'after', code: 'x;' }, { id: 's3', timing: 'after' }, { id: 's4', timing: 'start', code: 'y;', name: 3, order: 'first' }],
+        morphPins: [{ name: 'Ears', value: 1 }, { name: '', value: 1 }, { name: 'Tail', value: Infinity }, { name: 'Horn' }],
+        colorPins: [{ channel: 'skin', color: '#00ff00' }, { channel: 'skin', color: '#0000ff' }, { channel: 'fur', color: '#000000' }, { channel: 'eye', color: 'red' }],
+        aiDescription: 'kept',
+      },
+      { id: 'b', name: 'B', modifiers: [], mode: 'alwaysOn', scripts: 'none', morphPins: [{ name: 7, value: 1 }], colorPins: {} },
+    ], [{
+      id: 'l', originalId: 'o', kind: 'trait', originalName: 'O', groupId: null,
+      overrides: { o: { scripts: { value: [{ id: 'z', timing: 'output', code: 'z;' }, 'junk'], blueprint: [] } }, p: { scripts: { value: [], blueprint: 'junk' } } },
+    }]);
+    expect(parsed.traits).toEqual([
+      {
+        id: 'a', name: 'A', modifiers: [], aiDescription: 'kept',
+        scripts: [{ id: 's', timing: 'after', code: 'x;' }, { id: 's4', timing: 'start', code: 'y;' }],
+        morphPins: [{ name: 'Ears', value: 1 }],
+        colorPins: [{ channel: 'skin', color: '#00ff00' }],
+      },
+      { id: 'b', name: 'B', modifiers: [], mode: 'alwaysOn' },
+    ]);
+    expect(parsed.traitLinks![0].overrides).toEqual({ o: { scripts: { value: [{ id: 'z', timing: 'output', code: 'z;' }], blueprint: [] } } });
+  });
+
+  it('rewrites old script text on a trait and on a link scripts override, as on a stat', () => {
+    const old = { id: 's', timing: 'after', code: 'diary("Tor", "Hm.");' };
+    const parsed = card([{ id: 'a', name: 'A', modifiers: [], scripts: [old] }], [{
+      id: 'l', originalId: 'o', kind: 'trait', originalName: 'O', groupId: null,
+      overrides: { o: { scripts: { value: [old], blueprint: [old] } } },
+    }]);
+    const current = 'entities.Tor.diary("Hm.");';
+    expect(parsed.traits![0].scripts![0].code).toBe(current);
+    expect(parsed.traitLinks![0].overrides!.o.scripts).toEqual({ value: [{ ...old, code: current }], blueprint: [{ ...old, code: current }] });
+  });
+});
+
 describe('Not Conditions on a character card', () => {
   it('carries the Not flag on owned traits and link overrides, and drops a flag that is not true', () => {
     const not = { kind: 'trait', id: 'w-paladin', name: 'Paladin', not: true } as const;

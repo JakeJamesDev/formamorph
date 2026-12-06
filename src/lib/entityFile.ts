@@ -1,9 +1,11 @@
 import { randomUUID } from "@/lib/uuid";
 import type {
   Base64Data, BlueprintOverride, VrmPick, WorldVrmStore, EmbeddedLayeredImage, Entity, GalleryImage, Opening, PortableLayered, Placeholder, PlaceholderPin, LibraryDetails, RequirementOwner, Stat, StatComparison, TraitRow, ItemStatFacet, StatGroup,
-  StatLink, Trait, TraitGroup,
+  StatLink, Trait, TraitGroup, TraitMode, Script, MorphPin, ColorPin,
   TraitLink, TraitLinkOverrides, TraitRequirement, TraitRequirementRow,
 } from '@/types';
+import { SCRIPT_TIMINGS } from './scripts';
+import { COLOR_CHANNELS } from './avatarLook';
 import { readLibraryDetails } from './contentAuthor';
 import { rowRegenUnit } from './regenUnits';
 import { remintOpeningIds } from './openings';
@@ -396,9 +398,41 @@ function cardOverride<V>(raw: unknown, read: (v: unknown) => V | undefined): Blu
 }
 
 const cardBoolean = (v: unknown) => (typeof v === 'boolean' ? v : undefined);
-const cardMode = (v: unknown) => (v === 'optional' || v === 'alwaysOn' || v === 'hidden' ? v : undefined);
+// A record, so a new mode fails the compile here until the card reads it.
+const TRAIT_MODES: Record<TraitMode, true> = { alwaysOn: true, hidden: true };
+const isTraitMode = (v: unknown): v is TraitMode => typeof v === 'string' && Object.hasOwn(TRAIT_MODES, v);
+const cardMode = (v: unknown) => (v === 'optional' || isTraitMode(v) ? v : undefined);
 const cardList = <T>(read: (raw: unknown[]) => T[]) => (v: unknown) => (Array.isArray(v) ? read(v) : undefined);
 const cardRequirements = cardList(cardRows);
+
+const isScriptTiming = (v: unknown): v is (typeof SCRIPT_TIMINGS)[number] => (SCRIPT_TIMINGS as readonly unknown[]).includes(v);
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+const cardScripts = (raw: unknown[]): Script[] => raw.flatMap((s): Script[] =>
+  (isRecord(s) && typeof s.id === 'string' && s.id && typeof s.code === 'string' && isScriptTiming(s.timing)
+    ? [{
+      id: s.id, timing: s.timing, code: s.code,
+      ...(typeof s.name === 'string' ? { name: s.name } : {}),
+      ...(typeof s.order === 'number' && Number.isFinite(s.order) ? { order: s.order } : {}),
+    }]
+    : []));
+
+const cardMorphPins = (raw: unknown[]): MorphPin[] => raw.flatMap((p): MorphPin[] =>
+  (isRecord(p) && typeof p.name === 'string' && p.name && typeof p.value === 'number' && Number.isFinite(p.value)
+    ? [{ name: p.name, value: p.value }] : []));
+
+/** The card's color pins; the first for each channel wins. */
+const cardColorPins = (raw: unknown[]): ColorPin[] => raw.reduce<ColorPin[]>((out, p) => {
+  if (!isRecord(p) || typeof p.color !== 'string' || !HEX_COLOR.test(p.color)) return out;
+  const channel = COLOR_CHANNELS.find((c) => c === p.channel);
+  return channel && !out.some((q) => q.channel === channel) ? [...out, { channel, color: p.color }] : out;
+}, []);
+
+/** A list field read by `read`; absent when it is not a list or nothing in it reads. */
+const listField = <K extends string, T>(key: K, raw: unknown, read: (raw: unknown[]) => T[]): Partial<Record<K, T[]>> => {
+  const list = Array.isArray(raw) ? read(raw) : [];
+  return list.length ? { [key]: list } as Partial<Record<K, T[]>> : {};
+};
 
 /** A link's overrides on one trait, each field read in its own shape; undefined when none reads. */
 function cardLinkOverrides(raw: unknown): TraitLinkOverrides | undefined {
@@ -409,6 +443,7 @@ function cardLinkOverrides(raw: unknown): TraitLinkOverrides | undefined {
   const placeholderPins = cardOverride(raw.placeholderPins, cardList(cardPins));
   const modifiers = cardOverride(raw.modifiers, cardList(cardTraitRows));
   const mode = cardOverride(raw.mode, cardMode);
+  const scripts = cardOverride(raw.scripts, cardList(cardScripts));
   const out: TraitLinkOverrides = {
     ...(isDefault ? { isDefault } : {}),
     ...(mode ? { mode } : {}),
@@ -416,6 +451,7 @@ function cardLinkOverrides(raw: unknown): TraitLinkOverrides | undefined {
     ...(placeholderPins ? { placeholderPins } : {}),
     ...(playerToggle ? { playerToggle } : {}),
     ...(modifiers ? { modifiers } : {}),
+    ...(scripts ? { scripts } : {}),
   };
   return Object.keys(out).length ? out : undefined;
 }
@@ -438,9 +474,9 @@ function cardLink(raw: unknown): TraitLink[] {
 /** The card's owned traits, groups and links. Stat effects are read as stored; a stat id the world lacks does nothing. */
 function cardOwnedTraits(raw: Record<string, unknown>): Pick<Entity, 'traits' | 'traitGroups' | 'traitLinks'> {
   const obj = migrateEntityTraitRows(raw);
-  const traits: Trait[] = (Array.isArray(obj.traits) ? obj.traits : []).filter(hasIdAndName).map((t) => {
-    const requires = Array.isArray(t.requires) ? cardRows(t.requires) : [];
-    const pins = cardPins(t.placeholderPins);
+  const scripted = migrateEntityScriptText({ traits: obj.traits, traitLinks: obj.traitLinks });
+  const traits: Trait[] = (Array.isArray(scripted.traits) ? scripted.traits : []).filter(hasIdAndName).map((t) => {
+    const mode = isTraitMode(t.mode) ? t.mode : undefined;
     return {
       id: t.id,
       name: t.name,
@@ -451,8 +487,12 @@ function cardOwnedTraits(raw: Record<string, unknown>): Pick<Entity, 'traits' | 
       ...(typeof t.order === 'number' ? { order: t.order } : {}),
       ...(t.isDefault === true ? { isDefault: true } : {}),
       ...(t.playerToggle === true ? { playerToggle: true } : {}),
-      ...(pins.length ? { placeholderPins: pins } : {}),
-      ...(requires.length ? { requires } : {}),
+      ...listField('placeholderPins', t.placeholderPins, cardPins),
+      ...listField('requires', t.requires, cardRows),
+      ...(mode ? { mode } : {}),
+      ...listField('scripts', t.scripts, cardScripts),
+      ...listField('morphPins', t.morphPins, cardMorphPins),
+      ...listField('colorPins', t.colorPins, cardColorPins),
     };
   });
   const traitGroups: TraitGroup[] = (Array.isArray(obj.traitGroups) ? obj.traitGroups : []).filter(hasIdAndName).map((g) => ({
@@ -466,7 +506,7 @@ function cardOwnedTraits(raw: Record<string, unknown>): Pick<Entity, 'traits' | 
     ...(typeof g.minPicks === 'number' ? { minPicks: g.minPicks } : {}),
     ...(typeof g.maxPicks === 'number' ? { maxPicks: g.maxPicks } : {}),
   }));
-  const traitLinks = (Array.isArray(obj.traitLinks) ? obj.traitLinks : []).flatMap(cardLink);
+  const traitLinks = (Array.isArray(scripted.traitLinks) ? scripted.traitLinks : []).flatMap(cardLink);
   return {
     ...(traits.length ? { traits } : {}),
     ...(traitGroups.length ? { traitGroups } : {}),
