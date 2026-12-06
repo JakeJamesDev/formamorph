@@ -732,5 +732,18 @@
     "editorSections": "Editor Sections",
     "testBench": "Test Bench",
     "inGame": "In Game"
+  },
+  "placeholderField": {
+    "pinnedBy": "Pinned by {{label}}",
+    "valueNumber": "Value {{number}}"
+  },
+  "placeholderPaletteBar": {
+    "placeholders": "Placeholders",
+    "collapsed_one": "Placeholders<count> ({{count, number}})</count>",
+    "collapsed_other": "Placeholders<count> ({{count, number}})</count>",
+    "rename": "Rename {{label}}",
+    "insertOrDrag": "Insert {{label}}, or drag it into a field",
+    "clickIntoField": "Click into a field that takes {{label}}",
+    "dragIntoField": "Drag {{label}} into a field, or click into one first"
   }
 }

@@ -22,11 +22,13 @@ export type ScrollAnchor = { seg: number; t: number } | { frac: number };
  * every `<mark>`: an author's own `==highlight==` renders as one too, and each of those would insert an
  * anchor Edit has no counterpart for, sliding every later pairing out by one.
  */
+/* eslint-disable no-restricted-syntax -- CSS selectors, not text */
 export const PROMPT_ANCHORS = {
   // A chip inside an open value has no mark of its own in the preview.
   edit: '[data-lexical-decorator]:not([data-lexical-decorator] *)',
   preview: `mark[${TINT_MARK_ATTR}]`,
 } as const;
+/* eslint-enable no-restricted-syntax */
 
 /** The elements a pane aligns on, in document order. */
 export function anchorElements(el: HTMLElement, selector: string): HTMLElement[] {

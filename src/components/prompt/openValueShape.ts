@@ -76,8 +76,10 @@ export function traceOutline(lineList: readonly Box[], { padX, padY, radius }: S
       const r = square ? 0 : Math.min(radius, Math.hypot(p[0] - a[0], p[1] - a[1]) / 2, Math.hypot(b[0] - p[0], b[1] - p[1]) / 2);
       const from: Point = [p[0] + Math.sign(a[0] - p[0]) * r, p[1] + Math.sign(a[1] - p[1]) * r];
       const to: Point = [p[0] + Math.sign(b[0] - p[0]) * r, p[1] + Math.sign(b[1] - p[1]) * r];
+      // eslint-disable-next-line i18next/no-literal-string -- SVG path data
       path += `${i ? 'L' : 'M'} ${at(from)} Q ${at(p)} ${at(to)} `;
     });
+    // eslint-disable-next-line i18next/no-literal-string -- SVG path data
     path += 'Z ';
   });
   return { path: path.trim(), bounds, firstLine };

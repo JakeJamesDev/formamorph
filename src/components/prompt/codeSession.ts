@@ -65,6 +65,7 @@ function build(view: EditorView): DecorationSet {
   return builder.finish();
 }
 
+/* eslint-disable i18next/no-literal-string, no-restricted-syntax -- CSS selectors and values of the editor's theme, not text */
 /** A code card's box: the hover card, and the pinned card and its uses list. The Design System reference draws the same one. */
 export const CARD_BOX = {
   border: '1px solid hsl(var(--border))',
@@ -188,6 +189,7 @@ const editorTheme = EditorView.theme({
   // Scrolls natively, as the completion list does.
   '[data-code-uses] ul': { maxHeight: '14rem', overflowY: 'auto' },
 });
+/* eslint-enable i18next/no-literal-string, no-restricted-syntax */
 
 /** Tooltips hang off `<body>` so nothing clips them, which puts them under the `pointer-events: none` a
  *  Radix dialog pins to the body — the completion list draws fine and swallows every click. `auto` on the
@@ -202,7 +204,8 @@ function getTooltipHost(): HTMLElement | undefined {
     // Wheel and touch for the same reason as the pointer: a dialog's scroll lock listens on the document
     // and preventDefaults any scroll whose target sits outside the dialog, which is every option in a
     // body-parented list. Stopping the event here means it never reaches that listener.
-    for (const type of ['pointerdown', 'wheel', 'touchmove']) {
+    const scrollEvents: readonly (keyof HTMLElementEventMap)[] = ['pointerdown', 'wheel', 'touchmove'];
+    for (const type of scrollEvents) {
       tooltipHost.addEventListener(type, (event) => event.stopPropagation());
     }
     document.body.appendChild(tooltipHost);

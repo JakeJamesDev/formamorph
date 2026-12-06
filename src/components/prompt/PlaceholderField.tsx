@@ -17,11 +17,14 @@ import { usePlaceholderStoreOptional } from '@/contexts/PlaceholderStoreContext'
 import type { Placeholder } from '@/types';
 import type { OwnerPreview } from '@/lib/ownedTraitsInPlay';
 import { PLACEHOLDER_TRIGGER, placeholderHint } from '@/lib/placeholderInsert';
+import { i18n } from '@/i18n/instance';
 import type { OpenValueView, StepDirection } from './openValueContext';
 
 /** The header's verbose name for a stop: its place among the values, or the source that pins it. */
 const stopLabel = (stop: PlaceholderStop): string =>
-  (isPinStop(stop) ? `Pinned by ${stop.row.label}` : `Value ${stop.index + 1}`);
+  (isPinStop(stop)
+    ? i18n.t(($) => $.editor.placeholderField.pinnedBy, { label: stop.row.label })
+    : i18n.t(($) => $.editor.placeholderField.valueNumber, { number: stop.index + 1 }));
 
 /** The stop `direction` steps to from `index`, wrapping. */
 const stepIndex = (index: number, direction: StepDirection, count: number): number =>
@@ -159,7 +162,7 @@ const PlaceholderField = ({ value, onChange, placeholders, ownerId, ownerName, o
       const { index, drawPinned } = openStopIndex(stops, open, stepsUnder ? rolls.chosenStop(stepsUnder) : undefined);
       const stop = stops[index];
       if (!stop) {
-        out[token] = { text: open.text, label: '', mark: 'No Values' };
+        out[token] = { text: open.text, label: '', mark: 'noValues' };
         continue;
       }
       const pin = isPinStop(stop);
@@ -167,7 +170,7 @@ const PlaceholderField = ({ value, onChange, placeholders, ownerId, ownerName, o
       out[token] = {
         text: stop.text,
         label: stopLabel(stop),
-        ...(drawPinned && { mark: 'Pinned' as const }),
+        ...(drawPinned && { mark: 'pinned' as const }),
         ...(writable && {
           write: isPinStop(stop)
             ? (text: string) => writePin(ph.id, stop, text)
@@ -179,7 +182,7 @@ const PlaceholderField = ({ value, onChange, placeholders, ownerId, ownerName, o
           pager: {
             index,
             count: stops.length,
-            unit: pin ? 'Pin' as const : 'Value' as const,
+            unit: pin ? 'pin' as const : 'value' as const,
             step: (direction: StepDirection) => rolls.choose(stepsUnder, stops[stepIndex(index, direction, stops.length)].key),
           },
         }),

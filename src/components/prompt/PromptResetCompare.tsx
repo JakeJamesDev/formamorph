@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { GitCompare, RotateCcw } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,7 @@ import { Tip } from '@/components/ui/tooltip';
 import type { ChipVocabulary } from '@/lib/chipVocabulary';
 import { cn } from '@/lib/utils';
 import { PromptCompareDialog } from './PromptCompareDialog';
-import { RESET_COMPARE_COPY } from './promptResetCompareCopy';
+import { resetCompareCopy } from './promptResetCompareCopy';
 
 /**
  * Reset then Compare for one editable prompt, right-aligned. Both disable while the text equals the
@@ -32,7 +33,8 @@ export function PromptResetCompare({ name, value, defaultValue, onReset, vocabul
   const edited = value !== defaultValue;
   const buttonClass = size === 'sm' ? 'h-7 gap-1 px-2' : 'gap-2';
   const iconClass = size === 'sm' ? 'h-3.5 w-3.5' : 'h-4 w-4';
-  const { reset, compare } = RESET_COMPARE_COPY;
+  useTranslation('game');
+  const { reset, compare } = resetCompareCopy();
   return (
     <div className={cn('flex items-center justify-end gap-2', className)}>
       <Tip tip={reset.hint}>

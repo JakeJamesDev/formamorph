@@ -1,17 +1,18 @@
+import { i18n } from '@/i18n/instance';
+
 /** The words of the Reset and Compare pair on an editable prompt, and of the dialogs they open. */
-export const RESET_COMPARE_COPY = {
+export const resetCompareCopy = () => ({
   reset: {
-    label: 'Reset',
-    hint: 'Returns this text to the default of this release',
+    get label() { return i18n.t(($) => $.game.promptEditor.resetCompare.resetLabel); },
+    get hint() { return i18n.t(($) => $.game.promptEditor.resetCompare.resetHint); },
     /** The button's accessible name, and the confirm's title. */
-    title: (name: string) => `Reset ${name}`,
-    confirm: (name: string) => `Reset the ${name} to its default text? This can't be undone.`,
+    title: (name: string) => i18n.t(($) => $.game.promptEditor.resetCompare.resetTitle, { name }),
+    confirm: (name: string) => i18n.t(($) => $.game.promptEditor.resetCompare.resetConfirm, { name }),
   },
   compare: {
-    label: 'Compare',
-    hint: 'Shows how this text differs from the default',
-    name: (name: string) => `Compare ${name}`,
-    title: (name: string) => `${name} vs. Default`,
-    legend: { lead: 'Text you', mid: 'to the default is tinted. Text you', tail: 'from it is struck through.' },
+    get label() { return i18n.t(($) => $.game.promptEditor.resetCompare.compareLabel); },
+    get hint() { return i18n.t(($) => $.game.promptEditor.resetCompare.compareHint); },
+    name: (name: string) => i18n.t(($) => $.game.promptEditor.resetCompare.compareName, { name }),
+    title: (name: string) => i18n.t(($) => $.game.promptEditor.resetCompare.compareTitle, { name }),
   },
-} as const;
+});

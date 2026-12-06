@@ -75,3 +75,19 @@ One line per fault: `<ticket> · <key> · <sentence> · <fault>`
 - 12 · `game:road.checklistRows.doneMark` · `, done` · a fragment appended to a row title for screen readers.
 - 12 · `game:library.groupNameField` · `Group name` · the same field reads `Group Name` in the create dialog.
 - 12 · `game:enterWorld.workspace.categoriesNav` · `World setup categories` · label not in title case.
+- 10 · `game:mainMenu.offlineDone_one` · `This world's 1 linked image are available offline.` · the verb does not agree.
+- 10 · `shared:import.lorebookIn` · `the lorebook in {{fileName}}` · a lowercase fragment.
+- 10 · `game:signIn.login`, `register` · `Login` · a noun on a button that logs in.
+- 10 · `game:backupRestore.saveBackup` · `Save backup` · a button label not in title case.
+- 10 · `game:notificationsTab.publishedOther` · `<user/> published a new {{kind}} <listing/>` · shows a raw kind id for a kind the client does not know.
+- 13 · `editor:traitAvailabilityRule.modeLines.optional` · `The player chooses this trait` · no closing period, unlike its siblings.
+- 13 · `editor:requirementClause.needsOwner.time`, `weather`, `opening` and the matching `gone.*` · `This time of day needs an owner.` · reads oddly (likely unreachable).
+- 13 · `editor:issuesInstrument.rulesChecked_one` · `{{count, number}} rules checked` · plural noun for one.
+- 13 · `editor:aiContextInstrument.turnFromHere`, `openingInstrument.turnOneAsTokens`, `turnOneNoPersonaTokens` · `≈ ~` · doubled before the number.
+- 13 · `editor:triggersInstrument.semanticNote.*` · `via …`, `empty` · lowercase fragments.
+- 13 · `editor:editorFindBar.skippedFieldChip`, `skippedFieldBlueprintChip` · `Skipped: {{field}} can’t hold a chip` · no closing period.
+- 13 · `editor:editorFindBar.skippedRefused` · code lowercases the field label, which does not carry across languages.
+- 13 · `editor:hostGateField.entityEnabledInfo` · straight apostrophe in "it's"; the first line has no period.
+- 13 · `editor:requirementClause` · code upper-cases a subject's first letter, which is English-only casing.
+- 13 · `editor:worldEditor.thisWorld` · `This world` · a fallback noun that another module places in its own sentences.
+- 13 · `editor:pinConflictNote.theTrait`, `theLocation`, `selfName` · noun phrases placed in `alsoPinnedBy`; they block article and gender agreement.

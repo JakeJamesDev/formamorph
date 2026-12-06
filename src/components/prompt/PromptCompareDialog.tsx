@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { PromptDiffModeToggle, PromptDiffView, type PromptDiffMode } from '@/components/game/PromptDiff';
 import { TokenChip } from '@/components/prompt/TokenChip';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import type { SurfaceIdName } from '@/components/ui/surface';
 import type { ChipVocabulary } from '@/lib/chipVocabulary';
 import { cn } from '@/lib/utils';
-import { RESET_COMPARE_COPY } from './promptResetCompareCopy';
+import { resetCompareCopy } from './promptResetCompareCopy';
 
 /** `text` with each chip the vocabulary knows drawn as its pill. */
 function withChips(text: string, vocab: ChipVocabulary): ReactNode {
@@ -32,21 +33,24 @@ export function PromptCompareDialog({ open, onOpenChange, name, defaultText, tex
   // Reset to Changes at each open: the view is a reading preference for one sitting.
   const [mode, setMode] = useState<PromptDiffMode>('changes');
   useEffect(() => { if (open) setMode('changes'); }, [open]);
-  const { legend } = RESET_COMPARE_COPY.compare;
+  const { t } = useTranslation(['game', 'shared']);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent surface={surface} className="flex h-[85dvh] flex-col sm:max-w-[700px]">
         <DialogHeader className="shrink-0 space-y-3">
           <div className={cn(dialogTitleRow, 'justify-between gap-3')}>
-            <DialogTitle>{RESET_COMPARE_COPY.compare.title(name)}</DialogTitle>
+            <DialogTitle>{resetCompareCopy().compare.title(name)}</DialogTitle>
             <PromptDiffModeToggle mode={mode} onModeChange={setMode} />
           </div>
           <DialogDescription>
-            {legend.lead}{' '}
-            <span className="rounded-[2px] bg-emerald-500/25 px-0.5 text-foreground">added</span>{' '}
-            {legend.mid}{' '}
-            <span className="rounded-[2px] bg-red-500/10 px-0.5 text-red-600 line-through decoration-red-500/70 dark:text-red-400">removed</span>{' '}
-            {legend.tail}
+            <Trans
+              t={t}
+              i18nKey={($) => $.game.promptEditor.resetCompare.legend}
+              components={{
+                added: <span className="rounded-[2px] bg-emerald-500/25 px-0.5 text-foreground" />,
+                removed: <span className="rounded-[2px] bg-red-500/10 px-0.5 text-red-600 line-through decoration-red-500/70 dark:text-red-400" />,
+              }}
+            />
           </DialogDescription>
         </DialogHeader>
         <ScrollArea className="min-h-0 flex-1 rounded-md bg-muted">
@@ -55,7 +59,7 @@ export function PromptCompareDialog({ open, onOpenChange, name, defaultText, tex
           </div>
         </ScrollArea>
         <div className="flex shrink-0 justify-end">
-          <Button onClick={() => onOpenChange(false)}>Close</Button>
+          <Button onClick={() => onOpenChange(false)}>{t(($) => $.shared.buttons.close)}</Button>
         </div>
       </DialogContent>
     </Dialog>

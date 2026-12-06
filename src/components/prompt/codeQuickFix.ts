@@ -8,6 +8,7 @@ import { RangeSetBuilder, StateEffect, StateField, type EditorState, type Extens
 import { EditorView, GutterMarker, gutter, keymap, showTooltip, type Tooltip, type TooltipView } from '@codemirror/view';
 import { forEachDiagnostic, type Action } from '@codemirror/lint';
 import { MENU_ROW } from '@/components/menuRow';
+import { i18n } from '@/i18n/instance';
 
 /** One fix on offer, with where its diagnostic is now. */
 interface FixOffer {
@@ -51,7 +52,7 @@ function fixMenuView(view: EditorView, menu: FixMenu): TooltipView {
   dom.className = 'flex min-w-[10rem] flex-col p-1';
   dom.dataset.codeFixes = '';
   dom.setAttribute('role', 'menu');
-  dom.setAttribute('aria-label', 'Quick Fixes');
+  dom.setAttribute('aria-label', i18n.t(($) => $.game.promptEditor.codeCard.quickFixes));
   const buttons = menu.offers.map(({ action, from, to }) => {
     const button = document.createElement('button');
     button.type = 'button';
@@ -122,10 +123,12 @@ const quickFixKeys = keymap.of([{
 function lightbulbIcon(): SVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
+  /* eslint-disable i18next/no-literal-string -- SVG attribute values, not text */
   for (const [name, value] of Object.entries({
     viewBox: '0 0 24 24', width: '12', height: '12', fill: 'none', stroke: 'currentColor',
     'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true',
   })) svg.setAttribute(name, value);
+  /* eslint-enable i18next/no-literal-string */
   for (const d of [
     'M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5',
     'M9 18h6', 'M10 22h4',
@@ -141,7 +144,7 @@ class LightbulbMarker extends GutterMarker {
   toDOM() {
     const mark = document.createElement('span');
     mark.className = 'cm-fixLightbulb';
-    mark.title = 'Show fixes';
+    mark.title = i18n.t(($) => $.game.promptEditor.codeCard.showFixes);
     mark.append(lightbulbIcon());
     return mark;
   }

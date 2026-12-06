@@ -8,7 +8,7 @@ import type { MorphFullscreen } from '@/lib/useMorphFullscreen';
  */
 /* eslint-disable no-restricted-syntax -- CSS selectors, not text */
 const RETURN_TARGETS = [
-  'button[aria-label="Edit full screen"], button[aria-label="View full screen"]',
+  'button[data-edit-fullscreen], button[aria-label="View full screen"]',
   '[aria-current="true"]',
   'button[data-preset-actions]',
 ];

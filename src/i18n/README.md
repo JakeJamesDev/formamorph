@@ -48,7 +48,7 @@ Each area of the Catalog Move writes into one namespace:
 | The other views, `src/components/library/`, `road/`, `whatsNew/`, `presetHeader/` | 12 | `game` |
 | `src/views/WorldEditor.tsx`, `src/components/editor/` | 13 | `editor` |
 | `src/managers/` | 14, 15 | `editor` |
-| `src/components/prompt/`, `src/lib/chipValues/` | 16 | `editor` |
+| `src/components/prompt/`, `src/lib/chipValues/` | 16 | `game`; `editor` for `PlaceholderField` and `PlaceholderPaletteBar` |
 | Formaquestion, the authoring tours, `src/lib/docs/` | 17 | `help` |
 | `src/lib/testBench/` | 18 | `editor` |
 | `src/lib/` | 19, 20, 21 | `game` |
@@ -59,6 +59,7 @@ Each area of the Catalog Move writes into one namespace:
 - 🚪 Only code behind a group's gate reads `play`, `editor`, `settings` or `help`.
 - 🧭 A file in a group's area that shows outside every gate that waits for its group, or a plain module, writes into `game` instead. So does text that several groups show.
 - 🔎 Known case: the main menu shows `PromptDiff` and `MarkdownRenderer` from `src/components/game/`, so their text goes into `game`. Before a file takes a group's namespace, check every place that renders it.
+- 🔎 Known case: the prompt editor (`PromptField`, the chips, Chip Options, the code area) also renders in Settings, Formaquestion, the game view and the main menu's feedback dialogs, so its text goes into `game.promptEditor`. Only the two files that every path reaches through the World Editor or the Library's editor dialogs write `editor`.
 - 🧭 **The namespace follows where a file renders, not which ticket owns it.** Ticket 06 owns the Settings files, but the main menu, the game view, the World Editor and the dialog host also show some of them, so those write `game`. A copy module that several of them read splits per key: a key a `game` file reads goes to `game` (`game.settingsCopy.*`).
 - 🌐 A file that the account site imports writes into `shared`, whatever its area, because the site loads no `game`. Known cases: `EmailMarkerNotice`, `PatreonSection`, `RoleBadge`, `SupporterBadge`, `SupportersWall`, `UserAvatar`, `WorldDetails`, `DeleteAccountDialog`, `ProfileAvatarEditor`, `AvatarCropDialog`, `MyFeedbackSection`, `MyFeedbackTab`, `SimilarQuestions`, `feedbackTabs`, and the community browser with the feedback threads, whose site pages import them. Follow every import, not only the site's own: the site reaches `SimilarQuestions` through its feedback route.
 
@@ -753,6 +754,8 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 
 - 🆔 **An id array passes by its type too.** When the union behind it is not exported, type it from the prop that takes it: `ComponentProps<typeof LinkExplanation>['choices']`. An all-caps name skips this check, so name the array in camelCase.
 - 🧱 **A disable on one JSX attribute** goes on its own line inside the opening tag (`// eslint-disable-next-line … -- why`), or as `{/* … */}` above the element.
+- 🙈 **A display word that a union type names passes the guard and still shows.** `mark?: 'Pinned' | 'No Values'` was rendered as text. Make the union ids (`'pinned' | 'noValues'`) and map each id to its key in the component that shows it.
+- 🧭 **Code never finds an element by its English label.** Give the element a data attribute and select that (`button[data-edit-fullscreen]`).
 - 🎯 **An event name passes by its type.** Give the list its event-map type (`readonly (keyof WindowEventMap)[]`) and the plugin's type check passes each name. No word list holds event names.
 - 🏷️ **`as const` is not a type.** An id array passes only with a declared union type (`const boundFacets: readonly Exclude<StatFacet, 'value'>[] = […]`).
 - 🆔 **A function argument passes by the parameter's type** when that type is a union of literals: `select('items', id)` passes once `select` takes `tab: RevealTab`. A `string` parameter, a state setter (`setTab('overview')`) and the guard's own selectors do not check types.
@@ -762,6 +765,7 @@ Whole paths stay out of the guard:
 
 - 🛠️ Developer-only screens and data: `DEV_ONLY` (the dev router, the design-system showcase, dev fixtures, dev-build tools).
 - 🤖 AI prompt text: `PROMPT_COPY`.
+- 🌊 The sample world that fills the chip preview: `SAMPLE_WORLD`. It is world content, so it stays English like the bundled worlds. Labels around the preview still move.
 - 📦 Third-party code copied into the repo, in which no string is text: `VENDORED` (animate-ui's icons).
 - 🛡️ Staff-only screens: `STAFF_ONLY`. The area that owns a staff screen adds it when it turns its line on, once every place that renders it checks for staff.
   - A staff control inside a player file stays inline with a disable whose reason starts `staff-only text (Q9)`. Around a block of JSX, use one `{/* eslint-disable … -- staff-only text (Q9): … */}` / `{/* eslint-enable … */}` pair.

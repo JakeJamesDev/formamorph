@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { CHIP_BASE, ChipRenameInput } from '@/components/Chip';
 import { Tip } from '@/components/ui/tooltip';
@@ -46,6 +47,7 @@ const PlaceholderPaletteBar = ({ placeholders, scopeId, className }: {
     () => (excluded ? all.filter((item) => !excluded.has(decodePlaceholderToken(item.token)?.id ?? '')) : all),
     [all, excluded],
   );
+  const { t } = useTranslation('editor');
   const [renaming, setRenaming] = useState<string | null>(null);
 
   // The first click of a double-click inserts normally; rename takes that insertion back through the field's
@@ -67,16 +69,23 @@ const PlaceholderPaletteBar = ({ placeholders, scopeId, className }: {
         {/* Open, the toggle is the chevron alone: the strip's first slot is worth more as a chip than as a
             word, and the tooltip and the accessible name still carry it. Closed, the word comes back with
             the count, because a folded strip has nothing else left to say what it holds. */}
-        <Tip tip="Placeholders" labelsChild={false}>
+        <Tip tip={t(($) => $.editor.placeholderPaletteBar.placeholders)} labelsChild={false}>
           <button
             type="button"
             onClick={() => setCollapsed(!collapsed)}
             aria-expanded={!collapsed}
-            aria-label="Placeholders"
+            aria-label={t(($) => $.editor.placeholderPaletteBar.placeholders)}
             className="flex flex-shrink-0 items-center gap-1 rounded px-1 py-0.5 text-meta text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             {collapsed ? <ChevronRight className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-            {collapsed && <>Placeholders<span className="text-[10px] opacity-70"> ({items.length})</span></>}
+            {collapsed && (
+              <Trans
+                t={t}
+                i18nKey={($) => $.editor.placeholderPaletteBar.collapsed}
+                values={{ count: items.length }}
+                components={{ count: <span className="text-[10px] opacity-70" /> }}
+              />
+            )}
           </button>
         </Tip>
         {!collapsed && (
@@ -94,16 +103,16 @@ const PlaceholderPaletteBar = ({ placeholders, scopeId, className }: {
               {renaming === item.token ? (
               <ChipRenameInput
                 value={bareName(item.token)}
-                ariaLabel={`Rename ${item.label}`}
+                ariaLabel={t(($) => $.editor.placeholderPaletteBar.rename, { label: item.label })}
                 style={{ backgroundColor: item.color, color: '#000' }}
                 onCommit={(next) => { setRenaming(null); vocab.rename?.(item.token, next); }}
                 onCancel={() => setRenaming(null)}
               />
             ) : (
               <Tip
-                tip={live ? `Insert ${item.label}, or drag it into a field`
-                  : insert ? `Click into a field that takes ${item.label}`
-                    : `Drag ${item.label} into a field, or click into one first`}
+                tip={live ? t(($) => $.editor.placeholderPaletteBar.insertOrDrag, { label: item.label })
+                  : insert ? t(($) => $.editor.placeholderPaletteBar.clickIntoField, { label: item.label })
+                    : t(($) => $.editor.placeholderPaletteBar.dragIntoField, { label: item.label })}
                 labelsChild={false}
               >
                 <button

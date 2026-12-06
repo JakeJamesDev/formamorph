@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ChevronRight, Lock, Variable } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -40,11 +41,14 @@ const pickerRows = (names: readonly VariableNameRow[]): BreadcrumbPickerRow<Vari
 const ROW_TEXT = 'min-w-0 flex-1 break-words [overflow-wrap:anywhere]';
 
 /** The leading icon slot, Back arrow wide. A level with a read-only row gives every row one, so the labels line up. */
-const Gutter = ({ readOnly }: { readOnly: boolean }) => (
-  <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-    {readOnly && <Lock role="img" aria-label="Read-Only" className="h-3 w-3 text-muted-foreground" />}
-  </span>
-);
+const Gutter = ({ readOnly }: { readOnly: boolean }) => {
+  const { t } = useTranslation('game');
+  return (
+    <span className="flex h-4 w-4 shrink-0 items-center justify-center">
+      {readOnly && <Lock role="img" aria-label={t(($) => $.game.promptEditor.readOnly.mark)} className="h-3 w-3 text-muted-foreground" />}
+    </span>
+  );
+};
 
 const isReadOnly = (row: Row): boolean => row.kind === 'field' && row.field.access === 'readOnly';
 
@@ -54,7 +58,7 @@ function FieldRow({ field, gutter, onPick }: { field: VariableField; gutter: boo
   const cut = useIsCut(detailRef, field.detail);
   const info = infoWithAccess(field);
   return (
-    <Tip tip={cut ? `${field.detail}\n${info}` : info} side="right" labelsChild={false}>
+    <Tip tip={cut ? [field.detail, info].join('\n') : info} side="right" labelsChild={false}>
       {/* Named by its label alone: the mark and the type are the row's annotations, not its name. */}
       <button type="button" aria-label={field.label} className={MENU_ROW} onClick={onPick}>
         {gutter && <Gutter readOnly={field.access === 'readOnly'} />}
@@ -71,7 +75,8 @@ function VariablePanel({ build, onPick, onClose }: {
   onPick: (field: VariableField) => void;
   onClose: () => void;
 }) {
-  const [stack, setStack] = useState<Level[]>(() => [levelOf('Variable', build())]);
+  const { t } = useTranslation('game');
+  const [stack, setStack] = useState<Level[]>(() => [levelOf(t(($) => $.game.promptEditor.variable.root), build())]);
   const [from, setFrom] = useState<SlideFrom>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const depth = stack.length - 1;
@@ -139,7 +144,7 @@ function VariablePanel({ build, onPick, onClose }: {
             <BreadcrumbPickerList
               sections={[{ rows: pickerRows(level.names) }]}
               onPick={(row) => (row.field ? onPick(row.field) : drill(levelOf(row.name, row.children)))}
-              searchPlaceholder={`Search ${level.label.toLowerCase()}`}
+              searchPlaceholder={t(($) => $.game.promptEditor.variable.search, { label: level.label.toLowerCase() })}
             />
           </div>
         ) : (
@@ -173,6 +178,7 @@ function VariablePanel({ build, onPick, onClose }: {
  * its whole path. `build` is read on each open, so the menu lists the names as they are then.
  */
 export function VariableMenu({ build, onPick }: { build: () => readonly VariableNode[]; onPick: (field: VariableField) => void }) {
+  const { t } = useTranslation('game');
   const [open, setOpen] = useState(false);
   const [openCount, setOpenCount] = useState(0);
   // A pick hands focus to the editor, so the close leaves it there instead of on the trigger.
@@ -184,7 +190,7 @@ export function VariableMenu({ build, onPick }: { build: () => readonly Variable
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild pressOpen>
-        <InsertMenuButton label="Variable" Icon={Variable} />
+        <InsertMenuButton label={t(($) => $.game.promptEditor.variable.menu)} Icon={Variable} />
       </PopoverTrigger>
       {/* Inline, so a host dialog's scroll lock lets the wheel reach a long level. */}
       <PopoverContent

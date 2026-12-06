@@ -1,4 +1,5 @@
 import { Fragment, useId, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import DrillPicker from './DrillPicker';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -17,20 +18,14 @@ import type { TokenValues } from '@/lib/promptValues';
 import { cn } from '@/lib/utils';
 import { Meta } from '@/components/ui/typography';
 
-const FULL = 'full'; // control value for an axis's default option (null id)
+// eslint-disable-next-line no-restricted-syntax -- control value for an axis's default option (null id), not text
+const FULL = 'full';
 
 // A one-line input drops newlines, and a heading affix needs them, so the field shows each one as this mark.
 const NEWLINE_MARK = '↵';
 
 // Segmented up to this many options; a longer list is a dropdown.
 const MAX_SEGMENTS = 3;
-
-const MOOT_NAME_TIP = 'Name content sends no stats or traits';
-const MOOT_STATS_TIP = 'Check Stats under Include to pick Stat Detail';
-const LABEL_TIP = 'Tells this placement apart from others on the same placeholder. Stays with the chip when you move or copy it.';
-const HEADER_TIP = 'Starts a section when the chip has a value';
-const PREPEND_TIP = "Adds text before the value, only when the value isn't empty. Spaces count, so check Preview.";
-const APPEND_TIP = "Adds text after the value, only when the value isn't empty. Spaces count, so check Preview.";
 
 /** One affix field: the connective words that wrap a chip's value, stored literally. Leading and trailing
  *  spaces matter here and an input hides them, so the Preview tab is where you confirm the spacing. */
@@ -151,6 +146,7 @@ function OptionRows({ token, vocab, editable, update, hasActions, light }: Omit<
   hasActions: boolean;
   light: Light;
 }) {
+  const { t } = useTranslation('game');
   const axes = vocab.axes(token);
   const selection = vocab.selection(token);
   const affixes = vocab.affixes(token);
@@ -158,12 +154,12 @@ function OptionRows({ token, vocab, editable, update, hasActions, light }: Omit<
   const placementLabel = vocab.placementLabel?.(token) ?? null;
 
   const setAxis = (axisId: string, optionId: string | null) =>
-    update((t) => vocab.setAxis(t, axisId, optionId));
+    update((current) => vocab.setAxis(current, axisId, optionId));
   const setAffix = (which: 'pre' | 'post', value: string) => {
     if (!isValidAffix(value)) return;
-    update((t) => {
-      const current = vocab.affixes(t) ?? { pre: '', post: '' };
-      return which === 'pre' ? vocab.setAffixes(t, value, current.post) : vocab.setAffixes(t, current.pre, value);
+    update((live) => {
+      const current = vocab.affixes(live) ?? { pre: '', post: '' };
+      return which === 'pre' ? vocab.setAffixes(live, value, current.post) : vocab.setAffixes(live, current.pre, value);
     });
   };
 
@@ -172,7 +168,9 @@ function OptionRows({ token, vocab, editable, update, hasActions, light }: Omit<
   const statsAxis = axes.find((a) => a.toggle && a.id === 'stats');
   const statsOff = !!statsAxis && !toggleIsOn(statsAxis, selection);
   const moot = (row: string, axis: PromptVariantAxis) =>
-    row !== 'Only With' && namesOnly && !axis.keptInNames ? MOOT_NAME_TIP : row === 'Stat Detail' && statsOff ? MOOT_STATS_TIP : undefined;
+    row !== 'Only With' && namesOnly && !axis.keptInNames
+      ? t(($) => $.game.promptEditor.chipOptions.mootNameTip)
+      : row === 'Stat Detail' && statsOff ? t(($) => $.game.promptEditor.chipOptions.mootStatsTip) : undefined;
 
   const toggleRow = (name: string, group: PromptVariantAxis[]) => {
     const tips = group.map((axis) => moot(name, axis));
@@ -209,7 +207,7 @@ function OptionRows({ token, vocab, editable, update, hasActions, light }: Omit<
       placedRows.add(name);
       continue;
     }
-    const label = axis.label || 'Mode';
+    const label = axis.label || t(($) => $.game.promptEditor.chipOptions.mode);
     rows.push(
       <Row key={axis.id} label={label}>
         <div {...lightProps(axis.lights, light)}>
@@ -221,16 +219,16 @@ function OptionRows({ token, vocab, editable, update, hasActions, light }: Omit<
   }
   if (placementLabel != null) {
     rows.push(
-      <Row key="label" label="Label" tip={LABEL_TIP}>
-        <Input aria-label="Label" value={placementLabel} disabled={!editable} className="h-7 text-meta"
-          onChange={(e) => { const next = e.target.value; update((t) => vocab.setPlacementLabel?.(t, next) ?? t); }} />
+      <Row key="label" label={t(($) => $.game.promptEditor.chipOptions.label)} tip={t(($) => $.game.promptEditor.chipOptions.labelTip)}>
+        <Input aria-label={t(($) => $.game.promptEditor.chipOptions.label)} value={placementLabel} disabled={!editable} className="h-7 text-meta"
+          onChange={(e) => { const next = e.target.value; update((live) => vocab.setPlacementLabel?.(live, next) ?? live); }} />
       </Row>,
     );
   }
 
   const placement = header != null || affixes != null;
   if (!rows.length && !placement) {
-    return hasActions ? null : <Meta as="p">No options for this variable.</Meta>;
+    return hasActions ? null : <Meta as="p">{t(($) => $.game.promptEditor.chipOptions.noOptions)}</Meta>;
   }
   return (
     <div className="space-y-2.5">
@@ -238,23 +236,23 @@ function OptionRows({ token, vocab, editable, update, hasActions, light }: Omit<
       {placement && (
         <div className={cn('space-y-2.5', rows.length > 0 && 'border-t pt-3')}>
           {header != null && (
-            <Row label="Header" tip={HEADER_TIP}>
+            <Row label={t(($) => $.game.promptEditor.chipOptions.header)} tip={t(($) => $.game.promptEditor.chipOptions.headerTip)}>
               <div {...lightProps('header', light)}>
-                <Input aria-label="Header" value={header} disabled={!editable} className="h-7 text-meta"
-                  onChange={(e) => { const next = e.target.value; update((t) => vocab.setHeader?.(t, next) ?? t); }} />
+                <Input aria-label={t(($) => $.game.promptEditor.chipOptions.header)} value={header} disabled={!editable} className="h-7 text-meta"
+                  onChange={(e) => { const next = e.target.value; update((live) => vocab.setHeader?.(live, next) ?? live); }} />
               </div>
             </Row>
           )}
           {affixes && (
             <>
-              <Row label="Prepend" tip={PREPEND_TIP}>
+              <Row label={t(($) => $.game.promptEditor.chipOptions.prepend)} tip={t(($) => $.game.promptEditor.chipOptions.prependTip)}>
                 <div {...lightProps('prepend', light)}>
-                  <AffixInput label="Prepend" value={affixes.pre} disabled={!editable} onChange={(v) => setAffix('pre', v)} />
+                  <AffixInput label={t(($) => $.game.promptEditor.chipOptions.prepend)} value={affixes.pre} disabled={!editable} onChange={(v) => setAffix('pre', v)} />
                 </div>
               </Row>
-              <Row label="Append" tip={APPEND_TIP}>
+              <Row label={t(($) => $.game.promptEditor.chipOptions.append)} tip={t(($) => $.game.promptEditor.chipOptions.appendTip)}>
                 <div {...lightProps('append', light)}>
-                  <AffixInput label="Append" value={affixes.post} disabled={!editable} onChange={(v) => setAffix('post', v)} />
+                  <AffixInput label={t(($) => $.game.promptEditor.chipOptions.append)} value={affixes.post} disabled={!editable} onChange={(v) => setAffix('post', v)} />
                 </div>
               </Row>
             </>
@@ -265,22 +263,23 @@ function OptionRows({ token, vocab, editable, update, hasActions, light }: Omit<
   );
 }
 
-const PLACEMENT: readonly TextOrigin[] = ['header', 'prepend', 'append'];
+const placementOrigins: readonly TextOrigin[] = ['header', 'prepend', 'append'];
 
 /** The right pane of a prompt chip: what the token renders to in the field's own scene, header and affixes
  *  included, the placement text one shade dimmer than the chip's value. While a control is lit, the text it
  *  produces is highlighted and every line without it dims. */
 function ReadsPane({ token, reads, lit }: { token: string; reads: TokenValues | undefined; lit: TextOrigin | null }) {
+  const { t } = useTranslation('game');
   const titleId = useId();
   const rendered = useMemo(() => (reads ? resolveTokenRuns(token, reads) : undefined), [token, reads]);
   // A value control lights only what its renderer reported; the placement fields always light their own text.
-  const litOrigin = lit && rendered && (rendered.reported || PLACEMENT.includes(lit)) ? lit : null;
+  const litOrigin = lit && rendered && (rendered.reported || placementOrigins.includes(lit)) ? lit : null;
   const producesText = !!litOrigin && !!rendered?.runs.some((run) => run.origins.includes(litOrigin) && run.text.trim() !== '');
   // A control whose text the scene never produced dims nothing.
   const active = producesText ? litOrigin : null;
   return (
     <section aria-labelledby={titleId} className="flex min-h-0 flex-col gap-1.5">
-      <p id={titleId} className="text-meta font-medium">What the AI Reads</p>
+      <p id={titleId} className="text-meta font-medium">{t(($) => $.game.promptEditor.chipOptions.whatTheAiReads)}</p>
       <div className="min-h-32 flex-1 whitespace-pre-wrap rounded-md border bg-muted/40 px-3 py-2 text-label">
         {rendered && splitRunLines(rendered.runs).map((line, i) => {
           // A line break or indent alone never keeps its line lit.
@@ -288,7 +287,7 @@ function ReadsPane({ token, reads, lit }: { token: string; reads: TokenValues | 
           return (
             <Fragment key={i}>
               {line.map((run, j) => {
-                const placement = run.origins.some((origin) => PLACEMENT.includes(origin));
+                const placement = run.origins.some((origin) => placementOrigins.includes(origin));
                 const runLit = !!active && run.origins.includes(active);
                 const className = cn(
                   placement && 'text-muted-foreground',
@@ -312,6 +311,7 @@ function ReadsPane({ token, reads, lit }: { token: string; reads: TokenValues | 
 
 /** Mounted with the dialog's content, so closing forgets a Re-Pick walk. */
 function ChipOptionsBody({ token, vocab, editable, update, reads, onRepick, onEditValue, twoPane }: ChipOptionsBodyProps) {
+  const { t } = useTranslation(['game', 'shared']);
   const [repicking, setRepicking] = useState(false);
   const [lit, setLit] = useState<TextOrigin | null>(null);
 
@@ -325,7 +325,7 @@ function ChipOptionsBody({ token, vocab, editable, update, reads, onRepick, onEd
             className="flex items-center gap-1 rounded text-meta text-muted-foreground hover:text-foreground"
           >
             <span aria-hidden>‹</span>
-            Back
+            {t(($) => $.shared.buttons.back)}
           </button>
           <DrillPicker vocab={vocab} token={token} onPick={onRepick} />
         </div>
@@ -354,12 +354,12 @@ function ChipOptionsBody({ token, vocab, editable, update, reads, onRepick, onEd
         <div className="flex shrink-0 justify-end gap-2 border-t px-5 py-3">
           {onRepick && (
             <Button type="button" variant="outline" size="sm" className="h-7 text-meta" onClick={() => setRepicking(true)}>
-              Re-Pick…
+              {t(($) => $.game.promptEditor.chipOptions.repick)}
             </Button>
           )}
           {onEditValue && (
             <Button type="button" variant="outline" size="sm" className="h-7 text-meta" onClick={onEditValue}>
-              Edit Value
+              {t(($) => $.game.promptEditor.chipOptions.editValue)}
             </Button>
           )}
         </div>
@@ -390,6 +390,7 @@ export interface ChipOptionsProps {
 
 /** Chip Options: a placed chip's settings in a centered dialog that nests in the dialog it opens from. */
 export function ChipOptionsDialog({ open, onOpenChange, trigger, token, vocab, reads, editable, update, onRepick, onEditValue }: ChipOptionsProps) {
+  const { t } = useTranslation('game');
   const color = vocab.color(token);
   const twoPane = vocab.promptChip?.(token) ?? false;
   return (
@@ -403,7 +404,7 @@ export function ChipOptionsDialog({ open, onOpenChange, trigger, token, vocab, r
         {...{ [HISTORY_OVERLAY_ATTRIBUTE]: '' }}
       >
         <DialogHeader className="shrink-0 px-6 pb-3 pt-6">
-          <DialogTitle>Chip Options</DialogTitle>
+          <DialogTitle>{t(($) => $.game.promptEditor.chipOptions.title)}</DialogTitle>
           <DialogDescription className="flex items-center gap-2 sm:justify-start justify-center">
             <span className="inline-block h-3 w-3 shrink-0 rounded-sm border" style={{ backgroundColor: color }} aria-hidden />
             {vocab.label(token)}

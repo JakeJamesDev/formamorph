@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Lock, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
@@ -15,6 +16,7 @@ export function ReadOnlyNotice({ reason, onRequestEdit, className }: {
   onRequestEdit?: () => void;
   className?: string;
 }) {
+  const { t } = useTranslation('game');
   return (
     <div
       className={cn(
@@ -33,7 +35,7 @@ export function ReadOnlyNotice({ reason, onRequestEdit, className }: {
       </Tip>
       {onRequestEdit && (
         <Button variant="outline" size="sm" className="h-7 shrink-0 px-2" onClick={onRequestEdit}>
-          <Copy className="mr-1 h-3.5 w-3.5" /> Duplicate &amp; Edit
+          <Copy className="mr-1 h-3.5 w-3.5" /> {t(($) => $.game.promptEditor.readOnly.duplicateAndEdit)}
         </Button>
       )}
     </div>

@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Tip } from '@/components/ui/tooltip';
 import { usePlacementLetters } from '@/contexts/PlacementLettersContext';
 import { placeholderVocabulary } from '@/lib/chipVocabulary';
@@ -10,13 +11,16 @@ import type { Placeholder } from '@/types';
 
 /** A chip that resolves to nothing because something it points at is gone — its own placeholder, or a part
  *  its path drills through. The author's label rides along: it is what is left to say what the chip was for. */
-const MissingChip = ({ label, className }: { label?: string; className?: string }) => (
-  <Tip tip="This placeholder no longer exists and resolves to nothing" labelsChild={false}>
-    <span className={cn('mx-0.5 rounded px-1 text-[0.85em] ring-1 ring-destructive/50 text-destructive', className)}>
-      {label ? `? ${label}` : '?'}
-    </span>
-  </Tip>
-);
+const MissingChip = ({ label, className }: { label?: string; className?: string }) => {
+  const { t } = useTranslation('game');
+  return (
+    <Tip tip={t(($) => $.game.promptEditor.missingChip)} labelsChild={false}>
+      <span className={cn('mx-0.5 rounded px-1 text-[0.85em] ring-1 ring-destructive/50 text-destructive', className)}>
+        {label ? `? ${label}` : '?'}
+      </span>
+    </Tip>
+  );
+};
 
 interface Vocabulary {
   placeholders: readonly Placeholder[];

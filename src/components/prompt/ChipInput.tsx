@@ -36,6 +36,7 @@ import { ValueSyncPlugin, EditablePlugin } from './ValueSyncPlugin';
 // empty field then looks unfocusable. Full width also keeps two paragraphs from sharing a wrapped row.
 const INPUT_CLASS =
   'flex min-h-10 w-full flex-wrap items-center gap-y-0.5 rounded-md border border-input bg-background ' +
+  // eslint-disable-next-line no-restricted-syntax -- a class name
   '[&>p]:min-w-full ' +
   'px-3 py-2 text-label outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset ' +
   'disabled:cursor-not-allowed disabled:opacity-50';

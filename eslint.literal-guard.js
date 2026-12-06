@@ -51,7 +51,7 @@ export const LITERAL_GUARD_AREAS = [
   { ticket: '13', on: true, files: ['src/views/WorldEditor.tsx', 'src/components/editor/**'] },
   { ticket: '14', on: false, files: ['src/managers/[a-lA-L]*'] },
   { ticket: '15', on: false, files: ['src/managers/[m-zM-Z]*', 'src/managers/*/**'] },
-  { ticket: '16', on: false, files: ['src/components/prompt/**', 'src/lib/chipValues/**'] },
+  { ticket: '16', on: true, files: ['src/components/prompt/**', 'src/lib/chipValues/**'] },
   {
     ticket: '17',
     on: false,
@@ -87,6 +87,7 @@ export const DEV_ONLY = [
   'src/components/design-system/**',
   'src/components/DevFixtureLoader.tsx',
   'src/components/editor/DevEditorPrompts.tsx',
+  'src/components/prompt/DevChipOptions.tsx',
   'src/components/UiLanguageDevRoute.tsx',
   'src/views/DesignSystemShowcase.tsx',
   'src/views/ModifierDisplayPrototype.tsx',
@@ -101,6 +102,9 @@ export const VENDORED = ['src/components/game/statusGlyphs/animate-ui/**']
 
 /** AI prompt text: it stays English (spec Q15). */
 export const PROMPT_COPY = ['src/components/game/GamePrompts.ts', 'src/components/game/ExperimentalPrompts.ts']
+
+/** The sample world behind the chip preview: world content, so it stays English like the bundled worlds (spec Q15). */
+export const SAMPLE_WORLD = ['src/lib/chipValues/sampleScene.ts']
 
 /** Screens only staff can open: they stay English (spec Q9). A ticket adds its staff screens when it turns its line on. */
 export const STAFF_ONLY = [
@@ -338,7 +342,7 @@ export function literalGuardConfig(areas = LITERAL_GUARD_AREAS) {
     .flatMap((area) => {
       const block = {
         files: area.files,
-        ignores: [...(area.ignores ?? []), ...TESTS, ...DEV_ONLY, ...VENDORED, ...PROMPT_COPY, ...STAFF_ONLY],
+        ignores: [...(area.ignores ?? []), ...TESTS, ...DEV_ONLY, ...VENDORED, ...PROMPT_COPY, ...SAMPLE_WORLD, ...STAFF_ONLY],
         // Type info lets a string that a union type names (`variant="ghost"`) pass.
         languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
         plugins: { i18next, 'literal-guard': literalGuard },

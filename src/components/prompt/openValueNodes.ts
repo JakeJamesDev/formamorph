@@ -66,6 +66,7 @@ function $takeEdgeRun(node: LexicalNode | null, side: 'start' | 'end'): TextNode
  * Moves an open value's edge whitespace into the field beside its chip: leading before, trailing after.
  * A whitespace-only value goes to `side`. A value still as it was filled moves nothing.
  */
+// eslint-disable-next-line no-restricted-syntax -- a side id, not text
 export function $ejectEdges(chip: VariableNode, side: 'start' | 'end' = 'end'): Ejected {
   const box = $valueBox(chip);
   const out: Ejected = { before: null, after: null };

@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Lock } from 'lucide-react';
 import { CHIP_BASE } from '@/components/Chip';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,7 @@ function PickerRow({ row, marker, note, onPick, onDrill }: {
   onPick: () => void;
   onDrill?: () => void;
 }) {
+  const { t } = useTranslation('game');
   return (
     <div className="flex items-center rounded hover:bg-accent">
       <button
@@ -62,7 +64,7 @@ function PickerRow({ row, marker, note, onPick, onDrill }: {
       {onDrill && (
         <button
           type="button"
-          aria-label={`Drill Into ${row.label}`}
+          aria-label={t(($) => $.game.promptEditor.picker.drillInto, { label: row.label })}
           onClick={onDrill}
           className="shrink-0 px-1.5 py-1 text-label text-muted-foreground hover:text-foreground"
         >
@@ -80,6 +82,7 @@ const DrillPicker = ({ vocab, token, onPick }: {
   /** The token the author settled on. Its mode and placement are the caller's to keep. */
   onPick: (token: string) => void;
 }) => {
+  const { t } = useTranslation(['game', 'shared']);
   // The level being shown, or null for the whole family. The seed is the end of the chip's own trail rather
   // than the chip's token: a path the family cannot walk to the end — a slot, or a deleted part — describes
   // the level that offered the step it stopped on, which is where re-aiming that chip belongs. A chip whose
@@ -135,7 +138,7 @@ const DrillPicker = ({ vocab, token, onPick }: {
           onClick={() => walk(null)}
           className={cn('rounded px-1 py-0.5 hover:bg-accent hover:text-foreground', !at && 'text-foreground')}
         >
-          All Placeholders
+          {t(($) => $.game.promptEditor.picker.allPlaceholders)}
         </button>
         {structure?.trail.map((crumb, i) => (
           <span key={crumb.token} className="flex items-center gap-1">
@@ -156,15 +159,15 @@ const DrillPicker = ({ vocab, token, onPick }: {
       <SearchField
         value={filter}
         onChange={(next) => { setFilter(next); setBlocked(null); }}
-        aria-label="Filter Placeholders"
-        placeholder="Filter placeholders"
+        aria-label={t(($) => $.game.promptEditor.picker.filterLabel)}
+        placeholder={t(($) => $.game.promptEditor.picker.filterPlaceholder)}
         size="sm"
         inputClassName="h-7 text-label"
       />
       <div ref={scroller} className="max-h-56 space-y-2 overflow-y-auto">
         {!!rows.length && (
           <div>
-            <p className="px-1.5 text-meta font-medium">{structure?.holdsLabel ?? 'Placeholders'}</p>
+            <p className="px-1.5 text-meta font-medium">{structure?.holdsLabel ?? t(($) => $.game.promptEditor.picker.placeholders)}</p>
             {/* The root comes sectioned — loose, then each folder, then each owner. A heading is drawn off
                 the first row under it, so a section the filter emptied shows none. A level's own rows carry
                 no heading, and this draws nothing for them. */}
@@ -175,7 +178,7 @@ const DrillPicker = ({ vocab, token, onPick }: {
                 )}
                 <PickerRow
                   row={row}
-                  note={row.owned ? 'owned' : undefined}
+                  note={row.owned ? t(($) => $.game.promptEditor.picker.owned) : undefined}
                   onPick={() => pick(row)}
                   onDrill={(vocab.drill?.(row.token) ?? []).length ? () => walk(row.token) : undefined}
                 />
@@ -185,39 +188,39 @@ const DrillPicker = ({ vocab, token, onPick }: {
         )}
         {!!slots.length && (
           <div>
-            <p className="px-1.5 text-meta font-medium">Slots</p>
-            <Meta as="p" className="px-1.5">Each comes from whichever value rolls</Meta>
+            <p className="px-1.5 text-meta font-medium">{t(($) => $.game.promptEditor.picker.slots)}</p>
+            <Meta as="p" className="px-1.5">{t(($) => $.game.promptEditor.picker.slotsHint)}</Meta>
             {slots.map((slot) => (
               <PickerRow
                 key={slot.token}
                 row={slot}
-                marker={slot.partial ? 'not in every value' : undefined}
+                marker={slot.partial ? t(($) => $.game.promptEditor.picker.notInEveryValue) : undefined}
                 onPick={() => onPick(slot.token)}
               />
             ))}
           </div>
         )}
         {!rows.length && !slots.length && !newName && (
-          <Hint className="px-1.5 py-1">Nothing matches</Hint>
+          <Hint className="px-1.5 py-1">{t(($) => $.game.promptEditor.picker.nothingMatches)}</Hint>
         )}
       </div>
       {!!structure?.plain && (
         <Meta as="p" className="px-1.5">
-          {structure.plain === 1 ? '1 plain value' : `${structure.plain} plain values`} you can&apos;t address
+          {t(($) => $.game.promptEditor.picker.plainValues, { count: structure.plain })}
         </Meta>
       )}
       {blocked && (
         <div data-testid="drill-picker-owned" className="space-y-1 rounded border border-border p-1.5">
           <Meta as="p" className="flex items-center gap-1">
             <Lock className="h-3 w-3 shrink-0" aria-hidden />
-            <span className="truncate">{blocked.label} belongs to another placeholder</span>
+            <span className="truncate">{t(($) => $.game.promptEditor.picker.belongsToAnother, { label: blocked.label })}</span>
           </Meta>
           <div className="flex gap-1">
             <Button type="button" size="sm" className="h-6 px-2 text-helper" onClick={promote}>
-              Promote And Use
+              {t(($) => $.game.promptEditor.picker.promoteAndUse)}
             </Button>
             <Button type="button" size="sm" variant="ghost" className="h-6 px-2 text-helper" onClick={() => setBlocked(null)}>
-              Cancel
+              {t(($) => $.shared.buttons.cancel)}
             </Button>
           </div>
         </div>
@@ -230,7 +233,7 @@ const DrillPicker = ({ vocab, token, onPick }: {
           className="flex w-full items-center gap-2 rounded border-t border-border px-1.5 py-1 text-left text-label hover:bg-accent"
         >
           <span aria-hidden>+</span>
-          <span className="truncate">{vocab.createLabel?.(newName) ?? `New Placeholder "${newName}"`}</span>
+          <span className="truncate">{vocab.createLabel?.(newName) ?? t(($) => $.game.promptEditor.picker.newPlaceholder, { name: newName })}</span>
         </button>
       )}
     </div>

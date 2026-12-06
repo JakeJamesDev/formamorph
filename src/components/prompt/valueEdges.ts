@@ -4,6 +4,7 @@
 export interface ValueEdges { before: string; value: string; after: string }
 
 /** Cuts the edge whitespace runs off `text`. A whitespace-only value goes whole to `side`. */
+// eslint-disable-next-line no-restricted-syntax -- a side id, not text
 export function splitEdges(text: string, side: 'start' | 'end' = 'end'): ValueEdges {
   const before = text.match(/^[ \t]*/)?.[0] ?? '';
   if (before.length === text.length) {

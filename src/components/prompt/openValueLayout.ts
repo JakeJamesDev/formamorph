@@ -69,6 +69,7 @@ export function layoutOpenValues(root: HTMLElement): HTMLElement[] {
   }
   layoutHeaders(drawn.map((h) => h.box), root.getBoundingClientRect()).forEach(({ dx, roundLeft, roundRight }, i) => {
     const { element } = drawn[i];
+    // eslint-disable-next-line i18next/no-literal-string -- a CSS length
     const corner = `${radiusOf(element)}px`;
     element.style.transform = dx ? `translateX(${dx}px)` : '';
     element.style.borderBottomLeftRadius = roundLeft ? corner : '0';

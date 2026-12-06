@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import {
   $getSelection, $isRangeSelection, $isTextNode, $createRangeSelection, $setSelection,
   COMMAND_PRIORITY_HIGH,
@@ -69,6 +70,7 @@ export function ChipTypeaheadPlugin({ trigger, vocab }: {
   const [match, setMatch] = useState<Match | null>(null);
   // The menu is portaled to the body, so a modal dialog's scroll lock cancels every wheel over it.
   const scroller = useWheelScroll<HTMLDivElement>();
+  const { t } = useTranslation('game');
   // -1 selects nothing, which is where a menu open only to offer a fresh placeholder starts: Enter then
   // still belongs to the field, so a `{` typed in prose cannot author a placeholder by accident.
   const [index, setIndex] = useState(-1);
@@ -262,7 +264,7 @@ export function ChipTypeaheadPlugin({ trigger, vocab }: {
       {path.length > 0 && (
         <button
           type="button"
-          aria-label={parent ? `Back to ${parent}` : 'Back to All Placeholders'}
+          aria-label={parent ? t(($) => $.game.promptEditor.picker.backTo, { parent }) : t(($) => $.game.promptEditor.picker.backToAll)}
           // The editor must keep focus and its selection, exactly as for an insert.
           onMouseDown={(e) => { e.preventDefault(); walk(path.slice(0, -1)); }}
           className="flex w-full items-center gap-1 rounded px-1.5 py-1 text-left text-helper text-muted-foreground hover:bg-accent"
@@ -298,7 +300,7 @@ export function ChipTypeaheadPlugin({ trigger, vocab }: {
             {item.nests && (
               <button
                 type="button"
-                aria-label={`Drill Into ${item.label}`}
+                aria-label={t(($) => $.game.promptEditor.picker.drillInto, { label: item.label })}
                 onMouseDown={(e) => { e.preventDefault(); walk([...path, { token: item.token, label: item.label }]); }}
                 onMouseEnter={() => setIndex(i)}
                 className="shrink-0 px-1.5 py-1 text-label text-muted-foreground hover:text-foreground"
@@ -311,7 +313,7 @@ export function ChipTypeaheadPlugin({ trigger, vocab }: {
           );
         })}
         {!items.length && !createName && (
-          <div className="px-1.5 py-1 text-helper text-muted-foreground">Nothing matches</div>
+          <div className="px-1.5 py-1 text-helper text-muted-foreground">{t(($) => $.game.promptEditor.picker.nothingMatches)}</div>
         )}
       </div>
       {createName && (
@@ -326,7 +328,7 @@ export function ChipTypeaheadPlugin({ trigger, vocab }: {
           )}
         >
           <span aria-hidden>+</span>
-          <span className="truncate">{vocab.createLabel?.(createName) ?? `New Placeholder "${createName}"`}</span>
+          <span className="truncate">{vocab.createLabel?.(createName) ?? t(($) => $.game.promptEditor.picker.newPlaceholder, { name: createName })}</span>
         </button>
       )}
     </div>,

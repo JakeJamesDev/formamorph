@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- this module intentionally co-locates the
    Lexical VariableNode class with its $create/$is helpers and the shared drag context; they're one unit. */
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   DecoratorNode, ElementNode, $getNodeByKey, $isLineBreakNode, SKIP_DOM_SELECTION_TAG,
   type LexicalNode, type NodeKey, type SerializedElementNode, type SerializedLexicalNode, type Spread,
@@ -42,6 +43,7 @@ function $startsOnEmptyLine(nodeKey: NodeKey, vocab: ChipVocabulary): boolean {
 /** The interactive chip a `VariableNode` renders: label + remove (×), draggable to reposition, and a
  *  single click opens its Chip Options. */
 function VariableChip({ nodeKey, token }: { nodeKey: NodeKey; token: string }) {
+  const { t } = useTranslation('game');
   const [editor] = useLexicalComposerContext();
   const dragKey = useContext(PromptDragContext);
   const vocab = useContext(ChipVocabularyContext);
@@ -122,7 +124,7 @@ function VariableChip({ nodeKey, token }: { nodeKey: NodeKey; token: string }) {
       <ChipRenameInput
         withRemove={editable}
         value={vocab.label(token)}
-        ariaLabel={`Rename ${vocab.label(token)}`}
+        ariaLabel={t(($) => $.game.promptEditor.chip.rename, { label: vocab.label(token) })}
         style={color ? { backgroundColor: color, color: '#000' } : undefined}
         onCommit={(next) => { setRenaming(false); vocab.rename?.(token, next); }}
         onCancel={() => setRenaming(false)}
@@ -169,6 +171,7 @@ export class VariableNode extends DecoratorNode<ReactNode> {
   /** Open on the Values tab: the chip shows its value, held in its `value` slot. */
   __expanded = false;
 
+  // eslint-disable-next-line i18next/no-literal-string -- the Lexical node type id, not text
   static getType(): string { return 'variable'; }
   static clone(node: VariableNode): VariableNode { return new VariableNode(node.__token, node.__key); }
 

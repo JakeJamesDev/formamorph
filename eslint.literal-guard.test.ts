@@ -236,6 +236,8 @@ describe('the literal guard outside the covered files', () => {
     'src/components/game/GamePrompts.ts',
     'src/components/game/ExperimentalPrompts.ts',
     'src/components/game/statusGlyphs/animate-ui/motion.tsx',
+    'src/components/prompt/DevChipOptions.tsx',
+    'src/lib/chipValues/sampleScene.ts',
     'src/components/menu/EventsTab.tsx',
     'src/components/menu/PodiumDialog.tsx',
     'src/components/menu/MentionsTab.tsx',

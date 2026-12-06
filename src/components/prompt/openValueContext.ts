@@ -3,6 +3,7 @@ import type { NodeKey } from 'lexical';
 import type { TokenValues } from '@/lib/promptValues';
 
 /** The slot an open chip keeps its value in. */
+// eslint-disable-next-line no-restricted-syntax -- a slot id, not text
 export const VALUE_SLOT = 'value';
 
 /** Which way a chevron steps through a placeholder's values. */
@@ -14,7 +15,7 @@ export interface OpenValuePager {
   index: number;
   count: number;
   /** What the open stop is: one of the placeholder's values, or a pin aimed at it. */
-  unit: 'Value' | 'Pin';
+  unit: 'value' | 'pin';
   /** Open the previous (-1) or next (1) value. */
   step: (direction: StepDirection) => void;
 }
@@ -25,7 +26,7 @@ export interface OpenValueView {
   /** The verbose name for the value, shown on the active header only. Empty where the value is on no list. */
   label: string;
   /** What the value is, shown in both header forms. Absent for an ordinary listed value. */
-  mark?: 'Pinned' | 'No Values';
+  mark?: 'pinned' | 'noValues';
   /** The header's pager. Absent when there is nothing to step: a Variable, a pinned chip, an empty placeholder. */
   pager?: OpenValuePager;
   /** Store new text for the open value. Absent when nothing can be written. */

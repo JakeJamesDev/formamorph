@@ -1,4 +1,5 @@
 import { useCallback, useContext, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   $getNodeByKey, $getSelection, $getSelectionSlotFrame, $getSlot, $setSelection, mountSlotContainer, type NodeKey,
 } from 'lexical';
@@ -25,6 +26,7 @@ const SLOT_TARGET_CLASS = '[&>*]:inline [&>*>*]:inline [&>*>*>*]:inline';
  * verbose label and carries a line.
  */
 export function OpenValueChip({ nodeKey, token }: { nodeKey: NodeKey; token: string }) {
+  const { t } = useTranslation('game');
   const [editor] = useLexicalComposerContext();
   const vocab = useContext(ChipVocabularyContext);
   const values = useContext(OpenValuesContext);
@@ -154,9 +156,9 @@ export function OpenValueChip({ nodeKey, token }: { nodeKey: NodeKey; token: str
           className="inline-flex select-none items-center gap-px px-[3px] text-meta font-medium leading-normal"
         >
           {vocab.label(token)}
-          {open?.mark && <span> · {open.mark}</span>}
+          {open?.mark && <span> · {open.mark === 'pinned' ? t(($) => $.game.promptEditor.openValue.pinned) : t(($) => $.game.promptEditor.openValue.noValues)}</span>}
           {open?.pager && <Pager {...open.pager} />}
-          {readOnly === 'value' && <Lock role="img" aria-label="Read-Only" className="h-3 w-3" />}
+          {readOnly === 'value' && <Lock role="img" aria-label={t(($) => $.game.promptEditor.readOnly.mark)} className="h-3 w-3" />}
           {/* Last, so the length of a label never moves a control: an active header grows to the right. */}
           {open?.label && <span data-open-value-label className={cn('font-normal opacity-75', active ? '' : 'sr-only')}> · {open.label}</span>}
         </span>
@@ -169,17 +171,21 @@ export function OpenValueChip({ nodeKey, token }: { nodeKey: NodeKey; token: str
 
 /** A chevron each way around the value's position in its list. */
 function Pager({ index, count, unit, step }: OpenValuePager) {
+  const { t } = useTranslation('game');
   const shown = Math.max(index, 0) + 1;
+  const position = unit === 'pin'
+    ? t(($) => $.game.promptEditor.openValue.pinPosition, { shown, count })
+    : t(($) => $.game.promptEditor.openValue.valuePosition, { shown, count });
   return (
     <>
-      <StepButton label="Previous Value" onClick={() => step(-1)}><ChevronLeft className="h-3 w-3" /></StepButton>
+      <StepButton label={t(($) => $.game.promptEditor.openValue.previous)} onClick={() => step(-1)}><ChevronLeft className="h-3 w-3" /></StepButton>
       <span className="grid justify-items-center tabular-nums">
         {/* The widest reading holds the width, so stepping never moves the chevron beside it. */}
         <span aria-hidden className="invisible col-start-1 row-start-1">{count}/{count}</span>
         <span aria-hidden className="col-start-1 row-start-1">{shown}/{count}</span>
-        <span className="sr-only">{unit} {shown} of {count}</span>
+        <span className="sr-only">{position}</span>
       </span>
-      <StepButton label="Next Value" onClick={() => step(1)}><ChevronRight className="h-3 w-3" /></StepButton>
+      <StepButton label={t(($) => $.game.promptEditor.openValue.next)} onClick={() => step(1)}><ChevronRight className="h-3 w-3" /></StepButton>
     </>
   );
 }

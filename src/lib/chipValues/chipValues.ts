@@ -25,6 +25,7 @@ import type { Entity, PersonaRef, PlayerStat } from '@/types';
 import type { ChipScene } from './chipScene';
 import { weatherLine } from '../weather';
 
+/* eslint-disable no-restricted-syntax -- prompt variable tokens and clock style ids: the prompt's fixed English, not text */
 const WORLD = variableForToken('<WORLD DESCRIPTION>')!;
 const STATS = variableForToken('<STATS DESCRIPTION>')!;
 const TRAITS = variableForToken('<TRAITS DESCRIPTION>')!;
@@ -38,6 +39,7 @@ const ENTITIES = variableForToken('<ENTITIES>')!;
 const INVENTORY = variableForToken('<INVENTORY>')!;
 const EFFECTS = variableForToken('<EFFECTS>')!;
 const TIME_CLOCK_STYLES: Record<string, ClockStyle> = { hours: '24h', ampm: '12h' };
+/* eslint-enable no-restricted-syntax */
 // A Header is reference text, cased mid-sentence; its title-casing capitalizes the words that lead.
 const NO_PLAYER = PLAYER_NAME.resolve({ before: ' ' }, { kind: 'reference' });
 
@@ -115,6 +117,7 @@ export function chipValues(scene: ChipScene): ValueLookup {
       personaId ? relationshipLines(cast, [], personaId) : undefined,
     )],
     [DICTIONARY, chipFamilyValues(DICTIONARY.token, (sel) => {
+      // eslint-disable-next-line i18next/no-literal-string -- dictionary position ids, not text
       const position = sel.variant === 'before' ? 'before' : 'after';
       const entries = scene.lore.filter((entry) => (entry.position ?? 'after') === position);
       return buildDictionaryContext(entries, false) || NONE_PLACEHOLDER;

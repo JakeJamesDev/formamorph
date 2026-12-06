@@ -1,5 +1,7 @@
 /** Draws a code card model as plain DOM, in the app's popover and code tokens. */
 
+import { formatList } from '@/i18n/formatLocale';
+import { i18n } from '@/i18n/instance';
 import { ACCESS_LABEL } from '@/lib/codeSurface';
 import type { OpenCodeCardItem } from '@/lib/codeCardNavigation';
 import { NO_OWNERS_LABEL, scopedKind, type CodeCard, type CodeCardItem, type CodeCardSignature } from '@/lib/codeCards';
@@ -18,13 +20,22 @@ export function signatureText({ kind, path, type }: CodeCardSignature): string {
 
 /** What a screen reader hears when a card opens: the signature, the badge, the description and World Details. */
 export function cardAnnouncement({ signature, access, description, rows = [], allowedValues }: CodeCard): string {
-  const values = allowedValues?.values.map(({ text, weight }) => (weight === undefined ? text : `${text} weight ${weight}`)) ?? [];
+  const values = allowedValues?.values.map(({ text, weight }) => (
+    weight === undefined ? text : i18n.t(($) => $.game.promptEditor.codeCard.valueWeight, { text, weight })
+  )) ?? [];
   const parts = [
     `${scopedKind(signature)} ${signatureText(signature)}`, access ? ACCESS_LABEL[access] : '', description ?? '',
-    ...rows.map((row) => `${row.label}: ${row.value.replace(/\n/g, ', ')}`),
-    values.length ? `Allowed Values: ${values.join(', ')}${allowedValues?.more ? ` and ${allowedValues.more} more` : ''}` : '',
+    ...rows.map((row) => i18n.t(($) => $.game.promptEditor.codeCard.rowAnnouncement, { label: row.label, value: formatList(row.value.split('\n'), 'unit') })),
+    values.length ? allowedValuesAnnouncement(formatList(values, 'unit'), allowedValues?.more ?? 0) : '',
   ];
-  return parts.filter(Boolean).map((part) => part.replace(/\.+$/, '')).join('. ');
+  return parts.filter(Boolean).map((part) => part.replace(/\.+$/, '')).join(i18n.t(($) => $.game.promptEditor.codeCard.announcementSeparator));
+}
+
+/** The Allowed Values sentence a screen reader hears, with the count of values left out. */
+function allowedValuesAnnouncement(values: string, more: number): string {
+  return more
+    ? i18n.t(($) => $.game.promptEditor.codeCard.allowedValuesMore, { values, count: more })
+    : i18n.t(($) => $.game.promptEditor.codeCard.allowedValuesAnnouncement, { values });
 }
 
 /** What the card's controls do. A host that leaves one out gets the card without that control. */
@@ -62,7 +73,7 @@ export function renderCodeCard(card: CodeCard, actions: CodeCardActions = {}): H
 
   const signature = element('section', 'flex items-baseline justify-between gap-2 px-2.5 py-1.5');
   const text = element('span', 'min-w-0 break-words font-mono text-label text-popover-foreground');
-  text.append(element('span', 'text-muted-foreground', `(${scopedKind(card.signature)})`), ` ${signatureText(card.signature)}`);
+  text.append(element('span', 'text-muted-foreground', i18n.t(($) => $.game.promptEditor.codeCard.kind, { kind: scopedKind(card.signature) })), ` ${signatureText(card.signature)}`);
   signature.append(text);
   if (card.access) {
     const tone = card.access === 'readOnly'
@@ -81,7 +92,7 @@ export function renderCodeCard(card: CodeCard, actions: CodeCardActions = {}): H
 
   if (card.rows?.length) {
     const rows = element('dl', 'grid grid-cols-[max-content_1fr] gap-x-3 gap-y-0.5 px-2.5 py-1.5');
-    rows.setAttribute('aria-label', 'World Details');
+    rows.setAttribute('aria-label', i18n.t(($) => $.game.promptEditor.codeCard.worldDetails));
     for (const row of card.rows) {
       // A multi-line value, such as one Requirement Row per line, keeps its lines.
       rows.append(element('dt', 'text-muted-foreground', row.label), element('dd', 'min-w-0 whitespace-pre-line break-words text-popover-foreground', row.value));
@@ -91,7 +102,7 @@ export function renderCodeCard(card: CodeCard, actions: CodeCardActions = {}): H
 
   if (card.allowedValues) {
     const section = element('section', 'px-2.5 py-1.5');
-    section.append(element('h3', 'text-muted-foreground', 'Allowed Values'));
+    section.append(element('h3', 'text-muted-foreground', i18n.t(($) => $.game.promptEditor.codeCard.allowedValues)));
     const list = element('ul', 'space-y-0.5 font-mono text-popover-foreground');
     for (const { text, weight } of card.allowedValues.values) {
       // A weight-0 value is benched, so it draws only when every value is (Q13).
@@ -99,14 +110,14 @@ export function renderCodeCard(card: CodeCard, actions: CodeCardActions = {}): H
       if (weight === 0) item.dataset.benched = '';
       list.append(item);
     }
-    if (card.allowedValues.more) list.append(element('li', 'font-sans text-muted-foreground', `and ${card.allowedValues.more} more`));
+    if (card.allowedValues.more) list.append(element('li', 'font-sans text-muted-foreground', i18n.t(($) => $.game.promptEditor.codeCard.andMore, { count: card.allowedValues.more })));
     section.append(list);
     root.append(section);
   }
 
   if (card.defaultValue !== undefined) {
     const row = element('section', 'flex items-baseline gap-2 px-2.5 py-1.5');
-    row.append(element('span', 'text-muted-foreground', 'Default'), element('span', 'min-w-0 break-words font-mono text-popover-foreground', card.defaultValue));
+    row.append(element('span', 'text-muted-foreground', i18n.t(($) => $.game.promptEditor.codeCard.default)), element('span', 'min-w-0 break-words font-mono text-popover-foreground', card.defaultValue));
     root.append(row);
   }
 
@@ -119,16 +130,16 @@ export function renderCodeCard(card: CodeCard, actions: CodeCardActions = {}): H
     bar.append(button);
   };
   const { item } = card;
-  if (open && item) link('Open', () => open(item));
-  if (findUses && item) link('Find All Uses', () => findUses(item));
+  if (open && item) link(i18n.t(($) => $.game.promptEditor.codeCard.open), () => open(item));
+  if (findUses && item) link(i18n.t(($) => $.game.promptEditor.codeCard.findAllUses), () => findUses(item));
   for (const entry of card.links ?? []) {
-    if (entry.id === 'goToLine' && goTo) link(`Go to Line ${entry.line}`, () => goTo(entry.at));
+    if (entry.id === 'goToLine' && goTo) link(i18n.t(($) => $.game.promptEditor.codeCard.goToLine, { line: entry.line }), () => goTo(entry.at));
     // A real link, so a modified click or a window with no reader still reaches the wiki.
     if (entry.id === 'guide' && guide) {
-      const anchor = element('a', LINK_CLASS, 'Read in the Guide');
+      const anchor = element('a', LINK_CLASS, i18n.t(($) => $.game.promptEditor.codeCard.readInGuide));
       anchor.href = wikiPageUrl(docTargetId(entry.target));
-      anchor.target = '_blank';
-      anchor.rel = 'noopener noreferrer';
+      // eslint-disable-next-line i18next/no-literal-string -- link target and rel keywords, not text
+      Object.assign(anchor, { target: '_blank', rel: 'noopener noreferrer' });
       // A modified click opens a tab and leaves the page, and the card, as they were.
       anchor.addEventListener('click', (event) => { if (openDocsFromClick(event, entry.target)) guide(); });
       bar.append(anchor);
@@ -140,19 +151,22 @@ export function renderCodeCard(card: CodeCard, actions: CodeCardActions = {}): H
 
 /** A use as its row reads: the stat or trait, its box and its line. */
 export function rowText({ entity, name, timing, line }: CodeUse): string {
-  return `${entity ? `${entity} › ` : ''}${name} · ${TIMING_SHORT[timing]} · Line ${line}`;
+  const box = TIMING_SHORT[timing];
+  return entity
+    ? i18n.t(($) => $.game.promptEditor.codeCard.useRowEntity, { entity, name, box, line })
+    : i18n.t(($) => $.game.promptEditor.codeCard.useRow, { name, box, line });
 }
 
 /** The Find All Uses popover: a count, then one button per box and line. */
 export function renderCodeUses(uses: readonly CodeUse[], onPick: (use: CodeUse) => void): HTMLElement {
   const root = element('section', 'code-uses w-[22.5rem] max-w-[calc(100vw-2rem)] py-1 text-helper');
   root.dataset.codeUses = '';
-  root.setAttribute('aria-label', 'Uses');
+  root.setAttribute('aria-label', i18n.t(($) => $.game.promptEditor.codeCard.uses));
   if (!uses.length) {
-    root.append(element('p', 'px-2.5 py-1 text-muted-foreground', 'No uses in scripts'));
+    root.append(element('p', 'px-2.5 py-1 text-muted-foreground', i18n.t(($) => $.game.promptEditor.codeCard.noUses)));
     return root;
   }
-  root.append(element('h3', 'px-2.5 py-1 text-muted-foreground', uses.length === 1 ? '1 Use' : `${uses.length} Uses`));
+  root.append(element('h3', 'px-2.5 py-1 text-muted-foreground', i18n.t(($) => $.game.promptEditor.codeCard.useCount, { count: uses.length })));
   const list = element('ul', '');
   for (const use of uses) {
     const button = element('button', 'flex w-full items-baseline justify-between gap-2 px-2.5 py-1 text-left text-popover-foreground hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground focus-visible:outline-none');

@@ -1,4 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ListFilter } from 'lucide-react';
 import { Chip } from '@/components/Chip';
 import { chipTokenKey } from '@/lib/promptVariables';
@@ -51,11 +52,12 @@ export const TokenChip = forwardRef<HTMLSpanElement, TokenChipProps>(function To
   { token, vocab, neutral, tip, onRemove, grabbable, showAffixes, startsOnEmptyLine = true, className, ...rest },
   ref,
 ) {
+  const { t } = useTranslation('game');
   const color = neutral ? undefined : vocab.color(token);
   // Reflect the mode in the chip text so it's readable at a glance, not only in Chip Options.
   const variantLabel = vocab.variantLabel(token);
   const name = vocab.label(token);
-  const shown = vocab.display?.(token) ?? (variantLabel ? `${name} (${variantLabel})` : name);
+  const shown = vocab.display?.(token) ?? (variantLabel ? t(($) => $.game.promptEditor.chip.withVariant, { name, variant: variantLabel }) : name);
   // What the chip will become, for the tooltip — the label already says which placeholder it is.
   const hint = vocab.hint?.(token);
   const onlyWithPicks = vocab.onlyWith(token);
@@ -71,7 +73,7 @@ export const TokenChip = forwardRef<HTMLSpanElement, TokenChipProps>(function To
       emptyLine = true;
       return showMarker ? (
         <span key={index} data-affix-newline="" aria-hidden="true">
-          <Tip tip={`Included only when ${name} has a value`} labelsChild={false}>
+          <Tip tip={t(($) => $.game.promptEditor.chip.affixTip, { name })} labelsChild={false}>
             <mark className={`${TINT_MARK_CLASS} cursor-pointer before:content-['↵'] before:select-none`} style={tintMarkStyle(color)} />
           </Tip>
           {part}
@@ -81,7 +83,7 @@ export const TokenChip = forwardRef<HTMLSpanElement, TokenChipProps>(function To
     if (!part.trim()) return part;
     emptyLine = false;
     return (
-      <Tip key={index} tip={`Included only when ${name} has a value`} labelsChild={false}>
+      <Tip key={index} tip={t(($) => $.game.promptEditor.chip.affixTip, { name })} labelsChild={false}>
         <mark className={`${TINT_MARK_CLASS} cursor-pointer`} style={tintMarkStyle(color)}>{part}</mark>
       </Tip>
     );

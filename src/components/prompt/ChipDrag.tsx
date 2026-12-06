@@ -32,6 +32,7 @@ function caretRangeFromPoint(x: number, y: number): Range | null {
   return range;
 }
 
+// eslint-disable-next-line no-restricted-syntax -- a palette scope id, not text
 export function ChipDragPlugin({ dragKey, vocab, paletteScope = 'shared' }: {
   dragKey: ChipDragKey;
   paletteScope?: 'shared' | 'editor';
