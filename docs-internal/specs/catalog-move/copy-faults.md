@@ -213,3 +213,6 @@ One line per fault: `<ticket> · <key> · <sentence> · <fault>`
 - 24 · `shell:updates.checksumMismatch` · `Update checksum mismatch — download discarded.` · a fragment with a dash.
 - 24 · `shell:launcherHandoff.message` · `Start Formamorph from the main Formamorph.exe` · no final period.
 - 24 · `shell:profileMerge.windowClosed` · `The window closed` · no final period.
+- 25 · `game:aiRequest.noBody` · `Response has no body to stream` · developer wording that a player can read.
+- 25 · `shared:workerClient.failedToLoad`, `shared:workerClient.unreadableMessage` · `Worker failed to load`, `Worker message could not be deserialized` · developer wording that a player can read.
+- 25 · `play:choices.continueStory` · `[Continue the Story]` · brackets in a button label.

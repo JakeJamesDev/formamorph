@@ -1,6 +1,7 @@
 # Spec: Catalog Move
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-07. Tickets 01 to 26 are done; the last landing is 854adc4ea. Review: spec text corrected, four fixes in 3927ab035. 4 gaps deferred to the backlog. Closed red: scripts/selectionReplay.test.mjs (1 of 42,667 tests; it passes alone).
 Spec session: catalog-move — spec
 
 ## Problem Statement
@@ -157,6 +158,14 @@ Rulings that stay from Translation Setup: the bundled guide and help topics, the
 - **Work that ticket 24 left for its owners.**
   - Ticket 25: the callback hole (in the ticket). About 85 reasoned disables mark ids in untyped CommonJS; the final exemption list names that rule and its reason. `{name} is blocked` (the profile merge reader page) has no catalog and stays English; list it. The pinned shell text builds the test languages in packaged builds too, and only main's pick keeps them out of reach; rule on it.
   - No owner: nothing ran in a real desktop build. `GameDataContext.saveFailure.test.tsx` failed once under load, then passed 5 of 5.
+- **Work that ticket 25 left (no ticket is open; the close brings these as one triage).**
+  - The changelog's unreleased line about the old hardcoded-string check is false now; the close folds it into the guard entry.
+  - CodeMirror's built-in phrases are not routed; each editor setup needs the phrases per UI Language.
+  - 52 unused guard disables warn; the ticket's Landed section lists the files.
+  - `game.statCodeSurface` (33.8 KB) is the largest eager group and only code editors read it; a move behind a lazy gate needs a ruling.
+  - The text load card repeats the Panel Crash Card's shell markup.
+  - The AI Language picker shows fixed English names.
+  - The spec session confirms the exemptions that ticket 25 added while it moved the guard's finds (style and attribute keys, the theme color pattern, three prompt and model data paths, two docs check files). The two backup error classes are exempt by name because their reader shows a catalog sentence per class; that is the developer route, not a breach of the error callee ruling.
 - **Rulings from ticket 25 (the user and the spec session, 2026-12-07).**
   - The callback fix is a wrapper around the plugin's rule, in the guard's config file, under the plugin's rule name (the user). It is the one custom rule code of the effort.
   - Ticket 25 fixes the three findings that had no owner: the feedback edit dialog's lowercased noun, the Continue button's key and id compare, the two unused guard disables (the user).
@@ -288,6 +297,7 @@ Exemption rules, each in `eslint.literal-guard.js` with a test row:
 - **Object keys (`DEVELOPER_PROPERTIES`).** All-caps keys, ids, kinds, routes, paths, storage keys, CSS custom properties, inline-style properties, a request's method and auth header, a worker message's `cmd` and `op`, a scan `region` id, JSON Schema `required`, script `code` and `detail`, the shell's backend, phase, origin and process options, a MutationObserver's `attributeFilter`. Reason: protocol and style values.
 - **Word patterns (`NOT_WORDS`).** No letter, keys and routes, CSS and class lists, colors from theme properties, brand or product names alone, storage keys, our headers, data URL heads, SVG path data, escapes. Reason: these strings are never words. Each pattern matches in linear time.
 - **Elements.** The text of `code`, `pre`, `kbd`, `style`, and `Trans`.
+- **Places that are never text.** A comparison, a `switch` case, a member lookup, a TypeScript literal type, an enum member, the default of a layout prop, and the class properties `name` and `displayName`. The lists above also hold form and component props by name (`name`, `value`, `type`, `role`, `icon`, `as`, `mode`, `tone`, `lang`, `form`, `variant`, `size`, `href`, `src`, `url`, `namespace`, `ns`, `glyph`) and the callees `useTranslation`, `getFixedT`, `invariant`, `require`, `import`, `Symbol`, `matchMedia`, `fieldPath`, `getData`.
 - **Marked helper.** `fixedEnglish('…')`: text that stays English by ruling. It works in a file the account site imports (an identity function that imports nothing).
 - **Reasoned disables.** A disable needs `-- <reason>`. About 85 in the shell mark ids in untyped CommonJS, where no type passes a union value; the rule is "an id in untyped CommonJS takes a reasoned disable". A staff control inside a player file takes a disable whose reason starts `staff-only text (Q9)`.
 

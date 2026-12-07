@@ -83,3 +83,7 @@ One line per gap, newest last:
 - 2026-12-06 · seasonal-menu · ticket 05 lifecycle · The presents' frame loop and visibility listener have no unmount test.
 - 2026-12-06 · seasonal-menu · src/lib/seasonSchedule.ts:22 · a Regex mutant survives the dev date parse (the start anchor removed).
 - 2026-12-06 · seasonal-menu · src/lib/seasonSchedule.ts:26 · LogicalOperator and ConditionalExpression mutants survive the date round-trip check.
+- 2026-12-07 · catalog-move · spec.md "Code does not change the case of catalog text" · `EditorFindBar.tsx:346` and `VariableMenu.tsx:147` lowercase a catalog label in code; the staff sentences in `RemoteWorldCard.tsx:177` and `CommunityCreationsBrowser.tsx` lowercase a catalog kind noun.
+- 2026-12-07 · catalog-move · Q4 "no inline player-facing text" · Item icon names (`itemIcons.ts:90`, shown by `ItemIconPicker.tsx`) stay English with no ruling and no exemption.
+- 2026-12-07 · catalog-move · ticket 25 "the call's own arguments only" · The guard's callee exemption also passes a string in the receiver of an exempt call (`eslint.literal-guard.js:380-394`, and the selector form at 294); no hit today.
+- 2026-12-07 · catalog-move · src/lib/conditionClauseWords.ts:62-625 · 285 of 657 mutants survive the module's own test (StringLiteral and ObjectLiteral in the fixed and UI shape tables, Regex in the tag parse); only the callers' tests pin the tables.

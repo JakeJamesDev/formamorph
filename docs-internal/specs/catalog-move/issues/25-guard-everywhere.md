@@ -1,6 +1,6 @@
 # 25: Guard Everywhere
 
-Status: ready-for-human
+Status: done
 Blocked by: 05, 06, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
