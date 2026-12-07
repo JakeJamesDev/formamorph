@@ -8,7 +8,7 @@ const TWINKLE = 2.8;
 /** The step between neighbors' places in the cycle, in seconds, so no two neighbors pulse together. */
 const TWINKLE_STAGGER = 0.37;
 /** A halo's size against its bulb or star. */
-const HALO = 2.8;
+export const HALO = 2.8;
 const TREE_BULBS = { spacing: 19, radius: 2.6 };
 const GARLAND = { spacing: 32, radius: 2.4, droop: 5, height: 24 };
 
@@ -16,7 +16,7 @@ const GARLAND = { spacing: 32, radius: 2.4, droop: 5, height: 24 };
 const GARLAND_PHASE = 1000;
 
 /** A negative delay starts each light part-way through its cycle, so none waits at full brightness. */
-const twinkle = (motion: boolean, index: number): CSSProperties | undefined =>
+export const twinkle = (motion: boolean, index: number): CSSProperties | undefined =>
   motion
     ? {
       animationName: 'season-twinkle',

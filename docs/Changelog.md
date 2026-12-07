@@ -24,6 +24,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Snow now falls on the main menu in December.** It piles up in the bottom corners and on top of your world tiles, a little deeper each day until Christmas. With reduced motion on, the snow lies still.
     - **On December 25, three presents sit in the snow under the main menu's decorated tree.** Their colors come from your color theme.
     - **Large six-armed snow crystals now fall among the snowflakes on the main menu.** They match the crystals you see when it snows in a world.
+  - **New Year Main Menu:**
+    - **On December 31 and January 1, a sign of gold lights shows the year on the main menu.** It shows the old year on December 31 and the new year on January 1. The snow and the fir trees stay; the Christmas tree, its lights and the presents are gone.
 
 ### Minor Changes
 

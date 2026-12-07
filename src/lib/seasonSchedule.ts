@@ -8,12 +8,20 @@ export type ActiveSeason = {
   depth: number;
   /** True on December 25. */
   presents: boolean;
+} | {
+  season: 'newYear';
+  /** The year that starts at the midnight after December 31. */
+  year: number;
+  /** True on December 31. */
+  eve: boolean;
 };
 
 /** The season active on `date` by its local calendar day, or null. The only place that knows dates. */
 export function seasonFor(date: Date): ActiveSeason | null {
-  if (date.getMonth() !== 11) return null;
   const day = date.getDate();
+  if (date.getMonth() === 0 && day === 1) return { season: 'newYear', year: date.getFullYear(), eve: false };
+  if (date.getMonth() !== 11) return null;
+  if (day === 31) return { season: 'newYear', year: date.getFullYear() + 1, eve: true };
   return { season: 'christmas', depth: Math.min(day, CHRISTMAS_DAY) / CHRISTMAS_DAY, presents: day === CHRISTMAS_DAY };
 }
 

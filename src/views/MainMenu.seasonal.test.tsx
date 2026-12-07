@@ -88,7 +88,7 @@ describe('the seasonal overlay on the main menu', () => {
     const withOverlay = inMenu(await menuOn(12, 18));
     for (const layer of layers()) expect(layer.closest('[data-main-menu]')).toBeNull();
     cleanup();
-    const without = inMenu(await menuOn(1, 1));
+    const without = inMenu(await menuOn(1, 2));
     expect(withOverlay).toEqual(without);
   });
 });

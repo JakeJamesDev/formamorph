@@ -5,6 +5,7 @@ import { useDevRoute } from '@/lib/devRouter';
 import { parseLocalDate, seasonFor, type ActiveSeason } from '@/lib/seasonSchedule';
 import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion';
 import { christmasScene } from './ChristmasScene';
+import { newYearScene } from './NewYearScene';
 import type { SceneLayers } from './sceneLayers';
 import { SeasonCapsProvider } from './SeasonCap';
 
@@ -27,6 +28,7 @@ function useToday(): Date {
 function sceneFor(active: ActiveSeason, motion: boolean): SceneLayers {
   switch (active.season) {
     case 'christmas': return christmasScene({ depth: active.depth, presents: active.presents, motion });
+    case 'newYear': return newYearScene({ year: active.year, eve: active.eve, motion });
   }
 }
 

@@ -3108,11 +3108,16 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
 - 🧭 **Where it shows.** The main menu only. The host wraps the menu, so the menu's surfaces can read whether caps are on, and it renders no layer while a screen such as the World Editor is fully open. It may show during the zoom.
 - 🔄 **Date.** The host reads the local date at mount and again when the window becomes visible.
 - ♿ **Motion.** The scene gets a motion flag, false with the operating system's reduced motion.
-- 🎄 **Christmas.** December 1 to 31. Snow depth is `min(day, 25) / 25`; presents show on December 25. The treeline is two rows of fir shadows along the bottom edge, tallest at the sides, in front of a glow in the primary color. The trees, the drifts and the presents share one scale: full size at a 1100×900 window, smaller below it, and up to 1.2× on a larger one.
+- 🌲 **Winter base.** The treeline, the drifts, the caps and the falling snow, shared by every winter scene. The treeline is two rows of fir shadows along the bottom edge, tallest at the sides, in front of a glow in the primary color. The trees, the drifts, the presents and the year sign share one scale: full size at a 1100×900 window, smaller below it, and up to 1.2× on a larger one.
+- 🎄 **Christmas.** December 1 to 30. Snow depth is `min(day, 25) / 25`; presents show on December 25.
   - 🎄 **Feature tree.** One fir in the bottom-left corner of the back layer, at 1.25× the treeline's shade alpha so it reads darker. A string of lights winds down it side to side, and a star sits on top. It scales with the treeline; at 1440×900 the star's halo starts below the second row of world tiles. `featureTree()` owns its position, so other parts of the scene can stand at its foot.
   - 💡 **Garland.** A string of lights along the top edge, in the front layer, drooping 5 px between stops about 190 px apart. It takes no clicks: a click on a top bar button under a bulb reaches the button.
   - 🎁 **Presents.** On December 25, three boxes stand at the feature tree's foot: one left of the trunk, two right, each its own size. They paint after the feature tree and before the drifts, in the back layer. Each base sits a few px below the lowest snow under the box, so the drift covers its foot with no gap. With motion they rise with the drift while it settles. Boxes mix from the primary color (plain, toward the background, toward `--season-warm`), so no two read as one block; ribbons and bows are `--season-warm`.
   - ✨ **Bulbs.** Bulbs alternate between the primary color and `--season-warm`; the star is `--season-warm`. Each has a halo, a second shape at 20% opacity, with no filter. With motion each fades between full and 30% over 2.8 s, starting at its own point in the cycle. Without motion they hold at full.
+- 🎆 **New Year.** December 31 and January 1. The winter base at full depth, with no feature tree, garland or presents.
+  - 💡 **Year sign.** Numerals of bulbs on a board, on two posts that stand on the bottom edge, at the bottom center of the back layer. It shows the old year on December 31 and the new year on January 1. At 1440×900 the board is about 370×117 px; it scales with the scene.
+  - 🔢 **Numerals.** One 5×7 dot table holds the ten numerals. A bulb's key and its place in the twinkle cycle come from its numeral cell and grid point, so a numeral that stays keeps its bulbs.
+  - ✨ **Bulbs.** `--season-sign-gold` with a halo at 20% opacity, and the Christmas bulbs' twinkle. Without motion they hold at full.
 
 ### Snow
 
@@ -3131,7 +3136,7 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
 
 ### Colors
 
-Every scene color mixes from theme tokens, apart from the warm white of bulbs, star and ribbons. The tokens resolve on `[data-season-layer]` and on each cap, so both layers and the caps read them.
+Every scene color mixes from theme tokens, apart from the warm white of bulbs, star and ribbons, and the two golds. The tokens resolve on `[data-season-layer]` and on each cap, so both layers and the caps read them.
 
 | Token | Light | Dark |
 |---|---|---|
@@ -3141,8 +3146,11 @@ Every scene color mixes from theme tokens, apart from the warm white of bulbs, s
 | `--season-shade-alpha` | 0.2 | 0.72 |
 | `--season-glow` | 0.3 | 0.16 |
 | `--season-warm` | `#ffd98a`, a fixed color | same |
+| `--season-sign-gold` | `#f7c04a`, a fixed color, for bulbs on the sign's dark board | same |
+| `--season-gold` | `#b9770a`, for gold drawn on the page | `--season-sign-gold` |
+| `--season-board` | foreground 85% into primary, at 94% | `--season-shade` at 90% |
 
-Firs fill with `--season-shade` at `--season-shade-alpha` (the back row at half). The glow is the primary color at `--season-glow`, fading to nothing upward.
+Firs fill with `--season-shade` at `--season-shade-alpha` (the back row at half). The glow is the primary color at `--season-glow`, fading to nothing upward. The sign's board and posts fill with `--season-board`, dark in both modes. In light mode the gold bulbs reach about 8.7:1 against the board, and the board about 11:1 against the page.
 
 ### Production mapping
 
@@ -3150,7 +3158,10 @@ Firs fill with `--season-shade` at `--season-shade-alpha` (the back row at half)
 |---|---|
 | Schedule | [`seasonSchedule.ts`](../src/lib/seasonSchedule.ts) |
 | Host and layers | [`SeasonalOverlay.tsx`](../src/components/seasonal/SeasonalOverlay.tsx) |
+| Winter base: treeline | [`WinterBase.tsx`](../src/components/seasonal/WinterBase.tsx) |
 | Christmas scene | [`ChristmasScene.tsx`](../src/components/seasonal/ChristmasScene.tsx) |
+| New Year scene | [`NewYearScene.tsx`](../src/components/seasonal/NewYearScene.tsx) |
+| Year sign, numeral table and layout | [`YearSign.tsx`](../src/components/seasonal/YearSign.tsx), [`signLayout.ts`](../src/components/seasonal/signLayout.ts) |
 | Fir shapes | [`firs.ts`](../src/components/seasonal/firs.ts) |
 | Feature tree and star positions, light strings | [`featureTree.ts`](../src/components/seasonal/featureTree.ts) |
 | Feature tree, garland, bulbs | [`Lights.tsx`](../src/components/seasonal/Lights.tsx) |
@@ -3169,10 +3180,12 @@ Open `#dev?view=mainMenu&date=2026-12-18`. `date=` takes any local day as `YYYY-
 
 | Date | Menu shows |
 |---|---|
-| November 30, January 1 | No overlay |
+| November 30, January 2 | No overlay |
 | December 1 to 24 | Christmas, snow depth by the day |
 | December 25 | Full depth, presents |
-| December 26 to 31 | Full depth, no presents |
+| December 26 to 30 | Full depth, no presents |
+| December 31 | New Year, the sign shows the old year |
+| January 1 | New Year, the sign shows the new year |
 
 ## UI and prototype workflow
 

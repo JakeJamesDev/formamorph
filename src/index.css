@@ -1286,12 +1286,19 @@ b {
   --season-shade-alpha: 0.2;
   --season-glow: 0.3;
   --season-warm: #ffd98a;
+  /* Gold for bulbs on the sign's dark board, in both modes. */
+  --season-sign-gold: #f7c04a;
+  /* Gold for marks drawn on the page itself. */
+  --season-gold: #b9770a;
+  --season-board: color-mix(in oklab, color-mix(in oklab, hsl(var(--foreground)) 85%, hsl(var(--primary))) 94%, transparent);
 }
 .dark [data-season-layer] {
   --season-flake: var(--season-snow);
   --season-shade: color-mix(in oklab, hsl(var(--primary)) 14%, black);
   --season-shade-alpha: 0.72;
   --season-glow: 0.16;
+  --season-gold: var(--season-sign-gold);
+  --season-board: color-mix(in oklab, var(--season-shade) 90%, transparent);
 }
 @keyframes season-twinkle {
   0%, 100% { opacity: 1; }

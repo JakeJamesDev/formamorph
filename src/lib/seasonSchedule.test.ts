@@ -24,12 +24,22 @@ describe('seasonFor', () => {
     expect(seasonFor(local(12, 26))).toEqual({ season: 'christmas', depth: 1, presents: false });
   });
 
-  it('is still active on December 31', () => {
-    expect(seasonFor(local(12, 31))).toEqual({ season: 'christmas', depth: 1, presents: false });
+  it('ends Christmas on December 30', () => {
+    expect(seasonFor(local(12, 30))).toEqual({ season: 'christmas', depth: 1, presents: false });
   });
 
-  it('gives no season on January 1', () => {
-    expect(seasonFor(new Date(2027, 0, 1, 0, 0))).toBeNull();
+  it('gives New Year on December 31 with the next year and the eve flag', () => {
+    expect(seasonFor(new Date(2026, 11, 31, 0, 0))).toEqual({ season: 'newYear', year: 2027, eve: true });
+    expect(seasonFor(local(12, 31))).toEqual({ season: 'newYear', year: 2027, eve: true });
+  });
+
+  it('gives New Year on January 1 with the current year and no eve flag', () => {
+    expect(seasonFor(new Date(2027, 0, 1, 0, 0))).toEqual({ season: 'newYear', year: 2027, eve: false });
+    expect(seasonFor(new Date(2027, 0, 1, 23, 59))).toEqual({ season: 'newYear', year: 2027, eve: false });
+  });
+
+  it('gives no season on January 2', () => {
+    expect(seasonFor(new Date(2027, 0, 2, 0, 0))).toBeNull();
   });
 });
 
@@ -42,7 +52,7 @@ describe('parseLocalDate', () => {
   it('reads the day as a local calendar day, not UTC midnight', () => {
     const date = parseLocalDate('2026-12-01');
     expect([date?.getFullYear(), date?.getMonth(), date?.getDate()]).toEqual([2026, 11, 1]);
-    expect(seasonFor(date as Date)?.depth).toBe(1 / 25);
+    expect(seasonFor(date as Date)).toMatchObject({ season: 'christmas', depth: 1 / 25 });
   });
 
   it('refuses text that is not a real YYYY-MM-DD day', () => {
