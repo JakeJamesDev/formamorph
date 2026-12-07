@@ -1,0 +1,132 @@
+// @vitest-environment node
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+
+const GATE = path.resolve('scripts/affectedTests.mjs');
+const CHILD_ENV = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('VITEST') && !['NODE_ENV', 'TEST', 'CI'].includes(key)));
+const GUARD = 'scripts/guard.test.mjs';
+const OTHER_GUARD = 'scripts/otherGuard.test.mjs';
+
+/** A test that notes its own run, and fails while `<flag>.flag` exists. A `.ts` test keeps an import only when it uses it. */
+const noted = (name, flag, imports = '', body = '') =>
+  `import { appendFileSync, existsSync } from 'node:fs';\n${imports}it('runs', () => { appendFileSync('runs.log', '${name}\\n'); expect(existsSync('${flag}.flag')).toBe(false); ${body} });\n`;
+
+const FILES = {
+  '.gitignore': 'node_modules\n*.log\n*.flag\n',
+  'package.json': '{}\n',
+  // The repo's two project names; both run in node, since the temp repo has no jsdom.
+  'vitest.config.mjs': [
+    'export default { test: { globals: true, projects: [',
+    "  { extends: true, test: { name: 'dom', include: ['**/*.test.mjs'], environment: 'node' } },",
+    "  { extends: true, test: { name: 'node', include: ['**/*.test.ts'], environment: 'node' } },",
+    '] } };\n',
+  ].join('\n'),
+  'src/a.ts': 'export const a = 1;\n',
+  'src/a.test.ts': noted('src/a.test.ts', 'red-a', "import { a } from './a';\n", 'expect(a).toBeGreaterThan(0);'),
+  'src/near.test.mjs': noted('src/near.test.mjs', 'red-near', "import { a } from './a';\n", 'expect(a).toBeGreaterThan(0);'),
+  'src/other.test.ts': noted('src/other.test.ts', 'red-other'),
+  [GUARD]: noted(GUARD, 'red-guard'),
+  [OTHER_GUARD]: noted(OTHER_GUARD, 'red-other-guard'),
+};
+
+describe('the gate with --also', () => {
+  let root;
+  let base;
+  const write = (file, text) => {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), text);
+  };
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+
+  const gate = (args) => {
+    const { status, stdout, stderr } = spawnSync(process.execPath, [GATE, base, ...args], { cwd: root, encoding: 'utf8', env: { ...CHILD_ENV, NO_COLOR: '1', TEST_RERUN_LOG: path.join(root, 'reruns.log') } });
+    const log = path.join(root, 'runs.log');
+    const ran = existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean).sort() : [];
+    rmSync(log, { force: true });
+    return { status, stdout, stderr, ran };
+  };
+
+  beforeAll(() => {
+    root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'gate-also-')));
+    git('init', '--quiet', '-b', 'main');
+    git('config', 'core.autocrlf', 'false');
+    for (const [file, text] of Object.entries(FILES)) write(file, text);
+    git('add', '.');
+    git('commit', '--quiet', '-m', 'base');
+    base = git('rev-parse', 'HEAD');
+    // The change reaches src/a.ts's tests and neither guard.
+    write('src/a.ts', 'export const a = 2;\n');
+    git('commit', '--quiet', '-am', 'change');
+  });
+
+  afterEach(() => git('clean', '-fdXq'));
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  it('runs the affected node tests and nothing else without --also', () => {
+    const { status, ran } = gate(['--project', 'node']);
+    expect(status).toBe(0);
+    expect(ran).toEqual(['src/a.test.ts']);
+  }, 60_000);
+
+  it('adds the named files of another project to a node run, though the change reaches neither', () => {
+    const { status, stdout, ran } = gate(['--project', 'node', '--also', GUARD, '--also', OTHER_GUARD]);
+    expect(status).toBe(0);
+    expect(ran).toEqual([GUARD, OTHER_GUARD, 'src/a.test.ts'].sort());
+    expect(stdout).toContain(`Running 2 named test files:\n  ${GUARD}\n  ${OTHER_GUARD}`);
+  }, 60_000);
+
+  it('runs a named file once when the selection already ran it', () => {
+    const { status, stdout, ran } = gate(['--also', './src/near.test.mjs', '--also', GUARD]);
+    expect(status).toBe(0);
+    expect(ran).toEqual([GUARD, 'src/a.test.ts', 'src/near.test.mjs'].sort());
+    expect(stdout).toContain(`Running 1 named test file:\n  ${GUARD}\n`);
+  }, 60_000);
+
+  it('turns red on a red named file, and names both calls\' failures in one block', () => {
+    write('red-a.flag', '');
+    write('red-guard.flag', '');
+    const { status, stdout, ran } = gate(['--project', 'node', '--also', GUARD]);
+    expect(status).toBe(1);
+    expect(ran).toEqual([GUARD, 'src/a.test.ts']);
+    const block = stdout.slice(stdout.lastIndexOf('Failed tests:'));
+    expect(block).toMatch(/^Failed tests: 2\n/);
+    expect(block).toContain('✗ src/a.test.ts');
+    expect(block).toContain(`✗ ${GUARD}`);
+  }, 60_000);
+
+  it('turns red on a red named file after a green selection', () => {
+    write('red-guard.flag', '');
+    const { status, ran } = gate(['--project', 'node', '--also', GUARD]);
+    expect(status).toBe(1);
+    expect(ran).toEqual([GUARD, 'src/a.test.ts']);
+  }, 60_000);
+
+  it('refuses a named file that does not exist, and runs nothing', () => {
+    const { status, stderr, ran } = gate(['--project', 'node', '--also', GUARD, '--also', 'scripts/gone.test.mjs']);
+    expect(status).toBe(2);
+    expect(stderr).toContain('No such test file for --also: scripts/gone.test.mjs');
+    expect(ran).toEqual([]);
+  }, 30_000);
+
+  it('refuses a folder as a named file', () => {
+    const { status, stderr, ran } = gate(['--project', 'node', '--also', 'scripts']);
+    expect(status).toBe(2);
+    expect(stderr).toContain('No such test file for --also: scripts');
+    expect(ran).toEqual([]);
+  }, 30_000);
+
+  it('prints the named files after the selection in a plan', () => {
+    const { status, stdout } = gate(['--plan', '--also', GUARD, '--also', 'src/near.test.mjs']);
+    expect(status).toBe(0);
+    expect(stdout.trim().split(/\r?\n/)).toEqual(['src/a.test.ts', 'src/near.test.mjs', GUARD]);
+  }, 30_000);
+
+  it('names --also in its usage line', () => {
+    const { status, stderr } = gate(['--list', '--also', GUARD]);
+    expect(status).toBe(2);
+    expect(stderr).toContain('[--also <file>]...');
+  });
+});

@@ -46,3 +46,12 @@ export function readResults(first, rerun) {
   const reported = [...new Set(runs.flatMap(({ junit }) => suites(junit).map(({ file }) => file)))].filter((file) => file !== UNHANDLED_SUITE);
   return { failed, passedFiles, reported, unhandled, finished: complete };
 }
+
+/** The verdict of two vitest calls of one gate run, each read by `readResults`. */
+export const mergeResults = (a, b) => ({
+  failed: [...a.failed, ...b.failed],
+  passedFiles: [...new Set([...a.passedFiles, ...b.passedFiles])],
+  reported: [...new Set([...a.reported, ...b.reported])],
+  unhandled: a.unhandled + b.unhandled,
+  finished: a.finished && b.finished,
+});

@@ -461,14 +461,21 @@ describe('cjsRequires', () => {
 
 describe('gateOptions', () => {
   it('reads no option, --list, --plan, or --project with a name', () => {
-    expect(gateOptions([])).toEqual({ list: false, plan: false, vitest: [] });
-    expect(gateOptions(['--list'])).toEqual({ list: true, plan: false, vitest: [] });
-    expect(gateOptions(['--plan'])).toEqual({ list: false, plan: true, vitest: [] });
-    expect(gateOptions(['--project', 'node'])).toEqual({ list: false, plan: false, vitest: ['--project', 'node', '--passWithNoTests'] });
+    expect(gateOptions([])).toEqual({ list: false, plan: false, vitest: [], also: [] });
+    expect(gateOptions(['--list'])).toEqual({ list: true, plan: false, vitest: [], also: [] });
+    expect(gateOptions(['--plan'])).toEqual({ list: false, plan: true, vitest: [], also: [] });
+    expect(gateOptions(['--project', 'node'])).toEqual({ list: false, plan: false, vitest: ['--project', 'node', '--passWithNoTests'], also: [] });
+  });
+
+  it('reads each --also file, before or after the other options', () => {
+    expect(gateOptions(['--project', 'node', '--also', 'a.test.mjs', '--also', 'b\\c.test.mjs'])).toEqual({
+      list: false, plan: false, vitest: ['--project', 'node', '--passWithNoTests'], also: ['a.test.mjs', 'b\\c.test.mjs'],
+    });
+    expect(gateOptions(['--also', 'a.test.mjs', '--plan'])).toEqual({ list: false, plan: true, vitest: [], also: ['a.test.mjs'] });
   });
 
   it('refuses a project without a name, a stray word, or extra options', () => {
-    for (const args of [['--project'], ['--project', '--list'], ['--lst'], ['--list', 'node'], ['--project', 'node', '--list']]) {
+    for (const args of [['--project'], ['--project', '--list'], ['--lst'], ['--list', 'node'], ['--project', 'node', '--list'], ['--also'], ['--also', '--plan'], ['--list', '--also', 'a.test.mjs']]) {
       expect(gateOptions(args), args.join(' ')).toBeNull();
     }
   });

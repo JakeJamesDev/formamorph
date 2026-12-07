@@ -241,6 +241,14 @@ describe('the gate in a ticket worktree', () => {
     expect(record()).toEqual({ dirty: true });
   }, 60_000);
 
+  it('runs a named file that the narrowed rerun skips', () => {
+    commit({ 'src/red.test.ts': noted('src/red.test.ts') });
+    const { status, stdout, ran } = gate(['--also', 'src/plain.test.ts']);
+    expect(stdout).toContain('Narrowed rerun: 3 of');
+    expect(ran).toEqual([...runs(), 'src/plain.test.ts'].sort());
+    expect(status).toBe(0);
+  }, 60_000);
+
   it('neither reads nor writes the record in a project run', () => {
     const { stdout, ran } = gate(['--project', 'node']);
     expect(stdout).not.toMatch(/Full selection|Narrowed rerun/);

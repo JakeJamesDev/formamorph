@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { readResults } from './testResults.mjs';
+import { mergeResults, readResults } from './testResults.mjs';
 
 const failure = '<failure message="expected 1 to be 2&#10;" type="AssertionError">\nstack\n</failure>';
 const KINDS = { pass: '', fail: failure, skip: '<skipped/>' };
@@ -81,5 +81,15 @@ describe('readResults', () => {
   it('returns no passed files when the rerun broke', () => {
     const rerun = { ...run([suite('starved.test.ts', ['pass'])]), outcome: null, files: ['starved.test.ts'] };
     expect(readResults(run([suite('starved.test.ts', ['fail']), suite('other.test.ts', ['pass'])]), rerun).passedFiles).toEqual([]);
+  });
+});
+
+describe('mergeResults', () => {
+  it('keeps both calls\' failures, passes and reports, sums the unhandled errors, and is finished only when both are', () => {
+    const selection = readResults(run([suite('green.test.ts', ['pass']), suite('red.test.ts', ['fail'])]));
+    const named = readResults(run([suite('named.test.mjs', ['fail', 'pass'])], { reason: 'interrupted', unhandled: 1 }));
+    const merged = mergeResults(selection, named);
+    expect(merged.failed.map(({ file }) => file)).toEqual(['red.test.ts', 'named.test.mjs']);
+    expect(merged).toMatchObject({ passedFiles: ['green.test.ts'], reported: ['green.test.ts', 'red.test.ts', 'named.test.mjs'], unhandled: 1, finished: false });
   });
 });

@@ -121,6 +121,7 @@ export const GRAPH_COVERED = {
   'scripts/testSelection.mjs': 'runs git and reads the tree only in the helpers the gate scripts call',
   'scripts/narrowedRerun.mjs': 'reads the record and the untracked inputs, and runs git, only in helpers the gate scripts call; a test runs them in its own temp repo',
   'scripts/narrowedRerun.test.mjs': 'reads only its own temp folders',
+  'scripts/affectedTests.test.mjs': 'reads only its own temp folder',
   'scripts/runTests.mjs': 'reads only its own temp reports and runs vitest and git in the folder its caller passes',
   'scripts/runTests.test.mjs': 'reads only its own temp folder',
   'scripts/runOutcomeReporter.mjs': 'writes only the file its runner names; a test of it runs real vitest',
@@ -231,7 +232,9 @@ export const PATH_TRIGGERS = {
   // The runner test loads this reporter by path through real vitest.
   'scripts/runOutcomeReporter.mjs': ['scripts/runTests.test.mjs'],
   // The rerun test starts the gate, its listing and its runner as child processes.
-  'scripts/{affectedTests,rerunListing,runOutcomeReporter,runTests,slowTestReporter,testResults,testRetry}.mjs': ['scripts/narrowedRerun.test.mjs'],
+  'scripts/{affectedTests,rerunListing,runOutcomeReporter,runTests,slowTestReporter,testResults,testRetry}.mjs': ['scripts/narrowedRerun.test.mjs', 'scripts/affectedTests.test.mjs'],
+  // The --also test starts the gate as a child process, and it imports these too.
+  'scripts/{narrowedRerun,testSelection}.mjs': ['scripts/affectedTests.test.mjs'],
   // The replay test loads this reporter by path through real vitest.
   'scripts/selectedTestsReporter.mjs': ['scripts/selectionReplay.test.mjs'],
 };
@@ -442,9 +445,26 @@ export function relatedOnDisk(changed, base) {
   return relatedFiles([...changed, ...importersOfGoneOnDisk(changed), ...catalogReachOnDisk(changed, base)], cjsRequirersOnDisk());
 }
 
-/** The gate's options after `<base>`, or null when they do not parse; a project run passes when it has no related file. */
+/** The gate's options after `<base>`, or null when they do not parse; `also` holds each `--also <file>`, which `--list` refuses. */
 export function gateOptions(args) {
-  const [flag, name, ...extra] = args;
+  const also = [];
+  const rest = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] !== '--also') {
+      rest.push(args[i]);
+      continue;
+    }
+    const file = args[++i];
+    if (!file || file.startsWith('-')) return null;
+    also.push(file);
+  }
+  const mode = gateMode(rest);
+  if (!mode || (mode.list && also.length)) return null;
+  return { ...mode, also };
+}
+
+/** The mode options; a project run passes when it has no related file. */
+function gateMode([flag, name, ...extra]) {
   if (extra.length) return null;
   if (flag === undefined) return { list: false, plan: false, vitest: [] };
   if (flag === '--list' && name === undefined) return { list: true, plan: false, vitest: [] };

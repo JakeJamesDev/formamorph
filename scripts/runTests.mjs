@@ -10,7 +10,7 @@ import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readResults } from './testResults.mjs';
+import { mergeResults, readResults } from './testResults.mjs';
 import { rerunAllowed, rerunRecords, retryableFiles } from './testRetry.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -23,8 +23,11 @@ const FAILED_CAP = 20;
 /** The first lines of a list, then a count of the rest. */
 export const capLines = (lines, cap = FAILED_CAP) => (lines.length > cap ? [...lines.slice(0, cap), `  … and ${lines.length - cap} more`] : lines);
 
-/** Runs vitest, reruns timeout-only files alone once, records the rerun, and returns the exit `status` and the `results` of `readResults`. A rerun it cannot record is red. */
-export function runTests(args, { cwd = process.cwd(), env = process.env } = {}) {
+/**
+ * Runs vitest, reruns timeout-only files alone once, and records the rerun; a rerun it cannot record is red. The `also`
+ * files the run did not report run in one more call. `results` covers both calls; `selectionResults` the first only.
+ */
+export function runTests(args, { cwd = process.cwd(), env = process.env, also = [] } = {}) {
   const reportDir = mkdtempSync(path.join(os.tmpdir(), 'run-tests-'));
   const outcomeFile = path.join(reportDir, 'outcome.json');
   const loadFile = path.join(reportDir, 'load.json');
@@ -39,33 +42,44 @@ export function runTests(args, { cwd = process.cwd(), env = process.env } = {}) 
     );
     return { status: status ?? 1, junit: readText(report), outcome: readJson(outcomeFile), load: readJson(loadFile) };
   };
-  const first = vitestRun(args, 'report.xml');
-  let { status } = first;
-  let rerun;
-  let lostLog;
-  if (status !== 0) {
-    const files = retryableFiles(first.junit);
-    if (files.length && !rerunAllowed(first.outcome)) {
-      console.log('\nA timeout came with an unhandled error or a broken run, so nothing reruns.');
-    } else if (files.length) {
-      console.log(`\n⚠ ${files.length} file${files.length === 1 ? '' : 's'} failed only by timeout; rerunning alone:\n  ${files.join('\n  ')}`);
-      rerun = { ...vitestRun(['run', ...files], 'rerun.xml'), files };
-      status = rerun.status;
-      console.log(status === 0 ? '⚠ Green alone: the first run was starved, not red.' : 'Still red alone.');
-      const records = rerunRecords(first.junit, rerun.junit, status === 0, files, runContext(args, cwd, env), first.load);
-      rerun.logged = appendRecords(records, cwd, env);
-      if (!rerun.logged) {
-        status = 1;
-        lostLog = rerunLogPath(cwd, env);
+  /** One vitest call and its timeout rerun. */
+  const runWithRerun = (callArgs, prefix) => {
+    const first = vitestRun(callArgs, `${prefix}report.xml`);
+    let { status } = first;
+    let rerun;
+    let lostLog;
+    if (status !== 0) {
+      const files = retryableFiles(first.junit);
+      if (files.length && !rerunAllowed(first.outcome)) {
+        console.log('\nA timeout came with an unhandled error or a broken run, so nothing reruns.');
+      } else if (files.length) {
+        console.log(`\n⚠ ${files.length} file${files.length === 1 ? '' : 's'} failed only by timeout; rerunning alone:\n  ${files.join('\n  ')}`);
+        rerun = { ...vitestRun(['run', ...files], `${prefix}rerun.xml`), files };
+        status = rerun.status;
+        console.log(status === 0 ? '⚠ Green alone: the first run was starved, not red.' : 'Still red alone.');
+        const records = rerunRecords(first.junit, rerun.junit, status === 0, files, runContext(callArgs, cwd, env), first.load);
+        rerun.logged = appendRecords(records, cwd, env);
+        if (!rerun.logged) {
+          status = 1;
+          lostLog = rerunLogPath(cwd, env);
+        }
       }
     }
-  }
+    return { status, lostLog, results: readResults(first, rerun) };
+  };
+  const selection = runWithRerun(args, '');
+  const named = also.filter((file) => !selection.results.reported.includes(file));
+  if (named.length) console.log(`\nRunning ${named.length} named test file${named.length === 1 ? '' : 's'}:\n  ${named.join('\n  ')}`);
+  const extra = named.length ? runWithRerun(['run', ...named], 'also-') : null;
   // CI uploads the log after every shard: an empty one means no rerun, and a missing one means a lost record.
   if (env.TEST_RERUN_LOG) appendRecords([], cwd, env);
   rmSync(reportDir, { recursive: true, force: true });
-  const results = readResults(first, rerun);
+  const results = extra ? mergeResults(selection.results, extra.results) : selection.results;
+  const status = selection.status || extra?.status || 0;
+  // A null lostLog means a lost log with no path, so `??` would skip it.
+  const lostLog = selection.lostLog !== undefined ? selection.lostLog : extra?.lostLog;
   if (status !== 0) console.log(failureBlock(results, status, lostLog));
-  return { status, results };
+  return { status, results, selectionResults: selection.results };
 }
 
 /** The last lines of a red run: a count and one line per failed test, or one line that names why none failed. */

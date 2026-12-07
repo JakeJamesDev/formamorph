@@ -2,7 +2,10 @@
 // Ticket test gate: runs the tests a change since <base> can affect. `--list` prints the related paths instead;
 // `--project <name>` runs only that vitest project's share. A complete run in a ticket worktree records which files
 // passed, and the next one skips the recorded passes its fix cannot reach. `--plan` prints the files that would run.
-// Usage: node scripts/affectedTests.mjs <base> [--list | --plan | --project <name>]
+// Each `--also <file>` runs that test file too, in any project, whatever the change reaches.
+// Usage: node scripts/affectedTests.mjs <base> [--list | --plan | --project <name>] [--also <file>]...
+import { existsSync, statSync } from 'node:fs';
+import path from 'node:path';
 import { describePlan, inTicketWorktree, listTests, nextRecord, planRun, readRecord, treeState, unreported, writeRecord } from './narrowedRerun.mjs';
 import { capLines, runTests } from './runTests.mjs';
 import { fitsCommandLine, gateOptions, relatedOnDisk, touchedSince } from './testSelection.mjs';
@@ -10,7 +13,14 @@ import { fitsCommandLine, gateOptions, relatedOnDisk, touchedSince } from './tes
 const [base, ...rest] = process.argv.slice(2);
 const options = gateOptions(rest);
 if (!base || !options) {
-  console.error('Usage: node scripts/affectedTests.mjs <base> [--list | --plan | --project <name>]');
+  console.error('Usage: node scripts/affectedTests.mjs <base> [--list | --plan | --project <name>] [--also <file>]...');
+  process.exit(2);
+}
+// Repo paths, as the report names them, so the selection's run of a named file counts.
+const also = options.also.map((file) => path.relative(process.cwd(), path.resolve(file)).replace(/\\/g, '/'));
+const absent = also.filter((file) => !existsSync(file) || !statSync(file).isFile());
+if (absent.length) {
+  console.error(`No such test file for --also: ${absent.join(', ')}`);
   process.exit(2);
 }
 
@@ -32,7 +42,8 @@ if (plan) console.log(describePlan(plan));
 
 if (options.plan) {
   try {
-    console.log((plan?.run ?? listTests(selection, []).selected).join('\n'));
+    const files = plan?.run ?? listTests(selection, []).selected;
+    console.log([...files, ...also.filter((file) => !files.includes(file))].join('\n'));
   } catch (error) {
     console.error(`The files that would run could not be listed: ${error instanceof Error ? error.message.split('\n')[0] : error}`);
     process.exit(1);
@@ -46,8 +57,8 @@ if (!plan?.run) {
     : `${changed.length} changed files since ${base}; running tests related to ${related.length} paths.`);
 }
 const full = tooLong ? ['run', ...options.vitest] : ['related', '--run', ...options.vitest, ...related];
-const { status, results } = runTests(plan?.run ? ['related', '--run', ...plan.run] : full);
-if (plan) writeRecord(nextRecord(before, treeState(base), plan, results));
-const missing = unreported(plan, results);
+const { status, selectionResults } = runTests(plan?.run ? ['related', '--run', ...plan.run] : full, { also });
+if (plan) writeRecord(nextRecord(before, treeState(base), plan, selectionResults));
+const missing = unreported(plan, selectionResults);
 if (status === 0 && missing.length) console.log(['\nRed: planned test files that never ran:', ...capLines(missing.map((file) => `  ${file}`))].join('\n'));
 process.exit(status || (missing.length ? 1 : 0));
