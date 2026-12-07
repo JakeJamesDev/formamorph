@@ -1,6 +1,6 @@
 # 08: Fix The Save Failure Write-Order Race
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -19,8 +19,21 @@ Fix the race at its cause, so that a red test always means a real fault (Q21). `
 
 ## Acceptance criteria
 
-- [ ] The `## Landed` section names the cause in one sentence and where it was (test, harness or product).
-- [ ] The file went red at least once in a stated number of runs before the fix, with the command and the load used.
-- [ ] With the race put back on the fixed tree, the test goes red.
-- [ ] The fixed file passes 50 runs in a row under the same load, and the run count is stated.
-- [ ] The diff adds no retry, no longer timeout and no weaker assertion.
+- [x] The `## Landed` section names the cause in one sentence and where it was (test, harness or product). See Landed: product.
+- [x] The file went red at least once in a stated number of runs before the fix, with the command and the load used. Gate load (`npx vitest run src/contexts`, 74 files, maxWorkers 50%): 0 red in 3 runs. Delayed marker reply (Q39, 300 ms, scratch copy of the file): red 1 of 1, the red runs' exact message, `supporterCopy` undefined at save.
+- [x] With the race put back on the fixed tree, the test goes red. Base's `GameDataContext.tsx` under the new test: the new case red with the red runs' message. A double-read mutant: red on the one-read count.
+- [x] The fixed file passes 50 runs in a row under the same load, and the run count is stated. 50 of 50 green, `npx vitest run src/contexts`, 895 s. The permanent case carries the delayed reply in every run.
+- [x] The diff adds no retry, no longer timeout and no weaker assertion. The diff adds one test case and no other test change.
+
+## Landed
+
+Cause (product, `src/contexts/GameDataContext.tsx`): a world save read the Supporter Copy marker from render state, which stays undefined until the async marker read lands, and `planOwnedWriteBack` drops every write to an unmarked owned item when the marker is undefined. A save made before the read landed stored the world and skipped the library write-back. The save now awaits the load's in-flight read for the world id it started with, or reads the marker itself (Q47). The new case `writes the library item on a save made before the Supporter Copy marker read answers` holds the reply until the save is asked; it adds about 15 ms.
+
+Changelog: fragment written, Minor / Fixed / 👤 / World Editor. The bug came in with 2c791436f (Wire Supporter Copy Library Entries), an ancestor of v3.9.0.
+
+**Not verified**
+- The fallback read for a save whose world id differs from the in-flight read has no test. The window lies between one commit's layout and passive effects, and no harness path reaches it without test-only code.
+- A failed marker read giving a plain world has no test, the same as before this ticket.
+
+**For you**
+- Optional check: in a world that uses your own library dictionary, edit it and save right away; the Library copy now shows the edit.

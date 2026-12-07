@@ -94,6 +94,10 @@ export type SaveResult = { ok: true } | { ok: false; error: unknown; world: Worl
 
 type WorldData = Omit<World, 'id' | 'version'>;
 
+/** A world's Supporter Copy marker. The world loaded from the same store, so a failed read means a plain world. */
+const readSupporterCopy = (worldId: string): Promise<SupporterCopyMarker | null> =>
+  Promise.resolve().then(() => WorldStorageService.getSupporterCopy(worldId)).then((marker) => marker, () => null);
+
 /** A fresh, empty "Default" book — the ≥1-book invariant's seed. */
 const makeDefaultBook = (): Dictionary => ({ id: randomUUID(), name: i18n.t(($) => $.game.dictionaryStore.defaultBookName), enabled: true, entries: [] });
 
@@ -178,16 +182,14 @@ function useProvideGameData() {
   const [markerRead, setMarkerRead] = useState<{ worldId: string; marker: SupporterCopyMarker | null } | null>(null);
   // The open world's Supporter Copy marker: undefined until read, null for a plain or unsaved world.
   const supporterCopy = !worldId ? null : markerRead?.worldId === worldId ? markerRead.marker : undefined;
-  // Read at save time, so a save started before the marker arrives still sees the newest answer.
-  const supporterCopyRef = useRef(supporterCopy);
-  supporterCopyRef.current = supporterCopy;
+  // The open world's marker read, so a save started before it lands waits on it instead of reading again.
+  const markerFetch = useRef<{ worldId: string; read: Promise<SupporterCopyMarker | null> } | null>(null);
   useEffect(() => {
     if (!worldId) return;
     let live = true;
-    // A world whose metadata can't be read loaded from the same store, so a failed read means a plain world.
-    Promise.resolve().then(() => WorldStorageService.getSupporterCopy(worldId))
-      .then((marker) => marker, () => null)
-      .then((marker) => { if (live) setMarkerRead({ worldId, marker }); });
+    const read = readSupporterCopy(worldId);
+    markerFetch.current = { worldId, read };
+    void read.then((marker) => { if (live) setMarkerRead({ worldId, marker }); });
     return () => { live = false; };
   }, [worldId]);
   // The last saved or loaded world, compared against current data to flag pending edits. It shares every
@@ -831,13 +833,17 @@ function useProvideGameData() {
     // A write heard while this one runs may have landed after it, so only the ones heard before count as answered.
     const heardBefore = elsewhere.current.heard;
     try {
+      // The marker of the world this save started with; an unread one would drop every owned write.
+      const pending = markerFetch.current;
+      const ownRead = !worldId ? null : pending?.worldId === worldId ? pending.read : readSupporterCopy(worldId);
+      const markerAtSave = await ownRead;
       const writeBack = await planOwnedWriteBack({
         worldId: worldId ?? '',
         entities: data.entities, dictionaries: data.dictionaries, placeholders, locations,
         traits: data.traits, traitGroups: data.traitGroups ?? [], stats: data.stats, statGroups: data.statGroups ?? [],
         vrmStore: worldOverview.vrmStore,
         mediaList: worldOverview.mediaList,
-        supporterCopy: supporterCopyRef.current,
+        supporterCopy: markerAtSave,
       });
       const stamped = (stamps: LinkStamp[]) => (stamps.length
         ? { ...data, entities: stampLinks(data.entities, stamps), dictionaries: stampLinks(data.dictionaries, stamps) }

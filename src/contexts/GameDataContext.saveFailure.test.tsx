@@ -102,4 +102,28 @@ describe('a world save on a full disk', () => {
     const [item] = (await DictionaryStorageService.getDictionaryMetadata()).filter((m) => m.id === 'lib-a');
     expect(stored.dictionaries?.[0].link?.sourceRevision).toBe(item.editedAt);
   });
+
+  it('writes the library item on a save made before the Supporter Copy marker read answers', async () => {
+    const read = WorldStorageService.getSupporterCopy.bind(WorldStorageService);
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    const slow = vi.spyOn(WorldStorageService, 'getSupporterCopy').mockImplementation(async (id) => { await held; return read(id); });
+    try {
+      const ctx = await openAndEdit();
+      expect(ctx().supporterCopy).toBeUndefined();
+
+      let result!: SaveResult;
+      await act(async () => {
+        const saving = ctx().saveWorld();
+        answer();
+        result = await saving;
+      });
+
+      expect(result.ok).toBe(true);
+      expect(await DictionaryStorageService.getDictionaryData('lib-a')).toMatchObject({ name: 'Fen Lore, revised' });
+      expect(slow).toHaveBeenCalledTimes(1);
+    } finally {
+      slow.mockRestore();
+    }
+  });
 });
