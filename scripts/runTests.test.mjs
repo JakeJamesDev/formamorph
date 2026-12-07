@@ -34,13 +34,14 @@ function project(cases, configExtra) {
   return cwd;
 }
 
-function run(cases, { args = ['run'], env = {}, configExtra } = {}) {
+function run(cases, { args = ['run'], env = {}, configExtra, also } = {}) {
   const cwd = project(cases, configExtra);
-  const { status, results } = runTests(args, { cwd, env: { ...LOCAL_ENV, TEST_RERUN_LOG: 'reruns.jsonl', ...env } });
+  const { status, results, rerunGreen } = runTests(args, { cwd, also, env: { ...LOCAL_ENV, TEST_RERUN_LOG: 'reruns.jsonl', ...env } });
   const log = path.join(cwd, 'reruns.jsonl');
   const runs = path.join(cwd, 'runs.log');
   return {
     status,
+    rerunGreen,
     passedFiles: results.passedFiles,
     logWritten: existsSync(log),
     records: existsSync(log) && statSync(log).isFile() ? readFileSync(log, 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line)) : [],
@@ -134,9 +135,10 @@ describe('the failure block', () => {
 
 describe('runTests', () => {
   it('reruns a forced timeout alone, passes on green, and records the test, the file and the result', () => {
-    const { status, records, runCount, passedFiles } = run({ 'a.case.mjs': STARVED_ONCE });
+    const { status, records, runCount, passedFiles, rerunGreen } = run({ 'a.case.mjs': STARVED_ONCE });
     expect(status).toBe(0);
     expect(runCount).toBe(2);
+    expect(rerunGreen).toEqual(['a.case.mjs > group > starved']);
     expect(passedFiles).toEqual(['a.case.mjs']);
     expect(records).toEqual([expect.objectContaining({
       test: 'a.case.mjs > group > starved',
@@ -150,12 +152,19 @@ describe('runTests', () => {
     expect(records[0].load).toBeGreaterThanOrEqual(1);
   }, 120_000);
 
+  it('names a test a rerun of the named-file call turned green', () => {
+    const { status, rerunGreen } = run({ 'a.case.mjs': "it('is green', () => {});\n", 'b.case.mjs': STARVED_ONCE }, { args: ['run', 'a.case.mjs'], also: ['b.case.mjs'] });
+    expect(status).toBe(0);
+    expect(rerunGreen).toEqual(['b.case.mjs > group > starved']);
+  }, 120_000);
+
   it('stays red when the rerun times out again, and ties a CI record to its run and shard', () => {
-    const { status, records } = run(
+    const { status, records, rerunGreen } = run(
       { 'a.case.mjs': ALWAYS_TIMES_OUT },
       { args: ['run', '--shard=1/1'], env: { CI: 'true', GITHUB_RUN_ID: '4242', GITHUB_SHA: 'abc' } },
     );
     expect(status).toBe(1);
+    expect(rerunGreen).toEqual([]);
     expect(records).toEqual([expect.objectContaining({
       test: 'a.case.mjs > hangs', result: 'failed-alone', source: 'ci', run: '4242', shard: 1, sha: 'abc',
     })]);

@@ -57,11 +57,15 @@ describe('the gate in a ticket worktree', () => {
   const git = (...args) => gitIn(tree, ...args);
 
   const gate = (args, { cwd = tree, from = base } = {}) => {
-    const { status, stdout, stderr } = spawnSync(process.execPath, [GATE, from, ...args], { cwd, encoding: 'utf8', env: { ...CHILD_ENV, NO_COLOR: '1', TEST_RERUN_LOG: path.join(root, 'reruns.jsonl') } });
+    const notePath = path.join(root, 'note.json');
+    const env = { ...CHILD_ENV, NO_COLOR: '1', TEST_RERUN_LOG: path.join(root, 'reruns.jsonl'), GATE_NOTE: notePath };
+    const { status, stdout, stderr } = spawnSync(process.execPath, [GATE, from, ...args], { cwd, encoding: 'utf8', env });
     const log = path.join(cwd, 'runs.log');
     const ran = existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean).sort() : [];
     rmSync(log, { force: true });
-    return { status, stdout, stderr, ran };
+    const note = existsSync(notePath) ? JSON.parse(readFileSync(notePath, 'utf8')) : null;
+    rmSync(notePath, { force: true });
+    return { status, stdout, stderr, ran, note };
   };
   /** The gate's plan: its line, and the files that would run. */
   const plan = (options) => {
@@ -123,6 +127,7 @@ describe('the gate in a ticket worktree', () => {
   it('runs the full selection first, and records the base, the tree and the passed files where git status does not show them', () => {
     expect(firstRun.status).toBe(1);
     expect(firstRun.stdout).toContain('Full selection: no record of an earlier run.');
+    expect(firstRun.note).toEqual({ selection: 'Full selection: no record of an earlier run.', failed: ['src/red.test.ts > runs'], failedCount: 1 });
     expect(firstRun.ran).toEqual(SELECTED);
     expect(JSON.parse(startRecord)).toMatchObject({ base, tree: headTree(), passed: PASSED });
     expect(git('status', '--porcelain')).toBe('');
@@ -214,6 +219,8 @@ describe('the gate in a ticket worktree', () => {
   it('merges a green rerun into the record, then skips all but the always-run and never-skipped tests', () => {
     expect(second.status).toBe(0);
     expect(second.stdout).toContain('Narrowed rerun: 3 of');
+    expect(second.stdout.split(/\r?\n/)).toContain(second.note.selection);
+    expect(second.note).toEqual({ selection: expect.stringMatching(/^Narrowed rerun: 3 of /) });
     expect(second.ran).toEqual(runs());
     expect(second.record).toMatchObject({ base, tree: second.tree, passed: SELECTED });
     expect(second.again.files).toEqual([ALWAYS, BUNDLES]);

@@ -55,6 +55,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The formamorph.ai landing page builder now writes one page per language, with English at the root.** Each new language gets its page under `/<language>/`, and the header follows the page's language. English visitors see the same page. `src/i18n/README.md` says how to add one.
   - **The lint now fails on inline player-facing text anywhere in the app, account site and desktop shell.** It replaces the hardcoded-string check. `src/i18n/README.md` says how to exempt a string.
   - **The affected-test gate runs each test file named with `--also`, whatever the change reaches.** The named files run in one extra Vitest call, in any project, and share the final failed-test list. A file the selection already ran does not run again.
+  - **The test and lint gates now leave a note in the gate run log.** It names the failed tests, the selection reason, the tests a timeout rerun turned green, and a lint run on every file.
 
 #### 🔧 Fixed
 

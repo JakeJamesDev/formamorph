@@ -25,7 +25,8 @@ export const capLines = (lines, cap = FAILED_CAP) => (lines.length > cap ? [...l
 
 /**
  * Runs vitest, reruns timeout-only files alone once, and records the rerun; a rerun it cannot record is red. The `also`
- * files the run did not report run in one more call. `results` covers both calls; `selectionResults` the first only.
+ * files the run did not report run in one more call. `results` and `rerunGreen`, the tests a rerun turned green, cover
+ * both calls; `selectionResults` the first only.
  */
 export function runTests(args, { cwd = process.cwd(), env = process.env, also = [] } = {}) {
   const reportDir = mkdtempSync(path.join(os.tmpdir(), 'run-tests-'));
@@ -48,6 +49,7 @@ export function runTests(args, { cwd = process.cwd(), env = process.env, also = 
     let { status } = first;
     let rerun;
     let lostLog;
+    let rerunGreen = [];
     if (status !== 0) {
       const files = retryableFiles(first.junit);
       if (files.length && !rerunAllowed(first.outcome)) {
@@ -58,6 +60,7 @@ export function runTests(args, { cwd = process.cwd(), env = process.env, also = 
         status = rerun.status;
         console.log(status === 0 ? '⚠ Green alone: the first run was starved, not red.' : 'Still red alone.');
         const records = rerunRecords(first.junit, rerun.junit, status === 0, files, runContext(callArgs, cwd, env), first.load);
+        rerunGreen = records.filter(({ result }) => result === 'passed-alone').map(({ test }) => test);
         rerun.logged = appendRecords(records, cwd, env);
         if (!rerun.logged) {
           status = 1;
@@ -65,7 +68,7 @@ export function runTests(args, { cwd = process.cwd(), env = process.env, also = 
         }
       }
     }
-    return { status, lostLog, results: readResults(first, rerun) };
+    return { status, lostLog, rerunGreen, results: readResults(first, rerun) };
   };
   const selection = runWithRerun(args, '');
   const named = also.filter((file) => !selection.results.reported.includes(file));
@@ -79,7 +82,7 @@ export function runTests(args, { cwd = process.cwd(), env = process.env, also = 
   // A null lostLog means a lost log with no path, so `??` would skip it.
   const lostLog = selection.lostLog !== undefined ? selection.lostLog : extra?.lostLog;
   if (status !== 0) console.log(failureBlock(results, status, lostLog));
-  return { status, results, selectionResults: selection.results };
+  return { status, results, selectionResults: selection.results, rerunGreen: [...selection.rerunGreen, ...(extra?.rerunGreen ?? [])] };
 }
 
 /** The last lines of a red run: a count and one line per failed test, or one line that names why none failed. */

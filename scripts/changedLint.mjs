@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { writeGateNote } from './gateNote.mjs';
 import { MAX_ARGS_LENGTH, changedSince } from './testSelection.mjs';
 
 const LINTED = /\.(js|jsx|ts|tsx|mjs|cjs)$/;
@@ -30,4 +31,5 @@ const eslint = path.join(path.dirname(createRequire(import.meta.url).resolve('es
 console.log(all ? 'Linting everything.' : `Linting ${files.length} changed files since ${base}.`);
 const args = all ? ['.'] : ['--no-warn-ignored', ...files];
 const result = spawnSync(process.execPath, [eslint, ...args], { stdio: 'inherit' });
+if (all) writeGateNote({ lintAll: true });
 process.exit(result.status ?? 1);

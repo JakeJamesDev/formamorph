@@ -6,6 +6,7 @@
 // Usage: node scripts/affectedTests.mjs <base> [--list | --plan | --project <name>] [--also <file>]...
 import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { testNote, writeGateNote } from './gateNote.mjs';
 import { describePlan, inTicketWorktree, listTests, nextRecord, planRun, readRecord, treeState, unreported, writeRecord } from './narrowedRerun.mjs';
 import { capLines, runTests } from './runTests.mjs';
 import { fitsCommandLine, gateOptions, relatedOnDisk, touchedSince } from './testSelection.mjs';
@@ -38,7 +39,8 @@ const selection = tooLong ? null : related;
 // A project's share is not a complete run, and a listed source has no base commit, so neither touches the record.
 const before = !options.vitest.length && !base.startsWith('@') && inTicketWorktree() ? treeState(base) : null;
 const plan = before && planRun(before, readRecord(), (record) => listTests(selection, relatedOnDisk(touchedSince(record.tree), record.tree)));
-if (plan) console.log(describePlan(plan));
+const planLine = plan && describePlan(plan);
+if (planLine) console.log(planLine);
 
 if (options.plan) {
   try {
@@ -51,14 +53,14 @@ if (options.plan) {
   process.exit(0);
 }
 
-if (!plan?.run) {
-  console.log(tooLong
-    ? `The ${related.length} related paths don't fit on one command line; running the full suite.`
-    : `${changed.length} changed files since ${base}; running tests related to ${related.length} paths.`);
-}
+const sizeLine = tooLong
+  ? `The ${related.length} related paths don't fit on one command line; running the full suite.`
+  : `${changed.length} changed files since ${base}; running tests related to ${related.length} paths.`;
+if (!plan?.run) console.log(sizeLine);
 const full = tooLong ? ['run', ...options.vitest] : ['related', '--run', ...options.vitest, ...related];
-const { status, selectionResults } = runTests(plan?.run ? ['related', '--run', ...plan.run] : full, { also });
+const { status, results, selectionResults, rerunGreen } = runTests(plan?.run ? ['related', '--run', ...plan.run] : full, { also });
 if (plan) writeRecord(nextRecord(before, treeState(base), plan, selectionResults));
+writeGateNote(testNote(planLine || sizeLine, results, rerunGreen));
 const missing = unreported(plan, selectionResults);
 if (status === 0 && missing.length) console.log(['\nRed: planned test files that never ran:', ...capLines(missing.map((file) => `  ${file}`))].join('\n'));
 process.exit(status || (missing.length ? 1 : 0));

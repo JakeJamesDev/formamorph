@@ -124,6 +124,8 @@ export const GRAPH_COVERED = {
   'scripts/affectedTests.test.mjs': 'reads only its own temp folder',
   'scripts/runTests.mjs': 'reads only its own temp reports and runs vitest and git in the folder its caller passes',
   'scripts/runTests.test.mjs': 'reads only its own temp folder',
+  'scripts/gateNote.test.mjs': 'reads only its own temp folders',
+  'scripts/gateNote.mjs': 'writes only the note file its runner names',
   'scripts/runOutcomeReporter.mjs': 'writes only the file its runner names; a test of it runs real vitest',
   'scripts/selectionReplay.mjs': 'reads its clone and its results; a test runs it on its own temp repo',
   'scripts/selectionReplay.test.mjs': 'reads only its own temp folders',
@@ -232,9 +234,11 @@ export const PATH_TRIGGERS = {
   // The runner test loads this reporter by path through real vitest.
   'scripts/runOutcomeReporter.mjs': ['scripts/runTests.test.mjs'],
   // The rerun test starts the gate, its listing and its runner as child processes.
-  'scripts/{affectedTests,rerunListing,runOutcomeReporter,runTests,slowTestReporter,testResults,testRetry}.mjs': ['scripts/narrowedRerun.test.mjs', 'scripts/affectedTests.test.mjs'],
+  'scripts/{affectedTests,gateNote,rerunListing,runOutcomeReporter,runTests,slowTestReporter,testResults,testRetry}.mjs': ['scripts/narrowedRerun.test.mjs', 'scripts/affectedTests.test.mjs'],
   // The --also test starts the gate as a child process, and it imports these too.
   'scripts/{narrowedRerun,testSelection}.mjs': ['scripts/affectedTests.test.mjs'],
+  // The gate note test starts the lint gate as a child process.
+  'scripts/{changedLint,testSelection}.mjs': ['scripts/gateNote.test.mjs'],
   // The replay test loads this reporter by path through real vitest.
   'scripts/selectedTestsReporter.mjs': ['scripts/selectionReplay.test.mjs'],
 };

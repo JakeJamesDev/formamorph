@@ -42,11 +42,14 @@ describe('the gate with --also', () => {
   const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
   const gate = (args) => {
-    const { status, stdout, stderr } = spawnSync(process.execPath, [GATE, base, ...args], { cwd: root, encoding: 'utf8', env: { ...CHILD_ENV, NO_COLOR: '1', TEST_RERUN_LOG: path.join(root, 'reruns.log') } });
+    const notePath = path.join(root, 'note.log');
+    const env = { ...CHILD_ENV, NO_COLOR: '1', TEST_RERUN_LOG: path.join(root, 'reruns.log'), GATE_NOTE: notePath };
+    const { status, stdout, stderr } = spawnSync(process.execPath, [GATE, base, ...args], { cwd: root, encoding: 'utf8', env });
     const log = path.join(root, 'runs.log');
     const ran = existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean).sort() : [];
     rmSync(log, { force: true });
-    return { status, stdout, stderr, ran };
+    const note = existsSync(notePath) ? JSON.parse(readFileSync(notePath, 'utf8')) : null;
+    return { status, stdout, stderr, ran, note };
   };
 
   beforeAll(() => {
@@ -88,9 +91,11 @@ describe('the gate with --also', () => {
   it('turns red on a red named file, and names both calls\' failures in one block', () => {
     write('red-a.flag', '');
     write('red-guard.flag', '');
-    const { status, stdout, ran } = gate(['--project', 'node', '--also', GUARD]);
+    const { status, stdout, ran, note } = gate(['--project', 'node', '--also', GUARD]);
     expect(status).toBe(1);
     expect(ran).toEqual([GUARD, 'src/a.test.ts']);
+    expect(note).toEqual({ selection: expect.stringMatching(/ running tests related to \d+ paths\.$/), failed: ['src/a.test.ts > runs', `${GUARD} > runs`], failedCount: 2 });
+    expect(stdout.split(/\r?\n/)).toContain(note.selection);
     const block = stdout.slice(stdout.lastIndexOf('Failed tests:'));
     expect(block).toMatch(/^Failed tests: 2\n/);
     expect(block).toContain('✗ src/a.test.ts');
