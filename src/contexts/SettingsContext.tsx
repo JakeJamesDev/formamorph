@@ -1,7 +1,6 @@
 import { randomUUID } from "@/lib/uuid";
 import { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { hostedSession, type HostedSnapshot } from '@/lib/hostedAi/hostedSession';
-import { hostedPromptWindow } from '@/lib/hostedAi/hostedState';
 import { readHostedDevice, writeHostedDevice } from '@/lib/hostedAi/hostedAllowance';
 import { isHostedChatUrl } from '@/lib/hostedAi/hostedUrls';
 import { PROMPT_TEXT_DEFAULTS } from '../components/game/GamePrompts';
@@ -583,7 +582,8 @@ function useProvideSettings() {
   const hostedSnapshot: HostedSnapshot = useSyncExternalStore(hostedSession.subscribe, hostedSession.getSnapshot);
   const hostedActive = isFormamorphAiId(textPresetStore.activeId);
   const hostedState = hostedSnapshot.hosted;
-  const hostedWindow = hostedPromptWindow(hostedState) ?? DEFAULT_CONTEXT_WINDOW;
+  // The window is prompt-only, and the server's margin is drift tolerance, not budget.
+  const hostedWindow = hostedState?.window ?? DEFAULT_CONTEXT_WINDOW;
   const hostedModelId = hostedState?.model?.id ?? '';
   const hostedCapability = hostedSnapshot.capability;
   const hostedTarget = useMemo(() => ({

@@ -41,7 +41,7 @@ const BENCH_SURFACE = { opening: 'worldEditorBench.opening', aiContext: 'worldEd
 export const cantFitSurface = (landing: CantFitLanding): string => BENCH_SURFACE[landing.benchTab];
 
 /** The dev routes' sample counts. */
-export const DEV_CANT_FIT = { estimate: 18400, window: 16384 } as const;
+export const DEV_CANT_FIT = { estimate: 18400, window: 16384, ratio: 4 } as const;
 
 /** The in-game dev routes' turn forms (devRoutes.ts). */
 export const DEV_CANT_FIT_ROUTES: Partial<Record<string, { opening: boolean; largerTier: boolean }>> = {

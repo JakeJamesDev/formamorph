@@ -1,5 +1,7 @@
-import { buildBandedHistory, type BandTurn } from "../turnBanding";
+import { buildBandedHistory, historyReserve, type BandTurn } from "../turnBanding";
 import { estimateTokens } from "../memoryUtils";
+import { budgetFit } from "../hostedAi/hostedFit";
+import type { TurnMaterial } from "./turnPlan";
 import { renderPromptTemplate } from "../promptTemplate";
 import type { MemoryNote } from "../memoryOverrides";
 import type { TokenValues } from "../promptValues";
@@ -24,11 +26,17 @@ export interface PlannerBandInput {
   fallbackLastStory: string;
   /** The Strip Links And Images setting, applied to the band's narration and digests. */
   stripMedia?: boolean;
+  /** Formamorph AI: the window holds the prompt alone, so the band keeps no output reserve or margin. */
+  hosted?: boolean;
+  /** The most tokens the band may hold. */
+  budgetCap?: number;
 }
 
 export interface PlannerBand {
   recap: string;
   lastStory: string;
+  /** The band's budget the turns took. */
+  tokens: number;
 }
 
 /**
@@ -42,7 +50,8 @@ export function buildPlannerBand(input: PlannerBandInput): PlannerBand {
     turns: input.turns,
     contextWindow: input.contextWindow,
     promptTokens: estimateTokens(renderPromptTemplate(input.template, input.ctx).length),
-    maxTokens: TURN_PASS_CAPS.thinking,
+    ...historyReserve(input.hosted === true, TURN_PASS_CAPS.thinking),
+    budgetCap: input.budgetCap,
     verbatimFloor: input.verbatimFloor,
     keywords: [],
     actionEntities: [],
@@ -57,8 +66,18 @@ export function buildPlannerBand(input: PlannerBandInput): PlannerBand {
     stripMedia: input.stripMedia,
   });
   return {
+    tokens: planner.tokens,
     recap: planner.recap,
     lastStory:
       [...planner.messages].reverse().find((m) => m.role === "assistant")?.content || input.fallbackLastStory,
+  };
+}
+
+/** Rebuilds the planner band within a smaller budget when the planner is over the Formamorph AI window. */
+export function plannerBandFit(input: PlannerBandInput, band: PlannerBand): NonNullable<TurnMaterial['refitPlanner']> {
+  const fit = budgetFit((budgetCap) => buildPlannerBand({ ...input, budgetCap }), (built) => built.tokens, band);
+  return (over) => {
+    const smaller = fit(over);
+    return smaller && { plannerRecap: smaller.recap, lastStory: smaller.lastStory };
   };
 }

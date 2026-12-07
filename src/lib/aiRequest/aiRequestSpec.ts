@@ -1,3 +1,4 @@
+import type { FitCallback } from '@/lib/hostedAi/hostedFit';
 import type { AIRequestType, RequestMessage, WireMessage } from '@/types';
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import { toolSchema, type OfferedFunction, type ToolFunctionSchema } from '@/lib/tools/toolSchema';
@@ -129,6 +130,8 @@ export interface AiRequestSpec<TMessage extends WireMessage = RequestMessage, TT
   samplerSources: Partial<Record<EndpointSampler, 'prompt' | 'prompt-pin' | 'endpoint' | 'local-engine'>>;
   /** Origin of an emitted output cap, kept apart from the sampler provenance. */
   maxTokensSource?: 'internal' | 'endpoint' | 'local-engine';
+  /** Rebuilds the body with a smaller trimmable part when it is over the Formamorph AI window. Absent: all fixed. */
+  fit?: FitCallback<AiRequestBody<TMessage>>;
 }
 
 /** The `/no_think` soft switch (Qwen-style) applies to every request type, so a reasoning model's scratchpad

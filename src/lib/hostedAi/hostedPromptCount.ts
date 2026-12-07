@@ -58,12 +58,15 @@ export function hostedPromptEstimate(body: CountedBody, ratio: number | null): n
 export interface OverWindow {
   estimate: number;
   window: number;
+  /** Characters per token the estimate counted at. */
+  ratio: number;
   largerTier: boolean;
 }
 
 /** How far a body is over the hosted window, or null when it fits or no window is known. */
 export function overHostedWindow(body: CountedBody, hosted: HostedState | null): OverWindow | null {
   if (hosted?.window == null) return null;
-  const estimate = hostedPromptEstimate(body, hosted.tokenRatio);
-  return estimate > hosted.window ? { estimate, window: hosted.window, largerTier: hosted.largerTier === true } : null;
+  const ratio = hosted.tokenRatio ?? DEFAULT_TOKEN_RATIO;
+  const estimate = hostedPromptEstimate(body, ratio);
+  return estimate > hosted.window ? { estimate, window: hosted.window, ratio, largerTier: hosted.largerTier === true } : null;
 }

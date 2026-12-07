@@ -8,6 +8,7 @@ import type {
 } from './turnPlan';
 import { classifyTurnError, type TurnErrorKind } from './turnErrors';
 import { withImageParts } from '@/lib/aiRequest/imageParts';
+import type { OverWindow } from '@/lib/hostedAi/hostedPromptCount';
 
 /**
  * The Turn Pipeline's runner: it executes one {@link TurnPlan} — the up-front router, the planning stages,
@@ -147,10 +148,16 @@ export async function runTurn(input: TurnRunnerInput): Promise<TurnResult> {
   };
 
   /** A built request with the turn's images on its last user message, for a pass the plan gives them to. */
-  const withAttachments = (pass: TurnPassRecord, request: TurnPassRequest): TurnPassRequest =>
-    plan.attachmentPasses.includes(pass.id)
-      ? { ...request, messages: withImageParts(request.messages, plan.attachments) }
-      : request;
+  const withAttachments = (pass: TurnPassRecord, request: TurnPassRequest): TurnPassRequest => {
+    if (!plan.attachmentPasses.includes(pass.id)) return request;
+    const { fit } = request;
+    return {
+      ...request,
+      messages: withImageParts(request.messages, plan.attachments),
+      // A rebuilt request carries the images too.
+      ...(fit && { fit: (over: OverWindow) => { const next = fit(over); return next && { ...next, messages: withImageParts(next.messages, plan.attachments) }; } }),
+    };
+  };
 
   const send = (planned: PlannedRequest): Promise<string> => {
     const answer = request(planned.request, { signal });

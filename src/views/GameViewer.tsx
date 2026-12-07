@@ -235,7 +235,8 @@ import { BackgroundPassStatus } from "../components/game/BackgroundPassStatus";
 import { RequestStatusRow } from "../components/game/RequestStatusRow";
 import { TOOL_GLYPH, WAITING_FOR_ANSWER_STATUS, requestLabel, requestStatus } from "../components/game/statusGlyphs/glyphMap";
 import { buildNarrationPrompt, type DictionaryDebug } from "../lib/turnPipeline/narrationPrompt";
-import { buildPlannerBand } from "../lib/turnPipeline/plannerBand";
+import { buildPlannerBand, plannerBandFit, type PlannerBandInput } from "../lib/turnPipeline/plannerBand";
+import { budgetFit } from "@/lib/hostedAi/hostedFit";
 import { readNarration, presentSceneEntities, splitParticipants } from "../lib/turnPipeline/narrationReading";
 import { aiChoicesOf, choicesPatch, startedTurn, turnReply } from "../lib/turnPipeline/storedTurn";
 import { scriptBookDifference, snapshotBook, withScriptBook } from "../lib/turnPipeline/scriptBook";
@@ -260,7 +261,7 @@ import {
 import { positionsIn } from "../lib/entityPlaces";
 import { classifyTurnError, type TurnErrorKind } from "../lib/turnPipeline/turnErrors";
 import { emptyTurnMaterial, type TurnMaterial, type TurnPassSubject, type TurnPlan, type TurnPlanInput, type TurnPrompts, type TurnSettings, type TurnWeatherInput } from "../lib/turnPipeline/turnPlan";
-import { parseTurns, buildVerbatimHistory, buildBandedHistory, extractKeywords, type BandCounts } from "../lib/turnBanding";
+import { parseTurns, buildVerbatimHistory, buildBandedHistory, extractKeywords, historyReserve, type BandCounts } from "../lib/turnBanding";
 import { anatomyRegions, toAnatomyBlocks, type AnatomyRun } from "../lib/requestAnatomy";
 import {
   markFindHits, markFraction, parseFindTerms, planFindHits, type FindMarked,
@@ -482,6 +483,8 @@ interface HistoryTurnView {
   picks?: HistoryPicks;
   /** The lore the turn's code left in play. */
   dictionary?: DictionaryEntry[];
+  /** The most tokens the history may hold, when a fit rebuilds it for the Formamorph AI window. */
+  budgetCap?: number;
 }
 
 /** A stat-code run set up but not yet executed: its turn, and the step that lays the result onto live state. */
@@ -3035,12 +3038,12 @@ const GameViewer = ({
   // The reserve holds the answer plus the prompt's own budget; the length guidance reads the answer alone.
   const narrationCaps = outputCaps(snapshotFor(narrationEndpoint), { requestType: 'narration' });
   const narrationAnswerCap = narrationCaps.answerCap;
-  const reserveTokens = outputReserve(narrationCaps.reserve);
+  const { maxTokens: reserveTokens, margin: historyMargin } = historyReserve(narrationEndpoint.hosted === true, outputReserve(narrationCaps.reserve));
 
   const getTrimmedMessageHistory = useCallback((
     promptTokens = 0, action = "", relevanceScores: Map<string, number> | null = null, actionVec: Float32Array | null = null, liveRecall = false,
     turnView: HistoryTurnView = {},
-  ): { messages: ChatMessage[]; runs: AnatomyRun[][]; picks?: HistoryPicks } => {
+  ): { messages: ChatMessage[]; runs: AnatomyRun[][]; tokens: number; picks?: HistoryPicks } => {
     const turns = parseEffectiveTurns(fullMessageHistory);
     if (memoryDigests) {
       const keywords = extractKeywords(action, turnView.dictionary ?? dictionary);
@@ -3075,7 +3078,7 @@ const GameViewer = ({
       // Assembled from the same context values every other prompt uses: each chip carries its own wording
       // in its affixes and disappears with its value, so any combination still reads as a sentence.
       const nowLine = currentLocation ? renderPromptTemplate(nowLinePrompt, turnView.values ?? contextValuesRef.current()) : undefined;
-      const { messages, runs, counts, bandTurnIds, rehydratedTurnIds } = buildBandedHistory({
+      const { messages, runs, tokens, counts, bandTurnIds, rehydratedTurnIds } = buildBandedHistory({
         turns,
         contextWindow,
         promptTokens,
@@ -3096,7 +3099,11 @@ const GameViewer = ({
         notes: effectiveNotes,
         stamp,
         stripMedia,
+        margin: historyMargin,
+        budgetCap: turnView.budgetCap,
       });
+      // A fit's trial builds may never be sent, so they leave the meter and the Memory panel alone.
+      if (turnView.budgetCap !== undefined) return { messages, runs, tokens, picks };
       lastBandCountsRef.current = counts;
       // `liveRecall` is the real turn's call — the AI-context preview builds the same band with it off, so
       // gating here keeps the Memory panel reporting what was actually sent rather than what a preview drew.
@@ -3106,12 +3113,14 @@ const GameViewer = ({
         setContextMemoryIds(bandTurnIds);
         setRehydratedMemoryIds(rehydratedTurnIds);
       }
-      return { messages, runs, picks };
+      return { messages, runs, tokens, picks };
     }
     lastBandCountsRef.current = null;
     // Digests off: no band to anchor into, so the player's own memories lead as a standing block.
-    return buildVerbatimHistory(turns, contextWindow, promptTokens, reserveTokens, effectiveNotes, recapUserPrompt, stripMedia);
-  }, [stripMedia, fullMessageHistory, contextWindow, reserveTokens, memoryDigests, semanticMemory, semanticRehydration, semanticBandCap, dictionary, allEntities, narrationVerbatimTurns, getMilestoneDrop, recapUserPrompt, rehydrateUserPrompt, currentLocation, parseEffectiveTurns, effectiveNotes, timeContext, gameTime, calendar, nowLinePrompt, setContextMemoryIds, setRehydratedMemoryIds]);
+    return buildVerbatimHistory(turns, contextWindow, promptTokens, reserveTokens, effectiveNotes, recapUserPrompt, stripMedia, {
+      margin: historyMargin, budgetCap: turnView.budgetCap,
+    });
+  }, [stripMedia, fullMessageHistory, contextWindow, reserveTokens, historyMargin, memoryDigests, semanticMemory, semanticRehydration, semanticBandCap, dictionary, allEntities, narrationVerbatimTurns, getMilestoneDrop, recapUserPrompt, rehydrateUserPrompt, currentLocation, parseEffectiveTurns, effectiveNotes, timeContext, gameTime, calendar, nowLinePrompt, setContextMemoryIds, setRehydratedMemoryIds]);
 
   // The action's embedding, shared by every semantic consumer this turn (band relevance + lore
   // activation) so the action is embedded once. Null when no semantic feature is on, the model is
@@ -3540,9 +3549,11 @@ const GameViewer = ({
   // The game lean reads the Player View, the story so far as the narration builds it, and the narration's lore (Q9, Q15).
   const helpGameWorld = useCallback((): GameWorldInput => {
     const turns = parseEffectiveTurns(fullMessageHistory);
+    const storyWithin = (budget?: number) => storySoFar({ turns, memoryDigests, verbatimFloor: narrationVerbatimTurns, milestoneDrop: getMilestoneDrop(turns), stripMedia, budget });
     return {
       view: playerViewReach().view,
-      story: storySoFar({ turns, memoryDigests, verbatimFloor: narrationVerbatimTurns, milestoneDrop: getMilestoneDrop(turns), stripMedia }),
+      story: storyWithin(),
+      storyWithin,
       lore: dictionary,
       loreVectors: semanticLore ? embedVectorsRef.current : null,
       resolve: resolvePH,
@@ -4242,7 +4253,8 @@ const GameViewer = ({
 
       /**
        * The narration's context values, system prompt and trimmed history, under the turn's code view and
-       * clock. `picks` re-renders with the memories the first trim chose.
+       * clock. `picks` re-renders with the memories the first trim chose. `refit` rebuilds the same history
+       * within a smaller budget.
        */
       const renderNarration = (picks?: HistoryPicks) => {
         // The shared context base (incl. all three Stats-chip variants), scoped to this turn's location;
@@ -4267,14 +4279,22 @@ const GameViewer = ({
         pendingDictionaryDebugRef.current = dictionaryDebug;
         // Get trimmed history before adding new action (history fills the window left by the prompt).
         // Pass the action so banding can rehydrate older turns it references.
-        const history = getTrimmedMessageHistory(
-          estimateTokens(prompt.length), effectiveAction, relevanceScores, actionVec, !picks,
-          // A turn its code left alone keeps the live now-line, byte for byte.
-          { nowHours: codeView?.elapsed, values: codeView ? ctx : undefined, picks, ...(lore !== dictionary && { dictionary: lore }) },
-        );
+        const promptTokens = estimateTokens(prompt.length);
+        // A turn its code left alone keeps the live now-line, byte for byte.
+        const turnView: HistoryTurnView = { nowHours: codeView?.elapsed, values: codeView ? ctx : undefined, ...(lore !== dictionary && { dictionary: lore }) };
+        const history = getTrimmedMessageHistory(promptTokens, effectiveAction, relevanceScores, actionVec, !picks, { ...turnView, picks });
         // Track the assembled system-prompt size for the memory-usage breakdown
         setLastPromptChars(prompt.length);
-        return { ctx, prompt, runs, history, playerEffects: playerEffectLines(liveScene(turnLocation, sceneBox())) };
+        const fit = budgetFit(
+          (budgetCap) => getTrimmedMessageHistory(promptTokens, effectiveAction, relevanceScores, actionVec, false, { ...turnView, picks: picks ?? historyPicks, budgetCap }),
+          (built) => built.tokens,
+          history,
+        );
+        const refit: TurnMaterial['refitHistory'] = (over) => {
+          const smaller = fit(over);
+          return smaller && { trimmedHistory: smaller.messages, historyRuns: smaller.runs };
+        };
+        return { ctx, prompt, runs, history, refit, playerEffects: playerEffectLines(liveScene(turnLocation, sceneBox())) };
       };
 
       /**
@@ -4292,7 +4312,7 @@ const GameViewer = ({
         relevanceScores = computeRelevanceScores(actionVec);
         lastRelevanceScoresRef.current = relevanceScores;
         lastActionVecRef.current = actionVec;
-        const { ctx, prompt, runs, history, playerEffects } = renderNarration();
+        const { ctx, prompt, runs, history, refit, playerEffects } = renderNarration();
         const { messages: trimmedHistory, runs: historyRuns } = history;
         historyPicks = history.picks;
         narrationBuilt = true;
@@ -4312,23 +4332,25 @@ const GameViewer = ({
         // Banded turns ride as condensed pairs, so the last assistant message is the real last narration.
         const lastStory = [...trimmedHistory].reverse().find((m) => m.role === "assistant")?.content || "";
         const plannerTurns = thinkingMode === "precall" && memoryDigests ? parseEffectiveTurns(fullMessageHistory) : null;
-        const band = plannerTurns
-          ? buildPlannerBand({
-              turns: plannerTurns,
-              template: thinkingPrompt,
-              ctx,
-              contextWindow: resolveEndpointForKind('thinking').contextWindow,
-              verbatimFloor: thinkingVerbatimTurns,
-              milestoneDrop: getMilestoneDrop(plannerTurns),
-              recapPrompt: recapUserPrompt,
-              relevanceScores,
-              bandCap: semanticMemory ? semanticBandCap : 0,
-              stickyIds: lastBandIdsRef.current,
-              notes: effectiveNotes,
-              fallbackLastStory: lastStory,
-              stripMedia,
-            })
-          : null;
+        const plannerEndpoint = resolveEndpointForKind('thinking');
+        const plannerInput: PlannerBandInput | null = plannerTurns && {
+          turns: plannerTurns,
+          template: thinkingPrompt,
+          ctx,
+          contextWindow: plannerEndpoint.contextWindow,
+          verbatimFloor: thinkingVerbatimTurns,
+          milestoneDrop: getMilestoneDrop(plannerTurns),
+          recapPrompt: recapUserPrompt,
+          relevanceScores,
+          bandCap: semanticMemory ? semanticBandCap : 0,
+          stickyIds: lastBandIdsRef.current,
+          notes: effectiveNotes,
+          fallbackLastStory: lastStory,
+          stripMedia,
+          hosted: plannerEndpoint.hosted === true,
+        };
+        const band = plannerInput && buildPlannerBand(plannerInput);
+        const refitPlanner = plannerInput && band ? plannerBandFit(plannerInput, band) : undefined;
 
         return {
           ctx,
@@ -4337,8 +4359,10 @@ const GameViewer = ({
           playerEffects,
           trimmedHistory,
           historyRuns,
+          refitHistory: refit,
           lastStory: band?.lastStory ?? lastStory,
           plannerRecap: band?.recap ?? "",
+          refitPlanner,
           activeCharacterGuidance: activeCharacterGuidance(limitActiveCharacters, activeCharacterLimit),
         };
       };
@@ -4523,7 +4547,7 @@ const GameViewer = ({
             if (!ctxStale) return;
             ctxStale = false;
             // A Planning On Call write landed after the prompt was built, so the narration reads it (Q44, Q52).
-            const { ctx, prompt, runs, history, playerEffects } = renderNarration(historyPicks);
+            const { ctx, prompt, runs, history, refit, playerEffects } = renderNarration(historyPicks);
             return {
               ctx,
               narrationSystemPrompt: prompt,
@@ -4531,6 +4555,7 @@ const GameViewer = ({
               playerEffects,
               trimmedHistory: history.messages,
               historyRuns: history.runs,
+              refitHistory: refit,
             };
           }
           if (event.stage === "narratedMove") {

@@ -15,6 +15,8 @@ import { buildAiRequestSpec, type AiEndpointTarget, type AiSettingsSnapshot } fr
 import { hostedSession as appHostedSession, type HostedSession } from '@/lib/hostedAi/hostedSession';
 import { hostedStateSends } from '@/lib/hostedAi/refusals';
 import type { HostedTurn } from '@/lib/hostedAi/hostedTurn';
+import type { FitCallback } from '@/lib/hostedAi/hostedFit';
+import type { OverWindow } from '@/lib/hostedAi/hostedPromptCount';
 import { ABORTED_FINISH_REASON, AiStreamError, isCantFit, LENGTH_FINISH_REASON } from './aiStream';
 import { asTextMessage } from './imageParts';
 import { rejectedEndpointOverride, type RejectedEndpointOverride } from './rejectedOverride';
@@ -46,7 +48,12 @@ export interface TransportRequest {
   textFallback?: Partial<TransportRequest>;
   /** Runs this request's Tools; absent, the request builds its own from the context's snapshot. */
   executeTool?: ToolExecutor;
+  /** Rebuilds the request with a smaller trimmable part when it is over the Formamorph AI window. */
+  fit?: FitCallback<FittedRequest>;
 }
+
+/** What a fit rebuilds. */
+export type FittedRequest = Pick<TransportRequest, 'systemPrompt' | 'messages' | 'anatomy'>;
 
 /** A resolved endpoint, with the preset it resolved to. */
 export type TransportTarget = AiEndpointTarget & { presetId: string | null; presetName: string };
@@ -109,7 +116,8 @@ export type TransportEvent =
     type: 'responseCaptured';
     id: string;
     attachTo: string | null;
-    response: Pick<AiRequestRecord, 'response' | 'reasoning' | 'toolRounds' | 'statDiagnostics' | 'stats'>;
+    /** `messages` and `anatomy` replace the captured ones when a fit rebuilt the request. */
+    response: Pick<AiRequestRecord, 'response' | 'reasoning' | 'toolRounds' | 'statDiagnostics' | 'stats'> & Partial<Pick<AiRequestRecord, 'messages' | 'anatomy'>>;
   }
   | { type: 'failure'; failure: TransportFailure }
   /** `text` is the final reply; `raw` is the reply as streamed. */
@@ -144,7 +152,7 @@ export function transportRequest(request: TransportRequest, context: TransportCo
 async function sendOnce(request: TransportRequest, context: TransportContext, sink: TransportSink): Promise<string> {
   const {
     systemPrompt, messages, type: requestType, maxTokens: maxTokensOverride = null, signal, silent = false,
-    attachTurnId, anatomy, statRequest, responseSchema, textFallback,
+    attachTurnId, anatomy, statRequest, responseSchema, textFallback, fit,
   } = request;
   // Text only, so an attached image never enters the recording.
   const paritySeq = recordParityRequest({ systemPrompt, messages: messages.map(asTextMessage), type: requestType, maxTokens: maxTokensOverride, silent, attachTurnId });
@@ -153,9 +161,22 @@ async function sendOnce(request: TransportRequest, context: TransportContext, si
   const target = context.resolveEndpoint(requestType);
   const tools = toolsOfferedTo(requestType, context.tools, context.enabledTools, context.toolsEnabled, context.worldTools);
   const executeTool = tools.length ? request.executeTool ?? snapshotToolExecutor(context.toolSnapshot) : undefined;
-  const spec = buildAiRequestSpec({ ...context.settings, resolveTarget: () => target }, {
-    systemPrompt, messages, requestType, maxTokensOverride, ...(executeTool && { tools }), ...(responseSchema && { responseSchema }),
+  const build = (call: FittedRequest) => buildAiRequestSpec({ ...context.settings, resolveTarget: () => target }, {
+    systemPrompt: call.systemPrompt, messages: call.messages, requestType, maxTokensOverride, ...(executeTool && { tools }), ...(responseSchema && { responseSchema }),
   });
+  // The capture follows a fit of the first round, so the viewer shows the messages that round sent.
+  const sent: { fitted?: Pick<AiRequestRecord, 'messages' | 'anatomy'>; opened?: true } = {};
+  const built = build({ systemPrompt, messages, anatomy });
+  const spec = fit ? {
+    ...built,
+    fit: (over: OverWindow) => {
+      const next = fit(over);
+      if (!next) return null;
+      const { body } = build(next);
+      if (!sent.opened) sent.fitted = { messages: body.messages, anatomy: next.anatomy };
+      return body;
+    },
+  } : built;
 
   const captured = !silent || (context.showSilentRequests && attachTurnId !== undefined);
   const attachTo = silent ? attachTurnId ?? null : null;
@@ -192,7 +213,7 @@ async function sendOnce(request: TransportRequest, context: TransportContext, si
     });
     for await (const event of events) {
       if (event.type === 'debug') {
-        if (event.debug.kind === 'response') { opened = true; sink({ type: 'opened' }); }
+        if (event.debug.kind === 'response') { opened = true; sent.opened = true; sink({ type: 'opened' }); }
         if (event.debug.kind === 'parse') console.error('Error parsing streaming response:', event.debug.error);
         if (event.debug.kind === 'overrun') {
           const { dialect, tokens, budget } = event.debug;
@@ -237,6 +258,7 @@ async function sendOnce(request: TransportRequest, context: TransportContext, si
       id: captureId,
       attachTo,
       response: {
+        ...sent.fitted,
         response: raw,
         ...(reasoningText.trim() ? { reasoning: reasoningText } : {}),
         ...(toolRounds.length ? { toolRounds } : {}),
@@ -251,9 +273,9 @@ async function sendOnce(request: TransportRequest, context: TransportContext, si
     if (spec.body.response_format && textFallback && schemaRejected(error)) throw new SchemaRefused(spec.target, error);
     // A stop never lands here: the stream turns an aborted fetch or read into a graceful finish.
     console.error('Error in the request transport:', error);
-    // The Tools that ran before a round over the window keep their rounds in the viewer.
-    if (captured && toolRounds.length && isCantFit(error)) {
-      sink({ type: 'responseCaptured', id: captureId, attachTo, response: { response: '', toolRounds } });
+    // The Tools that ran before a round over the window keep their rounds in the viewer, and a fit its messages.
+    if (captured && ((toolRounds.length && isCantFit(error)) || sent.fitted)) {
+      sink({ type: 'responseCaptured', id: captureId, attachTo, response: { ...sent.fitted, response: '', ...(toolRounds.length && { toolRounds }) } });
     }
     const override = rejectedEndpointOverride(error, spec);
     // A persisted settings change explains itself even on a silent request.

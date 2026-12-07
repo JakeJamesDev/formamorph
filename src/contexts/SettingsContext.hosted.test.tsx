@@ -189,9 +189,10 @@ describe('SettingsContext: Formamorph AI', () => {
 
     await waitFor(() => expect(result.current.hostedAi.presetState).toBe('ready'));
     const narration = result.current.resolveEndpointForKind('narration');
-    expect(narration).toMatchObject({ hosted: true, url: HOSTED_CHAT_URL, model: 'entry-7', maxTokens: 200, contextWindow: 23200 });
+    // The whole window: the server's margin is drift tolerance, not budget.
+    expect(narration).toMatchObject({ hosted: true, url: HOSTED_CHAT_URL, model: 'entry-7', maxTokens: 200, contextWindow: 24000 });
     expect(narration.reasoning).toMatchObject({ tools: true, dialect: 'openrouter', budget: true });
-    expect(result.current.contextWindow).toBe(23200);
+    expect(result.current.contextWindow).toBe(24000);
 
     // Past every probe's debounce: nothing asked the proxy for a window, a model or a capability.
     await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
@@ -221,7 +222,7 @@ describe('SettingsContext: Formamorph AI', () => {
     act(() => result.current.setPromptEndpoint('summary', FORMAMORPH_AI_PRESET_ID));
 
     await waitFor(() => expect(stateReads).toBeGreaterThan(0));
-    await waitFor(() => expect(result.current.resolveEndpointForKind('summary').contextWindow).toBe(23200));
+    await waitFor(() => expect(result.current.resolveEndpointForKind('summary').contextWindow).toBe(24000));
     expect(result.current.resolveEndpointForKind('summary')).toMatchObject({ hosted: true, presetId: FORMAMORPH_AI_PRESET_ID });
     expect(result.current.resolveEndpointForKind('narration')).toMatchObject({ hosted: false, model: 'mine-8b', contextWindow: 8192 });
     expect(fetchContextLength.mock.calls.filter((c) => String(c[0]) === HOSTED_CHAT_URL)).toHaveLength(0);

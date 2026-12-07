@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_REQUEST_KINDS } from '@/lib/reasoningEffort';
 import { HOSTED_REFUSALS,readHostedRefusal } from './refusals';
 import { HostedSession } from './hostedSession';
-import { hostedPromptWindow, hostedReasoningCapability, parseHostedState } from './hostedState';
+import { hostedReasoningCapability, parseHostedState } from './hostedState';
 import { HOSTED_STATE_URL } from './hostedUrls';
 
 const STATE = {
@@ -101,11 +101,6 @@ describe('the preset state from the hosted state', () => {
 describe('the window and capabilities from the hosted state', () => {
   it.each([[600, 600], [null, null], [undefined, null], [0, null], [-5, null], ['600', null]])('reads a turn limit of %s as %s', (given, read) => {
     expect(parseHostedState({ ...STATE, turnLimitSeconds: given })?.turnLimitSeconds).toBe(read);
-  });
-
-  it('budgets prompts to the window less the margin', () => {
-    expect(hostedPromptWindow(parseHostedState(STATE))).toBe(29000);
-    expect(hostedPromptWindow(parseHostedState({ ...STATE, window: null }))).toBeNull();
   });
 
   it('reads the capability record: Tools, dialect, budget and the known effort literals', () => {

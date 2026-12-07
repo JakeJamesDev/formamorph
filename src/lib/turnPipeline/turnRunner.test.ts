@@ -892,6 +892,17 @@ describe('image attachments', () => {
     for (const message of narration.messages.slice(0, -1)) expect(typeof message.content).toBe('string');
   });
 
+  it('keeps the images on a narration rebuilt for the Formamorph AI window', async () => {
+    const material: Partial<TurnMaterial> = {
+      trimmedHistory: [{ role: 'user', content: 'I step off the ferry.' }, { role: 'assistant', content: 'Previously…' }],
+      refitHistory: () => ({ trimmedHistory: [], historyRuns: [] }),
+    };
+    const narration = outcome(ok((await attached({ material })).result), 'narration').request;
+    const rebuilt = narration.fit?.({ estimate: 2, window: 1, ratio: 4, largerTier: false });
+    expect(rebuilt?.messages).toEqual([narration.messages.at(-1)]);
+    expect(hasParts(rebuilt!)).toBe(true);
+  });
+
   it('sends the images to no pass but the narration by default', async () => {
     const finished = ok((await attached()).result);
     const others = finished.passes.filter((p) => p.id !== 'narration');

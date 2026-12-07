@@ -30,6 +30,9 @@ import { activeHelpOptions, activeHelpPreset, activeHelpPrompts, isHelpPromptEdi
 import { helpRoutes } from './helpRoutes';
 import { deviceEmbedder, semanticRanking, worldSemanticRanking, type HelpEmbedder, type SectionRanking } from './helpSemantic';
 import { firedLore, gameWorldIndex, loreSource, type GameWorldInput } from './gameWorld';
+import type { OverWindow } from '@/lib/hostedAi/hostedPromptCount';
+import { budgetFit } from '@/lib/hostedAi/hostedFit';
+import type { StorySoFar } from './storySoFar';
 import { EMBED_BOUND_MS } from '@/lib/memoryRelevance';
 import { withTimeout } from '@/lib/withTimeout';
 import type { DictionaryEntry } from '@/types';
@@ -613,25 +616,28 @@ export async function* askHelp({
   const lookup = plan.lookup
     ? createDocsLookup(index, { budget: HELP_LOOKUP_CHAR_BUDGET, searchLimit: HELP_SECTION_LIMIT, held: inPrompt })
     : null;
-  const story = plan.story ? shownGame?.input.story.text : undefined;
+  const gameInput = plan.story ? shownGame?.input : undefined;
   // A Create plan comes only with a World Editor's world.
   const createWorld = plan.create ? world?.world?.() : undefined;
-  const turnMessage = createWorld
-    ? createUserMessage(question, createContextOf(createWorld))
-    : bare
-    ? question
-    : lookup ? helpLookupUserMessage(question, inPrompt, where, worldBlock, story) : helpUserMessage(question, inPrompt, where, worldBlock, story, plan.guide);
   // The home line and the test-first line are the app's, so they ride a cleared rider too. The test line goes last.
   const home = scriptHomeLine(openSurface);
   const riderWithHome = home ? withRiderLine(prompts.code, home) : prompts.code;
   const rider = codeTest ? withRiderLine(riderWithHome, CODE_TEST_RIDER_LINE) : riderWithHome;
-  const withCode = plan.code !== null ? withCodeRider(turnMessage, rider) : turnMessage;
-  // The world rules ride after the code rider the same way, and the plan's riders after them.
   const worldRulesKey = shownGame ? 'worldGame' : 'worldEditor';
-  const withWorldRules = shownIndex ? withCodeRider(withCode, prompts[worldRulesKey]) : withCode;
   // The note of the entities added since the last question rides last, whatever the plan.
   const riders = added.length ? [...plan.riders, entityAddNote(added)] : plan.riders;
-  const userMessage = riders.reduce((message, line) => withCodeRider(message, line), withWorldRules);
+  /** The question's message around the story so far. */
+  const userMessageWith = (story: string | undefined): string => {
+    const turnMessage = createWorld
+      ? createUserMessage(question, createContextOf(createWorld))
+      : bare
+      ? question
+      : lookup ? helpLookupUserMessage(question, inPrompt, where, worldBlock, story) : helpUserMessage(question, inPrompt, where, worldBlock, story, plan.guide);
+    const withCode = plan.code !== null ? withCodeRider(turnMessage, rider) : turnMessage;
+    // The world rules ride after the code rider the same way, and the plan's riders after them.
+    const withWorldRules = shownIndex ? withCodeRider(withCode, prompts[worldRulesKey]) : withCode;
+    return riders.reduce((message, line) => withCodeRider(message, line), withWorldRules);
+  };
   // The prompt the request runs on, with its option block.
   // eslint-disable-next-line i18next/no-literal-string -- source and prompt ids
   const promptKey = plan.create ? 'create' : lookup ? 'lookup' : 'answer';
@@ -654,9 +660,9 @@ export async function* askHelp({
   ]);
   const execute: ToolExecutor<OfferedFunction> = (fn, argumentsText, callSignal) =>
     (isTool(fn) ? runTool(fn, argumentsText, callSignal) : internal.get(fn.id)!(fn, argumentsText, callSignal));
-  const spec = buildAiRequestSpec(plan.create ? createSnapshot : answerSnapshot, {
+  const buildSpec = (exchanges: readonly EarlierExchange[], story: StorySoFar | undefined) => buildAiRequestSpec(plan.create ? createSnapshot : answerSnapshot, {
     systemPrompt: helpSystemPrompt(language, renderHelpPrompt(prompts[promptKey], helpChipValues(promptKey, settings)), plan.create ? { world: true, guide: false } : { world: shownIndex !== undefined }),
-    messages: withImageParts([...historyMessages(kept), { role: 'user', content: userMessage }], images),
+    messages: withImageParts([...historyMessages(exchanges), { role: 'user', content: userMessageWith(story?.text) }], images),
     requestType: 'help',
     maxTokensOverride: options.maxTokens,
     samplerOverride: { temperature: options.temperature, repetitionPenalty: options.repetitionPenalty },
@@ -664,6 +670,23 @@ export async function* askHelp({
   });
   // The trace so far. Each yield builds it anew, so a viewer that keeps an earlier one sees no later change.
   const rounds: AiToolRound[] = [];
+  // Over the Formamorph AI window, the earlier exchanges drop oldest first, then the story so far shrinks.
+  let fitted = { exchanges: kept, story: gameInput?.story };
+  const fitStory = gameInput?.storyWithin && budgetFit(gameInput.storyWithin, (story) => story.text.length, gameInput.story, 1);
+  const fit = (over: OverWindow) => {
+    if (fitted.exchanges.length) fitted = { ...fitted, exchanges: fitted.exchanges.slice(1) };
+    else {
+      const story = fitStory?.(over);
+      if (!story) return null;
+      fitted = { ...fitted, story };
+    }
+    const { body } = buildSpec(fitted.exchanges, fitted.story);
+    // The trace shows the first round as it was sent.
+    if (!rounds.length) firstSpec = { ...firstSpec, body };
+    return body;
+  };
+  let firstSpec: AiRequestSpec = { ...buildSpec(kept, gameInput?.story), fit };
+  const spec = firstSpec;
   const customPrompt = isHelpPromptEdited(prompts, promptKey) || (plan.code !== null && isHelpPromptEdited(prompts, 'code'))
     || (shownIndex !== undefined && isHelpPromptEdited(prompts, worldRulesKey));
   const traceOf = (result?: AiStreamResult): HelpTrace => ({
@@ -676,7 +699,7 @@ export async function* askHelp({
     ...(worldIndex && worldRecord && { worldSearch: worldSearchTraceOf(worldIndex, worldRecord, worldInPrompt) }),
     sent: [...inPrompt.map(traceSource), ...worldSources],
     ...(classifies && { intent: intent?.intent ?? null }),
-    requests: [...(intentRecord.request ? [intentRecord.request] : []), ...(record?.pick ? [record.pick] : []), ...(worldRecord?.pick ? [worldRecord.pick] : []), requestTrace(plan.create ? 'creating' : 'answer', spec, customPrompt, result, rounds)],
+    requests: [...(intentRecord.request ? [intentRecord.request] : []), ...(record?.pick ? [record.pick] : []), ...(worldRecord?.pick ? [worldRecord.pick] : []), requestTrace(plan.create ? 'creating' : 'answer', firstSpec, customPrompt, result, rounds)],
   });
   yield { type: 'trace', trace: traceOf() };
   yield { type: 'stage', stage: 'waiting' };

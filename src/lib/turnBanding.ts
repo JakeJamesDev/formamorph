@@ -73,6 +73,8 @@ function pairRuns(userContent: string, gameText: string): AnatomyRun[][] {
 
 export interface BandResult {
   messages: ChatMessage[];
+  /** The tokens the trimmable turns took: the floor, the rehydrated scenes and the digests, without the notes. */
+  tokens: number;
   /** Request Anatomy runs, one list per entry of `messages`. Each list tiles its message exactly. */
   runs: AnatomyRun[][];
   /** The turn ids that survived into the digest band, chronological. Feed back as `stickyIds` next
@@ -292,6 +294,25 @@ function strippedTurns(turns: BandTurn[]): BandTurn[] {
   }));
 }
 
+/** Limits on a history's budget beside the window, the prompt and the output reserve. */
+export interface HistoryLimits {
+  /** Tokens held back from the window. Absent: the larger of 256 tokens and 5% of the window. */
+  margin?: number;
+  /** The most tokens the history's turns may take. The player's notes ride beside it. */
+  budgetCap?: number;
+}
+
+/** The output reserve and margin a history keeps below its window. Formamorph AI's window holds the prompt alone. */
+export function historyReserve(hosted: boolean, reserve: number): { maxTokens: number; margin?: number } {
+  return hosted ? { maxTokens: 0, margin: 0 } : { maxTokens: reserve };
+}
+
+/** The tokens a history may hold under its window. */
+function historyBudget(contextWindow: number, promptTokens: number, maxTokens: number, margin: number | undefined): number {
+  const held = margin ?? Math.max(256, Math.round(contextWindow * 0.05));
+  return Math.max(0, contextWindow - promptTokens - maxTokens - held);
+}
+
 /** Legacy assembly: pack recent turns verbatim newest-first until the budget runs out, dropping the
  *  rest. Returned chronological. Used when banding is off — kept here so the off path is testable too.
  *
@@ -306,10 +327,10 @@ export function buildVerbatimHistory(
   notes: MemoryNote[] = [],
   recapPrompt = '',
   stripMedia = false,
-): { messages: ChatMessage[]; runs: AnatomyRun[][] } {
+  limits: HistoryLimits = {},
+): { messages: ChatMessage[]; runs: AnatomyRun[][]; tokens: number } {
   const turns = stripMedia ? strippedTurns(sourceTurns) : sourceTurns;
-  const margin = Math.max(256, Math.round(contextWindow * 0.05));
-  let budget = Math.max(0, contextWindow - promptTokens - maxTokens - margin);
+  let budget = historyBudget(contextWindow, promptTokens, maxTokens, limits.margin);
   const noteBody = notes.map((n) => (n.text || '').trim()).filter(Boolean).join(' ');
   const lead: ChatMessage[] = [];
   const leadRuns: AnatomyRun[][] = [];
@@ -318,6 +339,7 @@ export function buildVerbatimHistory(
     leadRuns.push(wholeRun(recapPrompt, { source: 'recap' }), wholeRun(noteBody, { contextLabel: 'notes' }));
     budget = Math.max(0, budget - estimateTokens(JSON.stringify(lead).length));
   }
+  if (limits.budgetCap !== undefined) budget = Math.min(budget, limits.budgetCap);
   const out: ChatMessage[] = [];
   const outRuns: AnatomyRun[][] = [];
   let used = 0;
@@ -328,7 +350,7 @@ export function buildVerbatimHistory(
     outRuns.unshift(...pairRuns(turns[i].userMsg.content, turns[i].gameText));
     used += cost;
   }
-  return { messages: [...lead, ...out], runs: [...leadRuns, ...outRuns] };
+  return { messages: [...lead, ...out], runs: [...leadRuns, ...outRuns], tokens: used };
 }
 
 /** Significant keywords from `text` (lowercased, length ≥ 3, minus stopwords) unioned with the
@@ -449,20 +471,24 @@ export function buildBandedHistory(args: {
   /** The Strip Links And Images setting: narration and digests ride as plain text. Relevance scores and
    *  rehydration picks arrive keyed by turn id, so the rule never changes which turns are chosen. */
   stripMedia?: boolean;
-}): BandResult {
+} & HistoryLimits): BandResult {
   // `keywords` and `actionEntities` are intentionally not destructured: lexical rehydration stays
   // disabled (see step 3). Kept in the arg type so callers compile unchanged.
   const { turns: sourceTurns, stripMedia = false, contextWindow, promptTokens, maxTokens, verbatimFloor, milestoneDrop = null, recapPrompt, nowLine, relevanceScores = null, bandCap = null, stickyIds = null, semanticRehydrate = null, rehydratePrompt = '', rehydrateCap, maxRehydrations = Infinity, notes = [], stamp } = args;
   const turns = stripMedia ? strippedTurns(sourceTurns) : sourceTurns;
-  const margin = Math.max(256, Math.round(contextWindow * 0.05));
-  const budget = Math.max(0, contextWindow - promptTokens - maxTokens - margin);
+  // The notes' share of the band, which a fit's cap leaves beside the turns.
+  const notesTokens = bandExchangeCost([], recapPrompt, nowLine, notes, stamp);
+  const { budgetCap } = args;
+  const windowBudget = historyBudget(contextWindow, promptTokens, maxTokens, args.margin);
+  const budget = budgetCap === undefined ? windowBudget : Math.min(windowBudget, budgetCap + notesTokens);
+  const floorBudget = budgetCap === undefined ? budget : Math.min(budget, budgetCap);
 
   // 1. Recent verbatim floor — newest-first, capped by K and budget.
   const floorTaken: BandTurn[] = [];
   let floorTokens = 0;
   for (let i = turns.length - 1; i >= 0 && floorTaken.length < verbatimFloor; i--) {
     const cost = pairTokenCost(turns[i]);
-    if (floorTokens + cost > budget) break;
+    if (floorTokens + cost > floorBudget) break;
     floorTaken.unshift(turns[i]);
     floorTokens += cost;
   }
@@ -599,6 +625,7 @@ export function buildBandedHistory(args: {
     // precall planner) that want just that recap as context without walking the message pairs. This label
     // rides only the planner's own user message — it never appears in the narration history above.
     recap: bandText ? `Earlier events:\n${bandText}` : '',
+    tokens: floorTokens + rehydratedTokens + Math.max(0, bandTokens - notesTokens),
     counts: {
       floorTokens,
       rehydratedTokens,

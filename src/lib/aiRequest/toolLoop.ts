@@ -5,6 +5,7 @@ import type { ToolCallFailure, ToolCallResult } from '@/lib/tools/toolRunner';
 import type { OfferedFunction } from '@/lib/tools/toolSchema';
 import { answerStart, stripReasoning, stripToolCallMarkers } from '@/lib/aiResponse';
 import { trimToLastSentence } from '@/lib/outputLength';
+import type { OverWindow } from '@/lib/hostedAi/hostedPromptCount';
 import type { AiRequestBody, AiRequestSpec } from './aiRequestSpec';
 import { followsResponseSchema } from './responseSchema';
 import {
@@ -186,6 +187,8 @@ export async function* streamAiToolLoop<TTool extends OfferedFunction = Tool>(
   const callLimit = options.callLimit ?? DEFAULT_TOOL_CALL_LIMIT;
   const roundCap = options.roundCap ?? DEFAULT_TOOL_ROUND_CAP;
   const messages: WireMessage[] = [...spec.body.messages];
+  // How many leading messages are the request's own, which a fit rebuilds; the rounds' messages follow them.
+  let ownCount = messages.length;
   // The body without Tools, for the finish-in-prose round, and the body that offers them, without a schema.
   const { tools: _tools, tool_choice: _choice, ...plainBody } = spec.body;
   const { response_format: schemaFormat, ...offeringBody } = spec.body;
@@ -243,10 +246,20 @@ export async function* streamAiToolLoop<TTool extends OfferedFunction = Tool>(
   for (let index = 1; ; index++) {
     const stillOffered = offeringBody.tools?.filter((tool) => !spent.has(tool.function.name)) ?? [];
     const offering = offerTools && index < roundCap && stillOffered.length > 0;
-    const body: AiRequestBody<WireMessage> = offering
+    let body: AiRequestBody<WireMessage> = offering
       ? { ...offeringBody, tools: stillOffered, messages: [...messages] }
       : { ...plainBody, messages: [...messages] };
-    const roundSpec: AiStreamSpec = { ...spec, body };
+    const { fit } = spec;
+    // A rebuild keeps the earlier rounds after the smaller history, and later rounds keep that history.
+    const roundFit = fit && ((over: OverWindow) => {
+      const rebuilt = fit(over);
+      if (!rebuilt) return null;
+      messages.splice(0, ownCount, ...rebuilt.messages);
+      ownCount = rebuilt.messages.length;
+      body = { ...body, messages: [...messages] };
+      return body;
+    });
+    const roundSpec: AiStreamSpec = { ...spec, body, ...(roundFit && { fit: roundFit }) };
     // Whitespace-only deltas of a Tools-offered round, until its first visible character.
     const held: AiStreamEvent[] = [];
     let live = !offering;

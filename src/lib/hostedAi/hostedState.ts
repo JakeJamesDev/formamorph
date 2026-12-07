@@ -115,12 +115,6 @@ export function parseHostedUsage(raw: unknown): HostedUsage | null {
   return { percentUsed, turnsLeft: num(data?.turnsLeft), resetAt };
 }
 
-/** The prompt budget: the window less the server's estimate margin, or null with no window. */
-export function hostedPromptWindow(state: HostedState | null): number | null {
-  if (state?.window == null) return null;
-  return Math.max(0, state.window - (state.tokenMargin ?? 0));
-}
-
 /** The served model's capability record, in the request layer's terms. A field the admin left out stays unknown. */
 export function hostedReasoningCapability(capabilities: HostedCapabilities | undefined): ReasoningCapability {
   if (!capabilities) return UNKNOWN_REASONING_CAPABILITY;

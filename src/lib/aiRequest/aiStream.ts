@@ -334,7 +334,9 @@ export type AiStreamSpec = AiRequestSpec<WireMessage>;
  * the `done` event still carries everything received before the stop, with `aborted` as the finish reason.
  * HTTP failures and a missing body throw `AiStreamError`.
  */
-export async function* streamAiRequest(spec: AiStreamSpec, options: AiStreamOptions = {}): AsyncGenerator<AiStreamEvent, void, void> {
+export async function* streamAiRequest(built: AiStreamSpec, options: AiStreamOptions = {}): AsyncGenerator<AiStreamEvent, void, void> {
+  // A request over the Formamorph AI window is rebuilt smaller before it is sent.
+  let spec = built;
   const doFetch = options.fetchImpl ?? fetch;
   const now = options.now ?? (() => performance.now());
   const throttleMs = options.reasoningThrottleMs ?? DEFAULT_REASONING_THROTTLE_MS;
@@ -404,7 +406,14 @@ export async function* streamAiRequest(spec: AiStreamSpec, options: AiStreamOpti
     }
     if (before) throw hostedStateFailure(spec, before);
     // Checked before the turn claim, so a request that can't fit holds nothing.
-    const over = overHostedWindow(spec.body, session.getSnapshot().hosted);
+    const hosted = session.getSnapshot().hosted;
+    let over = overHostedWindow(spec.body, hosted);
+    while (over && spec.fit) {
+      const body = spec.fit(over);
+      if (!body) break;
+      spec = { ...spec, body };
+      over = overHostedWindow(body, hosted);
+    }
     if (over) throw cantFitFailure(spec, over);
     claim = await turn.claim(signal, session.getSnapshot().hosted?.turnLimitSeconds ?? null);
     if (!claim) {

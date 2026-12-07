@@ -14,6 +14,8 @@ import { entryName, lines, worldIndexOfPages, type WorldIndex, type WorldPage } 
 export interface GameWorldInput {
   view: PlayerView;
   story: StorySoFar;
+  /** The story so far held under `budget` characters, for a request over the Formamorph AI window. */
+  storyWithin?: (budget: number) => StorySoFar;
   /** The entries the narration reads, with the scripts' lore toggles applied. */
   lore: readonly DictionaryEntry[];
   /** Entry vectors by `entryVectorKey` while Semantic Lore is on; null while it is off. */

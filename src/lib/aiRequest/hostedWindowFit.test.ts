@@ -97,7 +97,7 @@ describe('the pre-send window check on Formamorph AI', () => {
 
     expect(chatBodies).toEqual([]);
     expect(isCantFit(error)).toBe(true);
-    expect(isCantFit(error) && error.cantFit).toEqual({ estimate, window, largerTier: true });
+    expect(isCantFit(error) && error.cantFit).toEqual({ estimate, window, ratio: 4, largerTier: true });
   });
 
   it('sends a body whose estimate equals the window, margin or not', async () => {

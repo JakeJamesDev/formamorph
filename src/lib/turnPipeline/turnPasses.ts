@@ -38,6 +38,7 @@ import {
 import { parseWeatherReply, weatherPassSchema, weatherSchemaFormat, weatherTextFormat, type WeatherPassOffer } from '@/lib/weatherPass';
 import type { WeatherKind } from '@/types';
 import { ALL_WEATHER_KINDS } from '@/lib/weather';
+import type { OverWindow } from '@/lib/hostedAi/hostedPromptCount';
 import { cleanDiscoveredDescription, DISCOVER_LATER_LABEL, DISCOVER_PASSAGE_LABEL } from '@/lib/runtimeCharacters';
 import {
   milestoneMomentValues, milestoneReplyFormat, parseIncrementalMilestoneReply, type IncrementalVerdict,
@@ -128,6 +129,13 @@ const userTiled = (
 /** A user message the app assembles outright, with nothing authored in it to point at. */
 const assembledTiled = (text: string, contextLabel: ContextLabel): TiledRuns =>
   tilePieces([{ text, contextLabel }]);
+
+/** A pass's request rebuilt on a smaller trimmable part, or null when nothing is left to trim. */
+const refitWith = <T>(part: T | null, rebuild: (part: T) => TurnPassRequest<ChatMessage>) => {
+  if (!part) return null;
+  const { systemPrompt, messages, anatomy } = rebuild(part);
+  return { systemPrompt, messages, anatomy };
+};
 
 /** One system prompt and one user message, joined to the sidecar that tiles them. */
 const labeledRequest = (
@@ -509,11 +517,15 @@ const thinkingPass: TurnPassRecord<ParsedDirector> = {
       { text: '\n\n', glue: true },
       { text: 'List the cast and lay out the beats now. Do not narrate.', contextLabel: 'mode-directive' },
     );
-    return labeledRequest(
-      { type: 'thinking', maxTokens: TURN_PASS_CAPS.thinking, silent: false, quiet: false },
-      systemTiled(input.prompts.thinking, material.ctx),
-      tilePieces(pieces),
-    );
+    const { refitPlanner } = material;
+    return {
+      ...labeledRequest(
+        { type: 'thinking', maxTokens: TURN_PASS_CAPS.thinking, silent: false, quiet: false },
+        systemTiled(input.prompts.thinking, material.ctx),
+        tilePieces(pieces),
+      ),
+      ...(refitPlanner && { fit: (over: OverWindow) => refitWith(refitPlanner(over), (band) => thinkingPass.buildRequest(input, { ...material, ...band })) }),
+    };
   },
   parseResponse: (raw) => parseDirectorCast(raw),
 };
@@ -654,6 +666,7 @@ export const narrationPass: TurnPassRecord<string> = {
       material.historyRuns.length === material.trimmedHistory.length
         ? material.historyRuns
         : material.trimmedHistory.map(() => []);
+    const { refitHistory } = material;
     return {
       type: 'narration',
       systemPrompt: material.narrationSystemPrompt,
@@ -662,6 +675,7 @@ export const narrationPass: TurnPassRecord<string> = {
       silent: false,
       quiet: false,
       anatomy: { system: material.narrationSystemPromptRuns, messages: [...historyRuns, finalTurn.runs] },
+      ...(refitHistory && { fit: (over: OverWindow) => refitWith(refitHistory(over), (history) => narrationPass.buildRequest(input, { ...material, ...history })) }),
     };
   },
   parseResponse: (raw) => raw,
