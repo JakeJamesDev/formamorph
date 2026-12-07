@@ -164,6 +164,7 @@ export const GRAPH_COVERED = {
 export const PATH_TRIGGERS = {
   'docs/*.md': ['src/lib/docs/bundledDocsIndex.ts', 'src/lib/docs/docsCoverage.test.ts', 'src/lib/docs/bundledDocsIndex.test.ts', 'src/lib/codeGuideLinks.test.ts'],
   'src/index.css': ['src/lib/landingPulse.test.ts', 'electron/windowChrome.test.mjs'],
+  'src/fonts.ts': ['src/fonts.test.ts'],
   'THIRD-PARTY-NOTICES.md': ['src/lib/itemIcons.test.ts', 'scripts/shipNotices.test.ts', 'src/lib/noticesFormat.test.ts', 'src/components/modals/LicensesPanel.test.tsx'],
   'index.html': ['src/components/themeBootstrap.test.ts'],
   // The counter's contract test reads the fixture shared with FormamorphServer as raw bytes, to check its hash.

@@ -33,6 +33,17 @@ const PARAGRAPH_LIMIT_OPTIONS: readonly SettingOptionCopy<ParagraphLimit>[] = se
 const readThemeDialogueHex = () =>
   hslTripleToHex(getComputedStyle(document.documentElement).getPropertyValue('--dialogue'));
 
+/** One font picker row per option, with a mark on fonts that have no Cyrillic. */
+function FontOptionItems({ options }: { options: readonly { value: string; label: string; stack: string; cyrillic: boolean }[] }) {
+  const { t } = useTranslation('shared');
+  return options.map((o) => (
+    <SelectItem key={o.value} value={o.value} style={{ fontFamily: o.stack || undefined }}>
+      {o.label}
+      {!o.cyrillic && <Meta className="ml-2">{t(($) => $.shared.settingsOptions.fontNoCyrillic)}</Meta>}
+    </SelectItem>
+  ));
+}
+
 /** The custom quote color for the mode on screen. Memoized so the style read skips the owner's re-renders. */
 const QuoteColorField = memo(function QuoteColorField({ quoteColorMode, activeQuoteColor, setActiveQuoteColor }:
   Pick<DisplaySettingsSource, 'quoteColorMode' | 'activeQuoteColor' | 'setActiveQuoteColor'>) {
@@ -133,11 +144,7 @@ export function DisplaySettingsSection({ source, mode }: { source: DisplaySettin
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {FONT_OPTIONS.map((o) => (
-                <SelectItem key={o.value} value={o.value} style={{ fontFamily: o.stack || undefined }}>
-                  {o.label}
-                </SelectItem>
-              ))}
+              <FontOptionItems options={FONT_OPTIONS} />
             </SelectContent>
           </Select>
           <FontTuneButton font={fontFamily} source={source} />
@@ -291,11 +298,7 @@ export function DisplaySettingsSection({ source, mode }: { source: DisplaySettin
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {NARRATION_FONT_OPTIONS.map((o) => (
-                <SelectItem key={o.value} value={o.value} style={{ fontFamily: o.stack || undefined }}>
-                  {o.label}
-                </SelectItem>
-              ))}
+              <FontOptionItems options={NARRATION_FONT_OPTIONS} />
             </SelectContent>
           </Select>
           {/* `global` ⇒ this pane runs on the app font, so Customize tunes that same font. */}

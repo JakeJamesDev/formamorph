@@ -1449,7 +1449,8 @@
       "highcontrast": "High Contrast"
     },
     "fontSystem": "System (default)",
-    "narrationFontGlobal": "Use Global"
+    "narrationFontGlobal": "Use Global",
+    "fontNoCyrillic": "No Cyrillic"
   },
   "communityStatusFacets": {
     "liked": "Liked",

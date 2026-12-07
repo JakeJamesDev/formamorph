@@ -225,37 +225,41 @@ export interface FontEntry {
   value: FontValue;
   label: string;
   stack: string;
+  /** Whether the shipped face covers Cyrillic. A font without it ends its stack in Inter. */
+  cyrillic: boolean;
   a11y?: boolean;
   fsa?: number;
   wmax?: number;
   tuning?: Partial<FontTuning>;
 }
+// eslint-disable-next-line no-restricted-syntax -- a CSS font stack
+export const INTER_STACK ="'Inter Variable', 'Inter'";
 export const FONT_LIST: FontEntry[] = [
   // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
-  { value: 'inter', label: 'Inter', stack: "'Inter Variable', 'Inter'", wmax: 900 },
+  { value: 'inter', label: 'Inter', cyrillic: true, stack: INTER_STACK, wmax: 900 },
   // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
-  { value: 'roboto', label: 'Roboto', stack: "'Roboto'" },
+  { value: 'roboto', label: 'Roboto', cyrillic: true, stack: "'Roboto'" },
   // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
-  { value: 'opensans', label: 'Open Sans', stack: "'Open Sans Variable', 'Open Sans'", wmax: 800 },
+  { value: 'opensans', label: 'Open Sans', cyrillic: true, stack: "'Open Sans Variable', 'Open Sans'", wmax: 800 },
   // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
-  { value: 'lato', label: 'Lato', stack: "'Lato'" },
+  { value: 'lato', label: 'Lato', cyrillic: false, stack: `'Lato', ${INTER_STACK}` },
   // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
-  { value: 'montserrat', label: 'Montserrat', stack: "'Montserrat Variable', 'Montserrat'", wmax: 900 },
+  { value: 'montserrat', label: 'Montserrat', cyrillic: true, stack: "'Montserrat Variable', 'Montserrat'", wmax: 900 },
   // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
-  { value: 'sourcesans', label: 'Source Sans 3', stack: "'Source Sans 3 Variable', 'Source Sans 3'", wmax: 900 },
+  { value: 'sourcesans', label: 'Source Sans 3', cyrillic: true, stack: "'Source Sans 3 Variable', 'Source Sans 3'", wmax: 900 },
   // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
-  { value: 'poppins', label: 'Poppins', stack: "'Poppins'" },
+  { value: 'poppins', label: 'Poppins', cyrillic: false, stack: `'Poppins', ${INTER_STACK}` },
   // Its 600 reads too light for markdown bold (ink coverage +24% at 800), so it ships pre-tuned.
   // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
-  { value: 'jetbrainsmono', label: 'JetBrains Mono', stack: "'JetBrains Mono Variable', 'JetBrains Mono', monospace", fsa: 0.48, wmax: 800, tuning: { boldWeight: 800 } },
+  { value: 'jetbrainsmono', label: 'JetBrains Mono', cyrillic: true, stack: "'JetBrains Mono Variable', 'JetBrains Mono', monospace", fsa: 0.48, wmax: 800, tuning: { boldWeight: 800 } },
   // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
-  { value: 'opendyslexic', label: 'OpenDyslexic', stack: "'OpenDyslexic'", a11y: true },
+  { value: 'opendyslexic', label: 'OpenDyslexic', cyrillic: false, stack: `'OpenDyslexic', ${INTER_STACK}`, a11y: true },
   // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
-  { value: 'atkinson', label: 'Atkinson Hyperlegible', stack: "'Atkinson Hyperlegible'", a11y: true },
+  { value: 'atkinson', label: 'Atkinson Hyperlegible', cyrillic: false, stack: `'Atkinson Hyperlegible', ${INTER_STACK}`, a11y: true },
   // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
-  { value: 'lexend', label: 'Lexend', stack: "'Lexend Variable', 'Lexend'", a11y: true, wmax: 900 },
+  { value: 'lexend', label: 'Lexend', cyrillic: false, stack: `'Lexend Variable', 'Lexend', ${INTER_STACK}`, a11y: true, wmax: 900 },
   // eslint-disable-next-line no-restricted-syntax -- a font's proper name and its CSS font stack
-  { value: 'andika', label: 'Andika', stack: "'Andika'", a11y: true },
+  { value: 'andika', label: 'Andika', cyrillic: true, stack: "'Andika'", a11y: true },
 ];
 /** CSS family stack for a font value, or '' if unknown/sentinel. */
 export const fontStack = (value: string): string => FONT_LIST.find((f) => f.value === value)?.stack ?? '';
@@ -285,13 +289,13 @@ export const SYSTEM_FONT_STACK = "ui-sans-serif, system-ui, -apple-system, 'Sego
 export type FontChoice = 'system' | FontValue;
 // eslint-disable-next-line no-restricted-syntax -- a setting id
 export const DEFAULT_FONT: FontChoice = 'system';
-export const FONT_OPTIONS = [{ value: 'system', get label() { return i18n.t(($) => $.shared.settingsOptions.fontSystem); }, stack: '' }, ...FONT_LIST];
+export const FONT_OPTIONS = [{ value: 'system', get label() { return i18n.t(($) => $.shared.settingsOptions.fontSystem); }, cyrillic: true, stack: '' }, ...FONT_LIST];
 
 // Narration font: `global` = inherit the app font (default). Same registry otherwise.
 export type NarrationFont = 'global' | FontValue;
 // eslint-disable-next-line no-restricted-syntax -- a setting id
 export const DEFAULT_NARRATION_FONT: NarrationFont = 'global';
-export const NARRATION_FONT_OPTIONS = [{ value: 'global', get label() { return i18n.t(($) => $.shared.settingsOptions.narrationFontGlobal); }, stack: '' }, ...FONT_LIST];
+export const NARRATION_FONT_OPTIONS = [{ value: 'global', get label() { return i18n.t(($) => $.shared.settingsOptions.narrationFontGlobal); }, cyrillic: true, stack: '' }, ...FONT_LIST];
 
 // Narration reading controls (Accessibility). Scale multiplies the inherited story text size (1 = no
 // change); line-height 1.5 matches the base. Both apply only to the story reading pane.

@@ -93,6 +93,16 @@ describe('Display section', () => {
     expect(screen.getByRole('button', { name: /Dark Mode Color/ })).toBeTruthy();
   });
 
+  it('marks the fonts with no Cyrillic in the font picker and no others', async () => {
+    const user = userEvent.setup();
+    mount('display');
+    await user.click(document.getElementById('fontFamily') as HTMLElement);
+    const options = await screen.findAllByRole('option');
+    const marked = options.filter((o) => o.textContent?.includes('No Cyrillic')).map((o) => o.textContent?.replace('No Cyrillic', ''));
+    expect(marked).toEqual(['Lato', 'Poppins', 'OpenDyslexic', 'Atkinson Hyperlegible', 'Lexend']);
+    expect(options.length).toBeGreaterThan(marked.length);
+  });
+
   it('shows the Advanced rows only in Advanced', () => {
     const { unmount } = mount('display', {}, 'simple');
     expect(screen.queryByRole('checkbox', { name: 'Markdown Formatting' })).toBeNull();
