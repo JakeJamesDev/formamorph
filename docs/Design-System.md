@@ -3106,7 +3106,7 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
   - **Back** renders before the menu with no z-index, so the menu's controls paint over it. The menu's root has no background.
   - **Front** sits at z-30: over the menu's top bar (z-10), under screens and dialogs (z-50).
 - 🧭 **Where it shows.** The main menu only. The host wraps the menu, so the menu's surfaces can read whether caps are on, and it renders no layer while a screen such as the World Editor is fully open. It may show during the zoom.
-- 🔄 **Date.** The host reads the local date at mount and again when the window becomes visible.
+- 🔄 **Clock.** The host reads the local time at mount and again when the window becomes visible. On December 31, with motion, it wakes 60 s before midnight and ticks every 250 ms until midnight; without motion it wakes once, at midnight. No other timer runs for the clock. It stops while a screen covers the menu, while the document is hidden, and at unmount, and reads the time again when it starts.
 - ♿ **Motion.** The scene gets a motion flag, false with the operating system's reduced motion.
 - 🌲 **Winter base.** The treeline, the drifts, the caps and the falling snow, shared by every winter scene. The treeline is two rows of fir shadows along the bottom edge, tallest at the sides, in front of a glow in the primary color. The trees, the drifts, the presents and the year sign share one scale: full size at a 1100×900 window, smaller below it, and up to 1.2× on a larger one.
 - 🎄 **Christmas.** December 1 to 30. Snow depth is `min(day, 25) / 25`; presents show on December 25.
@@ -3118,6 +3118,9 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
   - 💡 **Year sign.** Numerals of bulbs on a board, on two posts that stand on the bottom edge, at the bottom center of the back layer. It shows the old year on December 31 and the new year on January 1. At 1440×900 the board is about 370×117 px; it scales with the scene. On mobile the board centers in the footer under the tab bar, and the copyright moves to the footer's bottom edge to make room.
   - 🔢 **Numerals.** One 5×7 dot table holds the ten numerals. A bulb's key and its place in the twinkle cycle come from its numeral cell and grid point, so a numeral that stays keeps its bulbs.
   - ✨ **Bulbs.** `--season-sign-gold` with a halo at 20% opacity, and the Christmas bulbs' twinkle. Without motion they hold at full.
+  - ⏱️ **Countdown.** One pure function turns the local time into the sign's text and the ball's drop. In the last 60 s of December 31 the sign shows the seconds that remain, rounded up, as two numerals (`60` to `01`). The tens numeral keeps its bulbs and their twinkle while it stays the same.
+  - 🔮 **Ball.** A dark ball (`--season-board`) covered in small lights of `--season-sign-gold`, `--season-warm` and the primary color, hanging on a 1.5 px line from the top edge. It draws in the front layer under the snowfall, so it paints over the tiles and, on mobile, over the tab bar near the end; it takes no clicks. It rests with its top 80 px below the top safe area, just below the top bar. Through the last 60 s it comes down at an even speed and lands on the top edge of the sign's board at midnight, read from the sign's layout. Once down it stays there with a larger `--season-warm` glow. Its radius is 24 px at full size and never under 12 px.
+  - 🧊 **Still scene.** No seconds and no tick: the old year with the ball at rest, then the new year from midnight with the ball on the sign.
 
 ### Snow
 
@@ -3161,6 +3164,9 @@ Firs fill with `--season-shade` at `--season-shade-alpha` (the back row at half)
 | Winter base: treeline | [`WinterBase.tsx`](../src/components/seasonal/WinterBase.tsx) |
 | Christmas scene | [`ChristmasScene.tsx`](../src/components/seasonal/ChristmasScene.tsx) |
 | New Year scene | [`NewYearScene.tsx`](../src/components/seasonal/NewYearScene.tsx) |
+| Countdown: sign text, ball drop, show start | [`newYearCountdown.ts`](../src/lib/newYearCountdown.ts) |
+| Scene clock | [`useSceneClock.ts`](../src/components/seasonal/useSceneClock.ts) |
+| Ball and its line | [`BallDrop.tsx`](../src/components/seasonal/BallDrop.tsx) |
 | Year sign, numeral table and layout | [`YearSign.tsx`](../src/components/seasonal/YearSign.tsx), [`signLayout.ts`](../src/components/seasonal/signLayout.ts) |
 | Fir shapes | [`firs.ts`](../src/components/seasonal/firs.ts) |
 | Feature tree and star positions, light strings | [`featureTree.ts`](../src/components/seasonal/featureTree.ts) |
@@ -3176,7 +3182,7 @@ A later season adds one member to the schedule's `ActiveSeason` type and one sce
 
 ### State reference
 
-Open `#dev?view=mainMenu&date=2026-12-18`. `date=` takes any local day as `YYYY-MM-DD`; an invalid value falls back to today.
+Open `#dev?view=mainMenu&date=2026-12-18`. `date=` takes any local day as `YYYY-MM-DD`, which starts at noon, or a local time as `YYYY-MM-DDTHH:MM[:SS]`. The scene's clock runs on from that moment, so `date=2026-12-31T23:58:55` shows the whole countdown and midnight. An invalid value falls back to now.
 
 | Date | Menu shows |
 |---|---|
@@ -3184,8 +3190,9 @@ Open `#dev?view=mainMenu&date=2026-12-18`. `date=` takes any local day as `YYYY-
 | December 1 to 24 | Christmas, snow depth by the day |
 | December 25 | Full depth, presents |
 | December 26 to 30 | Full depth, no presents |
-| December 31 | New Year, the sign shows the old year |
-| January 1 | New Year, the sign shows the new year |
+| December 31 | New Year, the sign shows the old year, the ball rests at the top |
+| December 31, last 60 s | The sign counts the seconds, the ball comes down |
+| January 1 | New Year, the sign shows the new year, the ball sits on the sign |
 
 ## UI and prototype workflow
 

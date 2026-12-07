@@ -62,7 +62,7 @@ export interface DevRoute {
   diary?: string;
   /** Save this UI Language choice on the device; `none` clears it. It holds across reloads. */
   uiLanguage?: string;
-  /** `YYYY-MM-DD`: the local day the main menu's season schedule reads in place of today. */
+  /** `YYYY-MM-DD` (from noon) or `YYYY-MM-DDTHH:MM[:SS]`: the local time the main menu's seasonal scene starts its clock at. */
   date?: string;
 }
 

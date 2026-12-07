@@ -1,34 +1,25 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { useScreensState } from '@/contexts/ScreensContext';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useDevRoute } from '@/lib/devRouter';
+import { countdown, stillCountdown } from '@/lib/newYearCountdown';
 import { parseLocalDate, seasonFor, type ActiveSeason } from '@/lib/seasonSchedule';
 import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion';
 import { christmasScene } from './ChristmasScene';
 import { newYearScene } from './NewYearScene';
 import type { SceneLayers } from './sceneLayers';
 import { SeasonCapsProvider } from './SeasonCap';
+import { useSceneClock } from './useSceneClock';
 
 // Inline, so no stylesheet can give a layer a click or a place in the menu's layout.
 const LAYER: CSSProperties = { position: 'fixed', inset: 0, overflow: 'hidden', pointerEvents: 'none' };
 // Over the menu's top bar (z-10), under screens and dialogs (z-50).
 const FRONT: CSSProperties = { ...LAYER, zIndex: 30 };
 
-/** Today, read again whenever the window comes back into view, so a menu left open past midnight catches up. */
-function useToday(): Date {
-  const [today, setToday] = useState(() => new Date());
-  useEffect(() => {
-    const onVisible = () => { if (document.visibilityState === 'visible') setToday(new Date()); };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
-  }, []);
-  return today;
-}
-
-function sceneFor(active: ActiveSeason, motion: boolean): SceneLayers {
+function sceneFor(active: ActiveSeason, motion: boolean, now: Date): SceneLayers {
   switch (active.season) {
     case 'christmas': return christmasScene({ depth: active.depth, presents: active.presents, motion });
-    case 'newYear': return newYearScene({ year: active.year, eve: active.eve, motion });
+    case 'newYear': return newYearScene({ countdown: motion ? countdown(now, null) : stillCountdown(now), motion });
   }
 }
 
@@ -38,14 +29,15 @@ function sceneFor(active: ActiveSeason, motion: boolean): SceneLayers {
  * outside a season and while a screen covers the menu.
  */
 export function SeasonalOverlay({ children }: { children: ReactNode }) {
-  const today = useToday();
   const devDate = useDevRoute()?.date;
-  const date = (import.meta.env.DEV && devDate && parseLocalDate(devDate)) || today;
+  const forced = useMemo(() => (import.meta.env.DEV && devDate ? parseLocalDate(devDate) : null), [devDate]);
   const motion = !usePrefersReducedMotion();
   const { phase } = useScreensState();
   const { seasonalScenes } = useSettings();
+  const shown = seasonalScenes && phase !== 'open';
+  const date = useSceneClock({ forced, running: shown, motion });
   const active = seasonFor(date);
-  const scene = seasonalScenes && active && phase !== 'open' ? sceneFor(active, motion) : null;
+  const scene = shown && active ? sceneFor(active, motion, date) : null;
   return (
     <>
       {scene && active && (

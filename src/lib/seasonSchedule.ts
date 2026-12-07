@@ -25,11 +25,16 @@ export function seasonFor(date: Date): ActiveSeason | null {
   return { season: 'christmas', depth: Math.min(day, CHRISTMAS_DAY) / CHRISTMAS_DAY, presents: day === CHRISTMAS_DAY };
 }
 
-/** `YYYY-MM-DD` as local midnight of that day, or null for any other text or a day the month lacks. */
+/**
+ * `YYYY-MM-DD` as local noon of that day, or `YYYY-MM-DDTHH:MM[:SS]` as that local time. Null for any
+ * other text, a day the month lacks, or a time past 23:59:59.
+ */
 export function parseLocalDate(value: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(value);
   if (!match) return null;
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const date = new Date(year, month - 1, day);
+  const [hour, minute, second] = match[4] === undefined ? [12, 0, 0] : [Number(match[4]), Number(match[5]), Number(match[6] ?? 0)];
+  if (hour > 23 || minute > 59 || second > 59) return null;
+  const date = new Date(year, month - 1, day, hour, minute, second);
   return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : null;
 }

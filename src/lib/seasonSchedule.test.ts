@@ -55,8 +55,20 @@ describe('parseLocalDate', () => {
     expect(seasonFor(date as Date)).toMatchObject({ season: 'christmas', depth: 1 / 25 });
   });
 
-  it('refuses text that is not a real YYYY-MM-DD day', () => {
-    for (const value of ['', 'december', '2026-12-1', '2026-02-30', '2026-13-01', '2026-12-01T00:00']) {
+  it('starts a day with no time at local noon', () => {
+    expect(parseLocalDate('2026-12-31')).toEqual(new Date(2026, 11, 31, 12, 0, 0));
+  });
+
+  it('reads a local time of day, with or without seconds', () => {
+    expect(parseLocalDate('2026-12-31T23:58:55')).toEqual(new Date(2026, 11, 31, 23, 58, 55));
+    expect(parseLocalDate('2027-01-01T00:00')).toEqual(new Date(2027, 0, 1, 0, 0, 0));
+  });
+
+  it('refuses text that is not a real YYYY-MM-DD day or a real time of day', () => {
+    for (const value of [
+      '', 'december', '2026-12-1', '2026-02-30', '2026-13-01', '2026-12-01T', '2026-12-01T7:00',
+      '2026-12-01T24:00', '2026-12-01T23:60', '2026-12-01T23:59:60', '2026-12-01 23:59',
+    ]) {
       expect(parseLocalDate(value)).toBeNull();
     }
   });
