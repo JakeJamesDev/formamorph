@@ -1,0 +1,208 @@
+# Spec: Ticket Flow Speed
+
+Status: ready-for-agent
+Spec session: ticket-flow-speed — spec
+
+## Problem Statement
+
+A ticket takes too long to land, and much of that time is spent on runs that could not succeed. Measured from the gate run log and 88 ticket session transcripts, 2026-12-04 to 2026-12-07:
+
+| Measure | Result |
+|---|---|
+| Ticket wall time | median 58 min (37 min in the October audit) |
+| Prepares | 159: landed 75, red 36, conflict 35, not landed 7, main moved 4 |
+| Tickets that need two or more prepares | 49 of 88 |
+| Red prepares | all red in the test gate; 393 gate minutes and 257 queue minutes |
+| Test gate share of gate time | 74% |
+| Requests per ticket | 189 (mean), 45 M cache-read tokens |
+
+Five causes are proved.
+
+1. **Prepare keeps running after main moved.** Prepare reads main once, when it takes the lock. In all four `main moved` refusals a main-checkout commit landed 13 to 86 s after the lock. Prepare still ran 1 to 10 minutes of gates, refused, and the session ran it again.
+2. **Three tests race.** Ten red prepares were rerun with no edit and then passed. All ten are assertion failures, not timeouts. Three test files cause seven of them: `GameViewer.uiLanguage`, `GameDataContext.saveFailure` and `SortableTree`.
+3. **The review run skips two guard tests.** Ten real red prepares came from `scripts/testSelection.test.mjs` (8) and `scripts/buildDecision.test.mjs` (2). The review gates run the `node` test project only, and `*.test.mjs` files belong to the `dom` project. So prepare is the first run that sees them.
+4. **The entry copy of spec edits conflicts with main.** A ticket worktree starts with a copy of the spec session's pending edits. When another ticket lands a newer version first, the rebase stops on a file the ticket never edited. Seven of eight traced spec-file conflicts were of this kind.
+5. **The workflow doc is loaded whole.** Every ticket reads 33 KB of workflow text. Two thirds of it is refusal tables that a ticket needs only when that refusal happens.
+
+Two more costs have no proved cause yet: reruns after a red that stay full length, and typecheck runs over 60 s. The run log cannot answer either today, because it does not record what failed, why the selection was full, or when main moved.
+
+## Solution
+
+- **Prepare looks at main before each gate.** When main moved in a way that can change a verdict, prepare rebases and starts its gates again by itself, under the lock it already holds.
+- **The three racing tests are fixed at the cause.** No test gets a second chance to pass.
+- **The review gates run the two guard tests by name.**
+- **Prepare gives back the carried spec files the ticket never touched,** so they cannot conflict.
+- **The workflow doc holds the usual path only.** Each refusal prints its own next step.
+- **The run log records what an audit needs,** and the audit becomes a kept script.
+- **Two text rules:** ticket planning gives each ticket its own registry file, and the Implement protocol tells a ticket to batch its reads.
+
+The effort closes with a repeat of the audit after 50 or more tickets.
+
+## Rulings
+
+| # | Ruling |
+|---|---|
+| Q3 | No commit lease after a main-checkout gate run. The check before each gate is enough. |
+| Q8 | The session baseline (about 100k tokens at the start of every session) is out of scope. |
+| Q10 | A test that fails and then passes with no edit goes to a kept list beside the run log, outside git. The audit prints it, and the spec session brings it to the user for triage. Nothing is ticketed by itself. |
+| Q14 | The workflow doc shrinks to the usual path. The command that refuses prints the next step. |
+| Q15 | Prepare Speed ruling Q3 stands: a moved main voids the pass record. The run log records the selection reason first, and the question reopens only on that data. |
+| Q16 | A protocol rule tells tickets to batch reads in one call. No hook enforces it. The repeat audit measures it. |
+| Q18 | Prepare restarts in place at most 3 times in one run. The next move refuses with `main moved`. |
+| Q20 | The effort closes with a repeat audit after 50 or more tickets. No numeric target is set now. The run log carries a counter per mechanism. |
+| Q21 | No rerun for a failed test beyond the timeout rerun. Test Sweep ruling Q35 stands. The three racing tests get fix tickets. |
+| Q22 | Prepare checks main before each gate. It kills no running gate. A move during the test gate still refuses at the landing step, as today. |
+| Q23 | No merge rule for add-only conflicts. Ticket planning gets a rule: one registry file per ticket. The next effort outside translation work is counted for conflicts before anything is built. |
+| Q24 | The review keeps two reviewers for every diff. The findings of each reviewer are counted by diff size first. |
+| Q25 | No lint ticket: a ticket that edits a file the lint config imports correctly lints everything. The typecheck runs over 60 s get a research ticket. |
+| Q26 | No second gate lane now. The queue is measured again in the repeat audit. |
+| Q27 | Prepare restores only the carried spec files the ticket never touched, and resets their kept text. A file the ticket also edited stops on a conflict as today. |
+| Q28 | The review gates add `scripts/testSelection.test.mjs` and `scripts/buildDecision.test.mjs` by name, after their run time under the lock is measured. |
+| Q29 | Tests use three existing seams: the prepare command on temp git repositories, the gate run log line, and the test gate on a temp vitest project. |
+
+## User Stories
+
+1. As a ticket session, I want prepare to notice a moved main before it starts a gate, so that I do not wait for gates whose result cannot land.
+2. As a ticket session, I want prepare to rebase and start its gates again by itself, so that a moved main costs no turn of mine and no second wait in the queue.
+3. As a session in the queue, I want a prepare to restart at most 3 times, so that one ticket cannot hold the lock without limit.
+4. As a ticket session, I want the output to say that prepare restarted and over which commits, so that a longer prepare is explained.
+5. As the author, I want a move that only touches inert paths, or that the move probe clears, to cause no restart, so that harmless commits cost nothing.
+6. As the author, I want a restart to fold the changelog fragment and carry the spec edits correctly, so that a restarted prepare lands the same commit a fresh prepare would.
+7. As the author, I want prepare to kill no running gate, so that no orphaned test process holds worktree files or starves the next run.
+8. As the author, I want the three racing tests fixed at their cause, so that a red test always means a real fault.
+9. As the author, I want each race proved by a test that goes red when the race is put back, so that the fix is not a guess.
+10. As the author, I want no test to pass on a second try that the gate grants by itself, so that load and order stay part of what a test proves.
+11. As a ticket session, I want the review run to include the two guard tests, so that I see a missing list entry before prepare.
+12. As a session in the queue, I want the review run to stay short, so that the added tests do not lengthen every wait.
+13. As a ticket session, I want a spec file I never edited to stay out of my rebase, so that the spec session's later edits cannot stop my landing.
+14. As the spec session, I want my pending edits to land once and whole with the next ticket, so that no ruling is dropped or doubled.
+15. As a ticket session, I want my own edit to a spec file kept and a real conflict in it shown, so that my work is never thrown away.
+16. As a ticket session, I want to read only the usual path of the workflow, so that I spend fewer tokens on every request.
+17. As a ticket session, I want each refusal to print what to do next, so that I need no table to recover.
+18. As a ticket session, I want a rule to batch my reads, so that I make fewer requests.
+19. As the spec session, I want ticket planning to give each ticket its own registry file, so that parallel tickets of one effort do not conflict.
+20. As the author, I want the run log to name the failed tests of a red run, so that an audit can rank them without transcripts.
+21. As the author, I want the run log to say why a test run used the full selection, so that the full reruns after a red can be explained.
+22. As the author, I want the run log to say when main moved and how often prepare restarted, so that the main check can be judged.
+23. As the author, I want the run log to say when lint ran on every file, so that a slow lint is not mistaken for a fault.
+24. As the author, I want a test that failed and then passed with no edit on a kept list, so that I can triage it.
+25. As the author, I want the audit as a kept script with the same measures as this spec, so that the repeat audit is one command.
+26. As the author, I want to know what each reviewer finds by diff size, so that a one-reviewer rule rests on numbers.
+27. As the author, I want to know why some typecheck runs take over 60 s, so that the cause can be fixed or accepted.
+28. As a maintainer of the hooks, I want every new prepare rule proved by a test that goes red when the rule is removed, so that the rules stay honest.
+
+## Implementation Decisions
+
+Two repositories change. The prepare command, the gate runner, the landing, the spec carry and the workflow doc live in the global hooks folder, which is its own repository with its own tests. The audit script is a new file there too, so it serves every repository that uses the workflow. The test gate, the review gate list, the three tests and the Implement protocol live in this repository. Each ticket names its repository.
+
+### Main check before each gate
+
+- Before prepare starts each gate, it reads the main branch again.
+- A move by commits on inert paths only changes nothing: the landing step rebases over it, as today.
+- A move that the move probe clears changes nothing either: the landing step rebases and reruns the review gates, as today.
+- Any other move makes prepare rebase the ticket's commit onto the new main and start its gate list again from the first gate. It keeps the lock and its place.
+- A restart reads the unit's state again. The changelog fragments an earlier pass folded in, and the carried spec text, come from the state as it is at the restart.
+- A rebase conflict at a restart stops as a conflict does today.
+- Prepare counts restarts. After 3, the next move that needs one refuses with `main moved`.
+- Prepare prints one line per restart: the commit count and the new main.
+- A move during a gate is seen before the next gate, or at the landing step after the last one.
+
+### Racing tests
+
+- One ticket per test file: `GameViewer.uiLanguage`, `GameDataContext.saveFailure`, `SortableTree`.
+- Each ticket finds the race from runtime state, not from the source alone. The fix goes where the race is, in the test or in the product code.
+- A fix adds no retry, raises no timeout, and removes no assertion.
+- `GameViewer.uiLanguage` counts AI requests and sees 5 to 7 where it expects 7 to 8. The ticket says whether the product sends a different number of requests under load. That would be a product fault.
+
+### Guard tests in the review gates
+
+- The review gate list runs the two guard test files by name. The `node` project filter stays for the affected tests.
+- The ticket measures both files under the lock first and records the seconds. A file over 30 s goes back to the spec session before it is added.
+- The gate list in the main checkout is untracked, so the spec session flips it after the landing.
+
+### Spec carry
+
+- At prepare, a spec file is "carried only" when every change to it on the branch came from the entry carry.
+- Prepare puts each carried-only file back to its text on the base, and resets the kept text for that file to match. The carry after the rebase then brings in the current pending edits.
+- A file the ticket also edited is left as it is and can stop on a conflict, as today.
+- The landing's merge of pending spec edits uses the same kept text, so it must see the reset.
+
+### Workflow doc
+
+- The doc keeps the six steps, the rules for every step, the shell limits and the commit forms.
+- Each refusal in the claim, the worktree setup, prepare and the exit prints its next step in its own output. The text varies with what happened and names the exact command.
+- The refusal tables leave the doc once every row's next step is printed by the code. The run log reference moves to a second file that a ticket does not load.
+- Target-branch and other-repository mechanics move to that second file too. The hook output names it when it applies.
+
+### Run log
+
+- A gate can hand the runner a small note for its log entry. The test gate notes the failed test names (capped at 20, with a count), the selection reason or the narrowed counts, and each test that the timeout rerun turned green. The lint gate notes when it ran on every file.
+- A prepare line gains the seconds from the lock to the first move of main, the restart count, and the count of spec files given back.
+- A line still holds no file content and no absolute path.
+- A test that fails in one run and passes in the next run of the same branch on the same tree is appended to the flaky list beside the run log, with the date, the branch and the test name. The list is outside git, so it never leaves the main checkout dirty.
+
+### Audit script
+
+- One script reads the run log and the session transcripts of a date range and prints the measures of this spec: outcomes, prepares per ticket, red cost, queue waits, gate time per gate, wall time per phase, requests and tokens per phase, conflicts by file.
+- It needs no gate log and no prepare output file, because the run log now carries those facts.
+
+### Text rules
+
+- Ticket planning: when two or more tickets of one effort add entries to the same registry file, each ticket gets its own file, or the tickets are ordered. The rule goes in the ticket planning doc.
+- Implement protocol: a ticket reads several files or ranges in one call.
+
+### Research tickets
+
+- **Reviewer findings.** Count the findings of the standards reviewer and the spec reviewer in the 88 transcripts, by diff size and by whether the fold-in used them. The result goes to the user as one table.
+- **Typecheck over 60 s.** Find what the 55 slow runs share. Four ran on the main checkout.
+
+## Testing Decisions
+
+A good test here checks what a session or a landing can observe: printed lines, the commit that lands, a run log line, an exit code. It does not check internal helpers.
+
+- **Prepare, on temp git repositories,** as the prepare and landing tests in the hooks folder do today. Cases:
+  - main moves before the second gate by a commit that reaches the ticket: prepare restarts and lands on the new main;
+  - an inert move and a probe-cleared move cause no restart;
+  - a fourth move refuses with `main moved`;
+  - a restart after a changelog fold lands the entry once;
+  - a carried-only spec file never conflicts, and the pending edit lands once;
+  - a spec file the ticket edited keeps the ticket's edit and still conflicts when it should;
+  - the landing merges a later pending edit against the reset kept text without loss or duplicate;
+  - each refusal's output names its next step.
+- **Run log line.** Prior art: the gate runner tests. Cases: a red test run carries its failed names; a full selection carries its reason; a restart count and a move time appear; a line holds no absolute path.
+- **Test gate, on a temp vitest project,** as the runner's tests do today. Cases: the note holds the failed names and the selection reason; a failure that is not a timeout gets no rerun.
+- **Racing tests.** Each fix is proved by putting the race back and seeing the test go red, then by repeated runs under load on the fixed tree. The ticket records the run count.
+- **Every new prepare rule** has an entry in the hooks' mutation lists.
+- The research tickets and the text rules ship no test.
+
+## Out of Scope
+
+- **A rerun for failed tests.** Test Sweep Q35 stands (Q21).
+- **Killing a running gate** to restart sooner (Q22).
+- **A commit lease** for main-checkout sessions (Q3).
+- **A merge rule for add-only conflicts** (Q23). 26 of 35 conflicts came from the translation efforts, and October had none in 31 landings.
+- **A one-reviewer review** for small diffs (Q24), until the findings are counted.
+- **A second gate lane** (Q26).
+- **Narrowing the lint** after a lint config edit (Q25).
+- **Keeping the pass record across a moved main** (Q15).
+- **The session baseline context** (Q8). A separate look covers it.
+- **The size of the test selection and the view test cost.** Those belong to Test Sweep and View Test Cost.
+
+## Further Notes
+
+**How the claims were checked.** An adversarial review and a mediator checked the first plan against the code, the run log and the transcripts. Three first claims did not hold and are not in this spec: that most red prepares were flaky (10 of 34 were), that slow lint was a cache fault, and that an add-only merge would resolve the measured conflicts.
+
+**Not verified.**
+
+- The harm from orphaned test processes after a killed gate was not tested. Q22 avoids the question.
+- The risk to the landing's spec merge comes from reading the code, not from a replay. The spec carry ticket adds the test.
+- The times of the main moves use committer dates.
+- The cause of the full-length reruns after a red is unknown. Four of them had no main commit in between.
+
+**Expected saving.** The main check removes the 1 to 10 minutes of gates after a move in 3 of the 4 measured cases, and the rerun and second queue wait in each. The three test fixes remove about 7 red prepares in 3.5 days, at about 10 minutes of gates and 7 minutes of queue each. The guard tests remove about 10. The spec carry removes about 13 conflict stops. The doc split saves about 5k tokens on each of about 170 requests per ticket.
+
+**Findings for triage.**
+
+- A docs-only commit (`GLOSSARY.md`, `docs/adr/`, specs) caused one `main moved` refusal. Whether those paths can be gate-inert is open: some tests read docs.
+- `App.surfaceRoutes.shell.test.tsx` caused 3 real red prepares. It is a `dom` test, so the review run cannot see it.
+- The evidence window is 3.5 days, and five efforts make up 86% of its prepares.
