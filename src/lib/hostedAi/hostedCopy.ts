@@ -20,6 +20,12 @@ export interface HostedStateCopy {
 
 export const hostedSupportLabel = (): string => i18n.t(($) => $.game.hostedCopy.supportOnPatreon);
 export const hostedSwitchBackLabel = (): string => i18n.t(($) => $.game.hostedCopy.switchBack);
+export const hostedSeeTiersLabel = (): string => i18n.t(($) => $.game.hostedCopy.seeTiers);
+
+/** The message for a request too long for the window; it names a larger tier only when one exists. */
+export const hostedCantFitText = (largerTier: boolean): string => (largerTier
+  ? i18n.t(($) => $.game.hostedCopy.cantFitLargerTier)
+  : i18n.t(($) => $.game.hostedCopy.cantFit));
 
 const action = (kind: HostedAction, label: () => string): HostedStateAction => ({ kind, get label() { return label(); } });
 const recheck = () => action('recheck', () => i18n.t(($) => $.game.hostedCopy.checkAgain));

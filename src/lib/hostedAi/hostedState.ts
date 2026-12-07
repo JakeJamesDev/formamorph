@@ -38,6 +38,10 @@ export interface HostedState {
   breakdown: Record<string, number> | null;
   /** The percent at which a single prompt is named under its group; null with no breakdown. */
   breakdownThreshold: number | null;
+  /** Characters per token in the server's prompt estimate; null when the server sent none. */
+  tokenRatio: number | null;
+  /** Whether a tier with a larger window exists above this account's; null with no tier. */
+  largerTier: boolean | null;
 }
 
 /** What the proxy reports after a call settles. */
@@ -81,6 +85,7 @@ export function parseHostedState(raw: unknown): HostedState | null {
   // The two travel together: a map with no usable threshold, or the reverse, shows no breakdown.
   const usable = breakdown && threshold !== null && Number.isInteger(threshold) && threshold >= 1 && threshold <= 100;
   const turnLimit = num(data.turnLimitSeconds);
+  const ratio = num(data.tokenRatio);
   return {
     tier: str(data.tier),
     state: state as ServerState,
@@ -96,6 +101,8 @@ export function parseHostedState(raw: unknown): HostedState | null {
     warnThresholds: parseWarnThresholds(data.warnThresholds),
     breakdown: usable ? breakdown : null,
     breakdownThreshold: usable ? threshold : null,
+    tokenRatio: ratio !== null && ratio > 0 ? ratio : null,
+    largerTier: typeof data.largerTier === 'boolean' ? data.largerTier : null,
   };
 }
 

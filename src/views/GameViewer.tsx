@@ -167,12 +167,12 @@ import { openingPlacesOf, placementOf } from "../lib/openingPlacement";
 import { selectRegenSource, buildRegenContext } from "../lib/discoveredRegen";
 import { outputReserve } from "../lib/outputLength";
 import { outputCaps, type AiEndpointTarget, type AiSettingsSnapshot } from "../lib/aiRequest/aiRequestSpec";
-import { DEFAULT_REASONING_THROTTLE_MS } from "../lib/aiRequest/aiStream";
+import { DEFAULT_REASONING_THROTTLE_MS, isCantFit } from "../lib/aiRequest/aiStream";
 import { useAiSettingsSnapshot } from "../lib/aiRequest/useAiSettingsSnapshot";
 import { surfaceRejectedEndpointOverride } from "../lib/aiRequest/rejectedOverrideNotice";
 import { transportRequest, type TransportContext, type TransportRequest, type TransportSink } from "../lib/aiRequest/requestTransport";
 import { hostedSession } from "../lib/hostedAi/hostedSession";
-import { showHostedNotices } from "../components/modals/hostedNotices";
+import { showCantFitNotice, showHostedNotices } from "../components/modals/hostedNotices";
 import { toastAiRequestFailure } from "../lib/aiRequest/aiRequestFailureToast";
 import { schemaAccepted, toolsSupported } from "../lib/reasoningEffort";
 import { completeSentenceCount, completeSentencePrefix, narrationStream, type NarrationListener } from "../lib/aiRequest/narrationStream";
@@ -5579,8 +5579,10 @@ const GameViewer = ({
       const cleaned = scrub ? scrub(tags) : tags;
       derivedTagsRef.current.set(subject.id, cleaned);
       return cleaned;
-    } catch {
-      return ""; // a failed derivation just leaves the subject untagged for this turn
+    } catch (error) {
+      // A background pass: a can't-fit says so once a session, and any failure leaves the subject untagged.
+      if (isCantFit(error) && hostedSession.claimCantFitNotice("imageTags")) showCantFitNotice(error.cantFit.largerTier);
+      return "";
     }
   };
 

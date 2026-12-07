@@ -15,7 +15,7 @@ import { buildAiRequestSpec, type AiEndpointTarget, type AiSettingsSnapshot } fr
 import { hostedSession as appHostedSession, type HostedSession } from '@/lib/hostedAi/hostedSession';
 import { hostedStateSends } from '@/lib/hostedAi/refusals';
 import type { HostedTurn } from '@/lib/hostedAi/hostedTurn';
-import { ABORTED_FINISH_REASON, AiStreamError, LENGTH_FINISH_REASON } from './aiStream';
+import { ABORTED_FINISH_REASON, AiStreamError, isCantFit, LENGTH_FINISH_REASON } from './aiStream';
 import { asTextMessage } from './imageParts';
 import { rejectedEndpointOverride, type RejectedEndpointOverride } from './rejectedOverride';
 import { SchemaRefused, schemaRejected, withTextFallback, type ResponseSchema } from './responseSchema';
@@ -119,13 +119,15 @@ export type TransportSink = (event: TransportEvent) => void;
 
 /**
  * Whether a failure reaches the player. A hosted refusal shows once per turn; a silent request shows a
- * blocking state's message only once per state, so a background pass that keeps failing says so once.
+ * blocking state's message only once per state, and a can't-fit only once per request type, so a
+ * background pass that keeps failing says so once.
  */
-function failureShown(error: unknown, silent: boolean, context: TransportContext): boolean {
+function failureShown(error: unknown, silent: boolean, requestType: AIRequestType, context: TransportContext): boolean {
+  const session = context.hostedSession ?? appHostedSession;
+  if (isCantFit(error)) return !silent || session.claimCantFitNotice(requestType);
   const hosted = error instanceof AiStreamError ? error.hosted : undefined;
   if (!hosted) return !silent;
   const state = hosted.presetState;
-  const session = context.hostedSession ?? appHostedSession;
   const turnMessage = () => context.hostedTurn?.claimMessage() ?? true;
   if (silent) return state !== null && !hostedStateSends(state) && session.claimAnnouncement(state) && turnMessage();
   const shown = turnMessage();
@@ -163,6 +165,7 @@ async function sendOnce(request: TransportRequest, context: TransportContext, si
     try { sink(event); } catch (e) { console.error('Error presenting a streamed token:', e); }
   };
 
+  const toolRounds: AiToolRound[] = [];
   try {
     if (captured) sink({
       type: 'requestCaptured',
@@ -183,7 +186,6 @@ async function sendOnce(request: TransportRequest, context: TransportContext, si
     let finishReason: string | null = null;
     let stats: AiRequestStats | undefined;
     let opened = false;
-    const toolRounds: AiToolRound[] = [];
     const events = streamAiToolLoop(spec, {
       signal, execute: executeTool, captureRounds: context.showSilentRequests, fetchImpl: context.fetchImpl,
       hostedTurn: context.hostedTurn, hostedSession: context.hostedSession,
@@ -249,10 +251,14 @@ async function sendOnce(request: TransportRequest, context: TransportContext, si
     if (spec.body.response_format && textFallback && schemaRejected(error)) throw new SchemaRefused(spec.target, error);
     // A stop never lands here: the stream turns an aborted fetch or read into a graceful finish.
     console.error('Error in the request transport:', error);
+    // The Tools that ran before a round over the window keep their rounds in the viewer.
+    if (captured && toolRounds.length && isCantFit(error)) {
+      sink({ type: 'responseCaptured', id: captureId, attachTo, response: { response: '', toolRounds } });
+    }
     const override = rejectedEndpointOverride(error, spec);
     // A persisted settings change explains itself even on a silent request.
     if (override) sink({ type: 'failure', failure: { kind: 'rejectedOverride', error, override, endpointId: spec.target.endpointId, presetName: target.presetName } });
-    else if (failureShown(error, silent, context)) sink({ type: 'failure', failure: { kind: 'request', error } });
+    else if (failureShown(error, silent, requestType, context)) sink({ type: 'failure', failure: { kind: 'request', error } });
     throw error;
   }
 }

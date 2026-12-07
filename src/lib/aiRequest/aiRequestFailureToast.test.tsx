@@ -3,7 +3,12 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { toast } from 'react-toastify';
 
 vi.mock('@/components/theme-provider', () => ({ useTheme: () => ({ resolvedTheme: 'dark' }) }));
+const openExternal = vi.fn();
+vi.mock('@/lib/openExternal', () => ({ openExternal: (url: string) => openExternal(url) }));
 import { ThemedToastContainer } from '@/components/ThemedToastContainer';
+import { PATREON_PAGE_URL } from '@/components/PatreonSection';
+import { HostedSession } from '@/lib/hostedAi/hostedSession';
+import { HOSTED_CHAT_URL, HOSTED_STATE_URL } from '@/lib/hostedAi/hostedUrls';
 import { closeErrorDetails } from '@/lib/errorDetails';
 import { defaultEndpointSamplerOverrides } from '@/lib/endpointSamplers';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
@@ -80,5 +85,50 @@ describe('rejected endpoint override after a stream failure', () => {
     expect(disable).toHaveBeenCalledWith('rejected', 'topP');
     await screen.findByText('top_p is not supported');
     await screen.findByText('Top P override disabled for Rejected.');
+  });
+});
+
+describe('toastAiRequestFailure for a request over the Formamorph AI window', () => {
+  /** The error the real stream throws for a hosted call no window holds. */
+  async function cantFit(largerTier: boolean): Promise<unknown> {
+    const state = {
+      tier: 'supporter', state: 'ready', window: 1, maxTokens: 800, tokenMargin: 0, tokenRatio: 4, largerTier,
+      model: { id: 'entry-1', capabilities: {} }, percentUsed: 10, turnsLeft: 90, resetAt: '2026-11-01T00:00:00.000Z', acknowledged: [], warnThresholds: [75],
+    };
+    const fetchImpl = (async (url: string) => {
+      if (url === HOSTED_STATE_URL) return new Response(JSON.stringify({ success: true, data: state }));
+      throw new Error('A request over the window was sent');
+    }) as unknown as typeof fetch;
+    const hostedSession = new HostedSession({ credential: () => 'token-a', fetchImpl });
+    await hostedSession.refresh();
+    const hostedSpec: AiRequestSpec = { ...spec, url: HOSTED_CHAT_URL, target: { ...spec.target, url: HOSTED_CHAT_URL, hosted: true } };
+    try {
+      for await (const _event of streamAiRequest(hostedSpec, { fetchImpl, hostedSession })) { /* drain */ }
+    } catch (error) {
+      return error;
+    }
+    throw new Error('The stream did not fail');
+  }
+
+  it('shows the plain message with the tier link when a larger tier exists, and no Error Details', async () => {
+    const error = await cantFit(true);
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn()));
+
+    await screen.findByText(/too long for your Formamorph AI context window/);
+    fireEvent.click(screen.getByRole('button', { name: 'See Tiers on Patreon' }));
+    expect(openExternal).toHaveBeenCalledWith(PATREON_PAGE_URL);
+    expect(screen.queryByRole('button', { name: 'View Details →' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Report/ })).toBeNull();
+  });
+
+  it('shows the message with no link on the largest window', async () => {
+    const error = await cantFit(false);
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn()));
+
+    await screen.findByText(/too long for your Formamorph AI context window/);
+    expect(screen.queryByRole('button', { name: 'See Tiers on Patreon' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'View Details →' })).toBeNull();
   });
 });

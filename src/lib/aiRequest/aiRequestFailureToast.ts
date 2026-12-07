@@ -2,10 +2,15 @@ import { i18n } from '@/i18n/instance';
 import { isLikelyConnectionError } from '@/lib/connectionError';
 import { linkToast, toastError } from '@/lib/linkToast';
 import { hostedStateCopy } from '@/lib/hostedAi/hostedCopy';
-import { AiStreamError } from './aiStream';
+import { showCantFitNotice } from '@/components/modals/hostedNotices';
+import { AiStreamError, isCantFit } from './aiStream';
 
-/** Toasts a failed AI request: the connection guide for an unreachable server, Error Details for the rest. */
+/**
+ * Toasts a failed AI request: the plain can't-fit message, the connection guide for an unreachable server,
+ * Error Details for the rest.
+ */
 export function toastAiRequestFailure(error: unknown, openConnectionGuide: () => void): void {
+  if (isCantFit(error)) { showCantFitNotice(error.cantFit.largerTier); return; }
   const hosted = error instanceof AiStreamError ? error.hosted : undefined;
   if (hosted) {
     // A preset state's reason, else the server's own message.

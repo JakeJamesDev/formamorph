@@ -68,6 +68,12 @@ Right before each hosted send, the client counts the request exactly as the serv
 - **Refusal prompt type.** Window refusals record the prompt type from the request header, through the refusal path. A new schema step adds the prompt type column with an empty-string default and rebuilds the refusal totals' unique key to include it. None is stored as the empty string, never NULL, so the upsert keeps merging. The server's prompt type list gains `narratedMove`, which is missing today.
 - **Daily Summary.** It adds window refusals by prompt type for the day.
 - The window check itself does not change.
+- **Contract names (ticket 01 ruling).**
+  - State: `tokenRatio` reads the admin ratio in every state, null when unset. `largerTier` is a boolean when the account has a tier (owned or unconfirmed-held), else null. It is true only when a higher-ranked tier has a strictly larger configured window; the top tier is always false. It is also false when the account's own tier has no configured window (the state is then `paused`).
+  - The `window_exceeded` body: `estimatedPromptTokens` and `tokenRatio` beside `window`.
+  - Only `window_exceeded` refusals record the prompt type. Every other code stores the empty string.
+  - The daily Summary: each day gets `windowRefusals: [{ promptType, count, accounts }]`, with `promptType` null for none and the field null past retention. The existing `refusals` list is unchanged.
+  - Fixture: `tests/fixtures/hostedWindowFit.json`, shaped `{ ratio, bodies: [{ name, body, estimate }] }`. `body` is the client request; the server runs it through its upstream body builder with a fixed config. The pin is the sha256 of the raw bytes, and `.gitattributes` marks the file `-text` in both repos so a CRLF checkout cannot change the hash.
 
 **Client**
 
@@ -75,6 +81,14 @@ Right before each hosted send, the client counts the request exactly as the serv
 - **The check lives at the one choke point every hosted call passes:** the stream request that sends a built spec. Transport passes, help, the single-text callers (help intent, help picks, summaries, description bridge, image prompt) and every tool round go through it.
 - **Trimming is a rebuild, not a drop.** The stream spec may carry a fit callback. Given how far over the window the body is, it rebuilds the pass's trimmable part with a smaller budget and returns a new body. The builders already take a budget: narration's banded history, thinking's planner band, help's story so far and earlier exchanges. A spec without a fit callback is all fixed. The check calls the callback until the body fits or the trimmable part is empty.
 - **Can't-fit is a distinct outcome**, not a server refusal and not a crash. It shows as a plain message toast with the tier link (or none when no larger tier exists), never through Error Details, so it has no Report button. The game shows it for game passes, Help shows it in its own surface, the World Editor shows it for its passes. Background passes follow Q12. The copy is a new catalog key, written from a facts list per the Writing Guide.
+- **Can't-fit details (ticket 02 ruling).**
+  - The tier link goes to the Patreon page (no tiers page exists); its label names Patreon.
+  - With no window known (null state, unavailable, not loaded), the check is skipped and the server judges.
+  - Can't-fit when the estimate is over the window; an estimate equal to the window sends.
+  - A tool round that would go over fails before it sends. Tools that already ran keep their effects and their rounds stay in the AI context viewer; the pass commits nothing.
+  - Help raises the same plain toast. Background passes key the once-per-session rule by request type, for the page load. A foreground pass shows it every time.
+  - Copy facts: the prompt is longer than the window; nothing was sent or used from the allowance; the world's fixed text is what does not fit, so it repeats until that text is shorter; actions: a larger tier (when one exists) or connecting your own AI.
+  - Between tickets 02 and 03, calls between the window and window plus margin become can't-fit. Ticket 03 lands before any release.
 - **The retry** lives per send in the stream request, so it never stacks with the schema fallback. On a 413 `window_exceeded` it takes the estimate and ratio from the refusal, calls the fit callback with that overage, and resends once when the body got smaller.
 - **Hosted narration budget.** The banding takes the full window and skips the output reserve and its 5% margin on Formamorph AI. Other endpoints keep today's budget.
 - Without a ratio in the Hosted state (a server not yet deployed), the counter uses the default ratio of 4 characters per token.

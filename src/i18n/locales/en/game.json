@@ -2697,7 +2697,10 @@
     "turnsLeft_other": "About {{count, number}} turns left",
     "resets": "Resets {{date}}",
     "warning": "You've used {{threshold, number}}% of this week's Formamorph AI allowance.",
-    "warningResets": "You've used {{threshold, number}}% of this week's Formamorph AI allowance. It resets {{date}}."
+    "warningResets": "You've used {{threshold, number}}% of this week's Formamorph AI allowance. It resets {{date}}.",
+    "cantFit": "This world is too long for your Formamorph AI context window. Nothing was sent, and none of your allowance was used. To keep going, connect your own AI in \"Settings → Endpoints\".",
+    "cantFitLargerTier": "This world is too long for your Formamorph AI context window. Nothing was sent, and none of your allowance was used. To keep going, choose a tier with a larger context window, or connect your own AI in \"Settings → Endpoints\".",
+    "seeTiers": "See Tiers on Patreon"
   },
   "characterMentions": {
     "modelNotAvailable": "That model is not available yet",

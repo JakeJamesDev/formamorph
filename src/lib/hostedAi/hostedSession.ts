@@ -1,3 +1,4 @@
+import type { AIRequestType } from '@/types';
 import AuthService from '@/services/AuthService';
 import type { ReasoningCapability } from '@/lib/reasoningEffort';
 import { hostedReasoningCapability, parseHostedState, recordOf, type HostedState, type HostedUsage } from './hostedState';
@@ -101,6 +102,16 @@ export class HostedSession {
   claimAnnouncement(state: HostedPresetState): boolean {
     if (this.announced === state) return false;
     this.announced = state;
+    return true;
+  }
+
+  /** Request types whose can't-fit message a background pass already showed, for the page's lifetime. */
+  private readonly cantFitShown = new Set<AIRequestType>();
+
+  /** True once per request type, so a background pass that can't fit says so once. */
+  claimCantFitNotice(requestType: AIRequestType): boolean {
+    if (this.cantFitShown.has(requestType)) return false;
+    this.cantFitShown.add(requestType);
     return true;
   }
 

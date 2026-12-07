@@ -1,0 +1,219 @@
+{
+  "ratio": 3.5,
+  "bodies": [
+    {
+      "name": "plain text messages",
+      "body": {
+        "model": "formamorph",
+        "max_tokens": 512,
+        "stream": true,
+        "temperature": 0.8,
+        "messages": [
+          {
+            "role": "system",
+            "content": "You narrate a story.\nKeep it short."
+          },
+          {
+            "role": "user",
+            "content": "I open the \"old\" door."
+          }
+        ]
+      },
+      "estimate": 35
+    },
+    {
+      "name": "content parts with cache_control",
+      "body": {
+        "model": "formamorph",
+        "max_tokens": 256,
+        "messages": [
+          {
+            "role": "system",
+            "content": [
+              {
+                "type": "text",
+                "text": "World lore: the café sits on the quay. 🙂",
+                "cache_control": {
+                  "type": "ephemeral"
+                }
+              },
+              {
+                "type": "text",
+                "text": "Rules: second person, present tense."
+              }
+            ]
+          },
+          {
+            "role": "user",
+            "content": [
+              {
+                "type": "text",
+                "text": "Look around.",
+                "cache_control": {
+                  "type": "ephemeral",
+                  "ttl": "1h"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "estimate": 65
+    },
+    {
+      "name": "tool calls and tool results with echoed reasoning",
+      "body": {
+        "model": "formamorph",
+        "max_tokens": 1024,
+        "tool_choice": "auto",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Track stats with the tool."
+          },
+          {
+            "role": "user",
+            "content": "I drink the potion."
+          },
+          {
+            "role": "assistant",
+            "content": null,
+            "reasoning": "The potion heals, so hp goes up.",
+            "reasoning_content": "The potion heals, so hp goes up.",
+            "reasoning_details": [
+              {
+                "type": "reasoning.text",
+                "text": "The potion heals, so hp goes up."
+              }
+            ],
+            "tool_calls": [
+              {
+                "id": "call_1",
+                "type": "function",
+                "index": 0,
+                "function": {
+                  "name": "update_stats",
+                  "arguments": "{\"stat\":\"hp\",\"delta\":5}"
+                }
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_1",
+            "name": "update_stats",
+            "content": "{\"ok\":true}"
+          },
+          {
+            "role": "assistant",
+            "content": "Warmth spreads through you.",
+            "reasoning": "Describe the effect."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "cache_control": {
+              "type": "ephemeral"
+            },
+            "function": {
+              "name": "update_stats",
+              "description": "Change a character stat by a signed amount.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "stat": {
+                    "type": "string"
+                  },
+                  "delta": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "stat",
+                  "delta"
+                ]
+              },
+              "strict": true,
+              "examples": [
+                "stat=hp delta=-3"
+              ],
+              "x-client-only": "dropped"
+            }
+          }
+        ]
+      },
+      "estimate": 193
+    },
+    {
+      "name": "tools with extra keys and no tool round",
+      "body": {
+        "model": "formamorph",
+        "max_tokens": 128,
+        "messages": [
+          {
+            "role": "developer",
+            "content": "Pick one stat to change.",
+            "extra_field": "dropped"
+          },
+          {
+            "role": "user",
+            "name": "player",
+            "content": "Train for an hour."
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "cache_control": {
+              "type": "ephemeral"
+            },
+            "function": {
+              "name": "update_stats",
+              "description": "Change a character stat by a signed amount.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "stat": {
+                    "type": "string"
+                  },
+                  "delta": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "stat",
+                  "delta"
+                ]
+              },
+              "strict": true,
+              "examples": [
+                "stat=hp delta=-3"
+              ],
+              "x-client-only": "dropped"
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "move_to",
+              "description": "Move the player to a known location.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "location": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "location"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "estimate": 166
+    }
+  ]
+}

@@ -118,6 +118,8 @@ const DIALOGS: Record<DevModal, DialogRoute> = {
   usernameRename: { ancestor: null },
   errorDetails: { ancestor: null },
   imageSetup: { ancestor: null },
+  cantFit: { ancestor: null },
+  cantFitNoLink: { ancestor: null },
   exitApp: { ancestor: null },
   designSystem: { ancestor: null },
   modifierDisplay: { ancestor: null },

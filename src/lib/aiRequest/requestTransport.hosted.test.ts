@@ -5,7 +5,9 @@ import { HostedSession } from '@/lib/hostedAi/hostedSession';
 import { HostedTurn } from '@/lib/hostedAi/hostedTurn';
 import { HOSTED_CHAT_URL, HOSTED_STATE_URL, PROMPT_TYPE_HEADER, TURN_HEADER } from '@/lib/hostedAi/hostedUrls';
 import { HOSTED_REFUSALS } from '@/lib/hostedAi/refusals';
-import { AiStreamError } from './aiStream';
+import type { Tool } from '@/types';
+import { TOOL_CATALOG } from '@/lib/tools/toolCatalog';
+import { AiStreamError, isCantFit } from './aiStream';
 import {
   transportRequest, type TransportContext, type TransportEvent, type TransportRequest, type TransportTarget,
 } from './requestTransport';
@@ -683,5 +685,62 @@ describe('Formamorph AI turn expiry', () => {
     await send(request({ type: 'choices' }), ctx);
 
     expect(turnIds(proxy)).toEqual([undefined, 'turn-1', undefined]);
+  });
+});
+
+describe('a request over the Formamorph AI window', () => {
+  /** A proxy whose window no request fits; any chat call fails the test. */
+  const overWindow = () => fakeProxy([], () => json(200, { success: true, data: { ...READY_STATE, window: 1, tokenRatio: 4, largerTier: true } }));
+
+  it('reaches the player from a foreground pass every time, sending nothing', async () => {
+    quietErrors();
+    const proxy = overWindow();
+    const { session } = await signedIn(proxy.fetchImpl);
+    const ctx = context(proxy.fetchImpl, session);
+
+    const first = await send(request(), ctx);
+    const second = await send(request(), ctx);
+
+    expect(proxy.chatCalls()).toEqual([]);
+    expect([first, second].map((r) => r.failures.length)).toEqual([1, 1]);
+    expect(isCantFit(first.error)).toBe(true);
+  });
+
+  it('reaches the player once per request type from a background pass, then fails quietly', async () => {
+    quietErrors();
+    const proxy = overWindow();
+    const { session } = await signedIn(proxy.fetchImpl);
+    const ctx = context(proxy.fetchImpl, session);
+
+    const shown: number[] = [];
+    for (const type of ['statUpdates', 'statUpdates', 'locationChange', 'statUpdates'] as const) {
+      shown.push((await send(request({ type, silent: true }), ctx)).failures.length);
+    }
+
+    expect(shown).toEqual([1, 0, 1, 0]);
+    expect(proxy.chatCalls()).toEqual([]);
+  });
+
+  it('keeps the rounds of Tools that ran before a round over the window in the AI context', async () => {
+    quietErrors();
+    const lookup: Tool = { ...TOOL_CATALOG.find((t) => t.id === 'get_entity')!, offeredTo: ['narration'] };
+    const call = `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'c1', type: 'function', function: { name: lookup.name, arguments: '{"name":"Maela"}' } }] }, finish_reason: null }] })}\n\n`;
+    const proxy = fakeProxy([() => sseResponse([call, sseFrame({}, 'tool_calls'), 'data: [DONE]\n\n'])]);
+    const { session } = await signedIn(proxy.fetchImpl);
+    const toolTarget: TransportTarget = { ...hostedTarget(), reasoning: { ...UNKNOWN_REASONING_CAPABILITY, tools: true, sources: { tools: 'native' } } };
+    const ctx = context(proxy.fetchImpl, session, {
+      settings: textSnapshot(toolTarget), resolveEndpoint: () => toolTarget,
+      tools: [lookup], enabledTools: { [lookup.id]: true }, toolsEnabled: true, showSilentRequests: true,
+    });
+    // A record far past the 20000-token window: the round that would read it back never sends.
+    const executeTool = vi.fn(async () => ({ text: 'Maela keeps the ledger. '.repeat(4000) }));
+
+    const { error, events } = await send(request({ executeTool }), ctx);
+
+    expect(isCantFit(error)).toBe(true);
+    expect(executeTool).toHaveBeenCalledTimes(1);
+    expect(proxy.chatCalls()).toHaveLength(1);
+    const captured = events.find((e) => e.type === 'responseCaptured');
+    expect(captured?.type === 'responseCaptured' && captured.response.toolRounds).toHaveLength(1);
   });
 });

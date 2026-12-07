@@ -3,7 +3,7 @@ import { PATREON_PAGE_URL } from '@/components/PatreonSection';
 import { hostedSession, type HostedSession } from '@/lib/hostedAi/hostedSession';
 import { isSpent, pendingWarning } from '@/lib/hostedAi/hostedAllowance';
 import {
-  hostedStateCopy, hostedWarningText, hostedSwitchBackLabel, hostedSupportLabel,
+  hostedCantFitText, hostedSeeTiersLabel, hostedStateCopy, hostedWarningText, hostedSwitchBackLabel, hostedSupportLabel,
 } from '@/lib/hostedAi/hostedCopy';
 import type { HostedState } from '@/lib/hostedAi/hostedState';
 import { openExternal } from '@/lib/openExternal';
@@ -38,6 +38,12 @@ export function showExhaustedNotice(hosted: HostedState | null, switchBack: () =
     <NoticeBody text={reason} actions={[{ label: hostedSwitchBackLabel(), run: switchBack }, support()]} />,
     { ...OPTIONS, autoClose: false, toastId: 'hosted-exhausted' },
   );
+}
+
+/** Toasts the message for a request too long for the window, with the tier link only when a larger tier exists. */
+export function showCantFitNotice(largerTier: boolean): void {
+  const actions = largerTier ? [{ label: hostedSeeTiersLabel(), run: () => openExternal(PATREON_PAGE_URL) }] : [];
+  toast.warn(<NoticeBody text={hostedCantFitText(largerTier)} actions={actions} />, { ...OPTIONS, toastId: 'hosted-cant-fit' });
 }
 
 /**

@@ -75,6 +75,8 @@ const ENTRIES: [string, string][] = [
   ['enterWorld', 'Enter World'],
   ['errorDetails', 'Error Details'],
   ['imageSetup', 'Image Setup'],
+  ['cantFit', 'Formamorph AI'],
+  ['cantFitNoLink', 'Formamorph AI'],
   ['export', 'Export story'],
   ['intro', 'Introduction'],
   ['firstRun', 'Welcome to Formamorph'],

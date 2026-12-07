@@ -15,13 +15,15 @@ import { hostedSession as appHostedSession, type HostedSession } from '@/lib/hos
 import { HostedTurn, type HostedTurnClaim } from '@/lib/hostedAi/hostedTurn';
 import { parseHostedUsage } from '@/lib/hostedAi/hostedState';
 import { TURN_HEADER } from '@/lib/hostedAi/hostedUrls';
-import { hostedStateCopy } from '@/lib/hostedAi/hostedCopy';
+import { hostedCantFitText, hostedStateCopy } from '@/lib/hostedAi/hostedCopy';
+import { overHostedWindow, type OverWindow } from '@/lib/hostedAi/hostedPromptCount';
 import { hostedStateSends, readHostedRefusal, type HostedPresetState, type HostedRefusal } from '@/lib/hostedAi/refusals';
 
 /** Why a stream failed. `parse` is reported per bad line as a debug event, never thrown — a malformed
  *  frame is skipped so the rest of the stream still arrives. `cut-thought`: the server stopped the reply
- *  on its token limit before any answer or call. `hosted`: Formamorph AI's state refused the call unsent. */
-export type AiStreamErrorKind = 'http' | 'no-body' | 'parse' | 'cut-thought' | 'hosted';
+ *  on its token limit before any answer or call. `hosted`: Formamorph AI's state refused the call unsent.
+ *  `cant-fit`: the request is over the Formamorph AI window, so it was never sent. */
+export type AiStreamErrorKind = 'http' | 'no-body' | 'parse' | 'cut-thought' | 'hosted' | 'cant-fit';
 
 /** Structured detail an endpoint returned with an HTTP failure, when it supplied an OpenAI-style error body. */
 export interface AiServerError {
@@ -41,9 +43,12 @@ export class AiStreamError extends Error {
   readonly details?: string;
   /** What Formamorph AI refused, on a call to it. */
   readonly hosted?: HostedRefusal;
+  /** `cant-fit`: how far over the window the request was. */
+  readonly cantFit?: OverWindow;
 
   constructor(kind: AiStreamErrorKind, message: string, detail?: {
     status?: number; response?: Response; serverError?: AiServerError; details?: string; cause?: unknown; hosted?: HostedRefusal;
+    cantFit?: OverWindow;
   }) {
     super(message, { cause: detail?.cause });
     this.kind = kind;
@@ -52,8 +57,13 @@ export class AiStreamError extends Error {
     this.serverError = detail?.serverError;
     this.details = detail?.details;
     this.hosted = detail?.hosted;
+    this.cantFit = detail?.cantFit;
   }
 }
+
+/** Whether `error` is a Formamorph AI request too long for its window, which was never sent. */
+export const isCantFit = (error: unknown): error is AiStreamError & { cantFit: OverWindow } =>
+  error instanceof AiStreamError && error.kind === 'cant-fit' && error.cantFit !== undefined;
 
 function recordOf(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -144,6 +154,14 @@ function hostedStateFailure(spec: AiStreamSpec, state: HostedPresetState): AiStr
   return new AiStreamError('hosted', hostedStateCopy(state)?.reason ?? i18n.t(($) => $.game.aiRequest.hostedCantTake), {
     hosted: { status: 0, code: null, message: '', presetState: state },
     details: [...requestLines(spec), fixedEnglish(`Formamorph AI: ${state}`)].join('\n'),
+  });
+}
+
+/** The error for a Formamorph AI call over its window, which is never sent. */
+function cantFitFailure(spec: AiStreamSpec, over: OverWindow): AiStreamError {
+  return new AiStreamError('cant-fit', hostedCantFitText(over.largerTier), {
+    cantFit: over,
+    details: [...requestLines(spec), fixedEnglish(`Estimated prompt tokens: ${over.estimate}`), fixedEnglish(`Window: ${over.window}`)].join('\n'),
   });
 }
 
@@ -385,6 +403,9 @@ export async function* streamAiRequest(spec: AiStreamSpec, options: AiStreamOpti
       before = blocked();
     }
     if (before) throw hostedStateFailure(spec, before);
+    // Checked before the turn claim, so a request that can't fit holds nothing.
+    const over = overHostedWindow(spec.body, session.getSnapshot().hosted);
+    if (over) throw cantFitFailure(spec, over);
     claim = await turn.claim(signal, session.getSnapshot().hosted?.turnLimitSeconds ?? null);
     if (!claim) {
       finishReason = ABORTED_FINISH_REASON;

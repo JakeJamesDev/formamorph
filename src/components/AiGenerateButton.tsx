@@ -9,6 +9,8 @@ import { buildImagePrompt, type ImageSubjectKind } from '@/lib/imagePrompt';
 import { TOOLBAR_BTN } from '@/components/prompt/toolbarStyles';
 import { Tip } from '@/components/ui/tooltip';
 import { toastError } from '@/lib/linkToast';
+import { isCantFit } from '@/lib/aiRequest/aiStream';
+import { showCantFitNotice } from '@/components/modals/hostedNotices';
 import { useEndpointTip, withEndpointLine } from '@/lib/useEndpointTip';
 import type { EditorRequestType } from '@/types';
 
@@ -95,7 +97,8 @@ const AiGenerateButton = ({ mode, source, onChange, kind }: {
       onChange(result);
     } catch (error) {
       if ((error as Error).name === 'AbortError') return;
-      toastError(error, { headline: copy.failed });
+      if (isCantFit(error)) showCantFitNotice(error.cantFit.largerTier);
+      else toastError(error, { headline: copy.failed });
     } finally {
       setLoading(false);
     }
