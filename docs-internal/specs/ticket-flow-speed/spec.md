@@ -1,6 +1,7 @@
 # Spec: Ticket Flow Speed
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-07. Tickets 01 to 11, last landing c4292c2f1. Review: spec text corrected, 2 fixes in the hooks repository. Closed before the Q20 repeat audit on the user's word. 3 gaps deferred to the backlog. Gates green on 2026-12-07.
 Spec session: ticket-flow-speed — spec
 
 ## Problem Statement
@@ -75,7 +76,8 @@ The effort closes with a repeat of the audit after 50 or more tickets.
 | Q46 | The gate entries of a pass that a restart left stay in the line with `restart`, the number of that restart from 1. The flaky list ignores them. `tree` is the tree of the last pass. `firstMove` uses the time main's ref moved, from its reflog, and falls back to the time prepare saw the move. It counts every move seen under the lock, cleared or not, the one seen at the landing included. (Ticket 03 question) |
 | Q47 | `GameDataContext.saveFailure` showed a product fault: a save that starts before the world's Supporter Copy marker is read stores the world but skips the library write-back. The fix is in the product: the save reads the marker itself when it is still unread, for the world the save started on, and a failed read means a plain world, as the load does today. The delayed-reply case stays in the test. A changelog entry is written only when the fault is in a released build. (Ticket 08 question) |
 | Q48 | Details of Q27. A carried file is "carried only" when its text at the branch head equals its kept text; any other text keeps the file as today, so a wrong verdict never drops an edit. Giving a file back drops its kept entry, so the carry after the rebase treats it as a file never taken. The conflict check before the queue leaves carried-only files out of the commit it replays, and the branch itself changes only where prepare squashes: under the lock before the squash, before each restart's squash, and on the conflict stop that the check before the queue starts. `specGivenBack` counts distinct files over the whole run. A move seen only at the landing step is not covered: a spec conflict there refuses with `main moved`, and the next prepare gives the file back. (Ticket 04 question) |
-| Q49 | Details of Q14. Each refusal prints its own next step, and that step is what the doc's row says today: where the doc and the printed text disagree, the doc wins. So a peer's staged edit, an untracked file the commit adds, an overlapping edit, a claim file with other changes and a detached main HEAD print "Stop and ask the user" with the path, and never tell the session to commit, unstage, move or delete a peer's file. The exit hook no longer adds the same `Recover:` steps to every `Not landed`; only `main moved` keeps them. A fixed next step is allowed when it joins a line that names a path, sha or branch; a constant line alone is not added. The second file is `implement-reference.md`. The claim output names it for a target-branch ticket and an other-repository ticket, and so does each refusal whose next step is in that file; usual-path lines do not. Test-gate rows and rows that only say "nothing to do" leave the doc with no new output, and the test gate's code does not change. The rule to edit a carried file only when the ticket needs to stays in the doc, in the step rules. (Ticket 05 question) |
+| Q49 | Details of Q14. Each refusal prints its own next step, and that step is what the doc's row says today: where the doc and the printed text disagree, the doc wins. So a peer's staged edit, an untracked file the commit adds, an overlapping edit, a claim file with other changes and a detached main HEAD print "Stop and ask the user" with the path, and never tell the session to commit, unstage, move or delete a peer's file. The exit hook no longer adds the same `Recover:` steps to every `Not landed`; only `main moved` keeps the steps through prepare. A git failure at the exit prints its own `Recover:` line: fix what git names, enter the worktree, and exit again with no new prepare. A fixed next step is allowed when it joins a line that names a path, sha or branch; a constant line alone is not added. The second file is `implement-reference.md`. The claim output names it for a target-branch ticket and an other-repository ticket, and so does each refusal whose next step is in that file; usual-path lines do not. Test-gate rows and rows that only say "nothing to do" leave the doc with no new output, and the test gate's code does not change. The rule to edit a carried file only when the ticket needs to stays in the doc, in the step rules. (Ticket 05 question) |
+| Q50 | Typed catalog keys stay in the gate's typecheck. The key check does not move out, so a full recheck after an edit to the English catalog or `@/types` is correct work. A TypeScript 7 spike is a finding for the triage at the close. (Ticket 11 result) |
 | Q38 | A racing-test fix adds no product code that exists only for a test. When a test reads too early, it waits on what a player can see. When the wait is wrong because the product shows a control as ready while a turn runs, that is a product fault, and the product is fixed. (Ticket 07 question) |
 
 ## User Stories
@@ -199,7 +201,7 @@ A good test here checks what a session or a landing can observe: printed lines, 
 - **Killing a running gate** to restart sooner (Q22).
 - **A commit lease** for main-checkout sessions (Q3).
 - **A merge rule for add-only conflicts** (Q23). 26 of 35 conflicts came from the translation efforts, and October had none in 31 landings.
-- **A one-reviewer review** for small diffs (Q24), until the findings are counted.
+- **A one-reviewer review** for small diffs (Q24). The findings were counted, and two reviewers stay.
 - **A second gate lane** (Q26).
 - **Narrowing the lint** after a lint config edit (Q25).
 - **Keeping the pass record across a moved main** (Q15).
@@ -219,7 +221,29 @@ A good test here checks what a session or a landing can observe: printed lines, 
 
 **Expected saving.** The main check removes the 1 to 10 minutes of gates after a move in 3 of the 4 measured cases, and the rerun and second queue wait in each. The three test fixes remove about 7 red prepares in 3.5 days, at about 10 minutes of gates and 7 minutes of queue each. The guard tests remove about 10. The spec carry removes about 13 conflict stops. The doc split saves about 5k tokens on each of about 170 requests per ticket.
 
+**What building learned.** The rulings table holds each decision. These facts changed after the sections above were written, and the sections were left as first written.
+
+- **Audit numbers.** The kept audit script counts a ticket session by a stricter rule than the first audit. For the same window it finds 74 ticket sessions, and 44 of 79 tickets need two or more prepares. The prepare outcomes are the same.
+- **Racing tests.** Two of the three were fixed before this spec: `GameViewer.uiLanguage` by 7dbf323ef and `SortableTree` by 73e4cac48. Ticket 07 landed as a record with no permanent timing case, because the case costs 4.9 s per run and proves little. Ticket 09 added a file-level cleanup and one guard case. The request-count lead for `GameViewer.uiLanguage` in "Racing tests" was wrong. Only `GameDataContext.saveFailure` was a live fault, and it was a product fault (Q47), present in v3.9.0.
+- **Guard tests.** The two files add about 10 s to a review run (43 s against 33 s).
+- **Spec carry.** Prepare drops the kept text of a file it gives back; it does not reset it to the base's text (Q48).
+- **Workflow doc.** The doc was 36.6 KB when ticket 05 started and is 10.5 KB now. `implement-reference.md` holds the rest.
+- **Gate note limit.** 16 KB, not the 4 KB first proposed: 20 long test names and the selection line can pass 4 KB.
+- **Typecheck over 60 s.** The slow runs are full rechecks after an edit to a hub file: the English catalog with its typed keys, or `@/types`. The trigger of each run is inferred, because the log held no tree before 2026-12-07. Q50 keeps the typed keys.
+- **A move during a gate.** Q22 says a move during the test gate refuses at the landing step. The test gate is the third of four gates, so prepare sees that move before the build gate and restarts. Only a move during the last gate refuses at the landing step.
+- **Repeat audit.** The user closed the effort before the Q20 audit. It is a backlog line, and it also measures Q16 and Q26.
+- **Main check.** No real prepare met a moved main between the landing of ticket 03 and the close. The restart is proved by tests only.
+- **Full-length reruns after a red.** Still open. The first noted run says the recorded run had a different base.
+- **Hook tests.** This repository's gates do not run them. Each hooks ticket ran them by file, and the spec session ran them again before each commit in the hooks repository. The full mutation runs were not repeated after tickets 01, 03 and 05. The close review found 7 mutation anchors that ticket 05 left stale, and repointed them; each is killed by its test.
+
 **Findings for triage.**
+
+- A TypeScript 7 spike for the typecheck time. The saving was not timed.
+- The spec reviewer's used-finding rate is low (107 of 870 findings), and its findings are overcounted about 2 times.
+- Ticket 03: a move the check cannot replay for a reason that is not a conflict goes to the landing's `main moved` refusal. And the landing's rebase reads a held file as removed, the blind spot the check's step back fixes for itself.
+- Ticket 05: no test reads the next step of the refusals that need git itself to fail.
+- Ticket 08: the fallback marker read for a save whose world id differs from the in-flight read has no test.
+- The audit prints 28 conflict stops from transcripts against 35 in the run log. The gap is not traced.
 
 - A docs-only commit (`GLOSSARY.md`, `docs/adr/`, specs) caused one `main moved` refusal. Whether those paths can be gate-inert is open: some tests read docs.
 - `App.surfaceRoutes.shell.test.tsx` caused 3 real red prepares. It is a `dom` test, so the review run cannot see it.

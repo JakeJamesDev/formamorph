@@ -1,6 +1,6 @@
 # 02: Audit Script
 
-Status: ready-for-human
+Status: done
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium
@@ -29,7 +29,7 @@ This ticket owns the transcript reader. Ticket 10 uses it.
 ## Acceptance criteria
 
 - [x] One command prints every measure in the list for a date range. Ran on the December range; each measure has its section in the output.
-- [x] On the run log lines of 2026-12-04 to 2026-12-07 it prints 36 red prepares and 4 main moves, as the spec states. With `--to 2026-12-07T08:25Z` (Q42): 159 prepares, 75 landed, 36 red, 35 conflict, 7 not landed, 4 main moved; red cost 393 gate min and 257 queue min.
+- [x] On the run log lines of 2026-12-04 to 2026-12-07 it prints 36 red prepares and 4 main moves, as the spec states. With `--to 2026-12-07T08:25Z` (Q43): 159 prepares, 75 landed, 36 red, 35 conflict, 7 not landed, 4 main moved; red cost 393 gate min and 257 queue min.
 - [x] A test feeds a small made-up run log and transcript and checks the outcome counts, the request count per phase and the edit count between two prepares, with a shell edit and an amend in the sample. `test_counts_outcomes_requests_and_edits`: a `sed -i` and a `git commit --amend` count, a scratch redirect and `git status` do not.
 - [x] A run log line without the new fields is reported as missing data. `test_a_line_without_the_new_fields_is_missing_data`, in the JSON and in the printed line.
 - [x] The file holds no absolute user path (a test reads the source for one). `test_the_source_holds_no_absolute_user_path`.

@@ -90,3 +90,6 @@ One line per gap, newest last:
 - 2026-12-07 · new-year-menu · Testing Decisions "Main menu render check" · The main menu seam does not check that reduced motion requests no show frame and writes no record; only the overlay suite does.
 - 2026-12-07 · new-year-menu · src/lib/seasonSchedule.ts:33 · a Regex mutant survives the dev date parse (the start anchor removed).
 - 2026-12-07 · new-year-menu · src/lib/seasonSchedule.ts:37 · LogicalOperator, EqualityOperator and ConditionalExpression mutants survive the time-of-day range check.
+- 2026-12-07 · ticket-flow-speed · Q20 · The repeat audit after 50 or more tickets is not run; it also measures Q16 (batched reads) and Q26 (the queue).
+- 2026-12-07 · ticket-flow-speed · Q48 · Prepare gives back a carried edit to another ticket's file that was claimed after the entry, and the take then skips it, so that ticket's landing can refuse with "has changes besides the claim" (from reading the code, not reproduced).
+- 2026-12-07 · ticket-flow-speed · Q36 · The flaky rule compares with the latest earlier line that has a tree, so it skips a dirty-tree run in between and can list a test too often.
