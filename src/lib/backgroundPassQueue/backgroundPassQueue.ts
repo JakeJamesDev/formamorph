@@ -18,6 +18,13 @@ import {
  * through a session guard, and sets a failed pass aside for the rest of the idle window.
  */
 
+/** The most passes that run at once in concurrent mode; a long save's backlog would otherwise send all of it. */
+export const MAX_CONCURRENT_PASSES = 4;
+/** How long the queue starts nothing after a rate-limited pass: the server limit is a sliding minute. */
+export const RATE_LIMIT_PAUSE_MS = 60_000;
+
+const isRateLimited = (error: unknown) => (error as { status?: unknown } | null)?.status === 429;
+
 export type BackgroundPassKind = 'discover' | 'describeItem' | 'digest' | 'diary' | 'milestone';
 
 /** The selector's verdict as the save stores it. */
@@ -448,6 +455,7 @@ export function createBackgroundPassQueue(env: QueueEnv): BackgroundPassQueue {
   // Foreground jobs start oldest first, one at a time, and keep every pass from starting while any waits or runs.
   const foregroundWaiting: Array<{ run(): void; drop(): void }> = [];
   let foregroundRunning = false;
+  let pause: ReturnType<typeof setTimeout> | null = null;
 
   const publish = () => {
     runningKinds = new Set([...runningItems.values()].map((item) => item.kind));
@@ -477,7 +485,7 @@ export function createBackgroundPassQueue(env: QueueEnv): BackgroundPassQueue {
       env.session() === session && narrationOf(history, item.turnId) === item.narration;
     runningItems.set(item.key, { kind: item.kind, group: item.group });
     void (async () => {
-      let outcome: 'applied' | 'setAside' | 'dropped' | 'canceled';
+      let outcome: 'applied' | 'setAside' | 'dropped' | 'canceled' | 'rateLimited';
       try {
         const prepared = item.prepare();
         const reply = await env.send({ ...prepared.request, signal });
@@ -490,12 +498,19 @@ export function createBackgroundPassQueue(env: QueueEnv): BackgroundPassQueue {
           };
           outcome = prepared.apply((reply ?? '').trim(), write) ? 'applied' : 'setAside';
         }
-      } catch {
-        outcome = signal.aborted ? 'canceled' : 'setAside';
+      } catch (error) {
+        outcome = signal.aborted ? 'canceled' : isRateLimited(error) ? 'rateLimited' : 'setAside';
       }
       if (disposed) return;
       runningItems.delete(item.key);
       if (outcome === 'setAside') setAside.add(item.key);
+      if (outcome === 'rateLimited') {
+        if (pause) clearTimeout(pause);
+        pause = setTimeout(() => {
+          pause = null;
+          tick();
+        }, RATE_LIMIT_PAUSE_MS);
+      }
       if (outcome === 'applied') applied.set(item.key, { signature: item.signature, group: item.group });
       publish();
       tick();
@@ -513,6 +528,7 @@ export function createBackgroundPassQueue(env: QueueEnv): BackgroundPassQueue {
       }
       return;
     }
+    if (pause) return;
     const { items: due, prune } = dueItems(snapshot, env);
     if (prune) env.setMilestoneSelection(prune);
     if (!snapshot.concurrent && runningItems.size > 0) return;
@@ -530,7 +546,7 @@ export function createBackgroundPassQueue(env: QueueEnv): BackgroundPassQueue {
       }
       ready.push(item);
     }
-    const toStart = snapshot.concurrent ? ready : ready.slice(0, 1);
+    const toStart = ready.slice(0, snapshot.concurrent ? Math.max(0, MAX_CONCURRENT_PASSES - runningItems.size) : 1);
     if (toStart.length === 0) return;
     toStart.forEach(start);
     publish();
@@ -599,6 +615,7 @@ export function createBackgroundPassQueue(env: QueueEnv): BackgroundPassQueue {
     },
     dispose() {
       disposed = true;
+      if (pause) clearTimeout(pause);
       controller.abort();
       foregroundWaiting.splice(0).forEach((entry) => entry.drop());
       runningItems.clear();

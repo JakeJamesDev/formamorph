@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ChatMessage, Entity, InventoryPassOp, RuntimeItem } from '@/types';
 import type { MentionReading } from '@/lib/coref/mentionReading';
 import { narrationHash, type MentionReadingMap } from '@/lib/coref/mentionReadings';
 import { knownNameFor, memoryNarrationFor, readingNamesFor } from '@/lib/coref/mentionMemory';
 import { metCheck, strangersInPlay } from '@/lib/presence';
 import type { TransportRequest } from '@/lib/aiRequest/requestTransport';
+import { AiStreamError } from '@/lib/aiRequest/aiStream';
 import { buildBandedHistory, buildVerbatimHistory, parseTurns } from '@/lib/turnBanding';
 import { parseIncrementalMilestoneReply } from '@/lib/milestoneMemory';
 import { parseTurnContent, serializeTurnContent } from '@/lib/turnDigest';
@@ -13,7 +14,7 @@ import { collectCandidateEvidence, extractCharacterCandidates } from '@/lib/char
 import { stripQuotedSpeech } from '@/lib/entityMatch';
 import type { TurnTextEdits } from '@/lib/turnTextEdits';
 import {
-  createBackgroundPassQueue, diaryPassInput, dueDiaries, dueDiscoveries, type QueueEnv, type QueueSnapshot, type StoredMilestoneSelection,
+  createBackgroundPassQueue, diaryPassInput, MAX_CONCURRENT_PASSES, RATE_LIMIT_PAUSE_MS, dueDiaries, dueDiscoveries, type QueueEnv, type QueueSnapshot, type StoredMilestoneSelection,
 } from './backgroundPassQueue';
 
 /**
@@ -49,6 +50,8 @@ interface Sent {
   /** Answers without the re-render that follows, as when a render lags behind the write. */
   answerQuietly: (reply: string) => Promise<void>;
   fail: () => Promise<void>;
+  /** Fails as the server's per-account limit refuses a call. */
+  rateLimit: () => Promise<void>;
 }
 
 const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -100,6 +103,7 @@ function host(initial: ChatMessage[], over: Partial<QueueSnapshot> = {}) {
         answer: async (reply) => { resolve(reply); await settle(); },
         answerQuietly: async (reply) => { resolve(reply); await flush(); },
         fail: async () => { reject(new Error('429 Too Many Requests')); await settle(); },
+        rateLimit: async () => { reject(new AiStreamError('http', 'Rate limited', { status: 429 })); await settle(); },
       });
     }),
     digestRequest: (target) => ({
@@ -235,6 +239,70 @@ describe('concurrent mode', () => {
     h.render();
     h.render();
     expect(h.targets()).toEqual(['summary:t1']);
+  });
+});
+
+describe('throttle', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  const backlog = (count: number) => historyOf(...Array.from({ length: count }, (_, i) => ({ id: `t${i + 1}` })));
+  /** Runs a harness step whose settle waits on a timer the fake clock holds. */
+  const step = async (action: () => Promise<void>) => {
+    const done = action();
+    await vi.advanceTimersByTimeAsync(1);
+    await done;
+  };
+
+  it('runs at most the cap at once in concurrent mode, starting the next as one ends', async () => {
+    const h = host(backlog(MAX_CONCURRENT_PASSES + 3), { concurrent: true });
+    h.render();
+    expect(h.sent).toHaveLength(MAX_CONCURRENT_PASSES);
+    await h.sent[0].answer('First.');
+    expect(h.sent).toHaveLength(MAX_CONCURRENT_PASSES + 1);
+    expect(h.targets().at(-1)).toBe(`summary:t${MAX_CONCURRENT_PASSES + 1}`);
+  });
+
+  it('starts nothing while rate limited, then retries the refused pass once the pause ends', async () => {
+    vi.useFakeTimers();
+    const h = host(backlog(MAX_CONCURRENT_PASSES + 3), { concurrent: true });
+    h.render();
+    await step(() => h.sent[0].rateLimit());
+    await step(() => h.sent[1].answer('Second.'));
+    expect(h.sent).toHaveLength(MAX_CONCURRENT_PASSES);
+    await vi.advanceTimersByTimeAsync(RATE_LIMIT_PAUSE_MS - 10); // the two steps above took 2 ms
+    expect(h.sent).toHaveLength(MAX_CONCURRENT_PASSES);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(h.targets().slice(MAX_CONCURRENT_PASSES)).toContain('summary:t1');
+    expect(h.sent).toHaveLength(MAX_CONCURRENT_PASSES + 2);
+  });
+
+  it('holds the pause through a history change the queue did not make', async () => {
+    vi.useFakeTimers();
+    const h = host(backlog(2), { concurrent: true });
+    h.render();
+    await step(() => h.sent[0].rateLimit());
+    h.replaceHistory(backlog(3));
+    expect(h.sent).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(RATE_LIMIT_PAUSE_MS);
+    expect(h.targets().slice(2)).toEqual(['summary:t1', 'summary:t3']);
+  });
+
+  it('still sets aside a pass that fails for another reason', async () => {
+    const h = host(backlog(1));
+    h.render();
+    await h.sent[0].fail();
+    h.render();
+    expect(h.sent).toHaveLength(1);
+  });
+
+  it('leaves no pause timer behind on dispose', async () => {
+    vi.useFakeTimers();
+    const h = host(backlog(2));
+    h.render();
+    await step(() => h.sent[0].rateLimit());
+    expect(vi.getTimerCount()).toBe(1);
+    h.queue.dispose();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
