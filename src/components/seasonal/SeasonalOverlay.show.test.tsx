@@ -192,6 +192,15 @@ describe('the midnight show', () => {
     expect(showCanvases()).toHaveLength(0);
   });
 
+  it('ends at once on a device that gives the canvases no context', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    overlayAt(NEW_YEAR_NOON);
+    expect(frames.size).toBe(0);
+    expect(showCanvases()).toHaveLength(0);
+    const bulb = document.querySelector<HTMLElement>('[data-season-year-sign] [data-season-bulb]');
+    expect(bulb?.style.animationDuration).toBe('2.8s');
+  });
+
   it('with reduced motion plays nothing and writes no record', () => {
     stubReducedMotion();
     overlayAt(NEW_YEAR_NOON);

@@ -61,6 +61,16 @@ describe('the New Year scene clock', () => {
     expect(vi.getTimerCount()).toBe(1);
   });
 
+  it('shows the new year within a minute when the computer slept through midnight', () => {
+    overlayAt(new Date(2026, 11, 31, 12).getTime());
+    // Sleep: the wall clock jumps and no timer fires.
+    vi.setSystemTime(MIDNIGHT + 3_600_000);
+    expect(signText()).toBe('2026');
+    advance(60_000);
+    expect(signText()).toBe('2027');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('runs no timer at all on January 1', () => {
     const { setInterval } = overlayAt(new Date(2027, 0, 1, 12).getTime());
     expect(signText()).toBe('2027');

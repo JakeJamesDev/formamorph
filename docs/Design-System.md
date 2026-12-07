@@ -3106,7 +3106,7 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
   - **Back** renders before the menu with no z-index, so the menu's controls paint over it. The menu's root has no background.
   - **Front** sits at z-30: over the menu's top bar (z-10), under screens and dialogs (z-50).
 - 🧭 **Where it shows.** The main menu only. The host wraps the menu, so the menu's surfaces can read whether caps are on, and it renders no layer while a screen such as the World Editor is fully open. It may show during the zoom.
-- 🔄 **Clock.** The host reads the local time at mount and again when the window becomes visible. On December 31, with motion, it wakes 60 s before midnight and ticks every 250 ms until midnight; without motion it wakes once, at midnight. No other timer runs for the clock. It stops while a screen covers the menu, while the document is hidden, and at unmount, and reads the time again when it starts.
+- 🔄 **Clock.** The host reads the local time at mount and again when the window becomes visible. On December 31, with motion, it wakes 60 s before midnight and ticks every 250 ms until midnight; without motion it wakes at midnight. Before that it reads the time again once a minute, so a computer that slept through midnight catches up. On January 1 no timer runs for the clock. It stops while a screen covers the menu, while the document is hidden, and at unmount, and reads the time again when it starts.
 - ♿ **Motion.** The scene gets a motion flag, false with the operating system's reduced motion.
 - 🌲 **Winter base.** The treeline, the drifts, the caps and the falling snow, shared by every winter scene. The treeline is two rows of fir shadows along the bottom edge, tallest at the sides, in front of a glow in the primary color. The trees, the drifts, the presents and the year sign share one scale: full size at a 1100×900 window, smaller below it, and up to 1.2× on a larger one.
 - 🎄 **Christmas.** December 1 to 30. Snow depth is `min(day, 25) / 25`; presents show on December 25.
@@ -3143,7 +3143,7 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
 
 ### Colors
 
-Every scene color mixes from theme tokens, apart from the warm white of bulbs, star and ribbons, and the two golds. The tokens resolve on `[data-season-layer]` and on each cap, so both layers and the caps read them.
+Every scene color mixes from theme tokens, apart from the warm white of bulbs, star and ribbons, the two golds, and the four show colors. The tokens resolve on `[data-season-layer]` and on each cap, so both layers and the caps read them.
 
 | Token | Light | Dark |
 |---|---|---|

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { COUNTDOWN_SECONDS, COUNTDOWN_TICK_MS, secondsToMidnight } from '@/lib/newYearCountdown';
 
+// A computer that sleeps delays a long timeout, so the wake reads the time again at least this often.
+const RECHECK_SECONDS = 60;
+
 interface ClockState {
   /** The forced start this offset was taken for. */
   forced: Date | null;
@@ -18,7 +21,8 @@ const startAt = (forced: Date | null, running: boolean): ClockState => {
 
 /**
  * The scene's local time, run on from `forced` when given. While `running` it reads the time when it starts and when
- * the document shows again. On December 31 it ticks through the last 60 seconds with `motion`, else wakes at midnight.
+ * the document shows again. On December 31 it reads the time once a minute, ticks through the last 60 seconds with
+ * `motion`, and wakes at midnight.
  */
 export function useSceneClock({ forced, running, motion }: { forced: Date | null; running: boolean; motion: boolean }): Date {
   const [clock, setClock] = useState(() => startAt(forced, running));
@@ -49,7 +53,7 @@ export function useSceneClock({ forced, running, motion }: { forced: Date | null
         return;
       }
       const until = motion ? left - COUNTDOWN_SECONDS : left;
-      timer = setTimeout(wake, until * 1000);
+      timer = setTimeout(wake, Math.min(until, RECHECK_SECONDS) * 1000);
     };
     wake();
     document.addEventListener('visibilitychange', wake);

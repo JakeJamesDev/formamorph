@@ -39,7 +39,11 @@ export function MidnightShow({ show: { start, onEnd, freezeAt = null } }: { show
     const confetti = confettiRef.current;
     const fireworksCtx = fireworks?.getContext('2d');
     const confettiCtx = confetti?.getContext('2d');
-    if (!fireworks || !confetti || !fireworksCtx || !confettiCtx) return;
+    if (!fireworks || !confetti || !fireworksCtx || !confettiCtx) {
+      // A show that cannot paint ends at once.
+      endRef.current();
+      return;
+    }
 
     const paint = (t: number) => {
       const view = fitCanvas(fireworks, fireworksCtx);
