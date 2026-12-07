@@ -329,6 +329,8 @@ The tooling lives in [`scripts/catalog/catalogTools.mjs`](../../scripts/catalog/
 
 `missing` and `draft` take `--english <folder>` and `--folder <folder>` to work on a copy instead of the repo's catalogs.
 
+📦 **The app gets the summary at build time.** The `virtual:language-summary` module from [`languageSummaryPlugin.mjs`](../../scripts/catalog/languageSummaryPlugin.mjs) runs `languageSummary` over every shipped language folder, plus the test languages outside production builds. [`languageSummary.ts`](./languageSummary.ts) reads it for the App Language picker. The app makes no request for it.
+
 ### Open a language
 
 Only staff opens a language. To open one, add three files under `src/i18n/locales/<code>/`:
@@ -790,7 +792,7 @@ Each device picks its **UI Language** at start. The rule is [`pickUiLanguage`](.
 - 🔁 A change applies at once and loads that language's catalog on demand: call `setUiLanguage(tag, SHIPPED_UI_LANGUAGES)`.
 - 🌐 The root element gets the language's `lang` and `dir`. Layouts do not mirror yet.
 - 🧭 The UI Language and the AI Language never set each other.
-- 🙈 Settings has no control for it while English is the only language. Exports never carry it.
+- 🙈 Settings shows the **App Language** picker ([`UiLanguageRow`](../components/modals/UiLanguageRow.tsx)) only when more than English ships. Exports never carry the choice.
 
 > ⚠️ `uiLanguage.cjs` is CommonJS because the Electron main process loads it without a bundler. Keep it free of imports. The Vite dev server wraps it through the `SHARED_CJS` list in [`scripts/sharedCjs.mjs`](../../scripts/sharedCjs.mjs). The app's and the site's Vite configs both use that plugin; a new Vite config that imports it needs it too.
 

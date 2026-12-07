@@ -1,5 +1,10 @@
 {
   "copy": {
+    "uiLanguage": {
+      "label": "App Language",
+      "description": "Sets the language of menus, buttons and messages",
+      "info": "The story has its own setting, **AI Language**, under **Narration**.\n\n**AI Draft** marks a language the AI translated. The percent shows how much of it people have checked."
+    },
     "theme": {
       "label": "Theme",
       "description": "Sets the light or dark color scheme"
@@ -717,6 +722,11 @@
   },
   "displaySettingsSection": {
     "appearanceTitle": "Appearance",
+    "uiLanguage": {
+      "device": "Device Language",
+      "draft": "AI Draft",
+      "reviewedShare": "{{percent, number}}% checked"
+    },
     "sceneTitle": "Scene",
     "weatherTitle": "Weather",
     "narrationTitle": "Narration",

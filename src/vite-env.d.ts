@@ -15,6 +15,12 @@ declare module 'virtual:whats-new-summary' {
   export default text;
 }
 
+/** The build-time summary of each shipped language other than English (scripts/catalog/languageSummaryPlugin.mjs). */
+declare module 'virtual:language-summary' {
+  const summaries: Record<string, import('@/i18n/languageSummary').LanguageSummary>;
+  export default summaries;
+}
+
 /** The Recent Changes tab's markdown: bold leads for the installed version and the two releases before it. */
 declare module 'virtual:whats-new-recent' {
   const text: string;

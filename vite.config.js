@@ -19,6 +19,7 @@ import { corefDevManifest } from './scripts/corefDevManifest.mjs'
 import { remoteOrtRuntime } from './scripts/remoteOrtRuntime.mjs'
 import { stashSourceMaps } from './scripts/stashSourceMaps.mjs'
 import { sharedCjs } from './scripts/sharedCjs.mjs'
+import { languageSummaryPlugin } from './scripts/catalog/languageSummaryPlugin.mjs'
 
 const pkg = JSON.parse(readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf-8'))
 // The ONNX runtime's dist folder, which its package exports do not expose (src/lib/embeddingWorker.ts).
@@ -144,7 +145,7 @@ const shippedWorlds = shipBundledWorlds(import.meta.dirname)
 const notices = shipNotices(import.meta.dirname)
 
 export default defineConfig({
-  plugins: [react(), directSyncAppModules, holdUpdates, uncacheGlobImporters, docsIndexMarkdown, whatsNewSummary, whatsNewRecent, sharedCjs, shippedWorlds, stripSeededWorlds(), bundledWorldHashes(shippedWorlds.api.shippedText), notices, stashSourceMaps(), bundledAvatarCheck(), bundledWorldImportCheck(), espeakCheck(), corefDevManifest(import.meta.dirname), remoteOrtRuntime(ortDist, process.env.FORMAMORPH_BUILD === 'web')],
+  plugins: [react(), directSyncAppModules, holdUpdates, uncacheGlobImporters, docsIndexMarkdown, whatsNewSummary, whatsNewRecent, languageSummaryPlugin(import.meta.dirname), sharedCjs, shippedWorlds, stripSeededWorlds(), bundledWorldHashes(shippedWorlds.api.shippedText), notices, stashSourceMaps(), bundledAvatarCheck(), bundledWorldImportCheck(), espeakCheck(), corefDevManifest(import.meta.dirname), remoteOrtRuntime(ortDist, process.env.FORMAMORPH_BUILD === 'web')],
   cacheDir: process.env.E2E_SYNC_APP ? path.resolve(import.meta.dirname, 'node_modules/.vite-sync-app') : devCacheDir,
   base: './',
   // Maps for reading crash stacks; stashSourceMaps moves them out of the shipped output.
@@ -239,6 +240,8 @@ export default defineConfig({
       'scripts/remoteOrtRuntime.mjs',
       'scripts/stashSourceMaps.mjs',
       'scripts/sharedCjs.mjs',
+      'scripts/catalog/languageSummaryPlugin.mjs',
+      'scripts/catalog/catalogTools.mjs',
       'scripts/shipBundledWorlds.mjs',
       'scripts/stripSeededWorlds.mjs',
       'scripts/shipNotices.mjs',

@@ -126,6 +126,7 @@ Inherited and unchanged:
 - **A build-time language summary** gives the app, per language, whether it holds a draft string and its reviewed share. The build computes it with the catalog tooling's existing summary function and ships it as a small generated module. The app makes no request for it.
 - **The picker shows** each language by its own name, the draft mark when the language holds a draft, and the reviewed share. English shows neither.
 - **Changing the language** goes through the existing saved-choice path, which also tells the Electron shell.
+- **Ticket 01 rulings (2026-12-07):** the row is the first row of Settings > Display > Appearance, above Theme (AI Language sits under Narration, which is the wrong heading for it). A first option follows the device language by clearing the saved choice, and is selected when nothing is saved. The summary is a Vite virtual module computed at build, never a committed file. It covers the shipped catalog folders; dev builds add `qaa`, and `qps` shows as a draft at 0%. Names come from `Intl.DisplayNames` in their own language, first letter uppercased in that language, with the tag as fallback. The list shows the draft mark and the reviewed share; the trigger shows the name only. Badge and share wording come from the Writing Guide. Visibility counts shipped languages, so dev builds always show the row.
 
 ### The new-translation notice (Q2, Q7, Q9, Q10, Q11)
 
@@ -145,6 +146,7 @@ Inherited and unchanged:
 
 - **A Playwright check** takes a language tag, opens every dev-router screen with that UI Language, and reports each element whose text overflows its box (horizontal overflow, or text clipped by an ellipsis or a fixed height). It reports the screen, a selector and the overflow in pixels.
 - **It lives with the e2e suite,** outside the gates. It reads the dev-router's route list, so new screens join it without edits.
+- **Ticket 04 rulings (2026-12-07):** the check covers player-facing surfaces (the surface list minus its exclusions) with every tab of their modals; staff screens are left out because staff-only text stays English. It runs at desktop and mobile viewports. An overflow outside the allow list fails the run. An allow-list entry names a screen (or any) and a CSS selector, with a required reason. Scroll containers are not reported, and the run refuses when the app does not switch to the requested language.
 - **The Russian pass** runs it, fixes each real overflow in the component, and records accepted exceptions (an ellipsis that is the design) in the check's allow list with a reason.
 
 ### Account language and translated mail (Q12)

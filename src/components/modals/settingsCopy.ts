@@ -44,6 +44,11 @@ export type SettingOptionCopy<V extends string = string> = {
 
 export const settingsCopy = () => ({
   // ── Display · Appearance ────────────────────────────────────────────────────
+  uiLanguage: {
+    get label() { return i18n.t(($) => $.settings.copy.uiLanguage.label); },
+    get description() { return i18n.t(($) => $.settings.copy.uiLanguage.description); },
+    get info() { return i18n.t(($) => $.settings.copy.uiLanguage.info); },
+  },
   theme: {
     get label() { return i18n.t(($) => $.settings.copy.theme.label); },
     get description() { return i18n.t(($) => $.settings.copy.theme.description); },

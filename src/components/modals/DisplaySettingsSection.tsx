@@ -23,6 +23,7 @@ import { hslTripleToHex } from '@/lib/hslColor';
 import type { SettingsMode } from '@/lib/settingsMode';
 import type { DisplaySettingsSource } from './settingsSource';
 import { CharacterMentionsRows } from './CharacterMentionsRows';
+import { UiLanguageRow } from './UiLanguageRow';
 
 // These bindings narrow each option's `value` to the setting's union, so a drifted option fails to compile.
 const THEME_OPTIONS: readonly SettingOptionCopy<'light' | 'dark' | 'system'>[] = settingsOptions().theme;
@@ -82,6 +83,7 @@ export function DisplaySettingsSection({ source, mode }: { source: DisplaySettin
   return (
     <div className="grid gap-6 py-4">
       <Section title={t(($) => $.settings.displaySettingsSection.appearanceTitle)}>
+      <UiLanguageRow />
       <Row top {...optionRowCopy('theme', THEME_OPTIONS.find((o) => o.value === theme))}>
         <div>
           <ToggleGroup
