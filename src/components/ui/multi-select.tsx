@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 import { formatList } from "@/i18n/formatLocale";
+import { i18n } from "@/i18n/instance";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -763,16 +764,16 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
 
 					if (addedLabels.length === 1) {
 						announce(
-							t(($) => $.shared.multiSelect.addedOne, { label: addedLabels[0], selected: selectedCount, total: totalOptions })
+							i18n.t(($) => $.shared.multiSelect.addedOne, { label: addedLabels[0], selected: selectedCount, total: totalOptions })
 						);
 					} else {
 						announce(
-							t(($) => $.shared.multiSelect.addedMany, { added: addedLabels.length, selected: selectedCount, total: totalOptions })
+							i18n.t(($) => $.shared.multiSelect.addedMany, { added: addedLabels.length, selected: selectedCount, total: totalOptions })
 						);
 					}
 				} else if (diff < 0) {
 					announce(
-						t(($) => $.shared.multiSelect.removed, { selected: selectedCount, total: totalOptions })
+						i18n.t(($) => $.shared.multiSelect.removed, { selected: selectedCount, total: totalOptions })
 					);
 				}
 				prevSelectedCount.current = selectedCount;
@@ -781,10 +782,10 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
 			if (isPopoverOpen !== prevIsOpen.current) {
 				if (isPopoverOpen) {
 					announce(
-						t(($) => $.shared.multiSelect.opened, { total: totalOptions })
+						i18n.t(($) => $.shared.multiSelect.opened, { total: totalOptions })
 					);
 				} else {
-					announce(t(($) => $.shared.multiSelect.closed));
+					announce(i18n.t(($) => $.shared.multiSelect.closed));
 				}
 				prevIsOpen.current = isPopoverOpen;
 			}
@@ -801,12 +802,12 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
 					).length;
 
 					announce(
-						t(($) => $.shared.multiSelect.found, { count: filteredCount, search: searchValue })
+						i18n.t(($) => $.shared.multiSelect.found, { count: filteredCount, search: searchValue })
 					);
 				}
 				prevSearchValue.current = searchValue;
 			}
-		}, [selectedValues, isPopoverOpen, searchValue, announce, getAllOptions, t]);
+		}, [selectedValues, isPopoverOpen, searchValue, announce, getAllOptions]);
 
 		return (
 			<>

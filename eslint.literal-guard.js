@@ -412,7 +412,7 @@ export const noLiteralStringRule = {
   },
 }
 
-/** Registered under the plugin's name, so a disable comment names `i18next/no-literal-string` as before. */
+/** Registered under the plugin's name, so a disable comment names `i18next/no-literal-string`. */
 const i18nextNarrowed = { ...i18next, rules: { ...i18next.rules, 'no-literal-string': noLiteralStringRule } }
 
 /**

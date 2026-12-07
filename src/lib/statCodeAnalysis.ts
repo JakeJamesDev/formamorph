@@ -1079,7 +1079,15 @@ function checkTurnMutatingCall(call: SyntaxNode, code: string, surface: CodeSurf
 
 /** “name” isn’t available in this kind of script. */
 function notAvailable(surface: CodeSurface, name: string): string {
-  return tx(($) => $.game.codeReport.analysis.notAvailable[surface.kind], { name });
+  switch (surface.kind) {
+    case 'stat': return tx(($) => $.game.codeReport.analysis.notAvailable.stat, { name });
+    case 'trait': return tx(($) => $.game.codeReport.analysis.notAvailable.trait, { name });
+    case 'world': return tx(($) => $.game.codeReport.analysis.notAvailable.world, { name });
+    case 'item': return tx(($) => $.game.codeReport.analysis.notAvailable.item, { name });
+    case 'effect': return tx(($) => $.game.codeReport.analysis.notAvailable.effect, { name });
+    case 'tool': return tx(($) => $.game.codeReport.analysis.notAvailable.tool, { name });
+    case 'worldTool': return tx(($) => $.game.codeReport.analysis.notAvailable.worldTool, { name });
+  }
 }
 
 /** What is wrong with a `currencies.Name.pay(...)` call on a read-only surface: the run stops on it. */

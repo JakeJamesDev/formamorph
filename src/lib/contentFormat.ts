@@ -96,7 +96,7 @@ export function formatRelease(kind: ContentKind, format: number): string | undef
 }
 
 /** Each kind's noun in the fixed English message a worker sends, as in "This world". */
-/* eslint-disable no-restricted-syntax -- the worker's fixed English message (ruling B); needsVersion's feature phrase reads them until ticket 21 moves it */
+/* eslint-disable no-restricted-syntax -- the worker's fixed English message (ruling B) */
 export const KIND_NOUNS: Readonly<Record<ContentKind, string>> = {
   world: 'world',
   save: 'save',
