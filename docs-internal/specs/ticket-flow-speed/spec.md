@@ -53,7 +53,7 @@ The effort closes with a repeat of the audit after 50 or more tickets.
 | Q21 | No rerun for a failed test beyond the timeout rerun. Test Sweep ruling Q35 stands. The three racing tests get fix tickets. |
 | Q22 | Prepare checks main before each gate. It kills no running gate. A move during the test gate still refuses at the landing step, as today. |
 | Q23 | No merge rule for add-only conflicts. Ticket planning gets a rule: one registry file per ticket. The next effort outside translation work is counted for conflicts before anything is built. |
-| Q24 | The review keeps two reviewers for every diff. The findings of each reviewer are counted by diff size first. |
+| Q24 | The review keeps two reviewers for every diff. Settled on the count of ticket 10: on diffs of 200 lines or fewer, 20 of 24 tickets had a used finding, and the spec reviewer had one in 9. The numbers are in `docs-internal/notes/ticket-flow-speed/reviewer-findings.md`. |
 | Q25 | No lint ticket: a ticket that edits a file the lint config imports correctly lints everything. The typecheck runs over 60 s get a research ticket. |
 | Q26 | No second gate lane now. The queue is measured again in the repeat audit. |
 | Q27 | Prepare restores only the carried spec files the ticket never touched, and resets their kept text. A file the ticket also edited stops on a conflict as today. |
