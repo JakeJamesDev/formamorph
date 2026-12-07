@@ -1,10 +1,9 @@
 import { useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import AuthService from '@/services/AuthService';
 import { AccountForm, Field } from '../components/AccountForm';
 import { SiteLayout } from '../components/SiteLayout';
 import { useSiteLocation } from '../router';
-
-const CONFIRMATION = 'If that account has a verified email, a password reset link is on its way.';
 
 type Outcome =
   | { name: 'form' }
@@ -14,6 +13,7 @@ type Outcome =
 
 /** Request a password-reset mail, without revealing whether the named account exists. */
 export function ResetPasswordPage() {
+  const { t } = useTranslation('site');
   const { search } = useSiteLocation();
   const token = new URLSearchParams(search).get('token');
   const [account, setAccount] = useState('');
@@ -25,7 +25,7 @@ export function ResetPasswordPage() {
   const submit = async () => {
     setError('');
     if (!account.trim()) {
-      setError('Username or email is required');
+      setError(t(($) => $.site.resetPassword.accountRequired));
       return;
     }
 
@@ -34,7 +34,7 @@ export function ResetPasswordPage() {
       await AuthService.requestPasswordReset(account.trim());
       setOutcome({ name: 'requestAccepted' });
     } catch (failure) {
-      setError((failure as Error).message || 'Failed to request a password reset');
+      setError((failure as Error).message || t(($) => $.site.resetPassword.requestFailed));
       setBusy(false);
     }
   };
@@ -42,7 +42,7 @@ export function ResetPasswordPage() {
   const complete = async () => {
     setError('');
     if (!newPassword) {
-      setError('A new password is required');
+      setError(t(($) => $.site.resetPassword.newRequired));
       return;
     }
 
@@ -52,7 +52,7 @@ export function ResetPasswordPage() {
       if (result.reset) setOutcome({ name: 'reset' });
       else setOutcome({ name: 'spentLink', message: result.message });
     } catch (failure) {
-      setError((failure as Error).message || 'Failed to reset the password');
+      setError((failure as Error).message || t(($) => $.site.resetPassword.resetFailed));
       setBusy(false);
     }
   };
@@ -60,23 +60,26 @@ export function ResetPasswordPage() {
   if (token) {
     if (outcome.name === 'spentLink') {
       return (
-        <SiteLayout title="Link Expired">
+        <SiteLayout title={t(($) => $.site.common.linkExpired)}>
           <p role="alert" className="text-body text-muted-foreground">{outcome.message}</p>
           <p className="mt-4 text-helper text-muted-foreground">
-            <a className="text-primary hover:underline" href="/reset-password">Request a New Link</a>
+            <a className="text-primary hover:underline" href="/reset-password">{t(($) => $.site.resetPassword.requestNewLink)}</a>
           </p>
         </SiteLayout>
       );
     }
 
     return (
-      <SiteLayout title="Choose a New Password">
+      <SiteLayout title={t(($) => $.site.resetPassword.chooseNew)}>
         {outcome.name === 'reset' ? (
           <>
-            <p role="status" className="text-body text-muted-foreground">Your password has been reset.</p>
+            <p role="status" className="text-body text-muted-foreground">{t(($) => $.site.resetPassword.done)}</p>
             <p className="mt-4 text-helper text-muted-foreground">
-              <a className="text-primary hover:underline" href="/login">Sign In</a>
-              {' '}with your new password.
+              <Trans
+                t={t}
+                i18nKey={($) => $.site.resetPassword.signInWithNew}
+                components={{ signIn: <a className="text-primary hover:underline" href="/login" /> }}
+              />
             </p>
           </>
         ) : (
@@ -84,13 +87,13 @@ export function ResetPasswordPage() {
             onSubmit={() => { void complete(); }}
             error={error}
             busy={busy}
-            submitLabel="Reset Password"
-            busyLabel="Resetting…"
-            footer={<a className="text-primary hover:underline" href="/login">Back to sign in</a>}
+            submitLabel={t(($) => $.site.resetPassword.submitNew)}
+            busyLabel={t(($) => $.site.resetPassword.resetting)}
+            footer={<a className="text-primary hover:underline" href="/login">{t(($) => $.site.common.backToSignIn)}</a>}
           >
             <Field
               id="newPassword"
-              label="New Password"
+              label={t(($) => $.site.common.newPassword)}
               type="password"
               autoComplete="new-password"
               autoFocus
@@ -104,12 +107,12 @@ export function ResetPasswordPage() {
   }
 
   return (
-    <SiteLayout title="Reset Password" subtitle="Enter the username or email on your account.">
+    <SiteLayout title={t(($) => $.site.resetPassword.title)} subtitle={t(($) => $.site.resetPassword.subtitle)}>
       {outcome.name === 'requestAccepted' ? (
         <>
-          <p role="status" className="text-body text-muted-foreground">{CONFIRMATION}</p>
+          <p role="status" className="text-body text-muted-foreground">{t(($) => $.site.resetPassword.confirmation)}</p>
           <p className="mt-4 text-helper text-muted-foreground">
-            <a className="text-primary hover:underline" href="/login">Back to sign in</a>
+            <a className="text-primary hover:underline" href="/login">{t(($) => $.site.common.backToSignIn)}</a>
           </p>
         </>
       ) : (
@@ -117,13 +120,13 @@ export function ResetPasswordPage() {
           onSubmit={() => { void submit(); }}
           error={error}
           busy={busy}
-          submitLabel="Send Reset Link"
-          busyLabel="Sending…"
-          footer={<a className="text-primary hover:underline" href="/login">Back to sign in</a>}
+          submitLabel={t(($) => $.site.resetPassword.sendLink)}
+          busyLabel={t(($) => $.site.common.sending)}
+          footer={<a className="text-primary hover:underline" href="/login">{t(($) => $.site.common.backToSignIn)}</a>}
         >
           <Field
             id="account"
-            label="Username or Email"
+            label={t(($) => $.site.common.usernameOrEmail)}
             autoComplete="username"
             autoFocus
             value={account}

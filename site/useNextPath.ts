@@ -18,5 +18,6 @@ export interface NextPath {
 export function useNextPath(): NextPath {
   const { search } = useSiteLocation();
   const next = safeNextPath(new URLSearchParams(search).get('next'));
+  // eslint-disable-next-line i18next/no-literal-string -- a query string, not text
   return { next, carry: next === '/' ? '' : `?next=${encodeURIComponent(next)}` };
 }

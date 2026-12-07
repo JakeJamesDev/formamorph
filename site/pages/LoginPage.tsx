@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import AuthService from '@/services/AuthService';
 import { USERNAME_INPUT_PROPS } from '@/lib/usernameRule';
 import { AccountForm, Field } from '../components/AccountForm';
@@ -33,6 +34,7 @@ export function LoginPage() {
 
 /** The session it stores is the one `/play/` reads, because both are one origin. */
 function LoginForm() {
+  const { t } = useTranslation('site');
   const { next, carry } = useNextPath();
   const gate = useSiteAgeGateAuthentication();
 
@@ -64,7 +66,7 @@ function LoginForm() {
       finish(pending.deletionCancelled);
     } catch (failure) {
       if (failure instanceof AgeGateAuthenticationChangedError) setPendingCompletion(null);
-      setError((failure as Error).message || 'Failed to record your content-warning answer');
+      setError((failure as Error).message || t(($) => $.site.common.contentWarningFailed));
     } finally {
       setBusy(false);
     }
@@ -74,7 +76,7 @@ function LoginForm() {
     setError('');
 
     if (!username || !password) {
-      setError('Enter your username or email, and your password');
+      setError(t(($) => $.site.login.enterBoth));
       return;
     }
 
@@ -93,14 +95,14 @@ function LoginForm() {
       setPendingCompletion(pending);
       await persistAnswer(pending);
     } catch (failure) {
-      setError((failure as Error).message || 'Login failed');
+      setError((failure as Error).message || t(($) => $.site.login.failed));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <SiteLayout title="Sign In" subtitle="Your Formamorph account works here and in the game.">
+    <SiteLayout title={t(($) => $.site.login.title)} subtitle={t(($) => $.site.login.subtitle)}>
       <AccountForm
         onSubmit={() => {
           if (pendingCompletion) void persistAnswer(pendingCompletion);
@@ -108,20 +110,23 @@ function LoginForm() {
         }}
         error={error}
         busy={busy}
-        submitLabel={pendingCompletion ? 'Retry' : 'Sign In'}
-        busyLabel={pendingCompletion ? 'Saving…' : 'Signing In…'}
-        footer={<>
-          No account yet?{' '}
-          <a
-            className="text-primary hover:underline"
-            href={withAgeGateAuthentication(`/register${carry}`, authenticationFlow)}
-            onClick={continueAuthentication}
-          >Create one</a>
-        </>}
+        submitLabel={pendingCompletion ? t(($) => $.site.common.retry) : t(($) => $.site.login.submit)}
+        busyLabel={pendingCompletion ? t(($) => $.site.common.saving) : t(($) => $.site.login.signingIn)}
+        footer={<Trans
+          t={t}
+          i18nKey={($) => $.site.login.noAccount}
+          components={{
+            create: <a
+              className="text-primary hover:underline"
+              href={withAgeGateAuthentication(`/register${carry}`, authenticationFlow)}
+              onClick={continueAuthentication}
+            />,
+          }}
+        />}
       >
         <Field
           id="username"
-          label="Username or Email"
+          label={t(($) => $.site.common.usernameOrEmail)}
           autoComplete="username"
           inputProps={USERNAME_INPUT_PROPS}
           autoFocus
@@ -130,14 +135,14 @@ function LoginForm() {
         />
         <Field
           id="password"
-          label="Password"
+          label={t(($) => $.site.common.password)}
           type="password"
           autoComplete="current-password"
           value={password}
           onChange={setPassword}
         />
         <p className="text-right text-helper">
-          <a className="text-primary hover:underline" href="/reset-password">Forgot password?</a>
+          <a className="text-primary hover:underline" href="/reset-password">{t(($) => $.site.login.forgot)}</a>
         </p>
       </AccountForm>
     </SiteLayout>

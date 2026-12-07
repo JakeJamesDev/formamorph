@@ -100,6 +100,8 @@ The account site under `site/` may load **`shared`, `site` and `errors` only**. 
 - 🚫 Never import `game`, `landing` or `shell` from a module the site reaches, and never glob them with a `*` namespace.
 - 🛡️ [`site/bundleBoundary.test.ts`](../../site/bundleBoundary.test.ts) follows every import and glob from the site's files, relative ones included, and fails on any other namespace.
 - 🔁 The site and the web app share one origin on formamorph.ai, so they read the same saved choice.
+- 🧩 A site file imports no `@/i18n/instance`: the boundary test allows `@/i18n/site` only. An effect or a callback reads the instance from the hook, `const { t, i18n } = useTranslation('site')`, and lists `i18n` in its dependencies; the instance never changes, so the effect runs no more often (`SiteAgeGate`, `RegisterPage`).
+- 🏷️ A tab title per route is a function of `t` in the route table (`title: (t) => t(($) => $.site.tabTitles.signIn)`). The effect that sets `document.title` passes `i18n.getFixedT(null, 'site')` and lists `i18n.language`, so the title follows a language switch (`site/App.tsx`, `ProfilePage`).
 
 ## Add a string
 
@@ -202,6 +204,7 @@ Some sentences are built from parts in code. Each part becomes a whole sentence:
 | A clause picked by kind inside one sentence (`${ref} ${FAILURE[kind]}, ${STAT_LEFT[kind]}`) | One whole sentence per combination, picked in a `switch` (`bench.scriptCheck.failure.<kind>.<left>`) |
 | A count headline shown only for two or more (`${count} aliases begin …`) | A plural key with both forms as written. `_one` is unreachable; it is not a copy fault |
 | A label shown in parts that a list styles one by one (`<muted>Edit</muted> Stat`) | One whole key per action and kind through a `switch` (`Edit Stat`); a name and a field wrap it by keys (`"{{action}} {{name}}"`, `"{{label}}: {{field}}"`), so the joined flat label still translates (`stepLabelParts` in `editorHistoryLabels.ts`). A label built from a phrase key and a name meets only in the wrap key, never a space or colon joined in code; the phrase cannot agree with the name, so the wrap keys carry a translator note on the copy fault list |
+| A sentence held in initial state (`useState({ name: 'spent', message: 'That link is missing …' })`) | A state kind of its own (`missingToken`), worded at render, so the text follows a language switch (`VerifyEmailPage`) |
 | A reason list whose first item starts the sentence (the reader upper-cased it) | A `Lead` key beside each form (`begins`, `beginsLead`). The producer returns the shown list with the first item already in its lead form (`shown` in `locationPresenceReasons.ts`). A lead that opens with an author's name capitalizes the name's first letter, as the reader did. |
 
 ### Bold text or a link inside a sentence
@@ -835,6 +838,7 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 - 🌐 **No `fixedEnglish` in a file the account site imports.** The helper adds a module to the site bundle, and `site/bundleBoundary.test.ts` caps that count. Use a reasoned disable there instead (the Error Details lines in `responseError`, the font names in `settingsDefaults`).
 - ⏱️ **A word pattern matches each string one way.** Nested quantifiers (`(…+)+`) backtrack on a long value such as a base64 font, and the lint never ends. Each new pattern gets a test row with a long value (`reads a long base64 value in linear time`).
 - 🧯 **An error message the player reads moves by hand.** The callee rule passes every `new …Error('…')`, so the guard never sees a message that a toast or an error row shows. Move it like any sentence (`new Error(i18n.t(($) => $.game.imageGen.comfyNoCheckpoints))`); a developer invariant stays inline.
+- 🎛️ **An id in a native element's handler** (`<button onClick={() => setTheme('light')}>`) fails the native-attribute selector, which checks no types. Move the button into a small component with a typed prop (`<ThemeButton choice="light" …>` in `SiteAccountControls`); the plugin passes the prop by its union.
 - 🧷 **An id list that defines its union** (`export const STATES = ['ready', 'locked'] as const`) fails the all-caps selector, which checks no types. Use one reasoned `/* eslint-disable no-restricted-syntax -- … */` / `/* eslint-enable … */` pair around it; a list typed by its union passes once it has a camelCase name.
 - 🔀 **Two rules report.** The plugin reports as `i18next/no-literal-string`; the guard's own selectors (an all-caps name, a default value, a native element's attribute) report as `no-restricted-syntax`. A disable names the rule that fired, or the lint reports it unused.
 
@@ -905,6 +909,7 @@ The CLI's other lint checks are available but off. Turning one on is its own dec
 - 🧪 The shared test setup starts the real English catalog, so a test asserts on the English text as a player sees it.
 - 🔁 To prove a switch, change to the test language `qps` and back. The setup returns to English after each test.
 - ♻️ A test that calls `vi.resetModules()` gets a fresh instance that nothing started, so a catalog read returns `''`. Re-init or mock the instance in that test; keep the message inline only when it is developer text (`embeddingWorkerClient.test.ts`).
+- 🖱️ A test that fills a form under `qps` finds each control by its accented label: `accentText('Current Password')` from `electron/generatedLanguage.cjs` (`AccountPage.test.tsx`).
 - 🔤 `qps` is English with every letter accented (`Load Game` reads `Ļöáð Ĝáḿé`). Placeholders, `$t(…)` nesting and named tags stay as written. No test writes a test-language file.
 
 ```tsx

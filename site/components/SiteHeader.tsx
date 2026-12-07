@@ -29,6 +29,7 @@ export function SiteHeader() {
       <div className="fm-header-inner">
         <a className="fm-brand" href={landingRoot ?? '/'} aria-label="Formamorph">
           <img src="/site/icon.png" width={32} height={32} alt="" />
+          {/* eslint-disable-next-line i18next/no-literal-string -- the brand wordmark, split into styled letters */}
           <span className="fm-wordmark" aria-hidden="true">Forma<i><b>m</b><b>o</b><b>r</b><b>p</b><b>h</b></i></span>
         </a>
         <nav className="fm-primary-nav" aria-label={t(($) => $.site.header.mainNavigation)}>

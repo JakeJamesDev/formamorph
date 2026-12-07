@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import AuthService from '@/services/AuthService';
 import { USERNAME_INPUT_PROPS, usernameRuleHelp, checkUsername } from '@/lib/usernameRule';
@@ -31,6 +32,7 @@ export function RegisterPage() {
 
 /** Same rules as the game's own register form, and the same session. */
 function RegisterForm() {
+  const { t, i18n } = useTranslation('site');
   const { next, carry } = useNextPath();
   const gate = useSiteAgeGateAuthentication();
 
@@ -75,11 +77,11 @@ function RegisterForm() {
       leaveTo(next);
     } catch (failure) {
       if (failure instanceof AgeGateAuthenticationChangedError) setPendingAgeGateCompletion(null);
-      setError((failure as Error).message || 'Failed to record your content-warning answer');
+      setError((failure as Error).message || i18n.t(($) => $.site.common.contentWarningFailed));
     } finally {
       setBusy(false);
     }
-  }, [next]);
+  }, [next, i18n]);
 
   const finishAuthentication = useCallback(async () => {
     if (!authenticationFlow) {
@@ -104,11 +106,11 @@ function RegisterForm() {
         await finishAuthentication();
       }
     } catch (failure) {
-      setError((failure as Error).message || 'Could not load the privacy policy');
+      setError((failure as Error).message || i18n.t(($) => $.site.register.policyLoadFailed));
     } finally {
       setChecking(false);
     }
-  }, [finishAuthentication]);
+  }, [finishAuthentication, i18n]);
 
   useEffect(() => {
     if (!startedSignedIn || checkedExisting.current) return;
@@ -126,19 +128,19 @@ function RegisterForm() {
       return;
     }
     if (!password) {
-      setError('Enter a password');
+      setError(t(($) => $.site.register.enterPassword));
       return;
     }
     if (password.length < 6) {
-      setError('Use a password of at least 6 characters');
+      setError(t(($) => $.site.register.passwordTooShort));
       return;
     }
     if (password !== confirmPassword) {
-      setError("The passwords don't match");
+      setError(t(($) => $.site.register.passwordsDontMatch));
       return;
     }
     if (email.trim() && !AuthService.isValidEmail(email.trim())) {
-      setError('Enter a valid email address');
+      setError(t(($) => $.site.common.enterValidEmail));
       return;
     }
 
@@ -165,7 +167,7 @@ function RegisterForm() {
       if (policyReadFailed) await checkAccountPolicy();
       else await finishAuthentication();
     } catch (failure) {
-      setError((failure as Error).message || 'Registration failed');
+      setError((failure as Error).message || t(($) => $.site.register.registrationFailed));
     } finally {
       setBusy(false);
     }
@@ -183,7 +185,7 @@ function RegisterForm() {
         bindPendingAgeGateAnswer();
       } catch (failure) {
         setPolicy(null);
-        setError((failure as Error).message || 'Registration failed');
+        setError((failure as Error).message || t(($) => $.site.register.registrationFailed));
         setBusy(false);
         return;
       }
@@ -195,8 +197,8 @@ function RegisterForm() {
       await finishAuthentication();
     } catch (failure) {
       setError(creating
-        ? "Your account was created, but your acceptance didn't save. Try again."
-        : (failure as Error).message || 'Failed to record your acceptance');
+        ? t(($) => $.site.register.acceptanceNotSaved)
+        : (failure as Error).message || t(($) => $.site.register.acceptanceFailed));
     } finally {
       setBusy(false);
     }
@@ -219,18 +221,20 @@ function RegisterForm() {
       <SiteLayout
         title={policy.title}
         subtitle={accountCreated
-          ? 'Accept the current policy to finish setting up your account.'
-          : 'Read and accept the policy to create your account.'}
+          ? t(($) => $.site.register.policyFinish)
+          : t(($) => $.site.register.policyCreate)}
         width="page"
       >
         <SiteMarkdown text={policy.body} />
         {error && <p role="alert" className="mt-4 text-helper text-destructive">{error}</p>}
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="outline" onClick={leavePolicy} disabled={busy}>
-            {accountCreated ? 'Sign Out' : 'Decline'}
+            {accountCreated ? t(($) => $.site.common.signOut) : t(($) => $.site.register.decline)}
           </Button>
           <Button onClick={() => { void acceptPolicy(); }} disabled={busy}>
-            {busy ? 'Recording Acceptance…' : accountCreated ? 'Accept' : 'Accept and Create Account'}
+            {busy
+              ? t(($) => $.site.register.recordingAcceptance)
+              : accountCreated ? t(($) => $.site.common.accept) : t(($) => $.site.register.acceptAndCreate)}
           </Button>
         </div>
       </SiteLayout>
@@ -240,18 +244,18 @@ function RegisterForm() {
   if (accountCreated) {
     const finishingAgeGate = pendingAgeGateCompletion !== null;
     return (
-      <SiteLayout title="Finish Account Setup">
+      <SiteLayout title={t(($) => $.site.register.finishTitle)}>
         <p className="text-body text-muted-foreground">
           {checking
-            ? 'Checking your account…'
+            ? t(($) => $.site.common.checkingAccount)
             : finishingAgeGate
-              ? 'Your account is ready. Save the content-warning answer to continue.'
-              : 'Your account is signed in, but its privacy answer could not be checked.'}
+              ? t(($) => $.site.register.readyToSave)
+              : t(($) => $.site.register.privacyUnchecked)}
         </p>
         {error && <p role="alert" className="mt-4 text-helper text-destructive">{error}</p>}
         {!checking && (
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" onClick={leavePolicy}>Sign Out</Button>
+            <Button variant="outline" onClick={leavePolicy}>{t(($) => $.site.common.signOut)}</Button>
             <Button
               onClick={() => {
                 if (pendingAgeGateCompletion) void persistAgeGateAnswer(pendingAgeGateCompletion);
@@ -259,7 +263,9 @@ function RegisterForm() {
               }}
               disabled={busy}
             >
-              {busy ? 'Saving…' : finishingAgeGate ? 'Retry' : 'Try Again'}
+              {busy
+                ? t(($) => $.site.common.saving)
+                : finishingAgeGate ? t(($) => $.site.common.retry) : t(($) => $.site.register.tryAgain)}
             </Button>
           </div>
         )}
@@ -268,25 +274,28 @@ function RegisterForm() {
   }
 
   return (
-    <SiteLayout title="Create Account" subtitle="One account for the site and for the game.">
+    <SiteLayout title={t(($) => $.site.register.title)} subtitle={t(($) => $.site.register.subtitle)}>
       <AccountForm
         onSubmit={() => { void submit(); }}
         error={error}
         busy={busy}
-        submitLabel="Create Account"
-        busyLabel="Creating Account…"
-        footer={<>
-          Already have an account?{' '}
-          <a
-            className="text-primary hover:underline"
-            href={withAgeGateAuthentication(`/login${carry}`, authenticationFlow)}
-            onClick={continueAuthentication}
-          >Sign in</a>
-        </>}
+        submitLabel={t(($) => $.site.register.submit)}
+        busyLabel={t(($) => $.site.register.creating)}
+        footer={<Trans
+          t={t}
+          i18nKey={($) => $.site.register.haveAccount}
+          components={{
+            signIn: <a
+              className="text-primary hover:underline"
+              href={withAgeGateAuthentication(`/login${carry}`, authenticationFlow)}
+              onClick={continueAuthentication}
+            />,
+          }}
+        />}
       >
         <Field
           id="username"
-          label="Username"
+          label={t(($) => $.site.register.username)}
           autoComplete="username"
           inputProps={USERNAME_INPUT_PROPS}
           autoFocus
@@ -297,25 +306,25 @@ function RegisterForm() {
         {/* Optional: the account works without one, and the hint says what it buys. */}
         <Field
           id="email"
-          label="Email"
+          label={t(($) => $.site.register.email)}
           type="email"
           autoComplete="email"
-          hint="Optional. Lets you reset your password once you confirm it by email."
+          hint={t(($) => $.site.register.emailHint)}
           value={email}
           onChange={setEmail}
         />
         <Field
           id="password"
-          label="Password"
+          label={t(($) => $.site.common.password)}
           type="password"
           autoComplete="new-password"
-          hint="At least 6 characters."
+          hint={t(($) => $.site.register.passwordHint)}
           value={password}
           onChange={setPassword}
         />
         <Field
           id="confirm-password"
-          label="Confirm Password"
+          label={t(($) => $.site.register.confirmPassword)}
           type="password"
           autoComplete="new-password"
           value={confirmPassword}

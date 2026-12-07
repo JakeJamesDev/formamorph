@@ -8,6 +8,7 @@ export type FeedbackTarget =
   | { status: 'invalid' };
 
 /** The board a bare `/feedback` opens on, and the one `?board=` names when it names none we list. */
+// eslint-disable-next-line no-restricted-syntax -- a board id of the FeedbackBoard union, not text
 export const DEFAULT_FEEDBACK_BOARD: FeedbackBoard = 'suggestions';
 
 const THREAD_PATH = /^\/feedback\/([^/]+)$/;

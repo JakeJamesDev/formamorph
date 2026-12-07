@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import AuthService from '@/services/AuthService';
 import { usernameRenameIntro, usernameRuleHelp } from '@/lib/usernameRule';
@@ -16,6 +17,7 @@ import { recordRename } from '../renameNotice';
  * shipped carries no demand yet. An account that owes nothing goes on to its account page.
  */
 export function RenamePage() {
+  const { t } = useTranslation('site');
   const [ready, setReady] = useState(false);
   const [currentName, setCurrentName] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -54,37 +56,37 @@ export function RenamePage() {
 
   if (!ready) {
     return (
-      <SiteLayout title="Choose a New Username">
-        <p className="text-body text-muted-foreground">Checking your account…</p>
+      <SiteLayout title={t(($) => $.site.rename.title)}>
+        <p className="text-body text-muted-foreground">{t(($) => $.site.common.checkingAccount)}</p>
       </SiteLayout>
     );
   }
 
   return (
     <SiteLayout
-      title="Choose a New Username"
+      title={t(($) => $.site.rename.title)}
       subtitle={usernameRenameIntro(currentName || undefined)}
     >
       <AccountForm
         onSubmit={() => { void submit(name); }}
         error={error}
         busy={busy}
-        submitLabel="Save Username"
-        busyLabel="Saving…"
+        submitLabel={t(($) => $.site.rename.save)}
+        busyLabel={t(($) => $.site.common.saving)}
         footer={<>
-          Your worlds and saves don&apos;t change. You&apos;ll sign in with the new name.
+          {t(($) => $.site.rename.unchanged)}
           <Button
             type="button"
             variant="ghost"
             className="mt-3 w-full"
             disabled={busy}
             onClick={() => leaveTo(ACCOUNT_PATH)}
-          >Later</Button>
+          >{t(($) => $.site.rename.later)}</Button>
         </>}
       >
         <Field
           id="username"
-          label="New Username"
+          label={t(($) => $.site.rename.newUsername)}
           autoComplete="username"
           autoFocus
           hint={usernameRuleHelp()}

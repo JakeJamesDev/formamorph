@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { UserAvatar } from '@/components/UserAvatar';
 import { RoleBadge } from '@/components/RoleBadge';
 import { SupporterBadge } from '@/components/SupporterBadge';
@@ -39,6 +40,7 @@ export function ProfilePage({ username }: { username: string }) {
 }
 
 function ProfileBody({ username }: { username: string }) {
+  const { t, i18n } = useTranslation('site');
   const [state, setState] = useState<State>({ status: 'loading' });
 
   useEffect(() => {
@@ -52,20 +54,21 @@ function ProfileBody({ username }: { username: string }) {
       })
       .catch((error: unknown) => {
         if (!cancelled) {
-          setState({ status: 'failed', error: (error as Error).message || 'Failed to load this profile' });
+          setState({ status: 'failed', error: (error as Error).message || i18n.t(($) => $.site.profile.loadFailed) });
         }
       });
 
     return () => { cancelled = true; };
-  }, [username]);
+  }, [username, i18n]);
 
   // Titled from the answer rather than from the address bar: a name nobody has would otherwise put that
   // name in the tab above a page that says the account is not there.
   useEffect(() => {
     document.title = state.status === 'found'
-      ? `${state.profile.username} · Formamorph`
+      ? i18n.t(($) => $.site.tabTitles.profileNamed, { username: state.profile.username })
       : 'Formamorph';
-  }, [state]);
+    // The language is read so the tab title follows a UI Language change.
+  }, [state, i18n, i18n.language]);
 
   // A name nobody has and a suspended account arrive here as the same answer, and leave as the same
   // page. Saying which would make the site a way to ask the server who is suspended.
@@ -104,7 +107,7 @@ function ProfileBody({ username }: { username: string }) {
           {state.status === 'failed' ? (
             <p role="alert" className="text-label text-destructive">{state.error}</p>
           ) : memberSince ? (
-            <p className="text-helper text-muted-foreground">Member since {memberSince}</p>
+            <p className="text-helper text-muted-foreground">{t(($) => $.site.profile.memberSince, { date: memberSince })}</p>
           ) : (
             <Skeleton className="mx-auto h-5 w-32" />
           )}

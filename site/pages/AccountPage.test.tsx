@@ -3,6 +3,7 @@ import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { i18n } from '@/i18n/instance';
 import AuthService from '@/services/AuthService';
 import { TEST_LANGUAGE } from '@/test/testLanguage';
+import { accentText } from '../../electron/generatedLanguage.cjs';
 import { AccountPage } from './AccountPage';
 import { leaveTo } from '../leaveSite';
 import { res, resetAccountPage, signIn } from '../test/support';
@@ -49,11 +50,11 @@ const bodyOf = (fragment: string) => {
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
-/** Change the password with both fields filled. */
-const changePassword = () => {
-  type('Current Password', 'old-one');
-  type('New Password', 'new-one');
-  fireEvent.click(screen.getByRole('button', { name: 'Update Password' }));
+/** Change the password with both fields filled. `shown` maps an English label to the one on screen. */
+const changePassword = (shown: (text: string) => string = (text) => text) => {
+  type(shown('Current Password'), 'old-one');
+  type(shown('New Password'), 'new-one');
+  fireEvent.click(screen.getByRole('button', { name: shown('Update Password') }));
 };
 
 /** Walk the delete flow to its end, choosing to keep the published work. */
@@ -144,7 +145,7 @@ describe('changing the password', () => {
     }, false, 400) });
     render(<AccountPage />);
 
-    changePassword();
+    changePassword(accentText);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Ñéŵ þáššŵöŕð ḿûšţ ƀé áţ ļéášţ 6 çĥáŕáçţéŕš ļöñĝ');
   });

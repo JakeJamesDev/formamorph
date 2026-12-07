@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import AuthService from '@/services/AuthService';
 import { EmailMarkerLines, QUESTIONS_BOARD_PATH } from '@/components/EmailMarkerNotice';
@@ -17,6 +18,8 @@ type Stage =
   | { name: 'checking' }
   | { name: 'verified'; email: string | null }
   | { name: 'spent'; message: string }
+  // A link with no token reads as a spent one.
+  | { name: 'missingToken' }
   | { name: 'undeliverable' }
   | { name: 'failed'; message: string };
 
@@ -28,6 +31,7 @@ type Stage =
  * on the account page where the same button waits.
  */
 function ResendPath() {
+  const { t } = useTranslation('site');
   // Read once. A sign-in happening in another tab while this page sits open does not change what this
   // reader was told to do, and swapping the control under them would.
   const [signedIn] = useState(() => AuthService.isAuthenticated());
@@ -37,8 +41,11 @@ function ResendPath() {
   if (!signedIn) {
     return (
       <p className="text-helper text-muted-foreground">
-        <a className="text-primary hover:underline" href={SIGN_IN}>Sign in</a>
-        {' '}to send yourself a new one.
+        <Trans
+          t={t}
+          i18nKey={($) => $.site.verifyEmail.signInToSend}
+          components={{ signIn: <a className="text-primary hover:underline" href={SIGN_IN} /> }}
+        />
       </p>
     );
   }
@@ -50,14 +57,14 @@ function ResendPath() {
       const { emailVerified, mailSent } = await AuthService.resendVerification();
 
       if (emailVerified) {
-        setNote({ kind: 'success', text: 'Your email address is already verified. Nothing more to do.' });
+        setNote({ kind: 'success', text: t(($) => $.site.verifyEmail.alreadyVerified) });
       } else if (mailSent) {
-        setNote({ kind: 'success', text: 'Verification email sent. Open the link in it to finish.' });
+        setNote({ kind: 'success', text: t(($) => $.site.verification.sent) });
       } else {
-        setNote({ kind: 'error', text: "The verification email couldn't be sent. Try again in a moment." });
+        setNote({ kind: 'error', text: t(($) => $.site.verification.notSent) });
       }
     } catch (failure) {
-      setNote({ kind: 'error', text: (failure as Error).message || 'Failed to send the verification email' });
+      setNote({ kind: 'error', text: (failure as Error).message || t(($) => $.site.verification.sendFailed) });
     } finally {
       setBusy(false);
     }
@@ -66,7 +73,7 @@ function ResendPath() {
   return (
     <div className="space-y-3">
       <Button disabled={busy} onClick={() => { void resend(); }}>
-        {busy ? 'Sending…' : 'Send a New Link'}
+        {busy ? t(($) => $.site.common.sending) : t(($) => $.site.verifyEmail.sendNewLink)}
       </Button>
       <NoteLine note={note} />
     </div>
@@ -80,12 +87,13 @@ function ResendPath() {
  * opened the mail proved the address by opening it.
  */
 export function VerifyEmailPage() {
+  const { t } = useTranslation('site');
   const { search } = useSiteLocation();
   const token = new URLSearchParams(search).get('token');
 
   const [stage, setStage] = useState<Stage>(() => token
     ? { name: 'checking' }
-    : { name: 'spent', message: 'That link is missing its verification code.' });
+    : { name: 'missingToken' });
 
   // The token works once, so a second consume turns a good link into a dead one — and StrictMode runs
   // every effect twice, which is exactly that second consume. Held in a ref rather than in state
@@ -113,24 +121,30 @@ export function VerifyEmailPage() {
 
   if (stage.name === 'checking') {
     return (
-      <SiteLayout title="Verify Email">
-        <p role="status" className="text-body text-muted-foreground">Checking your link…</p>
+      <SiteLayout title={t(($) => $.site.verifyEmail.title)}>
+        <p role="status" className="text-body text-muted-foreground">{t(($) => $.site.verifyEmail.checkingLink)}</p>
       </SiteLayout>
     );
   }
 
   if (stage.name === 'verified') {
     return (
-      <SiteLayout title="Email Verified" subtitle="Password reset is ready to use.">
+      <SiteLayout title={t(($) => $.site.verifyEmail.verifiedTitle)} subtitle={t(($) => $.site.verifyEmail.verifiedSubtitle)}>
         <p role="status" className="text-body text-muted-foreground">
           {stage.email
-            ? <><span className="text-foreground">{stage.email}</span> is confirmed.</>
-            : 'Your email address is confirmed.'}
+            ? (
+              <Trans
+                t={t}
+                i18nKey={($) => $.site.verifyEmail.confirmedNamed}
+                components={{ email: <span className="text-foreground">{stage.email}</span> }}
+              />
+            )
+            : t(($) => $.site.verifyEmail.confirmed)}
         </p>
         <p className="mt-4 text-helper text-muted-foreground">
-          <a className="text-primary hover:underline" href="/account">Your account</a>
+          <a className="text-primary hover:underline" href="/account">{t(($) => $.site.verifyEmail.yourAccount)}</a>
           {' · '}
-          <a className="text-primary hover:underline" href="/play/">Play</a>
+          <a className="text-primary hover:underline" href="/play/">{t(($) => $.site.verifyEmail.play)}</a>
         </p>
       </SiteLayout>
     );
@@ -139,7 +153,7 @@ export function VerifyEmailPage() {
   // A fresh link would go to the same address, so the way out is another address or staff.
   if (stage.name === 'undeliverable') {
     return (
-      <SiteLayout title="Address Not Reachable">
+      <SiteLayout title={t(($) => $.site.verifyEmail.unreachableTitle)}>
         <div role="alert" className="space-y-4 text-body text-muted-foreground">
           <EmailMarkerLines
             reason="unknown"
@@ -152,16 +166,18 @@ export function VerifyEmailPage() {
   }
 
   return (
-    <SiteLayout title={stage.name === 'spent' ? 'Link Expired' : 'Something Went Wrong'}>
+    <SiteLayout title={stage.name === 'failed' ? t(($) => $.site.verifyEmail.wentWrong) : t(($) => $.site.common.linkExpired)}>
       <div className="space-y-4">
-        <p role="alert" className="text-body text-muted-foreground">{stage.message}</p>
+        <p role="alert" className="text-body text-muted-foreground">
+          {stage.name === 'missingToken' ? t(($) => $.site.verifyEmail.missingCode) : stage.message}
+        </p>
         {/* A fresh mail fixes a spent link. It does not fix a server that never answered, so that case
             is told to try the same link again instead of being sent to spend a mail on nothing. */}
-        {stage.name === 'spent' ? (
+        {stage.name !== 'failed' ? (
           <ResendPath />
         ) : (
           <p className="text-helper text-muted-foreground">
-            Open the link from your email again in a moment.
+            {t(($) => $.site.verifyEmail.tryLinkAgain)}
           </p>
         )}
       </div>

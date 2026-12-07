@@ -79,7 +79,7 @@ describe('the literal guard in a covered file', () => {
     ['a style element', 'export const Spin = () => <style>{`@keyframes spin { to { transform: rotate(1turn) } }`}</style>;\n'],
     ['a clipboard format', `export const a = (e: ClipboardEvent) => e.clipboardData?.getData('text');\n`],
     ['a funnel step id', `export const a = (from: string) => sendFunnelStep(\`\${from}_see_levels\`);\n`],
-    ['a brand or product name alone', `export const a = ['Formamorph', 'Formamorph AI', 'Formaquestion', 'Patreon', 'CUDA', 'Vulkan'];\n`],
+    ['a brand or product name alone', `export const a = ['Formamorph', 'Formamorph AI', 'Formaquestion', 'Patreon', 'GitHub', 'CUDA', 'Vulkan'];\n`],
     ['a field path and a property descriptor', `export const a = [fieldPath('rows', 'enabled'), Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')];\n`],
     ['CSS color, easing, filter and transform calls', `export const a = (v: number, c: string) => ['rgba(190, 70, 30, 0)', \`rgba(\${c}, \${v})\`, \`rgba(255, 215, 140, \${v})\`, 'cubic-bezier(0.42, 0, 1, 1)', \`cubic-bezier(0.25, \${v}, 0.25, 1)\`, 'blur(6px)', \`translateX(\${v}%)\`];\n`],
     ['a duration with its easing', `export const a = (p: string, ms: number) => \`\${p} \${ms}ms cubic-bezier(0.2, 0, 0, 1)\`;\n`],
@@ -201,7 +201,6 @@ describe('the literal guard outside the covered files', () => {
   const code = `// eslint-disable-next-line no-console\nexport const message = 'Your saves are here.';\n`;
 
   it.each([
-    ['a file on an off line', 'site/main.tsx'],
     ['a file in no line', 'src/i18n/app.ts'],
     ['a test of a covered file', 'src/components/modals/LoadGameDialog.test.tsx'],
   ])('passes %s', (_name, file) => {
@@ -219,6 +218,12 @@ describe('the literal guard outside the covered files', () => {
     const configs = withOn('09');
     expect(lint(code, 'src/views/GameViewer.tsx', { configs })).toEqual([REASON, GUARD]);
     expect(lint(code, 'src/views/WorldEditor.tsx', { configs })).toEqual([]);
+  });
+
+  it('passes a file on an off line while every other line is on', () => {
+    const others = LITERAL_GUARD_AREAS.map((area) => area.ticket).filter((ticket) => ticket !== '23');
+    expect(lint(code, 'site/main.tsx', { configs: withOn(...others) })).toEqual([]);
+    expect(lint(code, 'site/main.tsx', { configs: withOn(...others, '23') })).toEqual([REASON, GUARD]);
   });
 
   // Rows that exercise braces, character classes and ignores through ESLint's own matcher.

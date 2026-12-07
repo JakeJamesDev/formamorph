@@ -1,4 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { AccountPage } from './pages/AccountPage';
 import { LoginPage } from './pages/LoginPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -35,14 +37,14 @@ const TranslateCreditsPage = lazy(async () => {
 
 /** Every fixed path this entry serves, and the tab title that goes with it. */
 const ROUTES = {
-  '/login': { title: 'Sign In · Formamorph', page: LoginPage },
-  '/register': { title: 'Create Account · Formamorph', page: RegisterPage },
-  '/reset-password': { title: 'Reset Password · Formamorph', page: ResetPasswordPage },
-  '/profile': { title: 'Your Profile · Formamorph', page: OwnProfilePage },
-  '/rename': { title: 'Choose a New Username · Formamorph', page: RenamePage },
-  '/account': { title: 'Your Account · Formamorph', page: AccountPage },
-  '/supporters': { title: 'Supporters · Formamorph', page: SupportersPage },
-  '/verify-email': { title: 'Verify Email · Formamorph', page: VerifyEmailPage },
+  '/login': { title: (t: TFunction<'site'>) => t(($) => $.site.tabTitles.signIn), page: LoginPage },
+  '/register': { title: (t: TFunction<'site'>) => t(($) => $.site.tabTitles.register), page: RegisterPage },
+  '/reset-password': { title: (t: TFunction<'site'>) => t(($) => $.site.tabTitles.resetPassword), page: ResetPasswordPage },
+  '/profile': { title: (t: TFunction<'site'>) => t(($) => $.site.tabTitles.profile), page: OwnProfilePage },
+  '/rename': { title: (t: TFunction<'site'>) => t(($) => $.site.tabTitles.rename), page: RenamePage },
+  '/account': { title: (t: TFunction<'site'>) => t(($) => $.site.tabTitles.account), page: AccountPage },
+  '/supporters': { title: (t: TFunction<'site'>) => t(($) => $.site.tabTitles.supporters), page: SupportersPage },
+  '/verify-email': { title: (t: TFunction<'site'>) => t(($) => $.site.tabTitles.verifyEmail), page: VerifyEmailPage },
 } as const;
 
 /** A trailing slash is the same route. Live, the hosting rules redirect it away before the page loads;
@@ -51,6 +53,7 @@ const normalize = (pathname: string) =>
   pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
 
 export function App() {
+  const { i18n } = useTranslation('site');
   const { pathname } = useSiteLocation();
   const path = normalize(pathname);
   const community = underPath(path, '/community');
@@ -67,10 +70,12 @@ export function App() {
   useEffect(() => {
     // The corrections pages title themselves from the catalog.
     if (translate || translateCredits) return;
-    document.title = community ? 'Community Creations · Formamorph'
-      : feedback ? 'Feedback · Formamorph'
-        : fixed?.title ?? 'Formamorph';
-  }, [community, feedback, translate, translateCredits, fixed]);
+    const t = i18n.getFixedT(null, 'site');
+    document.title = community ? t(($) => $.site.tabTitles.community)
+      : feedback ? t(($) => $.site.tabTitles.feedback)
+        : fixed?.title(t) ?? 'Formamorph';
+    // The language is read so the tab title follows a UI Language change.
+  }, [community, feedback, translate, translateCredits, fixed, i18n, i18n.language]);
 
   if (community) return <Suspense fallback={null}><CommunityPage /></Suspense>;
   if (feedback) return <Suspense fallback={null}><FeedbackPage /></Suspense>;

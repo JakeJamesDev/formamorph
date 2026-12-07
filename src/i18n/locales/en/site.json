@@ -1,6 +1,7 @@
 {
   "notFound": {
-    "title": "Page Not Found"
+    "title": "Page Not Found",
+    "body": "That page is not here. <home>Back to the start</home>."
   },
   "header": {
     "mainNavigation": "Main navigation",
@@ -30,5 +31,215 @@
     "loading": "Loading…",
     "failed": "Couldn't load the names. Reload the page to try again.",
     "empty": "No names yet."
+  },
+  "tabTitles": {
+    "signIn": "Sign In · Formamorph",
+    "register": "Create Account · Formamorph",
+    "resetPassword": "Reset Password · Formamorph",
+    "profile": "Your Profile · Formamorph",
+    "rename": "Choose a New Username · Formamorph",
+    "account": "Your Account · Formamorph",
+    "supporters": "Supporters · Formamorph",
+    "verifyEmail": "Verify Email · Formamorph",
+    "community": "Community Creations · Formamorph",
+    "feedback": "Feedback · Formamorph",
+    "profileNamed": "{{username}} · Formamorph"
+  },
+  "layout": {
+    "deletionCanceledTitle": "Account deletion canceled",
+    "deletionCanceledBody": "Signing in called it off. Your account and everything in it are still here.",
+    "renamed": "Username changed to {{username}}",
+    "play": "Play",
+    "privacy": "Privacy",
+    "licenses": "Licenses"
+  },
+  "common": {
+    "saving": "Saving…",
+    "sending": "Sending…",
+    "retry": "Retry",
+    "accept": "Accept",
+    "signOut": "Sign Out",
+    "checkingAccount": "Checking your account…",
+    "takingToSignIn": "Taking you to sign in…",
+    "backToSignIn": "Back to sign in",
+    "usernameOrEmail": "Username or Email",
+    "password": "Password",
+    "newPassword": "New Password",
+    "enterValidEmail": "Enter a valid email address",
+    "contentWarningFailed": "Failed to record your content-warning answer",
+    "linkExpired": "Link Expired"
+  },
+  "verification": {
+    "sent": "Verification email sent. Open the link in it to finish.",
+    "notSent": "The verification email couldn't be sent. Try again in a moment.",
+    "sendFailed": "Failed to send the verification email"
+  },
+  "account": {
+    "title": "Your Account",
+    "subtitle": "The same account you play with.",
+    "suspendedTitle": "Account Suspended",
+    "suspendedBody": "Check your messages in the game for details.",
+    "profileImage": "Profile Image",
+    "email": {
+      "title": "Email",
+      "enterEmail": "Enter an email address",
+      "alreadySavedVerified": "That address is already saved and verified.",
+      "sentTo": "Verification email sent to {{address}}. Open the link in it to finish.",
+      "savedNotSent": "Address saved, but the verification email couldn't be sent. Select “Resend Verification Email” in a moment.",
+      "saveFailed": "Failed to save the email address",
+      "alreadyVerified": "Your email address is already verified.",
+      "onFile": "On file: <value/>.",
+      "notVerified": "Not verified.",
+      "verified": "Verified.",
+      "notVerifiedYet": "Not verified yet.",
+      "none": "No email address on file. Add one so you can reset your password.",
+      "suspended": "You can’t change your email address while your account is suspended.",
+      "label": "Email Address",
+      "hint": "You'll get a link to confirm the new address",
+      "save": "Save Email",
+      "resend": "Resend Verification Email"
+    },
+    "password": {
+      "title": "Change Password",
+      "enterBoth": "Enter your current password and a new password",
+      "changed": "Password changed",
+      "changeFailed": "Failed to change password",
+      "suspended": "You can’t change your password while your account is suspended.",
+      "current": "Current Password",
+      "updating": "Updating…",
+      "update": "Update Password"
+    },
+    "delete": {
+      "title": "Delete Account",
+      "hint": "Erases your account seven days after you ask. Signing in before then cancels it.",
+      "button": "Delete Account"
+    }
+  },
+  "allowance": {
+    "support": "Support",
+    "used": "Used",
+    "percent": "{{percent, number}}%",
+    "turnsLeft": "Turns left",
+    "turnsAbout": "About {{turns, number}}",
+    "resets": "Resets",
+    "reading": "Reading your allowance…",
+    "failed": "Couldn’t load your Formamorph AI allowance.",
+    "locked": "Formamorph AI thanks Patreon Supporters with hosted AI that needs no key and no setup.",
+    "supportOnPatreon": "Support on Patreon",
+    "ageGate": "Confirm your age to use Formamorph AI.",
+    "paused": "Formamorph AI is paused. Try again later.",
+    "exhausted": "You’ve used this week’s Formamorph AI allowance.",
+    "exhaustedReset": "You’ve used this week’s Formamorph AI allowance. It comes back {{reset}}."
+  },
+  "register": {
+    "title": "Create Account",
+    "subtitle": "One account for the site and for the game.",
+    "policyLoadFailed": "Could not load the privacy policy",
+    "enterPassword": "Enter a password",
+    "passwordTooShort": "Use a password of at least 6 characters",
+    "passwordsDontMatch": "The passwords don't match",
+    "registrationFailed": "Registration failed",
+    "acceptanceNotSaved": "Your account was created, but your acceptance didn't save. Try again.",
+    "acceptanceFailed": "Failed to record your acceptance",
+    "policyFinish": "Accept the current policy to finish setting up your account.",
+    "policyCreate": "Read and accept the policy to create your account.",
+    "decline": "Decline",
+    "recordingAcceptance": "Recording Acceptance…",
+    "acceptAndCreate": "Accept and Create Account",
+    "finishTitle": "Finish Account Setup",
+    "readyToSave": "Your account is ready. Save the content-warning answer to continue.",
+    "privacyUnchecked": "Your account is signed in, but its privacy answer could not be checked.",
+    "tryAgain": "Try Again",
+    "submit": "Create Account",
+    "creating": "Creating Account…",
+    "haveAccount": "Already have an account? <signIn>Sign in</signIn>",
+    "username": "Username",
+    "email": "Email",
+    "emailHint": "Optional. Lets you reset your password once you confirm it by email.",
+    "passwordHint": "At least 6 characters.",
+    "confirmPassword": "Confirm Password"
+  },
+  "login": {
+    "title": "Sign In",
+    "subtitle": "Your Formamorph account works here and in the game.",
+    "enterBoth": "Enter your username or email, and your password",
+    "failed": "Login failed",
+    "submit": "Sign In",
+    "signingIn": "Signing In…",
+    "noAccount": "No account yet? <create>Create one</create>",
+    "forgot": "Forgot password?"
+  },
+  "rename": {
+    "title": "Choose a New Username",
+    "save": "Save Username",
+    "unchanged": "Your worlds and saves don't change. You'll sign in with the new name.",
+    "later": "Later",
+    "newUsername": "New Username"
+  },
+  "resetPassword": {
+    "title": "Reset Password",
+    "subtitle": "Enter the username or email on your account.",
+    "confirmation": "If that account has a verified email, a password reset link is on its way.",
+    "accountRequired": "Username or email is required",
+    "requestFailed": "Failed to request a password reset",
+    "newRequired": "A new password is required",
+    "resetFailed": "Failed to reset the password",
+    "requestNewLink": "Request a New Link",
+    "chooseNew": "Choose a New Password",
+    "done": "Your password has been reset.",
+    "signInWithNew": "<signIn>Sign In</signIn> with your new password.",
+    "submitNew": "Reset Password",
+    "resetting": "Resetting…",
+    "sendLink": "Send Reset Link"
+  },
+  "verifyEmail": {
+    "title": "Verify Email",
+    "signInToSend": "<signIn>Sign in</signIn> to send yourself a new one.",
+    "alreadyVerified": "Your email address is already verified. Nothing more to do.",
+    "sendNewLink": "Send a New Link",
+    "missingCode": "That link is missing its verification code.",
+    "checkingLink": "Checking your link…",
+    "verifiedTitle": "Email Verified",
+    "verifiedSubtitle": "Password reset is ready to use.",
+    "confirmedNamed": "<email/> is confirmed.",
+    "confirmed": "Your email address is confirmed.",
+    "yourAccount": "Your account",
+    "play": "Play",
+    "unreachableTitle": "Address Not Reachable",
+    "wentWrong": "Something Went Wrong",
+    "tryLinkAgain": "Open the link from your email again in a moment."
+  },
+  "ageGate": {
+    "updateApp": "Update Formamorph to review the current adult-content warning.",
+    "serverNotReady": "The account server is not ready for this content warning. Try again later.",
+    "checkFailed": "Failed to check your content-warning answer",
+    "unavailableTitle": "Content warning unavailable",
+    "unavailableSubtitle": "We need to check your account before showing this profile.",
+    "recordFailed": "Failed to record your answer",
+    "declineNote": "If you decline, you'll go back to the home page and be asked again next time."
+  },
+  "community": {
+    "unavailableTitle": "Creation unavailable",
+    "unavailableSubtitle": "This creation link cannot be opened.",
+    "linkUnavailable": "This creation link is unavailable.",
+    "noLongerAvailable": "This creation is no longer available.",
+    "openInApp": "Open in app"
+  },
+  "feedback": {
+    "title": "Feedback",
+    "intro": "Suggestions and questions from Formamorph players.",
+    "signInToRead": "Sign in to read suggestions and questions.",
+    "signIn": "Sign In"
+  },
+  "ownProfile": {
+    "title": "Your Profile",
+    "opening": "Opening your profile…"
+  },
+  "profile": {
+    "loadFailed": "Failed to load this profile",
+    "memberSince": "Member since {{date}}"
+  },
+  "supporters": {
+    "title": "Supporters"
   }
 }

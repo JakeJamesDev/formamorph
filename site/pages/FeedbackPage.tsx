@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { MyFeedbackSection } from '@/components/menu/MyFeedbackSection';
 import { FeedbackThreadView } from '@/components/menu/FeedbackThreadView';
 import type { FeedbackTab } from '@/components/menu/feedbackTabs';
@@ -62,6 +63,7 @@ interface FeedbackBoardPageProps {
 }
 
 function FeedbackBoardPage({ target, guest }: FeedbackBoardPageProps) {
+  const { t } = useTranslation('site');
   const [board, setBoard] = useState<FeedbackBoard>(target.status === 'board' ? target.board : DEFAULT_FEEDBACK_BOARD);
   const [missing, setMissing] = useState<string | null>(null);
   // The server refused a guest read: it predates guest reads.
@@ -140,15 +142,15 @@ function FeedbackBoardPage({ target, guest }: FeedbackBoardPageProps) {
     <UserProfileContext.Provider value={PROFILE_LINKS}>
       <SiteLayout surface>
         <div className="mx-auto w-full max-w-[900px] px-4 py-8 sm:px-6">
-          <h1 className="text-display font-semibold tracking-tight">Feedback</h1>
-          <p className="mt-2 text-body text-muted-foreground">Suggestions and questions from Formamorph players.</p>
+          <h1 className="text-display font-semibold tracking-tight">{t(($) => $.site.feedback.title)}</h1>
+          <p className="mt-2 text-body text-muted-foreground">{t(($) => $.site.feedback.intro)}</p>
 
           <div className="mt-4"><NoteLine note={note} /></div>
 
           {refused ? (
             <div className="mt-6 space-y-4 rounded-xl border border-border bg-card p-6">
-              <p className="text-body">Sign in to read suggestions and questions.</p>
-              <Button asChild><a href={signInTo(here())}>Sign In</a></Button>
+              <p className="text-body">{t(($) => $.site.feedback.signInToRead)}</p>
+              <Button asChild><a href={signInTo(here())}>{t(($) => $.site.feedback.signIn)}</a></Button>
             </div>
           ) : (
             <>

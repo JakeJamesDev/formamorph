@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { PATREON_PAGE_URL } from '@/components/PatreonSection';
 import { hostedUnconfirmedReason } from '@/lib/hostedAi/unconfirmedCopy';
 import { formatResetTime } from '@/lib/resetTime';
@@ -32,14 +33,15 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 function Figures({ reading, reset }: { reading: HostedAllowance; reset: string | null }) {
+  const { t } = useTranslation('site');
   const tierNameOf = useTierName();
 
   return (
     <dl className="space-y-1 text-body">
-      {reading.tier && <Row label="Support" value={tierNameOf(reading.tier)} />}
-      {reading.percentUsed !== null && <Row label="Used" value={`${reading.percentUsed}%`} />}
-      {reading.turnsLeft !== null && <Row label="Turns left" value={`About ${reading.turnsLeft}`} />}
-      {reset && <Row label="Resets" value={reset} />}
+      {reading.tier && <Row label={t(($) => $.site.allowance.support)} value={tierNameOf(reading.tier)} />}
+      {reading.percentUsed !== null && <Row label={t(($) => $.site.allowance.used)} value={t(($) => $.site.allowance.percent, { percent: reading.percentUsed })} />}
+      {reading.turnsLeft !== null && <Row label={t(($) => $.site.allowance.turnsLeft)} value={t(($) => $.site.allowance.turnsAbout, { turns: reading.turnsLeft })} />}
+      {reset && <Row label={t(($) => $.site.allowance.resets)} value={reset} />}
     </dl>
   );
 }
@@ -50,6 +52,7 @@ function Figures({ reading, reset }: { reading: HostedAllowance; reset: string |
  * It reads the server's hosted state once. It writes nothing and shows no dollar amounts.
  */
 export function AllowanceSection() {
+  const { t } = useTranslation('site');
   const mounted = useMountedRef();
   const [reading, setReading] = useState<Reading>(undefined);
 
@@ -60,9 +63,9 @@ export function AllowanceSection() {
     );
   }, [mounted]);
 
-  if (reading === undefined) return <p className="text-helper text-muted-foreground">Reading your allowance…</p>;
+  if (reading === undefined) return <p className="text-helper text-muted-foreground">{t(($) => $.site.allowance.reading)}</p>;
   if (reading === null) {
-    return <p className="text-helper text-muted-foreground">Couldn’t load your Formamorph AI allowance.</p>;
+    return <p className="text-helper text-muted-foreground">{t(($) => $.site.allowance.failed)}</p>;
   }
 
   const reset = formatResetTime(reading.resetAt);
@@ -72,18 +75,18 @@ export function AllowanceSection() {
       return (
         <div className="space-y-2">
           <p className="text-helper text-muted-foreground">
-            Formamorph AI thanks Patreon Supporters with hosted AI that needs no key and no setup.
+            {t(($) => $.site.allowance.locked)}
           </p>
-          <PatreonLink>Support on Patreon</PatreonLink>
+          <PatreonLink>{t(($) => $.site.allowance.supportOnPatreon)}</PatreonLink>
         </div>
       );
     case 'age-gate':
-      return <p className="text-helper text-muted-foreground">Confirm your age to use Formamorph AI.</p>;
+      return <p className="text-helper text-muted-foreground">{t(($) => $.site.allowance.ageGate)}</p>;
     case 'paused':
       // A day paused by the spend ceiling keeps the figures; a pause for want of a model has none.
       return (
         <div className="space-y-2">
-          <p className="text-helper text-muted-foreground">Formamorph AI is paused. Try again later.</p>
+          <p className="text-helper text-muted-foreground">{t(($) => $.site.allowance.paused)}</p>
           {reading.percentUsed !== null && <Figures reading={reading} reset={reset} />}
         </div>
       );
@@ -98,9 +101,11 @@ export function AllowanceSection() {
       return (
         <div className="space-y-2">
           <p className="text-helper text-muted-foreground">
-            You’ve used this week’s Formamorph AI allowance{reset ? `. It comes back ${reset}.` : '.'}
+            {reset
+              ? t(($) => $.site.allowance.exhaustedReset, { reset })
+              : t(($) => $.site.allowance.exhausted)}
           </p>
-          <PatreonLink>Support on Patreon</PatreonLink>
+          <PatreonLink>{t(($) => $.site.allowance.supportOnPatreon)}</PatreonLink>
         </div>
       );
     default:

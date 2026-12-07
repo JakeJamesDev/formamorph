@@ -194,3 +194,6 @@ One line per fault: `<ticket> · <key> · <sentence> · <fault>`
 - 21 · `game:useWorldExport.linkedImages_one` · `1 image as links … them` · plural words for one image.
 - 21 · `game:utilityComponents.uploadedAlt` · `Uploaded` · alt text that says nothing.
 - 21 · `editor:worldSearch.customPrompt.*` · `Custom Prompt (Narration)` · does not match the field caption.
+- 26 · `game:conditionClause.comparison.*` · `above`, `at least` · note for translators: the comparison phrase cannot agree with its shape (ticket 26 ruling).
+- 26 · `game:conditionClause.pick.*` · `it is pick a time` · an empty set reads inside the sentence.
+- 26 · `game:usedBy.nameOnly` and its siblings · `makes Gold Name Only` · a capitalized mode name in mid-sentence.

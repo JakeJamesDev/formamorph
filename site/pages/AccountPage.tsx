@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { AlertTriangle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Hint } from '@/components/ui/typography';
@@ -38,6 +39,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /** The reader's own face, changed through the same control the game's profile dialog uses. */
 function AvatarSection({ username, suspended }: { username: string | null; suspended: boolean }) {
+  const { t } = useTranslation('site');
   // Cast because `AuthUser` types everything past `username` as `unknown`; the server sends a string.
   const [avatarUrl, setAvatarUrl] = useState<string | null>(
     (AuthService.getCurrentUser()?.avatarUrl as string | null | undefined) ?? null,
@@ -45,7 +47,7 @@ function AvatarSection({ username, suspended }: { username: string | null; suspe
   const [note, setNote] = useState<Note>(null);
 
   return (
-    <Section title="Profile Image">
+    <Section title={t(($) => $.site.account.profileImage)}>
       {/* The service writes the new URL into the shared user record, so the landing page's header and
           an open `/play/` both pick it up without being told. */}
       <ProfileAvatarEditor
@@ -79,6 +81,7 @@ const readEmail = (): { address: string | null; verified: boolean; marker: Email
  * one that never arrived.
  */
 function EmailSection({ suspended }: { suspended: boolean }) {
+  const { t } = useTranslation('site');
   const mounted = useMountedRef();
   const [account, setAccount] = useState(readEmail);
   const [typed, setTyped] = useState(() => readEmail().address ?? '');
@@ -116,11 +119,11 @@ function EmailSection({ suspended }: { suspended: boolean }) {
 
     const address = typed.trim();
     if (!address) {
-      setNote({ kind: 'error', text: 'Enter an email address' });
+      setNote({ kind: 'error', text: t(($) => $.site.account.email.enterEmail) });
       return;
     }
     if (!AuthService.isValidEmail(address)) {
-      setNote({ kind: 'error', text: 'Enter a valid email address' });
+      setNote({ kind: 'error', text: t(($) => $.site.common.enterValidEmail) });
       return;
     }
 
@@ -138,16 +141,16 @@ function EmailSection({ suspended }: { suspended: boolean }) {
       // The notice says it all for a marked address.
       if (undeliverable) return;
       if (emailVerified) {
-        setNote({ kind: 'success', text: 'That address is already saved and verified.' });
+        setNote({ kind: 'success', text: t(($) => $.site.account.email.alreadySavedVerified) });
       } else if (mailSent) {
-        setNote({ kind: 'success', text: `Verification email sent to ${address}. Open the link in it to finish.` });
+        setNote({ kind: 'success', text: t(($) => $.site.account.email.sentTo, { address }) });
       } else {
         // Saved either way, so the sentence says so before it says what failed.
-        setNote({ kind: 'error', text: "Address saved, but the verification email couldn't be sent. Select “Resend Verification Email” in a moment." });
+        setNote({ kind: 'error', text: t(($) => $.site.account.email.savedNotSent) });
       }
     } catch (failure) {
       if (!mounted.current) return;
-      setNote({ kind: 'error', text: (failure as Error).message || 'Failed to save the email address' });
+      setNote({ kind: 'error', text: (failure as Error).message || t(($) => $.site.account.email.saveFailed) });
     } finally {
       if (mounted.current) setBusy(null);
     }
@@ -165,32 +168,38 @@ function EmailSection({ suspended }: { suspended: boolean }) {
 
       if (undeliverable) return;
       if (emailVerified) {
-        setNote({ kind: 'success', text: 'Your email address is already verified.' });
+        setNote({ kind: 'success', text: t(($) => $.site.account.email.alreadyVerified) });
       } else if (mailSent) {
-        setNote({ kind: 'success', text: 'Verification email sent. Open the link in it to finish.' });
+        setNote({ kind: 'success', text: t(($) => $.site.verification.sent) });
       } else {
-        setNote({ kind: 'error', text: "The verification email couldn't be sent. Try again in a moment." });
+        setNote({ kind: 'error', text: t(($) => $.site.verification.notSent) });
       }
     } catch (failure) {
       if (!mounted.current) return;
-      setNote({ kind: 'error', text: (failure as Error).message || 'Failed to send the verification email' });
+      setNote({ kind: 'error', text: (failure as Error).message || t(($) => $.site.verification.sendFailed) });
     } finally {
       if (mounted.current) setBusy(null);
     }
   };
 
   return (
-    <Section title="Email">
+    <Section title={t(($) => $.site.account.email.title)}>
       {/* Not a live region: what changes here is announced by the note under the control, and a second
           region saying the same thing twice is worse than none. */}
       <p className="text-helper text-muted-foreground">
         {account.address ? (
           <>
-            On file: <span className="text-foreground">{account.address}</span>.{' '}
-            {account.marker ? 'Not verified.' : account.verified ? 'Verified.' : 'Not verified yet.'}
+            <Trans
+              t={t}
+              i18nKey={($) => $.site.account.email.onFile}
+              components={{ value: <span className="text-foreground">{account.address}</span> }}
+            />{' '}
+            {account.marker
+              ? t(($) => $.site.account.email.notVerified)
+              : account.verified ? t(($) => $.site.account.email.verified) : t(($) => $.site.account.email.notVerifiedYet)}
           </>
         ) : (
-          'No email address on file. Add one so you can reset your password.'
+          t(($) => $.site.account.email.none)
         )}
       </p>
 
@@ -202,24 +211,24 @@ function EmailSection({ suspended }: { suspended: boolean }) {
       )}
 
       {suspended && (
-        <Hint>You can&rsquo;t change your email address while your account is suspended.</Hint>
+        <Hint>{t(($) => $.site.account.email.suspended)}</Hint>
       )}
 
       <form onSubmit={(event) => { void save(event); }} noValidate className="space-y-4">
         <Field
           id="email"
-          label="Email Address"
+          label={t(($) => $.site.account.email.label)}
           type="email"
           autoComplete="email"
           disabled={suspended}
-          hint="You'll get a link to confirm the new address"
+          hint={t(($) => $.site.account.email.hint)}
           value={typed}
           onChange={setTyped}
         />
         <NoteLine note={note} />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={busy !== null || suspended}>
-            {busy === 'save' ? 'Saving…' : 'Save Email'}
+            {busy === 'save' ? t(($) => $.site.common.saving) : t(($) => $.site.account.email.save)}
           </Button>
           {/* Only where it can do something: there is an address, it is still unproven, and it gets mail. */}
           {account.address && !account.verified && !account.marker && (
@@ -229,7 +238,7 @@ function EmailSection({ suspended }: { suspended: boolean }) {
               disabled={busy !== null || suspended}
               onClick={() => { void resend(); }}
             >
-              {busy === 'resend' ? 'Sending…' : 'Resend Verification Email'}
+              {busy === 'resend' ? t(($) => $.site.common.sending) : t(($) => $.site.account.email.resend)}
             </Button>
           )}
         </div>
@@ -239,6 +248,7 @@ function EmailSection({ suspended }: { suspended: boolean }) {
 }
 
 function PasswordSection({ suspended }: { suspended: boolean }) {
+  const { t } = useTranslation('site');
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [note, setNote] = useState<Note>(null);
@@ -249,7 +259,7 @@ function PasswordSection({ suspended }: { suspended: boolean }) {
     setNote(null);
 
     if (!current || !next) {
-      setNote({ kind: 'error', text: 'Enter your current password and a new password' });
+      setNote({ kind: 'error', text: t(($) => $.site.account.password.enterBoth) });
       return;
     }
 
@@ -259,26 +269,26 @@ function PasswordSection({ suspended }: { suspended: boolean }) {
       // Emptied on success only: a refusal leaves what they typed so they can fix one box of it.
       setCurrent('');
       setNext('');
-      setNote({ kind: 'success', text: 'Password changed' });
+      setNote({ kind: 'success', text: t(($) => $.site.account.password.changed) });
     } catch (failure) {
-      setNote({ kind: 'error', text: (failure as Error).message || 'Failed to change password' });
+      setNote({ kind: 'error', text: (failure as Error).message || t(($) => $.site.account.password.changeFailed) });
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Section title="Change Password">
+    <Section title={t(($) => $.site.account.password.title)}>
       {/* Said before the boxes rather than after a submit: the server refuses this write, and finding
           that out by filling the form in and being turned away is the worse way to learn it. */}
       {suspended && (
-        <Hint>You can&rsquo;t change your password while your account is suspended.</Hint>
+        <Hint>{t(($) => $.site.account.password.suspended)}</Hint>
       )}
 
       <form onSubmit={(event) => { void submit(event); }} noValidate className="space-y-4">
         <Field
           id="currentPassword"
-          label="Current Password"
+          label={t(($) => $.site.account.password.current)}
           type="password"
           autoComplete="current-password"
           disabled={suspended}
@@ -287,7 +297,7 @@ function PasswordSection({ suspended }: { suspended: boolean }) {
         />
         <Field
           id="newPassword"
-          label="New Password"
+          label={t(($) => $.site.common.newPassword)}
           type="password"
           autoComplete="new-password"
           disabled={suspended}
@@ -296,7 +306,7 @@ function PasswordSection({ suspended }: { suspended: boolean }) {
         />
         <NoteLine note={note} />
         <Button type="submit" disabled={busy || suspended}>
-          {busy ? 'Updating…' : 'Update Password'}
+          {busy ? t(($) => $.site.account.password.updating) : t(($) => $.site.account.password.update)}
         </Button>
       </form>
     </Section>
@@ -315,6 +325,7 @@ function DeleteSection({ suspended, open, onOpenChange }: {
   /** Held above, because a deletion in flight is what stops the page leaving on its own session ending. */
   onOpenChange: (open: boolean) => void;
 }) {
+  const { t } = useTranslation('site');
   const close = () => {
     onOpenChange(false);
     // The request ends the session as it goes out, so by the time the reader closes the confirmation
@@ -323,11 +334,11 @@ function DeleteSection({ suspended, open, onOpenChange }: {
   };
 
   return (
-    <Section title="Delete Account">
-      <Hint>Erases your account seven days after you ask. Signing in before then cancels it.</Hint>
+    <Section title={t(($) => $.site.account.delete.title)}>
+      <Hint>{t(($) => $.site.account.delete.hint)}</Hint>
       {/* Offered to a suspended account too: the flow's first step is where it learns the team does
           this one, rather than a control that is missing without explanation. */}
-      <Button variant="destructive" onClick={() => onOpenChange(true)}>Delete Account</Button>
+      <Button variant="destructive" onClick={() => onOpenChange(true)}>{t(($) => $.site.account.delete.button)}</Button>
       <DeleteAccountDialog open={open} onClose={close} suspended={suspended} />
     </Section>
   );
@@ -341,6 +352,7 @@ function DeleteSection({ suspended, open, onOpenChange }: {
  * same origin, so a change made on either side is the other side's next read.
  */
 export function AccountPage() {
+  const { t } = useTranslation('site');
   // Read once, on arrival, and not again. A session that ends while the page is open is a sign-out or
   // a deletion, and neither belongs at the sign-in page — signing in is what calls a deletion off.
   const [arrivedSignedIn] = useState(() => AuthService.isAuthenticated());
@@ -371,20 +383,20 @@ export function AccountPage() {
 
   if (!arrivedSignedIn) {
     return (
-      <SiteLayout title="Your Account">
-        <p className="text-body text-muted-foreground">Taking you to sign in…</p>
+      <SiteLayout title={t(($) => $.site.account.title)}>
+        <p className="text-body text-muted-foreground">{t(($) => $.site.common.takingToSignIn)}</p>
       </SiteLayout>
     );
   }
 
   return (
-    <SiteLayout title="Your Account" subtitle="The same account you play with.">
+    <SiteLayout title={t(($) => $.site.account.title)} subtitle={t(($) => $.site.account.subtitle)}>
       {suspended && (
         <div className="mb-6 flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-3">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" aria-hidden />
           <div className="text-label">
-            <p className="font-bold text-destructive">Account Suspended</p>
-            <p className="text-muted-foreground">Check your messages in the game for details.</p>
+            <p className="font-bold text-destructive">{t(($) => $.site.account.suspendedTitle)}</p>
+            <p className="text-muted-foreground">{t(($) => $.site.account.suspendedBody)}</p>
           </div>
         </div>
       )}

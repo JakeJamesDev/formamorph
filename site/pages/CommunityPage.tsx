@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import CommunityBrowserHost from '@/views/CommunityBrowserHost';
 import { UserProfileContext } from '@/contexts/userProfileStore';
 import { WEBSITE_COMMUNITY_CAPABILITIES } from '@/lib/communityBrowserCapabilities';
@@ -20,6 +21,7 @@ import { navigateSite, useSiteLocation } from '../router';
 
 /** The public, read-only community catalog. The warning gate stays outside the host so it cannot fetch early. */
 export function CommunityPage() {
+  const { t } = useTranslation('site');
   const { pathname } = useSiteLocation();
   const [target, setTarget] = useState<CommunityListingTarget>(() => communityListingTarget(pathname));
   const [unavailable, setUnavailable] = useState(false);
@@ -54,8 +56,8 @@ export function CommunityPage() {
   if (target.status === 'invalid') {
     return (
       <SiteAgeGate>
-        <SiteLayout title="Creation unavailable" subtitle="This creation link cannot be opened.">
-          <p role="alert" className="text-label text-destructive">This creation link is unavailable.</p>
+        <SiteLayout title={t(($) => $.site.community.unavailableTitle)} subtitle={t(($) => $.site.community.unavailableSubtitle)}>
+          <p role="alert" className="text-label text-destructive">{t(($) => $.site.community.linkUnavailable)}</p>
         </SiteLayout>
       </SiteAgeGate>
     );
@@ -69,7 +71,7 @@ export function CommunityPage() {
         <SiteLayout surface>
           {unavailable && (
             <p role="alert" className="px-6 py-3 text-label text-destructive">
-              This creation is no longer available.
+              {t(($) => $.site.community.noLongerAvailable)}
             </p>
           )}
           <CommunityBrowserHost

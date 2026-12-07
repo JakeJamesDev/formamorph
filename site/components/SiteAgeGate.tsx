@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AgeGateDialog } from '@/components/community/AgeGateDialog';
 import { Button } from '@/components/ui/button';
 import { AGE_GATE_VERSION, acceptAgeGate, isAgeAttested } from '@/lib/ageGate';
@@ -46,6 +47,7 @@ export function SiteAgeGate({ children, forAuthentication = false }: {
   /** The children sign the visitor in, so a session change after the answer is theirs to finish. */
   forAuthentication?: boolean;
 }) {
+  const { t, i18n } = useTranslation('site');
   const [sessionToken, setSessionToken] = useState(AuthService.token);
   const [state, setState] = useState<GateState>(initialState);
   const childrenOwnSession = useRef(false);
@@ -87,8 +89,8 @@ export function SiteAgeGate({ children, forAuthentication = false }: {
         if (!current || AuthService.token !== sessionToken) return;
         if (answer.requiredVersion !== AGE_GATE_VERSION) {
           setReadError(answer.requiredVersion > AGE_GATE_VERSION
-            ? 'Update Formamorph to review the current adult-content warning.'
-            : 'The account server is not ready for this content warning. Try again later.');
+            ? i18n.t(($) => $.site.ageGate.updateApp)
+            : i18n.t(($) => $.site.ageGate.serverNotReady));
           setState('failed');
           return;
         }
@@ -101,13 +103,13 @@ export function SiteAgeGate({ children, forAuthentication = false }: {
       })
       .catch((error: unknown) => {
         if (current && AuthService.token === sessionToken) {
-          setReadError((error as Error).message || 'Failed to check your content-warning answer');
+          setReadError((error as Error).message || i18n.t(($) => $.site.ageGate.checkFailed));
           setState('failed');
         }
       });
 
     return () => { current = false; };
-  }, [readAttempt, sessionToken]);
+  }, [readAttempt, sessionToken, i18n]);
 
   // An unresolved or failed lookup is not an answer, so it drops nothing.
   const unanswered = state === 'prompt';
@@ -125,10 +127,10 @@ export function SiteAgeGate({ children, forAuthentication = false }: {
   if (state === 'checking') return null;
   if (state === 'failed') {
     return (
-      <SiteLayout title="Content warning unavailable" subtitle="We need to check your account before showing this profile.">
+      <SiteLayout title={t(($) => $.site.ageGate.unavailableTitle)} subtitle={t(($) => $.site.ageGate.unavailableSubtitle)}>
         <div className="space-y-4">
           <p role="alert" className="text-label text-destructive">{readError}</p>
-          <Button onClick={() => setReadAttempt((attempt) => attempt + 1)}>Retry</Button>
+          <Button onClick={() => setReadAttempt((attempt) => attempt + 1)}>{t(($) => $.site.common.retry)}</Button>
         </div>
       </SiteLayout>
     );
@@ -151,7 +153,7 @@ export function SiteAgeGate({ children, forAuthentication = false }: {
       acceptAgeGate();
       setState('accepted');
     } catch (error) {
-      if (AuthService.token === token) setWriteError((error as Error).message || 'Failed to record your answer');
+      if (AuthService.token === token) setWriteError((error as Error).message || t(($) => $.site.ageGate.recordFailed));
     } finally {
       if (AuthService.token === token) setSaving(false);
     }
@@ -165,10 +167,10 @@ export function SiteAgeGate({ children, forAuthentication = false }: {
       // landing page rather than returning the reader to a link they have already said no to. The purge
       // finishes first: leaving would cancel a chunk still loading.
       onDecline={() => { void purgeCommunityCaches().finally(() => leaveTo('/')); }}
-      declineNote="If you decline, you'll go back to the home page and be asked again next time."
+      declineNote={t(($) => $.site.ageGate.declineNote)}
       busy={saving}
       error={writeError}
-      acceptLabel={writeError ? 'Retry' : 'Accept'}
+      acceptLabel={writeError ? t(($) => $.site.common.retry) : t(($) => $.site.common.accept)}
     />
   );
 }

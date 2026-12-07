@@ -70,7 +70,7 @@ export const LITERAL_GUARD_AREAS = [
   { ticket: '20', on: true, files: ['src/lib/[a-lA-L]*.{ts,tsx}'], ignores: SHARED_LIB_A_TO_L },
   { ticket: '21', on: true, files: ['src/lib/[m-zM-Z]*'], ignores: SHARED_LIB_M_TO_Z },
   { ticket: '22', on: true, files: ['src/services/**', 'src/contexts/**', 'src/hooks/**', 'src/App.tsx', 'src/main.tsx', 'src/fonts.ts'] },
-  { ticket: '23', on: false, files: ['site/**'], ignores: CORRECTIONS_SITE },
+  { ticket: '23', on: true, files: ['site/**'], ignores: CORRECTIONS_SITE },
   // The root config ignores electron/; ticket 24 lifts that ignore when it turns this line on.
   { ticket: '24', on: false, files: ['electron/**'] },
   // Not a Catalog Move ticket: the Translation Corrections effort's screens, on from the start.
@@ -211,6 +211,7 @@ const TEST_SUPPORT = [
   'src/lib/turnPipeline/{turnTestInputs,parityTestInputs,turnLandingFakePort,scriptLandingFakePort}.ts',
   'src/lib/surface/surfaceReportChecks.ts',
   'src/lib/componentTypeDecisions.ts',
+  'site/test/**',
   // The username rule's shared fixture, copied from the server's tests.
   'src/lib/usernameRuleCases.json',
 ]
@@ -275,7 +276,7 @@ const NOT_WORDS = [
   /^[a-z][\w-]*-\[[^\s\]]+\]$/, // one utility with an arbitrary value
   /^\[[a-z-]+:[^\s]+\]$/, // one arbitrary property
   /^(var|calc|min|max|clamp)\($/, // the start of a CSS function
-  /^(Formamorph( AI)?|Formaquestion|Patreon|CUDA|Vulkan|HTTP)$/, // a brand or product name alone; a sentence that holds one still moves
+  /^(Formamorph( AI)?|Formaquestion|Patreon|GitHub|CUDA|Vulkan|HTTP)$/, // a brand or product name alone; a sentence that holds one still moves
   /^(\\([nrt0]|u[\da-fA-F]{4}|u\{[\da-fA-F]+\})|[^\p{L}\\])*$/u, // escapes and marks only: a template's raw `\n` or `\u0000`
   /^FORMAMORPH_[a-zA-Z0-9]+$/, // a storage key
   /^X-Formamorph-[A-Za-z-]+$/, // a request or response header of our own

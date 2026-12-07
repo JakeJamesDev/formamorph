@@ -147,6 +147,13 @@ Rulings that stay from Translation Setup: the bundled guide and help topics, the
   - A number in a sentence shows every decimal of its value. The number format rule rounds only where the caller passes fraction options. Before this ruling a plain number rounded to 3 decimals.
   - The prompt request test gives each arm a first meeting with the endpoint and sends the turn after the endpoint check stored its answer. It records the bodies sent to the chat endpoint. Before, the check (1.2 s after mount) could land in one arm only.
   - Ticket 25 also owns: a UI Language change shows at once on the three memoized screens; a lazy namespace that fails to load retries and shows an error state, never raw keys.
+- **Rulings from ticket 24.**
+  - The engine host process has its own shell text instance. Main sends it the language and the format locale at fork and at each UI Language change. No page-facing shape changes. A sentence that code compares stays fixed English or the compare moves to a code.
+  - The pure format locale rule moves to a shared no-import module that the shell and the page both read; the page module keeps its API.
+  - A thrown shell message that the page shows verbatim moves, in the shell's language at the throw. Sentinels, invariants, developer meters and protocol text stay. The launcher handoff notice moves.
+- **Work that ticket 26 left for its owners.**
+  - Ticket 25: a check that every language's clause keys hold the same named tags as English, because a dropped or misspelled tag loses that part with no error. The language switch test of ticket 25 also covers the four readers that ticket 26 keyed on the language (the play panels, the trait tree, the setup trait list, the in-play world).
+  - The code cards show the fixed English clause inside catalog frames. That text is the help AI's copy (ticket 21 ruling).
 - **Rulings from ticket 26.**
   - A gate verdict that is compared across turns keeps fixed English. A screen that shows a lock line builds the clause in UI mode at render, from the rule or its parts, not from the verdict's text. No stored shape changes for this.
   - A comparison word is one token phrase key, read by the clause's comparison tag and by the picker list. Verbs, possessives and fixed subjects are inside each shape key.

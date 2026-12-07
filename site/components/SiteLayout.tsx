@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { clearDeletionCancellation, hasDeletionCancellation } from '@/lib/deletionCancellation';
 import { clearRename, readRename } from '../renameNotice';
@@ -36,6 +37,7 @@ function Notice({ title, children }: { title: string; children?: ReactNode }) {
 
 /** Shared website frame with a content column and footer. */
 export function SiteLayout({ title, subtitle, width = 'form', surface = false, children }: SiteLayoutProps) {
+  const { t } = useTranslation('site');
   const deletionCanceled = useOneTimeNotice(hasDeletionCancellation, clearDeletionCancellation);
   const renamedTo = useOneTimeNotice(readRename, clearRename);
 
@@ -49,11 +51,11 @@ export function SiteLayout({ title, subtitle, width = 'form', surface = false, c
       )}>
         <div className={cn('w-full', surface ? 'flex min-h-0 flex-1 flex-col' : WIDTHS[width])}>
           {deletionCanceled && (
-            <Notice title="Account deletion canceled">
-              Signing in called it off. Your account and everything in it are still here.
+            <Notice title={t(($) => $.site.layout.deletionCanceledTitle)}>
+              {t(($) => $.site.layout.deletionCanceledBody)}
             </Notice>
           )}
-          {renamedTo && <Notice title={`Username changed to ${renamedTo}`} />}
+          {renamedTo && <Notice title={t(($) => $.site.layout.renamed, { username: renamedTo })} />}
           {surface ? children : <>
             {title && <h1 className="text-display font-semibold tracking-tight">{title}</h1>}
             {subtitle && <p className="mt-2 text-body text-muted-foreground">{subtitle}</p>}
@@ -65,13 +67,14 @@ export function SiteLayout({ title, subtitle, width = 'form', surface = false, c
       </main>
 
       <footer className="border-t border-border px-6 py-8 text-center text-helper text-muted-foreground">
-        <a href="/play/" className="hover:text-foreground">Play</a>
+        <a href="/play/" className="hover:text-foreground">{t(($) => $.site.layout.play)}</a>
         {' · '}
-        <a href="/privacy" className="hover:text-foreground">Privacy</a>
+        <a href="/privacy" className="hover:text-foreground">{t(($) => $.site.layout.privacy)}</a>
         {' · '}
         <a href="https://github.com/JakeJamesDev/formamorph" className="hover:text-foreground">GitHub</a>
         {' · '}
-        <a href={`${import.meta.env.BASE_URL}THIRD-PARTY-NOTICES.md`} className="hover:text-foreground">Licenses</a>
+        <a href={`${import.meta.env.BASE_URL}THIRD-PARTY-NOTICES.md`} className="hover:text-foreground">{t(($) => $.site.layout.licenses)}</a>
+        {/* eslint-disable-next-line i18next/no-literal-string -- a copyright notice with a proper name; the landing footer keeps it English too */}
         {' · © 2026 Jake James'}
       </footer>
     </div>

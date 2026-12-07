@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LogOut, Monitor, Moon, Settings, Sun, User } from 'lucide-react';
 import { UserAvatar } from '@/components/UserAvatar';
@@ -19,6 +19,18 @@ const readSession = (): SiteSession => ({
   authenticated: AuthService.isAuthenticated(),
   user: AuthService.getCurrentUser(),
 });
+
+type Theme = ReturnType<typeof useTheme>['theme'];
+
+/** One button of the theme toggle, pressed while its theme is the current one. */
+function ThemeButton({ choice, current, onPick, children }: {
+  choice: Theme;
+  current: Theme;
+  onPick: (theme: Theme) => void;
+  children: ReactNode;
+}) {
+  return <button type="button" aria-pressed={current === choice} onClick={() => onPick(choice)}>{children}</button>;
+}
 
 /** The account links shared by every website page. */
 export function SiteAccountControls({ signInPath = '/login' }: { signInPath?: string }) {
@@ -69,9 +81,9 @@ export function SiteAccountControls({ signInPath = '/login' }: { signInPath?: st
           <div className="fm-theme-row">
             <span>{t(($) => $.site.header.appearance)}</span>
             <div className="fm-theme-toggle" role="group" aria-label={t(($) => $.site.header.colorTheme)}>
-              <button type="button" aria-pressed={theme === 'light'} onClick={() => setTheme('light')}><Sun aria-hidden="true" />{t(($) => $.site.header.light)}</button>
-              <button type="button" aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}><Moon aria-hidden="true" />{t(($) => $.site.header.dark)}</button>
-              <button type="button" aria-pressed={theme === 'system'} onClick={() => setTheme('system')}><Monitor aria-hidden="true" />{t(($) => $.site.header.system)}</button>
+              <ThemeButton choice="light" current={theme} onPick={setTheme}><Sun aria-hidden="true" />{t(($) => $.site.header.light)}</ThemeButton>
+              <ThemeButton choice="dark" current={theme} onPick={setTheme}><Moon aria-hidden="true" />{t(($) => $.site.header.dark)}</ThemeButton>
+              <ThemeButton choice="system" current={theme} onPick={setTheme}><Monitor aria-hidden="true" />{t(($) => $.site.header.system)}</ThemeButton>
             </div>
           </div>
           <hr />

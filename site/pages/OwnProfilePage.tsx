@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import AuthService from '@/services/AuthService';
 import { usernameProfilePath } from '@/lib/usernameRule';
 import { leaveTo } from '../leaveSite';
@@ -16,6 +17,7 @@ const SIGN_IN = signInTo('/profile');
  * link could not have known.
  */
 export function OwnProfilePage() {
+  const { t } = useTranslation('site');
   const username = AuthService.getCurrentUser()?.username;
 
   useEffect(() => {
@@ -24,9 +26,9 @@ export function OwnProfilePage() {
 
   // On screen only for the moment the browser takes to leave, so it says where, not nothing.
   return (
-    <SiteLayout title="Your Profile">
+    <SiteLayout title={t(($) => $.site.ownProfile.title)}>
       <p className="text-body text-muted-foreground">
-        {username ? 'Opening your profile…' : 'Taking you to sign in…'}
+        {username ? t(($) => $.site.ownProfile.opening) : t(($) => $.site.common.takingToSignIn)}
       </p>
     </SiteLayout>
   );
