@@ -1,3 +1,4 @@
+import { MOBILE_BREAKPOINT } from '@/lib/useIsMobile';
 import { sceneScale } from './sceneScale';
 import type { View } from './snowDepth';
 
@@ -26,6 +27,8 @@ const BULB_RADIUS = 3.5;
 const BOARD = { width: 28.5, height: 9 };
 /** The board's bottom edge, in full-size pixels above the window's bottom edge. */
 const LIFT = 130;
+/** On mobile, the board's center in CSS pixels above the bottom edge: the middle of the footer above its copyright line. */
+const MOBILE_CENTER = 49.5;
 /** Each post's center, as a share of the board's width from its left edge. */
 const POST_AT = [0.12, 0.88];
 const POST_WIDTH = 4;
@@ -56,7 +59,7 @@ export function signLayout(text: string, view: View): SignLayout {
   const width = BOARD.width * pitch;
   const height = BOARD.height * pitch;
   const x = view.width / 2 - width / 2;
-  const y = view.height - LIFT * scale - height;
+  const y = view.width < MOBILE_BREAKPOINT ? view.height - MOBILE_CENTER - height / 2 : view.height - LIFT * scale - height;
   const textWidth = (text.length * COLUMNS + (text.length - 1) * GAP - 1) * pitch;
   const textLeft = view.width / 2 - textWidth / 2;
   const textTop = y + (height - (ROWS - 1) * pitch) / 2;

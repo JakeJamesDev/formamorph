@@ -1862,8 +1862,9 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
         </div>
 
         {/* Center: copyright + origin and the Credits line (original is MIT — see THIRD-PARTY-NOTICES / legal/). The
-            credit lines collapse into the ⋯ menu on mobile; the © stays (it replays the intro). */}
-        <div className="min-w-0 text-center text-meta text-muted-foreground/60 whitespace-nowrap leading-tight">
+            credit lines collapse into the ⋯ menu on mobile; the © stays (it replays the intro), at the bottom
+            edge so the seasonal sign has the footer's middle. */}
+        <div className={cn('min-w-0 text-center text-meta text-muted-foreground/60 whitespace-nowrap leading-tight', isMobile && 'self-end')}>
           <Tip tip={t(($) => $.game.mainMenu.replayIntro)}>
             <button
               type="button"

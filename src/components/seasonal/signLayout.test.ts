@@ -47,6 +47,13 @@ describe('signLayout', () => {
     for (const post of posts) expect(post.y + post.height).toBe(VIEW.height);
   });
 
+  it('centers the board in the mobile footer above its copyright line', () => {
+    const phone = { width: 375, height: 812 };
+    const { board } = signLayout('2027', phone);
+    expect(board.y + board.height / 2).toBeCloseTo(phone.height - 49.5);
+    expect(board.x + board.width / 2).toBeCloseTo(phone.width / 2);
+  });
+
   it('follows the shared scene scale', () => {
     const full = signLayout('2027', { width: 1100, height: 900 }).board.width;
     expect(signLayout('2027', { width: 550, height: 900 }).board.width).toBeCloseTo(full / 2);
