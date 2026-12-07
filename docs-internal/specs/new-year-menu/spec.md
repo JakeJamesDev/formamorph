@@ -176,7 +176,7 @@ A good test here checks what a player or a caller can observe: which season a da
 
 ## Further Notes
 
-- **Prototype:** branch `prototype/new-year-menu`, commit `89c903f61`, local only. Worktree `.claude/worktrees/prototype-new-year-menu`, launch entry `proto-new-year-menu` on port 5262. Open `http://localhost:5262/?variant=C#dev?view=mainMenu&date=2026-12-31`, then set **Ball: over menu** in the bar.
+- **Prototype:** removed on 2026-12-07 after the close, on the user's word. It was branch `prototype/new-year-menu`, commit `89c903f61`, local only, never pushed.
 - **Question it settled:** what the New Year sign, the countdown and the midnight show look like. Round 1 compared three signs (bulbs at the center, neon in the left corner, a marquee board in the right corner); the bulb sign won. Round 2 compared three ball drops on that sign (a short mast, a tall mast beside it, a line from the top); the line from the top won, in front of the menu.
 - **Found in the prototype:** behind the menu, the world tiles hide almost every firework burst and most of a tall ball drop. That is why the show and the ball are in the front layer.
 - **Checked in the prototype:** dark graphite at 1440×900: each sign, the countdown text, the change at midnight, still frames of the show, the crystals, and that the tens numeral keeps its bulbs.
