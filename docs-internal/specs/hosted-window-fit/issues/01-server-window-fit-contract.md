@@ -1,6 +1,7 @@
 # 01: Server Window Fit Contract
 
-Status: ready-for-agent
+Status: ready-for-human
+Base: d558c3c
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -19,12 +20,22 @@ The server gives the client everything it needs to count a prompt the way the se
 
 ## Acceptance criteria
 
-- [ ] The hosted state, ready and null, carries the ratio and the larger-tier flag; the largest tier reports no larger tier.
-- [ ] A window refusal's body carries the estimate and the ratio, and the window as before.
-- [ ] Two window refusals of one prompt type, one user, one day merge into one total of 2; a refusal with no prompt type stores the empty string and merges too.
-- [ ] The schema step runs on a database that already has the refusal table, and the boot-schema drift test passes.
-- [ ] A `narratedMove` refusal records `narratedMove`.
-- [ ] The daily Summary lists window refusals by prompt type.
-- [ ] The fixture test passes through the real upstream body builder, and fails when the fixture changes without the pin.
-- [ ] Each guard bites: drop the prompt type from the key, and the merge test goes red; store NULL for none, and the none-merge test goes red.
-- [ ] The server docs that list the hosted state fields and the refusal body are current.
+- [x] The hosted state, ready and null, carries the ratio and the larger-tier flag; the largest tier reports no larger tier. `hostedAiState.test.js` › the window fit fields.
+- [x] A window refusal's body carries the estimate and the ratio, and the window as before. `hostedAiMetering.test.js` › the window; `hostedAiRefusals.test.js` › window refusals by prompt type.
+- [x] Two window refusals of one prompt type, one user, one day merge into one total of 2; a refusal with no prompt type stores the empty string and merges too. `hostedAiRefusals.test.js` merge and none-merge tests.
+- [x] The schema step runs on a database that already has the refusal table, and the boot-schema drift test passes. `hostedAiRefusals.test.js` › the hostedRefusalPromptType schema step; `bootSchema.test.js` green.
+- [x] A `narratedMove` refusal records `narratedMove`. `hostedAiRefusals.test.js`.
+- [x] The daily Summary lists window refusals by prompt type. `summaryDaily.test.js` › lists the day's window refusals by prompt type.
+- [x] The fixture test passes through the real upstream body builder, and fails when the fixture changes without the pin. `hostedWindowFit.test.js` posts each body to the proxy and reads the 413 estimate; a one-byte fixture edit turned the pin test red.
+- [x] Each guard bites: drop the prompt type from the key, and the merge test goes red; store NULL for none, and the none-merge test goes red. Both mutations run: 15 and 12 red in `hostedAiRefusals.test.js`, restored.
+- [x] The server docs that list the hosted state fields and the refusal body are current. README hosted state table and window refusal paragraph, `server.md` Summary table, GLOSSARY Refusal total.
+
+## Landed
+
+**Not verified:** none.
+
+**For you:** none.
+
+Notes for ticket 02:
+- Fixture: `tests/fixtures/hostedWindowFit.json`, ratio 3.5, sha256 `435b60f7433d83ddc9a1b6aa80cee5c874589eb6af9fab220c60d8628218ee18`, marked `-text` in `.gitattributes`.
+- `largerTier` is false when the account's own tier has no configured window (nothing to compare; the state is then `paused`).
