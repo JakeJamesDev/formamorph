@@ -1,6 +1,7 @@
 # Spec: Hosted Window Fit
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-07. Tickets 01 to 05 are done; the last landing is 9e45780c4 (server 93c50a66bd). Review: spec text corrected, two fixes in 124aca799 and 437397a07. 2 gaps and 69 mutant survivors deferred to the backlog. Gates green on 2026-12-07.
 Spec session: hosted-window-fit — spec
 
 ## Problem Statement
@@ -80,7 +81,7 @@ Right before each hosted send, the client counts the request exactly as the serv
 - **One hosted prompt counter.** A deep module takes a final request body and the Hosted state's ratio and returns the server's estimate. It applies the server's message reduction (role, content, name, tool calls and tool call id; text parts only; echoed reasoning dropped) and tool reduction (name, description, parameters, strict), then counts the JSON of both. It knows nothing about passes.
 - **The check lives at the one choke point every hosted call passes:** the stream request that sends a built spec. Transport passes, help, the single-text callers (help intent, help picks, summaries, description bridge, image prompt) and every tool round go through it.
 - **Trimming is a rebuild, not a drop.** The stream spec may carry a fit callback. Given how far over the window the body is, it rebuilds the pass's trimmable part with a smaller budget and returns a new body. The builders already take a budget: narration's banded history, thinking's planner band, help's story so far and earlier exchanges. A spec without a fit callback is all fixed. The check calls the callback until the body fits or the trimmable part is empty.
-- **Can't-fit is a distinct outcome**, not a server refusal and not a crash. It shows as a plain message toast with the tier link (or none when no larger tier exists), never through Error Details, so it has no Report button. The game shows it for game passes, Help shows it in its own surface, the World Editor shows it for its passes. Background passes follow Q12. The copy is a new catalog key, written from a facts list per the Writing Guide.
+- **Can't-fit is a distinct outcome**, not a server refusal and not a crash. It shows as a plain toast, never through Error Details, so it has no Report button. The toast names the estimate and the window (Q14), with Open in World Editor in game (Q15) and See Tiers on Patreon when a larger tier exists. The game, Help and the World Editor each raise the same toast for their own passes. Background passes follow Q12. A repeat can't-fit of the same form replaces the open toast, so its numbers stay current. The copy is catalog keys, written from a facts list per the Writing Guide.
 - **Can't-fit details (ticket 02 ruling).**
   - The tier link goes to the Patreon page (no tiers page exists); its label names Patreon.
   - With no window known (null state, unavailable, not loaded), the check is skipped and the server judges.

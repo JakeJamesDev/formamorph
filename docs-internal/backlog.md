@@ -93,3 +93,74 @@ One line per gap, newest last:
 - 2026-12-07 · ticket-flow-speed · Q20 · The repeat audit after 50 or more tickets is not run; it also measures Q16 (batched reads) and Q26 (the queue).
 - 2026-12-07 · ticket-flow-speed · Q48 · Prepare gives back a carried edit to another ticket's file that was claimed after the entry, and the take then skips it, so that ticket's landing can refuse with "has changes besides the claim" (from reading the code, not reproduced).
 - 2026-12-07 · ticket-flow-speed · Q36 · The flaky rule compares with the latest earlier line that has a tree, so it skips a dirty-tree run in between and can list a test too often.
+- 2026-12-07 · hosted-window-fit · Testing Decisions › Surfaces · The World Editor's can't-fit toast (AiGenerateButton) has no test; it was checked by reading only.
+- 2026-12-07 · hosted-window-fit · ticket 03 · The game's narration refit wiring in GameViewer has no test; the tests drive the same builders through the narration pass.
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/hostedFit.ts:22 · a ConditionalExpression mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/hostedFit.ts:24 · a ConditionalExpression mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/hostedFit.ts:24 · a EqualityOperator mutant survives: size(next) > used
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:5 · a StringLiteral mutant survives: ""
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:41 · a ArrowFunction mutant survives: () => undefined
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:47 · a ObjectLiteral mutant survives: {}
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:48 · a BooleanLiteral mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:48 · a ObjectLiteral mutant survives: {}
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:48 · a BooleanLiteral mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:49 · a BooleanLiteral mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:49 · a ObjectLiteral mutant survives: {}
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:49 · a BooleanLiteral mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:50 · a ObjectLiteral mutant survives: {}
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:50 · a BooleanLiteral mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:51 · a BooleanLiteral mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:50 · a BooleanLiteral mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:51 · a ObjectLiteral mutant survives: {}
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/cantFitTurn.ts:51 · a BooleanLiteral mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/hostedCopy.ts:24 · a ArrowFunction mutant survives: () => undefined
+- 2026-12-07 · hosted-window-fit · src/lib/hostedAi/hostedCopy.ts:23 · a ArrowFunction mutant survives: () => undefined
+- 2026-12-07 · hosted-window-fit · src/lib/turnPipeline/plannerBand.ts:53 · a ConditionalExpression mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/turnPipeline/plannerBand.ts:53 · a BooleanLiteral mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:313 · a ArithmeticOperator mutant survives: contextWindow + promptTokens
+- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:342 · a ConditionalExpression mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:483 · a ConditionalExpression mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:480 · a ArrayDeclaration mutant survives: ["Stryker was here"]
+- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:484 · a EqualityOperator mutant survives: budgetCap !== undefined
+- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:484 · a ConditionalExpression mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:484 · a ConditionalExpression mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:491 · a EqualityOperator mutant survives: floorTokens + cost >= floorBudget
+- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:491 · a ConditionalExpression mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:491 · a ArithmeticOperator mutant survives: floorTokens - cost
+- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:628 · a ArithmeticOperator mutant survives: floorTokens + rehydratedTokens - Math.max(0, bandTokens - notesTokens)
+- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:628 · a ArithmeticOperator mutant survives: floorTokens - rehydratedTokens
+- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:628 · a MethodExpression mutant survives: Math.min(0, bandTokens - notesTokens)
+- 2026-12-07 · hosted-window-fit · src/lib/turnBanding.ts:628 · a ArithmeticOperator mutant survives: bandTokens + notesTokens
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:169 · a BlockStatement mutant survives: {}
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:170 · a ConditionalExpression mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:170 · a LogicalOperator mutant survives: !spec.fit && refusal?.code !== 'window_exceeded'
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:170 · a BooleanLiteral mutant survives: spec.fit
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:431 · a BooleanLiteral mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:433 · a ConditionalExpression mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:459 · a LogicalOperator mutant survives: signal?.aborted && (error as Error).name === 'AbortError'
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:459 · a ConditionalExpression mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:459 · a StringLiteral mutant survives: ""
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:477 · a ConditionalExpression mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/aiStream.ts:65 · a ArrowFunction mutant survives: () => undefined
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:175 · a ConditionalExpression mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:177 · a ConditionalExpression mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:181 · a ConditionalExpression mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:185 · a ConditionalExpression mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:185 · a ConditionalExpression mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:185 · a MethodExpression mutant survives: wire.some((message, i) => message === pending[i])
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:185 · a ConditionalExpression mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:223 · a ConditionalExpression mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:224 · a BooleanLiteral mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:285 · a CallExpression mutant survives: ;
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:285 · a ConditionalExpression mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:287 · a ConditionalExpression mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:287 · a LogicalOperator mutant survives: captured || toolRounds.length && isCantFit(error) || sent.fitted
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:287 · a ConditionalExpression mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:287 · a LogicalOperator mutant survives: toolRounds.length || isCantFit(error)
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/requestTransport.ts:288 · a StringLiteral mutant survives: "Stryker was here!"
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/toolLoop.ts:254 · a ConditionalExpression mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/toolLoop.ts:254 · a ConditionalExpression mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/toolLoop.ts:254 · a LogicalOperator mutant survives: fit || ((over: OverWindow) => { const rebuilt = fit(over); if (!rebuilt) return 
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/toolLoop.ts:262 · a ConditionalExpression mutant survives: true
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/toolLoop.ts:262 · a ConditionalExpression mutant survives: false
+- 2026-12-07 · hosted-window-fit · src/lib/aiRequest/toolLoop.ts:262 · a LogicalOperator mutant survives: roundFit || { fit: roundFit }
