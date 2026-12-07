@@ -153,6 +153,7 @@ const LocationMap = ({ locations, connections, currentLocationId, entitiesAt, ba
   lockLineOf?: (locationId: string) => LockLine | null;
   resolveText?: (text: string) => string;
 }) => {
+  const { i18n } = useTranslation('play');
   // The same shape the canvas draws arrows in — presentation, and one person's own preference, so someone who
   // both authors and plays reads one map rather than two.
   const [connectionStyle] = useCanvasConnectionStyle();
@@ -175,7 +176,8 @@ const LocationMap = ({ locations, connections, currentLocationId, entitiesAt, ba
     () => buildLocationCanvas(locations, connections, {
       resolveName: (location) => location.name || unnamedLocation(),
     }),
-    [locations, connections],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.language is the trigger for the unnamed name, not an input
+    [locations, connections, i18n.language],
   );
 
   // Implicit arrows come from where the player stands, plus the box under the pointer. A touch screen has

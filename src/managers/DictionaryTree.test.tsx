@@ -65,7 +65,7 @@ describe('DictionaryTree — large books virtualize', () => {
     // The zone must not degrade to rendering nothing (e.g. the scroll-viewport lookup failing).
     expect(rows).toBeGreaterThan(0);
     // The book header still reports the real total (enabled/total, advanced-mode default).
-    expect(screen.getByText('1000/1000')).toBeInTheDocument();
+    expect(screen.getByText('1,000/1,000')).toBeInTheDocument();
   });
 
   it('renders every row of a small book, as before', () => {

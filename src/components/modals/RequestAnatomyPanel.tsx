@@ -210,6 +210,7 @@ export function RequestAnatomyPanel({
             <Tip tip={t(($) => $.settings.requestAnatomyPanel.viewFullScreen)}>
               <button
                 type="button"
+                data-view-fullscreen=""
                 onClick={onRequestFullscreen}
                 className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
               >

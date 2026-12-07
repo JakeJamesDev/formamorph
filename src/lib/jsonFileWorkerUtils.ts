@@ -19,12 +19,10 @@ export const serializeJsonBlob = (
   space?: number,
   mime = 'application/json',
 ): Promise<Blob> =>
-  // eslint-disable-next-line i18next/no-literal-string -- worker message op
   client.run({ op: 'serialize', value, space, mime }) as Promise<Blob>;
 
 /** Serialize `value` to a compact Blob in parts, opening containers down to `splitDepth`. */
 export const serializeJsonBlobSplit = (value: unknown, splitDepth: number): Promise<Blob> =>
-  // eslint-disable-next-line i18next/no-literal-string -- worker message op
   client.run({ op: 'serialize', value, splitDepth }) as Promise<Blob>;
 
 /** Index a backup file for restore off the main thread. Rejects on a file that is not a backup. */
@@ -37,7 +35,6 @@ export const restoreBackupInWorker = (request: RestoreRequest, onProgress?: (don
 
 /** Parse an imported file's text off the main thread. Rejects on malformed JSON. */
 export const parseJsonText = (text: string): Promise<unknown> =>
-  // eslint-disable-next-line i18next/no-literal-string -- worker message op
   client.run({ op: 'parse', text });
 
 /** Read, parse and migrate an imported world file off the main thread. Rejects on a file that is not JSON. */

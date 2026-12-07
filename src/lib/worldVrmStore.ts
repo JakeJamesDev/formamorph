@@ -1,4 +1,5 @@
 import { randomUUID } from '@/lib/uuid';
+import { i18n } from '@/i18n/instance';
 import type { Entity, MediaAsset, VrmPick, WorldVrmStore as Store } from '@/types';
 
 /** The entity with `pick` as its Avatar pick, or with no pick when `pick` is unset. */
@@ -8,10 +9,12 @@ export function withVrmPick<T extends Pick<Entity, 'vrmPick'>>(entity: T, pick?:
   return (pick ? { ...rest, vrmPick: pick } : rest) as T;
 }
 
-/** A file's name without its extension, the display name a new Avatar starts on. */
-export const vrmDisplayName = (fileName: string | undefined): string =>
-  // eslint-disable-next-line i18next/no-literal-string -- the JSON file worker has no catalog; ticket 25 decides
-  (fileName ?? '').replace(/\.[^.]+$/, '').trim() || 'Avatar';
+/** A file's name without its extension, the display name a new Avatar starts on; `fallback` names a file with none. */
+export const vrmDisplayName = (fileName: string | undefined, fallback: string): string =>
+  (fileName ?? '').replace(/\.[^.]+$/, '').trim() || fallback;
+
+/** The name of a new Avatar whose file has no name (Q8). */
+export const defaultVrmName = (): string => i18n.t(($) => $.game.worldVrmStore.defaultName);
 
 /** The store with `file` added under a fresh id. */
 export function addWorldVrm(store: Store | undefined, name: string, file: MediaAsset, hash?: string): { store: Store; id: string } {

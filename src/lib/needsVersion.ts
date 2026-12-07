@@ -13,6 +13,14 @@ export function needsVersionText(kind: ContentKind, format: number, minVersion?:
   return release ? i18n.t(($) => $.shared.needsVersionLib.requires, { release }) : i18n.t(($) => $.shared.needsVersionLib.updateRequired);
 }
 
+/** The same line for a required source with no name. */
+export function requiredSourceText(kind: ContentKind, format: number, minVersion?: string): string {
+  const release = releaseOf(kind, format, minVersion);
+  return release
+    ? i18n.t(($) => $.shared.needsVersionLib.requiredSourceRequires, { release })
+    : i18n.t(($) => $.shared.needsVersionLib.requiredSourceUpdate);
+}
+
 /** The content the Update Required dialog names: "This world". */
 function thisContent(kind: ContentKind): string {
   switch (kind) {

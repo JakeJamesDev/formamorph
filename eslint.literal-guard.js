@@ -3,82 +3,15 @@ import { DOM_TAGS } from 'eslint-plugin-i18next/lib/constants.js'
 import { RAW_TEXT_SIZE_FILES, RAW_TEXT_SIZE_SELECTORS } from './eslint.raw-text-size.js'
 
 /**
- * The literal guard: inline player-facing text fails the lint in every file of an area that is on.
- * src/i18n/README.md ("The literal guard") says how to exempt a string and how a ticket turns on its line.
+ * The literal guard: inline player-facing text fails the lint in every file of the three client surfaces.
+ * src/i18n/README.md ("The literal guard") says how to exempt a string.
  */
 
-const PILOT_FILES = ['src/components/modals/LoadGameDialog.tsx', 'src/components/modals/SaveList.tsx']
-const SHARED_COMPONENTS = ['src/components/ConfirmDialog.tsx', 'src/components/SortableList.tsx', 'src/components/NeedsVersion.tsx']
-const SHARED_LIB_A_TO_L = ['src/lib/dndAutoScroll.ts', 'src/lib/feedbackToast.ts', 'src/lib/importFiles.ts', 'src/lib/linkToast.tsx']
-const SHARED_LIB_M_TO_Z = ['src/lib/sortableDrag.ts', 'src/lib/sortableOrder.ts', 'src/lib/useSortableIds.ts', 'src/lib/saveFailureToast.tsx', 'src/lib/writtenImportError.ts', 'src/lib/supporterCopy.ts']
-const SETTINGS_MODALS = [
-  'src/components/modals/{Settings,settings,Endpoint,TextEndpoint,Tool,Preset,LocalModel,Cuda,Capability,Hosted,ModelDetails,RequestAnatomy,CharacterMentionsRows}*',
-  'src/components/modals/*SettingsSection.*',
-  'src/components/modals/*Guide.*',
-]
-const COMMUNITY_MENU = ['src/components/menu/{Publish,Podium,Feedback,EventsTab,MessagesTab,MentionsTab}*']
-const COMMUNITY_VIEWS = ['src/views/CommunityCreationsBrowser.tsx', 'src/views/CommunityBrowserHost.tsx']
-/** The Translation Corrections effort's screens, outside the Catalog Move's lines. */
-const CORRECTIONS_MENU = [
-  'src/components/menu/{CorrectionsDialog,CorrectionPickHost,ReviewersTab,FlaggedPeople}.tsx',
-]
-const CORRECTIONS_SITE = ['site/pages/{TranslatePage,TranslateCreditsPage}.tsx']
-
-/**
- * The record of ownership for the Catalog Move: one line per ticket, the files it moves and owns.
- * A ticket turns on its own line only. `ignores` are the files another line or an exemption owns.
- */
-export const LITERAL_GUARD_AREAS = [
-  { ticket: 'pilot', on: true, files: PILOT_FILES },
-  {
-    ticket: '04',
-    on: true,
-    files: ['src/components/ui/**', 'src/components/dnd/**', ...SHARED_COMPONENTS, ...SHARED_LIB_A_TO_L, ...SHARED_LIB_M_TO_Z],
-  },
-  { ticket: '05', on: true, files: ['src/components/*'], ignores: SHARED_COMPONENTS },
-  { ticket: '06', on: true, files: SETTINGS_MODALS },
-  { ticket: '07', on: true, files: ['src/components/modals/**'], ignores: [...SETTINGS_MODALS, ...PILOT_FILES] },
-  { ticket: '08', on: true, files: ['src/components/game/**', 'src/components/aiContext/**'] },
-  { ticket: '09', on: true, files: ['src/views/GameViewer.tsx'] },
-  { ticket: '10', on: true, files: ['src/views/MainMenu.tsx', 'src/components/menu/**'], ignores: [...COMMUNITY_MENU, ...CORRECTIONS_MENU] },
-  { ticket: '11', on: true, files: [...COMMUNITY_VIEWS, 'src/components/community/**', 'src/components/events/**', ...COMMUNITY_MENU] },
-  {
-    ticket: '12',
-    on: true,
-    files: ['src/views/*', 'src/components/library/**', 'src/components/road/**', 'src/components/whatsNew/**', 'src/components/presetHeader/**'],
-    ignores: ['src/views/GameViewer.tsx', 'src/views/MainMenu.tsx', 'src/views/WorldEditor.tsx', ...COMMUNITY_VIEWS],
-  },
-  { ticket: '13', on: true, files: ['src/views/WorldEditor.tsx', 'src/components/editor/**'] },
-  { ticket: '14', on: true, files: ['src/managers/[a-lA-L]*'] },
-  { ticket: '15', on: true, files: ['src/managers/[m-zM-Z]*', 'src/managers/*/**'] },
-  { ticket: '16', on: true, files: ['src/components/prompt/**', 'src/lib/chipValues/**'] },
-  {
-    ticket: '17',
-    on: true,
-    files: ['src/components/formaquestion/**', 'src/components/authoringTour/**', 'src/lib/formaquestion/**', 'src/lib/authoringTour/**', 'src/lib/docs/**'],
-  },
-  { ticket: '18', on: true, files: ['src/lib/testBench/**'] },
-  {
-    ticket: '19',
-    on: true,
-    files: ['src/lib/*/**'],
-    ignores: [
-      'src/lib/{chipValues,formaquestion,authoringTour,docs,testBench}/**',
-      'src/lib/{__fixtures__,__parity__,__snapshots__}/**',
-    ],
-  },
-  { ticket: '20', on: true, files: ['src/lib/[a-lA-L]*.{ts,tsx}'], ignores: SHARED_LIB_A_TO_L },
-  { ticket: '21', on: true, files: ['src/lib/[m-zM-Z]*'], ignores: SHARED_LIB_M_TO_Z },
-  { ticket: '22', on: true, files: ['src/services/**', 'src/contexts/**', 'src/hooks/**', 'src/App.tsx', 'src/main.tsx', 'src/fonts.ts'] },
-  { ticket: '23', on: true, files: ['site/**'], ignores: CORRECTIONS_SITE },
-  // The shell's catalog code is in no line, like src/i18n/.
-  { ticket: '24', on: true, files: ['electron/**'], ignores: ['electron/{shellLanguage,uiLanguage,generatedLanguage,formatLocaleRule}.cjs'] },
-  // Not a Catalog Move ticket: the Translation Corrections effort's screens, on from the start.
-  {
-    ticket: 'translation-corrections',
-    on: true,
-    files: ['src/components/corrections/**', ...CORRECTIONS_MENU, ...CORRECTIONS_SITE],
-  },
+/** The client surfaces, each guarded whole. */
+export const LITERAL_GUARD_SURFACES = [
+  { surface: 'game', files: ['src/**'] },
+  { surface: 'site', files: ['site/**'] },
+  { surface: 'shell', files: ['electron/**'] },
 ]
 
 /** Developer-only screens and data: they stay inline (spec Q4). */
@@ -98,6 +31,13 @@ export const DEV_ONLY = [
   'src/components/ViewportReadout.tsx',
   // The desktop responsiveness meter: on only with its developer flag, and it writes to the console.
   'electron/perfMeter.cjs',
+]
+
+/** The catalog's own code: language tags, namespace names, catalog globs and format options, no sentence. */
+export const CATALOG_CODE = [
+  'src/i18n/{app,formatLocale,instance,siteStart,workerStart}.ts',
+  'src/i18n/nonUiCatalogFiles.mjs',
+  'electron/{shellLanguage,uiLanguage,generatedLanguage,formatLocaleRule}.cjs',
 ]
 
 /** Third-party code copied into the repo: no string in it is text. */
@@ -124,6 +64,8 @@ export const PROMPT_COPY = [
   'src/lib/bridgeDescription.ts',
   // Prompt history assembly and its English keyword stopwords; the Weather Pass and the staged planner's prompts and reply parsing.
   'src/lib/{turnBanding,weatherPass,stagedPlanning}.ts',
+  // The Effects block and the following rules of the turn prompt.
+  'src/lib/{effectsContext,entityFollowing}.ts',
 ]
 
 /** Rewrites of script code, and the sandbox source the script engine runs: every string in them is code. */
@@ -147,9 +89,11 @@ export const ENGLISH_MODEL_DATA = [
   'src/lib/tts/{textCleanup,britishRules,homographs,textToPhonemes}.ts',
   'src/lib/coref/{mentionReading,wordTokenizer,bpe,probePassage}.ts',
   'src/lib/characterCandidates.ts',
+  // The name matcher's regexes and English function words over narration.
+  'src/lib/entityMatch.ts',
 ]
 
-/** Screens only staff can open: they stay English (spec Q9). A ticket adds its staff screens when it turns its line on. */
+/** Screens only staff can open: they stay English (spec Q9). A file joins once every place that renders it checks for staff. */
 export const STAFF_ONLY = [
   'src/components/menu/EventsTab.tsx',
   'src/components/menu/PodiumDialog.tsx',
@@ -205,8 +149,8 @@ export const STAFF_ONLY = [
   'src/lib/takedownNotice.ts',
 ]
 
-/** The bundled help topics: guide text stays English (spec Q15). */
-export const ENGLISH_GUIDE = ['src/lib/helpTopics.ts']
+/** The bundled help topics, the guide's page ids and checks, and the changelog reader: guide text stays English (spec Q15). */
+export const ENGLISH_GUIDE = ['src/lib/helpTopics.ts', 'src/lib/docs/{docsChecks,changelogSlice}.ts']
 
 /** Test support outside test files: only tests import these. */
 const TEST_SUPPORT = [
@@ -226,7 +170,10 @@ const DEVELOPER_CALLEES = [
   // Translation and the one marked helper for fixed English (src/lib/fixedEnglish.ts).
   't', 'i18n(ext)?\\.\\w+', 'useTranslation', 'getFixedT', 'fixedEnglish',
   // Logging and thrown developer errors.
-  'console\\.\\w+', 'log(ger)?\\.\\w+', 'debug', '([A-Z]\\w*)?Error', 'assert\\w*', 'invariant',
+  // The built-in error classes only: an error class of our own is checked, since a player can read its message.
+  'console\\.\\w+', 'log(ger)?\\.\\w+', 'debug', '(Type|Range|Syntax|Reference|Aggregate)?Error', 'assert\\w*', 'invariant',
+  // The backup scanner's parse errors: its reader shows a catalog sentence per class, never the message.
+  'Backup(Syntax|Shape)Error',
   // Class names, keys, storage, DOM and protocol.
   'cn', 'clsx', 'cva', 'twMerge',
   'require', 'import', 'addEventListener', 'removeEventListener', 'dispatchEvent', 'postMessage',
@@ -251,7 +198,7 @@ const DEVELOPER_ATTRIBUTES = [
   'autoComplete', 'inputMode', 'enterKeyHint', 'method', 'accept', 'form', 'lang', 'dir', 'viewBox', 'd', 'fill', 'stroke', 'strokeLinecap', 'strokeLinejoin', 'overflow',
   'data-[\\w-]+', 'aria-(hidden|controls|describedby|labelledby|live|atomic|haspopup|expanded|current|orientation|autocomplete|owns|activedescendant|sort|relevant)',
   'variant', 'size', 'side', 'align', 'orientation', 'mode', 'tone', 'icon', 'as', 'layout', 'sizes', 'loading', 'decoding', 'crossOrigin',
-  'position', 'placement',
+  'position', 'placement', 'preserveAspectRatio',
 ]
 
 /** Layout props whose destructured default is never text: `({ align = 'center' })`. */
@@ -282,6 +229,8 @@ const NOT_WORDS = [
   /^[a-z][\w-]*-\[[^\s\]]+\]$/, // one utility with an arbitrary value
   /^\[[a-z-]+:[^\s]+\]$/, // one arbitrary property
   /^(var|calc|min|max|clamp)\($/, // the start of a CSS function
+  // A color from theme properties, alone or mixed: `hsl(var(--primary))`, `color-mix(in oklab, var(--a) 60%, var(--b))`.
+  /^(color-mix\(in [a-z]+, )?([\s,%\d.]|(hsla?|rgba?)\(var\(--[\w-]+\)\)|var\(--[\w-]+\))+\)?$/,
   /^(Formamorph( AI)?|Formaquestion|Patreon|GitHub|CUDA|Vulkan|HTTP)$/, // a brand or product name alone; a sentence that holds one still moves
   /^(\\([nrt0]|u[\da-fA-F]{4}|u\{[\da-fA-F]+\})|[^\p{L}\\])*$/u, // escapes and marks only: a template's raw `\n` or `\u0000`
   /^FORMAMORPH_[a-zA-Z0-9]+$/, // a storage key
@@ -302,18 +251,23 @@ const STYLE_PROPERTIES = [
   'gridColumn', 'gridRow', 'gridTemplateColumns', 'gridTemplateRows',
   // A Web Animations option beside its keyframes.
   'easing',
+  'animationDelay', 'borderColor',
 ]
 
 /** Object keys whose value is never text the player reads. */
 const DEVELOPER_PROPERTIES = [
   '[A-Z_]+', 'id', 'key', 'value', 'type', 'kind', 'className', 'variant', 'size', 'role', 'mode', 'tone', 'icon', 'route', 'path', 'href', 'src', 'url', 'namespace', 'ns', 'storageKey',
   'displayName', 'glyph', '--[\\w-]+', ...STYLE_PROPERTIES,
-  // A request's method and its header names; a worker message's command; a JSON Schema's required field names.
-  'method', 'Authorization', 'cmd', 'required',
+  // A request's method and its header names; a worker message's command and op; a JSON Schema's required field names.
+  'method', 'Authorization', 'cmd', 'op', 'required',
+  // A dictionary scan's region id.
+  'region',
   // Script code a template inserts, and a script API member's type in completions.
   'code', 'detail',
   // The desktop shell's engine backend, install phase and device pick ids, and a child process's or file's options.
   'backend', 'phase', 'origin', 'stdin', 'stdio', 'flags',
+  // The attribute names a MutationObserver watches.
+  'attributeFilter',
 ]
 
 export const LITERAL_GUARD_OPTIONS = {
@@ -336,13 +290,19 @@ const anyOf = (patterns) => `^(?:${patterns.join('|')})$`
 const PLAIN_CALLEES = DEVELOPER_CALLEES.filter((pattern) => !pattern.includes('\\.'))
 const DOTTED_CALLEES = DEVELOPER_CALLEES.filter((pattern) => pattern.includes('\\.')).map((pattern) => pattern.split('\\.'))
 
+/** An exempt call's own arguments; a function inside them is checked like any other code. */
+const callArguments = (call) => `:matches(${call} *):not(${call} :function *)`
+
+/** Calls to a developer callee, as esquery selectors. */
+export const DEVELOPER_CALLS = ['CallExpression', 'NewExpression'].flatMap((call) => [
+  `${call}[callee.name=${esRegex(anyOf(PLAIN_CALLEES))}]`,
+  `${call}[callee.property.name=${esRegex(anyOf(PLAIN_CALLEES))}]`,
+  ...DOTTED_CALLEES.map(([object, property]) => `${call}[callee.object.name=${esRegex(anyOf([object]))}][callee.property.name=${esRegex(anyOf([property]))}]`),
+])
+
 /** The plugin's exemptions as esquery contexts: a string inside any of these passes. */
 const EXEMPT_CONTEXTS = [
-  ...['CallExpression', 'NewExpression'].flatMap((call) => [
-    `${call}[callee.name=${esRegex(anyOf(PLAIN_CALLEES))}] *`,
-    `${call}[callee.property.name=${esRegex(anyOf(PLAIN_CALLEES))}] *`,
-    ...DOTTED_CALLEES.map(([object, property]) => `${call}[callee.object.name=${esRegex(anyOf([object]))}][callee.property.name=${esRegex(anyOf([property]))}] *`),
-  ]),
+  ...DEVELOPER_CALLS.map(callArguments),
   `JSXAttribute[name.name=${esRegex(anyOf(DEVELOPER_ATTRIBUTES))}] *`,
   `JSXElement[openingElement.name.name=${esRegex(anyOf(LITERAL_GUARD_OPTIONS['jsx-components'].exclude))}] *`,
   `Property[key.name=${esRegex(anyOf(DEVELOPER_PROPERTIES))}] *`,
@@ -381,12 +341,14 @@ const HIDDEN_SCOPES = [
   'AssignmentPattern',
   `JSXOpeningElement[name.name=${esRegex(anyOf(DOM_TAGS))}] > JSXAttribute:not([name.name=/^(placeholder|alt|aria-label|value|title)$/])`,
 ]
-export const HIDDEN_LITERAL_SELECTORS = HIDDEN_SCOPES.flatMap((scope) =>
+/** `no-restricted-syntax` entries for the player text inside each scope. */
+export const literalSelectorsIn = (scopes) => scopes.flatMap((scope) =>
   [['Literal', 'value'], ['TemplateElement', 'value.raw'], ['JSXText', 'value']].map(([node, field]) => ({
     selector: `${scope} ${node}${playerText(field)}`,
     message: LITERAL_GUARD_OPTIONS.message,
   })),
 )
+export const HIDDEN_LITERAL_SELECTORS = literalSelectorsIn(HIDDEN_SCOPES)
 
 /** An ESLint disable directive with no `-- reason` after its rule list. */
 const DIRECTIVE = /^\s*eslint-disable(-next-line|-line)?(\s|$)/
@@ -415,20 +377,57 @@ export const disableNeedsReasonRule = {
 
 const literalGuard = { rules: { 'disable-needs-reason': disableNeedsReasonRule } }
 
+const DEVELOPER_CALLEE = new RegExp(`^(?:.*\\.)?(?:${DEVELOPER_CALLEES.join('|')})$`)
+const calleeOf = (node) => {
+  if (node.type === 'TaggedTemplateExpression') return node.tag
+  return node.type === 'CallExpression' || node.type === 'NewExpression' ? node.callee : undefined
+}
+
+/** True when `node` sits in an exempt call with no function between them. */
+const inDeveloperCall = (sourceCode, node) => {
+  for (let parent = node.parent; parent; parent = parent.parent) {
+    if (parent.type.endsWith('FunctionExpression') || parent.type === 'FunctionDeclaration') return false
+    const callee = calleeOf(parent)
+    if (callee && DEVELOPER_CALLEE.test(sourceCode.getText(callee))) return true
+  }
+  return false
+}
+
+const pluginRule = i18next.rules['no-literal-string']
+
 /**
- * Two flat-config blocks per line that is on. A later block replaces `no-restricted-syntax` whole, so where
+ * The plugin's rule with its callee exemption narrowed to the call's own arguments. The plugin skips every
+ * string under an exempt call, a handler's body included, so the guard runs it with no callee exemption
+ * and drops the reports this one covers.
+ */
+export const noLiteralStringRule = {
+  meta: pluginRule.meta,
+  create(context) {
+    const options = { ...context.options[0], callees: { include: [], exclude: [] } }
+    const narrowed = Object.create(context, {
+      options: { value: [options] },
+      report: { value: (descriptor) => inDeveloperCall(context.sourceCode, descriptor.node) || context.report(descriptor) },
+    })
+    return pluginRule.create(narrowed)
+  },
+}
+
+/** Registered under the plugin's name, so a disable comment names `i18next/no-literal-string` as before. */
+const i18nextNarrowed = { ...i18next, rules: { ...i18next.rules, 'no-literal-string': noLiteralStringRule } }
+
+/**
+ * Two flat-config blocks per surface. A later block replaces `no-restricted-syntax` whole, so where
  * the root config checks raw text sizes, the guard's block repeats those selectors.
  */
-export function literalGuardConfig(areas = LITERAL_GUARD_AREAS) {
-  return areas
-    .filter((area) => area.on)
-    .flatMap((area) => {
+export function literalGuardConfig(surfaces = LITERAL_GUARD_SURFACES) {
+  return surfaces
+    .flatMap((surface) => {
       const block = {
-        files: area.files,
-        ignores: [...(area.ignores ?? []), ...TESTS, ...DEV_ONLY, ...VENDORED, ...PROMPT_COPY, ...SAMPLE_WORLD, ...ENGLISH_MODEL_DATA, ...CODE_TEXT, ...STAFF_ONLY, ...ENGLISH_GUIDE],
+        files: surface.files,
+        ignores: [...TESTS, ...DEV_ONLY, ...VENDORED, ...PROMPT_COPY, ...SAMPLE_WORLD, ...ENGLISH_MODEL_DATA, ...CODE_TEXT, ...STAFF_ONLY, ...ENGLISH_GUIDE, ...CATALOG_CODE],
         // Type info lets a string that a union type names (`variant="ghost"`) pass.
         languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
-        plugins: { i18next, 'literal-guard': literalGuard },
+        plugins: { i18next: i18nextNarrowed, 'literal-guard': literalGuard },
       }
       const rules = (selectors) => ({
         'i18next/no-literal-string': ['error', LITERAL_GUARD_OPTIONS],
@@ -436,11 +435,11 @@ export function literalGuardConfig(areas = LITERAL_GUARD_AREAS) {
         'no-restricted-syntax': ['error', ...selectors],
       })
       return [
-        { ...block, name: `literal-guard/${area.ticket}`, ignores: [...block.ignores, RAW_TEXT_SIZE_FILES], rules: rules(HIDDEN_LITERAL_SELECTORS) },
+        { ...block, name: `literal-guard/${surface.surface}`, ignores: [...block.ignores, RAW_TEXT_SIZE_FILES], rules: rules(HIDDEN_LITERAL_SELECTORS) },
         {
           ...block,
-          name: `literal-guard/${area.ticket}/raw-text-size`,
-          files: area.files.map((glob) => [glob, RAW_TEXT_SIZE_FILES]),
+          name: `literal-guard/${surface.surface}/raw-text-size`,
+          files: surface.files.map((glob) => [glob, RAW_TEXT_SIZE_FILES]),
           rules: rules([...RAW_TEXT_SIZE_SELECTORS, ...HIDDEN_LITERAL_SELECTORS]),
         },
       ]

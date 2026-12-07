@@ -18,6 +18,9 @@ import type { Dictionary, GameLocation, PersonaRef, WorldOption, WorldOverview }
 import { oneRoutine } from '@/test/routines';
 import { phValues } from '@/test/placeholderValues';
 import { encodePlaceholderToken } from '@/lib/placeholders';
+import { accentText } from '../../electron/generatedLanguage.cjs';
+import { i18n } from '@/i18n/instance';
+import { TEST_LANGUAGE } from '@/test/testLanguage';
 
 vi.mock('react-toastify', () => ({
   toast: { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn() },
@@ -1183,5 +1186,29 @@ describe('a Preset with persona and location rows at world entry', () => {
     fireEvent.click(within(screen.getByRole('navigation', { name: 'World setup categories' })).getByRole('button', { name: /^World Options/ }));
     fireEvent.click(screen.getByRole('radio', { name: 'Lost Watch' }));
     expect(screen.getByRole('status')).toHaveTextContent(/^Applied Lost Watch\. Starting Location set to Harbor\.Dismiss$/);
+  });
+});
+
+describe('a UI Language change', () => {
+  beforeEach(async () => {
+    const record = world();
+    // The oath needs the extra trait, which no pick holds at entry.
+    record.data.traits = [
+      ...record.data.traits,
+      { id: 'oath', name: 'Oath', groupId: 'group', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'extra' }] }] },
+    ];
+    await WorldStorageService.storeWorld(record);
+  });
+
+  it('shows a locked trait’s requirement in the new UI Language with no data change', async () => {
+    renderEnterWorld({ onStartGame: vi.fn() });
+    await enter();
+    fireEvent.click(within(screen.getByRole('navigation', { name: 'World setup categories' })).getByRole('button', { name: /^Other traits/ }));
+    expect(screen.getByText('Requires: Extra trait is active.')).toBeInTheDocument();
+
+    await act(() => i18n.changeLanguage(TEST_LANGUAGE));
+
+    expect(screen.getByText(`${accentText('Requires:')} Extra trait ${accentText('is active')}.`)).toBeInTheDocument();
+    expect(screen.queryByText('Requires: Extra trait is active.')).toBeNull();
   });
 });

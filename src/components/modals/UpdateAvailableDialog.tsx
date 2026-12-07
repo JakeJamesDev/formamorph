@@ -129,7 +129,6 @@ function WorldUpdateRow({ row, action, diff, failure, busy, side, onChoose, onEx
   const { t } = useTranslation('game');
   const [open, setOpen] = useState(false);
   const choices = actionChoices(row.state);
-  // eslint-disable-next-line i18next/no-literal-string -- element id
   const selectId = `update-action-${rowKey(row)}`;
 
   return (

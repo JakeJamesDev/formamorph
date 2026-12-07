@@ -779,6 +779,9 @@
     "corsOther": "<strong>Other OpenAI-compatible servers:</strong> enable CORS, or allow all origins, in the server's settings.",
     "permission": "<strong>Your browser may ask permission.</strong> The first time a page reaches a server on your machine or local network, Chrome and Firefox ask your permission. Allow it when the prompt appears. If you dismissed or blocked it, click the icon at the left of the address bar, open <strong>Site settings</strong> and allow it, then reload."
   },
+  "worldVrmStore": {
+    "defaultName": "Avatar"
+  },
   "modelDetailsModal": {
     "defaultFileName": "Avatar",
     "export": "Export",
@@ -1136,6 +1139,11 @@
     "exportWorld": "Export World",
     "reloadButton": "Reload",
     "detailsLabel": "Error details"
+  },
+  "textLoadFailed": {
+    "title": "This Didn't Load",
+    "body": "Formamorph couldn't load this part of the app. Try again.",
+    "tryAgain": "Try Again"
   },
   "panelCrash": {
     "title": "This Panel Stopped Working",
@@ -2624,6 +2632,8 @@
   "aiRequest": {
     "hostedRefused": "Formamorph AI refused the request",
     "hostedCantTake": "Formamorph AI can't take this request",
+    "hostedStopped": "Formamorph AI stopped the reply",
+    "noBody": "Response has no body to stream",
     "unreachable": "Couldn't reach your AI server.",
     "fixConnection": "Fix connection →",
     "failed": "Failed to process AI request",
@@ -3643,6 +3653,7 @@
   },
   "locationCanvas": {
     "unnamedLocation": "Unnamed Location",
+    "playerStartLabel": "Player's Starting Location",
     "far": "Far",
     "farHint": "Far · {{hint}}"
   },

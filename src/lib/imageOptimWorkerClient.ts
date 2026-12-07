@@ -58,7 +58,6 @@ export async function encodeInWorker(
 export async function factsInWorker(url: string): Promise<ImageFacts | null> {
   if (workerUsable) {
     try {
-      // eslint-disable-next-line i18next/no-literal-string -- worker message op
       return (await client.run({ op: 'facts', url })) as ImageFacts | null;
     } catch {
       // Worker failed to load or crashed: read on the main thread.
@@ -75,7 +74,6 @@ export async function factsInWorker(url: string): Promise<ImageFacts | null> {
 export async function measureInWorker(url: string): Promise<{ w: number; h: number; bytes: number }> {
   if (workerUsable) {
     try {
-      // eslint-disable-next-line i18next/no-literal-string -- worker message op
       return (await client.run({ op: 'measure', url })) as { w: number; h: number; bytes: number };
     } catch {
       // Worker failed to load or crashed — fall through to a main-thread measure.

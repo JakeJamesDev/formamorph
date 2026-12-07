@@ -1,4 +1,3 @@
-import { i18n } from '@/i18n/instance';
 /** Which community listings this app cannot read, from the `format` the server sends with each one. */
 import { kindOf } from './catalogKinds';
 import { lockedFormat, type ContentKind } from './contentFormat';
@@ -15,6 +14,8 @@ export interface ListingNeed {
   minVersion?: string;
   /** The required source that needs it, named when the listing itself reads. */
   subject?: string;
+  /** A required source with no name needs it. */
+  unnamedSource?: true;
 }
 
 /** What `listing` needs, or undefined when this app reads it. An Avatar has no format. */
@@ -38,7 +39,7 @@ export function requiredSourceNeed(world: WorldRecord, dependencies: readonly De
     // A Supporter-only world leaves its Supporter-only sources out, so they refuse nothing.
     if (status !== 'ok' || !listing || (isSupporterOnly(world) && isSupporterOnly(listing))) continue;
     const need = listingNeed(listing);
-    if (need) return { ...need, subject: String(listing.name || i18n.t(($) => $.shared.listingFormat.requiredSource)) };
+    if (need) return listing.name ? { ...need, subject: String(listing.name) } : { ...need, unnamedSource: true };
   }
   return undefined;
 }

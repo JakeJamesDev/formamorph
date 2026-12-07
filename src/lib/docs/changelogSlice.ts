@@ -47,7 +47,6 @@ function releaseBlocks(lines: string[]): ReleaseBlock[] {
  */
 export function releasedMinorChangelog(markdown: string): string {
   const lines = markdown.split(/\r?\n/);
-  // eslint-disable-next-line i18next/no-literal-string -- changelog content (Q15)
   const title = lines.find((line) => line.startsWith('# ')) ?? '# Changelog';
   const blocks = releaseBlocks(lines);
   const series = blocks[0]?.series;

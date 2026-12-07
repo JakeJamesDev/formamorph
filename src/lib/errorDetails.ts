@@ -1,5 +1,6 @@
 import { i18n } from '@/i18n/instance';
 import { collectDiagnostics, formatDiagnostics } from './bugDiagnostics';
+import { fixedEnglish } from './fixedEnglish';
 /** An error whose message fits in a toast, plus the full text a user can copy when asking for help. */
 export class DetailedError extends Error {
   details: string;
@@ -64,11 +65,9 @@ function chainLines(error: unknown): string[] {
   if (own) lines.push(own);
   const seen = new Set<unknown>([error]);
   for (let cause = field(error, 'cause'); cause !== undefined && !seen.has(cause); cause = field(cause, 'cause')) {
-    // eslint-disable-next-line i18next/no-literal-string -- Error Details field line staff read; the site imports this file, so no fixedEnglish
-    if (seen.size > MAX_CAUSES) { lines.push('Caused by: …'); break; }
+    if (seen.size > MAX_CAUSES) { lines.push(fixedEnglish('Caused by: …')); break; }
     seen.add(cause);
-    // eslint-disable-next-line i18next/no-literal-string -- Error Details field line staff read; the site imports this file, so no fixedEnglish
-    lines.push(`Caused by: ${describe(cause)}`);
+    lines.push(fixedEnglish(`Caused by: ${describe(cause)}`));
     const details = ownDetails(cause);
     if (details) lines.push(details);
   }
@@ -80,12 +79,10 @@ function builtDetails(error: Error): string {
   // An AggregateError's failures each keep their own name and details.
   const failures = field(error, 'errors');
   if (Array.isArray(failures)) {
-    // eslint-disable-next-line i18next/no-literal-string -- Error Details field line staff read; the site imports this file, so no fixedEnglish
-    failures.forEach((failure, i) => lines.push('', `Failure ${i + 1} of ${failures.length}:`, ...chainLines(failure)));
+    failures.forEach((failure, i) => lines.push('', fixedEnglish(`Failure ${i + 1} of ${failures.length}:`), ...chainLines(failure)));
   }
   const frames = stackFrames(error);
-  // eslint-disable-next-line i18next/no-literal-string -- Error Details field line staff read; the site imports this file, so no fixedEnglish
-  if (frames.length) lines.push('', 'Stack:', ...frames);
+  if (frames.length) lines.push('', fixedEnglish('Stack:'), ...frames);
   return lines.join('\n');
 }
 

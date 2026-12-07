@@ -36,7 +36,7 @@ export const BROWSE_TAB_LABELS: Record<BrowseTab, { readonly one: string; readon
 /** The tabs' names as the help prompt's surface labels read them: fixed English (Q7). */
 export const FIXED_BROWSE_TAB_LABELS: Record<BrowseTab, { one: string; many: string }> = {
   ...FIXED_KIND_LABELS,
-  // eslint-disable-next-line no-restricted-syntax -- prompt copy (Q7); the account site imports this file, so no fixedEnglish
+  // eslint-disable-next-line no-restricted-syntax -- prompt copy (Q7)
   contest: { one: 'World', many: 'Entries' },
 };
 

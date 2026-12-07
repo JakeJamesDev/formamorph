@@ -385,6 +385,7 @@ export function remintPlaceholderPlacements(text: string, minted: Map<string, st
       fresh = randomUUID();
       minted.set(placementId, fresh);
     }
+    // eslint-disable-next-line i18next/no-literal-string -- a placeholder token, not text
     return `{{ph:${id}:${mode}:${fresh}${tokenTail(path, label)}}}`;
   });
 }
@@ -490,6 +491,7 @@ export function remapPlaceholderIds(text: string, idMap: Record<string, string>)
     const moved = segs.map((s) => (s.kind === 'val' && idMap[s.ref] ? { kind: 'val' as const, ref: idMap[s.ref] } : s));
     if (!idMap[id] && moved.every((s, i) => s === segs[i])) return full;
     const tail = tokenTail(moved.length ? encodePlaceholderPath(moved) : '', label);
+    // eslint-disable-next-line i18next/no-literal-string -- a placeholder token, not text
     return `{{ph:${idMap[id] ?? id}:${mode}:${placementId}${tail}}}`;
   });
 }

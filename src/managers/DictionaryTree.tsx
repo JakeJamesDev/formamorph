@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatNumber } from '@/i18n/formatLocale';
 import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
 import { useWorldHistoryMovesOptional } from '@/contexts/worldRecorder';
 import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
@@ -142,7 +143,7 @@ function DictZone({ bookId, position, entries, collapsed, onToggleCollapse, flat
         <span className="text-[0.65rem] font-semibold uppercase tracking-wide">
           {position === 'before' ? t(($) => $.editor.dictionaryTree.background) : t(($) => $.editor.dictionaryTree.foreground)}
         </span>
-        <span className="text-[0.65rem]">({entries.length})</span>
+        <span className="text-[0.65rem]">({formatNumber(entries.length)})</span>
       </button>
       )}
       {(flat || !collapsed) && (
@@ -225,7 +226,7 @@ function BookRow({ book, pendingLinks, addEntryTourAnchor, collapsed, collapsedZ
         icon={<ContentLinkIcon link={book.link} pending={pendingLinks} />}
         label={<PlaceholderText text={book.name} placeholders={placeholders} />}
         labelClass="font-medium"
-        meta={advanced ? `${enabledCount}/${book.entries.length}` : book.entries.length}
+        meta={advanced ? `${formatNumber(enabledCount)}/${formatNumber(book.entries.length)}` : formatNumber(book.entries.length)}
         metaTitle={advanced ? t(($) => $.editor.dictionaryTree.enabledOfTotal) : t(($) => $.editor.dictionaryTree.entries)}
         actions={[
           {

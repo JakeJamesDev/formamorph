@@ -184,7 +184,7 @@ export function openWorldLibrary(onBlocked?: () => void): Promise<IDBDatabase> {
       else if (rederive) rederiveAllWorldMeta(db).catch(() => {}).then(() => resolve(db));
       else resolve(db);
     };
-    // eslint-disable-next-line i18next/no-literal-string -- the JSON file worker has no catalog; ticket 25 decides
+    // eslint-disable-next-line i18next/no-literal-string -- developer fallback for a browser error with no message; runs in the JSON file worker (ruling B)
     request.onerror = () => reject(atCaller(origin, request.error, 'Could not open the world library'));
   });
 }

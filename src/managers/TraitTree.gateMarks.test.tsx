@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, screen, within } from '@testing-library/react';
 import { panelWorld } from '@/test/panelBench';
 import { renderTraitsTab } from '@/test/traitsTabBench';
+import { accentText } from '../../electron/generatedLanguage.cjs';
+import { i18n } from '@/i18n/instance';
+import { TEST_LANGUAGE } from '@/test/testLanguage';
 import type { World } from '@/types';
 
 /** The gate marks on the Traits tree. What a requirement unlocks is the gate module's to test. */
@@ -71,5 +74,19 @@ describe('gate marks on the Traits tree', () => {
     const row = treeRow('Plate Armor');
     expect(row.querySelector('.lucide-lock')).not.toBeNull();
     expect(within(row).getByText('Plate Armor').closest('.text-destructive')).not.toBeNull();
+  });
+});
+
+describe('a UI Language change', () => {
+  it('shows a gated row’s rule in the new UI Language with no data change', async () => {
+    renderTraitsTab(WORLD, 'advanced');
+    const row = treeRow('Plate Armor');
+    act(() => { (within(row).getByText('1').closest('[tabindex]') as HTMLElement).focus(); });
+    expect(await screen.findByText('Requires: Paladin is active.')).toBeInTheDocument();
+
+    await act(() => i18n.changeLanguage(TEST_LANGUAGE));
+
+    expect(await screen.findByText(`${accentText('Requires:')} Paladin ${accentText('is active')}.`)).toBeInTheDocument();
+    expect(screen.queryByText('Requires: Paladin is active.')).toBeNull();
   });
 });

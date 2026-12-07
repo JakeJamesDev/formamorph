@@ -147,10 +147,23 @@ Rulings that stay from Translation Setup: the bundled guide and help topics, the
   - A number in a sentence shows every decimal of its value. The number format rule rounds only where the caller passes fraction options. Before this ruling a plain number rounded to 3 decimals.
   - The prompt request test gives each arm a first meeting with the endpoint and sends the turn after the endpoint check stored its answer. It records the bodies sent to the chat endpoint. Before, the check (1.2 s after mount) could land in one arm only.
   - Ticket 25 also owns: a UI Language change shows at once on the three memoized screens; a lazy namespace that fails to load retries and shows an error state, never raw keys.
+- **Work that ticket 23 left for its owners.**
+  - Ticket 25: the site catalog grew from 1 KB to 10 KB, and the landing and privacy pages' header loads all of it; report the size and split the header's keys out if the cost shows. The account site's static page description (`Sign in to Formamorph.`) is markup with no owner; rule on it in the exemption list.
+  - Server codes spec: every server sentence that the site pages show.
 - **Rulings from ticket 24.**
   - The engine host process has its own shell text instance. Main sends it the language and the format locale at fork and at each UI Language change. No page-facing shape changes. A sentence that code compares stays fixed English or the compare moves to a code.
   - The pure format locale rule moves to a shared no-import module that the shell and the page both read; the page module keeps its API.
   - A thrown shell message that the page shows verbatim moves, in the shell's language at the throw. Sentinels, invariants, developer meters and protocol text stay. The launcher handoff notice moves.
+- **Work that ticket 24 left for its owners.**
+  - Ticket 25: the callback hole (in the ticket). About 85 reasoned disables mark ids in untyped CommonJS; the final exemption list names that rule and its reason. `{name} is blocked` (the profile merge reader page) has no catalog and stays English; list it. The pinned shell text builds the test languages in packaged builds too, and only main's pick keeps them out of reach; rule on it.
+  - No owner: nothing ran in a real desktop build. `GameDataContext.saveFailure.test.tsx` failed once under load, then passed 5 of 5.
+- **Rulings from ticket 25 (the user and the spec session, 2026-12-07).**
+  - The callback fix is a wrapper around the plugin's rule, in the guard's config file, under the plugin's rule name (the user). It is the one custom rule code of the effort.
+  - Ticket 25 fixes the three findings that had no owner: the feedback edit dialog's lowercased noun, the Continue button's key and id compare, the two unused guard disables (the user).
+  - A lazy namespace that fails takes one automatic retry, then the Panel Crash Card composition with a retry control.
+  - The catalog's own code (tags, namespace names, globs) is exempt by a named path list of exact files. A file with player text stays out of it.
+  - Built-in error callees stay exempt. Every error class of the app is checked.
+  - A separator with no letters between two values stays in code. A mark that ends or wraps a sentence goes to a wrap key, and so does a join whose order can change by language. A count outside a sentence takes the number format only where it can reach 1,000.
 - **Work that ticket 26 left for its owners.**
   - Ticket 25: a check that every language's clause keys hold the same named tags as English, because a dropped or misspelled tag loses that part with no error. The language switch test of ticket 25 also covers the four readers that ticket 26 keyed on the language (the play panels, the trait tree, the setup trait list, the in-play world).
   - The code cards show the fixed English clause inside catalog frames. That text is the help AI's copy (ticket 21 ruling).
@@ -250,3 +263,37 @@ A good test reads what the player reads. No test asserts on a key or on a call t
 - Sizes at the time of writing, source lines without tests: components 105,000, library modules 160,000, managers 26,000, views 20,000, contexts and services 15,000, the Electron shell 5,400, the account site 2,900.
 - The largest single file is the game view, at about 8,600 lines. It is a ticket by itself.
 - Parallel tickets all add keys to the same catalog files. The namespace split reduces that; the worktree rebase handles the rest.
+
+## Guard exemptions (final, ticket 25)
+
+The guard covers three surfaces whole: `src/**`, `site/**`, `electron/**`. Config: `eslint.literal-guard.js`. Every list below is exempt by path, with its reason.
+
+| List | Paths | Reason |
+|---|---|---|
+| `DEV_ONLY` | `src/components/dev/**`, `src/components/design-system/**`, `src/components/DevFixtureLoader.tsx`, `src/components/editor/DevEditorPrompts.tsx`, `src/components/prompt/DevChipOptions.tsx`, `src/components/UiLanguageDevRoute.tsx`, `src/components/ViewportReadout.tsx`, `src/views/DesignSystemShowcase.tsx`, `src/views/ModifierDisplayPrototype.tsx`, `src/lib/dev/**`, `src/lib/devFixtures/**`, `src/lib/dev[A-Z]*`, `src/lib/hostedAi/devHostedSamples.ts`, `electron/perfMeter.cjs` | Developer-only screens and data (Q4) |
+| `STAFF_ONLY` | `src/components/menu/{EventsTab,PodiumDialog,MentionsTab,FeedbackTab,FeedbackQueueTab,AdminPanelDialog,AuditLogTab,AutoApprovedTab,BroadcastsTab,EventFormDialog,HostedAiPanel,LinkedAccountsPanel,MailHistoryDialog,MailTab,ManageUsersTab,MessageComposerDialog,ModerationTab,PauseAddressesDialog,PausedNetworksDialog,PoliciesTab,ReportsTab,ReviewItemDialog,ReviewTab,SentMessageList,SentMessagesDialog,ServerSettingsTab,StorageTab,SupporterOnlyCard,SupporterScheduleFields,SuspendDialog,UsageTab}.tsx`, `src/components/menu/{adminPanelTabs,moderationTabs,policiesTabs}.ts`, `src/components/events/PosterPositionDialog.tsx`, `src/components/community/{ModerationMenu,QuarantineDialog,PinnedReviewGroup,useReviewDecision,LikersDialog,SupporterScheduleDialog,UserLikesTab,LikesMarker}.tsx`, `src/services/{HostedAiAdminService,MailHistoryService,MailReportService,StorageReportService,AuditService,ServerSettingsService}.ts`, `src/lib/coref/contributionReview.ts`, `src/lib/{auditPresentation,adminEvents,accountAge,usageReport,storageReport,suspension,takedownNotice}.ts` | Staff-only screens (Q9) |
+| `PROMPT_COPY` | `src/components/game/{GamePrompts,ExperimentalPrompts}.ts`, `src/lib/surface/surfaceLabels.ts`, `src/lib/tools/{toolCatalog,rollTool}.ts`, `src/lib/turnPipeline/turnPasses.ts`, `src/lib/formaquestion/{helpPrompt,helpCodeRider,helpWorldRules,helpIntent,helpPicks,helpRoll,helpFace,helpCodeTest,docsLookup,gameWorld,storySoFar,helpCreate,surfaceHint,generalKnowledge,entityBlock,worldIndex}.ts`, `src/lib/{locationContext,bridgeDescription,turnBanding,weatherPass,stagedPlanning,effectsContext,entityFollowing}.ts` | Only the model reads it (Q7, Q15) |
+| `CODE_TEXT` | `src/lib/tools/toolTextMigration.ts`, `src/lib/statCodeExecutor.ts` | Every string is script code |
+| `SAMPLE_WORLD` | `src/lib/chipValues/sampleScene.ts`, `src/lib/tools/sampleToolSnapshot.ts`, `src/lib/{scriptTestSamples,revealTestScripts,markdownSample,previewValuePool}.ts` | Sample world content (Q15) |
+| `ENGLISH_MODEL_DATA` | `src/lib/tts/{textCleanup,britishRules,homographs,textToPhonemes}.ts`, `src/lib/coref/{mentionReading,wordTokenizer,bpe,probePassage}.ts`, `src/lib/{characterCandidates,entityMatch}.ts` | Follows an English-only model's language |
+| `ENGLISH_GUIDE` | `src/lib/helpTopics.ts`, `src/lib/docs/{docsChecks,changelogSlice}.ts` | The bundled guide and changelog (Q15) |
+| `CATALOG_CODE` | `src/i18n/{app,formatLocale,instance,siteStart,workerStart}.ts`, `src/i18n/nonUiCatalogFiles.mjs`, `electron/{shellLanguage,uiLanguage,generatedLanguage,formatLocaleRule}.cjs` | The catalog's own code: tags, namespaces, globs, format options |
+| `VENDORED` | `src/components/game/statusGlyphs/animate-ui/**` | Copied third-party icons |
+| `TESTS` | `**/*.test.*`, `**/*.spec.*`, `src/test/**`, `site/test/**`, `src/lib/turnPipeline/{turnTestInputs,parityTestInputs,turnLandingFakePort,scriptLandingFakePort}.ts`, `src/lib/surface/surfaceReportChecks.ts`, `src/lib/componentTypeDecisions.ts`, `src/lib/usernameRuleCases.json`, `electron/fakeLlamaServer.mjs` | Tests and test support |
+
+Exemption rules, each in `eslint.literal-guard.js` with a test row:
+
+- **Callees (`DEVELOPER_CALLEES`).** Translation (`t`, `i18n.*`, `fixedEnglish`), logging, the built-in errors (`Error`, `TypeError`, `RangeError`, `SyntaxError`, `ReferenceError`, `AggregateError`) and `DOMException`, the backup scanner's parse errors, asserts, class-name helpers, DOM, storage, string and regex calls, JSON, URL and Intl, fetch, a funnel step id, query parameters, the shell's paths, files, hashes, processes and headers, event names and lookup keys (`on`, `off`, `once`, `has`, `get`, `delete`). Reason: their arguments never reach the player. Only the call's own arguments pass; a function inside them is checked. An error class of our own is checked, because a player can read its message.
+- **Attributes (`DEVELOPER_ATTRIBUTES`).** Class, style, ids, keys, refs, ARIA state, data attributes, link and media attributes, layout variants, SVG presentation attributes. Reason: never text a player reads.
+- **Object keys (`DEVELOPER_PROPERTIES`).** All-caps keys, ids, kinds, routes, paths, storage keys, CSS custom properties, inline-style properties, a request's method and auth header, a worker message's `cmd` and `op`, a scan `region` id, JSON Schema `required`, script `code` and `detail`, the shell's backend, phase, origin and process options, a MutationObserver's `attributeFilter`. Reason: protocol and style values.
+- **Word patterns (`NOT_WORDS`).** No letter, keys and routes, CSS and class lists, colors from theme properties, brand or product names alone, storage keys, our headers, data URL heads, SVG path data, escapes. Reason: these strings are never words. Each pattern matches in linear time.
+- **Elements.** The text of `code`, `pre`, `kbd`, `style`, and `Trans`.
+- **Marked helper.** `fixedEnglish('…')`: text that stays English by ruling. It works in a file the account site imports (an identity function that imports nothing).
+- **Reasoned disables.** A disable needs `-- <reason>`. About 85 in the shell mark ids in untyped CommonJS, where no type passes a union value; the rule is "an id in untyped CommonJS takes a reasoned disable". A staff control inside a player file takes a disable whose reason starts `staff-only text (Q9)`.
+
+Rulings of ticket 25 (reported in its Landed section):
+
+- `{name} is blocked` (`electron/profileMergeSource.cjs`, the profile merge reader page) stays English: a developer error in a page with no catalog.
+- The shell builds the test languages in packaged builds too. Main picks only a shipped or saved language, so a player cannot reach them; the cost is the generator alone. It stays.
+- The account site's static page description (`Sign in to Formamorph.`, `site/index.html`) is markup outside the guard and stays English, like the landing page's search text.
+- The account site header loads all of `site` (10 KB, 3 KB gzipped). The cost does not show; no split.

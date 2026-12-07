@@ -40,7 +40,7 @@ export function PresetHeader({ actions, testId, layout = 'auto', disabled, targe
   const iconButton = (action: PresetHeaderAction) => (
     <Tip key={action.key} tip={action.tip ?? action.label}>
       <Button
-        variant="ghost" size="icon" aria-label={action.label}
+        variant="ghost" size="icon" aria-label={action.label} data-view-fullscreen={action.key === 'fullscreen' ? '' : undefined}
         className={cn('shrink-0', action.key === 'delete' && cn('text-destructive', DESTRUCTIVE_ROW_ACTION_HOVER), auto && 'hidden md:inline-flex')} disabled={disabled} onClick={action.run}>
         <action.icon className="h-4 w-4" aria-hidden />
       </Button>

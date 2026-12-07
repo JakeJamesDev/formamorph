@@ -148,7 +148,8 @@ describe('AI Context in Formaquestion', () => {
     const dialog = await openAiContext();
 
     const question = within(dialog).getByRole('group', { name: 'How do I add a trait?' });
-    expect(within(question).getByText(`${AI_CONTEXT_COPY.intent}: Help`)).toBeInTheDocument();
+    // The Help intent shows by its label, the Sort Questions word for it.
+    expect(within(question).getByText(`${AI_CONTEXT_COPY.intent}: How-to`)).toBeInTheDocument();
     expect(within(question).getByRole('button', { name: /^Sorting · #1/ })).toBeInTheDocument();
     expect(within(question).getByRole('button', { name: /^Answer · #3/ })).toBeInTheDocument();
     expect(answers).toHaveBeenCalledTimes(1);

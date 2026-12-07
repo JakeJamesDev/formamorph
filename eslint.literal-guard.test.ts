@@ -2,14 +2,13 @@ import { Linter } from 'eslint';
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import config from './eslint.config.js';
-import { LITERAL_GUARD_AREAS, LITERAL_GUARD_OPTIONS, literalGuardConfig } from './eslint.literal-guard.js';
+import { CATALOG_CODE, LITERAL_GUARD_OPTIONS, LITERAL_GUARD_SURFACES, literalGuardConfig } from './eslint.literal-guard.js';
 
 const GUARD = 'i18next/no-literal-string';
 const REASON = 'literal-guard/disable-needs-reason';
 /** A hit of the guard's own `no-restricted-syntax` selectors. */
 const HIDDEN = 'hidden';
 const PILOT = 'src/components/modals/LoadGameDialog.tsx';
-const SOURCE = /\.[cm]?[jt]sx?$/;
 // A project load per file is slow, so only the typed row loads it; the repo's one type-aware rule goes off with it.
 const UNTYPED: Linter.Config = { languageOptions: { parserOptions: { projectService: false, project: false } }, rules: { 'formamorph/no-raw-entity-places': 'off' } };
 
@@ -53,6 +52,13 @@ describe('the literal guard in a covered file', () => {
     ['a sentence that opens with a storage key prefix', `export const a = 'FORMAMORPH_ keys hold your saves';\n`],
     ['a markdown sentence in underscores', `export const a = '_No release notes._';\n`],
     ['a value set on a map named like a request', `export const a = (cache: Map<string, string>) => cache.set('note', 'Saved to disk');\n`],
+    ['a dialog in a handler given to an event callee', `declare const contents: any, dialog: any, win: unknown;\ncontents.on('render-process-gone', () => dialog.showMessageBox(win, { title: 'Stopped Working' }));\n`],
+    ['a handler given to once', `declare const app: any;\napp.once('ready', () => { app.setName('Saved to disk'); });\n`],
+    ['a lookup factory', `export const b = (m:{ get: (k: string, f: () => string) => string }) => m.get('x', () => 'Make one');\n`],
+    ['a replacer function', `export const a = (s: string) => s.replace(/x/g, () => 'Some text');\n`],
+    ['a listener body', `export const a = (el: HTMLElement) => el.addEventListener('click', () => { el.title = 'Saved to disk'; });\n`],
+    ['the message of an error class of our own', `import { WrittenImportError } from '@/lib/writtenImportError';\nexport const a = () => new WrittenImportError('This file is not a save.');\n`],
+    ['a sentence beside a theme color', `export const a = 'Use var(--primary) for buttons';\n`],
   ])('fails on %s', (_form, code) => {
     expect(lint(code, PILOT)).toContain(GUARD);
   });
@@ -90,6 +96,7 @@ describe('the literal guard in a covered file', () => {
     ['SVG path data',`export const a = ['M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3', 'M19 17V5a2 2 0 0 0 -2 -2H4'];\n`],
     ['a field path and a property descriptor',`export const a = [fieldPath('rows', 'enabled'), Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')];\n`],
     ['a request method, an auth header and a worker command', `export const a = (t: string) => [{ method: 'POST', headers: { Authorization: \`Bearer \${t}\` } }, { cmd: 'load' }];\n`],
+    ['a worker message op and a scan region id', `export const a = (i: number) => [{ op: 'serialize' }, { region: 'action' }, { region: \`history:\${i}\` }];\n`],
     ['the required names of a JSON Schema', `export const a = { required: ['operations', 'item'] };\n`],
     ['script code and a code type beside help', `export const a = { code: \`return self.value + 1; // Add one\`, detail: '(minutes) => void' };\n`],
     ['an error name as a class field', `export class LoadError extends Error { override name = 'LoadError'; }\n`],
@@ -101,9 +108,22 @@ describe('the literal guard in a covered file', () => {
     ['the desktop shell paths, files, hashes, child processes and headers', `declare const path: any, fs: any, crypto: any, res: any, spawn: any, execFile: any, fork: any;\nexport const a = (h: any) => [path.join('models', 'cache'), fs.openSync('a', 'r+'), crypto.createHash('sha256'), h.digest('hex'), spawn('ps', ['-A']), execFile('tar', ['-xmf']), fork('host', [], { stdio: 'inherit' }), res.setHeader('Access-Control-Allow-Methods', 'GET, POST'), res.setEncoding('utf8')];\n`],
     ['a backend, a phase, an origin and the standard streams', `export const a = [{ backend: 'vulkan', phase: 'verify', origin: 'manual' }, { stdin: 'pipe', stdio: 'ignore', flags: 'w' }];\n`],
     ['escapes in a template',`export const a = (x: string, y: string) => [\`\${x}\\n\${y}\`, \`\${x}\\u0000\${y}\`];\n`],
+    ['the direct arguments of an event and lookup callee', `declare const app: any, m: Map<string, string>;\napp.on('window-all-closed', () => app.quit());\nexport const a = [m.get('saveOrder'), m.has('saveOrder'), m.delete('saveOrder')];\n`],
+    ['the message of a built-in error', `export const a = () => [new Error('Missing save id'), new TypeError('Not a save'), new AggregateError([], 'Saves failed to load')];\n`],
+    ['the message of a backup parse error', `declare class BackupSyntaxError extends Error {}\nexport const a = () => new BackupSyntaxError('Unexpected comma.');\n`],
+    ['theme colors, alone and mixed', `export const a = ['hsl(var(--primary))', 'color-mix(in oklab, hsl(var(--primary)) 55%, hsl(var(--background)))', 'var(--season-warm)', 'rgba(var(--shadow))'];\n`],
+    ['a border color, an animation delay and an observer filter', `export const a = (n: number) => [{ borderColor: 'var(--season-snow)', animationDelay: \`-\${n}s\` }, { attributeFilter: ['class', 'data-theme'] }];\n`],
+    ['an SVG aspect ratio', `export const Icon = () => <svg preserveAspectRatio="none" />;\n`],
   ])('passes %s', (_form, code) => {
     expect(lint(code, PILOT)).toEqual([]);
   });
+
+  it('reads a long theme color value in linear time', () => {
+    const color = `color-mix(in oklab, ${'hsl(var(--primary)) 5%, '.repeat(400)}x)`;
+    const start = performance.now();
+    expect(lint(`export const color = '${color}';\n`, PILOT)).toContain(GUARD);
+    expect(performance.now() - start).toBeLessThan(2000);
+  }, 60_000);
 
   it('reads a long base64 value in linear time', () => {
     // A key pattern that can split a run of letters many ways takes seconds here, doubling with each letter.
@@ -118,7 +138,7 @@ describe('the literal guard in a covered file', () => {
     const file = 'scripts/fixtures/literalGuard/kind.ts';
     const configs = [
       ...(config as Linter.Config[]),
-      ...(literalGuardConfig([{ ticket: 'fixture', on: true, files: [file] }]) as Linter.Config[]),
+      ...(literalGuardConfig([{ surface: 'fixture', files: [file] }]) as Linter.Config[]),
       { files: [file], languageOptions: { parserOptions: { projectService: false, project: 'scripts/fixtures/literalGuard/tsconfig.json', tsconfigRootDir: process.cwd() } } },
     ];
     const code = readFileSync(file, 'utf8');
@@ -198,59 +218,30 @@ describe('the literal guard in a covered file', () => {
   });
 });
 
-describe('the literal guard outside the covered files', () => {
+describe('the literal guard across the surfaces', () => {
   // No JSX, so it parses in a .ts file too.
   const code = `// eslint-disable-next-line no-console\nexport const message = 'Your saves are here.';\n`;
+  const covered = (file: string) => lint(code, file).includes(GUARD);
+
+  // Every file of a surface is covered: a new folder, the types, the seasonal scenes, the corrections screens.
+  it.each([
+    ['the game app', 'src/newArea/NewScreen.tsx'],
+    ['the game app', 'src/types/newTypes.ts'],
+    ['the game app', 'src/components/seasonal/NewDecoration.tsx'],
+    ['the game app', 'src/i18n/uiLanguage.ts'],
+    ['the game app', 'src/components/corrections/ReviewDetail.tsx'],
+    ['the account site', 'site/pages/NewPage.tsx'],
+    ['the account site', 'site/pages/TranslatePage.tsx'],
+  ])('covers a new file in %s: %s', (_surface, file) => {
+    expect(lint(code, file)).toEqual([REASON, GUARD]);
+  });
 
   it.each([
-    ['a file in no line', 'src/i18n/app.ts'],
     ['a test of a covered file', 'src/components/modals/LoadGameDialog.test.tsx'],
+    ['a script', 'scripts/newScript.mjs'],
+    ['the landing page', 'landing/newPage.ts'],
   ])('passes %s', (_name, file) => {
     expect(lint(code, file)).toEqual([]);
-  });
-
-  // Only the named lines are on, whichever lines the repo config has on.
-  const withOn = (...tickets: string[]) => [
-    ...(config as Linter.Config[]).filter((block) => !block.name?.startsWith('literal-guard/')),
-    ...(literalGuardConfig(LITERAL_GUARD_AREAS.map((area) => ({ ...area, on: tickets.includes(area.ticket) }))) as Linter.Config[]),
-  ];
-  const covered = (file: string, configs: Linter.Config[]) => lint(code, file, { configs }).includes(GUARD);
-
-  it('covers the files of a line once that line is on', () => {
-    const configs = withOn('09');
-    expect(lint(code, 'src/views/GameViewer.tsx', { configs })).toEqual([REASON, GUARD]);
-    expect(lint(code, 'src/views/WorldEditor.tsx', { configs })).toEqual([]);
-  });
-
-  it('passes a file on an off line while every other line is on', () => {
-    const others = LITERAL_GUARD_AREAS.map((area) => area.ticket).filter((ticket) => ticket !== '23');
-    expect(lint(code, 'site/main.tsx', { configs: withOn(...others) })).toEqual([]);
-    expect(lint(code, 'site/main.tsx', { configs: withOn(...others, '23') })).toEqual([REASON, GUARD]);
-  });
-
-  // Rows that exercise braces, character classes and ignores through ESLint's own matcher.
-  it.each([
-    ['06', 'src/components/modals/SettingsModal.tsx', 'src/components/modals/MenuModal.tsx'],
-    ['06', 'src/components/modals/ImageSetupGuide.tsx', 'src/components/modals/CreditsDialog.tsx'],
-    ['07', 'src/components/modals/MenuModal.tsx', 'src/components/modals/SettingsModal.tsx'],
-    ['07', 'src/components/modals/CreditsDialog.tsx', 'src/components/modals/HostedPresetStatus.tsx'],
-    ['14', 'src/managers/EntityManager.tsx', 'src/managers/MediaPanels.tsx'],
-    ['15', 'src/managers/MediaPanels.tsx', 'src/managers/EntityManager.tsx'],
-    ['05', 'src/components/SortableWorldCard.tsx', 'src/components/ConfirmDialog.tsx'],
-    ['20', 'src/lib/canvasDragSession.ts', 'src/lib/importFiles.ts'],
-    ['21', 'src/lib/supporterContent.ts', 'src/lib/supporterCopy.ts'],
-    ['10', 'src/components/menu/SignInDialog.tsx', 'src/components/menu/PublishModal.tsx'],
-    ['19', 'src/lib/tools/a.ts', 'src/lib/testBench/a.ts'],
-    ['10', 'src/components/menu/SignInDialog.tsx', 'src/components/menu/ReviewersTab.tsx'],
-    ['10', 'src/components/menu/SignInDialog.tsx', 'src/components/menu/StorageTab.tsx'],
-    ['23', 'site/pages/FeedbackPage.tsx', 'site/pages/TranslatePage.tsx'],
-    ['translation-corrections', 'src/components/corrections/ReviewDetail.tsx', 'src/components/menu/StorageTab.tsx'],
-    ['translation-corrections', 'src/components/corrections/wordDiff.ts', 'site/pages/FeedbackPage.tsx'],
-    ['translation-corrections', 'site/pages/TranslateCreditsPage.tsx', 'src/services/CorrectionService.ts'],
-  ])('line %s covers %s and not %s', (ticket, inside, outside) => {
-    const configs = withOn(ticket);
-    expect(covered(inside, configs)).toBe(true);
-    expect(covered(outside, configs)).toBe(false);
   });
 
   // One real file per exempt glob, listed by hand so a dropped exemption fails here.
@@ -309,23 +300,34 @@ describe('the literal guard outside the covered files', () => {
     'src/lib/auditPresentation.ts',
     'src/lib/adminEvents.ts',
     'src/lib/helpTopics.ts',
+    'src/lib/docs/docsChecks.ts',
+    'src/lib/docs/changelogSlice.ts',
     'src/lib/characterCandidates.ts',
+    'src/lib/entityMatch.ts',
+    'src/lib/effectsContext.ts',
+    'src/lib/entityFollowing.ts',
     'src/lib/locationContext.ts',
     'src/lib/componentTypeDecisions.ts',
     'src/lib/accountAge.ts',
     'src/lib/bridgeDescription.ts',
-  ])('exempts %s with every line on', (file) => {
+    'src/i18n/app.ts',
+    'src/i18n/formatLocale.ts',
+    'src/i18n/instance.ts',
+    'src/i18n/siteStart.ts',
+    'src/i18n/workerStart.ts',
+    'src/i18n/nonUiCatalogFiles.mjs',
+    'electron/fakeLlamaServer.mjs',
+  ])('exempts %s', (file) => {
     expect(existsSync(file), file).toBe(true);
-    expect(covered(file, withOn(...LITERAL_GUARD_AREAS.map((area) => area.ticket)))).toBe(false);
+    expect(covered(file)).toBe(false);
   });
 
   // The shell is CommonJS, which a module-syntax sample does not parse as.
   const shellCode = `module.exports = { message: 'Your saves are here.' };\n`;
-  const shellCovered = (file: string) => lint(shellCode, file, { configs: withOn(...LITERAL_GUARD_AREAS.map((area) => area.ticket)) }).includes(GUARD);
+  const shellCovered = (file: string) => lint(shellCode, file).includes(GUARD);
 
-  it('covers the desktop shell', () => {
-    expect(shellCovered('electron/main.cjs')).toBe(true);
-    expect(shellCovered('electron/contextOverflow.cjs')).toBe(true);
+  it.each(['electron/main.cjs', 'electron/contextOverflow.cjs', 'electron/newModule.cjs'])('covers the desktop shell file %s', (file) => {
+    expect(shellCovered(file)).toBe(true);
   });
 
   it.each([
@@ -334,41 +336,22 @@ describe('the literal guard outside the covered files', () => {
     'electron/generatedLanguage.cjs',
     'electron/formatLocaleRule.cjs',
     'electron/perfMeter.cjs',
-  ])('exempts the shell file %s with every line on', (file) => {
+  ])('exempts the shell file %s', (file) => {
     expect(existsSync(file), file).toBe(true);
     expect(shellCovered(file)).toBe(false);
   });
-
-  it('exempts the shell test support with every line on', () => {
-    expect(existsSync('electron/fakeLlamaServer.mjs')).toBe(true);
-    expect(covered('electron/fakeLlamaServer.mjs', withOn(...LITERAL_GUARD_AREAS.map((area) => area.ticket)))).toBe(false);
-  });
 });
 
-describe('the area list', () => {
-  const posix = (file: string) => file.replaceAll('\\', '/');
-
-  it('holds the pilot, on, one line per ticket 04 to 24, and the Translation Corrections line, on', () => {
-    expect(LITERAL_GUARD_AREAS.map(({ ticket }) => ticket)).toEqual([
-      'pilot', ...Array.from({ length: 21 }, (_, i) => String(i + 4).padStart(2, '0')), 'translation-corrections',
+describe('the surface list', () => {
+  it('holds the game app, the account site and the desktop shell, each whole', () => {
+    expect(LITERAL_GUARD_SURFACES).toEqual([
+      { surface: 'game', files: ['src/**'] },
+      { surface: 'site', files: ['site/**'] },
+      { surface: 'shell', files: ['electron/**'] },
     ]);
-    expect(LITERAL_GUARD_AREAS[0].on).toBe(true);
-    expect(LITERAL_GUARD_AREAS.find(({ ticket }) => ticket === 'translation-corrections')?.on).toBe(true);
   });
 
-  it('gives no file to two lines', () => {
-    const owners = new Map<string, string[]>();
-    for (const area of LITERAL_GUARD_AREAS) {
-      for (const file of globSync(area.files, { exclude: area.ignores ?? [] }).map(posix).filter((name) => SOURCE.test(name))) {
-        owners.set(file, [...(owners.get(file) ?? []), area.ticket]);
-      }
-    }
-    expect([...owners].filter(([, tickets]) => tickets.length > 1)).toEqual([]);
-  });
-
-  it('names only globs that match at least one file', () => {
-    for (const area of LITERAL_GUARD_AREAS) {
-      for (const glob of [...area.files, ...(area.ignores ?? [])]) expect(globSync(glob), `${area.ticket} ${glob}`).not.toEqual([]);
-    }
+  it('names only exempt globs that match at least one file', () => {
+    for (const glob of CATALOG_CODE) expect(globSync(glob), glob).not.toEqual([]);
   });
 });

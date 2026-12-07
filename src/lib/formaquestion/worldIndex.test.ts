@@ -5,7 +5,8 @@ import { PLAYER_START, type Currency, type Dictionary, type Entity, type GameSta
 import { buildPlayerView } from './playerView';
 import { playerViewPages } from './gameWorld';
 import { playerViewWorld } from './playerViewWorld';
-import { buildWorldIndex, chipsFromText, worldIndexOf, worldTextOf, type WorldIndexInput } from './worldIndex';
+import { buildWorldIndex, chipsFromText, PLAYER_START_LABEL, worldIndexOf, worldTextOf, type WorldIndexInput } from './worldIndex';
+import { playerStartLabel } from '@/lib/locationCanvas';
 import { withFirstTraversable, withFirstStarts } from '@/lib/entityKind';
 import { oneRoutine, withoutTraversable } from '@/test/routines';
 
@@ -364,5 +365,12 @@ describe('routines and Connections in the World Index', () => {
     expect(md).not.toMatch(/Starts|Unique|Can Also Go|patrols|chance/);
     expect(cut.entities[0]).not.toHaveProperty('routines');
     expect(cut.entities[0]).not.toHaveProperty('kind');
+  });
+});
+
+describe('the player start label', () => {
+  // The help prompt reads the fixed English copy (Q7); the editor reads the catalog. In English they say the same.
+  it('reads the same in the editor and in the prompt', () => {
+    expect(playerStartLabel()).toBe(PLAYER_START_LABEL);
   });
 });

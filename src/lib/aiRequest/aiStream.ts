@@ -149,10 +149,10 @@ function hostedStateFailure(spec: AiStreamSpec, state: HostedPresetState): AiStr
 
 /** A mid-stream `event: error` from Formamorph AI. */
 function hostedStreamFailure(spec: AiStreamSpec, refusal: HostedRefusal): AiStreamError {
-  return new AiStreamError('http', refusal.message || 'Formamorph AI stopped the reply', {
+  return new AiStreamError('http', refusal.message || i18n.t(($) => $.game.aiRequest.hostedStopped), {
     status: refusal.status,
     hosted: refusal,
-    details: [...requestLines(spec), refusal.code && `Code: ${refusal.code}`, refusal.message && `Message: ${refusal.message}`]
+    details: [...requestLines(spec), refusal.code && fixedEnglish(`Code: ${refusal.code}`), refusal.message && fixedEnglish(`Message: ${refusal.message}`)]
       .filter(Boolean).join('\n'),
   });
 }
@@ -431,7 +431,7 @@ export async function* streamAiRequest(spec: AiStreamSpec, options: AiStreamOpti
   }
   claim?.opened(response.headers.get(TURN_HEADER));
   noteImagesDropped(response);
-  if (!response.body) throw new AiStreamError('no-body', 'Response has no body to stream');
+  if (!response.body) throw new AiStreamError('no-body', i18n.t(($) => $.game.aiRequest.noBody));
 
   yield { type: 'debug', debug: { kind: 'response', status: response.status, openedAt: now() } };
 
@@ -471,6 +471,7 @@ export async function* streamAiRequest(spec: AiStreamSpec, options: AiStreamOpti
     } catch (error) {
       pending.push({
         type: 'debug',
+        // eslint-disable-next-line i18next/no-literal-string -- a debug event's error, which only the console logs
         debug: { kind: 'parse', line, error: new AiStreamError('parse', 'Malformed stream frame', { cause: error }) },
       });
       return;

@@ -1,5 +1,6 @@
 import type { SupporterFlair } from './supporter';
 
+/* eslint-disable no-restricted-syntax -- id lists that define their unions, mirrored from the server's checks */
 /** The three branches of the feedback tree. Mirrors the server's `CHECK` constraint. */
 export const FEEDBACK_TYPES = ['bug', 'suggestion', 'question'] as const;
 export type FeedbackType = (typeof FEEDBACK_TYPES)[number];
@@ -31,6 +32,7 @@ export type SuggestionStatus = (typeof SUGGESTION_STATUSES)[number];
 /** Where a question sits. `answered` comes only from accepting a reply, never from the status route. */
 export const QUESTION_STATUSES = ['open', 'answered', 'closed'] as const;
 export type QuestionStatus = (typeof QUESTION_STATUSES)[number];
+/* eslint-enable no-restricted-syntax */
 
 export type FeedbackStatus = BugStatus | SuggestionStatus | QuestionStatus;
 

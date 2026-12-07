@@ -100,8 +100,8 @@ export function imageConnectionError(
   return new ImageConnectionError(
     provider,
     imageConnectionMessage(provider, endpointUrl),
-    `Request: ${method} ${redactUrl(url)}
-No response: ${reason}`,
+    fixedEnglish(`Request: ${method} ${redactUrl(url)}
+No response: ${reason}`),
     cause,
   );
 }

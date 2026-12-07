@@ -232,6 +232,7 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
         const req = http.get({ host: '127.0.0.1', port: server.port, path: '/models/sse' }, (res) => {
           res.setEncoding('utf8');
           res.on('data', (chunk) => { for (const e of reader.feed(chunk)) onEvent(e); });
+          // eslint-disable-next-line i18next/no-literal-string -- an HTTP method and route
           routerRequest(server.port, 'POST', '/models/load', { model: l.modelId }).then(({ status, body }) => {
             if (status !== 200 || body?.success !== true) fail(shellT(($) => $.shell.engine.serverRefusedLoad, { reply: typeof body === 'string' ? body : JSON.stringify(body) }));
           }, () => fail(shellT(($) => $.shell.engine.serverStoppedAnswering)));

@@ -29,7 +29,7 @@ export type DevView = (typeof DEV_VIEWS)[number];
  *  `supporterSchedule` shows a Supporter-only card with a three-stage tier schedule; `tab=details` opens its details window.
  *  `mailHistory` takes `tab=marked|unmarked|empty|failed` for canned history (`devMailHistorySample.ts`).
  *  Players never navigate to these. */
-export const DEV_PANE_MODALS = ['customCode', 'eventForm', 'podium', 'sentMessages', 'mailHistory', 'suspend', 'feedbackForm', 'feedbackEdit', 'feedbackThread', 'listingComment', 'changelogEntry', 'fontTune', 'revealDemo', 'presetImport', 'generateImage', 'placeholderPicker', 'rootCrash', 'pendingUpdate', 'bodyLayout', 'supporterEnd', 'supporterSchedule'] as const;
+export const DEV_PANE_MODALS = ['customCode', 'eventForm', 'podium', 'sentMessages', 'mailHistory', 'suspend', 'feedbackForm', 'feedbackEdit', 'feedbackThread', 'listingComment', 'changelogEntry', 'fontTune', 'revealDemo', 'presetImport', 'generateImage', 'placeholderPicker', 'rootCrash', 'textLoadFailed', 'pendingUpdate', 'bodyLayout', 'supporterEnd', 'supporterSchedule'] as const;
 export type DevPaneModal = (typeof DEV_PANE_MODALS)[number];
 
 /** Modals the router can open via `#dev?modal=…`. `settings` opens from MainMenu or GameViewer; `menu`,

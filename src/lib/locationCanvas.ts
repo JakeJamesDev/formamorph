@@ -37,6 +37,9 @@ const LAYOUT_ROW_WIDTH = 660;
 /** What a location with no name of its own is called, wherever one is read for the author to see. */
 export const unnamedLocation = (): string => i18n.t(($) => $.game.locationCanvas.unnamedLocation);
 
+/** What the editor calls `PLAYER_START`. */
+export const playerStartLabel = (): string => i18n.t(($) => $.game.locationCanvas.playerStartLabel);
+
 export interface CanvasNodeData {
   /** The location's name as the author reads it (chips resolved by the caller's resolver). */
   label: string;

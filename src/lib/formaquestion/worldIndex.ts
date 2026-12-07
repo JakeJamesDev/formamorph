@@ -18,7 +18,7 @@ import { allPlaceholders } from '@/lib/placeholderHomes';
 import { decodePlaceholderToken, encodePlaceholderToken, parsePlaceholderText } from '@/lib/placeholders';
 import { chancePercent } from '@/lib/routineTime';
 import { randomUUID } from '@/lib/uuid';
-import { PLAYER_START, PLAYER_START_LABEL, type BodyPick, type Connection, type DictionaryEntry, type Entity, type Item, type Placeholder, type ScheduleAction, type Script, type Stat, type Tool, type Trait, type World, type WorldOption } from '@/types';
+import { PLAYER_START, type BodyPick, type Connection, type DictionaryEntry, type Entity, type Item, type Placeholder, type ScheduleAction, type Script, type Stat, type Tool, type Trait, type World, type WorldOption } from '@/types';
 import { sourceKey, type WorldItemKind, type WorldSource } from './helpWorldSource';
 import { traitStatRows } from '@/lib/traitRows';
 
@@ -43,6 +43,9 @@ export const WORLD_KIND_NAMES: Record<WorldItemKind, string> = {
 };
 
 /** The world prompts, by source id: the AI-Facing Description, then the overrides. */
+/** The help prompt's copy of the editor's name for `PLAYER_START`; a test pins it to the English catalog text. */
+export const PLAYER_START_LABEL = "Player's Starting Location";
+
 const PROMPT_NAMES = { systemPrompt: 'AI-Facing Description', narration: 'Narration Prompt', choices: 'Choices Prompt', statUpdates: 'Stat Updates Prompt' } as const;
 
 /** One item's page of a World Index. */

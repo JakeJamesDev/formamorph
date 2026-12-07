@@ -23,6 +23,7 @@ import { MailHistoryDialog } from '@/components/menu/MailHistoryDialog';
 import { DEV_MAIL_HISTORY_STATES, createDevMailHistoryApi } from '@/lib/devMailHistorySample';
 import { ImportPresetDialog } from '@/components/modals/PresetShareDialogs';
 import { RootCrashScreen } from '@/components/RootCrashScreen';
+import { TextLoadFailedCard } from '@/components/TextLoadFailedCard';
 import { RevealAnimationDialog } from '@/components/RevealAnimationDemo';
 import { devContestSamples } from '@/lib/devEventSample';
 import { DEV_LIVE_THUMBNAIL, devApprovedChangelog, devPendingUpdate } from '@/lib/dev/devReviewStub';
@@ -165,6 +166,11 @@ export default function DevPaneRoutes() {
     case 'rootCrash': return (
       <div className="fixed inset-0 z-50 bg-background">
         <RootCrashScreen error={new Error('Sample crash')} componentStack={'\n    at SampleComponent\n    at App'} />
+      </div>
+    );
+    case 'textLoadFailed': return (
+      <div className="fixed inset-0 z-50 bg-background">
+        <TextLoadFailedCard onTryAgain={() => clearRouteOnClose(false)} />
       </div>
     );
     case 'pendingUpdate': return (

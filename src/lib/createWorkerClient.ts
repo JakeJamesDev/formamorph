@@ -7,6 +7,7 @@
  * `new Worker(new URL('./x.ts', import.meta.url))` at the call site so Vite can statically bundle it.
  */
 import { randomUUID } from "@/lib/uuid";
+import { i18n } from '@/i18n/instance';
 type PendingRequest = {
   resolve: (value: unknown) => void;
   reject: (reason: Error) => void;
@@ -52,8 +53,8 @@ export function createWorkerClient(createWorker: () => Worker) {
           workerInstance = null;
         }
       };
-      workerInstance.addEventListener('error', (event) => failAll(event.message || 'Worker failed to load', true));
-      workerInstance.addEventListener('messageerror', () => failAll('Worker message could not be deserialized'));
+      workerInstance.addEventListener('error', (event) => failAll(event.message || i18n.t(($) => $.shared.workerClient.failedToLoad), true));
+      workerInstance.addEventListener('messageerror', () => failAll(i18n.t(($) => $.shared.workerClient.unreadableMessage)));
     }
     return workerInstance;
   };

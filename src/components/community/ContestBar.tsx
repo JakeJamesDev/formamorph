@@ -64,7 +64,7 @@ function statusLine(contest: ServerEvent, phase: ContestPhase | null): string {
  * the tab is fair, not something a player is asked to think about.
  */
 export function ContestBar({ contest, contests, onSelect, entryCount }: ContestBarProps) {
-  const { t } = useTranslation('shared');
+  const { t, i18n } = useTranslation('shared');
   const [rulesOpen, setRulesOpen] = useState(false);
   const phase = contestPhase(contest);
   const dates = t(($) => $.shared.community.contest.dates, {
@@ -72,7 +72,8 @@ export function ContestBar({ contest, contests, onSelect, entryCount }: ContestB
   });
   // The archive is permanent, so this list is a calendar rather than a menu: what has not concluded sits
   // on top and everything else is filed under the year it ran.
-  const sections = useMemo(() => contestSections(contests), [contests]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- i18n.language is the trigger for the section names, not an input
+  const sections = useMemo(() => contestSections(contests), [contests, i18n.language]);
 
   return (
     <div className="shrink-0 border-b px-6 py-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-label">

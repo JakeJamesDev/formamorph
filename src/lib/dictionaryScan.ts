@@ -73,13 +73,10 @@ export function buildScanCorpus({ template, ctx, action, notes, history }: ScanC
     const text = readValue(ctx, key);
     if (text) scene.push({ region: key, text });
   }
-  /* eslint-disable i18next/no-literal-string -- scan region ids, not text */
   if (action) scene.push({ region: 'action', text: action });
   if (notes) scene.push({ region: 'notes', text: notes });
-  /* eslint-enable i18next/no-literal-string */
   return {
     scene,
-    // eslint-disable-next-line i18next/no-literal-string -- scan region id, not text
     history: history.map((m, i) => ({ region: `history:${i}`, text: scannableMessageText(m) })),
   };
 }

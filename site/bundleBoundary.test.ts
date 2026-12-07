@@ -236,7 +236,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 85: `formatLocale`, the one way dates and numbers are formatted; it reads only the shared i18n instance.
     // 86: `i18n/instance`, which `responseError` reads to show a coded error's catalog sentence; it imports no catalog.
     // 88: `i18n/siteStart`, the catalog start both entries share, and `i18n/siteHeader`, the header entry's page-language start.
-    expect(reachableFromSite().size).toBeLessThanOrEqual(88);
+    // 89: `fixedEnglish`, the identity marker for text that stays English; it imports nothing.
+    expect(reachableFromSite().size).toBeLessThanOrEqual(89);
   });
 
   it('reaches the gesture group helper through the slider and color picker, and nothing behind it', () => {
@@ -336,7 +337,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 106: `pressOpen`, the popovers' open-on-press and pick-on-release.
     // 107: `formatLocale`, which the server dates read.
     // 108: `i18n/instance` by its `@/` path, which the feedback toasts read; `formatLocale` already bundled it.
-    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(108);
+    // 109: `fixedEnglish`, the identity marker the Error Details lines read; it imports nothing.
+    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(109);
   });
 
   it('scans every shared component the lazy feedback route reaches', () => {

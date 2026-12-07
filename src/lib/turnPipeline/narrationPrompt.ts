@@ -114,7 +114,6 @@ export function buildNarrationPrompt(input: NarrationPromptInput): NarrationProm
   const report = activationReport.entries;
   const recursionSources: ScanSource[] = activatedEntries
     .filter((e) => e.value)
-    // eslint-disable-next-line i18next/no-literal-string -- a region id
     .map((e) => ({ region: `recursion:${e.id}`, text: e.value }));
   // Keep only the scanned strings a hit actually landed in, so the debug/export JSON stays lean.
   const hitRegions = new Set(report.flatMap((e) => e.hits.map((h) => h.region)));

@@ -16,7 +16,8 @@ import { fieldFrame } from '@/lib/historyField';
 import { idleMinutes, idleParts, type IdleUnit } from '@/lib/routineTime';
 import { dragStyle, droppedMove } from '@/lib/sortableDrag';
 import { cn } from '@/lib/utils';
-import { PLAYER_START, PLAYER_START_LABEL } from '@/types';
+import { PLAYER_START } from '@/types';
+import { playerStartLabel } from '@/lib/locationCanvas';
 
 /** What the Routine tab's pickers know of the world's locations. */
 export interface PlaceBook {
@@ -44,8 +45,6 @@ export const UnconnectedFlag = () => {
 // eslint-disable-next-line react-refresh/only-export-components -- text read at call time beside the components that show it
 export const playerStartName = (): string => i18n.t(($) => $.editor.routineFields.playerStartName);
 
-const PLAYER_START_ROW = { key: PLAYER_START, value: PLAYER_START, name: PLAYER_START_LABEL };
-
 /** A searchable location list behind `trigger`. `playerStart` offers the player's starting location first. */
 export function LocationPicker({ book, places, value, onPick, trigger, ariaLabel, playerStart }: {
   book: PlaceBook; places: readonly string[]; value?: string; onPick: (id: string) => void;
@@ -54,7 +53,7 @@ export function LocationPicker({ book, places, value, onPick, trigger, ariaLabel
   const { t } = useTranslation('editor');
   return (
     <BreadcrumbPicker
-      sections={[...(playerStart ? [{ rows: [PLAYER_START_ROW] }] : []), { rows: book.rowsOf(places) }]}
+      sections={[...(playerStart ? [{ rows: [{ key: PLAYER_START, value: PLAYER_START, name: playerStartLabel() }] }] : []), { rows: book.rowsOf(places) }]}
       value={value}
       onPick={onPick}
       searchPlaceholder={t(($) => $.editor.routineFields.searchLocations)}

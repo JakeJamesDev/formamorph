@@ -1590,9 +1590,6 @@
   "entityVrmCarry": {
     "avatarName": "Avatar"
   },
-  "listingFormat": {
-    "requiredSource": "A required source"
-  },
   "listingModeration": {
     "status": {
       "live": "Live",
@@ -1908,6 +1905,8 @@
   "needsVersionLib": {
     "requires": "Requires {{release}}",
     "updateRequired": "Update Required",
+    "requiredSourceRequires": "A required source: Requires {{release}}",
+    "requiredSourceUpdate": "A required source: Update Required",
     "thisContent": {
       "world": "This world",
       "save": "This save",
@@ -1937,5 +1936,9 @@
     "public": "Public",
     "unlisted": "Unlisted",
     "untitled": "Untitled"
+  },
+  "workerClient": {
+    "failedToLoad": "Worker failed to load",
+    "unreadableMessage": "Worker message could not be deserialized"
   }
 }

@@ -81,6 +81,6 @@ describe('a world source in an answer', () => {
   it('is listed in AI Context with its kind and name', () => {
     render(<FormaquestionAiContext open onOpenChange={() => {}} exchanges={[exchange()]} />);
     const dialog = screen.getByRole('dialog', { name: 'AI Context' });
-    expect(within(dialog).getByText(/entity · Mira/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Entity · Mira/)).toBeInTheDocument();
   });
 });

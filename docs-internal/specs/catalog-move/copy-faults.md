@@ -204,3 +204,12 @@ One line per fault: `<ticket> · <key> · <sentence> · <fault>`
 - 23 · `site:community.openInApp` · `Open in app` · a button label in sentence case.
 - 23 · `site:common.backToSignIn`, `site:register.haveAccount`, `site:verifyEmail.signInToSend`, `site:verifyEmail.yourAccount` · `Back to sign in`, `Sign in`, `Your account` · link text in sentence case where the button says Sign In.
 - 23 · `site:resetPassword.accountRequired` · `Username or email is required` · other checks on the site say "Enter …".
+- 24 · `shell:engine.serverStopped` · `llama-server stopped unexpectedly (exit code {{code}}).` · a failed spawn reads `exit code null`.
+- 24 · `shell:engine.serverRefusedLoad` · `llama-server refused the load: {{reply}}` · shows raw JSON.
+- 24 · `shell:modelFolders.downloadFolderNotFolder` · `Download folder isn't a folder: {{dir}}` · reads as a contradiction.
+- 24 · `shell:modelFolders.chooseFolder` · `Choose a folder` · sentence case beside Title Case titles.
+- 24 · `shell:modelMove.*` · `It isn’t a model file`, `Destination unavailable`, `Could not be moved` · no final period, unlike the sibling reasons.
+- 24 · `shell:updates.noDmg`, `shell:updates.noWindowsPayload`, `shell:updates.githubStatus` · `No .dmg asset found for this release` · no final period; developer words (`asset`, `payload`).
+- 24 · `shell:updates.checksumMismatch` · `Update checksum mismatch — download discarded.` · a fragment with a dash.
+- 24 · `shell:launcherHandoff.message` · `Start Formamorph from the main Formamorph.exe` · no final period.
+- 24 · `shell:profileMerge.windowClosed` · `The window closed` · no final period.

@@ -45,6 +45,7 @@ export function firPath(f: Fir): string {
     [f.cx - trunk, crownFoot], [f.cx - trunk, f.base], [f.cx + trunk, f.base], [f.cx + trunk, crownFoot],
     ...right,
   ];
+  // eslint-disable-next-line i18next/no-literal-string -- SVG path commands
   return `M${points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L')}Z`;
 }
 

@@ -83,7 +83,7 @@ export const KIND_LABELS: Record<CatalogKind, { readonly one: string; readonly m
 };
 
 /** The kinds' names as the help prompt's surface labels read them: fixed English (Q7). */
-/* eslint-disable no-restricted-syntax -- prompt copy (Q7); the account site imports this file, so no fixedEnglish */
+/* eslint-disable no-restricted-syntax -- prompt copy (Q7) */
 export const FIXED_KIND_LABELS: Record<CatalogKind, { one: string; many: string }> = {
   world: { one: 'World', many: 'Worlds' },
   entity: { one: 'Entity', many: 'Entities' },

@@ -50,7 +50,8 @@
     "newTextBelow": "New Text Below"
   },
   "choices": {
-    "or": "or"
+    "or": "or",
+    "continueStory": "[Continue the Story]"
   },
   "contribute": {
     "title": "Help Improve Character Mentions?",

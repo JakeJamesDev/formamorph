@@ -248,8 +248,8 @@ function AppViews() {
       {DevPaneRoutes && devRoute?.modal && <Suspense fallback={null}><DevPaneRoutes /></Suspense>}
       {/* One help window for every view, so it stays open with its state across a view swap. The welcome
           animation covers the screen and takes no input, so help stands down while it plays. */}
-      {/* The help window also shows endpoint and prompt fields from Settings. */}
-      <LazyNamespaceGate namespaces={HELP_NAMESPACES}>
+      {/* The help window also shows endpoint and prompt fields from Settings. It sits beside every screen, so a failed load hides it. */}
+      <LazyNamespaceGate namespaces={HELP_NAMESPACES} hideOnFailure>
         <Formaquestion suspended={currentView === 'mainMenu' && introPace !== null} />
       </LazyNamespaceGate>
       {/* Each view reports itself as the open screen. Its tabs and dialogs report from inside it. */}

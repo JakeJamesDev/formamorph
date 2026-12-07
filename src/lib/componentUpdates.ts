@@ -17,7 +17,7 @@ import {
 import { carriedMembership, ROUTINE_FIELDS } from '@/lib/entityPresence';
 import { namedPlacesOf } from '@/lib/entityPlaces';
 import type { LibraryKind } from '@/lib/librarySources';
-import { unnamedLocation } from '@/lib/locationCanvas';
+import { playerStartLabel, unnamedLocation } from '@/lib/locationCanvas';
 import type { ActionKind } from '@/lib/routineEditing';
 import { routineLabel } from '@/lib/routineList';
 import { chancePercent, rangeText } from '@/lib/routineTime';
@@ -25,7 +25,7 @@ import { pickLabel, pickToken, type VrmLookup } from '@/lib/vrmPickMatch';
 import { placesOf } from '@/lib/positionEngine';
 import { galleryLinks } from '@/lib/entityImages';
 import { comparableGallery, comparableSound, type MediaLookup } from '@/lib/libraryMedia';
-import { PLAYER_START, PLAYER_START_LABEL } from '@/types';
+import { PLAYER_START } from '@/types';
 import type {
   ContentLink, Dictionary, DictionaryEntry, EntityKind, EntityRoutine, EntityStart, GalleryLink, GameLocation, MediaAsset, MediaRef, ScheduleRow,
   TraitRequirementRow, Traversable, VrmPick,
@@ -297,7 +297,7 @@ function routineChanges(
   const kind = source.kind ?? copy.kind;
   if (!kind) return undefined;
   const byId = new Map((locations ?? []).map((l) => [l.id, l.name]));
-  const nameOf = (id: string) => (id === PLAYER_START ? PLAYER_START_LABEL : byId.get(id) || unnamedLocation());
+  const nameOf = (id: string) => (id === PLAYER_START ? playerStartLabel() : byId.get(id) || unnamedLocation());
   const offered = source.kind ? offeredRoutine(copy, source, source.kind, locations && routinePlacesOf(locations)) : {};
   const held = copy.routines ?? [];
   const offers = offered.routines ?? [];

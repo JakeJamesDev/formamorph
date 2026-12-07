@@ -128,7 +128,6 @@ export function buildEffectsContext(scene: EffectsScene, format: ContextFormat):
   const block = (name: string, held: readonly HeldSource[]) => {
     if (!held.length) return '';
     const lines = held.map((source) => sourceLine(source, scene.now));
-    // eslint-disable-next-line i18next/no-literal-string -- XML tags of the prompt block
     if (xml) return `<holder>\n  <name>${xmlEscape(name)}</name>\n${lines.map((line) => `  <effect>${xmlEscape(line)}</effect>\n`).join('')}</holder>\n`;
     if (md) return `- **${name}**\n${lines.map((line) => `  - ${line}\n`).join('')}`;
     return `${name}\n${lines.map((line) => `  ${line}\n`).join('')}`;

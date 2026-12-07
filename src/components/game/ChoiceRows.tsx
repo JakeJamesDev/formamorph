@@ -30,7 +30,10 @@ export function ChoiceRows({ choices, showContinue, disabled, isSelected, contin
 }) {
   const { t } = useTranslation('play');
   const rows = showContinue ? [...choices, CONTINUE_CHOICE] : choices;
-  const reveal = useRowReveal(rows, choiceWordCount, stream);
+  // What each row shows; Continue stages its prompt copy and shows its catalog label.
+  const continueLabel = t(($) => $.play.choices.continueStory);
+  const shown = showContinue ? [...choices, continueLabel] : choices;
+  const reveal = useRowReveal(shown, choiceWordCount, stream);
   if (rows.length === 0 && actions.length === 0) return null;
   const actionButtons = actions.map((action) => (
     <BubbleActionButton key={action.key} action={action} className={showContinue ? 'h-auto w-10 rounded-none border-0' : undefined} />
@@ -65,8 +68,8 @@ export function ChoiceRows({ choices, showContinue, disabled, isSelected, contin
                     {/* On the primary fill the dialogue color loses contrast, so a picked row's quotes inherit. */}
                     <span className="min-w-0 flex-1 break-words">
                       {!reveal.streaming && isContinue
-                        ? choice
-                        : <ChoiceText choice={choice} plainQuotes={selected} word={reveal.streaming ? (w) => reveal.word(index, w) : undefined} />}
+                        ? continueLabel
+                        : <ChoiceText choice={shown[index]} plainQuotes={selected} word={reveal.streaming ? (w) => reveal.word(index, w) : undefined} />}
                     </span>
                   </button>
                   {isContinue && actions.length > 0 && (

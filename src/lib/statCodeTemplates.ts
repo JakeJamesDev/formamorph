@@ -368,6 +368,7 @@ export function fillTemplate(code: string, values: Record<string, string>): stri
     if (ownerRoute) {
       const { route, name } = slotAnswer(answer);
       answer = name;
+      // eslint-disable-next-line i18next/no-literal-string -- script code the template inserts
       if (route === 'owner') out = out.replace(ownerRoute, (_all, lead: string, list: string, open: string) => `${lead}owner.${list}${open}`);
     }
     out += renderSlot(slot, answer);

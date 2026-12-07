@@ -52,17 +52,16 @@ export function BallDrop({ text, drop, motion }: { text: string; drop: number; m
   const landed = drop >= 1;
   const y = from + (to - from) * drop;
   // Each tick moves the ball for the tick's length, so it comes down at an even speed.
-  const move = motion ? `transform ${COUNTDOWN_TICK_MS}ms linear` : undefined;
-  // The rest point sits below the top safe area; the shift shrinks to nothing as the ball lands.
-  const safeArea = `translateY(calc(${1 - drop} * env(safe-area-inset-top, 0px)))`;
+  const move = { transition: motion ? `transform ${COUNTDOWN_TICK_MS}ms linear` : undefined };
   return (
     <svg
       data-season-ball={drop.toFixed(3)} className="absolute left-0 top-0 overflow-visible" width={view.width} height={view.height}
-      style={{ transform: safeArea, transition: move }}
+      // The rest point sits below the top safe area; the shift shrinks to nothing as the ball lands.
+      style={{ transform: `translateY(calc(${1 - drop} * env(safe-area-inset-top, 0px)))`, ...move }}
     >
       {/* Starts a window's height above the top, so the safe-area shift never opens a gap at the top edge. */}
       <rect data-season-ball-line="" x={x - LINE_WIDTH / 2} y={-view.height} width={LINE_WIDTH} height={view.height + y} fill="var(--season-board)" />
-      <g style={{ transform: `translate(${x}px, ${y}px)`, transition: move }}>
+      <g style={{ transform: `translate(${x}px, ${y}px)`, ...move }}>
         <circle r={radius * (landed ? 2.4 : 1.7)} fill="var(--season-warm)" opacity={landed ? 0.3 : 0.14} />
         <circle r={radius} fill="var(--season-board)" />
         {lights.map(([dx, dy], i) => (

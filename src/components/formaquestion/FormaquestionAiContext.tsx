@@ -16,6 +16,8 @@ import { isWorldSource, sourceKey } from '@/lib/formaquestion/helpWorldSource';
 import type { SurfaceRoute } from '@/lib/surface/surfaceRoute';
 import { routeText } from '@/lib/surface/surfaceTargets';
 import { answerRoute } from './answerRoute';
+import { worldKindLabel } from './worldKindLabels';
+import { intentLabel } from '@/lib/formaquestion/intents';
 import { AI_CONTEXT_COPY, GENERAL_COPY } from './formaquestionSettingsTabs';
 import type { HelpExchange } from './useHelpChat';
 
@@ -49,7 +51,7 @@ function SectionList({ sources, sent, label }: { sources: readonly HelpTraceSour
           const reached = sent.has(key);
           return (
             <li key={key} data-sent={reached ? '' : undefined} className={reached ? 'font-semibold' : 'text-muted-foreground'}>
-              {isWorldSource(source) ? `${source.worldKind} · ${source.name}` : `${source.page} › ${source.label}`}
+              {isWorldSource(source) ? `${worldKindLabel(source.worldKind)} · ${source.name}` : `${source.page} › ${source.label}`}
               {reached && <span className="ml-1 rounded bg-primary/15 px-1 font-normal text-foreground">{AI_CONTEXT_COPY.sent}</span>}
             </li>
           );
@@ -90,7 +92,7 @@ function SearchBlock({ trace, route }: { trace: HelpTrace; route: SurfaceRoute |
         {trace.lead && <> · {labeled(AI_CONTEXT_COPY.lead)} {trace.lead.page} › {trace.lead.label}</>}
       </p>
       <p>{labeled(AI_CONTEXT_COPY.preset)} {trace.preset}</p>
-      {trace.intent !== undefined && <p>{labeled(AI_CONTEXT_COPY.intent)} {trace.intent ?? AI_CONTEXT_COPY.noIntent}</p>}
+      {trace.intent !== undefined && <p>{labeled(AI_CONTEXT_COPY.intent)} {trace.intent ? intentLabel(trace.intent) : AI_CONTEXT_COPY.noIntent}</p>}
       {trace.search === null ? (
         <p className="text-muted-foreground">{AI_CONTEXT_COPY.bare}</p>
       ) : (

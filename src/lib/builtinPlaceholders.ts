@@ -131,6 +131,7 @@ const WHOLE = BUILTIN_PLACEHOLDERS.map((row) => ({ row, re: new RegExp(`^(?:${ro
 const ROW_RES = BUILTIN_PLACEHOLDERS.map((row) => ({ row, re: new RegExp(row.source, 'g') }));
 // One alternative per row, its token and suffix named by row index, so a match says which row it was.
 const RENDER_RE = new RegExp(
+  // eslint-disable-next-line no-restricted-syntax -- regex group names
   BUILTIN_PLACEHOLDERS.map((row, i) => `(?<t${i}>${row.source})${row.suffixSource ? `(?<s${i}>${row.suffixSource})?` : ''}`)
     .join('|'),
   'g',
@@ -190,6 +191,7 @@ export function renderBuiltins(text: string, render: BuiltinRender = {}): string
     const groups = args[args.length - 1] as Record<string, string | undefined>;
     const offset = args[args.length - 3] as number;
     const at = BUILTIN_PLACEHOLDERS.findIndex((_row, i) => groups[`t${i}`] !== undefined);
+    // eslint-disable-next-line i18next/no-literal-string -- a regex group name
     return BUILTIN_PLACEHOLDERS[at].resolve({ before: text.slice(0, offset), suffix: groups[`s${at}`] }, render);
   });
 }

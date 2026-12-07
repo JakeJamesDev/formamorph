@@ -598,7 +598,7 @@ export function RemoteWorldDetailsModal({
   const supporter = world && {
     world, kind: kindOf(world), signedIn: isAuthenticated, downloadState: downloadStateForWorld(world),
   };
-  const needLine = need && <NeedsVersion kind={need.kind} format={need.format} minVersion={need.minVersion} subject={need.subject} inline />;
+  const needLine = need && <NeedsVersion kind={need.kind} format={need.format} minVersion={need.minVersion} subject={need.subject} unnamedSource={need.unnamedSource} inline />;
   // Drawn after the whole action block, so no button moves for it.
   const needState = world && needLine && (isSupporterOnly(world) && supporter
     ? <SupporterNeedsVersion {...supporter}>{needLine}</SupporterNeedsVersion>

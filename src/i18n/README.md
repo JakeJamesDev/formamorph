@@ -70,7 +70,7 @@ The app starts with `shared`, `game` and `errors` in its main bundle. Each group
 
 - ⏳ Once the first screen has rendered, the app loads every group's namespace in the background.
 - 🚪 Each group's entry waits for its namespace before it renders: nothing shows until the English is in, never a raw key.
-- ⚠️ A chunk that fails to load opens the gate anyway, and i18next does not retry it until the page reloads. That group then shows raw keys.
+- 🔁 A chunk that fails to load gets one more try by itself. If that fails too, the gate shows the error card ([`TextLoadFailedCard`](../components/TextLoadFailedCard.tsx)) with **Try Again**, never raw keys.
 
 | Gate | Waits for |
 |---|---|
@@ -808,13 +808,17 @@ From the console: `window.__fmDev.goto(undefined, { uiLanguage: 'qps', probe: 'u
 
 ## The literal guard
 
-Once an area's text lives in the catalog, the literal guard keeps inline English out. It is an ESLint rule, so it runs in `npm run lint` and in the ticket gates' changed-file lint. Its config is [`eslint.literal-guard.js`](../../eslint.literal-guard.js).
+The literal guard keeps inline English out of the three client surfaces: the game app (`src/`), the account site (`site/`) and the desktop shell (`electron/`). It is an ESLint rule, so it runs in `npm run lint` and in the ticket gates' changed-file lint. Its config is [`eslint.literal-guard.js`](../../eslint.literal-guard.js).
 
-- 🎯 In a covered file, every string with a letter is an error unless an exemption names it: JSX text, expressions in JSX, props, handlers, plain modules, templates.
-- 🔕 Outside the covered files, it does not run.
-- 🧾 A disable comment in a covered file needs a reason: `// eslint-disable-next-line i18next/no-literal-string -- <why>`. Without one, the lint fails.
+- 🎯 In every file of the three surfaces, every string with a letter is an error unless an exemption names it: JSX text, expressions in JSX, props, handlers, plain modules, templates.
+- 🔕 Outside them (the landing page, scripts, tests), it does not run.
+- 🧾 A disable comment needs a reason: `// eslint-disable-next-line i18next/no-literal-string -- <why>`. Without one, the lint fails.
 
-It is [`eslint-plugin-i18next`](https://github.com/edvardchen/eslint-plugin-i18next) in its `all` mode, plus three selectors of our own. The plugin alone skips these places by design, and no option changes that:
+It is [`eslint-plugin-i18next`](https://github.com/edvardchen/eslint-plugin-i18next) in its `all` mode, wrapped, plus three selectors of our own.
+
+- 🪝 **The wrapper narrows the callee exemption.** The plugin skips every string under an exempt call, a callback's body included. The wrapper exempts the call's own arguments only, so `contents.on('crashed', () => dialog.showMessageBox(win, { title: 'Stopped Working' }))` fails. It keeps the plugin's rule name, so a disable still names `i18next/no-literal-string`.
+
+The plugin alone skips these places by design, and no option changes that:
 
 | Place | Example | Why the plugin misses it |
 |---|---|---|
@@ -830,11 +834,11 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 
 | Exemption | Passes | List |
 |---|---|---|
-| 📞 Callee | `console.*`, `logger.*`, thrown `Error`s, `DOMException`, `t()`, `cn()`, `fieldPath()`, storage and DOM calls, a clipboard format (`getData('text')`), a funnel step id (`sendFunnelStep`), a request's query parameters (`params.set`, `query.set`, `searchParams.set`), the desktop shell's paths, files, hashes, child processes and headers (`path.*`, `fs.*`, `crypto.*`, `digest`, `spawn`, `execFile`, `fork`, `setHeader`, `setEncoding`) | `DEVELOPER_CALLEES` |
-| 🏷️ Attribute | `className`, `id`, `key`, `data-*`, `href`, `variant`, `size`, `placement`; a destructured layout prop's default (`({ align = 'center' })`) passes too | `DEVELOPER_ATTRIBUTES` |
-| 🗝️ Object key | `id`, `value`, `type`, `kind`, `route`, `displayName`, all-caps keys, `--` custom properties, inline-style properties (`el.style.width = …`, `Object.assign(el.style, { clipPath })`, a Web Animations `easing`), a request's `method` and `Authorization`, a worker message's `cmd`, a JSON Schema's `required`, the desktop shell's `backend`, `phase` and `origin` ids and a child process's or file's `stdin`, `stdio` and `flags`. A `status` or `state` is checked, because a status line can be player text. | `DEVELOPER_PROPERTIES` |
+| 📞 Callee | `console.*`, `logger.*`, the built-in errors (`Error`, `TypeError`, `RangeError`, `SyntaxError`, `ReferenceError`, `AggregateError`), `DOMException`, the backup scanner's parse errors, `t()`, `cn()`, `fieldPath()`, storage and DOM calls, a clipboard format (`getData('text')`), a funnel step id (`sendFunnelStep`), a request's query parameters (`params.set`, `query.set`, `searchParams.set`), the desktop shell's paths, files, hashes, child processes and headers (`path.*`, `fs.*`, `crypto.*`, `digest`, `spawn`, `execFile`, `fork`, `setHeader`, `setEncoding`). Only the call's own arguments pass, never a function inside them | `DEVELOPER_CALLEES` |
+| 🏷️ Attribute | `className`, `id`, `key`, `data-*`, `href`, `variant`, `size`, `placement`, SVG's `preserveAspectRatio`; a destructured layout prop's default (`({ align = 'center' })`) passes too | `DEVELOPER_ATTRIBUTES` |
+| 🗝️ Object key | `id`, `value`, `type`, `kind`, `route`, `displayName`, all-caps keys, `--` custom properties, inline-style properties (`el.style.width = …`, `Object.assign(el.style, { clipPath })`, a Web Animations `easing`, `animationDelay`, `borderColor`), a MutationObserver's `attributeFilter`, a request's `method` and `Authorization`, a worker message's `cmd`, a JSON Schema's `required`, the desktop shell's `backend`, `phase` and `origin` ids and a child process's or file's `stdin`, `stdio` and `flags`. A `status` or `state` is checked, because a status line can be player text. | `DEVELOPER_PROPERTIES` |
 | 🏷️ Class field | `displayName`, and an error class's `name` (`override name = 'LoadError'`) | `class-properties` |
-| 🔤 Word pattern | No letter, camelCase and dotted keys, routes, paths, URLs, MIME types, class lists, CSS lengths and functions, a brand or product name alone (`Patreon`, `CUDA`, `Formamorph AI`, `HTTP`), a `FORMAMORPH_` storage key, an `X-Formamorph-` header, a data URL's head, a template part that holds only escapes (`\n`, `\u0000`), the suffix of a prefixed storage key (`${APP_ID}_revealFade`) | `NOT_WORDS` |
+| 🔤 Word pattern | No letter, camelCase and dotted keys, routes, paths, URLs, MIME types, class lists, CSS lengths and functions, a color from theme properties (`hsl(var(--primary))`, `color-mix(in oklab, var(--a) 60%, var(--b))`), a brand or product name alone (`Patreon`, `CUDA`, `Formamorph AI`, `HTTP`), a `FORMAMORPH_` storage key, an `X-Formamorph-` header, a data URL's head, a template part that holds only escapes (`\n`, `\u0000`), the suffix of a prefixed storage key (`${APP_ID}_revealFade`) | `NOT_WORDS` |
 | 🏷️ Element | The text of `code`, `pre`, `kbd` and `style` | `jsx-components` |
 | 📌 Marked helper | `fixedEnglish('…')` from [`fixedEnglish.ts`](../lib/fixedEnglish.ts): text that stays English by ruling, such as a prompt's copy of a sentence, or a path segment a server stores (`'library'` in an image's save path) | |
 
@@ -846,14 +850,13 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 - 🏷️ **`as const` is not a type.** An id array passes only with a declared union type (`const boundFacets: readonly Exclude<StatFacet, 'value'>[] = […]`).
 - 🆔 **A function argument passes by the parameter's type** when that type is a union of literals: `select('items', id)` passes once `select` takes `tab: RevealTab`. A `string` parameter, a state setter (`setTab('overview')`) and the guard's own selectors do not check types.
 - 🗂️ **A record's field name passes through a typed wrapper.** `fieldFrame('name')` and a generic setter (`setField<K extends keyof T>('name')`) do not pass by type. A local wrapper with a `keyof` parameter does: `const itemFrame = (field: keyof Item) => fieldFrame(field)` in `ItemManager`. Otherwise use a disable with the reason `history field path, not text`.
-- 🧹 **An old disable without a reason fails in a guarded file.** A `react-hooks/exhaustive-deps` disable written before the guard needs its reason added when the area turns on.
+- 🧹 **A disable without a reason fails.** That holds for every rule, a `react-hooks/exhaustive-deps` disable included.
 - 🔑 **A storage key under an all-caps name** passes when it starts `FORMAMORPH_` (`const KEY_OPEN = 'FORMAMORPH_canvasKeyOpen'`). Any other key (`'fm.catalogDownloads'` under an all-caps name) needs a disable with its reason.
 - 🏷️ **An error class's name is a class field.** Write `override name = 'PatreonError'`, not `this.name = …` in the constructor: the guard passes the field.
-- 🌐 **No `fixedEnglish` in a file the account site imports.** The helper adds a module to the site bundle, and `site/bundleBoundary.test.ts` caps that count. Use a reasoned disable there instead (the Error Details lines in `responseError`, the font names in `settingsDefaults`).
+- 🌐 **`fixedEnglish` works in a file the account site imports.** It is an identity function that imports nothing, so `site/bundleBoundary.test.ts` counts it as one module. Prefer it to a reasoned disable.
 - ⏱️ **A word pattern matches each string one way.** Nested quantifiers (`(…+)+`) backtrack on a long value such as a base64 font, and the lint never ends. Each new pattern gets a test row with a long value (`reads a long base64 value in linear time`).
-- 🧯 **An error message the player reads moves by hand.** The callee rule passes every `new …Error('…')`, so the guard never sees a message that a toast or an error row shows. Move it like any sentence (`new Error(i18n.t(($) => $.game.imageGen.comfyNoCheckpoints))`); a developer invariant stays inline.
+- 🧯 **An error class of our own is checked; a built-in one is not.** `new WrittenImportError('…')` fails, so its message moves. `new Error('…')` passes, so an `Error` message that a toast or an error row shows moves by hand (`new Error(i18n.t(($) => $.game.imageGen.comfyNoCheckpoints))`); a developer invariant stays inline. A class whose message no player reads joins `DEVELOPER_CALLEES` by name with its reason.
 - 🎛️ **An id in a native element's handler** (`<button onClick={() => setTheme('light')}>`) fails the native-attribute selector, which checks no types. Move the button into a small component with a typed prop (`<ThemeButton choice="light" …>` in `SiteAccountControls`); the plugin passes the prop by its union.
-- 🪝 **A callback under an exempt callee passes whole.** The plugin skips every string under an exempt call, so the text of a handler given to `.on(…)` or `.once(…)` is never checked (the shell's crash dialog in `contents.on(…)`). Move it by hand.
 - 🧷 **An id list that defines its union** (`export const STATES = ['ready', 'locked'] as const`) fails the all-caps selector, which checks no types. Use one reasoned `/* eslint-disable no-restricted-syntax -- … */` / `/* eslint-enable … */` pair around it; a list typed by its union passes once it has a camelCase name.
 - 🔀 **Two rules report.** The plugin reports as `i18next/no-literal-string`; the guard's own selectors (an all-caps name, a default value, a native element's attribute) report as `no-restricted-syntax`. A disable names the rule that fired, or the lint reports it unused.
 
@@ -866,58 +869,15 @@ Whole paths stay out of the guard:
 - 📦 Third-party code copied into the repo, in which no string is text: `VENDORED` (animate-ui's icons).
 - 🗣️ Rules, word lists, tokenizers and probe text of the English-only speech and mention models: `ENGLISH_MODEL_DATA`. They follow the model's language, not the UI Language. A status or error sentence in those folders still moves.
 - 🧬 Rewrites of script code, in which every string is code: `CODE_TEXT`.
-- 🛡️ Staff-only screens: `STAFF_ONLY`. The area that owns a staff screen adds it when it turns its line on, once every place that renders it checks for staff.
+- 🛡️ Staff-only screens: `STAFF_ONLY`. A file joins once every place that renders it checks for staff.
   - A staff control inside a player file stays inline with a disable whose reason starts `staff-only text (Q9)`. Around a block of JSX, use one `{/* eslint-disable … -- staff-only text (Q9): … */}` / `{/* eslint-enable … */}` pair.
+- 🗂️ The catalog's own code, which holds language tags, namespace names, catalog globs and format options: `CATALOG_CODE`. A file there that shows a sentence leaves the list.
 - 🧪 Tests, and test support that only tests import (`TEST_SUPPORT`: the turn pipeline's test inputs and fake ports, the fake llama-server).
 
 For one string that fits no rule, use a disable comment with its reason.
 
 - 🏷️ A brand or product name passes only alone. A sentence that holds one moves, with the name inside the sentence. Add a new name to its `NOT_WORDS` pattern with a test row.
 - 📝 Sample text that is no language, such as the lorem ipsum of the theme preview, stays inline. Put one reasoned `eslint-disable` / `eslint-enable` pair around a block of it, not a comment per line; in JSX, write each as `{/* eslint-disable … -- reason */}`. A line that mixes sample text with an instruction the player reads moves as one key.
-
-### Turn on an area
-
-`LITERAL_GUARD_AREAS` has one line per area of the Catalog Move. Each line names its files, and is the record of which effort ticket owns them. One more line, `translation-corrections`, holds the Translation Corrections screens and is on; the Catalog Move lines that would also cover those files ignore them.
-
-1. Move every player-facing string in the line's files to the catalog.
-2. Set the line's `on` to `true`. Change no other line.
-3. Run the lint on the line's files. Each finding is a string to move or a string to exempt.
-
-## Check for hardcoded strings
-
-> ℹ️ The literal guard replaces this check. Its list is empty now: the Translation Corrections screens moved to the guard's own line for them.
-
-Once an area's text lives in the catalog, a check keeps new English from slipping back in. It runs the [i18next-cli](https://github.com/i18next/i18next-cli) lint inside `npm run lint` and the ticket gates' changed-file lint, through [`scripts/hardcodedStrings.mjs`](../../scripts/hardcodedStrings.mjs).
-
-- 🎯 Inside a listed area, a hardcoded string is an error. The output names the file, the line and the string.
-- 🔕 Outside every listed area, the check does not run. With no area listed, it does not even load the CLI.
-- ✅ Class names, ids, test ids and translation keys pass.
-
-**Add an area when its text moves:**
-
-1. Move every user-facing string in the area to the catalog.
-2. Add a glob for the area to `hardcodedStringAreas` in [`i18next.config.mjs`](../../i18next.config.mjs), for example `'src/components/library/**/*.tsx'`.
-3. Run `node scripts/hardcodedStrings.mjs`. It checks every listed area and names each string still left.
-
-> ⚠️ **Known limit:** the check sees text in JSX and in JSX attributes only. It does not see text in plain modules: toasts, module-level constants and plain scripts such as the landing page's. Move that text by hand and check it by review. A fixture in [`hardcodedStrings.test.ts`](../../scripts/hardcodedStrings.test.ts) pins this limit, so a CLI update that closes it shows up as a failing test.
->
-> Inside JSX it also misses these, so search for them by hand when an area moves:
->
-> - 🧩 Strings inside `{…}`: a ternary, a `??` fallback, a template literal, a default such as `title ?? 'Load Game'`.
-> - 🏷️ Attributes that are not on its list, such as `tip` on `Tip` and `description` on `ConfirmDialog`.
-> - 🛠️ Strings set in handlers and helpers: loading messages, toast headlines, import skip causes, a default name.
-
-The check reads these attributes as text: the CLI's recommended list (`alt`, `title`, `placeholder`, `aria-label` and similar). It reads the text of every tag, custom components included, except `code`, `pre` and `kbd`.
-
-The CLI's other lint checks are available but off. Turning one on is its own decision:
-
-| Option in `lint` | Checks |
-|---|---|
-| `checkInterpolationParams` | The values a `t()` call passes against the placeholders in the English text |
-| `checkConcatenation` | Translated text joined with other strings |
-| `checkPunctuationConcatenation` | Punctuation placed next to a translation instead of inside it |
-| `checkTranslationPlaceholders` | Each language's placeholders against English |
-| `checkTransIndices` | The numbered tags of a `<Trans>` translation against its children |
 
 ## Tests
 

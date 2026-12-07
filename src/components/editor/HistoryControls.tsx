@@ -125,7 +125,6 @@ export function HistoryList({ history }: { history: HistoryView }) {
         const current = i === cursor - 1;
         const label = joinLabelParts(row);
         return (
-          // eslint-disable-next-line react/no-array-index-key -- a Step has no id; the list is its position
           <div key={i}>
             <TooltipTrigger
               handle={tipHandle}

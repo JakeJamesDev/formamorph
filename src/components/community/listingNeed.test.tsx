@@ -7,6 +7,7 @@ import { RemoteWorldCard } from './RemoteWorldCard';
 import { RemoteWorldDetailsModal } from './RemoteWorldDetailsModal';
 import { DownloadLinkedContent } from './DownloadLinkedContent';
 import { SupporterListingButton, SupporterNeedsVersion } from './SupporterListingButton';
+import { NeedsVersion } from '@/components/NeedsVersion';
 import WorldStorageService from '@/services/WorldStorageService';
 import type { SupporterContentSnapshot } from '@/lib/supporterContent';
 import { READABLE_FORMATS } from '@/lib/contentFormat';
@@ -157,6 +158,13 @@ describe('a required source this app cannot read', () => {
     expect(requiredSourceNeed(listing(), [source(READABLE_FORMATS.dictionary + 1)]))
       .toEqual({ kind: 'dictionary', format: READABLE_FORMATS.dictionary + 1, subject: 'Shared Lore' });
     expect(requiredSourceNeed(listing(), [source(READABLE_FORMATS.dictionary)])).toBeUndefined();
+  });
+
+  it('reads as a required source when it has no name', () => {
+    const need = requiredSourceNeed(listing(), [source(READABLE_FORMATS.dictionary + 1, { name: '' })]);
+    expect(need).toEqual({ kind: 'dictionary', format: READABLE_FORMATS.dictionary + 1, unnamedSource: true });
+    render(<NeedsVersion kind={need!.kind} format={need!.format} unnamedSource={need!.unnamedSource} inline />);
+    expect(screen.getByText(/^A required source: /)).toBeInTheDocument();
   });
 
   it('refuses nothing when a Supporter-only world leaves it out', () => {

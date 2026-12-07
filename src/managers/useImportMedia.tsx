@@ -14,7 +14,7 @@ import { trackWork } from '@/lib/pendingWork';
 import { readMediaFile } from '@/lib/UtilityComponents';
 import { useDownscalePrompt } from '@/lib/useDownscalePrompt';
 import { useMountedRef } from '@/lib/useMountedRef';
-import { vrmDisplayName } from '@/lib/worldVrmStore';
+import { defaultVrmName, vrmDisplayName } from '@/lib/worldVrmStore';
 import { readVrmMeta } from '@/lib/vrmMeta';
 import type { MediaList } from '@/types';
 import { useAvatarStore } from './AvatarStore';
@@ -87,7 +87,7 @@ export function useImportMedia(onSelect: (id: string) => void) {
     }
     if (!mounted.current) return;
     // Browsers report an empty MIME for .vrm, so the filename is the format hint.
-    const avatarIds = vrms.map(({ file, data, hash }) => addAvatar(vrmDisplayName(file.name), { ...data, type: file.type || 'model/vrm' }, hash));
+    const avatarIds = vrms.map(({ file, data, hash }) => addAvatar(vrmDisplayName(file.name, defaultVrmName()), { ...data, type: file.type || 'model/vrm' }, hash));
     const first = ids[0] ? `${ENTRY_ITEM_PREFIX}${ids[0]}` : avatarIds[0] ? avatarItemId(avatarIds[0]) : undefined;
     if (first) onSelect(first);
   };

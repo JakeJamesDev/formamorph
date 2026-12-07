@@ -13,7 +13,7 @@ import { toastError } from '@/lib/linkToast';
 import { blobToDataUrl } from '@/lib/imageSource';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { fieldFrame } from '@/lib/historyField';
-import { addWorldVrm, deleteWorldVrm, entitiesUsingWorldVrm, renameWorldVrm, replaceWorldVrm, vrmDisplayName } from '@/lib/worldVrmStore';
+import { addWorldVrm, deleteWorldVrm, entitiesUsingWorldVrm, renameWorldVrm, replaceWorldVrm, defaultVrmName, vrmDisplayName } from '@/lib/worldVrmStore';
 import { blobHash } from '@/lib/blobHash';
 import { libraryFileName } from '@/lib/libraryVrm';
 import ModelStorageService from '@/services/ModelStorageService';
@@ -180,7 +180,7 @@ export function AvatarStoreControls() {
       .then(([data, hash]) => {
         if (!mounted.current) return;
         // Browsers report an empty MIME for .vrm, so the filename is the format hint.
-        add(vrmDisplayName(file.name), { data, type: file.type || 'model/vrm', name: file.name, size: file.size }, hash);
+        add(vrmDisplayName(file.name, defaultVrmName()), { data, type: file.type || 'model/vrm', name: file.name, size: file.size }, hash);
       })
       .catch((error: unknown) => toastError(error, { headline: i18n.t(($) => $.editor.avatarStore.errorReadingFile) }));
   };

@@ -6,6 +6,9 @@ import { rowsGrew } from '@/lib/useRowReveal';
 import { setRevealTiming } from '@/lib/revealTimingStore';
 import { DEFAULT_DURATION, DEFAULT_STAGGER } from '@/lib/narrationRevealConfig';
 import { choiceWordCount, parseStreamingChoices, splitWords } from '@/lib/choices';
+import { i18n } from '@/i18n/instance';
+import { TEST_LANGUAGE } from '@/test/testLanguage';
+import { accentText } from '../../../electron/generatedLanguage.cjs';
 
 // three.js needs a WebGL context and the TTS engine a Web Audio graph; jsdom has neither.
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
@@ -88,6 +91,15 @@ describe('choice rows streaming', () => {
     expect(rowTexts()).toEqual(['Go', CONTINUE_CHOICE]);
     expect(wordDelays(CONTINUE_CHOICE)).toEqual([0, STAGGER, 2 * STAGGER]);
     expect(wordDelays('Go')).toEqual([]);
+  });
+
+  it('streams the continue choice in the UI Language', async () => {
+    await act(() => i18n.changeLanguage(TEST_LANGUAGE));
+    const view = renderMiddlePanel(preview(['Go']), { turns: [], settings: (s) => s.setContinueChoiceMode('always') });
+    act(() => view.setProps(preview(['Go'], true)));
+    const label = accentText('[Continue the Story]');
+    expect(rowTexts()).toEqual(['Go', label]);
+    expect(wordDelays(label)).toEqual([0, STAGGER, 2 * STAGGER]);
   });
 
   it('shows rows present at mount, or a list that changes rather than grows, at once', () => {

@@ -77,3 +77,21 @@ export function unreadKeys(namespace: string, catalog: Catalog, reads: readonly 
   };
   return leafKeys(catalog).filter((key) => !named(key)).map((key) => `${namespace}.${key}`);
 }
+
+const TAG = /<\/?[A-Za-z][\w-]*(?=[\s/>])[^<>]*>/g;
+
+/** A text's named tags, opening, closing and self-closing, by name only, sorted. */
+const tagsOf = (text: string): string[] => [...text.matchAll(TAG)].map(([tag]) => tag.replace(/^(<\/?[\w-]+)[^>]*?(\/?)>$/, '$1$2>')).sort();
+
+/**
+ * Each key of a translated namespace whose named tags differ from English, as `namespace.key`. A plural form
+ * English lacks (`_few`) is compared with English's `_other`.
+ */
+export function tagMismatches(namespace: string, english: Catalog, translated: Catalog): string[] {
+  const englishTexts = new Map(leafTexts(english));
+  return leafTexts(translated).flatMap(([key, text]) => {
+    const source = englishTexts.get(key) ?? englishTexts.get(key.replace(PLURAL, '$1$2_other'));
+    if (source === undefined) return [];
+    return tagsOf(source).join() === tagsOf(text).join() ? [] : [`${namespace}.${key}`];
+  });
+}

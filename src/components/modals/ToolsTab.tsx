@@ -3,10 +3,9 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Copy, Maximize2, Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { toastError } from '@/lib/linkToast';
-import { i18n } from '@/i18n/instance';
 import { formatList } from '@/i18n/formatLocale';
-import type { AIRequestType, Intent, Tool, ToolEnabledMap, ToolParam } from '@/types';
-import { INTENTS, toolIntents } from '@/lib/formaquestion/intents';
+import type { AIRequestType, Tool, ToolEnabledMap, ToolParam } from '@/types';
+import { INTENTS, intentLabel, toolIntents } from '@/lib/formaquestion/intents';
 import { Button } from '@/components/ui/button';
 import { CompactSelectionRow } from '@/components/ui/compact-selection-row';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -75,17 +74,6 @@ function CallLimitField({ callLimit, defaultLimit, maxLimit, onChange }: {
       />
     </div>
   );
-}
-
-/** An Intent in the words of the Sort Questions docs. */
-function intentLabel(intent: Intent): string {
-  switch (intent) {
-    case 'Chat': return i18n.t(($) => $.game.toolsTab.intentChat);
-    case 'Help': return i18n.t(($) => $.game.toolsTab.intentHelp);
-    case 'Code': return i18n.t(($) => $.game.toolsTab.intentCode);
-    case 'World': return i18n.t(($) => $.game.toolsTab.intentWorld);
-    case 'Create': return i18n.t(($) => $.game.toolsTab.intentCreate);
-  }
 }
 
 /**
@@ -240,7 +228,7 @@ export function ToolsTab({
   // Named like the prompt panel's toggle: the full-screen shell hands focus back by this label.
   const fullscreenButton = onToggleFullscreen && !fullscreen && (
     <Tip tip={t(($) => $.game.toolsTab.viewFullScreen)}>
-      <button type="button" aria-label={t(($) => $.game.toolsTab.viewFullScreen)} onClick={onToggleFullscreen} className={cn(iconButton, 'p-1.5')}>
+      <button type="button" data-view-fullscreen="" aria-label={t(($) => $.game.toolsTab.viewFullScreen)} onClick={onToggleFullscreen} className={cn(iconButton, 'p-1.5')}>
         <Maximize2 className="h-4 w-4" />
       </button>
     </Tip>

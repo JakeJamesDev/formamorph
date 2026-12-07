@@ -1,9 +1,10 @@
 import { APP_VERSION } from '@/lib/version';
 import type { BugDiagnostics } from '@/types';
 import { i18n } from '@/i18n/instance';
+import { fixedEnglish } from '@/lib/fixedEnglish';
 
 /** Labels of the diagnostics lines a report carries. Staff read them, so they stay fixed English. */
-/* eslint-disable no-restricted-syntax -- report labels staff read; the account site imports this file, so no fixedEnglish */
+/* eslint-disable no-restricted-syntax -- report labels staff read */
 export const DIAGNOSTIC_LABELS: Record<keyof BugDiagnostics, string> = {
   version: 'Version',
   platform: 'Platform',
@@ -78,8 +79,7 @@ export function collectDiagnostics(): BugDiagnostics {
 
   return {
     version: APP_VERSION,
-    // eslint-disable-next-line i18next/no-literal-string -- diagnostics report text staff read; the site imports this file, so no fixedEnglish
-    platform: desktop ? 'Desktop' : 'Browser',
+    platform: desktop ? fixedEnglish('Desktop') : fixedEnglish('Browser'),
     system: summarizeUserAgent(typeof navigator === 'undefined' ? '' : navigator.userAgent),
   };
 }

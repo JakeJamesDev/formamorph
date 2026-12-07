@@ -54,6 +54,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The formamorph.ai account pages now take text from the site catalog, in the same UI Language as the app.** They load only the shared, site and error namespaces. `src/i18n/README.md` names them.
   - **Server errors whose code is in the errors catalog now show the catalog sentence in the app and account site.** Other errors keep the server's English sentence. `src/i18n/README.md` says how to add a code.
   - **The formamorph.ai landing page builder now writes one page per language, with English at the root.** Each new language gets its page under `/<language>/`, and the header follows the page's language. English visitors see the same page. `src/i18n/README.md` says how to add one.
+  - **The lint now fails on inline player-facing text anywhere in the app, account site and desktop shell.** It replaces the hardcoded-string check. `src/i18n/README.md` says how to exempt a string.
 
 #### 🔧 Fixed
 

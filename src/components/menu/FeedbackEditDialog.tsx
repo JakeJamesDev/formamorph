@@ -26,6 +26,10 @@ import { FEEDBACK_TYPES, type FeedbackCategory, type FeedbackThread, type Feedba
 const TITLE_MAX = 120;
 const BODY_MAX = 4000;
 
+/** Each type with its article, in the staff-only move warning (Q9). */
+// eslint-disable-next-line no-restricted-syntax -- staff-only text (Q9): the move warning's nouns
+const MOVE_TO: Record<FeedbackType, string> = { bug: 'a bug report', suggestion: 'a suggestion', question: 'a question' };
+
 interface FeedbackEditDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -187,7 +191,7 @@ export function FeedbackEditDialog({
                 and puts the thread back at the start of triage. */}
             {draft.type !== thread.type && (
               <Meta as="p" className="rounded-md border border-warning/40 bg-warning/5 p-3">
-                Moving this to a {FEEDBACK_TYPE_LABELS[draft.type as FeedbackType].one.toLowerCase()} sets its status
+                Moving this to {MOVE_TO[draft.type as FeedbackType]} sets its status
                 back to Open{thread.acceptedAnswer ? ' and clears the accepted answer' : ''}{thread.type === 'bug' ? ', and deletes the Version, Platform and System it was filed with' : ''}.
                 Its replies and votes stay.{draft.type === 'bug' && ' Only the reporter and staff can reply to a bug.'}
               </Meta>

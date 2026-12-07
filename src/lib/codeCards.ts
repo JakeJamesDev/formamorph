@@ -4,7 +4,7 @@
  */
 
 import type { SyntaxNode } from '@lezer/common';
-import { formatList } from '@/i18n/formatLocale';
+import { formatList, formatNumber } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
 import { isMethodEntry, type CodeAccess, type SurfaceEntry } from '@/lib/codeSurface';
 import { namedEntries } from '@/lib/loreToggles';
@@ -193,7 +193,7 @@ function regenPerStory(amount: string, unit: RegenUnit): string {
 }
 
 /** A stat amount in the stat's own units. */
-const amount = (stat: Stat, n: number) => `${n}${stat.type === 'percentage' ? '%' : ''}`;
+const amount = (stat: Stat, n: number) => `${formatNumber(n)}${stat.type === 'percentage' ? '%' : ''}`;
 const signed = (stat: Stat, n: number) => (n < 0 ? `−${amount(stat, -n)}` : `+${amount(stat, n)}`);
 
 /** The tag and the Owners value where no one owns an item. */
@@ -214,7 +214,7 @@ const STAT_ROWS: readonly {
   drops?: (record: StatRecord) => boolean;
 }[] = [
   { get label() { return i18n.t(($) => $.game.codeCards.rows.type); }, value: ({ stat }) => statTypeLabel(stat.type) ?? stat.type },
-  { get label() { return i18n.t(($) => $.game.codeCards.rows.range); }, value: ({ stat }) => `${stat.min} – ${amount(stat, stat.max)}` },
+  { get label() { return i18n.t(($) => $.game.codeCards.rows.range); }, value: ({ stat }) => `${formatNumber(stat.min)} – ${amount(stat, stat.max)}` },
   {
     get label() { return i18n.t(($) => $.game.codeCards.rows.startsAt); },
     value: ({ stat }) => amount(stat, statStartValue(stat)),
@@ -371,7 +371,7 @@ function dictionaryDetails({ dictionary, placeholders }: CodeDictionaryRecord): 
     ...(dictionary.description ? { description: dictionary.description } : {}),
     rows: [
       { label: i18n.t(($) => $.game.codeCards.rows.placeholders), value: listText(placeholders) },
-      { label: i18n.t(($) => $.game.codeCards.rows.entries), value: String(dictionary.entries.length) },
+      { label: i18n.t(($) => $.game.codeCards.rows.entries), value: formatNumber(dictionary.entries.length) },
     ],
     item: { kind: 'dictionary', dictionaryId: dictionary.id },
   };

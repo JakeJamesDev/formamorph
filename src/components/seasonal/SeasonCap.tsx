@@ -49,6 +49,7 @@ function capPath(width: number, thickness: number, seed: number): string {
   const points: [number, number][] = [[x0, base]];
   for (let i = 1; i < bumps; i++) points.push([x0 + ((x1 - x0) * i) / bumps, thickness * (0.55 - 0.55 * random())]);
   points.push([x1, base]);
+  /* eslint-disable i18next/no-literal-string -- SVG path commands */
   let d = `M${x0} ${base}`;
   for (let i = 1; i < points.length - 1; i++) {
     const [x, y] = points[i];
@@ -56,6 +57,7 @@ function capPath(width: number, thickness: number, seed: number): string {
     d += `Q${x} ${y} ${(x + nx) / 2} ${(y + ny) / 2}`;
   }
   return `${d}L${x1} ${base}Q${(x0 + x1) / 2} ${base + 1.5} ${x0} ${base}Z`;
+  /* eslint-enable i18next/no-literal-string */
 }
 
 /**

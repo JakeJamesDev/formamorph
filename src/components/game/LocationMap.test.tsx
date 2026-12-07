@@ -7,6 +7,9 @@ import type { PresenceInput } from '@/lib/presence';
 import type { MapRoster } from '@/lib/mapRoster';
 import type { LockLine } from '@/lib/inPlayWorld';
 import { mapRosterOf } from '@/test/mapRosterOf';
+import { accentText } from '../../../electron/generatedLanguage.cjs';
+import { i18n } from '@/i18n/instance';
+import { TEST_LANGUAGE } from '@/test/testLanguage';
 import type { Connection, Entity, GameLocation } from '@/types';
 
 /**
@@ -272,5 +275,24 @@ describe('the Map', () => {
     // The hover would draw its arrows on the next render; give that render the chance to happen.
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 50)); });
     expect(implicitEdges()).toHaveLength(2 * 149);
+  });
+
+  describe('a UI Language change', () => {
+    beforeEach(() => stubBrowser(true));
+
+    it('shows the unnamed location in the new UI Language with no data change', async () => {
+      const nameless: GameLocation[] = [{ id: 'blank', name: '', canvasPosition: { x: 0, y: 0 } }];
+      render(
+        <TooltipProvider>
+          <div style={{ width: SIZE.width, height: SIZE.height }}>
+            <LocationMap locations={nameless} connections={[]} currentLocationId={null} onTravel={() => {}} />
+          </div>
+        </TooltipProvider>,
+      );
+      await screen.findByRole('button', { name: 'Unnamed Location' });
+      await act(() => i18n.changeLanguage(TEST_LANGUAGE));
+      expect(screen.getByRole('button', { name: accentText('Unnamed Location') })).toBeInTheDocument();
+      expect(screen.queryByText('Unnamed Location')).toBeNull();
+    });
   });
 });

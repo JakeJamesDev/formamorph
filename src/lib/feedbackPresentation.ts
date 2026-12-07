@@ -24,7 +24,7 @@ export const FEEDBACK_TYPE_LABELS: Record<FeedbackType, { tab: string; one: stri
 };
 
 /** Each board's plural name as the Formaquestion prompt reads it: fixed English (Q7). A screen reads `FEEDBACK_TYPE_LABELS`. */
-/* eslint-disable no-restricted-syntax -- prompt copy (Q7); the account site imports this file, so no fixedEnglish */
+/* eslint-disable no-restricted-syntax -- prompt copy (Q7) */
 export const FEEDBACK_BOARD_PROMPT_NAMES: Record<FeedbackType, string> = {
   bug: 'Bugs',
   suggestion: 'Suggestions',
