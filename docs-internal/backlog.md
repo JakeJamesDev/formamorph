@@ -87,3 +87,6 @@ One line per gap, newest last:
 - 2026-12-07 · catalog-move · Q4 "no inline player-facing text" · Item icon names (`itemIcons.ts:90`, shown by `ItemIconPicker.tsx`) stay English with no ruling and no exemption.
 - 2026-12-07 · catalog-move · ticket 25 "the call's own arguments only" · The guard's callee exemption also passes a string in the receiver of an exempt call (`eslint.literal-guard.js:380-394`, and the selector form at 294); no hit today.
 - 2026-12-07 · catalog-move · src/lib/conditionClauseWords.ts:62-625 · 285 of 657 mutants survive the module's own test (StringLiteral and ObjectLiteral in the fixed and UI shape tables, Regex in the tag parse); only the callers' tests pin the tables.
+- 2026-12-07 · new-year-menu · Testing Decisions "Main menu render check" · The main menu seam does not check that reduced motion requests no show frame and writes no record; only the overlay suite does.
+- 2026-12-07 · new-year-menu · src/lib/seasonSchedule.ts:33 · a Regex mutant survives the dev date parse (the start anchor removed).
+- 2026-12-07 · new-year-menu · src/lib/seasonSchedule.ts:37 · LogicalOperator, EqualityOperator and ConditionalExpression mutants survive the time-of-day range check.

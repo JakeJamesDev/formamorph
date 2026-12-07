@@ -1,6 +1,7 @@
 # New Year Menu
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-07. Tickets 01 to 04 done, last landing 88e8d3ab5. Review: two gaps fixed at the close (clock after sleep, show with no canvas), spec text corrected, 3 gaps deferred to the backlog. Gates green on 2026-12-07.
 Spec session: new-year-menu — spec
 
 ## Problem Statement
@@ -90,7 +91,8 @@ Q1 to Q15 of the [Seasonal Menu spec](../seasonal-menu/spec.md) still apply (ove
 **Clock**
 
 - The overlay reads the date when the window comes back into view. That is not enough for midnight. While the New Year scene shows on December 31, the scene also wakes for the last minute and at midnight, so a menu left open changes on time.
-- The scene ticks only in the last 60 seconds. For the rest of both days no timer runs for the countdown.
+- The scene ticks only in the last 60 seconds. Before that, on December 31, the clock reads the time again once a minute, so a computer that slept through midnight shows the new year and the show within a minute of waking (user ruling at the close). On January 1 no timer runs.
+- A show whose canvases get no drawing context ends at once, so the bulbs go back to the usual twinkle (fixed at the close).
 - The dev router's date value also accepts a time of day. The scene's clock then starts at that moment and runs on. Without a time the forced day starts at noon.
 
 **Countdown (one pure function)**
@@ -126,6 +128,17 @@ Q1 to Q15 of the [Seasonal Menu spec](../seasonal-menu/spec.md) still apply (ove
 - A narrow window gets fewer confetti pieces.
 - The canvases read their colors from the scene's tokens on each frame, so a theme or mode switch during the show recolors it.
 - **Show details (ruling for ticket 04).** A show that stops because the menu or the document is hidden does not resume. The four fixed colors are scene tokens with one value each for both modes; the build reports their light-mode contrast for the user to judge. With a forced dev date, the record lives in memory for that page load and never in local storage, so each dev load replays and the real record stays as it is.
+- **Show numbers (rulings for ticket 04).** The show is 15 s: 10 bursts from about 1 s to 14 s, and 170 confetti pieces (35% on a narrow window) that start across the first 9 s and fade in the last 1.5 s. The prototype's 6 s start left the last 3 s empty. The bulbs twinkle on a 0.7 s cycle during the show.
+- **Show record across tabs (found in the build).** The record is written only while the document shows, and it is read again when a hidden tab shows, so a second tab does not replay the show.
+- **Dev route (added in the build).** `showAt=<seconds>` paints one still frame of the show. The ticket frames use it.
+
+**Known limits (found in the build, accepted)**
+
+- A menu left open from December 30 into December 31, or from January 1 into January 2, changes scene only when the window is next hidden and shown. The clock wakes only while the New Year scene shows on December 31.
+- On a narrow window the ball has a 12 px minimum size, because the scene scale gives 8 px and the lights do not show at that size.
+- The bulb identity test cannot fail with index-based keys, because the bulbs list cell by cell. Ticket 03 proved the guard with a key that holds the text and with a twinkle place counted from the list's end.
+- The crystal floor of 2 cannot fail a test at today's constants: the narrowest window already gives 2 crystals.
+- In the no-layout-shift read on January 1, the first tile moves once when the contest banner loads. The show runs on both sides of that move.
 
 **Snow crystals**
 
@@ -135,7 +148,7 @@ Q1 to Q15 of the [Seasonal Menu spec](../seasonal-menu/spec.md) still apply (ove
 **Docs and copy**
 
 - The Design System's Seasonal Overlay pattern gains the New Year scene, the gold token, the show colors and the crystals.
-- The changelog gets one entry for the New Year scene and one line for the snow crystals. No new setting and no new setting copy: the existing Seasonal Scenes setting covers this scene.
+- The changelog gets one "New Year Main Menu" group with three entries (the sign, the countdown and ball, the show) and one line for the snow crystals. No new setting and no new setting copy: the existing Seasonal Scenes setting covers this scene.
 
 **Export shape:** no change. No world file, save file or settings file gains a field.
 
