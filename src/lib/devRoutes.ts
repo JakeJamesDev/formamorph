@@ -360,3 +360,5 @@ export const DEV_MODAL_TABS = {
 // The main menu's seasonal scene reads `date=YYYY-MM-DD` as local noon of that day in place of now
 // (`#dev?view=mainMenu&date=2026-12-18`), or `date=YYYY-MM-DDTHH:MM[:SS]` as that local time
 // (`date=2026-12-31T23:58:55`, 65 s before midnight). The scene's clock runs on from there. An invalid value falls back to now.
+// A forced date keeps the midnight show's record in memory for the page load, so every load on January 1 replays the show.
+// `showAt=<seconds>` paints one still frame of the show on the New Year scene (`date=2027-01-01&showAt=7`).

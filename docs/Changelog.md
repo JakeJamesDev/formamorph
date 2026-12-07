@@ -27,6 +27,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **New Year Main Menu:**
     - **On December 31 and January 1, a sign of gold lights shows the year on the main menu.** It shows the old year on December 31 and the new year on January 1. The snow and the fir trees stay; the Christmas tree, its lights and the presents are gone.
     - **In the last minute of December 31, the main menu's year sign counts down the seconds.** A ball of lights comes down a line from the top of the window and lands on the sign at midnight.
+    - **At midnight on New Year's, fireworks and confetti play over the main menu for about 15 seconds.** If you missed midnight, they play the first time you open the menu on January 1. They play once a year, and not when your system reduces motion.
 
 ### Minor Changes
 

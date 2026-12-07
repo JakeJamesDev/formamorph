@@ -125,6 +125,7 @@ Q1 to Q15 of the [Seasonal Menu spec](../seasonal-menu/spec.md) still apply (ove
 - A frame loop runs only while the show plays. It stops and clears the canvases at the end, when the menu is hidden, when the document is hidden, and at unmount.
 - A narrow window gets fewer confetti pieces.
 - The canvases read their colors from the scene's tokens on each frame, so a theme or mode switch during the show recolors it.
+- **Show details (ruling for ticket 04).** A show that stops because the menu or the document is hidden does not resume. The four fixed colors are scene tokens with one value each for both modes; the build reports their light-mode contrast for the user to judge. With a forced dev date, the record lives in memory for that page load and never in local storage, so each dev load replays and the real record stays as it is.
 
 **Snow crystals**
 

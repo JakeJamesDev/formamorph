@@ -15,17 +15,22 @@ const GARLAND = { spacing: 32, radius: 2.4, droop: 5, height: 24 };
 /** The garland's place in the cycle starts here, away from the tree's. */
 const GARLAND_PHASE = 1000;
 
-/** A negative delay starts each light part-way through its cycle, so none waits at full brightness. */
-export const twinkle = (motion: boolean, index: number): CSSProperties | undefined =>
-  motion
+/** The twinkle cycle while the midnight show plays, in seconds. */
+const FAST_TWINKLE = 0.7;
+
+/** A negative delay starts each light part-way through its cycle, so none waits at full brightness. `fast` while the show plays. */
+export const twinkle = (motion: boolean, index: number, fast = false): CSSProperties | undefined => {
+  const cycle = fast ? FAST_TWINKLE : TWINKLE;
+  return motion
     ? {
       animationName: 'season-twinkle',
-      animationDuration: `${TWINKLE}s`,
+      animationDuration: `${cycle}s`,
       animationTimingFunction: 'ease-in-out',
-      animationDelay: `-${((index * TWINKLE_STAGGER) % TWINKLE).toFixed(2)}s`,
+      animationDelay: `-${((index * TWINKLE_STAGGER) % cycle).toFixed(2)}s`,
       animationIterationCount: 'infinite',
     }
     : undefined;
+};
 
 /** Bulbs every `spacing` along `line`, alternating primary and warm white, each with a soft halo behind it. */
 function LightString({ line, spacing, radius, motion, phase }: {

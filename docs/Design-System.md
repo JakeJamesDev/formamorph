@@ -3120,7 +3120,11 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
   - ✨ **Bulbs.** `--season-sign-gold` with a halo at 20% opacity, and the Christmas bulbs' twinkle. Without motion they hold at full.
   - ⏱️ **Countdown.** One pure function turns the local time into the sign's text and the ball's drop. In the last 60 s of December 31 the sign shows the seconds that remain, rounded up, as two numerals (`60` to `01`). The tens numeral keeps its bulbs and their twinkle while it stays the same.
   - 🔮 **Ball.** A dark ball (`--season-board`) covered in small lights of `--season-sign-gold`, `--season-warm` and the primary color, hanging on a 1.5 px line from the top edge. It draws in the front layer under the snowfall, so it paints over the tiles and, on mobile, over the tab bar near the end; it takes no clicks. It rests with its top 80 px below the top safe area, just below the top bar. Through the last 60 s it comes down at an even speed and lands on the top edge of the sign's board at midnight, read from the sign's layout. Once down it stays there with a larger `--season-warm` glow. Its radius is 24 px at full size and never under 12 px.
-  - 🧊 **Still scene.** No seconds and no tick: the old year with the ball at rest, then the new year from midnight with the ball on the sign.
+  - 🎆 **Show.** Fireworks and confetti over the menu for 15 s, one canvas each in the front layer, so they paint over the tiles and under dialogs. Each canvas is a pure function of the seconds since the start, from seeded lists: 10 bursts of 46 sparks from about 1 s to 14 s, and 170 confetti pieces that a window under 1440 px wide gets its share of, never under 35%. Confetti pieces start across the first 9 s, so some still fall when the confetti fades over the last 1.5 s.
+  - 🗓️ **Once per year.** The rule is one line: the scene shows, the date is January 1, and this year's show has not played. Midnight with the menu open is the same rule. The device keeps the year of the last show in local storage (`FORMAMORPH_newYearShow`), written when the show starts and only while the document shows. It is not a setting and not part of any export.
+  - ⏹️ **Frame loop.** It runs only while the show plays. It stops and clears both canvases at the end, when a screen covers the menu, when the document is hidden, and at unmount. A show cut short this way does not play again.
+  - ✨ **Fast twinkle.** While the show plays, the sign's and the ball's bulbs twinkle on a 0.7 s cycle.
+  - 🧊 **Still scene.** No seconds and no tick: the old year with the ball at rest, then the new year from midnight with the ball on the sign. No show plays and no record is written, so turning motion on later on January 1 still gives the show.
 
 ### Snow
 
@@ -3152,6 +3156,12 @@ Every scene color mixes from theme tokens, apart from the warm white of bulbs, s
 | `--season-sign-gold` | `#f7c04a`, a fixed color, for bulbs on the sign's dark board | same |
 | `--season-gold` | `#b9770a`, for gold drawn on the page | `--season-sign-gold` |
 | `--season-board` | foreground 85% into primary, at 94% | `--season-shade` at 90% |
+| `--season-show-pink` | `#ff6b9d`, a fixed color | same |
+| `--season-show-blue` | `#5cc8ff`, a fixed color | same |
+| `--season-show-green` | `#7be0a4`, a fixed color | same |
+| `--season-show-violet` | `#b592ff`, a fixed color | same |
+
+The show cycles seven colors: `--season-gold`, `--season-warm`, the primary color, and the four show colors. It reads them from the tokens each frame, so a theme or mode switch during the show recolors it. The sign's numerals stay `--season-sign-gold`.
 
 Firs fill with `--season-shade` at `--season-shade-alpha` (the back row at half). The glow is the primary color at `--season-glow`, fading to nothing upward. The sign's board and posts fill with `--season-board`, dark in both modes. In light mode the gold bulbs reach about 8.7:1 against the board, and the board about 11:1 against the page.
 
@@ -3167,6 +3177,9 @@ Firs fill with `--season-shade` at `--season-shade-alpha` (the back row at half)
 | Countdown: sign text, ball drop, show start | [`newYearCountdown.ts`](../src/lib/newYearCountdown.ts) |
 | Scene clock | [`useSceneClock.ts`](../src/components/seasonal/useSceneClock.ts) |
 | Ball and its line | [`BallDrop.tsx`](../src/components/seasonal/BallDrop.tsx) |
+| Show: canvases and frame loop | [`MidnightShow.tsx`](../src/components/seasonal/MidnightShow.tsx) |
+| Show: fireworks and confetti time functions | [`showFrames.ts`](../src/components/seasonal/showFrames.ts) |
+| Show record | [`newYearShowRecord.ts`](../src/lib/newYearShowRecord.ts) |
 | Year sign, numeral table and layout | [`YearSign.tsx`](../src/components/seasonal/YearSign.tsx), [`signLayout.ts`](../src/components/seasonal/signLayout.ts) |
 | Fir shapes | [`firs.ts`](../src/components/seasonal/firs.ts) |
 | Feature tree and star positions, light strings | [`featureTree.ts`](../src/components/seasonal/featureTree.ts) |
@@ -3182,7 +3195,7 @@ A later season adds one member to the schedule's `ActiveSeason` type and one sce
 
 ### State reference
 
-Open `#dev?view=mainMenu&date=2026-12-18`. `date=` takes any local day as `YYYY-MM-DD`, which starts at noon, or a local time as `YYYY-MM-DDTHH:MM[:SS]`. The scene's clock runs on from that moment, so `date=2026-12-31T23:58:55` shows the whole countdown and midnight. An invalid value falls back to now.
+Open `#dev?view=mainMenu&date=2026-12-18`. `date=` takes any local day as `YYYY-MM-DD`, which starts at noon, or a local time as `YYYY-MM-DDTHH:MM[:SS]`. The scene's clock runs on from that moment, so `date=2026-12-31T23:58:55` shows the whole countdown and midnight. An invalid value falls back to now. A forced date keeps the show record in memory for the page load, so each load on January 1 replays the show. `showAt=<seconds>` paints one still frame of the show (`date=2027-01-01&showAt=7`).
 
 | Date | Menu shows |
 |---|---|
@@ -3193,6 +3206,7 @@ Open `#dev?view=mainMenu&date=2026-12-18`. `date=` takes any local day as `YYYY-
 | December 31 | New Year, the sign shows the old year, the ball rests at the top |
 | December 31, last 60 s | The sign counts the seconds, the ball comes down |
 | January 1 | New Year, the sign shows the new year, the ball sits on the sign |
+| Midnight, or the first menu on January 1 | The show plays once, unless this year's record is there |
 
 ## UI and prototype workflow
 

@@ -1290,6 +1290,11 @@ b {
   --season-sign-gold: #f7c04a;
   /* Gold for marks drawn on the page itself. */
   --season-gold: #b9770a;
+  /* The midnight show's fixed colors, beside the golds, the warm white and the primary. */
+  --season-show-pink: #ff6b9d;
+  --season-show-blue: #5cc8ff;
+  --season-show-green: #7be0a4;
+  --season-show-violet: #b592ff;
   --season-board: color-mix(in oklab, color-mix(in oklab, hsl(var(--foreground)) 85%, hsl(var(--primary))) 94%, transparent);
 }
 .dark [data-season-layer] {

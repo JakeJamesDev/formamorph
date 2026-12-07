@@ -4,6 +4,7 @@ import {
   type DriftSide, type View,
 } from './snowDepth';
 import { crystalPath, randomCrystal, type SpinningCrystal } from '@/lib/snowCrystal';
+import { fitCanvas } from './fitCanvas';
 import { sceneScale } from './sceneScale';
 import { seeded } from './seeded';
 
@@ -26,22 +27,6 @@ const SNOW_COLORS = { borderColor: 'var(--season-snow)' };
 function paintSnow(ctx: CanvasRenderingContext2D, snow: string) {
   ctx.fillStyle = snow;
   ctx.fill();
-}
-
-/** Sizes the canvas to the window at device resolution, and returns the window's size in CSS pixels. */
-function fit(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D): View {
-  const width = window.innerWidth;
-  const height = window.innerHeight;
-  const dpr = window.devicePixelRatio || 1;
-  const w = Math.round(width * dpr);
-  const h = Math.round(height * dpr);
-  if (canvas.width !== w || canvas.height !== h) {
-    canvas.width = w;
-    canvas.height = h;
-  }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, width, height);
-  return { width, height };
 }
 
 function paintDrift(ctx: CanvasRenderingContext2D, paint: string, side: DriftSide, view: View, depth: number) {
@@ -68,7 +53,7 @@ export function Drifts({ depth, motion }: SnowProps) {
     let raf = 0;
     /** Draws the drifts; true once they reach the day's depth. */
     const draw = () => {
-      const view = fit(canvas, ctx);
+      const view = fitCanvas(canvas, ctx);
       const amount = sceneDepth(depth, motion);
       const paint = getComputedStyle(canvas).borderColor;
       ctx.shadowColor = SNOW_SHADOW;
@@ -139,7 +124,7 @@ export function Snowfall({ motion }: { motion: boolean }) {
     let time = 0;
 
     const draw = () => {
-      const view = fit(canvas, ctx);
+      const view = fitCanvas(canvas, ctx);
       // Read each frame, so a theme or mode switch recolors the flakes at once.
       const color = getComputedStyle(canvas).color;
       ctx.fillStyle = color;

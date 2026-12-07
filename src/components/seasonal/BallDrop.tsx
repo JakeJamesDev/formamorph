@@ -43,9 +43,9 @@ export function ballPath(text: string, view: { width: number; height: number }) 
 
 /**
  * A dark ball covered in lights, hanging on a line from the window's top edge above the year sign. It comes
- * down as `drop` goes from 0 to 1, landing on the sign, and glows more once it lands.
+ * down as `drop` goes from 0 to 1, landing on the sign, and glows more once it lands. Its lights twinkle `fast` while the show plays.
  */
-export function BallDrop({ text, drop, motion }: { text: string; drop: number; motion: boolean }) {
+export function BallDrop({ text, drop, motion, fast = false }: { text: string; drop: number; motion: boolean; fast?: boolean }) {
   const view = useWindowSize();
   const { x, radius, from, to } = ballPath(text, view);
   const { step, lights } = useMemo(() => ballLights(radius), [radius]);
@@ -65,7 +65,7 @@ export function BallDrop({ text, drop, motion }: { text: string; drop: number; m
         <circle r={radius * (landed ? 2.4 : 1.7)} fill="var(--season-warm)" opacity={landed ? 0.3 : 0.14} />
         <circle r={radius} fill="var(--season-board)" />
         {lights.map(([dx, dy], i) => (
-          <g key={i} style={{ color: LIGHT_COLORS[i % LIGHT_COLORS.length], ...twinkle(motion, BALL_PHASE + i) }}>
+          <g key={i} style={{ color: LIGHT_COLORS[i % LIGHT_COLORS.length], ...twinkle(motion, BALL_PHASE + i, fast) }}>
             <circle cx={dx} cy={dy} r={step * LIGHT_SIZE * HALO} fill="currentColor" opacity={0.2} />
             <circle cx={dx} cy={dy} r={step * LIGHT_SIZE} fill="currentColor" />
           </g>

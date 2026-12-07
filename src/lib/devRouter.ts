@@ -64,6 +64,8 @@ export interface DevRoute {
   uiLanguage?: string;
   /** `YYYY-MM-DD` (from noon) or `YYYY-MM-DDTHH:MM[:SS]`: the local time the main menu's seasonal scene starts its clock at. */
   date?: string;
+  /** Seconds into the midnight show: the New Year scene paints that one frame of the show, with no frame loop. */
+  showAt?: string;
 }
 
 /** Parse the current hash into a DevRoute, or null when it isn't a `#dev` hash. */
@@ -98,6 +100,8 @@ function parseHash(hash: string): DevRoute | null {
   if (uiLanguage) route.uiLanguage = uiLanguage;
   const date = params.get('date');
   if (date) route.date = date;
+  const showAt = params.get('showAt');
+  if (showAt) route.showAt = showAt;
   if (avatars) route.avatars = avatars;
   if (allowance) route.allowance = allowance;
   if (pick) route.pick = pick;
@@ -175,7 +179,7 @@ export function installDevRouter(): () => void {
   // SettingsContext) survive regardless of effect order — child effects run before this parent effect.
   w.__fmDev = Object.assign(w.__fmDev ?? {}, {
     /** Jump to a screen/modal/tab in one call — sets the `#dev` hash the consumers react to. */
-    goto(view?: string, opts?: { modal?: string; tab?: string; subtab?: string; surface?: string; bench?: string; tour?: string; find?: string; history?: string; fixture?: string; probe?: string; mode?: string; fullscreen?: boolean; attach?: string; allowance?: string; pick?: string; avatars?: string; vram?: string; vramClass?: string; uiLanguage?: string; date?: string }) {
+    goto(view?: string, opts?: { modal?: string; tab?: string; subtab?: string; surface?: string; bench?: string; tour?: string; find?: string; history?: string; fixture?: string; probe?: string; mode?: string; fullscreen?: boolean; attach?: string; allowance?: string; pick?: string; avatars?: string; vram?: string; vramClass?: string; uiLanguage?: string; date?: string; showAt?: string }) {
       const params = new URLSearchParams();
       if (view) params.set('view', view);
       if (opts?.modal) params.set('modal', opts.modal);
@@ -197,6 +201,7 @@ export function installDevRouter(): () => void {
       if (opts?.vramClass) params.set('vramClass', opts.vramClass);
       if (opts?.uiLanguage) params.set('uiLanguage', opts.uiLanguage);
       if (opts?.date) params.set('date', opts.date);
+      if (opts?.showAt) params.set('showAt', opts.showAt);
       // A probe outlives the screen it was turned on over, so it carries across a goto unless replaced.
       const probe = opts?.probe ?? getDevRoute()?.probe;
       if (probe) params.set('probe', probe);

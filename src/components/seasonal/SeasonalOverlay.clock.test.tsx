@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { stubReducedMotion } from '@/test/reducedMotion';
 import { SeasonalOverlay } from './SeasonalOverlay';
 import { COUNTDOWN_TICK_MS } from '@/lib/newYearCountdown';
+import { SHOW_RECORD_KEY } from '@/lib/newYearShowRecord';
 
 // The overlay alone, so the only timers and listeners in the page are its own.
 const screens = vi.hoisted(() => ({ phase: 'closed' as string }));
@@ -16,12 +17,15 @@ const MIDNIGHT = new Date(2027, 0, 1).getTime();
 
 beforeEach(() => {
   screens.phase = 'closed';
+  // The 2027 show already played, so no record write queues jsdom's storage event on a timer of its own.
+  localStorage.setItem(SHOW_RECORD_KEY, '2027');
   // jsdom has no canvas; the snow and the drifts skip drawing without a context.
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
 });
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
