@@ -181,7 +181,7 @@ export interface EditorExit {
 
 const WorldEditorInner = ({
   onClose, embedded = false, backButton, newWorld = false, inGame = false, startTour: startTourOnOpen = false, onPlay,
-  initialTab, initialOverviewTab, initialBenchTab, initialTarget, requestKey: landingKey, leaveRef, exitRef,
+  initialTab, initialOverviewTab, initialBenchTab, initialBenchLocation, initialTarget, requestKey: landingKey, leaveRef, exitRef,
 }: {
   onClose: () => void;
   /** A tab an outside request selects. */
@@ -190,6 +190,8 @@ const WorldEditorInner = ({
   initialOverviewTab?: string;
   /** A Test Bench instrument an outside request opens. */
   initialBenchTab?: string;
+  /** The location an outside request aims the Test Bench lens at. */
+  initialBenchLocation?: string;
   /** The route text of the control a Take Me There request opens. */
   initialTarget?: string;
   /** Changes with each outside request, so a repeat request selects its tab again. */
@@ -745,6 +747,7 @@ const WorldEditorInner = ({
     advanced,
     routedTab: devRoute?.bench,
     requestedTab: initialBenchTab,
+    requestedLocationId: initialBenchLocation,
     requestKey,
     navigateToItem: navigateToBenchItem,
     // The tour's In Game pane holds the Bench's desktop slot while the tour runs.

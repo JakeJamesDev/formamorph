@@ -159,7 +159,7 @@ function hostedStateFailure(spec: AiStreamSpec, state: HostedPresetState): AiStr
 
 /** The error for a Formamorph AI call over its window, which is never sent. */
 function cantFitFailure(spec: AiStreamSpec, over: OverWindow): AiStreamError {
-  return new AiStreamError('cant-fit', hostedCantFitText(over.largerTier), {
+  return new AiStreamError('cant-fit', hostedCantFitText({ kind: 'prompt' }, over.estimate, over.window), {
     cantFit: over,
     details: [...requestLines(spec), fixedEnglish(`Estimated prompt tokens: ${over.estimate}`), fixedEnglish(`Window: ${over.window}`)].join('\n'),
   });

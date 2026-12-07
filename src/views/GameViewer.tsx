@@ -26,7 +26,10 @@ import { useSettings } from "@/contexts/SettingsContext";
 import { scriptsChangeChoices } from "@/lib/scriptedChoices";
 import { landsOnPage, useSurfaceNav } from "@/lib/surface/useSurfaceOpenRequest";
 import { useDialogHost, useDialogHostState, useSettingsExtras, useViewRequests } from "@/contexts/DialogHostContext";
-import { stepTab, targetRoute, type SurfaceSteps } from "@/lib/surface/surfaceRoute";
+import { resolveSurface, stepTab, targetRoute, type SurfaceSteps } from "@/lib/surface/surfaceRoute";
+import {
+  CANT_FIT_TURN_TOAST_ID, cantFitLanding, cantFitSurface, DEV_CANT_FIT, DEV_CANT_FIT_ROUTES, type CantFitLanding, type CantFitTurn,
+} from "@/lib/hostedAi/cantFitTurn";
 import { targetAttribute } from "@/lib/surface/surfaceTargets";
 import { EXIT_TO_MENU_PROMPT } from "@/lib/leavePrompts";
 import { useGameplay } from "@/contexts/GameplayContext";
@@ -1998,6 +2001,31 @@ const GameViewer = ({
       case 'demoAI': demoAINoticeRef.current?.open(); break;
     }
   };
+  // The lens location the can't-fit toast's World Editor request carries. It clears once that landing does.
+  const [cantFitBenchLocation, setCantFitBenchLocation] = useState<string | null>(null);
+  useEffect(() => { if (!surfaceNav.key) setCantFitBenchLocation(null); }, [surfaceNav.key]);
+  /** A game pass's can't-fit form, read as the pass sends: the opening turn, or a turn at the player's location. */
+  const cantFitTurnNow = (): CantFitTurn => cantFitTurnFor(cantFitLanding(fullMessageHistory.length, currentLocation, authoredLocations));
+  const cantFitTurnFor = (landing: CantFitLanding): CantFitTurn => ({
+    subject: landing.subject,
+    openEditor: () => {
+      const steps = resolveSurface(cantFitSurface(landing));
+      if (!steps || !mounted.current) return;
+      setCantFitBenchLocation(landing.locationId);
+      openSurfaceHere(steps);
+    },
+  });
+  // The toast's World Editor button belongs to this game.
+  useEffect(() => () => { toast.dismiss(CANT_FIT_TURN_TOAST_ID); }, []);
+  // DEV dev-router: the can't-fit turn forms (devRoutes.ts), once the world has a place to name.
+  const devCantFit = import.meta.env.DEV && devRoute?.modal ? DEV_CANT_FIT_ROUTES[devRoute.modal] : undefined;
+  const devCantFitShown = useRef(false);
+  useEffect(() => {
+    if (!devCantFit || devCantFitShown.current || !currentLocation) return;
+    devCantFitShown.current = true;
+    const landing = cantFitLanding(devCantFit.opening ? 0 : 1, currentLocation, authoredLocations);
+    showCantFitNotice({ ...DEV_CANT_FIT, largerTier: devCantFit.largerTier }, cantFitTurnFor(landing));
+  });
   useViewRequests('gameViewer', {
     // Settings and the World Editor open over the editor; a surface the page lands closes it.
     open: (steps) => {
@@ -5274,12 +5302,12 @@ const GameViewer = ({
     }
   };
 
-  /** Shows what a failure needs: the rejected override's notice, or the one failure toast. */
-  const failureSink: TransportSink = (event) => {
+  /** Shows what a failure needs: the rejected override's notice, or the one failure toast, naming `turn`. */
+  const failureSinkFor = (turn: CantFitTurn): TransportSink => (event) => {
     if (event.type !== "failure") return;
     const { failure } = event;
     if (failure.kind === "rejectedOverride") surfaceRejectedEndpointOverride(failure, disableEndpointOverride);
-    else toastAiRequestFailure(failure.error, openLlmGuide);
+    else toastAiRequestFailure(failure.error, openLlmGuide, turn);
   };
 
   /** From a round's Tool calls until the next round's first token, the request waits on those Tools. */
@@ -5499,7 +5527,7 @@ const GameViewer = ({
     const { type: requestType, silent = false, quiet = false } = args;
     if (!silent && !quiet) setAiRequestType(requestType);
     const lookups = lookupSink();
-    const sinks = [captureSink(requestType), failureSink, lookups.sink];
+    const sinks = [captureSink(requestType), failureSinkFor(cantFitTurnNow()), lookups.sink];
     const narration = requestType === "narration" ? narrationSink() : null;
     if (narration) sinks.push(narration.sink);
     if (requestType === "choices") sinks.push(choicesSink);
@@ -5581,7 +5609,7 @@ const GameViewer = ({
       return cleaned;
     } catch (error) {
       // A background pass: a can't-fit says so once a session, and any failure leaves the subject untagged.
-      if (isCantFit(error) && hostedSession.claimCantFitNotice("imageTags")) showCantFitNotice(error.cantFit.largerTier);
+      if (isCantFit(error) && hostedSession.claimCantFitNotice("imageTags")) showCantFitNotice(error.cantFit, cantFitTurnNow());
       return "";
     }
   };
@@ -7656,6 +7684,7 @@ const GameViewer = ({
             onClose={() => setIsEditingWorld(false)}
             initialTab={surfaceNav.tab('worldEditor')}
             initialBenchTab={surfaceNav.tab('worldEditorBench')}
+            initialBenchLocation={(surfaceNav.tab('worldEditorBench') && cantFitBenchLocation) || undefined}
             initialTarget={surfaceNav.target}
             requestKey={surfaceNav.key}
             exitRef={editorExit}

@@ -3,8 +3,11 @@ import { PATREON_PAGE_URL } from '@/components/PatreonSection';
 import { hostedSession, type HostedSession } from '@/lib/hostedAi/hostedSession';
 import { isSpent, pendingWarning } from '@/lib/hostedAi/hostedAllowance';
 import {
-  hostedCantFitText, hostedSeeTiersLabel, hostedStateCopy, hostedWarningText, hostedSwitchBackLabel, hostedSupportLabel,
+  hostedCantFitText, hostedOpenInEditorLabel, hostedSeeTiersLabel, hostedStateCopy, hostedWarningText, hostedSwitchBackLabel,
+  hostedSupportLabel, type CantFitSubject,
 } from '@/lib/hostedAi/hostedCopy';
+import type { OverWindow } from '@/lib/hostedAi/hostedPromptCount';
+import { CANT_FIT_TURN_TOAST_ID, type CantFitTurn } from '@/lib/hostedAi/cantFitTurn';
 import type { HostedState } from '@/lib/hostedAi/hostedState';
 import { openExternal } from '@/lib/openExternal';
 
@@ -40,10 +43,22 @@ export function showExhaustedNotice(hosted: HostedState | null, switchBack: () =
   );
 }
 
-/** Toasts the message for a request too long for the window, with the tier link only when a larger tier exists. */
-export function showCantFitNotice(largerTier: boolean): void {
-  const actions = largerTier ? [{ label: hostedSeeTiersLabel(), run: () => openExternal(PATREON_PAGE_URL) }] : [];
-  toast.warn(<NoticeBody text={hostedCantFitText(largerTier)} actions={actions} />, { ...OPTIONS, toastId: 'hosted-cant-fit' });
+/**
+ * Toasts the message for a request over the window, with its estimate and the window. A game turn names its
+ * subject and offers the World Editor; anything else reads as a prompt. The tier link shows only when a
+ * larger tier exists. A repeat replaces the open toast of its form, so it never shows stale numbers.
+ */
+export function showCantFitNotice(over: OverWindow, turn?: CantFitTurn): void {
+  const subject: CantFitSubject = turn?.subject ?? { kind: 'prompt' };
+  // eslint-disable-next-line i18next/no-literal-string -- toast id, never shown
+  const toastId = turn ? CANT_FIT_TURN_TOAST_ID : 'hosted-cant-fit';
+  const actions = [
+    ...(turn ? [{ label: hostedOpenInEditorLabel(), run: () => { toast.dismiss(toastId); turn.openEditor(); } }] : []),
+    ...(over.largerTier ? [{ label: hostedSeeTiersLabel(), run: () => openExternal(PATREON_PAGE_URL) }] : []),
+  ];
+  const body = <NoticeBody text={hostedCantFitText(subject, over.estimate, over.window)} actions={actions} />;
+  if (toast.isActive(toastId)) toast.update(toastId, { render: body });
+  else toast.warn(body, { ...OPTIONS, toastId });
 }
 
 /**

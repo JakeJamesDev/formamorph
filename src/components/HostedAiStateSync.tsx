@@ -8,6 +8,7 @@ import { FORMAMORPH_AI_PRESET_ID } from '@/lib/textEndpointPresets';
 import AuthService from '@/services/AuthService';
 import { useDevRoute } from '@/lib/devRouter';
 import { showCantFitNotice } from '@/components/modals/hostedNotices';
+import { DEV_CANT_FIT } from '@/lib/hostedAi/cantFitTurn';
 
 /**
  * Every automatic read of the hosted state, and the one-time switch to Formamorph AI. It reads the state while
@@ -29,7 +30,7 @@ export function HostedAiStateSync() {
   // DEV dev-router: `cantFit` and `cantFitNoLink` (devRoutes.ts).
   const devRoute = useDevRoute();
   useEffect(() => {
-    if (import.meta.env.DEV && (devRoute?.modal === 'cantFit' || devRoute?.modal === 'cantFitNoLink')) showCantFitNotice(devRoute.modal === 'cantFit');
+    if (import.meta.env.DEV && (devRoute?.modal === 'cantFit' || devRoute?.modal === 'cantFitNoLink')) showCantFitNotice({ ...DEV_CANT_FIT, largerTier: devRoute.modal === 'cantFit' });
   }, [devRoute]);
 
   // A new account reads once the gate has its answer.

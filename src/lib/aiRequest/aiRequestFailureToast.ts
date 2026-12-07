@@ -3,14 +3,15 @@ import { isLikelyConnectionError } from '@/lib/connectionError';
 import { linkToast, toastError } from '@/lib/linkToast';
 import { hostedStateCopy } from '@/lib/hostedAi/hostedCopy';
 import { showCantFitNotice } from '@/components/modals/hostedNotices';
+import type { CantFitTurn } from '@/lib/hostedAi/cantFitTurn';
 import { AiStreamError, isCantFit } from './aiStream';
 
 /**
  * Toasts a failed AI request: the plain can't-fit message, the connection guide for an unreachable server,
- * Error Details for the rest.
+ * Error Details for the rest. A game pass passes its turn, so a can't-fit names it.
  */
-export function toastAiRequestFailure(error: unknown, openConnectionGuide: () => void): void {
-  if (isCantFit(error)) { showCantFitNotice(error.cantFit.largerTier); return; }
+export function toastAiRequestFailure(error: unknown, openConnectionGuide: () => void, turn?: CantFitTurn): void {
+  if (isCantFit(error)) { showCantFitNotice(error.cantFit, turn); return; }
   const hosted = error instanceof AiStreamError ? error.hosted : undefined;
   if (hosted) {
     // A preset state's reason, else the server's own message.

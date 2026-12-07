@@ -97,7 +97,7 @@ const AiGenerateButton = ({ mode, source, onChange, kind }: {
       onChange(result);
     } catch (error) {
       if ((error as Error).name === 'AbortError') return;
-      if (isCantFit(error)) showCantFitNotice(error.cantFit.largerTier);
+      if (isCantFit(error)) showCantFitNotice(error.cantFit);
       else toastError(error, { headline: copy.failed });
     } finally {
       setLoading(false);

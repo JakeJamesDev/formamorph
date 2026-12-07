@@ -29,19 +29,40 @@ export interface BenchLensHandle {
 export function useBenchLens(
   worldId: string | null | undefined,
   world: LensWorld,
-  { open, selectedLocationId }: { open: boolean; selectedLocationId: string | null },
+  { open, selectedLocationId, requestedLocationId, requestKey }: {
+    open: boolean;
+    selectedLocationId: string | null;
+    /** A location an outside request aims the lens at. It wins the next seed and is never stored. */
+    requestedLocationId?: string;
+    requestKey?: string;
+  },
 ): BenchLensHandle {
   const [state, setState] = useState<LensState>(EMPTY_LENS);
   // Read at seed time rather than depended on, so neither an edit nor a selection re-seeds a lens in use.
   const latest = useRef({ world, selectedLocationId });
   latest.current = { world, selectedLocationId };
+  const routed = useRef<string | null>(null);
+  // A place the world does not author (found during play) leaves the lens where the seed puts it.
+  const authored = (id: string) => (latest.current.world.locations ?? []).some((l) => l.id === id);
+  const openRef = useRef(open);
+  openRef.current = open;
 
   // Opening the Bench is the only thing that seeds. Re-running it would be harmless — a seed reads the
   // stored selection, which is the author's own the moment they pick one — but nothing else should ask.
   useEffect(() => {
     if (!open || !worldId) return;
-    setState(seedLens(latest.current.world, readLensState(worldId), latest.current.selectedLocationId));
+    const seeded = seedLens(latest.current.world, readLensState(worldId), latest.current.selectedLocationId);
+    const aimed = routed.current;
+    routed.current = null;
+    setState(aimed && authored(aimed) ? { ...seeded, locationId: aimed, locationChosen: true } : seeded);
   }, [open, worldId]);
+
+  // A request aims the next seed, or the open lens at once.
+  useEffect(() => {
+    if (!requestedLocationId || !authored(requestedLocationId)) return;
+    if (!openRef.current) { routed.current = requestedLocationId; return; }
+    setState((s) => ({ ...s, locationId: requestedLocationId, locationChosen: true }));
+  }, [requestedLocationId, requestKey]);
 
   // Written where the selection changes rather than on a state effect, so the seed itself — which is either
   // what storage already holds or a world the author hasn't chosen anything in yet — never writes a record.

@@ -62,6 +62,8 @@ export interface TestBenchWiring {
   routedTab?: string;
   /** An Instrument an outside request opens the Bench on. */
   requestedTab?: string;
+  /** A location an outside request aims the lens at. */
+  requestedLocationId?: string;
   /** Changes with each outside request, so a repeat request opens the Bench again. */
   requestKey?: string;
   /** Land the editor on a finding's item: its tab active, its row selected and revealed. */
@@ -113,7 +115,8 @@ function useSameFindings(next: Finding[]): Finding[] {
 }
 
 export function useTestBench({
-  selectedLocationId, isMobile, advanced, routedTab, requestedTab, requestKey, navigateToItem, panelSuspended = false,
+  selectedLocationId, isMobile, advanced, routedTab, requestedTab, requestedLocationId, requestKey, navigateToItem,
+  panelSuspended = false,
 }: TestBenchWiring): TestBenchHandle {
   const {
     worldId, worldOverview, getWorldData, worldMetadata, updateWorldOverview,
@@ -144,6 +147,8 @@ export function useTestBench({
   const benchLens = useBenchLens(worldId, lensWorld, {
     open: panelShown,
     selectedLocationId,
+    requestedLocationId,
+    requestKey,
   });
   // Null until the first pass finishes: the list holds every row till then, so it never reads as clean.
   const pass = useBenchPass(benchWorld);

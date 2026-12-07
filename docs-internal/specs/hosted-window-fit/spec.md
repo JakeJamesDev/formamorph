@@ -87,8 +87,18 @@ Right before each hosted send, the client counts the request exactly as the serv
   - Can't-fit when the estimate is over the window; an estimate equal to the window sends.
   - A tool round that would go over fails before it sends. Tools that already ran keep their effects and their rounds stay in the AI context viewer; the pass commits nothing.
   - Help raises the same plain toast. Background passes key the once-per-session rule by request type, for the page load. A foreground pass shows it every time.
-  - Copy facts: the prompt is longer than the window; nothing was sent or used from the allowance; the world's fixed text is what does not fit, so it repeats until that text is shorter; actions: a larger tier (when one exists) or connecting your own AI.
   - Between tickets 02 and 03, calls between the window and window plus margin become can't-fit. Ticket 03 lands before any release.
+- **Fit details (ticket 03 ruling).**
+  - On Formamorph AI every pass reads the full window. No hosted budget subtracts an output reserve or the 5% margin: narration, its rehydrate cap and the planner band alike.
+  - Narration's rebuild drops the most recent verbatim turns last, before can't-fit. Player memory notes stay fixed.
+  - Help drops earlier exchanges oldest first, then shrinks the story so far.
+  - Thinking with no planner band has no fit callback and is fixed.
+  - A rebuild in a tool loop keeps earlier rounds' assistant and tool messages and rebuilds only the base history; later rounds keep the trimmed base.
+- **Can't-fit message (owner rulings Q14–Q16, ticket 05).** The ticket 02 copy is too long for a toast and blames "the world" being long, which reads wrong.
+  - **Q14.** The toast names the numbers, matching the Test Bench readouts. On turn one: "The opening turn for this world needs ~18,400 tokens. Your Formamorph AI window holds 16,384." Later: "A turn at Old Mill needs ~18,400 tokens. Your Formamorph AI window holds 16,384." The figures are the request's estimate and the window; the place is the player's current location. Final wording follows the Writing Guide from these facts.
+  - **Q15.** An Open in World Editor button opens this world's Test Bench at the matching instrument: Opening on turn one, AI Context at that location later. The Patreon tier button stays when a larger tier exists.
+  - **Q16.** This is ticket 05, blocked only by 02. It lands before any release.
+  - **Ticket 05 ruling.** Every in-game pass gets the turn form and the button. Help and the World Editor's own passes get a neutral form with the same two numbers and no button. Turn one means no committed turn yet. With no location, the neutral sentence shows with the button, and AI Context opens with no location. The editor opens as the existing in-game Edit World dialog on the Bench. Only the location seeds the lens, never the persona, and play never writes it into world data. The copy holds no next-step text; the buttons carry the actions. A location the world does not author (found in play) counts as no location: neutral sentence, button kept. With no location the request aims nothing; the lens seeds as usual. The window sentence says "context window" and the neutral form says "This prompt needs…".
 - **The retry** lives per send in the stream request, so it never stacks with the schema fallback. On a 413 `window_exceeded` it takes the estimate and ratio from the refusal, calls the fit callback with that overage, and resends once when the body got smaller.
 - **Hosted narration budget.** The banding takes the full window and skips the output reserve and its 5% margin on Formamorph AI. Other endpoints keep today's budget.
 - Without a ratio in the Hosted state (a server not yet deployed), the counter uses the default ratio of 4 characters per token.

@@ -13,7 +13,9 @@ import { closeErrorDetails } from '@/lib/errorDetails';
 import { defaultEndpointSamplerOverrides } from '@/lib/endpointSamplers';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import type { AiRequestSpec } from './aiRequestSpec';
-import { streamAiRequest } from './aiStream';
+import { isCantFit, streamAiRequest } from './aiStream';
+import { hostedPromptEstimate } from '@/lib/hostedAi/hostedPromptCount';
+import type { CantFitTurn } from '@/lib/hostedAi/cantFitTurn';
 import { toastAiRequestFailure } from './aiRequestFailureToast';
 import { rejectedEndpointOverride } from './rejectedOverride';
 import { surfaceRejectedEndpointOverride } from './rejectedOverrideNotice';
@@ -89,10 +91,14 @@ describe('rejected endpoint override after a stream failure', () => {
 });
 
 describe('toastAiRequestFailure for a request over the Formamorph AI window', () => {
+  // The margin is the server's tolerance, never part of the window the message names.
+  const WINDOW = 5;
+  const MARGIN = 3;
+
   /** The error the real stream throws for a hosted call no window holds. */
   async function cantFit(largerTier: boolean): Promise<unknown> {
     const state = {
-      tier: 'supporter', state: 'ready', window: 1, maxTokens: 800, tokenMargin: 0, tokenRatio: 4, largerTier,
+      tier: 'supporter', state: 'ready', window: WINDOW, maxTokens: 800, tokenMargin: MARGIN, tokenRatio: 4, largerTier,
       model: { id: 'entry-1', capabilities: {} }, percentUsed: 10, turnsLeft: 90, resetAt: '2026-11-01T00:00:00.000Z', acknowledged: [], warnThresholds: [75],
     };
     const fetchImpl = (async (url: string) => {
@@ -110,25 +116,66 @@ describe('toastAiRequestFailure for a request over the Formamorph AI window', ()
     throw new Error('The stream did not fail');
   }
 
-  it('shows the plain message with the tier link when a larger tier exists, and no Error Details', async () => {
+  const estimate = hostedPromptEstimate(spec.body, 4);
+  const turn = (subject: CantFitTurn['subject']) => ({ subject, openEditor: vi.fn() });
+
+  it('names a prompt’s estimate and the window, with the tier link and no World Editor or Error Details', async () => {
     const error = await cantFit(true);
+    // The toast's number is the one the pre-send check compared.
+    expect(isCantFit(error) && error.cantFit.estimate).toBe(estimate);
     render(<ThemedToastContainer />);
     act(() => toastAiRequestFailure(error, vi.fn()));
 
-    await screen.findByText(/too long for your Formamorph AI context window/);
+    await screen.findByText(`This prompt needs ~${estimate} tokens. Your Formamorph AI context window holds ${WINDOW} tokens.`);
     fireEvent.click(screen.getByRole('button', { name: 'See Tiers on Patreon' }));
     expect(openExternal).toHaveBeenCalledWith(PATREON_PAGE_URL);
+    expect(screen.queryByRole('button', { name: 'Open in World Editor' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'View Details →' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Report/ })).toBeNull();
   });
 
-  it('shows the message with no link on the largest window', async () => {
+  it('shows no tier link on the largest window', async () => {
     const error = await cantFit(false);
     render(<ThemedToastContainer />);
-    act(() => toastAiRequestFailure(error, vi.fn()));
+    act(() => toastAiRequestFailure(error, vi.fn(), turn({ kind: 'opening' })));
 
-    await screen.findByText(/too long for your Formamorph AI context window/);
+    await screen.findByText(/^The opening turn/);
     expect(screen.queryByRole('button', { name: 'See Tiers on Patreon' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'View Details →' })).toBeNull();
+  });
+
+  it('names the opening turn on turn one and opens the World Editor', async () => {
+    const error = await cantFit(true);
+    const opening = turn({ kind: 'opening' });
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn(), opening));
+
+    await screen.findByText(`The opening turn for this world needs ~${estimate} tokens. Your Formamorph AI context window holds ${WINDOW} tokens.`);
+    expect(screen.getByRole('button', { name: 'See Tiers on Patreon' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Open in World Editor' }));
+    expect(opening.openEditor).toHaveBeenCalledOnce();
+  });
+
+  it('replaces an open turn toast with the newer turn, so its numbers and landing are current', async () => {
+    const error = await cantFit(true);
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn(), turn({ kind: 'opening' })));
+    await screen.findByText(/^The opening turn/);
+    const later = turn({ kind: 'location', name: 'Old Mill' });
+    act(() => toastAiRequestFailure(error, vi.fn(), later));
+
+    await screen.findByText(/^A turn at Old Mill/);
+    expect(screen.queryByText(/^The opening turn/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Open in World Editor' }));
+    expect(later.openEditor).toHaveBeenCalledOnce();
+  });
+
+  it('names the player’s location on a later turn', async () => {
+    const error = await cantFit(true);
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn(), turn({ kind: 'location', name: 'Old Mill' })));
+
+    await screen.findByText(`A turn at Old Mill needs ~${estimate} tokens. Your Formamorph AI context window holds ${WINDOW} tokens.`);
+    expect(screen.getByRole('button', { name: 'Open in World Editor' })).toBeTruthy();
   });
 });

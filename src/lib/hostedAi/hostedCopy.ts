@@ -21,11 +21,20 @@ export interface HostedStateCopy {
 export const hostedSupportLabel = (): string => i18n.t(($) => $.game.hostedCopy.supportOnPatreon);
 export const hostedSwitchBackLabel = (): string => i18n.t(($) => $.game.hostedCopy.switchBack);
 export const hostedSeeTiersLabel = (): string => i18n.t(($) => $.game.hostedCopy.seeTiers);
+export const hostedOpenInEditorLabel = (): string => i18n.t(($) => $.game.hostedCopy.openInWorldEditor);
 
-/** The message for a request too long for the window; it names a larger tier only when one exists. */
-export const hostedCantFitText = (largerTier: boolean): string => (largerTier
-  ? i18n.t(($) => $.game.hostedCopy.cantFitLargerTier)
-  : i18n.t(($) => $.game.hostedCopy.cantFit));
+/** Where a request over the window was going: the opening turn, a turn at a location, or neither. */
+export type CantFitSubject = { kind: 'opening' } | { kind: 'location'; name: string } | { kind: 'prompt' };
+
+/** The two-sentence message for a request over the window: what it needs, then what the window holds. */
+export function hostedCantFitText(subject: CantFitSubject, estimate: number, window: number): string {
+  const counts = { estimate, window };
+  switch (subject.kind) {
+    case 'opening': return i18n.t(($) => $.game.hostedCopy.cantFitOpening, counts);
+    case 'location': return i18n.t(($) => $.game.hostedCopy.cantFitLocation, { ...counts, location: subject.name });
+    case 'prompt': return i18n.t(($) => $.game.hostedCopy.cantFitPrompt, counts);
+  }
+}
 
 const action = (kind: HostedAction, label: () => string): HostedStateAction => ({ kind, get label() { return label(); } });
 const recheck = () => action('recheck', () => i18n.t(($) => $.game.hostedCopy.checkAgain));
