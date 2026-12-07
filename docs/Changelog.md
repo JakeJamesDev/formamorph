@@ -70,10 +70,9 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **World Editor:**
     - **Saving a world right after you open it now updates your own library dictionaries and entities that it uses.** Before, that first save could leave the library copy unchanged until the next save.
   - **Formamorph AI:**
-    - **Formamorph AI now names the tokens a prompt needs and your context window's size when it can't send it.** In a game it names the opening turn or your location. Open in World Editor opens the Test Bench readout with that number.
+    - **Formamorph AI now names the tokens a prompt needs and your context window's size when the prompt doesn't fit.** In a game it names the opening turn or your location, and Open in World Editor opens the Test Bench readout with that number. A link to the tiers on Patreon shows when a larger tier exists.
   - **Importing a character card now keeps each trait's Mode, scripts, Sliders and Colors.** A trait link also keeps its own scripts. Before, the import dropped them with no message.
   - **The Test Bench's Check Scripts and Test Code now run scripts in the world play gives at turn one.** Scripts read each character's Body and the placeholder values the starting location sets. After the AI scripts read stats after the hour's regen, and an item unequips when an earlier script breaks its requirement.
-  - **Formamorph AI tells you plainly when a world is too long for your context window.** Nothing is sent and none of your allowance is used. The message says what to do, and links to the tiers on Patreon when a larger tier exists.
 - **🛠️ Developer tooling**
   - **`npm run gen-notices` now runs without a `NODE_ENV` setting.** Its builds use production mode, so they pass the bundled world check.
 
