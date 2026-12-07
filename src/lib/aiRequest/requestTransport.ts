@@ -164,8 +164,9 @@ async function sendOnce(request: TransportRequest, context: TransportContext, si
   const build = (call: FittedRequest) => buildAiRequestSpec({ ...context.settings, resolveTarget: () => target }, {
     systemPrompt: call.systemPrompt, messages: call.messages, requestType, maxTokensOverride, ...(executeTool && { tools }), ...(responseSchema && { responseSchema }),
   });
-  // The capture follows a fit of the first round, so the viewer shows the messages that round sent.
-  const sent: { fitted?: Pick<AiRequestRecord, 'messages' | 'anatomy'>; opened?: true } = {};
+  // The capture follows a fit of the first round once the stream sends it, so the viewer shows the messages that round sent.
+  type Fitted = Pick<AiRequestRecord, 'messages' | 'anatomy'>;
+  const sent: { fitted?: Fitted; pending?: Fitted; opened?: true } = {};
   const built = build({ systemPrompt, messages, anatomy });
   const spec = fit ? {
     ...built,
@@ -173,10 +174,16 @@ async function sendOnce(request: TransportRequest, context: TransportContext, si
       const next = fit(over);
       if (!next) return null;
       const { body } = build(next);
-      if (!sent.opened) sent.fitted = { messages: body.messages, anatomy: next.anatomy };
+      if (!sent.opened) sent.pending = { messages: body.messages, anatomy: next.anatomy };
       return body;
     },
   } : built;
+  const adoptFit = () => { if (sent.pending) sent.fitted = sent.pending; };
+  // The tool loop wraps a fit in a new body but keeps its message objects.
+  const sendsPending = (wire: readonly unknown[]) => {
+    const pending = sent.pending?.messages;
+    return !!pending && wire.length === pending.length && wire.every((message, i) => message === pending[i]);
+  };
 
   const captured = !silent || (context.showSilentRequests && attachTurnId !== undefined);
   const attachTo = silent ? attachTurnId ?? null : null;
@@ -213,6 +220,7 @@ async function sendOnce(request: TransportRequest, context: TransportContext, si
     });
     for await (const event of events) {
       if (event.type === 'debug') {
+        if (event.debug.kind === 'request' && sendsPending(event.debug.body.messages)) adoptFit();
         if (event.debug.kind === 'response') { opened = true; sent.opened = true; sink({ type: 'opened' }); }
         if (event.debug.kind === 'parse') console.error('Error parsing streaming response:', event.debug.error);
         if (event.debug.kind === 'overrun') {
@@ -273,6 +281,8 @@ async function sendOnce(request: TransportRequest, context: TransportContext, si
     if (spec.body.response_format && textFallback && schemaRejected(error)) throw new SchemaRefused(spec.target, error);
     // A stop never lands here: the stream turns an aborted fetch or read into a graceful finish.
     console.error('Error in the request transport:', error);
+    // A can't-fit shows the last fit it tried.
+    if (isCantFit(error)) adoptFit();
     // The Tools that ran before a round over the window keep their rounds in the viewer, and a fit its messages.
     if (captured && ((toolRounds.length && isCantFit(error)) || sent.fitted)) {
       sink({ type: 'responseCaptured', id: captureId, attachTo, response: { ...sent.fitted, response: '', ...(toolRounds.length && { toolRounds }) } });

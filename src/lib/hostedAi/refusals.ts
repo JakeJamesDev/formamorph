@@ -47,6 +47,10 @@ export interface HostedRefusal {
   presetState: HostedPresetState | null;
   /** `window_exceeded`: the window the server holds. */
   window?: number;
+  /** `window_exceeded`: the server's estimate of the refused prompt. */
+  estimatedPromptTokens?: number;
+  /** `window_exceeded`: characters per token the estimate counted at. */
+  tokenRatio?: number;
   /** `budget_exhausted`: when the allowance comes back. */
   resetAt?: string;
 }
@@ -71,9 +75,20 @@ export function readHostedRefusal(status: number, body: unknown): HostedRefusal 
     code,
     message,
     presetState: presetStateOf(status, code, record),
-    ...(code === 'window_exceeded' && typeof record.window === 'number' && { window: record.window }),
+    ...(code === 'window_exceeded' && windowFields(record)),
     ...(code === 'budget_exhausted' && typeof record.resetAt === 'string' && { resetAt: record.resetAt }),
   };
+}
+
+/** The numbers a `window_exceeded` refusal carries. */
+function windowFields(record: Record<string, unknown>): Pick<HostedRefusal, 'window' | 'estimatedPromptTokens' | 'tokenRatio'> {
+  const out: Pick<HostedRefusal, 'window' | 'estimatedPromptTokens' | 'tokenRatio'> = {};
+  // eslint-disable-next-line i18next/no-literal-string -- wire field names the server sends
+  for (const field of ['window', 'estimatedPromptTokens', 'tokenRatio'] as const) {
+    const value = record[field];
+    if (typeof value === 'number') out[field] = value;
+  }
+  return out;
 }
 
 function presetStateOf(status: number, code: string | null, record: Record<string, unknown>): HostedPresetState | null {

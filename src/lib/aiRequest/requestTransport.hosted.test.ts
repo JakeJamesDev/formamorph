@@ -8,6 +8,7 @@ import { HOSTED_REFUSALS } from '@/lib/hostedAi/refusals';
 import type { Tool } from '@/types';
 import { TOOL_CATALOG } from '@/lib/tools/toolCatalog';
 import { AiStreamError, isCantFit } from './aiStream';
+import type { ResponseSchema } from './responseSchema';
 import {
   transportRequest, type TransportContext, type TransportEvent, type TransportRequest, type TransportTarget,
 } from './requestTransport';
@@ -38,14 +39,14 @@ const proxyReply = (content: string, turnId: string, usage = { percentUsed: 12, 
     },
   }), { headers: { 'Content-Type': 'text/event-stream', [TURN_HEADER]: turnId } });
 
-interface Sent { url: string; headers: Record<string, string> }
+interface Sent { url: string; headers: Record<string, string>; body: string }
 
 /** A proxy whose chat route answers each call with the next script entry, recording what each call sent. */
 function fakeProxy(chat: Array<() => Response | Promise<Response>>, state: () => Response | Promise<Response> = () => json(200, { success: true, data: READY_STATE })) {
   const sent: Sent[] = [];
   let next = 0;
   const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
-    sent.push({ url, headers: { ...(init?.headers as Record<string, string>) } });
+    sent.push({ url, headers: { ...(init?.headers as Record<string, string>) }, body: String(init?.body ?? '') });
     if (url === HOSTED_STATE_URL) return state();
     const entry = chat[next++];
     if (!entry) throw new Error(`Unscripted chat call #${next}`);
@@ -742,5 +743,124 @@ describe('a request over the Formamorph AI window', () => {
     expect(proxy.chatCalls()).toHaveLength(1);
     const captured = events.find((e) => e.type === 'responseCaptured');
     expect(captured?.type === 'responseCaptured' && captured.response.toolRounds).toHaveLength(1);
+  });
+});
+
+describe('a window refusal from Formamorph AI', () => {
+  const story = 'The tide climbs the old pier while the gulls argue over the nets. '.repeat(40);
+  const half = story.slice(0, Math.floor(story.length / 2));
+  const windowRefusal = (extra: Record<string, unknown> = {}) => () =>
+    refusal('window_exceeded', { window: 100, estimatedPromptTokens: 140, tokenRatio: 4, ...extra });
+
+  /** A request whose fit halves its story on every call, as a budget fit shrinks its trimmable part. */
+  const trimming = (over: Partial<TransportRequest> = {}) => {
+    let size = story.length;
+    const fit = vi.fn(() => {
+      size = Math.floor(size / 2);
+      return { systemPrompt: 'You narrate.', messages: [{ role: 'user' as const, content: story.slice(0, size) }] };
+    });
+    return { fit, req: request({ messages: [{ role: 'user', content: story }], fit, ...over }) };
+  };
+  const sentStory = (s: Sent) => (JSON.parse(s.body) as { messages: Array<{ content: string }> }).messages.at(-1)?.content;
+
+  it('trims to the server\'s estimate and retries once, and the retry answers', async () => {
+    const proxy = fakeProxy([windowRefusal(), () => proxyReply('The pier holds.', 'turn-1')]);
+    const { session } = await signedIn(proxy.fetchImpl);
+    const { fit, req } = trimming();
+
+    const { text, failures, events } = await send(req, context(proxy.fetchImpl, session));
+
+    expect(text).toBe('The pier holds.');
+    expect(failures).toEqual([]);
+    expect(fit).toHaveBeenCalledExactlyOnceWith({ estimate: 140, window: 100, ratio: 4, largerTier: false });
+    expect(proxy.chatCalls().map(sentStory)).toEqual([story, half]);
+    // The AI context shows what the retry sent.
+    const captured = events.find((e) => e.type === 'responseCaptured');
+    expect(captured?.type === 'responseCaptured' && captured.response.messages?.at(-1)).toEqual({ role: 'user', content: half });
+  });
+
+  it('surfaces the refusal and sends nothing more when the trim is no smaller', async () => {
+    quietErrors();
+    const proxy = fakeProxy([windowRefusal()]);
+    const { session } = await signedIn(proxy.fetchImpl);
+    // A rebuild of the same length counts the same.
+    const fit = vi.fn(() => ({ systemPrompt: 'You narrate.', messages: [{ role: 'user' as const, content: story.toUpperCase() }] }));
+
+    const { error, failures, events } = await send(request({ messages: [{ role: 'user', content: story }], fit }), context(proxy.fetchImpl, session));
+
+    expect(fit).toHaveBeenCalledTimes(1);
+    expect(proxy.chatCalls()).toHaveLength(1);
+    expect((error as AiStreamError).hosted).toMatchObject({ code: 'window_exceeded' });
+    expect(failures).toHaveLength(1);
+    // The AI context never shows the rebuild that was not sent.
+    expect(JSON.stringify(events)).not.toContain(story.toUpperCase().slice(0, 40));
+  });
+
+  it('shows the pre-send fit in the AI context when the server still refuses it', async () => {
+    quietErrors();
+    const proxy = fakeProxy([() => refusal('window_exceeded', { window: 500 })], () => json(200, { success: true, data: { ...READY_STATE, window: 500, tokenRatio: 4 } }));
+    const { session } = await signedIn(proxy.fetchImpl);
+    const { req } = trimming();
+
+    const { events } = await send(req, context(proxy.fetchImpl, session));
+
+    expect(proxy.chatCalls().map(sentStory)).toEqual([half]);
+    const captured = events.find((e) => e.type === 'responseCaptured');
+    expect(captured?.type === 'responseCaptured' && captured.response.messages?.at(-1)).toEqual({ role: 'user', content: half });
+  });
+
+  it('surfaces a second window refusal', async () => {
+    quietErrors();
+    const proxy = fakeProxy([windowRefusal(), windowRefusal({ estimatedPromptTokens: 110 })]);
+    const { session } = await signedIn(proxy.fetchImpl);
+    const { fit, req } = trimming();
+
+    const { error, failures } = await send(req, context(proxy.fetchImpl, session));
+
+    expect(proxy.chatCalls()).toHaveLength(2);
+    expect(fit).toHaveBeenCalledTimes(1);
+    expect((error as AiStreamError).hosted).toMatchObject({ code: 'window_exceeded', estimatedPromptTokens: 110 });
+    expect(failures).toHaveLength(1);
+  });
+
+  it('surfaces a rate limit on the retry', async () => {
+    quietErrors();
+    const proxy = fakeProxy([windowRefusal(), () => refusal('rate_limited')]);
+    const { session } = await signedIn(proxy.fetchImpl);
+
+    const { error, failures } = await send(trimming().req, context(proxy.fetchImpl, session));
+
+    expect(proxy.chatCalls()).toHaveLength(2);
+    expect((error as AiStreamError).hosted).toMatchObject({ code: 'rate_limited' });
+    expect(failures).toHaveLength(1);
+  });
+
+  it('does not retry a refusal that carries no estimate', async () => {
+    quietErrors();
+    const proxy = fakeProxy([() => refusal('window_exceeded', { window: 100 })]);
+    const { session } = await signedIn(proxy.fetchImpl);
+    const { fit, req } = trimming();
+
+    const { error } = await send(req, context(proxy.fetchImpl, session));
+
+    expect(fit).not.toHaveBeenCalled();
+    expect(proxy.chatCalls()).toHaveLength(1);
+    expect((error as AiStreamError).hosted).toMatchObject({ code: 'window_exceeded' });
+  });
+
+  it('sends at most two requests for the window when the request carries a schema fallback', async () => {
+    quietErrors();
+    const schemaRefused = () => json(400, { error: { message: 'response_format is not supported' } });
+    const proxy = fakeProxy([schemaRefused, windowRefusal(), windowRefusal(), () => proxyReply('Health: -2', 'turn-1')]);
+    const { session } = await signedIn(proxy.fetchImpl);
+    const schema: ResponseSchema = { name: 'stats', schema: { type: 'object', properties: {}, required: [], additionalProperties: false } };
+    const { req } = trimming({ type: 'statUpdates', responseSchema: schema, textFallback: { systemPrompt: 'Answer in lines.' } });
+
+    const { error } = await send(req, context(proxy.fetchImpl, session));
+
+    // The schema pass, then the text pass and its one window retry.
+    const sentBodies = proxy.chatCalls().map((s) => JSON.parse(s.body) as { response_format?: unknown });
+    expect(sentBodies.map((b) => b.response_format !== undefined)).toEqual([true, false, false]);
+    expect((error as AiStreamError).hosted).toMatchObject({ code: 'window_exceeded' });
   });
 });

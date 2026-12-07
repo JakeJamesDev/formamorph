@@ -16,7 +16,7 @@ import { HostedTurn, type HostedTurnClaim } from '@/lib/hostedAi/hostedTurn';
 import { parseHostedUsage } from '@/lib/hostedAi/hostedState';
 import { TURN_HEADER } from '@/lib/hostedAi/hostedUrls';
 import { hostedCantFitText, hostedStateCopy } from '@/lib/hostedAi/hostedCopy';
-import { overHostedWindow, type OverWindow } from '@/lib/hostedAi/hostedPromptCount';
+import { hostedPromptEstimate, overHostedWindow, type OverWindow } from '@/lib/hostedAi/hostedPromptCount';
 import { hostedStateSends, readHostedRefusal, type HostedPresetState, type HostedRefusal } from '@/lib/hostedAi/refusals';
 
 /** Why a stream failed. `parse` is reported per bad line as a debug event, never thrown — a malformed
@@ -163,6 +163,15 @@ function cantFitFailure(spec: AiStreamSpec, over: OverWindow): AiStreamError {
     cantFit: over,
     details: [...requestLines(spec), fixedEnglish(`Estimated prompt tokens: ${over.estimate}`), fixedEnglish(`Window: ${over.window}`)].join('\n'),
   });
+}
+
+/** The body to resend after a window refusal, rebuilt to the server's own estimate; null unless it counts smaller. */
+function windowRetryBody(spec: AiStreamSpec, refusal: HostedRefusal | undefined, session: HostedSession | null): AiStreamSpec['body'] | null {
+  if (!spec.fit || refusal?.code !== 'window_exceeded') return null;
+  const { window, estimatedPromptTokens: estimate, tokenRatio: ratio } = refusal;
+  if (window === undefined || estimate === undefined || ratio === undefined) return null;
+  const body = spec.fit({ estimate, window, ratio, largerTier: session?.getSnapshot().hosted?.largerTier === true });
+  return body && hostedPromptEstimate(body, ratio) < hostedPromptEstimate(spec.body, ratio) ? body : null;
 }
 
 /** A mid-stream `event: error` from Formamorph AI. */
@@ -382,18 +391,17 @@ export async function* streamAiRequest(built: AiStreamSpec, options: AiStreamOpt
 
   // Formamorph AI: its state may refuse at once; the token is read now, and the turn id joins the headers.
   const session = spec.target?.hosted ? options.hostedSession ?? appHostedSession : null;
-  let headers = spec.headers;
   let claim: HostedTurnClaim | null = null;
   const turn = options.hostedTurn ?? new HostedTurn();
+  // The live token alone decides signed-out; a held one is sent and the server judges it.
+  const blocked = (live: HostedSession): HostedPresetState | null => {
+    const state = live.getSnapshot().presetState;
+    // A spent allowance never stops a turn the server already admitted. A pause does.
+    if (state === 'exhausted' && turn.started) return null;
+    return !live.credential() ? 'signed-out' : state === 'signed-out' || hostedStateSends(state) ? null : state;
+  };
   if (session) {
-    // The live token alone decides signed-out; a held one is sent and the server judges it.
-    const blocked = (): HostedPresetState | null => {
-      const state = session.getSnapshot().presetState;
-      // A spent allowance never stops a turn the server already admitted. A pause does.
-      if (state === 'exhausted' && turn.started) return null;
-      return !session.credential() ? 'signed-out' : state === 'signed-out' || hostedStateSends(state) ? null : state;
-    };
-    let before = blocked();
+    let before = blocked(session);
     // A state that can end outside this page is read again before it refuses, so recovery needs no action.
     if (before === 'unconfirmed' || before === 'exhausted' || before === 'paused' || before === 'locked') {
       await session.rereadBlocked(signal);
@@ -402,7 +410,7 @@ export async function* streamAiRequest(built: AiStreamSpec, options: AiStreamOpt
         yield* finish();
         return;
       }
-      before = blocked();
+      before = blocked(session);
     }
     if (before) throw hostedStateFailure(spec, before);
     // Checked before the turn claim, so a request that can't fit holds nothing.
@@ -415,49 +423,60 @@ export async function* streamAiRequest(built: AiStreamSpec, options: AiStreamOpt
       over = overHostedWindow(body, hosted);
     }
     if (over) throw cantFitFailure(spec, over);
-    claim = await turn.claim(signal, session.getSnapshot().hosted?.turnLimitSeconds ?? null);
-    if (!claim) {
-      finishReason = ABORTED_FINISH_REASON;
-      yield* finish();
-      return;
-    }
-    // Read after the claim: a sign-out during the wait never sends the old token, and an expired turn reads as not started.
-    const token = session.credential();
-    const after = blocked();
-    if (after || !token) {
-      claim.failed();
-      throw hostedStateFailure(spec, after ?? 'signed-out');
-    }
-    headers = { ...spec.headers, Authorization: `Bearer ${token}`, ...(claim.turnId && { [TURN_HEADER]: claim.turnId }) };
+    if (spec !== built) yield { type: 'debug', debug: { kind: 'request', url: spec.url, body: spec.body, startedAt: now() } };
   }
 
+  // One send, and at most one resend after a window refusal.
   let response: Response;
-  try {
-    response = await doFetch(spec.url, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(spec.body),
-      signal,
-    });
-  } catch (error) {
-    claim?.failed();
-    if (signal?.aborted || (error as Error).name === 'AbortError') {
-      finishReason = ABORTED_FINISH_REASON;
-      yield* finish();
-      return;
+  for (let retried = false; ; retried = true) {
+    let headers = spec.headers;
+    if (session) {
+      claim = await turn.claim(signal, session.getSnapshot().hosted?.turnLimitSeconds ?? null);
+      if (!claim) {
+        finishReason = ABORTED_FINISH_REASON;
+        yield* finish();
+        return;
+      }
+      // Read after the claim: a sign-out during the wait never sends the old token, and an expired turn reads as not started.
+      const token = session.credential();
+      const after = blocked(session);
+      if (after || !token) {
+        claim.failed();
+        throw hostedStateFailure(spec, after ?? 'signed-out');
+      }
+      headers = { ...spec.headers, Authorization: `Bearer ${token}`, ...(claim.turnId && { [TURN_HEADER]: claim.turnId }) };
     }
-    throw error;
-  }
 
-  if (!response.ok) {
-    // The refusal is noted before waiters wake, so they read the new state and send nothing.
     try {
-      const failure = await httpFailure(response, spec);
+      response = await doFetch(spec.url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(spec.body),
+        signal,
+      });
+    } catch (error) {
+      claim?.failed();
+      if (signal?.aborted || (error as Error).name === 'AbortError') {
+        finishReason = ABORTED_FINISH_REASON;
+        yield* finish();
+        return;
+      }
+      throw error;
+    }
+    if (response.ok) break;
+
+    // The refusal is noted before waiters wake, so they read the new state and send nothing.
+    let failure: AiStreamError;
+    try {
+      failure = await httpFailure(response, spec);
       if (failure.hosted) session?.noteRefusal(failure.hosted);
-      throw failure;
     } finally {
       claim?.failed();
     }
+    const smaller = retried ? null : windowRetryBody(spec, failure.hosted, session);
+    if (!smaller) throw failure;
+    spec = { ...spec, body: smaller };
+    yield { type: 'debug', debug: { kind: 'request', url: spec.url, body: spec.body, startedAt: now() } };
   }
   claim?.opened(response.headers.get(TURN_HEADER));
   noteImagesDropped(response);
