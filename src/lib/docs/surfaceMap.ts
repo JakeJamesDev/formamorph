@@ -193,6 +193,7 @@ export const SURFACE_MAP: Partial<Record<SurfaceId, Required<DocTarget>>> = {
   ...Object.fromEntries(tabsOf('feedbackHub').map((id) => [id, THE_FEEDBACK_WINDOW])),
   corrections: CORRECT_TEXT,
   ...Object.fromEntries(tabsOf('corrections').map((id) => [id, CORRECT_TEXT])),
+  translationNotice: { page: 'Feedback', anchor: 'new-translations' },
   correctionPick: CORRECT_TEXT,
 
   'worldEditor.overview': { page: 'World-Editor-Overview', anchor: '-world-editor-overview' },

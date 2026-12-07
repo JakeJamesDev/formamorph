@@ -3,7 +3,7 @@ import summaries from 'virtual:language-summary';
 import { ENGLISH_FOLDER, languageSummary } from '../../scripts/catalog/catalogTools.mjs';
 import { shippedLanguageSummaries } from '../../scripts/catalog/languageSummaryPlugin.mjs';
 import { GENERATED_LANGUAGE } from './generatedLanguage';
-import { languageOwnName, languageSummaryOf } from './languageSummary';
+import { languageEnglishName, languageOwnName, languageSummaryOf } from './languageSummary';
 
 describe('the build-time language summary', () => {
   it('equals the catalog tooling summary for the test catalogs', () => {
@@ -29,5 +29,12 @@ describe('languageOwnName', () => {
 
   it('falls back to the tag for a language with no name', () => {
     expect(languageOwnName('qaa')).toBe('qaa');
+  });
+
+  it('names a language in English without its region, as the AI Language suggestions do', () => {
+    expect(languageEnglishName('ru')).toBe('Russian');
+    expect(languageEnglishName('pt-BR')).toBe('Portuguese');
+    expect(languageEnglishName('zh-Hans-CN')).toBe('Chinese');
+    expect(languageEnglishName('qaa')).toBeNull();
   });
 });

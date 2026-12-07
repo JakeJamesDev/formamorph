@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { useCudaStatus } from '@/components/modals/CudaEngineRow';
 import { useLocalLlmStatus } from '@/lib/useLocalLlmStatus';
 import { formatModelSize } from '@/lib/localModels';
-import { openModals } from '@/lib/openModals';
+import { useModalOpen } from '@/lib/useModalOpen';
 
 /** Set once the CUDA offer has been answered, on this device only, so it never shows again. */
 // eslint-disable-next-line no-restricted-syntax -- a storage key
@@ -49,20 +49,6 @@ export function CudaNotice({ downloadBytes, onDownload, onDismiss }: CudaNoticeP
       </div>
     </div>
   );
-}
-
-/** True while any modal dialog is open anywhere in the document, wherever its state lives. */
-function useModalOpen(): boolean {
-  const [open, setOpen] = useState(() => openModals().length > 0);
-  useEffect(() => {
-    const check = () => setOpen(openModals().length > 0);
-    check();
-    const observer = new MutationObserver(check);
-    // eslint-disable-next-line i18next/no-literal-string -- attribute names
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-state', 'aria-modal', 'role'] });
-    return () => observer.disconnect();
-  }, []);
-  return open;
 }
 
 /**

@@ -3208,6 +3208,46 @@ Open `#dev?view=mainMenu&date=2026-12-18`. `date=` takes any local day as `YYYY-
 | January 1 | New Year, the sign shows the new year, the ball sits on the sign |
 | Midnight, or the first menu on January 1 | The show plays once, unless this year's record is there |
 
+## Pattern: New-Translation Notice
+
+**Purpose:** Tell a player once that their app language is a new AI translation, and offer the next steps.
+
+**Density:** Compact. One card, `w-80`, the size of the CUDA engine offer.
+
+✅ **Approved** by the developer on a standalone mock, 2026-12-07.
+
+### Composition
+
+- 📍 **Corner card.** Bottom-right, just above the main menu's bottom controls (the footer, and the tab bar on mobile). It floats over the scrolling content and outside the layout, so no choice moves and no bottom control is covered.
+- ⏳ **Waits its turn.** It appears after the startup steps and after the screen's tutorial tour. It steps aside while a modal dialog is open.
+- 🏷️ **Title.** `<language> Translation (WIP)`, with the language's own name.
+- 📝 **Two paragraphs.** The first says the AI made it and how much the community has reviewed. The second invites corrections: right-click (press and hold on touch), then **Correct Text**.
+- 🔘 **Story button.** A full-width outline button sets AI Language to the language's English name. It hides when AI Language already names the language.
+- 🔗 **Footer row.** Two text links, **Corrections** and **App Language**, then the ghost **Got It** at the right edge.
+
+### Production mapping
+
+| Part | Component |
+|---|---|
+| Card and its placement class | [`TranslationNotice`](../src/components/menu/TranslationNotice.tsx) |
+| Show rule and placement | `useDueTranslationNotice`, `TranslationNoticeHost` in the same file |
+| Slot above the bottom controls | [`menuCornerSlot.ts`](../src/lib/menuCornerSlot.ts) |
+| Tour wait | `useTutorialNoteWaiting` in [`tutorials.ts`](../src/lib/tutorials.ts) |
+
+### Responsive behavior
+
+The card keeps `w-80` and shrinks to the screen width less `2rem` on mobile.
+
+### State reference
+
+Open `#dev?modal=designSystem&tab=translation-notice`. In the app, `#dev?view=mainMenu&modal=translationNotice&tab=ru` shows the card for any language.
+
+| State | Card shows |
+|---|---|
+| AI Language does not name the language | Story button |
+| AI Language names it, by English or own name | No story button |
+| Touch device | "Press and hold" in place of "Right-click" |
+
 ## UI and prototype workflow
 
 The project `design-system` skill routes UI changes and prototypes here. Use the applicable named pattern and its production components, then inspect the result through the live reference. Agents verify established patterns themselves and report desktop/mobile states, theme/font inheritance, interaction results, and static evidence.

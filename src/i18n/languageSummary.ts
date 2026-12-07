@@ -13,6 +13,22 @@ export function languageSummaryOf(tag: string): LanguageSummary | null {
   return summaries[tag] ?? null;
 }
 
+/** A share as a whole percent, rounded down so an unfinished language never reads 100; the nudge keeps 0.29 at 29. */
+export const wholePercent = (share: number): number => Math.floor(share * 100 + 1e-9);
+
+/** A language's name in English without its region, the form the AI Language suggestions use; null when English has no name for it. */
+export function languageEnglishName(tag: string): string | null {
+  let base: string;
+  let name: string | undefined;
+  try {
+    base = new Intl.Locale(tag).language;
+    name = new Intl.DisplayNames(['en'], { type: 'language' }).of(base);
+  } catch {
+    return null;
+  }
+  return name && name.toLowerCase() !== base.toLowerCase() ? name : null;
+}
+
 /** A language's name in that language, its first letter uppercased by the language's own rules; the tag when unnamed. */
 export function languageOwnName(tag: string): string {
   let name: string | undefined;

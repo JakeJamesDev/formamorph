@@ -5,7 +5,7 @@
  * have already dismissed every earlier one. Nothing here touches world or save data; the list of seen ids
  * is a device-local preference.
  */
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { i18n } from '@/i18n/instance';
 
 /** Screens that host tutorials. One popover shows at a time, per screen. */
@@ -179,6 +179,35 @@ function subscribe(onChange: () => void): () => void {
 
 const EMPTY: string[] = [];
 
+// Tutorial notes on screen, and screens whose tour still has a note to show, so a corner card can wait for both.
+let tutorialWaits = 0;
+const noteListeners = new Set<() => void>();
+
+function countTutorialWait(): () => void {
+  tutorialWaits += 1;
+  noteListeners.forEach((l) => l());
+  return () => {
+    tutorialWaits -= 1;
+    noteListeners.forEach((l) => l());
+  };
+}
+
+/** Counts one note as on screen until the returned function runs. */
+export const registerShownTutorialNote = countTutorialWait;
+
+/** Counts one screen's tour as due until the returned function runs. */
+const registerDueTutorial = countTutorialWait;
+
+function subscribeNotes(onChange: () => void): () => void {
+  noteListeners.add(onChange);
+  return () => { noteListeners.delete(onChange); };
+}
+
+/** True while a tutorial note is on screen, or an active screen's tour still has one to show. */
+export function useTutorialNoteWaiting(): boolean {
+  return useSyncExternalStore(subscribeNotes, () => tutorialWaits > 0, () => false);
+}
+
 /** Whether the note with this id has been read. */
 export function useTutorialSeen(id: string): boolean {
   return useSyncExternalStore(subscribe, () => snapshot.includes(id), () => false);
@@ -301,6 +330,12 @@ export function useTutorial(screen: TutorialScreen, options: TutorialOptions = {
   }, [showable, tour, index, heldKey, screen]);
 
   const entry = showable && tour ? tour[index] ?? null : null;
+
+  // Due from the moment the screen is active, through the appear delay, until the tour ends.
+  const unread = TUTORIALS.some((t) => t.screen === screen && !snapshot.includes(t.id) && !held?.includes(t.id));
+  const due = active && (unread || (!!tour && index < tour.length));
+  // A layout effect, so a corner card waiting on it never paints for a frame first.
+  useLayoutEffect(() => (due ? registerDueTutorial() : undefined), [due]);
 
   // Recording the read is done before the index moves, not inside the updater: React may run an updater
   // more than once and at a moment of its choosing, and the re-plan below reads what has been read.

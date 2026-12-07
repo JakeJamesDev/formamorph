@@ -6,16 +6,13 @@ import { Meta } from '@/components/ui/typography';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { rowCopy } from '@/components/modals/settingsRowCopy';
 import { SHIPPED_UI_LANGUAGES } from '@/i18n/app';
-import { languageOwnName, languageSummaryOf } from '@/i18n/languageSummary';
+import { languageOwnName, languageSummaryOf, wholePercent } from '@/i18n/languageSummary';
 import { readSavedUiLanguage, setUiLanguage } from '@/i18n/uiLanguage';
 import { useMountedRef } from '@/lib/useMountedRef';
 
 // Not a language tag, so it never collides with a shipped language. The literal type passes the literal guard.
 type DeviceChoice = 'device';
 const deviceChoice: DeviceChoice = 'device';
-
-/** A share as a whole percent, rounded down so an unfinished language never reads 100; the nudge keeps 0.29 at 29. */
-const wholePercent = (share: number) => Math.floor(share * 100 + 1e-9);
 
 function LanguageState({ tag }: { tag: string }) {
   const { t } = useTranslation('settings');

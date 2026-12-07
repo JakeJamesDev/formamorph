@@ -150,6 +150,14 @@ You can also right-click a text in the app and choose **Correct Text**. On a tou
 - 🙌 Once a correction of yours is accepted, **My Corrections** offers **Show My Username in the Credits**. It is off until you turn it on. Names show on the **Text Corrections** tab of **Credits** and at [formamorph.ai/translate/credits](https://formamorph.ai/translate/credits).
 - 🌍 Text in worlds, stories and community posts is not open to corrections.
 
+### New Translations
+
+When the app opens in a language that people have reviewed less than half of, the main menu shows a card about it.
+
+- 🔗 **Corrections** opens this window. **App Language** opens the setting, under **Settings → Display → Appearance**.
+- 🗣️ **Use This Language for the Story** sets **AI Language** to the same language. The card shows it only when **AI Language** is set to something else.
+- ✅ **Got It** closes the card. It does not come back for that language on this device.
+
 ## Related
 
 - [👤 Your Account](Account): log in, your profile and account deletion

@@ -100,6 +100,7 @@ const ENTRIES: [string, string][] = [
   ['privacyPolicy', 'Privacy Policy'],
   ['credits', 'Credits'],
   ['profileMerge', 'Merge Your Other Data'],
+  ['translationNotice', 'New Translation'],
   ['usernameRename', 'Choose a New Username'],
   ['profile', 'User Profile'],
   ['deleteAccount', 'Delete Account'],

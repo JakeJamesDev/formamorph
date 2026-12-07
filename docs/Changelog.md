@@ -44,6 +44,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Dates, times and numbers in the app and on formamorph.ai now follow your device's region.** With English text on a device set to Germany, a date reads 4 Dec 2026 and a number reads 1.234,5.
   - **Save counts and game time in Load Game now follow your device's region, so 1000 saves reads 1,000 saves.** On a device set to Germany it reads 1.000 saves. Password length messages follow it as well.
   - **Settings shows an App Language picker once a second language ships.** Each language shows its own name, an AI Draft mark and how much of it people have checked.
+  - **When your app language is a new translation, the main menu shows a card about it until you close it.** It shows while people have reviewed under half the text. It links to corrections and App Language, and can set AI Language to match.
 - **🛠️ Developer tooling**
   - **Translation Corrections:**
     - **Each language's catalog now records which strings a person reviewed, and marks them for review when their English changes.** `node scripts/catalog/cli.mjs` reports the states, a summary per language and the snapshot body. `src/i18n/README.md` explains the status file.

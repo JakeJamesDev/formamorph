@@ -1,11 +1,11 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { useTranslation } from 'react-i18next';
 import { Popover, PopoverAnchor, PopoverArrow, PopoverContent } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { usePrefersReducedMotion } from '@/lib/usePrefersReducedMotion';
 import { useAnchorCovered } from '@/lib/useAnchorCovered';
-import type { TutorialEntry, TutorialNav } from '@/lib/tutorials';
+import { registerShownTutorialNote, type TutorialEntry, type TutorialNav } from '@/lib/tutorials';
 import { Hint, Meta } from '@/components/ui/typography';
 
 type Side = 'top' | 'bottom' | 'left' | 'right';
@@ -45,6 +45,7 @@ export function TutorialNote({ open, title, body, points, action, footer, anchor
   const covered = useAnchorCovered(target, open);
   const virtualRef = useMemo(() => ({ current: anchor ?? null }), [anchor]);
   const shown = open && !!target && !covered;
+  useEffect(() => (shown ? registerShownTutorialNote() : undefined), [shown]);
   return (
     <Popover open={shown}>
       {anchor === undefined ? (

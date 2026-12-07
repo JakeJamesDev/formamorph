@@ -63,6 +63,7 @@ const DIALOGS: Record<DevModal, DialogRoute> = {
   whatsNew: { ancestor: 'mainMenu' },
   credits: { ancestor: 'mainMenu' },
   profileMerge: { ancestor: 'mainMenu' },
+  translationNotice: { ancestor: 'mainMenu' },
   unreadableWorlds: { ancestor: 'mainMenu' },
   entityEditor: { ancestor: 'mainMenu.entities' },
   dictionaryEditor: { ancestor: 'mainMenu.dictionaries' },

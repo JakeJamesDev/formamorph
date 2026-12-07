@@ -15,6 +15,7 @@ import { PatreonMarkReference } from '@/components/design-system/PatreonMarkRefe
 import { PresetHeaderReference } from '@/components/design-system/PresetHeaderReference';
 import { LandingPulseReference } from '@/components/design-system/LandingPulseReference';
 import { PanelCrashCardReference } from '@/components/design-system/PanelCrashCardReference';
+import { TranslationNoticeReference } from '@/components/design-system/TranslationNoticeReference';
 import { ChipOptionsReference } from '@/components/design-system/ChipOptionsReference';
 import { CodeCardReference } from '@/components/design-system/CodeCardReference';
 import { VariableMenuReference } from '@/components/design-system/VariableMenuReference';
@@ -633,6 +634,12 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
     label: 'Paired Tiles',
     description: 'What’s New highlights: big changes with an accent edge and icon, each beside a related change',
     Component: WhatsNewTilesReference,
+  },
+  {
+    id: 'translation-notice',
+    label: 'New-Translation Notice',
+    description: 'The one-time main menu card for a language people have reviewed under half of',
+    Component: TranslationNoticeReference,
   },
 ];
 

@@ -2074,6 +2074,17 @@
     "notNow": "Not Now",
     "download": "Download"
   },
+  "translationNotice": {
+    "region": "New Translation",
+    "title": "{{language}} Translation (WIP)",
+    "body": "Translations were originally provided by AI. The community has reviewed {{percent, number}}% of the text, so some of it may be wrong.",
+    "contribute": "Spot something off? Right-click the text and choose <strong>{{menuItem}}</strong>. Every fix you send makes Formamorph better for everyone who plays in {{language}}.",
+    "contributeTouch": "Spot something off? Press and hold the text and choose <strong>{{menuItem}}</strong>. Every fix you send makes Formamorph better for everyone who plays in {{language}}.",
+    "useForStory": "Use This Language for the Story",
+    "corrections": "Corrections",
+    "appLanguage": "App Language",
+    "dismiss": "Got It"
+  },
   "termsTab": {
     "loadFailed": "Failed to load the terms",
     "answerFailed": "Failed to record your answer",

@@ -7,6 +7,7 @@ import type { SurfaceId } from '@/lib/docs/surfaceMap';
 const HELP_WINDOW = 'The help window is over the surface the player needs help with, so it does not report itself.';
 const NARRATION_LAYOUT = 'A display setting, not a place the player is in. The game screen and its side tab say where the player is.';
 
+const MENU_CARD = 'A card on the main menu. A report would put it on top as a dialog and hide the main menu tab while the card shows.';
 const IN_GAME_CARD = 'A card inside the game screen. A report would put it on top as a dialog and hide the game screen tab while the card shows.';
 
 /** Player-facing surfaces that no component reports, each with the reason. */
@@ -19,6 +20,7 @@ export const UNREPORTED_SURFACES: Partial<Record<SurfaceId, string>> = {
   'gameViewerLayout.chat': NARRATION_LAYOUT,
   likePrompt: IN_GAME_CARD,
   storyCard: IN_GAME_CARD,
+  translationNotice: MENU_CARD,
 };
 
 /** A prop or call that names a surface: a quoted literal, or an expression in braces. */

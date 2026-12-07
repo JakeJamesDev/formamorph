@@ -120,6 +120,7 @@ import { ENTITY_EDITOR_SUBTABS, ENTITY_EDITOR_TABS } from "@/views/entityPanelTa
 import { DICTIONARY_EDITOR_TABS } from '@/views/dictionaryEditorTabs';
 import { TutorialPopover } from "@/components/TutorialPopover";
 import { HELP_TAB_TUTORIAL_ID, useTutorial } from "@/lib/tutorials";
+import { setMenuCornerSlot } from "@/lib/menuCornerSlot";
 import { useHelpLauncher } from "@/lib/formaquestion/helpLauncher";
 import { UserAvatar } from "@/components/UserAvatar";
 import { UserName } from "@/components/UserName";
@@ -1732,6 +1733,9 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
           canDelete={(id) => !optimizingWorldIds.has(id)}
         />
       )}
+
+      {/* Corner cards sit above the bottom controls, over the scroll frame, so they never cover a tab or a footer button. */}
+      <div ref={setMenuCornerSlot} className="relative h-0 shrink-0" />
 
       {/* Mobile card-type switch: an in-flow bottom tab bar (one-tap, always visible) that frees the cramped
           top row. In-flow rather than fixed so it stacks above the footer instead of covering it; it caps the

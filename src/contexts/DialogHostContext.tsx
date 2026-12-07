@@ -40,6 +40,7 @@ import { WhatsNewHost } from '@/components/whatsNew/WhatsNewHost';
 import { FirstRunStep } from '@/components/FirstRunStep';
 import { EventAckModal } from '@/components/events/EventAckModal';
 import { CudaNoticeHost } from '@/components/menu/CudaNotice';
+import { TranslationNoticeHost, useDueTranslationNotice } from '@/components/menu/TranslationNotice';
 import { ProfileMergeHost } from '@/components/menu/ProfileMergeHost';
 import { useStartupSequence } from './useStartupSequence';
 import { i18n } from '@/i18n/instance';
@@ -141,6 +142,7 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
   const settings = useSettings();
   const { settingsRequest, clearSettingsRequest, surfaceRequest, clearSurfaceRequest } = settings;
   const devRoute = useDevRoute();
+  const translationNotice = useDueTranslationNotice();
 
   // --- Settings ------------------------------------------------------------------------------------
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -415,8 +417,15 @@ export function DialogHost({ view, onWorldsRestored, introActive = false, introS
               onOpenEvent={openEvent}
               held={startup.posterHeld}
             />
+            {/* One-time new-translation notice; the CUDA offer waits for it. */}
+            <TranslationNoticeHost
+              notice={translationNotice}
+              held={startup.cudaHeld}
+              onOpenCorrections={openCorrections}
+              onOpenAppLanguage={() => openSettings('display')}
+            />
             {/* One-time CUDA engine offer; it also waits for any open modal dialog. */}
-            <CudaNoticeHost held={startup.cudaHeld} />
+            <CudaNoticeHost held={startup.cudaHeld || !!translationNotice} />
           </>
         )}
         <FeedbackHubDialog
