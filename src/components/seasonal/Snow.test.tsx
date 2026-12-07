@@ -116,6 +116,7 @@ describe('the snow', () => {
     canvas.style.color = 'rgb(4, 5, 6)';
     step();
     expect(contexts.get(canvas)?.fillStyle).toBe('rgb(4, 5, 6)');
+    expect(contexts.get(canvas)?.strokeStyle).toBe('rgb(4, 5, 6)');
   });
 
   it('leaves the settle clock unstarted in the still scene', () => {

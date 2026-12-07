@@ -1,5 +1,6 @@
 import type { AllowedWeatherKind } from '@/types';
 import type { WeatherBackgroundMode } from '@/lib/weatherView';
+import { crystalPath, randomCrystal, type SpinningCrystal } from '@/lib/snowCrystal';
 import { drawGlow, drawSprite, drawWedge, glowSprite, puffSprite, wedgeSprite, type Sprite } from './weatherSprites';
 
 /** The background modes that draw. */
@@ -94,28 +95,8 @@ function rainEffect(count: number, calm: boolean, w: number, h: number, rand: Ra
   };
 }
 
-/** A falling six-armed snow crystal: `branch` places its side branches along each arm, `twig` sets their length. */
-interface Crystal extends Flake { spin: number; angle: number; branch: number; twig: number }
-
-/** Adds one crystal's arms and side branches to the current path. */
-function crystalPath(ctx: CanvasRenderingContext2D, x: number, y: number, c: Crystal) {
-  for (let arm = 0; arm < 6; arm++) {
-    const a = c.angle + (arm * Math.PI) / 3;
-    const ax = Math.cos(a);
-    const ay = Math.sin(a);
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + ax * c.r, y + ay * c.r);
-    for (const [at, len] of [[c.branch, c.twig], [c.branch + 0.28, c.twig * 0.6]] as const) {
-      const bx = x + ax * c.r * at;
-      const by = y + ay * c.r * at;
-      for (const side of [-1, 1]) {
-        const b = a + side * 0.9;
-        ctx.moveTo(bx, by);
-        ctx.lineTo(bx + Math.cos(b) * c.r * len, by + Math.sin(b) * c.r * len);
-      }
-    }
-  }
-}
+/** A falling six-armed snow crystal. */
+interface Crystal extends Flake, SpinningCrystal {}
 
 function snowEffect(count: number, calm: boolean, w: number, h: number, rand: Rand): WeatherEffect {
   const speedScale = calm ? 0.4 : 1;
@@ -123,8 +104,7 @@ function snowEffect(count: number, calm: boolean, w: number, h: number, rand: Ra
   const flakes = Array.from({ length: count }, () => spawn(rand() * h));
   // Now and then a larger crystal drifts down among the flakes, slower and turning.
   const spawnCrystal = (y: number): Crystal => ({
-    x: rand() * w, y, r: 4.5 + rand() * 3, speed: (25 + rand() * 20) * speedScale, phase: rand() * Math.PI * 2,
-    spin: (rand() - 0.5) * 0.8, angle: rand() * Math.PI, branch: 0.4 + rand() * 0.15, twig: 0.25 + rand() * 0.15,
+    x: rand() * w, y, speed: (25 + rand() * 20) * speedScale, phase: rand() * Math.PI * 2, ...randomCrystal(rand),
   });
   const crystals = Array.from({ length: Math.max(2, Math.round(count * 0.03)) }, () => spawnCrystal(rand() * h));
   let time = 0;

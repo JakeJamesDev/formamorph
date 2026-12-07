@@ -107,6 +107,9 @@ Q1 to Q15 of the [Seasonal Menu spec](../seasonal-menu/spec.md) still apply (ove
 
 **Scene**
 
+- **Board color (ruling for ticket 02).** The sign's board is dark in light mode and in dark mode (N3). It gets its own scene token, derived from theme tokens: the scene shade in dark mode, and a near-opaque mix that is mostly the foreground color in light mode. It is not the pale fir shade.
+- **Gold on the board (ruling for ticket 02).** Bulbs on the board use the bright gold in both modes, because the board is dark in both. The mode-specific gold of N10 is for things drawn on the page: the confetti and the fireworks. Start values come from the prototype: `#f7c04a` bright, `#b9770a` for a light page. The ticket reports the contrast, and the user judges light mode from the frames.
+- **Sign text (ruling for ticket 02).** The sign takes its text as a prop, so ticket 03 feeds it the countdown text.
 - The New Year scene reuses the treeline, the drifts, the caps and the snowfall at full depth. These parts move out of the Christmas scene into shared winter parts, with no change to how Christmas looks.
 - The year sign draws in the back layer. Its size follows the shared scene scale. Its numerals come from one 5×7 dot table for the ten numerals.
 - Each bulb has a fixed identity from its numeral cell and grid point, and its place in the twinkle cycle comes from the same values (N5).

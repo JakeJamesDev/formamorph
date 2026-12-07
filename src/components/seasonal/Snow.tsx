@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 import {
-  MAX_FLAKES, driftHeight, flakeCount, sceneDepth,
+  MAX_CRYSTALS, MAX_FLAKES, crystalCount, driftHeight, flakeCount, sceneDepth,
   type DriftSide, type View,
 } from './snowDepth';
+import { crystalPath, randomCrystal, type SpinningCrystal } from '@/lib/snowCrystal';
 import { sceneScale } from './sceneScale';
 import { seeded } from './seeded';
 
@@ -97,12 +98,27 @@ export function Drifts({ depth, motion }: SnowProps) {
   return <canvas ref={ref} data-season-drifts="" className={CANVAS_CLASS} style={SNOW_COLORS} />;
 }
 
+/** The slowest flake's fall, in CSS pixels a second. */
+const FLAKE_MIN_SPEED = 22;
+
 interface Flake { x: number; y: number; r: number; speed: number; phase: number; alpha: number }
 
 function makeFlakes(): Flake[] {
   const random = seeded(7);
   return Array.from({ length: MAX_FLAKES }, () => ({
-    x: random(), y: random(), r: 1 + random() * 2.2, speed: 22 + random() * 38, phase: random() * Math.PI * 2, alpha: 0.45 + random() * 0.5,
+    x: random(), y: random(), r: 1 + random() * 2.2, speed: FLAKE_MIN_SPEED + random() * 38, phase: random() * Math.PI * 2, alpha: 0.45 + random() * 0.5,
+  }));
+}
+
+interface MenuCrystal extends Flake, SpinningCrystal {}
+
+/** Crystals fall at a share of the slowest flake's speed, so every crystal is slower than every flake. */
+function makeCrystals(): MenuCrystal[] {
+  // A seed of its own, so the flakes' positions do not depend on the crystals.
+  const random = seeded(11);
+  return Array.from({ length: MAX_CRYSTALS }, () => ({
+    x: random(), y: random(), speed: FLAKE_MIN_SPEED * (0.55 + random() * 0.35), phase: random() * Math.PI * 2, alpha: 0.7 + random() * 0.25,
+    ...randomCrystal(random),
   }));
 }
 
@@ -117,6 +133,7 @@ export function Snowfall({ motion }: { motion: boolean }) {
     const ctx = canvas?.getContext('2d');
     if (!motion || !canvas || !ctx) return;
     const flakes = makeFlakes();
+    const crystals = makeCrystals();
     let raf = 0;
     let last = 0;
     let time = 0;
@@ -124,14 +141,26 @@ export function Snowfall({ motion }: { motion: boolean }) {
     const draw = () => {
       const view = fit(canvas, ctx);
       // Read each frame, so a theme or mode switch recolors the flakes at once.
-      ctx.fillStyle = getComputedStyle(canvas).color;
-      const count = flakeCount(view.width);
-      for (let i = 0; i < count; i++) {
+      const color = getComputedStyle(canvas).color;
+      ctx.fillStyle = color;
+      const flakesShown = flakeCount(view.width);
+      for (let i = 0; i < flakesShown; i++) {
         const f = flakes[i];
         ctx.globalAlpha = f.alpha;
         ctx.beginPath();
         ctx.arc(f.x * view.width + Math.sin(f.phase + time * 0.7) * 14, f.y * view.height, f.r, 0, Math.PI * 2);
         ctx.fill();
+      }
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.lineCap = 'round';
+      const crystalsShown = crystalCount(view.width);
+      for (let i = 0; i < crystalsShown; i++) {
+        const c = crystals[i];
+        ctx.globalAlpha = c.alpha;
+        ctx.beginPath();
+        crystalPath(ctx, c.x * view.width + Math.sin(c.phase + time * 0.5) * 22, c.y * view.height, c);
+        ctx.stroke();
       }
       ctx.globalAlpha = 1;
     };
@@ -145,6 +174,11 @@ export function Snowfall({ motion }: { motion: boolean }) {
       for (const f of flakes) {
         f.y += (f.speed * dt) / height;
         if (f.y > 1.02) f.y = -0.02;
+      }
+      for (const c of crystals) {
+        c.y += (c.speed * dt) / height;
+        c.angle += c.spin * dt;
+        if (c.y > 1.02) c.y = -0.02;
       }
       draw();
       raf = requestAnimationFrame(frame);

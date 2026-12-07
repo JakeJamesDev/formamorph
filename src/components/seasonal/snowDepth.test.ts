@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SETTLE_MS, driftHeight, driftSize, flakeCount, settledDepth, type DriftSide } from './snowDepth';
+import { SETTLE_MS, driftHeight, crystalCount, driftSize, flakeCount, settledDepth, type DriftSide } from './snowDepth';
 
 const SIDES: DriftSide[] = ['left', 'right'];
 const DEPTHS = [0, 1 / 25, 0.5, 18 / 25, 1];
@@ -60,5 +60,15 @@ describe('flakeCount', () => {
     expect(flakeCount(1440)).toBe(90);
     expect(flakeCount(375)).toBeLessThan(40);
     expect(flakeCount(375)).toBeGreaterThan(0);
+  });
+});
+
+describe('crystalCount', () => {
+  it('gives 5 crystals at the full flake count, fewer on a narrow screen, and never fewer than 2', () => {
+    expect(crystalCount(1440)).toBe(5);
+    expect(crystalCount(900)).toBeLessThan(5);
+    expect(crystalCount(900)).toBeGreaterThanOrEqual(2);
+    expect(crystalCount(375)).toBe(2);
+    expect(crystalCount(0)).toBe(2);
   });
 });

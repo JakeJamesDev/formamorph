@@ -23,6 +23,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A decorated tree with twinkling lights and a star now stands in the main menu's bottom-left corner in December.** A string of lights hangs along the top edge of the menu. The lights hold still when your system reduces motion.
     - **Snow now falls on the main menu in December.** It piles up in the bottom corners and on top of your world tiles, a little deeper each day until Christmas. With reduced motion on, the snow lies still.
     - **On December 25, three presents sit in the snow under the main menu's decorated tree.** Their colors come from your color theme.
+    - **Large six-armed snow crystals now fall among the snowflakes on the main menu.** They match the crystals you see when it snows in a world.
 
 ### Minor Changes
 

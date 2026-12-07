@@ -3117,6 +3117,7 @@ Open `#dev?modal=designSystem&tab=paired-tiles` for the 3.7.0 summary in both mo
 ### Snow
 
 - ❄️ **Falling snow.** About 90 flakes on one canvas in the front layer, fewer on a narrow window. Flakes fill with `--season-flake`.
+- ❆ **Crystals.** About 5 large six-armed crystals fall among the flakes, fewer on a narrow window and never fewer than 2. They fall slower than any flake, sway and turn. Each is stroked in `--season-flake`, the same shape as the crystals of the in-game snow weather.
 - 🏔️ **Drifts.** One in each bottom corner, on a canvas in the back layer, so the menu's corner buttons paint over them. One drift-shape function gives the snow height at a distance from the screen edge; the canvas and anything seated in the snow read it. Drifts shrink with a short or narrow window.
 - 🧢 **Caps.** A thin, uneven cap on the top edge of each surface that carries `data-season-cap`: the world tiles and the notice banner. Each cap is an element inside its surface, so the browser moves it with the surface on scroll, slide and drag. No script measures where a cap is.
   - A surface carries the marker only while the season dresses the menu. The carried tile's empty slot and the drag ghost wear no cap.
@@ -3156,7 +3157,8 @@ Firs fill with `--season-shade` at `--season-shade-alpha` (the back row at half)
 | Falling snow, drifts | [`Snow.tsx`](../src/components/seasonal/Snow.tsx) |
 | Caps and their depth | [`SeasonCap.tsx`](../src/components/seasonal/SeasonCap.tsx) |
 | Presents and their seats in the drift | [`Presents.tsx`](../src/components/seasonal/Presents.tsx), [`presentSeats.ts`](../src/components/seasonal/presentSeats.ts) |
-| Drift shape, cap thickness, settling | [`snowDepth.ts`](../src/components/seasonal/snowDepth.ts) |
+| Drift shape, cap thickness, settling, flake and crystal counts | [`snowDepth.ts`](../src/components/seasonal/snowDepth.ts) |
+| Crystal shape, shared with the in-game snow | [`snowCrystal.ts`](../src/lib/snowCrystal.ts) |
 | Color tokens | [`index.css`](../src/index.css) |
 
 A later season adds one member to the schedule's `ActiveSeason` type and one scene.

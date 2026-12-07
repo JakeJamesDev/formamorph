@@ -16,6 +16,15 @@ export function flakeCount(width: number): number {
   return Math.round(MAX_FLAKES * Math.min(1, Math.max(MIN_FLAKE_SHARE, width / FULL_FLAKE_WIDTH)));
 }
 
+/** Crystals at the full flake count; a narrower window gets fewer, in step with its flakes. */
+export const MAX_CRYSTALS = 5;
+const MIN_CRYSTALS = 2;
+
+/** Crystals for a window this wide, on top of its flakes. */
+export function crystalCount(width: number): number {
+  return Math.max(MIN_CRYSTALS, Math.round((MAX_CRYSTALS * flakeCount(width)) / MAX_FLAKES));
+}
+
 /** Share of the day's depth already on the ground when a session with motion starts. */
 export const SETTLE_START = 0.55;
 /** How long the snow takes to settle from `SETTLE_START` to the day's full depth. */
