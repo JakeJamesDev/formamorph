@@ -100,6 +100,8 @@ beforeEach(() => {
   world.groups = [];
   world.placeholders = NO_PLACEHOLDERS;
 });
+// File-wide, so no drag test can forget it.
+afterEach(letDropClickGuardEnd);
 
 describe('editing one entity in the entity tree', () => {
   it('redraws that row only', () => {
@@ -275,7 +277,6 @@ describe('a drag move in the tree', () => {
   }
 
   beforeEach(() => { calls.visible = 0; calls.rowSpec = 0; calls.project = 0; });
-  afterEach(letDropClickGuardEnd);
 
   it('leaves the rows alone while the projected depth holds', async () => {
     const user = userEvent.setup();
@@ -368,6 +369,47 @@ describe('group guides', () => {
   });
 });
 
+describe('a click in the test after a drop', () => {
+  // Runs in order: the second test's click meets the first test's stopper unless the file-wide guard waits it out.
+  type Node = { id: string; depth: number };
+  const nodes: Node[] = NAMES.map((id) => ({ id, depth: 0 }));
+
+  function Host() {
+    const [selected, setSelected] = useState<string | null>(null);
+    const adapter: SortableTreeAdapter<Node> = {
+      visibleDeps: [],
+      rowDeps: [],
+      placeholders: [],
+      getVisible: () => nodes.map((n) => ({ ...n })),
+      projectDepth: () => null,
+      onDrop: () => {},
+      rowSpec: (node) => ({ lead: 'none', label: node.id }),
+    };
+    return <SortableTree adapter={adapter} selectedId={selected} onSelect={setSelected} />;
+  }
+
+  it('ends a drag on a row', async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    const grip = screen.getAllByRole('button', { name: 'Drag to reorder or nest' })[1];
+    const row = grip.closest<HTMLElement>('div.cursor-pointer');
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: grip, coords: { clientX: 0, clientY: 0 } },
+      { coords: { clientX: 0, clientY: 20 } },
+    ]);
+    expect(row?.style.opacity).toBe('0.5');
+    await user.pointer({ keys: '[/MouseLeft]' });
+    expect(row?.style.opacity).toBe('1');
+  });
+
+  it('selects the clicked row', async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    await user.click(screen.getByText(NAMES[0]));
+    expect(screen.getByText(NAMES[0]).closest('div.cursor-pointer')).toHaveAttribute('data-editor-row-selected');
+  });
+});
+
 describe('a gripless tree', () => {
   type Node = { id: string; depth: number };
   const GROUPS = new Set(['Arms', 'Bows']);
@@ -442,7 +484,6 @@ describe('a long tree', () => {
     if (realHeight) Object.defineProperty(HTMLElement.prototype, 'offsetHeight', realHeight);
     if (realWidth) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', realWidth);
   });
-  afterEach(letDropClickGuardEnd);
 
   function LongTree({ scrolls = true, selectedId = null }: { scrolls?: boolean; selectedId?: string | null }) {
     world.entities = names.map((n) => entity(n, n));
