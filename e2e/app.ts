@@ -3,10 +3,14 @@ import { TUTORIALS } from '../src/lib/tutorials';
 import { AGE_GATE_VERSION } from '../src/lib/ageGate';
 
 /** Dev-router surface installed by `src/lib/devRouter.ts` (DEV builds only). */
-interface DevRouter {
-  goto(view?: string, opts?: { modal?: string; tab?: string; subtab?: string; surface?: string; fixture?: string; mode?: string; fullscreen?: boolean }): void;
+export interface DevRouter {
+  goto(view?: string, opts?: { modal?: string; tab?: string; subtab?: string; surface?: string; bench?: string; fixture?: string; mode?: string; fullscreen?: boolean }): void;
   listWorlds(): Promise<{ id: string; name: string }[]>;
   editWorld(id: string): Promise<void>;
+  /** Take Me There for a surface id. */
+  requestSurface(route: { id: string }): void;
+  /** What the surface registry says is open. */
+  surface(): { screen: string | null; dialog: string | null; tabs: string[] };
 }
 
 /**
