@@ -10,7 +10,8 @@ const REASON = 'literal-guard/disable-needs-reason';
 const HIDDEN = 'hidden';
 const PILOT = 'src/components/modals/LoadGameDialog.tsx';
 // A project load per file is slow, so only the typed row loads it; the repo's one type-aware rule goes off with it.
-const UNTYPED: Linter.Config = { languageOptions: { parserOptions: { projectService: false, project: false } }, rules: { 'formamorph/no-raw-entity-places': 'off' } };
+// No single-run inference: under CI=true a repeat lint of one filename gets an isolated program that crashes the guard.
+const UNTYPED: Linter.Config = { languageOptions: { parserOptions: { projectService: false, project: false, disallowAutomaticSingleRunInference: true } }, rules: { 'formamorph/no-raw-entity-places': 'off' } };
 
 /** The guard's findings for `code` at `filename`, through the repo config; `typed` loads the TypeScript project. */
 const lint = (code: string, filename: string, { typed = false, configs = config as Linter.Config[] } = {}) => {
