@@ -5,5 +5,115 @@
     "detail": "Your world has changes that are not saved. If you leave, you lose them.",
     "leave": "Leave",
     "stay": "Stay"
+  },
+  "crashPrompt": {
+    "title": "Formamorph Stopped Working",
+    "outOfMemory": "Formamorph ran out of memory.",
+    "stopped": "The Formamorph window stopped working.",
+    "detail": "Unsaved changes are lost. Reload to continue.",
+    "reload": "Reload"
+  },
+  "hangPrompt": {
+    "title": "Formamorph Is Not Responding",
+    "message": "The Formamorph window is not responding.",
+    "detail": "Wait for it to recover, or reload now. Reloading loses unsaved changes.",
+    "wait": "Wait",
+    "reload": "Reload"
+  },
+  "launcherHandoff": {
+    "message": "Start Formamorph from the main Formamorph.exe",
+    "detail": "Pin or open this file instead of the one in the app folder:\n{{launcher}}\n\nFormamorph opens now.",
+    "ok": "OK",
+    "showInFolder": "Show in Folder"
+  },
+  "contextMenu": {
+    "noSpellingSuggestions": "No Spelling Suggestions",
+    "addToDictionary": "Add To Dictionary"
+  },
+  "modelFolders": {
+    "downloadFolderNotFolder": "Download folder isn't a folder: {{dir}}",
+    "searchFolderNotFolder": "Search folder isn't a folder: {{dir}}",
+    "cannotWrite": "Can't write to that folder: {{dir}}",
+    "chooseFolder": "Choose a folder",
+    "modelNotFound": "That model is no longer in a searched folder.",
+    "downloadFolderMissing": "The download folder isn't available:\n{{dir}}\n\nReconnect it or choose a new one."
+  },
+  "downloads": {
+    "cudaBusy": "A CUDA download is already in progress.",
+    "cudaHost": "CUDA downloads are only allowed from github.com.",
+    "modelBusy": "A model download is already in progress.",
+    "modelHost": "Model downloads are only allowed from huggingface.co.",
+    "failedStatus": "Download failed: HTTP {{status}}",
+    "throttledStatus": "Download throttled: HTTP {{status}}",
+    "emptyBody": "Download failed: empty response body.",
+    "segmentOverran": "Download failed: a segment overran its range.",
+    "segmentEndedShort": "Download failed: a segment ended short.",
+    "segmentWrongRange": "Download failed: a segment came back for the wrong range.",
+    "fileIncomplete": "Download failed: the file is incomplete."
+  },
+  "modelMove": {
+    "alreadyInNewFolder": "A file with this name is already in the new folder",
+    "notModelFile": "It isn’t a model file",
+    "destinationUnavailable": "Destination unavailable",
+    "couldNotMove": "Could not be moved",
+    "canceled": "Canceled"
+  },
+  "cudaInstall": {
+    "unpackFailed": "Could not unpack {{file}}: {{detail}}"
+  },
+  "engine": {
+    "serverMissing": "The bundled llama-server is missing. Reinstall Formamorph.",
+    "serverStopped": "llama-server stopped unexpectedly (exit code {{code}}).",
+    "serverDidNotStart": "llama-server did not start.",
+    "serverRefusedLoad": "llama-server refused the load: {{reply}}",
+    "serverStoppedAnswering": "llama-server stopped answering.",
+    "serverCouldNotLoad": "llama-server could not load the model (exit code {{code}}).",
+    "serverCouldNotLoadUnknown": "llama-server could not load the model (exit code unknown).",
+    "modelStopped": "The model stopped unexpectedly (exit code {{code}}).",
+    "modelStoppedUnknown": "The model stopped unexpectedly (exit code unknown).",
+    "modelNotLoaded": "Model is not loaded.",
+    "folderFailed": "Could not prepare the engine folder: {{error}}",
+    "portFailed": "Could not serve on port {{port}}: {{error}}",
+    "processStopped": "The engine process stopped unexpectedly.",
+    "processStoppedCode": "The engine process stopped unexpectedly (exit code {{code}}).",
+    "processStoppedSignal": "The engine process stopped unexpectedly (signal {{signal}}).",
+    "processExitedEarly": "The engine process exited before it started."
+  },
+  "loadError": {
+    "contextSizeGpu": "Context Size {{size, number}} doesn't fit in this GPU's VRAM. Lower Context Size.",
+    "contextSizeRam": "Context Size {{size, number}} doesn't fit in this computer's RAM. Lower Context Size.",
+    "contextSizeParallelGpu_one": "Context Size {{size, number}} with {{count, number}} Parallel Requests doesn't fit in this GPU's VRAM. Lower Context Size or Parallel Requests.",
+    "contextSizeParallelGpu_other": "Context Size {{size, number}} with {{count, number}} Parallel Requests doesn't fit in this GPU's VRAM. Lower Context Size or Parallel Requests.",
+    "contextSizeParallelRam_one": "Context Size {{size, number}} with {{count, number}} Parallel Requests doesn't fit in this computer's RAM. Lower Context Size or Parallel Requests.",
+    "contextSizeParallelRam_other": "Context Size {{size, number}} with {{count, number}} Parallel Requests doesn't fit in this computer's RAM. Lower Context Size or Parallel Requests.",
+    "contextGpu": "The context doesn't fit in this GPU's VRAM. Lower Context Size.",
+    "contextRam": "The context doesn't fit in this computer's RAM. Lower Context Size.",
+    "contextParallelGpu_one": "The context with {{count, number}} Parallel Requests doesn't fit in this GPU's VRAM. Lower Context Size or Parallel Requests.",
+    "contextParallelGpu_other": "The context with {{count, number}} Parallel Requests doesn't fit in this GPU's VRAM. Lower Context Size or Parallel Requests.",
+    "contextParallelRam_one": "The context with {{count, number}} Parallel Requests doesn't fit in this computer's RAM. Lower Context Size or Parallel Requests.",
+    "contextParallelRam_other": "The context with {{count, number}} Parallel Requests doesn't fit in this computer's RAM. Lower Context Size or Parallel Requests.",
+    "modelGpu": "The model doesn't fit in this GPU's VRAM. Lower Context Size.",
+    "modelGpuLayers": "The model doesn't fit in this GPU's VRAM. Lower GPU Layers or set it to Auto.",
+    "modelRam": "The model doesn't fit in this computer's RAM. Lower Context Size."
+  },
+  "contextOverflow": {
+    "mustKeep": "The messages this request must keep need more than {{budget, number}} tokens. Raise “Context Size”.",
+    "mustKeepReserved": "The messages this request must keep need more than {{budget, number}} tokens. Raise “Context Size” or lower “Max Output Tokens”.",
+    "tooLong": "This request needs {{tokens, number}} tokens, and “Context Size” leaves room for {{budget, number}}. Set “Context Overflow” to “Truncate Middle”, or raise “Context Size”.",
+    "tooLongReserved": "This request needs {{tokens, number}} tokens, and “Context Size” leaves room for {{budget, number}}. Set “Context Overflow” to “Truncate Middle”, raise “Context Size”, or lower “Max Output Tokens”."
+  },
+  "profileMerge": {
+    "otherCopyClosed": "The other copy is closed.",
+    "windowClosed": "The window closed"
+  },
+  "updates": {
+    "githubStatus": "GitHub responded {{status}}",
+    "noDmg": "No .dmg asset found for this release",
+    "noWindowsPayload": "No Windows update payload found for this release",
+    "downloadFailedStatus": "Update download failed: HTTP {{status}}",
+    "downloadEmptyBody": "Update download failed: empty response body.",
+    "noChecksum": "Update refused: no checksum available to verify the download.",
+    "checksumMismatch": "Update checksum mismatch — download discarded.",
+    "launcherMissing": "Launcher missing at {{launcher}} — antivirus may have quarantined it. Reinstall from the latest release, then retry the update."
   }
 }

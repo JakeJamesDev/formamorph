@@ -28,7 +28,9 @@ function parseCsvLines(stdout) {
 
 async function collect() {
   const gpuOut = await runNvidiaSmi([
+    // eslint-disable-next-line i18next/no-literal-string -- nvidia-smi arguments
     '--query-gpu=index,name,memory.total,memory.used,memory.free',
+    // eslint-disable-next-line i18next/no-literal-string -- nvidia-smi arguments
     '--format=csv,noheader,nounits',
   ]);
   const gpus = parseCsvLines(gpuOut).map(([index, name, total, used, free]) => ({
@@ -42,7 +44,9 @@ async function collect() {
   let processes = [];
   try {
     const procOut = await runNvidiaSmi([
+      // eslint-disable-next-line i18next/no-literal-string -- nvidia-smi arguments
       '--query-compute-apps=pid,process_name,used_memory',
+      // eslint-disable-next-line i18next/no-literal-string -- nvidia-smi arguments
       '--format=csv,noheader,nounits',
     ]);
     processes = parseCsvLines(procOut)

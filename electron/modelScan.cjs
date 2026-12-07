@@ -10,6 +10,7 @@ const MAX_DEPTH = 6;
 
 // Prefix marking a ref as living in the external folder. Root models keep their bare filename as their
 // ref, so orderings and served model ids from before this feature keep working untouched.
+// eslint-disable-next-line no-restricted-syntax -- model folder ids and the external ref prefix
 const EXTERNAL_PREFIX = 'ext:';
 
 const isGguf = (name) => name.toLowerCase().endsWith('.gguf');
@@ -105,6 +106,7 @@ function scanModels({ rootDir, externalDir, searchSubfolders }) {
     projector: findProjector(absPath, listDir),
   });
 
+  // eslint-disable-next-line i18next/no-literal-string -- model folder ids and the external ref prefix
   const out = scanFlat(root).map((f) => entry('root', f.absPath, f.relPath));
 
   if (externalDir) {
@@ -114,6 +116,7 @@ function scanModels({ rootDir, externalDir, searchSubfolders }) {
       const found = searchSubfolders ? scanDeep(ext) : scanFlat(ext);
       for (const f of found) {
         if (isInside(root, norm(f.absPath))) continue;
+        // eslint-disable-next-line i18next/no-literal-string -- model folder ids and the external ref prefix
         out.push(entry('external', f.absPath, f.relPath));
       }
     }

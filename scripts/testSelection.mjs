@@ -94,6 +94,8 @@ export const GRAPH_COVERED = {
   'electron/shellLanguage.test.mjs': 'reads its own temp folder and electron/main.cjs, which a path trigger covers',
   'electron/shellLanguage.bridge.test.mjs': 'reads its own temp folder and electron/preload.cjs, which a path trigger covers',
   'electron/leavePrompt.test.mjs': 'reads only its own temp folder',
+  'electron/shellText.test.mjs': 'reads only its own temp folder',
+  'electron/llmEngineProxy.test.mjs': 'reads only its own temp folder; its engine child reads the shell catalogs through electron/shellLanguage.cjs',
   'scripts/moveReach.test.mjs':'reads its own temp folder and walks src/lib/uuid.ts, whose closure it never asserts',
   'testing/baseline/harness/planning-parser-probe.test.ts': 'reads files only under PARSER_PROBE=1',
   'testing/coref/manifest.test.ts': 'reads only its own temp folder',

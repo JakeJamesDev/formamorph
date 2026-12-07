@@ -2,8 +2,10 @@
 // blank page on the app origin, so its IndexedDB is the AppData copy. No app code runs there, and every
 // database opens with no version, so nothing upgrades or creates a store in the AppData profile.
 
+// eslint-disable-next-line no-restricted-syntax -- a blank page for the hidden reader window
 const BLANK_PAGE = '<!doctype html><meta charset="utf-8"><title>Formamorph</title>';
 const PARTITION_ORIGIN = 'app://local/merge-source.html';
+const { shellT } = require('./shellLanguage.cjs');
 
 /** Page-side: summaries of every record in the named stores. Runs in the hidden window. */
 async function pageSummaries(stores) {
@@ -23,6 +25,7 @@ async function pageSummaries(stores) {
     try {
       if (!db.objectStoreNames.contains(store)) continue;
       await new Promise((resolve, reject) => {
+        // eslint-disable-next-line i18next/no-literal-string -- an IndexedDB transaction mode
         const cursor = db.transaction([store], 'readonly').objectStore(store).openCursor();
         cursor.onerror = () => reject(cursor.error);
         cursor.onsuccess = () => {
@@ -114,7 +117,9 @@ const call = (fn, arg) => `(${fn.toString()})(${JSON.stringify(arg)})`;
  */
 async function openSource({ electron, dir }) {
   const ses = electron.session.fromPath(dir);
+  // eslint-disable-next-line i18next/no-literal-string -- a protocol scheme
   if (!ses.protocol.isProtocolHandled('app')) {
+    // eslint-disable-next-line i18next/no-literal-string -- a protocol scheme
     ses.protocol.handle('app', () => new Response(BLANK_PAGE, { headers: { 'content-type': 'text/html' } }));
   }
   const win = new electron.BrowserWindow({
@@ -123,7 +128,7 @@ async function openSource({ electron, dir }) {
   });
   await win.loadURL(PARTITION_ORIGIN);
   const run = (fn, arg) => {
-    if (win.isDestroyed()) throw new Error('The window closed');
+    if (win.isDestroyed()) throw new Error(shellT(($) => $.shell.profileMerge.windowClosed));
     return win.webContents.executeJavaScript(call(fn, arg));
   };
   return {

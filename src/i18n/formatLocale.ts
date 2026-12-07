@@ -1,7 +1,8 @@
+// The rule lives beside the desktop shell, which loads no bundled module; this module keeps the page's API.
+import { EVERY_DECIMAL, FIXED_FORMAT_LOCALE, formatLocaleOf, regionOf } from '../../electron/formatLocaleRule.cjs';
 import { ENGLISH, i18n } from './instance';
 
-/** The locale for text a model, a save, a world file or the server reads: it never follows the player's device. */
-export const FIXED_FORMAT_LOCALE = 'en-US';
+export { FIXED_FORMAT_LOCALE, formatLocaleOf };
 
 // Local, so the site bundle never reaches the game's desktop bridge types.
 type DesktopBridge = { regionLocale?: string };
@@ -13,44 +14,12 @@ export function setDeviceRegionForTests(tag: string | null | undefined): void {
   regionForTests = tag;
 }
 
-/** The region subtag of a language tag, or undefined when it names none or does not parse. */
-function regionOf(tag: string | null | undefined): string | undefined {
-  if (!tag) return undefined;
-  try {
-    return new Intl.Locale(tag).region;
-  } catch {
-    return undefined;
-  }
-}
-
 /** The device region: the desktop shell's regional-format locale, else the device's first language tag. */
 export function deviceRegion(): string | undefined {
   if (regionForTests !== undefined) return regionOf(regionForTests);
   const shell = typeof window === 'undefined' ? undefined : (window as { formamorphDesktop?: DesktopBridge }).formamorphDesktop;
   const first = typeof navigator === 'undefined' ? undefined : (navigator.languages?.[0] ?? navigator.language);
   return regionOf(shell?.regionLocale) ?? regionOf(first);
-}
-
-const resolved = new Map<string, string>();
-
-/**
- * The format locale for a language and a region: the pair where the platform knows it as a locale, else the
- * language alone, else English.
- */
-export function formatLocaleOf(language: string, region: string | undefined): string {
-  const key = `${language}|${region ?? ''}`;
-  let locale = resolved.get(key);
-  if (locale === undefined) {
-    const candidates = [language, ENGLISH];
-    try {
-      if (region) candidates.unshift(new Intl.Locale(language, { region }).toString());
-      locale = new Intl.DateTimeFormat(candidates).resolvedOptions().locale;
-    } catch {
-      locale = ENGLISH;
-    }
-    resolved.set(key, locale);
-  }
-  return locale;
 }
 
 let pinned: string | undefined;
@@ -99,9 +68,6 @@ export function formatDate(date: Date | number, options: Intl.DateTimeFormatOpti
   if (Number.isNaN(new Date(date).getTime())) return String(new Date(NaN));
   return dateFormat(options, locale).format(date);
 }
-
-/** `Intl` rounds a plain number to 3 decimals; a stored value shows every one. */
-const EVERY_DECIMAL: Intl.NumberFormatOptions = { maximumFractionDigits: 20 };
 
 /** A number in the format locale. With no options, every decimal of the value shows. */
 export function formatNumber(value: number, options: Intl.NumberFormatOptions = EVERY_DECIMAL, locale = formatLocale()): string {

@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { pumpResponseToFile } = require('./streamDownload.cjs');
 const { projectorFileName } = require('./modelScan.cjs');
+const { shellT } = require('./shellLanguage.cjs');
 const {
   DEFAULT_CHUNK_SIZE, planChunks, doneBytes, resumePlan, initRamp, rampOnSample, rampOnError,
 } = require('./downloadPlan.cjs');
@@ -109,7 +110,7 @@ async function probeRanges(url, fetchImpl, signal) {
   const total = res.status === 206 ? totalFromContentRange(res.headers.get('content-range')) : 0;
   try { await res.body?.cancel(); } catch { /* already closed */ }
   if (res.status === 206) return total > 0 ? { segmented: true, total } : { segmented: false };
-  if (!res.ok) throw new Error(`Download failed: HTTP ${res.status}`);
+  if (!res.ok) throw new Error(shellT(($) => $.shell.downloads.failedStatus, { status: String(res.status) }));
   return { segmented: false };
 }
 
@@ -138,12 +139,12 @@ async function runSingleStream({ url, fileName, tmpPath, finalPath, fetchImpl, s
       received = startOffset;
       append = true;
     } else {
-      if (!res.ok) throw new Error(`Download failed: HTTP ${res.status}`);
+      if (!res.ok) throw new Error(shellT(($) => $.shell.downloads.failedStatus, { status: String(res.status) }));
       total = Number(res.headers.get('content-length')) || 0;
       received = 0;
       append = false;
     }
-    if (!res.body) throw new Error('Download failed: empty response body.');
+    if (!res.body) throw new Error(shellT(($) => $.shell.downloads.emptyBody));
 
     out = fs.createWriteStream(tmpPath, { flags: append ? 'a' : 'w' });
     onProgress({ fileName, received, total, done: false }); // seed the bar at the resumed position
@@ -208,13 +209,13 @@ async function runSegmented({ url, fileName, tmpPath, finalPath, total, chunkSiz
       const { done, value } = await reader.read();
       if (done) break;
       const buf = Buffer.from(value);
-      if (offset + buf.length > chunk.end + 1) throw new Error('Download failed: a segment overran its range.');
+      if (offset + buf.length > chunk.end + 1) throw new Error(shellT(($) => $.shell.downloads.segmentOverran));
       await writeAt(fd, buf, offset);
       offset += buf.length;
       inflight.set(chunk.index, offset - chunk.start);
       windowBytes += buf.length;
     }
-    if (offset !== chunk.end + 1) throw new Error('Download failed: a segment ended short.');
+    if (offset !== chunk.end + 1) throw new Error(shellT(($) => $.shell.downloads.segmentEndedShort));
     inflight.delete(chunk.index);
     doneSet.add(chunk.index);
     completedBytes += chunk.length;
@@ -228,17 +229,17 @@ async function runSegmented({ url, fileName, tmpPath, finalPath, total, chunkSiz
         const res = await fetchImpl(url, { signal, headers: { Range: `bytes=${chunk.start}-${chunk.end}` } });
         if (res.status === 429 || res.status === 503) {
           try { await res.body?.cancel(); } catch { /* already closed */ }
-          throw new Error(`Download throttled: HTTP ${res.status}`);
+          throw new Error(shellT(($) => $.shell.downloads.throttledStatus, { status: String(res.status) }));
         }
-        if (res.status !== 206) throw new Error(`Download failed: HTTP ${res.status}`);
+        if (res.status !== 206) throw new Error(shellT(($) => $.shell.downloads.failedStatus, { status: String(res.status) }));
         // The body is about to be written at the offset we asked for, so a server or proxy that answers
         // with a different range would silently corrupt the file at full length.
         const servedStart = startFromContentRange(res.headers.get('content-range'));
         if (servedStart !== null && servedStart !== chunk.start) {
           try { await res.body?.cancel(); } catch { /* already closed */ }
-          throw new Error('Download failed: a segment came back for the wrong range.');
+          throw new Error(shellT(($) => $.shell.downloads.segmentWrongRange));
         }
-        if (!res.body) throw new Error('Download failed: empty response body.');
+        if (!res.body) throw new Error(shellT(($) => $.shell.downloads.emptyBody));
         await writeChunk(res.body, chunk);
         return;
       } catch (err) {
@@ -296,7 +297,7 @@ async function runSegmented({ url, fileName, tmpPath, finalPath, total, chunkSiz
     if (signal.aborted) throw new Error(DOWNLOAD_PAUSED);
     // Never rename off a partial write: every chunk must be marked and the bytes must add up.
     if (doneSet.size !== chunks.length || completedBytes !== total) {
-      throw new Error('Download failed: the file is incomplete.');
+      throw new Error(shellT(($) => $.shell.downloads.fileIncomplete));
     }
     fs.fsyncSync(fd);
     fs.closeSync(fd);
@@ -317,7 +318,7 @@ async function runSegmented({ url, fileName, tmpPath, finalPath, total, chunkSiz
 
 /**
  * A downloader with its own host allow-list, current download and Cancel. Two instances never share
- * state, so one can run or cancel while the other keeps going. `busyMessage` and `hostMessage` are the
+ * state, so one can run or cancel while the other keeps going. `busyMessage` and `hostMessage` return the
  * errors thrown for a second concurrent call and for a URL outside `allowedHosts`.
  */
 function createDownloader({ allowedHosts, busyMessage, hostMessage }) {
@@ -339,8 +340,8 @@ async function download(
   { url, fileName, destDir, fetchImpl = electronFetch, chunkSize = DEFAULT_CHUNK_SIZE, backoffBaseMs = BACKOFF_BASE_MS },
   onProgress,
 ) {
-  if (current) throw new Error(busyMessage);
-  if (!isAllowed(url)) throw new Error(hostMessage);
+  if (current) throw new Error(busyMessage());
+  if (!isAllowed(url)) throw new Error(hostMessage());
 
   fs.mkdirSync(destDir, { recursive: true });
   const finalPath = path.join(destDir, path.basename(fileName));
@@ -409,8 +410,8 @@ function cancel() {
 
 const { download, downloadModel, cancel } = createDownloader({
   allowedHosts: MODEL_ALLOWED_HOSTS,
-  busyMessage: 'A model download is already in progress.',
-  hostMessage: 'Model downloads are only allowed from huggingface.co.',
+  busyMessage: () => shellT(($) => $.shell.downloads.modelBusy),
+  hostMessage: () => shellT(($) => $.shell.downloads.modelHost),
 });
 
 /** Bytes of `partPath` that are really downloaded — the sidecar bitmap when there is one. */

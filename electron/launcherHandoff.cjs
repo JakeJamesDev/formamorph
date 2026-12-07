@@ -2,7 +2,9 @@
 // FORMAMORPH_ROOT set. A direct start of the inner exe (a taskbar pin, a shortcut into app/) would keep data
 // in AppData and cannot apply updates, so the app hands the start back to the launcher.
 const path = require('node:path').win32;
+const { shellT } = require('./shellLanguage.cjs');
 
+// eslint-disable-next-line no-restricted-syntax -- a file name
 const LAUNCHER_NAME = 'Formamorph.exe';
 
 /** The launcher to restart through, or null when this start needs no handoff. */
@@ -22,9 +24,9 @@ function handOff({ launcher, argv, dialog, reveal, spawn }) {
     const choice = dialog.showMessageBoxSync({
       type: 'info',
       title: 'Formamorph',
-      message: 'Start Formamorph from the main Formamorph.exe',
-      detail: `Pin or open this file instead of the one in the app folder:\n${launcher}\n\nFormamorph opens now.`,
-      buttons: ['OK', 'Show in Folder'],
+      message: shellT(($) => $.shell.launcherHandoff.message),
+      detail: shellT(($) => $.shell.launcherHandoff.detail, { launcher }),
+      buttons: [shellT(($) => $.shell.launcherHandoff.ok), shellT(($) => $.shell.launcherHandoff.showInFolder)],
       defaultId: 0,
       cancelId: 0,
     });

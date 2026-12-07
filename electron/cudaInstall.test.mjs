@@ -115,7 +115,7 @@ function makeInstall({
   return createCudaInstall({
     enginesDir: path.join(tmp, 'engines'),
     pin,
-    downloader: modelDownload.createDownloader({ allowedHosts: ['github.com'], busyMessage: 'busy', hostMessage: 'github only' }),
+    downloader: modelDownload.createDownloader({ allowedHosts: ['github.com'], busyMessage: () => 'busy', hostMessage: () => 'github only' }),
     probe,
     stopEngine,
     engineRunning,

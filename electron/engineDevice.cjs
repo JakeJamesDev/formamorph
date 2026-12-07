@@ -13,8 +13,10 @@
 // told apart gets.
 
 /** The setting value meaning "let the policy choose". Anything else is a device name to pin to. */
+// eslint-disable-next-line no-restricted-syntax -- device setting and VRAM class ids the page maps to its own text
 const ENGINE_DEVICE_AUTO = 'auto';
 /** The setting value meaning "no pin at all": every visible device stays in play (multi-GPU splitting). */
+// eslint-disable-next-line no-restricted-syntax -- device setting and VRAM class ids the page maps to its own text
 const ENGINE_DEVICE_ALL = 'all';
 
 /**
@@ -113,8 +115,10 @@ const LOW_VRAM_LIMIT_MB = 8500;
  * failed, `nvidiaGpus` the nvidia-smi rows, and `setting` the device setting the pin policy resolves.
  */
 function engineVramClass({ devices, listed, nvidiaGpus, setting } = {}) {
+  // eslint-disable-next-line i18next/no-literal-string -- device setting and VRAM class ids the page maps to its own text
   if (listed !== true) return 'unknown';
   const list = Array.isArray(devices) ? devices : [];
+  // eslint-disable-next-line i18next/no-literal-string -- device setting and VRAM class ids the page maps to its own text
   if (!list.length) return 'low';
   const gpus = Array.isArray(nvidiaGpus) ? nvidiaGpus : [];
   const { index } = selectEngineDevice({ deviceNames: list.map((d) => d.name), nvidiaGpus: gpus, setting });
@@ -131,8 +135,11 @@ function engineVramClass({ devices, listed, nvidiaGpus, setting } = {}) {
     if (row !== -1) totals.push(rows.splice(row, 1)[0].totalMB ?? device.totalMB);
     else totals.push(device.totalMB);
   }
+  // eslint-disable-next-line i18next/no-literal-string -- device setting and VRAM class ids the page maps to its own text
   if (!totals.length) return 'low';
+  // eslint-disable-next-line i18next/no-literal-string -- device setting and VRAM class ids the page maps to its own text
   if (!totals.every((mb) => typeof mb === 'number' && Number.isFinite(mb))) return 'unknown';
+  // eslint-disable-next-line i18next/no-literal-string -- device setting and VRAM class ids the page maps to its own text
   return totals.reduce((sum, mb) => sum + mb, 0) <= LOW_VRAM_LIMIT_MB ? 'low' : 'ok';
 }
 

@@ -4,6 +4,7 @@ const path = require('node:path');
 const i18next = require('i18next');
 const { pickUiLanguage } = require('./uiLanguage.cjs');
 const { GENERATED_LANGUAGE, generatedCatalog } = require('./generatedLanguage.cjs');
+const { EVERY_DECIMAL, FIXED_FORMAT_LOCALE, formatLocaleOf, regionOf } = require('./formatLocaleRule.cjs');
 const { portableUserDataDir } = require('./portableProfile.cjs');
 
 const ENGLISH = 'en';
@@ -26,10 +27,15 @@ function isLanguageTag(value) {
 const UI_LANGUAGE_CHANNEL = 'ui-language-saved';
 const REGION_LOCALE_ARG = '--formamorph-region-locale=';
 
+/** The operating system's regional-format locale as a tag, or empty when it is not one. */
+function regionTag(systemLocale) {
+  const tag = typeof systemLocale === 'string' ? systemLocale.replace(/_/g, '-') : '';
+  return isLanguageTag(tag) ? tag : '';
+}
+
 /** The renderer argument that carries the operating system's regional-format locale, empty when it is not a tag. */
 function regionLocaleArg(systemLocale) {
-  const tag = typeof systemLocale === 'string' ? systemLocale.replace(/_/g, '-') : '';
-  return REGION_LOCALE_ARG + (isLanguageTag(tag) ? tag : '');
+  return REGION_LOCALE_ARG + regionTag(systemLocale);
 }
 
 /** The saved copy in a profile folder, or null when it is missing, unreadable or malformed. */
@@ -59,6 +65,34 @@ function readCatalogs(dirs) {
   return catalogs;
 }
 
+/** The catalogs in the folders, with the generated test language built from English when asked. */
+function shellCatalogs(catalogDirs, generated) {
+  const catalogs = readCatalogs(catalogDirs);
+  if (generated && catalogs[ENGLISH]) catalogs[GENERATED_LANGUAGE] = generatedCatalog(catalogs[ENGLISH]);
+  return catalogs;
+}
+
+/** An i18next instance over the shell catalogs. `{{value, number}}` formats in `formatLocale()`. */
+function catalogInstance({ catalogs, language, formatLocale }) {
+  const instance = i18next.createInstance();
+  void instance.init({
+    lng: language,
+    fallbackLng: ENGLISH,
+    ns: [NAMESPACE],
+    defaultNS: false,
+    resources: Object.fromEntries(Object.entries(catalogs).map(([tag, bundle]) => [tag, { [NAMESPACE]: bundle }])),
+    initAsync: false,
+    enableSelector: 'strict',
+    // Native dialogs show plain text.
+    interpolation: { escapeValue: false },
+  });
+  // The built-in `number` reads the language alone, so it would miss the region.
+  instance.services.formatter?.add('number', (value) => (
+    typeof value === 'number' ? new Intl.NumberFormat(formatLocale(), EVERY_DECIMAL).format(value) : String(value)
+  ));
+  return instance;
+}
+
 /** The profile folder that holds the saved copy. A launcher handoff start reads the profile the launcher start will use. */
 function savedCopyDir({ env, handoffLauncher, defaultUserData }) {
   const launcherEnv = handoffLauncher ? { FORMAMORPH_ROOT: path.win32.dirname(handoffLauncher) } : env;
@@ -68,31 +102,29 @@ function savedCopyDir({ env, handoffLauncher, defaultUserData }) {
 /**
  * The shell's text instance. It reads the saved copy and the catalogs at once, so a dialog can use it before any window exists.
  * `setSaved` takes the app's choice, or null to clear it, and switches the language at once.
- * `generated` adds the generated test language, built from the English catalog.
+ * `generated` adds the generated test language, built from the English catalog. `region` is the operating system's
+ * regional-format locale, which sets the number format with the picked language, as the page's format rule does.
  */
-function createShellText({ profileDir, device = [], catalogDirs = [CATALOG_DIR], generated = false }) {
-  const catalogs = readCatalogs(catalogDirs);
-  if (generated && catalogs[ENGLISH]) catalogs[GENERATED_LANGUAGE] = generatedCatalog(catalogs[ENGLISH]);
+function createShellText({ profileDir, device = [], catalogDirs = [CATALOG_DIR], generated = false, region = '' }) {
+  const catalogs = shellCatalogs(catalogDirs, generated);
   const shipped = [...new Set([ENGLISH, ...Object.keys(catalogs)])];
   let saved = readSavedCopy(profileDir);
-  const pick = () => pickUiLanguage({ saved, platform: null, device, shipped });
-
-  const instance = i18next.createInstance();
-  void instance.init({
-    lng: pick(),
-    fallbackLng: ENGLISH,
-    ns: [NAMESPACE],
-    defaultNS: false,
-    resources: Object.fromEntries(Object.entries(catalogs).map(([language, bundle]) => [language, { [NAMESPACE]: bundle }])),
-    initAsync: false,
-    enableSelector: 'strict',
-    // Native dialogs show plain text.
-    interpolation: { escapeValue: false },
-  });
+  const pickLanguage = () => pickUiLanguage({ saved, platform: null, device, shipped });
+  // The page's rule: the regional-format locale, else the first preferred language's region.
+  const deviceRegion = regionOf(regionTag(region)) ?? regionOf(device[0]);
+  const formatLocale = () => formatLocaleOf(instance.language, deviceRegion);
+  const instance = catalogInstance({ catalogs, language: pickLanguage(), formatLocale });
+  const listeners = new Set();
 
   return {
-    t: (selector) => instance.t(selector),
+    t: (selector, values) => instance.t(selector, values),
     language: () => instance.language,
+    /** The language and the format locale, as a process that follows this pick takes them. */
+    pick: () => ({ language: instance.language, formatLocale: formatLocale() }),
+    /** Calls `listener` after each language switch. */
+    onChange(listener) {
+      listeners.add(listener);
+    },
     /**
      * Takes the app's choice and switches to it. Returns false for a value that is not a tag or null, which it ignores,
      * and for a choice it could not write to disk, which lasts until the app quits.
@@ -108,10 +140,45 @@ function createShellText({ profileDir, device = [], catalogDirs = [CATALOG_DIR],
         console.error('Saving the UI Language copy failed:', err);
       }
       saved = value;
-      void instance.changeLanguage(pick());
+      void instance.changeLanguage(pickLanguage());
+      for (const listener of listeners) listener();
       return written;
     },
   };
+}
+
+/**
+ * The shell text of a process that follows the main process's pick, such as the engine host: English in the fixed
+ * format until `setLanguage` names a language. The main process sends only a language it picked, so the test
+ * languages show in unpackaged starts only.
+ */
+function createPinnedShellText({ catalogDirs = [CATALOG_DIR, TEST_CATALOG_DIR] } = {}) {
+  let locale = FIXED_FORMAT_LOCALE;
+  const instance = catalogInstance({ catalogs: shellCatalogs(catalogDirs, true), language: ENGLISH, formatLocale: () => locale });
+  return {
+    t: (selector, values) => instance.t(selector, values),
+    language: () => instance.language,
+    /** Takes the main process's language and format locale. Returns false for a value that is not a tag, which it ignores. */
+    setLanguage({ language, formatLocale } = {}) {
+      if (!isLanguageTag(language) || !isLanguageTag(formatLocale)) return false;
+      locale = formatLocale;
+      void instance.changeLanguage(language);
+      return true;
+    },
+  };
+}
+
+let current = null;
+
+/** Makes `text` the shell text that `shellT` reads in this process. */
+function useShellText(text) {
+  current = text;
+}
+
+/** A sentence from the shell catalog in this process's shell text: English until a start sets one with `useShellText`. */
+function shellT(selector, values) {
+  current ??= createPinnedShellText({ catalogDirs: [CATALOG_DIR] });
+  return current.t(selector, values);
 }
 
 /** The shell text the main process starts with, from the profile this start's dialogs belong to. */
@@ -119,6 +186,7 @@ function startShellText({ app, env, handoffLauncher }) {
   return createShellText({
     profileDir: savedCopyDir({ env, handoffLauncher, defaultUserData: app.getPath('userData') }),
     device: app.getPreferredSystemLanguages(),
+    region: app.getSystemLocale(),
     // Unpackaged starts also read the hand-written test language and build the generated one.
     catalogDirs: app.isPackaged ? [CATALOG_DIR] : [CATALOG_DIR, TEST_CATALOG_DIR],
     generated: !app.isPackaged,
@@ -130,4 +198,8 @@ function listenForUiLanguage(ipcMain, shellText) {
   ipcMain.handle(UI_LANGUAGE_CHANNEL, (_event, tag) => shellText.setSaved(tag));
 }
 
-module.exports = { UI_LANGUAGE_CHANNEL, listenForUiLanguage, REGION_LOCALE_ARG, regionLocaleArg, CATALOG_DIR, TEST_CATALOG_DIR, SAVED_COPY_FILE, isLanguageTag, readSavedCopy, savedCopyDir, createShellText, startShellText };
+module.exports = {
+  shellT, useShellText, createPinnedShellText,
+  UI_LANGUAGE_CHANNEL, listenForUiLanguage, REGION_LOCALE_ARG, regionLocaleArg, CATALOG_DIR, TEST_CATALOG_DIR, SAVED_COPY_FILE,
+  isLanguageTag, readSavedCopy, savedCopyDir, createShellText, startShellText,
+};

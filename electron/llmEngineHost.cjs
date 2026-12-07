@@ -6,6 +6,11 @@
 // Runs under Electron's utilityProcess.fork and Node's child_process.fork alike, so probes and tests drive
 // the real code path headlessly. llmEngineProxy.cjs is the parent half of this protocol.
 const engine = require('./llmEngine.cjs');
+const { createPinnedShellText, useShellText } = require('./shellLanguage.cjs');
+
+// The engine's sentences follow the main process's pick, which it sends at the fork and at each change.
+const shellText = createPinnedShellText();
+useShellText(shellText);
 
 /** The link to whichever parent forked us: Electron's utility-process port, else Node's fork IPC channel. */
 function parentLink() {
@@ -15,7 +20,7 @@ function parentLink() {
 }
 
 // The parent addresses the engine by method name, so spell out which names are reachable.
-const METHODS = { start: engine.start, stop: engine.stop, getState: engine.getState, listDevices: engine.listDevices, setContextOverflow: engine.setContextOverflow };
+const METHODS = { start: engine.start, stop: engine.stop, getState: engine.getState, listDevices: engine.listDevices, setContextOverflow: engine.setContextOverflow, setLanguage: shellText.setLanguage };
 
 const link = parentLink();
 
@@ -27,6 +32,7 @@ link.onMessage(async (msg) => {
   if (!msg || msg.type !== 'call') return;
   const { id, method, args } = msg;
   const fn = METHODS[method];
+  // eslint-disable-next-line i18next/no-literal-string -- an invariant: the proxy calls only the listed methods
   if (!fn) return link.send({ type: 'reply', id, ok: false, error: `Unknown engine method '${method}'.` });
   try {
     link.send({ type: 'reply', id, ok: true, value: await fn(...(args || [])) });

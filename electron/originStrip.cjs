@@ -4,6 +4,7 @@
 // configured ComfyUI passes that check, and the check still guards ComfyUI against every other page.
 // electron-free so it's unit-testable in plain Node.
 
+// eslint-disable-next-line no-restricted-syntax -- URL schemes
 const HTTP_SCHEME = { 'http:': 'http:', 'https:': 'https:', 'ws:': 'http:', 'wss:': 'https:' };
 
 /** The http(s) origin of `url`, with ws/wss mapped to http/https so the progress socket matches its server.

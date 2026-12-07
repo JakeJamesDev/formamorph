@@ -7,6 +7,7 @@ const fs = require('node:fs');
 // Renderer stores worth carrying to the portable folder (all our persistent data lives here: saves, worlds,
 // entities, dictionaries, model library, settings/auth/theme). Caches are intentionally NOT migrated
 // (Cache, Code Cache, GPUCache, DawnCache, blob_storage, Network, Service Worker) — they regenerate.
+// eslint-disable-next-line no-restricted-syntax -- Chromium profile folder names
 const PERSISTENT_STORES = ['IndexedDB', 'Local Storage', 'Session Storage'];
 
 /** The folder a relocatable build should keep its data beside (Windows launcher root, portable .exe, or

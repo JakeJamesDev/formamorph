@@ -108,7 +108,7 @@ describe('a dialog with no window', () => {
     const root = path.join(profileDir, 'root');
     fs.mkdirSync(path.join(root, 'userdata'), { recursive: true });
     fs.writeFileSync(path.join(root, 'userdata', SAVED_COPY_FILE), JSON.stringify({ language: 'qaa' }));
-    const app = { isPackaged: false, getPath: () => profileDir, getPreferredSystemLanguages: () => ['en-US'] };
+    const app = { isPackaged: false, getPath: () => profileDir, getPreferredSystemLanguages: () => ['en-US'], getSystemLocale: () => 'en-US' };
     const text = startShellText({ app, env: {}, handoffLauncher: path.join(root, 'Formamorph.exe') });
     expect(leavePromptOptions(text).title).toBe(TEST_TITLE);
   });
@@ -142,7 +142,7 @@ describe('the shell catalog', () => {
   });
 
   it('builds the generated test language from English in an unpackaged start only', () => {
-    const start = (isPackaged) => startShellText({ app: { isPackaged, getPath: () => profileDir, getPreferredSystemLanguages: () => [GENERATED_LANGUAGE] }, env: {} });
+    const start = (isPackaged) => startShellText({ app: { isPackaged, getPath: () => profileDir, getPreferredSystemLanguages: () => [GENERATED_LANGUAGE], getSystemLocale: () => 'en-US' }, env: {} });
     expect(start(false).language()).toBe(GENERATED_LANGUAGE);
     expect(leavePromptOptions(start(false))).toMatchObject({ title: TEST_TITLE, buttons: ['Ļéáṽé', 'Šţáý'] });
     expect(start(true).language()).toBe('en');

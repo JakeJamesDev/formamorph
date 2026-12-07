@@ -451,12 +451,14 @@ const OUTSIDE_ALLOWED = [
   'electron/uiLanguage.cjs',
   // The generated test language, built by the catalog start in dev builds.
   'electron/generatedLanguage.cjs',
+  // The format rule, which the format module shares with the desktop shell.
+  'electron/formatLocaleRule.cjs',
   // The lazy community route reaches it through the settings context.
   'electron/engineDevice.cjs',
 ];
 
-/** The shared CommonJS the catalog start reads: the pick and the generated test language. */
-const CATALOG_START_CJS = ['electron/uiLanguage.cjs', 'electron/generatedLanguage.cjs'];
+/** The shared CommonJS the catalog start reads: the pick, the generated test language and the format rule. */
+const CATALOG_START_CJS = ['electron/uiLanguage.cjs', 'electron/generatedLanguage.cjs', 'electron/formatLocaleRule.cjs'];
 
 const REPO = resolve(SITE, '..');
 const I18N = resolve(REPO, 'src', 'i18n');

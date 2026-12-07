@@ -7,6 +7,7 @@
 // idle shape has one definition; the engine itself never runs here.
 const path = require('node:path');
 const { stoppedState } = require('./llmEngine.cjs');
+const { shellT } = require('./shellLanguage.cjs');
 
 const HOST = path.join(__dirname, 'llmEngineHost.cjs');
 
@@ -15,6 +16,7 @@ const HOST = path.join(__dirname, 'llmEngineHost.cjs');
 //
 // Known here rather than tagged onto the child's reply because a call that dies with its child never gets a
 // reply at all, and settlePending still has to answer it in the shape its caller asked for.
+// eslint-disable-next-line no-restricted-syntax -- engine host method names
 const STATE_METHODS = new Set(['start', 'stop', 'getState']);
 
 /**
@@ -28,7 +30,7 @@ function nodeChannel(modulePath = HOST) {
     ready: new Promise((resolve, reject) => {
       child.once('spawn', resolve);
       child.once('error', reject);
-      child.once('exit', () => reject(new Error('The engine process exited before it started.')));
+      child.once('exit', () => reject(new Error(shellT(($) => $.shell.engine.processExitedEarly))));
     }),
     pid: () => child.pid ?? null,
     send: (msg) => child.send(msg),
@@ -48,7 +50,7 @@ function electronChannel(modulePath = HOST) {
     // this too — otherwise the first call waits on a promise nothing will ever resolve.
     ready: new Promise((resolve, reject) => {
       child.once('spawn', resolve);
-      child.once('exit', () => reject(new Error('The engine process exited before it started.')));
+      child.once('exit', () => reject(new Error(shellT(($) => $.shell.engine.processExitedEarly))));
     }),
     pid: () => child.pid ?? null,
     send: (msg) => child.postMessage(msg),
@@ -65,6 +67,8 @@ function createEngineProxy({ spawn = electronChannel } = {}) {
   let nextId = 1;
   const pending = new Map();
   const listeners = new Set();
+  // The shell's language and format locale, which each child gets at its fork.
+  let shellPick = null;
 
   const getState = () => ({ ...mirror });
 
@@ -75,6 +79,7 @@ function createEngineProxy({ spawn = electronChannel } = {}) {
     }
   }
 
+  // eslint-disable-next-line i18next/no-literal-string -- an engine status id
   const errorState = (message) => ({ ...stoppedState(), status: 'error', error: message });
 
   /** Answer everything still waiting on the child, so an IPC handler never hangs on a dead process. A
@@ -99,20 +104,30 @@ function createEngineProxy({ spawn = electronChannel } = {}) {
 
   /** The child went away unasked (crashed, or became unreachable). Report it and let the next start spawn a
    *  fresh one — no respawn loop. */
-  function lose(dead, detail) {
+  function lose(dead, { code = null, signal = null } = {}) {
     if (channel !== dead) return; // we killed it; the caller already has its answer
     channel = null;
     try { dead.kill(); } catch { /* already gone */ }
-    const state = errorState(`The engine process stopped unexpectedly${detail}.`);
+    const state = errorState(stoppedText(code, signal));
     settlePending(state);
     publish(state);
   }
 
-  const exitDetail = (code, signal) => (signal ? ` (signal ${signal})` : code != null ? ` (exit code ${code})` : '');
+  const stoppedText = (code, signal) => {
+    if (signal) return shellT(($) => $.shell.engine.processStoppedSignal, { signal });
+    if (code != null) return shellT(($) => $.shell.engine.processStoppedCode, { code: String(code) });
+    return shellT(($) => $.shell.engine.processStopped);
+  };
+
+  /** Sends the shell's language to a child. A new child gets it before any other call, so its first sentence follows it. */
+  function sendLanguageTo(ch) {
+    if (ch && shellPick) call('setLanguage', shellPick).catch(() => { /* a lost child is reported by its exit */ });
+  }
 
   function spawnChannel() {
     const ch = spawn();
     channel = ch;
+    sendLanguageTo(ch);
     ch.onMessage((msg) => {
       if (!msg) return;
       if (msg.type === 'status') return publish(msg.state);
@@ -126,7 +141,7 @@ function createEngineProxy({ spawn = electronChannel } = {}) {
       else if (waiter.wantsState) { mirror = msg.value; waiter.resolve(getState()); }
       else waiter.resolve(msg.value);
     });
-    ch.onExit(({ code, signal }) => lose(ch, exitDetail(code, signal)));
+    ch.onExit(({ code, signal }) => lose(ch, { code, signal }));
     return ch;
   }
 
@@ -139,10 +154,11 @@ function createEngineProxy({ spawn = electronChannel } = {}) {
     // spawns never settles it, and it's the exit handler that answers the call in that case.
     ch.ready
       .then(() => ch.send({ type: 'call', id, method, args }))
-      .catch(() => lose(ch, '')); // unreachable child: answer this call rather than hang it
+      .catch(() => lose(ch)); // unreachable child: answer this call rather than hang it
     return reply;
   }
 
+  // eslint-disable-next-line i18next/no-literal-string -- engine host method names
   const start = (options) => call('start', options);
 
   /** Every GPU `llama-server --list-devices` reports. Spawns a child if none is running. */
@@ -151,10 +167,17 @@ function createEngineProxy({ spawn = electronChannel } = {}) {
   /** Set the Context Overflow policy on a running engine. With no child, main passes it to the next start. */
   const setContextOverflow = (policy) => (channel ? call('setContextOverflow', policy) : Promise.resolve(null));
 
+  /** Sets the shell's `{ language, formatLocale }` for the engine's sentences: on a running child now, else at the next fork. */
+  function setLanguage(pick) {
+    shellPick = pick;
+    sendLanguageTo(channel);
+  }
+
   async function stop() {
     // Nothing to tear down, but keep the in-process engine's status sequence: its stop always reported
     // 'stopped', whether or not anything was loaded.
     if (!channel) { publish(stoppedState()); return getState(); }
+    // eslint-disable-next-line i18next/no-literal-string -- engine host method names
     const state = await call('stop');
     killChannel();
     return state;
@@ -172,6 +195,7 @@ function createEngineProxy({ spawn = electronChannel } = {}) {
     onStatus,
     listDevices,
     setContextOverflow,
+    setLanguage,
     /** Pid of the engine child, for VRAM self-attribution. Null while no child is running. */
     enginePid: () => channel?.pid() ?? null,
     /** Kill the child without waiting on it — for app quit, where an awaited stop may not get to finish. */

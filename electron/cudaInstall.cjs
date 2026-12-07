@@ -4,10 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { execFile } = require('node:child_process');
+const { shellT } = require('./shellLanguage.cjs');
 const { receivedBytes, removeSidecar, sidecarPathFor, DOWNLOAD_PAUSED } = require('./modelDownload.cjs');
 
 const FOLDER_PREFIX = 'llama-server-cuda-';
 const MARKER = 'cuda-install.json';
+// eslint-disable-next-line no-restricted-syntax -- a folder name
 const STAGING = 'staging';
 const CANCEL_RECORD = 'cuda-replace-canceled.json';
 const DISCARD_PREFIX = 'deleting-';
@@ -54,6 +56,7 @@ function readMarker(dir) {
 async function sha256Of(file) {
   const hash = crypto.createHash('sha256');
   for await (const chunk of fs.createReadStream(file)) hash.update(chunk);
+  // eslint-disable-next-line i18next/no-literal-string -- a checksum format prefix
   return `sha256:${hash.digest('hex')}`;
 }
 
@@ -64,7 +67,7 @@ function tarExtract(archive, destDir) {
   const cwd = path.dirname(archive);
   return new Promise((resolve, reject) => {
     execFile(TAR, ['-xmf', path.basename(archive), '-C', path.relative(cwd, destDir)], { cwd, windowsHide: true }, (err, _out, stderr) => {
-      if (err) reject(new Error(`Could not unpack ${path.basename(archive)}: ${stderr || err.message}`));
+      if (err) reject(new Error(shellT(($) => $.shell.cudaInstall.unpackFailed, { file: path.basename(archive), detail: stderr || err.message })));
       else resolve();
     });
   });
@@ -186,14 +189,18 @@ function createCudaInstall({
     const { nvidia, support, drivers = null } = await machine();
     const base = { nvidia, support, downloadBytes };
     if (job) {
+      // eslint-disable-next-line i18next/no-literal-string -- CUDA install state ids the page maps to its own text
       return { ...base, state: 'downloading', received: job.received, total: job.total, phase: job.phase, ...(job.replacing ? { replacing: true } : {}) };
     }
     const tag = installedTag();
+    // eslint-disable-next-line i18next/no-literal-string -- CUDA install state ids the page maps to its own text
     if (tag) return { ...base, state: 'installed', tag, ...(failedFor(drivers) ? { failedLastTime: true } : {}) };
+    // eslint-disable-next-line i18next/no-literal-string -- CUDA install state ids the page maps to its own text
     if (!support?.supported) return { ...base, state: 'unsupported', ...(staleTag() ? { hasFiles: true } : {}) };
     const partialBytes = sumOf(onDisk);
     const rest = { partialBytes, ...(lastError ? { error: lastError } : {}) };
     const stale = staleTag();
+    // eslint-disable-next-line i18next/no-literal-string -- CUDA install state ids the page maps to its own text
     return stale ? { ...base, state: 'stale', tag: stale, ...rest } : { ...base, state: 'not-installed', ...rest };
   }
 

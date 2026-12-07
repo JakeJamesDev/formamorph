@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const net = require('node:net');
 const path = require('node:path');
+const { shellT } = require('./shellLanguage.cjs');
 
 // Mirror of GPU_LAYERS_AUTO/MAX in the renderer's settingsDefaults.
 const GPU_LAYERS_AUTO = -1;
@@ -22,6 +23,7 @@ const errorText = (e) => String((e && e.message) || e);
 // POSIX has no kill-on-close job, so a shell holds the server: it ends it on TERM, or when the engine's end of
 // its stdin closes, which happens however the engine dies. Exits with the server's code.
 const POSIX_SUPERVISOR = [
+  /* eslint-disable no-restricted-syntax -- a POSIX shell script */
   'exec 3<&0 0</dev/null',
   '"$0" "$@" & p=$!',
   "trap 'kill $p 2>/dev/null' TERM",
@@ -29,6 +31,7 @@ const POSIX_SUPERVISOR = [
   'wait $p; s=$?',
   'kill $w 2>/dev/null',
   'exit $s',
+  /* eslint-enable no-restricted-syntax */
 ].join('; ');
 
 /** How to spawn the server so it dies with the engine. Windows needs nothing: libuv's job object does it. */
@@ -69,7 +72,9 @@ function binaryPath({ platform = process.platform, arch = process.arch, cpu = fa
 function presetIni({ modelId, modelPath, projectorPath = null }) {
   // INI values are read to end of line, so a path needs no quoting; forward slashes avoid escape handling.
   const slashes = (p) => p.replace(/\\/g, '/');
+  // eslint-disable-next-line i18next/no-literal-string -- a llama-server preset file
   const mmproj = projectorPath ? `mmproj = ${slashes(projectorPath)}\n` : '';
+  // eslint-disable-next-line i18next/no-literal-string -- a llama-server preset file
   return `version = 1\n\n[${modelId}]\nmodel = ${slashes(modelPath)}\n${mmproj}`;
 }
 
@@ -90,6 +95,7 @@ function serverArgs({ presetPath, port, contextSize, gpuLayers, flashAttention, 
     '--port', String(port),
     '--log-jsonl',
     // Each template's thoughts go to `reasoning_content`, never into `content`.
+    // eslint-disable-next-line i18next/no-literal-string -- a llama-server argument
     '--reasoning-format', 'deepseek',
     // Verbosity 4 is the lowest that prints the device and buffer-size lines the VRAM viewer reads.
     '-lv', '4',
@@ -98,6 +104,7 @@ function serverArgs({ presetPath, port, contextSize, gpuLayers, flashAttention, 
   // Context Size × slots, so each slot holds a full Context Size.
   const unified = unifiedKvCache !== false;
   if (typeof contextSize === 'number' && contextSize > 0) args.push('-c', String(unified ? contextSize : contextSize * slots));
+  /* eslint-disable i18next/no-literal-string -- llama-server arguments */
   if (cpu) args.push('--device', 'none', '-ngl', '0', '--fit', 'off');
   else {
     // Auto lets llama.cpp fit layers around the context; Max and Custom are the user's split, so fit stays out.
@@ -107,6 +114,7 @@ function serverArgs({ presetPath, port, contextSize, gpuLayers, flashAttention, 
     if (device) args.push('--device', device);
   }
   args.push('-fa', flashAttention === false ? 'off' : 'on');
+  /* eslint-enable i18next/no-literal-string */
   // Always passed: the server's auto default is four slots.
   args.push('-np', String(slots));
   if (unified) args.push('--kv-unified');
@@ -157,6 +165,7 @@ async function listServerDevices(options) {
 /** The backend name a device id carries (`Vulkan0` → `vulkan`), or `cpu` with no device. */
 function backendOf(devices) {
   const id = devices?.[0]?.id;
+  // eslint-disable-next-line i18next/no-literal-string -- a backend id
   return id ? id.replace(/\d+$/, '').toLowerCase() : 'cpu';
 }
 
@@ -279,7 +288,9 @@ function parseProcessRows(text) {
 /** Every process as { pid, ppid, name }. Rejects with the cause when the listing can't start, hangs, or fails. */
 function listProcesses({ platform = process.platform, spawn = require('node:child_process').spawn, timeoutMs = 15000 } = {}) {
   const [command, args] = platform === 'win32'
+    // eslint-disable-next-line i18next/no-literal-string -- a process list command
     ? ['powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "Get-CimInstance Win32_Process | ForEach-Object { '{0} {1} {2}' -f $_.ProcessId, $_.ParentProcessId, $_.Name }"]]
+    // eslint-disable-next-line i18next/no-literal-string -- a process list command
     : ['ps', ['-A', '-o', 'pid=', '-o', 'ppid=', '-o', 'comm=']];
   return new Promise((resolve, reject) => {
     let out = '';
@@ -300,24 +311,39 @@ function listProcesses({ platform = process.platform, spawn = require('node:chil
   });
 }
 
+/** The context-fit sentence: a known size or none, Parallel Requests when more than one slot holds its own cache, RAM or VRAM. */
+function contextFitText({ size, count, cpu }) {
+  if (size == null) {
+    if (count > 1) return cpu ? shellT(($) => $.shell.loadError.contextParallelRam, { count }) : shellT(($) => $.shell.loadError.contextParallelGpu, { count });
+    return cpu ? shellT(($) => $.shell.loadError.contextRam) : shellT(($) => $.shell.loadError.contextGpu);
+  }
+  if (count > 1) {
+    return cpu
+      ? shellT(($) => $.shell.loadError.contextSizeParallelRam, { size, count })
+      : shellT(($) => $.shell.loadError.contextSizeParallelGpu, { size, count });
+  }
+  return cpu ? shellT(($) => $.shell.loadError.contextSizeRam, { size }) : shellT(($) => $.shell.loadError.contextSizeGpu, { size });
+}
+
 /**
  * Restates a failed load in the Local Model settings' names, from the instance's log lines. Null when the
  * log names no cause this knows, so the caller can fall back to the exit code.
  */
 function describeLoadError(lines, { contextSize, parallelRequests, unifiedKvCache = true, gpuLayers, cpu = false } = {}) {
   const text = lines.join('\n');
-  const memory = cpu ? "this computer's RAM" : "this GPU's VRAM";
   if (/failed to allocate buffer for kv cache|failed to initialize the context|failed to create context/i.test(text)) {
     // A shared pool costs the same at any slot count, so Parallel Requests only matters when it is off.
-    const n = unifiedKvCache === false ? Math.max(1, parallelRequests ?? 1) : 1;
-    const size = typeof contextSize === 'number' && contextSize > 0 ? `Context Size ${contextSize}` : 'The context';
-    const parallel = n > 1 ? ` with ${n} Parallel Requests` : '';
-    return `${size}${parallel} doesn't fit in ${memory}. Lower Context Size${n > 1 ? ' or Parallel Requests' : ''}.`;
+    const count = unifiedKvCache === false ? Math.max(1, parallelRequests ?? 1) : 1;
+    const size = typeof contextSize === 'number' && contextSize > 0 ? contextSize : null;
+    return contextFitText({ size, count, cpu });
   }
   if (/failed to load model|unable to allocate .* buffer|failed to allocate .* buffer/i.test(text)) {
-    const lower = gpuLayers === GPU_LAYERS_AUTO || gpuLayers == null || cpu ? 'Lower Context Size' : 'Lower GPU Layers or set it to Auto';
-    return `The model doesn't fit in ${memory}. ${lower}.`;
+    if (cpu) return shellT(($) => $.shell.loadError.modelRam);
+    return gpuLayers === GPU_LAYERS_AUTO || gpuLayers == null
+      ? shellT(($) => $.shell.loadError.modelGpu)
+      : shellT(($) => $.shell.loadError.modelGpuLayers);
   }
+  // A log line of llama-server's own, in its English.
   const last = lines.filter((l) => /error|failed/i.test(l)).pop();
   return last ?? null;
 }

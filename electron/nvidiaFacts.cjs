@@ -32,6 +32,7 @@ function parseNvidiaFacts(stdout) {
 /** The NVIDIA cards as `{ name, driverVersion, computeCap }`, or null when the query fails. `run` is injectable for tests. */
 async function nvidiaCards({ run = runNvidiaSmi, timeoutMs = QUERY_TIMEOUT_MS } = {}) {
   try {
+    // eslint-disable-next-line i18next/no-literal-string -- nvidia-smi arguments
     return parseNvidiaFacts(await run(['--query-gpu=name,driver_version,compute_cap', '--format=csv,noheader,nounits'], timeoutMs));
   } catch {
     return null;

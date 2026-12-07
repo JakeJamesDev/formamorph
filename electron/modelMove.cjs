@@ -4,12 +4,13 @@
 // Kept separate from main.cjs so the ordering above is unit-testable.
 const fs = require('node:fs');
 const path = require('node:path');
+const { shellT } = require('./shellLanguage.cjs');
 
 // Temp suffix for a cross-volume copy in progress. Deliberately not `.part` — that suffix means "a
 // resumable download" to modelDownload, and a half-copied model is not that.
 const TEMP_SUFFIX = '.moving';
 
-const EXISTS_REASON = 'A file with this name is already in the new folder';
+const existsReason = () => shellT(($) => $.shell.modelMove.alreadyInNewFolder);
 
 let canceled = false;
 
@@ -112,10 +113,10 @@ const moveOrder = (a, b) => Number(isSidecar(b.name)) - Number(isSidecar(a.name)
  */
 async function moveFile({ from, to, name }, onBytes = () => {}) {
   canceled = false;
-  if (!isMovable(name) || path.basename(name) !== name) throw new Error('It isn’t a model file');
+  if (!isMovable(name) || path.basename(name) !== name) throw new Error(shellT(($) => $.shell.modelMove.notModelFile));
   const srcFile = path.join(path.resolve(from), name);
   const destFile = path.join(path.resolve(to), name);
-  if (fs.existsSync(destFile)) throw new Error(EXISTS_REASON);
+  if (fs.existsSync(destFile)) throw new Error(existsReason());
   fs.mkdirSync(path.resolve(to), { recursive: true });
   try {
     fs.renameSync(srcFile, destFile);
@@ -153,7 +154,7 @@ async function moveModels({ from, to }, onProgress = () => {}) {
 
   try { fs.mkdirSync(dest, { recursive: true }); } catch (e) {
     // Nowhere to move to: report every file as skipped rather than half-starting.
-    return { moved, skipped: files.map((f) => ({ file: f.name, reason: (e && e.message) || 'Destination unavailable' })), canceled: false };
+    return { moved, skipped: files.map((f) => ({ file: f.name, reason: (e && e.message) || shellT(($) => $.shell.modelMove.destinationUnavailable) })), canceled: false };
   }
 
   for (const f of files) {
@@ -163,7 +164,7 @@ async function moveModels({ from, to }, onProgress = () => {}) {
     // Never clobber: a same-named model already at the destination stays, and the source is left alone
     // for the user to deal with rather than silently overwritten or deleted.
     if (fs.existsSync(destFile)) {
-      skipped.push({ file: f.name, reason: EXISTS_REASON });
+      skipped.push({ file: f.name, reason: existsReason() });
       continue;
     }
     try {
@@ -184,7 +185,7 @@ async function moveModels({ from, to }, onProgress = () => {}) {
       moved.push(f.name);
     } catch (e) {
       if ((e && e.message) === 'MOVE_CANCELED') break;
-      skipped.push({ file: f.name, reason: (e && e.message) || 'Could not be moved' });
+      skipped.push({ file: f.name, reason: (e && e.message) || shellT(($) => $.shell.modelMove.couldNotMove) });
     }
   }
 
@@ -193,7 +194,7 @@ async function moveModels({ from, to }, onProgress = () => {}) {
   if (canceled) {
     const handled = new Set([...moved, ...skipped.map((s) => s.file)]);
     for (const f of files) {
-      if (!handled.has(f.name)) skipped.push({ file: f.name, reason: 'Canceled' });
+      if (!handled.has(f.name)) skipped.push({ file: f.name, reason: shellT(($) => $.shell.modelMove.canceled) });
     }
   }
 

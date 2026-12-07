@@ -98,6 +98,8 @@ describe('the literal guard in a covered file', () => {
     ['an HTTP status', `export const a = (s: number) => \`HTTP \${s}\`;\n`],
     ['a prefixed storage key', `declare const APP_ID: string;\nexport const a = [\`\${APP_ID}_revealFade\`, \`\${APP_ID}_genTopP\`];\n`],
     ['query parameters', `export const a = (params: URLSearchParams, query: URLSearchParams, u: URL) => [params.set('state', 'pending'), query.set('search', 'x'), u.searchParams.set('sort', 'newest')];\n`],
+    ['the desktop shell paths, files, hashes, child processes and headers', `declare const path: any, fs: any, crypto: any, res: any, spawn: any, execFile: any, fork: any;\nexport const a = (h: any) => [path.join('models', 'cache'), fs.openSync('a', 'r+'), crypto.createHash('sha256'), h.digest('hex'), spawn('ps', ['-A']), execFile('tar', ['-xmf']), fork('host', [], { stdio: 'inherit' }), res.setHeader('Access-Control-Allow-Methods', 'GET, POST'), res.setEncoding('utf8')];\n`],
+    ['a backend, a phase, an origin and the standard streams', `export const a = [{ backend: 'vulkan', phase: 'verify', origin: 'manual' }, { stdin: 'pipe', stdio: 'ignore', flags: 'w' }];\n`],
     ['escapes in a template',`export const a = (x: string, y: string) => [\`\${x}\\n\${y}\`, \`\${x}\\u0000\${y}\`];\n`],
   ])('passes %s', (_form, code) => {
     expect(lint(code, PILOT)).toEqual([]);
@@ -315,6 +317,31 @@ describe('the literal guard outside the covered files', () => {
   ])('exempts %s with every line on', (file) => {
     expect(existsSync(file), file).toBe(true);
     expect(covered(file, withOn(...LITERAL_GUARD_AREAS.map((area) => area.ticket)))).toBe(false);
+  });
+
+  // The shell is CommonJS, which a module-syntax sample does not parse as.
+  const shellCode = `module.exports = { message: 'Your saves are here.' };\n`;
+  const shellCovered = (file: string) => lint(shellCode, file, { configs: withOn(...LITERAL_GUARD_AREAS.map((area) => area.ticket)) }).includes(GUARD);
+
+  it('covers the desktop shell', () => {
+    expect(shellCovered('electron/main.cjs')).toBe(true);
+    expect(shellCovered('electron/contextOverflow.cjs')).toBe(true);
+  });
+
+  it.each([
+    'electron/shellLanguage.cjs',
+    'electron/uiLanguage.cjs',
+    'electron/generatedLanguage.cjs',
+    'electron/formatLocaleRule.cjs',
+    'electron/perfMeter.cjs',
+  ])('exempts the shell file %s with every line on', (file) => {
+    expect(existsSync(file), file).toBe(true);
+    expect(shellCovered(file)).toBe(false);
+  });
+
+  it('exempts the shell test support with every line on', () => {
+    expect(existsSync('electron/fakeLlamaServer.mjs')).toBe(true);
+    expect(covered('electron/fakeLlamaServer.mjs', withOn(...LITERAL_GUARD_AREAS.map((area) => area.ticket)))).toBe(false);
   });
 });
 

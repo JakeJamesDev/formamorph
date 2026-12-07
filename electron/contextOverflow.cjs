@@ -1,5 +1,6 @@
 // Context Overflow: fits a shaped chat prompt into the slot's context by dropping whole messages, with
 // LM Studio's three policies. Token counts come from the caller's `count`, which asks the server.
+const { shellT } = require('./shellLanguage.cjs');
 
 const POLICIES = ['truncateMiddle', 'rollingWindow', 'stopAtLimit'];
 const DEFAULT_POLICY = 'truncateMiddle';
@@ -67,15 +68,14 @@ async function fitMessages(messages, { policy, budget, count }) {
  * `reserved` says the request held tokens back for its answer.
  */
 function overflowMessage({ tokens, budget, cut, reserved }) {
-  const n = (v) => v.toLocaleString('en-US');
   if (cut) {
-    const fix = reserved ? 'Raise “Context Size” or lower “Max Output Tokens”' : 'Raise “Context Size”';
-    return `The messages this request must keep need more than ${n(budget)} tokens. ${fix}.`;
+    return reserved
+      ? shellT(($) => $.shell.contextOverflow.mustKeepReserved, { budget })
+      : shellT(($) => $.shell.contextOverflow.mustKeep, { budget });
   }
-  const fix = reserved
-    ? 'Set “Context Overflow” to “Truncate Middle”, raise “Context Size”, or lower “Max Output Tokens”'
-    : 'Set “Context Overflow” to “Truncate Middle”, or raise “Context Size”';
-  return `This request needs ${n(tokens)} tokens, and “Context Size” leaves room for ${n(budget)}. ${fix}.`;
+  return reserved
+    ? shellT(($) => $.shell.contextOverflow.tooLongReserved, { tokens, budget })
+    : shellT(($) => $.shell.contextOverflow.tooLong, { tokens, budget });
 }
 
 module.exports = { POLICIES, DEFAULT_POLICY, overflowPolicy, fitMessages, overflowMessage };

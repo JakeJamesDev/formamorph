@@ -831,7 +831,7 @@ describe('CPU fallback and load errors', () => {
     const { fake } = setup({ scenarioFor: () => 'kvFail' });
     const s = await engine.start({ ...SETTINGS, unifiedKvCache: false, modelPath: MODEL, port: await freePort() });
     expect(s.status).toBe('error');
-    expect(s.error).toBe("Context Size 8192 with 2 Parallel Requests doesn't fit in this GPU's VRAM. Lower Context Size or Parallel Requests.");
+    expect(s.error).toBe("Context Size 8,192 with 2 Parallel Requests doesn't fit in this GPU's VRAM. Lower Context Size or Parallel Requests.");
     expect(keysOf(s)).toEqual(expectedKeys);
     expect(fake.routerCalls()).toHaveLength(2);
     expect(fake.liveProcesses()).toBe(0);
@@ -849,7 +849,7 @@ describe('CPU fallback and load errors', () => {
     const { fake } = setup({ listDevices: 'Available devices:\r\n', scenarioFor: () => 'kvFail' });
     const s = await engine.start({ ...SETTINGS, unifiedKvCache: false, modelPath: MODEL, port: await freePort() });
     expect(s.status).toBe('error');
-    expect(s.error).toBe("Context Size 8192 with 2 Parallel Requests doesn't fit in this computer's RAM. Lower Context Size or Parallel Requests.");
+    expect(s.error).toBe("Context Size 8,192 with 2 Parallel Requests doesn't fit in this computer's RAM. Lower Context Size or Parallel Requests.");
     expect(fake.routerCalls()).toHaveLength(1);
   });
 

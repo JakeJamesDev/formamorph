@@ -3,6 +3,7 @@
 // The dev server never runs this, so the editor shows the lossless art. See shipBundledWorlds.md.
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { sharedCjs } from './sharedCjs.mjs'
 
 const WORLD_RAW = /[\\/]src[\\/]defaultworlds[\\/]([^\\/?]+)\.json\?raw$/
 
@@ -38,6 +39,8 @@ export function shipBundledWorlds(root) {
       logLevel: 'error',
       appType: 'custom',
       resolve: { alias: { '@': path.resolve(root, 'src') } },
+      // The format module reads a shared CommonJS file, which the dev server serves raw.
+      plugins: [sharedCjs],
       server: { middlewareMode: true, hmr: false, watch: null },
       optimizeDeps: { noDiscovery: true, include: [] },
     }))

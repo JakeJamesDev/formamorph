@@ -7,6 +7,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { pumpResponseToFile } = require('./streamDownload.cjs');
+const { shellT } = require('./shellLanguage.cjs');
 
 function updatesDir() {
   return path.join(app.getPath('userData'), 'updates');
@@ -32,8 +33,8 @@ async function download({ url, sha512, version }, onProgress) {
   const tmp = `${zipPath}.part`;
 
   const res = await net.fetch(url);
-  if (!res.ok) throw new Error(`Update download failed: HTTP ${res.status}`);
-  if (!res.body) throw new Error('Update download failed: empty response body.');
+  if (!res.ok) throw new Error(shellT(($) => $.shell.updates.downloadFailedStatus, { status: String(res.status) }));
+  if (!res.body) throw new Error(shellT(($) => $.shell.updates.downloadEmptyBody));
   const total = Number(res.headers.get('content-length')) || 0;
 
   const out = fs.createWriteStream(tmp, { flags: 'w' });
@@ -49,12 +50,12 @@ async function download({ url, sha512, version }, onProgress) {
   // alone. This means every release MUST ship its `.sha512` sidecar.
   if (!sha512) {
     try { fs.unlinkSync(tmp); } catch { /* ignore */ }
-    throw new Error('Update refused: no checksum available to verify the download.');
+    throw new Error(shellT(($) => $.shell.updates.noChecksum));
   }
   const got = await sha512Of(tmp);
   if (got.toLowerCase() !== sha512.toLowerCase()) {
     try { fs.unlinkSync(tmp); } catch { /* ignore */ }
-    throw new Error('Update checksum mismatch — download discarded.');
+    throw new Error(shellT(($) => $.shell.updates.checksumMismatch));
   }
 
   fs.renameSync(tmp, zipPath);
@@ -82,7 +83,7 @@ function apply() {
   // a launcher that can't start would close the app for good. Antivirus quarantine is the usual cause.
   if (!fs.existsSync(launcher)) {
     throw new Error(
-      `Launcher missing at ${launcher} — antivirus may have quarantined it. Reinstall from the latest release, then retry the update.`,
+      shellT(($) => $.shell.updates.launcherMissing, { launcher }),
     );
   }
   const child = spawn(launcher, ['--apply-update'], { detached: true, stdio: 'ignore' });

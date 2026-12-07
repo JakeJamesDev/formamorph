@@ -38,7 +38,7 @@ const { windowChromeOptions, setWindowSymbolColor, watchFullScreen, isFullScreen
 const updater = require('./updater.cjs');
 const perfMeter = require('./perfMeter.cjs');
 const { launcherToRestartThrough, handOff, taskbarDetails } = require('./launcherHandoff.cjs');
-const { startShellText, regionLocaleArg, listenForUiLanguage } = require('./shellLanguage.cjs');
+const { startShellText, regionLocaleArg, listenForUiLanguage, shellT, useShellText } = require('./shellLanguage.cjs');
 const { spawn } = require('node:child_process');
 
 const APP_ID = 'dev.jakejames.formamorph';
@@ -51,8 +51,12 @@ const handoffLauncher = launcherToRestartThrough({
   execPath: process.execPath,
   exists: fs.existsSync,
 });
-// Read before the first dialog can open; the launcher handoff notice below keeps its own text.
+// Read before the first dialog can open, the launcher handoff notice below included.
 const shellText = startShellText({ app, env: process.env, handoffLauncher });
+useShellText(shellText);
+// The engine host writes its own sentences, in the language this process picks.
+llmEngine.setLanguage(shellText.pick());
+shellText.onChange(() => llmEngine.setLanguage(shellText.pick()));
 if (handoffLauncher) {
   try {
     handOff({
@@ -61,6 +65,7 @@ if (handoffLauncher) {
       dialog,
       reveal: (file) => shell.showItemInFolder(file),
       spawn: (exe, argv) => spawn(exe, argv, { detached: true, stdio: 'ignore' })
+        // eslint-disable-next-line i18next/no-literal-string -- an event name
         .on('error', (err) => console.error('Launcher handoff failed:', err))
         .unref(),
     });
@@ -103,6 +108,7 @@ let mainWindow = null;
 // gpuDevice is a device *name* (or 'auto'/'all'), which the engine resolves against `--list-devices` at each
 // start — an index saved across a driver change would point at a different card.
 // contextOverflow applies to the next request with no reload (llm-set-context-overflow).
+// eslint-disable-next-line i18next/no-literal-string -- default engine option ids
 let engineOptions = { contextSize: 8192, gpuLayers: -1, flashAttention: true, parallelRequests: 2, unifiedKvCache: true, kCacheType: 'f16', vCacheType: 'f16', kvCacheInRam: false, gpuDevice: ENGINE_DEVICE_AUTO, engineBackend: 'auto', contextOverflow: DEFAULT_OVERFLOW_POLICY };
 
 // Every GPU llama-server can see, for the device picker. `--list-devices` initializes every backend, so it is
@@ -241,6 +247,7 @@ llmEngine.onStatus((state) => {
 });
 
 protocol.registerSchemesAsPrivileged([
+  // eslint-disable-next-line i18next/no-literal-string -- a protocol scheme
   { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true } },
 ]);
 
@@ -264,10 +271,10 @@ function watchRenderer(win) {
     hangPrompt?.abort();
     await dialog.showMessageBox(win, {
       type: 'error',
-      title: 'Formamorph Stopped Working',
-      message: details.reason === 'oom' ? 'Formamorph ran out of memory.' : 'The Formamorph window stopped working.',
-      detail: 'Unsaved changes are lost. Reload to continue.',
-      buttons: ['Reload'],
+      title: shellT(($) => $.shell.crashPrompt.title),
+      message: details.reason === 'oom' ? shellT(($) => $.shell.crashPrompt.outOfMemory) : shellT(($) => $.shell.crashPrompt.stopped),
+      detail: shellT(($) => $.shell.crashPrompt.detail),
+      buttons: [shellT(($) => $.shell.crashPrompt.reload)],
     });
     crashPrompted = false;
     if (!win.isDestroyed()) contents.reload();
@@ -279,10 +286,10 @@ function watchRenderer(win) {
     const prompt = hangPrompt;
     const { response } = await dialog.showMessageBox(win, {
       type: 'warning',
-      title: 'Formamorph Is Not Responding',
-      message: 'The Formamorph window is not responding.',
-      detail: 'Wait for it to recover, or reload now. Reloading loses unsaved changes.',
-      buttons: ['Wait', 'Reload'],
+      title: shellT(($) => $.shell.hangPrompt.title),
+      message: shellT(($) => $.shell.hangPrompt.message),
+      detail: shellT(($) => $.shell.hangPrompt.detail),
+      buttons: [shellT(($) => $.shell.hangPrompt.wait), shellT(($) => $.shell.hangPrompt.reload)],
       defaultId: 0,
       cancelId: 0,
       signal: prompt.signal,
@@ -324,6 +331,7 @@ function createWindow() {
   // new in-app window — deny the popup and hand http(s) URLs to the OS.
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//.test(url)) shell.openExternal(url);
+    // eslint-disable-next-line i18next/no-literal-string -- a window-open action
     return { action: 'deny' };
   });
 
@@ -422,6 +430,7 @@ ipcMain.handle('cuda-support', () => cudaSupport());
 
 // The optional CUDA build, one folder per pinned tag under userData/engines. Windows only (spec Q2).
 let cudaInstall = null;
+// eslint-disable-next-line no-restricted-syntax -- engine status ids
 const ENGINE_RUNS = new Set(['loading', 'ready']);
 // Old tags' folders are deleted once the engine stops (Q16).
 llmEngine.onStatus((state) => { if (!ENGINE_RUNS.has(state.status)) cudaInstall?.prune(); });
@@ -431,8 +440,8 @@ function cuda() {
     pin: readEnginePin(),
     downloader: modelDownload.createDownloader({
       allowedHosts: ['github.com'],
-      busyMessage: 'A CUDA download is already in progress.',
-      hostMessage: 'CUDA downloads are only allowed from github.com.',
+      busyMessage: () => shellT(($) => $.shell.downloads.cudaBusy),
+      hostMessage: () => shellT(($) => $.shell.downloads.cudaHost),
     }),
     // The row follows the VRAM query's NVIDIA list; the support verdict comes from the facts query.
     probe: async () => {
@@ -462,7 +471,7 @@ ipcMain.handle('cuda-retry', () => engineStarts().retry());
 // user's external folder), using the current options. resolveModelRef confines the result to that folder.
 ipcMain.handle('llm-load', async (_event, ref) => {
   const modelPath = resolveModelRef(ref, scanOptions());
-  if (!modelPath) throw new Error('That model is no longer in a searched folder.');
+  if (!modelPath) throw new Error(shellT(($) => $.shell.modelFolders.modelNotFound));
   await llmEngine.stop();
   return startEngine(modelPath);
 });
@@ -571,26 +580,27 @@ ipcMain.handle('llm-get-locations', () => locationsPayload());
 // exist is rejected here; one that disappears later is kept (an unmounted drive shouldn't wipe the setting).
 // Only the keys present in `opts` change, so the UI can set one without restating the other.
 ipcMain.handle('llm-set-locations', (_event, opts) => {
-  const asFolder = (value, label) => {
+  /** `notFolder` is the error sentence for a value that is no folder. */
+  const asFolder = (value, notFolder) => {
     if (!value) return null;
     const dir = String(value);
     let ok = false;
     try { ok = fs.statSync(dir).isDirectory(); } catch { /* not a folder */ }
-    if (!ok) throw new Error(`${label} isn't a folder: ${dir}`);
+    if (!ok) throw new Error(notFolder(dir));
     return dir;
   };
 
   const next = { ...modelLocations };
   if ('downloadDir' in opts) {
-    next.downloadDir = asFolder(opts.downloadDir, 'Download folder');
+    next.downloadDir = asFolder(opts.downloadDir, (dir) => shellT(($) => $.shell.modelFolders.downloadFolderNotFolder, { dir }));
     // A download folder we can't write to would fail later, at the least recoverable moment.
     if (next.downloadDir) {
       try { fs.accessSync(next.downloadDir, fs.constants.W_OK); } catch {
-        throw new Error(`Can't write to that folder: ${next.downloadDir}`);
+        throw new Error(shellT(($) => $.shell.modelFolders.cannotWrite, { dir: next.downloadDir }));
       }
     }
   }
-  if ('externalDir' in opts) next.externalDir = asFolder(opts.externalDir, 'Search folder');
+  if ('externalDir' in opts) next.externalDir = asFolder(opts.externalDir, (dir) => shellT(($) => $.shell.modelFolders.searchFolderNotFolder, { dir }));
   if ('searchSubfolders' in opts) next.searchSubfolders = opts.searchSubfolders !== false;
 
   modelLocations = next;
@@ -601,7 +611,7 @@ ipcMain.handle('llm-set-locations', (_event, opts) => {
 
 // Native folder picker; resolves null when the user cancels. `title` distinguishes the two pickers.
 ipcMain.handle('llm-pick-folder', async (_event, title) => {
-  const opts = { properties: ['openDirectory', 'createDirectory'], title: title || 'Choose a folder' };
+  const opts = { properties: ['openDirectory', 'createDirectory'], title: title || shellT(($) => $.shell.modelFolders.chooseFolder) };
   const res = mainWindow && !mainWindow.isDestroyed()
     ? await dialog.showOpenDialog(mainWindow, opts)
     : await dialog.showOpenDialog(opts);
@@ -645,7 +655,7 @@ ipcMain.handle('llm-download', async (_event, { url, fileName, projector = null,
   // didn't choose can quietly fill the drive they moved downloads off in the first place.
   const dest = modelsDir();
   if (!fs.existsSync(dest)) {
-    throw new Error(`The download folder isn't available:\n${dest}\n\nReconnect it or choose a new one.`);
+    throw new Error(shellT(($) => $.shell.modelFolders.downloadFolderMissing, { dir: dest }));
   }
   const finalPath = await modelDownload.downloadModel({ url, fileName, projector, destDir: dest }, (p) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('llm-download-progress', p);
@@ -707,7 +717,7 @@ ipcMain.handle('merge-model-folder', () => (
   mergeOffer ? { source: readFields(mergeOffer.dir, fs), target: readFields(app.getPath('userData'), fs) } : { source: {}, target: {} }
 ));
 ipcMain.handle('merge-model-folder-fill', (_event, field) => {
-  if (!mergeOffer) throw new Error('The other copy is closed.');
+  if (!mergeOffer) throw new Error(shellT(($) => $.shell.profileMerge.otherCopyClosed));
   const merged = fillField({ sourceDir: mergeOffer.dir, targetDir: app.getPath('userData'), field, fsApi: fs });
   modelLocations = { ...modelLocations, ...merged };
   try { fs.mkdirSync(modelsDir(), { recursive: true }); } catch { /* the picker reports a missing folder */ }
@@ -722,7 +732,7 @@ ipcMain.handle('merge-models', () => {
   return modelSides({ sourceDir: mergeOffer.dir, targetModelsDir, fsApi: fs });
 });
 ipcMain.handle('merge-model-move', async (event, name) => {
-  if (!mergeOffer || typeof name !== 'string') throw new Error('The other copy is closed.');
+  if (!mergeOffer || typeof name !== 'string') throw new Error(shellT(($) => $.shell.profileMerge.otherCopyClosed));
   const from = sourceModelsDir(mergeOffer.dir, fs);
   if (samePath(from, modelsDir())) return;
   await modelMove.moveFile({ from, to: modelsDir(), name }, (bytes) => {
@@ -766,6 +776,7 @@ app.whenReady().then(() => {
   });
 
   // Map app://local/<path> → dist/<path>, defaulting to index.html. Files are kept inside DIST.
+  // eslint-disable-next-line i18next/no-literal-string -- a protocol scheme
   protocol.handle('app', (request) => {
     const { pathname } = new URL(request.url);
     const rel = pathname === '/' ? 'index.html' : decodeURIComponent(pathname).replace(/^\/+/, '');
@@ -773,6 +784,7 @@ app.whenReady().then(() => {
     // Containment must be a path check, not a string prefix: `startsWith(DIST)` also passes a sibling like
     // `<DIST>-evil`. `path.relative` yields a `..`-leading (or absolute) path when filePath escapes DIST.
     const relToDist = path.relative(DIST, filePath);
+    // eslint-disable-next-line i18next/no-literal-string -- the body of a 404 for a file outside the app
     if (relToDist.startsWith('..') || path.isAbsolute(relToDist)) return new Response('Not found', { status: 404 });
     return net.fetch(pathToFileURL(filePath).toString());
   });

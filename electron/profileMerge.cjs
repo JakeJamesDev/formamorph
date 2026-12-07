@@ -8,10 +8,12 @@ const { samePath } = require('./samePath.cjs');
 const MARKER_FILE = 'formamorph-merge.json';
 
 /** Profile folders that hold merged data: records, settings and sign-in, and local models. */
+// eslint-disable-next-line no-restricted-syntax -- Chromium profile folder names
 const MERGED_STORES = ['IndexedDB', 'Local Storage', 'models'];
 
 /** The AppData IndexedDB stores the renderer may read, by merge category. */
 const SOURCE_STORES = {
+  /* eslint-disable no-restricted-syntax -- IndexedDB database and store names */
   worlds: { db: 'worldsDB', store: 'worlds' },
   saves: { db: 'FORMAMORPH_DB', store: 'saveRecords' },
   entities: { db: 'entitiesDB', store: 'entities' },
@@ -19,6 +21,7 @@ const SOURCE_STORES = {
   avatars: { db: 'FORMAMORPH_MODELS_DB', store: 'models' },
   statTemplates: { db: 'statTemplatesDB', store: 'templates' },
   mascotImages: { db: 'FORMAMORPH_MASCOT_DB', store: 'images' },
+  /* eslint-enable no-restricted-syntax */
 };
 
 /** The marker, or null when none is written. An unreadable marker reads as declined. */
@@ -28,9 +31,11 @@ function readMarker(sourceDir, fsApi) {
   try {
     const marker = JSON.parse(fsApi.readFileSync(file, 'utf8'));
     if (marker?.state === 'done' && Array.isArray(marker.categories)) {
+      // eslint-disable-next-line i18next/no-literal-string -- a merge marker state
       return { state: 'done', categories: marker.categories.filter((key) => typeof key === 'string') };
     }
   } catch { /* fall through */ }
+  // eslint-disable-next-line i18next/no-literal-string -- a merge marker state
   return { state: 'declined' };
 }
 

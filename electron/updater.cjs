@@ -9,7 +9,9 @@
 
 const { app, ipcMain, net, shell } = require('electron');
 const winUpdate = require('./winUpdate.cjs');
+const { shellT } = require('./shellLanguage.cjs');
 
+// eslint-disable-next-line no-restricted-syntax -- a GitHub repository
 const REPO = 'JakeJamesDev/formamorph';
 const RELEASES_URL = `https://api.github.com/repos/${REPO}/releases`;
 
@@ -35,7 +37,7 @@ function getAutoUpdater() {
 
 async function fetchReleases() {
   const res = await net.fetch(RELEASES_URL, { headers: { Accept: 'application/vnd.github+json' } });
-  if (!res.ok) throw new Error(`GitHub responded ${res.status}`);
+  if (!res.ok) throw new Error(shellT(($) => $.shell.updates.githubStatus, { status: String(res.status) }));
   return res.json();
 }
 
@@ -55,7 +57,7 @@ async function macDownload(version) {
   const releases = await fetchReleases();
   const rel = findRelease(releases, version);
   const dmg = rel && rel.assets.find((a) => a.name.toLowerCase().endsWith('.dmg'));
-  if (!dmg) throw new Error('No .dmg asset found for this release');
+  if (!dmg) throw new Error(shellT(($) => $.shell.updates.noDmg));
   await shell.openExternal(dmg.browser_download_url);
   return { openedInBrowser: true };
 }
@@ -66,7 +68,7 @@ async function winDownload(version) {
   const releases = await fetchReleases();
   const rel = findRelease(releases, version);
   const zipAsset = rel && rel.assets.find((a) => /^app-.*-win\.zip$/.test(a.name));
-  if (!zipAsset) throw new Error('No Windows update payload found for this release');
+  if (!zipAsset) throw new Error(shellT(($) => $.shell.updates.noWindowsPayload));
   const shaAsset = rel.assets.find((a) => a.name === `${zipAsset.name}.sha512`);
   let sha512 = null;
   if (shaAsset) {

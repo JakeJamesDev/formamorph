@@ -71,8 +71,8 @@ export const LITERAL_GUARD_AREAS = [
   { ticket: '21', on: true, files: ['src/lib/[m-zM-Z]*'], ignores: SHARED_LIB_M_TO_Z },
   { ticket: '22', on: true, files: ['src/services/**', 'src/contexts/**', 'src/hooks/**', 'src/App.tsx', 'src/main.tsx', 'src/fonts.ts'] },
   { ticket: '23', on: true, files: ['site/**'], ignores: CORRECTIONS_SITE },
-  // The root config ignores electron/; ticket 24 lifts that ignore when it turns this line on.
-  { ticket: '24', on: false, files: ['electron/**'] },
+  // The shell's catalog code is in no line, like src/i18n/.
+  { ticket: '24', on: true, files: ['electron/**'], ignores: ['electron/{shellLanguage,uiLanguage,generatedLanguage,formatLocaleRule}.cjs'] },
   // Not a Catalog Move ticket: the Translation Corrections effort's screens, on from the start.
   {
     ticket: 'translation-corrections',
@@ -96,6 +96,8 @@ export const DEV_ONLY = [
   'src/lib/dev[A-Z]*',
   'src/lib/hostedAi/devHostedSamples.ts',
   'src/components/ViewportReadout.tsx',
+  // The desktop responsiveness meter: on only with its developer flag, and it writes to the console.
+  'electron/perfMeter.cjs',
 ]
 
 /** Third-party code copied into the repo: no string in it is text. */
@@ -214,6 +216,8 @@ const TEST_SUPPORT = [
   'site/test/**',
   // The username rule's shared fixture, copied from the server's tests.
   'src/lib/usernameRuleCases.json',
+  // A stand-in llama-server for the engine tests.
+  'electron/fakeLlamaServer.mjs',
 ]
 const TESTS = ['**/*.test.*', '**/*.spec.*', 'src/test/**', ...TEST_SUPPORT]
 
@@ -235,6 +239,8 @@ const DEVELOPER_CALLEES = [
   'sendFunnelStep',
   // A request's query parameters.
   '(params|query|searchParams)\\.set',
+  // The desktop shell's paths, files, hashes, child processes and HTTP headers.
+  'path\\.\\w+', 'fs\\.\\w+', 'crypto\\.\\w+', 'spawn', 'execFile', 'fork', 'digest', 'setHeader', 'setEncoding',
   // Event names and lookup keys; `set` and `emit` stay checked, since their values can be player text.
   'on', 'off', 'once', 'has', 'get', 'delete',
 ]
@@ -306,6 +312,8 @@ const DEVELOPER_PROPERTIES = [
   'method', 'Authorization', 'cmd', 'required',
   // Script code a template inserts, and a script API member's type in completions.
   'code', 'detail',
+  // The desktop shell's engine backend, install phase and device pick ids, and a child process's or file's options.
+  'backend', 'phase', 'origin', 'stdin', 'stdio', 'flags',
 ]
 
 export const LITERAL_GUARD_OPTIONS = {

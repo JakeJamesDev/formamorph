@@ -1,5 +1,9 @@
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import proxyModule from './llmEngineProxy.cjs';
+import { GENERATED_LANGUAGE, accentText } from './generatedLanguage.cjs';
 
 const { createEngineProxy, nodeChannel } = proxyModule;
 
@@ -229,5 +233,40 @@ describe('engine proxy over a real child process', () => {
     proxy.dispose();
     proxy = null;
     await vi.waitFor(() => expect(alive(pid)).toBe(false));
+  });
+});
+
+describe('the engine host language', () => {
+  const FOLDER_FAILED = 'Could not prepare the engine folder: ';
+  const TEMP_VARS = ['TMP', 'TEMP', 'TMPDIR'];
+  let dir;
+  let saved;
+
+  // A file where the temp folder should be, so every start fails while it prepares its folder, with or without a llama-server build.
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-engine-language-'));
+    const blocker = path.join(dir, 'not-a-folder');
+    fs.writeFileSync(blocker, '');
+    saved = Object.fromEntries(TEMP_VARS.map((name) => [name, process.env[name]]));
+    for (const name of TEMP_VARS) process.env[name] = blocker;
+  });
+  afterEach(() => {
+    for (const name of TEMP_VARS) {
+      if (saved[name] === undefined) delete process.env[name];
+      else process.env[name] = saved[name];
+    }
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('writes English before a language message and the sent language after one, on a live child and on the next fork', async () => {
+    proxy = makeProxy();
+    const modelPath = path.join(dir, 'tiny.gguf');
+    expect((await proxy.start({ modelPath, port: 1234 })).error.startsWith(FOLDER_FAILED)).toBe(true);
+
+    proxy.setLanguage({ language: GENERATED_LANGUAGE, formatLocale: 'en-US' });
+    expect((await proxy.start({ modelPath, port: 1234 })).error.startsWith(accentText(FOLDER_FAILED))).toBe(true);
+
+    await proxy.stop();
+    expect((await proxy.start({ modelPath, port: 1234 })).error.startsWith(accentText(FOLDER_FAILED))).toBe(true);
   });
 });

@@ -4,9 +4,11 @@
 const { evaluateCudaSupport } = require('./cudaSupport.cjs');
 const { namesMatch, isIntegrated, engineVramClass, ENGINE_DEVICE_AUTO, ENGINE_DEVICE_ALL } = require('./engineDevice.cjs');
 
+// eslint-disable-next-line no-restricted-syntax -- backend and reason ids the page maps to its own text
 const ENGINE_BACKENDS = ['auto', 'vulkan', 'cuda'];
 
 /** Unknown values read as Auto. */
+// eslint-disable-next-line i18next/no-literal-string -- backend and reason ids the page maps to its own text
 const engineBackend = (value) => (ENGINE_BACKENDS.includes(value) ? value : 'auto');
 
 /** The engine options with a caller's Backend and Device settings laid over them; other fields stay as they are. */
@@ -44,8 +46,10 @@ const vulkanOnlyPin = (gpuDevice, vulkanDeviceNames, cards) =>
  */
 function chooseEngineBackend({ setting, installState, replacing = false, failedLastTime = false, cards, vulkanDeviceNames = [], gpuDevice = ENGINE_DEVICE_AUTO } = {}) {
   const wanted = engineBackend(setting);
+  // eslint-disable-next-line i18next/no-literal-string -- backend and reason ids the page maps to its own text
   if (wanted === 'vulkan') return vulkan('setting');
   if (installState !== 'installed') {
+    // eslint-disable-next-line i18next/no-literal-string -- backend and reason ids the page maps to its own text
     return vulkan(installState === 'stale' || (installState === 'downloading' && replacing) ? 'updating' : 'not-installed');
   }
   if (wanted === 'cuda') return CUDA;

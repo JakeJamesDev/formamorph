@@ -15,10 +15,12 @@
 // community server broke on desktop while working on web.
 
 // Every method the app sends, plus the preflight itself. Unioned into whatever the server already allows.
+// eslint-disable-next-line no-restricted-syntax -- HTTP method names
 const REQUIRED_METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'];
 // The two request headers the app actually sends. `Access-Control-Allow-Headers: *` deliberately does NOT
 // cover Authorization per the Fetch spec, so it has to be named explicitly even against a wildcarding
 // server — mirrors the built-in engine's own CORS in llmEngine.cjs.
+// eslint-disable-next-line no-restricted-syntax -- HTTP header names
 const REQUIRED_HEADERS = ['Content-Type', 'Authorization'];
 
 /**
@@ -74,6 +76,7 @@ function withCorsHeaders(url, responseHeaders = {}) {
  */
 function corsResponse({ url, method, responseHeaders }) {
   const out = { responseHeaders: withCorsHeaders(url, responseHeaders) };
+  // eslint-disable-next-line i18next/no-literal-string -- an HTTP status line
   if (method === 'OPTIONS' && /^https?:/i.test(String(url))) out.statusLine = 'HTTP/1.1 204 No Content';
   return out;
 }

@@ -197,3 +197,10 @@ One line per fault: `<ticket> · <key> · <sentence> · <fault>`
 - 26 · `game:conditionClause.comparison.*` · `above`, `at least` · note for translators: the comparison phrase cannot agree with its shape (ticket 26 ruling).
 - 26 · `game:conditionClause.pick.*` · `it is pick a time` · an empty set reads inside the sentence.
 - 26 · `game:usedBy.nameOnly` and its siblings · `makes Gold Name Only` · a capitalized mode name in mid-sentence.
+- 23 · `site:login.failed` · `Login failed` · the UI says Sign In everywhere else.
+- 23 · `site:register.registrationFailed` · `Registration failed` · a bare noun phrase; the page says Create Account.
+- 23 · `site:ageGate.unavailableTitle`, `site:community.unavailableTitle`, `site:layout.deletionCanceledTitle` · `Content warning unavailable`, `Creation unavailable`, `Account deletion canceled` · titles in sentence case.
+- 23 · `site:ageGate.unavailableSubtitle` · `We need to check your account before showing this profile.` · the gate also guards sign-in, Create Account, Community and Feedback.
+- 23 · `site:community.openInApp` · `Open in app` · a button label in sentence case.
+- 23 · `site:common.backToSignIn`, `site:register.haveAccount`, `site:verifyEmail.signInToSend`, `site:verifyEmail.yourAccount` · `Back to sign in`, `Sign in`, `Your account` · link text in sentence case where the button says Sign In.
+- 23 · `site:resetPassword.accountRequired` · `Username or email is required` · other checks on the site say "Enter …".

@@ -1,5 +1,5 @@
 // Dev serves a .cjs raw, so wrap each shared CommonJS file as an ES module with its `module.exports` names.
-const SHARED_CJS = ['/electron/cacheTypes.cjs', '/electron/engineDevice.cjs', '/electron/uiLanguage.cjs', '/electron/generatedLanguage.cjs']
+const SHARED_CJS = ['/electron/cacheTypes.cjs', '/electron/engineDevice.cjs', '/electron/uiLanguage.cjs', '/electron/generatedLanguage.cjs', '/electron/formatLocaleRule.cjs']
 
 export const sharedCjs = {
   name: 'shared-cjs',

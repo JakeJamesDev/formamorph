@@ -19,6 +19,7 @@ function windowChromeOptions(platform) {
     useContentSize: true,
     minWidth: 800,
     minHeight: 600,
+    // eslint-disable-next-line i18next/no-literal-string -- a window option
     titleBarStyle: 'hidden',
     titleBarOverlay: overlayOptions('#ffffff'),
     webPreferences: { additionalArguments: [WINDOW_OVERLAY_ARG] },

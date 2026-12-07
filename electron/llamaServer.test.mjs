@@ -230,22 +230,22 @@ describe('describeLoadError', () => {
 
   it('restates the recorded KV cache failure in setting names', () => {
     expect(describeLoadError(kvLines, { contextSize: 8192, parallelRequests: 2, unifiedKvCache: false }))
-      .toBe("Context Size 8192 with 2 Parallel Requests doesn't fit in this GPU's VRAM. Lower Context Size or Parallel Requests.");
+      .toBe("Context Size 8,192 with 2 Parallel Requests doesn't fit in this GPU's VRAM. Lower Context Size or Parallel Requests.");
   });
 
   it('leaves Parallel Requests out while the slots share one cache', () => {
     expect(describeLoadError(kvLines, { contextSize: 8192, parallelRequests: 2, unifiedKvCache: true }))
-      .toBe("Context Size 8192 doesn't fit in this GPU's VRAM. Lower Context Size.");
+      .toBe("Context Size 8,192 doesn't fit in this GPU's VRAM. Lower Context Size.");
   });
 
   it('leaves Parallel Requests out with one slot', () => {
     expect(describeLoadError(kvLines, { contextSize: 4096, parallelRequests: 1 }))
-      .toBe("Context Size 4096 doesn't fit in this GPU's VRAM. Lower Context Size.");
+      .toBe("Context Size 4,096 doesn't fit in this GPU's VRAM. Lower Context Size.");
   });
 
   it('names RAM for a CPU load', () => {
     expect(describeLoadError(kvLines, { contextSize: 4096, parallelRequests: 1, cpu: true }))
-      .toBe("Context Size 4096 doesn't fit in this computer's RAM. Lower Context Size.");
+      .toBe("Context Size 4,096 doesn't fit in this computer's RAM. Lower Context Size.");
   });
 
   it('points a model that does not fit at GPU Layers when the user set them', () => {

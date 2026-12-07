@@ -537,7 +537,7 @@ A reviewer accepts or declines the corrections of one language. Staff reviews ev
 
 ## Format a date, a number or a list
 
-[`formatLocale.ts`](./formatLocale.ts) is the only way to format a date, a number or a list. Never call `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString` or a `new Intl.*Format` yourself, with a locale or without one. This holds for `src/` and `site/`. The desktop shell's main process cannot load the module, so `electron/` keeps its own calls.
+[`formatLocale.ts`](./formatLocale.ts) is the only way to format a date, a number or a list. Never call `toLocaleString`, `toLocaleDateString`, `toLocaleTimeString` or a `new Intl.*Format` yourself, with a locale or without one. This holds for `src/` and `site/`. The desktop shell cannot load the module: it formats the numbers of its sentences with the same rule (see [The desktop shell](#the-desktop-shell)).
 
 ```ts
 import { formatDate, formatList, formatNumber } from '@/i18n/formatLocale';
@@ -698,19 +698,33 @@ The Electron main process shows its own native dialogs. Their text is in the `sh
 | Key types | Checked by typecheck | Not checked: the `.cjs` files have no types, so check the key against `shell.json` |
 
 - 🔁 The app sends its saved choice to the shell at each start and at each change. The shell picks again at once with the same rule.
-- 🚪 The shell reads the copy on disk before the first dialog can open, so a dialog with no window follows it. The launcher handoff notice still has its own English text.
+- 🚪 The shell reads the copy on disk before the first dialog can open, so a dialog with no window follows it, the launcher handoff notice included.
 - 📦 The packaged app ships `src/i18n/locales/*/shell.json` through the `files` list in `electron-builder.yml`, at the same relative path, inside `app.asar`. Only those files ship from `src/`.
 - 🧪 Unpackaged starts also build the test language `qps` from English, and read the hand-written `qaa` from `testLocales/`.
 - 🌍 The shell passes the operating system's regional-format locale to the app as `window.formamorphDesktop.regionLocale`, empty when unknown.
+- 🔢 `{{value, number}}` in a shell sentence takes the page's format rule, [`formatLocaleRule.cjs`](../../electron/formatLocaleRule.cjs): the UI Language with the operating system's region.
 - 🚫 Menu items that Chromium labels itself, such as Cut, Copy and Paste in the right-click menu, follow the operating system. They are not in the catalog.
 
-```js
-const { leavePromptOptions } = require('./leavePrompt.cjs');
+A module reads a sentence with `shellT`. It reads this process's shell text: the one main sets at start with `useShellText`, else English.
 
-// A dialog reads its text from the shell instance main.cjs creates at start.
-dialog.showMessageBoxSync(win, leavePromptOptions(shellText));
-// leavePrompt.cjs: title: text.t(($) => $.shell.leavePrompt.title)
+```js
+const { shellT } = require('./shellLanguage.cjs');
+
+throw new Error(shellT(($) => $.shell.modelFolders.cannotWrite, { dir }));
 ```
+
+| The text | How it moves |
+|---|---|
+| 🪟 A native dialog, a menu label | `shellT` where the options are built |
+| 📨 A sentence the page shows as it is: a thrown IPC error, the engine state's `error`, the local endpoint's error body | Written in the shell's language at that moment. The IPC and HTTP shapes the page reads stay. An error already in state keeps the language it was written in. |
+| ⚙️ A sentence of the engine host, which is its own process | The host has its own shell text (`createPinnedShellText`): English until main sends `{ language, formatLocale }`, at the fork and at each change (`llmEngine.setLanguage`) |
+| 📞 A sentence a caller hands a helper | A function the helper calls at the throw: `busyMessage: () => shellT(…)` in `createDownloader` |
+| 🔁 A sentence with an optional part (`exit code 3`, `exit code unknown`) | One whole key per form, picked in code |
+| 🆔 An exit code, a port or an HTTP status | An id, not a quantity: a bare placeholder with `String(value)`, so it takes no grouping |
+| 🔒 A sentinel that code compares (`DOWNLOAD_PAUSED`, `MOVE_CANCELED`), an invariant, llama-server's own log lines and arguments | Stays English |
+
+- 🧱 **Ids in the shell take a reasoned disable.** Plain CommonJS has no types, so no id passes by its union. Paths, files, hashes, child processes and headers pass by callee, and a few keys pass by name (see [Exempt a string](#exempt-a-string)). Other ids take a disable with the reason (`-- an engine status id`).
+- 📚 The shell's catalog code (`shellLanguage`, `uiLanguage`, `generatedLanguage`, `formatLocaleRule`) is in no line of the guard, like `src/i18n/`.
 
 ## The landing page
 
@@ -816,9 +830,9 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 
 | Exemption | Passes | List |
 |---|---|---|
-| 📞 Callee | `console.*`, `logger.*`, thrown `Error`s, `DOMException`, `t()`, `cn()`, `fieldPath()`, storage and DOM calls, a clipboard format (`getData('text')`), a funnel step id (`sendFunnelStep`), a request's query parameters (`params.set`, `query.set`, `searchParams.set`) | `DEVELOPER_CALLEES` |
+| 📞 Callee | `console.*`, `logger.*`, thrown `Error`s, `DOMException`, `t()`, `cn()`, `fieldPath()`, storage and DOM calls, a clipboard format (`getData('text')`), a funnel step id (`sendFunnelStep`), a request's query parameters (`params.set`, `query.set`, `searchParams.set`), the desktop shell's paths, files, hashes, child processes and headers (`path.*`, `fs.*`, `crypto.*`, `digest`, `spawn`, `execFile`, `fork`, `setHeader`, `setEncoding`) | `DEVELOPER_CALLEES` |
 | 🏷️ Attribute | `className`, `id`, `key`, `data-*`, `href`, `variant`, `size`, `placement`; a destructured layout prop's default (`({ align = 'center' })`) passes too | `DEVELOPER_ATTRIBUTES` |
-| 🗝️ Object key | `id`, `value`, `type`, `kind`, `status`, `route`, `displayName`, all-caps keys, `--` custom properties, inline-style properties (`el.style.width = …`, `Object.assign(el.style, { clipPath })`, a Web Animations `easing`), a request's `method` and `Authorization`, a worker message's `cmd`, a JSON Schema's `required` | `DEVELOPER_PROPERTIES` |
+| 🗝️ Object key | `id`, `value`, `type`, `kind`, `route`, `displayName`, all-caps keys, `--` custom properties, inline-style properties (`el.style.width = …`, `Object.assign(el.style, { clipPath })`, a Web Animations `easing`), a request's `method` and `Authorization`, a worker message's `cmd`, a JSON Schema's `required`, the desktop shell's `backend`, `phase` and `origin` ids and a child process's or file's `stdin`, `stdio` and `flags`. A `status` or `state` is checked, because a status line can be player text. | `DEVELOPER_PROPERTIES` |
 | 🏷️ Class field | `displayName`, and an error class's `name` (`override name = 'LoadError'`) | `class-properties` |
 | 🔤 Word pattern | No letter, camelCase and dotted keys, routes, paths, URLs, MIME types, class lists, CSS lengths and functions, a brand or product name alone (`Patreon`, `CUDA`, `Formamorph AI`, `HTTP`), a `FORMAMORPH_` storage key, an `X-Formamorph-` header, a data URL's head, a template part that holds only escapes (`\n`, `\u0000`), the suffix of a prefixed storage key (`${APP_ID}_revealFade`) | `NOT_WORDS` |
 | 🏷️ Element | The text of `code`, `pre`, `kbd` and `style` | `jsx-components` |
@@ -839,12 +853,13 @@ Text the player never reads passes by rule. Add to the lists in [`eslint.literal
 - ⏱️ **A word pattern matches each string one way.** Nested quantifiers (`(…+)+`) backtrack on a long value such as a base64 font, and the lint never ends. Each new pattern gets a test row with a long value (`reads a long base64 value in linear time`).
 - 🧯 **An error message the player reads moves by hand.** The callee rule passes every `new …Error('…')`, so the guard never sees a message that a toast or an error row shows. Move it like any sentence (`new Error(i18n.t(($) => $.game.imageGen.comfyNoCheckpoints))`); a developer invariant stays inline.
 - 🎛️ **An id in a native element's handler** (`<button onClick={() => setTheme('light')}>`) fails the native-attribute selector, which checks no types. Move the button into a small component with a typed prop (`<ThemeButton choice="light" …>` in `SiteAccountControls`); the plugin passes the prop by its union.
+- 🪝 **A callback under an exempt callee passes whole.** The plugin skips every string under an exempt call, so the text of a handler given to `.on(…)` or `.once(…)` is never checked (the shell's crash dialog in `contents.on(…)`). Move it by hand.
 - 🧷 **An id list that defines its union** (`export const STATES = ['ready', 'locked'] as const`) fails the all-caps selector, which checks no types. Use one reasoned `/* eslint-disable no-restricted-syntax -- … */` / `/* eslint-enable … */` pair around it; a list typed by its union passes once it has a camelCase name.
 - 🔀 **Two rules report.** The plugin reports as `i18next/no-literal-string`; the guard's own selectors (an all-caps name, a default value, a native element's attribute) report as `no-restricted-syntax`. A disable names the rule that fired, or the lint reports it unused.
 
 Whole paths stay out of the guard:
 
-- 🛠️ Developer-only screens and data: `DEV_ONLY` (the dev router, the design-system showcase, dev fixtures, dev-build tools).
+- 🛠️ Developer-only screens and data: `DEV_ONLY` (the dev router, the design-system showcase, dev fixtures, dev-build tools, the desktop perf meter).
 - 🤖 AI prompt text: `PROMPT_COPY`. It holds Formaquestion's prompt modules too, whose tool descriptions and tool results only the model reads.
 - 📖 The bundled help topics: `ENGLISH_GUIDE` (Q15). The guide stays English.
 - 🌊 The sample world that fills the chip preview: `SAMPLE_WORLD`. It is world content, so it stays English like the bundled worlds. Labels around the preview still move.
@@ -853,7 +868,7 @@ Whole paths stay out of the guard:
 - 🧬 Rewrites of script code, in which every string is code: `CODE_TEXT`.
 - 🛡️ Staff-only screens: `STAFF_ONLY`. The area that owns a staff screen adds it when it turns its line on, once every place that renders it checks for staff.
   - A staff control inside a player file stays inline with a disable whose reason starts `staff-only text (Q9)`. Around a block of JSX, use one `{/* eslint-disable … -- staff-only text (Q9): … */}` / `{/* eslint-enable … */}` pair.
-- 🧪 Tests, and test support that only tests import (`TEST_SUPPORT`: the turn pipeline's test inputs and fake ports).
+- 🧪 Tests, and test support that only tests import (`TEST_SUPPORT`: the turn pipeline's test inputs and fake ports, the fake llama-server).
 
 For one string that fits no rule, use a disable comment with its reason.
 

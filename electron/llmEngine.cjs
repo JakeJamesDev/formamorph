@@ -17,6 +17,7 @@ const { selectEngineDevice } = require('./engineDevice.cjs');
 const { shapeChatBody } = require('./chatShape.cjs');
 const { findProjector } = require('./modelScan.cjs');
 const contextOverflow = require('./contextOverflow.cjs');
+const { shellT } = require('./shellLanguage.cjs');
 
 const { errorText } = llamaServer;
 
@@ -64,6 +65,7 @@ const NO_ENGINE = {
 // can tell whether pending settings differ from what's actually applied.
 /** The idle status, every field the renderer expects declared. Also the proxy's starting mirror. */
 function stoppedState() {
+  // eslint-disable-next-line i18next/no-literal-string -- an engine status id
   return { status: 'stopped', modelPath: null, modelId: null, port: null, error: null, loadProgress: null, ...NO_ENGINE };
 }
 
@@ -159,7 +161,7 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
    */
   function attempt(l, { cpu }) {
     const bin = cpu && llamaServer.cpuNeedsOwnBuild(platform) ? binaryPath({ platform, cpu: true }) : l.bin;
-    if (!bin) return Promise.resolve({ ok: false, error: 'The bundled llama-server is missing. Reinstall Formamorph.' });
+    if (!bin) return Promise.resolve({ ok: false, error: shellT(($) => $.shell.engine.serverMissing) });
     return new Promise((resolve) => {
       let settled = false;
       let bootTimer = null;
@@ -194,12 +196,12 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
           child.once('error', (e) => { finish({ ok: false, error: errorText(e) }); done(null); });
         });
         server.exited.then((code) => {
-          const error = `llama-server stopped unexpectedly (exit code ${code}).`;
+          const error = shellT(($) => $.shell.engine.serverStopped, { code: String(code) });
           fail(error);
           server.onLost?.(error);
         });
 
-        bootTimer = setTimeout(() => fail('llama-server did not start.'), BOOT_TIMEOUT_MS);
+        bootTimer = setTimeout(() => fail(shellT(($) => $.shell.engine.serverDidNotStart)), BOOT_TIMEOUT_MS);
         let partial = '';
         let listening = false;
         child.stdout.setEncoding('utf8');
@@ -231,8 +233,8 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
           res.setEncoding('utf8');
           res.on('data', (chunk) => { for (const e of reader.feed(chunk)) onEvent(e); });
           routerRequest(server.port, 'POST', '/models/load', { model: l.modelId }).then(({ status, body }) => {
-            if (status !== 200 || body?.success !== true) fail(`llama-server refused the load: ${typeof body === 'string' ? body : JSON.stringify(body)}`);
-          }, () => fail('llama-server stopped answering.'));
+            if (status !== 200 || body?.success !== true) fail(shellT(($) => $.shell.engine.serverRefusedLoad, { reply: typeof body === 'string' ? body : JSON.stringify(body) }));
+          }, () => fail(shellT(($) => $.shell.engine.serverStoppedAnswering)));
         });
         req.on('error', () => { /* the router went away; its exit settles the attempt */ });
         server.sse = req;
@@ -249,8 +251,16 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
           finish({ ok: true, info: e.data.info ?? null });
         } else if (status === 'unloaded') {
           server.unloaded?.();
-          if (server.loaded) server.onLost?.(`The model stopped unexpectedly (exit code ${e.data.exit_code ?? 'unknown'}).`);
-          else fail(`llama-server could not load the model (exit code ${e.data.exit_code ?? 'unknown'}).`);
+          const code = e.data.exit_code;
+          if (server.loaded) {
+            server.onLost?.(code == null
+              ? shellT(($) => $.shell.engine.modelStoppedUnknown)
+              : shellT(($) => $.shell.engine.modelStopped, { code: String(code) }));
+          } else {
+            fail(code == null
+              ? shellT(($) => $.shell.engine.serverCouldNotLoadUnknown)
+              : shellT(($) => $.shell.engine.serverCouldNotLoad, { code: String(code) }));
+          }
         }
       }
     });
@@ -262,6 +272,7 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
     if (server.loaded && server.port) {
       const unloaded = new Promise((resolve) => { server.unloaded = resolve; });
       try {
+        // eslint-disable-next-line i18next/no-literal-string -- a llama-server router method and route
         await withTimeout(routerRequest(server.port, 'POST', '/models/unload', { model: server.modelId }).then(() => unloaded), STOP_TIMEOUT_MS);
       } catch { /* the router is gone; the kill below is a no-op */ }
     }
@@ -290,8 +301,10 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
   /** The tokens `body` renders to, by the router's own template and tokenizer. */
   async function promptTokens(l, body) {
     const { stream, stream_options: _streamOptions, ...rest } = body;
+    // eslint-disable-next-line i18next/no-literal-string -- a llama-server router method and route
     const rendered = await routerRequest(l.server.port, 'POST', '/apply-template', rest);
     if (rendered.status !== 200 || typeof rendered.body?.prompt !== 'string') throw new Error('apply-template failed');
+    // eslint-disable-next-line i18next/no-literal-string -- a llama-server router method and route
     const tokens = await routerRequest(l.server.port, 'POST', '/tokenize', { model: l.modelId, content: rendered.body.prompt, add_special: true });
     if (tokens.status !== 200 || !Array.isArray(tokens.body?.tokens)) throw new Error('tokenize failed');
     return tokens.body.tokens.length;
@@ -327,14 +340,16 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
 
   function forwardChat(req, res) {
     const l = launch;
-    if (state.status !== 'ready' || !l?.server) return sendJson(res, 503, { error: { message: 'Model is not loaded.' } });
+    if (state.status !== 'ready' || !l?.server) return sendJson(res, 503, { error: { message: shellT(($) => $.shell.engine.modelNotLoaded) } });
     readBody(req).then(async (text) => {
       let body;
+      // eslint-disable-next-line i18next/no-literal-string -- an invariant: the app always sends a JSON body
       try { body = JSON.parse(text || '{}'); } catch { return sendJson(res, 400, { error: { message: 'The request body is not JSON.' } }); }
       const shaped = shapeChatBody(body, { modelId: l.modelId, keepImages: Boolean(l.projector) });
       if (shaped.droppedImages > 0) res.setHeader(IMAGES_DROPPED_HEADER, String(shaped.droppedImages));
       // A client that hangs up mid-count stops the counting too. The socket ends before it is destroyed.
       let hungUp = false;
+      // eslint-disable-next-line i18next/no-literal-string -- a chat event name
       const onHangup = () => { if (!hungUp) onChatEvent('hangup'); hungUp = true; };
       req.socket.once('end', onHangup).once('close', onHangup);
       const gone = () => hungUp || req.socket.destroyed;
@@ -347,7 +362,9 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
       } finally {
         req.socket.off('end', onHangup).off('close', onHangup);
       }
+      // eslint-disable-next-line i18next/no-literal-string -- a chat event name
       if (gone() || res.destroyed || res.writableEnded) return onChatEvent('dropped');
+      // eslint-disable-next-line i18next/no-literal-string -- a chat event name
       if (fitted.stop) { onChatEvent('stopped'); return sendJson(res, 400, fitted.stop); }
       const data = JSON.stringify(fitted.body);
       const up = http.request({
@@ -365,7 +382,7 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
             cors(res);
             res.writeHead(400, { 'Content-Type': upRes.headers['content-type'] ?? 'application/json' });
             res.end(raw);
-          }, () => sendJson(res, 502, { error: { message: 'llama-server stopped answering.' } }));
+          }, () => sendJson(res, 502, { error: { message: shellT(($) => $.shell.engine.serverStoppedAnswering) } }));
           return;
         }
         cors(res);
@@ -382,7 +399,9 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
       // A client that hangs up cancels the upstream request rather than letting it decode to the end.
       res.on('close', () => { if (!res.writableFinished) up.destroy(); });
       up.end(data);
+      // eslint-disable-next-line i18next/no-literal-string -- a chat event name
       onChatEvent('forwarded');
+    // eslint-disable-next-line i18next/no-literal-string -- an invariant: the app always sends a readable body
     }, () => sendJson(res, 400, { error: { message: 'The request body could not be read.' } }));
   }
 
@@ -392,11 +411,14 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
     if (req.method === 'GET' && url.pathname.endsWith('/models')) {
       // Any */models path, LM Studio's /api/v0/models included: callers probe it and read `state`.
       return sendJson(res, 200, {
+        // eslint-disable-next-line i18next/no-literal-string -- OpenAI model list fields
         object: 'list',
+        // eslint-disable-next-line i18next/no-literal-string -- OpenAI model list fields
         data: [{ id: state.modelId, object: 'model', owned_by: 'formamorph', state: state.status === 'ready' ? 'loaded' : 'not-loaded' }],
       });
     }
     if (req.method === 'POST' && url.pathname.endsWith('/chat/completions')) return forwardChat(req, res);
+    // eslint-disable-next-line i18next/no-literal-string -- an invariant: the app calls only the routes above
     return sendJson(res, 404, { error: { message: `Unknown route ${req.method} ${url.pathname}` } });
   }
 
@@ -414,6 +436,7 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
   async function start({ modelPath, port = DEFAULT_PORT, contextSize, gpuLayers, flashAttention, parallelRequests, unifiedKvCache, kCacheType, vCacheType, kvCacheInRam, gpuDevice, nvidiaGpus, cudaBinary = null, engineBackend = null, contextOverflow: policy } = {}) {
     if (policy !== undefined) setContextOverflow(policy);
     if (state.status === 'loading' || state.status === 'ready') return getState();
+    // eslint-disable-next-line i18next/no-literal-string -- an invariant: main always passes a model path
     if (!modelPath) { setState({ ...stoppedState(), status: 'error', port, error: 'No modelPath provided.' }); return getState(); }
     const modelId = path.basename(modelPath);
     const settings = {
@@ -441,6 +464,7 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
     // A stop overtook this start: answer once the stop has freed everything, so the caller reads `stopped`.
     const abandoned = async () => { await l.done; return getState(); };
 
+    // eslint-disable-next-line i18next/no-literal-string -- an engine status id
     setState({ status: 'loading', modelPath, modelId, port, error: null, loadProgress: 0, ...NO_ENGINE, ...applied });
     let devices = [];
     if (cudaBinary) {
@@ -472,6 +496,7 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
     };
     useDevices();
 
+    // eslint-disable-next-line i18next/no-literal-string -- an engine status id
     const errorState = (error) => ({ status: 'error', modelPath, modelId: null, port, error, loadProgress: null, ...NO_ENGINE, ...device });
     const fail = async (error) => {
       await teardown(l);
@@ -483,7 +508,7 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
       fs.mkdirSync(l.cacheDir, { recursive: true });
       fs.writeFileSync(l.presetPath, llamaServer.presetIni({ modelId, modelPath, projectorPath: l.projector }));
     } catch (e) {
-      return fail(`Could not prepare the engine folder: ${errorText(e)}`);
+      return fail(shellT(($) => $.shell.engine.folderFailed, { error: errorText(e) }));
     }
 
     let result = await attempt(l, { cpu: !devices.length });
@@ -506,7 +531,9 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
       await endServer(l.server);
       l.server = null;
       if (!isCurrent()) return abandoned();
+      // eslint-disable-next-line i18next/no-literal-string -- a backend id
       device.gpuBackend = 'cpu';
+      // eslint-disable-next-line i18next/no-literal-string -- a backend id
       setState({ ...getState(), loadProgress: 0, gpuBackend: 'cpu' });
       result = await attempt(l, { cpu: true });
       // The GPU attempt's error names the setting to lower; the CPU one only says RAM ran out too.
@@ -524,6 +551,7 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
     applied.maxContextSize = typeof result.info?.meta?.n_ctx_train === 'number' ? result.info.meta.n_ctx_train : null;
     // One slot's context as the server sized it (padding and slot split included), for Context Overflow.
     try {
+      // eslint-disable-next-line i18next/no-literal-string -- a llama-server router method and route
       const props = await routerRequest(l.server.port, 'GET', `/props?model=${encodeURIComponent(modelId)}`);
       const nCtx = props.body?.default_generation_settings?.n_ctx;
       l.slotContext = typeof nCtx === 'number' && nCtx > 0 ? nCtx : null;
@@ -544,7 +572,7 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
         front.listen(port, '127.0.0.1', resolve);
       });
     } catch (e) {
-      return fail(`Could not serve on port ${port}: ${errorText(e)}`);
+      return fail(shellT(($) => $.shell.engine.portFailed, { port: String(port), error: errorText(e) }));
     }
     if (!isCurrent()) return abandoned();
     if (l.lost) return fail(l.lost);
@@ -552,6 +580,7 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
     const { engineVramMB, ...deviceVram } = l.server.memory.fields(devices);
     applied.engineVramMB = engineVramMB;
     Object.assign(device, deviceVram);
+    // eslint-disable-next-line i18next/no-literal-string -- an engine status id
     setState({ status: 'ready', modelPath, modelId, port, error: null, loadProgress: null, serverPid: null, ...applied, ...device });
     // The instance holds the VRAM, so the viewer attributes it; one lookup per load, after 'ready' so it never delays it.
     const routerPid = l.server.child.pid;

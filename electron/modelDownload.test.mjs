@@ -360,8 +360,8 @@ describe('download: what must never happen', () => {
 describe('createDownloader: independent instances', () => {
   const make = (host) => createDownloader({
     allowedHosts: [host],
-    busyMessage: `${host} busy`,
-    hostMessage: `${host} only`,
+    busyMessage: () => `${host} busy`,
+    hostMessage: () => `${host} only`,
   });
   const urlOn = (host, name) => `https://${host}/f/${name}`;
   // Rewrites either allowed host onto the mock server, so the host allow-list stays live.
