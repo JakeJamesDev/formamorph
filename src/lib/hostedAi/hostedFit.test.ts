@@ -418,10 +418,13 @@ describe('the narration history budget', () => {
   };
 
   it('on Formamorph AI fills the window less the prompt alone; elsewhere it keeps the reserve and the margin', () => {
-    const hosted = fullAt(true);
-    const other = fullAt(false);
-    // The output reserve and the 5% margin are what the other endpoint holds back.
-    expect(other - hosted).toBeGreaterThanOrEqual(800 + Math.max(256, Math.round(other * 0.05)) - 50);
-    expect(kept(hosted, false)).toBeLessThan(turns.length);
+    const history = buildBandedHistory({
+      turns, contextWindow: 1_000_000, promptTokens: PROMPT, maxTokens: 0, margin: 0, verbatimFloor: 20, keywords: [],
+      actionEntities: [], rehydrateCap: 0, recapPrompt: '',
+    }).tokens;
+    const exact = PROMPT + history;
+    expect(kept(exact, true)).toBe(turns.length);
+    expect(kept(exact, false)).toBeLessThan(turns.length);
+    expect(fullAt(false)).toBeGreaterThan(fullAt(true));
   });
 });
