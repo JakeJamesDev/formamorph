@@ -3,7 +3,8 @@ import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
 import { TEST_LANGUAGE } from '@/test/testLanguage';
-import { ENGLISH, i18n } from './instance';
+import type { ResourceKey } from 'i18next';
+import { catalogsByKey, ENGLISH, i18n, shippedLanguages } from './instance';
 import { applyRootLanguage, applyUiLanguage, pickUiLanguage, readSavedUiLanguage, SAVED_UI_LANGUAGE_KEY, setUiLanguage, textDirection } from './uiLanguage';
 
 const shipped = ['en', 'de', 'fr', 'pt-BR'];
@@ -38,6 +39,13 @@ describe('pickUiLanguage', () => {
   it('ranks the platform value over the device list and under the saved choice', () => {
     expect(pickUiLanguage({ platform: 'de', device: ['fr-FR'], shipped })).toBe('de');
     expect(pickUiLanguage({ saved: 'fr', platform: 'de', shipped })).toBe('fr');
+  });
+
+  it('starts a Russian device in Russian, from the catalogs this repo ships', () => {
+    // The same glob shape as the app's start, so the case fails when the Russian catalog folder is gone.
+    const repoShipped = shippedLanguages(catalogsByKey(import.meta.glob<ResourceKey>('./locales/*/game.json', { import: 'default' })));
+    expect(pickUiLanguage({ device: ['ru-RU', 'en-US'], shipped: repoShipped })).toBe('ru');
+    expect(pickUiLanguage({ device: ['ru'], shipped: repoShipped })).toBe('ru');
   });
 });
 

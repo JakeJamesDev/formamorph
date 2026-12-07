@@ -1,0 +1,2057 @@
+{
+  "buttons": {
+    "close": "Закрыть",
+    "cancel": "Отмена",
+    "confirm": "Подтвердить",
+    "back": "Назад",
+    "duplicate": "Дублировать",
+    "delete": "Удалить",
+    "update": "Обновить"
+  },
+  "confirmDialog": {
+    "title": "Вы уверены?"
+  },
+  "list": {
+    "selectItem": "Выбрать {{name}}",
+    "backTo": "Назад: {{label}}"
+  },
+  "picker": {
+    "pageOption": "{{heading}}, доступно: {{available, number}}, открывает страницу",
+    "nothingToPick": "Выбрать нечего",
+    "noMatches": "Ничего не найдено"
+  },
+  "colorPicker": {
+    "reset": "Сбросить",
+    "hexColor": "Цвет в HEX",
+    "pickFromScreen": "Взять с экрана"
+  },
+  "command": {
+    "palette": "Палитра команд"
+  },
+  "dateTime": {
+    "am": "AM",
+    "pm": "PM",
+    "dateLabel": "{{label}}: дата",
+    "timeLabel": "{{label}}: время",
+    "timePickerLabel": "{{label}}: выбор времени",
+    "pickDate": "Выберите дату",
+    "calendarLoadFailed": "Не удалось загрузить календарь."
+  },
+  "progress": {
+    "loading": "Загрузка"
+  },
+  "modeSelect": {
+    "simple": "Простой",
+    "advanced": "Расширенный"
+  },
+  "multiSelect": {
+    "placeholder": "Выберите варианты",
+    "clear": "Очистить",
+    "addedOne": "{{label}}: выбрано. Выбрано {{selected, number}} из {{total, number}}.",
+    "addedMany": "Добавлено к выбору: {{added, number}}. Всего выбрано {{selected, number}} из {{total, number}}.",
+    "removed": "Вариант убран. Выбрано {{selected, number}} из {{total, number}}.",
+    "opened": "Список открыт. Доступно вариантов: {{total, number}}. Перемещайтесь клавишами со стрелками.",
+    "closed": "Список закрыт.",
+    "found_one": "По запросу «{{search}}» найден {{count, number}} вариант",
+    "found_few": "По запросу «{{search}}» найдено {{count, number}} варианта",
+    "found_many": "По запросу «{{search}}» найдено {{count, number}} вариантов",
+    "found_other": "По запросу «{{search}}» найдено {{count, number}} варианта",
+    "triggerHelp": "Список с множественным выбором. Стрелки — перемещение, Enter — выбор, Escape — закрыть.",
+    "noneSelected": "Ничего не выбрано",
+    "selectedList_one": "Выбран {{count, number}} вариант: {{labels}}",
+    "selectedList_few": "Выбрано {{count, number}} варианта: {{labels}}",
+    "selectedList_many": "Выбрано {{count, number}} вариантов: {{labels}}",
+    "selectedList_other": "Выбрано {{count, number}} варианта: {{labels}}",
+    "triggerLabel": "Множественный выбор: выбрано {{selected, number}} из {{total, number}}. {{placeholder}}",
+    "remove": "Убрать {{label}} из выбора",
+    "more": "+ ещё {{more, number}}",
+    "clearAll": "Снять выбор со всех ({{selected, number}})",
+    "availableOptions": "Доступные варианты",
+    "searchPlaceholder": "Поиск вариантов",
+    "searchLabel": "Поиск по доступным вариантам",
+    "searchHelp": "Вводите текст, чтобы отфильтровать варианты. Перемещайтесь по результатам клавишами со стрелками.",
+    "noResults": "Ничего не найдено.",
+    "selectAllLabel": "Выбрать все варианты ({{total, number}})",
+    "selectAll": "Выбрать все",
+    "optionSelected": "{{label}}, выбрано",
+    "optionNotSelected": "{{label}}, не выбрано",
+    "optionSelectedDisabled": "{{label}}, выбрано, недоступно",
+    "optionNotSelectedDisabled": "{{label}}, не выбрано, недоступно"
+  },
+  "pagination": {
+    "label": "навигация по страницам",
+    "previousLabel": "Перейти на предыдущую страницу",
+    "previous": "Назад",
+    "nextLabel": "Перейти на следующую страницу",
+    "next": "Далее",
+    "morePages": "Другие страницы",
+    "pageRange": "Страница (1–{{pages, number}})",
+    "pageNumber": "Номер страницы",
+    "go": "Перейти",
+    "currentPage": "Страница {{page, number}} из {{pages, number}}, перейти на страницу",
+    "jump": "Перейти на страницу"
+  },
+  "scrollArea": {
+    "jumpToMark": "Перейти к отметке {{mark, number}}"
+  },
+  "searchField": {
+    "clear": "Очистить поиск"
+  },
+  "needsVersion": {
+    "withSubject": "{{subject}}: {{text}}"
+  },
+  "toast": {
+    "viewDetails": "Подробнее →"
+  },
+  "import": {
+    "imported": {
+      "save_one": "Импортировано {{count, number}} сохранение.",
+      "save_few": "Импортировано {{count, number}} сохранения.",
+      "save_many": "Импортировано {{count, number}} сохранений.",
+      "save_other": "Импортировано {{count, number}} сохранения.",
+      "world_one": "Импортирован {{count, number}} мир.",
+      "world_few": "Импортировано {{count, number}} мира.",
+      "world_many": "Импортировано {{count, number}} миров.",
+      "world_other": "Импортировано {{count, number}} мира.",
+      "dictionary_one": "Импортирован {{count, number}} словарь.",
+      "dictionary_few": "Импортировано {{count, number}} словаря.",
+      "dictionary_many": "Импортировано {{count, number}} словарей.",
+      "dictionary_other": "Импортировано {{count, number}} словаря.",
+      "entity_one": "Импортирована {{count, number}} сущность.",
+      "entity_few": "Импортировано {{count, number}} сущности.",
+      "entity_many": "Импортировано {{count, number}} сущностей.",
+      "entity_other": "Импортировано {{count, number}} сущности.",
+      "entityLorebooks_one": "Импортирована {{count, number}} сущность, {{lorebooks}}.",
+      "entityLorebooks_few": "Импортировано {{count, number}} сущности, {{lorebooks}}.",
+      "entityLorebooks_many": "Импортировано {{count, number}} сущностей, {{lorebooks}}.",
+      "entityLorebooks_other": "Импортировано {{count, number}} сущности, {{lorebooks}}.",
+      "avatar_one": "Импортирован {{count, number}} аватар игрока.",
+      "avatar_few": "Импортировано {{count, number}} аватара игрока.",
+      "avatar_many": "Импортировано {{count, number}} аватаров игрока.",
+      "avatar_other": "Импортировано {{count, number}} аватара игрока."
+    },
+    "importedSkipped": {
+      "save_one": "Импортировано {{count, number}} сохранение (пропущено: {{skipped, number}}).",
+      "save_few": "Импортировано {{count, number}} сохранения (пропущено: {{skipped, number}}).",
+      "save_many": "Импортировано {{count, number}} сохранений (пропущено: {{skipped, number}}).",
+      "save_other": "Импортировано {{count, number}} сохранения (пропущено: {{skipped, number}}).",
+      "world_one": "Импортирован {{count, number}} мир (пропущено: {{skipped, number}}).",
+      "world_few": "Импортировано {{count, number}} мира (пропущено: {{skipped, number}}).",
+      "world_many": "Импортировано {{count, number}} миров (пропущено: {{skipped, number}}).",
+      "world_other": "Импортировано {{count, number}} мира (пропущено: {{skipped, number}}).",
+      "dictionary_one": "Импортирован {{count, number}} словарь (пропущено: {{skipped, number}}).",
+      "dictionary_few": "Импортировано {{count, number}} словаря (пропущено: {{skipped, number}}).",
+      "dictionary_many": "Импортировано {{count, number}} словарей (пропущено: {{skipped, number}}).",
+      "dictionary_other": "Импортировано {{count, number}} словаря (пропущено: {{skipped, number}}).",
+      "entity_one": "Импортирована {{count, number}} сущность (пропущено: {{skipped, number}}).",
+      "entity_few": "Импортировано {{count, number}} сущности (пропущено: {{skipped, number}}).",
+      "entity_many": "Импортировано {{count, number}} сущностей (пропущено: {{skipped, number}}).",
+      "entity_other": "Импортировано {{count, number}} сущности (пропущено: {{skipped, number}}).",
+      "entityLorebooks_one": "Импортирована {{count, number}} сущность, {{lorebooks}} (пропущено: {{skipped, number}}).",
+      "entityLorebooks_few": "Импортировано {{count, number}} сущности, {{lorebooks}} (пропущено: {{skipped, number}}).",
+      "entityLorebooks_many": "Импортировано {{count, number}} сущностей, {{lorebooks}} (пропущено: {{skipped, number}}).",
+      "entityLorebooks_other": "Импортировано {{count, number}} сущности, {{lorebooks}} (пропущено: {{skipped, number}}).",
+      "avatar_one": "Импортирован {{count, number}} аватар игрока (пропущено: {{skipped, number}}).",
+      "avatar_few": "Импортировано {{count, number}} аватара игрока (пропущено: {{skipped, number}}).",
+      "avatar_many": "Импортировано {{count, number}} аватаров игрока (пропущено: {{skipped, number}}).",
+      "avatar_other": "Импортировано {{count, number}} аватара игрока (пропущено: {{skipped, number}})."
+    },
+    "lorebooks_one": "{{count, number}} лорбук",
+    "lorebooks_few": "{{count, number}} лорбука",
+    "lorebooks_many": "{{count, number}} лорбуков",
+    "lorebooks_other": "{{count, number}} лорбука",
+    "couldNotImport": "Не удалось импортировать {{fileName}}.",
+    "partsNotImported": "Часть {{fileName}} не импортировалась: {{parts}}.",
+    "partsNotImportedFiles": "Часть файлов ({{files, number}}) не импортировалась.",
+    "storageFull": "Хранилище заполнено.",
+    "cannotSave": {
+      "save": "Formamorph не может записать сохранение.",
+      "world": "Formamorph не может сохранить мир.",
+      "dictionary": "Formamorph не может сохранить словарь.",
+      "entity": "Formamorph не может сохранить сущность.",
+      "avatar": "Formamorph не может сохранить аватар игрока."
+    },
+    "invalidWorldFile": "Это не файл мира.",
+    "invalidDictionaryFile": "Это не файл словаря.",
+    "cannotReadFile": "Formamorph не может прочитать этот файл.",
+    "couldNotImportLorebook": "Не удалось импортировать лорбук из {{fileName}}.",
+    "lorebookIn": "лорбук из {{fileName}}"
+  },
+  "saveFailure": {
+    "saveFailed": "Formamorph не может сохранить мир.",
+    "storageFull": "Formamorph не может сохранить мир. Хранилище заполнено.",
+    "exportToKeep": "Выберите «Экспортировать мир», чтобы не потерять изменения.",
+    "diskWriteCause": "Возможно, диск заполнен или защитная программа заблокировала файл.",
+    "autosaveFailed": "Formamorph не может автоматически сохранить игру.",
+    "autosaveStorageFull": "Formamorph не может автоматически сохранить игру. Хранилище заполнено. Удалите ненужные сохранения, чтобы освободить место.",
+    "autosaveDiskWrite": "Formamorph не может автоматически сохранить игру. Возможно, диск заполнен или защитная программа заблокировала файл.",
+    "spaceUsed": "Formamorph занимает {{used}}. Доступно {{available}}.",
+    "downloadFailed": "Не удалось скачать мир",
+    "downloadStorageFull": "Formamorph не может скачать мир. Хранилище заполнено.",
+    "freeSpace": "Удалите ненужные миры или сохранения, чтобы освободить место.",
+    "downloadDiskWrite": "Formamorph не может скачать мир. Возможно, диск заполнен или защитная программа заблокировала файл.",
+    "exportFailed": "Formamorph не может экспортировать мир.",
+    "exportWorld": "Экспортировать мир",
+    "blockedReason": "{{reason}}."
+  },
+  "supporterCopy": {
+    "world": {
+      "exportWorld": "Мир для спонсоров нельзя экспортировать",
+      "exportEntity": "Сущности из мира для спонсоров нельзя экспортировать",
+      "exportDictionary": "Словари из мира для спонсоров нельзя экспортировать",
+      "exportSave": "Сохранения мира для спонсоров нельзя экспортировать",
+      "exportAiContext": "Контекст ИИ мира для спонсоров нельзя экспортировать",
+      "duplicate": "Мир для спонсоров нельзя дублировать",
+      "publish": "Мир для спонсоров нельзя опубликовать",
+      "downloadMedia": "Файлы из мира для спонсоров нельзя скачать",
+      "backup": "Для мира для спонсоров нельзя сделать резервную копию",
+      "optimizeImages": "Изображения в мире для спонсоров нельзя оптимизировать"
+    },
+    "entry": {
+      "exportContent": "Контент, сохранённый из мира для спонсоров, нельзя экспортировать",
+      "duplicate": "Контент, сохранённый из мира для спонсоров, нельзя дублировать",
+      "publish": "Контент, сохранённый из мира для спонсоров, нельзя опубликовать",
+      "downloadMedia": "Файлы, сохранённые из мира для спонсоров, нельзя скачать",
+      "backup": "Для контента, сохранённого из мира для спонсоров, нельзя сделать резервную копию"
+    },
+    "addElsewhere": "Это можно добавить только в тот мир для спонсоров, из которого оно взято",
+    "worldTip": "Мир для спонсоров. В него можно играть и изменять его, но нельзя экспортировать или делиться им.",
+    "reading": "Проверка мира"
+  },
+  "corrections": {
+    "title": "Исправить текст Formamorph",
+    "loading": "Загрузка…",
+    "tryAgain": "Повторить",
+    "tabs": {
+      "strings": "Весь текст",
+      "mine": "Мои исправления",
+      "review": "Проверка"
+    },
+    "failure": {
+      "load": "Не удалось загрузить. Попробуйте ещё раз.",
+      "save": "Не удалось сохранить изменение. Попробуйте ещё раз."
+    },
+    "filter": {
+      "language": "Язык",
+      "state": "Состояние",
+      "allStates": "Все состояния",
+      "pending": "Есть исправления",
+      "search": "Поиск по тексту или ключу"
+    },
+    "state": {
+      "draft": "Черновик ИИ",
+      "reviewed": "Проверено",
+      "needsReview": "Английский изменился",
+      "missing": "Не переведено"
+    },
+    "row": {
+      "pending_one": "{{count, number}} исправление на рассмотрении",
+      "pending_few": "{{count, number}} исправления на рассмотрении",
+      "pending_many": "{{count, number}} исправлений на рассмотрении",
+      "pending_other": "{{count, number}} исправления на рассмотрении"
+    },
+    "list": {
+      "empty": "Нет подходящего текста.",
+      "more": "Показать ещё",
+      "pick": "Выберите текст, чтобы исправить его."
+    },
+    "form": {
+      "zero": "Ноль",
+      "one": "Один",
+      "two": "Два",
+      "few": "Несколько",
+      "many": "Много",
+      "other": "Другое"
+    },
+    "detail": {
+      "english": "Английский",
+      "yourText": "Ваш текст",
+      "notTranslated": "Ещё не переведено",
+      "terms": "Закреплённые термины:",
+      "send": "Отправить исправление",
+      "sent": "Исправление отправлено.",
+      "alreadyPending": "У вас уже есть исправление этого текста на рассмотрении.",
+      "votesStay_one": "Его {{count, number}} голос не перейдёт к новому тексту.",
+      "votesStay_few": "Его {{count, number}} голоса не перейдут к новому тексту.",
+      "votesStay_many": "Его {{count, number}} голосов не перейдут к новому тексту.",
+      "votesStay_other": "Его {{count, number}} голоса не перейдут к новому тексту.",
+      "replace": "Заменить",
+      "duplicate": "Такой текст уже кто-то отправил.",
+      "alreadyAccepted": "Этот текст уже принят. Он появится в следующем выпуске.",
+      "nextRelease": "Следующий выпуск:",
+      "voteForIt": "Проголосовать",
+      "replaceFailed": "Замена отозвала ваше прежнее исправление, но не смогла отправить новое. {{reason}}",
+      "replaceWithdrew": "Замена отозвала ваше прежнее исправление."
+    },
+    "others": {
+      "title": "Исправления других людей",
+      "none": "Для этого текста ещё никто не отправил исправление.",
+      "yours": "Ваше исправление",
+      "olderEnglish": "Написано для прежнего английского:",
+      "olderEnglishOnly": "Написано для прежнего английского"
+    },
+    "pick": {
+      "menuItem": "Исправить текст",
+      "title": "Исправить текст",
+      "choose": "Formamorph использует этот текст в нескольких местах. Выберите нужное.",
+      "shownNow": "На экране",
+      "voteLead": "Один из них верный? Проголосуйте за него.",
+      "writeOwn": "Написать свой текст",
+      "note": "Заметка для проверяющих (необязательно)",
+      "done": "Готово"
+    },
+    "vote": {
+      "add": "Проголосовать за это исправление",
+      "takeBack": "Отозвать голос",
+      "own": "Нельзя голосовать за своё исправление",
+      "label_one": "Проголосовать за это исправление, {{count, number}} голос",
+      "label_few": "Проголосовать за это исправление, {{count, number}} голоса",
+      "label_many": "Проголосовать за это исправление, {{count, number}} голосов",
+      "label_other": "Проголосовать за это исправление, {{count, number}} голоса"
+    },
+    "access": {
+      "signIn": "Войти",
+      "cancel": "Отмена",
+      "accept": "Принять",
+      "signInToSend": "Войдите, чтобы отправить исправление.",
+      "signInToVote": "Войдите, чтобы голосовать.",
+      "signInToSeeMine": "Войдите, чтобы увидеть свои исправления.",
+      "signInToWithdraw": "Войдите, чтобы отозвать исправление.",
+      "policyLead": "Примите Политику конфиденциальности, чтобы продолжить.",
+      "agreementTitle": "Соглашение участника",
+      "agreementLead": "Прочитайте соглашение и примите его перед первым исправлением.",
+      "agreementChanged": "Соглашение изменилось. Прочитайте новый текст и примите его.",
+      "agreementFullText": "Открыть соглашение на GitHub",
+      "signInToReview": "Войдите, чтобы проверять исправления."
+    },
+    "mine": {
+      "empty": "Вы ещё не отправляли исправлений.",
+      "status": {
+        "pending": "На рассмотрении",
+        "accepted": "Принято",
+        "declined": "Отклонено",
+        "shipped": "В выпуске",
+        "closed": "Закрыто",
+        "withdrawn": "Отозвано"
+      },
+      "reason": "Причина от проверяющего: {{reason}}",
+      "release": "В выпуске {{release}}",
+      "closedTextRemoved": "Этого текста больше нет в Formamorph.",
+      "closedBlocked": "Закрыто модераторами.",
+      "votes_one": "{{count, number}} голос",
+      "votes_few": "{{count, number}} голоса",
+      "votes_many": "{{count, number}} голосов",
+      "votes_other": "{{count, number}} голоса",
+      "withdraw": "Отозвать",
+      "withdrawTitle": "Отозвать исправление?",
+      "withdrawBody": "Ваше исправление и голоса за него будут удалены. Это нельзя отменить.",
+      "otherAccepted": "Принят другой текст.",
+      "edited": "Проверяющий изменил ваш текст. Вы отправили:",
+      "credit": {
+        "label": "Показывать моё имя пользователя среди авторов",
+        "hint": "Список авторов виден всем — в Formamorph и на formamorph.ai"
+      }
+    },
+    "review": {
+      "count_one": "{{count, number}} текст на проверку",
+      "count_few": "{{count, number}} текста на проверку",
+      "count_many": "{{count, number}} текстов на проверку",
+      "count_other": "{{count, number}} текста на проверку",
+      "empty": "На этом языке нет текстов на проверку.",
+      "pick": "Выберите текст, чтобы проверить его.",
+      "noRole": "Вы не проверяете ни один язык.",
+      "handledMark": "Готово",
+      "votesShort_one": "{{count, number}} голос",
+      "votesShort_few": "{{count, number}} голоса",
+      "votesShort_many": "{{count, number}} голосов",
+      "votesShort_other": "{{count, number}} голоса",
+      "shownNow": "Показано сейчас",
+      "corrections": "Исправления",
+      "ownText": "Свой текст",
+      "noCorrections": "Исправлений никто не прислал. Сверьте текст с английским.",
+      "byline_one": "{{author}} · {{count, number}} голос",
+      "byline_few": "{{author}} · {{count, number}} голоса",
+      "byline_many": "{{author}} · {{count, number}} голосов",
+      "byline_other": "{{author}} · {{count, number}} голоса",
+      "noAuthor": "Без автора",
+      "note": "Примечание: {{note}}",
+      "textToAccept": "Текст для принятия",
+      "reason": "Причина",
+      "reasonHint": "Для «Отклонить все» нужна причина. При «Принять» причина уходит остальным исправлениям. Её видят авторы исправлений.",
+      "reasons": {
+        "notACorrection": "Это не исправляет текст.",
+        "meaning": "Это меняет смысл.",
+        "terms": "Здесь не используются утверждённые термины.",
+        "currentRight": "Текущий текст верен."
+      },
+      "declineAll": "Отклонить все",
+      "confirm": "Показанный текст верен",
+      "accept": "Принять",
+      "confirmSource": "Английский — исходный текст, подтверждать в нём нечего",
+      "confirmReviewed": "Этот текст уже проверен",
+      "confirmMissing": "У этого текста нет перевода для подтверждения",
+      "handled": {
+        "accepted": "Принято.",
+        "declined": "Отклонено.",
+        "confirmed": "Отмечено как верное."
+      },
+      "undo": "Отменить",
+      "undoAccepted": "Отменить принятие",
+      "undoneOther": "Прежний текст больше не принят. Теперь можно принять другой текст."
+    },
+    "reviewers": {
+      "addTitle": "Добавить проверяющего",
+      "addLead": "Проверяющий принимает и отклоняет исправления на одном языке.",
+      "account": "Аккаунт",
+      "accountSearch": "Поиск по имени пользователя",
+      "found": "Найденные аккаунты",
+      "add": "Добавить проверяющего",
+      "listTitle": "Проверяющие",
+      "none": "Пока никто не проверяет языки. Модераторы проверяют все языки.",
+      "remove": "Убрать",
+      "addedBy": "Добавил(а) {{name}}, {{date}}",
+      "added": "Добавлен {{date}}"
+    },
+    "flag": {
+      "button": "Отметить",
+      "action": "Отметить {{name}}",
+      "done": "Отмечено",
+      "title": "Отметить {{name}}",
+      "description": "Отметку и примечание к ней видят только модераторы. Они решат, может ли этот человек и дальше присылать исправления.",
+      "note": "Примечание для модераторов (необязательно)",
+      "confirm": "Отметить"
+    },
+    "flagged": {
+      "title": "Отмеченные люди",
+      "lead": "Люди, которых отметили проверяющие или заблокировали модераторы, с их отметками и всеми присланными исправлениями.",
+      "none": "Отмеченных нет.",
+      "blocked": "Заблокирован {{date}}",
+      "block": "Заблокировать",
+      "unblock": "Разблокировать",
+      "clear": "Снять отметки",
+      "flags": "Отметки",
+      "corrections": "Исправления",
+      "flaggedBy": "{{name}} отметил(а) ({{language}}), {{date}}",
+      "flaggedByGone": "Удалённый аккаунт отметил ({{language}}), {{date}}",
+      "blockTitle": "Заблокировать {{name}}?",
+      "blockBody": "{{name}} больше не сможет присылать исправления и голосовать. Ожидающие исправления закроются, и проверяющие их больше не увидят.",
+      "clearTitle": "Снять отметки с {{name}}?",
+      "clearBody": "Все отметки с {{name}} будут сняты. Это нельзя отменить."
+    }
+  },
+  "emailMarker": {
+    "title": "Письма остановлены",
+    "causeBounce": "Письмо на этот адрес не доставлено, поэтому письма на него больше не отправляются.",
+    "causeComplaint": "Этот ящик отметил письмо от Formamorph как спам, поэтому письма на него больше не отправляются.",
+    "causeUnknown": "Письмо на этот адрес не доставлено или отмечено как спам, поэтому письма на него больше не отправляются.",
+    "passwordReset": "Сброс пароля не сработает, пока вы не подтвердите адрес.",
+    "saveOnAccount": "Чтобы это исправить, сохраните другой адрес в <account>вашем аккаунте</account>.",
+    "saveDifferent": "Чтобы это исправить, сохраните другой адрес.",
+    "askStaff": "Если адрес верный, <feedback>попросите модераторов в разделе «Отзывы»</feedback> снова включить письма."
+  },
+  "userAvatar": {
+    "profileImage": "Изображение профиля"
+  },
+  "supportersWall": {
+    "thanks": "Наши спонсоры помогают финансировать разработку Formamorph. Спасибо!",
+    "loading": "Загрузка спонсоров…",
+    "tryAgain": "Повторить",
+    "none": "Спонсоров пока нет.",
+    "becomeSupporter": "Стать спонсором"
+  },
+  "worldDetails": {
+    "tags": "Теги",
+    "noTags": "Нет тегов",
+    "description": "Описание",
+    "noDescription": "Описания нет.",
+    "hideTagged": "Скрыть всё с тегом «{{tag}}»",
+    "showMore": "(Показать ещё)"
+  },
+  "patreonSection": {
+    "taken": "Этот аккаунт Patreon привязан к другому аккаунту Formamorph. Отвяжите его там и повторите попытку.",
+    "denied": "Вы не одобрили запрос на Patreon. Нажмите «Привязать Patreon», чтобы повторить.",
+    "expired": "Срок запроса на привязку истёк. Нажмите «Привязать Patreon», чтобы начать заново.",
+    "failed": "Patreon не ответил. Повторите чуть позже.",
+    "linked": "Patreon привязан. Можно вернуться в приложение.",
+    "couldNotReadStatus": "Не удалось получить ваш статус Patreon.",
+    "couldNotStartLink": "Не удалось начать привязку.",
+    "couldNotUnlink": "Не удалось отвязать Patreon.",
+    "couldNotSaveFlair": "Не удалось сохранить настройку значка.",
+    "becomeSupporter": "Стать спонсором",
+    "seeWall": "Открыть стену спонсоров",
+    "unlink": "Отвязать",
+    "checking": "Проверка привязки Patreon…",
+    "tryAgain": "Повторить",
+    "linkHint": "Привяжите аккаунт Patreon, чтобы рядом с вашим именем появился значок спонсора",
+    "opening": "Открываем Patreon…",
+    "link": "Привязать Patreon",
+    "notSupporting": "Сейчас не спонсор",
+    "supportingFor": "Спонсор уже {{tenure}}",
+    "showFlair": "Показывать значок спонсора",
+    "showFlairHint": "Показывает ваш значок, цвет имени, рамку изображения профиля и место на стене спонсоров",
+    "unlinkTitle": "Отвязать Patreon?",
+    "unlinkDescription": "Значок спонсора сразу исчезнет. После этого аккаунт Patreon можно привязать к другому аккаунту Formamorph."
+  },
+  "community": {
+    "browser": {
+      "title": "Творения сообщества",
+      "sections": "Разделы сообщества",
+      "contestSection": "Конкурс",
+      "refresh": "Обновить каталог",
+      "sort": {
+        "updated": "Последнее обновление",
+        "created": "Дата создания",
+        "downloads": "Скачивания",
+        "likes": "Лайки",
+        "descending": "По убыванию",
+        "ascending": "По возрастанию"
+      },
+      "hiddenGemsTip": "Добавляет на первую страницу несколько любимых миров с малым числом скачиваний",
+      "hiddenGems": "Скрытые жемчужины",
+      "hidden": "Скрытое",
+      "hiddenCount": "Скрытое ({{hidden, number}})",
+      "hiddenTags": "Теги",
+      "hideTag": "Скрыть тег",
+      "hiddenAuthors": "Авторы",
+      "hideAuthor": "Скрыть автора",
+      "hiddenListings": "Публикации",
+      "unhide": "Показать {{name}}",
+      "resetAll": "Сбросить всё",
+      "updatesFirst": "Сначала обновления",
+      "thatWorld": "Этот мир",
+      "logInToAddYours": "Войдите, чтобы добавить своё.",
+      "login": "Войти",
+      "noLongerListed": "Этой публикации больше нет в «Творениях сообщества»",
+      "filters": "Фильтры",
+      "filtersOn": "Фильтры, включено: {{active, number}}",
+      "contestNoEntries": "Работ пока нет. Чтобы участвовать, включите <strong>Участвовать в <contest/></strong> при публикации мира.",
+      "contestEndedEmpty": "Этот конкурс завершился без работ.",
+      "replaceEntityTitle": "Заменить изменённую сущность?",
+      "replaceDictionaryTitle": "Заменить изменённый словарь?",
+      "replacePresetTitle": "Заменить изменённый пресет?",
+      "replaceMascotTitle": "Заменить изменённого маскота?",
+      "replaceEditedDescription": "Вы изменили свою копию «{{name}}». Повторное скачивание заменит её опубликованной версией, и ваши изменения пропадут.",
+      "pending": {
+        "partialTitle": "Некоторые дополнения не скачались",
+        "unfinishedTitle": "Скачивание не завершено",
+        "partialDescription": "«{{world}}» уже в вашей библиотеке. Эти дополнения — нет.",
+        "unfinishedDescription": "Для «{{world}}» нужно содержимое, которое не скачалось. Мира пока нет в вашей библиотеке. Уже скачанное сохранено.",
+        "retry": "Повторить",
+        "retryAll": "Повторить все"
+      },
+      "redownload": {
+        "updateTitle": "Доступно обновление",
+        "redownloadTitle": "Скачать мир заново",
+        "updateDescription": "Доступна новая версия этого мира. Обновите имеющуюся копию на месте или скачайте новую версию отдельной копией.",
+        "redownloadDescription": "Этот мир у вас уже есть. Скачайте ещё одну копию или перезапишите имеющуюся свежей загрузкой.",
+        "downloadCopy": "Скачать копию",
+        "updateExisting": "Обновить имеющуюся копию",
+        "overwriteExisting": "Перезаписать имеющуюся копию"
+      },
+      "overwrite": {
+        "updateTitle": "Выберите копию для обновления",
+        "overwriteTitle": "Выберите копию для перезаписи",
+        "description": "У вас несколько копий этого мира. Выберите, какую заменить новой загрузкой. Изменённая копия потеряет свои правки.",
+        "unknown": "Неизвестно",
+        "upToDate": "• актуальна",
+        "edited": "• изменена",
+        "lastEdited": "Последнее изменение: {{date}}",
+        "overwrite": "Перезаписать"
+      },
+      "worldImage": "Изображение мира",
+      "tab": {
+        "world": {
+          "search": "Поиск миров…",
+          "searchPrefixes": "Поиск миров… или введите author:, tag:, status:",
+          "noneQuarantined": "Миров на карантине нет.",
+          "noneFlagged": "Нет миров с подозрительными лайками.",
+          "noMatch": "Ни один мир не подходит под фильтры. Сбросьте их, чтобы увидеть всё.",
+          "noneYet": "Миров пока нет. Опубликуйте первый.",
+          "deleteTitle": "Удалить опубликованный мир?",
+          "deleteDescription": "Мир будет удалён с сервера, и никто больше не сможет его скачать. Это нельзя отменить."
+        },
+        "entity": {
+          "search": "Поиск сущностей…",
+          "searchPrefixes": "Поиск сущностей… или введите author:, tag:, status:",
+          "noneQuarantined": "Сущностей на карантине нет.",
+          "noneFlagged": "Нет сущностей с подозрительными лайками.",
+          "noMatch": "Ни одна сущность не подходит под фильтры. Сбросьте их, чтобы увидеть всё.",
+          "noneYet": "Сущностей пока нет. Опубликуйте первую.",
+          "deleteTitle": "Удалить опубликованную сущность?",
+          "deleteDescription": "Сущность будет удалена с сервера, и никто больше не сможет её скачать. Это нельзя отменить."
+        },
+        "dictionary": {
+          "search": "Поиск словарей…",
+          "searchPrefixes": "Поиск словарей… или введите author:, tag:, status:",
+          "noneQuarantined": "Словарей на карантине нет.",
+          "noneFlagged": "Нет словарей с подозрительными лайками.",
+          "noMatch": "Ни один словарь не подходит под фильтры. Сбросьте их, чтобы увидеть всё.",
+          "noneYet": "Словарей пока нет. Опубликуйте первый.",
+          "deleteTitle": "Удалить опубликованный словарь?",
+          "deleteDescription": "Словарь будет удалён с сервера, и никто больше не сможет его скачать. Это нельзя отменить."
+        },
+        "model": {
+          "search": "Поиск аватаров…",
+          "searchPrefixes": "Поиск аватаров… или введите author:, tag:, status:",
+          "noneQuarantined": "Аватаров на карантине нет.",
+          "noneFlagged": "Нет аватаров с подозрительными лайками.",
+          "noMatch": "Ни один аватар не подходит под фильтры. Сбросьте их, чтобы увидеть всё.",
+          "noneYet": "Аватаров пока нет. Опубликуйте первый.",
+          "deleteTitle": "Удалить опубликованный аватар?",
+          "deleteDescription": "Аватар будет удалён с сервера, и никто больше не сможет его скачать. Это нельзя отменить."
+        },
+        "prompt": {
+          "search": "Поиск промптов…",
+          "searchPrefixes": "Поиск промптов… или введите author:, tag:, model:, status:",
+          "noneQuarantined": "Промптов на карантине нет.",
+          "noneFlagged": "Нет промптов с подозрительными лайками.",
+          "noMatch": "Ни один промпт не подходит под фильтры. Сбросьте их, чтобы увидеть всё.",
+          "noneYet": "Промптов пока нет. Опубликуйте первый.",
+          "deleteTitle": "Удалить опубликованный промпт?",
+          "deleteDescription": "Промпт будет удалён с сервера, и никто больше не сможет его скачать. Это нельзя отменить."
+        },
+        "mascot": {
+          "search": "Поиск маскотов…",
+          "searchPrefixes": "Поиск маскотов… или введите author:, tag:, status:",
+          "noneQuarantined": "Маскотов на карантине нет.",
+          "noneFlagged": "Нет маскотов с подозрительными лайками.",
+          "noMatch": "Ни один маскот не подходит под фильтры. Сбросьте их, чтобы увидеть всё.",
+          "noneYet": "Маскотов пока нет. Опубликуйте первого.",
+          "deleteTitle": "Удалить опубликованного маскота?",
+          "deleteDescription": "Маскот будет удалён с сервера, и никто больше не сможет его скачать. Это нельзя отменить."
+        },
+        "contest": {
+          "search": "Поиск работ…",
+          "searchPrefixes": "Поиск работ… или введите author:, tag:, status:",
+          "noneQuarantined": "Работ на карантине нет.",
+          "noneFlagged": "Нет работ с подозрительными лайками.",
+          "noMatch": "Ни одна работа не подходит под фильтры. Сбросьте их, чтобы увидеть всё.",
+          "noneYet": "Работ пока нет. Опубликуйте первую.",
+          "deleteTitle": "Удалить опубликованный мир?",
+          "deleteDescription": "Мир будет удалён с сервера, и никто больше не сможет его скачать. Это нельзя отменить."
+        }
+      },
+      "kind": {
+        "world": {
+          "deleted": "Мир удалён",
+          "deleteFailed": "Не удалось удалить мир"
+        },
+        "entity": {
+          "deleted": "Сущность удалена",
+          "deleteFailed": "Не удалось удалить сущность"
+        },
+        "dictionary": {
+          "deleted": "Словарь удалён",
+          "deleteFailed": "Не удалось удалить словарь"
+        },
+        "model": {
+          "deleted": "Аватар удалён",
+          "deleteFailed": "Не удалось удалить аватар"
+        },
+        "prompt": {
+          "deleted": "Промпт удалён",
+          "deleteFailed": "Не удалось удалить промпт"
+        },
+        "mascot": {
+          "deleted": "Маскот удалён",
+          "deleteFailed": "Не удалось удалить маскота"
+        }
+      }
+    },
+    "filterBar": {
+      "addFilter": "Добавить фильтр",
+      "status": "Статус",
+      "authors": "Авторы",
+      "addAuthor": "Добавить автора",
+      "filterByAuthor": "Фильтр по автору",
+      "tags": "Теги",
+      "matchTip": "Переключить: любой из тегов или все теги",
+      "matchAny": "Любой",
+      "matchAll": "Все",
+      "addTag": "Добавить тег",
+      "filterByTag": "Фильтр по тегу",
+      "models": "Модели",
+      "addModel": "Добавить модель",
+      "filterByModel": "Фильтр по модели",
+      "statusChipTip": "Фильтр по статусу: {{facet}}",
+      "byAuthor": "автор: {{author}}",
+      "authorChipTip": "Фильтр по автору: {{author}}",
+      "anyOf": "любой из",
+      "allOf": "все из",
+      "tagChipTip": "Фильтр по тегу: {{tag}}",
+      "modelChip": "модель: {{model}}",
+      "modelChipTip": "Фильтр по модели: {{model}}",
+      "clear": "Сбросить"
+    },
+    "contest": {
+      "rulesTitle": "Правила конкурса",
+      "contest": "Конкурс",
+      "resultsAnnounced": "Итоги объявлены",
+      "winner": "Победитель: {{world}}, автор: {{author}}",
+      "winnerMorePlaced": "Победитель: {{world}}, автор: {{author}} · ещё призёров: {{more, number}}",
+      "tiedMorePlaced": "{{tied}} · ещё призёров: {{more, number}}",
+      "closedJudging": "Закрыт {{date}} · идёт оценка",
+      "openForEntries": "Приём работ открыт",
+      "daysLeftToEnter_one": "До конца приёма работ {{count, number}} день",
+      "daysLeftToEnter_few": "До конца приёма работ {{count, number}} дня",
+      "daysLeftToEnter_many": "До конца приёма работ {{count, number}} дней",
+      "daysLeftToEnter_other": "До конца приёма работ {{count, number}} дня",
+      "dates": "{{start}} – {{end}}",
+      "entries_one": "{{count, number}} работа",
+      "entries_few": "{{count, number}} работы",
+      "entries_many": "{{count, number}} работ",
+      "entries_other": "{{count, number}} работы",
+      "rules": "Правила",
+      "byAuthor": "автор: {{author}}"
+    },
+    "marks": {
+      "hiddenGem": "Скрытая жемчужина",
+      "hiddenGemTip": "Много лайков при небольшом числе скачиваний",
+      "pinned": "Закреплено",
+      "deletedOn": "Удалено {{date}}",
+      "deletedOnDaysLeft_one": "Удалено {{date}} · остался {{count, number}} день",
+      "deletedOnDaysLeft_few": "Удалено {{date}} · осталось {{count, number}} дня",
+      "deletedOnDaysLeft_many": "Удалено {{date}} · осталось {{count, number}} дней",
+      "deletedOnDaysLeft_other": "Удалено {{date}} · осталось {{count, number}} дня"
+    },
+    "changelog": {
+      "editTitle": "Изменить запись в списке изменений",
+      "addTitle": "Добавить запись в список изменений",
+      "dialogDescription": "Расскажите игрокам, что изменилось. Записи идут от новых к старым, под указанной вами датой.",
+      "titleLabel": "Название",
+      "titlePlaceholder": "Обновление 1",
+      "dateLabel": "Дата",
+      "dateHint": "Укажите более раннюю дату, чтобы записать прошлое обновление",
+      "whatChanged": "Что изменилось",
+      "bodyPlaceholder": "Добавлен затопленный квартал, паром теперь прибывает",
+      "saveFailed": "Не удалось сохранить запись",
+      "saving": "Сохранение…",
+      "saveEntry": "Сохранить запись",
+      "addEntry": "Добавить запись",
+      "deleteFailed": "Не удалось удалить запись",
+      "full_one": "В списке изменений помещается {{count, number}} запись. Удалите одну, чтобы добавить новую.",
+      "full_few": "В списке изменений помещается {{count, number}} записи. Удалите одну, чтобы добавить новую.",
+      "full_many": "В списке изменений помещается {{count, number}} записей. Удалите одну, чтобы добавить новую.",
+      "full_other": "В списке изменений помещается {{count, number}} записи. Удалите одну, чтобы добавить новую.",
+      "emptyEditable": "Записей пока нет. Добавьте по одной на каждое обновление, включая прошлые.",
+      "empty": "Списка изменений пока нет.",
+      "pending": "На проверке",
+      "editNamed": "Изменить «{{title}}»",
+      "deleteNamed": "Удалить «{{title}}»",
+      "deleteTitle": "Удалить эту запись?",
+      "deleteDescription": "Запись будет удалена из списка изменений публикации. Это нельзя отменить."
+    },
+    "pendingUpdate": {
+      "discarded": "Обновление отменено",
+      "noLongerWaiting": "Это обновление больше не ждёт проверки",
+      "discardFailed": "Не удалось отменить обновление",
+      "heading": "Обновление на проверке",
+      "discardUpdate": "Отменить обновление",
+      "compare": "Сравнить",
+      "compareNamed": "Сравнение: {{name}}",
+      "compareDescriptionAuthor": "Что игроки видят сейчас и что меняет ваше обновление",
+      "compareDescription": "Что игроки видят сейчас и что меняет обновление",
+      "discardTitle": "Отменить ваше обновление?",
+      "discardDescription": "У игроков останется текущая версия. Это нельзя отменить.",
+      "ops": {
+        "create": "Добавление",
+        "edit": "Изменение",
+        "delete": "Удаление"
+      },
+      "visibility": {
+        "public": "Публичная",
+        "unlisted": "По ссылке"
+      },
+      "none": "Нет",
+      "removedMark": " (убрано)",
+      "addedMark": " (добавлено)",
+      "licenseSet": "Указана",
+      "loading": "Загрузка…",
+      "hiddenListing": "Скрытая публикация",
+      "removedListing": "Удалённая публикация",
+      "liveThumbnail": "Текущая миниатюра",
+      "pendingThumbnail": "Новая миниатюра",
+      "currentFile": "Текущий файл",
+      "newFile": "Новый файл",
+      "yes": "Да",
+      "no": "Нет",
+      "changedFields": "Изменённые поля",
+      "columns": {
+        "field": "Поле",
+        "live": "Сейчас",
+        "pending": "На проверке"
+      },
+      "changelog": "Список изменений",
+      "changelogChanges": "Правки списка изменений",
+      "anEntry": "Запись"
+    },
+    "compatibleWorlds": {
+      "title": "Совместимые миры",
+      "installsOnly": {
+        "world": "«Скачать» устанавливает только этот мир. Каждый мир ниже скачивается отдельно.",
+        "entity": "«Скачать» устанавливает только эту сущность. Каждый мир ниже скачивается отдельно.",
+        "dictionary": "«Скачать» устанавливает только этот словарь. Каждый мир ниже скачивается отдельно.",
+        "model": "«Скачать» устанавливает только этот аватар. Каждый мир ниже скачивается отдельно.",
+        "prompt": "«Скачать» устанавливает только этот промпт. Каждый мир ниже скачивается отдельно.",
+        "mascot": "«Скачать» устанавливает только этого маскота. Каждый мир ниже скачивается отдельно."
+      },
+      "openNamed": "Открыть {{name}}",
+      "approved_one": "Одобренные ({{count, number}})",
+      "approved_few": "Одобренные ({{count, number}})",
+      "approved_many": "Одобренные ({{count, number}})",
+      "approved_other": "Одобренные ({{count, number}})",
+      "unreviewed_one": "Непроверенные ({{count, number}})",
+      "unreviewed_few": "Непроверенные ({{count, number}})",
+      "unreviewed_many": "Непроверенные ({{count, number}})",
+      "unreviewed_other": "Непроверенные ({{count, number}})"
+    },
+    "linkedContent": {
+      "title": "Связанный контент",
+      "intro": "Обязательный контент скачивается вместе с миром. Дополнения скачиваются, только если вы их выберете.",
+      "notes": {
+        "required": "Скачивается и подключается вместе с миром. Этого требует автор мира.",
+        "approved": "Автор мира рекомендует эти дополнения. Выберите нужные.",
+        "community": "Эти дополнения к миру предлагают другие авторы. Автор мира их не проверял."
+      },
+      "tabs": {
+        "required_one": "Обязательные ({{count, number}})",
+        "required_few": "Обязательные ({{count, number}})",
+        "required_many": "Обязательные ({{count, number}})",
+        "required_other": "Обязательные ({{count, number}})",
+        "approved_one": "Одобренные дополнения ({{count, number}})",
+        "approved_few": "Одобренные дополнения ({{count, number}})",
+        "approved_many": "Одобренные дополнения ({{count, number}})",
+        "approved_other": "Одобренные дополнения ({{count, number}})",
+        "community_one": "Дополнения сообщества ({{count, number}})",
+        "community_few": "Дополнения сообщества ({{count, number}})",
+        "community_many": "Дополнения сообщества ({{count, number}})",
+        "community_other": "Дополнения сообщества ({{count, number}})"
+      },
+      "anotherAuthor": "Другой автор",
+      "untitled": "Без названия",
+      "included": "Включено",
+      "sourceGone": "Этого источника больше нет на сервере.",
+      "kindDetail": "{{kind}} · {{detail}}",
+      "kindAuthor": "{{kind}} · {{author}}",
+      "kindAuthorNeed": "{{kind}} · {{author}} · {{need}}",
+      "noAddons": "Дополнений пока нет.",
+      "requiresNothing": "Этому миру ничего не требуется."
+    },
+    "card": {
+      "kinds": {
+        "world": {
+          "hide": "Скрыть этот мир",
+          "download": "Скачать этот мир",
+          "redownload": "Скачать этот мир заново",
+          "downloadShort": "Скачать мир",
+          "withdraw": "Снять мир с конкурса",
+          "delete": "Удалить мир"
+        },
+        "entity": {
+          "hide": "Скрыть эту сущность",
+          "download": "Скачать эту сущность",
+          "redownload": "Скачать эту сущность заново",
+          "downloadShort": "Скачать сущность",
+          "withdraw": "Снять сущность с конкурса",
+          "delete": "Удалить сущность"
+        },
+        "dictionary": {
+          "hide": "Скрыть этот словарь",
+          "download": "Скачать этот словарь",
+          "redownload": "Скачать этот словарь заново",
+          "downloadShort": "Скачать словарь",
+          "withdraw": "Снять словарь с конкурса",
+          "delete": "Удалить словарь"
+        },
+        "model": {
+          "hide": "Скрыть этот аватар",
+          "download": "Скачать этот аватар",
+          "redownload": "Скачать этот аватар заново",
+          "downloadShort": "Скачать аватар",
+          "withdraw": "Снять аватар с конкурса",
+          "delete": "Удалить аватар"
+        },
+        "prompt": {
+          "hide": "Скрыть этот промпт",
+          "download": "Скачать этот промпт",
+          "redownload": "Скачать этот промпт заново",
+          "downloadShort": "Скачать промпт",
+          "withdraw": "Снять промпт с конкурса",
+          "delete": "Удалить промпт"
+        },
+        "mascot": {
+          "hide": "Скрыть этого маскота",
+          "download": "Скачать этого маскота",
+          "redownload": "Скачать этого маскота заново",
+          "downloadShort": "Скачать маскота",
+          "withdraw": "Снять маскота с конкурса",
+          "delete": "Удалить маскота"
+        }
+      },
+      "downloadNewer": "Скачать новую версию",
+      "updateAvailable": "Доступно обновление",
+      "hideAuthor": "Скрыть всё от {{author}}",
+      "byAuthor": "Автор: {{author}}",
+      "byUnknown": "Автор неизвестен",
+      "downloads_one": "{{count, number}} скачивание",
+      "downloads_few": "{{count, number}} скачивания",
+      "downloads_many": "{{count, number}} скачиваний",
+      "downloads_other": "{{count, number}} скачивания",
+      "comments_one": "{{count, number}} комментарий",
+      "comments_few": "{{count, number}} комментария",
+      "comments_many": "{{count, number}} комментариев",
+      "comments_other": "{{count, number}} комментария",
+      "manageAddonsTip": "Просмотреть дополнения, которые другие авторы предлагают к этому миру",
+      "manageAddonsNamed": "Дополнения к «{{name}}»",
+      "manageAddonsUnnamed": "Дополнения к миру",
+      "withdrawTip": "Снять с конкурса. Публикация останется опубликованной.",
+      "withdrawNamed": "Снять «{{name}}» с конкурса"
+    },
+    "details": {
+      "kinds": {
+        "world": {
+          "title": "О мире",
+          "download": "Скачать мир",
+          "redownload": "Скачать мир заново",
+          "unlisted": "Этот мир доступен только по ссылке. Другие игроки получают его только внутри мира, которому он нужен.",
+          "report": "Пожаловаться на мир"
+        },
+        "entity": {
+          "title": "О сущности",
+          "download": "Скачать сущность",
+          "redownload": "Скачать сущность заново",
+          "unlisted": "Эта сущность доступна только по ссылке. Другие игроки получают её только внутри мира, которому она нужна.",
+          "report": "Пожаловаться на сущность"
+        },
+        "dictionary": {
+          "title": "О словаре",
+          "download": "Скачать словарь",
+          "redownload": "Скачать словарь заново",
+          "unlisted": "Этот словарь доступен только по ссылке. Другие игроки получают его только внутри мира, которому он нужен.",
+          "report": "Пожаловаться на словарь"
+        },
+        "model": {
+          "title": "Об аватаре",
+          "download": "Скачать аватар",
+          "redownload": "Скачать аватар заново",
+          "unlisted": "Этот аватар доступен только по ссылке. Другие игроки получают его только внутри мира, которому он нужен.",
+          "report": "Пожаловаться на аватар"
+        },
+        "prompt": {
+          "title": "О промпте",
+          "download": "Скачать промпт",
+          "redownload": "Скачать промпт заново",
+          "unlisted": "Этот промпт доступен только по ссылке. Другие игроки получают его только внутри мира, которому он нужен.",
+          "report": "Пожаловаться на промпт"
+        },
+        "mascot": {
+          "title": "О маскоте",
+          "download": "Скачать маскота",
+          "redownload": "Скачать маскота заново",
+          "unlisted": "Этот маскот доступен только по ссылке. Другие игроки получают его только внутри мира, которому он нужен.",
+          "report": "Пожаловаться на маскота"
+        }
+      },
+      "loadCommentsFailed": "Не удалось загрузить комментарии",
+      "postCommentFailed": "Не удалось отправить комментарий",
+      "saveCommentFailed": "Не удалось сохранить комментарий",
+      "deleteCommentFailed": "Не удалось удалить комментарий",
+      "clickToEnlarge": "Нажмите, чтобы увеличить",
+      "updateAvailable": "Доступно обновление",
+      "withExtras_one": "{{label}} + {{count, number}} элемент",
+      "withExtras_few": "{{label}} + {{count, number}} элемента",
+      "withExtras_many": "{{label}} + {{count, number}} элементов",
+      "withExtras_other": "{{label}} + {{count, number}} элемента",
+      "presetInUse": "Пресет используется",
+      "useThisPreset": "Использовать пресет",
+      "author": "Автор",
+      "downloads": "Скачивания",
+      "likes": "Лайки",
+      "created": "Создано",
+      "updated": "Обновлено",
+      "unknown": "Неизвестно",
+      "expandColumns": "Развернуть в две колонки",
+      "collapseColumns": "Свернуть в одну колонку",
+      "unlisted": "По ссылке",
+      "models": "Модели",
+      "madeFor": "Сделано для Formamorph {{version}}",
+      "avatarFile": "Файл аватара",
+      "changelogTab": "Список изменений",
+      "commentsTab": "Комментарии",
+      "commentsCount_one": "Комментарии ({{count, number}})",
+      "commentsCount_few": "Комментарии ({{count, number}})",
+      "commentsCount_many": "Комментарии ({{count, number}})",
+      "commentsCount_other": "Комментарии ({{count, number}})",
+      "comment": "Комментарий",
+      "writeComment": "Напишите комментарий",
+      "posting": "Отправка…",
+      "postComment": "Отправить комментарий",
+      "logInToComment": "Войдите, чтобы оставить комментарий.",
+      "commentsReadOnly": "На сайте комментарии доступны только для чтения.",
+      "edited": "· изменено",
+      "reportComment": "Пожаловаться на комментарий",
+      "editComment": "Изменить комментарий",
+      "deleteComment": "Удалить комментарий",
+      "commentText": "Текст комментария",
+      "saving": "Сохранение…",
+      "save": "Сохранить",
+      "noComments": "Комментариев пока нет.",
+      "loading": "Загрузка…",
+      "loadMore": "Загрузить ещё",
+      "deleteCommentTitle": "Удалить этот комментарий?",
+      "deleteCommentDescription": "Комментарий будет удалён из обсуждения. Это нельзя отменить."
+    },
+    "likeButton": {
+      "hiddenTip": "Лайки станут видны, когда модераторы объявят победителей",
+      "privateTip": "Пока модераторы не объявят победителей, это число видят только автор и модераторы",
+      "likesHidden": "лайки скрыты",
+      "likes_one": "{{count, number}} лайк",
+      "likes_few": "{{count, number}} лайка",
+      "likes_many": "{{count, number}} лайков",
+      "likes_other": "{{count, number}} лайка",
+      "withWhy": "{{tip}}. {{why}}.",
+      "removeLike": "Убрать лайк",
+      "likeListing": "Поставить лайк публикации",
+      "unlikeLabel": "Убрать лайк — {{label}}",
+      "likeLabel": "Поставить лайк — {{label}}",
+      "seeWhoLiked": "Кто поставил лайк",
+      "showWhoLikedLabel": "Показать, кто поставил лайк — {{label}}",
+      "updateFailed": "Не удалось обновить лайк"
+    },
+    "profileStats": {
+      "followers_one": "{{count, number}} подписчик",
+      "followers_few": "{{count, number}} подписчика",
+      "followers_many": "{{count, number}} подписчиков",
+      "followers_other": "{{count, number}} подписчика",
+      "followersWord_one": "подписчик",
+      "followersWord_few": "подписчика",
+      "followersWord_many": "подписчиков",
+      "followersWord_other": "подписчика",
+      "likes_one": "{{count, number}} лайк",
+      "likes_few": "{{count, number}} лайка",
+      "likes_many": "{{count, number}} лайков",
+      "likes_other": "{{count, number}} лайка",
+      "likesWord_one": "лайк",
+      "likesWord_few": "лайка",
+      "likesWord_many": "лайков",
+      "likesWord_other": "лайка",
+      "downloads_one": "{{count, number}} скачивание",
+      "downloads_few": "{{count, number}} скачивания",
+      "downloads_many": "{{count, number}} скачиваний",
+      "downloads_other": "{{count, number}} скачивания",
+      "downloadsWord_one": "скачивание",
+      "downloadsWord_few": "скачивания",
+      "downloadsWord_many": "скачиваний",
+      "downloadsWord_other": "скачивания"
+    },
+    "ageGate": {
+      "title": "Впереди контент для взрослых",
+      "description": "В «Творениях сообщества» лежат миры, сущности, словари, аватары, маскоты и промпты, которые публикуют другие игроки. Часть из них — контент для взрослых.",
+      "attestation": "Нажимая «Принять», вы подтверждаете, что вам не меньше 18 лет и вы достигли возраста, с которого в вашей стране разрешён контент для взрослых.",
+      "decline": "Отказаться",
+      "accept": "Принять"
+    },
+    "supporterUntil": {
+      "stage": "{{name}}: {{when}}"
+    },
+    "supporterListing": {
+      "labels": {
+        "signIn": "Войти",
+        "checking": "Проверка…",
+        "install": "Установить",
+        "installed": "Установлено",
+        "download": "Скачать",
+        "update": "Есть обновление",
+        "redownload": "Скачать снова",
+        "unsupported": "Пока не поддерживается",
+        "upgrade": "Повысить уровень"
+      },
+      "tips": {
+        "signIn": "Войдите, чтобы установить контент для спонсоров",
+        "checking": "Проверяем ваш статус спонсора",
+        "install": "Установить эту публикацию для спонсоров",
+        "installed": "Вы это уже установили",
+        "download": "Скачать этот мир для спонсоров",
+        "update": "Скачать новую версию",
+        "redownload": "Скачать этот мир заново",
+        "unsupported": "Публикации такого типа пока нельзя установить",
+        "patreon": "Станьте спонсором на Patreon, чтобы это установить",
+        "upgrade": "Вашему уровню это пока недоступно. Повысьте уровень на Patreon, чтобы получить это сейчас."
+      },
+      "downloading": "Скачивание…",
+      "installing": "Установка…",
+      "installedNamed": "{{name}}: установлено",
+      "installedUnnamed": "Публикация установлена",
+      "installFailed": "Не удалось установить"
+    },
+    "addons": {
+      "rowMeta": "{{kind}} · {{author}}",
+      "rowMetaWaited": "{{kind}} · {{author}} · {{waited}}",
+      "updatedSinceReview": "Обновлено после проверки",
+      "pendingChange": "Несохранённое изменение",
+      "reviewNamed": "Проверить {{name}}",
+      "markReviewed": "Отметить как проверенное",
+      "savedDecisions_one": "Сохранено {{count, number}} решение.",
+      "savedDecisions_few": "Сохранено {{count, number}} решения.",
+      "savedDecisions_many": "Сохранено {{count, number}} решений.",
+      "savedDecisions_other": "Сохранено {{count, number}} решения.",
+      "couldNotSave": "Не удалось сохранить: {{names}}. Попробуйте ещё раз.",
+      "title": "Управление дополнениями",
+      "description": "Другие авторы предлагают эти дополнения для {{name}}. Одобрите дополнение, чтобы рекомендовать его игрокам. Отклоните, чтобы скрыть его от них.",
+      "descriptionUnnamed": "Другие авторы предлагают эти дополнения для этого мира. Одобрите дополнение, чтобы рекомендовать его игрокам. Отклоните, чтобы скрыть его от них.",
+      "show": "Показать",
+      "sort": "Сортировка",
+      "tryAgain": "Повторить",
+      "noneOffered": "Для этого мира нет дополнений.",
+      "noneMatch": "Ни одно дополнение не подходит под этот фильтр. Выберите в поле <strong>Показать</strong> значение <strong>Всё</strong>, чтобы увидеть все.",
+      "discardChanges": "Отменить изменения",
+      "saving": "Сохранение…",
+      "saveChanges": "Сохранить изменения",
+      "saveChangesCount": "Сохранить изменения ({{changes, number}})",
+      "closeTitle": "Закрыть без сохранения?",
+      "loseDecisions_one": "Вы потеряете {{count, number}} несохранённое решение.",
+      "loseDecisions_few": "Вы потеряете {{count, number}} несохранённых решения.",
+      "loseDecisions_many": "Вы потеряете {{count, number}} несохранённых решений.",
+      "loseDecisions_other": "Вы потеряете {{count, number}} несохранённого решения.",
+      "discard": "Отбросить"
+    },
+    "report": {
+      "titleContent": "Пожаловаться на контент",
+      "titleListing": "Пожаловаться на публикацию",
+      "titleComment": "Пожаловаться на комментарий",
+      "titleProfile": "Пожаловаться на профиль",
+      "reportingComment": "Жалоба на комментарий <author/> к <name/>",
+      "reportingCommentAnonymous": "Жалоба на комментарий к <name/>",
+      "reportingListing": "Жалоба на публикацию <name/>",
+      "reportingProfile": "Жалоба на профиль <name/>",
+      "privacy": "Вашу жалобу видят только модераторы, а автор никогда не узнает, кто её отправил. Вы получите сообщение, когда модераторы её рассмотрят.",
+      "sent": "Жалоба отправлена. Вы получите сообщение, когда модераторы её рассмотрят.",
+      "sendFailed": "Не удалось отправить жалобу",
+      "whatIsWrong": "Что не так",
+      "anythingElse": "Что-то ещё",
+      "detailsLength": "{{length, number}} / {{max, number}}",
+      "optional": "Необязательно",
+      "detailsPlaceholder": "Всё, чего не сказано в причине выше",
+      "sending": "Отправка…",
+      "send": "Отправить жалобу",
+      "listingKinds": {
+        "world": {
+          "title": "Пожаловаться на мир",
+          "reporting": "Жалоба на мир <name/>"
+        },
+        "entity": {
+          "title": "Пожаловаться на сущность",
+          "reporting": "Жалоба на сущность <name/>"
+        },
+        "dictionary": {
+          "title": "Пожаловаться на словарь",
+          "reporting": "Жалоба на словарь <name/>"
+        },
+        "model": {
+          "title": "Пожаловаться на аватар",
+          "reporting": "Жалоба на аватар <name/>"
+        },
+        "mascot": {
+          "title": "Пожаловаться на маскота",
+          "reporting": "Жалоба на маскота <name/>"
+        },
+        "prompt": {
+          "title": "Пожаловаться на промпт",
+          "reporting": "Жалоба на промпт <name/>"
+        }
+      }
+    },
+    "creations": {
+      "nothingPublished": "{{name}} пока ничего не опубликовал(а).",
+      "nothingPublishedUnnamed": "Этот аккаунт пока ничего не опубликовал.",
+      "kindCount": "{{kind}} ({{total, number}})",
+      "openListing": "Открыть {{name}} в «Творениях сообщества»",
+      "downloads": "скачиваний",
+      "comments": "комментариев",
+      "hidden": "Скрыто"
+    }
+  },
+  "feedback": {
+    "thread": {
+      "edited": "· изменено",
+      "loadFailed": "Не удалось загрузить тему",
+      "postFailed": "Не удалось опубликовать комментарий",
+      "saveFailed": "Не удалось сохранить комментарий",
+      "deleteCommentFailed": "Не удалось удалить комментарий",
+      "answerFailed": "Не удалось обновить ответ",
+      "voteFailed": "Не удалось учесть ваш голос",
+      "didNotLoad": "Тема не загрузилась.",
+      "lockedReason": "Тема закрыта. Читать её по-прежнему можно.",
+      "bugReplyClosed": "Отвечать в теме об ошибке могут только её автор и модераторы.",
+      "locked": "Закрыта",
+      "editThread": "Изменить тему",
+      "vote": "Голосовать · {{votes, number}}",
+      "voted": "Ваш голос учтён · {{votes, number}}",
+      "acceptedAnswer": "Принятый ответ",
+      "noReplies": "Ответов пока нет.",
+      "accepted": "Принят",
+      "clearAnswer": "Снять ответ",
+      "acceptAnswer": "Принять ответ",
+      "editComment": "Изменить комментарий",
+      "deleteComment": "Удалить комментарий",
+      "commentText": "Текст комментария",
+      "saving": "Сохранение…",
+      "save": "Сохранить",
+      "characterCount": "{{length, number}} / {{max, number}}",
+      "signInToReply": "Войти, чтобы ответить",
+      "reply": "Ответить",
+      "writeReply": "Напишите ответ",
+      "sending": "Отправка…",
+      "sendReply": "Отправить ответ",
+      "deleteCommentTitle": "Удалить этот комментарий?",
+      "deleteCommentBody": "Комментарий будет удалён. Остальная тема останется."
+    },
+    "dialog": {
+      "bug": {
+        "description": "Отправляется от вашего аккаунта, чтобы модераторы могли задать вам уточняющие вопросы.",
+        "descriptionFollow": "Отправляется от вашего аккаунта, чтобы модераторы могли задать вам уточняющие вопросы. Ответы появятся на вкладке «Ошибки» в разделе «Отзывы».",
+        "titlePlaceholder": "Что пошло не так, в одной строке",
+        "bodyLabel": "Что произошло",
+        "bodyPlaceholder": "Что вы сделали, чего ожидали и что произошло вместо этого",
+        "submit": "Отправить отчёт",
+        "sent": "Отчёт отправлен",
+        "sentFollow": "Отчёт отправлен. Следите за ним на вкладке «Ошибки» в разделе «Отзывы»."
+      },
+      "suggestion": {
+        "description": "Предложения может читать и оценивать любой. Проверьте, нет ли там уже вашего.",
+        "descriptionFollow": "Предложения может читать и оценивать любой. Проверьте, нет ли там уже вашего. Ответы появятся на вкладке «Предложения» в разделе «Отзывы».",
+        "titlePlaceholder": "Чего вы хотите, в одной строке",
+        "bodyLabel": "Что вы предлагаете",
+        "bodyPlaceholder": "Что это будет делать и что позволит вам, чего сейчас нельзя",
+        "submit": "Отправить предложение",
+        "sent": "Предложение отправлено",
+        "sentFollow": "Предложение отправлено. Следите за ним на вкладке «Предложения» в разделе «Отзывы»."
+      },
+      "question": {
+        "description": "Вопросы может читать, оценивать и отвечать на них любой. Похожие вопросы появляются, пока вы вводите заголовок.",
+        "descriptionFollow": "Вопросы может читать, оценивать и отвечать на них любой. Похожие вопросы появляются, пока вы вводите заголовок. Ответы появятся на вкладке «Вопросы» в разделе «Отзывы».",
+        "titlePlaceholder": "Что вы хотите узнать, в одной строке",
+        "bodyLabel": "Что вы уже пробовали",
+        "bodyPlaceholder": "Где вы застряли и что уже пробовали",
+        "submit": "Задать вопрос",
+        "sent": "Вопрос опубликован",
+        "sentFollow": "Вопрос опубликован. Следите за ним на вкладке «Вопросы» в разделе «Отзывы»."
+      },
+      "sentWithReport": "Отправляется вместе с отчётом",
+      "nothingElseIncluded": "Ничего о ваших мирах и сохранениях не отправляется.",
+      "titleRequired": "Нужен заголовок",
+      "descriptionRequired": "Нужно описание",
+      "sendFailed": "Не удалось отправить",
+      "title": "Отправить отзыв",
+      "restoredDraft": "Это ваш неотправленный черновик. Нажмите <strong>Удалить черновик</strong>, чтобы начать заново.",
+      "titleLabel": "Заголовок",
+      "category": "Категория",
+      "characterCount": "{{length, number}} / {{max, number}}",
+      "bugInApp": "Чтобы сообщить об ошибке, <anchor>откройте приложение</anchor>. В отчёт об ошибке входят сведения о вашем устройстве.",
+      "discardDraft": "Удалить черновик",
+      "sending": "Отправка…",
+      "replaceDraftTitle": "Заменить неотправленный черновик?",
+      "replaceDraft": "Ваш неотправленный черновик будет удалён.",
+      "keepDraft": "Оставить черновик",
+      "replace": "Заменить"
+    },
+    "edit": {
+      "saved": "Сохранено",
+      "saveFailed": "Не удалось сохранить изменения",
+      "title": "Изменить тему",
+      "ownTextDescription": "Измените свой текст. Читатели увидят, что он был изменён.",
+      "titleLabel": "Заголовок",
+      "description": "Описание",
+      "characterCount": "{{length, number}} / {{max, number}}",
+      "saving": "Сохранение…",
+      "save": "Сохранить"
+    },
+    "list": {
+      "loadFailed": "Не удалось загрузить список",
+      "voteFailed": "Не удалось учесть ваш голос",
+      "didNotLoad": "Темы не загрузились.",
+      "tryAgain": "Повторить",
+      "empty": "Здесь пока пусто.",
+      "removeVote": "Отозвать голос за {{title}}",
+      "voteFor": "Проголосовать за {{title}}",
+      "newReplies": "Новые ответы",
+      "locked": "Закрыта",
+      "unknownReporter": "Неизвестно",
+      "replies_one": "{{count, number}} ответ",
+      "replies_few": "{{count, number}} ответа",
+      "replies_many": "{{count, number}} ответов",
+      "replies_other": "{{count, number}} ответа",
+      "pageOf": "Страница {{page, number}} из {{pages, number}}"
+    },
+    "filters": {
+      "sortBy": "Сортировать по",
+      "filterByCategory": "Фильтр по категории",
+      "allCategories": "Все категории",
+      "moreFilters": "Другие фильтры",
+      "moreFiltersChanged": "Другие фильтры, изменено: {{changed, number}}",
+      "filters": "Фильтры",
+      "resetFilters": "Сбросить фильтры",
+      "whichThreads": "Какие темы",
+      "status": "Статус",
+      "category": "Категория",
+      "sort": "Сортировка"
+    },
+    "markdown": {
+      "unavailableThread": "{{ref}} · Тема недоступна",
+      "unavailableListing": "Публикация недоступна",
+      "unknownUser": "Неизвестный пользователь"
+    },
+    "status": {
+      "filterByStatus": "Фильтр по статусу",
+      "allStatuses": "Все статусы"
+    }
+  },
+  "events": {
+    "banner": {
+      "results": "Итоги объявлены",
+      "resultsWinner": "Итоги объявлены: {{world}}, автор {{author}}",
+      "resultsTied": "Итоги объявлены: {{tie}}",
+      "dismiss": "Скрыть",
+      "viewEntries": "Смотреть работы",
+      "events": "События",
+      "eventsCount": "События, {{events, number}}"
+    }
+  },
+  "similarQuestions": {
+    "heading": "Похожие вопросы",
+    "votes_one": "{{count, number}} голос",
+    "votes_few": "{{count, number}} голоса",
+    "votes_many": "{{count, number}} голосов",
+    "votes_other": "{{count, number}} голоса"
+  },
+  "avatarCrop": {
+    "prepareFailed": "Не удалось подготовить изображение",
+    "title": "Расположите изображение профиля",
+    "description": "Перетаскивайте изображение, чтобы сдвинуть его, а для масштаба крутите колёсико или двигайте ползунок. Другие игроки видят то, что внутри круга.",
+    "preview": "Предпросмотр изображения профиля",
+    "loading": "Загрузка…",
+    "zoom": "Масштаб",
+    "saving": "Сохранение…",
+    "save": "Сохранить",
+    "browserCannotPrepare": "Этот браузер не смог подготовить изображение",
+    "notAnImage": "Этот файл не удалось прочитать как изображение"
+  },
+  "profileAvatar": {
+    "tooLarge": "Изображение больше {{megabytes, number}} МБ",
+    "updated": "Изображение профиля обновлено",
+    "saveFailed": "Не удалось сохранить изображение профиля",
+    "removed": "Изображение профиля удалено",
+    "removeFailed": "Не удалось удалить изображение профиля",
+    "change": "Изменить изображение профиля",
+    "add": "Добавить изображение профиля",
+    "file": "Файл изображения профиля",
+    "remove": "Удалить изображение профиля"
+  },
+  "myFeedback": {
+    "bug": {
+      "emptyMine": "Вы пока ни о чём не сообщали.",
+      "emptyAll": "Сообщений об ошибках пока нет.",
+      "emptySearch": "Ни один отчёт не подходит под этот поиск.",
+      "button": "Сообщить об ошибке"
+    },
+    "suggestion": {
+      "emptyMine": "Вы пока ничего не предлагали.",
+      "emptyAll": "Предложений пока нет.",
+      "emptySearch": "Ни одно предложение не подходит под этот поиск.",
+      "button": "Предложить идею"
+    },
+    "question": {
+      "emptyMine": "Вы пока ничего не спрашивали.",
+      "emptyAll": "Вопросов пока нет.",
+      "emptySearch": "Ни один вопрос не подходит под этот поиск.",
+      "button": "Задать вопрос"
+    }
+  },
+  "deleteAccount": {
+    "requestFailed": "Не удалось запросить удаление",
+    "title": "Удаление аккаунта",
+    "suspendedDescription": "Заблокированные аккаунты удаляет команда Formamorph.",
+    "description": "Три шага: что произойдёт, затем ваши публикации, затем пароль.",
+    "suspended": "Ваш аккаунт заблокирован, поэтому удалить его здесь нельзя.",
+    "askInFeedback": "Попросите команду удалить его в разделе «Отзывы».",
+    "askInGame": "Попросите команду удалить его через раздел «Отзывы» в игре.",
+    "openFeedback": "Открыть «Отзывы»",
+    "erasedInSevenDays": "Ваш аккаунт будет стёрт через семь дней.",
+    "signInCancels": "Если вы войдёте в течение этих семи дней, удаление отменится.",
+    "untilThen": "До тех пор ваши публикации, комментарии и профиль остаются видны.",
+    "continue": "Продолжить",
+    "alsoDeleteWork": "Удалить и всё, что вы опубликовали?",
+    "deleteWork": "Удалить мои работы",
+    "deleteWorkHint": "Вместе с аккаунтом удаляет ваши публикации, их файлы и ваши комментарии",
+    "keepWork": "Оставить мои работы",
+    "keepWorkHint": "Оставляет ваши публикации и комментарии под именем [удалённый пользователь]",
+    "password": "Пароль",
+    "workDeleted": "Ваши публикации удаляются вместе с аккаунтом.",
+    "workKept": "Ваши публикации останутся под именем [удалённый пользователь].",
+    "passwordPlaceholder": "Введите пароль",
+    "deleteMyAccount": "Удалить мой аккаунт",
+    "erasedOn": "Ваш аккаунт будет стёрт {{date}}.",
+    "signInBeforeCancels": "Если вы войдёте до этой даты, удаление отменится.",
+    "done": "Готово"
+  },
+  "hostedAi": {
+    "unconfirmedReason": "Сейчас мы не можем подтвердить вашу подписку на Patreon. Мы восстановим работу Formamorph AI, как только сможем."
+  },
+  "services": {
+    "ageGate": {
+      "failedCheckYourContentWarningAnswer": "Не удалось проверить ваш ответ на предупреждение о контенте",
+      "failedRecordYourAnswer": "Не удалось сохранить ваш ответ"
+    },
+    "auth": {
+      "loginFailed": "Не удалось войти",
+      "registrationFailed": "Не удалось зарегистрироваться",
+      "failedFetchUserProfile": "Не удалось получить профиль пользователя",
+      "failedChangePassword": "Не удалось сменить пароль",
+      "failedRequestPasswordReset": "Не удалось запросить сброс пароля",
+      "failedResetPassword": "Не удалось сбросить пароль",
+      "failedSaveEmailAddress": "Не удалось сохранить адрес эл. почты",
+      "failedSendVerificationEmail": "Не удалось отправить письмо для подтверждения",
+      "couldNotReachServer": "Не удалось связаться с сервером",
+      "verificationLinkCouldNotBeUsed": "Эта ссылка для подтверждения не сработала",
+      "failedRequestDeletion": "Не удалось запросить удаление",
+      "failedSaveProfileImage": "Не удалось сохранить изображение профиля",
+      "failedRemoveProfileImage": "Не удалось удалить изображение профиля",
+      "passwordTooShort": "Пароль должен быть не короче 6 символов",
+      "enterValidEmail": "Введите правильный адрес эл. почты",
+      "notAuthenticated": "Вы не вошли"
+    },
+    "events": {
+      "failedLoadEvents": "Не удалось загрузить события",
+      "failedLoadEvent": "Не удалось загрузить событие"
+    },
+    "feedback": {
+      "failedFile": "Не удалось отправить",
+      "failedLoadThese": "Не удалось загрузить список",
+      "failedLoadThis": "Не удалось загрузить",
+      "failedSearchAccounts": "Не удалось найти аккаунты",
+      "failedSearchThreads": "Не удалось найти темы",
+      "failedResolveLinks": "Не удалось распознать ссылки",
+      "failedPostComment": "Не удалось опубликовать комментарий",
+      "failedSaveComment": "Не удалось сохранить комментарий",
+      "failedDeleteComment": "Не удалось удалить комментарий",
+      "failedUpdateAnswer": "Не удалось обновить ответ",
+      "failedRecordYourVote": "Не удалось учесть ваш голос",
+      "failedSaveChanges": "Не удалось сохранить изменения",
+      "failedReadFeedbackCount": "Не удалось получить число отзывов"
+    },
+    "messages": {
+      "failedLoadMessages": "Не удалось загрузить сообщения",
+      "failedLoadUnreadCount": "Не удалось загрузить число непрочитанных",
+      "failedMarkMessageRead": "Не удалось отметить сообщение как прочитанное",
+      "failedDismissMessage": "Не удалось скрыть сообщение"
+    },
+    "patreon": {
+      "couldNotStartLinkTryAgain": "Не удалось начать привязку. Попробуйте ещё раз чуть позже.",
+      "couldNotReadYourPatreonStatus": "Не удалось получить ваш статус на Patreon.",
+      "couldNotFinishLinkTryAgain": "Не удалось завершить привязку. Попробуйте ещё раз чуть позже.",
+      "couldNotSaveFlairSetting": "Не удалось сохранить настройку значка.",
+      "couldNotUnlinkPatreon": "Не удалось отвязать Patreon.",
+      "couldNotLoadListOfSupporters": "Не удалось загрузить список спонсоров.",
+      "notAuthenticated": "Вы не вошли"
+    },
+    "policy": {
+      "failedLoadPolicies": "Не удалось загрузить правила",
+      "failedRecordYourAcceptance": "Не удалось сохранить ваше согласие",
+      "failedRecordYourAnswer": "Не удалось сохранить ваш ответ",
+      "failedLoadPrivacyPolicy": "Не удалось загрузить политику конфиденциальности",
+      "failedCheckTags": "Не удалось проверить теги"
+    },
+    "reports": {
+      "youHaveAlreadyReported": "Вы уже пожаловались на это.",
+      "failedSendReport": "Не удалось отправить жалобу"
+    },
+    "users": {
+      "failedLoadProfile": "Не удалось загрузить профиль",
+      "failedLoadTheirCreations": "Не удалось загрузить работы пользователя",
+      "failedFollowThem": "Не удалось подписаться",
+      "failedUnfollowThem": "Не удалось отписаться",
+      "failedLoadWhoYouFollow": "Не удалось загрузить ваши подписки",
+      "failedLoadYourNotifications": "Не удалось загрузить уведомления"
+    },
+    "worlds": {
+      "failedFetchWorlds": "Не удалось получить миры",
+      "authenticationRequired": "Нужно войти",
+      "failedChange": "Не удалось изменить",
+      "failedClaimLikes": "Не удалось перенести лайки",
+      "failedFetchComments": "Не удалось получить комментарии",
+      "failedPostComment": "Не удалось опубликовать комментарий",
+      "failedSaveComment": "Не удалось сохранить комментарий",
+      "failedDeleteComment": "Не удалось удалить комментарий",
+      "failedAddEntry": "Не удалось добавить запись",
+      "failedSaveEntry": "Не удалось сохранить запись",
+      "failedDeleteEntry": "Не удалось удалить запись",
+      "failedFetchUserWorlds": "Не удалось получить миры пользователя",
+      "failedPublish": "Не удалось опубликовать",
+      "failedWithdrawEntry": "Не удалось отозвать работу",
+      "invalidWorldDataMissingFields": "Неверные данные мира: нет обязательных полей",
+      "defaultWorldDescription": "Стандартный мир {{name}}",
+      "libraryBlocked": "Библиотека миров ждёт обновления. Закройте другие вкладки Formamorph, чтобы его завершить.",
+      "signInToComment": "Чтобы комментировать, нужно войти",
+      "signInToEditChangelog": "Чтобы изменить список изменений, нужно войти",
+      "signInToPublish": "Чтобы публиковать, нужно войти",
+      "signInToWithdraw": "Чтобы отозвать работу, нужно войти",
+      "saveAddonDecisionFailed": "Не удалось сохранить решение"
+    },
+    "hostedState": {
+      "couldNotReadAllowance": "Не удалось получить ваш лимит Formamorph AI."
+    },
+    "updates": {
+      "noReleaseNotes": "_Нет заметок о выпуске._"
+    },
+    "models": {
+      "portraitRenderedNoImage": "Портрет {{name}} не дал изображения."
+    },
+    "reviews": {
+      "discardUpdateFailed": "Не удалось отменить обновление"
+    }
+  },
+  "settingsStore": {
+    "customPresetName": "Свой",
+    "unnamedPreset": "Пресет",
+    "defaultImagePreset": "По умолчанию"
+  },
+  "settingsOptions": {
+    "overflow": {
+      "truncateMiddle": "Обрезать середину",
+      "rollingWindow": "Скользящее окно",
+      "stopAtLimit": "Остановиться на лимите"
+    },
+    "continueChoice": {
+      "off": "Выкл.",
+      "on": "Вкл.",
+      "always": "Всегда"
+    },
+    "narrationLayout": {
+      "pages": "Страницы",
+      "chat": "Чат"
+    },
+    "themeColor": {
+      "graphite": "Графит (по умолчанию)",
+      "purple": "Фиолетовый",
+      "blue": "Синий",
+      "rose": "Розовый",
+      "bubblegum": "Жвачка",
+      "forest": "Лес",
+      "monochrome": "Монохром",
+      "highcontrast": "Высокий контраст"
+    },
+    "fontSystem": "Системный (по умолчанию)",
+    "narrationFontGlobal": "Как в общих настройках",
+    "fontNoCyrillic": "Без кириллицы"
+  },
+  "communityStatusFacets": {
+    "liked": "С лайком",
+    "downloaded": "Скачано",
+    "undownloaded": "Не скачано",
+    "update": "Есть обновление",
+    "mine": "Мои"
+  },
+  "feedbackPresentation": {
+    "types": {
+      "bug": {
+        "tab": "Ошибка",
+        "one": "Отчёт об ошибке",
+        "many": "Ошибки"
+      },
+      "suggestion": {
+        "tab": "Предложение",
+        "one": "Предложение",
+        "many": "Предложения"
+      },
+      "question": {
+        "tab": "Вопрос",
+        "one": "Вопрос",
+        "many": "Вопросы"
+      }
+    },
+    "categories": {
+      "crash": "Вылет или зависание",
+      "ai": "Ответы ИИ",
+      "editor": "Редактор миров",
+      "community": "Сообщество и публикация",
+      "visuals": "Внешний вид и вёрстка",
+      "other": "Другое",
+      "gameplay": "Игровой процесс",
+      "writing": "ИИ и текст",
+      "interface": "Интерфейс",
+      "setup": "Настройка ИИ и модели",
+      "account": "Аккаунт"
+    },
+    "statuses": {
+      "open": "Открыто",
+      "needInfo": "Нужны подробности",
+      "confirmed": "Подтверждено",
+      "pendingRelease": "Ждёт выпуска",
+      "resolved": "Исправлено",
+      "wontfix": "Не будет исправлено",
+      "duplicate": "Дубликат",
+      "considering": "Рассматривается",
+      "planned": "Запланировано",
+      "done": "Добавлено",
+      "declined": "Отклонено",
+      "answered": "Есть ответ",
+      "closed": "Закрыто"
+    },
+    "unresolved": {
+      "bug": "Не решено",
+      "suggestion": "Ещё открыто",
+      "question": "Без ответа"
+    },
+    "filteredEmpty": {
+      "bug": "Ни один отчёт не подходит под этот фильтр.",
+      "suggestion": "Ни одно предложение не подходит под этот фильтр.",
+      "question": "Ни один вопрос не подходит под этот фильтр."
+    },
+    "scopes": {
+      "bug": {
+        "mine": "Мои отчёты",
+        "all": "Все отчёты"
+      },
+      "suggestion": {
+        "mine": "Мои",
+        "all": "Все"
+      },
+      "question": {
+        "mine": "Мои",
+        "all": "Все"
+      }
+    },
+    "search": {
+      "bug": "Поиск отчётов",
+      "suggestion": "Поиск предложений",
+      "question": "Поиск вопросов"
+    },
+    "sorts": {
+      "newest": "Сначала новые",
+      "oldest": "Сначала старые",
+      "active": "Недавно активные",
+      "votes": "Больше всего голосов"
+    }
+  },
+  "addonReview": {
+    "approved": "Одобрено",
+    "unreviewed": "Не проверено",
+    "declined": "Отклонено",
+    "needsAttention": "Требует внимания",
+    "everything": "Всё",
+    "oldestWaiting": "Ждут дольше всех",
+    "newestWaiting": "Ждут меньше всех",
+    "recentlyUpdated": "Недавно обновлённые",
+    "name": "Название",
+    "author": "Автор",
+    "untitled": "Без названия",
+    "anotherAuthor": "Другой автор",
+    "lessThanADay": "меньше дня",
+    "days_one": "{{count, number}} день",
+    "days_few": "{{count, number}} дня",
+    "days_many": "{{count, number}} дней",
+    "days_other": "{{count, number}} дня",
+    "months_one": "{{count, number}} месяц",
+    "months_few": "{{count, number}} месяца",
+    "months_many": "{{count, number}} месяцев",
+    "months_other": "{{count, number}} месяца",
+    "waiting": "Ждёт {{span}}",
+    "reviewedAgo": "Проверено {{span}} назад"
+  },
+  "contests": {
+    "current": "Текущий",
+    "undated": "Без даты"
+  },
+  "anonymousLikes": {
+    "addressCapReached": "Лимит лайков одной публикации с одного подключения: {{cap, number}}."
+  },
+  "listingAssociations": {
+    "notes": {
+      "approved": "Авторы этих миров одобрили это дополнение.",
+      "community": "Это дополнение предлагается для этих миров. Их авторы его не проверяли.",
+      "declined": "Авторы этих миров отклонили это дополнение."
+    },
+    "notRecommended": "Отклонено автором мира",
+    "untitled": "Без названия"
+  },
+  "listingChangelog": {
+    "needTitle": "Дайте записи заголовок.",
+    "titleTooLong": "Максимум символов в заголовке: {{max, number}}.",
+    "needBody": "Опишите, что изменилось.",
+    "bodyTooLong": "Максимум символов в записи: {{max, number}}.",
+    "needDate": "Выберите дату записи."
+  },
+  "entityFile": {
+    "portraitNotWebp": "Не удалось сохранить портрет в WebP."
+  },
+  "entityVrmCarry": {
+    "avatarName": "Аватар"
+  },
+  "listingModeration": {
+    "status": {
+      "live": "Опубликовано",
+      "pending": "На проверке",
+      "updatePending": "Обновление на проверке",
+      "rejected": "На карантине",
+      "resubmitted": "Отправлено повторно"
+    },
+    "pendingReviewHint": "Игроки увидят её после одобрения модератором",
+    "updatePendingHint": "Пока модератор не одобрит обновление, игроки видят опубликованную версию",
+    "fields": {
+      "name": "Название",
+      "description": "Описание",
+      "tags": "Теги",
+      "thumbnail": "Миниатюра",
+      "content": "Содержимое",
+      "visibility": "Видимость",
+      "spoiler": "Спойлер",
+      "requiredDependencies": "Обязательные зависимости",
+      "compatibleWorlds": "Совместимые миры",
+      "modelLicense": "Лицензия модели",
+      "models": "Модели"
+    },
+    "heldChange": "Ваше изменение появится после того, как модератор одобрит обновление"
+  },
+  "contentFormat": {
+    "newerContent": {
+      "world": "Для этого мира нужно обновить Formamorph.",
+      "save": "Для этого сохранения нужно обновить Formamorph.",
+      "entity": "Для этой сущности нужно обновить Formamorph.",
+      "dictionary": "Для этого словаря нужно обновить Formamorph.",
+      "mascot": "Для этой карточки маскота нужно обновить Formamorph.",
+      "prompt": "Для этого пресета промптов нужно обновить Formamorph.",
+      "toolPack": "Для этого набора инструментов нужно обновить Formamorph.",
+      "helpPreset": "Для этого пресета Formaquestion нужно обновить Formamorph.",
+      "statTemplatePack": "Для этого набора шаблонов нужно обновить Formamorph."
+    }
+  },
+  "clipboard": {
+    "copied": "Скопировано",
+    "couldNotCopy": "Не удалось скопировать текст"
+  },
+  "catalogKinds": {
+    "world": {
+      "one": "Мир",
+      "many": "Миры"
+    },
+    "entity": {
+      "one": "Сущность",
+      "many": "Сущности"
+    },
+    "dictionary": {
+      "one": "Словарь",
+      "many": "Словари"
+    },
+    "model": {
+      "one": "Аватар",
+      "many": "Аватары"
+    },
+    "mascot": {
+      "one": "Маскот",
+      "many": "Маскоты"
+    },
+    "prompt": {
+      "one": "Промпт",
+      "many": "Промпты"
+    }
+  },
+  "contentReports": {
+    "categories": {
+      "illegal": "Незаконный контент",
+      "hate": "Ненависть или травля",
+      "spam": "Спам или мошенничество",
+      "stolen": "Украденный контент",
+      "malicious": "Вредоносный контент или ссылки",
+      "other": "Другое"
+    },
+    "chooseCategory": "Выберите, что не так.",
+    "detailsTooLong": "Максимум символов в подробностях: {{max, number}}."
+  },
+  "browseTabs": {
+    "contest": {
+      "one": "Мир",
+      "many": "Работы"
+    }
+  },
+  "ageGateAuthentication": {
+    "flowInactive": "Этот вход больше не действует.",
+    "accountChanged": "Аккаунт, в который вы вошли, сменился. Начните вход заново.",
+    "updateToReview": "Обновите Formamorph, чтобы увидеть текущее предупреждение о контенте для взрослых.",
+    "serverNotReady": "Сервер аккаунтов пока не готов к этому предупреждению о контенте. Попробуйте позже."
+  },
+  "bugDiagnostics": {
+    "labels": {
+      "version": "Версия",
+      "platform": "Платформа",
+      "system": "Система"
+    }
+  },
+  "supporterSchedule": {
+    "notScheduled": "Не запланировано",
+    "openNow": "Открыто сейчас",
+    "everyone": "Все",
+    "tierNotOpenUnscheduled": "Эта публикация уже открыта для уровня {{tier}}. Для вашего уровня дата пока не назначена.",
+    "tierNotOpen": "Эта публикация уже открыта для уровня {{tier}}. Для вашего уровня она откроется {{date}}."
+  },
+  "resetTime": {
+    "dayAtTime": "{{day}} в {{time}}"
+  },
+  "roles": {
+    "labels": {
+      "normal": "Пользователь",
+      "mod": "Модератор",
+      "dev": "Разработчик",
+      "admin": "Администратор"
+    }
+  },
+  "serverEvents": {
+    "chipResults": "Итоги",
+    "chipEnded": "Завершено",
+    "chipDaysLeft": "{{days, number}} д"
+  },
+  "supporterEndDate": {
+    "supporterOnlyUntil": "Только для спонсоров до {{date}}"
+  },
+  "supporterFlair": {
+    "months_one": "{{count, number}} месяц",
+    "months_few": "{{count, number}} месяца",
+    "months_many": "{{count, number}} месяцев",
+    "months_other": "{{count, number}} месяца",
+    "years_one": "{{count, number}} год",
+    "years_few": "{{count, number}} года",
+    "years_many": "{{count, number}} лет",
+    "years_other": "{{count, number}} года",
+    "yearsAndMonths": "{{years}}, {{months}}",
+    "supportingFor": "Спонсор уже {{tenure}}"
+  },
+  "supporterScheduleEdit": {
+    "daysRange": "Введите целое число от 1 до {{max, number}}"
+  },
+  "tierNames": {
+    "member": "Участник"
+  },
+  "useCatalogSync": {
+    "loadFailed": "Не удалось загрузить «Творения сообщества»"
+  },
+  "worldDependencies": {
+    "untitled": "Без названия"
+  },
+  "worldUpdateReview": {
+    "thisSource": "Этот источник"
+  },
+  "useLibraryDownload": {
+    "downloaded": "«{{name}}» скачано",
+    "kinds": {
+      "world": {
+        "defaultName": "Мир",
+        "downloadedUnnamed": "«Мир» скачан",
+        "failed": "Не удалось скачать мир"
+      },
+      "entity": {
+        "defaultName": "Сущность",
+        "downloadedUnnamed": "«Сущность» скачана",
+        "failed": "Не удалось скачать сущность"
+      },
+      "dictionary": {
+        "defaultName": "Словарь",
+        "downloadedUnnamed": "«Словарь» скачан",
+        "failed": "Не удалось скачать словарь"
+      },
+      "model": {
+        "defaultName": "Аватар",
+        "downloadedUnnamed": "«Аватар» скачан",
+        "failed": "Не удалось скачать аватар"
+      },
+      "mascot": {
+        "defaultName": "Маскот",
+        "downloadedUnnamed": "«Маскот» скачан",
+        "failed": "Не удалось скачать маскота"
+      },
+      "prompt": {
+        "defaultName": "Промпт",
+        "downloadedUnnamed": "«Промпт» скачан",
+        "failed": "Не удалось скачать промпт"
+      }
+    }
+  },
+  "useDeviceDownload": {
+    "untitled": "Без названия",
+    "unknownKind": "Публикацию такого типа нельзя сохранить на устройство.",
+    "notAPromptPreset": "Эта публикация не является пресетом промптов Formamorph.",
+    "fileFallback": {
+      "character": "персонаж",
+      "dictionary": "словарь",
+      "avatar": "аватар",
+      "mascot": "маскот",
+      "world": "rpg_world"
+    },
+    "downloaded": "«{{name}}» скачано",
+    "kinds": {
+      "world": {
+        "downloadedUnnamed": "«Мир» скачан",
+        "failed": "Не удалось скачать мир"
+      },
+      "entity": {
+        "downloadedUnnamed": "«Сущность» скачана",
+        "failed": "Не удалось скачать сущность"
+      },
+      "dictionary": {
+        "downloadedUnnamed": "«Словарь» скачан",
+        "failed": "Не удалось скачать словарь"
+      },
+      "model": {
+        "downloadedUnnamed": "«Аватар» скачан",
+        "failed": "Не удалось скачать аватар"
+      },
+      "mascot": {
+        "downloadedUnnamed": "«Маскот» скачан",
+        "failed": "Не удалось скачать маскота"
+      },
+      "prompt": {
+        "downloadedUnnamed": "«Промпт» скачан",
+        "failed": "Не удалось скачать промпт"
+      },
+      "unknown": {
+        "downloadedUnnamed": "«Публикация» скачана",
+        "failed": "Не удалось скачать публикацию"
+      }
+    }
+  },
+  "useContestWithdrawal": {
+    "withdrawn": "{{name}} больше не участвует в конкурсе.",
+    "placedRefusal": "Мир, занявший призовое место, нельзя снять с конкурса. Если хотите его убрать, удалите публикацию.",
+    "failed": "Не удалось снять работу с конкурса",
+    "title": "Снять «{{name}}» с конкурса?",
+    "description": "Публикация останется со всеми лайками и комментариями, но перестанет быть конкурсной работой. Чтобы снова участвовать, опубликуйте её ещё раз до закрытия конкурса.",
+    "keepEntered": "Оставить в конкурсе",
+    "withdraw": "Снять с конкурса"
+  },
+  "usernameRule": {
+    "help": "3–20 букв, цифр, пробелов, _ или -",
+    "taken": "Это имя пользователя занято",
+    "renameFailed": "Не удалось изменить имя пользователя",
+    "renameIntroNamed": "Имена пользователей подчиняются формату, а {{name}} ему не соответствует. Выберите новое имя, чтобы и дальше пользоваться аккаунтом.",
+    "renameIntro": "Имена пользователей подчиняются формату. Выберите новое имя, чтобы и дальше пользоваться аккаунтом.",
+    "enterUsername": "Введите имя пользователя"
+  },
+  "useDownscalePrompt": {
+    "gifsKeepAnimation": "Анимированные GIF сохранят анимацию.",
+    "optimize": {
+      "them": "«Оптимизировать» переведёт их в WebP без потерь (~{{size}}, качество не пострадает).",
+      "someOfThem": "«Оптимизировать» переведёт {{n, number}} из них в WebP без потерь (~{{size}}, качество не пострадает).",
+      "it": "«Оптимизировать» переведёт его в WebP без потерь в том же разрешении (~{{size}}, качество не пострадает).",
+      "someOfIt": "«Оптимизировать» переведёт {{n, number}} из них в WebP без потерь в том же разрешении (~{{size}}, качество не пострадает)."
+    },
+    "downscale": {
+      "someOfThem": "«Уменьшить» сожмёт {{n, number}} из них (~{{size}}).",
+      "someOfIt": "«Уменьшить» сожмёт {{n, number}} из них (~{{size}}).",
+      "them": "«Уменьшить» сожмёт их (~{{size}}).",
+      "it": "«Уменьшить» сожмёт его (~{{size}}).",
+      "theLarger": "«Уменьшить» сожмёт те {{n, number}}, что больше рекомендуемого (~{{size}}).",
+      "itToFit": "«Уменьшить» сожмёт его до нужного размера (~{{size}})."
+    },
+    "downscaleAlso": {
+      "someOfThem": "«Уменьшить» также сожмёт {{n, number}} из них (~{{size}}).",
+      "someOfIt": "«Уменьшить» также сожмёт {{n, number}} из них (~{{size}}).",
+      "them": "«Уменьшить» также сожмёт их (~{{size}}).",
+      "it": "«Уменьшить» также сожмёт его (~{{size}}).",
+      "theLarger": "«Уменьшить» также сожмёт те {{n, number}}, что больше рекомендуемого (~{{size}}).",
+      "itToFit": "«Уменьшить» также сожмёт его до нужного размера (~{{size}})."
+    },
+    "scan": {
+      "allLarger_one": "{{count, number}} изображение больше рекомендуемого",
+      "allLarger_few": "{{count, number}} изображения больше рекомендуемого",
+      "allLarger_many": "{{count, number}} изображений больше рекомендуемого",
+      "allLarger_other": "{{count, number}} изображения больше рекомендуемого",
+      "allLossless_one": "{{count, number}} изображение без потерь, которое можно уменьшить",
+      "allLossless_few": "{{count, number}} изображения без потерь, которые можно уменьшить",
+      "allLossless_many": "{{count, number}} изображений без потерь, которые можно уменьшить",
+      "allLossless_other": "{{count, number}} изображения без потерь, которые можно уменьшить",
+      "webpWouldShrink_one": "{{count, number}} изображение, которое WebP без потерь сделает меньше",
+      "webpWouldShrink_few": "{{count, number}} изображения, которые WebP без потерь сделает меньше",
+      "webpWouldShrink_many": "{{count, number}} изображений, которые WebP без потерь сделает меньше",
+      "webpWouldShrink_other": "{{count, number}} изображения, которые WebP без потерь сделает меньше",
+      "reasonLarger": "{{n, number}} больше рекомендуемого",
+      "reasonLossless": "{{n, number}} без потерь",
+      "worthOptimizing_one": "{{count, number}} изображение стоит оптимизировать: {{reasons}}",
+      "worthOptimizing_few": "{{count, number}} изображения стоит оптимизировать: {{reasons}}",
+      "worthOptimizing_many": "{{count, number}} изображений стоит оптимизировать: {{reasons}}",
+      "worthOptimizing_other": "{{count, number}} изображения стоит оптимизировать: {{reasons}}"
+    },
+    "optimizeAction": "Оптимизировать",
+    "downscaleAction": "Уменьшить",
+    "largeImageTitle": "Большое изображение",
+    "optimizeImageTitle": "Оптимизировать изображение?",
+    "imageLead": "Размер изображения — {{size}} ({{w}}×{{h}}).",
+    "keepOriginal": "Оставить оригинал",
+    "worldTitle": "Оптимизировать изображения мира?",
+    "worldLead": "В этом мире {{scan}} (всего {{size}}).",
+    "entityTitle": "Оптимизировать изображения сущности?",
+    "entityLead": "У этой сущности {{scan}} (всего {{size}}).",
+    "importTitle": "Оптимизировать импортированные изображения?",
+    "importLead": "В этом импорте {{scan}} (всего {{size}}).",
+    "keepAsIs": "Оставить как есть"
+  },
+  "useDownloadCoordinator": {
+    "missingSource": "Этого обязательного источника больше нет на сервере.",
+    "unsupportedSource": "Этот источник не является ни сущностью, ни словарём, поэтому его нельзя установить.",
+    "withdrawnAddon": "Этот мир больше не предлагает это дополнение.",
+    "notDownloadedYet": "Ещё не скачано.",
+    "sourceFailed": "Не удалось скачать этот источник.",
+    "addonFailed": "Не удалось скачать это дополнение.",
+    "defaultWorldName": "Скачанный мир",
+    "defaultDescription": "Скачано с сервера",
+    "worldUpdated": "«{{name}}» обновлён",
+    "worldDownloaded": "«{{name}}» скачан",
+    "leftOut": "Пропущено: {{names}}. Источники только для спонсоров нельзя скачать вместе с миром.",
+    "thisWorld": "Этот мир",
+    "requiredReadFailed": "Не удалось прочитать, что требуется этому миру.",
+    "addons": "Дополнения",
+    "addonsReadFailed": "Не удалось прочитать дополнения этого мира.",
+    "couldNotReadHeld": "Не удалось прочитать содержимое «{{name}}», поэтому он не обновлён.",
+    "couldNotReadHeldUnnamed": "Не удалось прочитать содержимое «Этого мира», поэтому он не обновлён."
+  },
+  "needsVersionLib": {
+    "requires": "Требуется {{release}}",
+    "updateRequired": "Нужно обновление",
+    "requiredSourceRequires": "Обязательный источник: требуется {{release}}",
+    "requiredSourceUpdate": "Обязательный источник: нужно обновление",
+    "thisContent": {
+      "world": "Этот мир",
+      "save": "Это сохранение",
+      "entity": "Эта сущность",
+      "dictionary": "Этот словарь",
+      "mascot": "Эта карточка маскота",
+      "prompt": "Этот пресет промптов",
+      "toolPack": "Этот набор инструментов",
+      "helpPreset": "Этот пресет Formaquestion",
+      "statTemplatePack": "Этот набор шаблонов"
+    }
+  },
+  "optimizeProgress": {
+    "optimizing": "Оптимизация изображений… {{done, number}}/{{total, number}}",
+    "progress": "{{label}}… {{done, number}}/{{total, number}}"
+  },
+  "placeLabels": {
+    "first": "1-е место",
+    "second": "2-е место",
+    "third": "3-е место",
+    "tiedForFirstLine_one": "{{count, number}} мир делит 1-е место",
+    "tiedForFirstLine_few": "{{count, number}} мира делят 1-е место",
+    "tiedForFirstLine_many": "{{count, number}} миров делят 1-е место",
+    "tiedForFirstLine_other": "{{count, number}} мира делят 1-е место",
+    "tiedForFirstTitle_one": "{{count, number}} мир делит 1-е место",
+    "tiedForFirstTitle_few": "{{count, number}} мира делят 1-е место",
+    "tiedForFirstTitle_many": "{{count, number}} миров делят 1-е место",
+    "tiedForFirstTitle_other": "{{count, number}} мира делят 1-е место"
+  },
+  "publishLinks": {
+    "public": "Публичная",
+    "unlisted": "По ссылке",
+    "untitled": "Без названия"
+  },
+  "workerClient": {
+    "failedToLoad": "Не удалось загрузить воркер",
+    "unreadableMessage": "Не удалось разобрать сообщение воркера"
+  }
+}

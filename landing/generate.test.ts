@@ -1,8 +1,8 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, parse } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { TEMPLATE_FILE, generateLanding, holdsRepository, readLandingCatalogs, renderEnglishLanding, renderLanding, renderLandingPages } from './generate.mjs';
+import { LANDING_NAMESPACES, LOCALES_DIR, TEMPLATE_FILE, generateLanding, holdsRepository, readLandingCatalogs, renderEnglishLanding, renderLanding, renderLandingPages } from './generate.mjs';
 import { TEST_MARK, markedCatalog } from './testHelpers';
 import { TEST_LANGUAGE } from '../src/test/testLanguage';
 
@@ -10,6 +10,14 @@ type Catalog = Record<string, unknown>;
 
 const template = readFileSync(TEMPLATE_FILE, 'utf8');
 const english = readLandingCatalogs() as Catalog;
+
+/** A locales folder holding only the English landing namespaces, so these cases do not depend on which languages the repo opens. */
+const englishOnly = (() => {
+  const dir = mkdtempSync(join(tmpdir(), 'landing-locales-'));
+  mkdirSync(join(dir, 'en'));
+  for (const namespace of LANDING_NAMESPACES) copyFileSync(join(LOCALES_DIR, 'en', `${namespace}.json`), join(dir, 'en', `${namespace}.json`));
+  return dir;
+})();
 
 /** Every dotted key the template names, in order. */
 const templateKeys = [...template.matchAll(/\{\{\s*(?:json\s+)?\$\.((?:landing|site)\.[\w.]+)/g)].map((match) => match[1]);
@@ -47,7 +55,7 @@ describe('the English landing page', () => {
   });
 
   it('is the only page while English is the only language, with no links to other versions', () => {
-    const pages = renderLandingPages();
+    const pages = renderLandingPages({ localesDir: englishOnly });
     expect(pages.map(({ path }) => path)).toEqual(['index.html']);
     expect(pages[0].html).toBe(page);
     expect(page).not.toContain('hreflang');
@@ -63,7 +71,7 @@ describe('the English landing page', () => {
 });
 
 describe('pages in a second language', () => {
-  const pages = renderLandingPages({ extra: { [TEST_LANGUAGE]: markedCatalog(english) } });
+  const pages = renderLandingPages({ localesDir: englishOnly, extra: { [TEST_LANGUAGE]: markedCatalog(english) } });
   const [root, prefixed] = pages;
   const alternates = [
     '<link rel="alternate" hreflang="en" href="https://formamorph.ai/">',
@@ -93,13 +101,13 @@ describe('pages in a second language', () => {
   });
 
   it('gives a right-to-left language its direction on the root element', () => {
-    const [, rtl] = renderLandingPages({ extra: { ar: markedCatalog(english) } });
+    const [, rtl] = renderLandingPages({ localesDir: englishOnly, extra: { ar: markedCatalog(english) } });
     expect(rtl.html).toContain('<html lang="ar" dir="rtl">');
   });
 
   it('falls back to English for a key the language lacks', () => {
     const partial = without(markedCatalog(english), 'landing.hero.play');
-    const [, page] = renderLandingPages({ extra: { [TEST_LANGUAGE]: partial } });
+    const [, page] = renderLandingPages({ localesDir: englishOnly, extra: { [TEST_LANGUAGE]: partial } });
     const play = (html: string) => html.match(/<a class="btn btn-play"[^>]*>([^<]*)</)?.[1];
     expect(play(page.html)).toBe(play(root.html));
     expect(play(prefixed.html)).toContain(TEST_MARK);
@@ -107,7 +115,7 @@ describe('pages in a second language', () => {
 
   it('writes every page to the output folder', () => {
     const out = mkdtempSync(join(tmpdir(), 'landing-'));
-    generateLanding(out, { extra: { [TEST_LANGUAGE]: markedCatalog(english) } });
+    generateLanding(out, { localesDir: englishOnly, extra: { [TEST_LANGUAGE]: markedCatalog(english) } });
     expect(readFileSync(join(out, 'index.html'), 'utf8')).toBe(root.html);
     expect(readFileSync(join(out, TEST_LANGUAGE, 'index.html'), 'utf8')).toBe(prefixed.html);
   });
@@ -156,6 +164,25 @@ describe('renderLanding', () => {
 
   it('refuses a marker it cannot read', () => {
     expect(() => renderLanding('{{$.landing.a-b}}', { landing: { a: 'A' } })).toThrow('{{$.landing.a-b}}');
+  });
+});
+
+describe("the repo's pages", () => {
+  const pages = renderLandingPages();
+  const russian = pages.find(({ language }) => language === 'ru');
+  const dropAlternates = (html: string) => html.replace(/<link rel="alternate"[^>]*>\n?/g, '');
+
+  it('writes the Russian page under its tag, in Russian', () => {
+    expect(russian?.path).toBe('ru/index.html');
+    expect(russian?.html).toContain('<html lang="ru">');
+    expect(russian?.html).toContain('<link rel="canonical" href="https://formamorph.ai/ru/">');
+    expect(russian?.html.match(/<title>([^<]*)<\/title>/)?.[1]).toMatch(/[А-Яа-яЁё]/);
+  });
+
+  it('keeps the English page at the root, the same apart from the links to other versions', () => {
+    const root = pages.find(({ language }) => language === 'en');
+    expect(root?.path).toBe('index.html');
+    expect(dropAlternates(root?.html ?? '')).toBe(renderLandingPages({ localesDir: englishOnly })[0].html);
   });
 });
 

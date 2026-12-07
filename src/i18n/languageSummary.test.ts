@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import summaries from 'virtual:language-summary';
 import { ENGLISH_FOLDER, languageSummary } from '../../scripts/catalog/catalogTools.mjs';
@@ -6,12 +7,22 @@ import { GENERATED_LANGUAGE } from './generatedLanguage';
 import { languageEnglishName, languageOwnName, languageSummaryOf } from './languageSummary';
 
 describe('the build-time language summary', () => {
-  it('equals the catalog tooling summary for the test catalogs', () => {
-    expect(summaries).toEqual({ qaa: languageSummary(ENGLISH_FOLDER, 'src/i18n/testLocales/qaa') });
+  it('equals the catalog tooling summary for each shipped catalog and the test catalogs', () => {
+    const shipped = readdirSync('src/i18n/locales', { withFileTypes: true }).filter((entry) => entry.isDirectory() && entry.name !== 'en').map((entry) => entry.name);
+    expect(summaries).toEqual({
+      ...Object.fromEntries(shipped.map((language) => [language, languageSummary(ENGLISH_FOLDER, `src/i18n/locales/${language}`)])),
+      qaa: languageSummary(ENGLISH_FOLDER, 'src/i18n/testLocales/qaa'),
+    });
   });
 
-  it('leaves the test languages out of a production build', () => {
-    expect(shippedLanguageSummaries(process.cwd(), { withTestLanguages: false })).not.toHaveProperty('qaa');
+  it('lists Russian as a draft with its reviewed share', () => {
+    expect(summaries.ru).toEqual({ draft: true, reviewedShare: expect.any(Number) });
+  });
+
+  it('leaves the test languages out of a production build, and keeps the shipped ones', () => {
+    const production = shippedLanguageSummaries(process.cwd(), { withTestLanguages: false });
+    expect(production).not.toHaveProperty('qaa');
+    expect(production).toHaveProperty('ru');
   });
 
   it('gives English no summary and the generated language a draft with no reviewed share', () => {

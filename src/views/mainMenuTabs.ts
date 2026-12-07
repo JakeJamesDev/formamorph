@@ -15,5 +15,6 @@ export type MainMenuCardTab = (typeof MAIN_MENU_CARD_TABS)[number];
 /** Each card-type tab's label and icon, from the catalog kinds so they match the browser's sections. */
 export const MAIN_MENU_CARD_OPTIONS: readonly CollapsingToggleOption<MainMenuCardTab>[] = MAIN_MENU_CARD_TABS.map((value) => {
   const kind = KIND_BY_CARD_TYPE[value];
-  return { value, label: KIND_LABELS[kind].many, icon: KIND_TAB_ICONS[kind] };
+  // A getter, so each render reads the UI Language rather than the language at module load.
+  return { value, get label() { return KIND_LABELS[kind].many; }, icon: KIND_TAB_ICONS[kind] };
 });

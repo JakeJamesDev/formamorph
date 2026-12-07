@@ -41,6 +41,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **People who corrected Formamorph's text can now be named in the Credits, if they choose.** Turn on Show My Username in the Credits in My Corrections once a correction of yours is accepted. Names show per language in the Credits window and at formamorph.ai/translate/credits.
   - **Russian Translation:**
     - **The font picker marks fonts with no Cyrillic.** Russian text shows in your chosen font when it has Cyrillic, and in Inter when it doesn't.
+    - **Formamorph's screens are now available in Russian, as an AI draft you can correct.** A device set to Russian starts in Russian, and App Language in Settings switches it. The landing page is at formamorph.ai/ru/.
   - **Dates, times and numbers in the app and on formamorph.ai now follow your device's region.** With English text on a device set to Germany, a date reads 4 Dec 2026 and a number reads 1.234,5.
   - **Save counts and game time in Load Game now follow your device's region, so 1000 saves reads 1,000 saves.** On a device set to Germany it reads 1.000 saves. Password length messages follow it as well.
   - **Settings shows an App Language picker once a second language ships.** Each language shows its own name, an AI Draft mark and how much of it people have checked.
