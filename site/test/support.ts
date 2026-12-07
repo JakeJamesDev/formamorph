@@ -21,6 +21,8 @@ export const resetAccountPage = (url: string) => {
   AuthService.logout();
   at(url);
   vi.stubGlobal('fetch', vi.fn());
+  // These tests script exact request sequences; the language report is covered in AuthService.uiLanguage.test.ts.
+  vi.spyOn(AuthService, 'reportUiLanguage').mockResolvedValue(undefined);
   // Fixture names, not the live Patreon titles; the seed also skips the server read.
   seedTierNamesForTest({ supporter: 'Supporter', supporter_plus: 'Supporter+', supporter_top: 'Supporter++' });
   vi.spyOn(console, 'error').mockImplementation(() => {});

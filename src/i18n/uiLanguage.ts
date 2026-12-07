@@ -1,5 +1,5 @@
 import { pickUiLanguage, textDirection } from '../../electron/uiLanguage.cjs';
-import { i18n } from './instance';
+import { i18n, UI_LANGUAGE_SET_EVENT } from './instance';
 
 export { pickUiLanguage, textDirection };
 
@@ -62,8 +62,10 @@ export async function applyUiLanguage(shipped: readonly string[]): Promise<strin
 }
 
 /** Saves a choice, or clears it with null, and applies the result without a restart. */
-export function setUiLanguage(tag: string | null, shipped: readonly string[]): Promise<string> {
+export async function setUiLanguage(tag: string | null, shipped: readonly string[]): Promise<string> {
   writeSavedUiLanguage(tag);
   sendSavedUiLanguageToShell(tag);
-  return applyUiLanguage(shipped);
+  const language = await applyUiLanguage(shipped);
+  i18n.emit(UI_LANGUAGE_SET_EVENT, language);
+  return language;
 }

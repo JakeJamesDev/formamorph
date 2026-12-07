@@ -3,7 +3,7 @@ import { usernameRenameFailedMessage, usernameRuleHelp, usernameTakenMessage, ch
 import type { AuthUser, EmailMarker } from '@/types';
 import { DetailedError } from '@/lib/errorDetails';
 import { codedResponseError, readFailure, responseError } from './responseError';
-import { i18n } from '@/i18n/instance';
+import { i18n, UI_LANGUAGE_SET_EVENT } from '@/i18n/instance';
 
 /** The code the server returns when a flagged account's write is refused until it renames. */
 export const USERNAME_RENAME_REQUIRED = 'USERNAME_RENAME_REQUIRED';
@@ -97,7 +97,8 @@ class AuthService {
     this.token = stored.token;
     this.currentUser = stored.user;
 
-    // Never removed: the singleton lives as long as the document does.
+    // Never removed: the singleton lives as long as the document does. A signed-out change sends nothing.
+    i18n.on(UI_LANGUAGE_SET_EVENT, (tag: string) => { void this.reportUiLanguage(tag); });
     if (typeof window !== 'undefined') {
       window.addEventListener('storage', this.handleStorage);
     }
@@ -210,9 +211,10 @@ class AuthService {
         this.adoptUser(data.user);
       } else {
         // Otherwise, fetch user profile
-        await this.fetchUserProfile();
+        await this.loadProfile();
       }
 
+      void this.reportUiLanguage();
       return { deletionCancelled: data.deletionCancelled === true };
     } catch (error) {
       console.error('Login error:', error);
@@ -265,7 +267,7 @@ class AuthService {
         this.adoptUser(data.user);
       } else {
         // Otherwise, fetch user profile
-        await this.fetchUserProfile();
+        await this.loadProfile();
       }
 
       // If we still don't have a username, create a basic user object with the username
@@ -273,6 +275,7 @@ class AuthService {
         this.adoptUser({ username });
       }
 
+      void this.reportUiLanguage();
       return true;
     } catch (error) {
       console.error('Registration error:', error);
@@ -280,9 +283,40 @@ class AuthService {
     }
   }
 
-  /** Fetch and cache the profile for the held token; a `401` triggers `logout()` and returns `null`.
+  /**
+   * Tell the account the UI Language this device shows. The last report wins on the server.
+   *
+   * Never throws and shows nothing on failure: the next sign-in, change, or restored session retries.
+   *
+   * @param tag - The applied UI Language; defaults to the shared instance's current one
+   */
+  async reportUiLanguage(tag: string = i18n.language): Promise<void> {
+    if (!this.token || !tag) return;
+    try {
+      await fetch(`${this.API_URL}/users/me/language`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${this.token}`
+        },
+        body: JSON.stringify({ language: tag })
+      });
+    } catch {
+      // Silent by design.
+    }
+  }
+
+  /** Fetch and cache the profile for the held token, then report the UI Language when the account's
+   *  stored one differs (a restored session). A `401` triggers `logout()` and returns `null`.
    *  On other errors falls back to any stored/known user rather than clearing it. */
   async fetchUserProfile() {
+    const user = await this.loadProfile();
+    if (user && user.language !== i18n.language) void this.reportUiLanguage();
+    return user;
+  }
+
+  /** The profile read behind `fetchUserProfile`, without the language report. */
+  private async loadProfile() {
     try {
       if (!this.token) return null;
 

@@ -64,6 +64,9 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The lint now fails on inline player-facing text anywhere in the app, account site and desktop shell.** It replaces the hardcoded-string check. `src/i18n/README.md` says how to exempt a string.
   - **The affected-test gate runs each test file named with `--also`, whatever the change reaches.** The named files run in one extra Vitest call, in any project, and share the final failed-test list. A file the selection already ran does not run again.
   - **The test and lint gates now leave a note in the gate run log.** It names the failed tests, the selection reason, the tests a timeout rerun turned green, and a lint run on every file.
+- **⚙️ Backend**
+  - **Russian Translation:**
+    - **The account now learns your interface language.** The app tells your account which language it shows when you sign in, change the language, or open a saved session.
 
 #### 🔧 Fixed
 
