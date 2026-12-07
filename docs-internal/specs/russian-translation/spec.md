@@ -1,0 +1,194 @@
+# Spec: Russian Translation
+
+Status: ready-for-agent
+Spec session: russian-translation — spec
+
+## Problem Statement
+
+Formamorph shows English only. Russian is the most common non-English language in the usage data, so many Russian speakers already play in English.
+
+- A Russian speaker who reads English poorly meets an English first screen and may leave before playing. The usage data counts the players who stayed, not the ones who left.
+- The catalog, the draft step and player corrections all exist (Translation Setup, Catalog Move, Translation Corrections). No real language uses them yet.
+- Earlier rulings left four parts to the first real language: the visible UI Language setting (Translation Setup Q8), the draft mark and reviewed share in the language picker (Translation Corrections Q10), the account language field (Translation Setup Q21, Translation Corrections Q25), and translated mail and notices.
+- Some fonts the app offers have no Cyrillic, or load only the Latin subset. Russian text in those fonts falls back to a font the player did not pick.
+- Russian text is often 15–30% longer than English. Controls sized for English can clip or wrap.
+
+## Solution
+
+Russian opens as the first translated language. It ships as AI drafts in the next release, and players correct it through Translation Corrections.
+
+1. **Terms first.** Claude drafts the Russian term list with an English back-translation and a reason for each term. The developer approves it before the full draft runs.
+2. **Draft.** The release draft step drafts every Russian string: the app, the account site, the Electron shell, the landing page and the server error sentences.
+3. **Pick.** The UI Language setting becomes visible. The picker marks a draft language and shows its reviewed share.
+4. **Notice.** A player whose UI starts in a language with a reviewed share under 50% sees a card on the main menu once. It says the translation is new, links to corrections and the language setting, and offers to set AI Language to that language.
+5. **Fonts.** Roboto and Andika load their Cyrillic subsets. Fonts with no Cyrillic are marked in the font picker, and their Cyrillic text falls back to Inter.
+6. **Layout.** A reusable Playwright check opens every dev-router screen in a given language and reports text that overflows its box. The Russian pass fixes what it finds.
+7. **Account and mail.** The client reports its UI Language to the account. The server writes mail and inbox notices in the account's language, with English as the fallback.
+8. **Landing.** The generator builds a Russian landing page at its own URL.
+
+The names in this spec (new-translation notice, term list, reviewed share) are working names. User-facing copy comes from the Writing Guide, not from this spec.
+
+## Rulings
+
+Settled in the grill on 2026-12-07. A settled ruling reopens on new evidence, never on a new opinion.
+
+- **Q1. Russian gets its own landing page** at its own URL, built by the existing generator.
+- **Q2. A one-time new-translation notice** tells the player the translation is new. It links to corrections and the language setting.
+- **Q3. Fonts load Cyrillic where the font has it.** Roboto and Andika gain their Cyrillic subsets. The font picker marks fonts with no Cyrillic: Lato, Poppins, Lexend, OpenDyslexic and Atkinson Hyperlegible.
+- **Q4. The developer approves the Russian term list** before the full draft runs. Claude gives each term an English back-translation and a one-line reason.
+- **Q5. A full layout pass** covers every dev-router screen in Russian before release.
+- **Q6. Russian ships as drafts in the next release.** No human review is required first.
+- **Q7. The notice is generic.** Any language with a reviewed share under the threshold gets it, with no Russian-only code.
+- **Q8. Cyrillic text in a font with no Cyrillic falls back to Inter.**
+- **Q9. The notice offers to set AI Language to the UI Language.** Nothing changes AI Language on its own.
+- **Q10. The notice shows once per device per language,** the first time the UI starts in a language whose reviewed share is under 50%.
+- **Q11. The notice is a dismissible card on the main menu.** It is a new visual pattern: the developer approves a mock before it is built.
+- **Q12. This effort builds the account language field and translates the server's mail and inbox notices.**
+- **Q13. The server's mail and notice catalog lives in the server repo.** The client's catalog tooling reads it as a second catalog root from the sibling folder. The server deploys without a client build.
+
+Inherited and unchanged:
+
+- The device language picks the UI Language automatically (Translation Setup Q1, story 62).
+- Help topics, bundled worlds, the changelog, What's New and the AI prompts stay English (Translation Setup Q15).
+- Legal text stays English (Translation Setup Q24).
+- Only staff opens a language and appoints its reviewers (Translation Corrections Q3, Q4).
+
+## User Stories
+
+1. As a Russian-speaking player, I want the app to start in Russian on a Russian device, so that I can play without searching for a setting.
+2. As a Russian-speaking player, I want every screen in Russian, so that the app does not switch languages between screens.
+3. As a Russian-speaking player, I want the World Editor in Russian, so that I can author a world in my language.
+4. As a Russian-speaking player, I want Settings in Russian, so that I can find what I need to change.
+5. As a Russian-speaking player, I want error messages in Russian, so that I understand what went wrong.
+6. As a Russian-speaking player, I want the server's error sentences in Russian, so that a refused request explains itself.
+7. As a Russian-speaking player, I want plural words to follow Russian grammar (one, few, many), so that counts read naturally.
+8. As a Russian-speaking player, I want dates and numbers in my language and region's format, so that they read naturally.
+9. As a Russian-speaking player, I want to change the UI Language in Settings, so that I can return to English or pick another language.
+10. As a player, I want the UI Language setting hidden no longer once a second language ships, so that I can find it.
+11. As a player, I want a draft language marked as a draft in the picker, so that I know nobody checked all of it.
+12. As a player, I want to see each language's reviewed share in the picker, so that I can judge its state.
+13. As a player on a new translation, I want a short notice that the translation is new, so that I expect some wrong text.
+14. As a player on a new translation, I want the notice to link to corrections, so that I can fix text I see is wrong.
+15. As a player on a new translation, I want the notice to link to the language setting, so that I can switch to English if I prefer.
+16. As a player on a new translation, I want the notice to offer to set AI Language to my UI Language, so that the narration matches the screens in one click.
+17. As a player, I want AI Language to change only when I choose it, so that narration on my model does not change without warning.
+18. As a player, I want to dismiss the notice, so that it stops taking space on the main menu.
+19. As a player, I want the notice once per language on my device, so that it does not repeat on every start.
+20. As a player who switches to a second new language, I want that language's notice once too, so that I learn its state.
+21. As a player on a well-reviewed language, I want no notice, so that the main menu stays clean.
+22. As a player, I want the notice card never to move the main menu's choices when it appears or closes, so that my next click lands where I aim.
+23. As a player who picked Roboto or Andika, I want Russian text in that font, so that my choice holds.
+24. As a player looking at the font picker, I want fonts with no Cyrillic marked, so that I know why Russian text looks different in them.
+25. As a player who picked a font with no Cyrillic, I want Russian text in a clean fallback font, so that the text stays readable and consistent.
+26. As a player using an accessibility font, I want to know it has no Cyrillic, so that I can pick one that does.
+27. As a Russian-speaking player, I want buttons, tabs and labels that fit their text, so that nothing is clipped.
+28. As a Russian-speaking player, I want controls that keep their places when I step through choices, so that longer text never shifts my next click.
+29. As a Russian-speaking visitor, I want a Russian landing page at its own address, so that I can read about Formamorph and share the link.
+30. As a visitor, I want the English landing page unchanged at its address, so that existing links keep working.
+31. As a Russian-speaking visitor, I want the landing page header in Russian, so that the page does not mix languages.
+32. As a Russian-speaking account holder, I want the account site in Russian, so that sign-in and account pages read in my language.
+33. As a Russian-speaking desktop player, I want the Electron shell's dialogs in Russian, so that the desktop app is consistent.
+34. As an account holder, I want my account to know my UI Language, so that mail reaches me in my language.
+35. As an account holder with two devices, I want the last device I used to set my account language, so that the rule is simple.
+36. As a Russian-speaking account holder, I want account mail in Russian, so that I understand verification and security messages.
+37. As a Russian-speaking account holder, I want inbox notices in Russian, so that I understand moderation and event notices.
+38. As an account holder with no stored language, I want mail in the language my request asked for, so that the first mail is readable.
+39. As an account holder in a language whose mail is not translated, I want mail in English, so that I never get a blank or broken message.
+40. As staff, I want to read the language of an account, so that I can answer support in the right language.
+41. As staff, I want to open Russian for corrections, so that reviewers and players can fix drafts.
+42. As staff, I want to appoint a Russian reviewer, so that corrections get decisions.
+43. As a Russian-speaking player, I want to send a correction for wrong Russian text, so that the next release fixes it.
+44. As the developer, I want the Russian term list drafted with back-translations and reasons, so that I can approve terms I cannot read.
+45. As the developer, I want the term list approved before the full draft, so that every string uses the same terms.
+46. As the developer, I want the full draft to run through the existing draft step, so that no new tooling is needed for the text itself.
+47. As the developer, I want the draft step to refuse a string that drops a placeholder or lacks a Russian plural form, so that broken strings never ship.
+48. As the developer, I want the reviewed share computed at build time from the repo's status files, so that the app needs no request to show it.
+49. As the developer, I want the overflow check reusable for any language, so that the next language gets the layout pass for free.
+50. As the developer, I want the overflow check to report a screen, an element and its overflow, so that I can fix each case.
+51. As the developer, I want Russian to ship only once its drafts are written, so that players never get a Russian UI that is mostly English fallback.
+52. As the developer, I want the notice text in the catalog, so that each language's notice is in that language.
+53. As the developer, I want the server's mail and notice text in a catalog per language, so that corrections and drafts reach it the same way.
+54. As a corrections reviewer, I want server mail text open to corrections, so that wrong mail text gets fixed like other text.
+
+## Implementation Decisions
+
+### Opening Russian and the draft
+
+- **Order matters.** A language ships as soon as its catalog folder exists, because the shipped list comes from the catalogs present. The Russian folder lands together with its full draft, never empty, so no build shows a mostly-English Russian UI.
+- **Term list first (Q4).** Claude drafts the Russian term list from the English term list and the game's glossary words that the catalog uses. Each entry carries an English back-translation and a one-line reason. The developer approves it in chat. Then the full draft runs through the existing `missing` and `draft` steps of the catalog tooling.
+- **The draft covers every namespace:** `shared`, `game`, `errors`, `play`, `editor`, `settings`, `help`, `site`, `landing`, `shell`. `help` holds UI text of the help window, not help topics, which stay English.
+- **Plurals:** each plural key gets the Russian forms (`one`, `few`, `many`, `other`). The draft step already refuses a string that lacks a form the language needs.
+- **Corrections server:** the release snapshot upload carries Russian, so the server accepts Russian corrections. Staff appoints a reviewer through the existing reviewer route. No server code changes for this.
+
+### The UI Language picker
+
+- **The setting becomes visible** when the shipped list holds more than English (Translation Setup Q8 already ties visibility to this).
+- **A build-time language summary** gives the app, per language, whether it holds a draft string and its reviewed share. The build computes it with the catalog tooling's existing summary function and ships it as a small generated module. The app makes no request for it.
+- **The picker shows** each language by its own name, the draft mark when the language holds a draft, and the reviewed share. English shows neither.
+- **Changing the language** goes through the existing saved-choice path, which also tells the Electron shell.
+
+### The new-translation notice (Q2, Q7, Q9, Q10, Q11)
+
+- **One generic rule** decides whether it shows. Inputs: the current UI Language, that language's reviewed share from the build-time summary, and the per-device record of languages whose notice was dismissed. It shows when the language is not English, the share is under 50%, and the language is not in the record.
+- **The record** is one per-device local storage key outside the settings context and outside every export, like the saved UI Language. Dismissing adds the language. Storage that refuses the write keeps the card closed until the page closes.
+- **The card sits on the main menu.** It never moves the main menu's choices: it takes a fixed slot or appears outside the row of choices. The developer approves a mock of the pattern before the build (Q11).
+- **Actions:** a link to corrections, a link to the language setting, a button that sets AI Language to the UI Language's English name (the value the AI Language suggestions already use), and a dismiss control. The AI Language button shows only when AI Language does not already name that language.
+- **Its text lives in the catalog** (`game`), so it is drafted and corrected like other text.
+
+### Fonts (Q3, Q8)
+
+- **Roboto and Andika import their Cyrillic subsets** next to the Latin ones, for the same weights and styles.
+- **Each font entry carries whether it covers Cyrillic.** The font picker marks entries that do not.
+- **The stack of every font with no Cyrillic ends in Inter** before its generic family, so the browser draws Cyrillic glyphs in Inter. The subsets load by unicode range, so English players download nothing new.
+
+### Layout check (Q5)
+
+- **A Playwright check** takes a language tag, opens every dev-router screen with that UI Language, and reports each element whose text overflows its box (horizontal overflow, or text clipped by an ellipsis or a fixed height). It reports the screen, a selector and the overflow in pixels.
+- **It lives with the e2e suite,** outside the gates. It reads the dev-router's route list, so new screens join it without edits.
+- **The Russian pass** runs it, fixes each real overflow in the component, and records accepted exceptions (an ellipsis that is the design) in the check's allow list with a reason.
+
+### Account language and translated mail (Q12)
+
+- **Account language field** as Translation Setup defined it: one language tag per account, reported by the client at sign-in and when the UI Language changes; the last report wins. With no stored value, the request's language serves that one request and is not stored. Staff can read it. It needs a glossary name that differs from the anonymous device-language value of the Daily Send.
+- **The server gains a text catalog** in its own repo (Q13) for its mail and inbox notices, one file per language, in the same JSON shape and plural rules as the client catalog. The server's existing error sentences stay where Translation Setup put them (the client's `errors` namespace).
+- **Mail and notices pick their text** from the recipient's account language, then the request language, then English. A key missing in the language falls back to English.
+- **The server catalog joins the catalog tooling** (draft, status, export) and the corrections snapshot as its own namespace, so drafts and corrections reach it the same way as client text.
+- **Which texts move:** the account mail (verification, password and security mail) and the inbox notices the server writes (moderation, reports, events, hosted-AI alerts). Staff-only text stays English.
+- **The privacy policy** already describes the account language in conditional wording. The ticket that ships the field checks whether that wording needs to become present tense, and if so the change goes out with the next policy publish.
+
+### Landing page (Q1)
+
+- The generator builds the Russian page from the `landing` namespace at its own URL. The English page stays at its address. No redirect by browser language (Translation Setup story 20). Screenshots and the hero's world content stay English (Translation Setup Q15, Q22).
+
+### Export shape
+
+- No world or save export changes. The new storage key and the build-time summary sit outside every export.
+
+## Testing Decisions
+
+- **Good tests check what a player or the server's caller sees,** not internal calls. Mounted components with a test language, not mocks of the i18n instance.
+- **Mounted main menu (jsdom):** the notice shows for a language under the threshold, hides for English, hides above the threshold, hides after dismissal and stays hidden on the next mount, shows again for a second language. The AI Language button sets the setting and hides when AI Language already matches. Prior art: the existing MainMenu tests and the shared test setup that holds every namespace in memory.
+- **Mounted Settings (jsdom):** the UI Language picker is visible with two shipped languages and hidden with English only; it shows the draft mark and the reviewed share from the summary. The font picker marks fonts with no Cyrillic. Prior art: the existing Settings tests.
+- **Build-time summary:** reuses the catalog tooling's summary function, already tested against the hand-written test language `qaa`. A test proves the generated module equals the tooling's output for the test catalogs.
+- **Font stacks:** a test proves every font entry that is marked as having no Cyrillic ends its stack in Inter, and every Cyrillic-capable entry has its Cyrillic subset imported.
+- **Language pick:** the existing pick tests cover Russian device tags (`ru`, `ru-RU`) once Russian ships; one case is added.
+- **Server:** request tests prove mail and notice text follows the account language, then the request language, then English, and that a missing key falls back to English. Prior art: the server's existing controller tests.
+- **Layout check:** proven by running it once against a screen with a deliberately overflowing element, then against the Russian build. It is not part of the gates.
+- **Guards must bite:** each test above fails when its behavior is reverted (threshold check removed, dismissal not stored, Inter dropped from a stack).
+
+## Out of Scope
+
+- Help topics, bundled worlds, the changelog, What's New and the AI prompts in Russian (Translation Setup Q15).
+- Legal text in Russian (Translation Setup Q24).
+- The Steam store page and Steam's language slot.
+- Payment reach for players in Russia. The hosted tier and Patreon are unchanged.
+- Any human review before release (Q6).
+- New Cyrillic fonts for Lato, Poppins, Lexend, OpenDyslexic and Atkinson Hyperlegible (Q8 chose Inter).
+- Changing AI Language automatically (Q9).
+
+## Further Notes
+
+- The usage data counts existing users, so it understates demand from Russian speakers who left at an English first screen.
+- In the Patreon export of 2026-12-06, two former patrons with Russian email domains paid in late 2025. Patreon records no country, so this is a weak signal.
+- Russian is the first language with three plural forms and grammatical case. If the catalog rules hold for it, later languages should need less work.
+- Translated server mail is the largest new part. It touches FormamorphServer; its tickets run in that repo.
