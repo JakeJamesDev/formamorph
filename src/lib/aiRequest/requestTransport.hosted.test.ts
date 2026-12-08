@@ -797,6 +797,28 @@ describe('a prompt the built-in engine refuses for its context', () => {
     const captured = events.find((e) => e.type === 'responseCaptured');
     expect(captured?.type === 'responseCaptured' && captured.response.messages?.at(-1)).toEqual({ role: 'user', content: half });
   });
+
+  it('keeps the sent request in the AI context when a trim of the history never resends', async () => {
+    quietErrors();
+    const history = 'The tide climbs the old pier while the gulls argue over the nets. '.repeat(40);
+    // The engine already dropped the middle and still refuses, so a history trim can't help.
+    const proxy = fakeProxy([() => json(400, { error: {
+      code: 400, message: 'the request exceeds the available context size', type: 'exceed_context_size_error',
+      n_prompt_tokens: 1400, n_ctx: 8192, n_prompt_room: 600, n_kept_tokens: 900, overflow_policy: 'truncateMiddle',
+    } })]);
+    const session = new HostedSession({ credential: () => null, fetchImpl: proxy.fetchImpl });
+    const ctx = context(proxy.fetchImpl, session, { settings: textSnapshot(engineTarget()), resolveEndpoint: () => engineTarget() });
+    const fit = vi.fn(() => ({ systemPrompt: 'You narrate.', messages: [{ role: 'user' as const, content: 'Recap.' }, { role: 'user' as const, content: 'I wait.' }] }));
+    const messages = [{ role: 'user' as const, content: 'Recap.' }, { role: 'assistant' as const, content: history }, { role: 'user' as const, content: 'I wait.' }];
+
+    const { error, events } = await send(request({ messages, fit }), ctx);
+
+    expect(isCantFit(error)).toBe(true);
+    expect(fit).toHaveBeenCalled();
+    expect(proxy.sent.filter((s) => s.url === ENGINE_URL)).toHaveLength(1);
+    const fitted = events.filter((e) => e.type === 'responseCaptured' && e.response.messages !== undefined);
+    expect(fitted).toEqual([]);
+  });
 });
 
 describe('a window refusal from Formamorph AI', () => {

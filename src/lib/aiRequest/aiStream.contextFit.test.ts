@@ -12,6 +12,7 @@ import { capabilityCheckReply, isCapabilityCheck, sseFrame, sseResponse, textSna
 import { buildAiRequestSpec } from './aiRequestSpec';
 import { isCantFit, streamAiRequest, type AiStreamEvent, type AiStreamSpec } from './aiStream';
 import { streamAiToolLoop } from './toolLoop';
+import { fitMessages } from '../../../electron/contextOverflow.cjs';
 
 // --- A fake llama-server behind the engine proxy, counting tokens its own way ------------------------------
 
@@ -23,18 +24,15 @@ interface WireLike { role: string; content?: unknown }
 const tokensOf = (messages: readonly WireLike[]) =>
   messages.reduce((n, m) => n + 4 + (typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? '')).replace(/\s/g, '').length, 0);
 
-/** What the proxy keeps when it drops its largest cut (its Context Overflow rule, pinned by the proxy's own tests). */
-function keptBy(messages: readonly WireLike[], policy: Policy): readonly WireLike[] {
-  if (policy === 'stopAtLimit') return messages;
-  const lastUser = messages.findLastIndex((m) => m.role === 'user');
-  const sys = messages[0]?.role === 'system' ? 1 : 0;
-  let from = sys;
-  if (policy === 'truncateMiddle') {
-    const firstUser = messages.findIndex((m, i) => i >= sys && i < lastUser && m.role === 'user');
-    if (firstUser >= 0) from = firstUser + 1;
-  }
-  return lastUser <= from ? messages : [...messages.slice(0, from), ...messages.slice(lastUser)];
-}
+/** The proxy's own Context Overflow cut against `room`, counted by the fake tokenizer. */
+const proxyFit = (messages: readonly WireLike[], policy: Policy, room: number) =>
+  fitMessages(messages, { policy, budget: room, count: tokensOf });
+
+/** The tokens the proxy must keep: its largest cut, as its refusal reports them. */
+const keptOf = async (messages: readonly WireLike[], policy: Policy) => {
+  const fit = await proxyFit(messages, policy, -1);
+  return 'overflow' in fit ? fit.overflow.kept : fit.tokens;
+};
 
 const reply = (content: string) => sseResponse([sseFrame({ content }), sseFrame({}, 'stop'), 'data: [DONE]\n\n']);
 const refusalOf = (error: Record<string, unknown>) => new Response(JSON.stringify({
@@ -60,8 +58,9 @@ function fakeEngine({ room, policy = 'truncateMiddle', plain = false, bodyCut = 
     if (isCapabilityCheck(body as never)) return capabilityCheckReply();
     sent.push(body);
     const total = tokensOf(body.messages);
-    const kept = plain ? total : tokensOf(keptBy(body.messages, policy));
-    if (!bodyCut && kept <= room) return reply('The pier holds.');
+    const fit = plain ? null : await proxyFit(body.messages, policy, room);
+    const kept = !fit ? total : 'overflow' in fit ? fit.overflow.kept : fit.tokens;
+    if (!bodyCut && (fit ? !('overflow' in fit) : total <= room)) return reply('The pier holds.');
     const error = plain
       ? { n_prompt_tokens: total, n_ctx: room }
       : { n_prompt_tokens: total, n_ctx: 8192, n_prompt_room: room, n_kept_tokens: kept, overflow_policy: policy, ...(bodyCut && { body_cut: true }) };
@@ -149,7 +148,7 @@ describe('a context refusal from the built-in engine', () => {
       ? specOf(messages.map((m) => (m.role === 'assistant' ? { ...m, content: String(m.content).slice(0, 40 >> trims) } : m))).body
       : null));
     const spec: AiStreamSpec = { ...specOf(messages), fit };
-    const kept = tokensOf(keptBy(spec.body.messages, 'truncateMiddle'));
+    const kept = await keptOf(spec.body.messages, 'truncateMiddle');
     const engine = fakeEngine({ room: kept - 100 });
 
     const { error } = await run(spec, engine.fetchImpl);
@@ -220,11 +219,11 @@ describe('which turns the engine keeps', () => {
     });
     return { spec: { ...specOf([{ role: 'user', content: longFirst }, ...tail]), fit } as AiStreamSpec, fit };
   };
-  const roomFor = (spec: AiStreamSpec, policy: Policy) => tokensOf(keptBy(spec.body.messages, policy)) - 200;
+  const roomFor = async (spec: AiStreamSpec, policy: Policy) => (await keptOf(spec.body.messages, policy)) - 200;
 
   it('resends a shorter first user turn under Truncate Middle, which keeps it', async () => {
     const { spec } = firstTurnPass();
-    const engine = fakeEngine({ room: roomFor(spec, 'truncateMiddle'), policy: 'truncateMiddle' });
+    const engine = fakeEngine({ room: await roomFor(spec, 'truncateMiddle'), policy: 'truncateMiddle' });
 
     const { error } = await run(spec, engine.fetchImpl);
 
@@ -234,7 +233,7 @@ describe('which turns the engine keeps', () => {
 
   it('does not resend it under Rolling Window, which drops it', async () => {
     const { spec, fit } = firstTurnPass();
-    const engine = fakeEngine({ room: roomFor(spec, 'rollingWindow'), policy: 'rollingWindow' });
+    const engine = fakeEngine({ room: await roomFor(spec, 'rollingWindow'), policy: 'rollingWindow' });
 
     const { error } = await run(spec, engine.fetchImpl);
 
@@ -285,8 +284,8 @@ describe('Help on the built-in engine', () => {
     const withoutLong = [full[0], ...full.slice(5)];
     const withoutOldest = [full[0], ...full.slice(3)];
     // The margin absorbs the measured ratio's error against the fake's exact count.
-    const room = tokensOf(keptBy(withoutLong, 'truncateMiddle')) + 200;
-    expect(tokensOf(keptBy(withoutOldest, 'truncateMiddle'))).toBeGreaterThan(room);
+    const room = (await keptOf(withoutLong, 'truncateMiddle')) + 200;
+    expect(await keptOf(withoutOldest, 'truncateMiddle')).toBeGreaterThan(room);
     const scoped = fakeEngine({ room });
 
     const error = await ask(scoped.fetchImpl).then(() => null, (e: unknown) => e);

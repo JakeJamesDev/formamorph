@@ -2715,7 +2715,7 @@
     "cantFitOpeningExact": "The opening turn for this world needs {{estimate, number}} tokens.",
     "cantFitLocationExact": "A turn at {{location}} needs {{estimate, number}} tokens.",
     "cantFitPromptExact": "This prompt needs {{estimate, number}} tokens.",
-    "cantFitEngineRoom": "With your Context Size and Max Output Tokens, the built-in engine has room for {{window, number}} tokens.",
+    "cantFitEngineRoom": "With your “Context Size” and “Max Output Tokens”, the built-in engine has room for {{window, number}} tokens.",
     "cantFitEndpointRoom": "Your endpoint's context holds {{window, number}} tokens.",
     "openInWorldEditor": "Open in World Editor",
     "openEngineSettings": "Open Engine Settings",

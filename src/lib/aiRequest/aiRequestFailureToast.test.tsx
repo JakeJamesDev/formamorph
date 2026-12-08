@@ -190,7 +190,7 @@ describe('toastAiRequestFailure for a prompt an endpoint refused for its context
     error: { code: 400, message: 'the request exceeds the available context size', type: 'exceed_context_size_error', ...fields },
   }), { status: 400 });
   const ENGINE_FIELDS = { n_prompt_tokens: 9400, n_ctx: 8192, n_prompt_room: 5632, n_kept_tokens: 6787 };
-  const ENGINE_ROOM = 'With your Context Size and Max Output Tokens, the built-in engine has room for 5,632 tokens.';
+  const ENGINE_ROOM = 'With your “Context Size” and “Max Output Tokens”, the built-in engine has room for 5,632 tokens.';
 
   async function refused(localEngine: boolean, fields: Record<string, unknown>): Promise<unknown> {
     const target = { ...spec.target, localEngine };

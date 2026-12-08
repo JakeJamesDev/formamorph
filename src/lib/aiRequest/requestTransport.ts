@@ -281,8 +281,8 @@ async function sendOnce(request: TransportRequest, context: TransportContext, si
     if (spec.body.response_format && textFallback && schemaRejected(error)) throw new SchemaRefused(spec.target, error);
     // A stop never lands here: the stream turns an aborted fetch or read into a graceful finish.
     console.error('Error in the request transport:', error);
-    // A can't-fit shows the last fit it tried.
-    if (isCantFit(error)) adoptFit();
+    // A Formamorph AI can't-fit was never sent, so it shows the last fit it tried; a refused one shows what was sent.
+    if (isCantFit(error) && error.cantFit.source === 'hosted') adoptFit();
     // The Tools that ran before a round over the window keep their rounds in the viewer, and a fit its messages.
     if (captured && ((toolRounds.length && isCantFit(error)) || sent.fitted)) {
       sink({ type: 'responseCaptured', id: captureId, attachTo, response: { ...sent.fitted, response: '', ...(toolRounds.length && { toolRounds }) } });
