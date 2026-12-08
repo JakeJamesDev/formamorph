@@ -1,6 +1,6 @@
 # 12: Restore Report Race
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-08: a restored session can report `en` before the UI Language applies
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

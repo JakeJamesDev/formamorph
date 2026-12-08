@@ -1,6 +1,6 @@
 # 07: Server Text Catalog For Mail And Notices
 
-Status: ready-for-human
+Status: done
 Base: f878ec9
 Blocked by: 05
 Repo: FormamorphServer

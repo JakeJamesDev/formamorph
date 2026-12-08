@@ -1,6 +1,7 @@
 # Spec: Russian Translation
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-08. Tickets 01 to 14, last landing 114550092d; 05, 07, 10 and 13 landed in FormamorphServer. Closed with gaps: the close review opened tickets 12 to 14, which landed; two test fixes in 7b3b93eb9; 12 gaps deferred to the backlog. Closed red: src/lib/statCodeExecutor.preludeCost.test.ts and src/lib/formaquestion/worldIndex.test.ts (timing under load, not this effort; both pass alone).
 Spec session: russian-translation — spec
 
 ## Problem Statement

@@ -244,3 +244,15 @@ One line per gap, newest last:
 - 2026-12-08 · engine-window-fit · src/lib/surface/surfaceRoute.ts:66 · a StringLiteral mutant survives: ""
 - 2026-12-08 · engine-window-fit · src/lib/surface/surfaceRoute.ts:128 · a ObjectLiteral mutant survives: {}
 - 2026-12-08 · engine-window-fit · src/lib/surface/surfaceRoute.ts:129 · a ObjectLiteral mutant survives: {}
+- 2026-12-08 · russian-translation · ticket 06 rulings · Two language reports sent close together can reach the server out of order, and the older one wins; no test covers it.
+- 2026-12-08 · russian-translation · ticket 06 and 08 rulings · The account site's language report and Accept-Language wiring have no test; only the app's wiring is tested.
+- 2026-12-08 · russian-translation · ticket 05 rulings, "a merge keeps the surviving account's value" · No test covers the Account Language through an account merge.
+- 2026-12-08 · russian-translation · ticket 13 · The server's qaa results test lost its three-way tie because qaa has no list rules; only the Russian test covers the tie join.
+- 2026-12-08 · russian-translation · ticket 07, "English output stays byte-equal" · The unnamed content report notice reads "Thank you for reporting a content."; the fix changes English output.
+- 2026-12-08 · russian-translation · ticket 11 rulings · The content-clamp mark on the AI Context question line and the feedback byline also covers the app text around the player's text, so the Overflow Check cannot flag a cut there.
+- 2026-12-08 · russian-translation · Q3 · No frame or test covers the Font setting reaching the page in Cyrillic, nor the unicode-range claim that English players download no Cyrillic subset.
+- 2026-12-08 · russian-translation · src/lib/clientIdentity.ts:14 · a StringLiteral mutant survives: ""
+- 2026-12-08 · russian-translation · src/lib/tutorials.ts:186-191 · BlockStatement, AssignmentOperator and ArrowFunction mutants survive on the tutorial wait counter (tutorialWaits += / -= swapped, bodies emptied).
+- 2026-12-08 · russian-translation · src/lib/tutorials.ts:335-338 · 26 mutants survive on the due-note check (ConditionalExpression, LogicalOperator, EqualityOperator, BooleanLiteral, OptionalChaining, ArrowFunction, ArrayDeclaration); the module's own test never drives it.
+- 2026-12-08 · russian-translation · src/services/AuthService.ts:301 · a StringLiteral mutant survives: ""
+- 2026-12-08 · russian-translation · src/services/AuthService.ts:102 · a CallExpression mutant survives: the UI-language event subscription removed

@@ -1,6 +1,6 @@
 # 14: Staff See Account Language
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-08: the staff user list never shows the Account Language
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)

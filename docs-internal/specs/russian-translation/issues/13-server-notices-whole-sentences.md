@@ -1,6 +1,6 @@
 # 13: Server Notices In Whole Sentences
 
-Status: ready-for-human
+Status: done
 Base: 7123959
 Source: close review 2026-12-08: server notices splice translated phrases and build keys at runtime
 Blocked by: None (can start immediately)

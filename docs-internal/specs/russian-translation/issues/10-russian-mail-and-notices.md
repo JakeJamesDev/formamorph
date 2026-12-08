@@ -1,6 +1,6 @@
 # 10: Russian Mail And Notices
 
-Status: ready-for-human
+Status: done
 Base: 4c2096b
 Blocked by: 08, 09
 Repo: FormamorphServer
