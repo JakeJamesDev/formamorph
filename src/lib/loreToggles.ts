@@ -30,8 +30,14 @@ export function namedEntries<E extends { name: string; enabled: boolean }>(entri
 
 /** The books a playthrough has: the save's on books, then each book the world ships off that the save lacks
  *  on, from the current world and off, in authored order (Q36, Q51). A book the world has on and the save lacks
- *  is the player's to leave out. */
-export function playthroughBooks(runtime: readonly Dictionary[], worldBooks: readonly Dictionary[]): readonly Dictionary[] {
+ *  is the player's to leave out. A saved authored book reads its content from the current world and keeps the
+ *  save's place and on state; one the world no longer has keeps the saved copy. */
+export function playthroughBooks(saved: readonly Dictionary[], worldBooks: readonly Dictionary[]): readonly Dictionary[] {
+  const current = new Map(worldBooks.map((book) => [book.id, book]));
+  const runtime = saved.map((book) => {
+    const authored = current.get(book.id);
+    return authored ? { ...authored, enabled: book.enabled } : book;
+  });
   const on = new Set(runtime.filter((book) => book.enabled !== false).map((book) => book.id));
   const shippedOff = worldBooks.filter((book) => book.enabled === false && !on.has(book.id));
   if (!shippedOff.length) return runtime;

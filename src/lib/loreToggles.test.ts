@@ -44,6 +44,16 @@ describe('playthroughBooks (Q36, Q51)', () => {
     const picked = { ...chapter, enabled: true };
     expect(playthroughBooks([picked, lore], [lore, chapter])).toEqual([picked, lore]);
   });
+
+  it('reads an authored book the save holds from the current world, in the save’s order and on state', () => {
+    const saved = { ...lore, enabled: true, entries: [{ id: 'lore-e', name: 'E', key: ['old'], value: 'old text' }] };
+    const edited = { ...lore, name: 'Lore Book', entries: [{ id: 'lore-e', name: 'E', key: ['new'], value: 'new text' }] };
+    expect(playthroughBooks([almanac, saved], [edited])).toEqual([almanac, { ...edited, enabled: true }]);
+  });
+
+  it('keeps the saved copy of an authored book the world no longer has', () => {
+    expect(playthroughBooks([almanac, lore], [shelf])).toEqual([almanac, lore]);
+  });
 });
 
 describe('book toggles (Q37, Q38, Q40)', () => {
