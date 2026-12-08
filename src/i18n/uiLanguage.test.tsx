@@ -54,6 +54,12 @@ describe('pickUiLanguage', () => {
       expect(pickUiLanguage({ device: [tag, 'en-US'], shipped: repoShipped }), tag).toBe('es');
     }
   });
+
+  it('starts a German device in German from Germany or Austria, from the catalogs this repo ships', () => {
+    for (const tag of ['de', 'de-DE', 'de-AT']) {
+      expect(pickUiLanguage({ device: [tag, 'en-US'], shipped: repoShipped }), tag).toBe('de');
+    }
+  });
 });
 
 describe('textDirection', () => {

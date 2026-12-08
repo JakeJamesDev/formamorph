@@ -382,6 +382,7 @@ You don't need to change anything for the App Language picker, the draft mark or
 |---|---|---|---|
 | 🇷🇺 Russian (`ru`) | «вы», lowercase | Infinitive («Сохранить») | Formamorph, Formaquestion, Morphie, Steam, Patreon, GitHub, VRM, CUDA, model and engine names |
 | 🌎 Spanish (`es`) | «tú»; quotes “ ”, never «» | Infinitive («Guardar»), sentence case («Editor de mundos») | Formamorph, Formaquestion, Morphie, Steam, Patreon, GitHub, VRM, CUDA, model and engine names, endpoint, lorebook, preset, prompt, script, token |
+| 🇩🇪 German (`de`) | «du»; quotes „ “ | Infinitive («Speichern»), sentence case with capitalized nouns («Neue Welt erstellen») | Formamorph, Formaquestion, Morphie, Steam, Patreon, GitHub, VRM, CUDA, model and engine names, Avatar, Chip, Community, Engine, Like, Lorebook, Prompt, Slot, Token |
 
 ### Draft the missing strings
 

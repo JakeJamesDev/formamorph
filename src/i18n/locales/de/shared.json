@@ -1,0 +1,1945 @@
+{
+  "buttons": {
+    "close": "Schließen",
+    "cancel": "Abbrechen",
+    "confirm": "Bestätigen",
+    "back": "Zurück",
+    "duplicate": "Duplizieren",
+    "delete": "Löschen",
+    "update": "Aktualisieren"
+  },
+  "confirmDialog": {
+    "title": "Bist du sicher?"
+  },
+  "list": {
+    "selectItem": "{{name}} auswählen",
+    "backTo": "Zurück zu {{label}}"
+  },
+  "picker": {
+    "pageOption": "{{heading}}, {{available, number}} verfügbar, öffnet eine Seite",
+    "nothingToPick": "Nichts zur Auswahl",
+    "noMatches": "Keine Treffer"
+  },
+  "colorPicker": {
+    "reset": "Zurücksetzen",
+    "hexColor": "Hex-Farbe",
+    "pickFromScreen": "Vom Bildschirm wählen"
+  },
+  "command": {
+    "palette": "Befehlspalette"
+  },
+  "dateTime": {
+    "am": "AM",
+    "pm": "PM",
+    "dateLabel": "{{label}}: Datum",
+    "timeLabel": "{{label}}: Uhrzeit",
+    "timePickerLabel": "{{label}}: Zeitauswahl",
+    "pickDate": "Datum wählen",
+    "calendarLoadFailed": "Der Kalender konnte nicht geladen werden."
+  },
+  "progress": {
+    "loading": "Wird geladen"
+  },
+  "modeSelect": {
+    "simple": "Einfach",
+    "advanced": "Erweitert"
+  },
+  "multiSelect": {
+    "placeholder": "Optionen auswählen",
+    "clear": "Leeren",
+    "addedOne": "{{label}} ausgewählt. {{selected, number}} von {{total, number}} Optionen ausgewählt.",
+    "addedMany": "{{added, number}} Optionen ausgewählt. Insgesamt {{selected, number}} von {{total, number}} ausgewählt.",
+    "removed": "Option entfernt. {{selected, number}} von {{total, number}} Optionen ausgewählt.",
+    "opened": "Dropdown geöffnet. {{total, number}} Optionen verfügbar. Navigiere mit den Pfeiltasten.",
+    "closed": "Dropdown geschlossen.",
+    "found_one": "{{count, number}} Option für „{{search}}“ gefunden",
+    "found_other": "{{count, number}} Optionen für „{{search}}“ gefunden",
+    "triggerHelp": "Dropdown mit Mehrfachauswahl. Navigiere mit den Pfeiltasten, wähle mit Enter aus und schließe mit Esc.",
+    "noneSelected": "Keine Optionen ausgewählt",
+    "selectedList_one": "{{count, number}} Option ausgewählt: {{labels}}",
+    "selectedList_other": "{{count, number}} Optionen ausgewählt: {{labels}}",
+    "triggerLabel": "Mehrfachauswahl: {{selected, number}} von {{total, number}} Optionen ausgewählt. {{placeholder}}",
+    "remove": "{{label}} aus der Auswahl entfernen",
+    "more": "+ {{more, number}} weitere",
+    "clearAll": "Alle {{selected, number}} ausgewählten Optionen entfernen",
+    "availableOptions": "Verfügbare Optionen",
+    "searchPlaceholder": "Optionen suchen",
+    "searchLabel": "Verfügbare Optionen durchsuchen",
+    "searchHelp": "Tippe, um Optionen zu filtern. Navigiere mit den Pfeiltasten durch die Ergebnisse.",
+    "noResults": "Keine Ergebnisse gefunden.",
+    "selectAllLabel": "Alle {{total, number}} Optionen auswählen",
+    "selectAll": "Alle auswählen",
+    "optionSelected": "{{label}}, ausgewählt",
+    "optionNotSelected": "{{label}}, nicht ausgewählt",
+    "optionSelectedDisabled": "{{label}}, ausgewählt, deaktiviert",
+    "optionNotSelectedDisabled": "{{label}}, nicht ausgewählt, deaktiviert"
+  },
+  "pagination": {
+    "label": "Seitennavigation",
+    "previousLabel": "Zur vorherigen Seite",
+    "previous": "Zurück",
+    "nextLabel": "Zur nächsten Seite",
+    "next": "Weiter",
+    "morePages": "Weitere Seiten",
+    "pageRange": "Seite (1–{{pages, number}})",
+    "pageNumber": "Seitenzahl",
+    "go": "Los",
+    "currentPage": "Seite {{page, number}} von {{pages, number}}, zu einer Seite springen",
+    "jump": "Zu einer Seite springen"
+  },
+  "scrollArea": {
+    "jumpToMark": "Zu Marke {{mark, number}} springen"
+  },
+  "searchField": {
+    "clear": "Suche leeren"
+  },
+  "needsVersion": {
+    "withSubject": "{{subject}}: {{text}}"
+  },
+  "toast": {
+    "viewDetails": "Details anzeigen →"
+  },
+  "import": {
+    "imported": {
+      "save_one": "{{count, number}} Spielstand importiert.",
+      "save_other": "{{count, number}} Spielstände importiert.",
+      "world_one": "{{count, number}} Welt importiert.",
+      "world_other": "{{count, number}} Welten importiert.",
+      "dictionary_one": "{{count, number}} Wörterbuch importiert.",
+      "dictionary_other": "{{count, number}} Wörterbücher importiert.",
+      "entity_one": "{{count, number}} Entität importiert.",
+      "entity_other": "{{count, number}} Entitäten importiert.",
+      "entityLorebooks_one": "{{count, number}} Entität importiert, {{lorebooks}}.",
+      "entityLorebooks_other": "{{count, number}} Entitäten importiert, {{lorebooks}}.",
+      "avatar_one": "{{count, number}} Spieler-Avatar importiert.",
+      "avatar_other": "{{count, number}} Spieler-Avatare importiert."
+    },
+    "importedSkipped": {
+      "save_one": "{{count, number}} Spielstand importiert ({{skipped, number}} übersprungen).",
+      "save_other": "{{count, number}} Spielstände importiert ({{skipped, number}} übersprungen).",
+      "world_one": "{{count, number}} Welt importiert ({{skipped, number}} übersprungen).",
+      "world_other": "{{count, number}} Welten importiert ({{skipped, number}} übersprungen).",
+      "dictionary_one": "{{count, number}} Wörterbuch importiert ({{skipped, number}} übersprungen).",
+      "dictionary_other": "{{count, number}} Wörterbücher importiert ({{skipped, number}} übersprungen).",
+      "entity_one": "{{count, number}} Entität importiert ({{skipped, number}} übersprungen).",
+      "entity_other": "{{count, number}} Entitäten importiert ({{skipped, number}} übersprungen).",
+      "entityLorebooks_one": "{{count, number}} Entität importiert, {{lorebooks}} ({{skipped, number}} übersprungen).",
+      "entityLorebooks_other": "{{count, number}} Entitäten importiert, {{lorebooks}} ({{skipped, number}} übersprungen).",
+      "avatar_one": "{{count, number}} Spieler-Avatar importiert ({{skipped, number}} übersprungen).",
+      "avatar_other": "{{count, number}} Spieler-Avatare importiert ({{skipped, number}} übersprungen)."
+    },
+    "lorebooks_one": "{{count, number}} Lorebook",
+    "lorebooks_other": "{{count, number}} Lorebooks",
+    "couldNotImport": "{{fileName}} konnte nicht importiert werden.",
+    "partsNotImported": "Teile von {{fileName}} wurden nicht importiert: {{parts}}.",
+    "partsNotImportedFiles": "Teile von {{files, number}} Dateien wurden nicht importiert.",
+    "storageFull": "Der Speicher ist voll.",
+    "cannotSave": {
+      "save": "Formamorph kann den Spielstand nicht speichern.",
+      "world": "Formamorph kann die Welt nicht speichern.",
+      "dictionary": "Formamorph kann das Wörterbuch nicht speichern.",
+      "entity": "Formamorph kann die Entität nicht speichern.",
+      "avatar": "Formamorph kann den Spieler-Avatar nicht speichern."
+    },
+    "invalidWorldFile": "Das ist keine gültige Weltdatei.",
+    "invalidDictionaryFile": "Das ist keine gültige Wörterbuchdatei.",
+    "cannotReadFile": "Formamorph kann diese Datei nicht lesen.",
+    "couldNotImportLorebook": "Das Lorebook in {{fileName}} konnte nicht importiert werden.",
+    "lorebookIn": "das Lorebook in {{fileName}}"
+  },
+  "saveFailure": {
+    "saveFailed": "Formamorph kann die Welt nicht speichern.",
+    "storageFull": "Formamorph kann die Welt nicht speichern. Der Speicher ist voll.",
+    "exportToKeep": "Wähle „Welt exportieren“, um deine Änderungen zu behalten.",
+    "diskWriteCause": "Der Datenträger ist vielleicht voll, oder eine Sicherheitssoftware hat die Datei blockiert.",
+    "autosaveFailed": "Formamorph kann das Spiel nicht automatisch speichern.",
+    "autosaveStorageFull": "Formamorph kann das Spiel nicht automatisch speichern. Der Speicher ist voll. Lösche Spielstände, die du nicht mehr brauchst, um Platz freizugeben.",
+    "autosaveDiskWrite": "Formamorph kann das Spiel nicht automatisch speichern. Der Datenträger ist vielleicht voll, oder eine Sicherheitssoftware hat die Datei blockiert.",
+    "spaceUsed": "Formamorph belegt {{used}}. {{available}} sind frei.",
+    "downloadFailed": "Welt konnte nicht heruntergeladen werden",
+    "downloadStorageFull": "Formamorph kann die Welt nicht herunterladen. Der Speicher ist voll.",
+    "freeSpace": "Lösche Welten oder Spielstände, die du nicht mehr brauchst, um Platz freizugeben.",
+    "downloadDiskWrite": "Formamorph kann die Welt nicht herunterladen. Der Datenträger ist vielleicht voll, oder eine Sicherheitssoftware hat die Datei blockiert.",
+    "exportFailed": "Formamorph kann die Welt nicht exportieren.",
+    "exportWorld": "Welt exportieren",
+    "blockedReason": "{{reason}}."
+  },
+  "supporterCopy": {
+    "world": {
+      "exportWorld": "Du kannst keine Unterstützer-Welt exportieren",
+      "exportEntity": "Du kannst keine Entitäten aus einer Unterstützer-Welt exportieren",
+      "exportDictionary": "Du kannst keine Wörterbücher aus einer Unterstützer-Welt exportieren",
+      "exportSave": "Du kannst keine Spielstände einer Unterstützer-Welt exportieren",
+      "exportAiContext": "Du kannst den KI-Kontext einer Unterstützer-Welt nicht exportieren",
+      "duplicate": "Du kannst keine Unterstützer-Welt duplizieren",
+      "publish": "Du kannst keine Unterstützer-Welt veröffentlichen",
+      "downloadMedia": "Du kannst keine Dateien aus einer Unterstützer-Welt herunterladen",
+      "backup": "Du kannst keine Sicherung einer Unterstützer-Welt erstellen",
+      "optimizeImages": "Du kannst keine Bilder in einer Unterstützer-Welt optimieren"
+    },
+    "entry": {
+      "exportContent": "Du kannst keine Inhalte exportieren, die aus einer Unterstützer-Welt gespeichert wurden",
+      "duplicate": "Du kannst keine Inhalte duplizieren, die aus einer Unterstützer-Welt gespeichert wurden",
+      "publish": "Du kannst keine Inhalte veröffentlichen, die aus einer Unterstützer-Welt gespeichert wurden",
+      "downloadMedia": "Du kannst keine Dateien herunterladen, die aus einer Unterstützer-Welt gespeichert wurden",
+      "backup": "Du kannst keine Sicherung von Inhalten erstellen, die aus einer Unterstützer-Welt gespeichert wurden"
+    },
+    "addElsewhere": "Du kannst das nur der Unterstützer-Welt hinzufügen, aus der es stammt",
+    "worldTip": "Unterstützer-Welt. Du kannst sie spielen und bearbeiten, aber nicht exportieren oder teilen.",
+    "reading": "Welt wird geprüft"
+  },
+  "corrections": {
+    "title": "Formamorph-Texte korrigieren",
+    "loading": "Wird geladen…",
+    "tryAgain": "Erneut versuchen",
+    "tabs": {
+      "strings": "Alle Texte",
+      "mine": "Meine Korrekturen",
+      "review": "Prüfen"
+    },
+    "failure": {
+      "load": "Das konnte nicht geladen werden. Versuche es erneut.",
+      "save": "Deine Änderung konnte nicht gespeichert werden. Versuche es erneut."
+    },
+    "filter": {
+      "language": "Sprache",
+      "state": "Status",
+      "allStates": "Alle Status",
+      "pending": "Mit Korrekturen",
+      "search": "Text oder Schlüssel suchen"
+    },
+    "state": {
+      "draft": "KI-Entwurf",
+      "reviewed": "Geprüft",
+      "needsReview": "Englisch geändert",
+      "missing": "Nicht übersetzt"
+    },
+    "row": {
+      "pending_one": "{{count, number}} offene Korrektur",
+      "pending_other": "{{count, number}} offene Korrekturen"
+    },
+    "list": {
+      "empty": "Keine passenden Texte.",
+      "more": "Mehr anzeigen",
+      "pick": "Wähle einen Text aus, um ihn zu korrigieren."
+    },
+    "form": {
+      "zero": "Null",
+      "one": "Eins",
+      "two": "Zwei",
+      "few": "Wenige",
+      "many": "Viele",
+      "other": "Andere"
+    },
+    "detail": {
+      "english": "Englisch",
+      "yourText": "Dein Text",
+      "notTranslated": "Noch nicht übersetzt",
+      "terms": "Feste Begriffe:",
+      "send": "Korrektur senden",
+      "sent": "Korrektur gesendet.",
+      "alreadyPending": "Du hast für diesen Text schon eine offene Korrektur.",
+      "votesStay_one": "Ihre {{count, number}} Stimme geht nicht auf den neuen Text über.",
+      "votesStay_other": "Ihre {{count, number}} Stimmen gehen nicht auf den neuen Text über.",
+      "replace": "Ersetzen",
+      "duplicate": "Jemand hat diesen Text schon gesendet.",
+      "alreadyAccepted": "Dieser Text ist schon angenommen. Er erscheint mit der nächsten Version.",
+      "nextRelease": "Nächste Version:",
+      "voteForIt": "Dafür stimmen",
+      "replaceFailed": "Beim Ersetzen wurde deine frühere Korrektur zurückgezogen, aber die neue konnte nicht gesendet werden. {{reason}}",
+      "replaceWithdrew": "Beim Ersetzen wurde deine frühere Korrektur zurückgezogen."
+    },
+    "others": {
+      "title": "Korrekturen anderer",
+      "none": "Für diesen Text hat noch niemand eine Korrektur gesendet.",
+      "yours": "Deine Korrektur",
+      "olderEnglish": "Für älteren englischen Text geschrieben:",
+      "olderEnglishOnly": "Für älteren englischen Text geschrieben"
+    },
+    "pick": {
+      "menuItem": "Text korrigieren",
+      "title": "Text korrigieren",
+      "choose": "Formamorph verwendet diesen Text an mehreren Stellen. Wähle die Stelle, die du meinst.",
+      "shownNow": "Auf dem Bildschirm",
+      "voteLead": "Ist einer davon richtig? Stimme dafür.",
+      "writeOwn": "Eigenen Text schreiben",
+      "note": "Optionale Notiz für Prüfer",
+      "done": "Fertig"
+    },
+    "vote": {
+      "add": "Für diese Korrektur stimmen",
+      "takeBack": "Stimme zurücknehmen",
+      "own": "Du kannst nicht für deine eigene Korrektur stimmen",
+      "label_one": "Für diese Korrektur stimmen, {{count, number}} Stimme",
+      "label_other": "Für diese Korrektur stimmen, {{count, number}} Stimmen"
+    },
+    "access": {
+      "signIn": "Anmelden",
+      "cancel": "Abbrechen",
+      "accept": "Akzeptieren",
+      "signInToSend": "Melde dich an, um eine Korrektur zu senden.",
+      "signInToVote": "Melde dich an, um abzustimmen.",
+      "signInToSeeMine": "Melde dich an, um deine Korrekturen zu sehen.",
+      "signInToWithdraw": "Melde dich an, um eine Korrektur zurückzuziehen.",
+      "policyLead": "Akzeptiere die Datenschutzerklärung, um fortzufahren.",
+      "agreementTitle": "Beitragsvereinbarung",
+      "agreementLead": "Lies die Vereinbarung und akzeptiere sie vor deiner ersten Korrektur.",
+      "agreementChanged": "Die Vereinbarung hat sich geändert. Lies den neuen Text und akzeptiere ihn dann.",
+      "agreementFullText": "Vereinbarung auf GitHub öffnen",
+      "signInToReview": "Melde dich an, um Korrekturen zu prüfen."
+    },
+    "mine": {
+      "empty": "Du hast noch keine Korrektur gesendet.",
+      "status": {
+        "pending": "Offen",
+        "accepted": "Angenommen",
+        "declined": "Abgelehnt",
+        "shipped": "In einer Version",
+        "closed": "Geschlossen",
+        "withdrawn": "Zurückgezogen"
+      },
+      "reason": "Begründung des Prüfers: {{reason}}",
+      "release": "In Version {{release}}",
+      "closedTextRemoved": "Dieser Text ist nicht mehr in Formamorph.",
+      "closedBlocked": "Vom Team geschlossen.",
+      "votes_one": "{{count, number}} Stimme",
+      "votes_other": "{{count, number}} Stimmen",
+      "withdraw": "Zurückziehen",
+      "withdrawTitle": "Korrektur zurückziehen?",
+      "withdrawBody": "Das entfernt deine Korrektur und ihre Stimmen. Du kannst das nicht rückgängig machen.",
+      "otherAccepted": "Ein anderer Text wurde angenommen.",
+      "edited": "Der Prüfer hat deinen Text bearbeitet. Du hast gesendet:",
+      "credit": {
+        "label": "Meinen Benutzernamen in den Credits anzeigen",
+        "hint": "Jeder kann die Credits sehen, in Formamorph und auf formamorph.ai"
+      }
+    },
+    "review": {
+      "count_one": "{{count, number}} Text zu prüfen",
+      "count_other": "{{count, number}} Texte zu prüfen",
+      "empty": "In dieser Sprache wartet nichts auf Prüfung.",
+      "pick": "Wähle einen Text aus, um ihn zu prüfen.",
+      "noRole": "Du prüfst keine Sprache.",
+      "handledMark": "Fertig",
+      "votesShort_one": "{{count, number}} Stimme",
+      "votesShort_other": "{{count, number}} Stimmen",
+      "shownNow": "Aktuell angezeigt",
+      "corrections": "Korrekturen",
+      "ownText": "Eigener Text",
+      "noCorrections": "Niemand hat eine Korrektur gesendet. Prüfe den Text anhand des englischen Originals.",
+      "byline_one": "{{author}} · {{count, number}} Stimme",
+      "byline_other": "{{author}} · {{count, number}} Stimmen",
+      "noAuthor": "Kein Autor",
+      "note": "Notiz: {{note}}",
+      "textToAccept": "Anzunehmender Text",
+      "reason": "Begründung",
+      "reasonHint": "„Alle ablehnen“ braucht eine Begründung. Bei „Annehmen“ geht die Begründung an die anderen Korrekturen. Beitragende sehen sie.",
+      "reasons": {
+        "notACorrection": "Das korrigiert den Text nicht.",
+        "meaning": "Das ändert die Bedeutung.",
+        "terms": "Das verwendet die festen Begriffe nicht.",
+        "currentRight": "Der aktuelle Text ist richtig."
+      },
+      "declineAll": "Alle ablehnen",
+      "confirm": "Angezeigter Text ist richtig",
+      "accept": "Annehmen",
+      "confirmSource": "Englisch ist der Ausgangstext und hat nichts zu bestätigen",
+      "confirmReviewed": "Dieser Text ist schon geprüft",
+      "confirmMissing": "Dieser Text hat keine Übersetzung zum Bestätigen",
+      "handled": {
+        "accepted": "Angenommen.",
+        "declined": "Abgelehnt.",
+        "confirmed": "Als richtig bestätigt."
+      },
+      "undo": "Rückgängig",
+      "undoAccepted": "Rückgängig machen",
+      "undoneOther": "Der frühere Text ist nicht mehr angenommen. Du kannst jetzt einen Text annehmen."
+    },
+    "reviewers": {
+      "addTitle": "Prüfer hinzufügen",
+      "addLead": "Ein Prüfer nimmt Korrekturen in einer Sprache an oder lehnt sie ab.",
+      "account": "Konto",
+      "accountSearch": "Nach Benutzername suchen",
+      "found": "Passende Konten",
+      "add": "Prüfer hinzufügen",
+      "listTitle": "Prüfer",
+      "none": "Noch prüft niemand eine Sprache. Das Team prüft jede Sprache.",
+      "remove": "Entfernen",
+      "addedBy": "Hinzugefügt von {{name}} am {{date}}",
+      "added": "Hinzugefügt am {{date}}"
+    },
+    "flag": {
+      "button": "Markieren",
+      "action": "{{name}} markieren",
+      "done": "Markiert",
+      "title": "{{name}} markieren",
+      "description": "Nur das Team kann eine Markierung und ihre Notiz lesen. Das Team entscheidet, ob diese Person weiter Korrekturen senden darf.",
+      "note": "Notiz für das Team (optional)",
+      "confirm": "Markieren"
+    },
+    "flagged": {
+      "title": "Markierte Personen",
+      "lead": "Personen, die Prüfer markiert oder das Team gesperrt hat, mit ihren Markierungen und allen Korrekturen, die sie gesendet haben.",
+      "none": "Niemand ist markiert.",
+      "blocked": "Gesperrt am {{date}}",
+      "block": "Sperren",
+      "unblock": "Entsperren",
+      "clear": "Markierungen löschen",
+      "flags": "Markierungen",
+      "corrections": "Korrekturen",
+      "flaggedBy": "{{name}} hat am {{date}} in {{language}} markiert",
+      "flaggedByGone": "Ein gelöschtes Konto hat am {{date}} in {{language}} markiert",
+      "blockTitle": "{{name}} sperren?",
+      "blockBody": "{{name}} kann keine Korrekturen mehr senden und nicht mehr abstimmen. Offene Korrekturen dieser Person werden geschlossen, und Prüfer sehen sie nicht mehr.",
+      "clearTitle": "Markierungen von {{name}} löschen?",
+      "clearBody": "Das entfernt jede Markierung von {{name}}. Du kannst das nicht rückgängig machen."
+    }
+  },
+  "emailMarker": {
+    "title": "E-Mail gestoppt",
+    "causeBounce": "E-Mails an diese Adresse kamen zurück, daher geht keine E-Mail mehr dorthin.",
+    "causeComplaint": "Dieses Postfach hat eine E-Mail von Formamorph als Spam markiert, daher geht keine E-Mail mehr dorthin.",
+    "causeUnknown": "E-Mails an diese Adresse kamen zurück oder wurden als Spam markiert, daher geht keine E-Mail mehr dorthin.",
+    "passwordReset": "Das Zurücksetzen des Passworts funktioniert erst, wenn du eine Adresse bestätigst.",
+    "saveOnAccount": "Speichere eine andere Adresse in <account>deinem Konto</account>, um das zu beheben.",
+    "saveDifferent": "Speichere eine andere Adresse, um das zu beheben.",
+    "askStaff": "Wenn diese Adresse stimmt, <feedback>bitte das Team im Feedback</feedback>, E-Mails wieder zu aktivieren."
+  },
+  "userAvatar": {
+    "profileImage": "Profilbild"
+  },
+  "supportersWall": {
+    "thanks": "Unsere Unterstützer helfen, die Entwicklung von Formamorph zu finanzieren. Danke!",
+    "loading": "Unterstützer werden geladen…",
+    "tryAgain": "Erneut versuchen",
+    "none": "Noch sind keine Unterstützer aufgeführt.",
+    "becomeSupporter": "Unterstützer werden"
+  },
+  "worldDetails": {
+    "tags": "Tags",
+    "noTags": "Keine Tags",
+    "description": "Beschreibung",
+    "noDescription": "Keine Beschreibung vorhanden.",
+    "hideTagged": "Alles mit dem Tag „{{tag}}“ ausblenden",
+    "showMore": "(Mehr anzeigen)"
+  },
+  "patreonSection": {
+    "taken": "Dieses Patreon-Konto ist mit einem anderen Formamorph-Konto verknüpft. Heb die Verknüpfung dort auf und versuche es dann erneut.",
+    "denied": "Du hast die Anfrage auf Patreon nicht bestätigt. Wähle „Patreon verknüpfen“, um es erneut zu versuchen.",
+    "expired": "Die Verknüpfungsanfrage ist abgelaufen. Wähle „Patreon verknüpfen“, um neu zu beginnen.",
+    "failed": "Patreon hat nicht geantwortet. Versuche es gleich noch einmal.",
+    "linked": "Patreon ist verknüpft. Du kannst zur App zurückkehren.",
+    "couldNotReadStatus": "Dein Patreon-Status konnte nicht gelesen werden.",
+    "couldNotStartLink": "Die Verknüpfung konnte nicht gestartet werden.",
+    "couldNotUnlink": "Die Patreon-Verknüpfung konnte nicht aufgehoben werden.",
+    "couldNotSaveFlair": "Die Flair-Einstellung konnte nicht gespeichert werden.",
+    "becomeSupporter": "Unterstützer werden",
+    "seeWall": "Unterstützer-Wand ansehen",
+    "unlink": "Verknüpfung lösen",
+    "checking": "Deine Patreon-Verknüpfung wird geprüft…",
+    "tryAgain": "Erneut versuchen",
+    "linkHint": "Verknüpfe dein Patreon-Konto, um Unterstützer-Flair neben deinem Namen zu erhalten",
+    "opening": "Patreon wird geöffnet…",
+    "link": "Patreon verknüpfen",
+    "notSupporting": "Derzeit keine Unterstützung",
+    "supportingFor": "Unterstützungsdauer: {{tenure}}",
+    "showFlair": "Unterstützer-Flair anzeigen",
+    "showFlairHint": "Zeigt dein Abzeichen, deine Namensfarbe, den Ring um dein Profilbild und deinen Platz auf der Unterstützer-Wand",
+    "unlinkTitle": "Patreon-Verknüpfung aufheben?",
+    "unlinkDescription": "Dein Unterstützer-Flair wird sofort entfernt. Danach kannst du dieses Patreon-Konto mit einem anderen Formamorph-Konto verknüpfen."
+  },
+  "community": {
+    "browser": {
+      "title": "Community-Kreationen",
+      "sections": "Community-Bereiche",
+      "contestSection": "Wettbewerb",
+      "refresh": "Katalog aktualisieren",
+      "sort": {
+        "updated": "Zuletzt aktualisiert",
+        "created": "Erstellungsdatum",
+        "downloads": "Downloads",
+        "likes": "Likes",
+        "descending": "Absteigend",
+        "ascending": "Aufsteigend"
+      },
+      "hiddenGemsTip": "Platziert ein paar beliebte Welten mit wenigen Downloads auf Seite 1",
+      "hiddenGems": "Geheimtipps",
+      "hidden": "Ausgeblendet",
+      "hiddenCount": "Ausgeblendet ({{hidden, number}})",
+      "hiddenTags": "Tags",
+      "hideTag": "Tag ausblenden",
+      "hiddenAuthors": "Autoren",
+      "hideAuthor": "Autor ausblenden",
+      "hiddenListings": "Einträge",
+      "unhide": "{{name}} einblenden",
+      "resetAll": "Alle zurücksetzen",
+      "updatesFirst": "Updates zuerst",
+      "thatWorld": "Diese Welt",
+      "logInToAddYours": "Melde dich an, um deine hinzuzufügen.",
+      "login": "Anmelden",
+      "noLongerListed": "Dieser Eintrag ist nicht mehr in den Community-Kreationen",
+      "filters": "Filter",
+      "filtersOn": "Filter, {{active, number}} aktiv",
+      "contestNoEntries": "Noch keine Beiträge. Um teilzunehmen, aktiviere <strong>Bei <contest/> einreichen</strong>, wenn du eine Welt veröffentlichst.",
+      "contestEndedEmpty": "Dieser Wettbewerb endete ohne Beiträge.",
+      "replaceEntityTitle": "Deine bearbeitete Entität ersetzen?",
+      "replaceDictionaryTitle": "Dein bearbeitetes Wörterbuch ersetzen?",
+      "replacePresetTitle": "Deine bearbeitete Voreinstellung ersetzen?",
+      "replaceMascotTitle": "Dein bearbeitetes Maskottchen ersetzen?",
+      "replaceEditedDescription": "Du hast deine Kopie von „{{name}}“ bearbeitet. Erneutes Herunterladen ersetzt sie durch die veröffentlichte Version, und deine Änderungen gehen verloren.",
+      "pending": {
+        "partialTitle": "Einige Add-ons wurden nicht heruntergeladen",
+        "unfinishedTitle": "Download nicht abgeschlossen",
+        "partialDescription": "„{{world}}“ ist in deiner Bibliothek. Diese Add-ons nicht.",
+        "unfinishedDescription": "„{{world}}“ braucht Inhalte, die nicht heruntergeladen wurden. Die Welt ist noch nicht in deiner Bibliothek. Bereits Heruntergeladenes bleibt erhalten.",
+        "retry": "Erneut versuchen",
+        "retryAll": "Alle erneut versuchen"
+      },
+      "redownload": {
+        "updateTitle": "Update verfügbar",
+        "redownloadTitle": "Welt erneut herunterladen",
+        "updateDescription": "Eine neuere Version dieser Welt ist verfügbar. Aktualisiere eine vorhandene Kopie direkt oder lade die neue Version als separate Kopie herunter.",
+        "redownloadDescription": "Du hast diese Welt schon. Lade eine weitere Kopie herunter oder überschreibe eine vorhandene Kopie mit einem neuen Download.",
+        "downloadCopy": "Kopie herunterladen",
+        "updateExisting": "Vorhandene Kopie aktualisieren",
+        "overwriteExisting": "Vorhandene Kopie überschreiben"
+      },
+      "overwrite": {
+        "updateTitle": "Zu aktualisierende Kopie wählen",
+        "overwriteTitle": "Zu überschreibende Kopie wählen",
+        "description": "Du hast mehrere Kopien dieser Welt. Wähle die, die durch den neuen Download ersetzt werden soll. Eine bearbeitete Kopie verliert ihre Änderungen.",
+        "unknown": "Unbekannt",
+        "upToDate": "• aktuell",
+        "edited": "• bearbeitet",
+        "lastEdited": "Zuletzt bearbeitet: {{date}}",
+        "overwrite": "Überschreiben"
+      },
+      "worldImage": "Weltbild",
+      "tab": {
+        "world": {
+          "search": "Welten suchen…",
+          "searchPrefixes": "Welten suchen… oder author:, tag:, status: eingeben",
+          "noneQuarantined": "Keine Welten in Quarantäne.",
+          "noneFlagged": "Keine Welten mit markierten Likes.",
+          "noMatch": "Keine Welten passen zu deinen Filtern. Entferne sie, um alles zu sehen.",
+          "noneYet": "Noch keine Welten. Veröffentliche die erste.",
+          "deleteTitle": "Veröffentlichte Welt löschen?",
+          "deleteDescription": "Das löscht die Welt vom Server, und niemand kann sie mehr herunterladen. Du kannst das nicht rückgängig machen."
+        },
+        "entity": {
+          "search": "Entitäten suchen…",
+          "searchPrefixes": "Entitäten suchen… oder author:, tag:, status: eingeben",
+          "noneQuarantined": "Keine Entitäten in Quarantäne.",
+          "noneFlagged": "Keine Entitäten mit markierten Likes.",
+          "noMatch": "Keine Entitäten passen zu deinen Filtern. Entferne sie, um alles zu sehen.",
+          "noneYet": "Noch keine Entitäten. Veröffentliche die erste.",
+          "deleteTitle": "Veröffentlichte Entität löschen?",
+          "deleteDescription": "Das löscht die Entität vom Server, und niemand kann sie mehr herunterladen. Du kannst das nicht rückgängig machen."
+        },
+        "dictionary": {
+          "search": "Wörterbücher suchen…",
+          "searchPrefixes": "Wörterbücher suchen… oder author:, tag:, status: eingeben",
+          "noneQuarantined": "Keine Wörterbücher in Quarantäne.",
+          "noneFlagged": "Keine Wörterbücher mit markierten Likes.",
+          "noMatch": "Keine Wörterbücher passen zu deinen Filtern. Entferne sie, um alles zu sehen.",
+          "noneYet": "Noch keine Wörterbücher. Veröffentliche das erste.",
+          "deleteTitle": "Veröffentlichtes Wörterbuch löschen?",
+          "deleteDescription": "Das löscht das Wörterbuch vom Server, und niemand kann es mehr herunterladen. Du kannst das nicht rückgängig machen."
+        },
+        "model": {
+          "search": "Avatare suchen…",
+          "searchPrefixes": "Avatare suchen… oder author:, tag:, status: eingeben",
+          "noneQuarantined": "Keine Avatare in Quarantäne.",
+          "noneFlagged": "Keine Avatare mit markierten Likes.",
+          "noMatch": "Keine Avatare passen zu deinen Filtern. Entferne sie, um alles zu sehen.",
+          "noneYet": "Noch keine Avatare. Veröffentliche den ersten.",
+          "deleteTitle": "Veröffentlichten Avatar löschen?",
+          "deleteDescription": "Das löscht den Avatar vom Server, und niemand kann ihn mehr herunterladen. Du kannst das nicht rückgängig machen."
+        },
+        "prompt": {
+          "search": "Prompts suchen…",
+          "searchPrefixes": "Prompts suchen… oder author:, tag:, model:, status: eingeben",
+          "noneQuarantined": "Keine Prompts in Quarantäne.",
+          "noneFlagged": "Keine Prompts mit markierten Likes.",
+          "noMatch": "Keine Prompts passen zu deinen Filtern. Entferne sie, um alles zu sehen.",
+          "noneYet": "Noch keine Prompts. Veröffentliche den ersten.",
+          "deleteTitle": "Veröffentlichten Prompt löschen?",
+          "deleteDescription": "Das löscht den Prompt vom Server, und niemand kann ihn mehr herunterladen. Du kannst das nicht rückgängig machen."
+        },
+        "mascot": {
+          "search": "Maskottchen suchen…",
+          "searchPrefixes": "Maskottchen suchen… oder author:, tag:, status: eingeben",
+          "noneQuarantined": "Keine Maskottchen in Quarantäne.",
+          "noneFlagged": "Keine Maskottchen mit markierten Likes.",
+          "noMatch": "Keine Maskottchen passen zu deinen Filtern. Entferne sie, um alles zu sehen.",
+          "noneYet": "Noch keine Maskottchen. Veröffentliche das erste.",
+          "deleteTitle": "Veröffentlichtes Maskottchen löschen?",
+          "deleteDescription": "Das löscht das Maskottchen vom Server, und niemand kann es mehr herunterladen. Du kannst das nicht rückgängig machen."
+        },
+        "contest": {
+          "search": "Beiträge suchen…",
+          "searchPrefixes": "Beiträge suchen… oder author:, tag:, status: eingeben",
+          "noneQuarantined": "Keine Beiträge in Quarantäne.",
+          "noneFlagged": "Keine Beiträge mit markierten Likes.",
+          "noMatch": "Keine Beiträge passen zu deinen Filtern. Entferne sie, um alles zu sehen.",
+          "noneYet": "Noch keine Beiträge. Veröffentliche den ersten.",
+          "deleteTitle": "Veröffentlichte Welt löschen?",
+          "deleteDescription": "Das löscht die Welt vom Server, und niemand kann sie mehr herunterladen. Du kannst das nicht rückgängig machen."
+        }
+      },
+      "kind": {
+        "world": {
+          "deleted": "Welt gelöscht",
+          "deleteFailed": "Welt konnte nicht gelöscht werden"
+        },
+        "entity": {
+          "deleted": "Entität gelöscht",
+          "deleteFailed": "Entität konnte nicht gelöscht werden"
+        },
+        "dictionary": {
+          "deleted": "Wörterbuch gelöscht",
+          "deleteFailed": "Wörterbuch konnte nicht gelöscht werden"
+        },
+        "model": {
+          "deleted": "Avatar gelöscht",
+          "deleteFailed": "Avatar konnte nicht gelöscht werden"
+        },
+        "prompt": {
+          "deleted": "Prompt gelöscht",
+          "deleteFailed": "Prompt konnte nicht gelöscht werden"
+        },
+        "mascot": {
+          "deleted": "Maskottchen gelöscht",
+          "deleteFailed": "Maskottchen konnte nicht gelöscht werden"
+        }
+      }
+    },
+    "filterBar": {
+      "addFilter": "Filter hinzufügen",
+      "status": "Status",
+      "authors": "Autoren",
+      "addAuthor": "Autor hinzufügen",
+      "filterByAuthor": "Nach Autor filtern",
+      "tags": "Tags",
+      "matchTip": "Zwischen Treffern für einen beliebigen Tag und für alle Tags wechseln",
+      "matchAny": "Einer passt",
+      "matchAll": "Alle passen",
+      "addTag": "Tag hinzufügen",
+      "filterByTag": "Nach Tag filtern",
+      "models": "Modelle",
+      "addModel": "Modell hinzufügen",
+      "filterByModel": "Nach Modell filtern",
+      "statusChipTip": "Statusfilter: {{facet}}",
+      "byAuthor": "von {{author}}",
+      "authorChipTip": "Autorfilter: {{author}}",
+      "anyOf": "einer von",
+      "allOf": "alle von",
+      "tagChipTip": "Tag-Filter: {{tag}}",
+      "modelChip": "Modell: {{model}}",
+      "modelChipTip": "Modellfilter: {{model}}",
+      "clear": "Leeren"
+    },
+    "contest": {
+      "rulesTitle": "Wettbewerbsregeln",
+      "contest": "Wettbewerb",
+      "resultsAnnounced": "Ergebnisse bekannt gegeben",
+      "winner": "Gewinner: {{world}} von {{author}}",
+      "winnerMorePlaced": "Gewinner: {{world}} von {{author}} · {{more, number}} weitere platziert",
+      "tiedMorePlaced": "{{tied}} · {{more, number}} weitere platziert",
+      "closedJudging": "Beendet am {{date}} · Bewertung läuft",
+      "openForEntries": "Offen für Beiträge",
+      "daysLeftToEnter_one": "Noch {{count, number}} Tag zum Einreichen",
+      "daysLeftToEnter_other": "Noch {{count, number}} Tage zum Einreichen",
+      "dates": "{{start}} – {{end}}",
+      "entries_one": "{{count, number}} Beitrag",
+      "entries_other": "{{count, number}} Beiträge",
+      "rules": "Regeln",
+      "byAuthor": "von {{author}}"
+    },
+    "marks": {
+      "hiddenGem": "Geheimtipp",
+      "hiddenGemTip": "Bekommt viele Likes dafür, wie wenige Spieler es heruntergeladen haben",
+      "pinned": "Angeheftet",
+      "deletedOn": "Gelöscht am {{date}}",
+      "deletedOnDaysLeft_one": "Gelöscht am {{date}} · noch {{count, number}} Tag",
+      "deletedOnDaysLeft_other": "Gelöscht am {{date}} · noch {{count, number}} Tage"
+    },
+    "changelog": {
+      "editTitle": "Eintrag im Änderungsprotokoll bearbeiten",
+      "addTitle": "Eintrag zum Änderungsprotokoll hinzufügen",
+      "dialogDescription": "Sag den Spielern, was sich geändert hat. Einträge erscheinen mit dem neuesten zuerst, unter dem Datum, das du festlegst.",
+      "titleLabel": "Titel",
+      "titlePlaceholder": "Update 1",
+      "dateLabel": "Datum",
+      "dateHint": "Lege ein früheres Datum fest, um ein Update aus der Vergangenheit festzuhalten",
+      "whatChanged": "Was sich geändert hat",
+      "bodyPlaceholder": "Das versunkene Viertel hinzugefügt und die Fähre repariert, die nie ankam",
+      "saveFailed": "Eintrag konnte nicht gespeichert werden",
+      "saving": "Wird gespeichert…",
+      "saveEntry": "Eintrag speichern",
+      "addEntry": "Eintrag hinzufügen",
+      "deleteFailed": "Eintrag konnte nicht gelöscht werden",
+      "full_one": "Ein Änderungsprotokoll fasst {{count, number}} Eintrag. Lösche einen, um einen weiteren hinzuzufügen.",
+      "full_other": "Ein Änderungsprotokoll fasst {{count, number}} Einträge. Lösche einen, um einen weiteren hinzuzufügen.",
+      "emptyEditable": "Noch keine Einträge. Füge einen für jedes Update hinzu, auch für frühere Updates.",
+      "empty": "Noch kein Änderungsprotokoll.",
+      "pending": "Ausstehend",
+      "editNamed": "{{title}} bearbeiten",
+      "deleteNamed": "{{title}} löschen",
+      "deleteTitle": "Diesen Eintrag löschen?",
+      "deleteDescription": "Das löscht den Eintrag aus dem Änderungsprotokoll. Du kannst das nicht rückgängig machen."
+    },
+    "pendingUpdate": {
+      "discarded": "Update verworfen",
+      "noLongerWaiting": "Dieses Update wartet nicht mehr auf Prüfung",
+      "discardFailed": "Update konnte nicht verworfen werden",
+      "heading": "Ausstehendes Update",
+      "discardUpdate": "Update verwerfen",
+      "compare": "Vergleichen",
+      "compareNamed": "Vergleich: {{name}}",
+      "compareDescriptionAuthor": "Was Spieler jetzt sehen, neben dem, was dein Update ändert",
+      "compareDescription": "Was Spieler jetzt sehen, neben dem, was das Update ändert",
+      "discardTitle": "Dein Update verwerfen?",
+      "discardDescription": "Spieler behalten die Live-Version. Du kannst das nicht rückgängig machen.",
+      "ops": {
+        "create": "Hinzufügen",
+        "edit": "Bearbeiten",
+        "delete": "Löschen"
+      },
+      "visibility": {
+        "public": "Öffentlich",
+        "unlisted": "Nur mit Link"
+      },
+      "none": "Keine",
+      "removedMark": " (entfernt)",
+      "addedMark": " (hinzugefügt)",
+      "licenseSet": "Festgelegt",
+      "loading": "Wird geladen…",
+      "hiddenListing": "Ausgeblendeter Eintrag",
+      "removedListing": "Entfernter Eintrag",
+      "liveThumbnail": "Live-Vorschaubild",
+      "pendingThumbnail": "Ausstehendes Vorschaubild",
+      "currentFile": "Aktuelle Datei",
+      "newFile": "Neue Datei",
+      "yes": "Ja",
+      "no": "Nein",
+      "changedFields": "Geänderte Felder",
+      "columns": {
+        "field": "Feld",
+        "live": "Live",
+        "pending": "Ausstehend"
+      },
+      "changelog": "Änderungsprotokoll",
+      "changelogChanges": "Änderungen am Änderungsprotokoll",
+      "anEntry": "Ein Eintrag"
+    },
+    "compatibleWorlds": {
+      "title": "Kompatible Welten",
+      "installsOnly": {
+        "world": "Der Download installiert nur diese Welt. Jede Welt unten ist ein separater Download.",
+        "entity": "Der Download installiert nur diese Entität. Jede Welt unten ist ein separater Download.",
+        "dictionary": "Der Download installiert nur dieses Wörterbuch. Jede Welt unten ist ein separater Download.",
+        "model": "Der Download installiert nur diesen Avatar. Jede Welt unten ist ein separater Download.",
+        "prompt": "Der Download installiert nur diesen Prompt. Jede Welt unten ist ein separater Download.",
+        "mascot": "Der Download installiert nur dieses Maskottchen. Jede Welt unten ist ein separater Download."
+      },
+      "openNamed": "{{name}} öffnen",
+      "approved_one": "Genehmigt ({{count, number}})",
+      "approved_other": "Genehmigt ({{count, number}})",
+      "unreviewed_one": "Ungeprüft ({{count, number}})",
+      "unreviewed_other": "Ungeprüft ({{count, number}})"
+    },
+    "linkedContent": {
+      "title": "Verknüpfte Inhalte",
+      "intro": "Erforderliche Inhalte werden mit der Welt heruntergeladen. Add-ons werden nur heruntergeladen, wenn du sie auswählst.",
+      "notes": {
+        "required": "Wird mit der Welt heruntergeladen und verknüpft. Der Autor der Welt setzt es voraus.",
+        "approved": "Der Autor der Welt empfiehlt diese Add-ons. Wähle die aus, die du möchtest.",
+        "community": "Andere Autoren bieten diese Add-ons für diese Welt an. Der Autor der Welt hat sie nicht geprüft."
+      },
+      "tabs": {
+        "required_one": "Erforderlich ({{count, number}})",
+        "required_other": "Erforderlich ({{count, number}})",
+        "approved_one": "Freigegebene Add-ons ({{count, number}})",
+        "approved_other": "Freigegebene Add-ons ({{count, number}})",
+        "community_one": "Community-Add-ons ({{count, number}})",
+        "community_other": "Community-Add-ons ({{count, number}})"
+      },
+      "anotherAuthor": "Ein anderer Autor",
+      "untitled": "Unbenannt",
+      "included": "Enthalten",
+      "sourceGone": "Diese Quelle ist nicht mehr auf dem Server.",
+      "kindDetail": "{{kind}} · {{detail}}",
+      "kindAuthor": "{{kind}} · {{author}}",
+      "kindAuthorNeed": "{{kind}} · {{author}} · {{need}}",
+      "noAddons": "Noch keine Add-ons.",
+      "requiresNothing": "Diese Welt setzt nichts voraus."
+    },
+    "card": {
+      "kinds": {
+        "world": {
+          "hide": "Diese Welt ausblenden",
+          "download": "Diese Welt herunterladen",
+          "redownload": "Diese Welt erneut herunterladen",
+          "downloadShort": "Welt herunterladen",
+          "withdraw": "Welt vom Wettbewerb zurückziehen",
+          "delete": "Welt löschen"
+        },
+        "entity": {
+          "hide": "Diese Entität ausblenden",
+          "download": "Diese Entität herunterladen",
+          "redownload": "Diese Entität erneut herunterladen",
+          "downloadShort": "Entität herunterladen",
+          "withdraw": "Entität vom Wettbewerb zurückziehen",
+          "delete": "Entität löschen"
+        },
+        "dictionary": {
+          "hide": "Dieses Wörterbuch ausblenden",
+          "download": "Dieses Wörterbuch herunterladen",
+          "redownload": "Dieses Wörterbuch erneut herunterladen",
+          "downloadShort": "Wörterbuch herunterladen",
+          "withdraw": "Wörterbuch vom Wettbewerb zurückziehen",
+          "delete": "Wörterbuch löschen"
+        },
+        "model": {
+          "hide": "Diesen Avatar ausblenden",
+          "download": "Diesen Avatar herunterladen",
+          "redownload": "Diesen Avatar erneut herunterladen",
+          "downloadShort": "Avatar herunterladen",
+          "withdraw": "Avatar vom Wettbewerb zurückziehen",
+          "delete": "Avatar löschen"
+        },
+        "prompt": {
+          "hide": "Diesen Prompt ausblenden",
+          "download": "Diesen Prompt herunterladen",
+          "redownload": "Diesen Prompt erneut herunterladen",
+          "downloadShort": "Prompt herunterladen",
+          "withdraw": "Prompt vom Wettbewerb zurückziehen",
+          "delete": "Prompt löschen"
+        },
+        "mascot": {
+          "hide": "Dieses Maskottchen ausblenden",
+          "download": "Dieses Maskottchen herunterladen",
+          "redownload": "Dieses Maskottchen erneut herunterladen",
+          "downloadShort": "Maskottchen herunterladen",
+          "withdraw": "Maskottchen vom Wettbewerb zurückziehen",
+          "delete": "Maskottchen löschen"
+        }
+      },
+      "downloadNewer": "Neuere Version herunterladen",
+      "updateAvailable": "Update verfügbar",
+      "hideAuthor": "Alles von {{author}} ausblenden",
+      "byAuthor": "Von {{author}}",
+      "byUnknown": "Von Unbekannt",
+      "downloads_one": "{{count, number}} Download",
+      "downloads_other": "{{count, number}} Downloads",
+      "comments_one": "{{count, number}} Kommentar",
+      "comments_other": "{{count, number}} Kommentare",
+      "manageAddonsTip": "Prüfe die Add-ons, die andere Autoren für diese Welt anbieten",
+      "manageAddonsNamed": "Add-ons für {{name}} verwalten",
+      "manageAddonsUnnamed": "Add-ons für die Welt verwalten",
+      "withdrawTip": "Zieh den Beitrag vom Wettbewerb zurück. Der Eintrag bleibt veröffentlicht.",
+      "withdrawNamed": "{{name}} vom Wettbewerb zurückziehen"
+    },
+    "details": {
+      "kinds": {
+        "world": {
+          "title": "Weltdetails",
+          "download": "Welt herunterladen",
+          "redownload": "Welt erneut herunterladen",
+          "unlisted": "Diese Welt ist nicht gelistet. Andere Spieler erhalten sie nur über eine Welt, die sie voraussetzt.",
+          "report": "Diese Welt melden"
+        },
+        "entity": {
+          "title": "Entitätsdetails",
+          "download": "Entität herunterladen",
+          "redownload": "Entität erneut herunterladen",
+          "unlisted": "Diese Entität ist nicht gelistet. Andere Spieler erhalten sie nur über eine Welt, die sie voraussetzt.",
+          "report": "Diese Entität melden"
+        },
+        "dictionary": {
+          "title": "Wörterbuchdetails",
+          "download": "Wörterbuch herunterladen",
+          "redownload": "Wörterbuch erneut herunterladen",
+          "unlisted": "Dieses Wörterbuch ist nicht gelistet. Andere Spieler erhalten es nur über eine Welt, die es voraussetzt.",
+          "report": "Dieses Wörterbuch melden"
+        },
+        "model": {
+          "title": "Avatar-Details",
+          "download": "Avatar herunterladen",
+          "redownload": "Avatar erneut herunterladen",
+          "unlisted": "Dieser Avatar ist nicht gelistet. Andere Spieler erhalten ihn nur über eine Welt, die ihn voraussetzt.",
+          "report": "Diesen Avatar melden"
+        },
+        "prompt": {
+          "title": "Prompt-Details",
+          "download": "Prompt herunterladen",
+          "redownload": "Prompt erneut herunterladen",
+          "unlisted": "Dieser Prompt ist nicht gelistet. Andere Spieler erhalten ihn nur über eine Welt, die ihn voraussetzt.",
+          "report": "Diesen Prompt melden"
+        },
+        "mascot": {
+          "title": "Maskottchen-Details",
+          "download": "Maskottchen herunterladen",
+          "redownload": "Maskottchen erneut herunterladen",
+          "unlisted": "Dieses Maskottchen ist nicht gelistet. Andere Spieler erhalten es nur über eine Welt, die es voraussetzt.",
+          "report": "Dieses Maskottchen melden"
+        }
+      },
+      "loadCommentsFailed": "Kommentare konnten nicht geladen werden",
+      "postCommentFailed": "Kommentar konnte nicht gesendet werden",
+      "saveCommentFailed": "Kommentar konnte nicht gespeichert werden",
+      "deleteCommentFailed": "Kommentar konnte nicht gelöscht werden",
+      "clickToEnlarge": "Zum Vergrößern klicken",
+      "updateAvailable": "Update verfügbar",
+      "withExtras_one": "{{label}} + {{count, number}} Extra",
+      "withExtras_other": "{{label}} + {{count, number}} Extras",
+      "presetInUse": "Voreinstellung aktiv",
+      "useThisPreset": "Diese Voreinstellung nutzen",
+      "author": "Autor",
+      "downloads": "Downloads",
+      "likes": "Likes",
+      "created": "Erstellt",
+      "updated": "Aktualisiert",
+      "unknown": "Unbekannt",
+      "expandColumns": "Auf zwei Spalten erweitern",
+      "collapseColumns": "Auf eine Spalte reduzieren",
+      "unlisted": "Nur mit Link",
+      "models": "Modelle",
+      "madeFor": "Erstellt für Formamorph {{version}}",
+      "avatarFile": "Avatar-Datei",
+      "changelogTab": "Änderungsprotokoll",
+      "commentsTab": "Kommentare",
+      "commentsCount_one": "Kommentare ({{count, number}})",
+      "commentsCount_other": "Kommentare ({{count, number}})",
+      "comment": "Kommentar",
+      "writeComment": "Kommentar schreiben",
+      "posting": "Wird gesendet…",
+      "postComment": "Kommentar senden",
+      "logInToComment": "Melde dich an, um einen Kommentar zu schreiben.",
+      "commentsReadOnly": "Auf der Website kannst du Kommentare nur lesen.",
+      "edited": "· bearbeitet",
+      "reportComment": "Kommentar melden",
+      "editComment": "Kommentar bearbeiten",
+      "deleteComment": "Kommentar löschen",
+      "commentText": "Kommentartext",
+      "saving": "Wird gespeichert…",
+      "save": "Speichern",
+      "noComments": "Noch keine Kommentare.",
+      "loading": "Wird geladen…",
+      "loadMore": "Mehr laden",
+      "deleteCommentTitle": "Diesen Kommentar löschen?",
+      "deleteCommentDescription": "Damit wird der Kommentar aus dem Thread gelöscht. Das kannst du nicht rückgängig machen."
+    },
+    "likeButton": {
+      "hiddenTip": "Likes siehst du, sobald das Team die Gewinner bekannt gibt",
+      "privateTip": "Nur der Autor und das Team sehen diese Zahl, bis das Team die Gewinner bekannt gibt",
+      "likesHidden": "Likes ausgeblendet",
+      "likes_one": "{{count, number}} Like",
+      "likes_other": "{{count, number}} Likes",
+      "withWhy": "{{tip}}. {{why}}.",
+      "removeLike": "Dein Like entfernen",
+      "likeListing": "Diesen Eintrag liken",
+      "unlikeLabel": "Like entfernen — {{label}}",
+      "likeLabel": "Liken — {{label}}",
+      "seeWhoLiked": "Anzeigen, wer das geliked hat",
+      "showWhoLikedLabel": "Anzeigen, wer das geliked hat — {{label}}",
+      "updateFailed": "Dein Like konnte nicht aktualisiert werden"
+    },
+    "profileStats": {
+      "followers_one": "{{count, number}} Follower",
+      "followers_other": "{{count, number}} Follower",
+      "followersWord_one": "Follower",
+      "followersWord_other": "Follower",
+      "likes_one": "{{count, number}} Like",
+      "likes_other": "{{count, number}} Likes",
+      "likesWord_one": "Like",
+      "likesWord_other": "Likes",
+      "downloads_one": "{{count, number}} Download",
+      "downloads_other": "{{count, number}} Downloads",
+      "downloadsWord_one": "Download",
+      "downloadsWord_other": "Downloads"
+    },
+    "ageGate": {
+      "title": "Inhalte für Erwachsene",
+      "description": "Community-Kreationen enthält Welten, Entitäten, Wörterbücher, Avatare, Maskottchen und Prompts, die andere Spieler veröffentlichen. Einiges davon sind Inhalte für Erwachsene.",
+      "attestation": "Mit „Akzeptieren“ bestätigst du, dass du mindestens 18 Jahre alt bist und an deinem Wohnort Inhalte für Erwachsene ansehen darfst.",
+      "decline": "Ablehnen",
+      "accept": "Akzeptieren"
+    },
+    "supporterUntil": {
+      "stage": "{{name}}: {{when}}"
+    },
+    "supporterListing": {
+      "labels": {
+        "signIn": "Anmelden",
+        "checking": "Wird geprüft…",
+        "install": "Installieren",
+        "installed": "Installiert",
+        "download": "Herunterladen",
+        "update": "Update verfügbar",
+        "redownload": "Erneut herunterladen",
+        "unsupported": "Noch nicht unterstützt",
+        "upgrade": "Upgraden"
+      },
+      "tips": {
+        "signIn": "Melde dich an, um Unterstützer-Inhalte zu installieren",
+        "checking": "Dein Unterstützer-Status wird geprüft",
+        "install": "Diesen Eintrag nur für Unterstützer installieren",
+        "installed": "Du hast das installiert",
+        "download": "Diese Welt nur für Unterstützer herunterladen",
+        "update": "Neuere Version herunterladen",
+        "redownload": "Diese Welt erneut herunterladen",
+        "unsupported": "Diese Art von Eintrag kannst du noch nicht installieren",
+        "patreon": "Werde Unterstützer auf Patreon, um das zu installieren",
+        "upgrade": "Deine Stufe hat noch keinen Zugriff darauf. Mach auf Patreon ein Upgrade, um es jetzt zu bekommen."
+      },
+      "downloading": "Wird heruntergeladen…",
+      "installing": "Wird installiert…",
+      "installedNamed": "{{name}} installiert",
+      "installedUnnamed": "Eintrag installiert",
+      "installFailed": "Das konnte nicht installiert werden"
+    },
+    "addons": {
+      "rowMeta": "{{kind}} · {{author}}",
+      "rowMetaWaited": "{{kind}} · {{author}} · {{waited}}",
+      "updatedSinceReview": "Seit der Prüfung aktualisiert",
+      "pendingChange": "Ausstehende Änderung",
+      "reviewNamed": "{{name}} prüfen",
+      "markReviewed": "Als geprüft markieren",
+      "savedDecisions_one": "{{count, number}} Entscheidung gespeichert.",
+      "savedDecisions_other": "{{count, number}} Entscheidungen gespeichert.",
+      "couldNotSave": "Nicht gespeichert: {{names}}. Versuch es noch einmal.",
+      "title": "Add-ons verwalten",
+      "description": "Andere Autoren bieten diese Add-ons für {{name}} an. Gib ein Add-on frei, um es Spielern zu empfehlen. Lehne es ab, um es vor ihnen auszublenden.",
+      "descriptionUnnamed": "Andere Autoren bieten diese Add-ons für diese Welt an. Gib ein Add-on frei, um es Spielern zu empfehlen. Lehne es ab, um es vor ihnen auszublenden.",
+      "show": "Anzeigen",
+      "sort": "Sortieren",
+      "tryAgain": "Erneut versuchen",
+      "noneOffered": "Für diese Welt werden keine Add-ons angeboten.",
+      "noneMatch": "Kein Add-on passt zu diesem Filter. Stell <strong>Anzeigen</strong> auf <strong>Alles</strong>, um alle zu sehen.",
+      "discardChanges": "Änderungen verwerfen",
+      "saving": "Wird gespeichert…",
+      "saveChanges": "Änderungen speichern",
+      "saveChangesCount": "Änderungen speichern ({{changes, number}})",
+      "closeTitle": "Ohne Speichern schließen?",
+      "loseDecisions_one": "Du verlierst {{count, number}} ungespeicherte Entscheidung.",
+      "loseDecisions_other": "Du verlierst {{count, number}} ungespeicherte Entscheidungen.",
+      "discard": "Verwerfen"
+    },
+    "report": {
+      "titleContent": "Diesen Inhalt melden",
+      "titleListing": "Diesen Eintrag melden",
+      "titleComment": "Diesen Kommentar melden",
+      "titleProfile": "Profil melden",
+      "reportingComment": "Meldung zum Kommentar von <author/> zu <name/>",
+      "reportingCommentAnonymous": "Meldung zu einem Kommentar zu <name/>",
+      "reportingListing": "Meldung zum Eintrag <name/>",
+      "reportingProfile": "Meldung zum Profil <name/>",
+      "privacy": "Nur das Team sieht deine Meldung, und der Autor erfährt nie, wer sie gesendet hat. Du bekommst eine Nachricht, sobald das Team sie geprüft hat.",
+      "sent": "Meldung gesendet. Du bekommst eine Nachricht, sobald das Team sie geprüft hat.",
+      "sendFailed": "Diese Meldung konnte nicht gesendet werden",
+      "whatIsWrong": "Was stimmt damit nicht",
+      "anythingElse": "Sonst noch etwas",
+      "detailsLength": "{{length, number}} / {{max, number}}",
+      "optional": "Optional",
+      "detailsPlaceholder": "Alles, was der Grund oben nicht sagt",
+      "sending": "Wird gesendet…",
+      "send": "Meldung senden",
+      "listingKinds": {
+        "world": {
+          "title": "Diese Welt melden",
+          "reporting": "Meldung zur Welt <name/>"
+        },
+        "entity": {
+          "title": "Diese Entität melden",
+          "reporting": "Meldung zur Entität <name/>"
+        },
+        "dictionary": {
+          "title": "Dieses Wörterbuch melden",
+          "reporting": "Meldung zum Wörterbuch <name/>"
+        },
+        "model": {
+          "title": "Diesen Avatar melden",
+          "reporting": "Meldung zum Avatar <name/>"
+        },
+        "mascot": {
+          "title": "Dieses Maskottchen melden",
+          "reporting": "Meldung zum Maskottchen <name/>"
+        },
+        "prompt": {
+          "title": "Diesen Prompt melden",
+          "reporting": "Meldung zum Prompt <name/>"
+        }
+      }
+    },
+    "creations": {
+      "nothingPublished": "{{name}} hat noch nichts veröffentlicht.",
+      "nothingPublishedUnnamed": "Dieses Konto hat noch nichts veröffentlicht.",
+      "kindCount": "{{kind}} ({{total, number}})",
+      "openListing": "{{name}} in Community-Kreationen öffnen",
+      "downloads": "Downloads",
+      "comments": "Kommentare",
+      "hidden": "Ausgeblendet"
+    }
+  },
+  "feedback": {
+    "thread": {
+      "edited": "· bearbeitet",
+      "loadFailed": "Thread konnte nicht geladen werden",
+      "postFailed": "Kommentar konnte nicht gesendet werden",
+      "saveFailed": "Kommentar konnte nicht gespeichert werden",
+      "deleteCommentFailed": "Kommentar konnte nicht gelöscht werden",
+      "answerFailed": "Antwort konnte nicht aktualisiert werden",
+      "voteFailed": "Deine Stimme konnte nicht gespeichert werden",
+      "didNotLoad": "Dieser Thread wurde nicht geladen.",
+      "lockedReason": "Dieser Thread ist gesperrt. Du kannst ihn weiterhin lesen.",
+      "bugReplyClosed": "Nur der Melder und das Team können auf einen Bug antworten.",
+      "locked": "Gesperrt",
+      "editThread": "Diesen Thread bearbeiten",
+      "vote": "Abstimmen · {{votes, number}}",
+      "voted": "Abgestimmt · {{votes, number}}",
+      "acceptedAnswer": "Akzeptierte Antwort",
+      "noReplies": "Noch keine Antworten.",
+      "accepted": "Akzeptiert",
+      "clearAnswer": "Antwort abwählen",
+      "acceptAnswer": "Antwort akzeptieren",
+      "editComment": "Kommentar bearbeiten",
+      "deleteComment": "Kommentar löschen",
+      "commentText": "Kommentartext",
+      "saving": "Wird gespeichert…",
+      "save": "Speichern",
+      "characterCount": "{{length, number}} / {{max, number}}",
+      "signInToReply": "Zum Antworten anmelden",
+      "reply": "Antworten",
+      "writeReply": "Antwort schreiben",
+      "sending": "Wird gesendet…",
+      "sendReply": "Antwort senden",
+      "deleteCommentTitle": "Diesen Kommentar löschen?",
+      "deleteCommentBody": "Damit wird der Kommentar gelöscht. Der Rest des Threads bleibt erhalten."
+    },
+    "dialog": {
+      "bug": {
+        "description": "Wird unter deinem Konto eingereicht, damit das Team dir Rückfragen stellen kann.",
+        "descriptionFollow": "Wird unter deinem Konto eingereicht, damit das Team dir Rückfragen stellen kann. Antworten erscheinen im Tab „Bugs“ unter Feedback.",
+        "titlePlaceholder": "Was schiefgelaufen ist, in einer Zeile",
+        "bodyLabel": "Was passiert ist",
+        "bodyPlaceholder": "Was du getan hast, was du erwartet hast und was stattdessen passiert ist",
+        "submit": "Bericht senden",
+        "sent": "Bericht eingereicht",
+        "sentFollow": "Bericht eingereicht. Verfolge ihn im Tab „Bugs“ unter Feedback."
+      },
+      "suggestion": {
+        "description": "Alle können Vorschläge lesen und darüber abstimmen. Prüf, ob deiner schon dabei ist.",
+        "descriptionFollow": "Alle können Vorschläge lesen und darüber abstimmen. Prüf, ob deiner schon dabei ist. Antworten erscheinen im Tab „Vorschläge“ unter Feedback.",
+        "titlePlaceholder": "Was du dir wünschst, in einer Zeile",
+        "bodyLabel": "Was du im Sinn hast",
+        "bodyPlaceholder": "Was es tun würde und was du damit tun könntest, was heute nicht geht",
+        "submit": "Vorschlag senden",
+        "sent": "Vorschlag eingereicht",
+        "sentFollow": "Vorschlag eingereicht. Verfolge ihn im Tab „Vorschläge“ unter Feedback."
+      },
+      "question": {
+        "description": "Alle können Fragen lesen, beantworten und darüber abstimmen. Ähnliche Fragen erscheinen, während du einen Titel eingibst.",
+        "descriptionFollow": "Alle können Fragen lesen, beantworten und darüber abstimmen. Ähnliche Fragen erscheinen, während du einen Titel eingibst. Antworten erscheinen im Tab „Fragen“ unter Feedback.",
+        "titlePlaceholder": "Was du wissen möchtest, in einer Zeile",
+        "bodyLabel": "Was du versucht hast",
+        "bodyPlaceholder": "Wo du feststeckst und was du schon versucht hast",
+        "submit": "Frage stellen",
+        "sent": "Frage gestellt",
+        "sentFollow": "Frage gestellt. Verfolge sie im Tab „Fragen“ unter Feedback."
+      },
+      "sentWithReport": "Wird mit deinem Bericht gesendet",
+      "nothingElseIncluded": "Nichts über deine Welten oder Spielstände wird mitgesendet.",
+      "titleRequired": "Ein Titel ist erforderlich",
+      "descriptionRequired": "Eine Beschreibung ist erforderlich",
+      "sendFailed": "Senden fehlgeschlagen",
+      "title": "Feedback senden",
+      "restoredDraft": "Das ist dein nicht gesendeter Entwurf. Wähle <strong>Entwurf verwerfen</strong>, um neu anzufangen.",
+      "titleLabel": "Titel",
+      "category": "Kategorie",
+      "characterCount": "{{length, number}} / {{max, number}}",
+      "bugInApp": "Um einen Bug zu melden, <anchor>öffne die App</anchor>. Fehlerberichte enthalten Details zu deinem Gerät.",
+      "discardDraft": "Entwurf verwerfen",
+      "sending": "Wird gesendet…",
+      "replaceDraftTitle": "Nicht gesendeten Entwurf ersetzen?",
+      "replaceDraft": "Damit wird dein nicht gesendeter Entwurf gelöscht.",
+      "keepDraft": "Entwurf behalten",
+      "replace": "Ersetzen"
+    },
+    "edit": {
+      "saved": "Gespeichert",
+      "saveFailed": "Änderungen konnten nicht gespeichert werden",
+      "title": "Diesen Thread bearbeiten",
+      "ownTextDescription": "Bearbeite deinen Text. Leser sehen, dass er bearbeitet wurde.",
+      "titleLabel": "Titel",
+      "description": "Beschreibung",
+      "characterCount": "{{length, number}} / {{max, number}}",
+      "saving": "Wird gespeichert…",
+      "save": "Speichern"
+    },
+    "list": {
+      "loadFailed": "Konnte nicht geladen werden",
+      "voteFailed": "Deine Stimme konnte nicht gespeichert werden",
+      "didNotLoad": "Diese Threads wurden nicht geladen.",
+      "tryAgain": "Erneut versuchen",
+      "empty": "Hier ist noch nichts.",
+      "removeVote": "Deine Stimme für {{title}} zurückziehen",
+      "voteFor": "Für {{title}} abstimmen",
+      "newReplies": "Neue Antworten",
+      "locked": "Gesperrt",
+      "unknownReporter": "Unbekannt",
+      "replies_one": "{{count, number}} Antwort",
+      "replies_other": "{{count, number}} Antworten",
+      "pageOf": "Seite {{page, number}} von {{pages, number}}"
+    },
+    "filters": {
+      "sortBy": "Sortieren nach",
+      "filterByCategory": "Nach Kategorie filtern",
+      "allCategories": "Alle Kategorien",
+      "moreFilters": "Weitere Filter",
+      "moreFiltersChanged": "Weitere Filter, {{changed, number}} geändert",
+      "filters": "Filter",
+      "resetFilters": "Filter zurücksetzen",
+      "whichThreads": "Welche Threads",
+      "status": "Status",
+      "category": "Kategorie",
+      "sort": "Sortierung"
+    },
+    "markdown": {
+      "unavailableThread": "{{ref}} · Thread nicht verfügbar",
+      "unavailableListing": "Eintrag nicht verfügbar",
+      "unknownUser": "Unbekannter Benutzer"
+    },
+    "status": {
+      "filterByStatus": "Nach Status filtern",
+      "allStatuses": "Alle Status"
+    }
+  },
+  "events": {
+    "banner": {
+      "results": "Ergebnisse bekannt gegeben",
+      "resultsWinner": "Ergebnisse bekannt gegeben: {{world}} von {{author}}",
+      "resultsTied": "Ergebnisse bekannt gegeben: {{tie}}",
+      "dismiss": "Schließen",
+      "viewEntries": "Beiträge ansehen",
+      "events": "Events",
+      "eventsCount": "Events, {{events, number}}"
+    }
+  },
+  "similarQuestions": {
+    "heading": "Ähnliche Fragen",
+    "votes_one": "{{count, number}} Stimme",
+    "votes_other": "{{count, number}} Stimmen"
+  },
+  "avatarCrop": {
+    "prepareFailed": "Dieses Bild konnte nicht vorbereitet werden",
+    "title": "Profilbild ausrichten",
+    "description": "Zieh das Bild, um es zu verschieben, und scroll oder nutze den Regler zum Zoomen. Andere Spieler sehen, was im Kreis liegt.",
+    "preview": "Profilbild-Vorschau",
+    "loading": "Wird geladen…",
+    "zoom": "Zoom",
+    "saving": "Wird gespeichert…",
+    "save": "Speichern",
+    "browserCannotPrepare": "Dieser Browser konnte das Bild nicht vorbereiten",
+    "notAnImage": "Diese Datei konnte nicht als Bild gelesen werden"
+  },
+  "profileAvatar": {
+    "tooLarge": "Das Bild ist größer als {{megabytes, number}} MB",
+    "updated": "Profilbild aktualisiert",
+    "saveFailed": "Profilbild konnte nicht gespeichert werden",
+    "removed": "Profilbild entfernt",
+    "removeFailed": "Profilbild konnte nicht entfernt werden",
+    "change": "Profilbild ändern",
+    "add": "Profilbild hinzufügen",
+    "file": "Profilbilddatei",
+    "remove": "Profilbild entfernen"
+  },
+  "myFeedback": {
+    "bug": {
+      "emptyMine": "Du hast noch nichts gemeldet.",
+      "emptyAll": "Bisher wurde nichts gemeldet.",
+      "emptySearch": "Keine Berichte passen zu dieser Suche.",
+      "button": "Bug melden"
+    },
+    "suggestion": {
+      "emptyMine": "Du hast noch nichts vorgeschlagen.",
+      "emptyAll": "Bisher wurde nichts vorgeschlagen.",
+      "emptySearch": "Keine Vorschläge passen zu dieser Suche.",
+      "button": "Etwas vorschlagen"
+    },
+    "question": {
+      "emptyMine": "Du hast noch nichts gefragt.",
+      "emptyAll": "Bisher wurde nichts gefragt.",
+      "emptySearch": "Keine Fragen passen zu dieser Suche.",
+      "button": "Frage stellen"
+    }
+  },
+  "deleteAccount": {
+    "requestFailed": "Löschung konnte nicht beantragt werden",
+    "title": "Konto löschen",
+    "suspendedDescription": "Gesperrte Konten löscht das Team.",
+    "description": "Drei Schritte: was passiert, dann deine veröffentlichten Werke, dann dein Passwort.",
+    "suspended": "Dein Konto ist gesperrt, daher kannst du es hier nicht löschen.",
+    "askInFeedback": "Bitte das Team unter Feedback, es zu löschen.",
+    "askInGame": "Bitte das Team über Feedback im Spiel, es zu löschen.",
+    "openFeedback": "Feedback öffnen",
+    "erasedInSevenDays": "Dein Konto wird in sieben Tagen gelöscht.",
+    "signInCancels": "Wenn du dich in diesen sieben Tagen anmeldest, wird die Löschung abgebrochen.",
+    "untilThen": "Bis dahin bleiben deine Einträge, Kommentare und dein Profil sichtbar.",
+    "continue": "Weiter",
+    "alsoDeleteWork": "Auch alles löschen, was du veröffentlicht hast?",
+    "deleteWork": "Meine Werke löschen",
+    "deleteWorkHint": "Löscht deine Einträge, ihre Dateien und deine Kommentare zusammen mit dem Konto",
+    "keepWork": "Meine Werke behalten",
+    "keepWorkHint": "Behält deine Einträge und Kommentare unter dem Namen [deleted user]",
+    "password": "Passwort",
+    "workDeleted": "Deine veröffentlichten Werke werden mit dem Konto gelöscht.",
+    "workKept": "Deine veröffentlichten Werke bleiben unter dem Namen [deleted user] erhalten.",
+    "passwordPlaceholder": "Gib dein Passwort ein",
+    "deleteMyAccount": "Mein Konto löschen",
+    "erasedOn": "Dein Konto wird am {{date}} gelöscht.",
+    "signInBeforeCancels": "Wenn du dich vorher anmeldest, wird die Löschung abgebrochen.",
+    "done": "Fertig"
+  },
+  "hostedAi": {
+    "unconfirmedReason": "Wir können deine Patreon-Unterstützung gerade nicht bestätigen. Wir bringen Formamorph AI so schnell wie möglich wieder zum Laufen."
+  },
+  "services": {
+    "ageGate": {
+      "failedCheckYourContentWarningAnswer": "Deine Antwort zur Inhaltswarnung konnte nicht geprüft werden",
+      "failedRecordYourAnswer": "Deine Antwort konnte nicht gespeichert werden"
+    },
+    "auth": {
+      "loginFailed": "Anmeldung fehlgeschlagen",
+      "registrationFailed": "Registrierung fehlgeschlagen",
+      "failedFetchUserProfile": "Benutzerprofil konnte nicht abgerufen werden",
+      "failedChangePassword": "Passwort konnte nicht geändert werden",
+      "failedRequestPasswordReset": "Zurücksetzen des Passworts konnte nicht angefordert werden",
+      "failedResetPassword": "Passwort konnte nicht zurückgesetzt werden",
+      "failedSaveEmailAddress": "E-Mail-Adresse konnte nicht gespeichert werden",
+      "failedSendVerificationEmail": "Bestätigungs-E-Mail konnte nicht gesendet werden",
+      "couldNotReachServer": "Server nicht erreichbar",
+      "verificationLinkCouldNotBeUsed": "Dieser Bestätigungslink konnte nicht verwendet werden",
+      "failedRequestDeletion": "Löschung konnte nicht beantragt werden",
+      "failedSaveProfileImage": "Profilbild konnte nicht gespeichert werden",
+      "failedRemoveProfileImage": "Profilbild konnte nicht entfernt werden",
+      "passwordTooShort": "Verwende ein Passwort mit mindestens 6 Zeichen",
+      "enterValidEmail": "Gib eine gültige E-Mail-Adresse ein",
+      "notAuthenticated": "Nicht angemeldet"
+    },
+    "events": {
+      "failedLoadEvents": "Events konnten nicht geladen werden",
+      "failedLoadEvent": "Event konnte nicht geladen werden"
+    },
+    "feedback": {
+      "failedFile": "Konnte nicht eingereicht werden",
+      "failedLoadThese": "Konnte nicht geladen werden",
+      "failedLoadThis": "Konnte nicht geladen werden",
+      "failedSearchAccounts": "Kontosuche fehlgeschlagen",
+      "failedSearchThreads": "Thread-Suche fehlgeschlagen",
+      "failedResolveLinks": "Links konnten nicht aufgelöst werden",
+      "failedPostComment": "Kommentar konnte nicht gesendet werden",
+      "failedSaveComment": "Kommentar konnte nicht gespeichert werden",
+      "failedDeleteComment": "Kommentar konnte nicht gelöscht werden",
+      "failedUpdateAnswer": "Antwort konnte nicht aktualisiert werden",
+      "failedRecordYourVote": "Deine Stimme konnte nicht gespeichert werden",
+      "failedSaveChanges": "Änderungen konnten nicht gespeichert werden",
+      "failedReadFeedbackCount": "Feedback-Anzahl konnte nicht gelesen werden"
+    },
+    "messages": {
+      "failedLoadMessages": "Nachrichten konnten nicht geladen werden",
+      "failedLoadUnreadCount": "Anzahl ungelesener Nachrichten konnte nicht geladen werden",
+      "failedMarkMessageRead": "Nachricht konnte nicht als gelesen markiert werden",
+      "failedDismissMessage": "Nachricht konnte nicht ausgeblendet werden"
+    },
+    "patreon": {
+      "couldNotStartLinkTryAgain": "Die Verknüpfung konnte nicht gestartet werden. Versuch es gleich noch einmal.",
+      "couldNotReadYourPatreonStatus": "Dein Patreon-Status konnte nicht gelesen werden.",
+      "couldNotFinishLinkTryAgain": "Die Verknüpfung konnte nicht abgeschlossen werden. Versuch es gleich noch einmal.",
+      "couldNotSaveFlairSetting": "Die Flair-Einstellung konnte nicht gespeichert werden.",
+      "couldNotUnlinkPatreon": "Patreon konnte nicht getrennt werden.",
+      "couldNotLoadListOfSupporters": "Die Liste der Unterstützer konnte nicht geladen werden.",
+      "notAuthenticated": "Nicht angemeldet"
+    },
+    "policy": {
+      "failedLoadPolicies": "Richtlinien konnten nicht geladen werden",
+      "failedRecordYourAcceptance": "Deine Zustimmung konnte nicht gespeichert werden",
+      "failedRecordYourAnswer": "Deine Antwort konnte nicht gespeichert werden",
+      "failedLoadPrivacyPolicy": "Datenschutzerklärung konnte nicht geladen werden",
+      "failedCheckTags": "Tags konnten nicht geprüft werden"
+    },
+    "reports": {
+      "youHaveAlreadyReported": "Du hast das bereits gemeldet.",
+      "failedSendReport": "Diese Meldung konnte nicht gesendet werden"
+    },
+    "users": {
+      "failedLoadProfile": "Dieses Profil konnte nicht geladen werden",
+      "failedLoadTheirCreations": "Die Kreationen konnten nicht geladen werden",
+      "failedFollowThem": "Folgen fehlgeschlagen",
+      "failedUnfollowThem": "Entfolgen fehlgeschlagen",
+      "failedLoadWhoYouFollow": "Konnte nicht laden, wem du folgst",
+      "failedLoadYourNotifications": "Deine Benachrichtigungen konnten nicht geladen werden"
+    },
+    "worlds": {
+      "failedFetchWorlds": "Welten konnten nicht abgerufen werden",
+      "authenticationRequired": "Anmeldung erforderlich",
+      "failedChange": "Das konnte nicht geändert werden",
+      "failedClaimLikes": "Diese Likes konnten nicht übernommen werden",
+      "failedFetchComments": "Kommentare konnten nicht abgerufen werden",
+      "failedPostComment": "Kommentar konnte nicht gesendet werden",
+      "failedSaveComment": "Kommentar konnte nicht gespeichert werden",
+      "failedDeleteComment": "Kommentar konnte nicht gelöscht werden",
+      "failedAddEntry": "Eintrag konnte nicht hinzugefügt werden",
+      "failedSaveEntry": "Eintrag konnte nicht gespeichert werden",
+      "failedDeleteEntry": "Eintrag konnte nicht gelöscht werden",
+      "failedFetchUserWorlds": "Welten des Benutzers konnten nicht abgerufen werden",
+      "failedPublish": "Veröffentlichen fehlgeschlagen",
+      "failedWithdrawEntry": "Beitrag konnte nicht zurückgezogen werden",
+      "invalidWorldDataMissingFields": "Ungültige Weltdaten: Pflichtfelder fehlen",
+      "defaultWorldDescription": "Standardwelt {{name}}",
+      "libraryBlocked": "Deine Weltbibliothek wartet auf ein Update. Schließe andere Formamorph-Tabs, um es abzuschließen.",
+      "signInToComment": "Du musst angemeldet sein, um zu kommentieren",
+      "signInToEditChangelog": "Du musst angemeldet sein, um ein Änderungsprotokoll zu bearbeiten",
+      "signInToPublish": "Du musst angemeldet sein, um zu veröffentlichen",
+      "signInToWithdraw": "Du musst angemeldet sein, um einen Beitrag zurückzuziehen",
+      "saveAddonDecisionFailed": "Diese Entscheidung konnte nicht gespeichert werden"
+    },
+    "hostedState": {
+      "couldNotReadAllowance": "Dein Kontingent für Formamorph AI konnte nicht gelesen werden."
+    },
+    "updates": {
+      "noReleaseNotes": "_Keine Versionshinweise._"
+    },
+    "models": {
+      "portraitRenderedNoImage": "Das Porträt von {{name}} hat kein Bild ergeben."
+    },
+    "reviews": {
+      "discardUpdateFailed": "Update konnte nicht verworfen werden"
+    }
+  },
+  "settingsStore": {
+    "customPresetName": "Benutzerdefiniert",
+    "unnamedPreset": "Voreinstellung",
+    "defaultImagePreset": "Standard"
+  },
+  "settingsOptions": {
+    "overflow": {
+      "truncateMiddle": "Mitte kürzen",
+      "rollingWindow": "Gleitendes Fenster",
+      "stopAtLimit": "Am Limit stoppen"
+    },
+    "continueChoice": {
+      "off": "Aus",
+      "on": "An",
+      "always": "Immer"
+    },
+    "narrationLayout": {
+      "pages": "Seiten",
+      "chat": "Chat"
+    },
+    "themeColor": {
+      "graphite": "Graphit (Standard)",
+      "purple": "Lila",
+      "blue": "Blau",
+      "rose": "Rosé",
+      "bubblegum": "Kaugummi",
+      "forest": "Wald",
+      "monochrome": "Monochrom",
+      "highcontrast": "Hoher Kontrast"
+    },
+    "fontSystem": "System (Standard)",
+    "narrationFontGlobal": "Global verwenden",
+    "fontNoCyrillic": "Ohne Kyrillisch"
+  },
+  "communityStatusFacets": {
+    "liked": "Geliked",
+    "downloaded": "Heruntergeladen",
+    "undownloaded": "Nicht heruntergeladen",
+    "update": "Mit Update",
+    "mine": "Meine"
+  },
+  "feedbackPresentation": {
+    "types": {
+      "bug": {
+        "tab": "Bug",
+        "one": "Fehlerbericht",
+        "many": "Bugs"
+      },
+      "suggestion": {
+        "tab": "Vorschlag",
+        "one": "Vorschlag",
+        "many": "Vorschläge"
+      },
+      "question": {
+        "tab": "Frage",
+        "one": "Frage",
+        "many": "Fragen"
+      }
+    },
+    "categories": {
+      "crash": "Absturz oder Hänger",
+      "ai": "KI-Ausgabe",
+      "editor": "Welteditor",
+      "community": "Community & Veröffentlichen",
+      "visuals": "Optik & Layout",
+      "other": "Etwas anderes",
+      "gameplay": "Gameplay",
+      "writing": "KI & Texte",
+      "interface": "Benutzeroberfläche",
+      "setup": "KI-Einrichtung & Modelle",
+      "account": "Konto"
+    },
+    "statuses": {
+      "open": "Offen",
+      "needInfo": "Infos benötigt",
+      "confirmed": "Bestätigt",
+      "pendingRelease": "Release ausstehend",
+      "resolved": "Behoben",
+      "wontfix": "Wird nicht behoben",
+      "duplicate": "Duplikat",
+      "considering": "Wird erwogen",
+      "planned": "Geplant",
+      "done": "Hinzugefügt",
+      "declined": "Abgelehnt",
+      "answered": "Beantwortet",
+      "closed": "Geschlossen"
+    },
+    "unresolved": {
+      "bug": "Nicht behoben",
+      "suggestion": "Noch offen",
+      "question": "Unbeantwortet"
+    },
+    "filteredEmpty": {
+      "bug": "Keine Berichte passen zu diesem Filter.",
+      "suggestion": "Keine Vorschläge passen zu diesem Filter.",
+      "question": "Keine Fragen passen zu diesem Filter."
+    },
+    "scopes": {
+      "bug": {
+        "mine": "Meine Berichte",
+        "all": "Alle Berichte"
+      },
+      "suggestion": {
+        "mine": "Meine",
+        "all": "Alle"
+      },
+      "question": {
+        "mine": "Meine",
+        "all": "Alle"
+      }
+    },
+    "search": {
+      "bug": "Berichte durchsuchen",
+      "suggestion": "Vorschläge durchsuchen",
+      "question": "Fragen durchsuchen"
+    },
+    "sorts": {
+      "newest": "Neueste",
+      "oldest": "Älteste",
+      "active": "Zuletzt aktiv",
+      "votes": "Meiste Stimmen"
+    }
+  },
+  "addonReview": {
+    "approved": "Freigegeben",
+    "unreviewed": "Ungeprüft",
+    "declined": "Abgelehnt",
+    "needsAttention": "Braucht Aufmerksamkeit",
+    "everything": "Alles",
+    "oldestWaiting": "Längste Wartezeit",
+    "newestWaiting": "Kürzeste Wartezeit",
+    "recentlyUpdated": "Zuletzt aktualisiert",
+    "name": "Name",
+    "author": "Autor",
+    "untitled": "Unbenannt",
+    "anotherAuthor": "Ein anderer Autor",
+    "lessThanADay": "weniger als ein Tag",
+    "days_one": "{{count, number}} Tag",
+    "days_other": "{{count, number}} Tage",
+    "months_one": "{{count, number}} Monat",
+    "months_other": "{{count, number}} Monate",
+    "waiting": "Wartet schon {{span}}",
+    "reviewedAgo": "Geprüft: {{span}} her"
+  },
+  "contests": {
+    "current": "Aktuell",
+    "undated": "Ohne Datum"
+  },
+  "anonymousLikes": {
+    "addressCapReached": "Eine Verbindung kann einem Eintrag höchstens {{cap, number}} Likes geben."
+  },
+  "listingAssociations": {
+    "notes": {
+      "approved": "Die Autoren dieser Welten haben dieses Add-on freigegeben.",
+      "community": "Dieses Add-on wird für diese Welten angeboten. Ihre Autoren haben es nicht geprüft.",
+      "declined": "Die Autoren dieser Welten haben dieses Add-on abgelehnt."
+    },
+    "notRecommended": "Vom Autor der Welt abgelehnt",
+    "untitled": "Unbenannt"
+  },
+  "listingChangelog": {
+    "needTitle": "Gib dem Eintrag einen Titel.",
+    "titleTooLong": "Titel haben höchstens {{max, number}} Zeichen.",
+    "needBody": "Beschreibe, was sich geändert hat.",
+    "bodyTooLong": "Einträge haben höchstens {{max, number}} Zeichen.",
+    "needDate": "Wähle ein Datum für den Eintrag."
+  },
+  "entityFile": {
+    "portraitNotWebp": "Das Porträt konnte nicht als WebP kodiert werden."
+  },
+  "entityVrmCarry": {
+    "avatarName": "Avatar"
+  },
+  "listingModeration": {
+    "status": {
+      "live": "Live",
+      "pending": "Wartet auf Prüfung",
+      "updatePending": "Update ausstehend",
+      "rejected": "In Quarantäne",
+      "resubmitted": "Erneut eingereicht"
+    },
+    "pendingReviewHint": "Spieler sehen es, sobald ein Moderator es freigibt",
+    "updatePendingHint": "Spieler sehen die Live-Version, bis ein Moderator das Update freigibt",
+    "fields": {
+      "name": "Name",
+      "description": "Beschreibung",
+      "tags": "Tags",
+      "thumbnail": "Vorschaubild",
+      "content": "Inhalt",
+      "visibility": "Sichtbarkeit",
+      "spoiler": "Spoiler",
+      "requiredDependencies": "Benötigte Abhängigkeiten",
+      "compatibleWorlds": "Kompatible Welten",
+      "modelLicense": "Modelllizenz",
+      "models": "Modelle"
+    },
+    "heldChange": "Deine Änderung erscheint, sobald ein Moderator das Update freigibt"
+  },
+  "contentFormat": {
+    "newerContent": {
+      "world": "Diese Welt erfordert ein Formamorph-Update.",
+      "save": "Dieser Spielstand erfordert ein Formamorph-Update.",
+      "entity": "Diese Entität erfordert ein Formamorph-Update.",
+      "dictionary": "Dieses Wörterbuch erfordert ein Formamorph-Update.",
+      "mascot": "Diese Maskottchen-Karte erfordert ein Formamorph-Update.",
+      "prompt": "Diese Prompt-Voreinstellung erfordert ein Formamorph-Update.",
+      "toolPack": "Dieses Tool-Paket erfordert ein Formamorph-Update.",
+      "helpPreset": "Diese Formaquestion-Voreinstellung erfordert ein Formamorph-Update.",
+      "statTemplatePack": "Dieses Baustein-Paket erfordert ein Formamorph-Update."
+    }
+  },
+  "clipboard": {
+    "copied": "Kopiert",
+    "couldNotCopy": "Der Text konnte nicht kopiert werden"
+  },
+  "catalogKinds": {
+    "world": {
+      "one": "Welt",
+      "many": "Welten"
+    },
+    "entity": {
+      "one": "Entität",
+      "many": "Entitäten"
+    },
+    "dictionary": {
+      "one": "Wörterbuch",
+      "many": "Wörterbücher"
+    },
+    "model": {
+      "one": "Avatar",
+      "many": "Avatare"
+    },
+    "mascot": {
+      "one": "Maskottchen",
+      "many": "Maskottchen"
+    },
+    "prompt": {
+      "one": "Prompt",
+      "many": "Prompts"
+    }
+  },
+  "contentReports": {
+    "categories": {
+      "illegal": "Illegale Inhalte",
+      "hate": "Hass oder Belästigung",
+      "spam": "Spam oder Betrug",
+      "stolen": "Gestohlene Inhalte",
+      "malicious": "Schädliche Inhalte oder Links",
+      "other": "Sonstiges"
+    },
+    "chooseCategory": "Wähle aus, was daran nicht stimmt.",
+    "detailsTooLong": "Details haben höchstens {{max, number}} Zeichen."
+  },
+  "browseTabs": {
+    "contest": {
+      "one": "Welt",
+      "many": "Beiträge"
+    }
+  },
+  "ageGateAuthentication": {
+    "flowInactive": "Dieser Anmeldevorgang ist nicht mehr aktiv.",
+    "accountChanged": "Dein angemeldetes Konto hat sich geändert. Starte die Anmeldung erneut.",
+    "updateToReview": "Aktualisiere Formamorph, um die aktuelle Warnung vor Inhalten für Erwachsene zu prüfen.",
+    "serverNotReady": "Der Kontoserver ist für diese Inhaltswarnung noch nicht bereit. Versuch es später erneut."
+  },
+  "bugDiagnostics": {
+    "labels": {
+      "version": "Version",
+      "platform": "Plattform",
+      "system": "System"
+    }
+  },
+  "supporterSchedule": {
+    "notScheduled": "Nicht geplant",
+    "openNow": "Jetzt offen",
+    "everyone": "Alle",
+    "tierNotOpenUnscheduled": "Dieser Eintrag ist jetzt für die Stufe {{tier}} offen. Deine Stufe ist noch nicht eingeplant.",
+    "tierNotOpen": "Dieser Eintrag ist jetzt für die Stufe {{tier}} offen. Für deine Stufe öffnet er am {{date}}."
+  },
+  "resetTime": {
+    "dayAtTime": "{{day}} um {{time}}"
+  },
+  "roles": {
+    "labels": {
+      "normal": "Nutzer",
+      "mod": "Mod",
+      "dev": "Dev",
+      "admin": "Admin"
+    }
+  },
+  "serverEvents": {
+    "chipResults": "Ergebnisse",
+    "chipEnded": "Beendet",
+    "chipDaysLeft": "{{days, number}} T."
+  },
+  "supporterEndDate": {
+    "supporterOnlyUntil": "Nur für Unterstützer bis {{date}}"
+  },
+  "supporterFlair": {
+    "months_one": "{{count, number}} Monat",
+    "months_other": "{{count, number}} Monate",
+    "years_one": "{{count, number}} Jahr",
+    "years_other": "{{count, number}} Jahre",
+    "yearsAndMonths": "{{years}}, {{months}}",
+    "supportingFor": "Unterstützt schon {{tenure}}"
+  },
+  "supporterScheduleEdit": {
+    "daysRange": "Gib eine ganze Zahl von 1 bis {{max, number}} ein"
+  },
+  "tierNames": {
+    "member": "Mitglied"
+  },
+  "useCatalogSync": {
+    "loadFailed": "Community-Kreationen konnten nicht geladen werden"
+  },
+  "worldDependencies": {
+    "untitled": "Unbenannt"
+  },
+  "worldUpdateReview": {
+    "thisSource": "Diese Quelle"
+  },
+  "useLibraryDownload": {
+    "downloaded": "„{{name}}“ heruntergeladen",
+    "kinds": {
+      "world": {
+        "defaultName": "Welt",
+        "downloadedUnnamed": "„Welt“ heruntergeladen",
+        "failed": "Welt konnte nicht heruntergeladen werden"
+      },
+      "entity": {
+        "defaultName": "Entität",
+        "downloadedUnnamed": "„Entität“ heruntergeladen",
+        "failed": "Entität konnte nicht heruntergeladen werden"
+      },
+      "dictionary": {
+        "defaultName": "Wörterbuch",
+        "downloadedUnnamed": "„Wörterbuch“ heruntergeladen",
+        "failed": "Wörterbuch konnte nicht heruntergeladen werden"
+      },
+      "model": {
+        "defaultName": "Avatar",
+        "downloadedUnnamed": "„Avatar“ heruntergeladen",
+        "failed": "Avatar konnte nicht heruntergeladen werden"
+      },
+      "mascot": {
+        "defaultName": "Maskottchen",
+        "downloadedUnnamed": "„Maskottchen“ heruntergeladen",
+        "failed": "Maskottchen konnte nicht heruntergeladen werden"
+      },
+      "prompt": {
+        "defaultName": "Prompt",
+        "downloadedUnnamed": "„Prompt“ heruntergeladen",
+        "failed": "Prompt konnte nicht heruntergeladen werden"
+      }
+    }
+  },
+  "useDeviceDownload": {
+    "untitled": "Unbenannt",
+    "unknownKind": "Diese Art von Eintrag kann nicht auf deinem Gerät gespeichert werden.",
+    "notAPromptPreset": "Dieser Eintrag ist keine Formamorph-Prompt-Voreinstellung.",
+    "fileFallback": {
+      "character": "charakter",
+      "dictionary": "wörterbuch",
+      "avatar": "avatar",
+      "mascot": "maskottchen",
+      "world": "rpg_welt"
+    },
+    "downloaded": "„{{name}}“ heruntergeladen",
+    "kinds": {
+      "world": {
+        "downloadedUnnamed": "„Welt“ heruntergeladen",
+        "failed": "Welt konnte nicht heruntergeladen werden"
+      },
+      "entity": {
+        "downloadedUnnamed": "„Entität“ heruntergeladen",
+        "failed": "Entität konnte nicht heruntergeladen werden"
+      },
+      "dictionary": {
+        "downloadedUnnamed": "„Wörterbuch“ heruntergeladen",
+        "failed": "Wörterbuch konnte nicht heruntergeladen werden"
+      },
+      "model": {
+        "downloadedUnnamed": "„Avatar“ heruntergeladen",
+        "failed": "Avatar konnte nicht heruntergeladen werden"
+      },
+      "mascot": {
+        "downloadedUnnamed": "„Maskottchen“ heruntergeladen",
+        "failed": "Maskottchen konnte nicht heruntergeladen werden"
+      },
+      "prompt": {
+        "downloadedUnnamed": "„Prompt“ heruntergeladen",
+        "failed": "Prompt konnte nicht heruntergeladen werden"
+      },
+      "unknown": {
+        "downloadedUnnamed": "„Eintrag“ heruntergeladen",
+        "failed": "Eintrag konnte nicht heruntergeladen werden"
+      }
+    }
+  },
+  "useContestWithdrawal": {
+    "withdrawn": "{{name}} nimmt nicht mehr am Wettbewerb teil.",
+    "placedRefusal": "Eine platzierte Welt kann nicht zurückgezogen werden. Lösche den Eintrag, wenn sie verschwinden soll.",
+    "failed": "Der Beitrag konnte nicht zurückgezogen werden",
+    "title": "„{{name}}“ zurückziehen?",
+    "description": "Die Welt bleibt mit ihren Likes und Kommentaren veröffentlicht, ist aber kein Beitrag mehr. Um sie wieder einzureichen, veröffentliche sie erneut, bevor der Wettbewerb endet.",
+    "keepEntered": "Im Wettbewerb lassen",
+    "withdraw": "Zurückziehen"
+  },
+  "usernameRule": {
+    "help": "3–20 Buchstaben, Ziffern, Leerzeichen, _ oder -",
+    "taken": "Dieser Benutzername ist vergeben",
+    "renameFailed": "Der Benutzername konnte nicht geändert werden",
+    "renameIntroNamed": "Benutzernamen haben ein festes Format, und {{name}} passt nicht dazu. Wähle einen neuen Namen, um dein Konto weiter zu nutzen.",
+    "renameIntro": "Benutzernamen haben ein festes Format. Wähle einen neuen Namen, um dein Konto weiter zu nutzen.",
+    "enterUsername": "Gib einen Benutzernamen ein"
+  },
+  "useDownscalePrompt": {
+    "gifsKeepAnimation": "Animierte GIFs behalten ihre Animation.",
+    "optimize": {
+      "them": "Optimieren wandelt sie in verlustfreies WebP um (~{{size}}, ohne Qualitätsverlust).",
+      "someOfThem": "Optimieren wandelt {{n, number}} davon in verlustfreies WebP um (~{{size}}, ohne Qualitätsverlust).",
+      "it": "Optimieren wandelt es in verlustfreies WebP mit derselben Auflösung um (~{{size}}, ohne Qualitätsverlust).",
+      "someOfIt": "Optimieren wandelt {{n, number}} davon in verlustfreies WebP mit derselben Auflösung um (~{{size}}, ohne Qualitätsverlust)."
+    },
+    "downscale": {
+      "someOfThem": "Verkleinern skaliert {{n, number}} davon herunter (~{{size}}).",
+      "someOfIt": "Verkleinern skaliert {{n, number}} davon herunter (~{{size}}).",
+      "them": "Verkleinern skaliert sie herunter (~{{size}}).",
+      "it": "Verkleinern skaliert es herunter (~{{size}}).",
+      "theLarger": "Verkleinern skaliert die {{n, number}} herunter, die größer als empfohlen sind (~{{size}}).",
+      "itToFit": "Verkleinern skaliert es passend herunter (~{{size}})."
+    },
+    "downscaleAlso": {
+      "someOfThem": "Verkleinern skaliert außerdem {{n, number}} davon herunter (~{{size}}).",
+      "someOfIt": "Verkleinern skaliert außerdem {{n, number}} davon herunter (~{{size}}).",
+      "them": "Verkleinern skaliert sie außerdem herunter (~{{size}}).",
+      "it": "Verkleinern skaliert es außerdem herunter (~{{size}}).",
+      "theLarger": "Verkleinern skaliert außerdem die {{n, number}} herunter, die größer als empfohlen sind (~{{size}}).",
+      "itToFit": "Verkleinern skaliert es außerdem passend herunter (~{{size}})."
+    },
+    "scan": {
+      "allLarger_one": "{{count, number}} Bild, das größer als empfohlen ist",
+      "allLarger_other": "{{count, number}} Bilder, die größer als empfohlen sind",
+      "allLossless_one": "{{count, number}} verlustfreies Bild, das Verkleinern schrumpfen würde",
+      "allLossless_other": "{{count, number}} verlustfreie Bilder, die Verkleinern schrumpfen würde",
+      "webpWouldShrink_one": "{{count, number}} Bild, das als verlustfreies WebP kleiner wäre",
+      "webpWouldShrink_other": "{{count, number}} Bilder, die als verlustfreies WebP kleiner wären",
+      "reasonLarger": "{{n, number}} größer als empfohlen",
+      "reasonLossless": "{{n, number}} verlustfrei",
+      "worthOptimizing_one": "{{count, number}} Bild, das sich zu optimieren lohnt: {{reasons}}",
+      "worthOptimizing_other": "{{count, number}} Bilder, die sich zu optimieren lohnen: {{reasons}}"
+    },
+    "optimizeAction": "Optimieren",
+    "downscaleAction": "Verkleinern",
+    "largeImageTitle": "Großes Bild",
+    "optimizeImageTitle": "Bild optimieren?",
+    "imageLead": "Dieses Bild ist {{size}} groß ({{w}}×{{h}}).",
+    "keepOriginal": "Original behalten",
+    "worldTitle": "Bilder der Welt optimieren?",
+    "worldLead": "Diese Welt enthält {{scan}} ({{size}} insgesamt).",
+    "entityTitle": "Bilder der Entität optimieren?",
+    "entityLead": "Diese Entität enthält {{scan}} ({{size}} insgesamt).",
+    "importTitle": "Importierte Bilder optimieren?",
+    "importLead": "Dieser Import enthält {{scan}} ({{size}} insgesamt).",
+    "keepAsIs": "Unverändert lassen"
+  },
+  "useDownloadCoordinator": {
+    "missingSource": "Diese benötigte Quelle ist nicht mehr auf dem Server.",
+    "unsupportedSource": "Diese Quelle ist weder eine Entität noch ein Wörterbuch und kann daher nicht installiert werden.",
+    "withdrawnAddon": "Diese Welt bietet dieses Add-on nicht mehr an.",
+    "notDownloadedYet": "Noch nicht heruntergeladen.",
+    "sourceFailed": "Diese Quelle konnte nicht heruntergeladen werden.",
+    "addonFailed": "Dieses Add-on konnte nicht heruntergeladen werden.",
+    "defaultWorldName": "Heruntergeladene Welt",
+    "defaultDescription": "Vom Server heruntergeladen",
+    "worldUpdated": "„{{name}}“ aktualisiert",
+    "worldDownloaded": "„{{name}}“ heruntergeladen",
+    "leftOut": "{{names}} ausgelassen. Quellen nur für Unterstützer können nicht zusammen mit einer Welt geladen werden.",
+    "thisWorld": "Diese Welt",
+    "requiredReadFailed": "Es ließ sich nicht lesen, was diese Welt benötigt.",
+    "addons": "Add-ons",
+    "addonsReadFailed": "Die Add-ons dieser Welt ließen sich nicht lesen.",
+    "couldNotReadHeld": "Der Inhalt von „{{name}}“ ließ sich nicht lesen, daher wurde nichts aktualisiert.",
+    "couldNotReadHeldUnnamed": "Der Inhalt von „Diese Welt“ ließ sich nicht lesen, daher wurde nichts aktualisiert."
+  },
+  "needsVersionLib": {
+    "requires": "Erfordert {{release}}",
+    "updateRequired": "Update erforderlich",
+    "requiredSourceRequires": "Eine benötigte Quelle: Erfordert {{release}}",
+    "requiredSourceUpdate": "Eine benötigte Quelle: Update erforderlich",
+    "thisContent": {
+      "world": "Diese Welt",
+      "save": "Dieser Spielstand",
+      "entity": "Diese Entität",
+      "dictionary": "Dieses Wörterbuch",
+      "mascot": "Diese Maskottchen-Karte",
+      "prompt": "Diese Prompt-Voreinstellung",
+      "toolPack": "Dieses Tool-Paket",
+      "helpPreset": "Diese Formaquestion-Voreinstellung",
+      "statTemplatePack": "Dieses Baustein-Paket"
+    }
+  },
+  "optimizeProgress": {
+    "optimizing": "Bilder werden optimiert… {{done, number}}/{{total, number}}",
+    "progress": "{{label}}… {{done, number}}/{{total, number}}"
+  },
+  "placeLabels": {
+    "first": "1. Platz",
+    "second": "2. Platz",
+    "third": "3. Platz",
+    "tiedForFirstLine_one": "{{count, number}} Welten teilen sich Platz 1",
+    "tiedForFirstLine_other": "{{count, number}} Welten teilen sich Platz 1",
+    "tiedForFirstTitle_one": "{{count, number}} Welten teilen sich Platz 1",
+    "tiedForFirstTitle_other": "{{count, number}} Welten teilen sich Platz 1"
+  },
+  "publishLinks": {
+    "public": "Öffentlich",
+    "unlisted": "Nur mit Link",
+    "untitled": "Unbenannt"
+  },
+  "workerClient": {
+    "failedToLoad": "Worker konnte nicht geladen werden",
+    "unreadableMessage": "Worker-Nachricht konnte nicht deserialisiert werden"
+  }
+}

@@ -36,6 +36,8 @@ Settled with the developer on 2026-12-08. A settled ruling reopens on new eviden
 - **Q3. Register:** informal «du». Buttons and menu items use the infinitive («Speichern»).
 - **Q4. The term list below is approved as drafted.** It is the source for `de/terms.json`. Role nouns use the generic masculine (Spieler, Besitzer, Prüfer, Unterstützer).
 
+- **Ticket 01 rulings (2026-12-08):** `de/terms.json` stores the Q4 German column verbatim, articles and parentheticals included («das Konto», «fixieren (fixierter Wert)»), so the drafter sees each gender. English straight "…" becomes „ “, with straight quotes kept in code syntax and the landing hero's dialogue, as Spanish did. Sentence case means the first word and nouns take capitals («Neue Welt erstellen», «KI-Sprache», «Welteditor öffnen»); product names keep theirs. Fonts: no font changes for the capital «ẞ». Lato, Poppins and Atkinson Hyperlegible draw it in their Inter fallback; Roboto and Andika load it only from latin-ext, which they do not import. The German catalog holds no literal «ẞ», and CSS uppercase writes «SS», so no app text reaches the gap. The landing notes list it.
+
 Inherited from Russian Translation and unchanged: German ships as drafts with no human review first (Russian Q6). The notice, picker, mail fallback and landing rules apply to every language with no German-only code (Russian Q7, Q10, Q12, Q13). Help topics, bundled worlds, the changelog, What's New, the AI prompts and legal text stay English (Translation Setup Q15, Q24).
 
 ### Approved term list (Q4)

@@ -50,6 +50,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Dates, times and numbers in the app and on formamorph.ai now follow your device's region.** With English text on a device set to Germany, a date reads 4 Dec 2026 and a number reads 1.234,5.
   - **Save counts and game time in Load Game now follow your device's region, so 1000 saves reads 1,000 saves.** On a device set to Germany it reads 1.000 saves. Password length messages follow it as well.
   - **When a prompt doesn't fit the built-in engine, its message now opens the engine's settings.** **Open Engine Settings** shows **Context Size** and **Max Output Tokens**, even while another preset is active.
+  - **German speakers can now play Formamorph in German, as an AI draft you can correct.** A device set to German starts in German. The landing page is at formamorph.ai/de/.
 - **🛠️ Developer tooling**
   - **Translation Corrections:**
     - **Each language's catalog now records which strings a person reviewed, and marks them for review when their English changes.** `node scripts/catalog/cli.mjs` reports the states, a summary per language and the snapshot body. `src/i18n/README.md` explains the status file.

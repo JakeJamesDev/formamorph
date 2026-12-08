@@ -1,0 +1,245 @@
+{
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "body": "Diese Seite gibt es nicht. <home>Zurück zum Start</home>."
+  },
+  "header": {
+    "mainNavigation": "Hauptnavigation",
+    "community": "Community",
+    "feedback": "Feedback",
+    "signIn": "Anmelden",
+    "accountMenu": "Kontomenü",
+    "account": "Konto",
+    "profile": "Profil",
+    "accountSettings": "Kontoeinstellungen",
+    "appearance": "Darstellung",
+    "colorTheme": "Farbdesign",
+    "light": "Hell",
+    "dark": "Dunkel",
+    "system": "System",
+    "signOut": "Abmelden"
+  },
+  "translate": {
+    "title": "Formamorph-Texte korrigieren",
+    "intro": "Finde Texte in Formamorph, die falsch klingen, schick eine bessere Version und stimme für die Korrekturen anderer ab.",
+    "tabTitle": "Texte korrigieren · Formamorph"
+  },
+  "translateCredits": {
+    "title": "Textkorrekturen",
+    "intro": "Menschen, die die Texte von Formamorph korrigiert haben, nach Sprache. Ein Name erscheint nur, wenn sein Besitzer das so gewählt hat.",
+    "tabTitle": "Textkorrekturen · Formamorph",
+    "loading": "Wird geladen…",
+    "failed": "Die Namen konnten nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen.",
+    "empty": "Noch keine Namen."
+  },
+  "tabTitles": {
+    "signIn": "Anmelden · Formamorph",
+    "register": "Konto erstellen · Formamorph",
+    "resetPassword": "Passwort zurücksetzen · Formamorph",
+    "profile": "Dein Profil · Formamorph",
+    "rename": "Neuen Benutzernamen wählen · Formamorph",
+    "account": "Dein Konto · Formamorph",
+    "supporters": "Unterstützer · Formamorph",
+    "verifyEmail": "E-Mail bestätigen · Formamorph",
+    "community": "Community-Kreationen · Formamorph",
+    "feedback": "Feedback · Formamorph",
+    "profileNamed": "{{username}} · Formamorph"
+  },
+  "layout": {
+    "deletionCanceledTitle": "Kontolöschung abgebrochen",
+    "deletionCanceledBody": "Deine Anmeldung hat sie abgebrochen. Dein Konto und alles darin sind noch da.",
+    "renamed": "Benutzername geändert in {{username}}",
+    "play": "Spielen",
+    "privacy": "Datenschutz",
+    "licenses": "Lizenzen"
+  },
+  "common": {
+    "saving": "Wird gespeichert…",
+    "sending": "Wird gesendet…",
+    "retry": "Erneut versuchen",
+    "accept": "Akzeptieren",
+    "signOut": "Abmelden",
+    "checkingAccount": "Dein Konto wird geprüft…",
+    "takingToSignIn": "Du wirst zur Anmeldung weitergeleitet…",
+    "backToSignIn": "Zurück zur Anmeldung",
+    "usernameOrEmail": "Benutzername oder E-Mail",
+    "password": "Passwort",
+    "newPassword": "Neues Passwort",
+    "enterValidEmail": "Gib eine gültige E-Mail-Adresse ein",
+    "contentWarningFailed": "Deine Antwort zur Inhaltswarnung konnte nicht gespeichert werden",
+    "linkExpired": "Link abgelaufen"
+  },
+  "verification": {
+    "sent": "Bestätigungs-E-Mail gesendet. Öffne den Link darin, um abzuschließen.",
+    "notSent": "Die Bestätigungs-E-Mail konnte nicht gesendet werden. Versuch es gleich noch einmal.",
+    "sendFailed": "Senden der Bestätigungs-E-Mail fehlgeschlagen"
+  },
+  "account": {
+    "title": "Dein Konto",
+    "subtitle": "Dasselbe Konto, mit dem du spielst.",
+    "suspendedTitle": "Konto gesperrt",
+    "suspendedBody": "Details findest du in deinen Nachrichten im Spiel.",
+    "profileImage": "Profilbild",
+    "email": {
+      "title": "E-Mail",
+      "enterEmail": "Gib eine E-Mail-Adresse ein",
+      "alreadySavedVerified": "Diese Adresse ist bereits gespeichert und bestätigt.",
+      "sentTo": "Bestätigungs-E-Mail an {{address}} gesendet. Öffne den Link darin, um abzuschließen.",
+      "savedNotSent": "Adresse gespeichert, aber die Bestätigungs-E-Mail konnte nicht gesendet werden. Wähle gleich „Bestätigungs-E-Mail erneut senden“.",
+      "saveFailed": "Die E-Mail-Adresse konnte nicht gespeichert werden",
+      "alreadyVerified": "Deine E-Mail-Adresse ist bereits bestätigt.",
+      "onFile": "Hinterlegt: <value/>.",
+      "notVerified": "Nicht bestätigt.",
+      "verified": "Bestätigt.",
+      "notVerifiedYet": "Noch nicht bestätigt.",
+      "none": "Keine E-Mail-Adresse hinterlegt. Füge eine hinzu, damit du dein Passwort zurücksetzen kannst.",
+      "suspended": "Du kannst deine E-Mail-Adresse nicht ändern, solange dein Konto gesperrt ist.",
+      "label": "E-Mail-Adresse",
+      "hint": "Du bekommst einen Link, um die neue Adresse zu bestätigen",
+      "save": "E-Mail speichern",
+      "resend": "Bestätigungs-E-Mail erneut senden"
+    },
+    "password": {
+      "title": "Passwort ändern",
+      "enterBoth": "Gib dein aktuelles und ein neues Passwort ein",
+      "changed": "Passwort geändert",
+      "changeFailed": "Passwort konnte nicht geändert werden",
+      "suspended": "Du kannst dein Passwort nicht ändern, solange dein Konto gesperrt ist.",
+      "current": "Aktuelles Passwort",
+      "updating": "Wird aktualisiert…",
+      "update": "Passwort aktualisieren"
+    },
+    "delete": {
+      "title": "Konto löschen",
+      "hint": "Löscht dein Konto sieben Tage nach deiner Anfrage. Meldest du dich vorher an, wird die Löschung abgebrochen.",
+      "button": "Konto löschen"
+    }
+  },
+  "allowance": {
+    "support": "Unterstützung",
+    "used": "Verbraucht",
+    "percent": "{{percent, number}} %",
+    "turnsLeft": "Verbleibende Züge",
+    "turnsAbout": "Etwa {{turns, number}}",
+    "resets": "Erneuerung",
+    "reading": "Dein Kontingent wird geladen…",
+    "failed": "Dein Kontingent für Formamorph AI konnte nicht geladen werden.",
+    "locked": "Formamorph AI dankt Patreon-Unterstützern mit gehosteter KI, die keinen Schlüssel und keine Einrichtung braucht.",
+    "supportOnPatreon": "Auf Patreon unterstützen",
+    "ageGate": "Bestätige dein Alter, um Formamorph AI zu nutzen.",
+    "paused": "Formamorph AI ist pausiert. Versuch es später erneut.",
+    "exhausted": "Du hast dein Kontingent für Formamorph AI für diese Woche aufgebraucht.",
+    "exhaustedReset": "Du hast dein Kontingent für Formamorph AI für diese Woche aufgebraucht. Es wird {{reset}} erneuert."
+  },
+  "register": {
+    "title": "Konto erstellen",
+    "subtitle": "Ein Konto für die Website und das Spiel.",
+    "policyLoadFailed": "Die Datenschutzerklärung konnte nicht geladen werden",
+    "enterPassword": "Gib ein Passwort ein",
+    "passwordTooShort": "Verwende ein Passwort mit mindestens 6 Zeichen",
+    "passwordsDontMatch": "Die Passwörter stimmen nicht überein",
+    "registrationFailed": "Registrierung fehlgeschlagen",
+    "acceptanceNotSaved": "Dein Konto wurde erstellt, aber deine Zustimmung wurde nicht gespeichert. Versuch es erneut.",
+    "acceptanceFailed": "Deine Zustimmung konnte nicht gespeichert werden",
+    "policyFinish": "Akzeptiere die aktuelle Richtlinie, um die Einrichtung deines Kontos abzuschließen.",
+    "policyCreate": "Lies und akzeptiere die Richtlinie, um dein Konto zu erstellen.",
+    "decline": "Ablehnen",
+    "recordingAcceptance": "Zustimmung wird gespeichert…",
+    "acceptAndCreate": "Akzeptieren und Konto erstellen",
+    "finishTitle": "Kontoeinrichtung abschließen",
+    "readyToSave": "Dein Konto ist bereit. Speichere deine Antwort zur Inhaltswarnung, um fortzufahren.",
+    "privacyUnchecked": "Dein Konto ist angemeldet, aber seine Antwort zum Datenschutz konnte nicht geprüft werden.",
+    "tryAgain": "Erneut versuchen",
+    "submit": "Konto erstellen",
+    "creating": "Konto wird erstellt…",
+    "haveAccount": "Du hast schon ein Konto? <signIn>Anmelden</signIn>",
+    "username": "Benutzername",
+    "email": "E-Mail",
+    "emailHint": "Optional. Damit kannst du dein Passwort zurücksetzen, sobald du die Adresse per E-Mail bestätigt hast.",
+    "passwordHint": "Mindestens 6 Zeichen.",
+    "confirmPassword": "Passwort bestätigen"
+  },
+  "login": {
+    "title": "Anmelden",
+    "subtitle": "Dein Formamorph-Konto funktioniert hier und im Spiel.",
+    "enterBoth": "Gib deinen Benutzernamen oder deine E-Mail und dein Passwort ein",
+    "failed": "Anmeldung fehlgeschlagen",
+    "submit": "Anmelden",
+    "signingIn": "Wird angemeldet…",
+    "noAccount": "Noch kein Konto? <create>Erstelle eins</create>",
+    "forgot": "Passwort vergessen?"
+  },
+  "rename": {
+    "title": "Neuen Benutzernamen wählen",
+    "save": "Benutzernamen speichern",
+    "unchanged": "Deine Welten und Spielstände ändern sich nicht. Du meldest dich mit dem neuen Namen an.",
+    "later": "Später",
+    "newUsername": "Neuer Benutzername"
+  },
+  "resetPassword": {
+    "title": "Passwort zurücksetzen",
+    "subtitle": "Gib den Benutzernamen oder die E-Mail deines Kontos ein.",
+    "confirmation": "Wenn dieses Konto eine bestätigte E-Mail hat, ist ein Link zum Zurücksetzen des Passworts unterwegs.",
+    "accountRequired": "Benutzername oder E-Mail ist erforderlich",
+    "requestFailed": "Das Zurücksetzen des Passworts konnte nicht angefordert werden",
+    "newRequired": "Ein neues Passwort ist erforderlich",
+    "resetFailed": "Das Passwort konnte nicht zurückgesetzt werden",
+    "requestNewLink": "Neuen Link anfordern",
+    "chooseNew": "Neues Passwort wählen",
+    "done": "Dein Passwort wurde zurückgesetzt.",
+    "signInWithNew": "<signIn>Melde dich</signIn> mit deinem neuen Passwort an.",
+    "submitNew": "Passwort zurücksetzen",
+    "resetting": "Wird zurückgesetzt…",
+    "sendLink": "Link zum Zurücksetzen senden"
+  },
+  "verifyEmail": {
+    "title": "E-Mail bestätigen",
+    "signInToSend": "<signIn>Melde dich an</signIn>, um dir einen neuen zu senden.",
+    "alreadyVerified": "Deine E-Mail-Adresse ist bereits bestätigt. Es gibt nichts mehr zu tun.",
+    "sendNewLink": "Neuen Link senden",
+    "missingCode": "Diesem Link fehlt sein Bestätigungscode.",
+    "checkingLink": "Dein Link wird geprüft…",
+    "verifiedTitle": "E-Mail bestätigt",
+    "verifiedSubtitle": "Du kannst dein Passwort jetzt zurücksetzen lassen.",
+    "confirmedNamed": "<email/> ist bestätigt.",
+    "confirmed": "Deine E-Mail-Adresse ist bestätigt.",
+    "yourAccount": "Dein Konto",
+    "play": "Spielen",
+    "unreachableTitle": "Adresse nicht erreichbar",
+    "wentWrong": "Etwas ist schiefgelaufen",
+    "tryLinkAgain": "Öffne den Link aus deiner E-Mail gleich noch einmal."
+  },
+  "ageGate": {
+    "updateApp": "Aktualisiere Formamorph, um die aktuelle Warnung vor Inhalten für Erwachsene zu prüfen.",
+    "serverNotReady": "Der Kontoserver ist für diese Inhaltswarnung noch nicht bereit. Versuch es später erneut.",
+    "checkFailed": "Deine Antwort zur Inhaltswarnung konnte nicht geprüft werden",
+    "unavailableTitle": "Inhaltswarnung nicht verfügbar",
+    "unavailableSubtitle": "Wir müssen dein Konto prüfen, bevor wir dieses Profil anzeigen.",
+    "recordFailed": "Deine Antwort konnte nicht gespeichert werden",
+    "declineNote": "Wenn du ablehnst, kehrst du zur Startseite zurück und wirst beim nächsten Mal erneut gefragt."
+  },
+  "community": {
+    "unavailableTitle": "Kreation nicht verfügbar",
+    "unavailableSubtitle": "Dieser Link zur Kreation lässt sich nicht öffnen.",
+    "linkUnavailable": "Dieser Link zur Kreation ist nicht verfügbar.",
+    "noLongerAvailable": "Diese Kreation ist nicht mehr verfügbar.",
+    "openInApp": "In der App öffnen"
+  },
+  "feedback": {
+    "title": "Feedback",
+    "intro": "Vorschläge und Fragen von Formamorph-Spielern.",
+    "signInToRead": "Melde dich an, um Vorschläge und Fragen zu lesen.",
+    "signIn": "Anmelden"
+  },
+  "ownProfile": {
+    "title": "Dein Profil",
+    "opening": "Dein Profil wird geöffnet…"
+  },
+  "profile": {
+    "loadFailed": "Dieses Profil konnte nicht geladen werden",
+    "memberSince": "Mitglied seit {{date}}"
+  },
+  "supporters": {
+    "title": "Unterstützer"
+  }
+}

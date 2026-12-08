@@ -1,0 +1,129 @@
+{
+  "meta": {
+    "title": "{{name}} — ein KI-Text-RPG, das deine Welt zum Leben erweckt",
+    "description": "Ein KI-Text-RPG, das deine Welt zum Leben erweckt. Erstelle eigene Charaktere und Orte oder spiele eine von Hunderten Welten, die die Community veröffentlicht hat. Läuft in deinem Browser oder komplett offline auf deinem Desktop, mit jedem KI-Modell deiner Wahl.",
+    "socialDescription": "Erstelle eigene Charaktere und Orte oder spiele eine von Hunderten Welten, die die Community veröffentlicht hat. Läuft in deinem Browser oder komplett offline auf deinem Desktop, mit jedem KI-Modell deiner Wahl."
+  },
+  "deletionNotice": {
+    "title": "Kontolöschung abgebrochen",
+    "body": "Deine Anmeldung hat sie abgebrochen. Dein Konto und alles darin sind noch da."
+  },
+  "hero": {
+    "tagline": "Ein KI-Text-RPG, das deine Welt zum Leben erweckt. Erstelle eigene Charaktere und Orte oder lade eine von Hunderten Welten aus der Community herunter und erkunde sie. Läuft direkt in deinem Browser oder komplett offline auf deinem Desktop, mit jedem KI-Modell deiner Wahl.",
+    "play": "Im Browser spielen",
+    "download": "Für Desktop herunterladen",
+    "exampleTurn": "Ein Beispielzug: Der Spieler handelt, der Erzähler antwortet, zwei Statuswerte ändern sich, und eine Karte landet im Inventar",
+    "turn": {
+      "action": "Ich schaue unter den hinteren Tisch der Abenteurer.",
+      "narration": {
+        "search": "Du hockst dich neben den hinteren Tisch, wo die Dielen von altem Bier kleben. Zwischen zwei Brettern steckt eine zerrissene Seite, klein gefaltet und an den Rändern dunkel verfleckt.",
+        "barkeep": "Wenna Tallow beugt sich mit der Kelle in der Hand über die Theke. \"Das wird die Karte sein, die die drei dagelassen haben, bevor sie zum Hügelgrab hinauf sind\", sagt sie. \"Haben sie nie abgeholt. Sind überhaupt nicht zurückgekommen.\"",
+        "map": "Du streichst die Seite glatt. Mit Kohle und verschüttetem Bier hat jemand den Eingang des Hügels gezeichnet, eine Halle voller Schilde und eine lange Treppe, die an einer mit einem Kreuz markierten Tür endet."
+      },
+      "choices": {
+        "askWenna": "Ich frage Wenna, wer die drei Abenteurer waren.",
+        "studyMap": "Ich kaufe mir etwas zu trinken und studiere die Karte am Feuer.",
+        "goToBarrow": "Ich mache mich vor Einbruch der Dunkelheit auf zum Hügelgrab."
+      }
+    }
+  },
+  "tour": {
+    "label": "Funktionsrundgang",
+    "heading": "Alles, was eine Geschichte braucht, <accent>an einem Ort</accent>",
+    "compareHint": "Zieh über den Screenshot, um Designs zu vergleichen",
+    "themeButton": "Design {{name}}",
+    "palettes": {
+      "graphite": "Graphit",
+      "purple": "Lila",
+      "forest": "Wald",
+      "rose": "Rosé",
+      "monochrome": "Monochrom"
+    },
+    "play": {
+      "kicker": "Spielen",
+      "title": "Ein Erzähler, der deiner Führung folgt",
+      "body": "Schreib, was du tust, oder wähle eine vorgeschlagene Aktion. Der Erzähler antwortet in ausführlicher Prosa, und deine Statuswerte ändern sich mit der Geschichte.",
+      "notes": {
+        "story": "Die Geschichte erscheint, während die KI sie schreibt",
+        "actions": "Wähle eine vorgeschlagene Aktion oder schreib deine eigene",
+        "stats": "Statuswerte steigen und fallen mit deinen Entscheidungen",
+        "scene": "Sieh, wer in der Szene ist"
+      }
+    },
+    "inventory": {
+      "kicker": "Inventar",
+      "title": "Aufheben, benutzen, verschenken",
+      "body": "Gegenstände landen in deinem Inventar, wenn die Geschichte sie dir gibt. Rüste Gegenstände aus, trink einen Trank, lass fallen, was du nicht brauchst, oder gib es jemandem in der Szene.",
+      "notes": {
+        "newItems": "Neue Gegenstände kommen, wenn die Geschichte sie dir gibt",
+        "equip": "Deinen Charakter ausrüsten",
+        "money": "Das Geld, das du bei dir trägst",
+        "itemActions": "Einen Gegenstand benutzen, fallen lassen oder weitergeben"
+      }
+    },
+    "library": {
+      "kicker": "Bibliothek",
+      "title": "Hunderte Welten zum Entdecken",
+      "body": "Fang mit den Welten an, die im Spiel enthalten sind, und lade dann weitere aus der Community herunter. Eine integrierte Hilfe beantwortet deine Fragen, während du spielst.",
+      "notes": {
+        "community": "Community-Welten durchsuchen und herunterladen",
+        "import": "Eine Welt importieren, die jemand mit dir geteilt hat",
+        "guide": "Der integrierten Hilfe jede Frage stellen"
+      }
+    },
+    "create": {
+      "kicker": "Erstellen",
+      "title": "Bau deine eigene Welt",
+      "body": "Schreib Entitäten, Orte, Gegenstände, Statuswerte und Skripte im Welteditor. Teile deine Welt als eine Datei oder veröffentliche sie in der Community.",
+      "notes": {
+        "editor": "Jede Welt im Editor öffnen",
+        "share": "Als eine Datei teilen",
+        "details": "Deine Beschreibung, Tags und Bilder"
+      }
+    },
+    "setup": {
+      "kicker": "Dein Setup",
+      "title": "Jedes KI-Modell, jeder Look",
+      "body": "Verbinde einen beliebigen OpenAI-kompatiblen KI-Dienst oder führe ein Modell auf deinem eigenen Computer aus. Wähle ein Farbdesign, eine Schriftart und wie die Geschichte erscheint.",
+      "notes": {
+        "service": "Deinen eigenen KI-Dienst verbinden",
+        "themes": "Farbdesigns in Hell und Dunkel",
+        "sceneImages": "Ein Bild von jeder Szene erstellen"
+      }
+    },
+    "avatars": {
+      "kicker": "Avatare",
+      "title": "Ein eigener 3D-Charakter",
+      "body": "Lade ein beliebiges VRM-Modell und passe Körper, Gesicht und Farben an deinen Charakter an.",
+      "notes": {
+        "load": "Ein beliebiges VRM-Modell laden",
+        "shape": "Körper und Farben anpassen"
+      }
+    }
+  },
+  "platforms": {
+    "label": "Spielmöglichkeiten",
+    "browser": {
+      "title": "In deinem Browser",
+      "body": "Nichts zu installieren. Verbinde einen beliebigen OpenAI-kompatiblen KI-Dienst und spiel los."
+    },
+    "desktop": {
+      "title": "Auf deinem Desktop",
+      "body": "Windows, Linux und macOS. Eine integrierte Engine führt KI-Modelle auf deinem eigenen Computer aus, komplett offline."
+    },
+    "android": {
+      "title": "Auf Android",
+      "body": "Spiel deine Welten auf Android. Die Anleitung zeigt, wie du die App installierst."
+    }
+  },
+  "downloads": {
+    "versionNote": "Desktop und Android {{tag}} — kostenlos auf GitHub",
+    "note": "Desktop- und Android-Builds — kostenlos auf GitHub"
+  },
+  "footer": {
+    "androidNote": "Unter Android installierst du die App aus der Datei, nicht aus dem Play Store — <guide>so installierst du sie</guide>",
+    "supporters": "Unterstützer",
+    "play": "Spielen",
+    "privacy": "Datenschutz"
+  }
+}

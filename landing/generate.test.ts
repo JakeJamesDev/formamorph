@@ -176,12 +176,13 @@ describe("the repo's pages", () => {
   const pages = renderLandingPages();
   const russian = pages.find(({ language }) => language === 'ru');
   const dropAlternates = (html: string) => html.replace(/<link rel="alternate"[^>]*>\n?/g, '');
+  const title = (html = '') => html.match(/<title>([^<]*)<\/title>/)?.[1];
 
   it('writes the Russian page under its tag, in Russian', () => {
     expect(russian?.path).toBe('ru/index.html');
     expect(russian?.html).toContain('<html lang="ru">');
     expect(russian?.html).toContain('<link rel="canonical" href="https://formamorph.ai/ru/">');
-    expect(russian?.html.match(/<title>([^<]*)<\/title>/)?.[1]).toMatch(/[А-Яа-яЁё]/);
+    expect(title(russian?.html)).toMatch(/[А-Яа-яЁё]/);
   });
 
   it('writes the Spanish page under its tag, in Spanish', () => {
@@ -189,7 +190,6 @@ describe("the repo's pages", () => {
     expect(spanish?.path).toBe('es/index.html');
     expect(spanish?.html).toContain('<html lang="es">');
     expect(spanish?.html).toContain('<link rel="canonical" href="https://formamorph.ai/es/">');
-    const title = (html = '') => html.match(/<title>([^<]*)<\/title>/)?.[1];
     expect(title(spanish?.html)).not.toBe(title(pages.find(({ language }) => language === 'en')?.html));
     expect(spanish?.html).toMatch(/[áéíóúñ¿¡]/);
   });
@@ -208,6 +208,29 @@ describe("the repo's pages", () => {
   it('links the English and Russian pages to the Spanish page', () => {
     for (const language of ['en', 'ru']) {
       expect(pages.find((page) => page.language === language)?.html, language).toContain('hreflang="es" href="https://formamorph.ai/es/"');
+    }
+  });
+
+  it('writes the German page under its tag, in German', () => {
+    const german = pages.find(({ language }) => language === 'de');
+    expect(german?.path).toBe('de/index.html');
+    expect(german?.html).toContain('<html lang="de">');
+    expect(german?.html).toContain('<link rel="canonical" href="https://formamorph.ai/de/">');
+    expect(title(german?.html)).not.toBe(title(pages.find(({ language }) => language === 'en')?.html));
+    expect(german?.html).toMatch(/[äöüßÄÖÜ]/);
+  });
+
+  it('renders the Russian and Spanish pages as they render without German, apart from the links to other versions', () => {
+    const withoutGerman = renderLandingPages({ localesDir: localesWith(['en', 'ru', 'es']) });
+    for (const language of ['ru', 'es']) {
+      const page = pages.find((candidate) => candidate.language === language);
+      expect(dropAlternates(page?.html ?? ''), language).toBe(dropAlternates(withoutGerman.find((candidate) => candidate.language === language)?.html ?? ''));
+    }
+  });
+
+  it('links the English, Russian and Spanish pages to the German page', () => {
+    for (const language of ['en', 'ru', 'es']) {
+      expect(pages.find((page) => page.language === language)?.html, language).toContain('hreflang="de" href="https://formamorph.ai/de/"');
     }
   });
 });

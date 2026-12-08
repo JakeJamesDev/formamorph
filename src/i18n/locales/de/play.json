@@ -1,0 +1,509 @@
+{
+  "you": "Du",
+  "statBreakdown": {
+    "label": "Aufschlüsselung: {{stat}}",
+    "base": "Basis"
+  },
+  "traitSources": {
+    "from": "Von",
+    "label": "Quellen: {{trait}}"
+  },
+  "effects": {
+    "copies_one": "{{count, number}} Kopie",
+    "copies_other": "{{count, number}} Kopien",
+    "changes": "Änderungen durch {{name}}",
+    "empty": "Keine Effekte vorhanden.",
+    "label": "Effekte",
+    "yourLabel": "Deine Effekte",
+    "ownerLabel": "Effekte von {{name}}"
+  },
+  "turn": "Zug {{number}}",
+  "actionList": {
+    "title": "Seit dem letzten Zug",
+    "onlyYou": "Nur du",
+    "forTheAi_one": "{{count, number}} für die KI",
+    "forTheAi_other": "{{count, number}} für die KI",
+    "tell": "Der KI mitteilen",
+    "hide": "Vor der KI verbergen",
+    "undoOne": "Eins rückgängig machen",
+    "undo": "Rückgängig",
+    "forTheAiHidden_one": "{{count, number}} für die KI · {{hidden, number}} verborgen",
+    "forTheAiHidden_other": "{{count, number}} für die KI · {{hidden, number}} verborgen"
+  },
+  "avatarEdit": {
+    "title": "Avatar bearbeiten",
+    "description": "Ändere das Aussehen deines Avatars",
+    "discardTitle": "Änderungen verwerfen?",
+    "discardDescription": "Die Änderungen an deinem Avatar gehen verloren.",
+    "discard": "Verwerfen",
+    "save": "Speichern"
+  },
+  "bodyDoll": {
+    "empty": "{{label}}: leer",
+    "label": "Ausgerüstet"
+  },
+  "bubble": {
+    "more": "Mehr"
+  },
+  "chat": {
+    "jumpToLatest": "Zum Neuesten springen",
+    "newTextBelow": "Neuer Text unten"
+  },
+  "choices": {
+    "or": "oder",
+    "continueStory": "[Geschichte fortsetzen]"
+  },
+  "contribute": {
+    "title": "Charaktererwähnungen verbessern helfen?",
+    "body": "Deine Korrekturen helfen dem Modell, Namen und Zitate für alle dem richtigen Sprecher zuzuordnen. Jede Korrektur teilt den ganzen Abschnitt, und angenommene Abschnitte werden aufbewahrt. Du kannst das in den Einstellungen ändern.",
+    "no": "Nein, danke",
+    "yes": "Beitragen"
+  },
+  "demoAI": {
+    "title": "Du spielst mit der Demo-KI",
+    "description": "Du spielst mit der kostenlosen integrierten KI von Formamorph. Sie ist ein kleines Modell und dafür da, dass du die App ohne Einrichtung ausprobieren kannst.",
+    "aiWrites": "Die KI schreibt alles, was du liest. Ein stärkeres Modell schreibt eine schärfere Erzählung, hält jede Entität stimmig und merkt sich mehr von deiner Geschichte. Nichts anderes in Formamorph verändert dein Spiel so sehr.",
+    "tryStronger": "Wenn eine Welt langweilig wirkt, probier sie mit einem stärkeren Modell aus, bevor du sie beurteilst.",
+    "connectOwn": "Für das volle Erlebnis verbinde deine eigene KI in den <strong>Einstellungen</strong>. Jeder OpenAI-kompatible Endpunkt funktioniert, lokal oder gehostet.",
+    "setUpLink": "So richtest du deine eigene KI ein",
+    "desktopOffer": "Willst du ein Modell auf deinem eigenen PC ausführen? Die Desktop-App hat die KI-Engine eingebaut, du musst also nichts extra installieren. Welches Modell du ausführen kannst, hängt von deiner Hardware ab.",
+    "hostedOffer": "Formamorph AI ist eine stärkere KI ohne Einrichtung. Deine Unterstützung auf Patreon enthält sie und hilft, neue Updates zu finanzieren.",
+    "seeLevels": "Stufen ansehen",
+    "keepPlaying": "Weiterspielen",
+    "getDesktopApp": "Desktop-App holen",
+    "connect": "KI verbinden",
+    "entryLine": "Du nutzt die Demo-KI, ein kleines kostenloses Modell. Wähle ihr Abzeichen aus, um mehr zu erfahren.",
+    "badge": "Demo-KI",
+    "badgeTip": "Ein kleines kostenloses Modell zum Ausprobieren von Formamorph. Für eine viel bessere Erzählung verbinde eine stärkere KI in den <strong>Einstellungen</strong>.",
+    "badgeTipDesktop": "Die Desktop-App kann eine auf deinem PC ausführen, wenn deine Hardware es zulässt."
+  },
+  "entity": {
+    "editAvatar": "Avatar bearbeiten",
+    "noDescription": "Keine Beschreibung vorhanden."
+  },
+  "equipped": {
+    "title": "Ausgerüstet",
+    "nothing": "Nichts ist ausgerüstet.",
+    "items": "Ausgerüstete Gegenstände"
+  },
+  "entityList": {
+    "following": "Folgt dir",
+    "remove": "{{name}} entfernen"
+  },
+  "item": {
+    "boundTip": "Gebunden: du kannst es weder fallen lassen noch weitergeben",
+    "bound": "Gebunden"
+  },
+  "lockMark": "Gesperrt",
+  "locationTab": {
+    "location": "Ort: {{name}}",
+    "currentLocation": "Aktueller Ort: {{name}}",
+    "unknown": "Unbekannt",
+    "description": "Beschreibung:",
+    "connected": "Verbundene Orte:"
+  },
+  "locationMap": {
+    "unknown_one": "{{count, number}} unbekannt",
+    "unknown_other": "{{count, number}} unbekannt"
+  },
+  "like": {
+    "capLogIn": "Melde dich im Hauptmenü an, um deins hinzuzufügen.",
+    "sendFailed": "Dieses Like wurde nicht gesendet. Versuch es in einem späteren Zug erneut.",
+    "label": "Diese Welt liken",
+    "enjoying": "Gefällt dir {{world}}?",
+    "hint": "Gib ein Like, damit der Autor es weiß",
+    "notNow": "Nicht jetzt",
+    "like": "Like"
+  },
+  "memoryPanel": {
+    "manage": "Erinnerungen verwalten",
+    "off": "Erinnerungen sind aus. Aktiviere <b>Erinnerungszusammenfassungen</b> in den <b>Einstellungen</b>, um ein Langzeitgedächtnis der Geschichte aufzubauen, oder schreib eigene Erinnerungen unter <b>Erinnerungen verwalten</b>.",
+    "empty": "Noch keine Erinnerungen. Jeder Zug fügt eine hinzu, sobald er zusammengefasst ist.",
+    "count": {
+      "all_one": "{{count, number}} Erinnerung insgesamt",
+      "all_other": "{{count, number}} Erinnerungen insgesamt",
+      "verbatim_one": "{{shown, number}} von {{count, number}} Erinnerung vollständig",
+      "verbatim_other": "{{shown, number}} von {{count, number}} Erinnerungen vollständig",
+      "summary_one": "{{shown, number}} von {{count, number}} Erinnerung als Zusammenfassung",
+      "summary_other": "{{shown, number}} von {{count, number}} Erinnerungen als Zusammenfassung",
+      "held_one": "{{shown, number}} von {{count, number}} Erinnerung zurückgehalten",
+      "held_other": "{{shown, number}} von {{count, number}} Erinnerungen zurückgehalten",
+      "letGo_one": "{{shown, number}} von {{count, number}} Erinnerung losgelassen",
+      "letGo_other": "{{shown, number}} von {{count, number}} Erinnerungen losgelassen",
+      "edited_one": "{{shown, number}} von {{count, number}} Erinnerung bearbeitet",
+      "edited_other": "{{shown, number}} von {{count, number}} Erinnerungen bearbeitet",
+      "custom_one": "{{shown, number}} von {{count, number}} Erinnerung von dir geschrieben",
+      "custom_other": "{{shown, number}} von {{count, number}} Erinnerungen von dir geschrieben",
+      "deleted_one": "{{shown, number}} von {{count, number}} Erinnerung gelöscht",
+      "deleted_other": "{{shown, number}} von {{count, number}} Erinnerungen gelöscht"
+    },
+    "noMatch": "Keine Erinnerungen passen dazu.",
+    "recentLabel": "Neueste Erinnerungen",
+    "recent": "Neueste",
+    "forget": "Diese Erinnerung vergessen",
+    "pin": "Diese Erinnerung fixieren"
+  },
+  "mentions": {
+    "wrongCharacter": "Falscher Charakter?",
+    "whoSaid": "Wer hat das gesagt?",
+    "whoIs": "Wer ist das?",
+    "current": "Aktuell",
+    "notListed": "Nicht aufgeführt",
+    "notCharacter": "Kein Charakter"
+  },
+  "personaRow": {
+    "none": "Keine",
+    "change": "Ändern",
+    "title": "Persona wechseln",
+    "description": "Wähle, wen du spielst. Erinnerungen von vor dem Wechsel behalten den alten Namen."
+  },
+  "rail": {
+    "changed": ", geändert",
+    "dock": "Panel andocken",
+    "collapse": "Panel einklappen"
+  },
+  "statusRow": {
+    "seconds": "{{seconds, number}} s"
+  },
+  "sceneImage": {
+    "writingTags": "Tags werden geschrieben…",
+    "drawing": "Diese Szene wird gezeichnet…",
+    "stop": "Stoppen",
+    "drawingAlt": "Wird gezeichnet…",
+    "hideTags": "Tags ausblenden",
+    "tags": "Tags",
+    "tagsLabel": "Szenen-Tags",
+    "tagsPlaceholder": "Kommagetrennte Tags",
+    "rerollTip": "Eine neue Tag-Zeile aus diesem Zug schreiben",
+    "reroll": "Tags erneut würfeln",
+    "drawTags": "Diese Tags zeichnen",
+    "drawAgain": "Erneut zeichnen",
+    "revert": "Wiederherstellen",
+    "percent": "{{percent, number}} %"
+  },
+  "scenePlate": {
+    "alt": "Szenenillustration",
+    "previous": "Vorheriges Bild",
+    "next": "Nächstes Bild",
+    "delete": "Dieses Bild löschen",
+    "position": "{{index, number}}/{{count, number}}"
+  },
+  "statsActions": {
+    "edit": "Statuswerte bearbeiten",
+    "regenerate": "Statuswerte neu generieren"
+  },
+  "clickToEnlarge": "Zum Vergrößern klicken",
+  "tts": {
+    "muteTip": "Stummschalten / Ton an",
+    "title": "Sprachausgabe",
+    "model": "Modell: {{model}}",
+    "vramUse": "Kokoro belegt etwa {{mb, number}} MB VRAM.",
+    "voice": "Stimmauswahl",
+    "voicePlaceholder": "Stimme auswählen",
+    "voiceFemaleUs": "{{name}} (weiblich, US)",
+    "voiceMaleUs": "{{name}} (männlich, US)",
+    "voiceFemaleUk": "{{name}} (weiblich, UK)",
+    "voiceMaleUk": "{{name}} (männlich, UK)",
+    "speed": "Tempo",
+    "speedValue": "{{speed}}×",
+    "speedHint": "Gilt für neues Audio. Wähle ↻, um die aktuelle Erzählung in diesem Tempo erneut vorzulesen.",
+    "stream": "Erzählung als Stream vorlesen",
+    "streamHint": "Liest jeden Satz vor, sobald er geschrieben ist",
+    "streamInfo": "Der Ton startet früher, als wenn er auf die ganze Erzählung wartet. Die Sprachausgabe teilt sich die GPU mit deiner KI, wenn beide auf diesem Rechner laufen.",
+    "highlight": "Beim Vorlesen hervorheben",
+    "highlightHint": "Hebt den gerade gesprochenen Satz hervor",
+    "highlightInfo": "Die Hervorhebung wandert mit, wenn du die Wiedergabeleiste ziehst. Manche Browser können sie nicht anzeigen.",
+    "generating": "Wird generiert…",
+    "start": "Starten",
+    "generatingSentence": "Satz {{done, number}} von {{total, number}} wird generiert…",
+    "unloading": "Wird entladen…",
+    "unload": "Modell entladen",
+    "noWebGpu": "Dieser Browser unterstützt kein WebGPU, daher kann die Sprachausgabe nicht laufen. Öffne Formamorph in einem Browser mit WebGPU, etwa Chrome oder Edge.",
+    "lowVram": "Wenig VRAM: etwa {{needed, number}} MB nötig, {{free, number}} MB frei. Das Laden kann fehlschlagen.",
+    "loadFailed": "Das Sprachausgabemodell konnte nicht geladen werden. Versuch es erneut.",
+    "load": "Modell laden"
+  },
+  "worldOptions": {
+    "betweenTurns": "Zwischen den Zügen verfügbar"
+  },
+  "entityVisual": {
+    "displayByDefault": "Standardmäßig anzeigen",
+    "viewAvatar": "Avatar ansehen",
+    "viewModel": "3D-Modell ansehen",
+    "viewImage": "Bild ansehen",
+    "modelTitle": "{{name}} — 3D-Modell",
+    "modelDescription": "Interaktives 3D-Modell. Zum Drehen ziehen, zum Zoomen scrollen.",
+    "avatarTitle": "{{name}} — Avatar",
+    "avatarDescription": "Interaktiver Avatar. Zum Drehen ziehen, zum Zoomen scrollen."
+  },
+  "traits": {
+    "ownerTrait": "{{trait}} von {{owner}}",
+    "switchOn": "{{name}} einschalten",
+    "switchOff": "{{name}} ausschalten",
+    "changes": "Änderungen durch {{name}}",
+    "empty": "Keine Eigenschaften vorhanden.",
+    "filter": "Eigenschaften filtern",
+    "active_one": "{{count, number}} aktiv:",
+    "active_other": "{{count, number}} aktiv:",
+    "noMatch": "Keine Eigenschaft passt zu „{{query}}“.",
+    "label": "Eigenschaften",
+    "sectionToggle_one": "{{name}}, {{count, number}} aktiviert",
+    "sectionToggle_other": "{{name}}, {{count, number}} aktiviert",
+    "sectionToggleYou_one": "{{name}}, du, {{count, number}} aktiviert",
+    "sectionToggleYou_other": "{{name}}, du, {{count, number}} aktiviert",
+    "disabled_one": "Deaktiviert ({{count, number}})",
+    "disabled_other": "Deaktiviert ({{count, number}})"
+  },
+  "inventory": {
+    "quantity": "Menge",
+    "all": "Alle",
+    "ofMax": "von {{max, number}}",
+    "dropItem": "{{name}} fallen lassen",
+    "pickUpItem": "{{name}} aufheben",
+    "drop": "Fallen lassen",
+    "pickUp": "Aufheben",
+    "giveItem": "{{name}} weitergeben",
+    "noEntities": "Es sind keine Entitäten in der Szene.",
+    "giveTo": "Geben an",
+    "useSpent": "{{name}} benutzen: keine Nutzungen übrig",
+    "useItem": "{{name}} benutzen",
+    "equipItem": "{{name}} ausrüsten",
+    "equipIn": "Ausrüsten in",
+    "unequipItem": "{{name}} ablegen",
+    "yourLabel": "Dein Inventar",
+    "ownerLabel": "Inventar von {{name}}",
+    "money": "Geld",
+    "carried": "Mitgeführt",
+    "carryNothing": "Du trägst nichts bei dir.",
+    "dropBound": "{{name}} fallen lassen: gebunden",
+    "giveBound": "{{name}} weitergeben: gebunden",
+    "here": "Hier",
+    "nothingHere": "Hier liegt nichts.",
+    "lyingHere": "Liegt hier"
+  },
+  "storyWidth": {
+    "title": "Textbreite",
+    "reading": "Lesebreite",
+    "fullHeight": "Volle Höhe",
+    "full": "Volle Breite"
+  },
+  "panels": {
+    "hideEntityView": "Entitätenansicht ausblenden",
+    "showEntityView": "Entitätenansicht anzeigen",
+    "story": "Geschichte",
+    "view": "Ansicht",
+    "logsCount_one": "Protokolle ({{count, number}})",
+    "logsCount_other": "Protokolle ({{count, number}})",
+    "inScene": "In der Szene",
+    "alsoHere": "Auch hier",
+    "removeTitle": "{{name}} entfernen?",
+    "removeDescription": "Wenn du es entfernst, verlässt es die Szene, und die Geschichte bringt es nicht zurück.",
+    "notesNotRead": "Der Prompt <b>Erzählung</b> hat keinen Chip <b>Notizen</b>, daher liest die KI diese Notizen nicht. Füge den Chip in den <b>Einstellungen</b> hinzu, um sie mitzusenden.",
+    "notesPlaceholder": "Schreib Notizen, die die KI jeden Zug liest",
+    "rewindTitle": "Hierhin zurückspulen?",
+    "rewindDescription": "Die Geschichte springt zu diesem Zug zurück und löscht alle späteren Züge. Statuswerte, dein Ort, Gegenstände und Entitäten kehren zu ihrem Stand in diesem Zug zurück. Das lässt sich nicht rückgängig machen.",
+    "moreOptions": "Weitere Erzähloptionen",
+    "exportStory": "Geschichte exportieren",
+    "choicesPreview": "Optionsvorschau ({{command}})",
+    "markdownPreview": "Markdown-Vorschau ({{command}})",
+    "dismissPreview": "Vorschau schließen",
+    "narrating": "Vorlesen {{done, number}}/{{total, number}}",
+    "regenerateAudio": "Audio für diese Erzählung neu generieren",
+    "actionPlaceholder": "Gib deine Aktion ein. Text in [eckigen Klammern] lenkt die Geschichte als Autor.",
+    "choices": "Optionen",
+    "choicesHint": "Bietet nach jedem Zug fertige Aktionen an",
+    "memorySummaries": "Erinnerungszusammenfassungen",
+    "memorySummariesHint": "Verdichtet ältere Züge, damit lange Geschichten stimmig bleiben",
+    "stop": "Generierung stoppen",
+    "send": "Senden",
+    "selectedEntity": "Ausgewählte Entität",
+    "noEntity": "(Keine)",
+    "status": "Status",
+    "globalStats": "Globale Statuswerte",
+    "global": "Global",
+    "ownerStats": "Statuswerte von {{name}}",
+    "noStats": "Keine Statuswerte vorhanden.",
+    "nothingEquipped": "Nichts ausgerüstet.",
+    "viewingTurn": "Zug {{page}} von {{total, number}} — Verlauf",
+    "noEntitiesInScene": "Es sind keine Entitäten in der Szene."
+  },
+  "statusTabs": {
+    "stats": "Statuswerte",
+    "traits": "Eigenschaften",
+    "effects": "Effekte",
+    "inventory": "Inventar",
+    "location": "Ort",
+    "options": "Weltoptionen"
+  },
+  "times_one": "×{{count, number}}",
+  "times_other": "×{{count, number}}",
+  "gameView": {
+    "mobileTabs": {
+      "label": "Spielbereiche",
+      "story": "Geschichte",
+      "game": "Spiel",
+      "status": "Status"
+    },
+    "turnError": {
+      "notFound": "Anfrage fehlgeschlagen (404). Die Endpunkt-URL oder der Modellname ist falsch. Prüfe „Endpunkt-URL“ und „Modellname“ in den Einstellungen.",
+      "badRequest": "Anfrage fehlgeschlagen (400). Der Modellname ist falsch, oder der Prompt ist länger, als das Modell annimmt. Prüfe „Modellname“ und „Kontextfenster“ in den Einstellungen.",
+      "parse": "Die KI hat kein gültiges JSON zurückgegeben. Versuch ein anderes Modell.",
+      "other": "Die Aktion ist fehlgeschlagen. Versuch es erneut.",
+      "emptyResponse": "Die KI hat eine leere Antwort zurückgegeben. Versuch es erneut oder wechsle das Modell, wenn es weiter passiert."
+    },
+    "slashCommand": {
+      "unknownProfileOrRender": "Unbekanntes Profil. Versuch: render, {{profiles}}",
+      "unknownProfile": "Unbekanntes Profil. Versuch: {{profiles}}",
+      "unknownCommand": "Unbekannter Befehl: /{{command}}"
+    },
+    "log": {
+      "rewoundToTurn": "Zurückgespult zu Zug {{turn}}",
+      "starving": "Du verhungerst und hast {{amount, number}} Gesundheit verloren.",
+      "emptyNarration": "Die KI hat eine leere Erzählung zurückgegeben, daher ging der Zug nicht weiter.",
+      "unreachable": "Der KI-Server war nicht erreichbar. Sieh dir die Verbindungsanleitung an.",
+      "movedTo": "Gewechselt zum Ort: {{location}}",
+      "startingIn": "Start am Ort: {{location}}",
+      "stoppedAi": "Du hast die KI gestoppt.",
+      "sceneTagsFailed": "Szenen-Tags fehlgeschlagen",
+      "sceneImageFailed": "Szenenbild fehlgeschlagen",
+      "unequippedNoFit_one": "{{count, number}} Gegenstand abgelegt, der nicht mehr passt",
+      "unequippedNoFit_other": "{{count, number}} Gegenstände abgelegt, die nicht mehr passen"
+    },
+    "ttsOpenFailed": "Die Sprachausgabe konnte nicht geöffnet werden.",
+    "saveWorldLoadFailed": "Die Welt dieses Spielstands konnte nicht geladen werden.",
+    "scene": {
+      "tagsFailed": "Für diese Szene konnten keine Tags geschrieben werden.",
+      "drawFailed": "Diese Szene konnte nicht gezeichnet werden.",
+      "noScene": "Hier gibt es noch keine Szene.",
+      "tagsQueued": "Tags werden geschrieben, sobald der Zug fertig ist.",
+      "drawQueued": "Die Szene wird gezeichnet, sobald der Zug fertig ist."
+    },
+    "contextWindow": {
+      "tip": "Kontextfenster",
+      "heading": "Kontextfenster: {{tokens, number}} Tok",
+      "tokens": "{{tokens, number}} Tok ({{percent, number}} %)",
+      "prompt": "Prompt:",
+      "history": "Verlauf:",
+      "summaries": "Zusammenfassungen:",
+      "reservedOutput": "Reservierte Ausgabe:",
+      "available": "Verfügbar:",
+      "turns": "Züge:",
+      "turnsBreakdown": "{{total, number}} ({{parts}})",
+      "turnsFull": "{{turns, number}} vollständig",
+      "turnsSummarized": "{{turns, number}} zusammengefasst",
+      "turnsDropped": "{{turns, number}} verworfen",
+      "turnsByRelevance": "{{turns, number}} nach Relevanz",
+      "turnsRecalled": "{{turns, number}} abgerufen",
+      "turnsKept": "Behaltene Züge:",
+      "turnsKeptValue": "{{kept, number}} / {{total, number}}"
+    },
+    "locationOffer": {
+      "moveTo": "Ort wechseln: <place/>?",
+      "go": "Los",
+      "dismiss": "Ignorieren"
+    },
+    "header": {
+      "exitToMainMenu": "Zum Hauptmenü",
+      "musicOff": "Musik ausschalten",
+      "musicOn": "Musik einschalten",
+      "showUi": "UI anzeigen",
+      "hideUi": "UI ausblenden",
+      "railStory": "Geschichte",
+      "railExit": "Beenden",
+      "railMusic": "Musik"
+    },
+    "worldEditorTitle": "Welteditor",
+    "aiContext": {
+      "title": "KI-Kontext",
+      "searchPlaceholder": "Suchbegriffe, durch Leerzeichen getrennt",
+      "hitCount": "{{current, number}} von {{total, number}}",
+      "previousMatchTip": "Vorheriger Treffer (Umschalt+Enter)",
+      "previousMatch": "Vorheriger Treffer",
+      "nextMatchTip": "Nächster Treffer (Enter)",
+      "nextMatch": "Nächster Treffer",
+      "dictionaryMode": "Wörterbuch",
+      "hydrationsMode": "Hydrationen",
+      "unnamed": "unbenannt",
+      "notActivated": "In diesem Zug nicht aktiviert",
+      "activatedByMeaning": "Nach Bedeutung aktiviert (Ähnlichkeit {{similarity}}). Kein Schlüsselworttreffer zum Hervorheben.",
+      "showHighlights": "Klicken, um Hervorhebungen anzuzeigen",
+      "hideHighlights": "Klicken, um Hervorhebungen auszublenden",
+      "noDictionaryEntries": "Keine Wörterbucheinträge.",
+      "enableHighlight": "Klicken, um die Hervorhebung zu aktivieren",
+      "disableHighlight": "Klicken, um die Hervorhebung zu deaktivieren",
+      "noHydrationTerms": "Keine Hydrationsbegriffe in diesem Zug.",
+      "turnOf": "Zug {{turn, number}} von {{total, number}}",
+      "turnOfAction": "Zug {{turn, number}} von {{total, number}} — „{{action}}“",
+      "regenerated": "Neu generiert",
+      "pruned": "Gekürzt",
+      "expandAll": "Alle aufklappen",
+      "collapseAll": "Alle einklappen",
+      "currentContextOnly": "Nur aktueller Kontext",
+      "exportTip": "Den gesamten Zugverlauf als JSON herunterladen",
+      "exportFallbackName": "welt",
+      "memorySummary": "Erinnerungszusammenfassung",
+      "matchMark": "Treffer {{index, number}} von {{total, number}}",
+      "onlyHiddenTurns": "Es gibt nur neu generierte, zurückgesetzte oder abgebrochene Züge. Deaktiviere „Nur aktueller Kontext“, um sie zu sehen.",
+      "noContextYet": "Noch kein KI-Kontext erfasst. Führe zuerst eine Aktion aus und öffne dies dann erneut.",
+      "reason": {
+        "constant": "immer aktiv",
+        "recursive": "rekursiv aktiviert",
+        "semantic": "Bedeutungstreffer",
+        "keyword": "Schlüsselworttreffer"
+      },
+      "matched": "<match>„<text/>“</match> gefunden in <region/>.",
+      "matchedKeyword": "<match>„<text/>“</match> gefunden in <region/> (Schlüsselwort <code><keyword/></code>).",
+      "matchedIn": {
+        "action": "der Spieleraktion",
+        "notes": "den Spielernotizen",
+        "history": "einer früheren Nachricht",
+        "valueOf": "dem Wert von „{{name}}“",
+        "anotherValue": "dem Wert eines anderen Eintrags",
+        "locationHere": "dem Ort hier",
+        "locationHereSummary": "dem Ort hier (Zusammenfassung)",
+        "locationSublocations": "einem Ort in den Unterorten",
+        "locationSublocationsSummary": "einem Ort in den Unterorten (Zusammenfassung)",
+        "locationNearby": "einem Ort in der Nähe",
+        "locationNearbySummary": "einem Ort in der Nähe (Zusammenfassung)",
+        "locationDestinations": "einem Ort, zu dem du gehen kannst",
+        "locationDestinationsSummary": "einem Ort, zu dem du gehen kannst (Zusammenfassung)",
+        "locationKnown": "einem hier bekannten Ort",
+        "locationKnownSummary": "einem hier bekannten Ort (Zusammenfassung)",
+        "entitiesHere": "den Entitäten hier",
+        "entitiesHereSummary": "den Entitäten hier (Zusammenfassung)",
+        "entitiesSublocations": "den Entitäten in den Unterorten",
+        "entitiesSublocationsSummary": "den Entitäten in den Unterorten (Zusammenfassung)",
+        "entitiesNearby": "den Entitäten in der Nähe",
+        "entitiesNearbySummary": "den Entitäten in der Nähe (Zusammenfassung)",
+        "entitiesDestinations": "den Entitäten an Orten, zu denen du gehen kannst",
+        "entitiesDestinationsSummary": "den Entitäten an Orten, zu denen du gehen kannst (Zusammenfassung)",
+        "entitiesKnown": "den hier bekannten Entitäten",
+        "entitiesKnownSummary": "den hier bekannten Entitäten (Zusammenfassung)"
+      },
+      "matchRule": "Trefferregel: {{rule}}.",
+      "rule": {
+        "regex": "Regex",
+        "wholeWord": "ganzes Wort",
+        "substring": "Teilstring",
+        "caseSensitive": "Groß-/Kleinschreibung beachten"
+      },
+      "quotedKeyword": "„{{keyword}}“",
+      "secondary": {
+        "allPresent": "Sekundär (alle aus {{keywords}}): vorhanden.",
+        "allAbsent": "Sekundär (alle aus {{keywords}}): nicht vorhanden.",
+        "anyPresent": "Sekundär (eines aus {{keywords}}): vorhanden.",
+        "anyAbsent": "Sekundär (eines aus {{keywords}}): nicht vorhanden.",
+        "allPresentInverted": "Sekundär (alle aus {{keywords}}): vorhanden (invertiert, der Eintrag aktiviert sich also, wenn sie fehlen).",
+        "allAbsentInverted": "Sekundär (alle aus {{keywords}}): nicht vorhanden (invertiert, der Eintrag aktiviert sich also, wenn sie fehlen).",
+        "anyPresentInverted": "Sekundär (eines aus {{keywords}}): vorhanden (invertiert, der Eintrag aktiviert sich also, wenn sie fehlen).",
+        "anyAbsentInverted": "Sekundär (eines aus {{keywords}}): nicht vorhanden (invertiert, der Eintrag aktiviert sich also, wenn sie fehlen)."
+      }
+    },
+    "storyExport": {
+      "title": "Geschichte exportieren",
+      "description": "Lade die Erzählung aller Züge als eine einzige Datei herunter. Markdown behält die Formatierung (<strong>fett</strong>, Überschriften, Listen); reiner Text ist unformatiert.",
+      "plainText": "Reiner Text (.txt)",
+      "markdown": "Markdown (.md)"
+    }
+  }
+}

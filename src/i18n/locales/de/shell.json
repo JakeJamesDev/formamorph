@@ -1,0 +1,119 @@
+{
+  "leavePrompt": {
+    "title": "Ungespeicherte Änderungen",
+    "message": "Ohne Speichern verlassen?",
+    "detail": "Deine Welt hat ungespeicherte Änderungen. Beim Verlassen gehen sie verloren.",
+    "leave": "Verlassen",
+    "stay": "Bleiben"
+  },
+  "crashPrompt": {
+    "title": "Formamorph funktioniert nicht mehr",
+    "outOfMemory": "Formamorph hat keinen Arbeitsspeicher mehr.",
+    "stopped": "Das Formamorph-Fenster funktioniert nicht mehr.",
+    "detail": "Ungespeicherte Änderungen sind verloren. Lade neu, um fortzufahren.",
+    "reload": "Neu laden"
+  },
+  "hangPrompt": {
+    "title": "Formamorph reagiert nicht",
+    "message": "Das Formamorph-Fenster reagiert nicht.",
+    "detail": "Warte, bis es sich erholt, oder lade jetzt neu. Beim Neuladen gehen ungespeicherte Änderungen verloren.",
+    "wait": "Warten",
+    "reload": "Neu laden"
+  },
+  "launcherHandoff": {
+    "message": "Starte Formamorph über die Haupt-Formamorph.exe",
+    "detail": "Hefte diese Datei an oder öffne sie statt der Datei im App-Ordner:\n{{launcher}}\n\nFormamorph wird jetzt geöffnet.",
+    "ok": "OK",
+    "showInFolder": "Im Ordner anzeigen"
+  },
+  "contextMenu": {
+    "noSpellingSuggestions": "Keine Rechtschreibvorschläge",
+    "addToDictionary": "Zum Wörterbuch hinzufügen"
+  },
+  "modelFolders": {
+    "downloadFolderNotFolder": "Der Download-Ordner ist kein Ordner: {{dir}}",
+    "searchFolderNotFolder": "Der Suchordner ist kein Ordner: {{dir}}",
+    "cannotWrite": "In diesen Ordner kann nicht geschrieben werden: {{dir}}",
+    "chooseFolder": "Ordner auswählen",
+    "modelNotFound": "Dieses Modell liegt in keinem durchsuchten Ordner mehr.",
+    "downloadFolderMissing": "Der Download-Ordner ist nicht verfügbar:\n{{dir}}\n\nVerbinde ihn erneut oder wähle einen neuen."
+  },
+  "downloads": {
+    "cudaBusy": "Ein CUDA-Download läuft bereits.",
+    "cudaHost": "CUDA-Downloads sind nur von github.com erlaubt.",
+    "modelBusy": "Ein Modell-Download läuft bereits.",
+    "modelHost": "Modell-Downloads sind nur von huggingface.co erlaubt.",
+    "failedStatus": "Download fehlgeschlagen: HTTP {{status}}",
+    "throttledStatus": "Download gedrosselt: HTTP {{status}}",
+    "emptyBody": "Download fehlgeschlagen: leerer Antwortinhalt.",
+    "segmentOverran": "Download fehlgeschlagen: Ein Segment hat seinen Bereich überschritten.",
+    "segmentEndedShort": "Download fehlgeschlagen: Ein Segment endete zu früh.",
+    "segmentWrongRange": "Download fehlgeschlagen: Ein Segment kam für den falschen Bereich zurück.",
+    "fileIncomplete": "Download fehlgeschlagen: Die Datei ist unvollständig."
+  },
+  "modelMove": {
+    "alreadyInNewFolder": "Im neuen Ordner gibt es schon eine Datei mit diesem Namen",
+    "notModelFile": "Das ist keine Modelldatei",
+    "destinationUnavailable": "Ziel nicht verfügbar",
+    "couldNotMove": "Konnte nicht verschoben werden",
+    "canceled": "Abgebrochen"
+  },
+  "cudaInstall": {
+    "unpackFailed": "{{file}} konnte nicht entpackt werden: {{detail}}"
+  },
+  "engine": {
+    "serverMissing": "Der mitgelieferte llama-server fehlt. Installiere Formamorph neu.",
+    "serverStopped": "llama-server wurde unerwartet beendet (Exit-Code {{code}}).",
+    "serverDidNotStart": "llama-server ist nicht gestartet.",
+    "serverRefusedLoad": "llama-server hat das Laden abgelehnt: {{reply}}",
+    "serverStoppedAnswering": "llama-server antwortet nicht mehr.",
+    "serverCouldNotLoad": "llama-server konnte das Modell nicht laden (Exit-Code {{code}}).",
+    "serverCouldNotLoadUnknown": "llama-server konnte das Modell nicht laden (Exit-Code unbekannt).",
+    "modelStopped": "Das Modell wurde unerwartet beendet (Exit-Code {{code}}).",
+    "modelStoppedUnknown": "Das Modell wurde unerwartet beendet (Exit-Code unbekannt).",
+    "modelNotLoaded": "Das Modell ist nicht geladen.",
+    "folderFailed": "Der Engine-Ordner konnte nicht vorbereitet werden: {{error}}",
+    "portFailed": "Port {{port}} konnte nicht genutzt werden: {{error}}",
+    "processStopped": "Der Engine-Prozess wurde unerwartet beendet.",
+    "processStoppedCode": "Der Engine-Prozess wurde unerwartet beendet (Exit-Code {{code}}).",
+    "processStoppedSignal": "Der Engine-Prozess wurde unerwartet beendet (Signal {{signal}}).",
+    "processExitedEarly": "Der Engine-Prozess wurde beendet, bevor er gestartet ist."
+  },
+  "loadError": {
+    "contextSizeGpu": "Kontextgröße {{size, number}} passt nicht in den VRAM dieser GPU. Senke die Kontextgröße.",
+    "contextSizeRam": "Kontextgröße {{size, number}} passt nicht in den RAM dieses Computers. Senke die Kontextgröße.",
+    "contextSizeParallelGpu_one": "Kontextgröße {{size, number}} mit {{count, number}} paralleler Anfrage passt nicht in den VRAM dieser GPU. Senke die Kontextgröße oder die parallelen Anfragen.",
+    "contextSizeParallelGpu_other": "Kontextgröße {{size, number}} mit {{count, number}} parallelen Anfragen passt nicht in den VRAM dieser GPU. Senke die Kontextgröße oder die parallelen Anfragen.",
+    "contextSizeParallelRam_one": "Kontextgröße {{size, number}} mit {{count, number}} paralleler Anfrage passt nicht in den RAM dieses Computers. Senke die Kontextgröße oder die parallelen Anfragen.",
+    "contextSizeParallelRam_other": "Kontextgröße {{size, number}} mit {{count, number}} parallelen Anfragen passt nicht in den RAM dieses Computers. Senke die Kontextgröße oder die parallelen Anfragen.",
+    "contextGpu": "Der Kontext passt nicht in den VRAM dieser GPU. Senke die Kontextgröße.",
+    "contextRam": "Der Kontext passt nicht in den RAM dieses Computers. Senke die Kontextgröße.",
+    "contextParallelGpu_one": "Der Kontext mit {{count, number}} paralleler Anfrage passt nicht in den VRAM dieser GPU. Senke die Kontextgröße oder die parallelen Anfragen.",
+    "contextParallelGpu_other": "Der Kontext mit {{count, number}} parallelen Anfragen passt nicht in den VRAM dieser GPU. Senke die Kontextgröße oder die parallelen Anfragen.",
+    "contextParallelRam_one": "Der Kontext mit {{count, number}} paralleler Anfrage passt nicht in den RAM dieses Computers. Senke die Kontextgröße oder die parallelen Anfragen.",
+    "contextParallelRam_other": "Der Kontext mit {{count, number}} parallelen Anfragen passt nicht in den RAM dieses Computers. Senke die Kontextgröße oder die parallelen Anfragen.",
+    "modelGpu": "Das Modell passt nicht in den VRAM dieser GPU. Senke die Kontextgröße.",
+    "modelGpuLayers": "Das Modell passt nicht in den VRAM dieser GPU. Senke die GPU-Layer oder stelle sie auf Auto.",
+    "modelRam": "Das Modell passt nicht in den RAM dieses Computers. Senke die Kontextgröße."
+  },
+  "contextOverflow": {
+    "mustKeep": "Die Nachrichten, die diese Anfrage behalten muss, brauchen mehr als {{budget, number}} Token. Erhöhe „Kontextgröße“.",
+    "mustKeepReserved": "Die Nachrichten, die diese Anfrage behalten muss, brauchen mehr als {{budget, number}} Token. Erhöhe „Kontextgröße“ oder senke „Max. Ausgabe-Tokens“.",
+    "tooLong": "Diese Anfrage braucht {{tokens, number}} Token, und „Kontextgröße“ lässt Platz für {{budget, number}}. Stelle „Kontextüberlauf“ auf „Mitte kürzen“ oder erhöhe „Kontextgröße“.",
+    "tooLongReserved": "Diese Anfrage braucht {{tokens, number}} Token, und „Kontextgröße“ lässt Platz für {{budget, number}}. Stelle „Kontextüberlauf“ auf „Mitte kürzen“, erhöhe „Kontextgröße“ oder senke „Max. Ausgabe-Tokens“."
+  },
+  "profileMerge": {
+    "otherCopyClosed": "Die andere Kopie ist geschlossen.",
+    "windowClosed": "Das Fenster wurde geschlossen"
+  },
+  "updates": {
+    "githubStatus": "GitHub hat mit {{status}} geantwortet",
+    "noDmg": "Keine .dmg-Datei für dieses Release gefunden",
+    "noWindowsPayload": "Kein Windows-Updatepaket für dieses Release gefunden",
+    "downloadFailedStatus": "Update-Download fehlgeschlagen: HTTP {{status}}",
+    "downloadEmptyBody": "Update-Download fehlgeschlagen: leerer Antwortinhalt.",
+    "noChecksum": "Update abgelehnt: Keine Prüfsumme verfügbar, um den Download zu prüfen.",
+    "checksumMismatch": "Prüfsumme des Updates stimmt nicht – Download verworfen.",
+    "launcherMissing": "Launcher fehlt unter {{launcher}} – möglicherweise hat ein Virenscanner ihn in Quarantäne verschoben. Installiere das neueste Release neu und versuche das Update dann erneut."
+  }
+}

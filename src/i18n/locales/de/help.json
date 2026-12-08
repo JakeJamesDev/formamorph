@@ -1,0 +1,782 @@
+{
+  "settings": {
+    "tabs": {
+      "general": "Allgemein",
+      "endpoint": "Endpunkt",
+      "prompts": "Prompts",
+      "tools": "Tools",
+      "mascot": "Maskottchen"
+    },
+    "general": {
+      "mascot": {
+        "label": "Maskottchen",
+        "hint": "Zeigt das Maskottchen beim Chat und antwortet in seiner Stimme"
+      },
+      "chatStyle": {
+        "label": "Chat-Stil",
+        "hint": "Legt fest, wie das Fenster aussieht. Auto nutzt bei aktivem Maskottchen den Stil Sprechblase.",
+        "info": "Im Stil **Sprechblase** spricht das Maskottchen jede Antwort aus einer Sprechblase. Ist das Maskottchen aus, nutzt **Auto** den Stil **Vollständig**.",
+        "auto": "Auto",
+        "minimal": "Minimal",
+        "full": "Vollständig"
+      },
+      "mascotScale": {
+        "label": "Größe des Maskottchens",
+        "hint": "Legt die Größe des Maskottchens fest. Auto passt sie an die Höhe des Chats an.",
+        "auto": "Auto"
+      },
+      "mascotPosition": {
+        "label": "Position des Maskottchens",
+        "hint": "Legt fest, wo das Maskottchen rund um den Chat erscheint",
+        "info": "- **Oben** setzt das Maskottchen über den Chat, **Unten** darunter. Beide begrenzen den Chat auf {{percent, number}} % der Bildschirmhöhe.\n- **Innen** setzt es neben den Chat, zur Bildschirmmitte hin.\n- **Außen** setzt es neben den Chat, zum näheren Bildschirmrand hin.\n- Im Stil **Sprechblase** gelten nur **Innen** und **Außen**.",
+        "above": "Oben",
+        "below": "Unten",
+        "inside": "Innen",
+        "outside": "Außen"
+      },
+      "scrimOpacity": {
+        "label": "Kulisse",
+        "hint": "Dunkelt den Bildschirm hinter dem Chat ab, damit der Text hervorsticht"
+      },
+      "wikiConfirm": {
+        "label": "Vor dem Öffnen des Wikis fragen",
+        "hint": "Fragt nach, bevor „Wiki öffnen“ deinen Browser öffnet"
+      },
+      "reasoning": {
+        "label": "Denkprozess",
+        "hint": "Lässt deine KI nachdenken, bevor sie antwortet. Antworten dauern länger.",
+        "info": "Gilt nur für Modelle mit nativem Denkprozess.\n- **Global** nutzt die Zeile **Nativer Denkprozess** unter Einstellungen → Ausgabe, samt ihrem Kontrollkästchen\n- **Modellstandard** sendet keinen Hinweis"
+      },
+      "answerReveal": {
+        "label": "Antwortanzeige",
+        "hint": "Legt fest, wie jede Antwort beim Streamen erscheint"
+      },
+      "keyword": {
+        "label": "Schlüsselwortsuche",
+        "hint": "Gleicht die Wörter deiner Frage mit Handbuchabschnitten ab"
+      },
+      "aiPicks": {
+        "label": "KI-Suche",
+        "hint": "Lässt deine KI zuerst Handbuchabschnitte auswählen. Fügt eine Anfrage hinzu."
+      },
+      "semantic": {
+        "label": "Semantische Suche",
+        "hint": "Findet Handbuchabschnitte nach Bedeutung. Lädt einmalig ein kleines Modell herunter."
+      },
+      "sortQuestions": {
+        "label": "Fragen sortieren",
+        "hint": "Schickt jeder Frage nur die Hilfe, die sie braucht. Fügt eine Anfrage hinzu."
+      },
+      "openScreen": {
+        "label": "Offenen Bildschirm nutzen",
+        "hint": "Sendet den offenen Bildschirm, dein ausgewähltes Element und seinen Handbuchabschnitt"
+      },
+      "readWorld": {
+        "label": "Welt lesen",
+        "hint": "Sendet die Teile der offenen Welt, die zu deiner Frage passen"
+      },
+      "creation": {
+        "label": "Erstellen",
+        "hint": "Lässt dich im Welteditor nach Entitäten fragen und sie hinzufügen"
+      },
+      "historyLength": {
+        "label": "Verlaufslänge",
+        "hint": "Legt fest, wie viele frühere Fragen und Antworten jede Anfrage enthält"
+      },
+      "sections": {
+        "window": "Fenster",
+        "answer": "Antwort",
+        "search": "Suche",
+        "request": "Anfrage"
+      }
+    },
+    "wikiConfirm": {
+      "title": "Wiki öffnen",
+      "descriptionHome": "Die Startseite des Wikis in deinem Browser öffnen?",
+      "description": "Die Seite „{{page}}“ des Wikis in deinem Browser öffnen?",
+      "dontAsk": "Nicht mehr fragen",
+      "open": "Öffnen"
+    },
+    "mascot": {
+      "title": "Maskottchen",
+      "off": "Das Maskottchen ist aus. Aktiviere es unter „<general>Allgemein</general>“, um es anzupassen.",
+      "voice": {
+        "label": "Stimme",
+        "hint": "Sagt deiner KI, wie die Antworten des Maskottchens klingen"
+      },
+      "preview": {
+        "label": "Vorschau",
+        "hint": "Zeigt den Ruhe-Look oder die ausgewählte Ebene bzw. das ausgewählte Overlay",
+        "info": "Ziehe an den Kanten, Ecken oder der Mitte der Maske, um den Kopf festzulegen, oder ziehe außerhalb davon, um eine neue Maske zu zeichnen. Drücke eine Pfeiltaste, um einen fokussierten Griff um ein Pixel zu verschieben, mit Umschalt um zehn. **Kopfansicht** zeigt das Ergebnis beim Ziehen."
+      },
+      "mask": {
+        "label": "Maske",
+        "move": "Maske verschieben",
+        "grips": {
+          "nw": "Ecke oben links",
+          "n": "Kante oben",
+          "ne": "Ecke oben rechts",
+          "e": "Kante rechts",
+          "se": "Ecke unten rechts",
+          "s": "Kante unten",
+          "sw": "Ecke unten links",
+          "w": "Kante links"
+        }
+      },
+      "idleShown": "Ruhe-Look",
+      "overlayShown": "{{layer}} · Overlay {{n}}",
+      "showOverlay": "Overlay {{n}} anzeigen",
+      "showLayerOverlay": "Overlay {{n}} von {{layer}} anzeigen",
+      "headView": "Kopfansicht",
+      "base": {
+        "label": "Basisbild",
+        "hint": "Wird unter jede Ebene gezeichnet. Entferne deins, um zum Standard zurückzukehren."
+      },
+      "layers": {
+        "label": "Ebenen",
+        "hint": "Zeichnet jede aktivierte Ebene in Listenreihenfolge. Ziehe eine Zeile, um sie zu verschieben."
+      },
+      "addLayer": "Ebene hinzufügen",
+      "layerName": "Name",
+      "kind": {
+        "expression": "Ausdruck",
+        "state": "Zustand"
+      },
+      "overlays": "Overlays",
+      "bundledOverlay": "Standardbild",
+      "storedOverlay": "Dein Bild",
+      "supporterOverlay": "Unterstützerbild",
+      "locked": {
+        "label": "(Gesperrt)",
+        "checking": "(Wird geprüft…)",
+        "installFailed": "Dieses Unterstützer-Maskottchen konnte nicht installiert werden."
+      },
+      "supporterMark": "Unterstützer-Maskottchen",
+      "removeLayer": "Ebene entfernen",
+      "removeOverlay": "Overlay entfernen",
+      "preset": {
+        "label": "Voreinstellung",
+        "hint": "Wählt das Maskottchen, das Formaquestion zeigt. {{name}} wird mit jeder neuen Version aktualisiert.",
+        "readOnly": "{{name}} ist schreibgeschützt",
+        "supporterReadOnly": "{{name}} ist Unterstützer-Inhalt. Du kannst ihn nicht bearbeiten, duplizieren, exportieren oder veröffentlichen.",
+        "tips": {
+          "duplicate": "Bearbeitbare Kopie dieses Maskottchens erstellen",
+          "rename": "Dieses Maskottchen umbenennen",
+          "delete": "Dieses Maskottchen und seine Bilder löschen",
+          "import": "Maskottchen aus einer Karte hinzufügen",
+          "export": "Dieses Maskottchen als Karte speichern",
+          "publish": "Dieses Maskottchen in Community-Kreationen teilen",
+          "reset": "Dieses Maskottchen auf {{name}} zurücksetzen"
+        },
+        "deleteTitle": "Maskottchen löschen",
+        "deleteBody": "Das Maskottchen „{{name}}“ und seine Bilder löschen? Das lässt sich nicht rückgängig machen."
+      },
+      "card": {
+        "importFailed": "Diese Maskottchen-Karte konnte nicht importiert werden",
+        "exportFailed": "Das Maskottchen konnte nicht exportiert werden"
+      },
+      "footer": {
+        "save": "Speichern",
+        "undo": {
+          "label": "Rückgängig",
+          "tip": "Letzte Änderung rückgängig machen (Strg+Z)"
+        },
+        "redo": {
+          "label": "Wiederholen",
+          "tip": "Rückgängig gemachte Änderung wiederholen (Strg+Umschalt+Z)"
+        }
+      },
+      "saveFailed": "Das Bild konnte nicht gespeichert werden. Versuch es noch mal.",
+      "picks": {
+        "initial": {
+          "label": "Start-Look",
+          "hint": "Erscheint, wenn das Maskottchen nach dem Start der App zum ersten Mal auftaucht"
+        },
+        "idle": {
+          "label": "Ruhe-Look",
+          "hint": "Erscheint mit einer Antwort, wenn deine KI kein Gesicht wählt"
+        },
+        "thinking": {
+          "label": "Denk-Look",
+          "hint": "Erscheint, während deine KI an einer Antwort arbeitet"
+        }
+      },
+      "noLayer": "Keine",
+      "missingLayer": "Fehlende Ebene",
+      "pickWarning": "Diese Looks nutzen eine Ebene, die aus oder gelöscht ist, und zeigen daher nichts. Wähle eine andere Ebene oder schalte sie ein:",
+      "transition": {
+        "mode": {
+          "label": "Übergang",
+          "hint": "Legt fest, wie sich das Maskottchen bewegt, wenn sich sein Look ändert"
+        },
+        "modes": {
+          "none": "Keiner",
+          "dissolve": "Überblenden",
+          "jelly": "Gelee"
+        },
+        "reducedMotion": "Wechselt Looks sofort, solange die Einstellung für reduzierte Bewegung deines Systems aktiv ist",
+        "jelly": {
+          "durationMs": {
+            "label": "Dauer",
+            "hint": "Legt fest, wie lange das Federn dauert"
+          },
+          "squash": {
+            "label": "Stauchen",
+            "hint": "Legt fest, wie stark das Maskottchen vor dem neuen Look gestaucht wird"
+          },
+          "overshoot": {
+            "label": "Überschwingen",
+            "hint": "Legt fest, wie weit sich der neue Look über die volle Höhe hinaus streckt"
+          },
+          "settle": {
+            "label": "Nachschwingungen",
+            "hint": "Legt fest, wie oft das Maskottchen federt, bevor es zur Ruhe kommt"
+          }
+        },
+        "dissolveDuration": {
+          "label": "Dauer",
+          "hint": "Legt fest, wie lange der neue Look zum Einblenden braucht"
+        },
+        "play": {
+          "label": "Abspielen",
+          "hint": "Wechselt die Vorschau mit dem Übergang zum Denk-Look oder zurück"
+        }
+      },
+      "sections": {
+        "mascot": "Maskottchen",
+        "rig": "Rig"
+      },
+      "kindOf": "Art von {{name}}",
+      "expandLayer": "{{name}} aufklappen",
+      "enableLayer": "{{name}} aktivieren",
+      "pickSlots": {
+        "initialExpression": "Start-Look: Ausdruck",
+        "initialState": "Start-Look: Zustand",
+        "idleExpression": "Ruhe-Look: Ausdruck",
+        "idleState": "Ruhe-Look: Zustand",
+        "thinkingExpression": "Denk-Look: Ausdruck",
+        "thinkingState": "Denk-Look: Zustand"
+      },
+      "pickWarningRow": "{{slot}}: {{layer}}"
+    },
+    "aiContext": {
+      "title": "KI-Kontext",
+      "export": "Den Ablauf jeder Frage als JSON herunterladen",
+      "collapseAll": "Alle einklappen",
+      "expandAll": "Alle aufklappen",
+      "empty": "Deine KI hat noch keine Frage erhalten. Stell eine und öffne dann den KI-Kontext erneut.",
+      "bare": "Es lief keine Suche. Die Anfrage enthält nur die Frage.",
+      "search": "Suche",
+      "query": "Suchbegriff",
+      "preset": "Voreinstellung",
+      "intent": "Sortiert als",
+      "noIntent": "keine, daher wurde die vollständige Anfrage gesendet",
+      "sourcesOn": "Aktive Quellen",
+      "none": "keine",
+      "noScreen": "Kein offener Bildschirm",
+      "focus": "Ausgewählt",
+      "lead": "Bester Treffer",
+      "merged": "Zusammengeführt",
+      "sentList": "Gesendet",
+      "noRanking": "keine Rangfolge",
+      "sent": "gesendet",
+      "route": "Dorthin wechseln",
+      "customPrompt": {
+        "label": "Eigener Prompt",
+        "tip": "Weicht vom Standardtext ab"
+      },
+      "sources": {
+        "keyword": "Schlüsselwortsuche",
+        "aiPicks": "KI-Suche",
+        "semantic": "Semantische Suche"
+      },
+      "labeled": "{{label}}:",
+      "noRankingLine": "{{label}}: keine Rangfolge",
+      "switchOn": "{{label}} an",
+      "switchOff": "{{label}} aus",
+      "questionLine": "Frage {{n, number}} von {{total, number}} — <question/>"
+    },
+    "endpoint": {
+      "answer": {
+        "label": "Antwort-Endpunkt",
+        "description": "Sendet deine Fragen zur Beantwortung an diesen Endpunkt"
+      },
+      "pick": {
+        "label": "Such-Endpunkt",
+        "description": "Führt die Suchanfrage aus. Ein kleines, schnelles Modell reicht."
+      },
+      "followsActive": "Nutzt den Endpunkt, der im Tab **Endpunkte** der Einstellungen gewählt ist. Er wechselt mit, wenn du dort den Endpunkt wechselst.",
+      "sameAsAnswer": "Geht an den **Antwort-Endpunkt** und folgt ihm, wenn du ihn änderst",
+      "sort": {
+        "label": "Sortier-Endpunkt",
+        "description": "Führt die Sortieranfrage aus. Ein kleines, schnelles Modell reicht."
+      },
+      "sameAsSearch": "Geht an den **Such-Endpunkt** und folgt ihm, wenn du ihn änderst",
+      "create": {
+        "label": "Erstell-Endpunkt",
+        "description": "Führt die Anfrage aus, die im Welteditor Entitäten erstellt"
+      },
+      "presetHint": "Bearbeitet die Voreinstellung „Antwort-Endpunkt“. Das Spiel nutzt dieselben Voreinstellungen."
+    },
+    "prompts": {
+      "preset": {
+        "label": "Voreinstellung",
+        "hint": "Wählt die Voreinstellung, die Hilfefragen nutzen. Standard wird mit jeder neuen Version aktualisiert."
+      },
+      "prompts": {
+        "answer": {
+          "label": "Antwort",
+          "hint": "Sagt deiner KI, wie sie aus den Handbuchabschnitten antworten soll",
+          "options": "Antwort-Optionen",
+          "editorTitle": "Antwort-Prompt"
+        },
+        "pick": {
+          "label": "Suche",
+          "hint": "Sagt deiner KI, wie sie Handbuchabschnitte aus der Liste der Überschriften auswählen soll",
+          "options": "Such-Optionen",
+          "editorTitle": "Such-Prompt"
+        },
+        "intent": {
+          "label": "Sortierung",
+          "hint": "Sagt deiner KI, wie sie Fragen nach der benötigten Hilfe sortieren soll",
+          "options": "Sortier-Optionen",
+          "editorTitle": "Sortier-Prompt"
+        },
+        "create": {
+          "label": "Erstellen",
+          "hint": "Sagt deiner KI, wie sie im Welteditor Entitäten erstellen soll",
+          "options": "Erstell-Optionen",
+          "editorTitle": "Erstell-Prompt"
+        },
+        "lookup": {
+          "label": "Nachschlagen",
+          "hint": "Sagt deiner KI, wie sie mit der Nachschlagefunktion antworten soll",
+          "options": "Nachschlage-Optionen",
+          "editorTitle": "Nachschlage-Prompt"
+        },
+        "code": {
+          "label": "Code",
+          "hint": "Sagt deiner KI, wie sie bei Fragen zu Code Skripte schreiben soll",
+          "editorTitle": "Code-Prompt"
+        },
+        "worldEditor": {
+          "label": "Welt im Editor",
+          "hint": "Sagt deiner KI, wie sie deine Welt im Welteditor erklären soll",
+          "editorTitle": "Prompt für Welt im Editor"
+        },
+        "worldGame": {
+          "label": "Welt im Spiel",
+          "hint": "Sagt deiner KI, wie sie im Spiel ohne Spoiler antworten soll",
+          "editorTitle": "Prompt für Welt im Spiel"
+        }
+      },
+      "options": {
+        "title": "Optionen",
+        "temperature": "Eigene Temperatur",
+        "repetitionPenalty": "Eigene Wiederholungsstrafe",
+        "prompts": {
+          "answer": {
+            "hint": "Legt fest, wie diese Voreinstellung die Antwortanfrage ausführt",
+            "temperature": "Legt fest, wie frei die Antwort ihre Schritte formuliert",
+            "repetitionPenalty": "Legt fest, wie stark die Antwort wiederholte Wörter vermeidet"
+          },
+          "pick": {
+            "hint": "Legt fest, wie diese Voreinstellung die Suchanfrage ausführt",
+            "temperature": "Legt fest, wie frei deine KI Handbuchabschnitte auswählt",
+            "repetitionPenalty": "Legt fest, wie stark die Suchantwort wiederholte Wörter vermeidet"
+          },
+          "intent": {
+            "hint": "Legt fest, wie diese Voreinstellung die Sortieranfrage ausführt",
+            "temperature": "Legt fest, wie frei deine KI jede Frage sortiert",
+            "repetitionPenalty": "Legt fest, wie stark die Sortierantwort wiederholte Wörter vermeidet"
+          },
+          "create": {
+            "hint": "Legt fest, wie diese Voreinstellung die Erstellanfrage ausführt",
+            "temperature": "Legt fest, wie frei deine KI neue Entitäten schreibt",
+            "repetitionPenalty": "Legt fest, wie stark die Erstellantwort wiederholte Wörter vermeidet"
+          },
+          "lookup": {
+            "hint": "Legt fest, wie diese Voreinstellung die Antwortanfrage mit der Nachschlagefunktion ausführt",
+            "temperature": "Legt fest, wie frei die Antwort ihre Schritte formuliert",
+            "repetitionPenalty": "Legt fest, wie stark die Antwort wiederholte Wörter vermeidet"
+          }
+        }
+      },
+      "readOnly": "{{name}} ist schreibgeschützt"
+    },
+    "tools": {
+      "lookupSummary": "Liest Handbuchabschnitte über Endpunkte mit Funktionsaufrufen. Vervierfacht ungefähr die Eingabe-Token pro Frage.",
+      "rollSummary": "Würfelt die Würfel, die du nennst, und gibt jeden Würfel und die Summe zurück",
+      "codeTestSummary": "Testet Skripte, bevor deine KI antwortet. Sendet die Namen aus deiner offenen Welt.",
+      "unsupported": "Dein Antwort-Endpunkt erhält diese Funktionen nicht. Sein Modell unterstützt sie nicht, oder die Unterstützung ist noch nicht bestätigt.",
+      "worldText": "Sendet Text aus der geöffneten Welt, wenn ein Tool an ist"
+    },
+    "title": "Formaquestion-Einstellungen",
+    "sectionsLabel": "Bereiche der Formaquestion-Einstellungen"
+  },
+  "semantic": {
+    "downloadFailed": "Modell-Download fehlgeschlagen: {{error}}",
+    "retry": "Erneut versuchen",
+    "offerLabel": "Angebot: Semantische Suche",
+    "title": "Semantische Suche",
+    "recommended": "Empfohlen",
+    "turnOn": "Aktivieren",
+    "noThanks": "Nein, danke",
+    "dismiss": "Ausblenden",
+    "downloadFailedFallback": "Der Download ist fehlgeschlagen"
+  },
+  "chat": {
+    "scrollToEnd": "Zum Ende scrollen",
+    "notFromGuide": "Diese Antwort stammt nicht aus dem Handbuch. Sie kann über Formamorph Falsches sagen.",
+    "thinking": "Denkt nach",
+    "takeMeThere": "Dorthin wechseln",
+    "askTheCommunity": "Community fragen",
+    "stopped": "Gestoppt",
+    "conversation": "Unterhaltung",
+    "askField": "Frage stellen",
+    "stop": "Stoppen",
+    "send": "Senden",
+    "previousAnswer": "Vorherige Antwort",
+    "nextAnswer": "Nächste Antwort",
+    "newAnswerWriting": "Eine neue Antwort wird geschrieben",
+    "yourQuestion": "Deine Frage",
+    "showFullMascot": "Ganzes Maskottchen anzeigen",
+    "showHeadOnly": "Nur Kopf anzeigen",
+    "nearestSections": "Passendste Abschnitte",
+    "sources": "Quellen",
+    "held": "Warte, bis der Zug im Spiel fertig ist, um eine Frage zu senden"
+  },
+  "guide": {
+    "helpForThisScreen": "Hilfe zu diesem Bildschirm",
+    "reader": "Handbuchleser",
+    "closeReader": "Leser schließen",
+    "readerHistory": "Leserverlauf",
+    "back": "Zurück",
+    "backTip": "Zurück (Alt+Links)",
+    "forward": "Vor",
+    "forwardTip": "Vor (Alt+Rechts)",
+    "title": "Handbuch",
+    "openWiki": "Wiki öffnen",
+    "contents": "Inhalt",
+    "selectSection": "Wähle einen Abschnitt zum Lesen",
+    "backToConversation": "Zurück zur Unterhaltung",
+    "didNotLoad": "Das Handbuch wurde nicht geladen",
+    "tryAgain": "Erneut versuchen",
+    "loading": "Handbuch wird geladen…",
+    "searchField": "Handbuch durchsuchen",
+    "typeMore": "Gib mindestens zwei Buchstaben ein",
+    "noMatch": "Keine Abschnitte passen zu „{{text}}“",
+    "searchResults": "Suchergebnisse",
+    "introduction": "Einführung",
+    "contentsLabel": "Inhalt des Handbuchs",
+    "sectionMissing": "Dieser Abschnitt ist nicht im Handbuch",
+    "articleLabel": "{{page}}: {{section}}",
+    "onThisPage": "Auf dieser Seite"
+  },
+  "window": {
+    "tabs": {
+      "ask": "Fragen",
+      "search": "Suchen",
+      "guide": "Handbuch"
+    },
+    "parts": "Bereiche von Formaquestion",
+    "edgeTab": "Hilfe",
+    "edgeTabTip": "Öffnet oder schließt Formaquestion (F1). Ziehe den Reiter, um ihn zu verschieben.",
+    "edgeTabHint": "Drücke die Pfeiltasten, um diesen Reiter zu verschieben",
+    "wideView": "Breite Ansicht",
+    "openGuide": "Handbuch öffnen",
+    "close": "Schließen",
+    "closeF1": "Schließen (F1)",
+    "closeLabel": "Formaquestion schließen"
+  },
+  "code": {
+    "noPanel": "Schalte den Welteditor auf Erweitert und öffne den Tab „Skripte“ eines Statuswerts, einer Eigenschaft oder der Welt",
+    "insert": "Einfügen",
+    "insertInto": "In {{home}} einfügen",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copyFailed": "Kopieren fehlgeschlagen"
+  },
+  "entity": {
+    "noEditor": "Öffne den Welteditor, um diese Entität hinzuzufügen",
+    "duplicate": "Deine Welt hat bereits eine Entität namens {{name}}",
+    "add": "Hinzufügen",
+    "label": "Entität",
+    "named": "Entität: {{name}}"
+  },
+  "menu": {
+    "moreActions": "Weitere Aktionen",
+    "clearConversation": "Unterhaltung leeren",
+    "aiContext": "KI-Kontext",
+    "settings": "Einstellungen"
+  },
+  "endpoint": {
+    "alwaysGoesTo": "Geht immer an {{preset}}, auch wenn du in den Einstellungen den Endpunkt wechselst",
+    "editPreset": "{{preset}} bearbeiten",
+    "editActive": "{{preset}} bearbeiten (aktiver Endpunkt)",
+    "sameAsAnswerRow": "Wie Antwort ({{preset}})",
+    "sameAsSearchRow": "Wie Suche ({{preset}})"
+  },
+  "prompts": {
+    "copyName": "{{name}} (Kopie)",
+    "imported": "Voreinstellung „{{name}}“ importiert",
+    "alreadyInMyTools": "Bereits in „Meine Tools“: {{names}}",
+    "importFailed": "Diese Voreinstellung konnte nicht importiert werden",
+    "resetBody": "Jeden Prompt und jede Option der Voreinstellung „{{name}}“ auf den Standardwert zurücksetzen? Das lässt sich nicht rückgängig machen.",
+    "deleteBody": "Die Voreinstellung „{{name}}“ löschen? Das lässt sich nicht rückgängig machen.",
+    "addNewPreset": "Neue Voreinstellung hinzufügen…",
+    "promptSelect": "Prompt"
+  },
+  "mascotPublish": {
+    "prepareFailed": "Das Maskottchen konnte nicht zum Veröffentlichen vorbereitet werden.",
+    "refusedTitle": "Maskottchen kann nicht veröffentlicht werden",
+    "ok": "OK",
+    "baseImage": "Basisbild",
+    "bundledArt": "Dieses Maskottchen nutzt Grafiken, die mit Formamorph ausgeliefert werden. Ersetze sie in: {{parts}}.",
+    "tooLarge": "{{refusal}} Komprimiere die Ebenen und veröffentliche dann erneut."
+  },
+  "tour": {
+    "name": "Autoren-Rundgang",
+    "barProgress": "Autoren-Rundgang · {{step, number}} / {{total, number}}",
+    "backToTour": "Zurück zum Rundgang",
+    "endTour": "Rundgang beenden",
+    "savedTitle": "Deine Welt ist gespeichert",
+    "savedBody": "Jeder Schritt speichert deine Welt für dich. Speichere deine Änderungen nach dem Rundgang mit dieser Schaltfläche.",
+    "gotIt": "Verstanden",
+    "showEffect": "Effekt anzeigen",
+    "previous": "Zurück",
+    "useExample": "Beispiel verwenden",
+    "finish": "Abschließen",
+    "next": "Weiter",
+    "play": "Spielen",
+    "steps": {
+      "editorMode": {
+        "title": "Mehr Felder unter Erweitert",
+        "body": "Der Modus Erweitert zeigt mehr Felder für jeden Teil deiner Welt. Wechsle nach dem Rundgang jederzeit dorthin."
+      },
+      "play": {
+        "title": "Deine Welt spielen",
+        "body": "Drücke die Schaltfläche Spielen, um auszuprobieren, was du gebaut hast. Nutze hier jederzeit den Prüfstand, um deine Welt auf Probleme zu prüfen."
+      },
+      "worldName": {
+        "title": "Weltname",
+        "body": "Gib den Namen ein, den Spieler in ihrer Bibliothek sehen"
+      },
+      "worldAiDescription": {
+        "title": "Beschreibung für die KI",
+        "body": "Erzähl der KI, wie deine Welt ist. Die KI liest das in jedem Zug, und Spieler sehen es nie."
+      },
+      "worldThumbnail": {
+        "title": "Vorschaubild",
+        "body": "Füge ein Bild für die Bibliothekskarte hinzu. Spieler sehen es neben dem Namen, und die KI liest es nie."
+      },
+      "addLocation": {
+        "title": "Einen Ort hinzufügen",
+        "body": "Drücke die Schaltfläche +, um deinen ersten Ort hinzuzufügen"
+      },
+      "locationName": {
+        "title": "Name des Orts",
+        "body": "Gib dem Ort einen Namen. Spieler sehen den Namen, solange sie hier sind, und die KI liest ihn."
+      },
+      "locationPlayerDescription": {
+        "title": "Beschreibung für Spieler",
+        "body": "Beschreibe, was Spieler hier sehen. Die KI liest dieses Feld nie."
+      },
+      "locationAiDescription": {
+        "title": "Beschreibung für die KI",
+        "body": "Erzähl der KI, wie dieser Ort ist. Die KI baut daraus jede Szene hier, und Spieler sehen es nie."
+      },
+      "locationImage": {
+        "title": "Hintergrundbild",
+        "body": "Füge ein Bild des Orts hinzu. Spieler sehen es hinter der Geschichte, solange sie hier sind, und die KI liest es nie."
+      },
+      "locationStarting": {
+        "title": "Startort",
+        "body": "Setze das Häkchen, damit ein neues Spiel hier beginnt"
+      },
+      "addSecondLocation": {
+        "title": "Einen zweiten Ort hinzufügen",
+        "body": "Drücke erneut die Schaltfläche +, um einen Ort hinzuzufügen, zu dem man reisen kann"
+      },
+      "secondLocationName": {
+        "title": "Name des zweiten Orts",
+        "body": "Gib auch diesem Ort einen Namen. Spieler sehen den Namen, solange sie hier sind, und die KI liest ihn. „Beispiel verwenden“ füllt auch seine Beschreibungen und sein Bild aus."
+      },
+      "locationConnection": {
+        "title": "Verbindung",
+        "body": "Verbinde diesen Ort mit deinem ersten, damit Spieler zwischen ihnen reisen können. Ein Reisehinweis sagt der KI, wie die Reise verläuft."
+      },
+      "addEntity": {
+        "title": "Eine Entität hinzufügen",
+        "body": "Wähle im Menü + den Punkt „Entität hinzufügen“, um eine Entität hinzuzufügen, der Spieler begegnen können"
+      },
+      "entityName": {
+        "title": "Name der Entität",
+        "body": "Gib der Entität einen Namen. Spieler sehen den Namen in ihrer Entitätenliste, und die KI liest ihn."
+      },
+      "entityLocations": {
+        "title": "Anwesenheit",
+        "body": "Wähle, wo die Entität beginnt. Die KI liest eine Entität nur dort, wo sie sich befindet."
+      },
+      "entityPronouns": {
+        "title": "Pronomen",
+        "body": "Sag der KI, wie sie diese Entität bezeichnen soll. Spieler sehen dieses Feld nie."
+      },
+      "entityImage": {
+        "title": "Bild",
+        "body": "Füge ein Bild der Entität hinzu. Spieler sehen es auf der Karte der Entität, und die KI liest es nie."
+      },
+      "entityPlayerDescription": {
+        "title": "Beschreibung für Spieler",
+        "body": "Beschreibe, was Spieler sehen, wenn sie diese Entität öffnen. Die KI liest dieses Feld nie."
+      },
+      "entityAiDescription": {
+        "title": "Beschreibung für die KI",
+        "body": "Erzähl der KI, wer diese Entität ist, samt Geheimnissen und Motiven. Spieler sehen es nie."
+      },
+      "addStat": {
+        "title": "Einen Statuswert hinzufügen",
+        "body": "Drücke die Schaltfläche +, um einen Statuswert hinzuzufügen, den die Geschichte verändern kann"
+      },
+      "statName": {
+        "title": "Name des Statuswerts",
+        "body": "Gib dem Statuswert einen Namen. „Basiswert“ legt fest, wo er beginnt, und „Min“ und „Max“ legen seinen Bereich fest. Spieler sehen den Namen und die Zahl, und der Erzähl-Prompt liest die Zahl nie."
+      },
+      "statDescription": {
+        "title": "Beschreibung",
+        "body": "Erzähl der KI, was dieser Statuswert misst und was ihn verändert. Der Statuswert-Update-Prompt nutzt das, um zu entscheiden, wie sich der Wert ändert. Spieler sehen es nie, und der Erzähl-Prompt liest es nie."
+      },
+      "addTrait": {
+        "title": "Eine Eigenschaft hinzufügen",
+        "body": "Drücke die Schaltfläche +, um eine Eigenschaft hinzuzufügen, die Spieler beim Start eines neuen Spiels wählen können"
+      },
+      "traitName": {
+        "title": "Name und Beschreibung für Spieler",
+        "body": "Gib der Eigenschaft einen Namen und beschreibe sie dann unter „Beschreibung für Spieler“. Spieler lesen beides, wenn sie Eigenschaften wählen, und die KI liest die Beschreibung nie."
+      },
+      "traitAiDescription": {
+        "title": "Beschreibung für die KI",
+        "body": "Erzähl der KI, was diese Eigenschaft für den Spieler bedeutet. Die KI liest es in jedem Zug, solange die Eigenschaft aktiv ist, und Spieler sehen es nie."
+      },
+      "traitStatChange": {
+        "title": "Statuswert-Änderung",
+        "body": "Drücke „Modifikator hinzufügen…“ und dann „Statuswert hinzufügen“. Wähle „einen Statuswert“ und dann deinen Statuswert. Eine Wert-Zeile verschiebt den Statuswert, solange die Eigenschaft aktiv ist."
+      },
+      "addDictionaryEntry": {
+        "title": "Einen Wörterbucheintrag hinzufügen",
+        "body": "Drücke bei deinem Wörterbuch die Schaltfläche „Eintrag hinzufügen“, um einen Eintrag hinzuzufügen"
+      },
+      "dictionaryNameKeywords": {
+        "title": "Name und Auslöse-Schlüsselwörter",
+        "body": "Gib dem Eintrag einen Namen und füge dann die Wörter hinzu, die ihn aktivieren. Die KI liest den Eintrag nur, wenn eine Nachricht eines davon enthält."
+      },
+      "dictionaryValue": {
+        "title": "Wert",
+        "body": "Schreib, was die KI erfährt, wenn eine Nachricht ein Schlüsselwort enthält. Ändere die Testzeile im Bereich „Im Spiel“, um es auszuprobieren."
+      }
+    },
+    "examples": {
+      "world": {
+        "name": "Brinewell",
+        "aiDescription": "Brinewell ist ein ruhiges Fischerdorf an einer kalten Nordküste. In seinem Herzen liegt der Gezeitenbrunnen, eine steinerne Quelle, die sich bei Flut mit Meerwasser füllt. Wer darin badet, nimmt langsam Merkmale des Meeres an: Schwimmhäute zwischen den Fingern, Kiemenlinien, verstreute Schuppen. Die Dorfbewohner sehen die Verwandlung als etwas Gewöhnliches und ein wenig Heiliges. Fremde finden sie beunruhigend. Halte den Ton warm und neugierig, niemals Horror."
+      },
+      "tidewell": {
+        "name": "Der Gezeitenbrunnen",
+        "playerDescription": "Ein Ring aus abgenutztem Stein um ein Becken, das mit dem Meer steigt und fällt.",
+        "aiDescription": "Ein rundes Steinbecken auf dem Dorfplatz. Bei Flut strömt Meerwasser durch eine gemeißelte Rinne herein und fließt bei Ebbe wieder ab. Badende spüren eine prickelnde Wärme, die stundenlang anhält. Muscheln und Meerglas säumen den Rand als Opfergaben."
+      },
+      "saltLantern": {
+        "name": "Die Salzlaterne",
+        "playerDescription": "Das Gasthaus des Dorfes, warm und mit dem Geruch von Torfrauch und gebratenem Fisch.",
+        "aiDescription": "Ein zweistöckiges Gasthaus am Hafen. Die Gaststube hat ein Torffeuer, lange zerkratzte Tische und ein Fenster mit Blick auf den Gezeitenbrunnen. Fischer treffen sich hier in der Abenddämmerung, um Klatsch und Seemannsgarn auszutauschen."
+      },
+      "travelHint": "die Gasse hinunter, an den Netzschuppen vorbei",
+      "maren": {
+        "name": "Maren",
+        "pronouns": "sie/ihr",
+        "playerDescription": "Die Hüterin des Gezeitenbrunnens, mit warmem Lachen und feinen silbernen Schuppen entlang des Kiefers.",
+        "aiDescription": "Maren pflegt den Gezeitenbrunnen und badet seit zwanzig Jahren jede Woche darin. Silberne Schuppen ziehen sich inzwischen über ihren Kiefer und ihre Unterarme, und zwischen ihren Fingern spannen sich zarte Schwimmhäute. Sie ist freundlich, neugierig und beschützt Neuankömmlinge mit aller Kraft. Insgeheim fürchtet sie, dass der Sog der Quelle auf sie stärker wird."
+      },
+      "seaChange": {
+        "name": "Meereswandel",
+        "description": "Wie stark der Gezeitenbrunnen deinen Körper verändert hat. Bei 0 bist du ganz menschlich. Bei 100 gehörst du dem Meer. Erhöhe den Wert, wenn der Spieler im Gezeitenbrunnen badet oder sein Wasser trinkt."
+      },
+      "tideTouched": {
+        "name": "Flutberührt",
+        "playerDescription": "Du hast als Kind einmal im Gezeitenbrunnen gebadet, und er erinnert sich an dich.",
+        "aiDescription": "Der Spieler hat als Kind im Gezeitenbrunnen gebadet. Feine Kiemenlinien zeichnen seinen Hals, und er kann für kurze Zeit unter Wasser atmen. Die Dorfbewohner begrüßen ihn, als gehöre er zu ihnen."
+      },
+      "drownedBell": {
+        "name": "Die versunkene Glocke",
+        "keywordShort": "Glocke",
+        "keywordLong": "versunkene Glocke",
+        "value": "Eine Bronzeglocke, die vor langer Zeit im Hafen versank. Die Dorfbewohner sagen, sie läute unter Wasser in der Nacht, bevor sich jemand vollständig verwandelt."
+      }
+    },
+    "exampleFailed": "Das Beispiel konnte nicht geladen werden."
+  },
+  "inGame": {
+    "title": "Im Spiel",
+    "starts": {
+      "here": "Ein neues Spiel beginnt hier",
+      "elsewhere": "Ein neues Spiel beginnt an einem anderen Ort",
+      "anywhere": "Ein neues Spiel beginnt an einem zufälligen Ort"
+    },
+    "states": {
+      "notInScene": "Die KI liest eine Entität ohne Ort nie",
+      "noKeyword": "Bei dieser Zeile gelangt nichts zur KI",
+      "noValue": "Der Eintrag wird aktiviert, fügt aber nichts hinzu, bis er einen Wert hat"
+    },
+    "reads": {
+      "narration": "Erzähl-Prompt liest",
+      "locationChange": "Ortswechsel-Prompt liest",
+      "statUpdates": "Statuswert-Update-Prompt liest"
+    },
+    "meetOnceLocated": "Spieler begegnen dieser Entität, sobald sie einen Ort hat",
+    "whileAt": "Solange Spieler am Ort {{place}} sind",
+    "whenNewGameStarts": "Wenn ein neues Spiel beginnt",
+    "neverSeeDictionary": "Spieler sehen Wörterbucheinträge nie",
+    "playerSees": "Spieler sieht",
+    "playersNeverSee": "Spieler sehen {{field}} nie",
+    "aiNeverReads": "Die KI liest {{field}} nie",
+    "quoted": "„{{text}}“",
+    "activatesOn": "Wird aktiviert durch {{keywords}}",
+    "activatesOnEveryLine": "Wird bei jeder Zeile aktiviert",
+    "doesNotActivateReason": "Wird nicht aktiviert: {{reason}}",
+    "doesNotActivateNoKeywords": "Wird nicht aktiviert: Der Eintrag hat noch keine Schlüsselwörter",
+    "doesNotActivateMiss": "Wird nicht aktiviert: Die Zeile enthält keines der Schlüsselwörter dieses Eintrags",
+    "testLine": "Testzeile",
+    "testLineHint": "Gib eine Spielernachricht ein, um zu testen, ob der Eintrag aktiviert wird",
+    "tryMiss": "Fehltreffer testen",
+    "tryHit": "Treffer testen",
+    "keywords": "Schlüsselwörter",
+    "sampleHitNamed": "Du fragst {{who}} nach {{keyword}}.",
+    "sampleHit": "Du fragst nach {{keyword}}.",
+    "sampleMissNamed": "Du fragst {{who}}, wie der Tag war.",
+    "sampleMiss": "Du fragst, wie der Tag war."
+  },
+  "trace": {
+    "search": "KI-Suche",
+    "worldSearch": "KI-Weltsuche",
+    "sorting": "Sortierung",
+    "creating": "Erstellen",
+    "answer": "Antwort"
+  },
+  "worldKinds": {
+    "entity": "Entität",
+    "location": "Ort",
+    "item": "Gegenstand",
+    "trait": "Eigenschaft",
+    "stat": "Statuswert",
+    "script": "Skript",
+    "tool": "Tool",
+    "dictionary": "Wörterbucheintrag",
+    "prompt": "Welt-Prompt",
+    "option": "Weltoption"
+  },
+  "presetFile": {
+    "presetFileFallback": "voreinstellung",
+    "presetFileBadField": "In dieser Voreinstellungsdatei fehlt ein Feld oder ist fehlerhaft: {{field}}.",
+    "numberedName": "{{name}} ({{n}})"
+  }
+}

@@ -1,0 +1,1047 @@
+{
+  "copy": {
+    "uiLanguage": {
+      "label": "App-Sprache",
+      "description": "Legt die Sprache von Menüs, Schaltflächen und Meldungen fest",
+      "info": "Die Geschichte hat eine eigene Einstellung, **KI-Sprache**, unter **Erzählung**.\n\n**KI-Entwurf** kennzeichnet eine Sprache, die die KI übersetzt hat. Der Prozentwert zeigt, wie viel davon schon geprüft wurde."
+    },
+    "theme": {
+      "label": "Design",
+      "description": "Legt das helle oder dunkle Farbschema fest"
+    },
+    "themeColor": {
+      "label": "Designfarbe",
+      "description": "Legt die Farbpalette für beide Designs fest"
+    },
+    "font": {
+      "label": "Schriftart",
+      "description": "Legt die Schrift für die ganze App fest",
+      "info": "Vier Schriften helfen beim Lesen:\n\n- **OpenDyslexic** bei Legasthenie\n- **Atkinson Hyperlegible** bei Sehschwäche\n- **Lexend** für flüssigeres Lesen\n- **Andika** für Leseanfänger"
+    },
+    "seasonalScenes": {
+      "label": "Saisonale Szenen",
+      "description": "Zeigt Feiertagsszenen im Hauptmenü"
+    },
+    "backgroundMusic": {
+      "label": "Hintergrundmusik",
+      "description": "Spielt in der Szene die Musik des jeweiligen Orts"
+    },
+    "locationBackground": {
+      "label": "Ortshintergrund",
+      "description": "Zeigt das Bild des Orts hinter dem Spiel"
+    },
+    "backgroundFade": {
+      "label": "Hintergrund abblenden",
+      "description": "Blendet das Ortsbild für bessere Lesbarkeit zum Hintergrund hin aus"
+    },
+    "weatherBackground": {
+      "label": "Wetterhintergrund",
+      "description": "Zeigt das Wetter hinter dem Spiel, in Welten mit Wetter",
+      "info": "Wenn dein Gerät auf reduzierte Bewegung eingestellt ist, bewegt sich das Wetter langsam und ein Gewitter zeigt keine Blitze."
+    },
+    "weatherForeground": {
+      "label": "Wettervordergrund",
+      "description": "Spielt einen kurzen Effekt über dem Spiel ab, wenn sich das Wetter ändert",
+      "info": "Nichts wird abgespielt, wenn du einen Spielstand lädst oder ein neues Spiel startest, oder wenn dein Gerät auf reduzierte Bewegung eingestellt ist."
+    },
+    "narrationLayout": {
+      "label": "Erzähllayout",
+      "description": "Zeigt einen Zug pro Seite oder die ganze Geschichte als Chat",
+      "info": "**Seiten** zeigt jeweils einen Zug. Mit den Seitenschaltflächen blätterst du zurück.\n\n**Chat** zeigt alle Züge in einer Liste, durch die du scrollst. Deine Aktionen stehen rechts."
+    },
+    "narrationReveal": {
+      "label": "Erzähleinblendung",
+      "description": "Legt fest, wie jeder Satz beim Streamen erscheint"
+    },
+    "aiLanguage": {
+      "label": "KI-Sprache",
+      "description": "Legt die Sprache oder den Stil fest, in dem die KI schreibt",
+      "info": "Gilt für die Erzählung, die Optionen und die Antworten in Formaquestion.\n\nWähle einen Vorschlag oder gib einen eigenen ein. Auch ein **Stil** funktioniert, etwa *förmliches Deutsch* oder *Piratensprache*."
+    },
+    "paragraphLimit": {
+      "label": "Absatzlimit",
+      "description": "Begrenzt, wie viele Absätze das Modell pro Zug schreibt"
+    },
+    "markdownFormatting": {
+      "label": "Markdown-Formatierung",
+      "description": "Erlaubt Fettdruck, Listen und Tabellen in der Erzählung"
+    },
+    "stripLinksAndImages": {
+      "label": "Links und Bilder entfernen",
+      "description": "Sendet frühere Erzählung ohne Markdown-Links und -Bilder an die KI",
+      "info": "Behält den Text jedes Links und entfernt jedes Bild, bevor frühere Erzählung an die KI geht.\n\n- Gilt für frühere Erzählung, Erinnerungszusammenfassungen, Tagebucheinträge und Abrufergebnisse\n- Die Geschichte, die du liest, zeigt sie weiterhin\n- Der eigene Text deiner Welt bleibt, wie er geschrieben ist\n\nSchalte es aus, wenn dein Modell weiter Links schreiben soll."
+    },
+    "narrationFont": {
+      "label": "Erzählschrift",
+      "description": "Legt eine eigene Schrift für den Geschichtstext fest",
+      "info": "Vier Schriften helfen beim Lesen:\n\n- **OpenDyslexic** bei Legasthenie\n- **Atkinson Hyperlegible** bei Sehschwäche\n- **Lexend** für flüssigeres Lesen\n- **Andika** für Leseanfänger"
+    },
+    "narrationTextSize": {
+      "label": "Erzähltextgröße",
+      "description": "Skaliert den Geschichtstext, ohne die App zu verändern"
+    },
+    "lineSpacing": {
+      "label": "Zeilenabstand",
+      "description": "Legt den Abstand zwischen den Zeilen des Geschichtstexts fest"
+    },
+    "quoteColor": {
+      "label": "Zitatfarbe",
+      "description": "Färbt wörtliche Rede, damit Dialoge hervorstechen",
+      "info": "Gilt für die Erzählung und deine eigenen getippten Zeilen. Die Farbe kommt aus deinem Design, außer du legst unten eine eigene fest.\n\nNur doppelte Anführungszeichen zählen. Apostrophe und einfache Anführungszeichen bleiben schlicht, sodass Wörter mit Apostroph die Textfarbe behalten."
+    },
+    "quoteColorLight": {
+      "label": "Farbe im hellen Modus",
+      "description": "Ersetzt im hellen Modus die Zitatfarbe des Designs",
+      "info": "Der dunkle Modus behält seine eigene Farbe. **Auf Design zurücksetzen** stellt die Designfarbe für den hellen Modus wieder her."
+    },
+    "quoteColorDark": {
+      "label": "Farbe im dunklen Modus",
+      "description": "Ersetzt im dunklen Modus die Zitatfarbe des Designs",
+      "info": "Der helle Modus behält seine eigene Farbe. **Auf Design zurücksetzen** stellt die Designfarbe für den dunklen Modus wieder her."
+    },
+    "quoteItalic": {
+      "label": "Zitate kursiv",
+      "description": "Setzt wörtliche Rede kursiv",
+      "info": "Gilt für die Erzählung, deine eigenen getippten Zeilen und die Optionsschaltflächen, mit oder ohne das Kontrollkästchen **Zitatfarbe**"
+    },
+    "showReasoning": {
+      "label": "Denkprozess anzeigen",
+      "description": "Zeigt den privaten Denkprozess des Modells über jedem Zug",
+      "info": "Manche Modelle denken privat nach, bevor sie schreiben, und die Einstellung **Nachdenken** kann diesen Schritt hinzufügen. Zeigt diesen Text als einklappbare Notiz über der Erzählung.\n\nDer Text wird so oder so gespeichert. Schaltest du das später ein, zeigen auch frühere Züge ihren."
+    },
+    "showSilentRequests": {
+      "label": "Stille Anfragen anzeigen",
+      "description": "Zeigt Hintergrundanfragen in der Statusleiste und in der Kontextansicht",
+      "info": "Umfasst Hintergrundanfragen wie **Erinnerungszusammenfassungen**, **Charaktertagebücher** und **Neue Charaktere beschreiben**.\n\nHilft, wenn du eine Welt baust oder einen Prompt debuggst."
+    },
+    "systemPrompts": {
+      "label": "System-Prompts",
+      "description": "Wählt, welche Folgeanfragen nach jedem Zug laufen",
+      "info": "Jeder Punkt läuft nach der Erzählung als eigene Anfrage. Schaltest du einen aus, stoppt seine Funktion: die Optionsschaltflächen, Statuswertänderungen oder Ortswechsel. Sein Editor im Tab **Prompts** wird ebenfalls ausgeblendet."
+    },
+    "moveAutomatically": {
+      "label": "Automatisch wechseln",
+      "description": "Führt den Ortswechsel aus, bevor die Szene geschrieben wird",
+      "info": "Führt den Ortswechsel deiner Aktion zuerst aus, sodass die Szene am neuen Ort erzählt wird. Überspringt die Rückfrage **Ort wechseln: …?**."
+    },
+    "entityMovement": {
+      "label": "Entitätenbewegung",
+      "description": "Fragt die KI jeden Zug, ob Entitäten hier mit dir kommen",
+      "info": "- Fügt **eine Anfrage** pro Zug hinzu, für jede Entität, die mit dir kommen kann\n- Ohne sie folgen Begleiter trotzdem, und feste Entitäten bleiben an ihrem Platz"
+    },
+    "thinking": {
+      "label": "Nachdenken",
+      "description": "Legt fest, wie die KI einen Zug plant, bevor sie ihn schreibt"
+    },
+    "limitActiveCharacters": {
+      "label": "Aktive Charaktere begrenzen",
+      "description": "Begrenzt, wie viele Charaktere pro Zug ihre Motivation planen",
+      "info": "- Jeder planende Charakter fügt eine **eigene Anfrage** hinzu\n- Ohne Begrenzung wählt die **Regie** so viele, wie die Szene braucht"
+    },
+    "nativeReasoning": {
+      "label": "Nativer Denkprozess",
+      "description": "Legt fest, ob Denkmodelle nachdenken und wie intensiv",
+      "info": "Manche Modelle denken privat nach, bevor sie antworten. Entferne das Häkchen, um das bei jedem Prompt abzustellen. Jeder Prompt behält seine eigene Einstellung für den Fall, dass du es wieder setzt.\n\n- Das Dropdown legt fest, wie viel Aufwand sie betreiben\n- **Modellstandard** sendet keinen Hinweis\n- Jeder Prompt auf **Global** nutzt diese Stärke\n- Modelle ohne nativen Denkprozess ignorieren es"
+    },
+    "tools": {
+      "label": "Tools",
+      "description": "Lässt die KI Tools aufrufen, um fehlende Informationen zu holen",
+      "info": "Sendet jedem Prompt die Tools, die ihm im Tab **Tools** angeboten werden. Entferne das Häkchen, um keinem Prompt Tools zu senden.\n\n- Nur Endpunkte, die Tools unterstützen, erhalten sie\n- Jede Aufrufrunde fügt eine Anfrage hinzu, daher dauern Züge länger"
+    },
+    "memorySummaries": {
+      "label": "Erinnerungszusammenfassungen",
+      "description": "Verdichtet ältere Züge, damit lange Geschichten stimmig bleiben",
+      "info": "Neuere Züge bleiben wortgetreu; ältere schrumpfen zu einer Zusammenfassung, die die KI weiterhin liest.\n\nFührt pro Zug eine zusätzliche Anfrage aus. Bearbeite ihren Prompt unter **Prompts → Zusammenfassungen**."
+    },
+    "semanticMemory": {
+      "label": "Semantische Erinnerung",
+      "description": "Behält die Erinnerungen, die für deine Aktion am relevantesten sind",
+      "info": "Wenn nicht mehr alle Erinnerungen passen, behält es die für deine **aktuelle Aktion relevantesten**, statt die ältesten zu verwerfen.\n\n- Führt ein kleines Modell **auf deinem Gerät** aus\n- Einmaliger Download von **~23 MB**, wenn du es einschaltest\n- Nichts von deiner Geschichte verlässt dein Gerät"
+    },
+    "memoryCap": {
+      "label": "Erinnerungslimit",
+      "description": "Begrenzt, wie viele Erinnerungen die KI pro Zug erhält",
+      "info": "Nur die relevantesten Erinnerungen bleiben, auch wenn mehr passen würden.\n\n- Kleinere, schärfere Prompts bei langen Geschichten\n- Der Einstieg der Geschichte und die neuesten Erinnerungen bleiben immer\n- Aus behält alles, was passt"
+    },
+    "sceneRecall": {
+      "label": "Szenenabruf",
+      "description": "Ruft eine ganze frühere Szene ab, wenn deine Aktion zu ihr zurückkehrt",
+      "info": "Kehr zu jemandem zurück, dem du etwas versprochen hast, und die KI liest diese Szene wortgetreu erneut. Die Szene ist als Vergangenheit markiert.\n\n- Höchstens **zwei Szenen** pro Zug\n- Nie Beinahe-Duplikate voneinander oder von neueren Zügen\n- Nutzt das Modell und die Erinnerungen von **Semantische Erinnerung**"
+    },
+    "timeInMemory": {
+      "label": "Zeit in Erinnerungen",
+      "description": "Hält fest, wann jede Erinnerung geschah",
+      "info": "Versieht jede Erinnerung mit einem Stempel wie *„Tag 3, abends — vor zwei Tagen“* und nennt im Rückblick den gegenwärtigen Moment.\n\n- Ohne sie erhält die KI eine undatierte Liste und schätzt, wie lange die Dinge her sind\n- Die Tageszeit bleibt grob (*morgens*, *abends*), nie eine Uhrzeit\n- Nutzt die Spieluhr im Panel **Protokoll**"
+    },
+    "measuredClock": {
+      "label": "Gemessene Uhr",
+      "description": "Misst, wie viel Erzählzeit jeder Zug dauert",
+      "info": "Lässt die Ereignisse des Zugs bestimmen, wie viel Erzählzeit vergeht. Ohne sie kostet jede Aktion die **Zeit pro Zug** unten.\n\n- Ein paar gesprochene Worte kosten Minuten; eine Nachtruhe kostet Stunden; *„drei Wochen später“* kostet drei Wochen\n- Fügt pro Zug eine kleine Anfrage hinzu, neben Optionen und Statuswert-Updates\n- Speist die Uhr im Panel **Protokoll**, die Regeneration von Statuswerten und **Zeit in Erinnerungen**"
+    },
+    "timePerTurn": {
+      "label": "Zeit pro Zug",
+      "description": "Legt fest, wie viel Erzählzeit jeder Zug hinzufügt",
+      "info": "Stellt die Uhr jeden Zug um so viel vor. Standard ist 1 Stunde.\n\n- Gib eine Menge ein und wähle dann Minuten, Stunden, Tage oder Wochen\n- Gib 0 ein, um die Uhr anzuhalten, damit kurze Szenen nicht Tage vorauslaufen\n- Speist die Uhr im Panel **Protokoll**, die Regeneration von Statuswerten und **Zeit in Erinnerungen**"
+    },
+    "semanticLore": {
+      "label": "Semantische Lore",
+      "description": "Aktiviert Wörterbucheinträge nach Bedeutung und nach Schlüsselwort",
+      "info": "Schreib *„der verfallene Turm“*, und ein Eintrag *Altes Leuchtfeuer* kann sich ohne eines seiner Schlüsselwörter aktivieren.\n\n- Die Aktivierung per Schlüsselwort bleibt unverändert; dies **fügt** nur Einträge hinzu\n- Nutzt dasselbe Modell auf dem Gerät wie **Semantische Erinnerung** (~23 MB beim ersten Einschalten)"
+    },
+    "describeNewCharacters": {
+      "label": "Neue Charaktere beschreiben",
+      "description": "Schreibt eine Beschreibung für jeden Charakter, den die Geschichte erfindet",
+      "info": "Fügt jedem Charakter, den die Geschichte erfindet, eine geschriebene Beschreibung hinzu, sodass du ihn wie jede verfasste Entität öffnen kannst. Im Panel **Entitäten** erscheinen sie ohnehin schon.\n\nFührt eine zusätzliche Anfrage aus, wenn ein neuer Charakter zum ersten Mal genannt wird. Entferne unerwünschte während des Spiels im Panel **Entitäten**."
+    },
+    "characterDiaries": {
+      "label": "Charaktertagebücher",
+      "description": "Gibt jedem Charakter ein Tagebuch, das seine Motivation prägt",
+      "info": "Nach jedem Zug schreibt jeder anwesende Charakter einen **Tagebucheintrag in der Ich-Form**. Die neuesten Einträge eines Charakters fließen in seine Motivation ein.\n\nFührt pro anwesendem Charakter eine zusätzliche Anfrage aus. Bearbeite ihren Prompt unter **Prompts → Tagebuch**."
+    },
+    "diaryRecall": {
+      "label": "Tagebuchabruf",
+      "description": "Ruft ältere Tagebucheinträge ab, die zum Moment passen",
+      "info": "Charaktere erinnern sich an die älteren Einträge, die für den Moment am relevantesten sind, sowie an ihre neuesten. Ein alter Rivale weiß noch, wann du zuletzt eine Klinge gezogen hast.\n\n- Gleiche Gesamtzahl an Einträgen, daher kostet es **nichts extra**\n- Nutzt das Modell von **Semantische Erinnerung**"
+    },
+    "continueTheStory": {
+      "label": "Geschichte fortsetzen",
+      "description": "Fügt eine Option hinzu, die die Geschichte voranbringt",
+      "info": "Zeigt unter den Optionen eine Schaltfläche **[Geschichte fortsetzen]**. Wie jede Option setzt sie ihren Text ins Aktionsfeld, und du sendest ihn ab.\n\nDie Geschichte liest es als Bitte weiterzumachen. Deine Persona tut es nicht.\n\n**Immer** behält die Schaltfläche, auch wenn die Anfrage **Optionen** aus ist."
+    },
+    "imageAttachments": {
+      "label": "Bildanhänge",
+      "description": "Lässt dich bis zu 4 Bilder an eine Aktion oder Frage anhängen",
+      "info": "Fügt dem Aktionsfeld und dem Feld **Frage stellen** in Formaquestion eine Anhängen-Schaltfläche hinzu. Bei einer Aktion gehen die Bilder mit deinem Aktionstext mit, nur in diesem Zug.\n\n- Die Option **Anhänge mitsenden** jedes Prompts entscheidet, welche Anfragen sie erhalten. Bei **Erzählung** ist sie standardmäßig an.\n- Dein Modell muss Bilder lesen können. Ein reines Textmodell gibt einen Fehler zurück.\n- Ein Bild mit mehr als 1568 px an der langen Seite wird vor dem Senden auf diese Größe verkleinert."
+    },
+    "concurrentRequests": {
+      "label": "Parallele Anfragen",
+      "description": "Führt die Folgeanfragen jedes Zugs gleichzeitig aus",
+      "info": "Sendet Optionen, Statuswert-Updates und den Ortswechsel zusammen statt nacheinander. Anfragen zwischen Zügen, etwa Erinnerungszusammenfassungen, laufen ebenfalls zusammen.\n\n- Schnellere Züge bei Endpunkten, die parallele Anfragen verarbeiten (z. B. die Einstellung **Parallel** in LM Studio)\n- Schalte es aus, wenn ein speicherknappes lokales Modell unter der Last langsamer wird"
+    },
+    "textPreset": {
+      "label": "Voreinstellung",
+      "description": "Wählt, welche Endpunkt-Konfiguration aktiv ist"
+    },
+    "endpointUrl": {
+      "label": "Endpunkt-URL",
+      "description": "Sendet Anfragen an deinen Modellserver"
+    },
+    "apiToken": {
+      "label": "API-Token",
+      "description": "Authentifiziert dich bei diesem Endpunkt"
+    },
+    "modelName": {
+      "label": "Modellname",
+      "description": "Benennt das Modell, das dieser Endpunkt nutzen soll"
+    },
+    "contextWindow": {
+      "label": "Kontextfenster",
+      "description": "Legt fest, wie viele Tokens das Modell im Kontext behält"
+    },
+    "maxOutputTokens": {
+      "label": "Max. Ausgabe-Tokens",
+      "description": "Begrenzt die Tokens jeder Antwort, ohne den Denkprozess"
+    },
+    "endpointTemperature": {
+      "label": "Temperatur",
+      "description": "Überschreibt die Temperatur dieses Endpunkts"
+    },
+    "endpointRepetitionPenalty": {
+      "label": "Wiederholungsstrafe",
+      "description": "Überschreibt die Wiederholungsstrafe dieses Endpunkts"
+    },
+    "endpointTopP": {
+      "label": "Top-p",
+      "description": "Überschreibt die Top-p-Einstellung dieses Endpunkts"
+    },
+    "endpointTopK": {
+      "label": "Top-k",
+      "description": "Überschreibt die Top-k-Einstellung dieses Endpunkts"
+    },
+    "endpointMinP": {
+      "label": "Min-p",
+      "description": "Überschreibt die Min-p-Einstellung dieses Endpunkts"
+    },
+    "extraParams": {
+      "label": "Zusätzliche Parameter",
+      "description": "Fügt jeder Anfrage an diesen Endpunkt JSON-Felder hinzu",
+      "info": "Schreib ein JSON-Objekt, zum Beispiel den Denkprozess-Schalter eines Anbieters, `top_a`, `chat_template_kwargs` oder einen Routing-Block.\n\nEin Feld, das die Anfrage schon enthält, hat Vorrang vor demselben Feld hier. Diese Felder ergänzen nur, was die Anfrage nicht setzt.\n\nDu kannst `model`, `messages`, `stream`, `tools`, `tool_choice`, `response_format`, `n` und `stop` nicht setzen.\n\nWenn der Text einen Fehler enthält, gehen Anfragen ohne diese Felder raus."
+    },
+    "enableImageGeneration": {
+      "label": "Bildgenerierung aktivieren",
+      "description": "Zeigt die Schaltflächen „Mit KI generieren“"
+    },
+    "sceneImages": {
+      "label": "Szenenbilder",
+      "description": "Generiert automatisch ein Bild zu jedem Zug",
+      "info": "Erstellt das Bild, nachdem der Text des Zugs fertig ist. Deine nächste Aktion wartet darauf, weil eine GPU das Bildmodell und das Textmodell nicht gleichzeitig ausführen kann. Jeder Zug dauert dann so lange, wie dein Bildserver braucht.\n\nEine einzelne Szene kannst du weiterhin selbst mit **Szenenbild generieren** im Menü **Mehr** eines Zugs erzeugen."
+    },
+    "imageProvider": {
+      "label": "Anbieter",
+      "description": "Wählt, an welchen Bildserver Anfragen gehen",
+      "info": "- **ComfyUI**, **InvokeAI** und **Automatic1111 / Forge** laufen auf deinem eigenen Rechner\n- **NovelAI** und **OpenAI-kompatible** Server laufen in der Cloud\n- **OpenAI-kompatibel** funktioniert nur in der Desktop-App"
+    },
+    "imageEndpointUrl": {
+      "label": "Endpunkt-URL",
+      "description": "Schickt Bildanfragen an deinen Server"
+    },
+    "imageApiToken": {
+      "label": "API-Token",
+      "description": "Authentifiziert dich bei diesem Bild-Endpunkt"
+    },
+    "imageModel": {
+      "label": "Modell",
+      "description": "Wählt, welcher Checkpoint das Bild generiert"
+    },
+    "promptPrefix": {
+      "label": "Prompt-Präfix",
+      "description": "Stellt jedem generierten Prompt Qualitäts- und Stil-Tags voran"
+    },
+    "negativePrompt": {
+      "label": "Negativ-Prompt",
+      "description": "Listet Tags auf, die das Bild vermeiden soll"
+    },
+    "portraitSize": {
+      "label": "Porträtgröße",
+      "description": "Legt Breite und Höhe von Entitäts-Porträts fest"
+    },
+    "landscapeSize": {
+      "label": "Querformatgröße",
+      "description": "Legt Breite und Höhe von Ortsbildern und Vorschaubildern fest"
+    },
+    "stepsCfg": {
+      "label": "Schritte / CFG",
+      "description": "Legt Sampling-Schritte und Prompt-Treue fest"
+    },
+    "imageSampler": {
+      "label": "Sampler",
+      "description": "Wählt den Sampling-Algorithmus"
+    },
+    "cleanTags": {
+      "label": "Tags bereinigen",
+      "description": "Schreibt Szenen- und generierte Tags als schlichte, kleingeschriebene Wörter um",
+      "info": "Entfernt auch Gewichtungen und andere Prompt-Syntax, etwa `{tag}` oder `1.5::tag ::` von NovelAI. Schalte es aus, um deine Entitäts- und Orts-Tags so zu senden, wie du sie geschrieben hast. Ändert nie **Prompt-Präfix** oder **Negativ-Prompt**."
+    },
+    "faceFix": {
+      "label": "Gesichtskorrektur",
+      "description": "Rendert die Gesichter nach dem ersten Bild erneut"
+    },
+    "imageFileName": {
+      "label": "Dateiname",
+      "description": "Legt fest, wo ComfyUI jedes Bild in seinem Ausgabeordner speichert",
+      "info": "Ein `/` erzeugt einen Ordner. ComfyUI hängt einen Zähler und `.png` an.\n\n`{world}` `{subject}` (der Name einer Entität oder eines Orts, oder `turn-12-scene`) `{turn}` `{preset}`\n\nEin eigener Workflow nutzt ihn dort, wo das Präfix seines Speicher-Nodes `%prefix%` ist."
+    },
+    "imageWorkflow": {
+      "label": "Workflow",
+      "description": "Ersetzt den Standard-Graphen von ComfyUI durch einen im API-Format exportierten"
+    },
+    "invokeBoard": {
+      "label": "Board",
+      "description": "Legt generierte Bilder in einem InvokeAI-Board ab",
+      "info": "**Unkategorisiert** ist das eigene Standard-Board von InvokeAI"
+    },
+    "invokeEncoder": {
+      "label": "Qwen3-Encoder",
+      "description": "Wählt den Text-Encoder, den diese Basis braucht"
+    },
+    "invokeVaeZImage": {
+      "label": "Z-Image-VAE",
+      "description": "Wählt den VAE, den diese Basis braucht"
+    },
+    "invokeVaeAnima": {
+      "label": "Anima-VAE",
+      "description": "Wählt den VAE, den diese Basis braucht"
+    },
+    "localModel": {
+      "label": "Lokales Modell",
+      "description": "Wählt, welches heruntergeladene Modell die Engine ausführt"
+    },
+    "localContextSize": {
+      "label": "Kontextgröße",
+      "description": "Legt fest, wie viel der jüngsten Geschichte das Modell sehen kann",
+      "info": "Der Kontext ist das Arbeitsgedächtnis des Modells, gemessen in Tokens (Wortteilen). Alles, was das Modell in einem Zug liest, muss hineinpassen.\n\nMehr Kontext braucht mehr **VRAM**. Wenn ein Modell nicht passt, senke zuerst diesen Wert."
+    },
+    "localGpuLayers": {
+      "label": "GPU-Layer",
+      "description": "Wählt, wie viel des Modells auf der GPU läuft",
+      "info": "Jeder Layer des Modells läuft auf der GPU oder der CPU. Ein Layer auf der GPU läuft schneller, belegt aber VRAM.\n\n- **Auto** lagert so viele Layer aus, wie passen\n- **Max** lagert das ganze Modell aus. Nutze es, um auf mehrere GPUs aufzuteilen. Dabei kann der VRAM ausgehen\n- **Manuell** legt eine genaue Anzahl fest"
+    },
+    "localLayers": {
+      "label": "Ebenen",
+      "description": "Legt fest, wie viele Layer ausgelagert werden"
+    },
+    "localGpu": {
+      "label": "GPU",
+      "description": "Führt das Modell auf der GPU aus",
+      "info": "Empfohlen. Deaktiviere es, um das Modell stattdessen auf der CPU auszuführen. Das ist langsamer, funktioniert aber ohne leistungsfähige GPU."
+    },
+    "localGpuDevice": {
+      "label": "GPU-Gerät",
+      "description": "Wählt, auf welche GPU die Engine Modelle lädt",
+      "info": "- **Auto** nutzt deine dedizierte GPU. Bei mehreren nutzt es alle. Ohne dedizierte GPU nutzt es die integrierte\n- **Alle GPUs** nutzt immer jede GPU, damit sich ein großes Modell auf sie aufteilen kann\n- Wähle eine GPU per Namen, um nur diese zu nutzen\n\nDie Zeile **Engine-Gerät** oben zeigt das Ergebnis."
+    },
+    "localEngineBackend": {
+      "label": "Backend",
+      "description": "Wählt, ob die Engine mit CUDA oder Vulkan läuft",
+      "info": "CUDA und Vulkan sind zwei Versionen der Engine. Auf NVIDIA-Karten ist CUDA oft schneller.\n\n- **Auto** nutzt CUDA, sobald es heruntergeladen ist. Neben einer zweiten Grafikkarte nutzt es Vulkan, damit beide Karten im Einsatz bleiben\n- **Vulkan** nutzt immer die Version, die mit Formamorph kommt\n- **CUDA** braucht zuerst den CUDA-Download\n\nDie Zeile **Engine-Gerät** oben zeigt das Ergebnis."
+    },
+    "localFlashAttention": {
+      "label": "Flash Attention",
+      "description": "Spart VRAM und läuft oft schneller",
+      "info": "Eine schnellere Art, wie das Modell seinen Kontext liest. Das Ergebnis bleibt gleich, und die Arbeit braucht weniger Speicher.\n\nSchalte es nur aus, wenn eine alte GPU oder ein altes Backend es nicht ausführen kann."
+    },
+    "localParallelRequests": {
+      "label": "Parallele Anfragen",
+      "description": "Legt fest, wie viele Anfragen das Modell gleichzeitig beantwortet",
+      "info": "Nach der Erzählung schickt ein Zug mehrere Folgeanfragen: Optionen, Statuswert-Änderungen, die Ortsprüfung. Legt fest, wie viele davon das Modell gleichzeitig statt nacheinander beantwortet.\n\nEin höherer Wert beschleunigt einen Zug. Mit **Gemeinsamer KV-Cache** teilen sich die Anfragen einen Kontext, sodass eine lange Anfrage den anderen weniger Platz lässt. Ohne ihn bekommt jede Anfrage die volle **Kontextgröße**, und der Kontext braucht mehr VRAM."
+    },
+    "localUnifiedKvCache": {
+      "label": "Gemeinsamer KV-Cache",
+      "description": "Lässt parallele Anfragen einen Kontext teilen",
+      "info": "Hält einen Kontext, den alle parallelen Anfragen teilen, sodass zusätzliche Anfragen keinen VRAM kosten. Eine lange Anfrage lässt den anderen weniger Platz.\n\nSchalte es aus, um jeder Anfrage die volle **Kontextgröße** zu geben. Der Kontext braucht dann **Parallele Anfragen**-mal so viel VRAM."
+    },
+    "localKCacheType": {
+      "label": "K-Cache-Typ",
+      "description": "Tauscht etwas Qualität gegen einen längeren Kontext",
+      "info": "Legt die Genauigkeit der Schlüssel-Hälfte des Kontexts fest. **Q8_0** und **Q4_0** verkleinern sie, sodass eine größere **Kontextgröße** in denselben VRAM passt.\n\n**F16** ist volle Genauigkeit. Niedrigere Werte können die Geschichte über einen langen Kontext etwas verschlechtern."
+    },
+    "localVCacheType": {
+      "label": "V-Cache-Typ",
+      "description": "Tauscht etwas Qualität gegen einen längeren Kontext",
+      "info": "Legt die Genauigkeit der Wert-Hälfte des Kontexts fest. **Q8_0** und **Q4_0** verkleinern sie, sodass eine größere **Kontextgröße** in denselben VRAM passt.\n\nEin niedrigerer Wert braucht eingeschaltete **Flash Attention**."
+    },
+    "localKvCacheInRam": {
+      "label": "KV-Cache im RAM",
+      "description": "Gibt VRAM frei, aber Antworten werden mit wachsender Geschichte deutlich langsamer",
+      "info": "Verschiebt den Kontext aus dem VRAM in den Arbeitsspeicher, sodass die Gewichte des Modells den VRAM bekommen. Antworten werden deutlich langsamer, und die Verlangsamung wächst, je voller der Kontext wird.\n\nVersuch zuerst einen kleineren **K-Cache-Typ** und **V-Cache-Typ**. Nutze das nur, wenn das Modell immer noch nicht passt."
+    },
+    "localContextOverflow": {
+      "label": "Kontextüberlauf",
+      "description": "Wählt, was passiert, wenn die Geschichte länger als der Kontext ist",
+      "info": "- **Mitte kürzen** behält den System-Prompt und deine erste Nachricht und lässt Nachrichten aus der Mitte weg\n- **Gleitendes Fenster** behält den System-Prompt und lässt die ältesten Nachrichten zuerst weg\n- **Am Limit stoppen** lässt nichts weg und bricht die Anfrage mit einem Fehler ab\n\nDas Modell sieht nie nur einen Teil einer Nachricht."
+    },
+    "localAutoLoad": {
+      "label": "Automatisch laden",
+      "description": "Lädt das oberste Modell unter „Installiert“, wenn die Engine genutzt wird",
+      "info": "Jeder Download wird außerdem geladen, sobald er fertig ist.\n\nOhne diese Option lädt kein Modell, bis du **Laden** drückst, und die Engine braucht bis dahin keinen VRAM."
+    },
+    "localTemperature": {
+      "label": "Temperatur",
+      "description": "Legt fest, wie zufällig das Modell jedes Wort wählt",
+      "info": "Legt fest, wie oft das Modell ein weniger wahrscheinliches Wort wählt. Niedrige Werte wählen das wahrscheinlichste Wort. Hohe Werte geben seltenen Wörtern eine Chance.\n\nEtwa 0,7 passt zu den meisten Story-Modellen. Über 1,2 kann der Text den Zusammenhang verlieren."
+    },
+    "localMaxTokens": {
+      "label": "Max. Ausgabe-Tokens",
+      "description": "Begrenzt die Tokens jeder Antwort, ohne den Denkprozess",
+      "info": "Eine Antwort, die das Limit erreicht, endet beim letzten vollständigen Satz"
+    },
+    "localTopP": {
+      "label": "Top-p",
+      "description": "Schneidet unwahrscheinliche Wörter unterhalb einer Wahrscheinlichkeitsgrenze ab",
+      "info": "Das Modell wählt aus der kleinsten Menge von Wörtern, deren Wahrscheinlichkeiten zusammen P ergeben.\n\n1 schaltet es aus."
+    },
+    "localTopK": {
+      "label": "Top-k",
+      "description": "Beschränkt das Sampling auf die K wahrscheinlichsten Tokens",
+      "info": "Das Modell wählt jedes Wort nur aus den K besten Kandidaten. Ein niedriger Wert hält den Text fokussiert. Ein hoher Wert erlaubt mehr Abwechslung.\n\n0 schaltet es aus."
+    },
+    "localMinP": {
+      "label": "Min-p",
+      "description": "Verwirft Tokens weit unter der Wahrscheinlichkeit des besten Tokens",
+      "info": "Legt die Grenze als Anteil der Wahrscheinlichkeit des besten Kandidaten fest. Die Grenze ist streng, wenn das Modell sicher ist, und locker, wenn nicht.\n\n0 schaltet es aus."
+    },
+    "localRepetitionPenalty": {
+      "label": "Wiederholungsstrafe",
+      "description": "Bestraft wiederholte Wörter. 1 schaltet es aus.",
+      "info": "Das Modell zahlt einen kleinen Preis, wenn es Wörter wiederverwendet, die es schon geschrieben hat, und wählt deshalb neue Formulierungen.\n\nKleine Schritte zählen: 1,05 bis 1,15 ist üblich. Hohe Werte können Namen und Satzzeichen zerstören."
+    },
+    "verbatimTurns": {
+      "label": "Wörtliche Züge",
+      "description": "Legt fest, wie viele der letzten Züge wortwörtlich bleiben",
+      "info": "Ältere Züge erreichen die KI als Zusammenfassung"
+    },
+    "customTemperature": {
+      "label": "Eigene Temperatur",
+      "description": "Überschreibt die Sampling-Temperatur dieses Prompts"
+    },
+    "customRepetitionPenalty": {
+      "label": "Eigene Wiederholungsstrafe",
+      "description": "Überschreibt die Wiederholungsstrafe dieses Prompts"
+    },
+    "reasoningBudget": {
+      "label": "Denkprozess-Budget",
+      "description": "Legt Denkprozess-Tokens als Prozentsatz der „Max. Ausgabe-Tokens“ des Endpunkts fest",
+      "info": "Der Denkprozess bekommt diese Tokens zusätzlich zur Antwort, sodass die Antwort ihre volle Länge behält. Über 100 % kann das Modell länger nachdenken, als eine volle Antwort lang ist."
+    },
+    "promptNativeReasoning": {
+      "label": "Nativer Denkprozess",
+      "description": "Legt fest, ob dieser Prompt nachdenkt und wie intensiv",
+      "info": "Deaktivierst du es, denkt dieser Prompt nicht nach. Gilt nur für Modelle mit nativem Denkprozess.\n\n- Die Zeile **Nativer Denkprozess** unter Einstellungen → Ausgabe schaltet den Denkprozess für jeden Prompt aus\n- **Global** nutzt die Stärke dieser Zeile\n- **Modellstandard** sendet keinen Hinweis"
+    },
+    "promptEndpoint": {
+      "label": "Endpunkt",
+      "description": "Leitet diesen Prompt an einen bestimmten Endpunkt"
+    },
+    "promptAttachments": {
+      "label": "Anhänge mitsenden",
+      "description": "Sendet die an deine Aktion angehängten Bilder mit diesem Prompt"
+    },
+    "promptMaxOutput": {
+      "label": "Max. Ausgabe",
+      "description": "Überschreibt das Token-Limit für die Antwort dieses Prompts, ohne den Denkprozess"
+    },
+    "recapMessage": {
+      "label": "Rückblick-Nachricht",
+      "description": "Fragt in einem Wortwechsel nach der bisherigen Geschichte",
+      "sentWhen": "Wird im Erzählverlauf gesendet, sobald die Erinnerungszusammenfassungen ältere Züge verdichtet haben",
+      "info": "Die Frage, die der Rückblick beantwortet. Die Antwort ist aus den Zusammenfassungen vorgeschrieben, sodass die KI die bisherige Geschichte als ihre eigenen Worte liest."
+    },
+    "nowMessage": {
+      "label": "Jetzt-Nachricht",
+      "description": "Schließt den Rückblick mit dem aktuellen Stand ab",
+      "sentWhen": "Wird im Erzählverlauf am Ende der Antwort des Rückblicks gesendet",
+      "info": "Der Rückblick steht ganz in der Vergangenheit. Ohne diese Nachricht kann die KI eine laufende Szene so behandeln, als hättest du sie gerade erst betreten.\n\nJeder Chip fügt einen eigenen Satzteil hinzu und fällt weg, wenn er keinen Wert hat. Jede Kombination von Chips ergibt trotzdem einen Satz."
+    },
+    "recallMessage": {
+      "label": "Abruf-Nachricht",
+      "description": "Stellt eine abgerufene Szene als Vergangenheit dar",
+      "sentWhen": "Wird im Erzählverlauf gesendet, wenn der Szenenabruf einen alten Zug abruft",
+      "info": "Wird direkt nach dem Rückblick gesendet, mit der vollständigen Erzählung des alten Zugs als Antwort. Die Formulierung muss die Szene als vergangen kennzeichnen. Eine alte Szene ohne diesen Rahmen kann sich über das hinwegsetzen, was laut Rückblick seither passiert ist."
+    },
+    "actionListMessage": {
+      "label": "Nachricht „Seit dem letzten Zug“",
+      "description": "Leitet ein, was du außerhalb des Aktionsfelds getan hast",
+      "sentWhen": "Wird gesendet, wenn „Seit dem letzten Zug“ etwas für die KI auflistet",
+      "info": "Steht vor je einer Zeile für jede Aktion, die „Seit dem letzten Zug“ der KI mitteilt, etwa einen Gegenstand, den du benutzt hast"
+    },
+    "effectsMessage": {
+      "label": "Effekt-Nachricht",
+      "description": "Leitet die Effekte auf deiner Persona ein",
+      "sentWhen": "Wird mit deiner Aktion gesendet, wenn auf deiner Persona ein Effekt liegt",
+      "info": "Steht vor je einer Zeile für jeden Effekt auf deiner Persona, mit Name, Restdauer und Wirkung. Effekte auf allen anderen in der Szene bleiben im System-Prompt."
+    },
+    "directionMessage": {
+      "label": "Regie-Nachricht",
+      "description": "Kennzeichnet Text in Klammern als deine Regieanweisung, nicht als Rede",
+      "sentWhen": "Wird mit deiner Aktion gesendet, wenn sie [eckige Klammern] enthält",
+      "info": "Sagt der KI, dass der Text in Klammern deine Regieanweisung als Autor ist und nicht etwas, das deine Persona sagt"
+    },
+    "presetAuthor": {
+      "label": "Autor",
+      "description": "Nenne, wer die Voreinstellung geschrieben hat"
+    },
+    "presetDescription": {
+      "label": "Beschreibung",
+      "description": "Erkläre, was die Voreinstellung ändert und wie man sie nutzt"
+    },
+    "presetTags": {
+      "label": "Tags",
+      "description": "Ordne die Voreinstellung nach Stil und Zweck ein"
+    },
+    "presetModels": {
+      "label": "Modelle",
+      "description": "Nenne die Modelle, mit denen diese Voreinstellung gut funktioniert"
+    },
+    "autosave": {
+      "label": "Automatisch speichern",
+      "description": "Speichert nach jedem Zug in die Auto-Spielstände der Welt",
+      "info": "- Nach dem Zug benannt\n- Ändert nie deine manuellen Spielstände\n- Erscheint unter **Spiel laden** mit dem Tag **Auto**\n- Beginnt, sobald die Einstiegsszene fertig ist"
+    },
+    "autosaveSlots": {
+      "label": "Behaltene Auto-Spielstände",
+      "description": "Behält so viele Auto-Spielstände pro Welt und ersetzt die ältesten"
+    },
+    "editorAutoSave": {
+      "label": "Automatisch speichern",
+      "description": "Speichert deine Welt, während du sie bearbeitest",
+      "info": "- Speichert nach vielen Änderungen am Stück oder einer kurzen Pause\n- **Speichern** und **Strg+S** speichern weiterhin sofort\n- Eine neue Welt wartet auf dein erstes Speichern\n- Das Menü **Speichern** im Welteditor hat denselben Schalter"
+    },
+    "editorAutoSavePause": {
+      "label": "Wartezeit vor dem Speichern",
+      "description": "Wartet so lange nach deiner letzten Änderung, bevor gespeichert wird",
+      "info": "Eine längere Pause speichert seltener, sodass mehr Änderungen ungespeichert bleiben"
+    },
+    "backupRestore": {
+      "label": "Sichern & Wiederherstellen",
+      "description": "Speichert deine Daten in einer Datei oder stellt sie daraus wieder her",
+      "info": "Eine Sicherung enthält deine Welten, Spielstände, Bibliotheks-Entitäten und Bibliotheks-Wörterbücher. Leg eine an, bevor du die App aktualisierst oder auf ein neues Gerät wechselst."
+    },
+    "authoringTour": {
+      "label": "Autoren-Rundgang",
+      "description": "Führt dich Feld für Feld durch den Aufbau einer neuen Welt",
+      "info": "Öffnet den **Welteditor** mit einer neuen Welt und einem Beispiel für jeden Schritt. Deine anderen Welten bleiben unverändert."
+    },
+    "dailySendEnabled": {
+      "label": "Täglicher Check-in",
+      "description": "Sendet eine tägliche Zählung, die bei der Entscheidung hilft, wohin die Entwicklungszeit fließt",
+      "info": "Tägliche Zählungen zeigen, wie viele Spieler jeden Tag und jeden Monat zurückkommen, und auf welchen Plattformen und App-Versionen. Sie zeigen, welche Plattformen den meisten Support brauchen und ob ein Update Spieler hält oder verliert.\n- Sendet eine zufällige ID für diese Kopie der App, dazu App-Version und Plattform\n- Sendet deine Gerätesprache\n- Sendet deine Einstellung **KI-Sprache** als Sprache aus ihrer Liste oder als „other“, nie den Text, den du eingibst\n- Der Server speichert eine verschleierte Form der ID und behält nach jedem Monat nur Summen\n- Sendet keine Spieldaten, Welten oder Kontodaten\n- Beginnt, nachdem du die Warnung zu Inhalten für Erwachsene akzeptiert hast"
+    }
+  },
+  "buttons": {
+    "resetSizeSpacing": "Größe & Abstand zurücksetzen",
+    "resetToTheme": "Auf Design zurücksetzen",
+    "restoreDefaultWorlds": "Standardwelten wiederherstellen",
+    "clearCachedImages": "Zwischengespeicherte Bilder löschen",
+    "resetTutorials": "Tutorials zurücksetzen",
+    "startAuthoringTour": "Autoren-Rundgang starten",
+    "backUp": "Sichern",
+    "restoreBackup": "Wiederherstellen",
+    "resetAiEndpoint": "KI-Endpunkt zurücksetzen",
+    "troubleConnecting": "Verbindungsprobleme?",
+    "howToSetUp": "So richtest du es ein",
+    "howToGetThis": "So bekommst du das",
+    "resetToDefaults": "Auf Standard zurücksetzen",
+    "manageModels": "Modelle verwalten…",
+    "saveReloadModel": "Speichern & Modell neu laden",
+    "retryWithSettings": "Mit diesen Einstellungen erneut versuchen"
+  },
+  "notes": {
+    "imageGenerationOff": "Die Bildgenerierung ist aus. Wähle „Bildgenerierung aktivieren“, um sie einzuschalten.",
+    "imageModelFromWorkflow": "Zeigt das Modell, das der Workflow lädt. Ändere es in **{{workflow}}** unter **Erweitert**.",
+    "imageFileNameNoPrefix": "Füge dem Speicher-Node in **{{workflow}}** `%prefix%` hinzu, um diese Einstellung zu nutzen"
+  },
+  "confirms": {
+    "resetSizeSpacing": {
+      "title": "Größe & Abstand zurücksetzen",
+      "description": "Textgröße und Zeilenabstand der Erzählung auf die Standardwerte zurücksetzen?"
+    },
+    "restoreDefaultWorlds": {
+      "title": "Standardwelten wiederherstellen",
+      "description": "Die mitgelieferten Welten zurückholen, die du gelöscht hast? Die Welten, die du noch hast, bleiben, wie sie sind, und nichts, was du erstellt oder importiert hast, ändert sich."
+    },
+    "clearCachedImages": {
+      "title": "Zwischengespeicherte Bilder löschen",
+      "description": "Die heruntergeladenen Kopien von Bildern löschen, die Welten verlinken statt speichern? Sie werden erneut heruntergeladen, wenn du das nächste Mal online bist. Deine Welten und Spielstände sind nicht betroffen."
+    },
+    "resetTutorials": {
+      "title": "Tutorials zurücksetzen",
+      "description": "Die einmaligen Tutorial-Hinweise wieder anzeigen? Sie erklären die Bedienelemente eines Bildschirms, wenn du ihn zum ersten Mal siehst. Deine Welten und Spielstände sind nicht betroffen."
+    },
+    "resetAiEndpoint": {
+      "title": "KI-Endpunkt zurücksetzen",
+      "description": "Endpunkt-URL, Modellname, API-Token, Limits und die zusätzlichen Parameter auf die Standardwerte zurücksetzen?"
+    },
+    "resetWorkflow": {
+      "title": "Workflow zurücksetzen",
+      "description": "Den ComfyUI-Workflow auf den Standard-Graphen zurücksetzen? Dein eigener Workflow geht verloren."
+    },
+    "resetTagPrompt": {
+      "title": "Tag-Prompt zurücksetzen",
+      "description": "Den Bild-Tag-Prompt auf den Standard zurücksetzen? Deine Änderungen gehen verloren."
+    }
+  },
+  "options": {
+    "theme": {
+      "light": {
+        "label": "Hell",
+        "help": "Nutzt immer das helle Farbschema"
+      },
+      "dark": {
+        "label": "Dunkel",
+        "help": "Nutzt immer das dunkle Farbschema"
+      },
+      "system": {
+        "label": "System",
+        "help": "Folgt der Hell-/Dunkel-Einstellung deines Betriebssystems"
+      }
+    },
+    "paragraphLimit": {
+      "none": {
+        "label": "Keine",
+        "help": "Lässt das Modell schreiben, bis es fertig ist oder das Token-Limit erreicht",
+        "detail": "Sendet kein Limit. Eine Antwort, die **Max. Ausgabe-Tokens** erreicht, endet beim letzten vollständigen Satz, sodass ein langer Zug ohne richtiges Ende aufhören kann."
+      },
+      "single": {
+        "label": "Einzeln",
+        "help": "Schreibt einen Absatz pro Zug und stoppt beim ersten Zeilenumbruch"
+      },
+      "auto": {
+        "label": "Auto",
+        "help": "Passt die Absatzanzahl an deine Max. Ausgabe-Tokens an",
+        "detail": "An deine **Max. Ausgabe-Tokens** angepasst, sodass das Modell ein Ende plant, das ins Budget passt"
+      }
+    },
+    "thinking": {
+      "off": {
+        "label": "Nativ",
+        "help": "Fügt nichts hinzu, sodass Modelle mit Denkprozess wie gewohnt nachdenken",
+        "detail": "Fügt dem Prompt nichts hinzu. Ein Modell mit Denkprozess denkt so nach, wie es das normalerweise tut, und jedes andere Modell antwortet sofort. Eine Anfrage pro Zug."
+      },
+      "inline": {
+        "label": "Inline",
+        "help": "Denkt vor dem Erzählen privat nach, in derselben Anfrage",
+        "detail": "Denkt privat nach und erzählt dann, in derselben Anfrage. Das ist ein Hin und Her weniger als bei **Planung**.\n\nDer Denkprozess wird so oder so gespeichert. Schalte **Denkprozess anzeigen** ein, um ihn zu lesen."
+      },
+      "precall": {
+        "label": "Planung",
+        "help": "Plant die Erzählung in einer separaten Anfrage, bevor sie geschrieben wird",
+        "detail": "Plant den Zug in einer eigenen Anfrage, bevor die Erzählung geschrieben wird. Die zuverlässigste Option für kleine Modelle, die Mühe haben, gleichzeitig zu planen und zu schreiben.\n\nKostet eine zusätzliche Anfrage pro Zug."
+      },
+      "staged": {
+        "label": "Gestuft",
+        "help": "Höchste Qualität, am langsamsten",
+        "detail": "Führt vor der Erzählung drei Schritte aus, jeder mit eigenem Prompt. **Regie** wählt, wer in der Szene ist, **Charakter** plant die Motivation jedes einzelnen, und **Storyboard** macht daraus einen Plan.\n\n- Mehrere zusätzliche Anfragen pro Zug, daher die langsamste Option\n- Am besten darin, eine Besetzung stimmig zu halten\n- **Aktive Charaktere begrenzen** legt fest, wie viele Charaktere planen"
+      }
+    }
+  },
+  "reasoningNotes": {
+    "never": "Dieses Modell unterstützt keinen Denkprozess, daher gibt es nichts einzustellen",
+    "always": "Dieses Modell denkt immer nach, daher lässt es sich nicht abschalten",
+    "globalOff": "Für jeden Prompt aus, solange Nativer Denkprozess unter Einstellungen → Ausgabe deaktiviert ist"
+  },
+  "toolsNotes": {
+    "unsupported": "Dein Text-Endpunkt unterstützt keine Tools, oder die Unterstützung ist noch nicht bestätigt"
+  },
+  "capabilityRecheck": {
+    "recheck": "Erneut prüfen",
+    "checking": "Wird geprüft…",
+    "checkedFor": "Geprüft für {{model}}"
+  },
+  "reasoningEffortHelp": {
+    "auto": "Sendet keinen Hinweis, sodass das Modell entscheidet",
+    "none": "Kein nativer Denkprozess",
+    "minimal": "Minimaler Aufwand",
+    "low": "Geringer Aufwand",
+    "medium": "Mittlerer Aufwand",
+    "high": "Hoher Aufwand",
+    "xhigh": "Sehr hoher Aufwand",
+    "max": "Maximaler Aufwand"
+  },
+  "tabs": {
+    "display": "Anzeige",
+    "output": "Ausgabe",
+    "prompts": "Prompts",
+    "tools": "Tools",
+    "endpoints": "Endpunkte",
+    "data": "Daten"
+  },
+  "endpointTabs": {
+    "text": "Text",
+    "image": "Bild",
+    "tagPrompt": "Tag-Prompt"
+  },
+  "displaySettingsSection": {
+    "appearanceTitle": "Darstellung",
+    "uiLanguage": {
+      "device": "Gerätesprache",
+      "draft": "KI-Entwurf",
+      "reviewedShare": "{{percent, number}} % geprüft"
+    },
+    "sceneTitle": "Szene",
+    "weatherTitle": "Wetter",
+    "narrationTitle": "Erzählung",
+    "languagePlaceholder": "Gib eine Sprache oder einen Stil ein",
+    "accessibilityTitle": "Barrierefreiheit",
+    "accessibilityHint": "Gilt nur für den Text der Geschichte, nicht für den Rest der App",
+    "inspectionTitle": "Einblick",
+    "inspectionHint": "Zeigt die KI-Arbeit, die du sonst nicht siehst"
+  },
+  "endpointRouteField": {
+    "useActiveEndpoint": "Aktiven Endpunkt nutzen ({{name}})"
+  },
+  "outputSettingsSection": {
+    "turnExtrasTitle": "Zug-Extras",
+    "turnExtrasHint": "Führt mit der Erzählung jedes Zugs optionale Anfragen aus",
+    "choices": "Optionen",
+    "statUpdates": "Statuswert-Änderungen",
+    "locationChange": "Ortswechsel",
+    "reasoningTitle": "Denkprozess",
+    "toolsTitle": "Tools",
+    "toolsHint": "Lässt die KI beim Schreiben Informationen nachschlagen",
+    "memoryTitle": "Erinnerung",
+    "memoryHint": "Legt fest, was die KI aus früheren Zügen behält",
+    "downloadProgress": "{{loaded, number}} / {{total, number}} MB",
+    "preparing": "Wird vorbereitet…",
+    "downloadFailed": "Modell-Download fehlgeschlagen: {{error}}",
+    "retry": "Erneut versuchen",
+    "timeTitle": "Zeit",
+    "timeHint": "Legt fest, wie viel Erzählzeit vergeht, und datiert deine Erinnerungen",
+    "loreTitle": "Hintergrundwissen",
+    "loreHint": "Legt fest, wie Wörterbucheinträge aktiviert werden",
+    "charactersTitle": "Charaktere",
+    "choicesTitle": "Optionen",
+    "attachmentsTitle": "Anhänge",
+    "performanceTitle": "Leistung",
+    "timeUnit": "Zeiteinheit",
+    "minutes_one": "Minute",
+    "minutes_other": "Minuten",
+    "hours_one": "Stunde",
+    "hours_other": "Stunden",
+    "days_one": "Tag",
+    "days_other": "Tage",
+    "weeks_one": "Woche",
+    "weeks_other": "Wochen"
+  },
+  "presetOptionName": {
+    "supporterPreset": "Unterstützer-Voreinstellung"
+  },
+  "textEndpointEditor": {
+    "copyName": "{{name}} (Kopie)",
+    "resetPresetConfirm": "Die Voreinstellung „{{name}}“ auf ihre Standardwerte zurücksetzen? Das kann nicht rückgängig gemacht werden.",
+    "deletePresetConfirm": "Die Voreinstellung „{{name}}“ löschen? Das kann nicht rückgängig gemacht werden.",
+    "contextDemoAi": "Du nutzt die Demo-KI. Füge eine Voreinstellung hinzu oder wähle eine, um das Kontextfenster festzulegen oder zu erkennen.",
+    "contextBuiltIn": "Füge eine Voreinstellung hinzu oder wähle eine, um das Kontextfenster festzulegen oder zu erkennen",
+    "contextOverLimit": "Über dem erkannten Limit von {{limit, number}} Tok. Der Server kürzt Anfragen möglicherweise.",
+    "contextDetectFailed": "Die Kontextlänge konnte von diesem Endpunkt nicht erkannt werden",
+    "contextDetecting": "Kontextlänge wird erkannt…",
+    "contextDetected": "{{tokens, number}} Tok vom Endpunkt erkannt",
+    "contextIdle": "Automatisch von deinem Endpunkt erkannt. Senke den Wert, wenn der Kontext oft voll ist.",
+    "samplingTitle": "Sampling",
+    "samplingPriority": "Deine Einstellungen pro Prompt und die eingebauten Prompt-Werte haben Vorrang vor <strong>Temperatur</strong> und <strong>Wiederholungsstrafe</strong>. Lass ein Kontrollkästchen leer, um keine Überschreibung zu senden.",
+    "addNewPreset": "Neue Voreinstellung hinzufügen…",
+    "maxOutputCap_one": "Bis zu {{count, number}} Token",
+    "maxOutputCap_other": "Bis zu {{count, number}} Tokens",
+    "requestsGoTo": "Anfragen gehen an <url>{{url}}</url>",
+    "detect": "Erkennen",
+    "overrideEndpointLimit": "Endpunkt-Limit überschreiben",
+    "noLimit": "Kein Limit",
+    "extraParamsError": "{{error}} Anfragen gehen ohne diese Felder raus."
+  },
+  "settingsModal": {
+    "title": "Einstellungen",
+    "modeLabel": "Einstellungsmodus",
+    "sectionsLabel": "Einstellungsbereiche",
+    "presetLabel": "Voreinstellung",
+    "addNewPreset": "Neue Voreinstellung hinzufügen…",
+    "cachedImagesCleared": "Zwischengespeicherte Bilder gelöscht",
+    "clearCachedImagesFailed": "Die zwischengespeicherten Bilder konnten nicht gelöscht werden",
+    "defaultWorldsPartlyRestored": "Einige Standardwelten konnten nicht wiederhergestellt werden: {{worlds}}",
+    "defaultWorldsRestored": "Standardwelten wiederhergestellt",
+    "restoreDefaultWorldsFailed": "Die Standardwelten konnten nicht wiederhergestellt werden",
+    "presetCopyName": "{{name}} (Kopie)",
+    "resetPromptPresetConfirm": "Jeden Prompt in der Voreinstellung „{{name}}“ auf seinen Standardwert zurücksetzen? Das kann nicht rückgängig gemacht werden.",
+    "resetImagePresetConfirm": "Die Voreinstellung „{{name}}“ auf ihre Standardwerte zurücksetzen? Das kann nicht rückgängig gemacht werden.",
+    "deletePresetConfirm": "Die Voreinstellung „{{name}}“ löschen? Das kann nicht rückgängig gemacht werden.",
+    "presetReadOnly": "{{name}} ist schreibgeschützt",
+    "promptName": "Prompt „{{label}}“",
+    "messageName": "Nachricht „{{label}}“",
+    "endpointPinnedInfo": "Geht immer an {{name}}, auch wenn du anderswo den Endpunkt wechselst",
+    "endpointFollowsInfo": "Folgt dem Endpunkt, der im Tab **Endpunkte** gewählt ist. Wechselst du dort den Endpunkt, folgt dieser Prompt.",
+    "connectionTitle": "Verbindung",
+    "imageTitle": "Bild",
+    "backupTitle": "Sicherung",
+    "savesTitle": "Spielstände",
+    "authoringTitle": "Weltenbau",
+    "storageTitle": "Speicher",
+    "privacyTitle": "Datenschutz",
+    "providerComfyui": "ComfyUI",
+    "providerInvokeai": "InvokeAI",
+    "providerA1111": "Automatic1111 / Forge",
+    "providerNovelai": "NovelAI",
+    "providerOpenai": "OpenAI-kompatibel",
+    "providerOpenaiDesktopOnly": "OpenAI-kompatibel (nur Desktop-App)",
+    "firstOnServer": "(erstes auf dem Server: {{name}})",
+    "firstCheckpointOnServer": "(erster Checkpoint auf dem Server)",
+    "pickInstalledModel": "Installiertes Modell wählen",
+    "serverDefault": "(Server-Standard)",
+    "promptPrefixPlaceholder": "z. B. masterpiece, best quality",
+    "negativePromptPlaceholder": "z. B. lowres, blurry",
+    "portraitWidth": "Porträtbreite",
+    "portraitHeight": "Porträthöhe",
+    "landscapeWidth": "Querformatbreite",
+    "landscapeHeight": "Querformathöhe",
+    "steps": "Schritte",
+    "cfgScale": "CFG-Skala",
+    "faceFixA1111Info": "Korrigiert Gesichter und Hände. Erfordert die Erweiterung **ADetailer** auf deinem A1111/Forge-Server.",
+    "faceFixInvokeInfo": "Rendert das Gesicht in voller Auflösung neu. **Verdoppelt** die Generierungszeit ungefähr. Funktioniert nur mit SDXL, SD1.5 und SD2.",
+    "workflowTokensInfo": "Tokens, die für dich ausgefüllt werden:\n\n`%prompt%` `%negative%` `%ckpt%` `%width%` `%height%` `%steps%` `%cfg%` `%seed%` `%sampler%` `%prefix%`",
+    "uncategorizedBoard": "Unkategorisiert",
+    "unknownBoard": "Unbekanntes Board · Bilder landen in Unkategorisiert",
+    "savedBoardUnavailable": "Gespeichertes Board · Liste nicht verfügbar",
+    "encoderAnimaInfo": "Anima braucht einen Text-Encoder **Qwen3 0.6B**. Lass das Feld leer, um automatisch einen zu wählen.",
+    "encoderZImageInfo": "Z-Image braucht einen Text-Encoder **Qwen3 4B**. Lass das Feld leer, um automatisch einen zu wählen.",
+    "vaeAnimaInfo": "Anima braucht einen VAE **QwenImage/Wan 2.1**. Ein FLUX-VAE funktioniert auch. Lass das Feld leer, um automatisch einen zu wählen.",
+    "vaeZImageInfo": "Z-Image braucht einen VAE vom **FLUX-Typ**, etwa den VAE von FLUX.1-schnell. Lass das Feld leer, um automatisch einen zu wählen.",
+    "autoPick": "(auto)",
+    "tagPromptHint": "Bittet dein Textmodell, die Beschreibung eines Motivs in Booru-Tags umzuwandeln. Der Chip<subject>Motiv</subject>wird je nach Art erweitert. Entität: „{{entity}}“. Ort: „{{location}}“. Welt: „{{world}}“.",
+    "presetPinnedToWorld": "Ändert die Voreinstellung, die an die Welt fixiert ist, die du gerade spielst. Deine übliche Voreinstellung kehrt zurück, wenn du die Welt verlässt.",
+    "autosavesPastLimit": "Löscht beim nächsten automatischen Speichern die ältesten Auto-Spielstände jeder Welt über {{slots, number}} hinaus",
+    "noDeletedDefaultWorlds": "Du hast keine der mitgelieferten Welten gelöscht.",
+    "recreatesDeletedWorlds_one": "Stellt {{count, number}} gelöschte mitgelieferte Welt in ihrer neuesten Version wieder her.",
+    "recreatesDeletedWorlds_other": "Stellt {{count, number}} gelöschte mitgelieferte Welten in ihrer neuesten Version wieder her.",
+    "noCachedImages": "Es wurden noch keine verlinkten Bilder zwischengespeichert.",
+    "cachedImagesSize": "{{size}} an verlinkten Bildern auf diesem Gerät gespeichert, damit sie offline funktionieren.",
+    "noDismissedTutorials": "Du hast noch keine Tutorials geschlossen.",
+    "bringsBackTutorials_one": "Holt {{count, number}} geschlossenes Tutorial zurück.",
+    "bringsBackTutorials_other": "Holt {{count, number}} geschlossene Tutorials zurück."
+  },
+  "comfyWorkflowGuide": {
+    "title": "Einen vorhandenen Workflow nutzen",
+    "intro": "Das Feld <strong>Workflow</strong> enthält einen ComfyUI-Graphen im <strong>API-Format</strong>. Seine <code>%tokens%</code> markieren die Werte, die Formamorph für jedes Bild ausfüllt. So passt du einen eigenen Workflow an:",
+    "enableDevMode": "Öffne in ComfyUI die <strong>Einstellungen</strong> und aktiviere <strong>„Enable dev mode options (API save, etc.)“</strong>.",
+    "loadWorkflow": "Lade oder baue den Workflow, den du nutzen willst.",
+    "exportApi": "Exportiere ihn im API-Format über <strong>Workflow → Export (API)</strong>. Ältere Versionen nutzen die Schaltfläche <strong>Save (API Format)</strong>. Beides lädt eine <code>.json</code>-Datei herunter.",
+    "pasteFile": "Öffne diese Datei und füge ihren gesamten Inhalt in das Feld <strong>Workflow</strong> ein.",
+    "replaceValues": "Ersetze die Werte, die Formamorph steuern soll, durch die Tokens unten.",
+    "tokensTitle": "Tokens",
+    "tokenPrompt": "Positiver Prompt-Text → <code>\"%prompt%\"</code>",
+    "tokenNegative": "Negativer Prompt-Text → <code>\"%negative%\"</code>",
+    "tokenCheckpoint": "Checkpoint (<code>ckpt_name</code>) → <code>\"%ckpt%\"</code>",
+    "tokenSampler": "Sampler (<code>sampler_name</code>) → <code>\"%sampler%\"</code>",
+    "tokenSize": "Latent-Breite / -Höhe → <code>%width%</code> / <code>%height%</code>",
+    "tokenKSampler": "KSampler seed / steps / cfg → <code>%seed%</code> / <code>%steps%</code> / <code>%cfg%</code>",
+    "tokenPrefix": "Präfix des Speicher-Nodes (<code>filename_prefix</code>) → <code>\"%prefix%\"</code>",
+    "tokensNote": "Text-Tokens gehören <em>in</em> die Anführungszeichen: <code>\"text\": \"%prompt%\"</code>. Zahlen-Tokens ersetzen die Zahl: <code>\"width\": %width%</code>. Ein Wert, den du unverändert lässt, bleibt bei jedem Bild gleich. Lass eine LoRA, einen Refiner oder eine Auflösung unverändert, um sie zu behalten, und nutze Tokens nur für das, was sich ändern soll."
+  },
+  "localModelModal": {
+    "reorder": "Neu anordnen",
+    "loaded": "Geladen",
+    "vision": "Vision",
+    "autoLoadTip": "Lädt von selbst, wenn die Engine startet. Zieh ein anderes Modell nach oben, um das zu ändern.",
+    "autoLoad": "Automatisch laden",
+    "fromSubpath": "Aus {{path}}",
+    "fromExternal": "Aus deinem zusätzlichen Suchordner",
+    "loading": "Wird geladen…",
+    "unload": "Entladen",
+    "load": "Laden",
+    "deleteModel": "Modell löschen",
+    "skippedPath": "{{path}} — {{reason}}",
+    "copyFailed": "Der Text konnte nicht kopiert werden",
+    "moveTitle": "Modelle verschieben?",
+    "moveDescription_one": "{{count, number}} Modell ({{size}}) liegt in deinem alten Download-Ordner. Das Verschieben großer Dateien auf ein anderes Laufwerk kann eine Weile dauern.",
+    "moveDescription_other": "{{count, number}} Modelle ({{size}}) liegen in deinem alten Download-Ordner. Das Verschieben großer Dateien auf ein anderes Laufwerk kann eine Weile dauern.",
+    "moveFrom": "Von {{path}}",
+    "moveTo": "Nach {{path}}",
+    "moveWarning": "Nach dem Wechsel wird der alte Ordner nicht mehr durchsucht. Dort verbliebene Modelle erscheinen nicht in deiner Liste.",
+    "moveNoRoom": "Der neue Ordner hat nur {{free}} frei, was nicht für alle reicht. Dateien, die nicht passen, bleiben, wo sie sind, und das Ergebnis listet sie auf.",
+    "leaveThem": "Dort lassen",
+    "move": "Verschieben",
+    "movingTitle": "Modelle werden verschoben…",
+    "movingDescription": "Deine Modelle werden in den neuen Ordner kopiert. Jedes Original wird erst gelöscht, wenn seine Kopie fertig ist.",
+    "starting": "Wird gestartet…",
+    "sizeProgress": "{{done}} / {{total}}",
+    "moveCanceled": "Verschieben abgebrochen",
+    "moveComplete": "Verschieben abgeschlossen",
+    "movedCount": "{{moved, number}} von {{total, number}} verschoben.",
+    "stillIn": "Noch in <path>{{path}}</path>, der nicht mehr durchsucht wird:",
+    "skippedFile": "<file>{{file}}</file> — {{reason}}",
+    "copied": "Kopiert",
+    "copyPaths": "Pfade kopieren",
+    "done": "Fertig",
+    "loadingTitle": "Laden",
+    "loadingHint": "Legt fest, wann ein Modell in den Speicher geladen wird",
+    "downloadFolderTitle": "Download-Ordner",
+    "downloadFolderHint": "Legt fest, wo deine Downloads gespeichert werden",
+    "folder": "Ordner",
+    "freeSpace": "{{size}} frei",
+    "pickDownloadFolder": "Wähle, wohin Modelle heruntergeladen werden",
+    "change": "Ändern…",
+    "useDefault": "Standard verwenden",
+    "downloadFolderMissing": "Dieser Ordner ist nicht verfügbar. Downloads sind pausiert, bis er wieder da ist oder du einen anderen Ordner wählst.",
+    "outsideAppFolder": "Deine Modelle liegen außerhalb des App-Ordners, daher enthält eine Kopie des App-Ordners sie nicht. Der Standardordner ist <path>{{path}}</path>.",
+    "additionalTitle": "Zusätzlicher Suchordner",
+    "additionalHint": "Fügt deiner Liste die Modelle hinzu, die du für eine andere App aufbewahrst",
+    "additionalInfo": "Modelle in diesem Ordner sind **schreibgeschützt**.\n\n- Du kannst sie wie jedes andere Modell laden\n- Hier werden sie nie gelöscht, da sie der App gehören, die sie heruntergeladen hat\n- Downloads landen immer in deinem Download-Ordner, nicht in diesem",
+    "notSet": "Nicht festgelegt",
+    "useLmStudio": "LM Studio verwenden",
+    "pickSearchFolder": "Wähle einen Ordner, der nach Modellen durchsucht wird",
+    "browse": "Durchsuchen…",
+    "clear": "Leeren",
+    "externalMissing": "Dieser Ordner ist nicht verfügbar. Seine Modelle sind ausgeblendet, bis er wieder da ist.",
+    "searchSubfolders": "Unterordner durchsuchen",
+    "searchSubfoldersHint": "Durchsucht die Ordner innerhalb dieses Ordners. LM Studio speichert Modelle nach Anbieter und Repository, daher braucht es das.",
+    "title": "Lokales Modell",
+    "description": "Lade ein Modell herunter, um Formamorph offline zu nutzen, ganz ohne Endpunkt-Einrichtung. Der Tab <strong>Optionen</strong> legt fest, wo Modelle gespeichert und welche Ordner durchsucht werden.",
+    "installedTab": "Installiert",
+    "recommendedTab": "Empfohlen",
+    "optionsTab": "Optionen",
+    "noModels": "Keine Modelle installiert. Lade eines im Tab <strong>Empfohlen</strong> herunter, leg eine .gguf-Datei in deinen Download-Ordner oder füge im Tab <strong>Optionen</strong> einen Suchordner hinzu.",
+    "downloads": "{{downloads}} Downloads",
+    "modelMeta": "{{params}} · {{quant}} · {{size}}",
+    "reasoning": "Denkprozess",
+    "license": "Lizenz: {{license}}",
+    "released": "Veröffentlicht: {{date}}",
+    "downloadProgress": "{{done}} / {{total}} ({{percent, number}} %)",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen ({{percent, number}} %)",
+    "discard": "Verwerfen",
+    "download": "Herunterladen ({{size}})",
+    "deleteTitle": "{{name}} löschen?",
+    "deleteTitleUnnamed": "Dieses Modell löschen?",
+    "deleteDescription": "Damit wird die Modelldatei von der Festplatte entfernt. Du kannst sie später erneut herunterladen.",
+    "spaceTitle": "Nicht genug Platz?",
+    "spaceDescription": "{{name}} braucht {{needed}}, aber der Download-Ordner hat nur {{free}} frei. Du kannst trotzdem herunterladen. Der Download stoppt, wenn im Ordner der Platz ausgeht."
+  },
+  "localModelPanel": {
+    "cudaFallback": "CUDA konnte dein Modell nicht laden, daher läuft es mit Vulkan.",
+    "backendReason": {
+      "mixedGpus": "Auto nutzt Vulkan, weil du eine weitere Grafikkarte hast. Wähle deine NVIDIA-Karte unter <strong>GPU-Gerät</strong>, um CUDA zu nutzen.",
+      "devicePin": "Auto nutzt Vulkan, weil <strong>GPU-Gerät</strong> auf {{gpuDevice}} steht. Wähle dort deine NVIDIA-Karte, um CUDA zu nutzen.",
+      "updating": "CUDA wird aktualisiert. Die Engine nutzt Vulkan, bis das Update fertig ist.",
+      "noCudaDevices": "CUDA hat keine Grafikkarte gefunden, daher nutzt die Engine Vulkan.",
+      "failedLastTime": "Auto nutzt Vulkan, weil CUDA beim letzten Mal fehlgeschlagen ist.",
+      "notInstalled": "Lade CUDA unten herunter, um es zu nutzen. Bis dahin nutzt die Engine Vulkan."
+    },
+    "gpuOff": "Aus (CPU)",
+    "gpuLayers_one": "{{count, number}} Layer",
+    "gpuLayers_other": "{{count, number}} Layer",
+    "engineTitle": "Engine",
+    "engineHint": "Sampler-Einstellungen und „Kontextüberlauf“ gelten ab dem nächsten Zug. Der Rest braucht ein Neuladen.",
+    "tokens": "{{tokens, number}} Tok",
+    "gpuModeAuto": "Auto",
+    "gpuModeMax": "Max",
+    "gpuModeCustom": "Manuell",
+    "devicesUnlisted": "Die Engine konnte deine Grafikkarten nicht auflisten.",
+    "noGpu": "Keine GPU gefunden, daher laufen Modelle auf der CPU.",
+    "auto": "Auto",
+    "autoDevice": "Auto ({{device}})",
+    "autoAllGpus": "Auto (alle GPUs)",
+    "allGpus": "Alle GPUs",
+    "deviceNotFound": "{{device}} (nicht gefunden)",
+    "autoCuda": "Auto (CUDA)",
+    "autoVulkan": "Auto (Vulkan)",
+    "vulkan": "Vulkan",
+    "cuda": "CUDA",
+    "noReason": "Es wurde kein Grund angegeben.",
+    "viewDetails": "Details anzeigen",
+    "restartOnCuda": "Mit CUDA neu starten",
+    "cudaInstalledOnVulkan": "CUDA ist installiert. Dein Modell läuft noch mit Vulkan.",
+    "flashStaysOn": "Bleibt an, solange <strong>V-Cache-Typ</strong> auf Q8_0 oder Q4_0 steht",
+    "parallelOff": "1 (aus)",
+    "parallelShared": "{{slots, number}} · teilen sich {{tokens, number}} Tok",
+    "parallelEach": "{{slots, number}} · je {{tokens, number}} Tok",
+    "quantNeedsFlash": "Q8_0 und Q4_0 brauchen <strong>Flash Attention</strong>. Schalte es ein, um sie zu wählen.",
+    "off": "Aus",
+    "loadFailedAdvanced": "Das Modell hat mit diesen Einstellungen nicht in den VRAM gepasst. Senke <strong>Kontextgröße</strong> oder <strong>GPU-Layer</strong> und lade dann neu.",
+    "loadFailedSimple": "Das Modell hat mit diesen Einstellungen nicht in den VRAM gepasst. Senke <strong>Kontextgröße</strong> und lade dann neu. Der Modus <strong>Erweitert</strong> zeigt auch <strong>GPU-Layer</strong>.",
+    "reloading": "Wird neu geladen…"
+  },
+  "presetNameDialog": {
+    "newTitle": "Neue Voreinstellung",
+    "renameTitle": "Voreinstellung umbenennen",
+    "namePlaceholder": "Name der Voreinstellung",
+    "save": "Speichern"
+  },
+  "presetOverviewPanel": {
+    "descriptionPlaceholder": "Beschreibung hinzufügen",
+    "tagsPlaceholder": "Tags hinzufügen",
+    "modelsPlaceholder": "Modelle hinzufügen"
+  },
+  "presetShareDialogs": {
+    "codeCopied": "Teilen-Code kopiert",
+    "codeCopyFailed": "Der Teilen-Code konnte nicht kopiert werden",
+    "exportTitle": "„{{name}}“ exportieren",
+    "exportHint": "Teile diese Voreinstellung als Code zum Einfügen oder als Datei zum Versenden",
+    "exportJson": ".json exportieren",
+    "copyCode": "Code kopieren",
+    "overviewLabel": "Übersicht",
+    "importTitle": "Voreinstellung importieren",
+    "chooseFile": "Datei wählen…",
+    "orPasteCode": "oder füge unten einen Teilen-Code ein",
+    "warning": "⚠ {{warning}}",
+    "nameLabel": "Name",
+    "includeTuning": "Die Abstimmung der Voreinstellung einschließen: Sampler pro Prompt, Denkprozess, maximale Ausgabe, Anhänge und wörtliche Züge. Deaktiviere es, um nur den Prompt-Text zu importieren.",
+    "nameTaken": "Eine Voreinstellung namens „{{name}}“ gibt es schon. Überschreibe sie, statt eine separate Kopie hinzuzufügen.",
+    "overwrite": "Überschreiben",
+    "import": "Importieren"
+  },
+  "requestAnatomyPanel": {
+    "chipsTab": "Chips",
+    "previewTab": "Vorschau",
+    "neverSent": "Deine aktuellen Einstellungen senden diese Anfrage nie, daher gibt es nichts anzuzeigen",
+    "howToRead": "Zeigt die Anfrage, die deine aktuellen Einstellungen senden.\n\n- Der Tab **Chips** zeigt deine Vorlage, in der jeder Wert durch seinen Chip ersetzt ist. Gestrichelte Chips sind Teile, die für dich ausgefüllt werden. Klick auf einen, um seinen Prompt zu öffnen.\n- Der Tab **Vorschau** zeigt den vollständigen Text der Anfrage. Die hervorgehobenen Teile sind Text, den du eingegeben hast. Klick auf einen, um den Editor zu öffnen, in dem du ihn eingegeben hast.\n- Nachrichten aus ausgeschalteten Einstellungen werden nicht gesendet",
+    "showOneView": "Jeweils eine Ansicht anzeigen",
+    "showSideBySide": "Chips und Vorschau nebeneinander anzeigen",
+    "viewFullScreen": "Im Vollbild anzeigen"
+  }
+}
