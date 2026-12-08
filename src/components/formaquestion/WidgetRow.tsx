@@ -6,7 +6,7 @@ import type { TargetAttribute } from '@/lib/surface/surfaceTargets';
 export function WidgetLabel({ htmlFor, copy }: { htmlFor?: string; copy: { label: string; hint: string } }) {
   return (
     <span className="flex min-w-0 items-center gap-1.5">
-      {htmlFor ? <label htmlFor={htmlFor} className="min-w-0 text-label">{copy.label}</label> : <span className="min-w-0 text-label">{copy.label}</span>}
+      {htmlFor ? <label htmlFor={htmlFor} className="min-w-0 text-label hyphens-auto break-words">{copy.label}</label> : <span className="min-w-0 text-label hyphens-auto break-words">{copy.label}</span>}
       <HintInfo field={copy.label}>{copy.hint}</HintInfo>
     </span>
   );

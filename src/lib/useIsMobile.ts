@@ -3,6 +3,9 @@ import { useEffect, useState } from 'react';
 /** Tailwind's `md`: narrower than this is mobile. */
 export const MOBILE_BREAKPOINT = 768;
 
+/** Tailwind's `sm`. */
+export const SM_BREAKPOINT = 640;
+
 /** True when the viewport is narrower than `breakpoint`. */
 export function useIsMobile(breakpoint = MOBILE_BREAKPOINT): boolean {
   const [isMobile, setIsMobile] = useState(

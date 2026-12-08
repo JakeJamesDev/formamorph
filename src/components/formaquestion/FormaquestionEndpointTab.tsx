@@ -9,6 +9,8 @@ import { targetAttribute } from '@/lib/surface/surfaceTargets';
 import { helpRoutes } from '@/lib/formaquestion/helpRoutes';
 import { SAME_AS_ANSWER, SAME_AS_SEARCH, type HelpSettings, type HelpSettingsChange } from '@/lib/formaquestion/helpSettings';
 import { useMountedRef } from '@/lib/useMountedRef';
+import { SM_BREAKPOINT, useIsMobile } from '@/lib/useIsMobile';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { ENDPOINT_COPY } from './formaquestionSettingsTabs';
 
 type DetectSource = Pick<ReturnType<typeof useSettings>, 'detectContextWindowFor' | 'editTextEndpointPreset'>;
@@ -85,56 +87,69 @@ export function EndpointTab({ settings, onChange }: { settings: HelpSettings; on
     ? i18n.t(($) => $.help.endpoint.editPreset, { preset: answerPreset.name })
     : i18n.t(($) => $.help.endpoint.editActive, { preset: s.activeTextEndpointPresetName });
   const [guideOpen, setGuideOpen] = useState(false);
+  // Below `sm` the route fields stack into one column and leave the editor no room, so the whole tab scrolls.
+  const stacked = useIsMobile(SM_BREAKPOINT);
+
+  const routeFields = (
+    <div className="grid flex-shrink-0 gap-4 pt-4 sm:grid-cols-2">
+      <EndpointRouteField
+        {...ENDPOINT_COPY.answer}
+        target={targetAttribute('formaquestionSettings.endpoint', 'answer-endpoint')}
+        info={routeInfo(answerPreset?.name, ENDPOINT_COPY.followsActive)}
+        value={answerPreset?.id ?? null}
+        activeId={s.activeTextEndpointPresetId}
+        activeName={s.activeTextEndpointPresetName}
+        presets={presets}
+        onChange={(answerEndpoint) => onChange({ answerEndpoint })}
+        reachability={{ url: answer.url, apiToken: answer.apiToken, model: answer.model, enabled: answer.presetId !== null }}
+      />
+      <EndpointRouteField
+        {...ENDPOINT_COPY.pick}
+        info={pickValue === SAME_AS_ANSWER ? ENDPOINT_COPY.sameAsAnswer : routeInfo(pickPreset?.name, ENDPOINT_COPY.followsActive)}
+        value={pickValue}
+        activeId={s.activeTextEndpointPresetId}
+        activeName={s.activeTextEndpointPresetName}
+        extraRows={[{ value: SAME_AS_ANSWER, label: i18n.t(($) => $.help.endpoint.sameAsAnswerRow, { preset: answer.presetName }), presetId: answer.presetId }]}
+        presets={presets}
+        onChange={(pickEndpoint) => onChange({ pickEndpoint })}
+        reachability={{ url: pick.url, apiToken: pick.apiToken, model: pick.model, enabled: pickPreset !== undefined }}
+      />
+      <EndpointRouteField
+        {...ENDPOINT_COPY.sort}
+        info={sortValue === SAME_AS_SEARCH ? ENDPOINT_COPY.sameAsSearch : routeInfo(sortPreset?.name, ENDPOINT_COPY.followsActive)}
+        value={sortValue}
+        activeId={s.activeTextEndpointPresetId}
+        activeName={s.activeTextEndpointPresetName}
+        extraRows={[{ value: SAME_AS_SEARCH, label: i18n.t(($) => $.help.endpoint.sameAsSearchRow, { preset: pick.presetName }), presetId: pick.presetId }]}
+        presets={presets}
+        onChange={(intentEndpoint) => onChange({ intentEndpoint })}
+        reachability={{ url: sort.url, apiToken: sort.apiToken, model: sort.model, enabled: settings.intentClassifier && sortPreset !== undefined }}
+      />
+      <EndpointRouteField
+        {...ENDPOINT_COPY.create}
+        info={createValue === SAME_AS_ANSWER ? ENDPOINT_COPY.sameAsAnswer : routeInfo(createPreset?.name, ENDPOINT_COPY.followsActive)}
+        value={createValue}
+        activeId={s.activeTextEndpointPresetId}
+        activeName={s.activeTextEndpointPresetName}
+        extraRows={[{ value: SAME_AS_ANSWER, label: i18n.t(($) => $.help.endpoint.sameAsAnswerRow, { preset: answer.presetName }), presetId: answer.presetId }]}
+        presets={presets}
+        onChange={(createEndpoint) => onChange({ createEndpoint })}
+        reachability={{ url: create.url, apiToken: create.apiToken, model: create.model, enabled: settings.intentClassifier && settings.creation && createPreset !== undefined }}
+      />
+    </div>
+  );
+  const editor = (
+    <TextEndpointEditor
+      heading={heading} model={model} advanced parentScrolls={stacked}
+      onOpenConnectionGuide={() => setGuideOpen(true)} presetDescription={ENDPOINT_COPY.presetHint}
+    />
+  );
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="grid flex-shrink-0 gap-4 pt-4 sm:grid-cols-2">
-        <EndpointRouteField
-          {...ENDPOINT_COPY.answer}
-          target={targetAttribute('formaquestionSettings.endpoint', 'answer-endpoint')}
-          info={routeInfo(answerPreset?.name, ENDPOINT_COPY.followsActive)}
-          value={answerPreset?.id ?? null}
-          activeId={s.activeTextEndpointPresetId}
-          activeName={s.activeTextEndpointPresetName}
-          presets={presets}
-          onChange={(answerEndpoint) => onChange({ answerEndpoint })}
-          reachability={{ url: answer.url, apiToken: answer.apiToken, model: answer.model, enabled: answer.presetId !== null }}
-        />
-        <EndpointRouteField
-          {...ENDPOINT_COPY.pick}
-          info={pickValue === SAME_AS_ANSWER ? ENDPOINT_COPY.sameAsAnswer : routeInfo(pickPreset?.name, ENDPOINT_COPY.followsActive)}
-          value={pickValue}
-          activeId={s.activeTextEndpointPresetId}
-          activeName={s.activeTextEndpointPresetName}
-          extraRows={[{ value: SAME_AS_ANSWER, label: i18n.t(($) => $.help.endpoint.sameAsAnswerRow, { preset: answer.presetName }), presetId: answer.presetId }]}
-          presets={presets}
-          onChange={(pickEndpoint) => onChange({ pickEndpoint })}
-          reachability={{ url: pick.url, apiToken: pick.apiToken, model: pick.model, enabled: pickPreset !== undefined }}
-        />
-        <EndpointRouteField
-          {...ENDPOINT_COPY.sort}
-          info={sortValue === SAME_AS_SEARCH ? ENDPOINT_COPY.sameAsSearch : routeInfo(sortPreset?.name, ENDPOINT_COPY.followsActive)}
-          value={sortValue}
-          activeId={s.activeTextEndpointPresetId}
-          activeName={s.activeTextEndpointPresetName}
-          extraRows={[{ value: SAME_AS_SEARCH, label: i18n.t(($) => $.help.endpoint.sameAsSearchRow, { preset: pick.presetName }), presetId: pick.presetId }]}
-          presets={presets}
-          onChange={(intentEndpoint) => onChange({ intentEndpoint })}
-          reachability={{ url: sort.url, apiToken: sort.apiToken, model: sort.model, enabled: settings.intentClassifier && sortPreset !== undefined }}
-        />
-        <EndpointRouteField
-          {...ENDPOINT_COPY.create}
-          info={createValue === SAME_AS_ANSWER ? ENDPOINT_COPY.sameAsAnswer : routeInfo(createPreset?.name, ENDPOINT_COPY.followsActive)}
-          value={createValue}
-          activeId={s.activeTextEndpointPresetId}
-          activeName={s.activeTextEndpointPresetName}
-          extraRows={[{ value: SAME_AS_ANSWER, label: i18n.t(($) => $.help.endpoint.sameAsAnswerRow, { preset: answer.presetName }), presetId: answer.presetId }]}
-          presets={presets}
-          onChange={(createEndpoint) => onChange({ createEndpoint })}
-          reachability={{ url: create.url, apiToken: create.apiToken, model: create.model, enabled: settings.intentClassifier && settings.creation && createPreset !== undefined }}
-        />
-      </div>
-      <TextEndpointEditor heading={heading} model={model} advanced onOpenConnectionGuide={() => setGuideOpen(true)} presetDescription={ENDPOINT_COPY.presetHint} />
+      {stacked
+        ? <ScrollArea landingRoom className="flex-1 min-h-0">{routeFields}{editor}</ScrollArea>
+        : <>{routeFields}{editor}</>}
       <LlmSetupGuide open={guideOpen} onOpenChange={setGuideOpen} endpointUrl={model.fields.endpointUrl} />
     </div>
   );

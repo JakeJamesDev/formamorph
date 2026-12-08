@@ -3,6 +3,7 @@ import { Lock, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { SM_BREAKPOINT, useIsMobile } from '@/lib/useIsMobile';
 
 /**
  * Why a preset's controls won't take input, and the way out. A locked surface looks broken rather than
@@ -17,6 +18,9 @@ export function ReadOnlyNotice({ reason, onRequestEdit, className }: {
   className?: string;
 }) {
   const { t } = useTranslation('game');
+  // Below `sm` the button keeps its icon only, so the label and the button share one line in every language.
+  const iconOnly = useIsMobile(SM_BREAKPOINT);
+  const editLabel = t(($) => $.game.promptEditor.readOnly.duplicateAndEdit);
   return (
     <div
       className={cn(
@@ -33,11 +37,17 @@ export function ReadOnlyNotice({ reason, onRequestEdit, className }: {
         <span className="min-w-0 flex-1 truncate">{t(($) => $.game.promptEditor.readOnly.label)}</span>
       </Tip>
       <span className="sr-only">{reason}</span>
-      {onRequestEdit && (
+      {onRequestEdit && (iconOnly ? (
+        <Tip tip={editLabel}>
+          <Button variant="outline" size="sm" className="h-7 w-7 shrink-0 px-0" onClick={onRequestEdit}>
+            <Copy className="h-3.5 w-3.5" aria-hidden />
+          </Button>
+        </Tip>
+      ) : (
         <Button variant="outline" size="sm" className="h-7 shrink-0 px-2" onClick={onRequestEdit}>
-          <Copy className="mr-1 h-3.5 w-3.5" /> {t(($) => $.game.promptEditor.readOnly.duplicateAndEdit)}
+          <Copy className="mr-1 h-3.5 w-3.5" /> {editLabel}
         </Button>
-      )}
+      ))}
     </div>
   );
 }

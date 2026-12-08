@@ -23,7 +23,7 @@ export function MediaPublishMeter({ bytes }: { bytes: number | null }) {
   return (
     <div className="min-w-0 flex-1">
       <div className="flex items-center gap-1">
-        <span id={labelId} className="truncate text-meta font-medium max-[480px]:sr-only">{t(($) => $.editor.mediaHeader.publishSize)}</span>
+        <span id={labelId} className="min-w-0 text-meta font-medium hyphens-auto break-words max-[480px]:sr-only">{t(($) => $.editor.mediaHeader.publishSize)}</span>
         <HintInfo field={t(($) => $.editor.mediaHeader.publishSize)}>{publishSizeInfo()}</HintInfo>
         <Meta className="ml-auto shrink-0 tabular-nums">{readout}</Meta>
       </div>

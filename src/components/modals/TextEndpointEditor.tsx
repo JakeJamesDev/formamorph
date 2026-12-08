@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { DEFAULT_ENDPOINT, DEFAULT_API_TOKEN, DEFAULT_MODEL_NAME, DEFAULT_MAX_TOKENS } from '@/contexts/settingsDefaults';
 import { Row, Section } from '@/components/SettingsRows';
@@ -61,8 +61,10 @@ function EditedPresetBadge({ url, apiToken, model }: { url: string; apiToken: st
  * prompt can be routed to it. The select stays visible for every preset, including the engine, or there'd be
  * no way back. A `heading` swaps the select for a title.
  */
-export function TextEndpointEditor({ model, advanced, onOpenConnectionGuide, presetDescription = settingsCopy().textPreset.description, heading, hostedState }: {
+export function TextEndpointEditor({ model, advanced, onOpenConnectionGuide, presetDescription = settingsCopy().textPreset.description, heading, hostedState, parentScrolls = false }: {
   model: TextEndpointEditorModel;
+  /** Draws the field list at full height for a caller that scrolls, in place of its own scroll area between a fixed header and footer. */
+  parentScrolls?: boolean;
   /** Formamorph AI's state to show in place of the live one: the dev-router. */
   hostedState?: HostedPresetState;
   advanced: boolean;
@@ -171,6 +173,9 @@ export function TextEndpointEditor({ model, advanced, onOpenConnectionGuide, pre
   const hostedCap = fields.hostedMaxOutputCap ?? DEFAULT_MAX_TOKENS;
 
   const readOnlyField = builtIn ? 'opacity-60 cursor-not-allowed' : undefined;
+  const fieldList = (children: ReactNode) => (parentScrolls
+    ? <div>{children}</div>
+    : <ScrollArea landingRoom className="flex-1 min-h-0">{children}</ScrollArea>);
 
   return (
     <>
@@ -218,8 +223,8 @@ export function TextEndpointEditor({ model, advanced, onOpenConnectionGuide, pre
       )}
       <Hint className="flex-shrink-0 pt-1">{presetDescription}</Hint>
       {/* The engine has no URL or token to edit — its runtime panel stands in for the field set. */}
-      {edited.engine ? <LocalModelPanel /> : edited.hosted ? (
-        <ScrollArea landingRoom className="flex-1 min-h-0">
+      {edited.engine ? <LocalModelPanel /> : edited.hosted ? fieldList(
+        <>
           <HostedPresetStatus state={hostedState} lockedPanel showUsage={false} className="pb-0" />
           {advanced && (
             <div className="grid gap-4 py-4">
@@ -244,9 +249,9 @@ export function TextEndpointEditor({ model, advanced, onOpenConnectionGuide, pre
               </Row>
             </div>
           )}
-        </ScrollArea>
-      ) : (
-        <ScrollArea landingRoom className="flex-1 min-h-0">
+        </>,
+      ) : fieldList(
+        <>
           <div className="grid gap-4 py-4">
             <Row top htmlFor="endpointUrl" target={targetAttribute('settingsEndpoints.text', 'endpoint-url')} {...rowCopy('endpointUrl')}>
               <div className="grid gap-1" data-row-stacked>
@@ -363,7 +368,7 @@ export function TextEndpointEditor({ model, advanced, onOpenConnectionGuide, pre
               </Row>
             </>)}
           </div>
-        </ScrollArea>
+        </>,
       )}
       {!edited.engine && !edited.hosted && (
         <div className="flex flex-wrap justify-start items-center gap-2 flex-shrink-0 pt-4">

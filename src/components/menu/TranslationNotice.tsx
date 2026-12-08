@@ -130,7 +130,7 @@ export function TranslationNotice({ notice, aiLanguage, onUseForStory, onOpenCor
         </div>
       </div>
       {englishName && !aiLanguageNames(aiLanguage, language) && (
-        <Button variant="outline" size="sm" className="w-full" onClick={() => onUseForStory(englishName)}>
+        <Button variant="outline" size="sm" className="h-auto min-h-9 w-full whitespace-normal py-1.5" onClick={() => onUseForStory(englishName)}>
           {t(($) => $.game.translationNotice.useForStory)}
         </Button>
       )}

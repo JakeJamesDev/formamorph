@@ -121,7 +121,9 @@ export function RowLabel({ htmlFor, align = 'center', muted, info, experimental,
   experimental?: boolean; className?: string; children: ReactNode;
 }) {
   const alignClass = `${ROW_ALIGN_CLASS[align]}${className ? ` ${className}` : ''}`;
-  const cls = `text-left sm:text-right ${alignClass}${muted ? ' text-muted-foreground' : ''}`;
+  // A word too long for the column breaks, with a hyphen where the browser knows the language.
+  const labelClass = 'min-w-0 text-left sm:text-right hyphens-auto break-words';
+  const cls = `${labelClass} ${alignClass}${muted ? ' text-muted-foreground' : ''}`;
   const adornment = (experimental || info) && (
     <>
       {experimental && <ExperimentalBadge />}
@@ -129,8 +131,8 @@ export function RowLabel({ htmlFor, align = 'center', muted, info, experimental,
     </>
   );
   const label = htmlFor
-    ? <label htmlFor={htmlFor} className={adornment ? 'text-left sm:text-right' : cls}>{children}</label>
-    : <span className={adornment ? 'text-left sm:text-right' : cls}>{children}</span>;
+    ? <label htmlFor={htmlFor} className={adornment ? labelClass : cls}>{children}</label>
+    : <span className={adornment ? labelClass : cls}>{children}</span>;
   if (!adornment) return label;
   // The label keeps its text alignment; the flex cell owns the vertical align + muting and right-anchors
   // the [label · info] pair, so the info icon is in the same column on every row.

@@ -96,6 +96,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **On the built-in engine, Help and the turn plan now shorten their story to fit instead of failing.** Help drops its oldest questions first. When the world text and your turn alone are too long, the message naming **Context Size** shows at once. On a llama-server you run yourself, older story in a turn shortens too.
   - **Settings:**
     - **The bar above a built-in prompt or mascot preset now fits on one line on any screen.** It reads Read-Only, and its tip names the preset.
+  - **Mobile:**
+    - **The Endpoint tab of Formaquestion Settings scrolls as one page on mobile, so Endpoint URL and Model Name show.** The four endpoint pickers scroll away with the rest of the tab.
   - **Library entities now have an Image Name field and a Remove Image button under each picture.** The name stays with the image when the entity moves into or out of a world. Before, the Visibility Rule button covered the remove button.
   - **Requests to Novita, Anthropic, Google and Moonshot now leave out a repetition penalty field that only LM Studio reads.** A Novita model that rejects unknown fields answered "unsupported parameter" to every request.
   - **Importing a character card now keeps each trait's Mode, scripts, Sliders and Colors.** A trait link also keeps its own scripts. Before, the import dropped them with no message.

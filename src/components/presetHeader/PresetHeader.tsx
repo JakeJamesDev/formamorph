@@ -51,7 +51,7 @@ export function PresetHeader({ actions, testId, layout = 'auto', disabled, targe
     <div className={cn('flex flex-shrink-0 items-center gap-2', className)} data-testid={testId} {...target}>
       {lead.heading === undefined
         ? <span className="shrink-0 text-helper text-muted-foreground">{lead.label}</span>
-        : <h3 className="text-label mr-auto min-w-0 truncate">{lead.heading}</h3>}
+        : <h3 className="text-label mr-auto min-w-0 line-clamp-2">{lead.heading}</h3>}
       {/* Mirrors the menu around the select: destructive actions outermost on the left. */}
       {icons('destructive').reverse().map(iconButton)}
       {lead.select}
