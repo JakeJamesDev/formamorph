@@ -142,6 +142,18 @@ describe('the terms tab', () => {
     expect(await screen.findByRole('tab', { name: 'Terms' })).toBeTruthy();
   });
 
+  it('lays the tabs out in one row, one column per tab', async () => {
+    renderProfile();
+    const tablist = await screen.findByRole('tablist');
+    expect(tablist.classList.contains('grid-cols-3')).toBe(true);
+    cleanup();
+
+    vi.spyOn(PolicyService, 'fetchPolicies').mockResolvedValue(WITH_GATE);
+    renderProfile();
+    await screen.findByRole('tab', { name: 'Terms' });
+    expect(screen.getByRole('tablist').classList.contains('grid-cols-4')).toBe(true);
+  });
+
   it('appears even for someone who has already accepted', async () => {
     // They are bound by it, so it stays readable rather than vanishing on acceptance.
     vi.spyOn(PolicyService, 'fetchPolicies').mockResolvedValue({

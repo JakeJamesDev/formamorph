@@ -232,7 +232,7 @@ export function AuthModals({
           >
             {/* The terms tab is absent until an admin has authored a gate, so most installs see three. */}
             {/* A tab label too long for its column breaks onto a second line. */}
-            <TabsList className={`grid h-auto min-h-10 w-full flex-shrink-0 [&>button]:h-full [&>button]:whitespace-normal [&>button]:hyphens-auto [&>button]:break-words${hasTerms ? 'grid-cols-4' : 'grid-cols-3'}`}>
+            <TabsList className={`grid h-auto min-h-10 w-full flex-shrink-0 [&>button]:h-full [&>button]:whitespace-normal [&>button]:hyphens-auto [&>button]:break-words ${hasTerms ? 'grid-cols-4' : 'grid-cols-3'}`}>
               <TabsTrigger value="messages">{t(($) => $.game.authModals.tabs.messages)}</TabsTrigger>
               <TabsTrigger value="notifications">{t(($) => $.game.authModals.tabs.notifications)}</TabsTrigger>
               {hasTerms && <TabsTrigger value="terms">{t(($) => $.game.authModals.tabs.terms)}</TabsTrigger>}
