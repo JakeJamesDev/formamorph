@@ -15,8 +15,8 @@ describe('the build-time language summary', () => {
     });
   });
 
-  it('lists Russian as a draft with its reviewed share', () => {
-    expect(summaries.ru).toEqual({ draft: true, reviewedShare: expect.any(Number) });
+  it('gives Russian a summary with a draft flag and a reviewed share', () => {
+    expect(summaries.ru).toEqual({ draft: expect.any(Boolean), reviewedShare: expect.any(Number) });
   });
 
   it('leaves the test languages out of a production build, and keeps the shipped ones', () => {

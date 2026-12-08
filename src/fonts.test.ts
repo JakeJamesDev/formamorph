@@ -1,8 +1,7 @@
+import { existsSync, readdirSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import fontsSource from './fonts.ts?raw';
 import { FONT_LIST, INTER_STACK } from '@/contexts/settingsDefaults';
-
-const NO_CYRILLIC = ['lato', 'poppins', 'lexend', 'opendyslexic', 'atkinson'];
 
 /** The Fontsource package of an entry: its first quoted family, kebab-cased. */
 const pkg = (stack: string) => {
@@ -11,8 +10,13 @@ const pkg = (stack: string) => {
 };
 
 describe('Cyrillic font coverage', () => {
-  it('flags exactly the fonts with no Cyrillic', () => {
-    expect(FONT_LIST.filter((f) => !f.cyrillic).map((f) => f.value).sort()).toEqual([...NO_CYRILLIC].sort());
+  it('flags Cyrillic coverage the way each installed Fontsource package ships it', () => {
+    for (const f of FONT_LIST) {
+      const name = pkg(f.stack);
+      const scope = existsSync(`node_modules/@fontsource-variable/${name}/files`) ? '@fontsource-variable' : '@fontsource';
+      const shipsCyrillic = readdirSync(`node_modules/${scope}/${name}/files`).some((file) => file.includes('-cyrillic-'));
+      expect(f.cyrillic, f.value).toBe(shipsCyrillic);
+    }
   });
 
   it('ends the stack of every font with no Cyrillic in Inter', () => {
