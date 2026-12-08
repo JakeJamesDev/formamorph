@@ -1,0 +1,782 @@
+{
+  "settings": {
+    "tabs": {
+      "general": "General",
+      "endpoint": "Endpoint",
+      "prompts": "Prompts",
+      "tools": "Herramientas",
+      "mascot": "Mascota"
+    },
+    "general": {
+      "mascot": {
+        "label": "Mascota",
+        "hint": "Muestra la mascota junto al chat y responde con su voz"
+      },
+      "chatStyle": {
+        "label": "Estilo del chat",
+        "hint": "Define el aspecto de la ventana. Automático usa Burbuja con la mascota activada.",
+        "info": "En el estilo **Burbuja**, la mascota dice cada respuesta desde un globo de diálogo. Con la mascota desactivada, **Automático** usa **Completo**.",
+        "auto": "Automático",
+        "minimal": "Mínimo",
+        "full": "Completo"
+      },
+      "mascotScale": {
+        "label": "Escala de la mascota",
+        "hint": "Define el tamaño de la mascota. Automático se ajusta a la altura del chat.",
+        "auto": "Automático"
+      },
+      "mascotPosition": {
+        "label": "Posición de la mascota",
+        "hint": "Define dónde aparece la mascota alrededor del chat",
+        "info": "- **Arriba** pone la mascota sobre el chat, y **Abajo** debajo de él. Ambas limitan el chat al {{percent, number}} % de la altura de la pantalla.\n- **Dentro** la pone junto al chat, hacia el centro de la pantalla.\n- **Fuera** la pone junto al chat, hacia el borde más cercano de la pantalla.\n- Con **Burbuja**, solo se aplican **Dentro** y **Fuera**.",
+        "above": "Arriba",
+        "below": "Abajo",
+        "inside": "Dentro",
+        "outside": "Fuera"
+      },
+      "scrimOpacity": {
+        "label": "Fondo",
+        "hint": "Oscurece la pantalla detrás del chat para que el texto resalte"
+      },
+      "wikiConfirm": {
+        "label": "Confirmar antes de abrir la wiki",
+        "hint": "Pregunta antes de que “Abrir wiki” abra tu navegador"
+      },
+      "reasoning": {
+        "label": "Razonamiento",
+        "hint": "Deja que tu IA razone antes de responder. Las respuestas tardan más.",
+        "info": "Solo se aplica a modelos con razonamiento nativo.\n- **Global** usa la fila **Razonamiento nativo** de Configuración → Salida, incluida su casilla\n- **Predeterminado del modelo** no envía ninguna indicación"
+      },
+      "answerReveal": {
+        "label": "Aparición de respuestas",
+        "hint": "Define cómo aparece cada respuesta mientras se transmite"
+      },
+      "keyword": {
+        "label": "Búsqueda por palabras clave",
+        "hint": "Relaciona las palabras de tu pregunta con secciones de la guía"
+      },
+      "aiPicks": {
+        "label": "Búsqueda con IA",
+        "hint": "Le pide a tu IA que elija primero las secciones de la guía. Agrega una solicitud."
+      },
+      "semantic": {
+        "label": "Búsqueda semántica",
+        "hint": "Encuentra secciones de la guía por su significado. Descarga un modelo pequeño una sola vez."
+      },
+      "sortQuestions": {
+        "label": "Clasificar preguntas",
+        "hint": "Envía a cada pregunta solo la ayuda que necesita. Agrega una solicitud."
+      },
+      "openScreen": {
+        "label": "Usar la pantalla abierta",
+        "hint": "Envía la pantalla abierta, el elemento seleccionado y su sección de la guía"
+      },
+      "readWorld": {
+        "label": "Leer el mundo",
+        "hint": "Envía las partes del mundo abierto que coinciden con tu pregunta"
+      },
+      "creation": {
+        "label": "Creación",
+        "hint": "Te permite pedir entidades en el Editor de mundos y agregarlas"
+      },
+      "historyLength": {
+        "label": "Longitud del historial",
+        "hint": "Define cuántas preguntas y respuestas anteriores incluye cada solicitud"
+      },
+      "sections": {
+        "window": "Ventana",
+        "answer": "Respuesta",
+        "search": "Búsqueda",
+        "request": "Solicitud"
+      }
+    },
+    "wikiConfirm": {
+      "title": "Abrir wiki",
+      "descriptionHome": "¿Quieres abrir la página principal de la wiki en tu navegador?",
+      "description": "¿Quieres abrir la página “{{page}}” de la wiki en tu navegador?",
+      "dontAsk": "No volver a preguntar",
+      "open": "Abrir"
+    },
+    "mascot": {
+      "title": "Mascota",
+      "off": "La mascota está desactivada. Actívala en “<general>General</general>” para personalizarla.",
+      "voice": {
+        "label": "Voz",
+        "hint": "Le indica a tu IA cómo suenan las respuestas de la mascota"
+      },
+      "preview": {
+        "label": "Vista previa",
+        "hint": "Muestra el aspecto en reposo, o la capa o superposición que selecciones",
+        "info": "Arrastra los bordes, las esquinas o el centro de la máscara para elegir la cabeza, o arrastra fuera de ella para dibujar una máscara nueva. Presiona una flecha para mover un control enfocado un píxel, o diez con Shift. **Vista de la cabeza** la muestra mientras arrastras."
+      },
+      "mask": {
+        "label": "Máscara",
+        "move": "Mover máscara",
+        "grips": {
+          "nw": "Esquina superior izquierda",
+          "n": "Borde superior",
+          "ne": "Esquina superior derecha",
+          "e": "Borde derecho",
+          "se": "Esquina inferior derecha",
+          "s": "Borde inferior",
+          "sw": "Esquina inferior izquierda",
+          "w": "Borde izquierdo"
+        }
+      },
+      "idleShown": "Aspecto en reposo",
+      "overlayShown": "{{layer}} · Superposición {{n}}",
+      "showOverlay": "Mostrar superposición {{n}}",
+      "showLayerOverlay": "Mostrar superposición {{n}} de {{layer}}",
+      "headView": "Vista de la cabeza",
+      "base": {
+        "label": "Imagen base",
+        "hint": "Se dibuja debajo de todas las capas. Quita la tuya para volver a la predeterminada."
+      },
+      "layers": {
+        "label": "Capas",
+        "hint": "Dibuja cada capa activada en el orden de la lista. Arrastra una fila para moverla."
+      },
+      "addLayer": "Agregar capa",
+      "layerName": "Nombre",
+      "kind": {
+        "expression": "Expresión",
+        "state": "Estado"
+      },
+      "overlays": "Superposiciones",
+      "bundledOverlay": "Imagen predeterminada",
+      "storedOverlay": "Tu imagen",
+      "supporterOverlay": "Imagen de mecenas",
+      "locked": {
+        "label": "(Bloqueada)",
+        "checking": "(Comprobando…)",
+        "installFailed": "No se pudo instalar esta mascota de mecenas."
+      },
+      "supporterMark": "Mascota de mecenas",
+      "removeLayer": "Quitar capa",
+      "removeOverlay": "Quitar superposición",
+      "preset": {
+        "label": "Preset",
+        "hint": "Elige la mascota que muestra Formaquestion. {{name}} se actualiza con cada versión.",
+        "readOnly": "{{name}} es de solo lectura",
+        "supporterReadOnly": "{{name}} es contenido para mecenas. No puedes editarlo, duplicarlo, exportarlo ni publicarlo.",
+        "tips": {
+          "duplicate": "Crear una copia editable de esta mascota",
+          "rename": "Cambiar el nombre de esta mascota",
+          "delete": "Eliminar esta mascota y sus imágenes",
+          "import": "Agregar una mascota desde una tarjeta",
+          "export": "Guardar esta mascota como tarjeta",
+          "publish": "Compartir esta mascota en Creaciones de la comunidad",
+          "reset": "Restablecer esta mascota a {{name}}"
+        },
+        "deleteTitle": "Eliminar mascota",
+        "deleteBody": "¿Quieres eliminar la mascota “{{name}}” y sus imágenes? No se puede deshacer."
+      },
+      "card": {
+        "importFailed": "No se pudo importar esa tarjeta de mascota",
+        "exportFailed": "No se pudo exportar la mascota"
+      },
+      "footer": {
+        "save": "Guardar",
+        "undo": {
+          "label": "Deshacer",
+          "tip": "Deshacer el último cambio (Ctrl+Z)"
+        },
+        "redo": {
+          "label": "Rehacer",
+          "tip": "Rehacer el cambio que deshiciste (Ctrl+Shift+Z)"
+        }
+      },
+      "saveFailed": "No se pudo guardar esa imagen. Inténtalo de nuevo.",
+      "picks": {
+        "initial": {
+          "label": "Aspecto inicial",
+          "hint": "Se muestra la primera vez que aparece la mascota tras iniciar la app"
+        },
+        "idle": {
+          "label": "Aspecto en reposo",
+          "hint": "Se muestra con una respuesta cuando tu IA no elige ninguna cara"
+        },
+        "thinking": {
+          "label": "Aspecto pensando",
+          "hint": "Se muestra mientras tu IA prepara una respuesta"
+        }
+      },
+      "noLayer": "Ninguna",
+      "missingLayer": "Capa faltante",
+      "pickWarning": "Estos aspectos usan una capa desactivada o eliminada, así que no muestran nada. Elige otra capa o actívala:",
+      "transition": {
+        "mode": {
+          "label": "Transición",
+          "hint": "Define cómo se mueve la mascota cuando cambia su aspecto"
+        },
+        "modes": {
+          "none": "Ninguna",
+          "dissolve": "Disolver",
+          "jelly": "Gelatina"
+        },
+        "reducedMotion": "Cambia de aspecto al instante mientras la opción de movimiento reducido de tu sistema esté activada",
+        "jelly": {
+          "durationMs": {
+            "label": "Duración",
+            "hint": "Define cuánto dura el rebote"
+          },
+          "squash": {
+            "label": "Aplastamiento",
+            "hint": "Define cuánto se aplasta la mascota antes del nuevo aspecto"
+          },
+          "overshoot": {
+            "label": "Estiramiento extra",
+            "hint": "Define cuánto se estira el nuevo aspecto más allá de su altura completa"
+          },
+          "settle": {
+            "label": "Número de rebotes",
+            "hint": "Define cuántas veces rebota la mascota antes de quedarse quieta"
+          }
+        },
+        "dissolveDuration": {
+          "label": "Duración",
+          "hint": "Define cuánto tarda en aparecer el nuevo aspecto"
+        },
+        "play": {
+          "label": "Reproducir",
+          "hint": "Cambia la vista previa al aspecto pensando, o de vuelta, con la transición"
+        }
+      },
+      "sections": {
+        "mascot": "Mascota",
+        "rig": "Rig"
+      },
+      "kindOf": "Tipo de {{name}}",
+      "expandLayer": "Expandir {{name}}",
+      "enableLayer": "Activar {{name}}",
+      "pickSlots": {
+        "initialExpression": "Expresión del aspecto inicial",
+        "initialState": "Estado del aspecto inicial",
+        "idleExpression": "Expresión del aspecto en reposo",
+        "idleState": "Estado del aspecto en reposo",
+        "thinkingExpression": "Expresión del aspecto pensando",
+        "thinkingState": "Estado del aspecto pensando"
+      },
+      "pickWarningRow": "{{slot}}: {{layer}}"
+    },
+    "aiContext": {
+      "title": "Contexto de la IA",
+      "export": "Descargar el rastro de cada pregunta como JSON",
+      "collapseAll": "Contraer todo",
+      "expandAll": "Expandir todo",
+      "empty": "Tu IA todavía no ha recibido ninguna pregunta. Haz una y luego vuelve a abrir el contexto de la IA.",
+      "bare": "No se hizo ninguna búsqueda. La solicitud solo contiene la pregunta.",
+      "search": "Búsqueda",
+      "query": "Consulta",
+      "preset": "Preset",
+      "intent": "Clasificada como",
+      "noIntent": "ninguna, así que se envió la solicitud completa",
+      "sourcesOn": "Fuentes activadas",
+      "none": "ninguna",
+      "noScreen": "Ninguna pantalla abierta",
+      "focus": "Seleccionado",
+      "lead": "Principal",
+      "merged": "Combinadas",
+      "sentList": "Enviadas",
+      "noRanking": "sin clasificación",
+      "sent": "enviada",
+      "route": "Llévame allí",
+      "customPrompt": {
+        "label": "Prompt personalizado",
+        "tip": "Es distinto del texto predeterminado"
+      },
+      "sources": {
+        "keyword": "Búsqueda por palabras clave",
+        "aiPicks": "Búsqueda con IA",
+        "semantic": "Búsqueda semántica"
+      },
+      "labeled": "{{label}}:",
+      "noRankingLine": "{{label}}: sin clasificación",
+      "switchOn": "{{label}} activada",
+      "switchOff": "{{label}} desactivada",
+      "questionLine": "Pregunta {{n, number}} de {{total, number}} — <question/>"
+    },
+    "endpoint": {
+      "answer": {
+        "label": "Endpoint de respuestas",
+        "description": "Envía tus preguntas a este endpoint para obtener respuestas"
+      },
+      "pick": {
+        "label": "Endpoint de búsqueda",
+        "description": "Ejecuta la solicitud de búsqueda. Basta con un modelo pequeño y rápido."
+      },
+      "followsActive": "Usa el endpoint elegido en la pestaña **Endpoints** de Configuración. Cambia cuando cambias de endpoint allí.",
+      "sameAsAnswer": "Va al **Endpoint de respuestas** y lo sigue cuando lo cambias",
+      "sort": {
+        "label": "Endpoint de clasificación",
+        "description": "Ejecuta la solicitud de clasificación. Basta con un modelo pequeño y rápido."
+      },
+      "sameAsSearch": "Va al **Endpoint de búsqueda** y lo sigue cuando lo cambias",
+      "create": {
+        "label": "Endpoint de creación",
+        "description": "Ejecuta la solicitud que crea entidades en el Editor de mundos"
+      },
+      "presetHint": "Edita el preset “Endpoint de respuestas”. El juego usa los mismos presets."
+    },
+    "prompts": {
+      "preset": {
+        "label": "Preset",
+        "hint": "Elige el preset que usan las preguntas de ayuda. Predeterminado se actualiza con cada versión."
+      },
+      "prompts": {
+        "answer": {
+          "label": "Respuesta",
+          "hint": "Le indica a tu IA cómo responder a partir de las secciones de la guía",
+          "options": "Opciones de respuesta",
+          "editorTitle": "Prompt de respuesta"
+        },
+        "pick": {
+          "label": "Búsqueda",
+          "hint": "Le indica a tu IA cómo elegir secciones de la guía de la lista de encabezados",
+          "options": "Opciones de búsqueda",
+          "editorTitle": "Prompt de búsqueda"
+        },
+        "intent": {
+          "label": "Clasificación",
+          "hint": "Le indica a tu IA cómo clasificar las preguntas según la ayuda que necesitan",
+          "options": "Opciones de clasificación",
+          "editorTitle": "Prompt de clasificación"
+        },
+        "create": {
+          "label": "Creación",
+          "hint": "Le indica a tu IA cómo crear entidades en el Editor de mundos",
+          "options": "Opciones de creación",
+          "editorTitle": "Prompt de creación"
+        },
+        "lookup": {
+          "label": "Consulta",
+          "hint": "Le indica a tu IA cómo responder con la función de consulta",
+          "options": "Opciones de consulta",
+          "editorTitle": "Prompt de consulta"
+        },
+        "code": {
+          "label": "Código",
+          "hint": "Le indica a tu IA cómo escribir scripts en preguntas sobre código",
+          "editorTitle": "Prompt de código"
+        },
+        "worldEditor": {
+          "label": "Mundo en el editor",
+          "hint": "Le indica a tu IA cómo explicar tu mundo en el Editor de mundos",
+          "editorTitle": "Prompt de mundo en el editor"
+        },
+        "worldGame": {
+          "label": "Mundo en el juego",
+          "hint": "Le indica a tu IA cómo responder durante el juego sin spoilers",
+          "editorTitle": "Prompt de mundo en el juego"
+        }
+      },
+      "options": {
+        "title": "Opciones",
+        "temperature": "Temperatura personalizada",
+        "repetitionPenalty": "Penalización por repetición personalizada",
+        "prompts": {
+          "answer": {
+            "hint": "Define cómo ejecuta este preset la solicitud de respuesta",
+            "temperature": "Define con cuánta libertad la respuesta redacta sus pasos",
+            "repetitionPenalty": "Define cuánto evita la respuesta repetir palabras"
+          },
+          "pick": {
+            "hint": "Define cómo ejecuta este preset la solicitud de búsqueda",
+            "temperature": "Define con cuánta libertad tu IA elige las secciones de la guía",
+            "repetitionPenalty": "Define cuánto evita la respuesta de búsqueda repetir palabras"
+          },
+          "intent": {
+            "hint": "Define cómo ejecuta este preset la solicitud de clasificación",
+            "temperature": "Define con cuánta libertad tu IA clasifica cada pregunta",
+            "repetitionPenalty": "Define cuánto evita la respuesta de clasificación repetir palabras"
+          },
+          "create": {
+            "hint": "Define cómo ejecuta este preset la solicitud de creación",
+            "temperature": "Define con cuánta libertad tu IA escribe entidades nuevas",
+            "repetitionPenalty": "Define cuánto evita la respuesta de creación repetir palabras"
+          },
+          "lookup": {
+            "hint": "Define cómo ejecuta este preset la solicitud de respuesta con la función de consulta",
+            "temperature": "Define con cuánta libertad la respuesta redacta sus pasos",
+            "repetitionPenalty": "Define cuánto evita la respuesta repetir palabras"
+          }
+        }
+      },
+      "readOnly": "{{name}} es de solo lectura"
+    },
+    "tools": {
+      "lookupSummary": "Lee secciones de la guía en endpoints con llamadas a funciones. Multiplica por cuatro, más o menos, los tokens de entrada de cada pregunta.",
+      "rollSummary": "Tira los dados que indiques y devuelve cada dado y el total",
+      "codeTestSummary": "Prueba los scripts antes de que tu IA responda. Envía los nombres de tu mundo abierto.",
+      "unsupported": "Tu endpoint de respuestas no recibirá estas funciones. Su modelo no las admite, o aún no se ha confirmado que las admita.",
+      "worldText": "Envía texto del mundo que tienes abierto cuando una herramienta está activada"
+    },
+    "title": "Configuración de Formaquestion",
+    "sectionsLabel": "Secciones de la configuración de Formaquestion"
+  },
+  "semantic": {
+    "downloadFailed": "Falló la descarga del modelo: {{error}}",
+    "retry": "Intentar de nuevo",
+    "offerLabel": "Oferta de búsqueda semántica",
+    "title": "Búsqueda semántica",
+    "recommended": "Recomendada",
+    "turnOn": "Activar",
+    "noThanks": "No, gracias",
+    "dismiss": "Descartar",
+    "downloadFailedFallback": "La descarga falló"
+  },
+  "chat": {
+    "scrollToEnd": "Desplazarse al final",
+    "notFromGuide": "Esta respuesta no viene de la guía. Puede equivocarse sobre Formamorph.",
+    "thinking": "Pensando",
+    "takeMeThere": "Llévame allí",
+    "askTheCommunity": "Preguntar a la comunidad",
+    "stopped": "Detenida",
+    "conversation": "Conversación",
+    "askField": "Haz una pregunta",
+    "stop": "Detener",
+    "send": "Enviar",
+    "previousAnswer": "Respuesta anterior",
+    "nextAnswer": "Respuesta siguiente",
+    "newAnswerWriting": "Se está escribiendo una respuesta nueva",
+    "yourQuestion": "Tu pregunta",
+    "showFullMascot": "Mostrar la mascota completa",
+    "showHeadOnly": "Mostrar solo la cabeza",
+    "nearestSections": "Secciones más cercanas",
+    "sources": "Fuentes",
+    "held": "Espera a que termine el turno del juego para enviar una pregunta"
+  },
+  "guide": {
+    "helpForThisScreen": "Ayuda para esta pantalla",
+    "reader": "Lector de la guía",
+    "closeReader": "Cerrar lector",
+    "readerHistory": "Historial del lector",
+    "back": "Atrás",
+    "backTip": "Atrás (Alt+Izquierda)",
+    "forward": "Adelante",
+    "forwardTip": "Adelante (Alt+Derecha)",
+    "title": "Guía",
+    "openWiki": "Abrir wiki",
+    "contents": "Contenido",
+    "selectSection": "Selecciona una sección para leer",
+    "backToConversation": "Volver a la conversación",
+    "didNotLoad": "La guía no se cargó",
+    "tryAgain": "Intentar de nuevo",
+    "loading": "Cargando la guía…",
+    "searchField": "Buscar en la guía",
+    "typeMore": "Escribe dos letras o más",
+    "noMatch": "Ninguna sección coincide con “{{text}}”",
+    "searchResults": "Resultados de la búsqueda",
+    "introduction": "Introducción",
+    "contentsLabel": "Contenido de la guía",
+    "sectionMissing": "Esta sección no está en la guía",
+    "articleLabel": "{{page}}: {{section}}",
+    "onThisPage": "En esta página"
+  },
+  "window": {
+    "tabs": {
+      "ask": "Preguntar",
+      "search": "Buscar",
+      "guide": "Guía"
+    },
+    "parts": "Partes de Formaquestion",
+    "edgeTab": "Ayuda",
+    "edgeTabTip": "Abre o cierra Formaquestion (F1). Arrastra la pestaña para moverla.",
+    "edgeTabHint": "Presiona las flechas para mover esta pestaña",
+    "wideView": "Vista ancha",
+    "openGuide": "Abrir guía",
+    "close": "Cerrar",
+    "closeF1": "Cerrar (F1)",
+    "closeLabel": "Cerrar Formaquestion"
+  },
+  "code": {
+    "noPanel": "Cambia el Editor de mundos a Avanzado y abre la pestaña Scripts de una estadística, de un rasgo o del mundo",
+    "insert": "Insertar",
+    "insertInto": "Insertar en {{home}}",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyFailed": "No se pudo copiar"
+  },
+  "entity": {
+    "noEditor": "Abre el Editor de mundos para agregar esta entidad",
+    "duplicate": "Tu mundo ya tiene una entidad llamada {{name}}",
+    "add": "Agregar",
+    "label": "Entidad",
+    "named": "Entidad: {{name}}"
+  },
+  "menu": {
+    "moreActions": "Más acciones",
+    "clearConversation": "Borrar conversación",
+    "aiContext": "Contexto de la IA",
+    "settings": "Configuración"
+  },
+  "endpoint": {
+    "alwaysGoesTo": "Siempre va a {{preset}}, aunque cambies de endpoint en Configuración",
+    "editPreset": "Editar {{preset}}",
+    "editActive": "Editar {{preset}} (endpoint activo)",
+    "sameAsAnswerRow": "Igual que Respuesta ({{preset}})",
+    "sameAsSearchRow": "Igual que Búsqueda ({{preset}})"
+  },
+  "prompts": {
+    "copyName": "{{name}} (copia)",
+    "imported": "Se importó el preset “{{name}}”",
+    "alreadyInMyTools": "Ya está en Mis herramientas: {{names}}",
+    "importFailed": "No se pudo importar ese preset",
+    "resetBody": "¿Quieres restablecer todos los prompts y opciones del preset “{{name}}” a su valor predeterminado? No se puede deshacer.",
+    "deleteBody": "¿Quieres eliminar el preset “{{name}}”? No se puede deshacer.",
+    "addNewPreset": "Agregar preset nuevo…",
+    "promptSelect": "Prompt"
+  },
+  "mascotPublish": {
+    "prepareFailed": "No se pudo preparar la mascota para publicarla.",
+    "refusedTitle": "No se puede publicar esta mascota",
+    "ok": "Aceptar",
+    "baseImage": "Imagen base",
+    "bundledArt": "Esta mascota usa arte incluido con Formamorph. Reemplázalo en: {{parts}}.",
+    "tooLarge": "{{refusal}} Comprime las capas y vuelve a publicar."
+  },
+  "tour": {
+    "name": "Recorrido de creación",
+    "barProgress": "Recorrido de creación · {{step, number}} / {{total, number}}",
+    "backToTour": "Volver al recorrido",
+    "endTour": "Terminar recorrido",
+    "savedTitle": "Tu mundo está guardado",
+    "savedBody": "Cada paso guarda tu mundo por ti. Después del recorrido, guarda tus cambios con este botón.",
+    "gotIt": "Entendido",
+    "showEffect": "Mostrar efecto",
+    "previous": "Anterior",
+    "useExample": "Usar ejemplo",
+    "finish": "Terminar",
+    "next": "Siguiente",
+    "play": "Jugar",
+    "steps": {
+      "editorMode": {
+        "title": "Más campos en Avanzado",
+        "body": "El modo Avanzado muestra más campos para cada parte de tu mundo. Cámbiate a él cuando quieras después del recorrido."
+      },
+      "play": {
+        "title": "Juega tu mundo",
+        "body": "Presiona el botón Jugar para probar lo que construiste. Usa el Banco de pruebas aquí cuando quieras para buscar problemas en tu mundo."
+      },
+      "worldName": {
+        "title": "Nombre del mundo",
+        "body": "Escribe el nombre que los jugadores ven en su biblioteca"
+      },
+      "worldAiDescription": {
+        "title": "Descripción para la IA",
+        "body": "Cuéntale a la IA cómo es tu mundo. La IA lee esto en cada turno, y los jugadores nunca lo ven."
+      },
+      "worldThumbnail": {
+        "title": "Miniatura",
+        "body": "Agrega una imagen para la tarjeta de la biblioteca. Los jugadores la ven junto al nombre, y la IA nunca la lee."
+      },
+      "addLocation": {
+        "title": "Agrega un lugar",
+        "body": "Presiona el botón + para agregar tu primer lugar"
+      },
+      "locationName": {
+        "title": "Nombre del lugar",
+        "body": "Ponle nombre al lugar. Los jugadores ven el nombre mientras están aquí, y la IA lo lee."
+      },
+      "locationPlayerDescription": {
+        "title": "Descripción para el jugador",
+        "body": "Describe lo que los jugadores ven aquí. La IA nunca lee este campo."
+      },
+      "locationAiDescription": {
+        "title": "Descripción para la IA",
+        "body": "Cuéntale a la IA cómo es este lugar. La IA construye cada escena de aquí a partir de esto, y los jugadores nunca lo ven."
+      },
+      "locationImage": {
+        "title": "Imagen de fondo",
+        "body": "Agrega una imagen del lugar. Los jugadores la ven detrás de la historia mientras están aquí, y la IA nunca la lee."
+      },
+      "locationStarting": {
+        "title": "Lugar de inicio",
+        "body": "Marca la casilla para que las partidas nuevas empiecen aquí"
+      },
+      "addSecondLocation": {
+        "title": "Agrega un segundo lugar",
+        "body": "Vuelve a pulsar el botón + para agregar un lugar al que viajar"
+      },
+      "secondLocationName": {
+        "title": "Nombre del segundo lugar",
+        "body": "Ponle nombre también a este lugar. Los jugadores ven el nombre mientras están aquí, y la IA lo lee. Usar ejemplo también rellena sus descripciones y su imagen."
+      },
+      "locationConnection": {
+        "title": "Conexión",
+        "body": "Conecta este lugar con el primero para que los jugadores puedan viajar entre ellos. Una pista de viaje le cuenta a la IA cómo es el trayecto."
+      },
+      "addEntity": {
+        "title": "Agrega una entidad",
+        "body": "Selecciona Agregar entidad en el menú + para agregar una entidad que los jugadores puedan conocer"
+      },
+      "entityName": {
+        "title": "Nombre de la entidad",
+        "body": "Ponle nombre a la entidad. Los jugadores ven el nombre en su lista de entidades, y la IA lo lee."
+      },
+      "entityLocations": {
+        "title": "Presencia",
+        "body": "Elige dónde empieza la entidad. La IA solo lee una entidad donde se encuentra."
+      },
+      "entityPronouns": {
+        "title": "Pronombres",
+        "body": "Indícale a la IA cómo referirse a esta entidad. Los jugadores nunca ven este campo."
+      },
+      "entityImage": {
+        "title": "Imagen",
+        "body": "Agrega una imagen de la entidad. Los jugadores la ven en la tarjeta de la entidad, y la IA nunca la lee."
+      },
+      "entityPlayerDescription": {
+        "title": "Descripción para el jugador",
+        "body": "Describe lo que los jugadores ven al abrir esta entidad. La IA nunca lee este campo."
+      },
+      "entityAiDescription": {
+        "title": "Descripción para la IA",
+        "body": "Cuéntale a la IA quién es esta entidad, con sus secretos y motivos incluidos. Los jugadores nunca lo ven."
+      },
+      "addStat": {
+        "title": "Agrega una estadística",
+        "body": "Presiona el botón + para agregar una estadística que la historia pueda cambiar"
+      },
+      "statName": {
+        "title": "Nombre de la estadística",
+        "body": "Ponle nombre a la estadística. “Valor base” define dónde empieza, y “Mín” y “Máx” definen su rango. Los jugadores ven el nombre y el número, y el prompt de narración nunca lee el número."
+      },
+      "statDescription": {
+        "title": "Descripción",
+        "body": "Cuéntale a la IA qué mide esta estadística y qué la cambia. El prompt de actualización de estadísticas lo usa para decidir cómo cambia el valor. Los jugadores nunca lo ven, y el prompt de narración nunca lo lee."
+      },
+      "addTrait": {
+        "title": "Agrega un rasgo",
+        "body": "Presiona el botón + para agregar un rasgo que los jugadores puedan elegir al empezar una partida nueva"
+      },
+      "traitName": {
+        "title": "Nombre y descripción para el jugador",
+        "body": "Ponle nombre al rasgo y luego descríbelo en “Descripción para el jugador”. Los jugadores leen ambos al elegir rasgos, y la IA nunca lee la descripción."
+      },
+      "traitAiDescription": {
+        "title": "Descripción para la IA",
+        "body": "Cuéntale a la IA qué significa este rasgo para el jugador. La IA lo lee en cada turno mientras el rasgo está activo, y los jugadores nunca lo ven."
+      },
+      "traitStatChange": {
+        "title": "Cambio de estadística",
+        "body": "Presiona “Agregar un modificador…” y luego “Agregar estadística”. Selecciona “una estadística” y elige la tuya. Una fila de Valor mueve la estadística mientras el rasgo está activo."
+      },
+      "addDictionaryEntry": {
+        "title": "Agrega una entrada de diccionario",
+        "body": "Presiona el botón Agregar entrada de tu diccionario para agregar una entrada"
+      },
+      "dictionaryNameKeywords": {
+        "title": "Nombre y palabras clave de activación",
+        "body": "Ponle nombre a la entrada y luego agrega las palabras que la activan. La IA solo lee la entrada cuando un mensaje contiene una de ellas."
+      },
+      "dictionaryValue": {
+        "title": "Valor",
+        "body": "Escribe lo que aprende la IA cuando un mensaje contiene una palabra clave. Cambia la línea de prueba del panel En el juego para probarlo."
+      }
+    },
+    "examples": {
+      "world": {
+        "name": "Brinewell",
+        "aiDescription": "Brinewell es un tranquilo pueblo pesquero en una fría costa del norte. En su corazón está el Pozo de Marea, un manantial de piedra que se llena de agua de mar cuando sube la marea. Quien se baña en él adquiere poco a poco rasgos del mar: dedos palmeados, líneas de branquias, algunas escamas dispersas. Los aldeanos tratan el cambio como algo normal y un poco sagrado. A los forasteros les inquieta. Mantén un tono cálido y curioso, nunca de terror."
+      },
+      "tidewell": {
+        "name": "El Pozo de Marea",
+        "playerDescription": "Un anillo de piedra gastada alrededor de un estanque que sube y baja con el mar.",
+        "aiDescription": "Una pila redonda de piedra en la plaza del pueblo. Con la marea alta, el agua de mar entra por un canal tallado, y con la marea baja se vacía. Quienes se bañan sienten un calor cosquilleante que dura horas. Conchas y vidrios de mar bordean el borde como ofrendas."
+      },
+      "saltLantern": {
+        "name": "La Linterna de Sal",
+        "playerDescription": "La posada del pueblo, cálida y con olor a humo de turba y pescado frito.",
+        "aiDescription": "Una posada de dos pisos en el puerto. La sala común tiene un fuego de turba, largas mesas marcadas y una ventana que da al Pozo de Marea. Los pescadores se reúnen aquí al anochecer para intercambiar chismes y cuentos exagerados."
+      },
+      "travelHint": "bajando por el callejón, pasando los cobertizos de redes",
+      "maren": {
+        "name": "Maren",
+        "pronouns": "ella",
+        "playerDescription": "La guardiana del Pozo de Marea, de risa cálida y con tenues escamas plateadas a lo largo de la mandíbula.",
+        "aiDescription": "Maren cuida el Pozo de Marea y se ha bañado en él cada semana durante veinte años. Ahora unas escamas plateadas le recorren la mandíbula y los antebrazos, y sus dedos están ligeramente palmeados. Es amable, entrometida y protege con fiereza a los recién llegados. En secreto teme que la atracción del manantial sobre ella se esté volviendo más fuerte."
+      },
+      "seaChange": {
+        "name": "Cambio marino",
+        "description": "Cuánto ha transformado tu cuerpo el Pozo de Marea. En 0 eres completamente humano. En 100 perteneces al mar. Súbela cuando el jugador se bañe en el Pozo de Marea o beba su agua."
+      },
+      "tideTouched": {
+        "name": "Tocado por la marea",
+        "playerDescription": "Te bañaste una vez en el Pozo de Marea en tu infancia, y te recuerda.",
+        "aiDescription": "El jugador se bañó en el Pozo de Marea en su infancia. Tenues líneas de branquias le marcan el cuello, y puede respirar bajo el agua durante ratos cortos. Los aldeanos lo saludan como a uno de los suyos."
+      },
+      "drownedBell": {
+        "name": "La Campana Ahogada",
+        "keywordShort": "campana",
+        "keywordLong": "campana ahogada",
+        "value": "Una campana de bronce que se hundió en el puerto hace mucho tiempo. Los aldeanos dicen que suena bajo el agua la noche antes de que alguien cambie por completo."
+      }
+    },
+    "exampleFailed": "No se pudo cargar el ejemplo."
+  },
+  "inGame": {
+    "title": "En el juego",
+    "starts": {
+      "here": "Las partidas nuevas empiezan aquí",
+      "elsewhere": "Las partidas nuevas empiezan en otro lugar",
+      "anywhere": "Las partidas nuevas empiezan en un lugar al azar"
+    },
+    "states": {
+      "notInScene": "La IA nunca lee una entidad sin lugar",
+      "noKeyword": "Nada de esta línea le llega a la IA",
+      "noValue": "La entrada se activa, pero no agrega nada hasta que tenga un valor"
+    },
+    "reads": {
+      "narration": "Lo que lee el prompt de narración",
+      "locationChange": "Lo que lee el prompt de cambio de lugar",
+      "statUpdates": "Lo que lee el prompt de actualización de estadísticas"
+    },
+    "meetOnceLocated": "Los jugadores conocen a esta entidad cuando tiene un lugar",
+    "whileAt": "Mientras los jugadores están en {{place}}",
+    "whenNewGameStarts": "Al empezar una partida nueva",
+    "neverSeeDictionary": "Los jugadores nunca ven las entradas del diccionario",
+    "playerSees": "Lo que ve el jugador",
+    "playersNeverSee": "Los jugadores nunca ven: {{field}}",
+    "aiNeverReads": "La IA nunca lee: {{field}}",
+    "quoted": "“{{text}}”",
+    "activatesOn": "Se activa con {{keywords}}",
+    "activatesOnEveryLine": "Se activa en todas las líneas",
+    "doesNotActivateReason": "No se activa: {{reason}}",
+    "doesNotActivateNoKeywords": "No se activa: la entrada todavía no tiene palabras clave",
+    "doesNotActivateMiss": "No se activa: la línea no contiene ninguna palabra clave de esta entrada",
+    "testLine": "Línea de prueba",
+    "testLineHint": "Escribe un mensaje de jugador para probar si la entrada se activa",
+    "tryMiss": "Probar un fallo",
+    "tryHit": "Probar un acierto",
+    "keywords": "Palabras clave",
+    "sampleHitNamed": "Le preguntas a {{who}} por {{keyword}}.",
+    "sampleHit": "Preguntas por {{keyword}}.",
+    "sampleMissNamed": "Le preguntas a {{who}} cómo le fue el día.",
+    "sampleMiss": "Preguntas cómo fue el día."
+  },
+  "trace": {
+    "search": "Búsqueda con IA",
+    "worldSearch": "Búsqueda en el mundo con IA",
+    "sorting": "Clasificación",
+    "creating": "Creación",
+    "answer": "Respuesta"
+  },
+  "worldKinds": {
+    "entity": "Entidad",
+    "location": "Lugar",
+    "item": "Objeto",
+    "trait": "Rasgo",
+    "stat": "Estadística",
+    "script": "Script",
+    "tool": "Herramienta",
+    "dictionary": "Entrada de diccionario",
+    "prompt": "Prompt del mundo",
+    "option": "Opción del mundo"
+  },
+  "presetFile": {
+    "presetFileFallback": "preset",
+    "presetFileBadField": "A ese archivo de preset le falta un campo o tiene uno incorrecto: {{field}}.",
+    "numberedName": "{{name}} ({{n}})"
+  }
+}

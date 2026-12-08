@@ -46,6 +46,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Right-click a text in Load Game and choose Correct Text to correct it right there.** On a touch screen, press and hold the text. Vote for a correction someone already sent, or write your own.
     - **My Corrections now says when another text was accepted instead, and shows what you sent when a reviewer edited it.**
     - **People who corrected Formamorph's text can now be named in the Credits, if they choose.** Turn on Show My Username in the Credits in My Corrections once a correction of yours is accepted. Names show per language in the Credits window and at formamorph.ai/translate/credits.
+  - **Spanish Translation:**
+    - **Formamorph's screens are now available in Spanish, as an AI draft you can correct.** A device set to Spanish, from Spain or Latin America, starts in Spanish. The landing page is at formamorph.ai/es/.
   - **Dates, times and numbers in the app and on formamorph.ai now follow your device's region.** With English text on a device set to Germany, a date reads 4 Dec 2026 and a number reads 1.234,5.
   - **Save counts and game time in Load Game now follow your device's region, so 1000 saves reads 1,000 saves.** On a device set to Germany it reads 1.000 saves. Password length messages follow it as well.
   - **When a prompt doesn't fit the built-in engine, its message now opens the engine's settings.** **Open Engine Settings** shows **Context Size** and **Max Output Tokens**, even while another preset is active.

@@ -1,0 +1,129 @@
+{
+  "meta": {
+    "title": "{{name}} — un RPG de texto con IA que da vida a tu mundo",
+    "description": "Un RPG de texto con IA que da vida a tu mundo. Crea tus propios personajes y lugares, o juega cualquiera de los cientos que ha publicado la comunidad. Funciona en tu navegador o totalmente sin conexión en tu escritorio, con el modelo de IA que elijas.",
+    "socialDescription": "Crea tus propios personajes y lugares, o juega cualquiera de los cientos que ha publicado la comunidad. Funciona en tu navegador o totalmente sin conexión en tu escritorio, con el modelo de IA que elijas."
+  },
+  "deletionNotice": {
+    "title": "Eliminación de la cuenta cancelada",
+    "body": "Al iniciar sesión se canceló. Tu cuenta y todo lo que contiene siguen aquí."
+  },
+  "hero": {
+    "tagline": "Un RPG de texto con IA que da vida a tu mundo. Crea tus propios personajes y lugares o descarga cualquiera de los cientos creados por la comunidad para explorarlos. Funciona directamente en tu navegador o totalmente sin conexión en tu escritorio, con el modelo de IA que elijas.",
+    "play": "Jugar en el navegador",
+    "download": "Descargar para escritorio",
+    "exampleTurn": "Un turno de ejemplo: el jugador actúa, el narrador responde, cambian dos estadísticas y un mapa llega al inventario",
+    "turn": {
+      "action": "Reviso debajo de la mesa del fondo de los aventureros.",
+      "narration": {
+        "search": "Te agachas junto a la mesa del fondo, donde las tablas están pegajosas de cerveza vieja. Entre dos tablones hay una página rota, doblada muy pequeña y con los bordes manchados de oscuro.",
+        "barkeep": "Wenna Tallow se inclina sobre la barra, cucharón en mano. \"Ese debe de ser el mapa que dejaron esos tres antes de subir al túmulo\", dice. \"No volvieron por él. No volvieron nunca.\"",
+        "map": "Alisas la página. Con carbón y cerveza derramada, alguien dibujó la entrada del montículo, una sala de escudos y una larga escalera que termina en una puerta marcada con una cruz."
+      },
+      "choices": {
+        "askWenna": "Le pregunto a Wenna quiénes eran los tres aventureros.",
+        "studyMap": "Compro una bebida y estudio el mapa junto al fuego.",
+        "goToBarrow": "Me dirijo al túmulo antes de que oscurezca."
+      }
+    }
+  },
+  "tour": {
+    "label": "Recorrido por las funciones",
+    "heading": "Todo lo que una historia necesita, <accent>en un solo lugar</accent>",
+    "compareHint": "Arrastra sobre la captura para comparar temas",
+    "themeButton": "Tema {{name}}",
+    "palettes": {
+      "graphite": "Grafito",
+      "purple": "Morado",
+      "forest": "Bosque",
+      "rose": "Rosa",
+      "monochrome": "Monocromo"
+    },
+    "play": {
+      "kicker": "Jugar",
+      "title": "Un narrador que sigue tu ritmo",
+      "body": "Escribe lo que haces o elige una acción sugerida. El narrador responde en prosa completa, y tus estadísticas cambian con la historia.",
+      "notes": {
+        "story": "La historia aparece a medida que la IA la escribe",
+        "actions": "Elige una acción sugerida o escribe la tuya",
+        "stats": "Las estadísticas suben y bajan con tus decisiones",
+        "scene": "Mira quién está en la escena"
+      }
+    },
+    "inventory": {
+      "kicker": "Inventario",
+      "title": "Recógelo, úsalo, regálalo",
+      "body": "Los objetos llegan a tu inventario cuando la historia te los da. Equipa tu equipo, usa una poción, suelta lo que no necesites o dáselo a alguien de la escena.",
+      "notes": {
+        "newItems": "Los objetos nuevos llegan cuando la historia te los da",
+        "equip": "Equipa a tu personaje",
+        "money": "El dinero que llevas",
+        "itemActions": "Usa, suelta o da un objeto"
+      }
+    },
+    "library": {
+      "kicker": "Biblioteca",
+      "title": "Cientos de mundos para explorar",
+      "body": "Empieza con los mundos que vienen con el juego y luego descarga más de la comunidad. Una guía integrada responde tus preguntas mientras juegas.",
+      "notes": {
+        "community": "Explora y descarga mundos de la comunidad",
+        "import": "Importa un mundo que alguien compartió contigo",
+        "guide": "Pregúntale cualquier cosa a la guía integrada"
+      }
+    },
+    "create": {
+      "kicker": "Crear",
+      "title": "Construye tu propio mundo",
+      "body": "Escribe entidades, lugares, objetos, estadísticas y scripts en el Editor de mundos. Comparte tu mundo como un solo archivo o publícalo en la comunidad.",
+      "notes": {
+        "editor": "Abre cualquier mundo en el editor",
+        "share": "Compártelo como un solo archivo",
+        "details": "Tu descripción, etiquetas y arte"
+      }
+    },
+    "setup": {
+      "kicker": "Tu configuración",
+      "title": "Cualquier modelo de IA, cualquier aspecto",
+      "body": "Conecta cualquier servicio de IA compatible con OpenAI o ejecuta un modelo en tu propia computadora. Elige un tema de color, una fuente y cómo aparece la historia.",
+      "notes": {
+        "service": "Conecta tu propio servicio de IA",
+        "themes": "Temas de color en claro y oscuro",
+        "sceneImages": "Crea una imagen de cada escena"
+      }
+    },
+    "avatars": {
+      "kicker": "Avatares",
+      "title": "Un personaje 3D propio",
+      "body": "Carga cualquier modelo VRM y ajusta su cuerpo, su cara y sus colores a tu personaje.",
+      "notes": {
+        "load": "Carga cualquier modelo VRM",
+        "shape": "Ajusta el cuerpo y los colores"
+      }
+    }
+  },
+  "platforms": {
+    "label": "Formas de jugar",
+    "browser": {
+      "title": "En tu navegador",
+      "body": "Nada que instalar. Conecta cualquier servicio de IA compatible con OpenAI y juega."
+    },
+    "desktop": {
+      "title": "En tu escritorio",
+      "body": "Windows, Linux y macOS. Un motor integrado ejecuta modelos de IA en tu propia computadora, totalmente sin conexión."
+    },
+    "android": {
+      "title": "En Android",
+      "body": "Juega tus mundos en Android. La guía explica cómo instalar la app."
+    }
+  },
+  "downloads": {
+    "versionNote": "Escritorio y Android {{tag}} — gratis en GitHub",
+    "note": "Versiones para escritorio y Android — gratis en GitHub"
+  },
+  "footer": {
+    "androidNote": "En Android se instala desde el archivo, no desde Play Store — <guide>cómo instalarla</guide>",
+    "supporters": "Mecenas",
+    "play": "Jugar",
+    "privacy": "Privacidad"
+  }
+}

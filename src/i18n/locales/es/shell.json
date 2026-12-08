@@ -1,0 +1,123 @@
+{
+  "leavePrompt": {
+    "title": "Cambios sin guardar",
+    "message": "¿Salir sin guardar?",
+    "detail": "Tu mundo tiene cambios sin guardar. Si sales, los pierdes.",
+    "leave": "Salir",
+    "stay": "Quedarse"
+  },
+  "crashPrompt": {
+    "title": "Formamorph dejó de funcionar",
+    "outOfMemory": "Formamorph se quedó sin memoria.",
+    "stopped": "La ventana de Formamorph dejó de funcionar.",
+    "detail": "Los cambios sin guardar se perdieron. Recarga para continuar.",
+    "reload": "Recargar"
+  },
+  "hangPrompt": {
+    "title": "Formamorph no responde",
+    "message": "La ventana de Formamorph no responde.",
+    "detail": "Espera a que se recupere o recarga ahora. Al recargar se pierden los cambios sin guardar.",
+    "wait": "Esperar",
+    "reload": "Recargar"
+  },
+  "launcherHandoff": {
+    "message": "Inicia Formamorph desde el Formamorph.exe principal",
+    "detail": "Fija o abre este archivo en lugar del que está en la carpeta de la app:\n{{launcher}}\n\nFormamorph se abre ahora.",
+    "ok": "Aceptar",
+    "showInFolder": "Mostrar en la carpeta"
+  },
+  "contextMenu": {
+    "noSpellingSuggestions": "No hay sugerencias ortográficas",
+    "addToDictionary": "Agregar al diccionario"
+  },
+  "modelFolders": {
+    "downloadFolderNotFolder": "La carpeta de descargas no es una carpeta: {{dir}}",
+    "searchFolderNotFolder": "La carpeta de búsqueda no es una carpeta: {{dir}}",
+    "cannotWrite": "No se puede escribir en esa carpeta: {{dir}}",
+    "chooseFolder": "Elige una carpeta",
+    "modelNotFound": "Ese modelo ya no está en una carpeta de búsqueda.",
+    "downloadFolderMissing": "La carpeta de descargas no está disponible:\n{{dir}}\n\nVuelve a conectarla o elige una nueva."
+  },
+  "downloads": {
+    "cudaBusy": "Ya hay una descarga de CUDA en curso.",
+    "cudaHost": "Las descargas de CUDA solo se permiten desde github.com.",
+    "modelBusy": "Ya hay una descarga de modelo en curso.",
+    "modelHost": "Las descargas de modelos solo se permiten desde huggingface.co.",
+    "failedStatus": "La descarga falló: HTTP {{status}}",
+    "throttledStatus": "Descarga limitada: HTTP {{status}}",
+    "emptyBody": "La descarga falló: la respuesta llegó vacía.",
+    "segmentOverran": "La descarga falló: un segmento se pasó de su rango.",
+    "segmentEndedShort": "La descarga falló: un segmento terminó antes de tiempo.",
+    "segmentWrongRange": "La descarga falló: un segmento llegó con el rango equivocado.",
+    "fileIncomplete": "La descarga falló: el archivo está incompleto."
+  },
+  "modelMove": {
+    "alreadyInNewFolder": "Ya hay un archivo con este nombre en la carpeta nueva",
+    "notModelFile": "No es un archivo de modelo",
+    "destinationUnavailable": "Destino no disponible",
+    "couldNotMove": "No se pudo mover",
+    "canceled": "Cancelado"
+  },
+  "cudaInstall": {
+    "unpackFailed": "No se pudo descomprimir {{file}}: {{detail}}"
+  },
+  "engine": {
+    "serverMissing": "Falta el llama-server incluido. Vuelve a instalar Formamorph.",
+    "serverStopped": "llama-server se detuvo de forma inesperada (código de salida {{code}}).",
+    "serverDidNotStart": "llama-server no se inició.",
+    "serverRefusedLoad": "llama-server rechazó la carga: {{reply}}",
+    "serverStoppedAnswering": "llama-server dejó de responder.",
+    "serverCouldNotLoad": "llama-server no pudo cargar el modelo (código de salida {{code}}).",
+    "serverCouldNotLoadUnknown": "llama-server no pudo cargar el modelo (código de salida desconocido).",
+    "modelStopped": "El modelo se detuvo de forma inesperada (código de salida {{code}}).",
+    "modelStoppedUnknown": "El modelo se detuvo de forma inesperada (código de salida desconocido).",
+    "modelNotLoaded": "El modelo no está cargado.",
+    "folderFailed": "No se pudo preparar la carpeta del motor: {{error}}",
+    "portFailed": "No se pudo servir en el puerto {{port}}: {{error}}",
+    "processStopped": "El proceso del motor se detuvo de forma inesperada.",
+    "processStoppedCode": "El proceso del motor se detuvo de forma inesperada (código de salida {{code}}).",
+    "processStoppedSignal": "El proceso del motor se detuvo de forma inesperada (señal {{signal}}).",
+    "processExitedEarly": "El proceso del motor se cerró antes de iniciarse."
+  },
+  "loadError": {
+    "contextSizeGpu": "Un Tamaño del contexto de {{size, number}} no cabe en la VRAM de esta GPU. Baja el Tamaño del contexto.",
+    "contextSizeRam": "Un Tamaño del contexto de {{size, number}} no cabe en la RAM de esta computadora. Baja el Tamaño del contexto.",
+    "contextSizeParallelGpu_one": "Un Tamaño del contexto de {{size, number}} con {{count, number}} Solicitudes paralelas no cabe en la VRAM de esta GPU. Baja el Tamaño del contexto o las Solicitudes paralelas.",
+    "contextSizeParallelGpu_many": "Un Tamaño del contexto de {{size, number}} con {{count, number}} Solicitudes paralelas no cabe en la VRAM de esta GPU. Baja el Tamaño del contexto o las Solicitudes paralelas.",
+    "contextSizeParallelGpu_other": "Un Tamaño del contexto de {{size, number}} con {{count, number}} Solicitudes paralelas no cabe en la VRAM de esta GPU. Baja el Tamaño del contexto o las Solicitudes paralelas.",
+    "contextSizeParallelRam_one": "Un Tamaño del contexto de {{size, number}} con {{count, number}} Solicitudes paralelas no cabe en la RAM de esta computadora. Baja el Tamaño del contexto o las Solicitudes paralelas.",
+    "contextSizeParallelRam_many": "Un Tamaño del contexto de {{size, number}} con {{count, number}} Solicitudes paralelas no cabe en la RAM de esta computadora. Baja el Tamaño del contexto o las Solicitudes paralelas.",
+    "contextSizeParallelRam_other": "Un Tamaño del contexto de {{size, number}} con {{count, number}} Solicitudes paralelas no cabe en la RAM de esta computadora. Baja el Tamaño del contexto o las Solicitudes paralelas.",
+    "contextGpu": "El contexto no cabe en la VRAM de esta GPU. Baja el Tamaño del contexto.",
+    "contextRam": "El contexto no cabe en la RAM de esta computadora. Baja el Tamaño del contexto.",
+    "contextParallelGpu_one": "El contexto con {{count, number}} Solicitudes paralelas no cabe en la VRAM de esta GPU. Baja el Tamaño del contexto o las Solicitudes paralelas.",
+    "contextParallelGpu_many": "El contexto con {{count, number}} Solicitudes paralelas no cabe en la VRAM de esta GPU. Baja el Tamaño del contexto o las Solicitudes paralelas.",
+    "contextParallelGpu_other": "El contexto con {{count, number}} Solicitudes paralelas no cabe en la VRAM de esta GPU. Baja el Tamaño del contexto o las Solicitudes paralelas.",
+    "contextParallelRam_one": "El contexto con {{count, number}} Solicitudes paralelas no cabe en la RAM de esta computadora. Baja el Tamaño del contexto o las Solicitudes paralelas.",
+    "contextParallelRam_many": "El contexto con {{count, number}} Solicitudes paralelas no cabe en la RAM de esta computadora. Baja el Tamaño del contexto o las Solicitudes paralelas.",
+    "contextParallelRam_other": "El contexto con {{count, number}} Solicitudes paralelas no cabe en la RAM de esta computadora. Baja el Tamaño del contexto o las Solicitudes paralelas.",
+    "modelGpu": "El modelo no cabe en la VRAM de esta GPU. Baja el Tamaño del contexto.",
+    "modelGpuLayers": "El modelo no cabe en la VRAM de esta GPU. Baja las Capas en GPU o ponlas en Automático.",
+    "modelRam": "El modelo no cabe en la RAM de esta computadora. Baja el Tamaño del contexto."
+  },
+  "contextOverflow": {
+    "mustKeep": "Los mensajes que esta solicitud debe conservar necesitan más de {{budget, number}} tokens. Sube “Tamaño del contexto”.",
+    "mustKeepReserved": "Los mensajes que esta solicitud debe conservar necesitan más de {{budget, number}} tokens. Sube “Tamaño del contexto” o baja “Máximo de tokens de salida”.",
+    "tooLong": "Esta solicitud necesita {{tokens, number}} tokens, y “Tamaño del contexto” deja espacio para {{budget, number}}. Cambia “Desbordamiento del contexto” a “Recortar el medio” o sube “Tamaño del contexto”.",
+    "tooLongReserved": "Esta solicitud necesita {{tokens, number}} tokens, y “Tamaño del contexto” deja espacio para {{budget, number}}. Cambia “Desbordamiento del contexto” a “Recortar el medio”, sube “Tamaño del contexto” o baja “Máximo de tokens de salida”."
+  },
+  "profileMerge": {
+    "otherCopyClosed": "La otra copia está cerrada.",
+    "windowClosed": "La ventana se cerró"
+  },
+  "updates": {
+    "githubStatus": "GitHub respondió {{status}}",
+    "noDmg": "No se encontró ningún archivo .dmg para esta versión",
+    "noWindowsPayload": "No se encontró ningún paquete de actualización para Windows en esta versión",
+    "downloadFailedStatus": "La descarga de la actualización falló: HTTP {{status}}",
+    "downloadEmptyBody": "La descarga de la actualización falló: la respuesta llegó vacía.",
+    "noChecksum": "Actualización rechazada: no hay checksum disponible para verificar la descarga.",
+    "checksumMismatch": "El checksum de la actualización no coincide: se descartó la descarga.",
+    "launcherMissing": "Falta el launcher en {{launcher}}; puede que el antivirus lo haya puesto en cuarentena. Vuelve a instalar desde la versión más reciente y luego intenta de nuevo la actualización."
+  }
+}

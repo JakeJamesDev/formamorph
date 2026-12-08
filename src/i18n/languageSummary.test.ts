@@ -19,10 +19,15 @@ describe('the build-time language summary', () => {
     expect(summaries.ru).toEqual({ draft: expect.any(Boolean), reviewedShare: expect.any(Number) });
   });
 
+  it('gives Spanish a summary with a draft flag and a reviewed share', () => {
+    expect(summaries.es).toEqual({ draft: expect.any(Boolean), reviewedShare: expect.any(Number) });
+  });
+
   it('leaves the test languages out of a production build, and keeps the shipped ones', () => {
     const production = shippedLanguageSummaries(process.cwd(), { withTestLanguages: false });
     expect(production).not.toHaveProperty('qaa');
     expect(production).toHaveProperty('ru');
+    expect(production).toHaveProperty('es');
   });
 
   it('gives English no summary and the generated language a draft with no reviewed share', () => {
@@ -35,6 +40,7 @@ describe('the build-time language summary', () => {
 describe('languageOwnName', () => {
   it('names a language in itself, first letter uppercased', () => {
     expect(languageOwnName('ru')).toBe('Русский');
+    expect(languageOwnName('es')).toBe('Español');
     expect(languageOwnName('en')).toBe('English');
   });
 

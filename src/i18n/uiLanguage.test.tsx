@@ -41,11 +41,18 @@ describe('pickUiLanguage', () => {
     expect(pickUiLanguage({ saved: 'fr', platform: 'de', shipped })).toBe('fr');
   });
 
+  // The same glob shape as the app's start, so a case fails when its language's catalog folder is gone.
+  const repoShipped = shippedLanguages(catalogsByKey(import.meta.glob<ResourceKey>('./locales/*/game.json', { import: 'default' })));
+
   it('starts a Russian device in Russian, from the catalogs this repo ships', () => {
-    // The same glob shape as the app's start, so the case fails when the Russian catalog folder is gone.
-    const repoShipped = shippedLanguages(catalogsByKey(import.meta.glob<ResourceKey>('./locales/*/game.json', { import: 'default' })));
     expect(pickUiLanguage({ device: ['ru-RU', 'en-US'], shipped: repoShipped })).toBe('ru');
     expect(pickUiLanguage({ device: ['ru'], shipped: repoShipped })).toBe('ru');
+  });
+
+  it('starts a Spanish device in Spanish from Spain or Latin America, from the catalogs this repo ships', () => {
+    for (const tag of ['es', 'es-ES', 'es-419', 'es-MX']) {
+      expect(pickUiLanguage({ device: [tag, 'en-US'], shipped: repoShipped }), tag).toBe('es');
+    }
   });
 });
 

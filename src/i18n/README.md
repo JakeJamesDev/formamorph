@@ -367,9 +367,10 @@ Russian was the first language opened this way. Follow these steps for the next 
 
 1. 📚 **Terms first.** Draft the term list. Give each term an English back-translation and a one-line reason. Get the developer's approval before the full draft runs, because every string follows these terms.
 2. 🗣️ **Register.** Decide the form of address, the button form and which names stay in Latin script. Add a row to [Language notes](#language-notes).
-3. ✍️ **Full draft.** Draft every client namespace, then run `missing` until each list is empty.
-4. ✉️ **Server text.** Draft the server catalog too (see [The server's catalog](#the-servers-catalog)). Mail and inbox notices come from it, not from the app.
-5. 🔤 **Fonts.** Check that the app fonts cover the language's script. A font with no coverage is marked in the font picker and falls back to Inter. A non-Latin script may need a new subset import.
+3. ✍️ **Full draft.** Draft every client namespace, then run `missing` until each list holds only `server` strings. The terms go first, through `draft` like any string, so `status.json` records them.
+4. ✉️ **Server text.** Draft the server catalog too (see [The server's catalog](#the-servers-catalog)). Mail and inbox notices come from it, not from the app. `missing` is then empty.
+5. 🔤 **Fonts.** Check that the app fonts cover the language's letters. A font with no coverage is marked in the font picker and falls back to Inter. A non-Latin script may need a new subset import.
+   - 🔎 A variable face's CSS lists its `unicode-range`. A static face's CSS (`latin-400.css`) lists none, so read the glyph map of its `.woff` file instead.
 6. 📏 **Layout.** Run `npm run test:e2e:overflow` with `OVERFLOW_LANG=<code>`. Fix the component first. Shorten a translation only where a control cannot grow, and list each shortened string with its back-translation.
 7. 🌐 **Landing page.** The generator writes `/<code>/` by itself. Check that the page reads well.
 
@@ -380,6 +381,7 @@ You don't need to change anything for the App Language picker, the draft mark or
 | Language | Address | Buttons and menus | Stays in Latin |
 |---|---|---|---|
 | 🇷🇺 Russian (`ru`) | «вы», lowercase | Infinitive («Сохранить») | Formamorph, Formaquestion, Morphie, Steam, Patreon, GitHub, VRM, CUDA, model and engine names |
+| 🌎 Spanish (`es`) | «tú»; quotes “ ”, never «» | Infinitive («Guardar»), sentence case («Editor de mundos») | Formamorph, Formaquestion, Morphie, Steam, Patreon, GitHub, VRM, CUDA, model and engine names, endpoint, lorebook, preset, prompt, script, token |
 
 ### Draft the missing strings
 

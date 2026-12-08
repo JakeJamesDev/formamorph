@@ -35,6 +35,8 @@ Settled with the developer on 2026-12-08. A settled ruling reopens on new eviden
 - **Q3. Register:** informal «tú». Buttons and menu items use the infinitive («Guardar»).
 - **Q4. The term list below is approved as drafted.** It is the source for `es/terms.json`.
 
+- **Ticket 01 rulings (2026-12-08):** quotes are “ ” (Latin American UI usage), with «» nowhere in the catalog; the landing hero's dialogue keeps straight "…" for its dialogue color. Every label, title, tab and button is sentence case, feature names included («Banco de pruebas», «Idioma de la IA»); only proper and product names keep their capitals.
+
 Inherited from Russian Translation and unchanged: Spanish ships as drafts with no human review first (Russian Q6). The notice, picker, mail fallback and landing rules apply to every language with no Spanish-only code (Russian Q7, Q10, Q12, Q13). Help topics, bundled worlds, the changelog, What's New, the AI prompts and legal text stay English (Translation Setup Q15, Q24).
 
 ### Approved term list (Q4)

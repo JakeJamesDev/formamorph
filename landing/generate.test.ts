@@ -11,13 +11,18 @@ type Catalog = Record<string, unknown>;
 const template = readFileSync(TEMPLATE_FILE, 'utf8');
 const english = readLandingCatalogs() as Catalog;
 
-/** A locales folder holding only the English landing namespaces, so these cases do not depend on which languages the repo opens. */
-const englishOnly = (() => {
+/** A locales folder holding only the given languages' landing namespaces. */
+const localesWith = (languages: string[]) => {
   const dir = mkdtempSync(join(tmpdir(), 'landing-locales-'));
-  mkdirSync(join(dir, 'en'));
-  for (const namespace of LANDING_NAMESPACES) copyFileSync(join(LOCALES_DIR, 'en', `${namespace}.json`), join(dir, 'en', `${namespace}.json`));
+  for (const language of languages) {
+    mkdirSync(join(dir, language));
+    for (const namespace of LANDING_NAMESPACES) copyFileSync(join(LOCALES_DIR, language, `${namespace}.json`), join(dir, language, `${namespace}.json`));
+  }
   return dir;
-})();
+};
+
+/** English only, so these cases do not depend on which languages the repo opens. */
+const englishOnly = localesWith(['en']);
 
 /** Every dotted key the template names, in order. */
 const templateKeys = [...template.matchAll(/\{\{\s*(?:json\s+)?\$\.((?:landing|site)\.[\w.]+)/g)].map((match) => match[1]);
@@ -179,10 +184,31 @@ describe("the repo's pages", () => {
     expect(russian?.html.match(/<title>([^<]*)<\/title>/)?.[1]).toMatch(/[А-Яа-яЁё]/);
   });
 
+  it('writes the Spanish page under its tag, in Spanish', () => {
+    const spanish = pages.find(({ language }) => language === 'es');
+    expect(spanish?.path).toBe('es/index.html');
+    expect(spanish?.html).toContain('<html lang="es">');
+    expect(spanish?.html).toContain('<link rel="canonical" href="https://formamorph.ai/es/">');
+    const title = (html = '') => html.match(/<title>([^<]*)<\/title>/)?.[1];
+    expect(title(spanish?.html)).not.toBe(title(pages.find(({ language }) => language === 'en')?.html));
+    expect(spanish?.html).toMatch(/[áéíóúñ¿¡]/);
+  });
+
   it('keeps the English page at the root, the same apart from the links to other versions', () => {
     const root = pages.find(({ language }) => language === 'en');
     expect(root?.path).toBe('index.html');
     expect(dropAlternates(root?.html ?? '')).toBe(renderLandingPages({ localesDir: englishOnly })[0].html);
+  });
+
+  it('renders the Russian page as it renders without Spanish, apart from the links to other versions', () => {
+    const withoutSpanish = renderLandingPages({ localesDir: localesWith(['en', 'ru']) }).find(({ language }) => language === 'ru');
+    expect(dropAlternates(russian?.html ?? '')).toBe(dropAlternates(withoutSpanish?.html ?? ''));
+  });
+
+  it('links the English and Russian pages to the Spanish page', () => {
+    for (const language of ['en', 'ru']) {
+      expect(pages.find((page) => page.language === language)?.html, language).toContain('hreflang="es" href="https://formamorph.ai/es/"');
+    }
   });
 });
 
