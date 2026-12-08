@@ -1,6 +1,6 @@
 # 01: Open German
 
-Status: ready-for-human
+Status: done
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -27,7 +27,7 @@ German opens as a shipped language with its full client draft, in standard Germa
 - [x] The language summary lists German as a draft with its reviewed share. `languageSummary.test.ts` › "gives German a summary with a draft flag and a reviewed share"; `summary` prints `de: { draft: true, reviewedShare: 0 }`. Failed with the folder moved out.
 - [x] The generator writes `de/index.html` in German. The English, Russian and Spanish pages change only by their new hreflang links. `generate.test.ts` › "writes the German page…", "renders the Russian and Spanish pages as they render without German…", "links the English, Russian and Spanish pages to the German page"; the first and last failed with the folder moved out.
 - [x] The German term list equals the approved list in the spec, plus the listed extras. `de/terms.json` holds exactly the 86 Q4 entries, written from the spec table verbatim (articles and parentheticals, ruling 1). No extra term entries; extra words chosen in the draft are listed below.
-- [x] Frames: `.scratch/frames/01-main-menu-de.png` and `.scratch/frames/01-landing-de.png`, at 1280 px, light theme. Taken with Playwright.
+- [x] Frames: `.scratch/german-translation-01/frames/01-main-menu-de.png` and `.scratch/german-translation-01/frames/01-landing-de.png`, at 1280 px, light theme. Taken with Playwright.
 
 ## Landed
 

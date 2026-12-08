@@ -1,6 +1,7 @@
 # Spec: German Translation
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-08. Tickets 01 to 03, last landing 0de706f97; 02 landed in FormamorphServer as a63df5581b. Review: spec text corrected; profile tab fix in cfb42bc03. Gates green on 2026-12-08.
 Spec session: german-translation — spec
 
 ## Problem Statement
@@ -200,6 +201,16 @@ The German column gives the article for each noun.
 - **Server mail:** a German mail request test joins the Russian and Spanish ones (a `de` account, a `de-AT` request, English stays English).
 - **Overflow check:** `npm run test:e2e:overflow` with `OVERFLOW_LANG=de` runs clean outside the content-clamp allow list. It stays outside the gates.
 - **Guards must bite:** the pick and summary cases fail with the German catalog removed.
+
+## What Building Changed
+
+- **Draft size:** 10,678 client strings and 38 server strings, all marked draft (tickets 01, 02).
+- **Terms beyond the list:** chosen for consistency and listed in tickets 01 and 02's landing notes, for example Settings «Einstellungen», AI Language «KI-Sprache», report «melden» / «Meldung», contest entry «Beitrag». «Eintrag» means both listing and dictionary entry; dictionary hints that name the listing say «Community-Eintrag».
+- **Fonts:** no font changed. Five static fonts lack the capital «ẞ»; the catalog holds none (ticket 01 ruling).
+- **Server test:** a German mail request test joins the Russian and Spanish ones. The language-fallback test used `de` as its no-catalog example; it now uses the private-use tag `qac` (ticket 02).
+- **Layout fixes:** 8 controls overflowed, each fixed in its component. Long labels wrap; long compounds break with `hyphens: auto` plus `break-words` where hyphenation data is missing. The Endpoint route select sizes to its tallest option, so a pick never moves the pickers below it. No German string was shortened (ticket 03). The close review found the profile tab bar stacked in one column in every language (a class typo from ticket 03); the close fixed it with a guard test.
+- **Formaquestion Endpoint tab:** below `sm` it scrolls as one through the endpoint editor's `parentScrolls` mode; Settings → Endpoints keeps its own scroll area (ticket 03, developer ruling).
+- **Read-Only bar:** below `sm`, Duplicate & Edit shows its icon only, in every language (ticket 03 ruling).
 
 ## Out of Scope
 

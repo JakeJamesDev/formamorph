@@ -1,6 +1,6 @@
 # 03: German Layout Pass
 
-Status: ready-for-human
+Status: done
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -20,7 +20,7 @@ Every player-facing screen fits its German text.
 - [x] The overflow check runs clean in German outside its content-clamp allow list, at both viewports. Full run: 121 screens per viewport, 0 overflows, none unreached (23.5 min). The 43 screens the review fold-ins touch ran clean again on the final select code.
 - [x] The landing notes list each shortened German string with its back-translation, or say there are none. None: see Landed.
 - [x] A component fix keeps the other languages clean: the overflow check runs clean for `en`, `ru` and `es`. Full runs: 121 screens per viewport, 0 overflows (24–25 min each). The 43 touched screens ran clean again on the final select code.
-- [x] Frames of each fixed screen before and after, at 1280 px and 390 px, light theme: `.scratch/frames/03-<screen>-<width>-de-before.png` and `.scratch/frames/03-<screen>-<width>-de-after.png`. Seven screens. `03-settingsendpoints-*-de-after.png` shows that Settings → Endpoints keeps its layout.
+- [x] Frames of each fixed screen before and after, at 1280 px and 390 px, light theme: `.scratch/german-translation-03/frames/03-<screen>-<width>-de-before.png` and `.scratch/german-translation-03/frames/03-<screen>-<width>-de-after.png`. Seven screens. `03-settingsendpoints-*-de-after.png` shows that Settings → Endpoints keeps its layout.
 
 For you: in the desktop build, check that the engine status and CUDA rows fit in German.
 

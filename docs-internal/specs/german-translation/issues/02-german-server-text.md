@@ -1,6 +1,6 @@
 # 02: German Server Text
 
-Status: ready-for-human
+Status: done
 Base: 73e1946
 Blocked by: 01
 Repo: FormamorphServer
