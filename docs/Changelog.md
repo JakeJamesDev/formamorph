@@ -96,6 +96,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Settings:**
     - **The bar above a built-in prompt or mascot preset now fits on one line on any screen.** It reads Read-Only, and its tip names the preset.
   - **Library entities now have an Image Name field and a Remove Image button under each picture.** The name stays with the image when the entity moves into or out of a world. Before, the Visibility Rule button covered the remove button.
+  - **Requests to Novita, Anthropic, Google and Moonshot now leave out a repetition penalty field that only LM Studio reads.** A Novita model that rejects unknown fields answered "unsupported parameter" to every request.
   - **Importing a character card now keeps each trait's Mode, scripts, Sliders and Colors.** A trait link also keeps its own scripts. Before, the import dropped them with no message.
   - **The Test Bench's Check Scripts and Test Code now run scripts in the world play gives at turn one.** Scripts read each character's Body and the placeholder values the starting location sets. After the AI scripts read stats after the hour's regen, and an item unequips when an earlier script breaks its requirement.
 - **🛠️ Developer tooling**

@@ -208,6 +208,16 @@ export const REASONING_IDENTITY_ROWS: readonly ReasoningIdentityRow[] = [
   ANTHROPIC_ROW, GOOGLE_ROW, MOONSHOT_ROW, NOVITA_ROW,
 ];
 
+/** Whether a row claims the endpoint's host: a first-party API, never LM Studio or a self-hosted server. */
+export function isIdentifiedHost(endpointUrl: string): boolean {
+  try {
+    const hostname = new URL(endpointUrl).hostname.toLowerCase();
+    return REASONING_IDENTITY_ROWS.some((r) => r.hosts.includes(hostname));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * The answer the endpoint's own identity proves, or `null` where no row claims the host or the model. It
  * reads the URL and the model id and sends no request, so a server that answers 200 to anything is never

@@ -11,6 +11,7 @@ import {
   type ThinkingRoom,
 } from '@/lib/reasoningEffort';
 import { extraParamsOf } from '@/lib/extraParams';
+import { isIdentifiedHost } from '@/lib/reasoningIdentity';
 import {
   reasoningDialectBody, reasoningDialectBudgetFloor,
   reasoningDialectOffWhenDisengaged, type ReasoningBodyFields,
@@ -190,7 +191,7 @@ function resolveSamplers(
  * whose record lists the literal, and only when reasoning is engaged, so a plain endpoint is never sent a
  * field it rejects. The record's dialect then spells both, so no endpoint's field names live here. The
  * penalty ships under both spellings: `repetition_penalty` for vLLM-family servers and the built-in engine,
- * `repeat_penalty` for LM Studio, which ignores the other.
+ * `repeat_penalty` for LM Studio, which ignores the other. A first-party API the URL identifies gets only the first.
  */
 export function buildRequestBody(snapshot: AiSettingsSnapshot, call: AiCall): AiRequestBody {
   return bodyForTarget(snapshot, call, snapshot.resolveTarget(call.requestType));
@@ -315,7 +316,9 @@ function bodyForTarget(snapshot: AiSettingsSnapshot, call: AiCall, target: AiEnd
           ...(externalOverrides.minP.enabled && { min_p: externalOverrides.minP.value }),
         }),
     ...(temperature.value !== undefined && { temperature: temperature.value }),
-    ...(repetitionPenalty.value !== undefined && { repetition_penalty: repetitionPenalty.value, repeat_penalty: repetitionPenalty.value }),
+    ...(repetitionPenalty.value !== undefined && { repetition_penalty: repetitionPenalty.value }),
+    // LM Studio's spelling; a first-party API that serves a model itself can refuse a field it does not name.
+    ...(repetitionPenalty.value !== undefined && !isIdentifiedHost(target.url) && { repeat_penalty: repetitionPenalty.value }),
     // The bundled engine caps by tokens and ignores the literal, so its row names no level field — not even
     // once something answers the levels question for the endpoint whose record it shares.
     ...reasoningFields,

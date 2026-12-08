@@ -186,6 +186,16 @@ describe('temperature and penalty — pinned, global, custom, omitted', () => {
     expect(body.repeat_penalty).toBe(1);
   });
 
+  it.each([
+    'https://api.novita.ai/openai/chat/completions',
+    'https://api.moonshot.ai/v1/chat/completions',
+  ])('sends a first-party API at %s only the documented penalty spelling', (url) => {
+    // Novita serves some models itself and refuses a field its reference does not name (bug 265).
+    const body = buildRequestBody(snapshot(external({ url, model: 'deepseek/deepseek-v4.1-flash-1017' })), call({ requestType: 'thinking' }));
+    expect(body.repetition_penalty).toBe(1);
+    expect(body).not.toHaveProperty('repeat_penalty');
+  });
+
   it('lets a custom per-prompt value beat the pin and reach an external endpoint', () => {
     const snap = snapshot(external(), { promptSamplers: { summary: { temperature: { custom: true, value: 0.77 } } } });
     expect(buildRequestBody(snap, call({ requestType: 'summary' }))).toMatchObject({ temperature: 0.77 });
