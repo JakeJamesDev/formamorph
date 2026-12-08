@@ -1,15 +1,20 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { typeClosure } from '@/test/typeClosure';
+import { manifestText, typeClosure } from '@/test/typeClosure';
 import { SAVE_TYPE_DECISIONS } from './saveTypeDecisions';
 import { SAVE_FORMAT, SAVE_FORMATS } from './saveFormat';
 
-const closure = typeClosure('src/types/index.ts', 'SaveObject');
+const { closure, files } = typeClosure('src/types/index.ts', 'SaveObject');
 const hash = createHash('sha256').update(closure).digest('hex').slice(0, 16);
 
 describe('the SaveObject type closure', () => {
   it('matches its snapshot', async () => {
     await expect(closure).toMatchFileSnapshot('./__snapshots__/save.types.txt');
+  });
+
+  it('lists its program files in its manifest, the module whose const builds the show-size union among them', async () => {
+    expect(files).toContain('src/lib/scriptPrompts.ts');
+    await expect(manifestText(files)).toMatchFileSnapshot('./__snapshots__/save.files.txt');
   });
 
   it('has a recorded decision for its current shape', () => {

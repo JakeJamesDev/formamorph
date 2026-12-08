@@ -1,15 +1,19 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { typeClosure } from '@/test/typeClosure';
+import { manifestText, typeClosure } from '@/test/typeClosure';
 import { WORLD_TYPE_DECISIONS } from './worldTypeDecisions';
 import { WORLD_FORMAT, WORLD_FORMATS } from './worldFormat';
 
-const closure = typeClosure('src/types/index.ts', 'World');
+const { closure, files } = typeClosure('src/types/index.ts', 'World');
 const hash = createHash('sha256').update(closure).digest('hex').slice(0, 16);
 
 describe('the World type closure', () => {
   it('matches its snapshot', async () => {
     await expect(closure).toMatchFileSnapshot('./__snapshots__/world.types.txt');
+  });
+
+  it('lists its program files in its manifest', async () => {
+    await expect(manifestText(files)).toMatchFileSnapshot('./__snapshots__/world.files.txt');
   });
 
   it('has a recorded decision for its current shape', () => {

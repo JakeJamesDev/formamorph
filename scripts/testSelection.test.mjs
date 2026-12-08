@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LAZY_NAMESPACES as SCREEN_GROUPS } from '../src/i18n/instance';
-import { ALWAYS_RUN, GRAPH_COVERED, NEVER_SKIP, PATH_TRIGGERS, catalogReach, changedCatalogKeys, changedSince, cjsRequires, gateOptions, gitFiles, importersOfGone, relatedFiles, requirersOf, touchedSince } from './testSelection.mjs';
+import { ALWAYS_RUN, GRAPH_COVERED, NEVER_SKIP, PATH_TRIGGERS, TYPE_MANIFESTS, TYPE_SNAPSHOTS, catalogReach, changedCatalogKeys, changedSince, cjsRequires, gateOptions, gitFiles, importersOfGone, relatedFiles, requirersOf, touchedSince, typeManifestsOnDisk } from './testSelection.mjs';
 
 // Tracked and new files; a tracked file deleted in the working tree is gone.
 const FILES = gitFiles('ls-files', '--cached', '--others', '--exclude-standard').filter((file) => existsSync(file));
@@ -119,6 +119,14 @@ describe('the test selection lists', () => {
     expect(problems).toEqual([]);
   });
 
+  it('name every type snapshot on disk, and a readable manifest for each', () => {
+    const onDisk = FILES.filter((file) => file.endsWith('.types.txt')).sort();
+    const named = Object.entries(TYPE_SNAPSHOTS).flatMap(([test, kinds]) => kinds.map((kind) => `${path.posix.dirname(test)}/__snapshots__/${kind}.types.txt`)).sort();
+    expect(named).toEqual(onDisk);
+    expect(Object.keys(TYPE_SNAPSHOTS).filter((test) => !TESTS.includes(test))).toEqual([]);
+    expect([...typeManifestsOnDisk()].filter(([, listed]) => !listed).map(([manifest]) => manifest)).toEqual([]);
+  });
+
   it('can follow every CommonJS require', () => {
     const dynamic = CJS.flatMap((file) => cjsRequires(file, read(file)).dynamic.map((call) => `${file}: ${call}`));
     expect(dynamic).toEqual([]);
@@ -187,6 +195,48 @@ describe('relatedFiles', () => {
   it('always adds the always-run tests', () => {
     expect(relatedFiles([], new Map())).toEqual(Object.keys(ALWAYS_RUN).sort());
   });
+
+  describe('for the type snapshots', () => {
+    const WORLD = 'src/lib/worldTypeSnapshot.test.ts';
+    const SAVE = 'src/lib/saveTypeSnapshot.test.ts';
+    const SNAPSHOT_TESTS = Object.keys(TYPE_SNAPSHOTS);
+    /** Every manifest lists the shared file, the world one also its own; the `missing` one can't be read. */
+    const manifests = (missing) => {
+      const map = new Map(Object.keys(TYPE_MANIFESTS).map((manifest) => [manifest, new Set(['src/types/shared.ts'])]));
+      map.set('src/lib/__snapshots__/world.files.txt', new Set(['src/types/shared.ts', 'src/types/world.ts']));
+      if (missing) map.set(missing, null);
+      return map;
+    };
+    const selected = (changed, map = manifests(), reached = []) => relatedFiles(changed, new Map(), { manifests: map, reached }).filter((file) => SNAPSHOT_TESTS.includes(file));
+
+    it('adds the test whose manifest lists a changed file, and only that one', () => {
+      expect(selected(['src/types/world.ts'])).toEqual([WORLD]);
+      expect(selected(['src/types/shared.ts'])).toEqual([...SNAPSHOT_TESTS].sort());
+    });
+
+    it('adds no snapshot test for a file no manifest lists', () => {
+      expect(selected(['src/lib/unlisted.ts'])).toEqual([]);
+    });
+
+    it('adds no snapshot test for a listed file that is only reached, not changed', () => {
+      expect(selected([], manifests(), ['src/types/world.ts'])).toEqual([]);
+    });
+
+    it('adds the test of a missing manifest whatever changed', () => {
+      expect(selected([], manifests('src/lib/__snapshots__/save.files.txt'))).toEqual([SAVE]);
+    });
+
+    it.each(Object.entries(TYPE_SNAPSHOTS).flatMap(([test, kinds]) => kinds.flatMap((kind) => ['types', 'files'].map((part) => [`src/lib/__snapshots__/${kind}.${part}.txt`, test]))))(
+      'adds the test that owns an edited %s',
+      (file, test) => {
+        expect(selected([file], new Map())).toEqual([test]);
+      },
+    );
+
+    it.each(['package.json', 'package-lock.json'])('adds every type snapshot test when %s changes', (file) => {
+      expect(selected([file], new Map())).toEqual([...SNAPSHOT_TESTS].sort());
+    });
+  });
 });
 
 describe('gitFiles', () => {
@@ -237,6 +287,11 @@ describe('the affected-test listing', () => {
     'src/i18n/locales/en/game.json': JSON.stringify({ menu: { open: 'Open', items_one: '{{count}} item', items_other: '{{count}} items' }, map: { title: 'Map' } }),
     'src/components/Menu.tsx': 'export const Menu = ({ t }) => t(($) => $.game.menu.open) + t(($) => $.game.menu.items, { count: 2 });',
     'src/components/MapTitle.tsx': 'export const MapTitle = ({ t }) => t(($) => $.game.map.title);',
+    // Two type snapshot tests: one with a readable manifest, one with none. The others are absent with their manifests.
+    'src/lib/worldTypeSnapshot.test.ts': '',
+    'src/lib/saveTypeSnapshot.test.ts': '',
+    'src/lib/shapes.ts': 'export type Shape = string;',
+    'src/lib/__snapshots__/world.files.txt': 'src/components/Menu.tsx\nsrc/lib/shapes.ts\n',
     // One catalog and one reader per screen-group namespace.
     ...Object.fromEntries(SCREEN_GROUPS.flatMap((namespace) => [
       [`src/i18n/locales/en/${namespace}.json`, JSON.stringify({ panel: { title: 'Title', close: 'Close' } })],
@@ -318,6 +373,17 @@ describe('the affected-test listing', () => {
     expect(listing(() => {}).filter((file) => onlyTriggered.includes(file))).toEqual([]);
   });
 
+  it('lists a type snapshot test when a file its manifest on disk lists changes', () => {
+    expect(listing(({ dir }) => writeFileSync(path.join(dir, 'src/lib/shapes.ts'), 'export type Shape = number;'))).toContain('src/lib/worldTypeSnapshot.test.ts');
+  });
+
+  it('lists the test of a missing manifest, and no test whose manifest lists nothing that changed or that does not exist', () => {
+    const idle = listing(() => {});
+    expect(idle).toContain('src/lib/saveTypeSnapshot.test.ts');
+    expect(idle).not.toContain('src/lib/worldTypeSnapshot.test.ts');
+    expect(idle).not.toContain('src/lib/componentTypeSnapshot.test.ts');
+  });
+
   it.each(SCREEN_GROUPS)('lists the reader of a changed key in the %s namespace, and no reader of another group', (namespace) => {
     const related = listing(({ dir }) => writeFileSync(path.join(dir, `src/i18n/locales/en/${namespace}.json`), JSON.stringify({ panel: { title: 'New Title', close: 'Close' } })));
     expect(related.filter((file) => file.endsWith('/PanelTitle.tsx'))).toEqual([`src/components/${namespace}/PanelTitle.tsx`]);
@@ -327,10 +393,12 @@ describe('the affected-test listing', () => {
     const CATALOG = 'src/i18n/locales/en/game.json';
     const edit = (catalog) => ({ dir }) => writeFileSync(path.join(dir, CATALOG), typeof catalog === 'string' ? catalog : JSON.stringify(catalog));
 
-    it('lists the source that names the changed key, and not the source of an unchanged one', () => {
+    it('lists the source that names the changed key, and not the source of an unchanged one or the type snapshot whose manifest lists it', () => {
       const related = listing(edit({ menu: { open: 'Open Now', items_one: '{{count}} item', items_other: '{{count}} items' }, map: { title: 'Map' } }));
       expect(related).toContain('src/components/Menu.tsx');
       expect(related).not.toContain('src/components/MapTitle.tsx');
+      // The reader's text is unchanged, so its type closure is too.
+      expect(related).not.toContain('src/lib/worldTypeSnapshot.test.ts');
     });
 
     it('lists the source of a plural key when one of its forms changes', () => {

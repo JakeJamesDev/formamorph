@@ -103,6 +103,7 @@ export const GRAPH_COVERED = {
   'testing/coref/seedEditorServer.test.ts': 'reads only its own temp folder',
   'testing/coref/seed-editor-server.mjs': 'reads its own page files and the data files under the root its caller passes',
   'src/test/bundledRevisions.ts': 'reads the worlds from fixed commits, which no change alters',
+  'src/test/typeClosure.test.ts': 'reads only its own temp folder',
   'electron/modelDownload.cjs': 'reads only the paths its caller passes',
   'electron/modelMove.cjs': 'reads only the paths its caller passes',
   'electron/modelScan.cjs': 'reads only the paths its caller passes',
@@ -246,6 +247,41 @@ export const PATH_TRIGGERS = {
   'scripts/selectedTestsReporter.mjs': ['scripts/selectionReplay.test.mjs'],
 };
 
+/** Each type snapshot test, which reads types through the compiler, with the kinds whose `<kind>.types.txt` and manifest `<kind>.files.txt` it writes. */
+export const TYPE_SNAPSHOTS = {
+  'src/lib/worldTypeSnapshot.test.ts': ['world'],
+  'src/lib/saveTypeSnapshot.test.ts': ['save'],
+  'src/lib/componentTypeSnapshot.test.ts': ['entity', 'dictionary'],
+  'src/lib/smallKindTypeSnapshot.test.ts': ['mascot', 'prompt', 'toolPack', 'helpPreset', 'statTemplatePack'],
+};
+
+/** Files that pin the TypeScript version, which can change any closure's text. */
+const COMPILER_PINS = ['package.json', 'package-lock.json'];
+
+/** Each type snapshot manifest path mapped to its test. */
+export const TYPE_MANIFESTS = Object.fromEntries(Object.entries(TYPE_SNAPSHOTS).flatMap(([test, kinds]) =>
+  kinds.map((kind) => [path.posix.join(path.posix.dirname(test), '__snapshots__', `${kind}.files.txt`), test])));
+
+/** The type snapshot tests a changed file selects: its own snapshot or manifest, a compiler pin, or a manifest listing it. */
+const typeSnapshotTests = (file, manifests) => {
+  if (COMPILER_PINS.includes(file)) return Object.keys(TYPE_SNAPSHOTS);
+  const own = TYPE_MANIFESTS[file.replace(/\.types\.txt$/, '.files.txt')];
+  const listing = [...manifests].filter(([, listed]) => listed?.has(file)).map(([manifest]) => TYPE_MANIFESTS[manifest]);
+  return own ? [own, ...listing] : listing;
+};
+
+/** Each type snapshot manifest whose test exists, with its listed files read from the working tree; null when missing, empty or unreadable. */
+export function typeManifestsOnDisk() {
+  return new Map(Object.entries(TYPE_MANIFESTS).filter(([, test]) => existsSync(test)).map(([manifest]) => {
+    try {
+      const listed = readFileSync(manifest, 'utf8').split(/\r?\n/).filter(Boolean);
+      return [manifest, listed.length ? new Set(listed) : null];
+    } catch {
+      return [manifest, null];
+    }
+  }));
+}
+
 const REQUIRE_CALL = /\brequire\(\s*([^)]*?)\s*\)/g;
 const LITERAL = /^(['"])([^'"]+)\1$/;
 
@@ -318,10 +354,14 @@ export function importersOfGoneOnDisk(touched) {
   return importersOfGone(gone, Object.fromEntries(files.map((file) => [file, readFileSync(file, 'utf8')])));
 }
 
-/** The paths to hand `vitest related`: the changed files, everything they reach through the rules above, and ALWAYS_RUN. */
-export function relatedFiles(changed, requirers) {
+/**
+ * The paths to hand `vitest related`: the changed and `reached` files, everything they reach through the rules above, and ALWAYS_RUN.
+ * Only a changed file selects type snapshot tests; a null in `manifests` (unreadable) selects its test whatever changed.
+ */
+export function relatedFiles(changed, requirers, { manifests = new Map(), reached = [] } = {}) {
   const out = new Set();
-  const queue = [...changed];
+  const unreadable = [...manifests].filter(([, listed]) => !listed).map(([manifest]) => TYPE_MANIFESTS[manifest]);
+  const queue = [...changed, ...reached, ...unreadable, ...changed.flatMap((file) => typeSnapshotTests(file, manifests))];
   while (queue.length) {
     const file = queue.pop();
     if (out.has(file)) continue;
@@ -447,9 +487,10 @@ export function cjsRequirersOnDisk() {
   return requirersOf(cjs);
 }
 
-/** `relatedFiles` plus deleted files' importers, changed catalog keys' sources since `base`, and CommonJS requirers. */
+/** `relatedFiles` read from the working tree, reaching deleted files' importers and the sources of catalog keys changed since `base`. */
 export function relatedOnDisk(changed, base) {
-  return relatedFiles([...changed, ...importersOfGoneOnDisk(changed), ...catalogReachOnDisk(changed, base)], cjsRequirersOnDisk());
+  const reached = [...importersOfGoneOnDisk(changed), ...catalogReachOnDisk(changed, base)];
+  return relatedFiles(changed, cjsRequirersOnDisk(), { manifests: typeManifestsOnDisk(), reached });
 }
 
 /** The gate's options after `<base>`, or null when they do not parse; `also` holds each `--also <file>`, which `--list` refuses. */

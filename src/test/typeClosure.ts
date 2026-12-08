@@ -6,9 +6,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
-const ROOT = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
+const REPO = path.resolve(fileURLToPath(new URL('../..', import.meta.url)));
 
-const OPTIONS: ts.CompilerOptions = {
+const posix = (file: string) => file.replace(/\\/g, '/');
+
+const options = (base: string): ts.CompilerOptions => ({
   target: ts.ScriptTarget.ES2020,
   module: ts.ModuleKind.ESNext,
   moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -19,17 +21,26 @@ const OPTIONS: ts.CompilerOptions = {
   resolveJsonModule: true,
   jsx: ts.JsxEmit.ReactJSX,
   types: [],
-  baseUrl: ROOT,
+  baseUrl: base,
   paths: { '@/*': ['./src/*'] },
-};
+});
 
-const isProjectFile = (fileName: string) => !fileName.includes('/node_modules/') && fileName.replace(/\\/g, '/').startsWith(ROOT.replace(/\\/g, '/') + '/src/');
+export interface TypeClosure {
+  closure: string;
+  /** The program's files under `src/`, as sorted POSIX paths from the base: every file whose edit can change the text. */
+  files: string[];
+}
 
-/** The closure of `typeName`, exported from `entry` (a path from the repo root). */
-export function typeClosure(entry: string, typeName: string): string {
-  const program = ts.createProgram([path.join(ROOT, entry)], OPTIONS);
+/** A type snapshot's manifest: its program files, one per line. scripts/testSelection.mjs reads it. */
+export const manifestText = (files: readonly string[]) => files.join('\n') + '\n';
+
+/** The closure of `typeName`, exported from `entry` (a path from `base`). */
+export function typeClosure(entry: string, typeName: string, base = REPO): TypeClosure {
+  const sourceRoot = posix(base) + '/src/';
+  const isProjectFile = (fileName: string) => !fileName.includes('/node_modules/') && posix(fileName).startsWith(sourceRoot);
+  const program = ts.createProgram([path.join(base, entry)], options(base));
   const checker = program.getTypeChecker();
-  const source = program.getSourceFile(path.join(ROOT, entry));
+  const source = program.getSourceFile(path.join(base, entry));
   if (!source) throw new Error(`No source file ${entry}`);
   const exported = checker.getExportsOfModule(checker.getSymbolAtLocation(source)!).find((s) => s.name === typeName);
   if (!exported) throw new Error(`${entry} exports no ${typeName}`);
@@ -90,5 +101,7 @@ export function typeClosure(entry: string, typeName: string): string {
     const [label, type] = pending.shift()!;
     definitions.set(label, structure(type));
   }
-  return [`root ${top}`, ...[...definitions].sort(([a], [b]) => a.localeCompare(b)).map(([label, body]) => `${label} = ${body}`)].join('\n') + '\n';
+  const closure = [`root ${top}`, ...[...definitions].sort(([a], [b]) => a.localeCompare(b)).map(([label, body]) => `${label} = ${body}`)].join('\n') + '\n';
+  const files = program.getSourceFiles().map((file) => file.fileName).filter(isProjectFile).map((file) => path.posix.relative(posix(base), posix(file))).sort();
+  return { closure, files };
 }

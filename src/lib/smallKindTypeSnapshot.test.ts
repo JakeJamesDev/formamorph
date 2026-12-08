@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { typeClosure } from '@/test/typeClosure';
+import { manifestText, typeClosure } from '@/test/typeClosure';
 import { SMALL_KIND_FORMATS, type SmallKind } from './smallKindFormat';
 import { buildHelpPresetFile } from './formaquestion/helpPresetFile';
 import { DEFAULT_HELP_PRESET_ID } from './formaquestion/helpPresets';
@@ -23,11 +23,16 @@ const WRITTEN_KEYS: Partial<Record<SmallKind, () => string>> = {
 
 describe.each(Object.keys(ROOTS) as SmallKind[])('the %s type closure', (kind) => {
   const [entry, type] = ROOTS[kind];
-  const closure = typeClosure(entry, type) + (WRITTEN_KEYS[kind]?.() ?? '');
+  const { closure: typeText, files } = typeClosure(entry, type);
+  const closure = typeText + (WRITTEN_KEYS[kind]?.() ?? '');
   const hash = createHash('sha256').update(closure).digest('hex').slice(0, 16);
 
   it('matches its snapshot', async () => {
     await expect(closure).toMatchFileSnapshot(`./__snapshots__/${kind}.types.txt`);
+  });
+
+  it('lists its program files in its manifest', async () => {
+    await expect(manifestText(files)).toMatchFileSnapshot(`./__snapshots__/${kind}.files.txt`);
   });
 
   it('has a recorded decision for its current shape', () => {

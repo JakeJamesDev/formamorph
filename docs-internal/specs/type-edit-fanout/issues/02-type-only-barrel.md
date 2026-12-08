@@ -17,7 +17,7 @@ A type edit no longer selects most of the suite, and lint keeps it that way. Spe
 
 ## Acceptance criteria
 
-- [ ] `--plan` selects 30 for the world types file and 26 for the feedback and audit types files; each plan includes exactly the snapshot tests whose manifest lists the file. Before and after counts for world, gameplay, feedback, audit and barrel in the landing commit body.
+- [ ] `--plan` selects 30 for each of the world, gameplay, feedback, audit and barrel types files; each plan includes exactly the snapshot tests whose manifest lists the file. Before and after counts for world, gameplay, feedback, audit and barrel in the landing commit body.
 - [ ] No types file except the ambient declaration files emits runtime code, and the barrel holds only type-only re-exports.
 - [ ] Every `*.types.txt` snapshot and decision hash is byte-identical before and after.
 - [ ] Lint fixtures: a value declaration, an `export { x }` of a value, an `export default` and a value re-export in a barrel each fail; type declarations, type-only imports, type-only re-exports and an ambient declaration file pass; the literal guard still fires on a types-folder fixture.
