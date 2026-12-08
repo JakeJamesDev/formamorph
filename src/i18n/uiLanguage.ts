@@ -48,6 +48,29 @@ export function applyRootLanguage(tag: string, root: HTMLElement = document.docu
 }
 
 let latestApply = 0;
+let applied: string | undefined;
+let firstApplied: Promise<void>;
+let markFirstApplied: () => void;
+
+function resetFirstApplied(): void {
+  firstApplied = new Promise((resolve) => { markFirstApplied = resolve; });
+}
+resetFirstApplied();
+
+/** The UI Language the latest finished apply picked; undefined before the first apply finishes. */
+export const appliedUiLanguage = (): string | undefined => applied;
+
+/** Resolves with the applied UI Language once the first apply finishes; stays pending until then. */
+export async function whenUiLanguageApplied(): Promise<string> {
+  await firstApplied;
+  return applied as string;
+}
+
+/** Forgets every apply, so a test can start before the first one. */
+export function forgetAppliedUiLanguageForTests(): void {
+  applied = undefined;
+  resetFirstApplied();
+}
 
 /** Picks the UI Language, switches the shared instance to it, loading its catalog on demand, then sets the root element. */
 export async function applyUiLanguage(shipped: readonly string[]): Promise<string> {
@@ -56,8 +79,12 @@ export async function applyUiLanguage(shipped: readonly string[]): Promise<strin
   const language = pickUiLanguage({ saved: readSavedUiLanguage(), platform: null, device: deviceLanguages(), shipped });
   // Always called: a change still loading would otherwise finish after this one.
   await i18n.changeLanguage(language);
-  // A later call owns the root element; the text switches in the same order.
-  if (call === latestApply) applyRootLanguage(language);
+  // A later call owns the root element and the applied tag; the text switches in the same order.
+  if (call === latestApply) {
+    applied = language;
+    applyRootLanguage(language);
+    markFirstApplied();
+  }
   return language;
 }
 

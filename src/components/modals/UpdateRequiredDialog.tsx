@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
+import { appliedUiLanguage } from '@/i18n/uiLanguage';
 import {
   Dialog,
   DialogContent,
@@ -111,7 +112,7 @@ export function UpdateRequiredGate() {
   const [phase, setPhase] = useState<Phase>({ kind: 'offer' });
   const devRoute = useDevRoute();
   const { updateChannel } = useSettings();
-  const { t, i18n } = useTranslation('game');
+  const { t } = useTranslation('game');
 
   // What the dialog is showing, read from the refusal callback — where a state value would be the one
   // captured when the watch was installed.
@@ -124,7 +125,7 @@ export function UpdateRequiredGate() {
     setRequired(next);
   }, []);
 
-  useEffect(() => watchClientVersion(AuthService.API_URL, raise, () => i18n.language), [raise, i18n]);
+  useEffect(() => watchClientVersion(AuthService.API_URL, raise, appliedUiLanguage), [raise]);
   useEffect(() => {
     raisers.add(raise);
     return () => { raisers.delete(raise); };

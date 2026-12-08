@@ -4,6 +4,7 @@ import type { AuthUser, EmailMarker } from '@/types';
 import { DetailedError } from '@/lib/errorDetails';
 import { codedResponseError, readFailure, responseError } from './responseError';
 import { i18n, UI_LANGUAGE_SET_EVENT } from '@/i18n/instance';
+import { whenUiLanguageApplied } from '@/i18n/uiLanguage';
 
 /** The code the server returns when a flagged account's write is refused until it renames. */
 export const USERNAME_RENAME_REQUIRED = 'USERNAME_RENAME_REQUIRED';
@@ -288,9 +289,10 @@ class AuthService {
    *
    * Never throws and shows nothing on failure: the next sign-in, change, or restored session retries.
    *
-   * @param tag - The applied UI Language; defaults to the shared instance's current one
+   * @param tag - The applied UI Language; defaults to it once the first apply finishes
    */
-  async reportUiLanguage(tag: string = i18n.language): Promise<void> {
+  async reportUiLanguage(tag?: string): Promise<void> {
+    tag ??= await whenUiLanguageApplied();
     if (!this.token || !tag) return;
     try {
       await fetch(`${this.API_URL}/users/me/language`, {
@@ -311,8 +313,14 @@ class AuthService {
    *  On other errors falls back to any stored/known user rather than clearing it. */
   async fetchUserProfile() {
     const user = await this.loadProfile();
-    if (user && user.language !== i18n.language) void this.reportUiLanguage();
+    if (user) void this.reportIfAccountDiffers(user.language);
     return user;
+  }
+
+  /** Reports the applied UI Language once it applies, when the account holds another. */
+  private async reportIfAccountDiffers(accountLanguage: string | null | undefined): Promise<void> {
+    const applied = await whenUiLanguageApplied();
+    if (accountLanguage !== applied) await this.reportUiLanguage(applied);
   }
 
   /** The profile read behind `fetchUserProfile`, without the language report. */

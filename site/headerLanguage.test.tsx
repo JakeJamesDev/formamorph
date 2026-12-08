@@ -99,6 +99,29 @@ describe('the header on an account page', () => {
   });
 });
 
+describe('the account pages’ request language', () => {
+  it('stays unset until the first UI Language applies, then names it', async () => {
+    localStorage.setItem(SAVED_UI_LANGUAGE_KEY, TEST_LANGUAGE);
+    window.history.replaceState(null, '', '/account');
+    vi.resetModules();
+    const { i18n: started } = await import('@/i18n/instance');
+    const change = started.changeLanguage.bind(started);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    vi.spyOn(started, 'changeLanguage').mockImplementation(async (language) => {
+      if (language === TEST_LANGUAGE) await held;
+      return change(language);
+    });
+    const { appliedUiLanguage } = await import('@/i18n/site');
+    const { whenUiLanguageApplied } = await import('@/i18n/uiLanguage');
+
+    expect(appliedUiLanguage()).toBeUndefined();
+    release();
+    await whenUiLanguageApplied();
+    expect(appliedUiLanguage()).toBe(TEST_LANGUAGE);
+  });
+});
+
 describe('landingRootOf', () => {
   const shipped = [ENGLISH, TEST_LANGUAGE];
 

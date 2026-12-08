@@ -338,7 +338,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 107: `formatLocale`, which the server dates read.
     // 108: `i18n/instance` by its `@/` path, which the feedback toasts read; `formatLocale` already bundled it.
     // 109: `fixedEnglish`, the identity marker the Error Details lines read; it imports nothing.
-    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(109);
+    // 110: `i18n/uiLanguage` by its `@/` path, which `AuthService` awaits before a language report; `i18n/site` already bundled it.
+    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(110);
   });
 
   it('scans every shared component the lazy feedback route reaches', () => {
@@ -385,8 +386,8 @@ describe('the site entry stays out of the game bundle', () => {
     // wrappers, the confirm dialog, and the markdown renderer. 48: the send hook and outcome line the
     // in-app correction dialog shares. 53: the review queue with its radio group. 56: the flag dialog, the
     // credit choice's checkbox, and the credits list the second route draws. 57: the format module, which
-    // `listNames` in utils joins its list through.
-    expect(reachableFrom(TRANSLATE_PAGES).size).toBeLessThanOrEqual(57);
+    // `listNames` in utils joins its list through. 58: `i18n/uiLanguage` by its `@/` path, which `AuthService` awaits.
+    expect(reachableFrom(TRANSLATE_PAGES).size).toBeLessThanOrEqual(58);
   });
 
   it('scans every shared component the lazy corrections route reaches', () => {

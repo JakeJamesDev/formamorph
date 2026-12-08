@@ -5,7 +5,8 @@ import { UpdateRequiredGate } from '@/components/modals/UpdateRequiredDialog';
 import { APP_VERSION } from '@/lib/version';
 import { CLIENT_HEADER } from '@/lib/clientIdentity';
 import AuthService from '@/services/AuthService';
-import { i18n } from '@/i18n/instance';
+import { ENGLISH, i18n } from '@/i18n/instance';
+import { applyRootLanguage, forgetAppliedUiLanguageForTests, SAVED_UI_LANGUAGE_KEY, setUiLanguage } from '@/i18n/uiLanguage';
 import { HAND_WRITTEN_TEST_LANGUAGE } from '@/test/testLanguage';
 
 /** The bridge the dialog reaches for; absent unless a test hands one over. */
@@ -201,20 +202,25 @@ describe('where the gate sits in the tree', () => {
     expect(headers.get(CLIENT_HEADER)).toContain(APP_VERSION);
   });
 
-  it('sends the applied UI Language as Accept-Language, and follows a switch', async () => {
-    const before = i18n.language;
+  it('sends no Accept-Language before the first UI Language applies, then the applied one, and follows a switch', async () => {
+    const shipped = [ENGLISH, HAND_WRITTEN_TEST_LANGUAGE];
+    forgetAppliedUiLanguageForTests();
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-US']);
     const inner = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => ok());
     vi.spyOn(window, 'fetch').mockImplementation(inner);
     render(<UpdateRequiredGate />);
     const sentLanguage = (nth: number) => new Headers(inner.mock.calls[nth][1]?.headers).get('Accept-Language');
     try {
-      await i18n.changeLanguage(HAND_WRITTEN_TEST_LANGUAGE);
+      await fetch(`${API}/policies`);
+      await setUiLanguage(HAND_WRITTEN_TEST_LANGUAGE, shipped);
       await fetch(`${API}/auth/register`, { method: 'POST' });
-      await i18n.changeLanguage('en');
+      await setUiLanguage(null, shipped);
       await fetch(`${API}/auth/forgot-password`, { method: 'POST' });
-      expect([sentLanguage(0), sentLanguage(1)]).toEqual([HAND_WRITTEN_TEST_LANGUAGE, 'en']);
+      expect([sentLanguage(0), sentLanguage(1), sentLanguage(2)]).toEqual([null, HAND_WRITTEN_TEST_LANGUAGE, ENGLISH]);
     } finally {
-      await i18n.changeLanguage(before);
+      localStorage.removeItem(SAVED_UI_LANGUAGE_KEY);
+      await i18n.changeLanguage(ENGLISH);
+      applyRootLanguage(ENGLISH);
     }
   });
 });

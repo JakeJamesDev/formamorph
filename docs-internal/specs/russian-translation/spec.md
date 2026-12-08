@@ -196,7 +196,7 @@ Inherited and unchanged:
 - **Fonts:** the font mark reads "No Cyrillic" and shows in Font and Narration Font, and on the trigger when such a font is picked (ticket 03).
 - **Overflow Check:** routes come from the surface list through Take Me There, with a dev-router hash as the fallback; hidden prompt screens get their settings seeded first. Text cut on purpose carries a `data-content-clamp` attribute, which is the check's one allow-list entry (tickets 04, 11).
 - **Server text lookup:** the server uses a small lookup that follows i18next's key, plural (`Intl.PluralRules`) and `{{}}` rules, not i18next itself (ticket 07).
-- **Request language:** the app and the site send the applied UI Language as `Accept-Language` on Formamorph API requests only; before the first language applies, that is `en` (ticket 08).
+- **Request language:** the app and the site send the applied UI Language as `Accept-Language` on Formamorph API requests only (ticket 08); before the first language applies, the override is left unset and the browser's own header goes (ticket 12).
 - **Term list:** `en/terms.json` holds the player-facing game terms; Russian holds 86 approved terms plus a few chosen for consistency during the draft (ticket 09).
 - **Library tabs** read their labels per render; at module load they stayed English in Russian (ticket 09).
 
