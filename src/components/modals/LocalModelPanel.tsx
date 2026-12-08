@@ -27,6 +27,7 @@ import type { LocalCacheType, LocalContextOverflow, LocalEngineBackend } from '@
 import { LocalModelModal } from './LocalModelModal';
 import { CudaEngineRow, useCudaStatus } from './CudaEngineRow';
 import { showErrorDetails } from '@/lib/errorDetails';
+import { SizedLabel } from '@/components/ui/sized-label';
 import { effectiveVCacheType } from '../../../electron/cacheTypes.cjs';
 
 const STRONG = { strong: <strong /> };
@@ -462,12 +463,16 @@ export function LocalModelPanel() {
               : <Trans t={t} i18nKey={($) => $.settings.localModelPanel.loadFailedSimple} components={STRONG} />}
           </Hint>
         )}
-        <div className="flex items-center justify-between gap-2">
+        {/* Wraps when both labels do not fit; the primary button stays right. */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Button type="button" variant="ghost" onClick={resetDefaults}>{settingsButtons().resetToDefaults}</Button>
-          <Button type="button" onClick={saveReload} disabled={!canReload}>
-            {reloading || engine.status === 'loading'
-              ? t(($) => $.settings.localModelPanel.reloading)
-              : loadFailed ? settingsButtons().retryWithSettings : settingsButtons().saveReloadModel}
+          <Button type="button" className="ml-auto" onClick={saveReload} disabled={!canReload}>
+            {/* One width in every state, so a press never moves the button. */}
+            <SizedLabel labels={[t(($) => $.settings.localModelPanel.reloading), settingsButtons().retryWithSettings, settingsButtons().saveReloadModel]}>
+              {reloading || engine.status === 'loading'
+                ? t(($) => $.settings.localModelPanel.reloading)
+                : loadFailed ? settingsButtons().retryWithSettings : settingsButtons().saveReloadModel}
+            </SizedLabel>
           </Button>
         </div>
       </div>

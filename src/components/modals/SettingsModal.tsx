@@ -1235,7 +1235,8 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                 ledger="settingsEndpoints"
                 tab={engineShown && activeEndpointTab === 'text-endpoint' ? ENGINE_LANDING_ROUTE : visibleEndpointTabs.find((t) => t.value === activeEndpointTab)?.route}
               />
-              <TabsList className={`grid w-full flex-shrink-0 ${visibleEndpointTabs.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+              {/* Equal tabs, except that a long label widens its own tab. */}
+              <TabsList className="grid w-full flex-shrink-0" style={{ gridTemplateColumns: `repeat(${visibleEndpointTabs.length}, minmax(max-content, 1fr))` }}>
                 {visibleEndpointTabs.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}
               </TabsList>
               <TabsContent value="text-endpoint" className="flex-1 min-h-0 data-[state=active]:flex flex-col">

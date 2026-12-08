@@ -3,6 +3,7 @@ import { HintInfo } from '@/components/SettingsRows';
 import { Hint } from '@/components/ui/typography';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Slider } from '@/components/ui/slider';
+import { SizedLabel } from '@/components/ui/sized-label';
 
 export interface SamplerControlProps {
   id: string;
@@ -32,6 +33,8 @@ export function SamplerControl({ id, label, hint, info, custom, value, defaultVa
   const { t } = useTranslation('game');
   const omitsWhenOff = defaultValue === undefined;
   const shown = custom ? value : (defaultValue ?? value);
+  const overrideLabel = t(($) => $.game.samplerControl.endpointOverride);
+  const defaultLabel = t(($) => $.game.samplerControl.endpointDefault);
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
@@ -53,11 +56,12 @@ export function SamplerControl({ id, label, hint, info, custom, value, defaultVa
           onValueChange={(v) => onValueChange(v[0])}
           aria-label={label}
         />
-        <span className="w-[17ch] shrink-0 whitespace-nowrap text-right text-label tabular-nums">
+        {/* Every readout is as wide as its widest state in the language, so toggling never moves the slider. */}
+        <SizedLabel labels={[overrideLabel, defaultLabel]} className="shrink-0 text-right text-label tabular-nums">
           {custom || !omitsWhenOff ? shown.toFixed(2) : <span className="text-muted-foreground not-italic">{fallbackLabel === 'Endpoint Override'
-            ? t(($) => $.game.samplerControl.endpointOverride)
-            : t(($) => $.game.samplerControl.endpointDefault)}</span>}
-        </span>
+            ? overrideLabel
+            : defaultLabel}</span>}
+        </SizedLabel>
       </div>
     </div>
   );

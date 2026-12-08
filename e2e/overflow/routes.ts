@@ -43,6 +43,15 @@ const SCREEN_SETUP: Record<string, ScreenSetup> = {
   'settingsPromptSurfaces.user': { params: { subtab: 'choices' } },
   // The review queue needs a reviewer.
   'corrections.review': { params: { fixture: 'corrections' } },
+  // Only the desktop build lists the built-in engine; only the preset list sees the stand-in bridge.
+  'settingsEndpoints.engine': {
+    before: (page) => page.evaluate(() => {
+      Object.defineProperty(window, 'formamorphDesktop', {
+        configurable: true,
+        get: () => (new Error().stack?.includes('builtinTextPresets') ? {} : undefined),
+      });
+    }),
+  },
   // The docs index it reads loads when the help window first opens.
   formaquestionAiContext: {
     before: async (page) => {
