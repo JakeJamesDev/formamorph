@@ -300,7 +300,7 @@ export const StatRow = ({
       {(band || reserveDescriptorLine) && (
         // Truncated with the full text on hover, so a paragraph-length band can't push the list around.
         <Tip tip={band?.description} labelsChild={false}>
-          <p className="min-h-4 truncate text-meta text-muted-foreground">
+          <p data-content-clamp className="min-h-4 truncate text-meta text-muted-foreground">
             {band && (
               <span key={flashKey} className={flashKey > 0 ? 'stat-band-flash' : undefined}>
                 {band.description}

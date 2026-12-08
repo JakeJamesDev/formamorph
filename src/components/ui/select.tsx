@@ -12,6 +12,24 @@ const SelectGroup = SelectPrimitive.Group
 
 const SelectValue = SelectPrimitive.Value
 
+/**
+ * A trigger value as wide as the widest of `labels`, so a `w-auto` trigger fits every language and keeps one
+ * width whatever is picked.
+ */
+function SelectSizedValue({ labels, children }: { labels: readonly React.ReactNode[]; children?: React.ReactNode }) {
+  return (
+    // The outer span takes the trigger's `[&>span]:line-clamp-1`, which would override the grid.
+    <span>
+      <span className="grid whitespace-nowrap">
+        <span className="[grid-area:1/1]"><SelectValue>{children}</SelectValue></span>
+        {labels.map((label, i) => (
+          <span key={i} aria-hidden className="invisible [grid-area:1/1]">{label}</span>
+        ))}
+      </span>
+    </span>
+  )
+}
+
 // A dense row asks for `size="sm"` rather than hand-shrinking with `h-8`.
 const selectTriggerVariants = cva(
   "flex w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-left placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-inset disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
@@ -122,6 +140,7 @@ export {
   Select,
   SelectGroup,
   SelectValue,
+  SelectSizedValue,
   SelectTrigger,
   SelectContent,
   SelectLabel,

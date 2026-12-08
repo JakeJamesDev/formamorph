@@ -293,7 +293,7 @@ const ReadmeSection = ({ focusField, fieldReveal }: {
 
   return (
     <Tabs value={tab} onValueChange={(value) => setTab(value as ReadmeTab)} className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <InfoLabel className="leading-none" field={t(($) => $.editor.worldDetailsManager.readme)} info={readmeInfo()} />
         <TabsList>
           <TabsTrigger value="introduction">{t(($) => $.editor.worldDetailsManager.introduction)}</TabsTrigger>

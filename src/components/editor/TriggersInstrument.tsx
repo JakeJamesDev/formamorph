@@ -85,13 +85,13 @@ const Foldaway = ({ label, note, open, onToggle, children }: {
       type="button"
       onClick={onToggle}
       aria-expanded={open}
-      className="flex w-full items-center gap-1 text-meta text-muted-foreground hover:text-foreground"
+      className="flex w-full items-start gap-1 text-left text-meta text-muted-foreground hover:text-foreground"
     >
       {open
-        ? <ChevronDown className="h-3 w-3 shrink-0" aria-hidden />
-        : <ChevronRight className="h-3 w-3 shrink-0" aria-hidden />}
-      <span className="font-medium text-foreground">{label}</span>
-      {note && <span className="min-w-0 truncate">{note}</span>}
+        ? <ChevronDown className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
+        : <ChevronRight className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />}
+      <span className="shrink-0 font-medium text-foreground">{label}</span>
+      {note && <span className="min-w-0">{note}</span>}
     </button>
     {open && <div className="mt-1">{children}</div>}
   </div>
@@ -212,18 +212,18 @@ const SemanticToggle = ({ status, on, onChange, summary }: {
     })
     : semanticNote(t, status);
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-start gap-1.5">
       <Checkbox
         id="bench-semantic"
         checked={on}
         disabled={status === 'checking' || status === 'unavailable'}
         onCheckedChange={(checked) => onChange(checked === true)}
-        className="h-3.5 w-3.5"
+        className="mt-0.5 h-3.5 w-3.5"
       />
       <label htmlFor="bench-semantic" className="shrink-0 text-meta font-medium">{t(($) => $.editor.triggersInstrument.semantic)}</label>
       <span
         className={cn(
-          'min-w-0 truncate text-meta',
+          'min-w-0 text-meta',
           status === 'error' ? 'text-warning' : 'text-muted-foreground',
         )}
       >

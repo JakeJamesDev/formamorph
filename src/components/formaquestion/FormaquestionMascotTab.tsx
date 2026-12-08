@@ -362,9 +362,10 @@ function SortableLayer({ layer, expanded, selected, sourceOf, readOnly, onSelect
         onToggleCollapse={onToggle}
         attached={expanded}
         checkbox={{ checked: layer.enabled, onChange: (enabled) => onPatch({ enabled }), ariaLabel: i18n.t(($) => $.help.settings.mascot.enableLayer, { name: layer.name }), disabled: readOnly }}
-        label={layer.name}
+        label={<span data-content-clamp>{layer.name}</span>}
         meta={
-          <span className="flex items-center gap-2">
+          // Stacked on narrow screens, so the layer's name keeps the row's width.
+          <span className="flex flex-col items-end gap-0.5 sm:flex-row sm:items-center sm:gap-2">
             {MASCOT_COPY.kind[layer.kind]}
             <span className="flex gap-0.5">
               {layer.images.map((image, index) => (
@@ -740,7 +741,8 @@ export function MascotTab({ settings, control, onOpenGeneral, onOpenListing }: {
     </section>
   );
   const controlsColumn = (
-    <div data-fq-mascot-controls="" className="grid content-start gap-6 py-4">
+    // The track never widens past the column: a long layer row shrinks instead of pushing every section out.
+    <div data-fq-mascot-controls="" className="grid grid-cols-[minmax(0,1fr)] content-start gap-6 py-4">
       {readOnly && (
         <ReadOnlyNotice
           reason={control.kind === 'supporter' ? copy.supporterReadOnly(selected.name) : copy.readOnly(selected.name)}

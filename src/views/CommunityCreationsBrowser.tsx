@@ -34,7 +34,7 @@ import { contestPhase, placementsBy, entriesOf, orderContestEntries, type Contes
 import { isContestEvent } from "@/lib/serverEvents";
 import { useContests } from "@/lib/useContests";
 import { ContestBar, ContestPodium } from "@/components/community/ContestBar";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectSizedValue, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Pager } from "@/components/ui/pagination";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { TokenAutocomplete } from "@/components/TokenAutocomplete";
@@ -1293,15 +1293,23 @@ const CommunityCreationsBrowser = ({
 
   // A contest's entries are ordered by the contest, not by the reader: shuffled until results are announced,
   // then by likes. Offering a sort that the grid then overrides would be a control that lies.
+  /* eslint-disable i18next/no-literal-string -- sort field ids */
+  const sortOptions = [
+    { value: 'updated_at', label: t(($) => $.shared.community.browser.sort.updated) },
+    { value: 'created_at', label: t(($) => $.shared.community.browser.sort.created) },
+    { value: 'downloads', label: t(($) => $.shared.community.browser.sort.downloads) },
+    { value: 'likes', label: t(($) => $.shared.community.browser.sort.likes) },
+  ];
+  /* eslint-enable i18next/no-literal-string */
   const sortControl = browseTab === 'contest' ? null : (
     <div className={cn('flex items-center gap-1', isMobile && 'min-w-0 flex-1')}>
       <Select value={sortField} onValueChange={(v) => { setSortField(v); setCurrentPage(1); }}>
-        <SelectTrigger className={cn('h-9', isMobile ? 'min-w-0 flex-1' : 'w-[160px]')}><SelectValue /></SelectTrigger>
+        {/* Mobile shares the row with the tabs, so its trigger takes the space left instead of its widest label. */}
+        <SelectTrigger className={cn('h-9', isMobile ? 'min-w-0 flex-1' : 'w-auto min-w-[160px]')}>
+          {isMobile ? <SelectValue /> : <SelectSizedValue labels={sortOptions.map((o) => o.label)} />}
+        </SelectTrigger>
         <SelectContent>
-          <SelectItem value="updated_at">{t(($) => $.shared.community.browser.sort.updated)}</SelectItem>
-          <SelectItem value="created_at">{t(($) => $.shared.community.browser.sort.created)}</SelectItem>
-          <SelectItem value="downloads">{t(($) => $.shared.community.browser.sort.downloads)}</SelectItem>
-          <SelectItem value="likes">{t(($) => $.shared.community.browser.sort.likes)}</SelectItem>
+          {sortOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
         </SelectContent>
       </Select>
       <Tip tip={sortOrder === 'desc' ? t(($) => $.shared.community.browser.sort.descending) : t(($) => $.shared.community.browser.sort.ascending)}>

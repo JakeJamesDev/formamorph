@@ -1,6 +1,7 @@
 import { i18n } from '@/i18n/instance';
 import { Play } from 'lucide-react';
-import { WidgetLabel, WidgetRow } from '@/components/formaquestion/WidgetRow';
+import { WIDGET_ROWS, WidgetLabel, WidgetRow } from '@/components/formaquestion/WidgetRow';
+import { cn } from '@/lib/utils';
 import { OptionSwitcher, ValueSlider } from '@/components/SettingsRows';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
@@ -81,10 +82,11 @@ export function TransitionControls({ transition, copy, idPrefix, readOnly, onTra
   const withJelly = (key: keyof JellyTuning, value: number): MascotTransition => ({ ...transition, jelly: { ...transition.jelly, [key]: value } });
   const withDissolve = (durationMs: number): MascotTransition => ({ ...transition, dissolve: { durationMs } });
   return (
-    <div className="grid gap-2">
+    <div className={cn(WIDGET_ROWS, 'gap-2 [&>*]:col-span-2')}>
       <WidgetLabel copy={copy.mode} />
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1">
+      {/* Play wraps below the modes when the row cannot fit both. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 grow">
           <OptionSwitcher ariaLabel={copy.mode.label} value={transition.mode} options={options} onChange={(mode) => onTransition({ ...transition, mode })} disabled={readOnly} />
         </div>
         {onPlay && copy.play && (

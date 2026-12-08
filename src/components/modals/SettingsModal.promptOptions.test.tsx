@@ -200,6 +200,8 @@ describe('the Max Output row', () => {
     openOptions('summary');
     expect(maxOutputRow().box.hasAttribute('disabled')).toBe(true);
     expect(screen.getByText(/is read-only/)).toBeTruthy();
+    // The bar shows the short label; the sentence with the preset's name goes to the tip and screen readers.
+    expect(screen.getByText('Read-Only')).toBeTruthy();
   });
 
 });

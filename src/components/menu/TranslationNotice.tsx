@@ -134,7 +134,7 @@ export function TranslationNotice({ notice, aiLanguage, onUseForStory, onOpenCor
           {t(($) => $.game.translationNotice.useForStory)}
         </Button>
       )}
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <Button variant="link" size="sm" className={LINK} onClick={onOpenCorrections}>
           {t(($) => $.game.translationNotice.corrections)}
         </Button>

@@ -36,7 +36,8 @@ export function ReasoningSwitch<L extends string>({ id, label = settingsCopy().n
 }) {
   const inert = disabled || !(enabled || lockedOn);
   return (
-    <div className="flex items-center gap-3">
+    // The readout wraps below the level when the row cannot fit both.
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <span className="flex h-9 shrink-0 items-center">
         <Checkbox
           id={id}
@@ -48,7 +49,7 @@ export function ReasoningSwitch<L extends string>({ id, label = settingsCopy().n
       </span>
       {strength?.kind === 'level' && (
         <Select value={strength.value} onValueChange={(v) => strength.onChange(v as L)} disabled={inert}>
-          <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-auto min-w-0 grow basis-40"><SelectValue /></SelectTrigger>
           <SelectContent>
             {strength.options.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
           </SelectContent>

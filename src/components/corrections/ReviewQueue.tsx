@@ -166,8 +166,8 @@ export function ReviewQueue({ role, accessOptions }: { role: ReviewerRole; acces
               {handled && <Check aria-hidden className="h-4 w-4 text-success" />}
             </span>
             <span className={cn('min-w-0 flex-1', handled && 'text-muted-foreground')}>
-              <span className="block truncate text-label">{entryLine(item.current ?? item.english)}</span>
-              <span className="block truncate text-meta text-muted-foreground">{source ? stringId(item) : entryLine(item.english)}</span>
+              <span data-content-clamp className="block truncate text-label">{entryLine(item.current ?? item.english)}</span>
+              <span data-content-clamp className="block truncate text-meta text-muted-foreground">{source ? stringId(item) : entryLine(item.english)}</span>
             </span>
             <span className="w-16 shrink-0 text-right text-meta tabular-nums text-muted-foreground">
               {t(($) => $.shared.corrections.review.votesShort, { count: item.votes })}

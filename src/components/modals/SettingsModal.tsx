@@ -1659,8 +1659,9 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                 >
                   {/* Named outright rather than via SelectValue: the value tracks only the surface, and
                       the reader needs to see which prompt they're in. */}
-                  <SelectTrigger>
-                    <span className="truncate leading-normal">
+                  {/* The name wraps to a second line rather than losing its end. */}
+                  <SelectTrigger className="h-auto min-h-10">
+                    <span className="!line-clamp-none leading-normal">
                       {showingOverview ? overviewLabel() : <>{selectedPrompt.label} &middot; {promptView ? SURFACE_LABELS[promptView] : hubLabel()}</>}
                     </span>
                   </SelectTrigger>

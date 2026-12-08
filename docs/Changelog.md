@@ -42,6 +42,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Russian Translation:**
     - **The font picker marks fonts with no Cyrillic.** Russian text shows in your chosen font when it has Cyrillic, and in Inter when it doesn't.
     - **Formamorph's screens are now available in Russian, as an AI draft you can correct.** A device set to Russian starts in Russian, and App Language in Settings switches it. The landing page is at formamorph.ai/ru/.
+    - **Russian text now fits its buttons, menus and settings on every screen.** Pickers widen to their longest option, and rows of buttons wrap on narrow screens.
   - **Dates, times and numbers in the app and on formamorph.ai now follow your device's region.** With English text on a device set to Germany, a date reads 4 Dec 2026 and a number reads 1.234,5.
   - **Save counts and game time in Load Game now follow your device's region, so 1000 saves reads 1,000 saves.** On a device set to Germany it reads 1.000 saves. Password length messages follow it as well.
   - **Settings shows an App Language picker once a second language ships.** Each language shows its own name, an AI Draft mark and how much of it people have checked.
@@ -89,6 +90,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Desktop App:**
     - **The built-in engine now names the tokens a prompt needs and the room it has when the prompt doesn't fit.** This replaces the HTTP 400 error and names **Context Size** and **Max Output Tokens**. A llama-server endpoint you run yourself names its context size.
     - **On the built-in engine, Help and the turn plan now shorten their story to fit instead of failing.** Help drops its oldest questions first. When the world text and your turn alone are too long, the message naming **Context Size** shows at once. On a llama-server you run yourself, older story in a turn shortens too.
+  - **Settings:**
+    - **The bar above a built-in prompt or mascot preset now fits on one line on any screen.** It reads Read-Only, and its tip names the preset.
   - **Importing a character card now keeps each trait's Mode, scripts, Sliders and Colors.** A trait link also keeps its own scripts. Before, the import dropped them with no message.
   - **The Test Bench's Check Scripts and Test Code now run scripts in the world play gives at turn one.** Scripts read each character's Body and the placeholder values the starting location sets. After the AI scripts read stats after the hour's regen, and an item unequips when an earlier script breaks its requirement.
 - **🛠️ Developer tooling**

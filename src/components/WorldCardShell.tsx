@@ -63,6 +63,7 @@ export function OverlayTitle({ name, className, onOpen }: { name: string; classN
   const titleAttrs = {
     // The folder zoom fades every name on the board it is shrinking, and this is the name.
     'data-tile-title': true,
+    'data-content-clamp': true,
     // Until the first measure sets the vars, max-height resolves to none and the clamp alone
     // clips — so there is no flash, just no slide yet.
     className: cn(
@@ -175,7 +176,7 @@ export const WorldCardShell = forwardRef<HTMLDivElement, WorldCardShellProps>(fu
             : <OverlayTitle name={name} className="text-title" onOpen={onOpen} />}
           {/* Flex so a long author truncates inside the art rather than running past its edge. */}
           {!loading && author != null && (
-            <div className="flex min-w-0 text-meta text-white/85">
+            <div data-content-clamp className="flex min-w-0 text-meta text-white/85">
               {typeof author === 'string' ? <span className="truncate">{author}</span> : author}
             </div>
           )}
@@ -183,7 +184,7 @@ export const WorldCardShell = forwardRef<HTMLDivElement, WorldCardShellProps>(fu
       </div>
       <div className="p-4 flex flex-col flex-grow min-w-0">
         {(loading || description || !omitEmptyDescription) && (
-          <div className="text-helper text-muted-foreground mb-2 max-h-20 overflow-hidden">
+          <div data-content-clamp className="text-helper text-muted-foreground mb-2 max-h-20 overflow-hidden">
             {loading
               ? <div className="space-y-1.5"><Skeleton className="h-3 w-full" /><Skeleton className="h-3 w-4/5" /></div>
               : <MarkdownRenderer text={description || t(($) => $.game.worldCard.noDescription)} />}

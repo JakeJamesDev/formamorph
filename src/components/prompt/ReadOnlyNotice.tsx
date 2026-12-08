@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
  * duplicate it. Shared by the prompt editor and the per-prompt Options panel so both read identically.
  */
 export function ReadOnlyNotice({ reason, onRequestEdit, className }: {
-  /** What is read-only, named for the reader (e.g. a built-in preset's name). */
+  /** What is read-only, named for the reader (e.g. a built-in preset's name). The tip and screen readers get it. */
   reason: string;
   /** Duplicate the preset and edit the copy. Omitted where there is nothing to offer. */
   onRequestEdit?: () => void;
@@ -20,19 +20,19 @@ export function ReadOnlyNotice({ reason, onRequestEdit, className }: {
   return (
     <div
       className={cn(
-        // Stays at meta on mobile: the line never wraps, and at helper size even the shortest reason
-        // ("Default is read-only") loses its last characters to the ellipsis.
+        // Stays at meta on mobile, so the label and the button share one line.
         'flex flex-shrink-0 items-center gap-2 rounded-md border border-border bg-muted/50 px-2 py-1 text-meta sm:text-helper text-muted-foreground',
         className,
       )}
     >
       <Lock className="h-3.5 w-3.5 shrink-0" />
-      {/* One line, never wrapped: at mobile width the full sentence took two rows off the editor. The tip
-          carries the tail the ellipsis eats, and rides the text rather than the row — the row holds a
-          button, and a tab stop wrapped around one reads as a control that does nothing. */}
+      {/* One line, never wrapped, so the bar shows a short label and the tip carries the full sentence. The tip
+          rides the text rather than the row: the row holds a button, and a tab stop wrapped around one reads as a
+          control that does nothing. */}
       <Tip tip={reason} labelsChild={false}>
-        <span className="min-w-0 flex-1 truncate">{reason}</span>
+        <span className="min-w-0 flex-1 truncate">{t(($) => $.game.promptEditor.readOnly.label)}</span>
       </Tip>
+      <span className="sr-only">{reason}</span>
       {onRequestEdit && (
         <Button variant="outline" size="sm" className="h-7 shrink-0 px-2" onClick={onRequestEdit}>
           <Copy className="mr-1 h-3.5 w-3.5" /> {t(($) => $.game.promptEditor.readOnly.duplicateAndEdit)}

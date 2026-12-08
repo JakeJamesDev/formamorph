@@ -164,7 +164,7 @@ export const LocationModal = ({
                           className={cn("min-w-0 flex-1 rounded-md py-2 pr-3 text-left text-label", lockLine && "cursor-not-allowed")}
                         >
                           <span className="flex items-center gap-1.5">
-                            <span className="truncate font-semibold">{name}</span>
+                            <span data-content-clamp className="truncate font-semibold">{name}</span>
                             {lockLine && <LockMark />}
                             {isCollapsed && (
                               <span
@@ -179,6 +179,7 @@ export const LocationModal = ({
                           </span>
                           {description && (
                             <span
+                              data-content-clamp
                               className={cn(
                                 "block truncate font-normal text-helper",
                                 here ? "text-primary-foreground/75" : "text-muted-foreground",

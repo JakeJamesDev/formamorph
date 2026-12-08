@@ -206,7 +206,8 @@ export function OptionSwitcher<T extends string>({ value, onChange, options, ari
           onValueChange={(nextValue) => { if (nextValue) choose(nextValue); }}
           className="grid w-full"
           style={{
-            gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))`,
+            // Equal segments, except one whose label needs more than its share.
+            gridTemplateColumns: `repeat(${options.length}, minmax(max-content, 1fr))`,
             ...(slots && slots > options.length ? { width: `${(options.length / slots) * 100}%` } : {}),
           }}
         >

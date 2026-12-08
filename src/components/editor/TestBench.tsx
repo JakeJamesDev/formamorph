@@ -130,6 +130,9 @@ export function TestBench({
 // eslint-disable-next-line no-restricted-syntax -- a Select item value, never shown
 const NO_SELECTION = '__none__';
 
+/** One lens label and its picker. It grows from its content width, so the row wraps before a picker squeezes. */
+const LENS_PAIR = 'flex min-w-0 grow items-center gap-1.5';
+
 /** One half of the lens. Empty of options means the world has nothing of that kind to pick, so the selector
  *  says so on its face rather than opening onto an empty list. */
 const LensSelect = ({ icon: Icon, label, none, value, options, onChange }: {
@@ -201,9 +204,10 @@ const LensBar = ({
   const { t } = useTranslation('editor');
   return (
   <div className="flex flex-col gap-1">
-    <div className="flex items-center gap-1.5">
+    {/* Each label stays with its picker; a pair wraps to the next line when the row cannot fit it whole. */}
+    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
       {parts.persona && (
-        <>
+        <div className={LENS_PAIR}>
           <Meta className="shrink-0">{t(($) => $.editor.testBench.testingAs)}</Meta>
           <LensSelect
             icon={PersonaIcon}
@@ -213,10 +217,10 @@ const LensBar = ({
             options={personaOptions}
             onChange={onPersonaChange}
           />
-        </>
+        </div>
       )}
       {parts.location && (
-        <>
+        <div className={LENS_PAIR}>
           <Meta className="shrink-0">{t(($) => $.editor.testBench.at)}</Meta>
           <LensSelect
             icon={LocationIcon}
@@ -226,13 +230,13 @@ const LensBar = ({
             options={locationOptions}
             onChange={onLocationChange}
           />
-        </>
+        </div>
       )}
       {parts.opening && (
-        <>
+        <div className={LENS_PAIR}>
           <Meta className="shrink-0">{t(($) => $.editor.testBench.opening)}</Meta>
           <OpeningPickSelect {...openingPick} className="flex-grow" />
-        </>
+        </div>
       )}
       {worldOptions.some((o) => !isPreset(o)) && <LensWorldOptions options={valuedOptions(worldOptions)} values={lens.state.optionValues} onChange={onOptionChange} />}
     </div>

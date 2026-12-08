@@ -161,7 +161,7 @@ export function FormaquestionAiContext({ open, onOpenChange, exchanges }: {
         </DialogTitle>
         {/* The question line and the view controls share one row, as the game view's turn line does. */}
         <div className="flex flex-shrink-0 items-center gap-2">
-          <div className="min-w-0 flex-grow truncate text-meta text-muted-foreground">
+          <div data-content-clamp className="min-w-0 flex-grow truncate text-meta text-muted-foreground">
             {current && (
               <Trans
                 t={t}

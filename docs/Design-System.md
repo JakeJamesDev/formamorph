@@ -47,7 +47,7 @@ A user who steps through choices clicks again where the last choice was. If a se
 - Use several suitable widget types. Do not convert every setting into the same control for visual uniformity.
 - Use the responsive option switcher for mutually exclusive choices: segmented options at `sm` and wider, a select below `sm`.
 - Inside a dense control, a short pick-many set can use the [segmented multi-select](#pattern-segmented-multi-select). A long or grouped one uses the [grouped pick list](#pattern-grouped-pick-list-in-a-chip).
-- Keep long values inside the control column. Select triggers truncate instead of widening the row.
+- Keep long values inside the control column. A select whose options are app text sizes its trigger to the widest option; one whose options are player content truncates.
 
 ### Production mapping
 
@@ -104,7 +104,7 @@ Use [`ModeSelect`](../src/components/ui/mode-select.tsx). Settings uses it, and 
 
 ### Composition
 
-- Keep the trigger 7.5rem wide in both modes. It shows the mode's name only, so the controls beside it never shift.
+- Keep one trigger width in both modes: at least 7.5rem, and as wide as the longer mode name, so the controls beside it never shift. It shows the mode's name only.
 - Give each mode a second line in the list. The caller supplies the lines: Settings says "Just the essentials" and "Every setting".
 - Show a small primary dot on the trigger's corner while Simple hides a setting that is off its default. The dot has an accessible name and a tooltip. The caller supplies both through `hiddenNotice`, and passes nothing when nothing is hidden.
 - Forward the ref and every extra attribute to the trigger. Tutorial notes, tour anchors and Take Me There targets land on it.

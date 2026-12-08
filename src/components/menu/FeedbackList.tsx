@@ -245,7 +245,7 @@ export function FeedbackList({
                       <p className="flex items-center gap-2 text-label">
                         {/* Weight as well as the dot, the way the inbox does it: color alone excludes
                             anybody whose vision does not separate these hues. */}
-                        <span className={cn('truncate', unread ? 'font-semibold' : 'font-medium')}>
+                        <span data-content-clamp className={cn('truncate', unread ? 'font-semibold' : 'font-medium')}>
                           {thread.title}
                         </span>
                         {/* A dot rather than a count: a thread is read as a whole, so the number of new
@@ -255,7 +255,7 @@ export function FeedbackList({
                         )}
                         {thread.locked && <Lock className="h-3 w-3 shrink-0 text-muted-foreground" aria-label={t(($) => $.shared.feedback.list.locked)} />}
                       </p>
-                      <Meta as="p" className="truncate">
+                      <Meta as="p" data-content-clamp className="truncate">
                         #{thread.number} · {FEEDBACK_CATEGORY_LABELS[thread.category]}
                         {scope === 'all' && (
                           <>

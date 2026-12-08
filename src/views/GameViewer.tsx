@@ -8226,9 +8226,9 @@ const GameViewer = ({
                   )}
                 </div>
                 {/* The turn line and the view controls share one row: the text truncates on the left,
-                    the buttons keep their size on the right. */}
+                    the buttons keep their size on the right and wrap among themselves when the row is short. */}
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <div className="min-w-0 flex-grow truncate text-meta text-muted-foreground">
+                  <div data-content-clamp={currentTurn?.action ? "" : undefined} className="min-w-0 flex-grow truncate text-meta text-muted-foreground">
                     {currentTurn && (
                       <>
                         <span className={currentTurn.regenerated || currentTurn.pruned ? "line-through" : ""}>
@@ -8244,29 +8244,31 @@ const GameViewer = ({
                       </>
                     )}
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={toggleAll}
-                    disabled={currentRequests.length === 0}
-                    className="h-8 flex-shrink-0 gap-1"
-                  >
-                    {allCollapsed ? (
-                      <ChevronsUpDown className="h-4 w-4" />
-                    ) : (
-                      <ChevronsDownUp className="h-4 w-4" />
-                    )}
-                    {allCollapsed ? t(($) => $.play.gameView.aiContext.expandAll) : t(($) => $.play.gameView.aiContext.collapseAll)}
-                  </Button>
-                  <label className="flex flex-shrink-0 items-center gap-1.5 text-meta text-muted-foreground cursor-pointer select-none">
-                    <Checkbox
-                      checked={debugCurrentContextOnly}
-                      onCheckedChange={(checked) => setDebugCurrentContextOnly(checked === true)}
-                    />
-                    {t(($) => $.play.gameView.aiContext.currentContextOnly)}
-                  </label>
-                  {/* The full turn history, exactly the structure this viewer draws, for a bug report. */}
-                  <AiContextExportButton data={debugTurns} name={worldOverview?.name || t(($) => $.play.gameView.aiContext.exportFallbackName)} tip={t(($) => $.play.gameView.aiContext.exportTip)} disabled={debugTurns.length === 0} blockedReason={playBlock(supporterCopy, carriedSupporterCopy, 'exportAiContext')} />
+                  <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={toggleAll}
+                      disabled={currentRequests.length === 0}
+                      className="h-8 flex-shrink-0 gap-1"
+                    >
+                      {allCollapsed ? (
+                        <ChevronsUpDown className="h-4 w-4" />
+                      ) : (
+                        <ChevronsDownUp className="h-4 w-4" />
+                      )}
+                      {allCollapsed ? t(($) => $.play.gameView.aiContext.expandAll) : t(($) => $.play.gameView.aiContext.collapseAll)}
+                    </Button>
+                    <label className="flex flex-shrink-0 items-center gap-1.5 text-meta text-muted-foreground cursor-pointer select-none">
+                      <Checkbox
+                        checked={debugCurrentContextOnly}
+                        onCheckedChange={(checked) => setDebugCurrentContextOnly(checked === true)}
+                      />
+                      {t(($) => $.play.gameView.aiContext.currentContextOnly)}
+                    </label>
+                    {/* The full turn history, exactly the structure this viewer draws, for a bug report. */}
+                    <AiContextExportButton data={debugTurns} name={worldOverview?.name || t(($) => $.play.gameView.aiContext.exportFallbackName)} tip={t(($) => $.play.gameView.aiContext.exportTip)} disabled={debugTurns.length === 0} blockedReason={playBlock(supporterCopy, carriedSupporterCopy, 'exportAiContext')} />
+                  </div>
                 </div>
                 {showSilentRequests && currentSummary && (
                   <div className="flex-shrink-0 rounded-md border border-border bg-muted/40 p-2 text-meta">

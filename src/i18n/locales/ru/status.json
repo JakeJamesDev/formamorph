@@ -21524,6 +21524,10 @@
       "state": "draft",
       "hash": "8fa28e0f4a2db308"
     },
+    "promptEditor.readOnly.label": {
+      "state": "draft",
+      "hash": "fd523668f3222a15"
+    },
     "promptEditor.readOnly.mark": {
       "state": "draft",
       "hash": "fd523668f3222a15"
@@ -27723,6 +27727,42 @@
     "transitionControls.milliseconds": {
       "state": "draft",
       "hash": "2387031c1564ffc8"
+    },
+    "translationNotice.appLanguage": {
+      "state": "draft",
+      "hash": "f5b8f8e081be7cc9"
+    },
+    "translationNotice.body": {
+      "state": "draft",
+      "hash": "622dec7792429800"
+    },
+    "translationNotice.contribute": {
+      "state": "draft",
+      "hash": "e2a2cf02343eec0b"
+    },
+    "translationNotice.contributeTouch": {
+      "state": "draft",
+      "hash": "a9a658772b3ad184"
+    },
+    "translationNotice.corrections": {
+      "state": "draft",
+      "hash": "443b744e50f5454b"
+    },
+    "translationNotice.dismiss": {
+      "state": "draft",
+      "hash": "8a10cd72fc50ea47"
+    },
+    "translationNotice.region": {
+      "state": "draft",
+      "hash": "084881f223d7f180"
+    },
+    "translationNotice.title": {
+      "state": "draft",
+      "hash": "5d02717f6999c0c0"
+    },
+    "translationNotice.useForStory": {
+      "state": "draft",
+      "hash": "844d14423ffdfb69"
     },
     "tts.phonemesFailed": {
       "state": "draft",

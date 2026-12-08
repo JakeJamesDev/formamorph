@@ -14,7 +14,7 @@ import { TokenAutocomplete } from '@/components/TokenAutocomplete';
 import { COMMON_LANGUAGES } from '@/lib/languages';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
+import { Select, SelectTrigger, SelectSizedValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { ColorPicker } from '@/components/ui/color-picker';
 import { useRootSnapshot } from '@/lib/useRootSnapshot';
@@ -33,16 +33,30 @@ const PARAGRAPH_LIMIT_OPTIONS: readonly SettingOptionCopy<ParagraphLimit>[] = se
 const readThemeDialogueHex = () =>
   hslTripleToHex(getComputedStyle(document.documentElement).getPropertyValue('--dialogue'));
 
-/** One font picker row per option, with a mark on fonts that have no Cyrillic. */
-function FontOptionItems({ options }: { options: readonly { value: string; label: string; stack: string; cyrillic: boolean }[] }) {
+type FontOption = { value: string; label: string; stack: string; cyrillic: boolean };
+
+/** A font's name, with a mark when it has no Cyrillic. */
+function FontOptionLabel({ option }: { option: FontOption }) {
   const { t } = useTranslation('shared');
+  return (
+    <>
+      {option.label}
+      {!option.cyrillic && <Meta className="ml-2">{t(($) => $.shared.settingsOptions.fontNoCyrillic)}</Meta>}
+    </>
+  );
+}
+
+/** One font picker row per option. */
+function FontOptionItems({ options }: { options: readonly FontOption[] }) {
   return options.map((o) => (
     <SelectItem key={o.value} value={o.value} style={{ fontFamily: o.stack || undefined }}>
-      {o.label}
-      {!o.cyrillic && <Meta className="ml-2">{t(($) => $.shared.settingsOptions.fontNoCyrillic)}</Meta>}
+      <FontOptionLabel option={o} />
     </SelectItem>
   ));
 }
+
+/** What a font trigger may show, for its width. */
+const fontLabels = (options: readonly FontOption[]) => options.map((o) => <FontOptionLabel key={o.value} option={o} />);
 
 /** The custom quote color for the mode on screen. Memoized so the style read skips the owner's re-renders. */
 const QuoteColorField = memo(function QuoteColorField({ quoteColorMode, activeQuoteColor, setActiveQuoteColor }:
@@ -123,10 +137,10 @@ export function DisplaySettingsSection({ source, mode }: { source: DisplaySettin
         </div>
       </Row>
       <Row htmlFor="themeColor" {...rowCopy('themeColor')}>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Select value={themeColor} onValueChange={(v) => setThemeColor(v as ThemeColor)}>
-            <SelectTrigger id="themeColor" className="w-48">
-              <SelectValue />
+            <SelectTrigger id="themeColor" className="w-auto min-w-48">
+              <SelectSizedValue labels={THEME_COLORS.map((o) => o.label)} />
             </SelectTrigger>
             <SelectContent>
               {THEME_COLORS.map((o) => (
@@ -138,10 +152,10 @@ export function DisplaySettingsSection({ source, mode }: { source: DisplaySettin
         </div>
       </Row>
       <Row htmlFor="fontFamily" {...rowCopy('font')}>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Select value={fontFamily} onValueChange={(v) => setFontFamily(v as FontChoice)}>
-            <SelectTrigger id="fontFamily" className="w-48">
-              <SelectValue />
+            <SelectTrigger id="fontFamily" className="w-auto min-w-48">
+              <SelectSizedValue labels={fontLabels(FONT_OPTIONS)} />
             </SelectTrigger>
             <SelectContent>
               <FontOptionItems options={FONT_OPTIONS} />
@@ -292,10 +306,10 @@ export function DisplaySettingsSection({ source, mode }: { source: DisplaySettin
           "Accessibility" so the term stays findable. */}
       <Section title={t(($) => $.settings.displaySettingsSection.accessibilityTitle)} hint={t(($) => $.settings.displaySettingsSection.accessibilityHint)}>
       <Row htmlFor="narrationFont" target={targetAttribute('settings.display', 'narration-font')} {...rowCopy('narrationFont')}>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Select value={narrationFont} onValueChange={(v) => setNarrationFont(v as NarrationFont)}>
-            <SelectTrigger id="narrationFont" className="w-56">
-              <SelectValue />
+            <SelectTrigger id="narrationFont" className="w-auto min-w-56">
+              <SelectSizedValue labels={fontLabels(NARRATION_FONT_OPTIONS)} />
             </SelectTrigger>
             <SelectContent>
               <FontOptionItems options={NARRATION_FONT_OPTIONS} />
