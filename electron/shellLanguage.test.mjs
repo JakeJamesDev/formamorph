@@ -25,6 +25,28 @@ afterEach(() => {
 const writeCopy = (content) => fs.writeFileSync(path.join(profileDir, SAVED_COPY_FILE), content);
 const shell = (device) => createShellText({ profileDir, device, catalogDirs: WITH_TEST_LANGUAGE });
 
+/** An Electron `app` that refuses the regional-format locale until `ready()` is called, as Electron does. */
+function fakeApp({ isPackaged = false, device = ['en-US'], systemLocale = 'en-US' } = {}) {
+  let isReady = false;
+  let markReady;
+  const whenReady = new Promise((resolve) => { markReady = resolve; });
+  return {
+    isPackaged,
+    getPath: () => profileDir,
+    getPreferredSystemLanguages: () => device,
+    getSystemLocale: () => {
+      if (!isReady) throw new Error('app.getSystemLocale() can only be called after app is ready');
+      return systemLocale;
+    },
+    whenReady: () => whenReady,
+    ready: async () => {
+      isReady = true;
+      markReady();
+      await whenReady;
+    },
+  };
+}
+
 describe('the shell language with no saved copy', () => {
   it('follows the first shipped language in the operating system list', () => {
     expect(shell(['ja-JP', 'qaa', 'en-US']).language()).toBe('qaa');
@@ -108,9 +130,19 @@ describe('a dialog with no window', () => {
     const root = path.join(profileDir, 'root');
     fs.mkdirSync(path.join(root, 'userdata'), { recursive: true });
     fs.writeFileSync(path.join(root, 'userdata', SAVED_COPY_FILE), JSON.stringify({ language: 'qaa' }));
-    const app = { isPackaged: false, getPath: () => profileDir, getPreferredSystemLanguages: () => ['en-US'], getSystemLocale: () => 'en-US' };
-    const text = startShellText({ app, env: {}, handoffLauncher: path.join(root, 'Formamorph.exe') });
+    const text = startShellText({ app: fakeApp(), env: {}, handoffLauncher: path.join(root, 'Formamorph.exe') });
     expect(leavePromptOptions(text).title).toBe(TEST_TITLE);
+  });
+
+  it('starts before the app is ready and takes the regional-format locale once it is', async () => {
+    const app = fakeApp({ device: ['en-US'], systemLocale: 'de-DE' });
+    const text = startShellText({ app, env: {} });
+    const changed = vi.fn();
+    text.onChange(changed);
+    expect(text.pick()).toEqual({ language: 'en', formatLocale: 'en-US' });
+    await app.ready();
+    expect(text.pick()).toEqual({ language: 'en', formatLocale: 'en-DE' });
+    expect(changed).toHaveBeenCalledOnce();
   });
 
   it('is created at the top level of the main process, before the launcher handoff notice', () => {
@@ -142,7 +174,7 @@ describe('the shell catalog', () => {
   });
 
   it('builds the generated test language from English in an unpackaged start only', () => {
-    const start = (isPackaged) => startShellText({ app: { isPackaged, getPath: () => profileDir, getPreferredSystemLanguages: () => [GENERATED_LANGUAGE], getSystemLocale: () => 'en-US' }, env: {} });
+    const start = (isPackaged) => startShellText({ app: fakeApp({ isPackaged, device: [GENERATED_LANGUAGE] }), env: {} });
     expect(start(false).language()).toBe(GENERATED_LANGUAGE);
     expect(leavePromptOptions(start(false))).toMatchObject({ title: TEST_TITLE, buttons: ['Ļéáṽé', 'Šţáý'] });
     expect(start(true).language()).toBe('en');

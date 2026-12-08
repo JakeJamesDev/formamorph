@@ -104,6 +104,7 @@ function savedCopyDir({ env, handoffLauncher, defaultUserData }) {
  * `setSaved` takes the app's choice, or null to clear it, and switches the language at once.
  * `generated` adds the generated test language, built from the English catalog. `region` is the operating system's
  * regional-format locale, which sets the number format with the picked language, as the page's format rule does.
+ * `setRegion` takes it later, for a start that can read it only once the app is ready.
  */
 function createShellText({ profileDir, device = [], catalogDirs = [CATALOG_DIR], generated = false, region = '' }) {
   const catalogs = shellCatalogs(catalogDirs, generated);
@@ -111,7 +112,8 @@ function createShellText({ profileDir, device = [], catalogDirs = [CATALOG_DIR],
   let saved = readSavedCopy(profileDir);
   const pickLanguage = () => pickUiLanguage({ saved, platform: null, device, shipped });
   // The page's rule: the regional-format locale, else the first preferred language's region.
-  const deviceRegion = regionOf(regionTag(region)) ?? regionOf(device[0]);
+  const regionFrom = (systemLocale) => regionOf(regionTag(systemLocale)) ?? regionOf(device[0]);
+  let deviceRegion = regionFrom(region);
   const formatLocale = () => formatLocaleOf(instance.language, deviceRegion);
   const instance = catalogInstance({ catalogs, language: pickLanguage(), formatLocale });
   const listeners = new Set();
@@ -143,6 +145,11 @@ function createShellText({ profileDir, device = [], catalogDirs = [CATALOG_DIR],
       void instance.changeLanguage(pickLanguage());
       for (const listener of listeners) listener();
       return written;
+    },
+    /** Takes the operating system's regional-format locale and calls the listeners. */
+    setRegion(systemLocale) {
+      deviceRegion = regionFrom(systemLocale);
+      for (const listener of listeners) listener();
     },
   };
 }
@@ -181,16 +188,20 @@ function shellT(selector, values) {
   return current.t(selector, values);
 }
 
-/** The shell text the main process starts with, from the profile this start's dialogs belong to. */
+/**
+ * The shell text the main process starts with, from the profile this start's dialogs belong to. It is ready before
+ * the app is; the regional-format locale joins once the app is ready, since Electron reads it only then.
+ */
 function startShellText({ app, env, handoffLauncher }) {
-  return createShellText({
+  const text = createShellText({
     profileDir: savedCopyDir({ env, handoffLauncher, defaultUserData: app.getPath('userData') }),
     device: app.getPreferredSystemLanguages(),
-    region: app.getSystemLocale(),
     // Unpackaged starts also read the hand-written test language and build the generated one.
     catalogDirs: app.isPackaged ? [CATALOG_DIR] : [CATALOG_DIR, TEST_CATALOG_DIR],
     generated: !app.isPackaged,
   });
+  void app.whenReady().then(() => text.setRegion(app.getSystemLocale()));
+  return text;
 }
 
 /** Takes the app's saved choice over IPC into the shell's copy. */
