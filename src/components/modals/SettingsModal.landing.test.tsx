@@ -102,8 +102,10 @@ describe('Settings Take Me There landing', () => {
 
   // The endpoint list is disabled under a built-in preset, which every fresh install has active.
   const TAKES_NO_FOCUS = new Set(['settingsPromptSurfaces.options#prompt-endpoint']);
+  // The engine's panel exists on the desktop only; SettingsModal.engineLanding.test.tsx lands it there.
+  const DESKTOP_ONLY = new Set(['settingsEndpoints.engine']);
   const inSettings = Object.entries(SURFACE_TARGETS).flatMap(([surface, targets]) => targets
-    .filter((target) => resolveSurface(surface, target)?.dialog === 'settings')
+    .filter((target) => !DESKTOP_ONLY.has(surface) && resolveSurface(surface, target)?.dialog === 'settings')
     .map((target) => [surface, target] as const));
 
   it.each(inSettings)('lands %s#%s on its row', async (surface, target) => {

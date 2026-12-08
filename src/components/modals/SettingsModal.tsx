@@ -6,7 +6,7 @@ import { formatList } from '@/i18n/formatLocale';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useTheme } from '../theme-provider';
 import LlmSetupGuide from '@/components/modals/LlmSetupGuide';
-import { endpointTabForRoute, endpointTabsFor, settingsTabGroupsFor, settingsTabLabel, settingsTabsFor, type SettingsTabId } from '@/components/modals/settingsTabs';
+import { ENGINE_LANDING_ROUTE, ENGINE_LANDING_TAB, endpointTabForRoute, endpointTabsFor, settingsTabGroupsFor, settingsTabLabel, settingsTabsFor, type SettingsTabId } from '@/components/modals/settingsTabs';
 import { SETTINGS_DIALOG_SIZE } from '@/components/modals/settingsDialogSize';
 import { SurfaceTab } from '@/components/ui/surface';
 import { findTargetRow, targetAttribute, type TargetAttribute } from '@/lib/surface/surfaceTargets';
@@ -78,7 +78,7 @@ import { EndpointReachabilityBadge } from './EndpointReachabilityBadge';
 import { imageReachabilityTarget } from '@/lib/imageGen/probe';
 import { TextEndpointEditor } from './TextEndpointEditor';
 import { activePresetEditor, presetEditor, type PresetEditorView } from './textEndpointEditorModel';
-import { FORMAMORPH_AI_PRESET_ID } from '@/lib/textEndpointPresets';
+import { BUILTIN_ENGINE_PRESET_ID, FORMAMORPH_AI_PRESET_ID } from '@/lib/textEndpointPresets';
 import { usageServerAvailable } from '@/lib/usageReports';
 import { HOSTED_PRESET_STATES, type HostedPresetState } from '@/lib/hostedAi/refusals';
 import type { HostedState } from '@/lib/hostedAi/hostedState';
@@ -329,7 +329,11 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   const { active: tutorial, nav: tutorialNav, dismiss } = useTutorial('settings', { active: isOpen });
   const dismissTutorial = useCallback(() => { if (tutorial) dismiss(tutorial.id); }, [tutorial, dismiss]);
   const [activeTab, setActiveTab] = useState<string>(initialTab ?? visibleTabs[0].value);
-  const [endpointTab, setEndpointTab] = useState<string>(requestedEndpointTab ?? 'text-endpoint');
+  const landsOnEngine = requestedEndpointTab === ENGINE_LANDING_TAB;
+  const [endpointTab, setEndpointTab] = useState<string>((landsOnEngine ? undefined : requestedEndpointTab) ?? 'text-endpoint');
+  // Text shows the engine's panel until Settings closes or the player picks a preset.
+  const [engineLanding, setEngineLanding] = useState(landsOnEngine);
+  useEffect(() => { if (!isOpen) setEngineLanding(false); }, [isOpen]);
   // Switching to Simple while standing on a hidden tab would blank the panel with no way back to it.
   useEffect(() => {
     if (!visibleTabs.some((t) => t.value === activeTab)) setActiveTab(visibleTabs[0].value);
@@ -383,7 +387,12 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   };
   // Honor a later dev-router tab change while the modal stays open (a fresh __fmDev.goto).
   useEffect(() => { if (initialTab) setActiveTab(initialTab); }, [initialTab, requestKey]);
-  useEffect(() => { if (requestedEndpointTab) setEndpointTab(requestedEndpointTab); }, [requestedEndpointTab, requestKey]);
+  useEffect(() => {
+    if (!requestedEndpointTab) return;
+    const engine = requestedEndpointTab === ENGINE_LANDING_TAB;
+    setEndpointTab(engine ? 'text-endpoint' : requestedEndpointTab);
+    if (engine) setEngineLanding(true);
+  }, [requestedEndpointTab, requestKey]);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const landTarget = useLanding(
     (route: string) => (dialogRef.current ? findTargetRow(dialogRef.current, route) : null),
@@ -820,6 +829,15 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   const activePromptTab = promptAvailable[promptTab] ? promptTab : firstPromptTab;
   // Tag Prompt only exists while image generation is on; fall back to Image so the panel is never blank.
   const activeEndpointTab = imageGenDisabled && endpointTab === 'img-tagprompt' ? 'img-endpoint' : endpointTab;
+  // Only where the engine exists; elsewhere the landing is plain Text.
+  const engineShown = engineLanding && settings.builtinTextEndpointPresets.some((p) => p.id === BUILTIN_ENGINE_PRESET_ID);
+  // A pick acts as it does on the active preset's editor, and ends the landing.
+  const engineView: PresetEditorView = {
+    onSelect: (id) => { setEngineLanding(false); settings.selectTextEndpointPreset(id); },
+    onAdd: (name) => { setEngineLanding(false); settings.addTextEndpointPreset(name); },
+    detectStatus: 'idle',
+    detectContextWindow: async () => {},
+  };
   const visibleEndpointTabs = endpointTabsFor(advanced, !imageGenDisabled);
   const selectedPrompt = editablePrompts[activePromptTab] ?? editablePrompts.narration;
 
@@ -1213,13 +1231,18 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
 
           <TabsContent value="endpoints" className="py-4 px-2 flex-1 min-h-0 data-[state=active]:flex flex-col">
             <Tabs value={activeEndpointTab} onValueChange={setEndpointTab} className="flex flex-col flex-1 min-h-0">
-              <SurfaceTab ledger="settingsEndpoints" tab={visibleEndpointTabs.find((t) => t.value === activeEndpointTab)?.route} />
+              <SurfaceTab
+                ledger="settingsEndpoints"
+                tab={engineShown && activeEndpointTab === 'text-endpoint' ? ENGINE_LANDING_ROUTE : visibleEndpointTabs.find((t) => t.value === activeEndpointTab)?.route}
+              />
               <TabsList className={`grid w-full flex-shrink-0 ${visibleEndpointTabs.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
                 {visibleEndpointTabs.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label}</TabsTrigger>)}
               </TabsList>
               <TabsContent value="text-endpoint" className="flex-1 min-h-0 data-[state=active]:flex flex-col">
                 <TextEndpointEditor
-                  model={devHostedState ? presetEditor(settings, FORMAMORPH_AI_PRESET_ID, devHostedView) : activePresetEditor(settings)}
+                  model={devHostedState ? presetEditor(settings, FORMAMORPH_AI_PRESET_ID, devHostedView)
+                    : engineShown ? presetEditor(settings, BUILTIN_ENGINE_PRESET_ID, engineView)
+                    : activePresetEditor(settings)}
                   hostedState={devHostedState}
                   advanced={advanced}
                   onOpenConnectionGuide={() => setConnectionGuideOpen(true)}

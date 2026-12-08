@@ -409,6 +409,18 @@
         "Settings"
       ]
     },
+    "settingsEndpoints.engine": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.endpoints",
+        "settingsEndpoints.text"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
     "worldEditor.openings": {
       "screen": "mainMenu",
       "dialog": null,
@@ -1582,6 +1594,18 @@
       "tabs": [
         "settings.endpoints",
         "settingsEndpoints.tagPrompt"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsEndpoints.engine": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.endpoints",
+        "settingsEndpoints.text"
       ],
       "leavePrompt": false,
       "titles": [

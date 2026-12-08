@@ -9,6 +9,7 @@ import { Hint } from '@/components/ui/typography';
 import { Row, ValueSlider, CheckRow, Section } from '@/components/SettingsRows';
 import { settingsButtons } from './settingsCopy';
 import { rowCopy } from './settingsRowCopy';
+import { targetAttribute } from '@/lib/surface/surfaceTargets';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useLocalLlmStatus } from '@/lib/useLocalLlmStatus';
 import { useVramStats, resolveOwnVram } from '@/lib/useVramStats';
@@ -231,7 +232,7 @@ export function LocalModelPanel() {
           on the section header rather than at the end of every description. */}
       <Section title={t(($) => $.settings.localModelPanel.engineTitle)} hint={t(($) => $.settings.localModelPanel.engineHint)}>
       {/* Simple rows — always visible */}
-      <Row htmlFor="localContextSize" {...rowCopy('localContextSize')}>
+      <Row htmlFor="localContextSize" target={targetAttribute('settingsEndpoints.engine', 'context-size')} {...rowCopy('localContextSize')}>
         <ValueSlider id="localContextSize" value={Math.min(localContextSize, contextMax)} min={2048} max={contextMax} step={1024} onChange={setLocalContextSize} format={(v) => t(($) => $.settings.localModelPanel.tokens, { tokens: v })} />
       </Row>
 

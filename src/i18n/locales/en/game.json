@@ -2718,6 +2718,7 @@
     "cantFitEngineRoom": "With your Context Size and Max Output Tokens, the built-in engine has room for {{window, number}} tokens.",
     "cantFitEndpointRoom": "Your endpoint's context holds {{window, number}} tokens.",
     "openInWorldEditor": "Open in World Editor",
+    "openEngineSettings": "Open Engine Settings",
     "seeTiers": "See Tiers on Patreon"
   },
   "characterMentions": {

@@ -40,6 +40,7 @@ The **Preset** list holds your saved endpoints:
 - Where the app sends a reasoning field, the **Native Reasoning** row and each prompt's own setting control it. See [Reasoning](Settings#reasoning).
 
 ## Built-In Engine
+<!-- route: settingsEndpoints.engine#context-size -->
 
 On the desktop app, the **Built-In Engine** preset shows the engine's own panel in place of the fields. The panel has its own **Simple** and **Advanced** switch. Every row below **Local Model** is in the **Engine** section. See [The Desktop Engine](Connect-Your-Own-AI#the-desktop-engine).
 

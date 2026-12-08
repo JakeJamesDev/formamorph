@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, onTestFinished } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { toast } from 'react-toastify';
 
@@ -15,8 +15,10 @@ import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
 import type { AiRequestSpec } from './aiRequestSpec';
 import { isCantFit, streamAiRequest } from './aiStream';
 import { hostedPromptEstimate } from '@/lib/hostedAi/hostedPromptCount';
-import type { CantFitTurn } from '@/lib/hostedAi/cantFitTurn';
+import { CANT_FIT_TURN_TOAST_ID, type CantFitTurn } from '@/lib/hostedAi/cantFitTurn';
 import { toastAiRequestFailure } from './aiRequestFailureToast';
+import { onOutsideSurfaceRequest } from '@/lib/surface/outsideSurfaceRequest';
+import type { SurfaceRoute } from '@/lib/surface/surfaceRoute';
 import { rejectedEndpointOverride } from './rejectedOverride';
 import { surfaceRejectedEndpointOverride } from './rejectedOverrideNotice';
 
@@ -130,6 +132,7 @@ describe('toastAiRequestFailure for a request over the Formamorph AI window', ()
     fireEvent.click(screen.getByRole('button', { name: 'See Tiers on Patreon' }));
     expect(openExternal).toHaveBeenCalledWith(PATREON_PAGE_URL);
     expect(screen.queryByRole('button', { name: 'Open in World Editor' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open Engine Settings' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'View Details →' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Report/ })).toBeNull();
   });
@@ -152,6 +155,7 @@ describe('toastAiRequestFailure for a request over the Formamorph AI window', ()
 
     await screen.findByText(`The opening turn for this world needs ~${estimate} tokens. Your Formamorph AI context window holds ${WINDOW} tokens.`);
     expect(screen.getByRole('button', { name: 'See Tiers on Patreon' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Open Engine Settings' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Open in World Editor' }));
     expect(opening.openEditor).toHaveBeenCalledOnce();
   });
@@ -207,6 +211,8 @@ describe('toastAiRequestFailure for a prompt an endpoint refused for its context
     act(() => toastAiRequestFailure(error, vi.fn(), opening));
 
     await screen.findByText(`The opening turn for this world needs 6,787 tokens. ${ENGINE_ROOM}`);
+    const buttons = screen.getAllByRole('button').map((b) => b.textContent);
+    expect(buttons.indexOf('Open in World Editor')).toBeLessThan(buttons.indexOf('Open Engine Settings'));
     fireEvent.click(screen.getByRole('button', { name: 'Open in World Editor' }));
     expect(opening.openEditor).toHaveBeenCalledOnce();
     expect(screen.queryByRole('button', { name: 'See Tiers on Patreon' })).toBeNull();
@@ -229,6 +235,20 @@ describe('toastAiRequestFailure for a prompt an endpoint refused for its context
 
     await screen.findByText(`This prompt needs 6,787 tokens. ${ENGINE_ROOM}`);
     expect(screen.queryByRole('button', { name: 'Open in World Editor' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Open Engine Settings' })).toBeTruthy();
+  });
+
+  it('opens the engine’s panel with Context Size, and closes the toast', async () => {
+    const error = await refused(true, ENGINE_FIELDS);
+    const routes: SurfaceRoute[] = [];
+    const stop = onOutsideSurfaceRequest((route) => routes.push(route));
+    onTestFinished(stop);
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn(), turn({ kind: 'opening' })));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Engine Settings' }));
+    expect(routes).toEqual([{ id: 'settingsEndpoints.engine', target: 'context-size' }]);
+    expect(toast.isActive(CANT_FIT_TURN_TOAST_ID)).toBe(false);
   });
 
   it('names a plain llama-server’s context and its whole prompt', async () => {
@@ -240,6 +260,7 @@ describe('toastAiRequestFailure for a prompt an endpoint refused for its context
     await screen.findByText('The opening turn for this world needs 9,400 tokens. Your endpoint\'s context holds 8,192 tokens.');
     expect(screen.getByRole('button', { name: 'Open in World Editor' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'See Tiers on Patreon' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Open Engine Settings' })).toBeNull();
   });
 
   it('puts the engine’s exact counts and the server’s reason in the details', async () => {

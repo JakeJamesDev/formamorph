@@ -6,7 +6,7 @@ import { DEV_PUBLISH_SAMPLES } from './devPublishSample';
 import { BROWSE_TABS } from './browseTabs';
 import { DEV_FIXTURES, PICKED_OPENING_TEXT, WORLD_OPENING_TEXT, WRITTEN_OPENING_TEXT, bundledFixture, loadDevFixture } from './devFixtures';
 import { DEFAULT_WORLDS } from './defaultWorlds';
-import { SETTINGS_ENDPOINT_TABS, SETTINGS_TABS } from '@/components/modals/settingsTabs';
+import { SETTINGS_ENDPOINT_ROUTES, SETTINGS_TABS } from '@/components/modals/settingsTabs';
 import { TOOL_EDIT_TABS } from '@/components/modals/toolsView';
 import { allGroupedTabs, PROMPT_SURFACE_ROUTES, PRESET_ROUTES } from './promptGroups';
 import { WORLD_EDITOR_TABS } from '@/views/worldEditorTabs';
@@ -150,8 +150,8 @@ describe('dev-router coverage guard', () => {
     expect([...DEV_MODAL_TABS.settings]).toEqual(SETTINGS_TABS.map((t) => t.value));
   });
 
-  it('ledger lists exactly the Endpoints tabs the surface renders', () => {
-    expect([...DEV_MODAL_TABS.settingsEndpoints]).toEqual(SETTINGS_ENDPOINT_TABS.map((t) => t.route));
+  it('ledger lists exactly the Endpoints tabs the surface renders, then the engine landing', () => {
+    expect([...DEV_MODAL_TABS.settingsEndpoints]).toEqual(SETTINGS_ENDPOINT_ROUTES);
   });
 
   it('ledger lists exactly the prompts the Prompts rail can show', () => {

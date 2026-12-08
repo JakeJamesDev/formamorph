@@ -14,6 +14,7 @@ export const SURFACE_TARGETS = {
   'settings.output': ['thinking-mode', 'choices', 'settings-mode'],
   'settings.data': ['settings-mode', 'start-authoring-tour', 'start-backup', 'start-restore'],
   'settingsEndpoints.text': ['text-preset', 'endpoint-url'],
+  'settingsEndpoints.engine': ['context-size'],
   mainMenu: ['app-version'],
   'mainMenu.worlds': ['import-world'],
   'mainMenu.entities': ['import-entity'],

@@ -151,6 +151,7 @@ export const SURFACE_MAP: Partial<Record<SurfaceId, Required<DocTarget>>> = {
   'settingsEndpoints.text': { page: 'Endpoint-Settings', anchor: 'text' },
   'settingsEndpoints.image': { page: 'Endpoint-Settings', anchor: 'image' },
   'settingsEndpoints.tagPrompt': { page: 'Endpoint-Settings', anchor: 'tag-prompt' },
+  'settingsEndpoints.engine': { page: 'Endpoint-Settings', anchor: 'built-in-engine' },
 
   'settings.prompts': { page: 'Prompts', anchor: '-prompts' },
   settingsCompare: { page: 'Prompts', anchor: '-prompts' },

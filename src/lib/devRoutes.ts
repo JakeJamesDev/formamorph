@@ -159,7 +159,8 @@ export const DEV_MODAL_TABS = {
   // Settings → Endpoints opens its own tab with the same `subtab=…` (`#dev?modal=settings&tab=endpoints&subtab=image`).
   // `tagPrompt` is Advanced only and hidden while image generation is off. `fixture=fai-<state>` shows the
   // Formamorph AI preset in one of its states and selects nothing (`#dev?modal=settings&tab=endpoints&subtab=text&fixture=fai-locked`). `fixture=fai-notice-75`, `fai-notice-90` and `fai-notice-exhausted` raise the allowance notices.
-  settingsEndpoints: ['text', 'image', 'tagPrompt'],
+  // `subtab=engine` opens Text on the built-in engine's panel whatever preset is active, and pulses Context Size.
+  settingsEndpoints: ['text', 'image', 'tagPrompt', 'engine'],
   worldEditor: ['overview', 'openings', 'media', 'entities', 'locations', 'items', 'traits', 'stats', 'effects', 'dictionary', 'placeholders', 'scripts', 'tools', 'options'],
   // Community Creations browses one kind per tab, plus Contest — a view over the worlds already in the
   // catalog rather than a fourth kind (see lib/browseTabs). `tab=contest` serves canned contests, so the

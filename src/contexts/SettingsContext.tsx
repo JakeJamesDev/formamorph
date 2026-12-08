@@ -88,6 +88,7 @@ import {
 } from '../lib/reasoningObservation';
 import type { SettingsTabId } from '@/components/modals/settingsTabs';
 import type { SurfaceRoute } from '@/lib/surface/surfaceRoute';
+import { onOutsideSurfaceRequest } from '@/lib/surface/outsideSurfaceRequest';
 import { useMountedRef } from '@/lib/useMountedRef';
 import { servedModel, servedModelKnown, useServedModelVersion } from '@/lib/servedModel';
 import { probeTextEndpoint } from '@/lib/textEndpointProbe';
@@ -1751,6 +1752,7 @@ function useProvideSettings() {
   // A pending "open this surface" request. The view that can host it acts on it and clears it.
   const [surfaceRequest, setSurfaceRequest] = useState<SurfaceOpenRequest | null>(null);
   const requestSurface = useCallback((route: SurfaceRoute) => setSurfaceRequest({ ...route, nonce: randomUUID() }), []);
+  useEffect(() => onOutsideSurfaceRequest(requestSurface), [requestSurface]);
   // DEV-only: send a Take Me There request without an answer (`window.__fmDev.requestSurface({ id, target })`).
   useEffect(() => {
     if (!import.meta.env.DEV) return;

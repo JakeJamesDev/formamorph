@@ -125,6 +125,7 @@ const ENTRIES: [string, string][] = [
   // Tabs
   ...tabsOf('settings', SETTINGS_TABS),
   ...tabsOf('settingsEndpoints', SETTINGS_ENDPOINT_TABS.map((tab) => ({ value: tab.route, label: tab.label }))),
+  ['settingsEndpoints.engine', 'Built-In Engine'],
   ...tabsOf('settingsToolEdit', TOOL_EDIT_TABS),
   ...Object.entries(FIXED_PROMPT_LABELS).map(([tab, label]): [string, string] => [`settingsPrompts.${tab}`, label]),
   ...Object.entries(PROMPT_SURFACE_LABELS).map(([tab, label]): [string, string] => [`settingsPromptSurfaces.${tab}`, label]),

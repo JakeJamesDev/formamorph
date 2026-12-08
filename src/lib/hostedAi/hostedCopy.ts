@@ -23,6 +23,7 @@ export const hostedSupportLabel = (): string => i18n.t(($) => $.game.hostedCopy.
 export const hostedSwitchBackLabel = (): string => i18n.t(($) => $.game.hostedCopy.switchBack);
 export const hostedSeeTiersLabel = (): string => i18n.t(($) => $.game.hostedCopy.seeTiers);
 export const hostedOpenInEditorLabel = (): string => i18n.t(($) => $.game.hostedCopy.openInWorldEditor);
+export const openEngineSettingsLabel = (): string => i18n.t(($) => $.game.hostedCopy.openEngineSettings);
 
 /** Where a request over the window was going: the opening turn, a turn at a location, or neither. */
 export type CantFitSubject = { kind: 'opening' } | { kind: 'location'; name: string } | { kind: 'prompt' };

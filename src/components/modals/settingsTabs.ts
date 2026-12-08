@@ -65,8 +65,18 @@ export function settingsEndpointTabLabel(tab: SettingsEndpointTab): string {
   }
 }
 
-/** Maps a dev-router `subtab=…` name to its Endpoints tab. */
-export function endpointTabForRoute(route: string | undefined): SettingsEndpointTab | undefined {
+/* eslint-disable no-restricted-syntax -- a surface route and a tab request id */
+/** The Endpoints route that opens the Text tab on the built-in engine's panel, whatever preset is active. */
+export const ENGINE_LANDING_ROUTE = 'engine';
+/** The Endpoints request for that landing. */
+export const ENGINE_LANDING_TAB = 'engine-landing';
+/* eslint-enable no-restricted-syntax */
+/** Every route the Endpoints ledger names: its tabs, then the engine landing, which has no tab of its own. */
+export const SETTINGS_ENDPOINT_ROUTES = [...SETTINGS_ENDPOINT_TABS.map((t) => t.route), ENGINE_LANDING_ROUTE];
+
+/** Maps a dev-router `subtab=…` name to its Endpoints tab, or to the engine landing. */
+export function endpointTabForRoute(route: string | undefined): SettingsEndpointTab | typeof ENGINE_LANDING_TAB | undefined {
+  if (route === ENGINE_LANDING_ROUTE) return ENGINE_LANDING_TAB;
   return SETTINGS_ENDPOINT_TABS.find((t) => t.route === route)?.value;
 }
 
