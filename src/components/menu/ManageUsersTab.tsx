@@ -34,6 +34,7 @@ import { Tip } from "@/components/ui/tooltip";
 import { useMountedRef } from "@/lib/useMountedRef";
 import { SuspendDialog } from "@/components/menu/SuspendDialog";
 import { suspensionEndLabel, suspensionTemplate } from "@/lib/suspension";
+import { languageEnglishName } from "@/i18n/languageSummary";
 
 /** Prefill offered after clearing somebody's picture, so they learn why rather than just finding it gone. */
 const AVATAR_REMOVAL_TEMPLATE = {
@@ -56,6 +57,13 @@ const answerOf = (value: unknown): PolicyAnswer =>
 
 const termsResponseOf = (user: WorldRecord) => answerOf(user.termsResponse);
 const privacyResponseOf = (user: WorldRecord) => answerOf(user.privacyResponse);
+
+/** An account's language as staff read it, "Russian (ru)"; the raw tag when English has no name, a dash when none is stored. */
+const languageLabel = (value: unknown): string => {
+  if (typeof value !== 'string' || value === '') return '—';
+  const name = languageEnglishName(value);
+  return name ? `${name} (${value})` : value;
+};
 
 /** Sortable columns, in table order. Actions holds controls rather than data, so it isn't one. */
 const SORT_COLUMNS = [
@@ -570,8 +578,8 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
                     />
                   </th>
                   {SORT_COLUMNS.map((column) => (
+                    <Fragment key={column.key}>
                     <th
-                      key={column.key}
                       scope="col"
                       className="px-3 py-3 text-left text-meta font-medium text-muted-foreground uppercase tracking-wider"
                       // Tells a screen reader which way the table is ordered, and by which column.
@@ -588,6 +596,13 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
                           : <ArrowUpDown className="h-3 w-3 opacity-40" />}
                       </button>
                     </th>
+                    {/* Not sortable: the server has no language sort. */}
+                    {column.key === 'type' && (
+                      <th scope="col" className="px-3 py-3 text-left text-meta font-medium text-muted-foreground uppercase tracking-wider">
+                        Language
+                      </th>
+                    )}
+                    </Fragment>
                   ))}
                   <th scope="col" className="px-3 py-3 text-left text-meta font-medium text-muted-foreground uppercase tracking-wider">
                     Actions
@@ -626,13 +641,16 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
                         <Skeleton className="h-4 w-20" />
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap">
+                        <Skeleton className="h-4 w-20" />
+                      </td>
+                      <td className="px-3 py-3 whitespace-nowrap">
                         <Skeleton className="h-8 w-20" />
                       </td>
                     </tr>
                   ))
                 ) : users.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-4 text-center text-muted-foreground">
+                    <td colSpan={8} className="px-6 py-4 text-center text-muted-foreground">
                       No users found.
                     </td>
                   </tr>
@@ -710,6 +728,9 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
                               {ROLE_LABELS[roleOf(user)]}
                             </div>
                           )}
+                        </td>
+                        <td className="px-3 py-3 whitespace-nowrap text-helper text-muted-foreground">
+                          {languageLabel(user.language)}
                         </td>
                         <td className="px-3 py-3 whitespace-nowrap">
                           <StatusPill status={user.status as string | null | undefined} />
@@ -913,7 +934,7 @@ export function ManageUsersTab({ active }: ManageUsersTabProps) {
 
                         {expanded && (
                           <tr>
-                            <td colSpan={7} className="bg-muted/40 px-6 py-4">
+                            <td colSpan={8} className="bg-muted/40 px-6 py-4">
                               <LinkedAccountsPanel
                                 accounts={linked}
                                 loading={expanded.loading}

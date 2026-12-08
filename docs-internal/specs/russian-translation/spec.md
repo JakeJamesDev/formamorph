@@ -185,6 +185,21 @@ Inherited and unchanged:
 - **Layout check:** proven by running it once against a screen with a deliberately overflowing element, then against the Russian build. It is not part of the gates.
 - **Guards must bite:** each test above fails when its behavior is reverted (threshold check removed, dismissal not stored, Inter dropped from a stack).
 
+- **Ticket 12 rulings (2026-12-08):** no Account Language report goes out until a UI Language applies; every report and the restored-session compare use the applied tag. The `Accept-Language` override follows the same rule in the app and the account site: before the first apply it is left unset, so the browser's own header goes.
+- **Ticket 13 rulings (2026-12-08):** lists in notices join through `Intl.ListFormat` in the reader's language, so English podium notices gain the serial comma ("A, B, and C"), matching the client; that one pinned English line changes. The podium notice holds one whole sentence per place; staff log lines and refusals keep their own English labels and join in code. The report notice holds one whole sentence per outcome, named or unnamed, and kind. Stored notices from before this change still render.
+- **Ticket 14 rulings (2026-12-08):** Manage Users gets a plain, non-sortable Language column after Type. It shows the English name with the tag, "Russian (ru)", because staff read English; the raw tag when there's no English name, and "—" when none is stored.
+
+## What Building Changed
+
+- **Names in the UI:** the setting is labeled **App Language**, its follow-the-device option **Device Language**, the draft mark **AI Draft**, and the share "N% checked", rounded down so no unfinished language reads 100% (ticket 01). Select options gained a trailing `aside` slot for the mark and share.
+- **Notice placement:** the card portals into a slot above the main menu's bottom controls, not the CUDA offer's corner, and covers no tab or footer button. The tour reports a due note itself, and the card waits on it (ticket 02).
+- **Fonts:** the font mark reads "No Cyrillic" and shows in Font and Narration Font, and on the trigger when such a font is picked (ticket 03).
+- **Overflow Check:** routes come from the surface list through Take Me There, with a dev-router hash as the fallback; hidden prompt screens get their settings seeded first. Text cut on purpose carries a `data-content-clamp` attribute, which is the check's one allow-list entry (tickets 04, 11).
+- **Server text lookup:** the server uses a small lookup that follows i18next's key, plural (`Intl.PluralRules`) and `{{}}` rules, not i18next itself (ticket 07).
+- **Request language:** the app and the site send the applied UI Language as `Accept-Language` on Formamorph API requests only; before the first language applies, that is `en` (ticket 08).
+- **Term list:** `en/terms.json` holds the player-facing game terms; Russian holds 86 approved terms plus a few chosen for consistency during the draft (ticket 09).
+- **Library tabs** read their labels per render; at module load they stayed English in Russian (ticket 09).
+
 ## Out of Scope
 
 - Help topics, bundled worlds, the changelog, What's New and the AI prompts in Russian (Translation Setup Q15).

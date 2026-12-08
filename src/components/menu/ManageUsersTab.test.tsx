@@ -918,6 +918,30 @@ describe('the privacy column', () => {
   });
 });
 
+describe('the language column', () => {
+  it('names the language in English with its tag, and shows a dash for none', async () => {
+    stubFetch([
+      userRow({ id: 'u1', username: 'alice', language: 'ru' }),
+      userRow({ id: 'u2', username: 'bob', language: null }),
+      userRow({ id: 'u3', username: 'carol' }),
+    ]);
+
+    render(<ManageUsersTab active />);
+    await screen.findByText('alice');
+
+    expect(columnText('Language')).toEqual(['Russian (ru)', '—', '—']);
+  });
+
+  it('is not sortable', async () => {
+    stubFetch([userRow({ username: 'alice' })]);
+
+    render(<ManageUsersTab active />);
+    await screen.findByText('alice');
+
+    expect(screen.getByRole('columnheader', { name: 'Language' }).querySelector('button')).toBeNull();
+  });
+});
+
 describe('selection', () => {
   it('enables the bulk action only once someone is picked', async () => {
     stubFetch([userRow({ username: 'alice' })]);
