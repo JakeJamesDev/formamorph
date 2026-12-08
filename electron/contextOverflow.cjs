@@ -10,9 +10,9 @@ const overflowPolicy = (v) => (POLICIES.includes(v) ? v : DEFAULT_POLICY);
 
 /**
  * `messages` as shaped (an optional system turn on top; the current tool round, if any, follows the last
- * user turn, and with no user turn nothing can be cut). Resolves { messages, tokens } that fit `budget`, or { overflow: { tokens } }
- * with the uncut count when the policy stops or the messages it must keep don't fit. `count(messages)`
- * resolves the rendered prompt's tokens.
+ * user turn, and with no user turn nothing can be cut). Resolves { messages, tokens } that fit `budget`,
+ * or { overflow: { tokens, kept } } when the policy stops or the messages it must keep don't fit: `tokens`
+ * is the uncut count, `kept` the count of what it must keep. `count(messages)` resolves the rendered prompt's tokens.
  *
  * The dropped block is one run of messages: from just after the first user turn (Truncate Middle) or the
  * system turn (Rolling Window), and never past the last user turn. A cut never ends on a `tool` message, so
@@ -21,7 +21,7 @@ const overflowPolicy = (v) => (POLICIES.includes(v) ? v : DEFAULT_POLICY);
 async function fitMessages(messages, { policy, budget, count }) {
   const total = await count(messages);
   if (total <= budget) return { messages, tokens: total };
-  const overflow = { overflow: { tokens: total } };
+  const overflow = { overflow: { tokens: total, kept: total } };
   if (overflowPolicy(policy) === 'stopAtLimit') return overflow;
 
   const lastUser = messages.findLastIndex((m) => m.role === 'user');
@@ -59,7 +59,8 @@ async function fitMessages(messages, { policy, budget, count }) {
   };
   const all = Array.from({ length: room }, (_, i) => i + 1).filter((k) => messages[from + k].role !== 'tool');
   const k = (await smallestFit(all.filter(alternates))) ?? (await smallestFit(all));
-  if (k == null) return overflow;
+  // The largest cut is what the policy must keep; the search above already counted it.
+  if (k == null) return { overflow: { tokens: total, kept: await tokensAt(all[all.length - 1]) } };
   return { messages: cut(k), tokens: await tokensAt(k) };
 }
 

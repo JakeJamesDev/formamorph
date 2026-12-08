@@ -312,20 +312,25 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
   }
 
   /**
-   * `body` cut to fit the slot under the Context Overflow policy, or { stop } with the context-length error.
-   * The prompt leaves room for the request's max_tokens. Without a known slot size the body is unchanged.
+   * The context-length stop for a prompt of `tokens` against a slot of `nCtx`, in the panel's setting names.
+   * `kept` is what the policy had to keep; `bodyCut` says the server refused a body the proxy cut.
    */
-  /** The context-length stop for a prompt of `tokens` against a slot of `nCtx`, in the panel's setting names. */
-  function contextStop(body, tokens, nCtx) {
+  function contextStop(body, tokens, nCtx, { kept = tokens, bodyCut = false } = {}) {
     // The answer's room, capped at half the slot so a large max_tokens never leaves the prompt nothing.
     const reserve = Math.min(Math.max(0, Number(body.max_tokens ?? body.max_completion_tokens) || 0), Math.floor(nCtx / 2));
     const budget = nCtx - reserve;
     const message = contextOverflow.overflowMessage({ tokens, budget, cut: overflowPolicy !== 'stopAtLimit', reserved: reserve > 0 });
-    return { budget, stop: { error: { code: 400, type: 'exceed_context_size_error', message, n_prompt_tokens: tokens, n_ctx: nCtx } } };
+    const error = { code: 400, type: 'exceed_context_size_error', message, n_prompt_tokens: tokens, n_ctx: nCtx, n_prompt_room: budget, n_kept_tokens: kept };
+    if (bodyCut) error.body_cut = true;
+    return { budget, stop: { error } };
   }
 
+  /**
+   * { body, cut } with `body` cut to fit the slot under the Context Overflow policy, or { stop } with the
+   * context-length error. The prompt leaves room for the request's max_tokens. Without a known slot size the body is unchanged.
+   */
   async function fitContext(l, body, isGone) {
-    if (!l.slotContext) return { body };
+    if (!l.slotContext) return { body, cut: false };
     const { budget } = contextStop(body, 0, l.slotContext);
     const fit = await contextOverflow.fitMessages(body.messages, {
       policy: overflowPolicy,
@@ -335,8 +340,8 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
         return promptTokens(l, { ...body, messages });
       },
     });
-    if (!fit.overflow) return { body: fit.messages === body.messages ? body : { ...body, messages: fit.messages } };
-    return { stop: contextStop(body, fit.overflow.tokens, l.slotContext).stop };
+    if (!fit.overflow) return fit.messages === body.messages ? { body, cut: false } : { body: { ...body, messages: fit.messages }, cut: true };
+    return { stop: contextStop(body, fit.overflow.tokens, l.slotContext, { kept: fit.overflow.kept }).stop };
   }
 
   function forwardChat(req, res) {
@@ -359,7 +364,7 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
         fitted = await fitContext(l, shaped.body, gone);
       } catch {
         // The count failed (the router stopped answering): forward the unfitted body; the server answers it.
-        fitted = { body: shaped.body };
+        fitted = { body: shaped.body, cut: false };
       } finally {
         req.socket.off('end', onHangup).off('close', onHangup);
       }
@@ -378,7 +383,7 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
             let error = null;
             try { error = JSON.parse(raw)?.error ?? null; } catch { /* not JSON: pass it on */ }
             if (error?.type === 'exceed_context_size_error' && typeof error.n_prompt_tokens === 'number' && typeof error.n_ctx === 'number') {
-              return sendJson(res, 400, contextStop(fitted.body, error.n_prompt_tokens, error.n_ctx).stop);
+              return sendJson(res, 400, contextStop(fitted.body, error.n_prompt_tokens, error.n_ctx, { bodyCut: fitted.cut }).stop);
             }
             cors(res);
             res.writeHead(400, { 'Content-Type': upRes.headers['content-type'] ?? 'application/json' });
