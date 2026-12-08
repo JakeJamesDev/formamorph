@@ -82,6 +82,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Diaries, summaries and character descriptions now catch up four at a time in the background.** Turning on Character Diaries in a long game sent a request for every past turn at once, so Formamorph AI could refuse your next turn. After too many requests, they now pause for a minute.
   - **World Editor:**
     - **Saving a world right after you open it now updates your own library dictionaries and entities that it uses.** Before, that first save could leave the library copy unchanged until the next save.
+    - **The Authoring Tour no longer covers the + menu on its add steps for entities, stats, traits and dictionary entries.** Before, the tour's note hid the menu's Add button, so the tour stopped at that step.
   - **Formamorph AI:**
     - **Long games on Formamorph AI keep going instead of stopping with a window error.** The oldest story drops first, so the turn fits your tier's window. Help and the turn plan fit the same way, and your tier's whole window now holds story.
     - **Formamorph AI now names the tokens a prompt needs and your context window's size when the prompt doesn't fit.** In a game it names the opening turn or your location, and Open in World Editor opens the Test Bench readout with that number. A link to the tiers on Patreon shows when a larger tier exists.
