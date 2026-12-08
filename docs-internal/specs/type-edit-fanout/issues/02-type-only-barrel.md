@@ -1,6 +1,6 @@
 # 02: Type-Only Types Barrel
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium
@@ -17,8 +17,16 @@ A type edit no longer selects most of the suite, and lint keeps it that way. Spe
 
 ## Acceptance criteria
 
-- [ ] `--plan` selects 30 for each of the world, gameplay, feedback, audit and barrel types files; each plan includes exactly the snapshot tests whose manifest lists the file. Before and after counts for world, gameplay, feedback, audit and barrel in the landing commit body.
-- [ ] No types file except the ambient declaration files emits runtime code, and the barrel holds only type-only re-exports.
-- [ ] Every `*.types.txt` snapshot and decision hash is byte-identical before and after.
-- [ ] Lint fixtures: a value declaration, an `export { x }` of a value, an `export default` and a value re-export in a barrel each fail; type declarations, type-only imports, type-only re-exports and an ambient declaration file pass; the literal guard still fires on a types-folder fixture.
-- [ ] The rule bites: a value export added to a types file fails lint with the rule's name.
+- [x] `--plan` selects 30 for each of the world, gameplay, feedback, audit and barrel types files; each plan includes exactly the snapshot tests whose manifest lists the file. Before and after counts for world, gameplay, feedback, audit and barrel in the landing commit body. Verified: `affectedTests.mjs @<file> --plan` gives 30 for all five (before 1719), each with the four snapshot tests; all nine manifests list all five files.
+- [x] No types file except the ambient declaration files emits runtime code, and the barrel holds only type-only re-exports. Verified: `ts.transpileModule` of each `src/types/*.ts` emits only `export {};`; the barrel is 11 `export type *` lines.
+- [x] Every `*.types.txt` snapshot and decision hash is byte-identical before and after. Verified: the four snapshot tests pass; only `*.files.txt` changed (each gained the three new lib modules); no `*.types.txt` or `*Decisions.ts` in the diff.
+- [x] Lint fixtures: a value declaration, an `export { x }` of a value, an `export default` and a value re-export in a barrel each fail; type declarations, type-only imports, type-only re-exports and an ambient declaration file pass; the literal guard still fires on a types-folder fixture. Verified: `type-only-module` RuleTester rows and the config rows in `eslint.rules.test.ts`; literal guard row `src/types/newTypes.ts` in `eslint.literal-guard.test.ts` still passes.
+- [x] The rule bites: a value export added to a types file fails lint with the rule's name. Verified: `export const STRAY = 1;` appended to `src/types/audit.ts` failed `npx eslint` with `formamorph/type-only-module`; reverted.
+
+## Landed
+
+**Not verified**
+- None.
+
+**For you**
+- Nothing a player can see: no app behavior, save or world shape changes.

@@ -18,7 +18,8 @@ import { allPlaceholders } from '@/lib/placeholderHomes';
 import { decodePlaceholderToken, encodePlaceholderToken, parsePlaceholderText } from '@/lib/placeholders';
 import { chancePercent } from '@/lib/routineTime';
 import { randomUUID } from '@/lib/uuid';
-import { PLAYER_START, type BodyPick, type Connection, type DictionaryEntry, type Entity, type Item, type Placeholder, type ScheduleAction, type Script, type Stat, type Tool, type Trait, type World, type WorldOption } from '@/types';
+import type { BodyPick, Connection, DictionaryEntry, Entity, Item, Placeholder, ScheduleAction, Script, Stat, Tool, Trait, World, WorldOption } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { sourceKey, type WorldItemKind, type WorldSource } from './helpWorldSource';
 import { traitStatRows } from '@/lib/traitRows';
 

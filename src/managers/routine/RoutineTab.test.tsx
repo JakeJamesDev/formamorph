@@ -4,7 +4,8 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { useGameData } from '@/contexts/GameDataContext';
 import { panelWorld, renderPanelBench } from '@/test/panelBench';
-import { PLAYER_START, type Connection, type Entity, type EntityStart, type GameLocation, type ScheduleRow } from '@/types';
+import type { Connection, Entity, EntityStart, GameLocation, ScheduleRow } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { RoutineTab } from './RoutineTab';
 import { startsOf, applyingRoutine, withFirstTraversable } from '@/lib/entityKind';
 import { oneRoutine } from '@/test/routines';

@@ -25,7 +25,7 @@ import { pickLabel, pickToken, type VrmLookup } from '@/lib/vrmPickMatch';
 import { placesOf } from '@/lib/positionEngine';
 import { galleryLinks } from '@/lib/entityImages';
 import { comparableGallery, comparableSound, type MediaLookup } from '@/lib/libraryMedia';
-import { PLAYER_START } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import type {
   ContentLink, Dictionary, DictionaryEntry, EntityKind, EntityRoutine, EntityStart, GalleryLink, GameLocation, MediaAsset, MediaRef, ScheduleRow,
   TraitRequirementRow, Traversable, VrmPick,

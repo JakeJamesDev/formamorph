@@ -16,7 +16,7 @@ import { fieldFrame } from '@/lib/historyField';
 import { idleMinutes, idleParts, type IdleUnit } from '@/lib/routineTime';
 import { dragStyle, droppedMove } from '@/lib/sortableDrag';
 import { cn } from '@/lib/utils';
-import { PLAYER_START } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { playerStartLabel } from '@/lib/locationCanvas';
 
 /** What the Routine tab's pickers know of the world's locations. */

@@ -12,7 +12,7 @@ import { worldImageItems } from './mediaIndex';
 import { PRE_ENTITY_PLACES_SHA, PRE_EXPANSION_SHA, worldAt } from '@/test/bundledRevisions';
 import { presenceOf } from './entityPlaces';
 import { startingLocationIds } from './locationGraph';
-import { PLAYER_START } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { bundledWorldIds, bundledWorldText } from '@/test/bundledWorldFiles';
 import type { Entity, GalleryImage, Script, Tool, Trait, TraitGroup, TraitRequirementRow, World } from '@/types';
 import { startsOf, traversableOf } from '@/lib/entityKind';

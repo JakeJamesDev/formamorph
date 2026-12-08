@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PLAYER_START, type Entity, type World } from '@/types';
+import type { Entity, World } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { namedPlacesOf, presenceIn, presenceOf } from './entityPlaces';
 import { startingLocationIds } from './locationGraph';
 import { buildEntityCardData } from './entityFile';

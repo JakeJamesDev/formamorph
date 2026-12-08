@@ -7,7 +7,8 @@ import {
 } from '@/test/moveTurns';
 import { scriptWorldTool } from '@/test/worldToolFixtures';
 import { useGameplay } from '@/contexts/GameplayContext';
-import { PLAYER_START, type Entity, type GameLocation, type PlayerStat, type SaveRecord, type World } from '@/types';
+import type { Entity, GameLocation, PlayerStat, SaveRecord, World } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { oneRoutine } from '@/test/routines';
 
 /** What a script reads of the cast at each moment of a turn, on a mounted game (Q218, Q220, Q232, Q234). */

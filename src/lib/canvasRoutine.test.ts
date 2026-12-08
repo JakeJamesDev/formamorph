@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER_START, type Connection, type Entity, type ScheduleAction, type ScheduleRow, type Traversable } from '@/types';
+import type { Connection, Entity, ScheduleAction, ScheduleRow, Traversable } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { routineFlowEdge } from './canvasEdges';
 import { routineKeyEntries } from './canvasKey';
 import { routineView, type RoutineLine } from './canvasRoutine';

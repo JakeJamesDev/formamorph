@@ -1,4 +1,5 @@
-import { FEEDBACK_TYPES, type FeedbackCategory, type FeedbackType } from '@/types';
+import type { FeedbackCategory, FeedbackType } from '@/types';
+import { FEEDBACK_TYPES } from '@/lib/feedbackLists';
 
 const DRAFT_KEY = 'FORMAMORPH_feedbackDraft';
 

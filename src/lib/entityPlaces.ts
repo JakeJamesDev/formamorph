@@ -1,4 +1,5 @@
-import { PLAYER_START, type Connection, type Entity, type EntityStart, type GameLocation } from "@/types";
+import type { Connection, Entity, EntityStart, GameLocation } from "@/types";
+import { PLAYER_START } from "@/lib/playerStart";
 import { everyStart, isGeneric, isUnique, routinePlaces, ungatedPick, type RoutinePick } from "@/lib/entityKind";
 import type { Standings } from "@/lib/entityPresence";
 import { startingLocationIds } from "@/lib/locationGraph";

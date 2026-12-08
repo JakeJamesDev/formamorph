@@ -1,48 +1,23 @@
+import type {
+  BUG_CATEGORIES,
+  BUG_STATUSES,
+  FEEDBACK_TYPES,
+  QUESTION_CATEGORIES,
+  QUESTION_STATUSES,
+  SUGGESTION_CATEGORIES,
+  SUGGESTION_STATUSES,
+} from '@/lib/feedbackLists';
 import type { SupporterFlair } from './supporter';
 
-/* eslint-disable no-restricted-syntax -- id lists that define their unions, mirrored from the server's checks */
-/** The three branches of the feedback tree. Mirrors the server's `CHECK` constraint. */
-export const FEEDBACK_TYPES = ['bug', 'suggestion', 'question'] as const;
 export type FeedbackType = (typeof FEEDBACK_TYPES)[number];
-
-/** What a bug report is about. Mirrors the server's per-type `CHECK`. */
-export const BUG_CATEGORIES = ['crash', 'ai', 'editor', 'community', 'visuals', 'other'] as const;
 export type BugCategory = (typeof BUG_CATEGORIES)[number];
-
-/** What a suggestion is about. A separate list: 'crash' is not a thing to suggest. */
-export const SUGGESTION_CATEGORIES = ['gameplay', 'writing', 'editor', 'community', 'interface', 'other'] as const;
 export type SuggestionCategory = (typeof SUGGESTION_CATEGORIES)[number];
-
-/** What a question is about: where the asker is stuck. */
-export const QUESTION_CATEGORIES = ['gameplay', 'editor', 'setup', 'community', 'account', 'other'] as const;
 export type QuestionCategory = (typeof QUESTION_CATEGORIES)[number];
-
 export type FeedbackCategory = BugCategory | SuggestionCategory | QuestionCategory;
-
-/** Where a bug sits in triage. Mirrors the server's per-type `CHECK`. */
-export const BUG_STATUSES = ['open', 'need_info', 'confirmed', 'pending_release', 'resolved', 'wontfix', 'duplicate'] as const;
 export type BugStatus = (typeof BUG_STATUSES)[number];
-
-/** Where a suggestion sits. A bug is triaged towards a fix; a suggestion is weighed, then committed to
- *  or turned down, so 'confirmed' and 'planned' are different promises. Both branches share
- *  'pending_release': the work is in, but no release has it yet. */
-export const SUGGESTION_STATUSES = ['open', 'considering', 'planned', 'pending_release', 'declined', 'done'] as const;
 export type SuggestionStatus = (typeof SUGGESTION_STATUSES)[number];
-
-/** Where a question sits. `answered` comes only from accepting a reply, never from the status route. */
-export const QUESTION_STATUSES = ['open', 'answered', 'closed'] as const;
 export type QuestionStatus = (typeof QUESTION_STATUSES)[number];
-/* eslint-enable no-restricted-syntax */
-
 export type FeedbackStatus = BugStatus | SuggestionStatus | QuestionStatus;
-
-/**
- * Whether a type is a public board: open to replies from anyone signed in, and to votes.
- *
- * @param type - The thread's type
- * @returns True for suggestions and questions
- */
-export const isVotableBoard = (type: FeedbackType): boolean => type === 'suggestion' || type === 'question';
 
 /** What the client reports about itself, shown to the reporter before it is sent. Bugs only. */
 export interface BugDiagnostics {

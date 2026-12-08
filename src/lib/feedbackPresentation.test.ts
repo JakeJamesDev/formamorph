@@ -4,7 +4,8 @@ import {
   SCOPE_LABELS, SEARCH_LABELS, SET_STATUS_OPTIONS, STATUS_OPTIONS, UNRESOLVED_LABELS, UNRESOLVED_STATUSES,
   staffFilterDefaults, statusStyle, userFilterDefaults,
 } from './feedbackPresentation';
-import { isVotableBoard, type FeedbackStatus } from '@/types';
+import type { FeedbackStatus } from '@/types';
+import { isVotableBoard } from '@/lib/feedbackLists';
 
 describe('the question branch', () => {
   it('names itself', () => {

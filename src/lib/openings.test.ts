@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { OPENING_SCENE_CUE } from '@/components/game/GamePrompts';
-import { PLAYER_START, type Entity, type GameLocation, type Opening, type WeatherKind, type WorldOverview } from '@/types';
+import type { Entity, GameLocation, Opening, WeatherKind, WorldOverview } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import {
   addOpening, DEFAULT_OPENING, drawOpening, drawPoolEntry, openingOwner, isOpeningFieldKey, moveOpening, openingChances, openingFieldKey, openingsEditorView,
   drawUnseenOpening, hasAuthoredOpenings, openingPool, poolKey, remintOpenings, openingTexts, removeOpening, resolveOpening, setOpeningKind,

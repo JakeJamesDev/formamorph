@@ -44,7 +44,8 @@ import {
 import { cn } from '@/lib/utils';
 import { randomUUID } from '@/lib/uuid';
 import { MINUTES_PER_DAY } from '@/lib/gameClock';
-import { PLAYER_START, type Connection, type Entity, type EntityKind, type EntityRoutine, type EntityStart, type GameLocation, type ScheduleRow, type Traversable } from '@/types';
+import type { Connection, Entity, EntityKind, EntityRoutine, EntityStart, GameLocation, ScheduleRow, Traversable } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { OnMapField } from '@/managers/OnMapField';
 import { DayStrip, STRIP_PART } from './DayStrip';
 import { RoutineRow } from './RoutineRow';

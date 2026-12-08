@@ -10,6 +10,7 @@ import { noNativeScrollerRule } from './eslint.no-native-scroller.js';
 import { noRawEntityListRule } from './eslint.no-raw-entity-list.js';
 import { noRawEntityPlacesRule } from './eslint.no-raw-entity-places.js';
 import { sourceContractRule } from './eslint.source-contract.js';
+import { typeOnlyModuleRule } from './eslint.type-only-module.js';
 import { ELEMENT_ICONS } from '@/lib/elementIcons';
 
 RuleTester.afterAll = afterAll;
@@ -205,6 +206,45 @@ tester.run('field-caption-prop', fieldCaptionPropRule, {
   ],
 });
 
+tester.run('type-only-module', typeOnlyModuleRule, {
+  valid: [
+    `export interface A { a: string }\nexport type B = A['a'];\ninterface C { c: B }`,
+    `import type { A } from './a';\nimport { type B, type C } from './b';\nexport type D = A | B | C;`,
+    `import type { LIST } from '@/lib/list';\nexport type Item = (typeof LIST)[number];`,
+    `export type * from './world';\nexport type { A, B } from './a';\nexport { type C } from './c';`,
+    `interface A { a: string }\ntype B = A;\nexport { A, type B };\nexport type { A as C };`,
+    `declare const a: number;\nexport declare function f(): void;\ndeclare global { interface Window { a: number } }`,
+    `declare module 'x' { export const a: number; }\nexport declare enum E { A }\nexport {};`,
+    `import type A = require('./a');\nexport { A };`,
+    `declare const a: number;\nexport { a };`,
+  ],
+  invalid: [
+    { name: 'a value declaration', code: `export const A = 1;`, errors: errors('valueDeclaration') },
+    { name: 'an unexported value', code: `const a = 1;\nexport type A = typeof a;`, errors: errors('valueDeclaration') },
+    { name: 'a function', code: `export const f = (a: string): boolean => a === 'b';`, errors: errors('valueDeclaration') },
+    { name: 'a function declaration', code: `export function f() {}`, errors: errors('valueDeclaration') },
+    { name: 'a class', code: `export class A {}`, errors: errors('valueDeclaration') },
+    { name: 'an enum', code: `export enum E { A }\nexport const enum F { A }`, errors: errors('valueDeclaration', 2) },
+    { name: 'a namespace', code: `export namespace N { export type A = string }`, errors: errors('valueDeclaration') },
+    { name: 'a statement', code: `console.log('a');`, errors: errors('valueDeclaration') },
+    { name: 'an export of a local value', code: `import { a } from './a';\nexport { a };`, errors: [{ messageId: 'valueImport' }, { messageId: 'valueExport' }] },
+    { name: 'an export of an undeclared name', code: `export { a };`, errors: errors('valueExport') },
+    { name: 'a default export', code: `interface A { a: string }\nexport default A;`, errors: errors('defaultExport') },
+    { name: 'a default export by name', code: `interface A { a: string }\nexport { A as default };`, errors: errors('defaultExport') },
+    { name: 'a default re-export', code: `export type { A as default } from './a';`, errors: errors('defaultExport') },
+    { name: 'a default type export', code:`export default interface A { a: string }`, errors: errors('defaultExport') },
+    { name: 'an export assignment', code: `interface A { a: string }\nexport = A;`, errors: errors('defaultExport') },
+    { name: 'a value re-export of everything', code: `export * from './world';`, errors: errors('valueExport') },
+    { name: 'a namespace re-export', code: `export * as world from './world';`, errors: errors('valueExport') },
+    { name: 'a named value re-export', code: `export { A, type B } from './a';`, errors: errors('valueExport') },
+    { name: 'a value import', code: `import { A } from './a';\nexport type B = A;`, errors: errors('valueImport') },
+    { name: 'a mixed import', code: `import { A, type B } from './a';\nexport type C = A | B;`, errors: errors('valueImport') },
+    { name: 'a default import', code: `import A from './a';\nexport type B = A;`, errors: errors('valueImport') },
+    { name: 'a side-effect import', code: `import './a';`, errors: errors('valueImport') },
+    { name: 'a require import', code: `import A = require('./a');\nexport type B = A;`, errors: errors('valueImport') },
+  ],
+});
+
 // The one type-aware rule costs a project load per file, so only its own rows run it.
 const TYPED_RULE = 'formamorph/no-raw-entity-places';
 const UNTYPED: Linter.Config = { languageOptions: { parserOptions: { projectService: false } }, rules: { [TYPED_RULE]: 'off' } };
@@ -236,6 +276,9 @@ describe('the lint config reports each scanned problem where the scan looked', (
     ['help session value import', `import { helpSettingsOf } from './helpSettings';\nexport { helpSettingsOf };\n`, 'src/lib/formaquestion/helpSession.ts', 'src/lib/formaquestion/other.ts', '@typescript-eslint/no-restricted-imports'],
     ['help session value import by alias', `import { helpSettingsOf } from '@/lib/formaquestion/helpSettings';\nexport { helpSettingsOf };\n`, 'src/lib/formaquestion/helpSession.ts', 'src/lib/formaquestion/other.ts', '@typescript-eslint/no-restricted-imports'],
     ['help session constant', `export const HELP_MAX_TOKENS = 1;\n`, 'src/lib/formaquestion/helpSession.ts', 'src/lib/formaquestion/other.ts', 'formamorph/source-contract'],
+    ['types value', `export const A = 1;\n`, 'src/types/deep/a.ts', 'src/lib/a.ts', 'formamorph/type-only-module'],
+    ['types barrel value re-export', `export * from './world';\n`, 'src/types/index.ts', 'src/lib/index.ts', 'formamorph/type-only-module'],
+    ['ambient types file', `export const A = 1;\n`, 'src/types/a.ts', 'src/types/a.d.ts', 'formamorph/type-only-module'],
   ])('%s', (_name, code, inside, outside, rule) => {
     expect(lint(code, inside, rule === TYPED_RULE)).toContain(rule);
     expect(lint(code, outside, rule === TYPED_RULE)).not.toContain(rule);

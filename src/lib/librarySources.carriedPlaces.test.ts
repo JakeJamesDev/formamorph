@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER_START, type Entity, type GameLocation } from '@/types';
+import type { Entity, GameLocation } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { toLibraryItem } from './librarySources';
 import { oneRoutine } from '@/test/routines';
 

@@ -7,7 +7,7 @@ import { idsAt, namedPlacesOf, presenceIn, samplePlacement } from './entityPlace
 import { navigableDestinationEntries, renderEntityRoster } from './locationContext';
 import { effectiveDestinations } from './locationGraph';
 import type { Connection, Entity, GameLocation, Placeholder, SaveObject, World } from '@/types';
-import { PLAYER_START } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { LEGACY_VRM_ID } from './legacyVrm';
 import { codeAt } from '@/test/scriptFixtures';
 import { startsOf, applyingRoutine } from '@/lib/entityKind';

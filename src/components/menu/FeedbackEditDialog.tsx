@@ -20,7 +20,8 @@ import { categoryForType, changedFields, type EditDraft } from "@/lib/feedbackEd
 import FeedbackService from "@/services/FeedbackService";
 import { DetailedError } from "@/lib/errorDetails";
 import type { FeedbackNotify } from "@/lib/feedbackCapabilities";
-import { FEEDBACK_TYPES, type FeedbackCategory, type FeedbackThread, type FeedbackType } from "@/types";
+import type { FeedbackCategory, FeedbackThread, FeedbackType } from "@/types";
+import { FEEDBACK_TYPES } from "@/lib/feedbackLists";
 
 /** Mirrors the server's caps so the fields agree with what it will accept. */
 const TITLE_MAX = 120;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER_START, type Entity, type EntityStart } from '@/types';
+import type { Entity, EntityStart } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import {
   canRemoveGenericStartsAt, castCourses, FIRST_ROUTINE_ID, toggleGenericStart, withRoutineMapped, withGenericStart, withKind, withoutGenericStart,
   withoutGenericStartsAt, withStartPlace,

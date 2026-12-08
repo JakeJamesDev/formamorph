@@ -15,7 +15,8 @@ import { cn } from "@/lib/utils";
 import { FieldError, Meta } from "@/components/ui/typography";
 import { DetailedError } from "@/lib/errorDetails";
 import { APP_FEEDBACK_CAPABILITIES, type FeedbackCapabilities, type FeedbackNotify } from "@/lib/feedbackCapabilities";
-import { isVotableBoard, type FeedbackCategory, type FeedbackStatus, type FeedbackThread, type FeedbackType } from "@/types";
+import type { FeedbackCategory, FeedbackStatus, FeedbackThread, FeedbackType } from "@/types";
+import { isVotableBoard } from "@/lib/feedbackLists";
 
 const PAGE_SIZE = 10;
 

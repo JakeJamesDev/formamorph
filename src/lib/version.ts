@@ -3,7 +3,7 @@ import type {
   BodyRuntime, BodySourceOn, BodyTraitOn, World, SaveObject, Stat, StatGroup, GameState, Trait, TraitGroup, Entity, PlayerStat, Connection, ConnectionLeg, GameLocation, Placeholder, PlaceholderValue,
   Opening, TraitRequirement, EntityStart, ScheduleRow, Traversable, SavedAppliedValues,
 } from '@/types';
-import { PLAYER_START } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { holdsStartList } from './customPersona';
 import { namedPlacesOf, withoutMembership } from './entityPlaces';
 import { isImplicitPair, parentIndex } from './locationGraph';

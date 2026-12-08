@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER_START, type Entity, type EntityStart, type GameLocation } from '@/types';
+import type { Entity, EntityStart, GameLocation } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { startWithRow } from '@/test/entityKindFixture';
 import { namedPlacesOf } from './entityPlaces';
 import {

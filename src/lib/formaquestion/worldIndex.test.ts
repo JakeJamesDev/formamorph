@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { decodePlaceholderToken, encodePlaceholderToken } from '@/lib/placeholders';
 import { migrateWorld } from '@/lib/version';
-import { PLAYER_START, type Currency, type Dictionary, type Entity, type GameState, type Item, type Stat, type Tool, type World, type WorldOption } from '@/types';
+import type { Currency, Dictionary, Entity, GameState, Item, Stat, Tool, World, WorldOption } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { buildPlayerView } from './playerView';
 import { playerViewPages } from './gameWorld';
 import { playerViewWorld } from './playerViewWorld';

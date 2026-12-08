@@ -5,7 +5,8 @@ import { formatList } from '@/i18n/formatLocale';
 import { i18n } from '@/i18n/instance';
 import { customPersonaEntity } from './blueprints';
 import { namedPlacesOf, withMembership, withoutMembership } from './entityPlaces';
-import { PLAYER_START, type Entity } from '@/types';
+import type { Entity } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { everyStart, newFirstRoutine } from '@/lib/entityKind';
 
 /** The four states the `persona`, `personaOnly` and `customPersona` marks can take together. */

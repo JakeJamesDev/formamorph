@@ -17,6 +17,7 @@ import { noRawEntityListRule } from './eslint.no-raw-entity-list.js'
 import { noRawEntityPlacesRule } from './eslint.no-raw-entity-places.js'
 import { RAW_TEXT_SIZE_FILES, RAW_TEXT_SIZE_SELECTORS } from './eslint.raw-text-size.js'
 import { sourceContractRule } from './eslint.source-contract.js'
+import { typeOnlyModuleRule } from './eslint.type-only-module.js'
 
 const formamorph = {
   rules: {
@@ -30,6 +31,7 @@ const formamorph = {
     'no-raw-entity-list': noRawEntityListRule,
     'no-raw-entity-places': noRawEntityPlacesRule,
     'source-contract': sourceContractRule,
+    'type-only-module': typeOnlyModuleRule,
   },
 }
 
@@ -106,6 +108,13 @@ export default tseslint.config(
     // The primitives are tokenized too, so nothing is exempt: sizes live in tailwind.config.js alone.
     files: [RAW_TEXT_SIZE_FILES],
     rules: { 'no-restricted-syntax': ['error', ...RAW_TEXT_SIZE_SELECTORS] },
+  },
+  {
+    // A value here would make every importer of the barrel depend on every types file.
+    files: ['src/types/**/*.ts'],
+    ignores: ['src/types/**/*.d.ts'],
+    plugins: { formamorph },
+    rules: { 'formamorph/type-only-module': 'error' },
   },
   {
     files: ['src/**/*.tsx'],

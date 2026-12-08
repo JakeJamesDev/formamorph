@@ -7,7 +7,8 @@ import {
   AUDIT_ACTION_LABELS, AUDIT_ACTION_OPTIONS, AUDIT_ACTION_STYLES,
 } from '@/lib/auditPresentation';
 import { RoleBadge } from '@/components/RoleBadge';
-import { AUDIT_ACTIONS, type AuditEntry } from '@/types';
+import type { AuditEntry } from '@/types';
+import { AUDIT_ACTIONS } from '@/lib/auditActions';
 
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 

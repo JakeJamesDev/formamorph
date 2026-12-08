@@ -68,6 +68,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The lint now fails on inline player-facing text anywhere in the app, account site and desktop shell.** It replaces the hardcoded-string check. `src/i18n/README.md` says how to exempt a string.
   - **The affected-test gate runs each test file named with `--also`, whatever the change reaches.** The named files run in one extra Vitest call, in any project, and share the final failed-test list. A file the selection already ran does not run again.
   - **The test and lint gates now leave a note in the gate run log.** It names the failed tests, the selection reason, the tests a timeout rerun turned green, and a lint run on every file.
+  - **Ticket gates now run the type snapshots a type edit reaches, and a type edit no longer runs most tests.** A world types edit runs 30 test files, not about 1,700. A lint rule keeps runtime values out of `src/types`.
 - **⚙️ Backend**
   - **Your account now learns which interface language the app shows.** The app tells it when you sign in, change the language, or open a saved session.
 

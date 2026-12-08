@@ -43,6 +43,7 @@ src/lib/ancestors.ts
 src/lib/anonymousLikes.ts
 src/lib/apiBase.ts
 src/lib/appVersion.ts
+src/lib/auditActions.ts
 src/lib/autosave.ts
 src/lib/avatar.ts
 src/lib/avatarLook.ts
@@ -152,6 +153,7 @@ src/lib/entityVrmCarry.ts
 src/lib/errorDetails.ts
 src/lib/extraParams.ts
 src/lib/featureFlags.ts
+src/lib/feedbackLists.ts
 src/lib/fetchTarget.ts
 src/lib/fixedEnglish.ts
 src/lib/fontTuning.ts
@@ -296,6 +298,7 @@ src/lib/placeholderPins.ts
 src/lib/placeholderTree.ts
 src/lib/placeholders.ts
 src/lib/placementLetters.ts
+src/lib/playerStart.ts
 src/lib/portableLayered.ts
 src/lib/portableLinks.ts
 src/lib/portableStats.ts

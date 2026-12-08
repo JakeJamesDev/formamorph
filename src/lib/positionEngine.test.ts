@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER_START, type Connection, type DiscoveredEntity, type ScheduleAction, type ScheduleRow, type Traversable } from '@/types';
+import type { Connection, DiscoveredEntity, ScheduleAction, ScheduleRow, Traversable } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import {
   actionNow, advancePositions, allowedPlaces, connectedPlaces, genericPlaces, isStrictNow, moveUniqueByScript, partWays, pullUnique,
   runtimeCourse, startFollowing, startWaiting, waitUntil, oneRoutineCourse, type Course, type PositionBook, type PositionScene,

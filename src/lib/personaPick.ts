@@ -1,7 +1,8 @@
 import { createKeyedRecordStore, createStoredString } from './keyedStorage';
 import { customPersonaEntity } from './blueprints';
 import { startPlacesOf } from './entityPlaces';
-import { PLAYER_START, type Entity, type GameLocation, type PersonaRef, type StartPersona, type WorldOverview } from '@/types';
+import type { Entity, GameLocation, PersonaRef, StartPersona, WorldOverview } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { startsOf, withFirstStarts } from '@/lib/entityKind';
 
 /** The world's Starting Persona. An absent or malformed value is the player's default. */

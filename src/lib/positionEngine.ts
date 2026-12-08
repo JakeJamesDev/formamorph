@@ -1,4 +1,4 @@
-import { PLAYER_START } from "@/types";
+import { PLAYER_START } from "@/lib/playerStart";
 import type {
   Connection, DiscoveredEntity, EntityPositions, EntityStart, FollowState, GenericStates, UniqueState, UniqueStates, PatrolStop, PositionHold,
   GenericEntityInstanceState, ScheduleAction, ScheduleRange, ScheduleRow, Traversable, WanderPlace,

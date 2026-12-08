@@ -1,4 +1,5 @@
-import { AUDIT_ACTIONS, type AuditAction, type AuditEntry } from '@/types';
+import type { AuditAction, AuditEntry } from '@/types';
+import { AUDIT_ACTIONS } from '@/lib/auditActions';
 import { ROLE_LABELS, type Role } from '@/lib/roles';
 
 /** How each action reads in the filter and on an entry. */

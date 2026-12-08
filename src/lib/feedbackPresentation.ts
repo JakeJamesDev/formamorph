@@ -1,8 +1,10 @@
 import { i18n } from '@/i18n/instance';
-import {
-  BUG_CATEGORIES, BUG_STATUSES, QUESTION_CATEGORIES, QUESTION_STATUSES, SUGGESTION_CATEGORIES, SUGGESTION_STATUSES,
-  isVotableBoard, type FeedbackCategory, type FeedbackStatus, type FeedbackType,
+import type {
+  FeedbackCategory,
+  FeedbackStatus,
+  FeedbackType,
 } from '@/types';
+import { BUG_CATEGORIES, BUG_STATUSES, QUESTION_CATEGORIES, QUESTION_STATUSES, SUGGESTION_CATEGORIES, SUGGESTION_STATUSES, isVotableBoard } from '@/lib/feedbackLists';
 
 /** How each branch of the tree reads, wherever one has to be named. */
 export const FEEDBACK_TYPE_LABELS: Record<FeedbackType, { tab: string; one: string; many: string }> = {

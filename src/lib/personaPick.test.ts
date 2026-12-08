@@ -5,7 +5,8 @@ import {
   offeredStartLocations, personaStartLocation, preselectPersona, readDefaultPersona, readWorldPersona,
   rememberWorldPersona, setDefaultPersona, withoutPersona, worldStartPersona, type PersonaChoices,
 } from './personaPick';
-import { PLAYER_START, type Entity, type EntityStart, type GameLocation, type PersonaRef } from '@/types';
+import type { Entity, EntityStart, GameLocation, PersonaRef } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { startWithRow } from '@/test/entityKindFixture';
 import { namedPlacesOf } from './entityPlaces';
 import { migrateEntityRoutine } from './version';

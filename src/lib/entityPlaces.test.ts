@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER_START, type Connection, type Entity, type EntityStart, type GameLocation, type ScheduleRow } from '@/types';
+import type { Connection, Entity, EntityStart, GameLocation, ScheduleRow } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import {
   idsAt, idsAtAny, namedPlacesOf, positionOf, positionsIn, presenceIn, presenceOf, samplePlacement, startPlacesOf, withMembership, type PlacesWorld,
 } from '@/lib/entityPlaces';

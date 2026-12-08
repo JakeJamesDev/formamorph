@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { loadDevFixture } from './devFixtures';
 import { migrateEntityRoutine, migrateWorld } from './version';
-import { PLAYER_START, type Entity, type EntityStart, type World } from '@/types';
+import type { Entity, EntityStart, World } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 
 /** Every bundled world and the dev fixtures with a cast, through the same load migration the game runs. */
 

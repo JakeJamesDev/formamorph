@@ -339,7 +339,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 108: `i18n/instance` by its `@/` path, which the feedback toasts read; `formatLocale` already bundled it.
     // 109: `fixedEnglish`, the identity marker the Error Details lines read; it imports nothing.
     // 110: `i18n/uiLanguage` by its `@/` path, which `AuthService` awaits before a language report; `i18n/site` already bundled it.
-    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(110);
+    // 112: `feedbackLists` and `playerStart`, the leaves that hold the feedback lists and the Start id.
+    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(112);
   });
 
   it('scans every shared component the lazy feedback route reaches', () => {

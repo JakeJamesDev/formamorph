@@ -11,7 +11,8 @@ import { castCourses, startsOf, withFirstStarts } from '@/lib/entityKind';
 import { dropLocationFromEntities } from '@/lib/entityPresence';
 import { storyMinute } from '@/lib/gameClock';
 import { placeAll, positionWorld } from '@/lib/positionPlay';
-import { PLAYER_START, type ChatMessage, type Entity, type GameLocation, type UniqueStates, type SaveRecord } from '@/types';
+import type { ChatMessage, Entity, GameLocation, UniqueStates, SaveRecord } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { oneRoutine } from '@/test/routines';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));

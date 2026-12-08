@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import {
-  PLAYER_START, type Connection, type Entity, type GameLocation, type PersonaRef, type ScheduleRow, type Stat, type WorldOverview,
+import type {
+  Connection,
+  Entity,
+  GameLocation,
+  PersonaRef,
+  ScheduleRow,
+  Stat,
+  WorldOverview,
 } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import {
   idsAt, idsAtAny, namedPlacesOf, positionAmong, positionsIn, presenceIn, samplePlacement, startPlacesOf, type PlacesOf, type PlacesWorld,
 } from '@/lib/entityPlaces';

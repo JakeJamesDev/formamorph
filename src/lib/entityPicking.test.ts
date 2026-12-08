@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { pickMarks, togglePick } from "./entityPicking";
-import { PLAYER_START, type Connection, type Entity, type EntityStart, type GameLocation } from "@/types";
+import type { Connection, Entity, EntityStart, GameLocation } from "@/types";
+import { PLAYER_START } from "@/lib/playerStart";
 import { startsOf, withFirstTraversable } from "@/lib/entityKind";
 import { oneRoutine } from "@/test/routines";
 

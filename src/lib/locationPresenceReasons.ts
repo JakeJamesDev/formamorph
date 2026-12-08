@@ -4,7 +4,8 @@ import { isGeneric, isUnique } from '@/lib/entityKind';
 import { presenceOf, type PlacesWorld } from '@/lib/entityPlaces';
 import { startingLocationIds } from '@/lib/locationGraph';
 import { chancePercent, FIXED_DAYPART_NAMES, rangeText } from '@/lib/routineTime';
-import { PLAYER_START, type Entity, type ScheduleAction, type ScheduleRow } from '@/types';
+import type { Entity, ScheduleAction, ScheduleRow } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 
 /** One entity that can be at a location, with each reason, in the order the Presence tab reads them. */
 export interface PresenceLine {

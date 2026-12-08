@@ -590,10 +590,6 @@ export interface ScheduleRow {
   action: ScheduleAction;
 }
 
-/** The Start place that resolves at New Game to where the player begins. Never a location id. */
-// eslint-disable-next-line no-restricted-syntax -- a stored place id
-export const PLAYER_START = '@playerStart';
-
 /** One beginning: a place and the daily schedule kept from there. A Unique entity rolls one by weight; a Generic entity runs them all. */
 export interface EntityStart {
   id: string;

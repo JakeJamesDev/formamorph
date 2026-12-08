@@ -1,7 +1,8 @@
 import { i18n } from '@/i18n/instance';
 import { placesOf } from '@/lib/positionEngine';
 import { firstFreeRange, ONE_DAYPART_MINUTES } from '@/lib/routineTime';
-import { PLAYER_START, type Entity, type EntityStart, type ScheduleAction, type ScheduleRow } from '@/types';
+import type { Entity, EntityStart, ScheduleAction, ScheduleRow } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { routineOfStart, routinesOf, withRoutineStartAdded, withRoutineStarts, withoutRoutineStart } from '@/lib/routineList';
 
 // The Routine tab's writes to the Starts and rows of an entity's Routines. Each returns the whole entity.

@@ -32,7 +32,7 @@ import { devChangelogDraft, devFeedbackThread, devListingSample, devPickerRows, 
 import { useDevRoute } from '@/lib/devRouter';
 import { IMAGE_CAPS } from '@/lib/imageSlots';
 import { APP_VERSION } from '@/lib/version';
-import { FEEDBACK_TYPES } from '@/types';
+import { FEEDBACK_TYPES } from '@/lib/feedbackLists';
 
 const clearRouteOnClose = (open: boolean) => { if (!open) window.location.hash = '#dev'; };
 const ignore = () => {};

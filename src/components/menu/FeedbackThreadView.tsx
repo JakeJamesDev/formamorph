@@ -25,9 +25,14 @@ import {
 import FeedbackService from "@/services/FeedbackService";
 import AuthService from "@/services/AuthService";
 import { cn } from "@/lib/utils";
-import {
-  isVotableBoard, type BugDiagnostics, type FeedbackComment, type FeedbackDetail, type FeedbackStatus, type FeedbackThread,
+import type {
+  BugDiagnostics,
+  FeedbackComment,
+  FeedbackDetail,
+  FeedbackStatus,
+  FeedbackThread,
 } from "@/types";
+import { isVotableBoard } from "@/lib/feedbackLists";
 import { DetailedError } from "@/lib/errorDetails";
 import { Tip } from "@/components/ui/tooltip";
 import { FieldError, Meta } from "@/components/ui/typography";

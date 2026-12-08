@@ -1,9 +1,16 @@
 import { i18n } from "@/i18n/instance";
 import { fixedEnglish } from "@/lib/fixedEnglish";
-import {
-  PLAYER_START, type DiscoveredEntity, type Entity, type EntityKind, type EntityRoutine, type EntityStart, type ScheduleRow, type TraitRequirementRow,
-  type Traversable,
+import type {
+  DiscoveredEntity,
+  Entity,
+  EntityKind,
+  EntityRoutine,
+  EntityStart,
+  ScheduleRow,
+  TraitRequirementRow,
+  Traversable,
 } from "@/types";
+import { PLAYER_START } from "@/lib/playerStart";
 import { namedPlacesOf, withoutMembership } from "@/lib/entityPlaces";
 import { placesOf, runtimeCourse, type Course } from "@/lib/positionEngine";
 

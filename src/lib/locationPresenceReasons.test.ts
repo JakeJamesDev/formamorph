@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { PLAYER_START, type Connection, type Entity, type GameLocation } from '@/types';
+import type { Connection, Entity, GameLocation } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { daypartEnd, daypartStart } from '@/lib/routineTime';
 import type { PlacesWorld } from '@/lib/entityPlaces';
 import { presenceLines as linesIn } from './locationPresenceReasons';

@@ -3,7 +3,8 @@
  * (No DOM needed; node keeps the QuickJS WASM engine loading through its filesystem path.)
  */
 import { describe, expect, it } from 'vitest';
-import { PLAYER_START, type Connection, type Entity, type GameLocation, type ScheduleRow, type Stat, type World } from '@/types';
+import type { Connection, Entity, GameLocation, ScheduleRow, Stat, World } from '@/types';
+import { PLAYER_START } from '@/lib/playerStart';
 import { statBoxLookups, type CodeCardWorld } from '@/lib/codeWorldLookup';
 import { runTestCode, type StatCodeWorld } from '@/lib/statCodeTestRun';
 import { snapshotOf } from '@/lib/sandboxSnapshot';
