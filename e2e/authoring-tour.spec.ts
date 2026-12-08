@@ -1,15 +1,29 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openApp } from './app';
+import type { TourStep as AppTourStep } from '../src/lib/authoringTour/steps';
 import { AUTHORING_TOUR_OFFER_ID, AUTHORING_TOUR_SAVE_NOTE_ID, TUTORIALS } from '../src/lib/tutorials';
-import { TOUR_STEPS, type TourStep } from '../src/lib/authoringTour/steps';
 
 /**
  * The whole Authoring Tour as a new author takes it: New World, Start Tour, every step by its example, then
  * Play into the game. The one check that the tour still runs from start to finish after UI changes.
  */
 
-const STEP_COUNT = TOUR_STEPS.length;
-const TOUR_TABS = [...new Set(TOUR_STEPS.map((s) => s.tab).filter((t): t is NonNullable<TourStep['tab']> => !!t))];
+/** What the walk reads of each tour step: its data, and which actions it has. */
+type TourStep = Pick<AppTourStep, 'title' | 'tab' | 'anchor'> & { add: boolean; replay: boolean; useExample: boolean };
+
+/** The steps as the running app defines them; the module's import graph never loads in the runner. */
+const tourSteps = (page: Page) => page.evaluate(async (): Promise<TourStep[]> => {
+  const modulePath = '/src/lib/authoringTour/steps.ts';
+  const { TOUR_STEPS } = await import(/* @vite-ignore */ modulePath);
+  return (TOUR_STEPS as AppTourStep[]).map((step) => ({
+    title: step.title,
+    tab: step.tab,
+    anchor: step.anchor,
+    add: !!step.add,
+    replay: !!step.replay,
+    useExample: !!step.useExample,
+  }));
+});
 
 /** Answers the game's model calls the way a model server would, so Play reaches the game view. */
 async function mockModel(page: Page) {
@@ -54,6 +68,8 @@ test('a new author walks the whole tour by its examples and plays the world', as
     'formamorph.worldEditorMode': 'simple',
   });
   await page.getByText('Loaded default worlds').waitFor({ state: 'visible' });
+  const steps = await tourSteps(page);
+  const tourTabs = new Set(steps.flatMap((step) => (step.tab ? [step.tab] : [])));
 
   await page.getByRole('button', { name: 'New World' }).click();
   const offer = page.getByRole('dialog', { name: 'Take the Authoring Tour?' });
@@ -64,14 +80,14 @@ test('a new author walks the whole tour by its examples and plays the world', as
   // Every field value a Use Example wrote, so a default name or other prior text never counts as marked.
   const written = new Set<string>();
 
-  for (const [index, step] of TOUR_STEPS.entries()) {
-    const counter = `${index + 1} / ${STEP_COUNT}`;
+  for (const [index, step] of steps.entries()) {
+    const counter = `${index + 1} / ${steps.length}`;
     const note = stepNote(page, step);
     await expect(note).toBeVisible();
     await expect(note.getByText(counter, { exact: true })).toBeVisible();
     await expect(tourBar).toContainText(`Authoring Tour · ${counter}`);
 
-    const last = index === STEP_COUNT - 1;
+    const last = index === steps.length - 1;
     const advance = note.getByRole('button', { name: last ? 'Finish' : 'Next', exact: true });
 
     if (step.add) {
@@ -104,12 +120,12 @@ test('a new author walks the whole tour by its examples and plays the world', as
 
     // The tour's first save raises its one-time Save note, which the step note waits behind.
     const saveNote = page.getByRole('dialog', { name: 'Your World Is Saved' });
-    const nextNote = stepNote(page, TOUR_STEPS[index + 1]);
+    const nextNote = stepNote(page, steps[index + 1]);
     await expect(saveNote.or(nextNote).first()).toBeVisible();
     if (await saveNote.isVisible()) await saveNote.getByRole('button', { name: 'Got It' }).click();
   }
 
-  expect([...markedTabs].sort()).toEqual([...TOUR_TABS].sort());
+  expect([...markedTabs].sort()).toEqual([...tourTabs].sort());
 
   // Play enters through the main menu's own flow: the Introduction when the world has one, then setup.
   await expect(editor(page)).toBeHidden();

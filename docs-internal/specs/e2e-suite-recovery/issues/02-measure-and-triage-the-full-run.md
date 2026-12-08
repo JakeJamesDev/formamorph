@@ -38,6 +38,16 @@ From the release smoke tier's candidate run (desktop). These come first: `npm ru
 
 Smoke script after every fix: 20 passed, 10 skipped, 0 failed, 328 s.
 
+## Load-fixed specs (ticket 01, 2026-12-07)
+
+These loaded for the first time in ticket 01. Both projects: 12 passed, 1 skipped, 5 failed. Triage them with the full run.
+
+| Test | Error |
+|---|---|
+| `anonymous-likes` :148 (desktop, mobile) | `server.stray` holds unstubbed requests: `/patreon/tier-names`, `/worlds/<id>?includeChangelog=true`, `/worlds/<id>/comments`. |
+| `anonymous-likes` :275 (desktop, mobile) | Expected 2 narration calls, received 5. The like prompt itself shows on turn 15 and the like is written. |
+| `authoring-tour` :67 (desktop) | The "Authoring Tour" region with `Authoring Tour · 1 / 31` is not found. |
+
 ## Acceptance criteria
 
 - [ ] Measured wall time for the full run, both projects, and the sum of test durations. A large gap between them is a finding.

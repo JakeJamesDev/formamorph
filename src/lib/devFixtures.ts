@@ -12,6 +12,7 @@ import { firstRoutine } from '@/lib/entityKind';
 import { narrationHash } from '@/lib/coref/mentionReadings';
 import { spokenQuotes } from '@/lib/quoteSegments';
 import { mediaEntry } from '@/lib/mediaList';
+import { WRITTEN_OPENING_TEXT } from '@/lib/devFixtures/openingText';
 
 /** `bundled-<world id>` boots a new game in that bundled world. */
 const BUNDLED_PREFIX = 'bundled-';
@@ -284,8 +285,7 @@ const DEV_KEEP: GameLocation = { id: 'dev-keep', name: 'The Keep' };
 const mapArt = (land: string, label: string) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700"><rect width="1200" height="700" fill="#9cc7d9"/><path d="M80 120 Q400 20 760 140 T1120 220 L1080 600 Q600 680 140 560 Z" fill="${land}"/><path d="M160 300 C420 260 640 420 1000 320" stroke="#7a5a38" stroke-width="14" fill="none"/><text x="600" y="660" font-family="serif" font-size="40" text-anchor="middle" fill="#2b2b2b">${label}</text></svg>`)}`;
 
-/** Page one of the `writtenOpening` fixture. */
-export const WRITTEN_OPENING_TEXT = 'The white room hums. A door you did not see before stands open.';
+export { WRITTEN_OPENING_TEXT };
 /** The `pickedOpening` world's own opening, which the picked entity's opening replaces. */
 export const WORLD_OPENING_TEXT = 'I look around the white room.';
 /** The `pickedOpening` picked entity's opening. */

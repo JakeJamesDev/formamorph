@@ -23,6 +23,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      # Loads every browser spec without a server or a browser, so a spec that no longer loads fails here.
+      - run: npx playwright test --list
       - run: npm run build
 
   # The suite is CPU-bound and a hosted runner has 4 vCPUs, so it runs as parallel shards.

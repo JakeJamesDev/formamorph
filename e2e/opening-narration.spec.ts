@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { openApp } from './app';
-import { WRITTEN_OPENING_TEXT as WRITTEN } from '../src/lib/devFixtures';
+import { WRITTEN_OPENING_TEXT as WRITTEN } from '../src/lib/devFixtures/openingText';
 
 /**
  * A new game whose draw is an Opening Narration, through the real game view: page one is the authored

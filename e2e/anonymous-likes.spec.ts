@@ -1,10 +1,7 @@
 import { test, expect, type Locator, type Page, type Route } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { openApp, gotoDev } from './app';
-import { buildLongSave } from '../src/lib/devFixtures/longSave';
 import { INSTALL_HEADER_NAME } from '../src/lib/anonymousLikes';
-import { LIKE_PROMPT_TURNS } from '../src/lib/likePrompt';
-import type { SaveObject } from '../src/types';
 
 /**
  * The two places a guest can give a like, in a real browser.
@@ -205,22 +202,24 @@ async function servePlayedFixture(page: Page): Promise<Record<string, unknown> &
     ...JSON.parse(readFileSync('src/lib/devFixtures/whiteRoomWorld.json', 'utf8')),
     id: WORLD_ID,
   } as Record<string, unknown> & { worldOverview: { name: string } };
-  const base = JSON.parse(readFileSync('src/lib/devFixtures/whiteRoomSave.json', 'utf8')) as SaveObject;
-  const narrations = JSON.parse(readFileSync('src/lib/devFixtures/sedgeNarration.json', 'utf8')) as string[];
-  const save = buildLongSave(base, {
-    turns: LIKE_PROMPT_TURNS - 1,
-    narrations,
-    // One 1x1 pixel on turn one, which the builder always images. Nothing here reads a scene image, so
-    // the interval only has to outrun the history.
-    images: ['data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'],
-    imageEvery: 1000,
-  });
+  const baseJson = readFileSync('src/lib/devFixtures/whiteRoomSave.json', 'utf8');
+  const narrationsJson = readFileSync('src/lib/devFixtures/sedgeNarration.json', 'utf8');
+  // The page builds the save with the app's own builder, so the runner never loads its import graph.
+  // One 1x1 pixel on turn one, which the builder always images. Nothing here reads a scene image, so the
+  // interval only has to outrun the history.
+  const save = `import { buildLongSave } from '/src/lib/devFixtures/longSave.ts';
+import { LIKE_PROMPT_TURNS } from '/src/lib/likePrompt.ts';
+export default buildLongSave(${baseJson}, {
+  turns: LIKE_PROMPT_TURNS - 1,
+  narrations: ${narrationsJson},
+  images: ['data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'],
+  imageEvery: 1000,
+});`;
 
-  for (const [kind, body] of [['World', world], ['Save', save]] as const) {
-    await page.route(`**/whiteRoom${kind}.json*`, (route) => route.fulfill({
-      contentType: 'application/javascript', body: `export default ${JSON.stringify(body)}`,
-    }));
-  }
+  await page.route('**/whiteRoomWorld.json*', (route) => route.fulfill({
+    contentType: 'application/javascript', body: `export default ${JSON.stringify(world)}`,
+  }));
+  await page.route('**/whiteRoomSave.json*', (route) => route.fulfill({ contentType: 'application/javascript', body: save }));
   return world;
 }
 

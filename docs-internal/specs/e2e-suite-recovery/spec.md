@@ -27,6 +27,7 @@ A known state: every spec loads, every failure is triaged, the full-suite time i
 | Q5 | **The user says "go"** when they step away. The run starts in a Terminal tab, not the agent's background shell, so a closed console cannot kill the workers. It starts only after ticket 01 lands. |
 | Q6 | **One effort.** Each real product bug found in triage becomes its own ticket in this folder. |
 | Q7 | **Flaky tests** get a deterministic wait on app state in place of a timing guess. If that needs product work, the test becomes `test.fixme` with a link to its ticket. |
+| Q8 | **Values that are not plain constants are read in the page.** A spec reads them from the running app with `import('/src/…')` (tour steps), or builds them in a routed module (the long save and its turn count). Plain constants still move to leaf files (Q1). |
 
 ## Facts
 
