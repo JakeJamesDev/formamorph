@@ -348,6 +348,44 @@ export function MediaEntryBar({ entry, onUnlink }: { entry?: MediaEntry; onUnlin
   );
 }
 
+/**
+ * The name row of a gallery picture held outside a world. The name becomes its Media Entry's name when the
+ * picture enters a world. Shows disabled on an empty slot, so the row keeps its place.
+ */
+export function EmbeddedImageBar({ name, onRename, onRemove }: {
+  /** Undefined for an empty slot. */
+  name: string | undefined;
+  onRename: (name: string) => void;
+  onRemove: () => void;
+}) {
+  const { t } = useTranslation('editor');
+  const filled = name !== undefined;
+  const [draft, setDraft] = useState(name ?? '');
+  useEffect(() => { setDraft(name ?? ''); }, [name]);
+  return (
+    <div className="flex items-center gap-1">
+      <Input
+        value={draft}
+        disabled={!filled}
+        placeholder={filled ? entryKindLines('image').nameField : t(($) => $.editor.mediaPicker.emptySlot)}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => { if (draft.trim() !== (name ?? '')) onRename(draft.trim()); }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); }
+          if (e.key === 'Escape') setDraft(name ?? '');
+        }}
+        aria-label={entryKindLines('image').nameField}
+        className="h-8 flex-1"
+      />
+      <Tip tip={t(($) => $.editor.mediaPicker.removeImage)}>
+        <Button type="button" variant="ghost" size="icon" aria-label={t(($) => $.editor.mediaPicker.removeImage)} disabled={!filled} onClick={onRemove}>
+          <Trash2 className="h-4 w-4 text-destructive" />
+        </Button>
+      </Tip>
+    </div>
+  );
+}
+
 /** A stored single-image value: embedded data or a link to an entry. */
 type SingleImage = GalleryLink | MediaRef | string | null | undefined;
 

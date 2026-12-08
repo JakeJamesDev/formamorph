@@ -1221,6 +1221,7 @@
     "emptySlot": "Empty Slot",
     "removeFromSlot": "Remove From Slot",
     "deleteFromWorld": "Delete From World",
+    "removeImage": "Remove Image",
     "fileKinds": {
       "image": {
         "search": "Search Images",

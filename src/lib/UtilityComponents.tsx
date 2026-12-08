@@ -194,7 +194,7 @@ export const UrlCommitField = ({ noun, value, onChange, onCommit, error }: {
 };
 
 // eslint-disable-next-line no-restricted-syntax -- object-fit id
-export const ImageUpload = ({ onChange, id, value, picture, cap, previewClassName, objectFit = 'contain', onPromptExtracted, onFiles, onFile, choose, frameOverlay }: {
+export const ImageUpload = ({ onChange, id, value, picture, cap, previewClassName, objectFit = 'contain', onPromptExtracted, onFiles, onFile, choose, removable = true, frameOverlay }: {
   /** A picked file's name rides along, for a slot that names its picture. */
   onChange: (value: string, fileName?: string) => void;
   // Several pictures arriving at once (a multi-file drop). A caller holding more than one slot takes them
@@ -217,6 +217,8 @@ export const ImageUpload = ({ onChange, id, value, picture, cap, previewClassNam
   // A Media List slot's Choose control. Set, the empty frame offers Import and Choose above the link field,
   // and a filled one drops its remove button for the host's Unlink.
   choose?: ReactNode;
+  /** False for a host that draws its own remove control, so a filled frame shows no remove button. */
+  removable?: boolean;
   /** Drawn over a filled preview box's picture, under its badges. */
   frameOverlay?: ReactNode;
 }) => {
@@ -290,7 +292,7 @@ export const ImageUpload = ({ onChange, id, value, picture, cap, previewClassNam
     onFiles: takeDropped,
   });
 
-  const removeButton = !choose && (
+  const removeButton = removable && !choose && (
     <Tip tip={t(($) => $.game.utilityComponents.removeImage)}>
       <button
         type="button"

@@ -37,7 +37,7 @@ import type { ImageSubjectKind } from '@/lib/imagePrompt';
 import { useEditorMode } from '@/lib/editorMode';
 import type { GalleryImage, Placeholder, TraitRequirementRow } from '@/types';
 import { layeredTile, type GalleryMedia } from '@/lib/mediaGallery';
-import { MediaChooseButton, MediaEntryBar } from './MediaPicker';
+import { EmbeddedImageBar, MediaChooseButton, MediaEntryBar } from './MediaPicker';
 import { EditLayersButton } from './LayeredImageEditor';
 import { Tip } from '@/components/ui/tooltip';
 import { fieldFrame } from '@/lib/historyField';
@@ -305,6 +305,13 @@ export const ImageGallery = ({ tagsSlot }: { tagsSlot?: ReactNode }) => {
   /** Write one slot; an emptied slot drops out rather than leaving a hole for the next one to fall into. */
   const setSlot = (index: number, value: string, fileName?: string) => onImagesChange(withSlotData(shownImages, index, value, fileName));
 
+  /** Name one slot's picture; a blank name drops the field. */
+  const setName = (index: number, name: string) => onImagesChange(shownImages.map((img, i) => {
+    if (i !== index) return img;
+    const { name: _old, ...rest } = img;
+    return name ? { ...rest, name } : rest;
+  }));
+
   /** Write one slot's Visibility rule; an emptied rule drops the field. */
   const setRule = (index: number, requires: TraitRequirementRow[]) => onImagesChange(withImageRule(shownImages, index, requires));
   const rulable = gallery && !!ruleHost;
@@ -442,6 +449,8 @@ export const ImageGallery = ({ tagsSlot }: { tagsSlot?: ReactNode }) => {
             onPromptExtracted={i === 0 && advanced ? setPendingPrompt : undefined}
             // Only a gallery can take several at once; a single-slot subject keeps the first file.
             onFiles={gallery ? (files) => void takeFiles(i, files) : undefined}
+            // A gallery's frame corner holds the Visibility Rule button, so a gallery with no Media List removes in a row below.
+            removable={!(gallery && !media)}
             // A picked entry relinks by its content, so the slot links that entry rather than a copy. A filled
             // slot with no entry behind it keeps its plain remove button.
             choose={media && (!url || entry) && (
@@ -464,6 +473,13 @@ export const ImageGallery = ({ tagsSlot }: { tagsSlot?: ReactNode }) => {
           </div>
           {/* A gallery keeps the name row on every slot, disabled on the open one, so it never comes and goes. */}
           {(entry || (gallery && media)) && <MediaEntryBar entry={entry} onUnlink={() => setSlot(i, '')} />}
+          {gallery && !media && (
+            <EmbeddedImageBar
+              name={url ? (shownImages[i]?.name ?? '') : undefined}
+              onRename={(name) => setName(i, name)}
+              onRemove={() => setSlot(i, '')}
+            />
+          )}
           {!gallery && entry?.kind === 'layered' && editLayers && <EditLayersButton entryId={entry.id} previewAs={ruleHost?.kind === 'entity' ? ruleHost.id : undefined} size="sm" />}
         </div>
         );

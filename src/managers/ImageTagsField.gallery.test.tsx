@@ -12,13 +12,15 @@ vi.mock('../lib/UtilityComponents', async () => {
   const { useRef } = await import('react');
   let seq = 0;
   return {
-    ImageUpload: ({ value, id, onChange }: { value?: string | null; id: string; onChange: (v: string) => void }) => {
+    ImageUpload: ({ value, id, onChange, removable = true }: {
+      value?: string | null; id: string; onChange: (v: string) => void; removable?: boolean;
+    }) => {
       // A number minted once per mounted uploader, so a test can tell a moved slot from a rewritten one.
       const instance = useRef<number>(0);
       if (!instance.current) instance.current = ++seq;
       return (
         <div data-testid="slot" data-value={value ?? ''} data-slot-id={id} data-instance={String(instance.current)}>
-          <button onClick={() => onChange('')}>remove</button>
+          {removable && <button onClick={() => onChange('')}>remove</button>}
           <button onClick={() => onChange(`${value}-new`)}>replace</button>
         </div>
       );
@@ -330,9 +332,34 @@ describe('ImageTagsField gallery — each image’s Visibility rule', () => {
   it('leaves with its image when the image is removed, and the others keep theirs', () => {
     const { onImagesChange } = setup(gallery());
 
-    fireEvent.click(within(slotWrapper(A)).getByText('remove'));
+    fireEvent.click(within(slotWrapper(A)).getByRole('button', { name: 'Remove Image' }));
 
     expect(onImagesChange).toHaveBeenCalledWith([{ data: B, requires: knight }, { data: C }]);
+  });
+
+  it('removes a picture from a row under its frame, where the Visibility Rule button cannot cover it', () => {
+    setup(gallery());
+
+    // The frame's corner holds the Visibility Rule button, so the frame offers no remove of its own.
+    expect(within(slotWrapper(A)).queryByText('remove')).toBeNull();
+    // The empty slot keeps the row, disabled, so stepping onto it never moves the strip.
+    const empty = screen.getAllByTestId('slot').find((n) => n.getAttribute('data-value') === '')!.parentElement!.parentElement!;
+    expect(within(empty).getByRole('button', { name: 'Remove Image' }).hasAttribute('disabled')).toBe(true);
+    expect(within(empty).getByRole('textbox', { name: 'Image Name' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('names a picture in its row, the name a world gives its Media Entry, and a blank name drops it', () => {
+    const { onImagesChange } = setup([{ data: A, name: 'Old', requires: hurt }, { data: B }]);
+    const name = within(slotWrapper(A)).getByRole('textbox', { name: 'Image Name' });
+    expect((name as HTMLInputElement).value).toBe('Old');
+
+    fireEvent.change(name, { target: { value: '  Wren Smiling ' } });
+    fireEvent.blur(name);
+    expect(onImagesChange).toHaveBeenLastCalledWith([{ data: A, name: 'Wren Smiling', requires: hurt }, { data: B }]);
+
+    fireEvent.change(name, { target: { value: ' ' } });
+    fireEvent.blur(name);
+    expect(onImagesChange).toHaveBeenLastCalledWith([{ data: A, requires: hurt }, { data: B }]);
   });
 
   it('stays on its slot when the picture there is replaced (Q31)', () => {
