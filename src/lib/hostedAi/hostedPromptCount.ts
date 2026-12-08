@@ -63,6 +63,11 @@ export interface OverWindow {
   largerTier: boolean;
 }
 
+/** A request its window can't hold, and whose window it was; only Formamorph AI's numbers are estimates. */
+export type CantFit =
+  | (OverWindow & { source: 'hosted' })
+  | { source: 'engine' | 'endpoint'; estimate: number; window: number };
+
 /** How far a body is over the hosted window, or null when it fits or no window is known. */
 export function overHostedWindow(body: CountedBody, hosted: HostedState | null): OverWindow | null {
   if (hosted?.window == null) return null;

@@ -8,7 +8,7 @@ import { FORMAMORPH_AI_PRESET_ID } from '@/lib/textEndpointPresets';
 import AuthService from '@/services/AuthService';
 import { useDevRoute } from '@/lib/devRouter';
 import { showCantFitNotice } from '@/components/modals/hostedNotices';
-import { DEV_CANT_FIT } from '@/lib/hostedAi/cantFitTurn';
+import { DEV_CANT_FIT, DEV_CANT_FIT_EXACT } from '@/lib/hostedAi/cantFitTurn';
 
 /**
  * Every automatic read of the hosted state, and the one-time switch to Formamorph AI. It reads the state while
@@ -27,10 +27,13 @@ export function HostedAiStateSync() {
 
   useEffect(() => hostedSession.watchRecovery(), []);
 
-  // DEV dev-router: `cantFit` and `cantFitNoLink` (devRoutes.ts).
+  // DEV dev-router: `cantFit`, `cantFitNoLink`, `cantFitEngine` and `cantFitEndpoint` (devRoutes.ts).
   const devRoute = useDevRoute();
   useEffect(() => {
-    if (import.meta.env.DEV && (devRoute?.modal === 'cantFit' || devRoute?.modal === 'cantFitNoLink')) showCantFitNotice({ ...DEV_CANT_FIT, largerTier: devRoute.modal === 'cantFit' });
+    if (!import.meta.env.DEV || !devRoute?.modal) return;
+    if (devRoute.modal === 'cantFit' || devRoute.modal === 'cantFitNoLink') showCantFitNotice({ ...DEV_CANT_FIT, largerTier: devRoute.modal === 'cantFit' });
+    const exact = DEV_CANT_FIT_EXACT[devRoute.modal];
+    if (exact) showCantFitNotice(exact);
   }, [devRoute]);
 
   // A new account reads once the gate has its answer.

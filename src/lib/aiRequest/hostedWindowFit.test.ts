@@ -97,7 +97,7 @@ describe('the pre-send window check on Formamorph AI', () => {
 
     expect(chatBodies).toEqual([]);
     expect(isCantFit(error)).toBe(true);
-    expect(isCantFit(error) && error.cantFit).toEqual({ estimate, window, ratio: 4, largerTier: true });
+    expect(isCantFit(error) && error.cantFit).toEqual({ source: 'hosted', estimate, window, ratio: 4, largerTier: true });
   });
 
   it('sends a body whose estimate equals the window, margin or not', async () => {
@@ -143,7 +143,7 @@ describe('the pre-send window check on Formamorph AI', () => {
 
     expect(execute).toHaveBeenCalledTimes(1);
     expect(chatBodies).toHaveLength(1);
-    expect(isCantFit(error) && error.cantFit.largerTier).toBe(false);
+    expect(isCantFit(error) && error.cantFit).toMatchObject({ source: 'hosted', largerTier: false });
     const rounds = events.filter((e) => e.type === 'toolRound');
     expect(rounds).toHaveLength(1);
     expect(JSON.stringify(rounds[0])).toContain('harbor ledger');

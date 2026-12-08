@@ -1,5 +1,6 @@
 import { i18n } from '@/i18n/instance';
 import { formatResetTime } from '@/lib/resetTime';
+import type { CantFit } from './hostedPromptCount';
 import type { HostedState } from './hostedState';
 import type { HostedPresetState } from './refusals';
 import { hostedUnconfirmedReason } from './unconfirmedCopy';
@@ -26,14 +27,23 @@ export const hostedOpenInEditorLabel = (): string => i18n.t(($) => $.game.hosted
 /** Where a request over the window was going: the opening turn, a turn at a location, or neither. */
 export type CantFitSubject = { kind: 'opening' } | { kind: 'location'; name: string } | { kind: 'prompt' };
 
-/** The two-sentence message for a request over the window: what it needs, then what the window holds. */
-export function hostedCantFitText(subject: CantFitSubject, estimate: number, window: number): string {
-  const counts = { estimate, window };
-  switch (subject.kind) {
-    case 'opening': return i18n.t(($) => $.game.hostedCopy.cantFitOpening, counts);
-    case 'location': return i18n.t(($) => $.game.hostedCopy.cantFitLocation, { ...counts, location: subject.name });
-    case 'prompt': return i18n.t(($) => $.game.hostedCopy.cantFitPrompt, counts);
+/** The two-sentence message for a request over its window: what it needs, then what the source's window holds. */
+export function cantFitText(subject: CantFitSubject, over: CantFit): string {
+  const counts = { estimate: over.estimate, window: over.window };
+  if (over.source === 'hosted') {
+    switch (subject.kind) {
+      case 'opening': return i18n.t(($) => $.game.hostedCopy.cantFitOpening, counts);
+      case 'location': return i18n.t(($) => $.game.hostedCopy.cantFitLocation, { ...counts, location: subject.name });
+      case 'prompt': return i18n.t(($) => $.game.hostedCopy.cantFitPrompt, counts);
+    }
   }
+  const needs = subject.kind === 'opening' ? i18n.t(($) => $.game.hostedCopy.cantFitOpeningExact, counts)
+    : subject.kind === 'location' ? i18n.t(($) => $.game.hostedCopy.cantFitLocationExact, { ...counts, location: subject.name })
+    : i18n.t(($) => $.game.hostedCopy.cantFitPromptExact, counts);
+  const room = over.source === 'engine'
+    ? i18n.t(($) => $.game.hostedCopy.cantFitEngineRoom, counts)
+    : i18n.t(($) => $.game.hostedCopy.cantFitEndpointRoom, counts);
+  return `${needs} ${room}`;
 }
 
 const action = (kind: HostedAction, label: () => string): HostedStateAction => ({ kind, get label() { return label(); } });

@@ -15,14 +15,14 @@ import { hostedSession as appHostedSession, type HostedSession } from '@/lib/hos
 import { HostedTurn, type HostedTurnClaim } from '@/lib/hostedAi/hostedTurn';
 import { parseHostedUsage } from '@/lib/hostedAi/hostedState';
 import { TURN_HEADER } from '@/lib/hostedAi/hostedUrls';
-import { hostedCantFitText, hostedStateCopy } from '@/lib/hostedAi/hostedCopy';
-import { hostedPromptEstimate, overHostedWindow, type OverWindow } from '@/lib/hostedAi/hostedPromptCount';
+import { cantFitText, hostedStateCopy } from '@/lib/hostedAi/hostedCopy';
+import { hostedPromptEstimate, overHostedWindow, type CantFit, type OverWindow } from '@/lib/hostedAi/hostedPromptCount';
 import { hostedStateSends, readHostedRefusal, type HostedPresetState, type HostedRefusal } from '@/lib/hostedAi/refusals';
 
 /** Why a stream failed. `parse` is reported per bad line as a debug event, never thrown — a malformed
  *  frame is skipped so the rest of the stream still arrives. `cut-thought`: the server stopped the reply
  *  on its token limit before any answer or call. `hosted`: Formamorph AI's state refused the call unsent.
- *  `cant-fit`: the request is over the Formamorph AI window, so it was never sent. */
+ *  `cant-fit`: the request is over its window: Formamorph AI's, unsent, or the one an endpoint refused it for. */
 export type AiStreamErrorKind = 'http' | 'no-body' | 'parse' | 'cut-thought' | 'hosted' | 'cant-fit';
 
 /** Structured detail an endpoint returned with an HTTP failure, when it supplied an OpenAI-style error body. */
@@ -43,12 +43,12 @@ export class AiStreamError extends Error {
   readonly details?: string;
   /** What Formamorph AI refused, on a call to it. */
   readonly hosted?: HostedRefusal;
-  /** `cant-fit`: how far over the window the request was. */
-  readonly cantFit?: OverWindow;
+  /** `cant-fit`: how far over which window the request was. */
+  readonly cantFit?: CantFit;
 
   constructor(kind: AiStreamErrorKind, message: string, detail?: {
     status?: number; response?: Response; serverError?: AiServerError; details?: string; cause?: unknown; hosted?: HostedRefusal;
-    cantFit?: OverWindow;
+    cantFit?: CantFit;
   }) {
     super(message, { cause: detail?.cause });
     this.kind = kind;
@@ -61,8 +61,8 @@ export class AiStreamError extends Error {
   }
 }
 
-/** Whether `error` is a Formamorph AI request too long for its window, which was never sent. */
-export const isCantFit = (error: unknown): error is AiStreamError & { cantFit: OverWindow } =>
+/** Whether `error` is a request too long for its window. */
+export const isCantFit = (error: unknown): error is AiStreamError & { cantFit: CantFit } =>
   error instanceof AiStreamError && error.kind === 'cant-fit' && error.cantFit !== undefined;
 
 function recordOf(value: unknown): Record<string, unknown> | null {
@@ -128,10 +128,14 @@ async function httpFailure(response: Response, spec: AiStreamSpec): Promise<AiSt
   } catch { /* An unreadable body leaves only the status. */ }
   const serverError = parseServerError(raw);
   const hosted = spec.target?.hosted ? readHostedRefusal(response.status, parseJson(raw)) : undefined;
+  const status = fixedEnglish(`Status: ${[response.status, response.statusText].filter(Boolean).join(' ')}`);
+  const message = serverError?.message ? fixedEnglish(`Message: ${serverError.message}`) : null;
+  const over = spec.target?.hosted ? null : contextRefusal(response.status, parseJson(raw), spec.target?.localEngine ? 'engine' : 'endpoint');
+  if (over) return exactCantFitFailure(spec, over, message ? [status, message] : [status]);
   const lines = [
     ...requestLines(spec),
-    fixedEnglish(`Status: ${[response.status, response.statusText].filter(Boolean).join(' ')}`),
-    serverError?.message && fixedEnglish(`Message: ${serverError.message}`),
+    status,
+    message,
     serverError?.parameter && fixedEnglish(`Param: ${serverError.parameter}`),
     serverError?.type && fixedEnglish(`Type: ${serverError.type}`),
     serverError?.code && fixedEnglish(`Code: ${serverError.code}`),
@@ -159,9 +163,33 @@ function hostedStateFailure(spec: AiStreamSpec, state: HostedPresetState): AiStr
 
 /** The error for a Formamorph AI call over its window, which is never sent. */
 function cantFitFailure(spec: AiStreamSpec, over: OverWindow): AiStreamError {
-  return new AiStreamError('cant-fit', hostedCantFitText({ kind: 'prompt' }, over.estimate, over.window), {
-    cantFit: over,
+  const cantFit: CantFit = { source: 'hosted', ...over };
+  return new AiStreamError('cant-fit', cantFitText({ kind: 'prompt' }, cantFit), {
+    cantFit,
     details: [...requestLines(spec), fixedEnglish(`Estimated prompt tokens: ${over.estimate}`), fixedEnglish(`Window: ${over.window}`)].join('\n'),
+  });
+}
+
+const finiteNumber = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+
+/** A llama-server context refusal's numbers; a plain llama-server sends no room or kept count of the engine proxy's. */
+function contextRefusal(status: number, payload: unknown, source: 'engine' | 'endpoint'): CantFit | null {
+  const error = recordOf(recordOf(payload)?.error);
+  if (status !== 400 || error?.type !== 'exceed_context_size_error') return null;
+  const total = finiteNumber(error.n_prompt_tokens);
+  const context = finiteNumber(error.n_ctx);
+  if (total === null || context === null) return null;
+  return { source, estimate: finiteNumber(error.n_kept_tokens) ?? total, window: finiteNumber(error.n_prompt_room) ?? context };
+}
+
+/** The error for a request an endpoint refused for its context, with the exact counts it sent. */
+function exactCantFitFailure(spec: AiStreamSpec, over: CantFit, serverLines: string[]): AiStreamError {
+  const counts = over.source === 'engine'
+    ? [fixedEnglish(`Prompt tokens to keep: ${over.estimate}`), fixedEnglish(`Prompt room: ${over.window}`)]
+    : [fixedEnglish(`Prompt tokens: ${over.estimate}`), fixedEnglish(`Context size: ${over.window}`)];
+  return new AiStreamError('cant-fit', cantFitText({ kind: 'prompt' }, over), {
+    cantFit: over,
+    details: [...requestLines(spec), ...counts, ...serverLines].join('\n'),
   });
 }
 

@@ -81,6 +81,8 @@ const ENTRIES: [string, string][] = [
   ['cantFitOpeningNoLink', 'Formamorph AI'],
   ['cantFitLocation', 'Formamorph AI'],
   ['cantFitLocationNoLink', 'Formamorph AI'],
+  ['cantFitEngine', 'Built-In Engine'],
+  ['cantFitEndpoint', 'Endpoint'],
   ['export', 'Export story'],
   ['intro', 'Introduction'],
   ['firstRun', 'Welcome to Formamorph'],

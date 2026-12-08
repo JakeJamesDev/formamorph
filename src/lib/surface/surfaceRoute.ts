@@ -125,6 +125,8 @@ const DIALOGS: Record<DevModal, DialogRoute> = {
   cantFitOpeningNoLink: { ancestor: null },
   cantFitLocation: { ancestor: null },
   cantFitLocationNoLink: { ancestor: null },
+  cantFitEngine: { ancestor: null },
+  cantFitEndpoint: { ancestor: null },
   exitApp: { ancestor: null },
   designSystem: { ancestor: null },
   modifierDisplay: { ancestor: null },

@@ -746,6 +746,38 @@ describe('a request over the Formamorph AI window', () => {
   });
 });
 
+describe('a prompt the built-in engine refuses for its context', () => {
+  const ENGINE_URL = 'http://127.0.0.1:1234/v1/chat/completions';
+  const engineTarget = (): TransportTarget => ({
+    ...textTarget({ endpointId: 'engine', url: ENGINE_URL, apiToken: '', model: 'default', localEngine: true }),
+    presetId: null,
+    presetName: 'Built-In Engine',
+  });
+  const contextRefusal = () => json(400, { error: {
+    code: 400, message: 'the request exceeds the available context size', type: 'exceed_context_size_error',
+    n_prompt_tokens: 9400, n_ctx: 8192, n_prompt_room: 5632, n_kept_tokens: 6787,
+  } });
+
+  it('reaches the player once per request type from a background pass, though every send is refused', async () => {
+    quietErrors();
+    const proxy = fakeProxy(Array.from({ length: 4 }, () => contextRefusal));
+    const session = new HostedSession({ credential: () => null, fetchImpl: proxy.fetchImpl });
+    const ctx = context(proxy.fetchImpl, session, { settings: textSnapshot(engineTarget()), resolveEndpoint: () => engineTarget() });
+
+    const shown: number[] = [];
+    let last: unknown = null;
+    for (const type of ['statUpdates', 'statUpdates', 'locationChange', 'statUpdates'] as const) {
+      const result = await send(request({ type, silent: true }), ctx);
+      shown.push(result.failures.length);
+      last = result.error;
+    }
+
+    expect(shown).toEqual([1, 0, 1, 0]);
+    expect(proxy.sent.filter((s) => s.url === ENGINE_URL)).toHaveLength(4);
+    expect(isCantFit(last) && last.cantFit).toMatchObject({ source: 'engine', estimate: 6787, window: 5632 });
+  });
+});
+
 describe('a window refusal from Formamorph AI', () => {
   const story = 'The tide climbs the old pier while the gulls argue over the nets. '.repeat(40);
   const half = story.slice(0, Math.floor(story.length / 2));

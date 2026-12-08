@@ -64,6 +64,14 @@ When an endpoint refuses a prompt with the llama-server context error, the game 
   - The kept count is the prompt with every message the policy may drop dropped: the largest cut it tries. With nothing droppable, or under Stop At Limit, it equals `n_prompt_tokens`.
   - A refusal from llama-server that the proxy relays carries both fields too: the room for that body, and the server's own `n_prompt_tokens` as the kept count.
 - **Reading the refusal.** The request stream reads a 400 with `exceed_context_size_error` and numeric counts into the over-window shape the hosted path uses. The estimate is the kept count, and the window is the room. The ratio is the reduced JSON characters of the sent body (as the hosted count measures them) divided by `n_prompt_tokens`. That keeps the fit's cut in the client's 4-characters-per-token units. A refusal of a cut body gets no retry, because its count and the sent body differ.
+- Ticket 02 rulings:
+  - The source comes from the target: the engine flag means built-in engine, the hosted flag means Formamorph AI, and anything else is another endpoint. The proxy fields pick only the numbers. The room is `n_prompt_room`, else `n_ctx`. The kept count is `n_kept_tokens`, else `n_prompt_tokens`.
+  - A hosted target never reads `exceed_context_size_error`.
+  - A `body_cut` refusal is a can't-fit with its numbers. Ticket 04 keeps it out of the retry.
+  - The details lines are the request lines, then the exact labels, then the server Status and Message. They carry no raw response body, because the labels already hold its numbers.
+  - Toast ids stay per form (turn or prompt) and are shared across sources.
+  - Ticket 04 owns the ratio. Ticket 02 does not compute it.
+  - "Hosted tests stay green untouched" means hosted behavior is unchanged. An expected can't-fit record may gain `source: 'hosted'`, with the same numbers and tier flag. The absence of a source never reads as hosted.
 - **Source.** The over-window shape gains a source: Formamorph AI, the built-in engine, or another endpoint. Only the hosted source carries the larger-tier flag. The doc of the can't-fit check changes: an engine can't-fit was sent.
 - **Retry.** The existing one-resend loop accepts the engine refusal as a second trigger beside the hosted `window_exceeded`. Fit callbacks already reach every target. After the refusal, the stream calls the pass's fit callback until its estimate at the measured ratio is at or under the room, or the fit returns nothing. This matters for Help, whose fit drops one exchange per call. It resends only when the result changes a kept message (Q9). Otherwise the refusal becomes the can't-fit.
 - **Can't-fit after a refusal.** A second refusal, or a refusal the fit can't help, becomes the existing can't-fit error with the source's numbers, never the raw HTTP failure. Its details lines use exact-count labels for the engine and endpoint sources.

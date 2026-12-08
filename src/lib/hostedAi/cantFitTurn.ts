@@ -1,4 +1,5 @@
 import type { CantFitSubject } from './hostedCopy';
+import type { CantFit } from './hostedPromptCount';
 
 /** The game turn can't-fit toast's id, so the game can take its World Editor button down when it leaves. */
 // eslint-disable-next-line i18next/no-literal-string -- toast id, never shown
@@ -41,7 +42,13 @@ const BENCH_SURFACE = { opening: 'worldEditorBench.opening', aiContext: 'worldEd
 export const cantFitSurface = (landing: CantFitLanding): string => BENCH_SURFACE[landing.benchTab];
 
 /** The dev routes' sample counts. */
-export const DEV_CANT_FIT = { estimate: 18400, window: 16384, ratio: 4 } as const;
+export const DEV_CANT_FIT = { source: 'hosted', estimate: 18400, window: 16384, ratio: 4 } as const;
+
+/** The engine and endpoint dev routes' refusals (devRoutes.ts). */
+export const DEV_CANT_FIT_EXACT: Partial<Record<string, CantFit>> = {
+  cantFitEngine: { source: 'engine', estimate: 6787, window: 5632 },
+  cantFitEndpoint: { source: 'endpoint', estimate: 9120, window: 8192 },
+};
 
 /** The in-game dev routes' turn forms (devRoutes.ts). */
 export const DEV_CANT_FIT_ROUTES: Partial<Record<string, { opening: boolean; largerTier: boolean }>> = {

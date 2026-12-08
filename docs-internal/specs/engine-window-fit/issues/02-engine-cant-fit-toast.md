@@ -1,6 +1,6 @@
 # 02: Engine Can't-Fit Toast
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -20,12 +20,20 @@ A prompt the built-in engine or a player's own llama-server refuses for its cont
 
 ## Acceptance criteria
 
-- [ ] An engine refusal on turn one, on a later turn and in Help each shows its subject with the kept count and the room. Toast and stream tests.
-- [ ] An own-endpoint refusal (no room or kept fields) shows the endpoint form with `n_ctx`. Stream test.
-- [ ] A 400 without the counts stays a plain HTTP failure. Stream test.
-- [ ] Formamorph AI's can't-fit text, numbers and tier button are unchanged. Existing hosted tests stay green untouched.
-- [ ] A background pass's engine can't-fit shows once per session. Transport test.
-- [ ] Each guard bites: read `n_prompt_tokens` in place of the kept count, and the numbers test goes red; show the hosted sentence for the engine source, and the copy test goes red.
-- [ ] Frames `.scratch/frames/engine-cant-fit.png` and `.scratch/frames/endpoint-cant-fit.png`, light and dark, at 1280 wide and 390 wide.
+- [x] An engine refusal on turn one, on a later turn and in Help each shows its subject with the kept count and the room. Toast and stream tests. Verified: `aiRequestFailureToast.test.tsx` "names the opening turn…", "names the player's location…", "reads as a prompt in Help…" (real stream against a fake fetch, then the toast).
+- [x] An own-endpoint refusal (no room or kept fields) shows the endpoint form with `n_ctx`. Stream test. Verified: "names a plain llama-server's context and its whole prompt".
+- [x] A 400 without the counts stays a plain HTTP failure. Stream test. Verified: "keeps a context refusal without its counts a plain HTTP failure".
+- [x] Formamorph AI's can't-fit text, numbers and tier button are unchanged. Existing hosted tests stay green untouched. Verified: hosted suites green; two `hostedWindowFit.test.ts` expectations gained `source: 'hosted'` per the spec session's ruling (same numbers and tier flag).
+- [x] A background pass's engine can't-fit shows once per session. Transport test. Verified: `requestTransport.hosted.test.ts` "reaches the player once per request type from a background pass, though every send is refused".
+- [x] Each guard bites: read `n_prompt_tokens` in place of the kept count, and the numbers test goes red; show the hosted sentence for the engine source, and the copy test goes red. Verified: kept-count mutation turned 5 tests red; hosted-sentence mutation turned 3 copy tests red; both restored and grep-checked.
+- [x] Frames `.scratch/frames/engine-cant-fit.png` and `.scratch/frames/endpoint-cant-fit.png`, light and dark, at 1280 wide and 390 wide. Verified: each sheet holds light 1280, dark 1280, light 390, dark 390 from the `cantFitEngine` / `cantFitEndpoint` dev routes.
 
 For you: read the engine and endpoint toasts on their dev routes and check they say at a glance what doesn't fit and which settings move it.
+
+## Landed
+
+**Not verified**
+- Nothing unticked. Help's path is covered through `toastAiRequestFailure` with no turn, the call `useHelpChat.ts` makes; the hook itself is not driven in a test.
+
+**For you**
+- For you: read the engine and endpoint toasts on their dev routes and check they say at a glance what doesn't fit and which settings move it. Dev routes `#dev?view=mainMenu&modal=cantFitEngine` and `modal=cantFitEndpoint`; frames `.scratch/engine-window-fit-02/frames/engine-cant-fit.png` and `.scratch/engine-window-fit-02/frames/endpoint-cant-fit.png`.

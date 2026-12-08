@@ -179,3 +179,87 @@ describe('toastAiRequestFailure for a request over the Formamorph AI window', ()
     expect(screen.getByRole('button', { name: 'Open in World Editor' })).toBeTruthy();
   });
 });
+
+describe('toastAiRequestFailure for a prompt an endpoint refused for its context', () => {
+  /** llama-server's context refusal; the engine proxy adds the room and the kept count. */
+  const contextRefusal = (fields: Record<string, unknown>) => new Response(JSON.stringify({
+    error: { code: 400, message: 'the request exceeds the available context size', type: 'exceed_context_size_error', ...fields },
+  }), { status: 400 });
+  const ENGINE_FIELDS = { n_prompt_tokens: 9400, n_ctx: 8192, n_prompt_room: 5632, n_kept_tokens: 6787 };
+  const ENGINE_ROOM = 'With your Context Size and Max Output Tokens, the built-in engine has room for 5,632 tokens.';
+
+  async function refused(localEngine: boolean, fields: Record<string, unknown>): Promise<unknown> {
+    const target = { ...spec.target, localEngine };
+    const fetchImpl = (async () => contextRefusal(fields)) as unknown as typeof fetch;
+    try {
+      for await (const _event of streamAiRequest({ ...spec, target }, { fetchImpl })) { /* drain */ }
+    } catch (error) {
+      return error;
+    }
+    throw new Error('The stream did not fail');
+  }
+  const turn = (subject: CantFitTurn['subject']) => ({ subject, openEditor: vi.fn() });
+
+  it('names the opening turn with the kept count and the engine’s room, and opens the World Editor', async () => {
+    const error = await refused(true, ENGINE_FIELDS);
+    const opening = turn({ kind: 'opening' });
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn(), opening));
+
+    await screen.findByText(`The opening turn for this world needs 6,787 tokens. ${ENGINE_ROOM}`);
+    fireEvent.click(screen.getByRole('button', { name: 'Open in World Editor' }));
+    expect(opening.openEditor).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: 'See Tiers on Patreon' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Report/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'View Details →' })).toBeNull();
+  });
+
+  it('names the player’s location on a later turn', async () => {
+    const error = await refused(true, ENGINE_FIELDS);
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn(), turn({ kind: 'location', name: 'Old Mill' })));
+
+    await screen.findByText(`A turn at Old Mill needs 6,787 tokens. ${ENGINE_ROOM}`);
+  });
+
+  it('reads as a prompt in Help, with no World Editor', async () => {
+    const error = await refused(true, ENGINE_FIELDS);
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn()));
+
+    await screen.findByText(`This prompt needs 6,787 tokens. ${ENGINE_ROOM}`);
+    expect(screen.queryByRole('button', { name: 'Open in World Editor' })).toBeNull();
+  });
+
+  it('names a plain llama-server’s context and its whole prompt', async () => {
+    const error = await refused(false, { n_prompt_tokens: 9400, n_ctx: 8192 });
+    expect(isCantFit(error) && error.details).toContain('Prompt tokens: 9400\nContext size: 8192\nStatus: 400');
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn(), turn({ kind: 'opening' })));
+
+    await screen.findByText('The opening turn for this world needs 9,400 tokens. Your endpoint\'s context holds 8,192 tokens.');
+    expect(screen.getByRole('button', { name: 'Open in World Editor' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'See Tiers on Patreon' })).toBeNull();
+  });
+
+  it('puts the engine’s exact counts and the server’s reason in the details', async () => {
+    const error = await refused(true, ENGINE_FIELDS);
+    expect(isCantFit(error) && error.details).toContain(
+      'Prompt tokens to keep: 6787\nPrompt room: 5632\nStatus: 400\nMessage: the request exceeds the available context size',
+    );
+  });
+
+  it('reads a refusal of a body the engine proxy cut as a can\'t-fit with its numbers', async () => {
+    const error = await refused(true, { ...ENGINE_FIELDS, body_cut: true });
+    expect(isCantFit(error) && error.cantFit).toEqual({ source: 'engine', estimate: 6787, window: 5632 });
+  });
+
+  it('keeps a context refusal without its counts a plain HTTP failure', async () => {
+    const error = await refused(true, { n_ctx: 8192 });
+    expect(isCantFit(error)).toBe(false);
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn()));
+
+    await screen.findByText('Failed to process AI request');
+  });
+});
