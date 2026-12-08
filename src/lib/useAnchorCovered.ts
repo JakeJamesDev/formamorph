@@ -8,8 +8,9 @@ import { useEffect, useState } from 'react';
  * `<body>` — a popover anchored to that element — is not marked, so it goes on floating above the
  * dialog with nothing left to point at. Watching the flag is what lets it stand down instead.
  *
- * A menu trigger reports `aria-expanded`; its open menu sits where a note beside the trigger would, so the note
- * stands down until the menu closes.
+ * A popup trigger reports `aria-haspopup` and `aria-expanded`; its open popup sits where a note beside the
+ * trigger would, so the note stands down until it closes. A disclosure such as a collapsible panel has no
+ * `aria-haspopup`, so its note stays.
  *
  * Only observes while `watching`, so nothing is listening once whatever needed it is gone.
  */
@@ -21,7 +22,7 @@ export function useAnchorCovered(anchor: HTMLElement | null, watching: boolean):
 
     const check = () => setCovered(
       Boolean(anchor.closest('[aria-hidden="true"]')) || Boolean(anchor.closest('[inert]'))
-        || anchor.getAttribute('aria-expanded') === 'true',
+        || (anchor.hasAttribute('aria-haspopup') && anchor.getAttribute('aria-expanded') === 'true'),
     );
     check();
 

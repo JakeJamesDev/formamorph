@@ -5,6 +5,7 @@ import { TutorialNote } from './TutorialPopover';
 import { ListSearchToolbar } from './ListToolbar';
 import { useListSearch } from './listToolbarHooks';
 import { findTourAnchor } from '@/lib/authoringTour/useTourAnchor';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
 
 const mouse = { pointerType: 'mouse', button: 0 };
 
@@ -45,5 +46,26 @@ describe('TutorialNote on a + menu', () => {
 
     fireEvent.pointerDown(plus(), mouse);
     expect(await screen.findByRole('dialog', { name: 'Add an Entity' })).toBeTruthy();
+  });
+});
+
+/** A collapsible panel's toggle with a note on it, the way Community Creations' mobile Filters toggle shows it. */
+function FiltersToggle() {
+  const [toggle, setToggle] = useState<HTMLElement | null>(null);
+  return (
+    <Collapsible>
+      <CollapsibleTrigger asChild><button type="button" ref={setToggle}>Filters</button></CollapsibleTrigger>
+      <CollapsibleContent>Filter fields</CollapsibleContent>
+      <TutorialNote open title="Filters" footer={<button type="button">Next</button>} anchor={toggle} />
+    </Collapsible>
+  );
+}
+
+describe('TutorialNote on a panel toggle', () => {
+  it('stays while the panel it points at is open, since an open panel is what the note invites', async () => {
+    render(<FiltersToggle />);
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(await screen.findByText('Filter fields')).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Filters' })).toBeTruthy();
   });
 });
