@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 
 const SIZER = 'invisible [grid-area:1/1] before:content-[attr(data-label)]';
 
@@ -8,9 +9,9 @@ const SIZER = 'invisible [grid-area:1/1] before:content-[attr(data-label)]';
  */
 export function SizedLabel({ labels, children, className }: { labels: readonly string[]; children: ReactNode; className?: string }) {
   return (
-    <span className={`grid whitespace-nowrap ${className ?? ''}`}>
+    <span className={cn('grid whitespace-nowrap', className)}>
       <span className="[grid-area:1/1]">{children}</span>
-      {labels.map((label) => <span key={label} aria-hidden className={SIZER} data-label={label} />)}
+      {labels.map((label, index) => <span key={index} aria-hidden className={SIZER} data-label={label} />)}
     </span>
   );
 }

@@ -199,6 +199,10 @@ export function LocalModelPanel() {
     setGenMinP(DEFAULT_GEN_MIN_P);
   };
 
+  const reloadingLabel = t(($) => $.settings.localModelPanel.reloading);
+  const retryLabel = settingsButtons().retryWithSettings;
+  const saveReloadLabel = settingsButtons().saveReloadModel;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* Settings scroll above a pinned footer — same shape as our other dialog footers. */}
@@ -468,10 +472,8 @@ export function LocalModelPanel() {
           <Button type="button" variant="ghost" onClick={resetDefaults}>{settingsButtons().resetToDefaults}</Button>
           <Button type="button" className="ml-auto" onClick={saveReload} disabled={!canReload}>
             {/* One width in every state, so a press never moves the button. */}
-            <SizedLabel labels={[t(($) => $.settings.localModelPanel.reloading), settingsButtons().retryWithSettings, settingsButtons().saveReloadModel]}>
-              {reloading || engine.status === 'loading'
-                ? t(($) => $.settings.localModelPanel.reloading)
-                : loadFailed ? settingsButtons().retryWithSettings : settingsButtons().saveReloadModel}
+            <SizedLabel labels={[reloadingLabel, retryLabel, saveReloadLabel]}>
+              {reloading || engine.status === 'loading' ? reloadingLabel : loadFailed ? retryLabel : saveReloadLabel}
             </SizedLabel>
           </Button>
         </div>
