@@ -164,3 +164,83 @@ One line per gap, newest last:
 - 2026-12-07 · hosted-window-fit · src/lib/aiRequest/toolLoop.ts:262 · a ConditionalExpression mutant survives: true
 - 2026-12-07 · hosted-window-fit · src/lib/aiRequest/toolLoop.ts:262 · a ConditionalExpression mutant survives: false
 - 2026-12-07 · hosted-window-fit · src/lib/aiRequest/toolLoop.ts:262 · a LogicalOperator mutant survives: roundFit || { fit: roundFit }
+- 2026-12-08 · engine-window-fit · Ticket 04 ruling "The kept set follows the engine's Context Overflow policy" · the client's kept part works on the unshaped body, while the proxy merges system messages and makes the last turn a user turn first, so a mid-history system message or a trailing assistant turn skews the estimate.
+- 2026-12-08 · engine-window-fit · src/lib/hostedAi/cantFitTurn.ts:48 · a ObjectLiteral mutant survives: {}
+- 2026-12-08 · engine-window-fit · src/lib/hostedAi/cantFitTurn.ts:49 · a ObjectLiteral mutant survives: {}
+- 2026-12-08 · engine-window-fit · src/lib/hostedAi/cantFitTurn.ts:49 · a StringLiteral mutant survives: ""
+- 2026-12-08 · engine-window-fit · src/lib/hostedAi/cantFitTurn.ts:50 · a ObjectLiteral mutant survives: {}
+- 2026-12-08 · engine-window-fit · src/lib/hostedAi/cantFitTurn.ts:50 · a StringLiteral mutant survives: ""
+- 2026-12-08 · engine-window-fit · src/lib/hostedAi/hostedCopy.ts:26 · a ArrowFunction mutant survives: () => undefined
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:150 · a ConditionalExpression mutant survives: true
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:150 · a ConditionalExpression mutant survives: false
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:150 · a LogicalOperator mutant survives: hosted?.message && `HTTP ${response.status}`
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:150 · a StringLiteral mutant survives: ``
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:138 · a MethodExpression mutant survives: [response.status, response.statusText]
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:140 · a OptionalChaining mutant survives: spec.target.hosted
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:138 · a StringLiteral mutant survives: ""
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:140 · a OptionalChaining mutant survives: spec.target.localEngine
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:140 · a StringLiteral mutant survives: ""
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:141 · a ArrayDeclaration mutant survives: []
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:181 · a ConditionalExpression mutant survives: true
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:181 · a LogicalOperator mutant survives: typeof value === 'number' || Number.isFinite(value)
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:181 · a ConditionalExpression mutant survives: true
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:196 · a LogicalOperator mutant survives: status !== 400 && error?.type !== 'exceed_context_size_error'
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:196 · a ConditionalExpression mutant survives: false
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:196 · a ConditionalExpression mutant survives: false
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:196 · a OptionalChaining mutant survives: error.type
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:199 · a ConditionalExpression mutant survives: false
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:199 · a LogicalOperator mutant survives: total === null && context === null
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:199 · a ConditionalExpression mutant survives: false
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:199 · a ConditionalExpression mutant survives: false
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:213 · a LogicalOperator mutant survives: (!policy || policy === 'stopAtLimit') && refusal.over.estimate >= refusal.total
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:213 · a ConditionalExpression mutant survives: false
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:213 · a LogicalOperator mutant survives: !policy && policy === 'stopAtLimit'
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:213 · a ConditionalExpression mutant survives: false
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:213 · a StringLiteral mutant survives: ""
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:213 · a ConditionalExpression mutant survives: false
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:213 · a EqualityOperator mutant survives: refusal.over.estimate > refusal.total
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:214 · a ConditionalExpression mutant survives: true
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:215 · a ConditionalExpression mutant survives: true
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:215 · a EqualityOperator mutant survives: messages[0]?.role !== 'system'
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:215 · a ConditionalExpression mutant survives: false
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:215 · a OptionalChaining mutant survives: messages[0].role
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:215 · a StringLiteral mutant survives: ""
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:218 · a LogicalOperator mutant survives: i >= sys && i < lastUser || m.role === 'user'
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:218 · a LogicalOperator mutant survives: i >= sys || i < lastUser
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:218 · a ConditionalExpression mutant survives: true
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:218 · a ConditionalExpression mutant survives: true
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:218 · a ConditionalExpression mutant survives: true
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:218 · a EqualityOperator mutant survives: i <= lastUser
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:218 · a ConditionalExpression mutant survives: true
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:219 · a ConditionalExpression mutant survives: true
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:219 · a EqualityOperator mutant survives: firstUser > 0
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:221 · a ConditionalExpression mutant survives: false
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:221 · a EqualityOperator mutant survives: lastUser < from
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:230 · a ConditionalExpression mutant survives: false
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:230 · a EqualityOperator mutant survives: refusal.total < 0
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:238 · a EqualityOperator mutant survives: estimate >= window
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:239 · a BooleanLiteral mutant survives: true
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:241 · a ConditionalExpression mutant survives: false
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:241 · a EqualityOperator mutant survives: countedChars(next) > countedChars(body)
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:245 · a ConditionalExpression mutant survives: false
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:250 · a ConditionalExpression mutant survives: true
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:250 · a ConditionalExpression mutant survives: false
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:250 · a EqualityOperator mutant survives: over.source !== 'engine'
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:250 · a StringLiteral mutant survives: ""
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:251 · a ArrayDeclaration mutant survives: []
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:252 · a ArrayDeclaration mutant survives: []
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:251 · a StringLiteral mutant survives: ``
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:251 · a StringLiteral mutant survives: ``
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:252 · a StringLiteral mutant survives: ``
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:252 · a StringLiteral mutant survives: ``
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:253 · a ObjectLiteral mutant survives: {}
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:253 · a StringLiteral mutant survives: ""
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:255 · a StringLiteral mutant survives: ""
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:255 · a ArrayDeclaration mutant survives: []
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:66 · a ArrowFunction mutant survives: () => undefined
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:181 · a ArrowFunction mutant survives: () => undefined
+- 2026-12-08 · engine-window-fit · src/lib/aiRequest/aiStream.ts:226 · a ArrowFunction mutant survives: () => undefined
+- 2026-12-08 · engine-window-fit · src/lib/surface/surfaceRoute.ts:66 · a ObjectLiteral mutant survives: {}
+- 2026-12-08 · engine-window-fit · src/lib/surface/surfaceRoute.ts:66 · a StringLiteral mutant survives: ""
+- 2026-12-08 · engine-window-fit · src/lib/surface/surfaceRoute.ts:128 · a ObjectLiteral mutant survives: {}
+- 2026-12-08 · engine-window-fit · src/lib/surface/surfaceRoute.ts:129 · a ObjectLiteral mutant survives: {}

@@ -85,10 +85,11 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Formamorph AI:**
     - **Long games on Formamorph AI keep going instead of stopping with a window error.** The oldest story drops first, so the turn fits your tier's window. Help and the turn plan fit the same way, and your tier's whole window now holds story.
     - **Formamorph AI now names the tokens a prompt needs and your context window's size when the prompt doesn't fit.** In a game it names the opening turn or your location, and Open in World Editor opens the Test Bench readout with that number. A link to the tiers on Patreon shows when a larger tier exists.
+  - **Desktop App:**
+    - **The built-in engine now names the tokens a prompt needs and the room it has when the prompt doesn't fit.** This replaces the HTTP 400 error and names **Context Size** and **Max Output Tokens**. A llama-server endpoint you run yourself names its context size.
+    - **On the built-in engine, Help and the turn plan now shorten their story to fit instead of failing.** Help drops its oldest questions first. When the world text and your turn alone are too long, the message naming **Context Size** shows at once. On a llama-server you run yourself, older story in a turn shortens too.
   - **Importing a character card now keeps each trait's Mode, scripts, Sliders and Colors.** A trait link also keeps its own scripts. Before, the import dropped them with no message.
   - **The Test Bench's Check Scripts and Test Code now run scripts in the world play gives at turn one.** Scripts read each character's Body and the placeholder values the starting location sets. After the AI scripts read stats after the hour's regen, and an item unequips when an earlier script breaks its requirement.
-  - **The built-in engine now names the tokens a prompt needs and the room it has when the prompt doesn't fit.** This replaces the HTTP 400 error and names Context Size and Max Output Tokens. A llama-server endpoint you run yourself names its context size.
-  - **On the built-in engine, Help and the turn plan now shorten their story to fit instead of failing.** Help drops its oldest questions first. When the world text and your turn alone are too long, the message naming Context Size shows at once. A llama-server you run yourself works the same way.
 - **🛠️ Developer tooling**
   - **`npm run gen-notices` now runs without a `NODE_ENV` setting.** Its builds use production mode, so they pass the bundled world check.
   - **Every browser test file loads again, and CI fails when one stops loading.** Specs read app values from leaf modules or the running app, never the app's import graph.

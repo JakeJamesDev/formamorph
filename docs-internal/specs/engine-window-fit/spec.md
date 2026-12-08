@@ -1,6 +1,7 @@
 # Spec: Engine Window Fit
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-08. Tickets 01 to 04 are done; the last landing is 592dba0b9. Review: spec text corrected, fixes in 65820e9f2. 1 gap and 79 mutant survivors deferred to the backlog. Closed red: App.shell.test.tsx and statCodeExecutor.preludeCost.test.ts failed under full-suite load and pass alone; both are outside this effort.
 Spec session: engine-window-fit — spec
 
 ## Problem Statement
@@ -59,7 +60,7 @@ When an endpoint refuses a prompt with the llama-server context error, the game 
 
 ## Implementation Decisions
 
-- **Engine proxy error.** The proxy's context stop adds two fields beside `n_prompt_tokens` and `n_ctx`: the prompt room it checked against, and the tokens of what it had to keep. When llama-server itself refuses a body the proxy already cut, the stop marks it as cut. A plain llama-server sends neither field: the client reads the room as `n_ctx` and the kept count as `n_prompt_tokens`. The client never copies the proxy's reserve formula.
+- **Engine proxy error.** The proxy's context stop adds fields beside `n_prompt_tokens` and `n_ctx`: the prompt room it checked against, the tokens of what it had to keep, and the Context Overflow policy that ran. When llama-server itself refuses a body the proxy already cut, the stop marks it as cut. A plain llama-server sends none of these fields: the client reads the room as `n_ctx` and the kept count as `n_prompt_tokens`. The client never copies the proxy's reserve formula.
   - Ticket 01 ruling: the fields sit in the stop's `error` object as `n_prompt_room`, `n_kept_tokens`, and `body_cut: true` (present only when llama-server refused a body the proxy cut).
   - The kept count is the prompt with every message the policy may drop dropped: the largest cut it tries. With nothing droppable, or under Stop At Limit, it equals `n_prompt_tokens`.
   - A refusal from llama-server that the proxy relays carries both fields too: the room for that body, and the server's own `n_prompt_tokens` as the kept count.
@@ -73,20 +74,20 @@ When an endpoint refuses a prompt with the llama-server context error, the game 
   - Ticket 04 owns the ratio. Ticket 02 does not compute it.
   - "Hosted tests stay green untouched" means hosted behavior is unchanged. An expected can't-fit record may gain `source: 'hosted'`, with the same numbers and tier flag. The absence of a source never reads as hosted.
 - **Source.** The over-window shape gains a source: Formamorph AI, the built-in engine, or another endpoint. Only the hosted source carries the larger-tier flag. The doc of the can't-fit check changes: an engine can't-fit was sent.
-- **Retry.** The existing one-resend loop accepts the engine refusal as a second trigger beside the hosted `window_exceeded`. Fit callbacks already reach every target. After the refusal, the stream calls the pass's fit callback until its estimate at the measured ratio is at or under the room, or the fit returns nothing. This matters for Help, whose fit drops one exchange per call. It resends only when the result changes a kept message (Q9). Otherwise the refusal becomes the can't-fit.
+- **Retry.** The existing one-resend loop accepts the engine refusal as a second trigger beside the hosted `window_exceeded`. Fit callbacks already reach every target. After the refusal, the stream calls the pass's fit callback until its estimate at the measured ratio is at or under the room, or the fit returns nothing. This matters for Help, whose fit drops one exchange per call. It resends only when the kept-part estimate reaches the room. A rebuild that changes only middle messages never lowers that estimate, so it ends at the can't-fit unsent (Q9). A rebuild no smaller than the last one stops the loop.
 - Ticket 04 rulings:
   - **What the loop estimates.** It estimates the kept part, not the whole body: `n_kept_tokens` plus (the reduced characters of the kept messages in the new body, less the same in the sent body) divided by the ratio. The fit loop runs until that estimate is at or under the room, or the fit returns nothing.
   - **The kept set follows the engine's Context Overflow policy.** Truncate Middle keeps the system turn, the first user turn before the last user turn, and the last user turn with everything after it. Rolling Window keeps the system turn and the last user turn with everything after it. The proxy's context stop reports the policy that ran as `overflow_policy`, beside `n_kept_tokens`. A refusal without it uses the rule for when the kept count equals the total.
   - **When nothing was dropped.** When the kept count equals the total (a plain llama-server, or Stop At Limit), every message counts as kept. Any change then passes the Q9 rule, and the estimate uses the whole body. So narration on a plain llama-server gets the trim and one resend. Narration on the engine under Truncate Middle still goes straight to the toast.
   - **Help.** Help's fit drops its oldest exchange first, which changes a kept message. The loop keeps calling until the kept part fits, or the fit returns nothing and the can't-fit shows.
-  - **Small rules.** The fit receives the estimate, the room as the window, the ratio, and no larger tier. "Changed" means a kept message's reduced JSON differs. A refusal with no fit, or with `body_cut`, stays ticket 02's can't-fit at once.
+  - **Small rules.** The fit receives the estimate, the room as the window, the ratio, and no larger tier. A refusal with no fit, or with `body_cut`, stays ticket 02's can't-fit at once.
 - **Can't-fit after a refusal.** A second refusal, or a refusal the fit can't help, becomes the existing can't-fit error with the source's numbers, never the raw HTTP failure. Its details lines use exact-count labels for the engine and endpoint sources.
 - **Fit callbacks.** Narration history, the planner band and Help's story so far keep their Hosted Window Fit callbacks unchanged.
 - **Copy.** The can't-fit text picks its second sentence by source: the Formamorph AI window (unchanged, with "~"), the built-in engine's room with both setting names (Q10), or the endpoint's context (Q6). The first sentence keeps the opening, location and prompt subjects. The engine and endpoint forms drop the "~".
 - **Toast actions.** Open in World Editor as today for a game turn. Open engine settings for the built-in engine source. See Tiers on Patreon only for the hosted source with a larger tier.
 - **Engine settings landing.** Today the settings Text tab edits the active preset, and the engine panel shows only when the engine is active. The landing opens the engine preset's panel whatever preset is active. It gets a surface id and a dev route.
   - Ticket 03 rulings:
-    - The preset select acts as it does today: picking a preset makes it active, and the editor follows it.
+    - The preset select acts as it does today: picking a preset makes it active, and the editor follows it. The select shows Built-In Engine during the landing, so picking that same value does nothing.
     - The landing lasts until Settings closes or the player picks a preset. Switching tabs inside Settings keeps it.
     - The landing pulses the Context Size row with the existing Take Me There pulse.
     - The button label is "Open Engine Settings". On a game turn it comes after Open in World Editor.
