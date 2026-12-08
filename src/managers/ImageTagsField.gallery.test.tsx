@@ -348,18 +348,25 @@ describe('ImageTagsField gallery — each image’s Visibility rule', () => {
     expect(within(empty).getByRole('textbox', { name: 'Image Name' }).hasAttribute('disabled')).toBe(true);
   });
 
-  it('names a picture in its row, the name a world gives its Media Entry, and a blank name drops it', () => {
+  it('names a picture in its row as typed, the name a world gives its Media Entry, and a blank name drops it', () => {
     const { onImagesChange } = setup([{ data: A, name: 'Old', requires: hurt }, { data: B }]);
     const name = within(slotWrapper(A)).getByRole('textbox', { name: 'Image Name' });
     expect((name as HTMLInputElement).value).toBe('Old');
 
-    fireEvent.change(name, { target: { value: '  Wren Smiling ' } });
-    fireEvent.blur(name);
+    // Written on the keystroke, with no blur, so an editor closed mid-edit keeps it.
+    fireEvent.change(name, { target: { value: 'Wren Smiling' } });
     expect(onImagesChange).toHaveBeenLastCalledWith([{ data: A, name: 'Wren Smiling', requires: hurt }, { data: B }]);
 
     fireEvent.change(name, { target: { value: ' ' } });
-    fireEvent.blur(name);
     expect(onImagesChange).toHaveBeenLastCalledWith([{ data: A, requires: hurt }, { data: B }]);
+  });
+
+  it('trims a typed name when the field loses focus', () => {
+    const { onImagesChange } = setup([{ data: A, name: ' Wren ' }]);
+
+    fireEvent.blur(within(slotWrapper(A)).getByRole('textbox', { name: 'Image Name' }));
+
+    expect(onImagesChange).toHaveBeenLastCalledWith([{ data: A, name: 'Wren' }]);
   });
 
   it('stays on its slot when the picture there is replaced (Q31)', () => {

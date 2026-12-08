@@ -360,20 +360,16 @@ export function EmbeddedImageBar({ name, onRename, onRemove }: {
 }) {
   const { t } = useTranslation('editor');
   const filled = name !== undefined;
-  const [draft, setDraft] = useState(name ?? '');
-  useEffect(() => { setDraft(name ?? ''); }, [name]);
+  // Writes as typed, so closing the editor mid-edit keeps the name; the trim waits for blur.
   return (
     <div className="flex items-center gap-1">
       <Input
-        value={draft}
+        value={name ?? ''}
         disabled={!filled}
         placeholder={filled ? entryKindLines('image').nameField : t(($) => $.editor.mediaPicker.emptySlot)}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={() => { if (draft.trim() !== (name ?? '')) onRename(draft.trim()); }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); }
-          if (e.key === 'Escape') setDraft(name ?? '');
-        }}
+        onChange={(e) => onRename(e.target.value)}
+        onBlur={() => { if (name !== undefined && name.trim() !== name) onRename(name.trim()); }}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
         aria-label={entryKindLines('image').nameField}
         className="h-8 flex-1"
       />

@@ -309,7 +309,7 @@ export const ImageGallery = ({ tagsSlot }: { tagsSlot?: ReactNode }) => {
   const setName = (index: number, name: string) => onImagesChange(shownImages.map((img, i) => {
     if (i !== index) return img;
     const { name: _old, ...rest } = img;
-    return name ? { ...rest, name } : rest;
+    return name.trim() ? { ...rest, name } : rest;
   }));
 
   /** Write one slot's Visibility rule; an emptied rule drops the field. */
