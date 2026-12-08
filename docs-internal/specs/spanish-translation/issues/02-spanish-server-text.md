@@ -1,6 +1,6 @@
 # 02: Spanish Server Text
 
-Status: ready-for-human
+Status: done
 Base: e733447
 Blocked by: 01
 Repo: FormamorphServer

@@ -1,6 +1,7 @@
 # Spec: Spanish Translation
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-08. Tickets 01 to 03, last landing 85a6960bc; 02 landed in FormamorphServer as 73e1946811. Review: spec text corrected; standards fixes in 8b03acc22; 2 gaps deferred to the backlog. Gates green on 2026-12-08.
 Spec session: spanish-translation — spec
 
 ## Problem Statement
@@ -191,10 +192,20 @@ Inherited from Russian Translation and unchanged: Spanish ships as drafts with n
 - **Good tests check what a player sees,** through the existing seams. This effort adds cases, not seams.
 - **Catalog tooling:** `missing` prints an empty Spanish list on both the app and the server roots.
 - **Language pick:** the pick tests gain `es`, `es-ES`, `es-419` and `es-MX`, each starting the app in Spanish from the catalogs the repo ships. Prior art: the Russian case in the UI Language tests.
-- **Language summary:** the summary test lists Spanish as a draft with its reviewed share. Prior art: the Russian case.
+- **Language summary:** the summary test lists Spanish with its draft flag and reviewed share, as any boolean and number, so it stays green once Spanish is reviewed. Prior art: the Russian case.
 - **Landing generator:** the generator test checks `es/index.html` in Spanish, and that the English and Russian pages are unchanged apart from new hreflang links. Prior art: the Russian page case.
 - **Overflow check:** `npm run test:e2e:overflow` with `OVERFLOW_LANG=es` runs clean outside the content-clamp allow list. It stays outside the gates.
 - **Guards must bite:** the pick and summary cases fail with the Spanish catalog removed.
+
+## What Building Changed
+
+- **Draft size:** 10,677 client strings and 38 server strings, all marked draft (tickets 01, 02).
+- **Terms beyond the list:** chosen for consistency and listed in tickets 01 and 02's landing notes, for example Settings «Configuración», App Language «Idioma de la app», report «reportar» / «reporte», wildcard «comodín», placeholder kind Object «Conjunto».
+- **Fonts:** no font changed. Variable faces cover the Spanish letters through their `unicode-range`; static faces through the glyph map of their Latin `.woff` (ticket 01). The README checklist gained two steps: terms go through `draft`, and static faces carry no `unicode-range`.
+- **Notice title:** the new-translation notice's title leads with the language name, because the code capitalizes it. Two `contribute` sentences still show «Español» mid-sentence; a lowercase name from the code is machinery, so it is out of scope (ticket 01).
+- **Server test:** a Spanish mail request test joins the Russian one (ticket 02 ruling).
+- **Layout fixes:** a new `SizedLabel` sizes the sampler readout and the engine's Save and Reload button to their widest state, so a toggle never moves them. The Endpoints tab bar widens a long tab, and the engine footer wraps (ticket 03).
+- **Overflow Check:** it reaches the desktop-only engine landing through a stand-in desktop bridge that only the preset list sees; a bare bridge stops app start (ticket 03 ruling). Full es, en and ru runs: 121 screens, 0 overflows. No Spanish string was shortened.
 
 ## Out of Scope
 

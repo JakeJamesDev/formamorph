@@ -258,3 +258,5 @@ One line per gap, newest last:
 - 2026-12-08 · russian-translation · src/services/AuthService.ts:102 · a CallExpression mutant survives: the UI-language event subscription removed
 - 2026-12-08 · type-edit-fanout · scripts/testSelection.mjs · an empty type snapshot manifest reads as unreadable and selects its test, but no selector test covers the empty case.
 - 2026-12-08 · type-edit-fanout · eslint.type-only-module.js · inline `import { type X }` passes and stays emit-free only while tsconfig lacks verbatimModuleSyntax; turning that on would let a JS-emitting import through.
+- 2026-12-08 · spanish-translation · Ticket 01 rulings (sentence case, feature names included) · some Spanish drafts keep feature names capitalized inside labels (for example «Abrir Banco de pruebas»); about 40 strings need a sentence-case pass.
+- 2026-12-08 · spanish-translation · Ticket 03 rulings (engine screen stub) · the Overflow Check reaches the engine landing by reading the call stack for `builtinTextPresets`; a rename or bundling makes the screen fall back to its web state with no failure.
