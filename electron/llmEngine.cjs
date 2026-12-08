@@ -314,13 +314,14 @@ function createEngine({ spawn = childProcess.spawn, binaryPath = llamaServer.bin
   /**
    * The context-length stop for a prompt of `tokens` against a slot of `nCtx`, in the panel's setting names.
    * `kept` is what the policy had to keep; `bodyCut` says the server refused a body the proxy cut.
+   * `overflow_policy` names the Context Overflow policy that ran, so a client knows which messages it keeps.
    */
   function contextStop(body, tokens, nCtx, { kept = tokens, bodyCut = false } = {}) {
     // The answer's room, capped at half the slot so a large max_tokens never leaves the prompt nothing.
     const reserve = Math.min(Math.max(0, Number(body.max_tokens ?? body.max_completion_tokens) || 0), Math.floor(nCtx / 2));
     const budget = nCtx - reserve;
     const message = contextOverflow.overflowMessage({ tokens, budget, cut: overflowPolicy !== 'stopAtLimit', reserved: reserve > 0 });
-    const error = { code: 400, type: 'exceed_context_size_error', message, n_prompt_tokens: tokens, n_ctx: nCtx, n_prompt_room: budget, n_kept_tokens: kept };
+    const error = { code: 400, type: 'exceed_context_size_error', message, n_prompt_tokens: tokens, n_ctx: nCtx, n_prompt_room: budget, n_kept_tokens: kept, overflow_policy: overflowPolicy };
     if (bodyCut) error.body_cut = true;
     return { budget, stop: { error } };
   }

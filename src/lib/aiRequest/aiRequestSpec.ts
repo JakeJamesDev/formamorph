@@ -130,7 +130,7 @@ export interface AiRequestSpec<TMessage extends WireMessage = RequestMessage, TT
   samplerSources: Partial<Record<EndpointSampler, 'prompt' | 'prompt-pin' | 'endpoint' | 'local-engine'>>;
   /** Origin of an emitted output cap, kept apart from the sampler provenance. */
   maxTokensSource?: 'internal' | 'endpoint' | 'local-engine';
-  /** Rebuilds the body with a smaller trimmable part when it is over the Formamorph AI window. Absent: all fixed. */
+  /** Rebuilds the body with a smaller trimmable part when it is over its window. Absent: all fixed. */
   fit?: FitCallback<AiRequestBody<TMessage>>;
 }
 

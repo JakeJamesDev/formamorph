@@ -74,11 +74,23 @@ When an endpoint refuses a prompt with the llama-server context error, the game 
   - "Hosted tests stay green untouched" means hosted behavior is unchanged. An expected can't-fit record may gain `source: 'hosted'`, with the same numbers and tier flag. The absence of a source never reads as hosted.
 - **Source.** The over-window shape gains a source: Formamorph AI, the built-in engine, or another endpoint. Only the hosted source carries the larger-tier flag. The doc of the can't-fit check changes: an engine can't-fit was sent.
 - **Retry.** The existing one-resend loop accepts the engine refusal as a second trigger beside the hosted `window_exceeded`. Fit callbacks already reach every target. After the refusal, the stream calls the pass's fit callback until its estimate at the measured ratio is at or under the room, or the fit returns nothing. This matters for Help, whose fit drops one exchange per call. It resends only when the result changes a kept message (Q9). Otherwise the refusal becomes the can't-fit.
+- Ticket 04 rulings:
+  - **What the loop estimates.** It estimates the kept part, not the whole body: `n_kept_tokens` plus (the reduced characters of the kept messages in the new body, less the same in the sent body) divided by the ratio. The fit loop runs until that estimate is at or under the room, or the fit returns nothing.
+  - **The kept set follows the engine's Context Overflow policy.** Truncate Middle keeps the system turn, the first user turn before the last user turn, and the last user turn with everything after it. Rolling Window keeps the system turn and the last user turn with everything after it. The proxy's context stop reports the policy that ran as `overflow_policy`, beside `n_kept_tokens`. A refusal without it uses the rule for when the kept count equals the total.
+  - **When nothing was dropped.** When the kept count equals the total (a plain llama-server, or Stop At Limit), every message counts as kept. Any change then passes the Q9 rule, and the estimate uses the whole body. So narration on a plain llama-server gets the trim and one resend. Narration on the engine under Truncate Middle still goes straight to the toast.
+  - **Help.** Help's fit drops its oldest exchange first, which changes a kept message. The loop keeps calling until the kept part fits, or the fit returns nothing and the can't-fit shows.
+  - **Small rules.** The fit receives the estimate, the room as the window, the ratio, and no larger tier. "Changed" means a kept message's reduced JSON differs. A refusal with no fit, or with `body_cut`, stays ticket 02's can't-fit at once.
 - **Can't-fit after a refusal.** A second refusal, or a refusal the fit can't help, becomes the existing can't-fit error with the source's numbers, never the raw HTTP failure. Its details lines use exact-count labels for the engine and endpoint sources.
 - **Fit callbacks.** Narration history, the planner band and Help's story so far keep their Hosted Window Fit callbacks unchanged.
 - **Copy.** The can't-fit text picks its second sentence by source: the Formamorph AI window (unchanged, with "~"), the built-in engine's room with both setting names (Q10), or the endpoint's context (Q6). The first sentence keeps the opening, location and prompt subjects. The engine and endpoint forms drop the "~".
 - **Toast actions.** Open in World Editor as today for a game turn. Open engine settings for the built-in engine source. See Tiers on Patreon only for the hosted source with a larger tier.
 - **Engine settings landing.** Today the settings Text tab edits the active preset, and the engine panel shows only when the engine is active. The landing opens the engine preset's panel whatever preset is active. It gets a surface id and a dev route.
+  - Ticket 03 rulings:
+    - The preset select acts as it does today: picking a preset makes it active, and the editor follows it.
+    - The landing lasts until Settings closes or the player picks a preset. Switching tabs inside Settings keeps it.
+    - The landing pulses the Context Size row with the existing Take Me There pulse.
+    - The button label is "Open Engine Settings". On a game turn it comes after Open in World Editor.
+    - The surface is a new Endpoints ledger entry for the built-in engine, with no tab of its own. Help's Take Me There can route there too.
 - **Once per pass.** The once-per-request-type claim already covers every target, through the app's hosted session. It stays there. A hosted can't-fit and an engine can't-fit of the same request type share one claim per session.
 - **Dev routes.** The engine and endpoint forms get dev routes beside the existing can't-fit routes.
 - No save or world shape change. No FormamorphServer change.

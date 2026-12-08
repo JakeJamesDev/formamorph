@@ -776,6 +776,27 @@ describe('a prompt the built-in engine refuses for its context', () => {
     expect(proxy.sent.filter((s) => s.url === ENGINE_URL)).toHaveLength(4);
     expect(isCantFit(last) && last.cantFit).toMatchObject({ source: 'engine', estimate: 6787, window: 5632 });
   });
+
+  it('shows the resent request in the AI context after a trim', async () => {
+    const story = 'The tide climbs the old pier while the gulls argue over the nets. '.repeat(40);
+    const half = story.slice(0, Math.floor(story.length / 2));
+    // The whole prompt is the one user turn, so the engine keeps all of it.
+    const refusal = () => json(400, { error: {
+      code: 400, message: 'the request exceeds the available context size', type: 'exceed_context_size_error',
+      n_prompt_tokens: 900, n_ctx: 8192, n_prompt_room: 600, n_kept_tokens: 900, overflow_policy: 'truncateMiddle',
+    } });
+    const proxy = fakeProxy([refusal, () => sseResponse([sseFrame({ content: 'The pier holds.' }), sseFrame({}, 'stop'), 'data: [DONE]\n\n'])]);
+    const session = new HostedSession({ credential: () => null, fetchImpl: proxy.fetchImpl });
+    const ctx = context(proxy.fetchImpl, session, { settings: textSnapshot(engineTarget()), resolveEndpoint: () => engineTarget() });
+    const fit = vi.fn(() => ({ systemPrompt: 'You narrate.', messages: [{ role: 'user' as const, content: half }] }));
+
+    const { text, events } = await send(request({ messages: [{ role: 'user', content: story }], fit }), ctx);
+
+    expect(text).toBe('The pier holds.');
+    expect(proxy.sent.filter((s) => s.url === ENGINE_URL)).toHaveLength(2);
+    const captured = events.find((e) => e.type === 'responseCaptured');
+    expect(captured?.type === 'responseCaptured' && captured.response.messages?.at(-1)).toEqual({ role: 'user', content: half });
+  });
 });
 
 describe('a window refusal from Formamorph AI', () => {

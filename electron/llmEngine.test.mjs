@@ -550,7 +550,7 @@ describe('Context Overflow', () => {
     expect(res.status).toBe(400);
     const { error } = await res.json();
     // Nothing is cut, so what it had to keep is the whole prompt.
-    expect(error).toMatchObject({ type: 'exceed_context_size_error', n_prompt_tokens: 236, n_ctx: N_CTX, n_prompt_room: N_CTX - 64, n_kept_tokens: 236 });
+    expect(error).toMatchObject({ type: 'exceed_context_size_error', n_prompt_tokens: 236, n_ctx: N_CTX, n_prompt_room: N_CTX - 64, n_kept_tokens: 236, overflow_policy: 'stopAtLimit' });
     expect(error.body_cut).toBeUndefined();
     expect(error.message).toBe('This request needs 236 tokens, and “Context Size” leaves room for 192. Set “Context Overflow” to “Truncate Middle”, raise “Context Size”, or lower “Max Output Tokens”.');
     expect(fake.chatRequests).toHaveLength(0);
@@ -573,7 +573,7 @@ describe('Context Overflow', () => {
     expect(res.status).toBe(400);
     const { error } = await res.json();
     const kept = tokensOf([sys, longFirst, latest]);
-    expect(error).toMatchObject({ n_prompt_tokens: tokensOf(messages), n_ctx: N_CTX, n_prompt_room: N_CTX - 64, n_kept_tokens: kept });
+    expect(error).toMatchObject({ n_prompt_tokens: tokensOf(messages), n_ctx: N_CTX, n_prompt_room: N_CTX - 64, n_kept_tokens: kept, overflow_policy: 'truncateMiddle' });
     expect(kept).toBeLessThan(error.n_prompt_tokens);
     expect(error.body_cut).toBeUndefined();
   });
@@ -585,6 +585,17 @@ describe('Context Overflow', () => {
     expect(res.status).toBe(400);
     const { error } = await res.json();
     expect(error).toMatchObject({ n_prompt_tokens: tokensOf([sys, only]), n_kept_tokens: tokensOf([sys, only]) });
+  });
+
+  it('names the policy that ran, so a client knows which messages it kept', async () => {
+    const longLatest = { role: 'user', content: words('latest', 240) };
+    const messages = [sys, u1, ...middle, longLatest];
+    const { chat } = await ready('rollingWindow');
+    const res = await chat({ messages, max_tokens: 64 });
+    expect(res.status).toBe(400);
+    const { error } = await res.json();
+    // Rolling Window keeps no first user turn.
+    expect(error).toMatchObject({ overflow_policy: 'rollingWindow', n_kept_tokens: tokensOf([sys, longLatest]) });
   });
 
   it('drops one more message rather than put two user turns together', async () => {
@@ -665,7 +676,7 @@ describe('Context Overflow', () => {
     const res = await chat({ messages: story });
     expect(res.status).toBe(400);
     const { error } = await res.json();
-    expect(error).toMatchObject({ type: 'exceed_context_size_error', n_prompt_tokens: 436, n_ctx: N_CTX, n_prompt_room: N_CTX, n_kept_tokens: 436 });
+    expect(error).toMatchObject({ type: 'exceed_context_size_error', n_prompt_tokens: 436, n_ctx: N_CTX, n_prompt_room: N_CTX, n_kept_tokens: 436, overflow_policy: 'stopAtLimit' });
     expect(error.body_cut).toBeUndefined();
     expect(error.message).toBe('This request needs 436 tokens, and “Context Size” leaves room for 256. Set “Context Overflow” to “Truncate Middle”, or raise “Context Size”.');
   });
@@ -677,7 +688,7 @@ describe('Context Overflow', () => {
     expect(sent(fake).messages.length).toBeLessThan(story.length);
     const { error } = await res.json();
     const counted = tokensOf(sent(fake).messages) + 200;
-    expect(error).toMatchObject({ n_prompt_tokens: counted, n_ctx: N_CTX, n_prompt_room: N_CTX - 64, n_kept_tokens: counted, body_cut: true });
+    expect(error).toMatchObject({ n_prompt_tokens: counted, n_ctx: N_CTX, n_prompt_room: N_CTX - 64, n_kept_tokens: counted, body_cut: true, overflow_policy: 'truncateMiddle' });
   });
 
   it('stops counting and sends nothing when the client hangs up mid-count', async () => {

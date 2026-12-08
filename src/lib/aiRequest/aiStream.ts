@@ -16,7 +16,8 @@ import { HostedTurn, type HostedTurnClaim } from '@/lib/hostedAi/hostedTurn';
 import { parseHostedUsage } from '@/lib/hostedAi/hostedState';
 import { TURN_HEADER } from '@/lib/hostedAi/hostedUrls';
 import { cantFitText, hostedStateCopy } from '@/lib/hostedAi/hostedCopy';
-import { hostedPromptEstimate, overHostedWindow, type CantFit, type OverWindow } from '@/lib/hostedAi/hostedPromptCount';
+import { hostedPromptEstimate, overHostedWindow, type CantFit, type CountedBody, type OverWindow } from '@/lib/hostedAi/hostedPromptCount';
+import { LOCAL_CONTEXT_OVERFLOW_POLICIES, type LocalContextOverflow } from '@/contexts/settingsDefaults';
 import { hostedStateSends, readHostedRefusal, type HostedPresetState, type HostedRefusal } from '@/lib/hostedAi/refusals';
 
 /** Why a stream failed. `parse` is reported per bad line as a debug event, never thrown — a malformed
@@ -120,8 +121,14 @@ export function cutThoughtFailure(spec: AiStreamSpec): AiStreamError {
   });
 }
 
-/** The error for an HTTP failure. The body is read once; its raw text goes into the details beside the parsed fields. */
-async function httpFailure(response: Response, spec: AiStreamSpec): Promise<AiStreamError> {
+/** An HTTP failure, and the endpoint's context refusal when it was one. */
+interface HttpFailure {
+  failure: AiStreamError;
+  refusal: ContextRefusal | null;
+}
+
+/** The error for an HTTP failure, with its context refusal; the body is read once and its raw text joins the details. */
+async function httpFailure(response: Response, spec: AiStreamSpec): Promise<HttpFailure> {
   let raw = '';
   try {
     if (typeof response.text === 'function') raw = await response.text();
@@ -130,8 +137,8 @@ async function httpFailure(response: Response, spec: AiStreamSpec): Promise<AiSt
   const hosted = spec.target?.hosted ? readHostedRefusal(response.status, parseJson(raw)) : undefined;
   const status = fixedEnglish(`Status: ${[response.status, response.statusText].filter(Boolean).join(' ')}`);
   const message = serverError?.message ? fixedEnglish(`Message: ${serverError.message}`) : null;
-  const over = spec.target?.hosted ? null : contextRefusal(response.status, parseJson(raw), spec.target?.localEngine ? 'engine' : 'endpoint');
-  if (over) return exactCantFitFailure(spec, over, message ? [status, message] : [status]);
+  const refusal = spec.target?.hosted ? null : contextRefusal(response.status, parseJson(raw), spec.target?.localEngine ? 'engine' : 'endpoint');
+  if (refusal) return { failure: exactCantFitFailure(spec, refusal.over, message ? [status, message] : [status]), refusal };
   const lines = [
     ...requestLines(spec),
     status,
@@ -140,13 +147,14 @@ async function httpFailure(response: Response, spec: AiStreamSpec): Promise<AiSt
     serverError?.type && fixedEnglish(`Type: ${serverError.type}`),
     serverError?.code && fixedEnglish(`Code: ${serverError.code}`),
   ].filter(Boolean);
-  return new AiStreamError('http', hosted?.message || `HTTP ${response.status}`, {
+  const failure = new AiStreamError('http', hosted?.message || `HTTP ${response.status}`, {
     status: response.status,
     response,
     serverError,
     hosted,
     details: [...lines, '', fixedEnglish('Response:'), describeResponseBody(raw)].join('\n'),
   });
+  return { failure, refusal: null };
 }
 
 function parseJson(raw: string): unknown {
@@ -172,14 +180,69 @@ function cantFitFailure(spec: AiStreamSpec, over: OverWindow): AiStreamError {
 
 const finiteNumber = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 
+/** A llama-server context refusal: the can't-fit numbers, the uncut total, and what the engine proxy adds. */
+interface ContextRefusal {
+  over: CantFit & { source: 'engine' | 'endpoint' };
+  total: number;
+  /** The policy that ran; absent from a plain llama-server. */
+  policy: LocalContextOverflow | null;
+  /** The server refused a body the proxy cut, so its count is not of the body sent. */
+  bodyCut: boolean;
+}
+
 /** A llama-server context refusal's numbers; a plain llama-server sends no room or kept count of the engine proxy's. */
-function contextRefusal(status: number, payload: unknown, source: 'engine' | 'endpoint'): CantFit | null {
+function contextRefusal(status: number, payload: unknown, source: 'engine' | 'endpoint'): ContextRefusal | null {
   const error = recordOf(recordOf(payload)?.error);
   if (status !== 400 || error?.type !== 'exceed_context_size_error') return null;
   const total = finiteNumber(error.n_prompt_tokens);
   const context = finiteNumber(error.n_ctx);
   if (total === null || context === null) return null;
-  return { source, estimate: finiteNumber(error.n_kept_tokens) ?? total, window: finiteNumber(error.n_prompt_room) ?? context };
+  const policy = LOCAL_CONTEXT_OVERFLOW_POLICIES.find((p) => p.value === error.overflow_policy)?.value ?? null;
+  return {
+    over: { source, estimate: finiteNumber(error.n_kept_tokens) ?? total, window: finiteNumber(error.n_prompt_room) ?? context },
+    total,
+    policy,
+    bodyCut: error.body_cut === true,
+  };
+}
+
+/** The part of `body` the server keeps at its largest cut; mirrors the proxy's Context Overflow rule. */
+function keptPart(body: AiStreamSpec['body'], refusal: ContextRefusal): CountedBody {
+  const { messages, tools } = body;
+  const { policy } = refusal;
+  if (!policy || policy === 'stopAtLimit' || refusal.over.estimate >= refusal.total) return { messages, tools };
+  const lastUser = messages.findLastIndex((m) => m.role === 'user');
+  const sys = messages[0]?.role === 'system' ? 1 : 0;
+  let from = sys;
+  if (policy === 'truncateMiddle') {
+    const firstUser = messages.findIndex((m, i) => i >= sys && i < lastUser && m.role === 'user');
+    if (firstUser >= 0) from = firstUser + 1;
+  }
+  if (lastUser <= from) return { messages, tools };
+  return { messages: [...messages.slice(0, from), ...messages.slice(lastUser)], tools };
+}
+
+/** The reduced JSON characters the hosted count measures. */
+const countedChars = (body: CountedBody): number => hostedPromptEstimate(body, 1);
+
+/** The body to resend after a context refusal, fit until its kept part fits the room; null when a resend can't help. */
+function contextRetryBody(spec: AiStreamSpec, refusal: ContextRefusal): AiStreamSpec['body'] | null {
+  if (!spec.fit || refusal.bodyCut || refusal.total <= 0) return null;
+  const sent = spec.body;
+  const ratio = countedChars(sent) / refusal.total;
+  const sentKept = keptPart(sent, refusal);
+  const sentKeptChars = countedChars(sentKept);
+  const { estimate: keptTokens, window } = refusal.over;
+  let body = sent;
+  let estimate = keptTokens;
+  while (estimate > window) {
+    const next = spec.fit({ estimate, window, ratio, largerTier: false });
+    // A rebuild no smaller than the last can't make progress.
+    if (!next || countedChars(next) >= countedChars(body)) return null;
+    body = next;
+    estimate = keptTokens + Math.ceil((countedChars(keptPart(body, refusal)) - sentKeptChars) / ratio);
+  }
+  return body === sent ? null : body;
 }
 
 /** The error for a request an endpoint refused for its context, with the exact counts it sent. */
@@ -454,7 +517,7 @@ export async function* streamAiRequest(built: AiStreamSpec, options: AiStreamOpt
     if (spec !== built) yield { type: 'debug', debug: { kind: 'request', url: spec.url, body: spec.body, startedAt: now() } };
   }
 
-  // One send, and at most one resend after a window refusal.
+  // One send, and at most one resend after a window or context refusal.
   let response: Response;
   for (let retried = false; ; retried = true) {
     let headers = spec.headers;
@@ -495,13 +558,14 @@ export async function* streamAiRequest(built: AiStreamSpec, options: AiStreamOpt
 
     // The refusal is noted before waiters wake, so they read the new state and send nothing.
     let failure: AiStreamError;
+    let refusal: ContextRefusal | null;
     try {
-      failure = await httpFailure(response, spec);
+      ({ failure, refusal } = await httpFailure(response, spec));
       if (failure.hosted) session?.noteRefusal(failure.hosted);
     } finally {
       claim?.failed();
     }
-    const smaller = retried ? null : windowRetryBody(spec, failure.hosted, session);
+    const smaller = retried ? null : refusal ? contextRetryBody(spec, refusal) : windowRetryBody(spec, failure.hosted, session);
     if (!smaller) throw failure;
     spec = { ...spec, body: smaller };
     yield { type: 'debug', debug: { kind: 'request', url: spec.url, body: spec.body, startedAt: now() } };
