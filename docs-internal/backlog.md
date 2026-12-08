@@ -256,3 +256,5 @@ One line per gap, newest last:
 - 2026-12-08 · russian-translation · src/lib/tutorials.ts:335-338 · 26 mutants survive on the due-note check (ConditionalExpression, LogicalOperator, EqualityOperator, BooleanLiteral, OptionalChaining, ArrowFunction, ArrayDeclaration); the module's own test never drives it.
 - 2026-12-08 · russian-translation · src/services/AuthService.ts:301 · a StringLiteral mutant survives: ""
 - 2026-12-08 · russian-translation · src/services/AuthService.ts:102 · a CallExpression mutant survives: the UI-language event subscription removed
+- 2026-12-08 · type-edit-fanout · scripts/testSelection.mjs · an empty type snapshot manifest reads as unreadable and selects its test, but no selector test covers the empty case.
+- 2026-12-08 · type-edit-fanout · eslint.type-only-module.js · inline `import { type X }` passes and stays emit-free only while tsconfig lacks verbatimModuleSyntax; turning that on would let a JS-emitting import through.

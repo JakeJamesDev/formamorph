@@ -1,6 +1,7 @@
 # Spec: Type Edit Fan-Out
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-08. Tickets 01 to 02 are done; the last landing is 9733474ed. Review: spec text corrected. 2 gaps deferred to the backlog. Closed red: scripts/selectionReplay.test.mjs failed under full-suite load and passes alone.
 Spec session: type-edit-fanout — spec
 
 ## Problem Statement
@@ -26,6 +27,8 @@ A type edit runs exactly the type snapshots that read the edited file, and littl
 - **Q6.** (Reopened on the changelog's own legend: ⚙️ is backend.) One 🛠️ developer tooling entry, written as a changelog fragment.
 - **Q7.** Seams: the selector's related-files function in its existing test, the four type snapshot tests, and the existing lint-a-fixture-by-path test pattern. The `--plan` counts and the byte-identical snapshots are the done-bar, not tests.
 - **Q8.** Two tickets, in order. Ticket 01 builds the manifests and triggers, which closes the guard gap on its own. Ticket 02 moves the values, makes the barrel type-only and adds the lint rule, blocked by 01: landed first, it would leave a world types edit selecting no snapshot at all.
+
+- **Q9.** The site bundle-boundary ceiling for the feedback route rises from 110 to 112 app modules. The two new modules are the feedback lists and the player-start marker: the same code the route already bundled through the types barrel. The user approved this guard change.
 
 ## User Stories
 
@@ -82,5 +85,6 @@ A type edit runs exactly the type snapshots that read the edited file, and littl
 - Evidence: a minimal vitest 5.0.5 fixture showed that type-only imports, with or without the `type` keyword, create no related edge; a value import through a value `export *` barrel does; a type-only barrel does not. Vitest builds `related` from the transformed module's dependencies.
 - A walk of resolved declarations misses a file whose primitive alias or `typeof` union the closure inlines; the review reproduced both in a fixture and found the show-size case in the save closure. The program file set has no such gap.
 - Each snapshot program holds about 520 to 560 of the 2,334 non-test source files, so roughly a fifth of edits also run one to four snapshot files, at about 5 s each to build the program.
+- A file reached only through a catalog key or through a deleted file's importers fires no manifest trigger, since its own text is unchanged (ticket 01's landing).
 - After ticket 02 the player-start module selects about 1,716 test files. That is correct, since 36 files use the value.
 - Payoff: of three recent types-touching commits re-planned without their types files, two dropped from about 1,720 to 185 and 141; the third fans out anyway through other files.
