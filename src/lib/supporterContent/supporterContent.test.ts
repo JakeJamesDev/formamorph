@@ -845,7 +845,7 @@ describe('a 426 from the gated route, behind the app\'s update watch', () => {
   /** One app start whose requests pass through the watch that raises the Update Required dialog. */
   const startWatched = async () => {
     vi.stubGlobal('window', { fetch: server.fetch });
-    watchClientVersion(API, dialog);
+    watchClientVersion(API, dialog, () => undefined);
     const app = createSupporterContent({ fetch: (...args) => window.fetch(...args), now: () => now, session: () => session, apiBase: API });
     await app.check();
     return app;

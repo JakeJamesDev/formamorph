@@ -176,9 +176,9 @@ export const PATH_TRIGGERS = {
   'src/i18n/{locales,testLocales}/*/shell.json': ['electron/shellLanguage.cjs'],
   // The catalog tooling reads every catalog and status file by path, the real ones and its fixtures; the summary plugin through it.
   'src/i18n/{locales,testLocales}/*/*.json': ['scripts/catalog/catalogTools.mjs', 'scripts/catalog/catalogTools.test.ts', 'scripts/catalog/exportCorrections.test.ts', 'scripts/catalog/draftStep.test.ts', 'scripts/catalog/languageSummaryPlugin.mjs', 'src/i18n/languageSummary.test.ts'],
-  'scripts/fixtures/catalog/**': ['scripts/catalog/catalogTools.mjs', 'scripts/catalog/catalogTools.test.ts', 'scripts/catalog/exportCorrections.test.ts', 'scripts/catalog/draftStep.test.ts'],
-  // The wrapper test runs the CLI as a child process, so no import reaches it.
-  'scripts/catalog/{cli,server}.mjs': ['scripts/catalog/exportCorrections.test.ts'],
+  'scripts/fixtures/{catalog,catalog-server}/**': ['scripts/catalog/catalogTools.mjs', 'scripts/catalog/catalogTools.test.ts', 'scripts/catalog/exportCorrections.test.ts', 'scripts/catalog/draftStep.test.ts', 'scripts/catalog/serverRoot.test.ts'],
+  // The wrapper tests run the CLI as a child process, so no import reaches it.
+  'scripts/catalog/{cli,server}.mjs': ['scripts/catalog/exportCorrections.test.ts', 'scripts/catalog/serverRoot.test.ts'],
   // Its test reads the catalog loaders' globs as text.
   'src/{i18n/app,i18n/siteStart,test/i18nSetup}.ts': ['src/i18n/nonUiCatalogFiles.test.ts'],
   'electron/main.cjs': ['electron/shellLanguage.test.mjs'],

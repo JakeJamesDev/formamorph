@@ -23,9 +23,12 @@ const reply = (status: number, body: unknown) =>
 const refusal = { success: false, code: 'CLIENT_UPDATE_REQUIRED', minVersion: '2.18.0', feature: 'Contests' };
 
 let stop: (() => void) | null = null;
+/** The applied UI Language the watch reads per request. */
+let uiLanguage: string | undefined = 'en';
 
 beforeEach(() => {
   build.target = '';
+  uiLanguage = 'en';
   delete (window as { formamorphDesktop?: unknown }).formamorphDesktop;
 });
 
@@ -43,7 +46,7 @@ const arrange = (answer: () => Response) => {
   vi.stubGlobal('fetch', inner);
 
   const onUpdateRequired = vi.fn();
-  stop = watchClientVersion(API, onUpdateRequired);
+  stop = watchClientVersion(API, onUpdateRequired, () => uiLanguage);
   return { inner, onUpdateRequired };
 };
 
@@ -85,6 +88,27 @@ describe('the client identity header', () => {
 
     expect(sentHeader(inner)).toBeNull();
     expect(new Headers(inner.mock.calls[0][1]?.headers).get(FORMATS_HEADER)).toBeNull();
+    expect(new Headers(inner.mock.calls[0][1]?.headers).get('Accept-Language')).toBeNull();
+  });
+
+  it('sends the UI Language applied at each request as Accept-Language, over the browser’s own', async () => {
+    const { inner } = arrange(() => reply(200, { success: true }));
+
+    uiLanguage = 'ru';
+    await fetch(`${API}/auth/register`, { method: 'POST', headers: { 'Accept-Language': 'de-DE,de;q=0.9' } });
+    uiLanguage = 'en';
+    await fetch(`${API}/auth/forgot-password`, { method: 'POST' });
+
+    expect(inner.mock.calls.map(([, init]) => new Headers(init?.headers).get('Accept-Language'))).toEqual(['ru', 'en']);
+  });
+
+  it('leaves Accept-Language alone before a UI Language is applied', async () => {
+    const { inner } = arrange(() => reply(200, { success: true }));
+
+    uiLanguage = undefined;
+    await fetch(`${API}/worlds`);
+
+    expect(new Headers(inner.mock.calls[0][1]?.headers).get('Accept-Language')).toBeNull();
   });
 
   it('leaves the caller its own headers', async () => {

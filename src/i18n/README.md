@@ -327,9 +327,25 @@ The tooling lives in [`scripts/catalog/catalogTools.mjs`](../../scripts/catalog/
 | `node scripts/catalog/cli.mjs draft de --from .scratch/catalog-drafts/de.json` | Writes drafted text and marks each string `draft`. A draft that fails a check is not written and is listed. |
 | `node scripts/catalog/cli.mjs backtranslate` | Prints the report's changes that still need a back-translation. `--from <file>` fills them. |
 
-`missing` and `draft` take `--english <folder>` and `--folder <folder>` to work on a copy instead of the repo's catalogs.
+`missing` and `draft` take `--english <folder>` and `--folder <folder>` to work on a copy instead of the repo's catalogs. Repeat both flags, in the same order, to name a copy of each root.
 
-📦 **The app gets the summary at build time.** The `virtual:language-summary` module from [`languageSummaryPlugin.mjs`](../../scripts/catalog/languageSummaryPlugin.mjs) runs `languageSummary` over every shipped language folder, plus the test languages outside production builds. [`languageSummary.ts`](./languageSummary.ts) reads it for the App Language picker. The app makes no request for it.
+📦 **The app gets the summary at build time.** The `virtual:language-summary` module from [`languageSummaryPlugin.mjs`](../../scripts/catalog/languageSummaryPlugin.mjs) runs `languageSummary` over every shipped language folder, plus the test languages outside production builds. [`languageSummary.ts`](./languageSummary.ts) reads it for the App Language picker. The app makes no request for it. It counts the app's catalog only, so a build needs no server repo.
+
+### The server's catalog
+
+The server writes its mail and inbox notices from its own catalog, `locales/<language>/server.json` in the FormamorphServer repo, namespace `server`. The tooling reads it as a second root.
+
+| | |
+|---|---|
+| 📁 Where | The `FormamorphServer` folder beside this repo's main checkout. Set `FORMAMORPH_SERVER_DIR` to use another folder. |
+| 🧰 Commands | `status`, `summary`, `mark`, `snapshot`, `export`, `upload`, `missing` and `draft` cover both roots. |
+| ✍️ Writes | A `server` string goes into the server repo: drafts, exported corrections, and its own `status.json` beside `server.json`. |
+| 📚 Terms | Server drafts use this repo's term list. |
+| 💥 No server repo | Every command but `backtranslate` and a copy run stops with an error that names the folder it looked for. |
+| 🔒 Upload | Refuses while either repo has uncommitted catalog changes. |
+
+- 🌐 The app and the account site send the applied UI Language as `Accept-Language` on every request to the Formamorph API, from [`clientIdentity.ts`](../lib/clientIdentity.ts). So signed-out mail, such as a verify or reset mail, follows the UI Language.
+- 🚚 The server deploys without a client build: commit the server catalog in the server repo, then deploy the server.
 
 ### Open a language
 
@@ -404,7 +420,7 @@ Accepted corrections reach players in the next release. Run these steps in order
 
    ⚠️ A translation decided against other English is never written. It stays accepted until the next snapshot upload (step 8), which returns it to the reviewers' queue.
 5. **Update the named tests.** A changed English sentence lists the tests that its key reaches. Fix any test that asserts on the old text.
-6. **Commit** the catalogs and status files.
+6. **Commit** the catalogs and status files, in this repo and in the server repo.
 7. **Build** the release.
 8. **Upload the snapshot:**
 
@@ -412,7 +428,7 @@ Accepted corrections reach players in the next release. Run these steps in order
    node scripts/catalog/cli.mjs upload
    ```
 
-   The upload refuses while the catalogs have uncommitted changes. It prints how many corrections shipped. A translation ships only when the snapshot holds its text as `reviewed`, so upload after the export's commit, never before.
+   The upload refuses while the catalogs of either repo have uncommitted changes. It prints how many corrections shipped. A translation ships only when the snapshot holds its text as `reviewed`, so upload after the export's commit, never before.
 
 🔒 `Read-Host` keeps the token out of your PowerShell history. The wrappers read it from the environment only, and never print it or write it to the report.
 

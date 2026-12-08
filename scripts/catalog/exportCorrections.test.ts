@@ -10,6 +10,7 @@ import { keySelections } from './keyTests.mjs';
 import { HAND_WRITTEN_TEST_LANGUAGE as QAA_CODE } from '../../src/test/testLanguage';
 
 const FIXTURE = 'scripts/fixtures/catalog';
+const SERVER_FIXTURE = 'scripts/fixtures/catalog-server';
 const QAA = join(CATALOG_ROOTS[1], QAA_CODE);
 const CLI = resolve('scripts/catalog/cli.mjs');
 
@@ -26,6 +27,7 @@ const DECIDED_AGAINST: Record<string, Entry> = {
   'game:menu.deleteSave': { text: 'Delete save “{{name}}”' },
   'game:menu.saves': { forms: { one: '{{count}} save', other: '{{count}} saves' } },
   'terms:world': { text: 'world' },
+  'server:mail.verifySubject': { text: 'Verify your email address' },
   'game:loadGame.title': { text: 'Load Game' },
 };
 const item = (id: number, language: string, namespace: string, key: string, accepted: Entry, author: Item['author'] = AUTHOR): Item => ({
@@ -281,11 +283,19 @@ describe('the wrappers against a stub of the server routes', () => {
     { ...item(32, 'pl', 'game', 'menu.deleteSave', { text: 'Usuń zapis gry „{{name}}”' }), decidedBy: AUTHOR, decidedAt: '2026-12-05T00:00:00.000Z', decisionId: 'd32' },
     { ...item(33, 'pl', 'game', 'menu.title', { text: 'Wczytaj grę' }, null), decidedBy: AUTHOR, decidedAt: '2026-12-05T00:00:00.000Z', decisionId: 'd33' },
     { ...item(34, 'pl', 'terms', 'world', { text: 'Świat' }), decidedBy: AUTHOR, decidedAt: '2026-12-05T00:00:00.000Z', decisionId: 'd34' },
+    { ...item(35, 'pl', 'server', 'mail.verifySubject', { text: 'Potwierdź adres e-mail' }), decidedBy: AUTHOR, decidedAt: '2026-12-05T00:00:00.000Z', decisionId: 'd35' },
   ];
 
-  /** A repo folder holding the fixture catalogs where the CLI reads them, committed. */
+  /** A repo folder holding the fixture catalogs where the CLI reads them, committed, beside a committed server repo. */
   const repo = () => {
-    const root = mkdtempSync(join(tmpdir(), 'catalog-wrapper-'));
+    const parent = mkdtempSync(join(tmpdir(), 'catalog-wrapper-'));
+    const server = join(parent, 'FormamorphServer');
+    cpSync(SERVER_FIXTURE, join(server, 'locales'), { recursive: true });
+    mkdirSync(join(server, 'hooks'));
+    git(server, 'init', '-q');
+    git(server, 'add', '--', 'locales');
+    git(server, 'commit', '-q', '-m', 'fixture');
+    const root = join(parent, 'formamorph');
     cpSync(join(FIXTURE, 'en'), join(root, 'src/i18n/locales/en'), { recursive: true });
     cpSync(join(FIXTURE, 'pl'), join(root, 'src/i18n/locales/pl'), { recursive: true });
     writeFileSync(join(root, 'package.json'), '{ "version": "9.9.9" }\n');
@@ -338,21 +348,30 @@ describe('the wrappers against a stub of the server routes', () => {
     const server = await stub();
     try {
       const root = repo();
-      const expected = copyOf({ en: join(FIXTURE, 'en'), pl: join(FIXTURE, 'pl') });
-      run(expected, accepted);
+      const expected = copyOf({ en: join(FIXTURE, 'en'), pl: join(FIXTURE, 'pl'), serverEn: join(SERVER_FIXTURE, 'en'), serverPl: join(SERVER_FIXTURE, 'pl') });
+      exportCorrections({ englishFolder: [expected.en, expected.serverEn], folderOf: (language: string) => (language === 'pl' ? [expected.pl, expected.serverPl] : null), items: accepted });
+      const serverRepo = join(root, '..', 'FormamorphServer');
 
       const exported = await cli(root, server.env, 'export', '--report', '.scratch/report.json');
       expect(exported).toMatchObject({ code: 0 });
       expect(filesOf(join(root, 'src/i18n/locales/en'))).toEqual(filesOf(expected.en));
       expect(filesOf(join(root, 'src/i18n/locales/pl'))).toEqual(filesOf(expected.pl));
+      expect(filesOf(join(serverRepo, 'locales/pl'))).toEqual(filesOf(expected.serverPl));
+      expect(readStrings(join(serverRepo, 'locales/pl')).server['mail.verifySubject']).toEqual({ text: 'Potwierdź adres e-mail' });
       const report = readFileSync(join(root, '.scratch/report.json'), 'utf8');
-      expect((JSON.parse(report) as { entries: ReportEntry[] }).entries.map(({ outcome }) => outcome)).toEqual(['changed', 'changed', 'reviewed-no-change', 'changed']);
+      expect((JSON.parse(report) as { entries: ReportEntry[] }).entries.map(({ outcome }) => outcome)).toEqual(['changed', 'changed', 'reviewed-no-change', 'changed', 'changed']);
 
       const early = await cli(root, server.env, 'upload');
       expect(early.code).toBe(1);
       expect(early.out).toContain('Commit the catalog changes before the upload');
 
       commit(root);
+      const serverDirty = await cli(root, server.env, 'upload');
+      expect(serverDirty.code).toBe(1);
+      expect(serverDirty.out).toContain('locales/pl/server.json');
+
+      git(serverRepo, 'add', '--', 'locales');
+      git(serverRepo, 'commit', '-q', '-m', 'export');
       const uploaded = await cli(root, server.env, 'upload');
       expect(uploaded).toMatchObject({ code: 0 });
       expect(uploaded.out).toContain('4 corrections shipped');
@@ -360,7 +379,7 @@ describe('the wrappers against a stub of the server routes', () => {
 
       const put = server.seen.find(({ method }) => method === 'PUT');
       const pl = (put?.body?.languages as Record<string, Record<string, Record<string, { state: string }>>>).pl;
-      expect([pl.game['menu.deleteSave'].state, pl.game['menu.title'].state, pl.terms.world.state]).toEqual(['reviewed', 'reviewed', 'reviewed']);
+      expect([pl.game['menu.deleteSave'].state, pl.game['menu.title'].state, pl.terms.world.state, pl.server['mail.verifySubject'].state]).toEqual(['reviewed', 'reviewed', 'reviewed', 'reviewed']);
       expect(server.seen.map(({ auth }) => auth)).toEqual([`Bearer ${TOKEN}`, `Bearer ${TOKEN}`]);
       expect(`${exported.out}${uploaded.out}${report}`).not.toContain(TOKEN);
     } finally {

@@ -5,6 +5,8 @@ import { UpdateRequiredGate } from '@/components/modals/UpdateRequiredDialog';
 import { APP_VERSION } from '@/lib/version';
 import { CLIENT_HEADER } from '@/lib/clientIdentity';
 import AuthService from '@/services/AuthService';
+import { i18n } from '@/i18n/instance';
+import { HAND_WRITTEN_TEST_LANGUAGE } from '@/test/testLanguage';
 
 /** The bridge the dialog reaches for; absent unless a test hands one over. */
 const bridgeRef = vi.hoisted(() => ({ current: null as unknown }));
@@ -197,5 +199,22 @@ describe('where the gate sits in the tree', () => {
     const [input, init] = inner.mock.calls[0];
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
     expect(headers.get(CLIENT_HEADER)).toContain(APP_VERSION);
+  });
+
+  it('sends the applied UI Language as Accept-Language, and follows a switch', async () => {
+    const before = i18n.language;
+    const inner = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => ok());
+    vi.spyOn(window, 'fetch').mockImplementation(inner);
+    render(<UpdateRequiredGate />);
+    const sentLanguage = (nth: number) => new Headers(inner.mock.calls[nth][1]?.headers).get('Accept-Language');
+    try {
+      await i18n.changeLanguage(HAND_WRITTEN_TEST_LANGUAGE);
+      await fetch(`${API}/auth/register`, { method: 'POST' });
+      await i18n.changeLanguage('en');
+      await fetch(`${API}/auth/forgot-password`, { method: 'POST' });
+      expect([sentLanguage(0), sentLanguage(1)]).toEqual([HAND_WRITTEN_TEST_LANGUAGE, 'en']);
+    } finally {
+      await i18n.changeLanguage(before);
+    }
   });
 });

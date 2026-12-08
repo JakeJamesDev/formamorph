@@ -1,8 +1,9 @@
 // Catalog tooling for translation corrections: string states, language summaries, the snapshot body, drafts, the export.
 // Plain functions over catalog folders (`<folder>/<namespace>.json`); `cli.mjs` wraps them. No app code imports this.
+// A catalog is one folder, or a list of folders whose namespaces never overlap; a language's list runs parallel to English's.
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 export const STATUS_FILE = 'status.json';
 export const TERMS_NAMESPACE = 'terms';
@@ -18,8 +19,15 @@ const formRank = (form) => (form.startsWith('ordinal_') ? PLURAL_FORMS.length : 
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 
-/** The namespaces of a catalog folder, the status file left out. */
+/** A catalog's folders as a list. */
+const foldersOf = (catalog) => (Array.isArray(catalog) ? catalog : [catalog]);
+
+/** Whether a catalog is English's own. */
+const isEnglish = (englishCatalog, catalog) => foldersOf(catalog)[0] === foldersOf(englishCatalog)[0];
+
+/** The namespaces of a catalog folder, the status file left out; none for a folder that does not exist yet. */
 export function namespacesIn(folder) {
+  if (!existsSync(folder)) return [];
   return readdirSync(folder)
     .filter((name) => name.endsWith('.json') && name !== STATUS_FILE)
     .map((name) => name.slice(0, -'.json'.length))
@@ -50,10 +58,29 @@ export function stringsOf(catalog) {
   return out;
 }
 
-/** Every namespace of a folder as its strings. */
-export function readStrings(folder) {
-  return Object.fromEntries(namespacesIn(folder).map((namespace) => [namespace, stringsOf(readJson(join(folder, `${namespace}.json`)))]));
+/** Every namespace of a catalog as its raw nested JSON; throws when two folders hold one namespace. */
+function readRaw(catalog) {
+  const raw = {};
+  for (const folder of foldersOf(catalog)) {
+    for (const namespace of namespacesIn(folder)) {
+      if (namespace in raw) throw new Error(`Two catalog folders hold the namespace ${namespace}; the second is ${folder}.`);
+      raw[namespace] = readJson(join(folder, `${namespace}.json`));
+    }
+  }
+  return raw;
 }
+
+/** Every namespace of a catalog as its strings. */
+export function readStrings(catalog) {
+  return Object.fromEntries(Object.entries(readRaw(catalog)).map(([namespace, raw]) => [namespace, stringsOf(raw)]));
+}
+
+/** The folder of a catalog that holds a namespace: the one parallel to the English folder that holds it, else the first. */
+const homeOf = (englishCatalog, catalog, namespace) => {
+  if (foldersOf(catalog).length !== foldersOf(englishCatalog).length) throw new Error(`A catalog needs one folder per English folder; ${foldersOf(catalog)[0]} has ${foldersOf(catalog).length}.`);
+  const index = foldersOf(englishCatalog).findIndex((folder) => existsSync(join(folder, `${namespace}.json`)));
+  return foldersOf(catalog)[Math.max(index, 0)];
+};
 
 /** The hash of a string's English text that a translation records. */
 export function englishHash(entry) {
@@ -61,10 +88,15 @@ export function englishHash(entry) {
   return createHash('sha256').update(source).digest('hex').slice(0, 16);
 }
 
-/** The status file of a language folder, `{}` when it has none. */
-export function readStatus(folder) {
-  const file = join(folder, STATUS_FILE);
-  return existsSync(file) ? readJson(file) : {};
+/** The status files of a language's folders, merged; `{}` when it has none. */
+export function readStatus(catalog) {
+  return Object.assign(
+    {},
+    ...foldersOf(catalog).map((folder) => {
+      const file = join(folder, STATUS_FILE);
+      return existsSync(file) ? readJson(file) : {};
+    }),
+  );
 }
 
 const keyName = (namespace, key) => `${namespace}:${key}`;
@@ -94,7 +126,7 @@ function readLanguage(englishFolder, folder) {
   const english = readStrings(englishFolder);
   const strings = readStrings(folder);
   const status = readStatus(folder);
-  const language = folder.split(/[\\/]/).filter(Boolean).at(-1);
+  const language = foldersOf(folder)[0].split(/[\\/]/).filter(Boolean).at(-1);
   const problems = problemsOf(english, strings, status, language);
   if (problems.length) throw new Error(problems.join('\n'));
   return { english, strings, status };
@@ -131,7 +163,7 @@ export function languageSummary(englishFolder, folder) {
 /** The term list entries whose English term is a whole word or phrase of a string's English text or forms, ignoring case. */
 export function termsIn(englishText, englishFolder, folder) {
   const terms = readStrings(englishFolder)[TERMS_NAMESPACE] ?? {};
-  const translations = folder === englishFolder ? terms : (readStrings(folder)[TERMS_NAMESPACE] ?? {});
+  const translations = isEnglish(englishFolder, folder) ? terms : (readStrings(folder)[TERMS_NAMESPACE] ?? {});
   return matchTerms(englishText, terms, translations);
 }
 
@@ -150,16 +182,24 @@ function matchTerms(englishText, terms, translations) {
 /** Records a state for each named string against its current English hash, and rewrites the status file sorted. */
 export function markStrings(englishFolder, folder, keys, state) {
   if (!STORED_STATES.includes(state)) throw new Error(`"${state}" is no stored state; use ${STORED_STATES.join(' or ')}.`);
-  if (folder === englishFolder) throw new Error('English has no status file.');
+  if (isEnglish(englishFolder, folder)) throw new Error('English has no status file.');
   const { english, strings, status } = readLanguage(englishFolder, folder);
   const missing = keys.filter(({ namespace, key }) => !strings[namespace]?.[key]).map(({ namespace, key }) => keyName(namespace, key));
   if (missing.length) throw new Error(`The catalog does not hold ${missing.join(', ')}.`);
   for (const { namespace, key } of keys) (status[namespace] ??= {})[key] = { state, hash: englishHash(english[namespace][key]) };
-  const sorted = Object.fromEntries(
-    Object.keys(status).sort().map((namespace) => [namespace, Object.fromEntries(Object.keys(status[namespace]).sort().map((key) => [key, status[namespace][key]]))]),
-  );
-  writeFileSync(join(folder, STATUS_FILE), `${JSON.stringify(sorted, null, 2)}\n`);
+  // Each folder's status file holds the namespaces of that folder.
+  for (const home of foldersOf(folder)) {
+    const namespaces = Object.keys(status).filter((namespace) => homeOf(englishFolder, folder, namespace) === home).sort();
+    if (!namespaces.length && !existsSync(join(home, STATUS_FILE))) continue;
+    const sorted = Object.fromEntries(namespaces.map((namespace) => [namespace, Object.fromEntries(Object.keys(status[namespace]).sort().map((key) => [key, status[namespace][key]]))]));
+    writeJson(join(home, STATUS_FILE), sorted);
+  }
 }
+
+const writeJson = (file, value) => {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
+};
 
 /** Every string a language translates, as `{ namespace, key }`. */
 export function translatedKeys(folder) {
@@ -283,7 +323,6 @@ function setEntry(catalog, englishCatalog, key, entry) {
   if (!placed) orderLike(node, englishNode);
 }
 
-const writeJson = (file, value) => writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 /** The hash of the English a decision was made against, its forms put in CLDR order first. */
 const decidedHash = (entry) =>
   englishHash('forms' in entry ? { forms: Object.fromEntries(Object.entries(entry.forms).sort(([a], [b]) => formRank(a) - formRank(b))) } : entry);
@@ -293,7 +332,7 @@ const problemText = (problem) => PROBLEM_TEXT[problem.code](problem.params);
 /**
  * Writes accepted corrections into the catalogs and marks each written or confirmed string `reviewed`.
  * English goes first; a translation decided against English other than the catalog's at write time is not written.
- * `folderOf(language)` gives a language's folder or null; `testsFor(keys)` gives `namespace:key` → test files.
+ * `folderOf(language)` gives a language's catalog (parallel to `englishFolder`) or null; `testsFor(keys)` gives `namespace:key` → test files.
  * Returns the change report: one entry per item, in the list's order.
  */
 export function exportCorrections({ englishFolder, folderOf, items, skip = [], testsFor = () => ({}) }) {
@@ -322,7 +361,7 @@ export function exportCorrections({ englishFolder, folderOf, items, skip = [], t
   });
 
   // English first, so each translation is checked against the English that ships with it.
-  const englishRaw = Object.fromEntries(namespacesIn(englishFolder).map((namespace) => [namespace, readJson(join(englishFolder, `${namespace}.json`))]));
+  const englishRaw = readRaw(englishFolder);
   const englishChanges = [];
   for (const item of active.filter(({ language }) => language === 'en')) {
     const current = stringsOf(englishRaw[item.namespace] ?? {})[item.key];
@@ -335,7 +374,7 @@ export function exportCorrections({ englishFolder, folderOf, items, skip = [], t
       englishChanges.push(report.get(item));
     }
   }
-  for (const namespace of new Set(englishChanges.map(({ namespace }) => namespace))) writeJson(join(englishFolder, `${namespace}.json`), englishRaw[namespace]);
+  for (const namespace of new Set(englishChanges.map(({ namespace }) => namespace))) writeJson(join(homeOf(englishFolder, englishFolder, namespace), `${namespace}.json`), englishRaw[namespace]);
   if (englishChanges.length) {
     const tests = testsFor(englishChanges.map(({ namespace, key }) => ({ namespace, key })));
     for (const change of englishChanges) change.tests = tests[keyName(change.namespace, change.key)] ?? [];
@@ -363,11 +402,11 @@ export function exportCorrections({ englishFolder, folderOf, items, skip = [], t
     const raw = {};
     for (const item of languageItems) {
       if (!decide(item, strings[item.namespace]?.[item.key] ?? null)) continue;
-      const file = join(folder, `${item.namespace}.json`);
+      const file = join(homeOf(englishFolder, folder, item.namespace), `${item.namespace}.json`);
       raw[item.namespace] ??= existsSync(file) ? readJson(file) : {};
       setEntry(raw[item.namespace], englishRaw[item.namespace], item.key, item.accepted);
     }
-    for (const [namespace, catalog] of Object.entries(raw)) writeJson(join(folder, `${namespace}.json`), catalog);
+    for (const [namespace, catalog] of Object.entries(raw)) writeJson(join(homeOf(englishFolder, folder, namespace), `${namespace}.json`), catalog);
     markStrings(englishFolder, folder, languageItems.map(({ namespace, key }) => ({ namespace, key })), 'reviewed');
   }
 
@@ -424,10 +463,10 @@ export function missingStrings(englishFolder, folder, language) {
 
 /** Writes drafts for strings with no translation (absent plural forms only) and marks them `draft`; the rest fail with a reason. */
 export function writeDrafts({ englishFolder, folder, language, drafts }) {
-  if (folder === englishFolder) throw new Error('English takes no drafts.');
+  if (isEnglish(englishFolder, folder)) throw new Error('English takes no drafts.');
   const { english, strings } = readLanguage(englishFolder, folder);
   const needed = pluralFormsOf(language);
-  const englishRaw = Object.fromEntries(namespacesIn(englishFolder).map((namespace) => [namespace, readJson(join(englishFolder, `${namespace}.json`))]));
+  const englishRaw = readRaw(englishFolder);
   const raw = {};
   const written = [];
   const failed = [];
@@ -451,13 +490,13 @@ export function writeDrafts({ englishFolder, folder, language, drafts }) {
       continue;
     }
     if ('forms' in drafted) drafted.forms = Object.fromEntries(Object.entries(drafted.forms).sort(([a], [b]) => formRank(a) - formRank(b)));
-    const file = join(folder, `${namespace}.json`);
+    const file = join(homeOf(englishFolder, folder, namespace), `${namespace}.json`);
     raw[namespace] ??= existsSync(file) ? readJson(file) : {};
     setEntry(raw[namespace], englishRaw[namespace], key, drafted);
     (strings[namespace] ??= {})[key] = drafted;
     written.push({ namespace, key });
   }
-  for (const [namespace, catalog] of Object.entries(raw)) writeJson(join(folder, `${namespace}.json`), catalog);
+  for (const [namespace, catalog] of Object.entries(raw)) writeJson(join(homeOf(englishFolder, folder, namespace), `${namespace}.json`), catalog);
   if (written.length) markStrings(englishFolder, folder, written, 'draft');
   return { written, failed };
 }

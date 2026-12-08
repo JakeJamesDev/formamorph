@@ -1,5 +1,5 @@
 // First, so the catalog and the UI Language are ready before any page renders.
-import '@/i18n/site';
+import { appliedUiLanguage } from '@/i18n/site';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -12,8 +12,8 @@ import './site.css';
 
 // Watches every reply for the rename refusal for the life of the page.
 watchRenameRefusal();
-// Sends this build's version and formats. No refusal dialog: downloads here are files the app gates.
-watchClientVersion(API_BASE_URL, () => {});
+// Sends this build's version, formats and UI Language. No refusal dialog: downloads here are files the app gates.
+watchClientVersion(API_BASE_URL, () => {}, appliedUiLanguage);
 // DEV: `/account?fixture=emailMarker-bounce` or `emailMarker-complaint` shows a marked address.
 if (import.meta.env.DEV) installSiteEmailMarkerStub();
 

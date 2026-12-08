@@ -9,6 +9,10 @@ export const CLIENT_HEADER = 'X-Formamorph-Client';
 /** The header that names the highest format this build reads per kind, as comma-separated `kind=format`. */
 export const FORMATS_HEADER = 'X-Formamorph-Formats';
 
+/** The header that names the applied UI Language, so the server writes its text in it. */
+// eslint-disable-next-line no-restricted-syntax -- an HTTP header name, not text
+export const LANGUAGE_HEADER = 'Accept-Language';
+
 /** The code the server answers a route that needs a newer client with, under `426 Upgrade Required`. */
 export const CLIENT_UPDATE_REQUIRED = 'CLIENT_UPDATE_REQUIRED';
 
@@ -84,11 +88,13 @@ function clientFormats(): string {
  *
  * @param apiUrl - The community server's base URL; only requests to it are stamped or inspected
  * @param onUpdateRequired - Run once per refused request, with what the server said it needs
+ * @param uiLanguage - The applied UI Language, sent as `Accept-Language` so the server's text follows it
  * @returns A function restoring the previous `fetch`
  */
 export function watchClientVersion(
   apiUrl: string,
   onUpdateRequired: (required: ClientUpdateRequired) => void,
+  uiLanguage: () => string | undefined,
 ): () => void {
   const previous = window.fetch;
 
@@ -102,6 +108,8 @@ export function watchClientVersion(
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
     headers.set(CLIENT_HEADER, clientIdentity());
     headers.set(FORMATS_HEADER, clientFormats());
+    const language = uiLanguage();
+    if (language) headers.set(LANGUAGE_HEADER, language);
 
     const response = await previous(input, { ...init, headers });
 

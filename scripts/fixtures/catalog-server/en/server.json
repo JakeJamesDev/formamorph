@@ -1,0 +1,8 @@
+{
+  "mail": {
+    "verifySubject": "Verify your email address",
+    "eventEnded": "Your world placed {{place}} in {{event}}",
+    "votes_one": "{{count}} vote",
+    "votes_other": "{{count}} votes"
+  }
+}

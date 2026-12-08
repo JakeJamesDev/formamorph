@@ -111,7 +111,7 @@ export function UpdateRequiredGate() {
   const [phase, setPhase] = useState<Phase>({ kind: 'offer' });
   const devRoute = useDevRoute();
   const { updateChannel } = useSettings();
-  const { t } = useTranslation('game');
+  const { t, i18n } = useTranslation('game');
 
   // What the dialog is showing, read from the refusal callback — where a state value would be the one
   // captured when the watch was installed.
@@ -124,7 +124,7 @@ export function UpdateRequiredGate() {
     setRequired(next);
   }, []);
 
-  useEffect(() => watchClientVersion(AuthService.API_URL, raise), [raise]);
+  useEffect(() => watchClientVersion(AuthService.API_URL, raise, () => i18n.language), [raise, i18n]);
   useEffect(() => {
     raisers.add(raise);
     return () => { raisers.delete(raise); };

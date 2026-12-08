@@ -42,7 +42,7 @@ describe('createDailySender', () => {
     likes = await import('@/lib/anonymousLikes');
     const identity: Identity = await import('@/lib/clientIdentity');
     // The real wrapper the app installs, so the client header comes from where it does in the app.
-    restoreFetch = identity.watchClientVersion('https://api.test/api', () => {});
+    restoreFetch = identity.watchClientVersion('https://api.test/api', () => {}, () => undefined);
   });
   afterEach(() => {
     restoreFetch();
