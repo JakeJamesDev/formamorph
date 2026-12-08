@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { historyShortcut } from '@/lib/editorHistory';
 import { keepsOwnHistory } from '@/lib/editableTarget';
-import { openModals } from '@/lib/openModals';
+import { openModals } from '@/components/ui/dialog-focus';
 import { surfaceRegistry } from '@/lib/surface/surfaceRegistry';
 import type { SurfaceId } from '@/lib/docs/surfaceMap';
 

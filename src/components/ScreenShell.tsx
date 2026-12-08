@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import { dialogCenteredAnimation } from '@/components/ui/dialog';
 import { inShieldedLayer } from '@/components/ui/shielded-layer';
-import { belongsToMenu, firstControl, focusedElement, openDialogs, recoverScreenFocus, returnScreenFocus } from '@/components/screenFocus';
+import { belongsToMenu, focusedElement, recoverScreenFocus, returnScreenFocus } from '@/components/screenFocus';
+import { firstControl, openDialogs } from '@/components/ui/dialog-focus';
 import { SurfaceLayer, type SurfaceIdName } from '@/components/ui/surface';
 import type { ScreenPhase } from '@/contexts/ScreensContext';
 

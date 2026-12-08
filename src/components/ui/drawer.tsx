@@ -3,6 +3,7 @@ import { Drawer as DrawerPrimitive } from 'vaul';
 
 import { cn } from '@/lib/utils';
 import { ignoreLayerDismiss, keepLayerFocus } from '@/components/ui/shielded-layer';
+import { DialogOpenerMark, returnToOpener, type DialogOpener } from '@/components/ui/dialog-focus';
 
 // shadcn-style Drawer over vaul. Deviation from the stock recipe: DrawerContent does NOT bake in an overlay, so
 // a non-modal drawer (`<Drawer modal={false}>`) leaves whatever is behind it visible and interactive. Render
@@ -30,7 +31,9 @@ DrawerOverlay.displayName = DrawerPrimitive.Overlay.displayName;
 const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content>
->(({ className, children, ...props }, ref) => (
+>(({ className, children, ...props }, ref) => {
+  const opener = React.useRef<DialogOpener>({ element: null, covered: false });
+  return (
   <DrawerPortal>
     <DrawerPrimitive.Content
       ref={ref}
@@ -44,13 +47,15 @@ const DrawerContent = React.forwardRef<
       onPointerDownOutside={ignoreLayerDismiss(props.onPointerDownOutside)}
       onInteractOutside={ignoreLayerDismiss(props.onInteractOutside)}
       onEscapeKeyDown={ignoreLayerDismiss(props.onEscapeKeyDown)}
-      onCloseAutoFocus={keepLayerFocus(props.onCloseAutoFocus)}
+      onCloseAutoFocus={keepLayerFocus(returnToOpener(opener, props.onCloseAutoFocus))}
     >
+      <DialogOpenerMark opener={opener} />
       <div className="mx-auto mt-4 h-2 w-[100px] shrink-0 rounded-full bg-muted" />
       {children}
     </DrawerPrimitive.Content>
   </DrawerPortal>
-));
+  );
+});
 DrawerContent.displayName = 'DrawerContent';
 
 const DrawerHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

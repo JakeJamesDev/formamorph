@@ -235,6 +235,38 @@ describe('a closing screen whose opening control is gone', () => {
   }, 20000);
 });
 
+describe('a menu dialog that a screen covered', () => {
+  it('returns focus to the control that opened it', async () => {
+    const shell = await openMenu();
+    const tile = (await screen.findByText('Lantern World')).closest<HTMLElement>('button, [tabindex="0"]')!;
+    press(tile);
+    const details = await screen.findByRole('dialog', { name: /Lantern World/ });
+    press(within(details).getByRole('button', { name: 'Edit World' }));
+    await screenOpen(shell, 'worldEditor');
+    await close(shell, 'worldEditor');
+
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Lantern World/ })).toBeNull());
+    await shell.settle();
+    expect(tile).toHaveFocus();
+  }, 20000);
+
+  it('with no opening control, moves focus to the first control of the menu', async () => {
+    const shell = await openMenu();
+    // A click that focuses nothing, as Safari's and a touch's do.
+    act(() => (document.activeElement as HTMLElement | null)?.blur());
+    const details = await openDetails();
+    press(within(details).getByRole('button', { name: 'Edit World' }));
+    await screenOpen(shell, 'worldEditor');
+    await close(shell, 'worldEditor');
+
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Lantern World/ })).toBeNull());
+    await shell.settle();
+    expect(document.querySelector('[data-main-menu] button')).toHaveFocus();
+  }, 20000);
+});
+
 describe('a closing screen that leaves focus alone', () => {
   it('keeps focus in Help', async () => {
     const shell = await openMenu({ android: true });

@@ -102,6 +102,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Requests to Novita, Anthropic, Google and Moonshot now leave out a repetition penalty field that only LM Studio reads.** A Novita model that rejects unknown fields answered "unsupported parameter" to every request.
   - **Importing a character card now keeps each trait's Mode, scripts, Sliders and Colors.** A trait link also keeps its own scripts. Before, the import dropped them with no message.
   - **The Test Bench's Check Scripts and Test Code now run scripts in the world play gives at turn one.** Scripts read each character's Body and the placeholder values the starting location sets. After the AI scripts read stats after the hour's regen, and an item unequips when an earlier script breaks its requirement.
+  - **A main menu window that the World Editor covered returns keyboard focus to its button when you close it.** The same holds under Community Creations. Before, focus left the page, so Tab started over from the top.
 - **🛠️ Developer tooling**
   - **`npm run gen-notices` now runs without a `NODE_ENV` setting.** Its builds use production mode, so they pass the bundled world check.
   - **Every browser test file loads again, and CI fails when one stops loading.** Specs read app values from leaf modules or the running app, never the app's import graph.

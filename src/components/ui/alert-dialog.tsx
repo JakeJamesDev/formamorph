@@ -4,6 +4,7 @@ import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog"
 import { cn } from "@/lib/utils"
 import { buttonVariants } from "@/components/ui/button"
 import { ignoreLayerDismiss, keepLayerFocus } from "@/components/ui/shielded-layer"
+import { DialogOpenerMark, returnToOpener, type DialogOpener } from "@/components/ui/dialog-focus"
 import { SurfaceLayer, type SurfaceIdName } from "@/components/ui/surface"
 
 const AlertDialog = AlertDialogPrimitive.Root
@@ -33,7 +34,9 @@ const AlertDialogContent = React.forwardRef<
     /** The surface id this alert reports while it is open. */
     surface?: SurfaceIdName;
   }
->(({ className, surface, children, ...props }, ref) => (
+>(({ className, surface, children, ...props }, ref) => {
+  const opener = React.useRef<DialogOpener>({ element: null, covered: false })
+  return (
   <AlertDialogPortal>
     <AlertDialogOverlay />
     <AlertDialogPrimitive.Content
@@ -46,11 +49,13 @@ const AlertDialogContent = React.forwardRef<
       // Escape in the shielded layer does not close the alert, and a closing alert does not take focus from
       // the layer. An alert never closes on an outside press, so it needs no press guard.
       onEscapeKeyDown={ignoreLayerDismiss(props.onEscapeKeyDown)}
-      onCloseAutoFocus={keepLayerFocus(props.onCloseAutoFocus)}>
+      onCloseAutoFocus={keepLayerFocus(returnToOpener(opener, props.onCloseAutoFocus))}>
+      <DialogOpenerMark opener={opener} />
       <SurfaceLayer id={surface}>{children}</SurfaceLayer>
     </AlertDialogPrimitive.Content>
   </AlertDialogPortal>
-))
+  )
+})
 AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName
 
 const AlertDialogHeader = ({

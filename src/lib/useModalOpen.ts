@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { openModals } from '@/lib/openModals';
+import { openModals } from '@/components/ui/dialog-focus';
 
 /** True while any modal dialog is open anywhere in the document, wherever its state lives. */
 export function useModalOpen(): boolean {

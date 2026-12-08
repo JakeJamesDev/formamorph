@@ -10,6 +10,7 @@ src/components/modals/dbUtils.ts
 src/components/modals/settingsTabs.ts
 src/components/ui/alert-dialog.tsx
 src/components/ui/button.tsx
+src/components/ui/dialog-focus.ts
 src/components/ui/scroll-area.tsx
 src/components/ui/shielded-layer.ts
 src/components/ui/surface.tsx

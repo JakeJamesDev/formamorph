@@ -34,6 +34,22 @@ test.describe('focus as a screen closes', () => {
     await expect(edit).toBeFocused();
   });
 
+  test('then returns from the world dialog to the world that opened it', async ({ page }) => {
+    await openMenu(page);
+    const tile = page.getByRole('heading', { name: 'Emberwatch', exact: true }).locator('xpath=ancestor::*[self::button or @tabindex="0"][1]');
+    await tile.click();
+    const dialog = page.getByRole('dialog', { name: /Emberwatch/ });
+    await dialog.getByRole('button', { name: 'Edit World' }).click();
+    const editor = page.getByRole('region', { name: 'World Editor' });
+    await expect(page.locator('[data-main-menu]')).toBeHidden();
+    await editor.getByRole('button', { name: 'Back' }).first().click();
+    await expect(editor).toHaveCount(0);
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(tile).toBeFocused();
+  });
+
   test('returns to the Community Creations button, with the age gate answered on the way', async ({ page }) => {
     test.skip(test.info().project.name !== 'desktop', 'The button folds into a popup on mobile.');
     await openMenu(page, { FORMAMORPH_ageGate: '' });

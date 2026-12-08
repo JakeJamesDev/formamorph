@@ -237,7 +237,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 86: `i18n/instance`, which `responseError` reads to show a coded error's catalog sentence; it imports no catalog.
     // 88: `i18n/siteStart`, the catalog start both entries share, and `i18n/siteHeader`, the header entry's page-language start.
     // 89: `fixedEnglish`, the identity marker for text that stays English; it imports nothing.
-    expect(reachableFromSite().size).toBeLessThanOrEqual(89);
+    // 90: `ui/dialog-focus`, where the dialog wrappers return focus to their opener; it reads only `shielded-layer`.
+    expect(reachableFromSite().size).toBeLessThanOrEqual(90);
   });
 
   it('reaches the gesture group helper through the slider and color picker, and nothing behind it', () => {
@@ -340,7 +341,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 109: `fixedEnglish`, the identity marker the Error Details lines read; it imports nothing.
     // 110: `i18n/uiLanguage` by its `@/` path, which `AuthService` awaits before a language report; `i18n/site` already bundled it.
     // 112: `feedbackLists` and `playerStart`, the leaves that hold the feedback lists and the Start id.
-    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(112);
+    // 113: `ui/dialog-focus`, the dialog wrappers' focus return.
+    expect(reachableFrom([FEEDBACK_PAGE]).size).toBeLessThanOrEqual(113);
   });
 
   it('scans every shared component the lazy feedback route reaches', () => {
@@ -388,7 +390,8 @@ describe('the site entry stays out of the game bundle', () => {
     // in-app correction dialog shares. 53: the review queue with its radio group. 56: the flag dialog, the
     // credit choice's checkbox, and the credits list the second route draws. 57: the format module, which
     // `listNames` in utils joins its list through. 58: `i18n/uiLanguage` by its `@/` path, which `AuthService` awaits.
-    expect(reachableFrom(TRANSLATE_PAGES).size).toBeLessThanOrEqual(58);
+    // 59: `ui/dialog-focus`, the dialog wrappers' focus return.
+    expect(reachableFrom(TRANSLATE_PAGES).size).toBeLessThanOrEqual(59);
   });
 
   it('scans every shared component the lazy corrections route reaches', () => {

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 
 import { cn } from "@/lib/utils"
 import { ignoreLayerDismiss, keepLayerFocus } from "@/components/ui/shielded-layer"
+import { DialogOpenerMark, returnToOpener, type DialogOpener } from "@/components/ui/dialog-focus"
 import { SurfaceLayer, type SurfaceIdName } from "@/components/ui/surface"
 
 const Dialog = DialogPrimitive.Root
@@ -105,7 +106,9 @@ const DialogContent = React.forwardRef<
     /** `own` keeps a box the caller places itself, such as a full-height shell, off the header-line room. */
     placement?: 'centered' | 'own';
   }
->(({ className, children, hideClose = false, unanimated = false, overlayClassName, surface, placement = 'centered', ...props }, ref) => (
+>(({ className, children, hideClose = false, unanimated = false, overlayClassName, surface, placement = 'centered', ...props }, ref) => {
+  const opener = React.useRef<DialogOpener>({ element: null, covered: false })
+  return (
   <DialogPortal>
     <DialogOverlay className={overlayClassName} />
     <DialogPrimitive.Content
@@ -123,7 +126,8 @@ const DialogContent = React.forwardRef<
       onPointerDownOutside={ignoreLayerDismiss(props.onPointerDownOutside)}
       onInteractOutside={ignoreLayerDismiss(props.onInteractOutside)}
       onEscapeKeyDown={ignoreLayerDismiss(props.onEscapeKeyDown)}
-      onCloseAutoFocus={keepLayerFocus(props.onCloseAutoFocus)}>
+      onCloseAutoFocus={keepLayerFocus(returnToOpener(opener, props.onCloseAutoFocus))}>
+      <DialogOpenerMark opener={opener} />
       <SurfaceLayer id={surface}>{children}</SurfaceLayer>
       {!hideClose && (
         <DialogPrimitive.Close className={dialogCloseButton}>
@@ -133,7 +137,8 @@ const DialogContent = React.forwardRef<
       )}
     </DialogPrimitive.Content>
   </DialogPortal>
-))
+  )
+})
 DialogContent.displayName = DialogPrimitive.Content.displayName
 
 const DialogHeader = ({
