@@ -20,7 +20,7 @@ import { EMPTY_BOOK, type PositionBook } from '@/lib/positionEngine';
 import { placeAll, positionWorld } from '@/lib/positionPlay';
 import { resolveStartingLocation } from '@/lib/startingLocation';
 import { migrateWorld } from '@/lib/version';
-import type { AITurnResult, ChatMessage, Entity, EntityStatChanges, EntityStatValues, GameState, PlayerStat, SceneEntity, Stat, Trait, World } from '@/types';
+import type { AITurnResult, ChatMessage, Entity, EntityStatChanges, EntityStatValues, GameState, ItemInstance, PlayerStat, SceneEntity, Stat, Trait, World } from '@/types';
 
 /**
  * Render helper for the three gameplay panels (`GamePanels.tsx`).
@@ -88,6 +88,8 @@ export interface TurnFixture {
   entityStatChanges?: EntityStatChanges;
   /** The owned traits each entity held when this turn ended. */
   ownedTraits?: GameState['ownedTraits'];
+  /** The Item Instances in play when this turn ended. */
+  itemInstances?: ItemInstance[];
 }
 
 export interface PanelHarnessOptions {
@@ -168,6 +170,7 @@ function snapshotFixture(turn: TurnFixture, stats: PlayerStat[]): GameState {
     globalTraits: turn.traits ?? [],
     ...(turn.ownedTraits ? { ownedTraits: turn.ownedTraits } : {}),
     ...(turn.entityStats ? { entityStats: turn.entityStats } : {}),
+    ...(turn.itemInstances ? { itemInstances: turn.itemInstances } : {}),
     ...(turn.entityStatChanges ? { entityStatChanges: turn.entityStatChanges } : {}),
     visibleEntities: turn.scene ?? [],
     ...(turn.locationId ? { locationId: turn.locationId } : {}),

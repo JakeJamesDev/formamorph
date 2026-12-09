@@ -174,6 +174,45 @@ describe('Inventory tab — Here', () => {
   });
 });
 
+describe('Earlier pages', () => {
+  const MONEY: Currency = { id: 'crowns', name: 'Crowns', backing: { kind: 'items', items: [{ itemId: 'copper', worth: 1 }] } };
+  const turns = [
+    { narration: 'One.', turnId: 't1', itemInstances: [instance('d', 'dagger'), instance('c', 'copper', { quantity: 3 }), instance('r', 'coin', { where: at('yard') })] },
+    { narration: 'Two.', turnId: 't2', itemInstances: [instance('c', 'copper', { quantity: 9 })] },
+  ];
+  const world = { items: [...items, item('copper', 'Copper')], slots, entities: [bram], locations: [yard], currencies: [MONEY] };
+  const seed = (g: Gameplay) => {
+    g.setCurrentLocation(yard);
+    g.setItemInstances(turns[1].itemInstances);
+    g.setActiveTab('inventory');
+  };
+
+  it("shows that page's carried items, money and what lies here, not the current ones", async () => {
+    renderRightPanel({}, { world, turns, page: 1, seed });
+    await within(region()).findByRole('button', { name: 'Dagger' });
+    expect(within(screen.getByRole('list', { name: 'Money' })).getAllByRole('listitem').map((row) => row.textContent)).toEqual(['Crowns3 Copper']);
+    expect(within(screen.getByRole('list', { name: 'Lying here' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Coin']);
+  });
+
+  it('shows the current items and money on the current page', async () => {
+    renderRightPanel({}, { world, turns, page: 2, seed });
+    await within(region()).findByText('Copper');
+    expect(within(screen.getByRole('list', { name: 'Money' })).getAllByRole('listitem').map((row) => row.textContent)).toEqual(['Crowns9 Copper']);
+    expect(within(region()).queryByText('Dagger')).not.toBeInTheDocument();
+  });
+
+  it("shows that page's equipped items under Equipped", async () => {
+    const worn = (itemId: string, id: string) => instance(id, itemId, { where: { kind: 'entity', id: 'bram' }, equipped: { slotId: 'hand', order: 1 } });
+    renderInGame(<EntityEquipped entity={bram} />, {
+      world, page: 1,
+      turns: [{ narration: 'One.', turnId: 't1', itemInstances: [worn('dagger', 'a')] }, { narration: 'Two.', turnId: 't2', itemInstances: [worn('charm', 'b')] }],
+      seed: (g) => g.setItemInstances([worn('charm', 'b')]),
+    });
+    const list = await screen.findByRole('region', { name: 'Equipped' });
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['DaggerHand']);
+  });
+});
+
 describe('Inventory tab — thumbnails', () => {
   it('picks the item image through its rules for each Item Instance (Q113)', async () => {
     const withBackingItem = renderRightPanel({}, stage([instance('r', 'ring'), instance('c', 'coin')]));

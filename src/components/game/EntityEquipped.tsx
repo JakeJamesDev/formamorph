@@ -23,13 +23,13 @@ import { PanelSubheader } from './PanelOwnerCard';
  */
 export function EntityEquipped({ entity }: { entity: Entity }) {
   const { t } = useTranslation('play');
-  const { itemInstances, personaRef } = useGameplay();
+  const { viewItemInstances, personaRef } = useGameplay();
   const data = useGameDataOptional();
   const resolveText = usePlaceholderResolver();
   const gateInput = useViewedGateInput();
   const overrides = useViewedMediaOverrides();
   const [viewingId, setViewingId] = useState<string | null>(null);
-  const worn = visibleWorn(itemInstances, playsAs(entity, personaRef) ? { kind: 'you' } : { kind: 'entity', id: entity.id });
+  const worn = visibleWorn(viewItemInstances, playsAs(entity, personaRef) ? { kind: 'you' } : { kind: 'entity', id: entity.id });
   if (worn.length === 0) return null;
   const slotName = (slotId: string) => resolveText(data?.slots?.find((s) => s.id === slotId)?.name ?? '');
   const itemOf = ({ item: ref }: ItemInstance) => (ref.kind === 'item' ? data?.items?.find((i) => i.id === ref.itemId) : undefined);

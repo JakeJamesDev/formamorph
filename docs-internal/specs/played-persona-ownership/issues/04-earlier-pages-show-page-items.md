@@ -1,6 +1,6 @@
 # 04: Earlier Pages Show That Page's Items
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
@@ -16,6 +16,16 @@ On an earlier page, the Inventory panel, the Money list and the Equipped section
 
 ## Acceptance criteria
 
-- [ ] On an earlier page with different items, Inventory, Money and Equipped show that page's items; a GamePanels harness test reads them.
-- [ ] On the current page the views are unchanged.
-- [ ] Each new test fails with the fix reverted.
+- [x] On an earlier page with different items, Inventory, Money and Equipped show that page's items; a GamePanels harness test reads them. (`Earlier pages` cases in `GamePanels.inventoryHere.test.tsx`)
+- [x] On the current page the views are unchanged. (`shows the current items and money on the current page`)
+- [x] Each new test fails with the fix reverted. (reverted the four read sites; both page-1 tests went red)
+
+## Landed
+
+**Not verified:**
+- The Equipped test renders `EntityEquipped` for a non-played entity. The played persona's own Equipped section on a past page reads the same variable but has no test of its own.
+- No live-preview check of a real earlier page.
+
+**For you:**
+- Page back in a save where you bought or equipped something: Inventory, Money and Equipped should match that page.
+- The trait-gate world in `GamePanels` now reads the viewed page's items too, as `useInPlayWorld` does. Check an item-gated trait on an earlier page.

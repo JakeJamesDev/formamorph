@@ -1476,7 +1476,7 @@ export const RightPanel = ({
     statDeltas,
     personaRef,
     setSelectedEntityId,
-    itemInstances,
+    viewItemInstances: itemInstances,
     viewWorldOptionValues,
   } = useGameplay();
   const worldItems = useGameDataOptional()?.items;

@@ -87,7 +87,7 @@ export function useInventoryPanel(settle?: InventoryPanelSettle, imageOf?: Inven
   const slots = data?.slots ?? NONE;
   const bodies = data?.bodies ?? NONE;
   const {
-    itemInstances, setItemInstances, runtimeItems, addLogEntry, isWaitingForAI, isViewingPast, personaRef,
+    itemInstances, viewItemInstances, setItemInstances, runtimeItems, addLogEntry, isWaitingForAI, isViewingPast, personaRef,
   } = useGameplay();
   const { currentLocation, persona, entities: cast, worldPersonas, customPersona } = useResolvedWorld();
   const entities = useMemo(() => bodyPickEntities(cast, worldPersonas, customPersona), [cast, worldPersonas, customPersona]);
@@ -130,8 +130,8 @@ export function useInventoryPanel(settle?: InventoryPanelSettle, imageOf?: Inven
 
   return {
     ownerName: persona?.entity.name ?? null,
-    instances: useMemo(() => instancesAt(itemInstances, YOU), [itemInstances]),
-    lying: useMemo(() => (locationId ? instancesAt(itemInstances, { kind: 'location', id: locationId }) : NONE), [itemInstances, locationId]),
+    instances: useMemo(() => instancesAt(viewItemInstances, YOU), [viewItemInstances]),
+    lying: useMemo(() => (locationId ? instancesAt(viewItemInstances, { kind: 'location', id: locationId }) : NONE), [viewItemInstances, locationId]),
     items, ...(data?.currencies?.length && { currencies: data.currencies }), ...(runtimeItems?.length && { runtimeItems }), body: bodyOfYou, slots: bodySlotsOfYou, worldSlots: slots, present, locationId,
     locationName: currentLocation ? resolveText(currentLocation.name) : null, disabled, resolveText, ...(imageOf && { imageOf }), onOps,
   };

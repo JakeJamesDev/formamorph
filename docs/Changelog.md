@@ -32,6 +32,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A stat added to the world after a save now keeps its placeholder name when you load the save.** Before, it kept the name the placeholder showed at load time.
     - **A 3D model you play now changes with your stats and traits, like your Avatar does.** It reads the world's stats, your persona's own stats and your trait sliders.
     - **An item's stat change now reaches whichever of your two personas owns the stat.** With a library persona and a Custom Persona, each item row moves the stat on the persona that has it.
+    - **The Inventory, Money and Equipped views now show an earlier page's items.** Paging back lists what you carried, owned and wore on that page, beside that page's stats.
   - **In the World Editor, a world trait's stat list no longer shows Blueprint stats, which it can't change.** A trait inside Blueprints still lists them.
 
 ---

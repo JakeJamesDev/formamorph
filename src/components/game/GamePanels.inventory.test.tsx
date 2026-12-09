@@ -483,7 +483,8 @@ describe('RightPanel — Inventory tab', () => {
   });
 
   it('turns every button off on a past page', async () => {
-    renderRightPanel({}, stage([instance('c', 'coin')], { page: 1 }));
+    const past = stage([instance('c', 'coin')], { page: 1 });
+    renderRightPanel({}, { ...past, turns: [{ ...turns[0], itemInstances: [instance('c', 'coin')] }, turns[1]] });
     expect(await screen.findByRole('button', { name: 'Drop Coin' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Give Coin' })).toBeDisabled();
   });
