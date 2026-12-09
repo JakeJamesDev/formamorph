@@ -2,7 +2,7 @@
 
 All notable changes to Formamorph. This fork's first line is **2.0.0** — a full TypeScript rebuild of the upstream JavaScript app ([FieryLionite's Formamorph](https://fierylion.itch.io/formamorph), ~v1.2) — with feature parity as the baseline plus new features on top.
 
-> ✅ **3.0.0 – 3.10.1 are released** (collapsed below). Releases 2.0.0 – 2.19.x are in [Changelog-v2](Changelog-v2). New work lands under **🚧 In Progress** — an unnumbered section, so changes accumulate without pinning a version. When a batch earns a release its section is marked **Released** and collapsed, and a fresh In Progress opens. `package.json` reads **3.10.1** — the latest released version.
+> ✅ **3.0.0 – 3.11.0 are released** (collapsed below). Releases 2.0.0 – 2.19.x are in [Changelog-v2](Changelog-v2). New work lands under **🚧 In Progress** — an unnumbered section, so changes accumulate without pinning a version. When a batch earns a release its section is marked **Released** and collapsed, and a fresh In Progress opens. `package.json` reads **3.11.0** — the latest released version.
 
 Each release groups changes as **Major** / **Minor**, then **Added** / **Removed** / **Fixed**, and within those by audience: 👤 user-facing · 🛠️ developer tooling · ⚙️ backend. Where two or more additions touch the same feature, they sit together under that feature's name. Fixes sit under the part of the app they touch, such as **In Game** or **World Editor**.
 
@@ -10,7 +10,12 @@ Each release groups changes as **Major** / **Minor**, then **Added** / **Removed
 
 ## 🚧 In Progress
 
-_Unreleased — new work accumulates here until it earns a version bump. The next batch will pin its own version; `package.json` reads **3.10.1** (just released below)._
+_Unreleased — new work accumulates here until it earns a version bump. The next batch will pin its own version; `package.json` reads **3.11.0** (just released below)._
+
+---
+
+<details>
+<summary><strong>✅ 3.11.0 — Released 2026-12-08</strong> — Russian, Spanish and German translations you can correct — a Christmas and New Year main menu — long games that fit Formamorph AI's window (click to expand)</summary>
 
 ### Major Changes
 
@@ -19,11 +24,11 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **👤 User-facing**
   - **Christmas Main Menu:**
     - **In December, fir trees now stand along the bottom of the main menu.** The trees and the glow behind them take their colors from your color theme. The rest of the year, the menu looks the same.
-    - **A new Seasonal Scenes setting in Display turns off the main menu's holiday scenes.** It is under Appearance.
     - **A decorated tree with twinkling lights and a star now stands in the main menu's bottom-left corner in December.** A string of lights hangs along the top edge of the menu. The lights hold still when your system reduces motion.
     - **Snow now falls on the main menu in December.** It piles up in the bottom corners and on top of your world tiles, a little deeper each day until Christmas. With reduced motion on, the snow lies still.
+    - **Large six-armed snow crystals fall among the main menu's snowflakes.** They match the crystals you see when it snows in a world.
     - **On December 25, three presents sit in the snow under the main menu's decorated tree.** Their colors come from your color theme.
-    - **Large six-armed snow crystals now fall among the snowflakes on the main menu.** They match the crystals you see when it snows in a world.
+    - **A new Seasonal Scenes setting in Display turns off the main menu's holiday scenes.** It is under Appearance.
   - **New Year Main Menu:**
     - **On December 31 and January 1, a sign of gold lights shows the year on the main menu.** It shows the old year on December 31 and the new year on January 1. The snow and the fir trees stay; the Christmas tree, its lights and the presents are gone.
     - **In the last minute of December 31, the main menu's year sign counts down the seconds.** A ball of lights comes down a line from the top of the window and lands on the sign at midnight.
@@ -40,17 +45,16 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **When your app language is a new translation, the main menu shows a card about it until you close it.** It shows while people have reviewed under half the text. It links to corrections and App Language, and can set AI Language to match.
     - **Mail and inbox notices from formamorph.ai now come in your account's language, Russian included.** Contest results now list tied worlds with a serial comma: A, B, and C.
     - **The font picker marks fonts with no Cyrillic.** Russian text shows in your chosen font when it has Cyrillic, and in Inter when it doesn't.
-    - **Russian text now fits its buttons, menus and settings on every screen.** Pickers widen to their longest option, and rows of buttons wrap on narrow screens.
+    - **Russian text fits its buttons, menus and settings on every screen.** Pickers widen to their longest option, and rows of buttons wrap on narrow screens.
   - **Translation Corrections:**
     - **You can now correct Formamorph's English text and vote for other people's corrections.** Open Correct Text in the Feedback window, or go to formamorph.ai/translate. My Corrections shows whether each one was accepted. Your first correction asks you to accept the contributor agreement.
     - **Right-click a text in Load Game and choose Correct Text to correct it right there.** On a touch screen, press and hold the text. Vote for a correction someone already sent, or write your own.
-    - **My Corrections now says when another text was accepted instead, and shows what you sent when a reviewer edited it.**
+    - **My Corrections says when another text was accepted instead, and shows what you sent when a reviewer edited it.**
     - **People who corrected Formamorph's text can now be named in the Credits, if they choose.** Turn on Show My Username in the Credits in My Corrections once a correction of yours is accepted. Names show per language in the Credits window and at formamorph.ai/translate/credits.
   - **Formamorph's screens are now available in Spanish, as an AI draft you can correct.** A device set to Spanish, from Spain or Latin America, starts in Spanish. The landing page is at formamorph.ai/es/.
+  - **German speakers can now play Formamorph in German, as an AI draft you can correct.** A device set to German starts in German. The landing page is at formamorph.ai/de/.
   - **Dates, times and numbers in the app and on formamorph.ai now follow your device's region.** With English text on a device set to Germany, a date reads 4 Dec 2026 and a number reads 1.234,5.
   - **Save counts and game time in Load Game now follow your device's region, so 1000 saves reads 1,000 saves.** On a device set to Germany it reads 1.000 saves. Password length messages follow it as well.
-  - **When a prompt doesn't fit the built-in engine, its message now opens the engine's settings.** **Open Engine Settings** shows **Context Size** and **Max Output Tokens**, even while another preset is active.
-  - **German speakers can now play Formamorph in German, as an AI draft you can correct.** A device set to German starts in German. The landing page is at formamorph.ai/de/.
 - **🛠️ Developer tooling**
   - **Translation Corrections:**
     - **Each language's catalog now records which strings a person reviewed, and marks them for review when their English changes.** `node scripts/catalog/cli.mjs` reports the states, a summary per language and the snapshot body. `src/i18n/README.md` explains the status file.
@@ -92,12 +96,10 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Long games on Formamorph AI keep going instead of stopping with a window error.** The oldest story drops first, so the turn fits your tier's window. Help and the turn plan fit the same way, and your tier's whole window now holds story.
     - **Formamorph AI now names the tokens a prompt needs and your context window's size when the prompt doesn't fit.** In a game it names the opening turn or your location, and Open in World Editor opens the Test Bench readout with that number. A link to the tiers on Patreon shows when a larger tier exists.
   - **Desktop App:**
-    - **The built-in engine now names the tokens a prompt needs and the room it has when the prompt doesn't fit.** This replaces the HTTP 400 error and names **Context Size** and **Max Output Tokens**. A llama-server endpoint you run yourself names its context size.
+    - **The built-in engine now names the tokens a prompt needs and the room it has when the prompt doesn't fit.** This replaces the HTTP 400 error. **Open Engine Settings** shows **Context Size** and **Max Output Tokens**, even while another preset is active. A llama-server endpoint you run yourself names its context size.
     - **On the built-in engine, Help and the turn plan now shorten their story to fit instead of failing.** Help drops its oldest questions first. When the world text and your turn alone are too long, the message naming **Context Size** shows at once. On a llama-server you run yourself, older story in a turn shortens too.
-  - **Settings:**
-    - **The bar above a built-in prompt or mascot preset now fits on one line on any screen.** It reads Read-Only, and its tip names the preset.
-  - **Mobile:**
-    - **The Endpoint tab of Formaquestion Settings scrolls as one page on mobile, so Endpoint URL and Model Name show.** The four endpoint pickers scroll away with the rest of the tab.
+  - **The bar above a built-in prompt or mascot preset now fits on one line on any screen.** It reads Read-Only, and its tip names the preset.
+  - **The Endpoint tab of Formaquestion Settings scrolls as one page on mobile, so Endpoint URL and Model Name show.** The four endpoint pickers scroll away with the rest of the tab.
   - **Library entities now have an Image Name field and a Remove Image button under each picture.** The name stays with the image when the entity moves into or out of a world. Before, the Visibility Rule button covered the remove button.
   - **Requests to Novita, Anthropic, Google and Moonshot now leave out a repetition penalty field that only LM Studio reads.** A Novita model that rejects unknown fields answered "unsupported parameter" to every request.
   - **Importing a character card now keeps each trait's Mode, scripts, Sliders and Colors.** A trait link also keeps its own scripts. Before, the import dropped them with no message.
@@ -107,7 +109,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **`npm run gen-notices` now runs without a `NODE_ENV` setting.** Its builds use production mode, so they pass the bundled world check.
   - **Every browser test file loads again, and CI fails when one stops loading.** Specs read app values from leaf modules or the running app, never the app's import graph.
 
----
+</details>
 
 <details>
 <summary><strong>✅ 3.10.1 — Released 2026-12-04</strong> — sign in with your email or username — Text to Speech fixed on some AMD graphics cards — library downloads and saves recover in Safari (click to expand)</summary>
