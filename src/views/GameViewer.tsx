@@ -14,6 +14,7 @@ import { addAction, closeList, listCounts, recordSent, reopenSent, reversalOf, t
 import { useNarrationLayout } from '@/lib/useNarrationLayout';
 import { activeOwnedTraitIds, ownerPins, inPlayOwners, laterDiscovered, libraryUnder } from '@/lib/ownedTraitsInPlay';
 import { personaKey, samePersonaRef } from '@/lib/personaPick';
+import { fallbackSeededOwners, handOverPersona, openingSeededOwners } from '@/lib/personaHandOver';
 import { mapReach, mapRoster } from '@/lib/mapRoster';
 import { useInSceneBeforeTurn, usePresence } from '@/lib/usePresence';
 import {
@@ -317,7 +318,7 @@ import {
 import { usePlaceholderSession } from "../contexts/PlaceholderSessionContext";
 import {
   activeTraits as traitsInForce, entityStatTraitsInForce, heldGlobalTraits, startingTraitLog,
-  statTraitsInForce, switchPersonaStats, switchPlayerTrait, traitForceScope, traitNameIn,
+  statTraitsInForce, switchPersonaStats, switchPlayerTrait, traitForceScope, traitGateInput, traitNameIn,
   type CausedSwitch, type GatedTraitResult, type TraitRuntimeState, type TraitWorld,
 } from "../lib/traitRuntime";
 import { mediaOverrideReader, personaEntityId, soundWithOverride } from "../lib/mediaOverrides";
@@ -846,6 +847,8 @@ const GameViewer = ({
     currentFollowers,
     metEntities,
     setMetEntities,
+    seededOwnerIds,
+    setSeededOwnerIds,
     strangerAliases,
     setStrangerAliases,
     setSelectedEntityId,
@@ -6261,8 +6264,8 @@ const GameViewer = ({
     [worldItems, worldEffects, traitEntities, traitName, resolvePH, inventoryWorld],
   );
   // The turn's settle runs after the clock advances, so this is where timed effects end (Q40).
-  const settleWithItems = useCallback((state: TraitRuntimeState, world: TraitWorld, nameOf: (trait: Trait) => string, previousPersona?: PersonaRef): GatedTraitResult => (
-    settleTraitsWithItems(state, { instances: itemInstances, ledger: itemEffects, modifiers: modifierCopies, now: effectTimeRef.current ?? gameTime, bodies }, settleWorldOf(world, nameOf, previousPersona))
+  const settleWithItems = useCallback((state: TraitRuntimeState, world: TraitWorld, nameOf: (trait: Trait) => string, previousPersona?: PersonaRef, instances: readonly ItemInstance[] = itemInstances): GatedTraitResult => (
+    settleTraitsWithItems(state, { instances, ledger: itemEffects, modifiers: modifierCopies, now: effectTimeRef.current ?? gameTime, bodies }, settleWorldOf(world, nameOf, previousPersona))
   ), [itemInstances, itemEffects, modifierCopies, gameTime, bodies, settleWorldOf]);
   const commitSettledItems = useCallback((result: GatedTraitResult) => {
     if (!result.items) return;
@@ -6628,19 +6631,41 @@ const GameViewer = ({
     return { kept: result.ops, landed: { state, events: [...result.events, ...settled.events] } };
   };
 
-  /** Move the stats onto a new persona, whose linked stat traits replace the old one's, then settle the traits
-   *  under it, which can open or close "playing as" gates. */
+  /** Hand the possessions over and give a first-played owner its start, move the stats onto the new persona, whose
+   *  linked stat traits replace the old one's, then settle the traits under it, which can open or close "playing as"
+   *  gates. */
   const settlePersonaTraits = useCallback(
     (ref: PersonaRef, name: string | null, from: TraitWorld) => {
-      const to = gatedWorld(ref);
-      const moved = switchPersonaStats(traitState, from, to, traitName);
+      const gatesTo = gatedWorld(ref);
+      const was = from.persona ?? { source: 'none' as const };
+      const handed = handOverPersona(
+        {
+          instances: itemInstances, ownedTraits,
+          seededOwnerIds: seededOwnerIds ?? fallbackSeededOwners(authoredEntities, was, ownedTraits),
+        },
+        was, ref,
+        {
+          ...inventoryWorld, entities: authoredEntities, locations: authoredLocations, placements: worldPlacements,
+          options: worldOptions, optionValues: optionsRead(), gates: traitGateInput(traitState, gatesTo),
+        },
+        randomUUID,
+      );
+      setSeededOwnerIds(handed.seededOwnerIds);
+      const to: TraitWorld = { ...gatesTo, itemInstances: handed.instances };
+      const moved = switchPersonaStats({ ...traitState, ownedTraits: handed.ownedTraits }, from, to, traitName);
       // The `you` Item Instances' effects and grants move onto the new played entity (Q107, Q117).
-      const settled = settleWithItems(moved.state, to, traitName, from.persona);
+      const settled = settleWithItems(moved.state, to, traitName, from.persona, handed.instances);
+      if (!settled.items && handed.instances !== itemInstances) {
+        liveItemsRef.current = heldItemsOf({ instances: handed.instances, ledger: itemEffects, modifiers: modifierCopies, bodies });
+        setItemInstances([...handed.instances]);
+      }
       const totals = startActionTotals();
       trackPanelRun(runCommittedEvents(switchRunPort, commitGatedTraits({ ...settled, log: [...moved.log, ...settled.log] }, cascadeReason(name, 'personaChange')), totals));
       trackPanelRun(fireSwitchScripts(traitState, settled.state, to, totals, { fromWorld: from }));
     },
-    [traitState, gatedWorld, traitName, commitGatedTraits, fireSwitchScripts, settleWithItems, startActionTotals, trackPanelRun, switchRunPort],
+    [traitState, gatedWorld, traitName, commitGatedTraits, fireSwitchScripts, settleWithItems, startActionTotals, trackPanelRun, switchRunPort,
+      itemInstances, ownedTraits, seededOwnerIds, setSeededOwnerIds, authoredEntities, authoredLocations, inventoryWorld, worldPlacements, worldOptions, optionsRead,
+      itemEffects, modifierCopies, bodies, setItemInstances],
   );
   /** Runs after PersonaRow set the new reference, so the live state and `personaRef` still read the old persona.
    *  It cannot refuse, so PersonaRow's Change is the mid-turn block. */
@@ -6745,6 +6770,7 @@ const GameViewer = ({
       }
       commitTraitState(opening.traitState);
       setItemInstances(opening.state.itemInstances ?? []);
+      setSeededOwnerIds(openingSeededOwners([...authoredEntities, ...seedLibrary], initialPersona?.ref ?? { source: 'none' }));
       setItemEffects(opening.itemEffects.ledger);
       setModifierCopies(opening.itemEffects.modifiers);
       setBodies(opening.bodies);

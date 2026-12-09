@@ -232,6 +232,25 @@ const refStacks = (ref: ItemRef, items: ReadonlyMap<string, Item>): boolean => {
   return !!item && itemStackable(item);
 };
 
+/** Whether carried `c` is a stack `instance` merges into: same item, visibility, place, uses left (Q27), State and identity (Q18). */
+export function sameStackRow(c: ItemInstance, instance: ItemInstance, items: ReadonlyMap<string, Item>): boolean {
+  const itemOf = (row: ItemInstance) => (row.item.kind === 'item' ? items.get(row.item.itemId) : undefined);
+  return !c.equipped && sameRef(c.item, instance.item)
+    && c.visibility === instance.visibility && sameWhere(c.where, instance.where)
+    && usesLeft(c, itemOf(c)) === usesLeft(instance, itemOf(instance))
+    && sameState(c, instance) && isUnidentified(c) === isUnidentified(instance);
+}
+
+/** `instances` with `instance` placed: merged into a carried stack it matches, else in place or appended. */
+export function putInstance(instances: readonly ItemInstance[], instance: ItemInstance, items: ReadonlyMap<string, Item>): ItemInstance[] {
+  const stack = !instance.equipped && refStacks(instance.item, items) && instances.find((c) => c.id !== instance.id && sameStackRow(c, instance, items));
+  if (stack) {
+    return instances.filter((c) => c.id !== instance.id)
+      .map((c) => (c === stack ? { ...c, quantity: c.quantity + instance.quantity } : c));
+  }
+  return instances.some((c) => c.id === instance.id) ? instances.map((c) => (c.id === instance.id ? instance : c)) : [...instances, instance];
+}
+
 const unequipped = (instance: ItemInstance): ItemInstance => {
   const { equipped: _off, ...rest } = instance;
   return rest;
@@ -335,11 +354,7 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
     if (ref.kind === 'item') events.push({ timing, itemId: ref.itemId, instanceId, where, quantity, ...side });
   };
   const itemOf = (instance: ItemInstance): Item | undefined => (instance.item.kind === 'item' ? items.get(instance.item.itemId) : undefined);
-  /** Whether carried `c` is a stack `instance` merges into: same item, visibility, place, uses left (Q27), State and identity (Q18). */
-  const sameRow = (c: ItemInstance, instance: ItemInstance): boolean => !c.equipped && sameRef(c.item, instance.item)
-    && c.visibility === instance.visibility && sameWhere(c.where, instance.where)
-    && usesLeft(c, itemOf(c)) === usesLeft(instance, itemOf(instance))
-    && sameState(c, instance) && isUnidentified(c) === isUnidentified(instance);
+  const sameRow = (c: ItemInstance, instance: ItemInstance): boolean => sameStackRow(c, instance, items);
   /** The row `instance` ended in after a `put`: its own, or the stack it merged into. */
   const rowOf = (instance: ItemInstance): string => (list.some((c) => c.id === instance.id) ? instance.id
     : list.find((c) => sameRow(c, instance))?.id ?? instance.id);
@@ -347,14 +362,7 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
 
   /** `next` with `instance` in its row (a new one goes last), or merged into a matching carried stack when its
    *  item stacks and it is carried (Q94). */
-  const put = (next: ItemInstance[], instance: ItemInstance): ItemInstance[] => {
-    const stack = !instance.equipped && refStacks(instance.item, items) && next.find((c) => c.id !== instance.id && sameRow(c, instance));
-    if (stack) {
-      return next.filter((c) => c.id !== instance.id)
-        .map((c) => (c === stack ? { ...c, quantity: c.quantity + instance.quantity } : c));
-    }
-    return next.some((c) => c.id === instance.id) ? next.map((c) => (c.id === instance.id ? instance : c)) : [...next, instance];
-  };
+  const put = (next: ItemInstance[], instance: ItemInstance): ItemInstance[] => putInstance(next, instance, items);
 
   /** `list` with one instance of `instance`'s stack given `state`: in place when it is alone, else split off as its own
    *  row, which merges into any stack it now matches. */

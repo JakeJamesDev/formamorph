@@ -34,6 +34,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **An item's stat change now reaches whichever of your two personas owns the stat.** With a library persona and a Custom Persona, each item row moves the stat on the persona that has it.
     - **The Inventory, Money and Equipped views now show an earlier page's items.** Paging back lists what you carried, owned and wore on that page, beside that page's stats.
     - **A persona with its own Hunger and Health now starves when its Hunger runs low.** Its own Hunger counts over the world's, and the loss comes from the Health it owns.
+    - **Changing persona mid-game now swaps items: you get the new persona's items, and the old one keeps yours.** Equipped items stay equipped when the new Body has room for them. A persona you play for the first time gets its starting items, coins and default traits, once.
   - **In the World Editor, a world trait's stat list no longer shows Blueprint stats, which it can't change.** A trait inside Blueprints still lists them.
 
 ---

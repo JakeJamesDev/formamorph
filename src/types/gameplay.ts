@@ -558,6 +558,9 @@ export interface GameState {
   genericStates?: GenericStates;
   /** The ids of the entities the player has met, in the order they met. Absent ⇒ none. */
   metEntities?: string[];
+  /** The owners whose start has been given: played or in the cast at New Game, or played since. Absent ⇒ a save from
+   *  before the record, read as the owners the persona on load and the saved picks account for. */
+  seededOwnerIds?: string[];
   /** The latest alias each stranger was seen under, by entity id. Absent ⇒ none. */
   strangerAliases?: Record<string, string>;
   /** What this turn moved each entity stat, AI, regen and code together. Absent ⇒ none. */

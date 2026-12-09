@@ -1,0 +1,65 @@
+// The seeded owners record across a save and a load. Storage is real (in-memory): import before anything touches `indexedDB`.
+import 'fake-indexeddb/auto';
+import { describe, it, expect, vi } from 'vitest';
+import { render, act } from '@testing-library/react';
+import { GameplayProvider, useGameplay } from './GameplayContext';
+import { GameDataProvider } from './GameDataContext';
+import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
+import { getSaveRecord, putSaveRecord } from '@/components/modals/dbUtils';
+
+vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
+
+type Gameplay = ReturnType<typeof useGameplay>;
+
+const Expose = ({ expose }: { expose: (g: Gameplay) => void }) => {
+  expose(useGameplay());
+  return null;
+};
+
+const mount = () => {
+  let gameplay: Gameplay | null = null;
+  render(
+    <GameDataProvider>
+      <PlaceholderSessionProvider>
+        <GameplayProvider>
+          <Expose expose={(g) => { gameplay = g; }} />
+        </GameplayProvider>
+      </PlaceholderSessionProvider>
+    </GameDataProvider>,
+  );
+  return () => {
+    if (!gameplay) throw new Error('gameplay context not available');
+    return gameplay as Gameplay;
+  };
+};
+
+const save = async (live: () => Gameplay, id: string) => {
+  await act(async () => { await live().saveGame('slot', 'World', 'w1', id); });
+};
+const load = async (live: () => Gameplay, id: string) => {
+  await act(async () => { await live().loadGame(id, [], [], [], undefined, undefined, undefined, []); });
+};
+
+describe('seeded owners in the save', () => {
+  it('keeps the seeded owners across a save and a load', async () => {
+    const live = mount();
+    await act(async () => { live().setSeededOwnerIds(['ash', 'pia']); });
+    await save(live, 'save-seeded');
+    await act(async () => { live().setSeededOwnerIds(['ash']); });
+    await load(live, 'save-seeded');
+    expect(live().seededOwnerIds).toEqual(['ash', 'pia']);
+  });
+
+  it('loads a save without the record as unrecorded', async () => {
+    const live = mount();
+    await act(async () => { live().setSeededOwnerIds(['ash']); });
+    await save(live, 'save-old');
+    const record = await getSaveRecord('save-old');
+    if (!record) throw new Error('no save written');
+    const { seededOwnerIds: _new, ...old } = record.currentState;
+    await putSaveRecord({ ...record, currentState: old });
+    await load(live, 'save-old');
+    expect(live().seededOwnerIds).toBeNull();
+    expect('seededOwnerIds' in live().saveCurrentGameState()).toBe(false);
+  });
+});

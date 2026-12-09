@@ -40,7 +40,11 @@ The played side is one player everywhere:
   - Detail (ticket 03): when both played entities own the stat, the library entity's decides (as Q4). Hunger and Health resolve independently. Ownership decides, not liveness: a switched-off persona Hunger or Health means no penalty, with no fallback to the global stat.
 - **Q6. Earlier pages.** The Inventory, Money and Equipped views read that page's items, as its stats already do.
 - **Q7. Owned trait rows.** Owned traits keep the save's applied stat rows, as global traits do (trait-acquisition, lines 82-83). Authoring fields still refresh from the world. **Save-shape change:** each owned trait's saved state gains its applied rows.
+  - Detail (ticket 05): the player slot goes to the outgoing ref's own entity (a world entity, the library entity, or the Custom Persona entity under None). Each entity played after the switch that wasn't played before hands its items to the player slot. An entity played on both sides moves nothing. With no outgoing entity, the player slot stays and the incoming items join it. A departed library persona's items stay on its id, inert, and return on a switch back.
 - **Q8. Swap details.** (a) Each item keeps its equipped state with its new holder. An item the incoming body has no slot for is unequipped into the inventory. (b) The first time a persona-only entity is played, its authored starting items and coins are created as a new game would create them (inventory Q54, Q82).
+  - Detail (ticket 05): "persona-only" means any entity that plays only when picked, the Custom Persona entity included. The save keeps `seededOwnerIds`. A new game writes every owner played or present at the start. A shipped save without the field reads it as the owners played on load plus every owner with an owned-trait entry. An old save that already played a persona-only entity may seed it once more; that is accepted.
+
+- **Q9. A departed library persona survives reload.** After a switch away from a library persona, a save and a reload keep that persona's items, stats and trait picks, so switching back restores them. The save records the departed library personas; the load's orphan check keeps them. **Save-shape change.** Ticket 05 lands first, matching today's drop; ticket 07 adds the record.
 
 ## User Stories
 
