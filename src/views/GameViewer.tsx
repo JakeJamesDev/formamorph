@@ -125,6 +125,7 @@ import { usePlayOpening } from "@/lib/usePlayOpening";
 import { customPersonaEntity } from "@/lib/blueprints";
 import { bodyPickEntities } from "@/lib/bodies";
 import { avatarLookTraits, playedLook } from "@/lib/avatarLook";
+import { playStatWorld } from "@/lib/statLinks";
 import { traitSourcesOn } from "@/lib/bodySources";
 import { statsInTreeOrder } from "@/lib/statGroupTree";
 import { playedNames, worldEntitiesOf, type PersonaPick } from "@/lib/persona";
@@ -1618,9 +1619,9 @@ const GameViewer = ({
       // Seed the fixture as an id-keyed record and load it by that id.
       const id = randomUUID();
       await putSaveRecord({ ...(fx.save as unknown as Record<string, unknown>), id, name: fx.saveName } as unknown as SaveRecord);
-      await loadGame(id, authoredLocations, stats, authoredEntities, worldOverview.vrmStore, worldItems, undefined, authoredConnections, inPlay.isEntityOn, worldEffects ?? []);
+      await loadGame(id, authoredLocations, authoredStats, authoredEntities, worldOverview.vrmStore, worldItems, undefined, authoredConnections, inPlay.isEntityOn, worldEffects ?? []);
     })();
-  }, [devRoute?.fixture, authoredLocations, stats, authoredEntities, loadGame, worldOverview.vrmStore, worldItems, worldEffects, authoredConnections, inPlay]);
+  }, [devRoute?.fixture, authoredLocations, authoredStats, authoredEntities, loadGame, worldOverview.vrmStore, worldItems, worldEffects, authoredConnections, inPlay]);
   const imageAttachments = useImageAttachments();
   const mounted = useMountedRef();
   // DEV: the weather bar's backdrop art, cycled past the location's own; null shows the location's.
@@ -7476,9 +7477,14 @@ const GameViewer = ({
         // Use the migrated world for the save restore — the raw one may be a legacy shape whose locations/
         // stats lack the migration fixes (morph bindings, renamed keys) that loadWorldData just applied.
         const { world: migrated } = loadWorldData(world, false, { stored: true });
+        // As play reads it: Blueprints out of the global stats, each entity's links laid into its own stats.
+        const played = playStatWorld({
+          stats: Array.isArray(migrated.stats) ? migrated.stats : [], statGroups: Array.isArray(migrated.statGroups) ? migrated.statGroups : [],
+          entities: Array.isArray(migrated.entities) ? migrated.entities : [],
+        });
         const loaded = await loadGame(
-          id, Array.isArray(migrated.locations) ? migrated.locations : [], Array.isArray(migrated.stats) ? migrated.stats : [],
-          Array.isArray(migrated.entities) ? migrated.entities : [], migrated.worldOverview?.vrmStore,
+          id, Array.isArray(migrated.locations) ? migrated.locations : [], played.stats,
+          played.entities, migrated.worldOverview?.vrmStore,
           Array.isArray(migrated.items) ? migrated.items : [], undefined, Array.isArray(migrated.connections) ? migrated.connections : [],
           undefined, migrated.effects ?? [],
         );
@@ -7493,7 +7499,7 @@ const GameViewer = ({
         return false;
       }
     }
-    const loaded = await loadGame(id, authoredLocations, stats, authoredEntities, worldOverview.vrmStore, worldItems, savedOwnerTraits, authoredConnections, inPlay.isEntityOn, worldEffects ?? []);
+    const loaded = await loadGame(id, authoredLocations, authoredStats, authoredEntities, worldOverview.vrmStore, worldItems, savedOwnerTraits, authoredConnections, inPlay.isEntityOn, worldEffects ?? []);
     // A loaded game starts with no dots, from its own state.
     if (loaded && mounted.current) {
       abandonPlay();

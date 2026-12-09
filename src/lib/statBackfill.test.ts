@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { backfillPlayerStats, backfillGameStateStats, refreshGameStateBindings } from './statBackfill';
 import type { Entity, Stat, StatGroup, PlayerStat } from '@/types';
 import { boxScripts } from '@/test/scriptFixtures';
+import { backfillGameStateEntityStats } from './entityStats';
+import { playStatWorld } from './statLinks';
 
 const stat = (over: Partial<Stat>): Stat => ({
   id: 'x', name: 'X', type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [], ...over,
@@ -85,5 +87,28 @@ describe('refreshGameStateBindings', () => {
 
   it('still refreshes the own stat of an entity', () => {
     expect(refreshed(entity({ stats: [own], statLinks: [link] }))[1].morphBindings).toEqual([{ name: 'Hips', by: 3 }]);
+  });
+});
+
+describe('a save loaded against the world as play reads it', () => {
+  const blueprints: StatGroup = { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' };
+  const stats = [
+    stat({ id: 'gold', name: 'Gold' }),
+    stat({ id: 'hp', name: 'Health', groupId: 'bp', morphBindings: [{ name: 'Belly' }] }),
+    stat({ id: 'hunger', name: 'Hunger', groupId: 'bp' }),
+  ];
+  const ash = { id: 'ash', name: 'Ash', stats: [], statLinks: [{ id: 'l1', originalId: 'hp' }, { id: 'l2', originalId: 'hunger' }] } as unknown as Entity;
+  // Saved before Ash linked Hunger and before Health had a binding.
+  const saved = { globalStats: [pstat({ id: 'gold', name: 'Gold', value: 5 })], entityStats: { ash: [pstat({ id: 'hp', name: 'Health', value: 40 })] } };
+  const played = playStatWorld({ stats, statGroups: [blueprints], entities: [ash] });
+  // Any stat groups: a loader may hold the previous world's while it swaps.
+  const loaded = backfillGameStateEntityStats(refreshGameStateBindings(backfillGameStateStats(saved, played.stats), played.stats, played.entities, []), played.entities);
+
+  it('keeps Blueprint stats out of the global stats', () => {
+    expect(loaded.globalStats.map((s) => s.id)).toEqual(['gold']);
+  });
+  it("adds a linked stat the save lacks and re-reads a linked stat's bindings", () => {
+    expect(loaded.entityStats.ash.map((s) => s.id).sort()).toEqual(['hp', 'hunger']);
+    expect(loaded.entityStats.ash.find((s) => s.id === 'hp')?.morphBindings).toEqual([{ name: 'Belly' }]);
   });
 });

@@ -22,6 +22,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **When you play a library character, scripts now find money held in a stat of your Custom Persona.** Before, a script read no balance there and could not pay from it, while the Money list showed it.
     - **Your Custom Persona no longer turns off from its Enabled condition while you play a library character.** Its stats, scripts and regen stopped while the condition failed.
     - **The Edit Avatar window now names a trait linked from Blueprints when the trait holds a slider.** Before, it showed the trait's id.
+    - **Loading a save from another world no longer adds that world's Blueprint stats to your stats.** It now also adds the stats an entity has linked since the save, with their current slider and color settings.
+    - **A stat added to the world after a save now keeps its placeholder name when you load the save.** Before, it kept the name the placeholder showed at load time.
 
 ---
 
