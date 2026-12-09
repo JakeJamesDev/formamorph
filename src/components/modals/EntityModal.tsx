@@ -42,8 +42,8 @@ export const EntityModal = ({ entity, isOpen, onOpenChange, editing, diary }: {
   const resolveEntityText = useEntityTextResolver();
   const { preference, onPreferenceChange } = useEntityVisualPreference(entity?.id);
   const { images, imageIndex, onImageStep } = useEntityGallery(entity);
-  const { morphs: morphValues, onCatalog: onMorphNames } = useEntityStatMorphs(entity ?? undefined);
   const avatars = usePlayAvatars();
+  const { morphs: morphValues, onCatalog: onMorphNames } = useEntityStatMorphs(entity ?? undefined, !!entity && entity.id === avatars.playedId);
   const avatarSource = entity ? avatars.sourceOf(entity) : undefined;
 
   // 'edit' and 'preview' are mutually exclusive: entering one leaves the other.

@@ -271,7 +271,8 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
   const entityViewSource = entityViewSubject && (entityViewEntity ?? { id: PLAYED_SIDE_ID, name: t(($) => $.play.you) });
   const entityViewPreference = useEntityVisualPreference(entityViewEntity?.id);
   const entityViewGallery = useEntityGallery(entityViewSource);
-  const entityViewMorphs = useEntityStatMorphs(entityViewSource);
+  const entityViewPlayed = !entityViewEntity || entityViewEntity.id === avatars.playedId;
+  const entityViewMorphs = useEntityStatMorphs(entityViewSource, entityViewPlayed);
   const entityViewAvatar = entityViewSubject && (entityViewEntity ? avatars.sourceOf(entityViewEntity) : avatars.played);
 
   // The highlighted row: a pick still listed here, else whoever the view falls back to, else with no pick the
@@ -346,7 +347,7 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
             <EntityAvatar
               entity={entityViewSource}
               source={entityViewAvatar}
-              played={!entityViewEntity || entityViewEntity.id === avatars.playedId}
+              played={entityViewPlayed}
               resolving={avatars.resolving}
               devRouteHost
             />

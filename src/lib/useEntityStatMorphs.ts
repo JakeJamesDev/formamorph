@@ -22,6 +22,13 @@ export function useEntityLookStats(entity: Pick<Entity, 'id' | 'stats' | 'statGr
   );
 }
 
+/** The look one view reads: the played side's shared look when `played`, else the entity's own. */
+export function useViewLook(entity: Pick<Entity, 'id' | 'stats' | 'statGroups'> | undefined, played: boolean): LookStats {
+  const { playerLookStats } = useGameplay();
+  const own = useEntityLookStats(played ? undefined : entity);
+  return played ? playerLookStats : own;
+}
+
 /** The player's look choices an Avatar wears. */
 export interface AvatarCustomization {
   morphs?: Readonly<Record<string, number>>;
@@ -54,7 +61,8 @@ export function useAvatarMorphs(look: LookStats, customization: AvatarCustomizat
   return { morphs: resolved.morphs, colors: resolved.colors, onCatalog };
 }
 
-/** The slider values an entity's own stats drive on its model, for the turn on screen. */
-export function useEntityStatMorphs(entity: Pick<Entity, 'id' | 'stats' | 'statGroups'> | undefined) {
-  return useAvatarMorphs(useEntityLookStats(entity), undefined, entity?.id);
+/** The slider values a model wears for the turn on screen: the played side's shared look when `played`, else the
+ *  entity's own stats. */
+export function useEntityStatMorphs(entity: Pick<Entity, 'id' | 'stats' | 'statGroups'> | undefined, played = false) {
+  return useAvatarMorphs(useViewLook(entity, played), undefined, entity?.id);
 }

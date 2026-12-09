@@ -35,6 +35,7 @@ The played side is one player everywhere:
 - **Q2. Persona switch, items.** Swap. Everything in the player slot moves to the outgoing persona's entity. Everything the incoming persona's entity holds moves to the player slot. Stat-backed money follows its stats, which already stay per entity.
 - **Q3. Persona switch, default picks.** The first time an owner with no saved picks is played, its default picks are seeded as a new game seeds them. A later switch back keeps the picks it has.
 - **Q4. Two played entities.** An item's stat row on the player moves the played entity that owns a stat with that id. When both own one, the library entity's moves.
+  - Scope (ticket 02): held rows (While Owned, While Equipped) and plain After Use and First Obtain stat rows resolve per row. A row no played entity owns keeps today's holder, so its diagnostic still shows. Apply Effect rows, script effect writes and effect migration keep today's rule.
 - **Q5. Starvation.** Hunger and Health are each read from the played side: the played persona's own stat when it has one, else the global stat. The loss lands on the Health that was read.
 - **Q6. Earlier pages.** The Inventory, Money and Equipped views read that page's items, as its stats already do.
 - **Q7. Owned trait rows.** Owned traits keep the save's applied stat rows, as global traits do (trait-acquisition, lines 82-83). Authoring fields still refresh from the world. **Save-shape change:** each owned trait's saved state gains its applied rows.

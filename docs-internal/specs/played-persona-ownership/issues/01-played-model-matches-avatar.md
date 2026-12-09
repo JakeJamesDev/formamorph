@@ -1,6 +1,6 @@
 # 01: Played Model Matches The Avatar
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
@@ -15,7 +15,16 @@ A played persona's non-VRM 3D model (GLB/FBX) wears the same look as the played 
 
 ## Acceptance criteria
 
-- [ ] A played persona's GLB/FBX model moves for a bound global stat, a bound stat it owns, and a trait pin; a test drives each case through the shared look.
-- [ ] A non-played entity's model still reads only its own stats and pins; a test covers it.
-- [ ] The entity view and the entity window read the same look for the played persona.
-- [ ] Each new test fails with the fix reverted.
+- [x] A played persona's GLB/FBX model moves for a bound global stat, a bound stat it owns, and a trait pin; a test drives each case through the shared look. (`useEntityStatMorphs.test.tsx`, "the played model")
+- [x] A non-played entity's model still reads only its own stats and pins; a test covers it. ("a non-played entity")
+- [x] The entity view and the entity window read the same look for the played persona. (Both call `useEntityStatMorphs(…, played)` with the `playedId` rule the Avatar uses; the test covers the You row and the persona.)
+- [x] Each new test fails with the fix reverted. (Reverted `useViewLook`: the 4 played cases failed, the non-played case stayed green.)
+
+## Landed
+
+**Not verified**
+- The entity view and entity window wiring (`GamePanels.tsx`, `EntityModal.tsx`) has no DOM test. Both modal tests mock the hook.
+
+**For you**
+- Play a persona with a GLB model and a bound global stat: the entity view and the entity window show the same slider movement.
+- Under a library persona, the Custom Persona entity opened on its own keeps its own look, as its VRM Avatar does.
