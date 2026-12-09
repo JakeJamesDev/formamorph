@@ -586,6 +586,33 @@ describe('turn pass requests', () => {
       expect(build('thinking').maxTokens).toBe(TURN_PASS_CAPS.thinking);
     });
 
+    describe('on the opening turn', () => {
+      const opening = { isGameStarted: false };
+      const openingTurn = { action: 'Begin at the dock.', effectiveAction: 'START GAME', lastStory: '' };
+      const subject = { subject: { name: 'Bram', stance: 'at the stern', entity: BRAM } };
+
+      it('plans from the cue the story opens on, in every planning pass', () => {
+        expect(lastMessage('thinking', openingTurn, opening)).toContain("The player's next action: Begin at the dock.");
+        expect(lastMessage('director', openingTurn, opening)).toBe('Last: N/A | Now: Begin at the dock.');
+        expect(lastMessage('character', { ...openingTurn, ...subject }, opening)).toContain('Begin at the dock.');
+        expect(lastMessage('storyboard', openingTurn, opening)).toContain('Begin at the dock.');
+        for (const id of ['thinking', 'director', 'character', 'storyboard'] as const) {
+          expect(lastMessage(id, { ...openingTurn, ...subject }, opening)).not.toContain('START GAME');
+        }
+      });
+
+      it('maps the legacy sentinel to the world’s own cue for the planner', () => {
+        const worldCue = 'You wake in the reed-beds with the tide already climbing.';
+        const legacy = { ...openingTurn, action: 'START GAME' };
+        expect(lastMessage('thinking', legacy, { ...opening, prompts: { ...TEST_PROMPTS, openingCue: worldCue } }))
+          .toContain(`The player's next action: ${worldCue}`);
+      });
+
+      it('leaves the passes after the narration on the stand-in', () => {
+        expect(build('choices', openingTurn, opening).messages[0].content).toContain('Choices: START GAME |');
+      });
+    });
+
   });
 
   describe('the post-narration passes', () => {
@@ -1162,7 +1189,7 @@ describe('Strip Links And Images at the request', () => {
   it('leaves the player action and the authored character text as written', () => {
     const action = 'I open [the book](https://a.test/book).';
     const entity = { ...BRAM, aiSummary: 'Sells [maps](https://a.test/maps).' } as Entity;
-    const content = build('character', { subject: { ...subject, entity }, effectiveAction: action }, {}, { stripLinksAndImages: true }).messages[0].content;
+    const content = build('character', { subject: { ...subject, entity }, action, effectiveAction: action }, {}, { stripLinksAndImages: true }).messages[0].content;
     expect(content).toContain(action);
     expect(content).toContain('Sells [maps](https://a.test/maps).');
   });

@@ -183,6 +183,12 @@ const RECORDED_SHAPES: Partial<Record<TurnPassId, RecordedShape>> = {
       .replace('a value-over-maximum. Put', 'a value-over-maximum; keep it between -20 and 20. Put')
       .replace(/^- A slight but clear shift still gets a line.*\n/m, ''),
   },
+  // The run sent the opening turn's planners the stand-in; they now plan from the cue the story opens on.
+  director: {
+    messages: (recorded) => recorded.map((m) => ({
+      ...m, content: m.content.replace("The player's next action: START GAME", `The player's next action: ${OPENING_SCENE_CUE}`),
+    })),
+  },
   // Before its closing rule named the player character.
   storyboard: { systemPrompt: (template) => template.replace("- Let the player character's stats", "- Let the player's stats") },
   // The run predates the schema request: its reply format sat in the system prompt, not after the user message.

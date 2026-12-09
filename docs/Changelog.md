@@ -88,6 +88,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Regenerate Stats and Regenerate Choices now show the script text the turn showed.** A choice a script built from a dictionary entry could show a placeholder value the script set later in that turn.
     - **Placeholders in a library entity or dictionary now show their values in saves from before 2.16.** Before, an entity you added when you entered the world, or a dictionary you picked, showed blank text where its placeholder was.
     - **A save now uses the world's current dictionary entries, so edited keywords and text work in games already started.** Books you added from your library keep the copy you started with.
+    - **The Planning and Staged thinking modes now plan the first turn from the opening your story starts with.** Before, they planned from "START GAME" and could set a scene and cast the world doesn't have.
     - **Diaries, summaries and character descriptions now catch up four at a time in the background.** Turning on Character Diaries in a long game sent a request for every past turn at once, so Formamorph AI could refuse your next turn. After too many requests, they now pause for a minute.
   - **World Editor:**
     - **Saving a world right after you open it now updates your own library dictionaries and entities that it uses.** Before, that first save could leave the library copy unchanged until the next save.

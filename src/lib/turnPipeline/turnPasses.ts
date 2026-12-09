@@ -161,13 +161,17 @@ const withTextFallback = (
 
 const isOpening = (input: TurnPlanInput): boolean => !input.isGameStarted;
 
-/** The opening turn's action as history and every prompt but the narration's hold it. */
+/** The opening turn's action as history and every prompt but the narration's and the planners' hold it. */
 export const OPENING_STAND_IN = 'START GAME';
 
-/** The action every consumer but the narration sees: the opening turn's cue is a narrator directive that
- *  derails the other prompts, so they get the terse proxy instead. */
+/** The action every consumer but the narration and the planners sees: the opening turn's cue is a narrator
+ *  directive that derails the other prompts, so they get the terse proxy instead. */
 export const effectiveActionFor = (input: TurnPlanInput): string =>
   isOpening(input) ? OPENING_STAND_IN : input.action;
+
+/** The action the narration writes from and the planners plan: on the opening turn, the cue the story opens on. */
+const narratedAction = (input: TurnPlanInput, material: TurnMaterial): string =>
+  isOpening(input) && material.action === OPENING_STAND_IN ? input.prompts.openingCue : material.action;
 
 /** What a script's `turn.action` reads: the action the narration gets, trimmed. A written page one reads empty. */
 export const scriptActionFor = (input: TurnPlanInput): string => {
@@ -513,7 +517,7 @@ const thinkingPass: TurnPassRecord<ParsedDirector> = {
     if (material.plannerRecap) pieces.push({ text: material.plannerRecap, contextLabel: 'condensed' }, { text: '\n\n', glue: true });
     if (material.lastStory) pieces.push({ text: `What just happened:\n${material.lastStory}`, contextLabel: 'past-narration' }, { text: '\n\n', glue: true });
     pieces.push(
-      { text: `The player's next action: ${material.effectiveAction}`, contextLabel: 'action' },
+      { text: `The player's next action: ${narratedAction(input, material)}`, contextLabel: 'action' },
       { text: '\n\n', glue: true },
       { text: 'List the cast and lay out the beats now. Do not narrate.', contextLabel: 'mode-directive' },
     );
@@ -544,7 +548,7 @@ const directorPass: TurnPassRecord<ParsedDirector> = {
     // this turn's own — nothing has been written yet.
     userTiled(
       input.prompts.directorUser,
-      { '<NARRATION>': material.lastStory || NONE_PLACEHOLDER, '<PLAYER ACTION>': material.effectiveAction },
+      { '<NARRATION>': material.lastStory || NONE_PLACEHOLDER, '<PLAYER ACTION>': narratedAction(input, material) },
       { '<NARRATION>': 'past-narration' },
     ),
   ),
@@ -568,7 +572,7 @@ const characterPass: TurnPassRecord<string> = {
           character: { name: subject.name, stance: subject.stance, entity: subject.entity },
           stats: subject.stats,
           scene: material.directorScene,
-          action: material.effectiveAction,
+          action: narratedAction(input, material),
           diary: subject.diary && strippedEntries(subject.diary, input),
           recap: material.lastStory,
         }),
@@ -597,7 +601,7 @@ const storyboardPass: TurnPassRecord<string> = {
         scene: material.directorScene,
         intents: material.intents,
         overflow: material.overflow,
-        action: material.effectiveAction,
+        action: narratedAction(input, material),
       }),
       'intents',
     ),
@@ -629,11 +633,7 @@ export const narrationPass: TurnPassRecord<string> = {
   buildRequest: (input, material) => {
     // The opening turn sends the player's (editable) cue verbatim; the legacy "START GAME" sentinel maps
     // to the cue this world opens on. Later turns send the bare action, matching the stored history shape.
-    const actionText = isOpening(input)
-      ? material.action === OPENING_STAND_IN
-        ? input.prompts.openingCue
-        : material.action
-      : material.action;
+    const actionText = narratedAction(input, material);
     // The user template and the OOC rider apply only with thinking off — plan and inline modes append
     // their own directives, which must never sandwich against custom text.
     const ridden = hasOocDirective(actionText) && input.prompts.oocDirective.trim();
