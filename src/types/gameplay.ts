@@ -564,6 +564,9 @@ export interface GameState {
   /** The owners whose start has been given: played or in the cast at New Game, or played since. Absent ⇒ a save from
    *  before the record, read as the owners the persona on load and the saved picks account for. */
   seededOwnerIds?: string[];
+  /** The library personas this playthrough has played, so a load keeps a departed one's items, stats and picks.
+   *  Absent ⇒ only the persona on load. */
+  playedLibraryPersonaIds?: string[];
   /** The latest alias each stranger was seen under, by entity id. Absent ⇒ none. */
   strangerAliases?: Record<string, string>;
   /** What this turn moved each entity stat, AI, regen and code together. Absent ⇒ none. */

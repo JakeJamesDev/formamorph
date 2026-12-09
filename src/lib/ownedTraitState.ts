@@ -90,12 +90,21 @@ export const worldWithRecords = <W extends { owners?: readonly OwnerTree[] }>(wo
   return owners === world.owners ? world : { ...world, owners } as W;
 };
 
-/** The entities a loaded playthrough holds: the world's, the discovered cast, and a library persona. */
+/** The entities a loaded playthrough holds: the world's, the discovered cast, and each library persona it has
+ *  played, the current one included. */
 export function heldEntityIds(worldEntityIds: Iterable<string>, state: GameState, persona: PersonaRef | undefined): Set<string> {
   const held = new Set(worldEntityIds);
   for (const d of state.discoveredEntities ?? []) held.add(d.entity.id);
+  for (const id of state.playedLibraryPersonaIds ?? []) held.add(id);
   if (persona?.source === 'library') held.add(persona.entityId);
   return held;
+}
+
+/** `recorded` with each library persona among `refs` added; the same list when none is new. */
+export function withPlayedLibraryPersonas(recorded: readonly string[], ...refs: readonly (PersonaRef | undefined)[]): readonly string[] {
+  const fresh = [...new Set(refs.flatMap((ref) => (ref?.source === 'library' ? [ref.entityId] : [])))]
+    .filter((id) => !recorded.includes(id));
+  return fresh.length ? [...recorded, ...fresh] : recorded;
 }
 
 const keep = <T>(map: Readonly<Record<string, T>> | undefined, held: (id: string) => boolean) =>

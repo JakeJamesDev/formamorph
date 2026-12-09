@@ -46,6 +46,7 @@ The played side is one player everywhere:
   - Detail (ticket 05): "persona-only" means any entity that plays only when picked, the Custom Persona entity included. The save keeps `seededOwnerIds`. A new game writes every owner played or present at the start. A shipped save without the field reads it as the owners played on load plus every owner with an owned-trait entry. An old save that already played a persona-only entity may seed it once more; that is accepted.
 
 - **Q9. A departed library persona survives reload.** After a switch away from a library persona, a save and a reload keep that persona's items, stats and trait picks, so switching back restores them. The save records the departed library personas; the load's orphan check keeps them. **Save-shape change.** Ticket 05 lands first, matching today's drop; ticket 07 adds the record.
+  - Detail (ticket 07): `GameState.playedLibraryPersonaIds`, per state, written at new game and on each switch to a library persona. An absent field reads as the current library persona only. A library entity later deleted from the library stays in the save, inert; the load doesn't prune it. While departed, the standing copies its own items applied to its own stats stay (it still owns them); nothing new applies, ticks or regens.
 
 ## User Stories
 

@@ -13,7 +13,7 @@ import { ActionListTray } from '@/components/game/ActionListTray';
 import { addAction, closeList, listCounts, recordSent, reopenSent, reversalOf, toggleHidden, toldActions, undoNewest, type ActionSnapshot, type ListedAction, type ListedActionFacts, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
 import { useNarrationLayout } from '@/lib/useNarrationLayout';
 import { activeOwnedTraitIds, ownerPins, inPlayOwners, laterDiscovered, libraryUnder, allOwnerTrees } from '@/lib/ownedTraitsInPlay';
-import { recordOwnedModifiers, withOwnedRecorded, worldWithRecords, type RecordOwned } from '@/lib/ownedTraitState';
+import { recordOwnedModifiers, withOwnedRecorded, withPlayedLibraryPersonas, worldWithRecords, type RecordOwned } from '@/lib/ownedTraitState';
 import { personaKey, samePersonaRef } from '@/lib/personaPick';
 import { fallbackSeededOwners, handOverPersona, openingSeededOwners } from '@/lib/personaHandOver';
 import { mapReach, mapRoster } from '@/lib/mapRoster';
@@ -850,6 +850,8 @@ const GameViewer = ({
     setMetEntities,
     seededOwnerIds,
     setSeededOwnerIds,
+    playedLibraryPersonaIds,
+    setPlayedLibraryPersonaIds,
     strangerAliases,
     setStrangerAliases,
     setSelectedEntityId,
@@ -6659,6 +6661,7 @@ const GameViewer = ({
         randomUUID,
       );
       setSeededOwnerIds(handed.seededOwnerIds);
+      setPlayedLibraryPersonaIds(withPlayedLibraryPersonas(playedLibraryPersonaIds, was, ref));
       const to: TraitWorld = { ...gatesTo, itemInstances: handed.instances };
       const moved = switchPersonaStats({ ...traitState, ownedTraits: handed.ownedTraits }, from, to, traitName);
       // The `you` Item Instances' effects and grants move onto the new played entity (Q107, Q117).
@@ -6672,7 +6675,7 @@ const GameViewer = ({
       trackPanelRun(fireSwitchScripts(traitState, settled.state, to, totals, { fromWorld: from }));
     },
     [traitState, gatedWorld, traitName, commitGatedTraits, fireSwitchScripts, settleWithItems, startActionTotals, trackPanelRun, switchRunPort,
-      itemInstances, ownedTraits, seededOwnerIds, setSeededOwnerIds, authoredEntities, authoredLocations, inventoryWorld, worldPlacements, worldOptions, optionsRead,
+      itemInstances, ownedTraits, seededOwnerIds, setSeededOwnerIds, playedLibraryPersonaIds, setPlayedLibraryPersonaIds, authoredEntities, authoredLocations, inventoryWorld, worldPlacements, worldOptions, optionsRead,
       itemEffects, modifierCopies, bodies, setItemInstances],
   );
   /** Runs after PersonaRow set the new reference, so the live state and `personaRef` still read the old persona.
@@ -6779,6 +6782,7 @@ const GameViewer = ({
       commitTraitState(opening.traitState);
       setItemInstances(opening.state.itemInstances ?? []);
       setSeededOwnerIds(openingSeededOwners([...authoredEntities, ...seedLibrary], initialPersona?.ref ?? { source: 'none' }));
+      setPlayedLibraryPersonaIds(withPlayedLibraryPersonas([], initialPersona?.ref));
       setItemEffects(opening.itemEffects.ledger);
       setModifierCopies(opening.itemEffects.modifiers);
       setBodies(opening.bodies);

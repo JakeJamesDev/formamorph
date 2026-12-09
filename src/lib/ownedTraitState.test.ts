@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heldEntityIds, ownedTraitStatesFrom, recordOwnedModifiers, withHeldOwners, withRecordedModifiers } from './ownedTraitState';
+import { heldEntityIds, ownedTraitStatesFrom, recordOwnedModifiers, withHeldOwners, withPlayedLibraryPersonas, withRecordedModifiers } from './ownedTraitState';
 import { GLOBAL_STATS_HOLDER, appliedValuesOf } from './traitCopies';
 import type { GameState, ModifierCopy, OwnedTraitStates, PlayerStat, Trait, TraitRow } from '@/types';
 
@@ -20,6 +20,21 @@ describe('heldEntityIds', () => {
     const discovered = state({ discoveredEntities: [{ entity: { id: 'added', name: 'Added' }, sourceTurnId: 't' }] });
     expect(heldEntityIds(['ash'], discovered, { source: 'library', entityId: 'lib' })).toEqual(new Set(['ash', 'added', 'lib']));
     expect(heldEntityIds(['ash'], state(), { source: 'world', entityId: 'gone' })).toEqual(new Set(['ash']));
+  });
+
+  it('holds each library persona the state records as played', () => {
+    expect(heldEntityIds(['ash'], state({ playedLibraryPersonaIds: ['lib-a', 'lib-b'] }), { source: 'library', entityId: 'lib-b' }))
+      .toEqual(new Set(['ash', 'lib-a', 'lib-b']));
+  });
+});
+
+describe('withPlayedLibraryPersonas', () => {
+  it('adds each new library persona once, and keeps the same list when none is new', () => {
+    const recorded = ['lib-a'];
+    expect(withPlayedLibraryPersonas(recorded, { source: 'library', entityId: 'lib-b' }, { source: 'library', entityId: 'lib-b' }))
+      .toEqual(['lib-a', 'lib-b']);
+    expect(withPlayedLibraryPersonas(recorded, { source: 'library', entityId: 'lib-a' }, { source: 'world', entityId: 'ash' }, { source: 'none' }, undefined))
+      .toBe(recorded);
   });
 });
 

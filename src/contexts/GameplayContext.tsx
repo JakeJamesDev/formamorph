@@ -219,6 +219,8 @@ function useProvideGameplay() {
   const [metEntities, setMetEntities] = useState<readonly string[]>([]);
   // The owners whose start has been given. Null: a save from before the record, read at the next persona switch.
   const [seededOwnerIds, setSeededOwnerIds] = useState<readonly string[] | null>(null);
+  // The library personas this playthrough has played, the current one included once recorded.
+  const [playedLibraryPersonaIds, setPlayedLibraryPersonaIds] = useState<readonly string[]>([]);
   // The latest alias each stranger was seen under, by entity id. Snapshotted per turn too.
   const [strangerAliases, setStrangerAliases] = useState<StrangerLabels>({});
   // The runtime character ids, so a join can tell their positions from the world entities'. A join adds its
@@ -494,6 +496,7 @@ function useProvideGameplay() {
       ...(Object.keys(genericStates).length ? { genericStates } : {}),
       ...(metEntities.length ? { metEntities: [...metEntities] } : {}),
       ...(seededOwnerIds ? { seededOwnerIds: [...seededOwnerIds] } : {}),
+      ...(playedLibraryPersonaIds.length ? { playedLibraryPersonaIds: [...playedLibraryPersonaIds] } : {}),
       ...(Object.keys(strangerAliases).length ? { strangerAliases: { ...strangerAliases } } : {}),
       ...(Object.keys(entityStatChanges).length ? { entityStatChanges } : {}),
       ...(Object.keys(codePins).length ? { codePins } : {}),
@@ -528,7 +531,7 @@ function useProvideGameplay() {
       // Add a version flag for backward compatibility
       stateVersion: 2
     };
-  }, [globalStats, globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats, entityPositions, uniqueStates, genericStates, metEntities, seededOwnerIds, strangerAliases, entityStatChanges, codePins, loreToggles, mediaOverrides, worldOptionValues, itemInstances, runtimeItems, itemEffects, modifiers, bodies, visibleEntities, discoveredEntities, suppressedCharacterNames, logEntries,
+  }, [globalStats, globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats, entityPositions, uniqueStates, genericStates, metEntities, seededOwnerIds, playedLibraryPersonaIds, strangerAliases, entityStatChanges, codePins, loreToggles, mediaOverrides, worldOptionValues, itemInstances, runtimeItems, itemEffects, modifiers, bodies, visibleEntities, discoveredEntities, suppressedCharacterNames, logEntries,
       currentLocation, gameTime, startHour, weather, playerStartLocationId, openingPlacement, fullMessageHistory, characterData, choices, isGameStarted, playerNotes, currentPage]);
   /** Snapshot the live gameplay state into a single `GameState` (stamped `stateVersion: 2`), deliberately
    *  omitting the `gameStates` history array and instead recording `previousStateIndex`; `worldName` is left
@@ -558,6 +561,7 @@ function useProvideGameplay() {
       setGenericStates(gameState.genericStates ?? {});
       setMetEntities(gameState.metEntities ?? []);
       setSeededOwnerIds(gameState.seededOwnerIds ?? null);
+      setPlayedLibraryPersonaIds(gameState.playedLibraryPersonaIds ?? []);
       setStrangerAliases(gameState.strangerAliases ?? {});
       setCodePins(gameState.codePins ?? EMPTY_PINS);
       setLoreToggles(gameState.loreToggles ?? NO_LORE_TOGGLES);
@@ -1228,6 +1232,8 @@ function useProvideGameplay() {
     setMetEntities,
     seededOwnerIds,
     setSeededOwnerIds,
+    playedLibraryPersonaIds,
+    setPlayedLibraryPersonaIds,
     strangerAliases,
     setStrangerAliases,
     codePins,
