@@ -14,6 +14,7 @@ import type { TurnCommit } from './computeTurnCommit';
 import type { ReplayedTrigger } from '@/lib/statCodeTurn';
 import type { TurnStatGates } from '@/lib/statGates';
 import type { StatResponse } from '@/lib/statRequest';
+import type { PlayedSideStats } from '@/lib/starvation';
 import type { AITurnResult, Effect, Entity, GameLocation, ModifierLedger, PlayerStat } from '@/types';
 
 const PIER: GameLocation = { id: 'loc-pier', name: 'The Long Pier' };
@@ -58,7 +59,7 @@ const hungerAt = (value: number): PlayerStat[] => [
   { id: 'stat-hunger', name: 'Hunger', type: 'number', description: '', min: 0, max: 100, value, regen: 0, descriptors: [] },
 ];
 /** Hunger at the starvation threshold when the turn began. */
-const PRE_TURN_STATS = hungerAt(20);
+const PRE_TURN_STATS: PlayedSideStats = { global: hungerAt(20), played: [] };
 
 /** A live landing that the player stayed for. */
 const landLive = async (...args: [LiveLandingInput, FakePort['port'], FakePort['scripts']]) => {

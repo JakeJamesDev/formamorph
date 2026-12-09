@@ -85,7 +85,7 @@ import { createSwipeProgress } from "@/lib/swipeProgress";
 import { CollapsingTabsList } from "@/components/ui/collapsing-tabs-list";
 import { Dialog, DialogContent, DialogTitle, dialogTitleRow } from "@/components/ui/dialog";
 import { AI_CONTEXT_DIALOG_SIZE } from "@/components/aiContext/aiContextDialogSize";
-import { cn } from "@/lib/utils";
+import { clamp, cn } from "@/lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tip } from "@/components/ui/tooltip";
 import { Meta } from "@/components/ui/typography";
@@ -321,7 +321,7 @@ import {
   type CausedSwitch, type GatedTraitResult, type TraitRuntimeState, type TraitWorld,
 } from "../lib/traitRuntime";
 import { mediaOverrideReader, personaEntityId, soundWithOverride } from "../lib/mediaOverrides";
-import { starvationLoss } from "../lib/starvation";
+import { playedSideOf, starvationLoss, type PlayedSideStats } from "../lib/starvation";
 import { useSettleOnSaveLoad } from "../lib/useSettleOnSaveLoad";
 import { useTurnSettle } from "../lib/useTurnSettle";
 import { useLandedWrites } from "../lib/useLandedWrites";
@@ -1875,20 +1875,6 @@ const GameViewer = ({
   const [mobileSwipe] = useState(createSwipeProgress);
   const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
 
-  /**
-   * Move a stat by `delta`, clamped to its range. Deltas rather than absolute values because a turn's other
-   * updates to the same stat may still be queued: React runs updaters in order, so this lands on their result
-   * instead of overwriting it with a value read before they applied.
-   */
-  const adjustStatByName = useCallback((name: string, delta: number) => {
-    setGlobalStats((prevStats) =>
-      prevStats.map((stat) =>
-        stat.name === name
-          ? { ...stat, value: Math.max(stat.min, Math.min(stat.max, stat.value + delta)) }
-          : stat,
-      ),
-    );
-  }, [setGlobalStats]);
   const messagesPerPage = 2; // One AI message + one user message
 
   // Shared rewind sweep: cut the flat history at `page` and prune everything keyed by turn id to the
@@ -2566,14 +2552,25 @@ const GameViewer = ({
     return { base, outputBase, afterTriggers, gates, optionValues, outputOptions, overCode, ...(items ? { items } : {}), ...(world ? { world } : {}) };
   };
 
-  /** The pre-turn stats a re-roll's starvation check reads, with names resolved under the pre-turn pins at `locationId`. */
-  const thresholdStatsOf = (preTurn: LiveSnapshot, locationId: string | undefined, optionValues: WorldOptionValues | undefined): PlayerStat[] => {
+  /** The played side's stats over `global` and `owned`, each played entity's names resolved by `resolveName`. */
+  const playedSideFor = (
+    global: readonly PlayerStat[], owned: EntityStatValues, resolveName: (entity: Entity, text: string) => string,
+  ): PlayedSideStats => playedSideOf(global, owned, playedEntities.map((e) => e.id), (id, stats) => {
+    const entity = playedEntities.find((e) => e.id === id);
+    return entity ? resolveStatNames(stats, (text) => resolveName(entity, text)) : stats;
+  });
+
+  /** The played side's pre-turn stats a re-roll's starvation check reads, with names resolved under the pre-turn pins at `locationId`. */
+  const thresholdStatsOf = (preTurn: LiveSnapshot, locationId: string | undefined, optionValues: WorldOptionValues | undefined): PlayedSideStats => {
     const prePins = pinsFor(preTurn.codePins ?? {}, {
       optionValues,
       traits: preTurn.globalTraits, disabledTraitIds: preTurn.disabledTraitIds ?? [], ownedTraits: preTurn.ownedTraits ?? {},
       stats: preTurn.globalStats, entityStats: preTurn.entityStats ?? {}, locationId,
-    }).world;
-    return resolveStatNames(preTurn.globalStats, (text) => resolveFor(prePins, text));
+    });
+    return playedSideFor(
+      resolveStatNames(preTurn.globalStats, (text) => resolveFor(prePins.world, text)), preTurn.entityStats ?? {},
+      (entity, text) => resolveEntityFor(prePins, entity, text),
+    );
   };
 
   /**
@@ -3281,10 +3278,10 @@ const GameViewer = ({
 
   // Regen + starvation for `hours`, WITHOUT advancing game time. Split out from handleTimePassed so a stat
   // re-roll can re-apply the same tick (a re-roll must not lose the turn's regen, but must not re-advance
-  // time either). `thresholdStats` is the pre-turn stats the starvation check reads, so a re-roll thresholds
+  // time either). `thresholdStats` is the played side's pre-turn stats the starvation check reads, so a re-roll thresholds
   // on the same pre-turn Hunger the original turn did rather than the re-rolled value. `gates` are the turn's (Q36).
   const applyRegenTick = useCallback(
-    (hours: number, thresholdStats: readonly PlayerStat[], gates: TurnStatGates) => {
+    (hours: number, thresholdStats: PlayedSideStats, gates: TurnStatGates) => {
       // New turn's changes are landing — make sure any pending text fade-out flag is cleared so this
       // turn's delta text shows normally (covers a response that beat the submit-time fade timer).
       settleStatDeltas();
@@ -3310,20 +3307,27 @@ const GameViewer = ({
       // This turn's AI changes and the regen above are both still queued, so the penalty subtracts via an
       // updater, which lands on the regenerated Health rather than overwriting it. The threshold reads the
       // pre-turn Hunger (thresholdStats), which the caller passes explicitly.
-      const healthLoss = starvationLoss(thresholdStats, activeStatEnabled(thresholdStats, gates.player), hours);
-      if (healthLoss !== null) {
-        adjustStatByName(fixedEnglish("Health"), -healthLoss);
+      const starving = starvationLoss(thresholdStats, (owner, statId) => !(owner === null ? gates.player : statsOffFor(gates.sent, owner)).has(statId), hours);
+      if (starving) {
+        const { owner, statId, loss } = starving;
+        const lose = (stats: PlayerStat[]) => stats.map((stat) => stat.id === statId ? { ...stat, value: clamp(stat.value - loss, stat.min, stat.max) } : stat);
+        if (owner === null) {
+          setGlobalStats(lose);
+          addStatDeltas(null, { health: -loss });
+        } else {
+          // An entity row's delta counts from the turn's baseline, so it needs no delta write.
+          setEntityStats((prev) => prev[owner] ? { ...prev, [owner]: lose(prev[owner]) } : prev);
+        }
         // The loss scales by the turn's measured hours, so it's usually fractional — the log reads to a
         // tenth rather than printing the raw float. The stat still takes the exact amount.
-        addLogEntry(i18n.t(($) => $.play.gameView.log.starving, { amount: Math.round(healthLoss * 10) / 10 }));
-        addStatDeltas(null, { health: -healthLoss });
+        addLogEntry(i18n.t(($) => $.play.gameView.log.starving, { amount: Math.round(loss * 10) / 10 }));
       }
     },
-    [adjustStatByName, addLogEntry, setGlobalStats, setEntityStats, entityOwnersOf, gatedWorld, addStatDeltas, settleStatDeltas],
+    [addLogEntry, setGlobalStats, setEntityStats, entityOwnersOf, gatedWorld, addStatDeltas, settleStatDeltas],
   );
 
   const handleTimePassed = useCallback(
-    (hours: number, thresholdStats: readonly PlayerStat[], gates: TurnStatGates) => {
+    (hours: number, thresholdStats: PlayedSideStats, gates: TurnStatGates) => {
       setGameTime((prevTime) => prevTime + hours);
       applyRegenTick(hours, thresholdStats, gates);
     },
@@ -3990,7 +3994,7 @@ const GameViewer = ({
     if (signal.aborted) return;
     landingControllerRef.current = abortControllerRef.current;
     const landed = await landTurn({
-      mode: 'live', commit, signal, location: turn.location, thresholdStats: globalStats, context: turn.context, entityMove: turn.entityMove,
+      mode: 'live', commit, signal, location: turn.location, thresholdStats: playedSideFor(globalStats, entityStats, resolveEntityText), context: turn.context, entityMove: turn.entityMove,
       prose: turn.prose, told: turn.told, onCallWorld: turn.onCallWorld, entities, allEntities, locations,
     }, turnLandingPort(() => toolCalls?.armed("after") ?? [], runtimeItems), turnScriptsOf({}, { live: liveOutputSource }));
     if (landingControllerRef.current?.signal === signal) landingControllerRef.current = null;
@@ -4997,8 +5001,8 @@ const GameViewer = ({
         triggers?: readonly ScriptTrigger[];
         /** The entities' values after this turn's AI asks, and the asks, by owner. */
         entityTurn?: { values: EntityStatValues; asks: Record<string, StatCodeTurn["asks"]> };
-        /** The pre-turn stats the regen tick's starvation check reads. Absent ⇒ no penalty lands beside the run. */
-        thresholdStats?: readonly PlayerStat[];
+        /** The played side's pre-turn stats the regen tick's starvation check reads. Absent ⇒ no penalty lands beside the run. */
+        thresholdStats?: PlayedSideStats;
         /** The world the run's traits hold under, when its render has not committed yet. Absent ⇒ the live one. */
         traitWorld?: TraitWorld;
         /** A stat re-roll's. Aborted while the run executes, the run lands nothing. */

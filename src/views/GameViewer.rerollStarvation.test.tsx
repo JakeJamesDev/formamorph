@@ -6,7 +6,7 @@ import { sseResponse, sseReply } from '@/test/aiTextFixtures';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import { closedTurns } from '@/lib/memoryView';
-import type { PlayerStat, Script, Trait, World } from '@/types';
+import type { Entity, PlayerStat, Script, Trait, World } from '@/types';
 
 /** A re-roll reads the starvation threshold from the pre-turn stats, as the turn did (Q11, Q28). */
 
@@ -62,8 +62,8 @@ beforeEach(() => {
 
 const rerollReady = () => waitFor(() => expect(screen.getByRole('button', { name: 'Regenerate Stats' })).toBeEnabled());
 
-async function playTurn(world: World) {
-  renderGameViewer(world, { inGameplay: <Probe /> });
+async function playTurn(world: World, persona?: string) {
+  renderGameViewer(world, { inGameplay: <Probe />, ...(persona && { initialPersona: { ref: { source: 'world' as const, entityId: persona } } }) });
   await screen.findByPlaceholderText(/Type your action/);
   stubEndpoint();
   fireEvent.change(screen.getByPlaceholderText(/Type your action/), { target: { value: 'I wait.' } });
@@ -106,6 +106,22 @@ describe('a stat re-roll of a turn whose before box moved Hunger across the star
     await waitFor(() => expect(live().codePins).not.toEqual({}));
     await rerollStats();
     await waitFor(() => expect(valueOf('health')).toBe(495));
+  });
+});
+
+describe('a played persona that owns Hunger and Health', () => {
+  const ash: Entity = {
+    id: 'ash', name: 'Ash', persona: true, personaOnly: true, stats: [number('ash-health', 'Health', 500), number('ash-hunger', 'Hunger', 10)],
+  } as Entity;
+  const ownValueOf = (id: string) => live().entityStats.ash?.find((s) => s.id === id)?.value;
+
+  it('starves on its own stats, through the turn and its stat re-roll', async () => {
+    await playTurn(harborWorld({ stats: [number('health', 'Health', 500), number('hunger', 'Hunger', 60)], entities: [ash] }), 'ash');
+    await waitFor(() => expect(ownValueOf('ash-health')).toBe(495));
+    expect(valueOf('health')).toBe(500);
+    await rerollStats();
+    await waitFor(() => expect(ownValueOf('ash-health')).toBe(495));
+    expect(valueOf('health')).toBe(500);
   });
 });
 

@@ -14,9 +14,10 @@ import { entityCodeTurns, withOwnerCodeResults, type statOwnerEntities } from '@
 import { readsTurnStart, type RunTiming } from '@/lib/statCodeTiming';
 import { savedTraits } from '@/lib/statCodeTraits';
 import { gateStatsOf, traitGateInput, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
-import { activeStatEnabled, refreshChosenTraits, refreshSavedStats } from '@/lib/traitEffects';
+import { activeStatEnabled, refreshChosenTraits, refreshSavedStats, statsOffFor } from '@/lib/traitEffects';
 import { appliedStatDeltas, applyRegen, sumDeltas } from '@/lib/statChanges';
-import { starvationLoss } from '@/lib/starvation';
+import { starvationLoss, type PlayedSideStats } from '@/lib/starvation';
+import type { OwnerId } from '@/lib/scope';
 import { resolveStatNames, resolveStatText } from '@/lib/resolveWorldNames';
 import { sandboxMediaOf } from '@/lib/sandboxMedia';
 import { personaEntityId, withMediaWrites } from '@/lib/mediaOverrides';
@@ -269,8 +270,8 @@ export interface ScriptRunInput {
   triggers?: readonly ScriptTrigger[];
   /** The entities' values after this turn's AI asks, and the asks, by owner. */
   entityTurn?: { values: EntityStatValues; asks: Record<string, StatCodeTurn['asks']> };
-  /** The pre-turn stats the regen tick's starvation check reads. Absent ⇒ no penalty lands beside the run. */
-  thresholdStats?: readonly PlayerStat[];
+  /** The played side's pre-turn stats the regen tick's starvation check reads. Absent ⇒ no penalty lands beside the run. */
+  thresholdStats?: PlayedSideStats;
 }
 
 /** What one run's assembly built: the run's turn, what it left, and the reads the landing closures share. */
@@ -394,8 +395,13 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
     },
   );
   // The starvation penalty the regen tick lands beside this run, so the run's stat snapshot holds it.
-  const healthLoss = tick && thresholdStats ? starvationLoss(thresholdStats, enabled, clock.deltaHours ?? FLAT_HOURS_PER_TURN) : null;
-  const health = healthLoss === null ? undefined : stats.find((s) => s.name === "Health");
+  // An owner reads the turn's sent gates, as the regen tick's penalty does.
+  const statLive = (owner: OwnerId, statId: string) => (owner === null ? enabled[statId] !== false
+    : gates ? !statsOffFor(gates.sent, owner).has(statId)
+    : ownerRows.find((row) => row.id === owner)?.enabled[statId] !== false);
+  const starving = tick && thresholdStats
+    ? starvationLoss(thresholdStats, statLive, clock.deltaHours ?? FLAT_HOURS_PER_TURN)
+    : null;
   const here = read.location;
   const { owners, ownerTurns } = splitOwnerTurns(ownerRows);
   const scriptWeather = { current: read.weather, allowed: allowedWeatherKinds(world.weather) };
@@ -487,7 +493,9 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
     timing,
     prompts: read.prompts(timing),
     previous: resolveStatText(before, resolveStart), asks, regenApplied, ownerTurns,
-    ...(health && healthLoss !== null ? { penalties: { [health.id]: healthLoss } } : {}),
+    ...(starving && (starving.owner === null
+      ? { penalties: { [starving.statId]: starving.loss } }
+      : { ownerPenalties: { [starving.owner]: { [starving.statId]: starving.loss } } })),
     statNameOf: (stat) => read.resolvePH(stat.name),
     traitNameOf: (trait) => read.resolveTraitText(trait, trait.name),
     worldScripts: world.scripts, rowOrder: runRowKeys(world.scriptTab, timing), switchRowOrder: runRowKeys(world.scriptTab, 'switch'),

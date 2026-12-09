@@ -171,9 +171,9 @@ export interface StatCodeTurn {
   narration?: NarrationInput;
   /** The switch a `switch` run fires on. The run's state is the one the switch left. */
   switched?: TraitSwitchEvent;
-  /** The global stats a penalty's "no script moved it" compares against, when a nested run fired inside a timing
-   *  that began earlier. Absent ⇒ when this run began. */
-  penaltyStart?: readonly PlayerStat[];
+  /** The stats a penalty's "no script moved it" compares against, when a nested run fired inside a timing that began
+   *  earlier. Absent ⇒ when this run began. */
+  penaltyStart?: TimingStart;
   /** The world the switches held under before they fired, when it differs (a persona change). A switch-off's
    *  trait reads this one (Q16). Absent ⇒ `ownerTraits.world`. */
   switchedFrom?: TraitWorld;
@@ -207,6 +207,8 @@ export interface StatCodeTurn {
   /** Stat id → the value a penalty takes from the turn owner's stat after the run, unless code moves that stat:
    *  the starvation penalty. */
   penalties?: Readonly<Record<string, number>>;
+  /** Each entity owner's `penalties`, by owner id. */
+  ownerPenalties?: Readonly<Record<string, Readonly<Record<string, number>>>>;
   /** Who answers `player.*`. Absent, the game's prompt store does. */
   prompts?: ScriptPromptHost;
   /** World Tool calls that run ahead of every script of the timing, in this order (Q4). Absent ⇒ none. */
@@ -1319,7 +1321,7 @@ async function runScripts(turn: StatCodeTurn, nesting: RunNesting = ACTION_TOP, 
     if (!fired.length && !landed.events.length) return;
     // The nested runs read the choices so far. Their own switches hold under the world they ran in.
     const read = choices && now.state.turn ? { ...now.state, turn: { ...now.state.turn, choices } } : now.state;
-    let at: StatCodeTurn = { ...now, state: read, switchedFrom: undefined, penaltyStart: turn.penaltyStart ?? began.stats };
+    let at: StatCodeTurn = { ...now, state: read, switchedFrom: undefined, penaltyStart: turn.penaltyStart ?? began };
     if (fired.length) at = await switchRuns(at, fired, nesting, steps, action);
     if (landed.events.length) at = await itemRuns(at, landed.events, nesting, steps, action);
     now = { ...now, state: at.state };
@@ -1418,12 +1420,13 @@ function settledStep(
   const mainWrites = byOwner.get(null) ?? new Map<string, SettledWrite>();
   const ownerWrites = new Map(owned.map((owner) => [owner.id, byOwner.get(owner.id) ?? new Map<string, SettledWrite>()]));
   // The snapshot every settle below reads: the code writes applied with no switch yet, then the penalties.
+  const penaltyStart = turn.penaltyStart ?? began;
   const landedMain = withPenalties(
-    settleWrites(state.stats, state.stats, mainWrites, ownerStatTraitsInForce(before, world, null), source, GLOBAL_STATS_HOLDER).stats, turn.penalties, turn.penaltyStart ?? began.stats,
+    settleWrites(state.stats, state.stats, mainWrites, ownerStatTraitsInForce(before, world, null), source, GLOBAL_STATS_HOLDER).stats, turn.penalties, penaltyStart.stats,
   );
-  const landedOwners: EntityStatValues = Object.fromEntries(owned.map((owner) => [owner.id, settleWrites(
+  const landedOwners: EntityStatValues = Object.fromEntries(owned.map((owner) => [owner.id, withPenalties(settleWrites(
     owner.stats, owner.stats, ownerWrites.get(owner.id) ?? new Map(), ownerStatTraitsInForce(before, world, owner.id), source, owner.id,
-  ).stats]));
+  ).stats, turn.ownerPenalties?.[owner.id], penaltyStart.owners[owner.id] ?? owner.stats)]));
   const landed = { ...before, stats: landedMain, entityStats: landedOwners };
   const gateStats = gateSnapshot(withStateGateStats(state, gateStatsOf(landed, world)), landed, world);
 

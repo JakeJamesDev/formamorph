@@ -14,6 +14,7 @@ import type { TurnStatGates } from '@/lib/statGates';
 import type { Script } from '@/types';
 
 const OPEN: TurnStatGates = { player: new Set(), sent: { global: new Set(), owners: {} } };
+const NO_SIDE = { global: [], played: [] };
 const CLOCK = { deltaHours: 1, elapsedHours: 11 };
 const nerve = (value: number) => stat({ id: 'nerve', name: 'Nerve', value });
 
@@ -59,7 +60,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('the stat changes', () => {
   it('lays the response on the stats, then runs the After the AI batch over it', async () => {
     const { fake, landing, assembled } = landingOver(scripts('stats.Strength.value = stats.Strength.value + 1;'));
-    const landed = await landing.applyStatChanges(RESPONSE, CLOCK, null, [], [], OPEN);
+    const landed = await landing.applyStatChanges(RESPONSE, CLOCK, null, [], NO_SIDE, OPEN);
     expect(landed).not.toBeNull();
     const steps = fake.steps();
     const batch = steps.indexOf('callouts');
@@ -79,7 +80,7 @@ describe('the stat changes', () => {
       globalStats: [strength(2)], entityStats: { rook: [nerve(0)] }, codePins: {}, loreToggles: {}, mediaOverrides: {}, globalTraits: [],
       disabledTraitIds: [], appliedTraitValues: {}, cascadeOffTraitIds: {}, ownedTraits: {},
     };
-    await landing.applyStatChanges(RESPONSE, CLOCK, base, [], [], OPEN);
+    await landing.applyStatChanges(RESPONSE, CLOCK, base, [], NO_SIDE, OPEN);
     expect(fake.calls.map((call) => call.name)).not.toContain('readStats');
     expect(assembled[0]).toMatchObject({ before: [strength(2)], afterAsks: [{ id: 'strength', value: 4 }], base });
     expect(fake.calls.find((call) => call.name === 'showStatDeltas')?.args).toEqual([{ strength: 2 }]);
@@ -87,7 +88,7 @@ describe('the stat changes', () => {
 
   it('runs stat code over zero asks with no response', async () => {
     const { fake, landing, assembled } = landingOver(scripts('stats.Strength.value = 9;'));
-    await landing.runStatCode(CLOCK, null, [], [], OPEN);
+    await landing.runStatCode(CLOCK, null, [], NO_SIDE, OPEN);
     expect(fake.steps()).not.toContain('statDiagnostics');
     expect(assembled[0]).toMatchObject({ before: [strength(6)], afterAsks: [strength(6)], asks: [], timing: 'after' });
     expect(fake.state.stats).toMatchObject([{ id: 'strength', value: 9 }]);

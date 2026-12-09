@@ -3,6 +3,7 @@
  * writes to the armed snapshot. The view passes one effects port; the order lives here.
  */
 import { commitEntityMoves, withCodeWrites, type TurnCommit, type TurnCommitContext, type TurnDiscovery } from './computeTurnCommit';
+import type { PlayedSideStats } from '@/lib/starvation';
 import { turnEffectsAt, type TurnEffects, type TurnEffectStep } from './turnEffects';
 import { aiChoicesOf, choicesPatch, turnReply } from './storedTurn';
 import { selectVisitorAdditions } from './narrationReading';
@@ -24,7 +25,7 @@ import type { GateStats } from '@/lib/traitGates';
 import type { ToldAction } from '@/lib/actionList';
 import type { ItemScriptEvent } from '@/lib/inventory';
 import { savedStatAsks, statResponseChanges, type StatResponse } from '@/lib/statRequest';
-import type { AITurnResult, Entity, GameLocation, InventoryOwner, InventoryPassOp, ModifierLedger, PlayerStat, WeatherKind } from '@/types';
+import type { AITurnResult, Entity, GameLocation, InventoryOwner, InventoryPassOp, ModifierLedger, WeatherKind } from '@/types';
 
 /** The book a running turn's scripts read, and the story minute it was placed at. */
 export interface ScriptBook {
@@ -62,9 +63,9 @@ export interface TurnLandingPort<S> {
   /** The gates as they stand, which a live turn lands under. */
   readStatGates(): TurnStatGates;
   /** Advances the clock and ticks regen. */
-  passTime(hours: number, thresholdStats: readonly PlayerStat[], gates: TurnStatGates): void;
+  passTime(hours: number, thresholdStats: PlayedSideStats, gates: TurnStatGates): void;
   /** Ticks regen alone. */
-  tickRegen(hours: number, thresholdStats: readonly PlayerStat[], gates: TurnStatGates): void;
+  tickRegen(hours: number, thresholdStats: PlayedSideStats, gates: TurnStatGates): void;
   /** Moves the clock alone. */
   moveClock(hours: number): void;
   choicesEnabled(): boolean;
@@ -209,8 +210,8 @@ export interface LandingFacts {
   /** A Stop raised during the live landing gates the choices only. A stat re-roll's ends it at any await. */
   signal: AbortSignal;
   location: GameLocation | null;
-  /** The pre-turn stats, which the starvation check reads (Q11). */
-  thresholdStats: readonly PlayerStat[];
+  /** The played side's pre-turn stats, which the starvation check reads (Q11). */
+  thresholdStats: PlayedSideStats;
   /** What the commit was computed from, which the later code writes lay over. */
   context: TurnCommitContext;
   /** Where tracked entities stood and who followed when the turn began, where the player stood, and what the turn

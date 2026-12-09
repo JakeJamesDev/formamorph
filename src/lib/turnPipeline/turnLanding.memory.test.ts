@@ -53,7 +53,7 @@ function memoryGame(notes: MemoryNote[] = [], met: readonly string[] = []) {
       const scriptMet = record.meets ?? [];
       game.met = game.met.filter((id) => !scriptMet.includes(id));
       return land(() => fakeTurnLandingPort({ met: game.met, statRun: ran(after), ...options }), true, (fake) => landTurn(statRerollInput(turn, {
-        signal: new AbortController().signal, location: null, gameTime: 11, calendar: undefined, startLocationId: undefined, thresholdStats: [], replayedWorld: before,
+        signal: new AbortController().signal, location: null, gameTime: 11, calendar: undefined, startLocationId: undefined, thresholdStats: { global: [], played: [] }, replayedWorld: before,
         saved: { base: { label: 'replayed' }, owners: [], gates: OPEN_GATES, book: EMPTY_BOOK, bookDifference: undefined, playerChanges: changes },
       }), fake.port, fake.scripts));
     },
@@ -171,7 +171,7 @@ describe('script memory in a stat re-roll', () => {
     const { scriptMemory: _gone, ...old } = game.turn!;
     const fake = fakeTurnLandingPort({ statRun: ran({ pins: ['New.'], memory: ['New line.'], entities: [meet('mara')] }) });
     await landTurn(statRerollInput(old, {
-      signal: new AbortController().signal, location: null, gameTime: 11, calendar: undefined, startLocationId: undefined, thresholdStats: [], replayedWorld: { pins: ['x'] },
+      signal: new AbortController().signal, location: null, gameTime: 11, calendar: undefined, startLocationId: undefined, thresholdStats: { global: [], played: [] }, replayedWorld: { pins: ['x'] },
       saved: { base: { label: 'replayed' }, owners: [], gates: OPEN_GATES, book: EMPTY_BOOK, bookDifference: undefined },
     }), fake.port, fake.scripts);
     for (const step of ['landScriptPins', 'landNamedWrites', 'landMeets', 'landMemoryWrites'] as const) expect(fake.steps()).not.toContain(step);

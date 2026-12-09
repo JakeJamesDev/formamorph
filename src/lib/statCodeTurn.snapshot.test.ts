@@ -81,6 +81,18 @@ describe('the stat snapshot a run settles against', () => {
     expect(valueOf(out.stats, 'health')).toBe(52);
   });
 
+  it('lands an owner’s starvation penalty in that owner’s slot of the snapshot', async () => {
+    const out = await runStatCodeTurn(turn({
+      stats: [stat({ id: 'health', name: 'Health', value: 52 })],
+      ownerTraits: { acquired: [], disabledTraitIds: [], appliedValues: {}, world: { traits: [], groups: [] } },
+      owners: [{ id: 'ash', stats: [stat({ id: 'ash-health', name: 'Health', value: 40 })], enabled: {}, previous: [], regenApplied: {} }],
+      ownerPenalties: { ash: { 'ash-health': 5 } },
+    }));
+    expect(out.gateStats.owners.ash['ash-health'].value).toBe(35);
+    // Control: the global Health takes none.
+    expect(out.gateStats.global.health.value).toBe(52);
+  });
+
   it('keeps the owners the run does not land, and lands the entities it runs', async () => {
     const out = await runStatCodeTurn(turn({
       stats: [stat({ id: 'rage', name: 'Rage', value: 70 })],

@@ -3,6 +3,7 @@
  * their After the AI batch, the Effect ticks and the item events. The Turn Landing takes them as one injected value.
  */
 import { applyEntityStatResponse } from '@/lib/entityStats';
+import type { PlayedSideStats } from '@/lib/starvation';
 import { effectLog } from '@/lib/modifierSettle';
 import { resolveStatNames } from '@/lib/resolveWorldNames';
 import { appliedStatDeltas } from '@/lib/statChanges';
@@ -43,15 +44,15 @@ export interface OutputLanding<S> {
 export interface TurnScripts<S> {
   /** Lands the During AI Output run: the live one, or a saved turn's writes over `base`. */
   landOutputRun(saved?: { base: S; writes: readonly ReplayedTrigger[] }): Promise<OutputLanding<S>>;
-  /** Lays the stat response on the stats, then runs the After the AI batch. `thresholdStats` are the pre-turn stats the
-   *  starvation check reads. */
+  /** Lays the stat response on the stats, then runs the After the AI batch. `thresholdStats` are the played side's pre-turn
+   *  stats the starvation check reads. */
   applyStatChanges(
-    response: StatResponse, clock: StatClock, base: S | null, triggers: readonly ScriptTrigger[], thresholdStats: readonly PlayerStat[],
+    response: StatResponse, clock: StatClock, base: S | null, triggers: readonly ScriptTrigger[], thresholdStats: PlayedSideStats,
     gates: TurnStatGates,
   ): PromiseLike<StatCodeLanding | null>;
   /** The After the AI batch over zero asks. */
   runStatCode(
-    clock: StatClock, base: S | null, triggers: readonly ScriptTrigger[], thresholdStats: readonly PlayerStat[], gates: TurnStatGates,
+    clock: StatClock, base: S | null, triggers: readonly ScriptTrigger[], thresholdStats: PlayedSideStats, gates: TurnStatGates,
   ): PromiseLike<StatCodeLanding | null>;
   runEffectTicks(ticks: readonly EffectTickCopy[], hours: number, now: number, totals: ActionTotals): Promise<void>;
   runItemEvents(events: readonly ItemScriptEvent[], totals: ActionTotals): Promise<void>;
