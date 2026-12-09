@@ -28,7 +28,7 @@ import type {
   StatModifierRow, Trait, TraitModifierRow,
 } from '@/types';
 import type { StoredSighting } from '@/lib/items';
-import { heldWants, statOwnerOf, type ItemUse } from './effects';
+import { heldWants, statOwnerOf, statRowOwnerOf, type ItemUse } from './effects';
 import type { ItemScriptEvent } from './index';
 import { grantKey, wantedGrants } from './grants';
 import { grantingTrait, traitChain, withoutTraitHeld } from '@/lib/traitChain';
@@ -112,6 +112,8 @@ interface Act {
   item: Item;
   when: Extract<ItemTiming, 'used' | 'firstObtain'>;
   sighting: StoredSighting;
+  /** The entity a stat row of this act moves, by stat id. */
+  statHolder: (statId: string) => string;
 }
 
 interface Pass {
@@ -161,6 +163,8 @@ function reader(world: InventorySettleWorld) {
     for (const [key, source] of grantsOf(instances, traitWorld(instances), ledger).sources) lastSources.set(key, source);
   };
   const ownerOf = (where: ItemInstanceWhere, entityStats: EntityStatValues) => statOwnerOf(where, { persona, entities: world.entities }, entityStats);
+  const statHolderOf = (where: ItemInstanceWhere, holderId: string, entityStats: EntityStatValues) => (statId: string) =>
+    statRowOwnerOf(where, statId, { persona, entities: world.entities }, entityStats) ?? holderId;
   const played = persona ? playedEntityIds(persona, world.entities) : [];
   /** The owner key a `where`'s Body goes by, the played entities' the played Persona's. */
   const bodyOwnerOf = (where: ItemInstanceWhere): string | null =>
@@ -170,7 +174,7 @@ function reader(world: InventorySettleWorld) {
     ...itemUses.flatMap((use) => {
       const holderId = ownerOf(use.where, entityStats);
       const item = items.get(use.itemId);
-      return holderId === null || !item ? [] : [{ holderId, bodyOwner: bodyOwnerOf(use.where), item, when: 'used' as const, sighting: storedSighting(use) }];
+      return holderId === null || !item ? [] : [{ holderId, bodyOwner: bodyOwnerOf(use.where), item, when: 'used' as const, sighting: storedSighting(use), statHolder: statHolderOf(use.where, holderId, entityStats) }];
     }),
     ...firsts,
   ];
@@ -183,10 +187,16 @@ function reader(world: InventorySettleWorld) {
     }]));
   });
   /** The plain stat and trait rows `acts` start, Instant or timed, and their timed Body rows. */
-  const rowApplicationsOf = (acts: readonly Act[], timed: boolean): RowApplication[] => acts.flatMap(({ holderId, item, when, sighting }) => {
+  const rowApplicationsOf = (acts: readonly Act[], timed: boolean): RowApplication[] => acts.flatMap(({ holderId, item, when, sighting, statHolder }) => {
     const rows = item.modifiers.filter((row): row is (StatModifierRow | TraitModifierRow | BodyModifierRow) & { when: ItemTiming } =>
       row.when === when && (row.kind === 'stat' || row.kind === 'trait' || (row.kind === 'body' && !!row.pick && timed)) && (plainHours(row) !== null) === timed);
-    return rows.length ? [{ holderId, itemId: item.id, rows, sighting }] : [];
+    // A stat row goes to the entity owning its stat; trait and Body rows stay on the act's holder.
+    const byHolder = new Map<string, (typeof rows)[number][]>();
+    for (const row of rows) {
+      const owner = row.kind === 'stat' ? statHolder(row.statId) : holderId;
+      byHolder.set(owner, [...byHolder.get(owner) ?? [], row]);
+    }
+    return [...byHolder].map(([owner, own]) => ({ holderId: owner, itemId: item.id, rows: own, sighting }));
   });
   /** The base Bodies written for good, in order: `acts`' Instant Body rows, then Instant Effects' Body rows. */
   const bodyWritesOf = (acts: readonly Act[], applied: readonly EffectApplication[]): Record<string, BodyPick> => {
@@ -213,7 +223,7 @@ function reader(world: InventorySettleWorld) {
       const holderId = ownerOf(instance.where, entityStats);
       if (holderId === null || !entityStats[holderId] || firstObtained[holderId]?.includes(item.id)) continue;
       firstObtained[holderId] = [...firstObtained[holderId] ?? [], item.id];
-      firsts.push({ holderId, bodyOwner: bodyOwnerOf(instance.where), item, when: 'firstObtain', sighting: storedSighting(instanceSighting(instance)) });
+      firsts.push({ holderId, bodyOwner: bodyOwnerOf(instance.where), item, when: 'firstObtain', sighting: storedSighting(instanceSighting(instance)), statHolder: statHolderOf(instance.where, holderId, entityStats) });
     }
     return { firstObtained, firsts };
   };

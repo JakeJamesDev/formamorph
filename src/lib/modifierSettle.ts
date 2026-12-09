@@ -49,6 +49,8 @@ export interface HeldWant {
   holderId: string;
   source: HeldItemSource;
   sighting: StoredSighting;
+  /** The source's stat rows this holder takes. Absent = all of them. */
+  rowIds?: readonly string[];
 }
 
 /** An item's or a trait's Apply Effect row whose Effect Copy should be held on a holder while the source holds. */
@@ -482,7 +484,7 @@ export function settleModifiers(state: ModifierSettleState, world: ModifierSettl
   if (state.held) {
     reconcileHeld(state.held, (copy) => copy.origin.kind === 'held', (want) => heldKey(want.source), (want) => {
       const { holderId, source } = want;
-      const authored = (items.get(source.itemId)?.modifiers ?? []).filter((row): row is StatModifierRow & { when: typeof row.when } => row.kind === 'stat' && row.when === source.when);
+      const authored = (items.get(source.itemId)?.modifiers ?? []).filter((row): row is StatModifierRow & { when: typeof row.when } => row.kind === 'stat' && row.when === source.when && (!want.rowIds || want.rowIds.includes(row.id)));
       const rows = itemRowsHeld(holderId, source.itemId, authored, want.sighting);
       const copy = startCopy(holderId, {
         copyId: heldCopyId(source), origin: { kind: 'held', ...heldSource(source) },
