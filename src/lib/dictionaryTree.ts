@@ -2,6 +2,7 @@ import { i18n } from '@/i18n/instance';
 import { randomUUID } from "@/lib/uuid";
 import { copyWithFreshRolls, duplicateAfter } from "@/lib/duplicateAfter";
 import type { Dictionary, DictionaryEntry } from '@/types';
+import type { TreePlace } from '@/lib/treeFit';
 
 /** A new entry. Its name is blank by default, so the tree and the prompt label read its first keyword until it has one. */
 export function blankDictionaryEntry(name = ''): DictionaryEntry {
@@ -18,6 +19,21 @@ export const dictionaryZoneKey = (bookId: string, position: DictionaryEntry['pos
   const zone: 'before' | 'after' = position === 'before' ? 'before' : 'after';
   return `${bookId}:${zone}`;
 };
+
+/** The book tree's rows in depth order, fully open: each book, its zone headings when `zones`, and its entries. */
+export function dictionaryTreeRows(books: readonly Dictionary[], zones: boolean): TreePlace[] {
+  return books.flatMap((book) => {
+    const entryDepth = zones ? 2 : 1;
+    const zone = (position: 'before' | 'after', entries: readonly DictionaryEntry[]) => (zones
+      ? [{ id: dictionaryZoneKey(book.id, position), depth: 1 }, ...entries.map((e) => ({ id: e.id, depth: entryDepth }))]
+      : entries.map((e) => ({ id: e.id, depth: entryDepth })));
+    return [
+      { id: book.id, depth: 0 },
+      ...zone('before', book.entries.filter((e) => e.position === 'before')),
+      ...zone('after', book.entries.filter((e) => e.position !== 'before')),
+    ];
+  });
+}
 
 /** Every book and zone key that holds at least one entry, for Collapse All. */
 export function dictionaryParentIds(books: readonly Dictionary[]): string[] {

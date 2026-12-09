@@ -58,7 +58,8 @@ export function useWorldLocationsAdapter({
   const { t } = useTranslation(['editor', 'shared']);
   const { locations, placeholders, placementLetters, placeholderOwners, addLocation, removeLocation, setLocations } = useGameData();
   const names = { placeholders, letters: placementLetters, owners: placeholderOwners };
-  const parents = useMemo(() => treeParentIds(locationRows(locations)), [locations]);
+  const treeRows = useMemo(() => locationRows(locations), [locations]);
+  const parents = useMemo(() => treeParentIds(treeRows), [treeRows]);
 
   const handleAdd = (typed: string) => {
     const id = randomUUID();
@@ -116,7 +117,7 @@ export function useWorldLocationsAdapter({
       )
       : <LocationTree selectedId={selectedId} onSelect={onSelect} collapse={collapse} />,
     ownsSlot: canvas,
-    collapse: { noun: 'locations', parents: canvas ? null : parents, state: collapse },
+    collapse: { noun: 'locations', parents: canvas ? null : parents, rows: canvas ? undefined : treeRows, state: collapse },
     rows,
     names,
     noun: 'locations',

@@ -15,6 +15,7 @@ import { labelPlaceholders } from '@/lib/placementLetters';
 import { Hint } from '@/components/ui/typography';
 import { TreeCollapseAllButton } from '@/components/CollapseAllButton';
 import type { ListCollapse } from '@/components/treeCollapse';
+import { TreeFit } from '@/components/TreeFit';
 
 /** What a List Editor lists. */
 export type ListNoun =
@@ -178,6 +179,7 @@ export function useListEditor(
 
   const { collapse } = adapter;
   const collapseAll = collapse && <TreeCollapseAllButton collapse={collapse} shown={!matches && !adapter.isEmpty} />;
+  const tree = collapse?.rows && adapter.tree ? <TreeFit collapse={collapse} selectedId={heldId}>{adapter.tree}</TreeFit> : adapter.tree;
 
   return {
     search,
@@ -193,7 +195,7 @@ export function useListEditor(
         {extras?.children}
       </ListSearchToolbar>
     ),
-    list: ownsSlot ? adapter.tree : withPinned(matches ? searchList(matches) : adapter.isEmpty ? adapter.emptyHint : adapter.tree ?? searchList(adapter.rows())),
+    list: ownsSlot ? adapter.tree : withPinned(matches ? searchList(matches) : adapter.isEmpty ? adapter.emptyHint : tree ?? searchList(adapter.rows())),
     detail: adapter.detail(heldId),
     footer: heldId !== null ? adapter.footer?.(heldId) : undefined,
     fills: heldId !== null && !!adapter.fills?.(heldId),

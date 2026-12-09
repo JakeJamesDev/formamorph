@@ -7,7 +7,7 @@ import { ListSearchToolbar } from '@/components/ListToolbar';
 import type { ListEditorParts } from '@/components/listEditorHooks';
 import type { ListSearch } from '@/components/listToolbarHooks';
 import { TreeCollapseAllButton } from '@/components/CollapseAllButton';
-import { revealKeys, type TreeCollapse } from '@/components/treeCollapse';
+import type { TreeCollapse } from '@/components/treeCollapse';
 import { HintInfo } from '@/components/SettingsRows';
 import { Button } from '@/components/ui/button';
 import { ListDetailBack } from '@/components/ui/list-detail';
@@ -111,6 +111,7 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
   const searchCollapse: TreeCollapse = {
     value: { ...collapse.value, collapsed: new Set(searchFolded) },
     update: (next) => setSearchFolds({ query: typed, collapsed: next({ ...collapse.value, collapsed: new Set(searchFolded) }).collapsed }),
+    reveal: collapse.reveal,
   };
   const shownCollapse = typed ? searchCollapse : collapse;
   const rowsArgs = { owners, locations, entities, entityGroups, matches };
@@ -126,13 +127,13 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
   // Effect deps: the reveal reruns when the owner's ancestry changes, not on every render.
   const ancestry = JSON.stringify(above);
   const { revealed } = collapse.value;
-  const { update } = collapse;
+  const { reveal } = collapse;
   // An outside navigation (Find, Reveal Origin) clears `revealed`, so it opens the groups even for the same owner.
   // An owner with no row yet waits for the render that draws it.
   useEffect(() => {
     const keys = aboveRef.current;
-    if (selectedId && keys) update((prev) => (prev.revealed === selectedId ? prev : revealKeys(prev, selectedId, keys)));
-  }, [selectedId, ancestry, revealed, update]);
+    if (selectedId && keys && revealed !== selectedId) reveal(keys, selectedId);
+  }, [selectedId, ancestry, revealed, reveal]);
   const toggleFold = (key: string) => shownCollapse.update((was) => {
     const next = new Set(was.collapsed);
     if (!next.delete(key)) next.add(key);

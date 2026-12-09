@@ -74,7 +74,8 @@ export function useWorldStatsAdapter({ selectedId, onSelect, collapse, navigate,
   const [pending, setPending] = useState<Pending | null>(null);
   const world = useMemo(() => ({ stats, statGroups }), [stats, statGroups]);
   const tree = useMemo(() => ownedStatTree(world, entities, { emptySystemNodes: advanced }), [world, entities, advanced]);
-  const parents = useMemo(() => treeParentIds(ownedStatRows(tree, new Set())), [tree]);
+  const treeRows = useMemo(() => ownedStatRows(tree, new Set()), [tree]);
+  const parents = useMemo(() => treeParentIds(treeRows), [treeRows]);
 
   // New stats and groups append at the root; the author drags them into folders.
   const handleAdd = (typed: string) => {
@@ -208,7 +209,7 @@ export function useWorldStatsAdapter({ selectedId, onSelect, collapse, navigate,
   };
   const adapter: ListEditorAdapter = {
     ...base,
-    collapse: { noun: 'stats', parents, state: collapse },
+    collapse: { noun: 'stats', parents, rows: treeRows, state: collapse },
     detail: (id) => {
       const node = id ? tree.entityNodes.get(id) : undefined;
       if (node) return <EntityNodePanel key={node.id} entity={node} onOpenEntity={() => navigate('entities', node.id, 'stats')} />;

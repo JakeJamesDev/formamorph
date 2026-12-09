@@ -12,7 +12,7 @@ describe('TreeCollapseAllButton', () => {
     render(
       <>
         <ListAddButton label="Add to Traits" />
-        <TreeCollapseAllButton collapse={{ noun: 'traits', parents: ['g1'], state: { value: OPEN_TREE, update: () => {} } }} shown />
+        <TreeCollapseAllButton collapse={{ noun: 'traits', parents: ['g1'], state: { value: OPEN_TREE, update: () => {}, reveal: () => {} } }} shown />
         <CollapseAllButton anyOpen noun="values" onClick={() => {}} />
       </>,
     );

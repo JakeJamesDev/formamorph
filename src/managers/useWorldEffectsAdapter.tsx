@@ -103,7 +103,7 @@ export function useWorldEffectsAdapter({ selectedId, onSelect, collapse, tab, on
     tree: (
       <EffectTree selectedId={selectedId} onSelect={onSelect} collapse={collapse} onDuplicate={duplicate} onRemoveEffect={remove} effectMeta={durationMeta} />
     ),
-    collapse: { noun: 'effects', parents, state: collapse },
+    collapse: { noun: 'effects', parents, rows: tree, state: collapse },
     // The search results, in tree order. They don't drag: only the tree reorders.
     rows: () => tree.flatMap(({ leaf }) => (leaf ? [{
       id: leaf.id,

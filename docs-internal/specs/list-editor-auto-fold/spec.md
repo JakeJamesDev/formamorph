@@ -52,6 +52,9 @@ No setting is added. The fit decides the start state.
 - **Held rows.** The fit holds open the ancestors of the tab's selection at fit time. A reveal from outside adds the target's ancestors to the held set in `auto` mode and never folds a row back, as Enter World does for a page change.
 - **Measuring is the List Editor's job.** The List Editor host measures once when a tree first shows for a key, before paint, and again on resize while the key is in `auto`. The available height is the list's scroll viewport. The fixed height is everything in that viewport that is not a tree row.
 - **Unmounted rows.** Above the virtualization threshold, rows off screen are not in the DOM. The fit uses each mounted row's measured height and the virtual list's row estimate (row height plus gap) for the rest.
+- **One key, several trees (Q1).** Some keys show more than one tree (the Scripts tab's views, the Locations tab's tree and canvas). While the key is `auto`, a view switch that shows a different tree refits it. In `manual`, a view switch changes nothing.
+- **Returning to a tab (Q2).** A key still in `auto` refits when its tab shows again if its list viewport height differs from its last fit. The same height keeps the fold. A `manual` key never refits.
+- **Dictionary nesting (Q3).** Books are depth 0 and zones (Before/After) depth 1, so the fit folds zones first, then books. The Book panel fits the same way under the same key.
 - **Search.** While a search is typed, the List Editor shows a flat list, so no fit runs and the mode does not change.
 - **Surfaces.** Every List Editor tree that has a Collapse All button: the World Editor tabs and the Entity Editor and Dictionary Editor modals. The separate Collapse All lists that are not trees (bodies, connections, openings, placeholder values) are unchanged.
 - **No stored setting, no export change.** Nothing is written to localStorage, the world or the save.

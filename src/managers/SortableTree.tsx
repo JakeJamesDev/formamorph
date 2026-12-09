@@ -21,7 +21,8 @@ import { restrictYToScrollAncestor } from '@/components/dnd/dragInvariants';
 import { PlaceholderVocabularyProvider } from '@/components/prompt/PlaceholderText';
 import { VirtualRowList, VIRTUALIZE_AT } from '@/components/VirtualRowList';
 import { treeGuides } from '@/components/treeGuides';
-import { OPEN_TREE, type TreeCollapse, type TreeCollapseState } from '@/components/treeCollapse';
+import { useLocalTreeCollapse, type TreeCollapse } from '@/components/treeCollapse';
+import { ancestorIdsAt } from '@/lib/treeFit';
 import type { Placeholder } from '@/types';
 
 // Pointer-precise collisions, but never empty: at the very bottom the pointer sits past the last row, so
@@ -197,6 +198,7 @@ function TreeRowBase<N extends { id: string; depth: number }>({
       actions={actions}
       heading={row.heading}
       guides={guides}
+      treeRowId={id}
     />
   );
 }
@@ -240,12 +242,15 @@ export function SortableTree<N extends { id: string; depth: number }>({ adapter,
   /** The host's collapse state, which outlives the tree. Without it the tree keeps its own. */
   collapse?: TreeCollapse;
 }) {
-  const [ownState, setOwnState] = useState<TreeCollapseState>(OPEN_TREE);
-  const state = collapse?.value ?? ownState;
+  const own = useLocalTreeCollapse();
+  const host = collapse ?? own;
+  const state = host.value;
   const collapsed = state.collapsed;
   // Handlers and rows read the latest adapter, collapse state and callbacks through refs, so they stay stable.
-  const updateRef = useRef(collapse?.update ?? setOwnState);
-  updateRef.current = collapse?.update ?? setOwnState;
+  const updateRef = useRef(host.update);
+  updateRef.current = host.update;
+  const revealRef = useRef(host.reveal);
+  revealRef.current = host.reveal;
   const adapterRef = useRef(adapter);
   adapterRef.current = adapter;
   const collapsedRef = useRef(collapsed);
@@ -260,15 +265,7 @@ export function SortableTree<N extends { id: string; depth: number }>({ adapter,
     const rows = adapter.getVisible(new Set());
     const at = rows.findIndex((n) => selectionOf(adapter, n) === selectedId);
     if (at < 0) return;
-    const above = new Set<string>();
-    for (let i = at - 1, depth = rows[at].depth; i >= 0 && depth > 0; i--) {
-      if (rows[i].depth < depth) { above.add(rows[i].id); depth = rows[i].depth; }
-    }
-    updateRef.current((prev) => {
-      const hidden = [...above].some((id) => prev.collapsed.has(id));
-      if (!hidden && prev.revealed === selectedId) return prev;
-      return { collapsed: hidden ? new Set([...prev.collapsed].filter((id) => !above.has(id))) : prev.collapsed, revealed: selectedId };
-    });
+    revealRef.current(ancestorIdsAt(rows, at), selectedId);
   }, [revealSelected, selectedId, adapter, state.revealed]);
   const [activeId, setActiveId] = useState<string | null>(null);
   // The pointer position lives in refs: a drag frame redraws the tree only when the projected depth changes.

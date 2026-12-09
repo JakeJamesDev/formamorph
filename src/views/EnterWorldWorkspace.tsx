@@ -29,9 +29,9 @@ import { useElementSize } from '@/lib/useElementSize';
 import { cn } from '@/lib/utils';
 import { useIsMobile } from '@/lib/useIsMobile';
 import {
-  buildTraitWorkspace, collapsedAtCut, fitCutDepth, subtreeRollup,
-  type SubtreeRollup, type TraitCategory, type TraitNavNode,
+  buildTraitWorkspace, subtreeRollup, type SubtreeRollup, type TraitCategory, type TraitNavNode,
 } from '@/lib/setupTraitWorkspace';
+import { collapsedAtCut, fitCutDepth } from '@/lib/treeFit';
 import { isShown } from '@/lib/traitEffects';
 import { YouMark } from '@/components/game/YouMark';
 import { Hint, Meta } from '@/components/ui/typography';

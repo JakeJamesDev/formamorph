@@ -66,7 +66,7 @@ export function useWorldPlaceholdersAdapter({ selectedId, onSelect, collapse, on
 
   const adapter: ListEditorAdapter = {
     tree: <PlaceholderList selectedId={selectedId} onSelect={onSelect} collapse={collapse} />,
-    collapse: { noun: 'placeholders', parents, state: collapse },
+    collapse: { noun: 'placeholders', parents, rows: nodes, state: collapse },
     rows: () => (lists ? placeholderSearchRows(nodes, lists, rowRules, { withOwner: true }) : []),
     names: { placeholders, letters: placementLetters, owners: placeholderOwners },
     noun: 'placeholders',

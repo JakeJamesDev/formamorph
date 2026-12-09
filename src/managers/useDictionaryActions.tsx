@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { OPEN_TREE, revealKeys, type TreeCollapse, type TreeCollapseState } from '@/components/treeCollapse';
+import type { ReactNode } from 'react';
+import { useLocalTreeCollapse, type TreeCollapse } from '@/components/treeCollapse';
 import { Copy, FilePlus, X } from 'lucide-react';
 import { i18n } from '@/i18n/instance';
 import type { ListEditorRow } from '@/components/listEditorHooks';
@@ -31,23 +31,17 @@ const toggled = (set: ReadonlySet<string>, key: string) => {
 
 /** Books and zones share one set. A host's `TreeCollapse` keeps it for the visit; without one the set is local. */
 export function useDictionaryCollapse(host?: TreeCollapse): DictionaryCollapse {
-  const [own, setOwn] = useState<TreeCollapseState>(OPEN_TREE);
-  const state = host?.value ?? own;
-  const update = host?.update ?? setOwn;
+  const own = useLocalTreeCollapse();
+  const { value: state, update, reveal } = host ?? own;
   const toggle = (key: string) => update((prev) => ({ ...prev, collapsed: toggled(prev.collapsed, key) }));
   return {
     collapsed: state.collapsed,
     zones: state.collapsed,
     toggle,
     toggleZone: toggle,
-    expand: (bookId) => update((prev) => {
-      if (!prev.collapsed.has(bookId)) return prev;
-      const next = new Set(prev.collapsed);
-      next.delete(bookId);
-      return { ...prev, collapsed: next };
-    }),
+    expand: (bookId) => reveal([bookId]),
     revealed: state.revealed,
-    reveal: (selectedId, keys) => update((prev) => revealKeys(prev, selectedId, keys)),
+    reveal: (selectedId, keys) => reveal(keys, selectedId),
   };
 }
 

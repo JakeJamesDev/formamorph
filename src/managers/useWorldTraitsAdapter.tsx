@@ -58,7 +58,8 @@ export function useWorldTraitsAdapter({ selectedId, onSelect, collapse, navigate
     () => ownedTraitTree({ traits, traitGroups }, entities, [], { links: true, emptySystemNodes: advanced }),
     [traits, traitGroups, entities, advanced],
   );
-  const parents = useMemo(() => treeParentIds(ownedTraitRows(tree, new Set())), [tree]);
+  const treeRows = useMemo(() => ownedTraitRows(tree, new Set()), [tree]);
+  const parents = useMemo(() => treeParentIds(treeRows), [treeRows]);
 
   // A trait or group may be the world's or an entity's own; an entity node or a Link row reads through.
   const owned = selectedId ? findOwnedItem(entities, selectedId) : null;
@@ -224,7 +225,7 @@ export function useWorldTraitsAdapter({ selectedId, onSelect, collapse, navigate
 
   const adapter: ListEditorAdapter = {
     tree: <TraitTree selectedId={selectedId} onSelect={onSelect} collapse={collapse} />,
-    collapse: { noun: 'traits', parents, state: collapse },
+    collapse: { noun: 'traits', parents, rows: treeRows, state: collapse },
     rows,
     names: { placeholders, letters: placementLetters, owners: placeholderOwners },
     noun: 'traits',

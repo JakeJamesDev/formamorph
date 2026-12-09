@@ -6,9 +6,9 @@ import { EditorRowList } from '@/components/EditorRow';
 export const VIRTUALIZE_AT = 200;
 
 /** Estimated row height: EditorRow's `min-h-14` (56px); real heights are measured per row. */
-const ROW_ESTIMATE = 56;
+export const ROW_ESTIMATE = 56;
 /** EditorRowList's `gap-1`, in px. */
-const ROW_GAP = 4;
+export const ROW_GAP = 4;
 
 /**
  * Editor rows windowed to the nearest ScrollArea viewport: only the rows near it mount, absolutely placed

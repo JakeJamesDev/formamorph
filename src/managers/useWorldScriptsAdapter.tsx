@@ -4,6 +4,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { CollapsingToggleGroup, type CollapsingToggleOption } from '@/components/ui/collapsing-toggle-group';
 import type { TreeCollapse } from '@/components/treeCollapse';
+import type { TreePlace } from '@/lib/treeFit';
 import { Hint, Meta } from '@/components/ui/typography';
 import { HelpButton } from '@/components/HelpButton';
 import { DropRefusalNotice } from '@/components/editor/DropRefusalNotice';
@@ -577,6 +578,9 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
   };
 
   const collapseParents: Record<ScriptsView, string[]> = { turn: parents, each: [], items: itemParents, owners: ownerParents };
+  const viewTrees: Record<ScriptsView, { getVisible: (collapsed: Set<string>) => TreePlace[] }> = {
+    turn: tree, each: eachTurnTree, items: itemsTree, owners: ownersTree,
+  };
 
   return {
     tree: (
@@ -610,7 +614,7 @@ export function useWorldScriptsAdapter({ selectedId, onSelect, collapse, active 
     rows: () => entries.map((entry) => ({ id: entry.key, name: entry.label, actions: [] })),
     names: { placeholders },
     noun: 'scripts',
-    collapse: { noun: 'scripts', parents: collapseParents[view], state: collapse },
+    collapse: { noun: 'scripts', parents: collapseParents[view], rows: viewTrees[view].getVisible(new Set()), view, state: collapse },
     detail,
     footer: (id) => {
       const entry = byKey.get(id);

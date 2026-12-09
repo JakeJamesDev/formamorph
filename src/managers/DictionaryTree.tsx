@@ -52,6 +52,7 @@ function EntryRow({ entry, selected, onSelect, onToggleEnabled, onDuplicate, onR
       style={style}
       gripProps={{ ...attributes, ...listeners }}
       gripTitle={t(($) => $.editor.dictionaryTree.entryGrip)}
+      treeRowId={entry.id}
       selected={selected}
       onSelect={() => onSelect(entry.id)}
       checkbox={advanced ? { checked: entry.enabled !== false, onChange: (v) => onToggleEnabled(entry, v), field: fieldPath('rows', entry.id, 'enabled') } : undefined}
@@ -137,6 +138,7 @@ function DictZone({ bookId, position, entries, collapsed, onToggleCollapse, flat
       <button
         type="button"
         onClick={(e) => { e.stopPropagation(); onToggleCollapse(); }}
+        data-tree-row={dictionaryZoneKey(bookId, position)}
         className="flex items-center gap-1 mb-1 text-muted-foreground"
       >
         {collapsed ? <ChevronRight className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
@@ -147,6 +149,7 @@ function DictZone({ bookId, position, entries, collapsed, onToggleCollapse, flat
       </button>
       )}
       {(flat || !collapsed) && (
+        <div data-tree-body={flat ? undefined : dictionaryZoneKey(bookId, position)}>
         <StableSortableContext items={entries} strategy={verticalListSortingStrategy}>
           {entries.length > VIRTUALIZE_AT ? (
             <VirtualEntryRows
@@ -176,6 +179,7 @@ function DictZone({ bookId, position, entries, collapsed, onToggleCollapse, flat
           </EditorRowList>
           )}
         </StableSortableContext>
+        </div>
       )}
     </div>
   );
@@ -216,6 +220,7 @@ function BookRow({ book, pendingLinks, addEntryTourAnchor, collapsed, collapsedZ
         className={faded ? 'opacity-50' : undefined}
         gripProps={{ ...attributes, ...listeners }}
         gripTitle={t(($) => $.editor.dictionaryTree.bookGrip)}
+        treeRowId={book.id}
         selected={selected}
         onSelect={() => onSelect(book.id)}
         lead="chevron"
@@ -268,7 +273,7 @@ function BookZones({ book, className, collapsedZones, selectedId, onToggleZone, 
   const before = useMemo(() => book.entries.filter((e) => e.position === 'before'), [book.entries]);
   const after = useMemo(() => book.entries.filter((e) => e.position !== 'before'), [book.entries]);
   return (
-    <div className={cn('flex flex-col gap-2', className)}>
+    <div data-tree-body={book.id} className={cn('flex flex-col gap-2', className)}>
       <DictZone
         bookId={book.id} position="before" entries={before} flat={!advanced}
         collapsed={collapsedZones.has(dictionaryZoneKey(book.id, 'before'))} onToggleCollapse={() => onToggleZone(dictionaryZoneKey(book.id, 'before'))}

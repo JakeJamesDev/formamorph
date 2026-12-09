@@ -2,7 +2,8 @@ import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import type { TreeCollapse } from '@/components/treeCollapse';
-import { dictionaryParentIds } from '@/lib/dictionaryTree';
+import { dictionaryParentIds, dictionaryTreeRows } from '@/lib/dictionaryTree';
+import { useEditorMode } from '@/lib/editorMode';
 import { BookPlus } from 'lucide-react';
 import type { ListEditorAdapter } from '@/components/listEditorHooks';
 import { ListMenuRow } from '@/components/ListToolbar';
@@ -51,6 +52,9 @@ export function useWorldDictionaryAdapter({
   const { dictionaries, addDictionary } = useDictionaryStore();
   const collapse = useDictionaryCollapse(collapseState);
   const parents = useMemo(() => dictionaryParentIds(dictionaries), [dictionaries]);
+  // Simple mode draws no zone headings, so entries sit right under their book.
+  const { advanced } = useEditorMode();
+  const treeRows = useMemo(() => dictionaryTreeRows(dictionaries, advanced), [dictionaries, advanced]);
   const actions = useDictionaryActions({ selectedId, onSelect, collapse });
 
   // A book's id opens its panel; an entry's opens the entry panel under its book.
@@ -100,7 +104,8 @@ export function useWorldDictionaryAdapter({
 
   const adapter: ListEditorAdapter = {
     tree: <DictionaryTree selectedId={selectedId} onSelect={onSelect} collapse={collapse} pendingLinks={pendingLinks} />,
-    collapse: { noun: 'entries', parents, state: collapseState },
+    // eslint-disable-next-line i18next/no-literal-string -- view keys, never shown
+    collapse: { noun: 'entries', parents, rows: treeRows, view: advanced ? 'zones' : 'books', state: collapseState },
     rows: () => dictionarySearchRows(dictionaries, actions, true),
     names: { placeholders, letters: placementLetters, owners: placeholderOwners },
     noun: 'dictionaries',

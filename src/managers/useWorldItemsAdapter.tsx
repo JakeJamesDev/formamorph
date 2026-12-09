@@ -62,7 +62,8 @@ export function useWorldItemsAdapter({
   const { advanced } = useEditorMode();
   const byId = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const groupById = useMemo(() => new Map(itemGroups.map((group) => [group.id, group])), [itemGroups]);
-  const parents = useMemo(() => treeParentIds(flattenItemTree(itemGroups, items)), [itemGroups, items]);
+  const treeRows = useMemo(() => flattenItemTree(itemGroups, items), [itemGroups, items]);
+  const parents = useMemo(() => treeParentIds(treeRows), [treeRows]);
   const [pending, setPending] = useState<{ id: string; name: string; text: string } | null>(null);
 
   // New items and groups append at the root; the author drags them into folders.
@@ -142,7 +143,7 @@ export function useWorldItemsAdapter({
       { id: CURRENCIES_ID, name: t(($) => $.editor.useWorldItemsAdapter.currencies), icon: <Coins className="h-4 w-4" aria-hidden /> },
     ],
     tree: <ItemTree selectedId={selectedId} onSelect={onSelect} collapse={collapse} onDuplicate={duplicate} onRemoveItem={askRemove} />,
-    collapse: { noun: 'items', parents, state: collapse },
+    collapse: { noun: 'items', parents, rows: treeRows, state: collapse },
     rows: () => items.map((item) => ({
       id: item.id,
       name: item.name,

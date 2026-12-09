@@ -19,6 +19,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **👤 User-facing**
   - **The formamorph.ai header now has a language menu.** It lists each language in its own name. On the home page it opens that language's version. On account pages it switches the page, and your choice also sets the game's language.
   - **The music button in a game now opens a volume slider for the background music.** A button beside the slider turns the music off and on. The same slider is in Settings under Display, below Background Music.
+  - **Long lists in the World Editor now open with their groups folded to fit.** A list that fits opens fully, and the group that holds your selected row stays open. Until you open or close a group yourself, resizing the window folds the list again to fit.
 - **⚙️ Backend**
   - **Discord Help Bot:**
     - **Each release now writes a help pack for the Discord help bot.** `npm run build:help-pack` writes `helpPack.json`: Morphie's help prompts, the guide sections with their wiki links and vectors, and the last 10 releases.

@@ -58,10 +58,8 @@ export function useWorldEntitiesAdapter({
   } = useGameData();
   const { advanced } = useEditorMode();
   const { ask: askRemoveEntity, dialog } = useRemoveEntity();
-  const parents = useMemo(
-    () => treeParentIds(flattenEntityTree(buildEntityTree(entityGroups, entities))),
-    [entityGroups, entities],
-  );
+  const treeRows = useMemo(() => flattenEntityTree(buildEntityTree(entityGroups, entities)), [entityGroups, entities]);
+  const parents = useMemo(() => treeParentIds(treeRows), [treeRows]);
 
   // New entities and groups append at the root; the author drags them into folders.
   const rootCount = () => entityRootCount({ entities, entityGroups });
@@ -141,7 +139,7 @@ export function useWorldEntitiesAdapter({
 
   const adapter: ListEditorAdapter = {
     tree: <EntityTree selectedId={selectedId} onSelect={onSelect} onDuplicate={duplicate} pendingLinks={pendingLinks} collapse={collapse} />,
-    collapse: { noun: 'entities', parents, state: collapse },
+    collapse: { noun: 'entities', parents, rows: treeRows, state: collapse },
     rows,
     names: { placeholders, letters: placementLetters, owners: placeholderOwners },
     noun: 'entities',

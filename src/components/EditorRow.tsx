@@ -137,6 +137,8 @@ export interface EditorRowProps {
   className?: string;
   /** `data-testid` on the row. */
   testId?: string;
+  /** The tree row's id, as `data-tree-row`, so the List Editor can measure it for the fit. */
+  treeRowId?: string;
 }
 
 /** Clears a list's selection. Provided around a list-detail list, so a click on its selected row deselects it. */
@@ -177,6 +179,7 @@ export function EditorRow({
   attached,
   className,
   testId,
+  treeRowId,
 }: EditorRowProps) {
   const { t } = useTranslation('game');
   // Selected rows sit on the primary fill, so their chrome has to invert with them.
@@ -228,6 +231,7 @@ export function EditorRow({
       // the find bar selects an item in a tree it never rendered.
       data-editor-row-selected={selected || undefined}
       data-testid={testId}
+      data-tree-row={treeRowId}
       className={cn(
         heading ? DIVIDER_ROW : EDITOR_ROW_PADDING,
         'cursor-pointer transition-colors flex items-center gap-1',
