@@ -48,7 +48,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Russian text fits its buttons, menus and settings on every screen.** Pickers widen to their longest option, and rows of buttons wrap on narrow screens.
   - **Translation Corrections:**
     - **You can now correct Formamorph's English text and vote for other people's corrections.** Open Correct Text in the Feedback window, or go to formamorph.ai/translate. My Corrections shows whether each one was accepted. Your first correction asks you to accept the contributor agreement.
-    - **Right-click a text in Load Game and choose Correct Text to correct it right there.** On a touch screen, press and hold the text. Vote for a correction someone already sent, or write your own.
+    - **Right-click any text in the app and choose Correct Text to correct it right there.** On a touch screen, press and hold the text. Vote for a correction someone already sent, or write your own.
     - **My Corrections says when another text was accepted instead, and shows what you sent when a reviewer edited it.**
     - **People who corrected Formamorph's text can now be named in the Credits, if they choose.** Turn on Show My Username in the Credits in My Corrections once a correction of yours is accepted. Names show per language in the Credits window and at formamorph.ai/translate/credits.
   - **Formamorph's screens are now available in Spanish, as an AI draft you can correct.** A device set to Spanish, from Spain or Latin America, starts in Spanish. The landing page is at formamorph.ai/es/.
