@@ -124,7 +124,7 @@ import { drawnOpeningKey, resolveDrawnOpening, sameOpeningKey, sandboxOpeningOf 
 import { usePlayOpening } from "@/lib/usePlayOpening";
 import { customPersonaEntity } from "@/lib/blueprints";
 import { bodyPickEntities } from "@/lib/bodies";
-import { avatarLookTraits } from "@/lib/avatarLook";
+import { avatarLookTraits, playedLook } from "@/lib/avatarLook";
 import { traitSourcesOn } from "@/lib/bodySources";
 import { statsInTreeOrder } from "@/lib/statGroupTree";
 import { playedNames, worldEntitiesOf, type PersonaPick } from "@/lib/persona";
@@ -3246,12 +3246,22 @@ const GameViewer = ({
 
   // Tree order, which orders color blends.
   const authoredLookStats = useMemo(() => statsInTreeOrder(authoredStatGroups, stats), [authoredStatGroups, stats]);
+  // The played entities' own stats, which join the player's on the played Avatar.
+  const playedLookOwners = useMemo(() => playedEntities.map((entity) => {
+    const held = viewEntityStats[entity.id] ?? [];
+    return {
+      id: entity.id, held,
+      authored: statsInTreeOrder(entity.statGroups ?? [], entity.stats ?? []),
+      enabled: activeStatEnabled(held, statsOffFor(viewedStatsOff, entity.id)),
+    };
+  }), [playedEntities, viewEntityStats, viewedStatsOff]);
   useEffect(() => {
     // Authored stats anchor the slider scale, so a max the AI raised grows the slider rather than shrinking it.
-    // The traits in force already chose these stats, so each one is on whatever its authored flag says.
+    // The traits in force already chose the global stats, so each one is on whatever its authored flag says.
     const enabled = Object.fromEntries(viewActiveStats.map((s) => [s.id, true]));
-    setPlayerLookStats({ stats: viewActiveStats, authored: authoredLookStats, enabled, traits: viewLookTraits.player });
-  }, [viewActiveStats, authoredLookStats, viewLookTraits, setPlayerLookStats]);
+    const look = playedLook({ stats: viewActiveStats, authored: authoredLookStats, enabled }, playedLookOwners);
+    setPlayerLookStats({ ...look, traits: viewLookTraits.player });
+  }, [viewActiveStats, authoredLookStats, playedLookOwners, viewLookTraits, setPlayerLookStats]);
 
   useEffect(() => { setViewEntityLookTraits(viewLookTraits.owners); }, [viewLookTraits, setViewEntityLookTraits]);
 

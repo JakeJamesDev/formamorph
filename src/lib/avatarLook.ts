@@ -63,6 +63,32 @@ export interface LookStats {
   traits?: LookTraits;
 }
 
+/** One played entity's own stats, as the played Persona's look reads them. */
+export interface PlayedLookOwner {
+  id: string;
+  /** Its live stats. */
+  held: LookStats["stats"];
+  /** Its authored stats, in tree order. */
+  authored: LookStats["authored"];
+  /** Stat id → whether its Enabled gate holds. */
+  enabled: Readonly<Record<string, boolean>>;
+}
+
+/** The played Persona's stats: the global ones, then each played entity's own (entity-stats Q11). An owned stat's
+ *  key is scoped to its owner, since a persona may own a stat with a global stat's id (Q58). */
+export function playedLook(global: Omit<LookStats, "traits">, owners: readonly PlayedLookOwner[]): Omit<LookStats, "traits"> {
+  const stats = [...global.stats];
+  const authored = [...global.authored];
+  const enabled: Record<string, boolean> = { ...global.enabled };
+  for (const owner of owners) {
+    const scoped = <S extends { id: string }>(stat: S): S => ({ ...stat, id: `${owner.id}\u0000${stat.id}` });
+    stats.push(...owner.held.map(scoped));
+    authored.push(...owner.authored.map(scoped));
+    for (const stat of owner.held) enabled[scoped(stat).id] = owner.enabled[stat.id] !== false;
+  }
+  return { stats, authored, enabled };
+}
+
 export interface AvatarLookInput extends LookStats {
   /** The player's slider values, by slider name. */
   customization?: Readonly<Record<string, number>>;

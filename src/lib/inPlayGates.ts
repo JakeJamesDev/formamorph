@@ -220,8 +220,11 @@ export function evaluateGates(source: InPlaySource, state: InPlayState): GateVer
   if (!gate) return ALL_OPEN;
   const off = new Set<string>();
   const all = [...source.entities, ...source.others ?? []];
+  // The Custom Persona entity is played too unless a world entity is (blueprints Q40), and the played never turn off.
+  const playsWorldEntity = source.entities.some((e) => e.id === state.playedEntityId && !e.customPersona);
+  const played = (entity: Entity) => entity.id === state.playedEntityId || (!playsWorldEntity && !!entity.customPersona);
   for (const entity of all) {
-    if (!hasEnabledGate(entity) || entity.id === state.playedEntityId) continue;
+    if (!hasEnabledGate(entity) || played(entity)) continue;
     if (!entityGateHolds(gate, entity.id, entity.enabledWhen)) off.add(entity.id);
   }
   const offPlaces = offLocations(source, gate, state.playerAt);

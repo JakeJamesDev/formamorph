@@ -231,3 +231,24 @@ describe('switchesOf', () => {
     })).toEqual([]);
   });
 });
+
+describe('snapshotOf: money under a library persona', () => {
+  it("reads the player's balance from a Currency backed by the Custom Persona entity's stat", () => {
+    const coins = stat({ id: 'coins', name: 'Coins', value: 50 });
+    const custom: Entity = { id: 'cp', name: 'You', customPersona: true };
+    const hero: Entity = { id: 'lib-hero', name: 'Hero' };
+    const library: PersonaRef = { source: 'library', entityId: 'lib-hero' };
+    const owned = inPlayOwners({ traits: [], traitGroups: [], entities: [custom] }, library, [hero]);
+    const money: SandboxState = {
+      stats: [], enabled: {}, clock,
+      owners: [{ id: 'cp', stats: [coins], enabled: { coins: true } }],
+      ownerTraits: {
+        acquired: [], disabledTraitIds: [], appliedValues: {}, ownedTraits: {}, entities: [custom], library: [hero], discovered: [],
+        world: { traits: [], groups: [], entities: [custom], persona: library, ...owned },
+      },
+      money: { currencies: [{ id: 'gold', name: 'Gold', backing: { kind: 'stat', statId: 'coins' } }], placements: [] },
+    };
+    const run = optionsFor(snapshotOf(money), { home: { kind: 'world' }, timing: 'turn' as RunTiming } as ScriptRunUnit);
+    expect(run.money?.balance('gold', { kind: 'you' })).toBe(50);
+  });
+});

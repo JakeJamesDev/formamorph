@@ -12,6 +12,17 @@ Each release groups changes as **Major** / **Minor**, then **Added** / **Removed
 
 _Unreleased — new work accumulates here until it earns a version bump. The next batch will pin its own version; `package.json` reads **3.11.0** (just released below)._
 
+### Minor Changes
+
+#### 🔧 Fixed
+
+- **👤 User-facing**
+  - **In Game:**
+    - **Stats that belong to the character you play now change your 3D avatar.** Before, only the world's own stats moved its sliders and colors. A stat the character links from Blueprints counts too, as do item effects on those stats.
+    - **When you play a library character, scripts now find money held in a stat of your Custom Persona.** Before, a script read no balance there and could not pay from it, while the Money list showed it.
+    - **Your Custom Persona no longer turns off from its Enabled condition while you play a library character.** Its stats, scripts and regen stopped while the condition failed.
+    - **The Edit Avatar window now names a trait linked from Blueprints when the trait holds a slider.** Before, it showed the trait's id.
+
 ---
 
 <details>

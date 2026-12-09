@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { MorphBinding, Stat } from "@/types";
-import { avatarLookTraits, resolveAvatarLook, type AvatarLookInput, type LookTrait } from "./avatarLook";
+import { avatarLookTraits, playedLook, resolveAvatarLook, type AvatarLookInput, type LookTrait } from "./avatarLook";
 import { activeStatEnabled } from "./traitEffects";
 
 function stat(partial: Partial<Stat> & Pick<Stat, "id">): Stat {
@@ -208,5 +208,26 @@ describe("avatarLookTraits", () => {
     const { owners } = avatarLookTraits(scope, on);
     expect(Object.keys(owners)).toEqual(["rex"]);
     expect(owners.rex).toEqual({ on, active: [{ ownerId: "rex", traitId: "wolf" }] });
+  });
+});
+
+describe("playedLook: the played entities' own stats", () => {
+  const look = (input: ReturnType<typeof playedLook>) => resolveAvatarLook({ ...input, catalog: null });
+  it("drives the played Avatar from a stat the persona owns", () => {
+    const own = [stat({ id: "size", value: 50, morphBindings: bind("Belly"), colorBindings: [{ channel: "eye", color: "#ff0000" }] })];
+    const result = look(playedLook({ stats: [], authored: [] }, [{ id: "hero", held: own, authored: own, enabled: {} }]));
+    expect(result.morphs).toEqual({ Belly: 0.5 });
+    expect(result.colors.eye).toEqual({ steps: [{ target: "#ff0000", t: 0.5 }] });
+  });
+  it("keeps a persona stat apart from a global stat with the same id", () => {
+    const global = [stat({ id: "x", max: 10, value: 10, morphBindings: bind("A") })];
+    const own = [stat({ id: "x", max: 100, value: 10, morphBindings: bind("B") })];
+    const input = playedLook({ stats: global, authored: global, enabled: { x: true } }, [{ id: "hero", held: own, authored: own, enabled: { x: false } }]);
+    expect(look(input).morphs).toEqual({ A: 1 });
+  });
+  it("adds nothing for a persona stat whose Enabled gate fails", () => {
+    const own = [stat({ id: "size", value: 50, morphBindings: bind("Belly") })];
+    const input = playedLook({ stats: [], authored: [] }, [{ id: "hero", held: own, authored: own, enabled: activeStatEnabled(own, new Set(["size"])) }]);
+    expect(look(input).morphs).toEqual({});
   });
 });

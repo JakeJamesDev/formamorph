@@ -380,7 +380,10 @@ function boardOf(state: SandboxState, { readings, pendingPersona, assumedStats =
       globalStats: statCodeNamed(state.stats, placeholderDefs),
       entityStats: Object.fromEntries((state.owners ?? []).map((owner) => [owner.id, statCodeNamed(owner.stats, placeholderDefs)])),
     },
-    playedIds: played && played !== PENDING_PERSONA_ID ? [played] : [],
+    playedIds: [
+      ...(played && played !== PENDING_PERSONA_ID ? [played] : []),
+      ...inPlay.entities.filter((entity) => entity.holdsAsPlayer && entity.id !== played).map((entity) => entity.id),
+    ],
     statsOn: (ownerId, stats) => stats.filter((stat) => (ownerId === null ? state.enabled : ownerEnabled.get(ownerId))?.[stat.id] !== false),
   }) : undefined;
   const authoredEffects = state.effects?.authored ?? [];
