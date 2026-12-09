@@ -923,30 +923,52 @@ function useProvideGameplay() {
       }
       // Handle legacy format (version 1 or unversioned)
       else {
+        /** Sets every per-save value from a legacy save, or its default, so nothing of the playthrough before it stays. */
+        const applyLegacyPerSave = () => {
+          const legacy = savedData as SaveRecord;
+          // A save that holds no dictionaries keeps the entry-seeded set, as the envelope load does.
+          if (Array.isArray(legacy.dictionaries)) setRuntimeBooks(legacy.dictionaries);
+          setCarriedSupporterCopy(legacy.supporterCopy ?? null);
+          setPlaceholderRolls({});
+          setMemoryPins({});
+          setEntityVisualPreference({});
+          setEntityImageIndex({});
+          setPersonaRef(undefined);
+          setMilestoneSelection(null);
+          setTurnTextEdits({});
+          setMemoryNotes([]);
+          setSceneImages({});
+          setActionAttachments({});
+          setScriptTells({});
+          setMentionReadings({});
+          setMentionCorrections({});
+          setSentActions({});
+          setOpeningAction(null);
+          setDrawnOpening(null);
+          setPendingAttachments([]);
+          setActionList([]);
+        };
+        // Show a loading toast for large save files
+        const loadingToastId = toast.info(i18n.t(($) => $.game.gameLog.processingSave), {
+          position: "top-right",
+          autoClose: false,
+          hideProgressBar: false,
+          closeOnClick: false,
+          pauseOnHover: true,
+          draggable: false,
+          progress: undefined,
+        });
         try {
-          // Show a loading toast for large save files
-          const loadingToastId = toast.info(i18n.t(($) => $.game.gameLog.processingSave), {
-            position: "top-right",
-            autoClose: false,
-            hideProgressBar: false,
-            closeOnClick: false,
-            pauseOnHover: true,
-            draggable: false,
-            progress: undefined,
-          });
-
           // Use web worker to convert old save format to prevent UI freezing
           const { convertedData, flattenedStates } = await convertSaveFile(savedData) as { convertedData: GameState; flattenedStates: GameState[] };
 
           // Close the loading toast
           toast.dismiss(loadingToastId);
 
-          // If we have flattened states, use them. migrateLegacySaveState brings each snapshot's frozen trait/
-          // stat copies up to the current shape (trait aiDescription, body-stat morphBindings, discoveredEntities)
-          // — the flat-envelope path gets this via migrateSave, so the nested path must apply it too.
-          if (flattenedStates && flattenedStates.length > 0) {
-            setGameStates(flattenedStates.map((s) => backfilled(migrateLegacySaveState(s))));
-
+          // migrateLegacySaveState brings each snapshot's frozen trait/stat copies up to the current shape (trait
+          // aiDescription, body-stat morphBindings, discoveredEntities), as migrateSave does for the envelope.
+          const rollbackStates = (flattenedStates ?? []).map((s) => backfilled(migrateLegacySaveState(s)));
+          if (rollbackStates.length > 0) {
             // Show toast message for successful conversion
             toast.success(i18n.t(($) => $.game.gameLog.converted), {
               position: "top-right",
@@ -962,17 +984,9 @@ function useProvideGameplay() {
 
           const success = loadGameState(backfilled(migrateLegacySaveState(convertedData)), locations);
           if (success) {
-            setPersonaRef(undefined);
-            // A legacy save predates attachments ⇒ none.
-            setActionAttachments({});
-            setScriptTells({});
-            setMentionReadings({});
-            setMentionCorrections({});
-            setSentActions({});
-            setOpeningAction(null);
-            setDrawnOpening(null);
-            setPendingAttachments([]);
-            setActionList([]);
+            // After the state restore, which sets the raw nested array the converted states replace.
+            setGameStates(rollbackStates);
+            applyLegacyPerSave();
             addSystemLogEntry(loadedLine(recordName, false));
             logOrphans();
             setSaveLoads((n) => n + 1);
@@ -980,14 +994,18 @@ function useProvideGameplay() {
           return success;
         } catch (error) {
           console.error('Error converting old save format:', error);
+          toast.dismiss(loadingToastId);
           toastError(error, { headline: i18n.t(($) => $.game.gameLog.convertFailedToast) });
 
           addSystemLogEntry(i18n.t(($) => $.game.gameLog.convertFailed));
 
           // Try to load the save anyway (legacy shape, best-effort)
           try {
+            // The state restore replaces these only when the save holds rollback states.
+            setGameStates([]);
             const success = loadGameState(withChosenVrmRemapped(migrateSnapshotAiMax(migrateSnapshotTraitRows(migrateGlobalFields(savedData as unknown as GameState)))), locations);
             if (success) {
+              applyLegacyPerSave();
               addSystemLogEntry(loadedLine(recordName, true));
               setSaveLoads((n) => n + 1);
             }
