@@ -24,9 +24,9 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 
 - **👤 User-facing**
   - **In Game:**
-    - **Stats that belong to the character you play now change your 3D avatar.** Before, only the world's own stats moved its sliders and colors. A stat the character links from Blueprints counts too, as do item effects on those stats.
-    - **When you play a library character, scripts now find money held in a stat of your Custom Persona.** Before, a script read no balance there and could not pay from it, while the Money list showed it.
-    - **Your Custom Persona no longer turns off from its Enabled condition while you play a library character.** Its stats, scripts and regen stopped while the condition failed.
+    - **Stats that belong to the persona you play now change your 3D avatar.** Before, only the world's own stats moved its sliders and colors. A stat the persona links from Blueprints counts too, as do item effects on those stats.
+    - **When you play a library persona, scripts now find money held in a stat of your Custom Persona.** Before, a script read no balance there and could not pay from it, while the Money list showed it.
+    - **Your Custom Persona no longer turns off from its Enabled condition while you play a library persona.** Its stats, scripts and regen stopped while the condition failed.
     - **The Edit Avatar window now names a trait linked from Blueprints when the trait holds a slider.** Before, it showed the trait's id.
     - **Loading a save from another world no longer adds that world's Blueprint stats to your stats.** It now also adds the stats an entity has linked since the save, with their current slider and color settings.
     - **A stat added to the world after a save now keeps its placeholder name when you load the save.** Before, it kept the name the placeholder showed at load time.
@@ -36,7 +36,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A persona with its own Hunger and Health now starves when its Hunger runs low.** Its own Hunger counts over the world's, and the loss comes from the Health it owns.
     - **Changing persona mid-game now swaps items: you get the new persona's items, and the old one keeps yours.** Equipped items stay equipped when the new Body has room for them. A persona you play for the first time gets its starting items, coins and default traits, once.
     - **An entity's own traits now keep their stat changes in a saved game after the world is updated.** Before, an update could change your persona's or another entity's stats mid-game, while global traits kept theirs. Trait names and descriptions still update.
-    - **A library character you switched away from now keeps its items, stats and traits after you save and load.** Before, loading the save removed them, so switching back gave you nothing.
+    - **A library persona you switched away from now keeps its items, stats and traits after you save and load.** Before, loading the save removed them, so switching back gave you nothing.
   - **In the World Editor, a world trait's stat list no longer shows Blueprint stats, which it can't change.** A trait inside Blueprints still lists them.
 
 ---
