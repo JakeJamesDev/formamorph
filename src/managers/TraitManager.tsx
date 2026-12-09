@@ -21,7 +21,7 @@ import { statCodeName } from '@/lib/statCodeNames';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { colorPinOverlaps, morphPinOverlaps, type TraitName } from '@/lib/traitEffects';
 import { updateOwnedTrait } from '@/lib/ownedTraits';
-import { statRowSide, type StatRow } from '@/lib/traitTree';
+import { isBlueprintItem, statRowSide, type StatRow } from '@/lib/traitTree';
 import { useEditorMode } from '@/lib/editorMode';
 import { HintInfo } from '@/components/SettingsRows';
 import { HelpButton } from '@/components/HelpButton';
@@ -243,9 +243,11 @@ const TraitManager = ({
   const tabs = traitPanelTabsFor(advanced).filter((t) => t.value !== 'appearance' || showSliders || showColors);
   // An owner's trait changes the owner's own stats, and the global stats whoever is played (Q18).
   const statLabel = (name: string) => labelPlaceholders(name, placeholders, { letters: placementLetters, owners: placeholderOwners });
-  // An owner's own stats include its links; the global stats leave the Blueprints out.
-  const globalStats = traitOwner ? globalStatsOf(stats, statWorld.statGroups) : [];
-  const statChoices: StatChoices[] = !traitOwner ? [{ stats }] : [
+  // An owner's own stats include its links; the global stats leave the Blueprints out. A Blueprint trait moves its
+  // linker's stats, so it offers the Blueprint stats too.
+  const globalStats = globalStatsOf(stats, statWorld.statGroups);
+  const unowned = isBlueprintItem({ traits, traitGroups }, trait.id) ? stats : globalStats;
+  const statChoices: StatChoices[] = !traitOwner ? [{ stats: unowned }] : [
     { label: statLabel(traitOwner.name), stats: resolvedEntityStats(statWorld, traitOwner) },
     ...(globalStats.length ? [{ label: t(($) => $.editor.traitManager.global), stats: globalStats, global: true }] : []),
   ];

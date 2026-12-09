@@ -142,6 +142,32 @@ describe('an owned trait\'s panel', () => {
     expect(screen.getByRole('button', { name: 'Stat: Trust Max' })).toBeInTheDocument();
   });
 
+  it('offers a world trait the global stats only, and a Blueprint trait the Blueprint stats too', async () => {
+    const base = { type: 'number', description: '', min: 0, max: 100, regen: 0, descriptors: [] };
+    const row = [{ id: 'r0', kind: 'stat', statId: 'hp', facet: 'max', amount: 5 }];
+    const world = {
+      ...WORLD,
+      stats: [{ ...base, id: 'hp', name: 'Health' }, { ...base, id: 'bp-trust', name: 'Trust', groupId: 'sbp' }],
+      statGroups: [{ id: 'sbp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+      traitGroups: [{ id: 'tbp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+      traits: [{ id: 't-paladin', name: 'Paladin', modifiers: row }, { id: 't-howl', name: 'Howl', groupId: 'tbp', modifiers: row }],
+    } as World;
+    const offered = async (traitName: string) => {
+      fireEvent.click(treeRow(traitName)!);
+      fireEvent.mouseDown(within(screen.getByRole('tablist', { name: 'Trait Fields' })).getByRole('tab', { name: 'Modifiers' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Stat: Health Max' }));
+      const trigger = screen.getByRole('combobox', { name: 'Stat' });
+      fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: 'mouse' });
+      await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'));
+      return (await screen.findAllByRole('option', { hidden: true })).map((o) => o.textContent);
+    };
+    const { unmount } = renderTraitsTab(world, 'advanced');
+    expect(await offered('Paladin')).toEqual(['Health']);
+    unmount();
+    renderTraitsTab(world, 'advanced');
+    expect(await offered('Howl')).toEqual(['Health', 'Trust']);
+  });
+
   it('keeps the Modifiers tab and no owner line on a world trait', () => {
     renderTraitsTab(WORLD, 'advanced');
     fireEvent.click(treeRow('Paladin')!);
