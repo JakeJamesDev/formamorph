@@ -2,7 +2,8 @@
 import type { Daypart, Entity, ItemInstance, Item, PersonaRef, Trait, TraitGroup, WeatherKind, WorldOption, WorldOptionValues } from '@/types';
 import type { OpeningKey } from './drawnOpening';
 import { inPlayOwners } from './ownedTraitsInPlay';
-import { refreshChosenTraits, type StatGatesOff } from './traitEffects';
+import type { OwnerId } from './scope';
+import { refreshChosenTraits, statsOffFor, type StatGatesOff } from './traitEffects';
 import type { GateInput } from './traitGates';
 import { traitGateInput, type GateStatState } from './traitRuntime';
 
@@ -55,3 +56,11 @@ export interface TurnStatGates {
   /** The gates the turn was sent with, which its entity stats read. */
   sent: StatGatesOff;
 }
+
+/** Whether an entity's stat is live under the gates `turn` was sent with. */
+export const entityStatLive = (turn: TurnStatGates, owner: string, statId: string): boolean =>
+  !statsOffFor(turn.sent, owner).has(statId);
+
+/** Whether a stat is live under `turn`'s gates: a global stat as the results landed, an entity's as the turn was sent. */
+export const statLiveUnder = (turn: TurnStatGates) => (owner: OwnerId, statId: string): boolean =>
+  (owner === null ? !turn.player.has(statId) : entityStatLive(turn, owner, statId));

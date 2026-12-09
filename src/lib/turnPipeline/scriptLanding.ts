@@ -14,7 +14,7 @@ import { entityCodeTurns, withOwnerCodeResults, type statOwnerEntities } from '@
 import { readsTurnStart, type RunTiming } from '@/lib/statCodeTiming';
 import { savedTraits } from '@/lib/statCodeTraits';
 import { gateStatsOf, traitGateInput, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
-import { activeStatEnabled, refreshChosenTraits, refreshSavedStats, statsOffFor } from '@/lib/traitEffects';
+import { activeStatEnabled, refreshChosenTraits, refreshSavedStats } from '@/lib/traitEffects';
 import { appliedStatDeltas, applyRegen, sumDeltas } from '@/lib/statChanges';
 import { starvationLoss, type PlayedSideStats } from '@/lib/starvation';
 import type { OwnerId } from '@/lib/scope';
@@ -34,7 +34,7 @@ import { silentPrompts, type ScriptPromptHost } from '@/lib/scriptPrompts';
 import { replayOutputRun } from '@/lib/outputRun';
 import type { StatClock, WorldWrites } from '@/lib/statCodeExecutor';
 import type { LiveSnapshot } from '@/lib/globalSaveFields';
-import type { TurnStatGates } from '@/lib/statGates';
+import { entityStatLive, type TurnStatGates } from '@/lib/statGates';
 import type {
   BodyPick, BodyRuntime, CodePins, Connection, Effect, Entity, EntityStatValues, GameLocation, Item, ItemEffectLedger, ItemInstance,
   ModifierLedger, OwnedTraitStates, PersonaRef, PlayerStat, Trait, WeatherKind, WorldOptionValues,
@@ -397,7 +397,7 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
   // The starvation penalty the regen tick lands beside this run, so the run's stat snapshot holds it.
   // An owner reads the turn's sent gates, as the regen tick's penalty does.
   const statLive = (owner: OwnerId, statId: string) => (owner === null ? enabled[statId] !== false
-    : gates ? !statsOffFor(gates.sent, owner).has(statId)
+    : gates ? entityStatLive(gates, owner, statId)
     : ownerRows.find((row) => row.id === owner)?.enabled[statId] !== false);
   const starving = tick && thresholdStats
     ? starvationLoss(thresholdStats, statLive, clock.deltaHours ?? FLAT_HOURS_PER_TURN)

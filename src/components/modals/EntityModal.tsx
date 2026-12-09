@@ -43,7 +43,7 @@ export const EntityModal = ({ entity, isOpen, onOpenChange, editing, diary }: {
   const { preference, onPreferenceChange } = useEntityVisualPreference(entity?.id);
   const { images, imageIndex, onImageStep } = useEntityGallery(entity);
   const avatars = usePlayAvatars();
-  const { morphs: morphValues, onCatalog: onMorphNames } = useEntityStatMorphs(entity ?? undefined, !!entity && entity.id === avatars.playedId);
+  const { morphs: morphValues, onCatalog: onMorphNames } = useEntityStatMorphs(entity ?? undefined, avatars.isPlayed(entity));
   const avatarSource = entity ? avatars.sourceOf(entity) : undefined;
 
   // 'edit' and 'preview' are mutually exclusive: entering one leaves the other.
@@ -132,7 +132,7 @@ export const EntityModal = ({ entity, isOpen, onOpenChange, editing, diary }: {
           entity={entity}
           images={images}
           avatar={avatarSource && (
-            <EntityAvatar entity={entity} source={avatarSource} played={entity.id === avatars.playedId} resolving={avatars.resolving} />
+            <EntityAvatar entity={entity} source={avatarSource} played={avatars.isPlayed(entity)} resolving={avatars.resolving} />
           )}
           preference={preference}
           onPreferenceChange={onPreferenceChange}

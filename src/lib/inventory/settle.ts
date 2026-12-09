@@ -28,7 +28,7 @@ import type {
   StatModifierRow, Trait, TraitModifierRow,
 } from '@/types';
 import type { StoredSighting } from '@/lib/items';
-import { heldWants, statOwnerOf, statRowOwnerOf, type ItemUse } from './effects';
+import { heldWants, rowsByHolder, statOwnerOf, statRowOwnerOf, type ItemUse } from './effects';
 import type { ItemScriptEvent } from './index';
 import { grantKey, wantedGrants } from './grants';
 import { grantingTrait, traitChain, withoutTraitHeld } from '@/lib/traitChain';
@@ -191,11 +191,7 @@ function reader(world: InventorySettleWorld) {
     const rows = item.modifiers.filter((row): row is (StatModifierRow | TraitModifierRow | BodyModifierRow) & { when: ItemTiming } =>
       row.when === when && (row.kind === 'stat' || row.kind === 'trait' || (row.kind === 'body' && !!row.pick && timed)) && (plainHours(row) !== null) === timed);
     // A stat row goes to the entity owning its stat; trait and Body rows stay on the act's holder.
-    const byHolder = new Map<string, (typeof rows)[number][]>();
-    for (const row of rows) {
-      const owner = row.kind === 'stat' ? statHolder(row.statId) : holderId;
-      byHolder.set(owner, [...byHolder.get(owner) ?? [], row]);
-    }
+    const byHolder = rowsByHolder(rows, (row) => (row.kind === 'stat' ? statHolder(row.statId) : holderId));
     return [...byHolder].map(([owner, own]) => ({ holderId: owner, itemId: item.id, rows: own, sighting }));
   });
   /** The base Bodies written for good, in order: `acts`' Instant Body rows, then Instant Effects' Body rows. */

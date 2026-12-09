@@ -271,7 +271,7 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
   const entityViewSource = entityViewSubject && (entityViewEntity ?? { id: PLAYED_SIDE_ID, name: t(($) => $.play.you) });
   const entityViewPreference = useEntityVisualPreference(entityViewEntity?.id);
   const entityViewGallery = useEntityGallery(entityViewSource);
-  const entityViewPlayed = !entityViewEntity || entityViewEntity.id === avatars.playedId;
+  const entityViewPlayed = !entityViewEntity || avatars.isPlayed(entityViewEntity);
   const entityViewMorphs = useEntityStatMorphs(entityViewSource, entityViewPlayed);
   const entityViewAvatar = entityViewSubject && (entityViewEntity ? avatars.sourceOf(entityViewEntity) : avatars.played);
 

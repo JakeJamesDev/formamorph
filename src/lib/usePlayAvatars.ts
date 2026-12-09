@@ -23,6 +23,7 @@ export function usePlayAvatars() {
     });
     const sourceOf = (entity: PickedEntity) => resolveEntityVrm(entity, ctx);
     const inUse = (entity: PickedEntity) => entityAvatarInUse(entity, ctx);
+    const playedId = playedEntityId(ctx);
     return {
       sourceOf,
       inUse,
@@ -30,7 +31,8 @@ export function usePlayAvatars() {
       shows: (entity: Entity) => hasEntityVisual(entity, worldOverview.mediaList) || inUse(entity),
       /** The played side's Avatar, which the You row shows when no entity is played. */
       played: resolvePlayedVrm(ctx),
-      playedId: playedEntityId(ctx),
+      /** Whether `entity` is the one the played side's Avatar and look belong to. */
+      isPlayed: (entity: Pick<Entity, 'id'> | null | undefined) => !!entity && entity.id === playedId,
       resolving: !libraryIds,
     };
   }, [persona, entities, worldOverview, viewCharacterData, libraryIds, deviceDefault]);

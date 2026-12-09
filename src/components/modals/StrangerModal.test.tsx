@@ -18,7 +18,7 @@ vi.mock('@/lib/useEntityVisualPreference', () => ({
 vi.mock('@/lib/useEntityGallery', () => ({ useEntityGallery: () => ({ imageIndex: 0, onImageStep: () => {} }) }));
 vi.mock('@/lib/useEntityStatMorphs', () => ({ useEntityStatMorphs: () => ({}) }));
 vi.mock('@/lib/usePlayAvatars', () => ({
-  usePlayAvatars: () => ({ sourceOf: () => undefined, played: undefined, playedId: undefined, resolving: false }),
+  usePlayAvatars: () => ({ sourceOf: () => undefined, played: undefined, isPlayed: () => false, resolving: false }),
 }));
 
 const sylvie = {

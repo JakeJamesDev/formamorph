@@ -41,6 +41,16 @@ export function statOwnerOf(where: ItemInstanceWhere, world: ItemEffectWorld, en
   return played.find((id) => entityStats[id]) ?? played[0] ?? 'you';
 }
 
+/** `rows` grouped by the holder each goes to, in first-seen order. A row with no holder is left out. */
+export function rowsByHolder<R>(rows: readonly R[], holderOf: (row: R) => string | null): Map<string, R[]> {
+  const out = new Map<string, R[]>();
+  for (const row of rows) {
+    const holder = holderOf(row);
+    if (holder !== null) out.set(holder, [...out.get(holder) ?? [], row]);
+  }
+  return out;
+}
+
 /** The entity an item stat row on `where` moves: for `you`, the first played entity owning that stat (library entity first,
  *  Q4), else `statOwnerOf`'s holder, so the settle reports the missing stat. */
 export function statRowOwnerOf(where: ItemInstanceWhere, statId: string, world: ItemEffectWorld, entityStats: EntityStatValues): string | null {
@@ -65,13 +75,10 @@ export function heldWants(
     const suffix = `\u0000${source.itemId}\u0000${source.when === 'equipped' ? source.instanceId : ''}`;
     const base = `${holderId}${suffix}`;
     // Each stat row goes to the entity that owns its stat, so a `you` item can hold on more than one.
-    const rowIdsByHolder = new Map<string, string[]>();
-    for (const row of rows) {
-      if (row.kind !== 'stat') continue;
-      const owner = statRowOwnerOf(where, row.statId, world, entityStats);
-      if (owner !== null) rowIdsByHolder.set(owner, [...rowIdsByHolder.get(owner) ?? [], row.id]);
-    }
-    for (const [owner, rowIds] of rowIdsByHolder) {
+    const statRows = rows.filter((row) => row.kind === 'stat');
+    const byHolder = rowsByHolder(statRows, (row) => statRowOwnerOf(where, row.statId, world, entityStats));
+    for (const [owner, own] of byHolder) {
+      const rowIds = own.map((row) => row.id);
       const statBase = `${owner}${suffix}`;
       const seen = held.get(statBase);
       if (seen) foldSighting(seen.sighting, sighting);

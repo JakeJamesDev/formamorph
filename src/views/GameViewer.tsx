@@ -330,7 +330,7 @@ import { useLandedWrites } from "../lib/useLandedWrites";
 import type { TraitCascade } from "../components/game/SetupTraitList";
 import { cascadeReason, type CascadeReason } from "@/lib/cascadeReason";
 import { savedTraits } from "../lib/statCodeTraits";
-import type { TurnStatGates } from "../lib/statGates";
+import { statLiveUnder, type TurnStatGates } from "../lib/statGates";
 import { liveSnapshotOf, type LiveSnapshot } from "../lib/globalSaveFields";
 import { NO_WORLD_OPTION_VALUES, optionValue, optionValueRef, withOptionWrites } from "../lib/worldOptions";
 import { parseKeywords, locateMatches, type EntryActivation, type MatchHit, type MatchRule } from "../lib/dictionaryUtils";
@@ -3319,7 +3319,7 @@ const GameViewer = ({
       // This turn's AI changes and the regen above are both still queued, so the penalty subtracts via an
       // updater, which lands on the regenerated Health rather than overwriting it. The threshold reads the
       // pre-turn Hunger (thresholdStats), which the caller passes explicitly.
-      const starving = starvationLoss(thresholdStats, (owner, statId) => !(owner === null ? gates.player : statsOffFor(gates.sent, owner)).has(statId), hours);
+      const starving = starvationLoss(thresholdStats, statLiveUnder(gates), hours);
       if (starving) {
         const { owner, statId, loss } = starving;
         const lose = (stats: PlayerStat[]) => stats.map((stat) => stat.id === statId ? { ...stat, value: clamp(stat.value - loss, stat.min, stat.max) } : stat);
