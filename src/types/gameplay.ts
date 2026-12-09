@@ -1,6 +1,6 @@
 import type { MentionReadingMap } from '@/lib/coref/mentionReadings';
 import type { MentionCorrectionMap } from '@/lib/coref/mentionCorrections';
-import type { Stat, Trait, Entity, Dictionary, CommunityLink, PlacementWhere, BodyPick, AllowedWeatherKind, WorldOptionValueOf, SupporterCopyMarker, LibrarySupporterCopyMarker } from './world';
+import type { Stat, Trait, TraitRow, Entity, Dictionary, CommunityLink, PlacementWhere, BodyPick, AllowedWeatherKind, WorldOptionValueOf, SupporterCopyMarker, LibrarySupporterCopyMarker } from './world';
 import type { ChatMessage } from './ai';
 import type { ActionSnapshot, ListedAction, SentActionList } from '@/lib/actionList';
 import type { ScriptTell } from '@/lib/scriptTells';
@@ -56,6 +56,9 @@ export interface OwnedTraitState {
   granted?: string[];
   /** The granted traits whose gate fails, waiting for it to hold (Q119). Absent ⇒ none. */
   grantedOff?: string[];
+  /** Chosen or granted trait id → the rows it applied, kept while it stays in either list. Play reads them in place
+   *  of the world's. Absent ⇒ none recorded. */
+  modifiers?: Record<string, TraitRow[]>;
 }
 
 /** Entity id → its owned trait state. Absent entity ⇒ nothing chosen. */

@@ -12,7 +12,8 @@ import type { InventoryPanelSettle, PanelActionList } from '@/components/game/us
 import { ActionListTray } from '@/components/game/ActionListTray';
 import { addAction, closeList, listCounts, recordSent, reopenSent, reversalOf, toggleHidden, toldActions, undoNewest, type ActionSnapshot, type ListedAction, type ListedActionFacts, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
 import { useNarrationLayout } from '@/lib/useNarrationLayout';
-import { activeOwnedTraitIds, ownerPins, inPlayOwners, laterDiscovered, libraryUnder } from '@/lib/ownedTraitsInPlay';
+import { activeOwnedTraitIds, ownerPins, inPlayOwners, laterDiscovered, libraryUnder, allOwnerTrees } from '@/lib/ownedTraitsInPlay';
+import { recordOwnedModifiers, withOwnedRecorded, worldWithRecords, type RecordOwned } from '@/lib/ownedTraitState';
 import { personaKey, samePersonaRef } from '@/lib/personaPick';
 import { fallbackSeededOwners, handOverPersona, openingSeededOwners } from '@/lib/personaHandOver';
 import { mapReach, mapRoster } from '@/lib/mapRoster';
@@ -1095,10 +1096,13 @@ const GameViewer = ({
       statGatesOff: inPlay.offStats,
       // A persona change reads this before its render, so its entities and library are the ones under `ref`.
       entities: ref === personaRef ? worldEntitiesOf(entities, persona) : presentEntitiesUnder(ref),
-      ...inPlayOwners(ownerWorld, ref, libraryUnder(traitLibrary, personaRef, ref)),
+      ...inPlayOwners(ownerWorld, ref, libraryUnder(traitLibrary, personaRef, ref), ownedTraits),
     }),
-    [authoredTraits, traitGroups, daypart, weather, playOpening, worldItems, heldItemInstances, worldOptions, optionsRead, inPlay.offStats, entities, persona, personaRef, ownerWorld, traitLibrary, presentEntitiesUnder],
+    [authoredTraits, traitGroups, daypart, weather, playOpening, worldItems, heldItemInstances, worldOptions, optionsRead, inPlay.offStats, entities, persona, personaRef, ownerWorld, traitLibrary, presentEntitiesUnder, ownedTraits],
   );
+  const everyOwnerTree = useMemo(() => allOwnerTrees(ownerWorld, traitLibrary), [ownerWorld, traitLibrary]);
+  /** Owned trait state as play commits it. */
+  const recordOwned = useCallback<RecordOwned>((owned) => recordOwnedModifiers(owned, everyOwnerTree), [everyOwnerTree]);
   /** The gameplay slice the trait runtime reads and rewrites. */
   const traitState = useMemo<TraitRuntimeState>(
     () => ({
@@ -2615,7 +2619,7 @@ const GameViewer = ({
     const replayed = replay.items ?? preTurnItems;
     const pass = inventoryPassOver(
       prev.inventoryOps ?? [], locations.find((loc) => loc.id === prev.inventoryLocationId) ?? null, prev.inventoryOwners ?? [], replay.base,
-      { ...replayed, runtimeItems: preTurnState.runtimeItems ?? [] }, worldHolding(gatedWorld(), replayed, optionValues), [], gates,
+      { ...replayed, runtimeItems: preTurnState.runtimeItems ?? [] }, worldHolding(worldWithRecords(gatedWorld(), replay.base.ownedTraits), replayed, optionValues), [], gates,
     )?.moved;
     const base = pass?.state ?? replay.base;
     const items = pass ? heldItemsOf(pass.settled) : replayed;
@@ -3181,9 +3185,12 @@ const GameViewer = ({
     shownTab: shownRightTab,
   });
 
-  /** Each entity's stat traits in force under `owned`, the owned trait state they read, in `world`. */
+  /** Each entity's stat traits in force under `owned`, the owned trait state they read, in `world`, with `owned`'s rows. */
   const entityInForceUnder = useCallback(
-    (owned: OwnedTraitStates, world: TraitWorld = gatedWorld()) => (ownerId: string) => entityStatTraitsInForce(owned, world, ownerId),
+    (owned: OwnedTraitStates, world: TraitWorld = gatedWorld()) => {
+      const recorded = worldWithRecords(world, owned);
+      return (ownerId: string) => entityStatTraitsInForce(owned, recorded, ownerId);
+    },
     [gatedWorld],
   );
   /** Each entity's stats whose Enabled gate fails in `world`. */
@@ -3241,7 +3248,7 @@ const GameViewer = ({
   const viewLookTraits = useMemo(() => {
     const scope = traitForceScope({
       traits: viewChosenTraits, disabledTraitIds: viewDisabledTraitIds, ownedTraits: viewOwnedTraits, entityStats: viewEntityStats,
-    }, gatedWorld());
+    }, worldWithRecords(gatedWorld(), viewOwnedTraits));
     return avatarLookTraits({ ...scope, global: inAuthoredOrder(scope.global, traitOrder) }, traitSourcesOn(viewBodies.sourcesOn ?? []));
   }, [viewChosenTraits, viewDisabledTraitIds, viewOwnedTraits, viewEntityStats, viewBodies, traitOrder, gatedWorld]);
 
@@ -4890,7 +4897,8 @@ const GameViewer = ({
   // Bumped when a turn is discarded, so item runs it started land nothing.
   const itemRunGenerationRef = useRef(0);
   const commitTraitState = useCallback(
-    (next: TraitRuntimeState) => {
+    (committed: TraitRuntimeState) => {
+      const next = withOwnedRecorded(committed, recordOwned);
       liveTraitStateRef.current = next;
       // Runtime-only: the authored world (GameData.stats) is never mutated by play.
       setGlobalStats(next.stats);
@@ -4901,7 +4909,7 @@ const GameViewer = ({
       setOwnedTraits(next.ownedTraits ?? {});
       setEntityStats(next.entityStats ?? {});
     },
-    [setGlobalStats, setGlobalTraits, setDisabledTraitIds, setAppliedTraitValues, setCascadeOffTraitIds, setOwnedTraits, setEntityStats],
+    [recordOwned, setGlobalStats, setGlobalTraits, setDisabledTraitIds, setAppliedTraitValues, setCascadeOffTraitIds, setOwnedTraits, setEntityStats],
   );
   // Stats, Code Pins and traits as they stood before this turn's before box, so a turn that never commits
   // puts back exactly what the box moved. The last snapshot holds the same seven fields — nothing else
@@ -4976,7 +4984,7 @@ const GameViewer = ({
         setDisabledTraitIds(next.disabledTraitIds);
         setAppliedTraitValues(next.appliedValues);
         setCascadeOffTraitIds(next.cascadeOffTraitIds);
-        setOwnedTraits(next.ownedTraits);
+        setOwnedTraits(recordOwned(next.ownedTraits));
       },
       stats: setGlobalStats,
       barDeltas: (changes) => addStatDeltas(null, changes),
@@ -4985,7 +4993,7 @@ const GameViewer = ({
       playSignal,
     };
   }, [startActionTotals, addLogEntry, announceCallouts, setLoreToggles, setMediaOverrides, setWorldOptionValues, setEntityStats, setCodePins,
-    setGlobalTraits, setDisabledTraitIds, setAppliedTraitValues, setCascadeOffTraitIds, setOwnedTraits, setGlobalStats, addStatDeltas, mounted, playSignal]);
+    setGlobalTraits, setDisabledTraitIds, setAppliedTraitValues, setCascadeOffTraitIds, setOwnedTraits, recordOwned, setGlobalStats, addStatDeltas, mounted, playSignal]);
 
   // Set up one timing's scripts over this turn, regen included: the run's turn, and `finish`, which folds the
   // result into live state and the delta feedback. A re-roll passes the pre-turn state, so code reads
@@ -6297,7 +6305,7 @@ const GameViewer = ({
     [commitGatedTraits, addSystemLogEntry],
   );
   const settleHistory = useMemo(() => ({ states: gameStates, commit: setGameStates }), [gameStates, setGameStates]);
-  useSettleOnSaveLoad(saveLoads, !personaPending, traitState, gatedWorld, traitName, commitLoadSettle, settleHistory, settleWithItems);
+  useSettleOnSaveLoad(saveLoads, !personaPending, traitState, gatedWorld, traitName, commitLoadSettle, settleHistory, settleWithItems, recordOwned);
   useSeedAvatarOnSaveLoad(saveLoads, !personaPending, persona);
   // A load places the cast under the gates of the state before it; place it again under the loaded state's (Q52).
   const placedLoads = useRef(saveLoads);

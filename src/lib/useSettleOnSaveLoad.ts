@@ -3,6 +3,7 @@ import {
   codeBoundsToDeltas, settleTraits, statTraitsInForce, type GatedTraitResult, type TraitForceState, type TraitRuntimeState,
   type TraitSettle, type TraitWorld,
 } from './traitRuntime';
+import { withOwnedRecorded, worldWithRecords, type RecordOwned } from './ownedTraitState';
 import type { GameState, PlayerStat, Trait } from '@/types';
 
 /** The save's history, which the load migrates with the live state. */
@@ -28,8 +29,9 @@ function snapshotWithCodeDeltas(snapshot: GameState, world: TraitWorld): GameSta
  * Settle every owner's traits against the current world once per save load (Q34), after the loaded state
  * and its world have rendered. Code bounds an older save stored become code deltas first, in the live state
  * and in `history`. `loads` is the gameplay save-load count; loads before mount don't settle. The settle
- * waits while `ready` is false, so a library persona's owner is in the world first. A load that changes
- * nothing commits nothing.
+ * waits while `ready` is false, so a library persona's owner is in the world first. `recordOwned` records each
+ * held owned trait's applied rows that an older save lacks, in the live state and in `history`. A load that
+ * changes nothing commits nothing.
  */
 export function useSettleOnSaveLoad(
   loads: number,
@@ -40,17 +42,22 @@ export function useSettleOnSaveLoad(
   commit: (result: GatedTraitResult) => void,
   history?: SettleHistory,
   settle: TraitSettle = settleTraits,
+  recordOwned: RecordOwned = (owned) => owned,
 ): void {
   const settledLoads = useRef(loads);
   useEffect(() => {
     if (!ready || loads === settledLoads.current) return;
     settledLoads.current = loads;
     const at = world();
-    const stats = statsWithCodeDeltas(state.stats, state, at);
-    const result = settle(stats === state.stats ? state : { ...state, stats }, at, nameOf);
+    const recorded = withOwnedRecorded(state, recordOwned);
+    const stats = statsWithCodeDeltas(recorded.stats, recorded, at);
+    const result = settle(stats === recorded.stats ? recorded : { ...recorded, stats }, at, nameOf);
     if (result.state !== state) commit(result);
     if (!history) return;
-    const states = history.states.map((snapshot) => snapshotWithCodeDeltas(snapshot, at));
+    const states = history.states.map((snapshot) => {
+      const page = withOwnedRecorded(snapshot, recordOwned);
+      return snapshotWithCodeDeltas(page, worldWithRecords(at, page.ownedTraits));
+    });
     if (states.some((snapshot, i) => snapshot !== history.states[i])) history.commit(states);
-  }, [loads, ready, state, world, nameOf, commit, history, settle]);
+  }, [loads, ready, state, world, nameOf, commit, history, settle, recordOwned]);
 }

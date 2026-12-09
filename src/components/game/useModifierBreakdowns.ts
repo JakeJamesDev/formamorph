@@ -21,14 +21,14 @@ const NO_SOURCES: readonly TraitSourceView[] = [];
 
 /** The shown turn's breakdown view-model: stat breakdowns, trait sources, Body source lines and held Effects. */
 export function useModifierBreakdowns() {
-  const { viewModifiers, viewGameTime, viewBodies, personaRef, viewItemInstances, viewItemEffects, viewEntityStats } = useGameplay();
+  const { viewModifiers, viewGameTime, viewBodies, personaRef, viewItemInstances, viewItemEffects, viewEntityStats, viewOwnedTraits } = useGameplay();
   const data = useGameDataOptional();
   const { traits, traitGroups, entities: cast, persona, traitEntities, traitLibrary, resolveTraitText, viewStats } = useResolvedWorld();
   const resolve = usePlaceholderResolver();
   const world = React.useMemo<TraitWorld>(() => ({
     traits, groups: traitGroups, entities: worldEntitiesOf(cast, persona), persona: personaRef ?? { source: 'none' },
-    ...inPlayOwners({ traits, traitGroups, entities: traitEntities }, personaRef, traitLibrary),
-  }), [traits, traitGroups, cast, persona, personaRef, traitEntities, traitLibrary]);
+    ...inPlayOwners({ traits, traitGroups, entities: traitEntities }, personaRef, traitLibrary, viewOwnedTraits),
+  }), [traits, traitGroups, cast, persona, personaRef, traitEntities, traitLibrary, viewOwnedTraits]);
   const lookup = React.useMemo(() => lookupOf({ effects: data?.effects, items: data?.items }), [data?.effects, data?.items]);
   /** An owner's trait, or a world trait for global scope. */
   const traitOf = React.useCallback(({ ownerId, traitId }: { ownerId: OwnerId; traitId: string }) => (ownerId === null

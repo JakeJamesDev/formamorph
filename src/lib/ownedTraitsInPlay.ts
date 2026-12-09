@@ -13,6 +13,7 @@ import type { PlaceholderHomesWorld } from './placeholderHomes';
 import { statBlueprintIds, type StatLinkWorld } from './statLinks';
 import { bindOwnedTraits, type TraitWorld } from './portableTraits';
 import { INITIAL_SOURCE_TURN_ID } from './runtimeCharacters';
+import { withRecordedModifiers } from './ownedTraitState';
 import { defaultPicks, exclusiveSiblings, inAuthoredOrder, statsOffFor, traitOrderIndex, type StatGatesOff } from './traitEffects';
 import type { GateInput, GateOwner } from './traitGates';
 import type { OwnerId } from './scope';
@@ -68,13 +69,17 @@ export const libraryUnder = (
 };
 
 /** Global scope's tree and every present entity owner as the gate module reads them in play: the world's
- *  entities, then the library's. */
+ *  entities, then the library's. Each owner's held traits carry the rows `ownedTraits` recorded. */
 export const inPlayOwners = (
-  world: OwnerWorld, persona: PersonaRef | undefined, library: readonly Entity[] = [],
+  world: OwnerWorld, persona: PersonaRef | undefined, library: readonly Entity[] = [], ownedTraits?: OwnedTraitStates,
 ): Pick<GateInput, 'global' | 'owners'> => {
   const { global, owners } = resolveOwners(world, persona, library).gate;
-  return { global, owners };
+  return { global, owners: withRecordedModifiers(owners, ownedTraits) };
 };
+
+/** Every entity owner's tree, present or not, which a record of applied rows is taken from. */
+export const allOwnerTrees = (world: OwnerWorld, library: readonly Entity[] = []): readonly Owner[] =>
+  resolveOwners(world, undefined, library).owners;
 
 /** The player-facing Traits tree: global scope's rows at the top level, and a node for each present
  *  entity owner with its tree below it. Trait ids are the originals', so active state reads them as they

@@ -23,5 +23,6 @@ export const SAVE_TYPE_DECISIONS: readonly SaveTypeDecision[] = [
   { hash: '4ffff452da20c483', decision: 'additive', note: 'Stat availability moves onto the stat: saved stat and trait copies drop `enabled` and `statToggles`, which play never reads; the gates read the world\'s `enabledWhen`.' },
   { hash: 'dfb302db02f78f19', decision: 'additive', note: 'Regen row units: a saved stat row copy may carry `regenUnit`, which play never reads; the amount stays per hour.' },
   { hash: '0d1a0b521c4afa99', decision: 'additive', note: 'Persona switch: a state gains `seededOwnerIds`, the owners whose start was given; absent reads from the persona and the saved picks.' },
+  { hash: 'efa92299998363f6', decision: 'additive', note: 'Owned trait rows: an owned trait state gains `modifiers`, the rows each chosen or granted trait applied; absent, a load records the world\'s.' },
 ];
 /* eslint-enable no-restricted-syntax */

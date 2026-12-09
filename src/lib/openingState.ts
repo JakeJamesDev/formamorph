@@ -4,7 +4,8 @@
  */
 import { entityStatOwners, statOwnerEntities } from './entityStats';
 import { seedEntityStats } from './entityStatSeed';
-import { inPlayLibrary, inPlayOwners } from './ownedTraitsInPlay';
+import { inPlayLibrary, inPlayOwners, allOwnerTrees } from './ownedTraitsInPlay';
+import { recordOwnedModifiers, withOwnedRecorded } from './ownedTraitState';
 import { allPlaceholders, placeholderOwners } from './placeholderHomes';
 import { startsMet } from './presence';
 import { positionedCast } from './entityPresence';
@@ -146,7 +147,9 @@ export function openingFold(
     { instances: itemInstances, traits: traitState, ledger: undefined },
     { ...settleWorld, bodies: { bodies: world.bodies, slots: world.slots, entities: [...entities, ...library] } },
   );
-  traitState = items.traits;
+  // Each pick keeps the rows it starts with, whatever the author edits later (Q7).
+  const trees = allOwnerTrees(ownerWorld, library);
+  traitState = withOwnedRecorded(items.traits, (owned) => recordOwnedModifiers(owned, trees));
   const playWorld: TraitWorld = { ...traitWorld, itemInstances: [...items.instances] };
   const entityStats = traitState.entityStats ?? {};
   const ownedTraits = traitState.ownedTraits ?? {};

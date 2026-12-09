@@ -43,7 +43,7 @@ export function playGateInput(moment: GateMoment, world: GateWorld): GateInput {
       traits, groups: traitGroups, entities: [...entities, ...others], persona: persona ?? { source: 'none' },
       daypart: moment.daypart, weather: moment.weather, opening,
       ...(items.length ? { items } : {}), itemInstances: moment.itemInstances, options, optionValues: moment.optionValues,
-      ...inPlayOwners({ traits, traitGroups, entities }, persona ?? undefined, library),
+      ...inPlayOwners({ traits, traitGroups, entities }, persona ?? undefined, library, moment.ownedTraits),
     },
   );
 }

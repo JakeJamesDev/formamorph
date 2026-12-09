@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { heldEntityIds, ownedTraitStatesFrom, withHeldOwners } from './ownedTraitState';
+import { heldEntityIds, ownedTraitStatesFrom, recordOwnedModifiers, withHeldOwners, withRecordedModifiers } from './ownedTraitState';
 import { GLOBAL_STATS_HOLDER, appliedValuesOf } from './traitCopies';
-import type { GameState, ModifierCopy, PlayerStat } from '@/types';
+import type { GameState, ModifierCopy, OwnedTraitStates, PlayerStat, Trait, TraitRow } from '@/types';
 
 /** A trait's held value record as the save keeps it. */
 const traitCopy = (ownerId: string | null, traitId: string, values: Record<string, number>): ModifierCopy =>
@@ -71,5 +71,33 @@ describe('withHeldOwners', () => {
   it('leaves a state with neither map as it is', () => {
     const plain = state();
     expect(withHeldOwners(plain, new Set())).toBe(plain);
+  });
+});
+
+describe('recording owned trait rows', () => {
+  const row = (amount: number): TraitRow => ({ id: 'r0', kind: 'stat', statId: 'grit', facet: 'max', amount });
+  const trait = (id: string, amount: number): Trait => ({ id, name: id, modifiers: [row(amount)] });
+  const trees = [{ id: 'ash', traits: [trait('tamed', 5), trait('gift', 7), trait('spare', 9)] }];
+
+  it('records a picked and a granted trait from the tree, and keeps a switched-off pick', () => {
+    const states: OwnedTraitStates = { ash: { chosen: ['tamed'], disabled: ['tamed'], granted: ['gift'] } };
+    expect(recordOwnedModifiers(states, trees)?.ash.modifiers).toEqual({ tamed: [row(5)], gift: [row(7)] });
+  });
+
+  it('keeps a record the save already holds, and drops one whose trait is neither picked nor granted', () => {
+    const states: OwnedTraitStates = { ash: { chosen: ['tamed'], modifiers: { tamed: [row(1)], spare: [row(2)] } } };
+    expect(recordOwnedModifiers(states, trees)?.ash).toEqual({ chosen: ['tamed'], modifiers: { tamed: [row(1)] } });
+  });
+
+  it('returns the same object when every held trait already has its record', () => {
+    const states: OwnedTraitStates = { ash: { chosen: ['tamed'], modifiers: { tamed: [row(1)] } } };
+    expect(recordOwnedModifiers(states, trees)).toBe(states);
+  });
+
+  it("reads a held trait's record over its tree, and ignores a record whose trait is no longer held", () => {
+    const states: OwnedTraitStates = { ash: { chosen: ['tamed'], modifiers: { tamed: [row(1)], spare: [row(2)] } } };
+    const [ash] = withRecordedModifiers(trees, states);
+    expect(ash.traits.map((t) => t.modifiers)).toEqual([[row(1)], [row(7)], [row(9)]]);
+    expect(withRecordedModifiers(trees, { ash: { chosen: [] } })).toBe(trees);
   });
 });

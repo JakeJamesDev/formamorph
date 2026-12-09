@@ -31,7 +31,7 @@ function useGateInput({ traits: chosen, disabledTraitIds, ownedTraits, appliedVa
     {
       traits, groups: traitGroups, entities: worldEntitiesOf(cast, persona), persona: personaRef ?? { source: 'none' }, daypart, weather, opening,
       ...(worldItems ? { items: worldItems } : {}), itemInstances, options: worldOptions, optionValues,
-      ...inPlayOwners({ traits, traitGroups, entities: traitEntities }, personaRef, traitLibrary),
+      ...inPlayOwners({ traits, traitGroups, entities: traitEntities }, personaRef, traitLibrary, ownedTraits),
     },
   ), [chosen, disabledTraitIds, ownedTraits, appliedValues, stats, entityStats, traits, traitGroups, cast, persona, personaRef, daypart, weather, opening, worldItems, itemInstances, worldOptions, optionValues, traitEntities, traitLibrary]);
 }

@@ -1561,8 +1561,8 @@ export const RightPanel = ({
     traits, groups: traitGroups, entities: worldEntitiesOf(cast, persona), persona: personaRef ?? { source: 'none' }, daypart, weather, opening,
     ...(worldItems ? { items: worldItems } : {}), itemInstances, options: worldOptions, optionValues: viewWorldOptionValues,
     statGatesOff: viewedStatsOff,
-    ...inPlayOwners(ownerWorld, personaRef, traitLibrary),
-  }), [traits, traitGroups, cast, persona, personaRef, daypart, weather, opening, worldItems, itemInstances, worldOptions, viewWorldOptionValues, viewedStatsOff, ownerWorld, traitLibrary]);
+    ...inPlayOwners(ownerWorld, personaRef, traitLibrary, viewOwnedTraits),
+  }), [traits, traitGroups, cast, persona, personaRef, daypart, weather, opening, worldItems, itemInstances, worldOptions, viewWorldOptionValues, viewedStatsOff, ownerWorld, traitLibrary, viewOwnedTraits]);
   const viewTraitState = React.useMemo(
     () => ({ traits: globalTraits, disabledTraitIds: viewDisabledTraitIds, ownedTraits: viewOwnedTraits, appliedValues: viewAppliedTraitValues }),
     [globalTraits, viewDisabledTraitIds, viewOwnedTraits, viewAppliedTraitValues],

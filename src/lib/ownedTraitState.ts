@@ -1,12 +1,94 @@
 // Each entity's owned traits in play, as the save stores them.
 
-import type { GameState, OwnedTraitStates, PersonaRef } from '@/types';
+import type { GameState, OwnedTraitState, OwnedTraitStates, PersonaRef, Trait } from '@/types';
 import { withoutTraitCopies } from './traitCopies';
 import type { OwnerId } from './scope';
 
 /** The state a new game starts with: each entity's picks chosen, none switched off. */
 export const ownedTraitStatesFrom = (picks: Readonly<Record<string, readonly string[]>>): OwnedTraitStates =>
   Object.fromEntries(Object.entries(picks).filter(([, ids]) => ids.length).map(([id, ids]) => [id, { chosen: [...ids] }]));
+
+/** An owner's effective tree, as the owner resolver gives it. */
+type OwnerTree = { id: string; traits: readonly Trait[] };
+
+/** The ids whose applied rows an owner keeps: its picks and its grants. */
+const heldTraitIds = (state: OwnedTraitState): Set<string> => new Set([...state.chosen, ...state.granted ?? []]);
+
+/** One owner's state with a record for each held trait its tree has, and none for an id it no longer holds. The
+ *  same object when nothing changes. */
+function recordedState(state: OwnedTraitState, tree: OwnerTree | undefined): OwnedTraitState {
+  const held = heldTraitIds(state);
+  const was = state.modifiers ?? {};
+  const kept = Object.entries(was).filter(([id]) => held.has(id));
+  const captured = [...held].flatMap((id) => {
+    if (was[id]) return [];
+    const trait = tree?.traits.find((t) => t.id === id);
+    return trait ? [[id, trait.modifiers] as const] : [];
+  });
+  if (!captured.length && kept.length === Object.keys(was).length) return state;
+  const { modifiers: _was, ...rest } = state;
+  const modifiers = Object.fromEntries([...kept, ...captured]);
+  return Object.keys(modifiers).length ? { ...rest, modifiers } : rest;
+}
+
+/**
+ * Each owner's state with the rows its held traits applied: a held trait with no record takes its tree's rows now,
+ * and a trait neither picked nor granted loses its record. `trees` holds every owner, present or not. The same
+ * object when nothing changes.
+ */
+export function recordOwnedModifiers<S extends OwnedTraitStates | undefined>(states: S, trees: readonly OwnerTree[]): S {
+  if (!states) return states;
+  const byId = new Map(trees.map((tree) => [tree.id, tree]));
+  let changed = false;
+  const next = Object.fromEntries(Object.entries(states).map(([id, state]) => {
+    const recorded = recordedState(state, byId.get(id));
+    changed ||= recorded !== state;
+    return [id, recorded];
+  }));
+  // `next` holds every owner of `states`, so it fits S.
+  return changed ? next as S : states;
+}
+
+/** Owned trait state with each held trait's applied rows recorded; the same object when nothing changes. */
+export type RecordOwned = <S extends OwnedTraitStates | undefined>(owned: S) => S;
+
+/** `state` with its owned trait state run through `record`; the same object when nothing changes. */
+export const withOwnedRecorded = <T extends { ownedTraits?: OwnedTraitStates }>(state: T, record: RecordOwned): T => {
+  const ownedTraits = record(state.ownedTraits);
+  return ownedTraits === state.ownedTraits ? state : { ...state, ownedTraits };
+};
+
+/** Owner trees with each held trait's rows read from its record, as the save applied them; a trait with no record
+ *  keeps its tree's. The same list when no record applies. */
+export function withRecordedModifiers<O extends OwnerTree>(trees: readonly O[], states: OwnedTraitStates | undefined): readonly O[] {
+  if (!states) return trees;
+  let changed = false;
+  const next = trees.map((tree) => {
+    const state = states[tree.id];
+    const records = state?.modifiers;
+    if (!state || !records) return tree;
+    const held = heldTraitIds(state);
+    let swapped = false;
+    const traits = tree.traits.map((trait) => {
+      const rows = held.has(trait.id) ? records[trait.id] : undefined;
+      if (!rows || rows === trait.modifiers) return trait;
+      swapped = true;
+      return { ...trait, modifiers: rows };
+    });
+    if (!swapped) return tree;
+    changed = true;
+    return { ...tree, traits };
+  });
+  return changed ? next : trees;
+}
+
+/** A play world whose owners read `states`' records, for a reader of a state other than the one it was built for. */
+export const worldWithRecords = <W extends { owners?: readonly OwnerTree[] }>(world: W, states: OwnedTraitStates | undefined): W => {
+  if (!world.owners) return world;
+  const owners = withRecordedModifiers(world.owners, states);
+  // `owners` holds `world.owners`' items with only their traits swapped, so it still fits W.
+  return owners === world.owners ? world : { ...world, owners } as W;
+};
 
 /** The entities a loaded playthrough holds: the world's, the discovered cast, and a library persona. */
 export function heldEntityIds(worldEntityIds: Iterable<string>, state: GameState, persona: PersonaRef | undefined): Set<string> {

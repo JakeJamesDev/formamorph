@@ -102,7 +102,7 @@ OpeningKind = "action" | "narration"
 OpeningPlacement = { genericPlaces: { [key: string]: string[] }; positions: EntityPositions }
 OpeningRequirement = { id?: undefined; kind: "opening"; name?: undefined; not?: true | undefined; openings: OpeningKey[]; owner?: undefined }
 OptionRequirement = { id: string; kind: "option"; name?: string | undefined; not?: true | undefined; operator?: "<" | "<=" | "=" | ">" | ">=" | "≠" | undefined; owner?: undefined; value?: number | undefined; valueId?: string | undefined; valueName?: string | undefined }
-OwnedTraitState = { chosen: string[]; disabled?: string[] | undefined; granted?: string[] | undefined; grantedOff?: string[] | undefined }
+OwnedTraitState = { chosen: string[]; disabled?: string[] | undefined; granted?: string[] | undefined; grantedOff?: string[] | undefined; modifiers?: undefined | { [key: string]: TraitRow[] } }
 OwnedTraitStates = { [key: string]: OwnedTraitState }
 PatrolStop = { idle: number; place: string }
 PersonaFact = { id: string; name: null | string }

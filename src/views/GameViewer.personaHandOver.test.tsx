@@ -63,6 +63,8 @@ describe('a persona change hands over', () => {
     await waitFor(() => expect(holderOf('lamp')).toEqual([{ kind: 'you' }]));
     expect(holderOf('rope')).toEqual([{ kind: 'entity', id: 'ash' }]);
     expect(owned.mira?.chosen).toEqual(['brave']);
+    // The seeded pick keeps the rows it applied, as a new game's do (Q7).
+    expect(owned.mira?.modifiers).toEqual({ brave: brave.modifiers });
     expect(seeded).toContain('mira');
   });
 });
