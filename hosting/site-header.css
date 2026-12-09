@@ -29,7 +29,18 @@
 .fm-primary-nav a:hover::after { background:var(--fm-muted); }
 .fm-primary-nav a[aria-current=page] { color:var(--fm-text); }
 .fm-primary-nav a[aria-current=page]::after { background:var(--fm-accent); background:var(--fm-grad); }
-.fm-account { margin-left:auto; flex-shrink:0; }
+.fm-header-end { margin-left:auto; flex-shrink:0; display:flex; align-items:center; gap:8px; }
+.fm-account { flex-shrink:0; }
+.fm-sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.fm-language-button { display:flex; align-items:center; gap:6px; min-height:44px; padding:0 10px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--fm-muted); font-weight:550; white-space:nowrap; }
+.fm-language-button svg { width:19px; height:19px; flex-shrink:0; }
+.fm-language-button .fm-language-chevron { width:14px; height:14px; }
+.fm-language-button:hover, .fm-language-button[aria-expanded=true] { color:var(--fm-text); background:var(--fm-raised); border-color:var(--fm-line); }
+.fm-language-menu { width:200px; }
+.fm-language-menu ul { list-style:none; margin:0; padding:0; }
+.fm-language-menu .fm-menu-item { justify-content:space-between; }
+.fm-language-menu .fm-menu-item svg { width:16px; height:16px; color:var(--fm-accent); }
+.fm-language-menu .fm-menu-item[aria-current] { font-weight:600; }
 .fm-avatar-button { display:flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; border:1px solid var(--fm-line); border-radius:50%; background:var(--fm-raised); }
 .fm-avatar-button .fm-site-avatar { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:34px; height:34px; border-radius:50%; object-fit:cover; font-size:14px; font-weight:600; line-height:1; color:white; }
 .fm-sign-in { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px; font-weight:550; }
@@ -48,14 +59,19 @@
 .fm-theme-toggle svg { width:16px; height:16px; }
 .fm-site-header :focus-visible, .fm-account-menu :focus-visible { outline:2px solid var(--fm-accent); outline-offset:2px; }
 @media (max-width:480px) {
-  .fm-header-inner { padding:0 14px; gap:18px; }
+  .fm-header-inner { padding:0 14px; gap:12px; }
   .fm-brand { font-size:16px; gap:8px; }
   .fm-brand img { width:27px; height:27px; }
   /* The icon alone on a phone, so both nav links and the account control fit; the name stays for screen readers. */
   .fm-brand > span { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-  .fm-primary-nav { border:0; padding:0; }
+  .fm-primary-nav { border:0; padding:0; gap:16px; }
   .fm-primary-nav a { font-size:14px; }
   .fm-sign-in { gap:4px; font-size:13px; }
+  .fm-sign-in svg { display:none; }
+  /* The globe alone on a phone; the name stays for screen readers. */
+  .fm-header-end { gap:4px; }
+  .fm-language-button { width:40px; justify-content:center; padding:0; }
+  .fm-language-name, .fm-language-chevron { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 }
 @media (max-width:359px) { .fm-header-inner { gap:10px; padding:0 10px; } .fm-brand { font-size:14px; } .fm-brand img { width:24px; height:24px; } }
 

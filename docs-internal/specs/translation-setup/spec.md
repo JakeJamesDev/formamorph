@@ -177,7 +177,7 @@ Existing English text does not move, except on the landing page and in the proof
 - **On a landing page the header follows the page's language,** not the device's pick.
 - **The header's text has one source,** in the site namespace. The React header and the template's fallback header both read it. Every string the header can show on a landing page moves, the signed-in state included.
 - **The header follows the root language of the page it is on.** The privacy page is English, so its header stays English.
-- **Links between language versions** are written only when more than one language exists. They are links in the page head, with no visible switcher. Every version carries the same full set, each language plus a default that points to the English root.
+- **Links between language versions** are written only when more than one language exists. They are links in the page head. Reversed 2026-12-09 by the developer: the shared header also shows a language menu, hidden while only English ships; a pick on a landing page opens that language's page and saves the choice, on another static page only saves it, and on an account page applies it. Every version carries the same full set, each language plus a default that points to the English root.
 - **On a prefixed page, the brand link and the sign-in return address point to that page's root.** The return-address guard refuses what it refuses today.
 - **A language gets a landing page when its landing and site catalogs both exist.** A key that language lacks falls back to English.
 - **The page title is one key with the product name as a value,** so a language can place the name. A title without the name fails the generation.

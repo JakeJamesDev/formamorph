@@ -17,7 +17,8 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System",
-    "signOut": "Sign Out"
+    "signOut": "Sign Out",
+    "language": "Language"
   },
   "translate": {
     "title": "Correct Formamorph's Text",

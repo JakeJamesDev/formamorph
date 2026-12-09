@@ -238,7 +238,8 @@ describe('the site entry stays out of the game bundle', () => {
     // 88: `i18n/siteStart`, the catalog start both entries share, and `i18n/siteHeader`, the header entry's page-language start.
     // 89: `fixedEnglish`, the identity marker for text that stays English; it imports nothing.
     // 90: `ui/dialog-focus`, where the dialog wrappers return focus to their opener; it reads only `shielded-layer`.
-    expect(reachableFromSite().size).toBeLessThanOrEqual(90);
+    // 91: `i18n/siteLanguage`, the header language menu's names and pick; it reads its own siblings by relative path.
+    expect(reachableFromSite().size).toBeLessThanOrEqual(91);
   });
 
   it('reaches the gesture group helper through the slider and color picker, and nothing behind it', () => {

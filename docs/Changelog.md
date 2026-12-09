@@ -14,6 +14,11 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 
 ### Minor Changes
 
+#### ➕ Added
+
+- **👤 User-facing**
+  - **The formamorph.ai header now has a language menu.** It lists each language in its own name. On the home page it opens that language's version. On account pages it switches the page, and your choice also sets the game's language.
+
 #### 🔧 Fixed
 
 - **👤 User-facing**

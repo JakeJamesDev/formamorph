@@ -96,6 +96,7 @@ const FILES = [
   'src/i18n/instance.ts',
   'src/i18n/site.ts',
   'src/i18n/siteHeader.ts',
+  'src/i18n/siteLanguage.ts',
   'src/i18n/siteStart.ts',
   'src/i18n/uiLanguage.ts',
   'src/lib/ageGate.ts',

@@ -88,6 +88,13 @@ export async function applyUiLanguage(shipped: readonly string[]): Promise<strin
   return language;
 }
 
+/** Saves a shipped language as the choice without applying it, for a page that keeps its own language. */
+export function saveUiLanguage(tag: string): void {
+  writeSavedUiLanguage(tag);
+  sendSavedUiLanguageToShell(tag);
+  i18n.emit(UI_LANGUAGE_SET_EVENT, tag);
+}
+
 /** Saves a choice, or clears it with null, and applies the result without a restart. */
 export async function setUiLanguage(tag: string | null, shipped: readonly string[]): Promise<string> {
   writeSavedUiLanguage(tag);

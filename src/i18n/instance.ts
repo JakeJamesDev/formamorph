@@ -18,7 +18,7 @@ export type LazyNamespace = (typeof LAZY_NAMESPACES)[number];
 /** The language every catalog falls back to. */
 export const ENGLISH = 'en';
 
-/** Emitted after `setUiLanguage` applies a choice, with the tag. A bridge to the account service, which the site start must not import. */
+/** Emitted after a UI Language choice is saved, with the tag. A bridge to the account service, which the site start must not import. */
 export const UI_LANGUAGE_SET_EVENT = 'uiLanguageSet';
 
 /** Loads one namespace of one non-English language, when that pair exists. */
