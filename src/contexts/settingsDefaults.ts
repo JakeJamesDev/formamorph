@@ -134,6 +134,8 @@ export const DEFAULT_WEATHER_BACKGROUND = true;
 export const DEFAULT_WEATHER_FOREGROUND = true;
 // Dress the main menu for the season. A per-player toggle, so no VITE_DEFAULT_* override.
 export const DEFAULT_SEASONAL_SCENES = true;
+// Background music level, 0 to 1. A per-player setting, so no VITE_DEFAULT_* override.
+export const DEFAULT_MUSIC_VOLUME = 1;
 
 // Offer the hard-coded "[Continue the Story]" pseudo-choice beneath the generated ones. 'always' keeps it
 // even with the choices request switched off, where it's the only button the panel has left. On because

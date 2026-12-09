@@ -78,7 +78,7 @@ import { ClearSearchButton } from "@/components/ui/search-field";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Pager } from "@/components/ui/pagination";
-import { ArrowLeft, Music, Database, ScrollText, ChevronDown, ChevronUp, ChevronsDownUp, ChevronsUpDown, Search, Eye, EyeOff, DoorOpen, NotebookText, Gamepad2, HeartPulse } from "lucide-react";
+import { ArrowLeft, Database, ScrollText, ChevronDown, ChevronUp, ChevronsDownUp, ChevronsUpDown, Search, Eye, EyeOff, DoorOpen, NotebookText, Gamepad2, HeartPulse } from "lucide-react";
 import { Tabs } from "@/components/ui/tabs";
 import { MobilePanelStage } from "@/components/game/MobilePanelStage";
 import { createSwipeProgress } from "@/lib/swipeProgress";
@@ -354,7 +354,7 @@ import { weatherView } from "@/lib/weatherView";
 import { isLayeredPicture } from "@/lib/layeredImages";
 import { afterNightfall, hasWeather, isDaylight, landedWeatherChange, offeredWeatherKinds, savedWeather, weatherChanges, type WeatherChange } from "@/lib/weather";
 import { ConfirmDialog } from "../components/ConfirmDialog";
-import { MusicOffIcon } from "../components/game/MusicOffIcon";
+import { MusicVolumeControl } from "../components/game/MusicVolumeControl";
 import { DemoAIBadge, DemoAIEntryLine, DemoAINotice, type DemoAINoticeHandle } from "../components/game/DemoAINotice";
 import { useDemoAIEntryLine } from "../components/game/demoAISeen";
 import { ENGINE_CARD_COPY, StoryCard } from "../components/road/StoryCard";
@@ -701,7 +701,7 @@ const GameViewer = ({
   }, [worldId, groupPreset, beginSessionPreset, endSessionPreset]);
   const {
     bgmEnabled,
-    setBgmEnabled,
+    musicVolume,
     language,
     paragraphLimit,
     markdownOutput,
@@ -6940,7 +6940,7 @@ const GameViewer = ({
     () => mediaOverrideReader(mediaOverrides, worldOverview?.mediaList, { personaId: personaEntityId(personaRef) }),
     [mediaOverrides, worldOverview?.mediaList, personaRef],
   );
-  useLoopingAudio(bgmEnabled ? resolveSound(soundWithOverride(worldOverview?.bgm, liveMediaOverrides.music()), worldOverview?.mediaList)?.data : null);
+  useLoopingAudio(bgmEnabled ? resolveSound(soundWithOverride(worldOverview?.bgm, liveMediaOverrides.music()), worldOverview?.mediaList)?.data : null, musicVolume);
   useLoopingAudio(resolveSound(
     soundWithOverride(ambientSound, currentLocation ? liveMediaOverrides.location(currentLocation.id, 'ambience') : undefined), worldOverview?.mediaList,
   )?.data);
@@ -7143,13 +7143,7 @@ const GameViewer = ({
       </Button>
     </Tip>
   );
-  const musicButton = (
-    <Tip tip={bgmEnabled ? t(($) => $.play.gameView.header.musicOff) : t(($) => $.play.gameView.header.musicOn)}>
-      <Button variant="ghost" size="icon" className="border-transparent" onClick={() => setBgmEnabled(!bgmEnabled)}>
-        {bgmEnabled ? <Music className="h-5 w-5" /> : <MusicOffIcon className="h-5 w-5 text-muted-foreground" />}
-      </Button>
-    </Tip>
-  );
+  const musicButton = <MusicVolumeControl placement="header" />;
   const leftPanelAt = (placement: PanelPlacement) => (
     <LeftPanel
       placement={placement}
@@ -7585,12 +7579,7 @@ const GameViewer = ({
                 top={(
                   <>
                     <RailAction icon={<ArrowLeft className="h-5 w-5" />} label={t(($) => $.play.gameView.header.railExit)} tip={t(($) => $.play.gameView.header.exitToMainMenu)} onClick={() => setShowExitConfirm(true)} />
-                    <RailAction
-                      icon={bgmEnabled ? <Music className="h-5 w-5" /> : <MusicOffIcon className="h-5 w-5" />}
-                      label={t(($) => $.play.gameView.header.railMusic)}
-                      tip={bgmEnabled ? t(($) => $.play.gameView.header.musicOff) : t(($) => $.play.gameView.header.musicOn)}
-                      onClick={() => setBgmEnabled(!bgmEnabled)}
-                    />
+                    <MusicVolumeControl placement="rail" />
                   </>
                 )}
                 openTab={openDrawerSide === 'left' ? leftTab : undefined}

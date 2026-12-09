@@ -140,13 +140,22 @@ export function RailAction({ icon, label, tip, onClick }: {
 }) {
   return (
     <Tip tip={tip} side="right">
-      <button type="button" onClick={onClick} className={RAIL_BUTTON}>
-        {icon}
-        <span aria-hidden className="text-meta leading-none">{label}</span>
-      </button>
+      <RailActionButton icon={icon} label={label} onClick={onClick} />
     </Tip>
   );
 }
+
+/** RailAction's bare button, for a caller that wraps it in its own trigger (a popover's). */
+export const RailActionButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  icon: React.ReactNode;
+  label: string;
+}>(({ icon, label, className, ...props }, ref) => (
+  <button ref={ref} type="button" {...props} className={cn(RAIL_BUTTON, className)}>
+    {icon}
+    <span aria-hidden className="text-meta leading-none">{label}</span>
+  </button>
+));
+RailActionButton.displayName = 'RailActionButton';
 
 /** The game view's root is the size container the docked widths read (`cqw`). */
 export const GAME_VIEW_CONTAINER = '[container-type:inline-size]';

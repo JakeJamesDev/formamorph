@@ -11,7 +11,7 @@ type ThemeValue = ReturnType<typeof useTheme>;
 /** What the Display section reads and writes, under the Settings and theme context names. */
 export type DisplaySettingsSource = Pick<SettingsValue,
   | 'themeColor' | 'setThemeColor' | 'fontFamily' | 'setFontFamily'
-  | 'bgmEnabled' | 'setBgmEnabled' | 'locationBackground' | 'setLocationBackground'
+  | 'bgmEnabled' | 'setBgmEnabled' | 'musicVolume' | 'setMusicVolume' | 'locationBackground' | 'setLocationBackground'
   | 'weatherBackground' | 'setWeatherBackground' | 'weatherForeground' | 'setWeatherForeground'
   | 'seasonalScenes' | 'setSeasonalScenes'
   | 'backgroundOverlay' | 'setBackgroundOverlay' | 'imageGenDisabled' | 'sceneImageAuto' | 'setSceneImageAuto'

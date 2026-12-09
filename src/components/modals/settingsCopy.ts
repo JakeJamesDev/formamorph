@@ -74,6 +74,10 @@ export const settingsCopy = () => ({
     get label() { return i18n.t(($) => $.settings.copy.backgroundMusic.label); },
     get description() { return i18n.t(($) => $.settings.copy.backgroundMusic.description); },
   },
+  musicVolume: {
+    get label() { return i18n.t(($) => $.settings.copy.musicVolume.label); },
+    get description() { return i18n.t(($) => $.settings.copy.musicVolume.description); },
+  },
   locationBackground: {
     get label() { return i18n.t(($) => $.settings.copy.locationBackground.label); },
     get description() { return i18n.t(($) => $.settings.copy.locationBackground.description); },

@@ -14,6 +14,7 @@ export const REF_SAFE_COMPOSED_CHILDREN = [
   'Button', // src/components/ui/button.tsx
   'OpeningTrigger', // src/components/editor/OpeningConditionControls.tsx
   'FrameButton', // src/components/game/BodyDoll.tsx
+  'RailActionButton', // src/components/game/PanelRail.tsx
   'GradientButton',
   'ListAddButton', // src/components/ListToolbar.tsx
   'WorldActionButton',

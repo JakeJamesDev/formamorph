@@ -51,6 +51,23 @@ describe('useLoopingAudio', () => {
     expect(play).toHaveBeenCalledTimes(2);
   });
 
+  it('starts at the given volume and follows changes without restarting', () => {
+    const { rerender } = renderHook(({ volume }) => useLoopingAudio('a.mp3', volume), { initialProps: { volume: 0.4 } });
+    const audio = play.mock.contexts[0] as HTMLAudioElement;
+    expect(audio.volume).toBe(0.4);
+    rerender({ volume: 0.15 });
+    expect(audio.volume).toBe(0.15);
+    expect(play).toHaveBeenCalledOnce();
+    expect(pause).not.toHaveBeenCalled();
+  });
+
+  it('keeps the current volume when the source changes', () => {
+    const { rerender } = renderHook(({ src, volume }) => useLoopingAudio(src, volume), { initialProps: { src: 'a.mp3', volume: 1 } });
+    rerender({ src: 'a.mp3', volume: 0.3 });
+    rerender({ src: 'b.mp3', volume: 0.3 });
+    expect((play.mock.contexts[1] as HTMLAudioElement).volume).toBe(0.3);
+  });
+
   it('stays silent when the browser cannot play the source', async () => {
     play.mockRejectedValue(UNSUPPORTED);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

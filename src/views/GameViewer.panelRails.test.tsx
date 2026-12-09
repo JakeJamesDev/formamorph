@@ -76,7 +76,7 @@ describe('the left side', () => {
     expect(rail('Story')).toBeNull();
 
     fireEvent.click(await strip('left', 'Collapse Panel')); await settleSides();
-    expect(railButtons('Story')).toEqual(['Exit to Main Menu', 'Turn Music Off', 'Entities', 'Notes', 'Memory', 'Logs']);
+    expect(railButtons('Story')).toEqual(['Exit to Main Menu', 'Music Volume', 'Entities', 'Notes', 'Memory', 'Logs']);
     expect(screen.queryByRole('tablist', { name: 'Story' })).toBeNull();
     // The other side stays docked.
     expect(screen.getByRole('tablist', { name: 'Status' })).toBeInTheDocument();
@@ -86,14 +86,15 @@ describe('the left side', () => {
     expect(screen.getByRole('tablist', { name: 'Story' })).toBeInTheDocument();
   });
 
-  it('keeps Back asking before it leaves, and Music toggling, on the rail', async () => {
+  it('keeps Back asking before it leaves, and the music volume, on the rail', async () => {
     const onExitToMenu = vi.fn();
     renderGameViewer(harborWorld(), { onExitToMenu });
     fireEvent.click(await strip('left', 'Collapse Panel')); await settleSides();
     const story = rail('Story')!;
 
-    fireEvent.click(within(story).getByRole('button', { name: 'Turn Music Off' }));
-    expect(within(story).getByRole('button', { name: 'Turn Music On' })).toBeInTheDocument();
+    fireEvent.click(within(story).getByRole('button', { name: 'Music Volume' }));
+    expect(await screen.findByRole('slider', { name: 'Music Volume' })).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
 
     fireEvent.click(within(story).getByRole('button', { name: 'Exit to Main Menu' }));
     const prompt = await screen.findByRole('alertdialog', { name: 'Exit to Main Menu' });

@@ -18,6 +18,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 
 - **👤 User-facing**
   - **The formamorph.ai header now has a language menu.** It lists each language in its own name. On the home page it opens that language's version. On account pages it switches the page, and your choice also sets the game's language.
+  - **The music button in a game now opens a volume slider for the background music.** A button beside the slider turns the music off and on. The same slider is in Settings under Display, below Background Music.
 
 #### 🔧 Fixed
 

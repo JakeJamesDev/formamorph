@@ -84,6 +84,7 @@ export function DisplaySettingsSection({ source, mode }: { source: DisplaySettin
     themeColor, setThemeColor,
     fontFamily, setFontFamily,
     bgmEnabled, setBgmEnabled,
+    musicVolume, setMusicVolume,
     locationBackground, setLocationBackground,
     weatherBackground, setWeatherBackground,
     weatherForeground, setWeatherForeground,
@@ -179,6 +180,26 @@ export function DisplaySettingsSection({ source, mode }: { source: DisplaySettin
         onChange={setBgmEnabled}
         {...rowCopy('backgroundMusic')}
       />
+      {/* Disabled rather than hidden while music is off, so the rows below stay put. */}
+      <SubGroup>
+      <Row {...rowCopy('musicVolume')} muted={!bgmEnabled}>
+        <div className="flex items-center gap-3">
+          <Slider
+            aria-label={settingsCopy().musicVolume.label}
+            value={[musicVolume]}
+            min={0}
+            max={1}
+            step={0.05}
+            disabled={!bgmEnabled}
+            onValueChange={(v) => setMusicVolume(v[0])}
+            className="max-w-[220px]"
+          />
+          <Meta className="tabular-nums w-9 shrink-0">
+            {Math.round(musicVolume * 100)}%
+          </Meta>
+        </div>
+      </Row>
+      </SubGroup>
       <CheckRow
         htmlFor="locationBackground"
         checked={locationBackground}

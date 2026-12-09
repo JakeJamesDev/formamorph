@@ -26,6 +26,10 @@
       "label": "Background Music",
       "description": "Plays each location’s music during the scene"
     },
+    "musicVolume": {
+      "label": "Music Volume",
+      "description": "Sets how loud the music plays"
+    },
     "locationBackground": {
       "label": "Location Background",
       "description": "Shows the location image behind the game"

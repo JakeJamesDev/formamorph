@@ -108,21 +108,21 @@ describe('the left panel row', () => {
     await waitFor(() => expect(onExitToMenu).toHaveBeenCalledOnce());
   });
 
-  it('names the music button by what it will do, and changes the icon and color with it', async () => {
+  it('opens the music volume from its button, whose icon and color follow the mute button', async () => {
     renderGameViewer(harborWorld());
-    const icon = (control: HTMLElement) => control.querySelector('svg');
+    const music = await button('Music Volume');
+    const icon = () => music.querySelector('svg');
+    const onIcon = icon()?.innerHTML;
+    expect(icon()).not.toHaveClass('text-muted-foreground');
 
-    const on = await button('Turn Music Off');
-    const onIcon = icon(on)?.innerHTML;
-    expect(icon(on)).not.toHaveClass('text-muted-foreground');
+    fireEvent.click(music);
+    expect(await screen.findByRole('slider', { name: 'Music Volume' })).toBeInTheDocument();
+    fireEvent.click(await button('Turn Music Off'));
+    expect(icon()?.innerHTML).not.toBe(onIcon);
+    expect(icon()).toHaveClass('text-muted-foreground');
 
-    fireEvent.click(on);
-    const off = await button('Turn Music On');
-    expect(icon(off)?.innerHTML).not.toBe(onIcon);
-    expect(icon(off)).toHaveClass('text-muted-foreground');
-
-    fireEvent.click(off);
-    expect(await button('Turn Music Off')).toBeInTheDocument();
+    fireEvent.click(await button('Turn Music On'));
+    expect(icon()?.innerHTML).toBe(onIcon);
   });
 });
 
@@ -140,7 +140,7 @@ describe('mobile', () => {
   it('shows no direct header button or left panel row', async () => {
     renderGameViewer(harborWorld());
     await button('More Actions');
-    for (const name of ['Save Game', 'Load Game', 'Settings', 'Exit to Main Menu', 'Turn Music Off']) {
+    for (const name of ['Save Game', 'Load Game', 'Settings', 'Exit to Main Menu', 'Music Volume']) {
       expect(screen.queryByRole('button', { name })).toBeNull();
     }
   });
