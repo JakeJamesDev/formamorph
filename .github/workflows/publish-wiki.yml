@@ -1,18 +1,16 @@
 name: Publish Wiki
 
-# Mirrors docs/*.md to the repository's GitHub wiki whenever they change on main.
-# docs/ is the source of truth; the wiki is generated output. Page names map 1:1
-# from filenames (WorldFormat.md -> "WorldFormat", Home.md -> the landing page,
-# _Sidebar.md -> the nav sidebar).
+# Mirrors docs/*.md, as of the newest stable release tag, to the repository's GitHub wiki.
+# docs/ is the source of truth; the wiki is generated output, so a docs fix on main reaches the
+# wiki at the next release. Page names map 1:1 from filenames (WorldFormat.md -> "WorldFormat",
+# Home.md -> the landing page, _Sidebar.md -> the nav sidebar).
 
 on:
   push:
-    branches: [main]
-    paths:
-      - 'docs/**'
-      - '!docs/agents/**' # agent config, not wiki content — the sync is top-level only anyway
-      - '.github/workflows/publish-wiki.yml'
-  workflow_dispatch: # allow a manual re-sync from the Actions tab
+    tags:
+      - 'v*'
+      - '!v*-*' # prerelease tags never publish
+  workflow_dispatch: # republish the newest stable release tag
 
 # Let an in-flight publish finish before the next one starts (don't cancel a push).
 concurrency:
@@ -26,14 +24,36 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      # Every run publishes the highest stable tag, so the wiki never moves backward.
+      - name: Find the newest release tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          REFS=$(git ls-remote --tags --refs "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" 'v*')
+          TAG=$(printf '%s\n' "$REFS" | sed 's|.*refs/tags/||' \
+            | { grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true; } \
+            | sort -V | tail -n 1)
+          if [ -z "$TAG" ]; then
+            echo '::error::No stable v<major>.<minor>.<patch> tag found.'
+            exit 1
+          fi
+          echo "Publishing docs/ at $TAG"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout docs at the tag
         uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+          sparse-checkout: docs
 
       - name: Sync docs/ to the GitHub wiki
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
           set -euo pipefail
 
@@ -41,7 +61,7 @@ jobs:
           # at least one page (create one once in the repo's Wiki tab) to be cloneable.
           git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.wiki.git" wiki
 
-          # Replace the wiki's top-level pages with the current docs/. Any manually
+          # Replace the wiki's top-level pages with the tag's docs/. Any manually
           # created wiki page not backed by a docs/ file is removed, so keep wiki
           # content in docs/.
           find wiki -maxdepth 1 -type f -name '*.md' -delete
@@ -53,9 +73,9 @@ jobs:
           git add -A
 
           if git diff --cached --quiet; then
-            echo 'Wiki already up to date; nothing to publish.'
+            echo "Wiki already matches ${TAG}; nothing to publish."
             exit 0
           fi
 
-          git commit -m "docs: sync from ${REPO}@${SHA}"
+          git commit -m "docs: sync from ${REPO}@${TAG}"
           git push

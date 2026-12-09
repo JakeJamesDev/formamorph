@@ -99,4 +99,4 @@ Open the app, go to **Settings**, and enter your AI endpoint. The [repository RE
 
 ---
 
-> ℹ️ This wiki is generated from the [`docs/`](https://github.com/JakeJamesDev/formamorph/tree/main/docs) folder in the repository. Edit the docs there. Changes publish here automatically. This is a community fork of the original [Formamorph](https://fierylion.itch.io/formamorph) by FieryLionite.
+> ℹ️ This wiki is generated from the [`docs/`](https://github.com/JakeJamesDev/formamorph/tree/main/docs) folder in the repository. Edit the docs there. Changes publish here with each release. This is a community fork of the original [Formamorph](https://fierylion.itch.io/formamorph) by FieryLionite.
