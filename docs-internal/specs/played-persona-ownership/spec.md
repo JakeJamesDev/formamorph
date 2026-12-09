@@ -1,6 +1,7 @@
 # Spec: Played Persona Ownership
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-09. Tickets 01 to 07, last landing 358323bd3. Review: spec text corrected; changelog wording fixed in fe2d60e27; 3 gaps and 59 mutant survivors deferred to the backlog. Gates green on 2026-12-09.
 Spec session: played-persona-ownership — spec
 
 ## Problem Statement
@@ -46,7 +47,7 @@ The played side is one player everywhere:
   - Detail (ticket 05): "persona-only" means any entity that plays only when picked, the Custom Persona entity included. The save keeps `seededOwnerIds`. A new game writes every owner played or present at the start. A shipped save without the field reads it as the owners played on load plus every owner with an owned-trait entry. An old save that already played a persona-only entity may seed it once more; that is accepted.
 
 - **Q9. A departed library persona survives reload.** After a switch away from a library persona, a save and a reload keep that persona's items, stats and trait picks, so switching back restores them. The save records the departed library personas; the load's orphan check keeps them. **Save-shape change.** Ticket 05 lands first, matching today's drop; ticket 07 adds the record.
-  - Detail (ticket 07): `GameState.playedLibraryPersonaIds`, per state, written at new game and on each switch to a library persona. An absent field reads as the current library persona only. A library entity later deleted from the library stays in the save, inert; the load doesn't prune it. While departed, the standing copies its own items applied to its own stats stay (it still owns them); nothing new applies, ticks or regens.
+  - Detail (ticket 07): `GameState.playedLibraryPersonaIds`, per state, written at new game and on each persona switch, both sides, so a shipped save's outgoing library persona is recorded too. An absent field reads as the current library persona only. A library entity later deleted from the library stays in the save, inert; the load doesn't prune it. While departed, the standing copies its own items applied to its own stats stay (it still owns them); nothing new applies, ticks or regens.
 
 ## User Stories
 
@@ -112,3 +113,10 @@ A good test drives the public seam with world and state fixtures and asserts wha
 
 - The audit's verifier scratch tests (`personaSwitch.test.ts`, `audit2.test.ts`, `entityData.test.ts`, `lookAudit.test.ts`) were in the session scratchpad and are not tracked.
 - Currency ticket 03's open question ("Check that this is acceptable", earlier pages) is answered by Q6.
+- Learned while building:
+  - 01: the played-view test reuses the Avatar's played-id rule, so under a library persona the Custom Persona entity opened on its own keeps its own look, as its VRM Avatar does.
+  - 02: a First Obtain row still waits on the old holder having a stats record, and keeps its first-obtained flag per old holder. An Effect's own stat rows still resolve the player through the first-entity rule (out of scope per Q4's detail).
+  - 03: a stat re-roll reads the played entities as they stand now, not as the turn found them; this matters only after a switch between a turn and its re-roll.
+  - 04: the trait-gate world in the game panels also reads the viewed page's items, matching the In-Play World.
+  - 05: a shipped save without `seededOwnerIds` reads it as the owners played on load, the cast under that persona and every owner with saved picks. Default picks settle against the item holders from before the switch.
+  - 06: records are taken at new game, at each trait commit and on load; readers of a non-live state overlay that state's records. Action-list snapshots in a shipped save stay unrecorded until the next commit records them.

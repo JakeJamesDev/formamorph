@@ -260,3 +260,65 @@ One line per gap, newest last:
 - 2026-12-08 · type-edit-fanout · eslint.type-only-module.js · inline `import { type X }` passes and stays emit-free only while tsconfig lacks verbatimModuleSyntax; turning that on would let a JS-emitting import through.
 - 2026-12-08 · spanish-translation · Ticket 01 rulings (sentence case, feature names included) · some Spanish drafts keep feature names capitalized inside labels (for example «Abrir Banco de pruebas»); about 40 strings need a sentence-case pass.
 - 2026-12-08 · spanish-translation · Ticket 03 rulings (engine screen stub) · the Overflow Check reaches the engine landing by reading the call stack for `builtinTextPresets`; a rename or bundling makes the screen fall back to its web state with no failure.
+- 2026-12-09 · played-persona-ownership · Q4 detail (ticket 02) · a First Obtain row still waits on the old holder having a stats record and keeps its first-obtained flag per old holder.
+- 2026-12-09 · played-persona-ownership · Q4 detail (ticket 02) · an Effect's own stat rows still resolve the player through the first-entity rule; covering them needs a ruling.
+- 2026-12-09 · played-persona-ownership · Q8(a) · starting items seeded on a switch are equipped against the seeded set only, so two equipped sets can meet in one slot when a library persona and a first-played Custom Persona entity join together; untested.
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:47 · a ConditionalExpression mutant survives: false
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:47 · a ConditionalExpression mutant survives: true
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:47 · a EqualityOperator mutant survives: where.kind !== 'you'
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:47 · a StringLiteral mutant survives: ""
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:47 · a BlockStatement mutant survives: {}
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:48 · a ArrowFunction mutant survives: () => undefined
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:48 · a MethodExpression mutant survives: entityStats[id]?.every(s => s.id === statId)
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:48 · a OptionalChaining mutant survives: entityStats[id].some
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:48 · a ArrowFunction mutant survives: () => undefined
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:48 · a ConditionalExpression mutant survives: true
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:48 · a ConditionalExpression mutant survives: false
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:48 · a EqualityOperator mutant survives: s.id !== statId
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:49 · a ConditionalExpression mutant survives: true
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:49 · a ConditionalExpression mutant survives: false
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:65 · a ConditionalExpression mutant survives: true
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:65 · a StringLiteral mutant survives: "Stryker was here!"
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:66 · a StringLiteral mutant survives: ``
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:70 · a ConditionalExpression mutant survives: false
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:72 · a ConditionalExpression mutant survives: true
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/effects.ts:72 · a ArrayDeclaration mutant survives: ["Stryker was here"]
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/settle.ts:177 · a LogicalOperator mutant survives: holderId === null && !item
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/settle.ts:177 · a ConditionalExpression mutant survives: false
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/settle.ts:177 · a ConditionalExpression mutant survives: false
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/settle.ts:196 · a ConditionalExpression mutant survives: true
+- 2026-12-09 · played-persona-ownership · src/lib/inventory/settle.ts:197 · a ArrayDeclaration mutant survives: ["Stryker was here"]
+- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitsInPlay.ts:81 · a ArrowFunction mutant survives: () => undefined
+- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:15 · a ArrayDeclaration mutant survives: ["Stryker was here"]
+- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:25 · a OptionalChaining mutant survives: tree.traits
+- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:40 · a ConditionalExpression mutant survives: false
+- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:64 · a ConditionalExpression mutant survives: false
+- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:68 · a OptionalChaining mutant survives: state.modifiers
+- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:69 · a ConditionalExpression mutant survives: false
+- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:69 · a LogicalOperator mutant survives: !state && !records
+- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:71 · a BooleanLiteral mutant survives: true
+- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:74 · a ConditionalExpression mutant survives: false
+- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:78 · a ConditionalExpression mutant survives: false
+- 2026-12-09 · played-persona-ownership · src/lib/ownedTraitState.ts:15 · a ArrowFunction mutant survives: () => undefined
+- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:35 · a ArrowFunction mutant survives: () => undefined
+- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:59 · a ConditionalExpression mutant survives: false
+- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:63 · a MethodExpression mutant survives: after
+- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:67 · a ConditionalExpression mutant survives: true
+- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:67 · a LogicalOperator mutant survives: where.kind === 'entity' || joining.includes(where.id)
+- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:67 · a ConditionalExpression mutant survives: true
+- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:82 · a MethodExpression mutant survives: fresh
+- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:84 · a ConditionalExpression mutant survives: true
+- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:86 · a ConditionalExpression mutant survives: true
+- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:87 · a MethodExpression mutant survives: [...(world.placements ?? []), ...optionPlacements(world.options, world.optionVal
+- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:88 · a ConditionalExpression mutant survives: true
+- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:88 · a LogicalOperator mutant survives: p.where.kind === 'entity' || seedIds.has(p.where.id)
+- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:88 · a ConditionalExpression mutant survives: true
+- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:94 · a MethodExpression mutant survives: fresh
+- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:95 · a ConditionalExpression mutant survives: true
+- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:102 · a ConditionalExpression mutant survives: true
+- 2026-12-09 · played-persona-ownership · src/lib/personaHandOver.ts:46 · a ArrowFunction mutant survives: () => undefined
+- 2026-12-09 · played-persona-ownership · src/lib/turnPipeline/scriptLanding.ts:399 · a ArrowFunction mutant survives: () => undefined
+- 2026-12-09 · played-persona-ownership · src/lib/turnPipeline/scriptLanding.ts:402 · a ConditionalExpression mutant survives: false
+- 2026-12-09 · played-persona-ownership · src/lib/turnPipeline/scriptLanding.ts:496 · a ConditionalExpression mutant survives: true
+- 2026-12-09 · played-persona-ownership · src/lib/turnPipeline/scriptLanding.ts:496 · a ConditionalExpression mutant survives: false
+- 2026-12-09 · played-persona-ownership · src/lib/useEntityStatMorphs.ts:67 · a OptionalChaining mutant survives: entity.id

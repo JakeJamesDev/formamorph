@@ -24,13 +24,12 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 
 - **👤 User-facing**
   - **In Game:**
-    - **Stats that belong to the persona you play now change your 3D avatar.** Before, only the world's own stats moved its sliders and colors. A stat the persona links from Blueprints counts too, as do item effects on those stats.
+    - **Stats that belong to the persona you play now change its Avatar or 3D model.** Before, only the world's own stats moved an Avatar, and a model ignored them. Stats it links from Blueprints, item effects on them and your trait sliders count too.
     - **When you play a library persona, scripts now find money held in a stat of your Custom Persona.** Before, a script read no balance there and could not pay from it, while the Money list showed it.
     - **Your Custom Persona no longer turns off from its Enabled condition while you play a library persona.** Its stats, scripts and regen stopped while the condition failed.
     - **The Edit Avatar window now names a trait linked from Blueprints when the trait holds a slider.** Before, it showed the trait's id.
     - **Loading a save from another world no longer adds that world's Blueprint stats to your stats.** It now also adds the stats an entity has linked since the save, with their current slider and color settings.
     - **A stat added to the world after a save now keeps its placeholder name when you load the save.** Before, it kept the name the placeholder showed at load time.
-    - **A 3D model you play now changes with your stats and traits, like your Avatar does.** It reads the world's stats, your persona's own stats and your trait sliders.
     - **An item's stat change now reaches whichever of your two personas owns the stat.** With a library persona and a Custom Persona, each item row moves the stat on the persona that has it.
     - **The Inventory, Money and Equipped views now show an earlier page's items.** Paging back lists what you carried, owned and wore on that page, beside that page's stats.
     - **A persona with its own Hunger and Health now starves when its Hunger runs low.** Its own Hunger counts over the world's, and the loss comes from the Health it owns.

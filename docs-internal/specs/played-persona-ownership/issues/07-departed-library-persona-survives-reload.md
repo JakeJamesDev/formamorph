@@ -1,6 +1,6 @@
 # 07: A Departed Library Persona Survives Reload
 
-Status: ready-for-human
+Status: done
 Blocked by: 05, 06
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
