@@ -55,6 +55,7 @@ export const ALWAYS_RUN = {
   'src/lib/codeHighlight.test.ts': 'reads src/index.css',
   'src/lib/coref/contributionNames.test.tsx': 'pins the names src/views/GameViewer.tsx hands a contribution',
   'src/lib/coref/speakerPalette.test.ts': 'reads src/index.css',
+  'src/lib/formaquestion/helpPackBoundary.test.ts': 'scans the app sources for an import of the help pack',
   'src/lib/helpTopics.test.ts': 'checks that each help topic page exists in docs/',
   'src/lib/personaReaders.test.ts': 'pins the lists GameViewer.tsx, GamePanels.tsx and liveScene.ts hand each reader',
   'src/lib/supporterTokens.test.ts': 'reads src/index.css',

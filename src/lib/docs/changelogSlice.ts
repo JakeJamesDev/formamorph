@@ -1,16 +1,17 @@
 /**
- * The part of the changelog the Docs Index holds: the released sections of the newest minor series. The
- * build runs this on `docs/Changelog.md` (see `vite.config.js`), so the rest never reaches the bundle. No
- * imports, because the Vite config loads this file.
+ * The released parts of the changelog: the newest minor series the Docs Index holds, and the recent versions
+ * the help pack holds. The build runs the first on `docs/Changelog.md` (see `vite.config.js`), so the rest
+ * never reaches the bundle. No imports, because the Vite config loads this file.
  */
 
 const SUMMARY = /^<summary><strong>(.*?)<\/strong>(.*)<\/summary>\s*$/;
-const RELEASED = /(\d+)\.(\d+)\.\d+\s+—\s+Released\b/;
+const RELEASED = /((\d+)\.(\d+)\.\d+)\s+—\s+Released\b/;
 const CLICK_HINT = /\s*\(click to expand\)\s*$/;
 
 /** One released section: its version line, its tagline and its body. */
 interface ReleaseBlock {
   title: string;
+  version: string;
   series: string;
   tagline: string;
   body: string[];
@@ -25,7 +26,8 @@ function releaseBlocks(lines: string[]): ReleaseBlock[] {
     if (summary && released) {
       current = {
         title: summary[1].trim(),
-        series: `${released[1]}.${released[2]}`,
+        version: released[1],
+        series: `${released[2]}.${released[3]}`,
         tagline: summary[2].replace(/^\s*—\s*/, '').replace(CLICK_HINT, ''),
         body: [],
       };
@@ -55,4 +57,23 @@ export function releasedMinorChangelog(markdown: string): string {
     title,
     ...kept.map((block) => [`## ${block.title}`, '', block.tagline, ...block.body].join('\n').trimEnd()),
   ].join('\n\n') + '\n';
+}
+
+/** One released version: its number, tagline and body. */
+export interface ReleasedVersion {
+  version: string;
+  tagline: string;
+  /** The section's body, without its version line or tagline. */
+  markdown: string;
+}
+
+/**
+ * The newest `count` released versions of the changelog, newest first, across every minor series.
+ *
+ * @param markdown - The whole changelog page
+ */
+export function releasedVersions(markdown: string, count: number): ReleasedVersion[] {
+  return releaseBlocks(markdown.split(/\r?\n/))
+    .slice(0, count)
+    .map(({ version, tagline, body }) => ({ version, tagline, markdown: body.join('\n').trim() }));
 }

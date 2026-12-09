@@ -52,6 +52,7 @@
     "bench:lazy-world": "vite-node --config scripts/lazyWorldBench.vite.mjs scripts/lazyWorldBench.ts",
     "strip-worlds": "node scripts/stripWorldImages.mjs",
     "build:help-vectors": "vite-node scripts/buildHelpVectors.ts",
+    "build:help-pack": "npm run build:help-vectors && vite-node scripts/buildHelpPack.ts",
     "baseline": "node testing/baseline/harness/run.mjs",
     "probe:narration-tools": "vite-node testing/baseline/harness/narration-tool-call-probe.cli.ts",
     "probe:help": "vite-node testing/baseline/harness/help-baseline.cli.ts --",
