@@ -1,0 +1,502 @@
+{
+ "emberwatch": {
+  "3": {
+   "action": "I nod respectfully at the guard regarding the Captain's authority.",
+   "e": [
+    "Captain Orrin Blackwell"
+   ]
+  },
+  "5": {
+   "action": "I turn toward the clang of the smithy to see what work is underway",
+   "e": [
+    "Bram Oakes"
+   ],
+   "l": [
+    "The Smithy"
+   ]
+  },
+  "7": {
+   "action": "I ask her what the ancient king truly desired",
+   "e": [
+    "Wenna Tallow"
+   ],
+   "d": [
+    "The Old Kings"
+   ]
+  },
+  "9": {
+   "action": "I press him about the details of the sentry's disappearance",
+   "e": [
+    "Wenna Tallow"
+   ],
+   "d": [
+    "The Garrison"
+   ]
+  },
+  "11": {
+   "action": "I thank her for her words about the Ember's nature",
+   "e": [
+    "Mother Hesk"
+   ]
+  },
+  "12": {
+   "action": "I accept the captain's unspoken challenges and insist on more details about the barrow",
+   "e": [
+    "Captain Orrin Blackwell"
+   ],
+   "d": [
+    "The Barrow"
+   ]
+  },
+  "14": {
+   "action": "I ask him what age of iron is required for the threshold",
+   "e": [
+    "Bram Oakes"
+   ],
+   "d": [
+    "Cold Iron"
+   ]
+  },
+  "16": {
+   "action": "I earnestly repeat my oath to her",
+   "e": [
+    "Mara Venn"
+   ],
+   "t": [
+    15
+   ]
+  },
+  "17": {
+   "action": "I ask what more she believes is needed for the Bier Chamber",
+   "e": [
+    "Mara Venn"
+   ],
+   "l": [
+    "The Bier Chamber"
+   ]
+  },
+  "19": {
+   "action": "I confirm my interest in the barrow's origins quietly.",
+   "e": [
+    "Captain Orrin Blackwell"
+   ],
+   "d": [
+    "The Barrow",
+    "The Old Kings"
+   ]
+  },
+  "20": {
+   "action": "I focus intently on the mound maps instead of the king's profile",
+   "l": [
+    "The Barrow Beyond the Wall"
+   ]
+  },
+  "22": {
+   "action": "I press her on what she considers true defense against the dark",
+   "e": [
+    "Sylvie Thornwhistle"
+   ],
+   "d": [
+    "The Barrow Rites"
+   ]
+  },
+  "23": {
+   "action": "I press her on what a \"proper rite\" entails",
+   "e": [
+    "Sylvie Thornwhistle"
+   ],
+   "d": [
+    "The Barrow Rites"
+   ]
+  },
+  "25": {
+   "action": "I press him about the specific nature of the founders' science",
+   "e": [
+    "Corvin Vale"
+   ],
+   "d": [
+    "The Founders' Pact"
+   ]
+  },
+  "26": {
+   "action": "I press him further about the founders' ultimate intention for the Ember",
+   "e": [
+    "Corvin Vale"
+   ],
+   "d": [
+    "The Ember",
+    "The Founders' Pact"
+   ]
+  },
+  "28": {
+   "action": "I lean in closer to hear more about these things",
+   "e": [
+    "Jory Pike"
+   ]
+  },
+  "31": {
+   "action": "I listen intently to her steady counsel regarding the encroachment of the shadow.",
+   "e": [
+    "Mother Hesk"
+   ],
+   "d": [
+    "The Barrow Rites"
+   ]
+  },
+  "33": {
+   "action": "I press her about the time the intrusion was noticed",
+   "e": [
+    "Sergeant Ilsa Marr"
+   ],
+   "d": [
+    "The Garrison",
+    "The Boundary Wall"
+   ]
+  },
+  "35": {
+   "action": "I politely declines to engage in small talk about the road.",
+   "e": [
+    "Hob Wainwright"
+   ]
+  },
+  "36": {
+   "action": "I announce my business again to gain the Captain's full attention",
+   "e": [
+    "Captain Orrin Blackwell"
+   ]
+  },
+  "38": {
+   "action": "I press him on the specifics of the rites he mentioned",
+   "e": [
+    "Captain Orrin Blackwell"
+   ],
+   "d": [
+    "The Barrow Rites",
+    "The Grave Chill"
+   ]
+  },
+  "40": {
+   "action": "I study the ingot intently, watching how the heat accepts the grain",
+   "d": [
+    "Cold Iron"
+   ]
+  },
+  "43": {
+   "action": "I patiently listen to what he has to say about the divide",
+   "e": [
+    "Reeve Godric Holt"
+   ],
+   "d": [
+    "Ashford"
+   ]
+  },
+  "45": {
+   "action": "I ask him what the Barrow Wight truly is",
+   "e": [
+    "Albus",
+    "The Barrow Wight"
+   ],
+   "d": [
+    "The Broken Crown"
+   ]
+  },
+  "46": {
+   "action": "I press him on the nature of the king's oath",
+   "e": [
+    "Albus",
+    "The Barrow Wight"
+   ],
+   "d": [
+    "The Broken Crown"
+   ]
+  },
+  "48": {
+   "action": "I peer intently at the highest point of the sleeping mounds",
+   "l": [
+    "The Barrow Beyond the Wall"
+   ]
+  },
+  "50": {
+   "action": "I press him on the nature of the oath he swore",
+   "e": [
+    "Albus",
+    "The Shade of Maelis"
+   ],
+   "d": [
+    "The Sorcerer's Vault"
+   ]
+  },
+  "52": {
+   "action": "I firmly state that silence is not the only thing demanded",
+   "e": [
+    "Mara Venn"
+   ]
+  },
+  "54": {
+   "action": "I press him on the specifics of this bargain with the soil",
+   "e": [
+    "Captain Orrin Blackwell"
+   ],
+   "d": [
+    "The Founders' Pact"
+   ]
+  },
+  "56": {
+   "action": "I head toward the Captain's office to plead my case",
+   "e": [
+    "Captain Orrin Blackwell"
+   ],
+   "l": [
+    "The Captain's Hall"
+   ]
+  },
+  "58": {
+   "action": "I press further into the map concerning the barrow's geology",
+   "l": [
+    "The Barrow Beyond the Wall"
+   ],
+   "d": [
+    "The Barrow"
+   ]
+  }
+ },
+ "vane-hollow": {
+  "3": {
+   "action": "I nervously rub my temples through the headache",
+   "d": [
+    "Thin Sickness"
+   ]
+  },
+  "5": {
+   "action": "I nod slowly, trying to glean more about the \"worked-out air.\"",
+   "e": [
+    "Bracken"
+   ],
+   "d": [
+    "Blackdamp"
+   ]
+  },
+  "9": {
+   "action": "I politely explain my official capacity as the company surveyor",
+   "e": [
+    "Moth"
+   ],
+   "d": [
+    "The Surveyor"
+   ]
+  },
+  "11": {
+   "action": "I press her about the specific families mentioned in the ledger",
+   "e": [
+    "Moth"
+   ],
+   "d": [
+    "The Hollow Council"
+   ]
+  },
+  "12": {
+   "action": "I accept the implication that the lines are drawn in the dust",
+   "e": [
+    "Moth"
+   ]
+  },
+  "14": {
+   "action": "I study the blade Tessin is currently shaping on the anvil",
+   "e": [
+    "Tessin"
+   ],
+   "d": [
+    "Skystone"
+   ]
+  },
+  "16": {
+   "action": "I thank him formally and watch him ascend toward the upper levels",
+   "e": [
+    "Pip"
+   ]
+  },
+  "18": {
+   "action": "I study the patterns in the dome's complex workings.",
+   "d": [
+    "The Vane Observatory"
+   ]
+  },
+  "21": {
+   "action": "I nod slowly, acknowledging the harsh mathematical elegance in their words",
+   "e": [
+    "Sable"
+   ]
+  },
+  "23": {
+   "action": "I press further about the identity of these founders",
+   "e": [
+    "Sable"
+   ],
+   "d": [
+    "The Vane Observatory"
+   ]
+  },
+  "24": {
+   "action": "I suggest they were driven by something beyond mere philosophy",
+   "e": [
+    "Sable"
+   ],
+   "d": [
+    "The Vane Observatory"
+   ]
+  },
+  "26": {
+   "action": "I detail what you have been feeling since arriving in the Hollow",
+   "e": [
+    "Ilsa"
+   ],
+   "d": [
+    "Thin Sickness"
+   ]
+  },
+  "28": {
+   "action": "I consider the arrogance as a flaw in the company's view of the mine",
+   "e": [
+    "Ilsa"
+   ]
+  },
+  "31": {
+   "action": "I press him gently about what he means by \"the quiet ones\"",
+   "e": [
+    "Bracken"
+   ],
+   "d": [
+    "The Long Visitor"
+   ]
+  },
+  "33": {
+   "action": "I press him about the validity of the company's word",
+   "e": [
+    "Bracken"
+   ],
+   "d": [
+    "Company Scrip"
+   ]
+  },
+  "35": {
+   "action": "I press on about the company's contingency plans for expulsion.",
+   "e": [
+    "Moth"
+   ],
+   "d": [
+    "Casting Out"
+   ]
+  },
+  "36": {
+   "action": "I press for a more tangible explanation of what \"the thing they were meant to become\" means",
+   "e": [
+    "Moth"
+   ],
+   "d": [
+    "Casting Out"
+   ]
+  },
+  "38": {
+   "action": "I presses further about the expected flood timeline",
+   "e": [
+    "Moth"
+   ],
+   "d": [
+    "The Spring Flood",
+    "Breakup"
+   ]
+  },
+  "40": {
+   "action": "I observe the angle of the hammer blows, gauging his current concentration.",
+   "e": [
+    "Tessin"
+   ]
+  },
+  "42": {
+   "action": "I press on with the question about the leadership structure",
+   "e": [
+    "Tessin"
+   ],
+   "d": [
+    "The Hollow Council",
+    "Corrin Vale"
+   ]
+  },
+  "43": {
+   "action": "I study the hammer taps against the metal block",
+   "e": [
+    "Tessin"
+   ]
+  },
+  "45": {
+   "action": "I confirm the message was sent up to the dome",
+   "e": [
+    "Pip"
+   ],
+   "t": [
+    15
+   ]
+  },
+  "47": {
+   "action": "I accept the uneasy quiet with a diplomatic nod",
+   "e": [
+    "Bracken"
+   ],
+   "d": [
+    "The Deep Works"
+   ]
+  },
+  "48": {
+   "action": "I cough politely to break the tense silence",
+   "e": [
+    "Bracken"
+   ]
+  },
+  "50": {
+   "action": "I rub my temples against the throbbing headache",
+   "d": [
+    "Thin Sickness"
+   ]
+  },
+  "52": {
+   "action": "I concede the sickness has taken hold of me",
+   "e": [
+    "Ilsa"
+   ],
+   "d": [
+    "Thin Sickness"
+   ]
+  },
+  "54": {
+   "action": "I shrug and focus instead on the pending ceiling work permits",
+   "d": [
+    "The Stonewrights"
+   ]
+  },
+  "56": {
+   "action": "I lean against the damp stone wall to catch my breath.",
+   "d": [
+    "Thin Sickness"
+   ]
+  },
+  "58": {
+   "action": "I lean in conspiratorially and press her for more details",
+   "e": [
+    "Moth"
+   ],
+   "d": [
+    "The Hollow Council"
+   ]
+  },
+  "60": {
+   "action": "I ask Sable what the Ground Lens predicts for the future",
+   "e": [
+    "Sable"
+   ],
+   "d": [
+    "The Ground Lens",
+    "The Long Visitor"
+   ]
+  }
+ }
+}

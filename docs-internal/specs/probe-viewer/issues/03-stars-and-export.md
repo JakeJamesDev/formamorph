@@ -25,7 +25,7 @@ The agent points the user at cases, and the user can open a run away from the PC
 ## Landed
 
 **Not verified**
-- None. The probe-skill line sits outside git, so it was added to the main checkout's `.claude/skills/probe/SKILL.md` after the landing.
+- The probe-skill line was NOT added: a hook blocks ticket sessions from editing `.claude/skills/probe/SKILL.md`. The user adds it.
 
 **For you**
 - Star a case and export it: run `npm run probe-viewer -- --star <run id> <case> "<reason>"`, then `npm run probe-viewer -- --export <run id>`. Open the exported file on another device and judge whether the star notes and the ★ Starred only filter read clearly.

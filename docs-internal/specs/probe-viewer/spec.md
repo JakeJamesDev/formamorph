@@ -153,6 +153,10 @@ Settled with the user on 2026-12-10 in the grill, after a throwaway prototype on
   - A raw turn log in the run folder lets a `--rescore` pass write a new run without replaying.
   - The blind choice labels fit only the choice actions of the prototype captures. A new capture writes different actions, so they are committed as a record of the prototype. The choice arm stays out of new runs until a relabel step exists.
   - The recall key is the real lexical `recallMatches`, top 5 over earlier digests. The prototype's mention key is dropped.
+  - Evidence spans by record state:
+    - An in-prompt record's span contains its text.
+    - A fetched record's span marks the action text that fetched it: the matched name, the pronoun, or the whole action for the meaning, lore and recall keys. Its note names the record and its keys.
+    - A missing record, which no key fetched, gets no span and is listed in the record only.
 - **Probe skill (Q16).** The skill states that a new or edited probe writes run records through the shared writer, and that each probe report links the run in the viewer.
 
 ## Testing Decisions

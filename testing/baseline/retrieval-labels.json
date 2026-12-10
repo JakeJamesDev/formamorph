@@ -1,0 +1,437 @@
+{
+ "emberwatch": {
+  "4": {
+   "l": [
+    "Ashford Square"
+   ]
+  },
+  "6": {
+   "d": [
+    "The Barrow"
+   ],
+   "e": [
+    "Wenna Tallow"
+   ],
+   "l": [
+    "The Cinder and Crown"
+   ]
+  },
+  "8": {
+   "e": [
+    "Mara Venn",
+    "Sergeant Ilsa Marr"
+   ],
+   "d": [
+    "The Boundary Wall"
+   ]
+  },
+  "10": {
+   "d": [
+    "The Ember"
+   ],
+   "e": [
+    "Mother Hesk"
+   ],
+   "l": [
+    "Chapel of the Ember"
+   ]
+  },
+  "13": {
+   "d": [
+    "Cold Iron"
+   ],
+   "e": [
+    "Bram Oakes"
+   ],
+   "l": [
+    "The Smithy"
+   ]
+  },
+  "15": {
+   "e": [
+    "Mara Venn"
+   ],
+   "t": [
+    8
+   ]
+  },
+  "18": {
+   "d": [
+    "The Old Kings",
+    "The Founders' Pact"
+   ],
+   "l": [
+    "The Captain's Hall"
+   ],
+   "e": [
+    "Captain Orrin Blackwell"
+   ]
+  },
+  "21": {
+   "e": [
+    "Sylvie Thornwhistle"
+   ],
+   "d": [
+    "The Barrow"
+   ]
+  },
+  "24": {
+   "e": [
+    "Corvin Vale",
+    "The Shade of Maelis"
+   ],
+   "d": [
+    "The Sorcerer's Vault"
+   ]
+  },
+  "27": {
+   "e": [
+    "Jory Pike"
+   ],
+   "l": [
+    "Riverside Market"
+   ],
+   "d": [
+    "The River Market"
+   ]
+  },
+  "30": {
+   "t": [
+    6,
+    8
+   ],
+   "e": [
+    "Mother Hesk"
+   ]
+  },
+  "32": {
+   "e": [
+    "Sergeant Ilsa Marr"
+   ],
+   "d": [
+    "The Boundary Wall"
+   ],
+   "t": [
+    8
+   ]
+  },
+  "34": {
+   "e": [
+    "Hob Wainwright"
+   ],
+   "d": [
+    "The Frontier Road"
+   ]
+  },
+  "37": {
+   "e": [
+    "Bryony Fenn"
+   ],
+   "d": [
+    "The Grave Chill"
+   ]
+  },
+  "39": {
+   "t": [
+    13
+   ],
+   "e": [
+    "Bram Oakes"
+   ],
+   "d": [
+    "Cold Iron"
+   ]
+  },
+  "42": {
+   "e": [
+    "Reeve Godric Holt"
+   ],
+   "d": [
+    "Ashford"
+   ]
+  },
+  "44": {
+   "e": [
+    "Albus"
+   ],
+   "d": [
+    "The Broken Crown",
+    "The Crown Restored"
+   ]
+  },
+  "47": {
+   "l": [
+    "The Old Watchtower",
+    "The Barrow Beyond the Wall"
+   ]
+  },
+  "49": {
+   "e": [
+    "The Shade of Maelis"
+   ],
+   "d": [
+    "The Sorcerer's Vault"
+   ]
+  },
+  "51": {
+   "e": [
+    "Mara Venn"
+   ],
+   "t": [
+    15,
+    30,
+    32
+   ]
+  },
+  "53": {
+   "d": [
+    "The Founders' Pact"
+   ],
+   "e": [
+    "Captain Orrin Blackwell"
+   ]
+  },
+  "55": {
+   "l": [
+    "Ashford Square"
+   ],
+   "t": [
+    4
+   ]
+  },
+  "57": {
+   "e": [
+    "Wenna Tallow"
+   ],
+   "t": [
+    6
+   ]
+  },
+  "59": {
+   "l": [
+    "The Boundary Wall",
+    "The Barrow Beyond the Wall"
+   ],
+   "d": [
+    "The Barrow Rites",
+    "The Boundary Wall"
+   ]
+  }
+ },
+ "vane-hollow": {
+  "2": {
+   "e": [
+    "Bracken"
+   ],
+   "d": [
+    "The Tallyman"
+   ]
+  },
+  "4": {
+   "e": [
+    "Bracken"
+   ],
+   "d": [
+    "Blackdamp",
+    "Cage Birds",
+    "Safety Lamps"
+   ]
+  },
+  "6": {
+   "l": [
+    "The Upper Market"
+   ],
+   "d": [
+    "The Assay House"
+   ]
+  },
+  "8": {
+   "e": [
+    "Moth"
+   ],
+   "d": [
+    "Snow Houses",
+    "The Hollow Winds"
+   ]
+  },
+  "10": {
+   "e": [
+    "Moth"
+   ],
+   "d": [
+    "The Hollow Council"
+   ]
+  },
+  "13": {
+   "e": [
+    "Tessin"
+   ]
+  },
+  "15": {
+   "e": [
+    "Pip"
+   ],
+   "d": [
+    "The Vane Observatory"
+   ]
+  },
+  "17": {
+   "e": [
+    "Sable"
+   ],
+   "l": [
+    "The Summit Ridge"
+   ],
+   "d": [
+    "The Vane Observatory"
+   ]
+  },
+  "20": {
+   "e": [
+    "Sable"
+   ],
+   "d": [
+    "The Long Visitor"
+   ]
+  },
+  "22": {
+   "e": [
+    "Sable"
+   ],
+   "d": [
+    "The Vane Observatory",
+    "The Stonewrights"
+   ]
+  },
+  "25": {
+   "e": [
+    "Ilsa"
+   ],
+   "l": [
+    "Ilsa's Surgery"
+   ],
+   "d": [
+    "Thin Sickness"
+   ]
+  },
+  "27": {
+   "e": [
+    "Ilsa"
+   ]
+  },
+  "30": {
+   "e": [
+    "Bracken"
+   ],
+   "t": [
+    20
+   ],
+   "d": [
+    "The Long Visitor"
+   ]
+  },
+  "32": {
+   "d": [
+    "Company Scrip"
+   ]
+  },
+  "34": {
+   "e": [
+    "Moth"
+   ],
+   "d": [
+    "Casting Out"
+   ]
+  },
+  "37": {
+   "d": [
+    "The Spring Flood",
+    "Breakup"
+   ],
+   "l": [
+    "The Switchbacks"
+   ]
+  },
+  "39": {
+   "e": [
+    "Tessin"
+   ],
+   "t": [
+    13
+   ]
+  },
+  "41": {
+   "d": [
+    "Corrin Vale"
+   ]
+  },
+  "44": {
+   "e": [
+    "Pip"
+   ],
+   "t": [
+    15
+   ]
+  },
+  "46": {
+   "e": [
+    "Bracken"
+   ],
+   "d": [
+    "The Deep Works"
+   ]
+  },
+  "49": {
+   "e": [
+    "Sable"
+   ],
+   "d": [
+    "The Shadow Days",
+    "The Reckoning Almanac"
+   ]
+  },
+  "51": {
+   "e": [
+    "Ilsa"
+   ],
+   "t": [
+    25
+   ],
+   "d": [
+    "Thin Sickness"
+   ]
+  },
+  "53": {
+   "d": [
+    "The Widow's Purse"
+   ]
+  },
+  "55": {
+   "l": [
+    "The Switchbacks"
+   ],
+   "d": [
+    "The Grey Runners"
+   ]
+  },
+  "57": {
+   "e": [
+    "Moth"
+   ],
+   "t": [
+    10
+   ],
+   "d": [
+    "The Hollow Council"
+   ]
+  },
+  "59": {
+   "e": [
+    "Sable"
+   ],
+   "d": [
+    "The Ground Lens"
+   ]
+  }
+ }
+}
