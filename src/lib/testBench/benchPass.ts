@@ -84,10 +84,17 @@ export function createBenchReplier(): (world: RuleWorld) => BenchReply {
   };
 }
 
+// eslint-disable-next-line no-restricted-syntax -- dev-only world name marker, not text
+const FORCED_PASS_FAILURE = '__benchFail';
+
 /** A pass that remembers the byte figure of every record it has measured. */
 export function createBenchPass(): (world: RuleWorld) => BenchPassResult {
   const count = createJsonByteCounter();
   return (world) => {
+    // DEV only: a world with this name fails the whole pass, so the failed state can be seen.
+    if (import.meta.env.DEV && import.meta.env.MODE !== 'test' && world.worldOverview?.name === FORCED_PASS_FAILURE) {
+      throw new Error('Forced Test Bench pass failure');
+    }
     const findings = runRules(world);
     // Publish sends the stored copy, which carries the version stamp `saveWorld` puts on it.
     const bytes = count(worldPublishPayload({ version: APP_VERSION, ...world }).contentData);

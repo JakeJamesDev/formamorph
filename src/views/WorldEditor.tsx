@@ -1411,6 +1411,7 @@ const WorldEditorInner = ({
         <TestBenchButton
           count={bench.count}
           newCount={bench.newCount}
+          failed={bench.failed}
           open={bench.active}
           onClick={bench.toggleFlask}
         />

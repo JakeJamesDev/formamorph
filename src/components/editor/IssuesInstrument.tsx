@@ -434,6 +434,16 @@ export function IssuesInstrument({ issues, onFix }: IssuesInstrumentProps) {
   const { t } = useTranslation('editor');
   return (
     <div className="pr-2">
+      {issues.failed && (
+        <div role="alert" className="mb-2 flex items-center gap-2">
+          <CircleX className="h-4 w-4 shrink-0 text-destructive" aria-hidden />
+          <p className="min-w-0 flex-grow text-label font-medium">{t(($) => $.editor.testBench.failedLabel)}</p>
+          <Button variant="outline" size="sm" className="h-6 shrink-0 px-2 text-meta" onClick={issues.onCheckAgain}>
+            <RefreshCw className="mr-1 h-3 w-3" aria-hidden />
+            {t(($) => $.editor.issuesInstrument.checkAgain)}
+          </Button>
+        </div>
+      )}
       {issues.newCount > 0 && (
         <div className="mb-2 flex items-center gap-2">
           <span className="text-meta font-medium text-warning">
@@ -451,8 +461,8 @@ export function IssuesInstrument({ issues, onFix }: IssuesInstrumentProps) {
         </div>
       ) : issues.groups.length === 0 ? (
         // Only when there is genuinely nothing: a world whose every finding is folded away is not clean, and
-        // the fold below is what says so.
-        issues.advancedOnlyCount === 0 && (
+        // the fold below says so; a failed pass is not clean either, and its error line says so.
+        !issues.failed && issues.advancedOnlyCount === 0 && (
           <div className="flex flex-col items-center gap-1 py-8 text-center">
             <p className="text-label font-medium">{t(($) => $.editor.issuesInstrument.noProblems)}</p>
             <Meta as="p">{t(($) => $.editor.issuesInstrument.rulesChecked, { count: issues.ruleCount })}</Meta>

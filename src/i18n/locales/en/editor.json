@@ -2152,7 +2152,9 @@
     "buttonNew_one": "Test Bench, {{count, number}} new finding",
     "buttonNew_other": "Test Bench, {{count, number}} new findings",
     "buttonCount_one": "Test Bench, {{count, number}} finding",
-    "buttonCount_other": "Test Bench, {{count, number}} findings"
+    "buttonCount_other": "Test Bench, {{count, number}} findings",
+    "failedLabel": "Couldn’t check this world for issues",
+    "failedTip": "Couldn’t check this world for issues. Open the Test Bench to check again."
   },
   "timeConditionControls": {
     "label": "Time of day"

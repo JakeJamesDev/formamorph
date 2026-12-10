@@ -43,6 +43,8 @@ const renderIssues = (results: SourceCheckResults, required: string[] = [], over
     fixingRuleId: null,
     publishBytes: null,
     checking: false,
+    failed: false,
+    onCheckAgain: vi.fn(),
     onOpenItem: vi.fn(),
     onDismissRule: vi.fn(),
     onRestoreRule: vi.fn(),
@@ -73,7 +75,7 @@ describe('Issues instrument: missing sources', () => {
       <IssuesInstrument
         issues={{
           groups: [], dismissedGroups: [], ruleCount: RULES.length, newCount: 0, advancedOnlyCount: 0,
-          advanced: true, scriptCount: 0, codePrompts: null, codeCheckStatus: 'idle', fixingRuleId: null, publishBytes: null, checking: false,
+          advanced: true, scriptCount: 0, codePrompts: null, codeCheckStatus: 'idle', fixingRuleId: null, publishBytes: null, checking: false, failed: false, onCheckAgain: vi.fn(),
           onOpenItem: vi.fn(), onDismissRule: vi.fn(), onRestoreRule: vi.fn(), onMarkAllSeen: vi.fn(),
           onCheckScripts: vi.fn(),
           sources: {

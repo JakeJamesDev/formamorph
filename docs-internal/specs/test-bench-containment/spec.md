@@ -91,6 +91,12 @@ The structural gaps:
   - The row keeps Dismiss. The dismissal key includes the failed rule ids, so a different failure shows again.
   - DEV only: the rule pass throws inside rule X when the world's name is `__benchThrow:<ruleId>`. It works in the worker and in-thread, and it is compiled out of production.
   - The DEV timing log is one debug line per pass: the total and the 5 slowest rules.
+- **Failed state (ticket 04 rulings).**
+  - The flask badge shows the failed state with the existing corner-dot pattern of the Design System (accessible name and tooltip), in the destructive color. The color is a For-you item for the user.
+  - The failed state drops the last pass's findings. The error line and Check Again sit at the top of the Issues list. The rows outside the pass (world size, layered sizes, mask aspects, sources, script check) still show under it.
+  - Single flight changes one number in the teardown test: one request in flight, not two. Its other assertions stay.
+  - On the no-Worker path, a pass that throws also gives the failed state, never the error boundary.
+  - A UI Language change counts as an edit and retries with a new worker. Check Again shows wherever the Issues list shows: the popover and the panel.
 - **Pass result.** The Bench pass result gains a failed state. The Issues list and the count badge render that state as an error line with Check Again, in place of "Checking...". The pass never throws into render. The failed state keeps the last known byte count, so the Media size meter and the world size check still report.
 - **Check Again** clears the session's skipped rules and reruns the pass with a new worker.
 - **Heartbeat value.** Set from the slowest single rule on the largest bundled world, with a wide margin. The ticket records the measured number and the chosen one.

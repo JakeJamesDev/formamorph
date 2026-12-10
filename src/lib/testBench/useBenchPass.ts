@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatLocale } from '@/i18n/formatLocale';
 import { createWorkerClient } from '@/lib/createWorkerClient';
@@ -12,56 +12,122 @@ import type { Finding, RuleWorld } from './rules';
  *  triggers a pass per keystroke, short enough that the badge answers while the edit is still fresh. */
 export const PASS_DEBOUNCE_MS = 400;
 
-/** Runs the pass in the Bench worker; in-thread where no worker exists or the worker failed. */
-interface BenchRunner {
-  run(world: RuleWorld, uiLanguage: string): Promise<BenchPassResult>;
+/** A pass's findings and publish size, or null when the pass failed. */
+type PassOutcome = Pick<BenchPassResult, 'findings' | 'bytes'> | null;
+
+/** Runs one pass: in the Bench worker, or in-thread only where no Worker exists. */
+interface PassExecutor {
+  /** Never rejects: a failure resolves null. */
+  run(world: RuleWorld, uiLanguage: string): Promise<PassOutcome>;
+  /** Drop the worker, so the next pass builds a new one and sends it the full world. */
+  restart(): void;
   terminate(): void;
 }
 
-function createBenchRunner(): BenchRunner {
-  let local: ((world: RuleWorld) => BenchPassResult) | null = null;
-  const runLocal = async (world: RuleWorld) => (local ??= createBenchPass())(world);
-  if (typeof Worker === 'undefined') return { run: runLocal, terminate: () => {} };
+function createPassExecutor(): PassExecutor {
+  if (typeof Worker === 'undefined') {
+    let local: ((world: RuleWorld) => BenchPassResult) | null = null;
+    return {
+      async run(world) {
+        try {
+          const { findings, bytes } = (local ??= createBenchPass())(world);
+          return { findings, bytes };
+        } catch (error) {
+          console.error('Test Bench check failed:', error);
+          local = null;
+          return null;
+        }
+      },
+      restart: () => { local = null; },
+      terminate: () => {},
+    };
+  }
   const client = createWorkerClient(
     // type:'module' — required in dev, where Vite serves the worker with bare ESM imports a classic worker rejects.
     () => new Worker(new URL('./benchWorker.ts', import.meta.url), { type: 'module' }),
   );
   const patcher = createWorldPatcher();
-  let failed = false;
-  // Set at teardown: a pass the teardown rejected must not rerun on the main thread.
-  let disposed = false;
   // The worker's last findings. Every reply arrives in order, so a reply without findings means these.
-  let last: Pick<BenchPassResult, 'findings' | 'keys'> = { findings: [], keys: [] };
+  let last: Finding[] = [];
+  const restart = () => { client.terminate(); patcher.reset(); last = []; };
+  // Set at teardown: the pass it rejects is dropped without a word.
+  let disposed = false;
   return {
     async run(world, uiLanguage) {
-      if (failed) return runLocal(world);
       try {
         const reply = await client.run({ patch: patcher.patch(world), formatLocale: formatLocale(), uiLanguage }) as BenchReply;
         if (reply.findings && reply.keys) {
           reply.findings.forEach((finding, i) => rememberFindingKeys(finding, reply.keys![i]));
-          last = { findings: reply.findings, keys: reply.keys };
+          last = reply.findings;
         }
-        return { ...last, bytes: reply.bytes };
+        return { findings: last, bytes: reply.bytes };
       } catch (error) {
-        if (disposed) throw error;
-        console.error('Test Bench worker failed; checking on the main thread:', error);
-        failed = true;
-        client.terminate();
-        return runLocal(world);
+        if (disposed) return null;
+        console.error('Test Bench check failed:', error);
+        restart();
+        return null;
       }
     },
-    terminate: () => { disposed = true; client.terminate(); patcher.reset(); },
+    restart,
+    terminate: () => { disposed = true; restart(); },
+  };
+}
+
+/** Single flight: one pass at a time, and only the newest world's outcome reaches `onOutcome`. */
+interface BenchRunner {
+  request(world: RuleWorld, uiLanguage: string): void;
+  /** Check the newest world again on a new worker. A pass in flight started after the failure, so it is
+   *  already that retry. */
+  retry(): void;
+  terminate(): void;
+}
+
+interface PassRequest { world: RuleWorld; uiLanguage: string }
+
+function createBenchRunner(onOutcome: (outcome: PassOutcome, uiLanguage: string) => void): BenchRunner {
+  const executor = createPassExecutor();
+  let newest: PassRequest | null = null;
+  let inFlight: PassRequest | null = null;
+  let disposed = false;
+  const send = (request: PassRequest) => {
+    inFlight = request;
+    void executor.run(request.world, request.uiLanguage).then((outcome) => {
+      inFlight = null;
+      if (disposed || !newest) return;
+      // An edit arrived during the pass: this outcome is stale, so the newest world goes next.
+      if (newest !== request) send(newest);
+      else onOutcome(outcome, request.uiLanguage);
+    });
+  };
+  return {
+    request(world, uiLanguage) {
+      if (inFlight && inFlight.world === world && inFlight.uiLanguage === uiLanguage) { newest = inFlight; return; }
+      newest = { world, uiLanguage };
+      if (!inFlight) send(newest);
+    },
+    retry() {
+      if (disposed || inFlight || !newest) return;
+      executor.restart();
+      send(newest = { ...newest });
+    },
+    terminate: () => { disposed = true; executor.terminate(); },
   };
 }
 
 export interface BenchCheck {
-  /** The rule findings, null until the first pass finishes. */
+  /** The rule findings, null until the first pass finishes and while the last pass failed. */
   findings: Finding[] | null;
-  /** The world's publish size in bytes, null until the first pass finishes. */
+  /** The world's publish size in bytes, null until the first pass finishes. A failed pass keeps the last one. */
   bytes: number | null;
   /** The UI Language the findings are worded in, null until the first pass finishes. */
   language: string | null;
+  /** The last pass failed. The next world edit, or `checkAgain`, retries on a new worker. */
+  failed: boolean;
+  /** Clear the failure and check the world again on a new worker. */
+  checkAgain: () => void;
 }
+
+type BenchState = Omit<BenchCheck, 'checkAgain'>;
 
 /**
  * The rule findings and publish size for `world`, worked out off the main thread. The first pass starts at
@@ -72,32 +138,35 @@ export interface BenchCheck {
  */
 export function useBenchPass(world: RuleWorld, delayMs = PASS_DEBOUNCE_MS): BenchCheck {
   const { i18n: { language } } = useTranslation();
-  const [result, setResult] = useState<BenchCheck>({ findings: null, bytes: null, language: null });
+  const [state, setState] = useState<BenchState>({ findings: null, bytes: null, language: null, failed: false });
   const mounted = useMountedRef();
   const runner = useRef<BenchRunner | null>(null);
-  // Only the newest pass may apply; a slow one for an older world must not overwrite it.
-  const newest = useRef(0);
   const ran = useRef(false);
 
   useEffect(() => {
-    const own = createBenchRunner();
+    const own = createBenchRunner((outcome, uiLanguage) => {
+      if (!mounted.current) return;
+      setState((prev) => (outcome
+        ? { findings: outcome.findings, bytes: outcome.bytes, language: uiLanguage, failed: false }
+        : { ...prev, findings: null, failed: true }));
+    });
     runner.current = own;
     return () => { own.terminate(); runner.current = null; };
-  }, []);
+  }, [mounted]);
 
   useEffect(() => {
     const run = () => {
       ran.current = true;
-      const ticket = ++newest.current;
-      runner.current?.run(world, language).then(
-        ({ findings, bytes }) => { if (mounted.current && ticket === newest.current) setResult({ findings, bytes, language }); },
-        // A pass that breaks reaches the editor's error boundary, as a rule throwing in render would.
-        (error: unknown) => { if (mounted.current) setResult(() => { throw error; }); },
-      );
+      runner.current?.request(world, language);
     };
     const timer = setTimeout(run, ran.current ? delayMs : 0);
     return () => clearTimeout(timer);
-  }, [world, delayMs, mounted, language]);
+  }, [world, delayMs, language]);
 
-  return result;
+  const checkAgain = useCallback(() => {
+    setState((prev) => (prev.failed ? { ...prev, failed: false } : prev));
+    runner.current?.retry();
+  }, []);
+
+  return useMemo(() => ({ ...state, checkAgain }), [state, checkAgain]);
 }

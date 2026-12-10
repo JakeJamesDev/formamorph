@@ -60,6 +60,9 @@ export interface IssuesProps {
   publishBytes: number | null;
   /** The first rule pass hasn't finished yet, so an empty list means nothing. */
   checking: boolean;
+  /** The last rule pass failed: its findings are gone and Check Again retries it. */
+  failed: boolean;
+  onCheckAgain: () => void;
   onOpenItem: OpenFindingItem;
   onDismissRule: (ruleId: string) => void;
   onRestoreRule: (ruleId: string) => void;

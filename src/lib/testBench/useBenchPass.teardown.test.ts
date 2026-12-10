@@ -63,10 +63,10 @@ describe('useBenchPass teardown', () => {
 
     const { rerender, unmount } = renderHook(({ w }) => useBenchPass(w), { initialProps: { w: world([{ id: 'e1', name: 'Maren' }]) } });
     await act(async () => { vi.advanceTimersByTime(0); });
-    // A second edit while the first pass is still in the worker: two requests in flight, as on a large world.
+    // A second edit while the first pass is still in the worker, as on a large world: it waits its turn.
     rerender({ w: world([{ id: 'e1', name: 'Maren Vell' }]) });
     await act(async () => { vi.advanceTimersByTime(400); });
-    expect(HeldWorker.all[0].pending).toBe(2);
+    expect(HeldWorker.all[0].pending).toBe(1);
 
     unmount();
     await settle();

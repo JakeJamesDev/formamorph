@@ -89,6 +89,8 @@ export interface TestBenchHandle {
   active: boolean;
   /** How many rows the Issues list shows — the header badge's muted total. */
   count: number;
+  /** The last rule pass failed, so the list is incomplete. */
+  failed: boolean;
   /** How many of them carry something the author has not been shown — the badge's loud number. */
   newCount: number;
   /** The copy waiting on a Replace From Library pick, or null. The view owns the picker itself — the Bench
@@ -214,13 +216,14 @@ export function useTestBench({
   const sources = useSourceChecks(benchWorld, worldId, benchWorldMeta?.sourceId);
   const sourceFindings = useSameFindings(sources.findings);
   const findings = useMemo(() => {
-    const staticFindings = pass.findings;
+    // A failed pass drops its stale findings; the rows raised outside it still show.
+    const staticFindings = pass.findings ?? (pass.failed ? NO_FINDINGS : null);
     if (staticFindings === null) return NO_FINDINGS;
     return codeFindings.length === 0 && sizeFindings.length === 0 && sourceFindings.length === 0 && layeredSizeFindings.length === 0
       && maskAspectFindings.length === 0
       ? staticFindings
       : [...staticFindings, ...codeFindings, ...sizeFindings, ...layeredSizeFindings, ...maskAspectFindings, ...sourceFindings];
-  }, [pass.findings, codeFindings, sizeFindings, layeredSizeFindings, maskAspectFindings, sourceFindings]);
+  }, [pass.findings, pass.failed, codeFindings, sizeFindings, layeredSizeFindings, maskAspectFindings, sourceFindings]);
   // Semantic scoring is opt-in per session and never remembered: a toggle that came back on by itself would
   // let an author read a semantic firing as proof their keywords work.
   const [semanticOn, setSemanticOn] = useState(false);
@@ -469,7 +472,9 @@ export function useTestBench({
     codeCheckStatus,
     fixingRuleId,
     publishBytes,
-    checking: pass.findings === null,
+    checking: pass.findings === null && !pass.failed,
+    failed: pass.failed,
+    onCheckAgain: pass.checkAgain,
     onOpenItem: openFindingItem,
     onDismissRule: bench.dismissRule,
     onRestoreRule: bench.restoreRule,
@@ -493,6 +498,7 @@ export function useTestBench({
     publishBytes,
     active: panelShown || popoverOpen,
     count: bench.groups.length,
+    failed: pass.failed,
     newCount: bench.newCount,
     replaceSource,
     openingPick,

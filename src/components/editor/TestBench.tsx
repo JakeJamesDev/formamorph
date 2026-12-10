@@ -5,6 +5,7 @@
  * Presentational: findings arrive as props, and navigation is a callback the editor fulfills, so the panel
  * renders identically embedded in the editor's list panel, docked beside it, and inside the mobile sheet.
  */
+import { useId } from 'react';
 import { CircleX, FlaskConical, PanelLeft, PanelRight, SlidersHorizontal, X, type LucideIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
@@ -264,24 +265,29 @@ const LensBar = ({
  * The badge reports what is new, prominently; once the author has seen the list it drops to a muted total,
  * so a still badge means "nothing has changed since you looked" rather than "nothing is wrong".
  */
-export function TestBenchButton({ count, newCount, open, onClick }: {
+export function TestBenchButton({ count, newCount, failed = false, open, onClick }: {
   count: number;
   newCount: number;
+  /** The last rule pass failed: a corner dot takes the count's place. */
+  failed?: boolean;
   open: boolean;
   onClick: () => void;
 }) {
   const { t } = useTranslation('editor');
+  const dotId = useId();
   const fresh = newCount > 0;
   const shown = fresh ? newCount : count;
   return (
     // The count belongs in the spoken name and not in the tip, so the aria-label stays as it is.
-    <Tip tip={t(($) => $.editor.testBench.title)} labelsChild={false}>
+    <Tip tip={failed ? t(($) => $.editor.testBench.failedTip) : t(($) => $.editor.testBench.title)} labelsChild={false}>
       <Button
         variant={open ? 'secondary' : 'ghost'}
         size="icon"
         className="relative"
         onClick={onClick}
         aria-pressed={open}
+        // The aria-label overrides the content, so the dot's text reaches a screen reader as a description.
+        aria-describedby={failed ? dotId : undefined}
         aria-label={
           fresh ? t(($) => $.editor.testBench.buttonNew, { count: shown })
             : count > 0 ? t(($) => $.editor.testBench.buttonCount, { count: shown })
@@ -289,7 +295,14 @@ export function TestBenchButton({ count, newCount, open, onClick }: {
         }
       >
         <FlaskConical className="h-4 w-4" />
-        {count > 0 && (
+        {failed ? (
+          <>
+            <span id={dotId} className="sr-only">{t(($) => $.editor.testBench.failedLabel)}</span>
+            <span aria-hidden className="absolute right-0 top-0 p-1">
+              <span className="block h-1.5 w-1.5 rounded-full bg-destructive" />
+            </span>
+          </>
+        ) : count > 0 && (
           <span
             aria-hidden
             className={cn(

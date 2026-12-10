@@ -89,7 +89,7 @@ describe('useBenchPass', () => {
     vi.useFakeTimers();
     withWorker();
     const { result } = renderHook(() => useBenchPass(broken));
-    expect(result.current).toEqual({ findings: null, bytes: null, language: null });
+    expect(result.current).toMatchObject({ findings: null, bytes: null, language: null, failed: false });
 
     await act(async () => { vi.advanceTimersByTime(0); });
     await settle();
@@ -204,21 +204,25 @@ describe('useBenchPass', () => {
     rerender({ w: broken });
     await act(async () => { vi.advanceTimersByTime(PASS_DEBOUNCE_MS); });
 
-    // Both replies arrive, oldest first: the clean world's answer is stale by the time it lands.
+    // The clean world's answer is stale by the time it lands, so the broken world goes next.
+    await act(async () => { FakeWorker.all[0].release(); });
+    await settle();
+    expect(result.current.findings).toBeNull();
     await act(async () => { FakeWorker.all[0].release(); });
     await settle();
     expect(result.current.findings).toHaveLength(1);
   });
 
-  it('checks on the main thread when the worker fails to load', async () => {
+  it('shows the failed state when the worker fails to load, and never checks on the main thread', async () => {
     withWorker();
     FakeWorker.failLoad = true;
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { result } = renderHook(() => useBenchPass(broken));
-    await vi.waitFor(() => expect(result.current.findings).toHaveLength(1), { timeout: 10_000 });
+    await vi.waitFor(() => expect(result.current.failed).toBe(true), { timeout: 10_000 });
+    expect(result.current.findings).toBeNull();
   });
 
-  it('hands a pass that breaks to the error boundary rather than checking forever', async () => {
+  it('shows the failed state for a pass that breaks rather than checking forever or throwing into render', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const shown: unknown[] = [];
     class Boundary extends Component<{ children: ReactNode }, { error: unknown }> {
@@ -228,8 +232,10 @@ describe('useBenchPass', () => {
       render() { return this.state.error ? null : this.props.children; }
     }
     const unreadable = { ...broken, entities: [null] } as unknown as RuleWorld;
-    renderHook(() => useBenchPass(unreadable), { wrapper: Boundary });
-    await vi.waitFor(() => expect(shown).toHaveLength(1), { timeout: 10_000 });
+    // No Worker in jsdom: this is the in-thread pass.
+    const { result } = renderHook(() => useBenchPass(unreadable), { wrapper: Boundary });
+    await vi.waitFor(() => expect(result.current.failed).toBe(true), { timeout: 10_000 });
+    expect(shown).toHaveLength(0);
   });
 
   it('runs in-thread where there is no worker', async () => {
