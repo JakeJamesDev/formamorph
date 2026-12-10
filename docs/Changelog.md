@@ -2,7 +2,7 @@
 
 All notable changes to Formamorph. This fork's first line is **2.0.0** — a full TypeScript rebuild of the upstream JavaScript app ([FieryLionite's Formamorph](https://fierylion.itch.io/formamorph), ~v1.2) — with feature parity as the baseline plus new features on top.
 
-> ✅ **3.0.0 – 3.11.0 are released** (collapsed below). Releases 2.0.0 – 2.19.x are in [Changelog-v2](Changelog-v2). New work lands under **🚧 In Progress** — an unnumbered section, so changes accumulate without pinning a version. When a batch earns a release its section is marked **Released** and collapsed, and a fresh In Progress opens. `package.json` reads **3.11.0** — the latest released version.
+> ✅ **3.0.0 – 3.11.1 are released** (collapsed below). Releases 2.0.0 – 2.19.x are in [Changelog-v2](Changelog-v2). New work lands under **🚧 In Progress** — an unnumbered section, so changes accumulate without pinning a version. When a batch earns a release its section is marked **Released** and collapsed, and a fresh In Progress opens. `package.json` reads **3.11.1** — the latest released version.
 
 Each release groups changes as **Major** / **Minor**, then **Added** / **Removed** / **Fixed**, and within those by audience: 👤 user-facing · 🛠️ developer tooling · ⚙️ backend. Where two or more additions touch the same feature, they sit together under that feature's name. Fixes sit under the part of the app they touch, such as **In Game** or **World Editor**.
 
@@ -10,7 +10,12 @@ Each release groups changes as **Major** / **Minor**, then **Added** / **Removed
 
 ## 🚧 In Progress
 
-_Unreleased — new work accumulates here until it earns a version bump. The next batch will pin its own version; `package.json` reads **3.11.0** (just released below)._
+_Unreleased — new work accumulates here until it earns a version bump. The next batch will pin its own version; `package.json` reads **3.11.1** (just released below)._
+
+---
+
+<details>
+<summary><strong>✅ 3.11.1 — Released 2026-12-10</strong> — personas you play own their stats, items and traits — old saves load only their own story — the Test Bench never freezes the World Editor (click to expand)</summary>
 
 ### Minor Changes
 
@@ -44,12 +49,14 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A library persona you switched away from now keeps its items, stats and traits after you save and load.** Before, loading the save removed them, so switching back gave you nothing.
     - **A save from an old version of Formamorph now loads only its own story.** Before, it kept the last game's memories, notes, scene images and Wildcard values. Rewind to Here works on the oldest saves, and "Processing save file" closes when a save can't convert.
   - **World Editor:**
+    - **A world trait's stat list no longer shows Blueprint stats, which it can't change.** A trait inside Blueprints still lists them.
     - **The Test Bench no longer hangs on scripts with many backslashes.** Its Issues list now finishes on scripts that build regex patterns in strings or hold a regex with an apostrophe.
     - **A broken or stuck Test Bench check no longer freezes the World Editor or hides other issues.** The Issues list names that check, with **Copy Details** and **Check Again**, and lists the rest. If no check can run, it says so.
-    - **A slow trait check in the Test Bench now shows as one row, not ten.** When the trait requirement and Pick Count checks take too long or stop with an error, one row says so and your other issues still show. **Check Again** runs them again.
+    - **The Test Bench's trait requirement and Pick Count checks share one row when they run too long or fail.** Your other issues still show, and **Check Again** runs them again.
     - **The Test Bench's trait checks now finish much faster on worlds with large trait groups.** This matters most when entities hold a linked trait group.
-  - **In the World Editor, a world trait's stat list no longer shows Blueprint stats, which it can't change.** A trait inside Blueprints still lists them.
   - **The wiki now matches the newest release.** Docs changes appear there once they ship.
+
+</details>
 
 ---
 

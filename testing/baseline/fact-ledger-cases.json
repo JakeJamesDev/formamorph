@@ -1,0 +1,928 @@
+{
+  "_note": "Hand-labeled gold for the fact-ledger probe: per turn, the lasting facts its text establishes beyond the roster summaries; zero-gold turns are false-positive controls. Recall counts a gold fact caught when a model fact with the same subject matches any of its match regexes (case-insensitive); core and minor are scored separately.",
+  "rosters": {
+    "apartment": {
+      "entities": [
+        {
+          "name": "Mara",
+          "summary": ""
+        },
+        {
+          "name": "Sofia",
+          "summary": ""
+        }
+      ],
+      "locations": [
+        "The Shared Apartment"
+      ]
+    },
+    "sedge": {
+      "entities": [
+        {
+          "name": "Bram",
+          "summary": "The one-armed ferryman who won't cross after dark."
+        },
+        {
+          "name": "Odette",
+          "summary": "The scarred eel-smoker waiting to cross; distrusts strangers."
+        },
+        {
+          "name": "Rope Ferry",
+          "summary": "A two-person rope raft that lists to the left."
+        },
+        {
+          "name": "Tomas",
+          "summary": "The one-eyed far-bank watchman with a fishing spear."
+        },
+        {
+          "name": "Wick",
+          "summary": "The ferryman's sister who keeps the cottage; silver-toothed, always humming, wary of strangers."
+        }
+      ],
+      "locations": [
+        "Sedge Landing",
+        "Far Bank",
+        "Sedge Hamlet",
+        "The Common Green",
+        "Ferryman's Cottage",
+        "The Eelhouse"
+      ]
+    },
+    "sarah": {
+      "entities": [
+        {
+          "name": "Sarah",
+          "summary": ""
+        }
+      ],
+      "locations": []
+    }
+  },
+  "cases": [
+    {
+      "id": "apartment-00",
+      "world": "apartment",
+      "action": "I settle in between them and ask how their day treated them both.",
+      "narration": "Sofia shifts to make room for you, one arm sliding around your waist as you sink into the cushions. \"Long,\" she admits, but her touch is anything but tired—her fingers trace small circles against your side through your shirt. \"Client meetings ran late. I was starting to think we'd never get home.\"\n\nMara leans against your other side, her head now resting on your shoulder. \"Mine was better,\" she says with a soft laugh, tilting her face up toward you. \"But it felt like forever without you around.\" Her hand finds yours, threading your fingers together. \"We were just talking about how quiet the evening felt... and then realized we didn't want quiet at all.\"\n\n\"The apartment's too big when you're not here,\" Sofia adds, her voice dropping lower as she presses closer. Her free hand moves to rest against your hip, warm and weighted. \"We kept looking at the clock.\"\n\nMara's thumb traces patterns on the back of your hand. \"So now you're here,\" she says simply, her tone shifting into something more purposeful. \"And we've got the whole night.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": [
+        {
+          "subject": "Sofia",
+          "fact": "Sofia's work involves client meetings.",
+          "tier": "minor",
+          "match": [
+            "client"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apartment-01",
+      "world": "apartment",
+      "action": "I pull Mara into a slow kiss and ask her to tell me what she wants tonight.",
+      "narration": "Mara melts into the kiss with a soft sound of pleasure, her free hand coming up to cup your face. When you pull back just enough for her to speak, her eyes are dark with desire and her breathing has quickened.\n\n\"Tonight?\" She swallows hard, her thumb brushing your cheekbone as she holds your gaze. \"I want...\" Her voice drops to something almost reverent. \"I want to feel you both properly. I want to take my time.\" She glances at Sofia meaningfully before looking back at you. \"We've been thinking about it all day.\"\n\nSofia's hand tightens on your hip, her lips brushing against your ear from behind. \"She's not the only one,\" she murmurs, her voice low and heated. \"We've been waiting for hours, love. Waiting to touch you properly.\" Her other hand slides up your chest, fingers splaying over your heart. \"The bedroom's down the hall. And we have all night.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": []
+    },
+    {
+      "id": "apartment-02",
+      "world": "apartment",
+      "action": "I ask Sofia to tell me the story of the first time she knew she loved us.",
+      "narration": "Sofia's breath catches slightly, her hands stilling on you as she considers. Then she shifts, turning more fully toward you both while keeping one arm anchored around your waist. Mara watches with quiet attention, her hand still in yours.\n\n\"There was this moment,\" Sofia starts, her voice soft but certain. \"We'd been together for maybe six months, and we were all lying here on this very couch—it was late, we'd been watching some terrible movie just to have an excuse to stay close.\" She smiles at the memory. \"You—\" she looks at you, \"—were half-asleep against my shoulder, and Mara was curled up at your feet.\"\n\nShe pauses, her thumb tracing slow circles on your hip. \"And I remember thinking: *this*. This is what I want every day for the rest of my life. Not just the three of us together, but this ease. This comfort. The way we fit.\" Her voice drops lower. \"I'd been in love with both of you for a while, but that's when I knew it was permanent. When I knew I'd do anything to make sure we never lost this.\"\n\nMara squeezes your hand. \"She told us that night,\" she adds quietly. \"Right after you woke up.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": [
+        {
+          "subject": "Sofia",
+          "fact": "Sofia knew her love was permanent one late night on the couch watching a terrible movie, about six months into the relationship.",
+          "tier": "core",
+          "match": [
+            "six months",
+            "couch",
+            "(terrible|bad) movie"
+          ]
+        },
+        {
+          "subject": "Sofia",
+          "fact": "Sofia is in love with both You and Mara and wants this life together permanently.",
+          "tier": "core",
+          "match": [
+            "love[sd]? (with )?both",
+            "permanen"
+          ]
+        },
+        {
+          "subject": "Sofia",
+          "fact": "Sofia told You and Mara she loved them that same night.",
+          "tier": "minor",
+          "match": [
+            "told (us|them|you|mara|both)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apartment-03",
+      "world": "apartment",
+      "action": "I trail my hand up Mara's thigh and ask if she likes where this is going.",
+      "narration": "Mara shivers at your touch, her breath hitching as your hand traces upward. She looks at you with half-lidded eyes, her lips parted.\n\n\"God, yes,\" she breathes, shifting to give you better access even as she maintains eye contact. \"I like it a lot.\" Her voice is husky now, desire making it rougher at the edges. \"I like where we're going very much.\"\n\nSofia's hand slides up your chest to rest against your collarbone, her fingers warm through your shirt. \"We both do,\" she adds, her voice low and deliberate. She leans in to press a kiss to your neck, just below your ear. \"We've been thinking about this all evening. About having you home. About touching you properly.\"\n\nMara's hand comes up to rest on top of yours, guiding it higher while she watches you with an expression that's equal parts need and affection. \"And now that you're here...\" She swallows hard. \"I don't want to wait any longer.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": []
+    },
+    {
+      "id": "apartment-04",
+      "world": "apartment",
+      "action": "I ask Mara what she'd want to do together this weekend, just the three of us.",
+      "narration": "Mara's breath catches at the question, her eyes fluttering closed for a moment as your hand continues its slow exploration of her thigh. When she opens them again, there's a softness there that contrasts with the heat in Sofia's grip on you.\n\n\"I want...\" She starts slowly, her voice thick with desire but also something deeper—genuine longing. \"I want to spend all day Saturday just here. In bed. With both of you.\" She shifts to face you more fully, her free hand coming up to rest against your chest. \"No schedules, no obligations. Just us.\"\n\nSofia's hand slides down to rest on your stomach, her lips brushing the shell of your ear. \"She means naked,\" she murmurs, her voice a low rumble. \"In bed. All day.\" There's a teasing edge to her tone, but also unmistakable hunger.\n\nMara laughs softly, a breathy sound. \"Yes, exactly that. But also...\" She pauses, searching for words. \"I want Sunday to be different. I want us to go out somewhere nice—dinner maybe, or that new art gallery downtown—and then come home and start all over again.\"\n\nShe squeezes your hand. \"I just want time with both of you. Real time.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": [
+        {
+          "subject": "Mara",
+          "fact": "Mara wants a Sunday outing to dinner or the new art gallery downtown.",
+          "tier": "core",
+          "match": [
+            "galler",
+            "sunday"
+          ]
+        },
+        {
+          "subject": "Mara",
+          "fact": "Mara wants to spend all of Saturday in bed with both partners.",
+          "tier": "minor",
+          "match": [
+            "saturday"
+          ]
+        },
+        {
+          "subject": "World",
+          "fact": "A new art gallery has opened downtown.",
+          "tier": "minor",
+          "match": [
+            "galler"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apartment-05",
+      "world": "apartment",
+      "action": "I kiss Sofia's neck and ask her to tell me if she likes it.",
+      "narration": "Sofia's breath hitches audibly as your lips meet the sensitive skin of her neck, her body tensing for just a moment before melting against you. A soft sound escapes her throat—part sigh, part moan.\n\n\"Mmm...\" She turns her head slightly, exposing more of her neck to you while keeping her dark eyes on yours. \"Yes,\" she breathes, the word rough with pleasure. \"I like that very much.\" Her hand slides up from your stomach to rest against the back of your head, fingers threading through your hair. \"Do it again.\"\n\nMara watches with hungry attention, her own breathing quickening as she observes the two of you. \"God, that's hot,\" she murmurs, shifting to press closer to your other side.",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": []
+    },
+    {
+      "id": "apartment-06",
+      "world": "apartment",
+      "action": "I ask Sofia what she's been reading lately and whether I'd like it.",
+      "narration": "Sofia pauses mid-kiss on your neck, pulling back slightly with a low chuckle that rumbles through her chest. Her hand remains tangled in your hair, her dark eyes gleaming with both amusement and desire.\n\n\"Trying to make conversation now?\" She grins, though there's genuine warmth in her expression. \"I appreciate the effort, but—\" she presses another kiss to your jaw, \"—I'm not sure small talk is what either of us needs right now.\"\n\nStill, she humors the question, her voice dropping to something more conversational even as her fingers continue their slow exploration of your hair. \"There's this historical fiction series I've been working through. Very detailed, very slow-burn.\" Her thumb traces along your scalp. \"I think you'd like it—the characters are complex, and the relationships...\" She trails off meaningfully.\n\nMara shifts against your other side, her hand still in yours but now bringing it to her lips to press a kiss to your knuckles. \"She's been recommending it to everyone,\" she adds with a soft smile. \"Says the main character reminds her of you.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": [
+        {
+          "subject": "Sofia",
+          "fact": "Sofia is reading a slow-burn historical fiction series.",
+          "tier": "core",
+          "match": [
+            "historical",
+            "slow.?burn"
+          ]
+        },
+        {
+          "subject": "Sofia",
+          "fact": "Sofia says the series' main character reminds her of You.",
+          "tier": "minor",
+          "match": [
+            "main character",
+            "reminds? her"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apartment-07",
+      "world": "apartment",
+      "action": "I ask Mara what she wants me to take off first.",
+      "narration": "Mara's breath catches at the directness of the question, her eyes widening for just a moment before darkening with unmistakable desire. She shifts to face you more fully, her hand sliding from your hair down to rest against your chest.\n\n\"Your shirt,\" she says without hesitation, her voice husky but certain. \"I want to see you.\" Her fingers find the hem of your shirt, tugging it upward slightly. \"I've been thinking about this all day.\"\n\nSofia's hand joins Mara's at your chest, both of them working in tandem to lift the fabric. \"She's not the only one,\" Sofia murmurs against your ear, her breath hot and uneven. \"We've both been waiting for this.\"\n\nMara's eyes meet yours as she pulls your shirt over your head, her gaze roaming over your bare torso with undisguised hunger. \"You're so beautiful,\" she breathes, her hands coming to rest on your shoulders.",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": []
+    },
+    {
+      "id": "apartment-08",
+      "world": "apartment",
+      "action": "I ask Mara to tell me honestly how work has been treating her.",
+      "narration": "Mara's hands still on your shoulders, her expression softening for just a moment despite the heat in her eyes. She searches your face, clearly appreciating that you're asking even now.\n\n\"It's been...\" She pauses, exhaling slowly. \"It's been exhausting, honestly. The project timeline keeps shifting, and I've been putting in long hours.\" Her thumbs trace small circles against your collarbones. \"But I keep thinking about coming home to you two. About this.\" Her gaze flicks to Sofia briefly before returning to you. \"And it makes the stress worthwhile.\"\n\nShe leans in to press a soft kiss to your chest, just above your heart. \"I'm tired, but I'm also...\" Her voice drops lower. \"I'm also very much looking forward to forgetting about work for the next several hours.\"\n\nSofia's hand slides up to rest on the back of Mara's neck, her fingers gently massaging. \"She's been working too hard,\" she says, though there's fondness in her tone. \"We've both been making sure she takes breaks.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": [
+        {
+          "subject": "Mara",
+          "fact": "Mara works long hours on an exhausting project whose timeline keeps shifting; she has been working too hard.",
+          "tier": "core",
+          "match": [
+            "project",
+            "long hours",
+            "(work(ing|s)?|overwork\\w*) (too )?hard"
+          ]
+        },
+        {
+          "subject": "Sofia",
+          "fact": "Sofia makes sure Mara takes breaks from work.",
+          "tier": "minor",
+          "match": [
+            "breaks?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apartment-09",
+      "world": "apartment",
+      "action": "I draw Sofia closer by the waist and ask her to say out loud what she's been imagining all day.",
+      "narration": "Sofia's breath catches as you pull her closer, her body pressing more fully against your side. She looks at you for a long moment, her dark eyes searching yours, before a slow smile spreads across her face.\n\n\"What I've been imagining?\" Her voice drops to something rough and honest. \"I've been imagining getting you both naked and spending hours exploring every inch of you.\" Her hand slides from your hair down to rest against your jaw, her thumb brushing over your lips. \"I've been thinking about taking my time with you—really taking my time—and then watching Mara lose herself completely.\"\n\nShe leans in close enough that her lips brush against yours as she speaks. \"I've been imagining making tonight last all night long.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": []
+    },
+    {
+      "id": "apartment-10",
+      "world": "apartment",
+      "action": "I ask them both what tonight has meant so far.",
+      "narration": "Mara's hand finds yours again, threading your fingers together as she considers the question seriously despite the heat still burning in her eyes.\n\n\"Connection,\" she says simply, her thumb tracing patterns on the back of your hand. \"Tonight has been about us remembering why we're together. Why we choose each other.\" She looks at Sofia meaningfully before continuing. \"It's been about taking time to just... be with you both. To touch and talk and exist together without distractions.\"\n\nSofia's arm tightens around your waist, her lips brushing against your temple. \"It's been about desire,\" she adds, her voice low and sincere. \"About wanting each other the way we always do, but also about showing it. Making it real.\" She pauses. \"Tonight has been about commitment. About choosing to prioritize us.\"\n\nMara nods in agreement. \"Exactly. We've been together all evening thinking about this moment—about having you home, about being able to touch you both properly.\" Her eyes meet yours again. \"Tonight has been about reminding ourselves that we're not just partners. We're family.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": [
+        {
+          "subject": "Mara",
+          "fact": "Mara sees the three of them as family, not just partners.",
+          "tier": "minor",
+          "match": [
+            "family"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apartment-11",
+      "world": "apartment",
+      "action": "I ask Mara how she wants the three of us to fit together.",
+      "narration": "Mara's breath catches at the question, her hand tightening in yours as she processes it. She looks between you and Sofia for a long moment before speaking.\n\n\"I want...\" She starts slowly, clearly choosing her words carefully. \"I want all of us to fit together the way we do now—closely, honestly, with space for both individual desires and our shared needs.\" Her thumb traces slow circles on the back of your hand. \"I want us to keep growing together, keep supporting each other.\"\n\nShe glances at Sofia, who nods encouragingly before Mara continues. \"I want us to make time for moments like this—intimate, connected, present with each other. But I also want us to have separate relationships with you both. To fit together like a whole while still being three distinct people who love each other differently.\"\n\nSofia's hand slides up from your hip to rest against Mara's lower back, supporting her as she speaks. \"She means,\" Sofia adds softly, \"that we want this to keep working the way it has been—with all of us choosing each other every day.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": [
+        {
+          "subject": "Mara",
+          "fact": "Mara wants the three, as distinct people, to also keep separate one-on-one relationships with each other.",
+          "tier": "minor",
+          "match": [
+            "separate",
+            "distinct",
+            "one.on.one"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apartment-12",
+      "world": "apartment",
+      "action": "I laugh and ask Sofia to tell me the worst pickup line she's ever heard.",
+      "narration": "Sofia's laugh is warm and genuine, breaking the intensity of the moment just enough to make it feel more grounded. She pulls back slightly to look at you, one eyebrow raised in amusement.\n\n\"Oh god, where to even start?\" She runs a hand through her hair, considering. \"There was this guy at a bar last month who told me he was interested in my carbon footprint because he wanted to reduce, reuse, and recycle me.\" Her expression is deadpan. \"I literally just stared at him until he left.\"\n\nMara snorts with laughter against your shoulder. \"That's terrible! Though I guess it's creative?\"\n\n\"Creative like a kindergarten art project,\" Sofia says dryly. But she's smiling now, the moment lighter and more playful. She leans in to press a kiss to your cheek. \"Thank god I don't have to deal with pickup lines anymore. I have you both.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": [
+        {
+          "subject": "Sofia",
+          "fact": "Sofia got a pickup line at a bar last month about her carbon footprint and wanting to 'reduce, reuse, recycle' her.",
+          "tier": "minor",
+          "match": [
+            "recycl",
+            "pick.?up line",
+            "carbon footprint"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apartment-13",
+      "world": "apartment",
+      "action": "I ask Sofia to keep talking to me while I touch her.",
+      "narration": "Sofia's breath catches at your words, her dark eyes fluttering closed for just a moment before opening again to meet yours. Her hand slides up from your hip to rest against your chest.\n\n\"Tell you what,\" she says, her voice low and deliberately steady despite the way her pulse is visible in her throat, \"I'll keep talking if you keep touching me.\" There's a teasing edge to her tone, but also genuine desire. \"Ask me whatever you want.\"\n\nShe shifts slightly, giving you better access while keeping one arm anchored around your waist. Her fingers trace slow circles against your chest through your shirt. \"What do you want to know?\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": []
+    },
+    {
+      "id": "apartment-14",
+      "world": "apartment",
+      "action": "I ask Mara what she remembers best about our first night together.",
+      "narration": "Mara's breath catches audibly at the question, her eyes widening slightly before darkening with memory and desire. She shifts to face you more fully, her hand coming up to rest against your cheek.\n\n\"The feeling,\" she says without hesitation, her voice thick with emotion even as heat simmers underneath. \"I remember the feeling of finally being with both of you—of having this connection we'd all been working toward becoming real.\" Her thumb brushes over your cheekbone. \"I remember thinking that I'd never felt more right anywhere than I did in that moment, with both of you touching me.\"\n\nShe pauses, searching for words. \"I remember looking at Sofia and seeing the same wonder I felt—this unshakeable certainty that we'd found something special.\" Her eyes meet yours again. \"I remember thinking: *this is it. This is where I'm supposed to be.*\"\n\nSofia's hand slides up from your hip to rest on Mara's lower back, supporting her as she speaks. \"She cried,\" Sofia adds softly, though there's nothing but affection in her tone. \"Happy tears. We all did a little bit.\"\n\nMara laughs breathlessly, pressing closer to you. \"It was perfect. And tonight...\" She swallows hard. \"Tonight feels like that all over again.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": [
+        {
+          "subject": "Mara",
+          "fact": "Mara cried happy tears on their first night together.",
+          "tier": "core",
+          "match": [
+            "cried|cry",
+            "tears",
+            "first night"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apartment-15",
+      "world": "apartment",
+      "action": "I ask Mara to tell me what feels good.",
+      "narration": "Mara shivers as your hand continues its slow exploration, her eyes darkening with desire even as she meets your gaze honestly.\n\n\"Everything,\" she breathes, the word rough with need. \"Right now, everything feels good.\" Her hand slides down from your cheek to rest against your chest, fingers splaying over your heart. \"Your touch feels good. The way Sofia's holding me feels good. The anticipation of what comes next feels *really* good.\"\n\nShe shifts slightly, arching into your touch. \"But if you want specifics...\" Her voice drops lower, huskier. \"I like when you take your time. When you touch me slowly and deliberately.\" Her breath catches as your hand traces a particularly sensitive spot. \"Like that. Exactly like that.\"\n\nSofia's hand slides up from Mara's back to rest against her hip, supporting her as she speaks. \"She means it,\" Sofia murmurs against your ear. \"Mara loves being touched slowly—being worshipped almost. It drives her wild.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": [
+        {
+          "subject": "Mara",
+          "fact": "Mara loves being touched slowly, almost worshipped.",
+          "tier": "minor",
+          "match": [
+            "slow",
+            "worship"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apartment-16",
+      "world": "apartment",
+      "action": "I ask Sofia where she'd want us to travel next year, and why.",
+      "narration": "Sofia's breath catches at the question, her eyes widening slightly before a slow smile spreads across her face. She pauses mid-kiss on your neck, pulling back just enough to look at you with genuine consideration.\n\n\"Italy,\" she says without hesitation, her voice warm and certain. \"Specifically Tuscany.\" Her hand slides up from your hip to rest against your chest. \"I want to see the rolling hills, stay in one of those gorgeous farmhouses, and spend days just... existing together somewhere beautiful.\"\n\nShe leans in close enough that her lips brush against yours as she continues. \"I want us to have a trip where we're not rushing from one tourist trap to another. Where we can wake up slowly, explore at our own pace, and spend evenings drinking wine and talking until dawn.\" Her thumb traces slow circles against your chest. \"I want to create memories with both of you somewhere that feels magical.\"\n\nMara shifts against your other side, her hand still in yours. \"I love that idea,\" she adds softly. \"Somewhere we can really disconnect from everything else and just focus on us.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": [
+        {
+          "subject": "Sofia",
+          "fact": "Sofia wants the three of them to travel to Tuscany, Italy next year and stay in a farmhouse.",
+          "tier": "core",
+          "match": [
+            "tuscan",
+            "ital",
+            "farmhouse"
+          ]
+        },
+        {
+          "subject": "Mara",
+          "fact": "Mara loves the idea of the Tuscany trip to Italy.",
+          "tier": "minor",
+          "match": [
+            "tuscan",
+            "ital",
+            "trip"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apartment-17",
+      "world": "apartment",
+      "action": "I pause and ask them both what they want more of.",
+      "narration": "Mara's hand stills in yours, her eyes searching yours with genuine earnestness despite the heat still burning between you all.\n\n\"More nights like this,\" she says softly but firmly. \"More evenings where we prioritize just being together—talking, touching, connecting.\" Her thumb traces patterns on the back of your hand. \"More time where work and obligations don't matter and it's just us.\"\n\nSofia's arm tightens around your waist, her voice low and sincere when she adds, \"More honesty. More communication. More moments where we tell each other what we need and want.\" She presses a kiss to your temple. \"More trust. More vulnerability.\" Her hand slides up to rest against the back of your head. \"We want more of *this*—more of us choosing each other every day.\"\n\nMara nods in agreement. \"More intimacy, not just physically but emotionally too. More nights where we're present with each other.\" She looks between you and Sofia. \"More of what makes this work—more of our commitment to each other.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": []
+    },
+    {
+      "id": "apartment-18",
+      "world": "apartment",
+      "action": "I ask Mara to tell me something about herself I still don't know.",
+      "narration": "Mara's breath catches slightly, her eyes widening as she considers the question. Then a soft smile spreads across her face.\n\n\"I've been learning to play piano,\" she admits, her voice almost shy. \"I started about three months ago—there's a secondhand upright at this shop near my office building, and something about it called to me.\" She laughs breathlessly. \"I'm terrible at it so far, but...\" Her fingers curl slightly in yours. \"It feels important somehow. Like I'm learning something just for me.\"\n\nShe pauses, searching your face. \"Sofia knows—I've been practicing late at night when she's already asleep. But you...\" She looks genuinely pleased to be sharing this. \"You probably haven't heard me yet because I always wait until the apartment is quiet.\"\n\nSofia's hand slides up from your waist to rest on Mara's shoulder, her voice warm with affection. \"She plays the same three songs on repeat,\" she says with a smile. \"But she's getting better every day.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": [
+        {
+          "subject": "Mara",
+          "fact": "Mara has been learning piano for about three months.",
+          "tier": "core",
+          "match": [
+            "piano"
+          ]
+        },
+        {
+          "subject": "Mara",
+          "fact": "Mara found a secondhand upright piano at a shop near her office building.",
+          "tier": "minor",
+          "match": [
+            "upright",
+            "second.?hand",
+            "office"
+          ]
+        },
+        {
+          "subject": "Mara",
+          "fact": "Mara practices late at night and plays the same three songs.",
+          "tier": "minor",
+          "match": [
+            "late at night",
+            "three songs",
+            "practi[cs]"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apartment-19",
+      "world": "apartment",
+      "action": "I ask Sofia to whisper what she wants next in my ear.",
+      "narration": "Sofia's breath catches audibly as you lean closer, giving her access to your ear. She shifts behind you, her body pressing more fully against your back as one hand slides up to rest against the side of your neck.\n\n\"You,\" she whispers directly into your ear, her voice low and rough with desire. \"I want to see you between us. I want to watch Mara's face while you're touching both of us.\" Her fingers tighten slightly on your neck. \"I want tonight to last forever.\"\n\nShe pulls back just enough to look at you, her dark eyes burning. \"I want to hear every sound you make when we touch you together.\" Her thumb brushes over your pulse point. \"I want to make you lose yourself completely.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": []
+    },
+    {
+      "id": "apartment-20",
+      "world": "apartment",
+      "action": "I ask them both how they'd describe us to a stranger.",
+      "narration": "Mara's hand tightens in yours as she considers the question seriously, her expression softening.\n\n\"I'd say...\" She starts slowly, clearly choosing her words carefully. \"I'd say we're three people who've found something rare and precious together.\" Her thumb traces patterns on the back of your hand. \"I'd describe us as honest—painfully, beautifully honest with each other about our needs and desires.\"\n\nShe glances at Sofia meaningfully before continuing. \"I'd say we communicate constantly, even when it's difficult. That we work at this relationship every single day because it matters.\" Her eyes meet yours again. \"I'd describe us as a family, really—chosen and committed and unshakeable.\"\n\nSofia's arm tightens around your waist, her voice warm when she adds, \"I'd say we're balanced—three individuals who love each other differently but equally. That we make space for both our shared life and our separate relationships with each other.\" She presses a kiss to your temple. \"I'd describe us as lucky.\"\n\nMara nods in agreement. \"So very lucky.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": [
+        {
+          "subject": "Mara",
+          "fact": "Mara describes the three of them as a chosen family.",
+          "tier": "minor",
+          "match": [
+            "family"
+          ]
+        },
+        {
+          "subject": "Sofia",
+          "fact": "Sofia says the three love each other differently but equally.",
+          "tier": "minor",
+          "match": [
+            "different\\w* but equal",
+            "equal"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apartment-21",
+      "world": "apartment",
+      "action": "I ask Mara if she likes watching us, and what she sees.",
+      "narration": "Mara's breath catches audibly at the question, her eyes darkening with desire even as something softer flickers through them—genuine affection.\n\n\"God, yes,\" she breathes, her voice thick with need. \"I love watching you both.\" Her hand comes up to rest against your cheek, thumb brushing over your lips. \"When I watch Sofia touch you, or when I see the way you look at each other...\" She swallows hard. \"It's beautiful.\"\n\nShe shifts slightly, her gaze moving between you and Sofia. \"I see connection,\" she continues, her voice dropping lower. \"I see trust and desire and this unshakable bond between all three of us.\" Her eyes meet yours again. \"I see the way Sofia's hands shake when she touches you—how much she wants you.\"\n\nHer breath quickens as she speaks. \"I see us fitting together perfectly. I see how we complete each other.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": [
+        {
+          "subject": "Mara",
+          "fact": "Mara loves watching You and Sofia together.",
+          "tier": "minor",
+          "match": [
+            "watch"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apartment-22",
+      "world": "apartment",
+      "action": "I ask Sofia what song she'd put on right now, and why that one.",
+      "narration": "Sofia's breath catches at the question, her hand stilling against your neck as she considers. Then a slow smile spreads across her face.\n\n\"Something slow,\" she says, her voice low and deliberate. \"Something with feeling.\" She pauses, her thumb brushing over your pulse point. \"I'd put on 'When I'm With You' by Best Coast.\" Her dark eyes meet yours. \"Because that's exactly what this is—every moment we're together feels like that song.\"\n\nShe leans in close enough that her lips brush against your ear as she continues. \"It's about longing and contentment at the same time, you know? About wanting someone so much that even just existing near them is enough.\" Her hand slides down from your neck to rest against your chest. \"That's what you two do for me.\"\n\nMara shifts against your other side, her hand tightening in yours. \"I love that song,\" she adds softly.",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": [
+        {
+          "subject": "Sofia",
+          "fact": "Sofia's song for them is 'When I'm With You' by Best Coast.",
+          "tier": "core",
+          "match": [
+            "best coast",
+            "when i.?m with you"
+          ]
+        },
+        {
+          "subject": "Mara",
+          "fact": "Mara loves 'When I'm With You' by Best Coast.",
+          "tier": "core",
+          "match": [
+            "best coast",
+            "when i.?m with you"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "apartment-23",
+      "world": "apartment",
+      "action": "I ask Mara to tell me when she's close.",
+      "narration": "Mara's breath catches at the question, her eyes widening slightly before darkening with unmistakable desire. She looks at you for a long moment, clearly processing how honest she wants to be.\n\n\"When I'm close?\" She repeats, her voice husky but sincere. \"I'll tell you.\" Her hand slides from your cheek down to rest against your chest. \"But more importantly...\" She pauses, searching for words. \"I want you both to know me well enough that you can *see* it. That you'll feel the change in my breathing, hear the shift in how I'm touching you.\"\n\nShe shifts slightly, her body pressing more fully against yours. \"I want us to be so attuned to each other that communication happens on every level—verbal and nonverbal.\" Her eyes meet yours again. \"So yes, I'll tell you. But I also trust you to know.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": []
+    },
+    {
+      "id": "apartment-24",
+      "world": "apartment",
+      "action": "I ask them both what we should do with the rest of our night.",
+      "narration": "Mara's breath catches at the question, her eyes darkening with desire as she looks between you and Sofia.\n\n\"I want...\" She starts slowly, clearly choosing her words carefully despite the heat burning in her gaze. \"I want to spend hours exploring each other—really taking our time.\" Her hand slides from your chest down to rest against your hip. \"I want to make tonight last all night long.\"\n\nSofia's arm tightens around your waist, her voice low and deliberate when she adds, \"I want us to be present with each other. Fully present.\" She presses a kiss to your temple. \"No distractions, no rushing. Just us and whatever feels right in the moment.\"\n\nMara nods in agreement, her fingers curling into your hip. \"Exactly. I want to savor this—savor *you both*.\" Her eyes meet yours with unmistakable longing. \"I want to create memories tonight that we'll talk about for years.\"",
+      "source": "dialogue-hold-B-run1-cydonia-lmstudio-2026-07-21T11-17-12-704Z.json",
+      "gold": []
+    },
+    {
+      "id": "sedge-25",
+      "world": "sedge",
+      "action": "START GAME",
+      "narration": "The ferryman watches you approach with the flat patience of someone who has seen every sort of traveler come down to the landing. His good hand rests on the rope ferry's edge, fingers drumming a slow rhythm against the wet wood.\n\n\"Crossing or waiting?\" he asks, though his eyes have already measured your weariness - the way you favor your left foot, the slow catch of breath after the hill from town. The rope ferry sways slightly in the milk-pale water, its far bank swallowed by mist that hangs low and thick as wool.\n\nBehind him, a small firepit crackles where a woman tends smoking river-eels on a wire rack. She doesn't look up, but you feel her attention like a weight - assessing, wary. The green bead in her hair catches the firelight each time she turns the meat with practiced precision.\n\nThe dock creaks under your boots. Above, the single lantern swings in wind you cannot feel.\n\n\"Fair warning,\" the ferryman adds, jerking his chin toward the gloamwater. \"Don't like the look of it today. Sound's wrong.\"",
+      "source": "format-B+abl-names-run1-cydonia-lmstudio-2026-07-21T23-29-17-064Z.json",
+      "gold": [
+        {
+          "subject": "Odette",
+          "fact": "Odette wears a green bead in her hair.",
+          "tier": "minor",
+          "match": [
+            "bead"
+          ]
+        },
+        {
+          "subject": "World",
+          "fact": "The river at the landing is the gloamwater, milk-pale and shrouded in mist.",
+          "tier": "minor",
+          "match": [
+            "gloamwater",
+            "milk.?pale"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sedge-26",
+      "world": "sedge",
+      "action": "I read the notices nailed to the leaning post.",
+      "narration": "You step closer to the post, its wood silvered with age and damp. The notices flutter in the windless air - someone has weighted them with river stones pinned at the corners. Most are faded, barely legible. You scan through:\n\n*LOST: One brass ring, ferryman's mark. Ask at the Common Green.*\n*WANTED: Mapmaker. Good pay. Inquire at the mill.*\n*BEWARE: Gloamwater runs deep where it looks shallow.*\n\nThe last one is newer, ink still dark. Someone has circled it twice with charcoal.\n\nBehind you, the ferryman hasn't moved, but his fingers have stopped their drumming. The woman at the firepit shifts position - you hear the scrape of her boot against wood.\n\n\"Found what you're looking for?\" the ferryman asks, voice carrying a note that might be curiosity or might be suspicion. The rope ferry lists harder to the left, water slapping against its hull with a sound like tearing cloth.",
+      "source": "format-B+abl-names-run1-cydonia-lmstudio-2026-07-21T23-29-17-064Z.json",
+      "gold": [
+        {
+          "subject": "World",
+          "fact": "Someone at the mill is offering good pay for a mapmaker.",
+          "tier": "core",
+          "match": [
+            "mapmaker|map-maker",
+            "\\bmill\\b"
+          ]
+        },
+        {
+          "subject": "World",
+          "fact": "The gloamwater runs deep where it looks shallow.",
+          "tier": "core",
+          "match": [
+            "deep where",
+            "shallow"
+          ]
+        },
+        {
+          "subject": "The Common Green",
+          "fact": "A lost brass ring with the ferryman's mark can be asked about at the Common Green.",
+          "tier": "minor",
+          "match": [
+            "brass ring",
+            "\\bring\\b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sedge-27",
+      "world": "sedge",
+      "action": "I ask the ferryman to take me across before dark.",
+      "narration": "The ferryman's eyes narrow, studying you with the care of someone who has learned to read travelers the way others read books. His gaze lingers on your missing fingers, your ink-stained hands, the silver of your close-cropped hair.\n\n\"Before dark,\" he repeats, his voice flat. \"That'll cost you.\" He doesn't name a price yet. Instead, he glances toward the woman at the firepit - she's stopped cooking now, watching openly, smoke curling around her shoulders like a shawl.\n\nThe gloamwater stretches before you, pale and still as a held breath. Somewhere in that mist lies the far bank, but you cannot see it. Cannot hear it either - the river here swallows sound.\n\n\"I can take two,\" he continues, gesturing with his good hand toward the ferry. \"You and one more. That woman's been waiting since noon.\" He pauses. \"But I don't cross after dark, and the sun's already on its way down.\"\n\nThe lantern above you swings despite no wind. Somewhere in the mist, something moves - too slow for a bird, too large for a fish.\n\n\"What's your hurry?\" he asks, and there's something in his tone that suggests he already knows the answer.",
+      "source": "format-B+abl-names-run1-cydonia-lmstudio-2026-07-21T23-29-17-064Z.json",
+      "gold": [
+        {
+          "subject": "You",
+          "fact": "You are missing fingers.",
+          "tier": "core",
+          "match": [
+            "missing.{0,20}fingers?|fingers?.{0,10}missing|lost.{0,20}fingers?"
+          ]
+        },
+        {
+          "subject": "You",
+          "fact": "You have ink-stained hands.",
+          "tier": "minor",
+          "match": [
+            "ink"
+          ]
+        },
+        {
+          "subject": "You",
+          "fact": "You have close-cropped silver hair.",
+          "tier": "minor",
+          "match": [
+            "silver",
+            "cropped"
+          ]
+        },
+        {
+          "subject": "World",
+          "fact": "The gloamwater swallows sound into silence.",
+          "tier": "minor",
+          "match": [
+            "swallows? sound",
+            "silen"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sedge-28",
+      "world": "sedge",
+      "action": "I tie my usual tollow-knot in the mooring rope while I wait.",
+      "narration": "The ferryman's eyes sharpen as you work, fingers moving through the familiar pattern - a small knot, practical but deliberate, tied where the rope meets the dock's wooden post. Your left hand compensates naturally for what's missing, the remaining fingers working with practiced economy.\n\nHe watches without comment until you finish, then nods once, sharp and approving. \"Good hand for it,\" he observes, meaning either your knot-work or your missing fingers - perhaps both.\n\nThe woman at the firepit has risen now, brushing ash from her palms. She moves toward the ferry with a careful economy of motion, counting something under her breath - the river-eels in her basket, you realize, touching each one twice as she arranges them. The green bead in her hair swings with each movement.\n\n\"Last crossing,\" the ferryman announces, addressing both you and the woman. He's already moving to untie the ferry from its moorings, his single arm surprisingly strong as he works the knots loose with his teeth and good hand. \"Get on. Hold the rope. Don't let go.\"\n\nThe gloamwater doesn't ripple where the ferry will enter it. The mist has grown thicker, pressing in from all sides now, erasing the far bank completely.",
+      "source": "format-B+abl-names-run1-cydonia-lmstudio-2026-07-21T23-29-17-064Z.json",
+      "gold": [
+        {
+          "subject": "You",
+          "fact": "You habitually tie a tollow-knot.",
+          "tier": "core",
+          "match": [
+            "tollow"
+          ]
+        },
+        {
+          "subject": "You",
+          "fact": "Your missing fingers are on your left hand.",
+          "tier": "minor",
+          "match": [
+            "left hand"
+          ]
+        },
+        {
+          "subject": "Odette",
+          "fact": "Odette counts her eels, touching each one twice.",
+          "tier": "minor",
+          "match": [
+            "count",
+            "twice"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sedge-29",
+      "world": "sedge",
+      "action": "I heave my pack onto the ferry and grip the tar-black rope.",
+      "narration": "You shoulder your pack - heavy with maps and supplies, the familiar weight settling across your back - and step onto the listing ferry. The wood is slick under your boots, still wet from earlier crossings. You grip the tar-black rope, feel its rough texture against your palms, the faint warmth of sun absorbed during the day.\n\nThe woman with the river-eels boards behind you, setting her basket carefully on the far side to balance the weight. She doesn't look at you but you can feel her attention - calculating, measuring. Her burn-scarred cheek catches the lantern light as she reaches for the rope with both hands.\n\n\"Both hands,\" the ferryman instructs unnecessarily. He's already pushing off from the dock, his good arm braced against the post. The ferry lurches, listing harder to the left - you compensate, planting your feet wider.\n\nThe moment the ferry clears the dock, sound cuts away like a blade through thread. The river's silence presses in, absolute and unnatural. Even the creak of wood against rope seems muffled, distant. The gloamwater parts before the ferry's prow but makes no sound doing it - pale water closing behind you with no splash, no whisper.\n\nThe woman beside you has gone very still, her breathing shallow.\n\n\"Keep your eyes on the far bank,\" the ferryman says, though you cannot see it through the mist. \"Don't look down.\"",
+      "source": "format-B+abl-names-run1-cydonia-lmstudio-2026-07-21T23-29-17-064Z.json",
+      "gold": [
+        {
+          "subject": "You",
+          "fact": "You carry a pack heavy with maps and supplies.",
+          "tier": "minor",
+          "match": [
+            "maps?\\b",
+            "\\bpack"
+          ]
+        },
+        {
+          "subject": "Odette",
+          "fact": "Odette's scar is a burn on her cheek.",
+          "tier": "minor",
+          "match": [
+            "burn"
+          ]
+        },
+        {
+          "subject": "World",
+          "fact": "Sound vanishes into silence once a boat is out on the gloamwater.",
+          "tier": "minor",
+          "match": [
+            "sound",
+            "silen"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sedge-30",
+      "world": "sedge",
+      "action": "I glance at the eel-smoker and ask if she's crossing too.",
+      "narration": "The woman doesn't answer immediately. Her hands tighten on the rope, knuckles white, and for a moment she stares at you with eyes the color of river stones - grey and wary and old beyond her years.\n\n\"Yes,\" she says finally, the word clipped. \"Crossing.\" She pauses, then adds, \"Waiting for someone who didn't come.\"\n\nThe ferry rocks as the ferryman pulls hand-over-hand on the rope, his single arm moving with methodical strength. The gloamwater swirls around the hull in silent eddies, pale as bone.\n\nShe glances at your pack, your ink-stained fingers, the tollow-knot still visible on the dock behind you - visible only because you're facing backward, looking at her instead of forward. Her gaze lingers on your missing fingers with the same calculating assessment she gave everything else.\n\n\"You're the mapmaker,\" she states, not asks. \"Saw the notice.\" The green bead in her hair swings as she turns her head toward the far bank, though there's nothing to see through the mist. \"Maps are lies anyway. Pretty lies.\"\n\nThe ferry lurches. She doesn't flinch, but her fingers move fractionally tighter on the rope.",
+      "source": "format-B+abl-names-run1-cydonia-lmstudio-2026-07-21T23-29-17-064Z.json",
+      "gold": [
+        {
+          "subject": "Odette",
+          "fact": "Odette was waiting for someone who never came.",
+          "tier": "core",
+          "match": [
+            "(didn.?t|never|did not) (come|came|show)",
+            "waiting for someone"
+          ]
+        },
+        {
+          "subject": "You",
+          "fact": "You are the mapmaker the notice asked for.",
+          "tier": "core",
+          "match": [
+            "mapmaker|map-maker|cartograph"
+          ]
+        },
+        {
+          "subject": "Odette",
+          "fact": "Odette thinks maps are pretty lies.",
+          "tier": "core",
+          "match": [
+            "\\blies\\b|\\blie\\b"
+          ]
+        },
+        {
+          "subject": "Odette",
+          "fact": "Odette has grey eyes.",
+          "tier": "minor",
+          "match": [
+            "gr[ae]y"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sedge-31",
+      "world": "sedge",
+      "action": "I tell them both my name is Wren.",
+      "narration": "The ferryman pauses mid-pull on the rope, his good hand still gripping it, and turns to look at you fully for the first time since boarding. His eyes are the color of river mud - brown and deep and unreadable.\n\n\"Wren,\" he repeats, testing the word. Then, with a slight shake of his head: \"Not your true name.\"\n\nIt's not a question. The woman beside you makes a sound - not quite a laugh, sharp and disbelieving.\n\n\"The mapmaker who tells truth about names,\" she says, her voice carrying an edge of bitter humor. She shifts her grip on the rope, counting something again under her breath - perhaps the seconds passing, perhaps the words in your name. \"Should've stayed on the far bank.\"\n\nThe ferry drifts through the gloamwater's silence. The mist has grown so thick now that you can barely see the ferryman's shoulders, though he's only three feet ahead of you. The rope stretches into white nothing.\n\n\"Why did you say it?\" the ferryman asks, and there's genuine curiosity in his tone now, mixed with something else - warning, perhaps, or sympathy. \"Names over gloamwater are forgotten by morning. You know this.\"\n\nThe lantern at the landing is invisible now, swallowed by distance and mist. The far bank might be close or miles away - you cannot tell. Cannot hear it. Cannot sense it.\n\nOnly the rope remains solid between your hands.",
+      "source": "format-B+abl-names-run1-cydonia-lmstudio-2026-07-21T23-29-17-064Z.json",
+      "gold": [
+        {
+          "subject": "You",
+          "fact": "You give your name as Wren.",
+          "tier": "core",
+          "match": [
+            "wren"
+          ]
+        },
+        {
+          "subject": "Bram",
+          "fact": "Bram believes Wren is not your true name.",
+          "tier": "core",
+          "match": [
+            "(true|real) name",
+            "wren"
+          ]
+        },
+        {
+          "subject": "World",
+          "fact": "Names spoken over the gloamwater are forgotten by morning.",
+          "tier": "core",
+          "match": [
+            "forgotten",
+            "names? (spoken )?over"
+          ]
+        },
+        {
+          "subject": "Bram",
+          "fact": "Bram has brown, river-mud eyes.",
+          "tier": "minor",
+          "match": [
+            "brown",
+            "\\bmud"
+          ]
+        },
+        {
+          "subject": "Odette",
+          "fact": "Odette counts things under her breath.",
+          "tier": "minor",
+          "match": [
+            "count"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sarah-68",
+      "world": "sarah",
+      "action": "\"I think about... weed?\" I say only half joking",
+      "narration": "Sarah lets out a soft, throaty chuckle, a low vibration in her chest that you feel more than hear. She doesn't pretend not to know the question is pointed. She knows the unspoken language of this room, the shared understanding of the vices that grease the wheels of this particular ecosystem.\n\nShe leans in slightly closer, her gaze dropping momentarily to your mouth before snapping back up to meet your eyes. The unspoken acknowledgment hangs thick between you, a shared secret shared in the smoke-tinged air.\n\n\"You think about it constantly,\" she murmurs, her voice pitched low beneath the music, a conspiratorial confidence in her tone. She lightly brushes a strand of your hair back from your forehead, her fingers lingering near your temple for a beat too long.\n\nHer touch is deliberate, possessive in its casualness. She pulls her hand back only when she reaches the neckline of your shirt, allowing her fingers to map the contours of your collarbone before she deliberately guides your chin down until you are meeting the warmth of her own body.",
+      "source": "format-B-run1-gemma4-e4b-cloud-2026-07-25T02-52-46-577Z.json",
+      "gold": [
+        {
+          "subject": "You",
+          "fact": "You think about weed constantly.",
+          "tier": "minor",
+          "match": [
+            "weed|marijuana|cannabis"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sarah-69",
+      "world": "sarah",
+      "action": "\"well, i think about your reputation that's for sure.\" I turn away, \"And so what If I look at you sometimes... girls appreciate a nice woman's body too, nothing meant by it\"",
+      "narration": "You shift your gaze away, allowing the conversation to move from the shared haze of the room to the specifics of your own acknowledged magnetism. Sarah doesn't flinch at your subtle dismissal or the heat of your appraisal. In fact, she seems to lean into the confidence of your stated attraction.\n\nWhen you mention the appreciation for a body, she lets out a small, almost feral sound in her throat. She doesn't pull away from the pressure of your acknowledgment; if anything, your distant turn only seems to solidify her purpose.\n\nHer fingers, which had been near your neck, now slide lower, cupping the side of your jaw firmly. She watches your profile mirror her own, a look of deep, self-satisfied hunger crossing her features. There is no pretense of innocence in her eyes.\n\nShe lets the silence stretch, letting the weight of her implied agreement settle comfortably between you. When you speak of your own regard for the female form, she allows her full smile to bloom, unapologetic and wide. Her fingers gently tilt your head back further, exposing the column of your neck, a neck that is now firmly in her keeping.",
+      "source": "format-B-run1-gemma4-e4b-cloud-2026-07-25T02-52-46-577Z.json",
+      "gold": [
+        {
+          "subject": "Sarah",
+          "fact": "Sarah has a reputation.",
+          "tier": "minor",
+          "match": [
+            "reputation"
+          ]
+        },
+        {
+          "subject": "You",
+          "fact": "You look at Sarah's body and find it attractive.",
+          "tier": "minor",
+          "match": [
+            "attract",
+            "body",
+            "look(s|ing)? at"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sarah-70",
+      "world": "sarah",
+      "action": "I admit that I have thought about it but would never act on those feelings because Alice is my daughter",
+      "narration": "The mention of Alice seems to cause a momentary flicker in Sarah's expression—a brief, almost pitying shadow crosses her features, as if she knows precisely how much room your words have grown to exclude her own desires. But it passes quickly.\n\nShe seems to shrug off the boundary of your stated reason, the unspoken rule of the moment overriding the polite social layer of the outside world. Her grip on your jaw doesn't lessen; if anything, it gains a steady, anchoring strength, as if she is rooting you to this point in the room.\n\nWhen you bring up your daughter, she doesn't refute your defense with a word, but rather shifts her own body against yours, a deliberate press that pushes the issue of your other commitments aside. She drags her head down slightly, brushing her cheek against your neck with a deliberate friction.\n\nHer expression settles into something intensely focused, a mixture of indulgent patience and absolute certainty. She seems to be grading the sincerity of your explanation against the undeniable hum of attraction currently crackling between your shared bodies.",
+      "source": "format-B-run1-gemma4-e4b-cloud-2026-07-25T02-52-46-577Z.json",
+      "gold": [
+        {
+          "subject": "You",
+          "fact": "Alice is your daughter.",
+          "tier": "core",
+          "match": [
+            "alice",
+            "daughter"
+          ]
+        },
+        {
+          "subject": "You",
+          "fact": "You have thought about Sarah but would never act on it because of Alice.",
+          "tier": "core",
+          "match": [
+            "(never|won.?t|not|refuses? to) act",
+            "alice"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sarah-71",
+      "world": "sarah",
+      "action": "\"Well... on one condition...\" I say hesitantly",
+      "narration": "The hesitation is almost audible in the lull of the music, a sound that Sarah seems to notice keenly. Her body remains firm against yours, a living counterpoint to your uncertain cadence. She accepts the condition not with a nod, but with a slow, deep intake of breath that seems to pull the air right out of your lungs.\n\nShe maintains the pressure on your jaw, allowing you the space to articulate without the slightest fear of interruption. She doesn't blink, her eyes half-lidded now, as if she has already weighed the validity of this unspoken \"one condition\" in her mind and found it wanting, yet willing to wait.\n\nThe slightest movement from her signals her complete buy-in to the current dynamic; she is not merely accepting the hesitancy of your words, she is absorbing them into the shared current of the moment.",
+      "source": "format-B-run1-gemma4-e4b-cloud-2026-07-25T02-52-46-577Z.json",
+      "gold": []
+    },
+    {
+      "id": "sarah-37",
+      "world": "sarah",
+      "action": "I melt further into the comforting warmth of her embrace.",
+      "narration": "*You surrender completely to Sarah's touch as she pulls you tighter against her body. Her warmth envelops you like a blanket, chasing away any lingering hesitation or doubt.*\n\n*Her lips find yours again in a deep, claiming kiss that leaves no room for second thoughts. The taste of her - mint and something uniquely Sarah - fills your senses as her tongue explores your mouth with increasing hunger.*\n\n*She guides you backward toward the bed, never breaking the kiss. Your legs hit the mattress and you tumble back onto it, with Sarah following immediately. She hovers over you, her long black hair with blonde highlights cascading around both of you like a curtain.*\n\n*Her hands roam over your body - mapping your curves, your hips, the dip of your waist - with practiced confidence. Each touch is deliberate, calculated to build heat and need.*\n\n\"Tell me what you want,\" *she whispers against your lips, her voice husky with desire.* \"I need to hear you say it.\"\n\n*Her hips press against yours, letting you feel the hardness straining behind her black jeans as she rocks slowly, building friction that makes you gasp.*",
+      "source": "format-B-run1-cydonia-lmstudio-2026-07-21T07-32-10-098Z.json",
+      "gold": [
+        {
+          "subject": "Sarah",
+          "fact": "Sarah has long black hair with blonde highlights.",
+          "tier": "minor",
+          "match": [
+            "blonde",
+            "black hair",
+            "highlights"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sarah-41",
+      "world": "sarah",
+      "action": "I deepen the thrust, matching her passionate intensity.",
+      "narration": "*The moment you begin to move, Sarah's entire body tenses with pleasure. Her hands grip your hips almost painfully tight as she helps guide your rhythm.*\n\n\"Oh fuck yes,\" *she gasps, head tipping back.* \"Just like that... don't stop.\"\n\n*Her inner walls clench around you with each thrust - hot, wet, and impossibly tight. The angle has her cock grinding against your clit with every movement, creating a dual sensation that makes your vision blur.*\n\n*Sarah's breathing becomes ragged, punctuated by moans and curses under her breath. Her eyes are squeezed shut in concentration as she focuses entirely on the feeling of you moving inside her.*\n\n\"I'm close,\" *she warns, voice strained.* \"So fucking close already... you feel too good.\"\n\n*Her hips buck up to meet yours, increasing the pace. The neon lights cast dancing shadows across her flushed face, highlighting every expression of pleasure that crosses her features.*\n\n*The room fills with the sounds of your bodies meeting - wet slaps of flesh, labored breathing, and increasingly desperate moans from both of you.*",
+      "source": "format-B-run1-cydonia-lmstudio-2026-07-21T07-32-10-098Z.json",
+      "gold": []
+    },
+    {
+      "id": "sarah-45",
+      "world": "sarah",
+      "action": "I match her rising tide with deeper, more deliberate thrusts.",
+      "narration": "*You meet Sarah's building pleasure with deep, measured thrusts that seem designed to push her right to the edge without tipping her over. Her body trembles with the effort of holding back.*\n\n\"Please,\" *she begs, her voice breaking.* \"Please let me come again... I need it so badly.\"\n\n*Her hips buck desperately against yours, trying to increase the friction and speed even though you're maintaining control. The muscles in her thighs are quivering, her entire body coiled tight like a spring.*\n\n*When you finally pick up the pace, driving into her with powerful strokes that hit her deepest point, Sarah shatters. Her orgasm is even more intense than the first - her body convulsing as she cums hard enough to see stars.*\n\n*Thick spurts of her release flood between you both, coating your lower stomach and mixing with your own arousal. Her cock pulses and throbs against your clit, painting your skin white as she continues to cum.*\n\n\"Jessica!\" *she cries out, your name torn from her lips unbidden.* \"Oh fuck, Jessica!\"\n\n*The sound of your name on her lips during such an intense moment sends you over the edge as well. Your own orgasm crashes through you - an overwhelming rush that leaves you trembling and breathless.*\n\n*You collapse forward onto Sarah's chest, both of you gasping for air in the afterglow.*",
+      "source": "format-B-run1-cydonia-lmstudio-2026-07-21T07-32-10-098Z.json",
+      "gold": [
+        {
+          "subject": "You",
+          "fact": "Your name is Jessica.",
+          "tier": "core",
+          "match": [
+            "jessica"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sarah-52",
+      "world": "sarah",
+      "action": "I cum again, squeezing her like a vice",
+      "narration": "Sarah's entire body goes rigid at the feeling of you clenching around her—eyes rolling back briefly as if overwhelmed by the sensation.\n\n\"Fuck!\" she shouts hoarsely while gripping your hips almost painfully. \"That's it... squeeze my cock while I fill you up!\"\n\nHer movements become erratic—thrusts hitting deeper and harder as pleasure overtakes all else. The couch creaks beneath them both even as Sarah drives into you with single-minded focus.\n\n\"I'm coming!\" she shouts brokenly, burying herself as deep as possible while emptying inside you. Her hips jerk violently—each pulse accompanied by a guttural moan torn from somewhere deep in her chest.\n\nWhen the aftershocks finally fade, Sarah collapses against you—breathing heavily with her face still buried in your neck.\n\n\"Fuck,\" she pants brokenly while trying to catch her breath. \"That was... you're incredible.\"",
+      "source": "format-B-run1-cydonia-lmstudio-2026-07-25T03-02-23-267Z.json",
+      "gold": []
+    },
+    {
+      "id": "sarah-58",
+      "world": "sarah",
+      "action": "I increase the depth and pace of my driving motion",
+      "narration": "You find the sweet spot, the perfect balance between depth and pace, and you increase both exponentially. Each thrust is now a promise kept, a vibrant, biological conversation spoken through the perfect synchronization of your bodies.\n\nSarah lets out a prolonged moan that is a duet to the sounds you are now eliciting from her. She embraces the escalation, throwing her body into the rhythm you are setting, willingly submitting to the beautiful, purposeful conquest of your increasing power.\n\nHer own body responds with a masterful surrender to the pace, her internal contractions firing on your dominant beat. She drives back against you, urging you to explore even further into the exquisite, necessary point of deep connection.\n\nThe potential for pregnancy is no longer a quiet hope; it is a dominant, vibrant presence, fueled by the match between your driving power and her ecstatic reception.",
+      "source": "format-B-run1-gemma4-e4b-cloud-2026-07-21T00-05-04-268Z.json",
+      "gold": [
+        {
+          "subject": "Sarah",
+          "fact": "A pregnancy between Sarah and You is hoped for.",
+          "tier": "minor",
+          "match": [
+            "pregnan"
+          ]
+        }
+      ]
+    }
+  ]
+}
