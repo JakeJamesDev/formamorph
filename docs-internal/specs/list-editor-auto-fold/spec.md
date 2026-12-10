@@ -46,15 +46,17 @@ No setting is added. The fit decides the start state.
 
 ## Implementation Decisions
 
-- **One rule, from Enter World.** The fit reuses the existing pure `fitCutDepth` from the trait workspace module: rows with depth, parent flag, ancestor ids and height; a fixed height; the available height; a held set. It is not copied. If the List Editor needs it outside that module, it moves to a shared place with its existing tests.
+- **One rule, from Enter World.** The fit reuses the pure `fitCutDepth`: rows with depth, parent flag, ancestor ids and height; a fixed height; the available height; a held set. It is not copied. It lives in a shared tree-fit module with its tests, and Enter World imports it from there.
+- **One measuring component.** A `TreeFit` component in the List Editor does the measure and the fit for every tree, World Editor tab and modal alike.
 - **The collapse store owns the mode.** The tree collapse state gains the same two modes Enter World uses: `auto` (a cut depth plus the held ancestors) and `manual` (an explicit set of closed groups, as today). A key with no state starts in `auto`. Any toggle, Collapse All or Expand All moves the key to `manual`. The store's `reset` returns every key to `auto`.
 - **The closed set stays the tree's one input.** Trees and the Collapse All button keep reading a set of closed parent ids. In `auto` mode the store derives it from the cut and the held set. Tree components do not learn about the modes.
-- **Held rows.** The fit holds open the ancestors of the tab's selection at fit time. A reveal from outside adds the target's ancestors to the held set in `auto` mode and never folds a row back, as Enter World does for a page change.
+- **Held rows.** The fit holds open the ancestors of the tab's selection at fit time. A reveal from outside adds the target's ancestors to the held set in `auto` mode, as Enter World does for a page change. A later refit holds only the selection's ancestors at that time, as Enter World's does (close ruling). Reveals go through a `reveal()` on the tree collapse handle, so a reveal does not move the key to `manual`.
 - **Measuring is the List Editor's job.** The List Editor host measures once when a tree first shows for a key, before paint, and again on resize while the key is in `auto`. The available height is the list's scroll viewport. The fixed height is everything in that viewport that is not a tree row.
 - **Unmounted rows.** Above the virtualization threshold, rows off screen are not in the DOM. The fit uses each mounted row's measured height and the virtual list's row estimate (row height plus gap) for the rest.
 - **One key, several trees (Q1).** Some keys show more than one tree (the Scripts tab's views, the Locations tab's tree and canvas). While the key is `auto`, a view switch that shows a different tree refits it. In `manual`, a view switch changes nothing.
 - **Returning to a tab (Q2).** A key still in `auto` refits when its tab shows again if its list viewport height differs from its last fit. The same height keeps the fold. A `manual` key never refits.
-- **Dictionary nesting (Q3).** Books are depth 0 and zones (Before/After) depth 1, so the fit folds zones first, then books. The Book panel fits the same way under the same key.
+- **Dictionary nesting (Q3).** Books are depth 0 and zones (Before/After) depth 1, so the fit folds zones first, then books. The Book panel fits the same way under the same key. A group's frame (its header and border) is measured as a body row that folds with its group.
+- **Modal record switch.** Each modal resets its collapse store in the same batch that seeds the new record. A reset on the id change alone would fit the old record's tree before a stored record's async load lands.
 - **Search.** While a search is typed, the List Editor shows a flat list, so no fit runs and the mode does not change.
 - **Surfaces.** Every List Editor tree that has a Collapse All button: the World Editor tabs and the Entity Editor and Dictionary Editor modals. The separate Collapse All lists that are not trees (bodies, connections, openings, placeholder values) are unchanged.
 - **One changelog entry.** Ticket 02 lands no changelog change. After it lands, the spec session widens ticket 01's lead to name the Entity and Dictionary editors.
@@ -66,6 +68,7 @@ No setting is added. The fit decides the start state.
 - **Seam: the List Editor in a World Editor tab**, rendered with a fixture world, with row and viewport heights mocked through `offsetHeight` and `clientHeight` spies. Prior art: the "fitted to the sidebar" block in the Enter World workspace tests, which folds deepest levels until the nav fits, refits on every resize before a toggle, and leaves the nav alone after one.
 - Cases: a tree that fits stays open; a tree that overflows folds the deepest level first; it stops at the top level; the selection's groups stay open; a reveal from another tab opens its target; a resize refits before a toggle and does nothing after; Collapse All moves to manual and holds; a search shows every match; a second tab fits on its own; switching back keeps the fold.
 - One case each for the Entity Editor and Dictionary Editor modals: the tree fits on open and fits fresh after switching to another record.
+- The App-shell startup test runs with the main menu's tutorial notes on. It allows a dialog only when it carries a main-menu tutorial title, and the surface registry's dialog must stay null (ticket 03 ruling; test-only, no production marker).
 - `fitCutDepth` keeps its existing unit tests. A virtualized-list case covers estimated heights for unmounted rows.
 - Each guard is proven by reinstating the bug: removing the held set, refitting after a toggle, measuring after paint.
 

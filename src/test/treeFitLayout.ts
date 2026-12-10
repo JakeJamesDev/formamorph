@@ -1,7 +1,8 @@
 import { act } from '@testing-library/react';
 import { vi } from 'vitest';
+import { ROW_GAP } from '@/components/VirtualRowList';
 
-/** A tree row's height; the list's gap adds 4 px. */
+/** A tree row's height; the list's gap adds ROW_GAP. */
 export const ROW = 40;
 /** Everything in the list's viewport that is not a tree row. */
 export const FIXED = 40;
@@ -12,9 +13,9 @@ export const FRAME = 20;
 export const treeLayout = { available: 1000 };
 
 export const isViewport = (el: Element | null) => !!el?.hasAttribute('data-radix-scroll-area-viewport');
-/** Rows at 40 px plus the gap, and a frame per body, the body itself included. */
+/** Rows plus the gap, and a frame per body, the body itself included. */
 const blockHeight = (el: Element, self: number) => (
-  el.querySelectorAll('[data-tree-row]').length * (ROW + 4) + (el.querySelectorAll('[data-tree-body]').length + self) * FRAME
+  el.querySelectorAll('[data-tree-row]').length * (ROW + ROW_GAP) + (el.querySelectorAll('[data-tree-body]').length + self) * FRAME
 );
 
 /** Lays out every List Editor tree as jsdom cannot: fixed row, body and viewport heights. */
@@ -38,4 +39,4 @@ export function resizeTreeList(height: number) {
 }
 
 /** The ids of the tree rows the list shows, in order. */
-export const shownTreeRows = () => [...document.querySelectorAll<HTMLElement>('[data-tree-row]')].map((row) => row.dataset.treeRow);
+export const shownTreeRows = () => [...document.querySelectorAll<HTMLElement>('[data-tree-row]')].map((row) => row.dataset.treeRow ?? '');

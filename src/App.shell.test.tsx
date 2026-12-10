@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderAppShell } from '@/test/appShell';
-import { markTutorialSeen, resetTutorials, TUTORIALS } from '@/lib/tutorials';
+import { HELP_TAB_TUTORIAL_ID, resetTutorials, TUTORIALS } from '@/lib/tutorials';
 import type { StoredWorldRecord } from '@/services/WorldStorageService';
 
 // WebGL rendering is outside what jsdom runs.
@@ -24,14 +24,17 @@ const shellWorld: StoredWorldRecord = {
 
 describe('the App-shell harness', () => {
   it('opens on the main menu with the stored library, and no startup dialog in front', async () => {
-    // The main menu's tutorial notes open on a timer; their own tests cover them.
-    TUTORIALS.filter((entry) => entry.screen === 'mainMenu').forEach((entry) => markTutorialSeen(entry.id));
     const shell = await renderAppShell({ worlds: [shellWorld] });
 
     expect(await screen.findByText('Shell World')).toBeInTheDocument();
+    // The first main-menu note opens on its timer; a startup dialog would hold it back or sit beside it.
+    const helpNote = TUTORIALS.find((entry) => entry.id === HELP_TAB_TUTORIAL_ID)!;
+    expect(await screen.findByRole('dialog', { name: helpNote.title }, { timeout: 3000 })).toBeInTheDocument();
     expect(shell.surfaces().screen).toBe('mainMenu');
     expect(shell.surfaces().dialog).toBeNull();
-    expect(screen.queryByRole('dialog')).toBeNull();
+    const noteTitles = new Set(TUTORIALS.filter((entry) => entry.screen === 'mainMenu').map((entry) => entry.title));
+    const others = screen.queryAllByRole('dialog').filter((dialog) => !noteTitles.has(dialog.getAttribute('aria-label') ?? ''));
+    expect(others).toEqual([]);
   });
 
   it('enters a game from the menu and leaves back to it', async () => {
