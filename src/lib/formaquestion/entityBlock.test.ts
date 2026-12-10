@@ -1,10 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { entityAddNote, openEntityFence, readEntityBlock, sentenceCount } from './entityBlock';
+import { entityAddNote, openEntityFence, readEntityBlock } from './entityBlock';
 
 const problems = (text: string) => {
   const read = readEntityBlock(text);
   return read.ok ? [] : read.problems;
 };
+
+const TRIGGER = [
+  'Name: Ilse Varn',
+  'AI Description: AGE: 36 years old',
+  'SEX: Female',
+  '',
+  'The elder sister of the house. She keeps the ledgers.',
+  '',
+  'She speaks little at the table. Her brother fears her temper.',
+  '',
+  'She wants the estate for herself. She has never said so.',
+].join('\n');
 
 describe('readEntityBlock', () => {
   it('reads a Name and a one-line AI Description', () => {
@@ -14,7 +26,14 @@ describe('readEntityBlock', () => {
     });
   });
 
-  it('runs the AI Description to the end of the block, its own labeled lines included', () => {
+  it('reads the trigger block: unknown labels and six sentences over paragraphs stay the AI Description', () => {
+    expect(readEntityBlock(TRIGGER)).toEqual({
+      ok: true,
+      draft: { name: 'Ilse Varn', aiDescription: TRIGGER.slice(TRIGGER.indexOf('AGE:')) },
+    });
+  });
+
+  it('keeps an unknown label line inside a field as its text', () => {
     const read = readEntityBlock('Name: Ash\nAI Description: A tinker.\nAppearance: soot on both hands.\n\nShe trades in rumors.');
     expect(read).toEqual({ ok: true, draft: { name: 'Ash', aiDescription: 'A tinker.\nAppearance: soot on both hands.\n\nShe trades in rumors.' } });
   });
@@ -23,56 +42,114 @@ describe('readEntityBlock', () => {
     expect(readEntityBlock('Name: Ash\nAI Description:\nA tinker.')).toEqual({ ok: true, draft: { name: 'Ash', aiDescription: 'A tinker.' } });
   });
 
+  it('reads the Name from the next line when its label line is empty', () => {
+    expect(readEntityBlock('Name:\n\nAsh\nAI Description: A tinker.')).toEqual({ ok: true, draft: { name: 'Ash', aiDescription: 'A tinker.' } });
+  });
+
   it('matches labels in any case', () => {
     expect(readEntityBlock('NAME: Ash\nai description: A tinker.')).toEqual({ ok: true, draft: { name: 'Ash', aiDescription: 'A tinker.' } });
     expect(readEntityBlock('name: Ash\nAi  Description: A tinker.')).toMatchObject({ ok: true });
   });
 
+  it.each([
+    ['**Name:** Ash\n**AI Description:** A tinker.'],
+    ['**Name**: Ash\n**AI Description**: A tinker.'],
+    ['- Name: Ash\n- AI Description: A tinker.'],
+    ['* __Name:__ Ash\n1. *AI Description:* A tinker.'],
+    ['### Name: Ash\n`AI Description:` A tinker.'],
+    ['**Name: Ash**\n**AI Description: A tinker.**'],
+    ['> - Name: Ash\n> - AI Description: A tinker.'],
+    ['Name: Ash\r\nAI Description: A tinker.\r\n'],
+  ])('strips markdown from a label line: %j', (text) => {
+    expect(readEntityBlock(text)).toEqual({ ok: true, draft: { name: 'Ash', aiDescription: 'A tinker.' } });
+  });
+
+  it('strips one wrapper from the Name value and leaves the AI Description as written', () => {
+    expect(readEntityBlock('Name: **Ash**\nAI Description: A *quiet* tinker.')).toEqual({ ok: true, draft: { name: 'Ash', aiDescription: 'A *quiet* tinker.' } });
+    expect(readEntityBlock('Name: _Ash_\nAI Description: A tinker.')).toMatchObject({ ok: true, draft: { name: 'Ash' } });
+    expect(readEntityBlock('Name: **Ash** and **Birch**\nAI Description: Twins.')).toMatchObject({ ok: true, draft: { name: '**Ash** and **Birch**' } });
+  });
+
+  it('reads Description as the AI Description', () => {
+    expect(readEntityBlock('Name: Ash\nDescription: A tinker.')).toEqual({ ok: true, draft: { name: 'Ash', aiDescription: 'A tinker.' } });
+  });
+
+  it('reads the labels in any order', () => {
+    expect(readEntityBlock('AI Description: A tinker.\nShe trades in rumors.\nName: Ash')).toEqual({
+      ok: true,
+      draft: { name: 'Ash', aiDescription: 'A tinker.\nShe trades in rumors.' },
+    });
+  });
+
+  it('keeps the AI Description in the order written when the Name sits inside it', () => {
+    expect(readEntityBlock('AI Description: A tinker.\nName: Ash\nShe trades in rumors.')).toEqual({
+      ok: true,
+      draft: { name: 'Ash', aiDescription: 'A tinker.\nShe trades in rumors.' },
+    });
+  });
+
+  it('opens the AI Description with the lines before any known label', () => {
+    expect(readEntityBlock('Type: tinker\nHere is your entity\nName: Ash\nAI Description: A tinker.')).toEqual({
+      ok: true,
+      draft: { name: 'Ash', aiDescription: 'Type: tinker\nHere is your entity\nA tinker.' },
+    });
+  });
+
+  it('puts the lines after the Name ahead of the AI Description text', () => {
+    expect(readEntityBlock('Name: Ash\nA tinker by trade.\nAI Description: She trades in rumors.')).toEqual({
+      ok: true,
+      draft: { name: 'Ash', aiDescription: 'A tinker by trade.\nShe trades in rumors.' },
+    });
+  });
+
+  it('reads lines outside any field as the AI Description when the block has no AI Description label', () => {
+    expect(readEntityBlock('AGE: 36\nName: Ash\nA tinker.')).toEqual({ ok: true, draft: { name: 'Ash', aiDescription: 'AGE: 36\nA tinker.' } });
+  });
+
+  it('keeps a second AI Description label line as text in the one AI Description', () => {
+    expect(readEntityBlock('Name: Ash\nAI Description: A tinker.\nDescription: She trades in rumors.')).toEqual({
+      ok: true,
+      draft: { name: 'Ash', aiDescription: 'A tinker.\nDescription: She trades in rumors.' },
+    });
+    expect(readEntityBlock('AI Description: A tinker.\nName: Ash\nAI Description: She trades in rumors.')).toEqual({
+      ok: true,
+      draft: { name: 'Ash', aiDescription: 'A tinker.\nAI Description: She trades in rumors.' },
+    });
+  });
+
   it('skips blank lines around the labels', () => {
-    expect(readEntityBlock('\nName: Ash\n\nAI Description: A tinker.\n')).toMatchObject({ ok: true });
+    expect(readEntityBlock('\nName: Ash\n\nAI Description: A tinker.\n')).toEqual({ ok: true, draft: { name: 'Ash', aiDescription: 'A tinker.' } });
   });
 
-  it('accepts four sentences and refuses five', () => {
-    expect(readEntityBlock('Name: Ash\nAI Description: One. Two! Three? Four.')).toMatchObject({ ok: true });
-    expect(problems('Name: Ash\nAI Description: One. Two! Three? Four. Five.')).toEqual(['AI Description over 4 sentences']);
+  it('refuses a block with no Name or an empty Name', () => {
+    expect(problems('AI Description: A tinker.')).toEqual(['noName']);
+    expect(problems('Name:   \nAI Description: A tinker.')).toEqual(['noName']);
   });
 
-  it('refuses a block with no Name, an empty Name, or two Names', () => {
-    expect(problems('AI Description: A tinker.')).toEqual(['No Name']);
-    expect(problems('Name:   \nAI Description: A tinker.')).toEqual(['No Name']);
-    expect(problems('Name: Ash\nName: Birch\nAI Description: A tinker.')).toEqual(['More than one Name']);
+  it('refuses a block with two Name lines', () => {
+    expect(problems('Name: Ash\nName: Birch\nAI Description: A tinker.')).toEqual(['twoNames']);
+    expect(problems('Name: Ash\nAI Description: A tinker.\nName: Ash')).toEqual(['twoNames']);
+  });
+
+  it('reads a Name line after an empty one as the Name, not a second Name', () => {
+    expect(readEntityBlock('Name:\nName: Ash\nAI Description: A tinker.')).toEqual({ ok: true, draft: { name: 'Ash', aiDescription: 'A tinker.' } });
   });
 
   it('refuses a block with no AI Description or an empty one', () => {
-    expect(problems('Name: Ash')).toEqual(['No AI Description']);
-    expect(problems('Name: Ash\nAI Description:   \n  ')).toEqual(['No AI Description']);
+    expect(problems('Name: Ash')).toEqual(['noAiDescription']);
+    expect(problems('Name: Ash\nAI Description:   \n  ')).toEqual(['noAiDescription']);
   });
 
-  it('refuses any other label before the AI Description', () => {
-    expect(problems('Name: Ash\nType: tinker\nAI Description: A tinker.')).toEqual(['Unknown label: Type']);
-    expect(problems('Name: Ash\nPlayer Description: A tinker.\nAI Description: A tinker.')).toEqual(['Unknown label: Player Description']);
-  });
-
-  it('refuses an unlabeled line before the AI Description', () => {
-    expect(problems('Here is your entity\nName: Ash\nAI Description: A tinker.')).toEqual(['Unlabeled line: Here is your entity']);
+  it('names every problem of a block', () => {
+    expect(problems('')).toEqual(['noName', 'noAiDescription']);
   });
 
   it('keeps the fields it read when the block is refused', () => {
-    expect(readEntityBlock('Name: Ash\nAI Desc')).toEqual({ ok: false, problems: ['Unlabeled line: AI Desc', 'No AI Description'], partial: { name: 'Ash' } });
-  });
-});
-
-describe('sentenceCount', () => {
-  it.each([
-    ['A tinker', 1],
-    ['A tinker.', 1],
-    ['A tinker. She trades', 2],
-    ['"Stay back." He means it.', 2],
-    ['Wait... what?', 2],
-    ['Version 2.5 of the plan.', 1],
-    ['  ', 0],
-  ])('counts %j as %i', (text, count) => {
-    expect(sentenceCount(text)).toBe(count);
+    expect(readEntityBlock('Name: Ash\nName: Birch\nAI Description: A tinker.')).toEqual({
+      ok: false,
+      problems: ['twoNames'],
+      partial: { name: 'Ash', aiDescription: 'A tinker.' },
+    });
   });
 });
 

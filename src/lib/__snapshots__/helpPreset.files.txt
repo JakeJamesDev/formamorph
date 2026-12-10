@@ -165,6 +165,7 @@ src/lib/feedbackLists.ts
 src/lib/fetchTarget.ts
 src/lib/fixedEnglish.ts
 src/lib/fontTuning.ts
+src/lib/formaquestion/blockFields.ts
 src/lib/formaquestion/docsLookup.ts
 src/lib/formaquestion/entityBlock.ts
 src/lib/formaquestion/gameWorld.ts

@@ -3,7 +3,8 @@ import { closedFences, readFitGrade, schemaAsBlocks, scoreCreateReply, scoreRefu
 
 const block = (body: string, language = 'entity') => `\`\`\`${language}\n${body}\n\`\`\``;
 const GOOD = block('Name: Wren\nAI Description: A squire who polishes armor at night.');
-const LONG = block('Name: Tal\nAI Description: One. Two. Three. Four. Five.');
+const FIVE_SENTENCES = block('Name: Tal\nAI Description: One. Two. Three. Four. Five.');
+const NAMELESS = block('AI Description: A squire with no name.');
 
 describe('closedFences', () => {
   it('reads each closed fence with its language and leaves an open one out', () => {
@@ -19,10 +20,13 @@ describe('closedFences', () => {
 
 describe('scoreCreateReply', () => {
   it('counts valid and invalid entity blocks with the app parser', () => {
-    const score = scoreCreateReply(`Here you go!\n\n${GOOD}\n\n${LONG}`, 2);
-    expect(score).toMatchObject({ blocks: 2, valid: 1, countMatch: true, strays: 0 });
-    expect(score.drafts).toEqual([{ name: 'Wren', aiDescription: 'A squire who polishes armor at night.' }]);
-    expect(score.problems).toEqual(['AI Description over 4 sentences']);
+    const score = scoreCreateReply(`Here you go!\n\n${GOOD}\n\n${FIVE_SENTENCES}\n\n${NAMELESS}`, 3);
+    expect(score).toMatchObject({ blocks: 3, valid: 2, countMatch: true, strays: 0 });
+    expect(score.drafts).toEqual([
+      { name: 'Wren', aiDescription: 'A squire who polishes armor at night.' },
+      { name: 'Tal', aiDescription: 'One. Two. Three. Four. Five.' },
+    ]);
+    expect(score.problems).toEqual(['noName']);
   });
 
   it('counts a draft in another fence language as a stray, not a block', () => {

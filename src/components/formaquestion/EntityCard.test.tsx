@@ -86,11 +86,11 @@ describe('an entity block in an answer', () => {
   });
 
   it('shows an invalid block as code with Copy', async () => {
-    stubHelpStream(sseReply('Here:\n\n```entity\nName: Maren Holt\nType: guard\nAI Description: A guard.\n```'));
+    stubHelpStream(sseReply('Here:\n\n```entity\nAI Description: A guard with no name.\n```'));
     openAsk();
     await ask();
     expect(within(conversation()).queryByRole('group', { name: /^Entity/ })).toBeNull();
-    expect(conversation().querySelector('pre')).toHaveTextContent('Type: guard');
+    expect(conversation().querySelector('pre')).toHaveTextContent('AI Description: A guard with no name.');
     expect(within(conversation()).getByRole('button', { name: 'Copy' })).toBeInTheDocument();
   });
 

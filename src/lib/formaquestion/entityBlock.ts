@@ -1,7 +1,9 @@
 /**
  * Entity blocks: the fenced `entity` blocks a Formaquestion reply drafts entities in. `readEntityBlock` is the
- * only reader of the format.
+ * only reader of the format; it passes the entity schema to `readBlockFields`.
  */
+
+import { readBlockFields, type BlockSchema } from './blockFields';
 
 /** The fence language of an entity block. */
 export const ENTITY_BLOCK_LANGUAGE = 'entity';
@@ -12,55 +14,33 @@ export interface EntityDraft {
   aiDescription: string;
 }
 
-/** The most sentences a valid AI Description holds. */
-export const ENTITY_BLOCK_MAX_SENTENCES = 4;
+/** Why Add cannot build an entity from a block. */
+export type EntityProblem = 'noName' | 'noAiDescription' | 'twoNames';
 
 /** A block's draft, or its problems with the fields read so far. */
 export type EntityBlockRead =
   | { ok: true; draft: EntityDraft }
-  | { ok: false; problems: string[]; partial: Partial<EntityDraft> };
+  | { ok: false; problems: EntityProblem[]; partial: Partial<EntityDraft> };
 
-/** A labeled line: one to three words, a colon, then the value. */
-const LABEL_LINE = /^\s*([A-Za-z]+(?:[ \t]+[A-Za-z]+){0,2})\s*:\s*(.*)$/;
-const isName = (label: string) => label.toLowerCase() === 'name';
-const isAiDescription = (label: string) => label.toLowerCase().replace(/\s+/g, ' ') === 'ai description';
+/** Name, and the AI Description that also takes the block's unlabeled lines. */
+export const ENTITY_BLOCK_SCHEMA: BlockSchema<keyof EntityDraft> = {
+  fields: [
+    { key: 'name', labels: ['name'], multiline: false },
+    { key: 'aiDescription', labels: ['ai description', 'description'], multiline: true },
+  ],
+  body: 'aiDescription',
+};
 
-/** The sentences of a text: each ends at `.`, `!` or `?` (and any closing quote) before a space; a last fragment counts. */
-export function sentenceCount(text: string): number {
-  return text.trim().split(/(?<=[.!?]["'”’)\]]*)\s+/).filter(Boolean).length;
-}
-
-/**
- * Reads a block's text. Valid: a non-empty Name, an AI Description of one to four sentences, and no other
- * labels. Labels match in any case; the AI Description runs to the block's end, so its lines are never labels.
- */
+/** Reads a block's text. Valid: one Name line with a value, and an AI Description. */
 export function readEntityBlock(text: string): EntityBlockRead {
-  const problems: string[] = [];
-  const lines = text.split('\n');
-  let name: string | undefined;
-  let aiDescription: string | undefined;
-  for (let at = 0; at < lines.length; at += 1) {
-    const line = lines[at];
-    if (!line.trim()) continue;
-    const label = LABEL_LINE.exec(line);
-    if (!label) {
-      problems.push(`Unlabeled line: ${line.trim()}`);
-      continue;
-    }
-    const [, key, value] = label;
-    if (isAiDescription(key)) {
-      aiDescription = [value, ...lines.slice(at + 1)].join('\n').trim();
-      break;
-    }
-    if (!isName(key)) problems.push(`Unknown label: ${key}`);
-    else if (name !== undefined) problems.push('More than one Name');
-    else name = value.trim();
-  }
-  if (!name) problems.push('No Name');
-  if (!aiDescription) problems.push('No AI Description');
-  else if (sentenceCount(aiDescription) > ENTITY_BLOCK_MAX_SENTENCES) problems.push(`AI Description over ${ENTITY_BLOCK_MAX_SENTENCES} sentences`);
+  const { values, repeated } = readBlockFields(text, ENTITY_BLOCK_SCHEMA);
+  const { name, aiDescription } = values;
+  const problems: EntityProblem[] = [];
+  if (!name) problems.push('noName');
+  if (!aiDescription) problems.push('noAiDescription');
+  if (repeated.includes('name')) problems.push('twoNames');
   if (problems.length === 0 && name && aiDescription) return { ok: true, draft: { name, aiDescription } };
-  return { ok: false, problems, partial: { ...(name && { name }), ...(aiDescription && { aiDescription }) } };
+  return { ok: false, problems, partial: values };
 }
 
 const FENCE_OPEN = /^ {0,3}(`{3,}|~{3,})\s*(\S*)/;
