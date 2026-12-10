@@ -213,6 +213,18 @@ export default tseslint.config(
     },
   },
   {
+    // The Save Codec stays pure: no React, no toast, no play log, no storage.
+    files: ['src/lib/saveCodec.ts'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          group: ['react', 'react/*', 'react-*', '**/*Toast', '**/*toast*', '**/playLog', '**/dbUtils', '**/services/**', '**/contexts/**'],
+          message: 'The gameplay provider owns this, not the Save Codec.',
+        }],
+      }],
+    },
+  },
+  {
     files: ['src/lib/formaquestion/helpSession.ts'],
     plugins: { formamorph },
     rules: {

@@ -1,6 +1,6 @@
 # 04: Build The Save Codec's Write Side
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 03
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -21,9 +21,22 @@ The Save Codec module exists and writes every save. The player sees no change, a
 
 ## Acceptance criteria
 
-- [ ] The provider holds no second copy of the snapshot rules or the record rules: it calls the codec for both.
-- [ ] A codec test builds each of the five written records of ticket 03 from plain values and matches the stored record.
-- [ ] The existing test of the snapshot callback's identity passes unedited.
-- [ ] The mounted gameplay provider tests pass unedited.
-- [ ] One guard is proved to bite: with one omit-when-empty rule flipped once, a written-record test is red.
-- [ ] The codec module imports no React and no storage module; a test or the lint boundary shows it.
+- [x] The provider holds no second copy of the snapshot rules or the record rules: it calls the codec for both. *`snapshotThisRender` calls `buildStateSnapshot`; `prepareSave` calls `buildSaveRecord`. The provider's inline lists, `historyFree` and the scene-image rule are gone.*
+- [x] A codec test builds each of the five written records of ticket 03 from plain values and matches the stored record. *`saveCodec.test.ts`, compared as text against `written/*.json`. The autosave case writes with the scene-image flag off and on and gets the same record.*
+- [x] The existing test of the snapshot callback's identity passes unedited. *`GameplayContext.saveStateGetter.test.tsx`, green.*
+- [x] The mounted gameplay provider tests pass unedited. *Review gates green; no mounted test file is in the diff. The fixture harness re-exports the stored-text helpers it moved, so the ticket 03 test keeps its imports.*
+- [x] One guard is proved to bite: with one omit-when-empty rule flipped once, a written-record test is red. *`metEntities` kept when empty: empty, with-images and without-images red in the codec test and in the mounted fixture test.*
+- [x] The codec module imports no React and no storage module; a test or the lint boundary shows it. *`eslint.config.js` block on `src/lib/saveCodec.ts`. Imports of react, dbUtils, WorldStorageService and linkToast added once: four lint errors.*
+
+## Landed
+
+**Not verified**
+- (none)
+
+**For you**
+- (none: no player-visible change)
+
+**Notes for the next tickets**
+- The codec is `src/lib/saveCodec.ts`; the read side grows it.
+- `playedStates` in `playthroughs.ts` gives a playthrough's rollback states and Action List from one snapshot, for the harness and the codec test alike.
+- Stored-fixture text helpers live in `src/test/saveFixtures/stored.ts`.

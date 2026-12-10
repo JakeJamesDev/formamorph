@@ -1,6 +1,6 @@
 // The playthroughs behind the written records, as the provider's live values; every data URL has an empty payload.
 
-import type { ActionSnapshot, ListedAction } from '@/lib/actionList';
+import type { ActionSnapshot, ListedAction, SentActionMap } from '@/lib/actionList';
 import type { MentionCorrectionMap } from '@/lib/coref/mentionCorrections';
 import type { MentionReadingMap } from '@/lib/coref/mentionReadings';
 import type { OpeningKey } from '@/lib/drawnOpening';
@@ -10,7 +10,7 @@ import type { TurnTextEdits } from '@/lib/turnTextEdits';
 import type { AppliedTraitValues } from '@/lib/traitRuntime';
 import type {
   BodyRuntime, CascadeOffTraitIds, CharacterData, ChatMessage, CodePins, Dictionary, DiscoveredEntity, EntityPositions,
-  EntityStatValues, EntityVisualPreference, GameLocation, GenericStates, ImageAttachment, ItemEffectLedger, ItemInstance,
+  EntityStatValues, EntityVisualPreference, GameLocation, GameState, GenericStates, ImageAttachment, ItemEffectLedger, ItemInstance,
   LogEntry, LoreToggles, MediaOverrides, ModifierLedger, OpeningPlacement, OwnedTraitStates, PersonaRef, PlaceholderRolls,
   PlayerStat, RuntimeItem, SceneEntity, Trait, UniqueStates, WeatherKind, WorldOptionValues,
 } from '@/types';
@@ -177,3 +177,17 @@ export const ILLUSTRATED_PLAYTHROUGH: Playthrough = {
 export const actionListOf = (snapshot: ActionSnapshot): ListedAction<ActionSnapshot>[] => [
   { id: 'use-lamp', facts: { kind: 'use', item: { key: 'lamp', name: 'Lamp' }, instanceId: 'lamp-1' }, count: 1, hidden: false, snapshots: [snapshot] },
 ];
+
+/** The rollback states, the Action List and the sent list `p` holds, each from one `snapshot` of it. */
+export function playedStates(p: Playthrough, snapshot: GameState): {
+  rollbackStates: GameState[];
+  actionList: ListedAction<ActionSnapshot>[];
+  sentActions: SentActionMap<ActionSnapshot>;
+} {
+  const listed: ActionSnapshot = { state: snapshot, persona: p.personaRef ?? null };
+  return {
+    rollbackStates: Array.from({ length: p.rollbackStates ?? 0 }, () => snapshot),
+    actionList: p.actionListed ? actionListOf(listed) : [],
+    sentActions: p.actionListed ? { 'turn-2': { told: true, entries: actionListOf(listed), after: listed } } : {},
+  };
+}

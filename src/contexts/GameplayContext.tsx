@@ -8,7 +8,8 @@ import { toastAutosaveFailure } from '@/lib/saveFailureToast';
 import { convertSaveFile, terminateWorker } from '../lib/saveConversionWorkerUtils';
 import { useTtsPlayback } from '../lib/useTtsPlayback';
 import { useStableCallback } from '@/lib/useStableCallback';
-import { APP_VERSION, isSaveEnvelope, migrateSave, migrateLegacySaveState, migrateSnapshotAiMax, migrateSnapshotTraitRows, stripSnapshotHistory } from '../lib/version';
+import { buildSaveRecord, buildStateSnapshot } from '@/lib/saveCodec';
+import { isSaveEnvelope, migrateSave, migrateLegacySaveState, migrateSnapshotAiMax, migrateSnapshotTraitRows } from '../lib/version';
 import { lockedFormat } from '../lib/contentFormat';
 import { offerContentUpdate } from '../lib/needsVersion';
 import { loreEntries, NO_LORE_TOGGLES, playthroughBooks } from '../lib/loreToggles';
@@ -37,8 +38,8 @@ import { convertTimedRows } from '../lib/effectMigration';
 import { heldEntityIds, withHeldOwners } from '../lib/ownedTraitState';
 import { pageAssistantIndex, pageNextActionIndex, placeSnapshot } from '../lib/turnHistory';
 import { backfillGameStateStats, refreshGameStateBindings } from '../lib/statBackfill';
-import { isWeatherKind, savedWeather } from '@/lib/weather';
-import { migrateGlobalFields, savedCascadeOff } from '../lib/globalSaveFields';
+import { isWeatherKind } from '@/lib/weather';
+import { migrateGlobalFields } from '../lib/globalSaveFields';
 import { appliedValuesOf, withTraitCopies, withoutTraitCopies } from '../lib/traitCopies';
 import { backfillEntityStats, backfillGameStateEntityStats, entityStatDeltas, withEntityStatValue, withoutEntityCodeBounds } from '../lib/entityStats';
 import { positionedCast } from '../lib/entityPresence';
@@ -118,8 +119,6 @@ function loadedLine(name: string | undefined, withErrors: boolean): string {
   }
   return withErrors ? i18n.t(($) => $.game.gameLog.loadedWithErrors, { name }) : i18n.t(($) => $.game.gameLog.loadedFrom, { name });
 }
-
-const historyFree = (snapshot: ActionSnapshot): ActionSnapshot => ({ ...snapshot, state: stripSnapshotHistory(snapshot.state) });
 
 /** A save write's outcome; a failure carries what the write rejected with. */
 type SaveWriteResult = { ok: true } | { ok: false; error: unknown };
@@ -479,63 +478,15 @@ function useProvideGameplay() {
 
   // Note: flattenNestedGameStates has been moved to a web worker to prevent UI freezing
 
-  const snapshotThisRender = useCallback((): GameState => {
-    // The save keeps the trait records as trait copies in the one Modifier ledger.
-    const savedModifiers = withTraitCopies(modifiers, appliedTraitValues);
-    const savedCascade = savedCascadeOff(cascadeOffTraitIds);
-    // Create a state object without the gameStates array
-    return {
-      globalStats: globalStats,
-      globalTraits: globalTraits,
-      ...(disabledTraitIds.length ? { disabledTraitIds } : {}),
-      ...(savedCascade ? { cascadeOffTraitIds: savedCascade } : {}),
-      ...(Object.keys(ownedTraits).length ? { ownedTraits } : {}),
-      ...(Object.keys(entityStats).length ? { entityStats } : {}),
-      ...(Object.keys(entityPositions).length ? { entityPositions } : {}),
-      ...(Object.keys(uniqueStates).length ? { uniqueStates } : {}),
-      ...(Object.keys(genericStates).length ? { genericStates } : {}),
-      ...(metEntities.length ? { metEntities: [...metEntities] } : {}),
-      ...(seededOwnerIds ? { seededOwnerIds: [...seededOwnerIds] } : {}),
-      ...(playedLibraryPersonaIds.length ? { playedLibraryPersonaIds: [...playedLibraryPersonaIds] } : {}),
-      ...(Object.keys(strangerAliases).length ? { strangerAliases: { ...strangerAliases } } : {}),
-      ...(Object.keys(entityStatChanges).length ? { entityStatChanges } : {}),
-      ...(Object.keys(codePins).length ? { codePins } : {}),
-      ...(Object.keys(loreToggles).length ? { loreToggles } : {}),
-      ...(Object.keys(mediaOverrides).length ? { mediaOverrides } : {}),
-      ...(Object.keys(worldOptionValues).length ? { worldOptionValues } : {}),
-      ...(itemInstances.length ? { itemInstances: [...itemInstances] } : {}),
-      ...(runtimeItems.length ? { runtimeItems: [...runtimeItems] } : {}),
-      ...(Object.keys(itemEffects).length ? { itemEffects } : {}),
-      ...(savedModifiers ? { modifiers: savedModifiers } : {}),
-      ...(Object.keys(bodies).length ? { bodies } : {}),
-      visibleEntities,
-      discoveredEntities,
-      suppressedCharacterNames,
-      logEntries,
-      gameplayText: getGameplayText(),
-      locationId: currentLocation?.id,
-      gameTime,
-      ...(startHour !== null ? { startHour } : {}),
-      ...(savedWeather(weather) ? { weather: savedWeather(weather) } : {}),
-      ...(playerStartLocationId !== undefined ? { playerStartLocationId } : {}),
-      ...(openingPlacement !== undefined ? { openingPlacement } : {}),
-      fullMessageHistory,
-      characterData,
-      choices,
-      isGameStarted,
-      timestamp: new Date().toISOString(),
-      worldName: null, // Will be set by GameViewer when saving
-      playerNotes,
-      // Add a reference to the previous state index instead of the full array
-      previousStateIndex: currentPage > 1 ? currentPage - 2 : null,
-      // Add a version flag for backward compatibility
-      stateVersion: 2
-    };
-  }, [globalStats, globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats, entityPositions, uniqueStates, genericStates, metEntities, seededOwnerIds, playedLibraryPersonaIds, strangerAliases, entityStatChanges, codePins, loreToggles, mediaOverrides, worldOptionValues, itemInstances, runtimeItems, itemEffects, modifiers, bodies, visibleEntities, discoveredEntities, suppressedCharacterNames, logEntries,
+  const snapshotThisRender = useCallback((): GameState => buildStateSnapshot({
+    globalStats, globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats, entityStatChanges,
+    entityPositions, uniqueStates, genericStates, metEntities, seededOwnerIds, playedLibraryPersonaIds, strangerAliases, codePins,
+    loreToggles, mediaOverrides, worldOptionValues, itemInstances, runtimeItems, itemEffects, modifiers, bodies, visibleEntities,
+    discoveredEntities, suppressedCharacterNames, logEntries, currentLocation, gameTime, startHour, weather, playerStartLocationId,
+    openingPlacement, fullMessageHistory, characterData, choices, isGameStarted, playerNotes,
+  }, { timestamp: new Date().toISOString(), gameplayText: getGameplayText(), currentPage }), [globalStats, globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats, entityPositions, uniqueStates, genericStates, metEntities, seededOwnerIds, playedLibraryPersonaIds, strangerAliases, entityStatChanges, codePins, loreToggles, mediaOverrides, worldOptionValues, itemInstances, runtimeItems, itemEffects, modifiers, bodies, visibleEntities, discoveredEntities, suppressedCharacterNames, logEntries,
       currentLocation, gameTime, startHour, weather, playerStartLocationId, openingPlacement, fullMessageHistory, characterData, choices, isGameStarted, playerNotes, currentPage]);
-  /** Snapshot the live gameplay state into a single `GameState` (stamped `stateVersion: 2`), deliberately
-   *  omitting the `gameStates` history array and instead recording `previousStateIndex`; `worldName` is left
-   *  null for the caller (GameViewer) to fill at save time.
+  /** Snapshot the live gameplay state through the Save Codec.
    *
    *  One identity for the session, reading the latest committed state. Call it on demand only: no eager memo
    *  or effect may depend on it to follow state. */
@@ -655,10 +606,6 @@ function useProvideGameplay() {
   /** Captures the save record now and returns its write, so a later write still holds this moment's state. */
   const prepareSave = useCallback((saveName: string, worldName: string, worldId?: string, saveId?: string, opts?: { isAutosave?: boolean; includeSceneImages?: boolean }): () => Promise<SaveWriteResult> => {
     const isAutosave = opts?.isAutosave ?? false;
-    // Scene images ride along only when the player asked for them on this save (autosave never carries
-    // them): each is around a megabyte of base64, so a long illustrated session would otherwise write a
-    // save an order of magnitude larger than the story in it.
-    const keepSceneImages = !isAutosave && (opts?.includeSceneImages ?? false);
     const failed = (error: unknown): SaveWriteResult => {
       console.error('Error saving game:', error);
       if (!isAutosave) {
@@ -671,35 +618,10 @@ function useProvideGameplay() {
     let draft: SaveRecord;
     try {
       const gameState = saveCurrentGameState();
-      gameState.worldName = worldName;
-      draft = {
-        id: saveId ?? randomUUID(),
-        name: saveName,
-        worldId,
-        // The one canonical flat history; snapshots below are stripped of their own copies (O(N²) on disk).
-        messageHistory: gameState.fullMessageHistory ?? [],
-        currentState: stripSnapshotHistory(gameState),
-        stateHistory: gameStates.map(stripSnapshotHistory), // per-turn snapshots, history-free
-        version: APP_VERSION, // stamp the current app version (legacy envelopes used numeric 2 ≙ v1.2)
-        dictionaries: runtimeDictionaries, // the player's per-playthrough dictionary set, restored on load
-        ...(placeholderRolls.world || placeholderRolls.unique ? { placeholderRolls } : {}),
-        ...(Object.keys(memoryPins).length ? { memoryPins } : {}),
-        ...(Object.keys(entityVisualPreference).length ? { entityVisualPreference } : {}),
-        ...(personaRef ? { persona: personaRef } : {}),
-        ...(milestoneSelection ? { milestoneSelection } : {}),
-        ...(Object.keys(turnTextEdits).length ? { turnTextEdits } : {}),
-        ...(memoryNotes.length ? { memoryNotes } : {}),
-        ...(keepSceneImages && Object.keys(sceneImages).length ? { sceneImages } : {}),
-        ...(Object.keys(actionAttachments).length ? { actionAttachments } : {}),
-        ...(Object.keys(scriptTells).length ? { scriptTells } : {}),
-        ...(Object.keys(mentionReadings).length ? { mentionReadings } : {}),
-        ...(Object.keys(mentionCorrections).length ? { mentionCorrections } : {}),
-        ...(Object.keys(sentActions).length ? { sentActions: mapSentSnapshots(sentActions, historyFree) } : {}),
-        ...(actionList.length ? { actionList: mapLiveSnapshots(actionList, historyFree) } : {}),
-        ...(openingAction !== null ? { openingAction } : {}),
-        ...(drawnOpening ? { drawnOpening } : {}),
-        ...(isAutosave ? { isAutosave: true } : {}),
-      };
+      draft = buildSaveRecord(gameState, gameStates, {
+        runtimeDictionaries, placeholderRolls, memoryPins, entityVisualPreference, personaRef, milestoneSelection, turnTextEdits, memoryNotes,
+        sceneImages, actionAttachments, scriptTells, mentionReadings, mentionCorrections, sentActions, actionList, openingAction, drawnOpening,
+      }, { id: saveId ?? randomUUID(), name: saveName, worldName, worldId, isAutosave, includeSceneImages: opts?.includeSceneImages ?? false });
     } catch (error) {
       return () => Promise.resolve(failed(error));
     }
