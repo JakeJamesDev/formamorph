@@ -17,7 +17,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tip } from '@/components/ui/tooltip';
 import { Meta } from '@/components/ui/typography';
 import { cn } from '@/lib/utils';
-import { SEVERITIES, SOURCE_UNAVAILABLE, type FindingGroup, type Severity } from '@/lib/testBench/rules';
+import { BENCH_CHECK_FAILED, SEVERITIES, SOURCE_UNAVAILABLE, type FindingGroup, type Severity } from '@/lib/testBench/rules';
+import { copyWithToast } from '@/lib/clipboard';
 import { isSourceRule, sourceSection } from '@/lib/testBench/missingSources';
 import { REPAIR_CHOICES, type MissingSource, type RepairAction } from '@/lib/sourceChecks';
 import type { ScriptPromptStore } from '@/lib/scriptPrompts';
@@ -150,6 +151,16 @@ const FindingRow = ({ group, fixing, onOpen, onFix, onDismiss }: {
           : group.findings.length > 1
             ? t(($) => $.editor.issuesInstrument.fixAll)
             : t(($) => $.editor.issuesInstrument.fix)}
+      </Button>
+    )}
+    {group.ruleId === BENCH_CHECK_FAILED.id && (
+      <Button
+        variant="outline"
+        size="sm"
+        className="h-6 shrink-0 px-2 text-meta"
+        onClick={() => copyWithToast(group.findings.map((f) => f.details ?? '').join('\n\n'))}
+      >
+        {t(($) => $.editor.issuesInstrument.copyDetails)}
       </Button>
     )}
     <Tip tip={t(($) => $.editor.issuesInstrument.dismiss)} labelsChild={false}>

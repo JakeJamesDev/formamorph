@@ -42,6 +42,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A save from an old version of Formamorph now loads only its own story.** Before, it kept the last game's memories, notes, scene images and Wildcard values. Rewind to Here works on the oldest saves, and "Processing save file" closes when a save can't convert.
   - **World Editor:**
     - **The Test Bench no longer hangs on scripts with many backslashes.** Its Issues list now finishes on scripts that build regex patterns in strings or hold a regex with an apostrophe.
+    - **One broken Test Bench check no longer hides the other issues.** The Issues list shows every other check's findings, plus an error row for the broken check with Copy Details for a bug report.
   - **In the World Editor, a world trait's stat list no longer shows Blueprint stats, which it can't change.** A trait inside Blueprints still lists them.
   - **The wiki now matches the newest release.** Docs changes appear there once they ship.
 

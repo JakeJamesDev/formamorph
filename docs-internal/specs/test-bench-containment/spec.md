@@ -84,6 +84,13 @@ The structural gaps:
   - After teardown, a rejected pass is dropped quietly, as today.
 - **Rule isolation.** The rule pass runs each rule in its own try/catch. A throw becomes one failure finding for that rule. It accepts a set of rule ids to skip, and a timeout finding is added for each skipped rule. In DEV it logs each rule's time.
 - **Failure findings.** A failure finding has its own rule id, `bench-check-failed`, and a `failedRuleId` field that names the rule. Its severity is error, and it names the kind: failed or timed out. Its own id gives it no Fix button and keeps it out of Simple mode's fold for Advanced rules. It carries the Copy Details payload from Q11, built in the worker with the existing stack-frame helper of Error Details.
+- **Failure row (ticket 03 rulings).**
+  - The headline names the check by the rule's own one-count summary text. If that text cannot be built, the headline names no check. The rule id goes only in Copy Details.
+  - Failures group into one `bench-check-failed` row with a count, like other rules. With one failure the headline names it. Copy Details copies one block per failure.
+  - Copy Details is a row button that writes the payload to the clipboard with the usual copy toast. No dialog. The row lists no world items.
+  - The row keeps Dismiss. The dismissal key includes the failed rule ids, so a different failure shows again.
+  - DEV only: the rule pass throws inside rule X when the world's name is `__benchThrow:<ruleId>`. It works in the worker and in-thread, and it is compiled out of production.
+  - The DEV timing log is one debug line per pass: the total and the 5 slowest rules.
 - **Pass result.** The Bench pass result gains a failed state. The Issues list and the count badge render that state as an error line with Check Again, in place of "Checking...". The pass never throws into render. The failed state keeps the last known byte count, so the Media size meter and the world size check still report.
 - **Check Again** clears the session's skipped rules and reruns the pass with a new worker.
 - **Heartbeat value.** Set from the slowest single rule on the largest bundled world, with a wide margin. The ticket records the measured number and the chosen one.

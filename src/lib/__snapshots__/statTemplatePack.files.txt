@@ -421,6 +421,7 @@ src/lib/surface/outsideSurfaceRequest.ts
 src/lib/surface/surfaceRoute.ts
 src/lib/surface/surfaceTargets.ts
 src/lib/tavernCard.ts
+src/lib/testBench/checkFailure.ts
 src/lib/testBench/lens.ts
 src/lib/testBench/openingPick.ts
 src/lib/testBench/rules.ts

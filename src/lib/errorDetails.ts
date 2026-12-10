@@ -52,7 +52,7 @@ function describe(value: unknown): string {
 }
 
 // V8 stacks open with the message, whose lines can look like frames; Firefox frames read "fn@url:line:col".
-function stackFrames(error: Error): string[] {
+export function stackFrames(error: Error): string[] {
   let stack = error.stack ?? '';
   const at = error.message ? stack.indexOf(error.message) : -1;
   if (at !== -1) stack = stack.slice(at + error.message.length);

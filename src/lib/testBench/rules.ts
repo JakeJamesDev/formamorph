@@ -80,6 +80,7 @@ import { isAlwaysOn } from '@/lib/traitEffects';
 import { blueprintItemIds, offeredWorldTraits, statRows, statRowSide, type StatRow } from '@/lib/traitTree';
 import { globalStatsOf, resolvedEntityStats } from '@/lib/statLinks';
 import { traitStatRows } from '@/lib/traitRows';
+import { checkFailureDetails, type CheckFailureKind } from './checkFailure';
 import type {
   DictionaryEntry, Entity, GalleryImage, GalleryLink, GameLocation, PersonaRef, Placeholder, PlaceholderPin, PlaceholderValue, Script, Stat, StatDescriptor,
   StatRequirement, Trait, TraitGroup, TraitLink, TraitRequirement, TraitRequirementRow, World, Opening, WeatherKind, WeatherRequirement,
@@ -123,6 +124,11 @@ export interface Finding {
   /** The problem in one line, naming this instance's items. */
   message: string;
   items: FindingItem[];
+  /** On a {@link BENCH_CHECK_FAILED} finding: the rule that gave no findings. */
+  failedRuleId?: string;
+  failureKind?: CheckFailureKind;
+  /** On a {@link BENCH_CHECK_FAILED} finding: the Copy Details text, with no world content. */
+  details?: string;
 }
 
 /** What a finding's row needs from whatever raised it, with no way of raising it. Split out because not
@@ -4356,9 +4362,22 @@ export const SOURCE_UNAVAILABLE: RuleHead = {
   summary: (count) => i18n.t(($) => $.editor.bench.rules.sourceUnavailable.summary, { count }),
 };
 
+/**
+ * The failure row: a rule that threw or was stopped, so its findings are missing. Its own id keeps it out of
+ * Simple mode's fold and off the Fix button, whatever the failed rule is.
+ */
+export const BENCH_CHECK_FAILED: RuleHead = {
+  id: 'bench-check-failed',
+  // eslint-disable-next-line no-restricted-syntax -- severity id, not text
+  severity: 'error',
+  // eslint-disable-next-line no-restricted-syntax -- editor section id, not text
+  section: 'overview',
+  summary: (count) => i18n.t(($) => $.editor.bench.rules.benchCheckFailed.summary, { count }),
+};
+
 /** Everything that can put a row in the Issues list — the live rules plus the on-demand checks. */
 const RULE_HEADS: readonly RuleHead[] = [
-  ...RULES, SCRIPT_EXECUTION, SCRIPT_UNKNOWN_NAME, WORLD_TOO_LARGE,
+  ...RULES, BENCH_CHECK_FAILED, SCRIPT_EXECUTION, SCRIPT_UNKNOWN_NAME, WORLD_TOO_LARGE,
   SOURCE_NOT_FOUND, SOURCE_UNAVAILABLE, LAYERED_SIZE_MISMATCH, MASK_ASPECT_MISMATCH,
 ];
 
@@ -4385,9 +4404,74 @@ export function isAdvancedRule(ruleId: string): boolean {
   return ADVANCED_RULE_IDS.has(ruleId);
 }
 
-/** Every finding the world raises. Pure — safe to run on each debounced world change. */
-export function runRules(world: RuleWorld): Finding[] {
-  return RULES.flatMap((rule) => rule.check(world));
+/** The failure finding for `rule`. Its headline names the check by the rule's own summary, when that builds. */
+function failureFinding(rule: Rule, kind: CheckFailureKind, error?: unknown): Finding {
+  let check: string | null = null;
+  try { check = rule.summary(1); } catch { /* the headline goes without the check's name */ }
+  const message = kind === 'timed-out'
+    ? (check === null
+      ? i18n.t(($) => $.editor.bench.rules.benchCheckFailed.timedOutUnnamed)
+      : i18n.t(($) => $.editor.bench.rules.benchCheckFailed.timedOut, { check }))
+    : (check === null
+      ? i18n.t(($) => $.editor.bench.rules.benchCheckFailed.failedUnnamed)
+      : i18n.t(($) => $.editor.bench.rules.benchCheckFailed.failed, { check }));
+  return {
+    ...finding(BENCH_CHECK_FAILED, message, []),
+    failedRuleId: rule.id,
+    failureKind: kind,
+    details: checkFailureDetails(rule.id, kind, error),
+  };
+}
+
+// eslint-disable-next-line no-restricted-syntax -- dev-only world name marker, not text
+const FORCED_FAILURE = '__benchThrow:';
+
+/** In DEV, the rule a world named `__benchThrow:<ruleId>` makes throw. */
+const forcedFailure = (world: RuleWorld): string | null => {
+  const name = world.worldOverview?.name ?? '';
+  return name.startsWith(FORCED_FAILURE) ? name.slice(FORCED_FAILURE.length) : null;
+};
+
+const LOG_RULE_TIMES = import.meta.env.DEV && import.meta.env.MODE !== 'test';
+
+/* eslint-disable i18next/no-literal-string -- developer log */
+function logRuleTimes(times: [string, number][]): void {
+  const total = times.reduce((sum, [, ms]) => sum + ms, 0);
+  const slowest = [...times].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, ms]) => `${id} ${ms.toFixed(1)} ms`);
+  console.debug(`Test Bench rules: ${total.toFixed(1)} ms; slowest: ${slowest.join(', ')}`);
+}
+/* eslint-enable i18next/no-literal-string */
+
+const NO_SKIP: ReadonlySet<string> = new Set();
+
+/**
+ * Every finding the world raises. No side effects outside DEV timing logs — safe to run on each debounced
+ * world change. Each rule runs on its
+ * own: one that throws gives a failure finding and the rest still report. A rule in `skip` does not run and
+ * gives a timed-out failure finding.
+ */
+export function runRules(world: RuleWorld, skip: ReadonlySet<string> = NO_SKIP): Finding[] {
+  const findings: Finding[] = [];
+  const forced = import.meta.env.DEV ? forcedFailure(world) : null;
+  const times: [string, number][] | null = LOG_RULE_TIMES ? [] : null;
+  for (const rule of RULES) {
+    if (skip.has(rule.id)) {
+      findings.push(failureFinding(rule, 'timed-out'));
+      continue;
+    }
+    const start = times ? performance.now() : 0;
+    try {
+      if (import.meta.env.DEV && forced === rule.id) {
+        throw new Error(`Forced failure for “${world.worldOverview?.name}”`);
+      }
+      for (const found of rule.check(world)) findings.push(found);
+    } catch (error: unknown) {
+      findings.push(failureFinding(rule, 'failed', error));
+    }
+    times?.push([rule.id, performance.now() - start]);
+  }
+  if (times) logRuleTimes(times);
+  return findings;
 }
 
 /** The matching-related findings among `findings` — the tracer's filter over a pass that already ran, so
