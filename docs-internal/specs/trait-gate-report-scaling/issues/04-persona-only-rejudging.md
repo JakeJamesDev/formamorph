@@ -1,7 +1,7 @@
 # 04: Persona-Only Re-judging
 
-Status: needs-info
-Status note: Opens only if ticket 03's 12× measurement misses the 5 s bar (Q5). Its design is settled in its own grill before work starts.
+Status: wontfix
+Status note: Ticket 03 met the bar (12× median 3.83 s < 5 s), so Q5 does not open this ticket. The margin is thin (runs 3.59–4.30 s); a later miss reopens it.
 Blocked by: 03
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high

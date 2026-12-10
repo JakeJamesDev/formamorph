@@ -1,6 +1,7 @@
 # Spec: Trait Gate Report Scaling
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-10. Tickets 01–03 done, 04 wontfix (Q5); last landing 6af3a50e3. Review clean; 1 gap deferred to the backlog. Gates green on 2026-12-10.
 Spec session: trait-gate-report-scaling — spec
 
 The **World Doctor**'s trait gate checks must finish on worlds with large trait groups. Today their shared report grows much faster than the world, so on such worlds the first pass fails and later passes show ten timed-out checks.
@@ -119,3 +120,11 @@ Causes:
 
 - Scaled world for every measurement: Emberwatch, with traits, entities and items copied N×. Each copy gets new ids, keeps the same trait groups, and points its references at its own copies. Test Bench Containment ticket 05 used this shape, with the copies' Persona marks kept.
 - Ticket 01 changes the gate module. Ticket 02 changes the report, the rule pass and the runner. Ticket 03 changes the gate module and the report, so it follows both. 01 and 02 can run side by side.
+
+## Outcome
+
+- Ticket 01: 8× report 11–13 s → about 2 s; old vs new settled defaults JSON-equal on 400 of 400 random worlds; growth ratio about 4 (10.8 on the old order).
+- Ticket 02: the report's check name is "Trait requirements and Pick Counts". The DEV hang marker holds the thread for 60 s, so with no Worker it freezes the editor for that long.
+- Ticket 03: 12× median 3.83 s against the 5 s bar (runs 3.59–4.30 s). Index builds at 8×: 105 → 70, four per persona choice plus two; each choice reads four different inputs, so no more can be shared without changing what a pass reads.
+- Ticket 04 did not open (Q5).
+- Left as is: the grouping of never-unlockable traits still compares stuck traits pairwise. It was not slow in any measured shape.

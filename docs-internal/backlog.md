@@ -368,3 +368,4 @@ One line per gap, newest last:
 - 2026-12-10 · test-bench-containment · src/lib/testBench/benchPass.ts:106 · a StringLiteral mutant survives ("" in place of the string).
 - 2026-12-10 · test-bench-containment · src/lib/testBench/benchWorker.ts:18-28 · 11 mutants survive the phase progress posts and the skip set read; only the language test covers the worker.
 - 2026-12-10 · test-bench-containment · src/lib/testBench/useBenchPass.ts:30-222 · 28 mutants survive the single-flight, stuck-rerun and retry guards (ConditionalExpression, LogicalOperator, OptionalChaining, StringLiteral, ArrayDeclaration, BooleanLiteral).
+- 2026-12-10 · trait-gate-report-scaling · Ticket 03 ruling (reuse a settle whose active input matches) · the settle-reuse key compares active contents and treats an empty list like a missing owner; no test pins that it stays equal to what settle reads.
