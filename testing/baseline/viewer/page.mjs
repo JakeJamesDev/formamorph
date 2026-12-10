@@ -1,7 +1,9 @@
 // Probe Viewer page: the run list at `/`, one run at `/run/<probe>/<start time>`, the open case in `?case=`.
-import { loadRun, primaryMetric, segments, SORTS, sortAvailable, sortCases } from './runLoader.mjs';
+import { loadRun, primaryMetric, segments, SORTS, sortAvailable, unpackRun, visibleCases } from './runLoader.mjs';
 
 const app = document.getElementById('app');
+/** Packed run data baked in by the export; absent when the viewer server serves the page. */
+const EXPORTED = globalThis.PROBE_EXPORT ?? null;
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const when = (iso) => (iso ? new Date(iso).toLocaleString() : '?');
 const num = (value) => (value == null ? '—' : typeof value === 'number' ? String(Math.round(value * 1000) / 1000) : String(value));
@@ -38,7 +40,7 @@ function provenance(view, id) {
   const prompts = Object.entries(h.prompts ?? {}).map(([name, hash]) => `<span title="Content hash of the prompt text">${esc(name)} <code>${esc(hash)}</code></span>`);
   const samplers = Object.entries(h.samplers ?? {}).map(([k, v]) => `${esc(k)} ${esc(v)}`).join(', ');
   return `<header class="prov">
-    <h1><a href="/" title="All runs">← Runs</a> ${esc(h.probe)} <span class="mono" title="Run folder">${esc(id)}</span></h1>
+    <h1>${EXPORTED ? '' : '<a href="/" title="All runs">← Runs</a> '}${esc(h.probe)} <span class="mono" title="Run folder">${esc(id)}</span></h1>
     <div class="facts">
       <span>Started <b title="${esc(h.date)}">${esc(when(h.date))}</b></span>
       <span>Commit <b class="mono">${esc(String(h.commit ?? '').slice(0, 9))}</b> ${dirty}</span>
@@ -52,6 +54,7 @@ function provenance(view, id) {
       ${view.arms.map((arm) => `<span title="${esc(arm.description)}">Arm <b>${esc(arm.id)}</b></span>`).join('')}
       ${view.metrics.map((m) => `<span class="pill" data-metric="${esc(m.id)}" title="${esc(m.primary ? `${m.tip} Primary metric for sorting.` : m.tip)}">${esc(m.label)}${m.primary ? ' ★' : ''}</span>`).join('')}
       ${view.legend.map((entry) => `<span class="pill ${toneClass(entry.tone)}" data-legend="${esc(entry.label)}" title="${esc(entry.tip)}">${esc(entry.label)}</span>`).join('')}
+      ${view.unplacedStars.length ? `<span class="dirty" title="Stars in stars.json whose case or arm this run does not have.">${view.unplacedStars.length} stars could not be placed</span>` : ''}
       ${view.skipped ? `<span class="dirty" title="Lines in records.jsonl that did not parse, usually from a crash mid-write.">${view.skipped} unreadable records</span>` : ''}
     </div>
   </header>`;
@@ -70,8 +73,12 @@ function caseRow(c, view, selected) {
         : `<span class="pill">${esc(arm.id)}</span>`;
     })
     .join('');
-  return `<div class="case-row${c.id === selected ? ' sel' : ''}" data-case="${esc(c.id)}"><span class="cid">${esc(c.id)}</span><span class="pills">${pills}</span><span class="input">${esc(inputText(first?.input))}</span></div>`;
+  const star = c.stars.length ? `<span class="star" title="${esc(starTip(c.stars))}">★</span>` : '';
+  return `<div class="case-row${c.id === selected ? ' sel' : ''}" data-case="${esc(c.id)}"><span class="cid">${star}${esc(c.id)}</span><span class="pills">${pills}</span><span class="input">${esc(inputText(first?.input))}</span></div>`;
 }
+
+const starLine = (s) => (s.arm ? `Arm ${s.arm}: ${s.note}` : s.note);
+const starTip = (stars) => `Starred by Claude.\n${stars.map(starLine).join('\n')}`;
 
 const DIFF_TIP = { ins: 'Inserted: this arm has these words and the control does not.', del: 'Removed: the control has these words and another arm does not.' };
 const evidenceTip = (items) => items.map((e) => (e.note ? `${e.label}: ${e.note}` : e.label)).join('\n');
@@ -100,7 +107,8 @@ function sectionBlock(s) {
 }
 
 function armColumn(arm, record, active) {
-  const head = `<h2>${esc(arm.id)} <span class="desc">${esc(arm.description)}</span></h2>`;
+  const mark = record?.starred ? '<span class="star" title="Starred by Claude; the reason is above the case.">★</span>' : '';
+  const head = `<h2>${mark}${esc(arm.id)} <span class="desc">${esc(arm.description)}</span></h2>`;
   const cls = `col${active ? ' active' : ''}`;
   if (!record) return `<div class="${cls}" data-arm="${esc(arm.id)}">${head}<p class="no-arm">No record for this arm in this case.</p></div>`;
   const unplaced = record.unplacedEvidence.length
@@ -143,20 +151,38 @@ function renderCase(view, caseId, armId) {
     return;
   }
   const tabs = view.arms
-    .map((arm) => `<button type="button" role="tab" data-tab="${esc(arm.id)}" aria-selected="${arm.id === armId}" title="${esc(arm.description)}">${esc(arm.id)}</button>`)
+    .map(
+      (arm) =>
+        `<button type="button" role="tab" data-tab="${esc(arm.id)}" aria-selected="${arm.id === armId}" title="${esc(arm.description)}">${c.arms[arm.id]?.starred ? '★ ' : ''}${esc(arm.id)}</button>`,
+    )
     .join('');
-  main.innerHTML = `<div class="tabs" role="tablist">${tabs}</div><div class="cols" style="--arms:${view.arms.length}">${view.arms.map((arm) => armColumn(arm, c.arms[arm.id], arm.id === armId)).join('')}</div>`;
+  const notes = c.stars
+    .map((s) => `<div class="starnote"><span class="star">★</span><b>${s.arm ? `Arm ${esc(s.arm)}` : 'Why Claude starred this'}:</b> ${esc(s.note)}</div>`)
+    .join('');
+  main.innerHTML = `<div class="tabs" role="tablist">${tabs}</div>${notes}<div class="cols" style="--arms:${view.arms.length}">${view.arms.map((arm) => armColumn(arm, c.arms[arm.id], arm.id === armId)).join('')}</div>`;
+}
+
+function starFilter(view, on) {
+  const count = view.cases.filter((c) => c.stars.length).length;
+  const tip = count ? `Show only the ${count} cases Claude starred, whatever arm is shown.` : 'Off: no case in this run is starred.';
+  return `<div class="filters"><button type="button" data-filter="starred" aria-pressed="${on}" title="${esc(tip)}"${count ? '' : ' disabled'}>★ Starred only</button></div>`;
+}
+
+/** The run's data: baked into an export, or from the viewer server. */
+async function runData(id) {
+  if (EXPORTED) return unpackRun(EXPORTED);
+  const response = await fetch(`/api/run/${id}`);
+  return response.ok ? response.json() : null;
 }
 
 async function showRun(id) {
   document.title = `${id} · Probe Viewer`;
   app.innerHTML = '<p class="empty">Loading the run and measuring token counts…</p>';
-  const response = await fetch(`/api/run/${id}`);
-  if (!response.ok) {
-    app.innerHTML = `<p class="empty">No run ${esc(id)}. <a href="/">All runs</a></p>`;
+  const data = await runData(id);
+  if (!data) {
+    app.innerHTML = `<p class="empty">No run ${esc(id)}.${EXPORTED ? '' : ' <a href="/">All runs</a>'}</p>`;
     return;
   }
-  const data = await response.json();
   const view = loadRun(data);
   const params = new URLSearchParams(location.search);
   const wanted = { arm: params.get('arm'), sort: params.get('sort') };
@@ -164,6 +190,7 @@ async function showRun(id) {
     case: params.get('case') || (view.cases[0]?.id ?? null),
     arm: view.arms.some((a) => a.id === wanted.arm) ? wanted.arm : (view.arms[0]?.id ?? null),
     sort: SORTS.includes(wanted.sort ?? '') && sortAvailable(view, wanted.sort) ? wanted.sort : 'case',
+    starred: params.get('starred') === '1' && view.cases.some((c) => c.stars.length),
   };
   const remember = () => {
     const url = new URL(location.href);
@@ -171,17 +198,28 @@ async function showRun(id) {
       if (state[key]) url.searchParams.set(key, state[key]);
       else url.searchParams.delete(key);
     }
+    if (state.starred) url.searchParams.set('starred', '1');
+    else url.searchParams.delete('starred');
     history.replaceState(null, '', url);
   };
   const renderList = () => {
-    app.querySelector('.case-list').innerHTML =
-      sortCases(view, state.sort).map((c) => caseRow(c, view, state.case)).join('') || '<p class="empty">No records yet.</p>';
+    const cases = visibleCases(view, { sort: state.sort, starredOnly: state.starred });
+    app.querySelector('.case-list').innerHTML = cases.map((c) => caseRow(c, view, state.case)).join('') || '<p class="empty">No records yet.</p>';
   };
-  app.innerHTML = `<div class="run">${provenance(view, id)}<div class="body"><nav class="cases">${sortBar(view, state.sort)}<div class="case-list"></div></nav><main class="main"></main></div></div>`;
+  app.innerHTML = `<div class="run">${provenance(view, id)}<div class="body"><nav class="cases">${sortBar(view, state.sort)}${starFilter(view, state.starred)}<div class="case-list"></div></nav><main class="main"></main></div></div>`;
   renderList();
   renderCase(view, state.case, state.arm);
   app.querySelector('.cases').addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null;
+    const filter = target?.closest('button[data-filter]');
+    if (filter instanceof HTMLButtonElement) {
+      if (filter.disabled) return;
+      state.starred = !state.starred;
+      filter.setAttribute('aria-pressed', String(state.starred));
+      renderList();
+      remember();
+      return;
+    }
     const sort = target?.closest('button[data-sort]');
     if (sort instanceof HTMLButtonElement) {
       if (sort.disabled) return;
@@ -209,6 +247,6 @@ async function showRun(id) {
 }
 
 const route = location.pathname.match(/^\/run\/(.+)$/);
-(route ? showRun(decodeURIComponent(route[1])) : showHome()).catch((error) => {
+(EXPORTED ? showRun(EXPORTED.id) : route ? showRun(decodeURIComponent(route[1])) : showHome()).catch((error) => {
   app.innerHTML = `<p class="empty">Could not load: ${esc(error instanceof Error ? error.message : error)}</p>`;
 });

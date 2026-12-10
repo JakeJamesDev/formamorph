@@ -134,12 +134,25 @@ Settled with the user on 2026-12-10 in the grill, after a throwaway prototype on
   - Every metric, legend entry and size has a tooltip built from the header's declarations.
   - Collapsed sections show their token counts. Evidence highlights by offset in both the request and the output.
 - **Export.** A command that writes one run as a single self-contained HTML file. Repeated prompt text is stored once and referenced, as the prototype did, to keep the file small. The agent publishes it as a private artifact page (Q10).
+  - Ticket 03 rulings:
+    - The export is an `--export <run id> [--out <file>]` flag on the viewer script. Its default output is `export.html` in the run folder.
+    - The export fills the token cache first, as opening the run does. It opens straight to that run, with working sorts, star filter and tabs, and no run list.
+    - The size check compares the export's stored request text (each distinct section once) with the sum of the records' request text, and needs it under half. A shared system section appears once in the file. Page code, outputs, metrics and the token cache are fixed overhead outside the check.
+- **Stars (ticket 03 ruling).**
+  - A writer helper adds a star to `stars.json` without touching the records, and a `--star <run id> <case> "<reason>" [--arm <id>]` flag on the viewer script calls it.
+  - A case row gets one ★ when any star hits it. The reasons show above the case, and an arm-specific reason is prefixed with its arm, whose column or tab also gets a ★.
 - **Retrieval port (Q15).** These move into the tracked baseline testing area:
   - the capture driver that plays a world through the real app on the cloud endpoint, without the NanoGPT routing workaround
   - the scorer with its keys (names, pronoun, meaning, recall)
   - the Emberwatch and Vane Hollow action scripts in name and role-word form, the pre-registered labels and the blind choice labels
   
   The capture writes records during the run, with metrics for in prompt, pre-fetched, missing, noise and needed, plus evidence for each record.
+
+  Ticket 04 rulings:
+  - One run per world. The run plays the names capture and then the roles capture, with arms `names` and `roles` and cases `<world>#<turn>`. Each labeled turn is scored as soon as it goes idle.
+  - A raw turn log in the run folder lets a `--rescore` pass write a new run without replaying.
+  - The blind choice labels fit only the choice actions of the prototype captures. A new capture writes different actions, so they are committed as a record of the prototype. The choice arm stays out of new runs until a relabel step exists.
+  - The recall key is the real lexical `recallMatches`, top 5 over earlier digests. The prototype's mention key is dropped.
 - **Probe skill (Q16).** The skill states that a new or edited probe writes run records through the shared writer, and that each probe report links the run in the viewer.
 
 ## Testing Decisions

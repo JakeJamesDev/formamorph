@@ -258,7 +258,7 @@ function armView(record, header, tokenOf) {
  * The view of one run: cases in first-seen order, each with its arms keyed by arm id. A case keeps whatever arms it
  * has. A repeated case and arm keeps the last record.
  */
-export function loadRun({ header, records = '', tokens = null }) {
+export function loadRun({ header, records = '', tokens = null, stars = [] }) {
   const parsed = typeof records === 'string' ? parseRecords(records) : { records, skipped: 0 };
   const tokenOf = tokenLookup(tokens);
   const byCase = new Map();
@@ -274,13 +274,79 @@ export function loadRun({ header, records = '', tokens = null }) {
     for (const view of Object.values(caseArms)) placeEvidence(view, legend);
     diffCase(caseArms, arms.map((arm) => arm.id));
   }
+  const cases = [...byCase.entries()].map(([id, caseArms]) => ({ id, arms: caseArms, stars: [] }));
   return {
     header,
     arms,
     metrics: (header.metrics ?? []).map((decl) => ({ ...decl, tip: metricTip(decl) })),
     legend,
-    cases: [...byCase.entries()].map(([id, caseArms]) => ({ id, arms: caseArms })),
+    cases,
     skipped: parsed.skipped,
+    unplacedStars: placeStars(cases, arms, stars),
+  };
+}
+
+/** Puts each star on its case (no arm marks every arm) and returns the stars naming an unknown case or arm. */
+function placeStars(cases, arms, stars) {
+  const byId = new Map(cases.map((c) => [c.id, c]));
+  const unplaced = [];
+  for (const star of Array.isArray(stars) ? stars : []) {
+    const target = byId.get(star?.case);
+    const arm = star?.arm ?? null;
+    if (!target || (arm !== null && !arms.some((a) => a.id === arm))) {
+      unplaced.push(star);
+      continue;
+    }
+    target.stars.push({ arm, note: String(star.note ?? '') });
+  }
+  for (const c of cases)
+    for (const [armId, view] of Object.entries(c.arms)) view.starred = c.stars.some((s) => s.arm === null || s.arm === armId);
+  return unplaced;
+}
+
+/** The case list the page shows: sorted, then, when `starredOnly`, only cases with a star on any arm. */
+export function visibleCases(view, { sort = 'case', starredOnly = false } = {}) {
+  const sorted = sortCases(view, sort);
+  return starredOnly ? sorted.filter((c) => c.stars.length > 0) : sorted;
+}
+
+/** A run's data with each request section and output text stored once in `texts` and referenced by index. */
+export function packRun({ records = '', ...rest }) {
+  const list = typeof records === 'string' ? parseRecords(records).records : records;
+  const texts = [];
+  const index = new Map();
+  const ref = (text) => {
+    if (!index.has(text)) {
+      index.set(text, texts.length);
+      texts.push(text);
+    }
+    return index.get(text);
+  };
+  const packed = list.map((record) => {
+    const messages = record.request?.messages ?? [];
+    const sections = splitSections(messages);
+    return {
+      ...record,
+      request: {
+        ...record.request,
+        messages: messages.map((message, i) => ({ ...message, content: sections.filter((s) => s.message === i).map((s) => ref(s.text)) })),
+      },
+      output: [ref(typeof record.output === 'string' ? record.output : messageText(record.output))],
+    };
+  });
+  return { ...rest, texts, records: packed };
+}
+
+/** Records with their texts restored from a `packRun` result. */
+export function unpackRun({ texts, records, ...rest }) {
+  const join = (ids) => ids.map((i) => texts[i]).join('');
+  return {
+    ...rest,
+    records: records.map((record) => ({
+      ...record,
+      request: { ...record.request, messages: (record.request?.messages ?? []).map((m) => ({ ...m, content: join(m.content) })) },
+      output: join(record.output),
+    })),
   };
 }
 

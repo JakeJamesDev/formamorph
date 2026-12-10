@@ -102,6 +102,7 @@ export const GRAPH_COVERED = {
   'testing/baseline/harness/planning-parser-probe.test.ts': 'reads files only under PARSER_PROBE=1',
   'testing/baseline/harness/runRecord.mjs': 'writes only the run folder its caller passes, and reads the git commit, which no source change alters',
   'testing/baseline/viewer/runStore.mjs': 'reads only the runs folder its caller passes',
+  'testing/baseline/viewer/exportRun.mjs': 'reads only its own viewer sources and the runs folder its caller passes',
   'testing/baseline/viewer/runLoader.test.ts': 'reads only its own temp folder',
   'testing/coref/manifest.test.ts': 'reads only its own temp folder',
   'testing/coref/manifest.mjs': 'reads only the paths its caller passes',

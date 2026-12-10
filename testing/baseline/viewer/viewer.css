@@ -13,6 +13,8 @@
   --neutral-bg: #2a2a2f;
   --warn: #e0b53c;
   --warn-line: #4a4130;
+  --star-bg: #3a3115;
+  --star-fg: #f3d27a;
   --good-mark: rgba(95, 208, 143, 0.16);
   --bad-mark: rgba(240, 129, 120, 0.16);
 }
@@ -44,7 +46,13 @@ code, .mono { font: 12px ui-monospace, monospace; }
 .prov details ul { margin: 4px 0; padding-left: 18px; }
 .dirty { color: var(--warn); }
 .body { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 0; }
-.cases { border-right: 1px solid var(--line); display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+.cases { border-right: 1px solid var(--line); display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-height: 0; }
+.filters { padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.filters button { width: 120px; height: 26px; padding: 0; font: 12px system-ui, sans-serif; color: var(--muted); background: var(--neutral-bg); border: 1px solid var(--line); border-radius: 5px; cursor: pointer; }
+.filters button[aria-pressed='true'] { color: var(--warn); background: var(--card); border-color: var(--warn); }
+.filters button:disabled { opacity: 0.4; cursor: not-allowed; }
+.star { color: var(--warn); margin-right: 4px; }
+.starnote { background: var(--star-bg); color: var(--star-fg); border-left: 3px solid var(--warn); padding: 8px 10px; border-radius: 4px; margin: 12px 0 0; white-space: pre-wrap; }
 .case-list { overflow: auto; }
 .sorts, .tabs { display: flex; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
 .sorts button, .tabs button { flex: 0 0 auto; width: 60px; height: 26px; padding: 0; font: 12px system-ui, sans-serif; color: var(--muted); background: var(--neutral-bg); border: 1px solid var(--line); border-radius: 5px; cursor: pointer; }

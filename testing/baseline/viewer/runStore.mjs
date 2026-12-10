@@ -99,17 +99,49 @@ export async function measureTokens(texts, cache, { fetchImpl = fetch, endpoint 
   return { cache: { baseline, counts }, measured, failed: todo.length - measured };
 }
 
+/** A run's folder under `root`, or null for an id that is unsafe or names no readable run. */
+export function runFolder(root, id) {
+  if (typeof id !== 'string' || !RUN_ID.test(id) || id.includes('..')) return null;
+  const dir = path.join(root, ...id.split('/'));
+  return readHeader(dir) ? dir : null;
+}
+
+const STARS_FILE = 'stars.json';
+
+/** The stars sidecar of a run folder for the page; a missing or unreadable file shows as no stars. */
+const readStars = (dir) => {
+  const stars = readJson(path.join(dir, STARS_FILE));
+  return Array.isArray(stars) ? stars : [];
+};
+
+/** Stars a recorded case of a run, or one declared arm of it, in the sidecar; records stay untouched. */
+export function starCase(root, id, { case: caseId, arm, note }) {
+  const dir = runFolder(root, id);
+  if (!dir) throw new Error(`No run ${id}`);
+  const header = readHeader(dir);
+  const { records } = parseRecords(readRecords(dir));
+  if (!records.some((r) => r.case === caseId)) throw new Error(`Run ${id} has no case ${caseId}`);
+  if (arm !== undefined && !(header.arms ?? []).some((a) => a.id === arm))
+    throw new Error(`Run ${id} declares no arm ${arm}; arms: ${(header.arms ?? []).map((a) => a.id).join(', ')}`);
+  if (typeof note !== 'string' || !note.trim()) throw new Error('A star needs a note saying why the case is starred');
+  const file = path.join(dir, STARS_FILE);
+  const stars = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : [];
+  if (!Array.isArray(stars)) throw new Error(`${file} does not hold a list`);
+  stars.push(arm === undefined ? { case: caseId, note } : { case: caseId, arm, note });
+  writeFileSync(file, `${JSON.stringify(stars, null, 2)}\n`);
+  return stars;
+}
+
 /** A run's files for the page, with its token cache filled first; null for an unknown, unreadable or unsafe id. */
 export async function readRun(root, id, { log = console.log, ...measureOptions } = {}) {
-  if (!RUN_ID.test(id) || id.includes('..')) return null;
-  const dir = path.join(root, ...id.split('/'));
+  const dir = runFolder(root, id);
+  if (!dir) return null;
   const header = readHeader(dir);
-  if (!header) return null;
   const records = readRecords(dir);
   const tokensFile = path.join(dir, 'tokens.json');
   const before = readJson(tokensFile);
   const result = await measureTokens(distinctTexts(parseRecords(records).records), before, measureOptions);
   if (result.failed > 0) log(`probe-viewer: ${result.failed} texts in ${id} could not be measured; they show "?" sizes`);
   if (result.measured > 0 || (before == null && result.cache.baseline != null)) writeFileSync(tokensFile, `${JSON.stringify(result.cache)}\n`);
-  return { id, header, records, tokens: result.cache };
+  return { id, header, records, tokens: result.cache, stars: readStars(dir) };
 }

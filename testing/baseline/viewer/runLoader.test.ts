@@ -1,10 +1,12 @@
-import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openRun } from '../harness/runRecord.mjs';
-import { loadRun, segments, sortAvailable, sortCases } from './runLoader.mjs';
-import { listRuns, readRun } from './runStore.mjs';
+import { exportRun } from './exportRun.mjs';
+import { loadRun, packRun, segments, SORTS, sortAvailable, sortCases, unpackRun, visibleCases } from './runLoader.mjs';
+import { listRuns, readRun, starCase } from './runStore.mjs';
 import { SAMPLE_HEADER, writeSampleRun } from './sampleRun.mjs';
 
 const GIT = { commit: 'a'.repeat(40), dirty: true, dirtyFiles: ['src/components/game/GamePrompts.ts'] };
@@ -374,6 +376,104 @@ describe('sorts on the primary metric', () => {
     expect(sortAvailable(view, 'best')).toBe(false);
     expect(sortAvailable(view, 'gap')).toBe(true);
     expect(order(view, 'worst')).toEqual(['lone', 'c1', 'blank', 'c2', 'c3']);
+  });
+});
+
+describe('stars', () => {
+  const runFiles = (dir: string) => readdirSync(dir).filter((f) => f !== 'stars.json' && f !== 'tokens.json').map((f) => [f, readFileSync(path.join(dir, f), 'utf8')]);
+
+  it('mark every arm for a star with no arm, and only its arm for a star with one', async () => {
+    const run = writeSampleRun({ root, git: () => GIT });
+    starCase(root, run.id, { case: 'ferry#1', note: 'B drops Old Tam.' });
+    starCase(root, run.id, { case: 'ferry#2', arm: 'B', note: 'Role words, not the name.' });
+    const view = await pageView(run.id);
+    const [c1, c2, c3] = view.cases;
+    expect([c1.arms.A.starred, c1.arms.B.starred]).toEqual([true, true]);
+    expect([c2.arms.A.starred, c2.arms.B.starred]).toEqual([false, true]);
+    expect(c3.arms.A.starred).toBe(false);
+    expect(c1.stars).toEqual([{ arm: null, note: 'B drops Old Tam.' }]);
+    expect(c2.stars).toEqual([{ arm: 'B', note: 'Role words, not the name.' }]);
+  });
+
+  it('filter to every starred case, an arm-only star included, under every sort', async () => {
+    const run = writeSampleRun({ root, git: () => GIT });
+    starCase(root, run.id, { case: 'ferry#2', arm: 'B', note: 'only B' });
+    starCase(root, run.id, { case: 'ferry#3', note: 'lone arm' });
+    const view = await pageView(run.id);
+    for (const sort of SORTS) {
+      expect(visibleCases(view, { sort, starredOnly: true }).map((c) => c.id).sort()).toEqual(['ferry#2', 'ferry#3']);
+      expect(visibleCases(view, { sort }).map((c) => c.id)).toEqual(sortCases(view, sort).map((c) => c.id));
+    }
+  });
+
+  it('leave the run header and records untouched', async () => {
+    const run = writeSampleRun({ root, git: () => GIT });
+    const before = runFiles(run.dir);
+    starCase(root, run.id, { case: 'ferry#1', note: 'look here' });
+    starCase(root, run.id, { case: 'ferry#1', arm: 'A', note: 'and here' });
+    expect(runFiles(run.dir)).toEqual(before);
+    expect(JSON.parse(readFileSync(path.join(run.dir, 'stars.json'), 'utf8'))).toHaveLength(2);
+  });
+
+  it('refuse an unknown case or arm, and a star without a reason', () => {
+    const run = writeSampleRun({ root, git: () => GIT });
+    expect(() => starCase(root, run.id, { case: 'nope', note: 'x' })).toThrow(/no case nope/);
+    expect(() => starCase(root, run.id, { case: 'ferry#1', arm: 'C', note: 'x' })).toThrow(/no arm C/);
+    expect(() => starCase(root, run.id, { case: 'ferry#1', note: ' ' })).toThrow(/needs a note/);
+    expect(() => starCase(root, '../x', { case: 'ferry#1', note: 'x' })).toThrow(/No run/);
+  });
+
+  it('count a hand-written star whose case or arm the run lacks as unplaced', async () => {
+    const run = writeSampleRun({ root, git: () => GIT });
+    writeFileSync(path.join(run.dir, 'stars.json'), JSON.stringify([{ case: 'gone', note: 'x' }, { case: 'ferry#1', arm: 'Z', note: 'y' }, { case: 'ferry#1', note: 'z' }]));
+    const view = await pageView(run.id);
+    expect(view.unplacedStars).toHaveLength(2);
+    expect(view.cases[0].stars).toEqual([{ arm: null, note: 'z' }]);
+  });
+});
+
+describe('the export', () => {
+  it('shows the same cases, metrics, sections and stars as the served run', async () => {
+    const run = writeSampleRun({ root, git: () => GIT });
+    starCase(root, run.id, { case: 'ferry#2', arm: 'B', note: 'only B' });
+    const data = await readRun(root, run.id, { fetchImpl: fakeEndpoint(), log: () => {} });
+    if (!data) throw new Error('no run');
+    const exported = loadRun(unpackRun(JSON.parse(JSON.stringify(packRun(data)))));
+    expect(exported).toEqual(loadRun(data));
+    expect(exported.cases[1].stars).toEqual([{ arm: 'B', note: 'only B' }]);
+  });
+
+  it('stores each repeated request text once, so it holds less request text than the records', async () => {
+    const run = writeSampleRun({ root, git: () => GIT });
+    const data = await readRun(root, run.id, { fetchImpl: fakeEndpoint(), log: () => {} });
+    if (!data) throw new Error('no run');
+    const records = data.records.trim().split('\n').map((line: string) => JSON.parse(line));
+    const requestText = records.reduce((n: number, r: { request: { messages: { content: string }[] } }) => n + r.request.messages.reduce((m, msg) => m + msg.content.length, 0), 0);
+    const packed = packRun(data);
+    const requestIds = new Set(packed.records.flatMap((r: { request: { messages: { content: number[] }[] } }) => r.request.messages.flatMap((m) => m.content)));
+    const stored = [...requestIds].reduce((n, i) => n + packed.texts[i].length, 0);
+    expect(stored).toBeLessThan(requestText / 2);
+    const html = readFileSync(await exportRun(root, run.id, { fetchImpl: fakeEndpoint(), log: () => {} }), 'utf8');
+    expect(html.split('A river town on stilts').length - 1).toBe(1);
+  });
+
+  it('writes one HTML file with no external script or style', async () => {
+    const run = writeSampleRun({ root, git: () => GIT });
+    const out = path.join(root, 'out.html');
+    expect(await exportRun(root, run.id, { out, fetchImpl: offline(), log: () => {} })).toBe(out);
+    const html = readFileSync(out, 'utf8');
+    expect(html).not.toMatch(/<script[^>]*\ssrc=|<link[^>]*stylesheet|\bimport\s*\{/);
+    expect(html).toContain('window.PROBE_EXPORT');
+  });
+
+  it('inlines a page script that parses as one module', async () => {
+    const run = writeSampleRun({ root, git: () => GIT });
+    const html = readFileSync(await exportRun(root, run.id, { fetchImpl: offline(), log: () => {} }), 'utf8');
+    const script = html.match(/<script type="module">\n([\s\S]*)<\/script>/)?.[1];
+    if (!script) throw new Error('no module script');
+    const file = path.join(root, 'inline.mjs');
+    writeFileSync(file, script);
+    expect(() => execFileSync(process.execPath, ['--check', file], { stdio: 'pipe' })).not.toThrow();
   });
 });
 
