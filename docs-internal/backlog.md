@@ -363,3 +363,8 @@ One line per gap, newest last:
 - 2026-12-10 · discord-help-bot · Q46 · unchecked messages (user-held conversations, paused or over-ceiling time, missed history, edits after a clean check) reach the note writer, and the note later reaches Sonnet; Q45 says explicit text reaches Sonnet by no path.
 - 2026-12-10 · discord-help-bot · Q46 · a bot pair whose question was edited during the answer call stays unchecked, so it is never searchable.
 - 2026-12-10 · discord-help-bot · Q46 · reconcile compares the server clock of logged bot posts with Discord's clock, so a post made during the read-back can be removed if the server clock runs behind.
+- 2026-12-10 · test-bench-containment · src/lib/entityMatch.ts:190,193 · 13 Regex mutants survive the rewritten quoted-speech and spoken-to-you patterns.
+- 2026-12-10 · test-bench-containment · src/lib/entityMatch.ts:390,403-404 · ArrowFunction and EqualityOperator mutants survive the possessive scan's bounds.
+- 2026-12-10 · test-bench-containment · src/lib/testBench/benchPass.ts:106 · a StringLiteral mutant survives ("" in place of the string).
+- 2026-12-10 · test-bench-containment · src/lib/testBench/benchWorker.ts:18-28 · 11 mutants survive the phase progress posts and the skip set read; only the language test covers the worker.
+- 2026-12-10 · test-bench-containment · src/lib/testBench/useBenchPass.ts:30-222 · 28 mutants survive the single-flight, stuck-rerun and retry guards (ConditionalExpression, LogicalOperator, OptionalChaining, StringLiteral, ArrayDeclaration, BooleanLiteral).

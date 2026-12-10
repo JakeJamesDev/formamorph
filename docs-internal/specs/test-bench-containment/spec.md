@@ -1,6 +1,7 @@
 # Spec: Test Bench Containment
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-10. Tickets 01–05; last landing 73be85e18. Review: spec text corrected. 5 gaps deferred to the backlog. Gates green on 2026-12-10.
 Spec session: test-bench-containment — spec
 
 A bug in one **World Doctor** rule must show as a visible error, never as a freeze or a crash. The **Test Bench** pass gets a deadline, recovers from a stuck rule, isolates each rule, and never moves a failed pass to the main thread.
@@ -74,7 +75,7 @@ The structural gaps:
 ## Implementation Decisions
 
 - **Worker client timeout.** The shared worker client takes an optional per-request timeout. Any message for that request (progress or reply) restarts its timer. On expiry the client terminates the worker, drops the instance, and rejects every pending request with a distinct timeout error that carries the last progress value. Calls without the option behave as today.
-- **Bench worker progress by phase.** The worker reports each phase as progress: `received` on arrival, one `rule:<id>` before each rule, and `bytes` before the byte count. The language load and the mirror update fall under `received`.
+- **Bench worker progress by phase.** The worker reports each phase as progress: `received` when the request's turn in the worker's queue starts, one `rule:<id>` before each rule, and `bytes` before the byte count. The language load and the mirror update fall under `received`.
 - **Bench runner.**
   - **Single flight.** At most one request is in flight. An edit during a pass replaces the queued world; when the pass settles, the runner sends the latest world if it changed. A result or failure for a stale ticket is dropped, never shown and never thrown.
   - Sends each pass with the heartbeat timeout and an optional set of rule ids to skip.
@@ -106,10 +107,11 @@ The structural gaps:
   - The failed state drops the last pass's findings. The error line and Check Again sit at the top of the Issues list. The rows outside the pass (world size, layered sizes, mask aspects, sources, script check) still show under it.
   - Single flight changes one number in the teardown test: one request in flight, not two. Its other assertions stay.
   - On the no-Worker path, a pass that throws also gives the failed state, never the error boundary.
+  - DEV only: a world named `__benchFail` fails the whole pass, for the failed-state frames. It is compiled out of production.
   - A UI Language change counts as an edit and retries with a new worker. Check Again shows wherever the Issues list shows: the popover and the panel.
 - **Pass result.** The Bench pass result gains a failed state. The Issues list and the count badge render that state as an error line with Check Again, in place of "Checking...". The pass never throws into render. The failed state keeps the last known byte count, so the Media size meter and the world size check still report.
 - **Check Again** clears the session's skipped rules and reruns the pass with a new worker.
-- **Heartbeat value.** Set from the slowest single rule on the largest bundled world, with a wide margin. The ticket records the measured number and the chosen one.
+- **Heartbeat value.** Set as Q6 says: from the slowest single rule on a synthetic world with a lot of text at the publish size limit, with a wide margin. The ticket records the measured number and the chosen one.
 - **Regexes.** The three quoted-string regexes in the rule pass take the body `(?:\\.|(?!\1)[^\\\n\r  ])*`. The plain branch excludes a backslash and line ends, so the scan is linear and a string still never spans lines. A 200k-string fuzz differs from today's form only on a malformed backslash right before the closing quote.
 - **Lint.** Add eslint-plugin-regexp. Its two backtracking rules are errors for the Test Bench code and warnings elsewhere. "Test Bench code" includes the modules the rule pass imports regexes from outside the Test Bench folder. Every error there gets fixed in this effort, and every rewritten regex gets a same-matches test.
 - **Copy.** All new user-facing text follows the Writing Guide. Placeholder words in this spec are not copy.
@@ -148,4 +150,7 @@ A good test drives a public seam with real inputs and asserts what the author or
 - Repo measurement 2026-12-10: eslint-plugin-regexp 3.3.3 flags `/^(a+)+$/` but not the escape-alternation shape `(?:\\.|(?!\1).)*`. It reports 144 findings in 63 non-test files across the app. Ticket 02 measured none in the rule pass itself: an earlier count of 22 there included unrelated lint rules.
 - An adversarial review and a mediator checked this spec on 2026-12-10. Their verified findings are folded in above. Two objections were dropped as opinion against Q3 and Q9: stop retrying after two failures, and retry a skipped rule once before the skip sticks.
 - A progress message posted before a busy loop in a worker arrived in 17–27 ms, and the main thread's timer still fired during the loop. That was measured in Node worker threads; browsers are unverified, and the first ticket confirms it.
+- Ticket 05 set the heartbeat to 20 s: the slowest rule took 2.5 s on a 106 MB text-only world in desktop Chromium, ×4 for slow devices, ×2 margin. One stuck check shows after about 20 s; the full rerun loop takes about 2 minutes.
+- Ticket 05's end-to-end check found that several trait rules grow faster than linear with traits per group. A world with large trait groups now gets timed-out rows instead of a hang. Making those rules fast is a separate follow-up.
+- Ticket 02 moved ESLint to 9.39.5, which eslint-plugin-regexp 3.3.3 needs.
 - A world author can work around the current bug by writing long patterns as regex literals and an apostrophe as `\x27`.
