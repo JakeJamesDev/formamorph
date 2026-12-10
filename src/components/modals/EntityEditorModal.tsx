@@ -100,18 +100,17 @@ const EntityEditorModal = ({
   onCloseRef.current = onClose;
 
   const isOpen = entityId !== null || !!draft;
-  // The list tabs unmount on a tab switch, so the modal keeps their folds until it closes.
+  // The list tabs unmount on a tab switch, so the modal keeps their folds while it shows one entity.
   const treeCollapse = useTreeCollapseStore();
   const resetTreeCollapse = treeCollapse.reset;
-  useEffect(() => { if (!isOpen) resetTreeCollapse(); }, [isOpen, resetTreeCollapse]);
 
-  // Seed from the draft, or load the character from storage; clear when closed.
+  // Seed from the draft, or load the character from storage; clear when closed. Each entity's trees fit fresh.
   useEffect(() => {
     setLibraryDetails(undefined);
     setMarker(undefined);
     detailsBaselineRef.current = canon(undefined);
-    if (draft) { setEntity(draft); baselineRef.current = canon(draft); return; }
-    if (entityId === null) { setEntity(null); return; }
+    if (draft) { resetTreeCollapse(); setEntity(draft); baselineRef.current = canon(draft); return; }
+    if (entityId === null) { resetTreeCollapse(); setEntity(null); return; }
     let cancelled = false;
     Promise.all([EntityStorageService.getEntityData(entityId), EntityStorageService.getEntityMetadata()])
       .then(([e, records]) => {
@@ -120,6 +119,7 @@ const EntityEditorModal = ({
         setMarker(records.find((record) => record.id === entityId)?.supporterCopy);
         setLibraryDetails(details);
         detailsBaselineRef.current = canon(details);
+        resetTreeCollapse();
         setEntity(e);
         baselineRef.current = canon(e);
       })
@@ -127,7 +127,7 @@ const EntityEditorModal = ({
         if (!cancelled) { toastError(error, { headline: i18n.t(($) => $.game.entityEditor.loadFailed) }); onCloseRef.current(); }
       });
     return () => { cancelled = true; };
-  }, [entityId, draft]);
+  }, [entityId, draft, resetTreeCollapse]);
 
   const hasUnsavedChanges = entity != null && (canonicalStringify(entity, stringifyCache.current) !== baselineRef.current
     || canon(libraryDetails) !== detailsBaselineRef.current);

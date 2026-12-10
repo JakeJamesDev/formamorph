@@ -27,7 +27,7 @@ import { carriedPlaceholders, splitCarriedPlaceholders } from '@/lib/placeholder
 import { dictionaryPlacementLetters, EMPTY_LETTERS, labelPlaceholders, type PlacementLetters } from '@/lib/placementLetters';
 import { PlacementLettersProvider } from '@/contexts/PlacementLettersContext';
 import { ALWAYS_ADVANCED, EditorModeContext } from '@/lib/editorMode';
-import { dictionaryParentIds, firstDictionaryEntryId } from '@/lib/dictionaryTree';
+import { dictionaryParentIds, dictionaryTreeRows, firstDictionaryEntryId } from '@/lib/dictionaryTree';
 import { useTreeCollapseStore, type TreeCollapse } from '@/components/treeCollapse';
 import { exportedLibraryLinks } from '@/lib/componentExportLinks';
 import { buildDictionaryFile } from '@/lib/dictionaryFile';
@@ -67,12 +67,17 @@ function LibraryEntriesEditor({ selectedId, onSelect, entryTab, onEntryTabChange
   const collapse = useDictionaryCollapse(collapseState);
   // The tree hides the book row, so only the zones fold.
   const parents = useMemo(() => dictionaryParentIds(dictionaries).filter((id) => !dictionaries.some((b) => b.id === id)), [dictionaries]);
+  // With no book row, the zones are the top level.
+  const treeRows = useMemo(
+    () => dictionaryTreeRows(dictionaries, true).flatMap((row) => (row.depth ? [{ ...row, depth: row.depth - 1 }] : [])),
+    [dictionaries],
+  );
   const actions = useDictionaryActions({ selectedId, onSelect, collapse });
   const book = dictionaries[0];
   const selectedEntry = book?.entries.find((e) => e.id === selectedId);
   const adapter: ListEditorAdapter = {
     tree: <DictionaryTree selectedId={selectedId} onSelect={onSelect} hideBookRow collapse={collapse} />,
-    collapse: { noun: 'entries', parents, state: collapseState },
+    collapse: { noun: 'entries', parents, rows: treeRows, state: collapseState },
     rows: () => dictionarySearchRows(dictionaries, actions, false),
     names: { placeholders: bookPlaceholders, letters },
     noun: 'entries',
@@ -154,22 +159,22 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
   onCloseRef.current = onClose;
 
   const isOpen = dictionaryId !== null || !!draft;
-  // Folds last while the modal is open and start over with the next open.
+  // Folds last while the modal shows one dictionary.
   const treeCollapse = useTreeCollapseStore();
   const resetTreeCollapse = treeCollapse.reset;
-  useEffect(() => { if (!isOpen) resetTreeCollapse(); }, [isOpen, resetTreeCollapse]);
 
-  // Seed the isolated store from the draft, or load a stored book; clear when closed.
+  // Seed the isolated store from the draft, or load a stored book; clear when closed. Each book's trees fit fresh.
   useEffect(() => {
     setLibraryDetails(undefined);
     detailsBaselineRef.current = canon(undefined);
     // Opens on the first entry the tree shows, or on nothing for an empty book.
     const seed = (b: Dictionary) => {
+      resetTreeCollapse();
       setDictionaries([b]); setBook(b); setSelectedId(firstDictionaryEntryId(b)); baselineRef.current = canon([b]);
     };
     setMarker(undefined);
     if (draft) { seed(draft); return; }
-    if (dictionaryId === null) { setBook(null); return; }
+    if (dictionaryId === null) { resetTreeCollapse(); setBook(null); return; }
     let cancelled = false;
     Promise.all([DictionaryStorageService.getDictionaryData(dictionaryId), DictionaryStorageService.getDictionaryMetadata()])
       .then(([b, records]) => {
@@ -184,7 +189,7 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
         if (!cancelled) { toastError(error, { headline: i18n.t(($) => $.game.dictionaryEditor.loadFailed) }); onCloseRef.current(); }
       });
     return () => { cancelled = true; };
-  }, [dictionaryId, draft, setDictionaries]);
+  }, [dictionaryId, draft, setDictionaries, resetTreeCollapse]);
 
   // The modal stays mounted between opens, so the tabs are reset here rather than by unmounting.
   useEffect(() => { setTab(initialTab); setEntryTab('details'); }, [dictionaryId, draft, initialTab]);

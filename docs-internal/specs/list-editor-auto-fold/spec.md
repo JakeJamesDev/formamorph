@@ -57,6 +57,7 @@ No setting is added. The fit decides the start state.
 - **Dictionary nesting (Q3).** Books are depth 0 and zones (Before/After) depth 1, so the fit folds zones first, then books. The Book panel fits the same way under the same key.
 - **Search.** While a search is typed, the List Editor shows a flat list, so no fit runs and the mode does not change.
 - **Surfaces.** Every List Editor tree that has a Collapse All button: the World Editor tabs and the Entity Editor and Dictionary Editor modals. The separate Collapse All lists that are not trees (bodies, connections, openings, placeholder values) are unchanged.
+- **One changelog entry.** Ticket 02 lands no changelog change. After it lands, the spec session widens ticket 01's lead to name the Entity and Dictionary editors.
 - **No stored setting, no export change.** Nothing is written to localStorage, the world or the save.
 
 ## Testing Decisions

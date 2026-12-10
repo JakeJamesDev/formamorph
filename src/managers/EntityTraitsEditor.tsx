@@ -56,6 +56,7 @@ const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity,
   const resetTab = useCallback(() => setTab('details'), []);
 
   const tree = useMemo(() => entityRootTraitTree(owner, world), [owner, world]);
+  const treeRows = useMemo(() => ownedTraitRows(tree, new Set()), [tree]);
   const trait = traits.find((t) => t.id === selectedId);
   const group = traitGroups.find((g) => g.id === selectedId);
   const linkRow = selectedId ? tree.linkRows.get(selectedId) : undefined;
@@ -183,7 +184,7 @@ const EntityTraitsEditor = ({ store, layout, selectedId, onSelect, onOpenEntity,
 
   const adapter: ListEditorAdapter = {
     tree: <TraitTree selectedId={selectedId} onSelect={onSelect} collapse={collapse} />,
-    collapse: collapse && { noun: 'traits', parents: treeParentIds(ownedTraitRows(tree, new Set())), state: collapse },
+    collapse: collapse && { noun: 'traits', parents: treeParentIds(treeRows), rows: treeRows, state: collapse },
     rows,
     names: { placeholders },
     noun: 'traits',

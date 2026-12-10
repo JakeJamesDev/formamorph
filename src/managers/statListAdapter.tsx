@@ -60,6 +60,7 @@ export function statListAdapter({
   /** The host's collapsed groups, which outlive the tree. Absent = the tree keeps its own and shows no button. */
   collapse?: TreeCollapse;
 }): ListEditorAdapter {
+  const treeRows = flattenStatTree(buildStatTree(groups, stats));
   // A search lists stats only. Order is the tree's to change, so these rows draw no grip.
   const rows = (): ListEditorRow[] => stats.map((s) => {
     const remove = { icon: <X className="h-4 w-4" />, destructive: true, onClick: () => { onRemoveStat(s.id); onSelect(null); } };
@@ -97,7 +98,7 @@ export function statListAdapter({
         collapse={collapse}
       />
     ),
-    collapse: collapse && { noun: 'stats', parents: treeParentIds(flattenStatTree(buildStatTree(groups, stats))), state: collapse },
+    collapse: collapse && { noun: 'stats', parents: treeParentIds(treeRows), rows: treeRows, state: collapse },
     rows,
     names,
     noun: 'stats',

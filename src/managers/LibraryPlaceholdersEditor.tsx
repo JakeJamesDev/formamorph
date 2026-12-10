@@ -48,7 +48,7 @@ const LibraryPlaceholdersEditor = ({ ownerName, carriedBlueprints, detailHeader,
     addLabel: t(($) => $.editor.libraryPlaceholdersEditor.addPlaceholder),
     onSelect: setSelectedId,
   });
-  const listCollapse: ListCollapse | null = collapse ? { noun: 'placeholders', parents, state: collapse } : null;
+  const listCollapse: ListCollapse | null = collapse ? { noun: 'placeholders', parents, rows: nodes, state: collapse } : null;
   const adapter = listCollapse ? { ...listAdapter, collapse: listCollapse } : listAdapter;
   return (
     <>

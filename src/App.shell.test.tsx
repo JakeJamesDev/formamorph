@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderAppShell } from '@/test/appShell';
+import { markTutorialSeen, resetTutorials, TUTORIALS } from '@/lib/tutorials';
 import type { StoredWorldRecord } from '@/services/WorldStorageService';
 
 // WebGL rendering is outside what jsdom runs.
@@ -9,7 +10,7 @@ vi.mock('@/views/VRMViewer', async () => {
   return { default: forwardRef(() => null) };
 });
 
-afterEach(() => { cleanup(); });
+afterEach(() => { cleanup(); resetTutorials(); });
 
 const shellWorld: StoredWorldRecord = {
   id: 'shell-world', name: 'Shell World',
@@ -23,6 +24,8 @@ const shellWorld: StoredWorldRecord = {
 
 describe('the App-shell harness', () => {
   it('opens on the main menu with the stored library, and no startup dialog in front', async () => {
+    // The main menu's tutorial notes open on a timer; their own tests cover them.
+    TUTORIALS.filter((entry) => entry.screen === 'mainMenu').forEach((entry) => markTutorialSeen(entry.id));
     const shell = await renderAppShell({ worlds: [shellWorld] });
 
     expect(await screen.findByText('Shell World')).toBeInTheDocument();

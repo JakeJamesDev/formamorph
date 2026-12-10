@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { blankItem } from '@/lib/items';
+import { FIXED, ROW, isViewport, mockTreeLayout, resizeTreeList as resize, shownTreeRows as shownRows, treeLayout } from '@/test/treeFitLayout';
 import { benchEditorWorld, openEditorTab, renderWorldEditorBench, searchWorldField } from '@/test/worldEditorBench';
 import type { World } from '@/types';
 
@@ -51,46 +52,13 @@ const WORLD: World = benchEditorWorld({
 const ALL = ['coast', 'crew', 'ash', 'bram', 'cass', 'uplands', 'shepherds', 'dell', 'eda'];
 const DEEP_FOLDED = ['coast', 'crew', 'cass', 'uplands', 'shepherds', 'eda'];
 const TOP_FOLDED = ['coast', 'uplands', 'eda'];
-const ROW = 40;
-const FIXED = 40;
-let available = 1000;
-/** Rows a virtual list leaves unmounted, which its box still sizes at the 56 px estimate plus the gap. */
-let unmounted = 0;
-
-/** The frame a group body draws around its rows, on top of them. */
-const FRAME = 20;
-const isViewport = (el: Element | null) => !!el?.hasAttribute('data-radix-scroll-area-viewport');
-/** Rows at 40 px plus the gap, and a frame per body, the body itself included. */
-const blockHeight = (el: Element, self: number) => (
-  el.querySelectorAll('[data-tree-row]').length * (ROW + 4) + (el.querySelectorAll('[data-tree-body]').length + self) * FRAME
-);
-const mockListLayout = () => {
-  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function height(this: HTMLElement) {
-    if (this.hasAttribute('data-tree-row')) return ROW;
-    if (this.hasAttribute('data-tree-body')) return blockHeight(this, 1);
-    if (!isViewport(this.parentElement)) return 0;
-    return this.querySelector('[data-tree-row]') ? FIXED + blockHeight(this, 0) + unmounted * 60 : 0;
-  });
-  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function height(this: Element) {
-    return isViewport(this) && this.querySelector('[data-tree-row]') ? available : 0;
-  });
-};
-const resize = (height: number) => {
-  available = height;
-  act(() => { window.dispatchEvent(new Event('resize')); });
-};
-
-/** The ids of the tree rows the list shows, in order. */
-const shownRows = () => [...document.querySelectorAll<HTMLElement>('[data-tree-row]')].map((row) => row.dataset.treeRow);
 const rowOf = (id: string) => document.querySelector<HTMLElement>(`[data-tree-row="${id}"]`)!;
 const toggle = (id: string) => fireEvent.click(within(rowOf(id)).getByRole('button', { name: /^(Expand|Collapse) / }));
 const openEntities = () => openEditorTab(/Entities/);
 
 beforeEach(() => {
   localStorage.clear();
-  available = 1000;
-  unmounted = 0;
-  mockListLayout();
+  mockTreeLayout();
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -104,14 +72,14 @@ describe('World Editor tree auto-fold', () => {
   });
 
   it('folds the deepest parent level first when the tree overflows', () => {
-    available = 350;
+    treeLayout.available = 350;
     renderWorldEditorBench(WORLD, 'advanced');
     openEntities();
     expect(shownRows()).toEqual(DEEP_FOLDED);
   });
 
   it('stops at the top level even when the folded tree still overflows', () => {
-    available = 100;
+    treeLayout.available = 100;
     renderWorldEditorBench(WORLD, 'advanced');
     openEntities();
     expect(shownRows()).toEqual(TOP_FOLDED);
@@ -127,7 +95,7 @@ describe('World Editor tree auto-fold', () => {
   });
 
   it("opens a reveal's groups from another tab and keeps the rest of the fit", async () => {
-    available = 100;
+    treeLayout.available = 100;
     renderWorldEditorBench(WORLD, 'advanced');
     openEntities();
     expect(shownRows()).toEqual(TOP_FOLDED);
@@ -147,7 +115,7 @@ describe('World Editor tree auto-fold', () => {
   });
 
   it('refits on every resize before the first toggle', () => {
-    available = 350;
+    treeLayout.available = 350;
     renderWorldEditorBench(WORLD, 'advanced');
     openEntities();
     resize(1000);
@@ -159,7 +127,7 @@ describe('World Editor tree auto-fold', () => {
   });
 
   it('leaves the fold alone on a resize once the author toggles a group', () => {
-    available = 350;
+    treeLayout.available = 350;
     renderWorldEditorBench(WORLD, 'advanced');
     openEntities();
     toggle('crew');
@@ -172,7 +140,7 @@ describe('World Editor tree auto-fold', () => {
   });
 
   it("labels Collapse All for the fitted tree, and a click holds against resizes", () => {
-    available = 100;
+    treeLayout.available = 100;
     renderWorldEditorBench(WORLD, 'advanced');
     openEntities();
     // Every group is folded, so the button offers to open them.
@@ -188,7 +156,7 @@ describe('World Editor tree auto-fold', () => {
   });
 
   it('shows every match while a search is typed, and the fold again once it clears', () => {
-    available = 100;
+    treeLayout.available = 100;
     renderWorldEditorBench(WORLD, 'advanced');
     openEntities();
     const filter = screen.getByPlaceholderText('Filter Entities');
@@ -201,7 +169,7 @@ describe('World Editor tree auto-fold', () => {
   });
 
   it('fits each tab on its first show, and a tab shown again keeps the fold left there', () => {
-    available = 350;
+    treeLayout.available = 350;
     renderWorldEditorBench(WORLD, 'advanced');
     openEntities();
     expect(shownRows()).toEqual(DEEP_FOLDED);
@@ -214,11 +182,11 @@ describe('World Editor tree auto-fold', () => {
   });
 
   it('fits a tree still in the fit again when it shows at another height', () => {
-    available = 350;
+    treeLayout.available = 350;
     renderWorldEditorBench(WORLD, 'advanced');
     openEntities();
     openEditorTab(/Items/);
-    available = 1000;
+    treeLayout.available = 1000;
     openEntities();
     expect(shownRows()).toEqual(ALL);
   });
@@ -230,7 +198,7 @@ describe('World Editor tree auto-fold', () => {
     });
     const dictionaryWorld = benchEditorWorld({ dictionaries: [book('fen', 'Fen'), book('mire', 'Mire')] } as Partial<World>);
     // Expanded: 40 + 10 rows × 44 + 6 frames × 20 = 600. Zones folded: 40 + 6 × 44 + 2 × 20 = 344. Books: 128.
-    available = 400;
+    treeLayout.available = 400;
     renderWorldEditorBench(dictionaryWorld, 'advanced');
     openEditorTab(/Dictionar/);
     expect(shownRows()).toEqual(['fen', 'fen:before', 'fen:after', 'mire', 'mire:before', 'mire:after']);
@@ -252,7 +220,7 @@ describe('World Editor tree auto-fold', () => {
       return mountedAtMeasure ? FIXED + mountedAtMeasure * (ROW + 4) + (253 - mountedAtMeasure) * 60 : 0;
     });
     // Room for the mounted rows alone, not for all 253.
-    available = 3000;
+    treeLayout.available = 3000;
     renderWorldEditorBench(big, 'advanced');
     openEntities();
     expect(mountedAtMeasure).toBeLessThan(253);
