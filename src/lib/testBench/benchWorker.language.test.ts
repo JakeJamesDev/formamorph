@@ -8,7 +8,7 @@ import { TEST_LANGUAGE } from '@/test/testLanguage';
 import type { WorldOverview } from '@/types';
 import appConfig from '../../../vite.config.js';
 import { createBenchPass, type BenchReply } from './benchPass';
-import type { Finding, RuleWorld } from './rules';
+import { RULES, type Finding, type RuleWorld } from './rules';
 import { createWorldPatcher } from './worldMirror';
 
 // No starting location, so the pass raises one finding whose sentence the test can read.
@@ -22,7 +22,9 @@ const message = (findings: Finding[] | undefined) =>
   findings?.find((f) => f.ruleId === 'no-starting-location')?.message;
 
 /** The Bench worker's dev bundle, run in a scope with no document: `ask` posts one message and awaits its reply. */
-let ask: (uiLanguage: string, asked?: RuleWorld) => Promise<BenchReply>;
+let ask: (uiLanguage: string, asked?: RuleWorld, skip?: string[]) => Promise<BenchReply>;
+/** Each request's progress values, in the order the worker posted them. */
+const progress = new Map<string, unknown[]>();
 
 beforeAll(async () => {
   const entry = fileURLToPath(new URL('./benchWorker.ts', import.meta.url));
@@ -39,21 +41,38 @@ beforeAll(async () => {
   let onMessage: (event: { data: unknown }) => void = () => {};
   const self = {
     addEventListener: (_type: string, fn: typeof onMessage) => { onMessage = fn; },
-    postMessage: ({ id, result: reply }: { id: string; result: BenchReply }) => pending.get(id)?.(reply),
+    // Phase progress comes before the answer; only the answer settles a request.
+    postMessage: ({ type, id, result: reply, progress: step }: { type: string; id: string; result: BenchReply; progress?: unknown }) => {
+      if (type === 'progress') progress.set(id, [...(progress.get(id) ?? []), step]);
+      else pending.get(id)?.(reply);
+    },
   };
   runInNewContext(output.output[0].code, {
     self, console, TextEncoder, TextDecoder, URL, setTimeout, clearTimeout, queueMicrotask, structuredClone, Intl, performance,
   });
   const patcher = createWorldPatcher();
   let next = 0;
-  ask = (uiLanguage, asked = world) => new Promise((resolve) => {
+  ask = (uiLanguage, asked = world, skip) => new Promise((resolve) => {
     const id = String(next += 1);
     pending.set(id, resolve);
-    onMessage({ data: { id, patch: patcher.patch(asked), formatLocale: 'en-US', uiLanguage } });
+    onMessage({ data: { id, patch: patcher.patch(asked), formatLocale: 'en-US', uiLanguage, skip } });
   });
 }, 60_000);
 
 describe('the Bench worker', () => {
+  it('reports each phase before it runs, and skips the rules it is told to', async () => {
+    const skipped = RULES[1].id;
+    const before = new Set(progress.keys());
+    const reply = await ask('en', world, [skipped]);
+    const [id] = [...progress.keys()].filter((key) => !before.has(key));
+    expect(progress.get(id)).toEqual([
+      'received', 'received',
+      ...RULES.filter((rule) => rule.id !== skipped).map((rule) => `rule:${rule.id}`),
+      'bytes',
+    ]);
+    expect(reply.findings?.find((f) => f.failedRuleId === skipped)?.failureKind).toBe('timed-out');
+  });
+
   it('words its findings in the UI Language the page sends', async () => {
     const english = message((await ask('en')).findings);
     expect(english).toBe('No location is a starting location, so a new game picks any location at random');

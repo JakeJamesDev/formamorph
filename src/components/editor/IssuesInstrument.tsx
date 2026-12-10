@@ -106,15 +106,18 @@ const NewMarker = () => {
 
 /** One collapsed row: the problem in a line, then every item it names as its own way in. A row whose rule
  *  knows the repair also carries it — one button for the row, never a fix-everything across rows. */
-const FindingRow = ({ group, fixing, onOpen, onFix, onDismiss }: {
+const FindingRow = ({ group, fixing, onOpen, onFix, onDismiss, onCheckAgain }: {
   group: FindingGroup;
   /** This row's repair is in flight — the one that re-encodes images, which takes long enough to show. */
   fixing: boolean;
   onOpen: OpenFindingItem;
   onFix: (ruleId: string) => void;
   onDismiss: (ruleId: string) => void;
+  /** Runs the checks that timed out again. */
+  onCheckAgain: () => void;
 }) => {
   const { t } = useTranslation('editor');
+  const failureRow = group.ruleId === BENCH_CHECK_FAILED.id;
   return (
   <div className="flex items-start gap-2 rounded-md border p-2">
     <SeverityIcon severity={group.severity} />
@@ -153,7 +156,12 @@ const FindingRow = ({ group, fixing, onOpen, onFix, onDismiss }: {
             : t(($) => $.editor.issuesInstrument.fix)}
       </Button>
     )}
-    {group.ruleId === BENCH_CHECK_FAILED.id && (
+    {failureRow && group.findings.some((f) => f.failureKind === 'timed-out') && (
+      <Button variant="outline" size="sm" className="h-6 shrink-0 px-2 text-meta" onClick={onCheckAgain}>
+        {t(($) => $.editor.issuesInstrument.checkAgain)}
+      </Button>
+    )}
+    {failureRow && (
       <Button
         variant="outline"
         size="sm"
@@ -493,6 +501,7 @@ export function IssuesInstrument({ issues, onFix }: IssuesInstrumentProps) {
                     onOpen={issues.onOpenItem}
                     onFix={onFix}
                     onDismiss={issues.onDismissRule}
+                    onCheckAgain={issues.onCheckAgain}
                   />
                 )))}
               </div>

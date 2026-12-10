@@ -91,6 +91,13 @@ The structural gaps:
   - The row keeps Dismiss. The dismissal key includes the failed rule ids, so a different failure shows again.
   - DEV only: the rule pass throws inside rule X when the world's name is `__benchThrow:<ruleId>`. It works in the worker and in-thread, and it is compiled out of production.
   - The DEV timing log is one debug line per pass: the total and the 5 slowest rules.
+- **Stuck-rule recovery (ticket 05 rulings).**
+  - The skip set lives in the Bench runner and dies with it. If the World Editor switches worlds without a remount, the skip set is keyed on the world id.
+  - The timeout that ends the rerun loop records its rule too, so the next edit skips all of them and recovers. Check Again clears them all.
+  - The heartbeat is measured in desktop Chromium on the synthetic world, times 4 for Android and low-end devices, plus a wide margin. The Android measurement is a For-you item.
+  - The worker posts progress again after the UI-language load, so a slow catalog load and the mirror update each get their own heartbeat. A hang in either is still a whole-pass failure.
+  - The runner reads the id after `rule:` without checking it against the rule list.
+  - The `bench-check-failed` row gets a Check Again button beside Copy Details when any of its failures timed out. It calls the same Check Again as the failed state and reuses its text.
 - **Lint scope (ticket 02 rulings).**
   - The error scope is the whole Test Bench folder, test files included, plus each direct import of the rule pass whose called functions run a regex. A deliberately slow test fixture takes an inline disable with a reason.
   - The entity-match module is in scope, because the Triggers trace calls its regexes on world text. Its three flagged regexes are rewritten with same-matches tests, and play's mention tagging must match exactly as before.

@@ -4448,9 +4448,11 @@ const NO_SKIP: ReadonlySet<string> = new Set();
  * Every finding the world raises. No side effects outside DEV timing logs — safe to run on each debounced
  * world change. Each rule runs on its
  * own: one that throws gives a failure finding and the rest still report. A rule in `skip` does not run and
- * gives a timed-out failure finding.
+ * gives a timed-out failure finding. `onRule` hears each rule's id before it runs.
  */
-export function runRules(world: RuleWorld, skip: ReadonlySet<string> = NO_SKIP): Finding[] {
+export function runRules(
+  world: RuleWorld, skip: ReadonlySet<string> = NO_SKIP, onRule?: (ruleId: string) => void,
+): Finding[] {
   const findings: Finding[] = [];
   const forced = import.meta.env.DEV ? forcedFailure(world) : null;
   const times: [string, number][] | null = LOG_RULE_TIMES ? [] : null;
@@ -4459,6 +4461,7 @@ export function runRules(world: RuleWorld, skip: ReadonlySet<string> = NO_SKIP):
       findings.push(failureFinding(rule, 'timed-out'));
       continue;
     }
+    onRule?.(rule.id);
     const start = times ? performance.now() : 0;
     try {
       if (import.meta.env.DEV && forced === rule.id) {

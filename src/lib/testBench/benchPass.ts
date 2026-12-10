@@ -67,16 +67,34 @@ export function createJsonByteCounter(): (value: unknown) => number {
   return (value) => measure(value, 0, 'world');
 }
 
+/* eslint-disable no-restricted-syntax -- worker phase names, not text */
+/** The progress values the Bench worker posts as each phase starts. */
+export const BENCH_PHASE = {
+  /** Message arrival, and again once the UI Language catalog has loaded. */
+  received: 'received',
+  rulePrefix: 'rule:',
+  rule: (ruleId: string) => `rule:${ruleId}`,
+  bytes: 'bytes',
+} as const;
+/* eslint-enable no-restricted-syntax */
+
+/** What one pass is told: the rules to skip, and where to report each phase as it starts. */
+export interface BenchPassOptions {
+  skip?: ReadonlySet<string>;
+  /** Hears `rule:<id>` before each rule runs, then `bytes` before the byte count. */
+  onPhase?: (phase: string) => void;
+}
+
 /** A pass's answer as the worker sends it: the findings only when they differ from its last answer. */
 export type BenchReply = Pick<BenchPassResult, 'bytes'> & Partial<Pick<BenchPassResult, 'findings' | 'keys'>>;
 
 /** Passes over a mirrored world, replying without findings while they stay as last sent, so an edit that
  *  changes no finding costs the editor no transfer and no re-render of the list. */
-export function createBenchReplier(): (world: RuleWorld) => BenchReply {
+export function createBenchReplier(): (world: RuleWorld, options?: BenchPassOptions) => BenchReply {
   const pass = createBenchPass();
   let lastSaid: string | null = null;
-  return (world) => {
-    const result = pass(world);
+  return (world, options) => {
+    const result = pass(world, options);
     const said = JSON.stringify(result.findings);
     if (said === lastSaid) return { bytes: result.bytes };
     lastSaid = said;
@@ -88,14 +106,15 @@ export function createBenchReplier(): (world: RuleWorld) => BenchReply {
 const FORCED_PASS_FAILURE = '__benchFail';
 
 /** A pass that remembers the byte figure of every record it has measured. */
-export function createBenchPass(): (world: RuleWorld) => BenchPassResult {
+export function createBenchPass(): (world: RuleWorld, options?: BenchPassOptions) => BenchPassResult {
   const count = createJsonByteCounter();
-  return (world) => {
+  return (world, { skip, onPhase } = {}) => {
     // DEV only: a world with this name fails the whole pass, so the failed state can be seen.
     if (import.meta.env.DEV && import.meta.env.MODE !== 'test' && world.worldOverview?.name === FORCED_PASS_FAILURE) {
       throw new Error('Forced Test Bench pass failure');
     }
-    const findings = runRules(world);
+    const findings = runRules(world, skip, onPhase && ((ruleId) => onPhase(BENCH_PHASE.rule(ruleId))));
+    onPhase?.(BENCH_PHASE.bytes);
     // Publish sends the stored copy, which carries the version stamp `saveWorld` puts on it.
     const bytes = count(worldPublishPayload({ version: APP_VERSION, ...world }).contentData);
     return { findings, keys: findings.map(findingKeys), bytes };

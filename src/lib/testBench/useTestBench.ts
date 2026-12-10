@@ -153,7 +153,7 @@ export function useTestBench({
     requestKey,
   });
   // Null until the first pass finishes: the list holds every row till then, so it never reads as clean.
-  const pass = useBenchPass(benchWorld);
+  const pass = useBenchPass(benchWorld, worldId ?? '');
   const publishBytes = pass.bytes;
   // Script execution is the one check the live pass can't carry — each script costs a sandbox VM. Its
   // findings are held from the last explicit run and dropped the moment the world moves, so a repaired script

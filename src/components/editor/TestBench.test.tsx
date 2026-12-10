@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { buildAiContext, type AiContextData } from '@/lib/testBench/aiContext';
 import { buildLens, EMPTY_LENS, lensLocationOptions, lensPersonaOptions, type LensState } from '@/lib/testBench/lens';
@@ -899,5 +899,25 @@ describe('the Issues list after a failed check', () => {
     renderBench(defective, { issues: { failed: true } });
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Old Tobb' })).toBeInTheDocument();
+  });
+});
+
+describe('the failure row', () => {
+  const failureRow = () => screen.getByRole('button', { name: 'Copy Details' }).parentElement!;
+
+  it('offers Check Again beside Copy Details when a check timed out', async () => {
+    const onCheckAgain = vi.fn();
+    const props = benchProps(groupFindings(runRules(defective, new Set([RULES[0].id]))), { issues: { onCheckAgain } });
+    render(<TestBench {...props} />, { wrapper: TooltipProvider });
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    await userEvent.click(within(failureRow()).getByRole('button', { name: 'Check Again' }));
+    expect(onCheckAgain).toHaveBeenCalledOnce();
+  });
+
+  it('offers no Check Again when every check in it failed with an error', () => {
+    const throwing = { ...defective, worldOverview: { ...defective.worldOverview, name: `__benchThrow:${RULES[0].id}` } };
+    renderBench(throwing);
+    expect(within(failureRow()).queryByRole('button', { name: 'Check Again' })).toBeNull();
   });
 });
