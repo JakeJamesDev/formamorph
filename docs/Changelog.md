@@ -46,6 +46,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The Test Bench no longer hangs on scripts with many backslashes.** Its Issues list now finishes on scripts that build regex patterns in strings or hold a regex with an apostrophe.
     - **A broken or stuck Test Bench check no longer freezes the World Editor or hides other issues.** The Issues list names that check, with **Copy Details** and **Check Again**, and lists the rest. If no check can run, it says so.
     - **A slow trait check in the Test Bench now shows as one row, not ten.** When the trait requirement and Pick Count checks take too long or stop with an error, one row says so and your other issues still show. **Check Again** runs them again.
+    - **The Test Bench's trait checks now finish much faster on worlds with large trait groups.** This matters most when entities hold a linked trait group.
   - **In the World Editor, a world trait's stat list no longer shows Blueprint stats, which it can't change.** A trait inside Blueprints still lists them.
   - **The wiki now matches the newest release.** Docs changes appear there once they ship.
 

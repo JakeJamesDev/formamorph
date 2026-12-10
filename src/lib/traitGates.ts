@@ -879,26 +879,93 @@ function targetsOf(req: TraitRequirement, from: GateScopeTree, idx: Index): Loca
   return [...set].flatMap((ownerId) => ids.flatMap((id) => idx.owners.get(ownerId)?.traits.get(id) ?? []));
 }
 
-/** Whether `req` on `from` could be met by `p` being active. A Not Condition is never met by a trait. */
+/** The traits whose being active could meet `req` on `from`. A Not Condition is never met by a trait. */
+const meetersOf = (req: TraitRequirement, from: GateScopeTree, idx: Index): Located<Trait>[] =>
+  req.not ? [] : targetsOf(req, from, idx);
+
+/** Whether `req` on `from` could be met by `p` being active. */
 const metBy = (req: TraitRequirement, from: GateScopeTree, p: Located<Trait>, idx: Index): boolean =>
-  !req.not && targetsOf(req, from, idx).includes(p);
+  meetersOf(req, from, idx).includes(p);
 
 /** Order turned-off traits so each comes before every trait it required; ties and loops go by authored rank. */
 function cascadeOrder(off: Located<Trait>[], idx: Index, rank: ReadonlyMap<string, number>): Located<Trait>[] {
-  const ordered = byRank(off, rank);
-  const prerequisites = new Map(ordered.map((d) => [keyOf(d), ordered.filter((p) =>
-    p !== d && conditionsOf(d.item.requires).some((req) => metBy(req, d.owner, p, idx)))]));
-  const dependents = new Map(ordered.map((p) => [keyOf(p), 0]));
-  for (const list of prerequisites.values()) for (const p of list) dependents.set(keyOf(p), dependents.get(keyOf(p))! + 1);
+  const ordered = byRank([...new Set(off)], rank);
+  const position = new Map(ordered.map((t, i) => [t, i]));
+  // Each trait's prerequisites: the other turned-off traits that could meet one of its Conditions.
+  const prerequisites = ordered.map((d) => {
+    const found = new Set<number>();
+    for (const req of conditionsOf(d.item.requires)) {
+      for (const p of meetersOf(req, d.owner, idx)) {
+        const i = position.get(p);
+        if (i !== undefined && p !== d) found.add(i);
+      }
+    }
+    return [...found];
+  });
+  const dependents = new Array<number>(ordered.length).fill(0);
+  for (const list of prerequisites) for (const i of list) dependents[i]++;
+  // Heap on list position, not rank: ranks can tie.
+  const ready = new MinHeap();
+  dependents.forEach((n, i) => { if (n === 0) ready.push(i); });
+  const done = new Array<boolean>(ordered.length).fill(false);
   const out: Located<Trait>[] = [];
-  const left = new Set(ordered);
-  while (left.size) {
-    const next = ordered.find((t) => left.has(t) && dependents.get(keyOf(t)) === 0) ?? ordered.find((t) => left.has(t))!;
-    left.delete(next);
-    out.push(next);
-    for (const p of prerequisites.get(keyOf(next))!) dependents.set(keyOf(p), dependents.get(keyOf(p))! - 1);
+  let earliestLeft = 0;
+  while (out.length < ordered.length) {
+    let next = -1;
+    while (ready.size) {
+      const i = ready.pop();
+      if (!done[i]) { next = i; break; }
+    }
+    // A loop: take the earliest trait left.
+    if (next < 0) {
+      while (done[earliestLeft]) earliestLeft++;
+      next = earliestLeft;
+    }
+    done[next] = true;
+    out.push(ordered[next]);
+    for (const i of prerequisites[next]) if (--dependents[i] === 0 && !done[i]) ready.push(i);
   }
   return out;
+}
+
+/** A binary min-heap of numbers. */
+class MinHeap {
+  private readonly items: number[] = [];
+
+  get size(): number { return this.items.length; }
+
+  push(value: number): void {
+    const a = this.items;
+    a.push(value);
+    let i = a.length - 1;
+    while (i > 0) {
+      const parent = (i - 1) >> 1;
+      if (a[parent] <= a[i]) break;
+      [a[parent], a[i]] = [a[i], a[parent]];
+      i = parent;
+    }
+  }
+
+  pop(): number {
+    const a = this.items;
+    const top = a[0];
+    const last = a.pop()!;
+    if (a.length) {
+      a[0] = last;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1;
+        const r = l + 1;
+        let m = i;
+        if (l < a.length && a[l] < a[m]) m = l;
+        if (r < a.length && a[r] < a[m]) m = r;
+        if (m === i) break;
+        [a[m], a[i]] = [a[i], a[m]];
+        i = m;
+      }
+    }
+    return top;
+  }
 }
 
 /** The traits `lists` names, each located in its own owner; an id the owner lacks is skipped. */

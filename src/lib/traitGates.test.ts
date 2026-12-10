@@ -358,6 +358,16 @@ describe('settle', () => {
     expect(ids(result.turnedOff)).toEqual(['Beast Tamer', 'Pack Leader']);
   });
 
+  it('turns off a trait proposed twice once, still before its prerequisite', () => {
+    const traits = [
+      T('Beast Tamer', { requires: [{ all: [trait('Pack Leader')] }] }),
+      T('Tamed'),
+      T('Pack Leader', { requires: [{ all: [trait('Tamed')] }] }),
+    ];
+    const result = settle(world(traits, [], ['Pack Leader', 'Beast Tamer', 'Beast Tamer']));
+    expect(ids(result.turnedOff)).toEqual(['Beast Tamer', 'Pack Leader']);
+  });
+
   it('orders the turned-off list the same way whatever order the traits are authored in', () => {
     const traits = [
       T('Pack Leader', { requires: [{ all: [trait('Tamed')] }] }),
