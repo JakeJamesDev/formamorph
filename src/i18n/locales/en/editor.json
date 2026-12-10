@@ -3032,12 +3032,12 @@
         "summary": "The world is over the publish limit"
       },
       "benchCheckFailed": {
-        "summary_one": "{{count, number}} check didn’t finish. Its issues aren’t listed",
-        "summary_other": "{{count, number}} checks didn’t finish. Their issues aren’t listed",
+        "summary_one": "{{count, number}} check didn’t finish. Its issues aren’t listed.",
+        "summary_other": "{{count, number}} checks didn’t finish. Their issues aren’t listed.",
         "failed": "A check stopped with an error. Its issues aren’t listed: “{{check}}”",
-        "failedUnnamed": "A check stopped with an error. Its issues aren’t listed",
+        "failedUnnamed": "A check stopped with an error. Its issues aren’t listed.",
         "timedOut": "A check took too long and was skipped. Its issues aren’t listed: “{{check}}”",
-        "timedOutUnnamed": "A check took too long and was skipped. Its issues aren’t listed"
+        "timedOutUnnamed": "A check took too long and was skipped. Its issues aren’t listed."
       },
       "sourceNotFound": {
         "summary_one": "{{count, number}} linked copies follow a source the author removed",
