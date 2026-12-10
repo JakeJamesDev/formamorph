@@ -17,9 +17,9 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 #### 🔧 Fixed
 
 - **👤 User-facing**
-  - **Formaquestion answers offer Insert only on script blocks.** Other code blocks, such as settings or plain text, now show Copy alone.
-  - **An entity Formaquestion writes in the World Editor now shows as a card with Add, even when it's long.** Lines such as AGE: or SEX:, bold labels and a Name below the description no longer turn the card into code.
-  - **An entity Formaquestion writes with no name, two names or no AI description now stays a card.** Add is off on it, and its tip says what's wrong. It no longer turns into a code block.
+  - **Formaquestion:**
+    - **Answers offer Insert only on script blocks.** Other code blocks, such as settings or plain text, now show Copy alone.
+    - **An entity an answer writes in the World Editor now always shows as a card, never as code.** Long ones, AGE: or SEX: lines, bold labels and a Name below the description now get Add. One with no name, two names or no AI description keeps Add off, and its tip says what's wrong.
 
 ---
 

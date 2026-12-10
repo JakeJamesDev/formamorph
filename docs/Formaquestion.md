@@ -419,7 +419,7 @@ With the mascot on, these lines say its name. A custom mascot's lines use its ow
 - The empty conversation asks you to **Ask Morphie how to do something in Formamorph**.
 
 - **Sources**, under an answer, lists the guide sections that the AI got. Select one to read it. Select **Sources** to fold the list to **Sources (N)**. Later answers start the same way.
-- A code block in an answer has **Copy**. It also has **Insert**, which adds the code as a new script of the timing you pick, on the stat, trait or world whose **Scripts** tab is open. With no **Scripts** tab open, **Insert** is off.
+- A code block in an answer has **Copy**. A JavaScript block also has **Insert**, which adds the code as a new script of the timing you pick, on the stat, trait or world whose **Scripts** tab is open. With no **Scripts** tab open, **Insert** is off.
 - **Take Me There**, next to **Sources**, opens the screen that the top source describes. See [How to Go to the Screen an Answer Describes](#how-to-go-to-the-screen-an-answer-describes).
 - **Ask the Community**, under a finished answer, opens a new community question with your question as its title. See [How to Ask the Community](#how-to-ask-the-community).
 - **Thinking**, above an answer, shows how the AI reasoned, when your model reasons. It starts closed. Open or close one, and later answers start the same way.

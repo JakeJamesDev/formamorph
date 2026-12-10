@@ -58,7 +58,7 @@ export function onScriptInsert(listener: (event: ScriptInsertEvent) => void): ()
 /** Whether a fence's language marks its block as a script, which Insert can write. */
 export const isScriptFence = (language: string): boolean => /^(?:js|javascript)$/i.test(language);
 
-const asTiming =(word: string | undefined): ScriptTiming | undefined => {
+const asTiming = (word: string | undefined): ScriptTiming | undefined => {
   const lower = word?.trim().toLowerCase();
   return SCRIPT_TIMINGS.find((timing) => timing === lower);
 };
