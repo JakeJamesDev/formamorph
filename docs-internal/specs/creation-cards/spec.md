@@ -1,6 +1,7 @@
 # Spec: Creation Cards
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-10, tickets 01–03, last landing 84aa62b80. Review: one doc line and the changelog fixed, 3 gaps deferred to the backlog. Gates green on 2026-12-10.
 Spec session: creation-cards — spec
 
 ## Problem Statement
