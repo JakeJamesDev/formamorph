@@ -25,7 +25,7 @@ async function showHome() {
       : `<table class="runs"><thead><tr><th>Probe</th><th>Started</th><th>Commit</th><th>Model</th><th>Arms</th><th>Cases</th></tr></thead><tbody>${runs
           .map(
             (run) => `<tr class="run-row"><td><a href="/run/${esc(run.id)}">${esc(run.probe)}</a></td><td title="${esc(run.date)}">${esc(when(run.date))}</td>
-            <td class="mono">${esc(String(run.commit ?? '').slice(0, 9))}${run.dirty ? ' <span class="dirty" title="${DIRTY_TIP}">dirty</span>' : ''}</td>
+            <td class="mono">${esc(String(run.commit ?? '').slice(0, 9))}${run.dirty ? ` <span class="dirty" title="${DIRTY_TIP}">dirty</span>` : ''}</td>
             <td>${esc(run.model)}</td><td>${esc(run.arms.join(', '))}</td><td title="${run.records} records">${run.cases}</td></tr>`,
           )
           .join('')}</tbody></table>`
