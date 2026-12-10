@@ -19,7 +19,7 @@ A build step writes one JSON help pack the Discord bot reads at a release tag: t
 - [x] Each section carries id, page, heading, text, vector and the wiki URL the app's wiki-target rule gives it, including repeated and split headings, proven on a fixture. helpPack.test.ts: `#setup-1` and every part of a split section.
 - [x] The pack holds the changelog of recent releases. The last 10 across series (Q34), helpPack.test.ts.
 - [x] The pack has a format version field, and its shape is described for the server side in the spec's terms. `formatVersion: 1`; shape in help-pack.md.
-- [ ] The release steps run the command and commit the pack with the release.
+- [x] The release steps run the command and commit the pack with the release. *(release skill step 4c, edited on the main checkout 2026-12-10)*
 - [x] No existing app prompt, preset or test output changes. No prompt or preset file changed; affected tests green, releasedMinorChangelog tests unchanged and green.
 
 ## Landed
