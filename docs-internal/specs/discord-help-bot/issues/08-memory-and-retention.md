@@ -21,3 +21,4 @@ The bot remembers a short note per player, written by Haiku when a conversation 
 - [ ] 👍 and 👎 are stored on the right reply, including on replies older than the gateway cache.
 - [ ] The sweep removes rows older than the setting's retention and keeps the user's own rows and pairs.
 - [ ] `/forget-me` removes the note, log rows, the bot's replies to that player, reactions, usage rows, limit counters and pairs built on their messages, and keeps the user's replies.
+- [ ] A deleted player message also leaves every pair built on it; the user's reply stays without the question (Q38).
