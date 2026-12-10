@@ -58,7 +58,7 @@ const legacyTurn = (turn: number, gameStates: NestedState[]): NestedState => ({
 /** A three-deep nested legacy record: turn 3 holds turn 2, which holds turn 1. */
 const nestedSave = (id: string) => ({
   id, name: 'old', ...legacyTurn(3, [legacyTurn(2, [legacyTurn(1, [])])]),
-  // SaveRecord no longer types the pre-flat shape.
+  // The pre-flat shape predates the save types.
 }) as unknown as SaveRecord;
 
 const supporterCopy = { listingId: 'listing', accountId: 'account', revision: 1, sourceWorldId: 'source' };

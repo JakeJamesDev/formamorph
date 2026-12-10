@@ -10,7 +10,7 @@ import { useTtsPlayback } from '../lib/useTtsPlayback';
 import { useStableCallback } from '@/lib/useStableCallback';
 import {
   NO_MODIFIERS, buildSaveRecord, buildStateSnapshot, decodeSave, liveValuesOf, storedFormOf,
-  type DecodedSave, type FlattenSave, type LoadNotice, type LoadedPlaythrough, type SaveWorld,
+  type DecodedSave, type FitEntity, type FlattenSave, type LoadNotice, type LoadedPlaythrough, type SaveWorld,
 } from '@/lib/saveCodec';
 import { offerContentUpdate } from '../lib/needsVersion';
 import { loreEntries, NO_LORE_TOGGLES, playthroughBooks } from '../lib/loreToggles';
@@ -31,13 +31,11 @@ import type { ActionSnapshot, ListedAction, SentActionMap } from '../lib/actionL
 import { matchChoicesToAction, CONTINUE_CHOICE } from '../lib/choices';
 import { pageStatDeltas } from '../lib/statChanges';
 import type { AppliedTraitValues } from '../lib/traitRuntime';
-import type { OwnerStatTraits } from '../lib/inventory';
 import { pageAssistantIndex, pageNextActionIndex, placeSnapshot } from '../lib/turnHistory';
 import { isWeatherKind } from '@/lib/weather';
 import { appliedValuesOf, withTraitCopies } from '../lib/traitCopies';
 import { backfillEntityStats, entityStatDeltas, withEntityStatValue } from '../lib/entityStats';
 import { movedPositions, runtimePositions, withRuntimePositions, type FollowerState } from '../lib/entityFollowing';
-import type { RoutineEntity } from '../lib/entityKind';
 import { followerIds, placeAll, waitingIds, type PositionWorld } from '../lib/positionPlay';
 import { deltasOf, useStatDeltas } from '../lib/useStatDeltas';
 
@@ -711,16 +709,12 @@ function useProvideGameplay() {
     }
   }, [addSystemLogEntry]);
 
-  /** Load a save by its record `id` from IndexedDB and restore it. A flat envelope (`isSaveEnvelope`, current or
-   *  legacy numeric version) loads directly; an older nested shape is flattened off-thread via the
-   *  `convertSaveFile` worker, with a best-effort raw load if conversion throws. Returns success.
-   *  `worldEntities` given, the owned trait state and stat values of an entity the playthrough no longer holds
-   *  are dropped, and each authored entity's missing stats are backfilled. `vrmStore` is the world's Avatar
-   *  store, which a pre-per-entity-Avatar save's chosen Avatar remaps against. `entityOn` picks the entities the
-   *  engine places: the In-Play World's. `effects` are the world's, which a save's timed item rows become copies of. */
+  /** Load a save by its record `id` from IndexedDB, decode it through the Save Codec against the open world, and
+   *  apply it. Returns success. The arguments after `saveId` are the codec's world values; `entityOn` picks the
+   *  entities the engine places: the In-Play World's. */
   const loadGame = useCallback(async (
-    saveId: string, locations: GameLocation[], worldStats: Stat[] = [], worldEntities?: readonly (RoutineEntity & Pick<Entity, 'locations' | 'customPersona' | 'stats' | 'enabledWhen'>)[],
-    vrmStore?: WorldVrmStore, items?: readonly Item[], ownerStatTraits?: (state: GameState, persona?: PersonaRef) => OwnerStatTraits,
+    saveId: string, locations: GameLocation[], worldStats: Stat[] = [], worldEntities?: readonly FitEntity[],
+    vrmStore?: WorldVrmStore, items?: readonly Item[], ownerStatTraits?: SaveWorld['ownerStatTraits'],
     connections: readonly Connection[] = [], entityOn: (entity: Pick<Entity, 'id'>) => boolean = () => true, effects: readonly Effect[] = [],
   ) => {
     const world: SaveWorld = {

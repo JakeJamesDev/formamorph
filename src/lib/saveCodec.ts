@@ -196,7 +196,7 @@ export function buildSaveRecord(state: GameState, rollbackStates: readonly GameS
     messageHistory: current.fullMessageHistory ?? [],
     currentState: stripSnapshotHistory(current),
     stateHistory: rollbackStates.map(stripSnapshotHistory),
-    version: APP_VERSION, // legacy envelopes used numeric 2 ≙ v1.2
+    version: APP_VERSION, // a legacy envelope carries numeric 2 (≙ v1.2)
     dictionaries: p.runtimeDictionaries,
     ...(p.placeholderRolls.world || p.placeholderRolls.unique ? { placeholderRolls: p.placeholderRolls } : {}),
     ...(Object.keys(p.memoryPins).length ? { memoryPins: p.memoryPins } : {}),
