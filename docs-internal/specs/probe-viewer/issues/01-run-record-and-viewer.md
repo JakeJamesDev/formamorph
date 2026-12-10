@@ -1,6 +1,6 @@
 # 01: Run Record And Viewer
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium
@@ -23,12 +23,20 @@ A probe writes a run while it runs, and the user opens it in a dark page in the 
 
 ## Acceptance criteria
 
-- [ ] A run written with the writer loads through the loader with every case, arm, section and metric intact, and its provenance round-trips, including the dirty flag.
-- [ ] A crash after some records still leaves a run the loader reads.
-- [ ] A case missing one arm still shows its other arm.
-- [ ] Opening a run a second time makes no network calls for token counts.
-- [ ] A scripted Playwright load in the Browser pane's width and at 1400px shows the run list and an open case; frames at `.scratch/frames/probe-viewer-01-800.png` and `.scratch/frames/probe-viewer-01-1400.png`, dark.
-- [ ] Each metric pill's tooltip carries the declared explanation and good direction.
-- [ ] Selecting cases does not move any row in the case list (measured row positions).
+- [x] A run written with the writer loads through the loader with every case, arm, section and metric intact, and its provenance round-trips, including the dirty flag. (`runLoader.test.ts`: "loads every case, arm, section and metric", "round-trips the provenance")
+- [x] A crash after some records still leaves a run the loader reads. ("keeps the records written before a crash mid-write")
+- [x] A case missing one arm still shows its other arm. ("shows the arm a case has when it misses the other"; DOM read: one `.no-arm` column on ferry#3)
+- [x] Opening a run a second time makes no network calls for token counts. ("are measured on the first open and come from the cache on the second")
+- [x] A scripted Playwright load in the Browser pane's width and at 1400px shows the run list and an open case; frames at `.scratch/frames/probe-viewer-01-800.png` and `.scratch/frames/probe-viewer-01-1400.png`, dark. (`.scratch/pv-check.mjs`: run rows read, case opened, body `rgb(23, 23, 26)`, no page errors)
+- [x] Each metric pill's tooltip carries the declared explanation and good direction. (unit test "carry the declared explanation and the good direction"; DOM read of `.pill.metric` titles)
+- [x] Selecting cases does not move any row in the case list (measured row positions). (bounding boxes of every row equal before and after each selection, at 800 and 1400)
 
 For you: open the viewer from its launch entry and judge whether a run reads clearly.
+
+## Landed
+
+**Not verified**
+- None.
+
+**For you**
+- For you: open the viewer from its launch entry and judge whether a run reads clearly. (`npm run probe-viewer -- --sample` writes a sample run; frames at `.scratch/probe-viewer-01/frames/probe-viewer-01-800.png` and `.scratch/probe-viewer-01/frames/probe-viewer-01-1400.png`)

@@ -105,13 +105,15 @@ Settled with the user on 2026-12-10 in the grill, after a throwaway prototype on
   ```
   record: { case, arm, input, request: { messages }, output, metrics: { <id>: number|null }, evidence: [
     { target: 'request' | 'output', message?: number, start, end, label, note? } ] }
-  header: { probe, date, commit, dirty, prompts: { <name>: hash }, model, endpoint, samplers, labels,
+  header: { probe, date, commit, dirty, dirtyFiles, prompts: { <name>: hash }, model, endpoint, samplers, labels,
     arms: [{ id, description }], metrics: [{ id, label, explain, better: 'higher'|'lower'|'none', primary? }],
     legend: [{ label, explain, tone }] }
   stars: [{ case, arm?, note }]
   ```
-- **Shared writer.** A harness module that a probe opens with its header and then feeds records as cases finish. It writes as it goes, so a crashed run keeps what it already wrote. It computes the prompt hashes and the git commit and dirty flag itself.
-- **Viewer server.** A small static server started by an npm script and a launch configuration entry. It serves the page and lists the runs. On the first open of a run, it measures token counts for each distinct section and output with the cloud default endpoint (Q4) and caches them in the run folder.
+- **Run folder.** A run is a folder per probe and start time inside the runs folder, holding `run.json` (header), `records.jsonl`, `stars.json` and `tokens.json`. The viewer ignores the older flat files already in the runs folder (ticket 01 ruling).
+- **Shared writer.** A harness module that a probe opens with its header and then feeds records as cases finish. It writes as it goes, so a crashed run keeps what it already wrote. It computes the prompt hashes, the git commit and the dirty state itself. `dirty` is true when a tracked file differs from HEAD (untracked files are ignored), and `dirtyFiles` lists those files, because the shared checkout is almost always dirty from peer sessions (ticket 01 ruling).
+- **Sample run.** One fixture module writes a small two-arm run through the writer, with one case missing an arm. Tests write it into a temp folder. A `--sample` flag on the viewer's npm script writes it into the runs folder (ticket 01 ruling).
+- **Viewer server.** A small static server started by an npm script and a launch configuration entry. It serves the page and lists the runs. On the first open of a run, it measures token counts for each distinct section and output with the cloud default endpoint (Q4), before it answers the run request. It sends 6 requests in parallel with 3 retries each, and caches the counts by content hash with the empty-message baseline. A text that still fails shows "?" and is measured again on the next open. The page shows a measuring state meanwhile (ticket 01 ruling).
 - **Run loader.** A pure module that turns a run folder's files into what the page shows:
   - cases grouped with their arms
   - request sections (system prompts split at `##` headings, other messages paired by position)

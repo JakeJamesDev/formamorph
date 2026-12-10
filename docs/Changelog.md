@@ -14,6 +14,12 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 
 ### Minor Changes
 
+#### ➕ Added
+
+- **🛠️ Developer tooling**
+  - **Probe Viewer:**
+    - **Probes can now write a run record that the Probe Viewer page shows.** Run `npm run probe-viewer` to list runs and see each case's arms, metric tooltips, request sections and measured token counts.
+
 #### 🔧 Fixed
 
 - **👤 User-facing**
