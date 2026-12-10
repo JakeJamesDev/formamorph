@@ -1,6 +1,6 @@
 # 01: Fix The Legacy Save Loads
 
-Status: ready-for-human
+Status: done
 Status note: Starts after Catalog Move ticket 22 lands; that ticket owns the contexts folder.
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

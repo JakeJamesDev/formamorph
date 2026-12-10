@@ -327,3 +327,30 @@ One line per gap, newest last:
 - 2026-12-10 · list-editor-auto-fold · src/lib/treeFit.ts:14 · a ArrowFunction mutant survives: () => undefined
 - 2026-12-10 · list-editor-auto-fold · src/lib/treeFit.ts:33 · a UnaryOperator mutant survives: +1
 - 2026-12-10 · list-editor-auto-fold · src/lib/treeFit.ts:56 · a EqualityOperator mutant survives: (rows[i + 1]?.depth ?? -1) >= row.depth
+- 2026-12-10 · save-codec · Implementation Decisions, Read: "The module names each step a form skips" · the skipped steps of the nested and raw forms are named only in TSDoc, not in code the way the Turn Landing names a mode's skips.
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:184 · a mutant survives (ArrowFunction), e.g. () => undefined
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:201 · a mutant survives (LogicalOperator), e.g. p.placeholderRolls.world && p.placeholderRolls.unique
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:240 · a mutant survives (ArrayDeclaration), e.g. ["Stryker was here"]
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:252 · a mutant survives (ArrayDeclaration), e.g. ["Stryker was here"]
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:336 · a mutant survives (ArrowFunction), e.g. () => undefined
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:344 · a mutant survives (ArrowFunction), e.g. () => undefined
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:345 · 9 mutants survive (ObjectLiteral, ConditionalExpression, LogicalOperator), e.g. {}
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:346 · 2 mutants survive (ObjectLiteral, ArrowFunction), e.g. {}
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:350 · 5 mutants survive (LogicalOperator, ConditionalExpression, BooleanLiteral), e.g. (!items || !worldEntities) && !entityIds
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:352 · a mutant survives (ArrowFunction), e.g. () => undefined
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:353 · 2 mutants survive (ArrayDeclaration, ArrowFunction), e.g. ["Stryker was here"]
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:357 · 3 mutants survive (BooleanLiteral, ConditionalExpression), e.g. ownerStatTraits
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:360 · a mutant survives (LogicalOperator), e.g. state.gameTime && 0
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:361 · 5 mutants survive (ObjectLiteral, ConditionalExpression, LogicalOperator), e.g. {}
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:375 · a mutant survives (ConditionalExpression), e.g. true
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:377 · 2 mutants survive (LogicalOperator, ArrayDeclaration), e.g. state.playerStartLocationId && pageOneLocationId(state.fullM
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:379 · a mutant survives (MethodExpression), e.g. discovered
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:387 · a mutant survives (ArrayDeclaration), e.g. ["Stryker was here"]
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:394 · a mutant survives (ConditionalExpression), e.g. true
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:397 · 2 mutants survive (ConditionalExpression), e.g. true
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:415 · a mutant survives (MethodExpression), e.g. worldEntities
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:420 · a mutant survives (ArrowFunction), e.g. () => undefined
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:454 · a mutant survives (ConditionalExpression), e.g. true
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:478 · a mutant survives (LogicalOperator), e.g. legacy.supporterCopy && null
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:510 · a mutant survives (ConditionalExpression), e.g. true
+- 2026-12-10 · save-codec · src/lib/saveCodec.ts:512 · a mutant survives (ConditionalExpression), e.g. false

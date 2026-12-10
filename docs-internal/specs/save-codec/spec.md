@@ -1,8 +1,8 @@
 # Spec: Save Codec
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-10. Tickets 01–08, 02 wontfix, last landing a65cfdd21. Review: spec text corrected; Standards fixes in 6ce1057d7. 27 gaps deferred to the backlog (1 spec line, 26 mutant lines). Closed red: eslint.rules.test.ts and src/components/whatsNew/WhatsNewHost.test.tsx timed out under load and pass when run alone.
 Spec session: save-codec — spec
-Status note: No ticket edits the contexts folder before Catalog Move ticket 22 lands; that ticket owns the folder and rewrites the save toasts and log lines.
 
 One pure module outside React turns playthrough state into a save record, and turns any stored save form back into state fitted to the open world. The gameplay provider keeps storage and React state. This is a move with four ruled fixes (Q15 to Q18). No save shape changes.
 
@@ -119,7 +119,7 @@ Rulings Q15 to Q22 follow an adversarial review and a mediator's check of it, bo
 - The world fit applies to the current state, to each rollback state, and to each Action List snapshot under its own persona, as today.
 - The result is one plain loaded playthrough: the state to restore, the rollback states, and every per-save value with its default for an older save, for all three forms (Q16). A value the load resets today (pending attachments, the entity image index) is part of the result.
 - One value can mean "leave as it is": the dictionaries, when the save holds none. That holds for every form, as it does for the envelope today.
-- The Supporter Copy marker is read from the stored record, as today, and is part of the result.
+- The Supporter Copy marker is read from the stored record and is part of the result, for every form. The envelope read it before the effort; the two legacy forms read it, and their dictionaries, from ticket 01 on.
 - For the nested form, the rollback states are the converted ones (Q15).
 - A pure function turns a saved state into live values: stat bases, applied trait values, the Modifier ledger without trait copies, visible entities, weather, and the notes recovery. The state restore calls it in both modes (Q21). The location lookup stays in the state restore.
 - A locked format returns a notice and no playthrough.
@@ -200,6 +200,7 @@ Rules:
 **Findings for the close triage.** Collected from landings; none is ruled or ticketed.
 
 - Ticket 06: a save whose current location is not in the open world keeps the location of the playthrough before it, because the state restore sets the location only when it finds it. Evidence: the numeric-envelope fixture's saved location is not in its world, and its expected state holds the previous playthrough's location; the codec parity test names the case.
+- Close review: from ticket 01, a legacy load reads the stored record's dictionaries and Supporter Copy marker, as the envelope load does; before, a legacy load read neither. Q16 asked only for resets. A player sees it only with a legacy save that carries either field, which predates both.
 - Ticket 07, by design (as the ticket 06 entry below): after a failed raw load, the rollback states of the playthrough before it stay. The old raw path cleared them before its restore; decode now returns no playthrough, and the apply sets rollback states only after a restore succeeds.
 - Ticket 07, from Q19: the "converted" and "failed to convert" log lines are gone in every case. Before, each could survive a load that failed before the log was replaced.
 - Ticket 06, by design (Q5): a throw while fitting a rollback state or an Action List snapshot fails the load before any restore. Before, the current state was restored first and the load then failed with the same toast.
