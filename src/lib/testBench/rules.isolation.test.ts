@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Entity, WorldOverview } from '@/types';
 import { APP_VERSION } from '@/lib/appVersion';
+import { STACK_FRAME_RE } from '@/test/stackFrames';
 import {
   BENCH_CHECK_FAILED, RULES, groupFindings, isAdvancedRule, isRuleFixable, runRules, type Finding, type Rule, type RuleWorld,
 } from './rules';
@@ -93,7 +94,7 @@ describe('rule isolation', () => {
 
     expect(details).toContain(`Check: ${rule.id}`);
     expect(details).toContain('Error: RangeError');
-    expect(details).toMatch(/\n\s+at\s/);
+    expect(details).toMatch(STACK_FRAME_RE);
     expect(details).toContain(APP_VERSION);
     expect(details).not.toContain('Moonwell');
     expect(details).not.toContain('notAFrame');

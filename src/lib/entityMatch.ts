@@ -183,9 +183,14 @@ function strongestAliasMatch(
   return best && { alias: best.alias, spans: best.spans };
 }
 
-// Straight or curly double-quoted spans. Single quotes are left alone — apostrophes make them
-// unreliable. A trailing unterminated opener runs to the end of the text.
-const QUOTED_SPEECH_RE = /["“][^"”]*(?:["”]|$)/g;
+/**
+ * Straight or curly double-quoted spans. Single quotes are left alone, since apostrophes make them
+ * unreliable. A trailing unterminated opener runs to the end of the text.
+ */
+export const QUOTED_SPEECH_RE = /["“][^"”]*["”]?/g;
+
+/** Text after a quote that opens with "you" as its subject: `," you say`. */
+export const PLAYER_AFTER_QUOTE_RE = /^\s*(?:,\s*)?you\b(?!['’])/i;
 
 // A quoted run replaced by blank space of the same width, newlines kept — so the result is the same
 // length as its input and a span found in it indexes the original text unchanged. Whitespace is inert to
@@ -218,7 +223,7 @@ function keepSelfIntroductions(run: string): string {
 // The quote at [start, end) of `paragraph` is the player's: "you" is the subject right after it
 // (`"…," you say`), or of the lead-in that ends at it (`You say, "…"`).
 function spokenByPlayer(paragraph: string, start: number, end: number): boolean {
-  return /^\s*,?\s*you\b(?!['’])/i.test(paragraph.slice(end))
+  return PLAYER_AFTER_QUOTE_RE.test(paragraph.slice(end))
     || /(?:^|[.!?]["”]?\s+)you\b[^.!?"“”]*[,:]\s*$/i.test(paragraph.slice(0, start));
 }
 
@@ -381,7 +386,26 @@ function inOrderSpans(text: string, words: string[]): TextSpan[] {
 const INNER_POSSESSIVE_RE = /(?:\w['’]s|s['’])\s/i;
 
 const POSSESSIVE_THEN_WORD_RE = /^(?:['’]s|['’])\s+([A-Z][\w-]*)/;
-const WORD_THEN_POSSESSIVE_RE = /([A-Z][\w-]*?)(?:['’]s|['’])\s+$/;
+
+const isWordChar = (c: string) => /[\w-]/.test(c);
+
+/**
+ * The word before a possessive that closes `before` ("…the Captain's "), from its first capital on.
+ * It scans back from the end, so the cost stays linear in the length of `before`.
+ */
+export function wordBeforePossessive(before: string): string | undefined {
+  const body = before.trimEnd();
+  if (body.length === before.length) return undefined;
+  const cut = /['’]s$/.test(body) ? 2 : /['’]$/.test(body) ? 1 : 0;
+  if (!cut) return undefined;
+  const end = body.length - cut;
+  let start = end;
+  while (start > 0 && isWordChar(body[start - 1])) start--;
+  for (let at = start; at < end; at++) {
+    if (/[A-Z]/.test(body[at])) return body.slice(at, end);
+  }
+  return undefined;
+}
 
 // Whether a partial hit on `word` is half of "Captain's Hall": a possessive joins it to another word of
 // the same `name`. That pair reads as one other thing, so neither word refers to the name. `before` and
@@ -390,7 +414,7 @@ function isSplitByPossessive(before: string, after: string, name: string, word: 
   const others = name.split(/\s+/).filter((w) => w.toLowerCase() !== word.toLowerCase());
   const isOther = (neighbor: string | undefined) =>
     !!neighbor && others.some((w) => new RegExp(`^(?:${wordForms(w).map(escapeRegExp).join('|')})$`, 'i').test(neighbor));
-  return isOther(POSSESSIVE_THEN_WORD_RE.exec(after)?.[1]) || isOther(WORD_THEN_POSSESSIVE_RE.exec(before)?.[1]);
+  return isOther(POSSESSIVE_THEN_WORD_RE.exec(after)?.[1]) || isOther(wordBeforePossessive(before));
 }
 
 /**

@@ -41,7 +41,8 @@ export const touchedSince = (base) => (base.startsWith('@') ? listedFiles(base) 
  */
 export const ALWAYS_RUN = {
   'eslint.literal-guard.test.ts': 'scans every source file so no file belongs to two guard lines, and lints its typed fixture by path',
-  'scripts/buildDecision.test.mjs': 'scans every tracked source file and glob import to keep the build skip set honest',
+  'eslint.regexp.test.ts': 'checks that each Test Bench regex helper the lint config names still exists',
+  'scripts/buildDecision.test.mjs':'scans every tracked source file and glob import to keep the build skip set honest',
   'scripts/changelogFormat.test.mjs': 'reads docs/Changelog.md and runs scripts/extractReleaseNotes.mjs as a child process',
   'scripts/noPersonalPaths.test.mjs': 'scans every tracked text file for personal details',
   'scripts/recentChangesSlice.test.mjs': 'reads docs/Changelog.md',

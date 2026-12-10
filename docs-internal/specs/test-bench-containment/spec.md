@@ -91,6 +91,9 @@ The structural gaps:
   - The row keeps Dismiss. The dismissal key includes the failed rule ids, so a different failure shows again.
   - DEV only: the rule pass throws inside rule X when the world's name is `__benchThrow:<ruleId>`. It works in the worker and in-thread, and it is compiled out of production.
   - The DEV timing log is one debug line per pass: the total and the 5 slowest rules.
+- **Lint scope (ticket 02 rulings).**
+  - The error scope is the whole Test Bench folder, test files included, plus each direct import of the rule pass whose called functions run a regex. A deliberately slow test fixture takes an inline disable with a reason.
+  - The entity-match module is in scope, because the Triggers trace calls its regexes on world text. Its three flagged regexes are rewritten with same-matches tests, and play's mention tagging must match exactly as before.
 - **Failed state (ticket 04 rulings).**
   - The flask badge shows the failed state with the existing corner-dot pattern of the Design System (accessible name and tooltip), in the destructive color. The color is a For-you item for the user.
   - The failed state drops the last pass's findings. The error line and Check Again sit at the top of the Issues list. The rows outside the pass (world size, layered sizes, mask aspects, sources, script check) still show under it.
@@ -135,7 +138,7 @@ A good test drives a public seam with real inputs and asserts what the author or
 ## Further Notes
 
 - The bug report that started this effort measured the current regex at 12 s for one line with 20 escaped `\w+` pieces. The linear form was about 1 ms.
-- Repo measurement 2026-12-10: eslint-plugin-regexp 3.3.3 flags `/^(a+)+$/` but not the escape-alternation shape `(?:\\.|(?!\1).)*`. It reports 144 findings in 63 non-test files across the app, 22 of them in the rule pass.
+- Repo measurement 2026-12-10: eslint-plugin-regexp 3.3.3 flags `/^(a+)+$/` but not the escape-alternation shape `(?:\\.|(?!\1).)*`. It reports 144 findings in 63 non-test files across the app. Ticket 02 measured none in the rule pass itself: an earlier count of 22 there included unrelated lint rules.
 - An adversarial review and a mediator checked this spec on 2026-12-10. Their verified findings are folded in above. Two objections were dropped as opinion against Q3 and Q9: stop retrying after two failures, and retry a skipped rule once before the skip sticks.
 - A progress message posted before a busy loop in a worker arrived in 17–27 ms, and the main thread's timer still fired during the loop. That was measured in Node worker threads; browsers are unverified, and the first ticket confirms it.
 - A world author can work around the current bug by writing long patterns as regex literals and an apostrophe as `\x27`.

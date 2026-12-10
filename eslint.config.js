@@ -5,6 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 import tsdoc from 'eslint-plugin-tsdoc'
+import regexp from 'eslint-plugin-regexp'
 import { composedForwardRefRule } from './eslint.composed-forwardref.js'
 import { elementIconImportRule } from './eslint.element-icon-import.js'
 import { fieldCaptionPropRule } from './eslint.field-caption-prop.js'
@@ -36,6 +37,23 @@ const formamorph = {
 }
 
 const TESTS = ['**/*.test.{ts,tsx}']
+
+// The Test Bench folder, plus each direct import of its rule pass that runs a regex, and the entity matcher its
+// trigger trace runs. A new such import belongs here.
+export const TEST_BENCH_REGEX_FILES = [
+  'src/lib/testBench/**/*.{ts,tsx}',
+  'src/lib/blueprintChips.ts',
+  'src/lib/entityMatch.ts',
+  'src/lib/imageBytes.ts',
+  'src/lib/mediaGallery.ts',
+  'src/lib/mediaIndex.ts',
+  'src/lib/mediaList.ts',
+  'src/lib/placeholders.ts',
+  'src/lib/placementLetters.ts',
+  'src/lib/statCodeNames.ts',
+  'src/lib/statCodeWriteScan.ts',
+  'src/lib/utils.ts',
+]
 
 const STEP_REASON = 'a migration step is not a way in. Call migrateLibraryEntity or migrateLibraryDictionary, so no caller builds its own chain.'
 
@@ -263,6 +281,22 @@ export default tseslint.config(
     // Tests carry non-TSDoc block comments (e.g. the `@vitest-environment` pragma) — skip tsdoc there.
     files: ['**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],
     rules: { 'tsdoc/syntax': 'off' },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    plugins: { regexp },
+    rules: {
+      'regexp/no-super-linear-backtracking': 'warn',
+      'regexp/no-super-linear-move': 'warn',
+    },
+  },
+  {
+    // These run on world text: a slow one stalls the Issues list, or the trigger trace on the main thread.
+    files: TEST_BENCH_REGEX_FILES,
+    rules: {
+      'regexp/no-super-linear-backtracking': 'error',
+      'regexp/no-super-linear-move': 'error',
+    },
   },
   ...literalGuardConfig(),
 )

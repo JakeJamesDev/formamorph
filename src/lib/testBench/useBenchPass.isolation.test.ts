@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { WorldOverview } from '@/types';
+import { withoutStackFrames } from '@/test/stackFrames';
 import { createBenchReplier } from './benchPass';
 import { BENCH_CHECK_FAILED, type Finding, type RuleWorld } from './rules';
 import { useBenchPass } from './useBenchPass';
@@ -19,7 +20,7 @@ const world: RuleWorld = {
 /** A failure finding minus its stack frames, which name the caller that ran the pass. */
 const failureShape = (findings: Finding[]) => findings
   .filter((f) => f.ruleId === BENCH_CHECK_FAILED.id)
-  .map(({ details, ...rest }) => ({ ...rest, details: details?.replace(/\n\s+at\s.*$/gm, '') }));
+  .map(({ details, ...rest }) => ({ ...rest, details: details && withoutStackFrames(details) }));
 
 describe('the in-thread pass', () => {
   it('gives the same failure findings as the worker pass', async () => {

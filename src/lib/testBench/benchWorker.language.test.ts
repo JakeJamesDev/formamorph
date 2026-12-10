@@ -3,6 +3,7 @@ import { runInNewContext } from 'node:vm';
 import { build, type Rolldown } from 'vite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { i18n } from '@/i18n/instance';
+import { STACK_FRAME_RE, withoutStackFrames } from '@/test/stackFrames';
 import { TEST_LANGUAGE } from '@/test/testLanguage';
 import type { WorldOverview } from '@/types';
 import appConfig from '../../../vite.config.js';
@@ -72,12 +73,12 @@ describe('the Bench worker', () => {
     const throwing = { ...world, worldOverview: { ...world.worldOverview, name: '__benchThrow:no-starting-location' } };
     // Frames name the thread that ran the pass, so only they may differ.
     const shape = (findings: Finding[] | undefined) => (findings ?? [])
-      .map(({ details, ...rest }) => ({ ...rest, details: details?.replace(/\n\s+at\s.*$/gm, '') }));
+      .map(({ details, ...rest }) => ({ ...rest, details: details && withoutStackFrames(details) }));
 
     const inWorker = (await ask('en', throwing)).findings;
     const inThread = createBenchPass()(throwing).findings;
 
-    expect(inWorker?.find((f) => f.failedRuleId === 'no-starting-location')?.details).toMatch(/\n\s+at\s/);
+    expect(inWorker?.find((f) => f.failedRuleId === 'no-starting-location')?.details).toMatch(STACK_FRAME_RE);
     expect(message(inWorker)).toBeUndefined();
     expect(shape(inWorker)).toEqual(shape(inThread));
   });

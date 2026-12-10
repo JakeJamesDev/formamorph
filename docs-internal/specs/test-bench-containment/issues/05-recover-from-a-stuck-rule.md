@@ -15,7 +15,8 @@ When one rule hangs, the author sees every other finding within seconds, plus a 
 - **Heartbeat (Q6).** Measure the slowest single rule on a synthetic world with a lot of text at the publish size limit, on the slowest shipped target, and set the heartbeat with a wide margin. Record the measurement and the chosen number in the Landed section. First confirm in a browser that a progress message arrives while the worker is busy; the spec measured this in Node only.
 - **Timeout in a rule phase (Q5, Q9).** The runner records that rule as skipped for this world's session, restarts the worker, resets the world patcher so the next request carries the full world, and reruns with the skip set from ticket 03. It repeats while each timeout names a new rule, up to 5 reruns, then fails the whole pass through ticket 04's failed state.
 - **Timeout in any other phase:** a whole-pass failure.
-- **Check Again** clears the session's skip set and reruns.
+- **Check Again** clears the session's skip set and reruns. Ticket 04's `retry()` is the place.
+- **Release single flight.** Ticket 04's runner holds single flight until the in-flight pass settles, and `retry()` does nothing meanwhile. A worker that hangs with no `error` event holds it forever today, so the timeout must settle that pass and free the slot.
 
 ## Acceptance criteria
 
@@ -24,6 +25,7 @@ When one rule hangs, the author sees every other finding within seconds, plus a 
 - [ ] A runner test with two hanging rules skips both and shows both timed-out findings. A test with six gives the failed state.
 - [ ] A runner test with a hang in the `received` or `bytes` phase gives the failed state and skips no rule.
 - [ ] Rule X stays skipped on the next edit, and Check Again runs it again.
+- [ ] A runner test with a worker that hangs silently shows the timeout frees single flight: the next edit and Check Again both start a new pass.
 - [ ] The restarted worker gets the full world.
 - [ ] Browser check: a progress message posted before a busy loop reaches the page during the loop. Record how in the Landed section.
 - [ ] The heartbeat measurement and the chosen number are in the Landed section.
