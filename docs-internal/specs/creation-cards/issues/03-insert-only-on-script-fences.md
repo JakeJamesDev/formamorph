@@ -1,0 +1,22 @@
+# 03: Insert Only on Script Fences
+
+Status: ready-for-agent
+Blocked by: None (can start immediately)
+Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
+Reasoning effort: medium
+
+Model rationale: Sonnet at medium. A small change with a named in-repo example (the existing CodeInsert and CodeSnippet answer tests), and the gates check the result.
+
+## What to build
+
+In a Formaquestion answer, script **Insert** shows only on fences tagged `js` or `javascript`, in any case (spec Q4, Q10). Every other fence, untagged ones included, shows Copy alone. Today Insert shows on every fence, so a `yaml` block or a prose block offers to become a script.
+
+## Acceptance criteria
+
+- [ ] A `js` fence and a `javascript` fence show Copy and Insert; the timing word after the tag still picks the menu item
+- [ ] `JS` and `JavaScript` tags count too
+- [ ] An untagged fence, a `ts` fence and a `yaml` fence show Copy only
+- [ ] Guide pages still show Copy alone, as before
+- [ ] A test proves the guard bites: showing Insert on every fence again fails it
+
+For you: none.
