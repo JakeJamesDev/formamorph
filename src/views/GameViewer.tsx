@@ -80,7 +80,7 @@ import { ClearSearchButton } from "@/components/ui/search-field";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Pager } from "@/components/ui/pagination";
-import { ArrowLeft, Database, ScrollText, ChevronDown, ChevronUp, ChevronsDownUp, ChevronsUpDown, Search, Eye, EyeOff, DoorOpen, NotebookText, Gamepad2, HeartPulse } from "lucide-react";
+import { ArrowLeft, Database, ScrollText, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsDownUp, ChevronsUpDown, Search, Eye, EyeOff, DoorOpen, NotebookText, Gamepad2, HeartPulse } from "lucide-react";
 import { Tabs } from "@/components/ui/tabs";
 import { MobilePanelStage } from "@/components/game/MobilePanelStage";
 import { createSwipeProgress } from "@/lib/swipeProgress";
@@ -628,7 +628,7 @@ const GameViewer = ({
   // Aborts when a loaded save replaces the play. A run captures `playSignal()` at its start and lands nothing after that.
   const playControllerRef = useRef<AbortController | null>(null);
   const playSignal = useCallback(() => (playControllerRef.current ??= new AbortController()).signal, []);
-  const { t } = useTranslation(['play', 'shared']);
+  const { t } = useTranslation(['play', 'shared', 'game']);
   // Names are read through `useResolvedWorld()` below — that is what keeps one name from resolving
   // differently per use site. The two `authored*` collections are the exception, and only for *seeding
   // state*: a resolved name stored in state stops being resolvable, so it would freeze the pins that
@@ -941,6 +941,7 @@ const GameViewer = ({
     setMemoryPins,
     setEntityVisualPreference,
     setEntityImageIndex,
+    setLocationImageIndex,
     personaRef,
     setPersonaRef,
     milestoneSelection,
@@ -6845,6 +6846,7 @@ const GameViewer = ({
       // Drawn now, so page one reads the Wildcard values every later turn reads.
       setSessionPersona(personaPick.libraryEntity ?? null);
       setEntityImageIndex({});
+      setLocationImageIndex({});
       setMilestoneSelection(null);
       setTurnTextEdits({});
       setMemoryNotes([]);
@@ -6959,6 +6961,7 @@ const GameViewer = ({
     setEntityPositions,
     setEntityVisualPreference,
     setEntityImageIndex,
+    setLocationImageIndex,
     setMilestoneSelection,
     setTurnTextEdits,
     setMemoryNotes,
@@ -7429,7 +7432,7 @@ const GameViewer = ({
   const viewLocation = isViewingPast
     ? (locations.find((l) => l.id === viewLocationId) ?? currentLocation)
     : currentLocation;
-  const { picture: backdrop, mask: backdropMask } = useLocationBackdrop(viewLocation);
+  const { picture: backdrop, mask: backdropMask, count: backdropCount, onStep: stepBackdrop } = useLocationBackdrop(viewLocation);
   const mapBackdrop = useMapBackdrop(worldOverview);
   // The dev weather bar's backdrop override draws with no mask.
   const weatherBg = weatherView({
@@ -7659,6 +7662,17 @@ const GameViewer = ({
         </Button>
       </Tip>
       )}
+      {/* With the UI hidden, the location's other visible pictures page in from the screen edges. */}
+      {!isMobile && uiHidden && locationBackground && !devBackdrop && backdropCount > 1 && ([-1, 1] as const).map((dir) => (
+        <Tip key={dir} tip={dir < 0 ? t(($) => $.game.gallery.previousImage) : t(($) => $.game.gallery.nextImage)}>
+          <Button
+            onClick={() => stepBackdrop(dir)}
+            className={`absolute top-1/2 -translate-y-1/2 ${dir < 0 ? "left-2" : "right-2"} z-30 flex items-center justify-center rounded-full w-10 h-10 p-0 transition-opacity opacity-0 hover:opacity-100 focus-visible:opacity-100`}
+          >
+            {dir < 0 ? <ChevronLeft className="h-5 w-5" /> : <ChevronRight className="h-5 w-5" />}
+          </Button>
+        </Tip>
+      ))}
 
       {/* The right column's header. */}
       {!uiHidden && !isMobile && (

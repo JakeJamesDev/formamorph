@@ -18,6 +18,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 
 - **👤 User-facing**
   - **The formamorph.ai header now has a language menu.** It lists each language in its own name. On the home page it opens that language's version. On account pages it switches the page, and your choice also sets the game's language.
+  - **With the UI hidden in a game, arrows at the screen edges now switch between the location's pictures.** They appear when more than one picture shows, and fade in when you point at them. The picture you pick stays until you load a save or start a new game.
   - **The music button in a game now opens a volume slider for the background music.** A button beside the slider turns the music off and on. The same slider is in Settings under Display, below Background Music.
   - **Long lists in the World Editor, Entity Editor and Dictionary Editor now open with their groups folded to fit.** A list that fits opens fully, and the group that holds your selected row stays open. Until you open or close a group yourself, resizing the window folds the list again to fit.
 - **🛠️ Developer tooling**

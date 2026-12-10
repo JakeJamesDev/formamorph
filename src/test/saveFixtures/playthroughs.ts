@@ -79,6 +79,7 @@ export interface Playthrough {
   drawnOpening?: OpeningKey;
   /** Runtime only, never written: set so a later load shows that it resets them. */
   entityImageIndex?: Record<string, number>;
+  locationImageIndex?: Record<string, number>;
   selectedEntityId?: string;
   pendingAttachments?: ImageAttachment[];
 }
@@ -160,6 +161,7 @@ export const FULL_PLAYTHROUGH: Required<Playthrough> = {
   openingAction: 'I walk the pier.',
   drawnOpening: { ownerId: null, openingId: 'dawn', locationId: 'pier' },
   entityImageIndex: { wren: 1 },
+  locationImageIndex: { pier: 1 },
   selectedEntityId: 'wren',
   pendingAttachments: [{ id: 'attachment-2', mime: 'image/webp', dataUrl: NO_BYTES }],
 };

@@ -81,6 +81,7 @@ export const VALUE_LIST: Record<ProviderValue, ReadGroup | { leftOut: string }> 
   entityVisualPreference: 'perSave',
   carriedSupporterCopy: 'perSave',
   entityImageIndex: 'perSave',
+  locationImageIndex: 'perSave',
   personaRef: 'perSave',
   libraryPersona: { leftOut: 'read live from the library, not from the save' },
   personaPending: { leftOut: 'the library read in flight, not from the save' },

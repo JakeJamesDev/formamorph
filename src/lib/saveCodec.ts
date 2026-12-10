@@ -312,6 +312,7 @@ export interface LoadedPerSave extends Omit<PerSaveValues, 'runtimeDictionaries'
   milestoneSelection: NonNullable<SaveRecord['milestoneSelection']> | null;
   carriedSupporterCopy: SupporterCopyMarker | null;
   entityImageIndex: Record<string, number>;
+  locationImageIndex: Record<string, number>;
   pendingAttachments: ImageAttachment[];
 }
 
@@ -441,6 +442,7 @@ function decodeEnvelope(record: SaveObject, world: SaveWorld, orphans: Set<strin
       memoryPins: migrated.memoryPins ?? {},
       entityVisualPreference: migrated.entityVisualPreference ?? {},
       entityImageIndex: {},
+      locationImageIndex: {},
       personaRef: persona,
       milestoneSelection: migrated.milestoneSelection ?? null,
       turnTextEdits: migrated.turnTextEdits ?? {},
@@ -480,6 +482,7 @@ function legacyPerSave(record: unknown): LoadedPerSave {
     memoryPins: {},
     entityVisualPreference: {},
     entityImageIndex: {},
+    locationImageIndex: {},
     personaRef: undefined,
     milestoneSelection: null,
     turnTextEdits: {},

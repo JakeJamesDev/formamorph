@@ -1,9 +1,10 @@
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { visibleImages } from './imageVisibility';
 import { useViewedGateInput } from './useViewedGateInput';
 import { useMediaList } from './useMediaList';
 import { useViewedMediaOverrides } from './useMediaOverrides';
+import { useSlotStepper } from './useSlotStepper';
 import type { Entity } from '@/types';
 
 /**
@@ -20,21 +21,7 @@ export function useEntityGallery(entity?: Pick<Entity, 'id' | 'images'> | null) 
     () => (entity ? visibleImages(entity, input, media, overrides.entityPicture(entity.id)) : []), [entity, input, media, overrides],
   );
   const images = useMemo(() => visible.map((img) => img.data), [visible]);
-  const id = entity?.id;
-  const positionOf = useCallback((slot: number | undefined) => Math.max(0, visible.findIndex((img) => img.slot === slot)), [visible]);
+  const { position, onStep } = useSlotStepper(entity?.id, visible, entityImageIndex, setEntityImageIndex);
 
-  const onImageStep = useCallback(
-    (by: number) => {
-      if (!id || visible.length < 2) return;
-      const count = visible.length;
-      setEntityImageIndex((prev) => {
-        // The modulo of a negative is negative in JS, so bias before taking it to wrap in both directions.
-        const to = (((positionOf(prev[id]) + by) % count) + count) % count;
-        return { ...prev, [id]: visible[to].slot };
-      });
-    },
-    [id, visible, positionOf, setEntityImageIndex],
-  );
-
-  return { images, imageIndex: id ? positionOf(entityImageIndex[id]) : 0, onImageStep };
+  return { images, imageIndex: position, onImageStep: onStep };
 }

@@ -393,13 +393,13 @@ describe('the Save Codec round-trips a playthrough', () => {
     expect(playthrough.rollbackStates).toEqual(rollbackStates.map(stripSnapshotHistory));
 
     const historyFree = (s: ActionSnapshot) => ({ ...s, state: stripSnapshotHistory(s.state) });
-    const { runtimeDictionaries, carriedSupporterCopy, entityImageIndex, pendingAttachments, ...rest } = playthrough.perSave;
+    const { runtimeDictionaries, carriedSupporterCopy, entityImageIndex, locationImageIndex, pendingAttachments, ...rest } = playthrough.perSave;
     expect(rest).toEqual({
       ...perSave, runtimeDictionaries: undefined,
       sentActions: mapSentSnapshots(perSave.sentActions, historyFree), actionList: mapLiveSnapshots(perSave.actionList, historyFree),
     });
     expect(runtimeDictionaries).toEqual(FULL_PLAYTHROUGH.runtimeDictionaries);
-    expect({ carriedSupporterCopy, entityImageIndex, pendingAttachments }).toEqual({ carriedSupporterCopy: null, entityImageIndex: {}, pendingAttachments: [] });
+    expect({ carriedSupporterCopy, entityImageIndex, locationImageIndex, pendingAttachments }).toEqual({ carriedSupporterCopy: null, entityImageIndex: {}, locationImageIndex: {}, pendingAttachments: [] });
   });
 });
 

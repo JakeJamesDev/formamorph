@@ -203,6 +203,7 @@
     "entityVisualPreference": {},
     "carriedSupporterCopy": null,
     "entityImageIndex": {},
+    "locationImageIndex": {},
     "personaRef": {
       "$undefined": true
     },

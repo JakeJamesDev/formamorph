@@ -111,6 +111,7 @@ export async function play(live: () => Live, p: Playthrough): Promise<void> {
     if (p.openingAction !== undefined) g.setOpeningAction(p.openingAction);
     if (p.drawnOpening) g.setDrawnOpening(p.drawnOpening);
     if (p.entityImageIndex) g.setEntityImageIndex(p.entityImageIndex);
+    if (p.locationImageIndex) g.setLocationImageIndex(p.locationImageIndex);
     if (p.selectedEntityId) g.setSelectedEntityId(p.selectedEntityId);
     if (p.pendingAttachments) g.setPendingAttachments(p.pendingAttachments);
   });

@@ -5,6 +5,8 @@ import { maskEntry } from './weatherMask';
 import { useViewedGateInput } from './useViewedGateInput';
 import { useMediaList } from './useMediaList';
 import { useViewedMediaOverrides } from './useMediaOverrides';
+import { useSlotStepper } from './useSlotStepper';
+import { useGameplay } from '@/contexts/GameplayContext';
 import type { Base64Data, GameLocation, MapFrame, WorldOverview } from '@/types';
 
 /** The picture play paints when there is no current location. */
@@ -15,21 +17,31 @@ export interface LocationBackdropView {
   picture: Picture | undefined;
   /** The shown slot's Mask entry data, or undefined for no slot mask or a missing entry. */
   mask: string | undefined;
+  /** How many pictures pass their rules now. */
+  count: number;
+  /** Moves the shown picture by `by` among the visible ones, wrapping. */
+  onStep: (by: number) => void;
 }
 
 /**
- * The backdrop for the turn on screen: the location's first visible picture in author order, nothing when none
- * passes its rule (Q65), or the default background when there is no location.
+ * The backdrop for the turn on screen: the location's picked visible picture, else its first in author order,
+ * nothing when none passes its rule (Q65), or the default background when there is no location. The pick is
+ * session-only, as an entity's is.
  */
 export function useLocationBackdrop(location: Pick<GameLocation, 'id' | 'images'> | null | undefined): LocationBackdropView {
+  const { locationImageIndex, setLocationImageIndex } = useGameplay();
   const input = useViewedGateInput();
   const media = useMediaList();
   const overrides = useViewedMediaOverrides();
+  const visible = useMemo(
+    () => (location ? visibleLocationImages(location, input, media, overrides.locationPicture(location.id)) : []), [location, input, media, overrides],
+  );
+  const { position, onStep } = useSlotStepper(location?.id, visible, locationImageIndex, setLocationImageIndex);
   return useMemo(() => {
-    if (!location) return { picture: DEFAULT_BACKGROUND, mask: undefined };
-    const shown = visibleLocationImages(location, input, media, overrides.locationPicture(location.id))[0];
-    return { picture: shown?.data, mask: shown && maskEntry(media, shown.weatherMask)?.data };
-  }, [location, input, media, overrides]);
+    if (!location) return { picture: DEFAULT_BACKGROUND, mask: undefined, count: 0, onStep };
+    const shown = visible[position];
+    return { picture: shown?.data, mask: shown && maskEntry(media, shown.weatherMask)?.data, count: visible.length, onStep };
+  }, [location, visible, position, media, onStep]);
 }
 
 /** What the player's Map draws behind its boxes: the first visible image, in the shared frame (Q74, Q75). */

@@ -1,11 +1,21 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, act } from '@testing-library/react';
 import { DEFAULT_BACKGROUND, useLocationBackdrop, useMapBackdrop } from './useLocationBackdrop';
 import type { GateInput } from './traitGates';
 import type { GalleryImage, StatRequirement } from '@/types';
 
-const state = vi.hoisted(() => ({ health: 50, override: undefined as string | undefined }));
+type IndexMap = Record<string, number>;
+const state = vi.hoisted(() => ({ health: 50, override: undefined as string | undefined, picks: {} as IndexMap }));
+
+vi.mock('@/contexts/GameplayContext', () => ({
+  useGameplay: () => ({
+    locationImageIndex: state.picks,
+    setLocationImageIndex: (update: IndexMap | ((prev: IndexMap) => IndexMap)) => {
+      state.picks = typeof update === 'function' ? update(state.picks) : update;
+    },
+  }),
+}));
 
 // The turn on screen: Wren is the played persona, and her Health is the stat the rules read.
 vi.mock('./useViewedGateInput', () => ({
@@ -33,10 +43,11 @@ vi.mock('./useMediaList', () => ({ useMediaList: () => ({
   'k-porch': { id: 'k-porch', name: 'Porch', kind: 'mask', data: 'porch-mask' },
 }) }));
 
-beforeEach(() => { state.health = 50; state.override = undefined; });
+beforeEach(() => { state.health = 50; state.override = undefined; state.picks = {}; });
 
 const hurt: StatRequirement = { kind: 'stat', id: 'health', operator: '<', value: 20, unit: 'raw' };
 const when = (data: string, req: StatRequirement): GalleryImage => ({ data, requires: [{ all: [req] }] });
+const shown = ({ picture, mask }: { picture: unknown; mask: unknown }) => ({ picture, mask });
 
 describe('useLocationBackdrop', () => {
   it('swaps the backdrop as the persona’s Health crosses the line', () => {
@@ -75,10 +86,10 @@ describe('useLocationBackdrop', () => {
   it('carries the shown slot’s mask, which follows the rule-visible picture', () => {
     const square = { id: 'square', images: [{ ...when('wounded', hurt), weatherMask: 'k-porch' }, { data: 'healthy', weatherMask: 'k-window' }] };
     const { result, rerender } = renderHook(() => useLocationBackdrop(square));
-    expect(result.current).toEqual({ picture: 'healthy', mask: 'window-mask' });
+    expect(shown(result.current)).toEqual({ picture: 'healthy', mask: 'window-mask' });
     state.health = 10;
     rerender();
-    expect(result.current).toEqual({ picture: 'wounded', mask: 'porch-mask' });
+    expect(shown(result.current)).toEqual({ picture: 'wounded', mask: 'porch-mask' });
   });
 
   it('reads a missing or non-Mask entry as no mask', () => {
@@ -89,13 +100,56 @@ describe('useLocationBackdrop', () => {
   it('gives a script’s override the mask of the first slot linking its entry, else none', () => {
     state.override = 'm-storm';
     const linked = { id: 'square', images: [{ data: 'healthy', weatherMask: 'k-porch' }, { mediaId: 'm-storm', weatherMask: 'k-window' }] };
-    expect(renderHook(() => useLocationBackdrop(linked)).result.current).toEqual({ picture: 'storm', mask: 'window-mask' });
+    expect(shown(renderHook(() => useLocationBackdrop(linked)).result.current)).toEqual({ picture: 'storm', mask: 'window-mask' });
     const unlinked = { id: 'square', images: [{ data: 'healthy', weatherMask: 'k-porch' }] };
-    expect(renderHook(() => useLocationBackdrop(unlinked)).result.current).toEqual({ picture: 'storm', mask: undefined });
+    expect(shown(renderHook(() => useLocationBackdrop(unlinked)).result.current)).toEqual({ picture: 'storm', mask: undefined });
   });
 
   it('carries no mask with no location', () => {
     expect(renderHook(() => useLocationBackdrop(null)).result.current.mask).toBeUndefined();
+  });
+
+  it('steps through the visible pictures, wrapping both ways, with the mask following', () => {
+    const square = { id: 'square', images: [{ data: 'dawn', weatherMask: 'k-porch' }, when('wounded', hurt), { data: 'dusk', weatherMask: 'k-window' }] };
+    const { result, rerender } = renderHook(() => useLocationBackdrop(square));
+    expect(result.current.count).toBe(2);
+    act(() => result.current.onStep(1));
+    rerender();
+    expect(shown(result.current)).toEqual({ picture: 'dusk', mask: 'window-mask' });
+    act(() => result.current.onStep(1));
+    rerender();
+    expect(result.current.picture).toBe('dawn');
+    act(() => result.current.onStep(-1));
+    rerender();
+    expect(result.current.picture).toBe('dusk');
+  });
+
+  it('falls back to the first picture while the pick is hidden, and returns to it when it shows again', () => {
+    const square = { id: 'square', images: [{ data: 'dawn' }, when('wounded', hurt)] };
+    state.health = 10;
+    const { result, rerender } = renderHook(() => useLocationBackdrop(square));
+    act(() => result.current.onStep(1));
+    rerender();
+    expect(result.current.picture).toBe('wounded');
+    state.health = 50;
+    rerender();
+    expect(result.current.picture).toBe('dawn');
+    state.health = 10;
+    rerender();
+    expect(result.current.picture).toBe('wounded');
+  });
+
+  it('keeps each location’s pick apart', () => {
+    state.picks = { square: 1 };
+    const pair = (id: string) => ({ id, images: [{ data: `${id}-a` }, { data: `${id}-b` }] });
+    expect(renderHook(() => useLocationBackdrop(pair('square'))).result.current.picture).toBe('square-b');
+    expect(renderHook(() => useLocationBackdrop(pair('pier'))).result.current.picture).toBe('pier-a');
+  });
+
+  it('does not step a single picture', () => {
+    const { result } = renderHook(() => useLocationBackdrop({ id: 'square', images: [{ data: 'only' }] }));
+    act(() => result.current.onStep(1));
+    expect(state.picks).toEqual({});
   });
 });
 

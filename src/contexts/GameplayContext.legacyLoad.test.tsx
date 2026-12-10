@@ -78,7 +78,7 @@ const loadFullEnvelope = async (live: ReturnType<typeof mount>) => {
   const record = await getSaveRecord('first') as SaveRecord;
   await putSaveRecord({ ...record, supporterCopy });
   await act(async () => { await live().loadGame('first', []); });
-  await act(async () => { live().setEntityImageIndex({ wren: 2 }); });
+  await act(async () => { live().setEntityImageIndex({ wren: 2 }); live().setLocationImageIndex({ pier: 1 }); });
   // The first playthrough is live before the legacy load.
   expect(live().memoryNotes).toHaveLength(1);
   expect(live().memoryPins).toEqual({ 'turn-1': 'keep' });
@@ -92,6 +92,7 @@ const expectNothingCarried = (live: ReturnType<typeof mount>) => {
   expect(live().memoryPins).toEqual({});
   expect(live().entityVisualPreference).toEqual({});
   expect(live().entityImageIndex).toEqual({});
+  expect(live().locationImageIndex).toEqual({});
   expect(live().milestoneSelection).toBeNull();
   expect(live().turnTextEdits).toEqual({});
   expect(live().memoryNotes).toEqual([]);

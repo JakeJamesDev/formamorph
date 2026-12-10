@@ -312,6 +312,8 @@ function useProvideGameplay() {
   // absent from the save envelope: where you had paged to is a property of looking at something, not of the
   // playthrough, so a load starts every entity back at its primary.
   const [entityImageIndex, setEntityImageIndex] = useState<Record<string, number>>({});
+  // The same for each location's backdrop, keyed by location id.
+  const [locationImageIndex, setLocationImageIndex] = useState<Record<string, number>>({});
   // Who the player plays (see lib/persona). Envelope state beside the dictionaries, so an undo leaves it.
   const [personaRef, setPersonaRef] = useState<PersonaRef | undefined>(undefined);
   // A library persona is a live read, never a copy. Its copies bind to this world's blueprints, and its stat
@@ -654,7 +656,7 @@ function useProvideGameplay() {
     setGameStates(rollbackStates);
     const {
       runtimeDictionaries: books, carriedSupporterCopy: marker, placeholderRolls: rolls, memoryPins: pins, entityVisualPreference: visuals,
-      entityImageIndex: imageIndex, personaRef: persona, milestoneSelection: selection, turnTextEdits: textEdits, memoryNotes: notes,
+      entityImageIndex: imageIndex, locationImageIndex: locationIndex, personaRef: persona, milestoneSelection: selection, turnTextEdits: textEdits, memoryNotes: notes,
       sceneImages: images, actionAttachments: attachments, scriptTells: tells, mentionReadings: readings, mentionCorrections: corrections,
       sentActions: sent, openingAction: opening, drawnOpening: drawn, pendingAttachments: pending, actionList: listed, ...missed
     } = perSave;
@@ -667,6 +669,7 @@ function useProvideGameplay() {
     setMemoryPins(pins);
     setEntityVisualPreference(visuals);
     setEntityImageIndex(imageIndex);
+    setLocationImageIndex(locationIndex);
     setPersonaRef(persona);
     setMilestoneSelection(selection);
     setTurnTextEdits(textEdits);
@@ -1050,6 +1053,8 @@ function useProvideGameplay() {
     setEntityVisualPreference,
     entityImageIndex,
     setEntityImageIndex,
+    locationImageIndex,
+    setLocationImageIndex,
     personaRef,
     setPersonaRef,
     libraryPersona,

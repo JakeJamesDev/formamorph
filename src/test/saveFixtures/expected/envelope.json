@@ -1697,6 +1697,7 @@
       "revision": 2
     },
     "entityImageIndex": {},
+    "locationImageIndex": {},
     "personaRef": {
       "source": "world",
       "entityId": "wren"
