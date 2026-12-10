@@ -1,6 +1,6 @@
 # 03: Startup Test Tells Tutorial Notes Apart
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-10: the App-shell startup test marks the main menu's tutorial notes seen, so it no longer runs with them on
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)

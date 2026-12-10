@@ -322,3 +322,8 @@ One line per gap, newest last:
 - 2026-12-09 · played-persona-ownership · src/lib/turnPipeline/scriptLanding.ts:496 · a ConditionalExpression mutant survives: true
 - 2026-12-09 · played-persona-ownership · src/lib/turnPipeline/scriptLanding.ts:496 · a ConditionalExpression mutant survives: false
 - 2026-12-09 · played-persona-ownership · src/lib/useEntityStatMorphs.ts:67 · a OptionalChaining mutant survives: entity.id
+- 2026-12-10 · list-editor-auto-fold · story 18 · No test adds a row while a tree is still fitted and checks the new row shows selected.
+- 2026-12-10 · list-editor-auto-fold · stories 15, 16 · The Entity and Dictionary Editor modals' Placeholders trees have no fit test of their own.
+- 2026-12-10 · list-editor-auto-fold · src/lib/treeFit.ts:14 · a ArrowFunction mutant survives: () => undefined
+- 2026-12-10 · list-editor-auto-fold · src/lib/treeFit.ts:33 · a UnaryOperator mutant survives: +1
+- 2026-12-10 · list-editor-auto-fold · src/lib/treeFit.ts:56 · a EqualityOperator mutant survives: (rows[i + 1]?.depth ?? -1) >= row.depth

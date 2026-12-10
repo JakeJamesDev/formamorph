@@ -1,6 +1,7 @@
 # Spec: List Editor Auto-Fold
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-10. Tickets 01 to 03, last landing d5294b8fc. Review: spec text corrected; ticket 03 opened and landed for a rigged startup test; 2 gaps and 3 mutant survivors deferred to the backlog. Gates green on 2026-12-10.
 Spec session: list-editor-auto-fold — spec
 
 ## Problem Statement
