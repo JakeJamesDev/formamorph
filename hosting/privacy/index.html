@@ -67,12 +67,12 @@
 
 <main>
   <h1>Privacy Policy</h1>
-  <p class="stamp"><strong>Last updated: 5 December 2026</strong></p>
+  <p class="stamp"><strong>Last updated: 7 December 2026</strong></p>
 
   <p>This policy says what Formamorph stores about you, why, for how long, and who else handles it. It
     covers the community server: accounts, published worlds, comments, likes, follows, and feedback. It
-    also covers a daily send that counts active installs, and Formamorph AI, if you choose to use it. The
-    game runs on your device. Unless you use Formamorph AI, nothing about a playthrough reaches us.</p>
+    also covers a daily send that counts active installs, and Formamorph AI, if you choose to use it. It
+    covers the help bot in our Discord server too. The game runs on your device. Unless you use Formamorph AI, nothing about a playthrough reaches us.</p>
 
   <p><strong>Jake James</strong> operates Formamorph. Write to
     <a href="mailto:privacy@formamorph.ai">privacy@formamorph.ai</a> about anything in this policy.</p>
@@ -87,12 +87,11 @@
     one, and your avatar image if you uploaded one. We never store the password itself.</p>
   <p><strong>Your email address is optional.</strong> If you add one, we use it to send you a verification
     link. Once verified, it can also receive password-reset links. We do not use it for marketing.</p>
-  <p><strong>The language of your account.</strong> Formamorph is in English only today, and we store no
-    language with your account. If we offer Formamorph in more languages, the app will tell our server
-    which language it shows on your device, and we will store that language with your account. We will use
-    it to write the mail and the notices we send you. If you use more than one device, the last one to tell
-    us sets it. If your account has no language yet, we will use the language your browser or app asks for
-    in that one request, and we will not store it. Staff can read the language of your account. Other
+  <p><strong>The language of your account.</strong> The app tells our server which language it shows on
+    your device, and we store that language with your account. We use it to choose the language of the
+    mail and the notices we send you. If you use more than one device, the last one to tell us sets it. If
+    your account has no language yet, we use the language your browser or app asks for in that one
+    request, and we do not store it. Staff can read the language of your account. Other
     people never see it. We keep it until you delete your account.</p>
   <p><strong>What happens to the mail we send you.</strong> For each account mail, we record whether it was
     delivered, delayed, bounced, or reported as spam. The record holds your account, the kind of mail, and
@@ -129,7 +128,7 @@
     comments, or follows. A Signal is a salted hash of your network address, a salted hash of the network
     it belongs to, and a coarse browser family such as <code>Chrome/Windows</code>. For an IPv6 address,
     the network is the first 56 bits; for an IPv4 address, it is the address itself.</p>
-  <p><strong>We do not store the address.</strong> We combine it with a secret salt and hash it. A Signal
+  <p><strong>A Signal does not store the address.</strong> We combine it with a secret salt and hash it. A Signal
     can therefore show that two accounts acted from the same place. Nobody can read the address back out
     of it.</p>
   <p>Signals have one purpose: <strong>to detect abuse</strong>. One person may run several accounts to
@@ -138,11 +137,12 @@
   <p><strong>A Signal never causes anything to happen by itself.</strong> There is no automatic block,
     hold, or score. A shared connection produces a shared Signal and no consequence. A household, a dorm,
     and a campus all look like this. A person decides what to do.</p>
-  <p><strong>Staff can pause new accounts, feedback, and reports from a network.</strong> A person decides
-    to do this, for example when someone keeps making new accounts to get around a suspension. The pause
-    covers the network hashes from one account's Signals of the last 7 days. While the pause lasts, nobody
-    on those networks can create an account, file or comment on feedback, or send a report. Everything
-    else works as usual. A pause lasts at most 30 days. We delete it when it ends, even if the account was
+  <p><strong>Staff can pause most writes from a network.</strong> A person decides to do this, for
+    example when someone keeps making new accounts to get around a suspension. The pause covers the
+    network hashes from one account's Signals of the last 7 days. While the pause lasts, nobody on those
+    networks can create an account, file or comment on feedback, or send a report. They also cannot
+    publish or update a listing, comment on a listing, or give a new like. Everything else works as usual,
+    including signing in and reading. You can always take back a like you gave. A pause lasts at most 30 days. We delete it when it ends, even if the account was
     deleted first.</p>
   <p><strong>We delete Signals after 90 days.</strong></p>
   <p>Our legal basis is <strong>legitimate interest</strong>. The community cannot stay usable if vote
@@ -152,14 +152,35 @@
   <p>We also use your network address to <strong>rate limit</strong> requests, so no single source can
     flood the server. That use stores nothing.</p>
 
+  <h2>Security records</h2>
+  <p>The server keeps two records to find a run of abuse, such as a script that sends the server a flood
+    of requests.</p>
+  <p><strong>The security log.</strong> For each request, signed in or not, the log keeps your network
+    address and the time. It also keeps the path you asked for without its query values, the browser the
+    request named, and how the server answered. It holds no password, no session token, and no account.
+    Staff can match it to an account by the time of a request. That lets them link a run of abuse to where
+    it came from.</p>
+  <p><strong>Refused-request counts.</strong> When the server refuses a request, it adds one to a count. It
+    counts four kinds of refusal: you are not signed in, you may not do that, what you asked for is not
+    there, or you sent too many requests. Refusals by the rate limit are counted too. Refusals by
+    Formamorph AI are not. They have their own totals, under Using Formamorph AI. The count is kept per
+    network and per day, for guests too. It holds a salted hash of the network, the day, and a figure for
+    each kind of refusal. We make the hash the way we make a Signal's. It holds no address and no
+    account.</p>
+  <p>Both records have one purpose: <strong>to detect abuse</strong>. Nothing else uses them. Neither
+    blocks anyone by itself. A high count can alert staff, and a person decides what to do. Our legal basis
+    is <strong>legitimate interest</strong>.</p>
+  <p><strong>We delete both after 30 days.</strong> Deleting your account does not remove them early. They
+    are gone when the 30 days end.</p>
+
   <h2>Liking while signed out</h2>
   <p>In the app you can like a listing without an account. We store the like against your
     <strong>Install</strong>: a random id that every copy of the app makes once, when it first needs it,
     and keeps in your browser's local storage. It names that copy of the app and nothing else. It carries nothing about you or your device, we never
     show it to you, and it never goes in a link.</p>
   <p>Beside the like we store <strong>a salted hash of your network address, and a coarse browser
-    family</strong> such as <code>Chrome/Windows</code>. We derive both the way we derive a Signal, and we
-    do not store the address.</p>
+    family</strong> such as <code>Chrome/Windows</code>. We derive both the way we derive a Signal, and the
+    like does not store the address.</p>
   <p>The hash has one purpose: <strong>to limit and detect abuse</strong>. It caps how many of these likes
     one connection may give one listing, and it lets staff see a number that was inflated from one place.
     Nothing else uses it.</p>
@@ -175,7 +196,7 @@
   <p>When you like a listing, signed in or not, we store <strong>the kind of network the like came
     from</strong>: a VPN, a hosting network, or Tor. A like from any other network stores nothing.</p>
   <p>We find the kind by checking your network address against <strong>lists kept on our own
-    server</strong>. Your address is never sent to anyone to check it. We do not store the address.</p>
+    server</strong>. Your address is never sent to anyone to check it. The like does not store it.</p>
   <p>The kind has one purpose: <strong>to detect abuse</strong>. It lets staff see when a listing's likes
     were inflated from VPNs, cloud servers, or Tor. It never causes anything to happen by itself. A like
     from a VPN is accepted and counted like any other.</p>
@@ -235,17 +256,46 @@
 
   <h2>Linking Patreon</h2>
   <p>Linking a Patreon account is optional. If you link one, we store <strong>your Patreon user id, your
-    tier, the date your pledge started, when we last checked it, and whether your Supporter flair is
-    on</strong>. We do not store your name, your email address, or your payment details from Patreon.</p>
+    tier, your membership state, the date your paid access ends if you canceled, the date your pledge
+    started, when we last checked it, and whether your Supporter flair is on</strong>. Your membership state
+    is active, canceled with access left, failed charge, ended, or free. We do not store your name, your email address, or your payment details from Patreon.</p>
   <p>We read our Patreon member list, and Patreon notifies us when a membership changes. We use these to
     keep your tier current.</p>
   <p><strong>We record each change of your linked tier:</strong> your Patreon user id, the tier before and
     after, the date your pledge started, why it changed (Patreon, a link, or an unlink), and the time. We
     keep each record for 30 days. If you unlink or delete your account, the records stay until their 30
     days end. They hold no account. We also keep <strong>daily counts</strong> of tier changes and
-    supporters per tier. A count holds no id.</p>
+    supporters per tier, and of members by membership state, such as canceled or with a failed charge.
+    The counts cover our whole Patreon member list, linked or not, and hold no id.</p>
   <p><strong>While your flair is on, other people can see your tier and the date your pledge
     started</strong>, beside your username and avatar. You can turn the flair off at any time.</p>
+
+  <h2 id="discord-bot">The Discord bot</h2>
+  <p>Our Discord server has a help bot in the <strong>#help</strong> channel. <strong>The bot is an
+    AI.</strong> It answers questions about Formamorph from our guide and from past answers in #help. This
+    section covers you if you post in #help, whether or not you have a Formamorph account.</p>
+  <p><strong>The bot reads every message in #help</strong>, threads included. We keep a log of those
+    messages: your Discord user id, the text, and when you sent it. The bot does not read images or
+    attachments. If you delete a message, we delete our copies of it.</p>
+  <p><strong>A third-party AI provider writes the replies.</strong> Most messages in #help go to the
+    provider, so the bot can decide whether to answer. When it answers you, the provider also receives the
+    recent conversation, the bot's note about you, and past answers that match your question. A past answer
+    can hold another person's message. When a conversation ends, the provider receives it again to write
+    the note.</p>
+  <p><strong>We store what the bot does:</strong> its replies, the 👍 and 👎 reactions on them, and how
+    many replies you got in the last hour and day. For each call to the provider, we record the model, the
+    number of tokens, and the cost. Staff can read all of these records.</p>
+  <p><strong>The bot keeps a short note about you.</strong> An AI writes it after each conversation with
+    you, and the bot reads it the next time you ask. It helps the bot remember what you already tried.</p>
+  <p><strong>We delete the log, the notes, the replies, and their records after 180 days.</strong></p>
+  <p><strong>Replies from Formamorph's operator are kept with no end date.</strong> When the operator
+    answers you in #help, we keep that reply and the message it answers. The bot uses these pairs to answer
+    the same question later. A reply from the bot that gets a 👍 can be used the same way, but it goes
+    after 180 days.</p>
+  <p><strong>To delete what the bot stores about you, use <code>/forget-me</code> in our Discord
+    server.</strong> It deletes your note, your messages in the log, the bot's replies to you, their
+    reactions and records, and your reply counts. It also removes your messages from the pairs above. The
+    operator's replies stay, without your messages.</p>
 
   <h2>Who else handles your data</h2>
   <p><strong>Hetzner</strong> hosts the server in <strong>Helsinki, Finland</strong>. Your data lives
@@ -260,10 +310,14 @@
     you link an account, Patreon tells us your Patreon user id and your membership details.</p>
   <p><strong>A third-party AI provider</strong> writes the replies for Formamorph AI. It receives what the
     section above describes, and only if you use Formamorph AI.</p>
+  <p><strong>A third-party AI provider</strong> writes the replies of the Discord bot. It receives your
+    messages in #help, as the Discord bot section above describes.</p>
   <p><strong>An AI assistant helps staff</strong> review bug reports and how the service runs. It receives
     the titles and text of bug reports, and totals about the service, such as counts per day. When a
     supporter ends a pledge, it also receives that supporter's Formamorph AI use in the 14 days before,
-    such as calls, errors, and spend, under a label like "c1". It receives no account, no Patreon user id,
+    such as calls, errors, and spend, under a label like "c1". It receives the same for a supporter who has
+    canceled and still has access, under a label like "p1", with the tier and the date that access ends.
+    It receives no account, no Patreon user id,
     and no username.</p>
   <p>Except as described above, no one else receives your data. We do not sell it, and we do not use it
     for advertising.</p>
@@ -281,6 +335,8 @@
   <ul>
     <li><strong>Your account and what you published:</strong> until you delete it.</li>
     <li><strong>Signals:</strong> 90 days.</li>
+    <li><strong>The security log:</strong> 30 days.</li>
+    <li><strong>Refused-request counts:</strong> 30 days.</li>
     <li><strong>The address hash and browser family beside a like you gave while signed out:</strong> 90
       days. The like itself stays.</li>
     <li><strong>The kind of network beside a like:</strong> 90 days. The like itself stays.</li>
@@ -292,6 +348,9 @@
       your play.</li>
     <li><strong>Daily records of active installs:</strong> until the month closes.</li>
     <li><strong>Totals of active installs:</strong> kept, with no end date.</li>
+    <li><strong>The Discord bot's log, notes, replies, and their records:</strong> 180 days.</li>
+    <li><strong>The operator's replies in #help, with the messages they answer:</strong> kept, with no end
+      date. <code>/forget-me</code> removes your messages from them.</li>
     <li><strong>Nightly copies of the database:</strong> up to 30 days.</li>
     <li><strong>Published files:</strong> mirrored to Cloudflare storage for as long as the listing
       exists.</li>
@@ -312,6 +371,8 @@
   <p><strong>Moderation records keep your username afterwards.</strong> If staff acted on your account, the
     audit row that names you survives the deletion. Erasure is not total, and this policy will not pretend
     otherwise.</p>
+  <p><strong>The security log and the refused-request counts stay until their 30 days end.</strong> They
+    hold no account, but staff can match the log to one by the time of a request.</p>
   <p><strong>A suspended account cannot delete itself.</strong> Ask through the in-app Feedback form
     instead. This stops the subject of a suspension from erasing its evidence.</p>
 
