@@ -1066,12 +1066,13 @@ const placeholderPinnedUnused: Rule = {
 };
 
 // A stat-name lookup in a script, in either direction: `s.name === "X"` or `"X" === s.name`. Also matches
-// `==`/`!=` forms — any comparison against `.name` names a stat.
-const NAME_THEN_LITERAL = /\.name\s*[!=]==?\s*(["'`])((?:\\.|(?!\1).)*)\1/g;
-const LITERAL_THEN_NAME = /(["'`])((?:\\.|(?!\1).)*)\1\s*[!=]==?\s*[\w$]+(?:\??\.[\w$]+)*\??\.name\b/g;
+// `==`/`!=` forms — any comparison against `.name` names a stat. A string body matches each character one way
+// only (an escape pair, or a plain character that is no quote, backslash or line end), so the scan stays linear.
+const NAME_THEN_LITERAL = /\.name\s*[!=]==?\s*(["'`])((?:\\.|(?!\1)[^\\\n\r\u2028\u2029])*)\1/g;
+const LITERAL_THEN_NAME = /(["'`])((?:\\.|(?!\1)[^\\\n\r\u2028\u2029])*)\1\s*[!=]==?\s*[\w$]+(?:\??\.[\w$]+)*\??\.name\b/g;
 /** Every stat name a `.name` comparison in code names, unescaped. Template literals with `${}` are dynamic and
  *  skipped — there is no literal name to check. */
-const comparedStatNames = (code: string): string[] => [NAME_THEN_LITERAL, LITERAL_THEN_NAME]
+export const comparedStatNames = (code: string): string[] => [NAME_THEN_LITERAL, LITERAL_THEN_NAME]
   .flatMap((re) => [...code.matchAll(re)].map((m) => m[2]))
   .filter((literal) => literal && !literal.includes('${'))
   .map((literal) => literal.replace(/\\(.)/g, '$1'));
@@ -1215,10 +1216,10 @@ const scriptUnknownBlueprintOwnerStat: Rule = {
 };
 
 // A literal Body name assigned to the `body` of the persona, the owner or an entity. A computed name is skipped.
-const BODY_WRITE = /(?:\b(?:persona|owner)|\bentities(?:\.[\w$]+|\[\s*(?:"[^"]*"|'[^']*')\s*\]))\??\.body\s*=(?!=)\s*(["'`])((?:\\.|(?!\1).)*)\1/g;
+const BODY_WRITE = /(?:\b(?:persona|owner)|\bentities(?:\.[\w$]+|\[\s*(?:"[^"]*"|'[^']*')\s*\]))\??\.body\s*=(?!=)\s*(["'`])((?:\\.|(?!\1)[^\\\n\r\u2028\u2029])*)\1/g;
 
 /** Every Body name a script assigns to a `body`, unescaped. */
-const assignedBodyNames = (code: string): string[] => [...code.matchAll(BODY_WRITE)]
+export const assignedBodyNames = (code: string): string[] => [...code.matchAll(BODY_WRITE)]
   .map((m) => m[2])
   .filter((literal) => !literal.includes('${'))
   .map((literal) => literal.replace(/\\(.)/g, '$1'));

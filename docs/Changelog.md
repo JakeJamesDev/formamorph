@@ -40,6 +40,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **An entity's own traits now keep their stat changes in a saved game after the world is updated.** Before, an update could change your persona's or another entity's stats mid-game, while global traits kept theirs. Trait names and descriptions still update.
     - **A library persona you switched away from now keeps its items, stats and traits after you save and load.** Before, loading the save removed them, so switching back gave you nothing.
     - **A save from an old version of Formamorph now loads only its own story.** Before, it kept the last game's memories, notes, scene images and Wildcard values. Rewind to Here works on the oldest saves, and "Processing save file" closes when a save can't convert.
+  - **World Editor:**
+    - **The Test Bench no longer hangs on scripts with many backslashes.** Its Issues list now finishes on scripts that build regex patterns in strings or hold a regex with an apostrophe.
   - **In the World Editor, a world trait's stat list no longer shows Blueprint stats, which it can't change.** A trait inside Blueprints still lists them.
   - **The wiki now matches the newest release.** Docs changes appear there once they ship.
 
