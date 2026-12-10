@@ -72,7 +72,7 @@ Each entity in the answer shows as a card with its name and AI description. **Ad
 - **Add** works in the World Editor only, including the World Editor you open from a game. On any other screen it's unavailable.
 - Your next question tells your AI which entities you added.
 - With **Sort Questions** on, a request to make an entity sends your world's name, description and entity names, and two of your entities as samples, with no guide. On any other screen, your mascot tells you to ask again in the World Editor.
-- A card that has fields other than the name and the AI description, or an AI description longer than four sentences, shows as a code block with **Copy** instead.
+- A card with no name, two names or no AI description has **Add** off, and its tip says which.
 
 ## How to Ask About Your Story
 <!-- keywords: in game, who is, who was, what happened, story so far, recap, lore, characters i met, places i visited, my items, my stats, spoilers, what should i do next, stuck, hint -->

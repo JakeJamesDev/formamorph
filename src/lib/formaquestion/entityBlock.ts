@@ -17,7 +17,7 @@ export interface EntityDraft {
 /** Why Add cannot build an entity from a block. */
 export type EntityProblem = 'noName' | 'noAiDescription' | 'twoNames';
 
-/** A block's draft, or its problems with the fields read so far. */
+/** A block's draft, or its problems with the fields read so far. Problems come most important first, the order the card names them in. */
 export type EntityBlockRead =
   | { ok: true; draft: EntityDraft }
   | { ok: false; problems: EntityProblem[]; partial: Partial<EntityDraft> };
@@ -37,8 +37,8 @@ export function readEntityBlock(text: string): EntityBlockRead {
   const { name, aiDescription } = values;
   const problems: EntityProblem[] = [];
   if (!name) problems.push('noName');
-  if (!aiDescription) problems.push('noAiDescription');
   if (repeated.includes('name')) problems.push('twoNames');
+  if (!aiDescription) problems.push('noAiDescription');
   if (problems.length === 0 && name && aiDescription) return { ok: true, draft: { name, aiDescription } };
   return { ok: false, problems, partial: values };
 }

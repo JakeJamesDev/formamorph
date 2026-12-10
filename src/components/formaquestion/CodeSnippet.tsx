@@ -21,8 +21,8 @@ export interface SnippetBlock {
 /** Controls a surface adds to a block's toolbar beside Copy. */
 export type SnippetActions = (block: SnippetBlock) => ReactNode;
 
-/** What a surface draws in place of a block, given the block's own view; undefined keeps that view. */
-export type SnippetCard = (block: SnippetBlock, codeView: ReactNode) => ReactNode | undefined;
+/** What a surface draws in place of a block; undefined keeps its code view. */
+export type SnippetCard = (block: SnippetBlock) => ReactNode | undefined;
 
 function textOf(node: HastChild): string {
   if (node.type === 'text') return node.value;
@@ -97,5 +97,5 @@ export function CodeSnippet({ node, children, actions, card }: { node?: HastElem
       </div>
     </div>
   );
-  return card?.(block, codeView) ?? codeView;
+  return card?.(block) ?? codeView;
 }

@@ -61,9 +61,13 @@ describe('Insert on a help answer', () => {
   it('shows only on js and javascript fences, in any case', async () => {
     const fences: [tag: string, script: boolean][] = [
       ['js', true], ['javascript', true], ['JS', true], ['JavaScript', true],
-      ['', false], ['ts', false], ['yaml', false], ['entity', false],
+      ['', false], ['ts', false], ['yaml', false],
     ];
-    await ask(fences.map(([tag], at) => `\`\`\`${tag}\nblock${at}\n\`\`\``).join('\n\nNext:\n\n'));
+    await ask([...fences.map(([tag], at) => `\`\`\`${tag}\nblock${at}\n\`\`\``), '```entity\nentityBlock\n```'].join('\n\nNext:\n\n'));
+    // An entity fence is a card, valid or not, and a card offers no Insert.
+    const entityCard = within(conversation()).getByText('entityBlock').closest('[data-entity-card]');
+    if (!(entityCard instanceof HTMLElement)) throw new Error('no card for "entity"');
+    expect(within(entityCard).queryByRole('button', { name: /^Insert/ })).toBeNull();
     const shown = fences.map(([tag], at) => {
       const view = within(conversation()).getByText(`block${at}`).closest('[data-streamdown=code-block]')?.parentElement;
       if (!(view instanceof HTMLElement)) throw new Error(`no block for "${tag}"`);
@@ -71,7 +75,7 @@ describe('Insert on a help answer', () => {
       return [tag, buttons.includes('Insert')];
     });
     expect(shown).toEqual(fences);
-    expect(within(conversation()).getAllByRole('button', { name: 'Copy' })).toHaveLength(fences.length);
+    expect(within(conversation()).getAllByRole('button', { name: 'Copy' })).toHaveLength(fences.length + 1);
   });
 
   it('is disabled with a reason while no stat panel is open, and Copy still shows', async () => {

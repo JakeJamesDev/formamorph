@@ -1,11 +1,11 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useState } from 'react';
 import { AlertTriangle, Plus } from 'lucide-react';
 import { i18n } from '@/i18n/instance';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
 import { Meta } from '@/components/ui/typography';
 import { noteEntityAdded } from '@/lib/formaquestion/entityAdds';
-import { ENTITY_BLOCK_LANGUAGE, readEntityBlock, type EntityDraft } from '@/lib/formaquestion/entityBlock';
+import { ENTITY_BLOCK_LANGUAGE, readEntityBlock, type EntityDraft, type EntityProblem } from '@/lib/formaquestion/entityBlock';
 import { useHelpWorld } from '@/lib/formaquestion/helpWorld';
 import { entityNamesOf } from '@/lib/formaquestion/worldIndex';
 import { CopyButton, type SnippetBlock, type SnippetCard } from './CodeSnippet';
@@ -16,8 +16,14 @@ export const OpenEntityFence = createContext<string | null>(null);
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const duplicateTip = (name: string) => i18n.t(($) => $.help.entity.duplicate, { name: name.trim() });
 
+/** Add's reason it is off: the block's problem wins over a missing World Editor. */
+function disabledTip(draft: EntityDraft | null, problem: EntityProblem | null): string | null {
+  if (problem) return i18n.t(($) => $.help.entity.problem[problem]);
+  return draft ? i18n.t(($) => $.help.entity.noEditor) : null;
+}
+
 /** Add: writes the draft into the open World Editor's world. A duplicate name keeps it on, with the warning as its tip. */
-function AddButton({ draft, duplicate, onAdded }: { draft: EntityDraft | null; duplicate: boolean; onAdded: () => void }) {
+function AddButton({ draft, problem, duplicate, onAdded }: { draft: EntityDraft | null; problem: EntityProblem | null; duplicate: boolean; onAdded: () => void }) {
   const world = useHelpWorld();
   const add = world?.addEntity;
   if (!add || !draft) {
@@ -27,7 +33,8 @@ function AddButton({ draft, duplicate, onAdded }: { draft: EntityDraft | null; d
         {i18n.t(($) => $.help.entity.add)}
       </Button>
     );
-    return draft ? <Tip tip={i18n.t(($) => $.help.entity.noEditor)} labelsChild={false}>{button}</Tip> : button;
+    const tip = disabledTip(draft, problem);
+    return tip ? <Tip tip={tip} labelsChild={false}>{button}</Tip> : button;
   }
   return (
     <Tip tip={duplicate ? duplicateTip(draft.name) : null} labelsChild={false}>
@@ -60,8 +67,8 @@ function DuplicateMark({ name }: { name: string }) {
   );
 }
 
-/** One entity block as a read-only card: the name, the AI description, Copy and Add. */
-export function EntityCard({ code, draft, partial }: { code: string; draft: EntityDraft | null; partial: Partial<EntityDraft> }) {
+/** One entity block as a read-only card: the name, the AI description, Copy and Add. A `problem` names why Add is off. */
+export function EntityCard({ code, draft, partial, problem = null }: { code: string; draft: EntityDraft | null; partial: Partial<EntityDraft>; problem?: EntityProblem | null }) {
   const world = useHelpWorld();
   // Editor edits reach no help render, so an Add renders the card again to read the name it added.
   const [, setAdds] = useState(0);
@@ -76,7 +83,7 @@ export function EntityCard({ code, draft, partial }: { code: string; draft: Enti
         {duplicate && <DuplicateMark name={name} />}
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <CopyButton code={code} />
-          <AddButton draft={draft} duplicate={duplicate} onAdded={() => setAdds((count) => count + 1)} />
+          <AddButton draft={draft} problem={problem} duplicate={duplicate} onAdded={() => setAdds((count) => count + 1)} />
         </div>
       </div>
       {aiDescription && <p className="whitespace-pre-wrap text-label text-muted-foreground">{aiDescription}</p>}
@@ -84,15 +91,17 @@ export function EntityCard({ code, draft, partial }: { code: string; draft: Enti
   );
 }
 
-/** An `entity` block: a card when it reads, or while it arrives; its plain code view otherwise. */
-function EntitySnippet({ block, codeView }: { block: SnippetBlock; codeView: ReactNode }) {
+/** An `entity` block: a card while it arrives, when it reads, and when it doesn't. */
+function EntitySnippet({ block }: { block: SnippetBlock }) {
   const open = useContext(OpenEntityFence);
   const read = readEntityBlock(block.code);
   // A fence still arriving offers no Add: its last line may be cut off.
   if (open !== null && open === block.code) return <EntityCard code={block.code} draft={null} partial={read.ok ? read.draft : read.partial} />;
-  return read.ok ? <EntityCard code={block.code} draft={read.draft} partial={read.draft} /> : codeView;
+  return read.ok
+    ? <EntityCard code={block.code} draft={read.draft} partial={read.draft} />
+    : <EntityCard code={block.code} draft={null} partial={read.partial} problem={read.problems[0]} />;
 }
 
 /** The answer's card for `entity` fences. */
-export const entityCard: SnippetCard = (block, codeView) =>
-  block.language.toLowerCase() === ENTITY_BLOCK_LANGUAGE ? <EntitySnippet block={block} codeView={codeView} /> : undefined;
+export const entityCard: SnippetCard = (block) =>
+  block.language.toLowerCase() === ENTITY_BLOCK_LANGUAGE ? <EntitySnippet block={block} /> : undefined;

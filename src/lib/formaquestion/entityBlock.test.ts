@@ -140,8 +140,9 @@ describe('readEntityBlock', () => {
     expect(problems('Name: Ash\nAI Description:   \n  ')).toEqual(['noAiDescription']);
   });
 
-  it('names every problem of a block', () => {
+  it('names every problem of a block, most important first', () => {
     expect(problems('')).toEqual(['noName', 'noAiDescription']);
+    expect(problems('Name: Ash\nName: Birch')).toEqual(['twoNames', 'noAiDescription']);
   });
 
   it('keeps the fields it read when the block is refused', () => {

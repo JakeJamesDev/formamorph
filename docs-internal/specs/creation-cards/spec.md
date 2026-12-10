@@ -41,6 +41,9 @@ Settled with the user on 2026-12-10; Q8–Q13 came from the grill the same day. 
 | Q18 | Q8 and Q14 lines count as an AI Description, so a block with them and a Name but no AI Description label is valid (ticket 01) |
 | Q19 | One matching wrapper (`**`, `__`, `*`, `_`, backtick) around the whole Name value is stripped. The AI Description keeps its text as written (ticket 01) |
 | Q20 | Problems are kinds, not text: `noName`, `noAiDescription`, `twoNames`. The schema lists fields with their labels and whether each runs multi-line (ticket 01) |
+| Q21 | An invalid block with no World Editor open shows the problem tip: opening the editor does not fix the block (ticket 02) |
+| Q22 | A block with several problems shows only the first, in the order no Name, two Names, no AI Description (ticket 02) |
+| Q23 | An invalid card shows no extra warning mark. A missing Name leaves the name slot blank; the problem lives in Add's tip (ticket 02) |
 
 ## Testing Decisions
 

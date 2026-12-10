@@ -14,7 +14,7 @@ import type { HelpAi } from './useHelpAi';
 const ai = vi.hoisted(() => ({ current: null as unknown as HelpAi }));
 vi.mock('./useHelpAi', () => ({ useHelpAi: () => ai.current }));
 
-/** The help window's side of entity blocks: card or code, Add, and the duplicate tip. */
+/** The help window's side of entity blocks: the card, Add and its tips. */
 
 const index = createDocsIndex({ pages: { Entities: '# Entities\n\nAn entity.\n' }, sidebar: '- [Entities](Entities)\n' });
 
@@ -85,13 +85,17 @@ describe('an entity block in an answer', () => {
     expect(card('Pell')).toBeInTheDocument();
   });
 
-  it('shows an invalid block as code with Copy', async () => {
+  it('shows an invalid block as a card with Copy and Add off, and no code view', async () => {
     stubHelpStream(sseReply('Here:\n\n```entity\nAI Description: A guard with no name.\n```'));
+    openEditor();
     openAsk();
     await ask();
-    expect(within(conversation()).queryByRole('group', { name: /^Entity/ })).toBeNull();
-    expect(conversation().querySelector('pre')).toHaveTextContent('AI Description: A guard with no name.');
-    expect(within(conversation()).getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+    const shown = within(conversation()).getByRole('group', { name: 'Entity' });
+    expect(shown).toHaveTextContent('A guard with no name.');
+    expect(within(shown).getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+    expect(within(shown).getByRole('button', { name: 'Add' })).toHaveAttribute('aria-disabled', 'true');
+    expect(within(conversation()).queryByRole('button', { name: /^Insert/ })).toBeNull();
+    expect(conversation().querySelector('pre')).toBeNull();
   });
 
   it('shows a block that is still arriving as a card with Add off', async () => {
@@ -157,6 +161,47 @@ describe('Add on an entity card', () => {
     expect(within(card('Maren Holt')).queryByRole('img')).toBeNull();
     await userEvent.click(addButton('Maren Holt'));
     expect(within(card('Maren Holt')).getByRole('img', { name: 'Your world already has an entity named Maren Holt' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['no Name', 'AI Description: A guard with no name.', 'This entity has no name'],
+    ['no AI Description', 'Name: Maren Holt', 'This entity has no AI description'],
+    ['two Names', 'Name: Maren Holt\nName: Pell Ashby\nAI Description: Two guards.', 'This entity has two names'],
+  ])('is off on a block with %s, and its tip names the problem', async (_problem, body, tip) => {
+    stubHelpStream(sseReply(`Here:\n\n\`\`\`entity\n${body}\n\`\`\``));
+    const addEntity = openEditor();
+    openAsk();
+    await ask();
+    const add = within(conversation()).getByRole('button', { name: 'Add' });
+    expect(add).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.hover(add);
+    expect(await screen.findByText(tip)).toBeInTheDocument();
+    await userEvent.click(add);
+    expect(addEntity).not.toHaveBeenCalled();
+  });
+
+  it("names the block's problem, not the missing World Editor, when both apply", async () => {
+    stubHelpStream(sseReply('Here:\n\n```entity\nAI Description: A guard with no name.\n```'));
+    openAsk();
+    await ask();
+    await userEvent.hover(within(conversation()).getByRole('button', { name: 'Add' }));
+    expect(await screen.findByText('This entity has no name')).toBeInTheDocument();
+    expect(screen.queryByText('Open the World Editor to add this entity')).toBeNull();
+  });
+
+  it('names only the first problem: no Name or two Names before no AI Description', async () => {
+    stubHelpStream(sseReply('Empty:\n\n```entity\n\n```\n\nTwo:\n\n```entity\nName: Maren Holt\nName: Pell Ashby\n```'));
+    openEditor();
+    openAsk();
+    await ask();
+    const [empty, twoNames] = within(conversation()).getAllByRole('button', { name: 'Add' });
+    await userEvent.hover(empty);
+    expect(await screen.findByText('This entity has no name')).toBeInTheDocument();
+    expect(screen.queryByText('This entity has no AI description')).toBeNull();
+    await userEvent.unhover(empty);
+    await userEvent.hover(twoNames);
+    expect(await screen.findByText('This entity has two names')).toBeInTheDocument();
+    expect(screen.queryByText('This entity has no AI description')).toBeNull();
   });
 
   it('shows no warning for a new name', async () => {

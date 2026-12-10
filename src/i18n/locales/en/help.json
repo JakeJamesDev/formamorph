@@ -500,6 +500,11 @@
   "entity": {
     "noEditor": "Open the World Editor to add this entity",
     "duplicate": "Your world already has an entity named {{name}}",
+    "problem": {
+      "noName": "This entity has no name",
+      "twoNames": "This entity has two names",
+      "noAiDescription": "This entity has no AI description"
+    },
     "add": "Add",
     "label": "Entity",
     "named": "Entity: {{name}}"
