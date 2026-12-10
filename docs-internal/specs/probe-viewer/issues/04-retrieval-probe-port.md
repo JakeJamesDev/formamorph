@@ -1,6 +1,6 @@
 # 04: Retrieval Probe Port
 
-Status: ready-for-human
+Status: done
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium
@@ -30,7 +30,7 @@ The retrieval test becomes a tracked probe that writes run records during captur
 ## Landed
 
 **Not verified**
-- The probe skill text: a hook blocks ticket sessions from editing `.claude/skills/probe/SKILL.md`. The exact text to add is below, for the user to paste.
+- The probe skill text: a hook blocks ticket sessions from editing `.claude/skills/probe/SKILL.md`. The exact text to add is below, for the user to paste. The spec session applied it on 2026-12-10.
 
 **For you**
 - For you: open one Emberwatch run in the viewer and check that `emberwatch#4` shows what the prototype showed. (Use `retrieval/2026-12-10T22-33-17-592Z`, the final-code re-score of the live run. Frame: `.scratch/probe-viewer-04/frames/retrieval-2026-12-10T22-33-17-592Z.png`.)

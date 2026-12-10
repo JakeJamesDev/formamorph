@@ -1,6 +1,6 @@
 # 03: Stars And Export
 
-Status: ready-for-human
+Status: done
 Blocked by: 02
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
@@ -25,7 +25,7 @@ The agent points the user at cases, and the user can open a run away from the PC
 ## Landed
 
 **Not verified**
-- The probe-skill line was NOT added: a hook blocks ticket sessions from editing `.claude/skills/probe/SKILL.md`. The user adds it.
+- The probe-skill line was NOT added: a hook blocks ticket sessions from editing `.claude/skills/probe/SKILL.md`. The user adds it. The spec session applied it on 2026-12-10.
 
 **For you**
 - Star a case and export it: run `npm run probe-viewer -- --star <run id> <case> "<reason>"`, then `npm run probe-viewer -- --export <run id>`. Open the exported file on another device and judge whether the star notes and the ★ Starred only filter read clearly.

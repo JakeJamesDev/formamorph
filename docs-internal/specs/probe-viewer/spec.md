@@ -1,6 +1,7 @@
 # Spec: Probe Viewer
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-10. Tickets 01 to 04, last landing c2aec9ef0. Review: spec text corrected; 2 fixes landed (1ee763fa4, a5d8355c2); 4 gaps deferred to the backlog. Gates green on 2026-12-10.
 Spec session: probe-viewer — spec
 
 ## Problem Statement
@@ -192,4 +193,6 @@ Settled with the user on 2026-12-10 in the grill, after a throwaway prototype on
   - the Browser pane opens local files as `data:` URLs, so the viewer needs an HTTP server
   - two columns are cramped at the pane's width
 - The prototype's numbers (names, roles and choice sets; precision sweep) are recorded with the Fact Ledger work. The port should reproduce them as a check that it moved correctly.
+- Hooks block ticket sessions from editing `.claude/launch.json` and the probe skill. The spec session applied both after the landings: the `probe-viewer` launch entry runs the viewer's npm script on port 5360, and the probe skill carries the run-record rule, the retrieval probe row and the star/export step.
+- The port found that the prototype scorer counted an earlier turn as in the prompt whenever the debug log had dropped its narration. The tracked probe captures every narration, so that error is gone.
 - The server's own token count is an estimate (characters divided by a configured ratio). That is why the viewer measures tokens instead of reusing it.

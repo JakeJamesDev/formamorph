@@ -372,3 +372,7 @@ One line per gap, newest last:
 - 2026-12-10 · creation-cards · Q12 with Q16 · an empty `Name:` line followed by `Name: Ash` reads as one Name, not two; the rulings do not settle which is right, and no test pins it.
 - 2026-12-10 · creation-cards · src/lib/formaquestion/entityBlock.ts:26-31 · 16 mutants survive the module-level `ENTITY_BLOCK_SCHEMA` (ObjectLiteral, ArrayDeclaration, StringLiteral, BooleanLiteral); check whether the run reloads module-level constants before writing tests.
 - 2026-12-10 · creation-cards · src/lib/formaquestion/scriptInsert.ts:59 · an ArrowFunction mutant survives `isScriptFence` in its colocated test; only CodeInsert.test covers the rule.
+- 2026-12-10 · probe-viewer · Q13 · the retrieval header records only `reasoning_effort` and the context window as samplers, and the page never shows the request's own temperature and penalties.
+- 2026-12-10 · probe-viewer · Q13 · the retrieval header hashes the default narration and summary prompts, not the prompt text the app actually sent, so a world with its own prompt records the wrong hash.
+- 2026-12-10 · probe-viewer · "Every data point has a hover tooltip" · the home table's Probe, Model and Arms cells and the arm column headings have no tooltip, and the input box has only a generic one.
+- 2026-12-10 · probe-viewer · "token counts per section and per request" · the request total sums the per-section counts, so it leaves out each message's template overhead (the tooltip says so).
