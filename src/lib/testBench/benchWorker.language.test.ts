@@ -8,7 +8,7 @@ import { TEST_LANGUAGE } from '@/test/testLanguage';
 import type { WorldOverview } from '@/types';
 import appConfig from '../../../vite.config.js';
 import { createBenchPass, type BenchReply } from './benchPass';
-import { RULES, type Finding, type RuleWorld } from './rules';
+import { RULES, TRAIT_GATE_REPORT, type Finding, type RuleWorld } from './rules';
 import { createWorldPatcher } from './worldMirror';
 
 // No starting location, so the pass raises one finding whose sentence the test can read.
@@ -62,14 +62,19 @@ beforeAll(async () => {
 describe('the Bench worker', () => {
   it('reports each phase before it runs, and skips the rules it is told to', async () => {
     const skipped = RULES[1].id;
+    // The gate report runs as its own check just before the first rule that reads it.
+    const firstGateRule = RULES.find((rule) => rule.reads === TRAIT_GATE_REPORT);
     const before = new Set(progress.keys());
     const reply = await ask('en', world, [skipped]);
     const [id] = [...progress.keys()].filter((key) => !before.has(key));
-    expect(progress.get(id)).toEqual([
+    const phases = progress.get(id)!;
+    const reportPhase = `rule:${TRAIT_GATE_REPORT.id}`;
+    expect(phases.filter((phase) => phase !== reportPhase)).toEqual([
       'received', 'received',
       ...RULES.filter((rule) => rule.id !== skipped).map((rule) => `rule:${rule.id}`),
       'bytes',
     ]);
+    expect(phases[phases.indexOf(reportPhase) + 1]).toBe(`rule:${firstGateRule!.id}`);
     expect(reply.findings?.find((f) => f.failedRuleId === skipped)?.failureKind).toBe('timed-out');
   });
 

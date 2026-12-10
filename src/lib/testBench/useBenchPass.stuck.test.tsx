@@ -2,9 +2,10 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { Entity, WorldOverview } from '@/types';
+import { withoutStackFrames } from '@/test/stackFrames';
 import { BENCH_PHASE, createBenchReplier } from './benchPass';
 import { createWorldMirror, type WorldPatch } from './worldMirror';
-import { BENCH_CHECK_FAILED, RULES, type Finding, type RuleWorld } from './rules';
+import { BENCH_CHECK_FAILED, RULES, TRAIT_GATE_REPORT, runRules, type Finding, type RuleWorld } from './rules';
 
 // Counts main-thread passes: the runner's in-thread pass is the only caller of createBenchPass here.
 const localPasses = vi.hoisted(() => ({ ran: 0 }));
@@ -46,6 +47,8 @@ class FakeWorker {
   /** Post nothing at all for a request: a worker that hangs before its first phase. */
   static silent = false;
   sent: Sent[] = [];
+  /** Each request's phases, in the order the pass reached them. */
+  phases: string[][] = [];
   terminated = false;
   private listeners = new Map<string, ((event: unknown) => void)[]>();
   private mirror = createWorldMirror();
@@ -65,6 +68,7 @@ class FakeWorker {
     const { id, patch, skip } = message;
     const phases: string[] = [BENCH_PHASE.received, BENCH_PHASE.received];
     const result = this.reply(this.mirror.apply(patch), { skip: new Set(skip ?? []), onPhase: (p) => phases.push(p) });
+    this.phases.push(phases);
     const hangAt = new Set(FakeWorker.hangAt);
     queueMicrotask(() => {
       for (const progress of phases) {
@@ -304,5 +308,80 @@ describe('useBenchPass stuck rule', () => {
     await settle();
     expect(result.current).toMatchObject({ failed: true, findings: null });
     expect(FakeWorker.all).toHaveLength(MAX_STUCK_RERUNS + 2);
+  });
+});
+
+describe('useBenchPass stuck trait gate report', () => {
+  // The broken world plus two traits that only require each other, so the gate rules have findings.
+  const gated: RuleWorld = {
+    ...broken,
+    traits: [
+      { id: 'a', name: 'A', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'b' }] }] },
+      { id: 'b', name: 'B', modifiers: [], requires: [{ all: [{ kind: 'trait', id: 'a' }] }] },
+    ],
+  };
+  const report = TRAIT_GATE_REPORT.id;
+  const gateIds = RULES.filter((rule) => rule.reads === TRAIT_GATE_REPORT).map((rule) => rule.id);
+  const gatePhases = gateIds.map((id) => BENCH_PHASE.rule(id));
+
+  it('gives one timed-out row for a report that hangs, every other finding, and runs no gate rule', async () => {
+    expect(expected(gated, []).some((f) => gateIds.includes(f.ruleId))).toBe(true);
+    FakeWorker.hangAt = new Set([BENCH_PHASE.rule(report)]);
+    const { result } = renderHook(() => useBenchPass(gated, 'w1'));
+    await tick(0);
+    await waitOutHangs(1);
+    await settle();
+
+    expect(result.current.failed).toBe(false);
+    expect(failedIds(result.current.findings)).toEqual([[report, 'timed-out']]);
+    expect(failures(result.current.findings)[0].message).toContain(TRAIT_GATE_REPORT.summary(1));
+    expect(result.current.findings).toEqual(expected(gated, [report]));
+    expect(result.current.findings!.some((f) => f.ruleId === alias)).toBe(true);
+    expect(result.current.findings!.some((f) => gateIds.includes(f.ruleId))).toBe(false);
+    // Every finding a full pass raises outside the gate rules.
+    const nonGate = runRules(gated).filter((f) => !gateIds.includes(f.ruleId));
+    expect(result.current.findings!.filter((f) => f.ruleId !== BENCH_CHECK_FAILED.id)).toEqual(nonGate);
+    expect(FakeWorker.all).toHaveLength(2);
+    expect(FakeWorker.all[1].sent[0].skip).toEqual([report]);
+    expect(FakeWorker.all[1].phases[0].filter((p) => gatePhases.includes(p) || p === BENCH_PHASE.rule(report))).toEqual([]);
+  });
+
+  it('runs the report and the ten gate rules again on Check Again', async () => {
+    FakeWorker.hangAt = new Set([BENCH_PHASE.rule(report)]);
+    const { result } = renderHook(() => useBenchPass(gated, 'w1'));
+    await tick(0);
+    await waitOutHangs(1);
+    await settle();
+    expect(failedIds(result.current.findings)).toEqual([[report, 'timed-out']]);
+
+    FakeWorker.hangAt = new Set();
+    act(() => result.current.checkAgain());
+    await settle();
+
+    expect(FakeWorker.all).toHaveLength(3);
+    expect(FakeWorker.all[2].sent[0].skip).toEqual([]);
+    const phases = FakeWorker.all[2].phases[0];
+    expect(phases.filter((p) => gatePhases.includes(p))).toEqual(gatePhases);
+    expect(phases.indexOf(BENCH_PHASE.rule(report))).toBe(phases.indexOf(gatePhases[0]) - 1);
+    expect(failures(result.current.findings)).toEqual([]);
+    expect(result.current.findings).toEqual(expected(gated, []));
+  });
+
+  it('gives the same rows on the in-thread path as on the worker path', async () => {
+    const thrown: RuleWorld = { ...gated, worldOverview: { ...gated.worldOverview, name: `__benchThrow:${report}` } };
+    const worker = renderHook(() => useBenchPass(thrown, 'w1'));
+    await tick(0);
+    await settle();
+    expect(failedIds(worker.result.current.findings)).toEqual([[report, 'failed']]);
+
+    vi.unstubAllGlobals();
+    const local = renderHook(() => useBenchPass(thrown, 'w2'));
+    await tick(0);
+    await settle();
+    expect(localPasses.ran).toBe(1);
+    // Stack frames name the thread that ran the check, so the rows compare without them.
+    const rows = (findings: Finding[] | null) =>
+      (findings ?? []).map((f) => (f.details ? { ...f, details: withoutStackFrames(f.details) } : f));
+    expect(rows(local.result.current.findings)).toEqual(rows(worker.result.current.findings));
   });
 });

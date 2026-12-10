@@ -3031,6 +3031,9 @@
       "worldTooLarge": {
         "summary": "The world is over the publish limit"
       },
+      "traitGateReport": {
+        "summary": "Trait requirements and Pick Counts"
+      },
       "benchCheckFailed": {
         "summary_one": "{{count, number}} check didn’t finish. Its issues aren’t listed.",
         "summary_other": "{{count, number}} checks didn’t finish. Their issues aren’t listed.",

@@ -156,8 +156,16 @@ export interface RuleHead {
   asyncFix?: boolean;
 }
 
+/** A shared result several rules read, run as its own check before the first of them. */
+export interface RuleReport extends RuleHead {
+  /** Works the report out for `world`, so the rules that read it find it ready. */
+  build(world: RuleWorld): void;
+}
+
 export interface Rule extends RuleHead {
   check(world: RuleWorld): Finding[];
+  /** The report this rule reads. When the report times out or throws, the rule does not run. */
+  reads?: RuleReport;
 }
 
 const quote = (text: string) => i18n.t(($) => $.editor.bench.quoted, { text });
@@ -2181,10 +2189,22 @@ const traitGroupMinAboveMax: Rule = {
 const shortfallItems = (p: PickShortfall, world: RuleWorld): FindingItem[] =>
   [ownerTraitItem(p.group, p.owner, world), ...p.traits.map((t) => ownerTraitItem(t, p.owner, world))];
 
+/** The gate report the trait gate rules read: one check, so a slow or broken report gives one row. */
+export const TRAIT_GATE_REPORT: RuleReport = {
+  id: 'trait-gate-report',
+  // eslint-disable-next-line no-restricted-syntax -- severity id, not text
+  severity: 'error',
+  // eslint-disable-next-line no-restricted-syntax -- editor section id, not text
+  section: 'traits',
+  summary: () => i18n.t(($) => $.editor.bench.rules.traitGateReport.summary),
+  build: (world) => { gateReportOf(world); },
+};
+
 const traitGroupMinUnreachable: Rule = {
   id: 'trait-group-min-unreachable',
   severity: 'error',
   section: 'traits',
+  reads: TRAIT_GATE_REPORT,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.traitGroupMinUnreachable.summary, { count }),
   check: (world) => gateReportOf(world).picks.filter((p) => p.kind === 'unreachable').map((p) => finding(
     traitGroupMinUnreachable,
@@ -2201,6 +2221,7 @@ const traitGroupDefaultsBelowMin: Rule = {
   id: 'trait-group-defaults-below-min',
   severity: 'error',
   section: 'traits',
+  reads: TRAIT_GATE_REPORT,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.traitGroupDefaultsBelowMin.summary, { count }),
   check: (world) => gateReportOf(world).picks.filter((p) => p.kind === 'defaults').map((p) => finding(
     traitGroupDefaultsBelowMin,
@@ -2696,6 +2717,7 @@ const traitRequirementNeverUnlockable: Rule = {
   id: 'trait-requirement-never-unlockable',
   severity: 'error',
   section: 'traits',
+  reads: TRAIT_GATE_REPORT,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.traitRequirementNeverUnlockable.summary, { count }),
   check: (world) => gateReportOf(world).stuck.map((set) => finding(traitRequirementNeverUnlockable, stuckMessage(set, world), gateItems(set, world))),
 };
@@ -2704,6 +2726,7 @@ const traitRequirementUnstable: Rule = {
   id: 'trait-requirement-unstable',
   severity: 'error',
   section: 'traits',
+  reads: TRAIT_GATE_REPORT,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.traitRequirementUnstable.summary, { count }),
   check: (world) => gateReportOf(world).unstable.map((set) => {
     return finding(
@@ -2744,6 +2767,7 @@ const traitRequirementUnresolved: Rule = {
   id: 'trait-requirement-unresolved',
   severity: 'error',
   section: 'traits',
+  reads: TRAIT_GATE_REPORT,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.traitRequirementUnresolved.summary, { count }),
   check: (world) => gateReportOf(world).unresolved.map(({ gate, not, condition, row, stat }) => {
     const item = heldItem(gate, world);
@@ -2761,6 +2785,7 @@ const traitRequirementRowNeverHolds: Rule = {
   id: 'trait-requirement-row-never-holds',
   severity: 'warning',
   section: 'traits',
+  reads: TRAIT_GATE_REPORT,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.traitRequirementRowNeverHolds.summary, { count }),
   check: (world) => gateReportOf(world).deadRows.map(({ gate, row }) => {
     const item = heldItem(gate, world);
@@ -2775,6 +2800,7 @@ const traitRequirementGlobalSameOwner: Rule = {
   id: 'trait-requirement-global-same-owner',
   severity: 'warning',
   section: 'traits',
+  reads: TRAIT_GATE_REPORT,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.traitRequirementGlobalSameOwner.summary, { count }),
   check: (world) => gateReportOf(world).crossings.map(({ gate, condition }) => {
     const item = heldItem(gate, world);
@@ -2790,6 +2816,7 @@ const traitGateReadsOwnStat: Rule = {
   id: 'trait-gate-reads-own-stat',
   severity: 'warning',
   section: 'traits',
+  reads: TRAIT_GATE_REPORT,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.traitGateReadsOwnStat.summary, { count }),
   check: (world) => gateReportOf(world).ownStatReads.map(({ gate, stat }) => {
     const item = heldItem(gate, world);
@@ -2806,6 +2833,7 @@ const requirementPercentZeroSpan: Rule = {
   id: 'requirement-percent-zero-span',
   severity: 'warning',
   section: 'traits',
+  reads: TRAIT_GATE_REPORT,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.requirementPercentZeroSpan.summary, { count }),
   check: (world) => gateReportOf(world).zeroSpans.map(({ gate, condition, stat }) => {
     const item = heldItem(gate, world);
@@ -2822,6 +2850,7 @@ const traitDefaultGated: Rule = {
   id: 'trait-default-gated',
   severity: 'warning',
   section: 'traits',
+  reads: TRAIT_GATE_REPORT,
   summary: (count) => i18n.t(($) => $.editor.bench.rules.traitDefaultGated.summary, { count }),
   check: (world) => {
     return gateReportOf(world).offDefaults.map(({ traitId, gate, requirements }) => {
@@ -4377,7 +4406,7 @@ export const BENCH_CHECK_FAILED: RuleHead = {
 
 /** Everything that can put a row in the Issues list — the live rules plus the on-demand checks. */
 const RULE_HEADS: readonly RuleHead[] = [
-  ...RULES, BENCH_CHECK_FAILED, SCRIPT_EXECUTION, SCRIPT_UNKNOWN_NAME, WORLD_TOO_LARGE,
+  ...RULES, TRAIT_GATE_REPORT, BENCH_CHECK_FAILED, SCRIPT_EXECUTION, SCRIPT_UNKNOWN_NAME, WORLD_TOO_LARGE,
   SOURCE_NOT_FOUND, SOURCE_UNAVAILABLE, LAYERED_SIZE_MISMATCH, MASK_ASPECT_MISMATCH,
 ];
 
@@ -4405,7 +4434,7 @@ export function isAdvancedRule(ruleId: string): boolean {
 }
 
 /** The failure finding for `rule`. Its headline names the check by the rule's own summary, when that builds. */
-function failureFinding(rule: Rule, kind: CheckFailureKind, error?: unknown): Finding {
+function failureFinding(rule: RuleHead, kind: CheckFailureKind, error?: unknown): Finding {
   let check: string | null = null;
   try { check = rule.summary(1); } catch { /* the headline goes without the check's name */ }
   const message = kind === 'timed-out'
@@ -4423,14 +4452,35 @@ function failureFinding(rule: Rule, kind: CheckFailureKind, error?: unknown): Fi
   };
 }
 
-// eslint-disable-next-line no-restricted-syntax -- dev-only world name marker, not text
+/* eslint-disable no-restricted-syntax -- dev-only world name markers, not text */
 const FORCED_FAILURE = '__benchThrow:';
+const FORCED_HANG = '__benchHang:';
+/* eslint-enable no-restricted-syntax */
 
-/** In DEV, the rule a world named `__benchThrow:<ruleId>` makes throw. */
-const forcedFailure = (world: RuleWorld): string | null => {
+/** How long a forced hang holds its thread: well past the Bench heartbeat. */
+const FORCED_HANG_MS = 60_000;
+
+/** A check a DEV world name forces to throw or hang. */
+interface ForcedCheck { id: string; hang: boolean }
+
+/** In DEV, the check a world named `__benchThrow:<id>` makes throw, or `__benchHang:<id>` makes hang. */
+const forcedCheck = (world: RuleWorld): ForcedCheck | null => {
   const name = world.worldOverview?.name ?? '';
-  return name.startsWith(FORCED_FAILURE) ? name.slice(FORCED_FAILURE.length) : null;
+  if (name.startsWith(FORCED_FAILURE)) return { id: name.slice(FORCED_FAILURE.length), hang: false };
+  if (name.startsWith(FORCED_HANG)) return { id: name.slice(FORCED_HANG.length), hang: true };
+  return null;
 };
+
+/** DEV only: throw, or hold the thread past the heartbeat, as `forced` asks for check `id`. */
+function forceCheck(forced: ForcedCheck, id: string, world: RuleWorld): void {
+  if (forced.id !== id) return;
+  if (forced.hang) {
+    const until = performance.now() + FORCED_HANG_MS;
+    while (performance.now() < until) { /* hold the thread */ }
+    return;
+  }
+  throw new Error(`Forced failure for “${world.worldOverview?.name}”`);
+}
 
 const LOG_RULE_TIMES = import.meta.env.DEV && import.meta.env.MODE !== 'test';
 
@@ -4446,32 +4496,48 @@ const NO_SKIP: ReadonlySet<string> = new Set();
 
 /**
  * Every finding the world raises. No side effects outside DEV timing logs — safe to run on each debounced
- * world change. Each rule runs on its
- * own: one that throws gives a failure finding and the rest still report. A rule in `skip` does not run and
- * gives a timed-out failure finding. `onRule` hears each rule's id before it runs.
+ * world change. Each check runs on its own: one that throws gives a failure finding and the rest still
+ * report. A check in `skip` does not run and gives a timed-out failure finding. A report runs as a check
+ * before the first rule that reads it; when it gives a failure finding, the rules that read it do not run.
+ * `onRule` hears each check's id before it runs.
  */
 export function runRules(
   world: RuleWorld, skip: ReadonlySet<string> = NO_SKIP, onRule?: (ruleId: string) => void,
 ): Finding[] {
   const findings: Finding[] = [];
-  const forced = import.meta.env.DEV ? forcedFailure(world) : null;
+  const forced = import.meta.env.DEV ? forcedCheck(world) : null;
   const times: [string, number][] | null = LOG_RULE_TIMES ? [] : null;
-  for (const rule of RULES) {
-    if (skip.has(rule.id)) {
-      findings.push(failureFinding(rule, 'timed-out'));
-      continue;
+  // Whether each report this pass reached is ready.
+  const reports = new Map<RuleReport, boolean>();
+  const run = (head: RuleHead, body: () => void): boolean => {
+    if (skip.has(head.id)) {
+      findings.push(failureFinding(head, 'timed-out'));
+      return false;
     }
-    onRule?.(rule.id);
+    onRule?.(head.id);
     const start = times ? performance.now() : 0;
     try {
-      if (import.meta.env.DEV && forced === rule.id) {
-        throw new Error(`Forced failure for “${world.worldOverview?.name}”`);
-      }
-      for (const found of rule.check(world)) findings.push(found);
+      if (import.meta.env.DEV && forced) forceCheck(forced, head.id, world);
+      body();
+      return true;
     } catch (error: unknown) {
-      findings.push(failureFinding(rule, 'failed', error));
+      findings.push(failureFinding(head, 'failed', error));
+      return false;
+    } finally {
+      times?.push([head.id, performance.now() - start]);
     }
-    times?.push([rule.id, performance.now() - start]);
+  };
+  for (const rule of RULES) {
+    const report = rule.reads;
+    if (report) {
+      let ready = reports.get(report);
+      if (ready === undefined) {
+        ready = run(report, () => report.build(world));
+        reports.set(report, ready);
+      }
+      if (!ready) continue;
+    }
+    run(rule, () => { for (const found of rule.check(world)) findings.push(found); });
   }
   if (times) logRuleTimes(times);
   return findings;

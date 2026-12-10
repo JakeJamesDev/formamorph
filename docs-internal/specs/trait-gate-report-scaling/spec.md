@@ -84,7 +84,8 @@ Causes:
 - With that id in the skip set, the rule pass skips all ten gate rules and gives one timed-out row for the report.
 - A report that throws gives one failed row with Copy Details, and the ten gate rules are skipped for that pass.
 - Check Again on the row runs the report and the ten rules again.
-- The new check name is written from the Writing Guide, from a facts list in the author's words.
+- The new check name is written from the Writing Guide, from a facts list in the author's words. It covers all ten checks, the two Pick Count checks included (Q6, ticket 02 ruling).
+- For the frame, a DEV-only world-name marker makes a named check, the report included, wait past the heartbeat, next to the existing DEV throw marker (ticket 02 ruling).
 - A gate rule that throws after the report is built still fails alone, as today.
 
 **Persona-only re-judging (ticket 04, conditional, Q5).**
