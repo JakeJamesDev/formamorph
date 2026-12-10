@@ -11,11 +11,12 @@ import type { MemoryNote } from './memoryOverrides';
 import type { MemoryPinMap } from './milestoneMemory';
 import type { SceneImageMap } from './sceneImages';
 import type { TellMap } from './scriptTells';
-import { withTraitCopies } from './traitCopies';
-import type { AppliedTraitValues } from './traitRuntime';
+import { normalizeVisibleEntities } from './sceneEntities';
+import { appliedValuesOf, withTraitCopies, withoutTraitCopies } from './traitCopies';
+import { activeTraits, recoverStatBases, type AppliedTraitValues } from './traitRuntime';
 import type { TurnTextEdits } from './turnTextEdits';
 import { APP_VERSION, stripSnapshotHistory } from './version';
-import { savedWeather } from './weather';
+import { isWeatherKind, savedWeather } from './weather';
 import type {
   BodyRuntime, CascadeOffTraitIds, CharacterData, ChatMessage, Choice, CodePins, Dictionary, DiscoveredEntity, EntityPositions,
   EntityStatChanges, EntityStatValues, EntityVisualPreference, GameLocation, GameState, GenericStates, ItemEffectLedger, ItemInstance,
@@ -195,4 +196,39 @@ export function buildSaveRecord(state: GameState, rollbackStates: readonly GameS
     ...(p.drawnOpening ? { drawnOpening: p.drawnOpening } : {}),
     ...(write.isAutosave ? { isAutosave: true } : {}),
   };
+}
+
+/** The live Modifier ledger of a playthrough that holds none. */
+export const NO_MODIFIERS: ModifierLedger = {};
+
+/** The live values a saved state converts to. The state restore takes its other fields as saved. */
+export interface LiveStateValues {
+  /** Each stat with its bases; a save written before bases recovers them from the traits in force. */
+  globalStats: PlayerStat[];
+  appliedTraitValues: AppliedTraitValues;
+  /** The saved ledger without its trait copies. */
+  modifiers: ModifierLedger;
+  visibleEntities: SceneEntity[];
+  weather: WeatherKind;
+  /** The state's notes, else the newest nested state's, else empty. */
+  playerNotes: string;
+}
+
+/** The live values of the saved `state`. */
+export function liveValuesOf(state: GameState): LiveStateValues {
+  return {
+    globalStats: recoverStatBases(state.globalStats, activeTraits(state.globalTraits, state.disabledTraitIds ?? [])),
+    appliedTraitValues: appliedValuesOf(state.modifiers),
+    modifiers: withoutTraitCopies(state.modifiers) ?? NO_MODIFIERS,
+    visibleEntities: normalizeVisibleEntities(state.visibleEntities),
+    weather: isWeatherKind(state.weather) ? state.weather : 'clear',
+    playerNotes: notesOf(state),
+  };
+}
+
+/** The notes of `state`, or of its newest nested state that holds some. */
+function notesOf(state: GameState): string {
+  if (state.playerNotes !== undefined) return state.playerNotes;
+  const newest = [...(state.gameStates ?? [])].reverse().find((s) => s && s.playerNotes !== undefined);
+  return newest ? newest.playerNotes : '';
 }

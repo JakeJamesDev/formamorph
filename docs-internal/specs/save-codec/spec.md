@@ -201,6 +201,8 @@ Rules:
 
 - Ticket 03, read from source: the nested legacy path runs the backfill but not the held-owner step. A nested save that holds owned trait state of a deleted entity keeps it; an envelope load drops it. The fixtures record today's behavior.
 
+**Ticket 05 rulings.** The saved-to-live function returns only the six converted values: stats with recovered bases, applied trait values, the Modifier ledger without trait copies, visible entities, weather, and notes with the nested recovery. Plain defaults for absent fields stay in the state restore. Its round-trip test asserts those six values, for a playthrough with every field set and for an empty one; ticket 06's round trip covers the rest of the state.
+
 **Ticket 03 rulings.** Fixture inputs are TS data modules, so ticket 04 builds its records from the same values; expected outputs are JSON that only an explicit capture flag writes, and a normal run only compares. The five world-fit records take the envelope form, because the held-owner step runs only there. The raw record is a hand-built pre-flat record loaded through a flatten function that throws. World values that are functions live as code in the world fixture; stat groups enter through the world load, as the bundled-save test does. Written records freeze the clock and pass the id; the Supporter Copy marker is left out, because the provider adds it at write time (Q3).
 
 **Decision record.** An ADR is proposed for the close, if the user agrees: the Save Codec is pure, returns notices as data, and owns the world fit.

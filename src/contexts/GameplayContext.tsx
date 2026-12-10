@@ -8,7 +8,7 @@ import { toastAutosaveFailure } from '@/lib/saveFailureToast';
 import { convertSaveFile, terminateWorker } from '../lib/saveConversionWorkerUtils';
 import { useTtsPlayback } from '../lib/useTtsPlayback';
 import { useStableCallback } from '@/lib/useStableCallback';
-import { buildSaveRecord, buildStateSnapshot } from '@/lib/saveCodec';
+import { NO_MODIFIERS, buildSaveRecord, buildStateSnapshot, liveValuesOf } from '@/lib/saveCodec';
 import { isSaveEnvelope, migrateSave, migrateLegacySaveState, migrateSnapshotAiMax, migrateSnapshotTraitRows } from '../lib/version';
 import { lockedFormat } from '../lib/contentFormat';
 import { offerContentUpdate } from '../lib/needsVersion';
@@ -32,7 +32,7 @@ import {
 } from '../lib/actionList';
 import { matchChoicesToAction, CONTINUE_CHOICE } from '../lib/choices';
 import { pageStatDeltas } from '../lib/statChanges';
-import { activeTraits, recoverStatBases, type AppliedTraitValues } from '../lib/traitRuntime';
+import type { AppliedTraitValues } from '../lib/traitRuntime';
 import { settleHeldItems, withoutOrphanInstances, type OwnerStatTraits } from '../lib/inventory';
 import { convertTimedRows } from '../lib/effectMigration';
 import { heldEntityIds, withHeldOwners } from '../lib/ownedTraitState';
@@ -40,7 +40,7 @@ import { pageAssistantIndex, pageNextActionIndex, placeSnapshot } from '../lib/t
 import { backfillGameStateStats, refreshGameStateBindings } from '../lib/statBackfill';
 import { isWeatherKind } from '@/lib/weather';
 import { migrateGlobalFields } from '../lib/globalSaveFields';
-import { appliedValuesOf, withTraitCopies, withoutTraitCopies } from '../lib/traitCopies';
+import { appliedValuesOf, withTraitCopies } from '../lib/traitCopies';
 import { backfillEntityStats, backfillGameStateEntityStats, entityStatDeltas, withEntityStatValue, withoutEntityCodeBounds } from '../lib/entityStats';
 import { positionedCast } from '../lib/entityPresence';
 import { movedPositions, runtimePositions, withRuntimePositions, type FollowerState } from '../lib/entityFollowing';
@@ -135,7 +135,6 @@ const EMPTY_INDICES: number[] = [];
 const EMPTY_PINS: CodePins = {};
 const NO_ITEM_INSTANCES: readonly ItemInstance[] = [];
 const NO_ITEM_EFFECTS: ItemEffectLedger = {};
-const NO_MODIFIERS: ModifierLedger = {};
 const NO_BODIES: BodyRuntime = {};
 const NO_MEDIA_OVERRIDES: MediaOverrides = {};
 const NO_GENERIC_STATES: GenericStates = {};
@@ -492,18 +491,15 @@ function useProvideGameplay() {
    *  or effect may depend on it to follow state. */
   const saveCurrentGameState = useStableCallback(snapshotThisRender);
 
-  /** Restore a `GameState` into the live gameplay state, resolving `locationId` against `locations` and
-   *  recovering `playerNotes` from the newest nested state when the top-level field is absent (legacy saves).
-   *  Returns false and toasts on failure. */
+  /** Restore a `GameState` into the live gameplay state through the Save Codec's live values, resolving
+   *  `locationId` against `locations`. Returns false and toasts on failure. */
   const loadGameState = useCallback((gameState: GameState, locations: GameLocation[], opts?: { keepLiveHistory?: boolean }) => {
     try {
-      // Restore all state
-      // A save written before bounds were derived carries no bases; recover them from the traits that were active
-      // when it was written, so re-deriving reproduces its own numbers rather than rebalancing them.
-      setGlobalStats(recoverStatBases(gameState.globalStats, activeTraits(gameState.globalTraits, gameState.disabledTraitIds ?? [])));
+      const live = liveValuesOf(gameState);
+      setGlobalStats(live.globalStats);
       setGlobalTraits(gameState.globalTraits);
       setDisabledTraitIds(gameState.disabledTraitIds ?? []);
-      setAppliedTraitValues(appliedValuesOf(gameState.modifiers));
+      setAppliedTraitValues(live.appliedTraitValues);
       setCascadeOffTraitIds(gameState.cascadeOffTraitIds ?? {});
       setOwnedTraits(gameState.ownedTraits ?? {});
       resetEntityStats(gameState.entityStats ?? {});
@@ -520,10 +516,10 @@ function useProvideGameplay() {
       setWorldOptionValues(gameState.worldOptionValues ?? NO_WORLD_OPTION_VALUES);
       setItemInstances(gameState.itemInstances ?? NO_ITEM_INSTANCES);
       setItemEffects(gameState.itemEffects ?? NO_ITEM_EFFECTS);
-      setModifiers(withoutTraitCopies(gameState.modifiers) ?? NO_MODIFIERS);
+      setModifiers(live.modifiers);
       setBodies(gameState.bodies ?? NO_BODIES);
       setRuntimeItems(gameState.runtimeItems ?? NO_RUNTIME_ITEMS);
-      setVisibleEntities(normalizeVisibleEntities(gameState.visibleEntities));
+      setVisibleEntities(live.visibleEntities);
       // Rollback / regenerate also keep the live discovered cast + suppressed names (they carry the
       // player's edits and deletions, which land after the snapshot froze); the rewind handlers prune
       // the cast to the surviving turns themselves.
@@ -539,7 +535,7 @@ function useProvideGameplay() {
       setGameplayText(gameState.gameplayText);
       setGameTime(gameState.gameTime);
       setStartHour(gameState.startHour ?? null);
-      setWeather(isWeatherKind(gameState.weather) ? gameState.weather : 'clear');
+      setWeather(live.weather);
       setPlayerStartLocationId(gameState.playerStartLocationId);
       setOpeningPlacement(gameState.openingPlacement);
       // Rollback / regenerate keep the live narration + notes (they carry the player's post-turn edits) and
@@ -554,22 +550,7 @@ function useProvideGameplay() {
       setChoices(gameState.choices);
       setIsGameStarted(gameState.isGameStarted);
 
-      // Load notes from the game state or from the latest game state if available
-      if (!opts?.keepLiveHistory) {
-        if (gameState.playerNotes !== undefined) {
-          setPlayerNotes(gameState.playerNotes);
-        } else if (gameState.gameStates && gameState.gameStates.length > 0) {
-          // Find the latest game state with notes
-          const latestStateWithNotes = [...gameState.gameStates].reverse().find(state => state && state.playerNotes !== undefined);
-          if (latestStateWithNotes) {
-            setPlayerNotes(latestStateWithNotes.playerNotes);
-          } else {
-            setPlayerNotes('');
-          }
-        } else {
-          setPlayerNotes('');
-        }
-      }
+      if (!opts?.keepLiveHistory) setPlayerNotes(live.playerNotes);
 
       // Restore gameStates array for rollback feature
       if (gameState.gameStates) {

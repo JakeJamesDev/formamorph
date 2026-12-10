@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { autosaveName } from '@/lib/autosave';
 import { entityStatDeltas } from '@/lib/entityStats';
-import { buildSaveRecord, buildStateSnapshot, type PerSaveValues, type PlaythroughValues, type SaveWrite } from '@/lib/saveCodec';
+import {
+  buildSaveRecord, buildStateSnapshot, liveValuesOf, type LiveStateValues, type PerSaveValues, type PlaythroughValues, type SaveWrite,
+} from '@/lib/saveCodec';
 import { APP_VERSION } from '@/lib/version';
 import { FULL_PLAYTHROUGH, ILLUSTRATED_PLAYTHROUGH, playedStates, type Playthrough } from '@/test/saveFixtures/playthroughs';
 import { encode, storedText } from '@/test/saveFixtures/stored';
-import type { SaveRecord } from '@/types';
+import { traitRows } from '@/test/traitRows';
+import type { GameState, PlayerStat, SaveRecord } from '@/types';
 
 /** The written records' clock. */
 const WRITTEN_AT = '2026-06-01T12:00:00.000Z';
@@ -115,5 +118,58 @@ describe('the Save Codec writes the records the provider wrote', () => {
 
   it('a manual save without its scene images', () => {
     expectStored('without-images', written(ILLUSTRATED_PLAYTHROUGH, { ...manual, id: 'without-images', name: 'Illustrated' }));
+  });
+});
+
+/** The live values `liveValuesOf` returns, as `p` holds them. */
+function expectedLiveValues(p: Playthrough): LiveStateValues {
+  const v = liveValues(p);
+  return {
+    globalStats: v.globalStats, appliedTraitValues: v.appliedTraitValues, modifiers: v.modifiers,
+    visibleEntities: v.visibleEntities, weather: v.weather, playerNotes: v.playerNotes,
+  };
+}
+
+const snapshotOf = (p: Playthrough): GameState =>
+  buildStateSnapshot(liveValues(p), { timestamp: WRITTEN_AT, gameplayText: p.gameplayText ?? '', currentPage: 1 });
+
+describe('the Save Codec turns a saved state back into live values', () => {
+  it('a playthrough with every field set', () => {
+    expect(liveValuesOf(snapshotOf(FULL_PLAYTHROUGH))).toEqual(expectedLiveValues(FULL_PLAYTHROUGH));
+  });
+
+  it('a playthrough with every field empty', () => {
+    expect(liveValuesOf(snapshotOf({}))).toEqual(expectedLiveValues({}));
+  });
+
+  // The old-save cases cast: their shapes predate `GameState`.
+  const saved = snapshotOf({});
+
+  it('recovers the stat bases of a save written before them, from the traits in force', () => {
+    const held = { id: 'held', name: 'Held', modifiers: traitRows([{ statId: 'grit', value: 25, type: 'max' }, { statId: 'grit', value: 3, type: 'regen' }]) };
+    const off = { id: 'off', name: 'Off', modifiers: traitRows([{ statId: 'grit', value: 40, type: 'max' }]) };
+    const legacy: PlayerStat = {
+      id: 'grit', name: 'Grit', type: 'number', description: '', min: 0, max: 125, regen: 3, descriptors: [], value: 60,
+    };
+    const live = liveValuesOf({ ...saved, globalStats: [legacy], globalTraits: [held, off], disabledTraitIds: ['off'] });
+    expect(live.globalStats).toEqual([{ ...legacy, baseMin: 0, baseMax: 100, baseRegen: 0 }]);
+  });
+
+  it('reads a save with no weather as clear', () => {
+    expect(liveValuesOf({ ...saved, weather: undefined }).weather).toBe('clear');
+  });
+
+  it('recovers the notes of a save that keeps them only in its nested states', () => {
+    const nested = (playerNotes?: string) => ({ ...saved, playerNotes }) as GameState;
+    const legacy = { ...saved, playerNotes: undefined, gameStates: [nested('Older.'), nested('Newest.'), nested(undefined)] } as unknown as GameState;
+    expect(liveValuesOf(legacy).playerNotes).toBe('Newest.');
+    const noNotes = { ...saved, playerNotes: undefined, gameStates: [nested(undefined)] } as unknown as GameState;
+    expect(liveValuesOf(noNotes).playerNotes).toBe('');
+    expect(liveValuesOf({ ...saved, playerNotes: undefined } as unknown as GameState).playerNotes).toBe('');
+  });
+
+  it('reads a save whose visible entities are bare names as shown entities', () => {
+    const legacy = { ...saved, visibleEntities: ['Wren'] } as unknown as GameState;
+    expect(liveValuesOf(legacy).visibleEntities).toEqual([{ name: 'Wren', revealed: true }]);
   });
 });
