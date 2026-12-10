@@ -26,6 +26,7 @@ const ARMS = [
   { id: 'roles', description: 'The same actions with names swapped for role words and pronouns' },
 ];
 type ArmId = 'names' | 'roles';
+const isArmId = (a: string): a is ArmId => ARMS.some((x) => x.id === a);
 
 const argv = process.argv.slice(2).filter((a) => a !== '--');
 const opt = (name: string) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
@@ -272,7 +273,10 @@ function checkEvidence(runDir: string, worldKey: string) {
 async function capture(worldKey: string) {
   if (!scripts[worldKey]) throw new Error(`--world must be one of ${Object.keys(scripts).join(', ')}`);
   const turns = Number(opt('--turns') ?? 60);
-  const arms = (opt('--arms') ?? 'names,roles').split(',') as ArmId[];
+  const requested = (opt('--arms') ?? 'names,roles').split(',');
+  const bad = requested.filter((a) => !isArmId(a));
+  if (bad.length) throw new Error(`--arms takes ${ARMS.map((a) => a.id).join(', ')}; got ${bad.join(', ')}`);
+  const arms = requested.filter(isArmId);
   const embed = await nodeTextEmbedder();
   const scoring = await openScoring(worldKey, { turns }, embed);
   console.log(`run ${scoring.run.id}`);

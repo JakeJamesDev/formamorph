@@ -61,7 +61,7 @@ function provenance(view, id) {
 }
 
 function caseRow(c, view, selected) {
-  const primary = view.metrics.find((m) => m.primary) ?? view.metrics[0];
+  const primary = primaryMetric(view);
   const first = Object.values(c.arms)[0];
   const pills = view.arms
     .map((arm) => {

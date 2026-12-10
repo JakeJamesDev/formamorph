@@ -121,8 +121,7 @@ function fetchKeys(input: TurnInput, index: ReturnType<typeof indexWorld>, actio
   return via;
 }
 
-/** The lore vectors keyed the way `selectSemanticLore` looks them up. */
-// The key reads only name, key and value, which a raw world record carries.
+/** The lore vectors keyed the way `selectSemanticLore` looks them up. The key reads only name, key and value, which a raw world record carries. */
 export const loreVectorKey = (record: RetrievalRecord) => entryVectorKey(record as unknown as DictionaryEntry);
 
 /** Where the action sits in the request: its last occurrence in the last user message that holds it. */
