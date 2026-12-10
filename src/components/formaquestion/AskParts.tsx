@@ -22,6 +22,7 @@ import { withReaderLinks } from '@/lib/docs/docsReader';
 import { openEntityFence } from '@/lib/formaquestion/entityBlock';
 import type { Guide } from '@/lib/formaquestion/guide';
 import { helpRevealSpec, helpRevealTiming } from '@/lib/formaquestion/helpReveal';
+import { isScriptFence } from '@/lib/formaquestion/scriptInsert';
 import { isWorldSource, sourceKey, type AnswerSource, type WorldSource } from '@/lib/formaquestion/helpWorldSource';
 import { useHelpWorld, type WorldLean } from '@/lib/formaquestion/helpWorld';
 import { worldKindLabel } from './worldKindLabels';
@@ -44,8 +45,8 @@ import type { HelpChat, HelpExchange } from './useHelpChat';
 import { emptyRoomLine, fallbackLine, speakerName, stageLine } from '@/lib/formaquestion/helpSpeaker';
 import { heldLine, useAskSend, useFollowEnd } from './useAskParts';
 
-/** An answer's code blocks offer Insert beside Copy; guide pages offer Copy alone. */
-const insertAction: SnippetActions = (block) => <CodeInsert block={block} />;
+/** An answer's script blocks offer Insert beside Copy; other blocks and guide pages offer Copy alone. */
+const insertAction: SnippetActions = (block) => (isScriptFence(block.language) ? <CodeInsert block={block} /> : undefined);
 
 /** The most docs sections shown in place of an answer. */
 const FALLBACK_RESULT_LIMIT = 5;

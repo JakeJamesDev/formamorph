@@ -34,6 +34,13 @@ Settled with the user on 2026-12-10; Q8–Q13 came from the grill the same day. 
 | Q11 | The location schema is decided in the location card's own spec. This spec only keeps the per-kind schema open |
 | Q12 | Two Name lines make the block invalid: the model likely merged two entities. The tip says the block has two names |
 | Q13 | `Description:` also starts the AI Description field |
+| Q14 | Unlabeled lines before any known field open the AI Description, as Q8 lines do (ticket 01) |
+| Q15 | The Name is its label line's first non-empty value. Further lines before the next known label go to the AI Description, ahead of its own text (ticket 01) |
+| Q16 | `Name:` with an empty value reads the next non-empty line as the Name (ticket 01) |
+| Q17 | A second AI Description or Description label is valid: that line stays text inside the one AI Description (ticket 01) |
+| Q18 | Q8 and Q14 lines count as an AI Description, so a block with them and a Name but no AI Description label is valid (ticket 01) |
+| Q19 | One matching wrapper (`**`, `__`, `*`, `_`, backtick) around the whole Name value is stripped. The AI Description keeps its text as written (ticket 01) |
+| Q20 | Problems are kinds, not text: `noName`, `noAiDescription`, `twoNames`. The schema lists fields with their labels and whether each runs multi-line (ticket 01) |
 
 ## Testing Decisions
 

@@ -58,6 +58,22 @@ afterEach(() => {
 });
 
 describe('Insert on a help answer', () => {
+  it('shows only on js and javascript fences, in any case', async () => {
+    const fences: [tag: string, script: boolean][] = [
+      ['js', true], ['javascript', true], ['JS', true], ['JavaScript', true],
+      ['', false], ['ts', false], ['yaml', false], ['entity', false],
+    ];
+    await ask(fences.map(([tag], at) => `\`\`\`${tag}\nblock${at}\n\`\`\``).join('\n\nNext:\n\n'));
+    const shown = fences.map(([tag], at) => {
+      const view = within(conversation()).getByText(`block${at}`).closest('[data-streamdown=code-block]')?.parentElement;
+      if (!(view instanceof HTMLElement)) throw new Error(`no block for "${tag}"`);
+      const buttons = within(view).getAllByRole('button').map((button) => button.getAttribute('aria-label') ?? button.textContent);
+      return [tag, buttons.includes('Insert')];
+    });
+    expect(shown).toEqual(fences);
+    expect(within(conversation()).getAllByRole('button', { name: 'Copy' })).toHaveLength(fences.length);
+  });
+
   it('is disabled with a reason while no stat panel is open, and Copy still shows', async () => {
     await ask(UNTAGGED);
     const insert = insertButtons()[0];
@@ -101,6 +117,15 @@ describe('Insert on a help answer', () => {
     await userEvent.click(within(menu).getByRole('menuitem', { name: 'After the AI' }));
     expect(stat.insert).toHaveBeenLastCalledWith('after', 'return stats.hp - 1;');
     expect(stat.insert).toHaveBeenCalledTimes(2);
+  });
+
+  it('preselects the box a short, capitalized tag names', async () => {
+    const stat = openStat();
+    closeStat = stat.close;
+    await ask('Use this:\n\n```JS after\nreturn 4;\n```');
+    await userEvent.click(insertButtons()[0]);
+    const menu = await screen.findByRole('menu', { name: 'Insert into Warmth' });
+    await waitFor(() => expect(within(menu).getByRole('menuitem', { name: 'After the AI' })).toHaveFocus());
   });
 
   it('moves between the timings with the arrow keys, wrapping at the ends', async () => {
