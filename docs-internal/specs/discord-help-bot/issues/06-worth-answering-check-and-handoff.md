@@ -1,6 +1,6 @@
 # 06: Worth-Answering Check and Handoff
 
-Status: ready-for-human
+Status: done
 Base: 97cf4b6
 Blocked by: 05
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

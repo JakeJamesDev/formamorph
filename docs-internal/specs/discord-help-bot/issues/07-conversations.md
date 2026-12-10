@@ -1,6 +1,6 @@
 # 07: Conversations
 
-Status: ready-for-human
+Status: done
 Base: a4d6b73
 Blocked by: 06
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

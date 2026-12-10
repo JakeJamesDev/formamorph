@@ -1,6 +1,6 @@
 # 05: Guide Search and Wiki Links
 
-Status: ready-for-human
+Status: done
 Base: 419ec36
 Blocked by: 04
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

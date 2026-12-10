@@ -1,6 +1,6 @@
 # 04: Answers in #help
 
-Status: ready-for-human
+Status: done
 Base: 00bdb7c
 Blocked by: 03
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

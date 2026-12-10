@@ -354,3 +354,12 @@ One line per gap, newest last:
 - 2026-12-10 · save-codec · src/lib/saveCodec.ts:478 · a mutant survives (LogicalOperator), e.g. legacy.supporterCopy && null
 - 2026-12-10 · save-codec · src/lib/saveCodec.ts:510 · a mutant survives (ConditionalExpression), e.g. true
 - 2026-12-10 · save-codec · src/lib/saveCodec.ts:512 · a mutant survives (ConditionalExpression), e.g. false
+- 2026-12-10 · discord-help-bot · src/lib/formaquestion/helpPack.ts:62 · ObjectLiteral and BooleanLiteral mutants survive ({} and false in place of the options).
+- 2026-12-10 · discord-help-bot · src/lib/formaquestion/helpPack.ts:65 · an ArrowFunction mutant survives (() => undefined).
+- 2026-12-10 · discord-help-bot · src/lib/formaquestion/helpPack.ts:77 · an ArrayDeclaration mutant survives (["Stryker was here"]).
+- 2026-12-10 · discord-help-bot · src/lib/formaquestion/helpPack.ts:82 · a StringLiteral mutant survives ("").
+- 2026-12-10 · discord-help-bot · src/lib/formaquestion/helpPack.ts:97 · a Regex mutant survives (/\n}/).
+- 2026-12-10 · discord-help-bot · src/lib/docs/changelogSlice.ts:8 · 10 Regex mutants survive the released-version pattern (\d+ to \d, \s+ to \s, \s to \S).
+- 2026-12-10 · discord-help-bot · Q46 · unchecked messages (user-held conversations, paused or over-ceiling time, missed history, edits after a clean check) reach the note writer, and the note later reaches Sonnet; Q45 says explicit text reaches Sonnet by no path.
+- 2026-12-10 · discord-help-bot · Q46 · a bot pair whose question was edited during the answer call stays unchecked, so it is never searchable.
+- 2026-12-10 · discord-help-bot · Q46 · reconcile compares the server clock of logged bot posts with Discord's clock, so a post made during the read-back can be removed if the server clock runs behind.

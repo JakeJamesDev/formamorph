@@ -1,6 +1,6 @@
 # 08: Memory and Retention
 
-Status: ready-for-human
+Status: done
 Base: 3ce72d7
 Blocked by: 07
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
