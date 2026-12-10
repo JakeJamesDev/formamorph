@@ -45,7 +45,7 @@ Rulings: Q43 (the spec session, 2026-12-10; the user ruled 1 and 3). Tests: `tes
 **Notes for later tickets**
 
 - A note skipped while the bot is disabled, paused, unpriced or over the ceiling is not retried by itself. The next conversation's note reads those messages too, since the coverage did not move, and a restart retries it.
-- The user's kept replies still hold the player's `<@id>` mention text and a `reply_to` that points at the deleted message. The policy says the operator's replies stay "without your messages", so this was left as is.
+- Follow-up `25218bb` (Q44): `/forget-me` swaps the player's `<@id>`/`<@!id>` mentions in the user's kept replies for "@player" and clears their `reply_to` links, in the same transaction; other mentions stay. Test "takes the player's mentions and reply links out…", 6 mutations killed, `npm test` 5,044 passed. Past-answer vectors are not recomputed.
 - A user's Discord reply to a bot post pairs at any age, as Q13 lets a reply to the bot join its conversation at any age.
 - A question the bot never checked (a user-held conversation) can pair even when it is explicit text; only a message declined as explicit is kept out (Q16).
 - Only the plain 👍 counts. A skin-tone 👍 is a different emoji name and is ignored.
