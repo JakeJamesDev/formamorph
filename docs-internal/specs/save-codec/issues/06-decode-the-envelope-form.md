@@ -11,7 +11,7 @@ Model rationale: High: the load of every current save moves, with its migration 
 A flat-envelope save loads through the Save Codec. The player sees no change.
 
 - **Decode.** One async entry takes the stored record, one world object and the flatten function, and returns one plain loaded playthrough with a list of notices (spec, "Read"). This ticket routes the envelope form through it. The two legacy forms keep the provider's present path until ticket 07.
-- **World object.** It carries the nine world values of the provider's load and the stat groups. The provider's load keeps its positional parameters and builds the object (Q20, Q25).
+- **World object.** It carries the nine world values of the provider's load and the stat groups the provider holds, as today. The provider's load keeps its positional parameters and builds the object (Q20, Q26).
 - **World fit.** The backfill, orphan, placed-cast, held-owner and Avatar steps move behind decode. They apply to the current state, to each rollback state, and to each Action List snapshot under its own persona. A part of the fit still skips itself when its world value is absent.
 - **Loaded playthrough.** The state to restore, the rollback states, and every per-save value with its default. The dictionaries can mean "leave as it is". The Supporter Copy marker comes from the stored record.
 - **Notices.** Orphans removed with the count, and locked format with what the content update offer needs. The provider maps each to today's toast and log line, in today's order (Q7).

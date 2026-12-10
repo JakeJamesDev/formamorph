@@ -1,0 +1,551 @@
+{
+  "loaded": true,
+  "toasts": [],
+  "gameplayText": "As you took a moment to survey the room, you noticed something that had escaped your initial notice. A subtle seam ran along one wall, barely visible against the uniform whiteness. It was there and yet not quite there, defying your efforts to focus on it directly. Intrigued, you stepped closer, reaching out to touch the smooth surface.\n\nTo your surprise, your fingers passed through the wall as if it were no more substantial than mist. Beyond lay a corridor of similar design, stretching off into the distance with an unsettling uniformity. The air here was slightly cooler, carrying a faint scent that reminded you of ozone after a storm. You hesitated for a moment before stepping fully into the passageway, the transition between rooms seamless.\n\n",
+  "state": {
+    "characterData": null,
+    "visibleEntities": [],
+    "discoveredEntities": [],
+    "suppressedCharacterNames": [],
+    "logEntries": [
+      {
+        "text": "Applied trait: The User",
+        "gameTime": 0,
+        "repeat": 0
+      },
+      {
+        "text": "Starting in random location: The White Room",
+        "gameTime": 0,
+        "repeat": 0
+      },
+      {
+        "text": "Game loaded from \"Fix_Save_Flow\"",
+        "gameTime": 90,
+        "repeat": 0,
+        "kind": "system"
+      }
+    ],
+    "gameTime": 3,
+    "startHour": null,
+    "weather": "clear",
+    "playerStartLocationId": "1783535114538",
+    "openingPlacement": {
+      "$undefined": true
+    },
+    "currentLocation": {
+      "id": "pier",
+      "name": "Pier"
+    },
+    "globalStats": [
+      {
+        "id": "grit",
+        "name": "Grit",
+        "type": "number",
+        "description": "",
+        "min": 0,
+        "max": 100,
+        "regen": 0,
+        "descriptors": [],
+        "starting": 50,
+        "value": 0,
+        "baseMin": 0,
+        "baseMax": 100,
+        "baseRegen": 0
+      }
+    ],
+    "globalTraits": [
+      {
+        "id": "1783535133519",
+        "name": "The User",
+        "modifiers": [],
+        "playerDescription": "You are The User",
+        "aiDescription": "You are The User"
+      }
+    ],
+    "disabledTraitIds": [],
+    "appliedTraitValues": {},
+    "cascadeOffTraitIds": {},
+    "ownedTraits": {},
+    "entityStats": {
+      "wren": [
+        {
+          "id": "calm",
+          "name": "Calm",
+          "type": "number",
+          "description": "",
+          "min": 0,
+          "max": 100,
+          "regen": 0,
+          "descriptors": [],
+          "starting": 50,
+          "value": 0,
+          "baseMin": 0,
+          "baseMax": 100,
+          "baseRegen": 0
+        }
+      ]
+    },
+    "entityStatBaseline": {
+      "wren": [
+        {
+          "id": "calm",
+          "name": "Calm",
+          "type": "number",
+          "description": "",
+          "min": 0,
+          "max": 100,
+          "regen": 0,
+          "descriptors": [],
+          "starting": 50,
+          "value": 0,
+          "baseMin": 0,
+          "baseMax": 100,
+          "baseRegen": 0
+        }
+      ]
+    },
+    "entityPositions": {
+      "wren": "pier",
+      "bram": "cellar",
+      "mara": "pier"
+    },
+    "uniqueStates": {
+      "wren": {
+        "startId": "at-pier",
+        "lastRun": 660
+      },
+      "bram": {
+        "startId": "at-cellar",
+        "lastRun": 660
+      },
+      "mara": {
+        "startId": "at-pier",
+        "lastRun": 660
+      }
+    },
+    "genericStates": {},
+    "metEntities": [],
+    "seededOwnerIds": null,
+    "playedLibraryPersonaIds": [],
+    "strangerAliases": {},
+    "codePins": {},
+    "loreToggles": {},
+    "mediaOverrides": {},
+    "worldOptionValues": {},
+    "itemInstances": [],
+    "itemEffects": {},
+    "modifiers": {},
+    "bodies": {},
+    "runtimeItems": [],
+    "statDeltas": {
+      "recent": {
+        "global": {},
+        "owners": {}
+      },
+      "fading": false,
+      "held": {
+        "global": {},
+        "owners": {}
+      },
+      "draining": {
+        "global": {},
+        "owners": {}
+      }
+    },
+    "selectedEntityId": {
+      "$undefined": true
+    },
+    "choices": [
+      "- You can follow the corridor",
+      "- You can turn back to the white room",
+      "- You can try to locate an exit",
+      "- You can knock on the walls",
+      "Change Location"
+    ],
+    "isGameStarted": true,
+    "fullMessageHistory": [
+      {
+        "role": "user",
+        "content": "START GAME"
+      },
+      {
+        "role": "assistant",
+        "content": "{\"game_text\":\"The sterile whiteness of The White Room enveloped you as you stepped inside, a blank canvas awaiting your command. The door clicked shut behind you with finality, leaving only the faint hum of distant machinery for company. You stood in the center of the room, feet sinking slightly into the soft white flooring that stretched out before you. The air was cool and still, the scent of fresh paint lingering subtly.\\n\\nA single console protruded from the wall ahead, its sleek surface unmarred by buttons or screens. It pulsed softly with an inner light, beckoning your approach. You found yourself drawn to it, a curious anticipation building in your chest as you reached out and touched the smooth surface. The console lit up at your touch, a soft chime echoing through the room. Words appeared before your eyes: \\\"Welcome, User. Please select your command.\\\"\",\"choices\":[\"- You can approach the console\",\"- You can inspect the room for other objects\",\"- You can turn around and look at the door you entered from\",\"Change Location\"],\"stat_changes\":[]}"
+      },
+      {
+        "role": "user",
+        "content": "- You can approach the console"
+      },
+      {
+        "role": "assistant",
+        "content": "{\"game_text\":\"You stepped forward, the soles of your shoes whispering against the plush flooring. The console loomed ahead, its surface a mirror reflecting your own face back at you. As you drew closer, the faint hum grew louder, almost expectant. Reaching out, you placed both hands on the cool metal, feeling it vibrate slightly beneath your palms.\\n\\nThe words on the screen shifted and rearranged themselves as if in response to your presence: \\\"Ready for command input.\\\" A soft glow emanated from within the console, casting your shadow onto the wall behind you. The silence was broken only by the sound of your own breathing, slow and steady in the stillness of the room.\",\"choices\":[\"You can type a command.\",\"You can step back and examine the console more closely.\",\"You can look around for other objects or details in the room.\",\"You can test different buttons on the console.\",\"Change Location\"],\"stat_changes\":[]}"
+      },
+      {
+        "role": "user",
+        "content": "You can look around for other objects or details in the room."
+      },
+      {
+        "role": "assistant",
+        "content": "{\"game_text\":\"As you took a moment to survey the room, you noticed something that had escaped your initial notice. A subtle seam ran along one wall, barely visible against the uniform whiteness. It was there and yet not quite there, defying your efforts to focus on it directly. Intrigued, you stepped closer, reaching out to touch the smooth surface.\\n\\nTo your surprise, your fingers passed through the wall as if it were no more substantial than mist. Beyond lay a corridor of similar design, stretching off into the distance with an unsettling uniformity. The air here was slightly cooler, carrying a faint scent that reminded you of ozone after a storm. You hesitated for a moment before stepping fully into the passageway, the transition between rooms seamless.\",\"choices\":[\"- You can follow the corridor\",\"- You can turn back to the white room\",\"- You can try to locate an exit\",\"- You can knock on the walls\",\"Change Location\"],\"stat_changes\":[]}"
+      }
+    ],
+    "gameStates": [
+      {
+        "visibleEntities": [
+          "The User"
+        ],
+        "logEntries": [
+          {
+            "text": "Applied trait: The User",
+            "gameTime": 0,
+            "repeat": 0
+          },
+          {
+            "text": "Starting in random location: The White Room",
+            "gameTime": 0,
+            "repeat": 0
+          }
+        ],
+        "gameplayText": "The sterile whiteness of The White Room enveloped you as you stepped inside, a blank canvas awaiting your command. The door clicked shut behind you with finality, leaving only the faint hum of distant machinery for company. You stood in the center of the room, feet sinking slightly into the soft white flooring that stretched out before you. The air was cool and still, the scent of fresh paint lingering subtly.\n\nA single console protruded from the wall ahead, its sleek surface unmarred by buttons or screens. It pulsed softly with an inner light, beckoning your approach. You found yourself drawn to it, a curious anticipation building in your chest as you reached out and touched the smooth surface. The console lit up at your touch, a soft chime echoing through the room. Words appeared before your eyes: \"Welcome, User. Please select your command.\"",
+        "locationId": "1783535114538",
+        "gameTime": 1,
+        "characterData": null,
+        "choices": [
+          "- You can approach the console",
+          "- You can inspect the room for other objects",
+          "- You can turn around and look at the door you entered from",
+          "Change Location"
+        ],
+        "isGameStarted": true,
+        "timestamp": "2026-07-08T19:32:56.316Z",
+        "worldName": null,
+        "playerNotes": "",
+        "previousStateIndex": null,
+        "stateVersion": 2,
+        "globalStats": [
+          {
+            "id": "grit",
+            "name": "Grit",
+            "type": "number",
+            "description": "",
+            "min": 0,
+            "max": 100,
+            "regen": 0,
+            "descriptors": [],
+            "starting": 50,
+            "value": 0,
+            "baseMin": 0,
+            "baseMax": 100,
+            "baseRegen": 0
+          }
+        ],
+        "globalTraits": [
+          {
+            "id": "1783535133519",
+            "name": "The User",
+            "modifiers": [],
+            "playerDescription": "You are The User",
+            "aiDescription": "You are The User"
+          }
+        ],
+        "discoveredEntities": [],
+        "entityStats": {
+          "wren": [
+            {
+              "id": "calm",
+              "name": "Calm",
+              "type": "number",
+              "description": "",
+              "min": 0,
+              "max": 100,
+              "regen": 0,
+              "descriptors": [],
+              "starting": 50,
+              "value": 0,
+              "baseMin": 0,
+              "baseMax": 100,
+              "baseRegen": 0
+            }
+          ]
+        },
+        "playerStartLocationId": "1783535114538",
+        "entityPositions": {
+          "wren": "pier",
+          "bram": "cellar",
+          "mara": "pier"
+        },
+        "uniqueStates": {
+          "wren": {
+            "startId": "at-pier",
+            "lastRun": 540
+          },
+          "bram": {
+            "startId": "at-cellar",
+            "lastRun": 540
+          },
+          "mara": {
+            "startId": "at-pier",
+            "lastRun": 540
+          }
+        },
+        "ownedTraits": {
+          "$undefined": true
+        },
+        "cascadeOffTraitIds": {
+          "$undefined": true
+        },
+        "modifiers": {
+          "$undefined": true
+        }
+      },
+      {
+        "visibleEntities": [],
+        "logEntries": [
+          {
+            "text": "Applied trait: The User",
+            "gameTime": 0,
+            "repeat": 0
+          },
+          {
+            "text": "Starting in random location: The White Room",
+            "gameTime": 0,
+            "repeat": 0
+          }
+        ],
+        "gameplayText": "You stepped forward, the soles of your shoes whispering against the plush flooring. The console loomed ahead, its surface a mirror reflecting your own face back at you. As you drew closer, the faint hum grew louder, almost expectant. Reaching out, you placed both hands on the cool metal, feeling it vibrate slightly beneath your palms.\n\nThe words on the screen shifted and rearranged themselves as if in response to your presence: \"Ready for command input.\" A soft glow emanated from within the console, casting your shadow onto the wall behind you. The silence was broken only by the sound of your own breathing, slow and steady in the stillness of the room.",
+        "locationId": "1783535114538",
+        "gameTime": 2,
+        "characterData": null,
+        "choices": [
+          "You can type a command.",
+          "You can step back and examine the console more closely.",
+          "You can look around for other objects or details in the room.",
+          "You can test different buttons on the console.",
+          "Change Location"
+        ],
+        "isGameStarted": true,
+        "timestamp": "2026-07-08T19:33:07.883Z",
+        "worldName": null,
+        "playerNotes": "",
+        "previousStateIndex": 0,
+        "stateVersion": 2,
+        "globalStats": [
+          {
+            "id": "grit",
+            "name": "Grit",
+            "type": "number",
+            "description": "",
+            "min": 0,
+            "max": 100,
+            "regen": 0,
+            "descriptors": [],
+            "starting": 50,
+            "value": 0,
+            "baseMin": 0,
+            "baseMax": 100,
+            "baseRegen": 0
+          }
+        ],
+        "globalTraits": [
+          {
+            "id": "1783535133519",
+            "name": "The User",
+            "modifiers": [],
+            "playerDescription": "You are The User",
+            "aiDescription": "You are The User"
+          }
+        ],
+        "discoveredEntities": [],
+        "entityStats": {
+          "wren": [
+            {
+              "id": "calm",
+              "name": "Calm",
+              "type": "number",
+              "description": "",
+              "min": 0,
+              "max": 100,
+              "regen": 0,
+              "descriptors": [],
+              "starting": 50,
+              "value": 0,
+              "baseMin": 0,
+              "baseMax": 100,
+              "baseRegen": 0
+            }
+          ]
+        },
+        "playerStartLocationId": "1783535114538",
+        "entityPositions": {
+          "wren": "pier",
+          "bram": "cellar",
+          "mara": "pier"
+        },
+        "uniqueStates": {
+          "wren": {
+            "startId": "at-pier",
+            "lastRun": 600
+          },
+          "bram": {
+            "startId": "at-cellar",
+            "lastRun": 600
+          },
+          "mara": {
+            "startId": "at-pier",
+            "lastRun": 600
+          }
+        },
+        "ownedTraits": {
+          "$undefined": true
+        },
+        "cascadeOffTraitIds": {
+          "$undefined": true
+        },
+        "modifiers": {
+          "$undefined": true
+        }
+      },
+      {
+        "visibleEntities": [],
+        "logEntries": [
+          {
+            "text": "Applied trait: The User",
+            "gameTime": 0,
+            "repeat": 0
+          },
+          {
+            "text": "Starting in random location: The White Room",
+            "gameTime": 0,
+            "repeat": 0
+          }
+        ],
+        "gameplayText": "As you took a moment to survey the room, you noticed something that had escaped your initial notice. A subtle seam ran along one wall, barely visible against the uniform whiteness. It was there and yet not quite there, defying your efforts to focus on it directly. Intrigued, you stepped closer, reaching out to touch the smooth surface.\n\nTo your surprise, your fingers passed through the wall as if it were no more substantial than mist. Beyond lay a corridor of similar design, stretching off into the distance with an unsettling uniformity. The air here was slightly cooler, carrying a faint scent that reminded you of ozone after a storm. You hesitated for a moment before stepping fully into the passageway, the transition between rooms seamless.\n\n",
+        "locationId": "1783535114538",
+        "gameTime": 3,
+        "characterData": null,
+        "choices": [
+          "- You can follow the corridor",
+          "- You can turn back to the white room",
+          "- You can try to locate an exit",
+          "- You can knock on the walls",
+          "Change Location"
+        ],
+        "isGameStarted": true,
+        "timestamp": "2026-07-08T19:33:26.127Z",
+        "playerNotes": "",
+        "previousStateIndex": 1,
+        "stateVersion": 2,
+        "globalStats": [
+          {
+            "id": "grit",
+            "name": "Grit",
+            "type": "number",
+            "description": "",
+            "min": 0,
+            "max": 100,
+            "regen": 0,
+            "descriptors": [],
+            "starting": 50,
+            "value": 0,
+            "baseMin": 0,
+            "baseMax": 100,
+            "baseRegen": 0
+          }
+        ],
+        "globalTraits": [
+          {
+            "id": "1783535133519",
+            "name": "The User",
+            "modifiers": [],
+            "playerDescription": "You are The User",
+            "aiDescription": "You are The User"
+          }
+        ],
+        "discoveredEntities": [],
+        "entityStats": {
+          "wren": [
+            {
+              "id": "calm",
+              "name": "Calm",
+              "type": "number",
+              "description": "",
+              "min": 0,
+              "max": 100,
+              "regen": 0,
+              "descriptors": [],
+              "starting": 50,
+              "value": 0,
+              "baseMin": 0,
+              "baseMax": 100,
+              "baseRegen": 0
+            }
+          ]
+        },
+        "playerStartLocationId": "1783535114538",
+        "entityPositions": {
+          "wren": "pier",
+          "bram": "cellar",
+          "mara": "pier"
+        },
+        "uniqueStates": {
+          "wren": {
+            "startId": "at-pier",
+            "lastRun": 660
+          },
+          "bram": {
+            "startId": "at-cellar",
+            "lastRun": 660
+          },
+          "mara": {
+            "startId": "at-pier",
+            "lastRun": 660
+          }
+        },
+        "ownedTraits": {
+          "$undefined": true
+        },
+        "cascadeOffTraitIds": {
+          "$undefined": true
+        },
+        "modifiers": {
+          "$undefined": true
+        }
+      }
+    ],
+    "playerNotes": ""
+  },
+  "perSave": {
+    "runtimeDictionaries": [
+      {
+        "id": "harbor",
+        "name": "Harbor",
+        "entries": []
+      }
+    ],
+    "placeholderRolls": {},
+    "sceneImages": {},
+    "actionAttachments": {},
+    "scriptTells": {},
+    "mentionReadings": {},
+    "mentionCorrections": {},
+    "openingAction": null,
+    "drawnOpening": null,
+    "pendingAttachments": [],
+    "actionList": [],
+    "sentActions": {},
+    "memoryPins": {},
+    "entityVisualPreference": {},
+    "carriedSupporterCopy": null,
+    "entityImageIndex": {},
+    "personaRef": {
+      "$undefined": true
+    },
+    "milestoneSelection": null,
+    "turnTextEdits": {},
+    "memoryNotes": []
+  },
+  "provider": {
+    "saveLoads": 1,
+    "lastSaveName": "Fix_Save_Flow"
+  }
+}

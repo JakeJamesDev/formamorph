@@ -104,6 +104,7 @@ export const GRAPH_COVERED = {
   'testing/coref/seedEditorServer.test.ts': 'reads only its own temp folder',
   'testing/coref/seed-editor-server.mjs': 'reads its own page files and the data files under the root its caller passes',
   'src/test/bundledRevisions.ts': 'reads the worlds from fixed commits, which no change alters',
+  'src/test/saveFixtures/harness.tsx': 'writes its fixtures only under CAPTURE_SAVE_FIXTURES=1, and reads them through an import glob',
   'src/test/typeClosure.test.ts': 'reads only its own temp folder',
   'electron/modelDownload.cjs': 'reads only the paths its caller passes',
   'electron/modelMove.cjs': 'reads only the paths its caller passes',

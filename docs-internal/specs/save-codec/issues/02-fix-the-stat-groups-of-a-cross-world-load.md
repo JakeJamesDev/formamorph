@@ -1,6 +1,8 @@
 # 02: Fix The Stat Groups Of A Cross-World Load
 
-Status: ready-for-agent
+Status: wontfix
+Status note: No fault on the player path (Q26). Every game view load passes played entities, so the binding refresh never reads the world's stat groups.
+Base: d56a5b369
 Status note: Starts after Catalog Move ticket 22 lands; that ticket owns the contexts folder.
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

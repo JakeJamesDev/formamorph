@@ -1,0 +1,220 @@
+{
+  "loaded": true,
+  "toasts": [],
+  "gameplayText": "The pier.",
+  "state": {
+    "characterData": null,
+    "visibleEntities": [],
+    "discoveredEntities": [],
+    "suppressedCharacterNames": [],
+    "logEntries": [
+      {
+        "text": "Game loaded from \"orphan-item\"",
+        "gameTime": 90,
+        "repeat": 0,
+        "kind": "system"
+      }
+    ],
+    "gameTime": 60,
+    "startHour": null,
+    "weather": "clear",
+    "playerStartLocationId": {
+      "$undefined": true
+    },
+    "openingPlacement": {
+      "$undefined": true
+    },
+    "currentLocation": {
+      "id": "pier",
+      "name": "Pier"
+    },
+    "globalStats": [
+      {
+        "id": "grit",
+        "name": "Grit",
+        "type": "number",
+        "description": "",
+        "min": 0,
+        "max": 100,
+        "regen": 0,
+        "descriptors": [],
+        "starting": 50,
+        "value": 40,
+        "baseMin": 0,
+        "baseMax": 100,
+        "baseRegen": 0
+      }
+    ],
+    "globalTraits": [],
+    "disabledTraitIds": [],
+    "appliedTraitValues": {},
+    "cascadeOffTraitIds": {},
+    "ownedTraits": {},
+    "entityStats": {},
+    "entityStatBaseline": {},
+    "entityPositions": {},
+    "uniqueStates": {},
+    "genericStates": {},
+    "metEntities": [],
+    "seededOwnerIds": null,
+    "playedLibraryPersonaIds": [],
+    "strangerAliases": {},
+    "codePins": {},
+    "loreToggles": {},
+    "mediaOverrides": {},
+    "worldOptionValues": {},
+    "itemInstances": [
+      {
+        "id": "kept",
+        "item": {
+          "kind": "item",
+          "itemId": "lamp"
+        },
+        "where": {
+          "kind": "you"
+        },
+        "quantity": 1,
+        "visibility": "visible"
+      },
+      {
+        "id": "gone-item",
+        "item": {
+          "kind": "item",
+          "itemId": "cut-item"
+        },
+        "where": {
+          "kind": "you"
+        },
+        "quantity": 1,
+        "visibility": "visible"
+      },
+      {
+        "id": "gone-owner",
+        "item": {
+          "kind": "item",
+          "itemId": "lamp"
+        },
+        "where": {
+          "kind": "entity",
+          "id": "cut-entity"
+        },
+        "quantity": 1,
+        "visibility": "visible"
+      }
+    ],
+    "itemEffects": {},
+    "modifiers": {},
+    "bodies": {},
+    "runtimeItems": [],
+    "statDeltas": {
+      "recent": {
+        "global": {},
+        "owners": {}
+      },
+      "fading": false,
+      "held": {
+        "global": {},
+        "owners": {}
+      },
+      "draining": {
+        "global": {},
+        "owners": {}
+      }
+    },
+    "selectedEntityId": {
+      "$undefined": true
+    },
+    "choices": [],
+    "isGameStarted": true,
+    "fullMessageHistory": [
+      {
+        "role": "user",
+        "content": "START GAME"
+      }
+    ],
+    "gameStates": [
+      {
+        "globalStats": [
+          {
+            "id": "grit",
+            "name": "Grit",
+            "type": "number",
+            "description": "",
+            "min": 0,
+            "max": 100,
+            "regen": 0,
+            "descriptors": [],
+            "starting": 50,
+            "value": 40
+          }
+        ],
+        "globalTraits": [],
+        "visibleEntities": [],
+        "discoveredEntities": [],
+        "suppressedCharacterNames": [],
+        "logEntries": [],
+        "gameplayText": "The pier.",
+        "locationId": "pier",
+        "gameTime": 60,
+        "characterData": null,
+        "choices": [],
+        "isGameStarted": true,
+        "timestamp": "2026-01-01T00:00:00.000Z",
+        "worldName": "Sedge Landing",
+        "playerNotes": "",
+        "previousStateIndex": null,
+        "stateVersion": 2,
+        "itemInstances": [
+          {
+            "id": "gone-place",
+            "item": {
+              "kind": "item",
+              "itemId": "lamp"
+            },
+            "where": {
+              "kind": "location",
+              "id": "cut-place"
+            },
+            "quantity": 2,
+            "visibility": "hidden"
+          }
+        ]
+      }
+    ],
+    "playerNotes": ""
+  },
+  "perSave": {
+    "runtimeDictionaries": [
+      {
+        "id": "harbor",
+        "name": "Harbor",
+        "entries": []
+      }
+    ],
+    "placeholderRolls": {},
+    "sceneImages": {},
+    "actionAttachments": {},
+    "scriptTells": {},
+    "mentionReadings": {},
+    "mentionCorrections": {},
+    "openingAction": null,
+    "drawnOpening": null,
+    "pendingAttachments": [],
+    "actionList": [],
+    "sentActions": {},
+    "memoryPins": {},
+    "entityVisualPreference": {},
+    "carriedSupporterCopy": null,
+    "entityImageIndex": {},
+    "personaRef": {
+      "$undefined": true
+    },
+    "milestoneSelection": null,
+    "turnTextEdits": {},
+    "memoryNotes": []
+  },
+  "provider": {
+    "saveLoads": 1,
+    "lastSaveName": "orphan-item"
+  }
+}

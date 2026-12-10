@@ -1,0 +1,288 @@
+{
+  "loaded": true,
+  "toasts": [],
+  "gameplayText": "The pier.",
+  "state": {
+    "characterData": {
+      "bodyMorphs": {},
+      "currentHairStyle": "",
+      "hairLength": 0,
+      "chosenVrm": {
+        "pick": {
+          "kind": "world",
+          "id": "legacy-player-avatar"
+        },
+        "legacy": true
+      }
+    },
+    "visibleEntities": [],
+    "discoveredEntities": [],
+    "suppressedCharacterNames": [],
+    "logEntries": [
+      {
+        "text": "Game loaded from \"older-avatar\"",
+        "gameTime": 90,
+        "repeat": 0,
+        "kind": "system"
+      }
+    ],
+    "gameTime": 60,
+    "startHour": null,
+    "weather": "clear",
+    "playerStartLocationId": "pier",
+    "openingPlacement": {
+      "$undefined": true
+    },
+    "currentLocation": {
+      "id": "pier",
+      "name": "Pier"
+    },
+    "globalStats": [
+      {
+        "id": "grit",
+        "name": "Grit",
+        "type": "number",
+        "description": "",
+        "min": 0,
+        "max": 100,
+        "regen": 0,
+        "descriptors": [],
+        "starting": 50,
+        "value": 40,
+        "baseMin": 0,
+        "baseMax": 100,
+        "baseRegen": 0
+      }
+    ],
+    "globalTraits": [],
+    "disabledTraitIds": [],
+    "appliedTraitValues": {},
+    "cascadeOffTraitIds": {},
+    "ownedTraits": {},
+    "entityStats": {
+      "wren": [
+        {
+          "id": "calm",
+          "name": "Calm",
+          "type": "number",
+          "description": "",
+          "min": 0,
+          "max": 100,
+          "regen": 0,
+          "descriptors": [],
+          "starting": 50,
+          "value": 0,
+          "baseMin": 0,
+          "baseMax": 100,
+          "baseRegen": 0
+        }
+      ]
+    },
+    "entityStatBaseline": {
+      "wren": [
+        {
+          "id": "calm",
+          "name": "Calm",
+          "type": "number",
+          "description": "",
+          "min": 0,
+          "max": 100,
+          "regen": 0,
+          "descriptors": [],
+          "starting": 50,
+          "value": 0,
+          "baseMin": 0,
+          "baseMax": 100,
+          "baseRegen": 0
+        }
+      ]
+    },
+    "entityPositions": {
+      "wren": "pier",
+      "bram": "cellar",
+      "mara": "pier"
+    },
+    "uniqueStates": {
+      "wren": {
+        "startId": "at-pier",
+        "lastRun": 4080
+      },
+      "bram": {
+        "startId": "at-cellar",
+        "lastRun": 4080
+      },
+      "mara": {
+        "startId": "at-pier",
+        "lastRun": 4080
+      }
+    },
+    "genericStates": {},
+    "metEntities": [],
+    "seededOwnerIds": null,
+    "playedLibraryPersonaIds": [],
+    "strangerAliases": {},
+    "codePins": {},
+    "loreToggles": {},
+    "mediaOverrides": {},
+    "worldOptionValues": {},
+    "itemInstances": [],
+    "itemEffects": {},
+    "modifiers": {},
+    "bodies": {},
+    "runtimeItems": [],
+    "statDeltas": {
+      "recent": {
+        "global": {},
+        "owners": {}
+      },
+      "fading": false,
+      "held": {
+        "global": {},
+        "owners": {}
+      },
+      "draining": {
+        "global": {},
+        "owners": {}
+      }
+    },
+    "selectedEntityId": {
+      "$undefined": true
+    },
+    "choices": [],
+    "isGameStarted": true,
+    "fullMessageHistory": [
+      {
+        "role": "user",
+        "content": "START GAME"
+      }
+    ],
+    "gameStates": [
+      {
+        "globalStats": [
+          {
+            "id": "grit",
+            "name": "Grit",
+            "type": "number",
+            "description": "",
+            "min": 0,
+            "max": 100,
+            "regen": 0,
+            "descriptors": [],
+            "starting": 50,
+            "value": 40
+          }
+        ],
+        "globalTraits": [],
+        "visibleEntities": [],
+        "discoveredEntities": [],
+        "suppressedCharacterNames": [],
+        "logEntries": [],
+        "gameplayText": "The pier.",
+        "locationId": "pier",
+        "gameTime": 60,
+        "characterData": {
+          "bodyMorphs": {},
+          "currentHairStyle": "",
+          "hairLength": 0,
+          "chosenVrm": {
+            "pick": {
+              "kind": "world",
+              "id": "legacy-player-avatar"
+            },
+            "legacy": true
+          }
+        },
+        "choices": [],
+        "isGameStarted": true,
+        "timestamp": "2026-01-01T00:00:00.000Z",
+        "worldName": "Sedge Landing",
+        "playerNotes": "",
+        "previousStateIndex": null,
+        "stateVersion": 2,
+        "entityStats": {
+          "wren": [
+            {
+              "id": "calm",
+              "name": "Calm",
+              "type": "number",
+              "description": "",
+              "min": 0,
+              "max": 100,
+              "regen": 0,
+              "descriptors": [],
+              "starting": 50,
+              "value": 0,
+              "baseMin": 0,
+              "baseMax": 100,
+              "baseRegen": 0
+            }
+          ]
+        },
+        "playerStartLocationId": "pier",
+        "entityPositions": {
+          "wren": "pier",
+          "bram": "cellar",
+          "mara": "pier"
+        },
+        "uniqueStates": {
+          "wren": {
+            "startId": "at-pier",
+            "lastRun": 4080
+          },
+          "bram": {
+            "startId": "at-cellar",
+            "lastRun": 4080
+          },
+          "mara": {
+            "startId": "at-pier",
+            "lastRun": 4080
+          }
+        },
+        "ownedTraits": {
+          "$undefined": true
+        },
+        "cascadeOffTraitIds": {
+          "$undefined": true
+        },
+        "modifiers": {
+          "$undefined": true
+        }
+      }
+    ],
+    "playerNotes": ""
+  },
+  "perSave": {
+    "runtimeDictionaries": [
+      {
+        "id": "harbor",
+        "name": "Harbor",
+        "entries": []
+      }
+    ],
+    "placeholderRolls": {},
+    "sceneImages": {},
+    "actionAttachments": {},
+    "scriptTells": {},
+    "mentionReadings": {},
+    "mentionCorrections": {},
+    "openingAction": null,
+    "drawnOpening": null,
+    "pendingAttachments": [],
+    "actionList": [],
+    "sentActions": {},
+    "memoryPins": {},
+    "entityVisualPreference": {},
+    "carriedSupporterCopy": null,
+    "entityImageIndex": {},
+    "personaRef": {
+      "$undefined": true
+    },
+    "milestoneSelection": null,
+    "turnTextEdits": {},
+    "memoryNotes": []
+  },
+  "provider": {
+    "saveLoads": 1,
+    "lastSaveName": "older-avatar"
+  }
+}

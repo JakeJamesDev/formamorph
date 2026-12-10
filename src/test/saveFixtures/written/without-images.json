@@ -1,0 +1,69 @@
+{
+  "id": "without-images",
+  "name": "Illustrated",
+  "worldId": "fixture-world",
+  "messageHistory": [
+    {
+      "role": "user",
+      "content": "START GAME"
+    },
+    {
+      "role": "assistant",
+      "content": "{\"narration\":\"The pier creaks under the tide.\",\"choices\":[\"Wait.\"],\"stat_changes\":[],\"turnId\":\"turn-1\"}"
+    },
+    {
+      "role": "user",
+      "content": "I wait."
+    },
+    {
+      "role": "assistant",
+      "content": "{\"narration\":\"Wren sets down a lamp.\",\"choices\":[\"Wait.\"],\"stat_changes\":[],\"turnId\":\"turn-2\"}"
+    }
+  ],
+  "currentState": {
+    "globalStats": [],
+    "globalTraits": [],
+    "visibleEntities": [],
+    "discoveredEntities": [],
+    "suppressedCharacterNames": [],
+    "logEntries": [],
+    "gameplayText": "Wren sets down a lamp.",
+    "locationId": {
+      "$undefined": true
+    },
+    "gameTime": 0,
+    "characterData": null,
+    "choices": [],
+    "isGameStarted": true,
+    "timestamp": "2026-06-01T12:00:00.000Z",
+    "worldName": "Sedge Landing",
+    "playerNotes": "",
+    "previousStateIndex": 0,
+    "stateVersion": 2
+  },
+  "stateHistory": [
+    {
+      "globalStats": [],
+      "globalTraits": [],
+      "visibleEntities": [],
+      "discoveredEntities": [],
+      "suppressedCharacterNames": [],
+      "logEntries": [],
+      "gameplayText": "Wren sets down a lamp.",
+      "locationId": {
+        "$undefined": true
+      },
+      "gameTime": 0,
+      "characterData": null,
+      "choices": [],
+      "isGameStarted": true,
+      "timestamp": "2026-06-01T12:00:00.000Z",
+      "worldName": null,
+      "playerNotes": "",
+      "previousStateIndex": 0,
+      "stateVersion": 2
+    }
+  ],
+  "version": "<APP_VERSION>",
+  "dictionaries": []
+}

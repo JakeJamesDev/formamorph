@@ -11,7 +11,7 @@ One pure module outside React turns playthrough state into a save record, and tu
 A player sees nothing wrong today. The cost is in the code, and it shows as faults that reach the player later.
 
 - The gameplay provider holds four hand lists of saved fields: the state snapshot, the save record, the state restore, and the record restore. Each field is in two of them, one for write and one for read. The legacy resets and two callback dependency arrays are further lists.
-- A review of the load paths found faults that no test reaches: a nested legacy load overwrites its converted rollback states, the two legacy forms keep the playthrough before them in several values, and a load of another world's save reads the wrong stat groups.
+- A review of the load paths found faults that no test reaches: a nested legacy load overwrites its converted rollback states, and the two legacy forms keep the playthrough before them in several values.
 - A stored save has three forms: the flat envelope, the nested legacy form, and a raw best-effort load when the legacy conversion fails. Each load path orders its own migration chain inside one React callback. A code comment records that the nested path had to be told to apply what the envelope path already got.
 - Loading also fits the save to the open world: stat backfill, orphan items, the placed cast, held owners, the Avatar remap. These are closures inside the same callback, over ten positional parameters.
 - Save file import orders its own shape step, apart from the load.
@@ -51,7 +51,7 @@ Rulings Q15 to Q22 follow an adversarial review and a mediator's check of it, bo
 
 - **Q15.** Fix. A nested legacy load keeps its converted rollback states; today the state restore overwrites them with the raw nested array. Its own ticket, before the read side moves. The ticket starts with a mounted test that reproduces the fault. If the test shows no fault, the ticket stops and reports.
 - **Q16.** Fix, in the Q15 ticket. A nested or raw legacy load resets the per-save values that the envelope load resets, so no value of the playthrough before it stays.
-- **Q17.** Fix, named, with its own test. A load of another world's save re-reads stat bindings against that world's stat groups. The world object carries them.
+- **Q17.** Fix, named, with its own test. A load of another world's save re-reads stat bindings against that world's stat groups. The world object carries them. Dropped by Q26.
 - **Q18.** Fix. A failed legacy conversion dismisses its progress toast.
 - **Q19.** The two legacy log lines ("converted" and "failed to convert") stay lost, as today: the load replaces the log after they are written. The provider does not log those two notices.
 - **Q20.** The provider's load keeps its positional parameters and builds the world object itself. The mounted tests and the game view's four callers stay unedited. Narrows Q4 to the provider-to-codec call.
@@ -59,7 +59,8 @@ Rulings Q15 to Q22 follow an adversarial review and a mediator's check of it, bo
 - **Q22.** Q11 stays, as the last ticket.
 - **Q23.** Eight tickets, as published.
 - **Q24.** Tickets 01 and 02 run in parallel. Tickets 03 to 08 are one chain, because each edits the gameplay provider and the codec module.
-- **Q25.** The Q17 fix is ticket 02, in the provider, before the fixtures. Parity then has no named exception. The provider's load gains the stat groups as one more optional parameter; the world object takes them from it.
+- **Q25.** The Q17 fix is ticket 02, in the provider, before the fixtures. Parity then has no named exception. The provider's load gains the stat groups as one more optional parameter; the world object takes them from it. Dropped by Q26.
+- **Q26.** Ruled by the user on ticket 02's evidence. Ticket 02 closes as wontfix, and Q17 and Q25 drop. Every game view load passes played entities, which carry their own stat groups and no stat links, so the binding refresh returns before it reads the world's groups. A direct call with raw entities does read the stale groups; that case goes on the findings list. The world object takes the stat groups the provider holds, as today.
 
 ## User Stories
 
@@ -93,7 +94,6 @@ Rulings Q15 to Q22 follow an adversarial review and a mediator's check of it, bo
 28. As the user, I want every gap found during the move listed with its evidence, so that I rule on each one.
 29. As the user, I want no fix before my ruling, so that behavior never changes silently.
 30. As a player, I want an old save loaded after another playthrough to show none of that playthrough's memory pins, notes, scene images or placeholder rolls (Q16).
-31. As a player, I want a save of another world to load its stats against that world's stat groups (Q17).
 
 ## Implementation Decisions
 
@@ -112,7 +112,7 @@ Rulings Q15 to Q22 follow an adversarial review and a mediator's check of it, bo
 **Read**
 
 - One async decode entry takes the stored record, one world object and the flatten function.
-- The world object carries the nine world values the provider's load takes today as positional parameters, plus the target world's stat groups (Q17). The provider's load keeps its parameters and builds the object (Q20).
+- The world object carries the nine world values the provider's load takes today as positional parameters, plus the stat groups the provider holds, as today (Q26). The provider's load keeps its parameters and builds the object (Q20).
 - The flatten function returns the same two parts the worker returns today: the converted data and the flattened states.
 - Decode picks the form by shape, as today: a flat envelope is migrated; any other form goes to the flatten function. A throw anywhere in the legacy path's flatten, migration or world fit falls back to the raw best-effort chain, as today.
 - Each form keeps the migration and world-fit chain it has today, including the steps the raw form skips (Q2). The module names each step a form skips, as the Turn Landing names the steps a mode skips.
@@ -146,7 +146,7 @@ Rulings Q15 to Q22 follow an adversarial review and a mediator's check of it, bo
 **Order of work**
 
 - Not before Catalog Move ticket 22 lands.
-- First: the fixes in the provider, each behind a test that reproduces its fault: the legacy loads (Q15, Q16, Q18) and the stat groups of a cross-world load (Q17, Q25).
+- First: the fixes in the provider, each behind a test that reproduces its fault: the legacy loads (Q15, Q16, Q18).
 - Then: capture the fixtures and their expected states from the fixed code, before any code moves (Q9).
 - Then: the write side.
 - Then: the saved-to-live function (Q21), then the read side, one stored form at a time, envelope first.
@@ -194,10 +194,13 @@ Rules:
 - Two load calls in the game view pass no owner stat traits: the dev fixture loader and the load of another world's save. The second also passes no entity filter. Whether that is intended is unverified.
 - The last save name stays set when a load fails.
 - A fault inside the state restore is caught there, so it does not start the raw fallback.
-- The faults behind Q15, Q16 and Q17 are read from source. No test has run them yet; each fix ticket starts with the test that does.
+- The faults behind Q15 and Q16 are read from source. No test has run them yet; the fix ticket starts with the test that does.
+- Ticket 02 (Q26): a load called with raw entities, which keep their stat links, re-reads linked stat bindings against the stat groups of the world open before. No caller in the game view does this today. Evidence: the ticket 02 session's case A, red; case B through the game view's call, green.
 
 **Findings for the close triage.** Collected from landings; none is ruled or ticketed.
 
-- (none yet)
+- Ticket 03, read from source: the nested legacy path runs the backfill but not the held-owner step. A nested save that holds owned trait state of a deleted entity keeps it; an envelope load drops it. The fixtures record today's behavior.
+
+**Ticket 03 rulings.** Fixture inputs are TS data modules, so ticket 04 builds its records from the same values; expected outputs are JSON that only an explicit capture flag writes, and a normal run only compares. The five world-fit records take the envelope form, because the held-owner step runs only there. The raw record is a hand-built pre-flat record loaded through a flatten function that throws. World values that are functions live as code in the world fixture; stat groups enter through the world load, as the bundled-save test does. Written records freeze the clock and pass the id; the Supporter Copy marker is left out, because the provider adds it at write time (Q3).
 
 **Decision record.** An ADR is proposed for the close, if the user agrees: the Save Codec is pure, returns notices as data, and owns the world fit.

@@ -1,0 +1,30 @@
+{
+  "id": "empty",
+  "name": "Empty",
+  "worldId": "fixture-world",
+  "messageHistory": [],
+  "currentState": {
+    "globalStats": [],
+    "globalTraits": [],
+    "visibleEntities": [],
+    "discoveredEntities": [],
+    "suppressedCharacterNames": [],
+    "logEntries": [],
+    "gameplayText": "",
+    "locationId": {
+      "$undefined": true
+    },
+    "gameTime": 0,
+    "characterData": null,
+    "choices": [],
+    "isGameStarted": false,
+    "timestamp": "2026-06-01T12:00:00.000Z",
+    "worldName": "Sedge Landing",
+    "playerNotes": "",
+    "previousStateIndex": null,
+    "stateVersion": 2
+  },
+  "stateHistory": [],
+  "version": "<APP_VERSION>",
+  "dictionaries": []
+}

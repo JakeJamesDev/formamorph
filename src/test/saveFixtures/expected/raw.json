@@ -1,0 +1,217 @@
+{
+  "loaded": true,
+  "toasts": [
+    {
+      "level": "info",
+      "text": "Processing save file..."
+    },
+    {
+      "level": "dismiss",
+      "text": "info-1"
+    },
+    {
+      "level": "error",
+      "text": "Failed to convert old save format. Some features may not work correctly. View Details →"
+    }
+  ],
+  "gameplayText": "Turn 2 at the cellar.",
+  "state": {
+    "characterData": {
+      "bodyMorphs": {},
+      "currentHairStyle": "",
+      "hairLength": 0,
+      "chosenVrm": null
+    },
+    "visibleEntities": [
+      {
+        "name": "Wren",
+        "revealed": true
+      }
+    ],
+    "discoveredEntities": [],
+    "suppressedCharacterNames": [],
+    "logEntries": [
+      {
+        "text": "Turn 2.",
+        "gameTime": 60,
+        "repeat": 0
+      },
+      {
+        "text": "Game loaded from \"Raw\" (with conversion errors)",
+        "gameTime": 90,
+        "repeat": 0,
+        "kind": "system"
+      }
+    ],
+    "gameTime": 60,
+    "startHour": null,
+    "weather": "clear",
+    "playerStartLocationId": {
+      "$undefined": true
+    },
+    "openingPlacement": {
+      "$undefined": true
+    },
+    "currentLocation": {
+      "id": "cellar",
+      "name": "Cellar"
+    },
+    "globalStats": [
+      {
+        "id": "grit",
+        "name": "Grit",
+        "type": "number",
+        "description": "",
+        "min": 0,
+        "max": 100,
+        "regen": 0,
+        "descriptors": [],
+        "starting": 50,
+        "value": 42,
+        "baseMin": 0,
+        "baseMax": 100,
+        "baseRegen": 0
+      }
+    ],
+    "globalTraits": [
+      {
+        "id": "steady",
+        "name": "Steady",
+        "description": "You are steady.",
+        "modifiers": []
+      }
+    ],
+    "disabledTraitIds": [],
+    "appliedTraitValues": {},
+    "cascadeOffTraitIds": {},
+    "ownedTraits": {},
+    "entityStats": {},
+    "entityStatBaseline": {},
+    "entityPositions": {},
+    "uniqueStates": {},
+    "genericStates": {},
+    "metEntities": [],
+    "seededOwnerIds": null,
+    "playedLibraryPersonaIds": [],
+    "strangerAliases": {},
+    "codePins": {},
+    "loreToggles": {},
+    "mediaOverrides": {},
+    "worldOptionValues": {},
+    "itemInstances": [],
+    "itemEffects": {},
+    "modifiers": {},
+    "bodies": {},
+    "runtimeItems": [],
+    "statDeltas": {
+      "recent": {
+        "global": {},
+        "owners": {}
+      },
+      "fading": false,
+      "held": {
+        "global": {},
+        "owners": {}
+      },
+      "draining": {
+        "global": {},
+        "owners": {}
+      }
+    },
+    "selectedEntityId": {
+      "$undefined": true
+    },
+    "choices": [
+      "Wait."
+    ],
+    "isGameStarted": true,
+    "fullMessageHistory": [],
+    "gameStates": [
+      {
+        "turn": 1,
+        "isGameStarted": true,
+        "gameTime": 30,
+        "locationId": "cellar",
+        "gameplayText": "Turn 1 at the cellar.",
+        "logEntries": [
+          {
+            "text": "Turn 1.",
+            "gameTime": 30,
+            "repeat": 0
+          }
+        ],
+        "choices": [
+          "Wait."
+        ],
+        "visibleEntities": [
+          "Wren"
+        ],
+        "playerTraits": [
+          {
+            "id": "steady",
+            "name": "Steady",
+            "description": "You are steady.",
+            "modifiers": []
+          }
+        ],
+        "playerStats": [
+          {
+            "id": "grit",
+            "name": "Grit",
+            "type": "number",
+            "description": "",
+            "min": 0,
+            "max": 100,
+            "regen": 0,
+            "descriptors": [],
+            "starting": 50,
+            "value": 41
+          }
+        ],
+        "characterData": {
+          "bodyMorphs": {},
+          "currentHairStyle": "",
+          "hairLength": 0,
+          "playerModelId": "world"
+        },
+        "playerNotes": "Notes at turn 1.",
+        "gameStates": []
+      }
+    ],
+    "playerNotes": "Notes at turn 2."
+  },
+  "perSave": {
+    "runtimeDictionaries": [
+      {
+        "id": "harbor",
+        "name": "Harbor",
+        "entries": []
+      }
+    ],
+    "placeholderRolls": {},
+    "sceneImages": {},
+    "actionAttachments": {},
+    "scriptTells": {},
+    "mentionReadings": {},
+    "mentionCorrections": {},
+    "openingAction": null,
+    "drawnOpening": null,
+    "pendingAttachments": [],
+    "actionList": [],
+    "sentActions": {},
+    "memoryPins": {},
+    "entityVisualPreference": {},
+    "carriedSupporterCopy": null,
+    "entityImageIndex": {},
+    "personaRef": {
+      "$undefined": true
+    },
+    "milestoneSelection": null,
+    "turnTextEdits": {},
+    "memoryNotes": []
+  },
+  "provider": {
+    "saveLoads": 1,
+    "lastSaveName": "Raw"
+  }
+}
