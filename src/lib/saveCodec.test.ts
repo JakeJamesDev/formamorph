@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest';
+import { mapLiveSnapshots, mapSentSnapshots, type ActionSnapshot } from '@/lib/actionList';
 import { autosaveName } from '@/lib/autosave';
+import { READABLE_FORMATS, withStoredFormat } from '@/lib/contentFormat';
 import { entityStatDeltas } from '@/lib/entityStats';
 import {
-  buildSaveRecord, buildStateSnapshot, liveValuesOf, type LiveStateValues, type PerSaveValues, type PlaythroughValues, type SaveWrite,
+  buildSaveRecord, buildStateSnapshot, decodeSave, liveValuesOf,
+  type FlattenSave, type LiveStateValues, type PerSaveValues, type PlaythroughValues, type SaveWorld, type SaveWrite,
 } from '@/lib/saveCodec';
-import { APP_VERSION } from '@/lib/version';
+import { APP_VERSION, migrateWorld, stripSnapshotHistory } from '@/lib/version';
+import type { LoadedState } from '@/test/saveFixtures/harness';
 import { FULL_PLAYTHROUGH, ILLUSTRATED_PLAYTHROUGH, playedStates, type Playthrough } from '@/test/saveFixtures/playthroughs';
-import { encode, storedText } from '@/test/saveFixtures/stored';
+import { NESTED_RECORD, NUMERIC_ENVELOPE_RECORD, SUPPORTER_COPY, WORLD_FIT_CASES, type WorldFitCase } from '@/test/saveFixtures/records';
+import { decode, encode, storedText } from '@/test/saveFixtures/stored';
+import { readIn, STATE_FIELDS, type ProviderValue } from '@/test/saveFixtures/valueList';
+import { BASE_WORLD, loadArgsOf } from '@/test/saveFixtures/worlds';
 import { traitRows } from '@/test/traitRows';
-import type { GameState, PlayerStat, SaveRecord } from '@/types';
+import type { GameState, LogEntry, PlayerStat, SaveRecord, World } from '@/types';
 
 /** The written records' clock. */
 const WRITTEN_AT = '2026-06-01T12:00:00.000Z';
@@ -61,6 +68,11 @@ function liveValues(p: Playthrough): PlaythroughValues {
 
 /** `p` written as a save: its snapshot, its rollback states and its per-save values, all from plain values. */
 function written(p: Playthrough, write: Omit<SaveWrite, 'worldName' | 'worldId'>): SaveRecord {
+  return writtenParts(p, write).record;
+}
+
+/** `p` written as a save, with the snapshot, rollback states and per-save values the record was built from. */
+function writtenParts(p: Playthrough, write: Omit<SaveWrite, 'worldName' | 'worldId'>) {
   const history = p.fullMessageHistory ?? [];
   // The latest page is on show: two messages to a page.
   const currentPage = Math.max(1, Math.ceil(history.length / 2));
@@ -85,7 +97,8 @@ function written(p: Playthrough, write: Omit<SaveWrite, 'worldName' | 'worldId'>
     openingAction: p.openingAction ?? null,
     drawnOpening: p.drawnOpening ?? null,
   };
-  return buildSaveRecord(snapshot, rollbackStates, perSave, { ...write, worldName: 'Sedge Landing', worldId: 'fixture-world' });
+  const record = buildSaveRecord(snapshot, rollbackStates, perSave, { ...write, worldName: 'Sedge Landing', worldId: 'fixture-world' });
+  return { record, snapshot, rollbackStates, perSave };
 }
 
 /** Matches `record` against the stored written record `name` as text, so key order counts. */
@@ -171,5 +184,169 @@ describe('the Save Codec turns a saved state back into live values', () => {
   it('reads a save whose visible entities are bare names as shown entities', () => {
     const legacy = { ...saved, visibleEntities: ['Wren'] } as unknown as GameState;
     expect(liveValuesOf(legacy).visibleEntities).toEqual([{ name: 'Wren', revealed: true }]);
+  });
+});
+
+/** The decode input for `world` as the world store hands it over. With `locationsOnly`, the provider's load
+ *  defaults for every value the caller left out. */
+function saveWorldOf(world: World, locationsOnly = false): SaveWorld {
+  const loaded = migrateWorld(world);
+  const args = loadArgsOf(loaded);
+  const statGroups = loaded.statGroups ?? [];
+  const entityOn = () => true;
+  if (locationsOnly) return { locations: args.locations, worldStats: [], connections: [], entityOn, effects: [], statGroups };
+  return { ...args, connections: args.connections ?? [], entityOn, statGroups };
+}
+
+const noFlatten: FlattenSave = () => Promise.reject(new Error('an envelope never flattens'));
+
+/** The stored record and the world of each envelope fixture, by its expected-state name. */
+const ENVELOPE_FIXTURES: Record<string, WorldFitCase> = {
+  envelope: {
+    world: BASE_WORLD,
+    record: (() => {
+      const stored = decode<SaveRecord>(storedText('written/full.json'));
+      return withStoredFormat('save', { ...stored, version: APP_VERSION, supporterCopy: SUPPORTER_COPY });
+    })(),
+  },
+  numericEnvelope: { world: BASE_WORLD, record: NUMERIC_ENVELOPE_RECORD },
+  ...WORLD_FIT_CASES,
+};
+
+/** `value` as a stored fixture reads it back: `undefined` properties absent. */
+const asStored = <T,>(value: T): T => decode<T>(encode(value));
+
+const isEmpty = (value: unknown) => value === undefined || value === null
+  || (Array.isArray(value) && value.length === 0)
+  || (typeof value === 'object' && Object.keys(value).length === 0);
+
+/** The saved state field each provider value restores from. */
+const SAVED_FIELD_OF = new Map(
+  Object.entries(STATE_FIELDS).flatMap(([field, value]) => (typeof value === 'string' ? [[value, field as keyof GameState]] : [])),
+);
+
+const savedFieldOf = (value: ProviderValue): keyof GameState => {
+  const field = SAVED_FIELD_OF.get(value);
+  if (!field) throw new Error(`No saved field restores ${value}`);
+  return field;
+};
+
+/** The provider values the state restore and the load write beside the decoded state, checked elsewhere or not decode's. */
+const PROVIDER_WRITTEN = new Set<string>(['logEntries', 'statDeltas', 'selectedEntityId']);
+
+describe('the Save Codec decodes each envelope fixture to the state the provider loaded', () => {
+  it.each(Object.entries(ENVELOPE_FIXTURES))('%s', async (name, { record, world, locationsOnly }) => {
+    const expected = decode<LoadedState>(storedText(`expected/${name}.json`));
+    const saveWorld = saveWorldOf(world, locationsOnly);
+    const { playthrough, notices } = await decodeSave(record, saveWorld, noFlatten);
+    if (!playthrough) throw new Error('the envelope did not decode');
+    const { state, rollbackStates, perSave } = asStored(playthrough);
+    const live = asStored(liveValuesOf(playthrough.state));
+
+    for (const value of readIn('state')) {
+      if (PROVIDER_WRITTEN.has(value)) continue;
+      const decoded = value in live ? live[value as keyof LiveStateValues]
+        // A location the world lacks leaves the one before the load.
+        : value === 'currentLocation' ? saveWorld.locations.find((l) => l.id === state.locationId) ?? FULL_PLAYTHROUGH.currentLocation
+          : value === 'entityStatBaseline' ? state.entityStats
+            : value === 'gameStates' ? rollbackStates
+              : state[savedFieldOf(value)];
+      if (decoded === undefined) expect(isEmpty(expected.state[value]), value).toBe(true);
+      else expect(expected.state[value], value).toEqual(decoded);
+    }
+    expect(expected.gameplayText).toBe(state.gameplayText);
+
+    // The provider writes the loaded line after the save's log, then one line per log notice.
+    const savedLog = state.logEntries;
+    expect((expected.state.logEntries as LogEntry[]).slice(0, savedLog.length)).toEqual(savedLog);
+    const orphans = notices.find((n) => n.kind === 'orphansRemoved');
+    const addedLines = (expected.state.logEntries as LogEntry[]).slice(savedLog.length);
+    expect(addedLines).toHaveLength(orphans ? 2 : 1);
+    if (orphans) expect(addedLines[1].text).toContain(String(orphans.count));
+
+    expect(Object.keys(playthrough.perSave).sort()).toEqual(readIn('perSave').sort());
+    for (const [value, decoded] of Object.entries(perSave)) {
+      // A save with no dictionaries leaves the playthrough before it its own.
+      const want = value === 'runtimeDictionaries' && decoded === null ? FULL_PLAYTHROUGH.runtimeDictionaries : decoded;
+      expect(expected.perSave[value as ProviderValue], value).toEqual(asStored(want));
+    }
+    expect(expected.toasts).toEqual([]);
+  });
+});
+
+describe('the Save Codec fits each Action List snapshot under its persona', () => {
+  it('holds the owners of a snapshot with no persona of its own under the save\'s persona', async () => {
+    const { record } = WORLD_FIT_CASES.deletedEntity;
+    const [listed] = record.actionList!;
+    const snapshotState = listed.snapshots[0].state;
+    const stored: SaveRecord = {
+      ...record,
+      persona: { source: 'library', entityId: 'heron' },
+      actionList: [{ ...listed, snapshots: [{ persona: null, state: snapshotState }] }],
+    };
+    const { playthrough } = await decodeSave(stored, saveWorldOf(BASE_WORLD), noFlatten);
+    expect(Object.keys(playthrough?.perSave.actionList[0].snapshots[0].state.ownedTraits ?? {})).toEqual(['heron']);
+  });
+});
+
+describe('the Save Codec reports what a load did as notices', () => {
+  it('counts the orphan items it removed across the state and its history', async () => {
+    const { record, world } = WORLD_FIT_CASES.orphanItem;
+    const { notices } = await decodeSave(record, saveWorldOf(world), noFlatten);
+    expect(notices).toEqual([{ kind: 'orphansRemoved', count: 3 }]);
+  });
+
+  it('removes nothing and reports nothing when the world values are absent', async () => {
+    const { record, world } = WORLD_FIT_CASES.orphanItem;
+    const { playthrough, notices } = await decodeSave(record, saveWorldOf(world, true), noFlatten);
+    expect(notices).toEqual([]);
+    expect(playthrough?.state.itemInstances).toHaveLength(3);
+  });
+
+  it('loads nothing from a format this app cannot read, and names the format', async () => {
+    const format = READABLE_FORMATS.save + 1;
+    for (const record of [{ ...WORLD_FIT_CASES.orphanItem.record, format }, { ...NESTED_RECORD, format }]) {
+      expect(await decodeSave(record, saveWorldOf(BASE_WORLD), noFlatten)).toEqual({ playthrough: null, notices: [{ kind: 'lockedFormat', format }] });
+    }
+  });
+});
+
+describe('the Save Codec round-trips a playthrough', () => {
+  it('writes a playthrough that sets every field, decodes it, and reads back what it wrote', async () => {
+    const { record, snapshot, rollbackStates, perSave } = writtenParts(FULL_PLAYTHROUGH, { ...manual, id: 'full', name: 'Full', includeSceneImages: true });
+    const saveWorld = saveWorldOf(BASE_WORLD, true);
+    const { playthrough, notices } = await decodeSave(record, saveWorld, noFlatten);
+    if (!playthrough) throw new Error('the record did not decode');
+    expect(notices).toEqual([]);
+
+    const { state } = playthrough;
+    const v = liveValuesOf(state);
+    const readBack: PlaythroughValues = {
+      globalStats: v.globalStats, globalTraits: state.globalTraits, disabledTraitIds: state.disabledTraitIds!,
+      appliedTraitValues: v.appliedTraitValues, cascadeOffTraitIds: state.cascadeOffTraitIds!, ownedTraits: state.ownedTraits!,
+      entityStats: state.entityStats!, entityStatChanges: state.entityStatChanges!, entityPositions: state.entityPositions!,
+      uniqueStates: state.uniqueStates!, genericStates: state.genericStates!, metEntities: state.metEntities!,
+      seededOwnerIds: state.seededOwnerIds!, playedLibraryPersonaIds: state.playedLibraryPersonaIds!, strangerAliases: state.strangerAliases!,
+      codePins: state.codePins!, loreToggles: state.loreToggles!, mediaOverrides: state.mediaOverrides!, worldOptionValues: state.worldOptionValues!,
+      itemInstances: state.itemInstances!, runtimeItems: state.runtimeItems!, itemEffects: state.itemEffects!, modifiers: v.modifiers,
+      bodies: state.bodies!, visibleEntities: v.visibleEntities, discoveredEntities: state.discoveredEntities!,
+      suppressedCharacterNames: state.suppressedCharacterNames!, logEntries: state.logEntries,
+      currentLocation: saveWorld.locations.find((l) => l.id === state.locationId) ?? null, gameTime: state.gameTime,
+      startHour: state.startHour!, weather: v.weather, playerStartLocationId: state.playerStartLocationId,
+      openingPlacement: state.openingPlacement, fullMessageHistory: state.fullMessageHistory!, characterData: state.characterData,
+      choices: state.choices, isGameStarted: state.isGameStarted, playerNotes: v.playerNotes,
+    };
+    expect(readBack).toEqual(liveValues(FULL_PLAYTHROUGH));
+    expect(state.gameplayText).toBe(snapshot.gameplayText);
+    expect(playthrough.rollbackStates).toEqual(rollbackStates.map(stripSnapshotHistory));
+
+    const historyFree = (s: ActionSnapshot) => ({ ...s, state: stripSnapshotHistory(s.state) });
+    const { runtimeDictionaries, carriedSupporterCopy, entityImageIndex, pendingAttachments, ...rest } = playthrough.perSave;
+    expect(rest).toEqual({
+      ...perSave, runtimeDictionaries: undefined,
+      sentActions: mapSentSnapshots(perSave.sentActions, historyFree), actionList: mapLiveSnapshots(perSave.actionList, historyFree),
+    });
+    expect(runtimeDictionaries).toEqual(FULL_PLAYTHROUGH.runtimeDictionaries);
+    expect({ carriedSupporterCopy, entityImageIndex, pendingAttachments }).toEqual({ carriedSupporterCopy: null, entityImageIndex: {}, pendingAttachments: [] });
   });
 });

@@ -1,27 +1,45 @@
-// The Save Codec: playthrough values in, a save record out. It reads no clock, makes no id and calls no storage.
+// The Save Codec: playthrough values in, a save record out, and a stored record back to a playthrough fitted to the
+// open world. It reads no clock, makes no id and calls no storage.
 
-import { mapLiveSnapshots, mapSentSnapshots, type ActionSnapshot, type ListedAction, type SentActionMap } from './actionList';
-import type { AttachmentMap } from './actionAttachments';
-import type { MentionCorrectionMap } from './coref/mentionCorrections';
-import type { MentionReadingMap } from './coref/mentionReadings';
-import type { OpeningKey } from './drawnOpening';
+import {
+  isActionSnapshot, mapLiveSnapshots, mapSentSnapshots, restoreLive, restoreSent, type ActionSnapshot, type ListedAction, type SentActionMap,
+} from './actionList';
+import { restoreAttachments, type AttachmentMap } from './actionAttachments';
+import { lockedFormat } from './contentFormat';
+import { restoreMentionCorrections, type MentionCorrectionMap } from './coref/mentionCorrections';
+import { restoreMentionReadings, type MentionReadingMap } from './coref/mentionReadings';
+import { readOpeningKey, type OpeningKey } from './drawnOpening';
+import { convertTimedRows } from './effectMigration';
+import { runtimePositions, withRuntimePositions } from './entityFollowing';
+import { castCourses, type RoutineEntity } from './entityKind';
+import { positionedCast } from './entityPresence';
+import { backfillGameStateEntityStats, withoutEntityCodeBounds } from './entityStats';
+import { storyMinute } from './gameClock';
 import { savedCascadeOff } from './globalSaveFields';
+import { hasAnyGate } from './inPlayGates';
+import { settleHeldItems, withoutOrphanInstances, type OwnerStatTraits } from './inventory';
+import { remapChosenVrm } from './legacyVrm';
 import type { StrangerLabels } from './locationContext';
 import type { MemoryNote } from './memoryOverrides';
 import type { MemoryPinMap } from './milestoneMemory';
+import { heldEntityIds, withHeldOwners } from './ownedTraitState';
+import { positionWorld, reconcileBook } from './positionPlay';
 import type { SceneImageMap } from './sceneImages';
-import type { TellMap } from './scriptTells';
+import { restoreTells, type TellMap } from './scriptTells';
 import { normalizeVisibleEntities } from './sceneEntities';
+import { backfillGameStateStats, refreshGameStateBindings } from './statBackfill';
 import { appliedValuesOf, withTraitCopies, withoutTraitCopies } from './traitCopies';
 import { activeTraits, recoverStatBases, type AppliedTraitValues } from './traitRuntime';
+import { pageOneLocationId } from './turnDigest';
 import type { TurnTextEdits } from './turnTextEdits';
-import { APP_VERSION, stripSnapshotHistory } from './version';
+import { APP_VERSION, isSaveEnvelope, migrateSave, stripSnapshotHistory } from './version';
 import { isWeatherKind, savedWeather } from './weather';
 import type {
-  BodyRuntime, CascadeOffTraitIds, CharacterData, ChatMessage, Choice, CodePins, Dictionary, DiscoveredEntity, EntityPositions,
-  EntityStatChanges, EntityStatValues, EntityVisualPreference, GameLocation, GameState, GenericStates, ItemEffectLedger, ItemInstance,
-  LogEntry, LoreToggles, MediaOverrides, ModifierLedger, OpeningPlacement, OwnedTraitStates, PersonaRef, PlaceholderRolls, PlayerStat,
-  RuntimeItem, SaveRecord, SceneEntity, Trait, UniqueStates, WeatherKind, WorldOptionValues,
+  BodyRuntime, CascadeOffTraitIds, CharacterData, ChatMessage, Choice, CodePins, Connection, Dictionary, DiscoveredEntity, Effect, Entity,
+  EntityPositions, EntityStatChanges, EntityStatValues, EntityVisualPreference, GameLocation, GameState, GenericStates, ImageAttachment, Item,
+  ItemEffectLedger, ItemInstance, LogEntry, LoreToggles, MediaOverrides, ModifierLedger, OpeningPlacement, OwnedTraitStates, PersonaRef,
+  PlaceholderRolls, PlayerStat, RuntimeItem, SaveObject, SaveRecord, SceneEntity, Stat, StatGroup, SupporterCopyMarker, Trait, UniqueStates,
+  WeatherKind, WorldOptionValues, WorldVrmStore,
 } from '@/types';
 
 /** The live playthrough values a state snapshot holds, by the gameplay provider's names. */
@@ -231,4 +249,214 @@ function notesOf(state: GameState): string {
   if (state.playerNotes !== undefined) return state.playerNotes;
   const newest = [...(state.gameStates ?? [])].reverse().find((s) => s && s.playerNotes !== undefined);
   return newest ? newest.playerNotes : '';
+}
+
+// Read
+
+/** An authored entity as the world fit reads it. */
+export type FitEntity = RoutineEntity & Pick<Entity, 'locations' | 'customPersona' | 'stats' | 'enabledWhen'>;
+
+/** The open world a save loads against. An absent optional value skips the fit steps that need it. */
+export interface SaveWorld {
+  locations: readonly GameLocation[];
+  worldStats: Stat[];
+  /** Given, the fit drops the owned trait state and stats of entities the playthrough no longer holds, backfills
+   *  each entity's stats and places the cast. */
+  worldEntities?: readonly FitEntity[];
+  /** The Avatar store a pre-per-entity-Avatar save's chosen Avatar remaps against. */
+  vrmStore?: WorldVrmStore;
+  items?: readonly Item[];
+  ownerStatTraits?: (state: GameState, persona?: PersonaRef) => OwnerStatTraits;
+  connections: readonly Connection[];
+  /** The entities the engine places: the In-Play World's. */
+  entityOn: (entity: Pick<Entity, 'id'>) => boolean;
+  /** The world's effects, which a save's timed item rows become copies of. */
+  effects: readonly Effect[];
+  /** The stat groups the provider holds, which stat bindings re-read against. */
+  statGroups: readonly StatGroup[];
+}
+
+/** The stored form of a save record, picked by shape. */
+export type StoredForm = { kind: 'locked'; format: number } | { kind: 'envelope'; record: SaveObject } | { kind: 'legacy' };
+
+/** The stored form of `record`. A stamp newer than this app reads locks every form. */
+export function storedFormOf(record: unknown): StoredForm {
+  const format = lockedFormat('save', record);
+  if (format !== undefined) return { kind: 'locked', format };
+  return isSaveEnvelope(record) ? { kind: 'envelope', record } : { kind: 'legacy' };
+}
+
+/** What a load reports beside the playthrough. */
+export type LoadNotice =
+  | { kind: 'orphansRemoved'; count: number }
+  | { kind: 'lockedFormat'; format: number };
+
+/** The per-save values a load sets, each at its default when the save holds none. */
+export interface LoadedPerSave extends Omit<PerSaveValues, 'runtimeDictionaries' | 'milestoneSelection'> {
+  /** Null when the save holds none: the playthrough keeps the dictionaries it has. */
+  runtimeDictionaries: Dictionary[] | null;
+  milestoneSelection: NonNullable<SaveRecord['milestoneSelection']> | null;
+  carriedSupporterCopy: SupporterCopyMarker | null;
+  entityImageIndex: Record<string, number>;
+  pendingAttachments: ImageAttachment[];
+}
+
+/** One save fitted to the open world, ready to apply. */
+export interface LoadedPlaythrough {
+  /** The current state, with the save's flat message history. */
+  state: GameState;
+  rollbackStates: GameState[];
+  perSave: LoadedPerSave;
+}
+
+/** A decoded save and what its load reported. */
+export interface DecodedSave {
+  playthrough: LoadedPlaythrough | null;
+  notices: LoadNotice[];
+}
+
+/** The legacy flatten step: the conversion worker in play, a direct call in tests. */
+export type FlattenSave = (record: unknown) => Promise<{ convertedData: GameState; flattenedStates: GameState[] }>;
+
+/** `state` with its chosen Avatar remapped against the world's Avatar store. */
+export const withChosenVrmRemapped = (state: GameState, vrmStore: WorldVrmStore | undefined): GameState => (state.characterData
+  ? { ...state, characterData: remapChosenVrm(state.characterData, vrmStore) }
+  : state);
+
+/** `raw` without Item Instances whose item, owner entity or location the playthrough no longer holds, and its item
+ *  effects settled, the dropped ones reversed. Each dropped id goes into `orphans`. */
+function withoutOrphans(raw: GameState, world: SaveWorld, orphans: Set<string>, persona?: PersonaRef): GameState {
+  const { worldEntities, items, effects, ownerStatTraits } = world;
+  const entityIds = worldEntities ? heldEntityIds(worldEntities.map((e) => e.id), raw, persona) : null;
+  const player = { ...(persona && { persona }), ...(worldEntities && { entities: worldEntities }) };
+  const converted = items ? convertTimedRows(raw, { items, effects, ...player }, (id) => !entityIds || entityIds.has(id)) : { state: raw, dropped: [] };
+  // eslint-disable-next-line i18next/no-literal-string -- an orphan id
+  for (const key of converted.dropped) orphans.add(`timed:${key}`);
+  const state = converted.state;
+  if (!items || !worldEntities || !entityIds || (!state.itemInstances?.length && !state.modifiers)) return state;
+  const { instances, dropped } = withoutOrphanInstances(state.itemInstances ?? [], {
+    itemIds: new Set(items.map((item) => item.id)), entityIds, locationIds: new Set(world.locations.map((l) => l.id)),
+    runtimeItemIds: new Set((state.runtimeItems ?? []).map((r) => r.id)),
+  });
+  for (const instance of dropped) orphans.add(instance.id);
+  // Without the owners' traits the bounds can't derive; the next settle brings the ledger in line.
+  if (!ownerStatTraits) return dropped.length ? { ...state, itemInstances: [...instances] } : state;
+  // Settled on every load, so the held copies follow the world's current rows.
+  const settled = settleHeldItems(
+    { instances, entityStats: state.entityStats ?? {}, modifiers: state.modifiers, now: state.gameTime ?? 0 },
+    { items, effects, entities: worldEntities, ...(persona && { persona }) },
+    ownerStatTraits(state, persona),
+  );
+  const { modifiers: _was, ...rest } = state;
+  return {
+    ...rest, ...(dropped.length && { itemInstances: [...instances] }), entityStats: settled.entityStats,
+    ...(Object.keys(settled.ledger).length && { modifiers: settled.ledger }),
+  };
+}
+
+/** `state` with every Unique entity placed by the engine for its own clock, the save's positions and engine state
+ *  kept against the world, and followers from before the engine joining as Following. */
+function withPlacedCast(state: GameState, world: SaveWorld, cast: readonly RoutineEntity[], held: ReadonlySet<string>): GameState {
+  const discovered = state.discoveredEntities ?? [];
+  const now = storyMinute(state.gameTime ?? 0, state.startHour != null ? { startHour: state.startHour } : undefined);
+  // A save from before the field resolves where page one took place, else where the player stands.
+  const playerStart = state.playerStartLocationId ?? pageOneLocationId(state.fullMessageHistory ?? []) ?? state.locationId;
+  const positioned = positionWorld(
+    castCourses(cast, discovered.filter((d) => world.entityOn(d.entity))), now, state.locationId, world.locations, world.connections, undefined, playerStart,
+  );
+  const { entityFollowers: legacy, ...rest } = state as GameState & { entityFollowers?: string[] };
+  const book = reconcileBook(
+    {
+      positions: { ...runtimePositions(discovered), ...(state.entityPositions ?? {}) },
+      uniques: state.uniqueStates ?? {}, generics: state.genericStates ?? {},
+    },
+    positioned, legacy ?? [], held,
+  );
+  const runtimeIds = new Set(discovered.map((d) => d.entity.id));
+  const positions = Object.fromEntries(Object.entries(book.positions).filter(([id]) => !runtimeIds.has(id)));
+  const { entityPositions: _p, uniqueStates: _u, genericStates: _g, ...base } = rest;
+  return {
+    ...base,
+    ...(playerStart !== undefined && { playerStartLocationId: playerStart }),
+    ...(Object.keys(positions).length && { entityPositions: positions }),
+    ...(Object.keys(book.uniques).length && { uniqueStates: book.uniques }),
+    ...(Object.keys(book.generics).length && { genericStates: book.generics }),
+    discoveredEntities: withRuntimePositions([...discovered], book.positions),
+  };
+}
+
+/** `raw` fitted to the open world: its chosen Avatar remapped, orphan items dropped into `orphans`, every stat the
+ *  world has since added backfilled with its bindings re-read, no entity stat carrying stored code bounds, and the
+ *  cast placed. The held-owner step is apart: the envelope form runs it, the nested form does not. */
+export function fitToWorld(raw: GameState, world: SaveWorld, orphans: Set<string>, persona?: PersonaRef): GameState {
+  const { worldStats, worldEntities } = world;
+  const state = withoutOrphans(withChosenVrmRemapped(raw, world.vrmStore), world, orphans, persona);
+  const players = refreshGameStateBindings(
+    backfillGameStateStats(withoutEntityCodeBounds(state), worldStats), worldStats, worldEntities, world.statGroups,
+  );
+  if (!worldEntities) return players;
+  // A gated entity's stored places and engine state stay as saved until play reads its gates (Q38).
+  const held = new Set(worldEntities.filter((e) => hasAnyGate(e) || !world.entityOn(e)).map((e) => e.id));
+  return withPlacedCast(
+    backfillGameStateEntityStats(players, worldEntities), world, positionedCast(worldEntities.filter(world.entityOn), persona), held,
+  );
+}
+
+/** `state` without the owned trait state of entities the playthrough no longer holds. Skips itself with no entities. */
+const withHeld = (state: GameState, world: SaveWorld, persona: PersonaRef | undefined): GameState => (world.worldEntities
+  ? withHeldOwners(state, heldEntityIds(world.worldEntities.map((e) => e.id), state, persona))
+  : state);
+
+/** The loaded playthrough of a flat envelope: migrated, then each state fitted under its own persona. */
+function decodeEnvelope(record: SaveObject, world: SaveWorld, orphans: Set<string>): LoadedPlaythrough {
+  const migrated = migrateSave(record);
+  const persona = migrated.persona;
+  // A state with no persona of its own takes the save's for its held owners, not for the rest of the fit.
+  const fit = (state: GameState, own: PersonaRef | undefined) => withHeld(fitToWorld(state, world, orphans, own), world, own ?? persona);
+  // Snapshots are history-free; the current state takes the save's one flat history.
+  const state = fit({ ...migrated.currentState, fullMessageHistory: migrated.messageHistory ?? [] }, persona);
+  const rollbackStates = migrated.stateHistory.map((s) => fit(s, persona));
+  const loadedSnapshot = ({ state: s, persona: own }: ActionSnapshot): ActionSnapshot => ({ state: fit(s, own ?? undefined), persona: own });
+  return {
+    state,
+    rollbackStates,
+    perSave: {
+      runtimeDictionaries: Array.isArray(migrated.dictionaries) ? migrated.dictionaries : null,
+      carriedSupporterCopy: (record as SaveRecord).supporterCopy ?? null,
+      placeholderRolls: migrated.placeholderRolls ?? {},
+      memoryPins: migrated.memoryPins ?? {},
+      entityVisualPreference: migrated.entityVisualPreference ?? {},
+      entityImageIndex: {},
+      personaRef: persona,
+      milestoneSelection: migrated.milestoneSelection ?? null,
+      turnTextEdits: migrated.turnTextEdits ?? {},
+      memoryNotes: migrated.memoryNotes ?? [],
+      sceneImages: migrated.sceneImages ?? {},
+      actionAttachments: restoreAttachments(migrated.actionAttachments),
+      scriptTells: restoreTells(migrated.scriptTells),
+      mentionReadings: restoreMentionReadings(migrated.mentionReadings),
+      mentionCorrections: restoreMentionCorrections(migrated.mentionCorrections),
+      sentActions: mapSentSnapshots(restoreSent(migrated.sentActions, isActionSnapshot), loadedSnapshot),
+      openingAction: typeof migrated.openingAction === 'string' ? migrated.openingAction : null,
+      drawnOpening: readOpeningKey(migrated.drawnOpening),
+      pendingAttachments: [],
+      actionList: mapLiveSnapshots(restoreLive(migrated.actionList, isActionSnapshot), loadedSnapshot),
+    },
+  };
+}
+
+/** Decodes the stored `record` into one playthrough fitted to `world`, with its notices. A locked format loads
+ *  nothing. `flatten` converts the legacy forms. */
+export async function decodeSave(record: unknown, world: SaveWorld, flatten: FlattenSave): Promise<DecodedSave> {
+  const form = storedFormOf(record);
+  if (form.kind === 'locked') return { playthrough: null, notices: [{ kind: 'lockedFormat', format: form.format }] };
+  if (form.kind === 'legacy') return decodeLegacy(record, flatten);
+  const orphans = new Set<string>();
+  const playthrough = decodeEnvelope(form.record, world, orphans);
+  return { playthrough, notices: orphans.size ? [{ kind: 'orphansRemoved', count: orphans.size }] : [] };
+}
+
+/** The legacy forms load through the gameplay provider, not here. */
+function decodeLegacy(_record: unknown, _flatten: FlattenSave): Promise<DecodedSave> {
+  return Promise.reject(new Error('The Save Codec does not decode the legacy forms'));
 }

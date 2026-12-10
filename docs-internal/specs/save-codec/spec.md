@@ -199,7 +199,16 @@ Rules:
 
 **Findings for the close triage.** Collected from landings; none is ruled or ticketed.
 
+- Ticket 06: a save whose current location is not in the open world keeps the location of the playthrough before it, because the state restore sets the location only when it finds it. Evidence: the numeric-envelope fixture's saved location is not in its world, and its expected state holds the previous playthrough's location; the codec parity test names the case.
+- Ticket 06, by design (Q5): a throw while fitting a rollback state or an Action List snapshot fails the load before any restore. Before, the current state was restored first and the load then failed with the same toast.
 - Ticket 03, read from source: the nested legacy path runs the backfill but not the held-owner step. A nested save that holds owned trait state of a deleted entity keeps it; an envelope load drops it. The fixtures record today's behavior.
+
+**Ticket 06 rulings.**
+- Until ticket 07, the codec exports one world-fit function that the provider's legacy branch calls; no copy of the fit stays in the provider. The legacy branch keeps its own migration calls and orphan log line. Ticket 07 makes the function private if nothing outside the codec still calls it.
+- The codec exports a classify step (locked with its format, envelope, legacy), and decode uses it too. The provider classifies, sets the last save name unless the record is locked, and keeps its legacy path until ticket 07. Decode given a legacy record throws until ticket 07. The classify step is the start signal ticket 07 uses for the progress toast.
+- Decode fits every state before apply, from Q5. So a throw while fitting a rollback state or an Action List snapshot now fails the load before any restore; today the current state was already restored when the load failed. Recorded in Further Notes.
+- The parity test compares rollback states and per-save values directly. It compares the state through the saved-to-live function for its six values and by the fixtures' field map for the rest, with an absent field matched against the restore's empty default. Provider-written values (log entries, stat deltas, the selected entity, the stat baseline) are skipped; the orphan count is asserted through its notice.
+- The round trip decodes against a world object that holds only the locations, so each world-fit step skips itself, as in the dev fixture loader. The world-fit fixtures cover the fit.
 
 **Ticket 05 rulings.** The saved-to-live function returns only the six converted values: stats with recovered bases, applied trait values, the Modifier ledger without trait copies, visible entities, weather, and notes with the nested recovery. Plain defaults for absent fields stay in the state restore. Its round-trip test asserts those six values, for a playthrough with every field set and for an empty one; ticket 06's round trip covers the rest of the state.
 

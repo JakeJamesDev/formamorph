@@ -8,9 +8,11 @@ import { toastAutosaveFailure } from '@/lib/saveFailureToast';
 import { convertSaveFile, terminateWorker } from '../lib/saveConversionWorkerUtils';
 import { useTtsPlayback } from '../lib/useTtsPlayback';
 import { useStableCallback } from '@/lib/useStableCallback';
-import { NO_MODIFIERS, buildSaveRecord, buildStateSnapshot, liveValuesOf } from '@/lib/saveCodec';
-import { isSaveEnvelope, migrateSave, migrateLegacySaveState, migrateSnapshotAiMax, migrateSnapshotTraitRows } from '../lib/version';
-import { lockedFormat } from '../lib/contentFormat';
+import {
+  NO_MODIFIERS, buildSaveRecord, buildStateSnapshot, decodeSave, fitToWorld, liveValuesOf, storedFormOf, withChosenVrmRemapped,
+  type FlattenSave, type LoadNotice, type LoadedPlaythrough, type SaveWorld,
+} from '@/lib/saveCodec';
+import { migrateLegacySaveState, migrateSnapshotAiMax, migrateSnapshotTraitRows } from '../lib/version';
 import { offerContentUpdate } from '../lib/needsVersion';
 import { loreEntries, NO_LORE_TOGGLES, playthroughBooks } from '../lib/loreToggles';
 import { NO_WORLD_OPTION_VALUES } from '../lib/worldOptions';
@@ -18,36 +20,27 @@ import { getGameplayText, setGameplayText } from '../lib/gameplayTextStore';
 import { turnActivity } from '../lib/turnActivity';
 import { setLiveReasoning } from '../lib/reasoningStreamStore';
 import { usePlaceholderSession } from './PlaceholderSessionContext';
-import { pageOneLocationId, parseTurnContent, serializeTurnContent } from '../lib/turnDigest';
+import { parseTurnContent, serializeTurnContent } from '../lib/turnDigest';
 import type { SceneImageMap } from '../lib/sceneImages';
 import type { LookStats, LookTraits } from '../lib/avatarLook';
 import type { StrangerLabels } from '../lib/locationContext';
-import { restoreAttachments, type AttachmentMap } from '../lib/actionAttachments';
-import { restoreTells, type TellMap } from '../lib/scriptTells';
-import { restoreMentionReadings, type MentionReadingMap } from '../lib/coref/mentionReadings';
-import { correctedMentionReadings, restoreMentionCorrections, type MentionCorrectionMap } from '../lib/coref/mentionCorrections';
-import {
-  isActionSnapshot, mapLiveSnapshots, mapSentSnapshots, restoreLive, restoreSent,
-  type ActionSnapshot, type ListedAction, type SentActionMap,
-} from '../lib/actionList';
+import type { AttachmentMap } from '../lib/actionAttachments';
+import type { TellMap } from '../lib/scriptTells';
+import type { MentionReadingMap } from '../lib/coref/mentionReadings';
+import { correctedMentionReadings, type MentionCorrectionMap } from '../lib/coref/mentionCorrections';
+import type { ActionSnapshot, ListedAction, SentActionMap } from '../lib/actionList';
 import { matchChoicesToAction, CONTINUE_CHOICE } from '../lib/choices';
 import { pageStatDeltas } from '../lib/statChanges';
 import type { AppliedTraitValues } from '../lib/traitRuntime';
-import { settleHeldItems, withoutOrphanInstances, type OwnerStatTraits } from '../lib/inventory';
-import { convertTimedRows } from '../lib/effectMigration';
-import { heldEntityIds, withHeldOwners } from '../lib/ownedTraitState';
+import type { OwnerStatTraits } from '../lib/inventory';
 import { pageAssistantIndex, pageNextActionIndex, placeSnapshot } from '../lib/turnHistory';
-import { backfillGameStateStats, refreshGameStateBindings } from '../lib/statBackfill';
 import { isWeatherKind } from '@/lib/weather';
 import { migrateGlobalFields } from '../lib/globalSaveFields';
 import { appliedValuesOf, withTraitCopies } from '../lib/traitCopies';
-import { backfillEntityStats, backfillGameStateEntityStats, entityStatDeltas, withEntityStatValue, withoutEntityCodeBounds } from '../lib/entityStats';
-import { positionedCast } from '../lib/entityPresence';
+import { backfillEntityStats, entityStatDeltas, withEntityStatValue } from '../lib/entityStats';
 import { movedPositions, runtimePositions, withRuntimePositions, type FollowerState } from '../lib/entityFollowing';
-import { castCourses, type RoutineEntity } from '../lib/entityKind';
-import { followerIds, placeAll, positionWorld, reconcileBook, waitingIds, type PositionWorld } from '../lib/positionPlay';
-import { hasAnyGate } from '../lib/inPlayGates';
-import { storyMinute } from '../lib/gameClock';
+import type { RoutineEntity } from '../lib/entityKind';
+import { followerIds, placeAll, waitingIds, type PositionWorld } from '../lib/positionPlay';
 import { deltasOf, useStatDeltas } from '../lib/useStatDeltas';
 
 import { normalizeVisibleEntities } from '../lib/sceneEntities';
@@ -107,8 +100,7 @@ import type {
   WorldVrmStore,
   SupporterCopyMarker,
 } from '@/types';
-import { remapChosenVrm } from '../lib/legacyVrm';
-import { readOpeningKey, type OpeningKey } from '../lib/drawnOpening';
+import type { OpeningKey } from '../lib/drawnOpening';
 import WorldStorageService from '../services/WorldStorageService';
 import { i18n } from '@/i18n/instance';
 
@@ -657,6 +649,51 @@ function useProvideGameplay() {
     return run;
   }, [prepareSave]);
 
+  /** Restores a decoded save: the state first, then, when that succeeds, the rollback states and every per-save value. */
+  const applyLoaded = useCallback(({ state, rollbackStates, perSave }: LoadedPlaythrough, locations: GameLocation[]): boolean => {
+    if (!loadGameState(state, locations)) return false;
+    setGameStates(rollbackStates);
+    const {
+      runtimeDictionaries: books, carriedSupporterCopy: marker, placeholderRolls: rolls, memoryPins: pins, entityVisualPreference: visuals,
+      entityImageIndex: imageIndex, personaRef: persona, milestoneSelection: selection, turnTextEdits: textEdits, memoryNotes: notes,
+      sceneImages: images, actionAttachments: attachments, scriptTells: tells, mentionReadings: readings, mentionCorrections: corrections,
+      sentActions: sent, openingAction: opening, drawnOpening: drawn, pendingAttachments: pending, actionList: listed, ...missed
+    } = perSave;
+    // A per-save value the decode gains must be set below.
+    missed satisfies Record<string, never>;
+    // A save that holds no dictionaries keeps the entry-seeded set.
+    if (books) setRuntimeBooks(books);
+    setCarriedSupporterCopy(marker);
+    setPlaceholderRolls(rolls);
+    setMemoryPins(pins);
+    setEntityVisualPreference(visuals);
+    setEntityImageIndex(imageIndex);
+    setPersonaRef(persona);
+    setMilestoneSelection(selection);
+    setTurnTextEdits(textEdits);
+    setMemoryNotes(notes);
+    setSceneImages(images);
+    setActionAttachments(attachments);
+    setScriptTells(tells);
+    setMentionReadings(readings);
+    setMentionCorrections(corrections);
+    setSentActions(sent);
+    setOpeningAction(opening);
+    setDrawnOpening(drawn);
+    setPendingAttachments(pending);
+    setActionList(listed);
+    return true;
+  }, [loadGameState, setCarriedSupporterCopy, setPlaceholderRolls]);
+
+  /** Shows what a load reported. */
+  const showLoadNotice = useCallback((notice: LoadNotice) => {
+    switch (notice.kind) {
+      case 'lockedFormat': offerContentUpdate('save', notice.format); return;
+      case 'orphansRemoved': addSystemLogEntry(i18n.t(($) => $.game.gameLog.removedOrphans, { count: notice.count })); return;
+      default: notice satisfies never;
+    }
+  }, [addSystemLogEntry]);
+
   /** Load a save by its record `id` from IndexedDB and restore it. A flat envelope (`isSaveEnvelope`, current or
    *  legacy numeric version) loads directly; an older nested shape is flattened off-thread via the
    *  `convertSaveFile` worker, with a best-effort raw load if conversion throws. Returns success.
@@ -669,87 +706,16 @@ function useProvideGameplay() {
     vrmStore?: WorldVrmStore, items?: readonly Item[], ownerStatTraits?: (state: GameState, persona?: PersonaRef) => OwnerStatTraits,
     connections: readonly Connection[] = [], entityOn: (entity: Pick<Entity, 'id'>) => boolean = () => true, effects: readonly Effect[] = [],
   ) => {
-    const locationIds = locations.map((l) => l.id);
-    const orphanIds = new Set<string>();
-    /** The state without Item Instances whose item, owner entity or location the playthrough no longer holds, and its
-     *  item effects settled, the dropped ones reversed (Q60). */
-    const withoutOrphans = (raw: GameState, persona?: PersonaRef): GameState => {
-      const entityIds = worldEntities ? heldEntityIds(worldEntities.map((e) => e.id), raw, persona) : null;
-      const player = { ...(persona && { persona }), ...(worldEntities && { entities: worldEntities }) };
-      const converted = items ? convertTimedRows(raw, { items, effects, ...player }, (id) => !entityIds || entityIds.has(id)) : { state: raw, dropped: [] };
-      // eslint-disable-next-line i18next/no-literal-string -- an orphan id
-      for (const key of converted.dropped) orphanIds.add(`timed:${key}`);
-      const state = converted.state;
-      if (!items || !worldEntities || !entityIds || (!state.itemInstances?.length && !state.modifiers)) return state;
-      const { instances, dropped } = withoutOrphanInstances(state.itemInstances ?? [], {
-        itemIds: new Set(items.map((item) => item.id)), entityIds, locationIds: new Set(locationIds),
-        runtimeItemIds: new Set((state.runtimeItems ?? []).map((r) => r.id)),
-      });
-      for (const instance of dropped) orphanIds.add(instance.id);
-      // Without the owners' traits the bounds can't derive; the next settle brings the ledger in line.
-      if (!ownerStatTraits) return dropped.length ? { ...state, itemInstances: [...instances] } : state;
-      // Settled on every load, so the held copies follow the world's current rows.
-      const settled = settleHeldItems(
-        { instances, entityStats: state.entityStats ?? {}, modifiers: state.modifiers, now: state.gameTime ?? 0 },
-        { items, effects, entities: worldEntities, ...(persona && { persona }) },
-        ownerStatTraits(state, persona),
-      );
-      const { modifiers: _was, ...rest } = state;
-      return {
-        ...rest, ...(dropped.length && { itemInstances: [...instances] }), entityStats: settled.entityStats,
-        ...(Object.keys(settled.ledger).length && { modifiers: settled.ledger }),
-      };
+    const world: SaveWorld = {
+      locations, worldStats, worldEntities, vrmStore, items, ownerStatTraits, connections, entityOn, effects, statGroups: worldStatGroups,
     };
-    /** One log line for every orphan the load dropped, across the state and its history. */
+    const orphanIds = new Set<string>();
+    /** One log line for every orphan the legacy load dropped, across the state and its history. */
     const logOrphans = () => {
       if (!orphanIds.size) return;
-      addSystemLogEntry(i18n.t(($) => $.game.gameLog.removedOrphans, { count: orphanIds.size }));
+      showLoadNotice({ kind: 'orphansRemoved', count: orphanIds.size });
     };
-    /** The state with its chosen Avatar remapped against the world's Avatar store. */
-    const withChosenVrmRemapped = (raw: GameState) => (raw.characterData
-      ? { ...raw, characterData: remapChosenVrm(raw.characterData, vrmStore) }
-      : raw);
-    /** The state with every stat the world has since added, global and each entity's, each stat's bindings re-read
-     *  from the world, no entity stat carrying stored code bounds, each position checked against the world, and its
-     *  chosen Avatar remapped. */
-    const backfilled = (raw: GameState, persona?: PersonaRef) => {
-      const state = withoutOrphans(withChosenVrmRemapped(raw), persona);
-      const players = refreshGameStateBindings(
-        backfillGameStateStats(withoutEntityCodeBounds(state), worldStats), worldStats, worldEntities, worldStatGroups,
-      );
-      if (!worldEntities) return players;
-      // A gated entity's stored places and engine state stay as saved until play reads its gates (Q38).
-      const held = new Set(worldEntities.filter((e) => hasAnyGate(e) || !entityOn(e)).map((e) => e.id));
-      return withPlacedCast(backfillGameStateEntityStats(players, worldEntities), positionedCast(worldEntities.filter(entityOn), persona), held);
-    };
-    /** The state with every Unique entity placed by the engine for its own clock, the save's positions and engine
-     *  state kept against the world, and followers from before the engine joining as Following. */
-    const withPlacedCast = (state: GameState, cast: readonly RoutineEntity[], held: ReadonlySet<string>): GameState => {
-      const discovered = state.discoveredEntities ?? [];
-      const now = storyMinute(state.gameTime ?? 0, state.startHour != null ? { startHour: state.startHour } : undefined);
-      // A save from before the field resolves where page one took place, else where the player stands.
-      const playerStart = state.playerStartLocationId ?? pageOneLocationId(state.fullMessageHistory ?? []) ?? state.locationId;
-      const world = positionWorld(castCourses(cast, discovered.filter((d) => entityOn(d.entity))), now, state.locationId, locations, connections, undefined, playerStart);
-      const { entityFollowers: legacy, ...rest } = state as GameState & { entityFollowers?: string[] };
-      const book = reconcileBook(
-        {
-          positions: { ...runtimePositions(discovered), ...(state.entityPositions ?? {}) },
-          uniques: state.uniqueStates ?? {}, generics: state.genericStates ?? {},
-        },
-        world, legacy ?? [], held,
-      );
-      const runtimeIds = new Set(discovered.map((d) => d.entity.id));
-      const positions = Object.fromEntries(Object.entries(book.positions).filter(([id]) => !runtimeIds.has(id)));
-      const { entityPositions: _p, uniqueStates: _u, genericStates: _g, ...base } = rest;
-      return {
-        ...base,
-        ...(playerStart !== undefined && { playerStartLocationId: playerStart }),
-        ...(Object.keys(positions).length && { entityPositions: positions }),
-        ...(Object.keys(book.uniques).length && { uniqueStates: book.uniques }),
-        ...(Object.keys(book.generics).length && { genericStates: book.generics }),
-        discoveredEntities: withRuntimePositions([...discovered], book.positions),
-      };
-    };
+    const backfilled = (raw: GameState) => fitToWorld(raw, world, orphanIds);
     try {
       // IndexedDB returns dynamically-shaped data; narrowed by the runtime checks below.
       const savedData = await getSaveRecord(saveId) as SaveObject | null;
@@ -758,68 +724,25 @@ function useProvideGameplay() {
         addSystemLogEntry(i18n.t(($) => $.game.gameLog.noSaveData));
         return false;
       }
-      const locked = lockedFormat('save', savedData);
-      if (locked !== undefined) {
-        offerContentUpdate('save', locked);
-        return false;
-      }
+      const form = storedFormOf(savedData);
       const recordName = (savedData as SaveRecord).name;
-      const saveName = recordName ?? i18n.t(($) => $.game.gameLog.defaultSaveName);
-      // Loading the autosave leaves the Save box empty (it's a system slot you can't manually overwrite).
-      setLastSaveName((savedData as SaveRecord).isAutosave ? '' : saveName);
+      if (form.kind !== 'locked') {
+        const saveName = recordName ?? i18n.t(($) => $.game.gameLog.defaultSaveName);
+        // Loading the autosave leaves the Save box empty (it's a system slot you can't manually overwrite).
+        setLastSaveName((savedData as SaveRecord).isAutosave ? '' : saveName);
+      }
 
-      // Flat envelope (legacy numeric `2` or current APP_VERSION) — detected by shape, not version.
-      if (isSaveEnvelope(savedData)) {
-        // Migrate a legacy v1.2 envelope to the current shape (no-op for a save already stamped with
-        // APP_VERSION). Same migrateSave the import boundary runs, so both stay in lockstep.
-        const migrated = migrateSave(savedData);
-        const held = (state: GameState, persona = migrated.persona) => (worldEntities
-          ? withHeldOwners(state, heldEntityIds(worldEntities.map((e) => e.id), state, persona))
-          : state);
-        // Snapshots are history-free post-migration; reconstitute the live current state with the canonical
-        // top-level history so loadGameState restores narration/rollback correctly. Backfill any stat the
-        // world has since added (e.g. an updated default world) so an older save shows it — additive only.
-        const success = loadGameState(
-          held(backfilled({ ...migrated.currentState, fullMessageHistory: migrated.messageHistory ?? [] }, migrated.persona)),
-          locations,
-        );
+      if (form.kind !== 'legacy') {
+        // The worker client returns its result untyped; the worker resolves to the flatten step's shape.
+        const { playthrough, notices } = await decodeSave(savedData, world, convertSaveFile as FlattenSave);
+        if (!playthrough) {
+          notices.forEach(showLoadNotice);
+          return false;
+        }
+        const success = applyLoaded(playthrough, locations);
         if (success) {
-          setGameStates(migrated.stateHistory.map((s) => held(backfilled(s, migrated.persona))));
-          // Restore the per-playthrough dictionary set; older saves lack it, so keep the entry-seeded set.
-          if (Array.isArray(migrated.dictionaries)) setRuntimeBooks(migrated.dictionaries);
-          setCarriedSupporterCopy((savedData as SaveRecord).supporterCopy ?? null);
-          setPlaceholderRolls(migrated.placeholderRolls ?? {});
-          setMemoryPins(migrated.memoryPins ?? {});
-          // Absent on saves written before the preference existed ⇒ every entity opens on its image.
-          setEntityVisualPreference(migrated.entityVisualPreference ?? {});
-          setEntityImageIndex({});
-          // Absent on saves written before personas ⇒ no persona, never the player's default.
-          setPersonaRef(migrated.persona);
-          // Restore accumulated verdicts (T4: sticky, never re-voted); older saves lack the field —
-          // the loaded history is then judged fresh in one incremental batch on the next idle tick.
-          setMilestoneSelection(migrated.milestoneSelection ?? null);
-          // Older saves lack both ⇒ pure AI memory, unchanged behavior.
-          setTurnTextEdits(migrated.turnTextEdits ?? {});
-          setMemoryNotes(migrated.memoryNotes ?? []);
-          // Absent whenever the save was written without images — the story loads with its tag lines and
-          // no pictures, which is the default.
-          setSceneImages(migrated.sceneImages ?? {});
-          // Absent on a save written with no attachments ⇒ none.
-          setActionAttachments(restoreAttachments(migrated.actionAttachments));
-          setScriptTells(restoreTells(migrated.scriptTells));
-          setMentionReadings(restoreMentionReadings(migrated.mentionReadings));
-          setMentionCorrections(restoreMentionCorrections(migrated.mentionCorrections));
-          // Snapshots load like stateHistory, held against their own persona; undo keeps the live history.
-          const loadedSnapshot = ({ state, persona }: ActionSnapshot): ActionSnapshot => ({
-            state: held(backfilled(state, persona ?? undefined), persona ?? undefined), persona,
-          });
-          setSentActions(mapSentSnapshots(restoreSent(migrated.sentActions, isActionSnapshot), loadedSnapshot));
-          setOpeningAction(typeof migrated.openingAction === 'string' ? migrated.openingAction : null);
-          setDrawnOpening(readOpeningKey(migrated.drawnOpening));
-          setPendingAttachments([]);
-          setActionList(mapLiveSnapshots(restoreLive(migrated.actionList, isActionSnapshot), loadedSnapshot));
           addSystemLogEntry(loadedLine(recordName, false));
-          logOrphans();
+          notices.forEach(showLoadNotice);
           setSaveLoads((n) => n + 1);
         }
         return success;
@@ -906,7 +829,7 @@ function useProvideGameplay() {
           try {
             // The state restore replaces these only when the save holds rollback states.
             setGameStates([]);
-            const success = loadGameState(withChosenVrmRemapped(migrateSnapshotAiMax(migrateSnapshotTraitRows(migrateGlobalFields(savedData as unknown as GameState)))), locations);
+            const success = loadGameState(withChosenVrmRemapped(migrateSnapshotAiMax(migrateSnapshotTraitRows(migrateGlobalFields(savedData as unknown as GameState))), vrmStore), locations);
             if (success) {
               applyLegacyPerSave();
               addSystemLogEntry(loadedLine(recordName, true));
@@ -929,7 +852,7 @@ function useProvideGameplay() {
       addSystemLogEntry(loadFailed);
       return false;
     }
-  }, [loadGameState, addSystemLogEntry, setPlaceholderRolls, worldStatGroups, setCarriedSupporterCopy]);
+  }, [loadGameState, applyLoaded, showLoadNotice, addSystemLogEntry, setPlaceholderRolls, worldStatGroups, setCarriedSupporterCopy]);
 
   // Cleanup web worker when component unmounts
   useEffect(() => {
