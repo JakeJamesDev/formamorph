@@ -3217,7 +3217,6 @@
     "processingSave": "Procesando el archivo de partida guardada...",
     "converted": "El formato antiguo de partida guardada se convirtió al nuevo formato",
     "convertFailedToast": "No se pudo convertir el formato antiguo de partida guardada. Es posible que algunas funciones no funcionen bien.",
-    "convertFailed": "No se pudo convertir el formato antiguo de partida guardada",
     "loadFailed": "No se pudo cargar la partida"
   },
   "corefContributions": {

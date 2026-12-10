@@ -16632,10 +16632,6 @@
       "state": "draft",
       "hash": "fa30f3b568f0e112"
     },
-    "gameLog.convertFailed": {
-      "state": "draft",
-      "hash": "4b0a6968fb05b531"
-    },
     "gameLog.convertFailedToast": {
       "state": "draft",
       "hash": "f80c20cce781c97a"

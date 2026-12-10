@@ -5,12 +5,13 @@ import { READABLE_FORMATS, withStoredFormat } from '@/lib/contentFormat';
 import { entityStatDeltas } from '@/lib/entityStats';
 import {
   buildSaveRecord, buildStateSnapshot, decodeSave, liveValuesOf,
-  type FlattenSave, type LiveStateValues, type PerSaveValues, type PlaythroughValues, type SaveWorld, type SaveWrite,
+  type DecodedSave, type FlattenSave, type LiveStateValues, type PerSaveValues, type PlaythroughValues, type SaveWorld, type SaveWrite,
 } from '@/lib/saveCodec';
-import { APP_VERSION, migrateWorld, stripSnapshotHistory } from '@/lib/version';
+import { flattenNestedGameStates, type NestedState } from '@/lib/saveConversion';
+import { APP_VERSION, migrateLegacySaveState, migrateWorld, stripSnapshotHistory } from '@/lib/version';
 import type { LoadedState } from '@/test/saveFixtures/harness';
 import { FULL_PLAYTHROUGH, ILLUSTRATED_PLAYTHROUGH, playedStates, type Playthrough } from '@/test/saveFixtures/playthroughs';
-import { NESTED_RECORD, NUMERIC_ENVELOPE_RECORD, SUPPORTER_COPY, WORLD_FIT_CASES, type WorldFitCase } from '@/test/saveFixtures/records';
+import { NESTED_RECORD, NUMERIC_ENVELOPE_RECORD, RAW_RECORD, SUPPORTER_COPY, WORLD_FIT_CASES, type WorldFitCase } from '@/test/saveFixtures/records';
 import { decode, encode, storedText } from '@/test/saveFixtures/stored';
 import { readIn, STATE_FIELDS, type ProviderValue } from '@/test/saveFixtures/valueList';
 import { BASE_WORLD, loadArgsOf } from '@/test/saveFixtures/worlds';
@@ -234,43 +235,94 @@ const savedFieldOf = (value: ProviderValue): keyof GameState => {
 /** The provider values the state restore and the load write beside the decoded state, checked elsewhere or not decode's. */
 const PROVIDER_WRITTEN = new Set<string>(['logEntries', 'statDeltas', 'selectedEntityId']);
 
+/** Matches a decoded save against the state the provider loaded for the fixture `name`; returns that state. */
+function expectDecodedAs(name: string, { playthrough, notices }: DecodedSave, saveWorld: SaveWorld): LoadedState {
+  const expected = decode<LoadedState>(storedText(`expected/${name}.json`));
+  if (!playthrough) throw new Error(`${name} did not decode`);
+  const { state, rollbackStates, perSave } = asStored(playthrough);
+  const live = asStored(liveValuesOf(playthrough.state));
+
+  for (const value of readIn('state')) {
+    if (PROVIDER_WRITTEN.has(value)) continue;
+    const decoded = value in live ? live[value as keyof LiveStateValues]
+      // A location the world lacks leaves the one before the load.
+      : value === 'currentLocation' ? saveWorld.locations.find((l) => l.id === state.locationId) ?? FULL_PLAYTHROUGH.currentLocation
+        : value === 'entityStatBaseline' ? state.entityStats
+          : value === 'gameStates' ? rollbackStates
+            : state[savedFieldOf(value)];
+    if (decoded === undefined) expect(isEmpty(expected.state[value]), value).toBe(true);
+    else expect(expected.state[value], value).toEqual(decoded);
+  }
+  expect(expected.gameplayText).toBe(state.gameplayText);
+
+  // The provider writes the loaded line after the save's log, then one line per log notice.
+  const savedLog = state.logEntries;
+  expect((expected.state.logEntries as LogEntry[]).slice(0, savedLog.length)).toEqual(savedLog);
+  const orphans = notices.find((n) => n.kind === 'orphansRemoved');
+  const addedLines = (expected.state.logEntries as LogEntry[]).slice(savedLog.length);
+  expect(addedLines).toHaveLength(orphans ? 2 : 1);
+  if (orphans) expect(addedLines[1].text).toContain(String(orphans.count));
+
+  expect(Object.keys(playthrough.perSave).sort()).toEqual(readIn('perSave').sort());
+  for (const [value, decoded] of Object.entries(perSave)) {
+    // A save with no dictionaries leaves the playthrough before it its own.
+    const want = value === 'runtimeDictionaries' && decoded === null ? FULL_PLAYTHROUGH.runtimeDictionaries : decoded;
+    expect(expected.perSave[value as ProviderValue], value).toEqual(asStored(want));
+  }
+  return expected;
+}
+
 describe('the Save Codec decodes each envelope fixture to the state the provider loaded', () => {
   it.each(Object.entries(ENVELOPE_FIXTURES))('%s', async (name, { record, world, locationsOnly }) => {
-    const expected = decode<LoadedState>(storedText(`expected/${name}.json`));
     const saveWorld = saveWorldOf(world, locationsOnly);
-    const { playthrough, notices } = await decodeSave(record, saveWorld, noFlatten);
-    if (!playthrough) throw new Error('the envelope did not decode');
-    const { state, rollbackStates, perSave } = asStored(playthrough);
-    const live = asStored(liveValuesOf(playthrough.state));
-
-    for (const value of readIn('state')) {
-      if (PROVIDER_WRITTEN.has(value)) continue;
-      const decoded = value in live ? live[value as keyof LiveStateValues]
-        // A location the world lacks leaves the one before the load.
-        : value === 'currentLocation' ? saveWorld.locations.find((l) => l.id === state.locationId) ?? FULL_PLAYTHROUGH.currentLocation
-          : value === 'entityStatBaseline' ? state.entityStats
-            : value === 'gameStates' ? rollbackStates
-              : state[savedFieldOf(value)];
-      if (decoded === undefined) expect(isEmpty(expected.state[value]), value).toBe(true);
-      else expect(expected.state[value], value).toEqual(decoded);
-    }
-    expect(expected.gameplayText).toBe(state.gameplayText);
-
-    // The provider writes the loaded line after the save's log, then one line per log notice.
-    const savedLog = state.logEntries;
-    expect((expected.state.logEntries as LogEntry[]).slice(0, savedLog.length)).toEqual(savedLog);
-    const orphans = notices.find((n) => n.kind === 'orphansRemoved');
-    const addedLines = (expected.state.logEntries as LogEntry[]).slice(savedLog.length);
-    expect(addedLines).toHaveLength(orphans ? 2 : 1);
-    if (orphans) expect(addedLines[1].text).toContain(String(orphans.count));
-
-    expect(Object.keys(playthrough.perSave).sort()).toEqual(readIn('perSave').sort());
-    for (const [value, decoded] of Object.entries(perSave)) {
-      // A save with no dictionaries leaves the playthrough before it its own.
-      const want = value === 'runtimeDictionaries' && decoded === null ? FULL_PLAYTHROUGH.runtimeDictionaries : decoded;
-      expect(expected.perSave[value as ProviderValue], value).toEqual(asStored(want));
-    }
+    const expected = expectDecodedAs(name, await decodeSave(record, saveWorld, noFlatten), saveWorld);
     expect(expected.toasts).toEqual([]);
+  });
+});
+
+/** The worker's flatten function, called directly. Every record it reads here holds nested states. */
+const directFlatten: FlattenSave = (record) => Promise.resolve({
+  convertedData: record as GameState,
+  // The flattened states keep the pre-flat shape, which GameState does not type.
+  flattenedStates: flattenNestedGameStates(record as NestedState) as unknown as GameState[],
+});
+
+const failedFlatten = new Error('conversion failed');
+const throwingFlatten: FlattenSave = () => Promise.reject(failedFlatten);
+
+describe('the Save Codec decodes each legacy fixture to the state the provider loaded', () => {
+  it('a nested record, through the direct flatten function', async () => {
+    const saveWorld = saveWorldOf(BASE_WORLD);
+    const decoded = await decodeSave(NESTED_RECORD, saveWorld, directFlatten);
+    expectDecodedAs('nested', decoded, saveWorld);
+    expect(decoded.notices).toEqual([{ kind: 'legacyConverted' }]);
+    expect(decoded.playthrough?.rollbackStates).toHaveLength(3);
+  });
+
+  it('a record whose flatten throws, through the raw best-effort load', async () => {
+    const saveWorld = saveWorldOf(BASE_WORLD);
+    const decoded = await decodeSave(RAW_RECORD, saveWorld, throwingFlatten);
+    expectDecodedAs('raw', decoded, saveWorld);
+    expect(decoded.notices).toEqual([{ kind: 'conversionFailed', error: failedFlatten }]);
+  });
+
+  it('takes the raw load when the migration throws after a good flatten', async () => {
+    const saveWorld = saveWorldOf(BASE_WORLD);
+    // A rollback state whose stat list holds a hole fails the legacy migration; the raw chain never reads it.
+    const broken = { ...(RAW_RECORD as unknown as GameState), gameStates: undefined, playerStats: [null] } as unknown as GameState;
+    expect(() => migrateLegacySaveState(broken)).toThrow();
+    const unmigratable: FlattenSave = async (record) => ({ ...(await directFlatten(record)), flattenedStates: [broken] });
+    const decoded = await decodeSave(RAW_RECORD, saveWorld, unmigratable);
+    expectDecodedAs('raw', decoded, saveWorld);
+    expect(decoded.notices.map((n) => n.kind)).toEqual(['conversionFailed']);
+  });
+
+  it('loads nothing when the raw load throws too, and reports both failures', async () => {
+    // A flat legacy record whose stat list holds a hole fails the raw chain's migration too.
+    const unloadable = { ...(RAW_RECORD as unknown as GameState), gameStates: undefined, playerStats: [null] };
+    const decoded = await decodeSave(unloadable, saveWorldOf(BASE_WORLD), throwingFlatten);
+    expect(decoded.playthrough).toBeNull();
+    expect(decoded.notices.map((n) => n.kind)).toEqual(['conversionFailed', 'rawLoadFailed']);
   });
 });
 

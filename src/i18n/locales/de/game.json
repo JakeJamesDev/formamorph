@@ -3163,7 +3163,6 @@
     "processingSave": "Spielstanddatei wird verarbeitet…",
     "converted": "Altes Spielstandformat erfolgreich ins neue Format konvertiert",
     "convertFailedToast": "Altes Spielstandformat konnte nicht konvertiert werden. Manche Funktionen arbeiten eventuell nicht richtig.",
-    "convertFailed": "Altes Spielstandformat konnte nicht konvertiert werden",
     "loadFailed": "Spiel konnte nicht geladen werden"
   },
   "corefContributions": {

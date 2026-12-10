@@ -9,10 +9,9 @@ import { convertSaveFile, terminateWorker } from '../lib/saveConversionWorkerUti
 import { useTtsPlayback } from '../lib/useTtsPlayback';
 import { useStableCallback } from '@/lib/useStableCallback';
 import {
-  NO_MODIFIERS, buildSaveRecord, buildStateSnapshot, decodeSave, fitToWorld, liveValuesOf, storedFormOf, withChosenVrmRemapped,
-  type FlattenSave, type LoadNotice, type LoadedPlaythrough, type SaveWorld,
+  NO_MODIFIERS, buildSaveRecord, buildStateSnapshot, decodeSave, liveValuesOf, storedFormOf,
+  type DecodedSave, type FlattenSave, type LoadNotice, type LoadedPlaythrough, type SaveWorld,
 } from '@/lib/saveCodec';
-import { migrateLegacySaveState, migrateSnapshotAiMax, migrateSnapshotTraitRows } from '../lib/version';
 import { offerContentUpdate } from '../lib/needsVersion';
 import { loreEntries, NO_LORE_TOGGLES, playthroughBooks } from '../lib/loreToggles';
 import { NO_WORLD_OPTION_VALUES } from '../lib/worldOptions';
@@ -35,7 +34,6 @@ import type { AppliedTraitValues } from '../lib/traitRuntime';
 import type { OwnerStatTraits } from '../lib/inventory';
 import { pageAssistantIndex, pageNextActionIndex, placeSnapshot } from '../lib/turnHistory';
 import { isWeatherKind } from '@/lib/weather';
-import { migrateGlobalFields } from '../lib/globalSaveFields';
 import { appliedValuesOf, withTraitCopies } from '../lib/traitCopies';
 import { backfillEntityStats, entityStatDeltas, withEntityStatValue } from '../lib/entityStats';
 import { movedPositions, runtimePositions, withRuntimePositions, type FollowerState } from '../lib/entityFollowing';
@@ -111,6 +109,9 @@ function loadedLine(name: string | undefined, withErrors: boolean): string {
   }
   return withErrors ? i18n.t(($) => $.game.gameLog.loadedWithErrors, { name }) : i18n.t(($) => $.game.gameLog.loadedFrom, { name });
 }
+
+/** The legacy notices show as the conversion ends, before the state restore; the rest after it. */
+const shownBeforeRestore = (notice: LoadNotice): boolean => notice.kind === 'legacyConverted' || notice.kind === 'conversionFailed';
 
 /** A save write's outcome; a failure carries what the write rejected with. */
 type SaveWriteResult = { ok: true } | { ok: false; error: unknown };
@@ -690,6 +691,22 @@ function useProvideGameplay() {
     switch (notice.kind) {
       case 'lockedFormat': offerContentUpdate('save', notice.format); return;
       case 'orphansRemoved': addSystemLogEntry(i18n.t(($) => $.game.gameLog.removedOrphans, { count: notice.count })); return;
+      case 'legacyConverted':
+        toast.success(i18n.t(($) => $.game.gameLog.converted), {
+          position: "top-right", autoClose: 3000, hideProgressBar: false, closeOnClick: true, pauseOnHover: true, draggable: true,
+        });
+        return;
+      case 'conversionFailed':
+        console.error('Error converting old save format:', notice.error);
+        toastError(notice.error, { headline: i18n.t(($) => $.game.gameLog.convertFailedToast) });
+        return;
+      case 'rawLoadFailed': {
+        console.error('Error loading game after conversion failure:', notice.error);
+        const loadFailed = i18n.t(($) => $.game.gameLog.loadFailed);
+        toastError(notice.error, { headline: loadFailed });
+        addSystemLogEntry(loadFailed);
+        return;
+      }
       default: notice satisfies never;
     }
   }, [addSystemLogEntry]);
@@ -709,15 +726,8 @@ function useProvideGameplay() {
     const world: SaveWorld = {
       locations, worldStats, worldEntities, vrmStore, items, ownerStatTraits, connections, entityOn, effects, statGroups: worldStatGroups,
     };
-    const orphanIds = new Set<string>();
-    /** One log line for every orphan the legacy load dropped, across the state and its history. */
-    const logOrphans = () => {
-      if (!orphanIds.size) return;
-      showLoadNotice({ kind: 'orphansRemoved', count: orphanIds.size });
-    };
-    const backfilled = (raw: GameState) => fitToWorld(raw, world, orphanIds);
     try {
-      // IndexedDB returns dynamically-shaped data; narrowed by the runtime checks below.
+      // IndexedDB returns dynamically-shaped data; the codec reads its form.
       const savedData = await getSaveRecord(saveId) as SaveObject | null;
 
       if (!savedData) {
@@ -731,120 +741,34 @@ function useProvideGameplay() {
         // Loading the autosave leaves the Save box empty (it's a system slot you can't manually overwrite).
         setLastSaveName((savedData as SaveRecord).isAutosave ? '' : saveName);
       }
-
-      if (form.kind !== 'legacy') {
-        // The worker client returns its result untyped; the worker resolves to the flatten step's shape.
-        const { playthrough, notices } = await decodeSave(savedData, world, convertSaveFile as FlattenSave);
-        if (!playthrough) {
-          notices.forEach(showLoadNotice);
-          return false;
-        }
-        const success = applyLoaded(playthrough, locations);
-        if (success) {
-          addSystemLogEntry(loadedLine(recordName, false));
-          notices.forEach(showLoadNotice);
-          setSaveLoads((n) => n + 1);
-        }
-        return success;
-      }
-      // Handle legacy format (version 1 or unversioned)
-      else {
-        /** Sets every per-save value from a legacy save, or its default, so nothing of the playthrough before it stays. */
-        const applyLegacyPerSave = () => {
-          const legacy = savedData as SaveRecord;
-          // A save that holds no dictionaries keeps the entry-seeded set, as the envelope load does.
-          if (Array.isArray(legacy.dictionaries)) setRuntimeBooks(legacy.dictionaries);
-          setCarriedSupporterCopy(legacy.supporterCopy ?? null);
-          setPlaceholderRolls({});
-          setMemoryPins({});
-          setEntityVisualPreference({});
-          setEntityImageIndex({});
-          setPersonaRef(undefined);
-          setMilestoneSelection(null);
-          setTurnTextEdits({});
-          setMemoryNotes([]);
-          setSceneImages({});
-          setActionAttachments({});
-          setScriptTells({});
-          setMentionReadings({});
-          setMentionCorrections({});
-          setSentActions({});
-          setOpeningAction(null);
-          setDrawnOpening(null);
-          setPendingAttachments([]);
-          setActionList([]);
-        };
-        // Show a loading toast for large save files
-        const loadingToastId = toast.info(i18n.t(($) => $.game.gameLog.processingSave), {
-          position: "top-right",
-          autoClose: false,
-          hideProgressBar: false,
-          closeOnClick: false,
-          pauseOnHover: true,
-          draggable: false,
+      // A legacy record converts in the worker, which can take a while on a large save.
+      const progressToast = form.kind === 'legacy'
+        ? toast.info(i18n.t(($) => $.game.gameLog.processingSave), {
+          position: "top-right", autoClose: false, hideProgressBar: false, closeOnClick: false, pauseOnHover: true, draggable: false,
           progress: undefined,
-        });
-        try {
-          // Use web worker to convert old save format to prevent UI freezing
-          const { convertedData, flattenedStates } = await convertSaveFile(savedData) as { convertedData: GameState; flattenedStates: GameState[] };
-
-          // Close the loading toast
-          toast.dismiss(loadingToastId);
-
-          // migrateLegacySaveState brings each snapshot's frozen trait/stat copies up to the current shape (trait
-          // aiDescription, body-stat morphBindings, discoveredEntities), as migrateSave does for the envelope.
-          const rollbackStates = (flattenedStates ?? []).map((s) => backfilled(migrateLegacySaveState(s)));
-          if (rollbackStates.length > 0) {
-            // Show toast message for successful conversion
-            toast.success(i18n.t(($) => $.game.gameLog.converted), {
-              position: "top-right",
-              autoClose: 3000,
-              hideProgressBar: false,
-              closeOnClick: true,
-              pauseOnHover: true,
-              draggable: true
-            });
-
-            addSystemLogEntry(i18n.t(($) => $.game.gameLog.converted));
-          }
-
-          const success = loadGameState(backfilled(migrateLegacySaveState(convertedData)), locations);
-          if (success) {
-            // After the state restore, which sets the raw nested array the converted states replace.
-            setGameStates(rollbackStates);
-            applyLegacyPerSave();
-            addSystemLogEntry(loadedLine(recordName, false));
-            logOrphans();
-            setSaveLoads((n) => n + 1);
-          }
-          return success;
-        } catch (error) {
-          console.error('Error converting old save format:', error);
-          toast.dismiss(loadingToastId);
-          toastError(error, { headline: i18n.t(($) => $.game.gameLog.convertFailedToast) });
-
-          addSystemLogEntry(i18n.t(($) => $.game.gameLog.convertFailed));
-
-          // Try to load the save anyway (legacy shape, best-effort)
-          try {
-            // The state restore replaces these only when the save holds rollback states.
-            setGameStates([]);
-            const success = loadGameState(withChosenVrmRemapped(migrateSnapshotAiMax(migrateSnapshotTraitRows(migrateGlobalFields(savedData as unknown as GameState))), vrmStore), locations);
-            if (success) {
-              applyLegacyPerSave();
-              addSystemLogEntry(loadedLine(recordName, true));
-              setSaveLoads((n) => n + 1);
-            }
-            return success;
-          } catch (loadError) {
-            console.error('Error loading game after conversion failure:', loadError);
-            const loadFailed = i18n.t(($) => $.game.gameLog.loadFailed);
-            toastError(loadError, { headline: loadFailed });
-            addSystemLogEntry(loadFailed);
-            return false;
-          }
-        }
+        })
+        : undefined;
+      let decoded: DecodedSave;
+      try {
+        // The worker client returns its result untyped; the worker resolves to the flatten step's shape.
+        decoded = await decodeSave(savedData, world, convertSaveFile as FlattenSave);
+      } finally {
+        if (progressToast !== undefined) toast.dismiss(progressToast);
       }
+      const { playthrough, notices } = decoded;
+      notices.filter(shownBeforeRestore).forEach(showLoadNotice);
+      const shownAfterRestore = notices.filter((n) => !shownBeforeRestore(n));
+      if (!playthrough) {
+        shownAfterRestore.forEach(showLoadNotice);
+        return false;
+      }
+      const success = applyLoaded(playthrough, locations);
+      if (success) {
+        addSystemLogEntry(loadedLine(recordName, notices.some((n) => n.kind === 'conversionFailed')));
+        shownAfterRestore.forEach(showLoadNotice);
+        setSaveLoads((n) => n + 1);
+      }
+      return success;
     } catch (error) {
       console.error('Error loading game:', error);
       const loadFailed = i18n.t(($) => $.game.gameLog.loadFailed);
@@ -852,7 +776,7 @@ function useProvideGameplay() {
       addSystemLogEntry(loadFailed);
       return false;
     }
-  }, [loadGameState, applyLoaded, showLoadNotice, addSystemLogEntry, setPlaceholderRolls, worldStatGroups, setCarriedSupporterCopy]);
+  }, [applyLoaded, showLoadNotice, addSystemLogEntry, worldStatGroups]);
 
   // Cleanup web worker when component unmounts
   useEffect(() => {

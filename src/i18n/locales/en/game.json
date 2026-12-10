@@ -3163,7 +3163,6 @@
     "processingSave": "Processing save file...",
     "converted": "Old save format converted to new format successfully",
     "convertFailedToast": "Failed to convert old save format. Some features may not work correctly.",
-    "convertFailed": "Failed to convert old save format",
     "loadFailed": "Failed to load game"
   },
   "corefContributions": {

@@ -15,7 +15,7 @@ import { castCourses, type RoutineEntity } from './entityKind';
 import { positionedCast } from './entityPresence';
 import { backfillGameStateEntityStats, withoutEntityCodeBounds } from './entityStats';
 import { storyMinute } from './gameClock';
-import { savedCascadeOff } from './globalSaveFields';
+import { migrateGlobalFields, savedCascadeOff } from './globalSaveFields';
 import { hasAnyGate } from './inPlayGates';
 import { settleHeldItems, withoutOrphanInstances, type OwnerStatTraits } from './inventory';
 import { remapChosenVrm } from './legacyVrm';
@@ -32,7 +32,9 @@ import { appliedValuesOf, withTraitCopies, withoutTraitCopies } from './traitCop
 import { activeTraits, recoverStatBases, type AppliedTraitValues } from './traitRuntime';
 import { pageOneLocationId } from './turnDigest';
 import type { TurnTextEdits } from './turnTextEdits';
-import { APP_VERSION, isSaveEnvelope, migrateSave, stripSnapshotHistory } from './version';
+import {
+  APP_VERSION, isSaveEnvelope, migrateLegacySaveState, migrateSave, migrateSnapshotAiMax, migrateSnapshotTraitRows, stripSnapshotHistory,
+} from './version';
 import { isWeatherKind, savedWeather } from './weather';
 import type {
   BodyRuntime, CascadeOffTraitIds, CharacterData, ChatMessage, Choice, CodePins, Connection, Dictionary, DiscoveredEntity, Effect, Entity,
@@ -289,7 +291,12 @@ export function storedFormOf(record: unknown): StoredForm {
 /** What a load reports beside the playthrough. */
 export type LoadNotice =
   | { kind: 'orphansRemoved'; count: number }
-  | { kind: 'lockedFormat'; format: number };
+  | { kind: 'lockedFormat'; format: number }
+  | { kind: 'legacyConverted' }
+  /** The legacy flatten, migration or world fit threw; the load fell back to the raw form. */
+  | { kind: 'conversionFailed'; error: unknown }
+  /** The raw form threw too; nothing loads. */
+  | { kind: 'rawLoadFailed'; error: unknown };
 
 /** The per-save values a load sets, each at its default when the save holds none. */
 export interface LoadedPerSave extends Omit<PerSaveValues, 'runtimeDictionaries' | 'milestoneSelection'> {
@@ -319,7 +326,7 @@ export interface DecodedSave {
 export type FlattenSave = (record: unknown) => Promise<{ convertedData: GameState; flattenedStates: GameState[] }>;
 
 /** `state` with its chosen Avatar remapped against the world's Avatar store. */
-export const withChosenVrmRemapped = (state: GameState, vrmStore: WorldVrmStore | undefined): GameState => (state.characterData
+const withChosenVrmRemapped = (state: GameState, vrmStore: WorldVrmStore | undefined): GameState => (state.characterData
   ? { ...state, characterData: remapChosenVrm(state.characterData, vrmStore) }
   : state);
 
@@ -388,7 +395,7 @@ function withPlacedCast(state: GameState, world: SaveWorld, cast: readonly Routi
 /** `raw` fitted to the open world: its chosen Avatar remapped, orphan items dropped into `orphans`, every stat the
  *  world has since added backfilled with its bindings re-read, no entity stat carrying stored code bounds, and the
  *  cast placed. The held-owner step is apart: the envelope form runs it, the nested form does not. */
-export function fitToWorld(raw: GameState, world: SaveWorld, orphans: Set<string>, persona?: PersonaRef): GameState {
+function fitToWorld(raw: GameState, world: SaveWorld, orphans: Set<string>, persona?: PersonaRef): GameState {
   const { worldStats, worldEntities } = world;
   const state = withoutOrphans(withChosenVrmRemapped(raw, world.vrmStore), world, orphans, persona);
   const players = refreshGameStateBindings(
@@ -446,17 +453,70 @@ function decodeEnvelope(record: SaveObject, world: SaveWorld, orphans: Set<strin
 }
 
 /** Decodes the stored `record` into one playthrough fitted to `world`, with its notices. A locked format loads
- *  nothing. `flatten` converts the legacy forms. */
+ *  nothing. `flatten` converts the nested legacy form; a throw in that path loads the record raw. */
 export async function decodeSave(record: unknown, world: SaveWorld, flatten: FlattenSave): Promise<DecodedSave> {
   const form = storedFormOf(record);
   if (form.kind === 'locked') return { playthrough: null, notices: [{ kind: 'lockedFormat', format: form.format }] };
-  if (form.kind === 'legacy') return decodeLegacy(record, flatten);
+  if (form.kind === 'legacy') return decodeLegacy(record, world, flatten);
   const orphans = new Set<string>();
   const playthrough = decodeEnvelope(form.record, world, orphans);
   return { playthrough, notices: orphans.size ? [{ kind: 'orphansRemoved', count: orphans.size }] : [] };
 }
 
-/** The legacy forms load through the gameplay provider, not here. */
-function decodeLegacy(_record: unknown, _flatten: FlattenSave): Promise<DecodedSave> {
-  return Promise.reject(new Error('The Save Codec does not decode the legacy forms'));
+/** The per-save values of a legacy record: its dictionaries and Supporter Copy marker, every other value at its default. */
+function legacyPerSave(record: unknown): LoadedPerSave {
+  const legacy = record as Partial<SaveRecord>;
+  return {
+    runtimeDictionaries: Array.isArray(legacy.dictionaries) ? legacy.dictionaries : null,
+    carriedSupporterCopy: legacy.supporterCopy ?? null,
+    placeholderRolls: {},
+    memoryPins: {},
+    entityVisualPreference: {},
+    entityImageIndex: {},
+    personaRef: undefined,
+    milestoneSelection: null,
+    turnTextEdits: {},
+    memoryNotes: [],
+    sceneImages: {},
+    actionAttachments: {},
+    scriptTells: {},
+    mentionReadings: {},
+    mentionCorrections: {},
+    sentActions: {},
+    openingAction: null,
+    drawnOpening: null,
+    pendingAttachments: [],
+    actionList: [],
+  };
+}
+
+/** A nested record flattened, each state migrated and fitted to the world. Skips the held-owner step. A throw
+ *  anywhere here takes the raw load. */
+async function decodeLegacy(record: unknown, world: SaveWorld, flatten: FlattenSave): Promise<DecodedSave> {
+  const orphans = new Set<string>();
+  const notices: LoadNotice[] = [];
+  try {
+    const { convertedData, flattenedStates } = await flatten(record);
+    const fit = (state: GameState) => fitToWorld(migrateLegacySaveState(state), world, orphans);
+    const rollbackStates = (flattenedStates ?? []).map(fit);
+    // Reported before the current state's fit, which can still send the load to the raw form.
+    if (rollbackStates.length) notices.push({ kind: 'legacyConverted' });
+    const state = fit(convertedData);
+    if (orphans.size) notices.push({ kind: 'orphansRemoved', count: orphans.size });
+    return { playthrough: { state, rollbackStates, perSave: legacyPerSave(record) }, notices };
+  } catch (error) {
+    return decodeRaw(record, world, [...notices, { kind: 'conversionFailed', error }]);
+  }
+}
+
+/** The record loaded best-effort as one state, migrated without a flatten. Skips the world fit, the held-owner
+ *  step and the orphan count; only the chosen Avatar is remapped. Its rollback states are its own nested ones. */
+function decodeRaw(record: unknown, world: SaveWorld, notices: LoadNotice[]): DecodedSave {
+  try {
+    const migrated = migrateSnapshotAiMax(migrateSnapshotTraitRows(migrateGlobalFields(record as GameState)));
+    const state = withChosenVrmRemapped(migrated, world.vrmStore);
+    return { playthrough: { state, rollbackStates: state.gameStates ?? [], perSave: legacyPerSave(record) }, notices };
+  } catch (error) {
+    return { playthrough: null, notices: [...notices, { kind: 'rawLoadFailed', error }] };
+  }
 }

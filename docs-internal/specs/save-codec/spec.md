@@ -200,8 +200,17 @@ Rules:
 **Findings for the close triage.** Collected from landings; none is ruled or ticketed.
 
 - Ticket 06: a save whose current location is not in the open world keeps the location of the playthrough before it, because the state restore sets the location only when it finds it. Evidence: the numeric-envelope fixture's saved location is not in its world, and its expected state holds the previous playthrough's location; the codec parity test names the case.
+- Ticket 07, by design (as the ticket 06 entry below): after a failed raw load, the rollback states of the playthrough before it stay. The old raw path cleared them before its restore; decode now returns no playthrough, and the apply sets rollback states only after a restore succeeds.
+- Ticket 07, from Q19: the "converted" and "failed to convert" log lines are gone in every case. Before, each could survive a load that failed before the log was replaced.
+- Ticket 07, from the ticket 06 classify ruling: the progress toast closes after the migration and the world fit, not right after the flatten.
 - Ticket 06, by design (Q5): a throw while fitting a rollback state or an Action List snapshot fails the load before any restore. Before, the current state was restored first and the load then failed with the same toast.
 - Ticket 03, read from source: the nested legacy path runs the backfill but not the held-owner step. A nested save that holds owned trait state of a deleted entity keeps it; an envelope load drops it. The fixtures record today's behavior.
+- Ticket 07: the raw best-effort load keeps the record's own nested array as its rollback states, unflattened and not migrated, so paging back after such a load restores a pre-flat state. Evidence: the raw fixture's expected `gameStates` holds pre-flat turns (`turn`, `playerTraits`, a nested `gameStates`).
+- Ticket 07, read from source: a nested save whose rollback states fit and whose current state then throws in its fit shows the "converted" toast, then the "conversion failed" toast, and loads raw. Today's order is kept; no test runs the case.
+- Ticket 07: the raw load reports no orphan count. Orphans that a nested fit dropped before it threw are not reported, and the raw form drops none. Evidence: `decodeRaw` in the codec; the raw fixture's log holds only the loaded line.
+- Ticket 07, by design (the ticket's classify start signal): the progress toast now closes after the migration and world fit, not right after the flatten. Both are synchronous steps after the worker's answer.
+
+**Ticket 07 ruling, from Q2 and Q7.** A throw inside the raw best-effort chain is caught by decode, which returns no playthrough and two notices: conversion failed, and a new raw-load-failed kind. The provider maps the new kind to today's load-failed toast and log line, so the player still sees both toasts.
 
 **Ticket 06 rulings.**
 - Until ticket 07, the codec exports one world-fit function that the provider's legacy branch calls; no copy of the fit stays in the provider. The legacy branch keeps its own migration calls and orphan log line. Ticket 07 makes the function private if nothing outside the codec still calls it.

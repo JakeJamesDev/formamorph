@@ -1,6 +1,6 @@
 # 07: Decode The Legacy Forms
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 06
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -20,11 +20,21 @@ A nested legacy save and a raw best-effort load go through the Save Codec. The p
 
 ## Acceptance criteria
 
-- [ ] The provider's load holds no form check, no legacy branch and no migration call of its own.
-- [ ] A codec test decodes the nested fixture of ticket 03 with the direct flatten function and matches the stored expected state.
-- [ ] A codec test decodes the raw fixture with a flatten function that throws and matches the stored expected state, with the conversion-failed notice.
-- [ ] A codec test shows a throw in the legacy migration, after a good flatten, also takes the raw fallback.
-- [ ] The existing mounted tests that mock the worker's answer pass unedited.
-- [ ] A mounted test shows the progress toast up during the conversion and gone after it, on success and on failure.
-- [ ] One guard is proved to bite: with the fallback removed once, the raw fixture test is red.
-- [ ] The spec's Further Notes list each gap found, with its evidence; none is fixed.
+- [x] The provider's load holds no form check, no legacy branch and no migration call of its own. `loadGame` in `GameplayContext.tsx` reads, classifies, decodes, applies and reports. Its one `form.kind === 'legacy'` read is the classify start signal for the progress toast, as the ticket allows.
+- [x] A codec test decodes the nested fixture of ticket 03 with the direct flatten function and matches the stored expected state. `saveCodec.test.ts`: "a nested record, through the direct flatten function".
+- [x] A codec test decodes the raw fixture with a flatten function that throws and matches the stored expected state, with the conversion-failed notice. "a record whose flatten throws, through the raw best-effort load".
+- [x] A codec test shows a throw in the legacy migration, after a good flatten, also takes the raw fallback. "takes the raw load when the migration throws after a good flatten"; the test first asserts the migration throws on its state.
+- [x] The existing mounted tests that mock the worker's answer pass unedited. The seven `GameplayContext.*.test.tsx` save tests (42 tests) and the gates' full run, untouched in the diff.
+- [x] A mounted test shows the progress toast up during the conversion and gone after it, on success and on failure. `GameplayContext.progressToast.test.tsx` holds the conversion open, reads the toast shown and not dismissed, then ends it. Red on both cases with the dismiss removed once.
+- [x] One guard is proved to bite: with the fallback removed once, the raw fixture test is red. With `decodeLegacy` rethrowing, 4 tests went red: the three codec raw cases and the mounted raw fixture.
+- [x] The spec's Further Notes list each gap found, with its evidence; none is fixed. Ticket 07 entries under "Findings for the close triage".
+
+## Landed
+
+**Not verified**
+
+- None.
+
+**For you**
+
+- Nothing a player can see changes. Load a pre-flat save, if you have one: the "Processing save file" toast shows, then closes, then the "converted" toast shows, and paging back works.
