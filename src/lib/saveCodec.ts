@@ -288,6 +288,13 @@ export function storedFormOf(record: unknown): StoredForm {
   return isSaveEnvelope(record) ? { kind: 'envelope', record } : { kind: 'legacy' };
 }
 
+/** An imported save file as stored: a flat envelope migrated under its own name and this app's version, else as it is. */
+export function importedSaveShape(record: SaveRecord): Omit<SaveRecord, 'id'> {
+  const form = storedFormOf(record);
+  if (form.kind !== 'envelope') return record;
+  return { ...migrateSave(form.record), name: record.name, version: APP_VERSION };
+}
+
 /** What a load reports beside the playthrough. */
 export type LoadNotice =
   | { kind: 'orphansRemoved'; count: number }

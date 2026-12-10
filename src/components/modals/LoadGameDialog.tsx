@@ -17,7 +17,7 @@ import {
   getAllSaveRecords, deleteSaveRecord, putSaveRecord, copySaveRecord, migrateLegacySaves, getOrder, setOrder,
 } from './dbUtils';
 import { serializeJsonBlob, terminateWorker as terminateExportWorker } from '../../lib/jsonFileWorkerUtils';
-import { APP_VERSION, isSaveEnvelope, migrateSave } from '../../lib/version';
+import { importedSaveShape } from '@/lib/saveCodec';
 import { assertReadable, lockedFormat, stampContent } from '@/lib/contentFormat';
 import { withoutStamp } from '@/lib/contentStamp';
 import { writtenCause } from '@/lib/writtenImportError';
@@ -350,20 +350,14 @@ export function LoadGameDialog({ open, onOpenChange, current, onLoad, title, ico
           skipped.push({ fileName: file.name, cause: t(($) => $.game.loadGame.cannotReadFile), error });
           continue;
         }
-        let parsed: SaveRecord & { version?: string | number };
-        // A parsed file is untyped JSON; isSaveEnvelope narrows it before migrateSave reads it.
+        let parsed: SaveRecord;
         try { parsed = withoutStamp(assertReadable('save', JSON.parse(text))) as unknown as SaveRecord; }
         catch (error) {
           console.error('Error reading save:', file.name, error);
           skipped.push({ fileName: file.name, cause: writtenCause(error, t(($) => $.game.loadGame.invalidSaveFile)), error });
           continue;
         }
-        // migrateSave is idempotent; it also hoists the canonical history + strips snapshot copies for
-        // string-version saves, so run it for every envelope, not just numeric-legacy ones. The record is built
-        // from its result, so the fields it drops stay dropped.
-        const save = isSaveEnvelope(parsed)
-          ? { ...migrateSave(parsed), name: parsed.name, version: APP_VERSION }
-          : parsed;
+        const save = importedSaveShape(parsed);
         const worldName = save.currentState?.worldName ?? null;
         const record: SaveRecord = {
           ...save,

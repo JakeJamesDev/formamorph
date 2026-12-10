@@ -4,7 +4,7 @@ import { autosaveName } from '@/lib/autosave';
 import { READABLE_FORMATS, withStoredFormat } from '@/lib/contentFormat';
 import { entityStatDeltas } from '@/lib/entityStats';
 import {
-  buildSaveRecord, buildStateSnapshot, decodeSave, liveValuesOf,
+  buildSaveRecord, buildStateSnapshot, decodeSave, importedSaveShape, liveValuesOf,
   type DecodedSave, type FlattenSave, type LiveStateValues, type PerSaveValues, type PlaythroughValues, type SaveWorld, type SaveWrite,
 } from '@/lib/saveCodec';
 import { flattenNestedGameStates, type NestedState } from '@/lib/saveConversion';
@@ -400,5 +400,27 @@ describe('the Save Codec round-trips a playthrough', () => {
     });
     expect(runtimeDictionaries).toEqual(FULL_PLAYTHROUGH.runtimeDictionaries);
     expect({ carriedSupporterCopy, entityImageIndex, pendingAttachments }).toEqual({ carriedSupporterCopy: null, entityImageIndex: {}, pendingAttachments: [] });
+  });
+});
+
+describe('the Save Codec shapes an imported save file', () => {
+  it('migrates a flat envelope, keeps its name and stamps the app version', () => {
+    const shaped = importedSaveShape(NUMERIC_ENVELOPE_RECORD);
+    expect(shaped.name).toBe(NUMERIC_ENVELOPE_RECORD.name);
+    expect(shaped.version).toBe(APP_VERSION);
+    expect(shaped.messageHistory).toHaveLength(6);
+    expect(shaped.currentState.fullMessageHistory).toBeUndefined();
+    expect(shaped.stateHistory).toHaveLength(3);
+  });
+
+  it('migrates a string-version envelope too', () => {
+    const shaped = importedSaveShape({ ...NUMERIC_ENVELOPE_RECORD, version: '3.0.0' });
+    expect(shaped.version).toBe(APP_VERSION);
+    expect(shaped.messageHistory).toHaveLength(6);
+    expect(shaped.currentState.fullMessageHistory).toBeUndefined();
+  });
+
+  it('stores a nested legacy record as it is', () => {
+    expect(importedSaveShape(NESTED_RECORD)).toBe(NESTED_RECORD);
   });
 });
