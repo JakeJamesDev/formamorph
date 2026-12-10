@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import type { PersonaRef, Trait, TraitGroup, TraitRequirement } from '@/types';
 import {
-  NO_ACTIVE, alwaysOnOverMax, gateOf, gateStates, groupPickStates, neverUnlockable, requirementOptions, sameRequirement, settle, settleDefaults, shownRefs, switchTrait,
-  underfills, withRequirementOwner, type GateInput, type GateOwner, type GateTree,
+  NO_ACTIVE, alwaysOnOverMax, gateIndexCache, gateOf, gateStates, groupPickStates, neverUnlockable, requirementOptions, sameRequirement, settle, settleDefaults, shownRefs, switchTrait,
+  underfills, withRequirementOwner, type GateIndexCache, type GateInput, type GateOwner, type GateTree,
 } from './traitGates';
 import { playedEntityIds, scoped, withPart, type OwnerId } from './scope';
 import { requirementTargets } from './requirementTargets';
@@ -70,6 +70,38 @@ describe('gate states', () => {
     const input = world([T('Bond', { mode: 'hidden' }), T('Knight')]);
     const refs = [{ ownerId: null, traitId: 'Bond' }, { ownerId: null, traitId: 'Knight' }];
     expect(shownRefs(input, refs)).toEqual([{ ownerId: null, traitId: 'Knight' }]);
+  });
+});
+
+describe('a shared gate index', () => {
+  const stat = (value: number) => scoped({ courage: { name: 'Courage', value, min: 0, max: 100 } });
+  const brave: TraitRequirement = { kind: 'stat', id: 'courage', operator: '>=', value: 50, unit: 'raw' };
+  const traits = [
+    T('Hero', { requires: [{ all: [brave] }] }),
+    T('Royal Plate', { requires: [{ all: [{ kind: 'playingAs', id: 'aldric' }] }] }),
+    T('Squire'),
+    T('Knight', { requires: [{ all: [trait('Squire')] }] }),
+  ];
+  const entities = [{ id: 'aldric', name: 'Sir Aldric', persona: true }];
+  const base = world(traits, [], [], { entities });
+  const states = (cache: GateIndexCache, extra: Partial<GateInput>) => gateStates({ ...base, ...extra }, undefined, cache);
+
+  it('reads each call’s own stats', () => {
+    const cache = gateIndexCache();
+    expect(gateOf(states(cache, { stats: stat(80) }), null, 'Hero')?.unlocked).toBe(true);
+    expect(gateOf(states(cache, { stats: stat(20) }), null, 'Hero')?.unlocked).toBe(false);
+  });
+
+  it('reads each call’s own persona', () => {
+    const cache = gateIndexCache();
+    expect(gateOf(states(cache, { persona: { source: 'world', entityId: 'aldric' } }), null, 'Royal Plate')?.unlocked).toBe(true);
+    expect(gateOf(states(cache, { persona: { source: 'none' } }), null, 'Royal Plate')?.unlocked).toBe(false);
+  });
+
+  it('reads each call’s own active set from one index', () => {
+    const cache = gateIndexCache();
+    expect(gateOf(states(cache, { active: scoped(['Squire']) }), null, 'Knight')?.unlocked).toBe(true);
+    expect(gateOf(states(cache, { active: NO_ACTIVE }), null, 'Knight')?.unlocked).toBe(false);
   });
 });
 

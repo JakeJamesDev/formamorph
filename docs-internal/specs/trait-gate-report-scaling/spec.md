@@ -75,7 +75,7 @@ Causes:
 
 **Shared gate index (ticket 03, Q2).**
 - The index takes everything it reads from the gate input except the active sets, grants and cascade-off list. Calls in one report that share those inputs share one index, passed explicitly or cached on those inputs. The ticket picks the form.
-- Settling defaults today runs a settle with nothing active, then one with the defaults, then reruns only when an **Automatic** trait changes the result. The ticket keeps those results and drops settles that cannot change them.
+- Settling defaults today runs a settle with nothing active, then one with the defaults, then reruns only when an **Automatic** trait changes the result. The ticket keeps those results and drops settles that cannot change them. Ticket 03 ruling: skip the nothing-active settle when no owner holds an Automatic trait, and reuse a settle whose active input matches an earlier one. The rerun loop stays. The report's two settles per persona (the pass gate and the editor input) read different inputs, so both stay.
 - Persona choices are still judged one by one. Which choices run and what each one finds does not change.
 - The ticket ends with the 12× measurement against Q1, recorded in its Landed section.
 

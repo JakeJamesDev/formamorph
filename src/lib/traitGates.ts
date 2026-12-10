@@ -416,6 +416,39 @@ export function isBlueprintTrait(input: Pick<GateInput, 'global' | 'originals'>,
 
 type Index = ReturnType<typeof index>;
 
+/** Fields the index never reads: what changes between calls that share one. */
+// eslint-disable-next-line no-restricted-syntax -- GateInput field names, not text
+const UNINDEXED: ReadonlySet<string> = new Set<keyof GateInput>(['active', 'grants']);
+
+/** Indexes shared by gate calls whose inputs match in every field but the active sets and grants. Matching is by
+ *  identity, so an input edited in place after a call reads that call's index. */
+export interface GateIndexCache {
+  readonly byOwners: WeakMap<readonly GateOwner[], { input: GateInput; idx: Index }[]>;
+}
+
+export const gateIndexCache = (): GateIndexCache => ({ byOwners: new WeakMap() });
+
+/** Whether `a` and `b` hold the same object in every field the index reads. */
+function sameIndexed(a: GateInput, b: GateInput): boolean {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const k of keys) {
+    if (!UNINDEXED.has(k) && a[k as keyof GateInput] !== b[k as keyof GateInput]) return false;
+  }
+  return true;
+}
+
+/** The index of `input`: from `cache` when an earlier input matches it, else built. */
+function indexOf(input: GateInput, cache?: GateIndexCache): Index {
+  if (!cache) return index(input);
+  const entries = cache.byOwners.get(input.owners) ?? [];
+  const hit = entries.find((e) => sameIndexed(e.input, input));
+  if (hit) return hit.idx;
+  const idx = index(input);
+  entries.push({ input, idx });
+  cache.byOwners.set(input.owners, entries);
+  return idx;
+}
+
 /** Each owner's active set, limited to the traits it holds: a pick an owner no longer holds, such as a
  *  Custom Persona pick lying dormant under a world persona, opens nothing. `settle` locates the same way. */
 const activeSets = (input: GateInput): ActiveIn => {
@@ -790,8 +823,8 @@ export const complementary = (a: TraitRequirement, b: TraitRequirement): boolean
 };
 
 /** Each owner's gate on each of its traits, against the input's active sets. */
-export function gateStates(input: GateInput, text?: ClauseText): GateStates {
-  const idx = index(input);
+export function gateStates(input: GateInput, text?: ClauseText, cache?: GateIndexCache): GateStates {
+  const idx = indexOf(input, cache);
   const activeIn = activeSets(input);
   const reader = ownRowsReader(input, idx);
   const active = new Set(locate(idx, input.active).filter((t) => activeIn(t.owner.id, t.item.id)).map(keyOf));
@@ -1017,8 +1050,11 @@ function ownRowsReader(input: GateInput, idx: Index): ((on: ReadonlySet<string>,
  * checks clean with it. A pick that turns off this way goes to the cascade-off list like any other.
  */
 export function settle(input: GateInput, cascadeOff: GateActive = NO_ACTIVE): SettleResult {
-  const idx = index(input);
-  const rank = authoredRank(input);
+  return settleOn(index(input), authoredRank(input), input, cascadeOff);
+}
+
+/** {@link settle} on an index and rank built from `input` or from one that differs only in its active sets. */
+function settleOn(idx: Index, rank: ReadonlyMap<string, number>, input: GateInput, cascadeOff: GateActive): SettleResult {
   const proposed = locate(idx, input.active);
   const proposedKeys = new Set(proposed.map(keyOf));
   // A granted trait waits on its gate like an Always On one, and never on the cascade-off list (Q119).
@@ -1217,12 +1253,23 @@ export function settleDefaults(input: Omit<GateInput, 'active'>): SettleResult {
   const scopes = gateTrees(input);
   const alwaysOnIn = (active: GateActive): GateActive => perScopeOf(scopes, (owner) =>
     activeOf(active, owner.id).filter((id) => owner.traits.some((t) => t.id === id && isAlwaysOn(t))), []);
-  const withDefaults = (alwaysOn: GateActive) => settle({
-    ...input,
-    active: perScopeOf(scopes, (o) => defaultPicks(o.traits, o.groups, [...activeOf(alwaysOn, o.id)]), []),
-  });
+  // Every settle here reads one index: the inputs differ only in their active sets.
+  const idx = index({ ...input, active: NO_ACTIVE });
+  const rank = authoredRank({ ...input, active: NO_ACTIVE });
+  const settled = new Map<string, SettleResult>();
+  const settleActive = (active: GateActive): SettleResult => {
+    // Keyed by each scope's ids; an empty list reads like a missing one.
+    const sig = JSON.stringify(scopes.map((o) => activeOf(active, o.id)));
+    let result = settled.get(sig);
+    if (!result) settled.set(sig, result = settleOn(idx, rank, { ...input, active }, NO_ACTIVE));
+    return result;
+  };
+  const withDefaults = (alwaysOn: GateActive) =>
+    settleActive(perScopeOf(scopes, (o) => defaultPicks(o.traits, o.groups, [...activeOf(alwaysOn, o.id)]), []));
   // A default can open an Always On trait that then takes its group's room, so the cap reruns with it counted.
-  let alwaysOn = alwaysOnIn(settle({ ...input, active: NO_ACTIVE }).active);
+  // No Always On trait: the empty-set settle can only find none, so it is skipped.
+  const anyAlwaysOn = scopes.some((o) => o.traits.some((t) => isAlwaysOn(t)));
+  let alwaysOn = alwaysOnIn(anyAlwaysOn ? settleActive(NO_ACTIVE).active : NO_ACTIVE);
   let result = withDefaults(alwaysOn);
   for (let pass = 0; pass < 3; pass++) {
     const next = alwaysOnIn(result.active);
@@ -1240,8 +1287,8 @@ export function settleDefaults(input: Omit<GateInput, 'active'>): SettleResult {
  * because C opens A. The player set follows the input's persona; a "playing as" opens for any persona. Every
  * Not Condition counts as holding, so the check may under-report (Q15).
  */
-export function neverUnlockable(input: Omit<GateInput, 'active'>): GateTraitRef[][] {
-  const idx = index({ ...input, active: NO_ACTIVE });
+export function neverUnlockable(input: Omit<GateInput, 'active'>, cache?: GateIndexCache): GateTraitRef[][] {
+  const idx = indexOf({ ...input, active: NO_ACTIVE }, cache);
   const personas = new Set(input.entities.filter((e) => e.persona).map((e) => e.id));
   const open = new Set<string>();
   const activeIn: ActiveIn = (ownerId, id) => open.has(key(ownerId, id));
@@ -1286,8 +1333,8 @@ export function neverUnlockable(input: Omit<GateInput, 'active'>): GateTraitRef[
  * loop holds still (Q13, Q32). An even loop, such as two traits that exclude each other, settles by pick
  * order and passes. Each set is a strongly connected part of the requirement graph, in authored order.
  */
-export function unstableCycles(input: Omit<GateInput, 'active'>): GateTraitRef[][] {
-  const idx = index({ ...input, active: NO_ACTIVE });
+export function unstableCycles(input: Omit<GateInput, 'active'>, cache?: GateIndexCache): GateTraitRef[][] {
+  const idx = indexOf({ ...input, active: NO_ACTIVE }, cache);
   const rank = authoredRank({ ...input, active: NO_ACTIVE });
   const all = byRank([...idx.owners.values()].flatMap((o) => [...o.traits.values()]), rank);
   // The trait itself and its exclusive siblings in its own tree never count (Q26), so they add no edge.
@@ -1362,8 +1409,8 @@ export interface RowRef extends GateTraitRef {
  * Not, under the same owner (Q14, Q34), or two time Conditions with no daypart in common. The group reads the
  * owner's own tree, as the gate does.
  */
-export function deadRows(input: Omit<GateInput, 'active'>): RowRef[] {
-  const idx = index({ ...input, active: NO_ACTIVE });
+export function deadRows(input: Omit<GateInput, 'active'>, cache?: GateIndexCache): RowRef[] {
+  const idx = indexOf({ ...input, active: NO_ACTIVE }, cache);
   // Two Conditions share an owner set when they read the same owners, however each names them.
   const sameOwners = (a: ReadonlySet<OwnerId>, b: ReadonlySet<OwnerId>) => a.size === b.size && [...a].every((id) => b.has(id));
   // A stat Condition is satisfiable both ways, so it clashes with nothing (Q20). Two time Conditions clash

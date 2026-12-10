@@ -66,7 +66,7 @@ import {
 } from '@/lib/owners';
 import { partOf, playedEntityIds, scopedEntries, scopeKey, type OwnerId } from '@/lib/scope';
 import {
-  NO_ACTIVE, activeOf, alwaysOnOverMax, gateTrees, gateTreeOf, complementary, deadRows, gateOf, gateStates, globalItems, groupPickState, neverUnlockable, sameRequirement, settleDefaults,
+  NO_ACTIVE, activeOf, alwaysOnOverMax, gateIndexCache, gateTrees, gateTreeOf, complementary, deadRows, gateOf, gateStates, globalItems, groupPickState, neverUnlockable, sameRequirement, settleDefaults,
   unstableCycles, ruleStates, type RowState, type GateScopeTree, type GateInput, type GateOwner, type GateState, type GateStat, type GateStatSet, type GateStates, type GateStats, type GateTraitRef,
 } from '@/lib/traitGates';
 import { startingGateStats } from '@/lib/gateStats';
@@ -2442,7 +2442,9 @@ const gateReportOf = (world: RuleWorld): GateReport => {
 
   const plain = ownerWorldOf(world);
   const editor = { ...editorGateInput(plain), stats };
-  const editorStates = gateStates(editor, 'ui');
+  // One gate index per distinct input, reused across this report.
+  const indexCache = gateIndexCache();
+  const editorStates = gateStates(editor, 'ui', indexCache);
   const linksOf = new Map<OwnerId, ReadonlyMap<string, TraitLink>>(resolveOwners(plain, undefined).owners.map((b) => [b.id, b.linkOf]));
   const held: HeldGate[] = gateTrees(editor).flatMap((owner) => owner.traits.map((trait) => {
     const link = linksOf.get(owner.id)?.get(trait.id);
@@ -2510,7 +2512,7 @@ const gateReportOf = (world: RuleWorld): GateReport => {
     }));
   }
   const heldAt = new Map(held.map((g) => [pairKey(g.owner.id, g.trait.id), g]));
-  const neverHolding = deadRows(editor);
+  const neverHolding = deadRows(editor, indexCache);
   const deadInWorld = new Set(neverHolding.filter((r) => r.ownerId === null).map((r) => pairKey(r.traitId, String(r.row))));
   const sameRow = (a: TraitRequirementRow, b: TraitRequirementRow) =>
     a.all.length === b.all.length && a.all.every((x) => b.all.some((y) => sameRequirement(x, y)));
@@ -2532,7 +2534,7 @@ const gateReportOf = (world: RuleWorld): GateReport => {
     const named = (r: GateTraitRef): GateTrait => {
       const owner = r.ownerId === null ? undefined : byId.get(r.ownerId);
       const link = owner?.linkOf.get(r.traitId);
-      states ??= gateStates({ ...gate, active: NO_ACTIVE }, 'ui');
+      states ??= gateStates({ ...gate, active: NO_ACTIVE }, 'ui', indexCache);
       return {
         ownerId: r.ownerId,
         traitId: r.traitId,
@@ -2549,7 +2551,7 @@ const gateReportOf = (world: RuleWorld): GateReport => {
   const passes = personaChoices(world).map((persona) => {
     const pass = passOver(openable, persona);
     const holds = new Map(gateTrees(pass.gate).map((o) => [o.id, new Set(o.traits.map((t) => t.id))]));
-    const sets = neverUnlockable(pass.gate);
+    const sets = neverUnlockable(pass.gate, indexCache);
     return { ...pass, holds, sets, stuck: new Set(sets.flat().map((r) => pairKey(r.ownerId, r.traitId))) };
   });
   const stuckEverywhere = (ownerId: OwnerId, traitId: string) =>
@@ -2569,7 +2571,7 @@ const gateReportOf = (world: RuleWorld): GateReport => {
   // one, stays quiet.
   const loops = personaChoices(world).flatMap((persona) => {
     const pass = passOver(plain, persona);
-    return unstableCycles(pass.gate).map((set) => ({ keys: set.map((r) => pairKey(r.ownerId, r.traitId)), traits: set.map(pass.named) }));
+    return unstableCycles(pass.gate, indexCache).map((set) => ({ keys: set.map((r) => pairKey(r.ownerId, r.traitId)), traits: set.map(pass.named) }));
   });
   const unstable = loops.filter((loop, i) => !loops.some((other, j) => j !== i
     && (other.keys.length > loop.keys.length || (other.keys.length === loop.keys.length && j < i))
@@ -2580,7 +2582,7 @@ const gateReportOf = (world: RuleWorld): GateReport => {
   const overrideKey = (link: TraitLink | undefined, traitId: string): string | null =>
     (link?.overrides?.[traitId]?.requires ? pairKey(link.id, traitId) : null);
   const stuckIds = new Set([
-    ...neverUnlockable(input).flat().filter((r) => r.ownerId === null).map((r) => r.traitId),
+    ...neverUnlockable(input, indexCache).flat().filter((r) => r.ownerId === null).map((r) => r.traitId),
     ...stuck.flat().filter((t) => t.ownerId === null && !t.link).map((t) => t.traitId),
     ...stuck.flat().flatMap((t) => overrideKey(t.link, t.traitId) ?? []),
   ]);
