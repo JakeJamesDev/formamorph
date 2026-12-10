@@ -34,8 +34,18 @@ export const SAMPLE_HEADER = {
   ],
   legend: [
     { label: 'named', explain: 'The reply names a needed character.', tone: 'good' },
-    { label: 'absent', explain: 'A needed character the reply leaves out.', tone: 'bad' },
+    { label: 'role', explain: 'The reply refers to a needed character by role, not name.', tone: 'good' },
+    { label: 'absent', explain: 'A needed character the reply leaves out; marked where the prompt names them.', tone: 'bad' },
   ],
+};
+
+// Evidence by the first match of a phrase, in the output or in the system prompt.
+const out = (phrase, label, note) => ({ target: 'output', phrase, label, note });
+const sys = (phrase, label, note) => ({ target: 'request', message: 0, phrase, label, note });
+const place = ({ phrase, ...e }, output, system) => {
+  const start = (e.target === 'output' ? output : system).indexOf(phrase);
+  if (start < 0) throw new Error(`sampleRun: no "${phrase}" in the ${e.target}`);
+  return { ...e, start, end: start + phrase.length };
 };
 
 const CASES = [
@@ -47,21 +57,27 @@ const CASES = [
       B: 'Mira squints at the sun and says the ferry leaves at dusk.',
     },
     metrics: { A: { covered: 1, missing: 0 }, B: { covered: 0.5, missing: 1 } },
+    evidence: {
+      A: [out('Mira', 'named'), out('Old Tam', 'named')],
+      B: [out('Mira', 'named'), sys('Old Tam', 'absent', 'Old Tam is in the scene but the reply never mentions him.')],
+    },
   },
   {
     id: 'ferry#2',
     input: { action: 'I buy lamp oil from Tam.' },
     outputs: {
       A: 'Old Tam weighs the coins twice before he hands over the flask.\n\nThe oil smells of smoke and pine.',
-      B: 'Old Tam hands over a flask of oil that smells of pine.',
+      B: 'The old lamp seller hands over a flask of oil that smells of pine.',
     },
     metrics: { A: { covered: 1, missing: 0 }, B: { covered: 1, missing: 0 } },
+    evidence: { A: [out('Old Tam', 'named')], B: [out('old lamp seller', 'role', 'Role words for Old Tam.')] },
   },
   {
     id: 'ferry#3',
     input: { action: 'I wait on the dock until dawn.' },
     outputs: { A: 'The night passes slowly. At dawn, Mira unties the ferry and waves you aboard.' },
     metrics: { A: { covered: 1, missing: 0 } },
+    evidence: { A: [out('Mira', 'named')] },
   },
 ];
 
@@ -77,7 +93,7 @@ export function writeSampleRun(options = {}) {
         request: { messages: [{ role: 'system', content: arm === 'A' ? SYSTEM_A : SYSTEM_B }, { role: 'user', content: sample.input.action }] },
         output,
         metrics: { ...sample.metrics[arm], words: output.split(/\s+/).filter(Boolean).length },
-        evidence: [],
+        evidence: (sample.evidence[arm] ?? []).map((e) => place(e, output, arm === 'A' ? SYSTEM_A : SYSTEM_B)),
       });
     }
   }

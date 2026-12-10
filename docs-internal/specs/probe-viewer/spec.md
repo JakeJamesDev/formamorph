@@ -123,6 +123,12 @@ Settled with the user on 2026-12-10 in the grill, after a throwaway prototype on
   - star placement
   
   The page and the export both use it.
+
+  Comparison rules (ticket 02 ruling):
+  - Each arm diffs against the first declared arm, the control. System sections pair by message index and heading, and other messages pair by index. A section in one arm only shows as wholly inserted or removed. When a case has no control record, its first declared arm that exists acts as the control for that case.
+  - Each column marks only its own differing words: removed in the control, inserted in the other arm. Unchanged sections collapse unless they hold evidence.
+  - "Gap" is the spread of the primary metric across arms. "Worst" and "best" rank each case by its worst or best arm, and they are off when the metric's `better` is `none`. Cases missing an arm or a value sort last.
+  - Overlapping evidence splits into segments whose hover lists every label. A label not in the legend gets the neutral tone.
 - **Page.** Dark only.
   - The home page shows the run list. A run view has a case list that never moves on selection, and arm columns that become tabs below about 1200px (Q8).
   - Every metric, legend entry and size has a tooltip built from the header's declarations.

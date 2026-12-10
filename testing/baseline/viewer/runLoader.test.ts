@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openRun } from '../harness/runRecord.mjs';
-import { loadRun } from './runLoader.mjs';
+import { loadRun, segments, sortAvailable, sortCases } from './runLoader.mjs';
 import { listRuns, readRun } from './runStore.mjs';
 import { SAMPLE_HEADER, writeSampleRun } from './sampleRun.mjs';
 
@@ -123,7 +123,11 @@ describe('metric tooltips', () => {
     expect(tips.covered).toBe('Share of the needed characters that the reply names. Higher is better.');
     expect(tips.missing).toBe('Needed characters that the reply never names. Lower is better.');
     expect(tips.words).toBe('Word count of the reply. Neither higher nor lower is better.');
-    expect(view.legend.map((l) => l.tip)).toEqual(['The reply names a needed character.', 'A needed character the reply leaves out.']);
+    expect(view.legend.map((l) => l.tip)).toEqual([
+      'The reply names a needed character.',
+      'The reply refers to a needed character by role, not name.',
+      'A needed character the reply leaves out; marked where the prompt names them.',
+    ]);
   });
 });
 
@@ -169,6 +173,207 @@ describe('token counts', () => {
     expect(view.cases[0].arms.A.outputTokens).toBeNull();
     expect(view.cases[0].arms.A.sections[0].tokens).not.toBeNull();
     expect(log).toHaveBeenCalledTimes(1);
+  });
+});
+
+type Mark = { start: number; end: number; kind: string };
+type Section = { title: string; text: string; changed: boolean; diff: Mark[]; evidence: { start: number; end: number; label: string; tone: string }[] };
+/** The words a section's diff marks, with their kind. */
+const marks = (s: Section) => s.diff.map((d) => [d.kind, s.text.slice(d.start, d.end)]);
+const section = (sections: Section[], title: string) => sections.find((s) => s.title === title)!;
+
+describe('the word diff', () => {
+  it('marks removed words in the control and inserted words in the other arm', async () => {
+    const run = writeSampleRun({ root, git: () => GIT });
+    const { A, B } = (await pageView(run.id)).cases[0].arms;
+    expect(marks(section(A.sections, 'Rules'))).toEqual([
+      ['del', 'two'],
+      ['del', 'paragraphs.'],
+    ]);
+    expect(marks(section(B.sections, 'Rules'))).toEqual([
+      ['ins', 'one'],
+      ['ins', 'paragraph.'],
+    ]);
+    expect(section(A.sections, 'Rules').changed).toBe(true);
+  });
+
+  it('reports no change for a section both arms share', async () => {
+    const run = writeSampleRun({ root, git: () => GIT });
+    const { A, B } = (await pageView(run.id)).cases[0].arms;
+    for (const title of ['(preamble)', 'World', 'Characters', 'user message 1']) {
+      expect(section(A.sections, title)).toMatchObject({ changed: false, diff: [] });
+      expect(section(B.sections, title)).toMatchObject({ changed: false, diff: [] });
+    }
+  });
+
+  it('marks a section that only one arm has as wholly inserted or removed', async () => {
+    const run = openRun(SAMPLE_HEADER, { root, git: () => GIT });
+    const system = (extra: string) => ({ messages: [{ role: 'system', content: `Intro.\n## Shared\nsame\n${extra}` }] });
+    run.write({ case: 'c', arm: 'A', request: system('## Old\ngone\n') });
+    run.write({ case: 'c', arm: 'B', request: system('## New\nadded\n') });
+    const { A, B } = (await pageView(run.id)).cases[0].arms;
+    expect(marks(section(A.sections, 'Old'))).toEqual([['del', '## Old\ngone\n']]);
+    expect(marks(section(B.sections, 'New'))).toEqual([['ins', '## New\nadded\n']]);
+    expect(section(A.sections, 'Shared').changed).toBe(false);
+  });
+
+  it('pairs a repeated heading with its own occurrence', async () => {
+    const run = openRun(SAMPLE_HEADER, { root, git: () => GIT });
+    const system = (second: string) => ({ messages: [{ role: 'system', content: `## Note\nsame\n## Note\n${second}\n` }] });
+    run.write({ case: 'c', arm: 'A', request: system('old') });
+    run.write({ case: 'c', arm: 'B', request: system('new') });
+    const { A, B } = (await pageView(run.id)).cases[0].arms;
+    expect(A.sections.map((s: Section) => [s.title, marks(s)])).toEqual([
+      ['Note', []],
+      ['Note', [['del', 'old']]],
+    ]);
+    expect(B.sections.map((s: Section) => marks(s))).toEqual([[], [['ins', 'new']]]);
+  });
+
+  it('merges what every other arm removes into the control, and falls back to the first arm a case has', async () => {
+    const header = { ...SAMPLE_HEADER, arms: [...SAMPLE_HEADER.arms, { id: 'C', description: 'Third arm' }] };
+    const run = openRun(header, { root, git: () => GIT });
+    const user = (content: string) => ({ messages: [{ role: 'user', content }] });
+    run.write({ case: 'three', arm: 'A', request: user('red green blue') });
+    run.write({ case: 'three', arm: 'B', request: user('red blue') });
+    run.write({ case: 'three', arm: 'C', request: user('red green') });
+    run.write({ case: 'noControl', arm: 'B', request: user('one two') });
+    run.write({ case: 'noControl', arm: 'C', request: user('one three') });
+    const [three, noControl] = (await pageView(run.id)).cases;
+    expect(marks(three.arms.A.sections[0])).toEqual([['del', 'green blue']]);
+    expect(three.arms.B.sections[0].changed).toBe(false);
+    expect(marks(noControl.arms.B.sections[0])).toEqual([['del', 'two']]);
+    expect(marks(noControl.arms.C.sections[0])).toEqual([['ins', 'three']]);
+  });
+
+  it('marks the whole changed middle when a word match would be too large', async () => {
+    const run = openRun(SAMPLE_HEADER, { root, git: () => GIT });
+    const words = (tag: string) => Array.from({ length: 1100 }, (_, i) => `${tag}${i} shared`).join(' ');
+    run.write({ case: 'big', arm: 'A', request: { messages: [{ role: 'user', content: `start ${words('a')} end` }] } });
+    run.write({ case: 'big', arm: 'B', request: { messages: [{ role: 'user', content: `start ${words('b')} end` }] } });
+    const { A, B } = (await pageView(run.id)).cases[0].arms;
+    expect(A.sections[0].diff).toHaveLength(1);
+    expect(B.sections[0].diff).toEqual([{ start: 'start '.length, end: B.sections[0].text.length - ' shared end'.length, kind: 'ins' }]);
+  });
+
+  it('leaves a case with one arm unmarked', async () => {
+    const run = writeSampleRun({ root, git: () => GIT });
+    const lone = (await pageView(run.id)).cases.find((c) => c.id === 'ferry#3')!;
+    expect(lone.arms.A.sections.every((s: Section) => !s.changed)).toBe(true);
+  });
+});
+
+/** The text each evidence label covers in a section or output, read back through the page's segments. */
+const covered = (text: string, evidence: Section['evidence'], diff: Mark[] = []) =>
+  segments(text, diff, evidence)
+    .filter((seg: { evidence: unknown[] }) => seg.evidence.length)
+    .map((seg: { text: string; evidence: { label: string }[] }) => [seg.evidence.map((e) => e.label).join('+'), seg.text]);
+
+describe('evidence', () => {
+  it('lands on the output text by offset, including a role-word match', async () => {
+    const run = writeSampleRun({ root, git: () => GIT });
+    const view = await pageView(run.id);
+    const a1 = view.cases[0].arms.A;
+    expect(covered(a1.output, a1.outputEvidence)).toEqual([
+      ['named', 'Mira'],
+      ['named', 'Old Tam'],
+    ]);
+    const b2 = view.cases[1].arms.B;
+    expect(covered(b2.output, b2.outputEvidence)).toEqual([['role', 'old lamp seller']]);
+    expect(b2.outputEvidence[0]).toMatchObject({ tone: 'good', note: 'Role words for Old Tam.' });
+  });
+
+  it('lands on the request section its message offset falls in', async () => {
+    const run = writeSampleRun({ root, git: () => GIT });
+    const b1 = (await pageView(run.id)).cases[0].arms.B;
+    const characters = section(b1.sections, 'Characters');
+    expect(covered(characters.text, characters.evidence)).toEqual([['absent', 'Old Tam']]);
+    expect(characters.evidence[0].tone).toBe('bad');
+    expect(b1.sections.filter((s: Section) => s.evidence.length)).toHaveLength(1);
+  });
+
+  it('splits a span across sections, lists overlapping labels, and keeps bad offsets out', async () => {
+    const run = openRun(SAMPLE_HEADER, { root, git: () => GIT });
+    const system = 'Intro.\n## One\nalpha beta\n## Two\ngamma\n';
+    const cross = system.indexOf('beta');
+    run.write({
+      case: 'c',
+      arm: 'A',
+      request: { messages: [{ role: 'system', content: system }, { role: 'user', content: 'hello there' }] },
+      output: 'Mira and Tam',
+      evidence: [
+        { target: 'request', message: 0, start: cross, end: system.indexOf('gamma') + 5, label: 'named' },
+        { target: 'request', message: 1, start: 0, end: 5, label: 'unlisted' },
+        { target: 'output', start: 0, end: 8, label: 'named' },
+        { target: 'output', start: 5, end: 12, label: 'role' },
+        { target: 'output', start: 10, end: 99, label: 'named' },
+        { target: 'request', message: 7, start: 0, end: 1, label: 'named' },
+      ],
+    });
+    const a = (await pageView(run.id)).cases[0].arms.A;
+    expect(covered(section(a.sections, 'One').text, section(a.sections, 'One').evidence)).toEqual([['named', 'beta\n']]);
+    expect(covered(section(a.sections, 'Two').text, section(a.sections, 'Two').evidence)).toEqual([['named', '## Two\ngamma']]);
+    const user = section(a.sections, 'user message 1');
+    expect(covered(user.text, user.evidence)).toEqual([['unlisted', 'hello']]);
+    expect(user.evidence[0].tone).toBe('neutral');
+    expect(covered(a.output, a.outputEvidence)).toEqual([
+      ['named', 'Mira '],
+      ['named+role', 'and'],
+      ['role', ' Tam'],
+    ]);
+    expect(a.unplacedEvidence).toHaveLength(2);
+  });
+});
+
+const SORT_HEADER = {
+  ...SAMPLE_HEADER,
+  metrics: [{ id: 'score', label: 'Score', explain: 'Test score.', better: 'higher', primary: true }],
+};
+/** A run whose cases rank differently under every sort and direction; `lone` has one arm and `blank` a null value. */
+async function sortView(better: string) {
+  const run = openRun({ ...SORT_HEADER, metrics: [{ ...SORT_HEADER.metrics[0], better }] }, { root, git: () => GIT });
+  const values: Record<string, [number | null, number | null]> = { lone: [0.95, null], c1: [0.9, 0.6], blank: [0.2, null], c2: [0.5, 0.1], c3: [0.3, 0.3] };
+  for (const [id, [a, b]] of Object.entries(values)) {
+    run.write({ case: id, arm: 'A', metrics: { score: a } });
+    if (id !== 'lone') run.write({ case: id, arm: 'B', metrics: { score: b } });
+  }
+  return pageView(run.id);
+}
+const order = (view: Awaited<ReturnType<typeof pageView>>, by: string) => sortCases(view, by).map((c: { id: string }) => c.id);
+
+describe('sorts on the primary metric', () => {
+  it('put the widest gap between arms first, whatever the direction', async () => {
+    expect(order(await sortView('higher'), 'gap')).toEqual(['c2', 'c1', 'c3', 'lone', 'blank']);
+    expect(order(await sortView('lower'), 'gap')).toEqual(['c2', 'c1', 'c3', 'lone', 'blank']);
+  });
+
+  it('rank worst first by the worst arm in the good direction', async () => {
+    expect(order(await sortView('higher'), 'worst')).toEqual(['c2', 'c3', 'c1', 'lone', 'blank']);
+    expect(order(await sortView('lower'), 'worst')).toEqual(['c1', 'c2', 'c3', 'lone', 'blank']);
+  });
+
+  it('rank best first by the best arm in the good direction', async () => {
+    expect(order(await sortView('higher'), 'best')).toEqual(['c1', 'c2', 'c3', 'lone', 'blank']);
+    expect(order(await sortView('lower'), 'best')).toEqual(['c2', 'c3', 'c1', 'lone', 'blank']);
+  });
+
+  it('ignore a declared arm that no case recorded', async () => {
+    const header = { ...SORT_HEADER, arms: [...SORT_HEADER.arms, { id: 'C', description: 'Never run' }] };
+    const run = openRun(header, { root, git: () => GIT });
+    for (const [id, a, b] of [['small', 0.5, 0.4], ['wide', 0.9, 0.1]] as const) {
+      run.write({ case: id, arm: 'A', metrics: { score: a } });
+      run.write({ case: id, arm: 'B', metrics: { score: b } });
+    }
+    expect(order(await pageView(run.id), 'gap')).toEqual(['wide', 'small']);
+  });
+
+  it('keep record order by case, and turn worst and best off when no direction is better', async () => {
+    const view = await sortView('none');
+    expect(order(view, 'case')).toEqual(['lone', 'c1', 'blank', 'c2', 'c3']);
+    expect(sortAvailable(view, 'worst')).toBe(false);
+    expect(sortAvailable(view, 'best')).toBe(false);
+    expect(sortAvailable(view, 'gap')).toBe(true);
+    expect(order(view, 'worst')).toEqual(['lone', 'c1', 'blank', 'c2', 'c3']);
   });
 });
 

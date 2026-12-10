@@ -1,5 +1,5 @@
 // Probe Viewer page: the run list at `/`, one run at `/run/<probe>/<start time>`, the open case in `?case=`.
-import { loadRun } from './runLoader.mjs';
+import { loadRun, primaryMetric, segments, SORTS, sortAvailable, sortCases } from './runLoader.mjs';
 
 const app = document.getElementById('app');
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -73,31 +73,79 @@ function caseRow(c, view, selected) {
   return `<div class="case-row${c.id === selected ? ' sel' : ''}" data-case="${esc(c.id)}"><span class="cid">${esc(c.id)}</span><span class="pills">${pills}</span><span class="input">${esc(inputText(first?.input))}</span></div>`;
 }
 
-function armColumn(arm, record) {
+const DIFF_TIP = { ins: 'Inserted: this arm has these words and the control does not.', del: 'Removed: the control has these words and another arm does not.' };
+const evidenceTip = (items) => items.map((e) => (e.note ? `${e.label}: ${e.note}` : e.label)).join('\n');
+const toneOf = (items) => (items.some((e) => e.tone === 'bad') ? 'bad' : items.some((e) => e.tone === 'good') ? 'good' : 'neutral');
+
+/** Text with its diff marks and evidence highlights. */
+function marked(text, diff, evidence) {
+  return segments(text, diff, evidence)
+    .map((seg) => {
+      let html = esc(seg.text);
+      if (seg.diff) html = `<span class="d-${seg.diff}" title="${esc(DIFF_TIP[seg.diff])}">${html}</span>`;
+      if (seg.evidence.length)
+        html = `<mark class="ev ${toneOf(seg.evidence)}" data-labels="${esc(seg.evidence.map((e) => e.label).join(' '))}" title="${esc(evidenceTip(seg.evidence))}">${html}</mark>`;
+      return html;
+    })
+    .join('');
+}
+
+function sectionBlock(s) {
+  const state = s.changed
+    ? '<span class="chg" title="Differs from the paired section of another arm.">changed</span>'
+    : '<span class="same" title="Same text as the paired section of every other arm.">same</span>';
+  const ev = s.evidence.length ? `<span class="evc" title="Evidence spans in this section.">${s.evidence.length} evidence</span>` : '';
+  const open = s.changed || s.evidence.length ? ' open' : '';
+  return `<details class="section${s.changed ? ' changed' : ''}" data-section="${esc(s.id)}"${open}><summary><span>${esc(s.title)}</span><span class="role">${esc(s.role)}</span>${state}${ev}${size(s.tokens)}</summary><pre>${marked(s.text, s.diff, s.evidence)}</pre></details>`;
+}
+
+function armColumn(arm, record, active) {
   const head = `<h2>${esc(arm.id)} <span class="desc">${esc(arm.description)}</span></h2>`;
-  if (!record) return `<div class="col" data-arm="${esc(arm.id)}">${head}<p class="no-arm">No record for this arm in this case.</p></div>`;
-  return `<div class="col" data-arm="${esc(arm.id)}">${head}
+  const cls = `col${active ? ' active' : ''}`;
+  if (!record) return `<div class="${cls}" data-arm="${esc(arm.id)}">${head}<p class="no-arm">No record for this arm in this case.</p></div>`;
+  const unplaced = record.unplacedEvidence.length
+    ? `<p class="dirty" title="Evidence whose target, message or offsets do not fit this record's text.">${record.unplacedEvidence.length === 1 ? '1 evidence item' : `${record.unplacedEvidence.length} evidence items`} could not be placed</p>`
+    : '';
+  return `<div class="${cls}" data-arm="${esc(arm.id)}">${head}
     <div class="input-box" title="Probe input">${esc(inputText(record.input))}</div>
     <div class="pills-row">${record.metrics.map((m) => `<span class="pill metric" data-metric="${esc(m.id)}" title="${esc(m.tip)}">${esc(m.label)} ${esc(num(m.value))}</span>`).join('')}</div>
+    ${unplaced}
     <h3>Output ${size(record.outputTokens, 'Output text measured as prompt tokens on the cloud default model.')}</h3>
-    <pre class="output">${esc(record.output || '(no output)')}</pre>
+    <pre class="output">${record.output ? marked(record.output, [], record.outputEvidence) : '(no output)'}</pre>
     <h3>Request · ${record.sections.length} sections ${size(record.requestTokens, 'Sum of the section token counts.')}</h3>
-    ${record.sections
-      .map(
-        (s) => `<details class="section" data-section="${esc(s.id)}"><summary><span>${esc(s.title)}</span><span class="role">${esc(s.role)}</span>${size(s.tokens)}</summary><pre>${esc(s.text)}</pre></details>`,
-      )
-      .join('')}
+    ${record.sections.map(sectionBlock).join('')}
   </div>`;
 }
 
-function renderCase(view, caseId) {
+const SORT_LABEL = { case: 'Case', gap: 'Gap', worst: 'Worst', best: 'Best' };
+function sortTip(view, order) {
+  const m = primaryMetric(view);
+  if (order === 'case') return 'Record order.';
+  if (!m) return 'Off: the run declares no metric.';
+  if (!sortAvailable(view, order)) return `Off: ${m.label} has no better direction.`;
+  if (order === 'gap') return `Widest spread of ${m.label} across arms first.`;
+  return `${order === 'worst' ? 'Worst' : 'Best'} arm by ${m.label} first (${m.better} is better).`;
+}
+
+function sortBar(view, order) {
+  const buttons = SORTS.map(
+    (s) =>
+      `<button type="button" data-sort="${s}" class="${s === order ? 'on' : ''}" title="${esc(sortTip(view, s))}"${sortAvailable(view, s) ? '' : ' disabled'}>${SORT_LABEL[s]}</button>`,
+  );
+  return `<div class="sorts" role="group" aria-label="Sort cases">${buttons.join('')}</div>`;
+}
+
+function renderCase(view, caseId, armId) {
   const main = app.querySelector('.main');
   const c = view.cases.find((x) => x.id === caseId);
   if (!c) {
     main.innerHTML = '<p class="empty">Pick a case.</p>';
     return;
   }
-  main.innerHTML = `<div class="cols" style="grid-template-columns:repeat(${view.arms.length},minmax(0,1fr))">${view.arms.map((arm) => armColumn(arm, c.arms[arm.id])).join('')}</div>`;
+  const tabs = view.arms
+    .map((arm) => `<button type="button" role="tab" data-tab="${esc(arm.id)}" aria-selected="${arm.id === armId}" title="${esc(arm.description)}">${esc(arm.id)}</button>`)
+    .join('');
+  main.innerHTML = `<div class="tabs" role="tablist">${tabs}</div><div class="cols" style="--arms:${view.arms.length}">${view.arms.map((arm) => armColumn(arm, c.arms[arm.id], arm.id === armId)).join('')}</div>`;
 }
 
 async function showRun(id) {
@@ -111,19 +159,52 @@ async function showRun(id) {
   const data = await response.json();
   const view = loadRun(data);
   const params = new URLSearchParams(location.search);
-  const selected = params.get('case') ?? view.cases[0]?.id ?? null;
-  app.innerHTML = `<div class="run">${provenance(view, id)}<div class="body"><nav class="cases">${
-    view.cases.map((c) => caseRow(c, view, selected)).join('') || '<p class="empty">No records yet.</p>'
-  }</nav><main class="main"></main></div></div>`;
-  renderCase(view, selected);
-  app.querySelector('.cases').addEventListener('click', (event) => {
-    const row = event.target instanceof Element ? event.target.closest('.case-row') : null;
-    if (!row) return;
-    for (const other of app.querySelectorAll('.case-row')) other.classList.toggle('sel', other === row);
+  const wanted = { arm: params.get('arm'), sort: params.get('sort') };
+  const state = {
+    case: params.get('case') || (view.cases[0]?.id ?? null),
+    arm: view.arms.some((a) => a.id === wanted.arm) ? wanted.arm : (view.arms[0]?.id ?? null),
+    sort: SORTS.includes(wanted.sort ?? '') && sortAvailable(view, wanted.sort) ? wanted.sort : 'case',
+  };
+  const remember = () => {
     const url = new URL(location.href);
-    url.searchParams.set('case', row.dataset.case ?? '');
+    for (const key of ['case', 'arm', 'sort']) {
+      if (state[key]) url.searchParams.set(key, state[key]);
+      else url.searchParams.delete(key);
+    }
     history.replaceState(null, '', url);
-    renderCase(view, row.dataset.case);
+  };
+  const renderList = () => {
+    app.querySelector('.case-list').innerHTML =
+      sortCases(view, state.sort).map((c) => caseRow(c, view, state.case)).join('') || '<p class="empty">No records yet.</p>';
+  };
+  app.innerHTML = `<div class="run">${provenance(view, id)}<div class="body"><nav class="cases">${sortBar(view, state.sort)}<div class="case-list"></div></nav><main class="main"></main></div></div>`;
+  renderList();
+  renderCase(view, state.case, state.arm);
+  app.querySelector('.cases').addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const sort = target?.closest('button[data-sort]');
+    if (sort instanceof HTMLButtonElement) {
+      if (sort.disabled) return;
+      state.sort = sort.dataset.sort ?? 'case';
+      for (const b of app.querySelectorAll('button[data-sort]')) b.classList.toggle('on', b === sort);
+      renderList();
+      remember();
+      return;
+    }
+    const row = target?.closest('.case-row');
+    if (!(row instanceof HTMLElement)) return;
+    for (const other of app.querySelectorAll('.case-row')) other.classList.toggle('sel', other === row);
+    state.case = row.dataset.case ?? null;
+    remember();
+    renderCase(view, state.case, state.arm);
+  });
+  app.querySelector('.main').addEventListener('click', (event) => {
+    const tab = event.target instanceof Element ? event.target.closest('button[data-tab]') : null;
+    if (!(tab instanceof HTMLButtonElement)) return;
+    state.arm = tab.dataset.tab ?? null;
+    for (const b of app.querySelectorAll('button[data-tab]')) b.setAttribute('aria-selected', String(b === tab));
+    for (const col of app.querySelectorAll('.col')) col.classList.toggle('active', col instanceof HTMLElement && col.dataset.arm === state.arm);
+    remember();
   });
 }
 

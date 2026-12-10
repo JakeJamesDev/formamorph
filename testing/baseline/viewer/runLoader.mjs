@@ -48,16 +48,163 @@ export function splitSections(messages = []) {
     const role = message?.role ?? 'unknown';
     const text = messageText(message?.content);
     if (role !== 'system') {
-      sections.push({ id: `m${index}`, message: index, role, title: `${role} message ${index}`, text });
+      sections.push({ id: `m${index}`, message: index, offset: 0, role, title: `${role} message ${index}`, text });
       return;
     }
+    const seen = new Map();
+    let offset = 0;
     for (const piece of text.split(/^(?=## )/m)) {
       if (!piece) continue;
       const title = piece.startsWith('## ') ? piece.slice(3).split('\n')[0].trim() : '(preamble)';
-      sections.push({ id: `m${index}:${title}`, message: index, role, title, text: piece });
+      const nth = (seen.get(title) ?? 0) + 1;
+      seen.set(title, nth);
+      sections.push({ id: `m${index}:${title}${nth > 1 ? `#${nth}` : ''}`, message: index, offset, role, title, text: piece });
+      offset += piece.length;
     }
   });
   return sections;
+}
+
+const tokenize = (text) => text.match(/\s+|[^\s]+/g) ?? [];
+/** Cells above which the diff gives up on word matching and marks the whole changed middle. */
+const DIFF_CELLS = 4_000_000;
+
+/**
+ * Word diff of `a` against `b`: the character ranges of `a` that `b` lacks (`removed`) and of `b` that `a` lacks
+ * (`added`). Words and the whitespace between them are the units; the common prefix and suffix are trimmed first.
+ */
+export function wordDiff(a, b) {
+  const ta = tokenize(a);
+  const tb = tokenize(b);
+  let head = 0;
+  while (head < ta.length && head < tb.length && ta[head] === tb[head]) head++;
+  let tail = 0;
+  while (tail < ta.length - head && tail < tb.length - head && ta[ta.length - 1 - tail] === tb[tb.length - 1 - tail]) tail++;
+  const ma = ta.slice(head, ta.length - tail);
+  const mb = tb.slice(head, tb.length - tail);
+  const keepA = new Array(ma.length).fill(false);
+  const keepB = new Array(mb.length).fill(false);
+  if (ma.length && mb.length && ma.length * mb.length <= DIFF_CELLS) {
+    const w = mb.length + 1;
+    const lcs = new Uint32Array((ma.length + 1) * w);
+    for (let i = ma.length - 1; i >= 0; i--)
+      for (let j = mb.length - 1; j >= 0; j--)
+        lcs[i * w + j] = ma[i] === mb[j] ? lcs[(i + 1) * w + j + 1] + 1 : Math.max(lcs[(i + 1) * w + j], lcs[i * w + j + 1]);
+    for (let i = 0, j = 0; i < ma.length && j < mb.length; ) {
+      if (ma[i] === mb[j]) {
+        keepA[i++] = true;
+        keepB[j++] = true;
+      } else if (lcs[(i + 1) * w + j] >= lcs[i * w + j + 1]) i++;
+      else j++;
+    }
+  }
+  const ranges = (tokens, keep) => {
+    const out = [];
+    let pos = tokens.slice(0, head).reduce((n, t) => n + t.length, 0);
+    keep.forEach((kept, k) => {
+      const end = pos + tokens[head + k].length;
+      if (!kept) {
+        const last = out[out.length - 1];
+        if (last && last.end === pos) last.end = end;
+        else out.push({ start: pos, end });
+      }
+      pos = end;
+    });
+    return out;
+  };
+  return { removed: ranges(ta, keepA), added: ranges(tb, keepB) };
+}
+
+/** Marks sections against the case's control (its first declared arm): removed words there, inserted words elsewhere. */
+function diffCase(arms, armOrder) {
+  const ids = armOrder.filter((id) => arms[id]);
+  const control = arms[ids[0]];
+  if (!control) return;
+  const controlById = new Map(control.sections.map((s) => [s.id, s]));
+  for (const section of control.sections) section.diff = [];
+  for (const id of ids.slice(1)) {
+    const paired = new Set();
+    for (const section of arms[id].sections) {
+      paired.add(section.id);
+      const partner = controlById.get(section.id);
+      if (!partner) {
+        section.diff = section.text ? [{ start: 0, end: section.text.length, kind: 'ins' }] : [];
+        continue;
+      }
+      const { removed, added } = wordDiff(partner.text, section.text);
+      section.diff = added.map((r) => ({ ...r, kind: 'ins' }));
+      partner.diff.push(...removed.map((r) => ({ ...r, kind: 'del' })));
+    }
+    for (const section of control.sections)
+      if (!paired.has(section.id) && section.text) section.diff.push({ start: 0, end: section.text.length, kind: 'del' });
+  }
+  for (const section of control.sections) section.diff = mergeRanges(section.diff);
+  for (const id of ids) for (const section of arms[id].sections) section.changed = section.diff.length > 0;
+}
+
+/** Sorted, overlap-free ranges of one kind. */
+function mergeRanges(ranges) {
+  const out = [];
+  for (const r of [...ranges].sort((x, y) => x.start - y.start)) {
+    const last = out[out.length - 1];
+    if (last && r.start <= last.end) last.end = Math.max(last.end, r.end);
+    else out.push({ ...r });
+  }
+  return out;
+}
+
+/**
+ * A text cut at every diff and evidence boundary. Each segment carries its diff kind (`ins`, `del` or null) and the
+ * evidence items that cover it, so the page renders highlights without offset math.
+ */
+export function segments(text, diff = [], evidence = []) {
+  const cuts = new Set([0, text.length]);
+  for (const r of [...diff, ...evidence]) {
+    cuts.add(r.start);
+    cuts.add(r.end);
+  }
+  const points = [...cuts].sort((x, y) => x - y);
+  const out = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const [start, end] = [points[i], points[i + 1]];
+    if (start === end) continue;
+    out.push({
+      text: text.slice(start, end),
+      diff: diff.find((r) => r.start <= start && r.end >= end)?.kind ?? null,
+      evidence: evidence.filter((e) => e.start <= start && e.end >= end),
+    });
+  }
+  return out;
+}
+
+const validSpan = (e, length) => Number.isInteger(e?.start) && Number.isInteger(e?.end) && e.start >= 0 && e.start < e.end && e.end <= length;
+
+/** Places a record's evidence on the output and on the request sections its offsets fall in; the rest is unplaced. */
+function placeEvidence(view, legend) {
+  const tones = new Map(legend.map((entry) => [entry.label, entry.tone]));
+  const item = (e, start, end) => ({ start, end, label: String(e.label ?? ''), note: e.note ?? null, tone: tones.get(e.label) ?? 'neutral' });
+  view.outputEvidence = [];
+  view.unplacedEvidence = [];
+  for (const section of view.sections) section.evidence = [];
+  for (const e of view.rawEvidence) {
+    if (e?.target === 'output') {
+      if (validSpan(e, view.output.length)) view.outputEvidence.push(item(e, e.start, e.end));
+      else view.unplacedEvidence.push(e);
+      continue;
+    }
+    const parts = view.sections.filter((s) => s.message === e?.message);
+    const length = parts.reduce((n, s) => n + s.text.length, 0);
+    if (e?.target !== 'request' || parts.length === 0 || !validSpan(e, length)) {
+      view.unplacedEvidence.push(e);
+      continue;
+    }
+    for (const s of parts) {
+      const start = Math.max(e.start, s.offset) - s.offset;
+      const end = Math.min(e.end, s.offset + s.text.length) - s.offset;
+      if (start < end) s.evidence.push(item(e, start, end));
+    }
+  }
+  delete view.rawEvidence;
 }
 
 const NOT_DECLARED = 'Not declared in the run header.';
@@ -101,7 +248,7 @@ function armView(record, header, tokenOf) {
     output,
     outputTokens: tokenOf(output),
     metrics,
-    evidence: record.evidence ?? [],
+    rawEvidence: Array.isArray(record.evidence) ? record.evidence : [],
     sections,
     requestTokens: sections.some((s) => s.tokens == null) ? null : sections.reduce((sum, s) => sum + s.tokens, 0),
   };
@@ -121,12 +268,50 @@ export function loadRun({ header, records = '', tokens = null }) {
   }
   const declared = header.arms ?? [];
   const seen = [...new Set(parsed.records.map((r) => r.arm))].filter((id) => !declared.some((arm) => arm.id === id));
+  const arms = [...declared, ...seen.map((id) => ({ id, description: NOT_DECLARED }))];
+  const legend = (header.legend ?? []).map((entry) => ({ ...entry, tip: legendTip(entry) }));
+  for (const caseArms of byCase.values()) {
+    for (const view of Object.values(caseArms)) placeEvidence(view, legend);
+    diffCase(caseArms, arms.map((arm) => arm.id));
+  }
   return {
     header,
-    arms: [...declared, ...seen.map((id) => ({ id, description: NOT_DECLARED }))],
+    arms,
     metrics: (header.metrics ?? []).map((decl) => ({ ...decl, tip: metricTip(decl) })),
-    legend: (header.legend ?? []).map((entry) => ({ ...entry, tip: legendTip(entry) })),
-    cases: [...byCase.entries()].map(([id, arms]) => ({ id, arms })),
+    legend,
+    cases: [...byCase.entries()].map(([id, caseArms]) => ({ id, arms: caseArms })),
     skipped: parsed.skipped,
   };
+}
+
+/** The metric the sorts use: the one declared primary, else the first declared. */
+export const primaryMetric = (view) => view.metrics.find((m) => m.primary) ?? view.metrics[0] ?? null;
+
+export const SORTS = ['case', 'gap', 'worst', 'best'];
+
+/** Whether a sort can rank this run: worst and best need a primary metric with a good direction. */
+export function sortAvailable(view, order) {
+  if (order === 'case') return true;
+  const metric = primaryMetric(view);
+  if (!metric) return false;
+  return order === 'gap' || metric.better === 'higher' || metric.better === 'lower';
+}
+
+/** Cases by the primary metric; a case missing a recorded arm or a value sorts last, and ties keep record order. */
+export function sortCases(view, order) {
+  if (!sortAvailable(view, order) || order === 'case') return [...view.cases];
+  const metric = primaryMetric(view);
+  const sign = metric.better === 'lower' ? -1 : 1;
+  const recorded = view.arms.filter((arm) => view.cases.some((c) => c.arms[arm.id]));
+  const score = (c) => {
+    const values = recorded.map((arm) => c.arms[arm.id]?.metrics.find((m) => m.id === metric.id)?.value);
+    if (values.some((v) => typeof v !== 'number' || !Number.isFinite(v))) return null;
+    if (order === 'gap') return Math.max(...values) - Math.min(...values);
+    const good = values.map((v) => v * sign);
+    return order === 'worst' ? -Math.min(...good) : Math.max(...good);
+  };
+  return view.cases
+    .map((c, index) => ({ c, index, score: score(c) }))
+    .sort((x, y) => (x.score == null) - (y.score == null) || (y.score ?? 0) - (x.score ?? 0) || x.index - y.index)
+    .map((entry) => entry.c);
 }
