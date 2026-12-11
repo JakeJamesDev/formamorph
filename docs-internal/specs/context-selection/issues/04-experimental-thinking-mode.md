@@ -1,7 +1,7 @@
 # 04: Experimental Thinking Mode
 
 Status: needs-info
-Blocked by: 03
+Blocked by: 03, 06
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
 Model rationale: Opus at high: it changes prompt text (the Experimental preset), settings and the turn pipeline, and it carries a For you line. The existing Thinking Modes in the turn passes are the example.

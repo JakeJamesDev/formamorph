@@ -2,7 +2,7 @@ import { buildDictionaryContext } from '../dictionaryUtils';
 import { formatStoryTime, type ClockStyle } from '../gameClock';
 import {
   buildDestinationsContext, buildLocationContext, buildLocationList, buildParentLocationContext, buildReachableLocationsContext,
-  buildSublocationsContext, chipFamilyRuns, chipFamilyValues, chipFormat, emptyRosterRuns, entityRosterRuns, hasOnlyWith, ownedStatLines,
+  buildSublocationsContext, chipFamilyRuns, chipFamilyValues, chipFormat, emptyRosterRuns, entityOneLiners, entityRosterRuns, hasOnlyWith, nearbyPlaceList, oneLineSummary, ownedStatLines,
   knownEntityIds, knownEntityRuns, reachableEntityIds, reachableEntityRuns, scopedChipRuns, scopedChipValues, sublocationEntityIds, sublocationEntityRuns, type ContextOpts,
 } from '../locationContext';
 import { relatedIds, relationshipCast, relationshipLines } from '../entityRelationships';
@@ -272,11 +272,18 @@ function entityScopes(scene: ChipScene, cast = sceneRelationshipCast(scene)): Re
     // Each relationship prints once over the selected blocks, as over the chain.
     const lines = relationshipLines(cast, picked.map((r) => r.id), personaId);
     const base = { ...roster(opts, lines), notHereIds: new Set(picked.filter((r) => !r.here).map((r) => r.id)), nameOnly: false, preferSummary: false };
-    return joinScopeRuns([
+    const blocks = [
       entityRosterRuns(tierIds('full'), entities, base),
       entityRosterRuns(tierIds('summary'), entities, { ...base, preferSummary: true }),
       entityRosterRuns(tierIds('nameOnly'), entities, { ...base, nameOnly: true }),
-    ], { ...opts, nameOnly: false });
+    ];
+    if (selection.oneLiners) {
+      const kept = new Set([...presentIds, ...picked.map((r) => r.id)]);
+      const broad = [...nearbyIds, ...knownEntityIds(location, locations, outer, pulledIds, personaRef)];
+      const leftOut = [...new Set(broad)].filter((id) => !kept.has(id));
+      blocks.push(runs(entityOneLiners(leftOut, outer, opts.format)));
+    }
+    return joinScopeRuns(blocks, { ...opts, nameOnly: false });
   };
   return {
     '': here,
@@ -312,7 +319,15 @@ function selectedLocationContext(scene: ChipScene, opts: ContextOpts): string {
       const place = r.kind === 'location' && r.id !== location?.id ? locations.find((l) => l.id === r.id) : undefined;
       return place ? [place] : [];
     });
-    const parts = [buildLocationContext(location, { format: opts.format }), buildLocationList(others, { preferSummary: true, format: opts.format, notHere: true })];
+    const selectedIds = new Set(selection.records.map((r) => r.id));
+    const leftOut = selection.oneLiners
+      ? nearbyPlaceList(location, locations).filter((l) => l.id !== location?.id && !selectedIds.has(l.id)).map((l) => ({ ...l, aiSummary: oneLineSummary(l) }))
+      : [];
+    const parts = [
+      buildLocationContext(location, { format: opts.format }),
+      buildLocationList(others, { preferSummary: true, format: opts.format, notHere: true }),
+      buildLocationList(leftOut, { preferSummary: true, format: opts.format, notHere: true }),
+    ];
     return textOf(joinScopeRuns(parts.map((part) => runs(part)), {}));
   }
   const outerOpts = { ...opts, preferSummary: true, notHere: true };

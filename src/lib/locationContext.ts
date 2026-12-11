@@ -66,8 +66,8 @@ function appendAllowedFields<T>(
 }
 
 // The here mark: a record listed though it is elsewhere carries one of these, by format.
-const NOT_HERE_SUFFIX = " (not here)";
-const NOT_HERE_LINE = "  - Not here\n";
+export const NOT_HERE_SUFFIX = " (not here)";
+export const NOT_HERE_LINE = "  - Not here\n";
 const NOT_HERE_ATTRIBUTE = ' here="false"';
 
 /** How a location list renders. `notHere` marks every listed place as elsewhere. */
@@ -105,6 +105,39 @@ export function buildLocationList(
     output += hasDesc ? `${name}: ${desc}${suffix}\n` : `${name}${suffix}\n`;
   }
   return output;
+}
+
+/** An item's one-line summary: its authored summary, else the first sentence of its description. */
+export function oneLineSummary(item: { aiSummary?: string; aiDescription?: string }): string {
+  const summary = item.aiSummary?.trim();
+  if (summary) return summary;
+  const description = item.aiDescription?.trim() ?? "";
+  return description.split(/(?<=[.!?])\s+/)[0] ?? "";
+}
+
+/** One line per entity, each marked not here: name, pronouns and {@link oneLineSummary}. */
+export function entityOneLiners(ids: readonly string[], entities: readonly Entity[], format: ContextFormat = "simple"): string {
+  return ids.flatMap((id) => {
+    const entity = entities.find((e) => e.id === id);
+    if (!entity) return [];
+    const pronouns = entity.pronouns?.trim();
+    const summary = oneLineSummary(entity);
+    if (format === "xml") {
+      const inner = [`<name>${xmlEscape(entity.name)}</name>`, pronouns ? `<pronouns>${xmlEscape(pronouns)}</pronouns>` : "",
+        summary ? `<summary>${xmlEscape(summary)}</summary>` : ""].join("");
+      return [`<entity${NOT_HERE_ATTRIBUTE}>${inner}</entity>\n`];
+    }
+    const tail = `${pronouns ? ` (${pronouns})` : ""}${summary ? `: ${summary}` : ""}`;
+    if (format === "markdown") return [`- **${entity.name}**${tail}\n${NOT_HERE_LINE}`];
+    return [`${entity.name}${NOT_HERE_SUFFIX}${tail}\n`];
+  }).join("");
+}
+
+/** The places the Sub and Reachable location scopes list from `current`, each once. */
+export function nearbyPlaceList(current: MaybeLocation, locations: GameLocation[]): GameLocation[] {
+  if (!current) return [];
+  const kids = locations.filter((l) => (l.parentId ?? null) === current.id);
+  return [...new Map([...kids, ...reachableLocations(current, locations)].map((l) => [l.id, l])).values()];
 }
 
 /**

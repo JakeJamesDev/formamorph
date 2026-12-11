@@ -1,5 +1,5 @@
 // Narration A/B probe: replays the captured narration requests of the retrieval captures with today's context
-// (control) and with Context Selection's `selected` chips spliced in (selected, and selected with no embedder).
+// (control) and with Context Selection's `selected` chips spliced in (selected, and selected with one-liners for what it leaves out).
 //   npm run probe:narration-ab -- --cheap                 coverage and prompt tokens on every captured turn, no narration
 //   npm run probe:narration-ab -- --ab [--runs 5]         the pre-registered sample, live narration per arm per run
 //   npm run probe:narration-ab -- --blind <run dir> [--batches 10] [--seed n]   writes the blind fact-error batches
@@ -15,7 +15,7 @@ import { authoredChipScene, type AuthoredWorld } from '@/lib/chipValues/authored
 import type { ChipScene } from '@/lib/chipValues/chipScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
 import {
-  DEFAULT_SELECTION_SETTINGS, selectContext, selectionEmbedText, type SelectedRecord, type SelectionKey, type SelectionVectors,
+  DEFAULT_SELECTION_SETTINGS, selectContext, selectionEmbedText, type SelectedRecord, type SelectionVectors,
 } from '@/lib/contextSelection';
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { entryEmbedText, entryVectorKey } from '@/lib/semanticDictionary';
@@ -24,7 +24,7 @@ import type { DictionaryEntry, GameLocation } from '@/types';
 import { nodeTextEmbedder } from './help-node-embedder';
 import { openRun, promptHash, RUNS_DIR } from './runRecord.mjs';
 import {
-  blindItems, blockBody, capturedEntityBlocks, dropPlanDirective, joinLabels, mean, recoverState, SELECTED_TOKENS, RECORD_WORDS, selectedItem, splitBlocks, spliceSelected, starCases, withRuntimeFields,
+  blindItems, blockBody, capturedEntityBlocks, dropPlanDirective, joinLabels, mean, notHereErrors, notHereNames, recoverState, SELECTED_TOKENS, RECORD_WORDS, selectedItem, splitBlocks, spliceSelected, starCases, withRuntimeFields,
   type BlindLabel, type FactError,
 } from './narrationAb';
 import { findSnippet, indexWorld, locateRecord, neededKeys, snippetWords, type Message, type RetrievalWorld, type TurnNeed } from './retrievalScore';
@@ -40,11 +40,10 @@ const SOURCES: Record<WorldKey, string> = { emberwatch: 'retrieval/2026-12-10T22
 const WORLDS = ['emberwatch', 'vane-hollow'] as const;
 type WorldKey = typeof WORLDS[number];
 type Script = 'names' | 'roles';
-const NO_EMBED_KEYS: SelectionKey[] = DEFAULT_SELECTION_SETTINGS.keys.filter((k) => k !== 'meaning' && k !== 'semanticLore');
 const ARMS = [
-  { id: 'control', description: "Today's context: the captured request, plan directive dropped" },
-  { id: 'selected', description: 'The captured request with the selected Location, Entities and Dictionary chips in place of the broad blocks' },
-  { id: 'selected-no-embed', description: 'As selected, with no embedder: Meaning and Semantic Lore skipped (Q14)' },
+  { id: 'control', description: "Today's context: the captured request, plan directive dropped", oneLiners: null },
+  { id: 'selected', description: 'The captured request with the selected Location, Entities and Dictionary chips in place of the broad blocks', oneLiners: false },
+  { id: 'selected-oneline', description: 'As selected, plus one line marked not here for each entity and place the broad blocks list and the selection leaves out', oneLiners: true },
 ] as const;
 type ArmId = typeof ARMS[number]['id'];
 
@@ -170,7 +169,7 @@ async function armRequest(ctx: WorldCtx, turn: Turn, arm: ArmId, embed: Embed | 
   const lore = ctx.lore.map((e) => (e.enabled === false && fired.has(e.id) ? { ...e, enabled: true } : e));
   const { location } = state;
   const base = ctx.sceneAt(turn.script, location);
-  const useVectors = arm === 'selected' && ctx.vectors && embed;
+  const useVectors = ctx.vectors && embed;
   const vectors: SelectionVectors | null = useVectors ? { query: (await embed([turn.action]))[0], ...ctx.vectors! } : null;
   const prevTurn = turn.turn - 1;
   const selection = selectContext({
@@ -184,7 +183,6 @@ async function armRequest(ctx: WorldCtx, turn: Turn, arm: ArmId, embed: Embed | 
     digests: [...turn.digests].map(([n, digest]) => ({ turn: n, digest })),
     vectors,
     keywordLore: state.loreIds,
-    settings: arm === 'selected-no-embed' ? { keys: NO_EMBED_KEYS } : undefined,
   });
   const loreIds = new Set(selection.flatMap((r) => (r.kind === 'lore' ? [r.id] : [])));
   const resolved = (e: DictionaryEntry) => ({ ...e, value: base.resolve(e.value) });
@@ -193,7 +191,7 @@ async function armRequest(ctx: WorldCtx, turn: Turn, arm: ArmId, embed: Embed | 
     presentIds: state.hereIds,
     inSceneIds: state.hereIds,
     lore: lore.filter((e) => fired.has(e.id)).map(resolved),
-    selection: { records: selection, lore: lore.filter((e) => loreIds.has(e.id)).map(resolved) },
+    selection: { records: selection, lore: lore.filter((e) => loreIds.has(e.id)).map(resolved), oneLiners: arm === 'selected-oneline' },
   };
   const values = chipValues(scene);
   const captured = capturedEntityBlocks(system);
@@ -266,15 +264,15 @@ const LEGEND = [
   { label: 'selected', explain: 'A selected record: its tier, here mark and the keys that found it.', tone: 'neutral' },
 ];
 
-type SelectionHeader = { settings: typeof DEFAULT_SELECTION_SETTINGS; noEmbedKeys: readonly string[]; moduleHash: string };
+type SelectionHeader = { settings: typeof DEFAULT_SELECTION_SETTINGS; moduleHash: string };
 
 /** The selection facts as the viewer's Settings line shows them. */
-const settingsLine = ({ settings: s, noEmbedKeys, moduleHash }: SelectionHeader) => ({
+const settingsLine = ({ settings: s, moduleHash }: SelectionHeader) => ({
   meaning: `≥ ${s.meaningThreshold}, cap ${s.meaningCap} per kind`,
   'semantic lore': `≥ ${s.loreThreshold}, cap ${s.loreCap}`,
   keys: s.keys.join(', '),
-  'no-embed keys': noEmbedKeys.join(', '),
   'selection module': moduleHash,
+  'one-liners': ARMS.filter((a) => a.oneLiners).map((a) => a.id).join(', '),
 });
 
 /** The run header every mode shares: arms, selection settings, module hash and the prompt hashes (Q13). */
@@ -287,8 +285,8 @@ function header(mode: string, extra: Record<string, unknown>) {
     sources: SOURCES,
     labels: `${LABEL_FILES.scripted}, ${LABEL_FILES.choice}`,
     worlds: Object.fromEntries(WORLDS.map((w) => [w, scripts[w].world])),
-    selection: { settings: DEFAULT_SELECTION_SETTINGS, noEmbedKeys: NO_EMBED_KEYS, moduleHash, blocks: SELECTED_TOKENS },
-    settings: settingsLine({ settings: DEFAULT_SELECTION_SETTINGS, noEmbedKeys: NO_EMBED_KEYS, moduleHash }),
+    selection: { settings: DEFAULT_SELECTION_SETTINGS, moduleHash, blocks: SELECTED_TOKENS },
+    settings: settingsLine({ settings: DEFAULT_SELECTION_SETTINGS, moduleHash }),
     arms: ARMS,
     metrics: METRICS,
     legend: LEGEND,
@@ -297,7 +295,7 @@ function header(mode: string, extra: Record<string, unknown>) {
 }
 const PROMPTS = { narration: defaultSystemPrompt, selectedBlocks: SELECTED_TOKENS.map((t) => t.token).join('\n') };
 
-type PendingRecord = { case: string; arm: ArmId; input: Record<string, unknown>; request: Record<string, unknown> & { messages: Message[] }; output?: string; metrics: Record<string, number | null>; items: { key: string; status?: string }[]; evidence: unknown[] };
+type PendingRecord = { case: string; arm: ArmId; input: Record<string, unknown>; request: Record<string, unknown> & { messages: Message[] }; output?: string; metrics: Record<string, number | null>; items: { key: string; status?: string }[]; evidence: unknown[]; notHere?: string[] };
 
 /** Measures every section of the records on the endpoint, writes the viewer's token cache, and fills `promptTokens`. */
 async function fillTokens(dir: string, records: PendingRecord[]) {
@@ -443,6 +441,7 @@ async function ab() {
           metrics: { ...cov.metrics, endpointPromptTokens: promptTokens, factErrors: null },
           items: [...cov.items, ...(selection ?? []).map((s) => selectedItem(s, job.ctx.nameOf))],
           evidence: [...cov.evidence, ...(selection ? selectionEvidence(job.ctx, selection, messages) : [])],
+          notHere: notHereNames(String(messages[0].content)),
         });
       }
       done++;
@@ -516,12 +515,14 @@ async function score(dir: string) {
     tokensLower: t.meanPromptTokens < control.meanPromptTokens,
     factErrorsNotHigher: (t.factErrors ?? 0) <= (control.factErrors ?? 0),
   }));
+  const notHere = notHereErrors(records);
   const stars = starCases(records);
   writeFileSync(path.join(dir, 'stars.json'), `${JSON.stringify(stars, null, 2)}\n`);
-  writeFileSync(path.join(dir, 'report.json'), `${JSON.stringify({ table, perRun, bar, stars: stars.length }, null, 2)}\n`);
+  writeFileSync(path.join(dir, 'report.json'), `${JSON.stringify({ table, perRun, bar, notHere, stars: stars.length }, null, 2)}\n`);
   console.table(table);
   console.table(perRun);
   console.table(bar);
+  console.table(notHere);
   console.log(`${stars.length} starred cases in ${path.join(dir, 'stars.json')}`);
 }
 

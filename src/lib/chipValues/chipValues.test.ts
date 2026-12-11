@@ -655,6 +655,36 @@ describe('the selected scopes', () => {
     );
   });
 
+  describe('with one-liners', () => {
+    // The Merchant stands in the Gatehouse below; the Herald is known in Old Town and has no summary.
+    const herald: Entity = { id: 'herald', name: 'Herald', pronouns: 'she/her', knownIn: ['old-town'], aiDescription: 'Reads the decrees. Wears a red sash.' };
+    const lined = () => chipValues(scene({ entities: [...entities, herald], presentIds: ['guard', 'wanderer'], selection: { ...selection, oneLiners: true } }));
+
+    it('adds one line for each entity the broad scopes list and the selection leaves out, after the Name Only list', () => {
+      const values = lined();
+      expect(values('<ENTITIES|selected>')).toBe(
+        'Watchman (not here)\n  description: Walks the stalls.\n\nGuard\n  pronouns: he/him\n  summary: A burly guard.\n\nWanderer\n'
+        + 'Merchant (not here): Sells maps.\nHerald (not here) (she/her): Reads the decrees.\n',
+      );
+      expect(values('<ENTITIES|selected.markdown>')).toContain('- **Merchant**: Sells maps.\n  - Not here\n- **Herald** (she/her): Reads the decrees.\n  - Not here\n');
+      expect(values('<ENTITIES|selected.xml>')).toContain('<entity here="false"><name>Herald</name><pronouns>she/her</pronouns><summary>Reads the decrees.</summary></entity>\n');
+    });
+
+    it('adds one line for each place Sub and Reachable list and the selection leaves out, after the selected places', () => {
+      const values = lined();
+      expect(values('<LOCATION|selected.markdown>')).toBe(
+        `${values('<LOCATION|markdown>')}\n- **Market:** Stalls under canvas.\n  - Not here\n\n`
+        + '- **Gatehouse:** A cramped guard room.\n  - Not here\n- **Old Town:** Terraced streets above the river.\n  - Not here\n',
+      );
+    });
+
+    it('leaves the selected blocks as they are without the flag', () => {
+      const plain = chipValues(scene({ entities: [...entities, herald], presentIds: ['guard', 'wanderer'], selection }));
+      expect(plain('<ENTITIES|selected>')).not.toContain('Merchant');
+      expect(plain('<LOCATION|selected>')).not.toContain('Gatehouse');
+    });
+  });
+
   it('renders the selected lore by position, and the triggered lore without a selection', () => {
     expect(picked()('<DICTIONARY|selected>')).toBe('Tide Bell: Rings when the water turns.');
     expect(picked()('<DICTIONARY|before.selected>')).toBe(NONE_PLACEHOLDER);

@@ -2,6 +2,7 @@
 // prompt shows, and the blind fact-error batches. Pure, so the probe and its tests share them.
 import { defaultSystemPrompt, planDirective } from '@/components/game/GamePrompts';
 import type { SelectedRecord } from '@/lib/contextSelection';
+import { NOT_HERE_LINE, NOT_HERE_SUFFIX } from '@/lib/locationContext';
 import { findSnippet, snippetWords, type Message } from './retrievalScore';
 
 /** The captured prompt's blocks the selected chips replace (Q11, Q33). */
@@ -11,7 +12,7 @@ export const REPLACED_TITLES = [
 ] as const;
 
 /** The selected Entities block's opening line: what the block holds and what the not-here mark means (Q33). */
-export const SELECTED_ENTITIES_PRE = 'An entity is a character, creature, or object. These entries describe the entities this turn involves. An entry marked Not here is elsewhere right now: people here may speak of it, and it stays out of the scene.';
+export const SELECTED_ENTITIES_PRE = 'An entity is a character, creature, or object. These entries describe the entities this turn involves. An entry marked Not here is elsewhere when the turn starts. It joins the scene when the player\'s action goes to it or calls for it.';
 
 /** The selected blocks, each with the captured block whose place it takes. */
 export const SELECTED_TOKENS = [
@@ -223,18 +224,30 @@ export type ScoredRecord = {
   factErrors: FactError[];
 };
 
+/** The turns the iteration's evidence came from, starred with every arm's output. */
+export const EVIDENCE_TURNS = [
+  { turn: 'vane-hollow/names#13', note: 'evidence: the Tessin visit' },
+  { turn: 'emberwatch/roles#6', note: 'evidence: the innkeeper' },
+] as const;
+
+/** A record's sample turn: its case without the run suffix. */
+const turnOf = (c: string) => c.replace(/ r\d+$/, '');
+
 /**
  * The cases to read, per arm against the in-batch control: an error on a needed record the arm's prompt lacks and
- * control's held; a needed record lost, once per sample turn; and a selected-arm case 2 or more errors over control.
+ * control's held; a needed record lost, once per sample turn; a case 2 or more errors over control; and every arm's
+ * output on an evidence turn.
  */
-export function starCases(records: readonly ScoredRecord[], focusArm = 'selected') {
+export function starCases(records: readonly ScoredRecord[], evidence: readonly { turn: string; note: string }[] = EVIDENCE_TURNS) {
   const stars: { case: string; arm: string; note: string }[] = [];
   const held = (r: ScoredRecord, key: string) => r.items.some((i) => i.key === key && i.status === 'in prompt');
   for (const r of records) {
-    if (r.arm === 'control') continue;
+    const notes: string[] = evidence.filter((e) => e.turn === turnOf(r.case)).map((e) => e.note);
     const base = records.find((x) => x.case === r.case && x.arm === 'control');
-    if (!base) continue;
-    const notes: string[] = [];
+    if (r.arm === 'control' || !base) {
+      if (notes.length) stars.push({ case: r.case, arm: r.arm, note: notes.join('; ') });
+      continue;
+    }
     const dropped = r.factErrors.filter((e) => {
       const key = keyOfLabel(e.record);
       return key && !held(r, key) && held(base, key);
@@ -243,10 +256,47 @@ export function starCases(records: readonly ScoredRecord[], focusArm = 'selected
     const lost = (r.metrics.inPrompt ?? 0) < (base.metrics.inPrompt ?? 0);
     if (lost && r.input.run === 1) notes.push(`holds ${r.metrics.inPrompt} needed vs control ${base.metrics.inPrompt}`);
     const extra = (r.metrics.factErrors ?? 0) - (base.metrics.factErrors ?? 0);
-    if (r.arm === focusArm && extra >= 2) notes.push(`${r.metrics.factErrors} fact errors vs control ${base.metrics.factErrors}`);
+    if (extra >= 2) notes.push(`${r.metrics.factErrors} fact errors vs control ${base.metrics.factErrors}`);
     if (notes.length) stars.push({ case: r.case, arm: r.arm, note: notes.join('; ') });
   }
   return stars;
+}
+
+/** The names a markdown prompt marks not here: each entry above a Not here line, and each name-only roster mark. */
+export function notHereNames(prompt: string): string[] {
+  const names: string[] = [];
+  let entry: string | null = null;
+  for (const line of prompt.split('\n')) {
+    const head = /^- \*\*(.+?):?\*\*/.exec(line);
+    if (head) entry = head[1];
+    else if (line === NOT_HERE_LINE.trimEnd() && entry) names.push(entry);
+    for (const part of line.split(', ')) if (part.endsWith(NOT_HERE_SUFFIX)) names.push(part.slice(0, -NOT_HERE_SUFFIX.length));
+  }
+  return [...new Set(names)];
+}
+
+export type NotHereRecord = ScoredRecord & { notHere?: readonly string[] };
+
+/** Per selected arm: fact errors on the records its prompt marks not here, beside control's errors on the same records in the same case. */
+export function notHereErrors(records: readonly NotHereRecord[]) {
+  // Only characters, things and places carry the mark.
+  const nameOf = (e: FactError) => {
+    const key = keyOfLabel(e.record);
+    return key && key[0] !== 'd' ? key.slice(2) : undefined;
+  };
+  const on = (r: NotHereRecord | undefined, names: ReadonlySet<string>) => (r?.factErrors ?? []).filter((e) => names.has(nameOf(e) ?? '')).length;
+  const arms = [...new Set(records.map((r) => r.arm))].filter((a) => a !== 'control');
+  return arms.map((arm) => {
+    const rs = records.filter((r) => r.arm === arm);
+    let marked = 0, errors = 0, controlErrors = 0;
+    for (const r of rs) {
+      const names = new Set(r.notHere ?? []);
+      marked += names.size;
+      errors += on(r, names);
+      controlErrors += on(records.find((x) => x.case === r.case && x.arm === 'control'), names);
+    }
+    return { arm, marked, errors, controlErrors };
+  });
 }
 
 /** The mean of the numbers given, or null for none. */

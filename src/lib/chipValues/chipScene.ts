@@ -25,6 +25,8 @@ export interface ChipSelection {
   records: readonly SelectedRecord[];
   /** The selected lore, as runtime entries. */
   lore: readonly DictionaryEntry[];
+  /** Adds one not-here line for each entity and place the broad scopes list but the selection skips. */
+  oneLiners?: boolean;
 }
 
 /** The story clock as the Time chip reads it: the hours elapsed since the opening, on the world's calendar. */

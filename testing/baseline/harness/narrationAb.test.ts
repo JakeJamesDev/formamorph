@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { planDirective } from '@/components/game/GamePrompts';
+import { entityOneLiners } from '@/lib/locationContext';
+import type { Entity } from '@/types';
 import {
-  blindItems, capturedEntityBlocks, dropPlanDirective, joinLabels, recoverState, shuffled, starCases, spliceSelected, splitBlocks, TEMPLATE_ORDER, withRuntimeFields,
+  blindItems, capturedEntityBlocks, dropPlanDirective, joinLabels, notHereErrors, notHereNames, recoverState, shuffled, starCases, spliceSelected, splitBlocks, TEMPLATE_ORDER, withRuntimeFields,
 } from './narrationAb';
 
 const system = [
@@ -101,13 +103,76 @@ describe('starCases', () => {
     expect(stars).toEqual([{ case: 'w/names#1 r1', arm: 'selected', note: "errs on character or thing: Bram, which control's prompt held; holds 1 needed vs control 2" }]);
   });
 
-  it('stars a selected case two errors over control, and leaves one error over alone', () => {
+  it('stars a case two errors over control in either selected arm, and leaves one error over alone', () => {
     const both = ['e:Bram', 'd:Cold Iron'];
+    const twice = ['lore: Cold Iron', 'lore: Cold Iron'];
     const stars = starCases([
-      rec('control', 1, both, []), rec('selected', 1, both, ['lore: Cold Iron', 'lore: Cold Iron']), rec('selected-no-embed', 1, both, ['lore: Cold Iron', 'lore: Cold Iron']),
-      rec('control', 2, both, []), rec('selected', 2, both, ['lore: Cold Iron']),
-    ].map((r, i) => (i > 2 ? { ...r, case: 'w/names#1 r2' } : r)));
-    expect(stars).toEqual([{ case: 'w/names#1 r1', arm: 'selected', note: '2 fact errors vs control 0' }]);
+      rec('control', 1, both, []), rec('selected', 1, both, twice), rec('selected-oneline', 1, both, twice),
+      rec('control', 2, both, []), rec('selected', 2, both, ['lore: Cold Iron']), rec('selected-oneline', 2, both, ['lore: Cold Iron']),
+    ]);
+    expect(stars).toEqual([
+      { case: 'w/names#1 r1', arm: 'selected', note: '2 fact errors vs control 0' },
+      { case: 'w/names#1 r1', arm: 'selected-oneline', note: '2 fact errors vs control 0' },
+    ]);
+  });
+
+  it('stars every arm and run of an evidence turn, beside any other note', () => {
+    const both = ['e:Bram', 'd:Cold Iron'];
+    const evidence = [{ turn: 'w/names#1', note: 'evidence: the smith' }];
+    const stars = starCases([
+      rec('control', 1, both, []), rec('selected', 1, both, ['lore: Cold Iron', 'lore: Cold Iron']),
+      { ...rec('control', 1, both, []), case: 'w/names#2 r1' }, { ...rec('selected', 1, both, []), case: 'w/names#2 r1' },
+    ], evidence);
+    expect(stars).toEqual([
+      { case: 'w/names#1 r1', arm: 'control', note: 'evidence: the smith' },
+      { case: 'w/names#1 r1', arm: 'selected', note: 'evidence: the smith; 2 fact errors vs control 0' },
+    ]);
+  });
+
+  it('stars the Tessin visit and the innkeeper turns by default', () => {
+    const at = (c: string) => ({ ...rec('selected-oneline', 3, [], []), case: `${c} r3` });
+    expect(starCases([at('vane-hollow/names#13'), at('emberwatch/roles#6'), at('emberwatch/roles#60')]).map((s) => s.note))
+      .toEqual(['evidence: the Tessin visit', 'evidence: the innkeeper']);
+  });
+});
+
+describe('notHereNames', () => {
+  it('reads each entry above a Not here line and each name-only mark, and skips here entries', () => {
+    const prompt = [
+      '## Current Location', '- **Gate Yard:** Mud.', '- **Smithy:** A forge.', '  - Not here', '',
+      '## Entities', '- **Bram**', '  - pronouns: he/him', '- **Wenna**', '  - Not here', '  - pronouns: she/her',
+      '- **Tessin** (she/her): The smith.', '  - Not here', 'Hob, Ilsa (not here), Jory Pike (not here)',
+    ].join('\n');
+    expect(notHereNames(prompt)).toEqual(['Smithy', 'Wenna', 'Tessin', 'Ilsa', 'Jory Pike']);
+  });
+
+  it('reads the marks the one-liner renderer writes', () => {
+    const entities = [
+      { id: 'm', name: 'Moth', pronouns: 'she/her', aiSummary: 'Innkeeper.' },
+      { id: 's', name: 'Sable', aiDescription: 'The astronomer. She reads stars.' },
+    ] as unknown as Entity[];
+    expect(notHereNames(`## Entities\n${entityOneLiners(['m', 's'], entities, 'markdown')}`)).toEqual(['Moth', 'Sable']);
+  });
+});
+
+describe('notHereErrors', () => {
+  const rec = (arm: string, run: number, errors: string[], notHere?: string[]) => ({
+    case: `w/names#1 r${run}`, arm, input: { run }, metrics: {}, items: [], notHere,
+    factErrors: errors.map((record) => ({ quote: 'q', record, kind: 'invents' as const })),
+  });
+
+  it("counts each selected arm's errors on its not-here records beside control's on the same records and case", () => {
+    const rows = notHereErrors([
+      rec('control', 1, ['character or thing: Wenna', 'place: Smithy', 'character or thing: Bram']),
+      rec('selected', 1, ['character or thing: Wenna', 'character or thing: Wenna', 'character or thing: Bram'], ['Wenna']),
+      rec('selected-oneline', 1, [], ['Wenna', 'Smithy']),
+      rec('control', 2, []),
+      rec('selected', 2, ['lore: Wenna'], ['Wenna']),
+    ]);
+    expect(rows).toEqual([
+      { arm: 'selected', marked: 2, errors: 2, controlErrors: 1 },
+      { arm: 'selected-oneline', marked: 2, errors: 0, controlErrors: 2 },
+    ]);
   });
 });
 
@@ -130,7 +195,7 @@ describe('blind labels', () => {
 
   it('numbers the items after the shuffle, so an id says nothing about the arm', () => {
     // Records arrive case by case, three arms in a row, as the A/B writes them.
-    const arms = ['control', 'selected', 'selected-no-embed'];
+    const arms = ['control', 'selected', 'selected-oneline'];
     const entries = Array.from({ length: 60 }, (_, i) => ({ key: { arm: arms[i % 3] }, text: { n: i } }));
     const items = blindItems(entries, 20261211);
     expect(items.map((x) => x.item.id)).toEqual(entries.map((_, i) => `n${String(i + 1).padStart(4, '0')}`));
