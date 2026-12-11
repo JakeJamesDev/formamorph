@@ -17,6 +17,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 #### ➕ Added
 
 - **👤 User-facing**
+  - **Inventory:**
+    - **An item edit you undo can now be put back with Redo in the item's popup.** Redo stays until you edit the item again, finish a turn, or switch persona. Loading a save, rewinding or regenerating also clears it.
   - **The Inventory tab can delete the items lying at your location.** The AI is never told. Undo in the tray above the action box brings them back. On a stack, Delete asks how many.
   - **The wiki and help window now list what a rewind puts back and what it keeps.** The How to Play page covers stats, World Options, items, memories, your own edits and script changes.
   - **The wiki sidebar now marks the page you are on and lists its sections.** Page groups open and close. Longer pages also start with an On this page list, which helps on mobile.

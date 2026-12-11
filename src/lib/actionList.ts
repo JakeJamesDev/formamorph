@@ -116,7 +116,8 @@ const sameStat = (a: ListedActionFacts, b: StatFacts): a is StatFacts =>
 
 export type ItemEditFacts = Extract<ListedActionFacts, { kind: 'edit' }>;
 
-const sameSlots = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
+/** Whether two Slot Rule lists match. */
+export const sameSlots = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
 
 /** `next` after `newest` as one field edit: the first `from` and the newest `to`. Undefined once the two match. */
 function mergeField<T>(newest: FieldEdit<T> | undefined, next: FieldEdit<T> | undefined, same: (a: T, b: T) => boolean): FieldEdit<T> | undefined {

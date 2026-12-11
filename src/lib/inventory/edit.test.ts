@@ -1,11 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import type { RuntimeItem, Slot } from '@/types';
 import { dueItemDescriptions, withItemDescription } from './describe';
-import { editedSlotOf, editRuntimeItem } from './edit';
+import { editedSlotOf, editRuntimeItem, NO_ITEM_REDOS, setRuntimeItem, withUndoneEdit } from './edit';
 
 const slots: Slot[] = [{ id: 'hand', name: 'Hand' }, { id: 'head', name: 'Head' }];
 const glove = (over: Partial<RuntimeItem> = {}): RuntimeItem => ({ id: 'glove', name: 'Leather Glove', ...over });
 const rule = (...slotIds: string[]) => ({ slotRule: { mode: 'either' as const, slotIds } });
+
+describe('withUndoneEdit', () => {
+  const item = { key: 'runtime:glove', name: 'Leather Glove' };
+  it('keeps the target of each changed field, a cleared slot included, newest undo last', () => {
+    const once = withUndoneEdit(NO_ITEM_REDOS, { kind: 'edit', item, slotIds: { from: ['hand'], to: [] } });
+    expect(withUndoneEdit(once, { kind: 'edit', item, description: { from: 'Old.', to: '' }, slotIds: { from: [], to: ['head'] } }))
+      .toEqual({ 'runtime:glove': [{ slotIds: [] }, { description: '', slotIds: ['head'] }] });
+  });
+});
+
+describe('setRuntimeItem', () => {
+  it('sets the target slots over a rule the form shows as the same slot', () => {
+    // The form shows None for the first rule and Hand for the second.
+    expect(setRuntimeItem(glove(rule('gone')), { slotIds: [] })).toEqual({ item: glove(), fields: { slotIds: { from: ['gone'], to: [] } } });
+    expect(setRuntimeItem(glove(rule('hand', 'head')), { slotIds: ['hand'] })?.item).toEqual(glove(rule('hand')));
+  });
+
+  it('is null for an item already at the target', () => {
+    expect(setRuntimeItem(glove({ description: 'Soft hide.', ...rule('hand') }), { description: 'Soft hide.', slotIds: ['hand'] })).toBeNull();
+  });
+});
 
 describe('editRuntimeItem', () => {
   it('sets a trimmed description and one Either of slot, and says what changed', () => {

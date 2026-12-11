@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { bodyFixture } from '@/test/bodyFixture';
 import { renderInGame, renderRightPanel, type Gameplay, type TurnFixture } from '@/test/gamePanels';
 import type { ActionSnapshot, ListedActionFacts } from '@/lib/actionList';
+import type { RuntimeItemTarget } from '@/lib/inventory/edit';
 import { EntityEquipped } from './EntityEquipped';
 import type { InventoryPanelSettle } from './useInventoryPanel';
 import type { Entity, GameLocation, Item, ItemInstance, RuntimeItem, Slot, World } from '@/types';
@@ -215,6 +216,67 @@ describe('the slot lock', () => {
     await openForm();
     expect(slotField()).toBeEnabled();
     expect(lock()).toBeUndefined();
+  });
+});
+
+describe('Redo of an undone edit', () => {
+  const redo = () => dialog().queryByRole('button', { name: 'Redo' });
+  const undone = (h: ReturnType<typeof panel>['h'], ...edits: RuntimeItemTarget[]) =>
+    act(() => h.gameplay().setItemRedos({ 'runtime:glove': edits, 'runtime:other': [{ description: 'Other.' }] }));
+
+  it('lists the edit over the state before it, and leaves the older undone edit to redo', async () => {
+    const { h, added, snapshot } = panel([instance('a')]);
+    undone(h, { description: 'Older.' }, { description: 'Soft hide.', slotIds: ['hand'] });
+    await openPopup();
+    await userEvent.click(redo()!);
+    expect(h.gameplay().runtimeItems).toEqual([glove({ description: 'Soft hide.', ...fitsHand })]);
+    expect(added).toEqual([{ facts: {
+      kind: 'edit', item: { key: 'runtime:glove', name: 'Leather Glove' }, description: { from: 'Cracked hide.', to: 'Soft hide.' }, slotIds: { from: [], to: ['hand'] },
+    }, snapshot }]);
+    await userEvent.click(redo()!);
+    expect(h.gameplay().runtimeItems[0].description).toBe('Older.');
+    expect(redo()).toBeNull();
+  });
+
+  it('goes on a new edit of that item alone, and stays on a save that changes nothing', async () => {
+    const { h } = panel([instance('a')]);
+    undone(h, { description: 'Soft hide.' });
+    await openForm();
+    expect(redo()).toBeNull();
+    await save();
+    expect(redo()).toBeEnabled();
+    await userEvent.click(dialog().getByRole('button', { name: 'Edit' }));
+    write('Mine.');
+    await save();
+    expect(redo()).toBeNull();
+    expect(h.gameplay().itemRedos).toEqual({ 'runtime:other': [{ description: 'Other.' }] });
+  });
+
+  it('clears a slot the world no longer has, which the form shows as None', async () => {
+    const { h, added } = panel([instance('a')], glove({ slotRule: { mode: 'either', slotIds: ['gone'] } }));
+    undone(h, { slotIds: [] });
+    await openPopup();
+    await userEvent.click(redo()!);
+    expect(h.gameplay().runtimeItems).toEqual([glove()]);
+    expect(added.map((a) => a.facts)).toEqual([{ kind: 'edit', item: { key: 'runtime:glove', name: 'Leather Glove' }, slotIds: { from: ['gone'], to: [] } }]);
+  });
+
+  it('is refused for a slot change while any instance is equipped, with the slot lock’s tip', async () => {
+    const { h } = panel([instance('a'), instance('c', { where: on('bram'), ...worn })], glove(fitsHand));
+    undone(h, { description: 'Soft hide.', slotIds: [] });
+    await openPopup();
+    expect(redo()).toBeDisabled();
+    expect(redo()!.closest('[aria-description]')).toHaveAttribute('aria-description', 'Locked while equipped by Bram');
+    undone(h, { description: 'Soft hide.' });
+    expect(redo()).toBeEnabled();
+  });
+
+  it('is disabled while a turn runs', async () => {
+    const { h } = panel([instance('a')]);
+    undone(h, { description: 'Soft hide.' });
+    await openPopup();
+    act(() => h.gameplay().setIsWaitingForAI(true));
+    expect(redo()).toBeDisabled();
   });
 });
 

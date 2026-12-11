@@ -28,6 +28,7 @@ import type { TellMap } from '../lib/scriptTells';
 import type { MentionReadingMap } from '../lib/coref/mentionReadings';
 import { correctedMentionReadings, type MentionCorrectionMap } from '../lib/coref/mentionCorrections';
 import type { ActionSnapshot, ListedAction, SentActionMap } from '../lib/actionList';
+import { NO_ITEM_REDOS, type ItemRedos } from '../lib/inventory/edit';
 import { matchChoicesToAction, CONTINUE_CHOICE } from '../lib/choices';
 import { pageStatDeltas } from '../lib/statChanges';
 import type { AppliedTraitValues } from '../lib/traitRuntime';
@@ -380,6 +381,8 @@ function useProvideGameplay() {
   const correctedReadings = useMemo(() => correctedMentionReadings(mentionReadings, mentionCorrections), [mentionReadings, mentionCorrections]);
   // The player's panel actions since the last turn, each with the state from just before it (Q6).
   const [actionList, setActionList] = useState<ListedAction<ActionSnapshot>[]>([]);
+  // The item edits undone from that list, which the item's popup can redo. Never saved.
+  const [itemRedos, setItemRedos] = useState<ItemRedos>(NO_ITEM_REDOS);
   // The list each turn was sent with, by turn id; only the newest keeps its snapshots (Q34).
   const [sentActions, setSentActions] = useState<SentActionMap<ActionSnapshot>>({});
   // The opening turn's `turn.action`; null until a playthrough opens, and on a save that lacks it.
@@ -684,6 +687,7 @@ function useProvideGameplay() {
     setDrawnOpening(drawn);
     setPendingAttachments(pending);
     setActionList(listed);
+    setItemRedos(NO_ITEM_REDOS);
     return true;
   }, [loadGameState, setCarriedSupporterCopy, setPlaceholderRolls]);
 
@@ -1043,6 +1047,8 @@ function useProvideGameplay() {
     setPendingAttachments,
     actionList,
     setActionList,
+    itemRedos,
+    setItemRedos,
     sentActions,
     setSentActions,
     setSceneImages,

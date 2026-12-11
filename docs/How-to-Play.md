@@ -405,7 +405,11 @@ An item the story invented also has **Edit** in its popup. The world's own items
 - **Description** is the text you and the AI read for the item. Clear it, and the AI can write a new one.
 - **Slot** is where you equip the item. Pick **None** for an item no one wears. You can't change the slot while anyone has a copy equipped.
 
-The edit changes every copy of the item. It shows under **Since Last Turn** with **Only You**. Select **Undo** to take it back. **Edit** is off while a turn runs and on an earlier page.
+The edit changes every copy of the item. It shows under **Since Last Turn** with **Only You**. Select **Undo** to take it back.
+
+After **Undo**, the popup shows **Redo** until you edit the item again, finish a turn, switch persona, load, rewind or regenerate. You can't redo a slot change while anyone has a copy equipped.
+
+**Edit** and **Redo** are off while a turn runs and on an earlier page.
 
 ## Credits
 <!-- keywords: credits, who made the game, who made the icons, icon credits, game icons, icon license, item icon artists, llama.cpp, supporters, supporters list, patreon supporters, text corrections, translators, correction credits, licenses, license text, third-party notices, open source licenses -->

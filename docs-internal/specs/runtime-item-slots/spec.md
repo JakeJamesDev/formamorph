@@ -99,6 +99,15 @@ Each runtime item's popup gets an edit pencil. The player can change the item's 
 - **Form.** The pencil opens both fields with one Save and one Cancel. One Save is one entry. A Save that changes nothing makes no entry. The description is trimmed and has no length cap.
 - **Regenerate Stats.** It lays the pre-turn items back, so panel actions made after that turn are lost while their tray entries stay. Equip and drop already behave this way. This effort doesn't change it; it waits for triage as one issue.
 
+**Ticket 04 rulings (2026-12-11)**
+
+- **Several undone edits.** Redo holds every undone edit of the item and brings back the newest undo first. A Redo is not a new edit, so it doesn't clear the rest.
+- **Failed send.** A send that leaves no turn keeps Redo. Redo clears when a turn lands.
+- **Regenerate Stats** clears Redo, as a whole-state restore.
+- **Persona switch.** A switch clears Redo. Undo of a switch from the tray keeps it, as any other tray Undo does. Redo goes away when the restored state no longer has the item.
+- **Refusal.** Redo of an edit that changed both fields is refused whole while an instance is equipped. A Save that changes nothing, and an action on another item, keep Redo.
+- **Placement.** Redo is a button left of Edit in the popup's read view, absent while the form is open. Edit doesn't move when Redo appears.
+
 **Modules**
 
 - **Runtime item type.** It gains an optional Slot Rule. Absent means it can't be equipped, as now.
@@ -106,7 +115,7 @@ Each runtime item's popup gets an edit pencil. The player can change the item's 
 - **Inventory pass gain and buy.** When a gain or buy makes a new runtime item and names a slot that matches a world slot, the new item gets an Either of rule with that slot. Matching uses the slot-name rules the equip path already uses. An equip later in the same reply sees the new rule.
 - **AI inventory block.** The slot mark reads the resolver. The equipped line uses a runtime item's description when it has one.
 - **Pass prompt.** The `slot` contract widens: on a gain or buy of a new item, it names the slot the item is worn or wielded in, from the world's slot list, and stays empty for anything not worn. The equip line covers an item gained earlier in the same reply. The world's slot names go in the pass prompt only, never in the shared inventory chip, which also reaches the narration prompt. The list is left out when the world has no Bodies. A positive contract, with no example values (prompt-writing guide).
-- **Item popup.** A runtime item's popup gets the pencil and an edit form: description, and a slot picker with None. The form shows the lock and its tip, and Redo after an Undo. The pencil and Redo follow the panel's disabled gate. The popup on another owner shows a runtime item's name and description, and its edits reach the same Action List channel as the Inventory tab's popup.
+- **Item popup.** A runtime item's popup gets the pencil and an edit form: description, and a slot picker with None. The form shows the lock and its tip. The read view shows Redo after an Undo. The pencil and Redo follow the panel's disabled gate. The popup on another owner shows a runtime item's name and description, and its edits reach the same Action List channel as the Inventory tab's popup.
 - **Action List.** A new never-told kind, an edit of a runtime item. Its facts name the item. Its snapshot is the state before the entry. Collapse follows Q16.
 - **Redo state.** UI-session state per runtime item: the undone edit's target values. It is never saved. Q18 clears it. Redo re-checks the Q19 lock before it applies.
 - **Save load.** A runtime item's Slot Rule is kept only in the Either of shape with a non-empty, deduped list of slot ids. Load drops mode All of, a non-array and an empty list. It accepts a list longer than one, so a later multi-slot change stays free. A slot id the world no longer has stays in the save and is ignored at read, as for authored items.

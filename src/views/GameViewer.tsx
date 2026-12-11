@@ -234,6 +234,7 @@ import {
   type BackgroundPassKind, type BackgroundPassQueue, type DiaryTarget, type DigestTarget,
 } from "../lib/backgroundPassQueue/backgroundPassQueue";
 import { describeItemRequest, withItemDescription } from "@/lib/inventory/describe";
+import { NO_ITEM_REDOS, withUndoneEdit } from "@/lib/inventory/edit";
 import { BackgroundPassStatus } from "../components/game/BackgroundPassStatus";
 import { RequestStatusRow } from "../components/game/RequestStatusRow";
 import { TOOL_GLYPH, WAITING_FOR_ANSWER_STATUS, requestLabel, requestStatus } from "../components/game/statusGlyphs/glyphMap";
@@ -960,6 +961,8 @@ const GameViewer = ({
     setPendingAttachments,
     actionList,
     setActionList,
+    itemRedos,
+    setItemRedos,
     revertManualStatEditPage,
     sentActions,
     setSentActions,
@@ -1493,6 +1496,8 @@ const GameViewer = ({
     turnId: string; list: ListedAction<ActionSnapshot>[]; sent: SentActionMap<ActionSnapshot>;
     box: { text: string; images: ImageAttachment[] } | null;
   } | null>(null);
+  // The sent turn whose landing clears Redo. Apart from `unlandedListRef`, which a load that then fails also empties.
+  const redoTurnRef = useRef<string | null>(null);
   // The running stat re-roll, which a run it starts captures at that start: once its signal aborts, the run lands nothing.
   const rerollRef = useRef<{ signal: AbortSignal; abandon: () => void; restore: () => void; changes?: PlayerChanges; memory: RerollMemory } | null>(null);
   // The running choices re-roll. It moves no state a script run depends on, so unlike `rerollRef` its Stop drops no run.
@@ -1681,13 +1686,16 @@ const GameViewer = ({
         if (box.images.length) setPendingAttachments((now) => (now.length ? now : box.images));
       }
     }
+    const sentTurn = redoTurnRef.current;
+    redoTurnRef.current = null;
+    if (sentTurn && survivingTurnIds(fullMessageHistory).has(sentTurn)) setItemRedos(NO_ITEM_REDOS);
     setActionAttachments((prev) => pruneAttachments(prev, fullMessageHistory));
     setScriptTells((prev) => pruneTells(prev, fullMessageHistory));
     setMentionReadings((prev) => pruneByNarration(prev, fullMessageHistory));
     setMentionCorrections((prev) => pruneByNarration(prev, fullMessageHistory));
     setSentActions((prev) => pruneTurnMap(prev, fullMessageHistory));
     setMemoryNotes((prev) => pruneNamedMemories(pruneScriptPins(prev, fullMessageHistory), fullMessageHistory));
-  }, [isWaitingForAI, fullMessageHistory, setActionAttachments, setScriptTells, setMentionReadings, setMentionCorrections, setSentActions, setMemoryNotes, setActionList, setPlayerInput, setPendingAttachments]);
+  }, [isWaitingForAI, fullMessageHistory, setActionAttachments, setScriptTells, setMentionReadings, setMentionCorrections, setSentActions, setMemoryNotes, setActionList, setItemRedos, setPlayerInput, setPendingAttachments]);
   const characterMentionsState = useCharacterMentionsState();
   const personaId = persona?.entity.id;
   const mentionPlayer = useMemo(() => (personaId ? { id: personaId, names: playerNames } : undefined), [personaId, playerNames]);
@@ -1896,6 +1904,7 @@ const GameViewer = ({
     setFullMessageHistory(rewound);
     setDiscoveredEntities((prev) => pruneDiscoveredToHistory(prev, rewound));
     setSceneImages((prev) => pruneSceneImages(prev, rewound));
+    setItemRedos(NO_ITEM_REDOS);
     // The live thought belongs to a discarded turn; the now-latest turn shows its own saved one.
     setLiveReasoning({ text: "", ms: 0, active: false });
   };
@@ -2775,6 +2784,7 @@ const GameViewer = ({
         setGlobalStats(preTurn.globalStats);
         resetEntityStats(preTurn.entityStats ?? {});
         layItems(preTurnItems, preTurnRuntimeItems);
+        setItemRedos(NO_ITEM_REDOS);
         // The replay's writes land over the Options the turn was sent with, so a toggle ends where the turn's did.
         const optionValues = turnOptionValues(prev, preTurnState);
         if (optionValues) {
@@ -2918,6 +2928,7 @@ const GameViewer = ({
     optionValues: worldOptionValues,
     items: liveItemsRef.current,
     runtime: runtimeItems,
+    redos: itemRedos,
     tells: turnTells(scriptTells, turnId),
     bars: statDeltas.capture(),
     boxBars: beforeBoxDeltasRef.current,
@@ -2935,7 +2946,7 @@ const GameViewer = ({
   });
   const restoreTurn = (turn: ReturnType<typeof captureTurn>, memory: RerollMemory) => {
     const {
-      stats: globalStatsThen, code, ownerStats, ownerBaseline, optionValues, items, runtime, tells, bars, boxBars, shownChoices, cascade,
+      stats: globalStatsThen, code, ownerStats, ownerBaseline, optionValues, items, runtime, redos, tells, bars, boxBars, shownChoices, cascade,
       heldWrites, met, notes, turnId, stored, ...missed
     } = turn;
     // A field the capture gains must be put back below.
@@ -2946,6 +2957,7 @@ const GameViewer = ({
     setEntityStatBaseline(ownerBaseline);
     setWorldOptionValues(optionValues);
     layItems(items, runtime);
+    setItemRedos(redos);
     if (turnId) setScriptTells((now) => setTurnTells(now, turnId, tells));
     statDeltas.restore(bars);
     beforeBoxDeltasRef.current = boxBars;
@@ -4221,6 +4233,7 @@ const GameViewer = ({
       // A written page one was never the player's text, and a scripted turn's action is canned.
       const box = plan.writtenNarration === null && !script ? { text: action, images: resentAttachments ?? attachments ?? [] } : null;
       unlandedListRef.current = { turnId, list: liveAtSend, sent: sentActions, box };
+      redoTurnRef.current = turnId;
       setActionList((list) => closeList(list).live);
       setSentActions((map) => recordSent(map, turnId, sentEntries, tellsActionList && !script, sentState));
       // This turn hasn't entered history yet; an abort before the user message is added (the up-front
@@ -6386,7 +6399,8 @@ const GameViewer = ({
     restoreActionSnapshot(undo.restore);
     const { facts } = actionList[actionList.length - 1];
     if (facts.kind === 'stat') revertManualStatEditPage(facts.owner?.id ?? null, facts.stat.id, facts.from);
-  }, [actionList, setActionList, restoreActionSnapshot, revertManualStatEditPage]);
+    if (facts.kind === 'edit') setItemRedos((now) => withUndoneEdit(now, facts));
+  }, [actionList, setActionList, setItemRedos, restoreActionSnapshot, revertManualStatEditPage]);
 
   /**
    * Switch a trait on or off mid-play, acquiring it first if the player doesn't have it yet. Every trait the
@@ -6700,6 +6714,7 @@ const GameViewer = ({
       };
       if (reverseListedAction(facts)) return;
       addListedAction(facts, takeActionSnapshot());
+      setItemRedos(NO_ITEM_REDOS);
       const from = waitingPersona?.from ?? gatedWorld();
       if (ref.source === 'library') {
         setWaitingPersona({ ref, name, from });
@@ -6708,7 +6723,7 @@ const GameViewer = ({
       setWaitingPersona(null);
       settlePersonaTraits(ref, name, from);
     },
-    [personaRef, persona, reverseListedAction, addListedAction, takeActionSnapshot, waitingPersona, gatedWorld, settlePersonaTraits],
+    [personaRef, persona, reverseListedAction, addListedAction, setItemRedos, takeActionSnapshot, waitingPersona, gatedWorld, settlePersonaTraits],
   );
   useEffect(() => {
     if (!waitingPersona || personaPending || !personaRef || !samePersonaRef(personaRef, waitingPersona.ref)) return;

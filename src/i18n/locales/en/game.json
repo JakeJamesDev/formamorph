@@ -274,6 +274,7 @@
   },
   "itemModal": {
     "edit": "Edit",
+    "redo": "Redo",
     "description": "Description",
     "slot": "Slot",
     "noSlot": "None",

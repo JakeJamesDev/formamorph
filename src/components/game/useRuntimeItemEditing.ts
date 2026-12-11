@@ -4,7 +4,7 @@ import { useGameDataOptional } from '@/contexts/GameDataContext';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { formatList } from '@/i18n/formatLocale';
 import { actionItemKey } from '@/lib/actionList';
-import { editedSlotOf, editRuntimeItem, type RuntimeItemEdit } from '@/lib/inventory/edit';
+import { editedSlotOf, editRuntimeItem, setRuntimeItem, type EditedItem, type RuntimeItemEdit } from '@/lib/inventory/edit';
 import { usePlaceholderResolver } from '@/lib/usePlaceholderResolver';
 import { usePresence } from '@/lib/usePresence';
 import type { ItemInstance } from '@/types';
@@ -21,7 +21,7 @@ export type ItemEditSettle = Pick<InventoryPanelSettle, 'actions' | 'busy'>;
 export function useRuntimeItemEditing(settle?: ItemEditSettle): (instance: ItemInstance) => ItemEditing | undefined {
   const { t } = useTranslation('play');
   const data = useGameDataOptional();
-  const { runtimeItems, setRuntimeItems, itemInstances, isWaitingForAI, isViewingPast } = useGameplay();
+  const { runtimeItems, setRuntimeItems, itemRedos, setItemRedos, itemInstances, isWaitingForAI, isViewingPast } = useGameplay();
   const { byId } = usePresence();
   const resolveText = usePlaceholderResolver();
   const slots = data?.slots;
@@ -44,18 +44,32 @@ export function useRuntimeItemEditing(settle?: ItemEditSettle): (instance: ItemI
     const slotLocked = !worn.length ? null
       : names.length ? t(($) => $.play.itemEdit.slotLockedBy, { names: formatList(names) }) : t(($) => $.play.itemEdit.slotLocked);
     const worldSlots = slots ?? [];
+    const key = actionItemKey(ref);
+    const commit = (edited: EditedItem) => {
+      const before = actions?.snapshot();
+      setRuntimeItems((now) => now.map((r) => (r.id === item.id ? edited.item : r)));
+      if (before) actions?.add({ kind: 'edit', item: { key, name: item.name }, ...edited.fields }, before);
+    };
     const onSave = ({ description, slotId }: RuntimeItemEdit) => {
       if (disabled) return;
       const edited = editRuntimeItem(item, { description, ...(!slotLocked && { slotId }) }, worldSlots);
       if (!edited) return;
-      const before = actions?.snapshot();
-      setRuntimeItems((now) => now.map((r) => (r.id === item.id ? edited.item : r)));
-      if (before) actions?.add({ kind: 'edit', item: { key: actionItemKey(ref), name: item.name }, ...edited.fields }, before);
+      commit(edited);
+      setItemRedos(({ [key]: _replaced, ...rest }) => rest);
+    };
+    const undone = itemRedos[key]?.at(-1);
+    const redoLocked = undone?.slotIds ? slotLocked : null;
+    const onRedo = () => {
+      if (!undone || disabled || redoLocked) return;
+      const edited = setRuntimeItem(item, undone);
+      if (edited) commit(edited);
+      setItemRedos((now) => ({ ...now, [key]: (now[key] ?? []).slice(0, -1) }));
     };
     return {
       description: item.description ?? '', slotId: editedSlotOf(item, worldSlots), slotLocked, disabled, onSave,
+      redo: undone ? { locked: redoLocked, onRedo } : null,
       // With no Bodies, no owner has a slot to equip in.
       slots: hasBodies ? worldSlots.map((slot) => ({ id: slot.id, name: resolveText(slot.name) })) : [],
     };
-  }, [runtimeItems, setRuntimeItems, itemInstances, byId, slots, hasBodies, actions, disabled, resolveText, t]);
+  }, [runtimeItems, setRuntimeItems, itemRedos, setItemRedos, itemInstances, byId, slots, hasBodies, actions, disabled, resolveText, t]);
 }

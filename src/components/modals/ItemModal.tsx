@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pencil } from 'lucide-react';
+import { Pencil, Redo2 } from 'lucide-react';
 import { BlockedActionTip } from '@/components/BlockedActionTip';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, dialogTitleControl } from '@/components/ui/dialog';
@@ -27,6 +27,8 @@ export interface ItemEditing {
   /** Off while a turn runs and on a past page. */
   disabled: boolean;
   onSave: (edit: RuntimeItemEdit) => void;
+  /** Puts the last undone edit back. `locked` says why it can't now. Null = nothing to redo. */
+  redo: { locked: string | null; onRedo: () => void } | null;
 }
 
 // eslint-disable-next-line no-restricted-syntax -- a Select value id, not text
@@ -110,17 +112,26 @@ export function ItemModal({ id, name, icon, image, description, facts, editing, 
         {/* The entity's own gallery only tells the card a picture exists; `images` is what draws. */}
         <EntityCardBody entity={{ id, name, images: image ? [{ data: isLayeredPicture(image) ? image.canvas : image }] : undefined }} images={image ? [image] : undefined} sideBySide>
           {editing && formOpen ? <ItemEditForm editing={editing} onClose={() => setFormOpen(false)} /> : (
-            <EntityDescription text={description}>
-              {editing && (
-                <div className="flex justify-end">
-                  <Button variant="ghost" size="sm" disabled={editing.disabled} onClick={() => setFormOpen(true)}>
-                    <Pencil className="mr-1 h-4 w-4" aria-hidden /> {t(($) => $.game.itemModal.edit)}
-                  </Button>
-                </div>
-              )}
-            </EntityDescription>
+            <EntityDescription text={description} />
           )}
         </EntityCardBody>
+        {/* Outside the body, so a redo that changes the description's height never moves the buttons. */}
+        {editing && !formOpen && (
+          <div className="flex flex-shrink-0 justify-end gap-1 px-4 pb-4">
+            {editing.redo && (
+              <div>
+                <BlockedActionTip reason={editing.redo.locked}>
+                  <Button variant="ghost" size="sm" disabled={editing.disabled || !!editing.redo.locked} onClick={editing.redo.onRedo}>
+                    <Redo2 className="mr-1 h-4 w-4" aria-hidden /> {t(($) => $.game.itemModal.redo)}
+                  </Button>
+                </BlockedActionTip>
+              </div>
+            )}
+            <Button variant="ghost" size="sm" disabled={editing.disabled} onClick={() => setFormOpen(true)}>
+              <Pencil className="mr-1 h-4 w-4" aria-hidden /> {t(($) => $.game.itemModal.edit)}
+            </Button>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

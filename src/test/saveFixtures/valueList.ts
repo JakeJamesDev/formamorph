@@ -76,6 +76,7 @@ export const VALUE_LIST: Record<ProviderValue, ReadGroup | { leftOut: string }> 
   drawnOpening: 'perSave',
   pendingAttachments: 'perSave',
   actionList: 'perSave',
+  itemRedos: { leftOut: 'undone edits the popup can redo, for this session only' },
   sentActions: 'perSave',
   memoryPins: 'perSave',
   entityVisualPreference: 'perSave',
