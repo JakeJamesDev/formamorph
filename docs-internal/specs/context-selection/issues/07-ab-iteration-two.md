@@ -1,8 +1,8 @@
 # 07: A/B Iteration Two
 
 Status: needs-info
-Needs info: parked by Q43. 07 resumes on the `presence` field once 09 lands (Q49).
-Blocked by: 09
+Needs info: 09 landed, so 07 can resume. Refresh its arms first: control is now Layout H, and `selected` uses the `presence` field (Q49).
+Blocked by: None (06, 09 landed)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium
 Model rationale: Opus at medium: selection logic and harness changes with unit tests, no prompt text and no model calls.
