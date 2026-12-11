@@ -28,6 +28,7 @@ Haiku reads the images in a message and writes them down as text: the **image re
 - **Q10 — The operator's screenshots.** The operator's images in #help are read once, when the reply forms a pair, and stored with the reply.
 - **Q11 — Unchecked images are read at pair time.** A player message that got no check (a held conversation, over a limit, paused, missed history) and becomes a pair's question has its images read when the pair forms. The pair checks then cover the transcription, as Q45 does for text.
 - **Q12 — /forget-me stays mentions-only.** /forget-me deletes the player's messages and their transcriptions. In the operator's kept replies and their transcriptions it replaces only the player's mention, as Q44 does for typed text.
+- **Q13 — A failed read falls back to text.** When the read fails and the typed text passes the short-message bar alone, the message takes the text-only path (search, check, answer) with no transcription stored. An image-only message, or text too short alone, stops silently. No per-image retry. Explicit means the bar the text check declines, plus sexual imagery.
 
 ## User Stories
 
