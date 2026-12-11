@@ -152,6 +152,30 @@ Only the action text and its images change. The narration stays as it is.
 
 > ⚠️ You can't undo a rewind. It removes every later turn, with its stats, its location, the entities the story invented in it, and its scene images. Your notes go back to that turn's notes.
 
+These go back to how they were at the end of the turn you keep:
+
+| Goes back | Details |
+|---|---|
+| 📊 Stats and traits | Yours, the world's and each entity's |
+| 🎛️ World Options | Every value, whether you or a script changed it |
+| 🎒 Items | What you and other entities carry and wear, with money, effects and Bodies |
+| 📍 The scene | Your location, where each entity is, who follows you, the time and the weather |
+| 💬 Later turns | Removed, with their narration, choices, memories, diary entries and images |
+| 📜 Script changes | Everything above, plus placeholder pins, dictionary switches, image changes, messages, and memories the script added |
+
+These stay as they are now:
+
+| Stays | Details |
+|---|---|
+| ✏️ Your edits to the turns you keep | Narration, your actions, and values you set with **Edit Stats** |
+| 🧠 Your memory changes | Memories you wrote, and your edits, pins and deletions on the turns you keep |
+| 🧝 Who you play | Your persona and your Avatar's look |
+| 👥 Entities the story invented in the turns you keep | Your edited descriptions stay, and an entity you deleted doesn't come back |
+| 🎲 Wildcard rolls | Each Wildcard keeps the value it rolled |
+| 📜 A script's changes to older memories | A memory it pinned, forgot, edited or removed. Its [named memories](Scripts-Reference#named-memories) go back instead |
+
+A rewind also clears the actions waiting under **Since Last Turn**.
+
 ## How to Read Earlier Turns
 <!-- keywords: history, scroll back, previous pages, past, log, look back, page number, reread, old messages, what happened before, review, backlog, first turn, browse story -->
 <!-- route: gameViewer#pager -->

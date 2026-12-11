@@ -67,6 +67,17 @@ describe('World Option values on a history page', () => {
   });
 });
 
+describe('World Option values on a rewind', () => {
+  it('go back to the kept turn\'s values', async () => {
+    const live = mount();
+    await act(async () => { live().setWorldOptionValues({ 'o-style': 'v-plain', 'o-length': 3 }); });
+    const kept = live().saveCurrentGameState();
+    await act(async () => { live().setWorldOptionValues({ 'o-style': 'v-lush', 'o-length': 7, 'o-brisk': true }); });
+    await act(async () => { live().loadGameState(kept, [], { keepLiveHistory: true }); });
+    expect(live().worldOptionValues).toEqual({ 'o-style': 'v-plain', 'o-length': 3 });
+  });
+});
+
 describe('World Option values in the save', () => {
   it('writes them into the snapshot and reads them back through a JSON round trip', async () => {
     const live = mount();
