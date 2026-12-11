@@ -1,6 +1,6 @@
 // Presence layout probe (ticket 08, Q43): a probe-only renderer that gives every person the narrator reads a
-// presence, in two layouts. Ships nothing to players; the shipped chip form is decided after the probe.
-import { defaultSystemPrompt } from '@/components/game/GamePrompts';
+// presence, in arms A and C. Arm H ships as the Entities chip's `roster` scope; its renderer here is the reference.
+import { controlTemplate } from './preLayoutH';
 import type { ChipScene } from '@/lib/chipValues/chipScene';
 import { knownPulledIds } from '@/lib/chipValues/chipValues';
 import { selectContext } from '@/lib/contextSelection';
@@ -179,7 +179,7 @@ const ROSTER_HEADERS = ['Entities in the Current Location', 'Entities in Subloca
 export const LAYOUT_SLOT = '<PRESENCE LAYOUT>';
 
 /** The narration template with the first roster chip as the layout slot and the other three taken out; every other byte stays. */
-export function layoutTemplate(template: string = defaultSystemPrompt): string {
+export function layoutTemplate(template: string = controlTemplate()): string {
   return ROSTER_HEADERS.reduce((out, title, i) => {
     const token = new RegExp(`<ENTITIES\\|[^>]*header="${title}">`).exec(out)?.[0];
     if (!token) throw new Error(`The narration template has no roster chip headed ${title}`);

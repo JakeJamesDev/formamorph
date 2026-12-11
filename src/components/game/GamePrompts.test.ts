@@ -49,12 +49,9 @@ describe('default prompts carry the expected variable chips', () => {
       '<WEATHER>',
       '<LOCATION|sublocations.summary.markdown>',
       '<LOCATION|reachable.summary.markdown>',
-      '<ENTITIES|norange.nodescription.markdown>',
+      '<ENTITIES|roster.presence.norange.nodescription.markdown>',
       '<INVENTORY|markdown>',
       '<EFFECTS|markdown>',
-      '<ENTITIES|sublocations.markdown>',
-      '<ENTITIES|reachable.summary.markdown>',
-      '<ENTITIES|known.summary.markdown>',
       '<DICTIONARY>',
       // Last, where recency makes a small model honor it — and where the code-side append used to sit.
       '<LANGUAGE>',

@@ -136,7 +136,7 @@ describe('multi-axis variants (Stats: content × format)', () => {
   it('gives Entities a scope axis (Here/Sub/Reachable) plus content, stats and format', () => {
     const ENT = variableForToken('<ENTITIES>')!;
     expect(variableAxes(ENT).map((a) => a.id)).toEqual([
-      'scope', 'withstats', 'withtraits', 'content', 'traits', 'stats', 'movement', 'knownname', 'range', 'descriptor', 'description', 'format',
+      'scope', 'withstats', 'withtraits', 'content', 'traits', 'stats', 'movement', 'presence', 'knownname', 'range', 'descriptor', 'description', 'format',
     ]);
     expect(variantLabelForToken('<ENTITIES|reachable.summary.markdown>')).toBe('Reachable, Summary, Markdown');
     expect(variantLabelForToken('<ENTITIES|markdown>')).toBe('Markdown');
@@ -180,7 +180,7 @@ describe('phase 2 registry changes', () => {
     const scope = variableAxes(ENT).find((a) => a.id === 'scope')!;
     expect(scope.options.map((o) => o.id)).toContain('inscene');
     expect(variantLabelForToken('<ENTITIES|inscene.name>')).toBe('In Scene, Name');
-    expect(scope.options.map((o) => o.label)).toEqual(['Here', 'In Sub', 'Reachable', 'Known', 'In Scene', 'Selected']);
+    expect(scope.options.map((o) => o.label)).toEqual(['Here', 'In Sub', 'Reachable', 'Known', 'In Scene', 'Selected', 'Roster']);
   });
 
   it('registers Time as an affixable chip with a Format pick and an Include Day switch', () => {

@@ -1,6 +1,7 @@
 // Narration A/B helpers: the selected arm's request spliced from a captured one, the runtime state a captured
 // prompt shows, and the blind fact-error batches. Pure, so the probe and its tests share them.
-import { defaultSystemPrompt, planDirective } from '@/components/game/GamePrompts';
+import { planDirective } from '@/components/game/GamePrompts';
+import { preHSystemPrompt } from './preLayoutH';
 import type { SelectedRecord } from '@/lib/contextSelection';
 import { NOT_HERE_LINE, NOT_HERE_SUFFIX } from '@/lib/locationContext';
 import { findSnippet, snippetWords, type Message } from './retrievalScore';
@@ -23,7 +24,7 @@ export const SELECTED_TOKENS = [
 ] as const;
 
 /** The default narration prompt's block headers, in template order. */
-export const TEMPLATE_ORDER = [...defaultSystemPrompt.matchAll(/header="([^"]+)"/g), ...defaultSystemPrompt.matchAll(/^## (.+)$/gm)]
+export const TEMPLATE_ORDER = [...preHSystemPrompt.matchAll(/header="([^"]+)"/g), ...preHSystemPrompt.matchAll(/^## (.+)$/gm)]
   .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
   .map((m) => m[1]);
 

@@ -79,7 +79,7 @@ export function systemPromptOf(story: StoryScript): string {
     ['WORLD DESCRIPTION', story.world],
     ['PERSONA|norange', story.trait],
     ['LOCATION|markdown', locationLine(story)],
-    ['ENTITIES|norange', entMd],
+    ['ENTITIES|roster', entMd],
     ['LANGUAGE', 'English'],
   ];
   const system = fill(defaultSystemPrompt, values);

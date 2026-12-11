@@ -2,8 +2,9 @@ import { buildDictionaryContext } from '../dictionaryUtils';
 import { formatStoryTime, type ClockStyle } from '../gameClock';
 import {
   buildDestinationsContext, buildLocationContext, buildLocationList, buildParentLocationContext, buildReachableLocationsContext,
-  buildSublocationsContext, chipFamilyRuns, chipFamilyValues, chipFormat, emptyRosterRuns, entityOneLiners, entityRosterRuns, hasOnlyWith, nearbyPlaceList, oneLineSummary, ownedStatLines,
-  knownEntityIds, knownEntityRuns, reachableEntityIds, reachableEntityRuns, scopedChipRuns, scopedChipValues, sublocationEntityIds, sublocationEntityRuns, type ContextOpts,
+  buildSublocationsContext, chipFamilyRuns, chipFamilyValues, chipFormat, emptyRosterRuns, entityRosterRuns, hasOnlyWith, nearbyPlaceList, oneLineSummary, ownedStatLines,
+  knownEntityIds, knownEntityRuns, passesOnlyWith, presenceOneLinerRuns, reachableEntityIds, reachableEntityRuns, scopedChipRuns, scopedChipValues, sublocationEntityIds, sublocationEntityRuns,
+  type ContextOpts, type PresenceLines,
 } from '../locationContext';
 import { relatedIds, relationshipCast, relationshipLines } from '../entityRelationships';
 import { movementLabels } from '../movementTag';
@@ -23,7 +24,8 @@ import { stripMarkdown } from '../stripMarkdown';
 import { buildTraitContext } from '../traitTree';
 import type { Entity, PersonaRef, PlayerStat } from '@/types';
 import type { ChipScene } from './chipScene';
-import type { Tier } from '../contextSelection';
+import { namedRecordIds, type Tier } from '../contextSelection';
+import { fixedEnglish } from '../fixedEnglish';
 import { weatherLine } from '../weather';
 
 /* eslint-disable no-restricted-syntax -- prompt variable tokens and clock style ids: the prompt's fixed English, not text */
@@ -244,34 +246,49 @@ function entityScopes(scene: ChipScene, cast = sceneRelationshipCast(scene)): Re
   // scope, since Only With counts them; whether a scope lists them is `noStats`.
   // The Movement tags follow where each Unique entity stands, so every scope reads one map.
   const movementLabelsHere = scene.movement && movementLabels(scene.movement, presentIds, nearbyIds);
+  const presence = presenceLinesOf(scene, nearbyIds, movementLabelsHere);
   const roster = (opts: ContextOpts, lines = chainLines) => ({
     ...opts, ownedTraits, ownedStats, relationshipLines: lines, strangerLabels, movementLabels: movementLabelsHere,
+    presenceLines: opts.presence ? (opts.noMovement ? presence.untagged : presence.tagged) : undefined,
   });
   // Here and In Scene list stats unless the chip switches them off; the lower scopes only when it switches them on.
   const lowerOpts = (opts: ContextOpts) => ({ ...roster(opts), noStats: !opts.statsOn });
   const here = (opts: ContextOpts) => entityRosterRuns(presentIds, entities, roster(opts));
-  const sublocations = (opts: ContextOpts, notHereIds?: ReadonlySet<string>) => sublocationEntityRuns(
-    location, locations, connections, outer, placesOf, { ...lowerOpts(opts), excludeIds: presentIds, notHereIds },
+  const sublocations = (opts: ContextOpts) => sublocationEntityRuns(
+    location, locations, connections, outer, placesOf, { ...lowerOpts(opts), excludeIds: presentIds },
   );
-  const reachable = (opts: ContextOpts, notHereIds?: ReadonlySet<string>) => reachableEntityRuns(
-    location, locations, connections, outer, placesOf, { ...lowerOpts(opts), excludeIds: reachableExclude, notHereIds },
+  const reachable = (opts: ContextOpts) => reachableEntityRuns(
+    location, locations, connections, outer, placesOf, { ...lowerOpts(opts), excludeIds: reachableExclude },
   );
-  const known = (opts: ContextOpts, notHereIds?: ReadonlySet<string>) => knownEntityRuns(
-    location, locations, outer, { ...roster(opts), excludeIds: knownExclude, pulledIds, persona: personaRef, notHereIds },
+  const known = (opts: ContextOpts) => knownEntityRuns(
+    location, locations, outer, { ...roster(opts), excludeIds: knownExclude, pulledIds, persona: personaRef },
   );
+  // The Roster (Q43, Q48): the player's place in full, Nearby as summaries, the Elsewhere set one line each.
+  // The chip's detail axes only lower a tier.
+  const rosterTiers = rosterTierIds(scene, nearbyIds, pulledIds, personaRef);
+  const rosterScope = (opts: ContextOpts): MarkedText => {
+    const { hereIds, nearIds, farIds } = rosterTiers;
+    const base = roster(opts, relationshipLines(cast, [...hereIds, ...nearIds], personaId));
+    if (opts.nameOnly) {
+      const named = [entityRosterRuns(hereIds, entities, base), entityRosterRuns(nearIds, outer, base), entityRosterRuns(farIds, outer, base)];
+      return joinScopeRuns(named, opts);
+    }
+    const listed = [
+      entityRosterRuns(hereIds, entities, base),
+      entityRosterRuns(nearIds, outer, { ...base, preferSummary: true, noStats: true }),
+      presenceOneLinerRuns(farIds.filter((id) => passesOnlyWith(id, base)), outer, base),
+    ].filter((part) => !isEmptyScope(textOf(part)));
+    // Each entry ends its own line, so the tiers read as one list.
+    return listed.length ? joinRuns(listed, '') : emptyRosterRuns(opts);
+  };
   const selected = (opts: ContextOpts): MarkedText => {
     const { selection } = scene;
-    // No selection: the scopes it replaces, everyone outside Here marked not here.
-    if (!selection) {
-      const present = new Set(presentIds);
-      const elsewhere = new Set([...entities, ...outer].map((e) => e.id).filter((id) => !present.has(id)));
-      return joinScopeRuns([here(opts), sublocations(opts, elsewhere), reachable(opts, elsewhere), known(opts, elsewhere)], opts);
-    }
+    if (!selection) return rosterScope(opts);
     const picked = selection.records.flatMap((r) => (r.kind === 'entity' ? [r] : []));
     const tierIds = (tier: Tier) => picked.filter((r) => r.tier === tier).map((r) => r.id);
     // Each relationship prints once over the selected blocks, as over the chain.
     const lines = relationshipLines(cast, picked.map((r) => r.id), personaId);
-    const base = { ...roster(opts, lines), notHereIds: new Set(picked.filter((r) => !r.here).map((r) => r.id)), nameOnly: false, preferSummary: false };
+    const base = { ...roster(opts, lines), nameOnly: false, preferSummary: false };
     const blocks = [
       entityRosterRuns(tierIds('full'), entities, base),
       entityRosterRuns(tierIds('summary'), entities, { ...base, preferSummary: true }),
@@ -281,7 +298,7 @@ function entityScopes(scene: ChipScene, cast = sceneRelationshipCast(scene)): Re
       const kept = new Set([...presentIds, ...picked.map((r) => r.id)]);
       const broad = [...nearbyIds, ...knownEntityIds(location, locations, outer, pulledIds, personaRef)];
       const leftOut = [...new Set(broad)].filter((id) => !kept.has(id));
-      blocks.push(runs(entityOneLiners(leftOut, outer, opts.format)));
+      blocks.push(presenceOneLinerRuns(leftOut, outer, base));
     }
     return joinScopeRuns(blocks, { ...opts, nameOnly: false });
   };
@@ -291,6 +308,7 @@ function entityScopes(scene: ChipScene, cast = sceneRelationshipCast(scene)): Re
     reachable,
     known,
     selected,
+    roster: rosterScope,
     inscene: (opts) => {
       const block = entityRosterRuns(inSceneIds, entities, roster(opts, inSceneLines));
       // A name with no entity record owns nothing, so a filter drops it.
@@ -299,6 +317,57 @@ function entityScopes(scene: ChipScene, cast = sceneRelationshipCast(scene)): Re
       return joinRuns([...(textOf(block) === NONE_PLACEHOLDER ? [] : [block]), ...names], ', ');
     },
   };
+}
+
+/** The Roster's tiers: the player's place (taking part first), Nearby, then the Elsewhere set in cast order. */
+function rosterTierIds(
+  scene: ChipScene, nearbyIds: readonly string[], pulledIds: readonly string[], personaRef: PersonaRef | undefined,
+): { hereIds: string[]; nearIds: string[]; farIds: string[] } {
+  const { location, locations, presentIds, inSceneIds } = scene;
+  const played = new Set([scene.persona?.entity.id, ...(scene.playedEntities ?? []).map((e) => e.id)]);
+  const listable = (e: Entity) => !played.has(e.id) && !e.customPersona;
+  const outer = (scene.outerScopeEntities ?? scene.entities).filter(listable);
+  const hereSet = new Set(scene.entities.filter(listable).map((e) => e.id));
+  const inScene = new Set(inSceneIds);
+  const here = presentIds.filter((id) => hereSet.has(id));
+  const hereIds = [...here.filter((id) => inScene.has(id)), ...here.filter((id) => !inScene.has(id))];
+  const outerIds = new Set(outer.map((e) => e.id));
+  const nearIds = [...new Set(nearbyIds)].filter((id) => outerIds.has(id) && !hereIds.includes(id));
+  const taken = new Set([...hereIds, ...nearIds]);
+  const mention = scene.mention;
+  const elsewhere = new Set([
+    ...knownEntityIds(location, locations, outer, [], personaRef),
+    ...pulledIds,
+    ...(mention ? [...namedRecordIds(mention.action, outer), ...namedRecordIds(mention.narration, outer)] : []),
+  ]);
+  return { hereIds, nearIds, farIds: outer.filter((e) => elsewhere.has(e.id) && !taken.has(e.id)).map((e) => e.id) };
+}
+
+/** Every listed entity's Presence line, with and without its Movement tag: Here at the player's place, Nearby
+ *  and Elsewhere with the place, Away with no Position. */
+function presenceLinesOf(
+  scene: ChipScene, nearbyIds: readonly string[], tags: Readonly<Record<string, string>> | undefined,
+): { tagged: PresenceLines; untagged: PresenceLines } {
+  const { locations, placesOf, presentIds } = scene;
+  const here = new Set(presentIds);
+  const nearby = new Set(nearbyIds);
+  const placeName = (e: Entity) => {
+    const id = placesOf(e)[0];
+    return id ? locations.find((l) => l.id === id)?.name : undefined;
+  };
+  const tagged: Record<string, string> = {};
+  const untagged: Record<string, string> = {};
+  for (const e of [...scene.entities, ...(scene.outerScopeEntities ?? [])]) {
+    if (e.id in untagged) continue;
+    const place = placeName(e);
+    const line = here.has(e.id) ? fixedEnglish('Here')
+      : place && nearby.has(e.id) ? `${fixedEnglish('Nearby')} (${place})`
+      : place ? `${fixedEnglish('Elsewhere')} (${place})`
+      : fixedEnglish('Away, cannot appear');
+    untagged[e.id] = line;
+    tagged[e.id] = tags?.[e.id] ? `${line}, ${tags[e.id]}` : line;
+  }
+  return { tagged, untagged };
 }
 
 /** The parts of a `selected` scope that list something, as one block; names join as one list. */

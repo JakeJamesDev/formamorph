@@ -327,7 +327,8 @@ describe("a scene's stranger labels", () => {
     for (const token of spelledTokens('<ENTITIES>')) {
       const unlabeled = Object.values(strangerLabels).reduce(
         (text, label) => {
-          const stripped = text.replaceAll(` (${label})`, '');
+          // A folded Presence line follows the label: `Name (label; Here)`.
+          const stripped = text.replaceAll(` (${label})`, '').replaceAll(`${label}; `, '');
           return token.includes('knownname') ? stripped.replaceAll(label, trueNames[label]) : stripped;
         },
         values(token)!.replace(/^.*stranger[ _]name.*\n/gm, ''),
@@ -561,6 +562,92 @@ describe('the lore blocks', () => {
   });
 });
 
+describe('the roster scope', () => {
+  // The Harbor is far: no road from North Gate. The Herald is known here, the Nun pulled by the Guard's tie,
+  // the Smuggler and the Drifter named this turn; the Hermit is none of these.
+  const harbor: GameLocation = { id: 'harbor', name: 'Harbor', aiDescription: 'Wet planks.' };
+  const trust: PlayerStat = { id: 'trust', name: 'Trust', type: 'number', description: 'How far they trust you.', min: 0, max: 100, value: 40, regen: 0, descriptors: [] };
+  const far = (id: string, name: string, over: Partial<Entity> = {}): Entity => ({ id, name, locations: ['harbor'], aiDescription: `${name} in full. More.`, ...over });
+  const cast: Entity[] = [
+    { ...guard, relationships: [{ targetId: 'nun', label: 'sister' }] },
+    merchant,
+    { ...watchman, aiSummary: 'Paces the stalls.' },
+    wanderer,
+    far('herald', 'Herald', { pronouns: 'she/her', knownIn: ['north-gate'], aiSummary: 'Reads the decrees.' }),
+    far('nun', 'Nun'),
+    far('smuggler', 'Smuggler'),
+    far('hermit', 'Hermit'),
+    { id: 'drifter', name: 'Drifter', aiDescription: 'Sleeps rough. Owes money.' },
+  ];
+  const mention = { action: 'I ask about the Smuggler.', narration: 'A drunk mutters about the Drifter.' };
+  const roster = (over: Partial<ChipScene> = {}) => chipValues(scene({
+    entities: cast, locations: [...locations, harbor], presentIds: ['guard', 'wanderer'], inSceneIds: ['wanderer'], mention, ...over,
+  }));
+
+  it('lists the place first, those taking part leading, then Nearby, then the Elsewhere set in cast order', () => {
+    expect(roster()('<ENTITIES|roster.name>')).toBe('Wanderer, Guard, Merchant, Watchman, Herald, Nun, Smuggler, Drifter');
+  });
+
+  it('holds Known Here, relationship pulls and the named in the Elsewhere set, never the whole cast', () => {
+    expect(roster({ mention: null })('<ENTITIES|roster.name>')).toBe('Wanderer, Guard, Merchant, Watchman, Herald, Nun');
+    expect(roster({ mention: { action: 'I wave.', narration: 'The Hermit coughs.' } })('<ENTITIES|roster.name>')).toContain('Nun, Hermit');
+  });
+
+  it('sets detail by presence: here in full, Nearby as a summary, the rest one line with the place', () => {
+    const text = roster()('<ENTITIES|roster.presence.markdown>')!;
+    expect(text).toContain('- **Guard**\n  - **pronouns:** he/him\n  - **description:** A burly guard in full plate.\n');
+    expect(text).toContain('- **Watchman**\n  - **summary:** Paces the stalls.\n  - **presence:** Nearby (Market)\n');
+    expect(text).toContain('- **Herald** (she/her): Reads the decrees.\n  - **presence:** Elsewhere (Harbor)\n');
+    expect(text).toContain('- **Smuggler**: Smuggler in full.\n  - **presence:** Elsewhere (Harbor)\n');
+    expect(text).toContain('- **Drifter**: Sleeps rough.\n  - **presence:** Away, cannot appear\n');
+    expect(text).not.toMatch(/\n\n/);
+  });
+
+  it('lowers a tier by the chip\'s detail axes, never raises one', () => {
+    const values = roster({ ownedStats: { guard: [trust], watchman: [trust], herald: [trust] } });
+    const summary = values('<ENTITIES|roster.summary.markdown>')!;
+    expect(summary).toContain('- **Guard**\n  - **pronouns:** he/him\n  - **summary:** A burly guard.\n');
+    expect(summary).toContain('- **Herald** (she/her): Reads the decrees.\n');
+    // Stats on reaches the place alone; Full content never gives Nearby its description.
+    const statsOn = values('<ENTITIES|roster.stats.markdown>')!;
+    expect(statsOn.match(/Trust/g)).toHaveLength(1);
+    expect(statsOn.indexOf('Trust')).toBeLessThan(statsOn.indexOf('- **Merchant**'));
+    expect(statsOn).not.toContain('Paces the stalls. More');
+    expect(statsOn).toContain('  - **summary:** Paces the stalls.\n');
+    expect(values('<ENTITIES|roster.nostats.markdown>')).not.toContain('Trust');
+  });
+
+  it('folds the Movement tag into the Presence line', () => {
+    const values = roster({ movement: { guard: { follow: 'waiting', strict: false }, watchman: { strict: true } } });
+    const text = values('<ENTITIES|roster.presence.markdown>')!;
+    expect(text).toContain('  - **presence:** Here, waiting here\n');
+    expect(text).toContain('  - **presence:** Nearby (Market), stays there\n');
+    expect(text).not.toContain('**movement:**');
+    expect(values('<ENTITIES|roster.markdown>')).toContain('  - **movement:** waiting here\n');
+    expect(values('<ENTITIES|roster.nomovement.presence.markdown>')).toContain('  - **presence:** Here\n');
+    expect(values('<ENTITIES|roster.name.presence>')).toContain('Guard (Here, waiting here), Merchant (Nearby (Gatehouse)), Watchman (Nearby (Market), stays there)');
+  });
+
+  it('renders each format', () => {
+    expect(roster()('<ENTITIES|roster.presence>')).toContain('Herald (she/her): Reads the decrees.\n  presence: Elsewhere (Harbor)\n');
+    expect(roster()('<ENTITIES|roster.presence.xml>')).toContain(
+      '<entity>\n  <name>Herald</name>\n  <pronouns>she/her</pronouns>\n  <summary>Reads the decrees.</summary>\n  <presence>Elsewhere (Harbor)</presence>\n</entity>\n',
+    );
+  });
+
+  it('gives the other scopes the Presence line under the presence field', () => {
+    const values = roster();
+    expect(values('<ENTITIES|presence>')).toContain("  relationship: Nun is Guard's sister\n  presence: Here\n");
+    expect(values('<ENTITIES|reachable.presence>')).toContain('  presence: Nearby (Market)\n');
+    expect(values('<ENTITIES|known.presence>')).toContain('  presence: Elsewhere (Harbor)\n');
+    expect(values('<ENTITIES|known>')).not.toContain('presence');
+  });
+
+  it('renders the placeholder when nobody is listed', () => {
+    expect(chipValues(scene({ entities: [], presentIds: [] }))('<ENTITIES|roster.presence>')).toBe(NONE_PLACEHOLDER);
+  });
+});
+
 describe('the selected scopes', () => {
   const tide: DictionaryEntry = { id: 'tide', name: 'Tide Bell', key: ['bell'], value: 'Rings when the water turns.' };
   // The Watchman is named from the Market, the Guard is here and found by meaning, the Wanderer idles here.
@@ -576,7 +663,7 @@ describe('the selected scopes', () => {
     lore: [tide],
   };
   const picked = () => chipValues(scene({ presentIds: ['guard', 'wanderer'], selection }));
-  /** A markdown roster or list with every head line marked not here. */
+  /** A markdown list with every head line but the first part's marked not here. */
   const markedMarkdown = (text: string) => text.replace(/^(- \*\*.+)\n/gm, '$1\n  - Not here\n');
   const parts = (values: ReturnType<typeof chipValues>, tokens: string[], mark = (t: string, i: number) => (i ? markedMarkdown(t) : t)) =>
     tokens.map((token) => values(token)!).map(mark).filter((text) => text !== NONE_PLACEHOLDER).join('\n');
@@ -586,14 +673,22 @@ describe('the selected scopes', () => {
     for (const token of SCENE_CHIPS.flatMap(spelledTokens)) expect(values(token), token).toBeTruthy();
   });
 
-  it('renders the Full blocks, then the Summary blocks, then the Name Only list, marking the absent', () => {
+  it('renders the Full blocks, then the Summary blocks, then the Name Only list, with no here mark', () => {
     const values = picked();
     expect(values('<ENTITIES|selected>')).toBe(
-      'Watchman (not here)\n  description: Walks the stalls.\n\nGuard\n  pronouns: he/him\n  summary: A burly guard.\n\nWanderer',
+      'Watchman\n  description: Walks the stalls.\n\nGuard\n  pronouns: he/him\n  summary: A burly guard.\n\nWanderer',
     );
-    expect(values('<ENTITIES|selected.markdown>')).toContain('- **Watchman**\n  - Not here\n  - **description:** Walks the stalls.\n');
-    expect(values('<ENTITIES|selected.xml>')).toContain('<entity here="false">\n  <name>Watchman</name>');
-    expect(values('<ENTITIES|selected.xml>')).toContain('<entity>\n  <name>Guard</name>');
+    expect(values('<ENTITIES|selected.xml>')).toContain('<entity>\n  <name>Watchman</name>');
+    expect(values('<ENTITIES|selected.xml>')).not.toContain('here="false"');
+  });
+
+  it('gives each pick its Presence line under the presence field', () => {
+    const values = picked();
+    expect(values('<ENTITIES|selected.presence>')).toBe(
+      'Watchman\n  description: Walks the stalls.\n  presence: Nearby (Market)\n\n'
+      + 'Guard\n  pronouns: he/him\n  summary: A burly guard.\n  presence: Here\n\nWanderer (Here)',
+    );
+    expect(values('<ENTITIES|selected.presence.markdown>')).not.toContain('Not here');
   });
 
   it('prints the relationship lines of a selected entity no scope around the location lists', () => {
@@ -618,15 +713,13 @@ describe('the selected scopes', () => {
     expect(values('<DICTIONARY|selected>')).toBe(NONE_PLACEHOLDER);
   });
 
-  it('renders Here, In Sub, Reachable and Known without a selection, everyone outside Here marked not here', () => {
+  it('renders the Roster without a selection', () => {
     const herald: Entity = { id: 'herald', name: 'Herald', knownIn: ['old-town'], aiSummary: 'Reads the decrees.' };
     const values = chipValues(scene({ entities: [...entities, herald] }));
-    expect(values('<ENTITIES|selected.name>')).toBe('Guard, Merchant (not here), Watchman (not here), Herald (not here)');
-    const tokens = ['<ENTITIES|summary.markdown>', '<ENTITIES|sublocations.summary.markdown>', '<ENTITIES|reachable.summary.markdown>', '<ENTITIES|known.summary.markdown>'];
-    expect(values('<ENTITIES|selected.summary.markdown>')).toBe(parts(values, tokens));
-    // Here alone is today's Here, byte for byte.
-    const alone = chipValues(scene({ entities: [guard] }));
-    expect(alone('<ENTITIES|selected.markdown>')).toBe(alone('<ENTITIES|markdown>'));
+    for (const variant of ['', '.presence', '.summary.presence', '.name.presence', '.presence.markdown', '.presence.xml', '.nostats.presence.markdown']) {
+      expect(values(`<ENTITIES|selected${variant}>`), variant).toBe(values(`<ENTITIES|roster${variant}>`));
+    }
+    expect(values('<ENTITIES|selected.name.presence>')).toBe('Guard (Here), Merchant (Nearby (Gatehouse)), Watchman (Nearby (Market)), Herald (Away, cannot appear)');
   });
 
   it('renders the current location in full and each other selected place as a summary marked not here', () => {
@@ -663,11 +756,13 @@ describe('the selected scopes', () => {
     it('adds one line for each entity the broad scopes list and the selection leaves out, after the Name Only list', () => {
       const values = lined();
       expect(values('<ENTITIES|selected>')).toBe(
-        'Watchman (not here)\n  description: Walks the stalls.\n\nGuard\n  pronouns: he/him\n  summary: A burly guard.\n\nWanderer\n'
-        + 'Merchant (not here): Sells maps.\nHerald (not here) (she/her): Reads the decrees.\n',
+        'Watchman\n  description: Walks the stalls.\n\nGuard\n  pronouns: he/him\n  summary: A burly guard.\n\nWanderer\n'
+        + 'Merchant: Sells maps.\nHerald (she/her): Reads the decrees.\n',
       );
-      expect(values('<ENTITIES|selected.markdown>')).toContain('- **Merchant**: Sells maps.\n  - Not here\n- **Herald** (she/her): Reads the decrees.\n  - Not here\n');
-      expect(values('<ENTITIES|selected.xml>')).toContain('<entity here="false"><name>Herald</name><pronouns>she/her</pronouns><summary>Reads the decrees.</summary></entity>\n');
+      expect(values('<ENTITIES|selected.presence.markdown>')).toContain(
+        '- **Merchant**: Sells maps.\n  - **presence:** Nearby (Gatehouse)\n- **Herald** (she/her): Reads the decrees.\n  - **presence:** Away, cannot appear\n',
+      );
+      expect(values('<ENTITIES|selected.xml>')).toContain('<entity>\n  <name>Herald</name>\n  <pronouns>she/her</pronouns>\n  <summary>Reads the decrees.</summary>\n</entity>\n');
     });
 
     it('adds one line for each place Sub and Reachable list and the selection leaves out, after the selected places', () => {

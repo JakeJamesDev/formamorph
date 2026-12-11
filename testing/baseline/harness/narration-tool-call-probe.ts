@@ -1,4 +1,5 @@
-import { defaultNarrationUserPrompt, defaultSystemPrompt } from '@/components/game/GamePrompts';
+import { defaultNarrationUserPrompt } from '@/components/game/GamePrompts';
+import { preHSystemPrompt } from './preLayoutH';
 import { experimentalNarrationUserPrompt, experimentalSystemPrompt } from './narration-experimental-snapshot';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
@@ -237,7 +238,7 @@ export const SECTION_DEFINITIONS: Readonly<Record<string, string>> = {
 export const ENTITY_SECTION_SCOPE = 'These summaries identify entities that may appear in the current location.';
 
 function probeSystemTemplate(experimental = false, preparationGoal = false, requiredLore = false, decisionNotes = false, roleOnly = false): string {
-  let template = experimental ? experimentalSystemPrompt : defaultSystemPrompt;
+  let template = experimental ? experimentalSystemPrompt : preHSystemPrompt;
   for (const [from, to] of experimental ? SNAPSHOT_ENTITY_SWAPS : DEFAULT_ENTITY_SWAPS) template = replaceOnce(template, from, to);
   if (experimental) {
     if (roleOnly) {

@@ -92,6 +92,10 @@ const slotOf = (kind: Hit['kind'], id: string | number) => `${kind}:${id}`;
 /** The first of a record's names that sits in `text` as a whole word. */
 const nameIn = (text: string, names: readonly (string | undefined)[]) => names.find((n) => !!n && wordRe(n).test(text));
 
+/** The ids of the records the Names key finds in `text`, in record order. */
+export const namedRecordIds = (text: string, records: readonly SelectionRecord[]): string[] =>
+  records.flatMap((r) => (nameIn(text, [r.name, ...(r.aliases ?? [])]) ? [r.id] : []));
+
 /** Selects this turn's records, in the order the keys found them, then the current location and the idle entities here. */
 export function selectContext(input: SelectionInput): SelectedRecord[] {
   const settings = { ...DEFAULT_SELECTION_SETTINGS, ...input.settings };

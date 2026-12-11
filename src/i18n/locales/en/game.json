@@ -5338,7 +5338,9 @@
       "inScene": "In Scene",
       "inSceneHelp": "Sends the entities from the last few turns, wherever they are",
       "selected": "Selected",
-      "selectedHelp": "Sends the entities the player's action refers to, or \"Here\", \"In Sub\", \"Reachable\" and \"Known\" when none were found"
+      "selectedHelp": "Sends the entities the player's action refers to, or \"Roster\" when none were found",
+      "roster": "Roster",
+      "rosterHelp": "Sends the entities here, nearby, known here, or named in the player's action or the last narration, with less detail the farther away they are"
     },
     "content": {
       "label": "Content",
@@ -5395,7 +5397,9 @@
       "statsHelp": "Sends each entity's stats: range, descriptor and description",
       "personaStatsHelp": "Sends the persona's own stats: range, descriptor and description",
       "movement": "Movement",
-      "movementHelp": "Marks each entity that follows the player, waits for them, or can't leave right now"
+      "movementHelp": "Marks each entity that follows the player, waits for them, or can't leave right now",
+      "presence": "Presence",
+      "presenceHelp": "Says where each entity is: here, nearby, elsewhere, or away"
     },
     "strangers": {
       "knownNameOnly": "Known Name Only",

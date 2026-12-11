@@ -203,7 +203,7 @@ import { storySoFar } from "../lib/formaquestion/storySoFar";
 import {
   playerViewMemory, playerViewScene, playerViewScript, playerViewWorld, type PlayerViewReach,
 } from "../lib/formaquestion/playerViewWorld";
-import type { ChipSceneTime } from "../lib/chipValues/chipScene";
+import type { ChipSceneTime, SceneMention } from "../lib/chipValues/chipScene";
 import { useResolvedWorld } from "@/lib/useResolvedWorld";
 import { useLiveGateInput } from "@/lib/useViewedGateInput";
 import type { GateInput } from "@/lib/traitGates";
@@ -3484,8 +3484,11 @@ const GameViewer = ({
     box?: SceneWrites | null,
     /** The stat pass's request: every owned stat then reads under its request key. Narration passes none. */
     statRequest?: StatRequestSnapshot,
+    /** The turn's action and last narration, which the narration's roster scans for names. */
+    mention?: SceneMention,
   ): TokenValues => {
-    const base = liveScene(locationOverride, box);
+    const live = liveScene(locationOverride, box);
+    const base = mention ? { ...live, mention } : live;
     const scene = statRequest ? keyedScene(base, statRequest) : base;
     // Lore activates per turn inside the narration prompt builder, so the scene-level lore blocks are
     // dropped here. The lore chip is the one in-game token the Preview tab reads from the pool's samples.
@@ -4288,7 +4291,9 @@ const GameViewer = ({
       const renderNarration = (picks?: HistoryPicks) => {
         // The shared context base (incl. all three Stats-chip variants), scoped to this turn's location;
         // every system-prompt render below spreads it and adds its own tokens.
-        const ctx = contextValues(turnLocation, sceneBox());
+        const lastAssistant = fullMessageHistory.findLast((m) => m.role === "assistant");
+        const lastNarration = lastAssistant ? narrationOf(lastAssistant.content) ?? "" : "";
+        const ctx = contextValues(turnLocation, sceneBox(), undefined, { action: effectiveAction, narration: lastNarration });
         const { prompt, runs, dictionaryDebug } = buildNarrationPrompt({
           template: systemPrompt,
           ctx,

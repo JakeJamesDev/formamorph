@@ -29,6 +29,12 @@ export interface ChipSelection {
   oneLiners?: boolean;
 }
 
+/** The text of one turn the `roster` scope scans for names. */
+export interface SceneMention {
+  action: string;
+  narration: string;
+}
+
 /** The story clock as the Time chip reads it: the hours elapsed since the opening, on the world's calendar. */
 export interface ChipSceneTime {
   elapsed: number;
@@ -102,6 +108,8 @@ export interface ChipScene {
   /** This turn's Context Selection, which the `selected` scopes render. Each renders the scopes it replaces
    *  when absent. */
   selection?: ChipSelection | null;
+  /** This turn's action and the last narration: whom they name joins the `roster` scope. Nobody is named when absent. */
+  mention?: SceneMention | null;
   /** The player's notes; blank when there are none. */
   notes: string;
   /** The story clock, or none while the clock is off or its opening hour is unknown. */

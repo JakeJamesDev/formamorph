@@ -80,6 +80,10 @@ async function turnMessages(): Promise<string[]> {
 /** The text under `heading` in every message, up to the next heading. */
 const section = (messages: readonly string[], heading: string) =>
   messages.flatMap((m) => m.split(/^## /m).filter((part) => part.startsWith(`${heading}\n`))).join('\n');
+/** Pell's Presence lines in the narrator's Entities block. */
+const pellPresence = (messages: readonly string[]) =>
+  section(messages, 'Entities').split(/^- /m).filter((entry) => entry.startsWith('**Pell**'))
+    .map((entry) => entry.match(/\*\*presence:\*\* (.*)/)?.[1]);
 /** Where the Map names Pell, by location id. */
 const onMap = () => {
   const roster = mapRoster(seen().byId.values(), mapReach(gameplay().currentLocation?.id, [HARBOR, LANE], [QUAY]));
@@ -100,7 +104,7 @@ describe('an Away row', () => {
     const messages = await turnMessages();
     expect(gameplay().entityPositions.pell).toBeUndefined();
     // Scene and here.
-    expect(section(messages, 'Entities in the Current Location')).not.toContain('Pell');
+    expect(pellPresence(messages)).toEqual(['Away, cannot appear']);
     expect(ids(seen().lookAround)).not.toContain('pell');
     expect(ids(seen().inScene)).not.toContain('pell');
     // Nearby and the map.
@@ -119,7 +123,7 @@ describe('an Away row', () => {
     await start(world({ kind: 'stay', place: 'harbor' }));
     const messages = await turnMessages();
     expect(gameplay().entityPositions.pell).toBe('harbor');
-    expect(section(messages, 'Entities in the Current Location')).toContain('Pell');
+    expect(pellPresence(messages)).toEqual(['Here']);
     expect(ids(seen().lookAround)).toContain('pell');
     expect(onMap()).toEqual(['harbor']);
   });

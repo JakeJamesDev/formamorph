@@ -13,7 +13,7 @@ import { promptHeader } from '@/lib/promptHeader';
 import { chipHeaderFormat } from '@/lib/promptTemplate';
 import { splitToken } from '@/lib/promptVariables';
 import {
-  blockChipPlacedIn, buildAiContext, buildStatBlock, statsChipPlacedIn, type ContextBlockId,
+  blockChipPlacedIn, buildAiContext, buildChipBlock, entitiesChipPlacedIn, statsChipPlacedIn, type ContextBlockId,
 } from '@/lib/testBench/aiContext';
 import { buildLens, lensActiveTraits, resolveLensText, seedLens, type BenchLens } from '@/lib/testBench/lens';
 import { settledOpeningStats } from '@/lib/testBench/opening';
@@ -297,7 +297,7 @@ export function computeInPlay(
     personaId: null,
     pickedTraitId: spec.picksTrait ? liveTourItem(world, items, 'trait') : null,
   });
-  const needsContext = !outOfScene && spec.readers.some((r) => r.reads !== 'statsChip' && r.reads !== 'testLine');
+  const needsContext = !outOfScene && spec.readers.some((r) => r.reads !== 'statsChip' && r.reads !== 'entities' && r.reads !== 'testLine');
   const context = needsContext ? buildAiContext(world, lensHere()) : null;
   const read = usesTestLine(spec) ? readTestLine(world, items, testLine, lensHere().pins) : null;
   const readers = spec.readers.map((reader): InPlayReader => {
@@ -326,7 +326,12 @@ export function computeInPlay(
     if (reader.reads === 'statsChip') {
       const chip = statsChipPlacedIn(template);
       if (chip === undefined) return never;
-      return reads(chip, buildStatBlock(world, lensHere(), splitToken(chip)?.key ?? chip));
+      return reads(chip, buildChipBlock(world, lensHere(), splitToken(chip)?.key ?? chip));
+    }
+    if (reader.reads === 'entities') {
+      const chip = entitiesChipPlacedIn(template);
+      if (chip === undefined) return never;
+      return reads(chip, buildChipBlock(world, lensHere(), splitToken(chip)?.key ?? chip));
     }
     const chip = blockChipPlacedIn(template, reader.reads);
     if (chip === undefined) return never;

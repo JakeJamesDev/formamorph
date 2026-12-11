@@ -115,22 +115,27 @@ export function oneLineSummary(item: { aiSummary?: string; aiDescription?: strin
   return description.split(/(?<=[.!?])\s+/)[0] ?? "";
 }
 
-/** One line per entity, each marked not here: name, pronouns and {@link oneLineSummary}. */
-export function entityOneLiners(ids: readonly string[], entities: readonly Entity[], format: ContextFormat = "simple"): string {
+/** One entry per entity at the lowest detail: name, pronouns and {@link oneLineSummary}, then its Presence line. */
+export function presenceOneLinerRuns(
+  ids: readonly string[], entities: readonly Entity[], opts: Pick<RosterOpts, "format" | "presenceLines" | "strangerLabels" | "knownNameOnly"> = {},
+): MarkedRun[] {
+  const { format = "simple", presenceLines, strangerLabels, knownNameOnly } = opts;
+  const field = rosterField(format);
   return ids.flatMap((id) => {
     const entity = entities.find((e) => e.id === id);
     if (!entity) return [];
+    const name = (knownNameOnly && strangerLabels?.[id]) || entity.name;
     const pronouns = entity.pronouns?.trim();
     const summary = oneLineSummary(entity);
+    const presence = presenceLines?.[id];
+    const presenceLine = presence !== undefined ? field("presence", presence) : "";
     if (format === "xml") {
-      const inner = [`<name>${xmlEscape(entity.name)}</name>`, pronouns ? `<pronouns>${xmlEscape(pronouns)}</pronouns>` : "",
-        summary ? `<summary>${xmlEscape(summary)}</summary>` : ""].join("");
-      return [`<entity${NOT_HERE_ATTRIBUTE}>${inner}</entity>\n`];
+      return runs("<entity>\n", field("name", name), pronouns ? field("pronouns", pronouns) : "",
+        summary ? mark(["content"], field("summary", summary)) : "", presenceLine, "</entity>\n");
     }
-    const tail = `${pronouns ? ` (${pronouns})` : ""}${summary ? `: ${summary}` : ""}`;
-    if (format === "markdown") return [`- **${entity.name}**${tail}\n${NOT_HERE_LINE}`];
-    return [`${entity.name}${NOT_HERE_SUFFIX}${tail}\n`];
-  }).join("");
+    const head = format === "markdown" ? `- **${name}**` : name;
+    return runs(head, pronouns ? ` (${pronouns})` : "", summary ? mark(["content"], `: ${summary}`) : "", "\n", presenceLine);
+  });
 }
 
 /** The places the Sub and Reachable location scopes list from `current`, each once. */
@@ -208,9 +213,12 @@ export type RosterOpts = {
   noMovement?: boolean;
   /** Head each labeled stranger with its label alone: no true name and no aliases. */
   knownNameOnly?: boolean;
-  /** The entities whose block carries the not-here mark. None when absent. */
-  notHereIds?: ReadonlySet<string>;
+  /** The Presence line each entity's block prints, which carries its Movement tag. None when absent. */
+  presenceLines?: PresenceLines;
 };
+
+/** Entity id → its Presence line. */
+export type PresenceLines = Readonly<Record<string, string>>;
 
 /** Entity id → a stranger's label. */
 export type StrangerLabels = Readonly<Record<string, string>>;
@@ -335,10 +343,11 @@ export function entityRosterRuns(
 ): MarkedRun[] {
   const {
     preferSummary = false, format = "simple", nameOnly = false, ownedTraits, ownedStats, noTraits, noStats, statPieces, relationshipLines, strangerLabels,
-    movementLabels, noMovement, knownNameOnly, notHereIds,
+    movementLabels, noMovement, knownNameOnly, presenceLines,
   } = opts;
-  const movementOf = (id: string) => (noMovement ? undefined : movementLabels?.[id]);
-  const notHere = (id: string) => !!notHereIds?.has(id);
+  const presenceOf = (id: string) => presenceLines?.[id];
+  // A Presence line carries the Movement tag, so an entry with one prints no movement field.
+  const movementOf = (id: string) => (noMovement || presenceOf(id) !== undefined ? undefined : movementLabels?.[id]);
   const entityIds = allIds.filter((id) => passesOnlyWith(id, opts));
   if (nameOnly) {
     const named = entityIds.flatMap((id) => {
@@ -348,18 +357,18 @@ export function entityRosterRuns(
       const name = knownNameOnly && stranger ? stranger : trueName;
       const label = name === trueName ? stranger : undefined;
       const movement = movementOf(id);
+      const presence = presenceOf(id);
       const kinds = ["content" as const, ...ownedKinds(id, opts)];
-      const tail = notHere(id) ? NOT_HERE_SUFFIX : "";
-      if (!movement) return [mark(kinds, label ? `${name} (${label})` : name, tail)];
-      return [mark(kinds, label ? `${name} (${label}; ` : `${name} (`, mark(["movement"], movement), ")", tail)];
+      const open = label ? `${name} (${label}; ` : `${name} (`;
+      if (presence !== undefined) return [mark(kinds, open, presence, ")")];
+      if (!movement) return [mark(kinds, label ? `${name} (${label})` : name)];
+      return [mark(kinds, open, mark(["movement"], movement), ")")];
     });
     return named.length ? joinRuns(named, ", ") : emptyRosterRuns(opts);
   }
   const md = format === "markdown";
   const xml = format === "xml";
-  const head = (name: string, elsewhere: boolean) => (
-    md ? `- **${name}**\n${elsewhere ? NOT_HERE_LINE : ""}` : `${name}${elsewhere ? NOT_HERE_SUFFIX : ""}\n`
-  );
+  const head = (name: string) => (md ? `- **${name}**\n` : `${name}\n`);
   const field = rosterField(format);
   if (entityIds.length === 0) return emptyRosterRuns(opts);
 
@@ -395,11 +404,11 @@ export function entityRosterRuns(
       (relationshipLines?.[entityItem.id] ?? []).map((line) => field("relationship", line)).join(""),
       ownedLines,
       movement ? mark(["movement"], field("movement", movement)) : "",
+      presenceOf(entityItem.id) !== undefined ? field("presence", presenceOf(entityItem.id)!) : "",
     );
-    const elsewhere = notHere(entityItem.id);
     const block = xml
-      ? runs(`<entity${elsewhere ? NOT_HERE_ATTRIBUTE : ""}>\n`, field("name", knownName ?? entityItem.name), fields, "</entity>\n")
-      : runs(head(knownName ?? entityItem.name, elsewhere), fields);
+      ? runs("<entity>\n", field("name", knownName ?? entityItem.name), fields, "</entity>\n")
+      : runs(head(knownName ?? entityItem.name), fields);
     output.push(...mark(ownedKinds(entityItem.id, opts), block));
   });
 
@@ -780,6 +789,8 @@ export function reachableEntityRuns(
 export type ContextOpts = {
   preferSummary?: boolean; nameOnly?: boolean; format?: ContextFormat; noStats?: boolean; statsOn?: boolean;
   onlyWith?: OnlyWith; noTraits?: boolean; statPieces?: StatPieces; noMovement?: boolean; knownNameOnly?: boolean;
+  /** Each entry prints its Presence line. */
+  presence?: boolean;
 };
 
 // What each registry option means to the builders. The ids come from the registry; only their meaning is
@@ -821,6 +832,7 @@ function chipRoster(selection: Record<string, string | null | undefined>): Conte
     ...(selection.traits != null ? { noTraits: true } : {}),
     ...(selection.movement != null ? { noMovement: true } : {}),
     ...(selection.knownname != null ? { knownNameOnly: true } : {}),
+    ...(selection.presence != null ? { presence: true } : {}),
     ...(pieces.values && pieces.status && pieces.meaning ? {} : { statPieces: pieces }),
   };
 }

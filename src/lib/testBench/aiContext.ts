@@ -26,7 +26,7 @@ import { estimateTokens } from '@/lib/memoryUtils';
 import { NONE_PLACEHOLDER } from '@/lib/promptFallbacks';
 import { placedChip } from '@/lib/promptTemplate';
 import type { ValueLookup } from '@/lib/promptValues';
-import { splitToken, variableForToken } from '@/lib/promptVariables';
+import { decodeVariant, splitToken, tokenVariant, variableForToken } from '@/lib/promptVariables';
 import { enabledStats } from '@/lib/traitEffects';
 import type { Entity, GameLocation, PlayerStat } from '@/types';
 import { samplePlacement } from '@/lib/entityPlaces';
@@ -137,6 +137,7 @@ const BLOCK_TOKENS: Record<ContextBlockId, { token: string; parts?: string[] }> 
 };
 
 const STATS_TOKEN = '<STATS DESCRIPTION>';
+const ENTITIES_TOKEN = '<ENTITIES>';
 /* eslint-enable no-restricted-syntax */
 
 /** A block's name, as the panel's row heads it. */
@@ -195,9 +196,17 @@ export function blockChipPlacedIn(template: string, id: ContextBlockId, position
   return placedChip(template, (key) => key === want);
 }
 
-/** The stats block any Stats chip renders for the lens PC, with the PC's chips resolved. An unregistered token
- *  throws, as `blockValue` does. */
-export function buildStatBlock(world: AiContextWorld, lens: BenchLens, token: string): string {
+/** The chip `template` lists the people here with, affixes and Header kept: the block's own chip, else a Roster chip. */
+export function entitiesChipPlacedIn(template: string): string | undefined {
+  return blockChipPlacedIn(template, 'entities') ?? placedChip(template, (key) => {
+    const variable = variableForToken(key);
+    return variable?.token === ENTITIES_TOKEN && decodeVariant(variable, tokenVariant(key)).scope === 'roster';
+  });
+}
+
+/** The block any chip renders for the lens PC, with the PC's chips resolved. An unregistered token throws, as
+ *  `blockValue` does. */
+export function buildChipBlock(world: AiContextWorld, lens: BenchLens, token: string): string {
   const value = chipValues(lensScene(world, lens))(token);
   if (value === undefined) throw new Error(`Chip Values has no value for ${token}`);
   return value;

@@ -122,6 +122,7 @@ const ENTITY_SCOPE_AXIS: PromptVariantAxis = {
     { id: 'known', get label() { return i18n.t(($) => $.game.promptVariables.entityScope.known); }, get help() { return i18n.t(($) => $.game.promptVariables.entityScope.knownHelp); } },
     { id: 'inscene', get label() { return i18n.t(($) => $.game.promptVariables.entityScope.inScene); }, get help() { return i18n.t(($) => $.game.promptVariables.entityScope.inSceneHelp); } },
     { id: 'selected', get label() { return i18n.t(($) => $.game.promptVariables.entityScope.selected); }, get help() { return i18n.t(($) => $.game.promptVariables.entityScope.selectedHelp); } },
+    { id: 'roster', get label() { return i18n.t(($) => $.game.promptVariables.entityScope.roster); }, get help() { return i18n.t(($) => $.game.promptVariables.entityScope.rosterHelp); } },
   ],
 };
 
@@ -228,11 +229,11 @@ const STATS_PIECE_OPTIONS: PromptVariant[] = [
   { id: 'nostats', get label() { return i18n.t(($) => $.game.promptVariables.include.noStats); } },
 ];
 
-// The Entities chip's stats piece: null is the scope's default (on for Here and In Scene), `nostats` stores off, `stats` on.
+// The Entities chip's stats piece: null is the scope's default (on for Here, In Scene, Selected and Roster), `nostats` stores off, `stats` on.
 const ENTITY_STATS_AXIS: PromptVariantAxis = {
   id: 'stats', toggle: true, onByDefault: true, row: 'include', lights: 'stats',
   get label() { return i18n.t(($) => $.game.promptVariables.include.stats); },
-  onByDefaultWhen: (selection) => selection.scope == null || selection.scope === 'inscene' || selection.scope === 'selected',
+  onByDefaultWhen: (selection) => selection.scope == null || selection.scope === 'inscene' || selection.scope === 'selected' || selection.scope === 'roster',
   get help() { return i18n.t(($) => $.game.promptVariables.include.statsHelp); },
   options: [...STATS_PIECE_OPTIONS, { id: 'stats', get label() { return i18n.t(($) => $.game.promptVariables.include.stats); }, hideInLabel: true, on: true }],
 };
@@ -240,6 +241,10 @@ const ENTITY_STATS_AXIS: PromptVariantAxis = {
 // The Entities chip's movement piece: on in a bare token, `nomovement` turns it off.
 const ENTITY_MOVEMENT_AXIS = toggleAxis('movement', () => i18n.t(($) => $.game.promptVariables.include.movement), 'nomovement',
   () => i18n.t(($) => $.game.promptVariables.include.movementHelp), { onByDefault: true, keptInNames: true, row: 'include', lights: 'movement' });
+
+// The Entities chip's presence piece: off in a bare token, `presence` gives each entry its Presence line.
+const ENTITY_PRESENCE_AXIS = toggleAxis('presence', () => i18n.t(($) => $.game.promptVariables.include.presence), 'presence',
+  () => i18n.t(($) => $.game.promptVariables.include.presenceHelp), { keptInNames: true, row: 'include' });
 
 // The Entities chip's stranger piece: off in a bare token, `knownname` heads each unmet stranger with its label.
 const ENTITY_KNOWN_NAME_AXIS = toggleAxis('knownname', () => i18n.t(($) => $.game.promptVariables.strangers.knownNameOnly), 'knownname',
@@ -289,7 +294,7 @@ const MARKDOWN: PromptVariable = {
 const ACTIVE_CHARACTER: PromptVariable = { token: '<ACTIVE CHARACTER GUIDANCE>', get label() { return i18n.t(($) => $.game.promptVariables.chips.activeCharacterGuidance); }, color: HIGHLIGHT_PALETTE[13] };
 // Entities are one chip whose `scope` axis picks here / sub-locations / reachable siblings.
 const ENTITIES: PromptVariable = { token: '<ENTITIES>', get label() { return i18n.t(($) => $.game.promptVariables.chips.entities); }, color: HIGHLIGHT_PALETTE[8], axes: [
-  ENTITY_SCOPE_AXIS, ONLY_WITH_STATS_AXIS, ONLY_WITH_TRAITS_AXIS, CONTENT_AXIS, INCLUDE_TRAITS_AXIS, ENTITY_STATS_AXIS, ENTITY_MOVEMENT_AXIS, ENTITY_KNOWN_NAME_AXIS, ...ROSTER_STAT_DETAIL_AXES, FORMAT_AXIS,
+  ENTITY_SCOPE_AXIS, ONLY_WITH_STATS_AXIS, ONLY_WITH_TRAITS_AXIS, CONTENT_AXIS, INCLUDE_TRAITS_AXIS, ENTITY_STATS_AXIS, ENTITY_MOVEMENT_AXIS, ENTITY_PRESENCE_AXIS, ENTITY_KNOWN_NAME_AXIS, ...ROSTER_STAT_DETAIL_AXES, FORMAT_AXIS,
 ], affixable: true };
 // The activated-dictionary lore for the turn — supplied by GameViewer per turn (narration prompt only). The
 // `before` variant renders the early "## Background Lore" block; the default renders the late "## Foreground Lore".

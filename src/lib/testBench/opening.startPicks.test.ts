@@ -30,7 +30,7 @@ const scene = (pickedTraitId: string | null) => {
   const lens = buildLens(world, { personaId: null, locationId: 'field', pickedTraitId });
   const shown = inPlayWorldOf(world, null, undefined, lensStartPicks(world, lens));
   const system = buildOpening(shown, lens, {}, { startLocationId: 'field' }).system;
-  const block = system.split('## Entities in the Current Location')[1]?.split(/\n## /)[0] ?? '';
+  const block = system.split('## Entities\n')[1]?.split(/\n## /)[0] ?? '';
   return [...block.matchAll(/^- \*\*(.+?)\*\*$/gm)].map((m) => m[1]).sort();
 };
 

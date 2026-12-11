@@ -9,7 +9,7 @@
 //   --runs-root <dir>   where the captures are read and runs written (default testing/baseline/runs)
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { defaultSystemPrompt } from '@/components/game/GamePrompts';
+import { preHSystemPrompt } from './preLayoutH';
 import { HOSTED_ENDPOINT } from '@/contexts/settingsDefaults';
 import { authoredChipScene, type AuthoredWorld } from '@/lib/chipValues/authoredScene';
 import type { ChipScene } from '@/lib/chipValues/chipScene';
@@ -208,7 +208,7 @@ async function armRequest(ctx: WorldCtx, turn: Turn, arm: ArmId, embed: Embed | 
 }
 
 // Today's here token, as the shipped narration prompt spells it.
-const HERE_TOKEN = /<ENTITIES\|[^>]*header="Entities in the Current Location">/.exec(defaultSystemPrompt)?.[0] ?? '';
+const HERE_TOKEN = /<ENTITIES\|[^>]*header="Entities in the Current Location">/.exec(preHSystemPrompt)?.[0] ?? '';
 
 /** Today's here block and current location re-rendered from the recovered state, against the captured text. */
 function fidelity(ctx: WorldCtx, turn: Turn) {
@@ -293,7 +293,7 @@ function header(mode: string, extra: Record<string, unknown>) {
     ...extra,
   };
 }
-const PROMPTS = { narration: defaultSystemPrompt, selectedBlocks: SELECTED_TOKENS.map((t) => t.token).join('\n') };
+const PROMPTS = { narration: preHSystemPrompt, selectedBlocks: SELECTED_TOKENS.map((t) => t.token).join('\n') };
 
 type PendingRecord = { case: string; arm: ArmId; input: Record<string, unknown>; request: Record<string, unknown> & { messages: Message[] }; output?: string; metrics: Record<string, number | null>; items: { key: string; status?: string }[]; evidence: unknown[]; notHere?: string[] };
 

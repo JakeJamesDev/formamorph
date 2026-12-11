@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { planDirective } from '@/components/game/GamePrompts';
-import { entityOneLiners } from '@/lib/locationContext';
-import type { Entity } from '@/types';
 import {
   blindItems, capturedEntityBlocks, dropPlanDirective, joinLabels, notHereErrors, notHereNames, recoverState, shuffled, starCases, spliceSelected, splitBlocks, TEMPLATE_ORDER, withRuntimeFields,
 } from './narrationAb';
@@ -144,14 +142,6 @@ describe('notHereNames', () => {
       '- **Tessin** (she/her): The smith.', '  - Not here', 'Hob, Ilsa (not here), Jory Pike (not here)',
     ].join('\n');
     expect(notHereNames(prompt)).toEqual(['Smithy', 'Wenna', 'Tessin', 'Ilsa', 'Jory Pike']);
-  });
-
-  it('reads the marks the one-liner renderer writes', () => {
-    const entities = [
-      { id: 'm', name: 'Moth', pronouns: 'she/her', aiSummary: 'Innkeeper.' },
-      { id: 's', name: 'Sable', aiDescription: 'The astronomer. She reads stars.' },
-    ] as unknown as Entity[];
-    expect(notHereNames(`## Entities\n${entityOneLiners(['m', 's'], entities, 'markdown')}`)).toEqual(['Moth', 'Sable']);
   });
 });
 

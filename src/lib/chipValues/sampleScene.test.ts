@@ -64,13 +64,13 @@ describe('sampleChipScene', () => {
   });
 
   it.each([
-    ['narration', defaultSystemPrompt],
-    ['choices', defaultChoicesPrompt],
-    ['experimental narration', experimentalSystemPrompt],
-  ])('sends the persona and cast stats to the default %s prompt as descriptors only', (_, template) => {
+    ['narration', defaultSystemPrompt, 'Entities'],
+    ['choices', defaultChoicesPrompt, 'Entities in the Current Location'],
+    ['experimental narration', experimentalSystemPrompt, 'Entities in the Current Location'],
+  ])('sends the persona and cast stats to the default %s prompt as descriptors only', (_, template, castHeader) => {
     const prompt = renderPromptTemplate(template, chipValues(sampleChipScene()));
     expect(prompt).toMatch(/## Player Character\n[^#]*- \*\*Nerve:\*\* Steady\n/);
-    expect(prompt).toMatch(/## Entities in the Current Location\n[^#]*- \*\*Wren\*\*[^#]*- \*\*Patience:\*\* Measured\n/);
+    expect(prompt).toMatch(new RegExp(`## ${castHeader}\\n[^#]*- \\*\\*Wren\\*\\*[^#]*- \\*\\*Patience:\\*\\* Measured\\n`));
     expect(prompt).not.toMatch(/\/100/);
   });
 });
