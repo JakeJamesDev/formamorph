@@ -7,6 +7,7 @@ export const TOKEN_ENDPOINT = 'https://api.lyonade.net/v1/chat/completions';
 const PARALLEL = 6;
 const TRIES = 3;
 const TIMEOUT_MS = 15_000;
+const CHECK_TIMEOUT_MS = 4_000;
 const RUN_ID = /^[\w.-]+\/[\w.-]+$/;
 
 /** Parsed JSON of a file, or null when it is missing or does not parse. */
@@ -57,14 +58,14 @@ export function listRuns(root) {
 }
 
 /** Prompt tokens of one user message on the endpoint, or null after every try fails. */
-async function promptTokens(text, { fetchImpl, endpoint }) {
-  for (let i = 0; i < TRIES; i++) {
+async function promptTokens(text, { fetchImpl, endpoint, tries = TRIES, timeoutMs = TIMEOUT_MS }) {
+  for (let i = 0; i < tries; i++) {
     try {
       const response = await fetchImpl(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ model: 'default', max_tokens: 1, reasoning_effort: 'none', messages: [{ role: 'user', content: text }] }),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (!response.ok) continue;
       const tokens = (await response.json())?.usage?.prompt_tokens;
@@ -81,7 +82,9 @@ export async function measureTokens(texts, cache, { fetchImpl = fetch, endpoint 
   const counts = { ...(cache?.counts ?? {}) };
   const todo = [...new Set(texts)].filter((text) => counts[textKey(text)] == null);
   if (todo.length === 0) return { cache: { baseline: cache?.baseline ?? null, counts }, measured: 0, failed: 0 };
-  const baseline = cache?.baseline ?? (await promptTokens('', { fetchImpl, endpoint }));
+  // One try at the empty message doubles as the reachability check, so a down endpoint costs one timeout.
+  const empty = await promptTokens('', { fetchImpl, endpoint, tries: 1, timeoutMs: CHECK_TIMEOUT_MS });
+  const baseline = empty == null ? null : (cache?.baseline ?? empty);
   if (baseline == null) return { cache: { baseline: null, counts }, measured: 0, failed: todo.length };
   let next = 0;
   let measured = 0;

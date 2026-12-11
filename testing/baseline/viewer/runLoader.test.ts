@@ -163,6 +163,23 @@ describe('token counts', () => {
     expect(retry).toHaveBeenCalled();
   });
 
+  it('make one call when the endpoint is down and the baseline is cached', async () => {
+    const run = writeSampleRun({ root, git: () => GIT });
+    const fails = vi.fn(async (_url: string, init: { body: string }) => {
+      const text: string = JSON.parse(init.body).messages[0].content;
+      if (text.includes('Mira')) throw new Error('reset');
+      return { ok: true, json: async () => ({ usage: { prompt_tokens: 10 + text.length } }) };
+    });
+    await readRun(root, run.id, { fetchImpl: fails, log: () => {} });
+    const down = offline();
+    const log = vi.fn();
+    const view = loadRun((await readRun(root, run.id, { fetchImpl: down, log }))!);
+    expect(down).toHaveBeenCalledTimes(1);
+    expect(view.cases[0].arms.A.outputTokens).toBeNull();
+    expect(view.cases[0].arms.A.sections[0].tokens).not.toBeNull();
+    expect(log).toHaveBeenCalledTimes(1);
+  });
+
   it('log the texts that fail after the baseline was measured', async () => {
     const run = writeSampleRun({ root, git: () => GIT });
     const fails = vi.fn(async (_url: string, init: { body: string }) => {
