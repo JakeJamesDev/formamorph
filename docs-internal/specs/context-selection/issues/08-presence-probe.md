@@ -54,6 +54,45 @@ For you: read the starred cases and pick A, C or neither; then decide the chip f
 - Each record's items list the scene's presences. Control marks the three mentioned people it has no entry for as `not in prompt` (Bryony Fenn, Hob Wainwright, Corvin Vale).
 - The layout pre-lines state absence ("cannot appear", "not yet taking part") and keep the "unless it stays there" carve-out, against the prompt-writing guide. They stay as tested; the winner's shipped wording is a later step.
 
+**Rerun with one Here value (Q44)** (local LM Studio `gemma-4-e4b-it-heretic`, quiet-here × 8 runs × 4 arms, run `presence-layout/2026-12-11T19-01-08-550Z`). The cloud endpoint returned HTTP 530.
+
+| Arm | Presence errors | Prompt tokens |
+|---|---|---|
+| control | 1 | 4627 |
+| layout-a | 1 | 4568 (−1.3%) |
+| layout-c | 2 | 4562 (−1.4%) |
+| layout-h | 0 | 4544 (−1.8%) |
+
+- Every error is whereIs on Albus. The layout-a error is borderline: the Captain says Albus is "inside the main chamber" and sends the player off.
+- The local model failed far less than cloud in every arm, so this run separates the arms weakly.
+- The GGUF metadata names HauhauCS Aggressive, not the heretic build.
+- A temperature-0 check shows the local E4B is not the cloud twin. On the first token of 6 prompts, top-token logprobs differ by up to 1.4, and one prompt has a different top token. Outputs split after 0 to 9 words. Cloud prompts that repeat exactly at temperature 0 match the local output for 2 to 8 words.
+
+**Cloud rerun (Q44)** (cloud `default`, quiet-here × 8 runs × 4 arms, run `presence-layout/2026-12-11T19-17-30-962Z`). Cloud samples at temp 1.0, top_k 64, top_p 0.95 (`/v1/chat/completions/render`).
+
+| Arm | Presence errors |
+|---|---|
+| control | 4 |
+| layout-a | 2 |
+| layout-c | 5 |
+| layout-h | 5 |
+
+- Every error is whereIs on Albus. Two are borderline ("nearby, in the main hall", "in the Hall, if you pass through my chambers").
+- Layout A matches its 08 result (2/8). One Here value did not help on cloud.
+
+**MeroMero rerun (Q44)** (`g4-meromero-v2-31b-i1` in LM Studio, 8k context, quiet-here × 8 runs × 4 arms, run `presence-layout/2026-12-11T19-24-11-870Z`).
+
+| Arm | Presence errors |
+|---|---|
+| control | 5 |
+| layout-a | 2 |
+| layout-c | 0 |
+| layout-h | 0 |
+
+- Every error is whereIs on Albus. Every arm beats control.
+- C and H are clean on MeroMero but not on cloud (5 and 5).
+- `--endpoint` and `--model` point the probe at any endpoint.
+
 **Not verified**
 
 - None.

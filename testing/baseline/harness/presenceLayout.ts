@@ -91,9 +91,10 @@ export function presenceRoster(scene: ChipScene, mention: { action: string; narr
   return out.sort((a, b) => ORDER.indexOf(a.presence) - ORDER.indexOf(b.presence));
 }
 
-/** Arm A's presence line. */
-export function presenceLine(p: PersonPresence): string {
+/** Arm A's presence line; `mergeHere` reads In scene and Here as one Here value. */
+export function presenceLine(p: PersonPresence, { mergeHere = false }: { mergeHere?: boolean } = {}): string {
   const tag = p.tag ? `, ${p.tag}` : '';
+  if (mergeHere && (p.presence === 'inScene' || p.presence === 'here')) return `Here${tag}`;
   switch (p.presence) {
     case 'inScene': return `In scene${tag}`;
     case 'here': return `Here (quiet)${tag}`;
@@ -140,10 +141,13 @@ function entries(scene: ChipScene, people: readonly PersonPresence[], extra: (p:
 export const LAYOUT_A_HEADER = 'Entities';
 export const LAYOUT_A_PRE = 'An entity is a character, creature, or object. Each entry\'s presence line says where it is as this turn starts. In scene: at the current location and taking part. Here (quiet): at the current location, not yet taking part. Nearby: at the named place close by; it comes when called, unless its line says it stays there. Elsewhere: at the named place; the player meets it by going there. Away: it cannot appear; people here may speak of it.';
 
-/** Arm A: one block, a presence line on each entry. Empty when nobody is listed. */
-export function renderLayoutA(scene: ChipScene, people: readonly PersonPresence[]): string {
+export const LAYOUT_H_PRE = 'An entity is a character, creature, or object. Each entry\'s presence line says where it is as this turn starts. Here: at the current location. Nearby: at the named place close by; it comes when called, unless its line says it stays there. Elsewhere: at the named place; the player meets it by going there. Away: it cannot appear; people here may speak of it.';
+
+/** Arm A: one block, a presence line on each entry; `mergeHere` is arm H. Empty when nobody is listed. */
+export function renderLayoutA(scene: ChipScene, people: readonly PersonPresence[], { mergeHere = false }: { mergeHere?: boolean } = {}): string {
   if (!people.length) return '';
-  return `\n## ${LAYOUT_A_HEADER}\n${LAYOUT_A_PRE}\n\n${entries(scene, people, (p) => field('presence', presenceLine(p))).join('')}`;
+  const pre = mergeHere ? LAYOUT_H_PRE : LAYOUT_A_PRE;
+  return `\n## ${LAYOUT_A_HEADER}\n${pre}\n\n${entries(scene, people, (p) => field('presence', presenceLine(p, { mergeHere }))).join('')}`;
 }
 
 /** Arm C's blocks in order: each presence's header and opening line. */

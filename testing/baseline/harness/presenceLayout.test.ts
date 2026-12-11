@@ -88,6 +88,14 @@ describe('the layouts', () => {
     ]);
   });
 
+  it('reads in scene and here as one Here value when merged, with no quiet label', () => {
+    expect(people.map((p) => presenceLine(p, { mergeHere: true })).slice(0, 2)).toEqual(['Here', 'Here, waiting here']);
+    const h = renderLayoutA(scene(), people, { mergeHere: true });
+    expect(h).toContain('- **Ana**\n  - **pronouns:** they/them\n  - **description:** Ana in full. Second sentence.\n');
+    expect(h).toContain('  - **presence:** Here, waiting here\n');
+    expect(h).not.toMatch(/quiet|In scene|taking part/);
+  });
+
   it('renders in scene and here in full, nearby as a summary, and the rest as one line with the place', () => {
     const a = renderLayoutA(scene(), people);
     expect(a).toContain('- **Ana**\n  - **pronouns:** they/them\n  - **description:** Ana in full. Second sentence.\n');

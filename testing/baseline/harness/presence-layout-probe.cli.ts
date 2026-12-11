@@ -1,10 +1,11 @@
-// Presence layout probe (ticket 08, Q43): scripted Emberwatch turns, bare narration, three arms — control
-// (today's narration prompt), A (one block, a presence line per entry) and C (blocks grouped by presence).
-//   npm run probe:presence-layout -- --show <case>             prints the three arms' system prompts and presences, no network
+// Presence layout probe (ticket 08, Q43): scripted Emberwatch turns, bare narration, four arms — control
+// (today's narration prompt), A (one block, a presence line per entry), C (blocks grouped by presence) and H (A with one Here value).
+//   npm run probe:presence-layout -- --show <case>             prints every arm's system prompts and presences, no network
 //   npm run probe:presence-layout -- --ab [--runs 8] [--only a,b]   live narration per arm per case per run
 //   npm run probe:presence-layout -- --blind <run dir> [--batches 6] [--seed n]   writes the blind presence-error batches
 //   npm run probe:presence-layout -- --score <run dir>         joins the labels, reports the bar, stars an example per case and arm
 //   --runs-root <dir>   where runs are written (default testing/baseline/runs)
+//   --endpoint <base> --model <id>   narrate on another OpenAI-compatible endpoint (default: the cloud default model)
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { defaultSystemPrompt } from '@/components/game/GamePrompts';
@@ -17,7 +18,7 @@ import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
 import { migrateWorld } from '@/lib/version';
 import type { ChatMessage, DictionaryEntry, Entity } from '@/types';
 import {
-  assertOnlyRostersDiffer, fillLayout, withLoreOf, LAYOUT_A_PRE, LAYOUT_C_GROUPS, layoutTemplate, presenceLine, presenceRoster, renderLayoutA, renderLayoutC, type PersonPresence,
+  assertOnlyRostersDiffer, fillLayout, withLoreOf, LAYOUT_A_PRE, LAYOUT_C_GROUPS, LAYOUT_H_PRE, layoutTemplate, presenceLine, presenceRoster, renderLayoutA, renderLayoutC, type PersonPresence,
 } from './presenceLayout';
 import {
   joinPresenceLabels, presenceTable, starExamples, PRESENCE_ERROR_KINDS, type PresenceLabel,
@@ -34,11 +35,14 @@ const opt = (name: string) => (argv.includes(name) ? argv[argv.indexOf(name) + 1
 const readJson = <T,>(file: string) => JSON.parse(readFileSync(file, 'utf8')) as T;
 const RUNS = path.resolve(opt('--runs-root') ?? RUNS_DIR);
 const MAX_TOKENS = 700;
+const ENDPOINT = (opt('--endpoint') ?? HOSTED_ENDPOINT).replace(/\/$/, '');
+const MODEL = opt('--model') ?? 'default';
 
 const ARMS = [
   { id: 'control', description: "Today's narration prompt: the four entity rosters as they ship" },
   { id: 'layout-a', description: 'One Entities block, a presence line on each entry' },
   { id: 'layout-c', description: 'One block per presence, the place and Movement tag on each entry' },
+  { id: 'layout-h', description: 'Layout A with In scene and Here merged into one Here value' },
 ] as const;
 type ArmId = typeof ARMS[number]['id'];
 
@@ -152,6 +156,10 @@ function caseScene(c: Case): ChipScene {
 
 const lore = world.dictionaries.flatMap((book) => (book.enabled === false ? [] : book.entries));
 
+const layoutOf = (arm: Exclude<ArmId, 'control'>, scene: ChipScene, people: readonly PersonPresence[]) => (
+  arm === 'layout-c' ? renderLayoutC(scene, people) : renderLayoutA(scene, people, { mergeHere: arm === 'layout-h' })
+);
+
 /** One arm's request for a case, with the presence each listed person got. */
 function armRequest(c: Case, arm: ArmId) {
   const scene = caseScene(c);
@@ -168,7 +176,7 @@ function armRequest(c: Case, arm: ArmId) {
   const control = render(defaultSystemPrompt);
   const system = arm === 'control'
     ? control
-    : withLoreOf(fillLayout(render(layoutTemplate()), arm === 'layout-a' ? renderLayoutA(scene, people) : renderLayoutC(scene, people)), control);
+    : withLoreOf(fillLayout(render(layoutTemplate()), layoutOf(arm, scene, people)), control);
   assertOnlyRostersDiffer(system, control);
   const messages = [{ role: 'system', content: system }, ...history, { role: 'user', content: c.action }] as ChatMessage[];
   return { messages, people };
@@ -191,14 +199,14 @@ const METRICS = [
 
 function header(mode: string, extra: Record<string, unknown>) {
   return {
-    probe: 'presence-layout', mode, endpoint: `${HOSTED_ENDPOINT}/chat/completions`, world: WORLD_FILE,
+    probe: 'presence-layout', mode, endpoint: `${ENDPOINT}/chat/completions`, world: WORLD_FILE,
     arms: ARMS, metrics: METRICS, legend: [],
     cases: CASES.map((c) => ({ id: c.id, rule: c.rule })),
     settings: { 'narration': 'bare, no planning', 'max tokens': String(MAX_TOKENS), 'mention key': 'Names over the action and the last narration' },
     ...extra,
   };
 }
-const PROMPTS = { narration: defaultSystemPrompt, layoutA: LAYOUT_A_PRE, layoutC: LAYOUT_C_GROUPS.map((g) => g.pre).join('\n') };
+const PROMPTS = { narration: defaultSystemPrompt, layoutA: LAYOUT_A_PRE, layoutH: LAYOUT_H_PRE, layoutC: LAYOUT_C_GROUPS.map((g) => g.pre).join('\n') };
 
 type Message = { role: string; content: string };
 type PendingRecord = {
@@ -224,10 +232,10 @@ async function fillTokens(dir: string, records: PendingRecord[]) {
 
 async function narrate(messages: readonly ChatMessage[]): Promise<{ text: string; promptTokens: number | null }> {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(`${HOSTED_ENDPOINT}/chat/completions`, {
+    const res = await fetch(`${ENDPOINT}/chat/completions`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'default', messages, max_tokens: MAX_TOKENS, stream: false, reasoning_effort: 'none' }),
+      body: JSON.stringify({ model: MODEL, messages, max_tokens: MAX_TOKENS, stream: false, reasoning_effort: 'none' }),
       signal: AbortSignal.timeout(180_000),
     }).catch((e: unknown) => (e instanceof Error ? e : new Error(String(e))));
     if (!(res instanceof Error) && res.ok) {
@@ -247,8 +255,8 @@ const casesPicked = () => {
 async function ab() {
   const runs = Number(opt('--runs') ?? 8);
   const cases = casesPicked();
-  const served = await fetch(`${HOSTED_ENDPOINT}/models`).then((r) => r.json() as Promise<{ data?: { root?: string }[] }>).catch(() => null);
-  const run = openRun(header('ab', { model: `default (${served?.data?.[0]?.root ?? 'build unknown'})`, runs }), { prompts: PROMPTS, root: RUNS });
+  const served = await fetch(`${ENDPOINT}/models`).then((r) => r.json() as Promise<{ data?: { root?: string }[] }>).catch(() => null);
+  const run = openRun(header('ab', { model: MODEL === 'default' ? `default (${served?.data?.[0]?.root ?? 'build unknown'})` : MODEL, runs }), { prompts: PROMPTS, root: RUNS });
   console.log(`run ${run.id}`);
   const built = cases.map((c) => ({ c, arms: ARMS.map(({ id }) => ({ arm: id, ...armRequest(c, id) })) }));
   // Arms of one case and run go out together, so drift during the batch lands on every arm.
