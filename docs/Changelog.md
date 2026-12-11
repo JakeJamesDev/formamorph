@@ -21,6 +21,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The wiki and help window now list what a rewind puts back and what it keeps.** The How to Play page covers stats, World Options, items, memories, your own edits and script changes.
   - **The wiki sidebar now marks the page you are on and lists its sections.** Page groups open and close. Longer pages also start with an On this page list, which helps on mobile.
   - **The narrator now reads where each character is: here, nearby, elsewhere, or away.** The default narration prompt lists everyone in one Entities block with that line. In Custom Prompts, the Entities chip adds a **Roster** scope and a **Presence** option. The Test Bench's **AI Context** tab shows the block as **Entity Roster**.
+  - **Items the story invents now have an Edit button in their popup, for the description and slot.** An edit changes every copy of the item, and the AI reads it from the next turn. The slot is locked while anyone has a copy equipped. Undo is in the tray above the action box.
 - **🛠️ Developer tooling**
   - **Probe Viewer:**
     - **Probes can now write a run record that the Probe Viewer page shows.** Run `npm run probe-viewer` to list runs and see each case's arms, metric tooltips, request sections and measured token counts.

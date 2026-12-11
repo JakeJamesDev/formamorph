@@ -2882,7 +2882,8 @@ Editor detail panels, the game's side panels, the library editors' headers and t
 - 💰 **Money.** Above Carried, while the played Persona has a Currency with Items or a visible stat. One row per Currency: the Currency's name, and its amount in meta text at the end.
 - 🔢 **Count.** Drop on one Item Instance acts at once. Drop on a stack and Give open a popover. It holds a number field that starts at 1, an **All** button and "of N". Give adds the entities in the scene, each under its label, as `CompactSelectionRow`s, or "Nobody is in the scene."
 - 🔒 **Bound.** Drop and Give stay in place, disabled, with the reason in their tooltips.
-- 🔍 **Item popup.** The name's button covers the row, and the row's buttons sit above it. It opens an [Entity Popup](#pattern-entity-popup)'s layout with the item's image, description, with State, count and uses beside its name. With no image it is a short 520px window.
+- 🔍 **Item popup.** The name's button covers the row, and the row's buttons sit above it. It opens an [Entity Popup](#pattern-entity-popup)'s layout with the item's image, description, with State, count and uses beside its name. With no image it is a short 520px window, tall enough for the whole form when the item has one.
+- ✏️ **Item edit.** A runtime item's popup has the entity popup's ghost **Edit** button under the description, disabled while a turn runs and on a past page. It swaps the description for a form: the description, a slot Select that starts with **None**, then **Cancel** and **Save**. While any instance is equipped the Select is disabled, with the wearers in its tooltip. The slot field is absent in a world with no Bodies or no slots.
 - 🏷️ **Tab strip.** The side panels' strips are [collapsing tab strips](#as-a-tab-strip): every label, then only the selected tab's, then icons alone. A folded tab's tooltip names it.
 
 ### Production mapping
@@ -2892,6 +2893,7 @@ Editor detail panels, the game's side panels, the library editors' headers and t
 | The tab body | `InventoryTab` in [`InventoryTab.tsx`](../src/components/game/InventoryTab.tsx) |
 | The figure | `BodyDoll` in [`BodyDoll.tsx`](../src/components/game/BodyDoll.tsx) |
 | Its data and its one write | `useInventoryPanel` in [`useInventoryPanel.ts`](../src/components/game/useInventoryPanel.ts), through `applyInventoryOps` in [`inventory/index.ts`](../src/lib/inventory/index.ts) |
+| A runtime item's edit form | `useRuntimeItemEditing` in [`useRuntimeItemEditing.ts`](../src/components/game/useRuntimeItemEditing.ts) |
 | The measured tab strip | `CollapsingTabsList` in [`collapsing-tabs-list.tsx`](../src/components/ui/collapsing-tabs-list.tsx) |
 | The host | `RightPanel` in [`GamePanels.tsx`](../src/components/game/GamePanels.tsx) |
 | The item popup, also opened from `EntityEquipped` in [`EntityEquipped.tsx`](../src/components/game/EntityEquipped.tsx) | `ItemModal` in [`ItemModal.tsx`](../src/components/modals/ItemModal.tsx) |

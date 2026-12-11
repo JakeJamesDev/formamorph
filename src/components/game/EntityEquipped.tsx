@@ -7,7 +7,7 @@ import { useGameplay } from '@/contexts/GameplayContext';
 import { visibleItemImage } from '@/lib/imageVisibility';
 import { instanceWorthFacts } from '@/lib/currency';
 import { instanceItemIcon } from '@/lib/itemIcons';
-import { instanceFace, instanceFacts, instanceName, occupiedSlots, slotRuleOf } from '@/lib/items';
+import { instanceDescription, instanceFacts, instanceName, occupiedSlots, slotRuleOf } from '@/lib/items';
 import { visibleWorn } from '@/lib/inventory';
 import { playsAs } from '@/lib/owners';
 import { usePlaceholderResolver } from '@/lib/usePlaceholderResolver';
@@ -16,18 +16,21 @@ import { useViewedMediaOverrides } from '@/lib/useMediaOverrides';
 import type { Entity, ItemInstance } from '@/types';
 import { ItemModal } from '../modals/ItemModal';
 import { PanelSubheader } from './PanelOwnerCard';
+import { useRuntimeItemEditing, type ItemEditSettle } from './useRuntimeItemEditing';
 
 /**
  * An entity's visible equipped items, each under its slot (Q31, Q116), each opening its popup. Carried and
- * hidden Item Instances stay private. Draws nothing when the entity wears nothing the player can see.
+ * hidden Item Instances stay private. Draws nothing when the entity wears nothing the player can see. `settle`
+ * lists a runtime item's edits, as the Inventory tab's popup does.
  */
-export function EntityEquipped({ entity }: { entity: Entity }) {
+export function EntityEquipped({ entity, settle }: { entity: Entity; settle?: ItemEditSettle }) {
   const { t } = useTranslation('play');
   const { viewItemInstances, personaRef, runtimeItems } = useGameplay();
   const data = useGameDataOptional();
   const resolveText = usePlaceholderResolver();
   const gateInput = useViewedGateInput();
   const overrides = useViewedMediaOverrides();
+  const editingOf = useRuntimeItemEditing(settle);
   const [viewingId, setViewingId] = useState<string | null>(null);
   const worn = visibleWorn(viewItemInstances, playsAs(entity, personaRef) ? { kind: 'you' } : { kind: 'entity', id: entity.id });
   if (worn.length === 0) return null;
@@ -69,8 +72,9 @@ export function EntityEquipped({ entity }: { entity: Entity }) {
           name={nameOf(viewing)}
           icon={shownIconOf(viewing)}
           image={imageOf(viewing)}
-          description={resolveText(viewingItem ? instanceFace(viewingItem, viewing).description ?? '' : '')}
+          description={instanceDescription(viewing, data?.items ?? [], runtimeItems, resolveText)}
           facts={[...instanceFacts(viewing, viewingItem), ...instanceWorthFacts(viewing, viewingItem, data?.currencies ?? [], resolveText, data?.items ?? [])]}
+          editing={editingOf(viewing)}
           isOpen
           onOpenChange={(open) => { if (!open) setViewingId(null); }}
         />

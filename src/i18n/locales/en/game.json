@@ -272,6 +272,13 @@
     "diaryLink_one": "{{name}}'s diary · {{count, number}} entry",
     "diaryLink_other": "{{name}}'s diary · {{count, number}} entries"
   },
+  "itemModal": {
+    "edit": "Edit",
+    "description": "Description",
+    "slot": "Slot",
+    "noSlot": "None",
+    "save": "Save"
+  },
   "locationModal": {
     "title": "Change Location",
     "list": "List",
@@ -3203,6 +3210,7 @@
     "dropped": "Dropped {{item}}",
     "pickedUp": "Picked up {{item}}",
     "deleted": "Deleted {{item}}",
+    "edited": "Edited {{item}}",
     "stat": "{{stat}} {{from, number}} → {{to, number}}",
     "statOwned": "{{owner}}’s {{stat}} {{from, number}} → {{to, number}}",
     "traitOn": "Turned on {{trait}}",

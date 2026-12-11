@@ -14,10 +14,10 @@ import { fillBoxes } from '@/lib/bodyLayout';
 import { instanceWorthFacts, type BalanceRow } from '@/lib/currency';
 import { instanceItemIcon } from '@/lib/itemIcons';
 import type { Picture } from '@/lib/layeredImages';
-import { byEquipOrder, instanceFace, instanceName, instanceFacts, instanceState, itemUsable, occupiedSlots, ruleGaps, slotRuleOf, usesLeft, usesLine, wholeCount } from '@/lib/items';
+import { byEquipOrder, instanceDescription, instanceName, instanceFacts, instanceState, itemUsable, occupiedSlots, ruleGaps, slotRuleOf, usesLeft, usesLine, wholeCount } from '@/lib/items';
 import type { InventoryOp } from '@/lib/inventory';
 import type { Body, Currency, Item, ItemInstance, ItemInstanceWhere, RuntimeItem, Slot, SlotRule } from '@/types';
-import { ItemModal } from '../modals/ItemModal';
+import { ItemModal, type ItemEditing } from '../modals/ItemModal';
 import { EquippedSection } from './EquippedSection';
 import { BodySourceLine } from './modifiers/SourceLines';
 import type { BodySourceView } from './modifiers/types';
@@ -59,6 +59,8 @@ export interface InventoryTabProps {
   entityCard?: ReactNode;
   /** What set the Body in force. Absent shows no line. */
   bodySource?: BodySourceView;
+  /** The popup's edit form for an Item Instance, undefined for an authored item. Absent = no item is edited. */
+  editingOf?: (instance: ItemInstance) => ItemEditing | undefined;
 }
 
 const YOU: ItemInstanceWhere = { kind: 'you' };
@@ -222,7 +224,7 @@ function EquipButton({ instance, rule, name, slots, disabled, resolveText, onOps
 /** The game panel's Inventory tab: the played Persona's figure with their equipped items, then carried items,
  *  then a card for what lies at the location. */
 export function InventoryTab({
-  ownerName, instances, lying, items, currencies = [], balances = [], runtimeItems = [], body, slots, worldSlots, present, locationId, locationName, disabled, resolveText, imageOf, onOps, entityCard, bodySource,
+  ownerName, instances, lying, items, currencies = [], balances = [], runtimeItems = [], body, slots, worldSlots, present, locationId, locationName, disabled, resolveText, imageOf, onOps, entityCard, bodySource, editingOf,
 }: InventoryTabProps) {
   const { t } = useTranslation('play');
   const byId = new Map(items.map((item) => [item.id, item]));
@@ -254,11 +256,6 @@ export function InventoryTab({
   }, [devRoute?.modal, firstShown]);
   // An instance that left the panel closes its popup.
   const viewing = [...shown, ...lyingHere].find((c) => c.id === viewingId);
-  const descriptionOf = (instance: ItemInstance) => {
-    const item = itemOf(instance);
-    return (instance.item.kind === 'runtime'
-      ? runtimeById.get(instance.item.runtimeItemId)?.description : resolveText(item ? instanceFace(item, instance).description ?? '' : '')) ?? '';
-  };
   const factsOf = (instance: ItemInstance) => {
     const item = itemOf(instance);
     return [...instanceFacts(instance, item), ...instanceWorthFacts(instance, item, currencies, resolveText, items), ...(item?.bound ? [boundTip()] : [])];
@@ -396,8 +393,9 @@ export function InventoryTab({
           name={nameOf(viewing)}
           icon={shownIconOf(viewing)}
           image={imageOf?.(viewing)}
-          description={descriptionOf(viewing)}
+          description={instanceDescription(viewing, items, runtimeItems, resolveText)}
           facts={factsOf(viewing)}
+          editing={editingOf?.(viewing)}
           isOpen
           onOpenChange={(open) => { if (!open) setViewingId(null); }}
         />

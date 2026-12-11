@@ -151,6 +151,16 @@ export const slotRuleOf = (
   ref: ItemRef, items: readonly Pick<Item, 'id' | 'slotRule'>[], runtimeItems: readonly Pick<RuntimeItem, 'id' | 'slotRule'>[],
 ): SlotRule | undefined => (ref.kind === 'item' ? items.find((i) => i.id === ref.itemId)?.slotRule : runtimeItems.find((r) => r.id === ref.runtimeItemId)?.slotRule);
 
+/** The description the player reads of an Item Instance: its face's, or a runtime item's own. Empty when none. */
+export function instanceDescription(
+  instance: ItemInstance, items: readonly Item[], runtimeItems: readonly Pick<RuntimeItem, 'id' | 'description'>[], resolve: (text: string) => string,
+): string {
+  const ref = instance.item;
+  if (ref.kind === 'runtime') return runtimeItems.find((r) => r.id === ref.runtimeItemId)?.description ?? '';
+  const item = items.find((i) => i.id === ref.itemId);
+  return resolve(item ? instanceFace(item, instance).description ?? '' : '');
+}
+
 /** The slots an instance takes under its rule: every listed slot for All of, else `chosen`. */
 export const ruleSlots = (rule: SlotRule | undefined, chosen: string): readonly string[] =>
   (rule?.mode === 'all' ? rule.slotIds : [chosen]);

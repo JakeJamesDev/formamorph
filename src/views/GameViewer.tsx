@@ -7746,6 +7746,7 @@ const GameViewer = ({
               onRegenerate: (signal) => regenerateDiscoveredDescription(found, signal),
             } : undefined}
             diary={found ? { count: readEntryCount(popupDiaries, found.name), onOpen: () => openMemories({ diary: found.name }) } : undefined}
+            inventorySettle={inventorySettle}
           />
         );
       })()}

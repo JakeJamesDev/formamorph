@@ -12,6 +12,7 @@ import { instanceName } from '@/lib/items';
 import { actionItemKey, type ActionSnapshot, type ListedActionFacts } from '@/lib/actionList';
 import type { ItemInstance } from '@/types';
 import type { InventoryTabProps } from './InventoryTab';
+import { useRuntimeItemEditing } from './useRuntimeItemEditing';
 
 const YOU = { kind: 'you' } as const;
 const NONE: never[] = [];
@@ -106,6 +107,8 @@ export function useInventoryPanel(settle?: InventoryPanelSettle, imageOf?: Inven
   // Q54, Q56: Give and the panel writes take the In Scene set, each under its label.
   const present = useMemo(() => inScene.flatMap((p) => p.label === null ? [] : [{ id: p.entity.id, name: p.label }]), [inScene]);
 
+  const editingOf = useRuntimeItemEditing(settle);
+
   const runtimeItemList = runtimeItems ?? NONE;
   const onOps = useCallback((ops: InventoryOp[]) => {
     const list = settle?.actions;
@@ -135,6 +138,6 @@ export function useInventoryPanel(settle?: InventoryPanelSettle, imageOf?: Inven
     instances: useMemo(() => instancesAt(viewItemInstances, YOU), [viewItemInstances]),
     lying: useMemo(() => (locationId ? instancesAt(viewItemInstances, { kind: 'location', id: locationId }) : NONE), [viewItemInstances, locationId]),
     items, ...(data?.currencies?.length && { currencies: data.currencies }), ...(runtimeItems?.length && { runtimeItems }), body: bodyOfYou, slots: bodySlotsOfYou, worldSlots: slots, present, locationId,
-    locationName: currentLocation ? resolveText(currentLocation.name) : null, disabled, resolveText, ...(imageOf && { imageOf }), onOps,
+    locationName: currentLocation ? resolveText(currentLocation.name) : null, disabled, resolveText, ...(imageOf && { imageOf }), onOps, editingOf,
   };
 }

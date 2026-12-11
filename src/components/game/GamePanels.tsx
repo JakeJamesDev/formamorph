@@ -1925,7 +1925,7 @@ export const RightPanel = ({
                     {visibleWorn(itemInstances, { kind: 'entity', id: entitySection.entity.id }).length === 0 ? (
                       <p role="status" className="px-2 py-2 text-label text-muted-foreground">{t(($) => $.play.panels.nothingEquipped)}</p>
                     ) : (
-                      <div className="px-2 py-1"><EntityEquipped entity={entitySection.entity} /></div>
+                      <div className="px-2 py-1"><EntityEquipped entity={entitySection.entity} settle={inventorySettle} /></div>
                     )}
                   </PanelOwnerCard>
                 )}

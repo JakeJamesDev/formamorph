@@ -34,6 +34,18 @@ export interface ActionRef {
   name: string;
 }
 
+/** A field an edit changed, before and after. */
+export interface FieldEdit<T> {
+  from: T;
+  to: T;
+}
+
+/** The fields an edit of a runtime item changed. `slotIds` is its Slot Rule's list, empty for no slot. */
+export interface ItemEditFields {
+  description?: FieldEdit<string>;
+  slotIds?: FieldEdit<string[]>;
+}
+
 /** What one panel action did, in facts. */
 export type ListedActionFacts =
   /** `instanceId` is the Item Instance acted on; `resultId` the row it ended in. */
@@ -43,6 +55,8 @@ export type ListedActionFacts =
   | { kind: 'drop' | 'pickup'; item: ActionItem; quantity: number; place: string }
   /** An Item Instance removed from the ground at `place`. Never told. */
   | { kind: 'delete'; item: ActionItem; quantity: number; place: string }
+  /** An edit of a runtime item, which every instance shows. Never told. */
+  | ({ kind: 'edit'; item: ActionItem } & ItemEditFields)
   /** A manual stat edit: `owner` is absent for a global stat; `from` and `to` are the values before and after (Q20). */
   | { kind: 'stat'; stat: { id: string; name: string }; owner?: { id: string; name: string }; from: number; to: number }
   /** `owner` is null for a global trait. */
@@ -61,8 +75,8 @@ export interface PersonaFact {
 
 export type ListedActionKind = ListedActionFacts['kind'];
 
-/** Kinds the AI is never told, shown or not: an Option change (Q13) and a delete. */
-export const neverTold = (kind: ListedActionKind): boolean => kind === 'option' || kind === 'delete';
+/** Kinds the AI is never told, shown or not: an Option change (Q13), a delete and an item edit. */
+export const neverTold = (kind: ListedActionKind): boolean => kind === 'option' || kind === 'delete' || kind === 'edit';
 
 /** The state an entry restores: the runtime state and the persona reference, which lives in the save envelope (Q40). */
 export interface ActionSnapshot {
@@ -99,6 +113,26 @@ const targetOf = (facts: ListedActionFacts): string => {
 export type StatFacts = Extract<ListedActionFacts, { kind: 'stat' }>;
 const sameStat = (a: ListedActionFacts, b: StatFacts): a is StatFacts =>
   a.kind === 'stat' && a.stat.id === b.stat.id && a.owner?.id === b.owner?.id;
+
+export type ItemEditFacts = Extract<ListedActionFacts, { kind: 'edit' }>;
+
+const sameSlots = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
+
+/** `next` after `newest` as one field edit: the first `from` and the newest `to`. Undefined once the two match. */
+function mergeField<T>(newest: FieldEdit<T> | undefined, next: FieldEdit<T> | undefined, same: (a: T, b: T) => boolean): FieldEdit<T> | undefined {
+  const last = next ?? newest;
+  if (!last) return undefined;
+  const from = (newest ?? last).from;
+  return same(from, last.to) ? undefined : { from, to: last.to };
+}
+
+/** `next` folded into `newest`, one item's edit over another. Null when no field differs from where it began. */
+function mergeEdits(newest: ItemEditFields | null, next: ItemEditFacts): ItemEditFacts | null {
+  const description = mergeField(newest?.description, next.description, (a, b) => a === b);
+  const slotIds = mergeField(newest?.slotIds, next.slotIds, sameSlots);
+  if (!description && !slotIds) return null;
+  return { kind: 'edit', item: next.item, ...(description && { description }), ...(slotIds && { slotIds }) };
+}
 
 /** Whether `next` exactly reverses `newest` (Q17, Q28). Equip and unequip match on the instance `newest` left. */
 function reverses(newest: ListedActionFacts, next: ListedActionFacts): boolean {
@@ -142,7 +176,8 @@ export function reversalOf<S>(list: ActionList<S>, facts: ListedActionFacts): { 
 /**
  * `list` with the action `facts` added after it ran, `snapshot` being the state just before it.
  * A stat edit of the newest entry's stat merges into it (Q37): the entry keeps its first old value, first snapshot and
- * hidden flag, and goes when the stat is back at the old value. A new stat entry arrives hidden (Q1).
+ * hidden flag, and goes when the stat is back at the old value. A new stat entry arrives hidden (Q1). An edit of the
+ * newest entry's item merges field by field the same way.
  */
 export function addAction<S>(list: ActionList<S>, facts: ListedActionFacts, snapshot: S, id: string): ListedAction<S>[] {
   const newest = list.at(-1);
@@ -162,6 +197,12 @@ export function addAction<S>(list: ActionList<S>, facts: ListedActionFacts, snap
       return [...rest, { ...newest, facts: { ...newest.facts, to: facts.to } }];
     }
     return facts.from === facts.to ? [...list] : [...list, { id, facts, count: 1, hidden: true, snapshots: [snapshot] }];
+  }
+  if (facts.kind === 'edit') {
+    const onto = newest?.facts.kind === 'edit' && newest.facts.item.key === facts.item.key ? newest.facts : null;
+    const merged = mergeEdits(onto, facts);
+    if (newest && onto) return merged ? [...list.slice(0, -1), { ...newest, facts: merged }] : list.slice(0, -1);
+    return merged ? [...list, { id, facts: merged, count: 1, hidden: false, snapshots: [snapshot] }] : [...list];
   }
   if (newest && repeats(newest.facts, facts)) {
     return [...list.slice(0, -1), { ...newest, count: newest.count + 1, snapshots: [...newest.snapshots, snapshot] }];
@@ -237,8 +278,13 @@ export function reopenSent<S>(sent: SentActionList<S> | undefined): { list: List
 
 /** Every kind a saved entry may carry; a new kind fails to compile until it is added here. */
 const KINDS: Record<ListedActionKind, true> = {
-  use: true, equip: true, unequip: true, give: true, drop: true, pickup: true, delete: true, stat: true, trait: true, travel: true, persona: true, option: true,
+  use: true, equip: true, unequip: true, give: true, drop: true, pickup: true, delete: true, edit: true, stat: true, trait: true, travel: true, persona: true, option: true,
 };
+
+const isText = (value: unknown): value is string => typeof value === 'string';
+const isTextList = (value: unknown): value is string[] => Array.isArray(value) && value.every(isText);
+const isFieldEdit = <T>(value: FieldEdit<T> | undefined, is: (v: unknown) => v is T): boolean =>
+  value === undefined || (!!value && typeof value === 'object' && is(value.from) && is(value.to));
 
 /** The facts name the subject their line reads. */
 const namesSubject = (facts: ListedActionFacts): boolean => {
@@ -248,6 +294,8 @@ const namesSubject = (facts: ListedActionFacts): boolean => {
     case 'travel': return typeof facts.to?.name === 'string';
     case 'persona': return typeof facts.to?.id === 'string';
     case 'option': return typeof facts.option?.name === 'string' && typeof facts.to?.id === 'string' && typeof facts.from?.id === 'string';
+    // A later edit merges into the fields.
+    case 'edit': return typeof facts.item?.name === 'string' && isFieldEdit(facts.description, isText) && isFieldEdit(facts.slotIds, isTextList);
     default: return typeof facts.item?.name === 'string';
   }
 };
@@ -331,6 +379,7 @@ function toldLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>): string
       case 'drop': return fixedEnglish(`Dropped ${counted(facts.quantity, facts.item.name)}`);
       case 'pickup': return fixedEnglish(`Picked up ${counted(facts.quantity, facts.item.name)}`);
       case 'delete': return fixedEnglish(`Deleted ${counted(facts.quantity, facts.item.name)}`);
+      case 'edit': return fixedEnglish(`Edited ${facts.item.name}`);
       case 'stat': return `${ownerPrefix}${facts.stat.name} ${Math.round(facts.from)} → ${Math.round(facts.to)}`;
       case 'trait': return fixedEnglish(`Turned ${facts.enabled ? fixedEnglish('on') : fixedEnglish('off')} ${ownerPrefix}${facts.trait.name}`);
       case 'travel': return fixedEnglish(`Traveled to ${facts.to.name}`);
@@ -357,6 +406,7 @@ export function entryLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>)
       case 'drop': return i18n.t(($) => $.game.actionList.dropped, { item: countedLabel(facts.quantity, facts.item.name) });
       case 'pickup': return i18n.t(($) => $.game.actionList.pickedUp, { item: countedLabel(facts.quantity, facts.item.name) });
       case 'delete': return i18n.t(($) => $.game.actionList.deleted, { item: countedLabel(facts.quantity, facts.item.name) });
+      case 'edit': return i18n.t(($) => $.game.actionList.edited, { item: facts.item.name });
       case 'stat': {
         const values = { stat: facts.stat.name, from: Math.round(facts.from), to: Math.round(facts.to) };
         return facts.owner

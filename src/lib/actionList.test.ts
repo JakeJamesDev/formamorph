@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addAction, closeList, entryLine, isActionSnapshot, listCounts, mapLiveSnapshots, mapSentSnapshots, recordSent, reopenSent, restoreLive, restoreSent,
-  reversalOf, toggleHidden, toldActions, toldLines, undoNewest, type ActionList, type ListedActionFacts,
+  reversalOf, toggleHidden, toldActions, toldLines, undoNewest, type ActionList, type ItemEditFacts, type ListedActionFacts,
 } from './actionList';
 
 const potion = { key: 'item:potion', name: 'Healing Potion' };
@@ -310,6 +310,59 @@ describe('deletes in the Action List', () => {
   it('restores from a save', () => {
     const sent = restoreSent({ t1: { told: true, entries: [{ id: 'a', count: 1, hidden: false, facts: del() }] } });
     expect(sent.t1.entries.map((e) => e.facts)).toEqual([del()]);
+  });
+});
+
+describe('runtime item edits in the Action List', () => {
+  const glove = { key: 'runtime:glove', name: 'Leather Glove' };
+  type Fields = Omit<ItemEditFacts, 'kind' | 'item'>;
+  const edit = (fields: Fields, item = glove): ItemEditFacts => ({ kind: 'edit', item, ...fields });
+  const text = (from: string, to: string): Fields => ({ description: { from, to } });
+  const slot = (from: string[], to: string[]): Fields => ({ slotIds: { from, to } });
+
+  it('names the item, is never told and counts as hidden', () => {
+    const { list } = play([drop(), edit(text('', 'Worn.'))]);
+    expect(lines(list)).toEqual(['Dropped Arrow', 'Edited Leather Glove']);
+    expect(toldActions(list)).toEqual([{ facts: drop(), count: 1 }]);
+    expect(listCounts(list)).toEqual({ shown: 1, hidden: 1 });
+  });
+
+  it('merges a run of edits to one item, field by field, over the first snapshot', () => {
+    const { list } = play([edit(text('Old.', 'Mid.')), edit(slot([], ['hand'])), edit({ ...text('Mid.', 'New.'), ...slot(['hand'], ['head']) })]);
+    expect(list.map((e) => e.facts)).toEqual([edit({ ...text('Old.', 'New.'), ...slot([], ['head']) })]);
+    expect(list[0]).toMatchObject({ count: 1, snapshots: ['s0'] });
+  });
+
+  it('keeps the first edit when Undo takes back a second one made after another action', () => {
+    const { list } = play([edit(text('Old.', 'Mid.')), equip, edit(text('Mid.', 'New.'))]);
+    expect(lines(list)).toEqual(['Edited Leather Glove', 'Equipped Iron Sword', 'Edited Leather Glove']);
+    const undo = undoNewest(list);
+    expect(undo?.restore).toBe('s2');
+    expect(undo?.list.map((e) => e.facts)).toEqual([edit(text('Old.', 'Mid.')), equip]);
+  });
+
+  it('starts a new entry for another item', () => {
+    expect(play([edit(text('', 'A.')), edit(text('', 'B.'), { key: 'runtime:hat', name: 'Hat' })]).list).toHaveLength(2);
+  });
+
+  it('drops a field that is back where it began, and the entry once no field is left', () => {
+    const both = edit({ ...text('Old.', 'New.'), ...slot(['hand'], []) });
+    expect(play([both, edit(slot([], ['hand']))]).list.map((e) => e.facts)).toEqual([edit(text('Old.', 'New.'))]);
+    expect(play([both, edit(slot([], ['hand'])), edit(text('New.', 'Old.'))]).list).toEqual([]);
+  });
+
+  it('adds nothing for an edit that changes nothing', () => {
+    expect(play([edit({})]).list).toEqual([]);
+    expect(play([edit(text('Same.', 'Same.'))]).list).toEqual([]);
+  });
+
+  it('restores from a save, and drops an entry whose fields are malformed', () => {
+    const good = edit({ ...text('', 'Worn.'), ...slot([], ['hand']) });
+    const entry = (id: string, facts: unknown) => ({ id, count: 1, hidden: false, facts });
+    const sent = restoreSent({ t1: { told: true, entries: [
+      entry('a', good), entry('b', { ...good, description: 'Worn.' }), entry('c', { ...good, slotIds: { from: [], to: 'hand' } }), entry('d', { ...good, item: null }),
+    ] } });
+    expect(sent.t1.entries.map((e) => [e.id, e.facts])).toEqual([['a', good]]);
   });
 });
 

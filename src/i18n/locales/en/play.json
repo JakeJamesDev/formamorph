@@ -81,6 +81,11 @@
     "editAvatar": "Edit Avatar",
     "noDescription": "No description provided."
   },
+  "itemEdit": {
+    "slotLocked": "Locked while equipped",
+    "slotLockedBy": "Locked while equipped by {{names}}",
+    "you": "you"
+  },
   "equipped": {
     "title": "Equipped",
     "nothing": "Nothing is equipped.",

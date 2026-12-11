@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils';
 
 /** Each entry wears the icon of the panel tab it came from (Q27). */
 const SOURCE_ICON: Record<ListedActionKind, LucideIcon> = {
-  use: ItemIcon, equip: ItemIcon, unequip: ItemIcon, give: ItemIcon, drop: ItemIcon, pickup: ItemIcon, delete: ItemIcon, stat: StatIcon,
+  use: ItemIcon, equip: ItemIcon, unequip: ItemIcon, give: ItemIcon, drop: ItemIcon, pickup: ItemIcon, delete: ItemIcon, edit: ItemIcon, stat: StatIcon,
   trait: TraitIcon, travel: LocationIcon, persona: PersonaIcon, option: SlidersHorizontal,
 };
 

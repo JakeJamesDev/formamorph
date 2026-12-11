@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapLiveSnapshots, mapSentSnapshots, type ActionSnapshot } from '@/lib/actionList';
+import { mapLiveSnapshots, mapSentSnapshots, type ActionSnapshot, type ItemEditFacts } from '@/lib/actionList';
 import { autosaveName } from '@/lib/autosave';
 import { READABLE_FORMATS, withStoredFormat } from '@/lib/contentFormat';
 import { entityStatDeltas } from '@/lib/entityStats';
@@ -417,6 +417,20 @@ describe('the Save Codec round-trips a playthrough', () => {
     const loaded = [buckler, ...malformed.map(({ id, name }) => ({ id, name }))];
     expect(playthrough?.state.runtimeItems).toEqual(loaded);
     expect(playthrough?.rollbackStates.map((s) => s.runtimeItems)).toEqual([loaded, loaded]);
+  });
+});
+
+describe('an item edit on the Action List of a save', () => {
+  it('survives a save and a load, live and sent', async () => {
+    const facts: ItemEditFacts = {
+      kind: 'edit', item: { key: 'runtime:buckler', name: 'Buckler' }, description: { from: '', to: 'A dented disc.' }, slotIds: { from: [], to: ['off'] },
+    };
+    const { record } = writtenParts(FULL_PLAYTHROUGH, { ...manual, id: 'edit', name: 'Edit' });
+    const listed = record.actionList!.map((entry) => ({ ...entry, facts }));
+    const sentActions = Object.fromEntries(Object.entries(record.sentActions!).map(([id, sent]) => [id, { ...sent, entries: sent.entries.map((entry) => ({ ...entry, facts })) }]));
+    const { playthrough } = await decodeSave(decode<SaveRecord>(encode({ ...record, actionList: listed, sentActions })), saveWorldOf(BASE_WORLD, true), noFlatten);
+    expect(playthrough?.perSave.actionList.map((e) => [e.facts, e.snapshots.length])).toEqual([[facts, 1]]);
+    expect(Object.values(playthrough?.perSave.sentActions ?? {}).flatMap((sent) => sent.entries.map((e) => e.facts))).toEqual([facts]);
   });
 });
 

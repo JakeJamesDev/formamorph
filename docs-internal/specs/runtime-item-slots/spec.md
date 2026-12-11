@@ -82,6 +82,23 @@ Each runtime item's popup gets an edit pencil. The player can change the item's 
 - **Q18 Redo clears** on a new edit to that item, the turn commit, and any whole-state restore (load, regenerate, rewind, new game, persona switch).
 - **Q19 Redo lock.** Redo of an edit that changed the slot is refused while an instance is equipped, with the Q7 tip.
 
+**Ticket 02 rulings (2026-12-11)**
+
+- **Joined names.** Two slots named on one new item count as an unknown name (Q13), so the item is slot-less. The probe reports how often this happens.
+- **Transfer as creation.** A transfer from "here" of an item that was never listed there already becomes a gain. When it makes a new item, the slot it names applies. The prompt asks for a slot on gain and buy only.
+- **No Bodies.** A slot named in a world with no Bodies is ignored, because no owner has slots there.
+- **Slot list placement.** The engine adds the world's slot names to the pass request, outside the editable prompt text. Players with an edited Inventory prompt get the list too.
+- **Probe scoring.** Wearable includes weapons and shields. Torches and lanterns are not scored. Food, letters, keys, rope, potions and loose materials are non-wearable. A wearable whose slot the world lacks should stay slot-less; a slot there is reported beside the 5% bar, not in it. For an item that fits two world slots, any fair slot is sensible, and the 80% bar applies to that category on its own.
+- **Regression.** Old prompt against new prompt in one batch, on the existing Inventory pass, slots and buy probes. A regression is a pooled rate that drops by more than 5 points, or a 95% interval of the difference wholly below zero. A suspicious single case gets a larger rerun first.
+
+**Ticket 03 rulings (2026-12-11)**
+
+- **Lock tip names.** The tip names the player, and each entity by its Presence label. A hidden wearer, or a stranger with no label, keeps the lock, and the tip gives no name.
+- **Slot picker.** None, then every world slot in world order. The field is absent when the world has no slots or no Bodies. A loaded rule with more than one slot shows its first existing slot, and changes only when the player picks another. A rule whose slots are all gone shows None.
+- **Edit facts.** The entry holds from and to for each changed field (description, slot). A collapse keeps the first from and takes the newest to. A field back at its from drops out, and an entry with no fields left is removed. Redo reads its target values from these facts.
+- **Form.** The pencil opens both fields with one Save and one Cancel. One Save is one entry. A Save that changes nothing makes no entry. The description is trimmed and has no length cap.
+- **Regenerate Stats.** It lays the pre-turn items back, so panel actions made after that turn are lost while their tray entries stay. Equip and drop already behave this way. This effort doesn't change it; it waits for triage as one issue.
+
 **Modules**
 
 - **Runtime item type.** It gains an optional Slot Rule. Absent means it can't be equipped, as now.
