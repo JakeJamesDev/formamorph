@@ -3,7 +3,7 @@ name: Publish Wiki
 # Mirrors docs/*.md, as of the newest stable release tag, to the repository's GitHub wiki.
 # docs/ is the source of truth; the wiki is generated output, so a docs fix on main reaches the
 # wiki at the next release. Page names map 1:1 from filenames (WorldFormat.md -> "WorldFormat",
-# Home.md -> the landing page, _Sidebar.md -> the nav sidebar).
+# Home.md -> the landing page). scripts/buildWiki.mjs turns _Sidebar.md into one sidebar per page.
 
 on:
   push:
@@ -48,6 +48,20 @@ jobs:
         with:
           ref: refs/tags/${{ steps.tag.outputs.tag }}
           sparse-checkout: docs
+          path: release
+
+      # The builder comes from the ref that started the run, so a manual run can republish an older tag's docs.
+      - name: Checkout the wiki builder
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            scripts
+            src/lib/docs
+          path: builder
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: 'builder/.nvmrc'
 
       - name: Sync docs/ to the GitHub wiki
         env:
@@ -61,11 +75,10 @@ jobs:
           # at least one page (create one once in the repo's Wiki tab) to be cloneable.
           git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.wiki.git" wiki
 
-          # Replace the wiki's top-level pages with the tag's docs/. Any manually
-          # created wiki page not backed by a docs/ file is removed, so keep wiki
-          # content in docs/.
-          find wiki -maxdepth 1 -type f -name '*.md' -delete
-          cp docs/*.md wiki/
+          # Replace the wiki's pages with the tag's docs/. Any manually created
+          # wiki page not backed by a docs/ file is removed, so keep wiki content
+          # in docs/.
+          node builder/scripts/buildWiki.mjs release/docs wiki
 
           cd wiki
           git config user.name 'github-actions[bot]'

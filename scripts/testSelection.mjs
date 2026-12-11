@@ -152,6 +152,8 @@ export const GRAPH_COVERED = {
   'scripts/remoteOrtRuntime.mjs': 'reads only the onnxruntime-web package.json; a change to it runs the full suite',
   'scripts/stashSourceMaps.mjs': 'moves only the maps under the folders its caller names; a change to it runs the full suite',
   'scripts/stashSourceMaps.test.mjs': 'reads only its own temp folder',
+  'scripts/buildWiki.mjs': 'reads only the folders its caller names',
+  'scripts/buildWiki.test.mjs': 'reads its own temp folder and docs/, which a path trigger covers',
   'scripts/mapStack.mjs': 'reads only the maps folder and stack file its caller names',
   'scripts/mapStack.test.mjs': 'reads only its own temp folder',
   'scripts/noticesList.mjs': 'reads only the folders its caller names',
@@ -170,7 +172,7 @@ export const GRAPH_COVERED = {
  * selects its importers.
  */
 export const PATH_TRIGGERS = {
-  'docs/*.md': ['src/lib/docs/bundledDocsIndex.ts', 'src/lib/docs/docsCoverage.test.ts', 'src/lib/docs/bundledDocsIndex.test.ts', 'src/lib/codeGuideLinks.test.ts'],
+  'docs/*.md': ['src/lib/docs/bundledDocsIndex.ts', 'src/lib/docs/docsCoverage.test.ts', 'src/lib/docs/bundledDocsIndex.test.ts', 'src/lib/codeGuideLinks.test.ts', 'scripts/buildWiki.test.mjs'],
   'src/index.css': ['src/lib/landingPulse.test.ts', 'electron/windowChrome.test.mjs'],
   'src/fonts.ts': ['src/fonts.test.ts'],
   'THIRD-PARTY-NOTICES.md': ['src/lib/itemIcons.test.ts', 'scripts/shipNotices.test.ts', 'src/lib/noticesFormat.test.ts', 'src/components/modals/LicensesPanel.test.tsx'],
