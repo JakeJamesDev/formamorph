@@ -1,6 +1,7 @@
 # 07: A/B Iteration Two
 
-Status: ready-for-agent
+Status: needs-info
+Needs info: parked by Q43; resumes after the presence probe (08) picks a layout, on the presence field.
 Blocked by: None (06 landed)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium
