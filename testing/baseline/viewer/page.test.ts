@@ -19,3 +19,21 @@ describe('probe viewer home page', () => {
     expect(title).not.toContain('${');
   });
 });
+
+describe('probe viewer run page', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it("names the run header's settings", async () => {
+    window.history.replaceState(null, '', '/run/p/1');
+    document.body.innerHTML = '<div id="app"></div>';
+    const header = { probe: 'p', date: '2026-12-10T00:00:00Z', commit: 'abc', arms: [{ id: 'a' }], settings: { meaning: '0.39, cap 1', module: 'f00d' } };
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ id: 'p/1', header, records: '', tokens: null, stars: [] }) })));
+    await import('./page.mjs');
+    await vi.waitFor(() => expect(document.querySelector('.settings')).not.toBeNull());
+    expect(document.querySelector('.settings')?.textContent).toBe('Settings meaning 0.39, cap 1 · module f00d');
+  });
+});

@@ -25,6 +25,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Context Selection:**
     - **Context Selection picks each turn's world records in code, with a tier and here mark per record.** The retrieval probe now scores this module's picks. Nothing in play uses it yet.
     - **The Entities, Location and Dictionary chips now offer a Selected scope that renders the turn's selection.** Each record shows at its own detail with a not-here mark. With no selection, the scope renders the scopes it replaces. No default prompt uses it yet.
+    - **The narration A/B probe replays captured turns with today's context against Context Selection's.** `npm run probe:narration-ab` scores coverage and tokens on every captured turn, narrates a fixed 40-turn sample, and labels fact errors blind.
 
 #### 🔧 Fixed
 

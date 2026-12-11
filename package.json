@@ -56,6 +56,7 @@
     "baseline": "node testing/baseline/harness/run.mjs",
     "probe-viewer": "node testing/baseline/viewer/server.mjs",
     "probe:retrieval": "vite-node testing/baseline/harness/retrieval-probe.cli.ts --",
+    "probe:narration-ab": "vite-node testing/baseline/harness/narration-ab-probe.cli.ts --",
     "probe:narration-tools": "vite-node testing/baseline/harness/narration-tool-call-probe.cli.ts",
     "probe:help": "vite-node testing/baseline/harness/help-baseline.cli.ts --",
     "probe:help-recall": "vite-node testing/baseline/harness/help-recall.cli.ts --",

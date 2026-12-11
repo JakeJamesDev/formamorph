@@ -23,7 +23,7 @@ import { startingInstances } from '../inventory';
 import { openingPlayedEntity, type OpeningPersona } from '../openingState';
 import { startsMet, strangersInPlay } from '../presence';
 import type {
-  Body, Connection, Currency, Dictionary, Entity, EntityGroup, GameLocation, Item, Placeholder, Placement, PlayerStat, Slot, Stat,
+  Body, Connection, Currency, Dictionary, Entity, EntityGroup, GameLocation, Item, Placeholder, PlaceholderRolls, Placement, PlayerStat, Slot, Stat,
   StatGroup, Trait, TraitGroup, WorldOption, WorldOptionValues, WorldOverview,
 } from '@/types';
 import type { ChipScene } from './chipScene';
@@ -70,6 +70,8 @@ export interface AuthoredSceneOptions {
   resolveOwned?: ResolveOwnedTraitText;
   /** The persona the preview plays. Absent is None. */
   persona?: OpeningPersona;
+  /** A playthrough's frozen placeholder rolls, in place of a fresh roll. */
+  rolls?: PlaceholderRolls;
 }
 
 
@@ -89,15 +91,16 @@ export function authoredChipScene(world: AuthoredWorld, options: AuthoredSceneOp
   // Blueprint stats are not the player's, and each entity's links read through their Blueprints.
   const { stats, entities } = playStatWorld({ stats: world.stats ?? [], statGroups: world.statGroups ?? [], entities: world.entities ?? [] });
   const placeholders = allPlaceholders(world);
+  const rolls = options.rolls ?? {};
   // A world with no locations yet previews as "nowhere" rather than failing.
   const location = options.location !== undefined ? options.location : resolveStartingLocation(locations, null) ?? null;
   const placesOf = samplePlacement(entities, { locations, connections }, location?.id, startRoutinePick({ ...world, entities, locations, traits, traitGroups, stats }));
-  // Chips resolve against a fresh roll, since a world has no playthrough whose rolls could be reused.
+  // Chips resolve against the given rolls, else a fresh roll, since a world has no playthrough of its own.
   const resolve = options.resolve
-    ?? ((text: string) => resolvePlaceholders(text, { placeholders, rolls: {} }));
+    ?? ((text: string) => resolvePlaceholders(text, { placeholders, rolls }));
   const resolveEntity = options.resolveEntity ?? (options.resolve
     ? undefined
-    : (entity: Entity, text: string) => resolveEntityText(entity, text, { placeholders, rolls: {} }));
+    : (entity: Entity, text: string) => resolveEntityText(entity, text, { placeholders, rolls }));
   const personaRef = options.persona?.ref;
   // Every tree under the persona: global scope's, and each entity's with its links expanded.
   const { global, owners: trees } = resolveOwners({ traits, traitGroups, entities }, personaRef);
@@ -116,7 +119,7 @@ export function authoredChipScene(world: AuthoredWorld, options: AuthoredSceneOp
     : (trait, text, owner) => {
       const tree = treeOf.get(owner.id);
       const reader = tree && readerOf(tree);
-      return resolveEntityText(owner, text, { placeholders, rolls: {}, pins: ownPins(trait, reader), copies: copiesOf(reader) });
+      return resolveEntityText(owner, text, { placeholders, rolls, pins: ownPins(trait, reader), copies: copiesOf(reader) });
     };
   const resolveOwned = options.resolveOwned ?? ownTraitText;
   const withLinks = withOwnerTrees(entities, trees);
@@ -131,7 +134,7 @@ export function authoredChipScene(world: AuthoredWorld, options: AuthoredSceneOp
   // A global trait's Entity Name reads as the Persona Name, under a caller's resolve or own pins.
   const globalText = (trait: Trait, text: string) => (options.resolve
     ? options.resolve(characterAsPlayer(text), globalCopies)
-    : resolveOwnerText(null, text, { placeholders, rolls: {}, pins: ownPins(trait, globalReader), copies: globalCopies }));
+    : resolveOwnerText(null, text, { placeholders, rolls, pins: ownPins(trait, globalReader), copies: globalCopies }));
 
   const played = entities.filter((entity) => playsAs(entity, personaRef));
   // Every stat starts as a new game's does: Option starts, then the default picks, global and owned.

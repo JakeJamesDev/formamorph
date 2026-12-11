@@ -1,0 +1,245 @@
+{
+  "note": "Pre-registered narration A/B sample (Context Selection Q19, Q37). Per world: 7 named turns, 7 role-word turns, 6 choice turns, each spread evenly over its labeled turns. Choice labels are retrieval-choice-labels.json, written against the same captures. Fixed: never edited between iterations.",
+  "turns": [
+    {
+      "world": "emberwatch",
+      "script": "names",
+      "turn": 6,
+      "kind": "named"
+    },
+    {
+      "world": "emberwatch",
+      "script": "names",
+      "turn": 15,
+      "kind": "named"
+    },
+    {
+      "world": "emberwatch",
+      "script": "names",
+      "turn": 24,
+      "kind": "named"
+    },
+    {
+      "world": "emberwatch",
+      "script": "names",
+      "turn": 34,
+      "kind": "named"
+    },
+    {
+      "world": "emberwatch",
+      "script": "names",
+      "turn": 42,
+      "kind": "named"
+    },
+    {
+      "world": "emberwatch",
+      "script": "names",
+      "turn": 49,
+      "kind": "named"
+    },
+    {
+      "world": "emberwatch",
+      "script": "names",
+      "turn": 57,
+      "kind": "named"
+    },
+    {
+      "world": "emberwatch",
+      "script": "roles",
+      "turn": 6,
+      "kind": "role"
+    },
+    {
+      "world": "emberwatch",
+      "script": "roles",
+      "turn": 15,
+      "kind": "role"
+    },
+    {
+      "world": "emberwatch",
+      "script": "roles",
+      "turn": 24,
+      "kind": "role"
+    },
+    {
+      "world": "emberwatch",
+      "script": "roles",
+      "turn": 34,
+      "kind": "role"
+    },
+    {
+      "world": "emberwatch",
+      "script": "roles",
+      "turn": 42,
+      "kind": "role"
+    },
+    {
+      "world": "emberwatch",
+      "script": "roles",
+      "turn": 49,
+      "kind": "role"
+    },
+    {
+      "world": "emberwatch",
+      "script": "roles",
+      "turn": 57,
+      "kind": "role"
+    },
+    {
+      "world": "emberwatch",
+      "script": "names",
+      "turn": 7,
+      "kind": "choice"
+    },
+    {
+      "world": "emberwatch",
+      "script": "names",
+      "turn": 16,
+      "kind": "choice"
+    },
+    {
+      "world": "emberwatch",
+      "script": "names",
+      "turn": 23,
+      "kind": "choice"
+    },
+    {
+      "world": "emberwatch",
+      "script": "names",
+      "turn": 35,
+      "kind": "choice"
+    },
+    {
+      "world": "emberwatch",
+      "script": "names",
+      "turn": 45,
+      "kind": "choice"
+    },
+    {
+      "world": "emberwatch",
+      "script": "names",
+      "turn": 54,
+      "kind": "choice"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "names",
+      "turn": 4,
+      "kind": "named"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "names",
+      "turn": 13,
+      "kind": "named"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "names",
+      "turn": 22,
+      "kind": "named"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "names",
+      "turn": 32,
+      "kind": "named"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "names",
+      "turn": 39,
+      "kind": "named"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "names",
+      "turn": 49,
+      "kind": "named"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "names",
+      "turn": 57,
+      "kind": "named"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "roles",
+      "turn": 4,
+      "kind": "role"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "roles",
+      "turn": 13,
+      "kind": "role"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "roles",
+      "turn": 22,
+      "kind": "role"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "roles",
+      "turn": 32,
+      "kind": "role"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "roles",
+      "turn": 39,
+      "kind": "role"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "roles",
+      "turn": 49,
+      "kind": "role"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "roles",
+      "turn": 57,
+      "kind": "role"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "names",
+      "turn": 9,
+      "kind": "choice"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "names",
+      "turn": 18,
+      "kind": "choice"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "names",
+      "turn": 28,
+      "kind": "choice"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "names",
+      "turn": 38,
+      "kind": "choice"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "names",
+      "turn": 47,
+      "kind": "choice"
+    },
+    {
+      "world": "vane-hollow",
+      "script": "names",
+      "turn": 56,
+      "kind": "choice"
+    }
+  ]
+}

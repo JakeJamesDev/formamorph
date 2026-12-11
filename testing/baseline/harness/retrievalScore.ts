@@ -121,28 +121,34 @@ function actionSpan({ messages, action }: Pick<TurnInput, 'messages' | 'action'>
   return { message, start, end: start + action.length };
 }
 
+/** Where the request holds a record's text, or an earlier turn's narration or digest; null when it does not. */
+export function locateRecord(index: ReturnType<typeof indexWorld>, key: string, input: Pick<TurnInput, 'messages' | 'narrations' | 'digests'>): Span | null {
+  if (key.startsWith('t:')) {
+    const n = Number(key.slice(2));
+    return findSnippet(input.messages, snippetWords(input.narrations.get(n))) ?? findSnippet(input.messages, snippetWords(input.digests.get(n)));
+  }
+  const r = index.get(key)?.record;
+  if (!r) return null;
+  for (const text of [r.aiDescription, r.aiSummary, r.value]) {
+    const span = findSnippet(input.messages, snippetWords(text));
+    if (span) return span;
+  }
+  return null;
+}
+
+/** A turn's needed records as `<kind>:<name>` keys, earlier turns as `t:<n>`. */
+export const neededKeys = (need: TurnNeed) => [
+  ...(['e', 'l', 'd'] as const).flatMap((kind) => (need[kind] ?? []).map((name) => `${kind}:${name}`)),
+  ...(need.t ?? []).map((n) => `t:${n}`),
+];
+
 /** Scores one labeled turn: each needed record's status and where it sits, and every fetched record that was not needed. */
 export function scoreTurn(world: RetrievalWorld, need: TurnNeed, input: TurnInput): TurnScore {
   const index = indexWorld(world);
   const via = fetchKeys(input, index, actionSpan(input));
-  const located = (key: string): Span | null => {
-    if (key.startsWith('t:')) {
-      const n = Number(key.slice(2));
-      return findSnippet(input.messages, snippetWords(input.narrations.get(n))) ?? findSnippet(input.messages, snippetWords(input.digests.get(n)));
-    }
-    const r = index.get(key)?.record;
-    if (!r) return null;
-    for (const text of [r.aiDescription, r.aiSummary, r.value]) {
-      const span = findSnippet(input.messages, snippetWords(text));
-      if (span) return span;
-    }
-    return null;
-  };
+  const located = (key: string) => locateRecord(index, key, input);
   const items: ScoredItem[] = [];
-  const needKeys = [
-    ...(['e', 'l', 'd'] as const).flatMap((kind) => (need[kind] ?? []).map((name) => `${kind}:${name}`)),
-    ...(need.t ?? []).map((n) => `t:${n}`),
-  ];
+  const needKeys = neededKeys(need);
   for (const key of needKeys) {
     const kind = key.slice(0, 1) as RecordKind | 't';
     const span = located(key);

@@ -15,6 +15,7 @@ Selection ships in the app (Q16, Q17, Q20).
 - A new Thinking Mode value, Experimental. It runs the selection before narration and sends no planner request.
 - The narration request's Chip Scene carries the selection. Other passes keep today's blocks.
 - The Experimental preset replaces its broad entity and location blocks with the `selected` chips. Under another mode, those chips render today's scopes.
+- Pick the `selected` token's Content axis so its fallback matches today's Experimental preset: today it places here and the outer entity scopes all as summaries. Ticket 02 noted that Content Full would send full outer entities (frame `.scratch/context-selection-02/frames/selected-scope.png`).
 - A failed selection falls back to no selection, so the turn equals today's.
 - The Thinking Mode setting lists Experimental with its copy, written from the Writing Guide.
 - The docs page for Thinking Modes and a changelog fragment (👤).

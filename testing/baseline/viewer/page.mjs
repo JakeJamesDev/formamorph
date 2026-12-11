@@ -39,6 +39,7 @@ function provenance(view, id) {
     : '<span title="No tracked file differed from the commit.">clean</span>';
   const prompts = Object.entries(h.prompts ?? {}).map(([name, hash]) => `<span title="Content hash of the prompt text">${esc(name)} <code>${esc(hash)}</code></span>`);
   const samplers = Object.entries(h.samplers ?? {}).map(([k, v]) => `${esc(k)} ${esc(v)}`).join(', ');
+  const settings = Object.entries(h.settings ?? {}).map(([k, v]) => `${esc(k)} <b>${esc(v)}</b>`).join(' · ');
   return `<header class="prov">
     <h1>${EXPORTED ? '' : '<a href="/" title="All runs">← Runs</a> '}${esc(h.probe)} <span class="mono" title="Run folder">${esc(id)}</span></h1>
     <div class="facts">
@@ -47,6 +48,7 @@ function provenance(view, id) {
       <span>Model <b>${esc(h.model)}</b></span>
       <span title="${esc(h.endpoint)}">Endpoint <b>${esc(String(h.endpoint ?? '').replace(/^https?:\/\//, '').split('/')[0])}</b></span>
       ${samplers ? `<span>Samplers <b>${samplers}</b></span>` : ''}
+      ${settings ? `<span class="settings">Settings ${settings}</span>` : ''}
       ${h.labels ? `<span>Labels <b class="mono">${esc(h.labels)}</b></span>` : ''}
       ${prompts.length ? `<span>Prompts ${prompts.join(' · ')}</span>` : ''}
     </div>
