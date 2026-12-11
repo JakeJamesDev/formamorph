@@ -1,6 +1,6 @@
 # 03: Focus Classifier Prompt Settings
 
-Status: ready-for-agent
+Status: wontfix
 Blocked by: 02
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium

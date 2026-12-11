@@ -1,6 +1,7 @@
 # Spec: Focused Thinking
 
-Status: ready-for-agent
+Status: wontfix
+Status note: Superseded 2026-12-11 by the Context Selection spec (docs-internal/specs/context-selection/spec.md). Ticket 01 landed; the Focus Classifier missed its bar. Tickets 02 to 04 are not built.
 Spec session: focused-thinking — spec
 
 ## Problem Statement

@@ -1,6 +1,6 @@
 # 04: Focus Tiers In The Request Inspector
 
-Status: ready-for-agent
+Status: wontfix
 Blocked by: 02
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium

@@ -1,6 +1,6 @@
 # 02: Focused Mode Turn
 
-Status: ready-for-agent
+Status: wontfix
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high

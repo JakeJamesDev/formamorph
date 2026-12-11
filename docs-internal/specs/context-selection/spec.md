@@ -1,0 +1,159 @@
+# Spec: Context Selection
+
+Status: ready-for-agent
+Spec session: context-selection — spec
+
+## Problem Statement
+
+The narration request carries the world by location, not by need. Everyone here gets a full block. Everyone in sublocations, reachable places and the "known here" list gets a summary, whether the turn touches them or not. Small local models lose instruction-following as context grows, so idle blocks cost quality as well as tokens.
+
+At the same time, what the turn does need is often missing. On two 60-turn playthroughs, the prompt held only 2 of the 16 locations the turns needed. It held 37 of 48 needed lore entries with names, and 26 of 48 when the player used role words and pronouns. Local models cannot use tool calls to look the rest up.
+
+Focused Thinking tried to fix the first half with an AI Focus Classifier. The classifier missed its bar (ticket 01), and tickets 02 to 04 were never built.
+
+## Solution
+
+**Context Selection** decides, in code and before narration, which records the narration gets and at what detail. It runs keys over the player's action and the previous narration:
+
+- **Names:** a word-bounded scan for record names, aliases and keys.
+- **Pronoun:** the entities named in the previous action and narration.
+- **Meaning:** an entity or location whose "name — description" is close in meaning to the action.
+- **Semantic Lore:** the existing semantic lore match.
+- **Recall:** the existing lexical recall over earlier turns.
+
+Each selected record gets a **tier** (Full, Summary, Name Only) and a **here mark** (here or not here). Narration renders through new `selected` scopes on the existing Entities, Location and Dictionary chips.
+
+The work runs in two stages:
+
+1. **Iterate outside the app.** A pure module does the selection. A narration A/B probe replays captured turns with today's context against the selected context. The runs show in the Probe Viewer.
+2. **Ship last.** Once the selection meets the bar, a new **Experimental** Thinking Mode runs it before narration, and the Experimental preset uses the selected chips.
+
+Planner or storyboard beats that drive selection are a later spec (Q15).
+
+## Rulings
+
+| # | Ruling |
+|---|---|
+| Q1 | This spec supersedes Focused Thinking. Its spec closes `wontfix` with a pointer here. Its Q28 carries over: tiers follow what the turn needs, not where an entity is |
+| Q2 | Phase 1 is the simple form only: code-side keys decide the context |
+| Q3 | The here mark is its own field on every selected block, separate from the tier. A present, idle entity can get Name Only; an absent, central one can get Full |
+| Q4 | Iteration happens in a narration A/B probe that replays captured turns. Both arms write run records to the Probe Viewer |
+| Q5 | Tier by key strength. Names or Pronoun hit → Full. Meaning hit only → Summary. Here with no hit → Name Only. Not here with no hit → left out |
+| Q6 | Lore is in or out: today's keyword activation plus Semantic Lore and Meaning hits, cap 3. The current location stays Full. A location a key finds gets Summary, marked not here |
+| Q7 | The bar, each against the in-batch control arm: needed-record coverage not lower; prompt tokens lower; narration fact errors not higher. Fact errors are narration that contradicts or invents against a needed record, labeled blind by a subagent. The user's read of starred cases in the viewer breaks ties. No fixed token-saving target |
+| Q8 | Iterate on the cloud default model, 5 or more runs per arm. One confirmation run on local MeroMero, in a window the user agrees to, before the mode is built |
+| Q9 | The selection is a pure, unit-tested module under the app's library from the start. Both probes import it. It is not wired into any turn until the final step |
+| Q10 | Tiers reach the prompt through a `selected` scope on the existing Entities, Location and Dictionary chips. A prompt places them like today's blocks |
+| Q11 | The selected context replaces the broad blocks: entities in sublocations, in reachable locations and known here, and reachable locations. Only key-selected records, the current location and the here names list remain |
+| Q12 | Phase 1 keeps the borrowed values: meaning cosine 0.39, cap 1 per kind; Semantic Lore 0.39, cap 3; no carry-over beyond the Pronoun key. A sweep runs only if the bar fails |
+| Q13 | Each narration probe run records the selection settings (thresholds, caps, active keys) and a hash of the selection module in its run header |
+| Q14 | Without the embedder, the Meaning and Semantic Lore keys are skipped. Names, Pronoun and Recall still run |
+| Q15 | Beats are out of scope and get their own spec once phase 1 meets its bar. The selection's input leaves room for a beat key |
+| Q16 | Phase 1 changes the narration request only. Choices, stat updates and the other passes keep today's blocks |
+| Q17 | The Experimental Thinking Mode runs the selection; the prompt decides how it shows. Another preset without selected chips gets today's context |
+| Q18 | The request inspector shows each selected record with its tier, here mark and the keys that found it. This replaces Focused Thinking ticket 04 |
+| Q19 | The narration A/B uses a fixed, pre-registered sample of 40 turns over both worlds, mixing named, role-word and choice turns, 5 runs per arm. Coverage and tokens are scored on every captured turn with no narration call |
+| Q20 | Phase 1 runs no planner. Both probe arms drop the captured plan directive. Planning returns with the beats spec |
+| Q21 | Seams: one new seam, the selection function. Chip rendering is tested through the existing chip-values seam; the probes reuse the retrieval scorer's tests |
+| Q22 | A selected chip with no selection (the Experimental preset under another mode, or a failed selection) renders the scope it replaces: here, sublocations, reachable, known, and keyword lore. The worst turn equals today's |
+
+## User Stories
+
+1. As a player on a small local model, I want narration to get only the records this turn needs, so that the model follows its instructions better.
+2. As a player, I want the character I name to arrive in the prompt with full detail, so that the narration describes them correctly.
+3. As a player, I want "she" or "the guard" to reach the entity the last turn was about, so that I don't have to repeat names.
+4. As a player, I want a place I ask about to reach the narration even when I am not there, so that the narrator can describe it.
+5. As a player, I want an absent character the turn talks about marked "not here", so that the narrator doesn't put them in the room.
+6. As a player, I want an idle character here to stay in the scene as a name, so that the narrator doesn't forget they are present.
+7. As a player, I want lore I refer to by meaning ("cast out", "winter") to reach the narration, so that the world stays consistent.
+8. As a player without the embedder, I want selection to still work with names and pronouns, so that the mode never makes a turn worse than today.
+9. As a player, I want a failed selection to fall back to today's context, so that one bad turn never loses the scene.
+10. As a player, I want to pick an Experimental Thinking Mode, so that I can try the new context on my own model.
+11. As a player, I want the Experimental preset to work under any Thinking Mode, so that switching modes never breaks my prompt.
+12. As a player who edits prompts, I want selected chips I can place in my own preset, so that I control order and headers.
+13. As a player, I want the request inspector to show why each record was sent, so that I can see what the narrator was given.
+14. As the developer, I want the selection to be one pure function, so that I can test it without a model server.
+15. As the developer, I want the probes to import the same selection code the app will run, so that what I measure is what ships.
+16. As the developer, I want a narration A/B probe that replays captured turns, so that I can compare today's context with the selected one on real turns.
+17. As the developer, I want both arms in the Probe Viewer side by side, with prompt diff and token counts, so that I can read the difference instead of trusting a summary.
+18. As the developer, I want coverage and token numbers on every captured turn, so that the cheap checks use the whole corpus.
+19. As the developer, I want fact errors labeled blind, so that the quality check isn't my own opinion.
+20. As the developer, I want a fixed, pre-registered 40-turn sample, so that iterations compare the same turns.
+21. As the developer, I want each run header to name the selection settings and module hash, so that I never compare runs from different code by mistake.
+22. As the developer, I want each selected record to carry the keys that found it, so that I can see which key earns its tokens.
+23. As the developer, I want the meaning and lore keys switchable in the probe, so that I can measure the no-embedder case.
+24. As the developer, I want the planner out of both arms, so that selection is the only variable.
+25. As the developer, I want a confirmation run on MeroMero before the mode is built, so that the result holds beyond the cloud model.
+26. As the developer, I want stars on the cases I should read, so that ties go to a real read of the narration.
+27. As an author, I want my world's entity, location and lore text used as written, so that selection needs no new authoring.
+28. As an author, I want aliases and keys to count for the Names key, so that the names I already set up keep working.
+29. As the developer, I want Focused Thinking closed with a pointer here, so that no one builds its tickets.
+30. As the developer, I want the selection input to leave room for a beat key, so that the beats spec can add one without a rewrite.
+
+## Implementation Decisions
+
+**Context Selection module.** A pure function under the app library. Its input is:
+- the player's action and the previous action and narration
+- the world's entities, locations and lore entries
+- who is here and the current location
+- the earlier turns' digests, for Recall
+- an optional embedder or precomputed vectors
+- the settings: thresholds, caps and active keys
+
+Its output is a list of selected records. Each one carries its kind (entity, location, lore, turn), its id, its tier, its here mark, and the keys that found it. It never calls a model. The input leaves room for a later beat key.
+
+**Keys.** The module owns the five keys. It uses the app's existing lexical recall and semantic lore functions, not copies. The retrieval probe's key code moves out of the harness into this module, and the retrieval scorer scores against the module's output. The retrieval numbers must not move when the code moves.
+
+**Tier rules (Q5, Q6).**
+
+| Record | Found by | Tier | Here mark |
+|---|---|---|---|
+| Entity | Names or Pronoun | Full | its real place |
+| Entity | Meaning only | Summary | its real place |
+| Entity here | no key | Name Only | here |
+| Entity not here | no key | left out | — |
+| Current location | always | Full | here |
+| Other location | any key | Summary | not here |
+| Lore | keyword, Semantic Lore or Meaning | in (cap 3 for the meaning keys) | — |
+| Earlier turn | Recall | in, as today's recall block | — |
+
+**Chips (Q10, Q22).** The Chip Scene gains an optional selection. The Entities, Location and Dictionary chips gain a `selected` scope. It renders the tiers with each block's here mark. With no selection, a `selected` scope renders the scope it replaces. The selection is a per-turn value, like activated lore, not scene-derived.
+
+**Narration A/B probe (Q4, Q19, Q20).** A new probe replays the captured narration request bodies. The control arm sends today's context; the selected arm sends the selected chips in their place. Both arms drop the plan directive. The probe writes run records in the Probe Viewer's format, one arm each, with request, output, token counts and evidence spans. The run header records the selection settings and the module hash (Q13). Coverage and tokens score every captured turn without narration calls. Narration and fact-error labels run on the 40-turn sample.
+
+**The sample.** 40 turns over Emberwatch and Vane Hollow, mixing named, role-word and choice turns. It is fixed before the first A/B run and does not change between iterations.
+
+**Fact-error labels.** A blind subagent reads each narration with the turn's needed records. It marks claims that contradict or invent against them. It does not see which arm wrote the narration.
+
+**The final step (Q17, Q18).**
+- A new Thinking Mode value, Experimental, runs the selection before narration, with no planner.
+- The Experimental preset replaces its broad blocks with the selected chips.
+- The request inspector lists each selected record with its tier, here mark and keys.
+- Settings change only by the new mode value. The world and save export shapes do not change.
+
+## Testing Decisions
+
+- A good test drives the selection function with a small world and a turn, and asserts on the selected records: tier, here mark and keys. It never asserts on internal helpers.
+- The selection module gets unit tests for every row of the tier table, the no-embedder case, and the caps.
+- Each guard must bite: a test is proved by putting the bug back and watching it fail.
+- Chip rendering is tested through the existing chip-values tests: a Chip Scene with a selection renders the tiers and here marks; one without renders today's scopes.
+- The retrieval scorer's existing tests stay green after the key code moves. The retrieval probe re-run reproduces the earlier numbers.
+- The final-step mode is tested through the existing turn-runner seam with a fake request adapter: Experimental mode builds the narration request from the selection and sends no planner request.
+- Prior art: the chip-values tests, the retrieval scorer tests, the turn-runner tests, and the Probe Viewer's run-loader tests.
+
+## Out of Scope
+
+- Planner or storyboard beats that drive selection (Q15, own spec).
+- Any pass other than narration (Q16).
+- Tuning thresholds and caps, unless the bar fails (Q12).
+- Carry-over of selected records across turns beyond the Pronoun key.
+- The Focus Classifier and every Focused Thinking ticket.
+- Changes to world or save export shape.
+- Blind judging in the Probe Viewer.
+
+## Further Notes
+
+- Evidence so far, from the retrieval tests: names precision 88%, Pronoun 55%, Meaning 33–68% at 0.39 cap 1, Semantic Lore 62–71% on role-word turns. All keys together add under 1 record per turn.
+- The captures in the scratch folder hold every narration request body. The probe replays those bodies, so no new playthrough is needed.
+- The glossary already uses **Presence** for every place an entity can be. This spec uses "here mark" and "not here" for the field, and never "presence".
+- The tier names Full, Summary and Name Only describe the rendering. They replace Focused Thinking's Focus, Mentionable and Unused.
