@@ -162,7 +162,7 @@ These go back to how they were at the end of turn 10:
 | 🎛️ World Options | Every value, whether you or a script changed it |
 | 🎒 Items | What you and other entities carry and wear, with money, effects and Bodies |
 | 📍 The scene | Your location, where each entity is, who follows you, the time and the weather |
-| 📜 Script changes | Everything above, plus random details it replaced, dictionary entries it turned on or off, images it changed, and messages and memories it added |
+| 📜 Script changes | Anything a world's script changed after turn 10, such as a stat, an image or a dictionary entry |
 
 These stay as they are now:
 
