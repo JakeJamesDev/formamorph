@@ -58,38 +58,41 @@ export function pageSections(markdown) {
 }
 
 /** The collapsible section list of a page, or '' when the page is too short to need one. */
-function sectionList(markdown, open) {
+function sectionList(markdown) {
   const sections = pageSections(markdown);
   const count = sections.reduce((sum, section) => sum + 1 + section.children.length, 0);
   if (count < MIN_SECTIONS) return '';
   const row = ({ anchor, text, children }) =>
     `<li>${link(`#${anchor}`, text)}${children.length > 0 ? `\n${list(children.map(row))}\n` : ''}</li>`;
-  return details(open, 'On this page', list(sections.map(row)));
+  return details(false, 'On this page', list(sections.map(row)));
 }
 
 const holds = (item, page) => page !== null && (item.href === page || item.children.some((child) => holds(child, page)));
 
-/** The sidebar as `page` shows it: its group open, its name marked, its sections listed. A null page marks nothing and opens every group. */
+/**
+ * The sidebar as `page` shows it: its group open, its name marked, and its subpages or else its main sections listed.
+ * Only groups collapse, because GitHub shows a bullet beside a collapsible row. A null page marks nothing and opens every group.
+ */
 export function renderSidebar(sidebar, page = null, markdown = '') {
+  const sections = pageSections(markdown);
+  const sectionRows = sections.length < MIN_SECTIONS ? [] : sections.map(({ anchor, text }) => `<li>${link(`#${anchor}`, text)}</li>`);
   const row = (item) => {
     const current = item.href === page;
-    const name = current ? `<kbd><b>${link(item.href, item.label)}</b></kbd>` : link(item.href, item.label);
-    const children = item.children.length > 0 ? list(item.children.map(row)) : '';
-    const sections = current ? sectionList(markdown, true) : '';
-    const body = children === '' ? name : details(holds(item, page), name, children);
-    return `<li>${[body, sections].filter(Boolean).join('\n')}</li>`;
+    const name = current ? `<mark><b>&nbsp;${escapeHtml(item.label)}&nbsp;</b></mark>` : link(item.href, item.label);
+    const rows = item.children.length > 0 ? (holds(item, page) ? item.children.map(row) : []) : current ? sectionRows : [];
+    return `<li>${name}${rows.length > 0 ? `\n${list(rows)}\n` : ''}</li>`;
   };
   const blocks = sidebar.blocks.map((block) => {
     if (block.rule) return '<hr>';
     const items = list(block.items.map(row));
-    return block.name === null ? items : details(page === null || block.items.some((item) => holds(item, page)), `<b>${escapeHtml(block.name)}</b>`, items);
+    return block.name === null ? items : details(page === null || block.items.some((item) => holds(item, page)), `<h3>${escapeHtml(block.name)}</h3>`, items);
   });
   return `### ${sidebar.title}\n\n${blocks.join('\n\n')}\n`;
 }
 
 /** The page with its section list under the title. GitHub puts the sidebar below the page on a mobile screen. */
 export function withSectionList(markdown) {
-  const sections = sectionList(markdown, false);
+  const sections = sectionList(markdown);
   const title = docHeadings(markdown).find((heading) => heading.level === 1);
   if (sections === '' || !title) return markdown;
   const lines = markdown.split(/\r?\n/);

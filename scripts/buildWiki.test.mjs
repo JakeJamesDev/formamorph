@@ -23,25 +23,38 @@ const SIDEBAR = `### Guide
 const LONG = '# Title\n<!-- keywords: a, b -->\n\nIntro.\n\n## One\n\n### Inner `x` & y\n\n## Two\n\n## Three\n\n## Related\n';
 const PAGES = { _Sidebar: SIDEBAR, Home: '# Home\n', Library: LONG, Settings: LONG, Prompts: LONG, Glossary: '# Glossary\n\n## Only\n', Internal: LONG };
 
-/** The names of the groups and branches a sidebar shows open. */
+/** The names a sidebar shows open. */
 const openNames = (html) => [...html.matchAll(/<details open><summary>(.*?)<\/summary>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''));
-const marked = (html) => [...html.matchAll(/<kbd><b><a href="([^"]+)"/g)].map((m) => m[1]);
+/** The link targets a sidebar shows, in order. */
+const hrefs = (html) => [...html.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]);
+/** The names a sidebar marks as the current page. */
+const marked = (html) => [...html.matchAll(/<mark><b>&nbsp;(.*?)&nbsp;<\/b><\/mark>/g)].map((m) => m[1]);
 
 describe('renderSidebar', () => {
   const sidebar = parseSidebar(SIDEBAR);
 
-  it('opens only the current page’s group, marks the page and lists its sections', () => {
+  it('opens only the current page’s group, marks the page and lists its main sections', () => {
     const html = renderSidebar(sidebar, 'Library', LONG);
-    expect(openNames(html)).toEqual(['Playing', 'On this page']);
+    expect(openNames(html)).toEqual(['Playing']);
     expect(marked(html)).toEqual(['Library']);
-    expect(html).toContain('<a href="#inner-x--y">Inner x &amp; y</a>');
-    expect(html).toContain('<details><summary><b>Reference</b></summary>');
+    expect(hrefs(html)).toEqual(['Home', '#one', '#two', '#three', 'Settings', 'Glossary', 'https://example.com']);
+    expect(html).toContain('<details><summary><h3>Reference</h3></summary>');
   });
 
-  it('opens the branch above a nested page', () => {
+  it('lists a nested page and its sections under the parent', () => {
     const html = renderSidebar(sidebar, 'Prompts', LONG);
-    expect(openNames(html)).toEqual(['Playing', 'Settings', 'On this page']);
     expect(marked(html)).toEqual(['Prompts']);
+    expect(hrefs(html)).toEqual(['Home', 'Library', 'Settings', '#one', '#two', '#three', 'Glossary', 'https://example.com']);
+  });
+
+  it('lists the subpages of a parent page instead of its sections', () => {
+    const html = renderSidebar(sidebar, 'Settings', LONG);
+    expect(marked(html)).toEqual(['Settings']);
+    expect(hrefs(html)).toEqual(['Home', 'Library', 'Prompts', 'Glossary', 'https://example.com']);
+  });
+
+  it('lists no sections for a short page', () => {
+    expect(hrefs(renderSidebar(sidebar, 'Glossary', PAGES.Glossary))).toEqual(['Home', 'Library', 'Settings', 'https://example.com']);
   });
 
   it('marks no page and opens every group when no page is current', () => {
@@ -67,6 +80,7 @@ describe('withSectionList', () => {
   it('puts the list under the title and its keyword line, and keeps every anchor', () => {
     const page = withSectionList(LONG);
     expect(page.split('\n').slice(0, 4)).toEqual(['# Title', '<!-- keywords: a, b -->', '', '<details><summary>On this page</summary>']);
+    expect(page).toContain('<a href="#inner-x--y">Inner x &amp; y</a>');
     expect(docHeadings(page).map((h) => h.anchor)).toEqual(docHeadings(LONG).map((h) => h.anchor));
   });
 
@@ -94,8 +108,12 @@ describe('buildWiki', () => {
     expect(names.sort()).toEqual(Object.keys(pages).filter((page) => page !== '_Sidebar').sort());
     const sidebars = Object.keys(files).filter((path) => path.endsWith('/_Sidebar.md'));
     expect(sidebars.length).toBeGreaterThan(0);
+    const items = parseSidebar(pages._Sidebar).blocks.flatMap((block) => block.items ?? []).flatMap((item) => [item, ...item.children]);
+    const labels = new Map(items.map((item) => [item.href, item.label]));
     for (const path of sidebars) {
-      expect(marked(files[path])).toEqual([path.slice('page-'.length, -'/_Sidebar.md'.length)]);
+      const page = path.slice('page-'.length, -'/_Sidebar.md'.length);
+      expect(marked(files[path])).toEqual([labels.get(page)]);
+      expect(files[path]).not.toContain(`href="${page}"`);
     }
   });
 });
