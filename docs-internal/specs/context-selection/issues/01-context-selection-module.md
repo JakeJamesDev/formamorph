@@ -1,6 +1,6 @@
 # 01: Context Selection Module
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium
@@ -20,9 +20,25 @@ The pure Context Selection function from the spec (Q5, Q6, Q9, Q12, Q14, Q21). I
 
 ## Acceptance criteria
 
-- [ ] Unit tests cover every row of the spec's tier table, the caps, and the no-embedder case, through the selection function only.
-- [ ] Each guard is proved to bite: the test fails with its bug put back.
-- [ ] The function calls no model and reads no app state outside its input.
-- [ ] The retrieval scorer's existing tests pass on the moved key code.
-- [ ] A re-score of the committed retrieval captures reproduces the recorded numbers: locations by name scan 11 of 14, and role-word lore in prompt 26 of 48. Report both.
-- [ ] The glossary has the three new terms.
+- [x] Unit tests cover every row of the spec's tier table, the caps, and the no-embedder case, through the selection function only. (`contextSelection.test.ts`: 20 tests, all through `selectContext`.)
+- [x] Each guard is proved to bite: the test fails with its bug put back. (19 mutations, one per guard, each turns the suite red. Examples: Meaning counted as strong, Pronoun gate dropped, per-kind cap dropped, disabled lore scanned.)
+- [x] The function calls no model and reads no app state outside its input. (Its only imports are `cosineSimilarity`, `selectSemanticLore` and `recallMatches`, which are all pure. Vectors come in precomputed.)
+- [x] The retrieval scorer's existing tests pass on the moved key code. (12 of 12. One test now expects the per-kind Meaning cap (Q23): a second Meaning pick, `e:Mara Venn`, shows as noise.)
+- [x] A re-score of the committed retrieval captures reproduces the recorded numbers: locations by name scan 11 of 14, and role-word lore in prompt 26 of 48. Report both. (The prototype captures `retrieval/2026-12-10T22-03-55-469Z` and `…22-04-01-499Z` give 11 of 14 and 26 of 48 both before and after the move. Final runs: `retrieval/2026-12-11T11-20-53-749Z` and `…11-20-59-242Z`.)
+- [x] The glossary has the three new terms. (**Context Selection**, **Tier** and **Here mark** come after **Chip Options**.)
+
+## Landed
+
+**Not verified**
+- None.
+
+**For you**
+- None. This ticket has no player-facing surface.
+
+**Numbers the move changed** (both worlds summed, prototype captures)
+- Meaning cap per kind (Q23):
+  - Meaning recoveries, names arm: location 8→10, entity 7→8. Roles arm: location 5→6, entity 0→2.
+  - Noise, Emberwatch: +10 (168→178). Vane Hollow: +1 (11→12).
+- Disabled lore (Q28): the module skips `enabled: false` lore in every key. The scorer marks every authored entry enabled, so the 2 script-enabled Emberwatch entries ("The Crown Restored", "The Founders' Pact") count as live on every turn.
+  - Emberwatch Semantic Lore recoveries: names arm 0→3, roles arm 1→2. Noise +2 (178→180).
+- Every other count is the same as before the move.

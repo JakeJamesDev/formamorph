@@ -22,6 +22,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The Probe Viewer now compares two arms word by word and highlights the scorer's evidence.** Cases sort by gap, worst or best on the primary metric, and narrow windows show arms as tabs.
     - **The Probe Viewer now shows starred cases with their reasons and exports a run as one HTML file.** Star a case with `--star`, filter to starred cases, and write a self-contained page with `--export`.
     - **The retrieval probe now plays a world on the cloud endpoint and writes its scored turns to the Probe Viewer.** Run `npm run probe:retrieval -- --world emberwatch` to capture and score the name and role-word scripts.
+  - **Context Selection:**
+    - **Context Selection picks each turn's world records in code, with a tier and here mark per record.** The retrieval probe now scores this module's picks. Nothing in play uses it yet.
 
 #### 🔧 Fixed
 

@@ -56,6 +56,12 @@ Planner or storyboard beats that drive selection are a later spec (Q15).
 | Q20 | Phase 1 runs no planner. Both probe arms drop the captured plan directive. Planning returns with the beats spec |
 | Q21 | Seams: one new seam, the selection function. Chip rendering is tested through the existing chip-values seam; the probes reuse the retrieval scorer's tests |
 | Q22 | A selected chip with no selection (the Experimental preset under another mode, or a failed selection) renders the scope it replaces: here, sublocations, reachable, known, and keyword lore. The worst turn equals today's |
+| Q23 | Meaning cap is 1 per kind: 1 entity and 1 location. Meaning runs over entities and locations only; lore's meaning key is Semantic Lore. The Lore row's "Meaning" means Semantic Lore |
+| Q24 | Names is the word-bounded scan of name, aliases and keys over the action, for all three kinds. The module never runs the app's keyword activation. The caller may pass today's keyword-activated lore ids; they come out as lore with the key "keyword" |
+| Q25 | Pronoun fires only when the action names no entity and holds he, she, him, her, they or them |
+| Q26 | Only entity and location records carry a tier and a here mark. Lore and turn records are "in", with neither; the output type is a union by kind. Records carry world ids; Recall records carry the turn number |
+| Q28 | Every key skips lore whose `enabled` is false; the caller passes runtime lore. The retrieval scorer, which sees only authored JSON, marks every authored entry enabled ("live at some point"). Ticket 03 replays runtime state, so its arms use real toggles |
+| Q27 | Recall calls the lexical recall function over the earlier turns' digests, at its own limit (5). No meaning recall |
 
 ## User Stories
 

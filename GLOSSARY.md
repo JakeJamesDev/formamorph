@@ -587,6 +587,18 @@ _Avoid_: context values, value map
 The centered dialog a placed chip opens, for prompt chips and placeholder chips alike. A prompt chip gets two panes: its rows on the left and **What the AI Reads**, the chip's value as the prompt sends it, on the right. A placeholder chip and a **Tool** argument chip get one column of rows. The Entities and Persona chips add three rows: **Only With** (keep only entities that own stats, traits or either), **Include** (each entity's traits and stats, on or off) and **Stat Detail** (Range, Descriptor and Description of each stat).
 _Avoid_: pop-out, popover, chip menu (that is the editor's palette)
 
+**Context Selection**:
+The step that decides, in code and before narration, which world records the narration gets and at which **Tier**. Its keys read the player's action and the previous turn: Names (a record's name, aliases or keys), Pronoun (the entities the previous turn named), Meaning (an entity or location close in meaning to the action), Semantic Lore, and Recall (earlier turns' digests). It calls no model. Each selected record keeps the keys that found it.
+_Avoid_: focus, Focus Classifier, retrieval (for the app step)
+
+**Tier**:
+How much of a selected record the narration gets: **Full** (the whole block), **Summary** (the short form), or **Name Only** (the name alone). Names or Pronoun give an entity Full; Meaning alone gives Summary; an entity here that no key found gets Name Only. The current location is always Full; another location a key found gets Summary.
+_Avoid_: Focus, Mentionable, Unused, detail level
+
+**Here mark**:
+Whether a selected entity or location is at the player's current location: here or not here. It is separate from the **Tier**: an idle entity here can get Name Only, and an absent one the turn is about can get Full.
+_Avoid_: presence (that is **Presence**), in scene, on map
+
 ### Placeholders
 
 **Placeholder**:

@@ -1,12 +1,8 @@
 // Retrieval scorer: for one labeled turn, which needed records the narration prompt already held, and which a
 // pre-turn lookup would have fetched by each key (names, pronoun, meaning, semantic lore, recall).
-import { cosineSimilarity } from '@/lib/memoryRelevance';
-import { entryVectorKey, selectSemanticLore, SEMANTIC_LORE_THRESHOLD } from '@/lib/semanticDictionary';
-import { recallMatches } from '@/lib/tools/toolRecall';
+import { selectContext, type KeyHit } from '@/lib/contextSelection';
+import { entryVectorKey } from '@/lib/semanticDictionary';
 import type { DictionaryEntry } from '@/types';
-
-/** The entity/location meaning key's cap: one record per action. */
-export const MEANING_CAP = 1;
 
 export type RecordKind = 'e' | 'l' | 'd';
 export type RetrievalRecord = { name: string; aliases?: string[]; key?: string[]; aiDescription?: string; aiSummary?: string; value?: string; enabled?: boolean; constant?: boolean };
@@ -27,14 +23,10 @@ export function indexWorld(world: RetrievalWorld): Map<string, { kind: RecordKin
   return index;
 }
 
-/** The text an entity or location is embedded as for the meaning key. */
-export const recordEmbedText = (record: RetrievalRecord) => [record.name, (record.aiDescription ?? '').slice(0, 1000)].join(' — ');
-
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 /** The first ten words of a text, the part a prompt must hold for the record to count as present. */
 export const snippetWords = (s: string | undefined) => norm(s ?? '').split(' ').filter(Boolean).slice(0, 10);
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const wordRe = (needle: string) => new RegExp(`\\b${escape(needle)}\\b`, 'i');
 const textOf = (m: Message) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content ?? ''));
 
 export type Span = { message: number; start: number; end: number };
@@ -82,42 +74,39 @@ export type TurnScore = {
   items: ScoredItem[];
 };
 
-/** Fetches by key for one action: record key → the keys that fetched it, with a matched-text span for names and pronouns. */
+/** Each selection key's label in the scorer's `via` list; the meaning keys carry their cosine. */
+function viaOf(hit: KeyHit): string {
+  if (hit.key === 'meaning') return `meaning ${hit.similarity?.toFixed(2)}`;
+  if (hit.key === 'semanticLore') return `lore ${hit.similarity?.toFixed(2)}`;
+  return hit.key;
+}
+
+/** Context Selection's picks for one action: record key → the keys that fetched it, with the text span that fetched it. */
 function fetchKeys(input: TurnInput, index: ReturnType<typeof indexWorld>, action: Span | null) {
-  const via = new Map<string, { keys: string[]; trigger: Span | null }>();
-  const triggerOf = (needle: string): Span | null => {
-    const hit = action && wordRe(needle).exec(input.action);
-    return action && hit ? { message: action.message, start: action.start + hit.index, end: action.start + hit.index + hit[0].length } : null;
-  };
-  const add = (key: string, how: string, trigger: Span | null = null) => {
-    const entry = via.get(key) ?? { keys: [], trigger: null };
-    entry.keys.push(how);
-    entry.trigger ??= trigger;
-    via.set(key, entry);
-  };
-  for (const [key, { record }] of index) {
-    const name = [record.name, ...(record.aliases ?? []), ...(record.key ?? [])].find((n) => !!n && wordRe(n).test(input.action));
-    if (name) add(key, 'names', triggerOf(name));
-  }
-  // Pronoun: an action that names no entity but uses a pronoun inherits the entities the previous turn named.
-  const namesEntity = [...via.keys()].some((k) => k.startsWith('e:'));
-  const pronoun = /\b(he|she|him|her|they|them)\b/i.exec(input.action);
-  if (!namesEntity && pronoun) {
-    const prev = `${input.actions.get(input.turn - 1) ?? ''} ${input.narrations.get(input.turn - 1) ?? ''}`;
-    for (const [key, { kind, record }] of index) {
-      if (kind === 'e' && [record.name, ...(record.aliases ?? [])].some((n) => !!n && wordRe(n).test(prev))) add(key, 'pronoun', triggerOf(pronoun[0]));
-    }
-  }
+  // The scorer's `<kind>:<name>` keys serve as the selection's ids, so its output maps straight back.
+  const records = (kind: RecordKind) => [...index].filter(([, v]) => v.kind === kind).map(([id, { record }]) => ({ ...record, id }));
+  // Raw world JSON carries the lore fields the selection reads; the full entry type is not needed here.
+  // Scripts switch lore on in play, which authored JSON can't show, so every entry counts as enabled.
+  const lore = records('d').map((r) => ({ ...r, enabled: true })) as unknown as DictionaryEntry[];
   const { meaning } = input;
-  if (meaning) {
-    meaning.records.map((r) => ({ ...r, sim: cosineSimilarity(meaning.query, r.vec) })).filter((r) => r.sim >= SEMANTIC_LORE_THRESHOLD)
-      .sort((a, b) => b.sim - a.sim).slice(0, MEANING_CAP).forEach((r) => add(r.key, `meaning ${r.sim.toFixed(2)}`));
-    // Raw world JSON carries the lore fields the matcher reads; the full entry type is not needed here.
-    const lore = [...index].filter(([, v]) => v.kind === 'd').map(([key, { record }]) => ({ ...record, id: key }) as unknown as DictionaryEntry);
-    for (const [key, sim] of selectSemanticLore(lore, meaning.query, meaning.lore)) add(key, `lore ${sim.toFixed(2)}`);
+  const selected = selectContext({
+    action: input.action,
+    previous: { action: input.actions.get(input.turn - 1) ?? '', narration: input.narrations.get(input.turn - 1) ?? '' },
+    entities: records('e'),
+    locations: records('l'),
+    lore,
+    hereEntityIds: [],
+    currentLocationId: null,
+    digests: [...input.digests].filter(([n]) => n < input.turn).map(([turn, digest]) => ({ turn, digest })),
+    vectors: meaning && { query: meaning.query, records: new Map(meaning.records.map((r) => [r.key, r.vec])), lore: meaning.lore },
+  });
+  const via = new Map<string, { keys: string[]; trigger: Span | null }>();
+  for (const record of selected) {
+    const key = record.kind === 'turn' ? `t:${record.id}` : record.id;
+    const at = record.keys.find((k) => k.at)?.at;
+    const trigger = action && at ? { message: action.message, start: action.start + at.start, end: action.start + at.end } : null;
+    via.set(key, { keys: record.keys.map(viaOf), trigger });
   }
-  const memories = [...input.digests].filter(([n]) => n < input.turn).map(([turn, digest]) => ({ turn, digest, diaries: [] }));
-  for (const m of recallMatches(input.action, memories)) add(`t:${m.turn}`, 'recall');
   return via;
 }
 

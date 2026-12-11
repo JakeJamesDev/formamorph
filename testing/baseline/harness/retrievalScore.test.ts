@@ -94,7 +94,7 @@ describe('scoreTurn', () => {
     expect(score.items[0]).toMatchObject({ key: 'd:Cold Iron', status: 'pre-fetched', via: ['names'] });
   });
 
-  it('fetches by meaning: one entity or location over the threshold, and semantic lore', () => {
+  it('fetches by meaning: one entity and one location over the threshold, and semantic lore', () => {
     const near = new Float32Array([1, 0]);
     const far = new Float32Array([0, 1]);
     const lore = new Map([[loreVectorKey({ name: 'Cold Iron', key: ['Cold Iron'], value: world.dictionaries[0].entries[0].value }), near]]);
@@ -103,6 +103,7 @@ describe('scoreTurn', () => {
     expect(score.items.map((i) => [i.key, i.status, i.via])).toEqual([
       ['l:Ashford Square', 'pre-fetched', ['meaning 1.00']],
       ['d:Cold Iron', 'pre-fetched', ['lore 1.00']],
+      ['e:Mara Venn', 'noise', ['meaning 1.00']],
     ]);
   });
 

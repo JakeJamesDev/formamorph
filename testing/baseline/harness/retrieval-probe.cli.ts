@@ -9,11 +9,12 @@ import path from 'node:path';
 import { chromium, type Page, type Route } from 'playwright';
 import { defaultSummaryPrompt, defaultSystemPrompt } from '@/components/game/GamePrompts';
 import { HOSTED_ENDPOINT } from '@/contexts/settingsDefaults';
+import { selectionEmbedText } from '@/lib/contextSelection';
 import { enterWorld, startDevServer } from './appDriver.mjs';
 import { nodeTextEmbedder } from './help-node-embedder';
 import { openRun } from './runRecord.mjs';
 import {
-  addToTally, evidenceOf, findSnippet, indexWorld, loreVectorKey, recordEmbedText, scoreTurn, snippetWords,
+  addToTally, evidenceOf, findSnippet, indexWorld, loreVectorKey, scoreTurn, snippetWords,
   type MeaningVectors, type Message, type RetrievalWorld, type ScoredItem, type Tally, type TurnNeed,
 } from './retrievalScore';
 
@@ -70,7 +71,7 @@ async function meaningFor(world: RetrievalWorld, embed: (texts: string[]) => Pro
   const index = [...indexWorld(world)];
   const recs = index.filter(([, v]) => v.kind !== 'd');
   const lore = index.filter(([, v]) => v.kind === 'd');
-  const recVecs = await embed(recs.map(([, v]) => recordEmbedText(v.record)));
+  const recVecs = await embed(recs.map(([, v]) => selectionEmbedText(v.record)));
   const { entryEmbedText } = await import('@/lib/semanticDictionary');
   const loreVecs = await embed(lore.map(([, v]) => entryEmbedText(v.record as Parameters<typeof entryEmbedText>[0])));
   return {
