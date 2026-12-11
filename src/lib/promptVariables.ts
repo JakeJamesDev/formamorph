@@ -108,6 +108,7 @@ const LOCATION_SCOPE_AXIS: PromptVariantAxis = {
     { id: 'reachable', get label() { return i18n.t(($) => $.game.promptVariables.locationScope.reachable); }, get help() { return i18n.t(($) => $.game.promptVariables.locationScope.reachableHelp); } },
     { id: 'destinations', get label() { return i18n.t(($) => $.game.promptVariables.locationScope.destinations); },
       get help() { return i18n.t(($) => $.game.promptVariables.locationScope.destinationsHelp, { count: WALK_MOVE_CAP }); } },
+    { id: 'selected', get label() { return i18n.t(($) => $.game.promptVariables.locationScope.selected); }, get help() { return i18n.t(($) => $.game.promptVariables.locationScope.selectedHelp); } },
   ],
 };
 
@@ -120,6 +121,7 @@ const ENTITY_SCOPE_AXIS: PromptVariantAxis = {
     { id: 'reachable', get label() { return i18n.t(($) => $.game.promptVariables.entityScope.reachable); }, get help() { return i18n.t(($) => $.game.promptVariables.entityScope.reachableHelp); } },
     { id: 'known', get label() { return i18n.t(($) => $.game.promptVariables.entityScope.known); }, get help() { return i18n.t(($) => $.game.promptVariables.entityScope.knownHelp); } },
     { id: 'inscene', get label() { return i18n.t(($) => $.game.promptVariables.entityScope.inScene); }, get help() { return i18n.t(($) => $.game.promptVariables.entityScope.inSceneHelp); } },
+    { id: 'selected', get label() { return i18n.t(($) => $.game.promptVariables.entityScope.selected); }, get help() { return i18n.t(($) => $.game.promptVariables.entityScope.selectedHelp); } },
   ],
 };
 
@@ -230,7 +232,7 @@ const STATS_PIECE_OPTIONS: PromptVariant[] = [
 const ENTITY_STATS_AXIS: PromptVariantAxis = {
   id: 'stats', toggle: true, onByDefault: true, row: 'include', lights: 'stats',
   get label() { return i18n.t(($) => $.game.promptVariables.include.stats); },
-  onByDefaultWhen: (selection) => selection.scope == null || selection.scope === 'inscene',
+  onByDefaultWhen: (selection) => selection.scope == null || selection.scope === 'inscene' || selection.scope === 'selected',
   get help() { return i18n.t(($) => $.game.promptVariables.include.statsHelp); },
   options: [...STATS_PIECE_OPTIONS, { id: 'stats', get label() { return i18n.t(($) => $.game.promptVariables.include.stats); }, hideInLabel: true, on: true }],
 };
@@ -291,14 +293,22 @@ const ENTITIES: PromptVariable = { token: '<ENTITIES>', get label() { return i18
 ], affixable: true };
 // The activated-dictionary lore for the turn — supplied by GameViewer per turn (narration prompt only). The
 // `before` variant renders the early "## Background Lore" block; the default renders the late "## Foreground Lore".
+// The `selected` scope renders the turn's Context Selection lore in place of the keyword-triggered lore.
 const DICTIONARY: PromptVariable = {
   token: '<DICTIONARY>',
   get label() { return i18n.t(($) => $.game.promptVariables.chips.dictionary); },
   color: HIGHLIGHT_PALETTE[11],
   affixable: true,
-  variants: [
-    { id: null, get label() { return i18n.t(($) => $.game.promptVariables.dictionary.foreground); }, get help() { return i18n.t(($) => $.game.promptVariables.dictionary.foregroundHelp); } },
-    { id: 'before', get label() { return i18n.t(($) => $.game.promptVariables.dictionary.background); }, get help() { return i18n.t(($) => $.game.promptVariables.dictionary.backgroundHelp); } },
+  axes: [
+    // Unlabeled, so Chip Options names the row Mode; `variant` is the id stored tokens decode under.
+    { id: 'variant', label: '', options: [
+      { id: null, get label() { return i18n.t(($) => $.game.promptVariables.dictionary.foreground); }, get help() { return i18n.t(($) => $.game.promptVariables.dictionary.foregroundHelp); } },
+      { id: 'before', get label() { return i18n.t(($) => $.game.promptVariables.dictionary.background); }, get help() { return i18n.t(($) => $.game.promptVariables.dictionary.backgroundHelp); } },
+    ] },
+    { id: 'scope', get label() { return i18n.t(($) => $.game.promptVariables.scope); }, options: [
+      { id: null, get label() { return i18n.t(($) => $.game.promptVariables.dictionary.triggered); }, get help() { return i18n.t(($) => $.game.promptVariables.dictionary.triggeredHelp); } },
+      { id: 'selected', get label() { return i18n.t(($) => $.game.promptVariables.dictionary.selected); }, get help() { return i18n.t(($) => $.game.promptVariables.dictionary.selectedHelp); } },
+    ] },
   ],
 };
 // Runtime value-token for the staged character pass — the name of the character whose motivation is being written.

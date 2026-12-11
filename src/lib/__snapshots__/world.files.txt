@@ -98,6 +98,7 @@ src/lib/contentHash.ts
 src/lib/contentLink.ts
 src/lib/contentStamp.ts
 src/lib/contextLength.ts
+src/lib/contextSelection.ts
 src/lib/coref/bpe.ts
 src/lib/coref/corefHost.ts
 src/lib/coref/corefManifest.ts

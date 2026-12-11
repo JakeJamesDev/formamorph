@@ -16,6 +16,8 @@ describe('the rendered corpus', () => {
     for (const token of corpusTokens(TOKEN_PATTERN)) {
       const parts = splitToken(token);
       expect(parts, token).not.toBeNull();
+      // No shipped prompt places a `selected` scope.
+      expect(parts!.key, token).not.toMatch(/\bselected\b/);
       const value = values(parts!.key);
       if (value) rendered[parts!.key] = value;
     }

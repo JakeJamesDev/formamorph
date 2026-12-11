@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { positionsIn } from '@/lib/entityPlaces';
 import { chipValues, sceneEntityChipValues } from './chipValues';
-import type { ChipScene } from './chipScene';
+import type { ChipScene, ChipSelection } from './chipScene';
 import { knownPersonaLine } from '../personaContext';
 import { NONE_PLACEHOLDER } from '../promptFallbacks';
 import { baseToken, decodeVariant, encodeVariant, joinToken, tokenVariant, variableForToken, withVariant } from '../promptVariables';
@@ -558,6 +558,110 @@ describe('the lore blocks', () => {
     const values = chipValues(scene({ lore: [] }));
     expect(values('<DICTIONARY>')).toBe(NONE_PLACEHOLDER);
     expect(values('<DICTIONARY|before>')).toBe(NONE_PLACEHOLDER);
+  });
+});
+
+describe('the selected scopes', () => {
+  const tide: DictionaryEntry = { id: 'tide', name: 'Tide Bell', key: ['bell'], value: 'Rings when the water turns.' };
+  // The Watchman is named from the Market, the Guard is here and found by meaning, the Wanderer idles here.
+  const selection: ChipSelection = {
+    records: [
+      { kind: 'entity', id: 'watchman', tier: 'full', here: false, keys: [{ key: 'names' }] },
+      { kind: 'location', id: 'market', tier: 'summary', here: false, keys: [{ key: 'names' }] },
+      { kind: 'entity', id: 'guard', tier: 'summary', here: true, keys: [{ key: 'meaning' }] },
+      { kind: 'lore', id: 'tide', keys: [{ key: 'keyword' }] },
+      { kind: 'location', id: 'north-gate', tier: 'full', here: true, keys: [] },
+      { kind: 'entity', id: 'wanderer', tier: 'nameOnly', here: true, keys: [] },
+    ],
+    lore: [tide],
+  };
+  const picked = () => chipValues(scene({ presentIds: ['guard', 'wanderer'], selection }));
+  /** A markdown roster or list with every head line marked not here. */
+  const markedMarkdown = (text: string) => text.replace(/^(- \*\*.+)\n/gm, '$1\n  - Not here\n');
+  const parts = (values: ReturnType<typeof chipValues>, tokens: string[], mark = (t: string, i: number) => (i ? markedMarkdown(t) : t)) =>
+    tokens.map((token) => values(token)!).map(mark).filter((text) => text !== NONE_PLACEHOLDER).join('\n');
+
+  it('renders every spelled token with a selection', () => {
+    const values = picked();
+    for (const token of SCENE_CHIPS.flatMap(spelledTokens)) expect(values(token), token).toBeTruthy();
+  });
+
+  it('renders the Full blocks, then the Summary blocks, then the Name Only list, marking the absent', () => {
+    const values = picked();
+    expect(values('<ENTITIES|selected>')).toBe(
+      'Watchman (not here)\n  description: Walks the stalls.\n\nGuard\n  pronouns: he/him\n  summary: A burly guard.\n\nWanderer',
+    );
+    expect(values('<ENTITIES|selected.markdown>')).toContain('- **Watchman**\n  - Not here\n  - **description:** Walks the stalls.\n');
+    expect(values('<ENTITIES|selected.xml>')).toContain('<entity here="false">\n  <name>Watchman</name>');
+    expect(values('<ENTITIES|selected.xml>')).toContain('<entity>\n  <name>Guard</name>');
+  });
+
+  it('prints the relationship lines of a selected entity no scope around the location lists', () => {
+    // The Wanderer has no place, so only the selection brings it in.
+    const kin: Entity = { ...wanderer, relationships: [{ targetId: 'watchman', label: 'brother' }] };
+    const records: ChipSelection['records'] = [{ kind: 'entity', id: 'wanderer', tier: 'full', here: false, keys: [{ key: 'names' }] }];
+    const values = chipValues(scene({ entities: [guard, merchant, watchman, kin], selection: { records, lore: [] } }));
+    expect(values('<ENTITIES|known>')).not.toContain('Wanderer');
+    expect(values('<ENTITIES|selected>')).toContain('  relationship: ');
+  });
+
+  it('takes the tier from the selection, not the Content option', () => {
+    const values = picked();
+    expect(values('<ENTITIES|selected.summary>')).toBe(values('<ENTITIES|selected>'));
+    expect(values('<ENTITIES|selected.name>')).toBe(values('<ENTITIES|selected>'));
+  });
+
+  it('renders the placeholder when the selection holds no entity', () => {
+    const values = chipValues(scene({ selection: { records: [], lore: [] } }));
+    expect(values('<ENTITIES|selected>')).toBe(NONE_PLACEHOLDER);
+    expect(values('<LOCATION|selected.name>')).toBe(values('<LOCATION>'));
+    expect(values('<DICTIONARY|selected>')).toBe(NONE_PLACEHOLDER);
+  });
+
+  it('renders Here, In Sub, Reachable and Known without a selection, everyone outside Here marked not here', () => {
+    const herald: Entity = { id: 'herald', name: 'Herald', knownIn: ['old-town'], aiSummary: 'Reads the decrees.' };
+    const values = chipValues(scene({ entities: [...entities, herald] }));
+    expect(values('<ENTITIES|selected.name>')).toBe('Guard, Merchant (not here), Watchman (not here), Herald (not here)');
+    const tokens = ['<ENTITIES|summary.markdown>', '<ENTITIES|sublocations.summary.markdown>', '<ENTITIES|reachable.summary.markdown>', '<ENTITIES|known.summary.markdown>'];
+    expect(values('<ENTITIES|selected.summary.markdown>')).toBe(parts(values, tokens));
+    // Here alone is today's Here, byte for byte.
+    const alone = chipValues(scene({ entities: [guard] }));
+    expect(alone('<ENTITIES|selected.markdown>')).toBe(alone('<ENTITIES|markdown>'));
+  });
+
+  it('renders the current location in full and each other selected place as a summary marked not here', () => {
+    const values = picked();
+    expect(values('<LOCATION|selected.markdown>')).toBe(
+      `${values('<LOCATION|markdown>')}\n- **Market:** Stalls under canvas.\n  - Not here\n`,
+    );
+    expect(values('<LOCATION|selected>')).toContain('\nMarket (not here): Stalls under canvas.');
+    expect(values('<LOCATION|selected.xml>')).toContain('<location here="false">\n  <name>Market</name>');
+    expect(values('<LOCATION|selected.summary.markdown>')).toBe(values('<LOCATION|selected.markdown>'));
+  });
+
+  it('renders Current, Sub and Reachable without a selection, the outer places marked not here', () => {
+    const values = chipValues(scene());
+    expect(values('<LOCATION|selected.name>')).toBe('North Gate, Gatehouse (not here), Old Town (not here), Market (not here)');
+    const tokens = ['<LOCATION|summary.markdown>', '<LOCATION|sublocations.summary.markdown>', '<LOCATION|reachable.summary.markdown>'];
+    expect(values('<LOCATION|selected.summary.markdown>')).toBe(parts(values, tokens));
+  });
+
+  it('renders the current location at the token’s content and the outer places as summaries, without a selection', () => {
+    const at = (location: GameLocation) => chipValues(scene({ location, locations: [oldTown, northGate, market, { ...gatehouse, aiSummary: 'Guard room.' }] }));
+    expect(at(northGate)('<LOCATION|selected.markdown>')).toBe(
+      '- **name:** North Gate\n- **description:** A towering stone gate, portcullis raised.\n\n'
+      + '- **Gatehouse:** Guard room.\n  - Not here\n\n'
+      + '- **Old Town:** Terraced streets above the river.\n  - Not here\n- **Market:** Stalls under canvas.\n  - Not here\n',
+    );
+  });
+
+  it('renders the selected lore by position, and the triggered lore without a selection', () => {
+    expect(picked()('<DICTIONARY|selected>')).toBe('Tide Bell: Rings when the water turns.');
+    expect(picked()('<DICTIONARY|before.selected>')).toBe(NONE_PLACEHOLDER);
+    expect(picked()('<DICTIONARY>')).toBe('Salt Glass: Green glass the tide grinds smooth.');
+    const values = chipValues(scene());
+    expect(values('<DICTIONARY|selected>')).toBe(values('<DICTIONARY>'));
+    expect(values('<DICTIONARY|before.selected>')).toBe(values('<DICTIONARY|before>'));
   });
 });
 

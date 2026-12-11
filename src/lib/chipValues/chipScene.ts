@@ -11,11 +11,20 @@ import type { ResolvedPersona } from '../persona';
 import type { ResolveEntityText } from '../resolveWorldNames';
 import type { PlacesOf } from '../entityPlaces';
 import type { WorldCalendar } from '../gameClock';
+import type { SelectedRecord } from '../contextSelection';
 
 /** The slice each owner's Body in force resolves from. */
 export interface SceneEquipment {
   world: Parameters<typeof slotsInForce>[0];
   persona?: PersonaRef;
+}
+
+/** A turn's Context Selection as the chips read it: a per-turn value, like the activated lore. */
+export interface ChipSelection {
+  /** The selected records in selection order. The entity and location records render; the others are ignored. */
+  records: readonly SelectedRecord[];
+  /** The selected lore, as runtime entries. */
+  lore: readonly DictionaryEntry[];
 }
 
 /** The story clock as the Time chip reads it: the hours elapsed since the opening, on the world's calendar. */
@@ -88,6 +97,9 @@ export interface ChipScene {
   equipment?: SceneEquipment;
   /** The lore entries to render, each carrying its position. */
   lore: DictionaryEntry[];
+  /** This turn's Context Selection, which the `selected` scopes render. Each renders the scopes it replaces
+   *  when absent. */
+  selection?: ChipSelection | null;
   /** The player's notes; blank when there are none. */
   notes: string;
   /** The story clock, or none while the clock is off or its opening hour is unknown. */

@@ -171,7 +171,7 @@ describe('phase 2 registry changes', () => {
   it('offers Parent alongside the other location scopes', () => {
     const LOC = variableForToken('<LOCATION>')!;
     const scope = variableAxes(LOC).find((a) => a.id === 'scope')!;
-    expect(scope.options.map((o) => o.label)).toEqual(['Current', 'Sub', 'Parent', 'Reachable', 'Destinations']);
+    expect(scope.options.map((o) => o.label)).toEqual(['Current', 'Sub', 'Parent', 'Reachable', 'Destinations', 'Selected']);
     expect(variantLabelForToken('<LOCATION|parent.name>')).toBe('Parent, Name');
   });
 
@@ -180,7 +180,7 @@ describe('phase 2 registry changes', () => {
     const scope = variableAxes(ENT).find((a) => a.id === 'scope')!;
     expect(scope.options.map((o) => o.id)).toContain('inscene');
     expect(variantLabelForToken('<ENTITIES|inscene.name>')).toBe('In Scene, Name');
-    expect(scope.options.map((o) => o.label)).toEqual(['Here', 'In Sub', 'Reachable', 'Known', 'In Scene']);
+    expect(scope.options.map((o) => o.label)).toEqual(['Here', 'In Sub', 'Reachable', 'Known', 'In Scene', 'Selected']);
   });
 
   it('registers Time as an affixable chip with a Format pick and an Include Day switch', () => {

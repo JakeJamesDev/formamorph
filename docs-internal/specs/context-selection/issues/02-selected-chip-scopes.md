@@ -1,6 +1,6 @@
 # 02: Selected Chip Scopes
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium
@@ -20,7 +20,16 @@ The selection reaches prompt text through the existing chips (Q10, Q11, Q22).
 
 ## Acceptance criteria
 
-- [ ] Chip-values tests: a scene with a selection renders each tier and the here mark; a scene without one renders today's scopes byte-equal.
-- [ ] Each guard is proved to bite.
-- [ ] Every default prompt renders unchanged: no default preset uses the new scope yet.
-- [ ] The scope appears in the chip editor's palette and its Chip Options, checked in the dev-router frame `.scratch/frames/selected-scope.png`, dark theme, 1280 wide.
+- [x] Chip-values tests: a scene with a selection renders each tier and the here mark; a scene without one renders today's scopes byte-equal. `the selected scopes` in `chipValues.test.ts`; per Q29 and Q31 each fallback part is today's render plus the not-here mark, and Location's outer places are summaries.
+- [x] Each guard is proved to bite. 13 mutations (marks, tiers, fallback parts, Known, location and lore selection, relationship lines, outer summaries, a shipped `selected` token) each turned the chip tests red.
+- [x] Every default prompt renders unchanged: no default preset uses the new scope yet. `corpusRendered.test.ts` snapshot unchanged, and it now fails on any shipped `selected` token.
+- [x] The scope appears in the chip editor's palette and its Chip Options, checked in the dev-router frame `.scratch/frames/selected-scope.png`, dark theme, 1280 wide. Frame shows Selected in the Scope picker with every Entities row live and the fallback's "Not here" lines.
+
+## Landed
+
+**Not verified**
+- None.
+
+**For you**
+- The help copy for the three Selected options, in Chip Options → Scope (`src/i18n/locales/en/game.json`, `locationScope`, `entityScope`, `dictionary`). The de, es and ru strings are left for the release's translation drafts.
+- The fallback with Content Full on `<ENTITIES|selected>` sends full outer entities, which today's narration sends as summaries for Reachable and Known (Q29 keeps the token's axes). Look at it when the Experimental preset places the chip: `.scratch/context-selection-02/frames/selected-scope.png`.

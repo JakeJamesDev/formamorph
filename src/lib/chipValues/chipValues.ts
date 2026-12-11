@@ -1,8 +1,8 @@
 import { buildDictionaryContext } from '../dictionaryUtils';
 import { formatStoryTime, type ClockStyle } from '../gameClock';
 import {
-  buildDestinationsContext, buildLocationContext, buildParentLocationContext, buildReachableLocationsContext,
-  buildSublocationsContext, chipFamilyRuns, chipFamilyValues, chipFormat, entityRosterRuns, hasOnlyWith, ownedStatLines,
+  buildDestinationsContext, buildLocationContext, buildLocationList, buildParentLocationContext, buildReachableLocationsContext,
+  buildSublocationsContext, chipFamilyRuns, chipFamilyValues, chipFormat, emptyRosterRuns, entityRosterRuns, hasOnlyWith, ownedStatLines,
   knownEntityIds, knownEntityRuns, reachableEntityIds, reachableEntityRuns, scopedChipRuns, scopedChipValues, sublocationEntityIds, sublocationEntityRuns, type ContextOpts,
 } from '../locationContext';
 import { relatedIds, relationshipCast, relationshipLines } from '../entityRelationships';
@@ -11,7 +11,7 @@ import { slotsInForce } from '../bodies';
 import { balanceOf, type BalanceState } from '../currency';
 import { buildInventoryContext, type InventoryScene } from '../inventoryContext';
 import { buildEffectsContext, buildPlayerEffectLines, type EffectsScene } from '../effectsContext';
-import { joinRuns, mark, textOf, type MarkedText } from '../markedText';
+import { joinRuns, mark, runs, textOf, type MarkedText } from '../markedText';
 import { personaContextValues } from '../personaContext';
 import { PLAYER_NAME, PLAYER_NAME_HEADER_KEY } from '../builtinPlaceholders';
 import { NONE_PLACEHOLDER } from '../promptFallbacks';
@@ -23,6 +23,7 @@ import { stripMarkdown } from '../stripMarkdown';
 import { buildTraitContext } from '../traitTree';
 import type { Entity, PersonaRef, PlayerStat } from '@/types';
 import type { ChipScene } from './chipScene';
+import type { Tier } from '../contextSelection';
 import { weatherLine } from '../weather';
 
 /* eslint-disable no-restricted-syntax -- prompt variable tokens and clock style ids: the prompt's fixed English, not text */
@@ -119,7 +120,8 @@ export function chipValues(scene: ChipScene): ValueLookup {
     [DICTIONARY, chipFamilyValues(DICTIONARY.token, (sel) => {
       // eslint-disable-next-line i18next/no-literal-string -- dictionary position ids, not text
       const position = sel.variant === 'before' ? 'before' : 'after';
-      const entries = scene.lore.filter((entry) => (entry.position ?? 'after') === position);
+      const pool = sel.scope === 'selected' && scene.selection ? scene.selection.lore : scene.lore;
+      const entries = pool.filter((entry) => (entry.position ?? 'after') === position);
       return buildDictionaryContext(entries, false) || NONE_PLACEHOLDER;
     })],
     [NOTES, chipFamilyValues(NOTES.token, () => scene.notes || NONE_PLACEHOLDER)],
@@ -134,6 +136,7 @@ export function chipValues(scene: ChipScene): ValueLookup {
       parent: (opts) => buildParentLocationContext(location, locations, opts),
       reachable: (opts) => buildReachableLocationsContext(location, locations, opts),
       destinations: (opts) => buildDestinationsContext(location, locations, connections, opts, scene.canEnter),
+      selected: (opts) => selectedLocationContext(scene, opts),
     })],
     [ENTITIES, scopedChipRuns(ENTITIES.token, entityScopes(scene, cast))],
     [INVENTORY, chipFamilyValues(INVENTORY.token, (sel) => buildInventoryContext(inventoryScene(scene), chipFormat(sel.format)))],
@@ -246,11 +249,41 @@ function entityScopes(scene: ChipScene, cast = sceneRelationshipCast(scene)): Re
   });
   // Here and In Scene list stats unless the chip switches them off; the lower scopes only when it switches them on.
   const lowerOpts = (opts: ContextOpts) => ({ ...roster(opts), noStats: !opts.statsOn });
+  const here = (opts: ContextOpts) => entityRosterRuns(presentIds, entities, roster(opts));
+  const sublocations = (opts: ContextOpts, notHereIds?: ReadonlySet<string>) => sublocationEntityRuns(
+    location, locations, connections, outer, placesOf, { ...lowerOpts(opts), excludeIds: presentIds, notHereIds },
+  );
+  const reachable = (opts: ContextOpts, notHereIds?: ReadonlySet<string>) => reachableEntityRuns(
+    location, locations, connections, outer, placesOf, { ...lowerOpts(opts), excludeIds: reachableExclude, notHereIds },
+  );
+  const known = (opts: ContextOpts, notHereIds?: ReadonlySet<string>) => knownEntityRuns(
+    location, locations, outer, { ...roster(opts), excludeIds: knownExclude, pulledIds, persona: personaRef, notHereIds },
+  );
+  const selected = (opts: ContextOpts): MarkedText => {
+    const { selection } = scene;
+    // No selection: the scopes it replaces, everyone outside Here marked not here.
+    if (!selection) {
+      const present = new Set(presentIds);
+      const elsewhere = new Set([...entities, ...outer].map((e) => e.id).filter((id) => !present.has(id)));
+      return joinScopeRuns([here(opts), sublocations(opts, elsewhere), reachable(opts, elsewhere), known(opts, elsewhere)], opts);
+    }
+    const picked = selection.records.flatMap((r) => (r.kind === 'entity' ? [r] : []));
+    const tierIds = (tier: Tier) => picked.filter((r) => r.tier === tier).map((r) => r.id);
+    // Each relationship prints once over the selected blocks, as over the chain.
+    const lines = relationshipLines(cast, picked.map((r) => r.id), personaId);
+    const base = { ...roster(opts, lines), notHereIds: new Set(picked.filter((r) => !r.here).map((r) => r.id)), nameOnly: false, preferSummary: false };
+    return joinScopeRuns([
+      entityRosterRuns(tierIds('full'), entities, base),
+      entityRosterRuns(tierIds('summary'), entities, { ...base, preferSummary: true }),
+      entityRosterRuns(tierIds('nameOnly'), entities, { ...base, nameOnly: true }),
+    ], { ...opts, nameOnly: false });
+  };
   return {
-    '': (opts) => entityRosterRuns(presentIds, entities, roster(opts)),
-    sublocations: (opts) => sublocationEntityRuns(location, locations, connections, outer, placesOf, { ...lowerOpts(opts), excludeIds: presentIds }),
-    reachable: (opts) => reachableEntityRuns(location, locations, connections, outer, placesOf, { ...lowerOpts(opts), excludeIds: reachableExclude }),
-    known: (opts) => knownEntityRuns(location, locations, outer, { ...roster(opts), excludeIds: knownExclude, pulledIds, persona: personaRef }),
+    '': here,
+    sublocations,
+    reachable,
+    known,
+    selected,
     inscene: (opts) => {
       const block = entityRosterRuns(inSceneIds, entities, roster(opts, inSceneLines));
       // A name with no entity record owns nothing, so a filter drops it.
@@ -259,6 +292,35 @@ function entityScopes(scene: ChipScene, cast = sceneRelationshipCast(scene)): Re
       return joinRuns([...(textOf(block) === NONE_PLACEHOLDER ? [] : [block]), ...names], ', ');
     },
   };
+}
+
+/** The parts of a `selected` scope that list something, as one block; names join as one list. */
+function joinScopeRuns(parts: readonly MarkedText[], opts: ContextOpts): MarkedText {
+  const filled = parts.filter((part) => !isEmptyScope(textOf(part)));
+  return filled.length ? joinRuns(filled, opts.nameOnly ? ', ' : '\n') : emptyRosterRuns(opts);
+}
+
+const isEmptyScope = (text: string) => !text || text === NONE_PLACEHOLDER;
+
+/** The Location chip's `selected` scope: the current location in full and each other selected place as a
+ *  summary marked not here. With no selection, Current at the token's options, then Sub and Reachable as
+ *  summaries (names under Name content) marked not here. */
+function selectedLocationContext(scene: ChipScene, opts: ContextOpts): string {
+  const { location, locations, selection } = scene;
+  if (selection) {
+    const others = selection.records.flatMap((r) => {
+      const place = r.kind === 'location' && r.id !== location?.id ? locations.find((l) => l.id === r.id) : undefined;
+      return place ? [place] : [];
+    });
+    const parts = [buildLocationContext(location, { format: opts.format }), buildLocationList(others, { preferSummary: true, format: opts.format, notHere: true })];
+    return textOf(joinScopeRuns(parts.map((part) => runs(part)), {}));
+  }
+  const outerOpts = { ...opts, preferSummary: true, notHere: true };
+  return textOf(joinScopeRuns([
+    buildLocationContext(location, opts),
+    buildSublocationsContext(location, locations, outerOpts),
+    buildReachableLocationsContext(location, locations, outerOpts),
+  ].map((part) => runs(part)), opts));
 }
 
 /**

@@ -24,6 +24,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The retrieval probe now plays a world on the cloud endpoint and writes its scored turns to the Probe Viewer.** Run `npm run probe:retrieval -- --world emberwatch` to capture and score the name and role-word scripts.
   - **Context Selection:**
     - **Context Selection picks each turn's world records in code, with a tier and here mark per record.** The retrieval probe now scores this module's picks. Nothing in play uses it yet.
+    - **The Entities, Location and Dictionary chips now offer a Selected scope that renders the turn's selection.** Each record shows at its own detail with a not-here mark. With no selection, the scope renders the scopes it replaces. No default prompt uses it yet.
 
 #### 🔧 Fixed
 

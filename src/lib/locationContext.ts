@@ -65,16 +65,24 @@ function appendAllowedFields<T>(
   return out;
 }
 
+// The here mark: a record listed though it is elsewhere carries one of these, by format.
+const NOT_HERE_SUFFIX = " (not here)";
+const NOT_HERE_LINE = "  - Not here\n";
+const NOT_HERE_ATTRIBUTE = ' here="false"';
+
+/** How a location list renders. `notHere` marks every listed place as elsewhere. */
+export type LocationListOpts = { preferSummary?: boolean; format?: ContextFormat; nameOnly?: boolean; notHere?: boolean };
+
 /** Emit a one-line-per-location list (`name: summary` / `- **name:** summary`) — the shared body of the
  *  sublocations / destinations / reachable builders, which differ only in which locations they pass. */
-function buildLocationList(
+export function buildLocationList(
   items: GameLocation[],
-  opts: { preferSummary?: boolean; format?: ContextFormat; nameOnly?: boolean; hints?: Map<string, string> } = {},
+  opts: LocationListOpts & { hints?: Map<string, string> } = {},
 ): string {
-  const { preferSummary = false, format = "simple", nameOnly = false, hints } = opts;
+  const { preferSummary = false, format = "simple", nameOnly = false, hints, notHere = false } = opts;
   // Names alone, for a chip used mid-sentence. Format is deliberately ignored: a bare list has no
   // headings or fields to decorate, so all three styles would render identically anyway.
-  if (nameOnly) return items.map((i) => i.name).join(", ");
+  if (nameOnly) return items.map((i) => (notHere ? `${i.name}${NOT_HERE_SUFFIX}` : i.name)).join(", ");
   let output = "";
   for (const item of items) {
     const desc = pickDescription(preferSummary, item.aiSummary, item.aiDescription);
@@ -85,12 +93,16 @@ function buildLocationList(
       const key = descriptionKey(preferSummary, item.aiSummary);
       if (hasDesc) inner += `  <${key}>${xmlEscape(desc!)}</${key}>\n`;
       if (hint) inner += `  <via>${xmlEscape(hint)}</via>\n`;
-      output += `<location>\n${inner}</location>\n`;
+      output += `<location${notHere ? NOT_HERE_ATTRIBUTE : ""}>\n${inner}</location>\n`;
       continue;
     }
     const suffix = hint ? ` — via ${hint}` : "";
-    if (format === "markdown") output += hasDesc ? `- **${item.name}:** ${desc}${suffix}\n` : `- **${item.name}**${suffix}\n`;
-    else output += hasDesc ? `${item.name}: ${desc}${suffix}\n` : `${item.name}${suffix}\n`;
+    if (format === "markdown") {
+      output += (hasDesc ? `- **${item.name}:** ${desc}${suffix}\n` : `- **${item.name}**${suffix}\n`) + (notHere ? NOT_HERE_LINE : "");
+      continue;
+    }
+    const name = notHere ? `${item.name}${NOT_HERE_SUFFIX}` : item.name;
+    output += hasDesc ? `${name}: ${desc}${suffix}\n` : `${name}${suffix}\n`;
   }
   return output;
 }
@@ -163,6 +175,8 @@ export type RosterOpts = {
   noMovement?: boolean;
   /** Head each labeled stranger with its label alone: no true name and no aliases. */
   knownNameOnly?: boolean;
+  /** The entities whose block carries the not-here mark. None when absent. */
+  notHereIds?: ReadonlySet<string>;
 };
 
 /** Entity id → a stranger's label. */
@@ -288,9 +302,10 @@ export function entityRosterRuns(
 ): MarkedRun[] {
   const {
     preferSummary = false, format = "simple", nameOnly = false, ownedTraits, ownedStats, noTraits, noStats, statPieces, relationshipLines, strangerLabels,
-    movementLabels, noMovement, knownNameOnly,
+    movementLabels, noMovement, knownNameOnly, notHereIds,
   } = opts;
   const movementOf = (id: string) => (noMovement ? undefined : movementLabels?.[id]);
+  const notHere = (id: string) => !!notHereIds?.has(id);
   const entityIds = allIds.filter((id) => passesOnlyWith(id, opts));
   if (nameOnly) {
     const named = entityIds.flatMap((id) => {
@@ -301,14 +316,17 @@ export function entityRosterRuns(
       const label = name === trueName ? stranger : undefined;
       const movement = movementOf(id);
       const kinds = ["content" as const, ...ownedKinds(id, opts)];
-      if (!movement) return [mark(kinds, label ? `${name} (${label})` : name)];
-      return [mark(kinds, label ? `${name} (${label}; ` : `${name} (`, mark(["movement"], movement), ")")];
+      const tail = notHere(id) ? NOT_HERE_SUFFIX : "";
+      if (!movement) return [mark(kinds, label ? `${name} (${label})` : name, tail)];
+      return [mark(kinds, label ? `${name} (${label}; ` : `${name} (`, mark(["movement"], movement), ")", tail)];
     });
     return named.length ? joinRuns(named, ", ") : emptyRosterRuns(opts);
   }
   const md = format === "markdown";
   const xml = format === "xml";
-  const head = (name: string) => (md ? `- **${name}**\n` : `${name}\n`);
+  const head = (name: string, elsewhere: boolean) => (
+    md ? `- **${name}**\n${elsewhere ? NOT_HERE_LINE : ""}` : `${name}${elsewhere ? NOT_HERE_SUFFIX : ""}\n`
+  );
   const field = rosterField(format);
   if (entityIds.length === 0) return emptyRosterRuns(opts);
 
@@ -345,9 +363,10 @@ export function entityRosterRuns(
       ownedLines,
       movement ? mark(["movement"], field("movement", movement)) : "",
     );
+    const elsewhere = notHere(entityItem.id);
     const block = xml
-      ? runs("<entity>\n", field("name", knownName ?? entityItem.name), fields, "</entity>\n")
-      : runs(head(knownName ?? entityItem.name), fields);
+      ? runs(`<entity${elsewhere ? NOT_HERE_ATTRIBUTE : ""}>\n`, field("name", knownName ?? entityItem.name), fields, "</entity>\n")
+      : runs(head(knownName ?? entityItem.name, elsewhere), fields);
     output.push(...mark(ownedKinds(entityItem.id, opts), block));
   });
 
@@ -364,7 +383,7 @@ export function entityRosterRuns(
 export function buildSublocationsContext(
   current: MaybeLocation,
   locations: GameLocation[],
-  opts: { preferSummary?: boolean; format?: ContextFormat; nameOnly?: boolean } = {},
+  opts: LocationListOpts = {},
 ): string {
   if (!current) return NONE_PLACEHOLDER;
   const kids = locations.filter((l) => (l.parentId ?? null) === current.id);
@@ -683,7 +702,7 @@ export function knownEntityRuns(
 export function buildReachableLocationsContext(
   current: MaybeLocation,
   locations: GameLocation[],
-  opts: { preferSummary?: boolean; format?: ContextFormat; nameOnly?: boolean } = {},
+  opts: LocationListOpts = {},
 ): string {
   if (!current) return NONE_PLACEHOLDER;
   const reachable = reachableLocations(current, locations);

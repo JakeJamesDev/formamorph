@@ -5321,7 +5321,9 @@
       "reachableHelp": "Sends the containing location and its neighbors",
       "destinations": "Destinations",
       "destinationsHelp_one": "Sends every place the story can move the player to, up to {{count, number}} step away, with the places on the way",
-      "destinationsHelp_other": "Sends every place the story can move the player to, up to {{count, number}} steps away, with the places on the way"
+      "destinationsHelp_other": "Sends every place the story can move the player to, up to {{count, number}} steps away, with the places on the way",
+      "selected": "Selected",
+      "selectedHelp": "Sends the current location and the places the player's action refers to, or \"Current\", \"Sub\" and \"Reachable\" when none were found"
     },
     "entityScope": {
       "here": "Here",
@@ -5333,7 +5335,9 @@
       "known": "Known",
       "knownHelp": "Sends the summaries of entities whose Known In covers this location",
       "inScene": "In Scene",
-      "inSceneHelp": "Sends the entities from the last few turns, wherever they are"
+      "inSceneHelp": "Sends the entities from the last few turns, wherever they are",
+      "selected": "Selected",
+      "selectedHelp": "Sends the entities the player's action refers to, or \"Here\", \"In Sub\", \"Reachable\" and \"Known\" when none were found"
     },
     "content": {
       "label": "Content",
@@ -5400,7 +5404,11 @@
       "foreground": "Foreground",
       "foregroundHelp": "Sends keyword-triggered lore late in the prompt, under \"## Foreground Lore\"",
       "background": "Background",
-      "backgroundHelp": "Sends lore early with the world setup, under \"## Background Lore\""
+      "backgroundHelp": "Sends lore early with the world setup, under \"## Background Lore\"",
+      "triggered": "Triggered",
+      "triggeredHelp": "Sends the lore whose keywords the turn triggers",
+      "selected": "Selected",
+      "selectedHelp": "Sends the lore the player's action refers to, or the triggered lore when none was found"
     },
     "time": {
       "format": "Format",

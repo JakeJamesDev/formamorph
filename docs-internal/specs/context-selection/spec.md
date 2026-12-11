@@ -61,6 +61,10 @@ Planner or storyboard beats that drive selection are a later spec (Q15).
 | Q25 | Pronoun fires only when the action names no entity and holds he, she, him, her, they or them |
 | Q26 | Only entity and location records carry a tier and a here mark. Lore and turn records are "in", with neither; the output type is a union by kind. Records carry world ids; Recall records carry the turn number |
 | Q28 | Every key skips lore whose `enabled` is false; the caller passes runtime lore. The retrieval scorer, which sees only authored JSON, marks every authored entry enabled ("live at some point"). Ticket 03 replays runtime state, so its arms use real toggles |
+| Q29 | Fallback shape (refines Q22): one `selected` token renders, with no selection, the replaced scopes' bodies in roster order (here, sublocations, reachable, known) inside its one placement, each at the token's own axes. Every record outside here carries the not-here mark, as a selection would. Each part equals today's scope render plus that mark. The Content axis stays offered and shapes only the fallback; every other Entities row applies to selected blocks as it does to Here |
+| Q30 | Here mark form: only "not here" prints. Markdown: a "Not here" line under the block heading. Plain: "(not here)" after the name. XML: `here="false"`. Name Only records are always here and carry no mark |
+| Q31 | Location `selected`: the current location in full, then each selected other location as a summary marked not here. Fallback: current, sublocations and reachable. The current location renders at the token's axes; the outer ones render as summaries marked not here (names under Name content), as today's prompts place them. For Location this overrides Q29's "each at the token's own axes"; Entities keeps Q29 |
+| Q32 | Dictionary gets a second axis, `scope`, with `selected`: the selection's lore as resolved runtime entries, split Background / Foreground by each entry's position as today. No selection → today's keyword lore |
 | Q27 | Recall calls the lexical recall function over the earlier turns' digests, at its own limit (5). No meaning recall |
 
 ## User Stories
