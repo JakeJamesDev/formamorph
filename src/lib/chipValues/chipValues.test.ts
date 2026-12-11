@@ -646,6 +646,17 @@ describe('the roster scope', () => {
   it('renders the placeholder when nobody is listed', () => {
     expect(chipValues(scene({ entities: [], presentIds: [] }))('<ENTITIES|roster.presence>')).toBe(NONE_PLACEHOLDER);
   });
+
+  it("prints an unmet stranger's label in a one-line entry, and heads it with the label under Known Name Only", () => {
+    const values = roster({ strangerLabels: { herald: 'a woman with a scroll' } });
+    expect(values('<ENTITIES|roster.presence.markdown>'))
+      .toContain('- **Herald** (she/her): Reads the decrees.\n  - **stranger name:** a woman with a scroll\n  - **presence:** Elsewhere (Harbor)\n');
+    expect(values('<ENTITIES|roster.presence.xml>'))
+      .toContain('<name>Herald</name>\n  <stranger_name>a woman with a scroll</stranger_name>\n');
+    const known = values('<ENTITIES|roster.presence.knownname.markdown>')!;
+    expect(known).toContain('- **a woman with a scroll** (she/her): Reads the decrees.\n  - **presence:** Elsewhere (Harbor)\n');
+    expect(known).not.toContain('Herald');
+  });
 });
 
 describe('the selected scopes', () => {

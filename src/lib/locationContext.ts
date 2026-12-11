@@ -115,7 +115,7 @@ export function oneLineSummary(item: { aiSummary?: string; aiDescription?: strin
   return description.split(/(?<=[.!?])\s+/)[0] ?? "";
 }
 
-/** One entry per entity at the lowest detail: name, pronouns and {@link oneLineSummary}, then its Presence line. */
+/** One entry per entity at the lowest detail: name, pronouns and {@link oneLineSummary}, then its stranger name and Presence lines. */
 export function presenceOneLinerRuns(
   ids: readonly string[], entities: readonly Entity[], opts: Pick<RosterOpts, "format" | "presenceLines" | "strangerLabels" | "knownNameOnly"> = {},
 ): MarkedRun[] {
@@ -124,17 +124,19 @@ export function presenceOneLinerRuns(
   return ids.flatMap((id) => {
     const entity = entities.find((e) => e.id === id);
     if (!entity) return [];
-    const name = (knownNameOnly && strangerLabels?.[id]) || entity.name;
+    const stranger = strangerLabels?.[id];
+    const name = (knownNameOnly && stranger) || entity.name;
+    const strangerLine = stranger && !knownNameOnly ? field(format === "xml" ? "stranger_name" : "stranger name", stranger) : "";
     const pronouns = entity.pronouns?.trim();
     const summary = oneLineSummary(entity);
     const presence = presenceLines?.[id];
     const presenceLine = presence !== undefined ? field("presence", presence) : "";
     if (format === "xml") {
-      return runs("<entity>\n", field("name", name), pronouns ? field("pronouns", pronouns) : "",
+      return runs("<entity>\n", field("name", name), strangerLine, pronouns ? field("pronouns", pronouns) : "",
         summary ? mark(["content"], field("summary", summary)) : "", presenceLine, "</entity>\n");
     }
     const head = format === "markdown" ? `- **${name}**` : name;
-    return runs(head, pronouns ? ` (${pronouns})` : "", summary ? mark(["content"], `: ${summary}`) : "", "\n", presenceLine);
+    return runs(head, pronouns ? ` (${pronouns})` : "", summary ? mark(["content"], `: ${summary}`) : "", "\n", strangerLine, presenceLine);
   });
 }
 
