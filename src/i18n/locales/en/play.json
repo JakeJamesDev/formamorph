@@ -262,6 +262,8 @@
     "pickUpItem": "Pick Up {{name}}",
     "drop": "Drop",
     "pickUp": "Pick Up",
+    "deleteItem": "Delete {{name}}",
+    "delete": "Delete",
     "giveItem": "Give {{name}}",
     "noEntities": "No entities are in the scene.",
     "giveTo": "Give to",

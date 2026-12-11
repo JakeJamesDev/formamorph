@@ -3202,6 +3202,7 @@
     "gave": "Gave {{item}} to {{to}}",
     "dropped": "Dropped {{item}}",
     "pickedUp": "Picked up {{item}}",
+    "deleted": "Deleted {{item}}",
     "stat": "{{stat}} {{from, number}} → {{to, number}}",
     "statOwned": "{{owner}}’s {{stat}} {{from, number}} → {{to, number}}",
     "traitOn": "Turned on {{trait}}",

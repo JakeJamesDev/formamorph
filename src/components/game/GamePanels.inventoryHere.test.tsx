@@ -155,6 +155,23 @@ describe('Inventory tab — Here', () => {
       .toEqual([['location', 2], ['you', 1]]);
   });
 
+  it('deletes a single Item Instance at once, and part of a stack through its count', async () => {
+    const h = renderRightPanel({}, stage([instance('a', 'dagger', { where: at('yard') }), instance('b', 'coin', { where: at('yard'), quantity: 3 }), instance('c', 'coin')]));
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Dagger' }));
+    expect(h.gameplay().itemInstances.some((c) => c.id === 'a')).toBe(false);
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Coin' }));
+    await userEvent.clear(screen.getByRole('spinbutton', { name: 'Quantity' }));
+    await userEvent.type(screen.getByRole('spinbutton', { name: 'Quantity' }), '2');
+    await userEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(h.gameplay().itemInstances.map((c) => [c.id, c.where.kind, c.quantity])).toEqual([['b', 'location', 1], ['c', 'you', 1]]);
+  });
+
+  it('offers no Delete on a carried item', async () => {
+    renderRightPanel({}, stage([instance('c', 'coin')]));
+    await within(region()).findByText('Coin');
+    expect(screen.queryByRole('button', { name: 'Delete Coin' })).not.toBeInTheDocument();
+  });
+
   it('picks up a Bound Item Instance, which then cannot be dropped', async () => {
     const h = renderRightPanel({}, stage([instance('k', 'crown', { where: at('yard') })]));
     await userEvent.click(await screen.findByRole('button', { name: 'Pick Up Old Crown' }));

@@ -41,6 +41,8 @@ export type ListedActionFacts =
   | { kind: 'give'; item: ActionItem; quantity: number; to: ActionRef }
   /** `place` is the location the instance went to (drop) or came from (pick up). */
   | { kind: 'drop' | 'pickup'; item: ActionItem; quantity: number; place: string }
+  /** An Item Instance removed from the ground at `place`. Never told. */
+  | { kind: 'delete'; item: ActionItem; quantity: number; place: string }
   /** A manual stat edit: `owner` is absent for a global stat; `from` and `to` are the values before and after (Q20). */
   | { kind: 'stat'; stat: { id: string; name: string }; owner?: { id: string; name: string }; from: number; to: number }
   /** `owner` is null for a global trait. */
@@ -58,6 +60,9 @@ export interface PersonaFact {
 }
 
 export type ListedActionKind = ListedActionFacts['kind'];
+
+/** Kinds the AI is never told, shown or not: an Option change (Q13) and a delete. */
+export const neverTold = (kind: ListedActionKind): boolean => kind === 'option' || kind === 'delete';
 
 /** The state an entry restores: the runtime state and the persona reference, which lives in the save envelope (Q40). */
 export interface ActionSnapshot {
@@ -77,7 +82,7 @@ export interface ListedAction<S> {
 export type ActionList<S> = readonly ListedAction<S>[];
 
 const reverseKind: Partial<Record<ListedActionKind, ListedActionKind>> = { equip: 'unequip', unequip: 'equip', drop: 'pickup', pickup: 'drop' };
-const collapses: readonly ListedActionKind[] = ['use', 'give', 'drop', 'pickup'];
+const collapses: readonly ListedActionKind[] = ['use', 'give', 'drop', 'pickup', 'delete'];
 
 const quantityOf = (facts: ListedActionFacts): number => ('quantity' in facts ? facts.quantity : 1);
 const itemKeyOf = (facts: ListedActionFacts): string => ('item' in facts ? facts.item.key : '');
@@ -85,7 +90,8 @@ const targetOf = (facts: ListedActionFacts): string => {
   switch (facts.kind) {
     case 'give': return facts.to.id;
     case 'drop':
-    case 'pickup': return facts.place;
+    case 'pickup':
+    case 'delete': return facts.place;
     default: return '';
   }
 };
@@ -178,9 +184,9 @@ export interface ToldAction {
   count: number;
 }
 
-/** The entries a send tells the AI: the shown ones, in list order. An Option change is never told, shown or not (Q13). */
+/** The entries a send tells the AI: the shown ones of a told kind, in list order. */
 export const toldActions = <S>(list: ActionList<S>): ToldAction[] =>
-  list.filter((entry) => !entry.hidden && entry.facts.kind !== 'option').map(({ facts, count }) => ({ facts, count }));
+  list.filter((entry) => !entry.hidden && !neverTold(entry.facts.kind)).map(({ facts, count }) => ({ facts, count }));
 
 /** The told entries' lines, one per entry, as the narration request carries them under the wrapper (Q19). */
 export const toldLines = (told: readonly ToldAction[]): string =>
@@ -231,7 +237,7 @@ export function reopenSent<S>(sent: SentActionList<S> | undefined): { list: List
 
 /** Every kind a saved entry may carry; a new kind fails to compile until it is added here. */
 const KINDS: Record<ListedActionKind, true> = {
-  use: true, equip: true, unequip: true, give: true, drop: true, pickup: true, stat: true, trait: true, travel: true, persona: true, option: true,
+  use: true, equip: true, unequip: true, give: true, drop: true, pickup: true, delete: true, stat: true, trait: true, travel: true, persona: true, option: true,
 };
 
 /** The facts name the subject their line reads. */
@@ -306,7 +312,7 @@ export function mapSentSnapshots<S, T>(sent: SentActionMap<S>, map: (snapshot: S
 
 /** How many rows the AI is told and how many are hidden. */
 export function listCounts<S>(list: ActionList<S>): { shown: number; hidden: number } {
-  const hidden = list.filter((entry) => entry.hidden || entry.facts.kind === 'option').length;
+  const hidden = list.filter((entry) => entry.hidden || neverTold(entry.facts.kind)).length;
   return { shown: list.length - hidden, hidden };
 }
 
@@ -324,6 +330,7 @@ function toldLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>): string
       case 'give': return fixedEnglish(`Gave ${counted(facts.quantity, facts.item.name)} to ${facts.to.name}`);
       case 'drop': return fixedEnglish(`Dropped ${counted(facts.quantity, facts.item.name)}`);
       case 'pickup': return fixedEnglish(`Picked up ${counted(facts.quantity, facts.item.name)}`);
+      case 'delete': return fixedEnglish(`Deleted ${counted(facts.quantity, facts.item.name)}`);
       case 'stat': return `${ownerPrefix}${facts.stat.name} ${Math.round(facts.from)} → ${Math.round(facts.to)}`;
       case 'trait': return fixedEnglish(`Turned ${facts.enabled ? fixedEnglish('on') : fixedEnglish('off')} ${ownerPrefix}${facts.trait.name}`);
       case 'travel': return fixedEnglish(`Traveled to ${facts.to.name}`);
@@ -349,6 +356,7 @@ export function entryLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>)
       case 'give': return i18n.t(($) => $.game.actionList.gave, { item: countedLabel(facts.quantity, facts.item.name), to: facts.to.name });
       case 'drop': return i18n.t(($) => $.game.actionList.dropped, { item: countedLabel(facts.quantity, facts.item.name) });
       case 'pickup': return i18n.t(($) => $.game.actionList.pickedUp, { item: countedLabel(facts.quantity, facts.item.name) });
+      case 'delete': return i18n.t(($) => $.game.actionList.deleted, { item: countedLabel(facts.quantity, facts.item.name) });
       case 'stat': {
         const values = { stat: facts.stat.name, from: Math.round(facts.from), to: Math.round(facts.to) };
         return facts.owner

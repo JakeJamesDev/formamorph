@@ -55,6 +55,8 @@ function plannedFacts(op: InventoryOp, instances: readonly ItemInstance[], name:
     case 'equip':
     case 'unequip':
       return { kind: op.kind, item, instanceId: instance.id };
+    case 'lose':
+      return instance.where.kind === 'location' ? { kind: 'delete', item, quantity: op.quantity ?? instance.quantity, place: instance.where.id } : null;
     case 'transfer': {
       const quantity = op.quantity ?? instance.quantity;
       if (op.to.kind === 'entity') return { kind: 'give', item, quantity, to: { id: op.to.id, name: entityName(op.to.id) } };

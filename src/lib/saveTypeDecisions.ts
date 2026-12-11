@@ -25,5 +25,6 @@ export const SAVE_TYPE_DECISIONS: readonly SaveTypeDecision[] = [
   { hash: '0d1a0b521c4afa99', decision: 'additive', note: 'Persona switch: a state gains `seededOwnerIds`, the owners whose start was given; absent reads from the persona and the saved picks.' },
   { hash: 'efa92299998363f6', decision: 'additive', note: 'Owned trait rows: an owned trait state gains `modifiers`, the rows each chosen or granted trait applied; absent, a load records the world\'s.' },
   { hash: '211f016396c11319', decision: 'additive', note: 'Departed library personas: a state gains `playedLibraryPersonaIds`, which a load keeps as held owners; absent reads as the persona on load.' },
+  { hash: 'c9f19248f1cb2b67', decision: 'additive', note: 'Item delete: an Action List entry may be a `delete` of an Item Instance at a place, which is never told.' },
 ];
 /* eslint-enable no-restricted-syntax */

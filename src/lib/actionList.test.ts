@@ -283,6 +283,36 @@ describe('World Option changes in the Action List', () => {
   });
 });
 
+describe('deletes in the Action List', () => {
+  const del = (quantity = 1, place = 'yard'): ListedActionFacts => ({ kind: 'delete', item: arrow, quantity, place });
+
+  it('shows with its count, is never told and never counts as shown', () => {
+    const { list } = play([drop(), del(2)]);
+    expect(lines(list)).toEqual(['Dropped Arrow', 'Deleted 2× Arrow']);
+    expect(list[1].hidden).toBe(false);
+    expect(toldActions(list)).toEqual([{ facts: drop(), count: 1 }]);
+    expect(listCounts(list)).toEqual({ shown: 1, hidden: 1 });
+  });
+
+  it('is no reversal of a drop or a pick up', () => {
+    expect(play([drop(), del()]).list).toHaveLength(2);
+    expect(play([del(), pickup()]).list).toHaveLength(2);
+  });
+
+  it('collapses repeats at one place and undoes them one at a time', () => {
+    const { list } = play([del(), del(), del(1, 'hall')]);
+    expect(lines(list)).toEqual(['Deleted Arrow ×2', 'Deleted Arrow']);
+    const once = undoNewest(list.slice(0, 1));
+    expect(once?.restore).toBe('s1');
+    expect(once && lines(once.list)).toEqual(['Deleted Arrow']);
+  });
+
+  it('restores from a save', () => {
+    const sent = restoreSent({ t1: { told: true, entries: [{ id: 'a', count: 1, hidden: false, facts: del() }] } });
+    expect(sent.t1.entries.map((e) => e.facts)).toEqual([del()]);
+  });
+});
+
 describe('sending the list', () => {
   it('tells the shown entries with their counts, in list order, and writes one line each', () => {
     const { list } = play([use, use, equip, give()]);

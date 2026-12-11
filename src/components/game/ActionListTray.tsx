@@ -4,13 +4,13 @@ import { ChevronRight, Eye, EyeOff, ListChecks, SlidersHorizontal, Undo2, type L
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
 import { Meta } from '@/components/ui/typography';
-import { entryLine, listCounts, type ListedAction, type ListedActionKind, type SentActionList } from '@/lib/actionList';
+import { entryLine, listCounts, neverTold, type ListedAction, type ListedActionKind, type SentActionList } from '@/lib/actionList';
 import { ItemIcon, LocationIcon, PersonaIcon, StatIcon, TraitIcon } from '@/lib/elementIcons';
 import { cn } from '@/lib/utils';
 
 /** Each entry wears the icon of the panel tab it came from (Q27). */
 const SOURCE_ICON: Record<ListedActionKind, LucideIcon> = {
-  use: ItemIcon, equip: ItemIcon, unequip: ItemIcon, give: ItemIcon, drop: ItemIcon, pickup: ItemIcon, stat: StatIcon,
+  use: ItemIcon, equip: ItemIcon, unequip: ItemIcon, give: ItemIcon, drop: ItemIcon, pickup: ItemIcon, delete: ItemIcon, stat: StatIcon,
   trait: TraitIcon, travel: LocationIcon, persona: PersonaIcon, option: SlidersHorizontal,
 };
 
@@ -32,7 +32,7 @@ export function SentActions({ sent }: { sent: SentActionList<unknown> | undefine
     <ul className="mt-1.5 space-y-0.5" aria-label={t(($) => $.play.actionList.title)} data-testid="sent-action-list">
       {sent.entries.map((entry) => {
         const Icon = SOURCE_ICON[entry.facts.kind];
-        const onlyYou = entry.hidden || !sent.told || entry.facts.kind === 'option';
+        const onlyYou = entry.hidden || !sent.told || neverTold(entry.facts.kind);
         return (
           <li key={entry.id} className="flex items-center gap-2" data-only-you={onlyYou || undefined}>
             <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -91,14 +91,14 @@ export function ActionListTray({ entries, disabled, onUndo, onToggleHidden }: {
             {entries.map((entry, i) => {
               const Icon = SOURCE_ICON[entry.facts.kind];
               const newest = i === entries.length - 1;
-              const onlyYou = entry.hidden || entry.facts.kind === 'option';
+              const onlyYou = entry.hidden || neverTold(entry.facts.kind);
               return (
                 <li key={entry.id} className={cn('flex min-h-8 items-center gap-2 rounded-sm px-1.5 text-label', onlyYou && 'text-muted-foreground')}>
                   <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden data-testid="action-list-icon" />
                   <span className="min-w-0 flex-1 truncate">{entryLine(entry)}</span>
                   {onlyYou && <Meta className="shrink-0">{t(($) => $.play.actionList.onlyYou)}</Meta>}
-                  {/* An Option change is never told, so it has no switch. */}
-                  {entry.facts.kind === 'option' ? <span className="w-7 shrink-0" aria-hidden /> : (
+                  {/* A never-told entry has no switch. */}
+                  {neverTold(entry.facts.kind) ? <span className="w-7 shrink-0" aria-hidden /> : (
                     <RowButton
                       tip={entry.hidden ? t(($) => $.play.actionList.tell) : t(($) => $.play.actionList.hide)} icon={entry.hidden ? EyeOff : Eye}
                       disabled={disabled} onClick={() => onToggleHidden(entry.id)}

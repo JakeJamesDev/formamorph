@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { forwardRef, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, Gift, Shirt, Sparkles, Undo2 } from 'lucide-react';
+import { ArrowDownToLine, ArrowUpFromLine, Gift, Shirt, Sparkles, Trash2, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CompactSelectionRow } from '@/components/ui/compact-selection-row';
 import { Input } from '@/components/ui/input';
@@ -78,7 +78,7 @@ ItemRowButton.displayName = 'ItemRowButton';
 /** The count a typed quantity means: a whole number from 1 to `max`, 1 for a blank field. */
 const countOf = (text: string, max: number) => Math.min(max, Math.max(1, wholeCount(text) ?? 1));
 
-/** A count field with an All choice, for Drop and Give on a stack (Q92). */
+/** A count field with an All choice, for Drop, Pick Up, Delete and Give on a stack (Q92). */
 function CountField({ max, text, onChange }: { max: number; text: string; onChange: (text: string) => void }) {
   const { t } = useTranslation('play');
   return (
@@ -110,13 +110,18 @@ function useCountPopover(disabled: boolean) {
   return { open, onOpenChange, close: () => setOpen(false), text, setText };
 }
 
-/** Drop or Pick Up: at once for one Item Instance, through a count for a stack. */
+/** Drop, Pick Up or Delete: at once for one Item Instance, through a count for a stack. */
 function MoveButton({ verb, icon, instance, name, disabled, onMove }: {
-  verb: 'drop' | 'pickUp'; icon: typeof Shirt; instance: ItemInstance; name: string; disabled: boolean; onMove: (quantity: number) => void;
+  verb: 'drop' | 'pickUp' | 'delete'; icon: typeof Shirt; instance: ItemInstance; name: string; disabled: boolean; onMove: (quantity: number) => void;
 }) {
   const { t } = useTranslation('play');
   const { open, onOpenChange, close, text, setText } = useCountPopover(disabled);
-  const label = verb === 'drop' ? t(($) => $.play.inventory.dropItem, { name }) : t(($) => $.play.inventory.pickUpItem, { name });
+  const label = {
+    drop: () => t(($) => $.play.inventory.dropItem, { name }),
+    pickUp: () => t(($) => $.play.inventory.pickUpItem, { name }),
+    delete: () => t(($) => $.play.inventory.deleteItem, { name }),
+  }[verb]();
+  const confirm = { drop: () => t(($) => $.play.inventory.drop), pickUp: () => t(($) => $.play.inventory.pickUp), delete: () => t(($) => $.play.inventory.delete) }[verb]();
   if (instance.quantity === 1) return <ItemRowButton label={label} icon={icon} disabled={disabled} onClick={() => onMove(1)} />;
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
@@ -127,7 +132,7 @@ function MoveButton({ verb, icon, instance, name, disabled, onMove }: {
         <p className="text-label font-medium">{label}</p>
         <CountField max={instance.quantity} text={text} onChange={setText} />
         <div className="flex justify-end">
-          <Button size="xs" onClick={() => { onMove(countOf(text, instance.quantity)); close(); }}>{verb === 'drop' ? t(($) => $.play.inventory.drop) : t(($) => $.play.inventory.pickUp)}</Button>
+          <Button size="xs" onClick={() => { onMove(countOf(text, instance.quantity)); close(); }}>{confirm}</Button>
         </div>
       </PopoverContent>
     </Popover>
@@ -371,10 +376,16 @@ export function InventoryTab({
         ) : (
           <ul aria-label={t(($) => $.play.inventory.lyingHere)}>
             {lyingHere.map((instance) => row(instance, (
-              <MoveButton
-                verb="pickUp" icon={ArrowUpFromLine} instance={instance} name={nameOf(instance)} disabled={disabled}
-                onMove={(quantity) => onOps([{ kind: 'transfer', instanceId: instance.id, to: YOU, quantity }])}
-              />
+              <div className="flex shrink-0 items-center">
+                <MoveButton
+                  verb="pickUp" icon={ArrowUpFromLine} instance={instance} name={nameOf(instance)} disabled={disabled}
+                  onMove={(quantity) => onOps([{ kind: 'transfer', instanceId: instance.id, to: YOU, quantity }])}
+                />
+                <MoveButton
+                  verb="delete" icon={Trash2} instance={instance} name={nameOf(instance)} disabled={disabled}
+                  onMove={(quantity) => onOps([{ kind: 'lose', instanceId: instance.id, quantity }])}
+                />
+              </div>
             )))}
           </ul>
         )}

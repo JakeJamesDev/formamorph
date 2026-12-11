@@ -95,6 +95,15 @@ describe('the Inventory tab lists its actions', () => {
     ]);
   });
 
+  it('lists a delete from the ground with the place and quantity, and lists a lose of a carried item as nothing', async () => {
+    const { h, run, added } = panelOver([instance('c', 'coin', { quantity: 2 }), instance('l', 'coin', { where: { kind: 'location', id: 'yard' }, quantity: 4 })]);
+    await waitFor(() => expect(h.gameplay().itemInstances).toHaveLength(2));
+    run({ kind: 'lose', instanceId: 'l', quantity: 3 });
+    run({ kind: 'lose', instanceId: 'c', quantity: 1 });
+    expect(h.gameplay().itemInstances.map((c) => [c.id, c.quantity])).toEqual([['c', 1], ['l', 1]]);
+    expect(added.map((a) => a.facts)).toEqual([{ kind: 'delete', item: { key: 'item:coin', name: 'Coin' }, quantity: 3, place: 'yard' }]);
+  });
+
   it('lists nothing for an action the module skips', async () => {
     const { h, run, added } = panelOver([instance('c', 'coin')]);
     await waitFor(() => expect(h.gameplay().itemInstances).toHaveLength(1));
