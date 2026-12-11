@@ -67,6 +67,7 @@ For you: read the starred cases and pick A, C or neither; then decide the chip f
 - The local model failed far less than cloud in every arm, so this run separates the arms weakly.
 - The GGUF metadata names HauhauCS Aggressive, not the heretic build.
 - A temperature-0 check shows the local E4B is not the cloud twin. On the first token of 6 prompts, top-token logprobs differ by up to 1.4, and one prompt has a different top token. Outputs split after 0 to 9 words. Cloud prompts that repeat exactly at temperature 0 match the local output for 2 to 8 words.
+- The same check on the base build (`lmstudio-community/gemma-4-E4B-it-GGUF`, Q8_0) also fails. Outputs split after 1 to 15 words, and second-choice logprobs differ by up to 3.3. Neither local E4B is the cloud twin.
 
 **Cloud rerun (Q44)** (cloud `default`, quiet-here × 8 runs × 4 arms, run `presence-layout/2026-12-11T19-17-30-962Z`). Cloud samples at temp 1.0, top_k 64, top_p 0.95 (`/v1/chat/completions/render`).
 
@@ -92,6 +93,18 @@ For you: read the starred cases and pick A, C or neither; then decide the chip f
 - Every error is whereIs on Albus. Every arm beats control.
 - C and H are clean on MeroMero but not on cloud (5 and 5).
 - `--endpoint` and `--model` point the probe at any endpoint.
+
+**Gemma 4 31B rerun (Q44)** (`lmstudio-community/gemma-4-31B-it-GGUF` Q4_K_M, the Formamorph AI model, 8k context, quiet-here × 8 runs × 4 arms, run `presence-layout/2026-12-11T20-24-29-217Z`).
+
+| Arm | Presence errors |
+|---|---|
+| control | 0 |
+| layout-a | 0 |
+| layout-c | 0 |
+| layout-h | 0 |
+
+- No arm has an error, so this model cannot separate the arms.
+- Every arm uses fewer tokens than control (A -1.3%, C -1.4%, H -1.8%).
 
 **Not verified**
 
