@@ -1,6 +1,6 @@
 # 01: Read Images in Checked Messages
 
-Status: ready-for-human
+Status: done
 Base: 01f3510
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

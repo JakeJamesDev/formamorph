@@ -1,6 +1,6 @@
 # 03: Image Reads at Pair Time
 
-Status: ready-for-human
+Status: done
 Base: 6d5296a
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

@@ -1,6 +1,7 @@
 # Spec: Discord Bot Images
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-11. Tickets 01 to 03, last landing 2eb8fdd, review fix 7d1aeed. Review: spec text corrected. 1 gap deferred to Open Items. Gates green on 2026-12-11: 5139 tests in 59 s. Not deployed.
 Spec session: discord-bot-images — spec
 Repo: FormamorphServer
 
@@ -66,7 +67,7 @@ Haiku reads the images in a message and writes them down as text: the **image re
 - **Labels.** Transcription blocks use the persona's quoting tags, so `unquoted` strips any copy a player types. The label numbers each image and states the not-read count.
 - **Rechecks and edits.** A recheck uses the stored transcription, never the images. An edit that removes images clears the transcription and rechecks on text (Q38 holds). An edit cannot add images. The cleared transcription is stored as empty, not NULL, and the read writes only where the column is still NULL, so a read that finishes after the removal cannot restore it. Removal counts as a change like new text: it drops the screen and gets the one recheck, so a message screened explicit from its images can come back clean on its text. Each reading keeps its attachment id (never the URL), so an edit that removes some images drops only their readings. Readings stored without ids clear in full on any removal. Known limit: a message screened explicit from its images and left unreplied by a ceiling pause stays explicit after its images are removed.
 - **Empty rows.** "Empty" means no text and no transcription. The conversation, note and pair filters that drop empty rows use that rule, and every query that feeds them selects the transcription.
-- **Pair-time reads (Q10, Q11).** When a pair forms, the bot reads any side's images that have no transcription. It fetches the message from Discord for a fresh URL. The read runs under the same pause, ceiling and price gates as a check, and finishes before the pair is embedded. A gated or failed read forms the pair without it. The hourly pair recheck retries the read once: an owed-read mark stays through gated runs, and the first run that calls Haiku clears it, whatever the result. A question whose live read failed (Q13) counts as having no transcription. A new transcription on a question screened clean clears its screen, and the pair is not searchable until the pair check covers it. A question with no text and no transcription counts as no question until a retry fills it. An explicit read on the operator's reply stores nothing; the reply keeps its typed text. A deleted message is never read.
+- **Pair-time reads (Q10, Q11).** When a pair forms, the bot reads any side's images that have no transcription. It fetches the message from Discord for a fresh URL. The read runs under the same pause, ceiling and price gates as a check, and finishes before the pair is embedded. A gated or failed read forms the pair without it. The hourly pair recheck retries the read once: an owed-read mark stays through gated runs, and the first run that calls Haiku clears it, whatever the result. A question whose live read failed (Q13) counts as having no transcription. A new transcription on a question screened clean clears its screen, and the pair is not searchable until the pair check covers it. A question with no text and no transcription counts as no question until a retry fills it. An explicit read on the operator's reply stores nothing; the reply keeps its typed text. A deleted message is never read. A lasting Discord fetch error (Missing Access, Unknown Message, Unknown Channel) ends the owed read; network errors and 5xx keep it owed. Two reads may race on one message; no lock, since both store the same text. Bot pairs (a 👍 on Morphie's answer) are not read at pair time: their question always got a check.
 - **Sonnet's input.** The quoted player message carries its transcription blocks after the typed text. Earlier messages in the conversation, past-answer pairs and the note input carry theirs the same way. The answer system prompt gains the reading rule from Q5.
 - **Pairs and search.** A pair's question and answer vectors embed the typed text with its transcription.
 - **Retired.** The fixed image reply and its 10-minute gap. The bot stops writing the `image` limit kind; the schema keeps it for old rows.
@@ -94,4 +95,8 @@ Haiku reads the images in a message and writes them down as text: the **image re
 
 - Spend figures and the daily ceiling value stay out of this repo.
 - Image tokens on Haiku 5.5: `ceil(width/28) × ceil(height/28)`, at most 4,784 per image.
-- Discord CDN links are signed and expire. The bot reads images when the message arrives. History reads and pair-time reads fetch the message from the Discord API, which returns freshly signed links (UNVERIFIED; the probe confirms). If the API cannot fetch Discord CDN URLs, the bot downloads each image into memory and sends it as base64, never writing it to disk.
+- Discord CDN links are signed and expire. The bot reads images when the message arrives. History reads and pair-time reads fetch the message from the Discord API, which returns freshly signed links. The ticket 01 probe showed the API fetches Discord CDN URLs directly, so no base64 path exists.
+
+## Open Items
+
+- 2026-12-11: A pair-time read fetches every question side with no transcription from Discord, text-only questions included, since the log does not record whether a message had images. A network error then leaves a text-only question owed until a fetch succeeds. `src/discordBot/core.js:451`
