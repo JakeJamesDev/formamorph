@@ -45,7 +45,7 @@ const instance = (id: string, itemId: string, where: ItemInstance['where'], over
 let ids = 0;
 const callOf = (items: Item[], source: InventoryCall['source'], over: Partial<InventoryCall> = {}): InventoryCall => ({
   world: { items, slots: [{ id: 'finger', name: 'Finger' }], bodies: [bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'finger' }] })] },
-  source, newId: () => `new-${(ids += 1)}`, ...over,
+  source, newId: () => `new-${(ids += 1)}`, runtimeItems: [], ...over,
 });
 
 /** Runs the item scripts of `landed`'s events over the Item Instances it left, and reads Gold. */

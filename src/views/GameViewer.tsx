@@ -2455,7 +2455,7 @@ const GameViewer = ({
       const ran = prepared && await prepared.quiet({
         ...input, over,
         ...(items && {
-          held: { items, now: frame.effectTime ?? gameTime, settleWorld: (held: HeldItems) => settleWorldOf(worldHolding(gatedWorld(), held, sentOptions)) },
+          held: { items, runtimeItems: liveRuntimeItemsRef.current, now: frame.effectTime ?? gameTime, settleWorld: (held: HeldItems) => settleWorldOf(worldHolding(gatedWorld(), held, sentOptions)) },
         }),
       });
       if (!ran) return null;
@@ -2905,6 +2905,7 @@ const GameViewer = ({
     setItemEffects(items.effects);
     setModifierCopies(items.modifierCopies);
     setBodies(items.bodies);
+    liveRuntimeItemsRef.current = runtime;
     setRuntimeItems(runtime);
   };
 
@@ -4869,6 +4870,8 @@ const GameViewer = ({
   // A landing writes them at once, so the next landing before a render builds on it.
   const liveItemsRef = useRef(heldItemsOf({ instances: itemInstances, ledger: itemEffects, modifiers: modifierCopies, bodies }));
   liveItemsRef.current = heldItemsOf({ instances: itemInstances, ledger: itemEffects, modifiers: modifierCopies, bodies });
+  const liveRuntimeItemsRef = useRef(runtimeItems);
+  liveRuntimeItemsRef.current = runtimeItems;
   const awaitLandedWrites = useLandedWrites();
   // The world the latest render gates traits under, its Options included, which the Each Turn scripts read.
   const gatedWorldRef = useRef(gatedWorld);
@@ -6276,8 +6279,8 @@ const GameViewer = ({
   );
   // The turn's settle runs after the clock advances, so this is where timed effects end (Q40).
   const settleWithItems = useCallback((state: TraitRuntimeState, world: TraitWorld, nameOf: (trait: Trait) => string, previousPersona?: PersonaRef, instances: readonly ItemInstance[] = itemInstances): GatedTraitResult => (
-    settleTraitsWithItems(state, { instances, ledger: itemEffects, modifiers: modifierCopies, now: effectTimeRef.current ?? gameTime, bodies }, settleWorldOf(world, nameOf, previousPersona))
-  ), [itemInstances, itemEffects, modifierCopies, gameTime, bodies, settleWorldOf]);
+    settleTraitsWithItems(state, { instances, runtimeItems, ledger: itemEffects, modifiers: modifierCopies, now: effectTimeRef.current ?? gameTime, bodies }, settleWorldOf(world, nameOf, previousPersona))
+  ), [itemInstances, runtimeItems, itemEffects, modifierCopies, gameTime, bodies, settleWorldOf]);
   const commitSettledItems = useCallback((result: GatedTraitResult) => {
     if (!result.items) return;
     liveItemsRef.current = heldItemsOf(result.items);
@@ -6439,14 +6442,15 @@ const GameViewer = ({
     (instances: readonly ItemInstance[], ops: readonly InventoryOp[], over?: TraitRuntimeState, replay?: Pick<QuietReplay, "items" | "optionValues">, baseWrites?: Record<string, BodyPick>) =>
       applyScriptInventoryOps({
         world: inventoryWorld, items: worldItems, effects: worldEffects, persona: personaRef, gameTime, gatedWorld, settleWorldOf,
-        liveTraits: () => liveTraitStateRef.current, liveItems: () => liveItemsRef.current,
+        liveTraits: () => liveTraitStateRef.current, liveItems: () => liveItemsRef.current, liveRuntimeItems: () => liveRuntimeItemsRef.current,
       }, instances, ops, over, replay, baseWrites),
     [inventoryWorld, personaRef, gameTime, settleWorldOf, gatedWorld, worldItems, worldEffects],
   );
   // A run's inventory step reads this at each write: the latest render's world.
   inventoryReadsRef.current = {
     traits, world: inventoryWorld, items: worldItems, effects: worldEffects, persona: personaRef, gameTime, gatedWorld, settleWorldOf,
-    liveTraits: () => liveTraitStateRef.current, liveItems: () => liveItemsRef.current, effectTime: () => effectTimeRef.current,
+    liveTraits: () => liveTraitStateRef.current, liveItems: () => liveItemsRef.current, liveRuntimeItems: () => liveRuntimeItemsRef.current,
+    effectTime: () => effectTimeRef.current,
   };
 
   /** `instances` settled over `live` and committed, `previous` naming the items whose grants leave. The between-turns
@@ -6456,7 +6460,7 @@ const GameViewer = ({
       const world = gatedWorld();
       const settled = settleInventory(
         {
-          instances, previous, traits: live, ledger: liveItemsRef.current.effects, modifiers: liveItemsRef.current.modifierCopies, itemUses, now: effectTimeRef.current ?? gameTime, bodies: liveItemsRef.current.bodies,
+          instances, runtimeItems: liveRuntimeItemsRef.current, previous, traits: live, ledger: liveItemsRef.current.effects, modifiers: liveItemsRef.current.modifierCopies, itemUses, now: effectTimeRef.current ?? gameTime, bodies: liveItemsRef.current.bodies,
           ...(baseWrites && { baseWrites }), ...(chainOff && { chainOff }), ...(effectWrites && { effectWrites }),
         },
         settleWorldOf(world),
@@ -6481,7 +6485,7 @@ const GameViewer = ({
     const held = liveItemsRef.current;
     const world = gatedWorld();
     const settled = settleInventory(
-      { instances: held.instances, traits: live, ledger: held.effects, modifiers: held.modifierCopies, now: effectTimeRef.current ?? gameTime, bodies: held.bodies, ...(baseWrites && { baseWrites }) },
+      { instances: held.instances, runtimeItems: liveRuntimeItemsRef.current, traits: live, ledger: held.effects, modifiers: held.modifierCopies, now: effectTimeRef.current ?? gameTime, bodies: held.bodies, ...(baseWrites && { baseWrites }) },
       settleWorldOf(world),
     );
     const moved = settled.instances !== held.instances || JSON.stringify(settled.ledger) !== JSON.stringify(held.effects ?? {})
@@ -6597,7 +6601,7 @@ const GameViewer = ({
     const traitsPaid = paid && result.stats
       ? { ...traitsBefore, stats: [...result.stats.globalStats], entityStats: result.stats.entityStats } : traitsBefore;
     const settled = settleInventory(
-      { instances: result.instances, previous: from.instances, traits: traitsPaid, ledger: from.effects, modifiers: from.modifierCopies, itemUses: result.itemUses, now: effectTimeRef.current ?? gameTime, bodies: from.bodies },
+      { instances: result.instances, runtimeItems: result.runtimeItems, previous: from.instances, traits: traitsPaid, ledger: from.effects, modifiers: from.modifierCopies, itemUses: result.itemUses, now: effectTimeRef.current ?? gameTime, bodies: from.bodies },
       settleWorld,
     );
     return { result, moved: { traitsBefore, traitsPaid, settled, state: codeStateOf(settled.traits, base ?? liveCodeStateRef.current), world } };
@@ -6622,7 +6626,10 @@ const GameViewer = ({
     if (!pass) return { kept: [], landed: null };
     const { result, moved } = pass;
     for (const line of result.diagnostics) addSystemLogEntry(line);
-    if (result.runtimeItems.length !== from.runtimeItems.length) setRuntimeItems(result.runtimeItems);
+    if (result.runtimeItems.length !== from.runtimeItems.length) {
+      liveRuntimeItemsRef.current = result.runtimeItems;
+      setRuntimeItems(result.runtimeItems);
+    }
     if (!moved) return { kept: result.ops, landed: null };
     const { traitsBefore, traitsPaid, settled, state, world } = moved;
     // A paid stat joins the turn's held bar deltas, as the runs before the AI do.

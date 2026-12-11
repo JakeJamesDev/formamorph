@@ -71,7 +71,7 @@ const start = (stats: PlayerStat[]): Play => ({
 /** Every writer's path: the validator, then the inventory settle with its uses at the play's clock. */
 function act(play: Play, ops: InventoryOp[], list: readonly Item[] = items, effects: readonly Effect[] = authored.effects, log: string[] = []): Play {
   let n = play.instances.length;
-  const { instances, itemUses, diagnostics } = applyInventoryOps(play.instances, ops, { world: { items: list }, source: 'panel', newId: () => `c${n++}-${play.now}` });
+  const { instances, itemUses, diagnostics } = applyInventoryOps(play.instances, ops, { world: { items: list }, source: 'panel', newId: () => `c${n++}-${play.now}`, runtimeItems: [] });
   const settled = settleInventory(
     { instances, previous: play.instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers, itemUses, now: play.now }, world(list, effects),
   );
@@ -150,7 +150,7 @@ describe('timed After Use rows, migrated to Effects', () => {
     let n = 0;
     const slots = [{ id: 'hand', name: 'Hand' }];
     let play = act(start([stat('strength', 5)]), [gain('sword'), gain('sap')], list);
-    const equipped = applyInventoryOps(play.instances, [{ kind: 'equip', instanceId: instancesOf(play, 'sword')[0].id }], { world: { items: list, slots, bodies: [bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'hand' }] })] }, source: 'panel', newId: () => `e${n++}` });
+    const equipped = applyInventoryOps(play.instances, [{ kind: 'equip', instanceId: instancesOf(play, 'sword')[0].id }], { world: { items: list, slots, bodies: [bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'hand' }] })] }, source: 'panel', newId: () => `e${n++}`, runtimeItems: [] });
     play = { ...play, instances: equipped.instances };
     play = act(play, [use(play, 'sap')], list);
     expect(instancesOf(play, 'sword')[0].equipped).toBeUndefined();
@@ -338,7 +338,7 @@ describe('uses and When Empty', () => {
     const list = [...items, shard, gem];
     let n = 0;
     let play = act(start([]), [gain('gem')], list);
-    const equipped = applyInventoryOps(play.instances, [{ kind: 'equip', instanceId: instancesOf(play, 'gem')[0].id }], { world: { items: list, slots: [{ id: 'hand', name: 'Hand' }], bodies: [bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'hand' }] })] }, source: 'panel', newId: () => `e${n++}` });
+    const equipped = applyInventoryOps(play.instances, [{ kind: 'equip', instanceId: instancesOf(play, 'gem')[0].id }], { world: { items: list, slots: [{ id: 'hand', name: 'Hand' }], bodies: [bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'hand' }] })] }, source: 'panel', newId: () => `e${n++}`, runtimeItems: [] });
     play = { ...play, instances: equipped.instances };
     expect(instancesOf(play, 'gem')[0].equipped).toBeDefined();
     play = act(play, [use(play, 'gem')], list);

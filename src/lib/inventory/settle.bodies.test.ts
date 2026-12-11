@@ -5,7 +5,7 @@ import { bodyPicksInPlay } from './settle';
 import { bodyReadingOf } from '@/lib/bodies';
 import { settleModifiers } from '@/lib/modifierSettle';
 import { seedStatBases, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
-import type { Body, BodyPick, BodyRuntime, Effect, Item, ItemTiming, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ModifierLedger, PersonaRef, PlayerStat, Slot, Trait } from '@/types';
+import type { Body, BodyPick, BodyRuntime, Effect, Item, ItemTiming, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ModifierLedger, PersonaRef, PlayerStat, RuntimeItem, Slot, Trait } from '@/types';
 
 const stat = (id: string, value: number): PlayerStat => ({ id, name: 'Strength', value, min: 0, max: 20 } as PlayerStat);
 const item = (id: string, name: string, over: Partial<Item> = {}): Item =>
@@ -96,11 +96,11 @@ function wear(play: Play, to: ItemInstanceWhere, ...itemIds: string[]): Settled 
   let n = instances.length;
   for (const itemId of itemIds) {
     const gained = applyInventoryOps(instances, [{ kind: 'gain', itemId, quantity: 1, to }], {
-      world: { items, slots, bodies, entities }, source: 'script', newId: () => `c${n++}`, persona: heroRef,
+      world: { items, slots, bodies, entities }, source: 'script', newId: () => `c${n++}`, runtimeItems: [], persona: heroRef,
     }).instances;
     const instance = gained.find((c) => !instances.some((o) => o.id === c.id))!;
     const equip: InventoryOp = { kind: 'equip', instanceId: instance.id };
-    const equipped = applyInventoryOps(gained, [equip], { world: { items, slots, bodies, entities }, source: 'script', newId: () => `c${n++}`, persona: heroRef });
+    const equipped = applyInventoryOps(gained, [equip], { world: { items, slots, bodies, entities }, source: 'script', newId: () => `c${n++}`, runtimeItems: [], persona: heroRef });
     expect(equipped.diagnostics).toEqual([]);
     instances = equipped.instances;
   }
@@ -149,6 +149,18 @@ describe('trait Body rows', () => {
     expect(wolf.events.map((e) => [e.timing, e.itemId])).toEqual([['unequipped', 'sword'], ['unequipped', 'helm']]);
     expect(wolf.bodyUnequipped).toBe(2);
     expect(wolf.instances.every((c) => c.where.kind === 'entity')).toBe(true);
+  });
+
+  it("unequips a runtime item whose Slot Rule the new Body lacks, and keeps one it still fits", () => {
+    const cap: RuntimeItem = { id: 'rt-cap', name: 'Felt Cap', slotRule: { mode: 'either', slotIds: ['head'] } };
+    const glove: RuntimeItem = { id: 'rt-glove', name: 'Work Glove', slotRule: { mode: 'either', slotIds: ['hand'] } };
+    const on = (id: string, runtimeItemId: string, slotId: string, order: number): ItemInstance =>
+      ({ id, item: { kind: 'runtime', runtimeItemId }, where: rex, quantity: 1, visibility: 'visible', equipped: { slotId, order } });
+    const play: Play = { ...start(), instances: [on('c', 'rt-cap', 'head', 1), on('g', 'rt-glove', 'hand', 2)] };
+    const cat = settleInventory({ ...play, traits: { ...play.traits, ownedTraits: { rex: { chosen: ['catCurse'] } } }, runtimeItems: [cap, glove] }, settleWorld());
+    expect(cat.instances.filter((c) => c.equipped).map((c) => c.id)).toEqual(['c']);
+    expect(cat.bodyLog).toEqual(["Rex's Body: Cat. Unequipped Work Glove"]);
+    expect(cat.bodyUnequipped).toBe(1);
   });
 
   it('changes the played Persona through a global trait, a Hidden one included', () => {
@@ -378,10 +390,10 @@ describe('Body Modifiers from items and Effects', () => {
   const gain = (play: Play, itemId: string, to: ItemInstanceWhere, equip = false): Settled => {
     const n = play.instances.length;
     const gained = applyInventoryOps(play.instances, [{ kind: 'gain', itemId, quantity: 1, to }], {
-      world: { items: moreItems, slots, bodies, entities }, source: 'script', newId: () => `g${n}`, persona: heroRef,
+      world: { items: moreItems, slots, bodies, entities }, source: 'script', newId: () => `g${n}`, runtimeItems: [], persona: heroRef,
     }).instances;
     const instances = equip
-      ? applyInventoryOps(gained, [{ kind: 'equip', instanceId: `g${n}` }], { world: { items: moreItems, slots, bodies, entities }, source: 'script', newId: () => `g${n}x`, persona: heroRef }).instances
+      ? applyInventoryOps(gained, [{ kind: 'equip', instanceId: `g${n}` }], { world: { items: moreItems, slots, bodies, entities }, source: 'script', newId: () => `g${n}x`, runtimeItems: [], persona: heroRef }).instances
       : gained;
     return settleAt({ ...play, instances }, 0);
   };

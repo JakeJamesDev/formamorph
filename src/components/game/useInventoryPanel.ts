@@ -117,7 +117,7 @@ export function useInventoryPanel(settle?: InventoryPanelSettle, imageOf?: Inven
     if (list && planned && list.reverse(planned)) return;
     const before = list && planned ? list.snapshot() : null;
     const result = applyInventoryOps(itemInstances, ops, {
-      world: { items, slots, bodies, entities, modifierPicks, basePicks }, source: 'panel', newId: randomUUID, persona: personaRef,
+      world: { items, slots, bodies, entities, modifierPicks, basePicks }, source: 'panel', newId: randomUUID, persona: personaRef, runtimeItems: runtimeItemList,
       presence: { locationId, entityIds: new Set(present.map((e) => e.id)) },
       ...(settle && { requirement: settle.requirement }),
     });

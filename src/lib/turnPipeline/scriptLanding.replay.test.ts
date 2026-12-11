@@ -121,7 +121,7 @@ describe('the quiet replay', () => {
     const fake = fakeScriptLandingPort({ stats: [strength(6)] });
     const settleWorld = vi.fn(livePlaythrough([strength(6)], []).inventoryAt()!.settleWorldOf);
     const quiet = await replayQuietly(fake.port, run, {
-      over: preTurn, held: { items: held([worn]), now: 0, settleWorld: (items) => settleWorld(livePlaythrough([strength(6)], items.instances).gatedWorld()) },
+      over: preTurn, held: { items: held([worn]), runtimeItems: [], now: 0, settleWorld: (items) => settleWorld(livePlaythrough([strength(6)], items.instances).gatedWorld()) },
     });
     expect(fake.steps()).toEqual([]);
     expect(fake.calls.map((c) => c.name)).toEqual(['readTraitState']);
@@ -136,7 +136,7 @@ describe('the quiet replay', () => {
     const run = assembleScriptRun(world(script('before', `${WRITES} options["Lanterns Lit"] = true;`)), preTurnRead(), inputOf('before'));
     const items = held([worn]);
     const quiet = await replayQuietly(fakeScriptLandingPort().port, run, {
-      over: preTurn, held: { items, now: 0, settleWorld: () => { throw new Error('settle'); } },
+      over: preTurn, held: { items, runtimeItems: [], now: 0, settleWorld: () => { throw new Error('settle'); } },
     });
     expect(quiet?.result.optionWrites).toBeTruthy();
     expect(quiet?.left).toBeNull();

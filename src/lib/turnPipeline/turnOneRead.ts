@@ -138,7 +138,7 @@ export function turnOneRead(world: TurnOneWorld, timing: RunTiming, { persona, o
     prompts: () => prompts ?? scriptPrompts,
     inventoryAt: () => ({
       traits, world: inventoryWorld, items, effects: world.effects, persona: ref, gameTime: 0, gatedWorld, settleWorldOf,
-      liveTraits: () => traitState, liveItems: () => liveItems, effectTime: () => null,
+      liveTraits: () => traitState, liveItems: () => liveItems, liveRuntimeItems: () => [], effectTime: () => null,
     }),
   };
   const scriptTab: ScriptTreeWorld = {

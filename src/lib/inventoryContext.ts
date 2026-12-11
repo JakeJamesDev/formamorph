@@ -1,7 +1,7 @@
 import type { BodySlot, SlotOwner } from './bodies';
 import { balanceText, worthText, type Balance } from './currency';
 import { instancesAt } from './inventory';
-import { instanceFace, instanceState, isUnidentified, slotRuleMark, usesLeft } from './items';
+import { instanceFace, instanceState, isUnidentified, slotRuleMark, slotRuleOf, usesLeft } from './items';
 import type { ContextFormat } from './statContext';
 import { fixedEnglish } from './fixedEnglish';
 import { NONE_PLACEHOLDER } from './promptFallbacks';
@@ -34,7 +34,7 @@ export interface InventoryEquipment {
 }
 
 /** What the block reads of an item: an authored item, or a runtime item's name and description. */
-type Named = Pick<Item, 'name' | 'aiSummary' | 'aiDescription' | 'uses' | 'playerDescription' | 'unidentifiedName' | 'unidentifiedDescription' | 'slotRule' | 'value' | 'currencyId'>
+type Named = Pick<Item, 'name' | 'aiSummary' | 'aiDescription' | 'uses' | 'playerDescription' | 'unidentifiedName' | 'unidentifiedDescription' | 'value' | 'currencyId'>
   & { runtimeDescription?: string };
 
 /** Uses left as the block reads them, as the Inventory tab shows them (Q30). Null when there is nothing to say. */
@@ -87,15 +87,15 @@ export function buildInventoryContext(scene: InventoryScene, format: ContextForm
     const item: Named | undefined = instance.item.kind === 'item' ? items.get(instance.item.itemId) : runtime.get(instance.item.runtimeItemId);
     return item ? [{ item, instance }] : [];
   });
-  /** The item's Slot Rule; empty for an item with no slot or in a world with no Bodies. */
-  const slotMark = (item: Named) => slotRuleMark(item.slotRule, scene.equipment?.slots ?? []);
+  /** The instance's Slot Rule; empty for an item with no slot or in a world with no Bodies. */
+  const slotMark = (instance: ItemInstance) => slotRuleMark(slotRuleOf(instance.item, scene.items, scene.runtimeItems ?? []), scene.equipment?.slots ?? []);
   const currencies = scene.currencies ?? [];
   const worthMark = (item: Named, instance: ItemInstance) => {
     const worth = worthText(item, currencies, scene.items);
     return worth && fixedEnglish(`worth ${worth}${instance.quantity > 1 ? ' each' : ''}`);
   };
-  const nameOf = (item: Named, instance: ItemInstance) => instanceName(item, instance, slotMark(item), worthMark(item, instance));
-  const faceLine = (item: Named, instance: ItemInstance) => unidentifiedLine(item, instance, slotMark(item), worthMark(item, instance));
+  const nameOf = (item: Named, instance: ItemInstance) => instanceName(item, instance, slotMark(instance), worthMark(item, instance));
+  const faceLine = (item: Named, instance: ItemInstance) => unidentifiedLine(item, instance, slotMark(instance), worthMark(item, instance));
   const md = format === 'markdown';
   const xml = format === 'xml';
   const field = (key: string, value: string) => {
@@ -128,7 +128,7 @@ export function buildInventoryContext(scene: InventoryScene, format: ContextForm
     const slotsLine = own ? field(fixedEnglish('slots'), own.length ? own.map((s) => slotText(s.slot.name, s.capacity)).join(', ') : fixedEnglish('none')) : '';
     const equipped = held.filter(({ instance }) => instance.equipped).map(({ item, instance }) => {
       if (isUnidentified(instance)) return field(fixedEnglish('equipped'), faceLine(item, instance));
-      const text = aiText(item);
+      const text = aiText(item) || item.runtimeDescription;
       return field(fixedEnglish('equipped'), text ? `${nameOf(item, instance)}: ${text}` : nameOf(item, instance));
     });
     return block(fixedEnglish('owner'), name, slotsLine + balances.join('') + equipped.join('') + listed(fixedEnglish('carried'), held.filter(({ instance }) => !instance.equipped)));

@@ -30,6 +30,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The narration A/B probe replays captured turns with today's context against Context Selection's.** `npm run probe:narration-ab` scores coverage and tokens on every captured turn, narrates a fixed 40-turn sample, and labels fact errors blind.
     - **The narration A/B probe now tests one-line entries for the records the selection leaves out.** A third arm lists each one as a single line marked not here. The report counts fact errors on not-here records and stars the evidence turns.
     - **The presence layout probe tests two ways to give every listed person a presence in the narration prompt.** `npm run probe:presence-layout` narrates scripted Emberwatch turns against today's prompt, labels presence errors blind, and stars one example per case and arm.
+  - **Equip, Body changes and the AI's inventory list now read a slot on items the AI creates.** No game step sets that slot yet. A save keeps a valid slot and drops a malformed one.
 
 #### 🔧 Fixed
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ITEM_WHEN_LABEL, ITEM_WHEN_PROMPT_LABEL, WHEN_EMPTY_LABEL, WHEN_EMPTY_PROMPT_LABEL,
-  blankItem, duplicateItem, itemStackable, itemTraitOptions, itemsInSlot, parseItems, parsePlacements, wholeCount,
+  blankItem, duplicateItem, itemStackable, itemTraitOptions, itemsInSlot, parseItems, parsePlacements, parseRuntimeItems, wholeCount,
   withoutItemPlacements, withoutSlotRefs,
 } from './items';
 import type { Item, Placement } from '@/types';
@@ -166,5 +166,14 @@ describe('the item labels Formaquestion reads', () => {
     for (const kind of ['stays', 'gone', 'becomes', 'changesState'] as const) {
       expect(WHEN_EMPTY_PROMPT_LABEL[kind]).toBe(WHEN_EMPTY_LABEL[kind]);
     }
+  });
+});
+
+describe("a runtime item's Slot Rule on load", () => {
+  it('keeps each slot id once, drops a non-string one, and keeps no rule left empty', () => {
+    expect(parseRuntimeItems([
+      { id: 'a', name: 'A', slotRule: { mode: 'either', slotIds: ['off', 'main', 'off', 7] } },
+      { id: 'b', name: 'B', slotRule: { mode: 'either', slotIds: [7] } },
+    ])).toEqual([{ id: 'a', name: 'A', slotRule: { mode: 'either', slotIds: ['off', 'main'] } }, { id: 'b', name: 'B' }]);
   });
 });

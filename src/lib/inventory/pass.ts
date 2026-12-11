@@ -7,7 +7,7 @@ import { i18n } from '@/i18n/instance';
 import type { ResponseSchema } from '@/lib/aiRequest/responseSchema';
 import { parseJsonReply } from '@/lib/aiRequest/jsonReply';
 import type { PaymentStats } from '@/lib/currency/payment';
-import { sameWhere, stateWord } from '@/lib/items';
+import { sameWhere, slotRuleOf, stateWord } from '@/lib/items';
 import { escapeRegExp } from '@/lib/utils';
 import type { InventoryPassOp, InventoryPassOpKind, InventoryUseAfter, ItemInstance, ItemInstanceWhere, RuntimeItem } from '@/types';
 import type { InventoryCall, InventoryResult } from './index';
@@ -150,7 +150,7 @@ export interface InventoryPassResult extends InventoryResult {
 
 /** One whole reply through the validator, in order (Q22). Presence comes from `scene` unless `call` sets it. */
 export function applyInventoryPass(
-  instances: readonly ItemInstance[], passOps: readonly InventoryPassOp[], scene: PassScene, call: Omit<InventoryCall, 'source'>,
+  instances: readonly ItemInstance[], passOps: readonly InventoryPassOp[], scene: PassScene, call: Omit<InventoryCall, 'source' | 'runtimeItems'>,
 ): InventoryPassResult {
   const pass = startPass(instances, scene, call);
   const ops = guardTold(pass, passOps);
@@ -315,8 +315,7 @@ function namedSlot(pass: PassRun, instance: ItemInstance, name: string | undefin
   const key = itemNameKey(name ?? '');
   if (!key) return undefined;
   const slots = pass.call.world.slots ?? [];
-  const ref = instance.item;
-  const rule = ref.kind === 'item' ? pass.authored.find((a) => a.item.id === ref.itemId)?.item.slotRule : undefined;
+  const rule =slotRuleOf(instance.item, pass.scene.items, pass.runtimeItems);
   const own = slots.filter((s) => rule?.slotIds.includes(s.id)).map((s) => itemNameKey(s.name)).sort((a, b) => b.length - a.length);
   // Longest first, so `hand` never counts inside `off hand`. Whole names only, so `off handle` holds no `off hand`.
   let rest = key;

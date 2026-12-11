@@ -152,7 +152,7 @@ describe('applyInventoryOps', () => {
   const crown = item('crown', { stackable: false, slotRule: { mode: 'either', slotIds: ['head'] }, bound: true });
   const items = [potion, sword, wand, dagger, helm, crown];
   const call = (over: Partial<InventoryCall> = {}): InventoryCall =>
-    ({ world: { items, slots: [hand, head], bodies: [humanoid] }, source: 'panel', newId: ids(), ...over });
+    ({ world: { items, slots: [hand, head], bodies: [humanoid] }, source: 'panel', newId: ids(), runtimeItems: [], ...over });
   const of = (itemId: string, id: string, over: Partial<ItemInstance> = {}) => instance(id, { item: { kind: 'item', itemId }, ...over });
   const bramWhere = { kind: 'entity', id: 'bram' } as const;
   const cellar = { kind: 'location', id: 'cellar' } as const;
@@ -386,7 +386,7 @@ describe('presentEntityIds', () => {
 });
 
 describe('a use on a target', () => {
-  const call: InventoryCall = { world: { items: [potion, wand] }, source: 'script', newId: ids() };
+  const call: InventoryCall = { world: { items: [potion, wand] }, source: 'script', newId: ids(), runtimeItems: [] };
   const instance = (id: string, itemId: string): ItemInstance => ({ id, item: { kind: 'item', itemId }, where: you, quantity: 1, visibility: 'visible' });
 
   it('carries the target instance, as it stood, on the used event', () => {

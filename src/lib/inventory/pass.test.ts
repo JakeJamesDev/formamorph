@@ -469,6 +469,17 @@ describe("the pass's named slot (Q37, Q41, Q65)", () => {
   it('holds the name to one instance of a stack, the next taking the first free slot', () => {
     expect(slotsTaken(equipOn('Dagger', 'Off Hand', 2)).sort()).toEqual(['main', 'off']);
   });
+
+  it("equips a runtime item by its own Slot Rule, reading two of its slots as no name", () => {
+    const buckler: RuntimeItem = { id: 'rt', name: 'Buckler', slotRule: { mode: 'either', slotIds: ['off', 'main'] } };
+    const equipBuckler = (slot: string) => applyInventoryPass(
+      [{ id: 'c', item: { kind: 'runtime', runtimeItemId: 'rt' }, where: you, quantity: 1, visibility: 'visible' }],
+      [op('equip', 'Buckler', { owner: 'you', slot })], scene({ items, runtimeItems: [buckler], resolve: undefined }),
+      { world: { items, slots: hands, bodies: [bodyFixture({ id: 'b', name: 'B', entries: [{ slotId: 'main' }, { slotId: 'off' }] })] }, newId: ids() },
+    );
+    expect(slotsTaken(equipBuckler('Main Hand or Off Hand'))).toEqual(['off']);
+    expect(slotsTaken(equipBuckler('main hand'))).toEqual(['main']);
+  });
 });
 
 describe('pay', () => {

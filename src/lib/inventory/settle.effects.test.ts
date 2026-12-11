@@ -41,7 +41,7 @@ const start = (): Play => ({
 /** The validator, then the inventory settle at story hour `now`, as a panel use does. */
 function act(play: Play, ops: InventoryOp[], now = 0): Play {
   let n = play.instances.length;
-  const { instances, itemUses } = applyInventoryOps(play.instances, ops, { world: { items }, source: 'script', newId: () => `c${n++}` });
+  const { instances, itemUses } = applyInventoryOps(play.instances, ops, { world: { items }, source: 'script', newId: () => `c${n++}`, runtimeItems: [] });
   const settled = settleInventory({ instances, previous: play.instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers, itemUses, now }, world);
   return { instances: settled.instances, traits: settled.traits, ledger: settled.ledger, modifiers: settled.modifiers, log: settled.log };
 }
@@ -112,8 +112,8 @@ describe('an item use that applies an Effect', () => {
   it('applies at the row\'s power, from the item\'s user', () => {
     const elixir: Item = { ...tonic, id: 'elixir', name: 'Elixir', modifiers: [{ id: 'e', kind: 'effect', effectId: 'might', power: 2, when: 'used' }] };
     const strong = { ...world, items: [...items, elixir] };
-    const [held] = applyInventoryOps([], [gain('elixir')], { world: { items: strong.items }, source: 'script', newId: () => 'c0' }).instances;
-    const { instances, itemUses } = applyInventoryOps([held], [{ kind: 'use', instanceId: 'c0' }], { world: { items: strong.items }, source: 'script', newId: () => 'c1' });
+    const [held] = applyInventoryOps([], [gain('elixir')], { world: { items: strong.items }, source: 'script', newId: () => 'c0', runtimeItems: [] }).instances;
+    const { instances, itemUses } = applyInventoryOps([held], [{ kind: 'use', instanceId: 'c0' }], { world: { items: strong.items }, source: 'script', newId: () => 'c1', runtimeItems: [] });
     const settled = settleInventory({ instances, previous: [held], traits: start().traits, ledger: undefined, modifiers: {}, itemUses, now: 0 }, strong);
     expect(settled.modifiers.hero[0]).toMatchObject({ power: 2, from: 'hero', values: { strength: 4 } });
   });
@@ -169,8 +169,8 @@ describe('a `you` use whose Effect trait sits in another played entity\'s tree',
   };
 
   it('puts the copy on the stat owner and holds the trait on the tree owner until the copy ends', () => {
-    const [tonicInYou] = applyInventoryOps([], [{ kind: 'gain', itemId: 'tonic', quantity: 1, to: { kind: 'you' } }], { world: { items }, source: 'script', newId: () => 'c0' }).instances;
-    const { instances, itemUses } = applyInventoryOps([tonicInYou], [{ kind: 'use', instanceId: 'c0' }], { world: { items }, source: 'script', newId: () => 'c1' });
+    const [tonicInYou] = applyInventoryOps([], [{ kind: 'gain', itemId: 'tonic', quantity: 1, to: { kind: 'you' } }], { world: { items }, source: 'script', newId: () => 'c0', runtimeItems: [] }).instances;
+    const { instances, itemUses } = applyInventoryOps([tonicInYou], [{ kind: 'use', instanceId: 'c0' }], { world: { items }, source: 'script', newId: () => 'c1', runtimeItems: [] });
     const used = settleInventory({ instances, previous: [tonicInYou], traits, ledger: undefined, modifiers: {}, itemUses, now: 1 }, split);
     expect(Object.keys(used.modifiers)).toEqual(['body']);
     expect(used.traits.entityStats!.body.find((s) => s.id === 'strength')!.value).toBe(7);

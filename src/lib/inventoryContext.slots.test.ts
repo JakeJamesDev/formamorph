@@ -72,6 +72,21 @@ describe("the Inventory chip's slots (Q52, Q53)", () => {
     expect(out).toContain('**lying here:** Iron Helm (Head)');
   });
 
+  it("marks a slotted runtime item's Slot Rule, none on a slot-less one, and gives an equipped one its description", () => {
+    const runtime = (runtimeItemId: string, extra: Partial<ItemInstance> = {}): ItemInstance =>
+      ({ ...instance('coin', { kind: 'you' }), item: { kind: 'runtime', runtimeItemId }, ...extra });
+    const out = chipValues({
+      ...scene([runtime('band', { equipped: { slotId: 'head', order: 1 } }), runtime('mitt'), runtime('pebble')], equipment([HUMANOID])),
+      runtimeItems: [
+        { id: 'band', name: 'Reed Band', description: 'A circlet of woven reeds.', slotRule: { mode: 'either', slotIds: ['head'] } },
+        { id: 'mitt', name: 'Old Mitt', slotRule: { mode: 'either', slotIds: ['hand', 'head'] } },
+        { id: 'pebble', name: 'Smooth Pebble' },
+      ],
+    })('<INVENTORY|markdown>');
+    expect(out).toContain('**equipped:** Reed Band (Head): A circlet of woven reeds.');
+    expect(out).toContain('**carried:** Old Mitt (Hand or Head), Smooth Pebble\n');
+  });
+
   it.each([
     ['<INVENTORY|markdown>', '**carried:** Stone Knife (Hand or Head), Iron Helm (Head)', '**equipped:** Long Pike (Hand + Head)'],
     ['<INVENTORY|xml>', '<carried>Stone Knife (Hand or Head), Iron Helm (Head)</carried>', '<equipped>Long Pike (Hand + Head)'],

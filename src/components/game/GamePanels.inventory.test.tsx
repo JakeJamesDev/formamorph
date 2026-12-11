@@ -126,6 +126,16 @@ describe('RightPanel — Inventory tab', () => {
     expect(mine(h.gameplay()).find((c) => c.id === 'a')?.equipped?.slotId).toBe('hand');
   });
 
+  it('equips a runtime item by its own Slot Rule', async () => {
+    const shiv = instance('r', 'x', { item: { kind: 'runtime', runtimeItemId: 'shiv' } });
+    const h = renderRightPanel({}, {
+      ...stage([shiv]),
+      seed: (g: Gameplay) => { stage([shiv]).seed(g); g.setRuntimeItems([{ id: 'shiv', name: 'Bone Shiv', slotRule: { mode: 'either', slotIds: ['head'] } }]); },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Equip Bone Shiv' }));
+    expect(mine(h.gameplay())[0].equipped?.slotId).toBe('head');
+  });
+
   it('offers Unequip and no Equip on an instance whose stored slot the Body lacks', async () => {
     renderRightPanel({}, stage([instance('w', 'whip', { equipped: { slotId: 'tail', order: 1 } })]));
     await screen.findByRole('button', { name: 'Unequip Whip' });

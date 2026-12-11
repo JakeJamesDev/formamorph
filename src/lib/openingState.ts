@@ -144,7 +144,7 @@ export function openingFold(
   const itemInstances = startingInstances(startWorld, ref, newId, equipRequirement({ traits: traitState, ledger: undefined }, settleWorld));
   // Seeded Item Instances apply their effects, On First Obtain included (Q59).
   const items = settleInventory(
-    { instances: itemInstances, traits: traitState, ledger: undefined },
+    { instances: itemInstances, runtimeItems: [], traits: traitState, ledger: undefined },
     { ...settleWorld, bodies: { bodies: world.bodies, slots: world.slots, entities: [...entities, ...library] } },
   );
   // Each pick keeps the rows it starts with, whatever the author edits later (Q7).

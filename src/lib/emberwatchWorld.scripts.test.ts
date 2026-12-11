@@ -220,7 +220,7 @@ describe('the Flask of Lamp Oil script', () => {
   const lanternAt = (id: string, where: ItemInstanceWhere, uses: number): ItemInstance =>
     ({ id, item: { kind: 'item', itemId: lantern.id }, where, quantity: 1, visibility: 'visible', state: { uses } });
   const apply: ApplyInventory = (instances, ops) =>
-    applyInventoryOps(instances, ops, { world: { items, slots: world.slots }, source: 'script', newId: () => 'new' });
+    applyInventoryOps(instances, ops, { world: { items, slots: world.slots }, source: 'script', newId: () => 'new', runtimeItems: [] });
 
   const sword: ItemInstance = { id: 'sword', item: { kind: 'item', itemId: itemNamed('Steel Longsword').id }, where: you, quantity: 1, visibility: 'visible' };
 

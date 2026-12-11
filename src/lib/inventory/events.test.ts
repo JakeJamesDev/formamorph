@@ -18,7 +18,7 @@ const instance = (id: string, itemId: string, over: Partial<ItemInstance> = {}):
 
 const call = (source: InventoryCall['source'] = 'script'): InventoryCall => {
   let i = 0;
-  return { world: { items: [potion, ring, wand], slots: [{ id: 'finger', name: 'Finger' }], bodies: [bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'finger' }] })] }, source, newId: () => `n${i++}` };
+  return { world: { items: [potion, ring, wand], slots: [{ id: 'finger', name: 'Finger' }], bodies: [bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'finger' }] })] }, source, newId: () => `n${i++}`, runtimeItems: [] };
 };
 const events = (instances: ItemInstance[], ops: InventoryOp[], source?: InventoryCall['source']) =>
   applyInventoryOps(instances, ops, call(source)).events.map(({ timing, instanceId, where, quantity }) => [timing, instanceId, where, quantity]);
@@ -55,7 +55,7 @@ describe('applyInventoryOps events (Q33, Q134–Q140)', () => {
     const flask = item('flask', { uses: 1, whenEmpty: { kind: 'becomes', itemId: 'wand' } });
     const world = { items: [flask, wand] };
     let i = 0;
-    const result = applyInventoryOps([instance('f', 'flask')], [{ kind: 'use', instanceId: 'f' }], { world, source: 'panel', newId: () => `n${i++}` });
+    const result = applyInventoryOps([instance('f', 'flask')], [{ kind: 'use', instanceId: 'f' }], { world, source: 'panel', newId: () => `n${i++}`, runtimeItems: [] });
     expect(result.events.map((e) => [e.timing, e.itemId, e.instanceId])).toEqual([['used', 'flask', 'f'], ['gained', 'wand', 'n0']]);
   });
 

@@ -36,7 +36,7 @@ const start = (persona: PersonaRef, entityStats: EntityStatValues): { play: Play
 };
 const run = (world: InventorySettleWorld, play: Play, ...ops: InventoryOp[]): Play => {
   let n = play.instances.length;
-  const { instances, itemUses } = applyInventoryOps(play.instances, ops, { world: { items, slots: [{ id: 'finger', name: 'Finger' }], bodies: [bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'finger' }] })] }, source: 'script', newId: () => `c${n++}` });
+  const { instances, itemUses } = applyInventoryOps(play.instances, ops, { world: { items, slots: [{ id: 'finger', name: 'Finger' }], bodies: [bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'finger' }] })] }, source: 'script', newId: () => `c${n++}`, runtimeItems: [] });
   const settled = settleInventory({ instances, previous: play.instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers, itemUses, now: 0 }, world);
   return { instances: settled.instances, traits: settled.traits, ledger: settled.ledger, modifiers: settled.modifiers, log: settled.log };
 };

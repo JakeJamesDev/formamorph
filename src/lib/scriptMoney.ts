@@ -7,7 +7,7 @@ import { applyInventoryOps, type InventoryOp } from '@/lib/inventory';
 import type { OwnRunWrites, SandboxMoney, ScriptPayment } from '@/lib/statCodeExecutor';
 import { randomUUID } from '@/lib/uuid';
 import { clamp } from '@/lib/utils';
-import type { Currency, Item, ItemInstance, PlayerStat, Slot } from '@/types';
+import type { Currency, Item, ItemInstance, PlayerStat, RuntimeItem, Slot } from '@/types';
 
 /** What one script run reads and settles money over: the chain's state, which the run's own writes then move. */
 export interface ScriptMoneyState extends MoneyOwners {
@@ -17,6 +17,7 @@ export interface ScriptMoneyState extends MoneyOwners {
   itemNames: readonly ItemName[];
   slots: readonly Slot[];
   instances: readonly ItemInstance[];
+  runtimeItems: readonly RuntimeItem[];
   stats: PaymentStats;
 }
 
@@ -67,7 +68,7 @@ export function scriptMoney(state: ScriptMoneyState): SandboxMoney {
       return refused(withNew.settled ? NEW_ITEMS_REFUSAL : plan.reason);
     }
     if (plan.ops.length) {
-      instances = applyInventoryOps(instances, plan.ops, { world, source: 'script', newId: randomUUID }).instances;
+      instances = applyInventoryOps(instances, plan.ops, { world, source: 'script', newId: randomUUID, runtimeItems: state.runtimeItems }).instances;
       ops.push(...plan.ops);
     }
     if (plan.stats.length) {
@@ -91,7 +92,7 @@ export function scriptMoney(state: ScriptMoneyState): SandboxMoney {
     ownWrites: (own) => {
       const verbs = own.ops.slice(verbsSeen);
       verbsSeen = own.ops.length;
-      if (verbs.length) instances = applyInventoryOps(instances, verbs, { world, source: 'script', newId: randomUUID }).instances;
+      if (verbs.length) instances = applyInventoryOps(instances, verbs, { world, source: 'script', newId: randomUUID, runtimeItems: state.runtimeItems }).instances;
       written = own.stats;
       stats = {
         globalStats: nowOf(null, started.globalStats),

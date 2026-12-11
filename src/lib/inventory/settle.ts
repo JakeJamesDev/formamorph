@@ -24,7 +24,7 @@ import {
   type EffectEvent, type RowApplication,
 } from '@/lib/modifierSettle';
 import type {
-  BodyModifierRow, BodyPick, BodyRuntime, BodySourceOn, BodyTraitOn, Effect, ModifierLedger, EntityStatValues, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ItemTiming, PersonaRef, Slot,
+  BodyModifierRow, BodyPick, BodyRuntime, BodySourceOn, BodyTraitOn, Effect, ModifierLedger, EntityStatValues, Item, ItemInstance, ItemInstanceWhere, ItemEffectLedger, ItemTiming, PersonaRef, RuntimeItem, Slot,
   StatModifierRow, Trait, TraitModifierRow,
 } from '@/types';
 import type { StoredSighting } from '@/lib/items';
@@ -38,6 +38,8 @@ export const SETTLE_CAP = 10;
 
 export interface InventorySettleState {
   instances: readonly ItemInstance[];
+  /** The runtime items the instances name. Absent ⇒ none. */
+  runtimeItems?: readonly RuntimeItem[];
   /** The Item Instances before the change being settled, which name the items whose grants leave. */
   previous?: readonly ItemInstance[];
   traits: TraitRuntimeState;
@@ -133,7 +135,7 @@ interface Pass {
 const same = (text: string) => text;
 
 /** The settle's reading of the world. */
-function reader(world: InventorySettleWorld) {
+function reader(world: InventorySettleWorld, runtimeItems: readonly RuntimeItem[] = []) {
   const items = new Map(world.items.map((item) => [item.id, item]));
   const persona = world.persona ?? world.traits.persona;
   const nameOf = world.nameOf ?? ((trait: Trait) => trait.name);
@@ -226,8 +228,9 @@ function reader(world: InventorySettleWorld) {
   const itemOf = (instance: ItemInstance) => (instance.item.kind === 'item' ? items.get(instance.item.itemId) : undefined);
   /** An instance as the log names it: "An item" when it is hidden (Q63), the unidentified face when unidentified (Q17).
    *  `fixed` names a hidden one in fixed English, for the equip refusal a save and a script read. */
+  const namedItemOf = (ref: ItemInstance['item']) => (ref.kind === 'item' ? items.get(ref.itemId) : runtimeItems.find((r) => r.id === ref.runtimeItemId));
   const instanceName = (instance: ItemInstance, fixed = false) => {
-    const item = itemOf(instance);
+    const item = namedItemOf(instance.item);
     const name = item && seenItemName(item, instanceSighting(instance));
     if (name) return resolve(name);
     return fixed ? fixedEnglish('An item') : i18n.t(($) => $.game.inventoryLog.anItem);
@@ -359,7 +362,7 @@ const unequipped = (instance: ItemInstance): ItemInstance => {
  * diagnostic. Never changes its inputs.
  */
 export function settleInventory(state: InventorySettleState, world: InventorySettleWorld): InventorySettleResult {
-  const read = reader(world);
+  const read = reader(world, state.runtimeItems);
   const cap = world.cap ?? SETTLE_CAP;
   if (state.previous) read.remember(state.previous, state.ledger);
   const persona = world.persona ?? world.traits.persona;
@@ -397,7 +400,9 @@ export function settleInventory(state: InventorySettleState, world: InventorySet
       { traits: { ...scope, global: inAuthoredOrder(scope.global, globalOrder) }, instances, ledger: current.modifiers }, world,
     ));
     picks = picksOf(sourcesOn, tw, current.traits.traits, persona, world);
-    const misfits = world.bodies ? bodyMisfits(instances, { ...world.bodies, items: world.items, modifierPicks: picks, basePicks: baseAfter }, persona) : [];
+    const misfits = world.bodies
+      ? bodyMisfits(instances, { ...world.bodies, items: world.items, runtimeItems: state.runtimeItems ?? [], modifierPicks: picks, basePicks: baseAfter }, persona)
+      : [];
     const failing = instances.filter((instance) => {
       if (!instance.equipped || misfits.includes(instance)) return false;
       const rows = read.requirementStates(current, instance, instances);
@@ -481,7 +486,7 @@ function bodyChangeLog(change: BodyChange): string[] {
 /** Why `instance` cannot be equipped under `instances` (Q49), or null when its requirement holds. For the validator's
  *  equip check. */
 export function equipRequirement(state: Omit<InventorySettleState, 'instances'>, world: InventorySettleWorld) {
-  const read = reader(world);
+  const read = reader(world, state.runtimeItems);
   return (instance: ItemInstance, instances: readonly ItemInstance[]): string | null => {
     const rows = read.requirementStates(state, instance, instances);
     if (!rows || rows.some((row) => row.holds)) return null;
@@ -494,7 +499,8 @@ export function equipRequirement(state: Omit<InventorySettleState, 'instances'>,
  * The same state, and no `items`, when nothing moves. It applies no Effect, but brings the held copies in line.
  */
 export function settleTraitsWithItems(
-  state: TraitRuntimeState, held: Pick<InventorySettleState, 'instances' | 'ledger' | 'now' | 'bodies' | 'modifiers'>, world: InventorySettleWorld,
+  state: TraitRuntimeState, held: Pick<InventorySettleState, 'instances' | 'runtimeItems' | 'ledger' | 'now' | 'bodies' | 'modifiers'>,
+  world: InventorySettleWorld,
 ): GatedTraitResult {
   const settled = settleInventory({ ...held, traits: state }, world);
   const itemsMoved = settled.instances !== held.instances || JSON.stringify(settled.ledger) !== JSON.stringify(held.ledger ?? {})

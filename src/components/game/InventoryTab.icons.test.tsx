@@ -149,6 +149,13 @@ describe('Carried and Here rows', () => {
     expect(iconIn(rowOf('Rusty Dagger'))).toBe('dagger');
   });
 
+  it("a runtime item reads the icon of its own Slot Rule's slot", () => {
+    const instance: ItemInstance = { id: 'r', item: { kind: 'runtime', runtimeItemId: 'rt' }, where: { kind: 'you' }, quantity: 1, visibility: 'visible' };
+    const runtimeItems = [{ id: 'rt', name: 'Whisper', slotRule: { mode: 'either' as const, slotIds: ['neck'] } }];
+    render(<InventoryTab {...props({ body: undefined, slots: [], instances: [instance], runtimeItems, imageOf: undefined })} />);
+    expect(iconIn(rowOf('Whisper'))).toBe('necklace');
+  });
+
   it('an item with no name reads the generic icon', () => {
     render(<InventoryTab {...props({ body: undefined, slots: [], items: [item('a', '')], instances: [carried('a')], imageOf: undefined })} />);
     expect(iconIn(rowOf('Unknown Item'))).toBe('generic');

@@ -63,7 +63,7 @@ export function livePlaythrough(stats: PlayerStat[], instances: readonly ItemIns
   const inventory: InventoryReads = {
     traits: [bold], world: { items, slots: [hand], bodies: [humanoid], entities: [] }, items, effects: undefined, persona: asMira, gameTime: 0,
     gatedWorld, settleWorldOf: (world) => ({ items, traits: world, bodies: { items, slots: [hand], bodies: [humanoid], entities: [] } }),
-    liveTraits: () => traitState, liveItems: () => held(instances), effectTime: () => null,
+    liveTraits: () => traitState, liveItems: () => held(instances), liveRuntimeItems: () => [], effectTime: () => null,
   };
   const read: PlaythroughRead = {
     source: 'live',

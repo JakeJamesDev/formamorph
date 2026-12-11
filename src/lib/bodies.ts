@@ -3,9 +3,9 @@
  * every slot reader takes.
  */
 import { boxLabel, parseAspect, parseBackdrop, parseEntryLayout, type BoxRef } from '@/lib/bodyLayout';
-import { itemsInSlot, occupiedSlots, ruleGaps, ruleKeeps } from '@/lib/items';
+import { itemsInSlot, occupiedSlots, ruleGaps, ruleKeeps, slotRuleOf } from '@/lib/items';
 import { usedByText } from '@/lib/usedByText';
-import type { Body, BodyEntry, BodyPick, Item, ItemInstance, ItemInstanceWhere, PersonaRef, Slot, SlotRule, Trait } from '@/types';
+import type { Body, BodyEntry, BodyPick, Item, ItemInstance, ItemInstanceWhere, PersonaRef, RuntimeItem, Slot, SlotRule, Trait } from '@/types';
 import { i18n } from '@/i18n/instance';
 
 /** The authored slice the resolver reads. An absent slice reads as empty. */
@@ -211,10 +211,13 @@ export const parseBodies = (raw: unknown): Body[] => (Array.isArray(raw) ? raw :
  *  lacks, the most recently equipped where a capacity dropped (Q12, Q40), and an instance its item's rule no longer
  *  allows (Q55). */
 export function bodyMisfits(
-  instances: readonly ItemInstance[], world: BodyWorld & { slots?: readonly Slot[]; items: readonly Item[] }, persona: PersonaRef | undefined,
+  instances: readonly ItemInstance[], world: BodyWorld & { slots?: readonly Slot[]; items: readonly Item[]; runtimeItems: readonly RuntimeItem[] },
+  persona: PersonaRef | undefined,
 ): ItemInstance[] {
-  const items = new Map(world.items.map((item) => [item.id, item]));
-  const itemOf = (instance: ItemInstance) => (instance.item.kind === 'item' ? items.get(instance.item.itemId) : undefined);
+  const { items, runtimeItems } = world;
+  // An item the playthrough no longer holds has no rule to break.
+  const known = ({ item: ref }: ItemInstance) => (ref.kind === 'item' ? items.some((i) => i.id === ref.itemId) : runtimeItems.some((r) => r.id === ref.runtimeItemId));
+  const itemOf = (instance: ItemInstance) => (known(instance) ? { slotRule: slotRuleOf(instance.item, items, runtimeItems) } : undefined);
   const worn = instances.flatMap((instance) => (instance.equipped && instance.where.kind !== 'location' ? [{ instance, owner: instance.where, stored: instance.equipped.slotId }] : []));
   const used = new Map<string, number>();
   const ownerSlotKey = (owner: SlotOwner, slotId: string) => `${slotOwnerKey(owner)}|${slotId}`;

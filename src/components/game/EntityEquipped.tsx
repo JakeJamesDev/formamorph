@@ -7,7 +7,7 @@ import { useGameplay } from '@/contexts/GameplayContext';
 import { visibleItemImage } from '@/lib/imageVisibility';
 import { instanceWorthFacts } from '@/lib/currency';
 import { instanceItemIcon } from '@/lib/itemIcons';
-import { instanceFace, instanceFacts, instanceName, occupiedSlots } from '@/lib/items';
+import { instanceFace, instanceFacts, instanceName, occupiedSlots, slotRuleOf } from '@/lib/items';
 import { visibleWorn } from '@/lib/inventory';
 import { playsAs } from '@/lib/owners';
 import { usePlaceholderResolver } from '@/lib/usePlaceholderResolver';
@@ -23,7 +23,7 @@ import { PanelSubheader } from './PanelOwnerCard';
  */
 export function EntityEquipped({ entity }: { entity: Entity }) {
   const { t } = useTranslation('play');
-  const { viewItemInstances, personaRef } = useGameplay();
+  const { viewItemInstances, personaRef, runtimeItems } = useGameplay();
   const data = useGameDataOptional();
   const resolveText = usePlaceholderResolver();
   const gateInput = useViewedGateInput();
@@ -33,13 +33,14 @@ export function EntityEquipped({ entity }: { entity: Entity }) {
   if (worn.length === 0) return null;
   const slotName = (slotId: string) => resolveText(data?.slots?.find((s) => s.id === slotId)?.name ?? '');
   const itemOf = ({ item: ref }: ItemInstance) => (ref.kind === 'item' ? data?.items?.find((i) => i.id === ref.itemId) : undefined);
-  const nameOf = (instance: ItemInstance) => instanceName(instance, data?.items ?? [], [], resolveText);
+  const ruleOf = (instance: ItemInstance) => ({ slotRule: slotRuleOf(instance.item, data?.items ?? [], runtimeItems) });
+  const nameOf = (instance: ItemInstance) => instanceName(instance, data?.items ?? [], runtimeItems, resolveText);
   const imageOf = (instance: ItemInstance) => {
     const item = itemOf(instance);
     return item && visibleItemImage(item, instance, gateInput, data?.worldOverview.mediaList, overrides.itemPicture(instance.id));
   };
   const shownIconOf = (instance: ItemInstance) =>
-    instanceItemIcon(instance, itemOf(instance), { name: nameOf(instance), slots: data?.slots ?? [], readText: resolveText, image: imageOf(instance) });
+    instanceItemIcon(instance, { icon: itemOf(instance)?.icon, ...ruleOf(instance) }, { name: nameOf(instance), slots: data?.slots ?? [], readText: resolveText, image: imageOf(instance) });
   // An instance that left the entity closes its popup.
   const viewing = worn.find((instance) => instance.id === viewingId);
   const viewingItem = viewing && itemOf(viewing);
@@ -47,23 +48,20 @@ export function EntityEquipped({ entity }: { entity: Entity }) {
     <section aria-label={t(($) => $.play.equipped.title)} className="flex flex-col">
       <PanelSubheader>{t(($) => $.play.equipped.title)}</PanelSubheader>
       <ul>
-        {worn.map((instance) => {
-          const item = itemOf(instance);
-          return (
-            <li key={instance.id} className="relative flex items-center gap-2 rounded-md hover:bg-secondary/60">
-              <ItemRowArt shown={shownIconOf(instance)} />
-              {/* The name's button covers the row, so the art and the slot open the popup too. */}
-              <button
-                type="button"
-                onClick={() => setViewingId(instance.id)}
-                className="rounded-sm text-left after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
-              >
-                {nameOf(instance)}
-              </button>
-              <Meta>{occupiedSlots(instance, item).map(slotName).join(' + ')}</Meta>
-            </li>
-          );
-        })}
+        {worn.map((instance) => (
+          <li key={instance.id} className="relative flex items-center gap-2 rounded-md hover:bg-secondary/60">
+            <ItemRowArt shown={shownIconOf(instance)} />
+            {/* The name's button covers the row, so the art and the slot open the popup too. */}
+            <button
+              type="button"
+              onClick={() => setViewingId(instance.id)}
+              className="rounded-sm text-left after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+            >
+              {nameOf(instance)}
+            </button>
+            <Meta>{occupiedSlots(instance, ruleOf(instance)).map(slotName).join(' + ')}</Meta>
+          </li>
+        ))}
       </ul>
       {viewing && (
         <ItemModal

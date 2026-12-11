@@ -1,6 +1,6 @@
 import type { MentionReadingMap } from '@/lib/coref/mentionReadings';
 import type { MentionCorrectionMap } from '@/lib/coref/mentionCorrections';
-import type { Stat, Trait, TraitRow, Entity, Dictionary, CommunityLink, PlacementWhere, BodyPick, AllowedWeatherKind, WorldOptionValueOf, SupporterCopyMarker, LibrarySupporterCopyMarker } from './world';
+import type { Stat, Trait, TraitRow, Entity, Dictionary, CommunityLink, PlacementWhere, BodyPick, AllowedWeatherKind, SlotRule, WorldOptionValueOf, SupporterCopyMarker, LibrarySupporterCopyMarker } from './world';
 import type { ChatMessage } from './ai';
 import type { ActionSnapshot, ListedAction, SentActionList } from '@/lib/actionList';
 import type { ScriptTell } from '@/lib/scriptTells';
@@ -305,12 +305,13 @@ export interface AvatarListingContent {
 /** What an Item Instance is an instance of: an authored item, or a runtime item the Inventory pass made. */
 export type ItemRef = { kind: 'item'; itemId: string } | { kind: 'runtime'; runtimeItemId: string };
 
-/** An item the Inventory pass named that the world does not define: Stackable and Consumable, no slot, no
- *  effects (Q56). */
+/** An item the Inventory pass named that the world does not define: Stackable and Consumable, no effects (Q56).
+ *  Absent `slotRule` = it can't be equipped; present, it is Either of. */
 export interface RuntimeItem {
   id: string;
   name: string;
   description?: string;
+  slotRule?: SlotRule;
 }
 
 export type InventoryPassOpKind = 'gain' | 'lose' | 'transfer' | 'equip' | 'unequip' | 'use' | 'change' | 'reveal' | 'pay' | 'buy';

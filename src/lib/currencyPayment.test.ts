@@ -32,7 +32,7 @@ function settle(instances: ItemInstance[], payer: SlotOwner | null, payee: SlotO
   const plan = planPayment(currency, payer, payee, amount, state(instances), items);
   if (!plan.settled) throw new Error(plan.reason);
   let next = 0;
-  const { instances: after, diagnostics, events } = applyInventoryOps(instances, plan.ops, { world: { items }, source: 'pass', newId: () => `new${next++}` });
+  const { instances: after, diagnostics, events } = applyInventoryOps(instances, plan.ops, { world: { items }, source: 'pass', newId: () => `new${next++}`, runtimeItems: [] });
   expect(diagnostics).toEqual([]);
   const count = (where: SlotOwner) => Object.fromEntries(after
     .filter((c) => c.where.kind === where.kind && (where.kind === 'you' || (c.where.kind === 'entity' && c.where.id === where.id)))

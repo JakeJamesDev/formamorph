@@ -13,7 +13,7 @@ const instance = (id: string, itemId: string, over: Partial<ItemInstance> = {}):
 
 const call = (over: Partial<InventoryCall> = {}): InventoryCall => ({
   world: { items: [item('coin'), item('ring', { stackable: false, slotRule: { mode: 'either', slotIds: ['finger'] } })], slots: [{ id: 'finger', name: 'Finger' }], bodies: [bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'finger' }] })] },
-  source: 'pass', newId: ids(), ...over,
+  source: 'pass', newId: ids(), runtimeItems: [], ...over,
 });
 
 describe('reveal', () => {

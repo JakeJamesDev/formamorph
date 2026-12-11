@@ -31,7 +31,7 @@ const turnOf = (items: Item[], instances: ItemInstance[], over: Partial<FlatStat
 
 let ids = 0;
 const applyWith = (items: Item[]): ApplyInventory => (instances, ops) =>
-  applyInventoryOps(instances, ops, { world: { items }, source: 'script', newId: () => `new-${(ids += 1)}` });
+  applyInventoryOps(instances, ops, { world: { items }, source: 'script', newId: () => `new-${(ids += 1)}`, runtimeItems: [] });
 
 const event = (timing: ItemScriptTiming, itemId: string, instanceId: string, where: ItemInstance['where']): ItemScriptEvent =>
   ({ timing, itemId, instanceId, where, quantity: 1, by: 'story' });

@@ -39,7 +39,7 @@ function run(code: string, state: Partial<ScriptMoneyState> = {}, over: Partial<
   const money = scriptMoney({
     currencies: [MONEY, CREDITS, GOATS], items, itemNames: items, slots: [],
     placements: [{ id: 'p', source: { kind: 'item', itemId: 'copper' }, where: { kind: 'entity', id: 'e-keeper' }, quantity: 3 }],
-    instances: copies, stats: { globalStats: [], entityStats: { 'e-hero': [funds(50)], 'e-keeper': [funds(5)] } },
+    instances: copies, runtimeItems: [], stats: { globalStats: [], entityStats: { 'e-hero': [funds(50)], 'e-keeper': [funds(5)] } },
     playedIds: ['e-hero'], statsOn: (_id, stats) => stats,
     ...state,
   });
@@ -219,7 +219,7 @@ describe('executeStatCode currencies', () => {
   it('reads a script’s own `self.value` write in balance', async () => {
     const purse = funds(50);
     const money = scriptMoney({
-      currencies: [CREDITS], items, itemNames: items, slots: [], placements: [], instances: [],
+      currencies: [CREDITS], items, itemNames: items, slots: [], placements: [], instances: [], runtimeItems: [],
       stats: { globalStats: [purse], entityStats: {} }, playedIds: ['e-hero'], statsOn: (_id, stats) => stats,
     });
     const res = await executeStatCode(`

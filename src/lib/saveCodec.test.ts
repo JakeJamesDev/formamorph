@@ -16,7 +16,7 @@ import { decode, encode, storedText } from '@/test/saveFixtures/stored';
 import { readIn, STATE_FIELDS, type ProviderValue } from '@/test/saveFixtures/valueList';
 import { BASE_WORLD, loadArgsOf } from '@/test/saveFixtures/worlds';
 import { traitRows } from '@/test/traitRows';
-import type { GameState, LogEntry, PlayerStat, SaveRecord, World } from '@/types';
+import type { GameState, LogEntry, PlayerStat, RuntimeItem, SaveRecord, World } from '@/types';
 
 /** The written records' clock. */
 const WRITTEN_AT = '2026-06-01T12:00:00.000Z';
@@ -400,6 +400,23 @@ describe('the Save Codec round-trips a playthrough', () => {
     });
     expect(runtimeDictionaries).toEqual(FULL_PLAYTHROUGH.runtimeDictionaries);
     expect({ carriedSupporterCopy, entityImageIndex, locationImageIndex, pendingAttachments }).toEqual({ carriedSupporterCopy: null, entityImageIndex: {}, locationImageIndex: {}, pendingAttachments: [] });
+  });
+
+  it("keeps a runtime item's Either of Slot Rule, and loads one with a malformed rule as slot-less", async () => {
+    const buckler: RuntimeItem = { id: 'buckler', name: 'Buckler', slotRule: { mode: 'either', slotIds: ['off', 'lost-slot'] } };
+    // Hand-edited saves: rules play never writes.
+    const malformed = [
+      { id: 'tusk', name: 'Tusk', slotRule: { mode: 'all', slotIds: ['main', 'off'] } },
+      { id: 'reed', name: 'Reed', slotRule: { mode: 'either', slotIds: 'main' } },
+      { id: 'shell', name: 'Shell', slotRule: { mode: 'either', slotIds: [] } },
+      { id: 'bead', name: 'Bead', slotRule: 'main' },
+    ] as unknown as RuntimeItem[];
+    const played = { ...FULL_PLAYTHROUGH, runtimeItems: [buckler, ...malformed] };
+    const { record } = writtenParts(played, { ...manual, id: 'slots', name: 'Slots' });
+    const { playthrough } = await decodeSave(decode<SaveRecord>(encode(record)), saveWorldOf(BASE_WORLD, true), noFlatten);
+    const loaded = [buckler, ...malformed.map(({ id, name }) => ({ id, name }))];
+    expect(playthrough?.state.runtimeItems).toEqual(loaded);
+    expect(playthrough?.rollbackStates.map((s) => s.runtimeItems)).toEqual([loaded, loaded]);
   });
 });
 

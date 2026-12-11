@@ -14,9 +14,9 @@ import { fillBoxes } from '@/lib/bodyLayout';
 import { instanceWorthFacts, type BalanceRow } from '@/lib/currency';
 import { instanceItemIcon } from '@/lib/itemIcons';
 import type { Picture } from '@/lib/layeredImages';
-import { byEquipOrder, instanceFace, instanceName, instanceFacts, instanceState, itemUsable, occupiedSlots, ruleGaps, usesLeft, usesLine, wholeCount } from '@/lib/items';
+import { byEquipOrder, instanceFace, instanceName, instanceFacts, instanceState, itemUsable, occupiedSlots, ruleGaps, slotRuleOf, usesLeft, usesLine, wholeCount } from '@/lib/items';
 import type { InventoryOp } from '@/lib/inventory';
-import type { Body, Currency, Item, ItemInstance, ItemInstanceWhere, RuntimeItem, Slot } from '@/types';
+import type { Body, Currency, Item, ItemInstance, ItemInstanceWhere, RuntimeItem, Slot, SlotRule } from '@/types';
 import { ItemModal } from '../modals/ItemModal';
 import { EquippedSection } from './EquippedSection';
 import { BodySourceLine } from './modifiers/SourceLines';
@@ -187,14 +187,13 @@ function UseButton({ instance, item, name, disabled, onOps }: {
 }
 
 /** Equip: at once with no choice of slot, through a list of the slots when Either of leaves two or more (Q37). */
-function EquipButton({ instance, item, name, slots, disabled, resolveText, onOps }: {
-  instance: ItemInstance; item: Item | undefined; name: string; slots: readonly BodySlot[]; disabled: boolean;
+function EquipButton({ instance, rule, name, slots, disabled, resolveText, onOps }: {
+  instance: ItemInstance; rule: SlotRule | undefined; name: string; slots: readonly BodySlot[]; disabled: boolean;
   resolveText: (text: string) => string; onOps: InventoryTabProps['onOps'];
 }) {
   const { t } = useTranslation('play');
   const [open, setOpen] = useState(false);
   useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
-  const rule = item?.slotRule;
   if (instance.equipped || !rule || ruleGaps(rule, (slotId) => slots.some((s) => s.slot.id === slotId)).length) return null;
   const choices = rule.mode === 'either' ? rule.slotIds.flatMap((slotId) => slots.filter((s) => s.slot.id === slotId)) : [];
   const label = t(($) => $.play.inventory.equipItem, { name });
@@ -231,12 +230,13 @@ export function InventoryTab({
   // Hidden Item Instances never show in the panel (story 79).
   const shown = instances.filter((c) => c.visibility === 'visible');
   const itemOf = (instance: ItemInstance) => (instance.item.kind === 'item' ? byId.get(instance.item.itemId) : undefined);
+  const ruleOf = (instance: ItemInstance) => ({ slotRule: slotRuleOf(instance.item, items, runtimeItems) });
   // An unidentified instance goes by its unidentified face (Q17).
   const nameOf = (instance: ItemInstance) => instanceName(instance, items, runtimeItems, resolveText);
   const shownIconOf = (instance: ItemInstance) => {
-    return instanceItemIcon(instance, itemOf(instance), { name: nameOf(instance), slots: worldSlots, readText: resolveText, image: imageOf?.(instance) });
+    return instanceItemIcon(instance, { icon: itemOf(instance)?.icon, ...ruleOf(instance) }, { name: nameOf(instance), slots: worldSlots, readText: resolveText, image: imageOf?.(instance) });
   };
-  const occupies = (c: ItemInstance, slotId: string) => occupiedSlots(c, itemOf(c)).includes(slotId);
+  const occupies = (c: ItemInstance, slotId: string) => occupiedSlots(c, ruleOf(c)).includes(slotId);
   const equipped = shown.filter((c) => slots.some((s) => occupies(c, s.slot.id))).sort(byEquipOrder);
   // An entry whose slot is gone draws nothing.
   const entries = body?.entries.filter((e) => e.boxes.length > 0 && slots.some((s) => s.slot.id === e.slotId)) ?? [];
@@ -309,7 +309,7 @@ export function InventoryTab({
             slotName={slotNameOf}
             nameOf={nameOf}
             shownIconOf={shownIconOf}
-            listRow={(instance) => row(instance, equippedActions(instance), { slotLine: occupiedSlots(instance, itemOf(instance)).map(slotNameOf).filter(Boolean).join(', ') })}
+            listRow={(instance) => row(instance, equippedActions(instance), { slotLine: occupiedSlots(instance, ruleOf(instance)).map(slotNameOf).filter(Boolean).join(', ') })}
             popoverRow={(instance) => row(instance, equippedActions(instance), { wrapName: true })}
           />
         )}
@@ -344,7 +344,7 @@ export function InventoryTab({
                       onClick={() => onOps([{ kind: 'unequip', instanceId: instance.id }])}
                     />
                   )}
-                  <EquipButton instance={instance} item={item} name={name} slots={slots} disabled={disabled} resolveText={resolveText} onOps={onOps} />
+                  <EquipButton instance={instance} rule={ruleOf(instance).slotRule} name={name} slots={slots} disabled={disabled} resolveText={resolveText} onOps={onOps} />
                   {bound ? (
                     <>
                       <ItemRowButton label={t(($) => $.play.inventory.dropBound, { name })} icon={ArrowDownToLine} disabled />

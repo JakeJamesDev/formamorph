@@ -88,7 +88,7 @@ function act(play: Play, ops: InventoryOp[], cap?: number): Play {
   let n = play.instances.length;
   const check = equipRequirement({ traits: play.traits, ledger: play.ledger, modifiers: play.modifiers }, world());
   const { instances, diagnostics } = applyInventoryOps(play.instances, ops, {
-    world: { items, slots: [hand, body, finger], bodies: [humanoid] }, source: 'script', newId: () => `c${n++}`, requirement: check,
+    world: { items, slots: [hand, body, finger], bodies: [humanoid] }, source: 'script', newId: () => `c${n++}`, runtimeItems: [], requirement: check,
   });
   const settled = settleInventory({ instances, previous: play.instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers }, world(cap));
   return { instances: settled.instances, traits: settled.traits, ledger: settled.ledger, modifiers: settled.modifiers, log: settled.log, skipped: diagnostics };

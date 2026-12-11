@@ -149,3 +149,22 @@ describe('Equipped rows', () => {
     expect(screen.getByText('Nothing is equipped.')).toHaveAttribute('role', 'status');
   });
 });
+
+describe('a runtime item', () => {
+  const runtimeItems = [
+    { id: 'band', name: 'Reed Band', slotRule: { mode: 'either' as const, slotIds: ['head'] } },
+    { id: 'tiara', name: 'Tiara', slotRule: { mode: 'either' as const, slotIds: ['crown'] } },
+    { id: 'pebble', name: 'Smooth Pebble' },
+  ];
+  const held = (id: string, runtimeItemId: string, over: Partial<ItemInstance> = {}): ItemInstance =>
+    ({ id, item: { kind: 'runtime', runtimeItemId }, where: { kind: 'you' }, quantity: 1, visibility: 'visible', ...over });
+
+  it('equips by its own Slot Rule, and offers no Equip for a slot the Body lacks or a slot-less one', async () => {
+    const onOps = vi.fn();
+    render(<InventoryTab {...props({ runtimeItems, instances: [held('b', 'band'), held('t', 'tiara'), held('p', 'pebble')], onOps })} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Equip Reed Band' }));
+    expect(onOps).toHaveBeenCalledExactlyOnceWith([{ kind: 'equip', instanceId: 'b' }]);
+    expect(screen.queryByRole('button', { name: 'Equip Tiara' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Equip Smooth Pebble' })).toBeNull();
+  });
+});

@@ -56,7 +56,7 @@ type AuthoredName = { item: Item; key: string; face: string };
 /** One reply through the validator. Each step reads and moves these fields in reply order. */
 export interface PassRun {
   scene: PassScene;
-  call: Omit<InventoryCall, 'source'>;
+  call: Omit<InventoryCall, 'source' | 'runtimeItems'>;
   presence: NonNullable<InventoryCall['presence']>;
   authored: readonly AuthoredName[];
   moneyNames: readonly { id: string; name: string }[];
@@ -69,7 +69,7 @@ export interface PassRun {
   diagnostics: string[];
 }
 
-export function startPass(instances: readonly ItemInstance[], scene: PassScene, call: Omit<InventoryCall, 'source'>): PassRun {
+export function startPass(instances: readonly ItemInstance[], scene: PassScene, call: Omit<InventoryCall, 'source' | 'runtimeItems'>): PassRun {
   const resolve = scene.resolve ?? ((s: string) => s);
   return {
     scene,

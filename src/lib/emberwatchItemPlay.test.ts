@@ -24,7 +24,7 @@ interface Play { instances: readonly ItemInstance[]; traits: TraitRuntimeState; 
 
 function act(play: Play, ...ops: InventoryOp[]): Play {
   let n = play.instances.length;
-  const { instances, itemUses } = applyInventoryOps(play.instances, ops, { world: { items }, source: 'script', newId: () => `c${n++}` });
+  const { instances, itemUses } = applyInventoryOps(play.instances, ops, { world: { items }, source: 'script', newId: () => `c${n++}`, runtimeItems: [] });
   const settled = settleInventory({ instances, previous: play.instances, traits: play.traits, ledger: play.ledger, modifiers: play.modifiers, itemUses, now: play.now }, settleWorld);
   return { ...play, instances: settled.instances, traits: settled.traits, ledger: settled.ledger, modifiers: settled.modifiers };
 }

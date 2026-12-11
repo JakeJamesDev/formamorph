@@ -271,6 +271,19 @@ describe('Entity Equipped', () => {
     expect(header.querySelector('[data-item-icon]')).toHaveAttribute('data-item-icon', 'dagger');
   });
 
+  it("shows a worn runtime item with its name, its Slot Rule's slot, and that slot's icon", async () => {
+    renderInGame(<EntityEquipped entity={bram} />, {
+      world: { items, slots, entities: [bram], locations: [yard] },
+      seed: (g) => {
+        g.setRuntimeItems([{ id: 'rt', name: 'Whisper', slotRule: { mode: 'either', slotIds: ['hand'] } }]);
+        g.setItemInstances([instance('a', 'x', { item: { kind: 'runtime', runtimeItemId: 'rt' }, where: { kind: 'entity', id: 'bram' }, equipped: { slotId: 'hand', order: 1 } })]);
+      },
+    });
+    const list = await screen.findByRole('region', { name: 'Equipped' });
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['WhisperHand']);
+    expect(within(list).getByRole('button', { name: 'Whisper' }).closest('li')!.querySelector('[data-item-icon]')).toHaveAttribute('data-item-icon', 'sword');
+  });
+
   it('derives an unidentified item’s row icon from its unidentified face', async () => {
     show([bramHas('a', 'charm', { state: { unidentified: true }, equipped: { slotId: 'hand', order: 1 } })]);
     const row = (await screen.findByRole('button', { name: 'Dull Charm' })).closest('li')!;

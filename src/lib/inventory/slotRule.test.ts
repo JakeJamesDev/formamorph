@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bodyFixture } from '@/test/bodyFixture';
 import { applyInventoryOps, type InventoryCall, type InventoryOp } from '.';
 import { occupiedSlots } from '@/lib/items';
-import type { Body, Item, ItemInstance, Slot, SlotRule } from '@/types';
+import type { Body, Item, ItemInstance, RuntimeItem, Slot, SlotRule } from '@/types';
 
 const either = (...slotIds: string[]): SlotRule => ({ mode: 'either', slotIds });
 const all = (...slotIds: string[]): SlotRule => ({ mode: 'all', slotIds });
@@ -29,7 +29,7 @@ const instance = (itemId: string, id: string, equipped?: { slotId: string; order
   ({ id, item: { kind: 'item', itemId }, where: { kind: 'you' }, quantity: 1, visibility: 'visible', ...(equipped && { equipped }) });
 const at = (slotId: string, order: number) => ({ slotId, order });
 const call = (bodyId = 'humanoid'): InventoryCall => ({
-  world: { items, slots, bodies: bodies.filter((b) => b.id === bodyId) }, source: 'panel', newId: () => 'new',
+  world: { items, slots, bodies: bodies.filter((b) => b.id === bodyId) }, source: 'panel', newId: () => 'new', runtimeItems: [],
 });
 const equip = (instances: ItemInstance[], instanceId: string, slotId?: string, bodyId?: string) =>
   applyInventoryOps(instances, [{ kind: 'equip', instanceId, ...(slotId && { slotId }) } as InventoryOp], call(bodyId));
@@ -157,5 +157,34 @@ describe('a save round trip', () => {
     const reloaded = JSON.parse(JSON.stringify(instances)) as ItemInstance[];
     expect(slotOf(reloaded, 'd')).toBe('off');
     expect(occupiedSlots(reloaded[0], byId.get('dagger'))).toEqual(['off']);
+  });
+});
+
+describe('a runtime item', () => {
+  const buckler: RuntimeItem = { id: 'rt-buckler', name: 'Buckler', slotRule: either('off', 'main') };
+  const pebble: RuntimeItem = { id: 'rt-pebble', name: 'Pebble' };
+  const held = (runtimeItemId: string, id: string): ItemInstance =>
+    ({ id, item: { kind: 'runtime', runtimeItemId }, where: { kind: 'you' }, quantity: 1, visibility: 'visible' });
+  const equipRuntime = (start: ItemInstance[], instanceId: string, bodyId = 'humanoid', slotId?: string) =>
+    applyInventoryOps(start, [{ kind: 'equip', instanceId, ...(slotId && { slotId }) }], { ...call(bodyId), runtimeItems: [buckler, pebble] });
+
+  it('equips by its own Slot Rule, in its order', () => {
+    expect(slotOf(equipRuntime([held('rt-buckler', 'b')], 'b').instances, 'b')).toBe('off');
+    expect(slotOf(equipRuntime([held('rt-buckler', 'b')], 'b', 'humanoid', 'main').instances, 'b')).toBe('main');
+  });
+
+  it('skips a slot the Body lacks, and refuses when the Body has none of its slots', () => {
+    expect(slotOf(equipRuntime([held('rt-buckler', 'b')], 'b', 'oneArm').instances, 'b')).toBe('main');
+    const { instances, diagnostics } = applyInventoryOps([held('rt-buckler', 'b')], [{ kind: 'equip', instanceId: 'b' }], {
+      ...call(), world: { items, slots, bodies: [bodyFixture({ id: 'humanoid', name: 'Humanoid', entries: [{ slotId: 'ring' }] })] }, runtimeItems: [buckler],
+    });
+    expect(slotOf(instances, 'b')).toBeUndefined();
+    expect(diagnostics).toEqual(['Inventory (panel) skipped equip: no Off Hand slot on you']);
+  });
+
+  it('refuses one with no Slot Rule', () => {
+    const { instances, diagnostics } = equipRuntime([held('rt-pebble', 'p')], 'p');
+    expect(slotOf(instances, 'p')).toBeUndefined();
+    expect(diagnostics).toEqual(['Inventory (panel) skipped equip: Item Instance p has no slot']);
   });
 });

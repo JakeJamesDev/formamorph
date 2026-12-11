@@ -18,6 +18,7 @@ import { storyMinute } from './gameClock';
 import { migrateGlobalFields, savedCascadeOff } from './globalSaveFields';
 import { hasAnyGate } from './inPlayGates';
 import { settleHeldItems, withoutOrphanInstances, type OwnerStatTraits } from './inventory';
+import { parseRuntimeItems } from './items';
 import { remapChosenVrm } from './legacyVrm';
 import type { StrangerLabels } from './locationContext';
 import type { MemoryNote } from './memoryOverrides';
@@ -400,12 +401,16 @@ function withPlacedCast(state: GameState, world: SaveWorld, cast: readonly Routi
   };
 }
 
+/** A loaded save's runtime items, with a malformed Slot Rule dropped. */
+const withParsedRuntimeItems = (state: GameState): GameState =>
+  (state.runtimeItems === undefined ? state : { ...state, runtimeItems: parseRuntimeItems(state.runtimeItems) });
+
 /** `raw` fitted to the open world: its chosen Avatar remapped, orphan items dropped into `orphans`, every stat the
  *  world has since added backfilled with its bindings re-read, no entity stat carrying stored code bounds, and the
  *  cast placed. The held-owner step is apart: the envelope form runs it, the nested form does not. */
 function fitToWorld(raw: GameState, world: SaveWorld, orphans: Set<string>, persona?: PersonaRef): GameState {
   const { worldStats, worldEntities } = world;
-  const state = withoutOrphans(withChosenVrmRemapped(raw, world.vrmStore), world, orphans, persona);
+  const state = withoutOrphans(withChosenVrmRemapped(withParsedRuntimeItems(raw), world.vrmStore), world, orphans, persona);
   const players = refreshGameStateBindings(
     backfillGameStateStats(withoutEntityCodeBounds(state), worldStats), worldStats, worldEntities, world.statGroups,
   );

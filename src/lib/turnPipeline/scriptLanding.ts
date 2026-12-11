@@ -37,7 +37,7 @@ import type { LiveSnapshot } from '@/lib/globalSaveFields';
 import { entityStatLive, type TurnStatGates } from '@/lib/statGates';
 import type {
   BodyPick, BodyRuntime, CodePins, Connection, Effect, Entity, EntityStatValues, GameLocation, Item, ItemEffectLedger, ItemInstance,
-  ModifierLedger, OwnedTraitStates, PersonaRef, PlayerStat, Trait, WeatherKind, WorldOptionValues,
+  ModifierLedger, OwnedTraitStates, PersonaRef, PlayerStat, RuntimeItem, Trait, WeatherKind, WorldOptionValues,
 } from '@/types';
 
 /** The pre-turn state a run reads its pins, lore, media and traits from, in place of the live ones. */
@@ -154,6 +154,7 @@ export interface InventoryOpsReads {
   settleWorldOf: (world: TraitWorld) => InventorySettleWorld;
   liveTraits: () => TraitRuntimeState;
   liveItems: () => HeldItems;
+  liveRuntimeItems: () => readonly RuntimeItem[];
 }
 
 /** What the inventory step reads at each write: the latest render's world and the live state then. */
@@ -309,7 +310,7 @@ export function applyScriptOps(
       ...at.world, modifierPicks: bodyPicksInPlay(heldBodies, over, gateWorld, { items: at.items, effects: at.effects }),
       basePicks: { ...heldBodies.base, ...baseWrites },
     },
-    source: 'script', newId: randomUUID, persona: at.persona,
+    source: 'script', newId: randomUUID, persona: at.persona, runtimeItems: at.liveRuntimeItems(),
     requirement: equipRequirement({ traits: over, ledger: effects, modifiers: copies, now: at.gameTime }, at.settleWorldOf(gateWorld)),
   });
 }
@@ -327,7 +328,7 @@ export function scriptInventoryStep(
     settle: (instances, itemUses, so) => {
       const { bodies: heldBodies, effects, modifierCopies: copies } = held();
       return settleInventory({
-        instances, previous: from, traits: chainTraits(so), ledger: effects, modifiers: copies, itemUses, now: at.effectTime() ?? at.gameTime,
+        instances, runtimeItems: at.liveRuntimeItems(), previous: from, traits: chainTraits(so), ledger: effects, modifiers: copies, itemUses, now: at.effectTime() ?? at.gameTime,
         bodies: { ...heldBodies, base: { ...heldBodies.base, ...baseWritesOf(so.worldWrites) } },
       }, at.settleWorldOf(worldHolding(at.gatedWorld(), replay?.items, replay?.optionValues)));
     },
@@ -614,6 +615,7 @@ export interface QuietReplayInput extends Omit<ReplayRunInput, 'prompts'> {
 /** The Item Instances, effects and Bodies a quiet replay's runs chain from, and what their settle reads. */
 export interface QuietHeld {
   items: HeldItems;
+  runtimeItems: readonly RuntimeItem[];
   /** The world the settle gates under, over the Item Instances the run left. */
   settleWorld: (items: HeldItems) => InventorySettleWorld;
   /** The story time the settle reads. */
@@ -649,11 +651,11 @@ export async function replayQuietly(
     const baseWrites = baseWritesOf(result.worldWrites);
     const effectWrites = result.worldWrites?.effects;
     if (!held || (!result.items && !baseWrites && !effectWrites)) return { result, left, ...(held && { items: held.items }) };
-    const { items, settleWorld, now } = held;
+    const { items, runtimeItems, settleWorld, now } = held;
     const base = left ?? over;
     const instances = result.items?.instances ?? items.instances;
     const settled = settleInventory({
-      instances, previous: result.items?.from ?? items.instances, traits: codeStateOver(base, port.readTraitState(), run.traits),
+      instances, runtimeItems, previous: result.items?.from ?? items.instances, traits: codeStateOver(base, port.readTraitState(), run.traits),
       ledger: items.effects, modifiers: items.modifierCopies, itemUses: result.items?.itemUses ?? [], now, bodies: items.bodies,
       ...(baseWrites && { baseWrites }), ...(effectWrites && { effectWrites }),
     }, settleWorld({ ...items, instances }));

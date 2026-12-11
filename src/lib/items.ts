@@ -4,7 +4,7 @@ import { remintScopedPlaceholders } from '@/lib/placeholderHomes';
 import { remapPlaceholderIds, remintPlaceholdersDeep } from '@/lib/placeholders';
 import { randomUUID } from '@/lib/uuid';
 import { isAlwaysOn } from '@/lib/traitEffects';
-import type { Item, ItemInstance, ItemTiming, ItemInstanceState, ItemRequirement, ItemWhenEmpty, Placement, PlacementWhere, RuntimeItem, Slot, SlotRule, Trait } from '@/types';
+import type { Item, ItemInstance, ItemRef, ItemTiming, ItemInstanceState, ItemRequirement, ItemWhenEmpty, Placement, PlacementWhere, RuntimeItem, Slot, SlotRule, Trait } from '@/types';
 
 /** A new item with every list empty. With no name, the default name in the UI Language. */
 export const blankItem = (id: string, name?: string): Item =>
@@ -146,6 +146,11 @@ export function seededState(item: Item): ItemInstanceState | undefined {
 /** What an instance of `item` leaves on its last use (Q26). */
 export const whenEmptyOf = (item: Item): ItemWhenEmpty => item.whenEmpty ?? { kind: 'gone' };
 
+/** The Slot Rule of the item `ref` names, authored or runtime. */
+export const slotRuleOf = (
+  ref: ItemRef, items: readonly Pick<Item, 'id' | 'slotRule'>[], runtimeItems: readonly Pick<RuntimeItem, 'id' | 'slotRule'>[],
+): SlotRule | undefined => (ref.kind === 'item' ? items.find((i) => i.id === ref.itemId)?.slotRule : runtimeItems.find((r) => r.id === ref.runtimeItemId)?.slotRule);
+
 /** The slots an instance takes under its rule: every listed slot for All of, else `chosen`. */
 export const ruleSlots = (rule: SlotRule | undefined, chosen: string): readonly string[] =>
   (rule?.mode === 'all' ? rule.slotIds : [chosen]);
@@ -201,6 +206,15 @@ function parseSlotRule(raw: unknown): SlotRule | undefined {
   if (!isRecord(raw)) return undefined;
   const slotIds = [...new Set(listOf<unknown>(raw.slotIds).filter((id): id is string => typeof id === 'string'))];
   return slotIds.length ? { mode: raw.mode === 'all' ? 'all' : 'either', slotIds } : undefined;
+}
+
+/** A save's runtime items. A Slot Rule stays only as Either of with a list of slot ids; any other is dropped. */
+export function parseRuntimeItems(raw: unknown): RuntimeItem[] {
+  return listOf<unknown>(raw).filter(hasId).map((value) => {
+    const { slotRule, ...item } = value as RuntimeItem;
+    const rule = isRecord(slotRule) && slotRule.mode === 'either' ? parseSlotRule(slotRule) : undefined;
+    return { ...item, ...(rule && { slotRule: rule }) };
+  });
 }
 
 export const parseSlots = (raw: unknown): Slot[] => listOf<unknown>(raw).filter(hasId) as Slot[];

@@ -119,7 +119,7 @@ const funds = (value: number): PlayerStat =>
   ({ id: 'funds', name: 'Funds', type: 'number', description: '', min: 0, max: 1000, value, regen: 0, descriptors: [] });
 /** One run's money: Mira and Rook hold Credits as a Funds stat. */
 const money = () => scriptMoney({
-  currencies: [COIN, CREDITS], items: world.items, itemNames: world.items, slots: [], placements: [], instances: [],
+  currencies: [COIN, CREDITS], items: world.items, itemNames: world.items, slots: [], placements: [], instances: [], runtimeItems: [],
   stats: { globalStats: [], entityStats: { mira: [funds(50)], rook: [funds(5)] } }, playedIds: ['mira'], statsOn: (_id, stats) => stats,
 });
 

@@ -92,7 +92,8 @@ Each runtime item's popup gets an edit pencil. The player can change the item's 
 - **Item popup.** A runtime item's popup gets the pencil and an edit form: description, and a slot picker with None. The form shows the lock and its tip, and Redo after an Undo. The pencil and Redo follow the panel's disabled gate. The popup on another owner shows a runtime item's name and description, and its edits reach the same Action List channel as the Inventory tab's popup.
 - **Action List.** A new never-told kind, an edit of a runtime item. Its facts name the item. Its snapshot is the state before the entry. Collapse follows Q16.
 - **Redo state.** UI-session state per runtime item: the undone edit's target values. It is never saved. Q18 clears it. Redo re-checks the Q19 lock before it applies.
-- **Save load.** A runtime item's Slot Rule is kept only in the Either of shape with a list of slot ids. A malformed rule is dropped. A slot id the world no longer has is ignored, as for authored items.
+- **Save load.** A runtime item's Slot Rule is kept only in the Either of shape with a non-empty, deduped list of slot ids. Load drops mode All of, a non-array and an empty list. It accepts a list longer than one, so a later multi-slot change stays free. A slot id the world no longer has stays in the save and is ignored at read, as for authored items.
+- **Resolver callers (ticket 01 ruling).** `EntityEquipped` icons count as item icons and use the resolver. The script sandbox snapshot uses it too, though runtime instances never reach the sandbox today, so no test can observe it. Callers that have the live runtime list pass it, including script Body changes. Game start and the Test Bench pass an explicit empty list.
 - **Runtime item description.** The background describer fills only an empty description. An edited description is not empty, so the describer leaves it alone. A description the player clears to empty can be filled again.
 
 **Save shape (additive)**
@@ -122,6 +123,7 @@ A good test drives a real entry point and asserts what the player or the AI sees
 - Redo for any other Action List entry. The tray's undo model doesn't change.
 - An AI or classifier call that assigns slots after the fact.
 - Letting an equip set a Slot Rule.
+- Runtime Slot Rules in Formaquestion's player view and in trait gates' item rows. Both stay authored-only (follow-ups).
 
 ## Further Notes
 

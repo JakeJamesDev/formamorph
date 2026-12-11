@@ -1,7 +1,7 @@
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import type {
   CascadeOffTraitIds, CodeBounds, CodePins, Connection, Currency, Dictionary, Effect, ModifierLedger, Entity, EntityPositions, EntityStatValues, GameLocation, Item, ItemInstance, LoreToggles,
-  OwnedTraitStates, Placeholder, Placement, PersonaRef, PlayerStat, Script, Slot, Trait,
+  OwnedTraitStates, Placeholder, Placement, PersonaRef, PlayerStat, RuntimeItem, Script, Slot, Trait,
 } from '@/types';
 import { i18n } from '@/i18n/instance';
 import type { BodyWorld, SlotOwner } from './bodies';
@@ -121,6 +121,8 @@ export interface SandboxState {
   itemInstances?: readonly ItemInstance[];
   /** The world's items, which `items` reads. Absent ⇒ none. */
   items?: readonly Item[];
+  /** The playthrough's runtime items, whose Slot Rules an Item Instance reads. Absent ⇒ none. */
+  runtimeItems?: readonly RuntimeItem[];
   /** The world's slots, which an equipped Item Instance names. Absent ⇒ none. */
   slots?: readonly Slot[];
   /** The world's Currencies and the Placements that track a shopkeeper's Currency Items, which `currencies` reads and pays
@@ -763,7 +765,7 @@ export interface InventoryStep {
 export const stateInventory = ({ items = [], slots, bodies }: Pick<SandboxState, 'items' | 'slots' | 'bodies'>): InventoryStep => ({
   items,
   apply: (instances, ops) => applyInventoryOps(instances, ops, {
-    world: { ...bodies?.world, items, ...(slots ? { slots } : {}) }, source: 'script', newId: randomUUID, ...(bodies?.persona ? { persona: bodies.persona } : {}),
+    world: { ...bodies?.world, items, ...(slots ? { slots } : {}) }, source: 'script', newId: randomUUID, runtimeItems: [], ...(bodies?.persona ? { persona: bodies.persona } : {}),
   }),
   itemNameOf: (item) => item.name,
 });

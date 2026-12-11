@@ -73,7 +73,7 @@ export function InventoryTabReference() {
   const [instances, setInstances] = useState(START);
   const [busy, setBusy] = useState(false);
   const onOps = (ops: InventoryOp[]) => setInstances((now) => applyInventoryOps(now, ops, {
-    world: { items: ITEMS, slots: SLOTS, bodies: BODIES }, source: 'panel', newId: randomUUID,
+    world: { items: ITEMS, slots: SLOTS, bodies: BODIES }, source: 'panel', newId: randomUUID, runtimeItems: [],
     presence: { locationId: HERE, entityIds: new Set(PRESENT.map((e) => e.id)) },
   }).instances);
   return (

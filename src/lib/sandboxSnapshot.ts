@@ -30,7 +30,7 @@ import type { GateStats } from './traitGates';
 import type { RunTiming } from './statCodeTiming';
 import { isItemTiming } from './scripts';
 import { SAMPLE_ITEM_ARGS, SAMPLE_SWITCH_ARGS, type ItemEventArgs, type SwitchEventArgs } from './triggerArgs';
-import { instanceState, isUnidentified, occupiedSlots, usesLeft } from './items';
+import { instanceState, isUnidentified, occupiedSlots, slotRuleOf, usesLeft } from './items';
 import type { ScriptPromptHost } from './scriptPrompts';
 import type { ResolveText, SandboxState, StatePlaces } from './statCodeTurn';
 
@@ -356,11 +356,12 @@ function boardOf(state: SandboxState, { readings, pendingPersona, assumedStats =
   const itemInstance = (instance: ItemInstance): SandboxItemInstance => {
     const item = instance.item.kind === 'item' ? authoredItems.get(instance.item.itemId) : undefined;
     const uses = usesLeft(instance, item);
-    const occupies = occupiedSlots(instance, item).map((id) => slotName.get(id) ?? '');
+    const slotRule = slotRuleOf(instance.item, state.items ?? [], state.runtimeItems ?? []);
+    const occupies = occupiedSlots(instance, { slotRule }).map((id) => slotName.get(id) ?? '');
     const word = instanceState(instance);
     return {
       id: instance.id, where: instance.where, quantity: instance.quantity, equipped: !!instance.equipped, slot: occupies[0] ?? '', occupies,
-      allowed: (item?.slotRule?.slotIds ?? []).map((id) => ({ id, name: slotName.get(id) ?? '' })),
+      allowed: (slotRule?.slotIds ?? []).map((id) => ({ id, name: slotName.get(id) ?? '' })),
       hidden: instance.visibility === 'hidden', ...(isUnidentified(instance) && { unidentified: true }), ...(uses !== undefined && { uses }), ...(word && { state: word }),
     };
   };
@@ -375,7 +376,7 @@ function boardOf(state: SandboxState, { readings, pendingPersona, assumedStats =
   const played = inPlay.persona.id;
   const money = currencyList.length ? (): SandboxMoney => scriptMoney({
     currencies: currencyList, items: state.items ?? [], itemNames: (state.items ?? []).map((item) => ({ id: item.id, name: resolve(item.name, null) })),
-    slots: state.slots ?? [], placements: state.money?.placements ?? [], instances: state.itemInstances ?? [],
+    slots: state.slots ?? [], placements: state.money?.placements ?? [], instances: state.itemInstances ?? [], runtimeItems: state.runtimeItems ?? [],
     stats: {
       globalStats: statCodeNamed(state.stats, placeholderDefs),
       entityStats: Object.fromEntries((state.owners ?? []).map((owner) => [owner.id, statCodeNamed(owner.stats, placeholderDefs)])),
