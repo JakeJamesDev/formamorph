@@ -1,7 +1,7 @@
 # 07: A/B Iteration Two
 
 Status: needs-info
-Needs info: parked by Q43; resumes after the presence probe (08) picks a layout, on the presence field.
+Needs info: parked by Q43. Layout H is picked (Q45); 07 resumes once H ships in the app as the presence field, after the chips question in Q45 is settled.
 Blocked by: None (06 landed)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium

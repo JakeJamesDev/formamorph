@@ -106,6 +106,19 @@ For you: read the starred cases and pick A, C or neither; then decide the chip f
 - No arm has an error, so this model cannot separate the arms.
 - Every arm uses fewer tokens than control (A -1.3%, C -1.4%, H -1.8%).
 
+**Cloud noise rerun (Q44)** (cloud default model, same settings as the first cloud rerun, run `presence-layout/2026-12-11T20-39-37-057Z`).
+
+| Arm | Run 1 | Run 2 | Total of 16 |
+|---|---|---|---|
+| control | 4 | 6 | 10 |
+| layout-a | 2 | 5 | 7 |
+| layout-c | 5 | 3 | 8 |
+| layout-h | 5 | 3 | 8 |
+
+- Every error is whereIs on Albus.
+- The arm order flipped between the two runs. On cloud, A, C and H are within noise of each other; each one beats control in total.
+- One label is borderline: a layout-c answer of "in the main hall" was marked wrong, although the player is in the Captain's Hall.
+
 **Not verified**
 
 - None.
