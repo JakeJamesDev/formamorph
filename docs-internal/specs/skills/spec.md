@@ -18,9 +18,9 @@ A new world entry, the **Skill**: a named action a character can use.
 - It picks its targets: self, one character in scene, all allies, all enemies, or everyone in scene.
 - An entity holds its own Skills. Traits, items (owned or equipped) and Effects can grant more.
 - The player uses a Skill from a Skills tab. The use goes to the Action List like any panel action.
-- The player can also type it ("I cast Heal on Mara"). A new **Skill pass** reads the action before narration, and the engine pays and rolls first. The narrator writes the real result.
-- The AI can have characters in scene use their own Skills through the same pass.
-- A use that cannot happen (cost, cooldown, Condition) is refused, and the narrator is told why.
+- Before each narration, the engine rolls every Skill the player and the characters in scene could use, and tells the narrator the outcome of each: hits, misses, or can't be used and why.
+- The player can type a Skill use ("I cast Heal on Mara"), and the narrator can have a character in scene use one. The narrator writes the outcome it was given.
+- After narration, a **Skill pass** reads what was used, and the engine lands the result it already rolled, as the Inventory pass does for items.
 
 ## User Stories
 
@@ -93,9 +93,10 @@ A new world entry, the **Skill**: a named action a character can use.
 
 **Rulings** (2026-12-11, from the user, gaps found against the landed code)
 
-- R1. Detection runs in a new pre-narration **Skill pass**, whatever the Thinking Mode. Thinking Mode is off by default, so a planner-only detection would miss most turns. The pass takes the place Q22, Q25 and Q27 give "the planner".
+- R1. (Superseded by R4.) Detection runs in a new pre-narration Skill pass, whatever the Thinking Mode.
 - R2. Each result row picks what it acts on: **Target** (the default) or **User**.
 - R3. A failed roll still pays the cost and starts the cooldown. No row applies. The script still runs and reads the miss. The narrator writes a miss.
+- R4. (2026-12-11; reopens Q25, Q27 and R1 on new evidence: Stats and Inventory already settle after narration, and a pre-narration call adds a request to every turn it is due.) Only the roll (Q24) and refusal (Q26) need to be known before narration, and the engine settles both without the AI. Before narration, the engine rolls each usable Skill of the player and each In Scene entity, and the narrator gets the outcomes in a `<SKILLS>` section. After narration, a Skill pass finds the uses, and the engine lands the results it already rolled. Q27's "the Skills each entity can use right now" now goes to the narrator. A probe gates the design: if the narrator does not follow the outcomes, the pre-pass returns as new evidence.
 
 **World shape** ⚠️ export-shape change
 
@@ -109,7 +110,7 @@ A new world entry, the **Skill**: a named action a character can use.
 
 - The save holds a cooldown map: holder → Skill id → the `gameTime` it is ready at. An entry ends once the clock passes it.
 - A timed plain row from a Skill makes a Modifier copy with a new origin, `{ kind: 'skill', skillId, rowId }`. Effect Copies from a Skill keep the effect origin, with `from` set to the user.
-- Each turn record keeps its resolved Skill uses (user, Skill, targets, roll, refusal) so a re-roll replays them.
+- Each turn record keeps its outcome table and its landed Skill uses (user, Skill, targets, outcome), so a regenerate and a re-roll replay them.
 - The save format bumps with the world format.
 
 **Skill Use module** (new, pure; the main seam)
@@ -123,23 +124,39 @@ A new world entry, the **Skill**: a named action a character can use.
 - Targets out of combat: "one" is the player or any In Scene entity, the user included; "everyone" is the player and every In Scene entity; "all allies" is the player plus party (Q28), and for a user outside the party, the user alone; "all enemies" is refused. Until the Party effort lands, the party is empty.
 - Where: until the Combat effort lands, every use is out of combat, so Combat-only Skills are always refused.
 
-**Skill pass** (new turn pass, R1)
+**Outcome table** (code, before narration, R4)
 
-- A pre-narration pass. It is due when the player holds a Skill or an In Scene entity holds a usable one.
-- It gets the player's action text, the recent story, the player's Skills (usable ones with name and AI description; refused ones with their reason, so a typed attempt can be refused, Q26), and each In Scene entity's usable Skills only (Q27).
-- It returns structured uses: user, Skill, targets. The engine resolves each through the Skill Use module, in the order returned.
-- A detected player use that matches a shown `skill` entry in the Action List (same user and Skill) is dropped by code, within the entry's count, as the Inventory pass guard does (Action List Q44, Q45, Q50). No prompt line about listed actions.
-- The pass pins its samplers in the per-prompt sampler table, and its prompt is a preset field. It is a prompt change: it ships with probe numbers (detection of typed uses, no false uses on unrelated actions, NPC uses only when the story calls for one), with in-batch controls.
-
-**Turn Pipeline**
-
-- The Skill pass runs in the pre-narration stage. Its uses resolve before narration, and their writes land through the Turn Landing at the turn's start time, as Before the AI applications do (Effects R31).
-- When Used scripts run right after their use's rows land, with `self` the Skill, `owner` the user, and `args.targets` and `args.hit` readable. Writes land through the usual script write queue.
-- The stat re-roll replays the stored uses with their stored rolls; it does not rerun the pass.
+- Built in the Turn Plan with no AI call. For the player and each In Scene entity, each Skill it holds gets one outcome: hits or misses (rolled now with the use seed), or refused with its reason (Q26).
+- Every target kind rolls the same, since the roll does not depend on the target.
+- One use per Skill per holder per turn. A second use of the same Skill in one turn is not landed.
+- The table is stored on the turn, so a regenerate and a stat re-roll read the same outcomes.
 
 **Narrator context**
 
-- Resolved and refused uses reach narration as code-written lines (user, Skill, targets, hit or miss, refusal reason), under a wrapper line that is a preset field beside Action List. Panel uses reach it through the Action List block as `skill` entries. Whether the lines carry numbers is settled by the probes.
+- A new `<SKILLS>` chip: one block per holder, the player first, then each In Scene entity. Each Skill reads its name, AI description and outcome ("hits", "misses", "can't be used: <reason>"). No numbers. The chip reads N/A when no holder has a Skill. Only the built-in narration templates place it, right after `<EFFECTS>`; authors with a custom narration prompt add it by hand.
+- This is the Skills section on entities: without it, the narrator cannot have a character use a Skill (Q23) and invents powers instead.
+- Panel uses are already resolved and reach narration through the Action List block as `skill` entries.
+- The stat pass gets a line saying that the turn's Skill results are already applied, as the item line does (Inventory Q53), so it does not apply a heal twice.
+
+**Skill pass** (new post-narration pass, R4)
+
+- Due when the outcome table has any entry. It runs after narration, beside the Inventory pass.
+- It gets the action, the narration and the table's Skill names per holder. It returns structured uses: user, Skill, targets.
+- The engine lands each use with the outcome rolled before narration, through the Skill Use module. A use of a refused Skill lands nothing. A use the table does not hold (an unknown Skill or user) drops.
+- A detected player use that matches a shown `skill` entry in the Action List (same user and Skill) is dropped by code, within the entry's count, as the Inventory pass guard does (Action List Q44, Q45, Q50). No prompt line about listed actions.
+- The pass pins its samplers in the per-prompt sampler table, and its prompt is a preset field.
+
+**Turn Pipeline**
+
+- The Skill pass's uses land through the Turn Landing at the turn's end, as other post-narration applications do (Effects R31), and before stat-pass deltas, as Inventory changes do (Inventory Q53).
+- When Used scripts run right after their use's rows land, with `self` the Skill, `owner` the user, and `args.targets` and `args.hit` readable. Writes land through the usual script write queue.
+- The stat re-roll replays the stored uses with their stored outcomes; it does not rerun the pass.
+
+**Probe gate** (R4)
+
+- The `<SKILLS>` chip, the Skill pass and the stat-pass line are prompt changes and ship with probe numbers, with in-batch controls, on cloud by default.
+- The bar: a miss or a refusal is never narrated as a hit; a typed use is detected; no use is detected on unrelated actions; NPCs use a Skill only when the story calls for one; no numbers leak; the stat pass does not double a Skill's change.
+- If the narrator does not follow the outcomes, R4 reopens on that evidence, and the pre-narration pass comes back.
 
 **Action List**
 
@@ -171,7 +188,8 @@ A new world entry, the **Skill**: a named action a character can use.
 A good test drives a module through its public input and checks its output: refusals, writes, ledger, log lines. It never reaches into internal helpers. Every guard is proven by reinstating the bug and watching the test fail.
 
 - **Skill Use module.** The main seam. Cases: each refusal reason; cost at exactly the min boundary; cooldown ready at the exact time; Condition reading the user with no owner; each target kind out of combat, including "all enemies" refused and an empty party; rows on target and on user; Remove Effects by name and by tag; a hit and a miss from fixed seeds, the miss paying cost and cooldown with no rows; grants from a trait, an equipped item, an owned item and an Effect, and the grant ending with its source. Prior art: the Modifier settle tests and `effectSettle` tests.
-- **Turn Pipeline.** Through the Turn Commit / Turn Landing seam: detected uses land before narration's facts are built; a refused use writes nothing and yields a narrator line; the stat re-roll replays stored rolls; panel-listed uses drop the matching detected use. Prior art: `computeTurnCommit` tests and the Turn Landing tests.
+- **Turn Pipeline.** Through the Turn Commit / Turn Landing seam: the outcome table is built before narration from fixed seeds; detected uses land with the table's outcome; a refused or unknown use writes nothing; a second use of one Skill in a turn is not landed; Skill writes land before stat-pass deltas; the stat re-roll replays stored outcomes; panel-listed uses drop the matching detected use. Prior art: `computeTurnCommit` tests and the Turn Landing tests.
+- **`<SKILLS>` chip.** Rendered text per holder and outcome, and N/A with no Skills. Prior art: the `<EFFECTS>` chip tests.
 - **Action List.** A panel use adds a `skill` entry, collapses on repeat, and undo restores cost, cooldown and rows. Prior art: `useInventoryPanel.actionList` and `actionList` tests.
 - **Skill pass parsing.** Through the turn pass request/parse seam: malformed output yields no uses; unknown Skill or user names drop. Prior art: `turnPasses` tests.
 - **Script surface.** The drift guard and one executor test per new read.
@@ -189,6 +207,6 @@ A good test drives a module through its public input and checks its output: refu
 ## Further Notes
 
 - Both export-shape changes need the reminder in the response every time they are touched.
-- The Skill pass is a new AI call: it needs sampler pins and probe numbers, and it adds latency to turns where it is due. The due-check keeps it off worlds without Skills.
+- The Skill pass is a new post-narration AI call, so it adds no wait before the story streams. The due-check keeps it off worlds without Skills. The `<SKILLS>` chip grows with Skills held in scene; the probe checks its cost.
 - Party (next effort) fills the party set this spec reads as empty, and adds Q31.
 - Combat reads `usableSkills` for its menu and its AI picks (Q40, Q42), and switches the Where check on.
