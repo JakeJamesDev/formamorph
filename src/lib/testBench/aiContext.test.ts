@@ -8,7 +8,7 @@ import { YOU_TARGET } from '@/lib/entityRelationships';
 import type { Connection, Dictionary, Entity, GameLocation, Placeholder, Stat, Trait, TraitGroup } from '@/types';
 import { defaultStatUpdatesPrompt, defaultSystemPrompt } from '@/components/game/GamePrompts';
 import {
-  buildAiContext, buildChipBlock, entitiesChipPlacedIn, statsChipIn, type AiContextWorld, type ContextBlockId, type RosterScope,
+  blockChipPlacedIn, buildAiContext, buildChipBlock, entitiesChipPlacedIn, statsChipIn, type AiContextWorld, type ContextBlockId, type RosterScope,
 } from './aiContext';
 import { buildLens, type LensState } from './lens';
 
@@ -168,11 +168,13 @@ describe('context blocks', () => {
     expect(block(data, 'world').empty).toBe(false);
   });
 
-  it('estimates each block from its rendered text and totals exactly the blocks it shows', () => {
+  it('estimates each block from its rendered text and counts each entity once in the total', () => {
     const data = context(at('loc-harbor'));
     const location = block(data, 'location');
     expect(location.tokens).toBe(estimateTokens(location.text.length));
-    expect(data.totalTokens).toBe(data.blocks.reduce((sum, b) => sum + b.tokens, 0));
+    const all = data.blocks.reduce((sum, b) => sum + b.tokens, 0);
+    expect(block(data, 'roster').tokens).toBeGreaterThan(0);
+    expect(data.totalTokens).toBe(all - block(data, 'roster').tokens);
     // A block with real text has to move the total, or the figure is decoration.
     expect(data.totalTokens).toBeGreaterThan(location.tokens);
   });
@@ -379,12 +381,33 @@ describe('entity rosters', () => {
   });
 });
 
+describe('the Roster block', () => {
+  it('renders the chip the default narration prompt places', () => {
+    expect(blockChipPlacedIn(defaultSystemPrompt, 'roster')).toBeDefined();
+  });
+
+  it('lists every entity the four entity blocks list, with the presence line of each', () => {
+    const known = entities.map((e) => (e.id === 'e-gull' ? { ...e, knownIn: ['loc-landing'] } : e));
+    const data = context(at('loc-loft'), { entities: known });
+    const { text, note } = block(data, 'roster');
+    const listed = data.rosters.flatMap((group) => group.entities.map((e) => e.name));
+    expect(listed.length).toBeGreaterThan(1);
+    expect(listed.filter((name) => !text.includes(name))).toEqual([]);
+    expect(text.match(/presence/gi)).toHaveLength(listed.length);
+    expect(note).toContain('four blocks below');
+  });
+
+  it('is empty, with no note, when the lens stands nowhere', () => {
+    expect(block(context(at(null)), 'roster')).toMatchObject({ empty: true, tokens: 0, note: undefined });
+  });
+});
+
 describe('a malformed world', () => {
   it('assembles from a world missing every optional collection', () => {
     // World JSON is hand-editable, so a collection the type calls required can simply be absent.
     const bare = { worldOverview: {}, stats: [], locations, entities: [], traits: [] } as unknown as AiContextWorld;
     const data = buildAiContext(bare, buildLens({ ...bare, traitGroups: [] }, at('loc-harbor')));
-    expect(data.blocks).toHaveLength(14);
+    expect(data.blocks).toHaveLength(15);
     expect(data.destinations.map((d) => d.id).sort()).toEqual(['loc-landing', 'loc-loft', 'loc-market']);
   });
 

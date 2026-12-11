@@ -10,7 +10,7 @@
     "addModifier": "Add a modifier…"
   },
   "aiContextInstrument": {
-    "turnTokensInfo": "Adds up every block a prompt can use at this location. Each prompt uses only some of them.",
+    "turnTokensInfo": "Adds up every block a prompt can use at this location, except Entity Roster. Each prompt uses only some of them.",
     "destinationsInfo": "Lists the locations the player can reach from here in one turn. The AI decides whether an action counts as travel.",
     "delivery": {
       "full": "Full",
@@ -2834,6 +2834,7 @@
         "parent": "Parent Location",
         "reachable": "Reachable Locations",
         "destinations": "Destinations",
+        "roster": "Entity Roster",
         "entities": "Entities Here",
         "subEntities": "Entities in Sub-Locations",
         "reachableEntities": "Entities Reachable",
@@ -2846,6 +2847,7 @@
         "reachable": "In Reachable Locations",
         "known": "Known Here"
       },
+      "rosterRepeats": "Repeats the entities of the four blocks below, so the turn total leaves it out",
       "dictionaryAllEntries": "Lists every enabled entry ({{entries, number}}), because no scene text is here to match keywords"
     },
     "layeredSizes": {
