@@ -162,7 +162,7 @@ These go back to how they were at the end of turn 10:
 | 🎛️ World Options | Every value, whether you or a script changed it |
 | 🎒 Items | What you and other entities carry and wear, with money, effects and Bodies |
 | 📍 The scene | Your location, where each entity is, who follows you, the time and the weather |
-| 📜 Script changes | Everything above, plus placeholder pins, dictionary switches, image changes, messages, and memories the script added |
+| 📜 Script changes | Everything above, plus random details it replaced, dictionary entries it turned on or off, images it changed, and messages and memories it added |
 
 These stay as they are now:
 
@@ -172,7 +172,7 @@ These stay as they are now:
 | 🧠 Your memory changes | Memories you wrote, and your edits, pins and deletions on memories from turns 1 to 10 |
 | 🧝 Who you play | Your persona and your Avatar's look |
 | 👥 Entities the story invented in turns 1 to 10 | They keep the descriptions you edited. One you deleted doesn't come back |
-| 🎲 Wildcard rolls | Each Wildcard keeps the value it rolled |
+| 🎲 Random details | What the game picked at random for this world, such as a hair color. Authors set these up with [placeholders](World-Editor-Placeholders) |
 | 📜 A script's changes to memories from turns 1 to 10 | A memory it pinned, forgot, edited or removed. Its [named memories](Scripts-Reference#named-memories) go back instead |
 
 A rewind also clears the actions waiting under **Since Last Turn**.
