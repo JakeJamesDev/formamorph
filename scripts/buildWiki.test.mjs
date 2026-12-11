@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { docHeadings } from '../src/lib/docs/headingAnchors.ts';
-import { buildWiki, pageSections, parseSidebar, publishWiki, renderSidebar, withSectionList } from './buildWiki.mjs';
+import { buildWiki, collapseSections, pageSections, parseSidebar, publishWiki, renderSidebar, withOpeningLinks, withSectionList } from './buildWiki.mjs';
 
 const SIDEBAR = `### Guide
 
@@ -78,14 +78,48 @@ describe('pageSections', () => {
 
 describe('withSectionList', () => {
   it('puts the list under the title and its keyword line, and keeps every anchor', () => {
-    const page = withSectionList(LONG);
+    const page = withSectionList('Library', LONG);
     expect(page.split('\n').slice(0, 4)).toEqual(['# Title', '<!-- keywords: a, b -->', '', '<details><summary>On this page</summary>']);
     expect(page).toContain('<a href="#inner-x--y">Inner x &amp; y</a>');
     expect(docHeadings(page).map((h) => h.anchor)).toEqual(docHeadings(LONG).map((h) => h.anchor));
   });
 
   it('leaves a short page alone', () => {
-    expect(withSectionList(PAGES.Glossary)).toBe(PAGES.Glossary);
+    expect(withSectionList('Glossary', PAGES.Glossary)).toBe(PAGES.Glossary);
+  });
+});
+
+describe('collapseSections', () => {
+  const PAGE = '# T\n\n## A\n\nOpen.\n\n### One\n<!-- keywords: x -->\n\nBody.\n\n```\n### code\n```\n\n#### Deep\n\n### Two\n\n## Related\n\n- Link\n';
+  /** The heading and body text of each closed section. */
+  const closed = (page) => [...page.matchAll(/<details><summary>\n\n(.*)\n\n<\/summary>\n\n([\s\S]*?)\n<\/details>\n/g)].map((m) => [m[1], m[2]]);
+
+  it('closes each section at the level, with its deeper headings and a link to the top', () => {
+    const sections = closed(collapseSections(PAGE, 3));
+    expect(sections.map(([heading]) => heading)).toEqual(['### One', '### Two']);
+    expect(sections[0][1]).toMatch(/^<!-- keywords: x -->\n\nBody\.[\s\S]*### code[\s\S]*\n#### Deep\n[\s\S]*<a href="#top">↑ Back to top<\/a><\/p>\n$/);
+  });
+
+  it('leaves the Related section open', () => {
+    const page = collapseSections(PAGE, 2);
+    expect(closed(page).map(([heading]) => heading)).toEqual(['## A']);
+    expect(page.endsWith('</details>\n\n## Related\n\n- Link\n')).toBe(true);
+  });
+
+  it('keeps every anchor', () => {
+    for (const level of [2, 3]) expect(docHeadings(collapseSections(PAGE, level)).map((h) => h.anchor)).toEqual(docHeadings(PAGE).map((h) => h.anchor));
+  });
+});
+
+describe('withOpeningLinks', () => {
+  it('points only links into a collapsed page at the real heading id', () => {
+    const text = '[a](#one) [b](WorldFormat#two) [c](Library#three) [d](WorldFormat) [e](https://example.com/x#y)';
+    expect(withOpeningLinks('Library', text)).toBe(text.replace('WorldFormat#', 'WorldFormat#user-content-'));
+    expect(withOpeningLinks('WorldFormat', text)).toBe(text.replace('WorldFormat#', 'WorldFormat#user-content-').replace('(#', '(#user-content-'));
+  });
+
+  it('leaves code alone', () => {
+    expect(withOpeningLinks('WorldFormat', '```\n[a](#one)\n```')).toBe('```\n[a](#one)\n```');
   });
 });
 
@@ -115,6 +149,26 @@ describe('buildWiki', () => {
       expect(marked(files[path])).toEqual([labels.get(page)]);
       expect(files[path]).not.toContain(`href="${page}"`);
     }
+  });
+});
+
+describe('the collapsed lookup pages', () => {
+  const docs = Object.fromEntries(
+    ['_Sidebar', 'Scripts-Reference', 'WorldFormat', 'ScriptsGuide'].map((page) => [page, readFileSync(join('docs', `${page}.md`), 'utf8')]),
+  );
+  const files = buildWiki(docs);
+
+  it.each(['Scripts-Reference', 'WorldFormat'])('%s: every link on the page and its sidebar reaches a real heading id', (page) => {
+    const [body, sidebar] = [files[`page-${page}/${page}.md`], files[`page-${page}/_Sidebar.md`]];
+    const ids = new Set(docHeadings(docs[page]).map((h) => `#user-content-${h.anchor}`));
+    const links = [...hrefs(body), ...hrefs(sidebar), ...[...body.matchAll(/\]\((#[^)\s]+)\)/g)].map((m) => m[1])].filter((href) => href.startsWith('#') && href !== '#top');
+    expect(links.length).toBeGreaterThan(20);
+    expect(links.filter((href) => !ids.has(href))).toEqual([]);
+    expect(body.match(/<details>/g).length).toBeGreaterThan(20);
+  });
+
+  it('leaves other pages open', () => {
+    expect(files['page-ScriptsGuide/ScriptsGuide.md'].match(/<details>/g)).toHaveLength(1);
   });
 });
 

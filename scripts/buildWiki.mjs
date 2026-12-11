@@ -4,7 +4,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { docHeadings, KEYWORD_LINE, plainText } from '../src/lib/docs/headingAnchors.ts';
+import { docHeadings, forEachProseLine, KEYWORD_LINE, plainText } from '../src/lib/docs/headingAnchors.ts';
 
 const SIDEBAR = '_Sidebar';
 // The wiki's landing page must stay at the root.
@@ -12,12 +12,19 @@ const HOME = 'Home';
 const FOLDER_PREFIX = 'page-';
 const MIN_SECTIONS = 3;
 const SKIPPED_HEADINGS = new Set(['Related']);
+// Lookup pages, each with the heading level whose sections start closed.
+const COLLAPSED = new Map([['Scripts-Reference', 3], ['WorldFormat', 2]]);
+// GitHub's real heading id. A browser opens a closed section only for a link to the real id.
+const ID_PREFIX = 'user-content-';
+const BACK_TO_TOP = '<p align="right"><a href="#top">↑ Back to top</a></p>';
+const SECTION_LINK = /\]\(([^)#\s]*)#([^)\s]+)\)/g;
 
 const ITEM = /^( *)- \[(.+)\]\(([^)\s]+)\)\s*$/;
 const GROUP = /^\*\*(.+)\*\*\s*$/;
 
 const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const link = (href, text) => `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>`;
+const sectionHash = (page, anchor) => `#${COLLAPSED.has(page) ? ID_PREFIX : ''}${anchor}`;
 const list = (items) => `<ul>\n${items.join('\n')}\n</ul>`;
 const details = (open, summary, body) => `<details${open ? ' open' : ''}><summary>${summary}</summary>\n${body}\n</details>`;
 
@@ -58,12 +65,12 @@ export function pageSections(markdown) {
 }
 
 /** The collapsible section list of a page, or '' when the page is too short to need one. */
-function sectionList(markdown) {
+function sectionList(page, markdown) {
   const sections = pageSections(markdown);
   const count = sections.reduce((sum, section) => sum + 1 + section.children.length, 0);
   if (count < MIN_SECTIONS) return '';
   const row = ({ anchor, text, children }) =>
-    `<li>${link(`#${anchor}`, text)}${children.length > 0 ? `\n${list(children.map(row))}\n` : ''}</li>`;
+    `<li>${link(sectionHash(page, anchor), text)}${children.length > 0 ? `\n${list(children.map(row))}\n` : ''}</li>`;
   return details(false, 'On this page', list(sections.map(row)));
 }
 
@@ -75,7 +82,7 @@ const holds = (item, page) => page !== null && (item.href === page || item.child
  */
 export function renderSidebar(sidebar, page = null, markdown = '') {
   const sections = pageSections(markdown);
-  const sectionRows = sections.length < MIN_SECTIONS ? [] : sections.map(({ anchor, text }) => `<li>${link(`#${anchor}`, text)}</li>`);
+  const sectionRows = sections.length < MIN_SECTIONS ? [] : sections.map(({ anchor, text }) => `<li>${link(sectionHash(page, anchor), text)}</li>`);
   const row = (item) => {
     const current = item.href === page;
     const name = current ? `<mark><b>&nbsp;${escapeHtml(item.label)}&nbsp;</b></mark>` : link(item.href, item.label);
@@ -91,8 +98,8 @@ export function renderSidebar(sidebar, page = null, markdown = '') {
 }
 
 /** The page with its section list under the title. GitHub puts the sidebar below the page on a mobile screen. */
-export function withSectionList(markdown) {
-  const sections = sectionList(markdown);
+export function withSectionList(page, markdown) {
+  const sections = sectionList(page, markdown);
   const title = docHeadings(markdown).find((heading) => heading.level === 1);
   if (sections === '' || !title) return markdown;
   const lines = markdown.split(/\r?\n/);
@@ -100,18 +107,43 @@ export function withSectionList(markdown) {
   return [...lines.slice(0, at), '', sections, '', ...lines.slice(at)].join('\n');
 }
 
+/** The page with each section at `level` closed under its heading, and a link to the top at its end. */
+export function collapseSections(markdown, level) {
+  const lines = markdown.split(/\r?\n/);
+  const headings = docHeadings(markdown).filter((heading) => heading.level <= level);
+  const out = lines.slice(0, headings[0]?.line);
+  headings.forEach((heading, index) => {
+    const section = lines.slice(heading.line, headings[index + 1]?.line);
+    if (heading.level < level || SKIPPED_HEADINGS.has(plainText(heading.text))) out.push(...section);
+    // GitHub reads markdown inside HTML only between blank lines.
+    else out.push('<details><summary>', '', section[0], '', '</summary>', '', ...section.slice(1), '', BACK_TO_TOP, '', '</details>', '');
+  });
+  return out.join('\n');
+}
+
+/** The page with its links into collapsed pages pointed at the real heading ids. */
+export function withOpeningLinks(page, markdown) {
+  const lines = markdown.split(/\r?\n/);
+  forEachProseLine(markdown, (source, line) => {
+    lines[line] = source.replace(SECTION_LINK, (_, target, anchor) => `](${target}${sectionHash(target || page, anchor)})`);
+  });
+  return lines.join('\n');
+}
+
 /** Every wiki file by its path in the wiki repository, from the docs pages by page name. */
 export function buildWiki(pages) {
   const sidebar = parseSidebar(pages[SIDEBAR]);
   const listed = new Set(sidebar.blocks.flatMap((block) => block.items ?? []).flatMap((item) => [item.href, ...item.children.map((child) => child.href)]));
   const files = { [`${SIDEBAR}.md`]: renderSidebar(sidebar) };
-  for (const [page, markdown] of Object.entries(pages)) {
+  for (const [page, source] of Object.entries(pages)) {
     if (page === SIDEBAR) continue;
+    const linked = withOpeningLinks(page, source);
+    const markdown = COLLAPSED.has(page) ? collapseSections(linked, COLLAPSED.get(page)) : linked;
     if (page === HOME || !listed.has(page)) {
       files[`${page}.md`] = markdown;
       continue;
     }
-    files[`${FOLDER_PREFIX}${page}/${page}.md`] = withSectionList(markdown);
+    files[`${FOLDER_PREFIX}${page}/${page}.md`] = withSectionList(page, markdown);
     files[`${FOLDER_PREFIX}${page}/${SIDEBAR}.md`] = renderSidebar(sidebar, page, markdown);
   }
   return files;
