@@ -293,6 +293,7 @@ import { MARKDOWN_SAMPLE } from "../lib/markdownSample";
 import { parseSlashCommand } from "../lib/slashCommands";
 import { appliedStatDeltas, applyRegen, sumDeltas } from "../lib/statChanges";
 import { currenciesSettle } from "../lib/currency";
+import type { TurnStory } from "../lib/currency/storyPrice";
 import type { OwnerId } from "../lib/scope";
 
 import { createStatRequest, keyedScene, readStatResponse, replayedStatResponse, type StatRequestSnapshot } from "../lib/statRequest";
@@ -2858,8 +2859,8 @@ const GameViewer = ({
         }), {
           ...port,
           // The pass commits its base whole, so it starts from the settle too, as the live pass reads the live state.
-          landInventoryPass: (ops, location, owners, base, totals, told, turnGates) =>
-            port.landInventoryPass(ops, location, owners, (base === outputLeft && outputSettled) || base, totals, told, turnGates),
+          landInventoryPass: (ops, location, owners, base, totals, told, turnGates, story) =>
+            port.landInventoryPass(ops, location, owners, (base === outputLeft && outputSettled) || base, totals, told, turnGates, story),
           requestStats: async (base) => {
             // The request reads the state ahead of the output writes and the runs' settles, as the turn's own did (Q42).
             const asked = replay.outputBase;
@@ -3902,8 +3903,8 @@ const GameViewer = ({
     inventoryOwnersAt,
     setScriptBook: (book) => { scriptBookRef.current = book; },
     startActionTotals,
-    landInventoryPass: (ops, location, owners, base, totals, told, gates) =>
-      landInventoryPass(ops, location, owners, base, { ...liveItemsRef.current, runtimeItems: runtimeItemsBefore }, totals, told, gates),
+    landInventoryPass: (ops, location, owners, base, totals, told, gates, story) =>
+      landInventoryPass(ops, location, owners, base, { ...liveItemsRef.current, runtimeItems: runtimeItemsBefore }, totals, told, gates, story),
     resetBarDeltas: () => holdStatDeltas(null, beforeBoxDeltasRef.current),
     // The player's stats read the latest render, and entity stats the one the turn was sent from (Q36).
     readStatGates: () => ({ player: statsOffFor(statsOffRef.current, null), sent: inPlay.offStats }),
@@ -3996,6 +3997,8 @@ const GameViewer = ({
       prose: string;
       /** The shown Listed Actions the turn was sent with, which the Inventory pass must not repeat (Q7). */
       told: readonly ToldAction[];
+      /** The action as the Inventory pass was sent it. */
+      action: string;
       /** What the turn's On Call runs wrote. */
       onCallWorld?: WorldWrites;
     },
@@ -4025,7 +4028,7 @@ const GameViewer = ({
     landingControllerRef.current = abortControllerRef.current;
     const landed = await landTurn({
       mode: 'live', commit, signal, location: turn.location, thresholdStats: playedSideFor(globalStats, entityStats, resolveEntityText), context: turn.context, entityMove: turn.entityMove,
-      prose: turn.prose, told: turn.told, onCallWorld: turn.onCallWorld, entities, allEntities, locations,
+      prose: turn.prose, told: turn.told, action: turn.action, onCallWorld: turn.onCallWorld, entities, allEntities, locations,
     }, turnLandingPort(() => toolCalls?.armed("after") ?? [], runtimeItems), turnScriptsOf({}, { live: liveOutputSource }));
     if (landingControllerRef.current?.signal === signal) landingControllerRef.current = null;
     if (!landed) return;
@@ -4813,6 +4816,7 @@ const GameViewer = ({
         entityMove: { start: moveStart, from: moveFrom, applied: turnJoin ?? moveStart },
         prose: turnProse,
         told,
+        action: effectiveAction,
         onCallWorld,
       });
       // The allowance notice comes after the commit, never while the stream runs.
@@ -6589,6 +6593,7 @@ const GameViewer = ({
     world: TraitWorld = gatedWorld(),
     told: readonly ToldAction[] = [],
     gates?: TurnStatGates,
+    story?: TurnStory,
   ) => {
     if (!ops.length) return null;
     const traitsBefore = traitStateOver(base);
@@ -6603,7 +6608,7 @@ const GameViewer = ({
       items: worldItems, runtimeItems: from.runtimeItems, playerNames: [...new Set([...playerNames, ...playedNames(playedEntities)])],
       // Rebuilt live from the ids, so a re-roll's stored owners match by Alias too (Q18).
       owners: passOwners(owners, allEntities, strangerAliasesRef.current),
-      location: location && { id: location.id, name: location.name }, resolve: resolvePH, told,
+      location: location && { id: location.id, name: location.name }, resolve: resolvePH, told, story,
       money: {
         currencies: worldCurrencies, placements: worldPlacements,
         stats: { globalStats: traitsBefore.stats, entityStats: entityStatsBefore },
@@ -6630,7 +6635,7 @@ const GameViewer = ({
   /**
    * The Inventory pass committed before the stat deltas (Q53). `landed` holds the state the stat commit then starts
    * from and the item events the caller fires once the turn settles, and is null when nothing moved. `kept` holds
-   * the operations left after the `told` guard (Q50).
+   * the operations left after the `told` guard (Q50) and the check of prices against `story`.
    */
   const landInventoryPass = (
     ops: readonly InventoryPassOp[],
@@ -6641,8 +6646,9 @@ const GameViewer = ({
     totals: ActionTotals,
     told: readonly ToldAction[] = [],
     gates?: TurnStatGates,
+    story?: TurnStory,
   ): { kept: InventoryPassOp[]; landed: { state: TurnCodeState; events: ItemScriptEvent[] } | null } => {
-    const pass = inventoryPassOver(ops, location, owners, base, from, gatedWorld(), told, gates);
+    const pass = inventoryPassOver(ops, location, owners, base, from, gatedWorld(), told, gates, story);
     if (!pass) return { kept: [], landed: null };
     const { result, moved } = pass;
     for (const line of result.diagnostics) addSystemLogEntry(line);

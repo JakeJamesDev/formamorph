@@ -54,6 +54,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Answers offer Insert only on script blocks.** Other code blocks, such as settings or plain text, now show Copy alone.
     - **An entity an answer writes in the World Editor now always shows as a card, never as code.** Long ones, AGE: or SEX: lines, bold labels and a Name below the description now get Add. One with no name, two names or no AI description keeps Add off, and its tip says what's wrong.
     - **In the World Editor, Formaquestion's links open World Options and custom prompts, and answers use new names after a rename.** A renamed effect, body or currency no longer shows its old name. In Simple mode, a link to something only Advanced shows, such as a World Script, switches the editor to Advanced.
+  - **A purchase with no price in the story now costs the item's worth, not a price the AI made up.** A made-up price above your money stopped the purchase. The check reads English stories only.
 
 ---
 

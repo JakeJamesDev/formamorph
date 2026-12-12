@@ -2866,6 +2866,8 @@
       "tooFewAt": "Inventory (pass) skipped {{label}}: none or too few at \"{{owner}}\"",
       "sameSum": "Inventory (pass) skipped {{label}}: a buy in the reply is the same sum",
       "repeats": "Inventory (pass) skipped {{label}}: the reply repeats it",
+      "priceNotTold": "Inventory (pass) skipped price \"{{price}}\" of {{label}}: the story states no such price",
+      "sumNotTold": "Inventory (pass) skipped {{label}}: the story states no such sum",
       "buyCovers": "Inventory (pass) skipped {{label}}: a buy in the reply covers this item",
       "payCovers": "Inventory (pass) skipped {{label}}: a pay in the reply covers this money",
       "undone": "Inventory (pass) skipped {{label}}: {{line}}",

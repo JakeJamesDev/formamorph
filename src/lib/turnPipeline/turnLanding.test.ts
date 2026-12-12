@@ -283,6 +283,17 @@ describe('landTurn — stat re-roll mode', () => {
     expect(live.steps()).toContain('armSnapshot');
   });
 
+  it('gives the Inventory pass the live action and narration to check prices against, and a re-roll none', async () => {
+    const commit = fullCommit();
+    const live = fakeTurnLandingPort(fullOptions());
+    await landTurn({ ...fullInput(commit), action: 'I buy the lantern.' }, live.port, live.scripts);
+    expect(commit.turn.narration).toBeTruthy();
+    expect(live.argsOf('landInventoryPass')?.[7]).toEqual({ action: 'I buy the lantern.', narration: commit.turn.narration });
+    const fake = await landReroll({});
+    expect(fake.argsOf('landInventoryPass')).toBeDefined();
+    expect(fake.argsOf('landInventoryPass')?.[7]).toBeUndefined();
+  });
+
   it('asks and lands over the state the Inventory pass left', async () => {
     const moved = { label: 'after the pass' };
     const fake = await landReroll({ inventory: { kept: [], landed: { state: moved, events: [] } } });

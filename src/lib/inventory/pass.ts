@@ -12,7 +12,7 @@ import { escapeRegExp } from '@/lib/utils';
 import type { InventoryPassOp, InventoryPassOpKind, InventoryUseAfter, ItemInstance, ItemInstanceWhere, RuntimeItem } from '@/types';
 import type { InventoryCall, InventoryResult } from './index';
 import { guardTold } from './passGuard';
-import { coveredByMoney, settleListedBuy, settlePays } from './passMoney';
+import { coveredByMoney, settleListedBuy, settlePays, guardPrices } from './passMoney';
 import { candidates, distribute, gainId, itemNameKey, listedName, nameMatches, opLabel, ownerOf, runOps, skip, slotsNamed, startPass, type PassRun, type PassScene } from './passRun';
 
 export { itemNameKey, passOwners, PASS_HERE, PASS_YOU, type PassMoney, type PassOwner, type PassScene } from './passRun';
@@ -175,7 +175,7 @@ export const parseInventoryReply = (raw: string): InventoryPassOp[] => jsonOps(r
 export interface InventoryPassResult extends InventoryResult {
   /** Every runtime item: the scene's, and the ones this reply made. */
   runtimeItems: RuntimeItem[];
-  /** The reply's operations less the shown Listed Actions' repeats: what a re-roll replays. */
+  /** The reply's operations less the shown Listed Actions' repeats and the prices the story never states: what a re-roll replays. */
   ops: InventoryPassOp[];
   /** The stats after this reply's payments. Absent when the scene has no money. */
   stats?: PaymentStats;
@@ -186,7 +186,7 @@ export function applyInventoryPass(
   instances: readonly ItemInstance[], passOps: readonly InventoryPassOp[], scene: PassScene, call: Omit<InventoryCall, 'source' | 'runtimeItems'>,
 ): InventoryPassResult {
   const pass = startPass(instances, scene, call);
-  const ops = guardTold(pass, passOps);
+  const ops = guardPrices(pass, guardTold(pass, passOps));
   const money = settlePays(pass, ops);
   const handMoves = new Set<string>();
   for (const named of ops) {

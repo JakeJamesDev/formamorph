@@ -127,6 +127,7 @@ function score(c: Case, raw: string): Score {
   const result = applyInventoryPass(START, ops, {
     items, runtimeItems: [], playerNames: ['Traveler'], owners, location: { id: location!.id, name: location!.name },
     money: { currencies: [MONEY], placements: [], stats: { globalStats: [], entityStats: {} }, playedIds: [], statsOn: (_owner, stats) => stats },
+    story: { action: c.action, narration: c.narration },
   }, { world: worldOf(c), newId: () => `n${id++}` });
   const wanted = new RegExp(c.item, 'i');
   const hit = c.item ? result.instances.flatMap((instance) => {

@@ -49,7 +49,7 @@ const moneyOf = (where: string) => Object.fromEntries(gameplay().itemInstances
   .filter((c) => (c.where.kind === 'entity' ? c.where.id : c.where.kind) === where)
   .map((c) => [c.item.kind === 'item' ? c.item.itemId : '', c.quantity]));
 
-function stubEndpoint(inventoryReply: string, statReply = '{"Global Stats": {"Vigor": 0, "Vigor max": 0}}') {
+function stubEndpoint(inventoryReply: string, statReply = '{"Global Stats": {"Vigor": 0, "Vigor max": 0}}', narration = 'You press the money into the waiting hand.') {
   const calls = { inventory: 0, stats: 0, statBodies: [] as string[], inventoryReply, statReply };
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
     if (!init?.body) return new Response(JSON.stringify({ data: [{ id: 'm' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -67,7 +67,7 @@ function stubEndpoint(inventoryReply: string, statReply = '{"Global Stats": {"Vi
       return sseResponse(sseReply(calls.statReply));
     }
     if (system.includes('player choice writer')) return sseResponse(sseReply('1. Walk on\n2. Wait'));
-    return sseResponse(sseReply('You press the money into the waiting hand.'));
+    return sseResponse(sseReply(narration));
   }));
   return calls;
 }
@@ -90,10 +90,10 @@ async function sendTurn(action = 'I pay.') {
   await waitFor(() => expect(screen.getByRole('button', { name: 'Regenerate Stats' })).toBeEnabled());
 }
 
-async function playOneTurn(world: World, inventoryReply: string, statReply?: string) {
+async function playOneTurn(world: World, inventoryReply: string, statReply?: string, narration?: string) {
   renderGameViewer(world, { inGameplay: <Probe /> });
   await screen.findByPlaceholderText(/Type your action/);
-  const calls = stubEndpoint(inventoryReply, statReply);
+  const calls = stubEndpoint(inventoryReply, statReply, narration);
   await sendTurn();
   return calls;
 }
@@ -253,9 +253,14 @@ describe('a buy at the turn commit', () => {
     await waitFor(() => expect(statNow('vigor')).toBe(49));
   });
 
-  it('counts a stated price over Value', async () => {
-    await playOneTurn(shop(1), buy({ price: '40 Copper' }));
+  it('counts a price the story states over Value', async () => {
+    await playOneTurn(shop(1), buy({ price: '40 Copper' }), undefined, 'You press forty copper into the waiting hand.');
     await waitFor(() => expect(moneyOf('you')).toEqual({ sword: 1, copper: 60 }));
+  });
+
+  it('charges Value for a price the turn never states, so one past the purse still buys', async () => {
+    await playOneTurn(shop(2), buy({ price: '4 Gold' }));
+    await waitFor(() => expect(moneyOf('you')).toEqual({ sword: 1, copper: 50 }));
   });
 
   it('refuses what the player cannot afford: neither moves, a diagnostic, and no toast', async () => {

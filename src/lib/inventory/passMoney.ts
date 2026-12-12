@@ -4,6 +4,7 @@ import { slotOwnerKey, type SlotOwner } from '@/lib/bodies';
 import { currencyOf, isRefusal, refuse, type Refusal, type RefusalWhy } from '@/lib/currency';
 import { applyPaymentStats, moneyReading, planPayment } from '@/lib/currency/payment';
 import { namesMoney, quoteBuy, readStatedPrice, type BuyQuote, type StatedPrice } from '@/lib/currency/price';
+import { readStoryPrices } from '@/lib/currency/storyPrice';
 import type { TriggerPurchase } from '@/lib/triggerArgs';
 import type { Currency, InventoryPassOp, ItemInstance, ItemInstanceWhere } from '@/types';
 import { authoredNamed, candidates, distribute, gainId, itemIdentity, itemNameKey, listedName, opLabel, ownerOf, partyOf, runOps, skip, type PassRun } from './passRun';
@@ -60,6 +61,62 @@ const payNamed = (pass: PassRun, op: InventoryPassOp) => op.currency?.trim() || 
 
 const statedPay = (pass: PassRun, op: InventoryPassOp): StatedPrice =>
   readStatedPrice(payPrice(op), payNamed(pass, op), pass.moneyCurrencies, pass.moneyNames, op.quantity > 1 ? op.quantity : undefined);
+
+const partyKey = (pass: PassRun, name: string) => { const party = partyOf(pass, name); return party && slotOwnerKey(party); };
+
+/** Whether a pay and a buy can be one trade: they name a party in common, or the pay leaves one out. */
+const sharesParty = (pass: PassRun, pay: InventoryPassOp, buy: InventoryPassOp): boolean =>
+  [partyKey(pass, pay.owner), partyKey(pass, pay.to)].some((side) => !side || side === partyKey(pass, buy.owner) || side === partyKey(pass, buy.to));
+
+/**
+ * `ops` less the prices the turn's story never states, so a buy of an item with a worth charges that worth. A pay
+ * beside such a buy goes too, since its sum would price the buy (Q71).
+ */
+export function guardPrices(pass: PassRun, ops: readonly InventoryPassOp[]): InventoryPassOp[] {
+  const { moneyCurrencies, moneyNames, scene: { story } } = pass;
+  const states = story && readStoryPrices(story, moneyCurrencies, moneyNames);
+  if (!states) return [...ops];
+  /** A buy's quote from its item's worth alone, or null when that settles nothing. */
+  const listedQuote = (buy: InventoryPassOp) => {
+    const item = authoredNamed(pass, buy.item);
+    const quote = item?.value === undefined ? null : quoteBuy({ quantity: buy.quantity }, item, moneyCurrencies, moneyNames);
+    return quote && !isRefusal(quote) ? quote : null;
+  };
+  const listed = ops.flatMap((op) => {
+    const quote = op.op === 'buy' ? listedQuote(op) : null;
+    return quote ? [{ buy: op, quote }] : [];
+  });
+  const pricedAt = (buy: InventoryPassOp) => {
+    const stated = buy.price ? quoteBuy(buy, authoredNamed(pass, buy.item), moneyCurrencies, moneyNames) : null;
+    return stated && !isRefusal(stated) && stated.kind === 'priced' ? stated : undefined;
+  };
+  /** Whether the story states one sum for all the reply's buys in a Currency: "sixty for the pair". */
+  const statesTotal = (currency: Currency) => {
+    const prices = ops.flatMap((op) => (op.op === 'buy' ? pricedAt(op) ?? [] : [])).filter((price) => price.currency === currency);
+    return prices.length > 1 && states({ words: '', amount: prices.reduce((sum, price) => sum + price.amount, 0) }, 1);
+  };
+  return ops.flatMap((op) => {
+    if (op.op === 'pay') {
+      const stated = statedPay(pass, op);
+      if (isRefusal(stated)) return [op];
+      const trades = listed.filter(({ buy, quote }) => quote.currency === stated.currency && sharesParty(pass, op, buy));
+      const price = { words: payPrice(op), count: op.quantity, amount: stated.amount };
+      if (!trades.length || trades.some(({ buy }) => states(price, buy.quantity))) return [op];
+      skip(pass, i18n.t(($) => $.game.inventoryLog.pass.sumNotTold, { label: payLabel(op) }));
+      return [];
+    }
+    const quote = op.price ? listed.find(({ buy }) => buy === op)?.quote : undefined;
+    if (!quote || !op.price) return [op];
+    const stated = pricedAt(op);
+    const amount = stated?.amount;
+    if (states({ words: op.price, amount }, op.quantity) || (stated && statesTotal(stated.currency))) return [op];
+    const { price, currency: _currency, ...unpriced } = op;
+    if (quote.kind !== 'priced' || quote.amount !== amount) {
+      skip(pass, i18n.t(($) => $.game.inventoryLog.pass.priceNotTold, { label: opLabel('buy', op.item), price }));
+    }
+    return [unpriced];
+  });
+}
 
 /** Settles one pay and answers the Currencies it governs (Q56, Q76). */
 function settlePay(pass: PassRun, op: InventoryPassOp): readonly Currency[] {
@@ -170,9 +227,7 @@ function quoteBuys(pass: PassRun, passOps: readonly InventoryPassOp[]): Map<Inve
 function foldPayIntoBuy(pass: PassRun, pay: InventoryPassOp, buys: Map<InventoryPassOp, BuyQuote>, pricedByPay: Set<InventoryPassOp>): boolean {
   const stated = statedPay(pass, pay);
   if (isRefusal(stated)) return false;
-  const partyKey = (name: string) => { const party = partyOf(pass, name); return party && slotOwnerKey(party); };
-  const sides = [partyKey(pay.owner), partyKey(pay.to)];
-  const shares = (buy: InventoryPassOp) => sides.some((side) => !side || side === partyKey(buy.owner) || side === partyKey(buy.to));
+  const shares = (buy: InventoryPassOp) => sharesParty(pass, pay, buy);
   const sameSum = [...buys].some(([buy, quote]) => !isRefusal(quote) && quote.kind === 'priced' && quote.currency === stated.currency && quote.amount === stated.amount && shares(buy));
   if (!sameSum) {
     const unpriced = [...buys.keys()].find((buy) => {

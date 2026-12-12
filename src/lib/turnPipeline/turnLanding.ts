@@ -23,6 +23,7 @@ import type { ActionTotals, ReplayedTrigger, ScriptTrigger } from '@/lib/statCod
 import type { TurnStatGates } from '@/lib/statGates';
 import type { GateStats } from '@/lib/traitGates';
 import type { ToldAction } from '@/lib/actionList';
+import type { TurnStory } from '@/lib/currency/storyPrice';
 import type { ItemScriptEvent } from '@/lib/inventory';
 import { savedStatAsks, statResponseChanges, type StatResponse } from '@/lib/statRequest';
 import type { AITurnResult, Entity, GameLocation, InventoryOwner, InventoryPassOp, ModifierLedger, WeatherKind } from '@/types';
@@ -54,10 +55,11 @@ export interface TurnLandingPort<S> {
   inventoryOwnersAt(location: GameLocation | null, discovered: readonly InventoryOwner[], standings?: FollowerState): InventoryOwner[];
   setScriptBook(book: ScriptBook | null): void;
   startActionTotals(): ActionTotals;
-  /** `gates` are a saved turn's, which its payments read. Absent, they read the gates as they stand. */
+  /** `gates` are a saved turn's, which its payments read. Absent, they read the gates as they stand. `story` is a live
+   *  turn's words, which its prices are checked against; a saved turn's operations are checked already. */
   landInventoryPass(
     ops: readonly InventoryPassOp[], location: GameLocation | null, owners: readonly InventoryOwner[], base: S | null,
-    totals: ActionTotals, told: readonly ToldAction[], gates?: TurnStatGates,
+    totals: ActionTotals, told: readonly ToldAction[], gates?: TurnStatGates, story?: TurnStory,
   ): { kept: InventoryPassOp[]; landed: { state: S; events: ItemScriptEvent[] } | null };
   resetBarDeltas(): void;
   /** The gates as they stand, which a live turn lands under. */
@@ -221,6 +223,8 @@ export interface LandingFacts {
   prose: string;
   /** The shown Listed Actions the turn was sent with, which the Inventory pass must not repeat (Q7). */
   told: readonly ToldAction[];
+  /** The action as the Inventory pass was sent it. Absent in a stat re-roll. */
+  action?: string;
   /** What the turn's On Call runs wrote, which the commit already holds. */
   onCallWorld?: WorldWrites;
   entities: Entity[];
@@ -348,6 +352,7 @@ export async function landTurn<S>(
   const totals = port.startActionTotals();
   const { kept: inventoryKept, landed: inventory } = port.landInventoryPass(
     commit.inventoryOps, input.location, inventoryOwners, outputWritten, totals, input.told, saved?.gates,
+    input.action === undefined ? undefined : { action: input.action, narration: commit.turn.narration },
   );
   // What the pass landed and validated against, which the turn keeps for its re-roll.
   const inventoryRecord: Pick<AITurnResult, 'inventoryOps' | 'inventoryOwners' | 'inventoryLocationId'> = commit.inventoryOps.length ? {

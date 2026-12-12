@@ -6,6 +6,7 @@ import { i18n } from '@/i18n/instance';
 import { actionItemKey, type ToldAction } from '@/lib/actionList';
 import { wearableSlots, type SlotOwner } from '@/lib/bodies';
 import type { MoneyOwners, PaymentStats } from '@/lib/currency/payment';
+import type { TurnStory } from '@/lib/currency/storyPrice';
 import { sameCharacterName } from '@/lib/entityMatch';
 import { isUnidentified, sameState, sameWhere, usesLeft } from '@/lib/items';
 import type { Currency, Entity, InventoryOwner, InventoryPassOp, InventoryPassOpKind, Item, ItemInstance, ItemInstanceWhere, RuntimeItem, Slot } from '@/types';
@@ -49,6 +50,8 @@ export interface PassScene {
   money?: PassMoney;
   /** The shown Listed Actions the turn was sent with, which the reply must not repeat (Q7, Q21). */
   told?: readonly ToldAction[];
+  /** The turn's words, which a price the reply states must be in. Absent, every price counts as stated. */
+  story?: TurnStory;
 }
 
 type AuthoredName = { item: Item; key: string; face: string };

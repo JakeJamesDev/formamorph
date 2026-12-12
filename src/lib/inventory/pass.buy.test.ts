@@ -584,3 +584,195 @@ describe("a bought new item's slot (C2)", () => {
     expect(settleIn([instance('c', 'copper', you, 1)], [hat]).runtimeItems).toEqual([]);
   });
 });
+
+describe('a price the story never states', () => {
+  const told = (narration: string, action = 'I buy it from Mara.') => ({ story: { action, narration } });
+  const QUIET = 'You pay Mara for the goods and she hands them over.';
+  /** What the player has left of 400 copper after `ops`, under the story. */
+  const spent = (ops: InventoryPassOp[], narration: string, action?: string) => {
+    const result = settle([instance('s', 'sword', mara), instance('d', 'dagger', mara, 9), instance('c', 'copper', you, 400)], ops, told(narration, action));
+    return { ...result, cost: 400 - counts(result.instances, you).copper };
+  };
+
+  it('charges the worth times the quantity, logs it, and keeps no price for a re-roll', () => {
+    const { cost, ops, diagnostics, instances } = spent([buy('Dagger', 'Mara', 'you', { quantity: 3, price: '40 Copper', currency: 'Coin' })], QUIET);
+    expect(cost).toBe(15);
+    expect(counts(instances, you)).toMatchObject({ dagger: 3 });
+    expect(ops).toEqual([buy('Dagger', 'Mara', 'you', { quantity: 3 })]);
+    expect(diagnostics).toEqual(['Inventory (pass) skipped price "40 Copper" of buy "Dagger": the story states no such price']);
+  });
+
+  it('gives the player an item they can afford at its worth, where the made-up price was too high', () => {
+    const start = [instance('s', 'sword', mara), instance('c', 'copper', you, 150)];
+    const ops = [buy('Iron Sword', 'Mara', 'you', { price: '5 Gold' })];
+    expect(settle(start, ops).instances).toEqual(start);
+    expect(counts(settle(start, ops, told(QUIET)).instances, you)).toEqual({ sword: 1 });
+  });
+
+  it('logs nothing when the made-up price is the worth', () => {
+    const { cost, diagnostics } = spent([buy('Iron Sword', 'Mara', 'you', { price: '150 Copper' })], QUIET);
+    expect(cost).toBe(150);
+    expect(diagnostics).toEqual([]);
+  });
+
+  it('holds for a sale and for a stat Currency', () => {
+    const sale = settle([instance('d', 'dagger', you)], [buy('Dagger', 'you', 'Mara', { price: '90 Copper' })], told('The smith counts coins into your hand.'));
+    expect(counts(sale.instances, you)).toEqual({ copper: 5 });
+    expect(fundsAfter(settle([instance('p', 'potion', mara)], [buy('Potion', 'Mara', 'you', { price: '49' })], told('She slides the potion over.')))).toBe(20);
+  });
+
+  it.each([
+    ['digits', '"That is 40 copper for the blade," she says.', '40 Copper', 40],
+    ['a number word', '"Forty, and not the least bit less," she says.', '40 Copper', 40],
+    ['a number of two words', 'The price is twenty-five copper.', '25 Copper', 25],
+    ['hundreds', 'She wants two hundred and fifty for the sword.', '250 Copper', 250],
+    ['a hundred', 'The sword goes for a hundred copper.', '1 Gold', 100],
+    ['a spoken hundred', '"One sixty for the sword," she says.', '160 Copper', 160],
+    ['a dozen', 'The sword costs you a dozen copper.', '12 Copper', 12],
+    ['an article', 'The sword is yours for a gold.', '1 Gold', 100],
+    ['a money word after adjectives', 'You press forty dull, river-worn copper into the hand.', '40 Copper', 40],
+    ['the story in other money than the reply', 'The sword is yours for two gold.', '200 Copper', 200],
+  ])('keeps a price the story states in %s', (_, narration, price, cost) => {
+    const result = spent([buy('Iron Sword', 'Mara', 'you', { price })], narration);
+    expect(result.diagnostics).toEqual([]);
+    expect(result.cost).toBe(cost);
+  });
+
+  it('keeps a price with a comma in its digits', () => {
+    const { instances } = settle([instance('s', 'sword', mara), instance('c', 'copper', you, 1200)], [buy('Iron Sword', 'Mara', 'you', { price: '1,200 Copper' })], told('She weighs the 1,200 copper and nods.'));
+    expect(counts(instances, you)).toEqual({ sword: 1 });
+  });
+
+  it.each([
+    ['two coins', '"One gold and five copper for the sword," she says.', '105 Copper', 105],
+    ['a coin and a bare rest', '"Two gold fifty for the sword," she says.', '250 Copper', 250],
+    ['an article and a second coin', '"A gold and twenty copper for the sword," she says.', '120 Copper', 120],
+    ['a coin and a half', '"Two gold and a half for the sword," she says.', '250 Copper', 250],
+    ['one coin with no number', 'You press the gold into her palm and take the sword.', '1 Gold', 100],
+    ['one coin after adjectives', 'You hand over a small, tarnished gold coin and take the sword.', '1 Gold', 100],
+    ['a discount', '"Sixty for the sword." You haggle until she takes ten off the price.', '50 Copper', 50],
+    ['an unstated discount', 'She gives you a discount and hands you the sword.', '120 Copper', 120],
+    ['a cut in the price', 'She drops the price by a third and hands you the sword.', '100 Copper', 100],
+  ])('keeps a price the story states as %s', (_, narration, price, cost) => {
+    expect(spent([buy('Iron Sword', 'Mara', 'you', { price })], narration).cost).toBe(cost);
+  });
+
+  it.each([
+    ['a spoken point', '"Four fifty for the potion," she says.', '4.50', 4.5],
+    ['cents alone', '"Fifty cents for the potion," she says.', '0.5', 0.5],
+    ['cents', '"Four credits and fifty cents for the potion," she says.', '4.50', 4.5],
+  ])('keeps a stat price the story states with %s', (_, narration, price, cost) => {
+    const after = settle([instance('p', 'potion', mara)], [buy('Potion', 'Mara', 'you', { price })], told(narration));
+    expect(after.diagnostics).toEqual([]);
+    const atWorth = settle([instance('p', 'potion', mara)], [buy('Potion', 'Mara', 'you')], told(QUIET));
+    expect(Number(fundsAfter(after)) - Number(fundsAfter(atWorth))).toBe(30 - cost);
+  });
+
+  it.each(['"1,200cp for the sword," she says.', '"One thousand, two hundred for the sword," she says.'])('reads the comma in a large price: %s', (narration) => {
+    const after = settle([instance('s', 'sword', mara), instance('c', 'copper', you, 2000)], [buy('Iron Sword', 'Mara', 'you', { price: '1200 Copper' })], told(narration));
+    expect(after.diagnostics).toEqual([]);
+  });
+
+  it('keeps the price of each where it is the same number as the count bought', () => {
+    for (const [narration, price] of [['"Four each for the daggers," she says.', 16], ['"Four for the lot," she says, and wraps the daggers.', 4]] as const) {
+      expect(spent([buy('Dagger', 'Mara', 'you', { quantity: 4, price: `${price} Copper` })], narration).cost, narration).toBe(price);
+    }
+  });
+
+  it('keeps the prices the reply splits from one stated total, and not from another', () => {
+    const split = [buy('Iron Sword', 'Mara', 'you', { price: '50 Copper' }), buy('Dagger', 'Mara', 'you', { price: '10 Copper' })];
+    expect(spent(split, '"Sixty copper for the sword and the dagger together," she says.').cost).toBe(60);
+    expect(spent(split, '"Seventy copper for the sword and the dagger together," she says.').cost).toBe(155);
+  });
+
+  it('reads no price in one picked from several, or in a sum whose second part the story never states', () => {
+    expect(spent([buy('Dagger', 'Mara', 'you', { quantity: 3, price: '1 Gold' })], 'She lifts one of the daggers to the light, then wraps them all for you.').cost).toBe(15);
+    expect(spent([buy('Iron Sword', 'Mara', 'you', { price: '2 Gold, 99 Copper' })], 'Her two sons watch while you pay for the sword.').cost).toBe(150);
+  });
+
+  it.each([
+    'She gives a half smile as the coin changes hands.', 'You pay her coin in the merchant quarter and take the sword.',
+    'She bites the third coin, then hands you the sword.', 'She double checks the coins and hands you the sword.',
+    'She sweeps the coins off the counter and hands you the sword.',
+  ])('checks the price where a share word prices nothing: %s', (narration) => {
+    expect(spent([buy('Iron Sword', 'Mara', 'you', { price: '200 Copper' })], narration).cost).toBe(150);
+  });
+
+  it('leaves the price alone when the story names a share of money', () => {
+    expect(spent([buy('Iron Sword', 'Mara', 'you', { price: '75 Copper' })], 'You give her half of your gold for the sword.').cost).toBe(75);
+  });
+
+  it('keeps a price only the action states', () => {
+    expect(spent([buy('Iron Sword', 'Mara', 'you', { price: '40 Copper' })], QUIET, 'I offer forty copper for it.').cost).toBe(40);
+  });
+
+  it('keeps a whole sum the story states as the price of each', () => {
+    expect(spent([buy('Dagger', 'Mara', 'you', { quantity: 3, price: '12 Copper' })], '"Four copper apiece for the daggers," she says.').cost).toBe(12);
+  });
+
+  it('reads no price in a count of other things, in the count bought, or past the end of a sentence', () => {
+    expect(spent([buy('Iron Sword', 'Mara', 'you', { price: '40 Copper' })], 'Three gulls watch while you pay for the sword.').cost).toBe(150);
+    expect(spent([buy('Dagger', 'Mara', 'you', { quantity: 3, price: '3 Copper' })], 'You pay for the three daggers.').cost).toBe(15);
+    expect(spent([buy('Dagger', 'Mara', 'you', { quantity: 3, price: '3 Copper' })], 'She hands over the three. Copper changes hands.').cost).toBe(15);
+    expect(spent([buy('Iron Sword', 'Mara', 'you', { price: '1 Gold' })], 'She takes the sword from a rack.').cost).toBe(150);
+    expect(spent([buy('Dagger', 'Mara', 'you', { quantity: 3, price: '1 Gold' })], 'She takes the daggers from a rack.').cost).toBe(15);
+  });
+
+  it('reads "a dozen" as twelve and never as one', () => {
+    expect(spent([buy('Iron Sword', 'Mara', 'you', { price: '1 Gold' })], 'The sword costs you a dozen copper.').cost).toBe(150);
+  });
+
+  it.each([
+    ['half the price', 'Mara lets the sword go for half the price.'],
+    ['a price cut by half', 'Mara drops the price by half and hands over the sword.'],
+    ['twice the worth', 'You pay twice what the sword is worth.'],
+    ['a percentage', 'She gives you the sword at 50% off.'],
+  ])('leaves the price alone when the story prices by a share: %s', (_, narration) => {
+    expect(spent([buy('Iron Sword', 'Mara', 'you', { price: '75 Copper' })], narration).cost).toBe(75);
+  });
+
+  it('leaves the price alone when the narration is in another language', () => {
+    expect(spent([buy('Iron Sword', 'Mara', 'you', { price: '40 Copper' })], '«Сорок медных», — говорит она и отдаёт меч.').cost).toBe(40);
+    expect(spent([buy('Iron Sword', 'Mara', 'you', { price: '40 Copper' })], '«Vierzig Kupfer», sagt sie und reicht dir das Schwert.').cost).toBe(40);
+    expect(spent([buy('Iron Sword', 'Mara', 'you', { price: '40 Copper' })], 'Mara vom "The Rusty Anchor" nickt. «Vierzig Kupfer», sagt sie.').cost).toBe(40);
+  });
+
+  it('leaves the price of an item with no worth, which has no other', () => {
+    expect(spent([buy('Rope', 'Mara', 'you', { price: '7 Copper' })], QUIET).cost).toBe(7);
+    expect(spent([buy('Straw Hat', 'Mara', 'you', { price: '7 Copper' })], 'The hat is yours once you pay.').cost).toBe(7);
+  });
+
+  it('refuses a price of nothing and one it cannot read as before', () => {
+    for (const price of ['0 Copper', 'the usual']) expect(spent([buy('Iron Sword', 'Mara', 'you', { price })], QUIET).cost, price).toBe(0);
+  });
+
+  it('drops a made-up pay beside the buy, so it neither prices it nor charges on top', () => {
+    const { cost, ops, diagnostics } = spent([pay('you', 'Mara', '40 Copper'), buy('Iron Sword', 'Mara', 'you')], QUIET);
+    expect(cost).toBe(150);
+    expect(ops).toEqual([buy('Iron Sword', 'Mara', 'you')]);
+    expect(diagnostics).toEqual(['Inventory (pass) skipped pay "40 Copper": the story states no such sum']);
+    expect(spent([buy('Iron Sword', 'Mara', 'you', { price: '30 Copper' }), pay('you', 'Mara', '40 Copper')], 'The sword is yours for thirty copper.').cost).toBe(30);
+  });
+
+  it('keeps a pay the story states, one in other money, and one with no buy beside it', () => {
+    expect(spent([pay('you', 'Mara', '40 Copper'), buy('Iron Sword', 'Mara', 'you')], 'You count out the forty copper.').cost).toBe(40);
+    expect(spent([pay('you', 'Mara', '40 Copper')], QUIET).cost).toBe(40);
+    const other = settle([instance('p', 'potion', mara), instance('c', 'copper', you, 40)], [buy('Potion', 'Mara', 'you'), pay('you', 'Mara', '40 Copper')], told(QUIET));
+    expect(counts(other.instances, you)).toEqual({ potion: 1 });
+  });
+
+  it('keeps a pay between two others beside the buy', () => {
+    const owners = [{ id: 'mara', name: 'Mara' }, { id: 'reeve', name: 'Reeve' }, { id: 'clerk', name: 'Clerk' }];
+    const other = pay('Reeve', 'Clerk', '40 Copper');
+    const { ops, instances } = settle([instance('c', 'copper', you, 200)], [other, buy('Iron Sword', 'Mara', 'you')], { owners, ...told(QUIET) });
+    expect(ops).toContainEqual(other);
+    expect(counts(instances, you)).toEqual({ copper: 50, sword: 1 });
+  });
+
+  it('replays to the same end with no story', () => {
+    const start = [instance('d', 'dagger', mara, 9), instance('c', 'copper', you, 400)];
+    const first = settle(start, [pay('you', 'Mara', '77 Copper'), buy('Dagger', 'Mara', 'you', { quantity: 2, price: '31 Copper' })], told(QUIET));
+    expect(settle(start, first.ops).instances).toEqual(first.instances);
+    expect(counts(first.instances, you)).toEqual({ copper: 390, dagger: 2 });
+  });
+});

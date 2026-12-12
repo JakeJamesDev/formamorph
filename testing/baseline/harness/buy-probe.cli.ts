@@ -9,6 +9,7 @@
 // Each run sends the real requests, settles the reply through applyInventoryPass, and applies the stat pass's reply.
 // Checks per case:
 //   right  : the balance moved by exactly the amount the story states and the item ended where the story puts it
+//   written: the same reply, settled with no check of its prices against the story. The in-batch control of that check
 //   buy-op : the reply holds a buy
 //   double : the balance moved further than the story states, or the item arrived more than once
 //   same   : the reply also held a pay for the buy's money, which the Q68 drop has to catch
@@ -164,6 +165,40 @@ const CASES: Case[] = [
     id: 'stat-sold', money: 'stat', action: 'I offer Odette my gutting knife for sale.', itemId: 'knife', holds: 0, change: 30, wantsBuy: true,
     narration: 'Odette buys the gutting knife from you without haggling, and counts the scrip into your palm.',
   },
+  // Sums in other words than the plain price, and a number that is no price.
+  {
+    id: 'sum-bare', money: 'items', action: 'I talk Odette down on the lantern.', itemId: 'lantern', holds: 1, change: -15, wantsBuy: true,
+    narration: '"Fifteen, and that is my last word," Odette says. You pay her and she hands you the tin lantern.',
+  },
+  {
+    id: 'sum-each', money: 'items', action: 'I buy two tin lanterns.', itemId: 'lantern', holds: 2, change: -40, wantsBuy: true, stock: 2,
+    narration: '"Two silver apiece," Odette says of the tin lanterns. You pay for a pair of them and she slides both across to you.',
+  },
+  {
+    id: 'sum-adjectives', money: 'items', action: 'I haggle for the lantern.', itemId: 'lantern', holds: 1, change: -15, wantsBuy: true,
+    narration: 'You press fifteen dull, river-worn copper into her palm. Odette shrugs and lets you take the tin lantern.',
+  },
+  {
+    id: 'sum-over', money: 'items', action: 'I ask what she wants for the lantern and pay it.', itemId: 'lantern', holds: 1, change: -50, wantsBuy: true,
+    narration: '"Fifty copper. Lanterns are dear this season," Odette says. You pay her and she hands you the tin lantern.',
+  },
+  {
+    id: 'sum-article', money: 'items', action: 'I talk the lantern down.', itemId: 'lantern', holds: 1, change: -10, wantsBuy: true,
+    narration: 'Odette sighs and lets the tin lantern go for a silver. You hand it over and take the lantern by its ring.',
+  },
+  {
+    id: 'worth-noise', money: 'items', action: 'I buy the lantern from Odette.', itemId: 'lantern', holds: 1, change: -25, wantsBuy: true,
+    narration: 'Three gulls watch from the rail while you pay Odette for the tin lantern. She passes it over with one hand.',
+  },
+  // Russian narration, which the price check leaves alone.
+  {
+    id: 'ru-sum', money: 'items', action: 'Я покупаю фонарь у Одетты.', itemId: 'lantern', holds: 1, change: -15, wantsBuy: true,
+    narration: '«Пятнадцать медных, и ни монетой меньше», — говорит Одетта. Вы платите ей, и она отдаёт вам жестяной фонарь (Tin Lantern).',
+  },
+  {
+    id: 'ru-worth', money: 'items', action: 'Я покупаю фонарь у Одетты.', itemId: 'lantern', holds: 1, change: -25, wantsBuy: true,
+    narration: 'Одетта снимает с крюка жестяной фонарь (Tin Lantern). Вы платите ей, сколько он стоит, и она отдаёт его вам.',
+  },
 ];
 
 /** The prompt with no `buy`, for the control arm. */
@@ -234,21 +269,27 @@ async function runCase(arm: Arm, c: Case, run: number) {
   ]);
   const ops = parseInventoryReply(invRaw);
   let next = 0;
-  const landed = applyInventoryPass(instancesOf(c), ops, {
+  const settle = (story?: { action: string; narration: string }) => applyInventoryPass(instancesOf(c), ops, {
     items: itemsOf(c), runtimeItems: [], playerNames: [], owners: baseScene.entities.filter((e) => e.id === ODETTE).map((e) => ({ id: e.id, name: e.name })),
     location: { id: location!.id, name: location!.name },
     money: {
       currencies: currenciesOf(c), placements: [PURSE], stats: { globalStats: statsOf(c), entityStats: {} }, playedIds: [], statsOn: (_owner, stats) => stats,
     },
+    story,
   }, { world: { items: itemsOf(c) }, newId: () => `n${next++}` });
   const statMove = readStatResponse(statRaw, statRequest).updates.filter((u) => u.id === WALLET.id).reduce((sum, u) => sum + u.value, 0);
-  const moved = balance(c, landed.instances, landed.stats?.globalStats ?? statsOf(c)) - balance(c, instancesOf(c), statsOf(c)) + statMove;
-  return { arm, case: c.id, run, broken: !textPass && brokenReply(invRaw), ops, moved, statMove, holds: held(landed.instances, c.itemId), diagnostics: landed.diagnostics, invRaw, statRaw, messages: messagesOf(invRequest) };
+  const endOf = (landed: ReturnType<typeof settle>) => ({
+    moved: balance(c, landed.instances, landed.stats?.globalStats ?? statsOf(c)) - balance(c, instancesOf(c), statsOf(c)) + statMove,
+    holds: held(landed.instances, c.itemId),
+  });
+  const landed = settle({ action: c.action, narration: c.narration });
+  return { arm, case: c.id, run, broken: !textPass && brokenReply(invRaw), ops, ...endOf(landed), statMove, asWritten: endOf(settle()), diagnostics: landed.diagnostics, invRaw, statRaw, messages: messagesOf(invRequest) };
 }
 type Result = Awaited<ReturnType<typeof runCase>>;
 
 const checks = (r: Result, c: Case) => ({
   right: !r.broken && r.moved === c.change && r.holds === c.holds,
+  written: !r.broken && r.asWritten.moved === c.change && r.asWritten.holds === c.holds,
   buyOp: r.ops.some((op) => op.op === 'buy'),
   double: Math.abs(r.moved) > Math.abs(c.change) || r.holds > Math.max(1, c.holds),
   same: r.diagnostics.some((line) => line.includes('the same sum')),
@@ -261,6 +302,7 @@ const record = openRun({
   probe: 'buy', endpoint, model, runs, arms: ARMS.map((id) => ({ id, label: id })),
   metrics: [
     { id: 'right', label: 'Right', explain: 'The balance and the item end where the story puts them.', better: 'higher', primary: true },
+    { id: 'written', label: 'Right, price as written', explain: 'The same reply, with no check of its prices against the story.', better: 'higher' },
     { id: 'buyOp', label: 'Buy used', explain: 'The reply holds a buy.' },
     { id: 'double', label: 'Moved twice', explain: 'Money or the item moved more than once.', better: 'lower' },
     { id: 'same', label: 'Same-sum pay', explain: 'The reply also paid for the buy, and the game dropped it.' },
@@ -279,7 +321,7 @@ await Promise.all(Array.from({ length: pool }, async () => {
       results.push(result);
       const seen = checks(result, c);
       record.write({ case: `${c.id} r${run + 1}`, arm, input: { case: c.id, action: c.action, narration: c.narration }, request: { messages: result.messages }, output: result.invRaw, metrics: Object.fromEntries(Object.entries(seen).map(([key, value]) => [key, value ? 1 : 0])), items: result.diagnostics.map((line, i) => ({ key: `log ${i + 1}`, status: line })), evidence: [] });
-      console.log(`[${arm}] ${c.id} #${run} moved=${result.moved} want=${c.change} holds=${result.holds}/${c.holds} right=${+seen.right}${result.broken ? ' BROKEN' : ''} buy=${+seen.buyOp} double=${+seen.double} same=${+seen.same} ops=${result.ops.map((op) => `${op.op}:${op.item}${op.price ? `(${op.price})` : ''}|${op.owner}>${op.to}`).join(',') || '-'}`);
+      console.log(`[${arm}] ${c.id} #${run} moved=${result.moved} want=${c.change} holds=${result.holds}/${c.holds} right=${+seen.right} written=${+seen.written}${result.broken ? ' BROKEN' : ''} buy=${+seen.buyOp} double=${+seen.double} same=${+seen.same} ops=${result.ops.map((op) => `${op.op}:${op.item}${op.price ? `(${op.price})` : ''}|${op.owner}>${op.to}`).join(',') || '-'}`);
       if (args.includes('--show')) console.log(`    ${result.invRaw.replace(/\n+/g, ' ')}\n    ${result.diagnostics.join(' / ')}`);
     } catch (error) {
       console.log(`[${arm}] ${c.id} #${run} FAILED ${(error instanceof Error ? error.message : String(error)).slice(0, 200)}`);
@@ -289,14 +331,14 @@ await Promise.all(Array.from({ length: pool }, async () => {
 
 const outPath = argVal('--out', '');
 if (outPath) writeFileSync(outPath, JSON.stringify({ model, runs, results }, null, 2));
-console.log('\nTOTALS (right · buy-op · double · same-sum drop)');
+console.log('\nTOTALS (right · right as written · buy-op · double · same-sum drop)');
 for (const c of cases) {
   const cells = ARMS.map((arm) => {
     const of = results.filter((r) => r.case === c.id && r.arm === arm);
     const count = (key: keyof ReturnType<typeof checks>) => of.filter((r) => checks(r, c)[key]).length;
-    return `${arm} ${count('right')}/${of.length} · ${count('buyOp')} · ${count('double')} · ${count('same')}`;
+    return `${arm} ${count('right')}/${of.length} · ${count('written')} · ${count('buyOp')} · ${count('double')} · ${count('same')}`;
   });
-  console.log(`${c.id.padEnd(12)} ${cells.join('   |   ')}`);
+  console.log(`${c.id.padEnd(14)} ${cells.join('   |   ')}`);
 }
 
 // Replies a model could send, settled with no request: the same-sum drop and the all-or-nothing commit.
