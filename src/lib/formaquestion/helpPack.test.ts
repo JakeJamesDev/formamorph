@@ -65,11 +65,11 @@ describe('the help pack', () => {
     expect(sections.map((section) => section.id)).toEqual(sectionTexts(index).map(({ section }) => section.id));
     for (const section of sections) expect(section.wikiUrl).toBe(wikiTarget(guide.section(section.id)).url);
     const urlOf = (id: string) => sections.find((section) => section.id === id)?.wikiUrl;
-    expect(urlOf('Stats#setup')).toBe('https://github.com/JakeJamesDev/formamorph/wiki/Stats#setup');
-    expect(urlOf('Stats#setup-1')).toBe('https://github.com/JakeJamesDev/formamorph/wiki/Stats#setup-1');
+    expect(urlOf('Stats#setup')).toBe('https://github.com/JakeJamesDev/formamorph/wiki/Stats#user-content-setup');
+    expect(urlOf('Stats#setup-1')).toBe('https://github.com/JakeJamesDev/formamorph/wiki/Stats#user-content-setup-1');
     const parts = sections.filter((section) => section.heading === 'The Long List');
     expect(parts.length).toBeGreaterThan(2);
-    for (const part of parts) expect(part.wikiUrl).toBe('https://github.com/JakeJamesDev/formamorph/wiki/Tiles#the-long-list');
+    for (const part of parts) expect(part.wikiUrl).toBe('https://github.com/JakeJamesDev/formamorph/wiki/Tiles#user-content-the-long-list');
   });
 
   it('gives each section its id, page, heading, label, trail, text and vector', () => {
@@ -82,7 +82,7 @@ describe('the help pack', () => {
       label: 'The Long List (Part 2)',
       trail: source.trail,
       text: source.markdown,
-      wikiUrl: 'https://github.com/JakeJamesDev/formamorph/wiki/Tiles#the-long-list',
+      wikiUrl: 'https://github.com/JakeJamesDev/formamorph/wiki/Tiles#user-content-the-long-list',
       vector: 'vector of Tiles#the-long-list-part-2',
     });
   });

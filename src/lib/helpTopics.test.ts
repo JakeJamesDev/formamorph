@@ -7,7 +7,7 @@ import { HELP_TOPICS, helpWikiUrl } from './helpTopics';
 describe('helpWikiUrl', () => {
   it('builds a page URL with an anchor', () => {
     expect(helpWikiUrl({ title: 'x', wikiPage: 'WorldEditor', wikiAnchor: 'entities' }))
-      .toBe('https://github.com/JakeJamesDev/formamorph/wiki/WorldEditor#entities');
+      .toBe('https://github.com/JakeJamesDev/formamorph/wiki/WorldEditor#user-content-entities');
   });
 
   it('links the page itself when there is no anchor', () => {
@@ -49,7 +49,7 @@ describe('HELP_TOPICS registry', () => {
     const topic = HELP_TOPICS['library.linkedContent'];
     expect(topic?.title).toBe('Linked Content');
     expect(topic?.wikiPage).toBe('LinkedContent');
-    expect(helpWikiUrl(topic!)).toBe('https://github.com/JakeJamesDev/formamorph/wiki/LinkedContent#-linked-content');
+    expect(helpWikiUrl(topic!)).toBe('https://github.com/JakeJamesDev/formamorph/wiki/LinkedContent#user-content--linked-content');
     expect(topic?.tabs?.map((t) => t.label)).toEqual(['Linked Copies', 'Updates', 'Publishing', 'Downloading', 'Repairs']);
   });
 

@@ -18,7 +18,7 @@ const section = (id: string) => {
 
 describe('the wiki target of the section the reader shows', () => {
   it('is the wiki page and heading of a section', () => {
-    expect(wikiTarget(section('Stats#the-panel'))).toEqual({ url: 'https://github.com/JakeJamesDev/formamorph/wiki/Stats#the-panel', page: 'Stats' });
+    expect(wikiTarget(section('Stats#the-panel'))).toEqual({ url: 'https://github.com/JakeJamesDev/formamorph/wiki/Stats#user-content-the-panel', page: 'Stats' });
   });
 
   it('is the page alone for a page-level section', () => {
@@ -30,7 +30,7 @@ describe('the wiki target of the section the reader shows', () => {
     expect(parts.length).toBeGreaterThan(2);
     expect(parts.map((part) => part.id)).toContain('Tiles#the-long-list-part-2');
     for (const part of parts) {
-      expect(wikiTarget(section(part.id)).url).toBe('https://github.com/JakeJamesDev/formamorph/wiki/Tiles#the-long-list');
+      expect(wikiTarget(section(part.id)).url).toBe('https://github.com/JakeJamesDev/formamorph/wiki/Tiles#user-content-the-long-list');
     }
   });
 

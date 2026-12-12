@@ -19,7 +19,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 - **👤 User-facing**
   - **Wiki:**
     - **The wiki sidebar now marks the page you are on and lists its sections.** Page groups open and close. Longer pages also start with an On this page list, which helps on mobile.
-    - **The wiki's Scripts Reference and World Format pages now start with their sections closed.** Select a heading to open its section. A Back to top link ends each one. Links from other wiki pages open the section they point to.
+    - **The wiki's Scripts Reference and World Format pages now start with their sections closed.** Select a heading to open its section. Scripts Reference starts with a table of common tasks and groups its sections by topic. Links from the wiki, the help window and the Discord help bot open the right section.
   - **Inventory:**
     - **An item edit you undo can now be put back with Redo in the item's popup.** Redo stays until you edit the item again, finish a turn, or switch persona. Loading a save, rewinding or regenerating also clears it.
   - **The Inventory tab can delete the items lying at your location.** The AI is never told. Undo in the tray above the action box brings them back. On a stack, Delete asks how many.

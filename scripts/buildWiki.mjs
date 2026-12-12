@@ -4,7 +4,8 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { docHeadings, forEachProseLine, KEYWORD_LINE, plainText } from '../src/lib/docs/headingAnchors.ts';
+import { docHeadings, forEachProseLine, KEYWORD_LINE, plainText, WIKI_ID_PREFIX } from '../src/lib/docs/headingAnchors.ts';
+import { TOPIC_PAGES } from './wikiTopics.mjs';
 
 const SIDEBAR = '_Sidebar';
 // The wiki's landing page must stay at the root.
@@ -12,10 +13,8 @@ const HOME = 'Home';
 const FOLDER_PREFIX = 'page-';
 const MIN_SECTIONS = 3;
 const SKIPPED_HEADINGS = new Set(['Related']);
-// Lookup pages, each with the heading level whose sections start closed.
-const COLLAPSED = new Map([['Scripts-Reference', 3], ['WorldFormat', 2]]);
-// GitHub's real heading id. A browser opens a closed section only for a link to the real id.
-const ID_PREFIX = 'user-content-';
+// Lookup pages without topics, each with the heading level whose sections start closed.
+const COLLAPSED = new Map([['WorldFormat', 2]]);
 const BACK_TO_TOP = '<p align="right"><a href="#top">↑ Back to top</a></p>';
 const SECTION_LINK = /\]\(([^)#\s]*)#([^)\s]+)\)/g;
 
@@ -24,9 +23,13 @@ const GROUP = /^\*\*(.+)\*\*\s*$/;
 
 const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const link = (href, text) => `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>`;
-const sectionHash = (page, anchor) => `#${COLLAPSED.has(page) ? ID_PREFIX : ''}${anchor}`;
+const startsClosed = (page) => COLLAPSED.has(page) || TOPIC_PAGES.has(page);
+const sectionHash = (page, anchor) => `#${startsClosed(page) ? WIKI_ID_PREFIX : ''}${anchor}`;
 const list = (items) => `<ul>\n${items.join('\n')}\n</ul>`;
 const details = (open, summary, body) => `<details${open ? ' open' : ''}><summary>${summary}</summary>\n${body}\n</details>`;
+// GitHub reads markdown inside HTML only between blank lines.
+const closed = (heading, body, note) => ['<details><summary>', '', heading, '', ...(note ? [note, ''] : []), '</summary>', '', ...body, '', '</details>', ''];
+const closedSection = (heading, body) => closed(heading, [...body, '', BACK_TO_TOP]);
 
 /** docs/_Sidebar.md as { title, blocks }: a block is a rule, or a list of items with an optional group name. */
 export function parseSidebar(markdown) {
@@ -81,7 +84,8 @@ const holds = (item, page) => page !== null && (item.href === page || item.child
  * Only groups collapse, because GitHub shows a bullet beside a collapsible row. A null page marks nothing and opens every group.
  */
 export function renderSidebar(sidebar, page = null, markdown = '') {
-  const sections = pageSections(markdown);
+  // Topics stand in for the section that holds them.
+  const sections = pageSections(markdown).flatMap((section) => (section.text === TOPIC_PAGES.get(page)?.section ? section.children : [section]));
   const sectionRows = sections.length < MIN_SECTIONS ? [] : sections.map(({ anchor, text }) => `<li>${link(sectionHash(page, anchor), text)}</li>`);
   const row = (item) => {
     const current = item.href === page;
@@ -115,10 +119,64 @@ export function collapseSections(markdown, level) {
   headings.forEach((heading, index) => {
     const section = lines.slice(heading.line, headings[index + 1]?.line);
     if (heading.level < level || SKIPPED_HEADINGS.has(plainText(heading.text))) out.push(...section);
-    // GitHub reads markdown inside HTML only between blank lines.
-    else out.push('<details><summary>', '', section[0], '', '</summary>', '', ...section.slice(1), '', BACK_TO_TOP, '', '</details>', '');
+    else out.push(...closedSection(section[0], section.slice(1)));
   });
   return out.join('\n');
+}
+
+/** The lines with every heading one level deeper. */
+function demoted(lines) {
+  const out = [...lines];
+  for (const { line, level } of docHeadings(lines.join('\n'))) if (level < 6) out[line] = `#${out[line].trimStart()}`;
+  return out;
+}
+
+/** The "I want to…" table, or no lines when the page has none of its sections. */
+function taskTable(tasks, anchors) {
+  const rows = tasks
+    .map(([task, names]) => [task, names.filter((name) => anchors.has(name)).map((name) => `[${name}](#${anchors.get(name)})`)])
+    .filter(([, links]) => links.length > 0);
+  return rows.length === 0 ? [] : ['| I want to… | Go to |', '| --- | --- |', ...rows.map(([task, links]) => `| ${task} | ${links.join(' · ')} |`), ''];
+}
+
+/** The page with a task table on top, the headings of `section` sorted into closed topics, and its other sections closed. */
+export function groupSections(markdown, { section, tasks, topics }) {
+  const lines = markdown.split(/\r?\n/);
+  const headings = docHeadings(markdown).filter((heading) => heading.level <= 3);
+  const parts = headings.map((heading, index) => ({
+    ...heading, name: plainText(heading.text), heading: lines[heading.line], body: lines.slice(heading.line + 1, headings[index + 1]?.line), children: [],
+  }));
+  const sections = [];
+  for (const part of parts) {
+    if (part.level === 2) sections.push(part);
+    else if (part.level === 3) sections.at(-1)?.children.push(part);
+  }
+  if (sections.length === 0) return markdown;
+
+  const closeAll = (items) => items.flatMap((item) => closedSection(item.heading, item.body));
+  const names = (items) => items.map((item) => item.name).join(' · ');
+  const out = [...lines.slice(0, sections[0].line), ...taskTable(tasks, new Map(parts.map((part) => [part.name, part.anchor])))];
+  for (const { name, heading, body, children } of sections) {
+    if (SKIPPED_HEADINGS.has(name)) out.push(heading, ...body, ...children.flatMap((child) => [child.heading, ...child.body]));
+    else if (name !== section) out.push(...(children.length > 0 ? closed(heading, [...body, ...closeAll(children)], names(children)) : closedSection(heading, body)));
+    else {
+      out.push(heading, ...body);
+      const left = new Set(children);
+      for (const [topic, members] of topics) {
+        const found = members.flatMap((member) => [...left].filter((child) => child.name === member));
+        for (const child of found) left.delete(child);
+        if (found.length > 0) out.push(...closed(`### ${topic}`, demoted(closeAll(found)), names(found)));
+      }
+      out.push(...closeAll([...left]));
+    }
+  }
+  return out.join('\n');
+}
+
+/** The page in the wiki's layout: topics, closed sections, or as it is. */
+function laidOut(page, markdown) {
+  if (TOPIC_PAGES.has(page)) return groupSections(markdown, TOPIC_PAGES.get(page));
+  return COLLAPSED.has(page) ? collapseSections(markdown, COLLAPSED.get(page)) : markdown;
 }
 
 /** The page with its links into collapsed pages pointed at the real heading ids. */
@@ -137,13 +195,12 @@ export function buildWiki(pages) {
   const files = { [`${SIDEBAR}.md`]: renderSidebar(sidebar) };
   for (const [page, source] of Object.entries(pages)) {
     if (page === SIDEBAR) continue;
-    const linked = withOpeningLinks(page, source);
-    const markdown = COLLAPSED.has(page) ? collapseSections(linked, COLLAPSED.get(page)) : linked;
+    const markdown = withOpeningLinks(page, laidOut(page, source));
     if (page === HOME || !listed.has(page)) {
       files[`${page}.md`] = markdown;
       continue;
     }
-    files[`${FOLDER_PREFIX}${page}/${page}.md`] = withSectionList(page, markdown);
+    files[`${FOLDER_PREFIX}${page}/${page}.md`] = TOPIC_PAGES.has(page) ? markdown : withSectionList(page, markdown);
     files[`${FOLDER_PREFIX}${page}/${SIDEBAR}.md`] = renderSidebar(sidebar, page, markdown);
   }
   return files;

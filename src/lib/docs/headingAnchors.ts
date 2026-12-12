@@ -17,6 +17,9 @@ export interface DocHeading {
   line: number;
 }
 
+/** What GitHub puts before an anchor in a heading's real id. A link opens a closed section only with the full id. */
+export const WIKI_ID_PREFIX = 'user-content-';
+
 const NOT_SLUG_CHAR = /[^\p{L}\p{M}\p{N}\p{Pc} -]/gu;
 /** A markdown link or image; group 1 is its text. */
 export const MARKDOWN_LINK = /!?\[([^\]]*)\]\([^)]*\)/g;

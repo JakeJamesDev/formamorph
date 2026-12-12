@@ -674,7 +674,7 @@ describe('opening a docs heading from outside', () => {
     const open = vi.spyOn(window, 'open').mockImplementation(() => null);
     render(<Formaquestion loadIndex={loadFixture} />);
     act(() => { openDocs({ page: 'Stats', anchor: 'nope' }); });
-    await waitFor(() => expect(open).toHaveBeenCalledWith(expect.stringContaining('/wiki/Stats#nope'), '_blank', 'noopener,noreferrer'));
+    await waitFor(() => expect(open).toHaveBeenCalledWith(expect.stringContaining('/wiki/Stats#user-content-nope'), '_blank', 'noopener,noreferrer'));
   });
 
   it('drops a pending request when the docs fail to load', async () => {

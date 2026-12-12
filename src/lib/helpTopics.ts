@@ -9,12 +9,13 @@
  * does — placement inside the prompt is author-editable, so don't promise an order the chips don't fix.
  */
 import { docTargetId } from '@/lib/docs/docsLinks';
+import { WIKI_ID_PREFIX } from '@/lib/docs/headingAnchors';
 
 const WIKI_BASE = 'https://github.com/JakeJamesDev/formamorph/wiki';
 
 /** The wiki URL of a page or a heading id, e.g. `Connect-Your-Own-AI` or `Settings#display`. */
 export function wikiPageUrl(id: string): string {
-  return `${WIKI_BASE}/${id}`;
+  return `${WIKI_BASE}/${id.replace('#', `#${WIKI_ID_PREFIX}`)}`;
 }
 
 /** The wiki's home page. */

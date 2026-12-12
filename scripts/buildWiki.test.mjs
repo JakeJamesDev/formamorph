@@ -2,8 +2,9 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { docHeadings } from '../src/lib/docs/headingAnchors.ts';
-import { buildWiki, collapseSections, pageSections, parseSidebar, publishWiki, renderSidebar, withOpeningLinks, withSectionList } from './buildWiki.mjs';
+import { docHeadings, plainText } from '../src/lib/docs/headingAnchors.ts';
+import { buildWiki, collapseSections, groupSections, pageSections, parseSidebar, publishWiki, renderSidebar, withOpeningLinks, withSectionList } from './buildWiki.mjs';
+import { TOPIC_PAGES } from './wikiTopics.mjs';
 
 const SIDEBAR = `### Guide
 
@@ -111,6 +112,42 @@ describe('collapseSections', () => {
   });
 });
 
+describe('groupSections', () => {
+  const PAGE = '# T\n\nIntro.\n\n## Table\n\nCells.\n\n## Calls\n\nLead.\n\n### `One`\n\nFirst.\n\n#### Deep\n\n```\n### code\n```\n\n### Two\n\nSecond.\n\n### Three\n\nThird.\n\n## Samples\n\n### Long\n\nSample.\n\n## Related\n\n- Link\n';
+  const LAYOUT = {
+    section: 'Calls',
+    tasks: [['Start', ['Two', 'Gone']], ['Skip', ['Gone']]],
+    topics: [['Basics', ['Two', 'One', 'Gone']], ['Empty', ['Gone']]],
+  };
+  /** The page as nested [heading, content…] lists, one list per closed section. */
+  const outline = (markdown) => {
+    const stack = [[]];
+    for (const line of markdown.split('\n')) {
+      if (line === '<details><summary>') stack.push([]);
+      else if (line === '</details>') { const done = stack.pop(); stack.at(-1).push(done); }
+      else if (line !== '' && line !== '</summary>' && !line.includes('href="#top"')) stack.at(-1).push(line);
+    }
+    return stack[0];
+  };
+
+  it('puts the tasks on top, sorts the section into topics, and keeps the headings no topic lists', () => {
+    expect(outline(groupSections(PAGE, LAYOUT))).toEqual([
+      '# T', 'Intro.', '| I want to… | Go to |', '| --- | --- |', '| Start | [Two](#two) |',
+      ['## Table', 'Cells.'],
+      '## Calls', 'Lead.',
+      ['### Basics', 'Two · One', ['#### Two', 'Second.'], ['#### `One`', 'First.', '##### Deep', '```', '### code', '```']],
+      ['### Three', 'Third.'],
+      ['## Samples', 'Long', ['### Long', 'Sample.']],
+      '## Related', '- Link',
+    ]);
+  });
+
+  it('keeps the page when the docs lack the section the layout names', () => {
+    expect(outline(groupSections('# T\n\n## Other\n\n### One\n\nFirst.\n', LAYOUT))).toEqual(['# T', ['## Other', 'One', ['### One', 'First.']]]);
+    expect(groupSections('# T\n\nText.\n', LAYOUT)).toBe('# T\n\nText.\n');
+  });
+});
+
 describe('withOpeningLinks', () => {
   it('points only links into a collapsed page at the real heading id', () => {
     const text = '[a](#one) [b](WorldFormat#two) [c](Library#three) [d](WorldFormat) [e](https://example.com/x#y)';
@@ -160,11 +197,32 @@ describe('the collapsed lookup pages', () => {
 
   it.each(['Scripts-Reference', 'WorldFormat'])('%s: every link on the page and its sidebar reaches a real heading id', (page) => {
     const [body, sidebar] = [files[`page-${page}/${page}.md`], files[`page-${page}/_Sidebar.md`]];
-    const ids = new Set(docHeadings(docs[page]).map((h) => `#user-content-${h.anchor}`));
+    const ids = new Set(docHeadings(body).map((h) => `#user-content-${h.anchor}`));
     const links = [...hrefs(body), ...hrefs(sidebar), ...[...body.matchAll(/\]\((#[^)\s]+)\)/g)].map((m) => m[1])].filter((href) => href.startsWith('#') && href !== '#top');
     expect(links.length).toBeGreaterThan(20);
     expect(links.filter((href) => !ids.has(href))).toEqual([]);
     expect(body.match(/<details>/g).length).toBeGreaterThan(20);
+  });
+
+  it('keeps every heading, anchor and line of the docs page', () => {
+    const body = files['page-Scripts-Reference/Scripts-Reference.md'];
+    const anchors = new Set(docHeadings(body).map((h) => h.anchor));
+    expect(docHeadings(docs['Scripts-Reference']).map((h) => h.anchor).filter((anchor) => !anchors.has(anchor))).toEqual([]);
+    const plain = (line) => line.replaceAll('#user-content-', '#').replace(/^#+ /, '');
+    const built = new Set(body.split(/\r?\n/).map(plain));
+    expect(docs['Scripts-Reference'].split(/\r?\n/).map(plain).filter((line) => !built.has(line))).toEqual([]);
+  });
+
+  it.each([...TOPIC_PAGES])('%s: one topic lists each heading of its section, and the sidebar lists the topics', (page, { section, tasks, topics }) => {
+    const headings = docHeadings(docs[page]);
+    const start = headings.findIndex((h) => h.level === 2 && plainText(h.text) === section);
+    const rest = headings.slice(start + 1);
+    const names = rest.slice(0, rest.findIndex((h) => h.level === 2)).filter((h) => h.level === 3).map((h) => plainText(h.text));
+    const members = topics.flatMap(([, list]) => list);
+    expect([...members].sort()).toEqual([...names].sort());
+    expect(tasks.flatMap(([, list]) => list).filter((name) => !names.includes(name))).toEqual([]);
+    for (const [topic] of topics) expect(files[`page-${page}/_Sidebar.md`]).toContain(`>${topic}</a>`);
+    expect(files[`page-${page}/${page}.md`]).not.toContain('On this page');
   });
 
   it('leaves other pages open', () => {

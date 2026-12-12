@@ -69,7 +69,7 @@ describe('Open Wiki in the Full chrome', () => {
     expect(open).not.toHaveBeenCalled();
     await pressOpen();
 
-    expect(open).toHaveBeenCalledExactlyOnceWith(`${WIKI}/Stats#the-panel`, '_blank', 'noopener,noreferrer');
+    expect(open).toHaveBeenCalledExactlyOnceWith(`${WIKI}/Stats#user-content-the-panel`, '_blank', 'noopener,noreferrer');
   });
 
   it('goes to the wiki home with no section open', async () => {
@@ -88,7 +88,7 @@ describe('Open Wiki in the Full chrome', () => {
     await openWikiFromMenu();
     await pressOpen();
 
-    expect(open).toHaveBeenCalledExactlyOnceWith(`${WIKI}/Tiles#the-long-list`, '_blank', 'noopener,noreferrer');
+    expect(open).toHaveBeenCalledExactlyOnceWith(`${WIKI}/Tiles#user-content-the-long-list`, '_blank', 'noopener,noreferrer');
   });
 
   it('goes to the home while the Ask tab covers a section the Guide opened before', async () => {
@@ -182,7 +182,7 @@ describe('Open Wiki in the Full chrome', () => {
     await userEvent.click(within(box).getByRole('button', { name: 'Open Wiki' }));
     await pressOpen();
 
-    expect(open).toHaveBeenCalledExactlyOnceWith(`${WIKI}/Stats#the-panel`, '_blank', 'noopener,noreferrer');
+    expect(open).toHaveBeenCalledExactlyOnceWith(`${WIKI}/Stats#user-content-the-panel`, '_blank', 'noopener,noreferrer');
     // The confirm closes alone: the full screen stays.
     expect(screen.getByRole('dialog', { name: 'Guide' })).toBeInTheDocument();
   });
@@ -216,7 +216,7 @@ describe('Open Wiki in Wide View', () => {
 
     await openWikiFromMenu();
     await pressOpen();
-    expect(open).toHaveBeenLastCalledWith(`${WIKI}/Stats#the-panel`, '_blank', 'noopener,noreferrer');
+    expect(open).toHaveBeenLastCalledWith(`${WIKI}/Stats#user-content-the-panel`, '_blank', 'noopener,noreferrer');
 
     await userEvent.click(within(helpWindow()).getByRole('button', { name: 'Back to Conversation' }));
     await openWikiFromMenu();
@@ -236,7 +236,7 @@ describe('Open Wiki in the Minimal chrome', () => {
     await openWikiFromMenu();
     await pressOpen();
 
-    expect(open).toHaveBeenCalledExactlyOnceWith(`${WIKI}/Stats#the-panel`, '_blank', 'noopener,noreferrer');
+    expect(open).toHaveBeenCalledExactlyOnceWith(`${WIKI}/Stats#user-content-the-panel`, '_blank', 'noopener,noreferrer');
   });
 
   it('goes to the wiki home with the reader piece shut', async () => {

@@ -258,7 +258,7 @@ describe('the minimal chrome', () => {
     vi.stubGlobal('open', browse);
     await openWindow();
     act(() => { openDocs({ page: 'Traits', anchor: 'how-to-add-a-trait' }); });
-    expect(browse).toHaveBeenCalledWith(expect.stringContaining('/wiki/Traits#how-to-add-a-trait'), '_blank', 'noopener,noreferrer');
+    expect(browse).toHaveBeenCalledWith(expect.stringContaining('/wiki/Traits#user-content-how-to-add-a-trait'), '_blank', 'noopener,noreferrer');
     expect(helpWindow().querySelector('[data-fq-piece="reader"]')).toBeNull();
   });
 

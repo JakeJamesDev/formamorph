@@ -47,7 +47,7 @@ describe('Read in the Guide on a code card', () => {
   it('links the wiki heading of the global', async () => {
     render(<Harness initial="return self.value;" />);
     hover(await editor(), 'self');
-    expect(guideLink(await openCard()).getAttribute('href')).toBe('https://github.com/JakeJamesDev/formamorph/wiki/Scripts-Reference#self');
+    expect(guideLink(await openCard()).getAttribute('href')).toBe('https://github.com/JakeJamesDev/formamorph/wiki/Scripts-Reference#user-content-self');
   });
 
   it('opens the heading in the reader and closes the card', async () => {
@@ -91,7 +91,7 @@ describe('Read in the Guide on a code card', () => {
   it('links a Tool global to the Tools doc', async () => {
     render(<Harness initial="return args;" surface={toolScriptSurface([])} />);
     hover(await editor(), 'args');
-    expect(guideLink(await openCard()).getAttribute('href')).toBe('https://github.com/JakeJamesDev/formamorph/wiki/Tools#args');
+    expect(guideLink(await openCard()).getAttribute('href')).toBe('https://github.com/JakeJamesDev/formamorph/wiki/Tools#user-content-args');
   });
 
   it('keeps the link in the completion list’s pane, opens the heading and closes the list', async () => {
