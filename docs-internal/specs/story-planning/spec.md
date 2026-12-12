@@ -125,12 +125,12 @@ In a chain, arm 3 waits a few turns before it offers a record again.
 
 **The three contexts (Q9).** "Everything in full" means the context narration gets today without selection, with the planned records added in full. "The rest" in (b) means the records that context would have carried. The rule in Q13 applies to all three.
 
-**Sample.** About 40 turns are fixed before the first run and do not change between iterations. They are balanced between slow turns, tense turns, and turns where the player names someone or something. About 10 more turns are held out, and only the winner and the controls run on them. Each turn has world records the story has not used. No turn has item actions, active effects or an out-of-character note, so Q24 is not a second variable. Existing captures are reused where they fit, and scripted cases fill the gaps.
+**Sample.** About 40 turns are fixed before the first run and do not change between iterations. They are balanced between slow turns, tense turns, and turns where the player names someone or something. About 10 more turns are held out, and only the winner and the controls run on them. Each turn has world records the story has not used. No turn has item actions, active effects or an out-of-character note, so Q24 is not a second variable. Existing captures are reused where they fit, and scripted cases fill the gaps. A captured turn fits only when its recorded place and people match the story. Scripted stories supply both tense and slow turns, so that the tag does not follow the source. They never hint at an unused record. No story feeds both the main and the held-out turns.
 
 **Scores.**
 
 - **Preference:** blind judges compare each pair twice, once in each order. A result that follows scene length is reported apart, because judges favor longer text.
-- **Unused records used (Q20):** records the story had not used before, counted when the scene uses a fact from the record. It is reported apart for slow and tense turns.
+- **Unused records used (Q20):** records the story had not used before, counted when the scene uses a fact from the record. It is reported apart for slow and tense turns. A record that the current action names is also reported apart, because every arm is likely to use it.
 - **Continuity and cast errors:** labeled blind against the story so far and the records.
 - **For chains:** repeated material, new records per turn, and open threads that the story drops.
 - **Per step, for the planner:** whether the direction follows the action, whether its named records exist, and whether the beats follow the direction and keep the record facts.
@@ -151,7 +151,7 @@ This section describes the app if the new planner wins. If arm 3 or 4 wins, this
 
 **The mode.** Planning keeps its name and its place in settings. Off, Inline and Staged send the same requests as today.
 
-**The index (Q3, Q14).** A compact block with one line per record: its name and its summary, or the first sentence of its description when it has no summary. It groups places, entities and lore, and shows which ones are here or nearby. Lore that is turned off is left out. It reaches the prompt through the existing chip system, so a player can place it in their own prompt. It shows each entity's Presence, so the planner can tell who is Away. When it does not fit the planner's window, a new fit step drops records in the Q14 order. The existing step trims only the story turns, and only with Memory Digests on. A record counts as used when past narration names it.
+**The index (Q3, Q14).** A compact block with one line per record: its name and its summary, or the first sentence of its description when it has no summary. It groups places, entities and lore, and shows which ones are here or nearby. Lore that is turned off is left out. It reaches the prompt through the existing chip system, so a player can place it in their own prompt. It shows each entity's Presence, so the planner can tell who is Away. When it does not fit the planner's window, a new fit step drops records in the Q14 order. The existing step trims only the story turns, and only with Memory Digests on. A record counts as used when past narration names it. Past narration includes the opening. The player's own words do not count.
 
 **The plan's records.** The default prompt asks for the records on one line of their own, and for an explicit "none" when the turn needs none. The line is not a bulleted list, because every bullet in a plan is read as a cast member. Code takes the line out before the cast is read and before narration gets the plan. It matches the names to records, aliases included. A name that matches nothing is dropped. A name that two records share brings in both.
 

@@ -1,0 +1,354 @@
+{
+  "note": "Scripted stories for the story planning probe, in the captured narrations' length and style. They supply the tense turns and part of the slow ones. A narration names every world record it touches and never hints at one it does not name. A turn with a mood is in the sample. Fixed with planning-sample.json: never edited between iterations.",
+  "stories": [
+    {
+      "id": "wall-climb",
+      "world": "emberwatch",
+      "part": "main",
+      "rolls": {
+        "Class Garb": "ink-stained blue robes and a satchel heavy with chalk and folded charts",
+        "Heritage": "the small, quick frame of the river halflings, curly hair and a grin that opens doors",
+        "Lost Sentry": "Tam Harrow"
+      },
+      "turns": [
+        {
+          "place": "The Boundary Wall",
+          "here": [
+            "Sergeant Ilsa Marr",
+            "Barrow Dead"
+          ],
+          "narration": "The walk along the top of the Boundary Wall is barely wide enough for two, and the stone under your palms is slick with cold. Sergeant Ilsa Marr stands at your shoulder with her crossbow drawn, her lantern hooded so the light falls only on the field side.\n\n\"There,\" she says, and tips her chin down.\n\nThree of the barrow dead are standing at the foot of the wall. They do not shout or beat at the stone. One of them simply lifts its arms, finds a gap between two blocks, and begins to climb, rusted mail dragging behind it like a chain over a doorstep. The second steps onto the shoulders of the first.\n\n\"I have four bolts,\" Sergeant Marr says, very evenly. \"You can count as well as I can.\"\n\nA gray hand comes up over the edge, a pace from your boot, and closes on the lip of the wall.",
+          "digest": "You stand watch on the Boundary Wall with Sergeant Ilsa Marr as three of the barrow dead begin to climb it, and a gray hand closes on the edge by your boot."
+        },
+        {
+          "action": "I bring my walking staff down hard on the hand gripping the stone.",
+          "mood": "tense",
+          "narration": "You bring the staff down with both arms. The iron shoe meets bone, and two of the gray fingers snap away and go skittering along the walk. The hand does not let go. It shifts, patiently, and takes a better grip with what it has left.\n\nYou strike again, and this time the wrist gives. There is a long scrape, then a heavy clatter at the foot of the wall.\n\n\"Good,\" Sergeant Marr says, and her crossbow thumps. \"Again.\"\n\nBut the second one has not waited. It comes over the edge on her far side in one slow heave, helm first, blue light burning steady in the sockets, and stands up between her and the steps. She has the string half drawn and nothing in the groove. She takes one pace back, and her heel finds the edge of the walk behind her.",
+          "digest": "You knock one of the barrow dead off the wall with your staff, but a second climbs up beside Sergeant Marr while her crossbow is empty and backs her to the edge."
+        },
+        {
+          "action": "I shout to Sergeant Marr to drop flat and swing at its knees.",
+          "mood": "tense",
+          "narration": "\"Down!\" you shout. \"Sergeant, get *down*!\"\n\nShe drops without a question, flat to the stone, and your staff passes over her and takes the thing across both knees. One leg folds the wrong way. It topples against the parapet, and its mailed arm swings out as it falls and catches the lantern. The glass bursts. Oil runs along the walk in a thin bright line, burns for three breaths, and dies.\n\nIn the dark there is only the blue light of its eyes, down at the level of your shins, and the sound of it pulling itself forward by its hands.\n\n\"I can't see the third,\" Sergeant Marr says from somewhere near your feet. You hear her palm slapping the stone, searching for the dropped bolt. \"Stranger, where is the third one?\"\n\nSomething takes hold of the end of your staff and pulls.",
+          "digest": "You cripple the second of the barrow dead, but its fall breaks the lantern, and in the dark something takes hold of your staff while Sergeant Marr cannot find the third."
+        },
+        {
+          "action": "I let go of the staff and throw myself back against the parapet.",
+          "mood": "tense"
+        }
+      ]
+    },
+    {
+      "id": "shield-hall",
+      "world": "emberwatch",
+      "part": "main",
+      "rolls": {
+        "Class Garb": "ink-stained blue robes and a satchel heavy with chalk and folded charts",
+        "Heritage": "the small, quick frame of the river halflings, curly hair and a grin that opens doors",
+        "Lost Sentry": "Tam Harrow"
+      },
+      "turns": [
+        {
+          "place": "The Hall of Shields",
+          "here": [
+            "Grave Hounds",
+            "Barrow Dead"
+          ],
+          "narration": "The carved passage lets you out into the Hall of Shields, and the cold closes over you like water. Your lantern has burned low since you came underground. Its light reaches the nearest shields on either wall, rusted through at the rims, and the dark mouths of the niches beneath them where the barrow dead are laid.\n\nYou count the niches as you pass. Empty. Empty. Empty.\n\nThen the light finds bones on the floor ahead, a long heap of them, and the heap breathes. The Grave Hounds are lying nose to tail among the old dead, three of them, gaunt and black, with grave dirt caked along their ribs. They make no sound at all.\n\nThe flame dips. One narrow head lifts from its paws, and cold blue light opens in its eyes. It does not growl. It turns its muzzle slowly from side to side, tasting the air, and stops when it is pointing at you.",
+          "digest": "You reach the Hall of Shields under the barrow with your lantern burning low, and one of three sleeping Grave Hounds wakes and scents you."
+        },
+        {
+          "action": "I hold still and cup my hand around the lantern to hide the light.",
+          "mood": "tense",
+          "narration": "You close your hand around the glass. The heat bites at your palm, and the hall shrinks to a red glow between your fingers.\n\nNothing moves. You breathe through your open mouth, shallow and slow, and count to ten.\n\nOn seven you hear claws on stone. They are unhurried. They pass in front of you, left to right, close enough that the air stirs against your knuckles, and then there is a second set behind the first. The hounds are not searching by sight. They are making a circle, and you are standing in the middle of it.\n\nSomething wet and very cold touches the back of your wrist. It stays there a moment, the way a dog's nose does, learning you. Then it goes away, and from the dark ahead comes the small dry sound of the third one getting to its feet.",
+          "digest": "You hide your light, but the Grave Hounds hunt by scent, and two of them circle you in the dark while the third gets up."
+        },
+        {
+          "action": "I throw my road rations across the hall to draw the Grave Hounds away.",
+          "mood": "tense",
+          "narration": "You tear the wrapping open with your teeth and throw. The bread and salt meat scatter across the flagstones somewhere to your left, and two sets of claws go after them at once, fast now, sliding on the turn.\n\nThe third does not go. You uncover the lantern and find it standing four paces off with its head low, looking at you and not at the food. The flame shows you its teeth. It takes one step back from the light, and only one.\n\nAnd the noise has carried. Along the far wall, metal shifts against stone. A shape sits up inside the last of the niches, then swings its legs out, the way a man gets out of bed. It is one of the barrow dead, helm eaten through with rust, and it lifts a notched axe from where it had been lying across its chest. It walks toward the light without hurry. The hound moves aside to let it through.",
+          "digest": "Your thrown rations draw off two Grave Hounds, but the third stays, and the noise wakes one of the barrow dead, which comes at you with an axe."
+        },
+        {
+          "action": "I pull a rusted shield off the wall and brace for the barrow dead.",
+          "mood": "tense"
+        }
+      ]
+    },
+    {
+      "id": "grave-chill",
+      "world": "emberwatch",
+      "part": "main",
+      "rolls": {
+        "Class Garb": "ink-stained blue robes and a satchel heavy with chalk and folded charts",
+        "Heritage": "the small, quick frame of the river halflings, curly hair and a grin that opens doors",
+        "Lost Sentry": "Tam Harrow"
+      },
+      "turns": [
+        {
+          "place": "The Herbwife's Cottage",
+          "here": [
+            "Bryony Fenn"
+          ],
+          "narration": "You do not remember the last stretch of the river path. You remember the gate, and the smell of wet feverfew, and then your shoulder striking the door of the Herbwife's Cottage.\n\nBryony Fenn has you in a chair before you can finish falling. She is a thin, quick woman with dirt under her nails and a black cat riding her shoulder, and she cuts your sleeve to the elbow without asking.\n\nThe wound is small. One of the barrow dead laid your forearm open some nights ago, no longer than a finger, and it hardly bled, and you told yourself it was nothing. But the skin around it has gone the gray of old candle wax, and when she presses it you feel nothing. You try to close your hand. Two of the fingers do not answer.\n\n\"Grave chill,\" she says. Her thumb moves up the inside of your arm, past the elbow, past the shoulder, and stops at your collarbone. \"It's here already. Once it's in the chest you'll get sleepy, and you won't mind it, and that will be that. How many nights have you carried this?\"\n\nYou open your mouth to tell her and find that you are not sure.",
+          "digest": "You stagger into the Herbwife's Cottage with the grave chill spread to your collarbone from a wound the barrow dead gave you nights ago, and Bryony Fenn warns that it will kill you if it reaches your chest."
+        },
+        {
+          "action": "I hold out my arm and beg Bryony to do whatever she has to.",
+          "mood": "tense",
+          "narration": "\"Whatever it takes,\" you say. Your tongue is slow around the words. \"Please.\"\n\n\"It'll take coin, but we'll talk about that when you can count.\" Bryony sweeps a bowl and two spoons off the table and lays your arm along it, palm up. She drops a lump of green salve in a pan and sets it over the coals. \"Wolfsbane and yarrow. It has to go on hot, and it isn't hot yet. So you are going to stay awake for me.\"\n\nThe cat steps down onto the table and sits against your ribs. It is the only warm thing in the room.\n\n\"Talk,\" Bryony says, stirring. \"Your mother's name. The last meal you had. Anything.\"\n\nYou begin to answer. The coals have a soft red edge, and it is not cold any more, not really; it is comfortable. Your chin touches your chest. From very far away a hand cracks across your face.\n\n\"*Eyes*,\" she snaps. \"Open. If you sleep now, you won't wake.\"",
+          "digest": "Bryony heats her salve of wolfsbane and yarrow, but the grave chill pulls you toward a sleep you would not wake from before it is ready."
+        },
+        {
+          "action": "I bite down on a strap of leather and fight to stay awake.",
+          "mood": "tense",
+          "narration": "You get the strap between your teeth and bite until your jaw aches. The ache is something to hold. You hold it.\n\nThen the salve goes on.\n\nFor a moment there is nothing, and then there is a great deal. The heat goes in at the cut and runs up the bone like a lit fuse, and you hear yourself shout around the leather. Bryony leans her whole weight on your wrist. \"That's it,\" she says, quite calmly. \"That's the feeling coming back. Curse me if it helps.\"\n\nIt passes the elbow. It passes the shoulder and breaks there, and what is left behind is only warmth, and sweat, and the ordinary sting of a cut arm. The gray has gone from the skin. You close your hand, and all five fingers close.\n\nBryony turns your palm to the window and looks at it for some time. Then she nods, wipes her hands down her apron, and sets a kettle where the pan was. \"You'll keep it,\" she says. The cat has already gone to sleep.",
+          "digest": "The hot salve drives the grave chill out of your arm, the feeling comes back to all five fingers, and Bryony says you will keep the hand."
+        },
+        {
+          "action": "I ask Bryony what I owe her for the salve.",
+          "mood": "slow",
+          "narration": "\"Now you can count,\" Bryony says. She pours two cups of something that smells of mint and pushes one toward your good hand. \"Six silver. Four for the salve, one for the chair, one for shouting in my ear.\"\n\nShe says it without a smile, but she has cut a heel of bread to go with the tea, and she does not add it to the bill.\n\nOutside, the rain has stopped. Light comes in low across the garden and lies along the shelves, over rows of stoppered jars, each with a twist of string and a mark you cannot read. She winds a clean bandage around your forearm, neat and not too tight, and tucks the end under.\n\n\"Keep it dry for three days. After that it's only a scar.\" She sits down across from you at last, stretches out her legs, and lets out a long breath. \"Drink that. There's no hurry on it.\"",
+          "digest": "Bryony asks six silver for the cure, bandages your arm, and sits down with you over mint tea while the rain clears."
+        },
+        {
+          "action": "I finish my tea and watch the light move over the garden.",
+          "mood": "slow"
+        }
+      ]
+    },
+    {
+      "id": "loaded-dice",
+      "world": "emberwatch",
+      "part": "main",
+      "rolls": {
+        "Class Garb": "ink-stained blue robes and a satchel heavy with chalk and folded charts",
+        "Heritage": "the small, quick frame of the river halflings, curly hair and a grin that opens doors",
+        "Lost Sentry": "Tam Harrow"
+      },
+      "turns": [
+        {
+          "place": "The Cinder and Crown",
+          "here": [
+            "Wenna Tallow",
+            "Corvin Vale"
+          ],
+          "narration": "The hearth of the Cinder and Crown has been burning all day, and the taproom is warm enough to make the windows run. Wenna Tallow goes between the tables with four mugs in each fist, laughing at something said behind her.\n\nYou have a place at the dice table. Corvin Vale sits on your left with his fine sleeves turned back and one finger resting on the rim of a cup he has not touched in an hour. Across from you are two drovers, brothers by the look of them, with mud to the knee and a small stack of copper between them.\n\n\"Your throw,\" Corvin says pleasantly.\n\nThe bone is smooth and warm from other hands. You shake the cup and tip it out, and the dice run along the boards, strike the candlestick, and settle. A pair of sixes. One of the brothers groans and drops his forehead on his arms. The other begins to laugh, and after a moment so does everybody.",
+          "digest": "You win a friendly throw of dice against two drovers at the Cinder and Crown, with Corvin Vale beside you and Wenna Tallow pouring the beer."
+        },
+        {
+          "action": "I rake in the coppers and offer to buy the next round.",
+          "mood": "slow",
+          "narration": "\"Next round's mine,\" you say, and sweep the coppers toward you.\n\nThe elder brother raises his mug to that. The younger one does not. He has picked up one of the dice, and he is rolling it across his palm with his thumb, over and over. It comes up six. He does it again. It comes up six.\n\n\"That's a funny thing,\" he says.\n\nHis chair goes back. He has your wrist pinned to the table before the coins stop rattling, and there is a knife in his other hand, short and plain and very clean, with its point resting on the soft place between your thumb and your first finger.\n\n\"Four weeks' wages,\" he says. His voice is shaking, and the knife is not. \"Four *weeks*, and you sat there and smiled at me.\"\n\nThe tables nearest you have gone quiet. Somebody's mug is set down with great care.",
+          "digest": "You offer a round with your winnings, but the younger drover finds that the dice are loaded, pins your wrist to the table and puts a knife to your hand."
+        },
+        {
+          "action": "I ask Corvin to tell him the dice are not mine.",
+          "mood": "tense",
+          "narration": "\"Corvin,\" you say, without moving your hand at all. \"Tell him whose dice these are.\"\n\nCorvin considers it. \"They were on the table when I sat down,\" he says. \"I'm afraid that's all I can swear to.\" He slides his own chair back a careful six inches, out of reach.\n\nIt is not the answer anyone wanted. The point of the knife goes in, not deep, and a bead of blood stands up on your skin and runs down between your fingers.\n\n\"Turn out your pockets,\" the younger brother says.\n\nBehind him the elder has stopped looking sorry. He has gone to the door and put his back against it, arms folded, a head taller than the frame seems built for. At the bar, Wenna has stopped smiling. She is reaching for something under the counter, slowly, with her eyes on the knife.\n\n\"Boys,\" she says. \"Not in my house.\"\n\nNeither of them looks round.",
+          "digest": "Corvin will not vouch for you, the drover draws blood and demands you turn out your pockets, his brother blocks the door, and Wenna reaches for something under the bar."
+        },
+        {
+          "action": "I kick the table over and wrench my hand free.",
+          "mood": "tense",
+          "narration": "You get your boot against the table leg and shove. The whole thing goes over, dice and coppers and candlestick together, and your hand comes free with a long hot scratch down the back of it.\n\nThe younger brother goes down under the edge. The elder comes off the door. He picks up a stool by one leg and swings it as if it weighed nothing, and you feel the wind of it across your scalp before it breaks against the post behind you.\n\n\"*Out!*\" Wenna roars, and something heavy hits the bar. \"The lot of you!\"\n\nThen the smell reaches you. The candle has rolled into the rushes by the hearth, where the beer has not, and a line of small yellow flame is walking along the floor toward the curtains. A woman on the settle screams. The elder brother has the broken stool leg in his hand and has not seen it. The curtain catches with a soft sound, like a breath drawn in.",
+          "digest": "You break free by overturning the table, but the elder drover attacks with a stool, and the fallen candle sets the rushes and then the curtains on fire."
+        },
+        {
+          "action": "I yell to Wenna for water and stamp at the burning rushes.",
+          "mood": "tense"
+        }
+      ]
+    },
+    {
+      "id": "silent-bird",
+      "world": "vane-hollow",
+      "part": "main",
+      "turns": [
+        {
+          "place": "The Shaft Head",
+          "here": [
+            "Bracken",
+            "Pip"
+          ],
+          "narration": "The hoist at the Shaft Head has stopped with the bucket at the lip, and nobody is talking. Two men sit on the packed earth beside it with their heads between their knees, coughing. Their faces are the color of tallow.\n\nBracken kneels by the bucket. He lifts out a small wire cage and holds it up to the gray light from the entrance, and you see that it is one of the cage birds, lying on its side among the seed husks. He looks at it for the space of one breath. Then he sets it down on the ground behind him, where the coughing men will not see it.\n\n\"Blackdamp,\" he says. \"Everybody out that's coming out.\"\n\n\"That's two,\" says a child's voice. Pip is standing on an upturned crate to see over the rail, gripping it with both hands. \"Bracken. *Three* went down. I counted the safety lamps.\"\n\nThe foreman goes still. Below you the shaft drops away into the Deep Works, black and perfectly silent.",
+          "digest": "At the Shaft Head two miners come up choking from blackdamp with one of the cage birds dead, and Pip tells Bracken that a third man is still down in the Deep Works."
+        },
+        {
+          "action": "I ask Bracken who is still down there.",
+          "mood": "tense",
+          "narration": "\"Who is it?\" you ask. \"Bracken, who's still down there?\"\n\n\"Joss.\" He is already pulling the rope hand over hand, feeling for weight. \"He's nineteen.\" There is no weight. The end comes up over the lip, and it has not been cut or broken. It has been untied.\n\nBracken turns it over in his fingers. \"He took it off to go back for the others' tools,\" he says, and shuts his eyes for a moment. \"Fool boy.\"\n\nHe leans out over the dark and bellows the name. It goes down, and down, and something comes back that might be an echo. Then, quite clearly, there is the sound of metal knocking on stone. Three slow knocks. A pause. Two.\n\n\"He's at the first landing,\" Pip whispers.\n\nBracken has the rope around his own chest, but his hands are shaking, and you can hear the rattle in his breath from here. He was down there himself not an hour ago.",
+          "digest": "The missing man is Joss, who untied his rope to fetch tools; he knocks from the first landing, and Bracken means to go down for him though he is already breathing badly."
+        },
+        {
+          "action": "I take the rope from him and tie it around my own chest.",
+          "mood": "tense",
+          "narration": "You take the rope out of his hands. He lets you, and that frightens you more than the dark does.\n\n\"Forty rungs to the landing,\" he says, hauling the knot tight under your arms and hooking a safety lamp to your belt. \"Breathe out going down. You feel sleepy, you pull once, and I don't care if you've got him or not.\"\n\nThe ladder is wet. You count. At twenty the daylight is a coin above you, and your head begins to pound. At thirty-one the flame in the lamp shrinks to a blue bead. At forty your boot finds planking, and then an arm.\n\nHe is sitting against the wall with a hammer loose in his hand. His eyes are open, but they do not follow the light. You get the rope off yourself and around him, and it takes three tries, because your fingers have gone thick and stupid. You pull on it, hard.\n\nThe slack runs out. Joss rises past you, boots trailing, and turns slowly in the shaft. You are holding the ladder with both arms. Your lamp goes out.",
+          "digest": "You climb down to the first landing and tie your rope around Joss, who is hauled up, but that leaves you on the ladder in the blackdamp with no rope and your safety lamp gone out."
+        },
+        {
+          "action": "I hold my breath and climb toward the light.",
+          "mood": "tense",
+          "narration": "You climb. There is no counting now, only the next rung and the one after it, and a tightness in your chest that grows until it is the size of the shaft. The coin of daylight swells and slides sideways. Something has your collar. Then there is hard ground under your back, and air, and you cannot get enough of it.\n\n\"Breathe,\" Bracken is saying. \"That's it. Breathe.\" But he is not saying it to you.\n\nYou roll over. Joss lies an arm's length away with his shirt torn open and his lips gone blue. Bracken has both hands on the boy's chest, pressing and letting go, pressing and letting go, and each time there is a small wet sound, and then nothing.\n\n\"He was knocking,\" Pip says. \"He was *just* knocking.\" The child has picked up the hammer and is holding it against the front of a coat two sizes too large.\n\nBracken stops, bends his ear to the boy's mouth, and starts again, faster.",
+          "digest": "You climb out alive, but Joss has stopped breathing, and Bracken works on his chest without an answer while Pip looks on."
+        },
+        {
+          "action": "I kneel beside Pip and Bracken and take over pressing on his chest.",
+          "mood": "tense"
+        }
+      ]
+    },
+    {
+      "id": "treeline",
+      "world": "vane-hollow",
+      "part": "main",
+      "turns": [
+        {
+          "place": "The Switchbacks",
+          "here": [],
+          "narration": "By afternoon you have the Switchbacks to yourself. The road folds back and forth beneath you down the valley wall, each bend laid on top of the next like a dropped ribbon, and from the ninth you can see all the way to the dark line of pines at the bottom.\n\nIt is good country for measuring. You have your chain, your notebook, and a flat rock to write on, and the thin sickness has been easing with every bend you put behind you. A hawk hangs level with your eyes, quite still, then tips and slides away down the air.\n\nYou set your brass level on the rock. The bubble drifts, thinks about it, and settles between its marks. Somewhere below, water is running over stone. You lick the point of your pencil and turn to a clean page.",
+          "digest": "You spend a quiet afternoon alone on the Switchbacks with your measuring chain and notebook, and the thin sickness eases as you go down."
+        },
+        {
+          "action": "I note the angle of the bend and walk on to the next one.",
+          "mood": "slow",
+          "narration": "You write the figure down, underline it, and walk on with the chain looped over your shoulder.\n\nThe tenth bend is like the ninth. At the eleventh the road is soft where a spring crosses it, and you see your own boot prints from this morning, going up. They are clear and sharp in the mud. Something has walked in them.\n\nYou crouch. The marks are broad, four-toed, set down one inside each of your steps as neatly as if they had been measured. There is another line of them beside the first. There is a third on the uphill side of the road, above you.\n\nWhen you look up, the pines are closer than you thought, and one of the gray stones at the edge of them turns its head. The grey runners are standing just inside the treeline. You count three, then five. They are not hiding. The nearest one sits down in the road, forty paces below, and looks at you with great interest.",
+          "digest": "At the eleventh bend you find paw prints in your own tracks, and five grey runners show themselves at the treeline, one of them sitting in the road below you."
+        },
+        {
+          "action": "I face the grey runners and back slowly up the road.",
+          "mood": "tense",
+          "narration": "You keep your eyes on the one in the road and put one foot behind you, then the other. It watches. When you have gone ten paces it gets up, shakes itself, and walks ten paces after you.\n\nThe others have left the trees. They come up the slope between the bends, not along the road, heads low, with no noise at all. Whenever you look straight at one it stops. Whenever you look away you hear pebbles move.\n\nYou try to watch all of them, and so you do not watch the edge. Your heel comes down on nothing. You go onto one knee and both hands, and your satchel swings out over the drop, snaps its strap, and is gone. It takes a long time to land.\n\nWhen you raise your head, the first wolf has halved the distance. It is near enough that you can see the scar across its muzzle, and it has stopped pretending to be interested in anything else.",
+          "digest": "You back up the road while the grey runners close in on both sides, lose your satchel over the edge when you slip, and find the first wolf much nearer."
+        },
+        {
+          "action": "I swing the measuring chain in a wide circle around me.",
+          "mood": "tense",
+          "narration": "The chain comes off your shoulder with a rattle, and you let out six feet of it and swing. It sings. The scarred wolf flinches back on its haunches, and for a moment the road is yours.\n\nYou turn as you swing, driving them back, one after another. The brass tag at the end clips something, and there is a yelp. They give ground. They sit down, all five of them, just outside the circle, and wait.\n\nIt is a heavy chain. You made the same arc with it in the yard once, for a bet, and lasted two minutes. Your breath has begun to whistle. The sun has gone behind the ridge, and the color is leaving the road. Already the farthest of them is only a pair of eyes.\n\nYour arm drops a hand's width. The scarred one sees it, and stands. Behind you, on the uphill side, a trickle of pebbles runs down the bank and stops against your heel.",
+          "digest": "Your swinging chain holds the five wolves off, but your arm is tiring, the light is going, and one of them has moved onto the bank behind you."
+        },
+        {
+          "action": "I scramble up the rock face at the side of the road.",
+          "mood": "tense"
+        }
+      ]
+    },
+    {
+      "id": "snapped-pick",
+      "world": "vane-hollow",
+      "part": "main",
+      "turns": [
+        {
+          "place": "The Upper Market",
+          "here": [
+            "Moth",
+            "Tessin"
+          ],
+          "narration": "It is a bright morning in the Upper Market, and for once nothing is wrong. Three streets of stalls have their awnings up. Somebody is frying onions. A dog is asleep in the exact middle of the road, and the carts go round it.\n\nMoth has set a small table outside the taproom door and sits behind it with a ledger, a pen, and a cup of black tea, taking the sun with her eyes nearly closed. She has not missed a single person who has walked past.\n\nAcross the way Tessin is at her anvil, sleeves rolled, tapping a hinge straight with light, even strokes. She holds it up, squints along the edge, and hangs it on a nail with a dozen others.\n\n\"Surveyor,\" Moth says, not opening her eyes any further. \"You look like someone who slept on a floor. Sit down before you fall down.\"\n\nThere is a second chair. The tea, when she pours it, is strong enough to stand a spoon in.",
+          "digest": "On a peaceful morning in the Upper Market, Moth the innkeeper offers you a chair and tea while Tessin the smith straightens hinges across the way."
+        },
+        {
+          "action": "I ask Moth what a room costs for the week.",
+          "mood": "slow",
+          "narration": "\"For the week,\" Moth repeats, and opens both eyes to look at you properly. \"Nine chits, and that's with breakfast. Company scrip is fine. Ten if you snore.\"\n\n\"I don't snore.\"\n\n\"They all say that.\" She turns the ledger around on the table and lays the pen beside it. Her columns are small and very straight, name after name, with a figure next to each. Some of the figures have been crossed out. Most have not. \"Sign there. The room's at the back. You'll get the sun until noon, and you won't hear the taproom unless somebody sings.\"\n\nAcross the street the tapping stops while Tessin takes a drink from a tin jug, then starts again. The dog in the road rolls onto its other side.\n\nMoth blows on her tea. \"There's a hook on the door for your coat,\" she adds. \"People always ask me that.\"",
+          "digest": "Moth offers you a quiet back room with breakfast for nine chits of company scrip a week and turns her ledger round for you to sign."
+        },
+        {
+          "action": "I count out nine chits of scrip and sign the ledger.",
+          "mood": "slow",
+          "narration": "Moth counts the chits after you, squares them, and puts them away. \"There,\" she says. \"Now you live here.\"\n\nYou have just laid the pen down when the dog gets up and leaves.\n\nA big man is coming up the middle of the street with the two halves of a pick in his fists. He has blood down one side of his face, dried black, and people are stepping back to let him through. He does not stop at the edge of Tessin's stall. He walks straight into it. Hinges go ringing across the cobbles.\n\n\"You sold me *this*,\" he says. \"It went in my hand. It went in my hand with my brother standing next to me.\"\n\nHe throws the broken haft aside and takes her by the front of her apron, and drives her backward, one step, two, until her shoulders are over the open coals. She has hold of his wrists. You can smell the leather starting to scorch.",
+          "digest": "You pay and sign for the room, but a bloodied man storms into Tessin's stall with a snapped pick and forces her back over her own burning coals."
+        },
+        {
+          "action": "I run over and force myself between the man and Tessin.",
+          "mood": "tense",
+          "narration": "You cross the street without deciding to. You get a shoulder in under his arm and heave, and it is like heaving at a door with someone leaning on the other side, and then all at once it gives. Tessin drops to her knees clear of the fire and beats at her apron with her bare hands.\n\nThe man staggers, finds his feet, and looks at you. He still has the iron half of the pick. He shifts his grip on it until the point is forward.\n\n\"He can't see,\" he tells you. He seems to need you to understand it. \"My brother. It was in both his eyes.\"\n\nTwo more men have come out of the crowd and are standing behind him. One is wrapping a belt around his knuckles. No one else in the street has moved, and from the taproom door you hear Moth say, quietly and to nobody, \"Oh, don't. Don't.\"\n\nHe lifts the iron.",
+          "digest": "You pull Tessin clear of the fire, but the man, whose brother was blinded when the pick broke, raises its iron point at you with two friends behind him."
+        },
+        {
+          "action": "I hold up my empty hands and keep my voice low.",
+          "mood": "tense"
+        }
+      ]
+    },
+    {
+      "id": "chapel-door",
+      "world": "emberwatch",
+      "part": "heldout",
+      "rolls": {
+        "Class Garb": "ink-stained blue robes and a satchel heavy with chalk and folded charts",
+        "Heritage": "the small, quick frame of the river halflings, curly hair and a grin that opens doors",
+        "Lost Sentry": "Tam Harrow"
+      },
+      "turns": [
+        {
+          "place": "Chapel of the Ember",
+          "here": [
+            "Mother Hesk"
+          ],
+          "narration": "It is quiet in the Chapel of the Ember. The flame in the brazier burns low and steady, and the bundles of herbs in the rafters turn a little in the heat, first one way and then the other. All the cots along the wall are empty, with their blankets folded square.\n\nMother Hesk sits on a stool by the fire with a mortar between her knees. She is a dwarf, broad as a barrel, with her gray braids tied back out of the way, and she works the pestle as though it had insulted her.\n\n\"Wipe your feet,\" she says. Then, when you have: \"Better. Sit, if you're stopping. If you're bleeding, say so now, and not after you've ruined a blanket.\"\n\nYou are not bleeding. She looks you over to be sure of it, grunts, and goes back to her grinding. The whole round room smells of thyme and warm stone.",
+          "digest": "You come into the quiet Chapel of the Ember, where Mother Hesk is grinding herbs by the brazier and every cot is empty."
+        },
+        {
+          "action": "I ask Mother Hesk for a blessing before I travel on.",
+          "mood": "slow",
+          "narration": "\"A blessing.\" Mother Hesk puts the mortar down and wipes her hands, one finger at a time. \"Do you know what it is you're asking for? Most people think it's a sort of hat. Keeps the rain off.\"\n\nShe takes you by the wrist all the same and brings you up to the brazier. Her palm is as hard as a boot sole, and very warm.\n\n\"It won't turn a blade. It won't make you clever. What it does is remind you that something's lit, and that it was lit before you came and it'll be lit after.\" She holds your hand out over the Ember, high enough that it does not burn. \"So you needn't carry on as if it all depends on you. That's the blessing. The words are only so you'll know when I've finished.\"\n\nShe waits, with her eyebrows raised, for you to be ready.",
+          "digest": "Mother Hesk agrees to bless you, tells you that the Ember's blessing is only a reminder that something stays lit, and holds your hand over the flame."
+        },
+        {
+          "action": "I close my eyes and bow my head.",
+          "mood": "slow",
+          "narration": "She says the words in Dwarvish, low, without any show. There are not many of them. You feel the warmth move up your arm and settle, and for a little while there is nothing in the world that needs doing.\n\nThe door crashes back against the wall.\n\n\"Mother! *Mother!*\" A man in a millhand's apron is backing in with another man held under the arms, dragging him, and there is a wide wet stripe across the flagstones behind them. \"The millstone slipped. It came down on him, it came right down—\"\n\nYou see the leg, and then you look somewhere else. The blood is coming in pulses. It has already reached the foot of the first cot.\n\nMother Hesk has let go of you and crossed the room. \"On the floor. There. Not the cot, the *floor*.\" She is dragging her belt off with one hand. \"You,\" she says over her shoulder, to you. \"How are your hands?\"",
+          "digest": "Mother Hesk blesses you, and then a millhand drags in a man whose leg is crushed and bleeding fast, and she calls on you to help."
+        },
+        {
+          "action": "I drop to my knees and press both hands over the wound.",
+          "mood": "tense",
+          "narration": "It is hot, and there is far too much of it. You lock your elbows and lean. Under your palms something jumps, and jumps, and then, as you put your whole weight on it, jumps less.\n\n\"Good. Stay there.\" Mother Hesk has the belt around the thigh and is twisting it tight with the handle of a ladle. The injured man screams once, a high, surprised sound, and the millhand begins to pray out loud, all in the wrong order.\n\nThe belt bites. The red between your fingers slows to a seep. \"There,\" she breathes. \"There, now. That's got it.\"\n\nBut the man has stopped screaming. His head has rolled toward you, and his eyes are half open, and his face has no color left in it whatever. You wait for his chest to lift. The flame ticks in the brazier. You are still waiting.\n\n\"Mother,\" the millhand says, in quite a different voice. \"Mother, he's not...\"",
+          "digest": "You hold the wound while Mother Hesk ties off the leg and the bleeding slows, but then the man goes white and stops breathing."
+        },
+        {
+          "action": "I ask Mother Hesk what to do next.",
+          "mood": "tense"
+        }
+      ]
+    },
+    {
+      "id": "dome-fire",
+      "world": "vane-hollow",
+      "part": "heldout",
+      "turns": [
+        {
+          "place": "The Summit Ridge",
+          "here": [
+            "Sable"
+          ],
+          "narration": "You have to sit down on the last step before you can knock. The climb to the Summit Ridge has woken your thin sickness and put a band of iron around your head, and you wait there, breathing, until the door opens by itself.\n\n\"You are the one who measures things,\" says Sable. The astronomer is wrapped in two shawls and holds a pen crosswise between the teeth, and takes it out to speak. \"Come in. Touch nothing until you have stopped shaking.\"\n\nInside the observatory it is dim and orderly and smells of ink. A small stove ticks in the corner. Shelves run right around the curve of the wall, floor to dome, and every one of them is full of rolled paper, tied and labeled in the same small hand.\n\n\"The Vane Charts,\" Sable says, following your eyes. \"You may look. I have a figure to finish.\" And the astronomer bends over the desk again, and for some time the only sound is the scratch of the nib.",
+          "digest": "You climb to the Summit Ridge with the thin sickness on you, and Sable the astronomer lets you into the observatory to rest by the stove among the shelves of Vane Charts."
+        },
+        {
+          "action": "I warm my hands at the stove and wait for the astronomer to finish.",
+          "mood": "slow",
+          "narration": "You hold your palms to the iron and let your breath come back. It is pleasant, not being asked for anything. Behind you the pen scratches, stops, scratches again.\n\n\"There,\" Sable says at last, with real satisfaction, and reaches across the desk to put the figure up to the lamp.\n\nA shawl catches the lamp's base. It is a small thing. The lamp tilts, rolls a half turn on its rim, and goes off the edge of the desk, and the oil is alight before the glass has finished breaking.\n\nIt runs under the nearest shelf. You see the lowest row of paper brown, and curl, and open like a hand. Then the flame finds the ties, and goes up them, quick as a squirrel, from one shelf to the next.\n\nSable does not cry out. The astronomer is standing quite still with the pen in one hand, looking at the burning wall, and says, as if correcting a sum, \"No. No, that is two hundred years.\"",
+          "digest": "While you rest, Sable's shawl tips the lamp off the desk, and the spilled oil sets the shelves of Vane Charts on fire."
+        },
+        {
+          "action": "I grab armfuls of the Vane Charts off the shelves before the fire reaches them.",
+          "mood": "tense",
+          "narration": "You get your arms around the next bay and pull. Paper comes down on you in a dry slithering rush, and you kick it back toward the middle of the floor and reach for more. The heat is on your left cheek. You do not look at it.\n\n\"The high ones,\" Sable calls hoarsely. \"The *high* ones, they are the oldest.\" The astronomer has a foot on the second shelf and is climbing, shawls and all, dragging rolls out two at a time and throwing them down.\n\nThe smoke is thickening under the dome. You hear the crack before you understand it. The burning upright at the end of the bay leans outward, slowly, and then the whole tall frame comes after it.\n\nYou jump clear. Sable does not. When you can see again, the shelf is down across the floor, and the astronomer is under it, pinned from the hip, coughing, with one arm stretched out toward the charts. The fire is a yard from the shawl's fringe.",
+          "digest": "You and Sable throw Vane Charts clear of the fire until a burning shelf falls and pins Sable to the floor, with the flames a yard away."
+        },
+        {
+          "action": "I brace my back under the shelf and lift it off Sable.",
+          "mood": "tense",
+          "narration": "You get your back under the edge and your boots against the wall, and you push until there are sparks at the corners of your sight. The frame rises an inch. It rises three. \"Now!\" you gasp. \"Go *now*!\"\n\nSable drags free on both elbows. You let the thing fall, and it lands in a fountain of embers.\n\nThere is no air left to speak of. You get an arm around the astronomer and stagger for the door together, bent double, with the smoke pressing down on your necks. You find the handle. You let go of it with a shout, because the iron has seared your palm. You wrap your sleeve around your hand and try again.\n\nIt turns. The door does not move. You put your shoulder to it, and it does not move.\n\n\"It swells,\" Sable whispers, hanging on your arm. \"When it is hot, it swells.\" The astronomer's eyes go to the round window over the desk, and to the stool beneath it. Behind you something large gives way, and the light turns from orange to white.",
+          "digest": "You lift the shelf and free Sable, but the door of the observatory has swollen shut in the heat, the fire is growing, and the only other way out is a round window over the desk."
+        },
+        {
+          "action": "I smash the window with the leg of the stool.",
+          "mood": "tense"
+        }
+      ]
+    }
+  ]
+}

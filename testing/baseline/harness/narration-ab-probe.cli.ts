@@ -11,40 +11,34 @@
 //   --runs-root <dir>   where the captures are read and runs written (default testing/baseline/runs)
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { defaultNowLinePrompt, defaultSystemPrompt } from '@/components/game/GamePrompts';
+import { defaultNowLinePrompt } from '@/components/game/GamePrompts';
 import { preHSystemPrompt } from './preLayoutH';
 import { HOSTED_ENDPOINT } from '@/contexts/settingsDefaults';
-import { authoredChipScene, type AuthoredWorld } from '@/lib/chipValues/authoredScene';
-import type { ChipScene } from '@/lib/chipValues/chipScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
 import {
-  DEFAULT_SELECTION_SETTINGS, hasPronoun, namedRecordIds, selectContext, selectionEmbedText, type SelectedRecord, type SelectionSettings, type SelectionVectors,
+  DEFAULT_SELECTION_SETTINGS, hasPronoun, namedRecordIds, selectContext, type SelectedRecord, type SelectionSettings, type SelectionVectors,
 } from '@/lib/contextSelection';
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { extractKeywords } from '@/lib/turnBanding';
-import { entryEmbedText, entryVectorKey } from '@/lib/semanticDictionary';
-import { migrateWorld } from '@/lib/version';
-import type { DictionaryEntry, GameLocation } from '@/types';
+import { entryVectorKey } from '@/lib/semanticDictionary';
+import type { DictionaryEntry } from '@/types';
+import {
+  caseOf, controlRequest, LABEL_FILES, loadTurns, loadWorlds, parseCase, readJson, renderSlots, rosterMatches, scripts, SOURCES, turnScene, worldContext, WORLDS,
+  type Embed, type Script, type Turn, type WorldCtx, type WorldKey,
+} from './capturedTurns';
 import { nodeTextEmbedder } from './help-node-embedder';
 import { openRun, promptHash, RUNS_DIR } from './runRecord.mjs';
 import {
-  blindItems, blockBody, capturedEntityBlocks, CONTROL_TOKENS, dropPlanDirective, ENTITIES_SLOT, joinLabels, mean, missCause, notHereErrors, notHereNames, ownEntry, promptEntries, rankCosines,
-  recoverState, SELECTED_TOKENS, RECORD_WORDS, selectedItem, splitBlocks, spliceControl, spliceSelected, starCases, withoutRuntimeFields, withRecall, withRuntimeFields,
+  blindItems, blockBody, capturedEntityBlocks, CONTROL_TOKENS, dropPlanDirective, joinLabels, mean, missCause, notHereErrors, notHereNames, ownEntry, promptEntries, rankCosines,
+  SELECTED_TOKENS, RECORD_WORDS, selectedItem, splitBlocks, spliceSelected, starCases, withRecall, withRuntimeFields,
   type BlindLabel, type EntryTier, type FactError,
 } from './narrationAb';
-import { findSnippet, indexWorld, locateRecord, neededKeys, snippetWords, type Message, type RetrievalWorld, type TurnNeed } from './retrievalScore';
+import { findSnippet, locateRecord, neededKeys, snippetWords, type Message } from './retrievalScore';
 import { measureTokens } from '../viewer/runStore.mjs';
 import { splitSections, textKey } from '../viewer/runLoader.mjs';
 
 const ROOT = process.cwd();
-const BASE = path.join(ROOT, 'testing/baseline');
 const SAMPLE_FILE = 'testing/baseline/narration-ab-sample.json';
-const LABEL_FILES = { scripted: 'testing/baseline/retrieval-labels.json', choice: 'testing/baseline/retrieval-choice-labels.json' };
-// The prototype captures, which the choice labels were written against.
-const SOURCES: Record<WorldKey, string> = { emberwatch: 'retrieval/2026-12-10T22-03-55-469Z', 'vane-hollow': 'retrieval/2026-12-10T22-04-01-499Z' };
-const WORLDS = ['emberwatch', 'vane-hollow'] as const;
-type WorldKey = typeof WORLDS[number];
-type Script = 'names' | 'roles';
 type Arm = { id: string; description: string; settings: Partial<SelectionSettings> | null; oneLiners: boolean };
 const ARMS = [
   { id: 'control', description: 'Layout H: the shipped roster chip in place of the four captured entity blocks, plan directive dropped', settings: null, oneLiners: false },
@@ -58,135 +52,11 @@ type ArmId = typeof ARMS[number]['id'];
 
 const argv = process.argv.slice(2).filter((a) => a !== '--');
 const opt = (name: string) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : undefined);
-const readJson = <T,>(file: string) => JSON.parse(readFileSync(file, 'utf8')) as T;
 // The run folders the captures are read from and new runs are written to; the viewer reads the main checkout's.
 const RUNS = path.resolve(opt('--runs-root') ?? RUNS_DIR);
 
-type CaptureLine =
-  | { arm: Script; turn: number; type: 'narration'; action: string; messages: Message[]; params?: Record<string, unknown>; reply: string }
-  | { arm: Script; turn: number; type: 'digest'; digest: string }
-  | { arm: Script; turn: number; type: 'scored' };
-
-/** One captured narration with what the turn knew: the earlier replies and the digests that had landed. */
-type Turn = {
-  world: WorldKey; script: Script; turn: number; action: string; messages: Message[]; params: Record<string, unknown>;
-  actions: Map<number, string>; narrations: Map<number, string>; digests: Map<number, string>; need: TurnNeed | null; labelSource: 'scripted' | 'choice' | null;
-};
-const caseOf = (t: Pick<Turn, 'world' | 'script' | 'turn'>) => `${t.world}/${t.script}#${t.turn}`;
-/** The world, script and turn a case id names, or null for one `caseOf` did not write. */
-function parseCase(id: string): Pick<Turn, 'world' | 'script' | 'turn'> | null {
-  const [, world, script, turn] = /^([\w-]+)\/(names|roles)#(\d+)/.exec(id) ?? [];
-  return WORLDS.includes(world as WorldKey) ? { world: world as WorldKey, script: script as Script, turn: Number(turn) } : null;
-}
-type Embed = (texts: string[]) => Promise<Float32Array[]>;
-
 type SampleEntry = { world: WorldKey; script: Script; turn: number; kind: 'named' | 'role' | 'choice' };
 type Sample = { note: string; turns: SampleEntry[] };
-
-const scriptedLabels = readJson<Record<string, Record<string, TurnNeed>>>(path.join(ROOT, LABEL_FILES.scripted));
-const choiceLabels = readJson<Record<string, Record<string, TurnNeed & { action: string }>>>(path.join(ROOT, LABEL_FILES.choice));
-const scripts = readJson<Record<string, { world: string; names: (string | null)[] }>>(path.join(BASE, 'retrieval-scripts.json'));
-
-/** Every captured narration of a world in capture order, each with the replies and digests it could have seen. */
-function loadTurns(world: WorldKey): Turn[] {
-  const lines = readFileSync(path.join(RUNS, SOURCES[world], 'capture.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l) as CaptureLine);
-  const seen: Record<Script, { actions: Map<number, string>; narrations: Map<number, string>; digests: Map<number, string> }> = {
-    names: { actions: new Map(), narrations: new Map(), digests: new Map() }, roles: { actions: new Map(), narrations: new Map(), digests: new Map() },
-  };
-  const turns: Turn[] = [];
-  for (const line of lines) {
-    const s = seen[line.arm];
-    if (line.type === 'digest') s.digests.set(line.turn, line.digest);
-    if (line.type !== 'narration') continue;
-    const scripted = scripts[world].names[line.turn - 1] != null ? scriptedLabels[world]?.[String(line.turn)] : undefined;
-    const choice = choiceLabels[world]?.[String(line.turn)];
-    const need = scripted ?? (choice && choice.action === line.action ? choice : null);
-    turns.push({
-      world, script: line.arm, turn: line.turn, action: line.action, messages: line.messages, params: line.params ?? {},
-      actions: new Map(s.actions), narrations: new Map(s.narrations), digests: new Map([...s.digests].filter(([n]) => n < line.turn)),
-      need: need ?? null, labelSource: scripted ? 'scripted' : need ? 'choice' : null,
-    });
-    s.actions.set(line.turn, line.action);
-    s.narrations.set(line.turn, line.reply);
-  }
-  return turns;
-}
-
-type World = AuthoredWorld & { dictionaries: { enabled?: boolean; entries: DictionaryEntry[] }[] };
-
-/** A world's records, vectors and scene source, built once. */
-async function worldContext(world: WorldKey, turns: readonly Turn[], embed: Embed | null) {
-  const file = scripts[world].world;
-  // A world file can predate the current shape; the app migrates at import, so the probe does too.
-  const data = migrateWorld(readJson<unknown>(path.join(ROOT, file))) as unknown as World;
-  // Every entry, a switched-off book's marked off, since a prompt can still show one a script switched on.
-  const lore = data.dictionaries.flatMap((book) => book.entries.map((e) => (book.enabled === false ? { ...e, enabled: false } : e)));
-  // Each script is its own playthrough: a world placeholder's roll is the value that script's prompts show.
-  const rollsOf = (script: Script) => {
-    const shown = turns.filter((t) => t.script === script).map((t) => String(t.messages[0]?.content ?? '')).join('\n');
-    return { world: Object.fromEntries((data.placeholders ?? []).flatMap((p) => {
-      const hit = (p.values ?? []).find((v) => 'text' in v && typeof v.text === 'string' && v.text && shown.includes(v.text));
-      return hit && 'text' in hit ? [[p.id, hit.text]] : [];
-    })) };
-  };
-  const rolls = { names: rollsOf('names'), roles: rollsOf('roles') };
-  const scenes = new Map<string, ChipScene>();
-  const sceneAt = (script: Script, location: GameLocation | null) => {
-    const key = `${script}:${location?.id ?? ''}`;
-    if (!scenes.has(key)) scenes.set(key, authoredChipScene(data, { location, rolls: rolls[script] }));
-    return scenes.get(key)!;
-  };
-  let vectors: { records: Map<string, Float32Array>; lore: Map<string, Float32Array> } | null = null;
-  if (embed) {
-    const recs = [...data.entities, ...data.locations];
-    const recVecs = await embed(recs.map((r) => selectionEmbedText(r)));
-    const loreVecs = await embed(lore.map(entryEmbedText));
-    vectors = { records: new Map(recs.map((r, i) => [r.id, recVecs[i]])), lore: new Map(lore.map((e, i) => [entryVectorKey(e), loreVecs[i]])) };
-  }
-  const nameOf = (kind: 'entity' | 'location' | 'lore', id: string) => (kind === 'entity' ? data.entities : kind === 'location' ? data.locations : lore)
-    .find((r) => r.id === id)?.name || lore.find((e) => e.id === id)?.key?.[0] || id;
-  // The scorer reads only names, descriptions and lore values, which a migrated world carries.
-  const index = indexWorld(data as unknown as RetrievalWorld);
-  /** The runtime state a captured prompt shows, matched against each lore entry's text as that script resolves it. */
-  const stateOf = (script: Script, system: string) => {
-    const { resolve } = sceneAt(script, null);
-    const state = recoverState(system, { locations: data.locations, entities: data.entities, lore: lore.map((e) => ({ ...e, value: resolve(e.value) })) });
-    return { ...state, location: data.locations.find((l) => l.id === state.locationId) ?? null };
-  };
-  return { file, data, lore, rolls, sceneAt, stateOf, vectors, nameOf, index };
-}
-type WorldCtx = Awaited<ReturnType<typeof worldContext>>;
-
-/** Each world's captured turns and context, built once. */
-async function loadWorlds(embed: Embed | null) {
-  const out = new Map<WorldKey, { ctx: WorldCtx; turns: Turn[] }>();
-  for (const world of WORLDS) {
-    const turns = loadTurns(world);
-    out.set(world, { ctx: await worldContext(world, turns, embed), turns });
-  }
-  return out;
-}
-
-/** A captured turn's scene on Layout H, from the state its prompt shows; every arm renders this one scene. */
-function turnScene(ctx: WorldCtx, turn: Turn) {
-  const system = String(turn.messages[0].content);
-  const state = ctx.stateOf(turn.script, system);
-  const fired = new Set(state.loreIds);
-  // A script can switch an entry on in play; one the prompt shows was on (Q28).
-  const lore = ctx.lore.map((e) => (e.enabled === false && fired.has(e.id) ? { ...e, enabled: true } : e));
-  const base = ctx.sceneAt(turn.script, state.location);
-  const resolved = (e: DictionaryEntry) => ({ ...e, value: base.resolve(e.value) });
-  const prevTurn = turn.turn - 1;
-  const previous = prevTurn > 0 ? { action: turn.actions.get(prevTurn) ?? '', narration: turn.narrations.get(prevTurn) ?? '' } : null;
-  const scene: ChipScene = {
-    ...base,
-    presentIds: state.hereIds,
-    inSceneIds: state.hereIds,
-    lore: lore.filter((e) => fired.has(e.id)).map(resolved),
-    mention: { action: turn.action, narration: previous?.narration ?? '' },
-  };
-  return { system, state, lore, resolved, previous, scene };
-}
 
 /** The action's vector beside the world's, or null without an embedder. */
 async function vectorsOf(ctx: WorldCtx, turn: Turn, embed: Embed | null): Promise<SelectionVectors | null> {
@@ -198,22 +68,9 @@ type ArmRequest = { messages: Message[]; selection: SelectedRecord[] | null; aut
 /** One arm's request for a captured turn, with the selection it rendered and the earlier turns Recall added. */
 async function armRequest(ctx: WorldCtx, turn: Turn, armId: ArmId, embed: Embed | null): Promise<ArmRequest> {
   const arm: Arm = ARMS.find((a) => a.id === armId)!;
+  if (!arm.settings) return { ...controlRequest(ctx, turn), selection: null, recalled: [] };
   const messages = dropPlanDirective(turn.messages);
   const { system, state, lore, resolved, previous, scene } = turnScene(ctx, turn);
-  const captured = capturedEntityBlocks(system);
-  const authoredState: string[] = [];
-  const render = (tokens: typeof SELECTED_TOKENS, values: ReturnType<typeof chipValues>) => tokens.map(({ slot, token }) => {
-    const text = renderPromptTemplate(token, values);
-    if (slot !== ENTITIES_SLOT) return { slot, text };
-    // Traits and stats move in play; the captured blocks hold their runtime values.
-    const runtime = withRuntimeFields(text, captured);
-    authoredState.push(...runtime.authored);
-    return { slot, text: runtime.text };
-  });
-  if (!arm.settings) {
-    const content = spliceControl(system, render(CONTROL_TOKENS, chipValues(scene)));
-    return { messages: [{ ...messages[0], content }, ...messages.slice(1)], selection: null, authoredState, recalled: [] };
-  }
   const selection = selectContext({
     action: turn.action,
     previous,
@@ -231,18 +88,13 @@ async function armRequest(ctx: WorldCtx, turn: Turn, armId: ArmId, embed: Embed 
   const values = chipValues({
     ...scene, selection: { records: selection, lore: lore.filter((e) => loreIds.has(e.id)).map(resolved), oneLiners: arm.oneLiners },
   });
-  const content = spliceSelected(system, render(SELECTED_TOKENS, values));
+  const { blocks, authored: authoredState } = renderSlots(system, SELECTED_TOKENS, values);
+  const content = spliceSelected(system, blocks);
   // The captures log no now line for a turn with no recap, so one renders from the recovered state, everyone here taking part.
   const recall = withRecall([{ ...messages[0], content }, ...messages.slice(1)], selection.flatMap((r) => (r.kind === 'turn' ? [r.id] : [])), {
     digests: turn.digests, narrations: turn.narrations, nowLine: renderPromptTemplate(defaultNowLinePrompt, values),
   });
   return { messages: recall.messages, selection, authoredState, recalled: recall.added };
-}
-
-/** Whether control's Entities block equals the shipped narration prompt's own, rendered over the same scene, apart from stats and traits. */
-function rosterMatches(ctx: WorldCtx, turn: Turn, control: readonly Message[]) {
-  const entities = (text: string) => withoutRuntimeFields(blockBody(splitBlocks(text), 'Entities') ?? '').trim();
-  return entities(String(control[0].content)) === entities(renderPromptTemplate(defaultSystemPrompt, chipValues(turnScene(ctx, turn).scene)));
 }
 
 /** The Entities entries of a selected prompt that carry no Presence line, and any not-here line in that block. */
@@ -471,7 +323,7 @@ type Checks = { turns: number; here: number; place: number; roster: number; pres
 /** Builds and scores every arm's request for `turns`, checks the re-render, and writes the records and their report. */
 async function requests(mode: 'cheap' | 'requests', pick: (turns: readonly Turn[], world: WorldKey) => { turn: Turn; kind?: string }[]) {
   const embed = await nodeTextEmbedder();
-  const ctxs = await loadWorlds(embed);
+  const ctxs = await loadWorlds(RUNS, embed);
   const checks: Checks = { turns: 0, here: 0, place: 0, roster: 0, presenceGaps: [], unmatched: [] };
   const records: PendingRecord[] = [];
   const bare = new Map<PendingRecord, Message[]>();
@@ -485,7 +337,7 @@ async function requests(mode: 'cheap' | 'requests', pick: (turns: readonly Turn[
       const top = Object.fromEntries(Object.entries(cosines).map(([k, xs]) => [k, xs.slice(0, 5)])) as Cosines;
       for (const { id: arm } of ARMS) {
         const { messages, selection, authoredState, recalled } = await armRequest(ctx, turn, arm, embed);
-        if (arm === 'control' && rosterMatches(ctx, turn, messages)) checks.roster++;
+        if (arm === 'control' && rosterMatches(turnScene(ctx, turn).scene, String(messages[0].content))) checks.roster++;
         checks.presenceGaps.push(...presenceGaps(messages).map((g) => `${caseOf(turn)} ${arm}: ${g}`));
         const cov = coverage(ctx, turn, messages, placesIn(ctx, selection), recalled);
         if (selection) misses.push(...missesOf(ctx, turn, arm, cov.items, selection, cosines));
@@ -540,7 +392,7 @@ const sampled = () => {
 /** Re-scores a run's stored requests with the stricter scorer and writes old and new coverage beside them. */
 async function rescore(dir: string) {
   const arms = readJson<{ arms: { id: string }[] }>(path.join(dir, 'run.json')).arms.map((a) => a.id);
-  const ctxs = await loadWorlds(null);
+  const ctxs = await loadWorlds(RUNS, null);
   const rows = readRecords(dir).map((r) => {
     const at = parseCase(r.case);
     const world = at && ctxs.get(at.world);
@@ -573,7 +425,7 @@ function makeSample() {
   const spread = <T,>(xs: readonly T[], n: number) => Array.from({ length: n }, (_, i) => xs[Math.floor(((i + 0.5) * xs.length) / n)]);
   const turnsOut: SampleEntry[] = [];
   for (const world of WORLDS) {
-    const turns = loadTurns(world).filter((t) => t.need && neededKeys(t.need).length > 0);
+    const turns = loadTurns(world, RUNS).filter((t) => t.need && neededKeys(t.need).length > 0);
     const pick = (script: Script, source: 'scripted' | 'choice', n: number, kind: SampleEntry['kind']) =>
       spread(turns.filter((t) => t.script === script && t.labelSource === source), n).forEach((t) => turnsOut.push({ world, script, turn: t.turn, kind }));
     pick('names', 'scripted', 7, 'named');
@@ -613,7 +465,7 @@ async function ab() {
   const served = await fetch(`${HOSTED_ENDPOINT}/models`).then((r) => r.json() as Promise<{ data?: { root?: string }[] }>).catch(() => null);
   const run = openRun(header('ab', { model: `default (${served?.data?.[0]?.root ?? 'build unknown'})`, sample: SAMPLE_FILE, runs }), { prompts: PROMPTS, root: RUNS });
   console.log(`run ${run.id}`);
-  const ctxs = await loadWorlds(embed);
+  const ctxs = await loadWorlds(RUNS, embed);
   // Each arm's request is built once; every run re-sends it, all three arms of a case together.
   const jobs: { entry: SampleEntry; turn: Turn; ctx: WorldCtx; arms: ({ arm: ArmId } & ArmRequest)[] }[] = [];
   for (const entry of sample.turns) {
@@ -681,7 +533,7 @@ async function blind(dir: string) {
   mkdirSync(out);
   const batches = Number(opt('--batches') ?? 10);
   const records = readRecords(dir);
-  const ctxs = await loadWorlds(null);
+  const ctxs = await loadWorlds(RUNS, null);
   const entries = records.map((r) => {
     const at = parseCase(r.case);
     const world = at && ctxs.get(at.world);
@@ -735,7 +587,7 @@ async function score(dir: string) {
 async function show(id: string) {
   const at = parseCase(id);
   if (!at) throw new Error('--show takes <world>/<names|roles>#<turn>');
-  const turns = loadTurns(at.world);
+  const turns = loadTurns(at.world, RUNS);
   const turn = turns.find((t) => t.script === at.script && t.turn === at.turn);
   if (!turn) throw new Error(`no captured turn ${id}`);
   const embed = await nodeTextEmbedder();

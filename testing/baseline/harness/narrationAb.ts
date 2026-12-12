@@ -18,7 +18,7 @@ export const REPLACED_TITLES = [
 
 /** The captured block whose place the Entities chip takes in every arm. */
 export const ENTITIES_SLOT = 'Entities in the Current Location';
-type SlotToken = { slot: string; token: string };
+export type SlotToken = { slot: string; token: string };
 /** Control on Layout H (Q52): the shipped roster chip, in place of the four captured entity blocks alone. */
 export const CONTROL_TOKENS: readonly SlotToken[] = [{ slot: ENTITIES_SLOT, token: shippedRosterChip() }];
 

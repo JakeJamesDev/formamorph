@@ -157,6 +157,61 @@ npx vite-node testing/baseline/harness/tool-spill-probe.cli.ts -- --world emberw
   rejected call gets the app's own error back and writes nothing.
 - Arms alternate run by run, so each batch carries its own control.
 
+## Planning probe
+
+Measures what the planner does to a scene: the [Story Planning spec](../../../docs-internal/specs/story-planning/spec.md)
+compares five arms on one fixed set of turns. This part holds the turns, the records each story has used, and the
+**Thinking off** request of every turn.
+
+```bash
+npm run probe:planning                  # lists the modes
+npm run probe:planning -- sample        # the count per tag, and the used and unused records per turn
+npm run probe:planning -- requests      # writes every Off request as a run for the Probe Viewer, no network
+```
+
+Both modes read the narration captures under `testing/baseline/runs/`, which git ignores. Pass
+`--runs-root <dir>` when they sit in another checkout. New runs go to the same folder.
+
+### The sample
+
+[`planning-sample.json`](../planning-sample.json) holds 40 main turns and 10 held-out turns.
+
+| Tag | Meaning |
+|---|---|
+| `slow` / `tense` | Tense: the latest narration leaves danger, conflict or something urgent unresolved. Slow: it does not. |
+| `named` | The player's action names a world record. |
+| `captured` / `scripted` | Where the story came from. Every tense turn is scripted, so split a score by this before you compare moods. |
+
+- 🔒 **The sample is written once.** `sample --make` stops when the file exists. Every run rebuilds the turns and
+  stops when one differs from the file, so a changed world or story cannot pass unseen.
+- ✍️ **The scripted stories** are in [`planning-stories.json`](../planning-stories.json). A narration there names
+  every record it touches and never hints at one it does not name.
+
+### Used and unused records
+
+A record is **used** when an earlier narration names it by name, alias or lore key. The match is the app's own.
+
+- The digest counts only where the capture did not keep the narration. The player's own actions never count.
+- Lore the author turned off is listed as `off`. The played persona is not listed, and neither is Vane Hollow's
+  *The Surveyor*, which describes the player.
+- The **unused** metric leaves out the records the current action names. Every turn has at least one.
+- ⚠️ A common word that is a lore key counts too. In Emberwatch, "Cinder and Crown" marks *The Broken Crown* as used.
+
+### The Off request
+
+Captured turns keep their recorded prompt, with today's roster, window and reply limit. Scripted turns come from the
+app's own prompt code, with the traits and stats a new game starts with. Both use the shipped 10750-token window and 1024-token reply limit, whatever `.env.local` says.
+The `requests` mode stops when a request carries a plan directive, has an entity block the shipped chip does not
+render, or leaves out the latest narration.
+
+A run folder also holds `planned.jsonl`: every planned turn whole, with its past, place, cast and records. The scorer
+reads it with `readPlanned` from [`planning/run.ts`](planning/run.ts).
+
+### Add a mode
+
+Put a file in [`planning/modes/`](planning/modes/) that exports `summary` and `run`. Its file name is the mode's name.
+The turn, arm and run-record shapes are in [`planning/shapes.ts`](planning/shapes.ts).
+
 ## Notes
 
 - **Nondeterministic** by design — the script is fixed, the model output isn't. That's fine; runs are comparable.
