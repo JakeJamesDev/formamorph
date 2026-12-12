@@ -128,4 +128,14 @@ describe('followsResponseSchema', () => {
     expect(followsResponseSchema('{"Villain": {}}', schema, true)).toBe(false);
     expect(followsResponseSchema('{"Hero": {"Health": 11}}', schema, true)).toBe(false);
   });
+
+  it('follows anyOf when one option does, missing keys included when sparse', () => {
+    const option = (key: string): ResponseSchemaNode => ({ type: 'object', additionalProperties: false, required: [key], properties: { [key]: { type: 'integer', minimum: 0 } } });
+    const either: ResponseSchemaNode = { anyOf: [option('a'), option('b')] };
+    expect(followsResponseSchema('{"b": 1}', either)).toBe(true);
+    expect(followsResponseSchema('{"a": 1, "b": 1}', either)).toBe(false);
+    expect(followsResponseSchema('{}', either)).toBe(false);
+    expect(followsResponseSchema('{}', either, true)).toBe(true);
+    expect(followsResponseSchema('{"c": 1}', either, true)).toBe(false);
+  });
 });

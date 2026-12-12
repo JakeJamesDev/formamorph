@@ -64,7 +64,7 @@ export const TEST_SETTINGS: TurnSettings = {
   describeCharacters: true,
   // The parity capture's world had no items.
   inventoryDue: false,
-  inventoryTextPass: false, entityLocationTextPass: false, clockTextPass: false, weatherTextPass: false,
+  inventoryTextPass: false, inventorySlots: [], entityLocationTextPass: false, clockTextPass: false, weatherTextPass: false,
   imageAttachments: false,
   promptAttachments: {},
   language: 'English',

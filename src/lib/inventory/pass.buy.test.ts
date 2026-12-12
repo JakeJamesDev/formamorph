@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bodyFixture } from '@/test/bodyFixture';
 import { followsResponseSchema } from '@/lib/aiRequest/responseSchema';
 import { applyInventoryPass, inventoryPassSchema, parseInventoryLines, parseInventoryReply, type PassMoney, type PassScene } from '.';
 import type { Currency, InventoryPassOp, Item, ItemInstance, Placement, PlayerStat } from '@/types';
@@ -562,5 +563,24 @@ describe('one reply, one statement (Q68, Q69)', () => {
     // The pay stands later in the reply and still spends first, so the buy can't afford the rest.
     const paidFirst = settle([instance('c', 'copper', you, 5)], [buy('Dagger', 'Mara', 'you', { price: '5' }), pay('you', '', '3')]);
     expect(counts(paidFirst.instances, you)).toEqual({ copper: 2 });
+  });
+});
+
+describe("a bought new item's slot (C2)", () => {
+  const world = { items: ITEMS, slots: [{ id: 'head', name: 'Head' }], bodies: [bodyFixture({ id: 'b', name: 'B', entries: [{ slotId: 'head' }] })] };
+  const settleIn = (instances: ItemInstance[], ops: InventoryPassOp[]) => applyInventoryPass(instances, ops, scene(), { world, newId: ids() });
+  const hat = buy('Felt Hat', 'Mara', 'you', { price: '4', fitsSlot: 'Head' });
+
+  it('gives the item its slot without equipping it, and an equip in the same reply puts it on', () => {
+    const bought = settleIn([instance('c', 'copper', you, 9)], [hat]);
+    expect(bought.diagnostics).toEqual([]);
+    expect(bought.runtimeItems).toMatchObject([{ name: 'Felt Hat', slotRule: { mode: 'either', slotIds: ['head'] } }]);
+    expect(bought.instances.some((c) => c.equipped)).toBe(false);
+    const worn = settleIn([instance('c', 'copper', you, 9)], [hat, hand('equip', 'Felt Hat', 'you', 'you')]);
+    expect(worn.instances.find((c) => c.item.kind === 'runtime')?.equipped).toBeDefined();
+  });
+
+  it('makes no item when the buyer cannot pay', () => {
+    expect(settleIn([instance('c', 'copper', you, 1)], [hat]).runtimeItems).toEqual([]);
   });
 });

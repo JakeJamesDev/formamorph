@@ -4,6 +4,7 @@
 // Arms, paired by run index:
 //   control: the prompt and schema with no `buy`, where a trade is a pay and a transfer
 //   buy:     the shipped prompt and schema
+//   slots:   the shipped request in a world with Bodies, which lists the world's slots; not with --text
 //
 // Each run sends the real requests, settles the reply through applyInventoryPass, and applies the stat pass's reply.
 // Checks per case:
@@ -29,6 +30,13 @@ import { createStatRequest, readStatResponse } from '@/lib/statRequest';
 import { inventoryRequest, statUpdatesRequest } from '@/lib/turnPipeline/turnPasses';
 import { migrateWorld } from '@/lib/version';
 import type { ChatMessage, Currency, Entity, Item, ItemInstance, ItemInstanceWhere, Placement, PlayerStat } from '@/types';
+import { brokenReply } from './brokenReply';
+import { openRun } from './runRecord.mjs';
+import { NAMESPACES, startI18n } from '@/i18n/instance';
+import game from '@/i18n/locales/en/game.json';
+
+// The same-sum check reads the pass's skip lines, which are catalog text.
+startI18n({ english: { game }, namespaces: NAMESPACES, load: () => undefined });
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -41,9 +49,10 @@ const runs = Number(argVal('--runs', '6'));
 const pool = Number(argVal('--pool', '4'));
 const only = argVal('--only', '');
 const textPass = args.includes('--text');
+const SLOT_NAMES = ['Head', 'Body', 'Hands', 'Feet', 'Main Hand', 'Off Hand'];
 const SEED = 616161;
-type Arm = 'control' | 'buy';
-const ARMS: Arm[] = ['control', 'buy'];
+type Arm = 'control' | 'buy' | 'slots';
+const ARMS = ((textPass ? ['control', 'buy'] : ['control', 'buy', 'slots']) as Arm[]).filter((arm) => argVal('--arms', arm).split(',').includes(arm));
 
 const world = migrateWorld(JSON.parse(readFileSync(path.resolve('testing/baseline/sedge-landing.json'), 'utf8')));
 const location = world.locations.find((candidate) => candidate.id === 'loc-sedge');
@@ -70,8 +79,8 @@ const BACKING_INSTANCES = [instance('silver', you, 5), instance('silver', odette
 const STAT_COPIES = [instance('knife', you), instance('lantern', odette), instance('net', odette)];
 
 type Money = 'items' | 'stat';
-/** `change` is the player's balance change the story states; `holds` is how many of `itemId` the player ends with. */
-type Case = { id: string; money: Money; action: string; narration: string; change: number; itemId: string; holds: number; wantsBuy: boolean };
+/** `stock` is how many lanterns Odette holds, one when absent. `change` is the player's balance change the story states; `holds` is how many of `itemId` the player ends with. */
+type Case = { id: string; money: Money; action: string; narration: string; change: number; itemId: string; holds: number; wantsBuy: boolean; stock?: number };
 const CASES: Case[] = [
   {
     id: 'buy-value', money: 'items', action: 'I buy the tin lantern from Odette.', itemId: 'lantern', holds: 1, change: -25, wantsBuy: true,
@@ -117,6 +126,44 @@ const CASES: Case[] = [
     id: 'stat-broke', money: 'stat', action: 'I buy the fishing net from Odette.', itemId: 'net', holds: 0, change: 0, wantsBuy: true,
     narration: 'Odette names her price for the fishing net: ninety scrip. You pay it and she drops the net into your arms.',
   },
+  // Trades at no stated sum: the item goes at its worth.
+  {
+    id: 'worth-wrap', money: 'items', action: 'I buy the lantern.', itemId: 'lantern', holds: 1, change: -25, wantsBuy: true,
+    narration: 'Odette wraps the tin lantern in a twist of sacking. You pay her asking price without a word, and she hands the bundle across.',
+  },
+  {
+    id: 'worth-coins', money: 'items', action: 'I tell Odette I will take the tin lantern.', itemId: 'lantern', holds: 1, change: -25, wantsBuy: true,
+    narration: '"It is yours," Odette says, once your coins are on the crate. She sweeps them into her apron and sets the tin lantern in your hands.',
+  },
+  {
+    id: 'worth-settle', money: 'items', action: 'I buy the lantern and get ready to leave.', itemId: 'lantern', holds: 1, change: -25, wantsBuy: true,
+    narration: 'You settle up with Odette for the tin lantern and hang it from your belt. The ferry bell rings once across the water.',
+  },
+  {
+    id: 'worth-sold', money: 'items', action: 'I offer Odette my gutting knife for sale.', itemId: 'knife', holds: 0, change: 30, wantsBuy: true,
+    narration: 'Odette buys the gutting knife from you without haggling. The coins she counts into your palm are warm from her pocket.',
+  },
+  {
+    id: 'worth-fair', money: 'items', action: 'I sell my knife.', itemId: 'knife', holds: 0, change: 30, wantsBuy: true,
+    narration: 'You part with the gutting knife. Odette turns it over, pays you fairly for it, and lays it beside the eels.',
+  },
+  // Two of one item: the whole purchase costs twice the worth.
+  {
+    id: 'pair-worth', money: 'items', action: 'I buy two tin lanterns from Odette.', itemId: 'lantern', holds: 2, change: -50, wantsBuy: true, stock: 2,
+    narration: 'Odette lifts two tin lanterns from their hooks and sets them on the counter. You pay her what they are worth and she slides both across to you.',
+  },
+  {
+    id: 'pair-both', money: 'items', action: 'I buy both tin lanterns.', itemId: 'lantern', holds: 2, change: -50, wantsBuy: true, stock: 2,
+    narration: 'You want both of the tin lanterns. You pay Odette what they are worth, and she ties the two together with twine and hands them over.',
+  },
+  {
+    id: 'stat-worth', money: 'stat', action: 'I tell Odette I will take the tin lantern.', itemId: 'lantern', holds: 1, change: -25, wantsBuy: true,
+    narration: '"It is yours," Odette says, once your scrip is on the crate. She sweeps it into her apron and sets the tin lantern in your hands.',
+  },
+  {
+    id: 'stat-sold', money: 'stat', action: 'I offer Odette my gutting knife for sale.', itemId: 'knife', holds: 0, change: 30, wantsBuy: true,
+    narration: 'Odette buys the gutting knife from you without haggling, and counts the scrip into your palm.',
+  },
 ];
 
 /** The prompt with no `buy`, for the control arm. */
@@ -141,7 +188,7 @@ const baseScene = authoredChipScene(world, {
   resolveEntity: (entity: Entity, text: string) => resolveEntityText(entity, text, { placeholders: [], rolls: {} }),
 });
 const itemsOf = (c: Case) => (c.money === 'items' ? BACKING_ITEMS : STAT_ITEMS);
-const instancesOf = (c: Case) => (c.money === 'items' ? BACKING_INSTANCES : STAT_COPIES);
+const instancesOf = (c: Case) => (c.money === 'items' ? BACKING_INSTANCES : STAT_COPIES).map((copy) => (c.stock && copy.id === 'lantern-entity' ? { ...copy, quantity: c.stock } : copy));
 const statsOf = (c: Case): PlayerStat[] => (c.money === 'stat' ? [WALLET, ...baseScene.stats] : baseScene.stats);
 const currenciesOf = (c: Case) => [c.money === 'stat' ? SCRIP : MONEY];
 const ctxFor = (c: Case) => chipValues({
@@ -172,13 +219,13 @@ const messagesOf = (request: { systemPrompt: string; messages: ChatMessage[] }) 
 async function runCase(arm: Arm, c: Case, run: number) {
   const ctx = ctxFor(c);
   const values = { ctx, action: c.action, narration: c.narration };
-  const invRequest = inventoryRequest({ system: arm === 'buy' ? defaultInventoryPrompt : controlPrompt, user: defaultInventoryUserPrompt }, values, { textPass, quiet: true });
+  const invRequest = inventoryRequest({ system: arm === 'control' ? controlPrompt : defaultInventoryPrompt, user: defaultInventoryUserPrompt }, values, { textPass, quiet: true, ...(arm === 'slots' && { slotNames: SLOT_NAMES }) });
   const statRequest = createStatRequest(statsOf(c), { omit: backingStatIds(currenciesOf(c)) });
   const statPass = statUpdatesRequest({ system: defaultStatUpdatesPrompt, user: defaultStatUpdatesUserPrompt, text: { system: defaultStatUpdatesPrompt, user: defaultStatUpdatesUserPrompt } as unknown as Parameters<typeof statUpdatesRequest>[0]['text'] /* The stat pass here always takes the schema. */ }, values, { statCount: statRequest.targets.length, statRequest, quiet: true });
   const [invRaw, statRaw] = await Promise.all([
     complete({
       seed: SEED + run, max_tokens: 400, temperature: PROMPT_SAMPLER_PINS.inventory?.temperature, messages: messagesOf(invRequest),
-      ...(!textPass && { response_format: responseFormat(arm === 'control' ? controlSchema() : inventoryPassSchema()) }),
+      ...(!textPass && { response_format: responseFormat(arm === 'control' ? controlSchema() : invRequest.responseSchema!) }),
     }),
     complete({
       seed: SEED + run, max_tokens: 400, temperature: PROMPT_SAMPLER_PINS.statUpdates?.temperature, messages: messagesOf(statPass),
@@ -196,20 +243,31 @@ async function runCase(arm: Arm, c: Case, run: number) {
   }, { world: { items: itemsOf(c) }, newId: () => `n${next++}` });
   const statMove = readStatResponse(statRaw, statRequest).updates.filter((u) => u.id === WALLET.id).reduce((sum, u) => sum + u.value, 0);
   const moved = balance(c, landed.instances, landed.stats?.globalStats ?? statsOf(c)) - balance(c, instancesOf(c), statsOf(c)) + statMove;
-  return { arm, case: c.id, run, ops, moved, statMove, holds: held(landed.instances, c.itemId), diagnostics: landed.diagnostics, invRaw, statRaw };
+  return { arm, case: c.id, run, broken: !textPass && brokenReply(invRaw), ops, moved, statMove, holds: held(landed.instances, c.itemId), diagnostics: landed.diagnostics, invRaw, statRaw, messages: messagesOf(invRequest) };
 }
 type Result = Awaited<ReturnType<typeof runCase>>;
 
 const checks = (r: Result, c: Case) => ({
-  right: r.moved === c.change && r.holds === c.holds,
+  right: !r.broken && r.moved === c.change && r.holds === c.holds,
   buyOp: r.ops.some((op) => op.op === 'buy'),
-  double: Math.abs(r.moved) > Math.abs(c.change) || r.holds > 1,
+  double: Math.abs(r.moved) > Math.abs(c.change) || r.holds > Math.max(1, c.holds),
   same: r.diagnostics.some((line) => line.includes('the same sum')),
 });
 
 const cases = CASES.filter((c) => !only || only.split(',').includes(c.id));
 const results: Result[] = [];
 const started = Date.now();
+const record = openRun({
+  probe: 'buy', endpoint, model, runs, arms: ARMS.map((id) => ({ id, label: id })),
+  metrics: [
+    { id: 'right', label: 'Right', explain: 'The balance and the item end where the story puts them.', better: 'higher', primary: true },
+    { id: 'buyOp', label: 'Buy used', explain: 'The reply holds a buy.' },
+    { id: 'double', label: 'Moved twice', explain: 'Money or the item moved more than once.', better: 'lower' },
+    { id: 'same', label: 'Same-sum pay', explain: 'The reply also paid for the buy, and the game dropped it.' },
+  ],
+  settings: { request: textPass ? 'text' : 'schema' },
+}, { prompts: { control: controlPrompt, buy: defaultInventoryPrompt } });
+console.log(`run ${record.id}`);
 console.log(`model ${model} · runs ${runs} per arm per case · pool ${pool}`);
 const jobs = cases.flatMap((c) => Array.from({ length: runs }, (_, run) => ARMS.map((arm) => ({ arm, c, run })))).flat();
 let next = 0;
@@ -220,7 +278,8 @@ await Promise.all(Array.from({ length: pool }, async () => {
       const result = await runCase(arm, c, run);
       results.push(result);
       const seen = checks(result, c);
-      console.log(`[${arm}] ${c.id} #${run} moved=${result.moved} want=${c.change} holds=${result.holds}/${c.holds} right=${+seen.right} buy=${+seen.buyOp} double=${+seen.double} same=${+seen.same} ops=${result.ops.map((op) => `${op.op}:${op.item}${op.price ? `(${op.price})` : ''}|${op.owner}>${op.to}`).join(',') || '-'}`);
+      record.write({ case: `${c.id} r${run + 1}`, arm, input: { case: c.id, action: c.action, narration: c.narration }, request: { messages: result.messages }, output: result.invRaw, metrics: Object.fromEntries(Object.entries(seen).map(([key, value]) => [key, value ? 1 : 0])), items: result.diagnostics.map((line, i) => ({ key: `log ${i + 1}`, status: line })), evidence: [] });
+      console.log(`[${arm}] ${c.id} #${run} moved=${result.moved} want=${c.change} holds=${result.holds}/${c.holds} right=${+seen.right}${result.broken ? ' BROKEN' : ''} buy=${+seen.buyOp} double=${+seen.double} same=${+seen.same} ops=${result.ops.map((op) => `${op.op}:${op.item}${op.price ? `(${op.price})` : ''}|${op.owner}>${op.to}`).join(',') || '-'}`);
       if (args.includes('--show')) console.log(`    ${result.invRaw.replace(/\n+/g, ' ')}\n    ${result.diagnostics.join(' / ')}`);
     } catch (error) {
       console.log(`[${arm}] ${c.id} #${run} FAILED ${(error instanceof Error ? error.message : String(error)).slice(0, 200)}`);

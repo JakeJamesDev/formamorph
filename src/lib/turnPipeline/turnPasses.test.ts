@@ -1230,6 +1230,23 @@ describe('the Inventory pass', () => {
     expect(request).not.toHaveProperty('textFallback');
     expect(request.messages[0].content.endsWith(INVENTORY_TEXT_FORMAT)).toBe(true);
   });
+
+  it('names the world\'s slots in the schema request when items can be worn, and leaves the text request alone (Q2)', () => {
+    const request = build('inventory', {}, {}, { ...due, inventorySlots: ['Head', ' Main Hand ', 'Head', ''] });
+    const content = request.messages[0].content as string;
+    expect(request.responseSchema).toEqual(inventoryPassSchema(['Head', 'Main Hand']));
+    expect(request.systemPrompt).toContain('slots: Head, Main Hand.');
+    expect(content).toContain('slots: Head, Main Hand.');
+    expect(content).toContain('fits_slot');
+    expect(content.endsWith('Reply with an empty operations list when no item or money changed.')).toBe(true);
+    expect(runsTile(request.systemPrompt, request.anatomy!.system)).toBe(true);
+    expect(runsTile(content, request.anatomy!.messages[0])).toBe(true);
+    expect(request.maxTokens).toBe(TURN_PASS_CAPS.inventorySlots);
+    expect(request.textFallback).toEqual(build('inventory', {}, {}, due).textFallback);
+    expect(build('inventory', {}, {}, due).maxTokens).toBe(TURN_PASS_CAPS.inventory);
+    expect(build('inventory', {}, {}, { ...due, inventoryTextPass: true, inventorySlots: ['Head'] }))
+      .toEqual(build('inventory', {}, {}, { ...due, inventoryTextPass: true }));
+  });
 });
 
 describe('the stat pass and money (Q9, Q27)', () => {

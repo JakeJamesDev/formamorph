@@ -141,7 +141,7 @@ function settleBuy(pass: PassRun, op: InventoryPassOp, quote: BuyQuote): void {
   takeFrom(held);
   if (left > 0 && pass.scene.location) takeFrom(visibleAt({ kind: 'location', id: pass.scene.location.id }));
   if (left > 0 && buyer) {
-    const itemId = gainId(pass, op.item, key);
+    const itemId = gainId(pass, op, key);
     if (!itemId) {
       undo(i18n.t(($) => $.game.inventoryLog.pass.noSuchItem, { label }));
       return;

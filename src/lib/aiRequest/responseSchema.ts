@@ -6,7 +6,8 @@ export type ResponseSchemaNode =
   | { type: 'integer'; minimum?: number; maximum?: number }
   | { type: 'string'; enum?: string[] }
   | { type: 'array'; items: ResponseSchemaNode }
-  | { type: 'object'; properties: Record<string, ResponseSchemaNode>; required: string[]; additionalProperties: false };
+  | { type: 'object'; properties: Record<string, ResponseSchemaNode>; required: string[]; additionalProperties: false }
+  | { type?: undefined; anyOf: ResponseSchemaNode[] };
 
 /** A schema the reply must follow, and the name the request gives it. */
 export interface ResponseSchema {
@@ -26,6 +27,7 @@ export const responseFormat = ({ name, schema }: ResponseSchema): ResponseFormat
   ({ type: 'json_schema', json_schema: { name, strict: true, schema } });
 
 function followsNode(value: unknown, node: ResponseSchemaNode, sparse: boolean): boolean {
+  if (node.type === undefined) return node.anyOf.some((option) => followsNode(value, option, sparse));
   if (node.type === 'integer') {
     return Number.isInteger(value) && (node.minimum === undefined || (value as number) >= node.minimum)
       && (node.maximum === undefined || (value as number) <= node.maximum);

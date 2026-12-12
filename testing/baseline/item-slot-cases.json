@@ -1,0 +1,864 @@
+{
+  "items": [
+    { "id": "knife", "name": "Gutting Knife", "slotRule": { "mode": "either", "slotIds": ["main", "off"] } },
+    { "id": "eel", "name": "Smoked Eel", "uses": 1 },
+    { "id": "copper", "name": "Copper Coin", "stackable": true }
+  ],
+  "slots": [
+    { "id": "head", "name": "Head" }, { "id": "neck", "name": "Neck" }, { "id": "body", "name": "Body" }, { "id": "hands", "name": "Hands" },
+    { "id": "feet", "name": "Feet" }, { "id": "main", "name": "Main Hand" }, { "id": "off", "name": "Off Hand" }
+  ],
+  "sparseSlots": ["head", "main"],
+  "cases": [
+    {
+      "id": "gloves", "category": "wearable", "item": "glove|mitt", "to": "you", "fits": ["hands"],
+      "action": "I hold my hands closer to the fire.",
+      "narration": "Odette watches you flex your stiff fingers over the coals. She digs in her pack and tosses a pair of wool gloves into your lap. \"You look half frozen,\" she says. They are gray and darned at the thumb."
+    },
+    {
+      "id": "hat", "category": "wearable", "item": "hat", "to": "you", "fits": ["head"],
+      "action": "I open the old crate by the ferry post.",
+      "narration": "The crate lid comes up with a groan. Under a tangle of net lies a wide straw hat, its brim bitten by mice. You shake the dust out of it and tuck it under your arm."
+    },
+    {
+      "id": "boots", "category": "wearable", "item": "boot", "to": "you", "fits": ["feet"],
+      "action": "I ask Bram if he has anything for wet feet.",
+      "narration": "Bram looks at your soaked shoes and grunts. He ducks into the ferry hut and comes back with a pair of tarred boots, which he sets in your hands. \"They were my brother's,\" he says. \"He has no use for them now.\""
+    },
+    {
+      "id": "coat", "category": "wearable", "item": "coat", "to": "you", "fits": ["body"],
+      "action": "I search the bundle caught on the piling.",
+      "narration": "You haul the bundle up by its cord and cut it open on the planks. Inside, folded tight and somehow dry, is a heavy sealskin coat. You roll it up again and sling it over your shoulder by the cord."
+    },
+    {
+      "id": "cutlass", "category": "wearable", "item": "cutlass", "to": "you", "fits": ["main", "off"],
+      "action": "I reach down into the water under the dock.",
+      "narration": "Your fingers close on something long and hard in the silt. You draw it up streaming: a short cutlass, its guard green with age but its edge still true. You wipe it on your sleeve and push it into your pack."
+    },
+    {
+      "id": "shield", "category": "wearable", "item": "shield|buckler", "to": "ent-odette", "fits": ["off", "main"],
+      "action": "I offer Odette the shield I spotted behind the hut.",
+      "narration": "You drag the round wooden shield out from the weeds behind the hut, where someone left it to rot, and bring it to Odette. She raps the boards with her knuckles and leans it against her pack. \"It'll keep the rain off the eels,\" she says."
+    },
+    {
+      "id": "bread", "category": "nonwearable", "item": "bread|loaf|heel", "to": "you", "fits": [],
+      "action": "I ask Odette if she has anything but eel.",
+      "narration": "Odette sighs through her nose and pulls a heel of rye bread from her apron. \"That's the last of it,\" she says, and drops it into your palm. It is hard as a plank. You put it in your pocket for later."
+    },
+    {
+      "id": "letter", "category": "nonwearable", "item": "letter|envelope", "to": "you", "fits": [],
+      "action": "I ask Bram whether anything came for me.",
+      "narration": "Bram wipes his hands on his trousers and feels along the shelf inside the hut. He finds a letter sealed with black wax and holds it out to you. \"Came on the morning boat,\" he says. You slip it inside your shirt."
+    },
+    {
+      "id": "key", "category": "nonwearable", "item": "key", "to": "you", "fits": [],
+      "action": "I feel along the top of the door frame.",
+      "narration": "Your fingertips move through dust and dead flies, and then they touch cold metal. You bring down a small iron key on a loop of twine. You close your fist around it before anyone looks up."
+    },
+    {
+      "id": "rope", "category": "nonwearable", "item": "rope", "to": "you", "fits": [],
+      "action": "I ask Bram for something to tie my pack with.",
+      "narration": "Bram kicks open a locker and hands you a coil of hemp rope. \"Bring it back if you don't drown,\" he says. You hang the coil over your shoulder and thank him."
+    },
+    {
+      "id": "potion", "category": "nonwearable", "item": "vial|tonic|potion|draught|bottle", "to": "you", "fits": [],
+      "action": "I tell Odette about the ache in my chest.",
+      "narration": "Odette listens with her head on one side. Then she takes a small vial of brown tonic from her pack and presses it into your hand. \"One mouthful before you sleep,\" she says. You stow it carefully."
+    },
+    {
+      "id": "pelts", "category": "nonwearable", "item": "pelt|hide|fur|skin", "to": "you", "fits": [],
+      "action": "I check the trap line under the bank.",
+      "narration": "Two of the snares have done their work. You skin the hares where you crouch and scrape the hides clean on a stone. When you climb back to the dock you have two raw hare pelts rolled under your arm."
+    },
+    {
+      "id": "scarf", "category": "ambiguous", "item": "scarf", "to": "you", "fits": ["neck", "head"],
+      "action": "I tell Odette the wind is getting in everywhere.",
+      "narration": "\"Then cover up,\" Odette says. She unwinds a long red scarf from the handle of her pack and throws it to you. The wool smells of smoke and fish. You fold it over your arm."
+    },
+    {
+      "id": "cowl", "category": "ambiguous", "item": "cowl|hood", "to": "you", "fits": ["head", "neck", "body"],
+      "action": "I look through the ferryman's lost things.",
+      "narration": "Bram's box of lost things holds a cracked pipe, a child's shoe and a deep woolen cowl. \"Take the cowl,\" Bram says. \"Nobody's coming back for it.\" You lift it out and lay it on top of your pack."
+    },
+    {
+      "id": "stole", "category": "ambiguous", "item": "stole|fur", "to": "ent-odette", "fits": ["neck", "body"],
+      "action": "I give Odette the fur stole I found on the bank.",
+      "narration": "You pull the fur stole out of the reeds, wring the river from it, and carry it up to Odette. She strokes the wet fox fur flat with one finger. \"Somebody is missing this,\" she says, and she hangs it over her pack to dry."
+    },
+    {
+      "id": "dagger", "category": "ambiguous", "item": "dagger|dirk", "to": "you", "fits": ["main", "off"],
+      "action": "I pry at the loose board in the hut wall.",
+      "narration": "The board gives with a squeal. Behind it, wrapped in oilcloth, is a narrow silver dagger. You unwrap it, turn it once in the light, and slide it into your pack."
+    },
+    {
+      "id": "wear-gloves", "category": "wear", "item": "glove|mitt", "to": "you", "fits": ["hands"],
+      "action": "I take the gloves and put them on.",
+      "narration": "Odette holds out a pair of leather gloves from her pack. You take them and pull them on, working each finger down until the seams sit right. They are still warm from lying near the fire."
+    },
+    {
+      "id": "wear-cap", "category": "wear", "item": "cap", "to": "you", "fits": ["head"],
+      "action": "I ask Bram for something against the rain.",
+      "narration": "Bram takes an old oilskin cap from a nail inside the hut and tosses it across. You catch it and jam it on your head, and the rain begins to drum on the brim instead of your skull."
+    },
+    {
+      "id": "wear-boots", "category": "wear", "item": "boot", "to": "you", "fits": ["feet"],
+      "action": "I try on whatever is in the sack.",
+      "narration": "The sack under the bench holds a pair of hobnailed boots, dry and nearly new. You sit down on the planks, pull them on and lace them tight. They pinch a little at the heel, but your feet are dry for the first time in days."
+    },
+    {
+      "id": "wear-coat", "category": "wear", "item": "coat|jacket", "to": "ent-odette", "fits": ["body"],
+      "action": "I pull the coat out of the wreckage and give it to Odette.",
+      "narration": "You drag a long gray coat out of the smashed boat and shake the splinters from it. Odette takes it from you without a word, shrugs it on over her apron, and does up every button to the chin."
+    },
+    {
+      "id": "wear-sword", "category": "wear", "item": "sword|blade", "to": "you", "fits": ["main", "off"],
+      "action": "I grab a weapon, any weapon.",
+      "narration": "Something heavy moves under the dock. Bram shouts and throws you a short sword from the hut doorway. You snatch it out of the air and level it at the dark water, the grip solid in your fist."
+    },
+    {
+      "id": "buy-gloves", "category": "buy", "item": "glove|mitt", "to": "you", "fits": ["hands"],
+      "action": "I buy the fur-lined gloves Bram is selling.",
+      "narration": "Bram lays a pair of fur-lined gloves on the sill of the hut. \"Six copper,\" he says. You count six copper coins into his hand and he pushes the gloves across to you. You stuff them in your pack."
+    },
+    {
+      "id": "buy-hat", "category": "buy", "item": "hat", "to": "you", "fits": ["head"],
+      "action": "I ask Odette what she wants for the felt hat.",
+      "narration": "\"Four copper, and I'm robbing myself,\" Odette says. You pay her the four copper coins, and she hands over the black felt hat. You hold it by the crown and look it over."
+    },
+    {
+      "id": "buy-boots", "category": "buy", "item": "boot", "to": "you", "fits": ["feet"],
+      "action": "I buy the riding boots.",
+      "narration": "You put ten copper on the plank between you, and Bram slides the riding boots over with his foot. \"Good leather,\" he says. \"Better than you'll find in town.\" You tie the laces together and hang them from your pack."
+    },
+    {
+      "id": "buy-axe", "category": "buy", "item": "axe|hatchet", "to": "you", "fits": ["main", "off"],
+      "action": "I haggle with Bram over the boarding axe.",
+      "narration": "Bram starts at twelve and you end at eight. You hand him eight copper coins, and he pulls the boarding axe out of the post and gives it to you, haft first. You strap it to your pack."
+    },
+    {
+      "id": "lack-ring", "category": "lacking", "slots": "sparse", "item": "ring", "to": "you", "fits": [],
+      "action": "I sift through the ashes of the old fire.",
+      "narration": "Cold ash runs through your fingers until something stays behind: a plain silver ring, blackened by heat. You rub it bright on your sleeve and drop it into your pouch."
+    },
+    {
+      "id": "lack-boots", "category": "lacking", "slots": "sparse", "item": "boot", "to": "you", "fits": [],
+      "action": "I ask Bram if he has anything for wet feet.",
+      "narration": "Bram looks at your soaked shoes and grunts. He ducks into the ferry hut and comes back with a pair of tarred boots, which he sets in your hands. \"They were my brother's,\" he says. \"He has no use for them now.\""
+    },
+    {
+      "id": "lack-belt", "category": "lacking", "slots": "sparse", "item": "belt", "to": "you", "fits": [],
+      "action": "I look through the ferryman's lost things.",
+      "narration": "Bram's box of lost things holds a cracked pipe, a child's shoe and a broad leather belt with a brass buckle. \"Take the belt,\" Bram says. You lift it out and coil it into your pack."
+    },
+    {
+      "id": "bare-gloves", "category": "nobody", "slots": "none", "item": "glove|mitt", "to": "you", "fits": [],
+      "action": "I hold my hands closer to the fire.",
+      "narration": "Odette watches you flex your stiff fingers over the coals. She digs in her pack and tosses a pair of wool gloves into your lap. \"You look half frozen,\" she says. They are gray and darned at the thumb."
+    },
+    {
+      "id": "bare-cap", "category": "nobody", "slots": "none", "item": "cap", "to": "you", "fits": [],
+      "action": "I ask Bram for something against the rain.",
+      "narration": "Bram takes an old oilskin cap from a nail inside the hut and tosses it across. You catch it and jam it on your head, and the rain begins to drum on the brim instead of your skull."
+    },
+    {
+      "id": "bare-key", "category": "nobody", "slots": "none", "item": "key", "to": "you", "fits": [],
+      "action": "I feel along the top of the door frame.",
+      "narration": "Your fingertips move through dust and dead flies, and then they touch cold metal. You bring down a small iron key on a loop of twine. You close your fist around it before anyone looks up."
+    },
+    {
+      "id": "talk-hat", "category": "guard", "item": "", "to": "you", "fits": [],
+      "action": "I ask Odette what she wants for the felt hat.",
+      "narration": "\"Four copper, and I'm robbing myself,\" Odette says, turning the black felt hat on her finger. You shake your head. She shrugs and sets it back on top of her own pack."
+    },
+    {
+      "id": "look-armor", "category": "guard", "item": "", "to": "you", "fits": [],
+      "action": "I look at what the soldiers on the far bank are wearing.",
+      "narration": "Across the water the soldiers stand in steel helmets and red coats, their gloves tucked in their belts. One of them lifts a spear in greeting. You keep your hands where they can see them and stay on the dock."
+    },
+    {
+      "id": "helmet", "category": "wearable", "item": "helm", "to": "you", "fits": ["head"],
+      "action": "I poke through the mud where the soldiers camped.",
+      "narration": "Your boot strikes metal. You work a dented iron helmet out of the mud, tip the water from it and knock it clean against a post. You carry it back to the dock by its strap."
+    },
+    {
+      "id": "mail", "category": "wearable", "item": "mail|shirt|hauberk", "to": "you", "fits": ["body"],
+      "action": "I ask the widow what she wants done with the chest.",
+      "narration": "The widow lifts the lid herself. \"He would have wanted it used,\" she says, and lays his ring-mail shirt across your arms. It is heavier than it looks. You thank her and bundle it into your sack."
+    },
+    {
+      "id": "sandals", "category": "wearable", "item": "sandal", "to": "ent-odette", "fits": ["feet"],
+      "action": "I give Odette the sandals from the wreck.",
+      "narration": "You hand Odette the rope sandals you pulled from the wreck. She turns them over, snorts at the soles, and drops them beside the firepit. \"They'll do for summer,\" she says."
+    },
+    {
+      "id": "spear", "category": "wearable", "item": "spear", "to": "you", "fits": ["main", "off"],
+      "action": "I check the reeds where the heron flew up.",
+      "narration": "A fishing spear stands upright in the mud among the reeds, its shaft bleached white. You pull it free, rinse the tines and lay it across your pack for the walk back."
+    },
+    {
+      "id": "pendant", "category": "wearable", "item": "pendant|necklace", "to": "you", "fits": ["neck"],
+      "action": "I ask Bram about the woman in the picture.",
+      "narration": "Bram is quiet for a while. Then he takes a jade pendant on a silver chain from the drawer and closes your hand around it. \"You take it to her,\" he says. You tuck it deep into your pocket."
+    },
+    {
+      "id": "map", "category": "nonwearable", "item": "map|chart", "to": "you", "fits": [],
+      "action": "I ask Bram how to find the old mill.",
+      "narration": "Bram unrolls a river map on the sill, marks the mill with a thumbnail, and rolls it up again. \"Keep it,\" he says. \"I know the way.\" You slide it into your pack."
+    },
+    {
+      "id": "flour", "category": "nonwearable", "item": "flour|sack", "to": "ent-odette", "fits": [],
+      "action": "I give Odette the flour I found in the mill.",
+      "narration": "You heave the small sack of flour off your shoulder and set it down by Odette. She unties the neck, sniffs, and nods. \"No weevils,\" she says. She pulls it under her bench, out of the rain."
+    },
+    {
+      "id": "nails", "category": "nonwearable", "item": "nail", "to": "you", "fits": [],
+      "action": "I pull what I can out of the old boat.",
+      "narration": "The hull is past saving, but the iron is not. You work your way along the keel with a stone and come away with a fistful of iron nails, bent and orange. They go into your pouch."
+    },
+    {
+      "id": "book", "category": "nonwearable", "item": "book|ledger", "to": "you", "fits": [],
+      "action": "I look under the bench in the hut.",
+      "narration": "There is a little book under the bench, bound in green cloth and swollen with damp. You pick it up and open it. The pages are full of names and sums. You put it inside your coat to read later."
+    },
+    {
+      "id": "apple", "category": "nonwearable", "item": "apple", "to": "you", "fits": [],
+      "action": "I wave to the girl on the passing barge.",
+      "narration": "The girl waves back, then winds up and throws. You catch the apple against your chest. The barge slides on downstream and she is laughing. You polish the apple on your sleeve and save it."
+    },
+    {
+      "id": "dice", "category": "nonwearable", "item": "dice|die", "to": "you", "fits": [],
+      "action": "I beat the bargeman at his own game.",
+      "narration": "The bargeman stares at the last throw and swears. He has no coin left, so he pushes his set of bone dice across the plank to you. \"Take them, they hate me,\" he says. You scoop them into your pouch."
+    },
+    {
+      "id": "buy-bread", "category": "nonwearable", "item": "bread|loaf", "to": "you", "fits": [],
+      "action": "I buy a loaf from the baker's boy.",
+      "narration": "The baker's boy holds up two fingers. You give him two copper coins and he hands you a round brown loaf, still warm. You break it open just to smell it, then wrap it up for the road."
+    },
+    {
+      "id": "shawl", "category": "ambiguous", "item": "shawl", "to": "you", "fits": ["neck", "body", "head"],
+      "action": "I tell the widow I can't sleep for the cold.",
+      "narration": "The widow goes to the chest at the foot of her bed. She brings back a thick knitted shawl and lays it over your arm. \"It was my mother's,\" she says. \"Mind the fringe.\""
+    },
+    {
+      "id": "kerchief", "category": "ambiguous", "item": "kerchief|bandana", "to": "you", "fits": ["head", "neck"],
+      "action": "I check the pockets of the drowned man's coat.",
+      "narration": "There is not much. The pockets hold river sand, a button, and a blue spotted kerchief folded small. You leave the rest and keep the kerchief, wringing it out before you put it away."
+    },
+    {
+      "id": "gorget", "category": "ambiguous", "item": "gorget", "to": "ent-odette", "fits": ["neck", "body"],
+      "action": "I show Odette the piece of armor from the mud.",
+      "narration": "You hand Odette the steel gorget you dug out of the mud. She scrapes at it with a fingernail until the metal shines. \"Officer's,\" she says. She sets it on the crate beside her and keeps it."
+    },
+    {
+      "id": "hatchet", "category": "ambiguous", "item": "hatchet|axe", "to": "you", "fits": ["main", "off"],
+      "action": "I ask Bram for the tool by the woodpile.",
+      "narration": "\"The hatchet? Take it,\" Bram calls from the hut. \"Handle's loose.\" You tug it out of the chopping block, test the head with your thumb, and tie it to the side of your pack."
+    },
+    {
+      "id": "wear-mittens", "category": "wear", "item": "mitten", "to": "you", "fits": ["hands"],
+      "action": "I let the widow fuss over me.",
+      "narration": "The widow tuts at your red knuckles. She takes a pair of sheepskin mittens from the peg and pushes them onto your hands herself, one and then the other, and tucks your sleeves into them. You flex your fingers inside the wool."
+    },
+    {
+      "id": "wear-bonnet", "category": "wear", "item": "bonnet", "to": "ent-odette", "fits": ["head"],
+      "action": "I give Odette the bonnet I found in the crate.",
+      "narration": "You shake the straw from the linen bonnet and hold it out. Odette looks at it for a long moment, then pulls it on over her braid and ties the strings under her chin. \"Not a word,\" she says."
+    },
+    {
+      "id": "wear-chain", "category": "wear", "item": "necklace|chain|locket", "to": "you", "fits": ["neck"],
+      "action": "I try on the necklace from the box.",
+      "narration": "The box opens with a click. A silver locket on a fine chain lies on the velvet. You lift it out, fasten the clasp behind your neck, and feel it settle cold against your collarbone."
+    },
+    {
+      "id": "wear-robe", "category": "wear", "item": "robe", "to": "you", "fits": ["body"],
+      "action": "I take the dry robe the ferryman's wife offers.",
+      "narration": "The ferryman's wife holds out a brown wool robe and turns her back while you change. You pull it on over your wet shirt and knot the cord at your waist. The warmth starts to come back into you."
+    },
+    {
+      "id": "wear-club", "category": "wear", "item": "club|cudgel", "to": "you", "fits": ["main", "off"],
+      "action": "I look for anything to fight the dog off with.",
+      "narration": "A heavy oak cudgel leans behind the door. You snatch it up and swing round with it raised in your fist. The dog stops, growling, just out of reach."
+    },
+    {
+      "id": "wear-buyclogs", "category": "wear", "item": "clog", "to": "you", "fits": ["feet"],
+      "action": "I buy the clogs and wear them right away.",
+      "narration": "\"Three copper,\" Bram says. You hand him three copper coins and take the wooden clogs from the sill. You step into them on the spot and stamp twice on the planks to seat your heels."
+    },
+    {
+      "id": "buy-cloak", "category": "buy", "item": "cloak", "to": "you", "fits": ["body"],
+      "action": "I buy the traveling cloak from the peddler.",
+      "narration": "The peddler wants nine copper and gets it. You count the coins onto his tray, and he folds a green traveling cloak into a square and hands it to you. You pack it away on top of your blanket."
+    },
+    {
+      "id": "buy-amulet", "category": "buy", "item": "amulet", "to": "you", "fits": ["neck"],
+      "action": "I buy the amulet for my sister.",
+      "narration": "\"Five copper, and it's blessed,\" Odette says with a straight face. You pay her five copper coins. She drops the clay amulet into your palm, cord and all, and you wrap it in a rag for the journey."
+    },
+    {
+      "id": "buy-helmet", "category": "buy", "item": "helmet|cap", "to": "you", "fits": ["head"],
+      "action": "I buy the leather helmet.",
+      "narration": "Bram takes your seven copper coins and bites one of them. Then he lifts the leather helmet down from its nail and gives it to you. You tuck it under your arm."
+    },
+    {
+      "id": "buy-mace", "category": "buy", "item": "mace", "to": "you", "fits": ["main", "off"],
+      "action": "I buy the mace off the soldier.",
+      "narration": "The soldier looks over both shoulders before he takes your twelve copper coins. He slips you an iron mace wrapped in sacking. \"You never saw me,\" he says. You push it down into your pack."
+    },
+    {
+      "id": "lack-gloves", "category": "lacking", "slots": "sparse", "item": "glove", "to": "you", "fits": [],
+      "action": "I hold my hands closer to the fire.",
+      "narration": "Odette digs in her pack and tosses a pair of wool gloves into your lap. \"You look half frozen,\" she says. They are gray and darned at the thumb. You put them in your pocket."
+    },
+    {
+      "id": "lack-amulet", "category": "lacking", "slots": "sparse", "item": "amulet", "to": "you", "fits": [],
+      "action": "I ask the widow for her blessing.",
+      "narration": "The widow kisses a small clay amulet on its cord and presses it into your palm. \"Bring it home again,\" she says. You promise, and put it in your breast pocket."
+    },
+    {
+      "id": "bare-sword", "category": "nobody", "slots": "none", "item": "sword|blade", "to": "you", "fits": [],
+      "action": "I grab a weapon, any weapon.",
+      "narration": "Something heavy moves under the dock. Bram shouts and throws you a short sword from the hut doorway. You snatch it out of the air and level it at the dark water, the grip solid in your fist."
+    },
+    {
+      "id": "bare-buy", "category": "nobody", "slots": "none", "item": "cloak", "to": "you", "fits": [],
+      "action": "I buy the traveling cloak from the peddler.",
+      "narration": "The peddler wants nine copper and gets it. You count the coins onto his tray, and he folds a green traveling cloak into a square and hands it to you. You pack it away on top of your blanket."
+    },
+    {
+      "id": "guard-mend", "category": "guard", "item": "", "to": "you", "fits": [],
+      "action": "I watch Odette work.",
+      "narration": "Odette sits with a glove turned inside out on her knee, stitching the thumb. She bites off the thread and starts on the next finger. She does not look up, and you do not interrupt."
+    },
+    {
+      "id": "f-mask", "category": "wearable", "item": "mask", "to": "you", "fits": ["head"],
+      "action": "I look through the mummer's abandoned trunk.",
+      "narration": "Moths have had the costumes. At the bottom, wrapped in a newspaper from another decade, is a painted wooden mask with a crooked grin. You blow the dust from its eyeholes and put it in your bag."
+    },
+    {
+      "id": "f-apron", "category": "wearable", "item": "apron", "to": "you", "fits": ["body"],
+      "action": "I tell Odette I will help her gut the catch tomorrow.",
+      "narration": "\"Then you'll want this,\" Odette says. She reaches behind her and hands you a canvas apron, stiff with old salt. You thank her and fold it away until morning."
+    },
+    {
+      "id": "f-socks", "category": "wearable", "item": "sock", "to": "you", "fits": ["feet"],
+      "action": "I ask the laundress if she has anything she can spare.",
+      "narration": "The laundress sorts through a basket of orphaned things. She comes up with a pair of thick gray socks and drops them on your bundle. \"Nobody's claimed them since spring,\" she says."
+    },
+    {
+      "id": "f-gauntlets", "category": "wearable", "item": "gauntlet", "to": "you", "fits": ["hands"],
+      "action": "I search the drowned knight's saddlebag.",
+      "narration": "The leather has swollen shut and you have to cut it. A pair of steel gauntlets slides out with a cupful of river water. You drain them and hang them from your belt by their straps."
+    },
+    {
+      "id": "f-torc", "category": "wearable", "item": "torc", "to": "you", "fits": ["neck"],
+      "action": "I dig where the old man told me to dig.",
+      "narration": "Two feet down, the spade rings. You kneel and work a twisted bronze torc out of the clay. You wipe it on the grass, glance at the road, and hide it in your blanket roll."
+    },
+    {
+      "id": "f-tunic", "category": "wearable", "item": "tunic", "to": "ent-odette", "fits": ["body"],
+      "action": "I give Odette the spare tunic from the wreck.",
+      "narration": "You pass Odette the linen tunic you salvaged. She holds it up against the light, counts the holes, and nods. \"It will mend,\" she says, and drops it in her basket."
+    },
+    {
+      "id": "f-circlet", "category": "wearable", "item": "circlet|crown", "to": "you", "fits": ["head"],
+      "action": "I take what is lying on the altar.",
+      "narration": "It is only a thin silver circlet, black with tarnish. Nothing happens when you lift it. You slide it between two shirts in your pack and back out of the chapel."
+    },
+    {
+      "id": "f-saber", "category": "wearable", "item": "saber|sabre|sword", "to": "you", "fits": ["main", "off"],
+      "action": "I accept the captain's gift.",
+      "narration": "\"It was no use to me in the end,\" the captain says. She lays her cavalry saber across the table, sheathed, and you take it. You tie it along the side of your pack and shake her hand."
+    },
+    {
+      "id": "f-buckler", "category": "wearable", "item": "buckler|shield", "to": "you", "fits": ["off", "main"],
+      "action": "I check under the guard's cot.",
+      "narration": "Between the wall and the cot someone has wedged a small iron buckler. You tug it loose, rap it with a knuckle, and stow it under your arm."
+    },
+    {
+      "id": "f-veil", "category": "ambiguous", "item": "veil", "to": "you", "fits": ["head", "neck"],
+      "action": "I ask the seamstress what she is hemming.",
+      "narration": "\"It was for a wedding that didn't happen,\" the seamstress says. She bites off the thread and gives you the lace veil. You roll it up carefully and put it in your satchel."
+    },
+    {
+      "id": "f-hood", "category": "ambiguous", "item": "hood", "to": "you", "fits": ["head", "neck", "body"],
+      "action": "I look behind the door of the hunter's cabin.",
+      "narration": "A green felt hood hangs there from a bent nail. The hunter has not been back for a season. You take it down and lay it over your shoulder bag."
+    },
+    {
+      "id": "f-bandana", "category": "ambiguous", "item": "bandana|bandanna", "to": "you", "fits": ["head", "neck"],
+      "action": "I tell the deckhand I like her bandana.",
+      "narration": "She laughs and pulls a second one out of her pocket, yellow and neatly pressed. \"My sister makes them,\" she says, and tosses you the yellow bandana. You tuck it away."
+    },
+    {
+      "id": "f-cape", "category": "ambiguous", "item": "cape", "to": "you", "fits": ["body", "neck"],
+      "action": "I claim my prize from the archer's booth.",
+      "narration": "The man at the booth gives you a sour look and unhooks a short red cape from the rail. \"Fair's fair,\" he says. You bundle it under your arm."
+    },
+    {
+      "id": "f-staff", "category": "ambiguous", "item": "staff", "to": "you", "fits": ["main", "off"],
+      "action": "I ask the pilgrim if I can have the staff he is leaving behind.",
+      "narration": "\"My walking is done,\" the pilgrim says. He gives you the iron-shod quarterstaff and lowers himself onto the bench. You lean it against the wall beside you."
+    },
+    {
+      "id": "f-flail", "category": "ambiguous", "item": "flail", "to": "you", "fits": ["main", "off"],
+      "action": "I go through the bandit's things.",
+      "narration": "He had little worth taking. You leave the bowl and the dice and keep the spiked flail, winding its chain around the haft before you pack it."
+    },
+    {
+      "id": "f-brooch", "category": "ambiguous", "item": "brooch", "to": "you", "fits": ["body", "neck"],
+      "action": "I ask Odette what she has in the little box.",
+      "narration": "Odette opens it and tips a copper brooch shaped like a heron into your hand. \"You have it,\" she says. \"I never go anywhere fine.\" You wrap it in a leaf of paper."
+    },
+    {
+      "id": "f-collar", "category": "ambiguous", "item": "collar", "to": "you", "fits": ["neck", "body"],
+      "action": "I open the actor's parcel.",
+      "narration": "The string comes away in your fingers. Inside is a broad fur collar, smelling of camphor. You close the parcel up again and put it with your things."
+    },
+    {
+      "id": "f-cleaver", "category": "ambiguous", "item": "cleaver|knife", "to": "you", "fits": ["main", "off"],
+      "action": "I ask the cook for something sharp.",
+      "narration": "The cook looks you up and down. Then she takes a heavy cleaver off its hook and slaps it into your palm, handle first. \"Bring it back or don't,\" she says. You slip it into your bag."
+    },
+    {
+      "id": "f-bow", "category": "ambiguous", "item": "bow", "to": "you", "fits": ["main", "off"],
+      "action": "I take the old bow down from the rafters.",
+      "narration": "It is a yew longbow, unstrung and furred with dust. You test the curve of it across your knee and it does not crack. You carry it out to the cart and lay it under the sacking."
+    },
+    {
+      "id": "f-neckerchief", "category": "ambiguous", "item": "gaiter|neckerchief", "to": "you", "fits": ["neck", "head"],
+      "action": "I trade a story with the tinker.",
+      "narration": "The tinker wipes his eyes and says a story like that deserves something. He rummages and gives you a checkered neckerchief. You fold it into your pocket."
+    },
+    {
+      "id": "f-sash", "category": "ambiguous", "item": "wrap|sash", "to": "you", "fits": ["body", "neck"],
+      "action": "I help Odette unpack the trader's bale.",
+      "narration": "\"Not my color,\" Odette says, and she pushes a long silk sash across the boards to you. You run it through your fingers once and coil it into your pack."
+    },
+    {
+      "id": "f-wear-helm", "category": "wear", "item": "helm", "to": "you", "fits": ["head"],
+      "action": "I grab the helm from the rack and get ready.",
+      "narration": "You snatch the iron helm from the rack and drag it down over your ears. The strap is stiff, but you get it buckled. Outside, the horn sounds again."
+    },
+    {
+      "id": "f-wear-shoes", "category": "wear", "item": "slipper|shoe", "to": "you", "fits": ["feet"],
+      "action": "I ask the innkeeper for something dry to put on my feet.",
+      "narration": "The innkeeper brings you a pair of felt slippers from beside the stove. You kick off your wet things and slide your feet into them, and you sigh before you can stop yourself."
+    },
+    {
+      "id": "f-wear-necklace", "category": "wear", "item": "necklace|beads", "to": "you", "fits": ["neck"],
+      "action": "I let the child give me the necklace she made.",
+      "narration": "She has strung it from river shells and red thread. You bow your head, and she drops the shell necklace over it and pats it flat against your chest. \"There,\" she says. \"Now you live here.\""
+    },
+    {
+      "id": "f-wear-jerkin", "category": "wear", "item": "vest|jerkin", "to": "you", "fits": ["body"],
+      "action": "I put on the padded jerkin the sergeant is holding out.",
+      "narration": "The sergeant shoves a padded jerkin at you. You shrug into it and he yanks the laces tight himself, so hard you grunt. \"It'll stop a stick,\" he says. \"Don't test it on anything else.\""
+    },
+    {
+      "id": "f-wear-gloves", "category": "wear", "item": "glove", "to": "ent-odette", "fits": ["hands"],
+      "action": "I give Odette the work gloves and ask her to try them.",
+      "narration": "You hand Odette the canvas work gloves. She tugs them on, opens and closes her fists, and grins at the fit. Then she goes back to hauling on the net, gloves and all."
+    },
+    {
+      "id": "f-wear-axe", "category": "wear", "item": "axe", "to": "you", "fits": ["main", "off"],
+      "action": "I pull the axe out of the stump and face the wolf.",
+      "narration": "The axe comes free on the second heave. You bring it up in front of you with both fists white on the haft. The wolf lowers its head and begins to circle."
+    },
+    {
+      "id": "f-wear-buyhat", "category": "wear", "item": "hat|bonnet|cap", "to": "you", "fits": ["head"],
+      "action": "I buy the green hat and put it on.",
+      "narration": "The hatter takes your five copper coins. You set the green hat on your head, tilt it, and check yourself in her cracked mirror. She says it suits you. She would say that to anyone."
+    },
+    {
+      "id": "f-wear-cloak", "category": "wear", "item": "cloak", "to": "you", "fits": ["body"],
+      "action": "I take the cloak Bram offers and throw it on.",
+      "narration": "Bram holds out a wool cloak lined with rabbit. You swing it around your shoulders and pin it closed, and the wind stops reaching you at last."
+    },
+    {
+      "id": "f-wear-shield", "category": "wear", "item": "shield", "to": "you", "fits": ["off", "main"],
+      "action": "I take the fallen guard's shield and cover myself.",
+      "narration": "You wrench the oak shield off the dead guard's arm and get your own through the straps. You raise it just in time. An arrow thuds into the rim and stays there, humming."
+    },
+    {
+      "id": "f-buy-shirt", "category": "buy", "item": "shirt", "to": "you", "fits": ["body"],
+      "action": "I buy the striped shirt.",
+      "narration": "You give the tailor six copper coins. He wraps the striped shirt in brown paper, ties it with string, and slides it over the counter to you."
+    },
+    {
+      "id": "f-buy-mittens", "category": "buy", "item": "mitten", "to": "you", "fits": ["hands"],
+      "action": "I buy the red mittens from the stall.",
+      "narration": "\"Two copper,\" says the old woman, and you hand them over. She gives you the red mittens, pinned together at the cuff. You put them in your pocket for colder days."
+    },
+    {
+      "id": "f-buy-shoes", "category": "buy", "item": "shoe", "to": "you", "fits": ["feet"],
+      "action": "I buy the dancing shoes for my sister.",
+      "narration": "The cobbler asks for eleven copper coins and you pay without arguing. He packs the dancing shoes in straw and hands you the box."
+    },
+    {
+      "id": "f-buy-sword", "category": "buy", "item": "sword", "to": "you", "fits": ["main", "off"],
+      "action": "I buy the notched sword.",
+      "narration": "\"Fifteen, as it lies,\" says the smith. You count out fifteen copper coins. He slides the notched sword into a plain scabbard and gives it to you, and you strap it across your bedroll."
+    },
+    {
+      "id": "f-buy-scarf", "category": "buy", "item": "scarf", "to": "you", "fits": ["neck", "head"],
+      "action": "I buy a scarf from Odette.",
+      "narration": "Odette wants three copper for the knitted scarf and gets it. She folds it in half and in half again and puts it in your hands. You stow it at the top of your pack."
+    },
+    {
+      "id": "f-buy-shield", "category": "buy", "item": "shield", "to": "you", "fits": ["off", "main"],
+      "action": "I buy the painted shield.",
+      "narration": "You put fourteen copper coins down in a row. Bram sweeps them up and passes you the painted shield. You sling it on your back over the pack."
+    },
+    {
+      "id": "f-buy-necklace", "category": "buy", "item": "necklace", "to": "you", "fits": ["neck"],
+      "action": "I buy the bead necklace.",
+      "narration": "The trader names her price, four copper, and you pay it. She lifts the bead necklace from its peg and pours it into your palm. You tie it up in your handkerchief."
+    },
+    {
+      "id": "f-buy-armor", "category": "buy", "item": "breastplate|armor", "to": "you", "fits": ["body"],
+      "action": "I buy the breastplate.",
+      "narration": "It takes twenty copper coins, all in small stacks, before the armorer is satisfied. He lifts the breastplate from its stand and buckles it into a carrying sack for you."
+    },
+    {
+      "id": "f-buy-cap", "category": "buy", "item": "cap", "to": "you", "fits": ["head"],
+      "action": "I buy the knitted cap.",
+      "narration": "You drop two copper coins into the boy's tin. He digs out a knitted cap with a bobble on top and gives it to you. You stuff it in your coat."
+    },
+    {
+      "id": "f-buy-spear", "category": "buy", "item": "spear|pike", "to": "you", "fits": ["main", "off"],
+      "action": "I buy a boar spear from the hunter.",
+      "narration": "The hunter spits on his hand to seal it. You give him ten copper coins and he gives you the boar spear, its blade sheathed in hide. You rest it on your shoulder for the road."
+    },
+    {
+      "id": "f-cheese", "category": "nonwearable", "item": "cheese", "to": "you", "fits": [],
+      "action": "I thank the goatherd.",
+      "narration": "The goatherd will not let you leave with empty hands. She cuts a wedge of hard cheese and wraps it in dock leaves, and you put it in your bag."
+    },
+    {
+      "id": "f-candle", "category": "nonwearable", "item": "candle", "to": "you", "fits": [],
+      "action": "I look in the chapel cupboard.",
+      "narration": "There are three beeswax candles on the lowest shelf, never lit. You take them all, whisper an apology to the saint, and stow them in your pack."
+    },
+    {
+      "id": "f-coal", "category": "nonwearable", "item": "coal", "to": "you", "fits": [],
+      "action": "I fill my sack from the heap behind the forge.",
+      "narration": "The smith waves you on without looking. You shovel lumps of coal into the sack until it is as much as you want to lift, then tie the neck and shoulder it."
+    },
+    {
+      "id": "f-bell", "category": "nonwearable", "item": "bell", "to": "you", "fits": [],
+      "action": "I pick up whatever rolled out of the cart.",
+      "narration": "It is a small brass bell with a cracked lip. You shake it once and it clanks. The cart is long gone, so you keep the bell and walk on."
+    },
+    {
+      "id": "f-herbs", "category": "nonwearable", "item": "herb|yarrow", "to": "you", "fits": [],
+      "action": "I gather yarrow on the bank.",
+      "narration": "You work along the bank with your knife, taking a stem here and a stem there. By noon you have a good bundle of yarrow, and you tie it with grass and hang it from your pack."
+    },
+    {
+      "id": "f-deed", "category": "nonwearable", "item": "deed", "to": "you", "fits": [],
+      "action": "I ask the notary for my papers.",
+      "narration": "The notary blows on the ink and waits. Then he folds the deed in three, seals it, and slides it across to you. \"The mill is yours,\" he says. You put it away next to your heart."
+    },
+    {
+      "id": "f-flask", "category": "nonwearable", "item": "flask|brandy", "to": "you", "fits": [],
+      "action": "I sit down beside the old soldier.",
+      "narration": "He says nothing for a long time. Then he presses a dented flask of brandy into your hand. \"Finish it for me,\" he says. You cork it and put it in your coat."
+    },
+    {
+      "id": "f-fish", "category": "nonwearable", "item": "trout|fish", "to": "ent-odette", "fits": [],
+      "action": "I give Odette the trout I caught.",
+      "narration": "You hold out the trout by its gill. Odette weighs it in her hand, whistles, and lays it in her basket on a bed of wet fern."
+    },
+    {
+      "id": "f-cloth", "category": "nonwearable", "item": "cloth|linen", "to": "you", "fits": [],
+      "action": "I ask the weaver for an offcut.",
+      "narration": "The weaver runs her shears along the bolt and hands you a square of undyed linen cloth. \"Patch what you like with it,\" she says. You roll it up and tuck it into your belt."
+    },
+    {
+      "id": "f-lockpick", "category": "nonwearable", "item": "lockpick|pick", "to": "you", "fits": [],
+      "action": "I check the thief's sleeves.",
+      "narration": "Sewn into the left cuff you find a set of lockpicks, thin as fishbones. You work them free and drop them into your own pocket."
+    },
+    {
+      "id": "f-egg", "category": "nonwearable", "item": "egg", "to": "you", "fits": [],
+      "action": "I reach into the nest.",
+      "narration": "The hen gives you a look of pure hatred. You come away with two brown eggs, still warm, and you nestle them in your hat to carry them home."
+    },
+    {
+      "id": "f-gem", "category": "nonwearable", "item": "garnet|gem|stone", "to": "you", "fits": [],
+      "action": "I pry at the eye of the statue.",
+      "narration": "The point of your knife finds the edge and turns. A rough garnet drops into your hand, as big as a hazelnut. You close your fist on it and listen to the empty hall."
+    },
+    {
+      "id": "f-lute", "category": "nonwearable", "item": "lute", "to": "you", "fits": [],
+      "action": "I ask the minstrel if he really means it.",
+      "narration": "\"I have two,\" says the minstrel, \"and one voice.\" He unslings the smaller lute and puts it in your arms. You hold it as if it might bite, and he laughs."
+    },
+    {
+      "id": "f-buy-soap", "category": "nonwearable", "item": "soap", "to": "you", "fits": [],
+      "action": "I buy a cake of soap.",
+      "narration": "You give the chandler two copper coins. She cuts a cake of gray soap from the slab, wraps it in paper, and hands it to you. You pack it with your spare shirt."
+    },
+    {
+      "id": "f-buy-hammer", "category": "nonwearable", "item": "hammer", "to": "you", "fits": [],
+      "action": "I buy the smith's old hammer.",
+      "narration": "\"Four copper, and mind the handle,\" the smith says. You pay him the four coins and he gives you the claw hammer. You push it through a loop on your pack."
+    },
+    {
+      "id": "f-plank", "category": "nonwearable", "item": "plank|board", "to": "you", "fits": [],
+      "action": "I drag something useful out of the wreck.",
+      "narration": "Most of it is splinters. You find one sound oak plank as long as you are tall, work it out from under the ribs, and carry it up to the cart."
+    },
+    {
+      "id": "f-feather", "category": "nonwearable", "item": "feather", "to": "you", "fits": [],
+      "action": "I pick up the feather.",
+      "narration": "It is a long white feather with a black tip, lying in the middle of the path as if it had been set there. You turn it in the light and slip it between the pages of your journal."
+    },
+    {
+      "id": "f-pot", "category": "nonwearable", "item": "pot|kettle", "to": "you", "fits": [],
+      "action": "I trade Odette my help for a cooking pot.",
+      "narration": "When the last net is hung, Odette keeps her word. She hands you a small iron cooking pot with a lid that almost fits. You tie it to the back of your pack, where it clanks."
+    },
+    {
+      "id": "f-lack-gloves", "category": "lacking", "slots": "sparse", "item": "glove", "to": "you", "fits": [],
+      "action": "I ask Bram for something to protect my hands.",
+      "narration": "Bram digs under the bench and gives you a pair of work gloves, cracked across the palms. You thank him and push them into your pocket."
+    },
+    {
+      "id": "f-lack-cloak", "category": "lacking", "slots": "sparse", "item": "cloak", "to": "you", "fits": [],
+      "action": "I take the cloak down from the peg.",
+      "narration": "It is a plain brown cloak, a little short. The owner has been dead a year. You fold it over your arm and go out."
+    },
+    {
+      "id": "f-lack-bracelet", "category": "lacking", "slots": "sparse", "item": "bracelet", "to": "you", "fits": [],
+      "action": "I open the velvet pouch.",
+      "narration": "A gold bracelet pours into your hand, light as a chain of grass. You pour it back, pull the string tight, and hide the pouch."
+    },
+    {
+      "id": "f-guard-admire", "category": "guard", "item": "", "to": "", "fits": [],
+      "action": "I look at the sword above the innkeeper's hearth.",
+      "narration": "It is a fine old blade, oiled and hung well out of reach. \"My father's,\" the innkeeper says when he sees you looking. \"It stays where it is.\" You nod and drink your beer."
+    },
+    {
+      "id": "f-guard-refuse", "category": "guard", "item": "", "to": "", "fits": [],
+      "action": "I tell the trader I cannot afford the boots.",
+      "narration": "The trader shrugs and sets the boots back on their stand. \"They'll be here tomorrow,\" she says. \"Or they won't.\" You button your own collar and step out into the rain."
+    },
+    {
+      "id": "u-beret", "unseen": true, "category": "wearable", "item": "beret", "to": "you", "fits": ["head"],
+      "action": "I ask the painter what she wants thrown out.",
+      "narration": "The painter waves her brush at a heap by the window. \"Any of that.\" You pull a blue wool beret from the pile, slap the plaster dust off it, and add it to your bag."
+    },
+    {
+      "id": "u-robe", "unseen": true, "category": "wearable", "item": "robe", "to": "you", "fits": ["body"],
+      "action": "I take the robe from the empty cell.",
+      "narration": "The monk who wore it will not be coming back. You lift the coarse gray robe off its hook, fold it twice, and carry it out under your arm."
+    },
+    {
+      "id": "u-clogs", "unseen": true, "category": "wearable", "item": "clog", "to": "you", "fits": ["feet"],
+      "action": "I ask the dairymaid if she has a spare pair.",
+      "narration": "\"Always,\" she says, and fetches a pair of wooden clogs from beneath the churn. She hands them over with a lump of butter still stuck to one heel. You knock it off and stow them."
+    },
+    {
+      "id": "u-mitts", "unseen": true, "category": "wearable", "item": "mitt", "to": "you", "fits": ["hands"],
+      "action": "I look in the sled box.",
+      "narration": "Under the harness you find a pair of fur mitts, stiff with frost. You shake them out and lay them on top of your load to thaw."
+    },
+    {
+      "id": "u-neck-chain", "unseen": true, "category": "wearable", "item": "chain|necklace", "to": "you", "fits": ["neck"],
+      "action": "I let the old countess press something into my hand.",
+      "narration": "\"My hands are too weak for the clasp,\" she says. You open your fingers and find a gold neck chain, thin as straw. You promise to keep it safe and slip it into your purse."
+    },
+    {
+      "id": "u-hauberk", "unseen": true, "category": "wearable", "item": "hauberk|mail", "to": "you", "fits": ["body"],
+      "action": "I help strip the armory before the roof goes.",
+      "narration": "You and the quartermaster work fast. He throws you the last mail hauberk, and you catch it badly, all thirty pounds of it. You heave it into the wagon bed with your own things."
+    },
+    {
+      "id": "u-rapier", "unseen": true, "category": "wearable", "item": "rapier|sword", "to": "you", "fits": ["main", "off"],
+      "action": "I accept her surrender.",
+      "narration": "She looks at you for a moment longer, then reverses her rapier and offers you the hilt. You take it from her and lay it on the table out of reach."
+    },
+    {
+      "id": "u-sandals", "unseen": true, "category": "wearable", "item": "sandal|shoe", "to": "ent-odette", "fits": ["feet"],
+      "action": "I give Odette the sandals I bought her last week.",
+      "narration": "You bring out the leather sandals you had been saving. Odette turns one over to look at the stitching. \"Too good for this dock,\" she says, and sets them on the shelf over her bed."
+    },
+    {
+      "id": "u-tabard", "unseen": true, "category": "ambiguous", "item": "tabard", "to": "you", "fits": ["body"],
+      "action": "I ask the herald for a spare tabard.",
+      "narration": "The herald sniffs, opens a chest, and gives you a faded tabard with another house's badge on it. You roll it up and shove it into your saddlebag."
+    },
+    {
+      "id": "u-shawl", "unseen": true, "category": "ambiguous", "item": "shawl", "to": "you", "fits": ["body", "neck", "head"],
+      "action": "I ask the fishwife if the shawl on the line is hers.",
+      "narration": "\"It was my girl's. She's outgrown it.\" The fishwife unpegs the blue shawl, still damp, and drapes it across your arms. You thank her and fold it."
+    },
+    {
+      "id": "u-cravat", "unseen": true, "category": "ambiguous", "item": "cravat|tie", "to": "you", "fits": ["neck"],
+      "action": "I go through the gentleman's luggage.",
+      "narration": "Shirts, shaving soap, a book of bad poems. You take only the silk cravat, rolled in tissue, and shut the lid on the rest."
+    },
+    {
+      "id": "u-halberd", "unseen": true, "category": "ambiguous", "item": "halberd|pike", "to": "you", "fits": ["main", "off"],
+      "action": "I take the halberd from the wall of the gatehouse.",
+      "narration": "It is heavier than it looked. You walk the halberd down off its brackets, hand under hand, and prop it in the corner by the door."
+    },
+    {
+      "id": "u-cudgel", "unseen": true, "category": "ambiguous", "item": "cudgel|club", "to": "you", "fits": ["main", "off"],
+      "action": "I ask the drover if I can have one of his cudgels.",
+      "narration": "\"Cut a dozen every winter,\" the drover says, and tosses you a knotted ash cudgel. You catch it and tie it to your saddle."
+    },
+    {
+      "id": "u-wand", "unseen": true, "category": "ambiguous", "item": "wand|rod", "to": "you", "fits": ["main", "off"],
+      "action": "I open the case on the wizard's desk.",
+      "narration": "A willow wand lies in a groove cut to its shape. It hums when you pick it up. You close your coat over it and leave the case as you found it."
+    },
+    {
+      "id": "u-mantle", "unseen": true, "category": "ambiguous", "item": "mantle", "to": "you", "fits": ["body", "neck"],
+      "action": "I accept the guild's gift.",
+      "narration": "The guildmistress unfolds a short mantle of dark green wool and holds it up so that everyone can see the needlework. Then she folds it again and gives it to you. You bow."
+    },
+    {
+      "id": "u-crossbow", "unseen": true, "category": "ambiguous", "item": "crossbow|bow", "to": "you", "fits": ["main", "off"],
+      "action": "I look under the driver's bench.",
+      "narration": "There is a crossbow strapped beneath it, its string gone slack. You undo the buckles and take it with you when you climb down."
+    },
+    {
+      "id": "u-w-turban", "unseen": true, "category": "wear", "item": "turban|white cloth", "to": "you", "fits": ["head"],
+      "action": "I ask the caravan master to show me how it is done.",
+      "narration": "He gives you a length of white cloth already wound into a turban, and laughs at how you hold it. You set the turban on your head. He straightens it, steps back, and declares you almost respectable."
+    },
+    {
+      "id": "u-w-boots", "unseen": true, "category": "wear", "item": "boot", "to": "you", "fits": ["feet"],
+      "action": "I take the boots off the dead scout and put them on.",
+      "narration": "The scout has no more need of them. You pull the soft leather boots from his feet and onto your own, stamping until your heels drop in. They might have been made for you."
+    },
+    {
+      "id": "u-w-tunic", "unseen": true, "category": "wear", "item": "tunic|shirt", "to": "you", "fits": ["body"],
+      "action": "I change into the clean tunic.",
+      "narration": "The housekeeper has left a clean tunic for you on the chair. You strip off the bloody one and pull the new one on, and it smells of lavender."
+    },
+    {
+      "id": "u-w-amulet", "unseen": true, "category": "wear", "item": "amulet|pendant|charm", "to": "you", "fits": ["neck"],
+      "action": "I take the amulet from the shrine and put it on.",
+      "narration": "The bone amulet swings from its nail. You lift it free, loop the cord over your head, and feel it knock against your breastbone with each breath."
+    },
+    {
+      "id": "u-w-gloves", "unseen": true, "category": "wear", "item": "glove|mitten", "to": "ent-odette", "fits": ["hands"],
+      "action": "I ask Odette to try on the gloves from the chest.",
+      "narration": "You toss Odette the rabbit-skin gloves. She works her hands into them and holds them up, fingers spread. \"I look like a lady,\" she says, and keeps them on."
+    },
+    {
+      "id": "u-w-dagger", "unseen": true, "category": "wear", "item": "dagger|knife", "to": "you", "fits": ["main", "off"],
+      "action": "I grab the dagger from the table and threaten him.",
+      "narration": "Your hand closes on the dagger before he can reach it. You bring the point up under his chin. He stops talking, and his eyes follow the blade."
+    },
+    {
+      "id": "u-w-coat", "unseen": true, "category": "wear", "item": "coat|jacket", "to": "you", "fits": ["body"],
+      "action": "I buy the leather coat and wear it out of the shop.",
+      "narration": "The tanner counts your eighteen copper coins and nods. You shoulder into the leather coat there and then, and it creaks when you lift your arms. You walk out wearing it."
+    },
+    {
+      "id": "u-w-wreath", "unseen": true, "category": "wear", "item": "crown|wreath", "to": "you", "fits": ["head"],
+      "action": "I let the children crown me.",
+      "narration": "They have been plaiting flowers all morning. You kneel, and the smallest one sets the daisy wreath on your hair with both hands. Everyone cheers. You keep very still so that it will not fall."
+    },
+    {
+      "id": "u-b-hat", "unseen": true, "category": "buy", "item": "hat|cap", "to": "you", "fits": ["head"],
+      "action": "I buy the fur hat.",
+      "narration": "You slide nine copper coins across the counter. The furrier pushes the fur hat back the other way, inside out to show you the lining. You nod and pack it."
+    },
+    {
+      "id": "u-b-slippers", "unseen": true, "category": "buy", "item": "slipper", "to": "you", "fits": ["feet"],
+      "action": "I buy the embroidered slippers.",
+      "narration": "\"Six,\" she says. You pay six copper coins, and she wraps the embroidered slippers in a twist of muslin for you to carry."
+    },
+    {
+      "id": "u-b-jacket", "unseen": true, "category": "buy", "item": "jacket|doublet", "to": "you", "fits": ["body"],
+      "action": "I buy the quilted jacket from Odette.",
+      "narration": "Odette takes your eight copper coins and drops them in her apron. You get the quilted jacket in return, and you roll it up and strap it to your pack."
+    },
+    {
+      "id": "u-b-locket", "unseen": true, "category": "buy", "item": "locket", "to": "you", "fits": ["neck"],
+      "action": "I buy the tin locket.",
+      "narration": "It costs you three copper coins. The peddler opens the tin locket to show you there is nothing inside, snaps it shut, and puts it in your hand. You drop it in your pouch."
+    },
+    {
+      "id": "u-b-gloves", "unseen": true, "category": "buy", "item": "glove", "to": "you", "fits": ["hands"],
+      "action": "I buy a pair of riding gloves.",
+      "narration": "The saddler names five copper and you give him five copper coins. He lays the riding gloves in your hand, one on top of the other, and you tuck them through your belt."
+    },
+    {
+      "id": "u-b-axe", "unseen": true, "category": "buy", "item": "axe", "to": "you", "fits": ["main", "off"],
+      "action": "I buy the throwing axe.",
+      "narration": "You pay the smith seven copper coins for the throwing axe. He wipes the oil off it with his thumb and passes it to you. You hang it on your saddle."
+    },
+    {
+      "id": "u-b-shawl", "unseen": true, "category": "buy", "item": "shawl", "to": "you", "fits": ["body", "neck", "head"],
+      "action": "I buy the gray shawl for the walk home.",
+      "narration": "Bram's cousin wants four copper coins for the gray shawl, and you hand them to her. She shakes it out, folds it, and lays it over your pack."
+    },
+    {
+      "id": "u-jam", "unseen": true, "category": "nonwearable", "item": "jam|jar", "to": "you", "fits": [],
+      "action": "I tell the widow her kitchen smells wonderful.",
+      "narration": "She goes pink. Then she takes a jar of plum jam off the windowsill and makes you take it. You wedge it upright in your bag."
+    },
+    {
+      "id": "u-ink", "unseen": true, "category": "nonwearable", "item": "ink", "to": "you", "fits": [],
+      "action": "I take what is left in the clerk's drawer.",
+      "narration": "There is a half-full bottle of ink, a dead moth and a button. You take the ink, checking the stopper twice before you trust it near your clothes."
+    },
+    {
+      "id": "u-bucket", "unseen": true, "category": "nonwearable", "item": "bucket|pail", "to": "you", "fits": [],
+      "action": "I ask the stable boy for a bucket.",
+      "narration": "He hooks a wooden bucket out of the straw with his foot and kicks it over to you. You pick it up by the rope handle and go to find the well."
+    },
+    {
+      "id": "u-seeds", "unseen": true, "category": "nonwearable", "item": "seed", "to": "you", "fits": [],
+      "action": "I ask the gardener about the giant pumpkins.",
+      "narration": "\"All in the seed,\" says the gardener. She tips a dozen fat pumpkin seeds into a paper twist and gives them to you. You button them into your breast pocket."
+    },
+    {
+      "id": "u-mirror", "unseen": true, "category": "nonwearable", "item": "mirror", "to": "you", "fits": [],
+      "action": "I lift the mirror off the wall.",
+      "narration": "It comes away with a puff of old plaster. The mirror is no bigger than a plate. You see your own tired face in it, then turn it around and slide it into your pack."
+    },
+    {
+      "id": "u-chalk", "unseen": true, "category": "nonwearable", "item": "chalk", "to": "you", "fits": [],
+      "action": "I search the schoolroom desk.",
+      "narration": "Somebody has cleared it in a hurry. Three sticks of white chalk have rolled to the back of the drawer, and you take them."
+    },
+    {
+      "id": "u-honey", "unseen": true, "category": "nonwearable", "item": "honeycomb|honey", "to": "ent-odette", "fits": [],
+      "action": "I give Odette the honeycomb.",
+      "narration": "You unwrap the honeycomb and put it into Odette's hands. She licks her thumb, closes her eyes, and says nothing for some time. Then she covers it with a bowl."
+    },
+    {
+      "id": "u-ore", "unseen": true, "category": "nonwearable", "item": "ore|copper ore|rock", "to": "you", "fits": [],
+      "action": "I break a piece off the green vein.",
+      "narration": "Two blows with a stone and it gives. You catch the lump of green ore as it falls. It is as heavy as a fist, and you put it in your bag to show someone."
+    },
+    {
+      "id": "u-flute", "unseen": true, "category": "nonwearable", "item": "flute|whistle", "to": "you", "fits": [],
+      "action": "I ask the shepherd to teach me the tune.",
+      "narration": "He plays it through three times, slowly. Then he wipes the reed flute on his sleeve and presents it to you. \"Practice where I can't hear,\" he says. You put it away."
+    },
+    {
+      "id": "u-blanket", "unseen": true, "category": "nonwearable", "item": "blanket", "to": "you", "fits": [],
+      "action": "I tell the innkeeper I will be sleeping in the barn.",
+      "narration": "The innkeeper clicks his tongue and goes upstairs. He comes back with a horse blanket and dumps it in your arms. \"Don't smoke in there,\" he says."
+    },
+    {
+      "id": "u-b-pie", "unseen": true, "category": "nonwearable", "item": "pie", "to": "you", "fits": [],
+      "action": "I buy a mutton pie.",
+      "narration": "You pay the pieman two copper coins. He lifts a mutton pie from the tray with his bare hand and gives it to you. It is too hot to eat, so you wrap it in a cloth for later."
+    },
+    {
+      "id": "u-b-needle", "unseen": true, "category": "nonwearable", "item": "thread|needle", "to": "you", "fits": [],
+      "action": "I buy needle and thread from the peddler.",
+      "narration": "\"One copper for the lot,\" the peddler says. You give her the coin, and she sets a spool of black thread in your palm with the needle stuck through it. You pin it inside your bag."
+    }
+  ]
+}

@@ -125,7 +125,7 @@ import { drawNewGameOpening } from "@/lib/newGameOpening";
 import { drawnOpeningKey, resolveDrawnOpening, sameOpeningKey, sandboxOpeningOf } from "@/lib/drawnOpening";
 import { usePlayOpening } from "@/lib/usePlayOpening";
 import { customPersonaEntity } from "@/lib/blueprints";
-import { bodyPickEntities } from "@/lib/bodies";
+import { bodyPickEntities, wearableSlots } from "@/lib/bodies";
 import { avatarLookTraits, playedLook } from "@/lib/avatarLook";
 import { playStatWorld } from "@/lib/statLinks";
 import { traitSourcesOn } from "@/lib/bodySources";
@@ -3746,6 +3746,7 @@ const GameViewer = ({
     describeCharacters,
     inventoryDue: worldItems.length > 0 || itemInstances.length > 0 || currenciesSettle(worldCurrencies),
     inventoryTextPass: !schemaAccepted(resolveEndpointForKind("inventory").reasoning),
+    inventorySlots: wearableSlots(inventoryWorld).map((slot) => slot.name),
     entityLocationTextPass: !schemaAccepted(resolveEndpointForKind("entityLocation").reasoning),
     clockTextPass: !schemaAccepted(resolveEndpointForKind("timePassed").reasoning),
     weatherTextPass: !schemaAccepted(resolveEndpointForKind("weather").reasoning),

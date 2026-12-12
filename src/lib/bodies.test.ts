@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { bodyFixture } from '@/test/bodyFixture';
 import {
   bodyInForce, bodyPickEntities, bodySlots, parseBodies, slotEntryCount, slotsInForce, withoutBodyPicks,
-  withoutSlotEntries, type BodyWorld,
+  wearableSlots, withoutSlotEntries, type BodyWorld,
 } from './bodies';
 import type { Body, Slot } from '@/types';
 
@@ -77,6 +77,15 @@ describe('slotsInForce', () => {
     const picks = { ...world([{ id: 'rex', body: { kind: 'body', id: 'dog' } }]), slots };
     expect(slotsInForce(picks, at('rex'), undefined).map((s) => s.slot.name)).toEqual(['Collar']);
     expect(slotsInForce(picks, at('ilsa'), undefined).map((s) => s.slot.name)).toEqual(['Head', 'Hand']);
+  });
+});
+
+describe('wearableSlots', () => {
+  it('lists every slot of the world, and none without a Body to wear them', () => {
+    const slots: Slot[] = [{ id: 'head', name: 'Head' }, { id: 'tail', name: 'Tail' }];
+    const world = { slots, bodies: [bodyFixture({ id: 'b', name: 'B', entries: [{ slotId: 'head' }] })] };
+    expect(wearableSlots(world)).toEqual(slots);
+    expect(wearableSlots({ ...world, bodies: [] })).toEqual([]);
   });
 });
 

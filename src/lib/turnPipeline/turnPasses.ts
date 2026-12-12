@@ -27,7 +27,7 @@ import type { ResponseSchema } from '@/lib/aiRequest/responseSchema';
 import { parseJsonReply } from '@/lib/aiRequest/jsonReply';
 import { parseChoices } from '@/lib/choices';
 import { parseStatUpdates } from '@/lib/statChanges';
-import { INVENTORY_JSON_FORMAT, INVENTORY_TEXT_FORMAT, inventoryPassSchema, parseInventoryReply } from '@/lib/inventory/pass';
+import { INVENTORY_JSON_FORMAT, INVENTORY_TEXT_FORMAT, inventoryPassSchema, inventorySlotsFormat, parseInventoryReply } from '@/lib/inventory/pass';
 import { backingStatIds } from '@/lib/currency';
 import { toldLines } from '@/lib/actionList';
 import type { Currency, InventoryPassOp } from '@/types';
@@ -89,6 +89,8 @@ export const TURN_PASS_CAPS = {
   milestoneSelect: 300,
   /** A handful of item operations: a busy turn moves five or six. */
   inventory: 320,
+  /** The same turn with a slot on each new item: about 65 tokens an operation, and an equip for each item put on. */
+  inventorySlots: 800,
 } as const;
 
 /** One stat line (a name, a sign and a number) per live stat, plus slack for a stray word. */
@@ -712,10 +714,17 @@ export const statItemEffectsLine = (names: readonly string[]): string =>
 
 The game applies what these items do to stats when they are equipped, used or consumed: ${names.join(', ')}. The readings already hold those changes; record the other changes this turn made.`;
 
-/** A system prompt with the item line after it, when there are items to name. */
-const withItemLine = (system: TiledRuns, names: readonly string[] | undefined): TiledRuns => {
+/** What the Inventory pass's schema request adds to the prompt in a world with Bodies: the slots a new item can take (Q2). */
+export const inventorySlotsLine = (names: readonly string[]): string =>
+  `
+
+The world's slots: ${names.join(', ')}.
+A new item is one that Items Here does not list. It arrives by a gain, or by a buy from its seller, and never by a transfer. An item Items Here marks hidden is already listed, so it has a reveal when it comes into view.`;
+
+/** A system prompt with the line `lineOf` words after it, when there are names for it. */
+const withNamesLine = (system: TiledRuns, names: readonly string[] | undefined, lineOf: (names: readonly string[]) => string): TiledRuns => {
   if (!names?.length) return system;
-  const line = statItemEffectsLine(names);
+  const line = lineOf(names);
   const end = system.content.length;
   return { content: system.content + line, runs: [...system.runs, { start: end, end: end + line.length, contextLabel: 'mode-directive' }] };
 };
@@ -744,13 +753,13 @@ export function statUpdatesRequest(
   const textStats = statRequest ? textPassTargets(statRequest).length : base.statCount;
   const textRequest = labeledRequest(
     { ...shared, maxTokens: statUpdatesCap(textStats) },
-    withItemLine(systemTiled(text.system, layerValues(values.ctx, statRequest?.context)), base.itemNames),
+    withNamesLine(systemTiled(text.system, layerValues(values.ctx, statRequest?.context)), base.itemNames, statItemEffectsLine),
     userTiled(text.user, user),
   );
   if (!statRequest || statRequest.textPass) return textRequest;
   const schemaRequest = labeledRequest(
     { ...shared, maxTokens: statSchemaCap(statRequest.targets.length, new Set(statRequest.targets.map((t) => t.ownerKey)).size) },
-    withItemLine(systemTiled(prompts.system, layerValues(values.ctx, statRequest.context)), base.itemNames),
+    withNamesLine(systemTiled(prompts.system, layerValues(values.ctx, statRequest.context)), base.itemNames, statItemEffectsLine),
     userTiled(prompts.user, user),
   );
   const responseSchema = statRequestSchema(statRequest);
@@ -791,14 +800,19 @@ export const statUpdatesPass: TurnPassRecord<ReturnType<typeof parseStatUpdates>
 export function inventoryRequest(
   prompts: { system: string; user: string },
   values: { ctx: TokenValues; action: string; narration: string },
-  base: { textPass: boolean; quiet: boolean },
+  base: { textPass: boolean; quiet: boolean; slotNames?: readonly string[] },
 ): TurnPassRequest<ChatMessage> {
+  const slotNames = [...new Set(base.slotNames?.map((name) => name.trim()).filter(Boolean))];
   const system = systemTiled(prompts.system, values.ctx);
   const user = userTiled(prompts.user, { '<PLAYER ACTION>': values.action, '<NARRATION>': values.narration });
   const shared = { type: 'inventory' as const, maxTokens: TURN_PASS_CAPS.inventory, silent: false, quiet: base.quiet };
   const textRequest = labeledRequest(shared, system, withReplyFormat(user, INVENTORY_TEXT_FORMAT));
   if (base.textPass) return textRequest;
-  return withTextFallback(textRequest, labeledRequest(shared, system, withReplyFormat(user, INVENTORY_JSON_FORMAT)), inventoryPassSchema());
+  // Only the schema request asks for slots: cloud leaves them out of a text line, and asking costs it other changes.
+  const schemaRequest = slotNames.length
+    ? labeledRequest({ ...shared, maxTokens: TURN_PASS_CAPS.inventorySlots }, withNamesLine(system, slotNames, inventorySlotsLine), withReplyFormat(user, inventorySlotsFormat(slotNames)))
+    : labeledRequest(shared, system, withReplyFormat(user, INVENTORY_JSON_FORMAT));
+  return withTextFallback(textRequest, schemaRequest, inventoryPassSchema(slotNames));
 }
 
 /** How the story changed who has which item and money (R1, Q23). Due only in a world with items or money that settles (Q37, Q55). */
@@ -811,7 +825,7 @@ export const inventoryPass: TurnPassRecord<InventoryPassOp[]> = {
   buildRequest: (input, material) => inventoryRequest(
     { system: input.prompts.inventory, user: input.prompts.inventoryUser },
     { ctx: material.ctx, action: material.effectiveAction, narration: material.narration },
-    { textPass: input.settings.inventoryTextPass, quiet: quietInBatch(input) },
+    { textPass: input.settings.inventoryTextPass, quiet: quietInBatch(input), slotNames: input.settings.inventorySlots },
   ),
   parseResponse: (raw) => parseInventoryReply(raw),
 };

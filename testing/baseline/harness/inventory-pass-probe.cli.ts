@@ -3,8 +3,8 @@
 // pouch, an oilskin cloak and two healing draughts; Odette wears a bone hook and holds smoked eel; an oar lies on
 // the dock and a silver token lies hidden between the planks.
 //
-// Pass arms, paired by run index: `schema` (the shipped request with its JSON schema) and `text` (its text
-// fallback, the line format). Each reply goes through the real parser and `applyInventoryPass`; a case is right
+// Pass arms, paired by run index: `schema` (the shipped request with its JSON schema), `slots` (the same in a world
+// with Bodies, which lists the world's slots) and `text` (the text fallback, the line format). Each reply goes through the real parser and `applyInventoryPass`; a case is right
 // when every row of the items it names ends as expected and no other item moved. `talk` and `look` change
 // nothing: they are the false-positive guard.
 //
@@ -31,6 +31,8 @@ import { inventoryRequest, statItemEffectsLine, statUpdatesRequest } from '@/lib
 import type { TurnPassRequest } from '@/lib/turnPipeline/turnPlan';
 import { migrateWorld } from '@/lib/version';
 import type { ChatMessage, Entity, Item, ItemInstance, ItemInstanceWhere, PlayerStat, Slot } from '@/types';
+import { brokenReply } from './brokenReply';
+import { openRun } from './runRecord.mjs';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -110,11 +112,13 @@ async function send(request: Pick<TurnPassRequest, 'systemPrompt' | 'messages' |
 }
 
 // --- The pass -------------------------------------------------------------------------------------------------
-type PassArm = 'schema' | 'text';
+type PassArm = 'schema' | 'slots' | 'text';
+const passArms = (['schema', 'slots', 'text'] as PassArm[]).filter((arm) => argVal('--arms', arm).split(',').includes(arm));
 const passRequest = (arm: PassArm, c: PassCase) => {
   const built = inventoryRequest(
     { system: defaultInventoryPrompt, user: defaultInventoryUserPrompt },
-    { ctx, action: c.action, narration: c.narration }, { textPass: arm === 'text', quiet: false },
+    { ctx, action: c.action, narration: c.narration },
+    { textPass: arm === 'text', quiet: false, ...(arm === 'slots' && { slotNames: fixture.slots.map((s) => s.name) }) },
   );
   return built;
 };
@@ -124,7 +128,7 @@ const rowsOf = (instances: readonly ItemInstance[], itemId: string) => instances
 const expectRow = (e: Expect) => JSON.stringify([whereOf(e.where), e.quantity ?? 1, e.equipped ?? false, e.visibility ?? 'visible']);
 
 /** Whether the reply, applied, leaves exactly the expected rows, and the item ids that moved besides. */
-function score(c: PassCase, raw: string): { right: boolean; extra: string[]; ops: number } {
+function score(c: PassCase, raw: string, text: boolean): { right: boolean; extra: string[]; ops: number; broken: boolean } {
   const ops = parseInventoryReply(raw);
   const result = applyInventoryPass(start, ops, {
     items, runtimeItems: [], playerNames: ['Traveler'], owners, location: { id: location!.id, name: location!.name },
@@ -141,7 +145,8 @@ function score(c: PassCase, raw: string): { right: boolean; extra: string[]; ops
   if (runtime.length > runtimeWanted.length) extra.push('runtime');
   const itemsRight = [...named].every((id) => JSON.stringify(rowsOf(result.instances, id))
     === JSON.stringify(c.expect.filter((e) => e.item === id).map(expectRow).sort()));
-  return { right: itemsRight && runtimeRight && extra.length === 0, extra, ops: ops.length };
+  const broken = !text && brokenReply(raw);
+  return { right: !broken && itemsRight && runtimeRight && extra.length === 0, extra, ops: ops.length, broken };
 }
 
 // --- The stat line --------------------------------------------------------------------------------------------
@@ -161,25 +166,33 @@ const statRequest = (arm: StatArm, c: StatCase) => {
   return { snapshot, request: { ...built, messages: [{ ...first, content: `${first.content}${statItemEffectsLine(['Healing Draught'])}` }] } };
 };
 
-type Row = { kind: 'pass' | 'stat'; arm: string; case: string; run: number; hit: boolean; raw: string; note: string };
+type Row = { kind: 'pass' | 'stat'; arm: string; case: string; run: number; hit: boolean; raw: string; note: string; messages: { role: string; content: unknown }[] };
+const messagesOf = (request: { systemPrompt: string; messages: { role: string; content: unknown }[] }) => [{ role: 'system', content: request.systemPrompt }, ...request.messages];
 const results: Row[] = [];
 const passCases = only === 'stat' ? [] : fixture.cases;
 const statCases = only === 'pass' ? [] : fixture.stat;
 const jobs = [
-  ...passCases.flatMap((c) => Array.from({ length: runs }, (_, run) => (['schema', 'text'] as PassArm[]).map((arm) => async () => {
-    const raw = await send(passRequest(arm, c), 'inventory', SEED + run);
-    const s = score(c, raw);
-    return { kind: 'pass' as const, arm, case: c.id, run, hit: s.right, raw, note: `ops ${s.ops}${s.extra.length ? ` extra ${s.extra.join(',')}` : ''}` };
+  ...passCases.flatMap((c) => Array.from({ length: runs }, (_, run) => passArms.map((arm) => async () => {
+    const request = passRequest(arm, c);
+    const raw = await send(request, 'inventory', SEED + run);
+    const s = score(c, raw, arm === 'text');
+    return { kind: 'pass' as const, arm, case: c.id, run, hit: s.right, raw, note: `ops ${s.ops}${s.broken ? ' BROKEN' : ''}${s.extra.length ? ` extra ${s.extra.join(',')}` : ''}`, messages: messagesOf(request) };
   }))).flat(),
   ...statCases.flatMap((c) => Array.from({ length: runs }, (_, run) => statArms.map((arm) => async () => {
     const { snapshot, request } = statRequest(arm, c);
     const raw = await send(request, 'statUpdates', SEED + run);
     const gain = readStatResponse(raw, snapshot).updates.find((u) => u.id === 'stat-vigor')?.value ?? 0;
-    return { kind: 'stat' as const, arm, case: c.id, run, hit: gain > 0, raw, note: `vigor ${gain}` };
+    return { kind: 'stat' as const, arm, case: c.id, run, hit: gain > 0, raw, note: `vigor ${gain}`, messages: messagesOf(request) };
   }))).flat(),
 ];
 
 const started = Date.now();
+const record = openRun({
+  probe: 'inventory-pass', endpoint, model, runs,
+  arms: [...passArms, ...statArms.map((arm) => `stat-${arm}`)].map((id) => ({ id, label: id })),
+  metrics: [{ id: 'hit', label: 'Hit', explain: 'A pass case ends right; a stat case gains Vigor.', better: 'higher', primary: true }],
+}, { prompts: { inventory: defaultInventoryPrompt, statUpdates: defaultStatUpdatesPrompt } });
+console.log(`run ${record.id}`);
 console.log(`model ${model} · runs ${runs} per arm per case · pool ${pool} · ${jobs.length} requests`);
 let next = 0;
 await Promise.all(Array.from({ length: pool }, async () => {
@@ -188,6 +201,7 @@ await Promise.all(Array.from({ length: pool }, async () => {
     try {
       const row = await job();
       results.push(row);
+      record.write({ case: `${row.case} r${row.run + 1}`, arm: row.kind === 'stat' ? `stat-${row.arm}` : row.arm, input: { case: row.case }, request: { messages: row.messages }, output: row.raw, metrics: { hit: row.hit ? 1 : 0 }, items: [{ key: 'note', status: row.note }], evidence: [] });
       console.log(`[${row.kind}:${row.arm}] ${row.case} #${row.run} ${row.hit ? 1 : 0} · ${row.note}`);
       if (args.includes('--show')) console.log(`    ${row.raw.replace(/\n+/g, ' ¶ ')}`);
     } catch (error) {
@@ -201,10 +215,10 @@ if (outPath) writeFileSync(outPath, JSON.stringify({ model, runs, results }, nul
 const rate = (xs: Row[]) => `${xs.filter((r) => r.hit).length}/${xs.length}`;
 const of = (kind: Row['kind'], arm: string, id?: string) => results.filter((r) => r.kind === kind && r.arm === arm && (!id || r.case === id));
 console.log('\nPASS (right = expected rows, nothing else moved)');
-for (const c of passCases) console.log(`  ${c.id.padEnd(10)} schema ${rate(of('pass', 'schema', c.id))} · text ${rate(of('pass', 'text', c.id))}`);
+for (const c of passCases) console.log(`  ${c.id.padEnd(10)} ${passArms.map((arm) => `${arm} ${rate(of('pass', arm, c.id))}`).join(' · ')}`);
 const changing = passCases.filter((c) => c.expect.length).map((c) => c.id);
 const guard = passCases.filter((c) => !c.expect.length).map((c) => c.id);
-for (const arm of ['schema', 'text']) {
+for (const arm of passArms) {
   const rows = of('pass', arm);
   console.log(`  ${arm.padEnd(6)} changes ${rate(rows.filter((r) => changing.includes(r.case)))} · guard (no change) ${rate(rows.filter((r) => guard.includes(r.case)))}`);
 }

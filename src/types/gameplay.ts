@@ -322,7 +322,8 @@ export type InventoryUseAfter = 'kept' | 'used up';
 /** One operation as the Inventory pass names it. `owner` holds the item now; `to` receives it (gain, transfer).
  *  `state` is the new State (change), absent when the reply named none; `after` is what a use leaves, absent when
  *  the reply named neither word. `target` is the other item a use acts on, absent when it named none. `slot` is the
- *  slot name an equip goes in, absent when it named none. `price` and `currency` are the money a pay or buy moves, as
+ *  slot name an equip goes in, absent when it named none. `fitsSlot` is the slot name a new item is worn or wielded in,
+ *  absent when it named none. `price` and `currency` are the money a pay or buy moves, as
  *  the reply stated them; a pay names no item. On a buy, `owner` is the seller and `to` the buyer. */
 export interface InventoryPassOp {
   op: InventoryPassOpKind;
@@ -334,6 +335,7 @@ export interface InventoryPassOp {
   after?: InventoryUseAfter;
   target?: string;
   slot?: string;
+  fitsSlot?: string;
   price?: string;
   currency?: string;
 }

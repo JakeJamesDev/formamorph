@@ -16,7 +16,8 @@
 // Arms, paired by run index on the schema request (Q66):
 //   control — no slots in Items Here, no slot clause, no slot field
 //   first   — each item shows only its first slot, the slot clause, no slot field
-//   rule    — the shipped request: each item shows its whole Slot Rule, the slot clause, the slot field
+//   rule    — each item shows its whole Slot Rule, the slot clause, the slot field
+//   shipped — `rule` with the world's slots listed for new items, as a world with Bodies sends it
 //
 // Usage: npx vite-node testing/baseline/harness/inventory-slots-probe.cli.ts --
 //          [--endpoint URL] [--model ID] [--runs 8] [--pool 4] [--only <case,case>] [--arms <arm,arm>] [--out results.json] [--show] [--dump]
@@ -33,6 +34,8 @@ import { PROMPT_SAMPLER_PINS } from '@/lib/promptSamplers';
 import { inventoryRequest } from '@/lib/turnPipeline/turnPasses';
 import { migrateWorld } from '@/lib/version';
 import type { Body, ChatMessage, Entity, InventoryPassOp, Item, ItemInstance, ItemInstanceWhere, Slot } from '@/types';
+import { brokenReply } from './brokenReply';
+import { openRun } from './runRecord.mjs';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -59,7 +62,7 @@ const PROMPTS = {
 type InstanceSpec = { item: string; where: string; equipped?: boolean; quantity?: number };
 type Case = {
   id: string; picks: Record<string, string>; instances: InstanceSpec[]; action: string; narration: string;
-  owner: string; item: string; want: 'equip' | 'no-equip'; wantSlot?: string;
+  owner: string; item: string; want: 'equip' | 'no-equip'; wantSlot?: string; held?: true;
 };
 const BASELINE = path.resolve('testing/baseline');
 const world = migrateWorld(JSON.parse(readFileSync(path.join(BASELINE, 'sedge-landing.json'), 'utf8')));
@@ -99,8 +102,8 @@ const startOf = (c: Case): ItemInstance[] => c.instances.map((spec, i) => ({
   ...(spec.equipped && { equipped: { slotId: items.find((it) => it.id === spec.item)?.slotRule?.slotIds[0] ?? 'hand', order: i } }),
 }));
 
-type Arm = 'control' | 'first' | 'rule';
-const ARMS = (['control', 'first', 'rule'] as Arm[]).filter((arm) => argVal('--arms', arm).split(',').includes(arm));
+type Arm = 'control' | 'first' | 'rule' | 'shipped';
+const ARMS = (['control', 'first', 'rule', 'shipped'] as Arm[]).filter((arm) => argVal('--arms', arm).split(',').includes(arm));
 const firstSlotItems: Item[] = items.map((item) => (item.slotRule ? { ...item, slotRule: { mode: 'either', slotIds: item.slotRule.slotIds.slice(0, 1) } } : item));
 const requestOf = (arm: Arm, c: Case) => {
   const scene = {
@@ -109,9 +112,10 @@ const requestOf = (arm: Arm, c: Case) => {
   };
   const request = inventoryRequest(
     { system: arm === 'control' ? PROMPTS.bare : arm === 'first' ? PROMPTS.first : PROMPTS.shipped, user: defaultInventoryUserPrompt },
-    { ctx: chipValues(scene), action: c.action, narration: c.narration }, { textPass: false, quiet: false },
+    { ctx: chipValues(scene), action: c.action, narration: c.narration },
+    { textPass: false, quiet: false, ...(arm === 'shipped' && { slotNames: fixture.slots.map((s) => s.name) }) },
   );
-  if (arm === 'rule') return request;
+  if (arm === 'rule' || arm === 'shipped') return request;
   const responseSchema = structuredClone(request.responseSchema!);
   const operation = (responseSchema.schema.properties as { operations: { items: { properties: Record<string, unknown> } } }).operations.items;
   delete operation.properties.slot;
@@ -149,7 +153,7 @@ const equipsIt = (c: Case, op: InventoryPassOp) => op.op === 'equip' && itemName
   && (c.owner === 'you' ? PLAYER.has(itemNameKey(op.owner).replace(/^the\s+/, '')) : itemNameKey(op.owner) === ownerName(c));
 
 /** Right: no equip of the item on an owner it can't fit; or, for `equip`, an equip the validator lands, in `wantSlot` when set. */
-function score(c: Case, raw: string): { hit: boolean; proposed: boolean; landed: boolean; named: boolean; ops: number } {
+function score(c: Case, raw: string): { hit: boolean; proposed: boolean; landed: boolean; named: boolean; broken: boolean; ops: number } {
   const ops = parseInventoryReply(raw);
   const proposed = ops.some((op) => equipsIt(c, op));
   const start = startOf(c);
@@ -159,18 +163,22 @@ function score(c: Case, raw: string): { hit: boolean; proposed: boolean; landed:
   const landed = result.instances.some((instance) => instance.item.kind === 'item' && instance.item.itemId === c.item && !!instance.equipped
     && JSON.stringify(instance.where) === JSON.stringify(whereOf(c.owner)) && (!c.wantSlot || instance.equipped.slotId === c.wantSlot));
   const named = ops.some((op) => equipsIt(c, op) && !!op.slot);
-  return { hit: c.want === 'equip' ? proposed && landed : !proposed, proposed, landed, named, ops: ops.length };
+  const broken = brokenReply(raw);
+  return { hit: !broken && (c.want === 'equip' ? proposed && landed : !proposed), proposed, landed, named, broken, ops: ops.length };
 }
 
-type Row = { arm: Arm; case: string; run: number; hit: boolean; proposed: boolean; named: boolean; raw: string };
+type Row = { arm: Arm; case: string; run: number; hit: boolean; proposed: boolean; named: boolean; broken: boolean; raw: string };
 const results: Row[] = [];
-const cases = fixture.cases.filter((c) => !only || only.split(',').includes(c.id));
+// `--set held` runs the held-item cases alone; the default is the original set.
+const cases = fixture.cases.filter((c) => (argVal('--set', '') === 'held') === !!c.held && (!only || only.split(',').includes(c.id)));
 const jobs = cases.flatMap((c) => Array.from({ length: runs }, (_, run) => ARMS.map((arm) => async () => {
-  const raw = await send(requestOf(arm, c), SEED + run);
+  const request = requestOf(arm, c);
+  const raw = await send(request, SEED + run);
   const s = score(c, raw);
+  record.write({ case: `${c.id} r${run + 1}`, arm, input: { case: c.id, want: c.want }, request: { messages: [{ role: 'system', content: request.systemPrompt }, ...request.messages] }, output: raw, metrics: { hit: s.hit ? 1 : 0, proposed: s.proposed ? 1 : 0, broken: s.broken ? 1 : 0 }, items: [], evidence: [] });
   console.log(`[${arm}] ${c.id} #${run} ${s.hit ? 1 : 0} · ops ${s.ops} · equip proposed ${s.proposed ? 1 : 0} landed ${s.landed ? 1 : 0}`);
   if (args.includes('--show')) console.log(`    ${raw.replace(/\n+/g, ' ¶ ')}`);
-  return { arm, case: c.id, run, hit: s.hit, proposed: s.proposed, named: s.named, raw };
+  return { arm, case: c.id, run, hit: s.hit, proposed: s.proposed, named: s.named, broken: s.broken, raw };
 })).flat());
 
 if (args.includes('--dump')) {
@@ -179,6 +187,15 @@ if (args.includes('--dump')) {
 }
 
 const started = Date.now();
+const record = openRun({
+  probe: 'inventory-slots', endpoint, model, runs, arms: ARMS.map((id) => ({ id, label: id })),
+  metrics: [
+    { id: 'hit', label: 'Right', explain: 'The equip lands where it can, and is not proposed where it cannot.', better: 'higher', primary: true },
+    { id: 'proposed', label: 'Equip proposed', explain: 'The reply equips the item on the owner.' },
+    { id: 'broken', label: 'Broken reply', explain: 'The reply is no JSON, which counts as a miss.', better: 'lower' },
+  ],
+}, { prompts: PROMPTS });
+console.log(`run ${record.id}`);
 console.log(`model ${model} · runs ${runs} per arm per case · pool ${pool} · ${jobs.length} requests`);
 let next = 0;
 await Promise.all(Array.from({ length: pool }, async () => {
@@ -194,10 +211,11 @@ await Promise.all(Array.from({ length: pool }, async () => {
 
 const outPath = argVal('--out', '');
 if (outPath) writeFileSync(outPath, JSON.stringify({ model, runs, results }, null, 2));
-const rate = (xs: Row[], key: 'hit' | 'proposed' | 'named') => `${xs.filter((r) => r[key]).length}/${xs.length}`;
+const rate = (xs: Row[], key: 'hit' | 'proposed' | 'named' | 'broken') => `${xs.filter((r) => r[key]).length}/${xs.length}`;
 const of = (arm: Arm, id: string) => results.filter((r) => r.arm === arm && r.case === id);
 console.log('\nRIGHT (no-equip cases: no equip proposed · equip cases: proposed and landed, in wantSlot when set) — equip proposed, slot named');
 for (const c of cases) {
   console.log(`  ${c.id.padEnd(18)} ${c.want === 'equip' ? '↑' : '↓'}  ${ARMS.map((arm) => `${arm} ${rate(of(arm, c.id), 'hit')} (eq ${rate(of(arm, c.id), 'proposed')} sl ${rate(of(arm, c.id), 'named')})`).join(' · ')}`);
 }
+console.log(`  total ${ARMS.map((arm) => { const all = results.filter((r) => r.arm === arm); return `${arm} ${rate(all, 'hit')} (broken ${rate(all, 'broken')})`; }).join(' · ')}`);
 console.log(`duration ${((Date.now() - started) / 1000).toFixed(0)}s`);

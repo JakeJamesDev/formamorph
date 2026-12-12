@@ -72,6 +72,8 @@ export interface TurnSettings {
   inventoryDue: boolean;
   /** The inventory endpoint refused a response schema before, so the pass sends its text request alone. */
   inventoryTextPass: boolean;
+  /** The slots the Inventory pass can give a new item, by name. Empty in a world with no Bodies. */
+  inventorySlots: readonly string[];
   /** The entity location endpoint refused a response schema before, so the request sends its text form alone. */
   entityLocationTextPass: boolean;
   /** The clock endpoint refused a response schema before, so the clock pass sends its text request alone. */

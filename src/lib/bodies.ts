@@ -86,6 +86,9 @@ export function bodySlots(body: Body | undefined, slots: readonly Slot[]): BodyS
 export const slotsInForce = (world: BodyWorld & { slots?: readonly Slot[] }, owner: SlotOwner, persona: PersonaRef | undefined): BodySlot[] =>
   bodySlots(bodyInForce(world, owner, persona), world.slots ?? []);
 
+/** The world's slots an item can be worn in: every one, or none in a world with no Bodies. */
+export const wearableSlots = (world: BodyWorld & { slots?: readonly Slot[] }): readonly Slot[] => (world.bodies?.length ? world.slots ?? [] : []);
+
 /** Every Body of the world with its slots by name, as a script's `body` reads them. */
 export const bodyDefsOf = (world: BodyWorld & { slots?: readonly Slot[] }): { id: string; name: string; slots: { name: string; capacity: number }[] }[] =>
   (world.bodies ?? []).map((body) => ({

@@ -377,6 +377,7 @@ Changes apply at once, and the next turn's narration sees them.
 After each turn's narration, the **Inventory** prompt reads what happened and updates the inventory. Pick up a key in the story and it lands in **Carried**. Hand a knife over and it leaves. Drink a potion and it's used up, with its effects. Search a room and a hidden item can show up on the location card.
 
 - An item the world doesn't define gets a plain entry with no effects. You can still **Use** it.
+- 🧤 A new item you can wear or wield usually gets a slot, in worlds where characters have slots. Find some gloves in the story, and you can **Equip** them once they have one.
 - The item's own effects come from the item, so the stat changes never count a potion twice.
 - 💰 Paying works the same way. Pay a bribe or collect a bounty in the story, and your money changes once the turn ends. You hand over your smallest items first and get change back.
 - 🛒 To buy or sell, type it: "I buy the sword" or "I sell the ring to the blacksmith". The item and the money move together once the turn ends. If the story settles on a price, that price counts. If not, the item goes at its full worth.

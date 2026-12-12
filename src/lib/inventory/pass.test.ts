@@ -454,6 +454,33 @@ describe("the pass's named slot (Q37, Q41, Q65)", () => {
     expect(result.diagnostics).toEqual(['Inventory (pass) skipped equip: Item Instance c can\'t go in Hand']);
   });
 
+  describe('an item with one slot', () => {
+    const helm = item('helm', 'Helm', { slotRule: { mode: 'either', slotIds: ['head'] } });
+    const slots: Slot[] = [...hands, { id: 'head', name: 'Head' }];
+    const wearHelm = (slot: string, bodySlots: string[], worn: ItemInstance[] = []) => applyInventoryPass(
+      [instance('c', 'helm', you), ...worn], [op('equip', 'Helm', { owner: 'you', slot })], scene({ items: [helm, dagger], resolve: undefined }),
+      { world: { items: [helm, dagger], slots, bodies: [bodyFixture({ id: 'b', name: 'B', entries: bodySlots.map((slotId) => ({ slotId })) })] }, newId: ids() },
+    );
+
+    it('takes its own slot when the reply names another, and leaves the named slot alone', () => {
+      const result = wearHelm('Main Hand', ['main', 'head'], [instance('d', 'dagger', you, { equipped: { order: 1, slotId: 'main' } })]);
+      expect(result.diagnostics).toEqual([]);
+      expect(result.instances.map((c) => [c.id, c.equipped?.slotId])).toEqual([['c', 'head'], ['d', 'main']]);
+    });
+
+    it('stays carried when the Body lacks its own slot, even where the Body has the named one', () => {
+      const result = wearHelm('Main Hand', ['main']);
+      expect(slotsTaken(result)).toEqual([]);
+      expect(result.diagnostics).toHaveLength(1);
+    });
+
+    it('is skipped for a name no slot has', () => {
+      const result = wearHelm('Left Paw', ['main', 'head']);
+      expect(slotsTaken(result)).toEqual([]);
+      expect(result.diagnostics).toEqual(['Inventory (pass) skipped equip "Helm": no slot is named "Left Paw"']);
+    });
+  });
+
   it('skips a name no slot has, with a diagnostic', () => {
     const result = equipOn('Dagger', 'Left Paw');
     expect(slotsTaken(result)).toEqual([]);
@@ -716,5 +743,88 @@ describe('runtime Item Instance orphans', () => {
     });
     expect(instances).toEqual([kept]);
     expect(dropped).toEqual([lost]);
+  });
+});
+
+describe("a new item's slot (Q1, Q3, C1, Q13, Q14)", () => {
+  const hands: Slot[] = [{ id: 'hands', name: 'Hands' }, { id: 'main', name: 'Main Hand' }, hand];
+  const body = (...slotIds: string[]) => bodyFixture({ id: 'b', name: 'B', entries: slotIds.map((slotId) => ({ slotId })) });
+  const inWorld = (ops: InventoryPassOp[], { instances = [], runtimeItems = [], bodies = [body('hands', 'main', 'hand')] }:
+    { instances?: ItemInstance[]; runtimeItems?: RuntimeItem[]; bodies?: ReturnType<typeof body>[] } = {}) =>
+    applyInventoryPass(instances, ops, scene({ runtimeItems }), { world: { items: [sword, tonic, ring], slots: hands, bodies }, newId: ids() });
+  const gloves = (fitsSlot?: string, over: Partial<InventoryPassOp> = {}) => op('gain', 'Wool Gloves', { owner: 'Mara', to: 'you', ...(fitsSlot && { fitsSlot }), ...over });
+
+  it('gives a gained item the one slot it fits, and does not equip it', () => {
+    const result = inWorld([gloves('hands')]);
+    expect(result.runtimeItems).toMatchObject([{ name: 'Wool Gloves', slotRule: { mode: 'either', slotIds: ['hands'] } }]);
+    expect(result.instances).toHaveLength(1);
+    expect(result.instances[0]).toMatchObject({ where: you, item: { kind: 'runtime' } });
+    expect(result.instances[0].equipped).toBeUndefined();
+  });
+
+  it('equips it in the same reply, and in a later one', () => {
+    const equip = op('equip', 'Wool Gloves', { owner: 'you', to: 'you' });
+    const together = inWorld([gloves('Hands'), equip]);
+    expect(together.diagnostics).toEqual([]);
+    expect(together.instances[0].equipped).toBeDefined();
+    const gained = inWorld([gloves('Hands')]);
+    const later = inWorld([equip], { instances: gained.instances, runtimeItems: gained.runtimeItems });
+    expect(later.instances[0].equipped).toBeDefined();
+  });
+
+  it('cannot be equipped by a holder whose Body lacks the slot', () => {
+    const result = inWorld([gloves('Hands'), op('equip', 'Wool Gloves', { owner: 'you' })], { bodies: [body('main')] });
+    expect(result.runtimeItems[0].slotRule).toEqual({ mode: 'either', slotIds: ['hands'] });
+    expect(result.instances[0].equipped).toBeUndefined();
+    expect(result.diagnostics).toHaveLength(1);
+  });
+
+  it.each([['an unknown name', 'Tail'], ['two joined names', 'Hands, Main Hand'], ['no name', undefined]])('makes the item with no slot on %s', (_case, fitsSlot) => {
+    const result = inWorld([gloves(fitsSlot)]);
+    expect(result.diagnostics).toEqual([]);
+    expect(result.instances).toHaveLength(1);
+    expect(result.runtimeItems).toEqual([{ id: expect.any(String), name: 'Wool Gloves' }]);
+  });
+
+  it('makes the item with no slot in a world with no Bodies', () => {
+    expect(inWorld([gloves('Hands')], { bodies: [] }).runtimeItems).toEqual([{ id: expect.any(String), name: 'Wool Gloves' }]);
+  });
+
+  it('leaves the slot of an item that exists alone, runtime or authored', () => {
+    const known: RuntimeItem = { id: 'rt', name: 'Wool Gloves' };
+    const slotted: RuntimeItem = { id: 'rt2', name: 'Cap', slotRule: { mode: 'either', slotIds: ['main'] } };
+    const result = inWorld([gloves('Hands'), op('gain', 'Cap', { owner: 'Mara', to: 'you', fitsSlot: 'Hands' }), op('gain', 'Tonic', { owner: 'Mara', to: 'you', fitsSlot: 'Hands' })],
+      { runtimeItems: [known, slotted] });
+    expect(result.instances).toHaveLength(3);
+    expect(result.runtimeItems).toEqual([known, slotted]);
+    // The authored Tonic still has no slot to go in.
+    const equipped = inWorld([op('equip', 'Tonic', { owner: 'you' })], { instances: result.instances, runtimeItems: result.runtimeItems });
+    expect(equipped.instances.some((c) => c.equipped)).toBe(false);
+  });
+
+  it('counts a transfer from here of an unlisted item as its creation', () => {
+    const result = inWorld([op('transfer', 'Wool Gloves', { owner: 'here', to: 'you', fitsSlot: 'Hands' })]);
+    expect(result.runtimeItems).toMatchObject([{ slotRule: { slotIds: ['hands'] } }]);
+  });
+
+  it('reads the slot from the schema reply, with none as no slot', () => {
+    const schema = inventoryPassSchema(['Hands', 'Main Hand']).schema;
+    const gain = (fits_slot: string) => ({ op: 'gain', item: 'Wool Gloves', use: 'worn', fits_slot, quantity: 1, owner: 'Mara', to: 'you' });
+    const raw = JSON.stringify({ operations: [gain('Hands'), { op: 'equip', item: 'Wool Gloves', quantity: 1, owner: 'you', to: 'you', slot: 'Hands' }] });
+    expect(followsResponseSchema(raw, schema)).toBe(true);
+    expect(parseInventoryReply(raw)).toEqual([gloves('Hands'), op('equip', 'Wool Gloves', { owner: 'you', to: 'you', slot: 'Hands' })]);
+    expect(parseInventoryReply(JSON.stringify({ operations: [gain('none')] }))).toEqual([gloves()]);
+  });
+
+  it('asks for the slot on a gain and a buy only, and only from the names it was given', () => {
+    const follows = (row: Record<string, unknown>, names: string[]) => followsResponseSchema(JSON.stringify({ operations: [row] }), inventoryPassSchema(names).schema);
+    const row = { item: 'Wool Gloves', quantity: 1, owner: 'Mara', to: 'you' };
+    const named = { ...row, use: 'worn', fits_slot: 'Hands' };
+    expect(follows({ ...named, op: 'buy' }, ['Hands'])).toBe(true);
+    expect(follows({ ...named, op: 'gain', fits_slot: 'Hands, Main Hand' }, ['Hands', 'Main Hand'])).toBe(false);
+    expect(follows({ ...row, op: 'gain' }, ['Hands'])).toBe(false);
+    expect(follows({ ...named, op: 'transfer' }, ['Hands'])).toBe(false);
+    expect(follows({ ...row, op: 'gain' }, [])).toBe(true);
+    expect(follows({ ...named, op: 'gain' }, [])).toBe(false);
   });
 });

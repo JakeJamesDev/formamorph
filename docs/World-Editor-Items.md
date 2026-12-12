@@ -372,7 +372,8 @@ After each turn's narration, the **Inventory** prompt reads the turn and records
 
 - 🧪 A use follows the item's **When Empty**. For a plain item the story made, the story says whether the use kept it or used it up.
 - 🔤 A name in the story matches your item when it's the same name, ignoring case and the spaces at the ends. "iron sword" is your **Iron Sword**. "iron swords" is not. An unidentified instance also matches its **Unidentified Name**.
-- ➕ A name that matches no item makes a plain item with that name: it stacks, it can be used, and it has no slot and no effects. The same name later reuses it.
+- ➕ A name that matches no item makes a plain item with that name: it stacks, it can be used, and it has no effects. The same name later reuses it.
+- 🧤 In a world with Bodies, the AI also picks one of your **Slots** for a plain item someone can wear or wield. The item isn't equipped until someone puts it on. The item has no slot when the world has no Bodies or no slot suits it. With some players' AI models, a plain item never gets one.
 - 🎒 The step runs only while the world has items, the game holds any, or the world has a **Stat** or **Items** Currency.
 - ⚖️ The story can take a **Bound** item. Only the player's buttons can't.
 - 💰 The same step moves money when the story pays a bribe or a bounty, in any world with a **Stat** or **Items** Currency. The game works out the amounts: smallest items first, then change in the fewest items.
