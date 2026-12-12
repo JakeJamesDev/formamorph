@@ -664,12 +664,12 @@ describe('the selected scopes', () => {
   // The Watchman is named from the Market, the Guard is here and found by meaning, the Wanderer idles here.
   const selection: ChipSelection = {
     records: [
-      { kind: 'entity', id: 'watchman', tier: 'full', here: false, keys: [{ key: 'names' }] },
-      { kind: 'location', id: 'market', tier: 'summary', here: false, keys: [{ key: 'names' }] },
-      { kind: 'entity', id: 'guard', tier: 'summary', here: true, keys: [{ key: 'meaning' }] },
+      { kind: 'entity', id: 'watchman', tier: 'full', keys: [{ key: 'names' }] },
+      { kind: 'location', id: 'market', tier: 'summary', keys: [{ key: 'names' }] },
+      { kind: 'entity', id: 'guard', tier: 'summary', keys: [{ key: 'meaning' }] },
       { kind: 'lore', id: 'tide', keys: [{ key: 'keyword' }] },
-      { kind: 'location', id: 'north-gate', tier: 'full', here: true, keys: [] },
-      { kind: 'entity', id: 'wanderer', tier: 'nameOnly', here: true, keys: [] },
+      { kind: 'location', id: 'north-gate', tier: 'full', keys: [] },
+      { kind: 'entity', id: 'wanderer', tier: 'nameOnly', keys: [] },
     ],
     lore: [tide],
   };
@@ -705,7 +705,7 @@ describe('the selected scopes', () => {
   it('prints the relationship lines of a selected entity no scope around the location lists', () => {
     // The Wanderer has no place, so only the selection brings it in.
     const kin: Entity = { ...wanderer, relationships: [{ targetId: 'watchman', label: 'brother' }] };
-    const records: ChipSelection['records'] = [{ kind: 'entity', id: 'wanderer', tier: 'full', here: false, keys: [{ key: 'names' }] }];
+    const records: ChipSelection['records'] = [{ kind: 'entity', id: 'wanderer', tier: 'full', keys: [{ key: 'names' }] }];
     const values = chipValues(scene({ entities: [guard, merchant, watchman, kin], selection: { records, lore: [] } }));
     expect(values('<ENTITIES|known>')).not.toContain('Wanderer');
     expect(values('<ENTITIES|selected>')).toContain('  relationship: ');

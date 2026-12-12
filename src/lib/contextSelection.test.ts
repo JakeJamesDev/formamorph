@@ -40,16 +40,16 @@ const vectors = (records: Record<string, Float32Array>, loreVecs: [DictionaryEnt
 });
 
 describe('selectContext tiers', () => {
-  it('gives an entity found by Names the Full tier, marked by its real place', () => {
+  it('gives an entity found by Names the Full tier, here or elsewhere', () => {
     const out = selectContext(input('I wave at Mara.', { hereEntityIds: ['mara'] }));
-    expect(find(out, 'entity', 'mara')).toEqual({ kind: 'entity', id: 'mara', tier: 'full', here: true, keys: [{ key: 'names', at: { start: 10, end: 14 } }] });
+    expect(find(out, 'entity', 'mara')).toEqual({ kind: 'entity', id: 'mara', tier: 'full', keys: [{ key: 'names', at: { start: 10, end: 14 } }] });
     const away = selectContext(input('I ask about Bram Oakes.'));
-    expect(find(away, 'entity', 'bram')).toMatchObject({ tier: 'full', here: false });
+    expect(find(away, 'entity', 'bram')).toMatchObject({ tier: 'full' });
   });
 
   it('gives an entity found by Pronoun the Full tier', () => {
     const out = selectContext(input('I ask her about bread.', { previous: { action: 'I look around.', narration: 'Mara waves from her stall.' } }));
-    expect(find(out, 'entity', 'mara')).toMatchObject({ tier: 'full', here: false, keys: [{ key: 'pronoun', at: { start: 6, end: 9 } }] });
+    expect(find(out, 'entity', 'mara')).toMatchObject({ tier: 'full', keys: [{ key: 'pronoun', at: { start: 6, end: 9 } }] });
   });
 
   it('skips Pronoun when the action names an entity', () => {
@@ -57,11 +57,19 @@ describe('selectContext tiers', () => {
     expect(find(out, 'entity', 'mara')).toBeUndefined();
   });
 
+  it('runs an ungated Pronoun beside a named entity, and still needs a pronoun', () => {
+    const over = { previous: { action: '', narration: 'Mara waves.' }, settings: { pronounGated: false } };
+    const out = selectContext(input('I ask Bram Oakes about her.', over));
+    expect(find(out, 'entity', 'mara')).toMatchObject({ tier: 'full', keys: [{ key: 'pronoun' }] });
+    expect(find(out, 'entity', 'bram')).toMatchObject({ tier: 'full', keys: [{ key: 'names' }] });
+    expect(find(selectContext(input('I ask Bram Oakes about bread.', over)), 'entity', 'mara')).toBeUndefined();
+  });
+
   it('gives an entity found by Meaning only the Summary tier', () => {
     const out = selectContext(input('I look for the baker.', { vectors: vectors({ mara: near }), hereEntityIds: ['mara'] }));
-    expect(find(out, 'entity', 'mara')).toMatchObject({ tier: 'summary', here: true, keys: [{ key: 'meaning', similarity: 1 }] });
+    expect(find(out, 'entity', 'mara')).toMatchObject({ tier: 'summary', keys: [{ key: 'meaning', similarity: 1 }] });
     const away = selectContext(input('I look for the baker.', { vectors: vectors({ mara: near }) }));
-    expect(find(away, 'entity', 'mara')).toMatchObject({ tier: 'summary', here: false });
+    expect(find(away, 'entity', 'mara')).toMatchObject({ tier: 'summary' });
   });
 
   it('keeps Full when Names and Meaning both find an entity', () => {
@@ -72,23 +80,23 @@ describe('selectContext tiers', () => {
 
   it('gives an idle entity here the Name Only tier and leaves an idle one elsewhere out', () => {
     const out = selectContext(input('I sit down.', { hereEntityIds: ['tess'] }));
-    expect(find(out, 'entity', 'tess')).toEqual({ kind: 'entity', id: 'tess', tier: 'nameOnly', here: true, keys: [] });
+    expect(find(out, 'entity', 'tess')).toEqual({ kind: 'entity', id: 'tess', tier: 'nameOnly', keys: [] });
     expect(find(out, 'entity', 'mara')).toBeUndefined();
     expect(find(out, 'entity', 'bram')).toBeUndefined();
   });
 
-  it('always gives the current location Full, marked here', () => {
+  it('always gives the current location Full', () => {
     const out = selectContext(input('I sit down.', { currentLocationId: 'square' }));
-    expect(find(out, 'location', 'square')).toEqual({ kind: 'location', id: 'square', tier: 'full', here: true, keys: [] });
+    expect(find(out, 'location', 'square')).toEqual({ kind: 'location', id: 'square', tier: 'full', keys: [] });
     const named = selectContext(input('I look over Ashford Square.', { currentLocationId: 'square' }));
-    expect(find(named, 'location', 'square')).toMatchObject({ tier: 'full', here: true });
+    expect(find(named, 'location', 'square')).toMatchObject({ tier: 'full' });
   });
 
-  it('gives another location any key finds the Summary tier, marked not here', () => {
+  it('gives another location any key finds the Summary tier', () => {
     const out = selectContext(input('I head to The Smithy.', { currentLocationId: 'square' }));
-    expect(find(out, 'location', 'smithy')).toMatchObject({ tier: 'summary', here: false, keys: [{ key: 'names' }] });
+    expect(find(out, 'location', 'smithy')).toMatchObject({ tier: 'summary', keys: [{ key: 'names' }] });
     const meant = selectContext(input('I go where the forge burns.', { currentLocationId: 'square', vectors: vectors({ smithy: near }) }));
-    expect(find(meant, 'location', 'smithy')).toMatchObject({ tier: 'summary', here: false, keys: [{ key: 'meaning' }] });
+    expect(find(meant, 'location', 'smithy')).toMatchObject({ tier: 'summary', keys: [{ key: 'meaning' }] });
   });
 
   it('takes lore in by keyword activation, Names and Semantic Lore, with no tier', () => {
@@ -103,6 +111,44 @@ describe('selectContext tiers', () => {
     const digests = [{ turn: 2, digest: 'You heard the sentry went missing on the wall.' }, { turn: 3, digest: 'You ate bread.' }];
     const out = selectContext(input('I ask about the missing sentry.', { digests }));
     expect(out.filter((r) => r.kind === 'turn')).toEqual([{ kind: 'turn', id: 2, keys: [{ key: 'recall' }] }]);
+  });
+});
+
+describe('selectContext carryover', () => {
+  const previous = { action: 'I ask Tess about the oath.', narration: 'Mara swears by Cold Iron at The Smithy. The exile waits.' };
+  const carry = (action: string, over: Partial<SelectionInput> = {}) =>
+    selectContext(input(action, { previous, settings: { keys: ['names', 'pronoun', 'carryover'] }, ...over }));
+
+  it('keeps the entities and lore the previous action and narration named, entities at Summary, and no place', () => {
+    const out = carry('I nod and wait.');
+    expect(out).toEqual([
+      { kind: 'entity', id: 'mara', tier: 'summary', keys: [{ key: 'carryover' }] },
+      { kind: 'entity', id: 'tess', tier: 'summary', keys: [{ key: 'carryover' }] },
+      { kind: 'lore', id: 'iron', keys: [{ key: 'carryover' }] },
+      { kind: 'lore', id: 'oath', keys: [{ key: 'carryover' }] },
+      { kind: 'lore', id: 'exile', keys: [{ key: 'carryover' }] },
+    ]);
+  });
+
+  it('stays out when the action names an entity, a place or a lore entry', () => {
+    for (const action of ['I nod to Bram Oakes.', 'I walk to Ashford Square.', 'I think of The Ember.']) {
+      expect(carry(action).flatMap((r) => keysOf(r) ?? []), action).not.toContain('carryover');
+    }
+  });
+
+  it('raises a carried entity to Full when the Pronoun key finds it too', () => {
+    const out = carry('I ask her to go on.');
+    expect(find(out, 'entity', 'mara')).toMatchObject({ tier: 'full', keys: [{ key: 'pronoun' }, { key: 'carryover' }] });
+  });
+
+  it('never carries lore that is off, and off lore does not count as named', () => {
+    const off = { ...coldIron, enabled: false };
+    const out = carry('I turn the cold iron over.', { lore: [off, exile] });
+    expect(out.filter((r) => r.kind === 'lore').map((r) => r.id)).toEqual(['exile']);
+  });
+
+  it('is off by default', () => {
+    expect(selectContext(input('I nod and wait.', { previous }))).toEqual([]);
   });
 });
 

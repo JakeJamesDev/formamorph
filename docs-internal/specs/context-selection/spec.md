@@ -85,6 +85,7 @@ Planner or storyboard beats that drive selection are a later spec (Q15).
 | Q50 | No migration. A world's own prompt with the old four chips renders as today. Authors add `roster` from the chip picker. No export-shape change |
 | Q51 | Ticket 09 shapes (spec session, 2026-12-11). The narrator chip is `<ENTITIES\|roster.presence.norange.nodescription.markdown>`, byte-equal to probe H. Mentioned people come from a per-turn `mention` (action, last narration) on the chip scene, filled only by the narration render; other prompts and previews list no mentioned people. `selected` prints the Presence line only when the chip carries `presence`, as `roster` does. Name content with `presence` prints `Name (Presence line)`, the way it folds Movement today. Open Chat keeps the old four entity chips until it has its own probe (Q47); its parity test accepts the four in place of `roster` |
 | Q52 | Ticket 07 arms on Layout H (user go-ahead, 2026-12-11), replacing Q42's **Arms** text. Control: the captured request with the shipped `roster` chip in place of the four old entity blocks. Both selected arms: the same chip with scope `selected`, one-liners on; the second adds carryover and the ungated Pronoun key. Every arm's scene gets the turn's `mention` (Q51). The selection records drop their `here` flag (Q43); places keep the not-here line. Scorer: a one-liner that carries the record's text counts as summary tier, since Layout H sends Elsewhere and Away people that way; the report counts those separately. The 06 re-score uses 06's stored requests, and 06 and 07 numbers compare only against their own control |
+| Q53 | Recall form (spec session, 2026-12-11), refining Q42. Recall picks render as digests in the recap exchange, in turn order, through the app's own recap code, because Q27 searches digests and the app sends digests there. The remembered-scene exchange stays for semantic picks. A pick the history already holds is skipped. The limit is 5 picks. Control gets none. The run reports the picks added and their tokens per arm |
 | Q27 | Recall calls the lexical recall function over the earlier turns' digests, at its own limit (5). No meaning recall |
 
 ## User Stories
@@ -145,7 +146,7 @@ Its output is a list of selected records. Each one carries its kind (entity, loc
 | Current location | always | Full | here |
 | Other location | any key | Summary | not here |
 | Lore | keyword, Semantic Lore or Meaning | in (cap 3 for the meaning keys) | — |
-| Earlier turn | Recall | in, as today's recall block | — |
+| Earlier turn | Recall | in, as a digest in the recap (Q53) | — |
 
 **Chips (Q10, Q22).** The Chip Scene gains an optional selection. The Entities, Location and Dictionary chips gain a `selected` scope. It renders the tiers with each block's here mark. With no selection, a `selected` scope renders the scope it replaces. The selection is a per-turn value, like activated lore, not scene-derived.
 

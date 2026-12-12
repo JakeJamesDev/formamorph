@@ -6,7 +6,7 @@ import type { DictionaryEntry } from '@/types';
 // Context Selection: which world records the narration gets this turn, and at what tier, decided in code from
 // the player's action and the previous turn. Pure: it calls no model and reads nothing outside its input.
 
-export type SelectionKey = 'names' | 'pronoun' | 'meaning' | 'semanticLore' | 'recall' | 'keyword';
+export type SelectionKey = 'names' | 'pronoun' | 'carryover' | 'meaning' | 'semanticLore' | 'recall' | 'keyword';
 export type Tier = 'full' | 'summary' | 'nameOnly';
 
 /** One key that found a record: its cosine for the meaning keys, and where its match sits in the action for Names and Pronoun. */
@@ -17,7 +17,7 @@ export interface KeyHit {
 }
 
 export type SelectedRecord =
-  | { kind: 'entity' | 'location'; id: string; tier: Tier; here: boolean; keys: KeyHit[] }
+  | { kind: 'entity' | 'location'; id: string; tier: Tier; keys: KeyHit[] }
   | { kind: 'lore'; id: string; keys: KeyHit[] }
   | { kind: 'turn'; id: number; keys: KeyHit[] };
 
@@ -36,6 +36,8 @@ export interface SelectionSettings {
   loreThreshold: number;
   loreCap: number;
   keys: readonly SelectionKey[];
+  /** The Pronoun key runs only when the action names no entity. */
+  pronounGated: boolean;
 }
 
 export const DEFAULT_SELECTION_SETTINGS: SelectionSettings = {
@@ -45,6 +47,7 @@ export const DEFAULT_SELECTION_SETTINGS: SelectionSettings = {
   loreCap: SEMANTIC_LORE_CAP,
   // eslint-disable-next-line no-restricted-syntax -- key ids, never shown
   keys: ['names', 'pronoun', 'meaning', 'semanticLore', 'recall', 'keyword'],
+  pronounGated: true,
 };
 
 /** Precomputed vectors: the action's, each entity and location's by id, and each lore entry's by `entryVectorKey`. */
@@ -78,6 +81,8 @@ export const selectionEmbedText = (record: Pick<SelectionRecord, 'name' | 'aiDes
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const wordRe = (needle: string) => new RegExp(`\\b${escape(needle)}\\b`, 'i');
 const PRONOUN = /\b(he|she|him|her|they|them)\b/i;
+/** Whether `text` holds a pronoun the Pronoun key reads. */
+export const hasPronoun = (text: string) => PRONOUN.test(text);
 
 /** Where `needle` first sits in `text` as a whole word, or null. */
 function wordAt(text: string, needle: string) {
@@ -109,6 +114,7 @@ export function selectContext(input: SelectionInput): SelectedRecord[] {
     hits.set(slot, entry);
   };
 
+  const liveLore = input.lore.filter((e) => e.enabled !== false);
   if (active.has('names')) {
     const scan = (kind: Kind, records: readonly (SelectionRecord & { key?: readonly string[] })[]) => {
       for (const r of records) {
@@ -118,17 +124,27 @@ export function selectContext(input: SelectionInput): SelectedRecord[] {
     };
     scan('entity', input.entities);
     scan('location', input.locations);
-    scan('lore', input.lore.filter((e) => e.enabled !== false));
+    scan('lore', liveLore);
   }
 
-  // Pronoun: an action that names no entity but uses a pronoun gets the entities the previous turn named.
+  const prev = input.previous && `${input.previous.action} ${input.previous.narration}`;
+  // Pronoun: an action with a pronoun gets the entities the previous turn named.
   const pronoun = PRONOUN.exec(action);
   const namesEntity = input.entities.some((e) => nameIn(action, [e.name, ...(e.aliases ?? [])]));
-  if (active.has('pronoun') && !namesEntity && pronoun && input.previous) {
-    const prev = `${input.previous.action} ${input.previous.narration}`;
+  if (active.has('pronoun') && !(settings.pronounGated && namesEntity) && pronoun && prev) {
     const at = { start: pronoun.index, end: pronoun.index + pronoun[0].length };
     for (const e of input.entities) {
       if (nameIn(prev, [e.name, ...(e.aliases ?? [])])) add('entity', e.id, { key: 'pronoun', at });
+    }
+  }
+
+  // Carryover: an action that names no record keeps the entities and lore the previous turn named.
+  if (active.has('carryover') && prev) {
+    const loreNames = (e: DictionaryEntry) => [e.name, ...(e.key ?? [])];
+    const namesRecord = namesEntity || namedRecordIds(action, input.locations).length > 0 || liveLore.some((e) => nameIn(action, loreNames(e)));
+    if (!namesRecord) {
+      for (const id of namedRecordIds(prev, input.entities)) add('entity', id, { key: 'carryover' });
+      for (const e of liveLore) if (nameIn(prev, loreNames(e))) add('lore', e.id, { key: 'carryover' });
     }
   }
 
@@ -165,17 +181,16 @@ export function selectContext(input: SelectionInput): SelectedRecord[] {
   const selected = [...hits.values()].map((h): SelectedRecord => {
     if (h.kind === 'turn' || h.kind === 'lore') return h;
     if (h.kind === 'location') {
-      const current = h.id === input.currentLocationId;
-      return { ...h, tier: current ? 'full' : 'summary', here: current };
+      return { ...h, tier: h.id === input.currentLocationId ? 'full' : 'summary' };
     }
     const namedOrPronoun = h.keys.some((k) => k.key === 'names' || k.key === 'pronoun');
-    return { ...h, tier: namedOrPronoun ? 'full' : 'summary', here: here.has(h.id) };
+    return { ...h, tier: namedOrPronoun ? 'full' : 'summary' };
   });
   if (input.currentLocationId && !hits.has(slotOf('location', input.currentLocationId))) {
-    selected.push({ kind: 'location', id: input.currentLocationId, tier: 'full', here: true, keys: [] });
+    selected.push({ kind: 'location', id: input.currentLocationId, tier: 'full', keys: [] });
   }
   for (const e of input.entities) {
-    if (here.has(e.id) && !hits.has(slotOf('entity', e.id))) selected.push({ kind: 'entity', id: e.id, tier: 'nameOnly', here: true, keys: [] });
+    if (here.has(e.id) && !hits.has(slotOf('entity', e.id))) selected.push({ kind: 'entity', id: e.id, tier: 'nameOnly', keys: [] });
   }
   return selected;
 }

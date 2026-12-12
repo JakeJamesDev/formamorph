@@ -588,15 +588,15 @@ The centered dialog a placed chip opens, for prompt chips and placeholder chips 
 _Avoid_: pop-out, popover, chip menu (that is the editor's palette)
 
 **Context Selection**:
-The step that decides, in code and before narration, which world records the narration gets and at which **Tier**. Its keys read the player's action and the previous turn: Names (a record's name, aliases or keys), Pronoun (the entities the previous turn named), Meaning (an entity or location close in meaning to the action), Semantic Lore, and Recall (earlier turns' digests). It calls no model. Each selected record keeps the keys that found it.
+The step that decides, in code and before narration, which world records the narration gets and at which **Tier**. Its keys read the player's action and the previous turn: Names (a record's name, aliases or keys), Pronoun (the entities the previous turn named), Carryover (the entities and lore the previous turn named, when the action names no record; off by default), Meaning (an entity or location close in meaning to the action), Semantic Lore, and Recall (earlier turns' digests). It calls no model. Each selected record keeps the keys that found it.
 _Avoid_: focus, Focus Classifier, retrieval (for the app step)
 
 **Tier**:
-How much of a selected record the narration gets: **Full** (the whole block), **Summary** (the short form), or **Name Only** (the name alone). Names or Pronoun give an entity Full; Meaning alone gives Summary; an entity here that no key found gets Name Only. The current location is always Full; another location a key found gets Summary.
+How much of a selected record the narration gets: **Full** (the whole block), **Summary** (the short form), or **Name Only** (the name alone). Names or Pronoun give an entity Full; Meaning or Carryover alone gives Summary; an entity here that no key found gets Name Only. The current location is always Full; another location a key found gets Summary.
 _Avoid_: Focus, Mentionable, Unused, detail level
 
 **Here mark**:
-Whether a selected entity or location is at the player's current location: here or not here. It is separate from the **Tier**: an idle entity here can get Name Only, and an absent one the turn is about can get Full.
+The line that marks a listed location as elsewhere: "Not here". Only locations carry it. An entity's entry says where it is in its Presence line, whatever its **Tier**.
 _Avoid_: presence (that is **Presence**), in scene, on map
 
 ### Placeholders

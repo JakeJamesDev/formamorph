@@ -1,27 +1,34 @@
 // Narration A/B helpers: the selected arm's request spliced from a captured one, the runtime state a captured
 // prompt shows, and the blind fact-error batches. Pure, so the probe and its tests share them.
-import { planDirective } from '@/components/game/GamePrompts';
-import { preHSystemPrompt } from './preLayoutH';
+import { defaultRecapUserPrompt, planDirective } from '@/components/game/GamePrompts';
+import { preHSystemPrompt, shippedRosterChip } from './preLayoutH';
 import type { SelectedRecord } from '@/lib/contextSelection';
 import { NOT_HERE_LINE, NOT_HERE_SUFFIX } from '@/lib/locationContext';
+import { cosineSimilarity } from '@/lib/memoryRelevance';
+import { RECALL_LIMIT } from '@/lib/tools/toolRecall';
+import { buildBandedHistory, type BandTurn } from '@/lib/turnBanding';
+import type { ChatMessage } from '@/types';
 import { findSnippet, snippetWords, type Message } from './retrievalScore';
 
+const ENTITY_TITLES = ['Entities in the Current Location', 'Entities in Sublocations', 'Entities in Reachable Locations', 'Entities Known Here'];
 /** The captured prompt's blocks the selected chips replace (Q11, Q33). */
 export const REPLACED_TITLES = [
-  'Background Lore', 'Current Location', 'Sublocations', 'Reachable Locations', 'Entities in the Current Location',
-  'Entities in Sublocations', 'Entities in Reachable Locations', 'Entities Known Here', 'Foreground Lore',
-] as const;
+  'Background Lore', 'Current Location', 'Sublocations', 'Reachable Locations', ...ENTITY_TITLES, 'Foreground Lore',
+];
 
-/** The selected Entities block's opening line: what the block holds and what the not-here mark means (Q33). */
-export const SELECTED_ENTITIES_PRE = 'An entity is a character, creature, or object. These entries describe the entities this turn involves. An entry marked Not here is elsewhere when the turn starts. It joins the scene when the player\'s action goes to it or calls for it.';
+/** The captured block whose place the Entities chip takes in every arm. */
+export const ENTITIES_SLOT = 'Entities in the Current Location';
+type SlotToken = { slot: string; token: string };
+/** Control on Layout H (Q52): the shipped roster chip, in place of the four captured entity blocks alone. */
+export const CONTROL_TOKENS: readonly SlotToken[] = [{ slot: ENTITIES_SLOT, token: shippedRosterChip() }];
 
-/** The selected blocks, each with the captured block whose place it takes. */
-export const SELECTED_TOKENS = [
+/** The selected blocks, each with the captured block whose place it takes; Entities is the shipped roster chip at scope `selected`. */
+export const SELECTED_TOKENS: readonly SlotToken[] = [
   { slot: 'Background Lore', token: '<DICTIONARY|before.selected|format=markdown|header="Background Lore">' },
   { slot: 'Current Location', token: '<LOCATION|selected.markdown|header="Current Location">' },
-  { slot: 'Entities in the Current Location', token: `<ENTITIES|selected.norange.nodescription.markdown|pre="${SELECTED_ENTITIES_PRE}\n\n"|header="Entities">` },
+  { slot: ENTITIES_SLOT, token: shippedRosterChip().replace('<ENTITIES|roster.', '<ENTITIES|selected.') },
   { slot: 'Foreground Lore', token: '<DICTIONARY|selected|format=markdown|header="Foreground Lore">' },
-] as const;
+];
 
 /** The default narration prompt's block headers, in template order. */
 export const TEMPLATE_ORDER = [...preHSystemPrompt.matchAll(/header="([^"]+)"/g), ...preHSystemPrompt.matchAll(/^## (.+)$/gm)]
@@ -45,17 +52,17 @@ export const blockBody = (blocks: readonly Block[], title: string) => {
 };
 
 /**
- * The captured system prompt with the replaced blocks taken out and each rendered selected block put where its
- * slot sits in template order. Every other block stays byte for byte.
+ * The captured system prompt with the `replaced` blocks taken out and each rendered block put where its slot
+ * sits in template order. Every other block stays byte for byte.
  */
-export function spliceSelected(system: string, selected: readonly { slot: string; text: string }[]): string {
+function spliceBlocks(system: string, rendered: readonly { slot: string; text: string }[], replaced: readonly string[]): string {
   const order = (title: string) => {
     const at = TEMPLATE_ORDER.indexOf(title);
     if (at < 0) throw new Error(`"${title}" is not a narration prompt header`);
     return at;
   };
-  const kept = splitBlocks(system).filter((b) => !(REPLACED_TITLES as readonly string[]).includes(b.title));
-  for (const { slot, text } of selected) {
+  const kept = splitBlocks(system).filter((b) => !replaced.includes(b.title));
+  for (const { slot, text } of rendered) {
     if (!text.trim()) continue;
     const body = `${text.trim()}\n\n`;
     // Before the first kept block that comes later in the template; the preamble always comes first.
@@ -64,6 +71,11 @@ export function spliceSelected(system: string, selected: readonly { slot: string
   }
   return kept.map((b) => b.text).join('');
 }
+
+/** Control's splice: the entity blocks alone give way to the roster. */
+export const spliceControl = (system: string, rendered: readonly { slot: string; text: string }[]) => spliceBlocks(system, rendered, ENTITY_TITLES);
+/** A selected arm's splice: every broad block and the lore sections give way to the selected ones. */
+export const spliceSelected = (system: string, rendered: readonly { slot: string; text: string }[]) => spliceBlocks(system, rendered, REPLACED_TITLES);
 
 /** The request without the plan directive (Q20); a request without one comes back unchanged. */
 export function dropPlanDirective(messages: readonly Message[]): Message[] {
@@ -91,24 +103,26 @@ export function recoverState(system: string, world: { locations: readonly Named[
   return { locationId: location?.id ?? null, hereIds, unmatchedHere: hereNames.filter((n) => !byName(n)), loreIds };
 }
 
-const ENTITY_TITLES = ['Entities in the Current Location', 'Entities in Sublocations', 'Entities in Reachable Locations', 'Entities Known Here'];
 /** The fields that carry runtime state an authored scene cannot know. */
 export const RUNTIME_FIELDS = ['traits', 'stats'] as const;
 
-type EntityBlock = { name: string; lines: string[] };
+type EntityBlock = { name: string; lines: string[]; rest: string[] };
 
-/** A markdown roster cut into its entity blocks: each `- **Name**` line with the indented lines under it. */
-export function entityBlocks(body: string): { head: string[]; blocks: EntityBlock[]; tail: string[] } {
+/**
+ * A markdown roster cut into its entity blocks: each `- **Name**` line with the indented lines under it, and
+ * as `rest` the lines between it and the next block. The parts joined in order are the roster.
+ */
+export function entityBlocks(body: string): { head: string[]; blocks: EntityBlock[] } {
   const head: string[] = [];
   const blocks: EntityBlock[] = [];
-  const tail: string[] = [];
   for (const line of body.split('\n')) {
     const name = /^- \*\*(.+?)\*\*$/.exec(line)?.[1];
-    if (name) blocks.push({ name, lines: [line] });
-    else if (blocks.length && /^\s+\S/.test(line) && !tail.length) blocks.at(-1)!.lines.push(line);
-    else (blocks.length ? tail : head).push(line);
+    const block = blocks.at(-1);
+    if (name) blocks.push({ name, lines: [line], rest: [] });
+    else if (!block) head.push(line);
+    else (/^\s+\S/.test(line) && !block.rest.length ? block.lines : block.rest).push(line);
   }
-  return { head, blocks, tail };
+  return { head, blocks };
 }
 
 /** A field's line and the deeper lines under it, or null when the block has no such field. */
@@ -137,7 +151,7 @@ export function capturedEntityBlocks(system: string): Map<string, string[]> {
  * detail. Returns the text and the names whose block had no captured twin, which keep the authored values.
  */
 export function withRuntimeFields(rendered: string, captured: ReadonlyMap<string, readonly string[]>) {
-  const { head, blocks, tail } = entityBlocks(rendered);
+  const { head, blocks } = entityBlocks(rendered);
   const authored: string[] = [];
   for (const block of blocks) {
     const twin = captured.get(block.name);
@@ -159,16 +173,177 @@ export function withRuntimeFields(rendered: string, captured: ReadonlyMap<string
       }
     }
   }
-  return { text: [...head, ...blocks.flatMap((b) => b.lines), ...tail].join('\n'), authored };
+  return { text: [...head, ...blocks.flatMap((b) => [...b.lines, ...b.rest])].join('\n'), authored };
 }
 
-/** One selected record as the run record lists it: its kind and name, tier and here mark, and the keys that found it. */
+/** The roster without its runtime fields: what two renders of one scene share whatever the stats and traits say. */
+export function withoutRuntimeFields(rendered: string): string {
+  const { head, blocks } = entityBlocks(rendered);
+  for (const { lines } of blocks) {
+    for (const field of RUNTIME_FIELDS) {
+      const tree = fieldTree(lines, field);
+      if (tree) lines.splice(tree.at, tree.length);
+    }
+  }
+  return [...head, ...blocks.flatMap((b) => [...b.lines, ...b.rest])].join('\n');
+}
+
+const NOW_LINE = /\n\n(Now you are at [^\n]*)$/;
+
+/**
+ * The request's messages with the recall picks' digests in its recap exchange (Q53), built by the app's own
+ * history builder. A pick the history already holds, as a digest or as its narration, is left out. A request with
+ * no recap gets one ahead of its turns, closed by `nowLine`. Returns the turns it added.
+ */
+export function withRecall(
+  messages: readonly Message[], picks: readonly number[],
+  { digests, narrations, nowLine }: { digests: ReadonlyMap<number, string>; narrations: ReadonlyMap<number, string>; nowLine: string },
+): { messages: Message[]; added: number[] } {
+  const history = messages.slice(1).map((m) => String(m.content));
+  const holds = (text: string | undefined) => !!text?.trim() && history.some((h) => h.includes(text.trim()));
+  const added = [...new Set(picks)].filter((n) => digests.get(n)?.trim() && !holds(digests.get(n)) && !holds(narrations.get(n))).sort((a, b) => a - b);
+  if (!added.length) return { messages: [...messages], added };
+
+  const hasRecap = messages[1]?.content === defaultRecapUserPrompt;
+  const reply = hasRecap ? String(messages[2].content) : '';
+  const now = NOW_LINE.exec(reply);
+  const band: BandTurn[] = [];
+  const take = (index: number, text: string | undefined) => {
+    if (text?.trim()) band.push({ index, turnId: String(index), userMsg: { role: 'user', content: '' }, gameText: '', summary: text });
+  };
+  // The captured body as pieces: each logged digest at its turn, and text no log names (the opening's digest) after the piece before it.
+  const body = now ? reply.slice(0, now.index) : reply;
+  let cursor = 0;
+  let last = -1;
+  for (const [turn, digest] of [...digests].sort((a, b) => a[0] - b[0])) {
+    const at = digest.trim() ? body.indexOf(digest.trim(), cursor) : -1;
+    if (at < 0) continue;
+    take(last + 0.5, body.slice(cursor, at));
+    take(turn, digest);
+    cursor = at + digest.trim().length;
+    last = turn;
+  }
+  take(last + 0.5, body.slice(cursor));
+  const exchange = (turns: BandTurn[]) => buildBandedHistory({
+    turns: [...turns].sort((a, b) => a.index - b.index), contextWindow: Number.MAX_SAFE_INTEGER, promptTokens: 0, maxTokens: 0, verbatimFloor: 0,
+    keywords: [], actionEntities: [], rehydrateCap: 0, recapPrompt: defaultRecapUserPrompt, nowLine: now ? now[1] : hasRecap ? undefined : nowLine,
+  }).messages as ChatMessage[];
+  if (hasRecap && exchange(band)[1]?.content !== reply) throw new Error('the captured recap does not rebuild byte for byte');
+  for (const n of added) take(n, digests.get(n));
+  return { messages: [messages[0], ...exchange(band), ...messages.slice(hasRecap ? 3 : 1)], added };
+}
+
+/** Every record's cosine to the action, closest first. */
+export function rankCosines(query: Float32Array, records: readonly { key: string; vec: Float32Array }[]): { key: string; cosine: number }[] {
+  return records.map(({ key, vec }) => ({ key, cosine: Number(cosineSimilarity(query, vec).toFixed(3)) })).sort((a, b) => b.cosine - a.cosine);
+}
+
+/** How much of a record its own entry carries. A one-liner carries the summary; a name-only entry carries no text. */
+export type EntryTier = 'full' | 'summary' | 'oneLiner' | 'nameOnly';
+type PromptEntry = { kind: 'e' | 'l' | 'd'; name: string; tier: EntryTier; start: number; end: number };
+
+const PLACE_TITLES = ['Current Location', 'Sublocations', 'Reachable Locations'];
+const LORE_TITLES = ['Background Lore', 'Foreground Lore'];
+
+/**
+ * Every record entry a markdown narration prompt renders, with its tier and its span. `selectedPlaces` names the
+ * places the selection picked: any other place marked not here is a one-liner.
+ */
+export function promptEntries(system: string, selectedPlaces: ReadonlySet<string> | null = null): PromptEntry[] {
+  const out: PromptEntry[] = [];
+  let offset = 0;
+  for (const block of splitBlocks(system)) {
+    const kind = [...ENTITY_TITLES, 'Entities'].includes(block.title) ? 'e' : PLACE_TITLES.includes(block.title) ? 'l' : LORE_TITLES.includes(block.title) ? 'd' : null;
+    const at = offset;
+    offset += block.text.length;
+    if (!kind) continue;
+    let entry: PromptEntry | null = null;
+    let start = at;
+    for (const raw of block.text.split(/(?<=\n)/)) {
+      const line = raw.trimEnd();
+      const span = { start, end: start + line.length };
+      start += raw.length;
+      if (!line || line.startsWith('## ')) continue;
+      if (kind === 'd') {
+        const label = /^([^:\n]+): \S/.exec(line)?.[1];
+        if (label) out.push({ kind, name: label, tier: 'full', ...span });
+        continue;
+      }
+      const field = /^(\s*)- \*\*(.+?):\*\*(?: (.*))?$/.exec(line);
+      // The current location's own fields sit at the list's top level.
+      if (kind === 'l' && block.title === 'Current Location' && field?.[1] === '' && ['name', 'description', 'summary'].includes(field[2]) && (field[2] === 'name' || entry)) {
+        if (field[2] === 'name') out.push(entry = { kind, name: field[3] ?? '', tier: 'nameOnly', ...span });
+        else Object.assign(entry!, { tier: field[2] === 'summary' ? 'summary' : 'full', end: span.end });
+        continue;
+      }
+      const head = kind === 'l' ? /^- \*\*(.+?):?\*\*(?: (.*))?$/.exec(line) : /^- \*\*(.+?)\*\*(?: \([^)]*\))?(?:: (.*))?$/.exec(line);
+      if (head) {
+        const text = !!head[2]?.trim();
+        out.push(entry = { kind, name: head[1], tier: !text ? 'nameOnly' : kind === 'l' ? 'summary' : 'oneLiner', ...span });
+      } else if (entry && /^\s+\S/.test(line)) {
+        entry.end = span.end;
+        if (kind === 'e' && entry.tier !== 'oneLiner' && field?.[3] && (field[2] === 'description' || field[2] === 'summary')) entry.tier = field[2] === 'description' ? 'full' : 'summary';
+        if (kind === 'l' && `${line}\n` === NOT_HERE_LINE && selectedPlaces && !selectedPlaces.has(entry.name) && entry.tier === 'summary') entry.tier = 'oneLiner';
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The stricter scorer (Q42, Q52): a needed entity, place or lore entry counts only when its own entry is in the
+ * request with the record's text. Name Only and a mention under another record's entry do not count.
+ */
+export function ownEntry(entries: readonly PromptEntry[], key: string): PromptEntry | null {
+  const order: EntryTier[] = ['full', 'summary', 'oneLiner', 'nameOnly'];
+  const mine = entries.filter((e) => `${e.kind}:${e.name}` === key).sort((a, b) => order.indexOf(a.tier) - order.indexOf(b.tier));
+  return mine[0] ?? null;
+}
+
+/** Why a selected arm's request lacks a needed record's text, for the report's miss list. */
+export function missCause({ key, off = false, sharedWords = [], nameOnly, carryable, carryover, pronounGate, gatedBy, ranked, threshold, cap }: {
+  key: string;
+  /** A lore entry switched off this turn, which every key skips (Q28). */
+  off?: boolean;
+  /** An earlier turn's words in common with the action, which Recall matches on; null when it has no digest. */
+  sharedWords?: readonly string[] | null;
+  /** The record is in the request by name alone. */
+  nameOnly: boolean;
+  /** The previous turn named it. */
+  carryable: boolean;
+  /** The arm runs the Carryover key. */
+  carryover: boolean;
+  /** The arm's Pronoun gate kept this entity out: the action holds a pronoun, and names another entity. */
+  pronounGate: boolean;
+  /** The records the action names. */
+  gatedBy: readonly string[];
+  /** Its kind's cosines, closest first. */
+  ranked: readonly { key: string; cosine: number }[];
+  threshold: number;
+  cap: number;
+}): string {
+  const at = ranked.findIndex((r) => r.key === key);
+  if (key.startsWith('t:')) {
+    const why = !sharedWords ? 'it has no digest' : sharedWords.length ? `its digest shares ${sharedWords.join(', ')}, but ${RECALL_LIMIT} turns match better` : 'its digest shares no word with the action';
+    return `Recall: ${why}${at < 0 ? '' : `; cosine ${ranked[at].cosine.toFixed(2)}, rank ${at + 1}`}`;
+  }
+  if (off) return `switched off this turn, so every key skips it${carryable ? '; named last turn' : ''}`;
+  const cosine = at < 0 ? 'no cosine'
+    : `cosine ${ranked[at].cosine.toFixed(2)}, rank ${at + 1}: ${ranked[at].cosine < threshold ? `below ${threshold}` : `over the cap of ${cap}`}`;
+  const heldBy = pronounGate ? `the Pronoun gate held it back, since the action names ${gatedBy.filter((k) => k.startsWith('e:')).join(', ')}`
+    : !carryover ? 'this arm has no Carryover key'
+    : `Carryover held it back, since the action names ${gatedBy.join(', ')}`;
+  const carried = carryable ? `; named last turn, but ${heldBy}` : '';
+  return `${nameOnly ? 'here, sent by name only' : 'no key found it'}; ${cosine}${carried}`;
+}
+
+/** One selected record as the run record lists it: its kind and name, tier, and the keys that found it. */
 export function selectedItem(record: SelectedRecord, nameOf: (kind: 'entity' | 'location' | 'lore', id: string) => string) {
   const keys = record.keys.map((k) => (k.similarity === undefined ? k.key : `${k.key} ${k.similarity.toFixed(2)}`));
   if (record.kind === 'turn') return { key: `t:${record.id}`, keys };
   const kind = { entity: 'e', location: 'l', lore: 'd' }[record.kind];
   const name = nameOf(record.kind, record.id);
-  return record.kind === 'lore' ? { key: `${kind}:${name}`, keys } : { key: `${kind}:${name}`, tier: record.tier, here: record.here, keys };
+  return record.kind === 'lore' ? { key: `${kind}:${name}`, keys } : { key: `${kind}:${name}`, tier: record.tier, keys };
 }
 
 /** A seeded shuffle, so a blind batch's order is fixed by its seed and says nothing about the arm. */

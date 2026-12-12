@@ -25,7 +25,7 @@ export interface ChipSelection {
   records: readonly SelectedRecord[];
   /** The selected lore, as runtime entries. */
   lore: readonly DictionaryEntry[];
-  /** Adds one not-here line for each entity and place the broad scopes list but the selection skips. */
+  /** Adds one line for each entity and place the broad scopes list but the selection skips. */
   oneLiners?: boolean;
 }
 
