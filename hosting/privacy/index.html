@@ -275,19 +275,20 @@
     AI.</strong> It answers questions about Formamorph from our guide and from past answers in #help. This
     section covers you if you post in #help, whether or not you have a Formamorph account.</p>
   <p><strong>The bot reads every message in #help</strong>, threads included. We keep a log of those
-    messages: your Discord user id, the text, which message it replies to, and when you sent it. If you delete a message, we delete our copies of
-    it.</p>
-  <p><strong>The bot reads images you post in #help.</strong> It sends them to the AI provider, which
-    writes down the text and a short description of each image. We keep that description with your
-    message, for as long as we keep the message. We never store the image itself. The bot does not read
-    other attachments.</p>
+    messages: your Discord user id, the text, which message it replies to, and when you sent it. If you
+    delete a message, we delete our copies of it. If you edit one, our copy changes too. The one exception
+    is a message outside a thread that the bot already answered.</p>
+  <p><strong>The bot reads images you post in #help.</strong> It sends them to the AI provider, which writes
+    down the text and a short description of each image. We keep that description with your message, for as
+    long as we keep the message. We never store the image itself. The bot does not read other
+    attachments.</p>
   <p><strong>A third-party AI provider writes the replies.</strong> Most messages in #help go to the
     provider, so the bot can decide whether to answer. When it answers you, the provider also receives the
     recent conversation, the bot's note about you, and past answers that match your question. A past answer
-    can hold another person's message. When a conversation ends, the provider receives it again to write
-    the note.</p>
-  <p><strong>We store what the bot does:</strong> its replies, which past answers and guide section
-    each reply used, and how many replies you got in the last hour and day. For each call to the provider, we
+    can hold another person's message. When a conversation ends, the provider receives it again to write the
+    note. It also receives a whole #help thread to write an answer from it.</p>
+  <p><strong>We store what the bot does:</strong> its replies, which past answers and guide section each
+    reply used, and how many replies you got in the last hour and day. For each call to the provider, we
     record the model, the number of tokens, and the cost. Staff can read all of these records.</p>
   <p><strong>You can rate the bot's answers with the 👍 and 👎 buttons under them.</strong> We store your
     Discord user id, your rating, and when you pressed. Everyone in #help sees the counts, without names.
@@ -295,24 +296,56 @@
     call the operator. Emoji reactions do not count as ratings.</p>
   <p><strong>The bot keeps a short note about you.</strong> An AI writes it after each conversation with
     you, and the bot reads it the next time you ask. It helps the bot remember what you already tried.</p>
-  <p><strong>We delete the log, the notes, the replies, the ratings, and their records after 180 days.</strong></p>
-  <p><strong>Replies from Formamorph's operator are kept with no end date.</strong> When the operator
-    answers you in #help, we keep that reply and the message it answers. The bot uses these pairs to answer
-    the same question later. A reply from the bot that gets a 👍 can be used the same way, but it goes
-    after 180 days.</p>
+  <p><strong>We delete the log, the notes, the replies, the ratings, and their records after 180
+    days.</strong> The exceptions are below.</p>
+  <p><strong>The bot saves answers from #help threads.</strong> When a thread is marked solved, or a day
+    after its last post, an AI reads the thread. It can write one question and one answer from it, in its
+    own words. Messages from everyone in the thread can be used, yours too. The AI is told to leave out
+    names. With each saved answer, we keep a list of the messages it came from, the Discord user id of each
+    person who wrote them, and the id of the person who started the thread. We keep these for as long as the
+    saved answer, also after the messages themselves are gone from the log. The bot can use a saved answer
+    to help other people with the same problem.</p>
+  <ul>
+    <li><strong>An answer in use that the operator's messages helped to write</strong> is kept with no end
+      date.</li>
+    <li><strong>Every other saved answer</strong> goes 180 days after it was written or after the bot
+      stopped using it, whichever is later.</li>
+  </ul>
+  <p><strong>You can take your part of a saved answer back:</strong></p>
+  <ul>
+    <li><strong>If you delete a message it came from</strong>, or the whole thread is deleted, we delete the
+      saved answer and its list.</li>
+    <li><strong>If you edit a message it came from</strong>, we clear the saved text. The AI writes it again
+      from the thread as it is then, often within a few hours. The bot does not use the new text until
+      Formamorph's operator approves it or posts in the thread again. If nothing can be written from the
+      thread, we delete the saved answer.</li>
+    <li><strong>If you use <code>/forget-me</code></strong>, we delete every saved answer from a thread you
+      started, or from a message of yours.</li>
+  </ul>
+  <p>If the bot is offline when you delete or edit a message, it catches up when it connects again.</p>
+  <p><strong>A copy of each saved answer is in a private staff channel</strong> on our Discord server. It
+    shows the question, the answer, a link to the thread, and how many 👍 and 👎 the replies that used it got.
+    When a saved answer is deleted or its text is cleared, the bot does the same to the copy. If Discord
+    does not accept the change, the bot tries again each hour. Formamorph's operator approves or rejects
+    saved answers there.</p>
+  <p><strong>What Formamorph's operator posts in #help is kept with no end date.</strong> When the operator
+    answers you outside a thread, we also keep the message it answers. The bot uses these pairs to answer
+    the same question later. A reply from the bot outside a thread that gets a 👍 can be used the same way,
+    but it goes after 180 days. We keep older pairs from inside threads in the same way.</p>
   <p><strong>To delete what the bot stores about you, use <code>/forget-me</code> in our Discord
     server.</strong> It deletes your note, your messages in the log, the bot's replies to you, their
-    ratings, the ratings you gave, and your reply counts. The buttons on older posts can still show the old
-    counts. The records of what each reply cost stay, with nothing that links
-    them to you. It also removes your messages from the pairs above. The
-    operator's replies stay, without your messages.</p>
+    ratings, the ratings you gave, your reply counts, and the saved answers described above. It also removes
+    your Discord user id from the threads you started, with their titles, and from other people's messages
+    that mention you. The buttons on older posts can still show the old counts. The records of what each
+    reply cost stay, with nothing that links them to you. It also removes your messages from the pairs
+    above. The operator's replies stay, without your messages.</p>
   <p><strong>To stop the bot from replying to you, use <code>/ignore-me</code>.</strong> Run it again to
-    turn replies back on. While it is on, the bot answers you only when you mention it or reply to one of its
-    posts. It deletes its note about you and writes no new one. If you turn replies back on, it can write a note
-    again, also from messages it logged before. Your messages in #help are still logged. They can still be used
-    in past answers, and sent to the AI provider for that or when the bot answers someone else in the same
-    thread. We keep your Discord user id and the time you turned it on until you turn it off.
-    <code>/forget-me</code> does not change this setting.</p>
+    turn replies back on. While it is on, the bot answers you only when you mention it or reply to one of
+    its posts. It deletes its note about you and writes no new one. If you turn replies back on, it can
+    write a note again, also from messages it logged before. Your messages in #help are still logged. They
+    can still be used in past answers, and sent to the AI provider for that or when the bot answers someone
+    else in the same thread. We keep your Discord user id and the time you turned it on until you turn it
+    off. <code>/forget-me</code> does not change this setting.</p>
 
   <h2>Who else handles your data</h2>
   <p><strong>Hetzner</strong> hosts the server in <strong>Helsinki, Finland</strong>. Your data lives
@@ -366,8 +399,13 @@
     <li><strong>Daily records of active installs:</strong> until the month closes.</li>
     <li><strong>Totals of active installs:</strong> kept, with no end date.</li>
     <li><strong>The Discord bot's log, notes, replies, ratings, and their records:</strong> 180 days.</li>
-    <li><strong>The operator's replies in #help, with the messages they answer:</strong> kept, with no end
-      date. <code>/forget-me</code> removes your messages from them.</li>
+    <li><strong>What the operator posts in #help, with the messages that are paired with it:</strong> kept,
+      with no end date. <code>/forget-me</code> removes your messages from the pairs.</li>
+    <li><strong>Answers saved from #help threads, with the list of the messages they came from, who wrote
+      them, and who started the thread:</strong> kept with no end date while the bot uses them and the
+      operator's messages helped to write them. Every other one goes 180 days after it was written or after
+      the bot stopped using it, whichever is later. A deleted message or <code>/forget-me</code> removes
+      them sooner.</li>
     <li><strong>Your <code>/ignore-me</code> setting for the Discord bot:</strong> until you turn it off.</li>
     <li><strong>Nightly copies of the database:</strong> up to 30 days.</li>
     <li><strong>Published files:</strong> mirrored to Cloudflare storage for as long as the listing
