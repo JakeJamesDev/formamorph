@@ -8,7 +8,7 @@ import { worldContext } from '../capturedTurns';
 import { offeredNarration, plannerRequest, readDirection, readPlanned, readScene, recordsOf, runArm, requestProblems, sceneRequest, turnInput, turnMaterial, type Call } from './arms';
 import { storyCases, type PlanningCase, type Story } from './cases';
 import type { HostedReply } from './hosted';
-import { DIRECTION_CLOSING, SCENE_CLOSING, indexBlock, NEW_CLOSING } from './prompts';
+import { DIRECTION_CLOSING, SCENE_CLOSING, indexBlock, NEW_CLOSING, REWRITTEN_CLOSING } from './prompts';
 import { readText } from './records';
 
 const story: Story = {
@@ -116,6 +116,40 @@ describe('arm 4', () => {
 
   it('narrates a plan as today does', () => {
     expect(readPlanned(c, 'planning-index', reply(PLAN)).request).toEqual(readPlanned(c, 'planning-today', reply(PLAN)).request);
+  });
+});
+
+describe('the prompt-only arms', () => {
+  it("leave today's planner request alone for the first-beat arm, and change only its prompt and closing line for the rewrite", () => {
+    const today = plannerRequest(c, 'planning-today').request;
+    expect(plannerRequest(c, 'planning-first-beat').request).toEqual(today);
+    const { request } = plannerRequest(c, 'planning-rewrite');
+    const [system, todaySystem] = [request, today].map((r) => String(r.messages[0].content));
+    const blocks = (text: string) => text.slice(text.indexOf('## Game World'), text.indexOf('Respond in exactly this format:'));
+    expect(blocks(todaySystem)).toContain('Moth');
+    expect(blocks(system)).toBe(blocks(todaySystem));
+    expect(system).not.toContain('World Records');
+    expect(last(request)).toBe(last(today).replace('List the cast and lay out the beats now. Do not narrate.', REWRITTEN_CLOSING));
+    expect(plannerRequest(c, 'planning-rewrite-beat').request).toEqual(request);
+  });
+
+  it("puts Off's own words after the action between the action and the plan, in the two first-beat arms only", () => {
+    const today = readPlanned(c, 'planning-today', reply(PLAN)).request;
+    const offWords = last({ messages: c.off }).slice(c.turn.action.length);
+    expect(offWords).toContain("the turn's first beat");
+    for (const arm of ['planning-first-beat', 'planning-rewrite-beat'] as const) {
+      const { request } = readPlanned(c, arm, reply(PLAN));
+      expect(request.messages.slice(0, -1)).toEqual(today.messages.slice(0, -1));
+      expect(last(request)).toBe(c.turn.action + offWords + last(today).slice(c.turn.action.length));
+    }
+    expect(readPlanned(c, 'planning-rewrite', reply(PLAN)).request).toEqual(today);
+  });
+
+  it('hide an unheard name in numbered beats', () => {
+    const { request, reading } = readPlanned(c, 'planning-rewrite', reply(`${CAST}\nBeats:\n1. Moth names the price.\n2. Bracken laughs.`));
+    expect(reading.unreadable).toBeNull();
+    expect(last(request)).toContain('1. Moth names the price.');
+    expect(last(request)).not.toContain('Bracken');
   });
 });
 

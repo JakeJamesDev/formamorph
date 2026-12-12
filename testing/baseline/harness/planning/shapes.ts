@@ -11,6 +11,9 @@ export const PLANNING_ARMS = [
   { id: 'planning-index', description: "Today's Planning, plus the index of every record" },
   { id: 'planner-new', description: 'The new planner: story, action, index and the blocks around the player in; records used, cast and concrete beats out' },
   { id: 'planner-two', description: 'The new planner in two calls: first what happens next and the records it uses, then cast and beats from those records in full' },
+  { id: 'planning-first-beat', description: "Today's Planning, and narration also gets Off's line that the action is the first beat" },
+  { id: 'planning-rewrite', description: "A rewritten Planning prompt over today's context: the planner decides what happens next, in three concrete beats" },
+  { id: 'planning-rewrite-beat', description: "The rewritten Planning prompt, and narration also gets Off's line that the action is the first beat" },
 ] as const;
 export type PlanningArmId = typeof PLANNING_ARMS[number]['id'];
 

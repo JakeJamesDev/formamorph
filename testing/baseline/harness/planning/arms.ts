@@ -1,4 +1,4 @@
-// The six arms over one fixed turn: each planner request, the reading of its reply, and the narration request.
+// The arms over one fixed turn: each planner request, the reading of its reply, and the narration request.
 // The app's own turn passes build the requests of Thinking off and today's Planning; the other arms add to those.
 import { defaultRecapUserPrompt, defaultThinkingPrompt } from '@/components/game/GamePrompts';
 import { chipValues } from '@/lib/chipValues/chipValues';
@@ -21,22 +21,28 @@ import type { Message } from '../retrievalScore';
 import { CONTEXT_WINDOW, isCreatureOrGroup, worldLore, type PlanningCase } from './cases';
 import { NARRATION_PARAMS, PLANNER_PARAMS, type HostedReply } from './hosted';
 import {
-  DIRECTION_CLOSING, DIRECTION_PROMPT, FORMAT_LINE, indexBlock, NEW_CLOSING, NEW_PLANNER_PROMPT, offerDirective, recordsDirective, SCENE_CLOSING, SCENE_PROMPT,
-  sceneDirective, TODAY_CLOSING,
+  DIRECTION_CLOSING, DIRECTION_PROMPT, FIRST_BEAT, FORMAT_LINE, indexBlock, NEW_CLOSING, NEW_PLANNER_PROMPT, offerDirective, recordsDirective, REWRITTEN_CLOSING,
+  REWRITTEN_PROMPT, SCENE_CLOSING, SCENE_PROMPT, sceneDirective, TODAY_CLOSING,
 } from './prompts';
 import { readText } from './records';
 import { BEATS_LABEL, isNewPlanner, type CallCost, type HiddenName, type PickedRecord, type PlannedTurn, type PlannerStep, type PlanningArmId } from './shapes';
 
 /** The app's default for how many recent turns the planner reads word for word. */
 const PLANNER_VERBATIM_TURNS = 1;
-/** The reply cap of arm 5 and of each call of arm 6, high enough to measure how long the replies run. */
+/** The reply cap of every prompt the probe writes itself, high enough to measure how long the replies run. */
 export const NEW_PLANNER_CAP = 1024;
 /** What the app keeps free of a window beside the reply. */
 const WINDOW_MARGIN = Math.round(CONTEXT_WINDOW * 0.05);
 
 type Request = PlannedTurn['request'];
-export type PlannerArmId = Extract<PlanningArmId, 'planning-today' | 'planning-index' | 'planner-new' | 'planner-two'>;
-const PLANNER_ARMS: readonly PlanningArmId[] = ['planning-today', 'planning-index', 'planner-new', 'planner-two'] satisfies PlannerArmId[];
+export type PlannerArmId = Extract<PlanningArmId, 'planning-today' | 'planning-index' | 'planner-new' | 'planner-two' | 'planning-first-beat' | 'planning-rewrite' | 'planning-rewrite-beat'>;
+const PLANNER_ARMS: readonly PlanningArmId[] = [
+  'planning-today', 'planning-index', 'planner-new', 'planner-two', 'planning-first-beat', 'planning-rewrite', 'planning-rewrite-beat',
+] satisfies PlannerArmId[];
+/** The planner arms that read the world's records as an index. */
+const INDEX_ARMS: readonly PlannerArmId[] = ['planning-index', 'planner-new', 'planner-two'];
+/** The arms whose narration also gets Off's line about the action. */
+const FIRST_BEAT_ARMS: readonly PlannerArmId[] = ['planning-first-beat', 'planning-rewrite-beat'];
 export const isPlannerArm = (arm: PlanningArmId): arm is PlannerArmId => PLANNER_ARMS.includes(arm);
 
 export const turnInput = (c: PlanningCase, thinkingMode: TurnPlanInput['settings']['thinkingMode'], prompts: Partial<TurnPrompts> = {}): TurnPlanInput => ({
@@ -84,6 +90,8 @@ function swap(text: string, from: string, to: string): string {
 const OWN_PROMPTS: Partial<Record<PlannerArmId, { system: string; closing: string }>> = {
   'planner-new': { system: NEW_PLANNER_PROMPT, closing: NEW_CLOSING },
   'planner-two': { system: DIRECTION_PROMPT, closing: DIRECTION_CLOSING },
+  'planning-rewrite': { system: REWRITTEN_PROMPT, closing: REWRITTEN_CLOSING },
+  'planning-rewrite-beat': { system: REWRITTEN_PROMPT, closing: REWRITTEN_CLOSING },
 };
 
 const asRequest = (max_tokens: number, system: string, user: string): Request => ({ ...PLANNER_PARAMS, max_tokens, messages: [{ role: 'system', content: system }, { role: 'user', content: user }] as Message[] });
@@ -94,8 +102,8 @@ export function plannerRequest(c: PlanningCase, arm: PlannerArmId): { request: R
   const own = OWN_PROMPTS[arm];
   const cap = own ? NEW_PLANNER_CAP : TURN_PASS_CAPS.thinking;
   const [system, user] = planningTexts(c, own?.system);
-  if (arm === 'planning-today') return { request: asRequest(cap, system, user), dropped: [] };
   const ask = own ? swap(user, TODAY_CLOSING, own.closing) : user;
+  if (!INDEX_ARMS.includes(arm)) return { request: asRequest(cap, system, ask), dropped: [] };
   const room = CONTEXT_WINDOW - cap - WINDOW_MARGIN - tokensOf(asRequest(cap, system + indexBlock(''), ask).messages);
   const { text, dropped, fits } = fitRecordIndex(recordsOf(c), room);
   if (!fits) throw new Error(`${c.turn.id}: the records here and nearby do not fit the planner's window`);
@@ -216,7 +224,9 @@ export function readPlanned(c: PlanningCase, arm: Exclude<PlannerArmId, 'planner
     };
     const plan = sanitizePlanForReveal(raw, isRevealed, { otherNames: [...c.scene.entities.map((e) => e.name), ...playerNames(c)] });
     const reading = { unreadable: unreadableCause(raw, raw || null, null, cut, false), named: null, cut, plan: plan || null, hidden: hiddenNames(c, hidden) };
-    return { request: planRequest(c, plan), picked: [], unrepeated: null, reading };
+    const request = planRequest(c, plan);
+    const narrated = FIRST_BEAT_ARMS.includes(arm) ? withLast(request, (content) => c.turn.action + FIRST_BEAT + content.slice(c.turn.action.length)) : request;
+    return { request: narrated, picked: [], unrepeated: null, reading };
   }
   const { plan, named: matched } = readPlanReply(raw, recordsOf(c), cut);
   const named = keysOf(c, matched);

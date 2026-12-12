@@ -1,6 +1,6 @@
 // The planning probe's own prompt text: the index block, the new planner of arm 5, the two calls of arm 6, and what
 // stands beside narration's last action. The app's prompts stay as they are.
-import { defaultThinkingPrompt } from '@/components/game/GamePrompts';
+import { defaultNarrationUserPrompt, defaultThinkingPrompt } from '@/components/game/GamePrompts';
 
 /** The line of today's Planning prompt that ends its context blocks. The index goes right before it. */
 export const FORMAT_LINE = 'Respond in exactly this format:';
@@ -40,6 +40,27 @@ Beats:
 - The Cast lists every individual in the scene, the silent ones too, and only beings that can act or speak.
 - Label each cast member with their real name from the entries above. When the story has not yet spoken that name to the player, put how the player knows them - by look, role, or manner - in parentheses after it.`;
 
+/** The rewritten Planning prompt: today's context blocks and no index. */
+export const REWRITTEN_PROMPT = `You are the story planner for an interactive story. Before the scene is written, you decide what happens next in the world around the player, and the narrator writes the scene from your plan. The narrator knows only the facts you put in it, so you hand over events, spoken words and facts. The player decides their own deeds, words and thoughts; you decide everyone else's.
+
+${CONTEXT_BLOCKS}${FORMAT_LINE}
+Cast:
+- Player Character - <where the player character is and what posture they are in>
+- <name> - <where they are and what they are physically doing>
+Beats:
+1. <name of the one the player's action speaks to or acts on> says "<their answer to the player, in their own voice>" and <does one thing>.
+2. <name> says "<something the story has not told yet, which they have their own reason to raise now>" and <does one thing>.
+3. <name> says "<an offer, a threat, a demand or a question for the player>" and <does one thing>.
+
+## Rules
+- A beat by somebody who cannot speak holds a deed in place of the words: what it does, and what that changes.
+- A beat is something a bystander could report afterwards: words spoken, a thing done, a thing that came, broke or changed hands. Each beat leaves the scene different from how it found it, and somebody other than the player does it.
+- While somebody in the scene is being attacked, chased or threatened, the danger itself moves in beat 1 and comes closer, and beat 2 is the next step it takes.
+- What the story has established stays true: what people hold and wear, and where they stand, carries into this turn unless the action changes it. Facts about people, places and things come from the entries above or from the story.
+- The Cast lists every individual in the scene, the silent ones too, and only beings that can act or speak. The player is always "Player Character".
+- Label every other cast member with their real name from the entries above. When the story has not yet spoken that name to the player, put how the player knows them in parentheses after it: the stranger name from their entry, word for word, or else their look, role or manner.
+- The story so far has already happened. Beat 1 comes after the player's action, and it belongs to the one that action names, speaks to or touches, even when somebody else spoke last. They answer outright, in words the story has not had yet.`;
+
 /** Arm 6's first system prompt, before the index goes in: the story, the action and the index decide what happens next. */
 export const DIRECTION_PROMPT = `You are the story planner for an interactive story. The player has just acted, and you decide what happens next: the one event that answers that action. Another writer turns your decision into a scene, so you hand over the decision alone. The player decides their own deeds, words and thoughts; you decide everyone else's.
 
@@ -78,6 +99,10 @@ Beats:
 /** The line that closes a planner's user message: today's, and arm 5's. */
 export const TODAY_CLOSING = 'List the cast and lay out the beats now. Do not narrate.';
 export const NEW_CLOSING = 'Decide what happens next. If the moment is settled, first pick one entry from World Records that has not come up in the story yet and that someone in the scene would talk about, and build beat 2 on it. Give the moment, the records, the cast and the three beats. Do not narrate.';
+export const REWRITTEN_CLOSING = 'Decide what happens next. Give the cast and the three beats. Do not narrate.';
+
+/** The part of Off's last message that follows the action: the action is the turn's first beat. */
+export const FIRST_BEAT = defaultNarrationUserPrompt.replace('<PLAYER ACTION>', '');
 
 export const DIRECTION_CLOSING = 'Who does this action address, and how do they answer? Give the direction, beginning with their name, then the records.';
 export const SCENE_CLOSING = 'Cast this scene and lay out its three beats. The one whom "What happens next" begins with answers first and speaks for themselves. Write out what each person says, in quotation marks and in their own voice: new sentences that carry the talk on from where the story stopped, and that tell what the records above hold. Do not narrate.';
