@@ -1,6 +1,7 @@
 # Spec: Runtime Item Slots
 
-Status: ready-for-agent
+Status: done
+Status note: Closed on 2026-12-12. Tickets 01–04 landed; the last landing is 62c474e15. Review: spec text corrected. 1 gap deferred to the backlog. Closed red: src/views/GameViewer.uiLanguage.test.tsx (passes on its own).
 Spec session: runtime-item-slots — spec
 
 Builds on Item Delete (45f660722). Uses the glossary words **Item**, **Item Instance**, **Slot**, **Slot Rule**, **Body**, **Action List**, **Action**, and "runtime item" (an item the Inventory pass made that the world does not define).
@@ -61,7 +62,7 @@ Each runtime item's popup gets an edit pencil. The player can change the item's 
 
 **Rulings (grill 2026-12-11; adversarial review and mediation the same day)**
 
-- **Q1 Field.** A gain or buy that creates a new item reuses the pass op's existing `slot` field. On that op it means the slot the item fits. It never equips. If the probe misses the bar, the agreed fallback is a probe arm with a separate field on gain and buy (C5). The switch needs no new grill.
+- **Q1 Field.** A gain or buy that creates a new item reuses the pass op's existing `slot` field. On that op it means the slot the item fits. It never equips. If the probe misses the bar, the agreed fallback is a probe arm with a separate field on gain and buy (C5). The switch needs no new grill. **Built as C5:** the probe missed the bar on the shared field, so gain and buy carry their own `fits_slot` field, and a `use` field that the engine does not read.
 - **Q2 Scope.** The slot may be any slot in the world's slot list, not only the receiver's Body.
 - **Q3 When.** Only creation sets a slot from the AI. An equip never sets or changes a Slot Rule.
 - **v1 mode.** The Slot Rule is Either of, with exactly one slot. All of is out of scope.
@@ -85,11 +86,16 @@ Each runtime item's popup gets an edit pencil. The player can change the item's 
 **Ticket 02 rulings (2026-12-11)**
 
 - **Joined names.** Two slots named on one new item count as an unknown name (Q13), so the item is slot-less. The probe reports how often this happens.
-- **Transfer as creation.** A transfer from "here" of an item that was never listed there already becomes a gain. When it makes a new item, the slot it names applies. The prompt asks for a slot on gain and buy only.
+- **Transfer as creation.** A transfer from "here" of an item that was never listed there already becomes a gain. When it makes a new item, the slot it names applies. The request gives a slot field to gain and buy only, so today a model's transfer names none and such an item arrives slot-less.
 - **No Bodies.** A slot named in a world with no Bodies is ignored, because no owner has slots there.
 - **Slot list placement.** The engine adds the world's slot names to the pass request, outside the editable prompt text. Players with an edited Inventory prompt get the list too.
 - **Probe scoring.** Wearable includes weapons and shields. Torches and lanterns are not scored. Food, letters, keys, rope, potions and loose materials are non-wearable. A wearable whose slot the world lacks should stay slot-less; a slot there is reported beside the 5% bar, not in it. For an item that fits two world slots, any fair slot is sensible, and the 80% bar applies to that category on its own.
-- **Regression.** Old prompt against new prompt in one batch, on the existing Inventory pass, slots and buy probes. A regression is a pooled rate that drops by more than 5 points, or a 95% interval of the difference wholly below zero. A suspicious single case gets a larger rerun first.
+- **Regression.** Old prompt against new prompt in one batch, on the existing Inventory pass, slots and buy probes. A regression is a pooled rate that drops by more than 5 points, or a 95% interval of the difference wholly below zero. A suspicious single case gets a larger rerun first. A reply that doesn't parse is a miss in either arm; the Landed section reports the score with and without this rule.
+- **MeroMero (user, 2026-12-11).** The final request also runs on MeroMero, old against new, before the ticket lands. The ticket reports a miss there and doesn't tune for it; the user decides.
+- **Text request.** An endpoint that refuses the JSON schema gets the same pass request as before, so a new item there has no slot. Every text layout the probe tried lost existing metrics. The player can set the slot with the edit pencil.
+- **Accepted buy miss (user, 2026-12-11).** The new request fails the existing `buy-value` case, where the story states no sum: the model makes up a price the player can't pay, and the buy is refused. The existing buy probe drops 9 points. The user accepts this one miss: "Land, fix separately". Made-up prices on trades with no stated sum got their own fix on 2026-12-12 (`b2087da75`): the game charges the listed worth when the turn states no such price, and `buy-value` is back to 10/10.
+- **One-slot equip (user, 2026-12-12).** "Add slot rule, land". When an Inventory pass equip names a world slot the item can't go in, and the item has exactly one slot, the item takes its own slot. This covers authored items too, and changes Q65 of the Body Layouts spec for that case. A name no slot has is still skipped. An item with two or more slots is still refused for a slot outside its rule. Script equips (Q60) don't change.
+- **Accepted misses (user, 2026-12-12).** With that decision these ship as they are: on cloud, `held-sword` 59/60 → 43/60. On MeroMero, 16% spurious slots, and the slots probe down 9.1 points, all from `slotless-given`, where the game refuses the equip.
 
 **Ticket 03 rulings (2026-12-11)**
 
@@ -106,7 +112,7 @@ Each runtime item's popup gets an edit pencil. The player can change the item's 
 - **Regenerate Stats** clears Redo, as a whole-state restore.
 - **Persona switch.** A switch clears Redo. Undo of a switch from the tray keeps it, as any other tray Undo does. Redo goes away when the restored state no longer has the item.
 - **Refusal.** Redo of an edit that changed both fields is refused whole while an instance is equipped. A Save that changes nothing, and an action on another item, keep Redo.
-- **Placement.** Redo is a button left of Edit in the popup's read view, absent while the form is open. Edit doesn't move when Redo appears.
+- **Placement.** Redo is a button left of Edit in the popup's read view, absent while the form is open. Edit doesn't move when Redo appears. The two sit in a row at the bottom of the popup, so a change in the description's height doesn't move them.
 
 **Modules**
 
@@ -114,7 +120,7 @@ Each runtime item's popup gets an edit pencil. The player can change the item's 
 - **Slot rule resolver.** One function gives the Slot Rule of an authored or runtime item. Every rule reader uses it: the equip op, the pass's slot-name match, the Inventory tab's Equip button, the Body misfit check, the script sandbox snapshot, item icons and the AI slot mark. The inventory call's runtime item list becomes required, so a caller that forgets it fails to compile. The panel's call passes it.
 - **Inventory pass gain and buy.** When a gain or buy makes a new runtime item and names a slot that matches a world slot, the new item gets an Either of rule with that slot. Matching uses the slot-name rules the equip path already uses. An equip later in the same reply sees the new rule.
 - **AI inventory block.** The slot mark reads the resolver. The equipped line uses a runtime item's description when it has one.
-- **Pass prompt.** The `slot` contract widens: on a gain or buy of a new item, it names the slot the item is worn or wielded in, from the world's slot list, and stays empty for anything not worn. The equip line covers an item gained earlier in the same reply. The world's slot names go in the pass prompt only, never in the shared inventory chip, which also reaches the narration prompt. The list is left out when the world has no Bodies. A positive contract, with no example values (prompt-writing guide).
+- **Pass request.** The editable prompt text is unchanged. In a world with Bodies, the engine adds the slot text and the `fits_slot` and `use` fields to the JSON schema request. `fits_slot` names the slot a new item is worn or wielded in, from the world's slot list, and stays empty for anything not worn. The text covers an equip of an item gained earlier in the same reply. The reply cap is 800 tokens with slots, and 320 without. The world's slot names go in the pass request only, never in the shared inventory chip, which also reaches the narration prompt. The list is left out when the world has no Bodies. A positive contract, with no example values (prompt-writing guide).
 - **Item popup.** A runtime item's popup gets the pencil and an edit form: description, and a slot picker with None. The form shows the lock and its tip. The read view shows Redo after an Undo. The pencil and Redo follow the panel's disabled gate. The popup on another owner shows a runtime item's name and description, and its edits reach the same Action List channel as the Inventory tab's popup.
 - **Action List.** A new never-told kind, an edit of a runtime item. Its facts name the item. Its snapshot is the state before the entry. Collapse follows Q16.
 - **Redo state.** UI-session state per runtime item: the undone edit's target values. It is never saved. Q18 clears it. Redo re-checks the Q19 lock before it applies.
@@ -126,7 +132,8 @@ Each runtime item's popup gets an edit pencil. The player can change the item's 
 
 - A runtime item may carry a Slot Rule.
 - A saved Action List may hold an edit entry.
-- Both get a `saveTypeDecisions` entry. No compat code is needed: neither form shipped.
+- A stored inventory operation may carry `fitsSlot`.
+- The first two get a `saveTypeDecisions` entry. `fitsSlot` gets none, because stored operations sit in the turn content, outside the save type snapshot. No compat code is needed: none of these forms shipped.
 
 ## Testing Decisions
 
@@ -155,4 +162,4 @@ A good test drives a real entry point and asserts what the player or the AI sees
 
 - Runtime items made before this ships, and new items the AI made without a slot, stay slot-less until the player sets one with the pencil. Until then, the AI's equip of such an item keeps failing with "no slot" (Q3).
 - Runtime items run no item scripts, so the Q7 lock only guards equip state.
-- ⚠️ Export shape: both save additions above need the reminder when they land.
+- ⚠️ Export shape: the save additions above need the reminder when they land.

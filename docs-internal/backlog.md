@@ -376,3 +376,12 @@ One line per gap, newest last:
 - 2026-12-10 · probe-viewer · Q13 · the retrieval header hashes the default narration and summary prompts, not the prompt text the app actually sent, so a world with its own prompt records the wrong hash.
 - 2026-12-10 · probe-viewer · "Every data point has a hover tooltip" · the home table's Probe, Model and Arms cells and the arm column headings have no tooltip, and the input box has only a generic one.
 - 2026-12-10 · probe-viewer · "token counts per section and per request" · the request total sums the per-section counts, so it leaves out each message's template overhead (the tooltip says so).
+- 2026-12-12 · runtime-item-slots · "A switch clears Redo. Undo of a switch from the tray keeps it." · switching back to the first persona through the picker takes the undo path, so an item edit's Redo stays.
+- 2026-12-12 · runtime-item-slots · src/lib/inventory/edit.ts:49 · a MethodExpression mutant survives: `item.description` (no trim).
+- 2026-12-12 · runtime-item-slots · src/lib/inventory/edit.ts:52 · an ArrayDeclaration mutant survives: `["Stryker was here"]` for `target.slotIds ?? []`.
+- 2026-12-12 · runtime-item-slots · src/lib/inventory/edit.ts:53 · an ArrayDeclaration mutant survives: `["Stryker was here"]` for `item.slotRule?.slotIds ?? []`.
+- 2026-12-12 · runtime-item-slots · src/lib/items.ts:223 · a MethodExpression mutant survives: `listOf<unknown>(raw)` (no `hasId` filter).
+- 2026-12-12 · runtime-item-slots · src/lib/items.ts:225 · two ConditionalExpression mutants survive: `true`.
+- 2026-12-12 · runtime-item-slots · src/lib/items.ts:225 · a LogicalOperator mutant survives: `isRecord(slotRule) || slotRule.mode === 'either'`.
+- 2026-12-12 · runtime-item-slots · src/lib/bodies.ts:90 · an OptionalChaining mutant survives: `world.bodies.length`.
+- 2026-12-12 · runtime-item-slots · src/lib/inventory/edit.ts:23,35, src/lib/items.ts:150, src/lib/bodies.ts:90 · an ArrowFunction mutant survives on each: `() => undefined`. Stryker marks all four static; check whether the run reloads module-level constants before writing tests.

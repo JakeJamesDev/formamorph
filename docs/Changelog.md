@@ -17,16 +17,16 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
 #### ➕ Added
 
 - **👤 User-facing**
+  - **Inventory:**
+    - **Items the story invents can now be worn or wielded, when the world has Bodies.** The AI picks the slot when you find, receive or buy the item. It stays unequipped until you equip it or the story puts it on.
+    - **Items the story invents now have an Edit button in their popup, for the description and slot.** An edit changes every copy of the item, and the AI reads it from the next turn. The slot is locked while anyone has a copy equipped. Undo is in the tray above the action box.
+    - **An item edit you undo can now be put back with Redo in the item's popup.** Redo stays until you edit the item again, finish a turn, or switch persona. Loading a save, rewinding or regenerating also clears it.
+    - **The Inventory tab can delete the items lying at your location.** The AI is never told. Undo in the tray above the action box brings them back. On a stack, Delete asks how many.
   - **Wiki:**
     - **The wiki sidebar now marks the page you are on and lists its sections.** Page groups open and close. Longer pages also start with an On this page list, which helps on mobile.
     - **The wiki's Scripts Reference and World Format pages now start with their sections closed.** Select a heading to open its section. Scripts Reference starts with a table of common tasks and groups its sections by topic. Links from the wiki, the help window and the Discord help bot open the right section.
-  - **Inventory:**
-    - **An item edit you undo can now be put back with Redo in the item's popup.** Redo stays until you edit the item again, finish a turn, or switch persona. Loading a save, rewinding or regenerating also clears it.
-  - **The Inventory tab can delete the items lying at your location.** The AI is never told. Undo in the tray above the action box brings them back. On a stack, Delete asks how many.
   - **The wiki and help window now list what a rewind puts back and what it keeps.** The How to Play page covers stats, World Options, items, memories, your own edits and script changes.
   - **The narrator now reads where each character is: here, nearby, elsewhere, or away.** The default narration prompt lists everyone in one Entities block with that line. In Custom Prompts, the Entities chip adds a **Roster** scope and a **Presence** option. The Test Bench's **AI Context** tab shows the block as **Entity Roster**.
-  - **Items the story invents now have an Edit button in their popup, for the description and slot.** An edit changes every copy of the item, and the AI reads it from the next turn. The slot is locked while anyone has a copy equipped. Undo is in the tray above the action box.
-  - **Items the story invents can now be worn or wielded, when the world has Bodies.** The AI picks the slot when you find, receive or buy the item. It stays unequipped until you equip it or the story puts it on.
 - **🛠️ Developer tooling**
   - **Probe Viewer:**
     - **Probes can now write a run record that the Probe Viewer page shows.** Run `npm run probe-viewer` to list runs and see each case's arms, metric tooltips, request sections and measured token counts.
@@ -45,7 +45,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The planning probe compares five planning setups, from Thinking off to a planner that reads an index of the world.** `npm run probe:planning -- smoke` plans and narrates five turns under each one. Its report lists incomplete replies and the cost of each setup.
   - **Formaquestion:**
     - **The new open-item probe asks Formaquestion 48 questions about the World Editor, against requests saved before the editor changes.** Run `npm run probe:world-open` for a score per group and the pass bar. Every help probe works again: they now start with the English text.
-  - **Equip, Body changes and the AI's inventory list now read a slot on items the AI creates.** No game step sets that slot yet. A save keeps a valid slot and drops a malformed one.
+  - **Equip, Body changes and the AI's inventory list now read a slot on items the AI creates.** A save keeps a valid slot and drops a malformed one.
 
 #### 🔧 Fixed
 
