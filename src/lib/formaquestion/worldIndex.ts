@@ -23,9 +23,16 @@ import { PLAYER_START } from '@/lib/playerStart';
 import { sourceKey, type WorldItemKind, type WorldSource } from './helpWorldSource';
 import { traitStatRows } from '@/lib/traitRows';
 
-/** The world slices the index reads: an editor's live world. */
-export type WorldIndexInput = Pick<World, 'worldOverview' | 'stats' | 'locations' | 'entities' | 'traits' | 'dictionaries'>
-  & Partial<Pick<World, 'scripts' | 'tools' | 'items' | 'effects' | 'bodies' | 'currencies' | 'placeholders' | 'connections' | 'entityGroups' | 'options'>>;
+/** The world slices the index reads and compares. `WorldIndexInput` comes from this list, so a read of any other slice fails typecheck. */
+export const WORLD_INDEX_SLICES = [
+  'worldOverview', 'stats', 'locations', 'entities', 'entityGroups', 'traits', 'dictionaries', 'scripts', 'tools', 'items', 'effects',
+  'bodies', 'currencies', 'placeholders', 'connections', 'options',
+] as const satisfies readonly (keyof World)[];
+
+export type WorldIndexSlice = (typeof WORLD_INDEX_SLICES)[number];
+
+/** What the index reads of a world: an editor's live world. */
+export type WorldIndexInput = Pick<World, WorldIndexSlice>;
 
 export interface WorldIndex {
   /** The world's sections, searched like the guide's. */
@@ -92,7 +99,9 @@ function scriptsBlock(scripts: readonly Script[] | undefined, text: (value: stri
   return scripts.map((script) => `**Script${script.name?.trim() ? ` ${script.name.trim()}` : ''} (${script.timing}):**\n${fenced(text(script.code))}`).join('\n\n');
 }
 
-const placeholdersOf = (world: WorldIndexInput) => allPlaceholders({ ...world, placeholders: world.placeholders ?? [], items: world.items ?? [] });
+// Each field is named, not spread: the fields are optional there, so a spread would hide a slice the list lacks.
+const placeholdersOf = ({ placeholders, entities, entityGroups, items, dictionaries }: WorldIndexInput) =>
+  allPlaceholders({ placeholders, entities, entityGroups, items, dictionaries });
 
 /** The world's text reader: placeholders as their chips, as the World Index shows them. */
 export function worldTextOf(world: WorldIndexInput): (value: string | undefined) => string {
@@ -371,11 +380,9 @@ export function worldIndexOfPages(pages: readonly WorldPage[]): WorldIndex {
 /** The slices one index was built from, so an unchanged world reuses it. */
 let last: { input: WorldIndexInput; index: WorldIndex } | undefined;
 
-const SLICES = ['worldOverview', 'stats', 'locations', 'entities', 'traits', 'dictionaries', 'scripts', 'tools', 'items', 'placeholders', 'connections', 'options'] as const;
-
 /** The index of `world`, rebuilt only when one of its slices changed identity. */
 export function worldIndexOf(world: WorldIndexInput): WorldIndex {
-  if (last && SLICES.every((slice) => last!.input[slice] === world[slice])) return last.index;
+  if (last && WORLD_INDEX_SLICES.every((slice) => last!.input[slice] === world[slice])) return last.index;
   const index = buildWorldIndex(world);
   last = { input: world, index };
   return index;

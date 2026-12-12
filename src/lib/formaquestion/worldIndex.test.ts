@@ -6,7 +6,7 @@ import { PLAYER_START } from '@/lib/playerStart';
 import { buildPlayerView } from './playerView';
 import { playerViewPages } from './gameWorld';
 import { playerViewWorld } from './playerViewWorld';
-import { buildWorldIndex, chipsFromText, PLAYER_START_LABEL, worldIndexOf, worldTextOf, type WorldIndexInput } from './worldIndex';
+import { buildWorldIndex, chipsFromText, PLAYER_START_LABEL, worldIndexOf, worldTextOf, type WorldIndexInput, type WorldIndexSlice } from './worldIndex';
 import { playerStartLabel } from '@/lib/locationCanvas';
 import { withFirstTraversable, withFirstStarts } from '@/lib/entityKind';
 import { oneRoutine, withoutTraversable } from '@/test/routines';
@@ -148,6 +148,61 @@ describe('the World Index', () => {
     const edited = { ...input, entities: [{ ...mara, playerDescription: 'A smith by the river.' }] };
     expect(worldIndexOf(edited)).not.toBe(first);
     expect(hits(edited, 'smith river')[0]).toMatchObject({ id: 'mara' });
+  });
+});
+
+describe('a rename in each slice the index compares', () => {
+  const renamed = 'Quillon';
+  const draught: Item = {
+    id: 'draught', name: 'Healing Draught', value: 10, currencyId: 'goats', equipRequires: [],
+    modifiers: [
+      { id: 'm1', kind: 'effect', when: 'used', effectId: 'poison' },
+      { id: 'm2', kind: 'body', when: 'equipped', pick: { kind: 'body', id: 'tall' } },
+    ],
+  };
+  const input = world({
+    items: [draught],
+    entities: [{ ...mara, groupId: 'guards', aiDescription: `Born in ${encodePlaceholderToken({ id: 'ph-town', mode: 'world', placementId: 'p1' })}.` }],
+    entityGroups: [{ id: 'guards', name: 'Guards', parentId: null }],
+    effects: [{ id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, modifiers: [] }],
+    bodies: [{ id: 'tall', name: 'Tall', entries: [], backdrop: { kind: 'plain' }, aspect: 1 }],
+    currencies: [{ id: 'goats', name: 'Goats', backing: { kind: 'name' } }],
+    placeholders: [{ id: 'ph-town', name: 'Town', values: [{ id: 'v1', text: 'Ashford' }] }],
+    connections: [{ id: 'c1', a: 'gate', b: 'gate', aToB: { hint: 'by ferry' } }],
+    options: [{ id: 'flag', name: 'Flag', type: 'boolean', shownToPlayer: true, midGame: false, default: false }],
+  });
+  const first = <T extends { name?: string }>(list: T[] | undefined): T[] => list!.map((one, at) => (at === 0 ? { ...one, name: renamed } : one));
+  // One edit per slice: a new slice with no edit here fails typecheck.
+  const edits: Record<WorldIndexSlice, Partial<WorldIndexInput>> = {
+    worldOverview: { worldOverview: { ...input.worldOverview, systemPrompt: renamed } },
+    stats: { stats: first(input.stats) },
+    locations: { locations: first(input.locations) },
+    entities: { entities: first(input.entities) },
+    entityGroups: { entityGroups: first(input.entityGroups) },
+    traits: { traits: first(input.traits) },
+    dictionaries: { dictionaries: first(input.dictionaries) },
+    scripts: { scripts: first(input.scripts) },
+    tools: { tools: first(input.tools) },
+    items: { items: first(input.items) },
+    effects: { effects: first(input.effects) },
+    bodies: { bodies: first(input.bodies) },
+    currencies: { currencies: first(input.currencies) },
+    placeholders: { placeholders: first(input.placeholders) },
+    connections: { connections: [{ ...input.connections![0], aToB: { hint: renamed } }] },
+    options: { options: first(input.options) },
+  };
+  const textOf = (one: WorldIndexInput) => {
+    const { lines, sections } = worldIndexOf(one).pickList();
+    return [...lines, ...sections.flat().map((section) => section.markdown)].join('\n');
+  };
+
+  it.each(Object.entries(edits))('%s gives a new index with the new name', (slice, edit) => {
+    const before = worldIndexOf(input);
+    expect(textOf(input)).not.toContain(renamed);
+    const edited = { ...input, ...edit };
+    expect(worldIndexOf(edited)).not.toBe(before);
+    // No page prints an entity group's name.
+    if (slice !== 'entityGroups') expect(textOf(edited)).toContain(renamed);
   });
 });
 

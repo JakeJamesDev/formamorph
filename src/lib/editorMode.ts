@@ -49,7 +49,8 @@ export function writeEditorMode(mode: EditorMode) {
 export interface EditorModeValue {
   mode: EditorMode;
   advanced: boolean;
-  setMode: (mode: EditorMode) => void;
+  /** Shows a mode and stores it as the author's preference. `store: false` shows it for this visit only. */
+  setMode: (mode: EditorMode, options?: { store?: boolean }) => void;
 }
 
 export const EditorModeContext = createContext<EditorModeValue>({

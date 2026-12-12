@@ -13,9 +13,9 @@ export function EditorModeProvider({ children, forcedMode, forcedNonce, lockedMo
   lockedMode?: EditorMode;
 }) {
   const [mode, setModeState] = useState<EditorMode>(() => forcedMode ?? readEditorMode());
-  const setMode = useCallback((next: EditorMode) => {
+  const setMode = useCallback((next: EditorMode, { store = true }: { store?: boolean } = {}) => {
     setModeState(next);
-    writeEditorMode(next);
+    if (store) writeEditorMode(next);
   }, []);
   const appliedNonce = useRef(forcedNonce);
   useEffect(() => {

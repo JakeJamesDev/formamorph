@@ -223,7 +223,8 @@ The inventory lists each missing fact with its tab. All of it is in scope, with 
 
 ### Source links
 
-- A World Option source opens that Option. A custom prompt source opens its Custom Prompts sub-tab.
+- A World Option source opens that Option. A custom prompt source opens its Custom Prompts sub-tab with that prompt selected. The AI-Facing Description source opens Overview > Details.
+- A source whose tab Simple mode hides switches the editor to Advanced and opens there, as a Take Me There request does. Today these are custom prompts, scripts, World Tools, and an entity's own stats and traits. While the Authoring Tour runs, no source changes the mode.
 - Each new page kind opens its item. Equipment opens its tab under Items, and an owned placeholder opens its owner on the Placeholders tab.
 
 ### Library editors (Q10, D3, D4)
@@ -278,9 +279,11 @@ A good test here reads what goes out: the request body or the page text. It does
   - Cases gain an open Surface and a focus. The question does not name the item.
   - Fact groups: open item, placeholders, conditions, entry matching, modifiers, effects, openings, World details, World Options, used by, corrected facts, tab list, library editors, and "not listed".
   - Three different questions per group, five runs each: 15 runs per group and 210 in all.
-  - The "not listed" group passes when the answer does not claim "none" for a fact the page leaves out.
-  - Two more groups run with an item open: questions about the app, and questions about another item. They must not score below the control arm.
-  - The control arm sends request bodies saved from the build before this effort, in the same batch. The first ticket saves them, before any page changes.
+  - The tab list and World details groups set the open tab and no item. No question contains its own answer.
+  - The "not listed" group passes when the answer does not claim "none" for a fact the page leaves out. Its facts are an item's starting holders, an entity's image tags and world script run order. The report prints this group's answers in full, unscored, because text matching cannot find an invented value.
+  - Two more groups run with an item open: questions about the app, and questions about another item. They stay out of the 210. They must not score below the control arm.
+  - The control arm sends request bodies saved from the build before this effort, in the same batch. The first ticket saves them, before any page changes. It saves five passes per question, because the AI pick changes between runs, and run N sends pass N. Only the transport may differ from the saved body: model name, streaming and reasoning.
+  - The probe sends a failed request again. One that still fails counts as wrong in both arms, and the report gives the failure count beside the verdict.
   - The page and request tests are the hard gate for each fact. The probe shows that the model uses the facts.
   - Answer keys are fixed before the scored batch.
   - The in-game leak cases run again at the close.
