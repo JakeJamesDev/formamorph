@@ -36,4 +36,36 @@ describe('probe viewer run page', () => {
     await vi.waitFor(() => expect(document.querySelector('.settings')).not.toBeNull());
     expect(document.querySelector('.settings')?.textContent).toBe('Settings meaning 0.39, cap 1 · module f00d');
   });
+
+  const openRun = async (arms: string[]) => {
+    window.history.replaceState(null, '', '/run/p/1');
+    document.body.innerHTML = '<div id="app"></div>';
+    const header = {
+      probe: 'p', date: '2026-12-10T00:00:00Z', commit: 'abc', arms: arms.map((id) => ({ id })),
+      metrics: [{ id: 'm', label: 'Score', tip: 'A score.', better: 'higher', primary: true }],
+    };
+    const records = arms
+      .map((arm, i) => JSON.stringify({ case: 'c1', arm, input: 'in', request: { messages: [{ role: 'user', content: 'hi' }] }, output: `out ${arm}`, metrics: { m: i + 1 } }))
+      .join('\n');
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ id: 'p/1', header, records, tokens: null, stars: [] }) })));
+    await import('./page.mjs');
+    await vi.waitFor(() => expect(document.querySelectorAll('.col')).toHaveLength(arms.length));
+  };
+  const rowPills = () => [...document.querySelectorAll('.case-row .pill')].map((p) => p.textContent);
+
+  it('swaps between three or more arms and shows the open arm in the case list', async () => {
+    await openRun(['a', 'b', 'c']);
+    expect(document.querySelector('.run')?.classList.contains('swap')).toBe(true);
+    expect(rowPills()).toEqual(['1']);
+    document.querySelector<HTMLButtonElement>('button[data-tab="c"]')?.click();
+    expect([...document.querySelectorAll<HTMLElement>('.col.active')].map((c) => c.dataset.arm)).toEqual(['c']);
+    expect(rowPills()).toEqual(['3']);
+    expect(new URL(window.location.href).searchParams.get('arm')).toBe('c');
+  });
+
+  it('keeps two arms side by side', async () => {
+    await openRun(['a', 'b']);
+    expect(document.querySelector('.run')?.classList.contains('swap')).toBe(false);
+    expect(rowPills()).toEqual(['a 1', 'b 2']);
+  });
 });

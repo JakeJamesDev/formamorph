@@ -14,6 +14,8 @@ const size = (tokens, tip = TOKENS_TIP) =>
 const inputText = (input) =>
   input == null ? '' : typeof input === 'string' ? input : Object.entries(input).map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join('\n');
 const DIRTY_TIP = 'Run started from a working tree with uncommitted changes to tracked files.';
+/** Past two arms, columns are too narrow to read: one arm shows at a time. */
+const swaps = (view) => view.arms.length > 2;
 const toneClass = (tone) => (tone === 'good' ? 'good' : tone === 'bad' ? 'bad' : '');
 
 async function showHome() {
@@ -62,21 +64,22 @@ function provenance(view, id) {
   </header>`;
 }
 
-function caseRow(c, view, selected) {
+function caseRow(c, view, selected, armId) {
   const primary = primaryMetric(view);
   const first = Object.values(c.arms)[0];
-  const pills = view.arms
+  const swap = swaps(view);
+  const pills = (swap ? view.arms.filter((arm) => arm.id === armId) : view.arms)
     .map((arm) => {
       const record = c.arms[arm.id];
-      if (!record) return `<span class="pill" title="No record for arm ${esc(arm.id)} in this case.">${esc(arm.id)} —</span>`;
+      if (!record) return `<span class="pill" title="No record for arm ${esc(arm.id)} in this case.">${swap ? '' : `${esc(arm.id)} `}—</span>`;
       const metric = primary && record.metrics.find((m) => m.id === primary.id);
       return metric
-        ? `<span class="pill" title="${esc(`${arm.id}: ${metric.label} ${num(metric.value)}. ${metric.tip}`)}">${esc(arm.id)} ${esc(num(metric.value))}</span>`
+        ? `<span class="pill" title="${esc(`${arm.id}: ${metric.label} ${num(metric.value)}. ${metric.tip}`)}">${swap ? '' : `${esc(arm.id)} `}${esc(num(metric.value))}</span>`
         : `<span class="pill">${esc(arm.id)}</span>`;
     })
     .join('');
   const star = c.stars.length ? `<span class="star" title="${esc(starTip(c.stars))}">★</span>` : '';
-  return `<div class="case-row${c.id === selected ? ' sel' : ''}" data-case="${esc(c.id)}"><span class="cid">${star}${esc(c.id)}</span><span class="pills">${pills}</span><span class="input">${esc(inputText(first?.input))}</span></div>`;
+  return `<div class="case-row${c.id === selected ? ' sel' : ''}" data-case="${esc(c.id)}"><span class="cid" title="${esc(c.id)}">${star}${esc(c.id)}</span><span class="pills">${pills}</span><span class="input">${esc(inputText(first?.input))}</span></div>`;
 }
 
 const starLine = (s) => (s.arm ? `Arm ${s.arm}: ${s.note}` : s.note);
@@ -206,9 +209,9 @@ async function showRun(id) {
   };
   const renderList = () => {
     const cases = visibleCases(view, { sort: state.sort, starredOnly: state.starred });
-    app.querySelector('.case-list').innerHTML = cases.map((c) => caseRow(c, view, state.case)).join('') || '<p class="empty">No records yet.</p>';
+    app.querySelector('.case-list').innerHTML = cases.map((c) => caseRow(c, view, state.case, state.arm)).join('') || '<p class="empty">No records yet.</p>';
   };
-  app.innerHTML = `<div class="run">${provenance(view, id)}<div class="body"><nav class="cases">${sortBar(view, state.sort)}${starFilter(view, state.starred)}<div class="case-list"></div></nav><main class="main"></main></div></div>`;
+  app.innerHTML = `<div class="run${swaps(view) ? ' swap' : ''}">${provenance(view, id)}<div class="body"><nav class="cases">${sortBar(view, state.sort)}${starFilter(view, state.starred)}<div class="case-list"></div></nav><main class="main"></main></div></div>`;
   renderList();
   renderCase(view, state.case, state.arm);
   app.querySelector('.cases').addEventListener('click', (event) => {
@@ -244,6 +247,7 @@ async function showRun(id) {
     state.arm = tab.dataset.tab ?? null;
     for (const b of app.querySelectorAll('button[data-tab]')) b.setAttribute('aria-selected', String(b === tab));
     for (const col of app.querySelectorAll('.col')) col.classList.toggle('active', col instanceof HTMLElement && col.dataset.arm === state.arm);
+    if (swaps(view)) renderList();
     remember();
   });
 }
