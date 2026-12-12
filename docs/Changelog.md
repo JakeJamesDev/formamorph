@@ -33,7 +33,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The Probe Viewer now shows starred cases with their reasons and exports a run as one HTML file.** Star a case with `--star`, filter to starred cases, and write a self-contained page with `--export`.
     - **The retrieval probe now plays a world on the cloud endpoint and writes its scored turns to the Probe Viewer.** Run `npm run probe:retrieval -- --world emberwatch` to capture and score the name and role-word scripts.
   - **Context Selection:**
-    - **Context Selection picks each turn's world records in code, with a tier and here mark per record.** The retrieval probe now scores this module's picks. Nothing in play uses it yet.
+    - **Context Selection picks each turn's world records in code, with a tier per record.** The retrieval probe now scores this module's picks. Nothing in play uses it yet.
     - **The Entities, Location and Dictionary chips now offer a Selected scope that renders the turn's selection.** Each record shows at its own detail. With no selection, the Entities chip renders the Roster scope, and the other two render the scopes they replace. No default prompt uses it yet.
     - **The narration A/B probe replays captured turns with today's context against Context Selection's.** `npm run probe:narration-ab` scores coverage and tokens on every captured turn, narrates a fixed 40-turn sample, and labels fact errors blind.
     - **The narration A/B probe now tests one-line entries for the records the selection leaves out.** A third arm lists each one as a single line marked not here. The report counts fact errors on not-here records and stars the evidence turns.
