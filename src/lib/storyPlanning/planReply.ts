@@ -12,14 +12,14 @@ export interface PlanReply {
   named: NamedRecords[] | null;
 }
 
-const LABEL_RE = /^[\s*_#>-]*(records?(?:\s+used)?|moment|cast|beats?|scene|plan)\s*[*_]*\s*(?::[\s*_]*(.*))?$/i;
+const LABEL_RE = /^[\s*_#>-]*((?:world\s+)?records?(?:\s+used)?|moment|cast|beats?|scene|plan)\s*[*_]*\s*(?::[\s*_]*(.*))?$/i;
 const BULLET_RE = /^\s*(?:[-*•]|\d+[.)])\s+/;
 const SEPARATOR_RE = /[,;|]/;
 const NONE_RE = /^(?:none|nothing|n\/a|no\s+(?:(?:new|other|more|further)\s+)?(?:world\s+)?(?:records?|entry|entries|names?))\b/i;
 
 const labelOf = (line: string) => {
   const match = LABEL_RE.exec(line);
-  return match && { name: match[1].toLowerCase(), record: /^record/i.test(match[1]), rest: (match[2] ?? '').trim() };
+  return match && { name: match[1].toLowerCase(), record: /record/i.test(match[1]), rest: (match[2] ?? '').trim() };
 };
 
 const nameKey = (text: string) => text

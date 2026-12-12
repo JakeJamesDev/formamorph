@@ -1,12 +1,12 @@
 // Writes a run's blind batches from its stored scenes. No network call. A later call with --pairs adds comparisons.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { BLIND_SEED, counter, INSTRUCTIONS, pairBatches, planBatches, sceneBatches, scenePairs } from '../blind';
+import { BLIND_SEED, counter, directionBatches, INSTRUCTIONS, pairBatches, planBatches, sceneBatches, scenePairs } from '../blind';
 import { batchNames, blindFolder, loadEntries, loadRecords, makeLabelFolder, readKey, runDir, writeKey } from '../blindFiles';
 import type { ModeArgs } from '../mode';
 import { defaultPairs, parsePairs, sidesId } from '../score';
 
-export const summary = "--run <folder>: the blind batches of a run's scenes, pairs and plans; --pairs a:b,c:d adds comparisons later; no network";
+export const summary = "--run <folder>: the blind batches of a run's scenes, pairs, plans and directions; --pairs a:b,c:d adds comparisons later; no network";
 
 export async function run(args: ModeArgs) {
   const { opt, runs } = args;
@@ -34,8 +34,10 @@ export async function run(args: ModeArgs) {
     const scenes = sceneBatches(entries, recordsOf, options);
     const plans = planBatches(entries, recordsOf, options);
     Object.assign(key.scenes, scenes.key);
+    const directions = directionBatches(entries, recordsOf, options);
     Object.assign(key.plans, plans.key);
-    batches.push(...scenes.batches, ...plans.batches);
+    Object.assign(key.directions, directions.key);
+    batches.push(...scenes.batches, ...plans.batches, ...directions.batches);
   }
   for (const [kind, text] of Object.entries(INSTRUCTIONS)) writeFileSync(path.join(folder, `HOW-TO-${kind.toUpperCase()}.md`), text);
   for (const b of batches) writeFileSync(path.join(folder, `${b.name}.md`), b.text);

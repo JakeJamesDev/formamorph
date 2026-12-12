@@ -10,8 +10,14 @@ export const PLANNING_ARMS = [
   { id: 'code-picked', description: 'Thinking off, plus one or two unused records that code picks and offers as optional' },
   { id: 'planning-index', description: "Today's Planning, plus the index of every record" },
   { id: 'planner-new', description: 'The new planner: story, action, index and the blocks around the player in; records used, cast and concrete beats out' },
+  { id: 'planner-two', description: 'The new planner in two calls: first what happens next and the records it uses, then cast and beats from those records in full' },
 ] as const;
 export type PlanningArmId = typeof PLANNING_ARMS[number]['id'];
+
+/** The planners that name their records, in one call and in two. */
+export const NEW_PLANNERS = ['planner-new', 'planner-two'] as const satisfies readonly PlanningArmId[];
+export type NewPlanner = typeof NEW_PLANNERS[number];
+export const isNewPlanner = (side: string): side is NewPlanner => NEW_PLANNERS.some((s) => s === side);
 
 /** The label a plan's beats stand under. */
 export const BEATS_LABEL = /^[\s*#_-]*beats\b/im;
@@ -71,23 +77,35 @@ export interface CallCost { promptTokens: number | null; replyTokens: number | n
 /** A name the player has not heard, which a plan shows under a label. */
 export interface HiddenName { name: string; creatureOrGroup: boolean }
 
-/** One planner call. A two-call planner has a `direction` and a `scene` step; every other planner has one `plan`. */
+/** One planner call. The two-call planner has a `direction` and a `scene` step; every other planner has one `plan`. */
 export interface PlannerStep extends CallCost {
   step: 'plan' | 'direction' | 'scene';
   request: Record<string, unknown> & { messages: Message[] };
   reply: string;
-  /** Why the reply could not be read, or null. */
+  /** What kept the reply from being read in full, or null. The step fails only when it leaves no plan. */
   unreadable: string | null;
   /** Each name on the reply's record line with the records it matches: none for a name no record has, two for a
    *  name two records share. Empty for an explicit "none"; null when the reply has no record line. */
   named: { name: string; keys: string[] }[] | null;
   /** The reply stopped at its token cap. */
   cut: boolean;
-  /** The plan as narration got it, its record line taken out; null when nothing was left. */
+  /** The plan as narration got it, its record line taken out; for a `direction` step, the direction as the scene
+   *  call got it. Null when nothing was left. */
   plan: string | null;
+  /** Prompt tokens of the full records a `scene` step reads. */
+  recordTokens?: number | null;
   /** The names this plan shows under a label, and whether each stands for a creature or a group. */
   hidden?: HiddenName[];
 }
+
+/** Whether a step left nothing to go on with, so that its turn ran without a plan. */
+export const stepFailed = (step: Pick<PlannerStep, 'plan'>) => step.plan === null;
+/** Whether a step's reply lacks a part, and still leaves something to go on with. */
+export const stepFaulty = (step: Pick<PlannerStep, 'plan' | 'unreadable'>) => !stepFailed(step) && step.unreadable !== null;
+/** The step whose plan narration reads. */
+export const planStep = (planner: readonly PlannerStep[]) => planner.find((s) => s.step !== 'direction');
+/** The step that names the records. */
+export const recordStep = (planner: readonly PlannerStep[]) => planner.find((s) => s.step !== 'scene');
 
 /** A record an arm put before the narrator, and what put it there. */
 export interface PickedRecord { key: string; by: 'planner' | 'cast' | 'action' | 'code' }

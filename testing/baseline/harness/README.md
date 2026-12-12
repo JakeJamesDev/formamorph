@@ -160,7 +160,7 @@ npx vite-node testing/baseline/harness/tool-spill-probe.cli.ts -- --world emberw
 ## Planning probe
 
 Measures what the planner does to a scene: the [Story Planning spec](../../../docs-internal/specs/story-planning/spec.md)
-compares five arms on one fixed set of turns. The probe holds the turns, the records each story has used, the
+compares six arms on one fixed set of turns. The probe holds the turns, the records each story has used, the
 **Thinking off** request of every turn, and the blind scoring.
 
 ```bash
@@ -209,7 +209,7 @@ render, or leaves out the latest narration.
 A run folder also holds `planned.jsonl`: every planned turn whole, with its past, place, cast and records. The scorer
 reads it with `readPlanned` from [`planning/run.ts`](planning/run.ts).
 
-### The five arms
+### The six arms
 
 [`planning/arms.ts`](planning/arms.ts) builds each arm's requests and reads the planner's reply.
 
@@ -220,11 +220,18 @@ reads it with `readPlanned` from [`planning/run.ts`](planning/run.ts).
 | `code-picked` | none | The `off` request, with up to two unused records offered after the action |
 | `planning-index` | Today's, with the index of the world's records | The plan, as the app sends it |
 | `planner-new` | Its own prompt, over today's context blocks and the index | The action, the planned records in full, then the plan |
+| `planner-two` | Two: the **direction** call, then the **scene** call | The same as `planner-new` |
 
 - 📚 **The index, the record reader, the picker and the name filter** are app code, in
   [`src/lib/storyPlanning/`](../../../src/lib/storyPlanning/). The app does not call them yet.
 - ✍️ **The new prompt** is in [`planning/prompts.ts`](planning/prompts.ts). The app's prompts do not change.
-- 🚪 **A `planner-new` reply with no plan in it**, or a failed call, sends the `off` request.
+- 🔀 **The two calls of `planner-two`**: the direction call reads the recent story, the action and the index. It returns
+  what happens next and the records that uses. The scene call reads the direction, those records in full, and the
+  blocks `planner-new` reads. It returns the cast and the beats.
+- 🙈 **Narration never gets the direction.** It gets the records of both calls and the scene's plan.
+- 🚪 **A failed call, or a reply with nothing to go on**, sends the `off` request. It counts as a **failure** of that
+  step. A reply that only lacks a part counts as a **fault**, and the turn keeps its plan.
+- ✂️ **A reply cut at the cap** is a fault. The direction keeps its last complete sentence, the scene its last complete line.
 - 📝 **A `planner-new` reply with no record line** sends its plan and no records. When the line names nothing the world
   holds, or says "none", the records of the action and the cast still go in full.
 - ➖ **The picker offers nothing** when no unused record links to the place or the people present. The turn then
@@ -236,8 +243,10 @@ reads it with `readPlanned` from [`planning/run.ts`](planning/run.ts).
 
 - `--turns a,b` and `--arms a,b` narrow it. Held-out turns are refused, because prompts are changed on what it shows.
 - The mode stops when a turn's `off` request or record list differs from the sample's.
-- The run folder holds `report.json`: the mean cost per arm, every reply with a missing part or a cut end and its
-  cause, the record names that match nothing, and the longest `planner-new` reply.
+- The run folder holds `report.json`: the mean cost per arm and per call, every reply with a missing part or a cut end
+  and its cause, the record names that match nothing, and the longest reply of each call.
+- **Extra prompt** is what the second call of `planner-two` adds: the prompt of its direction call, and the full records
+  its scene call reads.
 - 🏷️ **Labels**: the report counts the plans that show a label in place of a name the player has not heard, and how many
   of those labels stand for a creature or a group. It lists every name, because a name the plan made up counts as
   neither.
@@ -278,6 +287,7 @@ npm run probe:planning -- page --run <run folder>      # the blind sample page f
 | `pairs` | Which of two scenes is the better next scene. Every pair comes in both orders, in different batches. |
 | `scenes` | Which unused records the scene takes a fact from, and what it gets wrong. |
 | `plans` | Whether the direction follows the action, the beats follow it and are concrete, and which facts they break. |
+| `directions` | Whether a direction of `planner-two` follows the action. Its batches are apart, because a direction shows the arm. |
 
 How the report counts:
 
@@ -290,14 +300,17 @@ How the report counts:
   for example. Records the action names are a count of their own, so a sentence that fits both kinds counts in each.
 - **Records the action names** and records that a scene **only names** are counted apart.
 - Scores are split by slow and tense, and slow turns again by source.
-- **Listed records**: how many unused records `planner-new` lists that its beats do not name, and whether the scene uses
+- **Listed records**: how many unused records each new planner lists that its beats do not name, and whether the scene uses
   them anyway.
+- **Good and weak plans**: each new planner's preference against Thinking off, split by what the labels say of its plan.
+- **Where a record error starts**: in the plan, or in narration, and whether narration had that record in full.
 - **Turns with nothing on offer**: the turns where `code-picked` equals `off`, and its win rate with and without them.
 
 Useful options:
 
 - `blind --pairs code-picked:planner-new` adds a comparison to a run that is already labeled. It reads the stored scenes.
-  The default sets every arm against Thinking off and against today's Planning.
+  The default sets every arm against Thinking off and against today's
+  Planning, and `planner-two` against `planner-new`.
 - `page --pairs a:b --count 20` picks what the page shows. It saves each choice in `page-choices.json`, and the next
   `score` sets the choices beside the judges'. "No Difference" is counted and leaves the agreement rate.
 - `noise --turns 2` is a smoke run, and `--runs` sets the narrations per side. `blind --pairs-per-batch` and

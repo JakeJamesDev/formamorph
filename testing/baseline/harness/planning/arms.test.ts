@@ -5,10 +5,10 @@ import { sanitizePlanForReveal } from '@/lib/stagedPlanning';
 import { planTurn } from '@/lib/turnPipeline/planTurn';
 import { runTurn, type TurnRequestAdapter } from '@/lib/turnPipeline/turnRunner';
 import { worldContext } from '../capturedTurns';
-import { offeredNarration, plannerRequest, readPlanned, recordsOf, runArm, requestProblems, turnInput, turnMaterial, type Call } from './arms';
+import { offeredNarration, plannerRequest, readDirection, readPlanned, readScene, recordsOf, runArm, requestProblems, sceneRequest, turnInput, turnMaterial, type Call } from './arms';
 import { storyCases, type PlanningCase, type Story } from './cases';
 import type { HostedReply } from './hosted';
-import { indexBlock, NEW_CLOSING } from './prompts';
+import { DIRECTION_CLOSING, SCENE_CLOSING, indexBlock, NEW_CLOSING } from './prompts';
 import { readText } from './records';
 
 const story: Story = {
@@ -42,6 +42,15 @@ async function appTurn(mode: 'off' | 'precall', planned = '') {
   });
   return sent;
 }
+
+/** The emberwatch tavern, where the story has named neither of the two who are there. */
+const tavernCase = async (action = 'I wait.') => storyCases(await worldContext('emberwatch', [], null), {
+  id: 'test', world: 'emberwatch', part: 'main', rolls: { 'Class Garb': 'blue robes', Heritage: 'a quick frame', 'Lost Sentry': 'Tam Harrow' },
+  turns: [
+    { place: 'The Cinder and Crown', here: ['Corvin Vale', 'Wenna Tallow'], narration: 'You sit down by the hearth.', digest: 'You sit down.' },
+    { action, mood: 'slow', here: ['Corvin Vale', 'Wenna Tallow'] },
+  ],
+})[0];
 
 const run = (arm: Parameters<typeof runArm>[1], planned: string | Error = '') => {
   const call = vi.fn<Call>(async () => {
@@ -146,13 +155,7 @@ describe('arm 5, by the rows of the reply table', () => {
   });
 
   it('gives an unheard character that label in its own record and in the others', async () => {
-    const [tavern] = storyCases(await worldContext('emberwatch', [], null), {
-      id: 'test', world: 'emberwatch', part: 'main', rolls: { 'Class Garb': 'blue robes', Heritage: 'a quick frame', 'Lost Sentry': 'Tam Harrow' },
-      turns: [
-        { place: 'The Cinder and Crown', here: ['Corvin Vale', 'Wenna Tallow'], narration: 'You sit down by the hearth.', digest: 'You sit down.' },
-        { action: 'I wait.', mood: 'slow', here: ['Corvin Vale', 'Wenna Tallow'] },
-      ],
-    });
+    const tavern = await tavernCase();
     const { request } = readPlanned(tavern, 'planner-new', reply('Records: none\nCast:\n- Corvin Vale (the gambler) - at the dice table\n- Wenna Tallow (the keeper) - by the hearth\nBeats: They argue.'));
     expect(last(request)).toContain('- **the gambler**\n  - **pronouns:**');
     expect(last(request)).toContain("the keeper is the gambler's creditor");
@@ -212,6 +215,168 @@ describe('arm 5, by the rows of the reply table', () => {
     expect(request.messages).toEqual(c.off);
     expect(step).toMatchObject({ unreadable: '503 busy', plan: null, promptTokens: null });
     expect(narration).toBe('Moth nods.');
+  });
+});
+
+describe('arm 6, the direction call', () => {
+  const read = (text: string, over: Partial<HostedReply> = {}) => readDirection(c, reply(text, over));
+  const idOf = (key: string) => c.turn.records.find((r) => r.key === key)!.id;
+  /** The road and the lore entry share their name, so it brings both. */
+  const SWITCHBACKS = ['l:The Switchbacks', 'd:The Switchbacks'];
+  const DIRECTION = 'Moth answers about the blackdamp. She names the Switchbacks.';
+
+  it('reads the story, the action, the place and the index, and no other block', () => {
+    const [two, one] = (['planner-two', 'planner-new'] as const).map((arm) => plannerRequest(c, arm).request);
+    const system = String(two.messages[0].content);
+    expect(system).toContain('The Upper Market');
+    const index = (text: string) => text.slice(text.indexOf('## World Records'), text.indexOf('Respond in exactly this format:'));
+    expect(index(system)).toBe(index(String(one.messages[0].content)));
+    for (const block of ['## Game World', '## Player Character', '## Current Location', '## Entities in', '## Entities Known', '**description:**']) {
+      expect([block, system.includes(block)]).toEqual([block, false]);
+    }
+    const story5 = last(one).slice(0, last(one).indexOf(NEW_CLOSING));
+    expect(last(two)).toBe(story5 + DIRECTION_CLOSING);
+    expect(story5).toContain('Moth pours you a cup of tea.');
+    expect(two.max_tokens).toBe(1024);
+  });
+
+  it('gives the direction without its label, and the records its line names', () => {
+    const { reading, ids } = read(`**Direction:** ${DIRECTION}\nRecords: The Switchbacks; The Moon Gate`);
+    expect(reading).toMatchObject({ plan: DIRECTION, unreadable: null, cut: false, named: [{ name: 'The Switchbacks', keys: SWITCHBACKS }, { name: 'The Moon Gate', keys: [] }] });
+    expect(ids).toEqual(SWITCHBACKS.map(idOf));
+    expect(read(`Direction: ${DIRECTION}\nRecords: none`)).toMatchObject({ ids: [], reading: { unreadable: null, named: [] } });
+  });
+
+  it('keeps a direction with no record line, or no name that matches, as a fault', () => {
+    expect(read(`Direction: ${DIRECTION}`)).toMatchObject({ ids: [], reading: { plan: DIRECTION, named: null, unreadable: 'no record line' } });
+    expect(read(`Direction: ${DIRECTION}\nRecords: The Moon Gate`)).toMatchObject({ ids: [], reading: { plan: DIRECTION, unreadable: 'a record line where no name matches' } });
+  });
+
+  it('keeps a reply cut at the cap up to its last complete sentence', () => {
+    const cut = { finish: 'length' };
+    expect(read('Direction: Moth says "It kills." Then she tur', cut).reading).toMatchObject({ plan: 'Moth says "It kills."', cut: true, unreadable: 'cut off at the cap, no record line' });
+    expect(read(`Direction: ${DIRECTION}\nRecords: The Switchbacks; The Up`, cut)).toMatchObject({ ids: [], reading: { plan: DIRECTION, unreadable: 'cut off at the cap, no record line' } });
+    // The period of a title in the cut line ends no sentence.
+    expect(read(`Direction: ${DIRECTION}\nRecords: The Switchbacks; Mrs. Oa`, cut)).toMatchObject({ ids: [], reading: { plan: DIRECTION, unreadable: 'cut off at the cap, no record line' } });
+    expect(read('Direction: Moth turns to the', cut).reading).toMatchObject({ plan: null, unreadable: 'no direction' });
+    expect(read('Direction: Moth turns to Mrs. Oa', cut).reading.plan).toBeNull();
+    expect(read('Direction: Moth pays. Then Mr. Bl', cut).reading.plan).toBe('Moth pays.');
+  });
+
+  it('has no direction in an empty reply or in a record line alone', () => {
+    expect(read(' ').reading).toMatchObject({ plan: null, unreadable: 'empty reply' });
+    for (const none of ['', ' none', ' N/A']) expect(read(`Direction:${none}\nRecords: none`).reading, none).toMatchObject({ plan: null, unreadable: 'no direction' });
+  });
+});
+
+describe('arm 6, the scene call', () => {
+  const blockOf = (message: string) => message.slice(message.indexOf('World records behind this scene'), message.indexOf(SCENE_CLOSING));
+  const idsOf = (p: PlanningCase, ...names: string[]) => recordsOf(p).filter((r) => names.includes(r.name) && r.kind === 'entity').map((r) => r.id);
+  const SCENE = 'Cast:\n- Corvin Vale (the gambler) - at the dice table\nBeats:\n1. Corvin Vale deals.';
+
+  it("reads the one-call planner's blocks, the direction, and the records in full under their real names", async () => {
+    const tavern = await tavernCase('I ask Corvin Vale for a game.');
+    const { request, bare } = sceneRequest(tavern, 'Corvin Vale deals.', idsOf(tavern, 'Wenna Tallow'));
+    const system = String(request.messages[0].content);
+    const one = String(plannerRequest(tavern, 'planner-new').request.messages[0].content);
+    const context = (text: string, end: string) => text.slice(text.indexOf('## Game World'), text.indexOf(end));
+    expect(context(system, 'Respond in exactly this format:').trim()).toBe(context(one, '## World Records').trim());
+    expect(system).not.toContain('## World Records');
+    const message = last(request);
+    expect(blockOf(message)).toContain('She has poured beer under the keep');
+    expect(blockOf(message)).toContain('He believes the king');
+    expect(blockOf(message)).toMatch(/- \*\*Corvin Vale\*\*[^]*- \*\*Wenna Tallow\*\*/);
+    expect(message.indexOf('What happens next: Corvin Vale deals.')).toBeLessThan(message.indexOf('World records behind this scene'));
+    expect(message).toContain('What happens next: Corvin Vale deals.');
+    expect(request.max_tokens).toBe(1024);
+    expect(last(bare!)).toBe(message.replace(blockOf(message), ''));
+  });
+
+  it('holds no record block when neither the direction nor the action names one', async () => {
+    const { request, bare } = sceneRequest(await tavernCase(), 'A horn sounds.', []);
+    expect(last(request)).not.toContain('World records behind this scene');
+    expect(bare).toBeNull();
+  });
+
+  it('gives narration the records of the direction, the cast and the action, with unheard names hidden', async () => {
+    const tavern = await tavernCase('I ask about Mara Venn.');
+    const { request, picked, reading } = readScene(tavern, reply(SCENE), idsOf(tavern, 'Wenna Tallow'));
+    expect(Object.fromEntries(picked.map(({ key, by }) => [key, by]))).toMatchObject({ 'e:Wenna Tallow': 'planner', 'e:Corvin Vale': 'cast', 'e:Mara Venn': 'action' });
+    expect(last(request)).toContain('the gambler deals.');
+    expect(last(request)).not.toContain('Corvin');
+    expect(reading).toMatchObject({ unreadable: null, named: null });
+  });
+
+  it('narrates a plan and its records as the one-call planner does', () => {
+    const one = readPlanned(c, 'planner-new', reply(`Records: The Switchbacks\n${PLAN}`));
+    const two = readScene(c, reply(PLAN), recordsOf(c).filter((r) => r.name === 'The Switchbacks').map((r) => r.id));
+    expect([two.request, two.picked, two.reading.plan]).toEqual([one.request, one.picked, one.reading.plan]);
+  });
+
+  it('keeps a reply cut at the cap up to its last complete line', () => {
+    const { reading } = readScene(c, reply(`${CAST}\nBeats:\n1. Moth names the price.\n2. Bracken lau`, { finish: 'length' }), []);
+    expect(reading).toMatchObject({ cut: true, unreadable: 'cut off at the cap' });
+    expect(reading.plan).toContain('1. Moth names the price.');
+    expect(reading.plan).not.toContain('2.');
+  });
+});
+
+describe('arm 6, both calls', () => {
+  const DIRECTION = 'Direction: Moth answers.\nRecords: The Switchbacks';
+  /** The requests sent, and the turn they leave, when the two planner calls give these replies. */
+  const runTwo = async (direction: string | Error, scene: string | Error = PLAN, count: (m: unknown) => Promise<number | null> = async () => 60) => {
+    const replies = [direction, scene];
+    const sent: string[] = [];
+    const call: Call = async (request) => {
+      const system = String(request.messages[0].content);
+      const at = system.includes('You are the story planner') ? 0 : system.includes('You are the scene planner') ? 1 : 2;
+      sent.push(['direction', 'scene', 'narration'][at]);
+      const text = at === 2 ? 'Moth nods.' : replies[at];
+      if (text instanceof Error) throw text;
+      return reply(text);
+    };
+    return { sent, planned: await runArm(c, 'planner-two', 1, call, count) };
+  };
+
+  it('sends the direction to the scene call and not to narration', async () => {
+    const { sent, planned } = await runTwo(DIRECTION);
+    expect(sent).toEqual(['direction', 'scene', 'narration']);
+    expect(planned.planner.map((s) => [s.step, s.unreadable])).toEqual([['direction', null], ['scene', null]]);
+    expect(last(planned.planner[1].request)).toContain('What happens next: Moth answers.');
+    expect(last(planned.planner[1].request)).toContain('forty-one hairpins cut into the valley wall');
+    expect(last(planned.request)).toContain('Moth names the price');
+    expect(JSON.stringify(planned.request)).not.toContain('Moth answers.');
+    expect(planned.picked).toContainEqual({ key: 'l:The Switchbacks', by: 'planner' });
+    expect(planned.repeatedTokens).toBe(40);
+  });
+
+  it('counts the prompt tokens the records add to the scene call', async () => {
+    expect((await runTwo(DIRECTION)).planned.planner[1].recordTokens).toBe(40);
+    expect((await runTwo(DIRECTION, PLAN, async () => null)).planned.planner[1].recordTokens).toBeNull();
+  });
+
+  it.each([['a failed call', new Error('503 busy'), '503 busy'], ['an empty reply', '', 'empty reply'], ['no direction', 'Records: Moth', 'no direction']])('runs the turn as Off after %s in the direction, with no scene call', async (_, direction, cause) => {
+    const { sent, planned } = await runTwo(direction);
+    expect(sent).toEqual(['direction', 'narration']);
+    expect(planned.planner).toMatchObject([{ step: 'direction', plan: null, unreadable: cause }]);
+    expect(planned.request.messages).toEqual(c.off);
+    expect(planned.picked).toEqual([]);
+  });
+
+  it.each([['a failed call', new Error('503 busy'), '503 busy'], ['an empty reply', '', 'empty reply'], ['empty labels', 'Records: none\nCast:\nBeats:', 'neither cast nor beats']])('runs the turn as Off after %s in the scene, and keeps the direction', async (_, scene, cause) => {
+    const { sent, planned } = await runTwo(DIRECTION, scene);
+    expect(sent).toEqual(['direction', 'scene', 'narration']);
+    expect(planned.planner).toMatchObject([{ step: 'direction', plan: 'Moth answers.', unreadable: null }, { step: 'scene', plan: null, unreadable: cause }]);
+    expect(planned.request.messages).toEqual(c.off);
+    expect(planned.picked).toEqual([]);
+  });
+
+  it('goes on after a direction with no record line, with the records the action names', async () => {
+    const { planned } = await runTwo('Direction: Moth answers.');
+    expect(planned.planner.map((s) => s.unreadable)).toEqual(['no record line', null]);
+    expect(planned.picked).toContainEqual({ key: 'd:Blackdamp', by: 'action' });
+    expect(planned.picked.some((p) => p.by === 'planner')).toBe(false);
+    expect(last(planned.request)).toContain('Moth names the price');
   });
 });
 

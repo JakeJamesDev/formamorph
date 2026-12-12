@@ -200,6 +200,24 @@ describe('scoresOf', () => {
     expect([at(10), at(1024)]).toEqual([1, 0]);
   });
 
+  it('counts a fault apart from a failure, over both calls of a turn', () => {
+    const step = { request: { messages: [] }, reply: '', cut: false, named: null, promptTokens: 40, replyTokens: 5, ms: 20 };
+    const direction = { ...step, step: 'direction' as const, plan: 'Moth pays.', unreadable: 'no record line' };
+    const scores = (...planner: PlannedTurn['planner']) => scoresOf({ side: 'planner-two', run: 1, planned: planned({ arm: 'planner-two', planner }) }, RECORDS, null, null).scores;
+    expect(scores(direction, { ...step, step: 'scene', plan: null, unreadable: '503 busy' })).toMatchObject({ unreadable: 1, faults: 1, promptTokens: 180 });
+    expect(scores(direction, { ...step, step: 'scene', plan: 'Moth pays.', unreadable: null })).toMatchObject({ unreadable: 0, faults: 1 });
+    expect(scores({ ...direction, plan: null, unreadable: 'no direction' })).toMatchObject({ unreadable: 1, faults: 0 });
+  });
+
+  it('checks the quote of a broken fact against the plan of the scene call, not the direction', () => {
+    const step = { request: { messages: [] }, reply: '', cut: false, named: null, unreadable: null, promptTokens: 40, replyTokens: 5, ms: 20 };
+    const planner = [{ ...step, step: 'direction' as const, plan: 'Moth sells her crow.' }, { ...step, step: 'scene' as const, plan: '1. Bracken holds up five fingers.' }];
+    const broken = [{ quote: 'sells her crow', record: 'e:Moth', kind: 'invents' as const }, { quote: 'five fingers', record: 'e:Bracken', kind: 'contradicts' as const }];
+    const { scores, rejected } = scoresOf({ side: 'planner-two', run: 1, planned: planned({ arm: 'planner-two', planner }) }, RECORDS, null, { id: 'p', followsAction: true, beatsFollow: true, concrete: true, broken });
+    expect(scores.brokenFacts).toBe(1);
+    expect(rejected).toEqual(['e:Moth error quotes text that is not there']);
+  });
+
   it('has no score for named records on a turn whose action names none', () => {
     const label = { id: 's', used: [], errors: [] };
     const free = { ...turn, records: turn.records.map((r) => ({ ...r, named: false })) };
@@ -220,6 +238,9 @@ describe('sides and comparisons', () => {
     const sides = ['off', 'planning-today', 'code-picked', 'planning-index', 'planner-new'] as const;
     expect(defaultPairs(sides).map((p) => p.join(':'))).toEqual([
       'planning-today:off', 'code-picked:off', 'planning-index:off', 'planner-new:off', 'code-picked:planning-today', 'planning-index:planning-today', 'planner-new:planning-today',
+    ]);
+    expect(defaultPairs(['off', 'planning-today', 'planner-new', 'planner-two']).map((p) => p.join(':'))).toEqual([
+      'planning-today:off', 'planner-new:off', 'planner-two:off', 'planner-new:planning-today', 'planner-two:planning-today', 'planner-two:planner-new',
     ]);
     expect(defaultPairs(['off-a', 'off-b'])).toEqual([['off-a', 'off-b']]);
     expect(parsePairs('code-picked:planner-new', sides)).toEqual([['code-picked', 'planner-new']]);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { worldContext } from '../capturedTurns';
 import { armsFrom, checkCases, remaining } from './armRun';
 import { storyCases } from './cases';
-import type { PlanningTurn } from './shapes';
+import { PLANNING_ARMS, type PlanningTurn } from './shapes';
 
 const IDS = ['a', 'b', 'c', 'd', 'e', 'f'];
 
@@ -40,7 +40,7 @@ describe('checkCases', () => {
 describe('armsFrom', () => {
   it('keeps the arm table\'s order, and stops on a name it does not hold', () => {
     expect(armsFrom('planner-new,off')).toEqual(['off', 'planner-new']);
-    expect(armsFrom()).toHaveLength(5);
+    expect(armsFrom()).toEqual(PLANNING_ARMS.map((a) => a.id));
     expect(() => armsFrom('off,planner')).toThrow('no arm is called planner');
   });
 });

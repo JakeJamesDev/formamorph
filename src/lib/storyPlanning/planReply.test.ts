@@ -70,7 +70,7 @@ describe('readPlanReply, the names on the line', () => {
 
 describe('readPlanReply, the line itself', () => {
   it('takes the line out wherever it sits and however it is marked', () => {
-    for (const line of ['Records: The Mill', '**Records:** The Mill', '- Records: The Mill', '## Records used: The Mill']) {
+    for (const line of ['Records: The Mill', '**Records:** The Mill', '- Records: The Mill', '## Records used: The Mill', 'World Records: The Mill']) {
       expect(read(`${PLAN}\n\n${line}`), line).toMatchObject({ plan: PLAN });
     }
   });

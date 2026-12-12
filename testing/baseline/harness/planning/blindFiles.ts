@@ -45,7 +45,7 @@ const write = (file: string, value: unknown) => writeFileSync(file, `${JSON.stri
 const readOr = <T,>(file: string, none: T): T => (existsSync(file) ? readJson<T>(file) : none);
 
 export const blindFolder = (dir: string) => path.join(dir, 'blind');
-export const readKey = (dir: string) => readOr<BlindKey>(path.join(dir, 'blind-key.json'), { pairs: {}, scenes: {}, plans: {} });
+export const readKey = (dir: string): BlindKey => ({ pairs: {}, scenes: {}, plans: {}, directions: {}, ...readOr<Partial<BlindKey>>(path.join(dir, 'blind-key.json'), {}) });
 export const writeKey = (dir: string, key: BlindKey) => write(path.join(dir, 'blind-key.json'), key);
 export const batchNames = (dir: string) => readdirSync(blindFolder(dir)).filter((f) => /^\w+-\d+\.md$/.test(f)).map((f) => path.basename(f, '.md')).sort();
 

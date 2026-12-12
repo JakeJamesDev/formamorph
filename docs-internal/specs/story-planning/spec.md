@@ -59,6 +59,7 @@ Q1–Q16 were settled with the user in the grill, 2026-12-11. Q17–Q24 were set
 | Q25 | A name that a character says aloud in the plan counts as heard, unless that character is in the plan's cast. A planned record hides only the characters that the plan itself hides. This changes Q11 |
 | Q26 | The win numbers are ticket 03's proposal, with a stricter tense-turn limit: at most 0.10 more unused records per scene than today's Planning. One sentence of a scene counts as one used record. The "Bar" table holds every number |
 | Q27 | Opus 5.5 judges and labels the scored runs |
+| Q28 | The two-call planner is built and scored before the chains. Ticket 04 met the Q21 trigger |
 
 ## User Stories
 
@@ -123,6 +124,8 @@ In a chain, arm 3 waits a few turns before it offers a record again.
 - **Arm 3's picks:** a record is linked when it is a nearby place, stands at one, has a relationship with someone present, or one record's text names the other. Only unused records are offered. A record that the action names, or that narration already holds in full, is never offered. An Away character ranks last. Names print as they do in Off.
 - **Arm 4:** its prompt asks for no record line, so narration gets no added records. Arms 2 and 4 keep the 256-token cap.
 - **Arm 5:** planned records are repeated in full beside the plan, also when the system prompt holds them. The report counts the repeated tokens apart. The cap is 1024 tokens, and the longest reply sets the real one (Q10).
+- **The two-call planner, Direction call:** it reads the recent story that arm 5 reads, the action, the location name and the index with its here and nearby marks. It gets no other block. A failed call, or a reply with no complete direction sentence, runs the turn as Thinking off. A direction without a usable record line, or cut at the cap, keeps the turn and counts as a format fault.
+- **The two-call planner, Scene call:** it gets the Direction's records and the records that the action names, in full and with real names. The name filter runs only on the way to narration. Narration gets the same records and everyone in the Scene's cast. A failed call, or a reply with neither cast nor beats, runs the turn as Thinking off. A cut reply keeps its complete lines.
 - **The index:** it does not mark used records. If arm 5 keeps picking used ones, this is decided again with that evidence.
 
 **Before ticket 04's first scored call.** The scoring code counts a record per label today. Change it so that labels whose quotes come from the same sentence of a scene count as one used record (Q26), with a test that fails on the old count. Then score ticket 03's Off against Off run again from its saved labels, and report the new tense-turn spread.
@@ -137,7 +140,7 @@ In a chain, arm 3 waits a few turns before it offers a record again.
 **Order of the steps.** Each step needs the result of the one before it.
 
 1. **Single turns.** The five arms run on the fixed turns.
-2. **Two calls, only if needed (Q21).** The trigger is an arm 5 that picks good directions and writes weak beats. The Direction call gets recent story, action and index. It returns what happens next in one or two sentences, and the records it uses. App code fetches those records. The Scene call gets the direction, the full text of its records, and the same story, action and blocks around the player as arm 5. It returns cast and beats.
+2. **Two calls, only if needed (Q21).** The trigger is an arm 5 that picks good directions and writes weak beats. The Direction call gets recent story, action and index. It returns what happens next in one or two sentences, and the records it uses. App code fetches those records. The Scene call gets the direction, the full text of its records, and the same story, action and blocks around the player as arm 5. It returns cast and beats. Narration gets the cast, beats and records, and not the direction. Ticket 04 met the trigger, and ticket 07 runs this arm beside Off, today's Planning and arm 5 (Q28).
 3. **Chains (Q19).** The best two versions and Off play 10–15 turns in a row. Every chain of a set gets the same scripted player actions.
 4. **Local (Q22).** The winner and both controls run on Cydonia.
 5. **Smaller contexts (Q9, Q21).** The winning planner's plans are narrated with (a), (b) and (c). This step runs only if a planner won. Until it reports, (c) is the choice. A smaller context that wins also runs on Cydonia before it ships (Q22).
@@ -164,7 +167,7 @@ Repeated runs of one turn are averaged first, so the turn is the unit that is co
 - **Judge model (Q27):** Opus 5.5. In the noise measure it found three times the errors that Sonnet 5.5 found, and its two orders of a pair disagreed less.
 - **Pairs:** every other arm against Off, and arms 3, 4 and 5 against today's Planning. When two of arms 3, 4 and 5 meet the bar, they are also compared with each other, because Q18 and the cheapest-arm rule need it.
 - **Labels:** the labeler quotes the scene and the record fact, and code checks both quotes. Every arm's scene gets the same list of unused records.
-- **Planner steps:** for a one-call planner, the direction is what the plan makes happen next. Weak beats (Q21) are beats that do not carry out the direction, are not concrete (Q10), or break a record fact. The labeler sees the plan without its records line, which would name the arm.
+- **Planner steps:** for a one-call planner, the direction is what the plan makes happen next. Weak beats (Q21) are beats that do not carry out the direction, are not concrete (Q10), or break a record fact. The labeler sees the plan without its records line, which would name the arm. For the two-call planner, this label scores the Scene plan by the same rule, and gives the comparison with one call. A separate label scores the Direction reply, in a row of its own. The report counts the turns where the Direction follows the action and the Scene plan does not.
 - **The user's sample:** about 20 pairs, balanced over slow and tense, with A, B and "No difference".
 
 **Bar (Q8, Q15, Q17, Q20, Q26).** The winner beats both controls on preference. It uses more unused records on slow turns than both controls, and no more on tense turns than today's Planning. Continuity and cast errors do not rise. The cheapest arm that meets the bar wins. The user fixed these numbers on 2026-12-12 for the single turns, with 3 runs per arm. "Low end" is the low end of the 95% range.

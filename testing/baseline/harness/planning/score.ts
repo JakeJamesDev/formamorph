@@ -3,7 +3,7 @@
 // Pure, so the modes and the tests share it.
 import { namedRecordIds } from '@/lib/contextSelection';
 import { mean, type FactError } from '../narrationAb';
-import { freshRecords, namedRecords, sum, type PlannedTurn, type PlanningArmId, type PlanningTurn } from './shapes';
+import { freshRecords, namedRecords, planStep, stepFailed, stepFaulty, sum, type PlannedTurn, type PlanningArmId, type PlanningTurn } from './shapes';
 
 /** What a comparison sets against another: an arm, or one half of an Off against Off run. */
 export type Side = PlanningArmId | 'off-a' | 'off-b';
@@ -17,12 +17,14 @@ export interface SceneKey { turn: string; side: Side; run: number }
 /** One judgment: which two scenes it compared, and which of them came first. */
 export interface PairKey { turn: string; run: number; sides: SidePair; first: Side }
 /** What the blind ids stand for; kept outside the folder the labelers read. */
-export interface BlindKey { pairs: Record<string, PairKey>; scenes: Record<string, SceneKey>; plans: Record<string, SceneKey> }
+export interface BlindKey { pairs: Record<string, PairKey>; scenes: Record<string, SceneKey>; plans: Record<string, SceneKey>; directions: Record<string, SceneKey> }
 
 export interface JudgeLabel { id: string; better: 'first' | 'second' }
 export interface UsedFact { record: string; quote: string; fact: string }
 export interface SceneLabel { id: string; used: UsedFact[]; errors: FactError[] }
 export interface PlanLabel { id: string; followsAction: boolean; beatsFollow: boolean; concrete: boolean; broken: FactError[] }
+/** The two-call planner's first reply, labeled on its own. */
+export interface DirectionLabel { id: string; followsAction: boolean; note?: string }
 
 /** A world record as the labelers read it. */
 export interface SheetRecord { key: string; id: string; name: string; aliases: readonly string[]; text: string }
@@ -39,11 +41,14 @@ export function entriesOf(planned: readonly PlannedTurn[], noise: boolean): Entr
   });
 }
 
-/** The default comparisons: every other arm against each control. A noise run has the one. */
+/** The default comparisons: every other arm against each control, and two planner calls against one. A noise run has the one. */
 export function defaultPairs(sides: readonly Side[]): SidePair[] {
   if (sides.includes('off-a')) return [['off-a', 'off-b']];
-  return CONTROLS.filter((c) => sides.includes(c)).flatMap((control) =>
-    sides.filter((s) => s !== control && s !== 'off').map((s): SidePair => [s, control]));
+  const twoAgainstOne: SidePair = ['planner-two', 'planner-new'];
+  return [
+    ...CONTROLS.filter((c) => sides.includes(c)).flatMap((control) => sides.filter((s) => s !== control && s !== 'off').map((s): SidePair => [s, control])),
+    ...(twoAgainstOne.every((s) => sides.includes(s)) ? [twoAgainstOne] : []),
+  ];
 }
 
 /** `a:b,c:d` as pairs of sides the run holds. */
@@ -207,7 +212,8 @@ export const SCORES = [
   { id: 'brokenFacts', label: 'Record facts the beats break' },
   { id: 'recordsNamed', label: 'Records the planner names' },
   { id: 'recordsMissing', label: 'Named records that do not exist' },
-  { id: 'unreadable', label: 'Planner replies that cannot be read' },
+  { id: 'unreadable', label: 'Planner replies that leave no plan' },
+  { id: 'faults', label: 'Planner replies read with a format fault' },
   { id: 'cutReplies', label: 'Planner replies cut at the token cap' },
   { id: 'emptyScene', label: 'Empty scenes' },
   { id: 'cutScene', label: 'Scenes cut at the token cap' },
@@ -227,7 +233,7 @@ export function scoresOf({ side, run, planned }: Entry, records: readonly SheetR
   const cap = planned.request.max_tokens;
   const uses = scene && usesOf(scene.used, text, turn, records);
   const errors = scene && checkedErrors(scene.errors, text);
-  const broken = plan && checkedErrors(plan.broken, planner.map((s) => s.plan ?? '').join('\n'));
+  const broken = plan && checkedErrors(plan.broken, planStep(planner)?.plan ?? '');
   const named = planner.flatMap((s) => s.named ?? []);
   const listed = planner.some((s) => s.named);
   const yes = (v: boolean | undefined) => (v === undefined ? null : Number(v));
@@ -243,7 +249,8 @@ export function scoresOf({ side, run, planned }: Entry, records: readonly SheetR
       followsAction: yes(plan?.followsAction), beatsFollow: yes(plan?.beatsFollow), concrete: yes(plan?.concrete),
       brokenFacts: broken?.kept.length ?? null,
       recordsNamed: listed ? named.length : null, recordsMissing: listed ? named.filter((n) => !n.keys.length).length : null,
-      unreadable: planner.length ? planner.filter((s) => s.unreadable).length : null,
+      unreadable: planner.length ? planner.filter(stepFailed).length : null,
+      faults: planner.length ? planner.filter(stepFaulty).length : null,
       cutReplies: planner.length ? planner.filter((s) => s.cut).length : null,
       cutScene: typeof cap === 'number' && narrationCost.replyTokens !== null ? Number(narrationCost.replyTokens >= cap) : null,
       emptyScene: Number(!text.trim()), words: text.trim() ? wordCount(text) : null,

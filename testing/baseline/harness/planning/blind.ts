@@ -3,9 +3,9 @@
 import { RECORD_WORDS, shuffled } from '../narrationAb';
 import { VERBATIM_TURNS, type PlanningCase } from './cases';
 import { entryId, sceneId, secondOf, type BlindKey, type Entry, type PairKey, type SheetRecord, type SidePair } from './score';
-import type { PlanningTurn } from './shapes';
+import { planStep, type PlannerStep, type PlanningTurn } from './shapes';
 
-const ID_PREFIX = { pairs: 'p', scenes: 's', plans: 'b' } as const;
+const ID_PREFIX = { pairs: 'p', scenes: 's', plans: 'b', directions: 'd' } as const;
 export type BatchKind = keyof typeof ID_PREFIX;
 type TextKind = Exclude<BatchKind, 'pairs'>;
 
@@ -157,9 +157,19 @@ function turnBatches(kind: TextKind, entries: readonly Entry[], recordsOf: (turn
 export const sceneBatches = (entries: readonly Entry[], recordsOf: (turn: string) => readonly SheetRecord[], options: BatchOptions) =>
   turnBatches('scenes', [...narrated(entries).values()], recordsOf, (e) => e.planned.narration!.trim(), options);
 
-/** The labelers' plans, without the records line only one arm writes. A turn narrated without a plan has none to label. */
+/** Batches of one step's plan. A turn where the step left none has nothing to label. */
+function stepBatches(kind: TextKind, stepOf: (planner: readonly PlannerStep[]) => PlannerStep | undefined, entries: readonly Entry[], recordsOf: (turn: string) => readonly SheetRecord[], options: BatchOptions) {
+  const textOf = (e: Entry) => stepOf(e.planned.planner)?.plan?.trim() ?? '';
+  return turnBatches(kind, entries.filter(textOf), recordsOf, textOf, options);
+}
+
+/** The labelers' plans, without the records line. A direction is left out too: only one arm writes it. */
 export const planBatches = (entries: readonly Entry[], recordsOf: (turn: string) => readonly SheetRecord[], options: BatchOptions) =>
-  turnBatches('plans', entries.filter(({ planned: { planner } }) => planner.length && planner.every((s) => s.plan?.trim())), recordsOf, ({ planned: { planner } }) => planner.map((s) => s.plan!.trim()).join('\n\n'), options);
+  stepBatches('plans', planStep, entries, recordsOf, options);
+
+/** The two-call planner's directions, apart from the plans. */
+export const directionBatches = (entries: readonly Entry[], recordsOf: (turn: string) => readonly SheetRecord[], options: BatchOptions) =>
+  stepBatches('directions', (planner) => planner.find((s) => s.step === 'direction'), entries, recordsOf, options);
 
 const SHARED = `Read only your batch file and this one. Do not open other files, do not search the folder, and do not ask who wrote a text.
 Read the batch to its end. It is long, so read it in parts.`;
@@ -235,6 +245,21 @@ Write your labels as a JSON array, one object per plan:
 
 \`\`\`json
 [{ "id": "b0001", "followsAction": true, "beatsFollow": true, "concrete": true, "broken": [{ "record": "<key>", "quote": "<plan words>", "kind": "contradicts", "note": "<why>" }] }]
+\`\`\`
+`,
+  directions: `# Label directions
+
+${SHARED}
+
+The batch starts with the world's records. Then each turn gives its place, who is here, and the story so far with the player's action now.
+Under it are directions: one or two sentences that say what happens next. Label each direction on its own.
+
+- \`followsAction\`: the direction answers the player's action now.
+
+Write your labels as a JSON array, one object per direction, with a short \`note\` where the answer is false:
+
+\`\`\`json
+[{ "id": "d0001", "followsAction": false, "note": "<why>" }]
 \`\`\`
 `,
 };

@@ -1,4 +1,4 @@
-// Running the five arms over fixed turns: the checks before the first call, the arms of one turn together, and the
+// Running the six arms over fixed turns: the checks before the first call, the arms of one turn together, and the
 // reply report a run folder keeps. The smoke run and the scored run share it.
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -7,17 +7,18 @@ import { shuffled } from '../narrationAb';
 import { isPlannerArm, plannerRequest, requestProblems, runArm } from './arms';
 import { offProblems, type PlanningCase } from './cases';
 import { callHosted, countPrompt } from './hosted';
-import { NEW_PLANNER_PROMPT, offerDirective, recordsDirective } from './prompts';
+import { DIRECTION_CLOSING, DIRECTION_PROMPT, NEW_PLANNER_PROMPT, offerDirective, recordsDirective, SCENE_CLOSING, SCENE_PROMPT, sceneDirective } from './prompts';
 import { PLANNING_ARMS, type PlannedTurn, type PlanningArmId } from './shapes';
 import { replyReport } from './smokeReport';
 
 /** The prompt texts a run's header hashes. */
 export const ARM_PROMPTS = {
   narration: defaultSystemPrompt, 'planning-today': defaultThinkingPrompt, 'planner-new': NEW_PLANNER_PROMPT,
+  direction: DIRECTION_PROMPT + DIRECTION_CLOSING, scene: SCENE_PROMPT + sceneDirective('{{records}}', '{{direction}}') + SCENE_CLOSING,
   records: recordsDirective('{{records}}'), offer: offerDirective('{{records}}'),
 };
 
-/** The arms of `a,b`, in the arm table's order; all five without it. */
+/** The arms of `a,b`, in the arm table's order; all six without it. */
 export function armsFrom(text?: string): PlanningArmId[] {
   const asked = text?.split(',');
   const unknown = asked?.filter((a) => !PLANNING_ARMS.some(({ id }) => id === a)) ?? [];
@@ -49,7 +50,7 @@ export function writeReplyReport(dir: string, planned: readonly PlannedTurn[]) {
   const report = replyReport(planned);
   writeFileSync(path.join(dir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
   console.table(report.arms);
+  console.table(report.steps.map(({ longest, ...step }) => ({ ...step, longest: longest?.tokens, 'longest at': longest?.turn })));
   console.table(report.unreadable);
   console.table(report.labels.map(({ names, ...counts }) => ({ ...counts, names: [...new Set(names.map((n) => n.name))].join(', ') })));
-  console.log(`longest new planner reply: ${report.longest?.tokens ?? 'none'} tokens, ${report.longest?.turn ?? ''}`);
 }

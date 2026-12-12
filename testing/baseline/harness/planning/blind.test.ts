@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { worldContext } from '../capturedTurns';
-import { counter, deal, pairBatches, planBatches, sceneBatches, scenePairs, sheetRecords, storySheet } from './blind';
+import { counter, deal, directionBatches, pairBatches, planBatches, sceneBatches, scenePairs, sheetRecords, storySheet } from './blind';
 import { storyCases, type PlanningCase } from './cases';
 import { pageItems, pickPairs, samplePage } from './samplePage';
 import { defaultPairs, type Entry, type Side } from './score';
@@ -28,6 +28,8 @@ const entry = (turn: PlanningTurn, side: Side, run: number, over: Partial<Planne
     narration: `Scene ${SIDES.indexOf(side)}${run} at ${turn.id.slice(-1)}.`, narrationCost: { promptTokens: 1, replyTokens: 1, ms: 1 }, ...over,
   },
 });
+/** A two-call turn: a direction with its records line, and the plan of its scene call. */
+const twoCalls = [{ ...step, step: 'direction' as const, reply: 'Direction: Moth pours the tea now.\nRecords: Moth', plan: 'Moth pours the tea now.' }, { ...step, step: 'scene' as const, named: null }];
 const entries = (runs = [1, 2]) => cases.flatMap((c) => SIDES.flatMap((side) => runs.map((run) => entry(c.turn, side, run))));
 const options = () => ({ seed: 5, size: 4, count: counter([], []) });
 
@@ -118,6 +120,24 @@ describe('the sheets', () => {
   it('leave out a turn narrated without a plan, and keep a plan with a format failure', () => {
     const all = entries([1]).map((e) => (e.side === 'planner-new' ? { ...e, planned: { ...e.planned, planner: [{ ...step, unreadable: 'empty', plan: null }] } } : { ...e, planned: { ...e.planned, planner: e.planned.planner.map((s) => ({ ...s, unreadable: 'no beats label' })) } }));
     expect(Object.values(planBatches(all, recordsOf, options()).key).map((k) => k.side)).toEqual(['planning-today', 'planning-today']);
+  });
+
+  it('hold the plan of a two-call turn without its direction, and the direction on its own', () => {
+    const all = [...entries([1]), ...cases.map((c) => entry(c.turn, 'planner-two', 1, { planner: twoCalls }))];
+    const [plans, directions] = [planBatches(all, recordsOf, options()), directionBatches(all, recordsOf, options())];
+    const text = (set: typeof plans) => set.batches.map((b) => b.text).join('\n');
+    expect(Object.values(plans.key).filter((k) => k.side === 'planner-two')).toHaveLength(cases.length);
+    expect(text(plans)).not.toContain('Moth pours the tea now.');
+    expect(Object.values(directions.key).map((k) => k.side)).toEqual(cases.map(() => 'planner-two'));
+    expect(Object.keys(directions.key).every((id) => id.startsWith('d'))).toBe(true);
+    expect(text(directions)).toContain('Moth pours the tea now.');
+    for (const word of [...ARM_WORDS, 'Records: Moth', 'Moth pours tea.']) expect(text(directions)).not.toContain(word);
+  });
+
+  it('leave out the plan of a two-call turn whose scene call failed, and keep its direction', () => {
+    const all = [entry(cases[0].turn, 'planner-two', 1, { planner: [twoCalls[0], { ...twoCalls[1], plan: null }] }), entry(cases[0].turn, 'planner-two', 2, { planner: [{ ...twoCalls[0], plan: null }] })];
+    expect(Object.keys(planBatches(all, recordsOf, options()).key)).toEqual([]);
+    expect(Object.values(directionBatches(all, recordsOf, options()).key).map((k) => k.run)).toEqual([1]);
   });
 
   it('tell the older story in short and the latest turns whole', () => {

@@ -3,11 +3,12 @@ import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { joinById } from '../../narrationAb';
 import { listedCounts, listedRecords, offerReport } from '../armReport';
+import { planReport } from '../planReport';
 import { judgesOf, loadEntries, loadRecords, readChoices, readKey, readLabels, readPage, runDir } from '../blindFiles';
 import type { ModeArgs } from '../mode';
 import {
   chanceSpread, countAgreement, entryId, joinOrders, judgeAgreement, reportOf, sceneId, scoresOf, SCORES, userAgreement, usesOf, wordCount,
-  type Estimate, type JudgeLabel, type PlanLabel, type SceneLabel, type SidePair,
+  type DirectionLabel, type Entry, type Estimate, type JudgeLabel, type PlanLabel, type SceneLabel, type SidePair,
 } from '../score';
 
 export const summary = '--run <folder>: joins the blind labels and prints every score with its spread, per judge; no network';
@@ -31,12 +32,13 @@ export async function run(args: ModeArgs) {
   const pairs = [...new Map(Object.values(key.pairs).map((p) => [p.sides.join(), p.sides])).values()] as SidePair[];
   const words = new Map(entries.map((e) => [entryId(e), wordCount(e.planned.narration ?? '')]));
   const idOf = (ids: Record<string, Parameters<typeof sceneId>[0]>) => new Map(Object.entries(ids).map(([id, k]) => [sceneId(k), id]));
-  const [sceneIds, planIds] = [idOf(key.scenes), idOf(key.plans)];
+  const [sceneIds, planIds, directionIds] = [idOf(key.scenes), idOf(key.plans), idOf(key.directions)];
 
   const scored = judges.map((judge) => {
     const results = joinOrders(key.pairs, joinById(Object.keys(key.pairs), readLabels<JudgeLabel>(dir, judge, 'pairs')), (s) => words.get(sceneId(s)) ?? 0);
     const scenes = joinById(Object.keys(key.scenes), readLabels<SceneLabel>(dir, judge, 'scenes'));
     const plans = joinById(Object.keys(key.plans), readLabels<PlanLabel>(dir, judge, 'plans'));
+    const directions = joinById(Object.keys(key.directions), readLabels<DirectionLabel>(dir, judge, 'directions'));
     const rows = entries.map((e) => {
       const at = entryId(e);
       return scoresOf(e, recordsOf(e.planned.turn.id), scenes.get(sceneIds.get(at) ?? '') ?? null, plans.get(planIds.get(at) ?? '') ?? null);
@@ -50,7 +52,10 @@ export async function run(args: ModeArgs) {
         return uses ? [...uses.fresh, ...uses.named] : null;
       });
       const ids = new Set(mine.map((e) => e.planned.turn.id));
-      return [{ part, listed, counts: listedCounts(mine, listed), offer: offerReport(mine, results.filter((r) => ids.has(r.turn))) }];
+      const own = results.filter((r) => ids.has(r.turn));
+      const labelAt = <T,>(labels: ReadonlyMap<string, T>, at: ReadonlyMap<string, string>) => (e: Entry) => labels.get(at.get(entryId(e)) ?? '') ?? null;
+      const plansReport = planReport(mine, recordsOf, own, { plan: labelAt(plans, planIds), scene: labelAt(scenes, sceneIds), direction: labelAt(directions, directionIds) });
+      return [{ part, listed, counts: listedCounts(mine, listed), offer: offerReport(mine, own), plans: plansReport }];
     });
     return { judge, results, rows, parts };
   });
@@ -91,10 +96,20 @@ export async function run(args: ModeArgs) {
         }),
       ]));
     }
-    for (const { part, counts, offer } of parts) {
-      console.log(`${part}: the unused records the new planner lists, and what becomes of them`);
+    for (const { part, counts, offer, plans } of parts) {
+      console.log(`${part}: the unused records the new planners list, and what becomes of them`);
       console.table(counts);
       if (sides.includes('code-picked')) console.log(`${part}: code-picked offers nothing on ${offer.nothingOffered.join(', ') || 'no turn'}; against off ${shownRate(offer.all)}, without those turns ${shownRate(offer.offered)}`);
+      console.log(`${part}: what the plans get wrong, and where the facts of their broken records stood`);
+      console.table(plans.broken);
+      console.log(`${part}: preference against off by the plan's direction and beats`);
+      console.table(plans.split.map(({ rate, ...row }) => ({ ...row, 'win rate': shownRate(rate) })));
+      console.log(`${part}: the scenes' record errors, in the plan already or from narration`);
+      console.table(plans.errors);
+      if (plans.directions.length) {
+        console.log(`${part}: the two-call planner's direction on its own`);
+        console.table(plans.directions.map(({ followsAction, ...row }) => ({ ...row, 'follows the action': shown(followsAction) })));
+      }
     }
     if (rejected.length) console.log(`${rejected.length} labels do not count:\n${rejected.join('\n')}`);
     if (user.length) { console.log("the user's blind sample beside these judges"); console.table(user); }

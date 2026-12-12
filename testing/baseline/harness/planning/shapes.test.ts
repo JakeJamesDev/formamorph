@@ -34,6 +34,18 @@ describe('viewerRecords', () => {
     expect(plan).toMatchObject({ case: 'vane-hollow/mill#2 r2 · plan', arm: 'planner-new', output: 'Tobin falls.', metrics: { promptTokens: 10 } });
   });
 
+  it('gives both calls of a two-call turn their own case, and shows both replies on the scene', () => {
+    const call = { request: { messages: [] }, unreadable: null, named: null, cut: false, promptTokens: 10, replyTokens: 2, ms: 100 };
+    const records = viewerRecords(planned({
+      arm: 'planner-two', run: 1, narration: 'He falls.', narrationCost: { promptTokens: 30, replyTokens: 5, ms: 200 },
+      planner: [{ ...call, step: 'direction', reply: 'Direction: Tobin falls.', plan: 'Tobin falls.' }, { ...call, step: 'scene', reply: '1. The plank breaks.', plan: '1. The plank breaks.' }],
+    }));
+    expect(records.map((r) => [r.case, r.output])).toEqual([
+      ['vane-hollow/mill#2 r1', 'He falls.'], ['vane-hollow/mill#2 r1 · direction', 'Direction: Tobin falls.'], ['vane-hollow/mill#2 r1 · scene', '1. The plank breaks.'],
+    ]);
+    expect(records[0]).toMatchObject({ input: { plan: 'Direction: Tobin falls.\n\n1. The plank breaks.' }, metrics: { promptTokens: 50, replyTokens: 9, ms: 400 } });
+  });
+
   it('leaves a cost empty when one call did not report it', () => {
     const call = { step: 'plan' as const, request: { messages: [] }, reply: '', unreadable: 'no beats', named: null, cut: false, plan: null, promptTokens: null, replyTokens: 2, ms: 100 };
     const [scene, plan] = viewerRecords(planned({ run: 1, planner: [call], narrationCost: { promptTokens: 30, replyTokens: 5, ms: 200 } }));
