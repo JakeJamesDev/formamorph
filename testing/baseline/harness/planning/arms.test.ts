@@ -1,0 +1,248 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { planDirective } from '@/components/game/GamePrompts';
+import { matchNames } from '@/lib/entityMatch';
+import { sanitizePlanForReveal } from '@/lib/stagedPlanning';
+import { planTurn } from '@/lib/turnPipeline/planTurn';
+import { runTurn, type TurnRequestAdapter } from '@/lib/turnPipeline/turnRunner';
+import { worldContext } from '../capturedTurns';
+import { offeredNarration, plannerRequest, readPlanned, recordsOf, runArm, requestProblems, turnInput, turnMaterial, type Call } from './arms';
+import { storyCases, type PlanningCase, type Story } from './cases';
+import type { HostedReply } from './hosted';
+import { indexBlock, NEW_CLOSING } from './prompts';
+import { readText } from './records';
+
+const story: Story = {
+  id: 'test', world: 'vane-hollow', part: 'main',
+  turns: [
+    { place: 'The Upper Market', here: ['Moth', 'Bracken'], narration: 'You reach the market. Moth pours you a cup of tea.', digest: 'You meet Moth.' },
+    { action: 'I ask Moth about the blackdamp.', mood: 'slow', here: ['Moth', 'Bracken'] },
+  ],
+};
+let c: PlanningCase;
+beforeAll(async () => { [c] = storyCases(await worldContext('vane-hollow', [], null), story); });
+
+const CAST = 'Cast:\n- Player Character - at the stall\n- Moth - pouring tea\n- Bracken - at the scales';
+const PLAN = `${CAST}\nBeats: Moth names the price, and Bracken laughs.`;
+const reply = (text: string, over: Partial<HostedReply> = {}): HostedReply => ({ text, finish: 'stop', promptTokens: 100, replyTokens: 20, ms: 5, ...over });
+const last = (request: { messages: readonly { content: unknown }[] }) => String(request.messages.at(-1)?.content);
+const bodies = (messages: readonly { role: string; content: unknown }[]) => messages.map(({ role, content }) => ({ role, content }));
+
+/** The planner and narration requests the app's own turn runner sends for this turn. */
+async function appTurn(mode: 'off' | 'precall', planned = '') {
+  const sent: Record<string, { role: string; content: unknown }[]> = {};
+  const request: TurnRequestAdapter = async (r) => {
+    sent[r.type] = bodies([{ role: 'system', content: r.systemPrompt }, ...r.messages]);
+    return r.type === 'thinking' ? planned : 'Moth nods.';
+  };
+  // GameViewer adds this after the planning pass, inline. Neither probe world has a Stranger Name, so its lookup of those is left out.
+  const reveal = (raw: string) => sanitizePlanForReveal(raw, (name) => matchNames(readText(c.turn.past), [name]).length > 0, { otherNames: c.scene.entities.map((e) => e.name) });
+  await runTurn({
+    plan: planTurn(turnInput(c, mode)), material: turnMaterial(c), request, signal: new AbortController().signal,
+    advance: (event) => (event.at === 'pass' && event.outcomes[0].id === 'thinking' && event.outcomes[0].raw ? { turnPlan: reveal(event.outcomes[0].raw) } : undefined),
+  });
+  return sent;
+}
+
+const run = (arm: Parameters<typeof runArm>[1], planned: string | Error = '') => {
+  const call = vi.fn<Call>(async () => {
+    if (arm === 'off' || arm === 'code-picked' || call.mock.calls.length > 1) return reply('Moth nods.');
+    if (planned instanceof Error) throw planned;
+    return reply(planned);
+  });
+  return runArm(c, arm, 1, call, async () => 60);
+};
+
+describe('arms 1 and 2', () => {
+  it('Off sends what the app sends', async () => {
+    const app = await appTurn('off');
+    const { request, planner, picked } = await run('off');
+    expect(bodies(request.messages)).toEqual(app.narration);
+    expect(app.thinking).toBeUndefined();
+    expect([planner, picked]).toEqual([[], []]);
+    expect(requestProblems(c)).toEqual([]);
+  });
+
+  it("today's Planning sends what the app sends, the plan filter included", async () => {
+    const app = await appTurn('precall', PLAN);
+    const { request, planner: [step] } = await run('planning-today', PLAN);
+    expect(bodies(step.request.messages)).toEqual(app.thinking);
+    expect(step.request.max_tokens).toBe(256);
+    expect(bodies(request.messages)).toEqual(app.narration);
+    expect(last(request)).toContain('Moth names the price');
+    expect(last(request)).not.toContain('Bracken');
+  });
+
+  it("an empty planner reply sends the app's narration without a plan", async () => {
+    expect(bodies((await run('planning-today', '')).request.messages)).toEqual((await appTurn('precall', '')).narration);
+  });
+});
+
+describe('arm 3', () => {
+  it('differs from Off only by the offered records after the action', () => {
+    const { request, picked } = offeredNarration(c);
+    expect(picked.length).toBeGreaterThan(0);
+    expect(picked.every((p) => p.by === 'code' && c.turn.records.find((r) => r.key === p.key)?.status === 'unused')).toBe(true);
+    expect(request.messages.slice(0, -1)).toEqual(c.off.slice(0, -1));
+    expect(last(request).startsWith(`${last({ messages: c.off })}\n\nWorld records this turn may draw on`)).toBe(true);
+  });
+
+  it('is the Off request when nothing is offered', () => {
+    const used = { ...c, turn: { ...c.turn, past: [...c.turn.past, { ...c.turn.past[0], narration: c.turn.records.map((r) => r.key.slice(2)).join('. ') }] } };
+    expect(offeredNarration(used)).toMatchObject({ picked: [], request: { messages: c.off } });
+  });
+});
+
+describe('arm 4', () => {
+  it("differs from today's Planning only by the index in the planner call", () => {
+    const today = plannerRequest(c, 'planning-today').request;
+    const { request, dropped } = plannerRequest(c, 'planning-index');
+    const [system, withIndex] = [today, request].map((r) => String(r.messages[0].content));
+    const at = withIndex.indexOf('## World Records');
+    const end = withIndex.indexOf('Respond in exactly this format:');
+    expect(withIndex.slice(0, at) + withIndex.slice(end)).toBe(system);
+    expect({ ...request, messages: request.messages.slice(1) }).toEqual({ ...today, messages: today.messages.slice(1) });
+    expect(withIndex.slice(at, end)).toContain('- **Bracken** [Here]');
+    expect(dropped).toEqual([]);
+  });
+
+  it('narrates a plan as today does', () => {
+    expect(readPlanned(c, 'planning-index', reply(PLAN)).request).toEqual(readPlanned(c, 'planning-today', reply(PLAN)).request);
+  });
+});
+
+describe('arm 5, by the rows of the reply table', () => {
+  const read = (text: string, over: Partial<HostedReply> = {}) => readPlanned(c, 'planner-new', reply(text, over));
+  const why = (p: ReturnType<typeof read>) => Object.fromEntries(p.picked.map(({ key, by }) => [key, by]));
+
+  it('reads today\'s context blocks and the index under its own prompt and cap', () => {
+    const { request } = plannerRequest(c, 'planner-new');
+    const system = String(request.messages[0].content);
+    expect(system).toContain('You are the story planner');
+    expect(system).toContain('## Current Location');
+    expect(system).toContain('- **Bracken** [Here]');
+    expect(system).not.toContain(indexBlock(''));
+    expect(request.max_tokens).toBe(1024);
+    expect(last(request)).toContain(NEW_CLOSING);
+    expect(last(request)).not.toContain('List the cast and lay out the beats now');
+  });
+
+  it('records named: puts them in full between the action and the plan, with the cast and what the action names', () => {
+    const read5 = read(`Moment: settled\nRecords: The Switchbacks; The Moon Gate\n${PLAN}`);
+    expect(why(read5)).toMatchObject({ 'l:The Switchbacks': 'planner', 'e:Moth': 'cast', 'e:Bracken': 'cast', 'd:Blackdamp': 'action' });
+    expect(read5.reading).toMatchObject({ unreadable: null, cut: false, named: [{ name: 'The Switchbacks' }, { name: 'The Moon Gate', keys: [] }] });
+    const message = last(read5.request);
+    expect(message.startsWith(`${c.turn.action}\n\nWorld records behind this turn`)).toBe(true);
+    expect(message.endsWith(planDirective(read5.reading.plan!))).toBe(true);
+    expect(message.indexOf('The Switchbacks')).toBeLessThan(message.indexOf('Beats:'));
+    expect(read5.reading.plan).not.toContain('Records:');
+    expect(read5.request.messages.slice(0, -1)).toEqual(c.off.slice(0, -1));
+  });
+
+  it('gives an unheard character one label in the plan and the records', () => {
+    const { request } = read(`Records: none\n${CAST.replace('- Bracken', '- Bracken (the foreman)')}\nBeats: Bracken laughs.`);
+    expect(last(request)).toContain('Beats: the foreman laughs.');
+    expect(last(request)).toContain('- **the foreman**');
+    expect(last(request)).not.toContain('Bracken');
+  });
+
+  it('gives an unheard character that label in its own record and in the others', async () => {
+    const [tavern] = storyCases(await worldContext('emberwatch', [], null), {
+      id: 'test', world: 'emberwatch', part: 'main', rolls: { 'Class Garb': 'blue robes', Heritage: 'a quick frame', 'Lost Sentry': 'Tam Harrow' },
+      turns: [
+        { place: 'The Cinder and Crown', here: ['Corvin Vale', 'Wenna Tallow'], narration: 'You sit down by the hearth.', digest: 'You sit down.' },
+        { action: 'I wait.', mood: 'slow', here: ['Corvin Vale', 'Wenna Tallow'] },
+      ],
+    });
+    const { request } = readPlanned(tavern, 'planner-new', reply('Records: none\nCast:\n- Corvin Vale (the gambler) - at the dice table\n- Wenna Tallow (the keeper) - by the hearth\nBeats: They argue.'));
+    expect(last(request)).toContain('- **the gambler**\n  - **pronouns:**');
+    expect(last(request)).toContain("the keeper is the gambler's creditor");
+    expect(last(request)).not.toMatch(/Corvin|Wenna/);
+    const { reading } = readPlanned(tavern, 'planner-new', reply('Records: none\nCast:\n- Grave Hounds - outside\nBeats: They growl.'));
+    expect(reading.hidden).toEqual([{ name: 'Grave Hounds', creatureOrGroup: true }]);
+  });
+
+  it('an explicit "none": keeps the cast and what the action names', () => {
+    expect(Object.values(why(read(`Records: none\n${PLAN}`))).sort()).toEqual(expect.arrayContaining(['action', 'cast']));
+    expect(Object.values(why(read(`Records: none\n${PLAN}`)))).not.toContain('planner');
+  });
+
+  it('no record line: gives the plan with no records, and counts as a format failure', () => {
+    const { request, picked, reading } = read(PLAN);
+    expect(picked).toEqual([]);
+    expect(last(request)).toBe(c.turn.action + planDirective(reading.plan!));
+    expect(reading.unreadable).toBe('no record line');
+  });
+
+  it('a record line where no name matches: keeps the cast and what the action names', () => {
+    const none = read(`Records: none\n${PLAN}`);
+    const { request, picked, reading } = read(`Records: The Moon Gate\n${PLAN}`);
+    expect(picked).toEqual(none.picked);
+    expect(request).toEqual(none.request);
+    expect(reading.unreadable).toBe('a record line where no name matches');
+  });
+
+  it('a reply cut off at the cap: gives the plan up to its last complete line, and its records by the same rows', () => {
+    const cut = { finish: 'length' };
+    const none = read(`Records: none\n${PLAN}`, cut);
+    expect(none.reading).toMatchObject({ cut: true, unreadable: 'cut off at the cap, no Beats label' });
+    expect(none.reading.plan).not.toContain('names the price');
+    expect(none.picked.length).toBeGreaterThan(0);
+    expect(read(`Records: The Moon Gate\n${PLAN}`, cut).picked).toEqual(none.picked);
+    expect(read(PLAN, cut).picked).toEqual([]);
+  });
+
+  it('lists the names its plan and today\'s plan hide, creatures and groups marked', () => {
+    const reply5 = 'Records: none\nCast:\n- Moth - here\n- Bracken - at the scales\n- Osric Pell - outside\n- Grey Runner 1 - in the road\nBeats: They wait.';
+    const person = { creatureOrGroup: false };
+    expect(read(reply5).reading.hidden).toEqual([{ name: 'Bracken', ...person }, { name: 'Osric Pell', ...person }]);
+    expect(readPlanned(c, 'planning-today', reply(reply5)).reading.hidden).toEqual([{ name: 'Bracken', ...person }, { name: 'Osric Pell', ...person }, { name: 'Grey Runner 1', creatureOrGroup: true }]);
+  });
+
+  it('an empty reply, or one with neither cast nor beats: sends the Off request', () => {
+    for (const [text, cause] of [['', 'empty reply'], ['Moment: tense\nRecords: none', 'neither cast nor beats']]) {
+      const { request, picked, reading } = read(text);
+      expect(request.messages).toEqual(c.off);
+      expect(picked).toEqual([]);
+      expect(reading).toMatchObject({ unreadable: cause, plan: null });
+    }
+  });
+
+  it('a failed call: sends the Off request and keeps the cause', async () => {
+    const { request, planner: [step], narration } = await run('planner-new', new Error('503 busy'));
+    expect(request.messages).toEqual(c.off);
+    expect(step).toMatchObject({ unreadable: '503 busy', plan: null, promptTokens: null });
+    expect(narration).toBe('Moth nods.');
+  });
+});
+
+describe('runArm', () => {
+  it('counts the tokens of the records the system prompt already holds', async () => {
+    expect((await run('planner-new', `Records: none\n${PLAN}`)).repeatedTokens).toBe(40);
+    expect((await run('planning-today', PLAN)).repeatedTokens).toBeNull();
+    const uncounted = await runArm(c, 'planner-new', 1, async () => reply(`Records: none\n${PLAN}`), async () => null);
+    expect(uncounted.repeatedTokens).toBeNull();
+  });
+
+  it('counts the place the player stands in as already held', async () => {
+    const count = vi.fn(async (_: { content: unknown; role: string }[]) => 60);
+    const alone = { ...c, turn: { ...c.turn, action: 'I wait.' } };
+    const call = vi.fn<Call>(async (): Promise<HostedReply> => reply(call.mock.calls.length > 1 ? 'You wait.' : 'Records: The Upper Market; The Switchbacks\nBeats: A horn sounds.'));
+    const planned = await runArm(alone, 'planner-new', 1, call, count);
+    expect(planned.repeatedTokens).toBe(40);
+    const [sent, counted] = [last(planned.request), last({ messages: count.mock.calls[0][0] })];
+    expect(sent).toContain('**name:** The Upper Market');
+    expect(counted).not.toContain('**name:** The Upper Market');
+    expect(counted).toContain('**name:** The Switchbacks');
+  });
+
+  it('counts no repeated tokens when every picked record is new to the prompt', async () => {
+    const far = recordsOf(c).find((r) => r.reach === 'far' && r.kind === 'location')!;
+    const alone = { ...c, turn: { ...c.turn, action: 'I wait.' } };
+    const call = vi.fn<Call>(async (): Promise<HostedReply> => reply(call.mock.calls.length > 1 ? 'You wait.' : `Records: ${far.name}\nBeats: A horn sounds.`));
+    const count = vi.fn(async () => 60);
+    const planned = await runArm(alone, 'planner-new', 1, call, count);
+    expect(planned.picked).toEqual([{ key: `l:${far.name}`, by: 'planner' }]);
+    expect(planned.repeatedTokens).toBe(0);
+    expect(count).not.toHaveBeenCalled();
+  });
+});

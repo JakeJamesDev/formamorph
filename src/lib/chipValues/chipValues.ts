@@ -370,6 +370,17 @@ function presenceLinesOf(
   return { tagged, untagged };
 }
 
+/** Each entity's Presence line in the scene, as the Entities chip prints it, and who stands nearby. */
+export function scenePresence(scene: ChipScene): { lines: PresenceLines; nearbyIds: string[] } {
+  const { location, locations, connections, placesOf } = scene;
+  const outer = scene.outerScopeEntities ?? scene.entities;
+  const nearbyIds = [
+    ...sublocationEntityIds(location, locations, connections, outer, placesOf), ...reachableEntityIds(location, locations, connections, outer, placesOf),
+  ];
+  const tags = scene.movement && movementLabels(scene.movement, scene.presentIds, nearbyIds);
+  return { lines: presenceLinesOf(scene, nearbyIds, tags).tagged, nearbyIds };
+}
+
 /** The parts of a `selected` scope that list something, as one block; names join as one list. */
 function joinScopeRuns(parts: readonly MarkedText[], opts: ContextOpts): MarkedText {
   const filled = parts.filter((part) => !isEmptyScope(textOf(part)));

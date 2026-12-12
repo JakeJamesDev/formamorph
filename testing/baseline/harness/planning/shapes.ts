@@ -65,6 +65,9 @@ export const freshRecords = (turn: Pick<PlanningTurn, 'records'>) => turn.record
 /** One call's cost; null where the endpoint did not report it. */
 export interface CallCost { promptTokens: number | null; replyTokens: number | null; ms: number | null }
 
+/** A name the player has not heard, which a plan shows under a label. */
+export interface HiddenName { name: string; creatureOrGroup: boolean }
+
 /** One planner call. A two-call planner has a `direction` and a `scene` step; every other planner has one `plan`. */
 export interface PlannerStep extends CallCost {
   step: 'plan' | 'direction' | 'scene';
@@ -79,6 +82,8 @@ export interface PlannerStep extends CallCost {
   cut: boolean;
   /** The plan as narration got it, its record line taken out; null when nothing was left. */
   plan: string | null;
+  /** The names this plan shows under a label, and whether each stands for a creature or a group. */
+  hidden?: HiddenName[];
 }
 
 /** A record an arm put before the narrator, and what put it there. */

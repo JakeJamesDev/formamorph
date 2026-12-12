@@ -167,6 +167,7 @@ compares five arms on one fixed set of turns. The probe holds the turns, the rec
 npm run probe:planning                  # lists the modes
 npm run probe:planning -- sample        # the count per tag, and the used and unused records per turn
 npm run probe:planning -- requests      # writes every Off request as a run for the Probe Viewer, no network
+npm run probe:planning -- smoke         # plans and narrates five turns under every arm, on the cloud default model
 ```
 
 The modes read the narration captures under `testing/baseline/runs/`, which git ignores. Pass
@@ -206,6 +207,40 @@ render, or leaves out the latest narration.
 
 A run folder also holds `planned.jsonl`: every planned turn whole, with its past, place, cast and records. The scorer
 reads it with `readPlanned` from [`planning/run.ts`](planning/run.ts).
+
+### The five arms
+
+[`planning/arms.ts`](planning/arms.ts) builds each arm's requests and reads the planner's reply.
+
+| Arm | Planner call | What narration gets |
+|---|---|---|
+| `off` | none | What the app sends with Thinking off |
+| `planning-today` | What the app sends in Planning mode | The plan, as the app sends it |
+| `code-picked` | none | The `off` request, with up to two unused records offered after the action |
+| `planning-index` | Today's, with the index of the world's records | The plan, as the app sends it |
+| `planner-new` | Its own prompt, over today's context blocks and the index | The action, the planned records in full, then the plan |
+
+- 📚 **The index, the record reader, the picker and the name filter** are app code, in
+  [`src/lib/storyPlanning/`](../../../src/lib/storyPlanning/). The app does not call them yet.
+- ✍️ **The new prompt** is in [`planning/prompts.ts`](planning/prompts.ts). The app's prompts do not change.
+- 🚪 **A `planner-new` reply with no plan in it**, or a failed call, sends the `off` request.
+- 📝 **A `planner-new` reply with no record line** sends its plan and no records. When the line names nothing the world
+  holds, or says "none", the records of the action and the cast still go in full.
+- ➖ **The picker offers nothing** when no unused record links to the place or the people present. The turn then
+  equals `off`.
+
+### The smoke run
+
+`smoke` runs five main turns once per arm: slow, tense and named ones. Read every plan and scene before a scored run.
+
+- `--turns a,b` and `--arms a,b` narrow it. Held-out turns are refused, because prompts are changed on what it shows.
+- The mode stops when a turn's `off` request or record list differs from the sample's.
+- The run folder holds `report.json`: the mean cost per arm, every reply with a missing part or a cut end and its
+  cause, the record names that match nothing, and the longest `planner-new` reply.
+- 🏷️ **Labels**: the report counts the plans that show a label in place of a name the player has not heard, and how many
+  of those labels stand for a creature or a group. It lists every name, because a name the plan made up counts as
+  neither.
+- **Repeated tokens** are the prompt tokens of planned records that the system prompt already holds in full.
 
 ### Score a run
 

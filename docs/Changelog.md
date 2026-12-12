@@ -41,6 +41,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The narration A/B probe scores requests without narration calls and gives each missing record's cause.** `--requests` runs the sample on Layout H, with recall digests in the recap and top cosines logged. Records count only through their own entry. The selection module gains a Carryover key and an ungated Pronoun setting.
   - **Story Planning:**
     - **The planning probe fixes 50 test turns and lists the world records each story has not used yet.** `npm run probe:planning -- requests` writes each turn's Thinking off request to the Probe Viewer without a network call.
+    - **The planning probe compares five planning setups, from Thinking off to a planner that reads an index of the world.** `npm run probe:planning -- smoke` plans and narrates five turns under each one. Its report lists incomplete replies and the cost of each setup.
   - **Formaquestion:**
     - **The new open-item probe asks Formaquestion 48 questions about the World Editor, against requests saved before the editor changes.** Run `npm run probe:world-open` for a score per group and the pass bar. Every help probe works again: they now start with the English text.
   - **Equip, Body changes and the AI's inventory list now read a slot on items the AI creates.** No game step sets that slot yet. A save keeps a valid slot and drops a malformed one.

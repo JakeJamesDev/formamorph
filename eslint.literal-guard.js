@@ -66,6 +66,8 @@ export const PROMPT_COPY = [
   'src/lib/{turnBanding,weatherPass,stagedPlanning}.ts',
   // The Effects block and the following rules of the turn prompt.
   'src/lib/{effectsContext,entityFollowing}.ts',
+  // The story planner's world index, record blocks, reply reading and name filter.
+  'src/lib/storyPlanning/{recordIndex,planRecords,fullRecords,planReply,hiddenNames}.ts',
 ]
 
 /** Rewrites of script code, and the sandbox source the script engine runs: every string in them is code. */
@@ -154,6 +156,7 @@ export const ENGLISH_GUIDE = ['src/lib/helpTopics.ts', 'src/lib/docs/{docsChecks
 
 /** Test support outside test files: only tests import these. */
 const TEST_SUPPORT = [
+  'src/lib/storyPlanning/testScene.ts',
   'src/lib/turnPipeline/{turnTestInputs,parityTestInputs,turnLandingFakePort,scriptLandingFakePort}.ts',
   'src/lib/surface/surfaceReportChecks.ts',
   'src/lib/componentTypeDecisions.ts',

@@ -5,6 +5,7 @@ import { defaultNarrationUserPrompt, defaultNowLinePrompt, defaultRecapUserPromp
 import { authoredChipScene, type AuthoredWorld } from '@/lib/chipValues/authoredScene';
 import type { ChipScene } from '@/lib/chipValues/chipScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
+import { matchNames } from '@/lib/entityMatch';
 import { estimateTokens } from '@/lib/memoryUtils';
 import { lengthGuidance } from '@/lib/outputLength';
 import { openingFold } from '@/lib/openingState';
@@ -16,7 +17,7 @@ import { lensStartPicks, type OpeningWorld } from '@/lib/testBench/opening';
 import { enabledStats } from '@/lib/traitEffects';
 import { buildBandedHistory, type BandTurn } from '@/lib/turnBanding';
 import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
-import type { ChatMessage, DictionaryEntry, GameLocation, PlaceholderRolls } from '@/types';
+import type { ChatMessage, DictionaryEntry, Entity, GameLocation, PlaceholderRolls } from '@/types';
 import { caseOf, controlRequest, loadWorlds, readJson, rosterMatches, turnScene, type Turn, type WorldCtx, type WorldKey } from '../capturedTurns';
 import type { Message } from '../retrievalScore';
 import { recordUses } from './records';
@@ -123,8 +124,20 @@ export function openingScene(world: AuthoredWorld, location: GameLocation, rolls
 /** Lore that describes the player: no arm can bring it in, so it is no record of the world. */
 const PLAYER_LORE: Partial<Record<WorldKey, readonly string[]>> = { 'vane-hollow': ['The Surveyor'] };
 
+/** The worlds' lore about a pack or a body of people. */
+const GROUP_LORE = ['Garrison', 'Old Kings', 'Night Watch', 'Hollow Council', 'Stonewrights', 'Grey Runners'];
+
+/** Whether a name stands for a creature or a group, by the entity's type or the lists above. A name the plan made up counts as neither. */
+export function isCreatureOrGroup(entities: readonly Entity[], name: string): boolean {
+  const entity = entities.find((e) => matchNames(name, [e.name, ...(e.aliases ?? [])], { partial: false }).length);
+  return entity ? entity.type === 'Creature' : matchNames(name, GROUP_LORE, { partial: false }).length > 0;
+}
+
+/** The lore that counts as records of the world. */
+export const worldLore = (world: WorldKey, lore: readonly DictionaryEntry[]) => lore.filter((e) => !PLAYER_LORE[world]?.includes(e.name ?? ''));
+
 const sourceOf = (world: WorldKey, ctx: WorldCtx, lore: readonly DictionaryEntry[]) => ({
-  locations: ctx.data.locations, entities: ctx.data.entities, lore: lore.filter((e) => !PLAYER_LORE[world]?.includes(e.name ?? '')), played: (e: WorldCtx['data']['entities'][number]) => playsAs(e, undefined),
+  locations: ctx.data.locations, entities: ctx.data.entities, lore: worldLore(world, lore), played: (e: WorldCtx['data']['entities'][number]) => playsAs(e, undefined),
 });
 
 /** The record list's rolls show the same values the prompt does. */

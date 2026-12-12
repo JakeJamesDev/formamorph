@@ -265,7 +265,7 @@ export function buildSceneList(args: {
 
 // What the narrator is shown in place of a not-yet-revealed name the planner gave no alias for — keeps a
 // bare real name (the model ignoring the parenthetical alias rule) out of the narration's input.
-const REVEAL_FALLBACK = "someone the player has not yet identified";
+export const REVEAL_FALLBACK = "someone the player has not yet identified";
 
 /**
  * Keep not-yet-revealed character names out of the plan the narrator reads. For each cast bullet naming a

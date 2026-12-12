@@ -175,8 +175,8 @@ This section describes the app if the new planner wins. If arm 3 or 4 wins, this
 |---|---|
 | Records named, and at least one matched | The context the probe chose, with the matched records in full |
 | An explicit "none" | The context the probe chose, with the Q13 records in full |
-| No record line (an edited prompt) | The plan, and the full context (Q12) |
-| A record line where no name matches | The plan, and the full context |
+| No record line (an edited prompt) | The plan, and the full context, with no added records, as today (Q12) |
+| A record line where no name matches | The plan, and the full context, with the Q13 records in full |
 | A reply cut off at the cap | The plan up to its last complete line. The records follow the rows above |
 | A failed call, an empty reply, or a reply with neither cast nor beats | No plan, and the full context (Q7) |
 
@@ -192,7 +192,14 @@ A turn without a plan sends the same narration request as a Thinking off turn. I
 
 **When the message is built.** The planned records are added after planning. The turn pipeline keeps its seams (ADR 0001): the pass stays a record that builds a request and reads a reply.
 
-**Hidden names (Q11, Q23).** The filter that rewrites unheard names covers every character the plan mentions, not only the cast. A name counts as heard when past narration or the player's own words contain it. An unheard character gets one label, and the plan and the planned record both use it. Two unheard characters never share a label. The label is the planner's own words in parentheses, else the author's Stranger Name, else the neutral phrase, with a number when two would match. A label never contains an unheard name. The labels also replace unheard names inside a planned record's text. Record matching uses the raw reply, so a hidden name still finds its record. A name that is also a common word is replaced only where it is written as a name.
+**Hidden names (Q11, Q23).** The filter that rewrites unheard names covers every character the plan mentions, not only the cast. A name counts as heard when past narration or the player's own words contain it. An unheard character gets one label, and the plan and the planned record both use it. Two unheard characters never share a label. The label is the planner's own words in parentheses, else the author's Stranger Name, else the neutral phrase, with a number when two would match. A label never contains an unheard name. Record matching uses the raw reply, so a hidden name still finds its record. A name that is also a common word is replaced only where it is written as a name; a capital at the start of a sentence does not show that.
+
+Ticket 02's smoke run changed two parts of this for the probe. The user has not confirmed them, and they are confirmed or changed before the app is built:
+
+- **A name said aloud.** When quoted speech in the plan names a character who is not in the plan's cast, that character counts as heard for the turn. Otherwise the filter removes the new person that the planner brings in. An unheard character in the cast stays hidden, also inside quotes.
+- **A planned record's text.** It hides only the characters that have a label in this turn's plan. Other names in it stay as written. Hiding all of them turned creatures and groups into numbered strangers and lost the record's facts.
+
+**Known weakness:** the plan still hides an unheard creature or group as "someone", as today's Planning does. An entity's type is free text, so code does not use it to tell a creature from a person. The report counts the plans that this changes.
 
 **Reply cap (Q10).** The new cap comes from the reply lengths the probe measures.
 
@@ -211,7 +218,7 @@ The tests use these five seams and add no new one (user, 2026-12-11). Each one e
 - **The turn runner, with a fake request adapter.** This is the main seam. It covers each row of the reply table above, the number of planning calls, the three parts of Q24, that a turn without a plan equals a Thinking off turn, and that Off, Inline and Staged requests stay byte-equal.
 - **The selection function.** It covers the plan key, the cast, records named in the action, and names that match nothing.
 - **Chip values.** They cover the index: one line per record, disabled lore left out, and the Q14 drop order.
-- **The plan name filter.** It covers an unheard name in a beat, an unheard name outside the cast, a name the player typed, two unheard characters with different labels, a name that is a common word, and a place or lore entry that keeps its name.
+- **The plan name filter.** It covers an unheard name in a beat, an unheard name outside the cast, a name the player typed, two unheard characters with different labels, a name that is a common word, a name said aloud by someone in the scene, an unlabeled name inside a planned record's text, and a place or lore entry that keeps its name.
 - **The request inspector component.** It covers a planned turn and a turn without a plan. A dark-theme frame at 1280 wide backs it.
 
 Model behavior is measured by the probe, never by a unit test. The probe's own scoring code gets tests.
