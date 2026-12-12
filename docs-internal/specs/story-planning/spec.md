@@ -56,6 +56,9 @@ Q1–Q16 were settled with the user in the grill, 2026-12-11. Q17–Q24 were set
 | Q22 | The winner must also hold on Cydonia, locally, before it ships |
 | Q23 | A name the player typed counts as heard. This changes Q11 |
 | Q24 | A turn in Planning mode carries what a Thinking off turn carries in its last message: the item actions taken in the panel, the player's active effects, and the out-of-character instruction. Today it leaves all three out |
+| Q25 | A name that a character says aloud in the plan counts as heard, unless that character is in the plan's cast. A planned record hides only the characters that the plan itself hides. This changes Q11 |
+| Q26 | The win numbers are ticket 03's proposal, with a stricter tense-turn limit: at most 0.10 more unused records per scene than today's Planning. One sentence of a scene counts as one used record. The "Bar" table holds every number |
+| Q27 | Opus 5.5 judges and labels the scored runs |
 
 ## User Stories
 
@@ -122,6 +125,15 @@ In a chain, arm 3 waits a few turns before it offers a record again.
 - **Arm 5:** planned records are repeated in full beside the plan, also when the system prompt holds them. The report counts the repeated tokens apart. The cap is 1024 tokens, and the longest reply sets the real one (Q10).
 - **The index:** it does not mark used records. If arm 5 keeps picking used ones, this is decided again with that evidence.
 
+**Before ticket 04's first scored call.** The scoring code counts a record per label today. Change it so that labels whose quotes come from the same sentence of a scene count as one used record (Q26), with a test that fails on the old count. Then score ticket 03's Off against Off run again from its saved labels, and report the new tense-turn spread.
+
+**What the scored run must also report (from ticket 02's smoke run).**
+
+- **Listed but unused records.** Arm 5 often lists records that its beats do not use, and it lists some on tense turns. Report both rates, and whether scenes use such a record anyway.
+- **Turns where arm 3 offers nothing.** On `vane-hollow/names#32` to `#34` arm 3 sends the same request as Off. Name every such turn, and give arm 3's preference against Off with and without them.
+- **Hidden names.** Count the plans per arm that hold a label, and how many labels stand for a creature or a group.
+- **The probe's types.** The typecheck gate does not cover `testing/`, so check them by hand.
+
 **Order of the steps.** Each step needs the result of the one before it.
 
 1. **Single turns.** The five arms run on the fixed turns.
@@ -132,12 +144,12 @@ In a chain, arm 3 waits a few turns before it offers a record again.
 
 **The three contexts (Q9).** "Everything in full" means the context narration gets today without selection, with the planned records added in full. "The rest" in (b) means the records that context would have carried. The rule in Q13 applies to all three.
 
-**Sample.** About 40 turns are fixed before the first run and do not change between iterations. They are balanced between slow turns, tense turns, and turns where the player names someone or something. About 10 more turns are held out, and only the winner and the controls run on them. Each turn has world records the story has not used. No turn has item actions, active effects or an out-of-character note, so Q24 is not a second variable. Existing captures are reused where they fit, and scripted cases fill the gaps. A captured turn fits only when its recorded place and people match the story. Scripted stories supply both tense and slow turns, so that the tag does not follow the source. They never hint at an unused record. No story feeds both the main and the held-out turns. The captures held no tense turn that fits, so every tense turn is scripted, and slow turns come from both sources. Scores for slow turns are also split by source, so that a difference between slow and tense turns is not read as mood when it comes from the source.
+**Sample.** About 40 turns are fixed before the first run and do not change between iterations. They are balanced between slow turns, tense turns, and turns where the player names someone or something. About 10 more turns are held out, and only the winner and the controls run on them. When no arm meets the bar, the held-out turns stay unused for a later version. Each turn has world records the story has not used. No turn has item actions, active effects or an out-of-character note, so Q24 is not a second variable. Existing captures are reused where they fit, and scripted cases fill the gaps. A captured turn fits only when its recorded place and people match the story. Scripted stories supply both tense and slow turns, so that the tag does not follow the source. They never hint at an unused record. No story feeds both the main and the held-out turns. The captures held no tense turn that fits, so every tense turn is scripted, and slow turns come from both sources. Scores for slow turns are also split by source, so that a difference between slow and tense turns is not read as mood when it comes from the source.
 
 **Scores.**
 
 - **Preference:** blind judges compare each pair twice, once in each order. A result that follows scene length is reported apart, because judges favor longer text.
-- **Unused records used (Q20):** records the story had not used before, counted when the scene uses a fact from the record. It is reported apart for slow and tense turns. A record that the current action names is also reported apart, because every arm is likely to use it.
+- **Unused records used (Q20):** records the story had not used before, counted when the scene uses a fact from the record. One sentence counts as one used record, also when it fits several (Q26). Records the action names have their own count, and each count applies this rule on its own. It is reported apart for slow and tense turns. A record that the current action names is also reported apart, because every arm is likely to use it.
 - **Continuity and cast errors:** labeled blind against the story so far and the records.
 - **For chains:** repeated material, new records per turn, and open threads that the story drops.
 - **Per step, for the planner:** whether the direction follows the action, whether its named records exist, and whether the beats follow the direction and keep the record facts.
@@ -149,13 +161,25 @@ Repeated runs of one turn are averaged first, so the turn is the unit that is co
 **How the scores are made.**
 
 - **Judges:** blind Claude subagents, one model per run, never the model that narrated. A judge reads the story so far, the action and two scenes, and must pick the better next scene. It does not see the records. The two orders of a pair go to different judges. When they disagree, each scene gets half a win.
-- **Judge model:** the noise measure is scored by Opus 5.5 and by Sonnet 5.5. The user picks the model for the scored run, together with the win numbers.
+- **Judge model (Q27):** Opus 5.5. In the noise measure it found three times the errors that Sonnet 5.5 found, and its two orders of a pair disagreed less.
 - **Pairs:** every other arm against Off, and arms 3, 4 and 5 against today's Planning. When two of arms 3, 4 and 5 meet the bar, they are also compared with each other, because Q18 and the cheapest-arm rule need it.
 - **Labels:** the labeler quotes the scene and the record fact, and code checks both quotes. Every arm's scene gets the same list of unused records.
 - **Planner steps:** for a one-call planner, the direction is what the plan makes happen next. Weak beats (Q21) are beats that do not carry out the direction, are not concrete (Q10), or break a record fact. The labeler sees the plan without its records line, which would name the arm.
 - **The user's sample:** about 20 pairs, balanced over slow and tense, with A, B and "No difference".
 
-**Bar (Q8, Q15, Q17, Q20).** The winner beats both controls on preference. It uses more unused records on slow turns than both controls, and no more on tense turns than today's Planning. Continuity and cast errors do not rise. The cheapest arm that meets the bar wins. These numbers are fixed with the user before the first scored run: what counts as a win, as "clearly beats" (Q4), as "equally well" (Q18), as "not worse" (Q9), and the runs per arm.
+**Bar (Q8, Q15, Q17, Q20, Q26).** The winner beats both controls on preference. It uses more unused records on slow turns than both controls, and no more on tense turns than today's Planning. Continuity and cast errors do not rise. The cheapest arm that meets the bar wins. The user fixed these numbers on 2026-12-12 for the single turns, with 3 runs per arm. "Low end" is the low end of the 95% range.
+
+| Term | Number |
+|---|---|
+| A win | At least 60%, low end above 50% |
+| Clearly beats (Q4) | At least 65%, low end above 55% |
+| Equally well (Q18) | Between 40% and 60% head to head, and the range includes 50% |
+| Not worse (Q9) | At least 45%, low end above 35% |
+| More unused records, slow turns | At least 0.10 more per scene than each control, low end above 0 |
+| No more unused records, tense turns | At most 0.10 more per scene than today's Planning |
+| Errors do not rise | At most 0.15 more per scene than each control |
+
+The numbers for the chains are fixed with the user before ticket 05's scored run.
 
 **Targets and settings.** The cloud default model runs first, with both controls in every batch. The local run waits for a window the user agrees to. Planner calls keep the app's own planner settings (temperature 0.4, repetition penalty 1, the current reasoning default), so the probe measures what ships. A smoke run on about five turns comes first.
 
@@ -192,9 +216,9 @@ A turn without a plan sends the same narration request as a Thinking off turn. I
 
 **When the message is built.** The planned records are added after planning. The turn pipeline keeps its seams (ADR 0001): the pass stays a record that builds a request and reads a reply.
 
-**Hidden names (Q11, Q23).** The filter that rewrites unheard names covers every character the plan mentions, not only the cast. A name counts as heard when past narration or the player's own words contain it. An unheard character gets one label, and the plan and the planned record both use it. Two unheard characters never share a label. The label is the planner's own words in parentheses, else the author's Stranger Name, else the neutral phrase, with a number when two would match. A label never contains an unheard name. Record matching uses the raw reply, so a hidden name still finds its record. A name that is also a common word is replaced only where it is written as a name; a capital at the start of a sentence does not show that.
+**Hidden names (Q11, Q23, Q25).** The filter that rewrites unheard names covers every character the plan mentions, not only the cast. A name counts as heard when past narration or the player's own words contain it. An unheard character gets one label, and the plan and the planned record both use it. Two unheard characters never share a label. The label is the planner's own words in parentheses, else the author's Stranger Name, else the neutral phrase, with a number when two would match. A label never contains an unheard name. Record matching uses the raw reply, so a hidden name still finds its record. A name that is also a common word is replaced only where it is written as a name; a capital at the start of a sentence does not show that.
 
-Ticket 02's smoke run changed two parts of this for the probe. The user has not confirmed them, and they are confirmed or changed before the app is built:
+Two rules limit this, in the probe and in the app (Q25):
 
 - **A name said aloud.** When quoted speech in the plan names a character who is not in the plan's cast, that character counts as heard for the turn. Otherwise the filter removes the new person that the planner brings in. An unheard character in the cast stays hidden, also inside quotes.
 - **A planned record's text.** It hides only the characters that have a label in this turn's plan. Other names in it stay as written. Hiding all of them turned creatures and groups into numbered strangers and lost the record's facts.

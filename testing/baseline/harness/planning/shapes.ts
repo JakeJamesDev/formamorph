@@ -13,6 +13,9 @@ export const PLANNING_ARMS = [
 ] as const;
 export type PlanningArmId = typeof PLANNING_ARMS[number]['id'];
 
+/** The label a plan's beats stand under. */
+export const BEATS_LABEL = /^[\s*#_-]*beats\b/im;
+
 export type Part = 'main' | 'heldout';
 /** Tense: the latest narration leaves danger, conflict or something urgent unresolved. Slow: it does not. */
 export type Mood = 'slow' | 'tense';

@@ -22,7 +22,7 @@ import { CONTEXT_WINDOW, isCreatureOrGroup, worldLore, type PlanningCase } from 
 import { NARRATION_PARAMS, PLANNER_PARAMS, type HostedReply } from './hosted';
 import { FORMAT_LINE, indexBlock, NEW_CLOSING, NEW_PLANNER_PROMPT, offerDirective, recordsDirective, TODAY_CLOSING } from './prompts';
 import { readText } from './records';
-import type { HiddenName, PickedRecord, PlannedTurn, PlannerStep, PlanningArmId } from './shapes';
+import { BEATS_LABEL, type HiddenName, type PickedRecord, type PlannedTurn, type PlannerStep, type PlanningArmId } from './shapes';
 
 /** The app's default for how many recent turns the planner reads word for word. */
 const PLANNER_VERBATIM_TURNS = 1;
@@ -135,7 +135,7 @@ function unreadableCause(raw: string, plan: string | null, named: PlannerStep['n
     ...(wantsRecords && named === null ? ['no record line'] : []),
     ...(wantsRecords && named?.length && named.every((n) => !n.keys.length) ? ['a record line where no name matches'] : []),
     ...(parseDirectorCast(plan).cast.length ? [] : ['no cast']),
-    ...(/^[\s*#_-]*beats\b/im.test(plan) ? [] : ['no Beats label']),
+    ...(BEATS_LABEL.test(plan) ? [] : ['no Beats label']),
   ];
   return causes.length ? causes.join(', ') : null;
 }

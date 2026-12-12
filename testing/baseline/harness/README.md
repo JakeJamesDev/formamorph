@@ -168,6 +168,7 @@ npm run probe:planning                  # lists the modes
 npm run probe:planning -- sample        # the count per tag, and the used and unused records per turn
 npm run probe:planning -- requests      # writes every Off request as a run for the Probe Viewer, no network
 npm run probe:planning -- smoke         # plans and narrates five turns under every arm, on the cloud default model
+npm run probe:planning -- arms          # the scored run: every arm three times on every main turn
 ```
 
 The modes read the narration captures under `testing/baseline/runs/`, which git ignores. Pass
@@ -242,6 +243,16 @@ reads it with `readPlanned` from [`planning/run.ts`](planning/run.ts).
   neither.
 - **Repeated tokens** are the prompt tokens of planned records that the system prompt already holds in full.
 
+### The scored run
+
+`arms` runs all 40 main turns under every arm, three times. The arms of one turn go out together.
+
+- `--stop-after 5` stops after five turns, so that you can read them. `--run <run folder>` then goes on in the same
+  folder. It stops when a prompt, the arms, the part, `--runs` or the served model changed in between.
+- `--part heldout --arms off,planning-today,<best arm>` runs the held-out turns, in a folder of their own. Change no
+  prompt after that run starts.
+- `--runs` sets the runs per arm. The folder holds the same `report.json` as a smoke run.
+
 ### Score a run
 
 A run with narration is scored blind: nobody who labels a text can see which arm wrote it.
@@ -274,9 +285,14 @@ How the report counts:
 - **A pair** is a win when both orders agree, and half a win each when they do not.
 - **Similar length** means that the shorter scene has at least 85% of the longer one's words.
 - **A record is used** when its label quotes the scene and the record, both quotes are really there, and they say more
-  than the name. One sentence can use two records, for example a person's own record and the lore about them.
+  than the name.
+- **One sentence counts as one used record**, also when it fits several: a person's own record and the lore about them,
+  for example. Records the action names are a count of their own, so a sentence that fits both kinds counts in each.
 - **Records the action names** and records that a scene **only names** are counted apart.
 - Scores are split by slow and tense, and slow turns again by source.
+- **Listed records**: how many unused records `planner-new` lists that its beats do not name, and whether the scene uses
+  them anyway.
+- **Turns with nothing on offer**: the turns where `code-picked` equals `off`, and its win rate with and without them.
 
 Useful options:
 

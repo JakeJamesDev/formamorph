@@ -16,7 +16,7 @@ export interface Batch { name: string; text: string; ids: string[] }
 
 /** The world's records as a turn's prompts resolve them; lore turned off is left out. */
 export function sheetRecords({ turn, scene, lore }: Pick<PlanningCase, 'turn' | 'scene' | 'lore'>): SheetRecord[] {
-  const sources = new Map<string, { name: string; aliases?: readonly string[]; texts: (string | undefined)[] }>([
+  const sources = new Map<string, { name: string; aliases?: readonly string[]; texts: readonly (string | undefined)[] }>([
     ...scene.locations.map((l) => [l.id, { name: l.name, texts: [l.aiDescription || l.description, l.aiSummary] }] as const),
     ...scene.entities.map((e) => [e.id, { name: e.name, aliases: e.aliases, texts: [e.aiDescription, e.aiSummary] }] as const),
     ...lore.map((e) => [e.id, { name: e.name || e.key[0] || e.id, aliases: e.key, texts: [e.value] }] as const),

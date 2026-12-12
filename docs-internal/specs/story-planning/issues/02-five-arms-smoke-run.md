@@ -68,7 +68,7 @@ All five arms of the spec's arm table run end to end on five turns, from planner
 - The planner calls each moment tense or settled before it picks records. The word matched the sample's tag on 38 of the 40 main turns in the last pass. The line leaves the plan with the record line, so the narrator does not see it.
 - In the prompt the index is called "World Records", because the glossary gives "World Index" to Formaquestion.
 - A reply with no record line gets no records. A line where no name matches keeps the records of the action and the cast.
-- The hidden-name rules come from the spec session, and the user has not confirmed them:
+- Two hidden-name rules come from the spec session, and the user confirmed both on 2026-12-12:
   - A name the plan says aloud, of someone outside its cast, counts as heard.
   - A planned record hides only the characters that the plan shows under a label.
 - A lore name, and a group or role word that the turn also writes in lower case, is never hidden. A capitalized role that appears nowhere in lower case, such as "Innkeeper", still is.
@@ -84,4 +84,3 @@ All five arms of the spec's arm table run end to end on five turns, from planner
 **For you**
 
 - Open the run in the Probe Viewer and read the new planner's scenes against Off.
-- Confirm or change the two hidden-name rules above.

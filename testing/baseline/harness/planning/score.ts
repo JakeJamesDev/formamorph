@@ -109,11 +109,54 @@ export function saysMoreThanName(quote: string, { name, aliases }: Pick<SheetRec
   return tokens(quote).some((t) => !own.has(t) && !GLUE.has(t));
 }
 
+const letters = (text: string) => plain(text).replace(/ /g, '');
+const SENTENCES = new Intl.Segmenter('en', { granularity: 'sentence' });
+
+/** Where each sentence of a text ends, counted in its letters. A piece that goes on in lower case ("Go!" he says) belongs to the sentence before. */
+function sentenceEnds(text: string): number[] {
+  const ends: number[] = [];
+  let at = 0;
+  for (const { segment } of SENTENCES.segment(text)) {
+    const length = letters(segment).length;
+    if (!length) continue;
+    at += length;
+    if (ends.length && /^[^\p{L}\p{N}]*\p{Ll}/u.test(segment)) ends[ends.length - 1] = at;
+    else ends.push(at);
+  }
+  return ends;
+}
+
+/** How many records labels count for (Q26): the ones whose quotes share a sentence of the scene count as one. */
+export function usesBySentence(labels: readonly Pick<UsedFact, 'record' | 'quote'>[], scene: string): number {
+  const ends = sentenceEnds(scene);
+  const text = letters(scene);
+  const groups: { records: Set<string>; sentences: Set<number> }[] = [];
+  for (const { record, quote } of labels) {
+    const from = text.indexOf(letters(quote));
+    const to = from + letters(quote).length - 1;
+    const mine = { records: new Set([record]), sentences: new Set(ends.flatMap((end, i) => (end > from && (ends[i - 1] ?? 0) <= to ? [i] : []))) };
+    // A label that shares a record or a sentence with several groups makes them one.
+    for (const other of groups.filter((g) => g.records.has(record) || [...mine.sentences].some((i) => g.sentences.has(i)))) {
+      other.records.forEach((r) => mine.records.add(r));
+      other.sentences.forEach((i) => mine.sentences.add(i));
+      groups.splice(groups.indexOf(other), 1);
+    }
+    groups.push(mine);
+  }
+  return groups.length;
+}
+
+/** The records a text names, by key. */
+export const namesIn = (text: string, records: readonly SheetRecord[]) => new Set(namedRecordIds(text, records.map((r) => ({ id: r.key, name: r.name, aliases: [...r.aliases] }))));
+
 export interface Uses {
   /** Unused records the action does not name, with a fact in the scene. */
   fresh: string[];
   /** Unused records the action names, with a fact in the scene. */
   named: string[];
+  /** What each list counts for, by sentence. A sentence with a fact from both lists counts in both. */
+  freshCount: number;
+  namedCount: number;
   /** Unused records the action does not name, which the scene names without using a fact. */
   nameOnly: string[];
   /** Labels that do not count, with the cause. */
@@ -124,7 +167,7 @@ export interface Uses {
 export function usesOf(used: readonly UsedFact[], scene: string, turn: Pick<PlanningTurn, 'records'>, records: readonly SheetRecord[]): Uses {
   const sheet = new Map(records.map((r) => [r.key, r]));
   const unused = new Set(turn.records.filter((r) => r.status === 'unused').map((r) => r.key));
-  const good = new Set<string>();
+  const kept: UsedFact[] = [];
   const rejected: string[] = [];
   for (const u of used) {
     const record = sheet.get(u.record);
@@ -134,12 +177,14 @@ export function usesOf(used: readonly UsedFact[], scene: string, turn: Pick<Plan
       : !saysMoreThanName(u.quote, record) || !saysMoreThanName(u.fact, record) ? 'is a name without a fact'
       : null;
     if (cause) rejected.push(`${u.record} ${cause}`);
-    else good.add(u.record);
+    else kept.push(u);
   }
   const free = new Set(freshRecords(turn).map((r) => r.key));
-  const inScene = new Set(namedRecordIds(scene, records.map((r) => ({ id: r.key, name: r.name, aliases: [...r.aliases] }))));
+  const inScene = namesIn(scene, records);
+  const good = new Set(kept.map((u) => u.record));
+  const count = (fresh: boolean) => usesBySentence(kept.filter((u) => free.has(u.record) === fresh), scene);
   return {
-    fresh: [...good].filter((k) => free.has(k)), named: [...good].filter((k) => !free.has(k)),
+    fresh: [...good].filter((k) => free.has(k)), named: [...good].filter((k) => !free.has(k)), freshCount: count(true), namedCount: count(false),
     nameOnly: [...free].filter((k) => inScene.has(k) && !good.has(k)), rejected,
   };
 }
@@ -190,9 +235,9 @@ export function scoresOf({ side, run, planned }: Entry, records: readonly SheetR
   return {
     turn: turn.id, side, run, rejected: [...(uses?.rejected ?? []), ...(errors?.rejected ?? []), ...(broken?.rejected ?? [])],
     scores: {
-      freshUsed: uses?.fresh.length ?? null,
+      freshUsed: uses?.freshCount ?? null,
       // A turn whose action names no unused record has nothing to count.
-      namedUsed: namedRecords(turn).some((r) => r.status === 'unused') ? uses?.named.length ?? null : null,
+      namedUsed: namedRecords(turn).some((r) => r.status === 'unused') ? uses?.namedCount ?? null : null,
       nameOnly: uses?.nameOnly.length ?? null,
       errors: errors?.kept.length ?? null,
       followsAction: yes(plan?.followsAction), beatsFollow: yes(plan?.beatsFollow), concrete: yes(plan?.concrete),

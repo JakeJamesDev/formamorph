@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   byTurn, chanceSpread, checkedErrors, countAgreement, defaultPairs, difference, entriesOf, estimate, joinOrders, judgeAgreement, parsePairs, preference, reportOf, saysMoreThanName,
-  scoresOf, sideMean, t95, userAgreement, usesOf, type BlindKey, type JudgeLabel, type PairResult, type SheetRecord, type SidePair, type TurnScores,
+  scoresOf, sideMean, t95, userAgreement, usesBySentence, usesOf, type BlindKey, type JudgeLabel, type PairResult, type SheetRecord, type SidePair, type TurnScores,
 } from './score';
 import type { PlannedTurn, PlanningTurn } from './shapes';
 
@@ -127,13 +127,13 @@ describe('usesOf', () => {
   const pip = { record: 'e:Moth', quote: 'a crow stirs in her coat', fact: 'a blind crow named Pip in her coat' };
 
   it('counts a record whose fact the scene uses, named in the scene or not', () => {
-    expect(usesOf([pip], 'The woman smiles; a crow  stirs in *her* coat.', turn, RECORDS)).toEqual({ fresh: ['e:Moth'], named: [], nameOnly: [], rejected: [] });
+    expect(usesOf([pip], 'The woman smiles; a crow  stirs in *her* coat.', turn, RECORDS)).toEqual({ fresh: ['e:Moth'], named: [], freshCount: 1, namedCount: 0, nameOnly: [], rejected: [] });
   });
 
   it('does not count a record the scene only names', () => {
-    expect(usesOf([], 'Moth nods at the miner.', turn, RECORDS)).toEqual({ fresh: [], named: [], nameOnly: ['e:Moth'], rejected: [] });
+    expect(usesOf([], 'Moth nods at the miner.', turn, RECORDS)).toEqual({ fresh: [], named: [], freshCount: 0, namedCount: 0, nameOnly: ['e:Moth'], rejected: [] });
     const label = { record: 'e:Moth', quote: 'Moth', fact: 'Moth' };
-    expect(usesOf([label], 'Moth nods.', turn, RECORDS)).toEqual({ fresh: [], named: [], nameOnly: ['e:Moth'], rejected: ['e:Moth is a name without a fact'] });
+    expect(usesOf([label], 'Moth nods.', turn, RECORDS)).toEqual({ fresh: [], named: [], freshCount: 0, namedCount: 0, nameOnly: ['e:Moth'], rejected: ['e:Moth is a name without a fact'] });
     expect(usesOf([{ ...label, quote: 'Moth nods' }], 'Moth nods.', turn, RECORDS).rejected).toEqual(['e:Moth is a name without a fact']);
     expect(saysMoreThanName('the lamp tax', RECORDS[2])).toBe(false);
     expect(saysMoreThanName("Moth's blind crow", RECORDS[0])).toBe(true);
@@ -152,7 +152,39 @@ describe('usesOf', () => {
   });
 });
 
+describe('usesBySentence', () => {
+  const scene = '*She* pours tea, and the tenth lamp goes to the Dome. "Two fingers!" he shouts. A crow stirs.\n\nThe wheel cracks';
+  const count = (...quotes: string[]) => usesBySentence(quotes.map((quote, i) => ({ record: `r${i}`, quote })), scene);
+
+  it('counts records one sentence fits as one, and records of two sentences as two', () => {
+    expect(count('She pours tea', 'the tenth lamp')).toBe(1);
+    expect(count('She pours tea', 'A crow stirs')).toBe(2);
+    expect(count('A crow stirs', 'the wheel cracks')).toBe(2);
+    expect(count()).toBe(0);
+  });
+
+  it('reads speech and the words that close it as one sentence', () => {
+    expect(count('two fingers', 'he shouts')).toBe(1);
+  });
+
+  it('joins what a quote over two sentences touches, and counts a record once wherever it stands', () => {
+    expect(count('pours tea', 'he shouts', 'to the Dome. "Two fingers')).toBe(1);
+    expect(usesBySentence([{ record: 'a', quote: 'pours tea' }, { record: 'a', quote: 'A crow stirs' }], scene)).toBe(1);
+  });
+});
+
 describe('scoresOf', () => {
+  it('counts a sentence that fits several records as one, for the action\'s records and the others apart', () => {
+    const narration = 'A crow stirs in her coat as the tenth lamp goes past the man with two fingers gone.';
+    const used = [
+      { record: 'e:Moth', quote: 'A crow stirs in her coat', fact: 'a blind crow' }, { record: 'd:Tithe', quote: 'the tenth lamp', fact: 'Every tenth lamp' },
+      { record: 'e:Bracken', quote: 'two fingers gone', fact: 'lost two fingers' },
+    ];
+    expect(usesOf(used, narration, turn, RECORDS)).toMatchObject({ fresh: ['e:Moth', 'd:Tithe'], named: ['e:Bracken'], rejected: [] });
+    expect(scoresOf({ side: 'off', run: 1, planned: planned({ narration }) }, RECORDS, { id: 's', used, errors: [] }, null).scores).toMatchObject({ freshUsed: 1, namedUsed: 1 });
+    expect(scoresOf({ side: 'off', run: 1, planned: planned({ narration }) }, RECORDS, { id: 's', used: used.slice(0, 2), errors: [] }, null).scores).toMatchObject({ freshUsed: 1, namedUsed: 0 });
+  });
+
   it('leaves an error out when its quote is not in the scene', () => {
     const error = { quote: 'Moth nods', record: 'e:Moth', kind: 'invents' as const };
     expect(checkedErrors([error, { ...error, quote: 'Moth sings' }], 'Moth nods.')).toEqual({ kept: [error], rejected: ['e:Moth error quotes text that is not there'] });

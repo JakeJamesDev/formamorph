@@ -103,6 +103,7 @@ export const GRAPH_COVERED = {
   'testing/baseline/harness/planning/sample.ts': 'writes only the file its caller passes',
   'testing/baseline/harness/planning/sample.test.ts': 'reads only its own temp folder',
   'testing/baseline/harness/planning/run.ts': 'reads and writes only the run folder its caller passes',
+  'testing/baseline/harness/planning/armRun.ts': 'writes only into the run folder its caller passes',
   'testing/baseline/harness/planning/run.test.ts': 'reads only its own temp folder',
   'testing/baseline/harness/runRecord.mjs': 'writes only the run folder its caller passes, and reads the git commit, which no source change alters',
   'testing/baseline/viewer/runStore.mjs': 'reads only the runs folder its caller passes',

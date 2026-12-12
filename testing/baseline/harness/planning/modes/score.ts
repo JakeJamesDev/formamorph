@@ -2,10 +2,11 @@
 import { writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { joinById } from '../../narrationAb';
+import { listedCounts, listedRecords, offerReport } from '../armReport';
 import { judgesOf, loadEntries, loadRecords, readChoices, readKey, readLabels, readPage, runDir } from '../blindFiles';
 import type { ModeArgs } from '../mode';
 import {
-  chanceSpread, countAgreement, entryId, joinOrders, judgeAgreement, reportOf, sceneId, scoresOf, SCORES, userAgreement, wordCount,
+  chanceSpread, countAgreement, entryId, joinOrders, judgeAgreement, reportOf, sceneId, scoresOf, SCORES, userAgreement, usesOf, wordCount,
   type Estimate, type JudgeLabel, type PlanLabel, type SceneLabel, type SidePair,
 } from '../score';
 
@@ -21,7 +22,7 @@ const RUN_COUNTS = [1, 2, 3, 4, 5, 6, 8];
 
 export async function run(args: ModeArgs) {
   const dir = runDir(args);
-  const { entries, noise } = loadEntries(dir);
+  const { entries, sides, noise } = loadEntries(dir);
   const key = readKey(dir);
   const judges = judgesOf(dir);
   if (!judges.length) throw new Error(`${dir} holds no labels; run the blind mode, then label its batches`);
@@ -40,19 +41,30 @@ export async function run(args: ModeArgs) {
       const at = entryId(e);
       return scoresOf(e, recordsOf(e.planned.turn.id), scenes.get(sceneIds.get(at) ?? '') ?? null, plans.get(planIds.get(at) ?? '') ?? null);
     });
-    return { judge, results, rows };
+    const parts = (['main', 'heldout'] as const).flatMap((part) => {
+      const mine = entries.filter((e) => e.planned.turn.part === part);
+      if (noise || !mine.length) return [];
+      const listed = listedRecords(mine, recordsOf, (e) => {
+        const label = scenes.get(sceneIds.get(entryId(e)) ?? '');
+        const uses = label && usesOf(label.used, e.planned.narration ?? '', e.planned.turn, recordsOf(e.planned.turn.id));
+        return uses ? [...uses.fresh, ...uses.named] : null;
+      });
+      const ids = new Set(mine.map((e) => e.planned.turn.id));
+      return [{ part, listed, counts: listedCounts(mine, listed), offer: offerReport(mine, results.filter((r) => ids.has(r.turn))) }];
+    });
+    return { judge, results, rows, parts };
   });
 
-  const report = scored.map(({ judge, results, rows }) => {
+  const report = scored.map(({ judge, results, rows, parts }) => {
     const groups = (['main', 'heldout'] as const).flatMap((part) => {
       const mine = turns.filter((t) => t.part === part);
       return mine.length ? reportOf(mine, results, rows, pairs).map((g) => ({ part, ...g })) : [];
     });
     const rejected = rows.flatMap((r) => r.rejected.map((why) => `${sceneId(r)}: ${why}`));
-    return { judge, groups, rejected, user: userAgreement(readPage(dir), readChoices(dir), results) };
+    return { judge, groups, parts, rejected, user: userAgreement(readPage(dir), readChoices(dir), results) };
   });
 
-  for (const { judge, groups, rejected, user } of report) {
+  for (const { judge, groups, parts, rejected, user } of report) {
     console.log(`\n=== judge: ${judge} ===\npreference: the first side's win rate, with half its 95% range`);
     console.table(groups.flatMap((g) => g.preference.map((p) => ({
       part: g.part, turns: g.group, pair: p.pair, pairs: p.pairs, 'win rate': shownRate(p.rate), 'orders disagree': shownRate(p.split),
@@ -78,6 +90,11 @@ export async function run(args: ModeArgs) {
           return at.sd === null ? [] : [{ turns: g.group, score: s.label, ...Object.fromEntries(RUN_COUNTS.map((n) => [n, number(chanceSpread(at, n, measured)!)])) }];
         }),
       ]));
+    }
+    for (const { part, counts, offer } of parts) {
+      console.log(`${part}: the unused records the new planner lists, and what becomes of them`);
+      console.table(counts);
+      if (sides.includes('code-picked')) console.log(`${part}: code-picked offers nothing on ${offer.nothingOffered.join(', ') || 'no turn'}; against off ${shownRate(offer.all)}, without those turns ${shownRate(offer.offered)}`);
     }
     if (rejected.length) console.log(`${rejected.length} labels do not count:\n${rejected.join('\n')}`);
     if (user.length) { console.log("the user's blind sample beside these judges"); console.table(user); }
