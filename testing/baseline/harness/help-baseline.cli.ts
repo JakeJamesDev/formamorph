@@ -81,7 +81,7 @@ import { DEFAULT_MASCOT_RIG } from '@/lib/formaquestion/mascot';
 import { DEFAULT_MASCOT_NAME } from '@/lib/formaquestion/mascotPresets';
 import { surfaceHint } from '@/lib/formaquestion/surfaceHint';
 import type { RequestMessage } from '@/types';
-import { exactDocsIndex, mean, noUsage, probeSnapshot, send, sessionFetch, timeIntent, withoutEarlierAnswer, type ProbeTarget, type Usage } from './help-probe-shared';
+import { exactDocsIndex, mean, noUsage, pool, probeSnapshot, send, sessionFetch, timeIntent, withoutEarlierAnswer, type ProbeTarget, type Usage } from './help-probe-shared';
 import { ANSWER_VARIANTS, answerVariant, type AnswerVariant } from './help-answer-variants';
 import { VOICE_FRAMES, voiceFrame, type VoiceFrame } from './help-voice-frames';
 import { BASELINE_KINDS, loadBaselineCases, type BaselineCase, type BaselineKind } from './help-baseline-cases';
@@ -268,19 +268,6 @@ async function askNoDocs(target: ProbeTarget, c: BaselineCase, history: EarlierE
   if (!answer) throw new Error('the model sent an empty answer');
   // No section reached the model, so the app would flag every answer of this arm.
   return { answer, flagged: true, sources: [], ...usage };
-}
-
-/** Runs the jobs with at most `limit` in flight. */
-async function pool<T>(jobs: (() => Promise<T>)[], limit: number): Promise<T[]> {
-  const results: T[] = new Array(jobs.length);
-  let next = 0;
-  await Promise.all(Array.from({ length: Math.min(limit, jobs.length) }, async () => {
-    while (next < jobs.length) {
-      const at = next++;
-      results[at] = await jobs[at]();
-    }
-  }));
-  return results;
 }
 
 async function runBatch(): Promise<Batch> {

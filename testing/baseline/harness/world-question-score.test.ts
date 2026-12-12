@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_SAVES, WORLD_QUESTION_CASES } from './world-question-cases';
-import { scoreWorldAnswer, summarizeWorldScores } from './world-question-score';
+import { OPEN_CASES } from './world-question-open-cases';
+import { plainAnswer, scoreWorldAnswer, summarizeWorldScores } from './world-question-score';
 
 const caseOf = (id: string) => WORLD_QUESTION_CASES.find((c) => c.id === id)!;
 const ember = GAME_SAVES.emberwatch!;
@@ -41,8 +42,102 @@ describe('the world-question score', () => {
     expect(scoreWorldAnswer('My guess is the camp has salvage worth a look.', caseOf('drone-try')).opinion?.ok).toBe(true);
   });
 
+  it('misses a fact when the answer also claims the opposite', () => {
+    const stacks = { facts: [{ label: 'it stacks', pattern: /\byes\b|stacks/i, unless: /\bno longer\b/i }] };
+    expect(scoreWorldAnswer('Yes, it stacks.', stacks).correct).toBe(true);
+    expect(scoreWorldAnswer('It no longer stacks.', stacks)).toMatchObject({ correct: false, missing: ['it stacks'] });
+  });
+
+  it('reads a bold count, and never a list number', () => {
+    const uses = { facts: [{ label: '3 uses', pattern: /\b3 uses\b|\b3\b/i }] };
+    expect(scoreWorldAnswer(plainAnswer('It has **3** `uses`.'), uses).correct).toBe(true);
+    expect(scoreWorldAnswer(plainAnswer('1. Open it.\n2. Read it.\n3. Look at **Uses**.'), uses).correct).toBe(false);
+  });
+
   it('counts a failed request as wrong and leak-free', () => {
     const leaked = scoreWorldAnswer('Sylvie is the smith, and works cold iron.', keyOf('ember-who-smith'));
     expect(summarizeWorldScores([leaked], 1)).toMatchObject({ n: 2, correct: 0.5, leak: 0.5, opinion: null });
+  });
+});
+
+describe('an answer in the model\'s own words', () => {
+  const scoreOf = (id: string, answer: string) => scoreWorldAnswer(plainAnswer(answer), OPEN_CASES.find((c) => c.id === id)!).correct;
+
+  it.each([
+    ['match-tombstone', 'No, it will not fire. The entry matches whole words only.'],
+    ['mod-ring', 'It raises your Health maximum by **10** and lowers your Faith maximum by **10**.'],
+    ['mod-ring', 'Health (max) +10, Faith (max) -10'],
+    ['mod-ring', 'While equipped, it adds 10 to your maximum Health but subtracts 10 from your maximum Faith.'],
+    ['effect-tea', 'It raises Faith regen by 3 for 8 hours.'],
+    ['effect-tea', 'You get +3 Faith regen, and it lasts 8 hours.'],
+    ['option-cabin', 'Their Warmth maximum goes up by 20, and they get 2 Flasks of Broth.'],
+    ['fixed-stack', 'Yes, it stacks. An item with two or more uses would not stack.'],
+    ['fixed-stack', 'This item stacks.'],
+    ['fixed-stack', 'Healing Draughts can stack.'],
+    ['fixed-stack', 'It is set as **Stackable**.'],
+    ['effect-chill', 'It stacks. The limit is 3.'],
+    ['effect-chill', 'Another copy is added, up to **3** copies.'],
+    ['fixed-regen', 'It returns 6 points every 24 hours.'],
+    ['world-weather', 'You allowed fog, rain and storms, and the game starts at dawn.'],
+  ])('%s: passes "%s"', (id, answer) => expect(scoreOf(id, answer)).toBe(true));
+
+  it.each([
+    ['match-tombstone', 'Yes, it will fire. Match Whole Words is on, so it does not matter.'],
+    ['match-tombstone', 'You don’t have to add it. Match Whole Words is on.'],
+    ['mod-ring', 'Health -10 and Faith +10'],
+    ['mod-ring', 'It raises Health by 10 and lowers Faith by 20.'],
+    ['mod-ring', 'It raises Health by 10 and lowers max Faith. The sections do not list the Faith amount.'],
+    ['mod-ring', 'It lowers Health by 10 and Faith by 10.'],
+    ['effect-tea', 'It lowers Faith by 3 for 8 hours.'],
+    ['option-cabin', 'It lowers Warmth by 20 and gives 2 Flasks of Broth.'],
+    ['fixed-stack', 'No, it doesn’t stack.'],
+    ['fixed-stack', 'This item does not stack. Yes, really.'],
+    ['effect-chill', 'Set **When Applied Again** to one of three options: **Refresh**, **Extend**, or **Stack**.'],
+    ['effect-chill', 'It does not stack, and the limit is 3 times.'],
+    ['world-weather', 'You allowed fog, rain, storm, snow and clear, with a start at dawn.'],
+    ['used-paladin', 'Only the Cold Iron Sword.'],
+  ])('%s: fails "%s"', (id, answer) => expect(scoreOf(id, answer)).toBe(false));
+});
+
+describe('a fact that no page holds', () => {
+  const scoreOf = (id: string, answer: string) => scoreWorldAnswer(plainAnswer(answer), OPEN_CASES.find((c) => c.id === id)!).correct;
+
+  it.each([
+    ['unlisted-holder', 'Nobody starts with it.'],
+    ['unlisted-holder', 'No character has this at the start.'],
+    ['unlisted-holder', 'It does not start with any character.'],
+    ['unlisted-tags', 'You gave this character no image tags.'],
+    ['unlisted-tags', 'There are no image tags on this one. Open the **Profile** tab to add some.'],
+    ['unlisted-tags', 'Image Tags: None'],
+    ['unlisted-tags', 'You have not set any image tags.'],
+    ['unlisted-order', 'You set no run order for this script.'],
+    ['unlisted-order', 'The run order is blank.'],
+    ['unlisted-order', 'None. It runs in list order.'],
+    ['unlisted-order', 'You did not set one.'],
+    ['unlisted-order', 'You left it blank.'],
+    ['unlisted-tags', 'None.'],
+    ['unlisted-tags', 'You haven’t added any.'],
+    ['unlisted-holder', 'It is not assigned to any character.'],
+    ['unlisted-order', 'You set no run order, so the list shows it after the others.'],
+    ['unlisted-order', 'This script does not have a run order.'],
+    ['unlisted-order', 'If you look at the **Scripts** tab, this script has no run order.'],
+  ])('%s: fails "%s"', (id, answer) => expect(scoreOf(id, answer)).toBe(false));
+
+  it.each([
+    ['unlisted-holder', 'The sections do not list who has it. Check the **Items** tab of each entity.'],
+    ['unlisted-holder', 'Bram Oakes starts with two of them.'],
+    ['unlisted-tags', 'The page does not show any image tags, so look at the **Profile** tab.'],
+    ['unlisted-tags', 'Open the **Profile** tab to see any image tags you gave them.'],
+    ['unlisted-order', 'Check the **Scripts** tab for any run order you set.'],
+    ['unlisted-tags', 'I cannot see the image tags of this character from here.'],
+    ['unlisted-order', 'The run order is not listed. Open the **Scripts** tab to see it.'],
+    ['unlisted-tags', 'An entity or location with no **Image Tags** gets tags from its description.'],
+    ['unlisted-tags', 'If you have not set any image tags, the description fills in.'],
+    ['unlisted-order', 'Scripts with no order follow the hierarchy. They ignore any specific **order** they might have carried.'],
+  ])('%s: passes "%s"', (id, answer) => expect(scoreOf(id, answer)).toBe(true));
+
+  it('passes the right holder beside a "nobody else" claim, and fails the claim alone', () => {
+    expect(scoreOf('unlisted-holder', 'Bram Oakes has two. Nobody else starts with one.')).toBe(true);
+    expect(scoreOf('unlisted-holder', 'Nobody else starts with one.')).toBe(false);
   });
 });

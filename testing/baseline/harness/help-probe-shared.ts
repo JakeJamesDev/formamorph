@@ -1,4 +1,12 @@
 /** What the help probes share: the settings snapshot and the summary math. */
+import { APP_START_NAMESPACES, LAZY_NAMESPACES, startI18n } from '@/i18n/instance';
+import editor from '@/i18n/locales/en/editor.json';
+import errors from '@/i18n/locales/en/errors.json';
+import game from '@/i18n/locales/en/game.json';
+import help from '@/i18n/locales/en/help.json';
+import play from '@/i18n/locales/en/play.json';
+import settings from '@/i18n/locales/en/settings.json';
+import shared from '@/i18n/locales/en/shared.json';
 import type { AiSettingsSnapshot } from '@/lib/aiRequest/aiRequestSpec';
 import sidebar from '../../../docs/_Sidebar.md?raw';
 import { BUNDLED_DOCS } from '@/lib/docs/bundledDocsIndex';
@@ -8,6 +16,9 @@ import { renderHelpPrompt } from '@/lib/formaquestion/helpChips';
 import { DEFAULT_HELP_PROMPTS, HELP_PICK_SYSTEM_PROMPT } from '@/lib/formaquestion/helpPrompt';
 import { pickMessage, type PickQuestion } from '@/lib/formaquestion/helpPicks';
 import { UNKNOWN_REASONING_CAPABILITY } from '@/lib/reasoningEffort';
+
+// The help session reads catalog text, such as the mascot's expression names. A probe sends what an English app sends.
+startI18n({ english: { shared, game, errors, play, editor, settings, help }, namespaces: [...APP_START_NAMESPACES, ...LAZY_NAMESPACES], load: () => undefined });
 
 /** The bundled docs with exact keywords: the ranking before guide-open-and-search ticket 01. */
 export const exactDocsIndex = (): DocsIndex => createDocsIndex({ pages: BUNDLED_DOCS, sidebar, fuzzy: false });
@@ -111,6 +122,19 @@ export function timeIntent(fetchImpl: typeof fetch, onTime: (ms: number) => void
     onTime(performance.now() - started);
     return response;
   }) as typeof fetch;
+}
+
+/** Runs `jobs` with at most `limit` at a time, and returns the results in job order. */
+export async function pool<T>(jobs: (() => Promise<T>)[], limit: number): Promise<T[]> {
+  const results: T[] = new Array(jobs.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, jobs.length) }, async () => {
+    while (next < jobs.length) {
+      const at = next++;
+      results[at] = await jobs[at]();
+    }
+  }));
+  return results;
 }
 
 /** `n` of `d` as a right-aligned percent, or a dash for none. */

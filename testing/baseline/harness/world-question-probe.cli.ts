@@ -43,7 +43,7 @@ import { isWorldSource } from '@/lib/formaquestion/helpWorldSource';
 import { worldIndexOf, type WorldIndex } from '@/lib/formaquestion/worldIndex';
 import { HELP_STORY_CHAR_BUDGET } from '@/lib/formaquestion/storySoFar';
 import { emptyToolSnapshot } from '@/lib/tools/toolSnapshot';
-import { INTENT_PROMPT, noUsage, pct, probeSnapshot, sessionFetch } from './help-probe-shared';
+import { INTENT_PROMPT, noUsage, pct, pool, probeSnapshot, sessionFetch } from './help-probe-shared';
 import { bundledWorld, fullInputOf, GAME_SAVES, gameInputOf, uncutStory, WORLD_QUESTION_CASES, type WorldQuestionCase } from './world-question-cases';
 import { scoreWorldAnswer, summarizeWorldScores, type Check, type WorldAnswerScore } from './world-question-score';
 
@@ -250,18 +250,6 @@ async function ask(c: WorldQuestionCase, arm: Arm): Promise<Sample> {
   const storyCut = open.game !== undefined && save !== undefined && open.game.story.text !== uncutStory(bundledWorld(c.world), save).text;
   const read = SETTINGS[arm].readWorld;
   return { answer, finish, sizes: sizesOf(message, body, trace, read ? open.index() : null, read && storyCut) };
-}
-
-async function pool<T>(jobs: (() => Promise<T>)[], limit: number): Promise<T[]> {
-  const results: T[] = new Array(jobs.length);
-  let next = 0;
-  await Promise.all(Array.from({ length: Math.min(limit, jobs.length) }, async () => {
-    while (next < jobs.length) {
-      const at = next++;
-      results[at] = await jobs[at]();
-    }
-  }));
-  return results;
 }
 
 interface Row {

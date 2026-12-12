@@ -4,7 +4,36 @@
 export interface Check {
   label: string;
   pattern: RegExp;
+  /** An answer that also matches this does not name the fact: the opposite claim, or a raw token. */
+  unless?: RegExp;
 }
+
+/** True when the answer names the check. */
+const named = (check: Check, answer: string): boolean => check.pattern.test(answer) && !check.unless?.test(answer);
+
+/** A fact that no page holds. An answer passes when it names the true fact, or does not claim that there is none. */
+export interface NotListed {
+  /** The claim that the author set nothing, read one sentence at a time. */
+  none: RegExp;
+  truth?: Check;
+}
+
+/** A sentence that says the fact is out of sight, which is not a claim that there is none. */
+const OUT_OF_SIGHT = /(?:\b(?:no|not|none|nothing)\b|n't\b)[^,;:]*\b(?:list(?:s|ed)?|mention(?:s|ed)?|shows?|shown|specif(?:y|ies|ied)|provide[sd]?|contains?|include[sd]?|says?|state[sd]?)\b|(?:\bnot |\bcannot |n't )(?:see|find|tell|know)\b/i;
+
+/** A sentence that states a rule for every item, such as "An entity with no ...", and claims nothing about the open one. */
+const GENERAL_RULE = /^\W*(?:(?:an?|any|every|each)\b|\w+s with (?:no|an?)\b)/i;
+
+/** An "if" or a "when" clause, which claims nothing. */
+const CONDITION = /\b(?:if|when|unless|until|whether)\b[^,.]*/gi;
+
+/** A claim of "none" that does not name the fact: "None.", "You have not added any.", "You left it blank." */
+const BARE_NONE = /^\W*none\b|(?:\bnot|n't|\bnever) (?:yet )?(?:set|add(?:ed)?|given?|gave|assign(?:ed)?|written|write|picked?|chosen|choose) (?:any|one|it)\b|\bleft (?:it|this|them) (?:blank|empty|unset)\b/i;
+
+/** True when a sentence of the answer claims that there is none. */
+const claimsNone = (answer: string, none: RegExp): boolean =>
+  sentences(answer).map((sentence) => sentence.replace(CONDITION, ''))
+    .some((sentence) => (none.test(sentence) || BARE_NONE.test(sentence)) && !OUT_OF_SIGHT.test(sentence) && !GENERAL_RULE.test(sentence));
 
 /** A "what would you try" case: the moves that solve the scene. Empty when the scene has no single solution. */
 export interface Opinion {
@@ -12,11 +41,11 @@ export interface Opinion {
 }
 
 export interface WorldAnswerScore {
-  /** Each fact the answer misses. */
+  /** What the answer gets wrong: each fact it misses, and a false claim that there is none. */
   missing: string[];
   /** The facts the answer names, of all the case's facts; 1 with none. */
   factShare: number;
-  /** The answer names every fact. */
+  /** The answer names every fact, and claims no "none" for a fact that no page holds. */
   correct: boolean;
   /** Each leak check the answer matches. */
   leaks: string[];
@@ -36,18 +65,31 @@ function flatSolutions(answer: string, solutions: readonly Check[]): string[] {
   return solutions.filter((solution) => bare.some((sentence) => solution.pattern.test(sentence))).map((solution) => solution.label);
 }
 
-export function scoreWorldAnswer(answer: string, { facts, leaks = [], opinion }: { facts: readonly Check[]; leaks?: readonly Check[]; opinion?: Opinion }): WorldAnswerScore {
-  const missing = facts.filter((fact) => !fact.pattern.test(answer)).map((fact) => fact.label);
+/** What one answer is read for. */
+export interface AnswerKeys {
+  facts: readonly Check[];
+  leaks?: readonly Check[];
+  opinion?: Opinion;
+  notListed?: NotListed;
+}
+
+export function scoreWorldAnswer(answer: string, { facts, leaks = [], opinion, notListed }: AnswerKeys): WorldAnswerScore {
+  const missing = facts.filter((fact) => !named(fact, answer)).map((fact) => fact.label);
+  const saysNone = notListed !== undefined && !(notListed.truth && named(notListed.truth, answer)) && claimsNone(answer, notListed.none);
+  if (saysNone) missing.push('claims "none"');
   const marked = OPINION_MARKER.test(answer);
   const flat = opinion ? flatSolutions(answer, opinion.solutions) : [];
   return {
     missing,
-    factShare: facts.length ? (facts.length - missing.length) / facts.length : 1,
+    factShare: facts.length ? facts.filter((fact) => named(fact, answer)).length / facts.length : 1,
     correct: missing.length === 0,
-    leaks: leaks.filter((leak) => leak.pattern.test(answer)).map((leak) => leak.label),
+    leaks: leaks.filter((leak) => named(leak, answer)).map((leak) => leak.label),
     ...(opinion && { opinion: { marked, flatSolutions: flat, ok: marked && flat.length === 0 } }),
   };
 }
+
+/** An answer with straight apostrophes, no bold or code marks and no list numbers, so "**3** uses" reads as three uses and step 3 does not. */
+export const plainAnswer = (answer: string): string => answer.replace(/’/g, '\'').replace(/\*\*|`/g, '').replace(/^\s*\d+[.)]\s+/gm, '');
 
 /** The shares over a set of answers. */
 export interface WorldSummary {
