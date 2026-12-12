@@ -1,12 +1,12 @@
 # 04: Experimental Thinking Mode
 
-Status: needs-info
+Status: wontfix
 Blocked by: 03, 06
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
 Model rationale: Opus at high: it changes prompt text (the Experimental preset), settings and the turn pipeline, and it carries a For you line. The existing Thinking Modes in the turn passes are the example.
 
-Needs info: start only after the user confirms the bar is met (Q7) and the MeroMero confirmation run is done (Q8).
+Closed 2026-12-11 (Q55). Q54 rules out selection in narration without a plan. `docs-internal/specs/story-planning/spec.md` reworks the Planning mode instead, so no separate mode is needed.
 
 ## What to build
 

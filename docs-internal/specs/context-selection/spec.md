@@ -26,9 +26,9 @@ Each selected record gets a **tier** (Full, Summary, Name Only) and a **here mar
 The work runs in two stages:
 
 1. **Iterate outside the app.** A pure module does the selection. A narration A/B probe replays captured turns with today's context against the selected context. The runs show in the Probe Viewer.
-2. **Ship last.** Once the selection meets the bar, a new **Experimental** Thinking Mode runs it before narration, and the Experimental preset uses the selected chips.
+2. **Ship last, moved (Q54, Q55).** Narration without a plan keeps its full context, so the selection does not ship in front of it. The Story Planning spec ships it behind a plan.
 
-Planner or storyboard beats that drive selection are a later spec (Q15).
+Beats that drive selection are in the Story Planning spec, `docs-internal/specs/story-planning/spec.md` (Q15, Q55).
 
 ## Rulings
 
@@ -86,6 +86,8 @@ Planner or storyboard beats that drive selection are a later spec (Q15).
 | Q51 | Ticket 09 shapes (spec session, 2026-12-11). The narrator chip is `<ENTITIES\|roster.presence.norange.nodescription.markdown>`, byte-equal to probe H. Mentioned people come from a per-turn `mention` (action, last narration) on the chip scene, filled only by the narration render; other prompts and previews list no mentioned people. `selected` prints the Presence line only when the chip carries `presence`, as `roster` does. Name content with `presence` prints `Name (Presence line)`, the way it folds Movement today. Open Chat keeps the old four entity chips until it has its own probe (Q47); its parity test accepts the four in place of `roster` |
 | Q52 | Ticket 07 arms on Layout H (user go-ahead, 2026-12-11), replacing Q42's **Arms** text. Control: the captured request with the shipped `roster` chip in place of the four old entity blocks. Both selected arms: the same chip with scope `selected`, one-liners on; the second adds carryover and the ungated Pronoun key. Every arm's scene gets the turn's `mention` (Q51). The selection records drop their `here` flag (Q43); places keep the not-here line. Scorer: a one-liner that carries the record's text counts as summary tier, since Layout H sends Elsewhere and Away people that way; the report counts those separately. The 06 re-score uses 06's stored requests, and 06 and 07 numbers compare only against their own control |
 | Q53 | Recall form (spec session, 2026-12-11), refining Q42. Recall picks render as digests in the recap exchange, in turn order, through the app's own recap code, because Q27 searches digests and the app sends digests there. The remembered-scene exchange stays for semantic picks. A pick the history already holds is skipped. The limit is 5 picks. Control gets none. The run reports the picks added and their tokens per arm |
+| Q54 | Bare narration is never selected down (user, 2026-12-11), reopening Q11, Q16 and Q17 for it and applying Q43. Narration without a plan always gets Layout H in full; the selector removes nothing from it. Why: the keys only follow the action and the last turn, so selection hides what the narrator could bring in unprompted and pulls the story toward what was already mentioned. The Q41 bar cannot see this: it scores only records the action calls for. Evidence from the 07 run: the carryover arm cuts people who are here to a bare name about twice per turn (86 over 40 turns). Sublocations stay as one-liners, marked not here. Selection that replaces context waits for a plan to follow, in the planner spec (Q15). An add-only selector is not ruled out and not planned: Layout H plus the carryover picks would send 69 of 88 needed records against 63, token cost unmeasured. The MeroMero run (Q8) is not needed until a plan-driven selection exists |
+| Q55 | The final step moves to the Story Planning spec (user, 2026-12-11; its Q16). Ticket 04 closes: that spec reworks the Planning mode in place, so a separate Experimental Thinking Mode is not needed. Ticket 05 closes: its inspector work moves there. User stories 10, 11 and 13 leave this spec with them. This spec ships the selection module, the `selected` scopes, Layout H and the probes |
 | Q27 | Recall calls the lexical recall function over the earlier turns' digests, at its own limit (5). No meaning recall |
 
 ## User Stories
@@ -156,7 +158,7 @@ Its output is a list of selected records. Each one carries its kind (entity, loc
 
 **Fact-error labels.** A blind subagent reads each narration with the turn's needed records. It marks claims that contradict or invent against them. It does not see which arm wrote the narration.
 
-**The final step (Q17, Q18).**
+**The final step (Q17, Q18).** Not built here (Q54, Q55). The version below runs with no planner, which Q54 rules out. The Story Planning spec replaces it.
 - A new Thinking Mode value, Experimental, runs the selection before narration, with no planner.
 - The Experimental preset replaces its broad blocks with the selected chips.
 - The request inspector lists each selected record with its tier, here mark and keys.
@@ -169,12 +171,11 @@ Its output is a list of selected records. Each one carries its kind (entity, loc
 - Each guard must bite: a test is proved by putting the bug back and watching it fail.
 - Chip rendering is tested through the existing chip-values tests: a Chip Scene with a selection renders the tiers and here marks; one without renders today's scopes.
 - The retrieval scorer's existing tests stay green after the key code moves. The retrieval probe re-run reproduces the earlier numbers.
-- The final-step mode is tested through the existing turn-runner seam with a fake request adapter: Experimental mode builds the narration request from the selection and sends no planner request.
 - Prior art: the chip-values tests, the retrieval scorer tests, the turn-runner tests, and the Probe Viewer's run-loader tests.
 
 ## Out of Scope
 
-- Planner or storyboard beats that drive selection (Q15, own spec).
+- Planner or storyboard beats that drive selection (Q15, the Story Planning spec).
 - Any pass other than narration (Q16).
 - Tuning thresholds and caps, unless the bar fails (Q12).
 - Carry-over of selected records across turns beyond the Pronoun key.

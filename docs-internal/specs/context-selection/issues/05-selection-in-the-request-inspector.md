@@ -1,12 +1,12 @@
 # 05: Selection In The Request Inspector
 
-Status: needs-info
+Status: wontfix
 Blocked by: 04
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: medium
 Model rationale: Opus at medium, the default: a UI addition to the request inspector, which is the example. Component tests and a frame check it.
 
-Needs info: starts with ticket 04, after the user's go-ahead.
+Closed 2026-12-11 (Q55). The work moved to `docs-internal/specs/story-planning/spec.md`, where the inspector lists the records a plan brought in.
 
 ## What to build
 
