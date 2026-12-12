@@ -343,7 +343,7 @@ function targetOf(pass: PassRun, name: string, where: ItemInstanceWhere, usedId:
   return null;
 }
 
-/** The slot id a reply named: undefined for no name or two or more of the item's own slots joined (Q65), null for a name no slot has. An item with one slot takes that slot, whichever slot the reply named. */
+/** The slot id a reply named: undefined for no name or several of the item's own slots joined (Q65), null for an unknown name. */
 function namedSlot(pass: PassRun, instance: ItemInstance, name: string | undefined): string | undefined | null {
   const key = itemNameKey(name ?? '');
   if (!key) return undefined;
@@ -363,5 +363,6 @@ function namedSlot(pass: PassRun, instance: ItemInstance, name: string | undefin
   const matches = slotsNamed(slots, key);
   const named = matches.find((s) => rule?.slotIds.includes(s.id)) ?? matches[0];
   if (!named) return null;
+  // An item with one slot takes it, whichever slot the reply named.
   return rule?.slotIds.length === 1 ? rule.slotIds[0] : named.id;
 }
