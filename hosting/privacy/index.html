@@ -301,6 +301,13 @@
     reactions, and your reply counts. The records of what each reply cost stay, with nothing that links
     them to you. It also removes your messages from the pairs above. The
     operator's replies stay, without your messages.</p>
+  <p><strong>To stop the bot from replying to you, use <code>/ignore-me</code>.</strong> Run it again to
+    turn replies back on. While it is on, the bot answers you only when you mention it or reply to one of its
+    posts. It deletes its note about you and writes no new one. If you turn replies back on, it can write a note
+    again, also from messages it logged before. Your messages in #help are still logged. They can still be used
+    in past answers, and sent to the AI provider for that or when the bot answers someone else in the same
+    thread. We keep your Discord user id and the time you turned it on until you turn it off.
+    <code>/forget-me</code> does not change this setting.</p>
 
   <h2>Who else handles your data</h2>
   <p><strong>Hetzner</strong> hosts the server in <strong>Helsinki, Finland</strong>. Your data lives
@@ -356,6 +363,7 @@
     <li><strong>The Discord bot's log, notes, replies, and their records:</strong> 180 days.</li>
     <li><strong>The operator's replies in #help, with the messages they answer:</strong> kept, with no end
       date. <code>/forget-me</code> removes your messages from them.</li>
+    <li><strong>Your <code>/ignore-me</code> setting for the Discord bot:</strong> until you turn it off.</li>
     <li><strong>Nightly copies of the database:</strong> up to 30 days.</li>
     <li><strong>Published files:</strong> mirrored to Cloudflare storage for as long as the listing
       exists.</li>
