@@ -15,7 +15,7 @@ export async function run({ runs }: ModeArgs) {
   if (problems.length) throw new Error(`the Off requests do not count\n${problems.join('\n')}`);
   const out = openPlanningRun({ mode: 'requests', model: 'none (no narration calls)' }, ['off'], { prompts: { narration: defaultSystemPrompt }, root: runs });
   for (const { turn, off } of cases) {
-    out.write({ turn, arm: 'off', run: null, planner: [], picked: [], request: { messages: off }, narration: null, narrationCost: { promptTokens: null, replyTokens: null, ms: null } });
+    out.write({ turn, arm: 'off', run: null, planner: [], picked: [], repeatedTokens: null, request: { messages: off }, narration: null, narrationCost: { promptTokens: null, replyTokens: null, ms: null } });
   }
   const turns = cases.map((c) => sampleEntry(c.turn));
   writeFileSync(path.join(out.dir, 'report.json'), `${JSON.stringify({ counts: tagCounts(turns), turns }, null, 2)}\n`);

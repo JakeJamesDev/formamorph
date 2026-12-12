@@ -160,8 +160,8 @@ npx vite-node testing/baseline/harness/tool-spill-probe.cli.ts -- --world emberw
 ## Planning probe
 
 Measures what the planner does to a scene: the [Story Planning spec](../../../docs-internal/specs/story-planning/spec.md)
-compares five arms on one fixed set of turns. This part holds the turns, the records each story has used, and the
-**Thinking off** request of every turn.
+compares five arms on one fixed set of turns. The probe holds the turns, the records each story has used, the
+**Thinking off** request of every turn, and the blind scoring.
 
 ```bash
 npm run probe:planning                  # lists the modes
@@ -169,7 +169,7 @@ npm run probe:planning -- sample        # the count per tag, and the used and un
 npm run probe:planning -- requests      # writes every Off request as a run for the Probe Viewer, no network
 ```
 
-Both modes read the narration captures under `testing/baseline/runs/`, which git ignores. Pass
+The modes read the narration captures under `testing/baseline/runs/`, which git ignores. Pass
 `--runs-root <dir>` when they sit in another checkout. New runs go to the same folder.
 
 ### The sample
@@ -206,6 +206,53 @@ render, or leaves out the latest narration.
 
 A run folder also holds `planned.jsonl`: every planned turn whole, with its past, place, cast and records. The scorer
 reads it with `readPlanned` from [`planning/run.ts`](planning/run.ts).
+
+### Score a run
+
+A run with narration is scored blind: nobody who labels a text can see which arm wrote it.
+
+```bash
+npm run probe:planning -- noise                        # Thinking off twice per main turn, to score against itself
+npm run probe:planning -- blind --run <run folder>     # writes the blind batches, no network
+npm run probe:planning -- score --run <run folder>     # joins the labels and prints the report, no network
+npm run probe:planning -- page --run <run folder>      # the blind sample page for a person, until Ctrl+C
+```
+
+`<run folder>` is a path, or the folder's name under `runs/planning/`.
+
+1. 🗂️ **Write the batches.** They go to `blind/` in the run folder, beside a `HOW-TO` sheet per kind. `blind-key.json`
+   says what each id stands for and stays outside that folder.
+2. 🏷️ **Label them.** Give each batch to one blind labeler with its `HOW-TO` sheet and nothing else. Copy `blind/` away
+   from the key first. Labels go to `labels/<judge>/<batch>.json`, one folder per judge model. Name several with
+   `--judges opus,sonnet`.
+3. 📊 **Score.** The report prints once per judge, then says how far two judges agree. `score.json` holds all of it.
+
+| Batch | The labeler answers |
+|---|---|
+| `pairs` | Which of two scenes is the better next scene. Every pair comes in both orders, in different batches. |
+| `scenes` | Which unused records the scene takes a fact from, and what it gets wrong. |
+| `plans` | Whether the direction follows the action, the beats follow it and are concrete, and which facts they break. |
+
+How the report counts:
+
+- **The turn is the unit.** Runs of one turn are averaged first. `±` is half the 95% range over turns.
+- **A pair** is a win when both orders agree, and half a win each when they do not.
+- **Similar length** means that the shorter scene has at least 85% of the longer one's words.
+- **A record is used** when its label quotes the scene and the record, both quotes are really there, and they say more
+  than the name. One sentence can use two records, for example a person's own record and the lore about them.
+- **Records the action names** and records that a scene **only names** are counted apart.
+- Scores are split by slow and tense, and slow turns again by source.
+
+Useful options:
+
+- `blind --pairs code-picked:planner-new` adds a comparison to a run that is already labeled. It reads the stored scenes.
+  The default sets every arm against Thinking off and against today's Planning.
+- `page --pairs a:b --count 20` picks what the page shows. It saves each choice in `page-choices.json`, and the next
+  `score` sets the choices beside the judges'. "No Difference" is counted and leaves the agreement rate.
+- `noise --turns 2` is a smoke run, and `--runs` sets the narrations per side. `blind --pairs-per-batch` and
+  `--scenes-per-batch` set the batch sizes, both 20 by default. `--seed` changes the order of `blind` and `page`.
+- ⚠️ A noise run shows chance for Thinking off only. A planner arm also varies by its plan, so read its runs per arm as
+  a minimum.
 
 ### Add a mode
 

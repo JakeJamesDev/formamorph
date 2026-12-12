@@ -115,6 +115,13 @@ Q1–Q16 were settled with the user in the grill, 2026-12-11. Q17–Q24 were set
 
 In a chain, arm 3 waits a few turns before it offers a record again.
 
+**Details of the arms.**
+
+- **Arm 3's picks:** a record is linked when it is a nearby place, stands at one, has a relationship with someone present, or one record's text names the other. Only unused records are offered. A record that the action names, or that narration already holds in full, is never offered. An Away character ranks last. Names print as they do in Off.
+- **Arm 4:** its prompt asks for no record line, so narration gets no added records. Arms 2 and 4 keep the 256-token cap.
+- **Arm 5:** planned records are repeated in full beside the plan, also when the system prompt holds them. The report counts the repeated tokens apart. The cap is 1024 tokens, and the longest reply sets the real one (Q10).
+- **The index:** it does not mark used records. If arm 5 keeps picking used ones, this is decided again with that evidence.
+
 **Order of the steps.** Each step needs the result of the one before it.
 
 1. **Single turns.** The five arms run on the fixed turns.
@@ -125,7 +132,7 @@ In a chain, arm 3 waits a few turns before it offers a record again.
 
 **The three contexts (Q9).** "Everything in full" means the context narration gets today without selection, with the planned records added in full. "The rest" in (b) means the records that context would have carried. The rule in Q13 applies to all three.
 
-**Sample.** About 40 turns are fixed before the first run and do not change between iterations. They are balanced between slow turns, tense turns, and turns where the player names someone or something. About 10 more turns are held out, and only the winner and the controls run on them. Each turn has world records the story has not used. No turn has item actions, active effects or an out-of-character note, so Q24 is not a second variable. Existing captures are reused where they fit, and scripted cases fill the gaps. A captured turn fits only when its recorded place and people match the story. Scripted stories supply both tense and slow turns, so that the tag does not follow the source. They never hint at an unused record. No story feeds both the main and the held-out turns.
+**Sample.** About 40 turns are fixed before the first run and do not change between iterations. They are balanced between slow turns, tense turns, and turns where the player names someone or something. About 10 more turns are held out, and only the winner and the controls run on them. Each turn has world records the story has not used. No turn has item actions, active effects or an out-of-character note, so Q24 is not a second variable. Existing captures are reused where they fit, and scripted cases fill the gaps. A captured turn fits only when its recorded place and people match the story. Scripted stories supply both tense and slow turns, so that the tag does not follow the source. They never hint at an unused record. No story feeds both the main and the held-out turns. The captures held no tense turn that fits, so every tense turn is scripted, and slow turns come from both sources. Scores for slow turns are also split by source, so that a difference between slow and tense turns is not read as mood when it comes from the source.
 
 **Scores.**
 
@@ -139,6 +146,15 @@ In a chain, arm 3 waits a few turns before it offers a record again.
 
 Repeated runs of one turn are averaged first, so the turn is the unit that is counted.
 
+**How the scores are made.**
+
+- **Judges:** blind Claude subagents, one model per run, never the model that narrated. A judge reads the story so far, the action and two scenes, and must pick the better next scene. It does not see the records. The two orders of a pair go to different judges. When they disagree, each scene gets half a win.
+- **Judge model:** the noise measure is scored by Opus 5.5 and by Sonnet 5.5. The user picks the model for the scored run, together with the win numbers.
+- **Pairs:** every other arm against Off, and arms 3, 4 and 5 against today's Planning. When two of arms 3, 4 and 5 meet the bar, they are also compared with each other, because Q18 and the cheapest-arm rule need it.
+- **Labels:** the labeler quotes the scene and the record fact, and code checks both quotes. Every arm's scene gets the same list of unused records.
+- **Planner steps:** for a one-call planner, the direction is what the plan makes happen next. Weak beats (Q21) are beats that do not carry out the direction, are not concrete (Q10), or break a record fact. The labeler sees the plan without its records line, which would name the arm.
+- **The user's sample:** about 20 pairs, balanced over slow and tense, with A, B and "No difference".
+
 **Bar (Q8, Q15, Q17, Q20).** The winner beats both controls on preference. It uses more unused records on slow turns than both controls, and no more on tense turns than today's Planning. Continuity and cast errors do not rise. The cheapest arm that meets the bar wins. These numbers are fixed with the user before the first scored run: what counts as a win, as "clearly beats" (Q4), as "equally well" (Q18), as "not worse" (Q9), and the runs per arm.
 
 **Targets and settings.** The cloud default model runs first, with both controls in every batch. The local run waits for a window the user agrees to. Planner calls keep the app's own planner settings (temperature 0.4, repetition penalty 1, the current reasoning default), so the probe measures what ships. A smoke run on about five turns comes first.
@@ -151,7 +167,7 @@ This section describes the app if the new planner wins. If arm 3 or 4 wins, this
 
 **The mode.** Planning keeps its name and its place in settings. Off, Inline and Staged send the same requests as today.
 
-**The index (Q3, Q14).** A compact block with one line per record: its name and its summary, or the first sentence of its description when it has no summary. It groups places, entities and lore, and shows which ones are here or nearby. Lore that is turned off is left out. It reaches the prompt through the existing chip system, so a player can place it in their own prompt. It shows each entity's Presence, so the planner can tell who is Away. When it does not fit the planner's window, a new fit step drops records in the Q14 order. The existing step trims only the story turns, and only with Memory Digests on. A record counts as used when past narration names it. Past narration includes the opening. The player's own words do not count.
+**The index (Q3, Q14).** A compact block with one line per record: its name and its summary, or the first sentence of its description when it has no summary. It groups places, entities and lore, and shows which ones are here or nearby. Lore that is turned off is left out. The probe also leaves out Vane Hollow's lore record *The Surveyor*, because it describes the player. It reaches the prompt through the existing chip system, so a player can place it in their own prompt. It shows each entity's Presence, so the planner can tell who is Away. When it does not fit the planner's window, a new fit step drops records in the Q14 order. When the far used records are gone and it still does not fit, far unused records drop, each time from the group that has the most left. Here and nearby records never drop. The existing step trims only the story turns, and only with Memory Digests on. A record counts as used when past narration names it. Past narration includes the opening. The player's own words do not count.
 
 **The plan's records.** The default prompt asks for the records on one line of their own, and for an explicit "none" when the turn needs none. The line is not a bulleted list, because every bullet in a plan is read as a cast member. Code takes the line out before the cast is read and before narration gets the plan. It matches the names to records, aliases included. A name that matches nothing is dropped. A name that two records share brings in both.
 
@@ -164,6 +180,8 @@ This section describes the app if the new planner wins. If arm 3 or 4 wins, this
 | A reply cut off at the cap | The plan up to its last complete line. The records follow the rows above |
 | A failed call, an empty reply, or a reply with neither cast nor beats | No plan, and the full context (Q7) |
 
+Text without a "Beats" label still counts as beats, because an edited prompt can ask for plain prose and today's app uses it (Q12). "Neither cast nor beats" means that nothing is left after the record line and empty labels are removed. The probe still counts missing labels as a format failure.
+
 A turn without a plan sends the same narration request as a Thinking off turn. If two calls ship and the Scene call fails, the turn runs without a plan.
 
 **Selecting the records.** Context Selection gains a plan key, and its input gains a field for the plan's records. The plan key and the cast give a record Full. The existing name match over the action gives the records the player named (Q13). Each record keeps the keys that found it. Context Selection still calls no model.
@@ -174,7 +192,7 @@ A turn without a plan sends the same narration request as a Thinking off turn. I
 
 **When the message is built.** The planned records are added after planning. The turn pipeline keeps its seams (ADR 0001): the pass stays a record that builds a request and reads a reply.
 
-**Hidden names (Q11, Q23).** The filter that rewrites unheard names covers every character the plan mentions, not only the cast. A name counts as heard when past narration or the player's own words contain it. An unheard character gets one label, and the plan and the planned record both use it. Two unheard characters never share a label. Record matching uses the raw reply, so a hidden name still finds its record. A name that is also a common word is replaced only where it is written as a name.
+**Hidden names (Q11, Q23).** The filter that rewrites unheard names covers every character the plan mentions, not only the cast. A name counts as heard when past narration or the player's own words contain it. An unheard character gets one label, and the plan and the planned record both use it. Two unheard characters never share a label. The label is the planner's own words in parentheses, else the author's Stranger Name, else the neutral phrase, with a number when two would match. A label never contains an unheard name. The labels also replace unheard names inside a planned record's text. Record matching uses the raw reply, so a hidden name still finds its record. A name that is also a common word is replaced only where it is written as a name.
 
 **Reply cap (Q10).** The new cap comes from the reply lengths the probe measures.
 

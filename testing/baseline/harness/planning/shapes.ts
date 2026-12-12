@@ -72,6 +72,13 @@ export interface PlannerStep extends CallCost {
   reply: string;
   /** Why the reply could not be read, or null. */
   unreadable: string | null;
+  /** Each name on the reply's record line with the records it matches: none for a name no record has, two for a
+   *  name two records share. Empty for an explicit "none"; null when the reply has no record line. */
+  named: { name: string; keys: string[] }[] | null;
+  /** The reply stopped at its token cap. */
+  cut: boolean;
+  /** The plan as narration got it, its record line taken out; null when nothing was left. */
+  plan: string | null;
 }
 
 /** A record an arm put before the narrator, and what put it there. */
@@ -85,6 +92,8 @@ export interface PlannedTurn {
   run: number | null;
   planner: PlannerStep[];
   picked: PickedRecord[];
+  /** Prompt tokens of the picked records that the system prompt already holds in full; null when not measured. */
+  repeatedTokens: number | null;
   request: Record<string, unknown> & { messages: Message[] };
   /** The scene the narrator wrote. */
   narration: string | null;
@@ -95,6 +104,7 @@ export const PLANNING_METRICS = [
   { id: 'unused', label: 'Unused', explain: 'World records no earlier narration names, the ones the action names left out.', better: 'none' },
   { id: 'used', label: 'Used', explain: 'World records an earlier narration names.', better: 'none' },
   { id: 'picked', label: 'Picked', explain: 'Records this arm put before the narrator.', better: 'none' },
+  { id: 'repeatedTokens', label: 'Repeated tokens', explain: 'Prompt tokens of the picked records that the system prompt already holds in full.', better: 'lower' },
   { id: 'promptTokens', label: 'Prompt tokens', explain: 'Prompt tokens the endpoint reported, planner calls included.', better: 'lower' },
   { id: 'replyTokens', label: 'Reply tokens', explain: 'Reply tokens the endpoint reported, planner calls included.', better: 'lower' },
   { id: 'ms', label: 'Time (ms)', explain: 'Wall time of the calls, planner calls included.', better: 'lower' },
@@ -117,11 +127,12 @@ export function turnInput(turn: PlanningTurn) {
   };
 }
 
-const sum = (values: readonly (number | null)[]) => (values.some((v) => v === null) ? null : values.reduce<number>((a, v) => a + (v ?? 0), 0));
+/** The sum, or null when one of the values is missing. */
+export const sum = (values: readonly (number | null)[]) => (values.some((v) => v === null) ? null : values.reduce<number>((a, v) => a + (v ?? 0), 0));
 
 /** The viewer records of a planned turn: the narration under its case, and each planner call under its own. */
 export function viewerRecords(planned: PlannedTurn) {
-  const { turn, arm, run, planner, picked, request, narration, narrationCost } = planned;
+  const { turn, arm, run, planner, picked, repeatedTokens, request, narration, narrationCost } = planned;
   const at = run === null ? turn.id : `${turn.id} r${run}`;
   const calls = [...planner, narrationCost];
   const count = (status: RecordStatus) => turn.records.filter((r) => r.status === status).length;
@@ -136,13 +147,13 @@ export function viewerRecords(planned: PlannedTurn) {
       },
       request, output: narration ?? '',
       metrics: {
-        unused: freshRecords(turn).length, used: count('used'), picked: picked.length,
+        unused: freshRecords(turn).length, used: count('used'), picked: picked.length, repeatedTokens,
         promptTokens: sum(calls.map((c) => c.promptTokens)), replyTokens: sum(calls.map((c) => c.replyTokens)), ms: sum(calls.map((c) => c.ms)),
       },
     },
     ...planner.map((s) => ({
       case: `${at} · ${s.step}`, arm,
-      input: { ...turnInput(turn), ...(s.unreadable && { unreadable: s.unreadable }) },
+      input: { ...turnInput(turn), ...(s.unreadable && { unreadable: s.unreadable }), ...(s.cut && { cut: 'at the token cap' }) },
       request: s.request, output: s.reply,
       metrics: { promptTokens: s.promptTokens, replyTokens: s.replyTokens, ms: s.ms },
     })),

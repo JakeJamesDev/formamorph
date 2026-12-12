@@ -371,17 +371,21 @@ export function blindItems<K, T extends object>(entries: readonly { key: K; text
 export type FactError = { quote: string; record: string; kind: 'contradicts' | 'invents'; note?: string };
 export type BlindLabel = { id: string; errors: FactError[] };
 
-/** Fact errors per record id from the labelers' files; an id labeled twice or never is an error. */
-export function joinLabels(ids: readonly string[], labels: readonly BlindLabel[]): Map<string, FactError[]> {
-  const out = new Map<string, FactError[]>();
+/** The labelers' labels by blind id; an id labeled twice or never is an error. */
+export function joinById<T extends { id: string }>(ids: readonly string[], labels: readonly T[]): Map<string, T> {
+  const out = new Map<string, T>();
   for (const label of labels) {
     if (out.has(label.id)) throw new Error(`blind id ${label.id} is labeled twice`);
-    out.set(label.id, label.errors);
+    out.set(label.id, label);
   }
   const missing = ids.filter((id) => !out.has(id));
   if (missing.length) throw new Error(`${missing.length} blind ids have no label: ${missing.slice(0, 5).join(', ')}`);
   return out;
 }
+
+/** Fact errors per record id from the labelers' files. */
+export const joinLabels = (ids: readonly string[], labels: readonly BlindLabel[]): Map<string, FactError[]> =>
+  new Map([...joinById(ids, labels)].map(([id, label]) => [id, label.errors]));
 
 /** How a labeler reads each needed record's kind, by the scorer's key prefix. */
 export const RECORD_WORDS = { e: 'character or thing', l: 'place', d: 'lore' } as const;

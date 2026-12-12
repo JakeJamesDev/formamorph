@@ -10,7 +10,7 @@ const turn: PlanningTurn = {
   ],
 };
 const planned = (over: Partial<PlannedTurn> = {}): PlannedTurn => ({
-  turn, arm: 'off', run: null, planner: [], picked: [], request: { messages: [{ role: 'user', content: 'Go.' }] }, narration: null,
+  turn, arm: 'off', run: null, planner: [], picked: [], repeatedTokens: null, request: { messages: [{ role: 'user', content: 'Go.' }] }, narration: null,
   narrationCost: { promptTokens: null, replyTokens: null, ms: null }, ...over,
 });
 
@@ -26,7 +26,7 @@ describe('viewerRecords', () => {
   });
 
   it('gives each planner call its own case and adds its cost to the turn', () => {
-    const call = { step: 'plan' as const, request: { messages: [] }, reply: 'Tobin falls.', unreadable: null, promptTokens: 10, replyTokens: 2, ms: 100 };
+    const call = { step: 'plan' as const, request: { messages: [] }, reply: 'Tobin falls.', unreadable: null, named: null, cut: false, plan: 'Tobin falls.', promptTokens: 10, replyTokens: 2, ms: 100 };
     const [scene, plan] = viewerRecords(planned({
       arm: 'planner-new', run: 2, planner: [call], picked: [{ key: 'd:Tithe', by: 'planner' }], narration: 'He falls.', narrationCost: { promptTokens: 30, replyTokens: 5, ms: 200 },
     }));
@@ -35,7 +35,7 @@ describe('viewerRecords', () => {
   });
 
   it('leaves a cost empty when one call did not report it', () => {
-    const call = { step: 'plan' as const, request: { messages: [] }, reply: '', unreadable: 'no beats', promptTokens: null, replyTokens: 2, ms: 100 };
+    const call = { step: 'plan' as const, request: { messages: [] }, reply: '', unreadable: 'no beats', named: null, cut: false, plan: null, promptTokens: null, replyTokens: 2, ms: 100 };
     const [scene, plan] = viewerRecords(planned({ run: 1, planner: [call], narrationCost: { promptTokens: 30, replyTokens: 5, ms: 200 } }));
     expect(scene.metrics).toMatchObject({ promptTokens: null, replyTokens: 7 });
     expect(plan.input).toMatchObject({ unreadable: 'no beats' });

@@ -9,13 +9,13 @@ let root = '';
 beforeEach(() => { root = mkdtempSync(path.join(tmpdir(), 'planning-run-')); });
 afterEach(() => { rmSync(root, { recursive: true, force: true }); });
 
-const call = { step: 'plan' as const, request: { messages: [] }, reply: 'The wheel breaks.', unreadable: null, promptTokens: 10, replyTokens: 2, ms: 100 };
+const call = { step: 'plan' as const, request: { messages: [] }, reply: 'The wheel breaks.', unreadable: null, named: null, cut: false, plan: 'The wheel breaks.', promptTokens: 10, replyTokens: 2, ms: 100 };
 const planned: PlannedTurn = {
   turn: {
     id: 'vane-hollow/mill#1', part: 'main', source: 'scripted', world: 'vane-hollow', mood: 'slow', action: 'I wait.',
     past: [{ action: 'START GAME', narration: 'The wheel turns.', digest: null }], locationId: 'mill', hereIds: ['tobin'], records: [],
   },
-  arm: 'planner-new', run: 1, planner: [call], picked: [{ key: 'd:Tithe', by: 'planner' }], request: { messages: [] }, narration: 'It breaks.',
+  arm: 'planner-new', run: 1, planner: [call], picked: [{ key: 'd:Tithe', by: 'planner' }], repeatedTokens: null, request: { messages: [] }, narration: 'It breaks.',
   narrationCost: { promptTokens: 30, replyTokens: 5, ms: 200 },
 };
 
