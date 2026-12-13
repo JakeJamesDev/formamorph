@@ -17,7 +17,7 @@ export type OfferVariant = 'floating' | 'framed';
  */
 export function SemanticOfferCard({ semantic, variant, className }: { semantic: SemanticSearch; variant: OfferVariant; className?: string }) {
   const { t } = useTranslation(['help', 'shared']);
-  const { card, progress, error, downloading } = semantic;
+  const { card, progress, error } = semantic;
   if (card === null) return null;
   return (
     <section
@@ -37,7 +37,7 @@ export function SemanticOfferCard({ semantic, variant, className }: { semantic: 
             <Button size="sm" variant="ghost" onClick={semantic.noThanks}>{t(($) => $.help.semantic.noThanks)}</Button>
           </div>
         </>
-      ) : downloading ? (
+      ) : error === null ? (
         <ModelDownloadBar progress={progress} />
       ) : (
         <>

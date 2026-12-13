@@ -25,7 +25,7 @@ export interface HelpEmbedder {
 }
 
 export const deviceEmbedder: HelpEmbedder = {
-  open: openCachedEmbeddingModel,
+  open: () => openCachedEmbeddingModel('help'),
   embed: embedTexts,
   vectors: async () => (await import('./sectionVectors.json')).default,
 };

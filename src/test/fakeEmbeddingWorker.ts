@@ -1,0 +1,97 @@
+import { vi } from 'vitest';
+import { disposeEmbeddingModel, EMBEDDING_MODEL_FILES, embeddingCacheKey } from '@/lib/embeddingWorkerClient';
+import { IDLE_EMBEDDING_MODEL, publishEmbeddingModelState } from '@/lib/embeddingModelState';
+
+interface Posted { cmd: string; id: string; texts?: string[]; role?: string }
+type Listener = (event: unknown) => void;
+
+/** The device side of the embedding client: its worker and the browser's model cache, under the test's hand. */
+export interface FakeEmbeddingDevice {
+  /** Every message posted to any worker, in order. */
+  posted: Posted[];
+  /** The address of each model file in the browser cache. A finished load fills it. */
+  cached: string[];
+  /** Answer no load by itself, even one whose files are all cached. */
+  holdLoads: boolean;
+  /** A command the worker never answers, as a wedged worker would. */
+  silentOn: string | null;
+  openCache: ReturnType<typeof vi.fn>;
+  workers: () => number;
+  /** How many loads the worker was asked for. */
+  loads: () => number;
+  /** Byte progress of one file of the load in flight. */
+  report: (loaded: number, total: number, file?: string) => void;
+  finish: () => void;
+  fail: (message: string) => void;
+}
+
+const ALL_FILES = EMBEDDING_MODEL_FILES.map(embeddingCacheKey);
+
+/**
+ * Stubs `Worker` and `caches` for the real embedding client. A load waits for the test, as a download would,
+ * unless every model file is cached. Every other command is answered by itself; an embed gives zero vectors.
+ */
+export function stubEmbeddingDevice({ cached = false }: { cached?: boolean } = {}): FakeEmbeddingDevice {
+  let workers = 0;
+  let reply: ((message: object) => void) | null = null;
+
+  class FakeWorker {
+    private listeners: Listener[] = [];
+    private alive = true;
+    constructor() { workers++; }
+    addEventListener(type: string, listener: Listener) {
+      if (type === 'message') this.listeners.push(listener);
+    }
+    private send(message: object) {
+      if (this.alive) this.listeners.forEach((listener) => listener({ data: message }));
+    }
+    postMessage(message: Posted) {
+      device.posted.push(message);
+      if (message.cmd === device.silentOn) return;
+      const answer = (rest: object) => this.send({ id: message.id, ...rest });
+      if (message.cmd === 'load' && (device.holdLoads || !ALL_FILES.every((key) => device.cached.includes(key)))) {
+        reply = answer;
+        return;
+      }
+      const result = message.cmd === 'embed' ? (message.texts ?? []).map(() => new Float32Array(2).buffer) : true;
+      const done = () => answer({ type: 'success', result });
+      // The real worker takes time to free the model, so a dispose answers later than a cache read.
+      if (message.cmd === 'dispose') setTimeout(done, 0);
+      else queueMicrotask(done);
+    }
+    terminate() { this.alive = false; }
+  }
+
+  const settle = (message: object) => {
+    if (!reply) throw new Error('No load is in flight');
+    reply(message);
+    reply = null;
+  };
+  const device: FakeEmbeddingDevice = {
+    posted: [],
+    cached: cached ? [...ALL_FILES] : [],
+    holdLoads: false,
+    silentOn: null,
+    openCache: vi.fn(async (_name: string) => ({ match: async (key: string) => (device.cached.includes(key) ? new Response('file') : undefined) })),
+    workers: () => workers,
+    loads: () => device.posted.filter(({ cmd }) => cmd === 'load').length,
+    report: (loaded, total, file = 'model.onnx') => {
+      if (!reply) throw new Error('No load is in flight');
+      reply({ type: 'progress', file, loaded, total });
+    },
+    finish: () => {
+      device.cached = [...ALL_FILES];
+      settle({ type: 'success', result: true });
+    },
+    fail: (message) => settle({ type: 'error', error: { message } }),
+  };
+  vi.stubGlobal('Worker', FakeWorker);
+  vi.stubGlobal('caches', { open: device.openCache });
+  return device;
+}
+
+/** Ends any load, frees the model and clears the shared state, so the next test starts from nothing. */
+export async function resetEmbeddingModel() {
+  await Promise.all((['game', 'help', 'testBench'] as const).map(disposeEmbeddingModel));
+  publishEmbeddingModelState(IDLE_EMBEDDING_MODEL);
+}

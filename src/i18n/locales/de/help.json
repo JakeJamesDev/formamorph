@@ -422,8 +422,7 @@
     "recommended": "Empfohlen",
     "turnOn": "Aktivieren",
     "noThanks": "Nein, danke",
-    "dismiss": "Ausblenden",
-    "downloadFailedFallback": "Der Download ist fehlgeschlagen"
+    "dismiss": "Ausblenden"
   },
   "chat": {
     "scrollToEnd": "Zum Ende scrollen",

@@ -62,7 +62,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
-import { loadEmbeddingModel, disposeEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem, SelectSeparator, SelectGroup, SelectLabel } from "@/components/ui/select";
@@ -633,7 +632,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   const themeState = useTheme();
   const desktop = isDesktop();
   const [connectionGuideOpen, setConnectionGuideOpen] = useState(false);
-  const embeddingModel = useEmbeddingDownload(loadEmbeddingModel, disposeEmbeddingModel);
+  const embeddingModel = useEmbeddingDownload();
   const settingsSource: SettingsSource = { ...settings, ...themeState, embeddingModel };
 
   // Preset name dialog (Add / Rename); the "Add New Preset…" select option opens it in add mode.

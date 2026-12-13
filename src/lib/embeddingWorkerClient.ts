@@ -7,14 +7,9 @@
 import { i18n } from '@/i18n/instance';
 import { randomUUID } from '@/lib/uuid';
 import type { EmbedRole } from './embedder';
+import { IDLE_EMBEDDING_MODEL, publishEmbeddingModelState, type EmbeddingLoadProgress } from './embeddingModelState';
 import { EMBEDDING_MODEL_ID } from './memoryRelevance';
 import { withTimeout } from './withTimeout';
-
-/** Aggregate model-download progress across files; `total` grows as files announce sizes. */
-export interface EmbeddingLoadProgress {
-  loaded: number;
-  total: number;
-}
 
 type ProgressCallback = (progress: EmbeddingLoadProgress) => void;
 
@@ -88,10 +83,66 @@ const run = (payload: Record<string, unknown>, onProgress?: ProgressCallback): P
     }
   });
 
-/** Download (or re-open from the browser cache) the embedding model. Resolves when inference-ready. */
-export async function loadEmbeddingModel(onProgress?: ProgressCallback): Promise<void> {
-  await run({ cmd: 'load' }, onProgress);
-  modelReady = true;
+/** Who can wait for the model. The semantic features of play and their switches in Settings wait as one. */
+export type EmbeddingModelUser = 'game' | 'help' | 'testBench';
+
+/** The load in flight, and who waits for it. */
+interface RunningLoad {
+  waiting: Set<EmbeddingModelUser>;
+  done: Promise<void>;
+}
+
+let running: RunningLoad | null = null;
+/** The dispose in flight. A load waits for it, so the dispose does not end the new load's worker. */
+let disposing: Promise<void> | null = null;
+
+const terminated = () => new Error(i18n.t(($) => $.game.embeddingWorkerClient.terminated));
+
+function startLoad(): RunningLoad {
+  const load: RunningLoad = { waiting: new Set(), done: Promise.resolve() };
+  const stopped = () => running !== load;
+  load.done = (async () => {
+    try {
+      await disposing;
+      const downloading = !(await isEmbeddingModelCached());
+      if (stopped()) throw terminated();
+      publishEmbeddingModelState({ ...IDLE_EMBEDDING_MODEL, downloading });
+      let shown = '';
+      await run({ cmd: 'load' }, (progress) => {
+        if (!downloading || stopped()) return;
+        // The worker reports every chunk, and each publish renders its readers, so one per percent goes out.
+        const step = `${Math.floor((progress.loaded / progress.total) * 100)}/${progress.total}`;
+        if (step === shown) return;
+        shown = step;
+        publishEmbeddingModelState({ downloading, progress, error: null });
+      });
+      if (stopped()) throw terminated();
+      modelReady = true;
+      publishEmbeddingModelState(IDLE_EMBEDDING_MODEL);
+    } catch (failure) {
+      if (!stopped()) publishEmbeddingModelState({ ...IDLE_EMBEDDING_MODEL, error: failure instanceof Error ? failure.message : String(failure) });
+      throw failure;
+    } finally {
+      if (!stopped()) running = null;
+    }
+  })();
+  return load;
+}
+
+/**
+ * Download (or re-open from the browser cache) the embedding model, or join the load in flight. Resolves when
+ * inference-ready. `embeddingModelState` holds the progress and the error.
+ */
+export function loadEmbeddingModel(user: EmbeddingModelUser): Promise<void> {
+  if (isEmbeddingModelReady()) return Promise.resolve();
+  running ??= startLoad();
+  running.waiting.add(user);
+  return running.done;
+}
+
+/** This user waits for the load in flight no more. The load goes on. */
+export function leaveEmbeddingModelLoad(user: EmbeddingModelUser): void {
+  running?.waiting.delete(user);
 }
 
 /** True once loadEmbeddingModel has resolved this session — the cheap guard callers check before
@@ -119,10 +170,10 @@ export async function isEmbeddingModelCached(): Promise<boolean> {
 }
 
 /** Opens the model when it is loaded or all its files are in the browser cache. Never downloads; false when it can't. */
-export async function openCachedEmbeddingModel(): Promise<boolean> {
+export async function openCachedEmbeddingModel(user: EmbeddingModelUser): Promise<boolean> {
   if (isEmbeddingModelReady()) return true;
   if (!(await isEmbeddingModelCached())) return false;
-  await loadEmbeddingModel();
+  await loadEmbeddingModel(user);
   return true;
 }
 
@@ -135,13 +186,26 @@ export async function embedTexts(texts: string[], role: EmbedRole, boundMs?: num
   return buffers.map((b) => new Float32Array(b));
 }
 
-/** Free the model (WASM memory + sessions) and kill the worker; in-flight requests reject. */
-export async function disposeEmbeddingModel(): Promise<void> {
+/**
+ * Free the model (WASM memory + sessions) and kill the worker; in-flight requests reject. A load that another
+ * user waits for goes on.
+ */
+export async function disposeEmbeddingModel(user: EmbeddingModelUser): Promise<void> {
+  leaveEmbeddingModelLoad(user);
+  if (running) {
+    if (running.waiting.size > 0) return;
+    running = null;
+    publishEmbeddingModelState(IDLE_EMBEDDING_MODEL);
+  }
   modelReady = false;
   if (!workerInstance) return;
-  await run({ cmd: 'dispose' }).catch(() => {}); // dying anyway; terminate below is the real cleanup
-  workerInstance.terminate();
-  workerInstance = null;
-  pendingRequests.forEach((req) => req.reject(new Error(i18n.t(($) => $.game.embeddingWorkerClient.terminated))));
-  pendingRequests.clear();
+  disposing ??= (async () => {
+    await run({ cmd: 'dispose' }).catch(() => {}); // dying anyway; terminate below is the real cleanup
+    workerInstance?.terminate();
+    workerInstance = null;
+    pendingRequests.forEach((req) => req.reject(terminated()));
+    pendingRequests.clear();
+    disposing = null;
+  })();
+  await disposing;
 }

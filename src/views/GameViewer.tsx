@@ -6135,7 +6135,7 @@ const GameViewer = ({
       // (or retries a failed first download) in the background, once.
       if (!embedModelKickedRef.current) {
         embedModelKickedRef.current = true;
-        loadEmbeddingModel().catch(() => {}); // failure keeps everything fail-open; Settings offers Retry
+        loadEmbeddingModel('game').catch(() => {}); // failure keeps everything fail-open; Settings shows it with Retry
       }
       return;
     }

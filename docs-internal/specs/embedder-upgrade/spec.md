@@ -2,9 +2,9 @@
 
 Status: ready-for-agent
 Spec session: embedder-upgrade — spec
-Status note: Part A (Older Entries) has landed. LEAF passed the phone check on 2026-12-13 (Q4, Q10, Q15), so Part B can be built. One review agent read this spec against both repos on 2026-12-13, and its findings are folded in.
+Status note: Part A has landed, first as Older Entries, then replaced the same day by two diary counts (Q16 to Q19). Ticket 01 describes the first form. LEAF passed the phone check on 2026-12-13 (Q4, Q10, Q15), so Part B can be built. One review agent read this spec against both repos on 2026-12-13, and its findings are folded in.
 
-Evidence and measurements: `docs-internal/notes/embedder-upgrade/notes.md`. Rulings are R2 to R4 and Q1 to Q15, listed under Rulings below.
+Evidence and measurements: `docs-internal/notes/embedder-upgrade/notes.md`. Rulings are R2 to R4 and Q1 to Q19, listed under Rulings below.
 
 In this spec, **MiniLM** is the on-device embedding model of today (`Xenova/all-MiniLM-L6-v2`), and **LEAF** is its replacement (`MongoDB/mdbr-leaf-mt`, q8, Apache 2.0).
 
@@ -16,52 +16,56 @@ Diary Recall has a second problem. It brings back an older diary entry only when
 
 ## Solution
 
-**Part A, Older Entries.** Diary Recall always adds the older diary entries closest to the player's action to the newest three. There is no minimum score. A new number under Diary Recall, Older Entries, sets how many: 1 to 5, 2 by default.
+**Part A, diary counts.** Two independent settings replace the Diary Recall switch and say how much of its diary each character reads. Limit Newest Entries keeps the newest ones: 5 by default, or no limit. Relevant Entries adds the older ones closest to the player's action: 0 to 5, 0 by default. There is no minimum score.
 
-**Part B, LEAF.** One new model replaces MiniLM for Semantic Memory, Semantic Lore, Scene Recall, Diary Recall, the recall Tool and the help window's Semantic Search. The download stays about 23 MB. On the same 264 actions it finds the right memory in the top 12 for 95.8%, and in the top two for 66.3%. Players who already use one of these features get the new model with no action. The Discord help bot changes over at the same release.
+**Part B, LEAF.** One new model replaces MiniLM for Semantic Memory, Semantic Lore, Scene Recall, Relevant Entries, the recall Tool and the help window's Semantic Search. The download stays about 23 MB. On the same 264 actions it finds the right memory in the top 12 for 95.8%, and in the top two for 66.3%. Players who already use one of these features get the new model with no action. The Discord help bot changes over at the same release.
 
 ## Rulings
 
 | # | Ruling |
 |---|---|
 | R2 | No high-quality model tier. |
-| R3 | Diary Recall has no minimum score. The closest X older entries go in, and the newest three always do. |
+| R3 | Older diary entries have no minimum score. The closest X go in. (Q16 replaces the second half, "the newest three always go in".) |
 | R4 | One model, LEAF, for every feature. The slightly worse help Search tab is accepted. |
 | Q1 | Players with a semantic feature on get LEAF quietly, when the game or the help window first needs it. |
-| Q2 | X is 1 to 5, default 2. It is a slider, because a setting with both limits uses a slider, not a text box (ruled 2026-12-13). |
-| Q3 | X is named Older Entries. It shows only while Diary Recall is on. |
+| Q2 | Replaced by Q17. Still true: a setting with both limits uses a slider, not a text box. |
+| Q3 | Replaced by Q18. |
 | Q4 | The Android phone check comes before any LEAF code. |
 | Q5 | The help bot's server learns both models, and deploys before the app release. |
 | Q6 | The app downloads LEAF from our own copy. |
 | Q7 | One spec. Part A is built first. |
 | Q8 | The app deletes the MiniLM files once LEAF has loaded on that device. |
-| Q9 | Diary Recall still skips a near-duplicate entry, and the next closest takes its place. |
+| Q9 | A near-duplicate older entry is still skipped, and the next closest takes its place. |
 | Q10 | The phone check passes when LEAF loads without a crash, ranks the test memories as on the PC, and embeds one action within 2 seconds. |
 | Q11 | If the phone check fails, every platform keeps MiniLM, Part A still ships, and the model choice goes back to the user. |
 | Q12 | The measured cutoffs are used as they are, except Semantic Lore (Q14). The build checks the diary near-duplicate value again. |
 | Q13 | Existing test seams, plus one real-model check that runs by hand and with the help-vector build. |
 | Q14 | The Semantic Lore minimum is 0.67, not 0.65. |
 | Q15 | The phone check also needs eight typical memories in one call within 10 seconds, and the right memory in the top 12 for at least 95% of the 264 test actions. |
+| Q16 | Limit Newest Entries is a checkbox plus a number, at least 1. It is on at 5 by default. Off sends the whole diary. |
+| Q17 | Relevant Entries is a slider from 0 to 5, 0 by default. |
+| Q18 | Diary Recall and Older Entries are gone. An install with Diary Recall and Semantic Memory both on starts at 3 newest and 2 relevant, the counts it had before. Every other install starts at 5 and 0. |
+| Q19 | Diary entries get vectors, and the recall Tool matches diaries by meaning, whenever Character Diaries and Semantic Memory are both on. |
 
 ## User Stories
 
-### Part A: Older Entries
+### Part A: diary counts
 
-1. As a player, I want Diary Recall to always bring back older entries, so that a character with a long diary draws on more than their last three.
-2. As a player, I want the entries closest to my action, so that what comes back fits the moment.
-3. As a player, I want to choose how many older entries come back, so that I can trade tokens for memory.
-4. As a player, I want the number to start at 2, so that a character gets the same five entries at most as today.
-5. As a player, I want the number kept between 1 and 5, so that a typing mistake cannot fill the prompt with diary text.
-6. As a player, I want the number hidden while Diary Recall is off, so that I only see settings that do something.
-7. As a player, I want my number kept when I switch Diary Recall off and on, so that I do not set it twice.
-8. As a player, I want the newest three entries always included, so that a character's current mood carries on.
+1. As a player, I want to set how many of the newest entries a character reads, so that I can trade tokens for memory.
+2. As a player, I want to add the older entries closest to my action, so that what comes back fits the moment.
+3. As a player who changes nothing, I want the newest five entries as before, so that the update does not change my story.
+4. As a player who had Diary Recall working, I want the same counts as before, so that the new settings take nothing away.
+5. As a player, I want Relevant Entries kept between 0 and 5, so that a slip cannot fill the prompt with diary text.
+6. As a player, I want to see why Relevant Entries is disabled, so that I know what to change.
+7. As a player, I want to send the whole diary if I choose to, so that a character forgets nothing.
+8. As a player, I want at least one newest entry always included, so that a character's current mood carries on.
 9. As a player, I want near-copies of an entry skipped, so that one repeated thought does not take every place.
 10. As a player, I want a skipped near-copy replaced by the next closest entry, so that I still get the number I chose when the diary holds enough different entries.
 11. As a player, I want entries in story order, so that the character reads them oldest first.
 12. As a player with a short diary, I want every entry included, so that nothing is left out for no reason.
 13. As a player, I want an entry that has no vector yet to be passed over, so that a turn never waits or fails on it.
 14. As a player, I want the help text to say what the number costs, so that I know a higher number sends more text.
-15. As a player who uses presets or Settings modes, I want Older Entries treated like the other memory settings, so that the advanced-change marker counts it.
+15. As a player who uses presets or Settings modes, I want both counts treated like the other memory settings, so that the advanced-change marker counts them.
 
 ### Part B: LEAF
 
@@ -95,14 +99,13 @@ Diary Recall has a second problem. It brings back an older diary entry only when
 
 ### Part A
 
-- **The diary picker** takes the count from its caller and has no minimum score. It keeps the newest three entries, ranks the older ones by similarity to the action, skips near-duplicates, and returns story order. A diary of three plus X entries or fewer comes back whole.
-- **Play reaches the picker through one path:** the game view collects each character's diary for the character pass. That path passes the setting. The staged planner's all-in-one runner also calls the picker, but only its own tests use that runner. It gets the new argument and nothing more.
-- **Diary Recall needs Semantic Memory on.** The game view does not check this today, although vectors for diary entries are made only then. With Semantic Memory off, the character gets the newest five entries, as without Diary Recall.
-- **When no older entry has a vector, or the action has none,** the character gets the newest three plus X entries. Otherwise a long diary would drop to three entries after a model change, until its vectors are made again.
-- **The setting** is a persisted number with default 2. The control is a slider from 1 to 5, and a stored value outside that range is clamped on load. It joins the lists that the other memory settings are in: defaults, the advanced-settings data, the Settings source, and the showcase source.
-- **The row** sits under Diary Recall, inside the same group, and renders only while Diary Recall is on.
-- **The recall Tool keeps its own diary minimum.** It borrows Diary Recall's constant today. That minimum becomes the Tool's, with its value unchanged until Part B.
-- **Copy:** the Diary Recall help text says that the feature costs nothing extra. That is true only at 2, so the text changes. All copy is written from the Writing Guide, not from this spec.
+- **The diary picker** takes both counts from its caller and has no minimum score. It keeps the newest entries, ranks the older ones by similarity to the action, skips near-duplicates, and returns story order. A diary no longer than both counts together comes back whole.
+- **Play reaches the picker through one path:** the game view collects each character's diary for the character pass. The staged planner's all-in-one runner also calls the picker, but only its own tests use that runner.
+- **Relevant entries need Semantic Memory on.** With it off, the character gets only the newest entries.
+- **When no older entry has a vector, or the action has none,** the newest entries fill the same total. Otherwise a long diary would lose its relevant entries after a model change, until its vectors are made again.
+- **The rows** show while Character Diaries is on, in Staged mode. Relevant Entries is disabled, with the reason shown, while Semantic Memory is off or the newest entries have no limit. A stored value outside its range is clamped on load. Both settings join the lists that the other memory settings are in.
+- **The recall Tool has its own diary minimum,** with its value unchanged until Part B.
+- **Copy** is written from the Writing Guide, not from this spec.
 - **Part A ships on MiniLM if it lands first.** Nothing in it depends on the model.
 
 ### Part B: the gate
@@ -185,9 +188,9 @@ A good test here checks what a player or a caller can see: which entries reach t
 
 | Seam (existing) | What it covers |
 |---|---|
-| Diary picker tests | No minimum score, the count, near-duplicate replacement, story order, short diaries, missing vectors, and the fallback when no older entry has one. The test for the minimum goes, because the rule goes. |
-| Game view request tests | In play, the chosen count reaches the character's request, and Semantic Memory off gives the newest five. The staged planner's tests cannot prove this, because play does not use that runner. |
-| Settings section and advanced-settings tests | The row shows only with Diary Recall on, its slider covers 1 to 5, and it counts as a memory setting. |
+| Diary picker tests | No minimum score, both counts, no limit, near-duplicate replacement, story order, short diaries, missing vectors, and the fallback when no older entry has one. The test for the minimum goes, because the rule goes. |
+| Game view request tests | In play, both counts reach the character's request, and Semantic Memory off gives only the newest entries. The staged planner's tests cannot prove this, because play does not use that runner. |
+| Settings section and advanced-settings tests | Both rows show only with Character Diaries on, Relevant Entries is disabled with its reason, an old install starts at the right counts, and both count as memory settings. |
 | Embedding client tests | The file list, the pinned address, query or document passed to the worker, shared progress and error, a second request that joins a running download, cleanup only after a load, and other models' files left alone. |
 | Help search switch tests | A switch that is on with no model starts the download; a switch that is off does not; a failed quiet download leaves the switch on with an error and tries again at the next open. |
 | Section vector and help pack tests | The one-byte form reads back as a normalized vector; the pack stays float32; another model's file is refused. |
@@ -196,15 +199,13 @@ A good test here checks what a player or a caller can see: which entries reach t
 
 **One new check, against the real model (Q13).** It runs in Node on the shared load-and-embed module, with the pinned LEAF files. It embeds a few queries and documents one at a time, because batch size alone moves q8 vectors (cosine 0.987), and compares them with saved vectors. The ticket measures the spread between correct runs and the two faults, then sets the minimum cosine between them. The faults are a missing prefix and the token mean, and the check must fail on each. It runs by hand and as part of the help-vector build. It is never in the normal gates, because it needs the 23 MB model.
 
-Search and recall results are confirmed once on the finished build, against the numbers in the note. The tracked probes cannot do that as they are: they read the app's model id, but call it the MiniLM way. All of them move to the shared module first: the diary, recall margin, lore, lore replay, band, freeze replay and rerank probes, the diary use probe, and the shared Node embedder that the help, retrieval and narration probes use. One call never holds both queries and documents. So the rerank probe's single call is split, and its numbers move a little (10 to 9 of 17 in the top 12). The diary probe also reads Diary Recall's minimum, which Part A moves, so Part A fixes that probe.
-
+Search and recall results are confirmed once on the finished build, against the numbers in the note. The tracked probes cannot do that as they are: they read the app's model id, but call it the MiniLM way. All of them move to the shared module first: the diary, recall margin, lore, lore replay, band, freeze replay and rerank probes, the diary use probe, and the shared Node embedder that the help, retrieval and narration probes use. One call never holds both queries and documents. So the rerank probe's single call is split, and its numbers move a little (10 to 9 of 17 in the top 12).
 ## Out of Scope
 
 - A high-quality model tier (R2).
 - Turning Semantic Memory on by default.
-- A minimum score, or an "off" value, for Older Entries. The Diary Recall switch is the off value.
-- A setting for the three newest entries.
-- Diary Recall in modes other than the staged one.
+- A minimum score for relevant diary entries.
+- Character diaries in modes other than the staged one.
 - Shorter vectors, and a different model per platform.
 - e5-small-v2 and the memory-tuned MiniLM variant. Neither was tested.
 - Tuning the Context Selection meaning cutoff.
@@ -212,7 +213,7 @@ Search and recall results are confirmed once on the finished build, against the 
 
 ## Further Notes
 
-- **Suggested split:** Older Entries; the phone test page; the upload of our copy; the app's switch to LEAF; the bot's two-model support. The app and server work do not depend on each other, but both need the upload, and the upload needs the phone check to pass.
+- **Suggested split:** the diary settings; the phone test page; the upload of our copy; the app's switch to LEAF; the bot's two-model support. The app and server work do not depend on each other, but both need the upload, and the upload needs the phone check to pass.
 - **Release order:** server deploy, then the app release. The help pack is built at release, as today.
 - **Known limits of the evidence:** the 264 actions come from generated English stories of 60 memories. Non-English play was not measured. On 61 older cases, LEAF q8 was level with MiniLM.
 - **The diary change will be subtle.** In the earlier diary test, a character clearly used a recalled entry in about 4% of replies.

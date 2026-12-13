@@ -1,31 +1,17 @@
-import { useState } from 'react';
-import type { EmbeddingLoadProgress } from '@/lib/embeddingWorkerClient';
+import { disposeEmbeddingModel, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
+import { useEmbeddingModelState, type EmbeddingModelState } from '@/lib/embeddingModelState';
 
-/** The embedding-model download the semantic toggles start, with the state its progress row shows. */
-export interface EmbeddingDownload {
-  loading: boolean;
-  progress: EmbeddingLoadProgress | null;
-  error: string | null;
+/** The embedding-model download as the semantic toggles show it, whoever started it. */
+export interface EmbeddingDownload extends EmbeddingModelState {
   start: () => void;
   dispose: () => void;
 }
 
-/** Download state held above the tab bodies, which unmount when hidden; a failed download leaves the toggle on. */
-export function useEmbeddingDownload(
-  load: (onProgress: (p: EmbeddingLoadProgress) => void) => Promise<unknown>,
-  dispose: () => void,
-): EmbeddingDownload {
-  const [loading, setLoading] = useState(false);
-  const [progress, setProgress] = useState<EmbeddingLoadProgress | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const start = () => {
-    setLoading(true);
-    setError(null);
-    setProgress(null);
-    load(setProgress)
-      .then(() => setError(null))
-      .catch((err) => setError((err as Error).message))
-      .finally(() => { setLoading(false); setProgress(null); });
+/** The shared download state, and the toggles' own start and dispose. A failed download leaves the toggle on. */
+export function useEmbeddingDownload(): EmbeddingDownload {
+  return {
+    ...useEmbeddingModelState(),
+    start: () => { loadEmbeddingModel('game').catch(() => {}); }, // the state holds the error
+    dispose: () => { void disposeEmbeddingModel('game'); },
   };
-  return { loading, progress, error, start, dispose };
 }

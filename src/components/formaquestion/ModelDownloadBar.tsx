@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Progress } from '@/components/ui/progress';
 import { Meta } from '@/components/ui/typography';
-import type { EmbeddingLoadProgress } from '@/lib/embeddingWorkerClient';
+import type { EmbeddingLoadProgress } from '@/lib/embeddingModelState';
 
 const MB = 1048576;
 

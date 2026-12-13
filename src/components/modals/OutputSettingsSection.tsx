@@ -80,7 +80,9 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
   const relevantOff = !limitNewestDiaryEntries ? t(($) => $.settings.copy.relevantEntries.needsLimit)
     : !semanticMemory ? t(($) => $.settings.copy.relevantEntries.needsSemanticMemory)
     : null;
-  const { loading: embedLoading, progress: embedProgress, error: embedError } = embeddingModel;
+  const { downloading: embedDownloading, progress: embedProgress, error: embedError } = embeddingModel;
+  // The help window can download the model with both switches off; its own row shows that.
+  const showsDownload = semanticMemory || semanticLore;
 
   return (
     <div className="grid gap-6 py-4">
@@ -249,7 +251,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
         )}
         </SubGroup>
       )}
-      {embedLoading && (
+      {embedDownloading && showsDownload && (
         <Row>
           <div className="flex items-center gap-2">
             <Progress
@@ -267,7 +269,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
           </div>
         </Row>
       )}
-      {embedError && !embedLoading && (semanticMemory || semanticLore) && (
+      {embedError && !embedDownloading && showsDownload && (
         <Row>
           <div className="flex items-center gap-2">
             <FieldError as="span">{t(($) => $.settings.outputSettingsSection.downloadFailed, { error: embedError })}</FieldError>

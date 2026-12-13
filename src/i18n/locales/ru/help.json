@@ -422,8 +422,7 @@
     "recommended": "Рекомендуется",
     "turnOn": "Включить",
     "noThanks": "Нет, спасибо",
-    "dismiss": "Скрыть",
-    "downloadFailedFallback": "Скачивание не удалось"
+    "dismiss": "Скрыть"
   },
   "chat": {
     "scrollToEnd": "Прокрутить в конец",

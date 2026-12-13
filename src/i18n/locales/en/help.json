@@ -422,8 +422,7 @@
     "recommended": "Recommended",
     "turnOn": "Turn On",
     "noThanks": "No Thanks",
-    "dismiss": "Dismiss",
-    "downloadFailedFallback": "The download failed"
+    "dismiss": "Dismiss"
   },
   "chat": {
     "scrollToEnd": "Scroll to End",

@@ -23,7 +23,7 @@ vi.mock('@/lib/embeddingWorkerClient', () => ({
 }));
 
 const idleDownload = (): EmbeddingDownload => ({
-  loading: false, progress: null, error: null, start: vi.fn(), dispose: vi.fn(),
+  downloading: false, progress: null, error: null, start: vi.fn(), dispose: vi.fn(),
 });
 
 type Overrides = Partial<SettingsSource>;

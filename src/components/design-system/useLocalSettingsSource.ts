@@ -6,6 +6,7 @@ import {
   DEFAULT_NARRATION_LINE_HEIGHT, DEFAULT_NARRATION_SCALE, DEFAULT_QUOTE_COLOR, DEFAULT_QUOTE_COLOR_DARK,
   DEFAULT_QUOTE_COLOR_LIGHT, DEFAULT_QUOTE_ITALIC, DEFAULT_CHARACTER_MENTIONS, DEFAULT_CHARACTER_MENTIONS_MODEL, DEFAULT_CONTRIBUTE_CORRECTIONS, DEFAULT_SCENE_IMAGE_AUTO, DEFAULT_WEATHER_BACKGROUND, DEFAULT_WEATHER_FOREGROUND, DEFAULT_SEASONAL_SCENES, DEFAULT_MUSIC_VOLUME, DEFAULT_THEME_COLOR,
 } from '@/contexts/settingsDefaults';
+import { IDLE_EMBEDDING_MODEL } from '@/lib/embeddingModelState';
 import { HIDDEN_SETTING_DEFAULTS } from '@/lib/settingsAdvancedData';
 import { FLAT_HOURS_PER_TURN } from '@/lib/gameClock';
 import { DEFAULT_REASONING_SETTING, resolveReasoningSetting } from '@/lib/reasoningEffort';
@@ -202,9 +203,7 @@ export function useLocalSettingsSource(report: (status: string) => void): Settin
       setConcurrentTurnRequests: set('concurrentTurnRequests'),
       setImageAttachments: set('imageAttachments'),
       embeddingModel: {
-        loading: false,
-        progress: null,
-        error: null,
+        ...IDLE_EMBEDDING_MODEL,
         start: () => report('The reference skipped the embedding model download. Settings downloads it at this step.'),
         dispose: () => report('The reference skipped the embedding model unload. Settings unloads it at this step.'),
       },

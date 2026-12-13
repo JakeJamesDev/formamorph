@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { allPlaceholders } from '@/lib/placeholderHomes';
 import { getVectors } from '@/lib/embeddingCache';
-import { embedTexts, isEmbeddingModelReady, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
+import { embedTexts, isEmbeddingModelReady, leaveEmbeddingModelLoad, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import { EMBED_BOUND_MS } from '@/lib/memoryRelevance';
 import { semanticIndexKeys, type SemanticInput } from './semantic';
 import { scannedEntries, type TriggerWorld } from './triggers';
@@ -94,7 +94,7 @@ export function useTriggerSemantics(
     const timer = setTimeout(() => {
       void (async () => {
         try {
-          if (!isEmbeddingModelReady()) await loadEmbeddingModel();
+          if (!isEmbeddingModelReady()) await loadEmbeddingModel('testBench');
           const [queryVec] = await embedTexts([text], 'query', EMBED_BOUND_MS);
           if (!live) return;
           setRun({ key: indexKey, text, input: { queryVec, vectors } });
@@ -106,7 +106,7 @@ export function useTriggerSemantics(
         }
       })();
     }, delayMs);
-    return () => { live = false; clearTimeout(timer); };
+    return () => { live = false; clearTimeout(timer); leaveEmbeddingModelLoad('testBench'); };
   }, [active, enabled, vectors, query, text, indexKey, delayMs, run]);
 
   // A vector belongs to one text and one index. Anything else and there is no input at all — showing the last

@@ -70,6 +70,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Choices now know about a character who came with you when the story moved you to a new place.** The choices request read where everyone stood before the move, so it left companions out on that turn.
   - **The story now moves you only when your character leaves their location, not when someone mentions another place.** A short yes-or-no question goes to the AI after the narration. Only a yes asks where you went. It covers **Move Automatically** and the **Move to…?** offer.
   - **Character Mentions no longer stops naming characters and coloring quotes after you stop a reply.** Before, pressing Stop and then Regenerate could break it until you reloaded the app.
+  - **When the Semantic Memory model downloads by itself, Settings now shows its progress, and Retry if it fails.** Semantic Lore and Semantic Search use the same model. With Semantic Search on and the model missing, opening Formaquestion now downloads it.
 
 ---
 

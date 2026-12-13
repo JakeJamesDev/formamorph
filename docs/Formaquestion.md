@@ -503,7 +503,7 @@ The card offers [Semantic Search](Formaquestion-Settings#how-to-turn-on-semantic
 - Close the window with no choice, and the card shows again the next time you open it.
 - The card does not show when you already set the **Semantic Search** checkbox.
 - The card does not show when the model is already on your device. Semantic Search turns on with no card.
-- After a reload, a failed download shows no card. Use **Retry** on the **Semantic Search** row.
+- After a reload, a failed download shows no card. Select the **Semantic Search** checkbox in **General** to start it again.
 
 ## AI Context
 <!-- keywords: debug a question, see the request, inspect help, sorted as, wrong section, trace, export json, bug report, search block, samplers, request card -->

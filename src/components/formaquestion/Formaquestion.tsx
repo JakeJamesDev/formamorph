@@ -183,7 +183,6 @@ export function Formaquestion({ suspended = false, loadIndex = loadDocsIndex }: 
 
   // The conversation lives here, so it outlives the window. The AI check runs only while the window is open.
   const [settings, changeSettings] = useHelpSettings();
-  const semantic = useSemanticSearch(settings, changeSettings, open);
   const ai = useHelpAi(open, settings);
   const chat = useHelpChat(index, ai, settings);
   const sent = chat.exchanges.length > 0;
@@ -226,6 +225,7 @@ export function Formaquestion({ suspended = false, loadIndex = loadDocsIndex }: 
   }, [covered]);
   // Set while the window waits behind a dialog, with the element focus goes back to when the window closes.
   const reopen = useRef<{ focus: HTMLElement | null } | null>(null);
+  const semantic = useSemanticSearch(settings, changeSettings, open, dialog !== null);
 
   // The layout fits the stored window to the screen as drawn, so a resize leaves the stored window unchanged.
   useEffect(() => {

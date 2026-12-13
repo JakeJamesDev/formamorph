@@ -4,7 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 import type { Dictionary } from '@/types';
 import { entryVectorKey } from '@/lib/semanticDictionary';
 import { getVectors } from '@/lib/embeddingCache';
-import { embedTexts, isEmbeddingModelReady, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
+import { embedTexts, isEmbeddingModelReady, leaveEmbeddingModelLoad, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import { EMBED_BOUND_MS } from '@/lib/memoryRelevance';
 import type { TriggerWorld } from './triggers';
 import { useTriggerSemantics } from './useTriggerSemantics';
@@ -13,6 +13,7 @@ vi.mock('@/lib/embeddingCache', () => ({ getVectors: vi.fn() }));
 vi.mock('@/lib/embeddingWorkerClient', () => ({
   embedTexts: vi.fn(),
   isEmbeddingModelReady: vi.fn(),
+  leaveEmbeddingModelLoad: vi.fn(),
   loadEmbeddingModel: vi.fn(),
 }));
 
@@ -153,6 +154,17 @@ describe('useTriggerSemantics — with the toggle on', () => {
     await settle();
     expect(loadModel).toHaveBeenCalled();
     expect(result.current.status).toBe('ready');
+  });
+
+  it('stops waiting for the model when the toggle goes off during its load', async () => {
+    modelReady.mockReturnValue(false);
+    loadModel.mockReturnValue(new Promise(() => {}));
+    const { rerender } = renderHook(({ on }) => useTriggerSemantics(true, on, world, 'The tide pulls out.', DELAY), { initialProps: { on: true } });
+    await settle();
+    expect(loadModel).toHaveBeenCalledWith('testBench');
+    vi.mocked(leaveEmbeddingModelLoad).mockClear();
+    rerender({ on: false });
+    expect(leaveEmbeddingModelLoad).toHaveBeenCalledWith('testBench');
   });
 
   it('has nothing to score before anything is pasted', async () => {

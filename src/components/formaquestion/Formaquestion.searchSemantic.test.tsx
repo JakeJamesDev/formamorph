@@ -128,11 +128,13 @@ describe('the Search tab with Semantic Search', () => {
     await waitFor(() => expect(model.embed).toHaveBeenCalledTimes(1));
   });
 
-  it('uses the keywords alone with no notice and no download when the model is not on the device', async () => {
+  it('uses the keywords alone with no notice when the model is not on the device, and a query starts no download', async () => {
     model.ready = false;
     model.cached = false;
     storeSemantic(true);
     await openSearch();
+    // The open of the window starts the one download; its queries start none.
+    await waitFor(() => expect(model.load).toHaveBeenCalledTimes(1));
     vi.useFakeTimers();
     type('jot down remarks');
     await pastPause();
@@ -141,7 +143,7 @@ describe('the Search tab with Semantic Search', () => {
     await pastPause();
     expect(resultHeadings()[0]).toBe(headingOf[ADD_TRAIT]);
     expect(screen.queryByRole('status')).toBeNull();
-    expect(model.load).not.toHaveBeenCalled();
+    expect(model.load).toHaveBeenCalledTimes(1);
     expect(model.embed).not.toHaveBeenCalled();
   });
 

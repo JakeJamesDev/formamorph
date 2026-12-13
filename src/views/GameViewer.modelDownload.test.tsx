@@ -1,0 +1,143 @@
+import { useState } from 'react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { harborWorld, renderGameViewer } from '@/test/gameViewer';
+import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
+import { SettingsModal } from '@/components/modals/SettingsModal';
+import { useGameplay } from '@/contexts/GameplayContext';
+import { isEmbeddingModelReady, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
+import { serializeTurnContent } from '@/lib/turnDigest';
+import type { ChatMessage } from '@/types';
+
+/** The model download that a session starts by itself, and Settings as it shows that download. */
+
+vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
+vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
+vi.mock('@/components/modals/LocalModelPanel', () => ({ LocalModelPanel: () => null }));
+vi.mock('react-toastify', () => ({
+  toast: Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), info: vi.fn(), warn: vi.fn(), dismiss: vi.fn(), isActive: vi.fn() }),
+  ToastContainer: () => null,
+}));
+
+const MB = 1048576;
+
+let device: FakeEmbeddingDevice;
+let showSettings: (open: boolean) => void;
+function SettingsBeside() {
+  const [open, setOpen] = useState(false);
+  showSettings = setOpen;
+  return open ? <SettingsModal isOpen onOpenChange={setOpen} initialTab="output" forcedMode="advanced" /> : null;
+}
+
+let addTurn: (id: string) => void;
+function Probe() {
+  const { setFullMessageHistory } = useGameplay();
+  addTurn = (turnId) => setFullMessageHistory((before: ChatMessage[]) => [
+    ...before,
+    { role: 'user', content: 'I wait.' },
+    { role: 'assistant', content: serializeTurnContent({ narration: 'The tide turns.', choices: [], stat_changes: [], turnId, summary: 'You waited.' }) },
+  ]);
+  return null;
+}
+
+async function play() {
+  const view = renderGameViewer(harborWorld(), { children: <SettingsBeside />, inGameplay: <Probe /> });
+  await screen.findByPlaceholderText(/Type your action/);
+  return view;
+}
+const loads = (count: number) => waitFor(() => expect(device.loads()).toBe(count));
+/** Gives a download that must not start the time to start. */
+const idle = () => act(() => new Promise<void>((resolve) => { setTimeout(resolve, 30); }));
+const openSettings = () => act(() => showSettings(true));
+const fail = (message: string) => act(async () => device.fail(message));
+
+beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem('FORMAMORPH_semanticLore', 'true');
+  device = stubEmbeddingDevice();
+});
+afterEach(async () => {
+  cleanup();
+  await resetEmbeddingModel();
+  vi.unstubAllGlobals();
+});
+
+describe('the model download that a session starts', () => {
+  it('shows its progress in Settings', async () => {
+    await play();
+    await loads(1);
+    await act(async () => device.report(5 * MB, 20 * MB));
+    openSettings();
+    expect(screen.getByText('5 / 20 MB')).toBeInTheDocument();
+    await act(async () => device.finish());
+    expect(screen.queryByText('5 / 20 MB')).toBeNull();
+    expect(device.loads()).toBe(1);
+  });
+
+  it('shows its error in Settings, and Retry starts a new one', async () => {
+    await play();
+    await loads(1);
+    await fail('network down');
+    openSettings();
+    expect(screen.getByText('Model download failed: network down')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Semantic Lore' })).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await loads(2);
+    await waitFor(() => expect(screen.queryByText(/Model download failed/)).toBeNull());
+    await act(async () => device.finish());
+    expect(isEmbeddingModelReady()).toBe(true);
+  });
+
+  it('is tried once in a session, and once more in the next', async () => {
+    const { unmount } = await play();
+    await loads(1);
+    await fail('network down');
+    act(() => addTurn('t1'));
+    act(() => addTurn('t2'));
+    await idle();
+    expect(device.loads()).toBe(1);
+
+    unmount();
+    device = stubEmbeddingDevice();
+    await resetEmbeddingModel();
+    await play();
+    await loads(1);
+  });
+
+  it('goes on when Settings closes during it', async () => {
+    await play();
+    await loads(1);
+    openSettings();
+    await act(async () => device.report(MB, 2 * MB));
+    expect(screen.getByText('1 / 2 MB')).toBeInTheDocument();
+    act(() => showSettings(false));
+    await act(async () => device.report(2 * MB, 2 * MB));
+    await act(async () => device.finish());
+    expect(isEmbeddingModelReady()).toBe(true);
+    expect(device.loads()).toBe(1);
+  });
+
+  it('never starts with every semantic feature off', async () => {
+    localStorage.setItem('FORMAMORPH_semanticLore', 'false');
+    await play();
+    act(() => addTurn('t1'));
+    await idle();
+    expect(device.loads()).toBe(0);
+  });
+});
+
+describe('a download that the help window started, in Settings', () => {
+  it('shows no progress and no error while Semantic Memory and Semantic Lore are off', async () => {
+    localStorage.setItem('FORMAMORPH_semanticLore', 'false');
+    await play();
+    openSettings();
+    const help = loadEmbeddingModel('help').catch(() => {});
+    await loads(1);
+    await act(async () => device.report(MB, 2 * MB));
+    expect(screen.queryByText('1 / 2 MB')).toBeNull();
+    await fail('network down');
+    await help;
+    expect(screen.queryByText(/Model download failed/)).toBeNull();
+  });
+});
