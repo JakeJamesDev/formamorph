@@ -64,7 +64,7 @@ The two places differ from each other, before and after. Node and WASM round dif
 
 **Not verified**
 
-- `help-baseline.cli.ts`, `help-create-probe.cli.ts` and `help-face-probe.cli.ts` still import the missing `DEFAULT_MASCOT_RIG`, so none of them starts. The break is older than this ticket, and this ticket does not repair it.
+- `help-baseline.cli.ts`, `help-create-probe.cli.ts` and `help-face-probe.cli.ts` still import the missing `DEFAULT_MASCOT_RIG`, so none of them starts. The break is older than this ticket. The commit "Repair the Help Probes' Mascot Import" repairs all three.
 - narration-ab was compared on its `--cheap` run only, and retrieval on `--rescore` only. Their full runs answer from the cloud model.
 
 **For you**

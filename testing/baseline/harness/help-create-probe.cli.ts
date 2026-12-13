@@ -38,7 +38,7 @@ import { askHelp, type EarlierExchange } from '@/lib/formaquestion/helpSession';
 import { helpSettingsOf, type HelpSettings } from '@/lib/formaquestion/helpSettings';
 import type { OpenWorld } from '@/lib/formaquestion/helpWorld';
 import type { WorldIndexInput } from '@/lib/formaquestion/worldIndex';
-import { DEFAULT_MASCOT_RIG } from '@/lib/formaquestion/mascot';
+import { defaultMascotRig } from '@/lib/formaquestion/mascot';
 import { DEFAULT_MASCOT_NAME } from '@/lib/formaquestion/mascotPresets';
 import type { Surface } from '@/lib/surface/surfaceRegistry';
 import { emptyToolSnapshot } from '@/lib/tools/toolSnapshot';
@@ -82,7 +82,7 @@ const REFUSAL_ARMS = new Set<Arm>(['shipped', 'aa']);
 /** The Create prompt with the Mascot Voice frame written out, less the line about the guide's control names. */
 const NO_GUIDE_VOICE = DEFAULT_HELP_PROMPTS.create.replace(
   HELP_CHIP.voice,
-  frameVoice(DEFAULT_MASCOT_RIG.voice, DEFAULT_MASCOT_NAME).replace(/ Start with the answer, and write each step and control name as the guide writes it\./, ''),
+  frameVoice(defaultMascotRig().voice, DEFAULT_MASCOT_NAME).replace(/ Start with the answer, and write each step and control name as the guide writes it\./, ''),
 );
 if (NO_GUIDE_VOICE === DEFAULT_HELP_PROMPTS.create || NO_GUIDE_VOICE.includes('as the guide writes it')) {
   console.error('help-create-probe: the novoice arm needs the Create prompt to carry the Mascot Voice chip and its guide line');

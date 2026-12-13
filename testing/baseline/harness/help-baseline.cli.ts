@@ -77,7 +77,7 @@ import { renderHelpPrompt } from '@/lib/formaquestion/helpChips';
 import { askHelp, HELP_DOCS_CHAR_BUDGET, helpSections, type EarlierExchange } from '@/lib/formaquestion/helpSession';
 import { DEFAULT_HELP_OPTIONS } from '@/lib/formaquestion/helpPresets';
 import { helpSettingsOf } from '@/lib/formaquestion/helpSettings';
-import { DEFAULT_MASCOT_RIG } from '@/lib/formaquestion/mascot';
+import { defaultMascotRig } from '@/lib/formaquestion/mascot';
 import { DEFAULT_MASCOT_NAME } from '@/lib/formaquestion/mascotPresets';
 import { surfaceHint } from '@/lib/formaquestion/surfaceHint';
 import type { RequestMessage } from '@/types';
@@ -114,10 +114,10 @@ const frames = frameArgs.filter(isFrame);
 const mascotArg = argVal('--mascot', 'on');
 if (mascotArg !== 'on' && mascotArg !== 'off') throw new Error(`--mascot takes on or off, not ${mascotArg}`);
 /** The Mascot settings every session arm carries. */
-const mascotVoice = argVal('--voice', DEFAULT_MASCOT_RIG.voice);
+const mascotVoice = argVal('--voice', defaultMascotRig().voice);
 const mascotSettings = {
   mascot: mascotArg === 'on',
-  mascotPresets: { activeId: 'probe', mascots: [{ id: 'probe', name: DEFAULT_MASCOT_NAME, rig: { ...DEFAULT_MASCOT_RIG, voice: mascotVoice } }] },
+  mascotPresets: { activeId: 'probe', mascots: [{ id: 'probe', name: DEFAULT_MASCOT_NAME, rig: { ...defaultMascotRig(), voice: mascotVoice } }] },
 };
 if (frames.length > 0 && !(mascotSettings.mascot && mascotVoice.trim())) throw new Error('--frames needs the Mascot on and a Voice');
 
