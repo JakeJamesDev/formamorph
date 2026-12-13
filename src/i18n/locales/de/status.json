@@ -34554,7 +34554,7 @@
     },
     "copy.semanticLore.info": {
       "state": "draft",
-      "hash": "fd5793255f489c77"
+      "hash": "2a86a75bf623388b"
     },
     "copy.semanticLore.label": {
       "state": "draft",
@@ -34566,7 +34566,7 @@
     },
     "copy.semanticMemory.info": {
       "state": "draft",
-      "hash": "6bceace465de3bd5"
+      "hash": "8a4bd5bd6489a00f"
     },
     "copy.semanticMemory.label": {
       "state": "draft",
@@ -35408,10 +35408,6 @@
       "state": "draft",
       "hash": "1778a06fb03d5d0f"
     },
-    "outputSettingsSection.downloadProgress": {
-      "state": "draft",
-      "hash": "fb92f186058796bf"
-    },
     "outputSettingsSection.hours": {
       "state": "draft",
       "hash": "359ac790acdce681"
@@ -35443,10 +35439,6 @@
     "outputSettingsSection.performanceTitle": {
       "state": "draft",
       "hash": "442aded87a55aa8c"
-    },
-    "outputSettingsSection.preparing": {
-      "state": "draft",
-      "hash": "5d1fa38bcf0d88ca"
     },
     "outputSettingsSection.reasoningTitle": {
       "state": "draft",

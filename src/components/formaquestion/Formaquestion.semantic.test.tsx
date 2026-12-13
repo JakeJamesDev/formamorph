@@ -9,7 +9,7 @@ import { openHelpSettings, stubHelpStream } from '@/test/helpFixtures';
 import { renderReporting } from '@/test/surfaceReporter';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
 import { EMBEDDING_MODEL_FILES, embeddingFileUrl } from '@/lib/embeddingModelFiles';
-import { disposeEmbeddingModel, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
+import { disposeEmbeddingModel, isEmbeddingModelReady, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import type { HelpAi } from './useHelpAi';
 
 const ai = vi.hoisted(() => ({ current: null as unknown as HelpAi }));
@@ -120,6 +120,27 @@ describe('the Semantic Search switch', () => {
 
     await waitFor(() => expect(storedSemantic()).toBe(true));
     expect(model.loads()).toBe(1);
+  });
+
+  it('frees the model when it goes off as the last to hold it, and not before', async () => {
+    const { dialog } = await openSettings();
+    await userEvent.click(semanticBox(dialog));
+    await loads(1);
+    await act(async () => { void loadEmbeddingModel('game'); });
+    await finish();
+    await act(() => disposeEmbeddingModel('game'));
+    expect(isEmbeddingModelReady()).toBe(true);
+    await userEvent.click(semanticBox(dialog));
+    await waitFor(() => expect(isEmbeddingModelReady()).toBe(false));
+  });
+
+  it('starts no download when it goes off again before the device has answered', async () => {
+    const { dialog } = await openSettings();
+    fireEvent.click(semanticBox(dialog));
+    fireEvent.click(semanticBox(dialog));
+    await act(() => new Promise<void>((resolve) => { setTimeout(resolve, 30); }));
+    expect(semanticBox(dialog)).toHaveAttribute('aria-checked', 'false');
+    expect(model.loads()).toBe(0);
   });
 
   it('answers a question sent during the download from the other sources', async () => {
@@ -475,8 +496,8 @@ describe('the download of a Semantic Search that is on with its model missing', 
     await loads(1);
     await finish();
     await waitFor(() => expect(storedSemantic()).toBe(true));
-    // Settings frees the model, and the browser clears its files.
-    await act(() => disposeEmbeddingModel('game'));
+    // The worker dies with the model, and the browser clears its files.
+    await act(async () => model.crash());
     model.cached = [];
     await closeHelp();
     await reopenHelp();

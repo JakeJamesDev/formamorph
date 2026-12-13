@@ -1,22 +1,23 @@
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
 import { TURN_TIME_UNITS, joinTurnHours, splitTurnHours, type TurnTimeUnit } from '@/lib/gameClock';
 import { CONTINUE_CHOICE_MODES, MAX_RELEVANT_DIARY_ENTRIES, MIN_NEWEST_DIARY_ENTRIES, type ContinueChoiceMode } from '@/contexts/settingsDefaults';
 import { Row, CheckRow, Section, SubGroup, OptionSwitcher, CheckboxOptionGroup, LimitRow, ValueSlider } from '@/components/SettingsRows';
-import { FieldError, Hint, Meta } from '@/components/ui/typography';
+import { Hint } from '@/components/ui/typography';
 import { settingsCopy, settingsOptions, reasoningEffortHelp, reasoningNotes, toolsNotes, type SettingOptionCopy } from '@/components/modals/settingsCopy';
 import { rowCopy, optionRowCopy } from '@/components/modals/settingsRowCopy';
 import { reasoningLevelOptions, reasoningOffRefused, toolsSupported, type ReasoningSetting } from '@/lib/reasoningEffort';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { Progress } from '@/components/ui/progress';
 import type { SettingsMode } from '@/lib/settingsMode';
 import { targetAttribute } from '@/lib/surface/surfaceTargets';
 import { ReasoningSwitch } from './ReasoningSwitch';
 import { CapabilityRecheck } from './CapabilityRecheck';
+import { addsEmbeddingModelNeed, embeddingModelNeeds, needsEmbeddingModel, rowsNeedingModel, type EmbeddingModelSettings } from '@/lib/embeddingModelNeeds';
+import type { EmbeddingModelRow } from '@/lib/embeddingModelState';
+import { ModelHint } from './ModelHint';
 import type { OutputSettingsSource } from './settingsSource';
 
 // Narrows each option's `value` to the setting's union, so a drifted option fails to compile.
@@ -66,26 +67,36 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
   const activeToolsSupported = toolsSupported(reasoningCapability);
   // Both capability rows carry it in every state: a stale yes sends what the model rejects.
   const capabilityRecheck = <CapabilityRecheck model={capabilityModelName} onRecheck={() => recheckCapability()} />;
-  const handleSemanticMemoryToggle = (on: boolean) => {
-    setSemanticMemory(on);
-    if (on) embeddingModel.start();
-    else if (!semanticLore) embeddingModel.dispose(); // model stays while any semantic feature needs it
+  // Loads the model when a change in this row gives it a use, and lets go of it when the last use ends.
+  const changeModelUse = (row: EmbeddingModelRow, change: Partial<EmbeddingModelSettings>) => {
+    const before = embeddingModelNeeds(source);
+    const after = embeddingModelNeeds({ ...source, ...change });
+    if (addsEmbeddingModelNeed(before, after)) {
+      embeddingModel.start(row);
+      return;
+    }
+    // A parent going off also ends the use of the rows it feeds.
+    const needing = rowsNeedingModel(after);
+    for (const other of Object.keys(needing) as EmbeddingModelRow[]) if (!needing[other]) embeddingModel.leave(other);
+    if (needsEmbeddingModel(before) && !needsEmbeddingModel(after)) embeddingModel.dispose();
   };
-  const handleSemanticLoreToggle = (on: boolean) => {
-    setSemanticLore(on);
-    if (on) embeddingModel.start();
-    else if (!semanticMemory) embeddingModel.dispose();
+  const modelToggle = (row: EmbeddingModelRow, key: Exclude<keyof EmbeddingModelSettings, 'relevantDiaryEntries'>, store: (on: boolean) => void) => (on: boolean) => {
+    store(on);
+    changeModelUse(row, { [key]: on });
   };
+  // The drag has stored its values by now, so the release decides from the count alone.
+  const releaseRelevantEntries = (count: number) => {
+    if (count > 0) embeddingModel.start('relevantEntries');
+    else embeddingModel.leave('relevantEntries');
+  };
+  const modelRow = (row: EmbeddingModelRow, options?: Pick<ComponentProps<typeof ModelHint>, 'showsSize' | 'reason' | 'reasons'>) => ({
+    ...rowCopy(row),
+    hint: <ModelHint row={row} model={embeddingModel} description={settingsCopy()[row].description} {...options} />,
+  });
   // Why Relevant Entries can add nothing, shown in place of its description.
-  const relevantOff = !limitNewestDiaryEntries ? t(($) => $.settings.copy.relevantEntries.needsLimit)
-    : !semanticMemory ? t(($) => $.settings.copy.relevantEntries.needsSemanticMemory)
-    : null;
-  const { downloading: embedDownloading, progress: embedProgress, error: embedError } = embeddingModel;
-  // The help window can download the model with both switches off; its own row shows that.
-  const showsDownload = semanticMemory || semanticLore;
-  // Once the download line has shown, its space stays, so a download that ends never moves the rows below.
-  const [downloadLineHeld, setDownloadLineHeld] = useState(false);
-  if (showsDownload && (embedDownloading || embedError) && !downloadLineHeld) setDownloadLineHeld(true);
+  const needsLimit = t(($) => $.settings.copy.relevantEntries.needsLimit);
+  const needsSemanticMemory = t(($) => $.settings.copy.relevantEntries.needsSemanticMemory);
+  const relevantOff = !limitNewestDiaryEntries ? needsLimit : !semanticMemory ? needsSemanticMemory : null;
 
   return (
     <div className="grid gap-6 py-4">
@@ -221,16 +232,16 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
       <CheckRow
         htmlFor="memoryDigests"
         checked={memoryDigests}
-        onChange={setMemoryDigests}
-        {...rowCopy('memorySummaries')}
+        onChange={modelToggle('memorySummaries', 'memoryDigests', setMemoryDigests)}
+        {...modelRow('memorySummaries', { showsSize: false })}
       />
       {memoryDigests && (
         <SubGroup>
         <CheckRow
           htmlFor="semanticMemory"
           checked={semanticMemory}
-          onChange={handleSemanticMemoryToggle}
-          {...rowCopy('semanticMemory')}
+          onChange={modelToggle('semanticMemory', 'semanticMemory', setSemanticMemory)}
+          {...modelRow('semanticMemory')}
         />
         {semanticMemory && (
           <SubGroup>
@@ -247,8 +258,8 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
           <CheckRow
             htmlFor="semanticRehydration"
             checked={semanticRehydration}
-            onChange={setSemanticRehydration}
-            {...rowCopy('sceneRecall')}
+            onChange={modelToggle('sceneRecall', 'semanticRehydration', setSemanticRehydration)}
+            {...modelRow('sceneRecall')}
           />
           </SubGroup>
         )}
@@ -276,43 +287,14 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
       {!aiClock && <TimePerTurnRow hours={fixedTurnHours} onChange={setFixedTurnHours} />}
       </Section>
 
-      {/* Semantic Lore acts on the dictionary. It shares Semantic Memory's on-device model. The model's
-          download line sits below both checkboxes, so it never moves the one just clicked. */}
+      {/* Semantic Lore acts on the dictionary. It shares Semantic Memory's on-device model. */}
       <Section title={t(($) => $.settings.outputSettingsSection.loreTitle)} hint={t(($) => $.settings.outputSettingsSection.loreHint)}>
       <CheckRow
         htmlFor="semanticLore"
         checked={semanticLore}
-        onChange={handleSemanticLoreToggle}
-        {...rowCopy('semanticLore')}
+        onChange={modelToggle('semanticLore', 'semanticLore', setSemanticLore)}
+        {...modelRow('semanticLore')}
       />
-      {showsDownload && downloadLineHeld && (
-        <Row>
-          <div data-testid="model-download-line" className="flex min-h-9 items-center gap-2">
-            {embedDownloading && (
-              <>
-              <Progress
-                className="h-2 flex-1"
-                value={embedProgress && embedProgress.total > 0 ? (embedProgress.loaded / embedProgress.total) * 100 : 0}
-              />
-              <Meta className="whitespace-nowrap">
-                {embedProgress && embedProgress.total > 0
-                  ? t(($) => $.settings.outputSettingsSection.downloadProgress, {
-                    loaded: Math.round(embedProgress.loaded / 1048576),
-                    total: Math.round(embedProgress.total / 1048576),
-                  })
-                  : t(($) => $.settings.outputSettingsSection.preparing)}
-              </Meta>
-              </>
-            )}
-            {embedError && !embedDownloading && (
-              <>
-              <FieldError as="span">{t(($) => $.settings.outputSettingsSection.downloadFailed, { error: embedError })}</FieldError>
-              <Button variant="outline" size="sm" onClick={embeddingModel.start}>{t(($) => $.settings.outputSettingsSection.retry)}</Button>
-              </>
-            )}
-          </div>
-        </Row>
-      )}
       </Section>
 
       {/* The cast's settings, kept apart from Memory. */}
@@ -330,8 +312,8 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
         <CheckRow
           htmlFor="characterDiaries"
           checked={characterDiaries}
-          onChange={setCharacterDiaries}
-          {...rowCopy('characterDiaries')}
+          onChange={modelToggle('characterDiaries', 'characterDiaries', setCharacterDiaries)}
+          {...modelRow('characterDiaries', { showsSize: false })}
         />
         {characterDiaries && (
           <SubGroup>
@@ -344,7 +326,11 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
             min={MIN_NEWEST_DIARY_ENTRIES}
             {...rowCopy('newestEntries')}
           />
-          <Row htmlFor="relevantDiaryEntries" {...rowCopy('relevantEntries')} {...(relevantOff ? { hint: relevantOff, muted: true } : {})}>
+          <Row
+            htmlFor="relevantDiaryEntries"
+            muted={!!relevantOff}
+            {...modelRow('relevantEntries', { reason: relevantOff, reasons: [needsLimit, needsSemanticMemory] })}
+          >
             <ValueSlider
               id="relevantDiaryEntries"
               ariaLabel={rowCopy('relevantEntries').label}
@@ -353,6 +339,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
               max={MAX_RELEVANT_DIARY_ENTRIES}
               step={1}
               onChange={setRelevantDiaryEntries}
+              onCommit={releaseRelevantEntries}
               format={String}
               disabled={!!relevantOff}
             />

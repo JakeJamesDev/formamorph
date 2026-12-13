@@ -1,7 +1,7 @@
 // The check of the embedding module against the real model: its vectors for a few texts, next to saved ones.
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { Embedder, EmbedRole } from '@/lib/embedder';
-import { EMBEDDING_MODEL_REVISION } from '@/lib/embeddingModelFiles';
+import { EMBEDDING_MODEL_BYTES, EMBEDDING_MODEL_FILES, EMBEDDING_MODEL_REVISION } from '@/lib/embeddingModelFiles';
 import { cosineSimilarity, EMBEDDING_MODEL_ID } from '@/lib/memoryRelevance';
 import { decodeVector, encodeVector } from '@/lib/formaquestion/sectionVectors';
 
@@ -41,6 +41,16 @@ export async function checkEmbeddingModel(embed: Embedder['embed']): Promise<voi
     throw new Error(`The embedding model gives wrong vectors (cosine under ${MIN_COSINE}) for: ${wrong.map(({ role, text }) => `${role} "${text.slice(0, 40)}"`).join(', ')}`);
   }
   console.log(`Embedding model: ${cosines.length} texts match, lowest cosine ${Math.min(...cosines).toFixed(4)}`);
+}
+
+/** Throws when the size Settings shows is not the size of the uploaded files. */
+export async function checkModelSize(): Promise<void> {
+  const response = await fetch(`https://huggingface.co/api/models/${EMBEDDING_MODEL_ID}/tree/${EMBEDDING_MODEL_REVISION}?recursive=true`);
+  if (!response.ok) throw new Error(`The upload's file list answered ${response.status}.`);
+  const uploaded = new Map(((await response.json()) as { path: string; size: number }[]).map(({ path, size }) => [path, size]));
+  const bytes = EMBEDDING_MODEL_FILES.reduce((sum, file) => sum + (uploaded.get(file) ?? NaN), 0);
+  if (bytes !== EMBEDDING_MODEL_BYTES) throw new Error(`src/lib/embeddingModelPin.json has ${EMBEDDING_MODEL_BYTES} bytes, and the upload has ${bytes}.`);
+  console.log(`Embedding model: ${bytes} bytes match the upload`);
 }
 
 /** Writes the vectors of the saved texts again, from this run. */

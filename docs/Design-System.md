@@ -32,7 +32,7 @@ After a click, a second click in the same place repeats the action on the next i
 | Chevron, checkbox, star | Undo it | Keeps that same control under the cursor |
 | **Send**, **Confirm**, **Buy** | Nothing, it was an accident | Puts no different action there |
 
-- ⏳ **Changes the user didn't cause:** a page load, a live list, or a finished download never moves a control the user could be about to click. Keep the space of anything that comes and goes.
+- ⏳ **Changes the user didn't cause:** a page load, a live list, or a finished download never moves a control the user could be about to click. Keep the space of anything that comes and goes. In a Settings row, a download's progress, error, and **Retry** take the place of the description, at the height of its tallest text.
 - 🎯 **Choices the user steps through:** tiles, tabs, and segmented options stay put when one is selected. The content under them can change height.
 - 🖼️ **Example:** the image gallery. The framed picture's actions sit over the frame, and its name row stays on every slot, disabled on the empty one. The tile strip under it never moves.
 - ⚖️ **Exception:** the [Collapsing Segmented Control](#pattern-collapsing-segmented-control)'s middle step, where only the selected segment keeps its label, stays as it is.
@@ -62,6 +62,7 @@ After a click, a second click in the same place repeats the action on the next i
 | Section heading with a help button | `SectionHeading` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx), as in `EntityListSection` |
 | Label/control alignment | `Row` and `RowLabel` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
 | Checkbox plus description | `CheckRow` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
+| Description that changes to other text, progress, or an error: a line that keeps its height | `HeldLine` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx), as in [`ModelHint.tsx`](../src/components/modals/ModelHint.tsx) |
 | Segmented desktop / select mobile | `OptionSwitcher` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
 | Number with a minimum and a maximum: a slider plus its current value | `ValueSlider` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
 | Number with no maximum that can be off: a checkbox plus its limit | `LimitRow` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |

@@ -47,10 +47,13 @@ const model = vi.hoisted(() => ({
 }));
 vi.mock('@/lib/embeddingWorkerClient', () => ({
   isEmbeddingModelReady: () => model.ready,
-  isEmbeddingModelCached: async () => model.cached,
   loadEmbeddingModel: () => model.load(),
   openCachedEmbeddingModel: async () => model.ready || model.cached,
   embedTexts: (texts: string[]) => model.embed(texts),
+}));
+vi.mock('@/lib/embeddingModelFiles', async (original) => ({
+  ...await original<typeof import('@/lib/embeddingModelFiles')>(),
+  isEmbeddingModelCached: async () => model.cached,
 }));
 import { storeFramedWindow } from '@/test/helpFixtures';
 import { Formaquestion } from './Formaquestion';

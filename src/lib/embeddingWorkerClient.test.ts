@@ -109,13 +109,13 @@ describe('the shared download', () => {
     const second = loadEmbeddingModel('help');
     device.report(3 * MB, 20 * MB, 'model.onnx');
     device.report(1 * MB, 2 * MB, 'tokenizer.json');
-    expect(embeddingModelState()).toEqual({ downloading: true, progress: { loaded: 4 * MB, total: 22 * MB }, error: null });
+    expect(embeddingModelState()).toEqual({ ...IDLE_EMBEDDING_MODEL, downloading: true, progress: { loaded: 4 * MB, total: 22 * MB } });
 
     device.finish();
     await Promise.all([first, second]);
     expect(device.loads()).toBe(1);
     expect(isEmbeddingModelReady()).toBe(true);
-    expect(embeddingModelState()).toEqual(IDLE_EMBEDDING_MODEL);
+    expect(embeddingModelState()).toEqual({ ...IDLE_EMBEDDING_MODEL, ready: true });
   });
 
   it('tells its readers at most once for each percent', async () => {
@@ -137,11 +137,11 @@ describe('the shared download', () => {
     device.report(MB, 2 * MB);
     device.fail('network down');
     expect((await both).map(({ status }) => status)).toEqual(['rejected', 'rejected']);
-    expect(embeddingModelState()).toEqual({ downloading: false, progress: null, error: 'network down' });
+    expect(embeddingModelState()).toEqual({ ...IDLE_EMBEDDING_MODEL, error: 'network down' });
 
     const retry = loadEmbeddingModel('game');
     await loadsPosted(2);
-    expect(embeddingModelState()).toEqual({ downloading: true, progress: null, error: null });
+    expect(embeddingModelState()).toEqual({ ...IDLE_EMBEDDING_MODEL, downloading: true });
     device.finish();
     await retry;
     expect(isEmbeddingModelReady()).toBe(true);
@@ -205,6 +205,49 @@ describe('disposeEmbeddingModel during a download', () => {
   });
 });
 
+describe('a loaded model', () => {
+  beforeEach(() => { device.cached = ALL_FILES; });
+
+  it('stays while the help window that opened it holds it', async () => {
+    await loadEmbeddingModel('game');
+    await openCachedEmbeddingModel('help');
+    await disposeEmbeddingModel('game');
+    expect(isEmbeddingModelReady()).toBe(true);
+    await disposeEmbeddingModel('help');
+    expect(isEmbeddingModelReady()).toBe(false);
+  });
+
+  it('goes with the last user, after another one let go', async () => {
+    await Promise.all([loadEmbeddingModel('game'), loadEmbeddingModel('help')]);
+    leaveEmbeddingModelLoad('help');
+    expect(isEmbeddingModelReady()).toBe(true);
+    await disposeEmbeddingModel('game');
+    expect(isEmbeddingModelReady()).toBe(false);
+  });
+
+  it('is not held by anyone after its worker crashed', async () => {
+    await loadEmbeddingModel('help');
+    device.crash();
+    expect(isEmbeddingModelReady()).toBe(false);
+    await loadEmbeddingModel('game');
+    expect(isEmbeddingModelReady()).toBe(true);
+    await disposeEmbeddingModel('game');
+    expect(isEmbeddingModelReady()).toBe(false);
+  });
+
+  it('is not held by a user whose load failed', async () => {
+    device.holdLoads = true;
+    const failed = Promise.allSettled([loadEmbeddingModel('game'), loadEmbeddingModel('help')]);
+    await loadsPosted(1);
+    device.fail('bad file');
+    await failed;
+    device.holdLoads = false;
+    await loadEmbeddingModel('game');
+    await disposeEmbeddingModel('game');
+    expect(isEmbeddingModelReady()).toBe(false);
+  });
+});
+
 describe('what MiniLM left on the device', () => {
   const MINILM = 'Xenova/all-MiniLM-L6-v2';
   const at = (repo: string, file: string, revision = 'main') => `https://huggingface.co/${repo}/resolve/${revision}/${file}`;
@@ -263,7 +306,7 @@ describe('what MiniLM left on the device', () => {
     device.finish();
     await load;
     expect(isEmbeddingModelReady()).toBe(true);
-    expect(embeddingModelState()).toEqual(IDLE_EMBEDDING_MODEL);
+    expect(embeddingModelState()).toEqual({ ...IDLE_EMBEDDING_MODEL, ready: true });
     await vi.waitFor(async () => expect(await keysHeld()).toEqual([...KEPT_KEYS].sort()));
   });
 });

@@ -7,7 +7,7 @@ import { loadEmbedder, type Embedder } from '@/lib/embedder';
 import { EMBEDDING_MODEL_REVISION } from '@/lib/embeddingModelFiles';
 import { cosineSimilarity, EMBEDDING_MODEL_ID } from '@/lib/memoryRelevance';
 import { decodeVector } from '@/lib/formaquestion/sectionVectors';
-import { checkCosines, checkEmbeddingModel, saveCheck, savedCheck } from './embeddingModelCheck';
+import { checkCosines, checkEmbeddingModel, checkModelSize, saveCheck, savedCheck } from './embeddingModelCheck';
 
 const { embed } = await loadEmbedder();
 if (process.argv.includes('--save')) await saveCheck(embed);
@@ -40,4 +40,5 @@ if (process.argv.includes('--measure')) {
   console.log(`The mean of the tokens has ${size} numbers, and a vector of another length scores 0.`);
 }
 
+await checkModelSize();
 await checkEmbeddingModel(embed);

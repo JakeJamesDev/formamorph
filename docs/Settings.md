@@ -194,7 +194,7 @@ Turn on **Show Reasoning** to read what a mode wrote.
 
 **Advanced.** **Memory Summaries**, **Semantic Memory**, **Memory Cap** and **Scene Recall** decide what the AI keeps from older turns. [Memory Settings](Memory#memory-settings) lists each one with its default. To stop memories, see [How to Turn Memory Off](Memory#how-to-turn-memory-off).
 
-**Semantic Memory** downloads a model of about 23 MB when you first turn it on. Progress shows under **Lore**, with **Retry** if it fails. **Semantic Lore** and **Relevant Entries** use it too.
+**Semantic Memory**, **Scene Recall**, **Semantic Lore** and **Relevant Entries** share one on-device model, downloaded once (about 23 MB). The row you used shows the progress, or **Retry** if it fails. A download that starts by itself doesn't show here.
 
 ### Time
 
@@ -210,7 +210,7 @@ See [When Each Memory Happened](Memory#when-each-memory-happened).
 
 ### Lore
 
-**Advanced.** **Semantic Lore** activates [dictionary](World-Editor-Dictionary) entries by meaning, not only by keyword. Keyword activation does not change; this only adds entries. It uses the on-device model from **Semantic Memory**.
+**Advanced.** **Semantic Lore** activates [dictionary](World-Editor-Dictionary) entries by meaning, not only by keyword. Keyword activation doesn't change.
 
 ### Characters
 

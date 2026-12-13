@@ -1,6 +1,6 @@
 /**
- * The embedding model's download as every screen sees it. Only the embedding client publishes it. Play,
- * Settings and the help window read it, so a download that one of them starts shows in the others.
+ * The embedding model's download as every screen sees it. Only the embedding client publishes it. The help
+ * window shows it for its own switch, and Settings shows it in the rows that the player used.
  */
 import { useSyncExternalStore } from 'react';
 
@@ -10,16 +10,23 @@ export interface EmbeddingLoadProgress {
   total: number;
 }
 
+/** A row in Settings that can start the model's download. */
+export type EmbeddingModelRow = 'memorySummaries' | 'semanticMemory' | 'sceneRecall' | 'semanticLore' | 'characterDiaries' | 'relevantEntries';
+
 export interface EmbeddingModelState {
+  /** The model is loaded and takes texts. */
+  ready: boolean;
   /** The model is downloading. False while it opens from the browser cache. */
   downloading: boolean;
   progress: EmbeddingLoadProgress | null;
   /** The message of the last failed try, until the next try starts. */
   error: string | null;
+  /** The Settings rows that show this download or its error. Empty for one that no row started or joined. */
+  rows: readonly EmbeddingModelRow[];
 }
 
-/** No download and no failure. */
-export const IDLE_EMBEDDING_MODEL: EmbeddingModelState = { downloading: false, progress: null, error: null };
+/** No model, no download and no failure. */
+export const IDLE_EMBEDDING_MODEL: EmbeddingModelState = { ready: false, downloading: false, progress: null, error: null, rows: [] };
 
 let current = IDLE_EMBEDDING_MODEL;
 const listeners = new Set<() => void>();

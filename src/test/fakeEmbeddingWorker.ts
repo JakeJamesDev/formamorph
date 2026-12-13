@@ -24,6 +24,8 @@ export interface FakeEmbeddingDevice {
   report: (loaded: number, total: number, file?: string) => void;
   finish: () => void;
   fail: (message: string) => void;
+  /** The newest worker dies, and the model with it. */
+  crash: () => void;
 }
 
 const ALL_FILES = EMBEDDING_MODEL_FILES.map(embeddingFileUrl);
@@ -35,13 +37,19 @@ const ALL_FILES = EMBEDDING_MODEL_FILES.map(embeddingFileUrl);
 export function stubEmbeddingDevice({ cached = false }: { cached?: boolean } = {}): FakeEmbeddingDevice {
   let workers = 0;
   let reply: ((message: object) => void) | null = null;
+  let crashNewest = () => {};
 
   class FakeWorker {
     private listeners: Listener[] = [];
+    private crashListeners: Listener[] = [];
     private alive = true;
-    constructor() { workers++; }
+    constructor() {
+      workers++;
+      crashNewest = () => this.crashListeners.forEach((listener) => listener({ message: 'worker crashed' }));
+    }
     addEventListener(type: string, listener: Listener) {
       if (type === 'message') this.listeners.push(listener);
+      if (type === 'error') this.crashListeners.push(listener);
     }
     private send(message: object) {
       if (this.alive) this.listeners.forEach((listener) => listener({ data: message }));
@@ -92,6 +100,7 @@ export function stubEmbeddingDevice({ cached = false }: { cached?: boolean } = {
       settle({ type: 'success', result: true });
     },
     fail: (message) => settle({ type: 'error', error: { message } }),
+    crash: () => crashNewest(),
   };
   vi.stubGlobal('Worker', FakeWorker);
   vi.stubGlobal('caches', { open: device.openCache });

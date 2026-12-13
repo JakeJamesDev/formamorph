@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { embeddingModelState, useEmbeddingModelState, type EmbeddingLoadProgress } from '@/lib/embeddingModelState';
-import { isEmbeddingModelCached, isEmbeddingModelReady, leaveEmbeddingModelLoad, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
+import { isEmbeddingModelCached } from '@/lib/embeddingModelFiles';
+import { disposeEmbeddingModel, isEmbeddingModelReady, leaveEmbeddingModelLoad, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import { useMountedRef } from '@/lib/useMountedRef';
 import type { HelpSettings, HelpSettingsChange } from '@/lib/formaquestion/helpSettings';
 
@@ -61,7 +62,9 @@ export function useSemanticSearch(settings: HelpSettings, change: (next: HelpSet
     setFromCard(on && viaCard);
     if (!on) {
       setAttempt('none');
-      leaveEmbeddingModelLoad('help');
+      // A loaded model goes when nobody else holds it. A download goes on.
+      if (isEmbeddingModelReady()) void disposeEmbeddingModel('help');
+      else leaveEmbeddingModelLoad('help');
       change({ semanticOffer: 'decided', sources: { semantic: false } });
       return;
     }
@@ -71,7 +74,9 @@ export function useSemanticSearch(settings: HelpSettings, change: (next: HelpSet
       try {
         // Files on the device open with no download, so the card has none to follow.
         if ((await modelOnDevice()) && current()) setFromCard(false);
-        if (await tryNeeded()) await loadEmbeddingModel('help');
+        const needed = await tryNeeded();
+        if (!current()) return; // off again by now, so this try takes no hold
+        if (needed) await loadEmbeddingModel('help');
         if (!current()) return;
         change({ sources: { semantic: true } });
         setAttempt('none');

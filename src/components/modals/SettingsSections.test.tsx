@@ -9,6 +9,7 @@ import { DisplaySettingsSection } from './DisplaySettingsSection';
 import { OutputSettingsSection } from './OutputSettingsSection';
 import type { SettingsSource } from './settingsSource';
 import type { EmbeddingDownload } from './useEmbeddingDownload';
+import { IDLE_EMBEDDING_MODEL } from '@/lib/embeddingModelState';
 import type { SettingsMode } from '@/lib/settingsMode';
 import { loadEmbeddingModel, disposeEmbeddingModel } from '@/lib/embeddingWorkerClient';
 
@@ -23,7 +24,7 @@ vi.mock('@/lib/embeddingWorkerClient', () => ({
 }));
 
 const idleDownload = (): EmbeddingDownload => ({
-  downloading: false, progress: null, error: null, start: vi.fn(), dispose: vi.fn(),
+  ...IDLE_EMBEDDING_MODEL, missing: false, start: vi.fn(), leave: vi.fn(), dispose: vi.fn(),
 });
 
 type Overrides = Partial<SettingsSource>;
@@ -189,36 +190,13 @@ describe('Output section', () => {
     expect(disposeEmbeddingModel).not.toHaveBeenCalled();
   });
 
-  it('shows the download state the source reports and retries through it', async () => {
+  it('shows the download of the source in its rows, and retries through it', async () => {
     const user = userEvent.setup();
-    const embeddingModel = { ...idleDownload(), error: 'offline' };
+    const embeddingModel: EmbeddingDownload = { ...idleDownload(), error: 'offline', rows: ['semanticLore'] };
     mount('output', { embeddingModel, semanticLore: true });
     expect(screen.getByText('Model download failed: offline')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Retry' }));
-    await waitFor(() => expect(embeddingModel.start).toHaveBeenCalledTimes(1));
-  });
-
-  it('keeps the download line below both semantic checkboxes, and its space after the download ends', () => {
-    const tree = (download: Partial<EmbeddingDownload>) => (
-      <ThemeProvider>
-        <SettingsProvider>
-          <Harness section="output" mode="advanced" overrides={{
-            embeddingModel: { ...idleDownload(), ...download }, memoryDigests: true, semanticMemory: true, semanticLore: true,
-          }} />
-        </SettingsProvider>
-      </ThemeProvider>
-    );
-    const { rerender } = render(tree({}));
-    expect(screen.queryByTestId('model-download-line')).toBeNull();
-    rerender(tree({ downloading: true }));
-    const line = screen.getByTestId('model-download-line');
-    expect(line.textContent).toBe('Preparing…');
-    for (const name of ['Semantic Memory', 'Semantic Lore']) {
-      const box = screen.getByRole('checkbox', { name });
-      expect(box.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING, name).toBeTruthy();
-    }
-    rerender(tree({ downloading: false }));
-    expect(screen.getByTestId('model-download-line').textContent).toBe('');
+    expect(embeddingModel.start).toHaveBeenCalledExactlyOnceWith('semanticLore');
   });
 
   it('sets Time Per Turn in hours, and holds a blank amount back', async () => {

@@ -204,6 +204,8 @@ export function useLocalSettingsSource(report: (status: string) => void): Settin
       setImageAttachments: set('imageAttachments'),
       embeddingModel: {
         ...IDLE_EMBEDDING_MODEL,
+        missing: true,
+        leave: () => {},
         start: () => report('The reference skipped the embedding model download. Settings downloads it at this step.'),
         dispose: () => report('The reference skipped the embedding model unload. Settings unloads it at this step.'),
       },

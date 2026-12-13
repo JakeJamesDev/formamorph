@@ -156,7 +156,7 @@
     "semanticMemory": {
       "label": "Memoria semántica",
       "description": "Conserva las memorias más relevantes para tu acción",
-      "info": "Cuando ya no caben todas las memorias, conserva las más **relevantes para tu acción actual** en lugar de descartar las más antiguas.\n\n- Ejecuta un modelo pequeño **en tu dispositivo**\n- Descarga única de **~23 MB** cuando la activas\n- Nada de tu historia sale de tu dispositivo"
+      "info": "Cuando ya no caben todas las memorias, conserva las más **relevantes para tu acción actual** en lugar de descartar las más antiguas.\n\n- Ejecuta un modelo pequeño **en tu dispositivo**\n- Descarga el modelo una sola vez, cuando la activas\n- Nada de tu historia sale de tu dispositivo"
     },
     "memoryCap": {
       "label": "Límite de memorias",
@@ -186,7 +186,7 @@
     "semanticLore": {
       "label": "Lore semántico",
       "description": "Activa entradas del diccionario por significado además de por palabra clave",
-      "info": "Escribe *“la torre en ruinas”* y una entrada *Faro antiguo* puede activarse sin que aparezca ninguna de sus palabras clave.\n\n- La activación por palabra clave no cambia; esto solo **agrega** entradas\n- Usa el mismo modelo en el dispositivo que **Memoria semántica** (~23 MB la primera vez que lo activas)"
+      "info": "Escribe *“la torre en ruinas”* y una entrada *Faro antiguo* puede activarse sin que aparezca ninguna de sus palabras clave.\n\n- La activación por palabra clave no cambia; esto solo **agrega** entradas\n- Usa el mismo modelo en el dispositivo que **Memoria semántica**"
     },
     "describeNewCharacters": {
       "label": "Describir personajes nuevos",
@@ -745,8 +745,6 @@
     "toolsHint": "Permite que la IA busque información mientras escribe",
     "memoryTitle": "Memoria",
     "memoryHint": "Define qué conserva la IA de los turnos anteriores",
-    "downloadProgress": "{{loaded, number}} / {{total, number}} MB",
-    "preparing": "Preparando…",
     "downloadFailed": "Falló la descarga del modelo: {{error}}",
     "retry": "Intentar de nuevo",
     "timeTitle": "Tiempo",

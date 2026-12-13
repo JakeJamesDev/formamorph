@@ -153,7 +153,7 @@ The present selection stays: the newest ones, plus the closest older ones, witho
 ### The model
 
 - **Who may download it:** Memory Priority or Diary Priority away from all Newest while it has an effect, Scene Recall, and Semantic Lore. "Has an effect" means that the row is enabled.
-- A slider starts the download on release, never during a drag. Every path that makes one of these settings active starts it, including a limit or a parent setting turned on above a stored share. The progress then shows in the row the player used.
+- A slider starts the download on release, never during a drag. Every path that makes one of these settings active starts it, including a limit or a parent setting turned on above a stored share. The progress then shows in the row the player used. So Memory Summaries and Character Diaries can show it too, but their descriptions never give the size. Turning such a parent off releases the model when nothing else needs it.
 - A session that starts with one of these settings active and the model missing still downloads it quietly, as today. Until Q17's plan, Settings shows no progress and no Retry for that download. The player can turn the setting off and on to try again.
 - **Who may only open it:** the recall Tool and the character rewrite. They use the existing call that opens a cached model and never downloads.
 - The background indexer runs when a setting above is active, or when the recall Tool is on offer and the model is on the device. For the recall Tool, it indexes memories, and diary entries while Character Diaries is on. It notices a model that arrives in the middle of a session, also from the help window.
@@ -164,7 +164,7 @@ The present selection stays: the newest ones, plus the closest older ones, witho
 ### The rows
 
 - Order in Memory: Memory Summaries, Limit Memories, Memory Priority, Scene Recall. Order under Character Diaries: Limit Diary Entries, Diary Priority. Semantic Lore stays in Lore. The sections stay in Advanced mode.
-- The shared download line below the semantic checkboxes goes away. Progress, or an error with Retry, takes the place of the description line in the row used. If the player uses two rows during one download, both show it. The choice of row survives closing and reopening Settings, until the download ends.
+- The shared download line below the semantic checkboxes goes away. Progress, or an error with Retry, takes the place of the description line in the row used. If the player uses two rows during one download, both show it. The choice of row survives closing and reopening Settings, until the download ends. After a failure, every row that showed the download shows the error, and a Retry in one shows the new try in all of them. The error stays until a download succeeds, the player turns that setting off, or a download starts by itself. In the last case the row goes back to its description (Q17).
 - The line keeps a fixed height, so a download, an error, a reason or the size text moves no control. The project's rule on a second click in the same place applies.
 - The four rows that can download give the size until the model is on the device. The size comes from the model's pin, not from typed text.
 - The slider uses the shared slider. It shows Newest and its count at one end, and Most Relevant and its count at the other. Its spoken value gives both. This two-ended slider is a new visual pattern. The user approved it as prototype variant A, so it gets a Design System entry and a showcase example.

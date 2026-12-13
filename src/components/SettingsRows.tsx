@@ -81,6 +81,22 @@ export function SectionHeading({ id, title, action }: { id: string; title: strin
   );
 }
 
+/**
+ * A description line whose content can change to other text, a progress bar or an error while the rows below
+ * stay in place. It is always as tall as the tallest text in `reserve`, so content that is not in `reserve`
+ * must fit one line. The reserved text is drawn by CSS, so a search or a screen reader never finds it.
+ */
+export function HeldLine({ reserve, children }: { reserve: readonly string[]; children: ReactNode }) {
+  return (
+    <div className="grid min-w-0 items-start [&>*]:col-start-1 [&>*]:row-start-1 [&>*]:min-w-0">
+      {reserve.map((text) => (
+        <span key={text} aria-hidden data-text={text} className="invisible text-helper before:content-[attr(data-text)]" />
+      ))}
+      {children}
+    </div>
+  );
+}
+
 /** A titled block of setting rows: a small-caps header with a hairline rule, so a long tab reads as a few
  *  named groups instead of one undifferentiated list. Sections space themselves via the tab's outer grid. */
 export function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -238,9 +254,10 @@ export function OptionSwitcher<T extends string>({ value, onChange, options, ari
  * (a status line that comes and goes) takes `top` too, and marks that wrapper `data-row-stacked` so the
  * alignment guard can tell it apart from a plain one-line control. Omitting `label` leaves the label cell
  * empty, which is how a row that is only a button or a status line still renders in the control column.
+ * `hint` is the description's text, or a `HeldLine` in its place.
  */
 export function Row({ label, htmlFor, children, hint, top, info, muted, experimental, target }: {
-  label?: string; htmlFor?: string; children: ReactNode; hint?: string;
+  label?: string; htmlFor?: string; children: ReactNode; hint?: ReactNode;
   top?: boolean; info?: ReactNode; muted?: boolean; experimental?: boolean;
   /** Marks the row as a Take Me There target. */
   target?: TargetAttribute;
@@ -262,7 +279,9 @@ export function Row({ label, htmlFor, children, hint, top, info, muted, experime
             experimental={experimental}
           >{label}</RowLabel>}
       <div className="min-w-0">{children}</div>
-      {hint && <Hint className="mt-1 sm:col-start-2">{hint}</Hint>}
+      {typeof hint === 'string'
+        ? hint && <Hint className="mt-1 sm:col-start-2">{hint}</Hint>
+        : hint && <div className="mt-1 min-w-0 sm:col-start-2">{hint}</div>}
     </div>
   );
 }
@@ -325,9 +344,10 @@ export function LimitRow({ id, label, hint, info, limited, onLimitedChange, valu
  *  `info` takes an affordance (e.g. `HintInfo`) rendered at the label boundary, so a row wanting the long
  *  explanation on demand doesn't have to be hand-built to get it.
  *  `disabled` is for a row whose value is not the reader's to set yet — one still being read from a
- *  server, or one a write is in flight for. The hint keeps its normal weight; the box alone dims. */
+ *  server, or one a write is in flight for. The hint keeps its normal weight; the box alone dims.
+ *  `hint` is the description's text, or a `HeldLine` in its place. */
 export function CheckRow({ label, htmlFor, checked, onChange, hint, info, experimental, disabled, target, below }: {
-  label: string; htmlFor: string; checked: boolean; onChange: (v: boolean) => void; hint: string;
+  label: string; htmlFor: string; checked: boolean; onChange: (v: boolean) => void; hint: ReactNode;
   info?: ReactNode; experimental?: boolean; disabled?: boolean;
   /** Marks the row as a Take Me There target. */
   target?: TargetAttribute;
@@ -350,7 +370,7 @@ export function CheckRow({ label, htmlFor, checked, onChange, hint, info, experi
               className="shrink-0"
             />
           </span>
-          <Hint as="span">{hint}</Hint>
+          {typeof hint === 'string' ? <Hint as="span">{hint}</Hint> : <div className="min-w-0 flex-1">{hint}</div>}
         </div>
         {below && <div className="pl-6">{below}</div>}
       </div>

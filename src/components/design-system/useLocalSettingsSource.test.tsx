@@ -48,7 +48,7 @@ describe('the local source', () => {
     const reports: string[] = [];
     const { result } = renderHook(() => useLocalSettingsSource((status) => reports.push(status)));
     act(() => result.current.setTheme('dark'));
-    act(() => result.current.embeddingModel.start());
+    act(() => result.current.embeddingModel.start('semanticLore'));
     act(() => result.current.embeddingModel.dispose());
     expect(result.current.theme).toBe('dark');
     expect(result.current.resolvedTheme).toBe('dark');

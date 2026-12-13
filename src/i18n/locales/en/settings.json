@@ -160,7 +160,7 @@
     "semanticMemory": {
       "label": "Semantic Memory",
       "description": "Keeps the memories most relevant to your action",
-      "info": "When memories no longer all fit, keeps the ones most **relevant to your current action** instead of dropping the oldest.\n\n- Runs a small model **on your device**\n- One-time **~23 MB** download when you turn it on\n- Nothing about your story leaves your device"
+      "info": "When memories no longer all fit, keeps the ones most **relevant to your current action** instead of dropping the oldest.\n\n- Runs a small model **on your device**\n- Downloads the model once, when you turn it on\n- Nothing about your story leaves your device"
     },
     "memoryCap": {
       "label": "Memory Cap",
@@ -190,7 +190,7 @@
     "semanticLore": {
       "label": "Semantic Lore",
       "description": "Activates dictionary entries by meaning as well as by keyword",
-      "info": "Write *\"the ruined tower\"* and an *Old Beacon* entry can activate with none of its keywords present.\n\n- Keyword activation is unchanged; this only **adds** entries\n- Uses the same on-device model as **Semantic Memory** (~23 MB when you first turn it on)"
+      "info": "Write *\"the ruined tower\"* and an *Old Beacon* entry can activate with none of its keywords present.\n\n- Keyword activation is unchanged; this only **adds** entries\n- Uses the same on-device model as **Semantic Memory**"
     },
     "describeNewCharacters": {
       "label": "Describe New Characters",
@@ -761,8 +761,7 @@
     "toolsHint": "Lets the AI look up information while it writes",
     "memoryTitle": "Memory",
     "memoryHint": "Sets what the AI keeps from earlier turns",
-    "downloadProgress": "{{loaded, number}} / {{total, number}} MB",
-    "preparing": "Preparing…",
+    "descriptionWithSize": "{{description}} ({{megabytes, number}} MB download)",
     "downloadFailed": "Model download failed: {{error}}",
     "retry": "Retry",
     "timeTitle": "Time",

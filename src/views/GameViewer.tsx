@@ -279,6 +279,7 @@ import { entryVectorKey, entryEmbedText } from "../lib/semanticDictionary";
 import { selectSemanticRehydrations } from "../lib/semanticRehydration";
 import { pickHistoryRecall, type HistoryPicks } from "../lib/historyRecall";
 import { embedTexts, isEmbeddingModelReady, loadEmbeddingModel, useEmbeddingModelReady } from "../lib/embeddingWorkerClient";
+import { embeddingModelNeeds, needsEmbeddingModel } from "../lib/embeddingModelNeeds";
 import { getVectors, putVector } from "../lib/embeddingCache";
 import { findEntityNames, matchNames, sameCharacterName } from "../lib/entityMatch";
 import { keepSameRows, parseChoices, parseStreamingChoices } from "../lib/choices";
@@ -3147,6 +3148,12 @@ const GameViewer = ({
     });
   }, [stripMedia, fullMessageHistory, contextWindow, reserveTokens, historyMargin, memoryDigests, semanticMemory, semanticRehydration, semanticBandCap, dictionary, allEntities, narrationVerbatimTurns, getMilestoneDrop, recapUserPrompt, rehydrateUserPrompt, currentLocation, parseEffectiveTurns, effectiveNotes, timeContext, gameTime, calendar, nowLinePrompt, setContextMemoryIds, setRehydratedMemoryIds]);
 
+  const modelNeeds = embeddingModelNeeds({
+    memoryDigests, semanticMemory, semanticRehydration, semanticLore, characterDiaries, limitNewestDiaryEntries, relevantDiaryEntries,
+  });
+  const { memories: indexesMemories, diaries: indexesDiaries, lore: indexesLore } = modelNeeds;
+  const needsModel = needsEmbeddingModel(modelNeeds);
+
   // The action's embedding, shared by every semantic consumer this turn (band relevance + lore
   // activation) so the action is embedded once. Null when no semantic feature is on, the model is
   // cold, the action is empty, or the worker stalls (the 2s race bounds a wedged worker, not normal
@@ -3156,15 +3163,14 @@ const GameViewer = ({
   // (semantic-band-probe trim stage: the letter target ranks 10/28 with the location clause, 2/28
   // without; all four planted targets survive action-only).
   const embedActionVec = useCallback(async (action: string): Promise<Float32Array | null> => {
-    const anySemantic = semanticLore || (semanticMemory && (memoryDigests || characterDiaries));
-    if (!anySemantic || !isEmbeddingModelReady() || !action.trim()) return null;
+    if (!needsModel || !isEmbeddingModelReady() || !action.trim()) return null;
     try {
       const vecs = await embedTexts([action], 'query', EMBED_BOUND_MS);
       return vecs.length > 0 ? vecs[0] : null;
     } catch {
       return null;
     }
-  }, [semanticMemory, memoryDigests, semanticLore, characterDiaries]);
+  }, [needsModel]);
 
   // Semantic memory: score every digest against the current action so band trimming can drop the least
   // relevant memory instead of the oldest. Null on ANY miss (feature off, no action vector, a digest
@@ -6123,32 +6129,31 @@ const GameViewer = ({
   }, [passQueue, mounted]);
 
   // Embedding drainer: keep a vector on hand for everything the semantic features score at turn time —
-  // turn digests (semanticMemory) and dictionary entries (semanticLore) — so scoring is a sync lookup.
+  // turn digests, diary entries and dictionary entries — so scoring is a sync lookup.
   // Cache-first (IndexedDB, hash-keyed so save/world switches just repopulate), then batch-embeds the
   // rest in the worker. Runs off the LLM path entirely — it only serializes against itself. Until an
   // item is covered it simply can't score (band: fail open to oldest-first; lore: entry can't fire).
   useEffect(() => {
-    const wantDigests = semanticMemory && memoryDigests;
-    const wantDiaries = semanticMemory && characterDiaries;
-    if ((!wantDigests && !semanticLore && !wantDiaries) || embedDrainingRef.current) return;
+    if (!needsModel || embedDrainingRef.current) return;
     if (!isEmbeddingModelReady()) {
       // A session that starts with a toggle already on re-opens the model from the browser cache
-      // (or retries a failed first download) in the background, once.
+      // (or retries a failed first download) in the background, once. No row of Settings shows that download.
       if (!embedModelKickedRef.current) {
         embedModelKickedRef.current = true;
-        loadEmbeddingModel('game').catch(() => {}); // failure keeps everything fail-open; Settings shows it with Retry
+        loadEmbeddingModel('game').catch(() => {}); // failure keeps everything fail-open
       }
       return;
     }
+    void loadEmbeddingModel('game'); // holds a model that someone else loaded
     const wanted = new Map<string, string>(); // vector key → text to embed
-    if (wantDigests || wantDiaries) {
+    if (indexesMemories || indexesDiaries) {
       for (const m of fullMessageHistory) {
         if (m.role !== "assistant") continue;
         const parsed = parseTurnContent(m.content);
         if (!parsed) continue;
-        const d = wantDigests ? turnMemory(parsed)?.trim() : undefined;
+        const d = indexesMemories ? turnMemory(parsed)?.trim() : undefined;
         if (d) wanted.set(vectorKey(d), d);
-        if (wantDiaries) {
+        if (indexesDiaries) {
           for (const text of Object.values(turnDiaries(parsed, turnTextEdits))) {
             const t = text?.trim();
             if (t && t.toLowerCase() !== "nothing notable") wanted.set(vectorKey(t), t);
@@ -6156,7 +6161,7 @@ const GameViewer = ({
         }
       }
     }
-    if (semanticLore) {
+    if (indexesLore) {
       for (const entry of dictionary) {
         if (entry.enabled === false || entry.constant) continue;
         wanted.set(entryVectorKey(entry), entryEmbedText(entry));
@@ -6190,7 +6195,7 @@ const GameViewer = ({
         embedDrainingRef.current = false;
       }
     })();
-  }, [semanticMemory, memoryDigests, semanticLore, characterDiaries, fullMessageHistory, turnTextEdits, dictionary, embedDrains, embeddingModelReady]);
+  }, [needsModel, indexesMemories, indexesDiaries, indexesLore, fullMessageHistory, turnTextEdits, dictionary, embedDrains, embeddingModelReady]);
 
   // --- Discovered-character description: player edit + regenerate -----------------------------------
   // A discovered character's description is minted from the single passage that introduced them, so it

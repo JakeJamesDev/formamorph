@@ -156,7 +156,7 @@
     "semanticMemory": {
       "label": "Semantische Erinnerung",
       "description": "Behält die Erinnerungen, die für deine Aktion am relevantesten sind",
-      "info": "Wenn nicht mehr alle Erinnerungen passen, behält es die für deine **aktuelle Aktion relevantesten**, statt die ältesten zu verwerfen.\n\n- Führt ein kleines Modell **auf deinem Gerät** aus\n- Einmaliger Download von **~23 MB**, wenn du es einschaltest\n- Nichts von deiner Geschichte verlässt dein Gerät"
+      "info": "Wenn nicht mehr alle Erinnerungen passen, behält es die für deine **aktuelle Aktion relevantesten**, statt die ältesten zu verwerfen.\n\n- Führt ein kleines Modell **auf deinem Gerät** aus\n- Lädt das Modell einmal herunter, wenn du es einschaltest\n- Nichts von deiner Geschichte verlässt dein Gerät"
     },
     "memoryCap": {
       "label": "Erinnerungslimit",
@@ -186,7 +186,7 @@
     "semanticLore": {
       "label": "Semantische Lore",
       "description": "Aktiviert Wörterbucheinträge nach Bedeutung und nach Schlüsselwort",
-      "info": "Schreib *„der verfallene Turm“*, und ein Eintrag *Altes Leuchtfeuer* kann sich ohne eines seiner Schlüsselwörter aktivieren.\n\n- Die Aktivierung per Schlüsselwort bleibt unverändert; dies **fügt** nur Einträge hinzu\n- Nutzt dasselbe Modell auf dem Gerät wie **Semantische Erinnerung** (~23 MB beim ersten Einschalten)"
+      "info": "Schreib *„der verfallene Turm“*, und ein Eintrag *Altes Leuchtfeuer* kann sich ohne eines seiner Schlüsselwörter aktivieren.\n\n- Die Aktivierung per Schlüsselwort bleibt unverändert; dies **fügt** nur Einträge hinzu\n- Nutzt dasselbe Modell auf dem Gerät wie **Semantische Erinnerung**"
     },
     "describeNewCharacters": {
       "label": "Neue Charaktere beschreiben",
@@ -745,8 +745,6 @@
     "toolsHint": "Lässt die KI beim Schreiben Informationen nachschlagen",
     "memoryTitle": "Erinnerung",
     "memoryHint": "Legt fest, was die KI aus früheren Zügen behält",
-    "downloadProgress": "{{loaded, number}} / {{total, number}} MB",
-    "preparing": "Wird vorbereitet…",
     "downloadFailed": "Modell-Download fehlgeschlagen: {{error}}",
     "retry": "Erneut versuchen",
     "timeTitle": "Zeit",

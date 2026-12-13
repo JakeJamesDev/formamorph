@@ -6,12 +6,12 @@ import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } fr
 import { SettingsModal } from '@/components/modals/SettingsModal';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { deleteModelVectors } from '@/lib/embeddingCache';
-import { isEmbeddingModelReady, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
+import { disposeEmbeddingModel, isEmbeddingModelReady, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import { EMBEDDING_MODEL_ID } from '@/lib/memoryRelevance';
 import { serializeTurnContent } from '@/lib/turnDigest';
 import type { ChatMessage } from '@/types';
 
-/** The model download that a session starts by itself, and Settings as it shows that download. */
+/** The model download that a session starts by itself, and what Settings shows of it. */
 
 vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
@@ -65,28 +65,29 @@ afterEach(async () => {
 });
 
 describe('the model download that a session starts', () => {
-  it('shows its progress in Settings', async () => {
+  it('shows no progress and no error in Settings, and the setting stays on', async () => {
     await play();
     await loads(1);
-    await act(async () => device.report(5 * MB, 20 * MB));
     openSettings();
-    expect(screen.getByText('5 / 20 MB')).toBeInTheDocument();
-    await act(async () => device.finish());
-    expect(screen.queryByText('5 / 20 MB')).toBeNull();
-    expect(device.loads()).toBe(1);
+    await act(async () => device.report(5 * MB, 20 * MB));
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    await fail('network down');
+    expect(screen.queryByText(/Model download failed/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Semantic Lore' })).toBeChecked();
   });
 
-  it('shows its error in Settings, and Retry starts a new one', async () => {
+  it('starts again in the row when the player turns the setting off and on after a failure', async () => {
     await play();
     await loads(1);
     await fail('network down');
     openSettings();
-    expect(screen.getByText('Model download failed: network down')).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: 'Semantic Lore' })).toHaveAttribute('aria-checked', 'true');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    const lore = screen.getByRole('checkbox', { name: 'Semantic Lore' });
+    fireEvent.click(lore);
+    fireEvent.click(lore);
     await loads(2);
-    await waitFor(() => expect(screen.queryByText(/Model download failed/)).toBeNull());
+    await act(async () => device.report(5 * MB, 20 * MB));
+    expect(screen.getByText('5 / 20 MB')).toBeInTheDocument();
     await act(async () => device.finish());
     expect(isEmbeddingModelReady()).toBe(true);
   });
@@ -112,12 +113,23 @@ describe('the model download that a session starts', () => {
     await loads(1);
     openSettings();
     await act(async () => device.report(MB, 2 * MB));
-    expect(screen.getByText('1 / 2 MB')).toBeInTheDocument();
     act(() => showSettings(false));
     await act(async () => device.report(2 * MB, 2 * MB));
     await act(async () => device.finish());
     expect(isEmbeddingModelReady()).toBe(true);
     expect(device.loads()).toBe(1);
+  });
+
+  it('is not needed for a model that the help window opened, which play then keeps', async () => {
+    const help = loadEmbeddingModel('help');
+    await loads(1);
+    await act(async () => device.finish());
+    await help;
+    await play();
+    await idle();
+    expect(device.loads()).toBe(1);
+    await act(() => disposeEmbeddingModel('help'));
+    expect(isEmbeddingModelReady()).toBe(true);
   });
 
   it('never starts with every semantic feature off', async () => {
