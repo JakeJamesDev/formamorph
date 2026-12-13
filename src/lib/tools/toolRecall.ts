@@ -1,11 +1,14 @@
 import { extractKeywords } from '@/lib/turnBanding';
 import { cosineSimilarity, vectorKey } from '@/lib/memoryRelevance';
 import { marginBar, REHYDRATE_SIM_THRESHOLD } from '@/lib/semanticRehydration';
-import { DIARY_SIM_THRESHOLD } from '@/lib/semanticDiary';
 import type { ToolMeaning, ToolMemory } from './toolSnapshot';
 
 /** The most matches one recall returns. */
 export const RECALL_LIMIT = 5;
+
+/** Minimum query-to-entry similarity for a diary match. Diary texts (short, first-person, oblique) score
+ *  lower than digests under MiniLM, so this minimum is lower than theirs. diary-retrieve-probe.mjs sweeps it. */
+export const RECALL_DIARY_SIM_THRESHOLD = 0.34;
 
 /** One recall match, in the shape the AI reads. */
 export type RecallMatch =
@@ -38,7 +41,7 @@ export function recallMatches(query: string, memories: readonly ToolMemory[], me
     return { record, order, score: words.filter((w) => held.has(w)).length, sim };
   });
   const bar = marginBar(scored.flatMap(({ sim }) => (sim === null ? [] : [sim])));
-  const floor = { digest: REHYDRATE_SIM_THRESHOLD, diary: DIARY_SIM_THRESHOLD };
+  const floor = { digest: REHYDRATE_SIM_THRESHOLD, diary: RECALL_DIARY_SIM_THRESHOLD };
   const ranked = scored.flatMap(({ sim, ...s }) => {
     const cosine = sim !== null && sim >= Math.max(floor[s.record.kind], bar) ? sim : 0;
     if (!cosine && !s.score) return [];

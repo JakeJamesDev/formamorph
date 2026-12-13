@@ -61,7 +61,7 @@ Diary Recall has a second problem. It brings back an older diary entry only when
 12. As a player with a short diary, I want every entry included, so that nothing is left out for no reason.
 13. As a player, I want an entry that has no vector yet to be passed over, so that a turn never waits or fails on it.
 14. As a player, I want the help text to say what the number costs, so that I know a higher number sends more text.
-15. As a player who uses presets or Settings modes, I want Older Entries treated like the other memory settings, so that resets and the advanced-change marker count it.
+15. As a player who uses presets or Settings modes, I want Older Entries treated like the other memory settings, so that the advanced-change marker counts it.
 
 ### Part B: LEAF
 
@@ -98,7 +98,7 @@ Diary Recall has a second problem. It brings back an older diary entry only when
 - **The diary picker** takes the count from its caller and has no minimum score. It keeps the newest three entries, ranks the older ones by similarity to the action, skips near-duplicates, and returns story order. A diary of three plus X entries or fewer comes back whole.
 - **Play reaches the picker through one path:** the game view collects each character's diary for the character pass. That path passes the setting. The staged planner's all-in-one runner also calls the picker, but only its own tests use that runner. It gets the new argument and nothing more.
 - **Diary Recall needs Semantic Memory on.** The game view does not check this today, although vectors for diary entries are made only then. With Semantic Memory off, the character gets the newest five entries, as without Diary Recall.
-- **When no older entry has a vector,** the character gets the newest three plus X entries. Otherwise a long diary would drop to three entries after a model change, until its vectors are made again.
+- **When no older entry has a vector, or the action has none,** the character gets the newest three plus X entries. Otherwise a long diary would drop to three entries after a model change, until its vectors are made again.
 - **The setting** is a persisted number with default 2. Out-of-range input is clamped. It joins the lists that the other memory settings are in: defaults, the advanced-settings data, the Settings source, and the showcase source.
 - **The row** sits under Diary Recall, inside the same group, and renders only while Diary Recall is on.
 - **The recall Tool keeps its own diary minimum.** It borrows Diary Recall's constant today. That minimum becomes the Tool's, with its value unchanged until Part B.
@@ -107,8 +107,11 @@ Diary Recall has a second problem. It brings back an older diary entry only when
 
 ### Part B: the gate
 
-- **A phone test page comes first.** It is a throwaway page, not app code. It runs MiniLM and LEAF one after the other in a worker with the app's settings (WASM, one thread). It shows load time, time for one action, time for eight typical memories in one call, and the share of the 264 test actions with the right memory in the top 12. The user opens it on their Android phone over local Wi-Fi.
+- **A phone test page comes first.** It is not app code. Its source is tracked beside the note, because the LEAF ticket runs the same actions again. It uses the app's ONNX runtime. It runs MiniLM and LEAF one after the other in a worker with the app's settings (WASM, one thread). It shows load time, time for one action, time for eight typical memories in one call, and the share of the 264 test actions with the right memory in the top 12. The user opens it on their Android phone over local Wi-Fi.
 - **Pass and fail** follow Q10, Q11 and Q15. MiniLM's numbers are for comparison and are not part of the bar.
+  - The slowest action, the first action after load, and the slowest full call of eight memories decide, because the app's limits apply to every call.
+  - The 95% bar uses vectors made one text at a time, as on the PC. The page also reports the share with memories made eight at a time, as in play. If that share is under 95%, the spec session hears about it before any upload.
+  - On a fail, the fixture, the page and the results still land, and the LEAF tickets stay on hold.
 - **Why the eight memories count:** play embeds memories eight at a time with a 10 second limit. A batch over the limit is dropped, and one missing vector sends the whole memory ranking back to oldest-first.
 - **The app itself runs in a WebView,** which can have other memory limits than the phone's browser. The finished Android build is checked on the phone once before release.
 

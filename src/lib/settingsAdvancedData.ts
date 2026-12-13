@@ -13,6 +13,7 @@
  * modules — the ComfyUI workflow graph and the active prompt preset.
  */
 import {
+  DEFAULT_DIARY_OLDER_ENTRIES,
   DEFAULT_MAX_TOKENS,
   DEFAULT_TOOLS_ENABLED,
   DEFAULT_IMAGE_PORTRAIT_WIDTH, DEFAULT_IMAGE_PORTRAIT_HEIGHT,
@@ -45,6 +46,7 @@ export interface SettingsAdvancedInput {
   // Output → Characters
   characterDiaries: boolean;
   semanticDiaries: boolean;
+  diaryOlderEntries: number;
   /** Its shipped default is seeded from `characterDiaries`, so it is compared against that, not a constant. */
   describeCharacters: boolean;
   // Output → Performance
@@ -89,6 +91,7 @@ export const HIDDEN_SETTING_DEFAULTS = {
   semanticLore: false,
   characterDiaries: false,
   semanticDiaries: false,
+  diaryOlderEntries: DEFAULT_DIARY_OLDER_ENTRIES,
   describeCharacters: false,
   concurrentTurnRequests: true,
   showReasoning: true,
@@ -118,7 +121,7 @@ type SectionField =
   | 'paragraphLimit' | 'markdownOutput' | 'stripLinksAndImages' | 'showReasoning' | 'showSilentRequests'
   | 'reasoningEffort' | 'limitActiveCharacters' | 'activeCharacterLimit' | 'toolsEnabled'
   | 'memoryDigests' | 'semanticMemory' | 'semanticBandCap' | 'semanticRehydration' | 'timeContext' | 'aiClock' | 'fixedTurnHours'
-  | 'semanticLore' | 'describeCharacters' | 'characterDiaries' | 'semanticDiaries' | 'concurrentTurnRequests';
+  | 'semanticLore' | 'describeCharacters' | 'characterDiaries' | 'semanticDiaries' | 'diaryOlderEntries' | 'concurrentTurnRequests';
 
 /**
  * The Display and Output fields the marker compares. Native Reasoning and Tools are left out where the
@@ -138,7 +141,7 @@ export function sectionHiddenFields(
     // Time Per Turn has a row only while Measured Clock is off.
     ...(s.aiClock ? {} : { fixedTurnHours: s.fixedTurnHours }),
     semanticLore: s.semanticLore, describeCharacters: s.describeCharacters,
-    characterDiaries: s.characterDiaries, semanticDiaries: s.semanticDiaries,
+    characterDiaries: s.characterDiaries, semanticDiaries: s.semanticDiaries, diaryOlderEntries: s.diaryOlderEntries,
     concurrentTurnRequests: s.concurrentTurnRequests,
   };
 }

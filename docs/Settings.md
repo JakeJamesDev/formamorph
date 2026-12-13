@@ -220,7 +220,8 @@ See [When Each Memory Happened](Memory#when-each-memory-happened).
 |---|---|
 | **Describe New Characters** | Writes a description for each entity the story invents. One extra request the first time a new entity is named. See [How to Get Descriptions for New Entities](Entities#how-to-get-descriptions-for-new-entities). |
 | **Character Diaries** | **Staged** only. Each entity present writes a diary entry as turns age out. Its recent entries shape its motivation. One extra request per entity. |
-| **Diary Recall** | Adds older diary entries that fit the moment. It costs nothing extra. Shows when **Character Diaries** and **Semantic Memory** are on. |
+| **Diary Recall** | Adds the older diary entries closest to your action. Shows when **Character Diaries** and **Semantic Memory** are on. |
+| **Older Entries** | How many **Diary Recall** adds, 1 to 5. |
 
 ### Choices
 

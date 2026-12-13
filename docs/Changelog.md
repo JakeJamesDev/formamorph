@@ -32,6 +32,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Settings → Prompts now has a Movement group, with a new Player Move: Check prompt you can edit.** Location Change is now Player Move: Action, Narrated Move is Player Move: Narration, and Entity Location is Entity Move. The new prompt asks if the narration took you out of your location. Clear it to skip that question.
   - **The narrator now reads where each character is: here, nearby, elsewhere, or away.** The default narration prompt lists everyone in one Entities block with that line. In Custom Prompts, the Entities chip adds a **Roster** scope and a **Presence** option. The Test Bench's **AI Context** tab shows the block as **Entity Roster**.
   - **The choices request now sends less of your world, so it costs less in worlds with many characters and places.** It lists who is here, plus anyone related to them or you, or named in the latest action or narration. Other places go by name. In Custom Prompts, this is the Entities chip's new **Involved** scope.
+  - **Diary Recall now always adds the older diary entries closest to your action, and you choose how many.** The new **Older Entries** setting goes from 1 to 5 and starts at 2. Before, Diary Recall often found nothing to add.
 - **🛠️ Developer tooling**
   - **Probe Viewer:**
     - **Probes can now write a run record that the Probe Viewer page shows.** Run `npm run probe-viewer` to list runs and see each case's arms, metric tooltips, request sections and measured token counts.

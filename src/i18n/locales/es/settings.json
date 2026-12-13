@@ -201,7 +201,7 @@
     "diaryRecall": {
       "label": "Recuerdo del diario",
       "description": "Recupera entradas antiguas del diario relevantes para el momento",
-      "info": "Los personajes recuerdan las entradas antiguas más relevantes para el momento, además de las más nuevas. Un viejo rival recuerda la última vez que desenvainaste.\n\n- El mismo número total de entradas, así que **no cuesta nada extra**\n- Usa el modelo de **Memoria semántica**"
+      "info": "Los personajes recuerdan las entradas antiguas más relevantes para el momento, además de las más nuevas. Un viejo rival recuerda la última vez que desenvainaste.\n\n- Con dos entradas antiguas, se envía casi tanto texto como sin Recuerdo del diario. Con más entradas, se envía más texto\n- Usa el modelo de **Memoria semántica**"
     },
     "continueTheStory": {
       "label": "Continuar la historia",

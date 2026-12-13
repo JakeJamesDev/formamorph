@@ -739,6 +739,7 @@ const GameViewer = ({
     semanticLore,
     semanticRehydration,
     semanticDiaries,
+    diaryOlderEntries,
     semanticBandCap,
     timeContext,
     aiClock,
@@ -4360,7 +4361,7 @@ const GameViewer = ({
        */
       const assembleNarration = async (): Promise<Partial<TurnMaterial>> => {
         // One action embedding for every semantic consumer this turn (lore activation, band relevance,
-        // diary retrieval). Null = all semantic features quietly off for this turn.
+        // diary retrieval). Null = no semantic lore or band relevance this turn, and diaries send their newest entries.
         actionVec = await embedActionVec(effectiveAction);
         // Relevance scores are computed once here and shared with the planner rebuild below so both stages
         // trim identically. The context meter re-trims with the same scores + action vector so its counts
@@ -4426,14 +4427,14 @@ const GameViewer = ({
       /** One character's own diary, as their motivation pass is fed it. */
       const diaryFor = (name: string): string[] => {
         // With retrieval, the whole diary is collected and lib/semanticDiary keeps the recent tail plus the
-        // relevant older entries (chronological either way, so the block's "oldest first" stays true).
-        const retrieval = semanticDiaries && characterDiaries && actionVec
-          ? { queryVec: actionVec, vectorsByKey: embedVectorsRef.current }
+        // closest older entries (chronological either way, so the block's "oldest first" stays true).
+        const retrieval = semanticMemory && semanticDiaries && characterDiaries
+          ? { queryVec: actionVec, vectorsByKey: embedVectorsRef.current, olderEntries: diaryOlderEntries }
           : null;
         const all = characterDiaries
           ? collectCharacterDiary(fullMessageHistory, name, retrieval ? Number.MAX_SAFE_INTEGER : DIARY_MEMORY_ENTRIES, turnTextEditsRef.current)
           : [];
-        return retrieval ? selectRelevantDiary(all, retrieval.queryVec, retrieval.vectorsByKey) : all;
+        return retrieval ? selectRelevantDiary(all, retrieval) : all;
       };
 
       /** Fold one planner answer's cast into the turn's candidate sets and live scene cast. */

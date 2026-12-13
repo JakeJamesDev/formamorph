@@ -201,7 +201,7 @@
     "diaryRecall": {
       "label": "Tagebuchabruf",
       "description": "Ruft ältere Tagebucheinträge ab, die zum Moment passen",
-      "info": "Charaktere erinnern sich an die älteren Einträge, die für den Moment am relevantesten sind, sowie an ihre neuesten. Ein alter Rivale weiß noch, wann du zuletzt eine Klinge gezogen hast.\n\n- Gleiche Gesamtzahl an Einträgen, daher kostet es **nichts extra**\n- Nutzt das Modell von **Semantische Erinnerung**"
+      "info": "Charaktere erinnern sich an die älteren Einträge, die für den Moment am relevantesten sind, sowie an ihre neuesten. Ein alter Rivale weiß noch, wann du zuletzt eine Klinge gezogen hast.\n\n- Mit zwei älteren Einträgen wird etwa so viel Text gesendet wie ohne Tagebuchabruf. Mehr Einträge senden mehr Text\n- Nutzt das Modell von **Semantische Erinnerung**"
     },
     "continueTheStory": {
       "label": "Geschichte fortsetzen",

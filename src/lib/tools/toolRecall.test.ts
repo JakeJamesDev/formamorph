@@ -8,11 +8,10 @@ import { BUILTIN_ENABLED_TOOLS } from '@/lib/promptPresets';
 import { TOOL_CATALOG } from './toolCatalog';
 import { vectorKey } from '@/lib/memoryRelevance';
 import { REHYDRATE_MARGIN_MIN_BAND, REHYDRATE_SIM_THRESHOLD } from '@/lib/semanticRehydration';
-import { DIARY_SIM_THRESHOLD } from '@/lib/semanticDiary';
 import { buildToolSnapshot, type ToolMeaning, type ToolMemory, type ToolMemorySource } from './toolSnapshot';
 import { sampleToolSnapshot } from './sampleToolSnapshot';
 import { runToolCall } from './toolRunner';
-import { recallMatches } from './toolRecall';
+import { RECALL_DIARY_SIM_THRESHOLD, recallMatches } from './toolRecall';
 import { parseTool } from './toolValidation';
 
 const RECALL = TOOL_CATALOG.find((t) => t.id === 'recall')!;
@@ -247,10 +246,15 @@ describe('recall, hybrid', () => {
     expect(find('the argument')).toHaveLength(sims.length);
   });
 
-  it('holds a digest to the Scene Recall floor and a diary entry to the Diary Recall floor', () => {
-    expect(DIARY_SIM_THRESHOLD).toBeLessThan(REHYDRATE_SIM_THRESHOLD);
-    const sim = (REHYDRATE_SIM_THRESHOLD + DIARY_SIM_THRESHOLD) / 2;
+  it('holds a digest to the Scene Recall floor and a diary entry to its own lower floor', () => {
+    expect(RECALL_DIARY_SIM_THRESHOLD).toBeLessThan(REHYDRATE_SIM_THRESHOLD);
+    const sim = (REHYDRATE_SIM_THRESHOLD + RECALL_DIARY_SIM_THRESHOLD) / 2;
     const find = hybrid([{ text: 'Wren kept the oath.', sim }, { text: 'I kept my oath to Wren.', sim, diary: 'Bell' }]);
+    expect(find('the promise')).toEqual(['I kept my oath to Wren.']);
+  });
+
+  it('matches a diary entry by meaning from a similarity of 0.34', () => {
+    const find = hybrid([{ text: 'I lost the oar.', sim: 0.335, diary: 'Wren' }, { text: 'I kept my oath to Wren.', sim: 0.345, diary: 'Bell' }]);
     expect(find('the promise')).toEqual(['I kept my oath to Wren.']);
   });
 

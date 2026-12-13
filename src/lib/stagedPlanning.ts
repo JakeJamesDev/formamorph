@@ -3,7 +3,7 @@ import { renderPromptTemplate } from "./promptTemplate";
 import { layerValues, type TokenValues } from "./promptValues";
 import { collectCharacterDiary } from "./turnDigest";
 import type { TurnTextEdits } from "./turnTextEdits";
-import { selectRelevantDiary } from "./semanticDiary";
+import { selectRelevantDiary, type DiaryRetrieval } from "./semanticDiary";
 import { sameCharacterName, matchNames, findEntityNames, stripQuotedSpeech, distinctiveWords } from "./entityMatch";
 import { escapeRegExp } from "./utils";
 import { NONE_PLACEHOLDER } from "./promptFallbacks";
@@ -470,9 +470,9 @@ export async function runStagedPlanning(ctx: {
   turnTextEdits: TurnTextEdits | undefined;
   diaryMemoryEntries: number;
   /** Diary retrieval (semantic-memory step 4): when set, each character's diary block becomes the
-   *  recent tail plus the relevant older entries (lib/semanticDiary) instead of pure recency. Null =
+   *  recent tail plus the closest older entries (lib/semanticDiary) instead of pure recency. Null =
    *  the pre-feature last-N path, byte-identical. */
-  diaryRetrieval?: { queryVec: Float32Array; vectorsByKey: Map<string, Float32Array> } | null;
+  diaryRetrieval?: DiaryRetrieval | null;
   caps: { director: number; character: number; storyboard: number };
   /** Max characters sent to the per-character pass (overflow goes to the storyboard). Infinity = unbounded. */
   activeCharacterCap: number;
@@ -515,11 +515,11 @@ export async function runStagedPlanning(ctx: {
   const runCharacter = (member: (typeof chosen)[number]) => {
     // Feed the character its own diary as private memory (Slice B) — only when enabled. With
     // retrieval, the whole diary is collected and lib/semanticDiary keeps the recent tail plus the
-    // relevant older entries (chronological either way, so the block's "oldest first" stays true).
+    // closest older entries (chronological either way, so the block's "oldest first" stays true).
     const all = characterDiaries
       ? collectCharacterDiary(fullMessageHistory, member.name, diaryRetrieval ? Number.MAX_SAFE_INTEGER : diaryMemoryEntries, turnTextEdits)
       : [];
-    const diary = diaryRetrieval ? selectRelevantDiary(all, diaryRetrieval.queryVec, diaryRetrieval.vectorsByKey) : all;
+    const diary = diaryRetrieval ? selectRelevantDiary(all, diaryRetrieval) : all;
     return request(
       renderPromptTemplate(characterPrompt, layerValues(stageValues, { "<CHARACTER NAME>": member.name })),
       [{ role: "user", content: buildCharacterUserMessage({ character: member, scene, action, diary, recap: lastStory }) }],

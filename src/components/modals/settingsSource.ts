@@ -42,7 +42,7 @@ export type OutputSettingsSource = Pick<SettingsValue,
   | 'timeContext' | 'setTimeContext' | 'aiClock' | 'setAiClock' | 'fixedTurnHours' | 'setFixedTurnHours'
   | 'semanticLore' | 'setSemanticLore'
   | 'describeCharacters' | 'setDescribeCharacters' | 'characterDiaries' | 'setCharacterDiaries'
-  | 'semanticDiaries' | 'setSemanticDiaries'
+  | 'semanticDiaries' | 'setSemanticDiaries' | 'diaryOlderEntries' | 'setDiaryOlderEntries'
   | 'continueChoiceMode' | 'setContinueChoiceMode'
   | 'concurrentTurnRequests' | 'setConcurrentTurnRequests'
   | 'imageAttachments' | 'setImageAttachments'

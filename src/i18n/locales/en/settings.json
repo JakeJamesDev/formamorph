@@ -205,7 +205,12 @@
     "diaryRecall": {
       "label": "Diary Recall",
       "description": "Recalls older diary entries relevant to the moment",
-      "info": "Characters recall the older entries most relevant to the moment, as well as their newest ones. An old rival remembers the last time you drew a blade.\n\n- Same total entry count, so it costs **nothing extra**\n- Uses the **Semantic Memory** model"
+      "info": "Characters recall the older entries most relevant to the moment, as well as their newest ones. An old rival remembers the last time you drew a blade.\n\n- With two older entries, it sends about as much text as without Diary Recall. More entries send more text\n- Uses the **Semantic Memory** model"
+    },
+    "olderEntries": {
+      "label": "Older Entries",
+      "description": "Sets how many older diary entries each character recalls",
+      "info": "Adds this many older entries to each character's newest three. It picks the entries closest to your action. Choose 1 to 5.\n\n- Each entry adds text to the request of every character in the scene, so a higher number uses more tokens\n- Skips an entry that nearly repeats another and takes the next closest"
     },
     "continueTheStory": {
       "label": "Continue the Story",

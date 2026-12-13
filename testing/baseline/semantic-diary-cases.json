@@ -1,5 +1,5 @@
 {
-  "comment": "Diary-retrieval probe fixture: first-person 1-2 sentence diary entries (the shape defaultDiaryPrompt produces) plus player actions labeled with which entries a character should recall. Positives are meaning-matches sharing no distinctive noun with the action (asserted); negatives are actions that should recall nothing. Sweeps DIARY_SIM_THRESHOLD (src/lib/semanticDiary.ts).",
+  "comment": "Diary-retrieval probe fixture: first-person 1-2 sentence diary entries (the shape defaultDiaryPrompt produces) plus player actions labeled with which entries a character should recall. Positives are meaning-matches sharing no distinctive noun with the action (asserted); negatives are actions that should recall nothing. Sweeps RECALL_DIARY_SIM_THRESHOLD (src/lib/tools/toolRecall.ts).",
   "entries": [
     { "id": "blade", "text": "The trader drew steel on me over a miscount today. I will not forget how fast that hand moved." },
     { "id": "debt", "text": "I lent them my last three coppers for the toll. Kindness, or foolishness - the road will tell." },

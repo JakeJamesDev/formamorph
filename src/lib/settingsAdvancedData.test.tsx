@@ -33,6 +33,7 @@ describe('settingsUseAdvancedValues', () => {
     ['character descriptions on', { describeCharacters: true }],
     ['diaries on', { characterDiaries: true }],
     ['diary recall on', { semanticDiaries: true }],
+    ['a different number of older entries', { diaryOlderEntries: 4 }],
     ['concurrent requests off', { concurrentTurnRequests: false }],
     ['reasoning hidden', { showReasoning: false }],
     ['silent requests shown', { showSilentRequests: true }],
@@ -69,6 +70,10 @@ describe('settingsUseAdvancedValues', () => {
     expect(fields(true)).not.toHaveProperty('fixedTurnHours');
   });
 
+  it('compares Older Entries from the Output section', () => {
+    expect(sectionHiddenFields({ ...untouched, diaryOlderEntries: 4, reasoningCapability: null })).toHaveProperty('diaryOlderEntries', 4);
+  });
+
   // Context Window is filled in on connect, so it says nothing about what the player chose.
   it('has no field for the auto-detected context window', () => {
     expect(Object.keys(HIDDEN_SETTING_DEFAULTS)).not.toContain('contextWindow');
@@ -89,7 +94,7 @@ describe('the hidden-field defaults match the live ones', () => {
   it.each(([
     'paragraphLimit', 'markdownOutput', 'stripLinksAndImages', 'reasoningEffort', 'limitActiveCharacters', 'activeCharacterLimit',
     'memoryDigests', 'semanticMemory', 'semanticBandCap', 'semanticRehydration', 'timeContext', 'aiClock',
-    'fixedTurnHours', 'semanticLore', 'characterDiaries', 'describeCharacters', 'semanticDiaries', 'concurrentTurnRequests',
+    'fixedTurnHours', 'semanticLore', 'characterDiaries', 'describeCharacters', 'semanticDiaries', 'diaryOlderEntries', 'concurrentTurnRequests',
     'showReasoning', 'showSilentRequests', 'maxTokens', 'imagePortraitWidth', 'imagePortraitHeight',
     'imageLandscapeWidth', 'imageLandscapeHeight', 'imageInvokeBoard', 'imageInvokeEncoder', 'imageInvokeVae',
   ] as (keyof SettingsAdvancedInput)[]))('%s', (key) => {

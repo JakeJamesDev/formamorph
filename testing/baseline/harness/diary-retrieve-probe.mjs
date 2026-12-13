@@ -1,7 +1,7 @@
-// Diary-retrieve probe — validates DIARY_SIM_THRESHOLD (src/lib/semanticDiary.ts) on diary-shaped
+// Diary-retrieve probe — validates RECALL_DIARY_SIM_THRESHOLD (src/lib/tools/toolRecall.ts) on diary-shaped
 // texts: first-person 1-2 sentence entries vs player actions (../semantic-diary-cases.json).
-// Deterministic (embeddings only). Retrieval is per-character with a hard cap of 2, so the sweep uses
-// cap 2 and reports precision (retrieved ∧ expected / retrieved) and recall per threshold, marking the
+// Deterministic (embeddings only). The sweep keeps at most `--cap` entries per action and
+// reports precision (retrieved ∧ expected / retrieved) and recall per threshold, marking the
 // shipped value. Positive actions must share no distinctive word with their expected entry (asserted,
 // 4+ letter words) so hits come from meaning.
 //
@@ -22,8 +22,8 @@ const sweep = argVal("--sweep", "0.25,0.3,0.35,0.4,0.45,0.5").split(",").map(Num
 
 const { entries, actions } = JSON.parse(await readFile(path.resolve(HARNESS_DIR, "../semantic-diary-cases.json"), "utf8"));
 
-const semSrc = await readFile(path.join(REPO_ROOT, "src/lib/semanticDiary.ts"), "utf8");
-const SHIPPED = Number(semSrc.match(/DIARY_SIM_THRESHOLD = ([\d.]+)/)[1]);
+const recallSrc = await readFile(path.join(REPO_ROOT, "src/lib/tools/toolRecall.ts"), "utf8");
+const SHIPPED = Number(recallSrc.match(/RECALL_DIARY_SIM_THRESHOLD = ([\d.]+)/)[1]);
 const relevanceSrc = await readFile(path.join(REPO_ROOT, "src/lib/memoryRelevance.ts"), "utf8");
 const MODEL_ID = relevanceSrc.match(/EMBEDDING_MODEL_ID = '([^']+)'/)[1];
 

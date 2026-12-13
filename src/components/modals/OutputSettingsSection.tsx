@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
 import { TURN_TIME_UNITS, joinTurnHours, splitTurnHours, type TurnTimeUnit } from '@/lib/gameClock';
-import { CONTINUE_CHOICE_MODES, type ContinueChoiceMode } from '@/contexts/settingsDefaults';
+import {
+  CONTINUE_CHOICE_MODES, MAX_DIARY_OLDER_ENTRIES, MIN_DIARY_OLDER_ENTRIES, clampDiaryOlderEntries, type ContinueChoiceMode,
+} from '@/contexts/settingsDefaults';
 import { Row, CheckRow, Section, SubGroup, OptionSwitcher, CheckboxOptionGroup } from '@/components/SettingsRows';
 import { FieldError, Hint, Meta } from '@/components/ui/typography';
 import { settingsCopy, settingsOptions, reasoningEffortHelp, reasoningNotes, toolsNotes, type SettingOptionCopy } from '@/components/modals/settingsCopy';
@@ -55,6 +57,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
     describeCharacters, setDescribeCharacters,
     characterDiaries, setCharacterDiaries,
     semanticDiaries, setSemanticDiaries,
+    diaryOlderEntries, setDiaryOlderEntries,
     continueChoiceMode, setContinueChoiceMode,
     concurrentTurnRequests, setConcurrentTurnRequests,
     imageAttachments, setImageAttachments,
@@ -343,6 +346,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
             onChange={setSemanticDiaries}
             {...rowCopy('diaryRecall')}
           />
+          {semanticDiaries && <OlderEntriesRow count={diaryOlderEntries} onChange={setDiaryOlderEntries} />}
           </SubGroup>
         )}
         </>
@@ -380,6 +384,29 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
       </Section>
       )}
     </div>
+  );
+}
+
+/** How many older diary entries Diary Recall adds. A blank field keeps the last count until a number is typed. */
+function OlderEntriesRow({ count, onChange }: { count: number; onChange: (count: number) => void }) {
+  const [blank, setBlank] = useState(false);
+  return (
+    <Row htmlFor="diaryOlderEntries" {...rowCopy('olderEntries')}>
+      <Input
+        id="diaryOlderEntries"
+        type="number"
+        min={MIN_DIARY_OLDER_ENTRIES}
+        max={MAX_DIARY_OLDER_ENTRIES}
+        value={blank ? '' : count}
+        onChange={(e) => {
+          const typed = parseInt(e.target.value);
+          setBlank(Number.isNaN(typed));
+          if (!Number.isNaN(typed)) onChange(clampDiaryOlderEntries(typed));
+        }}
+        onBlur={() => setBlank(false)}
+        className="w-20"
+      />
+    </Row>
   );
 }
 

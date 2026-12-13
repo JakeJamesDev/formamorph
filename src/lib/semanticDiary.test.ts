@@ -1,70 +1,82 @@
 import { describe, it, expect } from 'vitest';
-import {
-  DIARY_RECENT_KEEP,
-  DIARY_RETRIEVE_MAX,
-  DIARY_SIM_THRESHOLD,
-  DIARY_DUP_THRESHOLD,
-  selectRelevantDiary,
-} from './semanticDiary';
+import { DIARY_RECENT_KEEP, selectRelevantDiary } from './semanticDiary';
+import { DEFAULT_DIARY_OLDER_ENTRIES } from '@/contexts/settingsDefaults';
 import { vectorKey } from './memoryRelevance';
 
 const vec = (...vals: number[]) => new Float32Array(vals);
 const vectors = (entries: Array<[string, Float32Array]>) =>
   new Map(entries.map(([text, v]) => [vectorKey(text), v] as const));
-const query = vec(1, 0, 0);
+const query = vec(1, 0, 0, 0);
+const NONE = new Map<string, Float32Array>();
+const select = (entries: string[], vectorsByKey: Map<string, Float32Array>, olderEntries = 2, queryVec: Float32Array | null = query) =>
+  selectRelevantDiary(entries, { queryVec, vectorsByKey, olderEntries });
 
 describe('selectRelevantDiary', () => {
-  it('returns everything unchanged when the diary fits the combined budget', () => {
-    const entries = ['one', 'two', 'three', 'four', 'five'];
-    expect(selectRelevantDiary(entries, query, new Map())).toEqual(entries);
+  it.each([1, 2, 5])('returns a diary of three plus %i entries whole', (older) => {
+    const entries = Array.from({ length: 3 + older }, (_, i) => `entry ${i}`);
+    // A vector on one entry would otherwise drop the rest.
+    expect(select(entries, vectors([['entry 0', vec(1, 0, 0, 0)]]), older)).toEqual(entries);
   });
 
-  it('keeps the recent tail and pulls relevant older entries back in chronological order', () => {
-    const entries = ['blade-old', 'noise-a', 'noise-b', 'recent-1', 'recent-2', 'recent-3'];
+  it('keeps the newest three and adds the closest older entries in story order', () => {
+    const entries = ['second', 'far', 'closest', 'r1', 'r2', 'r3'];
     const v = vectors([
-      ['blade-old', vec(0.9, 0.44, 0)],  // relevant
-      ['noise-a', vec(0, 1, 0)],
-      ['noise-b', vec(0, 0, 1)],
+      ['second', vec(0.6, 0.8, 0, 0)],
+      ['far', vec(0.1, 0, 0, 0.99)],
+      ['closest', vec(0.7, 0, 0.71, 0)],
     ]);
-    const out = selectRelevantDiary(entries, query, v);
-    expect(out).toEqual(['blade-old', 'recent-1', 'recent-2', 'recent-3']);
+    expect(select(entries, v)).toEqual(['second', 'closest', 'r1', 'r2', 'r3']);
   });
 
-  it('never retrieves below the similarity threshold and caps retrieved count', () => {
-    const entries = ['hit-1', 'hit-2', 'hit-3', 'weak', 'r1', 'r2', 'r3'];
+  it('adds as many older entries as it is asked for', () => {
+    const entries = ['a', 'b', 'c', 'd', 'r1', 'r2', 'r3'];
     const v = vectors([
-      ['hit-1', vec(0.9, 0.44, 0)],
-      ['hit-2', vec(0.8, 0, 0.6)],
-      ['hit-3', vec(0.7, 0.6, -0.39)],
-      ['weak', vec(0.2, 0.98, 0)], // below threshold
+      ['a', vec(0.4, 0.92, 0, 0)], ['b', vec(0.3, 0, 0.95, 0)], ['c', vec(0.2, 0, 0, 0.98)], ['d', vec(0.1, -0.99, 0, 0)],
     ]);
-    const out = selectRelevantDiary(entries, query, v);
-    // Two best hits retrieved (cap 2), weak and hit-3 left out, recent tail intact.
-    expect(out).toEqual(['hit-1', 'hit-2', 'r1', 'r2', 'r3']);
-    expect(DIARY_RETRIEVE_MAX).toBe(2);
+    expect(select(entries, v, 1)).toEqual(['a', 'r1', 'r2', 'r3']);
+    expect(select(entries, v, 3)).toEqual(['a', 'b', 'c', 'r1', 'r2', 'r3']);
   });
 
-  it('skips near-duplicates of the recent tail and of earlier picks — the brooding-character guard', () => {
-    const entries = ['distrust-old', 'distinct-old', 'filler', 'distrust-recent', 'r2', 'r3'];
+  it('adds an older entry however low it scores', () => {
+    const entries = ['opposite', 'unrelated', 'pad', 'r1', 'r2', 'r3'];
+    const v = vectors([['opposite', vec(-0.5, 0.87, 0, 0)], ['unrelated', vec(0, 0, 1, 0)]]);
+    expect(select(entries, v)).toEqual(['opposite', 'unrelated', 'r1', 'r2', 'r3']);
+  });
+
+  it('skips a near-duplicate of a recent entry, and the next closest takes its place', () => {
+    const entries = ['distrust-old', 'distinct', 'next', 'distrust-recent', 'r2', 'r3'];
     const v = vectors([
-      ['distrust-old', vec(0.9, 0.43, 0)],
-      ['distinct-old', vec(0.6, -0.5, 0.62)],
-      ['filler', vec(0, 1, 0)],
-      ['distrust-recent', vec(0.9, 0.44, 0)], // recent twin of distrust-old
+      ['distrust-old', vec(0.9, 0.43, 0, 0)],
+      ['distinct', vec(0.6, -0.8, 0, 0)],
+      ['next', vec(0.1, 0, 0, 0.99)],
+      ['distrust-recent', vec(0.9, 0.44, 0, 0)],
     ]);
-    const out = selectRelevantDiary(entries, query, v);
-    // distrust-old (~0.99 similar to the recent twin) is skipped; the distinct memory comes back.
-    expect(out).toEqual(['distinct-old', 'distrust-recent', 'r2', 'r3']);
+    expect(select(entries, v)).toEqual(['distinct', 'next', 'distrust-recent', 'r2', 'r3']);
   });
 
-  it('ignores older entries without cached vectors instead of failing', () => {
+  it('skips a near-duplicate of an entry it already added, and the next closest takes its place', () => {
+    const entries = ['twin-a', 'twin-b', 'next', 'r1', 'r2', 'r3'];
+    const v = vectors([
+      ['twin-a', vec(0.9, 0.43, 0, 0)], ['twin-b', vec(0.89, 0.45, 0, 0)], ['next', vec(0.1, 0, 0.99, 0)],
+    ]);
+    expect(select(entries, v)).toEqual(['twin-a', 'next', 'r1', 'r2', 'r3']);
+  });
+
+  it('passes over an older entry with no vector', () => {
     const entries = ['unembedded', 'ready', 'x', 'r1', 'r2', 'r3'];
-    const v = vectors([['ready', vec(0.9, 0, 0.44)], ['x', vec(0, 1, 0)]]);
-    expect(selectRelevantDiary(entries, query, v)).toEqual(['ready', 'r1', 'r2', 'r3']);
+    const v = vectors([['ready', vec(0.9, 0, 0.44, 0)], ['x', vec(0, 1, 0, 0)]]);
+    expect(select(entries, v)).toEqual(['ready', 'x', 'r1', 'r2', 'r3']);
   });
 
-  it('ships token-neutral: recent + retrieved equals the old pure-recency count', () => {
-    expect(DIARY_RECENT_KEEP + DIARY_RETRIEVE_MAX).toBe(5);
-    expect(DIARY_SIM_THRESHOLD).toBeLessThan(DIARY_DUP_THRESHOLD);
+  it('fills the same total with the newest entries when nothing can be ranked', () => {
+    const entries = ['a', 'b', 'c', 'd', 'e', 'r1', 'r2', 'r3'];
+    const newest = ['c', 'd', 'e', 'r1', 'r2', 'r3'];
+    expect(select(entries, NONE, 3)).toEqual(newest);
+    expect(select(entries, vectors([['r1', vec(1, 0, 0, 0)]]), 3)).toEqual(newest);
+    expect(select(entries, vectors([['a', vec(1, 0, 0, 0)]]), 3, null)).toEqual(newest);
+  });
+
+  it('sends the five entries of the plain newest-five path at the default', () => {
+    expect(DIARY_RECENT_KEEP + DEFAULT_DIARY_OLDER_ENTRIES).toBe(5);
   });
 });

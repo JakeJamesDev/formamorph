@@ -292,6 +292,11 @@ export const settingsCopy = () => ({
     get description() { return i18n.t(($) => $.settings.copy.diaryRecall.description); },
     get info() { return i18n.t(($) => $.settings.copy.diaryRecall.info); },
   },
+  olderEntries: {
+    get label() { return i18n.t(($) => $.settings.copy.olderEntries.label); },
+    get description() { return i18n.t(($) => $.settings.copy.olderEntries.description); },
+    get info() { return i18n.t(($) => $.settings.copy.olderEntries.info); },
+  },
 
   // ── Output · Choices ────────────────────────────────────────────────────────
   continueTheStory: {

@@ -33,6 +33,7 @@ type LocalSettingsValues = Pick<SettingsSource,
   | 'thinkingMode' | 'limitActiveCharacters' | 'activeCharacterLimit' | 'nativeReasoning' | 'toolsEnabled'
   | 'memoryDigests' | 'semanticMemory' | 'semanticBandCap' | 'semanticRehydration'
   | 'timeContext' | 'aiClock' | 'fixedTurnHours' | 'semanticLore' | 'describeCharacters' | 'characterDiaries' | 'semanticDiaries'
+  | 'diaryOlderEntries'
   | 'continueChoiceMode' | 'concurrentTurnRequests' | 'imageAttachments'
 > & { quoteColorLight: string | null; quoteColorDark: string | null };
 
@@ -101,6 +102,7 @@ export const LOCAL_SETTINGS_DEFAULTS: LocalSettingsValues = {
   describeCharacters: HIDDEN_SETTING_DEFAULTS.describeCharacters,
   characterDiaries: HIDDEN_SETTING_DEFAULTS.characterDiaries,
   semanticDiaries: HIDDEN_SETTING_DEFAULTS.semanticDiaries,
+  diaryOlderEntries: HIDDEN_SETTING_DEFAULTS.diaryOlderEntries,
   continueChoiceMode: DEFAULT_CONTINUE_CHOICE,
   concurrentTurnRequests: HIDDEN_SETTING_DEFAULTS.concurrentTurnRequests,
   imageAttachments: DEFAULT_IMAGE_ATTACHMENTS,
@@ -193,6 +195,7 @@ export function useLocalSettingsSource(report: (status: string) => void): Settin
       setDescribeCharacters: set('describeCharacters'),
       setCharacterDiaries: set('characterDiaries'),
       setSemanticDiaries: set('semanticDiaries'),
+      setDiaryOlderEntries: set('diaryOlderEntries'),
       setContinueChoiceMode: set('continueChoiceMode'),
       setConcurrentTurnRequests: set('concurrentTurnRequests'),
       setImageAttachments: set('imageAttachments'),

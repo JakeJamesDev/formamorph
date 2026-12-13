@@ -216,7 +216,8 @@ All of these are in [Settings](Settings#memory) → **Output**, in **Advanced** 
 | **Time Per Turn** | Time | 1 hour | The story time each turn adds, from minutes to weeks. 0 holds the clock still. Shows when **Measured Clock** is off. |
 | **Time in Memory** | Time | Off | Tells the AI when each memory happened. Shows when **Memory Summaries** is on. |
 | **Character Diaries** | Characters | Off | Each entity present writes a first-person diary entry as turns age out. Its recent entries shape its motivation. Shows in the Staged Thinking mode only. |
-| **Diary Recall** | Characters | Off | Adds older diary entries that are relevant to the moment. Costs nothing extra. Shows when **Character Diaries** and **Semantic Memory** are on. |
+| **Diary Recall** | Characters | Off | Adds the older diary entries closest to your action to each entity's newest three. Shows when **Character Diaries** and **Semantic Memory** are on. |
+| **Older Entries** | Characters | 2 | How many older diary entries Diary Recall adds, from 1 to 5. A higher number sends more text. Shows when **Diary Recall** is on. |
 
 **Semantic Lore**, in the **Lore** section, uses the same on-device model as **Semantic Memory**. See [Lore](Settings#lore).
 

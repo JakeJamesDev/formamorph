@@ -614,8 +614,8 @@ describe('runStagedPlanning', () => {
     expect(res.turnPlan).toBe('');
   });
 
-  it('with diaryRetrieval, the character diary block is recent tail plus the relevant older entry', async () => {
-    // Six turns of Mira diaries: retrieval kicks in past 5 (recent 3 + retrieved 2).
+  it('with diaryRetrieval, the character diary block is recent tail plus the closest older entries', async () => {
+    // Six turns of Mira diaries: retrieval kicks in past 4 (recent 3 + one older entry).
     const diaryTexts = ['blade-drawn-old', 'noise-1', 'noise-2', 'recent-1', 'recent-2', 'recent-3'];
     const history: ChatMessage[] = diaryTexts.flatMap((text, i) => [
       { role: 'user' as const, content: `a${i}` },
@@ -636,7 +636,7 @@ describe('runStagedPlanning', () => {
       ...baseCtx,
       characterDiaries: true,
       fullMessageHistory: history,
-      diaryRetrieval: { queryVec: new Float32Array([1, 0, 0]), vectorsByKey },
+      diaryRetrieval: { queryVec: new Float32Array([1, 0, 0]), vectorsByKey, olderEntries: 1 },
       request,
       signal: new AbortController().signal,
     });

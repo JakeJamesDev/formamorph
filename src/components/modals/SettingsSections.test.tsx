@@ -1,7 +1,7 @@
 // Storage is real (in-memory): the live settings seed the source, and the tests read what persists.
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
 import { ThemeProvider, useTheme } from '@/components/theme-provider';
@@ -222,6 +222,53 @@ describe('Output section', () => {
     rerender(tree(48));
     expect((screen.getByRole('spinbutton', { name: 'Time Per Turn' }) as HTMLInputElement).value).toBe('2');
     expect(screen.getByRole('combobox', { name: 'Time Unit' }).textContent).toBe('Days');
+  });
+
+  describe('Older Entries', () => {
+    const RECALL = { thinkingMode: 'staged', memoryDigests: true, semanticMemory: true, characterDiaries: true } as const;
+    const field = () => screen.queryByRole('spinbutton', { name: 'Older Entries' }) as HTMLInputElement | null;
+    const stored = () => localStorage.getItem('FORMAMORPH_diaryOlderEntries');
+
+    it('shows only while Diary Recall is on, and keeps its number across a switch', async () => {
+      const user = userEvent.setup();
+      mount('output', RECALL);
+      const recall = screen.getByRole('checkbox', { name: 'Diary Recall' });
+      expect(field()).toBeNull();
+      await user.click(recall);
+      expect(field()!.value).toBe('2');
+      fireEvent.change(field()!, { target: { value: '4' } });
+      await user.click(recall);
+      expect(field()).toBeNull();
+      await user.click(recall);
+      expect(field()!.value).toBe('4');
+      expect(stored()).toBe('4');
+    });
+
+    it.each([['0', '1'], ['-3', '1'], ['1', '1'], ['5', '5'], ['6', '5'], ['99', '5']])('reads %s as %s', (typed, kept) => {
+      mount('output', { ...RECALL, semanticDiaries: true });
+      fireEvent.change(field()!, { target: { value: typed } });
+      expect(field()!.value).toBe(kept);
+      expect(stored()).toBe(kept);
+    });
+
+    it('can be cleared to type a new number, and returns to the last one when left blank', async () => {
+      const user = userEvent.setup();
+      mount('output', { ...RECALL, semanticDiaries: true });
+      await user.clear(field()!);
+      expect(field()!.value).toBe('');
+      expect(stored()).toBe('2');
+      await user.type(field()!, '4');
+      expect(stored()).toBe('4');
+      await user.clear(field()!);
+      await user.tab();
+      expect(field()!.value).toBe('4');
+    });
+
+    it('pulls a stored number back into the range', () => {
+      localStorage.setItem('FORMAMORPH_diaryOlderEntries', '40');
+      mount('output', { ...RECALL, semanticDiaries: true });
+      expect(field()!.value).toBe('5');
+    });
   });
 
   it('shows the Advanced sections only in Advanced', () => {

@@ -337,5 +337,11 @@ export const MAX_EDITOR_AUTO_SAVE_IDLE_S = 300;
 export const EDITOR_AUTO_SAVE_IDLE_STEP_S = 10;
 export const clampEditorAutoSaveIdle = (seconds: number) =>
   Math.min(MAX_EDITOR_AUTO_SAVE_IDLE_S, Math.max(MIN_EDITOR_AUTO_SAVE_IDLE_S, seconds));
+// Older Entries: how many older diary entries Diary Recall adds to a character's newest ones.
+export const DEFAULT_DIARY_OLDER_ENTRIES = 2;
+export const MIN_DIARY_OLDER_ENTRIES = 1;
+export const MAX_DIARY_OLDER_ENTRIES = 5;
+export const clampDiaryOlderEntries = (count: number) =>
+  Math.min(MAX_DIARY_OLDER_ENTRIES, Math.max(MIN_DIARY_OLDER_ENTRIES, count));
 // Calls one Tool may make per request when the Tool sets no limit of its own.
 export const DEFAULT_TOOL_CALL_LIMIT = 4;
