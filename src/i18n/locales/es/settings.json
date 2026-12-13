@@ -166,7 +166,7 @@
     "sceneRecall": {
       "label": "Recuerdo de escenas",
       "description": "Recupera una escena pasada completa cuando tu acción vuelve a ella",
-      "info": "Vuelve con alguien a quien le hiciste una promesa y la IA relee esa escena palabra por palabra. La escena se marca como pasado.\n\n- Como máximo **dos escenas** por turno\n- Nunca casi duplicadas entre sí ni de turnos recientes\n- Usa el modelo y las memorias de **Memoria semántica**"
+      "info": "Vuelve con alguien a quien le hiciste una promesa y la IA relee esa escena palabra por palabra. La escena se marca como pasado.\n\n- Como máximo **dos escenas** por turno\n- Nunca casi duplicadas entre sí ni de turnos recientes\n- Encuentra cualquier memoria conservada, incluso una que quedó fuera este turno\n- Ejecuta un modelo pequeño **en tu dispositivo**"
     },
     "timeInMemory": {
       "label": "Tiempo en la memoria",

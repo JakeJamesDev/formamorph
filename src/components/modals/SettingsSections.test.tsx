@@ -310,6 +310,22 @@ describe('Output section', () => {
     expect(localStorage.getItem('FORMAMORPH_semanticBandCap')).toBe('12');
   });
 
+  it.each([
+    [{ semanticRehydration: 'true', semanticMemory: 'true', memoryDigests: 'true' }, 'true'],
+    [{ semanticRehydration: 'true', semanticMemory: 'false', memoryDigests: 'true' }, 'false'],
+    [{ semanticRehydration: 'true', semanticMemory: 'true', memoryDigests: 'false' }, 'false'],
+    [{ semanticRehydration: 'false', semanticMemory: 'true', memoryDigests: 'true' }, 'false'],
+    [{}, 'false'],
+    // The player's own choice in the new key comes before the older keys.
+    [{ semanticRehydration: 'true', semanticMemory: 'true', memoryDigests: 'true', sceneRecall: 'false' }, 'false'],
+    [{ semanticRehydration: 'false', semanticMemory: 'false', memoryDigests: 'true', sceneRecall: 'true' }, 'true'],
+  ])('starts an install with %o at Scene Recall %s', (old, sceneRecall) => {
+    Object.entries(old).forEach(([key, value]) => localStorage.setItem(`FORMAMORPH_${key}`, value));
+    mount('output');
+    expect(screen.getByRole('checkbox', { name: 'Scene Recall' })).toHaveAttribute('aria-checked', sceneRecall);
+    expect(localStorage.getItem('FORMAMORPH_sceneRecall')).toBe(sceneRecall);
+  });
+
   it('shows the Advanced sections only in Advanced', () => {
     const { unmount } = mount('output', {}, 'simple');
     expect(screen.queryByText('Memory')).toBeNull();

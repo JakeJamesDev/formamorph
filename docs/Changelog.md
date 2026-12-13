@@ -31,6 +31,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Character Diaries:**
     - **You can now choose how many recent diary entries each character reads, and how many older ones to add.** **Limit Newest Entries** starts at 5. Turn it off to send the whole diary. **Relevant Entries** replaces Diary Recall and picks the older entries closest to your action.
     - **With Semantic Memory on, the Recall Tool now always finds diary entries by meaning as well as by words.** Before, it also needed Diary Recall.
+  - **Memory Settings:**
+    - **Scene Recall now works without Semantic Memory, and it can find a scene whose memory the AI didn't get.** It needs Memory Summaries and the on-device model. In a full context, the scene takes the place of some memories. If it was on without Semantic Memory, where it did nothing, it is now off.
   - **The wiki and help window now list what a rewind puts back and what it keeps.** The How to Play page covers stats, World Options, items, memories, your own edits and script changes.
   - **Settings → Prompts now has a Movement group, with a new Player Move: Check prompt you can edit.** Location Change is now Player Move: Action, Narrated Move is Player Move: Narration, and Entity Location is Entity Move. The new prompt asks if the narration took you out of your location. Clear it to skip that question.
   - **The narrator now reads where each character is: here, nearby, elsewhere, or away.** The default narration prompt lists everyone in one Entities block with that line. In Custom Prompts, the Entities chip adds a **Roster** scope and a **Presence** option. The Test Bench's **AI Context** tab shows the block as **Entity Roster**.
@@ -70,6 +72,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Semantic Memory:**
     - **Semantic Memory and Semantic Lore now work from your first action after you open a story.** Before, they started only after that first turn, so the AI got the newest memories instead of the ones that fit.
     - **The Semantic Memory model's download progress and Retry now show in the setting you turned on.** Each setting that uses the model also shows its size until you have it. With Semantic Search on and the model missing, opening Formaquestion now downloads it.
+    - **Semantic Memory now keeps ranking your memories by meaning after you edit one.** Before, one edited memory switched the ranking and the Memory Cap off for the whole story, so the newest memories went in.
   - **A purchase with no price in the story now costs the item's worth, not a price the AI made up.** A made-up price above your money stopped the purchase. The check reads English stories only.
   - **Choices now know about a character who came with you when the story moved you to a new place.** The choices request read where everyone stood before the move, so it left companions out on that turn.
   - **The story now moves you only when your character leaves their location, not when someone mentions another place.** A short yes-or-no question goes to the AI after the narration. Only a yes asks where you went. It covers **Move Automatically** and the **Move to…?** offer.

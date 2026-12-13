@@ -32,7 +32,7 @@ type LocalSettingsValues = Pick<SettingsSource,
   | 'revealBlur' | 'revealBlurAmount' | 'revealEasing' | 'revealMinDuration' | 'revealMinStagger'
   | 'choicesEnabled' | 'statUpdatesEnabled' | 'locationChangeEnabled' | 'locationAutoApply' | 'entityMovement'
   | 'thinkingMode' | 'limitActiveCharacters' | 'activeCharacterLimit' | 'nativeReasoning' | 'toolsEnabled'
-  | 'memoryDigests' | 'semanticMemory' | 'semanticBandCap' | 'semanticRehydration'
+  | 'memoryDigests' | 'semanticMemory' | 'semanticBandCap' | 'sceneRecall'
   | 'timeContext' | 'aiClock' | 'fixedTurnHours' | 'semanticLore' | 'describeCharacters' | 'characterDiaries'
   | 'limitNewestDiaryEntries' | 'newestDiaryEntries' | 'relevantDiaryEntries'
   | 'continueChoiceMode' | 'concurrentTurnRequests' | 'imageAttachments'
@@ -95,7 +95,7 @@ export const LOCAL_SETTINGS_DEFAULTS: LocalSettingsValues = {
   memoryDigests: HIDDEN_SETTING_DEFAULTS.memoryDigests,
   semanticMemory: HIDDEN_SETTING_DEFAULTS.semanticMemory,
   semanticBandCap: HIDDEN_SETTING_DEFAULTS.semanticBandCap,
-  semanticRehydration: HIDDEN_SETTING_DEFAULTS.semanticRehydration,
+  sceneRecall: HIDDEN_SETTING_DEFAULTS.sceneRecall,
   timeContext: HIDDEN_SETTING_DEFAULTS.timeContext,
   aiClock: HIDDEN_SETTING_DEFAULTS.aiClock,
   fixedTurnHours: FLAT_HOURS_PER_TURN,
@@ -189,7 +189,7 @@ export function useLocalSettingsSource(report: (status: string) => void): Settin
       setMemoryDigests: set('memoryDigests'),
       setSemanticMemory: set('semanticMemory'),
       setSemanticBandCap: set('semanticBandCap'),
-      setSemanticRehydration: set('semanticRehydration'),
+      setSceneRecall: set('sceneRecall'),
       setTimeContext: set('timeContext'),
       setAiClock: set('aiClock'),
       setFixedTurnHours: set('fixedTurnHours'),

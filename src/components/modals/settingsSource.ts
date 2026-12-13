@@ -38,7 +38,7 @@ export type OutputSettingsSource = Pick<SettingsValue,
   | 'capabilityModelName' | 'recheckCapability'
   | 'toolsEnabled' | 'setToolsEnabled'
   | 'memoryDigests' | 'setMemoryDigests' | 'semanticMemory' | 'setSemanticMemory'
-  | 'semanticBandCap' | 'setSemanticBandCap' | 'semanticRehydration' | 'setSemanticRehydration'
+  | 'semanticBandCap' | 'setSemanticBandCap' | 'sceneRecall' | 'setSceneRecall'
   | 'timeContext' | 'setTimeContext' | 'aiClock' | 'setAiClock' | 'fixedTurnHours' | 'setFixedTurnHours'
   | 'semanticLore' | 'setSemanticLore'
   | 'describeCharacters' | 'setDescribeCharacters' | 'characterDiaries' | 'setCharacterDiaries'

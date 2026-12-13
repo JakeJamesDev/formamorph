@@ -170,7 +170,8 @@
     "sceneRecall": {
       "label": "Scene Recall",
       "description": "Recalls a full past scene when your action returns to it",
-      "info": "Return to someone you made a promise to, and the AI rereads that scene word for word. The scene is marked as the past.\n\n- At most **two scenes** per turn\n- Never near-duplicates of each other or of recent turns\n- Uses the **Semantic Memory** model and memories"
+      "info": "Return to someone you made a promise to, and the AI rereads that scene word for word. The scene is marked as the past.\n\n- At most **two scenes** per turn\n- Never near-duplicates of each other or of recent turns\n- Finds any kept memory, even one left out this turn\n- Runs a small model **on your device**",
+      "needsMemorySummaries": "Needs Memory Summaries"
     },
     "timeInMemory": {
       "label": "Time in Memory",

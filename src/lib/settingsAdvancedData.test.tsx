@@ -25,7 +25,7 @@ describe('settingsUseAdvancedValues', () => {
     ['memory summaries off', { memoryDigests: false }],
     ['semantic memory on', { semanticMemory: true }],
     ['a different memory cap', { semanticBandCap: 20 }],
-    ['scene recall on', { semanticRehydration: true }],
+    ['scene recall on', { sceneRecall: true }],
     ['time in memory on', { timeContext: true }],
     ['the measured clock on', { aiClock: true }],
     ['a different time per turn', { fixedTurnHours: 0 }],
@@ -95,7 +95,7 @@ function freshSettings() {
 describe('the hidden-field defaults match the live ones', () => {
   it.each(([
     'paragraphLimit', 'markdownOutput', 'stripLinksAndImages', 'reasoningEffort', 'limitActiveCharacters', 'activeCharacterLimit',
-    'memoryDigests', 'semanticMemory', 'semanticBandCap', 'semanticRehydration', 'timeContext', 'aiClock',
+    'memoryDigests', 'semanticMemory', 'semanticBandCap', 'sceneRecall', 'timeContext', 'aiClock',
     'fixedTurnHours', 'semanticLore', 'characterDiaries', 'describeCharacters', 'limitNewestDiaryEntries', 'newestDiaryEntries', 'relevantDiaryEntries', 'concurrentTurnRequests',
     'showReasoning', 'showSilentRequests', 'maxTokens', 'imagePortraitWidth', 'imagePortraitHeight',
     'imageLandscapeWidth', 'imageLandscapeHeight', 'imageInvokeBoard', 'imageInvokeEncoder', 'imageInvokeVae',

@@ -313,6 +313,20 @@ describe('Settings → Prompts jumps', () => {
     expect(screen.queryByText('Since Last Turn Message')).toBeNull();
   });
 
+  it('stacks the Recall Message with Scene Recall alone on, and leaves it out with Memory Summaries off', () => {
+    localStorage.setItem('FORMAMORPH_sceneRecall', 'true');
+    const { unmount } = openPrompts();
+    fireEvent.click(anatomyRun('Recall Message'));
+    expect(screen.getByText('Frames a recalled scene as the past')).toBeInTheDocument();
+    unmount();
+    localStorage.setItem('FORMAMORPH_memoryDigests', 'false');
+    localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
+    openPrompts();
+    expect(screen.queryAllByRole('button').filter((b) => b.getAttribute('aria-label') === 'Open the Recall Message')).toEqual([]);
+    fireEvent.click(anatomyRun('Since Last Turn Message'));
+    expect(screen.queryByText('Frames a recalled scene as the past')).toBeNull();
+  });
+
   it('scrolls the Messages view to the field the jump names, and pulses it', async () => {
     const scrolled: Element[] = [];
     const realScroll = Element.prototype.scrollIntoView;

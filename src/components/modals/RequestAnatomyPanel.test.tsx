@@ -42,8 +42,7 @@ const SETTINGS: AnatomyPreviewSettings = {
   language: 'English',
   maxTokens: 800,
   memoryDigests: true,
-  semanticMemory: true,
-  semanticRehydration: true,
+  sceneRecall: true,
   timeContext: false,
   locationAutoApply: false,
 };

@@ -166,7 +166,7 @@
     "sceneRecall": {
       "label": "Szenenabruf",
       "description": "Ruft eine ganze frühere Szene ab, wenn deine Aktion zu ihr zurückkehrt",
-      "info": "Kehr zu jemandem zurück, dem du etwas versprochen hast, und die KI liest diese Szene wortgetreu erneut. Die Szene ist als Vergangenheit markiert.\n\n- Höchstens **zwei Szenen** pro Zug\n- Nie Beinahe-Duplikate voneinander oder von neueren Zügen\n- Nutzt das Modell und die Erinnerungen von **Semantische Erinnerung**"
+      "info": "Kehr zu jemandem zurück, dem du etwas versprochen hast, und die KI liest diese Szene wortgetreu erneut. Die Szene ist als Vergangenheit markiert.\n\n- Höchstens **zwei Szenen** pro Zug\n- Nie Beinahe-Duplikate voneinander oder von neueren Zügen\n- Findet jede behaltene Erinnerung, auch eine, die in diesem Zug nicht dabei ist\n- Führt ein kleines Modell **auf deinem Gerät** aus"
     },
     "timeInMemory": {
       "label": "Zeit in Erinnerungen",

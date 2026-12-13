@@ -39,7 +39,7 @@ export interface SettingsAdvancedInput {
   memoryDigests: boolean;
   semanticMemory: boolean;
   semanticBandCap: number;
-  semanticRehydration: boolean;
+  sceneRecall: boolean;
   timeContext: boolean;
   aiClock: boolean;
   fixedTurnHours: number;
@@ -86,7 +86,7 @@ export const HIDDEN_SETTING_DEFAULTS = {
   memoryDigests: true,
   semanticMemory: false,
   semanticBandCap: 12,
-  semanticRehydration: false,
+  sceneRecall: false,
   timeContext: false,
   aiClock: false,
   fixedTurnHours: FLAT_HOURS_PER_TURN,
@@ -123,7 +123,7 @@ export function settingsUseAdvancedValues(s: Partial<SettingsAdvancedInput>): bo
 type SectionField =
   | 'paragraphLimit' | 'markdownOutput' | 'stripLinksAndImages' | 'showReasoning' | 'showSilentRequests'
   | 'reasoningEffort' | 'limitActiveCharacters' | 'activeCharacterLimit' | 'toolsEnabled'
-  | 'memoryDigests' | 'semanticMemory' | 'semanticBandCap' | 'semanticRehydration' | 'timeContext' | 'aiClock' | 'fixedTurnHours'
+  | 'memoryDigests' | 'semanticMemory' | 'semanticBandCap' | 'sceneRecall' | 'timeContext' | 'aiClock' | 'fixedTurnHours'
   | 'semanticLore' | 'describeCharacters' | 'characterDiaries'
   | 'limitNewestDiaryEntries' | 'newestDiaryEntries' | 'relevantDiaryEntries' | 'concurrentTurnRequests';
 
@@ -141,7 +141,7 @@ export function sectionHiddenFields(
     limitActiveCharacters: s.limitActiveCharacters, activeCharacterLimit: s.activeCharacterLimit,
     ...(toolsSupported(s.reasoningCapability) ? { toolsEnabled: s.toolsEnabled } : {}),
     memoryDigests: s.memoryDigests, semanticMemory: s.semanticMemory, semanticBandCap: s.semanticBandCap,
-    semanticRehydration: s.semanticRehydration, timeContext: s.timeContext, aiClock: s.aiClock,
+    sceneRecall: s.sceneRecall, timeContext: s.timeContext, aiClock: s.aiClock,
     // Time Per Turn has a row only while Measured Clock is off.
     ...(s.aiClock ? {} : { fixedTurnHours: s.fixedTurnHours }),
     semanticLore: s.semanticLore, describeCharacters: s.describeCharacters,

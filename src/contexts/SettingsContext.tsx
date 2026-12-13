@@ -210,9 +210,11 @@ const clampedIntCodec = (clamp: (value: number) => number) => ({
 });
 const newestEntriesCodec = clampedIntCodec(clampNewestDiaryEntries);
 const relevantEntriesCodec = clampedIntCodec(clampRelevantDiaryEntries);
+const storedOn = (...keys: string[]) => keys.every((key) => localStorage.getItem(`${APP_ID}_${key}`) === 'true');
 /** Whether the older Diary Recall switch was stored as on and working; it needed Semantic Memory. */
-const hadDiaryRecall = () =>
-  ['semanticDiaries', 'semanticMemory'].every((key) => localStorage.getItem(`${APP_ID}_${key}`) === 'true');
+const hadDiaryRecall = () => storedOn('semanticDiaries', 'semanticMemory');
+/** Whether Scene Recall's older key was stored as on and working; it needed Semantic Memory and Memory Summaries. */
+const hadSceneRecall = () => storedOn('semanticRehydration', 'semanticMemory', 'memoryDigests');
 const idleCodec = clampedIntCodec(clampEditorAutoSaveIdle);
 
 /** A stored account id, or empty for none. */
@@ -453,10 +455,11 @@ function useProvideSettings() {
   // action (additive over keyword matching, never replacing it). Shares the local embedding model with
   // semanticMemory but is independent of memoryDigests — lore has no digest dependency. Default off.
   const [semanticLore, setSemanticLore] = usePersistentState<boolean>(`${APP_ID}_semanticLore`, false, boolCodec);
-  // EXPERIMENTAL semantic rehydration: when the action returns to an old scene, that turn's full
-  // narration rides back as a framed remembered-scene exchange (roadmap step 2 — near-duplicate and
-  // temporal-framing guards). Requires semanticMemory (same model, same digest vectors). Default off.
-  const [semanticRehydration, setSemanticRehydration] = usePersistentState<boolean>(`${APP_ID}_semanticRehydration`, false, boolCodec);
+  // Scene Recall: when the action returns to an old scene, that turn's full narration rides back as a framed
+  // remembered-scene exchange (roadmap step 2 — near-duplicate and temporal-framing guards). Requires
+  // memoryDigests and the embedding model. Default off.
+  const [recalledScenes] = useState(hadSceneRecall);
+  const [sceneRecall, setSceneRecall] = usePersistentState<boolean>(`${APP_ID}_sceneRecall`, recalledScenes, boolCodec);
   // What a character reads of its own diary: its newest entries, or all of them with the limit off, plus the
   // older ones closest to the action. The relevant ones need semanticMemory. The counts' defaults come from the
   // older Diary Recall switch, so an install that had it on keeps the entries it sent.
@@ -1871,8 +1874,8 @@ function useProvideSettings() {
     setSemanticMemory,
     semanticLore,
     setSemanticLore,
-    semanticRehydration,
-    setSemanticRehydration,
+    sceneRecall,
+    setSceneRecall,
     limitNewestDiaryEntries,
     setLimitNewestDiaryEntries,
     newestDiaryEntries,

@@ -27,8 +27,7 @@ const SETTINGS: AnatomyPreviewSettings = {
   language: 'English',
   maxTokens: 800,
   memoryDigests: true,
-  semanticMemory: true,
-  semanticRehydration: true,
+  sceneRecall: true,
   timeContext: false,
   locationAutoApply: false,
 };
@@ -331,14 +330,12 @@ describe('the narration hub under the memory settings the player chose', () => {
     expect(off.filter((l) => l === 'past-narration')).toHaveLength(4);
   });
 
-  it('leaves no recall trace with semantic rehydration off, even with the toggle forced on', () => {
-    for (const over of [{ semanticMemory: false }, { semanticRehydration: false }]) {
-      const off = labels(preview({ recall: true }, PROMPTS, over));
-      expect(off).not.toContain('recall');
-      expect(off).not.toContain('recalled');
-      // The band itself is untouched — only the pull from it is gone.
-      expect(off).toContain('condensed');
-    }
+  it('leaves no recall trace with Scene Recall off, even with the toggle forced on', () => {
+    const off = labels(preview({ recall: true }, PROMPTS, { sceneRecall: false }));
+    expect(off).not.toContain('recall');
+    expect(off).not.toContain('recalled');
+    // The band itself is untouched — only the pull from it is gone.
+    expect(off).toContain('condensed');
   });
 
   it('stamps every condensed memory with its in-world time when the clock is riding along', () => {
@@ -368,7 +365,7 @@ describe('anatomyToggleAvailability', () => {
 
   it('offers the recall toggle only where the Recall message itself is available', () => {
     expect(anatomyToggleAvailability(SETTINGS).recall).toBe(true);
-    for (const off of [{ memoryDigests: false }, { semanticMemory: false }, { semanticRehydration: false }]) {
+    for (const off of [{ memoryDigests: false }, { sceneRecall: false }]) {
       expect(anatomyToggleAvailability({ ...SETTINGS, ...off }).recall).toBe(false);
     }
   });
@@ -381,8 +378,8 @@ describe('anatomyToggleAvailability', () => {
 
   it('agrees with what the builder will actually draw', () => {
     for (const memoryDigests of [true, false]) {
-      for (const semanticRehydration of [true, false]) {
-        const over = { memoryDigests, semanticRehydration };
+      for (const sceneRecall of [true, false]) {
+        const over = { memoryDigests, sceneRecall };
         const available = anatomyToggleAvailability({ ...SETTINGS, ...over });
         const drawn = labels(preview(ALL_ON, PROMPTS, over));
         expect(drawn.includes('recap')).toBe(available.recap);

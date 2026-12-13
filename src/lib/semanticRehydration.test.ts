@@ -86,6 +86,27 @@ describe('selectSemanticRehydrations', () => {
     expect(out).toEqual(['t1', 't2']);
   });
 
+  it('gives the place of a scene that does not fit to the next one, also to its near-duplicate', () => {
+    const band = [turn(0, 'huge'), turn(1, 'huge twin'), turn(2, 'good'), turn(3, 'ok')];
+    const v = vectors([
+      ['huge', vec(0.9, 0.44, 0)],
+      ['huge twin', vec(0.89, 0.46, 0)],
+      ['good', vec(0.7, -0.71, 0)],
+      ['ok', vec(0.6, 0, 0.8)],
+    ]);
+    const offered: string[] = [];
+    const take = (id: string) => { offered.push(id); return id !== 't0'; };
+    expect(selectSemanticRehydrations(band, [], query, v, null, take)).toEqual(['t1', 't2']);
+    expect(offered).toEqual(['t0', 't1', 't2']);
+  });
+
+  it('keeps the bar of the whole band after a scene that does not fit', () => {
+    const simsIn = [0.58, 0.6, 0.62, 0.64, 0.66, 0.84];
+    const band = simsIn.map((_s, i) => turn(i, `c${i}`));
+    const v = vectors(simsIn.map((s, i) => [`c${i}`, vec(s, Math.sqrt(1 - s * s), 0)] as [string, Float32Array]));
+    expect(selectSemanticRehydrations(band, [], query, v, null, (id) => id !== 't5')).toEqual([]);
+  });
+
   it('fires nothing in a flat same-cast band even when everything clears the floor — the margin', () => {
     // Five candidates all above the 0.55 floor but within 0.08 of each other: no scene stands out
     // from the world's baseline relatedness, so no recall (the repeat.json failure shape).

@@ -146,8 +146,10 @@ The present selection stays: the newest ones, plus the closest older ones, witho
 
 - It needs Memory Summaries and the model. It does not read Memory Priority.
 - Candidates are all kept memories older than the verbatim turns, before the limit and the space apply. Its similarity minimum, margin, near-duplicate guard, two-scene maximum and cooldown do not change.
-- Scenes are chosen and their space is reserved before memories are trimmed. The budget is a quarter of the available context, as today, less what the protected memories need. A scene that is too large is skipped for a smaller one.
-- A recalled turn leaves the memories before the limit applies. So it appears once, and it does not count toward the limit.
+- Scenes are chosen and their space is reserved before memories are trimmed. The budget is the smaller of two: a quarter of the available context, as today, or the space left after the verbatim turns and the protected memories.
+- A scene that is too large is skipped, and the next qualifying scene gets the place. The minimum and the margin are computed before this size check. Only a sent scene starts a cooldown or blocks its near-duplicates.
+- A recalled turn leaves the memories before the limit applies. So it appears once, and it does not count toward the limit. Protection goes by position in the memories that are left, so a recalled opening or newest memory passes its place to the next one.
+- Until ticket 05 protects the opening for everyone, ticket 02 protects the opening and the newest 2 on every turn while Scene Recall is on.
 - The Recall prompt line in the prompt editor shows when Memory Summaries and Scene Recall are on.
 
 ### The model
@@ -157,8 +159,10 @@ The present selection stays: the newest ones, plus the closest older ones, witho
 - A session that starts with one of these settings active and the model missing still downloads it quietly, as today. Until Q17's plan, Settings shows no progress and no Retry for that download. The player can turn the setting off and on to try again.
 - **Who may only open it:** the recall Tool and the character rewrite. They use the existing call that opens a cached model and never downloads.
 - The background indexer runs when a setting above is active, or when the recall Tool is on offer and the model is on the device. For the recall Tool, it indexes memories, and diary entries while Character Diaries is on. It notices a model that arrives in the middle of a session, also from the help window.
+- The recall Tool is on offer in play when Tools, recall and Memory Summaries are on, a prompt it is offered to has an endpoint that takes Tools, and no World Tool of that name replaces it. The help window has no recall Tool. A memory that is not indexed yet matches by words, and no answer waits for the index. Try It in Settings uses what is ready and opens nothing.
+- The indexer embeds the text that play ranks. For a memory that the player rewrote, that is the player's text.
 - A cached model is not opened for a session in which nothing can use it.
-- The character rewrite is rare, so it opens the cached model itself and embeds that character's missing memories before it ranks. It is bounded in time. On a miss it uses the next source, as today: diary, summaries, then prose.
+- The character rewrite is rare, so it opens the cached model itself and embeds that character's missing memories before it ranks. One 10-second bound covers the open, the memories and the query. Finished vectors stay stored. On a miss it uses the source that Semantic Memory off gives today: the diary while Character Diaries is on, then summaries while Memory Summaries is on, then prose.
 - The game releases its hold on the model when nothing in the game uses it. The help window's hold is separate and stays.
 
 ### The rows

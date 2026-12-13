@@ -60,8 +60,7 @@ export interface AnatomyPreviewSettings {
   /** The reply cap the length guidance is sized against; absent lets the endpoint decide. */
   maxTokens: number | undefined;
   memoryDigests: boolean;
-  semanticMemory: boolean;
-  semanticRehydration: boolean;
+  sceneRecall: boolean;
   /** In-world time riding into context, which is what stamps each remembered moment. */
   timeContext: boolean;
   /** Whether the location router resolves the move up front or offers it afterward — which decides which
@@ -81,7 +80,7 @@ export function anatomyToggleAvailability(
 ): Record<keyof AnatomyConditions, boolean> {
   return {
     recap: settings.memoryDigests,
-    recall: settings.memoryDigests && settings.semanticMemory && settings.semanticRehydration,
+    recall: settings.memoryDigests && settings.sceneRecall,
     brackets: true,
     listedActions: true,
     heldEffects: true,

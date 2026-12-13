@@ -1,4 +1,4 @@
-import type { BandTurn } from './turnBanding';
+import type { BandTurn, TakeScene } from './turnBanding';
 import { vectorKey, cosineSimilarity } from './memoryRelevance';
 
 /**
@@ -21,7 +21,7 @@ export const REHYDRATE_SIM_THRESHOLD = 0.55;
  *  near-duplicate and is skipped (the freeze guard). */
 export const REHYDRATE_DUP_THRESHOLD = 0.86;
 
-/** Most turns one action may rehydrate, before the caller's token budget applies. */
+/** Most turns one action may rehydrate. */
 export const REHYDRATE_MAX = 2;
 
 /** Margin a candidate must clear over the band's median action-similarity to fire (T2). Absolute
@@ -72,14 +72,17 @@ export function rehydrationCooldownBlocked(
  *  already-chosen set and the floor turns' digests. Turns in `blocked` (the cooldown set) are
  *  excluded outright. A candidate must clear both the absolute floor and (once the band is big
  *  enough) the band's median similarity plus REHYDRATE_MARGIN — relevance relative to the world's
- *  own baseline, not just an absolute score. Returns turnIds, best first, capped. Turns without a
- *  cached vector simply can't qualify (per-turn fail-open, like semantic lore). */
+ *  own baseline, not just an absolute score. Turns without a cached vector simply can't qualify
+ *  (per-turn fail-open, like semantic lore). `take` reserves the space of one scene. A scene it refuses
+ *  is skipped, so the next qualifying one gets the place; the bars are set before any is refused.
+ *  Returns turnIds, best first, capped. */
 export function selectSemanticRehydrations(
   bandTurns: BandTurn[],
   floorTurns: BandTurn[],
   queryVec: Float32Array,
   vectorsByKey: Map<string, Float32Array>,
   blocked: ReadonlySet<string> | null = null,
+  take: TakeScene = () => true,
   maxCount = REHYDRATE_MAX,
 ): string[] {
   const vecOf = (t: BandTurn): Float32Array | undefined => {
@@ -104,7 +107,7 @@ export function selectSemanticRehydrations(
     if (chosen.length >= maxCount) break;
     const nearDup = [...chosen.map((x) => x.vec), ...floorVecs]
       .some((v) => cosineSimilarity(c.vec, v) >= REHYDRATE_DUP_THRESHOLD);
-    if (nearDup) continue;
+    if (nearDup || !take(c.t.turnId!)) continue;
     chosen.push({ id: c.t.turnId!, vec: c.vec });
   }
   return chosen.map((c) => c.id);

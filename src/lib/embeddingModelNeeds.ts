@@ -4,7 +4,7 @@ import type { EmbeddingModelRow } from './embeddingModelState';
 export interface EmbeddingModelSettings {
   memoryDigests: boolean;
   semanticMemory: boolean;
-  semanticRehydration: boolean;
+  sceneRecall: boolean;
   semanticLore: boolean;
   characterDiaries: boolean;
   limitNewestDiaryEntries: boolean;
@@ -26,7 +26,7 @@ export function embeddingModelNeeds(settings: EmbeddingModelSettings): Embedding
   const diaries = settings.semanticMemory && settings.characterDiaries;
   return {
     memories,
-    sceneRecall: memories && settings.semanticRehydration,
+    sceneRecall: settings.memoryDigests && settings.sceneRecall,
     diaries,
     relevantEntries: diaries && settings.limitNewestDiaryEntries && settings.relevantDiaryEntries > 0,
     lore: settings.semanticLore,
@@ -35,7 +35,7 @@ export function embeddingModelNeeds(settings: EmbeddingModelSettings): Embedding
 
 /** Which Settings rows have a use for the model. A row with none shows no download. */
 export const rowsNeedingModel = (needs: EmbeddingModelNeeds): Record<EmbeddingModelRow, boolean> => ({
-  memorySummaries: needs.memories,
+  memorySummaries: needs.memories || needs.sceneRecall,
   semanticMemory: needs.memories || needs.diaries,
   sceneRecall: needs.sceneRecall,
   semanticLore: needs.lore,

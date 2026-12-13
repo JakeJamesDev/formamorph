@@ -47,7 +47,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
     memoryDigests, setMemoryDigests,
     semanticMemory, setSemanticMemory,
     semanticBandCap, setSemanticBandCap,
-    semanticRehydration, setSemanticRehydration,
+    sceneRecall, setSceneRecall,
     timeContext, setTimeContext,
     aiClock, setAiClock,
     fixedTurnHours, setFixedTurnHours,
@@ -93,6 +93,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
     ...rowCopy(row),
     hint: <ModelHint row={row} model={embeddingModel} description={settingsCopy()[row].description} {...options} />,
   });
+  const needsSummaries = t(($) => $.settings.copy.sceneRecall.needsMemorySummaries);
   // Why Relevant Entries can add nothing, shown in place of its description.
   const needsLimit = t(($) => $.settings.copy.relevantEntries.needsLimit);
   const needsSemanticMemory = t(($) => $.settings.copy.relevantEntries.needsSemanticMemory);
@@ -255,16 +256,17 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
             min={3}
             {...rowCopy('memoryCap')}
           />
-          <CheckRow
-            htmlFor="semanticRehydration"
-            checked={semanticRehydration}
-            onChange={modelToggle('sceneRecall', 'semanticRehydration', setSemanticRehydration)}
-            {...modelRow('sceneRecall')}
-          />
           </SubGroup>
         )}
         </SubGroup>
       )}
+      <CheckRow
+        htmlFor="sceneRecall"
+        checked={sceneRecall}
+        onChange={modelToggle('sceneRecall', 'sceneRecall', setSceneRecall)}
+        disabled={!memoryDigests}
+        {...modelRow('sceneRecall', { reason: memoryDigests ? null : needsSummaries, reasons: [needsSummaries] })}
+      />
       </Section>
 
       {/* The story's clock. It runs without memories too (the Log, stat regeneration), so only Time in

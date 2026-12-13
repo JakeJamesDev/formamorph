@@ -265,7 +265,7 @@ import {
 import { positionsIn } from "../lib/entityPlaces";
 import { classifyTurnError, type TurnErrorKind } from "../lib/turnPipeline/turnErrors";
 import { emptyTurnMaterial, type TurnMaterial, type TurnPassSubject, type TurnPlan, type TurnPlanInput, type TurnPrompts, type TurnSettings, type TurnWeatherInput } from "../lib/turnPipeline/turnPlan";
-import { parseTurns, buildVerbatimHistory, buildBandedHistory, extractKeywords, historyReserve, type BandCounts } from "../lib/turnBanding";
+import { parseTurns, buildVerbatimHistory, buildBandedHistory, extractKeywords, historyReserve, type BandCounts, type TakeScene } from "../lib/turnBanding";
 import { anatomyRegions, toAnatomyBlocks, type AnatomyRun } from "../lib/requestAnatomy";
 import {
   markFindHits, markFraction, parseFindTerms, planFindHits, type FindMarked,
@@ -277,7 +277,7 @@ import { buildMemoryLedger, closedTurns, scriptMemories } from "../lib/memoryVie
 import { buildRelevanceScores, EMBED_BATCH_BOUND_MS, EMBED_BOUND_MS, vectorKey } from "../lib/memoryRelevance";
 import { entryVectorKey, entryEmbedText } from "../lib/semanticDictionary";
 import { selectSemanticRehydrations } from "../lib/semanticRehydration";
-import { pickHistoryRecall, type HistoryPicks } from "../lib/historyRecall";
+import { freeUnsentScenes, planHistoryRecall, type HistoryPicks } from "../lib/historyRecall";
 import { embedTexts, isEmbeddingModelReady, loadEmbeddingModel, useEmbeddingModelReady } from "../lib/embeddingWorkerClient";
 import { embeddingModelNeeds, needsEmbeddingModel } from "../lib/embeddingModelNeeds";
 import { getVectors, putVector } from "../lib/embeddingCache";
@@ -736,7 +736,7 @@ const GameViewer = ({
     memoryDigests,
     semanticMemory,
     semanticLore,
-    semanticRehydration,
+    sceneRecall,
     limitNewestDiaryEntries,
     newestDiaryEntries,
     relevantDiaryEntries,
@@ -3076,25 +3076,23 @@ const GameViewer = ({
       // Entities the action references (case-insensitive — actions are lowercase) drive participation rehydration.
       const actionEntities = findEntityNames(action, allEntities, { requireCapital: false });
       const rehydrateCap = Math.round(Math.max(0, contextWindow - promptTokens - reserveTokens) * 0.25);
-      // Semantic rehydration: rank the old scenes this action returns to (threshold + near-duplicate
-      // guard in lib/semanticRehydration). Floor/band split here is the budget-free approximation of
+      // Scene Recall: offer the old scenes this action returns to (threshold + near-duplicate guard in
+      // lib/semanticRehydration). Floor/band split here is the budget-free approximation of
       // buildBandedHistory's; it re-validates band membership before spending tokens.
-      const select = semanticRehydration && semanticMemory && actionVec ? (blocked: ReadonlySet<string>) => {
+      const select = sceneRecall && actionVec ? (blocked: ReadonlySet<string>, take: TakeScene) => {
         const floorCount = Math.min(narrationVerbatimTurns, turns.length);
         const floorTurns = turns.slice(turns.length - floorCount);
         const drop = getMilestoneDrop(turns);
         const band = turns.slice(0, turns.length - floorCount).filter(
           (t) => t.summary?.trim() && !(drop && t.turnId && drop.has(t.turnId)),
         );
-        return selectSemanticRehydrations(band, floorTurns, actionVec, embedVectorsRef.current, blocked);
+        selectSemanticRehydrations(band, floorTurns, actionVec, embedVectorsRef.current, blocked, take);
       } : null;
       const book = { lastRecallTurn: lastRecallTurnRef.current, lastFired: rehydrateLastFiredRef.current };
       // A re-render keeps the picks its turn's first trim made, so the recall records once.
-      const picks = pickHistoryRecall({
+      const recall = planHistoryRecall({
         picks: turnView.picks, live: liveRecall, turnCount: turns.length, book, sticky: lastBandIdsRef.current, select,
       });
-      lastRecallTurnRef.current = book.lastRecallTurn;
-      const { semanticRehydrate, stickyIds } = picks;
       // The recap's "where things stand" closer: mid-scene anchor (location + recent participants) plus
       // the player's standing notes. Probed on real failure turns (now-line-probe.mjs): removed the
       // scene-reset / roleplay-identity-inversion class entirely; without it the recap reads as backstory.
@@ -3119,8 +3117,9 @@ const GameViewer = ({
         nowLine,
         relevanceScores,
         bandCap: semanticMemory ? semanticBandCap : 0,
-        stickyIds,
-        semanticRehydrate,
+        stickyIds: recall.stickyIds,
+        protectEnds: sceneRecall,
+        semanticRehydrate: recall.scenes,
         rehydratePrompt: rehydrateUserPrompt,
         notes: effectiveNotes,
         stamp,
@@ -3128,6 +3127,8 @@ const GameViewer = ({
         margin: historyMargin,
         budgetCap: turnView.budgetCap,
       });
+      const picks = recall.settle(rehydratedTurnIds);
+      lastRecallTurnRef.current = book.lastRecallTurn;
       // A fit's trial builds may never be sent, so they leave the meter and the Memory panel alone.
       if (turnView.budgetCap !== undefined) return { messages, runs, tokens, picks };
       lastBandCountsRef.current = counts;
@@ -3146,12 +3147,13 @@ const GameViewer = ({
     return buildVerbatimHistory(turns, contextWindow, promptTokens, reserveTokens, effectiveNotes, recapUserPrompt, stripMedia, {
       margin: historyMargin, budgetCap: turnView.budgetCap,
     });
-  }, [stripMedia, fullMessageHistory, contextWindow, reserveTokens, historyMargin, memoryDigests, semanticMemory, semanticRehydration, semanticBandCap, dictionary, allEntities, narrationVerbatimTurns, getMilestoneDrop, recapUserPrompt, rehydrateUserPrompt, currentLocation, parseEffectiveTurns, effectiveNotes, timeContext, gameTime, calendar, nowLinePrompt, setContextMemoryIds, setRehydratedMemoryIds]);
+  }, [stripMedia, fullMessageHistory, contextWindow, reserveTokens, historyMargin, memoryDigests, semanticMemory, sceneRecall, semanticBandCap, dictionary, allEntities, narrationVerbatimTurns, getMilestoneDrop, recapUserPrompt, rehydrateUserPrompt, currentLocation, parseEffectiveTurns, effectiveNotes, timeContext, gameTime, calendar, nowLinePrompt, setContextMemoryIds, setRehydratedMemoryIds]);
 
   const modelNeeds = embeddingModelNeeds({
-    memoryDigests, semanticMemory, semanticRehydration, semanticLore, characterDiaries, limitNewestDiaryEntries, relevantDiaryEntries,
+    memoryDigests, semanticMemory, sceneRecall, semanticLore, characterDiaries, limitNewestDiaryEntries, relevantDiaryEntries,
   });
-  const { memories: indexesMemories, diaries: indexesDiaries, lore: indexesLore } = modelNeeds;
+  const { diaries: indexesDiaries, lore: indexesLore } = modelNeeds;
+  const indexesMemories = modelNeeds.memories || modelNeeds.sceneRecall;
   const needsModel = needsEmbeddingModel(modelNeeds);
 
   // The action's embedding, shared by every semantic consumer this turn (band relevance + lore
@@ -4346,6 +4348,8 @@ const GameViewer = ({
         // A turn its code left alone keeps the live now-line, byte for byte.
         const turnView: HistoryTurnView = { nowHours: codeView?.elapsed, values: codeView ? ctx : undefined, ...(lore !== dictionary && { dictionary: lore }) };
         const history = getTrimmedMessageHistory(promptTokens, effectiveAction, relevanceScores, actionVec, !picks, { ...turnView, picks });
+        const recallBook = { lastFired: rehydrateLastFiredRef.current };
+        freeUnsentScenes(recallBook, picks, history.picks);
         // Track the assembled system-prompt size for the memory-usage breakdown
         setLastPromptChars(prompt.length);
         const fit = budgetFit(
@@ -4355,6 +4359,7 @@ const GameViewer = ({
         );
         const refit: TurnMaterial['refitHistory'] = (over) => {
           const smaller = fit(over);
+          freeUnsentScenes(recallBook, history.picks, smaller?.picks);
           return smaller && { trimmedHistory: smaller.messages, historyRuns: smaller.runs };
         };
         return { ctx, prompt, runs, history, refit, playerEffects: playerEffectLines(liveScene(turnLocation, sceneBox())) };
@@ -6146,18 +6151,20 @@ const GameViewer = ({
     }
     void loadEmbeddingModel('game'); // holds a model that someone else loaded
     const wanted = new Map<string, string>(); // vector key → text to embed
-    if (indexesMemories || indexesDiaries) {
+    if (indexesMemories) {
+      for (const { summary } of parseEffectiveTurns(fullMessageHistory)) {
+        const d = summary?.trim();
+        if (d) wanted.set(vectorKey(d), d);
+      }
+    }
+    if (indexesDiaries) {
       for (const m of fullMessageHistory) {
         if (m.role !== "assistant") continue;
         const parsed = parseTurnContent(m.content);
         if (!parsed) continue;
-        const d = indexesMemories ? turnMemory(parsed)?.trim() : undefined;
-        if (d) wanted.set(vectorKey(d), d);
-        if (indexesDiaries) {
-          for (const text of Object.values(turnDiaries(parsed, turnTextEdits))) {
-            const t = text?.trim();
-            if (t && t.toLowerCase() !== "nothing notable") wanted.set(vectorKey(t), t);
-          }
+        for (const text of Object.values(turnDiaries(parsed, turnTextEdits))) {
+          const t = text?.trim();
+          if (t && t.toLowerCase() !== "nothing notable") wanted.set(vectorKey(t), t);
         }
       }
     }
@@ -6195,7 +6202,7 @@ const GameViewer = ({
         embedDrainingRef.current = false;
       }
     })();
-  }, [needsModel, indexesMemories, indexesDiaries, indexesLore, fullMessageHistory, turnTextEdits, dictionary, embedDrains, embeddingModelReady]);
+  }, [needsModel, indexesMemories, indexesDiaries, indexesLore, fullMessageHistory, parseEffectiveTurns, turnTextEdits, dictionary, embedDrains, embeddingModelReady]);
 
   // --- Discovered-character description: player edit + regenerate -----------------------------------
   // A discovered character's description is minted from the single passage that introduced them, so it

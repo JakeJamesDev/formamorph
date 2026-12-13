@@ -211,7 +211,7 @@ All of these are in [Settings](Settings#memory) → **Output**, in **Advanced** 
 | **Memory Summaries** | Memory | On | Condenses older turns into memories. One extra request per turn. |
 | **Semantic Memory** | Memory | Off | Keeps the memories most relevant to your action, not only the newest. Runs a small model on your device, a one-time download of about 23 MB. Shows when **Memory Summaries** is on. |
 | **Memory Cap** | Memory | On, 12 | Sends at most this many memories each turn, at least 3. The story opening and the newest memories always stay. Shows when **Semantic Memory** is on. |
-| **Scene Recall** | Memory | Off | Sends a past scene word for word when your action goes back to it. At most two scenes per turn. Shows when **Semantic Memory** is on. |
+| **Scene Recall** | Memory | Off | Sends a past scene word for word when your action goes back to it. At most two scenes per turn. It can find any kept memory, even one left out this turn. In a full context, the scene goes in and some memories stay out. Runs the same on-device model as **Semantic Memory**. Needs **Memory Summaries** on. |
 | **Measured Clock** | Time | Off | Measures how much story time each turn takes. See [When Each Memory Happened](#when-each-memory-happened). |
 | **Time Per Turn** | Time | 1 hour | The story time each turn adds, from minutes to weeks. 0 holds the clock still. Shows when **Measured Clock** is off. |
 | **Time in Memory** | Time | Off | Tells the AI when each memory happened. Shows when **Memory Summaries** is on. |
@@ -219,7 +219,7 @@ All of these are in [Settings](Settings#memory) → **Output**, in **Advanced** 
 | **Limit Newest Entries** | Characters | On, 5 | How many of its newest diary entries each entity reads, at least 1. Off sends the whole diary, which uses more tokens as the story grows. Shows when **Character Diaries** is on. |
 | **Relevant Entries** | Characters | 0 | How many older diary entries go in with the newest, from 0 to 5. It picks the ones closest to your action. Needs **Semantic Memory** and **Limit Newest Entries** on. |
 
-**Semantic Lore**, in the **Lore** section, uses the same on-device model as **Semantic Memory**. See [Lore](Settings#lore).
+**Semantic Lore**, in the **Lore** section, uses the same on-device model as **Semantic Memory** and **Scene Recall**. See [Lore](Settings#lore).
 
 **Milestone Select** is a prompt, not a setting. Between turns, it decides which summarized turns stay in long-term memory. Edit it under Settings → **Prompts** → **Milestone Select**, in **Advanced** mode. Its tab shows while **Memory Summaries** is on.
 

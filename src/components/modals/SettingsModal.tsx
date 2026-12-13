@@ -545,8 +545,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     exportActivePreset,
     importPreset,
     memoryDigests,
-    semanticMemory,
-    semanticRehydration,
+    sceneRecall,
     timeContext,
     aiClock,
     toolsEnabled,
@@ -932,7 +931,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   // The now-line closes the same recap reply, so it lives and hides with the recap itself.
   const nowAvailable = recapAvailable;
   // The recall line rides only while Scene Recall is on — same hide-with-the-feature rule as the recap.
-  const recallAvailable = activePromptTab === 'narration' && memoryDigests && semanticMemory && semanticRehydration;
+  const recallAvailable = activePromptTab === 'narration' && memoryDigests && sceneRecall;
   // The direction rider and the Since Last Turn lines ride only with thinking off (same guard as the User template).
   const thinkingOffMessages = activePromptTab === 'narration' && thinkingMode === 'off';
   // The Messages view stacks whichever of the conditional narration lines are live.
@@ -985,11 +984,11 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   // them would redo that for every unrelated state change in the modal.
   const hubSettings = useMemo(() => ({
     thinkingMode, sectionStyle: activeSectionStyle, markdownOutput, paragraphLimit,
-    language, maxTokens: narrationPreviewMaxTokens, memoryDigests, semanticMemory, semanticRehydration, timeContext,
+    language, maxTokens: narrationPreviewMaxTokens, memoryDigests, sceneRecall, timeContext,
     locationAutoApply,
   }), [
     thinkingMode, activeSectionStyle, markdownOutput, paragraphLimit, language, narrationPreviewMaxTokens,
-    memoryDigests, semanticMemory, semanticRehydration, timeContext, locationAutoApply,
+    memoryDigests, sceneRecall, timeContext, locationAutoApply,
   ]);
 
   // Every prompt the Anatomy hub renders a request from, as authored.

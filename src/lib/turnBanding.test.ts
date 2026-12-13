@@ -623,6 +623,82 @@ describe('buildBandedHistory semantic rehydration', () => {
     expect(capped.messages.some((m) => m.content.includes('ALSO-SMALL'))).toBe(false);
   });
 
+  describe('in a context too small for every memory', () => {
+    /** Ten memories of about 110 tokens, t1 to t10, then the turn that rides verbatim. */
+    const story = (scene = 'SCENE. '.repeat(20)) => parseTurns(Array.from({ length: 11 }, (_, i) =>
+      pair(`a${i + 1}`, { turnId: `t${i + 1}`, narration: `${scene}${i + 1}`, summary: `memory ${i + 1} ${'m'.repeat(400)}` })).flat());
+    const WINDOW = 1100;
+    const BUDGET = WINDOW - 256; // the margin
+    const tight = { ...base, contextWindow: WINDOW, protectEnds: true };
+
+    it.each([
+      ['oldest first', null],
+      ['least relevant first', new Map(Array.from({ length: 11 }, (_, i) => [`t${i + 1}`, i === 8 ? 0.01 : 1 - i / 100]))],
+    ])('sends the scene, and memories leave %s around the opening and the newest two', (_, relevanceScores) => {
+      const without = buildBandedHistory({ ...tight, turns: story(), relevanceScores });
+      const { bandTurnIds, rehydratedTurnIds, tokens } = buildBandedHistory({ ...tight, turns: story(), relevanceScores, semanticRehydrate: ['t4'] });
+      expect(rehydratedTurnIds).toEqual(['t4']);
+      expect(bandTurnIds[0]).toBe('t1');
+      expect(bandTurnIds.slice(-2)).toEqual(['t9', 't10']);
+      expect(bandTurnIds.length).toBeLessThan(without.bandTurnIds.length);
+      expect(tokens).toBeLessThanOrEqual(BUDGET);
+    });
+
+    it('keeps the opening on a turn that recalls nothing, and lets it go first with Scene Recall off', () => {
+      expect(buildBandedHistory({ ...tight, turns: story() }).bandTurnIds[0]).toBe('t1');
+      const off = buildBandedHistory({ ...tight, turns: story(), protectEnds: false }).bandTurnIds;
+      expect(off).not.toContain('t1');
+      expect(off.at(-1)).toBe('t10');
+    });
+
+    it('never takes the space of the protected memories, also below the scene cap', () => {
+      // Both scenes fit beside the verbatim turns. Only one fits beside the protected memories too.
+      const scene = 'x'.repeat(1100);
+      const { rehydratedTurnIds, bandTurnIds, tokens } = buildBandedHistory({ ...tight, turns: story(scene).slice(0, 10), verbatimFloor: 0, semanticRehydrate: ['t4', 't5'] });
+      expect(rehydratedTurnIds).toEqual(['t4']);
+      expect(bandTurnIds).toEqual(expect.arrayContaining(['t1', 't9', 't10']));
+      expect(tokens).toBeLessThanOrEqual(BUDGET);
+    });
+
+    it('holds the scenes to their cap', () => {
+      expect(buildBandedHistory({ ...tight, turns: story(), rehydrateCap: 30, semanticRehydrate: ['t4'] }).rehydratedTurnIds).toEqual([]);
+    });
+
+    it('gives the place of a recalled opening to the next memory', () => {
+      const { bandTurnIds, rehydratedTurnIds } = buildBandedHistory({ ...tight, turns: story(), semanticRehydrate: ['t1'] });
+      expect(rehydratedTurnIds).toEqual(['t1']);
+      expect(bandTurnIds[0]).toBe('t2');
+      expect(bandTurnIds).not.toContain('t3');
+    });
+  });
+
+  it('tells its picker which scene does not fit, so the picker can offer the next one', () => {
+    const turns = fourTurns();
+    turns[0].gameText = 'HUGE '.repeat(1000);
+    const answers: boolean[] = [];
+    const { rehydratedTurnIds } = buildBandedHistory({
+      ...base, turns, rehydrateCap: 200, semanticRehydrate: (take) => { answers.push(take('t1'), take('t2'), take('t4')); },
+    });
+    expect(answers).toEqual([false, true, false]); // t4 rides verbatim already
+    expect(rehydratedTurnIds).toEqual(['t2']);
+  });
+
+  it('does not count a recalled scene toward the memory cap', () => {
+    const turns = parseTurns(Array.from({ length: 9 }, (_, i) => pair(`a${i + 1}`, { turnId: `t${i + 1}`, narration: `scene ${i + 1}`, summary: `s${i + 1}` })).flat());
+    const relevanceScores = new Map(turns.map((t, i) => [t.turnId!, 1 - i / 100]));
+    // The cap leaves t6 out, and then recall brings it back whole.
+    expect(buildBandedHistory({ ...base, turns, relevanceScores, bandCap: 5 }).bandTurnIds).toEqual(['t1', 't2', 't3', 't7', 't8']);
+    const { bandTurnIds, rehydratedTurnIds } = buildBandedHistory({ ...base, turns, relevanceScores, bandCap: 5, semanticRehydrate: ['t6'] });
+    expect(rehydratedTurnIds).toEqual(['t6']);
+    expect(bandTurnIds).toEqual(['t1', 't2', 't3', 't7', 't8']);
+    const held = buildBandedHistory({ ...base, turns, relevanceScores, bandCap: 5, semanticRehydrate: ['t2'] });
+    expect(held.bandTurnIds).toEqual(['t1', 't3', 't4', 't7', 't8']);
+  });
+
+  it('waits with the cap until the memories have scores, also with the ends protected', () => {
+    const turns = parseTurns(Array.from({ length: 9 }, (_, i) => pair(`a${i + 1}`, { turnId: `t${i + 1}`, summary: `s${i + 1}` })).flat());
+    expect(buildBandedHistory({ ...base, turns, bandCap: 5, protectEnds: true }).bandTurnIds).toHaveLength(8);
+  });
 });
 
 describe('buildBandedHistory in-world time stamps', () => {
