@@ -10,12 +10,13 @@
 // narrationTail (~2 sentences of latest narration). The T3 bar: enriched must keep return hits and
 // must not lose charged-clean (recency bias pulling the current scene's near-duplicates back in).
 //
-// Usage:  node recall-margin-probe.mjs [--sweep 0,0.05,0.1,0.15,0.2] [--cap 2] [--arms bare,enriched]
+// Usage:  npx vite-node testing/baseline/harness/recall-margin-probe.mjs -- [--sweep 0,0.05,0.1,0.15,0.2] [--cap 2] [--arms bare,enriched]
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { pipeline } from "@huggingface/transformers";
+import { loadEmbedder } from "@/lib/embedder";
+import { EMBEDDING_MODEL_ID } from "@/lib/memoryRelevance";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -30,23 +31,16 @@ const rehydrateSrc = await readFile(path.join(REPO_ROOT, "src/lib/semanticRehydr
 const FLOOR = Number(rehydrateSrc.match(/REHYDRATE_SIM_THRESHOLD = ([\d.]+)/)[1]);
 const SHIPPED_MARGIN = Number(rehydrateSrc.match(/REHYDRATE_MARGIN = ([\d.]+)/)[1]);
 const CAP = Number(argVal("--cap", rehydrateSrc.match(/REHYDRATE_MAX = (\d+)/)[1]));
-const relevanceSrc = await readFile(path.join(REPO_ROOT, "src/lib/memoryRelevance.ts"), "utf8");
-const MODEL_ID = relevanceSrc.match(/EMBEDDING_MODEL_ID = '([^']+)'/)[1];
 
-console.log(`Loading ${MODEL_ID} (q8)…`);
-const extractor = await pipeline("feature-extraction", MODEL_ID, { dtype: "q8" });
-const embed = async (texts) => {
-  const out = await extractor(texts, { pooling: "mean", normalize: true });
-  const [n, d] = out.dims;
-  return Array.from({ length: n }, (_, r) => out.data.slice(r * d, (r + 1) * d));
-};
+console.log(`Loading ${EMBEDDING_MODEL_ID} (q8)…`);
+const { embed } = await loadEmbedder();
 const cos = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 
 const arms = argVal("--arms", "bare,enriched").split(",");
-const digestVecs = await embed(fx.digests);
+const digestVecs = await embed(fx.digests, "document");
 const queryVecsByArm = {
-  bare: await embed(fx.actions.map((a) => a.text)),
-  enriched: await embed(fx.actions.map((a) => `${a.text}\n${a.narrationTail}`)),
+  bare: await embed(fx.actions.map((a) => a.text), "query"),
+  enriched: await embed(fx.actions.map((a) => `${a.text}\n${a.narrationTail}`), "query"),
 };
 
 console.log(`\nFloor ${FLOOR} · cap ${CAP} · band size ${fx.digests.length}`);

@@ -6,6 +6,7 @@
  */
 import { i18n } from '@/i18n/instance';
 import { randomUUID } from '@/lib/uuid';
+import type { EmbedRole } from './embedder';
 import { EMBEDDING_MODEL_ID } from './memoryRelevance';
 import { withTimeout } from './withTimeout';
 
@@ -126,9 +127,9 @@ export async function openCachedEmbeddingModel(): Promise<boolean> {
 }
 
 /** Embed texts into L2-normalized vectors, one per input, in input order. Rejects after `boundMs` when given. */
-export async function embedTexts(texts: string[], boundMs?: number): Promise<Float32Array[]> {
+export async function embedTexts(texts: string[], role: EmbedRole, boundMs?: number): Promise<Float32Array[]> {
   if (texts.length === 0) return [];
-  const request = run({ cmd: 'embed', texts }) as Promise<ArrayBuffer[]>;
+  const request = run({ cmd: 'embed', texts, role }) as Promise<ArrayBuffer[]>;
   const buffers = boundMs === undefined ? await request : await withTimeout(request, boundMs, null);
   if (!buffers) throw new Error(`Embedding timed out after ${boundMs} ms`);
   return buffers.map((b) => new Float32Array(b));

@@ -174,11 +174,13 @@ describe('a question in the game', () => {
   });
 
   it('fires an entry by meaning against the question while Semantic Lore has vectors', async () => {
-    const embedder = nearEmbedder;
+    const embed = vi.fn(nearEmbedder.embed);
+    const embedder = { ...nearEmbedder, embed };
     const input = () => ({ ...gameInput(), loreVectors: new Map([[entryVectorKey(CROWN), NEAR]]) });
     const { fetchImpl, answers } = endpoint();
     await ask(fetchImpl, 'Who will rule after the queen?', { world: gameWorld(input), embedder });
     expect(worldBlock(answers)).toContain('The crown the heir will claim.');
+    expect(embed).toHaveBeenCalledWith(['Who will rule after the queen?'], 'query');
   });
 
   it('sends the milestone memories and the recent turns as the story so far', async () => {

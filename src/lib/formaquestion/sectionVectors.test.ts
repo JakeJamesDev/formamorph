@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { bundledDocsIndex } from '@/lib/docs/bundledDocsIndex';
 import { createDocsIndex } from '@/lib/docs/docsIndex';
+import type { Embedder } from '@/lib/embedder';
 import { EMBEDDING_MODEL_ID } from '@/lib/memoryRelevance';
 import shipped from './sectionVectors.json';
-import { decodeVector, encodeVector, sectionEntries, sectionTexts, type SectionVectorsFile } from './sectionVectors';
+import { decodeVector, embedSections, encodeVector, sectionEntries, sectionTexts, type SectionVectorsFile } from './sectionVectors';
 
 describe('the section vectors that ship', () => {
   it('come from the model the app embeds a question with', () => {
@@ -40,6 +41,20 @@ describe('sectionTexts', () => {
       ['Library#-library', 'Library\n\n# 📚 Library\n\nYour tiles.'],
       ['Library#how-to-make-a-group', 'Library › How to Make a Group\n\n## How to Make a Group\n\n1. Select **New Group**.'],
     ]);
+  });
+});
+
+describe('embedSections', () => {
+  it('embeds every section as a document, sixteen a call, and gives the vectors in section order', async () => {
+    const markdown = Array.from({ length: 18 }, (_, at) => `## Part ${at}\n\nText ${at}.`).join('\n\n');
+    const texts = sectionTexts(createDocsIndex({ pages: { Library: `# Library\n\n${markdown}\n` } }));
+    const at = new Map(texts.map(({ text }, i) => [text, i]));
+    const embed = vi.fn<Embedder['embed']>(async (batch) => batch.map((text) => Float32Array.of(at.get(text)!)));
+
+    const vectors = await embedSections(embed, texts);
+
+    expect(vectors.map(([value]) => value)).toEqual(texts.map((_, i) => i));
+    expect(embed.mock.calls.map(([batch, role]) => [batch.length, role])).toEqual([[16, 'document'], [texts.length - 16, 'document']]);
   });
 });
 

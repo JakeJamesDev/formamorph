@@ -5,6 +5,7 @@
  */
 import { contentHash } from '@/lib/contentHash';
 import type { DocSection, DocsIndex } from '@/lib/docs/docsIndex';
+import type { Embedder } from '@/lib/embedder';
 import { EMBEDDING_MODEL_ID } from '@/lib/memoryRelevance';
 import { guideSections } from './guideSections';
 
@@ -35,6 +36,18 @@ export function sectionTexts(index: DocsIndex): SectionText[] {
     const text = `${line}\n\n${section.markdown}`;
     return { section, text, hash: contentHash(text) };
   });
+}
+
+/** The sections one model call embeds. A text's vector moves a little with its batch, so this stays fixed. */
+export const SECTION_BATCH = 16;
+
+/** One vector per section text, in order. */
+export async function embedSections(embed: Embedder['embed'], texts: readonly SectionText[]): Promise<Float32Array[]> {
+  const vectors: Float32Array[] = [];
+  for (let at = 0; at < texts.length; at += SECTION_BATCH) {
+    vectors.push(...await embed(texts.slice(at, at + SECTION_BATCH).map(({ text }) => text), 'document'));
+  }
+  return vectors;
 }
 
 export function encodeVector(vector: Float32Array): string {

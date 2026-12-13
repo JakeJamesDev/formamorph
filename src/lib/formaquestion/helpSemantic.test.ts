@@ -3,6 +3,7 @@ import { createDocsIndex } from '@/lib/docs/docsIndex';
 import { EMBED_BOUND_MS, EMBEDDING_MODEL_ID } from '@/lib/memoryRelevance';
 import { sseReply, sseResponse, textSnapshot } from '@/test/aiTextFixtures';
 import { pastPicks } from '@/test/helpFixtures';
+import type { EmbedRole } from '@/lib/embedder';
 import { semanticRanking, worldSemanticRanking, type HelpEmbedder } from './helpSemantic';
 import { askHelp, type HelpEvent } from './helpSession';
 import { helpSettingsOf } from './helpSettings';
@@ -56,6 +57,18 @@ describe('semanticRanking', () => {
     expect(ranking?.('test', 5, { page: 'Tools' }).map((section) => section.id)).toEqual(['Tools#how-to-try-a-tool', 'Bench#checks', 'Tools#tools', 'Bench#bench']);
   });
 
+  it('embeds the question as a query', async () => {
+    const embed = vi.fn(embedder.embed);
+    await semanticRanking(index, ['test'], { embedder: { ...embedder, embed } });
+    expect(embed.mock.calls).toEqual([[['test'], 'query']]);
+  });
+
+  it('takes no embed call without a role', () => {
+    // @ts-expect-error -- the role is missing; the typecheck fails when this directive has no error to expect
+    const unnamed = () => embedder.embed(['test']);
+    expect(unnamed).toBeTypeOf('function');
+  });
+
   it('gives no section for a query it did not embed', async () => {
     const ranking = await semanticRanking(index, ['test'], { embedder });
     expect(ranking?.('another', 5)).toEqual([]);
@@ -73,6 +86,16 @@ describe('worldSemanticRanking', () => {
     const spy: HelpEmbedder = { ...embedder, embed: async (texts) => { embedded.push(...texts); return texts.map(() => Float32Array.of(1, 0)); } };
     return { spy, embedded };
   };
+
+  it('embeds the question as a query and the world sections as documents', async () => {
+    const roles = new Map<string, EmbedRole>();
+    const spy: HelpEmbedder = { ...embedder, embed: async (texts, role) => { texts.forEach((text) => roles.set(text, role)); return embedder.embed(texts, role); } };
+    await worldSemanticRanking(buildWorldIndex(worldOf('Tamsin', 2)), ['gate'], { embedder: spy });
+    expect(roles.get('gate')).toBe('query');
+    const sections = [...roles].filter(([text]) => text.includes('Tamsin'));
+    expect(sections.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(sections.map(([, role]) => role))).toEqual(new Set(['document']));
+  });
 
   it('embeds only the sections the cache lacks, and drops a closed world once the cache outgrows the open one', async () => {
     const big = buildWorldIndex(worldOf('Larkspur', 6));

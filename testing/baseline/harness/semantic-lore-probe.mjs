@@ -5,7 +5,7 @@
 // Positive actions must share no keyword with their expected entry — asserted up front, so a "hit" can
 // only come from meaning, never from a literal keyword the keyword pass would have caught anyway.
 //
-// Usage:  node semantic-lore-probe.mjs [--cap 3] [--sweep 0.25,0.3,0.35,0.4,0.45,0.5,0.55]
+// Usage:  npx vite-node testing/baseline/harness/semantic-lore-probe.mjs -- [--cap 3] [--sweep 0.25,0.3,0.35,0.4,0.45,0.5,0.55]
 //                                      [--mirror-names] [--embed legacy|deduped|deduped-list]
 //                                      [--matrix] [--holdout]
 //
@@ -29,7 +29,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { pipeline } from "@huggingface/transformers";
+import { loadEmbedder } from "@/lib/embedder";
+import { EMBEDDING_MODEL_ID } from "@/lib/memoryRelevance";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -73,8 +74,6 @@ for (const a of actions) a.expect = a.expect.map(resolveId);
 
 const semSrc = await readFile(path.join(REPO_ROOT, "src/lib/semanticDictionary.ts"), "utf8");
 const SHIPPED = Number(semSrc.match(/SEMANTIC_LORE_THRESHOLD = ([\d.]+)/)[1]);
-const relevanceSrc = await readFile(path.join(REPO_ROOT, "src/lib/memoryRelevance.ts"), "utf8");
-const MODEL_ID = relevanceSrc.match(/EMBEDDING_MODEL_ID = '([^']+)'/)[1];
 
 // Guard: a positive case must not contain any of its expected entry's keywords (else it tests nothing).
 for (const a of actions) {
@@ -108,16 +107,11 @@ const embedTextFor = (arm) => (e) => {
 };
 
 
-console.log(`Loading ${MODEL_ID} (q8)…`);
-const extractor = await pipeline("feature-extraction", MODEL_ID, { dtype: "q8" });
-const embed = async (texts) => {
-  const out = await extractor(texts, { pooling: "mean", normalize: true });
-  const [n, d] = out.dims;
-  return Array.from({ length: n }, (_, r) => out.data.slice(r * d, (r + 1) * d));
-};
+console.log(`Loading ${EMBEDDING_MODEL_ID} (q8)…`);
+const { embed } = await loadEmbedder();
 const cos = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 
-const actionVecs = await embed(actions.map((a) => a.text));
+const actionVecs = await embed(actions.map((a) => a.text), "query");
 
 /** Every action index, the default scoring set (a fold passes its own subset). */
 const ALL_IDX = actions.map((_, i) => i);
@@ -145,7 +139,7 @@ function score(entryVecs, thr, idx = ALL_IDX) {
 /** Embed one arm's entries. `population` is 'authored' (name mirrors keys) or 'imported' (distinct names). */
 async function armVectors(population, arm) {
   const source = population === "authored" ? entries.map(asAuthored) : entries;
-  return embed(source.map(embedTextFor(arm)));
+  return embed(source.map(embedTextFor(arm)), "document");
 }
 
 const pct = (x) => `${(100 * x).toFixed(0).padStart(3)}%`;

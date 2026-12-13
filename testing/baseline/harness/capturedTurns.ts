@@ -7,6 +7,7 @@ import { authoredChipScene, type AuthoredWorld } from '@/lib/chipValues/authored
 import type { ChipScene } from '@/lib/chipValues/chipScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
 import { selectionEmbedText } from '@/lib/contextSelection';
+import type { Embedder } from '@/lib/embedder';
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { entryEmbedText, entryVectorKey } from '@/lib/semanticDictionary';
 import { migrateWorld } from '@/lib/version';
@@ -44,7 +45,7 @@ export function parseCase(id: string): Pick<Turn, 'world' | 'script' | 'turn'> |
   const [, world, script, turn] = /^([\w-]+)\/(names|roles)#(\d+)/.exec(id) ?? [];
   return WORLDS.includes(world as WorldKey) ? { world: world as WorldKey, script: script as Script, turn: Number(turn) } : null;
 }
-export type Embed = (texts: string[]) => Promise<Float32Array[]>;
+export type Embed = Embedder['embed'];
 
 const scriptedLabels = readJson<Record<string, Record<string, TurnNeed>>>(path.join(ROOT, LABEL_FILES.scripted));
 const choiceLabels = readJson<Record<string, Record<string, TurnNeed & { action: string }>>>(path.join(ROOT, LABEL_FILES.choice));
@@ -102,8 +103,8 @@ export async function worldContext(world: WorldKey, turns: readonly Turn[], embe
   let vectors: { records: Map<string, Float32Array>; lore: Map<string, Float32Array> } | null = null;
   if (embed) {
     const recs = [...data.entities, ...data.locations];
-    const recVecs = await embed(recs.map((r) => selectionEmbedText(r)));
-    const loreVecs = await embed(lore.map(entryEmbedText));
+    const recVecs = await embed(recs.map((r) => selectionEmbedText(r)), 'document');
+    const loreVecs = await embed(lore.map(entryEmbedText), 'document');
     vectors = { records: new Map(recs.map((r, i) => [r.id, recVecs[i]])), lore: new Map(lore.map((e, i) => [entryVectorKey(e), loreVecs[i]])) };
   }
   const nameOf = (kind: 'entity' | 'location' | 'lore', id: string) => (kind === 'entity' ? data.entities : kind === 'location' ? data.locations : lore)

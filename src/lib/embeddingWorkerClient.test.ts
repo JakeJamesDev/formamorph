@@ -6,7 +6,7 @@ class FakeWorker {
   static made: FakeWorker[] = [];
   /** A command the worker never answers, as a wedged worker would. */
   static silentOn: string | null = null;
-  posted: { cmd: string; id: string }[] = [];
+  posted: { cmd: string; id: string; role?: string }[] = [];
   private listeners: ((event: { data: unknown }) => void)[] = [];
   constructor() { FakeWorker.made.push(this); }
   addEventListener(type: string, listener: (event: { data: unknown }) => void) {
@@ -49,11 +49,29 @@ describe('embedTexts', () => {
     vi.useFakeTimers();
     FakeWorker.silentOn = 'embed';
     const client = await freshClient();
-    const pending = client.embedTexts(['hello'], 500);
+    const pending = client.embedTexts(['hello'], 'query', 500);
     const outcome = expect(pending).rejects.toThrow('timed out after 500 ms');
     await vi.advanceTimersByTimeAsync(500);
     await outcome;
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each(['query', 'document'] as const)('tells the worker that its texts are a %s', async (role) => {
+    FakeWorker.silentOn = 'embed';
+    const client = await freshClient();
+    void client.embedTexts(['hello'], role);
+    expect(FakeWorker.made[0].posted).toMatchObject([{ cmd: 'embed', texts: ['hello'], role }]);
+  });
+
+  it('takes no call without a role', () => {
+    // Never run: the typecheck fails when the directive has no error to expect.
+    const unnamed = (client: Awaited<ReturnType<typeof freshClient>>) => [
+      // @ts-expect-error -- the role is missing
+      client.embedTexts(['hello']),
+      // @ts-expect-error -- the bound is not a role
+      client.embedTexts(['hello'], 500),
+    ];
+    expect(unnamed).toBeTypeOf('function');
   });
 });
 

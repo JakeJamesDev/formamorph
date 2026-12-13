@@ -2,6 +2,7 @@
  * The semantic search source: ranks guide sections by meaning. The section vectors ship with the app, and
  * the question is embedded on the device with the semantic-memory model.
  */
+import type { Embedder } from '@/lib/embedder';
 import { embedTexts, openCachedEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import { EMBED_BOUND_MS } from '@/lib/memoryRelevance';
 import { contentHash } from '@/lib/contentHash';
@@ -19,7 +20,7 @@ export interface HelpEmbedder {
   /** Opens the embedding model when it is on the device. False when a load would download it. */
   open(): Promise<boolean>;
   /** One L2-normalized vector per text, in order. */
-  embed(texts: string[]): Promise<Float32Array[]>;
+  embed: Embedder['embed'];
   vectors(): Promise<SectionVectorsFile>;
 }
 
@@ -53,7 +54,7 @@ export async function semanticRanking(index: DocsIndex, queries: readonly string
     if (!(await embedder.open())) return null;
     const entries = entriesOf(index, await embedder.vectors());
     if (entries.length === 0) return null;
-    const embedded = await withTimeout(embedder.embed([...queries]), EMBED_BOUND_MS, null);
+    const embedded = await withTimeout(embedder.embed([...queries], 'query'), EMBED_BOUND_MS, null);
     if (!embedded) return null;
     return rankingOver(entries, new Map(queries.map((query, at) => [query, embedded[at]])), floor);
   } catch {
@@ -94,7 +95,7 @@ function fillWorldVectors(embedder: HelpEmbedder, texts: readonly { text: string
     const missing = [...new Map(texts.filter(({ hash }) => !worldVectors.has(hash)).map((entry) => [entry.hash, entry])).values()];
     for (let at = 0; at < missing.length; at += WORLD_EMBED_BATCH) {
       const batch = missing.slice(at, at + WORLD_EMBED_BATCH);
-      const vectors = await embedder.embed(batch.map(({ text }) => text));
+      const vectors = await embedder.embed(batch.map(({ text }) => text), 'document');
       batch.forEach(({ hash }, k) => { if (vectors[k]) worldVectors.set(hash, vectors[k]); });
     }
     if (worldVectors.size > WORLD_VECTOR_SLACK * texts.length) {
@@ -122,7 +123,7 @@ export async function worldSemanticRanking(world: WorldIndex, queries: readonly 
       const text = `${lines[at]}\n\n${section.markdown}`;
       return { section, text, hash: contentHash(text) };
     }));
-    const embedded = await withTimeout(embedder.embed([...queries]), EMBED_BOUND_MS, null);
+    const embedded = await withTimeout(embedder.embed([...queries], 'query'), EMBED_BOUND_MS, null);
     if (!embedded) return null;
     await withTimeout(fillWorldVectors(embedder, texts), EMBED_BOUND_MS, null);
     const entries = texts.flatMap(({ section, hash }) => {

@@ -412,7 +412,7 @@ describe('the semantic source', () => {
       fetchImpl: endpoint().fetchImpl, embedder: embedderOf({ embed }), settings: semanticOnly,
       history: [{ question: 'How do I rewind?', answer: 'Select **Rewind**.' }],
     });
-    expect(embed.mock.calls).toEqual([[['and then?', 'How do I rewind? and then?']]]);
+    expect(embed.mock.calls).toEqual([[['and then?', 'How do I rewind? and then?'], 'query']]);
   });
 
   it('leaves out a section whose similarity to the question is under the floor', async () => {

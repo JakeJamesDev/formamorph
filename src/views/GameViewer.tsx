@@ -3158,7 +3158,7 @@ const GameViewer = ({
     const anySemantic = semanticLore || (semanticMemory && (memoryDigests || characterDiaries));
     if (!anySemantic || !isEmbeddingModelReady() || !action.trim()) return null;
     try {
-      const vecs = await embedTexts([action], EMBED_BOUND_MS);
+      const vecs = await embedTexts([action], 'query', EMBED_BOUND_MS);
       return vecs.length > 0 ? vecs[0] : null;
     } catch {
       return null;
@@ -6175,7 +6175,7 @@ const GameViewer = ({
         const toEmbed = missing.filter((k) => !cached.has(k));
         for (let start = 0; start < toEmbed.length; start += 8) {
           const batch = toEmbed.slice(start, start + 8);
-          const vecs = await embedTexts(batch.map((k) => wanted.get(k)!), EMBED_BATCH_BOUND_MS);
+          const vecs = await embedTexts(batch.map((k) => wanted.get(k)!), 'document', EMBED_BATCH_BOUND_MS);
           await Promise.all(vecs.map((vec, i) => {
             embedVectorsRef.current.set(batch[i], vec);
             return putVector(batch[i], vec).catch(() => {}); // cache write is best-effort
@@ -6227,7 +6227,7 @@ const GameViewer = ({
     if (source === 'semantic' && isEmbeddingModelReady()) {
       try {
         const query = `${name}. ${entity.aiDescription ?? ''}`.trim();
-        const vecs = await embedTexts([query], EMBED_BOUND_MS);
+        const vecs = await embedTexts([query], 'query', EMBED_BOUND_MS);
         if (vecs.length > 0) semantic = { queryVec: vecs[0], vectorsByKey: embedVectorsRef.current };
       } catch {
         semantic = null;

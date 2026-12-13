@@ -95,7 +95,7 @@ export function useTriggerSemantics(
       void (async () => {
         try {
           if (!isEmbeddingModelReady()) await loadEmbeddingModel();
-          const [queryVec] = await embedTexts([text], EMBED_BOUND_MS);
+          const [queryVec] = await embedTexts([text], 'query', EMBED_BOUND_MS);
           if (!live) return;
           setRun({ key: indexKey, text, input: { queryVec, vectors } });
           setFailed(null);

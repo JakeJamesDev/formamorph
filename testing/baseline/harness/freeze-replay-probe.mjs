@@ -10,12 +10,13 @@
 // (keep in sync); band = all digested turns older than the 4-turn floor (milestone drops ignored —
 // the session's full-vote verdicts flip-flopped and T32 kept everything anyway).
 //
-// Usage:  node freeze-replay-probe.mjs --dump "D:\Downloads\repeat.json" [--arms old,new]
+// Usage:  npx vite-node testing/baseline/harness/freeze-replay-probe.mjs -- --dump "D:\Downloads\repeat.json" [--arms old,new]
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { pipeline } from "@huggingface/transformers";
+import { loadEmbedder } from "@/lib/embedder";
+import { EMBEDDING_MODEL_ID } from "@/lib/memoryRelevance";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -41,19 +42,12 @@ const turns = dump.map((e) => ({
 })).filter((t) => t.digest);
 console.log(`${turns.length} digested turns · floor ${FLOOR_SIM} dup ${DUP} max ${MAX} margin ${MARGIN} minBand ${MIN_BAND} cooldown ${COOLDOWN}`);
 
-const relevanceSrc = await readFile(path.join(REPO_ROOT, "src/lib/memoryRelevance.ts"), "utf8");
-const MODEL_ID = relevanceSrc.match(/EMBEDDING_MODEL_ID = '([^']+)'/)[1];
-console.log(`Loading ${MODEL_ID} (q8)…`);
-const extractor = await pipeline("feature-extraction", MODEL_ID, { dtype: "q8" });
-const embed = async (texts) => {
-  const out = await extractor(texts, { pooling: "mean", normalize: true });
-  const [n, d] = out.dims;
-  return Array.from({ length: n }, (_, r) => out.data.slice(r * d, (r + 1) * d));
-};
+console.log(`Loading ${EMBEDDING_MODEL_ID} (q8)…`);
+const { embed } = await loadEmbedder();
 const cos = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 
-const digestVecs = await embed(turns.map((t) => t.digest));
-const actionVecs = await embed(turns.map((t) => t.action));
+const digestVecs = await embed(turns.map((t) => t.digest), "document");
+const actionVecs = await embed(turns.map((t) => t.action), "query");
 
 function replay(arm) {
   const lastFired = new Map(); // scene idx -> turn fired

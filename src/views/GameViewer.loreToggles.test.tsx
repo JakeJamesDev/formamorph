@@ -150,10 +150,10 @@ describe('lore writes in play', () => {
     renderGameViewer(world([script('before', 'if (turn.number === 2) dictionaries.Lore.entries.Sealed.enabled = true;')]), { inGameplay: <Probe /> });
     const narration = stubEndpoint();
     await playTurn('I wait.');
-    expect(vi.mocked(embedTexts)).not.toHaveBeenCalledWith([sealedText], expect.any(Number));
+    expect(vi.mocked(embedTexts)).not.toHaveBeenCalledWith([sealedText], 'document', expect.any(Number));
     await playTurn('I open the vault.');
     expect(narration[1]).toContain('SEALED-LORE');
-    await waitFor(() => expect(vi.mocked(embedTexts)).toHaveBeenCalledWith([sealedText], expect.any(Number)));
+    await waitFor(() => expect(vi.mocked(embedTexts)).toHaveBeenCalledWith([sealedText], 'document', expect.any(Number)));
   });
 
   it('queues an entry switched on while another drain runs, once that drain ends (Q28)', async () => {
@@ -168,12 +168,12 @@ describe('lore writes in play', () => {
     });
     renderGameViewer(world([script('before', 'if (turn.number === 2) dictionaries.Lore.entries.Sealed.enabled = true;')]), { inGameplay: <Probe /> });
     stubEndpoint();
-    await waitFor(() => expect(vi.mocked(embedTexts)).toHaveBeenCalledWith([beaconText], expect.any(Number)));
+    await waitFor(() => expect(vi.mocked(embedTexts)).toHaveBeenCalledWith([beaconText], 'document', expect.any(Number)));
     await playTurn('I wait.');
     await playTurn('I open the vault.');
-    expect(vi.mocked(embedTexts)).not.toHaveBeenCalledWith([sealedText], expect.any(Number));
+    expect(vi.mocked(embedTexts)).not.toHaveBeenCalledWith([sealedText], 'document', expect.any(Number));
     releaseBeacon();
-    await waitFor(() => expect(vi.mocked(embedTexts)).toHaveBeenCalledWith([sealedText], expect.any(Number)));
+    await waitFor(() => expect(vi.mocked(embedTexts)).toHaveBeenCalledWith([sealedText], 'document', expect.any(Number)));
   });
 
   describe('in the chat layout', () => {

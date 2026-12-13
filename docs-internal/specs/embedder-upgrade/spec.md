@@ -28,7 +28,7 @@ Diary Recall has a second problem. It brings back an older diary entry only when
 | R3 | Diary Recall has no minimum score. The closest X older entries go in, and the newest three always do. |
 | R4 | One model, LEAF, for every feature. The slightly worse help Search tab is accepted. |
 | Q1 | Players with a semantic feature on get LEAF quietly, when the game or the help window first needs it. |
-| Q2 | X is 1 to 5, default 2. |
+| Q2 | X is 1 to 5, default 2. It is a slider, because a setting with both limits uses a slider, not a text box (ruled 2026-12-13). |
 | Q3 | X is named Older Entries. It shows only while Diary Recall is on. |
 | Q4 | The Android phone check comes before any LEAF code. |
 | Q5 | The help bot's server learns both models, and deploys before the app release. |
@@ -99,7 +99,7 @@ Diary Recall has a second problem. It brings back an older diary entry only when
 - **Play reaches the picker through one path:** the game view collects each character's diary for the character pass. That path passes the setting. The staged planner's all-in-one runner also calls the picker, but only its own tests use that runner. It gets the new argument and nothing more.
 - **Diary Recall needs Semantic Memory on.** The game view does not check this today, although vectors for diary entries are made only then. With Semantic Memory off, the character gets the newest five entries, as without Diary Recall.
 - **When no older entry has a vector, or the action has none,** the character gets the newest three plus X entries. Otherwise a long diary would drop to three entries after a model change, until its vectors are made again.
-- **The setting** is a persisted number with default 2. Out-of-range input is clamped. It joins the lists that the other memory settings are in: defaults, the advanced-settings data, the Settings source, and the showcase source.
+- **The setting** is a persisted number with default 2. The control is a slider from 1 to 5, and a stored value outside that range is clamped on load. It joins the lists that the other memory settings are in: defaults, the advanced-settings data, the Settings source, and the showcase source.
 - **The row** sits under Diary Recall, inside the same group, and renders only while Diary Recall is on.
 - **The recall Tool keeps its own diary minimum.** It borrows Diary Recall's constant today. That minimum becomes the Tool's, with its value unchanged until Part B.
 - **Copy:** the Diary Recall help text says that the feature costs nothing extra. That is true only at 2, so the text changes. All copy is written from the Writing Guide, not from this spec.
@@ -150,8 +150,9 @@ Diary Recall has a second problem. It brings back an older diary entry only when
 - **In play,** the existing load at the start of a session already downloads a missing model when a semantic feature is on. That behavior stays.
 - **In the help window,** a switch that is on with its model missing starts the download when the window opens, with no offer card. The source joins once the model is ready. The ranking call itself still never starts a download.
 - **The download state lives in the embedding client:** progress, and the error of the last failed try. Play, Settings and the help window all read it, and a second request joins a download that is already running. Today Settings shows only downloads that it started, so a quiet one would show neither progress nor Retry.
-- **A failed quiet download** is tried again in the next session, or the next time the help window opens, once each time. Settings shows the error with Retry.
-- **In the help window, a failed quiet download leaves the switch on.** The Semantic Search row shows the error with Retry, and questions use the other sources. A first download that the player starts keeps today's behavior: on failure the switch goes off. The help window's settings guide page gets both cases.
+- **A failed quiet download** is tried again in the next session, or the next time the help window opens, once each time. A download that another feature already runs counts as that one try. Settings shows the error with Retry. Opening a model from the cache shows no progress, but a failed open shows its error.
+- **Turning off the last semantic switch** stops a running download only when nobody else waits for it. The embedding client knows who waits.
+- **In the help window, a failed quiet download leaves the switch on.** The Semantic Search row shows the error with Retry, and questions use the other sources. A failure never changes a switch that is already on, also after Retry. A first download that the player starts keeps today's behavior: on failure the switch goes off. The help window's settings guide page gets both cases.
 - **Cleanup** runs after LEAF has loaded on that device. It deletes the MiniLM files, matched by their exact addresses, from the browser's model cache, and the stored vectors whose key has the MiniLM id. A player who uses no semantic feature never loads LEAF, so any old files stay. A failed delete is ignored. The voice model shares that cache and is never touched. The voice model's own cleanup of its old files is the pattern to follow.
 
 ### Part B: shipped help vectors
@@ -166,11 +167,12 @@ Diary Recall has a second problem. It brings back an older diary entry only when
 - **The pack sync announces a new pack.** It tells nobody today, and past answers are embedded again only at startup.
 - **When a synced pack names the other model,** the bot loads that model and embeds its past answers again. During that time it searches the guide by keywords, and the old model keeps serving past answers. The switch of past answers happens in one step, when all of them have new vectors.
 - **A failed load is tried again at each hourly sync.** Today a failed load is final until a restart. Meanwhile the old model keeps serving past answers.
-- **One pair, one model.** A pair's two vectors and its stored model name come from the same model, fixed before the first of them is made. Today the name is read after both, so a switch in between would store a mixed pair that nothing repairs.
+- **One pair, one model.** A pair's two vectors and its stored model name come from the same model, fixed before the first of them is made. Today the name is read after both, so a switch in between would store a mixed pair that nothing repairs. A pair that is being made at the moment of the switch is stored whole under the old model, and the next hourly sync embeds it again.
+- **A restart during a change:** the bot first loads the model of the stored past answers and serves them, then changes over to the pack's model. The same holds for a start with an unknown pack model.
 - **With no pack stored,** the bot loads no model until the first pack arrives. It answers nothing without a pack today, so nothing is lost.
 - **An unknown model name** in a pack means keyword search for the guide, as today.
 - **Questions and stored answers:** the player's question is a query. Both sides of a stored past answer are documents.
-- **The minimum for LEAF is 0.70 for the guide.** Past answers use the same number today. It was not measured for them, so the server work measures it on stored pairs first.
+- **The minimum for LEAF is 0.70** for the guide and for past answers, as two separate constants. The value for past answers comes from a small sample, eight stored answers, so it may move alone later.
 - **Order:** the server change deploys first and runs on MiniLM until a release carries a LEAF pack. A return to an older tag also works.
 
 ### Export shape
@@ -185,7 +187,7 @@ A good test here checks what a player or a caller can see: which entries reach t
 |---|---|
 | Diary picker tests | No minimum score, the count, near-duplicate replacement, story order, short diaries, missing vectors, and the fallback when no older entry has one. The test for the minimum goes, because the rule goes. |
 | Game view request tests | In play, the chosen count reaches the character's request, and Semantic Memory off gives the newest five. The staged planner's tests cannot prove this, because play does not use that runner. |
-| Settings section and advanced-settings tests | The row shows only with Diary Recall on, clamps its input, and counts as a memory setting. |
+| Settings section and advanced-settings tests | The row shows only with Diary Recall on, its slider covers 1 to 5, and it counts as a memory setting. |
 | Embedding client tests | The file list, the pinned address, query or document passed to the worker, shared progress and error, a second request that joins a running download, cleanup only after a load, and other models' files left alone. |
 | Help search switch tests | A switch that is on with no model starts the download; a switch that is off does not; a failed quiet download leaves the switch on with an error and tries again at the next open. |
 | Section vector and help pack tests | The one-byte form reads back as a normalized vector; the pack stays float32; another model's file is refused. |
@@ -194,7 +196,7 @@ A good test here checks what a player or a caller can see: which entries reach t
 
 **One new check, against the real model (Q13).** It runs in Node on the shared load-and-embed module, with the pinned LEAF files. It embeds a few queries and documents one at a time, because batch size alone moves q8 vectors (cosine 0.987), and compares them with saved vectors. The ticket measures the spread between correct runs and the two faults, then sets the minimum cosine between them. The faults are a missing prefix and the token mean, and the check must fail on each. It runs by hand and as part of the help-vector build. It is never in the normal gates, because it needs the 23 MB model.
 
-Search and recall results are confirmed once on the finished build, against the numbers in the note. The tracked probes cannot do that as they are: they read the app's model id, but call it the MiniLM way. All of them move to the shared module first: the diary, recall margin, lore, lore replay, band, freeze replay and rerank probes, and the shared Node embedder that the help, retrieval and narration probes use. The diary probe also reads Diary Recall's minimum, which Part A moves, so Part A fixes that probe.
+Search and recall results are confirmed once on the finished build, against the numbers in the note. The tracked probes cannot do that as they are: they read the app's model id, but call it the MiniLM way. All of them move to the shared module first: the diary, recall margin, lore, lore replay, band, freeze replay and rerank probes, the diary use probe, and the shared Node embedder that the help, retrieval and narration probes use. One call never holds both queries and documents. So the rerank probe's single call is split, and its numbers move a little (10 to 9 of 17 in the top 12). The diary probe also reads Diary Recall's minimum, which Part A moves, so Part A fixes that probe.
 
 ## Out of Scope
 

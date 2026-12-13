@@ -38,6 +38,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { defaultSummaryPrompt, defaultSummaryUserPrompt } from '@/components/game/GamePrompts';
+import type { EmbedRole } from '@/lib/embedder';
 import { buildRelevanceScores, vectorKey } from '@/lib/memoryRelevance';
 import type { BandTurn } from '@/lib/turnBanding';
 import * as interview from './charged-interview-corpus.mjs';
@@ -253,13 +254,14 @@ const resumed = <T>(): T[] => (OUT && existsSync(OUT) ? readJson<T[]>(OUT) : [])
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const mean = (xs: number[]) => (xs.length ? sum(xs) / xs.length : 0);
 
-/** The app's embedding model in Node, each text embedded once. */
+/** The app's embedding model in Node, each text embedded once per role. */
 async function cachedEmbedder() {
   const raw = await nodeTextEmbedder();
   const known = new Map<string, Promise<Float32Array>>();
-  return (text: string): Promise<Float32Array> => {
-    const vector = known.get(text) ?? raw([text]).then((vectors) => vectors[0]);
-    known.set(text, vector);
+  return (text: string, role: EmbedRole): Promise<Float32Array> => {
+    const key = `${role}:${text}`;
+    const vector = known.get(key) ?? raw([text], role).then((vectors) => vectors[0]);
+    known.set(key, vector);
     return vector;
   };
 }
@@ -296,13 +298,13 @@ async function replay(): Promise<void> {
     const mems = new Map(selectors.map((b) => [b, session(b, costs.get(b)!)]));
     const sticky = new Map<string, ReadonlySet<string>>();
     const vectors = new Map<string, Float32Array>();
-    if (embed) for (const { summary } of turns) vectors.set(vectorKey(summary.trim()), await embed(summary.trim()));
+    if (embed) for (const { summary } of turns) vectors.set(vectorKey(summary.trim()), await embed(summary.trim(), 'document'));
     /** `query` is what Semantic Memory ranks by: the player's words, without the probe's frame. */
     const requestOf = async (arm: string, action: string, query: string, window: number) => {
       const mem = mems.get(selectorOf(arm))!;
       const options: ArmOptions = { window, trimming: trimmingOf(arm), keepAll: baseOf(arm) === 'keep' };
       if (embed && ranked.includes(arm)) {
-        const scores = buildRelevanceScores(mem.turns, await embed(query), vectors);
+        const scores = buildRelevanceScores(mem.turns, await embed(query, 'query'), vectors);
         if (!scores) throw new Error(`${name}: a memory has no vector`);
         options.ranking = { scores, weights: arm.endsWith('+semw') ? mem.weights : undefined, sticky: sticky.get(arm) };
       }

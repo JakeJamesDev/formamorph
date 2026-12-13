@@ -4,10 +4,10 @@
  * `{ type: 'success' | 'error', id, ... }` shape, plus `{ type: 'progress', id, ... }` events streamed
  * during model download so the Settings toggle can show a real progress bar.
  */
-import { pipeline, env, type FeatureExtractionPipeline, type ProgressInfo } from '@huggingface/transformers';
+import { env } from '@huggingface/transformers';
 import ortMjsUrl from 'onnxruntime-web-dist/ort-wasm-simd-threaded.jsep.mjs?url';
 import ortWasmUrl from 'onnxruntime-web-dist/ort-wasm-simd-threaded.jsep.wasm?url';
-import { EMBEDDING_MODEL_ID } from './memoryRelevance';
+import { loadEmbedder, type Embedder, type EmbedRole } from './embedder';
 
 // The page sends no COOP/COEP headers, so it is not cross-origin-isolated and multithreaded WASM
 // (SharedArrayBuffer) is unavailable — pin to one thread rather than let the runtime probe and warn.
@@ -20,21 +20,18 @@ if (env.backends.onnx.wasm) {
   };
 }
 
-let extractor: FeatureExtractionPipeline | null = null;
-let loading: Promise<FeatureExtractionPipeline> | null = null;
+let embedder: Embedder | null = null;
+let loading: Promise<Embedder> | null = null;
 
-interface WorkerRequest {
-  cmd: 'load' | 'embed' | 'dispose';
-  id: string;
-  texts?: string[];
-}
+type WorkerRequest =
+  | { cmd: 'load' | 'dispose'; id: string }
+  | { cmd: 'embed'; id: string; texts: string[]; role: EmbedRole };
 
-const loadExtractor = (id: string): Promise<FeatureExtractionPipeline> => {
+const loadOnce = (id: string): Promise<Embedder> => {
   if (!loading) {
-    loading = pipeline('feature-extraction', EMBEDDING_MODEL_ID, {
-      dtype: 'q8',
+    loading = loadEmbedder({
       device: 'wasm',
-      progress_callback: (info: ProgressInfo) => {
+      onProgress: (info) => {
         // Per-file byte progress; the client aggregates. Other statuses (initiate/done/ready) carry no bytes.
         if (info.status === 'progress') {
           self.postMessage({ type: 'progress', id, file: info.file, loaded: info.loaded, total: info.total });
@@ -49,34 +46,24 @@ const loadExtractor = (id: string): Promise<FeatureExtractionPipeline> => {
 };
 
 self.addEventListener('message', (event: MessageEvent<WorkerRequest>) => {
-  const { cmd, id, texts } = event.data;
+  const request = event.data;
+  const { id } = request;
   const fail = (error: unknown) =>
     self.postMessage({ type: 'error', id, error: { message: (error as Error).message, stack: (error as Error).stack } });
 
   void (async () => {
     try {
-      if (cmd === 'load') {
-        extractor = await loadExtractor(id);
+      if (request.cmd === 'load') {
+        embedder = await loadOnce(id);
         self.postMessage({ type: 'success', id, result: true });
-      } else if (cmd === 'embed') {
-        if (!extractor) extractor = await loadExtractor(id);
-        const input = texts ?? [];
-        if (input.length === 0) {
-          self.postMessage({ type: 'success', id, result: [] });
-          return;
-        }
-        const output = await extractor(input, { pooling: 'mean', normalize: true });
-        const [rows, dims] = output.dims as [number, number];
-        const data = output.data as Float32Array;
-        const buffers: ArrayBuffer[] = [];
-        for (let r = 0; r < rows; r++) {
-          buffers.push(data.slice(r * dims, (r + 1) * dims).buffer as ArrayBuffer);
-        }
-        output.dispose();
+      } else if (request.cmd === 'embed') {
+        if (!embedder) embedder = await loadOnce(id);
+        const vectors = await embedder.embed(request.texts, request.role);
+        const buffers = vectors.map((vector) => vector.buffer as ArrayBuffer);
         self.postMessage({ type: 'success', id, result: buffers }, { transfer: buffers });
-      } else if (cmd === 'dispose') {
-        if (extractor) await extractor.dispose();
-        extractor = null;
+      } else if (request.cmd === 'dispose') {
+        if (embedder) await embedder.dispose();
+        embedder = null;
         loading = null;
         self.postMessage({ type: 'success', id, result: true });
       }

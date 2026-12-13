@@ -11,10 +11,10 @@
 //      duplicates a keyword hit adds nothing; only keyword-free hits are the feature earning its place.
 //
 // Needs testing/baseline/runs/ (gitignored — produced by `npm run baseline`).
-// Usage:  node lore-realaction-probe.mjs
+// Usage:  npx vite-node testing/baseline/harness/lore-realaction-probe.mjs
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
-import { pipeline } from "@huggingface/transformers";
+import { loadEmbedder } from "@/lib/embedder";
 
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname.slice(1)), "../../..");
 const RUNS = path.join(REPO, "testing/baseline/runs");
@@ -42,20 +42,15 @@ const embedTextFor = (arm) => (e) => {
 };
 const asAuthored = (e) => ({ ...e, name: (e.key ?? []).join(", ") });
 
-const extractor = await pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2", { dtype: "q8" });
-const embed = async (texts) => {
-  const out = await extractor(texts, { pooling: "mean", normalize: true });
-  const [n, d] = out.dims;
-  return Array.from({ length: n }, (_, r) => out.data.slice(r * d, (r + 1) * d));
-};
+const { embed } = await loadEmbedder();
 const cos = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 
-const actVecs = await embed(acts);
+const actVecs = await embed(acts, "query");
 const CAP = 3;
 
 for (const population of ["authored", "imported"]) {
   const src = population === "authored" ? entries.map(asAuthored) : entries;
-  const entryVecs = await embed(src.map(embedTextFor("deduped")));
+  const entryVecs = await embed(src.map(embedTextFor("deduped")), "document");
 
   console.log(`\n=== ${population} ===`);
   console.log(`  thr    actions firing   total fires   fires/action`);
@@ -89,7 +84,7 @@ for (const population of ["authored", "imported"]) {
 // For every semantic hit, check whether the action literally contains one of that entry's keywords.
 {
   const src = entries;
-  const entryVecs = await embed(src.map(embedTextFor("deduped")));
+  const entryVecs = await embed(src.map(embedTextFor("deduped")), "document");
   console.log(`\n\n=== Does semantic lore add anything the keyword pass misses? (imported) ===`);
   console.log(`  thr    fires   also keyword-matched   NOVEL (keyword-free)`);
   for (const thr of [0.30, 0.35, 0.40, 0.42, 0.44, 0.46]) {

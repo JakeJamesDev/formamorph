@@ -60,7 +60,7 @@ type Sample = { note: string; turns: SampleEntry[] };
 
 /** The action's vector beside the world's, or null without an embedder. */
 async function vectorsOf(ctx: WorldCtx, turn: Turn, embed: Embed | null): Promise<SelectionVectors | null> {
-  return ctx.vectors && embed ? { query: (await embed([turn.action]))[0], ...ctx.vectors } : null;
+  return ctx.vectors && embed ? { query: (await embed([turn.action], 'query'))[0], ...ctx.vectors } : null;
 }
 
 type ArmRequest = { messages: Message[]; selection: SelectedRecord[] | null; authoredState: string[]; recalled: number[] };
@@ -156,7 +156,7 @@ async function cosinesOf(ctx: WorldCtx, turn: Turn, embed: Embed): Promise<Cosin
   const records = (kind: 'entity' | 'location', list: readonly { id: string; name: string }[]) =>
     rankCosines(vectors.query, list.flatMap((r) => { const vec = vectors.records.get(r.id); return vec ? [{ key: `${kind[0]}:${ctx.nameOf(kind, r.id)}`, vec }] : []; }));
   const digests = [...turn.digests];
-  const digestVecs = digests.length ? await embed(digests.map(([, d]) => d)) : [];
+  const digestVecs = digests.length ? await embed(digests.map(([, d]) => d), 'document') : [];
   return {
     entity: records('entity', ctx.data.entities),
     location: records('location', ctx.data.locations),

@@ -10,6 +10,7 @@ import { chromium, type Page, type Route } from 'playwright';
 import { defaultSummaryPrompt, defaultSystemPrompt } from '@/components/game/GamePrompts';
 import { HOSTED_ENDPOINT } from '@/contexts/settingsDefaults';
 import { selectionEmbedText } from '@/lib/contextSelection';
+import type { Embedder } from '@/lib/embedder';
 import { enterWorld, startDevServer } from './appDriver.mjs';
 import { nodeTextEmbedder } from './help-node-embedder';
 import { openRun } from './runRecord.mjs';
@@ -67,13 +68,13 @@ function replyText(body: string): string {
 }
 
 /** The world's meaning-key vectors, built once per world. */
-async function meaningFor(world: RetrievalWorld, embed: (texts: string[]) => Promise<Float32Array[]>) {
+async function meaningFor(world: RetrievalWorld, embed: Embedder['embed']) {
   const index = [...indexWorld(world)];
   const recs = index.filter(([, v]) => v.kind !== 'd');
   const lore = index.filter(([, v]) => v.kind === 'd');
-  const recVecs = await embed(recs.map(([, v]) => selectionEmbedText(v.record)));
+  const recVecs = await embed(recs.map(([, v]) => selectionEmbedText(v.record)), 'document');
   const { entryEmbedText } = await import('@/lib/semanticDictionary');
-  const loreVecs = await embed(lore.map(([, v]) => entryEmbedText(v.record as Parameters<typeof entryEmbedText>[0])));
+  const loreVecs = await embed(lore.map(([, v]) => entryEmbedText(v.record as Parameters<typeof entryEmbedText>[0])), 'document');
   return {
     records: recs.map(([key], i) => ({ key, vec: recVecs[i] })),
     lore: new Map(lore.map(([, v], i) => [loreVectorKey(v.record), loreVecs[i]])),
@@ -95,7 +96,7 @@ const LEGEND = [
 ];
 
 /** Opens a run for `world` and returns a scorer that writes each labeled turn as it lands. */
-async function openScoring(worldKey: string, header: Record<string, unknown>, embed: (texts: string[]) => Promise<Float32Array[]>) {
+async function openScoring(worldKey: string, header: Record<string, unknown>, embed: Embedder['embed']) {
   const world = readJson<RetrievalWorld>(path.join(ROOT, scripts[worldKey].world));
   // The endpoint serves `default` under a drifting build; its `root` names the build this run hit.
   const served = await fetch(`${HOSTED_ENDPOINT}/models`).then((r) => r.json() as Promise<{ data?: { root?: string }[] }>).catch(() => null);
@@ -138,7 +139,7 @@ async function openScoring(worldKey: string, header: Record<string, unknown>, em
       if (!need || !action) return;
       appendFileSync(capturePath, `${JSON.stringify({ arm, turn, type: 'scored' })}\n`);
       const { messages } = request;
-      const [query] = await embed([action]);
+      const [query] = await embed([action], 'query');
       const vectors: MeaningVectors = { query, ...meaning };
       const input = { turn, action, messages, actions: s.actions, narrations: s.narrations, digests: s.digests, meaning: vectors };
       const score = scoreTurn(world, need, input);

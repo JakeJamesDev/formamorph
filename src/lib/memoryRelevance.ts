@@ -4,7 +4,7 @@ import { contentHash } from './contentHash';
 /**
  * Pure scoring core of semantic memory: ranks digest-band memories by relevance to the current action
  * so budget trimming can drop the least relevant instead of the oldest. Kept free of worker/IndexedDB
- * imports so the math is unit-testable; embedding production lives in embeddingWorker/embeddingCache.
+ * imports so the math is unit-testable; embedder.ts makes the vectors and embeddingCache keeps them.
  */
 
 /** The embedding model every cached vector must come from; part of each cache key so a model swap

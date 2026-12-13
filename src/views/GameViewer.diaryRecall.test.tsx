@@ -154,7 +154,7 @@ describe('the diary entries a character is sent', () => {
     // Semantic Lore still embeds the action, so a missing vector is not what stops the relevant ones.
     store({ semanticMemory: 'false', semanticLore: 'true', newestDiaryEntries: '3', relevantDiaryEntries: '4' });
     expect(await entriesSent({ embedded: false })).toEqual([8, 9, 10]);
-    expect(embedTexts).toHaveBeenCalledWith([ACTION], expect.any(Number));
+    expect(embedTexts).toHaveBeenCalledWith([ACTION], 'query', expect.any(Number));
   });
 });
 

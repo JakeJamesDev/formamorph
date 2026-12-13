@@ -11,13 +11,14 @@
 // Scoring constants (half-life) and prompts are grabbed from src at runtime so the probe can't drift.
 //
 // Usage:
-//   node semantic-band-probe.mjs --stage trim [--budget 340]
-//   node semantic-band-probe.mjs --stage recall [--endpoint URL] [--model default] [--runs 3] [--only letter] [--budget 340]
+//   npx vite-node testing/baseline/harness/semantic-band-probe.mjs -- --stage trim [--budget 340]
+//   npx vite-node testing/baseline/harness/semantic-band-probe.mjs -- --stage recall [--endpoint URL] [--model default] [--runs 3] [--only letter] [--budget 340]
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { pipeline } from "@huggingface/transformers";
+import { loadEmbedder } from "@/lib/embedder";
+import { EMBEDDING_MODEL_ID, RELEVANCE_HALF_LIFE_TURNS as HALF_LIFE } from "@/lib/memoryRelevance";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -49,9 +50,6 @@ const grab = (name) => {
 };
 const SYS = grab("defaultSystemPrompt");
 const RECAP = grab("defaultRecapUserPrompt");
-const relevanceSrc = await readFile(path.join(REPO_ROOT, "src/lib/memoryRelevance.ts"), "utf8");
-const HALF_LIFE = Number(relevanceSrc.match(/RELEVANCE_HALF_LIFE_TURNS = (\d+)/)[1]);
-const MODEL_ID = relevanceSrc.match(/EMBEDDING_MODEL_ID = '([^']+)'/)[1];
 const bandingSrc = await readFile(path.join(REPO_ROOT, "src/lib/turnBanding.ts"), "utf8");
 const RECENT_IMMUNE = Number(bandingSrc.match(/RANKED_RECENT_IMMUNE = (\d+)/)[1]);
 
@@ -102,22 +100,17 @@ const trimRanked = (items, scores, nowLine) => {
 };
 
 // --- embeddings (same model id as the app; node caches under ~/.cache/huggingface) ---
-console.log(`Loading ${MODEL_ID} (q8, first run downloads ~23 MB)…`);
-const extractor = await pipeline("feature-extraction", MODEL_ID, { dtype: "q8" });
-const embed = async (texts) => {
-  const out = await extractor(texts, { pooling: "mean", normalize: true });
-  const [n, d] = out.dims;
-  return Array.from({ length: n }, (_, r) => out.data.slice(r * d, (r + 1) * d));
-};
+console.log(`Loading ${EMBEDDING_MODEL_ID} (q8, first run downloads ~23 MB)…`);
+const { embed } = await loadEmbedder();
 const cos = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 
-const digestVecs = await embed(digests);
+const digestVecs = await embed(digests, "document");
 const items = digests.map((text, idx) => ({ text, idx }));
 
 const scoresFor = async (c) => {
   // Query mirrors computeRelevanceScores: the bare action. Appending location/participants poisoned
   // ranking (location terms dominate — the letter target ranked 15/28 with the clause, 5/28 without).
-  const [qv] = await embed([c.action]);
+  const [qv] = await embed([c.action], "query");
   const scores = new Map();
   digests.forEach((_, i) => {
     const age = digests.length - 1 - i;

@@ -4,15 +4,16 @@
 //      band candidates are the last milestoneSelect input's numbered digests; cosine failed to
 //      rank the target into the top-12 (cap) — the A/B's verified loss mechanism.
 //   2. The same-cast fixture (semantic-recall-margin-cases.json): return-target ranks + margins.
-// For each case: target rank under cosine (all-MiniLM-L6-v2 q8, the app's embedder) vs under the
+// For each case: target rank under cosine (the app's embedder) vs under the
 // cross-encoder (Xenova/ms-marco-MiniLM-L-6-v2 q8), plus per-pair CE latency (app viability).
 //
-// Usage:  node t6-rerank-probe.mjs [--cap 12]
+// Usage:  npx vite-node testing/baseline/harness/t6-rerank-probe.mjs -- [--cap 12]
 
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { pipeline, AutoTokenizer, AutoModelForSequenceClassification } from "@huggingface/transformers";
+import { AutoTokenizer, AutoModelForSequenceClassification } from "@huggingface/transformers";
+import { loadEmbedder } from "@/lib/embedder";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const RUNS_DIR = path.resolve(HARNESS_DIR, "../runs");
@@ -55,19 +56,12 @@ for (const a of fx.actions.filter((a) => a.expect.length)) {
 }
 
 console.log(`Loading embedder + cross-encoder (q8)…`);
-const relevanceSrc = await readFile(path.resolve(HARNESS_DIR, "../../../src/lib/memoryRelevance.ts"), "utf8");
-const EMBED_ID = relevanceSrc.match(/EMBEDDING_MODEL_ID = '([^']+)'/)[1];
-const embedder = await pipeline("feature-extraction", EMBED_ID, { dtype: "q8" });
+const { embed } = await loadEmbedder();
 // Raw logits, not the text-classification pipeline: its sigmoid saturates every pair at 1.000 on
 // this domain, collapsing the ranking to input order (verified — a positional artifact, not a bug
 // in the model). Logits keep the full ordering.
 const CE_IDS = (argVal("--ce", "Xenova/ms-marco-MiniLM-L-6-v2,jinaai/jina-reranker-v1-turbo-en,mixedbread-ai/mxbai-rerank-xsmall-v1")).split(",");
 
-const embed = async (texts) => {
-  const out = await embedder(texts, { pooling: "mean", normalize: true });
-  const [n, d] = out.dims;
-  return Array.from({ length: n }, (_, r) => out.data.slice(r * d, (r + 1) * d));
-};
 const cos = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 
 const rankOf = (scores, target) => scores.map((s, i) => ({ s, i })).sort((a, b) => b.s - a.s).findIndex((x) => x.i === target) + 1;
@@ -75,7 +69,8 @@ const rankOf = (scores, target) => scores.map((s, i) => ({ s, i })).sort((a, b) 
 // Cosine baseline once.
 const cosRanks = [];
 for (const c of cases) {
-  const [qv, ...dv] = await embed([c.query, ...c.digests]);
+  const [qv] = await embed([c.query], "query");
+  const dv = await embed(c.digests, "document");
   const cosS = dv.map((v) => cos(qv, v));
   cosRanks.push(Math.min(...c.targets.map((t) => rankOf(cosS, t))));
 }

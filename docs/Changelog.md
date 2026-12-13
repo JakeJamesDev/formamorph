@@ -57,6 +57,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The choices context probe compares the shipped choices prompt with the fuller one it replaced.** `choices-context-probe.cli.ts` replays captured turns and scores format, talk, gestures and names. The Probe Viewer shows each reply.
   - **The narrated move probe now has a town of 25 places and an arm with the yes-or-no check.** Run `location-narrated-probe.cli.ts` with `--arms narrated,checked` to compare them. The Probe Viewer shows each reply.
   - **The new diary use probe checks whether characters act on older diary entries that don't fit the action.** Run `diary-use-probe.cli.ts` to compare the newest five entries with three newest plus the two closest older ones. The Probe Viewer shows each reply.
+  - **The app, the help vector build and the probes now load the embedding model through one module, `src/lib/embedder.ts`.** Each call says whether its texts are queries or documents. Seven `.mjs` probes now run with `npx vite-node`, and the diary use probe picks entries with the app's model.
 
 #### 🔧 Fixed
 

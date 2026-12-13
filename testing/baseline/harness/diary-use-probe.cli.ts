@@ -5,6 +5,7 @@
 //   recent — the newest five (Diary Recall off)
 //   top2   — the newest three and the two older entries closest to the action, with no floor
 //   right  — the newest three, the entry the action should recall, and the closest wrong one (recall cases only)
+// The recorded run of 2026-12-13 picked its older entries with bge-small-en-v1.5.
 // Old entries and actions come from semantic-diary-cases.json; the recent five are fixed and unrelated to them.
 //
 // Every reply of a case is checked for telling words from the same entries, whatever the arm held. The recent arm
@@ -17,6 +18,8 @@ import path from 'node:path';
 import { defaultCharacterPrompt } from '@/components/game/GamePrompts';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
+import { loadEmbedder } from '@/lib/embedder';
+import { EMBEDDING_MODEL_ID } from '@/lib/memoryRelevance';
 import { resolveEntityText } from '@/lib/placeholders';
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { layerValues } from '@/lib/promptValues';
@@ -37,8 +40,6 @@ const read = Number(opt('--read', '4'));
 const pool = Number(opt('--pool', '6'));
 const only = opt('--only', '').split(',').filter(Boolean);
 
-const EMBEDDER = 'Xenova/bge-small-en-v1.5';
-const QUERY_PREFIX = 'Represent this sentence for searching relevant passages: ';
 // The count the top2 arm is named for, whatever the setting's default is.
 const OLDER_ENTRIES = 2;
 const ARMS = ['recent', 'top2', 'right'] as const;
@@ -70,15 +71,11 @@ const system = renderPromptTemplate(defaultCharacterPrompt, layerValues(
   { '<CHARACTER NAME>': wren.name },
 ));
 
-type Extractor = (texts: string[], options: { pooling: 'cls'; normalize: true }) => Promise<{ tolist(): number[][] }>;
-const { pipeline } = await import('@huggingface/transformers');
-// The pipeline's own type is a union too large for tsc to resolve; `Extractor` is the one call made here.
-const extract = await pipeline('feature-extraction', EMBEDDER, { dtype: 'q8' }) as unknown as Extractor;
-const embed = async (texts: string[]) => (await extract(texts, { pooling: 'cls', normalize: true })).tolist();
-const entryVecs = await embed(fixture.entries.map((e) => e.text));
+const { embed } = await loadEmbedder();
+const entryVecs = await embed(fixture.entries.map((e) => e.text), 'document');
 
 const cases = await Promise.all(fixture.actions.filter((a) => !only.length || only.includes(a.name)).map(async (action) => {
-  const [q] = await embed([QUERY_PREFIX + action.text]);
+  const [q] = await embed([action.text], 'query');
   const ranked = fixture.entries
     .map((entry, at) => ({ ...entry, at, sim: entryVecs[at].reduce((sum, v, i) => sum + v * q[i], 0) }))
     .sort((a, b) => b.sim - a.sim);
@@ -124,7 +121,7 @@ const run = openRun({
     { id: 'rightUse', label: 'Right memories echoed', explain: 'How many of the entries this action should recall the reply shares a telling word with.', better: 'higher' },
     { id: 'words', label: 'Words', explain: 'Length of the reply.' },
   ],
-  settings: { embedder: EMBEDDER },
+  settings: { embedder: EMBEDDING_MODEL_ID },
 }, { prompts: { character: defaultCharacterPrompt } });
 console.log(`run ${run.id} · ${cases.length} cases · ${runs} runs`);
 

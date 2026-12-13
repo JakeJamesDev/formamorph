@@ -13,6 +13,7 @@ Spec: "Part B: the model", "cutoffs", "download and cleanup" and "shipped help v
 **Context Selection:** its lore cutoff moves with this change, and its meaning cutoff stops working under LEAF. Do not tune that one here. Every Context Selection ticket has landed, and the Story Planning spec session, whose probes use the same picks, was told on 2026-12-13. Before the first edit, check that no Story Planning ticket is `in-progress`.
 
 - The app loads our pinned copy from ticket 02. The shared module from ticket 03 learns LEAF: the model's own sentence output, normalized, 1,024 numbers, with the prefix on queries only. The cached-file list includes the second weights file and uses the pinned address.
+- **A cut download must show as an error.** On the server, transformers.js 4.3.2 left an unhandled rejection when LEAF's graph file failed while its second weights file still loaded (ticket 06). Check the app's version for the same fault, in the worker and in Node.
 - The cutoffs change together, with the values in the spec's table. Semantic Lore is 0.67.
 - The diary near-duplicate value (0.86) comes from digests. Measure it on diary entries. If the result disagrees, ask the spec session before changing it.
 - The section vectors store one signed byte per number, scaled per vector, and are normalized again on load. Rebuild them. The help pack keeps float32 and its format version. Update the help pack's format document.
@@ -23,8 +24,9 @@ Spec: "Part B: the model", "cutoffs", "download and cleanup" and "shipped help v
 ## Acceptance criteria
 
 - [ ] The real-model check passes, and fails on a missing prefix and on the token mean. The measured spread is in this ticket.
-- [ ] On the 264 actions, the finished code path gives a top 12 of about 95.8%, in Node and in a browser worker.
+- [ ] On the 264 actions (`semantic-oblique-cases.json`), the finished code path gives a top 12 of about 95.8% in Node and 96.2% in a browser worker, the numbers in the note. The tracked phone-check page can drive the browser run.
 - [ ] The lore, scene recall, recall Tool and help search results match the numbers in the note. Any difference is explained in this ticket.
+- [ ] A failed download of either LEAF file, the graph or the weights, shows the error with Retry and leaves no unhandled rejection.
 - [ ] The diary near-duplicate measurement is in this ticket.
 - [ ] A one-byte vector reads back normalized, and the section vector file is about 1 MB.
 - [ ] The help pack builds with the new model name and size, and still passes the format version that the server reads today.

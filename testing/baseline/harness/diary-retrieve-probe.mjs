@@ -5,12 +5,13 @@
 // shipped value. Positive actions must share no distinctive word with their expected entry (asserted,
 // 4+ letter words) so hits come from meaning.
 //
-// Usage:  node diary-retrieve-probe.mjs [--cap 2] [--sweep 0.25,0.3,0.35,0.4,0.45,0.5]
+// Usage:  npx vite-node testing/baseline/harness/diary-retrieve-probe.mjs -- [--cap 2] [--sweep 0.25,0.3,0.35,0.4,0.45,0.5]
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { pipeline } from "@huggingface/transformers";
+import { loadEmbedder } from "@/lib/embedder";
+import { EMBEDDING_MODEL_ID } from "@/lib/memoryRelevance";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -24,8 +25,6 @@ const { entries, actions } = JSON.parse(await readFile(path.resolve(HARNESS_DIR,
 
 const recallSrc = await readFile(path.join(REPO_ROOT, "src/lib/tools/toolRecall.ts"), "utf8");
 const SHIPPED = Number(recallSrc.match(/RECALL_DIARY_SIM_THRESHOLD = ([\d.]+)/)[1]);
-const relevanceSrc = await readFile(path.join(REPO_ROOT, "src/lib/memoryRelevance.ts"), "utf8");
-const MODEL_ID = relevanceSrc.match(/EMBEDDING_MODEL_ID = '([^']+)'/)[1];
 
 // Guard: no distinctive (4+ letter) word shared between a positive action and its expected entry.
 const words = (s) => new Set(s.toLowerCase().match(/[a-z]{4,}/g) || []);
@@ -37,17 +36,12 @@ for (const a of actions) {
   }
 }
 
-console.log(`Loading ${MODEL_ID} (q8)…`);
-const extractor = await pipeline("feature-extraction", MODEL_ID, { dtype: "q8" });
-const embed = async (texts) => {
-  const out = await extractor(texts, { pooling: "mean", normalize: true });
-  const [n, d] = out.dims;
-  return Array.from({ length: n }, (_, r) => out.data.slice(r * d, (r + 1) * d));
-};
+console.log(`Loading ${EMBEDDING_MODEL_ID} (q8)…`);
+const { embed } = await loadEmbedder();
 const cos = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 
-const entryVecs = await embed(entries.map((e) => e.text));
-const actionVecs = await embed(actions.map((a) => a.text));
+const entryVecs = await embed(entries.map((e) => e.text), "document");
+const actionVecs = await embed(actions.map((a) => a.text), "query");
 
 console.log(`\nPer-action similarities (■ = expected):`);
 actions.forEach((a, ai) => {

@@ -8,7 +8,7 @@
 // Every approach goes through the shipped block builder, `helpSections`, with its own search in place of the
 // keyword search. So the open screen's section, the follow-up rule and the size budget are the same for all.
 //   keyword   the shipped Docs Index search, with the docs' keyword lines (the word map, ticket 43)
-//   semantic  sections ranked by the dot product of MiniLM vectors, the model semantic memory ships
+//   semantic  sections ranked by the dot product of vectors from the app's embedding model
 //   hybrid    the keyword and the semantic rankings merged by reciprocal rank fusion
 //   ai        with `--ai`: a first request lists every section heading, and the model copies the lines it picks
 // The mixes fuse the rankings of the approaches they name the same way: ai+keyword, ai+keyword+semantic.
@@ -61,7 +61,7 @@ import type { World } from '@/types';
 import { EMBEDDING_MODEL_ID } from '@/lib/memoryRelevance';
 import type { Surface } from '@/lib/surface/surfaceRegistry';
 import { exactDocsIndex, INTENT_PROMPT, mean, noUsage, probeSnapshot, sessionFetch, withoutEarlierAnswer, type ProbeTarget, type Usage } from './help-probe-shared';
-import { nodeEmbedder } from './help-node-embedder';
+import { nodeEmbedder, nodeTextEmbedder } from './help-node-embedder';
 import { loadBlindCases, loadKnownCases, RECALL_KINDS, RECALL_SETS, type RecallCase, type RecallKind, type RecallSet } from './help-recall-cases';
 import { chunksOf, scoreRecall, summarizeRecall, type RecallScore } from './help-recall-score';
 
@@ -196,7 +196,6 @@ async function firstAnswers(target: ProbeTarget, rules: Pick<HelpQuestion, 'scre
 
 // ── Semantic ─────────────────────────────────────────────────────────────────
 
-type Extractor = (texts: string[], options: { pooling: 'mean'; normalize: true }) => Promise<{ dims: number[]; data: Float32Array; dispose(): void }>;
 interface SemanticCost { loadMs: number; loadRssMb: number; vectors: number; vectorBytes: number; queryMs: number }
 
 /**
@@ -212,26 +211,13 @@ function textsOf({ section, line: head }: GuideSection): string[] {
 async function loadSemantic(queries: string[]): Promise<{ search: DocsIndex; cost: SemanticCost; queryMs: Map<string, number> }> {
   const rssBefore = process.memoryUsage().rss;
   const loadStarted = performance.now();
-  // The app's worker loads the same model and weights (`embeddingWorker.ts`); it runs them on WASM, this on the Node runtime.
-  const { pipeline } = await import('@huggingface/transformers');
-  // The pipeline's own type is a union too large for tsc to resolve; `Extractor` is the one call this probe makes.
-  const extractor = await pipeline('feature-extraction', EMBEDDING_MODEL_ID, { dtype: 'q8' }) as unknown as Extractor;
-  const embed = async (texts: string[]): Promise<Float32Array[]> => {
-    const vectors: Float32Array[] = [];
-    for (let at = 0; at < texts.length; at += 16) {
-      const output = await extractor(texts.slice(at, at + 16), { pooling: 'mean', normalize: true });
-      const [rows, dims] = output.dims;
-      for (let r = 0; r < rows; r++) vectors.push(output.data.slice(r * dims, (r + 1) * dims));
-      output.dispose();
-    }
-    return vectors;
-  };
-  await embed(['warm up']);
+  const embed = await nodeTextEmbedder();
+  await embed(['warm up'], 'query');
   const loadMs = performance.now() - loadStarted;
   const loadRssMb = (process.memoryUsage().rss - rssBefore) / 2 ** 20;
 
   const texts = guide.flatMap((entry) => textsOf(entry).map((text) => ({ id: entry.section.id, text })));
-  const vectors = await embed(texts.map((t) => t.text));
+  const vectors = await embed(texts.map((t) => t.text), 'document');
   const entries = texts.map((t, at) => ({ id: t.id, vector: vectors[at] }));
 
   // One question at a time, as the app embeds it.
@@ -239,7 +225,7 @@ async function loadSemantic(queries: string[]): Promise<{ search: DocsIndex; cos
   const queryMs = new Map<string, number>();
   for (const query of queries) {
     const started = performance.now();
-    queryVectors.set(query, (await embed([query]))[0]);
+    queryVectors.set(query, (await embed([query], 'query'))[0]);
     queryMs.set(query, performance.now() - started);
   }
 

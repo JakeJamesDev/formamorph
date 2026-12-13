@@ -472,7 +472,7 @@ const codeTestHomeOf = (surface: Surface | null | undefined, focus: HelpFocus | 
 async function questionVector(question: string, embedder: HelpEmbedder): Promise<Float32Array | null> {
   try {
     if (!(await embedder.open())) return null;
-    return (await withTimeout(embedder.embed([question]), EMBED_BOUND_MS, null))?.[0] ?? null;
+    return (await withTimeout(embedder.embed([question], 'query'), EMBED_BOUND_MS, null))?.[0] ?? null;
   } catch {
     return null;
   }
