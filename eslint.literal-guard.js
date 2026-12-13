@@ -46,7 +46,7 @@ export const VENDORED = ['src/components/game/statusGlyphs/animate-ui/**']
 /** Formaquestion's prompt text, tool descriptions and tool results: only the model reads them (spec Q7, Q15). */
 const HELP_PROMPT_COPY = [
   'src/lib/formaquestion/{helpPrompt,helpCodeRider,helpWorldRules,helpIntent,helpPicks,helpRoll,helpFace,helpCodeTest}.ts',
-  'src/lib/formaquestion/{docsLookup,gameWorld,storySoFar,helpCreate,surfaceHint,generalKnowledge,entityBlock,worldIndex}.ts',
+  'src/lib/formaquestion/{docsLookup,gameWorld,storySoFar,helpCreate,surfaceHint,generalKnowledge,entityBlock,worldIndex,ownedPlaceholders}.ts',
 ]
 
 /**

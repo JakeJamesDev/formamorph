@@ -170,8 +170,18 @@ Today the compiler accepts a World Option source link that does nothing, and a p
 - **Intents:** the pin follows the plan. Chat and Create send no world block, so they send no pin.
 - The pin goes out even when every search source is off, as long as the plan sends the world block.
 - **App questions stay app questions:**
-  - On a Help Intent, the pinned source does not count when the app decides if an answer is general knowledge. On every other Intent it counts, because the answer can rest on it alone.
+  - On a Help Intent, the pinned source does not count when the app decides if an answer is general knowledge. On every other Intent it counts, because the answer can rest on it alone. With Sort Questions off there is no Intent, so it does not count.
   - A follow-up's topic is the first source that is neither the screen's lead nor the pin, then the lead, then the pin.
+- **Request layout (ticket 02 settles it, before more pages are built):**
+  - Ticket 01 gave the model each question's true facts at the start of the world block. It answered 45 of 90, and recited the guide for the rest. With the facts in a short prompt and no guide, it answered 123 of 135. So facts on a page are not enough.
+  - Ticket 02 runs the same test with the pinned page in different places, and with fewer guide sections beside it. The current layout is the control in the same batch. It keeps the layout that answers the most questions and does not lower the app question group.
+  - Layout changes come first. A change to the prompt's words needs its own arm in the probe.
+  - This applies only when a page is pinned. Requests with no pin, and all in-game requests, stay byte-equal.
+  - The 90% covers every fact group except "not listed". The report splits the cases with a real page from the cases with a stand-in page, because a page of facts alone is easier to answer from.
+  - Fewer guide sections go out only when the Intent is not Help, so app questions keep their guide. If item questions sorted as Help still fail then, the ticket brings its numbers to the spec session.
+  - If no layout reaches 90% with the facts given, ticket 02 brings its numbers to the spec session before it lands.
+- **Scripts tab:** a script that a stat, trait, item or World Tool owns has no page, so its owner is the open item.
+- The screen line never holds a raw chip token, with a pin or without one.
 
 ### No open item (Q9)
 
@@ -188,7 +198,10 @@ Today the compiler accepts a World Option source link that does nothing, and a p
 - **"None":** a page prints it for placeholders, requirements, enabled and unlock conditions, pins, modifiers and starting items. Other empty fields print nothing.
 - Conditions read in the editor's words for Requirement Rows, through the formatter the app has, in fixed English. No second formatter.
 - Ids, tokens and field names never show. Chips read as `{Name}`, never as a Roll, in page titles and source names too.
-- **Owned placeholders:** one line each with type, values and weights. A long value list is cut with a count.
+- **Owned placeholders:** one line each with type and values. A Wildcard value always has its weight. Variables and Objects have none, because they never draw.
+  - Cuts, each with a count: 20 values per placeholder and 30 placeholders per owner. One value is cut at its first line or at 160 characters.
+  - A Blueprint Copy prints the values and weights it reads. A nested placeholder prints its path.
+  - Where a parent sets its own weights on a shared placeholder, the owner's line says so and prints no weights. The Placeholder page gives them.
 - **Used by:** Placeholder pages list each Pin source. Effect pages list the items and traits that give them. Trait pages list every Condition that names them, and each item and trait row that gives them. Long lists are cut with a count.
 - **Images:** an image with a Visibility rule gets one line with its name or position, and the rule.
 

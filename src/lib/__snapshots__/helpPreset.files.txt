@@ -195,6 +195,7 @@ src/lib/formaquestion/mascot.ts
 src/lib/formaquestion/mascotPresets.ts
 src/lib/formaquestion/mascotRigEdits.ts
 src/lib/formaquestion/mascotTransition.ts
+src/lib/formaquestion/ownedPlaceholders.ts
 src/lib/formaquestion/playerView.ts
 src/lib/formaquestion/storySoFar.ts
 src/lib/formaquestion/windowBox.ts

@@ -25,6 +25,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Wiki:**
     - **The wiki sidebar now marks the page you are on and lists its sections.** Page groups open and close. Longer pages also start with an On this page list, which helps on mobile.
     - **The wiki's Scripts Reference and World Format pages now start with their sections closed.** Select a heading to open its section. Scripts Reference starts with a table of common tasks and groups its sections by topic. Links from the wiki, the help window and the Discord help bot open the right section.
+  - **Formaquestion:**
+    - **In the World Editor, you can ask Formaquestion to check the placeholders of an item or an entity.** It reads each one's type, values and weights. It also now reads Regen in the unit you chose, and whether an item stacks.
   - **The wiki and help window now list what a rewind puts back and what it keeps.** The How to Play page covers stats, World Options, items, memories, your own edits and script changes.
   - **The narrator now reads where each character is: here, nearby, elsewhere, or away.** The default narration prompt lists everyone in one Entities block with that line. In Custom Prompts, the Entities chip adds a **Roster** scope and a **Presence** option. The Test Bench's **AI Context** tab shows the block as **Entity Roster**.
 - **🛠️ Developer tooling**

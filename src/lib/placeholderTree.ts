@@ -88,6 +88,21 @@ export function sharedWeightSite(
 }
 
 /**
+ * The original a shared row's override key names: the value holding the row's chip, then each placeholder
+ * the key walks below it. `null` where any step is gone, because a key with a broken step weights nothing.
+ */
+export function sharedWeightOriginal(placeholder: Placeholder, byId: ReadonlyMap<string, Placeholder>, key: string): Placeholder | null {
+  const [valueId, ...under] = key.split(ROW_SEP);
+  const value = (placeholder.values ?? []).find((v) => v.id === valueId);
+  let at = value && byId.get(chipTargetId(value.text) ?? '');
+  for (const id of under) {
+    if (!at || !holdsAsChip(at, id)) return null;
+    at = byId.get(id);
+  }
+  return at ?? null;
+}
+
+/**
  * How likely the row at `rowId` is to be reached at all, as a percentage: the chance of every value walked
  * to get there, multiplied down the chain. A top-level row is always reached, so it reads 100. Crossing an
  * Object costs nothing — it applies every value — and crossing a Wildcard costs the chance of the value

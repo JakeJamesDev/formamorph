@@ -11,9 +11,9 @@ import { i18n } from '@/i18n/instance';
 import type { OpeningKey } from '@/lib/drawnOpening';
 import {
   collectPlaceholderPlacements, decodePlaceholderToken, describePlaceholders, encodePlaceholderToken,
-  hasPlaceholders, lonePlaceholderToken, parsePlaceholderText, placeholderChildren, placeholderIsChoice,
+  hasPlaceholders, parsePlaceholderText, placeholderChildren, placeholderIsChoice,
   placeholderKindNoun, placeholderWeight, pinText, relinkedPin,
-  resolvePlaceholders, SHARED_PATH_SEP,
+  resolvePlaceholders,
   type PlaceholderFinding, type PlaceholderPick, type PlaceholderToken,
 } from '@/lib/placeholders';
 import { labelPlaceholders, worldPlacementLetters, type PlacementLetters } from '@/lib/placementLetters';
@@ -26,7 +26,7 @@ import { copyOf, effectiveCopy } from '@/lib/blueprints';
 import { copyNeeds, isUntouchedCopy, type CopyNeed } from '@/lib/blueprintCopies';
 import { acceptsBlueprintChips, type ChipField } from '@/lib/blueprintChips';
 import { blueprintIds, copyName } from '@/lib/placeholderBlueprints';
-import { holdsAsChip, qualifiedPlaceholderName } from '@/lib/placeholderTree';
+import { holdsAsChip, qualifiedPlaceholderName, sharedWeightOriginal } from '@/lib/placeholderTree';
 import {
   allPlaceholders, mapAllPlaceholders, placeholderOwners, withoutPlaceholders, type PlaceholderSlices,
 } from '@/lib/placeholderHomes';
@@ -3839,25 +3839,6 @@ const placeholderDuplicateSlot: Rule = {
 // every write, and cutting a shared row prunes the override map with it. A hand-edited world is what gets
 // here, and none of it is visible anywhere else — an owner reference is data, and a dead override key
 // silently changes no odds at all.
-
-/**
- * The original a shared row's override key names: the value holding the row's chip, then each placeholder
- * the key walks below it. `null` where any step is gone — a key routing through nothing weights nothing,
- * and the broken chip it routes through is already the dangling rule's finding.
- */
-const sharedWeightOriginal = (
-  placeholder: Placeholder, byId: Map<string, Placeholder>, key: string,
-): Placeholder | null => {
-  const [valueId, ...under] = key.split(SHARED_PATH_SEP);
-  const value = (placeholder.values ?? []).find((v) => v.id === valueId);
-  const lone = value && lonePlaceholderToken(value.text);
-  let at = lone ? byId.get(decodePlaceholderToken(lone)?.id ?? '') : undefined;
-  for (const id of under) {
-    if (!at || !holdsAsChip(at, id)) return null;
-    at = byId.get(id);
-  }
-  return at ?? null;
-};
 
 /** Each of a placeholder's overrides that weights values its original no longer carries — the twin of
  *  {@link deadWeightKeys} for a shared row, whose weights live on the placeholder rather than on the pool. */
