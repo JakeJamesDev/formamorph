@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 Spec session: embedder-upgrade — spec
-Status note: Part A (Older Entries) can start now. No Part B code (LEAF) before the phone check passes (Q4, Q10, Q15). One review agent read this spec against both repos on 2026-12-13, and its findings are folded in.
+Status note: Part A (Older Entries) has landed. LEAF passed the phone check on 2026-12-13 (Q4, Q10, Q15), so Part B can be built. One review agent read this spec against both repos on 2026-12-13, and its findings are folded in.
 
 Evidence and measurements: `docs-internal/notes/embedder-upgrade/notes.md`. Rulings are R2 to R4 and Q1 to Q15, listed under Rulings below.
 
@@ -118,7 +118,7 @@ Diary Recall has a second problem. It brings back an older diary entry only when
 ### Part B: the model
 
 - **Our own copy** lives on the project's Hugging Face account, beside the patched Kokoro model. It holds the tested q8 files unchanged, with the Apache 2.0 license and credit to the source. It keeps the source's config file, because that file tells the loader about the second weights file. The upload needs the user's yes at that time, and the signed-in account is checked first.
-- **The model id is a contract between the two repos.** Cached vectors, section vectors, the help pack and the bot all compare it exactly. The bot loads the same copy at the same revision. So the upload is its own step, right after the phone check, and its id and revision are written here before either repo builds on them: **id and revision: not set yet.**
+- **The model id is a contract between the two repos.** Cached vectors, section vectors, the help pack and the bot all compare it exactly. The bot loads the same copy at the same revision. So the upload is its own step, right after the phone check, and its id and revision are written here before either repo builds on them: id `JakeJamesDev/mdbr-leaf-mt-ONNX-Formamorph`, revision `0d5b589417843a19e0f95b08751f6d83e5f486f2`. The app's pin file holds the same two values.
 - **Changed files get a new id.** The vector key holds the id and not the revision, so new files under the old id would reuse old vectors.
 - **The app pins the repository and the revision**, in the way the Kokoro pin works. The cache check uses the pinned address.
 - **LEAF does not work through the current call.** Its vector is the model's own sentence output, not the mean of the token outputs. The worker loads the tokenizer and the model, reads that output, and normalizes it. The model has a second weights file, which the list of cached files must include.

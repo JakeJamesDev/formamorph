@@ -1,6 +1,6 @@
 # 02: Phone Check and Our Copy of LEAF
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -23,11 +23,40 @@ Then record the id and the revision in a pin file, in the way of the Kokoro pin,
 
 ## Acceptance criteria
 
-- [ ] On the PC, the page gives LEAF a top 12 of about 95.8% and MiniLM about 87.5%, the numbers in the note.
-- [ ] The page reports a missed limit as a fail, and a model that does not load as a fail with its error.
-- [ ] The phone's numbers for both models are in this ticket and in the note, with the phone model and the browser version.
-- [ ] After a pass: the pinned copy loads from Hugging Face, and its files match the tested ones by hash.
-- [ ] The test fixture is tracked and holds no personal data.
+- [x] On the PC, the page gives LEAF a top 12 of about 95.8% and MiniLM about 87.5%, the numbers in the note. *(96.2% and 87.1% on the app's runtime: one action of 264 each. The spec session accepted the difference.)*
+- [x] The page reports a missed limit as a fail, and a model that does not load as a fail with its error. *(Run with `?actionMs=5`, with `--without MongoDB/mdbr-leaf-mt`, and with a reload during LEAF.)*
+- [x] The phone's numbers for both models are in this ticket and in the note, with the phone model and the browser version. *(Results below, and "Phone check" in the note.)*
+- [x] After a pass: the pinned copy loads from Hugging Face, and its files match the tested ones by hash. *(All five files. Loaded in Node with an empty cache and in Chromium, cosine 1.0 to the source.)*
+- [x] The test fixture is tracked and holds no personal data. *(`testing/baseline/semantic-oblique-cases.json`: generated stories only. A search for addresses, links and phone numbers finds none.)*
 
 For you: open the test page on your Android phone, on the same Wi-Fi, and send the result.
 For you: approve the upload to Hugging Face.
+
+## Results
+
+**LEAF passes.** Pixel 8, Chrome 156, 2026-12-13. The user named the phone after the run, so the saved report says "not given".
+
+| On the phone | MiniLM | LEAF | Limit for LEAF |
+|---|---|---|---|
+| Load | 2,192 ms | 2,046 ms | – |
+| First action after load (also the slowest) | 388 ms | 336 ms | 2,000 ms |
+| One action (median) | 39 ms | 50 ms | – |
+| Eight memories in one call, median / slowest | 436 / 782 ms | 437 / 780 ms | 10,000 ms |
+| Right memory in the top 12 | 87.1% | 96.2% | 95% |
+| Top 12, memories in calls of eight (information only) | 87.5% | 95.5% | – |
+
+Nothing went over a limit, and all 264 ranks are the same as on the PC, for both models.
+
+Our copy: `JakeJamesDev/mdbr-leaf-mt-ONNX-Formamorph`, pinned in `src/lib/embeddingModelPin.json`. The user approved the upload.
+
+## Landed
+
+**Not verified**
+
+- The Android app itself. The check ran in Chrome, and the app runs in a WebView. The finished Android build gets one more phone check before release.
+- Other phones. The check ran on one Pixel 8.
+
+**For you**
+
+- Done: open the test page on your Android phone, on the same Wi-Fi, and send the result.
+- Done: approve the upload to Hugging Face.

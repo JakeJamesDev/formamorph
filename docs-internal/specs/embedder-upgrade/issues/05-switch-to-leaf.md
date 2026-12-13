@@ -10,7 +10,7 @@ Model rationale: Default model at high: the ticket has a `For you:` line, change
 
 Spec: "Part B: the model", "cutoffs", "download and cleanup" and "shipped help vectors"; rulings R4, Q1, Q8, Q12, Q13, Q14. LEAF replaces MiniLM in every on-device semantic feature.
 
-**Before the first edit:** ask the spec session whether the Context Selection session knows about this change. Its lore cutoff moves with it, and its meaning cutoff stops working under LEAF.
+**Context Selection:** its lore cutoff moves with this change, and its meaning cutoff stops working under LEAF. Do not tune that one here. Every Context Selection ticket has landed, and the Story Planning spec session, whose probes use the same picks, was told on 2026-12-13. Before the first edit, check that no Story Planning ticket is `in-progress`.
 
 - The app loads our pinned copy from ticket 02. The shared module from ticket 03 learns LEAF: the model's own sentence output, normalized, 1,024 numbers, with the prefix on queries only. The cached-file list includes the second weights file and uses the pinned address.
 - The cutoffs change together, with the values in the spec's table. Semantic Lore is 0.67.

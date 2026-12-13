@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory Model Phone Check</title>
+<style>
+  :root { color-scheme: dark; }
+  body { background: #14161a; color: #e6e8eb; font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 40rem; padding: 1rem; }
+  h1 { font-size: 1.4rem; }
+  label { display: block; margin-bottom: .25rem; }
+  input, textarea, button { box-sizing: border-box; font: inherit; width: 100%; }
+  input, textarea { background: #1e2228; border: 1px solid #596270; border-radius: .4rem; color: inherit; padding: .6rem; }
+  textarea { font: 12px/1.45 ui-monospace, monospace; height: 24rem; }
+  button { background: #3b82f6; border: 0; border-radius: .4rem; color: #fff; margin: .75rem 0; min-height: 3rem; }
+  button:disabled { opacity: .5; }
+  progress { height: 1rem; width: 100%; }
+  #verdict { font-size: 1.3rem; font-weight: 600; }
+  .pass { color: #4ade80; }
+  .fail { color: #f87171; }
+</style>
+</head>
+<body>
+<h1>Memory Model Phone Check</h1>
+<p>This page runs two memory models on this phone: MiniLM, then LEAF. Keep the screen on and this page in front until it ends.</p>
+<label for="phone">Phone Model</label>
+<input id="phone" autocomplete="off" placeholder="Maker and model">
+<button id="start">Start</button>
+<div id="running" hidden>
+  <p id="step" role="status"></p>
+  <progress id="bar" value="0" max="1" aria-label="Progress of this step"></progress>
+</div>
+<div id="done" hidden>
+  <p id="verdict"></p>
+  <p id="saved" role="status"></p>
+  <p>The result holds the phone model you typed and the browser version.</p>
+  <label for="report">Result</label>
+  <textarea id="report" readonly></textarea>
+  <button id="copy">Copy Result</button>
+  <p id="copied" role="status"></p>
+</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

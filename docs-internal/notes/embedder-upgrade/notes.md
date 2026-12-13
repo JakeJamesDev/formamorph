@@ -1,6 +1,6 @@
 # Embedder upgrade for semantic memory
 
-Status: spec written 2026-12-13 (`docs-internal/specs/embedder-upgrade/spec.md`). Probed 2026-11-06.
+Status: spec written and phone check passed 2026-12-13 (`docs-internal/specs/embedder-upgrade/spec.md`). Probed 2026-11-06.
 
 Question: should semantic memory move off `Xenova/all-MiniLM-L6-v2`, and is there a high-quality tier worth a setting?
 
@@ -61,12 +61,36 @@ Facts for the spec:
 - **The bot hard-codes MiniLM** in `src/discordBot/queryEmbedder.js` (FormamorphServer), and refuses a help pack with another `formatVersion`.
 - **The worker needs** a LEAF load path, the query prefix, and a query or document flag. The cached-file list needs `onnx/model_quantized.onnx_data`.
 
-## ▶ Resume here: the phone check
+## ▶ Resume here: build LEAF into the app
 
-**LEAF beats MiniLM on fresh actions, and bge loses to it.** R4 picks LEAF q8 (23 MB) for every feature. R3, the top-X diary setting, works with any model.
+**LEAF passed on a real phone, and our copy is online.** R4 picks LEAF q8 (23 MB) for every feature. R3, the top-X diary setting, works with any model.
 
-1. Run LEAF q8 on a real Android phone, with a small test page (Q4, Q10). The desktop browser check passed (below).
-2. Optional: e5-small-v2 (best small model on the LMEB memory benchmark) and `Mercity/memory-retrieval-minilm-l6-v2` (MiniLM tuned on message-to-memory pairs, no stated license). Not tested. The user has not chosen yet.
+- **Our copy:** [JakeJamesDev/mdbr-leaf-mt-ONNX-Formamorph](https://huggingface.co/JakeJamesDev/mdbr-leaf-mt-ONNX-Formamorph), pinned in [embeddingModelPin.json](../../../src/lib/embeddingModelPin.json). Its five model files match the tested ones by hash. It loads in Node and in Chromium.
+- **Next:** tickets 03 to 06 of the spec.
+- **Optional, not tested:** e5-small-v2 (best small model on the LMEB memory benchmark) and `Mercity/memory-retrieval-minilm-l6-v2` (MiniLM tuned on message-to-memory pairs, no stated license).
+
+### Phone check (2026-12-13)
+
+A Pixel 8 with Chrome 156, against Chromium 151 on the PC. Both ran the same page: a worker, WASM, one thread, and the app's own ONNX runtime (onnxruntime-web 1.31.1). The model files came from the PC.
+
+| | MiniLM, PC | LEAF, PC | MiniLM, phone | LEAF, phone | Limit for LEAF |
+|---|---|---|---|---|---|
+| Load | 484 ms | 472 ms | 2,192 ms | 2,046 ms | – |
+| First action after load (also the slowest) | 53 ms | 69 ms | 388 ms | **336 ms** | 2,000 ms |
+| One action (median) | 7.5 ms | 9.8 ms | 39 ms | 50 ms | – |
+| Eight memories in one call (median) | 94 ms | 92 ms | 436 ms | 437 ms | – |
+| Eight memories in one call (slowest of 56) | 172 ms | 170 ms | 782 ms | **780 ms** | 10,000 ms |
+| Right memory in the top 12 | 87.1% | 96.2% | 87.1% | **96.2%** | 95% |
+| Top 12, memories in calls of eight | 87.5% | 95.5% | 87.5% | 95.5% | Information only |
+| Runtime memory | 79 MB | 54 MB | 79 MB | 54 MB | – |
+
+- **LEAF passes every limit.** No action and no call went over its limit.
+- **The phone ranks exactly like the PC.** None of the 264 ranks moved, for either model, one at a time or in calls of eight.
+- **Reference for the app build: 96.2% (LEAF) and 87.1% (MiniLM)** in a browser worker on the app's runtime, and 95.5% and 87.5% with memories in calls of eight. The Node numbers below (95.8% and 87.5%) come from another runtime. One action of 264 crosses the top 12 line for each model.
+- **Calls of eight leave little room:** 252 of 264 actions, where 95% needs 251.
+- **Not covered:** other phones, and the Android app, which runs in a WebView with its own memory limits. The finished Android build gets one more phone check before release.
+
+Run it again: `node docs-internal/notes/embedder-upgrade/phone-check/serve.mjs`, then open the printed address on the phone. Both models must be in the Transformers.js cache. Results go to `.scratch/phone-check/results/`. The memories, actions and labels are in [semantic-oblique-cases.json](../../../testing/baseline/semantic-oblique-cases.json).
 
 ### LEAF confirmation (2026-12-13)
 
@@ -105,7 +129,7 @@ Headless Chromium, in a worker with the app's settings: WASM, one thread. Same 2
 - **Shorter vectors work, at a cost.** LEAF q8 cut to 384 numbers, MiniLM's size, gives 92.8% and 0.617. The gap to MiniLM is +0.067 (95% 0.016 to 0.116), against +0.095 (0.046 to 0.143) at 1,024. These cuts were not in the plan, so treat them as a first look.
 - Embedding 16 memories at once was slower per memory than one at a time, for all three models. With q8 it also changes the vectors slightly (cosine 0.987 or higher). MiniLM does the same today.
 
-Plan and scripts: `.scratch/embedder-probe/leaf/` (`PLAN.md`, `gen.mjs`, `score.mjs`, `cases-a.json`, `cases-b.json`; untracked).
+Plan and scripts: `.scratch/embedder-probe/leaf/` (`PLAN.md`, `gen.mjs`, `score.mjs`; untracked). The memories, actions and labels are tracked in [semantic-oblique-cases.json](../../../testing/baseline/semantic-oblique-cases.json).
 
 ### LEAF cutoffs, help search and recall tool (2026-12-13)
 
