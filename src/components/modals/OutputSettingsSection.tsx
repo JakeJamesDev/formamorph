@@ -3,10 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
 import { TURN_TIME_UNITS, joinTurnHours, splitTurnHours, type TurnTimeUnit } from '@/lib/gameClock';
-import {
-  CONTINUE_CHOICE_MODES, MAX_DIARY_OLDER_ENTRIES, MIN_DIARY_OLDER_ENTRIES, clampDiaryOlderEntries, type ContinueChoiceMode,
-} from '@/contexts/settingsDefaults';
-import { Row, CheckRow, Section, SubGroup, OptionSwitcher, CheckboxOptionGroup } from '@/components/SettingsRows';
+import { CONTINUE_CHOICE_MODES, MAX_DIARY_OLDER_ENTRIES, MIN_DIARY_OLDER_ENTRIES, type ContinueChoiceMode } from '@/contexts/settingsDefaults';
+import { Row, CheckRow, Section, SubGroup, OptionSwitcher, CheckboxOptionGroup, ValueSlider } from '@/components/SettingsRows';
 import { FieldError, Hint, Meta } from '@/components/ui/typography';
 import { settingsCopy, settingsOptions, reasoningEffortHelp, reasoningNotes, toolsNotes, type SettingOptionCopy } from '@/components/modals/settingsCopy';
 import { rowCopy, optionRowCopy } from '@/components/modals/settingsRowCopy';
@@ -346,7 +344,20 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
             onChange={setSemanticDiaries}
             {...rowCopy('diaryRecall')}
           />
-          {semanticDiaries && <OlderEntriesRow count={diaryOlderEntries} onChange={setDiaryOlderEntries} />}
+          {semanticDiaries && (
+            <Row htmlFor="diaryOlderEntries" {...rowCopy('olderEntries')}>
+              <ValueSlider
+                id="diaryOlderEntries"
+                ariaLabel={rowCopy('olderEntries').label}
+                value={diaryOlderEntries}
+                min={MIN_DIARY_OLDER_ENTRIES}
+                max={MAX_DIARY_OLDER_ENTRIES}
+                step={1}
+                onChange={setDiaryOlderEntries}
+                format={String}
+              />
+            </Row>
+          )}
           </SubGroup>
         )}
         </>
@@ -384,29 +395,6 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
       </Section>
       )}
     </div>
-  );
-}
-
-/** How many older diary entries Diary Recall adds. A blank field keeps the last count until a number is typed. */
-function OlderEntriesRow({ count, onChange }: { count: number; onChange: (count: number) => void }) {
-  const [blank, setBlank] = useState(false);
-  return (
-    <Row htmlFor="diaryOlderEntries" {...rowCopy('olderEntries')}>
-      <Input
-        id="diaryOlderEntries"
-        type="number"
-        min={MIN_DIARY_OLDER_ENTRIES}
-        max={MAX_DIARY_OLDER_ENTRIES}
-        value={blank ? '' : count}
-        onChange={(e) => {
-          const typed = parseInt(e.target.value);
-          setBlank(Number.isNaN(typed));
-          if (!Number.isNaN(typed)) onChange(clampDiaryOlderEntries(typed));
-        }}
-        onBlur={() => setBlank(false)}
-        className="w-20"
-      />
-    </Row>
   );
 }
 
