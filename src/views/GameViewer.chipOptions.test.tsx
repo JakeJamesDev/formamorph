@@ -23,6 +23,7 @@ vi.mock('@/components/modals/LocalModelPanel', () => ({ LocalModelPanel: () => n
 vi.mock('@/lib/embeddingWorkerClient', () => ({
   loadEmbeddingModel: () => Promise.resolve(),
   disposeEmbeddingModel: () => {},
+  useEmbeddingModelReady: () => false,
 }));
 
 // Only the fields the chips read; the full Entity shape adds nothing to this test.

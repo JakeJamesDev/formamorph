@@ -278,7 +278,7 @@ import { buildRelevanceScores, EMBED_BATCH_BOUND_MS, EMBED_BOUND_MS, vectorKey }
 import { entryVectorKey, entryEmbedText } from "../lib/semanticDictionary";
 import { selectSemanticRehydrations } from "../lib/semanticRehydration";
 import { pickHistoryRecall, type HistoryPicks } from "../lib/historyRecall";
-import { embedTexts, isEmbeddingModelReady, loadEmbeddingModel } from "../lib/embeddingWorkerClient";
+import { embedTexts, isEmbeddingModelReady, loadEmbeddingModel, useEmbeddingModelReady } from "../lib/embeddingWorkerClient";
 import { getVectors, putVector } from "../lib/embeddingCache";
 import { findEntityNames, matchNames, sameCharacterName } from "../lib/entityMatch";
 import { keepSameRows, parseChoices, parseStreamingChoices } from "../lib/choices";
@@ -1522,6 +1522,7 @@ const GameViewer = ({
   // Session-local derived data — never persisted with the save.
   const embedVectorsRef = useRef<Map<string, Float32Array>>(new Map());
   const embedModelKickedRef = useRef(false); // one background model (re)load attempt per session
+  const embeddingModelReady = useEmbeddingModelReady(); // re-runs the drainer when a load ends
   // The last turn's relevance scores + action vector, reused by the context meter so its counts mirror
   // what actually rode (a null-scored meter run would otherwise report ranked drops as oldest-first
   // and show no recalled scenes).
@@ -6189,7 +6190,7 @@ const GameViewer = ({
         embedDrainingRef.current = false;
       }
     })();
-  }, [semanticMemory, memoryDigests, semanticLore, characterDiaries, fullMessageHistory, turnTextEdits, dictionary, embedDrains]);
+  }, [semanticMemory, memoryDigests, semanticLore, characterDiaries, fullMessageHistory, turnTextEdits, dictionary, embedDrains, embeddingModelReady]);
 
   // --- Discovered-character description: player edit + regenerate -----------------------------------
   // A discovered character's description is minted from the single passage that introduced them, so it

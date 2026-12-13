@@ -5,7 +5,9 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
 import { SettingsModal } from '@/components/modals/SettingsModal';
 import { useGameplay } from '@/contexts/GameplayContext';
+import { deleteModelVectors } from '@/lib/embeddingCache';
 import { isEmbeddingModelReady, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
+import { EMBEDDING_MODEL_ID } from '@/lib/memoryRelevance';
 import { serializeTurnContent } from '@/lib/turnDigest';
 import type { ChatMessage } from '@/types';
 
@@ -124,6 +126,39 @@ describe('the model download that a session starts', () => {
     act(() => addTurn('t1'));
     await idle();
     expect(device.loads()).toBe(0);
+  });
+});
+
+describe('the memories of a resumed story', () => {
+  const embedded = () => device.posted.filter(({ cmd }) => cmd === 'embed').flatMap(({ texts }) => texts ?? []);
+
+  beforeEach(async () => {
+    // A vector that an earlier test stored would need no embedding.
+    await deleteModelVectors(EMBEDDING_MODEL_ID);
+    localStorage.setItem('FORMAMORPH_semanticLore', 'false');
+    localStorage.setItem('FORMAMORPH_semanticMemory', 'true');
+  });
+
+  it('are embedded when the model is ready, with no change to the story', async () => {
+    await play();
+    act(() => addTurn('t1'));
+    await loads(1);
+    await idle();
+    expect(embedded()).toEqual([]);
+
+    await act(async () => device.finish());
+    await waitFor(() => expect(embedded()).toEqual(['You waited.']));
+  });
+
+  it('are embedded when a download that the help window started is ready, after play’s own download failed', async () => {
+    await play();
+    act(() => addTurn('t1'));
+    await loads(1);
+    await fail('network down');
+    const help = loadEmbeddingModel('help');
+    await loads(2);
+    await act(async () => { device.finish(); await help; });
+    await waitFor(() => expect(embedded()).toEqual(['You waited.']));
   });
 });
 

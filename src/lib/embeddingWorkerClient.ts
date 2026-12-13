@@ -4,11 +4,12 @@
  * the shared factory has no channel for — progress messages invoke the request's callback without
  * settling its promise.
  */
+import { useSyncExternalStore } from 'react';
 import { i18n } from '@/i18n/instance';
 import { randomUUID } from '@/lib/uuid';
 import type { EmbedRole } from './embedder';
 import { EMBEDDING_MODEL_FILES, embeddingFileUrl, MODEL_CACHE_NAME } from './embeddingModelFiles';
-import { IDLE_EMBEDDING_MODEL, publishEmbeddingModelState, type EmbeddingLoadProgress } from './embeddingModelState';
+import { IDLE_EMBEDDING_MODEL, publishEmbeddingModelState, subscribeEmbeddingModelState, type EmbeddingLoadProgress } from './embeddingModelState';
 import { dropRetiredEmbeddingModel } from './retiredEmbeddingModel';
 import { withTimeout } from './withTimeout';
 
@@ -151,6 +152,12 @@ export function leaveEmbeddingModelLoad(user: EmbeddingModelUser): void {
  *  routing scoring work here. Never triggers a download itself. */
 export function isEmbeddingModelReady(): boolean {
   return modelReady && workerInstance !== null;
+}
+
+/** `isEmbeddingModelReady` for a component: it renders again when a load ends, whoever started it. Progress
+ *  does not render it. */
+export function useEmbeddingModelReady(): boolean {
+  return useSyncExternalStore(subscribeEmbeddingModelState, isEmbeddingModelReady);
 }
 
 /** Whether every model file is in the browser cache, so a load downloads nothing. */
