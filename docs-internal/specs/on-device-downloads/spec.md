@@ -1,0 +1,246 @@
+# Spec: On-Device Downloads
+
+Status: ready-for-agent
+Spec session: on-device-downloads — spec
+
+Rulings are Q1 to Q15, listed under Rulings below. The prototype and its verdict are under Further Notes.
+
+## Problem Statement
+
+Formamorph downloads several things to the player's device: a model for the semantic features, a model for Character Mentions, a voice model, NVIDIA engine files and copies of linked images. They add up to more than 1 GB.
+
+A player cannot see in one place what is on the device or how large it is. Some of it cannot be deleted at all. The voice model stays until the player clears the browser's data for the site. Some downloads also start by themselves at the start of a session. Nothing shows that they run, and nothing shows when one fails.
+
+## Solution
+
+**A Downloads list** in Settings, on the Data tab. Each row names one thing, says what it is for and gives its size. The player downloads, cancels, retries and deletes it there.
+
+**A circle** in the main menu and in the game, shown while something downloads and after a failure. It fills as the download advances. Selecting it opens a small popover with the running downloads, Cancel, Retry and a way to the list.
+
+## Rulings
+
+| # | Ruling |
+|---|---|
+| Q1 | First-run setup, which will offer these downloads, gets its own spec after this one. |
+| Q2 | Players see the model of the semantic features as **Semantic Model**. |
+| Q3 | Delete turns off the settings that use the files, and the confirmation names them. Text to Speech has no setting; it downloads again at its next use. |
+| Q4 | The NVIDIA engine files get a row, only where they can run. It uses the engine panel's own actions, and the panel keeps its controls. |
+| Q5 | Character Mentions is one row: the model this device uses, with its size. The choice of model stays in its setting. |
+| Q6 | Download in the list also turns a feature on only for Character Mentions. |
+| Q7 | The circle shows for every download, also one that starts by itself. The row or window that started a download still shows its own progress. |
+| Q8 | Cancel turns off the feature that waits for the download. |
+| Q9 | Cached online images get a row with their size and Delete, and no Download. It shows in Simple too, and replaces the button in Storage. |
+| Q10 | After a failure the circle stays until the player opens and closes its popover. The list keeps the error and Retry. |
+| Q11 | A row that the device can't use is disabled, with the reason in its description line. Delete still works when files exist. |
+| Q12 | The Storage group is renamed **Reset**. It keeps Restore Default Worlds and Reset Tutorials, and stays Advanced only. |
+| Q13 | No storage bar, no color labels and no total. Each row shows its own size. |
+| Q14 | The images row is named **Linked Images**. |
+| Q15 | The tests go to one new seam: a single downloads module that holds the state, size and actions of every row. |
+
+The user confirmed these points together with the rulings: the list shows in Simple and Advanced. A failed download leaves the setting on. Delete works during a game and takes effect at once. On mobile, descriptions and errors wrap. In a mobile game, the ring sits on the ⋯ button, and that menu gets a Downloads row.
+
+## User Stories
+
+### The list
+
+1. As a player, I want one list of what Formamorph downloaded, so that I don't have to search several settings.
+2. As a player, I want each row to say what the download is for, so that I know what I lose when I delete it.
+3. As a player, I want the size on each row, so that I can decide what is worth its space.
+4. As a player, I want the size before I download, so that I can decide on a metered connection.
+5. As a player in Simple mode, I want to see the list, so that I can free space without Advanced mode.
+6. As a player, I want to download something from the list, so that it is ready before I need it.
+7. As a player, I want Download on Character Mentions to also turn the feature on, so that one step is enough.
+8. As a player, I want Download on the Semantic Model to leave my settings alone, so that it doesn't change how my game plays.
+9. As a player, I want Character Mentions to be one row with the model my device uses, so that I don't have to compare two models there.
+10. As a player on Windows with an NVIDIA card, I want the NVIDIA engine files in the list, so that I see my largest download too.
+11. As a player without such a card, I want no row for those files, so that the list shows only what concerns me.
+12. As a player whose browser can't run Text to Speech, I want the row to say why, so that I don't download 326 MB for nothing.
+13. As a player whose device lost support, I want to delete the files anyway, so that I get the space back.
+
+### Deleting
+
+14. As a player, I want to delete each download by itself, so that I keep the ones I use.
+15. As a player, I want the confirmation to name the settings that turn off, so that nothing changes without my knowledge.
+16. As a player, I want the confirmation to say how much space I get back, so that I can judge it.
+17. As a player, I want a deleted download to stay deleted, so that it doesn't come back at the start of the next session.
+18. As a player, I want to delete during a game, so that I don't have to leave it first.
+19. As a player, I want Text to Speech to download again when I next use it, so that deleting it doesn't take the feature away.
+20. As a player, I want to delete the linked image copies, so that I get the space back. My worlds and saves stay as they are.
+21. As a player with nothing cached, I want Delete on Linked Images to be off, so that I don't run an action with no effect.
+22. As a player who deletes the NVIDIA files while the engine runs, I want the same question that the engine panel asks, so that I know the engine restarts.
+
+### Following a download
+
+23. As a player, I want a sign in the main menu while something downloads, so that I know why my connection is busy.
+24. As a player in a game, I want the same sign there, so that I don't have to leave the game to check.
+25. As a player, I want the circle to fill, so that I see the progress without opening anything.
+26. As a player, I want the circle for downloads that start by themselves, so that nothing downloads unseen.
+27. As a player, I want the circle to come and go without moving the buttons beside it, so that I never select the wrong one.
+28. As a player, I want the popover to list only what runs or failed, so that it stays short.
+29. As a player, I want a finished row to stay while the popover is open, so that nothing moves under my pointer.
+30. As a player, I want to go from the popover to the full list, so that I can manage everything.
+31. As a mobile player in a game, I want the ring on the ⋯ button and a Downloads row in its menu, so that I can follow a download there.
+32. As a screen reader user, I want the circle to say what it is and how far the download is, so that I don't depend on the drawing.
+
+### Canceling and failing
+
+33. As a player, I want to cancel a download, so that I can stop one I can't afford now.
+34. As a player, I want Cancel to turn off the feature that waits, so that the download doesn't start again.
+35. As a player, I want a canceled NVIDIA download to continue where it stopped, so that I don't download 597 MB twice.
+36. As a player, I want to see that a download failed, so that I know why a feature doesn't work.
+37. As a player, I want the reason and Retry on the row, so that I can try again there.
+38. As a player, I want my setting to stay on after a failure, so that I don't have to set it again.
+39. As a player, I want the failure sign to go away after I have seen it, so that it doesn't follow me.
+40. As a player who used a setting's own row or the help window, I want the progress there as today, so that I can watch it where I started it.
+
+### The Reset group
+
+41. As a player in Advanced mode, I want the group named for what it does, so that I find Restore Default Worlds and Reset Tutorials.
+
+## Implementation Decisions
+
+### The downloads module
+
+- One new module holds every item: its state, progress, error, sizes and actions. The list, the circle, the popover and the ⋯ menu only read it and call it.
+- It is a facade. Each model client keeps its own loading and stays the only one that writes its state. The module gets one adapter per item, with the cache, the network and the desktop bridge passed in. Character Mentions is built this way today.
+- The module owns the rules that all items share: what Delete and Cancel turn off, what a failure keeps, and when the circle shows.
+- Progress and errors live in memory. What is on the device is read from the caches, not from a stored flag. A browser can clear a cache by itself, and then the row goes back to Download.
+- The module does not start anything by itself. The features start their downloads as today.
+
+The shape each item gives, trimmed from the prototype's store and adjusted to the rulings:
+
+```ts
+type DownloadId = 'semanticModel' | 'characterMentions' | 'textToSpeech' | 'nvidiaEngine' | 'linkedImages';
+type DownloadPhase = 'absent' | 'downloading' | 'ready' | 'failed';
+interface DownloadItem {
+  id: DownloadId;
+  phase: DownloadPhase;
+  progress: { loaded: number; total: number } | null; // null: running, size not known yet
+  error: string | null;
+  bytes: number | null;        // download size while absent, size on the device when ready
+  hasFiles: boolean;           // Delete is on, whatever the phase or the support
+  unsupported: string | null;  // the reason, shown in the description line
+  usedBy: string[];            // names of the active settings that Delete turns off
+}
+```
+
+### The items
+
+| Row | Size | Delete turns off | Download turns on |
+|---|---|---|---|
+| Semantic Model | 23 MB, from the model's pin | Every active semantic setting, and Semantic Search in the help window | Nothing |
+| Character Mentions | 147 MB or 520 MB, from its manifest | Character Mentions | Character Mentions |
+| Text to Speech | About 326 MB, from a pin | Nothing | Nothing |
+| NVIDIA engine files | 597 MB, from the engine's pin | Nothing; the engine uses its other build | Nothing |
+| Linked Images | What the cache holds, up to 100 MB | Nothing | No Download |
+
+**Semantic Model**
+
+- "Every active semantic setting" comes from the one shared answer to "does an active setting need the model", which the memory-settings-rework effort owns. Today these are Semantic Memory and Semantic Lore. After that effort they are Memory Priority, Diary Priority, Scene Recall and Semantic Lore. Off means all Newest for the two priorities.
+- Each entry in that answer also says how it turns off and which name the player sees. A test fails when a new use has neither.
+- The recall Tool and the character rewrite only open a cached model. Delete does not touch their settings, and they fall back as they do today.
+- Delete first ends the load and every hold on the model, then removes the files by their addresses. The browser cache holds other models too, so Delete never clears the whole cache.
+- A download started from the list frees the model from memory when nothing else holds it.
+
+**Character Mentions**
+
+- Turning the setting off already stops the download and deletes the files. Delete, Cancel and Download in the list set that setting, and do nothing else.
+- With the Auto choice, the app can download the large model, find it too slow and download the small one. That stays one row, and it shows the download that runs.
+- A newer version downloads while the present model still works. The circle and the row show it. No feature waits for it, so Cancel and a failure keep the present model and leave the setting on.
+
+**Text to Speech**
+
+- Its download moves out of the Text to Speech window into the shared module. It then goes on when the window closes. The window still shows its own progress.
+- A new pin lists its files and their sizes. The list's Download puts those files in the cache the voice library reads, without starting the voice model. Generating speech opens them from there.
+- Files saved at the present addresses stay valid, so a player who has the model downloads nothing again.
+- Delete removes the model, the saved voices and the older official files that a past build can have left. It frees a loaded voice model and stops a generation in progress.
+- Without WebGPU the row is disabled, with the reason that the Text to Speech window gives.
+
+**NVIDIA engine files**
+
+- The row reads the same status as the engine panel and calls the same download, cancel and remove. It asks the same question when the engine runs.
+- It shows where the files can run, or where files are already installed.
+- Cancel keeps the partial files, and the next download continues from them. For every other item, Cancel deletes the partial files.
+
+**Linked Images**
+
+- The row replaces the button, its hint and its confirmation. The image cache itself does not change.
+- Saving a world's images for offline use keeps its own progress dialog. It does not show in the circle.
+
+### Delete, Cancel and failure
+
+- Delete asks first, in the shared destructive confirmation. It names the settings that turn off and the space freed.
+- The settings turn off before the files go, so nothing starts the download again between the two.
+- A delete that fails shows an error toast, and the row keeps its true state.
+- Cancel does not ask. It turns off what waits for the download: the active semantic settings, the help window's Semantic Search, or both, when they wait. A download that only the list started turns nothing off.
+- A failure keeps the settings on and keeps the files that already arrived. Retry downloads the rest.
+- Delete is on when any file of the item is on the device, also after a failure.
+
+### The list
+
+- It is a Downloads section on the Data tab, in both modes. Linked Images is the last row.
+- Each row holds its name, its size, one status line and two fixed slots. The status line shows the description, the progress, the error or the reason. The first slot is Download, Cancel or Retry, and is empty when the item is ready. The second is Delete.
+- The status line keeps its height through all states, with the same held line as the semantic rows. No state moves a control. On mobile, the text wraps and the line reserves room for its longest text.
+- Cancel becomes Retry or Download in the same slot when the state changes. A second click in the same place then undoes the first one: Download starts and Cancel stops the same download. Settings that Cancel turned off stay off (Q6). A download that ends by itself empties the slot, so a late click on Cancel does nothing.
+
+### The circle and the popover
+
+- The circle shows while an item downloads, and after a failure that the player has not seen. A failure adds a red dot and a warning icon, so color is not the only sign.
+- With more than one download, the ring shows their combined progress.
+- In the main menu it is the leftmost item of the footer's right group. In the game it is the leftmost item of the button row. Nothing sits to its left, so it moves nothing when it comes or goes.
+- The popover lists what runs and what failed. A row that ends stays, marked as done, until the popover closes. If the popover is open when the last download ends, the circle stays until it closes.
+- Opening and closing the popover marks the failures as seen. A new failure shows the circle again.
+- Manage Downloads opens Settings at the Downloads section.
+- In a mobile game, the ring is drawn on the ⋯ button. Its menu gets a Downloads row at the top, which opens the list. The menu decides when it opens whether to show the row, and keeps that answer while it is open.
+
+### Copy, docs and references
+
+- Final copy is written from the Writing Guide, not from this spec. The settled names are Semantic Model, Character Mentions, Text to Speech, Linked Images, Downloads and Reset. The name of the NVIDIA row follows the engine panel.
+- The Writing Guide's word list gets Semantic Model. Its row for cached images changes with the new name.
+- The Settings guide page gets the Downloads section, and Storage becomes Reset. The pages on Text to Speech, Character Mentions and the desktop engine point to the list. The help topics and the surface registry follow.
+- The circle and the download row are new visual patterns. The user approved them as prototype variant C. They get a Design System entry and a showcase example.
+- The dev routes open Settings at the Downloads section.
+- World and save files do not change shape.
+
+## Testing Decisions
+
+A good test starts a download, cancels it, deletes it or makes it fail, then reads what the player would see and which settings are on. It does not check which internal call ran.
+
+1. **The downloads module (new seam, Q15).** It runs with a fake cache, a fake network and a fake desktop bridge. The tests for the Character Mentions controller are the example to follow.
+   - For every item: download, progress, ready, failure, Retry, Cancel and Delete.
+   - Delete turns off exactly the named settings, and nothing downloads again after it. A new session with the same settings downloads nothing.
+   - A failure leaves the settings on. Cancel turns off only what waits.
+   - Deleting one model leaves the other models in the shared cache.
+   - An unsupported item can't download, and can delete.
+   - The circle's rules: every download shows it, a seen failure hides it, and a new failure shows it again.
+   - A canceled update of Character Mentions keeps the present model and the setting.
+2. **The model clients.** Their present tests stay. New ones cover only what the clients gain: the Semantic Model's delete, and the Text to Speech download, delete and cancel.
+3. **The Settings dialog.** The present Settings tests gain the list: it shows in both modes, the confirmation names the settings, and Reset holds its two buttons in Advanced only.
+4. **The circle.** A render test covers its accessible name and progress, the popover rows that stay, and the ⋯ menu's row.
+5. **Positions, in a real browser.** An end-to-end test measures the controls beside the circle and in the list before and after each state change, at 1280 and 390 wide. The present test for the semantic rows is the example.
+
+Each guard fails when its bug is put back. No test downloads a real model.
+
+A live check covers what these cannot: one real download and delete of each model, the NVIDIA row in the desktop app, both themes, and Text to Speech after a delete.
+
+## Out of Scope
+
+- First-run setup (Q1).
+- A storage bar, a total or a storage limit (Q13).
+- Local AI models for the built-in engine. Their panel already lists, downloads and deletes them.
+- The choice of Character Mentions model in the list.
+- Pausing a download, or the order of downloads.
+- The progress dialog that saves a world's images for offline use.
+- Downloads from Community Creations.
+- A circle in the World Editor. A download that runs there shows when the player returns to the main menu.
+
+## Further Notes
+
+**Prototype.** The question was where players see, follow and delete downloads: a Settings tab (A), a circle with a popover (B), or both (C). The user picked C. It is on branch `prototype/download-display`, commits `b1034d55f` and `dad9f4ade`, with simulated downloads. Start the launch entry `prototype-download-display`, then open `http://localhost:5264/?variant=C&scenario=active#dev?modal=settings&tab=data`. The other scenarios are `new`, `failed` and `ready`. Where the prototype differs, this spec is right. It still has the storage bar and color labels that Q13 dropped, and older names.
+
+**Order with other work.** The memory-settings-rework effort is in progress. Its first ticket landed in `c1f6b07b5` and gave this effort the shared answer on who needs the model, and the held status line. Its later tickets change which settings are semantic. That effort's Q17 left the display of downloads that start by themselves to this spec: the circle and the list show them, and the semantic rows in Settings still do not.
+
+**Risks to settle first while building.**
+
+- The voice library downloads its files itself today. Check early that it opens files that the app put in the cache, with no request to the network.
+- Check that a canceled Semantic Model download really stops the transfer, and not only its display.
