@@ -35,7 +35,7 @@ describe('selectSemanticRehydrations', () => {
       ['far', vec(0.1, 0.99, 0)],   // below threshold
       ['best', vec(0.9, 0, 0.44)],
       ['good', vec(0.7, 0.71, 0)],
-      ['ok', vec(0.5, 0, 0.87)],
+      ['ok', vec(0.6, 0, 0.8)],
     ]);
     const out = selectSemanticRehydrations(band, [], query, v);
     expect(out).toEqual(['t1', 't2']); // best-first, capped at REHYDRATE_MAX
@@ -47,10 +47,16 @@ describe('selectSemanticRehydrations', () => {
     const v = vectors([
       ['charged one', vec(0.9, 0.44, 0)],
       ['charged two', vec(0.89, 0.46, 0)], // ~0.99 similar to the first
-      ['distinct', vec(0.5, -0.6, 0.62)],
+      ['distinct', vec(0.6, -0.55, 0.58)],
     ]);
     const out = selectSemanticRehydrations(band, [], query, v);
     expect(out).toEqual(['t0', 't2']); // the twin is skipped, the distinct scene takes the slot
+  });
+
+  it('keeps two scenes that share a subject but are no near-duplicates', () => {
+    const band = [turn(0, 'first visit'), turn(1, 'second visit')];
+    const v = vectors([['first visit', vec(0.9, 0.436, 0)], ['second visit', vec(0.9, -0.1, 0.424)]]); // ~0.77 alike
+    expect(selectSemanticRehydrations(band, [], query, v)).toEqual(['t0', 't1']);
   });
 
   it('skips a near-duplicate of a floor turn — the scene already rides verbatim', () => {
@@ -74,23 +80,24 @@ describe('selectSemanticRehydrations', () => {
     const v = vectors([
       ['best', vec(0.9, 0, 0.44)],
       ['good', vec(0.7, 0.71, 0)],
-      ['ok', vec(0.5, 0, 0.87)],
+      ['ok', vec(0.6, 0, 0.8)],
     ]);
     const out = selectSemanticRehydrations(band, [], query, v, new Set(['t0']));
     expect(out).toEqual(['t1', 't2']);
   });
 
   it('fires nothing in a flat same-cast band even when everything clears the floor — the margin', () => {
-    // Five candidates all above the 0.35 floor but within 0.08 of each other: no scene stands out
+    // Five candidates all above the 0.55 floor but within 0.08 of each other: no scene stands out
     // from the world's baseline relatedness, so no recall (the repeat.json failure shape).
-    const band = [0.4, 0.42, 0.44, 0.46, 0.48].map((_s, i) => turn(i, `flat${i}`));
-    const v = vectors([0.4, 0.42, 0.44, 0.46, 0.48].map((s, i) => [`flat${i}`, vec(s, Math.sqrt(1 - s * s), 0)] as [string, Float32Array]));
+    const simsIn = [0.58, 0.6, 0.62, 0.64, 0.66];
+    const band = simsIn.map((_s, i) => turn(i, `flat${i}`));
+    const v = vectors(simsIn.map((s, i) => [`flat${i}`, vec(s, Math.sqrt(1 - s * s), 0)] as [string, Float32Array]));
     expect(selectSemanticRehydrations(band, [], query, v)).toEqual([]);
     expect(REHYDRATE_MARGIN_MIN_BAND).toBe(5);
   });
 
   it('fires only the standout that beats the band median by the margin', () => {
-    const simsIn = [0.4, 0.42, 0.44, 0.46, 0.48, 0.66]; // median 0.45, bar 0.60 → only 0.66
+    const simsIn = [0.58, 0.6, 0.62, 0.64, 0.66, 0.84]; // median 0.63, bar 0.78 → only 0.84
     const band = simsIn.map((_s, i) => turn(i, `c${i}`));
     const v = vectors(simsIn.map((s, i) => [`c${i}`, vec(s, Math.sqrt(1 - s * s), 0)] as [string, Float32Array]));
     expect(selectSemanticRehydrations(band, [], query, v)).toEqual(['t5']);
@@ -99,7 +106,7 @@ describe('selectSemanticRehydrations', () => {
 
   it('keeps the floor-only rule below the minimum band size', () => {
     // Four flat candidates — margin would kill them all, but the band is too small for a median bar.
-    const simsIn = [0.4, 0.42, 0.44, 0.46];
+    const simsIn = [0.58, 0.6, 0.62, 0.64];
     const band = simsIn.map((_s, i) => turn(i, `s${i}`));
     const v = vectors(simsIn.map((s, i) => [`s${i}`, vec(s, i % 2 ? Math.sqrt(1 - s * s) : -Math.sqrt(1 - s * s), 0)] as [string, Float32Array]));
     expect(selectSemanticRehydrations(band, [], query, v)).toEqual(['t3', 't2']);

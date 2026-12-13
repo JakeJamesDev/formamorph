@@ -34,7 +34,7 @@ const vectorsFile = (vectors: Record<string, [number, number]>, model = EMBEDDIN
   sections: sectionTexts(index).flatMap(({ section, hash }) =>
     (vectors[section.id] ? [{ id: section.id, hash, vector: encodeVector(Float32Array.from(vectors[section.id])) }] : [])),
 });
-const VECTORS = vectorsFile({ [NEAREST]: [1, 0], [KEYWORD_HIT]: [0.6, 0.8] });
+const VECTORS = vectorsFile({ [NEAREST]: [1, 0], [KEYWORD_HIT]: [0.8, 0.6] });
 
 /** An embedding model that is on the device and puts every query at (1, 0). */
 const embedderOf = (over: Partial<HelpEmbedder> = {}) => ({

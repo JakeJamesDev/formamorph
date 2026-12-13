@@ -10,7 +10,7 @@ import { vectorKey, cosineSimilarity } from './memoryRelevance';
 /** An older entry at or above this similarity to any already-included entry (a newest one or an
  *  earlier pick) is a near-duplicate and is skipped — a brooding character's five nearly identical
  *  "I still don't trust them" lines must not crowd out the one distinct memory. */
-export const DIARY_DUP_THRESHOLD = 0.75;
+export const DIARY_DUP_THRESHOLD = 0.86;
 
 /** What picking the older entries reads. */
 export interface RelevantDiary {

@@ -2,7 +2,7 @@
 
 Status: ready-for-agent
 Spec session: embedder-upgrade — spec
-Status note: Part A has landed, first as Older Entries, then replaced the same day by two diary counts (Q16 to Q19). Ticket 01 describes the first form. LEAF passed the phone check on 2026-12-13 (Q4, Q10, Q15), so Part B can be built. One review agent read this spec against both repos on 2026-12-13, and its findings are folded in.
+Status note: Part A has landed, first as Older Entries, then replaced the same day by two diary counts (Q16 to Q19). Ticket 01 describes the first form. The spec `docs-internal/specs/memory-settings-rework/spec.md` now replaces Q16 to Q19 and the Settings half of ticket 04's download progress. It builds on this effort and does not block it. If a release ships the diary counts before that effort lands, tell its spec session, because it gives them no migration. LEAF passed the phone check on 2026-12-13 (Q4, Q10, Q15), so Part B can be built. One review agent read this spec against both repos on 2026-12-13, and its findings are folded in.
 
 Evidence and measurements: `docs-internal/notes/embedder-upgrade/notes.md`. Rulings are R2 to R4 and Q1 to Q19, listed under Rulings below.
 
@@ -124,7 +124,7 @@ Diary Recall has a second problem. It brings back an older diary entry only when
 - **The model id is a contract between the two repos.** Cached vectors, section vectors, the help pack and the bot all compare it exactly. The bot loads the same copy at the same revision. So the upload is its own step, right after the phone check, and its id and revision are written here before either repo builds on them: id `JakeJamesDev/mdbr-leaf-mt-ONNX-Formamorph`, revision `0d5b589417843a19e0f95b08751f6d83e5f486f2`. The app's pin file holds the same two values.
 - **Changed files get a new id.** The vector key holds the id and not the revision, so new files under the old id would reuse old vectors.
 - **The app pins the repository and the revision**, in the way the Kokoro pin works. The cache check uses the pinned address.
-- **LEAF does not work through the current call.** Its vector is the model's own sentence output, not the mean of the token outputs. The worker loads the tokenizer and the model, reads that output, and normalizes it. The model has a second weights file, which the list of cached files must include.
+- **LEAF does not work through the current call.** Its vector is the model's own sentence output, not the mean of the token outputs. The worker loads the tokenizer and the model, reads that output, and normalizes it. The model has a second weights file, which the list of cached files must include. The shared module loads that file itself, because with the app's transformers.js 3.8.1 a failed weights download never settles, and the app would show a download forever.
 - **Queries and documents differ.** A query gets the prefix `Represent this sentence for searching relevant passages: `. A document gets none. The embed call names which of the two it embeds, as a required argument, so no caller can forget it.
   - Queries: the player's action, the recall Tool's query, the help question, the text pasted into the Test Bench's Triggers tab, and the character text that ranks memories when the game rewrites a discovered character's description.
   - Documents: digests, diary entries, dictionary entries, guide sections, and world sections.
@@ -137,6 +137,7 @@ Diary Recall has a second problem. It brings back an older diary entry only when
 
 | Cutoff | Today | LEAF |
 |---|---|---|
+| Memory ranking base, subtracted before the age discount | none | 0.39, floored at 0 |
 | Semantic Lore minimum | 0.39 | 0.67 |
 | Scene Recall minimum | 0.35 | 0.55 |
 | Scene Recall margin | 0.15 | 0.15 |
@@ -145,7 +146,8 @@ Diary Recall has a second problem. It brings back an older diary entry only when
 | Recall Tool diary minimum | 0.34 | 0.55 |
 | Help minimum, both | 0.45 and 0.37 | 0.70 |
 
-- The diary near-duplicate value comes from digest pairs of one real save. The build measures it on diary entries. If that check disagrees, the result goes to the spec session before the value changes.
+- **The memory ranking base** was found in ticket 05. Semantic Memory ranks by similarity times an age discount. LEAF scores unrelated texts at about 0.48, MiniLM at about 0.13, so without a base age outweighs meaning. With the game's own ranking, the right memory is in the top 12 for 75.0% of the 264 actions with MiniLM, 40.9% with LEAF and no base, and 82.2% with the base (before the floor at 0 was added). The base puts LEAF's scores on MiniLM's scale, so age keeps its weight. The 87.5% and 95.8% elsewhere in this spec measure similarity alone.
+- The diary near-duplicate value came from digest pairs of one real save. Ticket 05 measured it on 267 new diary entries before the build, and 0.86 stays: it flags about as many pairs as MiniLM does at 0.75.
 - **Context Selection** has two of these values in its own ruling (its Q12): a meaning cutoff and a lore cutoff, both 0.39. Its lore cutoff reads the Semantic Lore constant, so it moves to 0.67 with this change. Its meaning cutoff was not tuned, and at 0.39 LEAF lets nearly everything through. Only probes use both today. That effort owns the new meaning value and its ruling, and tunes it before the app uses it. Its spec session hears about this before the model ticket starts, because a swap in the middle of an A/B test breaks the comparison.
 
 ### Part B: download and cleanup

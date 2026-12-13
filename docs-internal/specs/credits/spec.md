@@ -100,7 +100,7 @@ From the sweep on 2026-11-02.
 | AndroidX | Apache-2.0, from the published POMs | No | Listed |
 | Electron, Chromium | Various | No | `electron-builder` writes them |
 | VRoid and Elaina avatars | VRM 1.0, credit unnecessary | No | Listed |
-| Kokoro, all-MiniLM-L6-v2 | Apache-2.0, downloaded at run time | Optional, not shown | Not bundled |
+| Kokoro, LEAF (`MongoDB/mdbr-leaf-mt`) | Apache-2.0, downloaded at run time | Optional, not shown | Not bundled |
 | Bundled world art | CivitAI reports no credit needed; Illustrious base terms UNVERIFIED | No | Existing line |
 | Mixamo | Adobe terms; official FAQ UNVERIFIED | No | Existing line |
 

@@ -53,6 +53,12 @@ describe('selectDiary', () => {
     expect(select(entries, v)).toEqual(['distinct', 'next', 'distrust-recent', 'r2', 'r3']);
   });
 
+  it('keeps an entry that shares its subject with a recent one but is no near-duplicate', () => {
+    const entries = ['same-subject', 'far', 'x', 'recent', 'r2', 'r3'];
+    const v = vectors([['same-subject', vec(0.9, 0.436, 0, 0)], ['far', vec(0.1, 0, 0, 0.99)], ['recent', vec(0.9, -0.1, 0.424, 0)]]); // ~0.77 alike
+    expect(select(entries, v, 1)).toEqual(['same-subject', 'recent', 'r2', 'r3']);
+  });
+
   it('skips a near-duplicate of an entry it already added, and the next closest takes its place', () => {
     const entries = ['twin-a', 'twin-b', 'next', 'r1', 'r2', 'r3'];
     const v = vectors([

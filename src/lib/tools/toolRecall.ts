@@ -6,9 +6,9 @@ import type { ToolMeaning, ToolMemory } from './toolSnapshot';
 /** The most matches one recall returns. */
 export const RECALL_LIMIT = 5;
 
-/** Minimum query-to-entry similarity for a diary match. Diary texts (short, first-person, oblique) score
- *  lower than digests under MiniLM, so this minimum is lower than theirs. diary-retrieve-probe.mjs sweeps it. */
-export const RECALL_DIARY_SIM_THRESHOLD = 0.34;
+/** Minimum query-to-entry similarity for a diary match. Apart from the digest minimum, because diary texts
+ *  (short, first-person, oblique) score in their own range. diary-retrieve-probe.mjs sweeps it. */
+export const RECALL_DIARY_SIM_THRESHOLD = 0.55;
 
 /** One recall match, in the shape the AI reads. */
 export type RecallMatch =

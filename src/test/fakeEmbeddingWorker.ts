@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
-import { disposeEmbeddingModel, EMBEDDING_MODEL_FILES, embeddingCacheKey } from '@/lib/embeddingWorkerClient';
+import { EMBEDDING_MODEL_FILES, embeddingFileUrl } from '@/lib/embeddingModelFiles';
+import { disposeEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import { IDLE_EMBEDDING_MODEL, publishEmbeddingModelState } from '@/lib/embeddingModelState';
 
 interface Posted { cmd: string; id: string; texts?: string[]; role?: string }
@@ -9,7 +10,7 @@ type Listener = (event: unknown) => void;
 export interface FakeEmbeddingDevice {
   /** Every message posted to any worker, in order. */
   posted: Posted[];
-  /** The address of each model file in the browser cache. A finished load fills it. */
+  /** Every address in the browser's model cache. A finished load adds the model's files. */
   cached: string[];
   /** Answer no load by itself, even one whose files are all cached. */
   holdLoads: boolean;
@@ -25,7 +26,7 @@ export interface FakeEmbeddingDevice {
   fail: (message: string) => void;
 }
 
-const ALL_FILES = EMBEDDING_MODEL_FILES.map(embeddingCacheKey);
+const ALL_FILES = EMBEDDING_MODEL_FILES.map(embeddingFileUrl);
 
 /**
  * Stubs `Worker` and `caches` for the real embedding client. A load waits for the test, as a download would,
@@ -72,7 +73,14 @@ export function stubEmbeddingDevice({ cached = false }: { cached?: boolean } = {
     cached: cached ? [...ALL_FILES] : [],
     holdLoads: false,
     silentOn: null,
-    openCache: vi.fn(async (_name: string) => ({ match: async (key: string) => (device.cached.includes(key) ? new Response('file') : undefined) })),
+    openCache: vi.fn(async (_name: string) => ({
+      match: async (key: string) => (device.cached.includes(key) ? new Response('file') : undefined),
+      delete: async (key: string) => {
+        const held = device.cached.includes(key);
+        device.cached = device.cached.filter((other) => other !== key);
+        return held;
+      },
+    })),
     workers: () => workers,
     loads: () => device.posted.filter(({ cmd }) => cmd === 'load').length,
     report: (loaded, total, file = 'model.onnx') => {
@@ -80,7 +88,7 @@ export function stubEmbeddingDevice({ cached = false }: { cached?: boolean } = {
       reply({ type: 'progress', file, loaded, total });
     },
     finish: () => {
-      device.cached = [...ALL_FILES];
+      device.cached = [...new Set([...device.cached, ...ALL_FILES])];
       settle({ type: 'success', result: true });
     },
     fail: (message) => settle({ type: 'error', error: { message } }),

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  RELEVANCE_BASE,
   RELEVANCE_HALF_LIFE_TURNS,
   vectorKey,
   cosineSimilarity,
@@ -34,14 +35,26 @@ describe('cosineSimilarity', () => {
 });
 
 describe('relevanceScore', () => {
+  const above = (points: number) => RELEVANCE_BASE + points;
+
   it('halves at exactly one half-life and is undiscounted at age 0', () => {
-    expect(relevanceScore(0.8, 0)).toBe(0.8);
-    expect(relevanceScore(0.8, RELEVANCE_HALF_LIFE_TURNS)).toBeCloseTo(0.4);
-    expect(relevanceScore(0.8, RELEVANCE_HALF_LIFE_TURNS * 2)).toBeCloseTo(0.2);
+    expect(relevanceScore(above(0.4), 0)).toBeCloseTo(0.4);
+    expect(relevanceScore(above(0.4), RELEVANCE_HALF_LIFE_TURNS)).toBeCloseTo(0.2);
+    expect(relevanceScore(above(0.4), RELEVANCE_HALF_LIFE_TURNS * 2)).toBeCloseTo(0.1);
   });
 
   it('clamps negative ages to no boost', () => {
-    expect(relevanceScore(0.5, -10)).toBe(0.5);
+    expect(relevanceScore(above(0.1), -10)).toBe(relevanceScore(above(0.1), 0));
+  });
+
+  it('ranks an old memory that matches over a new one that does not', () => {
+    // What LEAF gives a match and an unrelated pair.
+    expect(relevanceScore(0.7, 40)).toBeGreaterThan(relevanceScore(0.48, 2));
+  });
+
+  it('gives nothing to a similarity under the base, at any age', () => {
+    expect(relevanceScore(above(-0.2), 0)).toBe(0);
+    expect(relevanceScore(above(-0.2), 80)).toBe(0);
   });
 });
 
@@ -80,6 +93,6 @@ describe('buildRelevanceScores', () => {
     const turns = [turn(0, '  padded digest  ')];
     const vectors = withVectors([['padded digest', vec(1, 0)]]);
     const scores = buildRelevanceScores(turns, query, vectors);
-    expect(scores?.get('t0')).toBe(1);
+    expect(scores?.get('t0')).toBe(relevanceScore(1, 0));
   });
 });

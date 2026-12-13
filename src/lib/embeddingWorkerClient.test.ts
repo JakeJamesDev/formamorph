@@ -1,12 +1,16 @@
+import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
+import { getVectors, putVector } from './embeddingCache';
+import { EMBEDDING_MODEL_FILES, embeddingFileUrl } from './embeddingModelFiles';
 import { embeddingModelState, IDLE_EMBEDDING_MODEL, subscribeEmbeddingModelState } from './embeddingModelState';
 import {
-  disposeEmbeddingModel, embedTexts, EMBEDDING_MODEL_FILES, embeddingCacheKey, isEmbeddingModelReady, leaveEmbeddingModelLoad,
+  disposeEmbeddingModel, embedTexts, isEmbeddingModelReady, leaveEmbeddingModelLoad,
   loadEmbeddingModel, openCachedEmbeddingModel,
 } from './embeddingWorkerClient';
+import { vectorKey } from './memoryRelevance';
 
-const ALL_FILES = EMBEDDING_MODEL_FILES.map(embeddingCacheKey);
+const ALL_FILES = EMBEDDING_MODEL_FILES.map(embeddingFileUrl);
 const MB = 1048576;
 
 let device: FakeEmbeddingDevice;
@@ -198,5 +202,68 @@ describe('disposeEmbeddingModel during a download', () => {
     await Promise.all([dispose, load]);
     expect(isEmbeddingModelReady()).toBe(true);
     expect(embeddingModelState().error).toBeNull();
+  });
+});
+
+describe('what MiniLM left on the device', () => {
+  const MINILM = 'Xenova/all-MiniLM-L6-v2';
+  const at = (repo: string, file: string, revision = 'main') => `https://huggingface.co/${repo}/resolve/${revision}/${file}`;
+  const MINILM_FILES = ['config.json', 'tokenizer.json', 'tokenizer_config.json', 'onnx/model_quantized.onnx'].map((file) => at(MINILM, file));
+  const OTHER_FILES = [at('JakeJamesDev/Kokoro-82M-v1.0-ONNX-Formamorph', 'onnx/model.onnx', 'abc'), at('onnx-community/Kokoro-82M-v1.0-ONNX', 'config.json')];
+  const OLD_KEYS = [`${MINILM}:a1`, `${MINILM}:zz`];
+  const KEPT_KEYS = [vectorKey('a memory'), `${MINILM}-other:a1`];
+  const ALL_KEYS = [...OLD_KEYS, ...KEPT_KEYS];
+  const keysHeld = async () => [...(await getVectors(ALL_KEYS)).keys()].sort();
+
+  beforeEach(async () => {
+    device.cached = [...MINILM_FILES, ...OTHER_FILES];
+    await Promise.all(ALL_KEYS.map((key) => putVector(key, Float32Array.of(1))));
+  });
+
+  it('goes once the new model has loaded, and the files of the voice model and other vectors stay', async () => {
+    const load = loadEmbeddingModel('game');
+    await loadsPosted(1);
+    expect(device.cached).toEqual([...MINILM_FILES, ...OTHER_FILES]);
+    expect(await keysHeld()).toEqual([...ALL_KEYS].sort());
+
+    device.finish();
+    await load;
+    await vi.waitFor(async () => {
+      expect([...device.cached].sort()).toEqual([...OTHER_FILES, ...ALL_FILES].sort());
+      expect(await keysHeld()).toEqual([...KEPT_KEYS].sort());
+    });
+  });
+
+  it('goes as well when the new model opens from the browser cache', async () => {
+    device.cached.push(...ALL_FILES);
+    await openCachedEmbeddingModel('help');
+    await vi.waitFor(async () => {
+      expect(device.cached.filter((key) => MINILM_FILES.includes(key))).toEqual([]);
+      expect(await keysHeld()).toEqual([...KEPT_KEYS].sort());
+    });
+  });
+
+  it('stays after a failed load', async () => {
+    const load = loadEmbeddingModel('game');
+    const outcome = expect(load).rejects.toThrow('network down');
+    await loadsPosted(1);
+    device.fail('network down');
+    await outcome;
+    // Longer than a cleanup takes, so a wrong one shows.
+    await new Promise((resolve) => { setTimeout(resolve, 30); });
+    expect(device.cached).toEqual([...MINILM_FILES, ...OTHER_FILES]);
+    expect(await keysHeld()).toEqual([...ALL_KEYS].sort());
+  });
+
+  it('may refuse to go: the model is ready all the same, and the other half of the cleanup runs', async () => {
+    const openCache = device.openCache as (name: string) => Promise<Cache>;
+    vi.stubGlobal('caches', { open: async (name: string) => ({ ...await openCache(name), delete: async () => { throw new DOMException('denied', 'SecurityError'); } }) });
+    const load = loadEmbeddingModel('game');
+    await loadsPosted(1);
+    device.finish();
+    await load;
+    expect(isEmbeddingModelReady()).toBe(true);
+    expect(embeddingModelState()).toEqual(IDLE_EMBEDDING_MODEL);
+    await vi.waitFor(async () => expect(await keysHeld()).toEqual([...KEPT_KEYS].sort()));
   });
 });

@@ -5,7 +5,7 @@
 // shipped value. Positive actions must share no distinctive word with their expected entry (asserted,
 // 4+ letter words) so hits come from meaning.
 //
-// Usage:  npx vite-node testing/baseline/harness/diary-retrieve-probe.mjs -- [--cap 2] [--sweep 0.25,0.3,0.35,0.4,0.45,0.5]
+// Usage:  npx vite-node testing/baseline/harness/diary-retrieve-probe.mjs -- [--cap 2] [--sweep 0.5,0.55,0.6,0.65,0.7]
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -19,7 +19,7 @@ const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
 const args = process.argv.slice(2);
 const argVal = (f, d = null) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d; };
 const cap = Number(argVal("--cap", "2"));
-const sweep = argVal("--sweep", "0.25,0.3,0.35,0.4,0.45,0.5").split(",").map(Number);
+const sweep = argVal("--sweep", "0.5,0.55,0.6,0.65,0.7").split(",").map(Number);
 
 const { entries, actions } = JSON.parse(await readFile(path.resolve(HARNESS_DIR, "../semantic-diary-cases.json"), "utf8"));
 

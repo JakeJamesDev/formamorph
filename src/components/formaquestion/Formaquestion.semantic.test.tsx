@@ -8,7 +8,8 @@ import { helpAi } from '@/test/helpAiFixture';
 import { openHelpSettings, stubHelpStream } from '@/test/helpFixtures';
 import { renderReporting } from '@/test/surfaceReporter';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
-import { disposeEmbeddingModel, EMBEDDING_MODEL_FILES, embeddingCacheKey, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
+import { EMBEDDING_MODEL_FILES, embeddingFileUrl } from '@/lib/embeddingModelFiles';
+import { disposeEmbeddingModel, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import type { HelpAi } from './useHelpAi';
 
 const ai = vi.hoisted(() => ({ current: null as unknown as HelpAi }));
@@ -40,7 +41,7 @@ const report = (loaded: number, total: number) => act(() => model.report(loaded,
 const finish = () => act(async () => model.finish());
 const fail = (message: string) => act(async () => model.fail(message));
 /** Every file arrives, but no load succeeds by itself, as when a file cannot be opened. */
-const cacheFiles = () => { model.cached = EMBEDDING_MODEL_FILES.map(embeddingCacheKey); model.holdLoads = true; };
+const cacheFiles = () => { model.cached = EMBEDDING_MODEL_FILES.map(embeddingFileUrl); model.holdLoads = true; };
 const embeds = () => model.posted.filter(({ cmd }) => cmd === 'embed').length;
 const loads = (count: number) => waitFor(() => expect(model.loads()).toBe(count));
 

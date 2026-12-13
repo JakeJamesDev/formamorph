@@ -3150,9 +3150,9 @@ const GameViewer = ({
   // activation) so the action is embedded once. Null when no semantic feature is on, the model is
   // cold, the action is empty, or the worker stalls (the 2s race bounds a wedged worker, not normal
   // inference (~ms)) — consumers then fail open. Query is the BARE action: appending location or
-  // participants measurably poisons ranking — location terms dominate MiniLM similarity, so every
+  // participants measurably poisons ranking — location terms dominate the similarity, so every
   // digest mentioning the current place outscores the memory the action is actually about
-  // (semantic-band-probe trim stage: the letter target ranked 15/28 with the location clause, 5/28
+  // (semantic-band-probe trim stage: the letter target ranks 10/28 with the location clause, 2/28
   // without; all four planted targets survive action-only).
   const embedActionVec = useCallback(async (action: string): Promise<Float32Array | null> => {
     const anySemantic = semanticLore || (semanticMemory && (memoryDigests || characterDiaries));

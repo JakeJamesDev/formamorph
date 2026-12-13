@@ -13,6 +13,7 @@ import {
   bandExchangeCost,
   type BandTurn,
 } from './turnBanding';
+import { buildRelevanceScores, RELEVANCE_BASE, vectorKey } from './memoryRelevance';
 import { outputReserve } from './outputLength';
 import { runsTile } from './requestAnatomy';
 
@@ -494,6 +495,19 @@ describe('buildBandedHistory importance ranking', () => {
       relevanceScores: scores({ t1: 0.9, t2: 0.0, t3: 0.10, t4: 0.90, t5: 0.9, t6: 0.9 }),
     });
     expect(bandTurnIds).toContain('t4');
+  });
+
+  it.each([
+    ['older', {}],
+    ['older and less important', { t3: 1, t4: 3 }],
+  ])('drops the %s of two memories that match nothing', (_, importance) => {
+    const turns = turnsWith(importance);
+    // t3 and t4 are equally far under the base; every other memory matches the action.
+    const similarity = (id?: string) => (id === 't3' || id === 't4' ? RELEVANCE_BASE - 0.2 : 0.9);
+    const vectors = new Map(turns.map((t) => [vectorKey(t.summary!), Float32Array.of(similarity(t.turnId))]));
+    const relevanceScores = buildRelevanceScores(turns, Float32Array.of(1), vectors);
+    const { bandTurnIds } = buildBandedHistory({ ...base, bandCap: 5, turns, relevanceScores });
+    expect(bandTurnIds).toEqual(['t1', 't2', 't4', 't5', 't6']);
   });
 });
 

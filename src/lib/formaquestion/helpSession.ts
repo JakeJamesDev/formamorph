@@ -436,7 +436,7 @@ export async function helpSearches({ question, history = [], settings, snapshot,
 }
 
 /** The least similarity a section needs to join a question's search by meaning; weaker hits pull answers off topic. */
-export const HELP_SEMANTIC_FLOOR = 0.45;
+export const HELP_SEMANTIC_FLOOR = 0.7;
 
 /** The Docs Index search as a source. */
 const keywordRanking = (index: DocsIndex): SectionRanking => (query, limit, favor, onSurface) => index.search(query, limit, favor, { onSurface });
@@ -445,7 +445,7 @@ const keywordRanking = (index: DocsIndex): SectionRanking => (query, limit, favo
  * The least similarity a section needs to join the Search tab's results by meaning. Gibberish queries on the
  * shipped vectors score under it.
  */
-export const GUIDE_SEMANTIC_FLOOR = 0.37;
+export const GUIDE_SEMANTIC_FLOOR = 0.7;
 
 /**
  * The Search tab's search: the keyword search and the semantic ranking, merged as a question's search merges

@@ -8,12 +8,13 @@ vi.mock('@huggingface/transformers', async (importOriginal) => ({
   AutoTokenizer: { from_pretrained: loadTokenizer },
 }));
 
+import { embeddingFileUrl, EMBEDDING_WEIGHTS_FILE } from '../embeddingModelFiles';
 import { KokoroClient, KOKORO_MODEL_ID, KOKORO_MODEL_REVISION } from './kokoroClient';
 
 const official = (file: string) => `https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/${file}`;
 const OFFICIAL_MODEL_FILES = ['config.json', 'tokenizer.json', 'tokenizer_config.json', 'onnx/model.onnx'].map(official);
 const HOSTED_MODEL = `https://huggingface.co/${KOKORO_MODEL_ID}/resolve/${KOKORO_MODEL_REVISION}/onnx/model.onnx`;
-const EMBEDDING_FILE = 'https://huggingface.co/Xenova/all-MiniLM-L6-v2/resolve/main/onnx/model_quantized.onnx';
+const EMBEDDING_FILE = embeddingFileUrl(EMBEDDING_WEIGHTS_FILE);
 const VOICE = official('voices/af_heart.bin');
 const OFFICIAL_MODEL_ID = 'onnx-community/Kokoro-82M-v1.0-ONNX';
 

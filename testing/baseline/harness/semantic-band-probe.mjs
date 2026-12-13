@@ -1,7 +1,7 @@
 // Semantic-band probe — A/Bs the two digest-band trim strategies (A = oldest-first, the shipped default;
 // B = relevance-ranked, the Semantic Memory toggle) on a fixed 28-digest story with planted old facts
 // (../semantic-band-cases.json). Two stages:
-//   1. TRIM (deterministic, no LLM): embeds digests + each case's query with the same MiniLM the app
+//   1. TRIM (deterministic, no LLM): embeds digests + each case's query with the same model the app
 //      uses, replicates buildBandedHistory's drop loops, and reports which digests survive each
 //      strategy under a budget squeeze. This is the causal layer — B "wins" a case by keeping the
 //      planted digest that A discards.
@@ -18,7 +18,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadEmbedder } from "@/lib/embedder";
-import { EMBEDDING_MODEL_ID, RELEVANCE_HALF_LIFE_TURNS as HALF_LIFE } from "@/lib/memoryRelevance";
+import { EMBEDDING_MODEL_ID, relevanceScore, RELEVANCE_HALF_LIFE_TURNS as HALF_LIFE } from "@/lib/memoryRelevance";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -114,7 +114,7 @@ const scoresFor = async (c) => {
   const scores = new Map();
   digests.forEach((_, i) => {
     const age = digests.length - 1 - i;
-    scores.set(i, cos(qv, digestVecs[i]) * Math.pow(0.5, age / HALF_LIFE));
+    scores.set(i, relevanceScore(cos(qv, digestVecs[i]), age));
   });
   return scores;
 };

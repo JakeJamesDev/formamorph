@@ -7,7 +7,7 @@ The help pack is the one file the Discord bot reads from the app repo at a relea
 | 📄 Path | `src/lib/formaquestion/helpPack.json` |
 | 🛠️ Built by | `npm run build:help-pack` (release step 4c). It rebuilds the section vectors first and fails when a section has no vector for its current text. |
 | 🧾 Source | `src/lib/formaquestion/helpPack.ts` (types `HelpPack`, `HelpPackSection`) |
-| 📦 Size | About 3 MB at 765 sections. |
+| 📦 Size | About 5.5 MB at 765 sections. |
 
 ## Top level
 
@@ -15,8 +15,8 @@ The help pack is the one file the Discord bot reads from the app repo at a relea
 |---|---|---|
 | `formatVersion` | number | `1`. A change the server cannot read raises it. |
 | `appVersion` | string | `package.json` `version` at the tag, such as `3.11.0`. |
-| `model` | string | The embedding model of every vector: `Xenova/all-MiniLM-L6-v2`. The bot embeds the query with the same model. |
-| `dims` | number | Values in one vector: `384`. |
+| `model` | string | The embedding model of every vector: `JakeJamesDev/mdbr-leaf-mt-ONNX-Formamorph`. The bot embeds the query with the same model, and puts the text that the model expects before it. A section has no such text. |
+| `dims` | number | Values in one vector: `1024`. |
 | `systemPrompts` | object | `answer` and `lookup`, below. |
 | `changelog` | array | The last 10 released versions, newest first, across every minor series. |
 | `sections` | array | Every guide section, in contents order. The changelog page is not a section. |
@@ -49,4 +49,4 @@ Both keep the app's not-in-guide rule. It tells the model to write `[NOT IN GUID
 | `trail` | string[] | The headings above this one on its page, outermost first. |
 | `text` | string | The section's markdown, heading line included. |
 | `wikiUrl` | string | The wiki link of the section: the app's wiki-target rule. A repeated heading has its own anchor (`#setup-1`). Every part of a split section links to the heading of the whole section. |
-| `vector` | string | Base64 of `dims` little-endian float32 values, normalized, built from one line of page title and headings, then `text`. |
+| `vector` | string | Base64 of `dims` little-endian float32 values, normalized. The app ships one byte per value, so each float32 value is one of 255 steps of its vector. Built from one line of page title and headings, then `text`. |

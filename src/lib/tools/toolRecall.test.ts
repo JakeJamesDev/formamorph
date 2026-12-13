@@ -196,8 +196,8 @@ describe('recall, hybrid', () => {
 
   it('ranks both-ways matches first for the limit, then meaning-only by cosine, then word-only', () => {
     const find = hybrid([
-      { text: 'The lantern glowed.', sim: 0.5 },
-      { text: 'Wren lit a lantern.', sim: 0.45 },
+      { text: 'The lantern glowed.', sim: 0.6 },
+      { text: 'Wren lit a lantern.', sim: 0.58 },
       { text: 'She kept her word about the light.', sim: 0.95 },
       { text: 'A light burned in the tower.', sim: 0.92 },
       { text: 'The beacon was relit.', sim: 0.9 },
@@ -214,7 +214,7 @@ describe('recall, hybrid', () => {
   it('orders the both-ways group by cosine, word count on a cosine tie, then the newer turn', () => {
     const find = hybrid([
       { text: 'Bell rang.', sim: 0.8 },
-      { text: 'Bell rang at the ferry.', sim: 0.5 },
+      { text: 'Bell rang at the ferry.', sim: 0.58 },
       { text: 'The ferry bell tolled.', sim: 0.6 },
       { text: 'Bell rang again.', sim: 0.6 },
       { text: 'Bell rang once more.', sim: 0.6 },
@@ -222,7 +222,7 @@ describe('recall, hybrid', () => {
       { text: 'Bell rang for Mira.', sim: 0.9 },
       ...filler(8),
     ]);
-    // 0.9, 0.8, 0.7, then the 0.6 with two words, then the newer of the two 0.6 ties with one. The 0.5 with
+    // 0.9, 0.8, 0.7, then the 0.6 with two words, then the newer of the two 0.6 ties with one. The 0.58 with
     // two words drops out.
     expect(find('bell ferry')).toEqual(['Bell rang.', 'The ferry bell tolled.', 'Bell rang once more.', 'Bell rang twice.', 'Bell rang for Mira.']);
   });
@@ -233,9 +233,9 @@ describe('recall, hybrid', () => {
   });
 
   it('keeps the result small in a same-cast world where every memory clears the floor', () => {
-    const sims = [0.4, 0.42, 0.44, 0.46, 0.48, 0.5, 0.52, 0.7];
+    const sims = [0.58, 0.6, 0.62, 0.64, 0.66, 0.68, 0.7, 0.88];
     const find = hybrid(sims.map((sim, i) => ({ text: `Mira and Wren talked in the house ${i}.`, sim })));
-    // Median 0.47 plus the margin: only the standout clears it.
+    // Median 0.65 plus the margin: only the standout clears it.
     expect(find('the argument')).toEqual(['Mira and Wren talked in the house 7.']);
   });
 
@@ -246,15 +246,14 @@ describe('recall, hybrid', () => {
     expect(find('the argument')).toHaveLength(sims.length);
   });
 
-  it('holds a digest to the Scene Recall floor and a diary entry to its own lower floor', () => {
-    expect(RECALL_DIARY_SIM_THRESHOLD).toBeLessThan(REHYDRATE_SIM_THRESHOLD);
-    const sim = (REHYDRATE_SIM_THRESHOLD + RECALL_DIARY_SIM_THRESHOLD) / 2;
-    const find = hybrid([{ text: 'Wren kept the oath.', sim }, { text: 'I kept my oath to Wren.', sim, diary: 'Bell' }]);
-    expect(find('the promise')).toEqual(['I kept my oath to Wren.']);
+  it('holds a digest to the Scene Recall floor', () => {
+    const find = hybrid([{ text: 'Wren lost the oar.', sim: REHYDRATE_SIM_THRESHOLD - 0.01 }, { text: 'Wren kept the oath.', sim: REHYDRATE_SIM_THRESHOLD + 0.01 }]);
+    expect(find('the promise')).toEqual(['Wren kept the oath.']);
   });
 
-  it('matches a diary entry by meaning from a similarity of 0.34', () => {
-    const find = hybrid([{ text: 'I lost the oar.', sim: 0.335, diary: 'Wren' }, { text: 'I kept my oath to Wren.', sim: 0.345, diary: 'Bell' }]);
+  // The two floors are equal, so this can't tell which of them a diary entry gets.
+  it('holds a diary entry to the diary floor', () => {
+    const find = hybrid([{ text: 'I lost the oar.', sim: RECALL_DIARY_SIM_THRESHOLD - 0.01, diary: 'Wren' }, { text: 'I kept my oath to Wren.', sim: RECALL_DIARY_SIM_THRESHOLD + 0.01, diary: 'Bell' }]);
     expect(find('the promise')).toEqual(['I kept my oath to Wren.']);
   });
 

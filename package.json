@@ -51,6 +51,7 @@
     "fingerprints": "vite-node scripts/genBundledFingerprints.ts",
     "bench:lazy-world": "vite-node --config scripts/lazyWorldBench.vite.mjs scripts/lazyWorldBench.ts",
     "strip-worlds": "node scripts/stripWorldImages.mjs",
+    "check:embedding-model": "vite-node scripts/checkEmbeddingModel.ts",
     "build:help-vectors": "vite-node scripts/buildHelpVectors.ts",
     "build:help-pack": "npm run build:help-vectors && vite-node scripts/buildHelpPack.ts",
     "baseline": "node testing/baseline/harness/run.mjs",

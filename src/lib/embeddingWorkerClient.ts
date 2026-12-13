@@ -7,8 +7,9 @@
 import { i18n } from '@/i18n/instance';
 import { randomUUID } from '@/lib/uuid';
 import type { EmbedRole } from './embedder';
+import { EMBEDDING_MODEL_FILES, embeddingFileUrl, MODEL_CACHE_NAME } from './embeddingModelFiles';
 import { IDLE_EMBEDDING_MODEL, publishEmbeddingModelState, type EmbeddingLoadProgress } from './embeddingModelState';
-import { EMBEDDING_MODEL_ID } from './memoryRelevance';
+import { dropRetiredEmbeddingModel } from './retiredEmbeddingModel';
 import { withTimeout } from './withTimeout';
 
 type ProgressCallback = (progress: EmbeddingLoadProgress) => void;
@@ -119,6 +120,7 @@ function startLoad(): RunningLoad {
       if (stopped()) throw terminated();
       modelReady = true;
       publishEmbeddingModelState(IDLE_EMBEDDING_MODEL);
+      void dropRetiredEmbeddingModel();
     } catch (failure) {
       if (!stopped()) publishEmbeddingModelState({ ...IDLE_EMBEDDING_MODEL, error: failure instanceof Error ? failure.message : String(failure) });
       throw failure;
@@ -151,18 +153,12 @@ export function isEmbeddingModelReady(): boolean {
   return modelReady && workerInstance !== null;
 }
 
-/** The files the worker's q8 pipeline loads for the model. */
-export const EMBEDDING_MODEL_FILES = ['config.json', 'tokenizer.json', 'tokenizer_config.json', 'onnx/model_quantized.onnx'] as const;
-
-/** The key transformers.js stores one model file under in its browser cache. */
-export const embeddingCacheKey = (file: string): string => `https://huggingface.co/${EMBEDDING_MODEL_ID}/resolve/main/${file}`;
-
 /** Whether every model file is in the browser cache, so a load downloads nothing. */
 export async function isEmbeddingModelCached(): Promise<boolean> {
   if (typeof caches === 'undefined') return false;
   try {
-    const cache = await caches.open('transformers-cache');
-    const hits = await Promise.all(EMBEDDING_MODEL_FILES.map((file) => cache.match(embeddingCacheKey(file))));
+    const cache = await caches.open(MODEL_CACHE_NAME);
+    const hits = await Promise.all(EMBEDDING_MODEL_FILES.map((file) => cache.match(embeddingFileUrl(file))));
     return hits.every((hit) => hit !== undefined);
   } catch {
     return false;

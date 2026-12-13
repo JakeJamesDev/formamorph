@@ -1,7 +1,7 @@
 // Charged-scene freeze replay (roadmap step 2's open gate): replays the REAL failed session's
 // scene-recall selection turn by turn from its AI-context dump — real digests, real actions,
 // deterministic embeddings (no LLM). Two arms:
-//   old — the stack that shipped dark and produced the observed pathology: absolute floor 0.35 +
+//   old — the stack that shipped dark and produced the observed pathology: the absolute floor +
 //         near-duplicate guard, no margin, no cooldown (27/34 turns fired; the living-room scene
 //         rode 10x; 9/27 firings identical to the previous turn's).
 //   new — the shipped post-tuning stack: + margin-over-median 0.15 (min band 5) + cooldown 3.

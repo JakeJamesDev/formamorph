@@ -15,6 +15,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { loadEmbedder } from "@/lib/embedder";
+import { SEMANTIC_LORE_THRESHOLD } from "@/lib/semanticDictionary";
 
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname.slice(1)), "../../..");
 const RUNS = path.join(REPO, "testing/baseline/runs");
@@ -42,6 +43,10 @@ const embedTextFor = (arm) => (e) => {
 };
 const asAuthored = (e) => ({ ...e, name: (e.key ?? []).join(", ") });
 
+/** The shipped threshold, with the steps around it. */
+const SWEEP = [-0.07, -0.04, -0.02, 0, 0.02, 0.05].map((step) => Number((SEMANTIC_LORE_THRESHOLD + step).toFixed(2)));
+const markOf = (thr) => (thr === SEMANTIC_LORE_THRESHOLD ? "  ← shipped" : "");
+
 const { embed } = await loadEmbedder();
 const cos = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return s; };
 
@@ -54,24 +59,23 @@ for (const population of ["authored", "imported"]) {
 
   console.log(`\n=== ${population} ===`);
   console.log(`  thr    actions firing   total fires   fires/action`);
-  for (const thr of [0.30, 0.35, 0.40, 0.42, 0.44, 0.46, 0.50]) {
+  for (const thr of SWEEP) {
     let firing = 0, total = 0;
     for (let i = 0; i < acts.length; i++) {
       const hits = entries.filter((_, ei) => cos(actVecs[i], entryVecs[ei]) >= thr).slice(0, CAP);
       if (hits.length) firing++;
       total += Math.min(hits.length, CAP);
     }
-    const mark = thr === 0.44 ? "  ← shipped" : thr === 0.30 ? "  ← old" : "";
-    console.log(`  ${thr.toFixed(2)}     ${String(firing).padStart(3)}/${acts.length}         ${String(total).padStart(3)}          ${(total / acts.length).toFixed(2)}${mark}`);
+    console.log(`  ${thr.toFixed(2)}     ${String(firing).padStart(3)}/${acts.length}         ${String(total).padStart(3)}          ${(total / acts.length).toFixed(2)}${markOf(thr)}`);
   }
 
   if (population === "imported") {
-    console.log(`\n  What fires at 0.44 (real action → entry, similarity):`);
+    console.log(`\n  What fires at ${SEMANTIC_LORE_THRESHOLD} (real action → entry, similarity):`);
     const rows = [];
     for (let i = 0; i < acts.length; i++) {
       for (let ei = 0; ei < entries.length; ei++) {
         const sim = cos(actVecs[i], entryVecs[ei]);
-        if (sim >= 0.44) rows.push({ a: acts[i], id: entries[ei].id, sim });
+        if (sim >= SEMANTIC_LORE_THRESHOLD) rows.push({ a: acts[i], id: entries[ei].id, sim });
       }
     }
     rows.sort((x, y) => y.sim - x.sim);
@@ -87,7 +91,7 @@ for (const population of ["authored", "imported"]) {
   const entryVecs = await embed(src.map(embedTextFor("deduped")), "document");
   console.log(`\n\n=== Does semantic lore add anything the keyword pass misses? (imported) ===`);
   console.log(`  thr    fires   also keyword-matched   NOVEL (keyword-free)`);
-  for (const thr of [0.30, 0.35, 0.40, 0.42, 0.44, 0.46]) {
+  for (const thr of SWEEP) {
     let fires = 0, kw = 0;
     for (let i = 0; i < acts.length; i++) {
       const lower = acts[i].toLowerCase();
@@ -97,7 +101,6 @@ for (const population of ["authored", "imported"]) {
         if ((entries[ei].key ?? []).some((k) => lower.includes(k.toLowerCase()))) kw++;
       }
     }
-    const mark = thr === 0.44 ? "  ← shipped" : thr === 0.30 ? "  ← old" : "";
-    console.log(`  ${thr.toFixed(2)}    ${String(fires).padStart(3)}          ${String(kw).padStart(3)}                  ${String(fires - kw).padStart(3)}${mark}`);
+    console.log(`  ${thr.toFixed(2)}    ${String(fires).padStart(3)}          ${String(kw).padStart(3)}                  ${String(fires - kw).padStart(3)}${markOf(thr)}`);
   }
 }

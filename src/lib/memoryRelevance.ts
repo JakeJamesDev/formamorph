@@ -1,5 +1,6 @@
 import type { BandTurn } from './turnBanding';
 import { contentHash } from './contentHash';
+import modelPin from './embeddingModelPin.json';
 
 /**
  * Pure scoring core of semantic memory: ranks digest-band memories by relevance to the current action
@@ -7,10 +8,15 @@ import { contentHash } from './contentHash';
  * imports so the math is unit-testable; embedder.ts makes the vectors and embeddingCache keeps them.
  */
 
-/** The embedding model every cached vector must come from; part of each cache key so a model swap
- *  silently invalidates old vectors. */
-// eslint-disable-next-line no-restricted-syntax -- a model id, not text
-export const EMBEDDING_MODEL_ID = 'Xenova/all-MiniLM-L6-v2';
+/** The embedding model every cached vector must come from: our copy of LEAF (`MongoDB/mdbr-leaf-mt`). It is
+ *  part of each cache key, so another model's vectors never match. Changed files need a new id. Another model
+ *  also needs RELEVANCE_BASE and every similarity cutoff (the `_THRESHOLD` and `_FLOOR` constants) measured again. */
+export const EMBEDDING_MODEL_ID = modelPin.repo;
+
+/** Part of every similarity the model gives, also between unrelated texts. Only what is over it counts as a match, so
+ *  the age discount cannot outweigh one. It belongs to the model: measure it again when the id above changes
+ *  (from the score ranges of the 264 actions in semantic-oblique-cases.json). */
+export const RELEVANCE_BASE = 0.39;
 
 /** The bound a caller that must not hang passes to `embedTexts`; normal inference takes milliseconds. */
 export const EMBED_BOUND_MS = 2000;
@@ -36,10 +42,11 @@ export function cosineSimilarity(a: Float32Array, b: Float32Array): number {
   return dot;
 }
 
-/** Similarity discounted by age: halves every RELEVANCE_HALF_LIFE_TURNS so an old near-match can still
- *  outrank a recent non-match, but ties break toward recent. */
+/** Similarity above the base, discounted by age: halves every RELEVANCE_HALF_LIFE_TURNS so an old near-match
+ *  can still outrank a recent non-match, but ties break toward recent. Never negative, because age, importance
+ *  and the sticky bonus multiply the score, and a negative one would turn each of them around. */
 export function relevanceScore(cos: number, ageTurns: number): number {
-  return cos * Math.pow(0.5, Math.max(0, ageTurns) / RELEVANCE_HALF_LIFE_TURNS);
+  return Math.max(0, cos - RELEVANCE_BASE) * Math.pow(0.5, Math.max(0, ageTurns) / RELEVANCE_HALF_LIFE_TURNS);
 }
 
 /** Score every digest-carrying turn against the current-action vector, keyed by turnId. Age is the

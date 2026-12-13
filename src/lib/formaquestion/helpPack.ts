@@ -10,7 +10,7 @@ import { EMBEDDING_MODEL_ID } from '@/lib/memoryRelevance';
 import { helpChipValues, renderHelpPrompt } from './helpChips';
 import { DEFAULT_HELP_PROMPTS, helpSystemPrompt } from './helpPrompt';
 import { EMPTY_MASCOT_PRESET_STORE } from './mascotPresets';
-import { sectionTexts, type SectionVectorsFile } from './sectionVectors';
+import { decodeVector, sectionTexts, type SectionVectorsFile } from './sectionVectors';
 import { wikiTarget } from './wikiTarget';
 
 /** The pack's format; a change the server cannot read raises it. */
@@ -65,6 +65,10 @@ const DEFAULT_MASCOT = { mascot: true, mascotPresets: EMPTY_MASCOT_PRESET_STORE 
 const defaultSystemPrompt = (key: HelpPackPromptKey): string =>
   helpSystemPrompt('', renderHelpPrompt(DEFAULT_HELP_PROMPTS[key], helpChipValues(key, DEFAULT_MASCOT)));
 
+/** The form the server reads a vector in. */
+const float32Base64 = ({ buffer, byteOffset, byteLength }: Float32Array): string =>
+  btoa(String.fromCharCode(...new Uint8Array(buffer, byteOffset, byteLength)));
+
 /** The help pack. Throws when a section has no vector for its current text. */
 export function buildHelpPack({ index, vectors, changelog, appVersion }: HelpPackInput): HelpPack {
   if (vectors.model !== EMBEDDING_MODEL_ID) throw new Error(`Section vectors come from ${vectors.model}, not ${EMBEDDING_MODEL_ID}.`);
@@ -77,7 +81,7 @@ export function buildHelpPack({ index, vectors, changelog, appVersion }: HelpPac
       return [];
     }
     const { id, page, heading, label, trail, markdown } = section;
-    return [{ id, page, heading, label, trail, text: markdown, wikiUrl: wikiTarget(section).url, vector: entry.vector }];
+    return [{ id, page, heading, label, trail, text: markdown, wikiUrl: wikiTarget(section).url, vector: float32Base64(decodeVector(entry.vector)) }];
   });
   if (missing.length > 0) throw new Error(`No current vector for ${missing.length} sections: ${missing.join(', ')}`);
   return {

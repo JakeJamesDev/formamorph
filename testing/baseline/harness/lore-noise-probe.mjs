@@ -6,9 +6,9 @@
 //
 // Two arms per case, same action, same seed:
 //   clean — the correct lore entry only
-//   noisy — the correct entry PLUS the wrong entry semantic lore actually picks at ~0.37-0.42
+//   noisy — the correct entry PLUS the wrong entry MiniLM scored highest, at ~0.37-0.42
 // The noise entries are not invented: they are the top-scoring WRONG entry per action, taken from
-// vane-hollow.json by the same embedding the app uses (see the pair list in the header of each case).
+// vane-hollow.json by MiniLM, so the app's model may pick others (see the pair list in the header of each case).
 //
 // Metric: UPTAKE — does the narration import the noise entry's distinctive content? Uptake in the noisy arm
 // that is absent from the clean arm is the wrong lore actually landing in the story. The clean arm is the

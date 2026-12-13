@@ -59,9 +59,9 @@ describe('the Search tab search', () => {
     expect(await ids('import', { semantic: true, limit: 20, embedder: broken })).toEqual([KEYWORD_HIT]);
   });
 
-  it('leaves out a semantic-only hit under the similarity floor, and keeps one at it', async () => {
+  it('leaves out a semantic-only hit under the similarity floor, and keeps one over it', async () => {
     expect(await ids('zzqqxx', { semantic: true, limit: 20, embedder: embedderAt(GUIDE_SEMANTIC_FLOOR - 0.01) })).toEqual([]);
-    expect(await ids('zzqqxx', { semantic: true, limit: 20, embedder: embedderAt(GUIDE_SEMANTIC_FLOOR) })).toEqual([NEAREST]);
+    expect(await ids('zzqqxx', { semantic: true, limit: 20, embedder: embedderAt(GUIDE_SEMANTIC_FLOOR + 0.01) })).toEqual([NEAREST]);
   });
 
   it('keeps a keyword hit whose meaning is under the floor', async () => {

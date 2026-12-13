@@ -135,6 +135,7 @@ src/lib/effectGroupTree.ts
 src/lib/effects.ts
 src/lib/effectsContext.ts
 src/lib/elementIcons.ts
+src/lib/embeddingModelPin.json
 src/lib/endpointSamplers.ts
 src/lib/endpointUrl.ts
 src/lib/entityCard.ts

@@ -5,10 +5,10 @@ import { UNKNOWN_REASONING_CAPABILITY, type ReasoningCapability } from '@/lib/re
 import { sseReply, sseResponse, textSnapshot, textTarget } from '@/test/aiTextFixtures';
 import { pastPicks } from '@/test/helpFixtures';
 import { createGuide } from './guide';
-import { buildHelpPack, HELP_PACK_FORMAT_VERSION, HELP_PACK_RELEASES, helpPackJson, type HelpPackInput } from './helpPack';
+import { buildHelpPack, HELP_PACK_RELEASES, helpPackJson, type HelpPackInput } from './helpPack';
 import { askHelp } from './helpSession';
 import { helpSettingsOf, type HelpSettingsChange } from './helpSettings';
-import { sectionTexts, type SectionVectorsFile } from './sectionVectors';
+import { encodeVector, sectionTexts, type SectionVectorsFile } from './sectionVectors';
 import { wikiTarget } from './wikiTarget';
 
 // "The Long List" is over the size limit with no sub-heading, so it splits into parts.
@@ -20,11 +20,11 @@ const PAGES = {
 const SIDEBAR = '- [Stats](Stats)\n- [Tiles](Tiles)\n';
 const index = createDocsIndex({ pages: PAGES, sidebar: SIDEBAR });
 
-/** A vectors file with a current vector for every section of `of`, each vector naming its section. */
+/** A vectors file with a current vector for every section of `of`, along (3, 4). */
 const vectorsOf = (of = index): SectionVectorsFile => ({
   model: EMBEDDING_MODEL_ID,
   dims: 2,
-  sections: sectionTexts(of).map(({ section, hash }) => ({ id: section.id, hash, vector: `vector of ${section.id}` })),
+  sections: sectionTexts(of).map(({ section, hash }) => ({ id: section.id, hash, vector: encodeVector(Float32Array.of(3, 4)) })),
 });
 
 const release = (version: string) =>
@@ -75,7 +75,8 @@ describe('the help pack', () => {
   it('gives each section its id, page, heading, label, trail, text and vector', () => {
     const second = buildHelpPack(input()).sections.find((section) => section.id === 'Tiles#the-long-list-part-2')!;
     const source = index.get(['Tiles#the-long-list-part-2'])[0];
-    expect(second).toEqual({
+    const { vector, ...rest } = second;
+    expect(rest).toEqual({
       id: 'Tiles#the-long-list-part-2',
       page: 'Tiles',
       heading: 'The Long List',
@@ -83,8 +84,12 @@ describe('the help pack', () => {
       trail: source.trail,
       text: source.markdown,
       wikiUrl: 'https://github.com/JakeJamesDev/formamorph/wiki/Tiles#user-content-the-long-list',
-      vector: 'vector of Tiles#the-long-list-part-2',
     });
+    // The server reads little-endian float32, normalized.
+    const bytes = Buffer.from(vector, 'base64');
+    expect(bytes).toHaveLength(8);
+    expect(bytes.readFloatLE(0)).toBeCloseTo(0.6, 2);
+    expect(bytes.readFloatLE(4)).toBeCloseTo(0.8, 2);
   });
 
   it('refuses a section with no vector for its current text', () => {
@@ -105,8 +110,8 @@ describe('the help pack', () => {
     expect(changelog[0]).toEqual({ version: '3.2.1', tagline: 'Tagline 3.2.1', markdown: '- Work in 3.2.1.' });
   });
 
-  it('carries its format version, the app version and the vector model', () => {
-    expect(buildHelpPack(input())).toMatchObject({ formatVersion: HELP_PACK_FORMAT_VERSION, appVersion: '3.2.1', model: EMBEDDING_MODEL_ID, dims: 2 });
+  it('carries the format version the server reads, the app version and the vector model', () => {
+    expect(buildHelpPack(input())).toMatchObject({ formatVersion: 1, appVersion: '3.2.1', model: EMBEDDING_MODEL_ID, dims: 2 });
   });
 
   it('writes JSON that reads back as the pack', () => {

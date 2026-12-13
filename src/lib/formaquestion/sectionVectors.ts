@@ -18,7 +18,7 @@ export interface SectionVectorsFile {
     id: string;
     /** The hash of the section text the vector was built from. */
     hash: string;
-    /** The vector as base64 of little-endian float32. */
+    /** The vector as base64 of one signed byte per value, scaled so its largest value fills the byte. */
     vector: string;
   }[];
 }
@@ -51,13 +51,16 @@ export async function embedSections(embed: Embedder['embed'], texts: readonly Se
 }
 
 export function encodeVector(vector: Float32Array): string {
-  const bytes = new Uint8Array(vector.buffer, vector.byteOffset, vector.byteLength);
+  const scale = 127 / (Math.max(...vector.map(Math.abs)) || 1);
+  const bytes = Uint8Array.from(vector, (value) => Math.round(value * scale));
   return btoa(String.fromCharCode(...bytes));
 }
 
+/** The vector, normalized again, so its scale needs no place in the file. */
 export function decodeVector(base64: string): Float32Array {
-  const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-  return new Float32Array(bytes.buffer);
+  const bytes = Int8Array.from(atob(base64), (char) => char.charCodeAt(0));
+  const length = Math.hypot(...bytes) || 1;
+  return Float32Array.from(bytes, (value) => value / length);
 }
 
 export interface SectionEntry {

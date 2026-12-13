@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { IDBFactory } from 'fake-indexeddb';
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 
 describe('embedding vector store (IndexedDB)', () => {
   // Reset modules + global IndexedDB per test so the module's cached connection starts clean.
@@ -7,6 +7,7 @@ describe('embedding vector store (IndexedDB)', () => {
   beforeEach(async () => {
     vi.resetModules();
     vi.stubGlobal('indexedDB', new IDBFactory());
+    vi.stubGlobal('IDBKeyRange', IDBKeyRange);
     cache = await import('./embeddingCache');
   });
   afterEach(() => {
@@ -49,5 +50,12 @@ describe('embedding vector store (IndexedDB)', () => {
     const out = await cache.getVectors(['old', 'new']);
     expect(out.has('old')).toBe(false);
     expect(out.has('new')).toBe(true);
+  });
+
+  it('deletes the vectors of one model only', async () => {
+    const keys = ['org/a:0', 'org/a:zz', 'org/a-large:0', 'org/b:0', 'org/:0'];
+    await Promise.all(keys.map((key) => cache.putVector(key, vec(1))));
+    await cache.deleteModelVectors('org/a');
+    expect([...(await cache.getVectors(keys)).keys()].sort()).toEqual(['org/:0', 'org/a-large:0', 'org/b:0']);
   });
 });

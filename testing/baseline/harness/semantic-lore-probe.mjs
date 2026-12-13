@@ -5,7 +5,7 @@
 // Positive actions must share no keyword with their expected entry — asserted up front, so a "hit" can
 // only come from meaning, never from a literal keyword the keyword pass would have caught anyway.
 //
-// Usage:  npx vite-node testing/baseline/harness/semantic-lore-probe.mjs -- [--cap 3] [--sweep 0.25,0.3,0.35,0.4,0.45,0.5,0.55]
+// Usage:  npx vite-node testing/baseline/harness/semantic-lore-probe.mjs -- [--cap 3] [--sweep 0.55,0.6,0.63,0.65,0.67,0.7,0.75]
 //                                      [--mirror-names] [--embed legacy|deduped|deduped-list]
 //                                      [--matrix] [--holdout]
 //
@@ -40,7 +40,7 @@ const ARMS = ["legacy", "deduped", "deduped-list"];
 const args = process.argv.slice(2);
 const argVal = (f, d = null) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d; };
 const cap = Number(argVal("--cap", "3"));
-const sweep = argVal("--sweep", "0.25,0.3,0.35,0.4,0.45,0.5,0.55").split(",").map(Number);
+const sweep = argVal("--sweep", "0.55,0.6,0.63,0.65,0.67,0.7,0.75").split(",").map(Number);
 const matrix = args.includes("--matrix");
 const holdout = args.includes("--holdout");
 const mirrorNames = args.includes("--mirror-names");
@@ -200,7 +200,7 @@ if (holdout) {
   // on the fold it never saw. A threshold fitted to the cases rather than to the phenomenon shows up as a
   // large tune→held-out drop, or as the two folds disagreeing on which threshold to pick.
   const [foldA, foldB] = actionFolds();
-  const grid = Array.from({ length: 31 }, (_, i) => Number((0.25 + i * 0.01).toFixed(2)));
+  const grid = Array.from({ length: 31 }, (_, i) => Number((0.5 + i * 0.01).toFixed(2)));
   const nPos = (idx) => idx.filter((i) => actions[i].expect.length).length;
 
   console.log(`\nStratified 2-fold split of ${actions.length} actions (entry pool whole in both):`);

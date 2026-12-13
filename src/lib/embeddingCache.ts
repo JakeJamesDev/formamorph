@@ -54,3 +54,10 @@ export const pruneVectors = async (maxEntries = MAX_ENTRIES): Promise<void> => {
   pruneLeastRecent<VectorRecord>(tx.objectStore(STORE_NAME), maxEntries, (r) => r.cachedAt, (r) => r.key);
   await transactionDone(tx);
 };
+
+/** Deletes every vector of one model, by the model id its key starts with. */
+export const deleteModelVectors = async (modelId: string): Promise<void> => {
+  const tx = (await openDB()).transaction([STORE_NAME], 'readwrite');
+  tx.objectStore(STORE_NAME).delete(IDBKeyRange.bound(`${modelId}:`, `${modelId}:\uffff`));
+  await transactionDone(tx);
+};

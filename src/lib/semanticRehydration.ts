@@ -15,20 +15,20 @@ import { vectorKey, cosineSimilarity } from './memoryRelevance';
 
 /** Minimum action-to-turn similarity to rehydrate at all — below this the action isn't really
  *  returning to the scene, and a full verbatim turn is a lot of tokens to spend on a hunch. */
-export const REHYDRATE_SIM_THRESHOLD = 0.35;
+export const REHYDRATE_SIM_THRESHOLD = 0.55;
 
 /** A candidate at or above this similarity to an already-chosen turn or a floor turn is a
  *  near-duplicate and is skipped (the freeze guard). */
-export const REHYDRATE_DUP_THRESHOLD = 0.75;
+export const REHYDRATE_DUP_THRESHOLD = 0.86;
 
 /** Most turns one action may rehydrate, before the caller's token budget applies. */
 export const REHYDRATE_MAX = 2;
 
 /** Margin a candidate must clear over the band's median action-similarity to fire (T2). Absolute
  *  cosine floors don't transfer across worlds — in a one-house same-cast world everything clears
- *  0.35, so the floor alone let one scene fire 10x during unrelated charged scenes. The median is
+ *  the floor, so the floor alone let one scene fire 10x during unrelated charged scenes. The median is
  *  the world's own baseline relatedness; a real return-to-scene stands out from it. Value from the
- *  recall-margin-probe sweep: 0.15 kept all return hits and cleaned 3/4 charged false-fires. */
+ *  recall-margin-probe sweep: 0.15 finds 4 of 5 returns and keeps 4 of 4 charged scenes clean. */
 export const REHYDRATE_MARGIN = 0.15;
 
 /** Fewest scored candidates before the margin applies. A small band's median is mostly the
