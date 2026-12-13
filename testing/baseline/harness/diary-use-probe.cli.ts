@@ -1,8 +1,8 @@
 // Diary use probe: does a character act on an old diary entry that has nothing to do with the player's action?
-// Decides whether Diary Recall needs a similarity floor, or can always pass the closest two.
+// Decides whether Relevant Entries needs a similarity floor, or can always pass the closest ones.
 //
 // Arms, paired by case and run. Each sends five entries through the app's own character request:
-//   recent — the newest five (Diary Recall off)
+//   recent — the newest five (Relevant Entries at 0)
 //   top2   — the newest three and the two older entries closest to the action, with no floor
 //   right  — the newest three, the entry the action should recall, and the closest wrong one (recall cases only)
 // The recorded run of 2026-12-13 picked its older entries with bge-small-en-v1.5.

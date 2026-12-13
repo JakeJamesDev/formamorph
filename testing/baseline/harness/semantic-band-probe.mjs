@@ -109,7 +109,7 @@ const items = digests.map((text, idx) => ({ text, idx }));
 
 const scoresFor = async (c) => {
   // Query mirrors computeRelevanceScores: the bare action. Appending location/participants poisoned
-  // ranking (location terms dominate — the letter target ranked 15/28 with the clause, 5/28 without).
+  // ranking (location terms dominate — the letter target ranks 10/28 with the clause, 2/28 without).
   const [qv] = await embed([c.action], "query");
   const scores = new Map();
   digests.forEach((_, i) => {
