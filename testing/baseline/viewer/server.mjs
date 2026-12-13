@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { RUNS_DIR } from '../harness/runRecord.mjs';
 import { exportRun } from './exportRun.mjs';
-import { listRuns, readRun, starCase } from './runStore.mjs';
+import { fillTokens, listRuns, runFiles, starCase } from './runStore.mjs';
 import { writeSampleRun } from './sampleRun.mjs';
 
 const arg = (name, fallback) => {
@@ -73,8 +73,12 @@ createServer(async (req, res) => {
     const { pathname } = new URL(req.url ?? '/', 'http://localhost');
     if (pathname === '/api/runs') return send(res, 200, 'application/json', JSON.stringify(listRuns(root)));
     if (pathname.startsWith('/api/run/')) {
-      const run = await readRun(root, decodeURIComponent(pathname.slice('/api/run/'.length)));
+      const run = runFiles(root, decodeURIComponent(pathname.slice('/api/run/'.length)));
       return run ? send(res, 200, 'application/json', JSON.stringify(run)) : send(res, 404, 'text/plain', 'No such run');
+    }
+    if (pathname.startsWith('/api/tokens/')) {
+      const tokens = await fillTokens(root, decodeURIComponent(pathname.slice('/api/tokens/'.length)));
+      return tokens ? send(res, 200, 'application/json', JSON.stringify(tokens)) : send(res, 404, 'text/plain', 'No such run');
     }
     if (STATIC[pathname]) return send(res, 200, STATIC[pathname][1], file(STATIC[pathname][0]));
     if (pathname === '/' || pathname.startsWith('/run/')) return send(res, 200, 'text/html', file('index.html'));

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openRun } from '../harness/runRecord.mjs';
 import { exportRun } from './exportRun.mjs';
 import { loadRun, packRun, segments, SORTS, sortAvailable, sortCases, unpackRun, visibleCases } from './runLoader.mjs';
-import { listRuns, readRun, starCase } from './runStore.mjs';
+import { fillTokens, listRuns, readRun, runFiles, starCase } from './runStore.mjs';
 import { SAMPLE_HEADER, writeSampleRun } from './sampleRun.mjs';
 
 const GIT = { commit: 'a'.repeat(40), dirty: true, dirtyFiles: ['src/components/game/GamePrompts.ts'] };
@@ -161,6 +161,25 @@ describe('token counts', () => {
     const retry = fakeEndpoint();
     expect((await pageView(run.id, retry)).cases[0].arms.A.sections[0].tokens).not.toBeNull();
     expect(retry).toHaveBeenCalled();
+  });
+
+  it('say how many texts are unmeasured until a fill saves them', async () => {
+    const run = writeSampleRun({ root, git: () => GIT });
+    const before = runFiles(root, run.id)!;
+    expect(before.unmeasured).toBeGreaterThan(0);
+    expect(loadRun(before).cases[0].arms.A.sections[0].tokens).toBeNull();
+    await fillTokens(root, run.id, { fetchImpl: fakeEndpoint(), log: () => {} });
+    expect(runFiles(root, run.id)!.unmeasured).toBe(0);
+  });
+
+  it('are measured once when a run is reopened during the fill', async () => {
+    const run = writeSampleRun({ root, git: () => GIT });
+    const first = fakeEndpoint();
+    const second = fakeEndpoint();
+    const fills = [fillTokens(root, run.id, { fetchImpl: first, log: () => {} }), fillTokens(root, run.id, { fetchImpl: second, log: () => {} })];
+    const [a, b] = await Promise.all(fills);
+    expect(second).not.toHaveBeenCalled();
+    expect(b).toEqual(a);
   });
 
   it('make one call when the endpoint is down and the baseline is cached', async () => {

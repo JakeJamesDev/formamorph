@@ -1,4 +1,4 @@
-// Reads run folders for the viewer server and fills each run's token cache on its first open.
+// Reads run folders for the viewer server and fills each run's token cache.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { distinctTexts, parseRecords, textKey } from './runLoader.mjs';
@@ -135,16 +135,40 @@ export function starCase(root, id, { case: caseId, arm, note }) {
   return stars;
 }
 
-/** A run's files for the page, with its token cache filled first; null for an unknown, unreadable or unsafe id. */
-export async function readRun(root, id, { log = console.log, ...measureOptions } = {}) {
+const cacheOf = (dir) => readJson(path.join(dir, 'tokens.json'));
+
+/** A run's files and the token counts cached so far, with how many texts are still unmeasured; null for an unknown, unreadable or unsafe id. */
+export function runFiles(root, id) {
   const dir = runFolder(root, id);
   if (!dir) return null;
-  const header = readHeader(dir);
   const records = readRecords(dir);
-  const tokensFile = path.join(dir, 'tokens.json');
-  const before = readJson(tokensFile);
-  const result = await measureTokens(distinctTexts(parseRecords(records).records), before, measureOptions);
-  if (result.failed > 0) log(`probe-viewer: ${result.failed} texts in ${id} could not be measured; they show "?" sizes`);
-  if (result.measured > 0 || (before == null && result.cache.baseline != null)) writeFileSync(tokensFile, `${JSON.stringify(result.cache)}\n`);
-  return { id, header, records, tokens: result.cache, stars: readStars(dir) };
+  const tokens = cacheOf(dir) ?? { baseline: null, counts: {} };
+  const unmeasured = distinctTexts(parseRecords(records).records).filter((text) => tokens.counts?.[textKey(text)] == null).length;
+  return { id, header: readHeader(dir), records, tokens, unmeasured, stars: readStars(dir) };
+}
+
+/** The measurement in flight for each run folder, so a reload joins it. */
+const filling = new Map();
+
+/** Measures the texts a run's token cache lacks, saves the cache and returns it; null for an unknown id. */
+export async function fillTokens(root, id, { log = console.log, ...measureOptions } = {}) {
+  const dir = runFolder(root, id);
+  if (!dir) return null;
+  const fill = async () => {
+    const before = cacheOf(dir);
+    const result = await measureTokens(distinctTexts(parseRecords(readRecords(dir)).records), before, measureOptions);
+    if (result.failed > 0) log(`probe-viewer: ${result.failed} texts in ${id} could not be measured; they show "?" sizes`);
+    if (result.measured > 0 || (before == null && result.cache.baseline != null)) writeFileSync(path.join(dir, 'tokens.json'), `${JSON.stringify(result.cache)}\n`);
+    return result.cache;
+  };
+  if (!filling.has(dir)) filling.set(dir, fill().finally(() => filling.delete(dir)));
+  return filling.get(dir);
+}
+
+/** A run's files with its token cache filled first; null for an unknown, unreadable or unsafe id. */
+export async function readRun(root, id, options = {}) {
+  const tokens = await fillTokens(root, id, options);
+  if (!tokens) return null;
+  const { unmeasured: _unmeasured, ...run } = runFiles(root, id);
+  return { ...run, tokens };
 }

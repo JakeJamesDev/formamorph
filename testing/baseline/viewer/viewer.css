@@ -39,6 +39,7 @@ code, .mono { font: 12px ui-monospace, monospace; }
 .run { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
 .prov { padding: 10px 16px; border-bottom: 1px solid var(--line); display: grid; gap: 4px; }
 .prov h1 { font-size: 16px; margin: 0; display: flex; gap: 12px; align-items: baseline; }
+.measuring { font-size: 12px; font-weight: 400; color: var(--muted); }
 .prov .facts { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--muted); font-size: 12.5px; }
 .prov .facts b { color: var(--fg); font-weight: 500; }
 .prov details { display: inline-block; }

@@ -8,7 +8,7 @@ const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&
 const when = (iso) => (iso ? new Date(iso).toLocaleString() : '?');
 const num = (value) => (value == null ? '—' : typeof value === 'number' ? String(Math.round(value * 1000) / 1000) : String(value));
 const TOKENS_TIP = 'Prompt tokens on the cloud default model, measured.';
-const UNMEASURED_TIP = 'Not measured: the token endpoint was unreachable. Reopen the run to retry.';
+const UNMEASURED_TIP = 'Not measured. Reopen the run to retry.';
 const size = (tokens, tip = TOKENS_TIP) =>
   tokens == null ? `<span class="size" title="${esc(UNMEASURED_TIP)}">? tok</span>` : `<span class="size" title="${esc(tip)}">${tokens} tok</span>`;
 const inputText = (input) =>
@@ -43,7 +43,7 @@ function provenance(view, id) {
   const samplers = Object.entries(h.samplers ?? {}).map(([k, v]) => `${esc(k)} ${esc(v)}`).join(', ');
   const settings = Object.entries(h.settings ?? {}).map(([k, v]) => `${esc(k)} <b>${esc(v)}</b>`).join(' · ');
   return `<header class="prov">
-    <h1>${EXPORTED ? '' : '<a href="/" title="All runs">← Runs</a> '}${esc(h.probe)} <span class="mono" title="Run folder">${esc(id)}</span></h1>
+    <h1>${EXPORTED ? '' : '<a href="/" title="All runs">← Runs</a> '}${esc(h.probe)} <span class="mono" title="Run folder">${esc(id)}</span> <span class="measuring" role="status"></span></h1>
     <div class="facts">
       <span>Started <b title="${esc(h.date)}">${esc(when(h.date))}</b></span>
       <span>Commit <b class="mono">${esc(String(h.commit ?? '').slice(0, 9))}</b> ${dirty}</span>
@@ -148,12 +148,10 @@ function sortBar(view, order) {
   return `<div class="sorts" role="group" aria-label="Sort cases">${buttons.join('')}</div>`;
 }
 
-function renderCase(view, caseId, armId) {
-  const main = app.querySelector('.main');
+function caseHtml(view, caseId, armId) {
   const c = view.cases.find((x) => x.id === caseId);
   if (!c) {
-    main.innerHTML = '<p class="empty">Pick a case.</p>';
-    return;
+    return '<p class="empty">Pick a case.</p>';
   }
   const tabs = view.arms
     .map(
@@ -164,13 +162,25 @@ function renderCase(view, caseId, armId) {
   const notes = c.stars
     .map((s) => `<div class="starnote"><span class="star">★</span><b>${s.arm ? `Arm ${esc(s.arm)}` : 'Why Claude starred this'}:</b> ${esc(s.note)}</div>`)
     .join('');
-  main.innerHTML = `<div class="tabs" role="tablist">${tabs}</div>${notes}<div class="cols" style="--arms:${view.arms.length}">${view.arms.map((arm) => armColumn(arm, c.arms[arm.id], arm.id === armId)).join('')}</div>`;
+  return `<div class="tabs" role="tablist">${tabs}</div>${notes}<div class="cols" style="--arms:${view.arms.length}">${view.arms.map((arm) => armColumn(arm, c.arms[arm.id], arm.id === armId)).join('')}</div>`;
+}
+
+function renderCase(view, caseId, armId) {
+  app.querySelector('.main').innerHTML = caseHtml(view, caseId, armId);
 }
 
 function starFilter(view, on) {
   const count = view.cases.filter((c) => c.stars.length).length;
   const tip = count ? `Show only the ${count} cases Claude starred, whatever arm is shown.` : 'Off: no case in this run is starred.';
   return `<div class="filters"><button type="button" data-filter="starred" aria-pressed="${on}" title="${esc(tip)}"${count ? '' : ' disabled'}>★ Starred only</button></div>`;
+}
+
+/** Puts new token sizes into the open case and leaves its open sections and scroll alone. */
+function refreshSizes(view, caseId, armId) {
+  const fresh = document.createElement('div');
+  fresh.innerHTML = caseHtml(view, caseId, armId);
+  const sizes = fresh.querySelectorAll('.size');
+  app.querySelectorAll('.main .size').forEach((old, i) => old.replaceWith(sizes[i]));
 }
 
 /** The run's data: baked into an export, or from the viewer server. */
@@ -182,13 +192,13 @@ async function runData(id) {
 
 async function showRun(id) {
   document.title = `${id} · Probe Viewer`;
-  app.innerHTML = '<p class="empty">Loading the run and measuring token counts…</p>';
+  app.innerHTML = '<p class="empty">Loading the run…</p>';
   const data = await runData(id);
   if (!data) {
     app.innerHTML = `<p class="empty">No run ${esc(id)}.${EXPORTED ? '' : ' <a href="/">All runs</a>'}</p>`;
     return;
   }
-  const view = loadRun(data);
+  let view = loadRun(data);
   const params = new URLSearchParams(location.search);
   const wanted = { arm: params.get('arm'), sort: params.get('sort') };
   const state = {
@@ -250,6 +260,15 @@ async function showRun(id) {
     if (swaps(view)) renderList();
     remember();
   });
+  if (!data.unmeasured) return;
+  const status = app.querySelector('.measuring');
+  status.textContent = 'Measuring token counts…';
+  const response = await fetch(`/api/tokens/${id}`).catch(() => null);
+  if (response?.ok) {
+    view = loadRun({ ...data, tokens: await response.json() });
+    refreshSizes(view, state.case, state.arm);
+  }
+  status.textContent = '';
 }
 
 const route = location.pathname.match(/^\/run\/(.+)$/);
