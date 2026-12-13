@@ -198,6 +198,29 @@ describe('Output section', () => {
     await waitFor(() => expect(embeddingModel.start).toHaveBeenCalledTimes(1));
   });
 
+  it('keeps the download line below both semantic checkboxes, and its space after the download ends', () => {
+    const tree = (download: Partial<EmbeddingDownload>) => (
+      <ThemeProvider>
+        <SettingsProvider>
+          <Harness section="output" mode="advanced" overrides={{
+            embeddingModel: { ...idleDownload(), ...download }, memoryDigests: true, semanticMemory: true, semanticLore: true,
+          }} />
+        </SettingsProvider>
+      </ThemeProvider>
+    );
+    const { rerender } = render(tree({}));
+    expect(screen.queryByTestId('model-download-line')).toBeNull();
+    rerender(tree({ downloading: true }));
+    const line = screen.getByTestId('model-download-line');
+    expect(line.textContent).toBe('Preparing…');
+    for (const name of ['Semantic Memory', 'Semantic Lore']) {
+      const box = screen.getByRole('checkbox', { name });
+      expect(box.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING, name).toBeTruthy();
+    }
+    rerender(tree({ downloading: false }));
+    expect(screen.getByTestId('model-download-line').textContent).toBe('');
+  });
+
   it('sets Time Per Turn in hours, and holds a blank amount back', async () => {
     const user = userEvent.setup();
     const setFixedTurnHours = vi.fn();

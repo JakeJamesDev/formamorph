@@ -194,7 +194,7 @@ Turn on **Show Reasoning** to read what a mode wrote.
 
 **Advanced.** **Memory Summaries**, **Semantic Memory**, **Memory Cap** and **Scene Recall** decide what the AI keeps from older turns. [Memory Settings](Memory#memory-settings) lists each one with its default. To stop memories, see [How to Turn Memory Off](Memory#how-to-turn-memory-off).
 
-**Semantic Memory** downloads a small model of about 23 MB when you first turn it on. Progress shows here, with **Retry** if it fails. **Semantic Lore** and **Relevant Entries** use the same model.
+**Semantic Memory** downloads a model of about 23 MB when you first turn it on. Progress shows under **Lore**, with **Retry** if it fails. **Semantic Lore** and **Relevant Entries** use it too.
 
 ### Time
 

@@ -83,6 +83,9 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
   const { downloading: embedDownloading, progress: embedProgress, error: embedError } = embeddingModel;
   // The help window can download the model with both switches off; its own row shows that.
   const showsDownload = semanticMemory || semanticLore;
+  // Once the download line has shown, its space stays, so a download that ends never moves the rows below.
+  const [downloadLineHeld, setDownloadLineHeld] = useState(false);
+  if (showsDownload && (embedDownloading || embedError) && !downloadLineHeld) setDownloadLineHeld(true);
 
   return (
     <div className="grid gap-6 py-4">
@@ -251,32 +254,6 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
         )}
         </SubGroup>
       )}
-      {embedDownloading && showsDownload && (
-        <Row>
-          <div className="flex items-center gap-2">
-            <Progress
-              className="h-2 flex-1"
-              value={embedProgress && embedProgress.total > 0 ? (embedProgress.loaded / embedProgress.total) * 100 : 0}
-            />
-            <Meta className="whitespace-nowrap">
-              {embedProgress && embedProgress.total > 0
-                ? t(($) => $.settings.outputSettingsSection.downloadProgress, {
-                  loaded: Math.round(embedProgress.loaded / 1048576),
-                  total: Math.round(embedProgress.total / 1048576),
-                })
-                : t(($) => $.settings.outputSettingsSection.preparing)}
-            </Meta>
-          </div>
-        </Row>
-      )}
-      {embedError && !embedDownloading && showsDownload && (
-        <Row>
-          <div className="flex items-center gap-2">
-            <FieldError as="span">{t(($) => $.settings.outputSettingsSection.downloadFailed, { error: embedError })}</FieldError>
-            <Button variant="outline" size="sm" onClick={embeddingModel.start}>{t(($) => $.settings.outputSettingsSection.retry)}</Button>
-          </div>
-        </Row>
-      )}
       </Section>
 
       {/* The story's clock. It runs without memories too (the Log, stat regeneration), so only Time in
@@ -299,8 +276,8 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
       {!aiClock && <TimePerTurnRow hours={fixedTurnHours} onChange={setFixedTurnHours} />}
       </Section>
 
-      {/* Semantic Lore acts on the dictionary. It shares Semantic Memory's on-device model, whose
-          download progress shows under Memory. */}
+      {/* Semantic Lore acts on the dictionary. It shares Semantic Memory's on-device model. The model's
+          download line sits below both checkboxes, so it never moves the one just clicked. */}
       <Section title={t(($) => $.settings.outputSettingsSection.loreTitle)} hint={t(($) => $.settings.outputSettingsSection.loreHint)}>
       <CheckRow
         htmlFor="semanticLore"
@@ -308,6 +285,34 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
         onChange={handleSemanticLoreToggle}
         {...rowCopy('semanticLore')}
       />
+      {showsDownload && downloadLineHeld && (
+        <Row>
+          <div data-testid="model-download-line" className="flex min-h-9 items-center gap-2">
+            {embedDownloading && (
+              <>
+              <Progress
+                className="h-2 flex-1"
+                value={embedProgress && embedProgress.total > 0 ? (embedProgress.loaded / embedProgress.total) * 100 : 0}
+              />
+              <Meta className="whitespace-nowrap">
+                {embedProgress && embedProgress.total > 0
+                  ? t(($) => $.settings.outputSettingsSection.downloadProgress, {
+                    loaded: Math.round(embedProgress.loaded / 1048576),
+                    total: Math.round(embedProgress.total / 1048576),
+                  })
+                  : t(($) => $.settings.outputSettingsSection.preparing)}
+              </Meta>
+              </>
+            )}
+            {embedError && !embedDownloading && (
+              <>
+              <FieldError as="span">{t(($) => $.settings.outputSettingsSection.downloadFailed, { error: embedError })}</FieldError>
+              <Button variant="outline" size="sm" onClick={embeddingModel.start}>{t(($) => $.settings.outputSettingsSection.retry)}</Button>
+              </>
+            )}
+          </div>
+        </Row>
+      )}
       </Section>
 
       {/* The cast's settings, kept apart from Memory. */}

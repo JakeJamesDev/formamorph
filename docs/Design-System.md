@@ -22,13 +22,18 @@ Use semantic values from the app. Do not sample colors from screenshots; HDR and
 
 Cards use `card` rather than inventing a second panel color. Destructive, success, warning, and information states keep their semantic colors across palettes.
 
-## Rule: Selections Never Move Their Choices
+## Rule: The Same Spot Keeps Doing What the User Expects
 
-A user who steps through choices clicks again where the last choice was. If a selection moves the next choice, that click lands on the wrong thing.
+After a click, a second click in the same place repeats the action on the next item, undoes it, or does nothing. It never triggers a different action. The rule protects the **action** under the cursor, so other movement is fine.
 
-- 🎯 **Applies to:** any row or column of choices (tiles, tabs, list rows, segmented options), and any control clicked several times in a row, such as **Next** and **Previous**.
-- 🚫 **Never:** a selection adds, removes, or resizes anything before, between, or around the choices, or changes the size of a choice itself.
-- ✅ **Instead:** give content that changes with the selection a fixed size. When it has nothing to show, keep its space: show the same controls disabled, or leave the space empty.
+| Control | A second click means | So the layout |
+|---|---|---|
+| **Next**, **+**, or **Delete** in a list | Do it again, to the next one | Puts the next one's button under the cursor. Rows in a list with **Delete** share one height. |
+| Chevron, checkbox, star | Undo it | Keeps that same control under the cursor |
+| **Send**, **Confirm**, **Buy** | Nothing, it was an accident | Puts no different action there |
+
+- ⏳ **Changes the user didn't cause:** a page load, a live list, or a finished download never moves a control the user could be about to click. Keep the space of anything that comes and goes.
+- 🎯 **Choices the user steps through:** tiles, tabs, and segmented options stay put when one is selected. The content under them can change height.
 - 🖼️ **Example:** the image gallery. The framed picture's actions sit over the frame, and its name row stays on every slot, disabled on the empty one. The tile strip under it never moves.
 - ⚖️ **Exception:** the [Collapsing Segmented Control](#pattern-collapsing-segmented-control)'s middle step, where only the selected segment keeps its label, stays as it is.
 
