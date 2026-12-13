@@ -90,8 +90,9 @@ const run = (payload: Record<string, unknown>, onProgress?: ProgressCallback): P
     }
   });
 
-/** Who can hold the model. The semantic features of play and their settings hold it as one. */
-export type EmbeddingModelUser = 'game' | 'help' | 'testBench';
+/** Who can hold the model. The semantic features of play and their settings hold it as one. The recall Tool and the
+ *  rewrite of a character's description hold it apart from them, because those two never download it. */
+export type EmbeddingModelUser = 'game' | 'recall' | 'rewrite' | 'help' | 'testBench';
 
 /** The load in flight, and the Settings rows that show it. */
 interface RunningLoad {
@@ -100,6 +101,7 @@ interface RunningLoad {
 }
 
 let running: RunningLoad | null = null;
+const DISPOSE_BOUND_MS = 2000;
 /** The dispose in flight. A load waits for it, so the dispose does not end the new load's worker. */
 let disposing: Promise<void> | null = null;
 
@@ -193,11 +195,18 @@ export function useEmbeddingModelReady(): boolean {
   return useSyncExternalStore(subscribeEmbeddingModelState, isEmbeddingModelReady);
 }
 
-/** Opens the model when it is loaded or all its files are in the browser cache. Never downloads; false when it can't. */
-export async function openCachedEmbeddingModel(user: EmbeddingModelUser): Promise<boolean> {
+/** Opens the model when it is loaded or all its files are in the browser cache. Never downloads; false when it can't,
+ *  or when `signal` ends the wait for the cache. */
+export async function openCachedEmbeddingModel(user: EmbeddingModelUser, signal?: AbortSignal): Promise<boolean> {
   if (!isEmbeddingModelReady() && !(await isEmbeddingModelCached())) return false;
+  if (signal?.aborted) return false;
   await loadEmbeddingModel(user);
   return true;
+}
+
+/** `disposeEmbeddingModel` for a user that may hold nothing: a download that goes on without a holder then stays. */
+export async function releaseEmbeddingModel(user: EmbeddingModelUser): Promise<void> {
+  if (holders.has(user)) await disposeEmbeddingModel(user);
 }
 
 /** Embed texts into L2-normalized vectors, one per input, in input order. Rejects after `boundMs` when given. */
@@ -223,7 +232,8 @@ export async function disposeEmbeddingModel(user: EmbeddingModelUser): Promise<v
   if (embeddingModelState().ready) loseModel();
   if (!workerInstance) return;
   disposing ??= (async () => {
-    await run({ cmd: 'dispose' }).catch(() => {}); // dying anyway; terminate below is the real cleanup
+    // Bounded, because a busy worker answers late and the next load waits for this. Terminate is the real cleanup.
+    await withTimeout(run({ cmd: 'dispose' }), DISPOSE_BOUND_MS, null).catch(() => {});
     workerInstance?.terminate();
     workerInstance = null;
     pendingRequests.forEach((req) => req.reject(terminated()));

@@ -170,7 +170,7 @@ import { castCourses, withoutRoutinePlace } from "../lib/entityKind";
 import { placeAll, positionWorld, scriptPlaces, type PositionWorld } from "../lib/positionPlay";
 import { EMPTY_BOOK } from "../lib/positionEngine";
 import { openingPlacesOf, placementOf } from "../lib/openingPlacement";
-import { selectRegenSource, buildRegenContext } from "../lib/discoveredRegen";
+import { selectRegenFallback, buildRegenContext, collectAppearances } from "../lib/discoveredRegen";
 import { outputReserve } from "../lib/outputLength";
 import { outputCaps, type AiEndpointTarget, type AiSettingsSnapshot } from "../lib/aiRequest/aiRequestSpec";
 import { DEFAULT_REASONING_THROTTLE_MS, isCantFit } from "../lib/aiRequest/aiStream";
@@ -192,7 +192,7 @@ import { chipValues, entityStatsField, playerEffectLines } from "../lib/chipValu
 import { inventoryOwnersIn, sceneRosterValues, useLiveChipScene, type SceneWrites } from "../lib/chipValues/liveScene";
 import { buildToolSnapshot, type ToolScriptSource, type ToolMemorySource } from "../lib/tools/toolSnapshot";
 import { toolCallStatus } from "../lib/tools/toolCallStatus";
-import { snapshotToolExecutor, toolsOfferedTo } from "../lib/tools/toolOffer";
+import { recallOnOffer, snapshotToolExecutor, toolsOfferedTo } from "../lib/tools/toolOffer";
 import { openWorldToolTurn, replayedToolEffects, type WorldToolTurn } from "../lib/tools/worldToolTurn";
 import { onCallRunner } from "../lib/tools/onCallRunner";
 import { useHelpWorldSource } from "../lib/formaquestion/helpWorld";
@@ -274,13 +274,14 @@ import { buildStamper, daypartAt, hoursByPosition, FLAT_HOURS_PER_TURN, storyMin
 import { agedMilestoneCandidates, resolveMilestoneDrop } from "../lib/milestoneMemory";
 import { applyMemoryOverrides, activeNotes, type MemoryNote } from "../lib/memoryOverrides";
 import { buildMemoryLedger, closedTurns, scriptMemories } from "../lib/memoryView";
-import { buildRelevanceScores, EMBED_BATCH_BOUND_MS, EMBED_BOUND_MS, vectorKey } from "../lib/memoryRelevance";
+import { buildRelevanceScores, EMBED_BOUND_MS, vectorKey } from "../lib/memoryRelevance";
 import { entryVectorKey, entryEmbedText } from "../lib/semanticDictionary";
 import { selectSemanticRehydrations } from "../lib/semanticRehydration";
 import { freeUnsentScenes, planHistoryRecall, type HistoryPicks } from "../lib/historyRecall";
 import { embedTexts, isEmbeddingModelReady, loadEmbeddingModel, useEmbeddingModelReady } from "../lib/embeddingWorkerClient";
+import { embedForRewrite, fillVectors } from "../lib/embeddingIndex";
+import { useRecallModel } from "../lib/tools/useRecallModel";
 import { embeddingModelNeeds, needsEmbeddingModel } from "../lib/embeddingModelNeeds";
-import { getVectors, putVector } from "../lib/embeddingCache";
 import { findEntityNames, matchNames, sameCharacterName } from "../lib/entityMatch";
 import { keepSameRows, parseChoices, parseStreamingChoices } from "../lib/choices";
 import { setGameplayText } from "../lib/gameplayTextStore";
@@ -3152,9 +3153,28 @@ const GameViewer = ({
   const modelNeeds = embeddingModelNeeds({
     memoryDigests, semanticMemory, sceneRecall, semanticLore, characterDiaries, limitNewestDiaryEntries, relevantDiaryEntries,
   });
-  const { diaries: indexesDiaries, lore: indexesLore } = modelNeeds;
-  const indexesMemories = modelNeeds.memories || modelNeeds.sceneRecall;
   const needsModel = needsEmbeddingModel(modelNeeds);
+  // The recall Tool searches the memories, so with Memory Summaries off it has none to index. It uses a model on the
+  // device and never downloads one, so it stays out of `modelNeeds`.
+  const recallSearches = useMemo(
+    () => memoryDigests && recallOnOffer(allTools, enabledTools, toolsEnabled, worldTools, (kind) => toolsSupported(resolveEndpointForKind(kind).reasoning)),
+    [memoryDigests, allTools, enabledTools, toolsEnabled, worldTools, resolveEndpointForKind],
+  );
+  useRecallModel(recallSearches);
+  const indexesMemories = modelNeeds.memories || modelNeeds.sceneRecall || recallSearches;
+  const indexesDiaries = modelNeeds.diaries || (recallSearches && characterDiaries);
+  const indexesLore = modelNeeds.lore;
+
+  /** A search text's embedding; null when the model is not loaded, the text is empty or the worker stalls. */
+  const embedQuery = useCallback(async (text: string): Promise<Float32Array | null> => {
+    if (!isEmbeddingModelReady() || !text.trim()) return null;
+    try {
+      const vecs = await embedTexts([text], 'query', EMBED_BOUND_MS);
+      return vecs.length > 0 ? vecs[0] : null;
+    } catch {
+      return null;
+    }
+  }, []);
 
   // The action's embedding, shared by every semantic consumer this turn (band relevance + lore
   // activation) so the action is embedded once. Null when no semantic feature is on, the model is
@@ -3164,15 +3184,10 @@ const GameViewer = ({
   // digest mentioning the current place outscores the memory the action is actually about
   // (semantic-band-probe trim stage: the letter target ranks 10/28 with the location clause, 2/28
   // without; all four planted targets survive action-only).
-  const embedActionVec = useCallback(async (action: string): Promise<Float32Array | null> => {
-    if (!needsModel || !isEmbeddingModelReady() || !action.trim()) return null;
-    try {
-      const vecs = await embedTexts([action], 'query', EMBED_BOUND_MS);
-      return vecs.length > 0 ? vecs[0] : null;
-    } catch {
-      return null;
-    }
-  }, [needsModel]);
+  const embedActionVec = useCallback(
+    async (action: string): Promise<Float32Array | null> => (needsModel ? embedQuery(action) : null),
+    [needsModel, embedQuery],
+  );
 
   // Semantic memory: score every digest against the current action so band trimming can drop the least
   // relevant memory instead of the oldest. Null on ANY miss (feature off, no action vector, a digest
@@ -3537,15 +3552,13 @@ const GameViewer = ({
   // placeholder strings kept here, so the two copies can't disagree.
   const promptPreviewValues = useMemo<TokenValues>(() => contextValues(), [contextValues]);
   // Recall searches the committed history as the narration prompt's memory reads it; digests off, no memory.
-  // Its meaning match reads the drainer's vectors under the drainer's own gates.
+  // Its meaning match reads the drainer's vectors, and needs no setting.
   const toolMemorySource = useCallback(
     (): ToolMemorySource | null => (memoryDigests ? {
       history: fullMessageHistory, overrides: memoryOverrides, verbatimFloor: narrationVerbatimTurns, stripMedia,
-      meaning: semanticMemory
-        ? { embed: embedActionVec, vectors: embedVectorsRef.current, diaries: characterDiaries }
-        : null,
+      meaning: { embed: embedQuery, vectors: embedVectorsRef.current, diaries: characterDiaries },
     } : null),
-    [memoryDigests, fullMessageHistory, memoryOverrides, narrationVerbatimTurns, stripMedia, semanticMemory, embedActionVec, characterDiaries],
+    [memoryDigests, fullMessageHistory, memoryOverrides, narrationVerbatimTurns, stripMedia, embedQuery, characterDiaries],
   );
   // What a user Tool's script reads (Q24): the turn's start as code has left it, as an On Call World Tool reads it.
   // Set beside `prepareTurnStartCode`, once per render.
@@ -6133,14 +6146,15 @@ const GameViewer = ({
     }
   }, [passQueue, mounted]);
 
-  // Embedding drainer: keep a vector on hand for everything the semantic features score at turn time —
+  // Embedding drainer: keep a vector on hand for everything the semantic features and the recall Tool score —
   // turn digests, diary entries and dictionary entries — so scoring is a sync lookup.
   // Cache-first (IndexedDB, hash-keyed so save/world switches just repopulate), then batch-embeds the
   // rest in the worker. Runs off the LLM path entirely — it only serializes against itself. Until an
   // item is covered it simply can't score (band: fail open to oldest-first; lore: entry can't fire).
   useEffect(() => {
-    if (!needsModel || embedDrainingRef.current) return;
+    if (!(needsModel || recallSearches) || embedDrainingRef.current) return;
     if (!isEmbeddingModelReady()) {
+      if (!needsModel) return; // the recall Tool opens the model itself, and only from the cache
       // A session that starts with a toggle already on re-opens the model from the browser cache
       // (or retries a failed first download) in the background, once. No row of Settings shows that download.
       if (!embedModelKickedRef.current) {
@@ -6149,7 +6163,7 @@ const GameViewer = ({
       }
       return;
     }
-    void loadEmbeddingModel('game'); // holds a model that someone else loaded
+    if (needsModel) void loadEmbeddingModel('game'); // holds a model that someone else loaded
     const wanted = new Map<string, string>(); // vector key → text to embed
     if (indexesMemories) {
       for (const { summary } of parseEffectiveTurns(fullMessageHistory)) {
@@ -6174,26 +6188,14 @@ const GameViewer = ({
         wanted.set(entryVectorKey(entry), entryEmbedText(entry));
       }
     }
-    const missing = [...wanted.keys()].filter((k) => !embedVectorsRef.current.has(k));
-    if (missing.length === 0) return;
+    if ([...wanted.keys()].every((k) => embedVectorsRef.current.has(k))) return;
 
     embedDrainingRef.current = true;
     (async () => {
       try {
-        const cached = await getVectors(missing);
-        cached.forEach((vec, key) => embedVectorsRef.current.set(key, vec));
-        // Embed the rest in bounded batches, looping to completion — nothing re-triggers this effect
-        // when a batch lands (unlike the background passes, it never touches history), so a first-enable
-        // backfill must finish in one pass.
-        const toEmbed = missing.filter((k) => !cached.has(k));
-        for (let start = 0; start < toEmbed.length; start += 8) {
-          const batch = toEmbed.slice(start, start + 8);
-          const vecs = await embedTexts(batch.map((k) => wanted.get(k)!), 'document', EMBED_BATCH_BOUND_MS);
-          await Promise.all(vecs.map((vec, i) => {
-            embedVectorsRef.current.set(batch[i], vec);
-            return putVector(batch[i], vec).catch(() => {}); // cache write is best-effort
-          }));
-        }
+        // Nothing re-triggers this effect when a batch lands (unlike the background passes, it never touches
+        // history), so a first-enable backfill must finish in one pass.
+        await fillVectors(wanted, embedVectorsRef.current);
         // A clean drain looks again, so an item wanted while it ran is queued now (Q28).
         if (mounted.current) setEmbedDrains((n) => n + 1);
       } catch {
@@ -6202,7 +6204,7 @@ const GameViewer = ({
         embedDrainingRef.current = false;
       }
     })();
-  }, [needsModel, indexesMemories, indexesDiaries, indexesLore, fullMessageHistory, parseEffectiveTurns, turnTextEdits, dictionary, embedDrains, embeddingModelReady]);
+  }, [needsModel, recallSearches, indexesMemories, indexesDiaries, indexesLore, fullMessageHistory, parseEffectiveTurns, turnTextEdits, dictionary, embedDrains, embeddingModelReady]);
 
   // --- Discovered-character description: player edit + regenerate -----------------------------------
   // A discovered character's description is minted from the single passage that introduced them, so it
@@ -6224,39 +6226,35 @@ const GameViewer = ({
 
   /**
    * Rewrite a discovered character's description from everything the story has shown of them since.
-   * The supplemental context comes from exactly one source, picked by the memory settings; see
-   * lib/discoveredRegen. A foreground queue job: `signal` cancels it while it waits or runs.
+   * The supplemental context comes from exactly one source: the closest memories when the model is on the
+   * device, else the one the memory settings pick; see lib/discoveredRegen. A foreground queue job: `signal`
+   * cancels it while it waits or runs.
    * Resolves to the new text, null when nothing usable came back, or undefined when canceled.
    */
   const discoveredDescriptionJob = useCallback(async (entity: Entity, signal: AbortSignal): Promise<string | null> => {
     const record = discoveredEntities.find((d) => d.entity.id === entity.id);
     const name = entity.name;
-    const source = selectRegenSource({ semanticMemory, characterDiaries, memoryDigests });
-
-    // The semantic tier ranks this character's digests against who they are now. Bounded like every
-    // other embedding call here (a wedged worker must not hang the button), and null on any miss so
-    // buildRegenContext falls to the next source.
-    let semantic: { queryVec: Float32Array; vectorsByKey: Map<string, Float32Array> } | null = null;
-    if (source === 'semantic' && isEmbeddingModelReady()) {
-      try {
-        const query = `${name}. ${entity.aiDescription ?? ''}`.trim();
-        const vecs = await embedTexts([query], 'query', EMBED_BOUND_MS);
-        if (vecs.length > 0) semantic = { queryVec: vecs[0], vectorsByKey: embedVectorsRef.current };
-      } catch {
-        semantic = null;
-      }
-    }
-    if (signal.aborted) return null;
-
+    const fallback = selectRegenFallback({ characterDiaries, memoryDigests });
     // Read at start: a pass that ran first may have written the digests and diaries this reads.
     const history = fullMessageHistoryRef.current;
+    const appearances = collectAppearances(history, name, record?.sourceTurnId, turnTextEditsRef.current);
+
+    // The closest memories rank against who the character is now.
+    const queryVec = await embedForRewrite({
+      query: `${name}. ${entity.aiDescription ?? ''}`.trim(),
+      texts: appearances.flatMap(({ summary }) => summary ?? []),
+      vectors: embedVectorsRef.current,
+      signal,
+    });
+    if (signal.aborted) return null;
+
     const context = buildRegenContext({
       history,
-      name,
+      appearances,
       sourceTurnId: record?.sourceTurnId,
-      source,
-      diaryEntries: source === 'diary' ? collectCharacterDiary(history, name, -1, turnTextEditsRef.current) : undefined,
-      semantic,
+      fallback,
+      diaryEntries: fallback === 'diary' ? collectCharacterDiary(history, name, -1, turnTextEditsRef.current) : undefined,
+      semantic: queryVec && { queryVec, vectorsByKey: embedVectorsRef.current },
     });
 
     const response = await sendAiRequestRef.current({
@@ -6270,7 +6268,7 @@ const GameViewer = ({
     });
     if (signal.aborted) return null;
     return cleanDiscoveredDescription(response ?? "", name) || null;
-  }, [discoveredEntities, semanticMemory, characterDiaries, memoryDigests]);
+  }, [discoveredEntities, characterDiaries, memoryDigests]);
 
   const regenerateDiscoveredDescription = useCallback(
     async (entity: Entity, signal: AbortSignal): Promise<string | null | undefined> => {

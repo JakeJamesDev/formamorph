@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  selectRegenSource,
+  selectRegenFallback,
   collectAppearances,
   findTurnNarration,
   capChronological,
@@ -12,6 +12,7 @@ import {
 } from './discoveredRegen';
 import { cleanDiscoveredDescription, DISCOVER_LATER_LABEL, DISCOVER_PASSAGE_LABEL } from './runtimeCharacters';
 import { vectorKey } from './memoryRelevance';
+import { withMemoryDeleted, withMemoryText } from './turnTextEdits';
 import type { ChatMessage } from '@/types';
 
 /** Build an assistant turn message with the given fields. */
@@ -25,16 +26,11 @@ function vec(x: number, y: number): Float32Array {
   return new Float32Array([x / length, y / length]);
 }
 
-describe('selectRegenSource', () => {
-  it('prefers semantic, then diary, then digests, then prose', () => {
-    expect(selectRegenSource({ semanticMemory: true, characterDiaries: true, memoryDigests: true })).toBe('semantic');
-    expect(selectRegenSource({ semanticMemory: false, characterDiaries: true, memoryDigests: true })).toBe('diary');
-    expect(selectRegenSource({ semanticMemory: false, characterDiaries: false, memoryDigests: true })).toBe('digests');
-    expect(selectRegenSource({ semanticMemory: false, characterDiaries: false, memoryDigests: false })).toBe('prose');
-  });
-
-  it('picks semantic even when only it is on, so the ladder is priority not precedence-of-availability', () => {
-    expect(selectRegenSource({ semanticMemory: true, characterDiaries: false, memoryDigests: false })).toBe('semantic');
+describe('selectRegenFallback', () => {
+  it('prefers diary, then digests, then prose', () => {
+    expect(selectRegenFallback({ characterDiaries: true, memoryDigests: true })).toBe('diary');
+    expect(selectRegenFallback({ characterDiaries: false, memoryDigests: true })).toBe('digests');
+    expect(selectRegenFallback({ characterDiaries: false, memoryDigests: false })).toBe('prose');
   });
 });
 
@@ -71,6 +67,12 @@ describe('collectAppearances', () => {
     const [first, third] = collectAppearances(history, 'Grey Mouse');
     expect(first.summary).toBeUndefined();
     expect(third.summary).toBe('The mouse fled.');
+  });
+
+  it('reads a memory the player rewrote as rewritten, and drops one the player deleted', () => {
+    const rewritten = withMemoryText({}, 't3', 'The mouse hid in the mill.', 'player');
+    expect(collectAppearances(history, 'Grey Mouse', 't1', rewritten).map((a) => a.summary)).toEqual(['The mouse hid in the mill.']);
+    expect(collectAppearances(history, 'Grey Mouse', 't1', withMemoryDeleted({}, 't3', true)).map((a) => a.summary)).toEqual([undefined]);
   });
 
   it('matches a name variant, so a coined name and its short form are one character', () => {
@@ -136,25 +138,27 @@ describe('selectSemanticAppearances', () => {
 });
 
 describe('buildRegenContext', () => {
+  /** The mouse, whom turn `t1` introduced. */
+  const mouseIn = (history: ChatMessage[]) => ({ history, sourceTurnId: 't1', appearances: collectAppearances(history, 'Grey Mouse', 't1') });
   const history = [
     turn({ turnId: 't1', narration: 'She stepped from the reeds.', entities: ['Grey Mouse'] }),
     turn({ turnId: 't2', narration: 'She stole the ration tin.', entities: ['Grey Mouse'], summary: 'The mouse stole food.' }),
   ];
 
   it('pairs the introducing passage with prose appearances when no memory feature is on', () => {
-    const ctx = buildRegenContext({ history, name: 'Grey Mouse', sourceTurnId: 't1', source: 'prose' });
+    const ctx = buildRegenContext({ ...mouseIn(history), fallback: 'prose' });
     expect(ctx).toEqual({ source: 'prose', firstPassage: 'She stepped from the reeds.', supplemental: ['She stole the ration tin.'] });
   });
 
   it('uses digests when that is the chosen source', () => {
-    const ctx = buildRegenContext({ history, name: 'Grey Mouse', sourceTurnId: 't1', source: 'digests' });
+    const ctx = buildRegenContext({ ...mouseIn(history), fallback: 'digests' });
     expect(ctx.source).toBe('digests');
     expect(ctx.supplemental).toEqual(['The mouse stole food.']);
   });
 
   it('uses the supplied diary entries when that is the chosen source', () => {
     const ctx = buildRegenContext({
-      history, name: 'Grey Mouse', sourceTurnId: 't1', source: 'diary',
+      ...mouseIn(history), fallback: 'diary',
       diaryEntries: ['I was hungry.', 'They did not see me.'],
     });
     expect(ctx.source).toBe('diary');
@@ -163,29 +167,30 @@ describe('buildRegenContext', () => {
 
   it('uses exactly one source: the diary tier never also carries digests or prose', () => {
     const ctx = buildRegenContext({
-      history, name: 'Grey Mouse', sourceTurnId: 't1', source: 'diary', diaryEntries: ['I was hungry.'],
+      ...mouseIn(history), fallback: 'diary', diaryEntries: ['I was hungry.'],
     });
     expect(ctx.supplemental).toEqual(['I was hungry.']);
     expect(ctx.supplemental.join('\n')).not.toContain('ration tin');
     expect(ctx.supplemental.join('\n')).not.toContain('stole food');
   });
 
-  it('uses the semantic tier when digests are embedded', () => {
+  it('puts the closest memories before the fallback', () => {
     const vectors = new Map([[vectorKey('The mouse stole food.'), vec(1, 0)]]);
     const ctx = buildRegenContext({
-      history, name: 'Grey Mouse', sourceTurnId: 't1', source: 'semantic',
+      ...mouseIn(history), fallback: 'diary', diaryEntries: ['I was hungry.'],
       semantic: { queryVec: vec(1, 0), vectorsByKey: vectors },
     });
     expect(ctx.source).toBe('semantic');
     expect(ctx.supplemental).toEqual(['The mouse stole food.']);
   });
 
-  it('steps down one tier at a time when the chosen source is empty', () => {
-    // Semantic is on but nothing is embedded yet, and there are no diaries — the next source that has
-    // anything is digests, not a drop all the way to raw prose.
-    const ctx = buildRegenContext({ history, name: 'Grey Mouse', sourceTurnId: 't1', source: 'semantic', semantic: null });
-    expect(ctx.source).toBe('digests');
-    expect(ctx.supplemental).toEqual(['The mouse stole food.']);
+  it('goes to the fallback when no memory of the character can be ranked', () => {
+    const input = { ...mouseIn(history), diaryEntries: ['I was hungry.'] };
+    const unranked = { queryVec: vec(1, 0), vectorsByKey: new Map<string, Float32Array>() };
+    expect(buildRegenContext({ ...input, fallback: 'diary', semantic: unranked }).supplemental).toEqual(['I was hungry.']);
+    expect(buildRegenContext({ ...input, fallback: 'diary', semantic: null }).supplemental).toEqual(['I was hungry.']);
+    // Summaries off: the stored one stays out of the fallback.
+    expect(buildRegenContext({ ...input, fallback: 'prose', semantic: unranked }).supplemental).toEqual(['She stole the ration tin.']);
   });
 
   it('falls through diary and digests together when both are empty', () => {
@@ -193,14 +198,14 @@ describe('buildRegenContext', () => {
       turn({ turnId: 't1', narration: 'Intro.', entities: ['Grey Mouse'] }),
       turn({ turnId: 't2', narration: 'Undigested later turn.', entities: ['Grey Mouse'] }),
     ];
-    const ctx = buildRegenContext({ history: bare, name: 'Grey Mouse', sourceTurnId: 't1', source: 'diary', diaryEntries: [] });
+    const ctx = buildRegenContext({ ...mouseIn(bare), fallback: 'diary', diaryEntries: [] });
     expect(ctx.source).toBe('prose');
     expect(ctx.supplemental).toEqual(['Undigested later turn.']);
   });
 
   it('yields an empty supplemental when the character has never appeared since', () => {
     const only = [turn({ turnId: 't1', narration: 'Intro.', entities: ['Grey Mouse'] })];
-    const ctx = buildRegenContext({ history: only, name: 'Grey Mouse', sourceTurnId: 't1', source: 'prose' });
+    const ctx = buildRegenContext({ ...mouseIn(only), fallback: 'prose' });
     expect(ctx.supplemental).toEqual([]);
     expect(ctx.firstPassage).toBe('Intro.');
   });

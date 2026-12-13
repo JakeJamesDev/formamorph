@@ -8,7 +8,7 @@ import { authoredChipScene, type AuthoredWorld } from '@/lib/chipValues/authored
 import type { Tool } from '@/types';
 import { TOOL_CATALOG } from './toolCatalog';
 import { buildToolSnapshot } from './toolSnapshot';
-import { snapshotToolExecutor, toolsOfferedTo } from './toolOffer';
+import { recallOnOffer, snapshotToolExecutor, toolsOfferedTo } from './toolOffer';
 
 const GET_ENTITY = TOOL_CATALOG.find((t) => t.id === 'get_entity')!;
 
@@ -21,6 +21,29 @@ function sedgeSnapshot() {
   const world: AuthoredWorld = migrateWorld(structuredClone(rawWorld));
   return buildToolSnapshot(authoredChipScene(world), world.dictionaries ?? []);
 }
+
+describe('recallOnOffer', () => {
+  const RECALL = TOOL_CATALOG.find((t) => t.id === 'recall')!;
+  const on = { recall: true, get_entity: true };
+  const everywhere = () => true;
+
+  it('follows the Tools switch and the preset', () => {
+    expect(recallOnOffer(TOOL_CATALOG, on, true, [], everywhere)).toBe(true);
+    expect(recallOnOffer(TOOL_CATALOG, on, false, [], everywhere)).toBe(false);
+    expect(recallOnOffer(TOOL_CATALOG, { get_entity: true }, true, [], everywhere)).toBe(false);
+  });
+
+  it('asks the endpoint of a prompt that recall is offered to', () => {
+    const tools = [{ ...RECALL, offeredTo: ['choices' as const] }];
+    expect(recallOnOffer(tools, on, true, [], (kind) => kind === 'choices')).toBe(true);
+    expect(recallOnOffer(tools, on, true, [], (kind) => kind === 'narration')).toBe(false);
+    expect(recallOnOffer([{ ...RECALL, offeredTo: [] }], on, true, [], everywhere)).toBe(false);
+  });
+
+  it('is off while a World Tool of the same name takes its place', () => {
+    expect(recallOnOffer(TOOL_CATALOG, on, true, [userTool({ id: 'w', name: 'Recall' })], everywhere)).toBe(false);
+  });
+});
 
 describe('toolsOfferedTo', () => {
   const allOn = { get_entity: true, u: true, c: true, a: true, b: true };

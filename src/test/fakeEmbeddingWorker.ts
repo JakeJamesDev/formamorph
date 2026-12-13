@@ -16,6 +16,8 @@ export interface FakeEmbeddingDevice {
   holdLoads: boolean;
   /** A command the worker never answers, as a wedged worker would. */
   silentOn: string | null;
+  /** The vector the worker gives a text. */
+  vectorOf: (text: string) => Float32Array;
   openCache: ReturnType<typeof vi.fn>;
   workers: () => number;
   /** How many loads the worker was asked for. */
@@ -32,7 +34,7 @@ const ALL_FILES = EMBEDDING_MODEL_FILES.map(embeddingFileUrl);
 
 /**
  * Stubs `Worker` and `caches` for the real embedding client. A load waits for the test, as a download would,
- * unless every model file is cached. Every other command is answered by itself; an embed gives zero vectors.
+ * unless every model file is cached. Every other command is answered by itself; an embed gives `vectorOf`, zeros by default.
  */
 export function stubEmbeddingDevice({ cached = false }: { cached?: boolean } = {}): FakeEmbeddingDevice {
   let workers = 0;
@@ -62,7 +64,7 @@ export function stubEmbeddingDevice({ cached = false }: { cached?: boolean } = {
         reply = answer;
         return;
       }
-      const result = message.cmd === 'embed' ? (message.texts ?? []).map(() => new Float32Array(2).buffer) : true;
+      const result = message.cmd === 'embed' ? (message.texts ?? []).map((text) => device.vectorOf(text).slice().buffer) : true;
       const done = () => answer({ type: 'success', result });
       // The real worker takes time to free the model, so a dispose answers later than a cache read.
       if (message.cmd === 'dispose') setTimeout(done, 0);
@@ -81,6 +83,7 @@ export function stubEmbeddingDevice({ cached = false }: { cached?: boolean } = {
     cached: cached ? [...ALL_FILES] : [],
     holdLoads: false,
     silentOn: null,
+    vectorOf: () => new Float32Array(2),
     openCache: vi.fn(async (_name: string) => ({
       match: async (key: string) => (device.cached.includes(key) ? new Response('file') : undefined),
       delete: async (key: string) => {
@@ -109,6 +112,6 @@ export function stubEmbeddingDevice({ cached = false }: { cached?: boolean } = {
 
 /** Ends any load, frees the model and clears the shared state, so the next test starts from nothing. */
 export async function resetEmbeddingModel() {
-  await Promise.all((['game', 'help', 'testBench'] as const).map(disposeEmbeddingModel));
+  await Promise.all((['game', 'recall', 'rewrite', 'help', 'testBench'] as const).map(disposeEmbeddingModel));
   publishEmbeddingModelState(IDLE_EMBEDDING_MODEL);
 }

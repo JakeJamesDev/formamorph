@@ -391,7 +391,7 @@ After each turn's narration, the **Inventory** prompt reads what happened and up
 
 Select a name in the **Entities** tab, then select it again to open the dialog. The first select shows that entity's Avatar, 3D model or image in the entity view. If the entity is under **In Scene**, the **Stats**, **Traits** and **Inventory** tabs show it too. On mobile, one select does both.
 
-The dialog shows the entity's image or 3D model, its player-facing description, and its sound. An entity the story invented also has **Edit** and **Regenerate** for its description. **Regenerate** shows a **New Description** to **Keep** or **Discard**.
+The dialog shows the entity's image or 3D model, its player-facing description, and its sound. An entity the story invented also has **Edit** and **Regenerate** for its description. **Regenerate** shows a **New Description** to **Keep** or **Discard**. It reads the turn that introduced the entity and what the story showed of it later. With the on-device model from [Semantic Memory](Memory#memory-settings) already downloaded, it picks the memories closest to the entity's description. Without the model, it uses the entity's diary, its newest memories or its newest turns.
 
 An **Equipped** list shows what the entity wears, when you can see it. What the entity carries stays private.
 

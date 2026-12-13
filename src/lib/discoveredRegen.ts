@@ -2,6 +2,7 @@ import type { ChatMessage } from '@/types';
 import { parseTurnContent, turnMemory } from '@/lib/turnDigest';
 import { sameCharacterName } from '@/lib/entityMatch';
 import { vectorKey, cosineSimilarity } from '@/lib/memoryRelevance';
+import { isMemoryDeleted, memoryRewrite, type TurnTextEdits } from '@/lib/turnTextEdits';
 
 /**
  * Rebuilding a runtime-discovered character's description from everything the story has shown of them
@@ -17,23 +18,24 @@ export const REGEN_MAX_PASSAGES = 8;
 export const REGEN_MAX_CHARS = 12_000;
 
 /** Which supplemental source feeds a regeneration, in the order they are preferred. */
-export type RegenSource = 'semantic' | 'diary' | 'digests' | 'prose';
+export type RegenSource = 'semantic' | RegenFallback;
 
-/** The memory settings that decide the supplemental source. Exactly one source is ever used. */
+/** A source that needs no embedding model. */
+export type RegenFallback = 'diary' | 'digests' | 'prose';
+
+/** The memory settings that decide the fallback. Exactly one source is ever used. */
 export interface RegenSourceSettings {
-  semanticMemory: boolean;
   characterDiaries: boolean;
   memoryDigests: boolean;
 }
 
 /**
- * The preferred supplemental source for the current settings. Only one source rides — stacking a
+ * The source for the current settings when the character's memories can't be ranked. Only one source rides — stacking a
  * character's diary onto their digests onto their raw prose says the same thing three ways and
  * crowds out the passage that actually introduced them. `prose` is always available, so this never
  * fails; a tier that turns out to be empty falls through inside `buildRegenContext`.
  */
-export function selectRegenSource(settings: RegenSourceSettings): RegenSource {
-  if (settings.semanticMemory) return 'semantic';
+export function selectRegenFallback(settings: RegenSourceSettings): RegenFallback {
   if (settings.characterDiaries) return 'diary';
   if (settings.memoryDigests) return 'digests';
   return 'prose';
@@ -61,11 +63,13 @@ export function findTurnNarration(history: ChatMessage[], turnId: string | undef
  * Every committed turn whose participants include this character, chronological. Matching is
  * `sameCharacterName` so a variant of the coined name ("the mouse" vs "Grey Mouse") still counts as
  * an appearance. `excludeTurnId` drops the introducing turn, which rides the message separately.
+ * `textEdits` holds the player's changes: a rewritten memory reads as rewritten, and a deleted one is gone.
  */
 export function collectAppearances(
   history: ChatMessage[],
   name: string,
   excludeTurnId?: string,
+  textEdits?: TurnTextEdits,
 ): AppearanceTurn[] {
   const out: AppearanceTurn[] = [];
   for (const message of history) {
@@ -74,7 +78,8 @@ export function collectAppearances(
     if (!parsed?.turnId || parsed.turnId === excludeTurnId) continue;
     if (!parsed.narration?.trim() || !parsed.entities?.length) continue;
     if (!parsed.entities.some((n) => sameCharacterName(n, name))) continue;
-    out.push({ turnId: parsed.turnId, narration: parsed.narration.trim(), summary: turnMemory(parsed)?.trim() || undefined });
+    const memory = isMemoryDeleted(textEdits, parsed.turnId) ? undefined : memoryRewrite(textEdits, parsed.turnId)?.text ?? turnMemory(parsed);
+    out.push({ turnId: parsed.turnId, narration: parsed.narration.trim(), summary: memory?.trim() || undefined });
   }
   return out;
 }
@@ -120,15 +125,17 @@ export function selectSemanticAppearances(
     .map((c) => c.turn);
 }
 
-/** Everything `buildRegenContext` needs. `diaryEntries` and `semantic` are only read by their own tier. */
+/** Everything `buildRegenContext` needs. `diaryEntries` is only read by its own tier. */
 export interface RegenContextInput {
   history: ChatMessage[];
-  name: string;
+  /** The character's later turns, as `collectAppearances` returns them. */
+  appearances: AppearanceTurn[];
   /** The turn that introduced the character (`DiscoveredEntity.sourceTurnId`). */
   sourceTurnId?: string;
-  source: RegenSource;
+  fallback: RegenFallback;
   /** The character's diary entries, chronological, as `collectCharacterDiary` returns them. */
   diaryEntries?: string[];
+  /** What ranks the character's memories. With it they come first, whatever the settings; null goes to the fallback. */
   semantic?: { queryVec: Float32Array; vectorsByKey: Map<string, Float32Array> } | null;
 }
 
@@ -145,23 +152,23 @@ export interface RegenContext {
 /**
  * Assemble the regeneration context: the introducing passage plus supplemental texts from a single
  * source. A source that yields nothing falls through to the next one down, so an enabled-but-empty
- * feature (semantic memory with no embedded digests yet) degrades to raw prose instead of sending a
- * character with no history.
+ * feature (a diary with no entries yet) degrades to raw prose instead of sending a character with no history.
  */
 export function buildRegenContext(input: RegenContextInput): RegenContext {
-  const { history, name, sourceTurnId, source } = input;
+  const { history, sourceTurnId, fallback, semantic } = input;
   const firstPassage = findTurnNarration(history, sourceTurnId);
-  const appearances = collectAppearances(history, name, sourceTurnId);
 
-  const tiers: RegenSource[] = ['semantic', 'diary', 'digests', 'prose'];
-  for (const tier of tiers.slice(tiers.indexOf(source))) {
-    const supplemental = supplementalFor(tier, appearances, input);
+  const order: RegenSource[] = ['semantic', 'diary', 'digests', 'prose'];
+  const tiers = order.filter((tier, i) => (tier === 'semantic' ? semantic : i >= order.indexOf(fallback)));
+  for (const tier of tiers) {
+    const supplemental = supplementalFor(tier, input);
     if (supplemental.length > 0) return { source: tier, firstPassage, supplemental };
   }
   return { source: 'prose', firstPassage, supplemental: [] };
 }
 
-function supplementalFor(tier: RegenSource, appearances: AppearanceTurn[], input: RegenContextInput): string[] {
+function supplementalFor(tier: RegenSource, input: RegenContextInput): string[] {
+  const { appearances } = input;
   switch (tier) {
     case 'semantic': {
       if (!input.semantic) return [];

@@ -24,6 +24,9 @@ export const EMBED_BOUND_MS = 2000;
 /** The bound for a backfill batch, which embeds several texts and may run on a slow device. */
 export const EMBED_BATCH_BOUND_MS = 10_000;
 
+/** The bound for a character rewrite's whole use of the model: the open, the missing memories and the query. */
+export const REWRITE_EMBED_BOUND_MS = 10_000;
+
 /** Turns of age at which a memory's relevance halves. Deliberately a constant: half-life tuning needs
  *  probe evidence, not a player knob. */
 export const RELEVANCE_HALF_LIFE_TURNS = 40;

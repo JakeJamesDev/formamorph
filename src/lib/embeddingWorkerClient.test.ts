@@ -208,6 +208,18 @@ describe('disposeEmbeddingModel during a download', () => {
 describe('a loaded model', () => {
   beforeEach(() => { device.cached = ALL_FILES; });
 
+  it('can be loaded again after its worker did not answer the dispose', async () => {
+    vi.useFakeTimers();
+    await loadEmbeddingModel('game');
+    device.silentOn = 'dispose';
+    void disposeEmbeddingModel('game');
+    const again = loadEmbeddingModel('game');
+    await vi.advanceTimersByTimeAsync(2000);
+    await again;
+    expect(device.workers()).toBe(2);
+    expect(isEmbeddingModelReady()).toBe(true);
+  });
+
   it('stays while the help window that opened it holds it', async () => {
     await loadEmbeddingModel('game');
     await openCachedEmbeddingModel('help');

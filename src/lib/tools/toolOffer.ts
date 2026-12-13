@@ -18,6 +18,15 @@ export function toolsOfferedTo(
   ];
 }
 
+/** Whether a prompt whose endpoint takes Tools offers the memory search. A World Tool in its place searches no memories. */
+export function recallOnOffer(
+  tools: readonly Tool[], enabled: ToolEnabledMap, toolsEnabled: boolean, worldTools: readonly Tool[], takesTools: (kind: AIRequestType) => boolean,
+): boolean {
+  const searchesMemories = ({ handler }: Tool) => handler.kind === 'lookup' && handler.source === 'memories';
+  return tools.filter(searchesMemories).some((recall) =>
+    recall.offeredTo.some((kind) => takesTools(kind) && toolsOfferedTo(kind, tools, enabled, toolsEnabled, worldTools).includes(recall)));
+}
+
 /** An executor that builds its Tool Snapshot at the first call and reads that one snapshot for every later
  *  call, so every request that shares it sees the same world. */
 export function snapshotToolExecutor(build: () => ToolSnapshot): ToolExecutor {
