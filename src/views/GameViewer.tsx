@@ -1705,7 +1705,7 @@ const GameViewer = ({
     [fullMessageHistory, mentionReadings, mentionCorrections, allEntities, mentionPlayer],
   );
   quoteReadRef.current = fadeRevealActive && settings.characterMentions && characterMentionsState.status === 'ready'
-    ? (passage) => characterMentions().readPassage(passage, allEntities, { ...(mentionPlayer && { player: mentionPlayer }), learnedNames })
+    ? (passage, signal) => characterMentions().readPassage(passage, allEntities, { ...(mentionPlayer && { player: mentionPlayer }), learnedNames }, signal)
       .then((result) => result?.reading.quotes ?? null)
     : null;
   // The early quotes go once the newest turn's full-turn reading has shown and any recolor fade has played.

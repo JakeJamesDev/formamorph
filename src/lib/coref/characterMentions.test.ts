@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import { createCharacterMentions, PROBE_LIMIT_MS, type CharacterMentionsDeps, type CorefHostPort, type CorefModelChoice } from './characterMentions';
+import { CorefModelLostError } from './corefClient';
 import { COREF_CACHE_NAME, sha256Hex, type CorefStoreDeps } from './corefModelStore';
 import { PROBE_PASSAGE } from './probePassage';
 
@@ -420,5 +421,46 @@ describe('Character Mentions on the device', () => {
     const result = await r.controller.readPassage('Mira nodded. She left.', [], {});
     expect(result?.clusters).toEqual([[[0, 4], [13, 16]]]);
     expect(result?.reading.mentions.some((m) => m.end - m.start > 4)).toBe(false);
+  });
+
+  describe('a lost model', () => {
+    it('loads once for every read that lost it, and each read then lands', async () => {
+      const r = rig({ gpu: false });
+      r.server.publish('small', 1);
+      await r.enable('small');
+      r.host.load.mockClear();
+      r.host.resolve.mockRejectedValueOnce(new CorefModelLostError()).mockRejectedValueOnce(new CorefModelLostError());
+      const read = await Promise.all([r.controller.readPassage('Mira left.', [], {}), r.controller.readPassage('She came back.', [], {})]);
+      expect(read.map((result) => result?.model)).toEqual(['small', 'small']);
+      expect(r.host.load).toHaveBeenCalledTimes(1);
+      expect(r.controller.getState().status).toBe('ready');
+    });
+
+    it('shows an error when the model cannot load again, and Retry brings it back', async () => {
+      const r = rig({ gpu: false });
+      r.server.publish('small', 1);
+      await r.enable('small');
+      r.host.resolve.mockRejectedValueOnce(new CorefModelLostError());
+      r.host.load.mockRejectedValueOnce(new Error('GPU is gone'));
+      expect(await r.controller.readPassage('Mira left.', [], {})).toBeNull();
+      expect(r.controller.getState()).toMatchObject({ status: 'error', error: 'GPU is gone' });
+      r.controller.retry();
+      await vi.waitFor(() => expect(r.controller.getState().status).toBe('ready'));
+      expect(await r.controller.readPassage('Mira left.', [], {})).toMatchObject({ model: 'small' });
+    });
+
+    it('stays off when the feature was turned off before the reload', async () => {
+      const r = rig({ gpu: false });
+      r.server.publish('small', 1);
+      await r.enable('small');
+      r.host.load.mockClear();
+      r.host.resolve.mockImplementationOnce(async () => {
+        r.controller.sync({ enabled: false, choice: 'small', blocked: false });
+        throw new CorefModelLostError();
+      });
+      expect(await r.controller.readPassage('Mira left.', [], {})).toBeNull();
+      expect(r.host.load).not.toHaveBeenCalled();
+      expect(r.controller.getState().status).toBe('off');
+    });
   });
 });

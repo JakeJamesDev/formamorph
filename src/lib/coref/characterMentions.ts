@@ -4,7 +4,7 @@
  * runner read its state.
  */
 import { i18n } from '@/i18n/instance';
-import type { CorefCluster, CorefDevice, CorefModelFiles } from './corefClient';
+import { CorefModelLostError, type CorefCluster, type CorefDevice, type CorefModelFiles } from './corefClient';
 import { entrySize, parseCorefManifest, type CorefManifest, type CorefManifestEntry, type CorefModelId } from './corefManifest';
 import {
   downloadEntry, isEntryCached, pruneCache, readEntryFiles, type CorefDownloadProgress, type CorefStoreDeps,
@@ -40,7 +40,7 @@ export interface CharacterMentionsState {
 /** The host the controller loads models into; the worker client in the app, a fake in tests. */
 export interface CorefHostPort {
   load(files: CorefModelFiles, device: CorefDevice): Promise<void>;
-  resolve(text: string): Promise<CorefCluster[]>;
+  resolve(text: string, signal?: AbortSignal): Promise<CorefCluster[]>;
   dispose(): Promise<void>;
 }
 
@@ -83,8 +83,9 @@ export interface CharacterMentions {
   forgetProbe(): void;
   /** The download size of what Auto or the choice would fetch first, in bytes; null when the manifest is unreachable. */
   plannedSize(choice: CorefModelChoice): Promise<number | null>;
-  /** The reading of one finished passage, or null when the feature is not ready. */
-  readPassage(text: string, cast: MentionCast, scene: MentionSceneContext): Promise<PassageReading | null>;
+  /** The reading of one finished passage, or null when the feature is not ready. An aborted `signal` drops a
+   *  read that has not started. */
+  readPassage(text: string, cast: MentionCast, scene: MentionSceneContext, signal?: AbortSignal): Promise<PassageReading | null>;
 }
 
 const off: CharacterMentionsState = { status: 'off', progress: null, error: null, model: null, version: null };
@@ -260,6 +261,22 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
     });
   };
 
+  // Every read that lost the model waits on the same reload.
+  let recovering: Promise<void> | null = null;
+  const recover = (lost: CorefManifestEntry): Promise<void> => {
+    recovering ??= queue = queue.then(async () => {
+      // A sync that ran first may have switched the model or turned the feature off.
+      if (loaded !== lost || !last?.enabled || last.blocked) return;
+      try {
+        await deps.host.load(await readEntryFiles(lost, deps.store), (await deps.hasWebGpu()) ? 'webgpu' : 'wasm');
+      } catch (error) {
+        loaded = null;
+        set({ status: 'error', progress: null, error: error instanceof Error ? error.message : String(error) });
+      }
+    }).finally(() => { recovering = null; });
+    return recovering;
+  };
+
   return {
     getState: () => state,
     subscribe(listener) {
@@ -280,10 +297,18 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
         return null;
       }
     },
-    async readPassage(text, cast, scene) {
+    async readPassage(text, cast, scene, signal) {
+      const asked = loaded;
+      if (state.status !== 'ready' || !asked) return null;
+      const resolved = await deps.host.resolve(text, signal).catch(async (error: unknown) => {
+        if (!(error instanceof CorefModelLostError)) throw error;
+        await recover(asked);
+        return state.status === 'ready' && loaded ? deps.host.resolve(text, signal) : null;
+      });
+      // A read that waited behind a model switch was made by the new model.
       const entry = loaded;
-      if (state.status !== 'ready' || !entry) return null;
-      const clusters = boundedClusters(text, await deps.host.resolve(text));
+      if (!resolved || !entry) return null;
+      const clusters = boundedClusters(text, resolved);
       const { reading, clusterEntities } = readPassageMentions(text, clusters, cast, scene);
       return { model: entry.model, version: entry.version, reading, clusters, clusterEntities };
     },

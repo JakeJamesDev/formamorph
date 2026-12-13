@@ -61,6 +61,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **In the World Editor, Formaquestion's links open World Options and custom prompts, and answers use new names after a rename.** A renamed effect, body or currency no longer shows its old name. In Simple mode, a link to something only Advanced shows, such as a World Script, switches the editor to Advanced.
   - **A purchase with no price in the story now costs the item's worth, not a price the AI made up.** A made-up price above your money stopped the purchase. The check reads English stories only.
   - **Choices now know about a character who came with you when the story moved you to a new place.** The choices request read where everyone stood before the move, so it left companions out on that turn.
+  - **Character Mentions no longer stops naming characters and coloring quotes after you stop a reply.** Before, pressing Stop and then Regenerate could break it until you reloaded the app.
 
 ---
 

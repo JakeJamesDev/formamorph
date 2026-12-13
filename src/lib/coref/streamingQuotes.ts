@@ -8,8 +8,8 @@ import type { QuoteGate, GateQuote } from '@/lib/useSentenceReveal';
 import type { SpokenQuote } from '@/lib/quoteSegments';
 import { quoteSpans, type QuoteSpeaker } from './mentionReading';
 
-/** Reads the quotes of a passage; null when no model can read. */
-export type ReadQuotes = (passage: string) => Promise<readonly QuoteSpeaker[] | null>;
+/** Reads the quotes of a passage; null when no model can read. `signal` aborts once the turn is dropped. */
+export type ReadQuotes = (passage: string, signal: AbortSignal) => Promise<readonly QuoteSpeaker[] | null>;
 
 /** The turn's quotes read so far, over the narration that has arrived. The reader updates it in place, so a
  *  renderer that holds it reads the newest speakers on its next render. */
@@ -63,6 +63,7 @@ export function createStreamingQuoteReader(now: () => number = Date.now): Stream
   let runMs = DEFAULT_QUOTE_RUN_MS;
   let sampled = false;
   let turn = 0;
+  let dropped = new AbortController();
   let read: ReadQuotes | null = null;
   let text = '';
   let finished = false;
@@ -123,7 +124,7 @@ export function createStreamingQuoteReader(now: () => number = Date.now): Stream
     const id = turn;
     const startedAt = now();
     running = { startedAt, cut };
-    read(text.slice(0, cut)).then(
+    read(text.slice(0, cut), dropped.signal).then(
       (speakers) => {
         if (id !== turn) return;
         sample(now() - startedAt);
@@ -171,6 +172,8 @@ export function createStreamingQuoteReader(now: () => number = Date.now): Stream
   return {
     begin(next) {
       turn++;
+      dropped.abort();
+      dropped = new AbortController();
       read = next;
       text = '';
       finished = false;
@@ -188,6 +191,7 @@ export function createStreamingQuoteReader(now: () => number = Date.now): Stream
     },
     cancel() {
       turn++;
+      dropped.abort();
       read = null;
       running = null;
       for (const q of tracked) if (q.speaker === undefined) q.speaker = null;

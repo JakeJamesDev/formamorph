@@ -133,6 +133,19 @@ describe('createStreamingQuoteReader', () => {
     expect(reader.gate.quotes(Date.now()).every((q) => q.eta === null)).toBe(true);
   });
 
+  it('aborts a dropped turn\'s read, on a cancel and on the next turn', () => {
+    const reader = createStreamingQuoteReader();
+    const signals: AbortSignal[] = [];
+    const read: ReadQuotes = (_passage, signal) => { signals.push(signal); return new Promise(() => {}); };
+    reader.begin(read);
+    reader.update(TWO, true);
+    reader.begin(read);
+    reader.update(TWO, true);
+    expect(signals.map((s) => s.aborted)).toEqual([true, false]);
+    reader.cancel();
+    expect(signals.map((s) => s.aborted)).toEqual([true, true]);
+  });
+
   it('keeps the quotes read before a fallback, reads nothing after it, and still times the run in flight', async () => {
     const reader = createStreamingQuoteReader();
     const passages: string[] = [];
