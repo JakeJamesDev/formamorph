@@ -1,6 +1,6 @@
 # 06: Teach the Discord Bot Both Models
 
-Status: ready-for-human
+Status: done
 Base: 30acbe0
 Blocked by: 02
 Repo: FormamorphServer

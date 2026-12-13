@@ -385,3 +385,12 @@ One line per gap, newest last:
 - 2026-12-12 · runtime-item-slots · src/lib/items.ts:225 · a LogicalOperator mutant survives: `isRecord(slotRule) || slotRule.mode === 'either'`.
 - 2026-12-12 · runtime-item-slots · src/lib/bodies.ts:90 · an OptionalChaining mutant survives: `world.bodies.length`.
 - 2026-12-12 · runtime-item-slots · src/lib/inventory/edit.ts:23,35, src/lib/items.ts:150, src/lib/bodies.ts:90 · an ArrowFunction mutant survives on each: `() => undefined`. Stryker marks all four static; check whether the run reloads module-level constants before writing tests.
+- 2026-12-13 · embedder-upgrade · "Part B: download and cleanup" · Turning off Semantic Search in the help window lets a running model download finish, also when nobody else waits for it; only Settings stops one.
+- 2026-12-13 · embedder-upgrade · src/lib/embedder.ts:14 · an ObjectLiteral and two StringLiteral mutants survive on the role prefixes: `{}`, `""` for the query prefix, `"Stryker was here!"` for the document one. Stryker may mark them static; the real-model check in the help vector build covers the prefix.
+- 2026-12-13 · embedder-upgrade · src/lib/embedder.ts:69,70 · a BlockStatement (`{}`) and a ConditionalExpression (`true`) mutant survive on the browser's own weights download.
+- 2026-12-13 · embedder-upgrade · src/lib/embeddingWorkerClient.ts:110,121,129,140 · ConditionalExpression mutants survive the stopped-load and ready checks (`false`, `false`, `true`, `false`).
+- 2026-12-13 · embedder-upgrade · src/lib/embeddingWorkerClient.ts:101,112,206,207,210 · ArrowFunction, StringLiteral, ObjectLiteral, OptionalChaining and CallExpression mutants survive the terminated error, the first progress step and the dispose cleanup.
+- 2026-12-13 · embedder-upgrade · src/lib/formaquestion/helpPack.ts:69, src/lib/formaquestion/helpSemantic.ts:28 · an ArrowFunction mutant survives on each (`() => undefined`), and a StringLiteral one (`""`) on the help window's user name.
+- 2026-12-13 · embedder-upgrade · src/lib/formaquestion/sectionVectors.ts:47, src/lib/semanticDiary.ts:60 · an EqualityOperator mutant survives on each: `<=` in the batch loop, `>` at the near-duplicate limit.
+- 2026-12-13 · embedder-upgrade · src/lib/settingsAdvancedData.ts:95 · a BooleanLiteral mutant survives: `limitNewestDiaryEntries: false`.
+- 2026-12-13 · embedder-upgrade · src/lib/testBench/useTriggerSemantics.ts:97,109 · ConditionalExpression (`true`), BooleanLiteral (`true`) and CallExpression (removed) mutants survive the ready check and the unmount cleanup.

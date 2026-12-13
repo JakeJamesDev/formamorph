@@ -290,6 +290,7 @@ Word overlap on all 12 runs agrees. A wrong entry's telling words appear in 10.0
 
 - **Wrong entries do little harm.** The unrelated uses were passing mentions, such as "my unease about the river gate remains". No reply dropped the player's action to follow a memory.
 - **Right entries do little good either.** Even with the right entry always sent, 96 of 100 replies showed no clear trace of it. A better embedder cannot fix that.
+- **Other counts, ranking only** (25 recall actions, 32 entries, script `.scratch/embedder-probe/leaf/diary-topk.mjs`). How often the right entry is in the closest X: MiniLM 14, 18, 19 and 19 for X = 2, 3, 4 and 5. LEAF 18, 18, 22 and 24. No test shows what a character does with more than two.
 - **Limits:** one model, invented entries, a fixed calm scene, and recent entries with a quiet mood that the replies copy. One reader. A stronger model may use memories more, for better and for worse.
 - The cloud model cannot judge this. In a smoke run it answered "used" for every entry, including ones the character never saw.
 
