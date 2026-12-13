@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import { useDictionaryStore } from '@/contexts/DictionaryStoreContext';
+import { focusOn } from '@/lib/formaquestion/helpFocus';
 import { useEditingDraft } from '@/lib/useEditingDraft';
 import { Checkbox } from "@/components/ui/checkbox";
 import { PanelTabContent, PanelTabs } from "@/components/ui/panel-tabs";
@@ -179,7 +180,7 @@ const DictionaryManager = ({ entry, placeholders = [], ownerId, tab, onTabChange
 
 
   return (
-    <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel={t(($) => $.editor.dictionaryManager.fieldsStrip)} surfaceTabs={surfaceTabs} focus={{ kind: 'entry', id: entry.id, name: entry.name }}>
+    <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel={t(($) => $.editor.dictionaryManager.fieldsStrip)} surfaceTabs={surfaceTabs} focus={focusOn('entry', entry, placeholders)}>
       {tabs.map((item) => (
         <PanelTabContent key={item.value} value={item.value}>{panels[item.value]}</PanelTabContent>
       ))}

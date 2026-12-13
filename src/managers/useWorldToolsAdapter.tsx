@@ -12,6 +12,7 @@ import { toolSummary, type ToolEditTab } from '@/components/modals/toolsView';
 import { useGameData } from '@/contexts/GameDataContext';
 import { i18n } from '@/i18n/instance';
 import { useSettings } from '@/contexts/SettingsContext';
+import { focusOn, useHelpFocus } from '@/lib/formaquestion/helpFocus';
 import { statBoxLookups, traitBoxSelf } from '@/lib/codeWorldLookup';
 import { useCodeUseReveal } from '@/lib/codeUseReveal';
 import { useScriptWorldNames } from '@/lib/useScriptWorldNames';
@@ -52,6 +53,12 @@ interface ToolDraft {
   saved: boolean;
 }
 
+/** Reports the Tool a draft edits, for Formaquestion. The editor is shared with Settings, whose Tools are no world items. */
+function DraftFocus({ tool }: { tool: Tool }) {
+  useHelpFocus(focusOn('tool', tool));
+  return null;
+}
+
 /** The selected World Tool as it reads: its handler, the clash, availability, description and Try It. */
 function WorldToolDetail({ tool, clash, world, onChange }: {
   tool: Tool;
@@ -59,6 +66,7 @@ function WorldToolDetail({ tool, clash, world, onChange }: {
   world: TryItWorld;
   onChange: (tool: Tool) => void;
 }) {
+  useHelpFocus(focusOn('tool', tool));
   return (
     <div className="flex flex-col gap-3 min-w-0">
       <div className="min-w-0">
@@ -128,29 +136,32 @@ export function useWorldToolsAdapter({ selectedId, onSelect, snapshot }: {
     if (openDraft) {
       const { tool, saved } = openDraft;
       return (
-        <ToolEditor
-          draft={tool}
-          onDraftChange={(next, kept = openDraft.kept) => setDraft({ ...openDraft, tool: next, kept })}
-          keptHandlers={openDraft.kept}
-          editTab={openDraft.editTab}
-          onEditTabChange={(editTab) => setDraft({ ...openDraft, editTab })}
-          userTools={worldTools}
-          home="world"
-          nameNote={clashFor(tool)}
-          worldCode={worldCode}
-          editing={saved}
-          world={world}
-          fullscreen={false}
-          fullscreenButton={null}
-          onCancel={() => {
-            setDraft(null);
-            if (!saved) onSelect(null);
-          }}
-          onSave={() => {
-            write(finishDraft(tool));
-            setDraft(null);
-          }}
-        />
+        <>
+          <DraftFocus key={tool.id} tool={tool} />
+          <ToolEditor
+            draft={tool}
+            onDraftChange={(next, kept = openDraft.kept) => setDraft({ ...openDraft, tool: next, kept })}
+            keptHandlers={openDraft.kept}
+            editTab={openDraft.editTab}
+            onEditTabChange={(editTab) => setDraft({ ...openDraft, editTab })}
+            userTools={worldTools}
+            home="world"
+            nameNote={clashFor(tool)}
+            worldCode={worldCode}
+            editing={saved}
+            world={world}
+            fullscreen={false}
+            fullscreenButton={null}
+            onCancel={() => {
+              setDraft(null);
+              if (!saved) onSelect(null);
+            }}
+            onSave={() => {
+              write(finishDraft(tool));
+              setDraft(null);
+            }}
+          />
+        </>
       );
     }
     const tool = id ? byId.get(id) : undefined;

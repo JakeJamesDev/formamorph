@@ -144,17 +144,20 @@ function AskTheCommunity({ question }: { question: string }) {
 function WorldSourceName({ source, lean }: { source: WorldSource; lean?: WorldLean }) {
   const registered = useHelpWorld();
   const open = lean === 'editor' ? registered?.open : undefined;
-  if (!open) return <span className="inline-flex max-w-full items-center overflow-hidden rounded border bg-muted/40 px-1.5 py-0.5 text-meta text-foreground"><span className="min-w-0 truncate">{source.name}</span></span>;
+  const kind = worldKindLabel(source.worldKind);
+  // An item with no name shows its kind alone.
+  const name = source.name.trim();
+  if (!open) return <span className="inline-flex max-w-full items-center overflow-hidden rounded border bg-muted/40 px-1.5 py-0.5 text-meta text-foreground"><span className="min-w-0 truncate">{name || kind}</span></span>;
   return (
-    <Tip tip={`${worldKindLabel(source.worldKind)} › ${source.name}`} labelsChild={false}>
+    <Tip tip={name ? `${kind} › ${name}` : kind} labelsChild={false}>
       <button
         type="button"
         onClick={() => open(source)}
         className={cn('inline-flex max-w-full items-center gap-1 overflow-hidden rounded border bg-muted/40 px-1.5 py-0.5 text-meta text-muted-foreground hover:bg-accent hover:text-accent-foreground', FOCUS_RING)}
       >
-        <span className="min-w-0 shrink truncate">{worldKindLabel(source.worldKind)}</span>
-        <ChevronRight aria-hidden className="h-3 w-3 shrink-0" />
-        <span className="min-w-0 shrink truncate text-foreground">{source.name}</span>
+        <span className={cn('min-w-0 shrink truncate', !name && 'text-foreground')}>{kind}</span>
+        {name && <ChevronRight aria-hidden className="h-3 w-3 shrink-0" />}
+        {name && <span className="min-w-0 shrink truncate text-foreground">{name}</span>}
       </button>
     </Tip>
   );

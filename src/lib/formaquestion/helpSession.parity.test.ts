@@ -11,6 +11,7 @@ import { helpTool, isPickRequest, NO_PICK, openWorld } from '@/test/helpFixtures
 import type { Entity } from '@/types';
 import { SCRIPT_TAB } from './helpCodeRider';
 import type { HelpRequestPlan } from './helpRequestPlan';
+import type { HelpFocus } from './helpFocus';
 import { askHelp, type HelpQuestion } from './helpSession';
 import { helpSettingsOf, type HelpSettingsChange } from './helpSettings';
 import type { OpenWorld } from './helpWorld';
@@ -28,6 +29,7 @@ vi.mock('./helpRequestPlan', async (importOriginal) => {
 const index = createDocsIndex({
   pages: {
     'Scripts-Reference': '# Stat Code\n\nCode sets a stat.\n\n## Quick Reference\n\nRead a stat through `.value`.\n',
+    'World-Editor-Traits': '# World Editor: Traits\n\nTraits change stats.\n\n## The Panel\n\nA trait has a name.\n',
     Entities: '# Entities\n\nAn entity is a character the narrator plays.\n\n## How to Add an Entity\n\n1. Select **Add**.\n',
   },
 });
@@ -74,6 +76,9 @@ async function answerBody(question: string, settings: HelpSettingsChange, over: 
   return `${JSON.stringify(JSON.parse(answers.mock.calls[0][1].body as string), null, 2)}\n`;
 }
 
+/** An open trait whose stored name holds a chip. */
+const CHIP_NAMED: HelpFocus = { kind: 'trait', id: 'knight', name: 'Knight of {{ph:ph-order:world:p1}}', shownName: 'Knight of {Order}' };
+
 const KEYWORD = { sources: { keyword: true, aiPicks: false, semantic: false } };
 const OFF = { sources: { keyword: false, aiPicks: false, semantic: false } };
 
@@ -83,6 +88,8 @@ const PARITY_CASES: [name: string, ask: () => Promise<string>][] = [
   ['non-code-turn', () => answerBody(PLAIN_QUESTION, { ...KEYWORD, roll: true }, { surface: surface('worldEditor.entities') })],
   ['editor-lean', () => answerBody(PLAIN_QUESTION, { ...KEYWORD, mascot: false }, { world: editorWorld() })],
   ['game-lean', () => answerBody(PLAIN_QUESTION, { ...KEYWORD, mascot: false }, { world: gameWorld() })],
+  ['game-focus', () => answerBody('What does this do?', { ...KEYWORD, mascot: false }, { world: gameWorld(), surface: surface('worldEditor.traits', 'worldEditorTrait.details'), focus: CHIP_NAMED })],
+  ['editor-no-focus', () => answerBody('What does this do?', { ...KEYWORD, mascot: false }, { world: editorWorld(), surface: surface('worldEditor.traits', 'worldEditorTrait.details') })],
   ['lookup-mode', () => answerBody(CODE_QUESTION, { ...KEYWORD, lookup: true }, { surface: CODE_TAB, world: editorWorld() })],
   ['bare-question', () => answerBody(PLAIN_QUESTION, { ...OFF, mascot: false })],
   ['tools-on', () => answerBody(PLAIN_QUESTION, { ...KEYWORD, mascot: false, tools: [helpTool()], toolSwitches: { 'h-1': true } }, { world: gameWorld() })],

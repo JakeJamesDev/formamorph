@@ -43,15 +43,18 @@ Your AI writes the answer from the guide sections that match your question. To e
 The AI gets your earlier questions and its answers, so you do not have to say the topic again. To start again on a new topic, select **Clear Conversation** in the **More Actions** menu.
 
 ## How to Ask About Your World
-<!-- keywords: my world, explain my world, why does my tool not fire, my script, my stat code, my entity, lorebook entry, world prompt, unsaved edits, world sources, read the world -->
+<!-- keywords: my world, explain my world, what does this do, open item, selected item, why does my tool not fire, my script, my stat code, my entity, lorebook entry, world prompt, unsaved edits, world sources, read the world -->
 <!-- route: formaquestion.ask#question-field -->
 
 1. Open a world in the World Editor.
-2. Open Formaquestion and ask about a part of your world, such as "What does my Dawn Bell script do?".
+2. Open Formaquestion and ask about a part of your world, such as "What does my Dawn Bell script do?". To ask about the item you have open, ask "What does this do?".
 3. To open a part that the answer used, select its name under **Sources**.
 
 In the World Editor, your AI gets the parts of your world that match your question, together with the guide sections. It can explain entities, locations, items, traits, stats and their code, scripts, World Tools, dictionary entries and the world prompts. It reads your edits before you save them. Placeholders show as you wrote them, not as a roll.
 
+- The item you have open always goes, with or without its name in your question. This works for an entity, location, item, trait, stat, dictionary entry, World Option, World Tool or world script. For an entity's own stat or trait, that stat or trait goes. On the **Scripts** tab, the owner of the script goes, unless the owner is an Effect.
+- Only the first part of a long item always goes. Its other parts go when they match your question.
+- To send your open item only when it matches your question, turn off **Use the Open Screen** in Formaquestion Settings → **General**.
 - The world sections have a size limit of their own, so they never push a guide section out of the request.
 - To keep your world out of help requests, turn off **Read the World** in Formaquestion Settings → **General**. A question then sends the guide alone.
 
@@ -424,7 +427,7 @@ With the mascot on, these lines say its name. A custom mascot's lines use its ow
 - **Ask the Community**, under a finished answer, opens a new community question with your question as its title. See [How to Ask the Community](#how-to-ask-the-community).
 - **Thinking**, above an answer, shows how the AI reasoned, when your model reasons. It starts closed. Open or close one, and later answers start the same way.
 - When the guide does not cover your question, the AI answers from general knowledge. A note above the answer says that it is not from the guide and can be wrong about Formamorph. **Nearest Sections** then takes the place of **Sources** and lists the guide sections closest to your question.
-- The request holds your question and those guide sections. While **Read the World** is on, it also holds parts of the world you have open: see [How to Ask About Your World](#how-to-ask-about-your-world) and [How to Ask About Your Story](#how-to-ask-about-your-story). **test_script** and your **My Tools** can read that world too. See [Tools](Formaquestion-Settings#tools).
+- The request holds your question and those guide sections. While **Read the World** is on, it also holds your open item and other parts of the world you have open: see [How to Ask About Your World](#how-to-ask-about-your-world) and [How to Ask About Your Story](#how-to-ask-about-your-story). **test_script** and your **My Tools** can read that world too. See [Tools](Formaquestion-Settings#tools).
 - The request also holds your last four questions and the AI's answers to them, as text. It does not hold their guide sections again. **History Length** sets how many.
 - Before the answer, the app sends one more short request, while **AI Search** is on. In it, your AI gets the list of every guide heading and chooses the sections that answer your question. The answer then uses those sections together with the sections that the other searches find. When that request fails or chooses no section, the answer uses the other searches alone.
 - The search for a follow-up also uses your previous question, so a short question such as "and then?" finds the same topic.
@@ -519,7 +522,7 @@ The dialog has the layout of the game's [AI Context Inspector](How-to-Play#the-a
 
 | Block | What it shows |
 |---|---|
-| **Search** | The screen you had open, the item you had selected, and whether **Use the Open Screen** was on, the help preset, how **Sort Questions** sorted the question while it was on, and each search the question ran. For each search: the sections each source ranked, then the merged order. A section marked **sent** reached your AI. **Sent** lists those sections in the order of the request. It also names the searches that were on, the lead section, and the **Take Me There** target. |
+| **Search** | The screen and the item you had open, and whether **Use the Open Screen** was on, the help preset, how **Sort Questions** sorted the question while it was on, and each search the question ran. For each search: the sections each source ranked, then the merged order. A section marked **sent** reached your AI. **Sent** lists those sections, the guide's first, with your open item at the head of your world's. It also names the searches that were on, the lead section, and the **Take Me There** target. |
 | **Request N: Sorting** | The sorting request of **Sort Questions**, and the reply your AI wrote |
 | **Request N: AI Search** | The **AI Search** request, and the lines your AI chose |
 | **Request N: AI World Search** | The request in which your AI chose the parts of your world to send, while **Read the World** and **AI Search** are on with a world open |

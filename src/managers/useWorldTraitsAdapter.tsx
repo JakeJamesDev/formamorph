@@ -175,7 +175,6 @@ export function useWorldTraitsAdapter({ selectedId, onSelect, collapse, navigate
       )}
       {!group && trait && (
         <TraitManager
-          surfaceTabs="worldEditorTrait"
           key={trait.id}
           trait={trait}
           owner={owned?.entity}

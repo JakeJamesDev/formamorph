@@ -58,17 +58,20 @@ export interface HelpPlanInput {
   takesFunctions: boolean;
   /** The open world is a World Editor's. */
   inEditor: boolean;
+  /** The world holds a page for the item open in the editor. */
+  openItem: boolean;
   /** The Create endpoint is known to take function calls. */
   createTakesFunctions: boolean;
 }
 
 /** Every block the settings and the open screen call for, with the code rider when `code` says so. */
-function planOf({ settings, surface, hint, quickReference, takesFunctions }: HelpPlanInput, code: boolean): HelpRequestPlan {
+function planOf({ settings, surface, hint, quickReference, takesFunctions, openItem }: HelpPlanInput, code: boolean): HelpRequestPlan {
   const lookup = settings.lookup && takesFunctions;
   const { lead } = turnLead(hint, code ? quickReference : null, isOnCodeTab(surface));
   // With no lead, no lookup and no source, no part of the request can carry a section.
   const guide = lead !== undefined || lookup || Object.values(settings.sources).some(Boolean);
-  const world = guide && settings.readWorld;
+  // The open item's page needs no search.
+  const world = (guide || openItem) && settings.readWorld;
   return {
     guide,
     world,

@@ -11,7 +11,7 @@ import { extractReasoningLive, stripReasoningLive } from '@/lib/aiResponse';
 import { snapshotToolExecutor } from '@/lib/tools/toolOffer';
 import { isTool, type OfferedFunction } from '@/lib/tools/toolSchema';
 import { emptyToolSnapshot } from '@/lib/tools/toolSnapshot';
-import { CHANGELOG_PAGE, type DocSection, type DocsIndex } from '@/lib/docs/docsIndex';
+import { CHANGELOG_PAGE, SECTION_CHAR_LIMIT, type DocSection, type DocsIndex } from '@/lib/docs/docsIndex';
 import { sectionWithId } from '@/lib/docs/docsReader';
 import { toDebugEndpoint } from '@/lib/promptEndpoints';
 import { resolvePromptReasoning, resolvePromptReasoningSetting, toolsSupported, type PromptReasoningSetting } from '@/lib/reasoningEffort';
@@ -50,6 +50,7 @@ import {
 import { requestStatsOf } from '@/lib/aiContext/requestStats';
 import { isWorldSource, sourceKey, type AnswerSource, type WorldSource } from './helpWorldSource';
 import { worldIndexOf, type WorldIndex } from './worldIndex';
+import { focusSource } from './focusKinds';
 import type { HelpFocus } from './helpFocus';
 import type { CodeTestOwner } from './helpCodeTestRun';
 import type { OpenWorld, WorldLean } from './helpWorld';
@@ -94,6 +95,8 @@ export interface EarlierExchange {
   sources?: readonly AnswerSource[];
   /** The open screen's section that led those sources. */
   lead?: DocSection;
+  /** The open item among those sources, sent whatever the search found. */
+  pin?: WorldSource;
 }
 
 export interface HelpQuestion {
@@ -151,9 +154,9 @@ export type HelpEvent =
   /**
    * The end of the answer, with the docs sections that reached the model. A flagged answer did not come
    * from the guide, and `nearest` holds the search's sections for the question. `lead` is the open screen's
-   * section among the sources.
+   * section among the sources, and `pin` the open item.
    */
-  | { type: 'done'; text: string; sources: AnswerSource[]; lead?: DocSection; stopped: boolean; flagged: boolean; nearest: DocSection[]; reasoning: string }
+  | { type: 'done'; text: string; sources: AnswerSource[]; lead?: DocSection; pin?: WorldSource; stopped: boolean; flagged: boolean; nearest: DocSection[]; reasoning: string }
   /** The AI set the Mascot's face: the layer id of an enabled expression of the rig. Each call yields one. */
   | { type: 'face'; face: string }
   /**
@@ -225,12 +228,14 @@ function keptHistory(history: readonly EarlierExchange[], historyLength: number)
 }
 
 /**
- * The topic of an answer: its first source other than the open screen's lead, else the lead. A world item is
- * never the lead. None for an answer that did not come from the guide.
+ * The topic of an answer: its first source other than the open screen's lead and the open item, else the lead,
+ * else the open item. None for an answer that did not come from the guide.
  */
-function topicOf({ sources = [], lead, flagged }: EarlierExchange): AnswerSource | undefined {
+function topicOf({ sources = [], lead, pin, flagged }: EarlierExchange): AnswerSource | undefined {
   if (flagged) return undefined;
-  return sources.find((source) => isWorldSource(source) || source.id !== lead?.id) ?? sources[0];
+  const fromScreen = [lead, pin].flatMap((source) => (source ? [sourceKey(source)] : []));
+  // Guide sections come before world items among the sources, so the lead comes before the open item.
+  return sources.find((source) => !fromScreen.includes(sourceKey(source))) ?? sources[0];
 }
 
 /** The section whose page a follow-up favors: the topic when it is a docs section. A world topic favors no page. */
@@ -498,7 +503,50 @@ function gameWorldSections(index: WorldIndex, fired: readonly DictionaryEntry[],
   return fillWithin([], [...lore, ...rows], HELP_WORLD_CHAR_BUDGET, HELP_WORLD_SECTION_LIMIT);
 }
 
-/** The items the world block holds, once each, in block order. */
+/** The page of the open item in the editor's world. */
+interface OpenItemPage {
+  source: WorldSource;
+  /** The page as one section, or its start for a page over the section size limit. */
+  section: DocSection;
+  /** The ids of the page's later sections that `section` holds too. */
+  joined: ReadonlySet<string>;
+}
+
+/** The page's sections joined from the first one on, while they fit one section. Authored `#` lines split a page that fits. */
+function joinedPage([first, ...rest]: readonly DocSection[]): Pick<OpenItemPage, 'section' | 'joined'> {
+  const joined = new Set<string>();
+  let markdown = first.markdown;
+  for (const section of rest) {
+    const longer = `${markdown}\n\n${section.markdown}`;
+    if (longer.length > SECTION_CHAR_LIMIT) break;
+    markdown = longer;
+    joined.add(section.id);
+  }
+  return { section: { ...first, markdown }, joined };
+}
+
+/** The search without the sections the open item's page already holds. */
+function withoutJoined(index: DocsIndex, { joined }: OpenItemPage): DocsIndex {
+  return joined.size === 0 ? index : {
+    ...index,
+    search: (query, limit, favor, options) =>
+      index.search(query, limit === undefined ? undefined : limit + joined.size, favor, options).filter(({ id }) => !joined.has(id)).slice(0, limit),
+  };
+}
+
+/**
+ * The page of the open item while Read the World is on. None in game, and for an item the world does not hold.
+ * None in a library editor either: its draft can share ids with the world under it.
+ */
+function openItemPage(world: OpenWorld | undefined, surface: Surface | null | undefined, focus: HelpFocus | undefined, settings: HelpSettings): OpenItemPage | undefined {
+  if (!focus || (surface?.dialog ?? surface?.screen) !== 'worldEditor' || !settings.readWorld || world?.lean !== 'editor' || !world.world) return undefined;
+  const index = worldIndexOf(world.world());
+  const sections = index.sectionsOf(focusSource(focus));
+  const source = sections.length > 0 ? index.sourceOf(sections[0]) : undefined;
+  return source && { source, ...joinedPage(sections) };
+}
+
+/** The items the sections belong to, once each, in order. */
 function worldSourcesOf(index: WorldIndex, sections: readonly DocSection[]): WorldSource[] {
   const items = new Map<string, WorldSource>();
   for (const section of sections) {
@@ -534,6 +582,7 @@ function worldSearchTraceOf(index: WorldIndex, record: HelpSearchRecord, sent: r
  * - The code test joins a code turn of either mode on the same gate while its setting is on. It reads the
  *   open world's authored data, and is no source.
  * - Retrieval mode, everywhere else: one request. The capability check does not run.
+ * - With an item open in an editor, its page ends the world block, whatever the search finds.
  * - A code turn sends the Quick Reference in either mode, with every source off too.
  * - A bare question, when every source is off, lookup mode is off and no lead section applies: the
  *   question alone, with no search. A search that runs and misses still sends the empty guide block.
@@ -550,7 +599,10 @@ export async function* askHelp({
   // The Code tab and the focus count only while the open screen does.
   const openSurface = settings.openScreen ? surface : null;
   const shownFocus = openFocus(openSurface, focus);
-  const hint = settings.openScreen ? surfaceHint(surface, index, shownFocus) : null;
+  const openItem = openItemPage(world, openSurface, shownFocus, settings);
+  // Outside the game the request says the item's name as the author reads it, never as a stored chip token.
+  const namedFocus = shownFocus && { kind: shownFocus.kind, name: openItem?.source.name ?? (world?.lean === 'game' ? shownFocus.name : shownFocus.shownName ?? shownFocus.name) };
+  const hint = settings.openScreen ? surfaceHint(surface, index, namedFocus) : null;
   const quickReference = sectionWithId(index, QUICK_REFERENCE_SECTION);
   const routes = helpRoutes(settings);
   const answerSnapshot = helpSnapshot(snapshot, routes.answer, settings.reasoning, settings.reasoningBudget);
@@ -559,6 +611,7 @@ export async function* askHelp({
   const planInput = {
     question, settings, surface: openSurface, hint, quickReference, takesFunctions: toolsSupported(answerTarget.reasoning),
     inEditor: world?.lean === 'editor' && world.world !== undefined,
+    openItem: openItem !== undefined,
     createTakesFunctions: toolsSupported(createSnapshot.resolveTarget('help').reasoning),
   };
   const kept = keptHistory(history, settings.historyLength);
@@ -605,10 +658,17 @@ export async function* askHelp({
   // The world the answer request carries: the one read, while the plan holds the world block.
   const shownIndex = plan.world ? worldIndex : undefined;
   const shownGame = plan.world ? game : undefined;
+  const pin = shownIndex && openItem;
+  // On a Help question, or one with no Intent, the open item's page does not back the answer: it was sent unasked.
+  const uncountedPin = pin !== undefined && (intent === null || intent.intent === 'Help');
+  // With nothing else sent, the question is as bare as with no item open.
+  const unbacked = bare || (uncountedPin && !plan.guide);
   // The world pool fills its own budget, so a full world block never pushes out a guide section.
-  const ranked = shownIndex && searches.world ? helpSections(searches.world, question, { history: kept, budget: HELP_WORLD_CHAR_BUDGET, limit: HELP_WORLD_SECTION_LIMIT }) : [];
+  const ranked = shownIndex && searches.world ? helpSections(pin ? withoutJoined(searches.world, pin) : searches.world, question, { history: kept, budget: HELP_WORLD_CHAR_BUDGET, limit: HELP_WORLD_SECTION_LIMIT, pinned: pin ? [pin.section] : [] }) : [];
   const worldInPrompt = shownGame && shownIndex ? gameWorldSections(shownIndex, shownGame.fired, ranked) : ranked;
-  const worldBlock: WorldBlockSection[] | undefined = shownIndex && worldInPrompt.flatMap((section) => {
+  // The open item's page goes last, nearest the question, where the model answers from it best (`probe:world-layout`).
+  const blockOrder = pin ? [...worldInPrompt.filter(({ id }) => id !== pin.section.id), pin.section] : worldInPrompt;
+  const worldBlock: WorldBlockSection[] | undefined = shownIndex && blockOrder.flatMap((section) => {
     const source = shownIndex.sourceOf(section);
     return source ? [{ kind: source.worldKind, markdown: section.markdown }] : [];
   });
@@ -691,7 +751,7 @@ export async function* askHelp({
     || (shownIndex !== undefined && isHelpPromptEdited(prompts, worldRulesKey));
   const traceOf = (result?: AiStreamResult): HelpTrace => ({
     surface: surface ? surfaceWords(surface) : null,
-    focus: shownFocus ? focusWords(shownFocus) : null,
+    focus: namedFocus ? focusWords(namedFocus) : null,
     openScreen: settings.openScreen,
     ...(lead && { lead: traceSection(lead) }),
     preset: activeHelpPreset(settings.presets).name,
@@ -733,7 +793,7 @@ export async function* askHelp({
       if (next.text === text && next.marked === marked && nextReasoning === reasoning) continue;
       ({ text, marked } = next);
       reasoning = nextReasoning;
-      yield { type: 'answer', text, flagged: marked && !bare, reasoning };
+      yield { type: 'answer', text, flagged: marked && !unbacked, reasoning };
     } else if (event.type === 'done') {
       native = event.result.reasoningText;
       content = event.result.content;
@@ -746,9 +806,9 @@ export async function* askHelp({
       if (!answer.text && !stopped) {
         throw new Error(`The model sent an empty answer (finish reason: ${event.result.finishReason ?? 'none'})`);
       }
-      const flagged = !bare && isGeneralKnowledge(answer.marked, sources.length);
+      const flagged = !unbacked && isGeneralKnowledge(answer.marked, sources.length - (uncountedPin ? 1 : 0));
       const nearest = flagged ? helpSections(search, question, { history: kept }) : [];
-      yield { type: 'done', text: answer.text, sources, lead, stopped, flagged, nearest, reasoning: reasoningNow() };
+      yield { type: 'done', text: answer.text, sources, lead, ...(pin && { pin: pin.source }), stopped, flagged, nearest, reasoning: reasoningNow() };
     }
   }
 }

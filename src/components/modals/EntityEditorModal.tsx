@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { i18n, type LazyNamespace } from '@/i18n/instance';
 import { LazyNamespaceGate } from '@/i18n/LazyNamespaces';
+import { focusOn } from '@/lib/formaquestion/helpFocus';
 import { toastError } from '@/lib/linkToast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import EditorModalShell from './EditorModalShell';
@@ -255,7 +256,7 @@ const EntityEditorModal = ({
             <FieldColumn fill>
               <PanelTabs
                 surfaceTabs="entityEditorEntity"
-                focus={{ kind: 'entity', id: entity.id, name: entity.name }}
+                focus={focusOn('entity', entity, pool)}
                 tabs={withTabLabels(ENTITY_EDITOR_SUBTABS, entityPanelTabLabel)}
                 value={subTab}
                 onValueChange={setSubTab}

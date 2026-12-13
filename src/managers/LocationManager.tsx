@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
+import { focusOn } from '@/lib/formaquestion/helpFocus';
 import { useEditingDraft } from '@/lib/useEditingDraft';
 import { useRenameField } from '@/lib/useCodeRename';
 import { statCodeName } from '@/lib/statCodeNames';
@@ -113,7 +114,7 @@ const LocationManager = ({ location, tab, onTabChange, focusField, connectionOpe
   const tabs = locationPanelTabsFor(advanced);
 
   return (
-    <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel={t(($) => $.editor.locationManager.locationFields)} surfaceTabs="worldEditorLocation" focus={{ kind: 'location', id: location.id, name: location.name }}>
+    <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel={t(($) => $.editor.locationManager.locationFields)} surfaceTabs="worldEditorLocation" focus={focusOn('location', location, placeholders)}>
 
       <PanelTabContent value="details">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">

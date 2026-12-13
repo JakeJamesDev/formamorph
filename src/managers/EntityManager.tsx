@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGameData } from '../contexts/GameDataContext';
+import { focusOn } from '@/lib/formaquestion/helpFocus';
 import { weatherKindsOf } from '@/lib/weather';
 import { PanelTabContent, PanelTabs } from '@/components/ui/panel-tabs';
 import { EntityDescriptionFields, EntityProfileFields, EntityStrangerDescriptionField } from './EntityFields';
@@ -92,7 +93,7 @@ const EntityManager = ({
   const tabs = entityPanelTabsFor(advanced);
 
   return (
-    <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel={t(($) => $.editor.entityManager.entityFields)} surfaceTabs="worldEditorEntity" focus={{ kind: 'entity', id: entity.id, name: entity.name }}>
+    <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel={t(($) => $.editor.entityManager.entityFields)} surfaceTabs="worldEditorEntity" focus={focusOn('entity', entity, placeholders)}>
 
         <PanelTabContent value="profile">
           <EntityProfileFields

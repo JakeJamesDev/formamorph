@@ -7,6 +7,7 @@ import EntityEditorModal from './EntityEditorModal';
 import EntityManager from '@/managers/EntityManager';
 import { SettingsProvider } from '@/contexts/SettingsContext';
 import { EditorModeContext } from '@/lib/editorMode';
+import { helpFocus } from '@/lib/formaquestion/helpFocus';
 import { entityTabForField, type EntityPanelTab } from '@/views/entityPanelTabs';
 import type { Entity } from '@/types';
 
@@ -114,6 +115,13 @@ describe('the two entity editors', () => {
     expect(librarySub).toEqual(['Profile', 'Descriptions', 'Openings']);
     // Placements and routines are world records, so only the World Editor has Items and Routine.
     expect(worldTabs).toEqual(['Profile', 'Descriptions', 'Items', 'Presence', 'Traits', 'Stats', 'Placeholders', 'Openings']);
+  });
+
+  it('report the entity to Formaquestion as the open item, from the library too', () => {
+    renderLibrary();
+    expect(helpFocus.get()).toEqual({ kind: 'entity', id: 'e1', name: 'Wren' });
+    cleanup();
+    expect(helpFocus.get()).toBeUndefined();
   });
 
   it('drop Traits, Openings and Placeholders in the World Editor in Simple mode, and keep them in the always-Advanced library', () => {

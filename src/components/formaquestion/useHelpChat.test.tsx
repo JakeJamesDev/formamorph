@@ -4,10 +4,12 @@ import { bundledDocsIndex } from '@/lib/docs/bundledDocsIndex';
 import { createDocsIndex } from '@/lib/docs/docsIndex';
 import { surfaceRegistry } from '@/lib/surface/surfaceRegistry';
 import { openSseReply, sseFrame, sseReply } from '@/test/aiTextFixtures';
-import { stubHelpStream } from '@/test/helpFixtures';
+import { openWorld, stubHelpStream } from '@/test/helpFixtures';
 import { GENERAL_KNOWLEDGE_MARKER } from '@/lib/formaquestion/generalKnowledge';
 import { DEFAULT_HELP_SETTINGS } from '@/lib/formaquestion/helpSettings';
 import { languageDirective } from '@/lib/languages';
+import { helpFocus } from '@/lib/formaquestion/helpFocus';
+import { helpWorld } from '@/lib/formaquestion/helpWorld';
 import { turnActivity } from '@/lib/turnActivity';
 import type { ImageAttachment } from '@/types';
 import { helpAi } from '@/test/helpAiFixture';
@@ -132,6 +134,32 @@ describe('useHelpChat', () => {
     const [lead, top] = docSectionsOf(result.current.exchanges.at(-1)!.sources);
     expect(lead.page).toBe('WorldEditor');
     expect(top.id).toBe('Tools#how-to-try-a-tool');
+  });
+
+  it('keeps the item that was open with the exchange, apart from what the question found', async () => {
+    const leaveWorld = helpWorld.register({
+      ...openWorld(),
+      lean: 'editor',
+      world: () => ({
+        worldOverview: { name: 'Sedge', description: '', author: '', thumbnail: null, bgm: null, systemPrompt: '', tags: [] },
+        stats: [], locations: [], entities: [], items: [], dictionaries: [],
+        traits: [{ id: 'brave', name: 'Brave', playerDescription: 'Holds the line.', modifiers: [] }],
+      }),
+    });
+    const leaveFocus = helpFocus.register({ kind: 'trait', id: 'brave', name: 'Brave' }, 1);
+    vi.spyOn(surfaceRegistry, 'get').mockReturnValue({ screen: 'worldEditor', dialog: null, tabs: ['worldEditor.traits', 'worldEditorTrait.details'] });
+    try {
+      stubHelpStream(sseReply('It holds the line.'));
+      const { result } = renderHook(() => useHelpChat(index, ai, DEFAULT_HELP_SETTINGS));
+      act(() => { result.current.ask('What does this do?'); });
+      await waitFor(() => expect(result.current.exchanges.at(-1)?.status).toBe('answered'));
+      const { pin, sources } = result.current.exchanges[0];
+      expect(pin).toEqual({ kind: 'world', worldKind: 'trait', id: 'brave', name: 'Brave' });
+      expect(sources).toContainEqual(pin);
+    } finally {
+      leaveFocus();
+      leaveWorld();
+    }
   });
 
   it('shows a flagged answer without its marker, and sends the marker back with it on a follow-up', async () => {

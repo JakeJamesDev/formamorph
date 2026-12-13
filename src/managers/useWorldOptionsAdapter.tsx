@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { BreadcrumbPicker, type BreadcrumbPickerNode, type BreadcrumbPickerRow } from '@/components/ui/breadcrumb-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { focusOn, useHelpFocus } from '@/lib/formaquestion/helpFocus';
 import { labelPlaceholders } from '@/lib/placementLetters';
 import { Textarea } from '@/components/ui/textarea';
 import { Hint, Meta } from '@/components/ui/typography';
@@ -468,6 +469,7 @@ const whenState = (on: boolean): string => (on
 function OptionDetail({ option, onChange }: { option: WorldOption; onChange: (next: WorldOption) => void }) {
   const { t } = useTranslation('editor');
   const world = useGameData();
+  useHelpFocus(focusOn('option', option, world.placeholders));
   const rename = useRenameField({ root: 'options', value: option.name, siblings: world.options, ownId: option.id });
   const field = (name: string) => `option-${option.id}-${name}`;
   const withPins = (pins: PlaceholderPin[]) => (pins.length ? pins : undefined);

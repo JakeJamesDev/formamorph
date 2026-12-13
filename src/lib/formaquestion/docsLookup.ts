@@ -42,7 +42,7 @@ export interface DocsLookup {
 }
 
 /** A later part of a split section. Its base id returns it, so the id lists leave it out. */
-function isLaterPart(index: DocsIndex, id: string): boolean {
+export function isLaterPart(index: DocsIndex, id: string): boolean {
   const base = id.replace(/-part-\d+$/, '');
   return base !== id && index.get([base]).some((section) => section.id === id);
 }

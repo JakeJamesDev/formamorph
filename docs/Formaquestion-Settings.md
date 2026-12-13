@@ -180,12 +180,12 @@ The **General** tab sets how the window looks and how your AI answers. It also s
 | **AI Search** | On | Sends one more request for each question, in which your AI chooses guide sections from the list of headings |
 | **Semantic Search** | Off | Finds guide sections by meaning, with a small model on your device. The first time you turn it on, the app downloads the model and shows the progress. If the download fails, the checkbox clears and **Retry** starts it again. Until the model is ready, questions use the other sources. A card at the top of the window offers it first. See [The Semantic Search Card](Formaquestion#the-semantic-search-card). |
 | **Sort Questions** | Off | Sends one short request first, in which your AI sorts your question: small talk, a how-to, code, your world, or a request to make something. Each kind then sends only what it needs. See [How to Turn On Sort Questions](#how-to-turn-on-sort-questions). |
-| **Use the Open Screen** | On | Sends the open screen, your selected item, and its guide section |
-| **Read the World** | On | Sends the parts of the open world that match your question. See [How to Ask About Your World](Formaquestion#how-to-ask-about-your-world). |
+| **Use the Open Screen** | On | Sends the open screen, your open item, and the screen's guide section |
+| **Read the World** | On | Sends your open item and the world parts that match your question. See [How to Ask About Your World](Formaquestion#how-to-ask-about-your-world). |
 | **Creation** | Off | Lets you ask for entities in the World Editor and add them. See [How to Add an Entity From an Answer](Formaquestion#how-to-add-an-entity-from-an-answer). |
 | **History Length** | 4 | Sets how many earlier questions and answers each request holds, from 0 to 20. 0 sends each question alone. |
 
-- **The selected item.** A stat, trait, entity, location or dictionary entry open in the World Editor, or the entity open in the Entity Editor. Its name goes with the screen, such as "Scripts tab of the stat Courage".
+- **The open item.** A stat, trait, entity, location, dictionary entry, item, World Option, World Tool or world script open in the World Editor. Its name goes with the screen, such as "Scripts tab of the stat Courage". With **Read the World** on, what it holds goes too, with every search off as well. In the Entity Editor and the Dictionary Editor, the name alone goes.
 - **Questions about code.** A question about code always sends the **Quick Reference** of the Scripts Guide. On the **Scripts** tab of a stat, a trait or the world, it comes second, after the tab's own section. From any other screen, it comes first, and the answer request does not name the screen.
 - **No search.** With **Keyword Search**, **AI Search** and **Use the Open Screen** all off, no other guide section can reach your AI. A question that is not about code then goes alone. The answer shows no notice that it is not from the guide.
 - **No match.** When a search runs and finds no section, the answer still shows that notice.

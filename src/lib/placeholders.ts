@@ -3,7 +3,7 @@ import { i18n } from '@/i18n/instance';
 import type { Placeholder, PlaceholderPin, PlaceholderRolls, PlaceholderValue } from '@/types';
 import type { PromptSegment } from './promptTemplate';
 import {
-  BUILTIN_PLACEHOLDERS, BUILTIN_TOKEN_SOURCE, CHARACTER_NAME, builtinForToken, builtinRowLabel, characterAsPlayer, hasBuiltin, labelBuiltins,
+  BUILTIN_PLACEHOLDERS, BUILTIN_TOKEN_SOURCE, CHARACTER_NAME, builtinForToken, builtinLabel, builtinRowLabel, characterAsPlayer, hasBuiltin, labelBuiltins,
   renderBuiltins, withCharacterName,
   type BuiltinPlaceholder, type BuiltinRender,
 } from './builtinPlaceholders';
@@ -613,6 +613,17 @@ export function absorbPlaceholders(
     }
   }
   return { toAdd, idMap, unmatched };
+}
+
+/** Text with each chip as the author sees it: `{Name}`, never a roll. */
+export function chipText(text: string, placeholders: readonly Placeholder[]): string {
+  if (!text.includes('{{')) return text;
+  return parsePlaceholderText(text).map((segment) => {
+    if (segment.type === 'text') return segment.value;
+    const token = decodePlaceholderToken(segment.token);
+    const name = token ? token.label || placeholders.find((placeholder) => placeholder.id === token.id)?.name : builtinLabel(segment.token);
+    return `{${name ?? '?'}}`;
+  }).join('');
 }
 
 const SCREEN_ROW_RES = BUILTIN_PLACEHOLDERS.map((row) => ({ id: row.id, re: new RegExp(row.source, 'g') }));

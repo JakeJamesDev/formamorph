@@ -2,7 +2,7 @@
  * The World Index: every authored part of the open world as sections in the Docs Index shape, one page per
  * item, so the help search ranks them as it ranks guide sections. Placeholders read as their authored chips.
  */
-import { BUILTIN_PLACEHOLDERS, builtinLabel } from '@/lib/builtinPlaceholders';
+import { BUILTIN_PLACEHOLDERS } from '@/lib/builtinPlaceholders';
 import { worthText } from '@/lib/currency';
 import { FACET_LABEL } from '@/lib/inventory/effects';
 import { createDocsIndex, type DocSection, type DocsIndex } from '@/lib/docs/docsIndex';
@@ -16,11 +16,12 @@ import { isFar, isTwoWay } from '@/lib/locationGraph';
 import { presenceLines, timeText } from '@/lib/locationPresenceReasons';
 import { withEffectiveCopies } from '@/lib/blueprints';
 import { allPlaceholders } from '@/lib/placeholderHomes';
-import { decodePlaceholderToken, encodePlaceholderToken, parsePlaceholderText } from '@/lib/placeholders';
+import { chipText, encodePlaceholderToken } from '@/lib/placeholders';
 import { chancePercent } from '@/lib/routineTime';
 import { randomUUID } from '@/lib/uuid';
-import type { BodyPick, Connection, DictionaryEntry, Entity, Item, Placeholder, ScheduleAction, Script, Stat, Tool, Trait, World, WorldOption } from '@/types';
+import type { BodyPick, Connection, DictionaryEntry, Entity, Item, ScheduleAction, Script, Stat, Tool, Trait, World, WorldOption } from '@/types';
 import { PLAYER_START } from '@/lib/playerStart';
+import { isLaterPart } from './docsLookup';
 import { ownedPlaceholdersBlock, parentWeightedIds } from './ownedPlaceholders';
 import { sourceKey, type WorldItemKind, type WorldSource } from './helpWorldSource';
 import { traitStatRows } from '@/lib/traitRows';
@@ -64,17 +65,6 @@ export interface WorldPage {
   /** The owner names above the item in its pick line. */
   trail: string[];
   markdown: string;
-}
-
-/** Text with each chip as the author sees it: `{Name}`, never a roll. */
-function chipText(text: string, placeholders: readonly Placeholder[]): string {
-  if (!text.includes('{{')) return text;
-  return parsePlaceholderText(text).map((segment) => {
-    if (segment.type === 'text') return segment.value;
-    const token = decodePlaceholderToken(segment.token);
-    const name = token ? token.label || placeholders.find((placeholder) => placeholder.id === token.id)?.name : builtinLabel(segment.token);
-    return `{${name ?? '?'}}`;
-  }).join('');
 }
 
 /** A code fence longer than any backtick run in the code, so the code never closes it. */
@@ -369,7 +359,7 @@ export function worldIndexOfPages(pages: readonly WorldPage[]): WorldIndex {
   });
   let picks: ReturnType<WorldIndex['pickList']> | undefined;
   // A split item's later parts stay out; the docs index joins them back to their first part.
-  const wholeSections = (sections: readonly { id: string }[]) => docs.get(sections.filter((section) => !section.id.includes('-part-')).map((section) => section.id));
+  const wholeSections = (sections: readonly { id: string }[]) => docs.get(sections.filter((section) => !isLaterPart(docs, section.id)).map((section) => section.id));
   return {
     docs,
     sourceOf: (section) => byPage.get(section.page)?.source,

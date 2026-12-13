@@ -30,6 +30,7 @@ import { PlaceholderNameField } from "@/components/prompt/PlaceholderField";
 import type { MorphOwner } from "@/lib/useRowModels";
 import { useSliderPicker } from "@/lib/useSliderPicker";
 import { clamp } from "@/lib/utils";
+import { focusOn } from '@/lib/formaquestion/helpFocus';
 import { useEditorMode } from '@/lib/editorMode';
 import { StatDescriptorsSection, type DescriptorFieldValue } from './StatDescriptorsSection';
 import { statPanelTabsFor, statTabForField, type StatPanelTab } from '@/views/statPanelTabs';
@@ -660,7 +661,7 @@ const StatManager = ({ stat, tab, onTabChange, focusField, store, link }: {
   return (
     <>
       {header && <div className="mb-4">{header}</div>}
-      <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel={t(($) => $.editor.statManager.statFields)} surfaceTabs="worldEditorStat" focus={{ kind: 'stat', id: stat.id, name: stat.name }}>
+      <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel={t(($) => $.editor.statManager.statFields)} surfaceTabs="worldEditorStat" focus={focusOn('stat', { id: originalId ?? stat.id, name: stat.name }, placeholders)}>
         {tabs.map((t) => (
           <PanelTabContent key={t.value} value={t.value}>{panels[t.value]}</PanelTabContent>
         ))}

@@ -1,44 +1,62 @@
 /**
  * The item the player has selected, for Formaquestion. A panel that shows one item registers it while it
- * shows; the help window reads the newest one when a question is sent. The surface registry holds the
+ * shows; the help window reads the innermost one when a question is sent. The surface registry holds the
  * structure and stays ids only; the focus adds the item's words.
  */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { chipText } from '@/lib/placeholders';
+import type { Placeholder } from '@/types';
 
-export type HelpFocusKind = 'stat' | 'trait' | 'entity' | 'location' | 'entry';
+export type HelpFocusKind = 'stat' | 'trait' | 'entity' | 'location' | 'entry' | 'item' | 'option' | 'tool' | 'script';
 
 /** One selected item. */
 export interface HelpFocus {
   kind: HelpFocusKind;
   id: string;
+  /** The stored name, chips as tokens. Blank for an item with no name. */
   name: string;
+  /** The name as the author reads it, each chip as `{Name}`. Absent when the stored name holds no chip. */
+  shownName?: string;
+}
+
+/** The focus of `item`. `placeholders` are the ones its name can hold. */
+export function focusOn(kind: HelpFocusKind, { id, name = '' }: { id: string; name?: string }, placeholders: readonly Placeholder[] = []): HelpFocus {
+  const shownName = chipText(name, placeholders);
+  return { kind, id, name, ...(shownName !== name && { shownName }) };
 }
 
 export interface HelpFocusRegistry {
-  /** Registers a focus; the newest registered one is the focus. Returns the step that removes it. */
-  register(focus: HelpFocus): () => void;
+  /** Registers a focus at a place; the focus at the greatest place is the open one. Returns the step that removes it. */
+  register(focus: HelpFocus, place: number): () => void;
   get(): HelpFocus | undefined;
 }
 
 export function createHelpFocusRegistry(): HelpFocusRegistry {
-  const focuses: HelpFocus[] = [];
+  const entries = new Set<{ focus: HelpFocus; place: number }>();
   return {
-    register(focus) {
-      focuses.push(focus);
-      return () => {
-        const at = focuses.lastIndexOf(focus);
-        if (at !== -1) focuses.splice(at, 1);
-      };
+    register(focus, place) {
+      const entry = { focus, place };
+      entries.add(entry);
+      return () => { entries.delete(entry); };
     },
-    get: () => focuses.at(-1),
+    get: () => [...entries].sort((a, b) => a.place - b.place).at(-1)?.focus,
   };
 }
 
 /** The app's one registry. */
 export const helpFocus = createHelpFocusRegistry();
 
-/** Registers `focus` while the caller is mounted and passes one with a name. A rename registers the new name. */
+let lastPlace = 0;
+
+/**
+ * Registers `focus` while the caller is mounted and passes one. A rename registers the new name. The place is
+ * taken in the first render, where a parent runs before its children, so a nested panel stays above its host.
+ */
 export function useHelpFocus(focus: HelpFocus | undefined): void {
-  const { kind, id, name } = focus ?? {};
-  useEffect(() => (kind && id !== undefined && name?.trim() ? helpFocus.register({ kind, id, name }) : undefined), [kind, id, name]);
+  const [place] = useState(() => ++lastPlace);
+  const { kind, id, name = '', shownName } = focus ?? {};
+  useEffect(
+    () => (kind && id !== undefined ? helpFocus.register({ kind, id, name, ...(shownName !== undefined && { shownName }) }, place) : undefined),
+    [kind, id, name, shownName, place],
+  );
 }

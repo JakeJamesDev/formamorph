@@ -22,6 +22,7 @@ import { ItemSlotRuleField } from './ItemSlotRuleField';
 import { ItemScripts } from './ItemScripts';
 import { ImageGallery, ImageTags } from './ImageTagsField';
 import ScopedPlaceholdersSection from './ScopedPlaceholdersSection';
+import { focusOn } from '@/lib/formaquestion/helpFocus';
 import { useCodeUseReveal } from '@/lib/codeUseReveal';
 import { useEditingDraft } from '@/lib/useEditingDraft';
 import { useEditorMode } from '@/lib/editorMode';
@@ -261,6 +262,7 @@ const ItemManager = ({ item, tab, onTabChange, placeholderId, onPlaceholderIdCha
       onValueChange={onTabChange}
       stripLabel={t(($) => $.editor.itemManager.itemFields)}
       surfaceTabs="worldEditorItem"
+      focus={focusOn('item', item, placeholders)}
     >
       <PanelTabContent value="profile">
         <EntityImageWidget {...groupProps} ruleHost={ruleHost} imageId={`item-image-${item.id}`} linked>

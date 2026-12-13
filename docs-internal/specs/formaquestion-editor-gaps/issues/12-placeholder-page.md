@@ -16,6 +16,8 @@ An author asks why a placeholder always shows one value, and the answer names wh
 
 A page shows the authored values, never a Roll.
 
+Two gaps from ticket 03 close here. Where a parent sets its own weights on a shared placeholder, this page gives those weights. A Copy of a nested placeholder stores no parent, so its owner's page shows its bare name. Show which placeholder it copies.
+
 Spec: Q5, Q7; New pages; Source links; stories 3, 11, 12.
 
 ## Acceptance criteria

@@ -69,11 +69,11 @@
       },
       "openScreen": {
         "label": "Use the Open Screen",
-        "hint": "Sends the open screen, your selected item, and its guide section"
+        "hint": "Sends the open screen, your open item, and the screen's guide section"
       },
       "readWorld": {
         "label": "Read the World",
-        "hint": "Sends the parts of the open world that match your question"
+        "hint": "Sends your open item and the world parts that match your question"
       },
       "creation": {
         "label": "Creation",
