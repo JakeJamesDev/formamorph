@@ -773,6 +773,8 @@ const GameViewer = ({
     choicesUserPrompt,
     statUpdatesUserPrompt,
     locationChangeUserPrompt,
+    moveCheckPrompt,
+    moveCheckUserPrompt,
     narratedMovePrompt,
     narratedMoveUserPrompt,
     entityLocationPrompt,
@@ -3613,6 +3615,8 @@ const GameViewer = ({
   const turnPrompts = (): TurnPrompts => ({
     locationChange: locationChangePromptText || "",
     locationChangeUser: locationChangeUserPrompt,
+    moveCheck: moveCheckPrompt,
+    moveCheckUser: moveCheckUserPrompt,
     narratedMove: narratedMovePrompt,
     narratedMoveUser: narratedMoveUserPrompt,
     entityLocation: entityLocationPrompt,

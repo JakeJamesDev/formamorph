@@ -40,6 +40,8 @@ export const PROMPT_TEXT_KEYS = [
   'choicesUserPrompt',
   'statUpdatesUserPrompt',
   'locationChangeUserPrompt',
+  'moveCheckPrompt',
+  'moveCheckUserPrompt',
   'narratedMovePrompt',
   'narratedMoveUserPrompt',
   'entityLocationPrompt',

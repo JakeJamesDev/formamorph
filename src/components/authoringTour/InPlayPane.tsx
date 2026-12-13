@@ -46,7 +46,7 @@ const STATE_LINES: Record<Exclude<ReaderState, 'reads' | 'neverReads'>, string> 
 function readsTitle(prompt: TourPrompt): string {
   switch (prompt) {
     case 'Narration Prompt': return i18n.t(($) => $.help.inGame.reads.narration);
-    case 'Location Change Prompt': return i18n.t(($) => $.help.inGame.reads.locationChange);
+    case 'Player Move: Action Prompt': return i18n.t(($) => $.help.inGame.reads.locationChange);
     case 'Stat Updates Prompt': return i18n.t(($) => $.help.inGame.reads.statUpdates);
   }
 }
@@ -313,7 +313,7 @@ export function TourInPlay({ worldId, step, testLineEdit, onTestLineEdit }: {
   const world = useMemo(() => getWorldData(), [getWorldData]);
   const templates = useMemo((): TourPromptTemplates => ({
     'Narration Prompt': systemPrompt,
-    'Location Change Prompt': locationChangePromptText,
+    'Player Move: Action Prompt': locationChangePromptText,
     'Stat Updates Prompt': statUpdatesPrompt,
   }), [systemPrompt, locationChangePromptText, statUpdatesPrompt]);
   const testLine = usesTestLine(step.inPlay) ? testLineEdit ?? sampleTestLine(world, items ?? {}) : null;

@@ -234,12 +234,12 @@ Find the place where the player character's body is when this narration ends. Re
 - The exact name of the place from the list whose description fits it.
 - Elsewhere when no place on the list fits it.`;
 
-// The move check, sent ahead of the narrated-move request: did the player character leave at all? Built in,
-// so it is not a customizable prompt.
-export const MOVE_CHECK_PROMPT = `You read one turn of an interactive story and answer one question about the player character's own body. "I" in the action and "you" in the narration are the player character.
+// The move check (requestType 'moveCheck'), sent ahead of the narrated-move request: did the player character
+// leave at all? A no keeps that request from being sent.
+export const defaultMoveCheckPrompt = `You read one turn of an interactive story and answer one question about the player character's own body. "I" in the action and "you" in the narration are the player character.
 <LOCATION|summary.markdown|header="Where The Player Character Began This Turn">`;
 
-export const MOVE_CHECK_USER_PROMPT = `The player character's action this turn ("I" = the player character): <PLAYER ACTION>
+export const defaultMoveCheckUserPrompt = `The player character's action this turn ("I" = the player character): <PLAYER ACTION>
 <NARRATION|format=markdown|header="The Narration That Followed">
 When this narration ends, is the player character's own body in another place or another room than where they began this turn? Talk about another place, or another character going there, is a no. Reply with only yes or no.`;
 
@@ -669,6 +669,8 @@ export const PROMPT_TEXT_DEFAULTS: PromptValues = {
   choicesUserPrompt: defaultChoicesUserPrompt,
   statUpdatesUserPrompt: defaultStatUpdatesUserPrompt,
   locationChangeUserPrompt: defaultLocationChangeUserPrompt,
+  moveCheckPrompt: defaultMoveCheckPrompt,
+  moveCheckUserPrompt: defaultMoveCheckUserPrompt,
   narratedMovePrompt: defaultNarratedMovePrompt,
   narratedMoveUserPrompt: defaultNarratedMoveUserPrompt,
   entityLocationPrompt: defaultEntityLocationPrompt,

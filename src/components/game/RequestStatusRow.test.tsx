@@ -40,7 +40,7 @@ describe('RequestStatusRow glyph', () => {
   it('swaps at once when the old glyph has already shown 300 ms', () => {
     const { rerender } = render(<RequestStatusRow label="Generating Planning…" glyph="compass" />);
     advance(400);
-    rerender(<RequestStatusRow label="Generating Location Change…" glyph="mapPin" />);
+    rerender(<RequestStatusRow label="Generating Player Move: Action…" glyph="mapPin" />);
     expect(shownGlyph()).toBe('mapPin');
   });
 
@@ -58,7 +58,7 @@ describe('RequestStatusRow glyph', () => {
 
   it('skips a glyph that was replaced before it could show', () => {
     const { rerender } = render(<RequestStatusRow label="Generating Planning…" glyph="compass" />);
-    rerender(<RequestStatusRow label="Generating Location Change…" glyph="mapPin" />);
+    rerender(<RequestStatusRow label="Generating Player Move: Action…" glyph="mapPin" />);
     advance(100);
     rerender(<RequestStatusRow label="Generating Clock…" glyph="hourglass" />);
     advance(200);

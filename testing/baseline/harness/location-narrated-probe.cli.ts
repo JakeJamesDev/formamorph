@@ -34,7 +34,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   defaultLocationChangePrompt, defaultLocationChangeUserPrompt, defaultNarratedMovePrompt, defaultNarratedMoveUserPrompt,
-  MOVE_CHECK_PROMPT, MOVE_CHECK_USER_PROMPT,
+  defaultMoveCheckPrompt, defaultMoveCheckUserPrompt,
 } from '@/components/game/GamePrompts';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
@@ -131,7 +131,10 @@ const BEFORE_NARRATED_MOVE_USER = `The player character's action this turn ("I" 
 <NARRATION|format=markdown|header="The Narration That Followed">
 Find the place where the player character's body is when this narration ends. Reply with only one answer: the current location's name when the body is still there, the exact name of the place from the list whose description fits it, or Elsewhere when no place on the list fits it.`;
 
-const NARRATED = testInput({ prompts: { ...TEST_PROMPTS, narratedMove: defaultNarratedMovePrompt, narratedMoveUser: defaultNarratedMoveUserPrompt } }, { thinkingMode: 'off' });
+const NARRATED = testInput({ prompts: {
+  ...TEST_PROMPTS, moveCheck: defaultMoveCheckPrompt, moveCheckUser: defaultMoveCheckUserPrompt,
+  narratedMove: defaultNarratedMovePrompt, narratedMoveUser: defaultNarratedMoveUserPrompt,
+} }, { thinkingMode: 'off' });
 const ARMS = {
   reused: testInput({ prompts: { ...TEST_PROMPTS, narratedMove: defaultLocationChangePrompt, narratedMoveUser: defaultLocationChangeUserPrompt } }, { thinkingMode: 'off' }),
   before: testInput({ prompts: { ...TEST_PROMPTS, narratedMove: BEFORE_NARRATED_MOVE, narratedMoveUser: BEFORE_NARRATED_MOVE_USER } }, { thinkingMode: 'off' }),
@@ -348,7 +351,7 @@ const record = openRun({
     { id: 'moved', label: 'Moved the player', better: 'lower' },
     { id: 'ms', label: 'Response time (ms)', better: 'lower' },
   ],
-}, { prompts: { narratedMove: defaultNarratedMovePrompt, narratedMoveUser: defaultNarratedMoveUserPrompt, moveCheck: MOVE_CHECK_PROMPT, moveCheckUser: MOVE_CHECK_USER_PROMPT } });
+}, { prompts: { narratedMove: defaultNarratedMovePrompt, narratedMoveUser: defaultNarratedMoveUserPrompt, moveCheck: defaultMoveCheckPrompt, moveCheckUser: defaultMoveCheckUserPrompt } });
 const writeReply = (arm: Arm | 'router', scene: Scene, run: number, reply: { system: string; user: string; raw: string; got: string; totalMs: number }) => record.write({
   case: `${scene.set}/${scene.id} r${run + 1}`, arm, input: { case: `${scene.set}/${scene.id}`, run: run + 1, at: scene.at, want: scene.expect, got: reply.got },
   request: { messages: [{ role: 'system', content: reply.system }, { role: 'user', content: reply.user }] }, output: reply.raw,

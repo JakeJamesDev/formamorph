@@ -11,7 +11,7 @@ import {
   defaultDiaryPrompt, defaultDirectorPrompt, defaultDirectorUserPrompt,
   defaultCharacterPrompt, defaultStoryboardPrompt, defaultDiscoverEntityPrompt, defaultDiscoverEntityUserPrompt,
   defaultSceneTagsPrompt, defaultSceneTagsUserPrompt, defaultInventoryPrompt, defaultInventoryUserPrompt,
-  defaultLocationChangePrompt, defaultLocationChangeUserPrompt, defaultNarratedMovePrompt, defaultNarratedMoveUserPrompt, defaultEntityLocationPrompt, defaultEntityLocationUserPrompt,
+  defaultLocationChangePrompt, defaultLocationChangeUserPrompt, defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultNarratedMovePrompt, defaultNarratedMoveUserPrompt, defaultEntityLocationPrompt, defaultEntityLocationUserPrompt,
   defaultNarrationUserPrompt, defaultOocDirectivePrompt, defaultActionListPrompt, defaultEffectsPrompt,
   defaultOpeningTimePrompt, defaultOpeningTimeUserPrompt, OPENING_SCENE_CUE,
   defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt, textStatUpdatesPrompt, textStatUpdatesUserPrompt,
@@ -62,6 +62,8 @@ export const PARITY_SETTINGS: TurnSettings = {
 export const PARITY_PROMPTS: TurnPrompts = {
   locationChange: defaultLocationChangePrompt,
   locationChangeUser: defaultLocationChangeUserPrompt,
+  moveCheck: defaultMoveCheckPrompt,
+  moveCheckUser: defaultMoveCheckUserPrompt,
   narratedMove: defaultNarratedMovePrompt,
   narratedMoveUser: defaultNarratedMoveUserPrompt,
   entityLocation: defaultEntityLocationPrompt,

@@ -342,7 +342,7 @@ export function nativeReasoningSuppressed(mode: ThinkingMode, kind: AIRequestTyp
 /* eslint-disable no-restricted-syntax -- request type ids, not text */
 export const PROMPT_REQUEST_KINDS = [
   'thinking', 'director', 'character', 'storyboard', 'narration', 'choices', 'statUpdates', 'locationChange',
-  'narratedMove', 'entityLocation', 'summary', 'milestoneSelect', 'diary', 'discoverEntity', 'timePassed', 'openingTime', 'sceneTags',
+  'moveCheck', 'narratedMove', 'entityLocation', 'summary', 'milestoneSelect', 'diary', 'discoverEntity', 'timePassed', 'openingTime', 'sceneTags',
   'inventory', 'weather',
 ] as const satisfies readonly AIRequestType[];
 

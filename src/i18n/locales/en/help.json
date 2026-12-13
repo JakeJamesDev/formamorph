@@ -734,7 +734,7 @@
     },
     "reads": {
       "narration": "Narration Prompt Reads",
-      "locationChange": "Location Change Prompt Reads",
+      "locationChange": "Player Move: Action Prompt Reads",
       "statUpdates": "Stat Updates Prompt Reads"
     },
     "meetOnceLocated": "Players meet this entity once it has a location",

@@ -48,8 +48,6 @@ import {
   stripOocDirectives,
   planDirective,
   INLINE_THINKING_DIRECTIVE,
-  MOVE_CHECK_PROMPT,
-  MOVE_CHECK_USER_PROMPT,
 } from '@/components/game/GamePrompts';
 
 /**
@@ -291,21 +289,20 @@ const locationAutoPass: TurnPassRecord<string | null> = {
  *  check goes first, so the place question is asked only of a narration that moved them. The opening has no
  *  action of the player's. */
 const narratedMoveRequest = (input: TurnPlanInput, material: TurnMaterial, quiet: boolean): TurnPassRequest<ChatMessage> => {
-  const base = { type: 'narratedMove', silent: false, quiet } as const;
   const turn = { '<PLAYER ACTION>': isOpening(input) ? '' : material.action, '<NARRATION>': material.narration };
   return {
     ...labeledRequest(
-      { ...base, maxTokens: locationChangeCap(material.destinations) },
+      { type: 'narratedMove', silent: false, quiet, maxTokens: locationChangeCap(material.destinations) },
       systemTiled(input.prompts.narratedMove, material.ctx),
       userTiled(input.prompts.narratedMoveUser, turn),
     ),
-    // No anatomy: its text belongs to no editor.
-    check: {
-      ...base,
-      maxTokens: TURN_PASS_CAPS.moveCheck,
-      systemPrompt: systemTiled(MOVE_CHECK_PROMPT, material.ctx).content,
-      messages: [{ role: 'user', content: userTiled(MOVE_CHECK_USER_PROMPT, turn).content }],
-    },
+    ...(input.prompts.moveCheck !== '' && {
+      check: labeledRequest(
+        { type: 'moveCheck', silent: false, quiet, maxTokens: TURN_PASS_CAPS.moveCheck },
+        systemTiled(input.prompts.moveCheck, material.ctx),
+        userTiled(input.prompts.moveCheckUser, turn),
+      ),
+    }),
   };
 };
 

@@ -59,7 +59,7 @@ const hub = (
   prompts = PROMPTS,
   settingsOver: Partial<AnatomyPreviewSettings> = {},
 ) => {
-  // The Location Change prompt is sent only while Auto mode applies moves.
+  // The Player Move: Action prompt is sent only while Auto mode applies moves.
   const settings = { ...SETTINGS, locationAutoApply: tab === 'location', ...settingsOver };
   return buildAnatomyHub(tab, prompts, valuesFor(settings), { ...ALL_ON, ...over }, settings);
 };
@@ -396,7 +396,7 @@ describe('anatomyToggleAvailability', () => {
 const SYSTEM_TEMPLATE: Record<string, string> = {
   narration: 'system', thinking: 'thinking', director: 'director', character: 'character',
   storyboard: 'storyboard', choices: 'choices', statupdates: 'statUpdates',
-  location: 'locationChange', narratedmove: 'narratedMove', entitylocation: 'entityLocation', summary: 'summary', diary: 'diary',
+  location: 'locationChange', movecheck: 'moveCheck', narratedmove: 'narratedMove', entitylocation: 'entityLocation', summary: 'summary', diary: 'diary',
   timepassed: 'timePassed', timeopening: 'openingTime', weather: 'weather', scenetags: 'sceneTags',
   discover: 'discoverEntity', milestone: 'milestoneSelect', inventory: 'inventory',
 };
@@ -477,14 +477,27 @@ describe('the location hub follows the detection mode', () => {
     const { keys, narration, caption } = narrationIn('narratedmove', true);
     expect(keys).toEqual(['narratedMove']);
     expect(narration).toBe(true);
-    expect(caption).toBe('Sent after the narration when your action moved you nowhere. The move applies before the rest of the turn.');
+    expect(caption).toBe('Sent after Player Move: Check, unless its answer is no. The move applies before the rest of the turn.');
   });
 
   it('draws the offer after the narration when the mode offers the move instead', () => {
     const { keys, narration, caption } = narrationIn('narratedmove', false);
     expect(keys).toEqual(['locationSuggest']);
     expect(narration).toBe(true);
-    expect(caption).toBe('Sent after the narration. The move is offered, and you choose whether to take it.');
+    expect(caption).toBe('Sent after Player Move: Check, unless its answer is no. The move is offered, and you choose whether to take it.');
+  });
+
+  it.each([
+    [true, 'Sent after the narration when your action moved you nowhere. Player Move: Narration follows unless the answer is no.'],
+    [false, 'Sent after the narration. Player Move: Narration follows unless the answer is no.'],
+  ])('draws the check itself, not the request it leads to (Move Automatically %s)', (locationAutoApply, text) => {
+    const requests = hub('movecheck', {}, asking, { locationAutoApply });
+    expect(requests.map((r) => r.type)).toEqual(['moveCheck']);
+    expect(narrationIn('movecheck', locationAutoApply)).toMatchObject({ narration: true, caption: text });
+  });
+
+  it('draws no check when its prompt is blank', () => {
+    expect(hub('movecheck', {}, { ...PROMPTS, turn: { ...PROMPTS.turn, moveCheck: '' } })).toEqual([]);
   });
 });
 

@@ -95,6 +95,9 @@ export interface TurnSettings {
 export interface TurnPrompts {
   locationChange: string;
   locationChangeUser: string;
+  /** Blank sends no check, so Player Move: Narration always goes out. */
+  moveCheck: string;
+  moveCheckUser: string;
   narratedMove: string;
   narratedMoveUser: string;
   entityLocation: string;

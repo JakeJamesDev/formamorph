@@ -10,6 +10,8 @@ import type { TurnPlanInput, TurnPrompts, TurnSettings, TurnWeatherInput } from 
 export const TEST_PROMPTS: TurnPrompts = {
   locationChange: 'ROUTER <WORLD DESCRIPTION>',
   locationChangeUser: 'Action: <PLAYER ACTION>',
+  moveCheck: 'MOVED <WORLD DESCRIPTION>',
+  moveCheckUser: 'Moved: <PLAYER ACTION> | <NARRATION>',
   narratedMove: 'CARRIED <WORLD DESCRIPTION>',
   narratedMoveUser: 'Carried: <PLAYER ACTION> | <NARRATION>',
   entityLocation: 'MOVER <WORLD DESCRIPTION> for <CHARACTER NAME>',

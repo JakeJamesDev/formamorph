@@ -17,9 +17,16 @@ export const SMALL_KIND_TYPE_DECISIONS: Readonly<Record<SmallKind, readonly Smal
   prompt: [
     { hash: 'b1ac7e83a096b0c3', decision: 'baseline', note: 'The prompt preset at format 2.' },
     { hash: 'ba1f04857a9891df', decision: 'additive', note: 'values.effectsPrompt, the Effects Message. 3.9.0 drops the unknown key with an "ignored" warning.' },
+    { hash: '33c8f735cdfe20ad', decision: 'additive', note: 'values.moveCheckPrompt and moveCheckUserPrompt, the Player Move: Check prompt, and its `moveCheck` request type. 3.11.1 drops the unknown keys with the same warning.' },
   ],
-  toolPack: [{ hash: 'ed5243dcfd253da0', decision: 'baseline', note: 'The Tool pack at format 2.' }],
-  helpPreset: [{ hash: '703a4c68c692efea', decision: 'baseline', note: 'The help preset at format 2.' }],
+  toolPack: [
+    { hash: 'ed5243dcfd253da0', decision: 'baseline', note: 'The Tool pack at format 2.' },
+    { hash: '1ad043dd9a578ffe', decision: 'additive', note: 'A Tool can be offered to the `moveCheck` request. 3.11.1 drops an unknown type from `offeredTo`.' },
+  ],
+  helpPreset: [
+    { hash: '703a4c68c692efea', decision: 'baseline', note: 'The help preset at format 2.' },
+    { hash: 'da36f4898b2bdd78', decision: 'additive', note: 'A Tool can be offered to the `moveCheck` request. 3.11.1 drops an unknown type from `offeredTo`.' },
+  ],
   statTemplatePack: [{ hash: '23fd0678951a006b', decision: 'baseline', note: 'The stat template pack at format 2.' }],
 };
 /* eslint-enable no-restricted-syntax */

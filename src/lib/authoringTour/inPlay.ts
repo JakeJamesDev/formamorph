@@ -25,7 +25,7 @@ import { readTestLine, type TestLineScan } from './testLine';
 import { coverData } from '../mediaImages';
 
 /** The AI requests In Game can name, as the pane titles them. */
-export type TourPrompt = 'Narration Prompt' | 'Location Change Prompt' | 'Stat Updates Prompt';
+export type TourPrompt = 'Narration Prompt' | 'Player Move: Action Prompt' | 'Stat Updates Prompt';
 
 /** Each request's template in the active prompt preset. A reader takes its chip, and its Header, from here. */
 export type TourPromptTemplates = Record<TourPrompt, string>;

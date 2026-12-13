@@ -81,7 +81,7 @@ const exactNameIgnoringMarkup = (lower: string, names: string[]): string | undef
   exactName(lower.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ''), names) ?? exactName(lower, names);
 
 /**
- * Resolve a Narrated Move reply. A reply whose first word is Elsewhere means the player went somewhere off the
+ * Resolve a Player Move: Narration reply. A reply whose first word is Elsewhere means the player went somewhere off the
  * list and resolves to null, whatever follows it. An exact listed name still wins, markdown and punctuation aside.
  * A reply that resolves to `here`, the player's current location, is no move.
  */

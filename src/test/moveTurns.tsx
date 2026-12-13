@@ -14,7 +14,7 @@ export type EntityReplyScript = string | ((offered: string[]) => string);
 
 export interface MoveReplies {
   router?: string;
-  /** The yes/no check ahead of the Narrated Move question. */
+  /** The yes/no check ahead of the Player Move: Narration question. */
   moved?: string;
   narrated?: string;
   entities?: Record<string, EntityReplyScript>;

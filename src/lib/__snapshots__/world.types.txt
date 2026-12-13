@@ -1,5 +1,5 @@
 root World
-AIRequestType = "character" | "choices" | "descriptionBridge" | "descriptionSummary" | "diary" | "director" | "discoverEntity" | "entityLocation" | "help" | "imageTags" | "inventory" | "locationChange" | "milestoneSelect" | "narratedMove" | "narration" | "openingTime" | "sceneTags" | "statUpdates" | "storyboard" | "summary" | "thinking" | "timePassed" | "weather"
+AIRequestType = "character" | "choices" | "descriptionBridge" | "descriptionSummary" | "diary" | "director" | "discoverEntity" | "entityLocation" | "help" | "imageTags" | "inventory" | "locationChange" | "milestoneSelect" | "moveCheck" | "narratedMove" | "narration" | "openingTime" | "sceneTags" | "statUpdates" | "storyboard" | "summary" | "thinking" | "timePassed" | "weather"
 Backdrop = { image: GalleryLink; kind: "image"; opacity?: number | undefined } | { kind: "humanoid" | "plain" | "quadruped" }
 BlueprintOverride<"alwaysOn" | "hidden" | "optional"> = { blueprint: "alwaysOn" | "hidden" | "optional"; value: "alwaysOn" | "hidden" | "optional" }
 BlueprintOverride<ColorBinding[]> = { blueprint: ColorBinding[]; value: ColorBinding[] }

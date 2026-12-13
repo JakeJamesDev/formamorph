@@ -39,6 +39,7 @@ export const REQUEST_STATUS: Record<AIRequestType, RequestStatus> = {
   choices: { kind: 'choices', get name() { return REQUEST_LABELS.choices; }, glyph: 'split' },
   statUpdates: { kind: 'statUpdates', get name() { return REQUEST_LABELS.statUpdates; }, glyph: 'chartColumnIncreasing' },
   locationChange: { kind: 'locationChange', get name() { return REQUEST_LABELS.locationChange; }, glyph: 'mapPin' },
+  moveCheck: { kind: 'moveCheck', get name() { return REQUEST_LABELS.moveCheck; }, glyph: 'mapPin' },
   narratedMove: { kind: 'narratedMove', get name() { return REQUEST_LABELS.narratedMove; }, glyph: 'mapPin' },
   entityLocation: { kind: 'entityLocation', get name() { return REQUEST_LABELS.entityLocation; }, glyph: 'mapPin' },
   summary: { kind: 'summary', get name() { return REQUEST_LABELS.summary; }, glyph: 'bookOpen' },
@@ -79,6 +80,7 @@ export function requestLabel(status: RequestStatus): string {
     case 'choices': return i18n.t(($) => $.game.requestStatus.generating.choices);
     case 'statUpdates': return i18n.t(($) => $.game.requestStatus.generating.statUpdates);
     case 'locationChange': return i18n.t(($) => $.game.requestStatus.generating.locationChange);
+    case 'moveCheck': return i18n.t(($) => $.game.requestStatus.generating.moveCheck);
     case 'narratedMove': return i18n.t(($) => $.game.requestStatus.generating.narratedMove);
     case 'entityLocation': return i18n.t(($) => $.game.requestStatus.generating.entityLocation);
     case 'summary': return i18n.t(($) => $.game.requestStatus.generating.summary);

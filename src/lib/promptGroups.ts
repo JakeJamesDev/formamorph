@@ -18,7 +18,8 @@ export interface PromptGroup {
 /* eslint-disable no-restricted-syntax -- promptTab ids */
 export const PROMPT_GROUPS: PromptGroup[] = [
   { get label() { return i18n.t(($) => $.game.promptGroups.groups.story); }, tabs: ['narration', 'thinking', 'director', 'character', 'discover', 'storyboard', 'choices'] },
-  { get label() { return i18n.t(($) => $.game.promptGroups.groups.trackers); }, tabs: ['statupdates', 'inventory', 'location', 'narratedmove', 'entitylocation', 'timepassed', 'timeopening', 'weather'] },
+  { get label() { return i18n.t(($) => $.game.promptGroups.groups.movement); }, tabs: ['location', 'movecheck', 'narratedmove', 'entitylocation'] },
+  { get label() { return i18n.t(($) => $.game.promptGroups.groups.trackers); }, tabs: ['statupdates', 'inventory', 'timepassed', 'timeopening', 'weather'] },
   { get label() { return i18n.t(($) => $.game.promptGroups.groups.memory); }, tabs: ['summary', 'milestone', 'diary'] },
   { get label() { return i18n.t(($) => $.game.promptGroups.groups.images); }, tabs: ['scenetags'] },
 ];
@@ -28,7 +29,8 @@ export const PROMPT_GROUPS: PromptGroup[] = [
  *  a map keyed by it is total and a lookup needs no fallback. */
 export type PromptTab =
   | 'narration' | 'thinking' | 'director' | 'character' | 'discover' | 'storyboard' | 'choices'
-  | 'statupdates' | 'inventory' | 'location' | 'narratedmove' | 'entitylocation' | 'timepassed' | 'timeopening' | 'weather'
+  | 'location' | 'movecheck' | 'narratedmove' | 'entitylocation'
+  | 'statupdates' | 'inventory' | 'timepassed' | 'timeopening' | 'weather'
   | 'summary' | 'milestone' | 'diary'
   | 'scenetags';
 
@@ -45,6 +47,7 @@ export const PROMPT_TAB_REQUESTS: Record<PromptTab, AIRequestType> = {
   statupdates: 'statUpdates',
   inventory: 'inventory',
   location: 'locationChange',
+  movecheck: 'moveCheck',
   narratedmove: 'narratedMove',
   entitylocation: 'entityLocation',
   timepassed: 'timePassed',
@@ -69,6 +72,7 @@ export const PROMPT_LABELS: Readonly<Record<PromptTab, string>> = {
   get statupdates() { return i18n.t(($) => $.game.promptGroups.labels.statupdates); },
   get inventory() { return i18n.t(($) => $.game.promptGroups.labels.inventory); },
   get location() { return i18n.t(($) => $.game.promptGroups.labels.location); },
+  get movecheck() { return i18n.t(($) => $.game.promptGroups.labels.movecheck); },
   get narratedmove() { return i18n.t(($) => $.game.promptGroups.labels.narratedmove); },
   get entitylocation() { return i18n.t(($) => $.game.promptGroups.labels.entitylocation); },
   get summary() { return i18n.t(($) => $.game.promptGroups.labels.summary); },
@@ -91,9 +95,10 @@ export const FIXED_PROMPT_LABELS: Readonly<Record<PromptTab, string>> = {
   choices: fixedEnglish('Choices'),
   statupdates: fixedEnglish('Stat Updates'),
   inventory: fixedEnglish('Inventory'),
-  location: fixedEnglish('Location Change'),
-  narratedmove: fixedEnglish('Narrated Move'),
-  entitylocation: fixedEnglish('Entity Location'),
+  location: fixedEnglish('Player Move: Action'),
+  movecheck: fixedEnglish('Player Move: Check'),
+  narratedmove: fixedEnglish('Player Move: Narration'),
+  entitylocation: fixedEnglish('Entity Move'),
   summary: fixedEnglish('Summaries'),
   milestone: fixedEnglish('Milestone Select'),
   timepassed: fixedEnglish('Clock'),
@@ -134,6 +139,7 @@ export const PROMPT_DESCRIPTIONS: Readonly<Record<string, string>> = {
   get statupdates() { return i18n.t(($) => $.game.promptGroups.descriptions.statupdates); },
   get inventory() { return i18n.t(($) => $.game.promptGroups.descriptions.inventory); },
   get location() { return i18n.t(($) => $.game.promptGroups.descriptions.location); },
+  get movecheck() { return i18n.t(($) => $.game.promptGroups.descriptions.movecheck); },
   get narratedmove() { return i18n.t(($) => $.game.promptGroups.descriptions.narratedmove); },
   get entitylocation() { return i18n.t(($) => $.game.promptGroups.descriptions.entitylocation); },
   get summary() { return i18n.t(($) => $.game.promptGroups.descriptions.summary); },

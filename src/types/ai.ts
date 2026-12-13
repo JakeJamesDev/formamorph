@@ -84,6 +84,7 @@ export type AIRequestType =
   | 'choices'
   | 'statUpdates'
   | 'locationChange'
+  | 'moveCheck'
   | 'narratedMove'
   | 'entityLocation'
   | 'summary'

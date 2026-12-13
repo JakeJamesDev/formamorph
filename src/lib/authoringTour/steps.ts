@@ -540,7 +540,7 @@ const locationSteps: readonly TourStep[] = [
       sees: 'locationTab',
       scene: 'connection',
       readers: [{
-        prompt: 'Location Change Prompt', reads: 'destinations',
+        prompt: 'Player Move: Action Prompt', reads: 'destinations',
         authorText: tourConnectionHint,
       }],
     },

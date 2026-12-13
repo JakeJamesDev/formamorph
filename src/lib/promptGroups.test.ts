@@ -68,7 +68,11 @@ describe('visibleGroups', () => {
   });
 
   it('keeps every group when everything is on', () => {
-    expect(visibleGroups(staged).map((g) => g.label)).toEqual(['Story', 'Trackers', 'Memory', 'Images']);
+    expect(visibleGroups(staged).map((g) => g.label)).toEqual(['Story', 'Movement', 'Trackers', 'Memory', 'Images']);
+  });
+
+  it('keeps the prompts that move someone together, in the order they run', () => {
+    expect(visibleGroups(staged)[1].tabs).toEqual(['location', 'movecheck', 'narratedmove', 'entitylocation']);
   });
 
   it('survives an availability map that knows nothing', () => {

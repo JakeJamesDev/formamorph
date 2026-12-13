@@ -1,5 +1,5 @@
 root HelpPresetFile
-AIRequestType = "character" | "choices" | "descriptionBridge" | "descriptionSummary" | "diary" | "director" | "discoverEntity" | "entityLocation" | "help" | "imageTags" | "inventory" | "locationChange" | "milestoneSelect" | "narratedMove" | "narration" | "openingTime" | "sceneTags" | "statUpdates" | "storyboard" | "summary" | "thinking" | "timePassed" | "weather"
+AIRequestType = "character" | "choices" | "descriptionBridge" | "descriptionSummary" | "diary" | "director" | "discoverEntity" | "entityLocation" | "help" | "imageTags" | "inventory" | "locationChange" | "milestoneSelect" | "moveCheck" | "narratedMove" | "narration" | "openingTime" | "sceneTags" | "statUpdates" | "storyboard" | "summary" | "thinking" | "timePassed" | "weather"
 HelpPresetFile = { appVersion: string; formamorphKind: "helpPreset"; format: number; functions: { [key: string]: HelpPresetFileFunction }; name: string; options: HelpPresetOptions; prompts: HelpPromptTexts; readWorld: false | true; tools: HelpPresetFileTool[] }
 HelpPresetFileFunction = { enabled: false | true; maxCalls: number }
 HelpPresetFileTool = { enabled: false | true; tool: Tool }

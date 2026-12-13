@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { planTurn } from './planTurn';
 import { computeTurnCommit } from './computeTurnCommit';
 import { runTurn, type TurnPassOutcome, type TurnRequestAdapter, type TurnResult } from './turnRunner';
-import { TURN_PASS_CAPS } from './turnPasses';
 import { TEST_PROMPTS, testInput } from './turnTestInputs';
 import type { TurnMaterial, TurnPassId, TurnPassSubject, TurnPlanInput, TurnSettings } from './turnPlan';
 import type { ParsedDirector } from '@/lib/stagedPlanning';
@@ -17,8 +16,7 @@ import type { Connection, Entity, GameLocation, ImageAttachment, RequestMessage 
 
 const DIRECTOR_ANSWER = 'Scene: the dock at dusk\nCast:\n- Maela — watching the water\n- Bram — coiling rope';
 
-/** Canned answers by request type; anything unlisted answers with its own type name. The yes/no check ahead of the
- *  narrated move reads as its own type, `moveCheck`. */
+/** Canned answers by request type; anything unlisted answers with its own type name. */
 const ANSWERS: Partial<Record<string, string>> = {
   locationChange: 'The Long Pier',
   moveCheck: 'Yes',
@@ -83,7 +81,7 @@ const makeFake = (options: FakeOptions = {}) => {
   const adapter: TurnRequestAdapter = async (request) => {
     inFlight += 1;
     peak = Math.max(peak, inFlight);
-    const type = request.type === 'narratedMove' && request.maxTokens === TURN_PASS_CAPS.moveCheck ? 'moveCheck' : request.type;
+    const { type } = request;
     seen.push({ id: type, type, inFlight });
     try {
       options.onDispatch?.(type);
@@ -994,6 +992,12 @@ describe('the narrated move', () => {
   it.each(['yes', '', 'Not sure', 'Now in the loft'])('asks for the place on any reply but a no (%j)', async (moveCheck) => {
     const { result } = await run({ answers: { ...NONE, moveCheck } });
     expect(outcome(ok(result), 'narratedMove').parsed).toBe('The Long Pier');
+  });
+
+  it('asks for the place at once when the check prompt is blank', async () => {
+    const { result, types } = await run({ answers: { ...NONE, moveCheck: 'No' }, input: { prompts: { ...TEST_PROMPTS, moveCheck: '' } } });
+    expect(outcome(ok(result), 'narratedMove').parsed).not.toBeNull();
+    expect(types).not.toContain('moveCheck');
   });
 
   it('asks for no place once the player stops the turn at the check', async () => {

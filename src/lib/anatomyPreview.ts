@@ -5,7 +5,7 @@ import { buildNarrationPrompt } from './turnPipeline/narrationPrompt';
 import { milestoneSelectPass, narrationPass, sceneTagsPass, TURN_PASSES } from './turnPipeline/turnPasses';
 import {
   emptyTurnMaterial,
-  type TurnMaterial, type TurnPassId, type TurnPassRecord, type TurnPlanInput, type TurnPrompts,
+  type TurnMaterial, type TurnPassId, type TurnPassRecord, type TurnPassRequest, type TurnPlanInput, type TurnPrompts,
 } from './turnPipeline/turnPlan';
 import { parseTurns, buildBandedHistory, type BandStamp } from './turnBanding';
 import { renderPromptTemplate } from './promptTemplate';
@@ -326,6 +326,11 @@ const narratedMovePasses: { id: TurnPassId; readonly caption: string }[] = [
   { id: 'locationSuggest', get caption() { return i18n.t(($) => $.game.anatomyPreview.locationSuggest); } },
 ];
 
+const moveCheckPasses: { id: TurnPassId; readonly caption: string }[] = [
+  { id: 'narratedMove', get caption() { return i18n.t(($) => $.game.anatomyPreview.moveCheck); } },
+  { id: 'locationSuggest', get caption() { return i18n.t(($) => $.game.anatomyPreview.moveCheckSuggest); } },
+];
+
 const locationHubs: Record<string, { id: TurnPassId; readonly caption: string }[]> = {
   location: locationPasses,
   narratedmove: narratedMovePasses,
@@ -362,20 +367,27 @@ export function buildAnatomyHub(
   // The banded recap costs a whole narration assembly to produce, and only the planner is led with one.
   const plannerRecap = recap && tab === 'thinking' ? fixtureRecap(prompts, values, settings) : '';
   const material = previewMaterial(values, FIXTURE_ACTION, plannerRecap);
-  const draw = (pass: TurnPassRecord, caption?: string): AnatomyRequestPreview => {
-    const request = pass.buildRequest(input, material);
-    return {
-      key: pass.id,
-      type: request.type,
-      ...(caption ? { caption } : {}),
-      blocks: toAnatomyBlocks([{ role: 'system', content: request.systemPrompt }, ...request.messages], request.anatomy),
-    };
-  };
+  const drawRequest = (key: string, request: TurnPassRequest, caption?: string): AnatomyRequestPreview => ({
+    key,
+    type: request.type,
+    ...(caption ? { caption } : {}),
+    blocks: toAnatomyBlocks([{ role: 'system', content: request.systemPrompt }, ...request.messages], request.anatomy),
+  });
+  const draw = (pass: TurnPassRecord, caption?: string): AnatomyRequestPreview =>
+    drawRequest(pass.id, pass.buildRequest(input, material), caption);
   const hubPasses = locationHubs[tab];
   if (hubPasses) {
     return hubPasses
       .filter(({ id }) => passById(id).isDue(input))
       .map(({ id, caption }) => draw(passById(id), caption));
+  }
+  if (tab === 'movecheck') {
+    return moveCheckPasses
+      .filter(({ id }) => passById(id).isDue(input))
+      .flatMap(({ id, caption }) => {
+        const { check } = passById(id).buildRequest(input, material);
+        return check ? [drawRequest(id, check, caption)] : [];
+      });
   }
   if (tab === 'entitylocation') {
     return entityLocationPasses

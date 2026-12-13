@@ -842,6 +842,19 @@
         "Settings"
       ]
     },
+    "settingsPrompts.movecheck": {
+      "screen": "mainMenu",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.movecheck",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
     "settingsPrompts.narratedmove": {
       "screen": "mainMenu",
       "dialog": "settings",
@@ -2085,6 +2098,19 @@
       "tabs": [
         "settings.prompts",
         "settingsPrompts.location",
+        "settingsPromptSurfaces.anatomy"
+      ],
+      "leavePrompt": false,
+      "titles": [
+        "Settings"
+      ]
+    },
+    "settingsPrompts.movecheck": {
+      "screen": "gameViewer",
+      "dialog": "settings",
+      "tabs": [
+        "settings.prompts",
+        "settingsPrompts.movecheck",
         "settingsPromptSurfaces.anatomy"
       ],
       "leavePrompt": false,

@@ -21,7 +21,7 @@ const step = (id: string) => TOUR_STEPS.find((s) => s.id === id)!.inPlay;
 
 const templates = (over: Partial<TourPromptTemplates>): TourPromptTemplates => ({
   'Narration Prompt': defaultSystemPrompt,
-  'Location Change Prompt': '',
+  'Player Move: Action Prompt': '',
   'Stat Updates Prompt': defaultStatUpdatesPrompt,
   ...over,
 });

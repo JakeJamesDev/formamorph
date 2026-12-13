@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TURN_PASSES, TURN_PASS_CAPS, sceneTagsPass, SCENE_TAGS_EMPTY_CAST, milestoneSelectPass, statItemEffectsLine, statPassOmits } from './turnPasses';
 import { INVENTORY_JSON_FORMAT, INVENTORY_TEXT_FORMAT, inventoryPassSchema } from '@/lib/inventory/pass';
-import { defaultMilestoneSelectUserPrompt } from '@/components/game/GamePrompts';
+import { defaultMilestoneSelectUserPrompt, defaultMoveCheckPrompt, defaultMoveCheckUserPrompt } from '@/components/game/GamePrompts';
 import {
   INLINE_THINKING_DIRECTIVE, OPENING_SCENE_CUE, planDirective, defaultChoicesPrompt,
   defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt,
@@ -180,12 +180,20 @@ describe('turn pass requests', () => {
 
     it.each(['narratedMove', 'locationSuggest'] as const)('checks first whether the player left the place they began in (%s)', (id) => {
       const ctx = layerValues(material().ctx, { '<LOCATION|summary.markdown>': '- **name:** The Dock' });
-      const { check } = build(id, { ctx, narration: 'You climb the ladder.' });
-      expect(check?.type).toBe('narratedMove');
+      const prompts = { ...TEST_PROMPTS, moveCheck: defaultMoveCheckPrompt, moveCheckUser: defaultMoveCheckUserPrompt };
+      const { check } = build(id, { ctx, narration: 'You climb the ladder.' }, { prompts });
+      expect(check?.type).toBe('moveCheck');
       expect(check?.maxTokens).toBe(TURN_PASS_CAPS.moveCheck);
       expect(check?.systemPrompt).toContain('The Dock');
       expect(check?.messages[0].content).toContain('I read the notices.');
       expect(check?.messages[0].content).toContain('You climb the ladder.');
+    });
+
+    it('sends the check as the preset words it, and none when it is blank', () => {
+      const { check } = build('narratedMove', { narration: 'You climb the ladder.' });
+      expect(check?.systemPrompt).toBe('MOVED TURN-LOCATION');
+      expect(check?.messages).toEqual([{ role: 'user', content: 'Moved: I read the notices. | You climb the ladder.' }]);
+      expect(build('narratedMove', {}, { prompts: { ...TEST_PROMPTS, moveCheck: '' } }).check).toBeUndefined();
     });
 
     it('sends the opening narration with no action, in the check too', () => {

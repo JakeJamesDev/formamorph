@@ -96,7 +96,7 @@ describe('a move of more than one step in Auto mode', () => {
     expect(endpoint.after.inventory).toContain('Shop Ledger');
   });
 
-  it('moves the player to a far place a Narrated Move answer names', async () => {
+  it('moves the player to a far place a Player Move: Narration answer names', async () => {
     await openInBarn();
     const endpoint = stubEndpoint('A cart carries you down the lane and drops you at the store door; you go in.', { router: 'NONE', narrated: 'Store' });
 

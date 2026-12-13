@@ -410,7 +410,7 @@ describe('In Game — Locations', () => {
 
     await waitFor(() => expect(within(playerSees()).getByText('Connected Locations:')).toBeInTheDocument());
     expect(within(playerSees()).getByRole('listitem')).toHaveTextContent('The Salt Lantern');
-    const change = reader('Location Change Prompt')!;
+    const change = reader('Player Move: Action Prompt')!;
     expect(change.textContent).toContain('- **The Salt Lantern:** A two-story inn on the harbor.');
     expect(change.textContent).toContain('— via down the lane past the net sheds');
     expect(marks(change)).toEqual(['down the lane past the net sheds']);
@@ -429,12 +429,12 @@ describe('In Game — Locations', () => {
       await waitFor(() => expect(connectionLegs(ctx().connections[0]).map((l) => [l.from, l.to])).toEqual([[from, to]]));
     };
 
-    /** Player Sees and the Location Change reader both stand at `here` and list `there`, hint marked. */
+    /** Player Sees and the Player Move: Action reader both stand at `here` and list `there`, hint marked. */
     const expectStandsAt = async (here: string, there: string) => {
       await waitFor(() => expect(within(playerSees()).getByRole('button', { name: `Current Location: ${here}` }))
         .toBeInTheDocument());
       expect(within(playerSees()).getByRole('listitem')).toHaveTextContent(there);
-      const change = reader('Location Change Prompt')!;
+      const change = reader('Player Move: Action Prompt')!;
       expect(change.textContent).toContain(`- **${there}:**`);
       expect(change.textContent).not.toContain(`- **${here}:**`);
       expect(marks(change)).toEqual(['down the lane past the net sheds']);
