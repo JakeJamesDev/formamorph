@@ -78,6 +78,9 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Choices now know about a character who came with you when the story moved you to a new place.** The choices request read where everyone stood before the move, so it left companions out on that turn.
   - **The story now moves you only when your character leaves their location, not when someone mentions another place.** A short yes-or-no question goes to the AI after the narration. Only a yes asks where you went. It covers **Move Automatically** and the **Move to…?** offer.
   - **Character Mentions no longer stops naming characters and coloring quotes after you stop a reply.** Before, pressing Stop and then Regenerate could break it until you reloaded the app.
+- **🛠️ Developer tooling**
+  - **The affected-test gate no longer runs the full suite when a ticket edits UI text.** It runs the tests of the sources that name the changed keys, plus the catalog tooling tests.
+  - **The affected-test and lint gates no longer run on everything when `package.json` gains only an npm script.** A dependency, module type or override change still runs everything.
 
 ---
 

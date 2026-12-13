@@ -78,6 +78,8 @@ export const NEVER_SKIP = {
 
 /** Tests, and modules that tests import, that read from disk, but only what the module graph already covers. */
 export const GRAPH_COVERED = {
+  'scripts/catalog/catalogTools.mjs': 'reads the catalogs, whose path triggers name its tests; a change to it runs the full suite',
+  'scripts/catalog/languageSummaryPlugin.mjs': 'reads the catalogs, whose path trigger names its test; a change to it runs the full suite',
   'scripts/catalog/keyTests.mjs': 'tests call only keySelections, which reads nothing',
   'electron/modelDownload.test.mjs': 'reads only its own temp folder',
   'src/lib/surface/surfaceLabels.test.ts': 'reads only surfaceLabels.ts, which it also imports',
@@ -190,8 +192,9 @@ export const PATH_TRIGGERS = {
   // The shell reads its catalogs by path; its tests read main.cjs and the preload as text.
   'src/i18n/{locales,testLocales}/*/shell.json': ['electron/shellLanguage.cjs'],
   // The catalog tooling reads every catalog and status file by path, the real ones and its fixtures; the summary plugin through it.
-  'src/i18n/{locales,testLocales}/*/*.json': ['scripts/catalog/catalogTools.mjs', 'scripts/catalog/catalogTools.test.ts', 'scripts/catalog/exportCorrections.test.ts', 'scripts/catalog/draftStep.test.ts', 'scripts/catalog/languageSummaryPlugin.mjs', 'src/i18n/languageSummary.test.ts'],
-  'scripts/fixtures/{catalog,catalog-server}/**': ['scripts/catalog/catalogTools.mjs', 'scripts/catalog/catalogTools.test.ts', 'scripts/catalog/exportCorrections.test.ts', 'scripts/catalog/draftStep.test.ts', 'scripts/catalog/serverRoot.test.ts'],
+  // These name the tooling's tests, not its modules: the Vite config imports the modules, so naming one runs the full suite.
+  'src/i18n/{locales,testLocales}/*/*.json': ['scripts/catalog/catalogTools.test.ts', 'scripts/catalog/exportCorrections.test.ts', 'scripts/catalog/draftStep.test.ts', 'scripts/catalog/serverRoot.test.ts', 'src/i18n/languageSummary.test.ts'],
+  'scripts/fixtures/{catalog,catalog-server}/**': ['scripts/catalog/catalogTools.test.ts', 'scripts/catalog/exportCorrections.test.ts', 'scripts/catalog/draftStep.test.ts', 'scripts/catalog/serverRoot.test.ts'],
   // The wrapper tests run the CLI as a child process, so no import reaches it.
   'scripts/catalog/{cli,server}.mjs': ['scripts/catalog/exportCorrections.test.ts', 'scripts/catalog/serverRoot.test.ts'],
   // Its test reads the catalog loaders' globs as text.
@@ -464,6 +467,17 @@ const atBase = (base, file) => {
   }
 };
 
+/**
+ * The changed files without a `package.json` that differs from the base only in its npm scripts: no test or lint rule
+ * reads those, and the file itself runs everything. A listed change has no base to compare, so it keeps the file.
+ */
+export function withoutScriptOnlyPackage(changed, base) {
+  if (!changed.includes('package.json') || base.startsWith('@') || !existsSync('package.json')) return changed;
+  const [old, now] = [parsed(atBase(base, 'package.json')), parsed(readFileSync('package.json', 'utf8'))];
+  const rest = ({ json }) => JSON.stringify({ ...json, scripts: null });
+  return old?.json && now?.json && rest(old) === rest(now) ? changed.filter((file) => file !== 'package.json') : changed;
+}
+
 /** The catalog changes among the touched paths, each with its changed keys or the reason they cannot be read. */
 export function catalogChangesOnDisk(touched, base) {
   return touched.flatMap((file) => {
@@ -504,7 +518,8 @@ export function cjsRequirersOnDisk() {
 }
 
 /** `relatedFiles` read from the working tree, reaching deleted files' importers and the sources of catalog keys changed since `base`. */
-export function relatedOnDisk(changed, base) {
+export function relatedOnDisk(touched, base) {
+  const changed = withoutScriptOnlyPackage(touched, base);
   const reached = [...importersOfGoneOnDisk(changed), ...catalogReachOnDisk(changed, base)];
   return relatedFiles(changed, cjsRequirersOnDisk(), { manifests: typeManifestsOnDisk(), reached });
 }

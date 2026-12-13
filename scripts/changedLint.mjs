@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { writeGateNote } from './gateNote.mjs';
-import { MAX_ARGS_LENGTH, changedSince } from './testSelection.mjs';
+import { MAX_ARGS_LENGTH, changedSince, withoutScriptOnlyPackage } from './testSelection.mjs';
 
 const LINTED = /\.(js|jsx|ts|tsx|mjs|cjs)$/;
 
@@ -16,7 +16,7 @@ if (!base || extra) {
   process.exit(2);
 }
 
-const changed = changedSince(base);
+const changed = withoutScriptOnlyPackage(changedSince(base), base);
 // The config, the rule files it imports, and the installed plugin versions decide every file's result.
 const configImports = [...readFileSync('eslint.config.js', 'utf8').matchAll(/from '\.\/([^']+)'/g)].map(([, file]) => file);
 const setup = new Set(['eslint.config.js', 'package.json', 'package-lock.json', ...configImports]);

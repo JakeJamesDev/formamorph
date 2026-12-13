@@ -69,6 +69,14 @@ describe('the lint gate note', () => {
     expect(run.note).toBeNull();
   }, 60_000);
 
+  it.each([
+    ['only its changed files when package.json gains an npm script', { scripts: { probe: 'node probe.mjs' } }, null],
+    ['every file when package.json gains a dependency', { scripts: { probe: 'node probe.mjs' }, devDependencies: { eslint: '9.0.0' } }, { lintAll: true }],
+  ])('lints %s', (_case, pkg, note) => {
+    const run = gate(LINT_GATE, repo(LINTED, { 'package.json': JSON.stringify(pkg), 'a.js': 'export const a = 2;\n' }));
+    expect(run.status).toBe(0);
+    expect(run.note).toEqual(note);
+  }, 60_000);
 });
 
 describe('writeGateNote', () => {

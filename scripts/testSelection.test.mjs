@@ -59,6 +59,8 @@ const triggered = (file, target) =>
   Object.entries(PATH_TRIGGERS).some(
     ([glob, files]) => files.includes(file) && (glob === target || path.posix.matchesGlob(target, glob)),
   );
+/** The tests that run the catalog tooling, which reads the catalogs by path. */
+const CATALOG_TOOLING_TESTS = TESTS.filter((file) => importsOf(file).includes('scripts/catalog/catalogTools.mjs') && file !== 'src/i18n/languageSummary.test.ts');
 const triggerTargets = new Set(Object.values(PATH_TRIGGERS).flat());
 
 describe('the test selection lists', () => {
@@ -132,20 +134,34 @@ describe('the test selection lists', () => {
     expect(dynamic).toEqual([]);
   });
 
-  it('rerun the full suite when the vite config, a file it imports, or the install setup changes', async () => {
+  /** Whether a repo path runs the full suite: the matcher vitest itself applies to absolute forward-slash paths. */
+  const fullSuiteMatcher = async () => {
     const { default: config } = await import('../vite.config.js');
-    // The matcher vitest itself applies to the changed paths, which it resolves to absolute forward-slash form.
     const require = createRequire(import.meta.url);
     const picomatch = require(require.resolve('picomatch', { paths: [path.dirname(require.resolve('vitest/package.json'))] }));
-    const fullSuite = picomatch(config.test.forceRerunTriggers);
+    const matches = picomatch(config.test.forceRerunTriggers);
     const root = process.cwd().replace(/\\/g, '/');
+    return (file) => matches(`${root}/${file}`);
+  };
+
+  it('name no file that runs the full suite, so a path trigger stays narrow', async () => {
+    const fullSuite = await fullSuiteMatcher();
+    expect([...triggerTargets].filter(fullSuite)).toEqual([]);
+  });
+
+  it('leave package.json out of every test\'s imports, since a script-only edit to it selects nothing', () => {
+    expect(testReach()).not.toContain('package.json');
+  });
+
+  it('rerun the full suite when the vite config, a file it imports, or the install setup changes', async () => {
+    const fullSuite = await fullSuiteMatcher();
     const imports = [...read('vite.config.js').matchAll(/from '\.\/([^']+)'/g)].map(([, specifier]) =>
       ['', '.ts', '.js', '.mjs'].map((ext) => specifier + ext).find((file) => existsSync(file)),
     );
     expect(imports.length).toBeGreaterThan(0);
     const triggers = ['vite.config.js', ...imports, 'package.json', 'package-lock.json', 'tsconfig.json', '.env', '.env.local'];
-    expect(triggers.filter((file) => !fullSuite(`${root}/${file}`))).toEqual([]);
-    expect(fullSuite(`${root}/src/components/FontTuneDialog.tsx`)).toBe(false);
+    expect(triggers.filter((file) => !fullSuite(file))).toEqual([]);
+    expect(fullSuite('src/components/FontTuneDialog.tsx')).toBe(false);
   });
 });
 
@@ -182,9 +198,9 @@ describe('relatedFiles', () => {
   );
 
   it.each(['src/i18n/locales/en/game.json', 'src/i18n/testLocales/qaa/status.json', 'src/i18n/locales/en/terms.json', 'scripts/fixtures/catalog/pl/game.json'])(
-    'reaches the catalog tooling when %s changes',
+    'selects the catalog tooling tests when %s changes',
     (file) => {
-      expect(relatedFiles([file], new Map())).toContain('scripts/catalog/catalogTools.mjs');
+      expect(relatedFiles([file], new Map())).toEqual(expect.arrayContaining(CATALOG_TOOLING_TESTS));
     },
   );
 
@@ -275,6 +291,7 @@ describe('a @<path> change source', () => {
 describe('the affected-test listing', () => {
   const SCRIPT = path.resolve('scripts/affectedTests.mjs');
   const FIXTURE = {
+    'package.json': JSON.stringify({ type: 'module', scripts: { dev: 'vite' }, dependencies: { react: '18.3.0' } }),
     'docs/Settings.md': 'page',
     'src/defaultworlds/slime.json': '{}',
     'electron/llmEngineHost.cjs': '',
@@ -389,6 +406,33 @@ describe('the affected-test listing', () => {
     expect(related.filter((file) => file.endsWith('/PanelTitle.tsx'))).toEqual([`src/components/${namespace}/PanelTitle.tsx`]);
   });
 
+  describe('for a package.json edit', () => {
+    const PACKAGE = { type: 'module', scripts: { dev: 'vite' }, dependencies: { react: '18.3.0' } };
+    const edit = (text) => ({ dir }) => writeFileSync(path.join(dir, 'package.json'), typeof text === 'string' ? text : JSON.stringify(text));
+
+    it('lists nothing extra when only its npm scripts change', () => {
+      const related = listing(edit({ ...PACKAGE, scripts: { dev: 'vite', probe: 'node probe.mjs' } }));
+      expect(related).toEqual(listing(() => {}));
+    });
+
+    it.each([
+      ['a dependency changes beside a script', edit({ ...PACKAGE, scripts: {}, dependencies: { react: '19.0.0' } })],
+      ['its module type changes', edit({ ...PACKAGE, type: 'commonjs' })],
+      ['it is not valid JSON', edit('{ "type": ')],
+      ['it is deleted', gone('package.json')],
+    ])('lists the file, which runs the full suite, when %s', (_case, change) => {
+      expect(listing(change)).toContain('package.json');
+    });
+
+    it('lists the file for a change source that has no base to compare', () => {
+      const related = listing(({ dir }) => {
+        edit({ ...PACKAGE, scripts: {} })({ dir });
+        writeFileSync(path.join(dir, 'changed.txt'), 'package.json\n');
+      }, '@changed.txt');
+      expect(related).toContain('package.json');
+    });
+  });
+
   describe('for a catalog edit', () => {
     const CATALOG = 'src/i18n/locales/en/game.json';
     const edit = (catalog) => ({ dir }) => writeFileSync(path.join(dir, CATALOG), typeof catalog === 'string' ? catalog : JSON.stringify(catalog));
@@ -428,7 +472,7 @@ describe('the affected-test listing', () => {
         writeFileSync(path.join(dir, `src/i18n/testLocales/qaa/${name}.json`), '{}');
       });
       expect(notes).not.toContain(`"${name}" namespace`);
-      expect(paths).toContain('scripts/catalog/catalogTools.mjs');
+      expect(paths).toEqual(expect.arrayContaining(CATALOG_TOOLING_TESTS));
       expect(paths).not.toContain('src/components/Menu.tsx');
     });
   });
