@@ -225,8 +225,11 @@ const pulledIdsOver = (cast: readonly Entity[], scene: Pick<ChipScene, 'persona'
   return [...relatedIds(cast, [...(personaId ? [personaId] : []), ...scene.presentIds, ...scene.inSceneIds])];
 };
 
-/** The Entities chip's scope builders over one scene and its relationship ends. */
-function entityScopes(scene: ChipScene, cast = sceneRelationshipCast(scene)): Record<string, (opts: ContextOpts) => MarkedText> {
+/** The Entities chip's scope builders over one scene and its relationship ends. `listedIds` are the people here that
+ *  the `involved` scope lists with no tie or mention. */
+function entityScopes(
+  scene: ChipScene, cast = sceneRelationshipCast(scene), listedIds: readonly string[] = scene.presentIds,
+): Record<string, (opts: ContextOpts) => MarkedText> {
   const { location, locations, connections, entities, presentIds, placesOf, inSceneIds, inSceneNames = [], ownedTraits, ownedStats, strangerLabels } = scene;
   const outer = scene.outerScopeEntities ?? entities;
   // Roster precedence: here > sub-location > reachable > known. A character shows only in the highest scope
@@ -265,9 +268,8 @@ function entityScopes(scene: ChipScene, cast = sceneRelationshipCast(scene)): Re
   );
   // The Roster (Q43, Q48): the player's place in full, Nearby as summaries, the Elsewhere set one line each.
   // The chip's detail axes only lower a tier.
-  const rosterTiers = rosterTierIds(scene, nearbyIds, pulledIds, personaRef);
-  const rosterScope = (opts: ContextOpts): MarkedText => {
-    const { hereIds, nearIds, farIds } = rosterTiers;
+  const tieredScope = (tiers: () => RosterTiers) => (opts: ContextOpts): MarkedText => {
+    const { hereIds, nearIds, farIds } = tiers();
     const base = roster(opts, relationshipLines(cast, [...hereIds, ...nearIds], personaId));
     if (opts.nameOnly) {
       const named = [entityRosterRuns(hereIds, entities, base), entityRosterRuns(nearIds, outer, base), entityRosterRuns(farIds, outer, base)];
@@ -281,6 +283,8 @@ function entityScopes(scene: ChipScene, cast = sceneRelationshipCast(scene)): Re
     // Each entry ends its own line, so the tiers read as one list.
     return listed.length ? joinRuns(listed, '') : emptyRosterRuns(opts);
   };
+  const rosterTiers = rosterTierIds(scene, nearbyIds, pulledIds, personaRef);
+  const rosterScope = tieredScope(() => rosterTiers);
   const selected = (opts: ContextOpts): MarkedText => {
     const { selection } = scene;
     if (!selection) return rosterScope(opts);
@@ -309,6 +313,7 @@ function entityScopes(scene: ChipScene, cast = sceneRelationshipCast(scene)): Re
     known,
     selected,
     roster: rosterScope,
+    involved: tieredScope(() => involvedTierIds(scene, rosterTiers, listedIds, pulledIdsOver(cast, { ...scene, presentIds: [...listedIds] }))),
     inscene: (opts) => {
       const block = entityRosterRuns(inSceneIds, entities, roster(opts, inSceneLines));
       // A name with no entity record owns nothing, so a filter drops it.
@@ -319,10 +324,28 @@ function entityScopes(scene: ChipScene, cast = sceneRelationshipCast(scene)): Re
   };
 }
 
+/** Who a tiered scope lists, by detail: at the player's place, nearby, and farther away. */
+interface RosterTiers {
+  hereIds: string[];
+  nearIds: string[];
+  farIds: string[];
+}
+
+/** The ids of `records` that the scene's action or narration names. */
+const mentionedIds = ({ mention }: ChipScene, records: readonly Entity[]): string[] =>
+  (mention ? [...namedRecordIds(mention.action, records), ...namedRecordIds(mention.narration, records)] : []);
+
+/** The Roster's tiers cut to `listedIds`, whoever a relationship pulls in, and whoever the turn names. */
+function involvedTierIds(scene: ChipScene, roster: RosterTiers, listedIds: readonly string[], pulledIds: readonly string[]): RosterTiers {
+  const kept = new Set([...listedIds, ...pulledIds, ...mentionedIds(scene, scene.entities)]);
+  const keep = (ids: string[]) => ids.filter((id) => kept.has(id));
+  return { hereIds: keep(roster.hereIds), nearIds: keep(roster.nearIds), farIds: keep(roster.farIds) };
+}
+
 /** The Roster's tiers: the player's place (taking part first), Nearby, then the Elsewhere set in cast order. */
 function rosterTierIds(
   scene: ChipScene, nearbyIds: readonly string[], pulledIds: readonly string[], personaRef: PersonaRef | undefined,
-): { hereIds: string[]; nearIds: string[]; farIds: string[] } {
+): RosterTiers {
   const { location, locations, presentIds, inSceneIds } = scene;
   const played = new Set([scene.persona?.entity.id, ...(scene.playedEntities ?? []).map((e) => e.id)]);
   const listable = (e: Entity) => !played.has(e.id) && !e.customPersona;
@@ -334,11 +357,10 @@ function rosterTierIds(
   const outerIds = new Set(outer.map((e) => e.id));
   const nearIds = [...new Set(nearbyIds)].filter((id) => outerIds.has(id) && !hereIds.includes(id));
   const taken = new Set([...hereIds, ...nearIds]);
-  const mention = scene.mention;
   const elsewhere = new Set([
     ...knownEntityIds(location, locations, outer, [], personaRef),
     ...pulledIds,
-    ...(mention ? [...namedRecordIds(mention.action, outer), ...namedRecordIds(mention.narration, outer)] : []),
+    ...mentionedIds(scene, outer),
   ]);
   return { hereIds, nearIds, farIds: outer.filter((e) => elsewhere.has(e.id) && !taken.has(e.id)).map((e) => e.id) };
 }
@@ -419,13 +441,15 @@ function selectedLocationContext(scene: ChipScene, opts: ContextOpts): string {
 }
 
 /**
- * The scene-roster override for the Choices and re-roll prompts: every unscoped Entities token, built from
- * who is in the scene in place of the location's roster. The same builder as `chipValues`, so the override
- * cannot spell a token the base values do not.
+ * The scene-roster override for the Choices and re-roll prompts: every unscoped and `involved` Entities token,
+ * built from who is in the scene in place of the location's roster. The same builder as `chipValues`, so the
+ * override cannot spell a token the base values do not.
  */
 export function sceneEntityChipValues(scene: ChipScene, sceneIds: string[]): ValueLookup {
   const { '': here } = entityScopes({ ...scene, presentIds: sceneIds });
-  return mapValues(scopedChipRuns(ENTITIES.token, { '': here }), (value) => scene.resolve(value));
+  // Someone here but out of the scene still stands here, so `involved` keeps the true place roster for presence.
+  const { involved } = entityScopes({ ...scene, inSceneIds: sceneIds }, undefined, sceneIds);
+  return mapValues(scopedChipRuns(ENTITIES.token, { '': here, involved }), (value) => scene.resolve(value));
 }
 
 /** An entity's stats field in the scene, as the Entities chip's markdown form renders it, or '' when it holds

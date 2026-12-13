@@ -303,10 +303,10 @@ While Size or Soft Edge changes, its value shows over the slider. On a touch scr
 | **Image Tags** | Not to the text AI. Sent to the image generator for [scene images](Image-Generation#scene-images). |
 | Nesting | As the **Sublocations** and **Reachable Locations** blocks, and the parent's name in the default *Now you are at* line |
 | **Travel Hint** | Yes, beside the place it leads to, when that place is one step away |
-| **Known Here** | Yes, as the **Entities Known Here** block. See [Entities](#entities). |
+| **Known Here** | Yes, in the **Entities** block of the default narration prompt. See [Entities](#entities). |
 | Background image, ambient sound, the starting checkbox | Never |
 
-The default prompt gives the **narrator** the current location in full. It gives the sub-locations and reachable places as summaries.
+The default prompt gives the **narrator** the current location in full. It gives the sub-locations and reachable places as summaries. The default choices prompt gives those places by name only.
 
 > ⚠️ **Only the narrator gets the full description.** Every other AI step gets the **summary** of the current location, such as the step that writes the choices. Text that is only in the full description reaches the narrator and no other step. This matters for a random-event list or a rule about the place. With a blank summary, those steps use the full text.
 

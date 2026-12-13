@@ -65,7 +65,7 @@ describe('sampleChipScene', () => {
 
   it.each([
     ['narration', defaultSystemPrompt, 'Entities'],
-    ['choices', defaultChoicesPrompt, 'Entities in the Current Location'],
+    ['choices', defaultChoicesPrompt, 'Entities'],
     ['experimental narration', experimentalSystemPrompt, 'Entities in the Current Location'],
   ])('sends the persona and cast stats to the default %s prompt as descriptors only', (_, template, castHeader) => {
     const prompt = renderPromptTemplate(template, chipValues(sampleChipScene()));

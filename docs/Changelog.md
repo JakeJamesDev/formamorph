@@ -30,6 +30,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **In the World Editor, Formaquestion now answers "What does this do?" about the item you have open.** Your AI always gets an open entity, location, item, trait, stat, dictionary entry, World Option, World Tool or world script, even one with no name. With **Use the Open Screen** off, it goes only when it matches your question.
   - **The wiki and help window now list what a rewind puts back and what it keeps.** The How to Play page covers stats, World Options, items, memories, your own edits and script changes.
   - **The narrator now reads where each character is: here, nearby, elsewhere, or away.** The default narration prompt lists everyone in one Entities block with that line. In Custom Prompts, the Entities chip adds a **Roster** scope and a **Presence** option. The Test Bench's **AI Context** tab shows the block as **Entity Roster**.
+  - **The choices request now sends less of your world, so it costs less in worlds with many characters and places.** It lists who is here, plus anyone related to them or you, or named in the latest action or narration. Other places go by name. In Custom Prompts, this is the Entities chip's new **Involved** scope.
 - **🛠️ Developer tooling**
   - **Probe Viewer:**
     - **Probes can now write a run record that the Probe Viewer page shows.** Run `npm run probe-viewer` to list runs and see each case's arms, metric tooltips, request sections and measured token counts.
@@ -49,6 +50,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Formaquestion:**
     - **The new open-item probe asks Formaquestion 48 questions about the World Editor, against requests saved before the editor changes.** Run `npm run probe:world-open` for a score per group and the pass bar. Every help probe works again: they now start with the English text.
   - **Equip, Body changes and the AI's inventory list now read a slot on items the AI creates.** A save keeps a valid slot and drops a malformed one.
+  - **The choices context probe compares the shipped choices prompt with the fuller one it replaced.** `choices-context-probe.cli.ts` replays captured turns and scores format, talk, gestures and names. The Probe Viewer shows each reply.
 
 #### 🔧 Fixed
 
@@ -58,6 +60,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **An entity an answer writes in the World Editor now always shows as a card, never as code.** Long ones, AGE: or SEX: lines, bold labels and a Name below the description now get Add. One with no name, two names or no AI description keeps Add off, and its tip says what's wrong.
     - **In the World Editor, Formaquestion's links open World Options and custom prompts, and answers use new names after a rename.** A renamed effect, body or currency no longer shows its old name. In Simple mode, a link to something only Advanced shows, such as a World Script, switches the editor to Advanced.
   - **A purchase with no price in the story now costs the item's worth, not a price the AI made up.** A made-up price above your money stopped the purchase. The check reads English stories only.
+  - **Choices now know about a character who came with you when the story moved you to a new place.** The choices request read where everyone stood before the move, so it left companions out on that turn.
 
 ---
 

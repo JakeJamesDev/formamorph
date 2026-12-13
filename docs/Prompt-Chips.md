@@ -63,7 +63,7 @@ The **Now Message** offers **Location**, **Entities**, **Time** and **Notes**.
 | **Label** | Placeholder chips set to **Unique** | Names the chip |
 | **Header**, **Prepend**, **Append** | Placement fields, below a rule | **Header** starts a section. **Prepend** and **Append** wrap the value. A chip with no value sends none of them. |
 
-- **Include Stats is on by default** for **Here** and **In Scene**. It is off for **In Sub**, **Reachable** and **Known**.
+- **Include Stats is on by default** for **Here**, **In Scene**, **Roster**, **Involved** and **Selected**. It is off for **In Sub**, **Reachable** and **Known**.
 - **Name content turns off Traits, Stats and Stat Detail.** **Only With** and **Movement** still work, so the name list holds only the entities that pass.
 - **Movement is on by default.** An entity beside the player reads as following, waiting or staying. One in a nearby place reads as staying when it can't leave right now. A Generic entity gets no tag.
 - **Include Stats off turns off Stat Detail.**

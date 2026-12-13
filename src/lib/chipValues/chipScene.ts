@@ -29,7 +29,7 @@ export interface ChipSelection {
   oneLiners?: boolean;
 }
 
-/** The text of one turn the `roster` scope scans for names. */
+/** The text of one turn the `roster` and `involved` scopes scan for names. */
 export interface SceneMention {
   action: string;
   narration: string;

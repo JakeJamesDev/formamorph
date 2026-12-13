@@ -134,7 +134,7 @@ describe('no Routine holds (Q24)', () => {
     expect(seen().byId.get('pell')).toMatchObject({ position: [], where: 'elsewhere' });
     expect(onMap()).toEqual([]);
     // Known-entity readers keep him.
-    expect(section(messages, 'Entities Known Here')).toContain('Pell');
+    expect(section(messages, 'Entities')).toContain('Pell');
     expect(ids(seen().known)).toContain('pell');
     // Still running: the script globals, his own script and his regen.
     expect(gameplay().globalStats.find((s) => s.name === 'ProbeA')?.value).toBe(1);

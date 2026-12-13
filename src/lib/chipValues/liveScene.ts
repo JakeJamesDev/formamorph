@@ -15,7 +15,7 @@ import { enabledOwnerStats, type OwnerStats } from '../statOwners';
 import { statsOffFor, type StatGatesOff } from '../traitEffects';
 import { resolveEntityTexts, resolveOwnedTraitTexts, type ResolveEntityText } from '../resolveWorldNames';
 import { ownerStatParts, type StatPlacement } from '../statContext';
-import type { ChipScene, ChipSceneTime, SceneEquipment } from './chipScene';
+import type { ChipScene, ChipSceneTime, SceneMention, SceneEquipment } from './chipScene';
 import { sceneEntityChipValues } from './chipValues';
 import type { ValueLookup } from '../promptValues';
 
@@ -214,9 +214,12 @@ export function liveChipScene(
   };
 }
 
-/** The entity chips of `scene` with only `sceneEntities` on the roster at `location`, where the scene places them. */
-export const sceneRosterValues = (scene: ChipScene, location: GameLocation | null, sceneEntities: readonly Entity[]): ValueLookup =>
-  sceneEntityChipValues(scene, idsAt(location?.id, sceneEntities, scene.placesOf));
+/** The entity chips of `scene` with only `sceneEntities` on the roster at `location`, where the scene places them.
+ *  `mention` is the turn's text the `involved` scope scans for names. */
+export const sceneRosterValues = (
+  scene: ChipScene, location: GameLocation | null, sceneEntities: readonly Entity[], mention?: SceneMention,
+): ValueLookup =>
+  sceneEntityChipValues(mention ? { ...scene, mention } : scene, idsAt(location?.id, sceneEntities, scene.placesOf));
 
 /** The owners at `location` in the Inventory pass (Q62): the scene's entities there, at their Position in `standings`
  *  when given, without the played ones, then `discovered`. */

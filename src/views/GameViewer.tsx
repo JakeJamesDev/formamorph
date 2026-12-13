@@ -2710,7 +2710,7 @@ const GameViewer = ({
       try {
         const response = await requestChoices(
           contextValues(),
-          sceneEntityOverride(currentLocation, sceneEntities),
+          sceneEntityOverride(currentLocation, sceneEntities, { action, narration: prev.narration ?? "" }),
           action,
           prev.narration ?? "",
           signal,
@@ -3511,9 +3511,10 @@ const GameViewer = ({
   }, [liveScene, worldOverview, declinedWorldPrompts]);
   contextValuesRef.current = contextValues;
 
-  // Scene-roster override for the entity chips: choices and re-roll prompts see only who is in the scene.
+  // Scene-roster override for the entity chips: choices and re-roll prompts see who is in the scene, and whom `mention` names.
   const sceneEntityOverride = useCallback(
-    (sceneLoc: GameLocation | null, sceneEntities: Entity[]): TokenValues => sceneRosterValues(liveScene(sceneLoc), sceneLoc, sceneEntities),
+    (sceneLoc: GameLocation | null, sceneEntities: Entity[], mention: SceneMention, box?: SceneWrites | null): TokenValues =>
+      sceneRosterValues(liveScene(sceneLoc, box), sceneLoc, sceneEntities, mention),
     [liveScene],
   );
 
@@ -4487,7 +4488,9 @@ const GameViewer = ({
           turnParticipants,
           recentParticipants(fullMessageHistory, IN_SCENE_TURNS - 1),
         );
-        return { sceneEntityTokens: sceneEntityOverride(turnLocation, sceneEntities) };
+        return {
+          sceneEntityTokens: sceneEntityOverride(turnLocation, sceneEntities, { action: effectiveAction, narration: turnNarration }, sceneBox()),
+        };
       };
 
       /** The destination a location request's answer names, if any. */

@@ -50,8 +50,9 @@ function Probe() {
 
 const stubEndpoint = (narration: string, replies: MoveReplies) => stubMoveEndpoint(narration, replies, 'Village');
 
-/** The entities a prompt lists in its "Entities in Reachable Locations" section. */
-const reachableIn = (system: string) => /## Entities in Reachable Locations([\s\S]*?)(?=\n\n[^-\n]|\s*$)/.exec(system)?.[1] ?? '';
+/** Where a prompt's Entities block says `name` is, or undefined when it does not list them. */
+const presenceIn = (system: string, name: string) =>
+  system.split(/^- /m).find((entry) => entry.startsWith(`**${name}**`))?.match(/\*\*presence:\*\* (.*)/)?.[1];
 
 beforeEach(resetMoveTurnStorage);
 
@@ -117,9 +118,8 @@ describe('a narrated move in Auto mode', () => {
     // The passes after the narration already read the hut, with Bram beside the player and Maela left behind.
     const choices = endpoint.after.choices;
     expect(choices).toContain('## Current Location\n- **name:** Hut');
-    const elsewhere = reachableIn(choices);
-    expect(elsewhere).toContain('Maela');
-    expect(elsewhere).not.toContain('Bram');
+    expect(presenceIn(choices, 'Bram')).toBe('Here, following the player');
+    expect(presenceIn(choices, 'Maela')).toContain('Nearby (Village)');
   });
 
   it('leaves the player and a follower where they stand when the story went Elsewhere', async () => {

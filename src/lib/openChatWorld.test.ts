@@ -108,13 +108,24 @@ describe('the Open Chat default world', () => {
 
   const chipKeys = (template: string) => new Set(parsePromptTemplate(template).flatMap((s) =>
     s.type === 'variable' ? [splitToken(s.token)?.key ?? s.token] : []));
-  // Open Chat keeps the four entity chips the narration roster chip replaced until it has its own probe numbers (Q51).
+  // Open Chat keeps the chips the built-in prompts cut or merged until it has its own probe numbers (Q51).
   const ROSTER_CHIP = '<ENTITIES|roster.presence.norange.nodescription.markdown>';
   const PRE_ROSTER_CHIPS = [
     '<ENTITIES|norange.nodescription.markdown>', '<ENTITIES|sublocations.markdown>', '<ENTITIES|reachable.summary.markdown>', '<ENTITIES|known.summary.markdown>',
   ];
+  const INVOLVED_CHIP = '<ENTITIES|involved.summary.presence.knownname.norange.nodescription.markdown>';
+  const PRE_INVOLVED_CHIPS = [
+    '<ENTITIES|summary.knownname.norange.nodescription.markdown>', '<ENTITIES|sublocations.summary.knownname.markdown>',
+    '<ENTITIES|reachable.summary.knownname.markdown>', '<ENTITIES|known.summary.knownname.markdown>',
+  ];
+  const STANDS_FOR: Record<string, string[]> = {
+    [ROSTER_CHIP]: PRE_ROSTER_CHIPS,
+    [INVOLVED_CHIP]: PRE_INVOLVED_CHIPS,
+    '<LOCATION|sublocations.name.markdown>': ['<LOCATION|sublocations.summary.markdown>'],
+    '<LOCATION|reachable.name.markdown>': ['<LOCATION|reachable.summary.markdown>'],
+  };
   const carriesChip = (own: ReadonlySet<string>, key: string) =>
-    own.has(key) || (key === ROSTER_CHIP && PRE_ROSTER_CHIPS.every((chip) => own.has(chip)));
+    own.has(key) || !!STANDS_FOR[key]?.every((chip) => own.has(chip));
 
   it.each(['narration', 'choices'] as const)('places Global Traits, then Global Stats, before the headed Persona chip in its %s prompt', (kind) => {
     const placed = parsePromptTemplate(worldPrompt(world.worldOverview, kind) ?? '').flatMap((s) => {
@@ -135,10 +146,10 @@ describe('the Open Chat default world', () => {
     }
   });
 
-  it('accepts the four entity chips for the roster chip, and neither alone', () => {
-    expect(carriesChip(new Set(PRE_ROSTER_CHIPS), ROSTER_CHIP)).toBe(true);
-    expect(carriesChip(new Set(PRE_ROSTER_CHIPS.slice(1)), ROSTER_CHIP)).toBe(false);
-    expect(carriesChip(new Set(), ROSTER_CHIP)).toBe(false);
+  it.each([[ROSTER_CHIP, PRE_ROSTER_CHIPS], [INVOLVED_CHIP, PRE_INVOLVED_CHIPS]])('accepts the four entity chips for %s, and neither alone', (chip, four) => {
+    expect(carriesChip(new Set(four), chip)).toBe(true);
+    expect(carriesChip(new Set(four.slice(1)), chip)).toBe(false);
+    expect(carriesChip(new Set(), chip)).toBe(false);
   });
 
   // The tone chips live in the narration prompt, so the world text is one line that sets no scene.

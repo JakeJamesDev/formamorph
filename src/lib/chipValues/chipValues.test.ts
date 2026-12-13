@@ -282,12 +282,12 @@ describe('entity stats on the Entities chip', () => {
 });
 
 describe('the scene-roster override for the Choices prompt', () => {
-  it('covers every unscoped Entities token, so no chip can slip the scene filter, and leaves the scoped ones', () => {
+  it('covers every unscoped and Involved Entities token, so no chip can slip the scene filter, and leaves the other scopes', () => {
     const entitiesChip = variableForToken('<ENTITIES>')!;
     const values = sceneEntityChipValues(scene(), ['guard']);
     for (const token of spelledTokens('<ENTITIES>')) {
-      const unscoped = decodeVariant(entitiesChip, tokenVariant(token)).scope == null;
-      if (unscoped) expect(values(token), token).toBeTruthy();
+      const scope = decodeVariant(entitiesChip, tokenVariant(token)).scope;
+      if (scope == null || scope === 'involved') expect(values(token), token).toBeTruthy();
       else expect(values(token), token).toBeUndefined();
     }
   });
@@ -656,6 +656,56 @@ describe('the roster scope', () => {
     const known = values('<ENTITIES|roster.presence.knownname.markdown>')!;
     expect(known).toContain('- **a woman with a scroll** (she/her): Reads the decrees.\n  - **presence:** Elsewhere (Harbor)\n');
     expect(known).not.toContain('Herald');
+  });
+});
+
+describe('the involved scope', () => {
+  // The Guard and the Wanderer stand at North Gate. The Nun is the Guard's sister and the Cook the Wanderer's friend.
+  const harbor: GameLocation = { id: 'harbor', name: 'Harbor', aiDescription: 'Wet planks.' };
+  const far = (id: string, name: string, over: Partial<Entity> = {}): Entity => ({ id, name, locations: ['harbor'], aiDescription: `${name} in full. More.`, ...over });
+  const cast: Entity[] = [
+    { ...guard, relationships: [{ targetId: 'nun', label: 'sister' }] },
+    merchant,
+    watchman,
+    { ...wanderer, relationships: [{ targetId: 'cook', label: 'friend' }] },
+    far('herald', 'Herald', { knownIn: ['north-gate'] }),
+    far('nun', 'Nun'),
+    far('cook', 'Cook'),
+    far('smuggler', 'Smuggler'),
+  ];
+  const base = scene({ entities: cast, locations: [...locations, harbor], presentIds: ['guard', 'wanderer'], inSceneIds: ['guard'] });
+  const names = '<ENTITIES|involved.name>';
+  const passage = { action: 'I wave.', narration: 'The Watchman points at the Smuggler.' };
+
+  it('lists who is here and their relationships, and drops the unrelated nearby and Known Here entities', () => {
+    expect(chipValues(base)(names)).toBe('Guard, Wanderer, Nun, Cook');
+    expect(chipValues(base)('<ENTITIES|roster.name>')).toBe('Guard, Wanderer, Merchant, Watchman, Herald, Nun, Cook');
+  });
+
+  it('adds whom the action or the narration names, at their tier of detail', () => {
+    const named = chipValues({ ...base, mention: passage });
+    expect(named(names)).toBe('Guard, Wanderer, Watchman, Nun, Cook, Smuggler');
+    const text = named('<ENTITIES|involved.summary.presence.markdown>')!;
+    expect(text).toContain('- **Watchman**\n  - **description:** Walks the stalls.\n  - **presence:** Nearby (Market)\n');
+    expect(text).toContain('- **Smuggler**: Smuggler in full.\n  - **presence:** Elsewhere (Harbor)\n');
+    expect(chipValues({ ...base, mention: { action: 'I ask for the Herald.', narration: '' } })(names)).toBe('Guard, Wanderer, Herald, Nun, Cook');
+  });
+
+  it('starts from who is in the scene under the override, with only their relationships', () => {
+    expect(sceneEntityChipValues(base, ['guard'])(names)).toBe('Guard, Nun');
+  });
+
+  it('lists someone here but out of the scene once named, and says they are here', () => {
+    const values = sceneEntityChipValues({ ...base, mention: { action: 'I nod to the Wanderer.', narration: '' } }, ['guard']);
+    expect(values(names)).toBe('Guard, Wanderer, Nun');
+    expect(values('<ENTITIES|involved.name.presence>')).toContain('Wanderer (Here)');
+  });
+
+  it('lists stats for who is here alone, and the placeholder when nobody is involved', () => {
+    const trust: PlayerStat = { id: 'trust', name: 'Trust', type: 'number', description: '', min: 0, max: 100, value: 40, regen: 0, descriptors: [] };
+    const owned = chipValues({ ...base, mention: passage, ownedStats: { guard: [trust], watchman: [trust], nun: [trust] } });
+    expect(owned('<ENTITIES|involved.markdown>')!.match(/Trust/g)).toHaveLength(1);
+    expect(sceneEntityChipValues(base, [])(names)).toBe(NONE_PLACEHOLDER);
   });
 });
 

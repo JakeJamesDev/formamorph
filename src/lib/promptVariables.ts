@@ -123,6 +123,7 @@ const ENTITY_SCOPE_AXIS: PromptVariantAxis = {
     { id: 'inscene', get label() { return i18n.t(($) => $.game.promptVariables.entityScope.inScene); }, get help() { return i18n.t(($) => $.game.promptVariables.entityScope.inSceneHelp); } },
     { id: 'selected', get label() { return i18n.t(($) => $.game.promptVariables.entityScope.selected); }, get help() { return i18n.t(($) => $.game.promptVariables.entityScope.selectedHelp); } },
     { id: 'roster', get label() { return i18n.t(($) => $.game.promptVariables.entityScope.roster); }, get help() { return i18n.t(($) => $.game.promptVariables.entityScope.rosterHelp); } },
+    { id: 'involved', get label() { return i18n.t(($) => $.game.promptVariables.entityScope.involved); }, get help() { return i18n.t(($) => $.game.promptVariables.entityScope.involvedHelp); } },
   ],
 };
 
@@ -229,11 +230,14 @@ const STATS_PIECE_OPTIONS: PromptVariant[] = [
   { id: 'nostats', get label() { return i18n.t(($) => $.game.promptVariables.include.noStats); } },
 ];
 
-// The Entities chip's stats piece: null is the scope's default (on for Here, In Scene, Selected and Roster), `nostats` stores off, `stats` on.
+/** The Entities scopes besides Here that list stats unless the chip switches them off. */
+const STATS_ON_SCOPES = new Set(['inscene', 'selected', 'roster', 'involved']);
+
+// The Entities chip's stats piece: null is the scope's default (on for `STATS_ON_SCOPES`), `nostats` stores off, `stats` on.
 const ENTITY_STATS_AXIS: PromptVariantAxis = {
   id: 'stats', toggle: true, onByDefault: true, row: 'include', lights: 'stats',
   get label() { return i18n.t(($) => $.game.promptVariables.include.stats); },
-  onByDefaultWhen: (selection) => selection.scope == null || selection.scope === 'inscene' || selection.scope === 'selected' || selection.scope === 'roster',
+  onByDefaultWhen: (selection) => selection.scope == null || STATS_ON_SCOPES.has(selection.scope),
   get help() { return i18n.t(($) => $.game.promptVariables.include.statsHelp); },
   options: [...STATS_PIECE_OPTIONS, { id: 'stats', get label() { return i18n.t(($) => $.game.promptVariables.include.stats); }, hideInLabel: true, on: true }],
 };

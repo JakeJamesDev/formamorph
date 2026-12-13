@@ -279,7 +279,7 @@ An entity reaches the AI through a location. That is where its [schedule](#the-s
 | **AI-Facing Description** | The AI | The full text. Put secrets here. |
 | **AI-Facing Summary** | The AI | **Advanced mode only.** One line, for slots where the full text is too long. A blank summary is fine, and the game uses the full description in its place. |
 
-The default narration prompt uses full descriptions for entities at the player's current location and its sub-locations. It uses summaries for entities in *reachable* locations and in **Known Here**. The default prompts of the other steps, such as the choice writer, use summaries for every entity. So write a summary for any entity that matters beyond the narrator's scene.
+The default narration prompt uses full descriptions for entities at the player's current location, and summaries for entities nearby. Entities farther away get one line each. The default prompts of the other steps, such as the choice writer, never send full descriptions when there is a summary. So write a summary for any entity that matters beyond the narrator's scene.
 
 **Generate summary** beside **AI-Facing Summary** writes a draft from your AI-Facing Description. It is a ✨ icon button, and its tooltip reads "Generate summary from the description". **Generate player-facing description** and **Generate AI-facing description**, ✨ icon buttons beside the two descriptions, draft each one from the other.
 
@@ -366,7 +366,7 @@ An entity's **Presence** tab sets where it begins and where it goes. A location'
 
 > ⚠️ **When you delete a location, each entity that was there loses it, and nothing warns you.** The entities stay. But an entity that was only in that location is now in no location, so it reaches the AI only through **Known Here** or a relationship. The entity still looks fine on its own tab.
 
-The default prompt sends entities from four places, as separate blocks: the player's **current location**, its **sub-locations**, **reachable** locations, and **Known Here**. The sub-location and reachable blocks list only entities whose **Known In** is **Nearby**.
+The default narration prompt sends one list of entities: the ones at the player's **current location**, the ones **nearby**, and the ones in **Known Here**. Nearby means its sub-locations and *reachable* locations, and only entities whose **Known In** is **Nearby**. The default choices prompt sends a shorter list: the entities at the current location, and others only when they have a [relationship](#relationships) with someone there or the player, or the last action or narration names them.
 
 > ⚠️ **Each entity at the player's location is sent on every turn.** A crowded location uses context all the time. Two or three entities that matter to the scene are better than a full village.
 
@@ -423,7 +423,7 @@ Each entity with stats shows as a node in the world's **Stats** tab, below the g
 
 The **Entities** chip lists each entity's stats under its entry. Each stat shows its range, its [Descriptor](World-Editor-Stats#stat-descriptors) and its **Description**.
 
-- **Stats are on for the Here and In Scene scopes.** They are off for **In Sub** and **Reachable**. Check **Stats** under **Include** in [Chip Options](Prompt-Chips#chip-options) to send them there. **Name** content sends names only.
+- **Stats are on for the Here, In Scene, Roster, Involved and Selected scopes.** They are off for **In Sub**, **Reachable** and **Known**. Check **Stats** under **Include** in [Chip Options](Prompt-Chips#chip-options) to send them there. **Name** content sends names only.
 - **Hidden stats are sent.** **Hidden** hides a stat from the player, and the AI still reads it.
 - **A stat that is switched off isn't sent.**
 - **Clear Include → Stats to leave them out.**
