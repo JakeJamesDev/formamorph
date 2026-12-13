@@ -1,6 +1,7 @@
 # Spec: Story Planning
 
 Status: ready-for-agent
+Status note: Parked by the user on 2026-12-12 (Q29). Do not start tickets 05 or 06. No planner met the bar, and the app is unchanged. Resume from "Where this is parked".
 Spec session: story-planning — spec
 
 ## Problem Statement
@@ -60,6 +61,39 @@ Q1–Q16 were settled with the user in the grill, 2026-12-11. Q17–Q24 were set
 | Q26 | The win numbers are ticket 03's proposal, with a stricter tense-turn limit: at most 0.10 more unused records per scene than today's Planning. One sentence of a scene counts as one used record. The "Bar" table holds every number |
 | Q27 | Opus 5.5 judges and labels the scored runs |
 | Q28 | The two-call planner is built and scored before the chains. Ticket 04 met the Q21 trigger |
+| Q29 | The effort is parked after the prompt test of 2026-12-12 (user). The rewritten Planning prompt is kept as the candidate to replace today's, and it does not ship as it is |
+| Q30 | Judging needs the user's approval before each run (user, 2026-12-12). The request gives the number of subagents, their model and the expected share of weekly usage. A go-ahead for the test does not cover it |
+
+## Where this is parked
+
+No planner met the bar in tickets 04 and 07. The user then asked for one more probe: can a new prompt alone, with today's context, improve Planning mode?
+
+The run is `planning/2026-12-12T23-47-56-618Z`: five arms, 40 main turns, 3 runs per arm, 600 scenes, cloud default model, judged blind by Opus 5.5. ± is half the 95% range over turns. Run data is local and not in git. The prompts and arms are in the planning probe (commit `02a6a0ab1`).
+
+| Arm | Beats Off | Beats today's Planning | Errors per scene | Time per turn |
+|---|---|---|---|---|
+| Thinking off | – | – | 0.42 | 7.2 s |
+| Today's Planning | 33% ± 10 | – | 0.34 | 11.3 s |
+| Today's + first-beat line | 37% ± 11 | 54% ± 9 | 0.28 | 11.6 s |
+| **Rewritten prompt** | 54% ± 11 | **62% ± 11** | 0.57 | 14.0 s |
+| Rewritten + first-beat line | 47% ± 9 | 63% ± 10 | 0.47 | 14.8 s |
+
+- **The rewrite beats today's Planning and ties Thinking off.** Its gain over today's is on slow turns (72% ± 17). Tense turns are level (52% ± 13).
+- **The result does not depend on the five turns the prompt was tuned on.** Without them it wins 56% ± 12 against Off and 64% ± 11 against today's.
+- **It misses the error limit.** It adds +0.16 ± 0.14 over Off and +0.23 ± 0.14 over today's, and the limit is +0.15. 14 of its 16 record errors were already in the plan.
+- **It misses the unused-records goal.** It is −0.02 against Off and +0.03 against today's.
+- **The first-beat line shows no clear gain.** Drop it.
+- **Seen by hand in a few scenes:** one speaker can take all three beats, and a reply can miss what the player asked.
+
+**To resume:**
+
+1. Cut the rewrite's errors. Most start in the plan, so start there.
+2. Run the single turns again, then check Cydonia (Q22). Ask before each judging run (Q30). The last one used 11 Opus subagents.
+3. Ask the user whether a prompt that beats today's Planning but only ties Off may ship. That relaxes Q17.
+
+**Open for the user:** whether the Q24 fix (item actions, active effects and the out-of-character instruction in Planning mode) ships on its own. It does not depend on a planner.
+
+**Not tested:** the rewrite on any other model, on stories longer than one turn, or against the user's own taste.
 
 ## User Stories
 
