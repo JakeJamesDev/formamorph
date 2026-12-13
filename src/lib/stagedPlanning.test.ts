@@ -504,7 +504,7 @@ describe('runStagedPlanning', () => {
     concurrentCharacters: false,
     fullMessageHistory: [],
     turnTextEdits: undefined,
-    diaryMemoryEntries: 5,
+    diarySelection: { newest: 5, relevant: null },
     caps: { director: 100, character: 100, storyboard: 100 },
     activeCharacterCap: 3,
     directorPrompt: defaultDirectorPrompt,
@@ -614,8 +614,7 @@ describe('runStagedPlanning', () => {
     expect(res.turnPlan).toBe('');
   });
 
-  it('with diaryRetrieval, the character diary block is recent tail plus the closest older entries', async () => {
-    // Six turns of Mira diaries: retrieval kicks in past 4 (recent 3 + one older entry).
+  it('the character diary block is the newest entries plus the closest older ones', async () => {
     const diaryTexts = ['blade-drawn-old', 'noise-1', 'noise-2', 'recent-1', 'recent-2', 'recent-3'];
     const history: ChatMessage[] = diaryTexts.flatMap((text, i) => [
       { role: 'user' as const, content: `a${i}` },
@@ -636,7 +635,7 @@ describe('runStagedPlanning', () => {
       ...baseCtx,
       characterDiaries: true,
       fullMessageHistory: history,
-      diaryRetrieval: { queryVec: new Float32Array([1, 0, 0]), vectorsByKey, olderEntries: 1 },
+      diarySelection: { newest: 3, relevant: { queryVec: new Float32Array([1, 0, 0]), vectorsByKey, count: 1 } },
       request,
       signal: new AbortController().signal,
     });
@@ -647,7 +646,7 @@ describe('runStagedPlanning', () => {
     expect(characterMsg.indexOf('blade-drawn-old')).toBeLessThan(characterMsg.indexOf('recent-1'));
   });
 
-  it('without diaryRetrieval, the diary block stays the plain last-N path', async () => {
+  it('with no relevant entries, the diary block is the newest entries', async () => {
     const diaryTexts = ['blade-drawn-old', 'noise-1', 'noise-2', 'recent-1', 'recent-2', 'recent-3'];
     const history: ChatMessage[] = diaryTexts.flatMap((text, i) => [
       { role: 'user' as const, content: `a${i}` },

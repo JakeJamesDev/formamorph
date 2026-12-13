@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { describe, it, expect } from 'vitest';
-import { render } from '@testing-library/react';
-import { Row, CheckRow } from './SettingsRows';
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Row, CheckRow, LimitRow } from './SettingsRows';
 
 /**
  * The vertical-alignment contract of the settings row primitives. jsdom has no layout engine, so these
@@ -53,5 +55,54 @@ describe('CheckRow alignment', () => {
     const sleeve = box.parentElement!;
     expect(sleeve.className).toContain('h-[1lh]');
     expect(sleeve.className).toContain('items-center');
+  });
+});
+
+describe('LimitRow', () => {
+  function Harness() {
+    const [limited, setLimited] = useState(true);
+    const [value, setValue] = useState(12);
+    return (
+      <>
+        <LimitRow id="cap" label="Cap" hint="Caps it" limited={limited} onLimitedChange={setLimited} value={value} onValueChange={setValue} min={3} />
+        <output>{limited ? value : 'none'}</output>
+      </>
+    );
+  }
+  const field = () => screen.getByRole('spinbutton', { name: 'Cap' }) as HTMLInputElement;
+  const kept = () => screen.getByRole('status').textContent;
+
+  it('turns the limit off and back on with its number kept', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.click(screen.getByText('Cap'));
+    expect(kept()).toBe('none');
+    expect(field()).toBeDisabled();
+    expect(field().value).toBe('12');
+    await user.click(screen.getByRole('checkbox', { name: 'Cap' }));
+    expect(kept()).toBe('12');
+  });
+
+  it('takes a number typed from blank, though its first digit is under the minimum', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.clear(field());
+    expect(kept()).toBe('12');
+    await user.type(field(), '25');
+    expect(field().value).toBe('25');
+    expect(kept()).toBe('25');
+  });
+
+  it('keeps the last number when left blank, and the minimum when left under it', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    await user.clear(field());
+    await user.tab();
+    expect(field().value).toBe('12');
+    await user.clear(field());
+    await user.type(field(), '1');
+    await user.tab();
+    expect(field().value).toBe('3');
+    expect(kept()).toBe('3');
   });
 });

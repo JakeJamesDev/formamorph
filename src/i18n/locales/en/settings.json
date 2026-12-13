@@ -202,15 +202,17 @@
       "description": "Gives each character a diary that shapes their motivation",
       "info": "After each turn, each character present writes a **first-person diary entry**. A character's recent entries feed its motivation.\n\nRuns one extra request per character present. Edit its prompt under **Prompts → Diary**."
     },
-    "diaryRecall": {
-      "label": "Diary Recall",
-      "description": "Recalls older diary entries relevant to the moment",
-      "info": "Characters recall the older entries most relevant to the moment, as well as their newest ones. An old rival remembers the last time you drew a blade.\n\n- With two older entries, it sends about as much text as without Diary Recall. More entries send more text\n- Uses the **Semantic Memory** model"
+    "newestEntries": {
+      "label": "Limit Newest Entries",
+      "description": "Caps how many recent diary entries each character reads",
+      "info": "A character reads its own diary before it decides what to do.\n\n- Each entry adds text to the request of every character in the scene\n- Without a limit, a character reads its **whole diary**. It uses more tokens as the story grows"
     },
-    "olderEntries": {
-      "label": "Older Entries",
-      "description": "Sets how many older diary entries each character recalls",
-      "info": "Adds this many older entries to each character's newest three. It picks the entries closest to your action. Choose 1 to 5.\n\n- Each entry adds text to the request of every character in the scene, so a higher number uses more tokens\n- Skips an entry that nearly repeats another and takes the next closest"
+    "relevantEntries": {
+      "label": "Relevant Entries",
+      "description": "Adds older diary entries that fit your action",
+      "info": "The newest entries always go in. These come from the rest of the diary, so an old rival remembers the last time you drew a blade.\n\n- **0** adds none\n- Skips an entry that nearly repeats another and takes the next closest\n- Uses the **Semantic Memory** model",
+      "needsSemanticMemory": "Needs Semantic Memory, in the Memory section",
+      "needsLimit": "Adds nothing while Limit Newest Entries is off"
     },
     "continueTheStory": {
       "label": "Continue the Story",

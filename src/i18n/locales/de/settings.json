@@ -198,11 +198,6 @@
       "description": "Gibt jedem Charakter ein Tagebuch, das seine Motivation prägt",
       "info": "Nach jedem Zug schreibt jeder anwesende Charakter einen **Tagebucheintrag in der Ich-Form**. Die neuesten Einträge eines Charakters fließen in seine Motivation ein.\n\nFührt pro anwesendem Charakter eine zusätzliche Anfrage aus. Bearbeite ihren Prompt unter **Prompts → Tagebuch**."
     },
-    "diaryRecall": {
-      "label": "Tagebuchabruf",
-      "description": "Ruft ältere Tagebucheinträge ab, die zum Moment passen",
-      "info": "Charaktere erinnern sich an die älteren Einträge, die für den Moment am relevantesten sind, sowie an ihre neuesten. Ein alter Rivale weiß noch, wann du zuletzt eine Klinge gezogen hast.\n\n- Mit zwei älteren Einträgen wird etwa so viel Text gesendet wie ohne Tagebuchabruf. Mehr Einträge senden mehr Text\n- Nutzt das Modell von **Semantische Erinnerung**"
-    },
     "continueTheStory": {
       "label": "Geschichte fortsetzen",
       "description": "Fügt eine Option hinzu, die die Geschichte voranbringt",

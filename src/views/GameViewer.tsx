@@ -163,7 +163,7 @@ import {
   type DirectorCastMember,
   type ParsedDirector,
 } from "../lib/stagedPlanning";
-import { selectRelevantDiary } from "../lib/semanticDiary";
+import { selectDiary } from "../lib/semanticDiary";
 import { findEntityByCharacterName, materializeDiscoveredEntity, discoveredAsEntities, cleanDiscoveredDescription, pruneDiscoveredToHistory, pickedAtStart, INITIAL_SOURCE_TURN_ID } from "../lib/runtimeCharacters";
 import { positionedCast, presentEntityIds, presentInState, type Standings } from "../lib/entityPresence";
 import { castCourses, withoutRoutinePlace } from "../lib/entityKind";
@@ -555,8 +555,6 @@ const MOBILE_PANEL_TABS = [
 ] as const;
 type MobilePanel = (typeof MOBILE_PANEL_TABS)[number]["value"];
 
-// How many of a character's own recent diary entries to feed into its motivation pass (its memory).
-const DIARY_MEMORY_ENTRIES = 5;
 // Past the 300 ms quote recolor fade, so dropping a turn's early quotes changes nothing on screen.
 const RECOLOR_SETTLE_MS = 400;
 const NO_CARD_ROWS: ReadonlyMap<string, PlayerViewEntity> = new Map();
@@ -738,8 +736,9 @@ const GameViewer = ({
     semanticMemory,
     semanticLore,
     semanticRehydration,
-    semanticDiaries,
-    diaryOlderEntries,
+    limitNewestDiaryEntries,
+    newestDiaryEntries,
+    relevantDiaryEntries,
     semanticBandCap,
     timeContext,
     aiClock,
@@ -3156,7 +3155,7 @@ const GameViewer = ({
   // (semantic-band-probe trim stage: the letter target ranked 15/28 with the location clause, 5/28
   // without; all four planted targets survive action-only).
   const embedActionVec = useCallback(async (action: string): Promise<Float32Array | null> => {
-    const anySemantic = semanticLore || (semanticMemory && (memoryDigests || (semanticDiaries && characterDiaries)));
+    const anySemantic = semanticLore || (semanticMemory && (memoryDigests || characterDiaries));
     if (!anySemantic || !isEmbeddingModelReady() || !action.trim()) return null;
     try {
       const vecs = await embedTexts([action], EMBED_BOUND_MS);
@@ -3164,7 +3163,7 @@ const GameViewer = ({
     } catch {
       return null;
     }
-  }, [semanticMemory, memoryDigests, semanticLore, semanticDiaries, characterDiaries]);
+  }, [semanticMemory, memoryDigests, semanticLore, characterDiaries]);
 
   // Semantic memory: score every digest against the current action so band trimming can drop the least
   // relevant memory instead of the oldest. Null on ANY miss (feature off, no action vector, a digest
@@ -3534,10 +3533,10 @@ const GameViewer = ({
     (): ToolMemorySource | null => (memoryDigests ? {
       history: fullMessageHistory, overrides: memoryOverrides, verbatimFloor: narrationVerbatimTurns, stripMedia,
       meaning: semanticMemory
-        ? { embed: embedActionVec, vectors: embedVectorsRef.current, diaries: semanticDiaries && characterDiaries }
+        ? { embed: embedActionVec, vectors: embedVectorsRef.current, diaries: characterDiaries }
         : null,
     } : null),
-    [memoryDigests, fullMessageHistory, memoryOverrides, narrationVerbatimTurns, stripMedia, semanticMemory, embedActionVec, semanticDiaries, characterDiaries],
+    [memoryDigests, fullMessageHistory, memoryOverrides, narrationVerbatimTurns, stripMedia, semanticMemory, embedActionVec, characterDiaries],
   );
   // What a user Tool's script reads (Q24): the turn's start as code has left it, as an On Call World Tool reads it.
   // Set beside `prepareTurnStartCode`, once per render.
@@ -4426,15 +4425,11 @@ const GameViewer = ({
 
       /** One character's own diary, as their motivation pass is fed it. */
       const diaryFor = (name: string): string[] => {
-        // With retrieval, the whole diary is collected and lib/semanticDiary keeps the recent tail plus the
-        // closest older entries (chronological either way, so the block's "oldest first" stays true).
-        const retrieval = semanticMemory && semanticDiaries && characterDiaries
-          ? { queryVec: actionVec, vectorsByKey: embedVectorsRef.current, olderEntries: diaryOlderEntries }
-          : null;
-        const all = characterDiaries
-          ? collectCharacterDiary(fullMessageHistory, name, retrieval ? Number.MAX_SAFE_INTEGER : DIARY_MEMORY_ENTRIES, turnTextEditsRef.current)
-          : [];
-        return retrieval ? selectRelevantDiary(all, retrieval) : all;
+        if (!characterDiaries) return [];
+        return selectDiary(collectCharacterDiary(fullMessageHistory, name, -1, turnTextEditsRef.current), {
+          newest: limitNewestDiaryEntries ? newestDiaryEntries : Infinity,
+          relevant: semanticMemory ? { queryVec: actionVec, vectorsByKey: embedVectorsRef.current, count: relevantDiaryEntries } : null,
+        });
       };
 
       /** Fold one planner answer's cast into the turn's candidate sets and live scene cast. */
@@ -6133,7 +6128,7 @@ const GameViewer = ({
   // item is covered it simply can't score (band: fail open to oldest-first; lore: entry can't fire).
   useEffect(() => {
     const wantDigests = semanticMemory && memoryDigests;
-    const wantDiaries = semanticMemory && semanticDiaries && characterDiaries;
+    const wantDiaries = semanticMemory && characterDiaries;
     if ((!wantDigests && !semanticLore && !wantDiaries) || embedDrainingRef.current) return;
     if (!isEmbeddingModelReady()) {
       // A session that starts with a toggle already on re-opens the model from the browser cache
@@ -6194,7 +6189,7 @@ const GameViewer = ({
         embedDrainingRef.current = false;
       }
     })();
-  }, [semanticMemory, memoryDigests, semanticLore, semanticDiaries, characterDiaries, fullMessageHistory, turnTextEdits, dictionary, embedDrains]);
+  }, [semanticMemory, memoryDigests, semanticLore, characterDiaries, fullMessageHistory, turnTextEdits, dictionary, embedDrains]);
 
   // --- Discovered-character description: player edit + regenerate -----------------------------------
   // A discovered character's description is minted from the single passage that introduced them, so it

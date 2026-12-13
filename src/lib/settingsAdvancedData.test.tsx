@@ -32,8 +32,9 @@ describe('settingsUseAdvancedValues', () => {
     ['semantic lore on', { semanticLore: true }],
     ['character descriptions on', { describeCharacters: true }],
     ['diaries on', { characterDiaries: true }],
-    ['diary recall on', { semanticDiaries: true }],
-    ['a different number of older entries', { diaryOlderEntries: 4 }],
+    ['no limit on the newest diary entries', { limitNewestDiaryEntries: false }],
+    ['a different number of newest diary entries', { newestDiaryEntries: 8 }],
+    ['relevant diary entries on', { relevantDiaryEntries: 2 }],
     ['concurrent requests off', { concurrentTurnRequests: false }],
     ['reasoning hidden', { showReasoning: false }],
     ['silent requests shown', { showSilentRequests: true }],
@@ -70,8 +71,9 @@ describe('settingsUseAdvancedValues', () => {
     expect(fields(true)).not.toHaveProperty('fixedTurnHours');
   });
 
-  it('compares Older Entries from the Output section', () => {
-    expect(sectionHiddenFields({ ...untouched, diaryOlderEntries: 4, reasoningCapability: null })).toHaveProperty('diaryOlderEntries', 4);
+  it('compares the diary entry counts from the Output section', () => {
+    const counts = { limitNewestDiaryEntries: false, newestDiaryEntries: 8, relevantDiaryEntries: 2 };
+    expect(sectionHiddenFields({ ...untouched, ...counts, reasoningCapability: null })).toMatchObject(counts);
   });
 
   // Context Window is filled in on connect, so it says nothing about what the player chose.
@@ -94,7 +96,7 @@ describe('the hidden-field defaults match the live ones', () => {
   it.each(([
     'paragraphLimit', 'markdownOutput', 'stripLinksAndImages', 'reasoningEffort', 'limitActiveCharacters', 'activeCharacterLimit',
     'memoryDigests', 'semanticMemory', 'semanticBandCap', 'semanticRehydration', 'timeContext', 'aiClock',
-    'fixedTurnHours', 'semanticLore', 'characterDiaries', 'describeCharacters', 'semanticDiaries', 'diaryOlderEntries', 'concurrentTurnRequests',
+    'fixedTurnHours', 'semanticLore', 'characterDiaries', 'describeCharacters', 'limitNewestDiaryEntries', 'newestDiaryEntries', 'relevantDiaryEntries', 'concurrentTurnRequests',
     'showReasoning', 'showSilentRequests', 'maxTokens', 'imagePortraitWidth', 'imagePortraitHeight',
     'imageLandscapeWidth', 'imageLandscapeHeight', 'imageInvokeBoard', 'imageInvokeEncoder', 'imageInvokeVae',
   ] as (keyof SettingsAdvancedInput)[]))('%s', (key) => {

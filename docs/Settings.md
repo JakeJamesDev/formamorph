@@ -194,7 +194,7 @@ Turn on **Show Reasoning** to read what a mode wrote.
 
 **Advanced.** **Memory Summaries**, **Semantic Memory**, **Memory Cap** and **Scene Recall** decide what the AI keeps from older turns. [Memory Settings](Memory#memory-settings) lists each one with its default. To stop memories, see [How to Turn Memory Off](Memory#how-to-turn-memory-off).
 
-**Semantic Memory** downloads a small model of about 23 MB the first time you turn it on. A progress bar shows here while it downloads. **Semantic Lore** and **Diary Recall** use the same model.
+**Semantic Memory** downloads a small model of about 23 MB the first time you turn it on. A progress bar shows here while it downloads. **Semantic Lore** and **Relevant Entries** use the same model.
 
 ### Time
 
@@ -220,8 +220,8 @@ See [When Each Memory Happened](Memory#when-each-memory-happened).
 |---|---|
 | **Describe New Characters** | Writes a description for each entity the story invents. One extra request the first time a new entity is named. See [How to Get Descriptions for New Entities](Entities#how-to-get-descriptions-for-new-entities). |
 | **Character Diaries** | **Staged** only. Each entity present writes a diary entry as turns age out. Its recent entries shape its motivation. One extra request per entity. |
-| **Diary Recall** | Adds the older diary entries closest to your action. Shows when **Character Diaries** and **Semantic Memory** are on. |
-| **Older Entries** | How many **Diary Recall** adds, 1 to 5. |
+| **Limit Newest Entries** | How many recent diary entries each entity reads. Off sends them all. |
+| **Relevant Entries** | Adds 0 to 5 older entries closest to your action. Needs **Semantic Memory**. |
 
 ### Choices
 

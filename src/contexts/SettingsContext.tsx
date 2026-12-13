@@ -5,7 +5,7 @@ import { readHostedDevice, writeHostedDevice } from '@/lib/hostedAi/hostedAllowa
 import { isHostedChatUrl } from '@/lib/hostedAi/hostedUrls';
 import { PROMPT_TEXT_DEFAULTS } from '../components/game/GamePrompts';
 import { EXPERIMENTAL_PROMPT_VALUES } from '../components/game/ExperimentalPrompts';
-import { DEFAULT_DIARY_OLDER_ENTRIES, clampDiaryOlderEntries, DEFAULT_EDITOR_AUTO_SAVE_IDLE_S, clampEditorAutoSaveIdle, DEFAULT_ENDPOINT, DEFAULT_API_TOKEN, DEFAULT_MODEL_NAME, DEFAULT_MAX_TOKENS, DEFAULT_CONTEXT_WINDOW, DEFAULT_LOCAL_CONTEXT_SIZE, DEFAULT_LOCAL_GPU_LAYERS, DEFAULT_LOCAL_FLASH_ATTENTION, DEFAULT_LOCAL_UNIFIED_KV_CACHE, DEFAULT_LOCAL_K_CACHE_TYPE, DEFAULT_LOCAL_V_CACHE_TYPE, DEFAULT_LOCAL_KV_CACHE_IN_RAM, LOCAL_CACHE_TYPES, DEFAULT_LOCAL_CONTEXT_OVERFLOW, LOCAL_CONTEXT_OVERFLOW_POLICIES, DEFAULT_LOCAL_PARALLEL_REQUESTS, DEFAULT_LOCAL_GPU_DEVICE, DEFAULT_LOCAL_ENGINE_BACKEND, LOCAL_ENGINE_BACKENDS, DEFAULT_LOCAL_AUTO_LOAD, DEFAULT_GEN_TEMPERATURE, DEFAULT_GEN_TOP_P, DEFAULT_GEN_REPETITION_PENALTY, DEFAULT_GEN_TOP_K, DEFAULT_GEN_MIN_P, DEFAULT_THEME_COLOR, BASE_THEME_COLOR, THEME_COLORS, DEFAULT_FONT, DEFAULT_FONT_TUNINGS, FONT_OPTIONS, SYSTEM_FONT_STACK, DEFAULT_NARRATION_FONT, DEFAULT_NARRATION_SCALE, DEFAULT_NARRATION_LINE_HEIGHT, DEFAULT_QUOTE_COLOR, DEFAULT_QUOTE_ITALIC, DEFAULT_QUOTE_COLOR_LIGHT, DEFAULT_QUOTE_COLOR_DARK, DEFAULT_CHARACTER_MENTIONS, DEFAULT_CHARACTER_MENTIONS_MODEL, DEFAULT_CONTRIBUTE_CORRECTIONS, CHARACTER_MENTIONS_MODELS, type CharacterMentionsModel, NARRATION_FONT_OPTIONS, fontStack, fontSizeAdjust, DEFAULT_UPDATE_CHANNEL, DEFAULT_SCENE_IMAGE_AUTO, DEFAULT_WEATHER_BACKGROUND, DEFAULT_WEATHER_FOREGROUND, DEFAULT_SEASONAL_SCENES, DEFAULT_MUSIC_VOLUME, DEFAULT_CONTINUE_CHOICE, DEFAULT_IMAGE_ATTACHMENTS, CONTINUE_CHOICE_MODES, DEFAULT_NARRATION_LAYOUT, NARRATION_LAYOUTS, DEFAULT_TOOLS_ENABLED, DEFAULT_EDITOR_AUTO_SAVE, DEFAULT_DAILY_SEND_ENABLED, type LocalCacheType, type LocalContextOverflow, type LocalEngineBackend, type ContinueChoiceMode, type NarrationLayout, type ThemeColor, type FontChoice, type NarrationFont, type UpdateChannel } from './settingsDefaults';
+import { DEFAULT_NEWEST_DIARY_ENTRIES, DEFAULT_RELEVANT_DIARY_ENTRIES, DIARY_RECALL_NEWEST_ENTRIES, DIARY_RECALL_RELEVANT_ENTRIES, clampNewestDiaryEntries, clampRelevantDiaryEntries, DEFAULT_EDITOR_AUTO_SAVE_IDLE_S, clampEditorAutoSaveIdle, DEFAULT_ENDPOINT, DEFAULT_API_TOKEN, DEFAULT_MODEL_NAME, DEFAULT_MAX_TOKENS, DEFAULT_CONTEXT_WINDOW, DEFAULT_LOCAL_CONTEXT_SIZE, DEFAULT_LOCAL_GPU_LAYERS, DEFAULT_LOCAL_FLASH_ATTENTION, DEFAULT_LOCAL_UNIFIED_KV_CACHE, DEFAULT_LOCAL_K_CACHE_TYPE, DEFAULT_LOCAL_V_CACHE_TYPE, DEFAULT_LOCAL_KV_CACHE_IN_RAM, LOCAL_CACHE_TYPES, DEFAULT_LOCAL_CONTEXT_OVERFLOW, LOCAL_CONTEXT_OVERFLOW_POLICIES, DEFAULT_LOCAL_PARALLEL_REQUESTS, DEFAULT_LOCAL_GPU_DEVICE, DEFAULT_LOCAL_ENGINE_BACKEND, LOCAL_ENGINE_BACKENDS, DEFAULT_LOCAL_AUTO_LOAD, DEFAULT_GEN_TEMPERATURE, DEFAULT_GEN_TOP_P, DEFAULT_GEN_REPETITION_PENALTY, DEFAULT_GEN_TOP_K, DEFAULT_GEN_MIN_P, DEFAULT_THEME_COLOR, BASE_THEME_COLOR, THEME_COLORS, DEFAULT_FONT, DEFAULT_FONT_TUNINGS, FONT_OPTIONS, SYSTEM_FONT_STACK, DEFAULT_NARRATION_FONT, DEFAULT_NARRATION_SCALE, DEFAULT_NARRATION_LINE_HEIGHT, DEFAULT_QUOTE_COLOR, DEFAULT_QUOTE_ITALIC, DEFAULT_QUOTE_COLOR_LIGHT, DEFAULT_QUOTE_COLOR_DARK, DEFAULT_CHARACTER_MENTIONS, DEFAULT_CHARACTER_MENTIONS_MODEL, DEFAULT_CONTRIBUTE_CORRECTIONS, CHARACTER_MENTIONS_MODELS, type CharacterMentionsModel, NARRATION_FONT_OPTIONS, fontStack, fontSizeAdjust, DEFAULT_UPDATE_CHANNEL, DEFAULT_SCENE_IMAGE_AUTO, DEFAULT_WEATHER_BACKGROUND, DEFAULT_WEATHER_FOREGROUND, DEFAULT_SEASONAL_SCENES, DEFAULT_MUSIC_VOLUME, DEFAULT_CONTINUE_CHOICE, DEFAULT_IMAGE_ATTACHMENTS, CONTINUE_CHOICE_MODES, DEFAULT_NARRATION_LAYOUT, NARRATION_LAYOUTS, DEFAULT_TOOLS_ENABLED, DEFAULT_EDITOR_AUTO_SAVE, DEFAULT_DAILY_SEND_ENABLED, type LocalCacheType, type LocalContextOverflow, type LocalEngineBackend, type ContinueChoiceMode, type NarrationLayout, type ThemeColor, type FontChoice, type NarrationFont, type UpdateChannel } from './settingsDefaults';
 import { isDesktop, setDesktopComfyEndpoint } from '../lib/imageGen/desktop';
 import { resolveImageEndpoint, type ImageProviderId } from '../lib/imageGen';
 import { useLocalLlmStatus } from '../lib/useLocalLlmStatus';
@@ -208,7 +208,11 @@ const clampedIntCodec = (clamp: (value: number) => number) => ({
   parse: (raw: string): number => clamp(intCodec.parse(raw)),
   serialize: intCodec.serialize,
 });
-const olderEntriesCodec = clampedIntCodec(clampDiaryOlderEntries);
+const newestEntriesCodec = clampedIntCodec(clampNewestDiaryEntries);
+const relevantEntriesCodec = clampedIntCodec(clampRelevantDiaryEntries);
+/** Whether the older Diary Recall switch was stored as on and working; it needed Semantic Memory. */
+const hadDiaryRecall = () =>
+  ['semanticDiaries', 'semanticMemory'].every((key) => localStorage.getItem(`${APP_ID}_${key}`) === 'true');
 const idleCodec = clampedIntCodec(clampEditorAutoSaveIdle);
 
 /** A stored account id, or empty for none. */
@@ -453,12 +457,13 @@ function useProvideSettings() {
   // narration rides back as a framed remembered-scene exchange (roadmap step 2 — near-duplicate and
   // temporal-framing guards). Requires semanticMemory (same model, same digest vectors). Default off.
   const [semanticRehydration, setSemanticRehydration] = usePersistentState<boolean>(`${APP_ID}_semanticRehydration`, false, boolCodec);
-  // EXPERIMENTAL diary retrieval: a character's motivation pass carries its recent diary tail plus
-  // the closest older entries instead of pure recency (roadmap step 4). Requires semanticMemory
-  // (shared model) and characterDiaries (the entries themselves). Default off.
-  const [semanticDiaries, setSemanticDiaries] = usePersistentState<boolean>(`${APP_ID}_semanticDiaries`, false, boolCodec);
-  // How many older entries diary retrieval adds. A stored value outside the range is clamped.
-  const [diaryOlderEntries, setDiaryOlderEntries] = usePersistentState<number>(`${APP_ID}_diaryOlderEntries`, DEFAULT_DIARY_OLDER_ENTRIES, olderEntriesCodec);
+  // What a character reads of its own diary: its newest entries, or all of them with the limit off, plus the
+  // older ones closest to the action. The relevant ones need semanticMemory. The counts' defaults come from the
+  // older Diary Recall switch, so an install that had it on keeps the entries it sent.
+  const [hadRecall] = useState(hadDiaryRecall);
+  const [limitNewestDiaryEntries, setLimitNewestDiaryEntries] = usePersistentState<boolean>(`${APP_ID}_limitNewestDiaryEntries`, true, boolCodec);
+  const [newestDiaryEntries, setNewestDiaryEntries] = usePersistentState<number>(`${APP_ID}_newestDiaryEntries`, hadRecall ? DIARY_RECALL_NEWEST_ENTRIES : DEFAULT_NEWEST_DIARY_ENTRIES, newestEntriesCodec);
+  const [relevantDiaryEntries, setRelevantDiaryEntries] = usePersistentState<number>(`${APP_ID}_relevantDiaryEntries`, hadRecall ? DIARY_RECALL_RELEVANT_ENTRIES : DEFAULT_RELEVANT_DIARY_ENTRIES, relevantEntriesCodec);
   // Memory cap (roadmap T5, default on since the 50-turn A/B): with semanticMemory on, the digest
   // band keeps at most this many memories every turn — the most relevant ones — even when more
   // would fit. 0 = no cap (the band carries everything that fits, trimming only under budget
@@ -1868,10 +1873,12 @@ function useProvideSettings() {
     setSemanticLore,
     semanticRehydration,
     setSemanticRehydration,
-    semanticDiaries,
-    setSemanticDiaries,
-    diaryOlderEntries,
-    setDiaryOlderEntries,
+    limitNewestDiaryEntries,
+    setLimitNewestDiaryEntries,
+    newestDiaryEntries,
+    setNewestDiaryEntries,
+    relevantDiaryEntries,
+    setRelevantDiaryEntries,
     semanticBandCap,
     setSemanticBandCap,
     timeContext,

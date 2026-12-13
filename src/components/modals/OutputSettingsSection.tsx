@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
 import { TURN_TIME_UNITS, joinTurnHours, splitTurnHours, type TurnTimeUnit } from '@/lib/gameClock';
-import { CONTINUE_CHOICE_MODES, MAX_DIARY_OLDER_ENTRIES, MIN_DIARY_OLDER_ENTRIES, type ContinueChoiceMode } from '@/contexts/settingsDefaults';
-import { Row, CheckRow, Section, SubGroup, OptionSwitcher, CheckboxOptionGroup, ValueSlider } from '@/components/SettingsRows';
+import { CONTINUE_CHOICE_MODES, MAX_RELEVANT_DIARY_ENTRIES, MIN_NEWEST_DIARY_ENTRIES, type ContinueChoiceMode } from '@/contexts/settingsDefaults';
+import { Row, CheckRow, Section, SubGroup, OptionSwitcher, CheckboxOptionGroup, LimitRow, ValueSlider } from '@/components/SettingsRows';
 import { FieldError, Hint, Meta } from '@/components/ui/typography';
 import { settingsCopy, settingsOptions, reasoningEffortHelp, reasoningNotes, toolsNotes, type SettingOptionCopy } from '@/components/modals/settingsCopy';
 import { rowCopy, optionRowCopy } from '@/components/modals/settingsRowCopy';
@@ -12,7 +12,6 @@ import { reasoningLevelOptions, reasoningOffRefused, toolsSupported, type Reason
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Progress } from '@/components/ui/progress';
 import type { SettingsMode } from '@/lib/settingsMode';
 import { targetAttribute } from '@/lib/surface/surfaceTargets';
@@ -54,8 +53,9 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
     semanticLore, setSemanticLore,
     describeCharacters, setDescribeCharacters,
     characterDiaries, setCharacterDiaries,
-    semanticDiaries, setSemanticDiaries,
-    diaryOlderEntries, setDiaryOlderEntries,
+    limitNewestDiaryEntries, setLimitNewestDiaryEntries,
+    newestDiaryEntries, setNewestDiaryEntries,
+    relevantDiaryEntries, setRelevantDiaryEntries,
     continueChoiceMode, setContinueChoiceMode,
     concurrentTurnRequests, setConcurrentTurnRequests,
     imageAttachments, setImageAttachments,
@@ -76,6 +76,10 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
     if (on) embeddingModel.start();
     else if (!semanticMemory) embeddingModel.dispose();
   };
+  // Why Relevant Entries can add nothing, shown in place of its description.
+  const relevantOff = !limitNewestDiaryEntries ? t(($) => $.settings.copy.relevantEntries.needsLimit)
+    : !semanticMemory ? t(($) => $.settings.copy.relevantEntries.needsSemanticMemory)
+    : null;
   const { loading: embedLoading, progress: embedProgress, error: embedError } = embeddingModel;
 
   return (
@@ -134,22 +138,15 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
           unbounded. Feeds both the hard cap and the <ACTIVE CHARACTER GUIDANCE> chip in the director prompt. */}
       {advanced && thinkingMode === 'staged' && (
         <SubGroup>
-        <Row {...rowCopy('limitActiveCharacters')}>
-          <div className="flex items-center gap-3">
-            <Checkbox
-              checked={limitActiveCharacters}
-              onCheckedChange={(v) => setLimitActiveCharacters(v === true)}
-            />
-            <Input
-              type="number"
-              min={1}
-              value={activeCharacterLimit}
-              disabled={!limitActiveCharacters}
-              onChange={(e) => setActiveCharacterLimit(Math.max(1, parseInt(e.target.value) || 1))}
-              className="w-20"
-            />
-          </div>
-        </Row>
+        <LimitRow
+          id="limitActiveCharacters"
+          limited={limitActiveCharacters}
+          onLimitedChange={setLimitActiveCharacters}
+          value={activeCharacterLimit}
+          onValueChange={setActiveCharacterLimit}
+          min={1}
+          {...rowCopy('limitActiveCharacters')}
+        />
         </SubGroup>
       )}
       {/* The endpoint-wide effort every prompt set to Global follows, in every Thinking mode. The levels
@@ -232,23 +229,16 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
         />
         {semanticMemory && (
           <SubGroup>
-          {/* Always-on top-K cap: derived checkbox (cap > 0), enabling seeds a sensible default. */}
-          <Row {...rowCopy('memoryCap')}>
-            <div className="flex items-center gap-3">
-              <Checkbox
-                checked={semanticBandCap > 0}
-                onCheckedChange={(v) => setSemanticBandCap(v === true ? 12 : 0)}
-              />
-              <Input
-                type="number"
-                min={3}
-                value={semanticBandCap > 0 ? semanticBandCap : 12}
-                disabled={semanticBandCap === 0}
-                onChange={(e) => setSemanticBandCap(Math.max(3, parseInt(e.target.value) || 3))}
-                className="w-20"
-              />
-            </div>
-          </Row>
+          {/* A stored 0 is no cap, so turning it back on starts from the default. */}
+          <LimitRow
+            id="memoryCap"
+            limited={semanticBandCap > 0}
+            onLimitedChange={(limited) => setSemanticBandCap(limited ? 12 : 0)}
+            value={semanticBandCap > 0 ? semanticBandCap : 12}
+            onValueChange={setSemanticBandCap}
+            min={3}
+            {...rowCopy('memoryCap')}
+          />
           <CheckRow
             htmlFor="semanticRehydration"
             checked={semanticRehydration}
@@ -336,28 +326,30 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
           onChange={setCharacterDiaries}
           {...rowCopy('characterDiaries')}
         />
-        {characterDiaries && semanticMemory && (
+        {characterDiaries && (
           <SubGroup>
-          <CheckRow
-            htmlFor="semanticDiaries"
-            checked={semanticDiaries}
-            onChange={setSemanticDiaries}
-            {...rowCopy('diaryRecall')}
+          <LimitRow
+            id="limitNewestDiaryEntries"
+            limited={limitNewestDiaryEntries}
+            onLimitedChange={setLimitNewestDiaryEntries}
+            value={newestDiaryEntries}
+            onValueChange={setNewestDiaryEntries}
+            min={MIN_NEWEST_DIARY_ENTRIES}
+            {...rowCopy('newestEntries')}
           />
-          {semanticDiaries && (
-            <Row htmlFor="diaryOlderEntries" {...rowCopy('olderEntries')}>
-              <ValueSlider
-                id="diaryOlderEntries"
-                ariaLabel={rowCopy('olderEntries').label}
-                value={diaryOlderEntries}
-                min={MIN_DIARY_OLDER_ENTRIES}
-                max={MAX_DIARY_OLDER_ENTRIES}
-                step={1}
-                onChange={setDiaryOlderEntries}
-                format={String}
-              />
-            </Row>
-          )}
+          <Row htmlFor="relevantDiaryEntries" {...rowCopy('relevantEntries')} {...(relevantOff ? { hint: relevantOff, muted: true } : {})}>
+            <ValueSlider
+              id="relevantDiaryEntries"
+              ariaLabel={rowCopy('relevantEntries').label}
+              value={relevantDiaryEntries}
+              min={0}
+              max={MAX_RELEVANT_DIARY_ENTRIES}
+              step={1}
+              onChange={setRelevantDiaryEntries}
+              format={String}
+              disabled={!!relevantOff}
+            />
+          </Row>
           </SubGroup>
         )}
         </>

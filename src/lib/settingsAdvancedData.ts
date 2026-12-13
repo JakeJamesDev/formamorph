@@ -13,7 +13,8 @@
  * modules — the ComfyUI workflow graph and the active prompt preset.
  */
 import {
-  DEFAULT_DIARY_OLDER_ENTRIES,
+  DEFAULT_NEWEST_DIARY_ENTRIES,
+  DEFAULT_RELEVANT_DIARY_ENTRIES,
   DEFAULT_MAX_TOKENS,
   DEFAULT_TOOLS_ENABLED,
   DEFAULT_IMAGE_PORTRAIT_WIDTH, DEFAULT_IMAGE_PORTRAIT_HEIGHT,
@@ -45,8 +46,9 @@ export interface SettingsAdvancedInput {
   semanticLore: boolean;
   // Output → Characters
   characterDiaries: boolean;
-  semanticDiaries: boolean;
-  diaryOlderEntries: number;
+  limitNewestDiaryEntries: boolean;
+  newestDiaryEntries: number;
+  relevantDiaryEntries: number;
   /** Its shipped default is seeded from `characterDiaries`, so it is compared against that, not a constant. */
   describeCharacters: boolean;
   // Output → Performance
@@ -90,8 +92,9 @@ export const HIDDEN_SETTING_DEFAULTS = {
   fixedTurnHours: FLAT_HOURS_PER_TURN,
   semanticLore: false,
   characterDiaries: false,
-  semanticDiaries: false,
-  diaryOlderEntries: DEFAULT_DIARY_OLDER_ENTRIES,
+  limitNewestDiaryEntries: true,
+  newestDiaryEntries: DEFAULT_NEWEST_DIARY_ENTRIES,
+  relevantDiaryEntries: DEFAULT_RELEVANT_DIARY_ENTRIES,
   describeCharacters: false,
   concurrentTurnRequests: true,
   showReasoning: true,
@@ -121,7 +124,8 @@ type SectionField =
   | 'paragraphLimit' | 'markdownOutput' | 'stripLinksAndImages' | 'showReasoning' | 'showSilentRequests'
   | 'reasoningEffort' | 'limitActiveCharacters' | 'activeCharacterLimit' | 'toolsEnabled'
   | 'memoryDigests' | 'semanticMemory' | 'semanticBandCap' | 'semanticRehydration' | 'timeContext' | 'aiClock' | 'fixedTurnHours'
-  | 'semanticLore' | 'describeCharacters' | 'characterDiaries' | 'semanticDiaries' | 'diaryOlderEntries' | 'concurrentTurnRequests';
+  | 'semanticLore' | 'describeCharacters' | 'characterDiaries'
+  | 'limitNewestDiaryEntries' | 'newestDiaryEntries' | 'relevantDiaryEntries' | 'concurrentTurnRequests';
 
 /**
  * The Display and Output fields the marker compares. Native Reasoning and Tools are left out where the
@@ -141,7 +145,8 @@ export function sectionHiddenFields(
     // Time Per Turn has a row only while Measured Clock is off.
     ...(s.aiClock ? {} : { fixedTurnHours: s.fixedTurnHours }),
     semanticLore: s.semanticLore, describeCharacters: s.describeCharacters,
-    characterDiaries: s.characterDiaries, semanticDiaries: s.semanticDiaries, diaryOlderEntries: s.diaryOlderEntries,
+    characterDiaries: s.characterDiaries, limitNewestDiaryEntries: s.limitNewestDiaryEntries,
+    newestDiaryEntries: s.newestDiaryEntries, relevantDiaryEntries: s.relevantDiaryEntries,
     concurrentTurnRequests: s.concurrentTurnRequests,
   };
 }

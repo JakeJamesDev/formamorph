@@ -258,7 +258,7 @@ describe('recall, hybrid', () => {
     expect(find('the promise')).toEqual(['I kept my oath to Wren.']);
   });
 
-  it('matches a diary entry by its words only when Diary Recall is off', () => {
+  it('matches a diary entry by its words only when Character Diaries is off', () => {
     const recs: Rec[] = [{ text: 'I kept my oath to Wren.', sim: 0.9, diary: 'Bell' }, { text: 'I lost the oar.', sim: 0.1, diary: 'Wren' }];
     expect(hybrid(recs, true)('the promise')).toEqual(['I kept my oath to Wren.']);
     expect(hybrid(recs, false)('the promise')).toEqual([]);

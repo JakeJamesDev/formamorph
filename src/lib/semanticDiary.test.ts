@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DIARY_RECENT_KEEP, selectRelevantDiary } from './semanticDiary';
-import { DEFAULT_DIARY_OLDER_ENTRIES } from '@/contexts/settingsDefaults';
+import { selectDiary } from './semanticDiary';
 import { vectorKey } from './memoryRelevance';
 
 const vec = (...vals: number[]) => new Float32Array(vals);
@@ -8,10 +7,10 @@ const vectors = (entries: Array<[string, Float32Array]>) =>
   new Map(entries.map(([text, v]) => [vectorKey(text), v] as const));
 const query = vec(1, 0, 0, 0);
 const NONE = new Map<string, Float32Array>();
-const select = (entries: string[], vectorsByKey: Map<string, Float32Array>, olderEntries = 2, queryVec: Float32Array | null = query) =>
-  selectRelevantDiary(entries, { queryVec, vectorsByKey, olderEntries });
+const select = (entries: string[], vectorsByKey: Map<string, Float32Array>, count = 2, queryVec: Float32Array | null = query, newest = 3) =>
+  selectDiary(entries, { newest, relevant: { queryVec, vectorsByKey, count } });
 
-describe('selectRelevantDiary', () => {
+describe('selectDiary', () => {
   it.each([1, 2, 5])('returns a diary of three plus %i entries whole', (older) => {
     const entries = Array.from({ length: 3 + older }, (_, i) => `entry ${i}`);
     // A vector on one entry would otherwise drop the rest.
@@ -76,7 +75,23 @@ describe('selectRelevantDiary', () => {
     expect(select(entries, vectors([['a', vec(1, 0, 0, 0)]]), 3, null)).toEqual(newest);
   });
 
-  it('sends the five entries of the plain newest-five path at the default', () => {
-    expect(DIARY_RECENT_KEEP + DEFAULT_DIARY_OLDER_ENTRIES).toBe(5);
+  it('keeps as many of the newest entries as it is asked for, whatever the relevant count', () => {
+    const entries = ['a', 'b', 'c', 'd', 'e'];
+    const v = vectors([['a', vec(0.9, 0.43, 0, 0)], ['b', vec(0.1, 0, 0.99, 0)], ['c', vec(0.2, 0, 0, 0.98)]]);
+    expect(select(entries, v, 1, query, 1)).toEqual(['a', 'e']);
+    expect(select(entries, v, 1, query, 2)).toEqual(['a', 'd', 'e']);
+    expect(select(entries, v, 2, query, 2)).toEqual(['a', 'c', 'd', 'e']);
+  });
+
+  it('adds no older entry at a count of 0, or with Semantic Memory off', () => {
+    const entries = ['close', 'x', 'r1', 'r2', 'r3'];
+    expect(select(entries, vectors([['close', vec(1, 0, 0, 0)]]), 0)).toEqual(['r1', 'r2', 'r3']);
+    expect(selectDiary(entries, { newest: 3, relevant: null })).toEqual(['r1', 'r2', 'r3']);
+  });
+
+  it('returns the whole diary with no limit on the newest entries', () => {
+    const entries = Array.from({ length: 40 }, (_, i) => `entry ${i}`);
+    expect(selectDiary(entries, { newest: Infinity, relevant: null })).toEqual(entries);
+    expect(select(entries, vectors([['entry 0', vec(1, 0, 0, 0)]]), 2, query, Infinity)).toEqual(entries);
   });
 });

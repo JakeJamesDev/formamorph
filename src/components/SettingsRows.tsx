@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next';
 // All build on the same two-column `grid grid-cols-[minmax(0,1fr)_minmax(0,3fr)]` (a fixed 1:3 with a 0
 // floor so a wide control can't squeeze the label column; stacked to one column below `sm`) with a
 // right-aligned label on wider screens.
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { FlaskConical, Info, Sparkles } from 'lucide-react';
 import { Streamdown } from 'streamdown';
 import remarkGfm from 'remark-gfm';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -276,13 +277,47 @@ export function ValueSlider({ id, value, onChange, onCommit, min, max, step, for
   valueClassName?: string;
 }) {
   return (
-    <div className="flex items-center gap-3">
+    <div className={cn('flex items-center gap-3', disabled && 'cursor-not-allowed opacity-50')}>
       <Slider
         id={id} aria-label={ariaLabel} className="flex-grow" value={[value]} min={min} max={max} step={step} disabled={disabled}
         onValueChange={(v) => onChange(v[0])} onValueCommit={onCommit && ((v) => onCommit(v[0]))}
       />
       <span className={cn('w-24 text-right text-label tabular-nums', valueClassName)}>{format(value)}</span>
     </div>
+  );
+}
+
+/**
+ * An optional limit: a checkbox that turns it on, and its number. The number keeps its value while the limit is
+ * off. For a setting with no maximum; one with both limits uses `ValueSlider`.
+ */
+export function LimitRow({ id, label, hint, info, limited, onLimitedChange, value, onValueChange, min }: {
+  id: string; label: string; hint: string; info?: ReactNode;
+  limited: boolean; onLimitedChange: (limited: boolean) => void;
+  value: number; onValueChange: (value: number) => void; min: number;
+}) {
+  // The text as typed, which may be blank or under `min` on the way to a longer number. Leaving the field drops it.
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <Row htmlFor={id} label={label} hint={hint} info={info}>
+      <div className="flex items-center gap-3">
+        <Checkbox id={id} checked={limited} onCheckedChange={(v) => onLimitedChange(v === true)} />
+        <Input
+          type="number"
+          aria-label={label}
+          min={min}
+          value={draft ?? value}
+          disabled={!limited}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            const typed = parseInt(e.target.value);
+            if (!Number.isNaN(typed)) onValueChange(Math.max(min, typed));
+          }}
+          onBlur={() => setDraft(null)}
+          className="w-20"
+        />
+      </div>
+    </Row>
   );
 }
 

@@ -198,11 +198,6 @@
       "description": "Da a cada personaje un diario que moldea su motivación",
       "info": "Después de cada turno, cada personaje presente escribe una **entrada de diario en primera persona**. Las entradas recientes de un personaje alimentan su motivación.\n\nEjecuta una solicitud extra por cada personaje presente. Edita su prompt en **Prompts → Diario**."
     },
-    "diaryRecall": {
-      "label": "Recuerdo del diario",
-      "description": "Recupera entradas antiguas del diario relevantes para el momento",
-      "info": "Los personajes recuerdan las entradas antiguas más relevantes para el momento, además de las más nuevas. Un viejo rival recuerda la última vez que desenvainaste.\n\n- Con dos entradas antiguas, se envía casi tanto texto como sin Recuerdo del diario. Con más entradas, se envía más texto\n- Usa el modelo de **Memoria semántica**"
-    },
     "continueTheStory": {
       "label": "Continuar la historia",
       "description": "Agrega una opción que hace avanzar la historia",

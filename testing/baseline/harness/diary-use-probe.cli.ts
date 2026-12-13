@@ -20,13 +20,14 @@ import { chipValues } from '@/lib/chipValues/chipValues';
 import { resolveEntityText } from '@/lib/placeholders';
 import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { layerValues } from '@/lib/promptValues';
-import { DIARY_RECENT_KEEP } from '@/lib/semanticDiary';
 import { buildCharacterUserMessage } from '@/lib/stagedPlanning';
 import { TURN_PASS_CAPS } from '@/lib/turnPipeline/turnPasses';
 import { migrateWorld } from '@/lib/version';
 import type { Entity } from '@/types';
 import { openRun } from './runRecord.mjs';
 
+/** The newest entries the recall arms keep. */
+const RECALL_NEWEST = 3;
 const args = process.argv.slice(2);
 const opt = (flag: string, fallback: string) => (args.includes(flag) ? args[args.indexOf(flag) + 1] : fallback);
 const endpoint = opt('--endpoint', 'https://api.lyonade.net/v1/chat/completions');
@@ -94,7 +95,7 @@ const request = (arm: Arm, c: typeof cases[number]) => [
     content: buildCharacterUserMessage({
       character: { name: wren.name, entity: wren, stance: 'beside the player character' },
       scene: SCENE, action: c.action.text, recap: RECAP,
-      diary: arm === 'recent' ? RECENT : [...c.older[arm].toSorted((a, b) => a.at - b.at).map((e) => e.text), ...RECENT.slice(-DIARY_RECENT_KEEP)],
+      diary: arm === 'recent' ? RECENT : [...c.older[arm].toSorted((a, b) => a.at - b.at).map((e) => e.text), ...RECENT.slice(-RECALL_NEWEST)],
     }),
   },
 ];

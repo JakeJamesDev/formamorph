@@ -224,45 +224,89 @@ describe('Output section', () => {
     expect(screen.getByRole('combobox', { name: 'Time Unit' }).textContent).toBe('Days');
   });
 
-  describe('Older Entries', () => {
-    const RECALL = { thinkingMode: 'staged', memoryDigests: true, semanticMemory: true, characterDiaries: true } as const;
-    const slider = () => screen.queryByRole('slider', { name: 'Older Entries' });
-    const count = () => slider()!.getAttribute('aria-valuenow');
-    const stored = () => localStorage.getItem('FORMAMORPH_diaryOlderEntries');
+  describe('the diary entry counts', () => {
+    const DIARIES = { thinkingMode: 'staged', memoryDigests: true, characterDiaries: true } as const;
+    const limit = () => screen.queryByRole('checkbox', { name: 'Limit Newest Entries' });
+    const newest = () => screen.getByRole('spinbutton', { name: 'Limit Newest Entries' }) as HTMLInputElement;
+    const slider = () => screen.getByRole('slider', { name: 'Relevant Entries' });
+    const stored = (key: string) => localStorage.getItem(`FORMAMORPH_${key}`);
 
-    it('shows only while Diary Recall is on, and keeps its number across a switch', async () => {
+    it('show only with Character Diaries on, at five newest and no relevant entries', async () => {
       const user = userEvent.setup();
-      mount('output', RECALL);
-      const recall = screen.getByRole('checkbox', { name: 'Diary Recall' });
-      expect(slider()).toBeNull();
-      await user.click(recall);
-      expect(count()).toBe('2');
-      slider()!.focus();
-      await user.keyboard('{ArrowRight}{ArrowRight}');
-      await user.click(recall);
-      expect(slider()).toBeNull();
-      await user.click(recall);
-      expect(count()).toBe('4');
-      expect(stored()).toBe('4');
+      mount('output', { thinkingMode: 'staged', semanticMemory: true });
+      expect(limit()).toBeNull();
+      await user.click(screen.getByRole('checkbox', { name: 'Character Diaries' }));
+      expect(limit()).toBeChecked();
+      expect(newest().value).toBe('5');
+      expect(slider()).toHaveAttribute('aria-valuenow', '0');
     });
 
-    it('steps by one and stops at 1 and 5', async () => {
+    it('turn the limit off and back on without losing its number', async () => {
       const user = userEvent.setup();
-      mount('output', { ...RECALL, semanticDiaries: true });
-      slider()!.focus();
+      mount('output', { ...DIARIES, semanticMemory: true });
+      await user.clear(newest());
+      await user.type(newest(), '12');
+      await user.click(limit()!);
+      expect(newest()).toBeDisabled();
+      expect(stored('limitNewestDiaryEntries')).toBe('false');
+      await user.click(limit()!);
+      expect(newest()).toBeEnabled();
+      expect(newest().value).toBe('12');
+    });
+
+    it('run Relevant Entries from 0 to 5', async () => {
+      const user = userEvent.setup();
+      mount('output', { ...DIARIES, semanticMemory: true });
+      slider().focus();
       await user.keyboard('{ArrowRight}');
-      expect(stored()).toBe('3');
-      await user.keyboard('{ArrowRight}'.repeat(5));
-      expect(stored()).toBe('5');
+      expect(stored('relevantDiaryEntries')).toBe('1');
+      await user.keyboard('{ArrowRight}'.repeat(9));
+      expect(stored('relevantDiaryEntries')).toBe('5');
       await user.keyboard('{ArrowLeft}'.repeat(9));
-      expect(stored()).toBe('1');
+      expect(stored('relevantDiaryEntries')).toBe('0');
     });
 
-    it('clamps a stored number to the range', () => {
-      localStorage.setItem('FORMAMORPH_diaryOlderEntries', '40');
-      mount('output', { ...RECALL, semanticDiaries: true });
-      expect(count()).toBe('5');
+    it.each([
+      ['Semantic Memory is off', { semanticMemory: false }, 'Needs Semantic Memory, in the Memory section'],
+      ['the newest entries have no limit', { semanticMemory: true, limitNewestDiaryEntries: false }, 'Adds nothing while Limit Newest Entries is off'],
+    ])('shut Relevant Entries with the reason while %s, and keep its number', (_, overrides, reason) => {
+      localStorage.setItem('FORMAMORPH_relevantDiaryEntries', '3');
+      mount('output', { ...DIARIES, ...overrides });
+      expect(slider()).toHaveAttribute('data-disabled');
+      expect(slider()).toHaveAttribute('aria-valuenow', '3');
+      expect(screen.getByText(reason)).toBeInTheDocument();
+      expect(screen.queryByText('Adds older diary entries that fit your action')).toBeNull();
     });
+
+    it('clamp stored numbers to the range', () => {
+      localStorage.setItem('FORMAMORPH_newestDiaryEntries', '0');
+      localStorage.setItem('FORMAMORPH_relevantDiaryEntries', '40');
+      mount('output', { ...DIARIES, semanticMemory: true });
+      expect(newest().value).toBe('1');
+      expect(slider()).toHaveAttribute('aria-valuenow', '5');
+    });
+
+    it.each([
+      [{ semanticDiaries: 'true', semanticMemory: 'true' }, '3', '2'],
+      // Diary Recall sent the newest five without Semantic Memory.
+      [{ semanticDiaries: 'true', semanticMemory: 'false' }, '5', '0'],
+      [{ semanticDiaries: 'false', semanticMemory: 'true' }, '5', '0'],
+    ])('start an install with %o at %s newest and %s relevant entries', (old, newestCount, relevantCount) => {
+      Object.entries(old).forEach(([key, value]) => localStorage.setItem(`FORMAMORPH_${key}`, value));
+      mount('output');
+      expect([stored('newestDiaryEntries'), stored('relevantDiaryEntries')]).toEqual([newestCount, relevantCount]);
+    });
+  });
+
+  it('keeps Memory Cap at 12 when it is turned back on', async () => {
+    const user = userEvent.setup();
+    mount('output', { memoryDigests: true, semanticMemory: true });
+    const cap = screen.getByRole('checkbox', { name: 'Memory Cap' });
+    await user.click(cap);
+    expect(localStorage.getItem('FORMAMORPH_semanticBandCap')).toBe('0');
+    expect(screen.getByRole('spinbutton', { name: 'Memory Cap' })).toBeDisabled();
+    await user.click(cap);
+    expect(localStorage.getItem('FORMAMORPH_semanticBandCap')).toBe('12');
   });
 
   it('shows the Advanced sections only in Advanced', () => {

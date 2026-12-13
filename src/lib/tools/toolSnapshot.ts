@@ -58,7 +58,7 @@ export interface ToolMeaning {
   readonly embed: (text: string) => Promise<Float32Array | null>;
   /** Cached vectors by `vectorKey`. */
   readonly vectors: ReadonlyMap<string, Float32Array>;
-  /** Whether diary entries match by meaning: Diary Recall is on. */
+  /** Whether diary entries match by meaning: Character Diaries is on. */
   readonly diaries: boolean;
 }
 
