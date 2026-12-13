@@ -48,6 +48,8 @@ import {
   stripOocDirectives,
   planDirective,
   INLINE_THINKING_DIRECTIVE,
+  MOVE_CHECK_PROMPT,
+  MOVE_CHECK_USER_PROMPT,
 } from '@/components/game/GamePrompts';
 
 /**
@@ -85,6 +87,8 @@ export const TURN_PASS_CAPS = {
   sceneTags: 120,
   /** A handful of short options; room for the last one on a verbose model. */
   choices: 256,
+  /** A yes or no. */
+  moveCheck: 8,
   /** Three short number lines. */
   milestoneSelect: 300,
   /** A handful of item operations: a busy turn moves five or six. */
@@ -283,16 +287,27 @@ const locationAutoPass: TurnPassRecord<string | null> = {
   fold: (parsed) => (parsed === null ? {} : { moved: true }),
 };
 
-/** The narrated-move request: where the narration left the player, among the places they can go. The opening
- *  has no action of the player's. */
-const narratedMoveRequest = (input: TurnPlanInput, material: TurnMaterial, quiet: boolean) => labeledRequest(
-  { type: 'narratedMove', maxTokens: locationChangeCap(material.destinations), silent: false, quiet },
-  systemTiled(input.prompts.narratedMove, material.ctx),
-  userTiled(input.prompts.narratedMoveUser, {
-    '<PLAYER ACTION>': isOpening(input) ? '' : material.action,
-    '<NARRATION>': material.narration,
-  }),
-);
+/** The narrated-move request: where the narration left the player, among the places they can go. A yes/no
+ *  check goes first, so the place question is asked only of a narration that moved them. The opening has no
+ *  action of the player's. */
+const narratedMoveRequest = (input: TurnPlanInput, material: TurnMaterial, quiet: boolean): TurnPassRequest<ChatMessage> => {
+  const base = { type: 'narratedMove', silent: false, quiet } as const;
+  const turn = { '<PLAYER ACTION>': isOpening(input) ? '' : material.action, '<NARRATION>': material.narration };
+  return {
+    ...labeledRequest(
+      { ...base, maxTokens: locationChangeCap(material.destinations) },
+      systemTiled(input.prompts.narratedMove, material.ctx),
+      userTiled(input.prompts.narratedMoveUser, turn),
+    ),
+    // No anatomy: its text belongs to no editor.
+    check: {
+      ...base,
+      maxTokens: TURN_PASS_CAPS.moveCheck,
+      systemPrompt: systemTiled(MOVE_CHECK_PROMPT, material.ctx).content,
+      messages: [{ role: 'user', content: userTiled(MOVE_CHECK_USER_PROMPT, turn).content }],
+    },
+  };
+};
 
 /** After the narration, follow a move the story made. Auto mode only, and only when nothing moved the player
  *  before the narration. */

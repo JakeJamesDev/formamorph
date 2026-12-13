@@ -1,5 +1,5 @@
 {
-  "_note": "Made-up scenes for the narrated-move probe (harness/location-narrated-probe.cli.ts). Each scene stands the player at `at` in one of the small worlds below, gives the player's action and the narration that followed, and the place the player is in when the narration ends: a destination name, or NONE when they never left. `carried` scenes move the player without the action asking for it, and name the place only by description. `stay` scenes only look toward a place, talk about it, or move someone else. `far` scenes carry the player 2 or 3 moves, to a place on the widened list. `unlisted` scenes carry the player to `goes`, a place past 3 moves or not reachable at all, so the answer is NONE. `connections` adds Connections to a world: `from` to `to`, one way unless `twoWay`. An empty action is an opening.",
+  "_note": "Made-up scenes for the narrated-move probe (harness/location-narrated-probe.cli.ts). Each scene stands the player at `at` in one of the worlds below, gives the player's action and the narration that followed, and the place the player is in when the narration ends: a destination name, or NONE when they never left. `carried` scenes move the player without the action asking for it, and name the place only by description. `stay` scenes only look toward a place, talk about it, or move someone else. `far` scenes carry the player 2 or 3 moves, to a place on the widened list. `unlisted` scenes carry the player to `goes`, a place past 3 moves or not reachable at all, so the answer is NONE. `connections` adds Connections to a world: `from` to `to`, one way unless `twoWay`. An empty action is an opening. `town` is the large world: its destination list is long, and its `stay` scenes mention other places and people without moving the player.",
   "worlds": {
     "fen": [
       { "name": "The Drowned Fen", "parent": null, "summary": "A wide brown marsh of reed beds, slow channels and stilt villages." },
@@ -40,6 +40,33 @@
       { "name": "Lighthouse", "parent": "Cliff Top", "summary": "A white stone tower at the edge of the headland, its lamp room reached by a spiral stair." },
       { "name": "Shingle Beach", "parent": null, "summary": "A narrow beach of gray pebbles at the foot of the cliffs." },
       { "name": "Beach Cave", "parent": "Shingle Beach", "summary": "A dripping sea cave at the back of the beach, its floor wet with tide pools." }
+    ],
+    "town": [
+      { "name": "Alderbrook", "parent": null, "summary": "A busy river town of red roofs and narrow lanes." },
+      { "name": "Market Square", "parent": "Alderbrook", "summary": "The paved center of town, with a fountain and the notice board." },
+      { "name": "Records Office", "parent": "Market Square", "summary": "A quiet office of tall shelves, where the clerk and an assistant keep the town's papers." },
+      { "name": "Archive Room", "parent": "Records Office", "summary": "A locked back room of old maps and ledgers behind the clerk's desk." },
+      { "name": "Teahouse", "parent": "Market Square", "summary": "A warm room of low tables, where the town trades its news." },
+      { "name": "Infirmary", "parent": "Market Square", "summary": "A bright ward of clean beds where the sick and the hurt are treated." },
+      { "name": "Reading Hall", "parent": "Market Square", "summary": "A hushed hall of books with long tables and green lamps." },
+      { "name": "Observatory", "parent": "Reading Hall", "summary": "A domed room above the hall, crowded with lenses, charts and half-built instruments." },
+      { "name": "Bakehouse", "parent": "Market Square", "summary": "A hot, flour-dusted shop of ovens and fresh loaves." },
+      { "name": "Clockmaker's Shop", "parent": "Market Square", "summary": "A narrow shop where a hundred clocks tick out of time." },
+      { "name": "Dye Works", "parent": "Market Square", "summary": "A yard of steaming vats and bright cloth hung to dry." },
+      { "name": "Glasshouse", "parent": "Market Square", "summary": "A tall greenhouse of ferns and warm, wet air." },
+      { "name": "Courier Station", "parent": "Market Square", "summary": "A counter of pigeonholes where letters and parcels are sorted." },
+      { "name": "Playhouse", "parent": "Market Square", "summary": "A small theater with worn velvet seats and a painted stage." },
+      { "name": "Schoolroom", "parent": "Market Square", "summary": "A sunny room of small desks beside the Records Office, where the youngest children are taught." },
+      { "name": "Boat Landing", "parent": "Alderbrook", "summary": "Wooden piers on the slow brown river, with skiffs for hire." },
+      { "name": "Orchard", "parent": "Alderbrook", "summary": "Rows of old apple trees on the slope above the river." },
+      { "name": "Cider Press", "parent": "Orchard", "summary": "A stone barn at the top of the orchard that smells of crushed apples." },
+      { "name": "Riding Ring", "parent": "Alderbrook", "summary": "A fenced ring of sand where horses are trained." },
+      { "name": "Stables", "parent": "Riding Ring", "summary": "A long barn of stalls, hay and tack." },
+      { "name": "Lantern Street", "parent": "Alderbrook", "summary": "A quiet street of family houses under hanging lamps." },
+      { "name": "Your Cottage", "parent": "Lantern Street", "summary": "The player character's own home, two small rooms with a stove and a narrow bed." },
+      { "name": "Magistrate's House", "parent": "Lantern Street", "summary": "A stern brick house with clipped hedges." },
+      { "name": "Widow Tarn's House", "parent": "Lantern Street", "summary": "A crooked house full of cats and wind chimes." },
+      { "name": "Night Watch Post", "parent": "Lantern Street", "summary": "A stone post at the end of the street where the watch keeps its lamps." }
     ]
   },
   "connections": {
@@ -227,6 +254,240 @@
       "action": "I follow the passage at the back of the cave.",
       "narration": "The passage climbs through the rock in rough steps cut long ago. You follow it up in the dark until it ends at a wooden door. You push it open and step into the base of a white stone tower, and climb the spiral stair to the lamp room, where the great lens turns slowly in the evening light.",
       "expect": "NONE"
+    },
+    {
+      "set": "stay",
+      "id": "town-single",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I ask if Ilse is married.",
+      "narration": "The clerk looks up, surprised. Her eyes go to a small framed drawing on the shelf, a portrait of a young woman with ink on her cheek.\n\n\"Ilse? She is wedded to her lenses,\" the clerk says with a sigh. \"She has shared that dome with the astronomer for six years. Whether there is more to it than charts and instruments, she has never said.\" She squares the papers in front of her and waits.",
+      "expect": "NONE"
+    },
+    {
+      "set": "stay",
+      "id": "town-where",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I ask where I can find Osric.",
+      "narration": "\"Osric? At his ovens, where else,\" says the assistant. \"He is up before the birds, and he does not leave until the last loaf is sold.\" She stamps your form, blows on the ink, and hands it back across the desk.",
+      "expect": "NONE"
+    },
+    {
+      "set": "stay",
+      "id": "town-fun",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I ask what people do here in summer.",
+      "narration": "The assistant leans her elbows on the desk. \"The river, mostly. You hire a skiff from the piers and drift until supper. Last year I fell in twice.\" She laughs, and the clerk shushes her without looking up from her ledger.",
+      "expect": "NONE"
+    },
+    {
+      "set": "stay",
+      "id": "town-home",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I tell the clerk about my home.",
+      "narration": "You describe the two small rooms, the stove that smokes and the narrow bed under the window. The clerk writes it all down in a neat hand. \"And you live there alone,\" she says. It is not quite a question.",
+      "expect": "NONE"
+    },
+    {
+      "set": "stay",
+      "id": "town-sip",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I drink my tea.",
+      "narration": "The tea is hot and a little bitter. Pages rustle. Dust drifts through the light from the window, and for a while nobody in the room says anything at all.",
+      "expect": "NONE"
+    },
+    {
+      "set": "stay",
+      "id": "town-errand",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I ask if there is any more tea.",
+      "narration": "The assistant takes the empty pot and hurries out across the square to fill it at the Teahouse. The door swings shut behind her. The clerk folds her hands on the desk and regards you with patient interest.",
+      "expect": "NONE"
+    },
+    {
+      "set": "stay",
+      "id": "town-memory",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I think back to this morning.",
+      "narration": "You remember waking before dawn, the cold floor under your feet, and the long walk down the street of hanging lamps. It already seems like days ago. The clerk clears her throat, and you find that she has been holding out a pen to you.",
+      "expect": "NONE"
+    },
+    {
+      "set": "stay",
+      "id": "town-later",
+      "world": "town",
+      "at": "Teahouse",
+      "action": "I tell her I will look at the horses tomorrow.",
+      "narration": "\"Go early,\" she says. \"They work them in the ring at first light, and by noon they are all back in their stalls, sulking.\" She pours the last of the tea into your cup and pushes the honey toward you.",
+      "expect": "NONE"
+    },
+    {
+      "set": "stay",
+      "id": "town-noise",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I listen to the noise outside.",
+      "narration": "Through the wall you hear children chanting their letters, and one small voice always half a beat behind. The clerk smiles in spite of herself. \"Every day,\" she says. \"You learn to like it.\"",
+      "expect": "NONE"
+    },
+    {
+      "set": "stay",
+      "id": "town-letter",
+      "world": "town",
+      "at": "Your Cottage",
+      "action": "I read the letter.",
+      "narration": "The letter is from the magistrate. It asks you to come to the brick house at noon, and to bring your deed. You read it twice, set it on the table beside the cold stove, and sit down on the edge of the bed to think.",
+      "expect": "NONE"
+    },
+    {
+      "set": "stay",
+      "id": "town-photo",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I ask about the man in the painting.",
+      "narration": "\"That is my grandfather, on the stage, the night the Playhouse opened,\" the clerk says. \"He forgot every line and bowed four times.\" She touches the frame to straighten it. \"Now, where were we? Your date of birth.\"",
+      "expect": "NONE"
+    },
+    {
+      "set": "stay",
+      "id": "town-room",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I walk over to the window.",
+      "narration": "You cross the creaking floor and lean on the sill. Below, a boy is feeding crumbs to the pigeons around the fountain. Behind you the clerk turns a page, and her assistant hums as she files the morning's papers.",
+      "expect": "NONE"
+    },
+    {
+      "set": "carried",
+      "id": "town-follow",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I ask to see the old maps.",
+      "narration": "The clerk takes a ring of keys from her belt and unlocks the door behind her desk. \"Mind the step,\" she says, and draws you in after her. Ledgers rise to the ceiling on every side, and a long table is covered with brittle maps.",
+      "expect": "Archive Room"
+    },
+    {
+      "set": "carried",
+      "id": "town-faint",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I close my eyes for a moment.",
+      "narration": "Your knees give way. When you wake, you are lying in a clean bed in a bright ward, and a woman in white is counting your pulse. \"You fell at the clerk's desk,\" she says. \"Two men carried you here.\"",
+      "expect": "Infirmary"
+    },
+    {
+      "set": "carried",
+      "id": "town-leave",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I thank the clerk and say goodbye.",
+      "narration": "You shake her hand and step outside. The paving is warm under the sun, the fountain splashes, and a man is pinning a new sheet to the notice board.",
+      "expect": "Market Square"
+    },
+    {
+      "set": "carried",
+      "id": "town-lunch",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I tell her I am hungry.",
+      "narration": "\"Then come,\" says the assistant, and takes your arm. She steers you out of the door and over to a warm room full of chatter. You settle at a low table, and someone sets a steaming pot between you.",
+      "expect": "Teahouse"
+    },
+    {
+      "set": "carried",
+      "id": "town-bread",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I follow the smell of bread.",
+      "narration": "The smell pulls you outside and along the shop fronts. A moment later you are standing in front of the ovens, sweating in the heat, while a man dusted white to the elbows holds out a warm loaf.",
+      "expect": "Bakehouse"
+    },
+    {
+      "set": "carried",
+      "id": "town-children",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I look in on the children next door.",
+      "narration": "You slip out and push open the neighboring door. A dozen faces turn from their small desks to stare at you, and the teacher lowers her chalk with a smile.",
+      "expect": "Schoolroom"
+    },
+    {
+      "set": "far",
+      "id": "town-ilse",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I ask to meet Ilse.",
+      "narration": "\"Come, then,\" says the clerk. She leads you across the square, between the long tables and green lamps, and up a winding stair. At the top, under the dome, Ilse looks up from a bench of brass instruments as you both walk in among the charts.",
+      "expect": "Observatory"
+    },
+    {
+      "set": "far",
+      "id": "town-sleep",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I have had enough for one day.",
+      "narration": "You walk back across the square and up the street of hanging lamps. Your own door sticks, as it always does. You kick it shut, light the stove, and fall onto the narrow bed with your boots still on.",
+      "expect": "Your Cottage"
+    },
+    {
+      "set": "far",
+      "id": "town-horse",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I ask the assistant to show me her horse.",
+      "narration": "She all but drags you out of the office, through the square and past the fenced ring. Inside the long barn it is dim and warm. A gray mare puts her head over the door of her stall and blows hay dust into your face.",
+      "expect": "Stables"
+    },
+    {
+      "set": "far",
+      "id": "town-cider",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I go with the clerk to fetch the cider.",
+      "narration": "The two of you leave town by the upper path and climb between the old apple trees. At the top you duck into a cool stone barn. The great screw creaks, and juice runs brown and sweet into the tub at your feet.",
+      "expect": "Cider Press"
+    },
+    {
+      "set": "stay",
+      "id": "town-corner",
+      "world": "town",
+      "at": "Teahouse",
+      "action": "I look for a quieter seat.",
+      "narration": "You thread between the low tables to the far corner and settle on a cushion under the window. The chatter is softer here. Someone brings you a cup.",
+      "expect": "NONE"
+    },
+    {
+      "set": "stay",
+      "id": "town-peek",
+      "world": "town",
+      "at": "Records Office",
+      "action": "I peek into the back room.",
+      "narration": "The clerk unlocks the door behind her desk and holds it open a hand's width. You see ledgers stacked to the ceiling and a long table of maps. Then she shuts it again and turns the key.",
+      "expect": "NONE"
+    },
+    {
+      "set": "stay",
+      "id": "port-return",
+      "world": "port",
+      "at": "Harbor Ward",
+      "action": "I follow the cat.",
+      "narration": "The cat trots behind a stack of crates, then out again by the mooring posts. You trail it the length of the quay and end up beside the same gray boat where you started.",
+      "expect": "NONE"
+    },
+    {
+      "set": "carried",
+      "id": "opening-carried",
+      "world": "fen",
+      "at": "Reedmoor Village",
+      "action": "",
+      "narration": "The guards catch you at the edge of the walkway before you can say a word. They take you by the arms and march you up the long ladder, through the reed curtain and into the high hall, where the village elder sits waiting beside her fire.",
+      "expect": "Elder's Longhouse"
     }
   ]
 }

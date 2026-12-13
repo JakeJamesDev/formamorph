@@ -327,6 +327,8 @@ export interface TurnPassRequest<TMessage extends RequestMessage = RequestMessag
   quiet: boolean;
   /** Rebuilds the request with a smaller trimmable part when it is over the Formamorph AI window. */
   fit?: FitCallback<Pick<TurnPassRequest<TMessage>, 'systemPrompt' | 'messages' | 'anatomy'>>;
+  /** A yes/no request sent first. A no answers the pass with an empty reply, and this request is not sent. */
+  check?: TurnPassRequest<TMessage>;
 }
 
 /**

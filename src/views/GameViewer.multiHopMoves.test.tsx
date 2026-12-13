@@ -102,7 +102,7 @@ describe('a move of more than one step in Auto mode', () => {
 
     await playTurn('I climb onto the cart.');
 
-    expect(endpoint.sent).toEqual(['router', 'narrated']);
+    expect(endpoint.sent).toEqual(['router', 'check', 'narrated']);
     await waitFor(() => expect(play.currentLocation?.id).toBe('store'));
     expect(endpoint.after.choices).toContain(CURRENT_STORE);
     expect(endpoint.after.stats).toContain('Shop Ledger');

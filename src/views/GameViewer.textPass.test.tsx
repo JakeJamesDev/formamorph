@@ -51,6 +51,7 @@ function stubEndpoint() {
     }
     if (system.includes('player choice writer')) return sseResponse(sseReply('1. Wait\n2. Go'));
     if (system.includes('stat tracker')) return sseResponse(sseReply(''));
+    if (system.includes('answer one question about the player character')) return sseResponse(sseReply('Yes'));
     if (system.includes('You keep track of where the player character is')) return sseResponse(sseReply('NONE'));
     return sseResponse(sseReply('Bram nods at you across the quiet harbor.'));
   }));

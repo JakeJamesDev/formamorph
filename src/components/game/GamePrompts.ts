@@ -234,6 +234,15 @@ Find the place where the player character's body is when this narration ends. Re
 - The exact name of the place from the list whose description fits it.
 - Elsewhere when no place on the list fits it.`;
 
+// The move check, sent ahead of the narrated-move request: did the player character leave at all? Built in,
+// so it is not a customizable prompt.
+export const MOVE_CHECK_PROMPT = `You read one turn of an interactive story and answer one question about the player character's own body. "I" in the action and "you" in the narration are the player character.
+<LOCATION|summary.markdown|header="Where The Player Character Began This Turn">`;
+
+export const MOVE_CHECK_USER_PROMPT = `The player character's action this turn ("I" = the player character): <PLAYER ACTION>
+<NARRATION|format=markdown|header="The Narration That Followed">
+When this narration ends, is the player character's own body in another place or another room than where they began this turn? Talk about another place, or another character going there, is a no. Reply with only yes or no.`;
+
 // The entity location request (requestType 'entityLocation'): one per turn for every follower and free
 // character in the scene, sent beside the location router. The game appends the time and each character's
 // state and closed list of replies after the user message.

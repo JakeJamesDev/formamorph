@@ -14,6 +14,8 @@ export type EntityReplyScript = string | ((offered: string[]) => string);
 
 export interface MoveReplies {
   router?: string;
+  /** The yes/no check ahead of the Narrated Move question. */
+  moved?: string;
   narrated?: string;
   entities?: Record<string, EntityReplyScript>;
 }
@@ -42,6 +44,10 @@ export function stubMoveEndpoint(narration: string, replies: MoveReplies, narrat
     if (system.includes('You are the location router')) {
       sent.push('router');
       return sseResponse(sseReply(replies.router ?? 'NONE'));
+    }
+    if (system.includes('answer one question about the player character')) {
+      sent.push('check');
+      return sseResponse(sseReply(replies.moved ?? 'Yes'));
     }
     if (system.includes('You keep track of where the player character is')) {
       sent.push('narrated');

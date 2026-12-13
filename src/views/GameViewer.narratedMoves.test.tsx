@@ -70,7 +70,7 @@ describe('a narrated move in Auto mode', () => {
 
     await playTurn('Begin.');
 
-    expect(endpoint.sent).toEqual(['narrated']);
+    expect(endpoint.sent).toEqual(['check', 'narrated']);
     await waitFor(() => expect(play.currentLocation?.id).toBe('hut'));
     // Judged at the village, the child pull would have brought Asha down out of her own hut.
     expect(whereIs('asha')).toBe('hut');
@@ -101,7 +101,7 @@ describe('a narrated move in Auto mode', () => {
     });
     await playTurn('Maela, wait for us here.');
 
-    expect(endpoint.sent).toEqual(['router', 'narrated']);
+    expect(endpoint.sent).toEqual(['router', 'check', 'narrated']);
     await waitFor(() => expect(play.currentLocation?.id).toBe('hut'));
     expect(play.entityPositions.bram).toBe('hut');
     expect(play.entityFollowers).toEqual(['bram']);
@@ -134,10 +134,23 @@ describe('a narrated move in Auto mode', () => {
     });
     await playTurn('I walk over the hills to the next town.');
 
-    expect(endpoint.sent).toEqual(['router', 'narrated']);
+    expect(endpoint.sent).toEqual(['router', 'check', 'narrated']);
     expect(play.currentLocation?.id).toBe('village');
     expect(play.entityPositions.bram).toBe('village');
     expect(endpoint.after.choices).toContain('## Current Location\n- **name:** Village');
+  });
+
+  it('leaves the player where they stand when the check says they never left', async () => {
+    renderGameViewer(worldWith(), { inGameplay: <Probe /> });
+    await screen.findByPlaceholderText(/Type your action/);
+    stubEndpoint('The square is quiet.', { narrated: 'Village' });
+    await playTurn('Begin.');
+
+    const endpoint = stubEndpoint('"Asha never leaves her hut," the old man says.', { router: 'NONE', moved: 'No', narrated: 'Hut' });
+    await playTurn('I ask about Asha.');
+
+    expect(endpoint.sent).toEqual(['router', 'check']);
+    expect(play.currentLocation?.id).toBe('village');
   });
 
   it('never runs after the router moved the player', async () => {

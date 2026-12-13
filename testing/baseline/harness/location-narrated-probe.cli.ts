@@ -5,12 +5,14 @@
 //   far      the narration carries the player 2 or 3 moves, to a place on the widened list
 //   unlisted the narration carries the player to `goes`, a place past 3 moves or not reachable, so off the list
 //
-// Four arms, all built by the real locationSuggest pass record over each scene's chip values:
+// Five arms, all built by the real locationSuggest pass record over each scene's chip values:
 //   reused   the shipped location-change prompts, as Suggest mode sends them after the narration
 //   before   the narrated-move prompts and one-move list before walkable reach (multi-hop-moves 02): the prompts
 //            frozen below, the list rendered from the scene's world cut down to the places one move away
 //   current  defaultNarratedMovePrompt with the before arm's user prompt, its answer rules in one sentence (multi-hop-moves 03)
-//   narrated defaultNarratedMovePrompt / defaultNarratedMoveUserPrompt over the walkable list
+//   narrated defaultNarratedMovePrompt / defaultNarratedMoveUserPrompt over the walkable list, with no check first
+//   checked  the narrated arm as the game sends it: the yes/no move check first, the place question after a yes.
+//            The check reads the narration, so this arm skips the control cases, which have none.
 // Every run dispatches all cases on every chosen arm together, so batch drift lands on every arm.
 //
 // After the narrated arms, a router arm sends the shipped location-change request over the control and far scenes,
@@ -19,9 +21,11 @@
 // The bar (multi-hop-moves Q10, ticket 02) is on the narrated arm's set totals: far right >= 90%, unlisted
 // moved <= 10% over the scenes whose stop no listed place holds (a move to the listed place holding the stop is
 // a hit, and those scenes report apart), carried found and stay moved no worse than the before arm's, control right >= the before arm's.
+// The check bar: the checked arm's stay moves are fewer than the narrated arm's, and no other set is worse.
 // The R1 bar (ticket 03) runs with the current arm: each narrated set total is no worse than the current arm's.
 // A move to another place than the scene names counts as a miss. Per-scene counts and the first-token and total
 // time per arm are reported beside it.
+// Every reply is written to a run record, which the Probe Viewer shows.
 //
 // Usage: npx vite-node testing/baseline/harness/location-narrated-probe.cli.ts --
 //          [--endpoint URL] [--model ID] [--runs 10] [--only carried-up,plan] [--dump <scene id>]
@@ -30,6 +34,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   defaultLocationChangePrompt, defaultLocationChangeUserPrompt, defaultNarratedMovePrompt, defaultNarratedMoveUserPrompt,
+  MOVE_CHECK_PROMPT, MOVE_CHECK_USER_PROMPT,
 } from '@/components/game/GamePrompts';
 import { authoredChipScene } from '@/lib/chipValues/authoredScene';
 import { chipValues } from '@/lib/chipValues/chipValues';
@@ -38,10 +43,12 @@ import { matchLocationResponse } from '@/lib/locationMatch';
 import { WALK_MOVE_CAP } from '@/lib/locationGraph';
 import { PROMPT_SAMPLER_PINS } from '@/lib/promptSamplers';
 import { TURN_PASSES } from '@/lib/turnPipeline/turnPasses';
-import { emptyTurnMaterial, type TurnMaterial } from '@/lib/turnPipeline/turnPlan';
+import { sendChecked } from '@/lib/turnPipeline/turnRunner';
+import { emptyTurnMaterial, type TurnMaterial, type TurnPassRequest } from '@/lib/turnPipeline/turnPlan';
 import { testInput, TEST_PROMPTS } from '@/lib/turnPipeline/turnTestInputs';
 import { migrateWorld } from '@/lib/version';
 import type { Connection, GameLocation } from '@/types';
+import { openRun } from './runRecord.mjs';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -124,11 +131,13 @@ const BEFORE_NARRATED_MOVE_USER = `The player character's action this turn ("I" 
 <NARRATION|format=markdown|header="The Narration That Followed">
 Find the place where the player character's body is when this narration ends. Reply with only one answer: the current location's name when the body is still there, the exact name of the place from the list whose description fits it, or Elsewhere when no place on the list fits it.`;
 
+const NARRATED = testInput({ prompts: { ...TEST_PROMPTS, narratedMove: defaultNarratedMovePrompt, narratedMoveUser: defaultNarratedMoveUserPrompt } }, { thinkingMode: 'off' });
 const ARMS = {
   reused: testInput({ prompts: { ...TEST_PROMPTS, narratedMove: defaultLocationChangePrompt, narratedMoveUser: defaultLocationChangeUserPrompt } }, { thinkingMode: 'off' }),
   before: testInput({ prompts: { ...TEST_PROMPTS, narratedMove: BEFORE_NARRATED_MOVE, narratedMoveUser: BEFORE_NARRATED_MOVE_USER } }, { thinkingMode: 'off' }),
   current: testInput({ prompts: { ...TEST_PROMPTS, narratedMove: defaultNarratedMovePrompt, narratedMoveUser: BEFORE_NARRATED_MOVE_USER } }, { thinkingMode: 'off' }),
-  narrated: testInput({ prompts: { ...TEST_PROMPTS, narratedMove: defaultNarratedMovePrompt, narratedMoveUser: defaultNarratedMoveUserPrompt } }, { thinkingMode: 'off' }),
+  narrated: NARRATED,
+  checked: NARRATED,
 };
 type Arm = keyof typeof ARMS;
 const chosen = argVal('--arms', '').split(',').map((a) => a.trim()).filter(Boolean);
@@ -136,6 +145,8 @@ const unknownArm = chosen.find((a) => !(a in ARMS));
 if (unknownArm) throw new Error(`no arm ${unknownArm}; arms are ${Object.keys(ARMS).join(', ')}`);
 const ARM_IDS = (Object.keys(ARMS) as Arm[]).filter((arm) => !chosen.length || chosen.includes(arm));
 const hasArm = (arm: Arm) => ARM_IDS.includes(arm);
+/** The check reads the narration, so a case with none is outside the checked arm. */
+const armsFor = (scene: Scene) => ARM_IDS.filter((arm) => arm !== 'checked' || scene.set !== 'control');
 const pass = TURN_PASSES.find((p) => p.id === 'locationSuggest');
 if (!pass) throw new Error('no locationSuggest pass');
 
@@ -181,7 +192,7 @@ function sceneMaterial(scene: Scene, world: BuiltWorld) {
   return {
     location, destinations,
     material: {
-      ...emptyTurnMaterial({ action: scene.action, effectiveAction: scene.action, turnId: 'probe', baseCtx: ctx, destinations, farDestinations }),
+      ...emptyTurnMaterial({ action: scene.action, effectiveAction: scene.action, turnId: 'probe', baseCtx: ctx, destinations, farDestinations, here: location.name }),
       ctx,
       narration: scene.narration,
     },
@@ -216,9 +227,9 @@ const materialOf = (scene: Scene): Record<Arm, ReturnType<typeof sceneMaterial>[
       }
       return undefined;
     };
-    containedIn.set(scene.id, { reused: holder(destinations), before: holder(before.destinations), current: holder(destinations), narrated: holder(destinations) });
+    containedIn.set(scene.id, { reused: holder(destinations), before: holder(before.destinations), current: holder(destinations), narrated: holder(destinations), checked: holder(destinations) });
   }
-  return { reused: material, before: before.material, current: material, narrated: material };
+  return { reused: material, before: before.material, current: material, narrated: material, checked: material };
 };
 const materials = new Map(scenes.map((s) => [s.id, materialOf(s)]));
 
@@ -227,6 +238,7 @@ if (dump) {
   if (!scene) throw new Error(`no scene ${dump}`);
   for (const arm of ARM_IDS) {
     const request = pass.buildRequest(ARMS[arm], (materials.get(scene.id) ?? materialOf(scene))[arm]);
+    if (arm === 'checked' && request.check) console.log(`=== ${arm}, the check\n--- system\n${request.check.systemPrompt}\n--- user\n${request.check.messages.map((m) => m.content).join('\n')}\n--- cap ${request.check.maxTokens}\n`);
     console.log(`=== ${arm}\n--- system\n${request.systemPrompt}\n--- user\n${request.messages.map((m) => m.content).join('\n')}\n--- cap ${request.maxTokens}\n`);
   }
   process.exit(0);
@@ -259,7 +271,7 @@ async function readStream(res: Response, began: number): Promise<{ text: string;
 }
 
 /** Sends one pass request with its sampler pin, retrying a failed call 3 times. */
-async function complete(request: ReturnType<NonNullable<typeof pass>['buildRequest']>) {
+async function complete(request: TurnPassRequest) {
   const temperature = PROMPT_SAMPLER_PINS[request.type]?.temperature;
   for (let attempt = 0; ; attempt++) {
     const began = Date.now();
@@ -282,9 +294,22 @@ async function complete(request: ReturnType<NonNullable<typeof pass>['buildReque
 
 async function send(arm: Arm, scene: Scene) {
   const material = materials.get(scene.id)![arm];
-  const reply = await complete(pass!.buildRequest(ARMS[arm], material));
-  const place = pass!.parseResponse(reply.raw, material);
-  return { ...reply, got: typeof place === 'string' ? place : 'NONE' };
+  // A scene with no action is an opening.
+  const { check, ...place } = pass!.buildRequest({ ...ARMS[arm], isGameStarted: scene.action !== '' || scene.set === 'control' }, material);
+  const replies: (Awaited<ReturnType<typeof complete>> & { request: TurnPassRequest })[] = [];
+  const raw = await sendChecked(arm === 'checked' && check ? { ...place, check } : place, async (request) => {
+    const reply = await complete(request);
+    replies.push({ ...reply, request });
+    return reply.raw;
+  });
+  const last = replies[replies.length - 1];
+  const parsed = pass!.parseResponse(raw, material);
+  return {
+    raw: replies.map((reply) => reply.raw).join(' → '), got: typeof parsed === 'string' ? parsed : 'NONE',
+    firstMs: replies.slice(0, -1).reduce((ms, reply) => ms + reply.totalMs, last.firstMs), totalMs: replies.reduce((ms, reply) => ms + reply.totalMs, 0),
+    system: replies.map((reply) => reply.request.systemPrompt).join('\n\n=== then ===\n\n'),
+    user: replies.map((reply) => reply.request.messages.map((m) => m.content).join('\n')).join('\n\n=== then ===\n\n'),
+  };
 }
 
 /** Runs `jobs` with at most `limit` in flight. */
@@ -308,11 +333,34 @@ const misses: string[] = [];
 const contained = new Map<string, number>();
 const timing = Object.fromEntries(ARM_IDS.map((arm) => [arm, { first: [] as number[], total: [] as number[] }])) as Record<Arm, { first: number[]; total: number[] }>;
 console.log(`model ${model} · runs ${runs} · scenes ${scenes.length} · arms ${ARM_IDS.join(', ')}`);
+const ARM_NOTES: Record<Arm, string> = {
+  reused: 'The location-change prompts, sent after the narration.',
+  before: 'The narrated-move prompts and one-move list from before walkable reach.',
+  current: 'The place question with its answer rules in one sentence.',
+  narrated: 'The place question alone.',
+  checked: 'As the game sends it: the yes/no check first, the place question after a yes.',
+};
+const record = openRun({
+  probe: 'location-narrated', mode: 'ab', endpoint, model, runs, world: 'Location-narrated and location-router cases',
+  arms: [...ARM_IDS.map((id) => ({ id, description: ARM_NOTES[id] })), { id: 'router', description: 'The location-change request before the narration.' }],
+  metrics: [
+    { id: 'right', label: 'Right place', better: 'higher' },
+    { id: 'moved', label: 'Moved the player', better: 'lower' },
+    { id: 'ms', label: 'Response time (ms)', better: 'lower' },
+  ],
+}, { prompts: { narratedMove: defaultNarratedMovePrompt, narratedMoveUser: defaultNarratedMoveUserPrompt, moveCheck: MOVE_CHECK_PROMPT, moveCheckUser: MOVE_CHECK_USER_PROMPT } });
+const writeReply = (arm: Arm | 'router', scene: Scene, run: number, reply: { system: string; user: string; raw: string; got: string; totalMs: number }) => record.write({
+  case: `${scene.set}/${scene.id} r${run + 1}`, arm, input: { case: `${scene.set}/${scene.id}`, run: run + 1, at: scene.at, want: scene.expect, got: reply.got },
+  request: { messages: [{ role: 'system', content: reply.system }, { role: 'user', content: reply.user }] }, output: reply.raw,
+  metrics: { right: Number(reply.got === scene.expect), moved: Number(reply.got !== 'NONE'), ms: reply.totalMs },
+  items: [], evidence: [],
+});
 const begun = Date.now();
 
 for (let run = 0; run < runs; run++) {
-  const jobs = scenes.flatMap((scene) => ARM_IDS.map((arm) => async () => ({ scene, arm, ...await send(arm, scene) })));
-  for (const { scene, arm, raw, got, firstMs, totalMs } of await pool(jobs, poolSize)) {
+  const jobs = scenes.flatMap((scene) => armsFor(scene).map((arm) => async () => ({ scene, arm, ...await send(arm, scene) })));
+  for (const { scene, arm, raw, got, firstMs, totalMs, system, user } of await pool(jobs, poolSize)) {
+    writeReply(arm, scene, run, { system, user, raw, got, totalMs });
     if (!Number.isNaN(firstMs)) timing[arm].first.push(firstMs);
     timing[arm].total.push(totalMs);
     const row = perScene.get(scene.id) ?? Object.fromEntries(ARM_IDS.map((a) => [a, cell()])) as Record<Arm, ReturnType<typeof cell>>;
@@ -350,11 +398,11 @@ for (const set of ['carried', 'stay', 'far', 'unlisted', 'control'] as const) {
     const row = perScene.get(s.id)!;
     const count = hopsOf.get(s.id);
     const hops = count === undefined ? '' : count === Infinity ? ' (unreachable)' : ` (${count} moves)`;
-    console.log(`  ${(s.id + hops).padEnd(34)}${ARM_IDS.map((arm) => `${metric.of(row[arm])}/${row[arm].n}`.padStart(16)).join('')}`);
+    console.log(`  ${(s.id + hops).padEnd(34)}${ARM_IDS.map((arm) => `${row[arm].n ? `${metric.of(row[arm])}/${row[arm].n}` : '-'}`.padStart(16)).join('')}`);
   }
   const setTotal = (arm: Arm) => {
     const t = totals(set, arm);
-    return `${metric.of(t)}/${t.n} (${pct(metric.of(t), t.n)})`.padStart(16);
+    return (t.n ? `${metric.of(t)}/${t.n} (${pct(metric.of(t), t.n)})` : '-').padStart(16);
   };
   console.log(`  ${'TOTAL'.padEnd(34)}${ARM_IDS.map(setTotal).join('')}`);
 }
@@ -419,6 +467,16 @@ if (hasArm('narrated') && hasArm('current')) {
     ['control right', rate('control', 'narrated', 'right'), rate('control', 'narrated', 'right') >= rate('control', 'current', 'right')],
   ]);
 }
+if (hasArm('checked') && hasArm('narrated')) {
+  const [checked, plain] = [scored('checked', false), scored('narrated', false)];
+  console.log('\nbar, checked arm against narrated: fewer stay moves, every other set no worse');
+  report([
+    ['stay moved', rate('stay', 'checked', 'moved'), rate('stay', 'checked', 'moved') < rate('stay', 'narrated', 'moved')],
+    ['carried found', rate('carried', 'checked', 'right'), rate('carried', 'checked', 'right') >= rate('carried', 'narrated', 'right')],
+    ['far right', rate('far', 'checked', 'right'), rate('far', 'checked', 'right') >= rate('far', 'narrated', 'right')],
+    ['unlisted moved', checked.moved / checked.n, checked.moved / checked.n <= plain.moved / plain.n],
+  ]);
+}
 if (misses.length) console.log(`\nmisses:\n  ${misses.join('\n  ')}`);
 console.log(`\nwall ${Math.round((Date.now() - begun) / 1000)}s`);
 
@@ -444,7 +502,12 @@ const routerBegun = Date.now();
 for (let run = 0; run < runs; run++) {
   await pool(routerScenes.map((scene) => async () => {
     const { material } = sceneMaterial(scene, built[scene.world]);
-    const { raw } = await complete(routerPass.buildRequest(routerInput, material));
+    const request = routerPass.buildRequest(routerInput, material);
+    const { raw, totalMs } = await complete(request);
+    const routed = RULES.exact(raw, material);
+    writeReply('router', scene, run, {
+      system: request.systemPrompt, user: request.messages.map((m) => m.content).join('\n'), raw, got: typeof routed === 'string' ? routed : 'NONE', totalMs,
+    });
     const row = routerRows.get(scene.id)!;
     for (const rule of RULE_IDS) {
       const place = RULES[rule](raw, material) ?? 'NONE';
@@ -478,3 +541,4 @@ for (const set of ['control', 'far'] as const) {
 }
 if (routerMisses.length) console.log(`\nrouter misses:\n  ${routerMisses.join('\n  ')}`);
 console.log(`\nrouter wall ${Math.round((Date.now() - routerBegun) / 1000)}s`);
+console.log(`run ${record.id}`);

@@ -113,6 +113,17 @@ interface PlannedRequest {
 const isBatched = (stage: TurnStage, plan: TurnPlan): boolean =>
   stage === 'postNarration' && plan.concurrency === 'parallel';
 
+/** Whether a check's reply says no. Any other reply lets the main request go out. */
+const saysNo = (reply: string): boolean => /^[^a-z]*no(?![a-z])/i.test(reply);
+
+/** Send a request, its {@link TurnPassRequest.check} first. A no, or a stop, answers it with an empty reply. */
+export async function sendChecked(
+  request: TurnPassRequest, send: (request: TurnPassRequest) => Promise<string>, signal?: AbortSignal,
+): Promise<string> {
+  if (request.check && (saysNo(await send(request.check)) || signal?.aborted)) return '';
+  return send(request);
+}
+
 export async function runTurn(input: TurnRunnerInput): Promise<TurnResult> {
   const { plan, request, signal, advance, onPassSettled } = input;
   let material: TurnMaterial = { ...input.material };
@@ -160,7 +171,7 @@ export async function runTurn(input: TurnRunnerInput): Promise<TurnResult> {
   };
 
   const send = (planned: PlannedRequest): Promise<string> => {
-    const answer = request(planned.request, { signal });
+    const answer = sendChecked(planned.request, (each) => request(each, { signal }), signal);
     return answer.then(
       (raw) => {
         onPassSettled?.(planned.pass.id, { ok: true });

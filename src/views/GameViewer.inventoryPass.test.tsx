@@ -49,6 +49,7 @@ function stubEndpoint(inventoryReply = GAIN_KEY) {
     if (!init?.body) return new Response(JSON.stringify({ data: [{ id: 'm' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     const { messages } = JSON.parse(init.body as string) as { messages: { role: string; content: string }[] };
     const system = messages.find((m) => m.role === 'system')?.content ?? '';
+    if (system.includes('answer one question about the player character')) return sseResponse(sseReply('Yes'));
     if (system.includes('location router') || system.includes('You keep track of where the player character is')) {
       return sseResponse(sseReply(calls.route));
     }

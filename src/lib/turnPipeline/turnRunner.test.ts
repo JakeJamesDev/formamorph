@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { planTurn } from './planTurn';
 import { computeTurnCommit } from './computeTurnCommit';
 import { runTurn, type TurnPassOutcome, type TurnRequestAdapter, type TurnResult } from './turnRunner';
+import { TURN_PASS_CAPS } from './turnPasses';
 import { TEST_PROMPTS, testInput } from './turnTestInputs';
 import type { TurnMaterial, TurnPassId, TurnPassSubject, TurnPlanInput, TurnSettings } from './turnPlan';
 import type { ParsedDirector } from '@/lib/stagedPlanning';
@@ -16,9 +17,11 @@ import type { Connection, Entity, GameLocation, ImageAttachment, RequestMessage 
 
 const DIRECTOR_ANSWER = 'Scene: the dock at dusk\nCast:\n- Maela — watching the water\n- Bram — coiling rope';
 
-/** Canned answers by request type; anything unlisted answers with its own type name. */
+/** Canned answers by request type; anything unlisted answers with its own type name. The yes/no check ahead of the
+ *  narrated move reads as its own type, `moveCheck`. */
 const ANSWERS: Partial<Record<string, string>> = {
   locationChange: 'The Long Pier',
+  moveCheck: 'Yes',
   director: DIRECTOR_ANSWER,
   character: 'I want to be left alone.',
   storyboard: 'Maela turns away.',
@@ -80,16 +83,17 @@ const makeFake = (options: FakeOptions = {}) => {
   const adapter: TurnRequestAdapter = async (request) => {
     inFlight += 1;
     peak = Math.max(peak, inFlight);
-    seen.push({ id: request.type, type: request.type, inFlight });
+    const type = request.type === 'narratedMove' && request.maxTokens === TURN_PASS_CAPS.moveCheck ? 'moveCheck' : request.type;
+    seen.push({ id: type, type, inFlight });
     try {
-      options.onDispatch?.(request.type);
+      options.onDispatch?.(type);
       // Give every in-flight sibling a chance to start before the first answer lands, so a batched stage
       // genuinely overlaps rather than resolving in dispatch order by accident.
       await Promise.resolve();
       await Promise.resolve();
-      const override = options.answers?.[request.type];
+      const override = options.answers?.[type];
       if (typeof override === 'function') return override();
-      return override ?? ANSWERS[request.type] ?? request.type;
+      return override ?? ANSWERS[type] ?? type;
     } finally {
       inFlight -= 1;
     }
@@ -358,7 +362,7 @@ describe('the entity location requests', () => {
     });
     ok(result);
     const after = types.slice(types.indexOf('narration') + 1);
-    expect(after).toEqual(['choices', 'statUpdates', 'narratedMove', 'entityLocation', 'timePassed']);
+    expect(after).toEqual(['choices', 'statUpdates', 'moveCheck', 'narratedMove', 'entityLocation', 'timePassed']);
   });
 
   it('ask after the narration in the suggest batch', async () => {
@@ -366,7 +370,10 @@ describe('the entity location requests', () => {
     ok(result);
     const after = seen.slice(seen.findIndex((s) => s.type === 'narration') + 1);
     expect(after.filter((s) => s.type === 'entityLocation')).toHaveLength(1);
-    expect(after.map((s) => s.inFlight)).toEqual(after.map((_, i) => i + 1));
+    // The place question waits on its check; every other request goes out in one batch.
+    const batch = after.filter((s) => s.type !== 'narratedMove');
+    expect(batch).toHaveLength(after.length - 1);
+    expect(batch.map((s) => s.inFlight)).toEqual(batch.map((_, i) => i + 1));
   });
 });
 
@@ -964,21 +971,50 @@ describe('image attachments', () => {
 
 describe('the narrated move', () => {
   const NONE = { locationChange: 'NONE', narratedMove: 'The Long Pier' };
-  const afterNarration = (types: string[]) => types.slice(types.indexOf('narration') + 1, types.indexOf('narration') + 3);
+  const afterNarration = (types: string[]) => types.slice(types.indexOf('narration') + 1, types.indexOf('narration') + 4);
 
   it('follows the narration in Auto mode when the router found no move, before the passes after it', async () => {
     const { result, types } = await run({ answers: NONE });
     const finished = ok(result);
-    expect(afterNarration(types)).toEqual(['narratedMove', 'choices']);
-    const check = outcome(finished, 'narratedMove');
-    expect(check.request.messages[0].content).toBe(`Carried: I read the notices. | ${ANSWERS.narration}`);
-    expect(check.parsed).toBe('The Long Pier');
+    expect(afterNarration(types)).toEqual(['moveCheck', 'narratedMove', 'choices']);
+    const move = outcome(finished, 'narratedMove');
+    expect(move.request.messages[0].content).toBe(`Carried: I read the notices. | ${ANSWERS.narration}`);
+    expect(move.parsed).toBe('The Long Pier');
+  });
+
+  it.each(['No', 'no.', '**No**', 'No, they stay at the desk.'])('asks for no place when the check says no (%s)', async (moveCheck) => {
+    const { result, types } = await run({ answers: { ...NONE, moveCheck } });
+    const finished = ok(result);
+    expect(types).toContain('moveCheck');
+    expect(types).not.toContain('narratedMove');
+    expect(outcome(finished, 'narratedMove').parsed).toBeNull();
+    expect(finished.material.moved).toBeFalsy();
+  });
+
+  it.each(['yes', '', 'Not sure', 'Now in the loft'])('asks for the place on any reply but a no (%j)', async (moveCheck) => {
+    const { result } = await run({ answers: { ...NONE, moveCheck } });
+    expect(outcome(ok(result), 'narratedMove').parsed).toBe('The Long Pier');
+  });
+
+  it('asks for no place once the player stops the turn at the check', async () => {
+    const controller = new AbortController();
+    const { result, types } = await run({
+      answers: NONE, signal: controller.signal, onDispatch: (type) => { if (type === 'moveCheck') controller.abort(); },
+    });
+    expect(result.status).toBe('aborted');
+    expect(types).not.toContain('narratedMove');
+  });
+
+  it('leaves the turn going when the check itself fails, and moves nobody', async () => {
+    const { result, types } = await run({ answers: { ...NONE, moveCheck: () => { throw new Error('down'); } } });
+    expect(outcome(ok(result), 'narratedMove').parsed).toBeNull();
+    expect(types).toContain('choices');
   });
 
   it('runs alone before the passes after it when dispatching serially too', async () => {
     const { result, types } = await run({ answers: NONE, settings: { concurrentTurnRequests: false } });
     ok(result);
-    expect(afterNarration(types)).toEqual(['narratedMove', 'choices']);
+    expect(afterNarration(types)).toEqual(['moveCheck', 'narratedMove', 'choices']);
   });
 
   it('never runs after the router moved the player: one move per turn', async () => {
@@ -998,7 +1034,14 @@ describe('the narrated move', () => {
     const { result, types } = await run({ answers: NONE, input: { isGameStarted: false } });
     const finished = ok(result);
     expect(types).not.toContain('locationChange');
+    expect(types.indexOf('moveCheck')).toBeGreaterThan(types.indexOf('narration'));
     expect(outcome(finished, 'narratedMove').request.messages[0].content).toBe(`Carried:  | ${ANSWERS.narration}`);
+  });
+
+  it('leaves the player at the authored start when the opening takes them nowhere', async () => {
+    const { result, types } = await run({ answers: { ...NONE, moveCheck: 'No' }, input: { isGameStarted: false } });
+    expect(outcome(ok(result), 'narratedMove').parsed).toBeNull();
+    expect(types).not.toContain('narratedMove');
   });
 
   it('names no place when the story went Elsewhere, even past a listed one', async () => {
@@ -1006,7 +1049,7 @@ describe('the narrated move', () => {
     expect(outcome(ok(result), 'narratedMove').parsed).toBeNull();
   });
 
-  it('leaves the turn going when the check fails', async () => {
+  it('leaves the turn going when the place question fails', async () => {
     const { result, types } = await run({ answers: { ...NONE, narratedMove: () => { throw new Error('down'); } } });
     ok(result);
     expect(types).toContain('choices');
@@ -1031,6 +1074,12 @@ describe('the Suggest mode offer', () => {
     });
     expect(commit?.suggestedLocation).toBe('The Long Pier');
     expect(commit?.turn.locationId).toBe('dock');
+  });
+
+  it('offers no move when the check says no', async () => {
+    const { result, types } = await run({ answers: { moveCheck: 'No', narratedMove: 'The Long Pier' }, settings: { locationAutoApply: false } });
+    expect(outcome(ok(result), 'locationSuggest').parsed).toBeNull();
+    expect(types).not.toContain('narratedMove');
   });
 
   it('offers no move when the story went Elsewhere', async () => {

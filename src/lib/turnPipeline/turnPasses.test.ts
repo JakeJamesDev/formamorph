@@ -178,8 +178,20 @@ describe('turn pass requests', () => {
       expect(request.messages).toEqual([{ role: 'user', content: 'Carried: I read the notices. | You climb the ladder.' }]);
     });
 
-    it('sends the opening narration with no action', () => {
+    it.each(['narratedMove', 'locationSuggest'] as const)('checks first whether the player left the place they began in (%s)', (id) => {
+      const ctx = layerValues(material().ctx, { '<LOCATION|summary.markdown>': '- **name:** The Dock' });
+      const { check } = build(id, { ctx, narration: 'You climb the ladder.' });
+      expect(check?.type).toBe('narratedMove');
+      expect(check?.maxTokens).toBe(TURN_PASS_CAPS.moveCheck);
+      expect(check?.systemPrompt).toContain('The Dock');
+      expect(check?.messages[0].content).toContain('I read the notices.');
+      expect(check?.messages[0].content).toContain('You climb the ladder.');
+    });
+
+    it('sends the opening narration with no action, in the check too', () => {
       const request = build('narratedMove', { narration: 'You wake in the loft.' }, { isGameStarted: false });
+      expect(request.check?.messages[0].content).toContain('You wake in the loft.');
+      expect(request.check?.messages[0].content).not.toContain('I read the notices.');
       expect(request.messages[0].content).toBe('Carried:  | You wake in the loft.');
     });
 
