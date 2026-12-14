@@ -1,10 +1,10 @@
 # Spec: On-Device Downloads
 
-Status: done
-Status note: Closed 2026-12-14, tickets 01 to 05, last landing 1072064b6. Review: spec text corrected, one gap fixed in 537129585. 4 gaps deferred to the backlog. Gates green on 2026-12-14.
+Status: ready-for-agent
+Status note: Opened again on 2026-12-14 for ticket 06, from the close review. Tickets 01 to 05 closed on 2026-12-14, last landing 1072064b6. Review: spec text corrected, one gap fixed in 537129585. 2 gaps deferred to the backlog. Gates green on 2026-12-14.
 Spec session: on-device-downloads — spec
 
-Rulings are Q1 to Q17, listed under Rulings below. The prototype and its verdict are under Further Notes.
+Rulings are Q1 to Q19, listed under Rulings below. The prototype and its verdict are under Further Notes.
 
 ## Problem Statement
 
@@ -39,6 +39,8 @@ A player cannot see in one place what is on the device or how large it is. Some 
 | Q15 | The tests go to one new seam: a single downloads module that holds the state, size and actions of every row. |
 | Q16 | Canceling a newer version of the Character Mentions model skips that version. The app does not download it again by itself. |
 | Q17 | Canceling a change of Mentions Model while the earlier model still works returns the setting to the earlier choice. Character Mentions stays on. |
+| Q18 | After a failed change of Mentions Model, the earlier model keeps working. The setting keeps the new choice, and the error and Retry show. |
+| Q19 | A Character Mentions model that is on the device but does not start follows the Semantic Model's rule: the row is ready and the circle shows no failure. Settings shows the error and Retry. |
 
 The user confirmed these points together with the rulings: the list shows in Simple and Advanced. A failed download leaves the setting on. Delete works during a game and takes effect at once. On mobile, descriptions and errors wrap. In a mobile game, the ring sits on the ⋯ button, and that menu gets a Downloads row.
 
@@ -167,7 +169,8 @@ interface DownloadItem {
 - A newer version downloads while the present model still works. The circle and the row show it. No feature waits for it, so Cancel and a failure keep the present model and leave the setting on.
 - A canceled version stays skipped (Q16) until a newer one comes out, or the player deletes and downloads the model.
 - A failed update is quiet: the row stays ready with no error and no Retry, and the circle shows no failure. The next session tries again. Otherwise an offline player would see a failure at every start.
-- When the player changes Mentions Model, the present model keeps working until the new one is ready. Cancel returns to the earlier choice (Q17), or to the model in use when the earlier choice is not known. A failure shows the error and Retry, as today, and keeps the earlier model's files.
+- When the player changes Mentions Model, the present model keeps working until the new one is ready. Cancel returns to the earlier choice (Q17), or to the model in use when the earlier choice is not known. After a failure the present model keeps working, the setting keeps the new choice, and the error and Retry show (Q18).
+- When all files of the model are on the device but it does not start, the row is ready and the circle shows no failure (Q19). The row in Settings and the main menu's story card show the error and Retry.
 - The row does not name the large or the small model. It shows the size of the model in use. With no model in use, it shows the size of the one that downloads. The progress always shows the download that runs.
 
 **Text to Speech**
@@ -285,8 +288,3 @@ A live check covers what these cannot: one real download and delete of each mode
 
 - The voice library downloads its files itself today. Check early that it opens files that the app put in the cache, with no request to the network.
 - Check that a canceled Semantic Model download really stops the transfer, and not only its display. Settled in ticket 05: at most 1.5 MB more arrived after a cancel at the real host.
-
-**Not settled by this spec.** Both work as they did before this effort, and both are in the backlog.
-
-- A failed change of Mentions Model stops Character Mentions until Retry, although the earlier model's files stay.
-- A Character Mentions model that is on the device but does not start shows as a failed download, in the list and in the circle.
