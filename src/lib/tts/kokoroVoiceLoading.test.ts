@@ -46,9 +46,21 @@ describe('voice loading', () => {
     await tts.generate('b', { voice: 'am_adam' });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock).toHaveBeenCalledWith(voiceUrl('am_adam'));
+    expect(fetchMock).toHaveBeenCalledWith(voiceUrl('am_adam'), expect.anything());
     expect(stored.has(voiceUrl('am_adam'))).toBe(true);
     expect((calls[0].style.data as Float32Array)[0]).toBe(1);
+  });
+
+  it('saves a voice again for the next model after its file was deleted', async () => {
+    const stored = new Map<string, ArrayBuffer>();
+    stubCache(stored);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(voiceBytes())));
+    await client().client.generate('a', { voice: 'am_puck' });
+    stored.clear();
+
+    await client().client.generate('b', { voice: 'am_puck' });
+
+    expect([...stored.keys()]).toEqual([voiceUrl('am_puck')]);
   });
 
   it('reads a voice from the browser cache without fetching', async () => {

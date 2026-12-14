@@ -8,8 +8,10 @@ vi.mock('@huggingface/transformers', async (importOriginal) => ({
   AutoTokenizer: { from_pretrained: loadTokenizer },
 }));
 
-import { embeddingFileUrl, EMBEDDING_WEIGHTS_FILE } from '../embeddingModelFiles';
-import { KokoroClient, KOKORO_MODEL_ID, KOKORO_MODEL_REVISION } from './kokoroClient';
+import { AutoConfig, env } from '@huggingface/transformers';
+import { embeddingFileUrl, EMBEDDING_WEIGHTS_FILE, MODEL_CACHE_NAME } from '../embeddingModelFiles';
+import { KokoroClient } from './kokoroClient';
+import { KOKORO_MODEL_ID, KOKORO_MODEL_REVISION, kokoroFileUrl } from './kokoroModelFiles';
 
 const official = (file: string) => `https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/${file}`;
 const OFFICIAL_MODEL_FILES = ['config.json', 'tokenizer.json', 'tokenizer_config.json', 'onnx/model.onnx'].map(official);
@@ -40,68 +42,37 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
+describe('the speech library', () => {
+  it('opens a file the app cached at its pinned address, with no request', async () => {
+    const request = vi.fn(async () => new Response('', { status: 404 }));
+    vi.stubGlobal('fetch', request);
+    vi.stubGlobal('caches', {
+      open: async (name: string) => ({
+        match: async (url: string) => (name === MODEL_CACHE_NAME && url === kokoroFileUrl('config.json')
+          ? new Response('{"model_type":"style_text_to_speech_2"}') : undefined),
+      }),
+    });
+    const { useBrowserCache } = env;
+    env.useBrowserCache = true;
+    try {
+      const config = await AutoConfig.from_pretrained(KOKORO_MODEL_ID, { revision: KOKORO_MODEL_REVISION });
+      expect(config).toMatchObject({ model_type: 'style_text_to_speech_2' });
+      expect(request).not.toHaveBeenCalled();
+    } finally {
+      env.useBrowserCache = useBrowserCache;
+    }
+  });
+});
+
 describe('KokoroClient.load', () => {
   it('loads the hosted model and its tokenizer at the pinned revision', async () => {
     stubCaches({});
 
     const client = await KokoroClient.load({ dtype: 'fp32', device: 'webgpu' });
 
-    expect(loadModel).toHaveBeenCalledWith(KOKORO_MODEL_ID, { dtype: 'fp32', device: 'webgpu', revision: KOKORO_MODEL_REVISION, progress_callback: undefined });
-    expect(loadTokenizer).toHaveBeenCalledWith(KOKORO_MODEL_ID, { revision: KOKORO_MODEL_REVISION, progress_callback: undefined });
+    expect(loadModel).toHaveBeenCalledWith(KOKORO_MODEL_ID, { dtype: 'fp32', device: 'webgpu', revision: KOKORO_MODEL_REVISION });
+    expect(loadTokenizer).toHaveBeenCalledWith(KOKORO_MODEL_ID, { revision: KOKORO_MODEL_REVISION });
     expect(client.model).toBe(await loadModel.mock.results[0].value);
-  });
-
-  it('reports the bytes read across the model and tokenizer files, and ignores events without bytes', async () => {
-    stubCaches({});
-    type Callback = (info: Record<string, unknown>) => void;
-    loadModel.mockImplementation(async (_id: string, options: { progress_callback: Callback }) => {
-      options.progress_callback({ status: 'initiate', file: 'onnx/model.onnx' });
-      options.progress_callback({ status: 'progress', file: 'onnx/model.onnx', loaded: 100, total: 1000 });
-      options.progress_callback({ status: 'progress', file: 'onnx/model.onnx', loaded: 400, total: 1000 });
-      options.progress_callback({ status: 'done', file: 'onnx/model.onnx' });
-      return Object.assign(vi.fn(), { dispose: vi.fn() });
-    });
-    loadTokenizer.mockImplementation(async (_id: string, options: { progress_callback: Callback }) => {
-      options.progress_callback({ status: 'progress', file: 'tokenizer.json', loaded: 50, total: 50 });
-      return vi.fn();
-    });
-    const seen: unknown[] = [];
-
-    await KokoroClient.load({ onProgress: (progress) => seen.push(progress) });
-
-    expect(seen).toEqual([
-      { loaded: 100, total: 1000 },
-      { loaded: 400, total: 1000 },
-      { loaded: 450, total: 1050 },
-    ]);
-  });
-
-  it('reports a download of thousands of chunks a few hundred times, ending on the full size', async () => {
-    stubCaches({});
-    const total = 325534541;
-    const chunk = 65536;
-    loadModel.mockImplementation(async (_id: string, options: { progress_callback: (info: Record<string, unknown>) => void }) => {
-      for (let loaded = chunk; loaded < total; loaded += chunk) options.progress_callback({ status: 'progress', file: 'onnx/model.onnx', loaded, total });
-      options.progress_callback({ status: 'progress', file: 'onnx/model.onnx', loaded: total, total });
-      return Object.assign(vi.fn(), { dispose: vi.fn() });
-    });
-    const seen: { loaded: number; total: number }[] = [];
-
-    await KokoroClient.load({ onProgress: (progress) => seen.push(progress) });
-
-    expect(seen.length).toBeGreaterThan(100);
-    expect(seen.length).toBeLessThan(250);
-    expect(seen.at(-1)).toEqual({ loaded: total, total });
-    const gaps = seen.slice(1).map((p, i) => p.loaded - seen[i].loaded);
-    expect(Math.max(...gaps)).toBeLessThan(total * 0.01);
-  });
-
-  it('asks the library for no progress when the caller wants none', async () => {
-    stubCaches({});
-
-    await KokoroClient.load();
-
-    expect(loadModel.mock.calls[0][1].progress_callback).toBeUndefined();
   });
 
   it('removes the official model files an earlier build cached, and nothing else', async () => {
@@ -127,8 +98,8 @@ describe('KokoroClient.load', () => {
     const client = await KokoroClient.load({ dtype: 'fp32', device: 'webgpu' });
 
     expect(client.model).toBe(officialModel);
-    expect(loadModel).toHaveBeenLastCalledWith(OFFICIAL_MODEL_ID, { dtype: 'fp32', device: 'webgpu', revision: undefined, progress_callback: undefined });
-    expect(loadTokenizer).toHaveBeenLastCalledWith(OFFICIAL_MODEL_ID, { revision: undefined, progress_callback: undefined });
+    expect(loadModel).toHaveBeenLastCalledWith(OFFICIAL_MODEL_ID, { dtype: 'fp32', device: 'webgpu', revision: undefined });
+    expect(loadTokenizer).toHaveBeenLastCalledWith(OFFICIAL_MODEL_ID, { revision: undefined });
     expect([...stores['transformers-cache']]).toEqual(OFFICIAL_MODEL_FILES);
     warn.mockRestore();
   });

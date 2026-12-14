@@ -230,7 +230,6 @@
     "generatingSentence": "Generando la oración {{done, number}} de {{total, number}}…",
     "unloading": "Liberando…",
     "unload": "Liberar modelo",
-    "noWebGpu": "Este navegador no es compatible con WebGPU, así que Texto a voz no puede ejecutarse. Abre Formamorph en un navegador con WebGPU, como Chrome o Edge.",
     "lowVram": "Poca VRAM: se necesitan unos {{needed, number}} MB y hay {{free, number}} MB libres. La carga podría fallar.",
     "loadFailed": "No se pudo cargar el modelo de Texto a voz. Inténtalo de nuevo.",
     "load": "Cargar modelo"

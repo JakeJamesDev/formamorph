@@ -1,7 +1,7 @@
 # 05: Semantic Model in the Downloads List
 
 Status: ready-for-agent
-Status note: Do not start before the last ticket of the memory-settings-rework effort lands. It replaces the settings that this row turns off.
+Status note: The memory-settings-rework effort that this ticket waited for landed its last ticket as 3d756b080 (2026-12-13). Only 04 blocks this one now.
 Blocked by: 04
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high

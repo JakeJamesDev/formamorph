@@ -767,6 +767,11 @@
     "characterMentions": {
       "afterDelete": "You can download it again at any time."
     },
+    "textToSpeech": {
+      "name": "Text to Speech",
+      "description": "Reads the narration aloud",
+      "afterDelete": "The voice model downloads again when you next use Text to Speech."
+    },
     "linkedImages": {
       "name": "Linked Images",
       "description": "Keeps copies of your worlds’ linked images so they show offline",
@@ -3051,7 +3056,9 @@
   },
   "tts": {
     "voiceFailed": "Voice \"{{voice}}\" failed to load ({{status}}).",
-    "phonemesFailed": "Phoneme data failed to load ({{status}})."
+    "phonemesFailed": "Phoneme data failed to load ({{status}}).",
+    "noWebGpu": "This browser doesn't support WebGPU, so Text to Speech can't run. Open Formamorph in a browser with WebGPU, such as Chrome or Edge.",
+    "fileIncomplete": "A downloaded file is incomplete"
   },
   "openingPick": {
     "world": "World",

@@ -1,4 +1,5 @@
-// Checks the app's embedding module against the real model. Run with `npm run check:embedding-model`.
+// Checks the app's embedding module against the real model, and each model pin against its upload.
+// Run with `npm run check:embedding-model`.
 // The first run downloads the model (about 23 MB) into the transformers.js cache.
 // --measure prints how far the correct runs and the two faults sit from the saved vectors.
 // --save writes the saved vectors again, for a new model.
@@ -7,7 +8,7 @@ import { loadEmbedder, type Embedder } from '@/lib/embedder';
 import { EMBEDDING_MODEL_REVISION } from '@/lib/embeddingModelFiles';
 import { cosineSimilarity, EMBEDDING_MODEL_ID } from '@/lib/memoryRelevance';
 import { decodeVector } from '@/lib/formaquestion/sectionVectors';
-import { checkCosines, checkEmbeddingModel, checkModelSize, saveCheck, savedCheck } from './embeddingModelCheck';
+import { checkCosines, checkEmbeddingModel, checkModelSize, checkVoiceModelFiles, saveCheck, savedCheck } from './embeddingModelCheck';
 
 const { embed } = await loadEmbedder();
 if (process.argv.includes('--save')) await saveCheck(embed);
@@ -40,5 +41,6 @@ if (process.argv.includes('--measure')) {
   console.log(`The mean of the tokens has ${size} numbers, and a vector of another length scores 0.`);
 }
 
+await checkVoiceModelFiles();
 await checkModelSize();
 await checkEmbeddingModel(embed);

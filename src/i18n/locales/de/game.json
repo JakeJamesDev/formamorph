@@ -3000,7 +3000,8 @@
   },
   "tts": {
     "voiceFailed": "Stimme „{{voice}}“ konnte nicht geladen werden ({{status}}).",
-    "phonemesFailed": "Phonemdaten konnten nicht geladen werden ({{status}})."
+    "phonemesFailed": "Phonemdaten konnten nicht geladen werden ({{status}}).",
+    "noWebGpu": "Dieser Browser unterstützt kein WebGPU, daher kann die Sprachausgabe nicht laufen. Öffne Formamorph in einem Browser mit WebGPU, etwa Chrome oder Edge."
   },
   "openingPick": {
     "world": "Welt",

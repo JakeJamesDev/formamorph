@@ -5,6 +5,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { isEnglishLanguage } from '@/lib/languages';
+import { hasWebGpu } from '@/lib/webGpu';
 import { disposeCoref, loadCorefModel, resolveCoreference } from './corefClient';
 import { browserStoreDeps } from './corefModelStore';
 import { createCharacterMentions, type CharacterMentions, type CharacterMentionsState } from './characterMentions';
@@ -12,15 +13,6 @@ import { createCharacterMentions, type CharacterMentions, type CharacterMentions
 /** The published manifest (Q43). Dev reads the local one `vite.config.js` serves. */
 export const COREF_MANIFEST_URL: string = import.meta.env.VITE_COREF_MANIFEST_URL
   || (import.meta.env.DEV ? '/coref-dev/manifest.json' : 'https://assets.formamorph.ai/coref/manifest.json');
-
-async function hasWebGpu(): Promise<boolean> {
-  try {
-    const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
-    return !!gpu && !!(await gpu.requestAdapter());
-  } catch {
-    return false;
-  }
-}
 
 let instance: CharacterMentions | null = null;
 

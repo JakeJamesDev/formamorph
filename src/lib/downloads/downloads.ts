@@ -4,7 +4,7 @@
  * items share live here.
  */
 
-export type DownloadId = 'characterMentions' | 'linkedImages';
+export type DownloadId = 'characterMentions' | 'textToSpeech' | 'linkedImages';
 export type DownloadPhase = 'absent' | 'downloading' | 'ready' | 'failed';
 
 /** What an adapter reads from its client. */

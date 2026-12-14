@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -20,20 +20,20 @@ export interface DownloadActions {
 }
 
 /** An error cut at the height of `room`. Its full text then opens on hover, on focus and on a tap. */
-function HeldError({ text, room }: { text: string; room: RefObject<HTMLDivElement | null> }) {
+export function HeldError({ text, room }: { text: string; room: HTMLElement | null }) {
   const line = useRef<HTMLParagraphElement>(null);
   const [cut, setCut] = useState(false);
   useLayoutEffect(() => {
-    const [box, p] = [room.current, line.current];
-    if (!box || !p) return;
+    const p = line.current;
+    if (!room || !p) return;
     const measure = () => {
-      const fits = Math.max(1, Math.floor(box.clientHeight / (parseFloat(getComputedStyle(p).lineHeight) || 1)));
+      const fits = Math.max(1, Math.floor(room.clientHeight / (parseFloat(getComputedStyle(p).lineHeight) || 1)));
       p.style.webkitLineClamp = String(fits);
       setCut(p.scrollHeight > p.clientHeight + 1);
     };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(box);
+    observer.observe(room);
     return () => observer.disconnect();
   }, [room, text]);
   return (
@@ -63,7 +63,7 @@ const BLANK = '\u00a0';
  */
 export function DownloadStatus({ item }: { item: DownloadItem }) {
   const { t } = useTranslation('game');
-  const room = useRef<HTMLDivElement>(null);
+  const [room, setRoom] = useState<HTMLElement | null>(null);
   const { name, description, messages } = downloadCopy(item.id);
   const status = () => {
     if (item.phase === 'downloading') return <ModelDownloadBar label={t(($) => $.game.downloads.progressLabel, { name })} progress={item.progress} />;
@@ -73,7 +73,7 @@ export function DownloadStatus({ item }: { item: DownloadItem }) {
   return (
     <div className="grid min-w-0 [&>*]:col-start-1 [&>*]:row-start-1 [&>*]:min-w-0">
       <div aria-hidden className="invisible">
-        <div ref={room}><HeldLine reserve={[description, ...messages]}>{null}</HeldLine></div>
+        <div ref={setRoom}><HeldLine reserve={[description, ...messages]}>{null}</HeldLine></div>
         <Meta as="div" className={SIZE_LINE}>{BLANK}</Meta>
       </div>
       <div>

@@ -37,6 +37,12 @@ function mentionsMessages(): string[] {
   ].map(downloadError);
 }
 
+const voiceMessages = (): string[] => [
+  downloadError(i18n.t(($) => $.game.tts.fileIncomplete)),
+  downloadError(i18n.t(($) => $.game.characterMentions.downloadFailed, { status: SAMPLE_STATUS })),
+  i18n.t(($) => $.game.tts.noWebGpu),
+];
+
 /** The status line after a failure. */
 export const downloadError = (error: string): string => i18n.t(($) => $.game.downloads.failed, { error });
 
@@ -47,6 +53,12 @@ export function downloadCopy(id: DownloadId): DownloadCopy {
       description: i18n.t(($) => $.game.settingsCopy.copy.characterMentions.description),
       afterDelete: i18n.t(($) => $.game.downloads.characterMentions.afterDelete),
       messages: [...mentionsMessages(), i18n.t(($) => $.game.settingsCopy.notes.characterMentionsEnglishOnly)],
+    };
+    case 'textToSpeech': return {
+      name: i18n.t(($) => $.game.downloads.textToSpeech.name),
+      description: i18n.t(($) => $.game.downloads.textToSpeech.description),
+      afterDelete: i18n.t(($) => $.game.downloads.textToSpeech.afterDelete),
+      messages: voiceMessages(),
     };
     case 'linkedImages': return {
       name: i18n.t(($) => $.game.downloads.linkedImages.name),

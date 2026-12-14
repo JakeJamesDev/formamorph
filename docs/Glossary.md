@@ -28,7 +28,7 @@ The words Formamorph uses, and what each one means. Each term links the page tha
 | [Endpoint](Endpoint-Settings) | The address of the AI server that writes your story. An endpoint preset saves one. |
 | [Thinking Mode](Settings#reasoning) | How the AI plans a turn before it writes it: **Native**, **Inline**, **Planning** or **Staged** |
 | [Scene Image](Image-Generation#scene-images) | An image of the turn, made by an image server you connect |
-| [Text to Speech](How-to-Play#how-to-read-a-turn-aloud) | Reads a turn aloud with a voice model that runs in your browser |
+| [Text to Speech](How-to-Play#how-to-read-a-turn-aloud) | Reads a turn aloud with a voice model that runs in your browser. The model is one of your [Downloads](Settings#downloads). |
 
 ## 🚪 Starting a Game
 <!-- keywords: greeting, first message, spawn, player character, pc vs npc, scenario start -->

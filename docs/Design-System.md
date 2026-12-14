@@ -1360,6 +1360,7 @@ One flat bar that shows the parts of one whole: what fills a disk, or what fills
 | Need | Component |
 | --- | --- |
 | The row, and its status line and buttons on their own | `DownloadRow`, `DownloadStatus` and `DownloadControls` in [`DownloadRow.tsx`](../src/components/downloads/DownloadRow.tsx) |
+| A download error outside the list, such as in the Text to Speech window | `HeldError`, in a box of a fixed height |
 | A row per item | [`DownloadsList.tsx`](../src/components/downloads/DownloadsList.tsx) |
 | The words of each item | [`downloadCopy.ts`](../src/components/downloads/downloadCopy.ts) |
 | State and actions | [`downloads.ts`](../src/lib/downloads/downloads.ts), with one adapter file per item beside it |

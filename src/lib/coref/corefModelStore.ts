@@ -3,6 +3,8 @@
  * SHA-256, and reads them back for the Coref Host.
  */
 import { i18n } from '@/i18n/instance';
+import { arePartsCached, CACHE_PART_BYTES, partUrls, putParts } from '@/lib/cacheParts';
+import { readSizedBody } from '@/lib/sizedBody';
 import type { TokenizerJson } from './bpe';
 import type { CorefModelFiles } from './corefClient';
 import { COREF_FILE_KEYS, entrySize, parseHostConfig, type CorefManifestEntry } from './corefManifest';
@@ -48,67 +50,12 @@ export class CorefFileMismatchError extends Error {
   }
 }
 
-async function readBody(response: Response, size: number, onBytes: (n: number) => void): Promise<Uint8Array<ArrayBuffer>> {
-  const bytes = new Uint8Array(new ArrayBuffer(size));
-  if (!response.body) {
-    const whole = new Uint8Array(await response.arrayBuffer());
-    if (whole.length !== size) throw new CorefFileMismatchError();
-    bytes.set(whole);
-    onBytes(size);
-    return bytes;
-  }
-  const reader = response.body.getReader();
-  let offset = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (offset + value.length > size) {
-      await reader.cancel();
-      throw new CorefFileMismatchError();
-    }
-    bytes.set(value, offset);
-    offset += value.length;
-    onBytes(offset);
-  }
-  if (offset !== size) throw new CorefFileMismatchError();
-  return bytes;
-}
-
-// Chromium refuses one cache entry near 370 MB, so each file is stored as parts of at most this size.
-export const CACHE_PART_BYTES = 64 * 1048576;
-
 const partSize = (deps: CorefStoreDeps) => deps.partBytes ?? CACHE_PART_BYTES;
-
-const partCount = (size: number, partBytes: number) => Math.max(1, Math.ceil(size / partBytes));
-
-/** The cache key of one part of a file. */
-function partUrl(url: string, part: number): string {
-  const key = new URL(url, 'https://coref.invalid/');
-  key.searchParams.set('fm-part', String(part));
-  return key.href;
-}
-
-/** Whether every part of a file is cached with the sizes the manifest implies. */
-async function isFileCached(cache: Cache, url: string, size: number, partBytes: number): Promise<boolean> {
-  for (let part = 0; part < partCount(size, partBytes); part++) {
-    const hit = await cache.match(partUrl(url, part));
-    const expected = Math.min(partBytes, size - part * partBytes);
-    if (!hit || Number(hit.headers.get('content-length')) !== expected) return false;
-  }
-  return true;
-}
-
-async function putFile(cache: Cache, url: string, bytes: Uint8Array<ArrayBuffer>, partBytes: number): Promise<void> {
-  for (let part = 0; part < partCount(bytes.length, partBytes); part++) {
-    const slice = bytes.slice(part * partBytes, (part + 1) * partBytes);
-    await cache.put(partUrl(url, part), new Response(slice, { headers: { 'content-length': String(slice.length) } }));
-  }
-}
 
 async function readFile(cache: Cache, url: string, size: number, partBytes: number): Promise<ArrayBuffer> {
   const whole = new Uint8Array(new ArrayBuffer(size));
-  for (let part = 0; part < partCount(size, partBytes); part++) {
-    const hit = await cache.match(partUrl(url, part));
+  for (const [part, key] of partUrls(url, size, partBytes).entries()) {
+    const hit = await cache.match(key);
     if (!hit) throw new Error(i18n.t(($) => $.game.characterMentions.fileMissing));
     const bytes = new Uint8Array(await hit.arrayBuffer());
     if (part * partBytes + bytes.length > size) throw new CorefFileMismatchError();
@@ -130,17 +77,17 @@ export async function downloadEntry(
   onProgress({ loaded: 0, total });
   for (const key of COREF_FILE_KEYS) {
     const file = entry.files[key];
-    if (await isFileCached(cache, file.url, file.size, partSize(deps))) {
+    if (await arePartsCached(cache, file.url, file.size, partSize(deps))) {
       done += file.size;
       onProgress({ loaded: done, total });
       continue;
     }
     const response = await deps.fetch(file.url, { signal, cache: 'no-store' });
     if (!response.ok) throw new Error(i18n.t(($) => $.game.characterMentions.downloadFailed, { status: response.status }));
-    const bytes = await readBody(response, file.size, (n) => onProgress({ loaded: done + n, total }));
-    if ((await deps.sha256(bytes)) !== file.sha256) throw new CorefFileMismatchError();
+    const bytes = await readSizedBody(response, file.size, (n) => onProgress({ loaded: done + n, total }));
+    if (!bytes || (await deps.sha256(bytes)) !== file.sha256) throw new CorefFileMismatchError();
     signal?.throwIfAborted();
-    await putFile(cache, file.url, bytes, partSize(deps));
+    await putParts(cache, file.url, bytes, partSize(deps));
     done += file.size;
   }
 }
@@ -162,7 +109,7 @@ export async function readEntryFiles(entry: CorefManifestEntry, deps: CorefStore
 export async function isEntryCached(entry: CorefManifestEntry, deps: CorefStoreDeps): Promise<boolean> {
   const cache = await deps.caches.open(COREF_CACHE_NAME);
   for (const key of COREF_FILE_KEYS) {
-    if (!(await isFileCached(cache, entry.files[key].url, entry.files[key].size, partSize(deps)))) return false;
+    if (!(await arePartsCached(cache, entry.files[key].url, entry.files[key].size, partSize(deps)))) return false;
   }
   return true;
 }
@@ -187,7 +134,7 @@ export async function pruneCache(keep: CorefManifestEntry | null, deps: CorefSto
   const cache = await deps.caches.open(COREF_CACHE_NAME);
   const kept = new Set(COREF_FILE_KEYS.flatMap((key) => {
     const { url, size } = keep.files[key];
-    return Array.from({ length: partCount(size, partSize(deps)) }, (_, part) => partUrl(url, part));
+    return partUrls(url, size, partSize(deps));
   }));
   for (const request of await cache.keys()) {
     if (!kept.has(request.url)) await cache.delete(request);

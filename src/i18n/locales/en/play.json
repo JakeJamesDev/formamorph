@@ -223,7 +223,6 @@
     "generatingSentence": "Generating sentence {{done, number}} of {{total, number}}…",
     "unloading": "Unloading…",
     "unload": "Unload Model",
-    "noWebGpu": "This browser doesn't support WebGPU, so Text to Speech can't run. Open Formamorph in a browser with WebGPU, such as Chrome or Edge.",
     "lowVram": "Low VRAM: about {{needed, number}} MB needed, {{free, number}} MB free. Loading may fail.",
     "loadFailed": "Couldn't load the Text to Speech model. Try again.",
     "load": "Load Model"

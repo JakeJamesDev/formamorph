@@ -8,10 +8,12 @@ import { characterMentions } from '@/lib/coref/characterMentionsApp';
 import { useDevRoute, type DevRoute } from '@/lib/devRouter';
 import { isEnglishLanguage } from '@/lib/languages';
 import { cachedImageBytes, clearCachedImages } from '@/lib/remoteImageCache';
+import { voiceModel } from '@/lib/tts/voiceModelApp';
 import { characterMentionsDownload } from './characterMentionsDownload';
 import { createDownloads, type DownloadActivity, type DownloadItem, type Downloads } from './downloads';
 import { downloadSampleOf, sampleDownloads } from './downloadSamples';
 import { linkedImagesDownload } from './linkedImagesDownload';
+import { textToSpeechDownload } from './textToSpeechDownload';
 
 /** The settings the items read, as the app root last published them. */
 interface PublishedSettings extends CharacterMentionsSettings {
@@ -38,6 +40,7 @@ export function downloads(): Downloads {
         subscribe: (listener) => { settingsListeners.add(listener); },
       },
     }),
+    textToSpeechDownload(voiceModel()),
     linkedImagesDownload({ bytes: cachedImageBytes, clear: clearCachedImages }),
   ]);
   return instance;

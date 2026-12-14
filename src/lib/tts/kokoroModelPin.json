@@ -1,4 +1,10 @@
 {
   "repo": "JakeJamesDev/Kokoro-82M-v1.0-ONNX-Formamorph",
-  "revision": "0d46ad893b052f5199410f18540177cf4e65d28d"
+  "revision": "0d46ad893b052f5199410f18540177cf4e65d28d",
+  "files": [
+    { "path": "config.json", "size": 44 },
+    { "path": "tokenizer.json", "size": 3497 },
+    { "path": "tokenizer_config.json", "size": 113 },
+    { "path": "onnx/model.onnx", "size": 325534541 }
+  ]
 }

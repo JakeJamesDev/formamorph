@@ -3096,7 +3096,8 @@
   },
   "tts": {
     "voiceFailed": "Не удалось загрузить голос «{{voice}}» ({{status}}).",
-    "phonemesFailed": "Не удалось загрузить данные фонем ({{status}})."
+    "phonemesFailed": "Не удалось загрузить данные фонем ({{status}}).",
+    "noWebGpu": "Этот браузер не поддерживает WebGPU, поэтому озвучка текста не работает. Откройте Formamorph в браузере с WebGPU, например в Chrome или Edge."
   },
   "openingPick": {
     "world": "Мир",

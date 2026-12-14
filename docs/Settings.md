@@ -92,7 +92,7 @@ A round download button shows while something downloads. Its ring fills as the f
 The button goes away when the last download ends. If a download fails, the button shows a red dot and a warning icon until you open it and close it. In a game on mobile, they stay until you select **Downloads**. The reason stays in the list.
 
 ## How to Delete a Download
-<!-- keywords: free up space, remove model, disk full, too big, uninstall model, clear images, offline copies, megabytes, delete files -->
+<!-- keywords: free up space, remove model, disk full, too big, uninstall model, clear images, offline copies, megabytes, delete files, remove voices, delete text to speech -->
 <!-- route: settings.data#downloads -->
 
 1. Open **Settings**.
@@ -100,7 +100,7 @@ The button goes away when the last download ends. If a download fails, the butto
 3. In the **Downloads** section, select the trash button at the end of the row. The button is off when nothing is on this device.
 4. Select **Delete**. The dialog says how much space you get back.
 
-If a setting uses the download, it turns off too.
+If a setting uses the download, it turns off too. Deleting **Text to Speech** also stops any audio it is making.
 
 ---
 
@@ -277,14 +277,17 @@ Each row shows one download and its size.
 | Row | What it is |
 |---|---|
 | **Character Mentions** | The model that links each name and pronoun in the story to its entity. It works only when **AI Language** is English. |
+| **Text to Speech** | The voice model that [reads a turn aloud](How-to-Play#how-to-read-a-turn-aloud), and the voices you've used. It needs a browser with WebGPU. |
 | **Linked Images** | Copies of the images your worlds link to, so they show offline. The app saves them as you see them. |
 
-- **Download** gets the files and turns on the setting that uses them.
+- **Download** gets the files. A setting that uses them turns on.
 - **Cancel** stops the download and deletes the part that arrived. If nothing was downloaded before, the setting turns off again. If you already had an older version or another model, you keep it.
 - **Retry** shows when a download fails. The row gives the reason.
 - The trash button deletes the files after you confirm. A setting that uses them turns off. Your worlds and saves do not change.
 
-Linked images download again when you are online and see them.
+Linked images download again when you are online and see them. The voice model downloads again when you next use **Text to Speech**.
+
+Without WebGPU, the **Text to Speech** row gives the reason and **Download** is off. You can still delete files that are there.
 
 While something downloads, you can see its progress from the main menu and from a game too. See [How to Follow a Download](#how-to-follow-a-download).
 

@@ -27784,6 +27784,10 @@
       "state": "draft",
       "hash": "844d14423ffdfb69"
     },
+    "tts.noWebGpu": {
+      "state": "draft",
+      "hash": "77566edf07f9d7ca"
+    },
     "tts.phonemesFailed": {
       "state": "draft",
       "hash": "505d4acca7ae81f1"
@@ -33157,10 +33161,6 @@
     "tts.muteTip": {
       "state": "draft",
       "hash": "fae0151947f39b7d"
-    },
-    "tts.noWebGpu": {
-      "state": "draft",
-      "hash": "77566edf07f9d7ca"
     },
     "tts.speed": {
       "state": "draft",

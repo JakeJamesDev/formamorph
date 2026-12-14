@@ -3051,7 +3051,8 @@
   },
   "tts": {
     "voiceFailed": "La voz “{{voice}}” no se pudo cargar ({{status}}).",
-    "phonemesFailed": "Los datos de fonemas no se pudieron cargar ({{status}})."
+    "phonemesFailed": "Los datos de fonemas no se pudieron cargar ({{status}}).",
+    "noWebGpu": "Este navegador no es compatible con WebGPU, así que Texto a voz no puede ejecutarse. Abre Formamorph en un navegador con WebGPU, como Chrome o Edge."
   },
   "openingPick": {
     "world": "Mundo",

@@ -1,5 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Route } from '@playwright/test';
 import { DOWNLOAD_SAMPLES, type DownloadSample } from '../src/lib/downloads/downloadSamples';
+import voicePin from '../src/lib/tts/kokoroModelPin.json' with { type: 'json' };
 import { gotoDev, openApp } from './app';
 
 // Settings › Data › Downloads. A row's line changes to progress, an error or a reason, and its button to Cancel,
@@ -13,14 +14,14 @@ const list = (page: Page) => page.locator('[data-surface-target="settings.data#d
 const show = (page: Page, sample: DownloadSample) =>
   gotoDev(page, 'mainMenu', { modal: 'settings', tab: 'data', subtab: 'downloads', mode: 'advanced', fixture: `downloads-${sample}` });
 
-/** Where each control of the tab is. Download, Cancel and Retry are one control, and the slot it stands in can be empty. */
-const positions = (page: Page) => page.getByRole('tabpanel', { name: 'Data' }).evaluate((panel) => {
+/** Where each control of the tab is. An item's Download, Cancel and Retry are one control, and the slot it stands in can be empty. */
+const positions = (page: Page, item = 'Character Mentions') => page.getByRole('tabpanel', { name: 'Data' }).evaluate((panel, name) => {
   const at = (element: Element) => {
     const { x, y, width, height } = element.getBoundingClientRect();
     return [x, y, width, height].map((n) => Math.round(n * 10) / 10).join(' ');
   };
   const downloads = panel.querySelector('[data-surface-target="settings.data#downloads"]')!;
-  const action = [...downloads.querySelectorAll('button')].find((button) => /^(Download|Cancel|Retry)$/.test(button.textContent ?? ''));
+  const action = [...downloads.querySelectorAll('button')].find((button) => new RegExp(`^(Download|Cancel|Retry) ${name}`).test(button.getAttribute('aria-label') ?? ''));
   return {
     action: action ? at(action) : null,
     rest: [...panel.querySelectorAll('button, [role=checkbox], [role=slider], h3')]
@@ -28,15 +29,15 @@ const positions = (page: Page) => page.getByRole('tabpanel', { name: 'Data' }).e
       .filter((control) => control !== action && !control.getAttribute('aria-label')?.startsWith('Download failed'))
       .map((control) => `${control.getAttribute('aria-label') ?? control.textContent ?? ''} ${at(control)}`),
   };
-});
+}, item);
 
 /** The positions once the dialog's zoom and the landing scroll are over. */
-async function settledPositions(page: Page) {
-  let last = await positions(page);
+async function settledPositions(page: Page, item?: string) {
+  let last = await positions(page, item);
   await expect(async () => {
     const before = last;
     await page.waitForTimeout(200);
-    last = await positions(page);
+    last = await positions(page, item);
     expect(last).toEqual(before);
   }).toPass();
   return last;
@@ -147,4 +148,98 @@ test('the real row turns Character Mentions on, off with Cancel, and shows why a
   await expect(list(page).getByText(/^Download failed: .*503/)).toBeVisible();
   expect(await positions(page)).toEqual(before);
   expect(await saved()).toBe('true');
+});
+
+// Text to Speech is one item of the list and of the game's window. Both read the same download.
+test.describe('the voice model', () => {
+  test.slow(); // each test waits for a fresh profile's default worlds
+  const WEIGHTS = /Kokoro[^?]*\/onnx\/model\.onnx$/;
+
+  /** Gives the page a graphics card, and answers every voice file but the large one, which `weights` answers. */
+  async function openWithVoiceHost(page: Page, weights: (route: Route) => Promise<void>) {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'gpu', { configurable: true, value: { requestAdapter: async () => ({}) } });
+    });
+    await page.route(/huggingface\.co/, async (route) => {
+      const { pathname } = new URL(route.request().url());
+      const file = voicePin.files.find(({ path }) => pathname.endsWith(`/${path}`));
+      if (WEIGHTS.test(pathname)) await weights(route);
+      else await route.fulfill({ body: Buffer.alloc(file?.size ?? 1024) });
+    });
+    // The game asks the endpoint for its models, and covers the window when none answers.
+    await page.route('**/v1/models', (route) => route.fulfill({ json: { data: [{ id: 'e2e-model' }] } }));
+    await openApp(page, { FORMAMORPH_endpointUrl: 'http://localhost:9999/v1/chat/completions' });
+    // A fresh profile adds the default worlds first, and the page answers no poll while it does.
+    await page.getByText('Loaded default worlds').waitFor({ state: 'visible' });
+  }
+
+  const openList = (page: Page) => gotoDev(page, 'mainMenu', { modal: 'settings', tab: 'data', subtab: 'downloads', mode: 'simple' });
+
+  test('its row downloads, cancels and shows a failure without moving a control', async ({ page }) => {
+    let answer: (() => void) | undefined;
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    await openWithVoiceHost(page, async (route) => {
+      await held;
+      await route.fulfill({ status: 503, body: '' }).catch(() => {}); // a canceled request takes no answer
+    });
+    await openList(page);
+    const download = list(page).getByRole('button', { name: 'Download Text to Speech' });
+    const cancel = list(page).getByRole('button', { name: 'Cancel Text to Speech Download' });
+    await expect(download).toBeEnabled();
+    const before = await settledPositions(page, 'Text to Speech');
+    expect(before.action).not.toBeNull();
+
+    await download.click();
+    await expect(cancel).toBeVisible();
+    await expect(list(page).getByText(/ \/ 310 MB$/)).toBeVisible();
+    expect((await positions(page, 'Text to Speech')).action).toBe(before.action);
+    await cancel.click();
+    await expect(download).toBeVisible();
+
+    await download.click();
+    answer!();
+    await expect(list(page).getByRole('button', { name: 'Retry Text to Speech Download' })).toBeVisible();
+    await expect(list(page).getByText(/^Download failed: .*503/)).toBeVisible();
+    expect((await positions(page, 'Text to Speech')).action).toBe(before.action);
+  });
+
+  test('its row gives the reason when the browser has no WebGPU', async ({ page }) => {
+    await page.addInitScript(() => { Object.defineProperty(navigator, 'gpu', { configurable: true, value: undefined }); });
+    await openApp(page);
+    await openList(page);
+    await expect(list(page).getByText(/^This browser doesn't support WebGPU/)).toBeVisible();
+    await expect(list(page).getByRole('button', { name: 'Download Text to Speech' })).toBeDisabled();
+  });
+
+  test('its window keeps Load Model in place, and the list shows the same download', async ({ page }) => {
+    let answer: (() => void) | undefined;
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    await openWithVoiceHost(page, async (route) => {
+      await held;
+      await route.fulfill({ status: 503, body: '' }).catch(() => {});
+    });
+    await gotoDev(page, 'gameViewer', { modal: 'tts' });
+    const dialog = page.getByRole('dialog', { name: 'Text to Speech' });
+    const load = dialog.getByRole('button', { name: 'Load Model' });
+    await expect(load).toBeEnabled();
+    await page.waitForTimeout(400); // the dialog's zoom
+    const before = await load.boundingBox();
+    await load.click();
+    await expect(dialog.getByText(/ \/ 310 MB$/)).toBeVisible();
+    expect(await load.boundingBox()).toEqual(before);
+
+    // Leaving the game leaves the download running, and the list shows it.
+    await openList(page);
+    await expect(list(page).getByRole('button', { name: 'Cancel Text to Speech Download' })).toBeVisible();
+    answer!();
+    await expect(list(page).getByText(/^Download failed: .*503/)).toBeVisible();
+
+    await gotoDev(page, 'gameViewer', { modal: 'tts' });
+    const error = dialog.getByText(/^Download failed: .*503/);
+    await expect(error).toBeVisible();
+    await page.waitForTimeout(400);
+    // The line wraps on a narrow screen, so the whole text shows.
+    expect(await error.evaluate((p) => p.scrollHeight - p.clientHeight)).toBeLessThanOrEqual(1);
+    expect(await load.boundingBox()).toEqual(before);
+  });
 });

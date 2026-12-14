@@ -218,17 +218,19 @@ The file holds every turn's narration. Markdown keeps the formatting; plain text
 See [The AI Context Inspector](#the-ai-context-inspector) for the search and the highlights.
 
 ## How to Read a Turn Aloud
-<!-- keywords: tts, text to speech, voice, speak, audio, narrator voice, listen, kokoro, sound, narrate, spoken, hear, audiobook, out loud, voice acting, webgpu, playback speed, blind -->
+<!-- keywords: tts, text to speech, voice, speak, audio, narrator voice, listen, kokoro, sound, narrate, spoken, hear, audiobook, out loud, voice acting, webgpu, playback speed, blind, voice download size, stuck downloading -->
 <!-- route: tts -->
 
 1. On the latest turn's action row, select **Text to Speech**. The **Text to Speech** dialog opens.
-2. Select **Load Model**. The voice model runs in your browser and needs WebGPU.
+2. Select **Load Model**. The first time, it downloads the voice model, which is 310 MB. The model runs in your browser and needs WebGPU.
 3. Pick a voice under **Voice Selection**, and set the **Speed**.
 4. Select **Start**.
 
 - **Stream Narration Audio** starts to speak each sentence as it arrives.
 - **Highlight While Speaking** marks the sentence you hear.
-- **Unload Model** frees the memory the model uses.
+- **Unload Model** frees the memory the model uses. The files stay on your device.
+- If you close the dialog during the download, the download continues. **Settings** › **Data** › [**Downloads**](Settings#downloads) shows its progress.
+- You can also download the model there before you play. To free the space again, see [How to Delete a Download](Settings#how-to-delete-a-download).
 - After the model loads, **Regenerate Audio** is under the turn's **More** button.
 
 ## How to Report an Error

@@ -2,7 +2,10 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import { formatNumber } from '@/i18n/formatLocale';
-import { KokoroClient, KOKORO_VOICES, type KokoroLoadProgress } from "@/lib/tts/kokoroClient";
+import { KokoroClient } from "@/lib/tts/kokoroClient";
+import { DEFAULT_VOICE, KOKORO_VOICES } from "@/lib/tts/kokoroModelFiles";
+import type { SpeechEngine } from "@/lib/tts/voiceModel";
+import { useVoiceModelState, voiceModel } from "@/lib/tts/voiceModelApp";
 import { useState, useEffect, useRef, useCallback, forwardRef, useImperativeHandle } from "react";
 import { getGameplayText } from "@/lib/gameplayTextStore";
 import { Button } from "@/components/ui/button";
@@ -22,6 +25,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import IndeterminateProgress from "@/components/ui/indeterminate-progress";
+import { downloadError } from "@/components/downloads/downloadCopy";
+import { HeldError } from "@/components/downloads/DownloadRow";
 import { ModelDownloadBar } from "@/components/formaquestion/ModelDownloadBar";
 import { Progress } from "@/components/ui/progress";
 import { Slider } from "@/components/ui/slider";
@@ -47,10 +52,17 @@ const KOKORO_VRAM_ESTIMATE_MB = 400;
 // matches splitForTTS's default budget. Narration sentences sit well under it.
 const TTS_SENTENCE_MAX_CHARS = 400;
 
+const ENGINE: SpeechEngine = {
+  /* eslint-disable no-restricted-syntax -- a model data type and a device id, not text */
+  load: () => KokoroClient.load({ dtype: "fp32", device: "webgpu" }),
+  loadOfficial: () => KokoroClient.loadOfficial({ dtype: "fp32", device: "webgpu" }),
+  /* eslint-enable no-restricted-syntax */
+};
+
 export interface TTSModalHandle {
   // Regenerate audio using the already-loaded model/voice. Pass `text` to override the
   // current game text, and `onProgress` to track per-chunk generation. Returns false if no
-  // model is loaded yet (caller can open the modal).
+  // model is loaded yet (caller can open the modal), and true when a delete stopped it.
   regenerate: (text?: string, onProgress?: (progress: TTSProgress) => void) => Promise<boolean>;
   // Streaming narration: begin a session, feed sentences as the story streams (synthesized in
   // order, one at a time), then end (flush + finalize) or cancel (discard).
@@ -80,13 +92,11 @@ const TTSModal = forwardRef<TTSModalHandle, {
   onLoadedChange?: (loaded: boolean) => void;
 }>(function TTSModal({ isOpen, onOpenChange, onLoadedChange }, ref) {
   const { t } = useTranslation('play');
+  const { t: tGame } = useTranslation('game');
   const [isLoading, setIsLoading] = useState(false);
-  const [loadProgress, setLoadProgress] = useState<KokoroLoadProgress | null>(null);
-  const [tts, setTTS] = useState<KokoroClient | null>(null);
-  const [voices, setVoices] = useState<string[]>([]);
-  const [selectedVoice, setSelectedVoice] = useState("");
+  const { loaded, download, progress, error, supported } = useVoiceModelState();
+  const [selectedVoice, setSelectedVoice] = useState<string>(DEFAULT_VOICE);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [webGPUSupported, setWebGPUSupported] = useState(false);
   const {
     vramHelperUrl,
     setVramHelperUrl,
@@ -99,6 +109,7 @@ const TTSModal = forwardRef<TTSModalHandle, {
   } = useSettings();
   const { ttsPlayback } = useGameplay();
   const mountedRef = useMountedRef();
+  const [errorRoom, setErrorRoom] = useState<HTMLElement | null>(null);
   const vramStats = useVramStats(vramHelperUrl, { enabled: isOpen });
   const [freeBeforeLoad, setFreeBeforeLoad] = useState<number | null>(null);
   const [isUnloading, setIsUnloading] = useState(false);
@@ -113,26 +124,43 @@ const TTSModal = forwardRef<TTSModalHandle, {
   const streamSentenceIndexRef = useRef(0); // sequential sentence index for the karaoke highlighter
   const streamGenRef = useRef(0); // session token; bumped on start/cancel so a stale drain loop bails
   const drainStreamRef = useRef<() => void>(() => {}); // latest drainStream, for re-kicking after a stale bail
-  const ttsRef = useRef(tts);
   const voiceRef = useRef(selectedVoice);
   const speedRef = useRef(ttsSpeed);
-  useEffect(() => { ttsRef.current = tts; }, [tts]);
   useEffect(() => { voiceRef.current = selectedVoice; }, [selectedVoice]);
   useEffect(() => { speedRef.current = ttsSpeed; }, [ttsSpeed]);
 
   // Release the ONNX sessions (frees the WebGPU/VRAM allocation) and return to the load screen.
   const unloadModel = async () => {
-    if (!tts) return;
+    setIsUnloading(true);
+    await voiceModel().unload();
+    if (!mountedRef.current) return;
+    setFreeBeforeLoad(null);
+    setIsUnloading(false);
+  };
+
+  // Leaving the game frees the model. A download goes on, and starts nothing when it ends.
+  const leaveRef = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const leave = new AbortController();
+    leaveRef.current = leave;
+    void voiceModel().refresh();
+    return () => {
+      leave.abort();
+      void voiceModel().unload();
+    };
+  }, []);
+
+  const loadModel = async () => {
+    setFreeBeforeLoad(minFreeMB);
+    setSelectedVoice(DEFAULT_VOICE);
+    setIsLoading(true);
     try {
-      setIsUnloading(true);
-      await tts.dispose();
+      await voiceModel().start(ENGINE, leaveRef.current!.signal);
     } catch (error) {
-      console.error("Failed to unload TTS model:", error);
-    } finally {
-      setTTS(null);
-      setFreeBeforeLoad(null);
-      setIsUnloading(false);
+      console.error("Failed to load TTS model:", error);
+      toastError(error, { headline: t(($) => $.play.tts.loadFailed) });
     }
+    if (mountedRef.current) setIsLoading(false);
   };
 
   // Min free VRAM across GPUs while the helper is online; null otherwise.
@@ -146,15 +174,15 @@ const TTSModal = forwardRef<TTSModalHandle, {
   const lowVram = minFreeMB != null && minFreeMB < KOKORO_VRAM_ESTIMATE_MB;
   // Once loaded, the drop in free VRAM is Kokoro's actual usage (best-effort).
   const actualUsedMB =
-    tts && freeBeforeLoad != null && minFreeMB != null && freeBeforeLoad - minFreeMB > 0
+    loaded && freeBeforeLoad != null && minFreeMB != null && freeBeforeLoad - minFreeMB > 0
       ? freeBeforeLoad - minFreeMB
       : null;
 
   // The single point all TTS text passes through on its way to the engine. Strip Markdown here so Kokoro
   // speaks the words, not the syntax (e.g. a stray "*" read aloud as "asterisk").
   const synthesizeSpeech = useCallback(
-    (model: KokoroClient, text: string, voice: string, speed: number) =>
-      model.generate(stripMarkdownForSpeech(text), { voice, speed }),
+    (text: string, voice: string, speed: number) =>
+      voiceModel().generate(stripMarkdownForSpeech(text), { voice, speed }),
     [],
   );
 
@@ -165,7 +193,7 @@ const TTSModal = forwardRef<TTSModalHandle, {
     text: string,
     onProgress?: (progress: TTSProgress) => void,
   ): Promise<boolean> => {
-    if (!tts || !selectedVoice) return false;
+    if (!loaded) return false;
     try {
       setIsPlaying(true);
       // Strip before splitting so sentence boundaries + budgets are measured on the spoken words.
@@ -184,7 +212,8 @@ const TTSModal = forwardRef<TTSModalHandle, {
       for (let i = 0; i < total; i++) {
         onProgress?.({ done: i, total });
         const unit = units[i];
-        const result = await synthesizeSpeech(tts, unit.audioText, selectedVoice, ttsSpeed);
+        const result = await synthesizeSpeech(unit.audioText, selectedVoice, ttsSpeed);
+        if (!result) break; // deleted meanwhile: what was made plays to its end
         ttsPlayback.append(new Float32Array(result.audio), result.sampling_rate, {
           sentenceIndex: unit.sentenceIndex,
           text: unit.sentenceText,
@@ -199,7 +228,7 @@ const TTSModal = forwardRef<TTSModalHandle, {
     } finally {
       setIsPlaying(false);
     }
-  }, [tts, selectedVoice, ttsSpeed, ttsPlayback, synthesizeSpeech]);
+  }, [loaded, selectedVoice, ttsSpeed, ttsPlayback, synthesizeSpeech]);
 
   // Synthesize queued sentences sequentially, appending each to the playback engine; finalize once
   // the stream has ended and the queue is drained.
@@ -210,15 +239,17 @@ const TTSModal = forwardRef<TTSModalHandle, {
     try {
       while (streamGenRef.current === gen && streamQueueRef.current.length > 0) {
         const text = streamQueueRef.current.shift()!;
-        const model = ttsRef.current;
-        const voice = voiceRef.current;
-        if (!model || !voice) continue;
         const sentenceIndex = streamSentenceIndexRef.current++;
         try {
-          const result = await synthesizeSpeech(model, text, voice, speedRef.current);
+          const result = await synthesizeSpeech(text, voiceRef.current, speedRef.current);
           // A start/cancel during the awaited synthesis reset the playback session — drop this stale audio
           // instead of appending it into the new one.
           if (streamGenRef.current !== gen) break;
+          if (!result) {
+            // Deleted meanwhile: what was made plays to its end, and nothing waits for more.
+            ttsPlayback.finalize();
+            continue;
+          }
           ttsPlayback.append(new Float32Array(result.audio), result.sampling_rate, {
             sentenceIndex,
             text: stripMarkdownForSpeech(text),
@@ -278,35 +309,8 @@ const TTSModal = forwardRef<TTSModalHandle, {
 
   // Report load/unload so the parent can gate the regenerate button and auto-generation.
   useEffect(() => {
-    onLoadedChange?.(!!tts);
-  }, [tts, onLoadedChange]);
-
-  useEffect(() => {
-    // Check for WebGPU support
-    const checkWebGPU = async () => {
-      try {
-        const gpu = (navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
-        if (!gpu) {
-          setWebGPUSupported(false);
-          return;
-        }
-        const adapter = await gpu.requestAdapter();
-        setWebGPUSupported(!!adapter);
-      } catch (error) {
-        console.error("WebGPU check failed:", error);
-        setWebGPUSupported(false);
-      }
-    };
-    checkWebGPU();
-  }, []);
-
-  useEffect(() => {
-    if (tts) {
-      const voiceList = [...KOKORO_VOICES];
-      setVoices(voiceList);
-      setSelectedVoice(voiceList[0]); // Default to first voice
-    }
-  }, [tts]);
+    onLoadedChange?.(loaded);
+  }, [loaded, onLoadedChange]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -317,14 +321,15 @@ const TTSModal = forwardRef<TTSModalHandle, {
             {t(($) => $.play.tts.model, { model: fixedEnglish('Kokoro 82M') })}
           </DialogDescription>
         </DialogHeader>
-        {isLoading ? (
-          // One fixed height for both bars, so the window keeps its size when the download ends.
-          <div className="py-4 h-14 flex flex-col justify-center">
-            {loadProgress && loadProgress.loaded < loadProgress.total
-              ? <ModelDownloadBar progress={loadProgress} />
-              : <IndeterminateProgress />}
+        {!loaded || isLoading ? (
+          // One fixed height for the bars, the error and nothing, so Load Model keeps its place.
+          <div className="py-4 h-[5.5rem] flex flex-col justify-center">
+            {download === 'running' && progress && progress.loaded < progress.total
+              ? <ModelDownloadBar progress={progress} />
+              : isLoading || download === 'running' ? <IndeterminateProgress />
+                : error && <div ref={setErrorRoom} className="h-full"><HeldError text={downloadError(error)} room={errorRoom} /></div>}
           </div>
-        ) : tts ? (
+        ) : (
           <div className="py-4 space-y-4">
             {actualUsedMB != null && (
               <Meta as="p">
@@ -338,7 +343,7 @@ const TTSModal = forwardRef<TTSModalHandle, {
                   <SelectValue placeholder={t(($) => $.play.tts.voicePlaceholder)} />
                 </SelectTrigger>
                 <SelectContent>
-                  {voices.map((voice) => (
+                  {KOKORO_VOICES.map((voice) => (
                     <SelectItem key={voice} value={voice}>
                       {voiceLabel(t, voice)}
                     </SelectItem>
@@ -419,8 +424,8 @@ const TTSModal = forwardRef<TTSModalHandle, {
               {isUnloading ? t(($) => $.play.tts.unloading) : t(($) => $.play.tts.unload)}
             </Button>
           </div>
-        ) : null}
-        {!tts && (
+        )}
+        {!loaded && (
           <DialogFooter>
             <div className="space-y-4 w-full">
               <VramReadout stats={vramStats} compact />
@@ -438,9 +443,9 @@ const TTSModal = forwardRef<TTSModalHandle, {
                   />
                 </div>
               )}
-              {!webGPUSupported && (
+              {supported === false && (
                 <div className="text-label text-destructive">
-                  {t(($) => $.play.tts.noWebGpu)}
+                  {tGame(($) => $.game.tts.noWebGpu)}
                 </div>
               )}
               {lowVram && (
@@ -449,26 +454,8 @@ const TTSModal = forwardRef<TTSModalHandle, {
                 </div>
               )}
               <Button
-                onClick={async () => {
-                  try {
-                    setFreeBeforeLoad(minFreeMB);
-                    setIsLoading(true);
-                    setLoadProgress(null);
-                    const model = await KokoroClient.load({
-                      dtype: "fp32",
-                      device: "webgpu",
-                      onProgress: (progress) => { if (mountedRef.current) setLoadProgress(progress); },
-                    });
-                    if (!mountedRef.current) return;
-                    setTTS(model);
-                    setIsLoading(false);
-                  } catch (error) {
-                    console.error("Failed to load TTS model:", error);
-                    toastError(error, { headline: t(($) => $.play.tts.loadFailed) });
-                    if (mountedRef.current) setIsLoading(false);
-                  }
-                }}
-                disabled={isLoading || !webGPUSupported}
+                onClick={loadModel}
+                disabled={isLoading || !supported}
               >
                 {t(($) => $.play.tts.load)}
               </Button>

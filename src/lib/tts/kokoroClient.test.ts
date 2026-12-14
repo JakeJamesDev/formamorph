@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Tensor } from '@huggingface/transformers';
-import { KokoroClient, KOKORO_VOICES, type KokoroModel, type Tokenizer } from './kokoroClient';
+import { KokoroClient, type KokoroModel, type Tokenizer } from './kokoroClient';
+import { KOKORO_VOICES } from './kokoroModelFiles';
 
 const STYLE_DIM = 256;
 
