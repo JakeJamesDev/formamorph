@@ -9,8 +9,13 @@ import type { PageContext } from './pageContext';
 export function pinLine(pin: PlaceholderPin, page: PageContext): string {
   const target = pinTarget(pin, page.placeholders);
   const name = target ? page.text(qualifiedPlaceholderName(page.placeholders, target.id) ?? target.name) : 'A missing placeholder';
-  const value = target?.values?.find((candidate) => candidate.id === pin.valueId)?.text ?? pin.value;
-  return `${name} = ${valueText(value, page.text)}`;
+  return `${name} = ${pinValueText(pin, page)}`;
+}
+
+/** The value a pin holds, quoted. */
+export function pinValueText(pin: PlaceholderPin, page: PageContext): string {
+  const target = pinTarget(pin, page.placeholders);
+  return valueText(target?.values?.find((candidate) => candidate.id === pin.valueId)?.text ?? pin.value, page.text);
 }
 
 /** The pins of one source after its label: a list, or "none". */

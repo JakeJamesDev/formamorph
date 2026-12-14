@@ -355,6 +355,7 @@ A good test here reads what goes out: the request body or the page text. It does
   - The trait "used by" list (ticket 11) has its own list of the places that hold Conditions. A new place fails the typecheck in its own field table, but nothing fails for this list. The trait page would then leave out a user in silence, against Q12.
   - The tab name lists (ticket 14) leave out linked Blueprint rows, which the Stats and Traits tabs show under an entity.
   - The 50 ms rebuild target has little room. On the largest bundled world, ticket 14 measured 19 to 47 ms alone and 61 to 64 ms under parallel gates, where the test failed.
+    - The Preset check (ticket 13) adds about 12 ms for one Preset of four values on that world. No bundled world has a Preset, so the test does not see this cost. A large world with two or more Presets goes over 50 ms. The rebuild runs after a pause in editing, so the author can see a short stall.
 - **Pick limit:** the AI pick request for the world is skipped above 400 items. Larger worlds use keyword and semantic search alone. This is why openings, bodies, currencies and groups get no page each. Report how many pages each bundled world gains.
 - **Build order:**
   1. **Fix the report.** Save the control bodies. Then the open item for every kind that has a page today, owned placeholders on the owner's page, the wrong facts, names with chips, freshness and source links.

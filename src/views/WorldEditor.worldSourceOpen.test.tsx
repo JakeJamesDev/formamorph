@@ -30,9 +30,10 @@ vi.mock('react-toastify', () => ({
 const stat = (id: string, name: string) => ({ id, name, type: 'number', description: '', min: 0, max: 10, value: 4, regen: 0, descriptors: [] });
 
 const WORLD: World = benchEditorWorld({
+  placeholders: [{ id: 'ph-tide', name: 'Tide', values: [{ id: 't-low', text: 'Low' }, { id: 't-high', text: 'High' }] }],
   stats: [stat('s1', 'Warmth')],
   traits: [{ id: 't1', name: 'Brave', modifiers: [] }],
-  items: [blankItem('i1', 'Sword')],
+  items: [{ ...blankItem('i1', 'Sword'), placeholders: [{ id: 'ph-edge', name: 'Edge', values: [{ id: 'e-keen', text: 'Keen' }] }] }],
   effects: [{ id: 'x1', name: 'Sea Chill', description: '', duration: { kind: 'permanent' }, modifiers: [] }],
   options: [
     { id: 'o1', name: 'Harsh Winter', type: 'boolean', shownToPlayer: true, midGame: false, default: false },
@@ -40,10 +41,10 @@ const WORLD: World = benchEditorWorld({
   ],
   scripts: [{ id: 'w1', name: 'Dawn Bell', timing: 'start', code: 'return;' }],
   tools: [{ id: 'roll', name: 'roll_fate', description: 'Rolls a die.', params: [], emptyResult: '', offeredTo: ['narration'], handler: { kind: 'script', code: 'return 1;' } }],
-  dictionaries: [{ id: 'b1', name: 'Fen Lore', enabled: true, entries: [{ id: 'e1', name: 'Ashen Pact', key: ['pact'], value: 'An oath.' }] }],
+  dictionaries: [{ id: 'b1', name: 'Fen Lore', placeholders: [{ id: 'ph-ink', name: 'Ink', values: [{ id: 'i-black', text: 'Black' }] }], enabled: true, entries: [{ id: 'e1', name: 'Ashen Pact', key: ['pact'], value: 'An oath.' }] }],
   entities: [
     { id: 'resident', name: 'Odd Wick', playerDescription: 'The lamp-keeper.', aiDescription: 'Keeps the lamps.', locations: ['harbor'] },
-    { id: 'mara', name: 'Mara', playerDescription: 'A ferrier.', aiDescription: 'Runs the ferry.', locations: ['harbor'], stats: [stat('m-grit', 'Grit')], traits: [{ id: 'm-shy', name: 'Shy', modifiers: [] }] },
+    { id: 'mara', name: 'Mara', playerDescription: 'A ferrier.', aiDescription: 'Runs the ferry.', locations: ['harbor'], stats: [stat('m-grit', 'Grit')], traits: [{ id: 'm-shy', name: 'Shy', modifiers: [] }], placeholders: [{ id: 'ph-mood', name: 'Mood', values: [{ id: 'm-calm', text: 'Calm' }] }] },
   ],
 } as Partial<World>);
 
@@ -92,6 +93,7 @@ describe('a world source opened from Formaquestion', () => {
     script: [source('script', 'w1', 'Dawn Bell'), /Scripts/, 'Dawn Bell'],
     tool: [source('tool', 'roll', 'roll_fate'), /Tools/, 'roll_fate'],
     equipment: [source('equipment', 'equipment', 'Equipment'), /Items/, 'Equipment Settings'],
+    placeholder: [source('placeholder', 'ph-tide', 'Tide'), /Placeholders/, 'Tide'],
   };
   it.each(Object.entries(ROWS).map(([kind, row]) => [kind, ...row] as const))('selects and reveals a source of kind %s', async (_, item, tab, name) => {
     renderWorldEditorBench(WORLD, 'advanced');
@@ -132,6 +134,26 @@ describe('a world source opened from Formaquestion', () => {
     expect(sectionTab(/Overview/)).toHaveAttribute('aria-selected', 'true');
     expect(customPromptsTab()).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByText('Narrate the fen.')).toBeInTheDocument();
+  });
+
+  it('opens an owned placeholder on its owner’s Placeholders tab', () => {
+    renderWorldEditorBench(WORLD, 'simple');
+    act(() => helpWorld.get()!.open!(source('placeholder', 'ph-mood', 'Mood')));
+    expect(shownMode()).toBe('advanced');
+    expect(sectionTab(/Entities/)).toHaveAttribute('aria-selected', 'true');
+    expect(entityFieldsTab('Placeholders')).toHaveAttribute('aria-selected', 'true');
+    expect(selectedRows().some((row) => row.textContent?.includes('Mood'))).toBe(true);
+  });
+
+  it.each([
+    ['item', 'ph-edge', 'Edge', /Items/],
+    ['dictionary', 'ph-ink', 'Ink', /Dictionar/],
+  ])('opens a placeholder owned by the %s on that owner’s Placeholders tab', (_, id, name, tab) => {
+    renderWorldEditorBench(WORLD, 'advanced');
+    act(() => helpWorld.get()!.open!(source('placeholder', id, name)));
+    expect(sectionTab(tab)).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Placeholders', selected: true })).toBeInTheDocument();
+    expect(selectedRows().some((row) => row.textContent?.includes(name))).toBe(true);
   });
 
   describe('in Simple mode', () => {

@@ -695,11 +695,30 @@ const WorldEditorInner = ({
       case 'location': return navigateToBenchItem('locations', item.locationId);
     }
   }, [navigateToBenchItem]);
+  // An owned placeholder opens under its owner; a shared one on the Placeholders tab.
+  const openPlaceholder = useCallback((id: string) => {
+    const owner = placeholderOwners.get(id);
+    if (!owner) return navigateToBenchItem('placeholders', id);
+    switch (owner.kind) {
+      case 'entity':
+        setEntityPlaceholderId(id);
+        return navigateToBenchItem('entities', owner.id, 'placeholders');
+      case 'item':
+        setItemPlaceholderId(id);
+        setItemTab('placeholders');
+        return navigateToBenchItem('items', owner.id);
+      case 'dictionary':
+        setBookPlaceholderId(id);
+        setBookTab('placeholders');
+        return navigateToBenchItem('dictionary', owner.id);
+    }
+  }, [placeholderOwners, navigateToBenchItem]);
   // A Formaquestion world source opens its item; an entity's own stat or trait opens on the entity.
   const openWorldSource = useCallback(({ worldKind, id }: WorldSource) => WORLD_KINDS[worldKind].open(id, {
     entities: () => getWorldData().entities,
     // A source on a tab Simple hides is a request for Advanced, for this visit only. The tour keeps Simple.
     showAdvanced: () => { if (!touring) setMode('advanced', { store: false }); },
+    openPlaceholder,
     select: navigateToBenchItem,
     selectOwned: (kind, entityId, ownedId) => openCodeCardItem(kind === 'stat' ? { kind, statId: ownedId, entityId } : { kind, traitId: ownedId, entityId }),
     overviewPlace,
@@ -708,7 +727,7 @@ const WorldEditorInner = ({
       // eslint-disable-next-line i18next/no-literal-string -- a tab id, not text
       setActiveTab('overview');
     },
-  }), [getWorldData, openCodeCardItem, navigateToBenchItem, setMode, touring, overviewPlace]);
+  }), [getWorldData, openCodeCardItem, navigateToBenchItem, openPlaceholder, setMode, touring, overviewPlace]);
   // An entity card's Add: a blank entity at the root with the block's two fields, shown on the Entities tab.
   const addEntityDraft = useCallback(({ name, aiDescription }: EntityDraft) => {
     const world = getWorldData();

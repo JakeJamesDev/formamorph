@@ -41,9 +41,10 @@ describe('the open-item cases', () => {
     expect(asked).not.toContain(shownName(c).toLowerCase());
   });
 
-  it('register a focus for the kinds the app reports, and none for the rest', () => {
-    for (const c of withItem) expect(focusOf(c)?.kind ?? null, c.id).toBe(FOCUS_KIND_OF[c.open!.kind]);
-    expect(withItem.some((c) => focusOf(c)) && withItem.some((c) => !focusOf(c))).toBe(true);
+  it('register a focus for every case with an open item', () => {
+    expect(withItem.length).toBeGreaterThan(0);
+    for (const c of withItem) expect(focusOf(c)?.kind, c.id).toBe(FOCUS_KIND_OF[c.open!.kind]);
+    expect(withItem.filter((c) => !focusOf(c)).map((c) => c.id)).toEqual([]);
   });
 
   it.each(facts)('$id: the world holds "$label", and the question does not', ({ c, fact }) => {

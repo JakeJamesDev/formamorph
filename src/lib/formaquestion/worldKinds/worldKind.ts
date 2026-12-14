@@ -18,6 +18,8 @@ export interface FocusPlaces {
 /** What an opener can do in the World Editor. */
 export interface EditorSteps {
   entities(): readonly Entity[];
+  /** Opens a placeholder under its owner's Placeholders tab, or on the Placeholders screen. */
+  openPlaceholder(id: string): void;
   /** Shows the tabs Simple mode hides, for this visit. */
   showAdvanced(): void;
   /** Opens the tab with the item selected. */

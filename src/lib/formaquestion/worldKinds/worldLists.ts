@@ -4,14 +4,12 @@
  */
 import type { World } from '@/types';
 import type { WorldItemKind } from '../helpWorldSource';
-import { isSkip, skip, temporarySkip, type Skip } from './skips';
+import { isSkip, skip, type Skip } from './skips';
 
 /** A list whose items have pages of this kind. */
 interface PagedList { page: WorldItemKind | readonly WorldItemKind[] }
 /** A list other pages read, with the page it still lacks. */
 interface ReadList { readFor: string; gap?: Skip }
-
-const FOLDERS = skip('Editor folders: names the author sorts by, which the game never reads');
 
 export const WORLD_LISTS = {
   id: skip('An id'),
@@ -23,12 +21,12 @@ export const WORLD_LISTS = {
   connections: { readFor: 'the Connections of a location' },
   entities: { page: 'entity' },
   entityGroups: { readFor: 'the placeholders in tree order' },
-  placeholderGroups: FOLDERS,
+  placeholderGroups: { readFor: 'which placeholders are Blueprints' },
   traits: { page: 'trait' },
   traitGroups: { readFor: 'the group names in Conditions, and the group on its traits’ pages' },
   statUpdates: skip('A legacy list no editor tab shows'),
   dictionaries: { page: ['book', 'dictionary'] },
-  placeholders: { readFor: 'the chips in world text', gap: temporarySkip('12', 'The Placeholder page') },
+  placeholders: { page: 'placeholder' },
   scripts: { page: 'script' },
   tools: { page: 'tool' },
   items: { page: 'item' },

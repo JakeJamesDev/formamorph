@@ -23,6 +23,7 @@ const WORLD: WorldIndexInput = {
   bodies: [{ id: 'tall', name: 'Tall', entries: [], backdrop: { kind: 'plain' }, aspect: 1 }],
   currencies: [{ id: 'goats', name: 'Goats', backing: { kind: 'name' } }],
   placements: [{ id: 'p1', where: { kind: 'you' }, quantity: 2, source: { kind: 'item', itemId: 'ring' } }],
+  placeholders: [{ id: 'tide', name: 'Tide', values: [{ id: 'low', text: 'Low' }] }],
   effects: [{ id: 'chill', name: 'Chill', description: '', duration: { kind: 'permanent' }, modifiers: [] }],
   options: [{ id: 'flag', name: 'Flag', type: 'boolean', shownToPlayer: true, midGame: false, default: false }],
 };
@@ -59,7 +60,6 @@ describe('the tab ledgers of the editors', () => {
   // The strips that show no single item. A panel that starts to report one leaves this list.
   const NO_ITEM = [
     'worldEditor', 'worldEditorLocations', 'worldEditorBench', 'worldEditorHistory', 'worldEditorTour', 'entityEditor', 'dictionaryEditor',
-    'worldEditorPlaceholder',
   ];
 
   it('are each a panel of one kind, or a strip with no open item', () => {

@@ -779,7 +779,8 @@
     "prompt": "World Prompt",
     "option": "World Option",
     "details": "World",
-    "equipment": "Items"
+    "equipment": "Items",
+    "placeholder": "Placeholder"
   },
   "presetFile": {
     "presetFileFallback": "preset",

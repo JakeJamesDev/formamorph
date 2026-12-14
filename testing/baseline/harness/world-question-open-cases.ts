@@ -29,10 +29,10 @@ export type OpenGroup = (typeof FACT_GROUPS)[number] | (typeof EXTRA_GROUPS)[num
 /** Each kind of item an editor panel shows. */
 export type OpenItemKind = 'stat' | 'trait' | 'entity' | 'location' | 'dictionary' | 'book' | 'item' | 'effect' | 'placeholder' | 'option' | 'tool' | 'script';
 
-/** The focus kind the app reports for each item kind; null while its panel reports none. */
-export const FOCUS_KIND_OF: Readonly<Record<OpenItemKind, HelpFocusKind | null>> = {
+/** The focus kind the app reports for each item kind. */
+export const FOCUS_KIND_OF: Readonly<Record<OpenItemKind, HelpFocusKind>> = {
   stat: 'stat', trait: 'trait', entity: 'entity', location: 'location', dictionary: 'dictionary', book: 'book',
-  item: 'item', option: 'option', tool: 'tool', script: 'script', effect: 'effect', placeholder: null,
+  item: 'item', option: 'option', tool: 'tool', script: 'script', effect: 'effect', placeholder: 'placeholder',
 };
 
 /** One open item, with its name as the world stores it. */

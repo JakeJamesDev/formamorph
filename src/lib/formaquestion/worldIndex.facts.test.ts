@@ -204,12 +204,12 @@ describe('a name that holds a placeholder', () => {
   it('reads as {Name} in every pick line and source name', () => {
     expect(lines).toEqual([
       'Entity › {Town} Mara', 'Stat › {Town} Mara › {Town} Trust', 'Trait › {Town} Mara › {Town} Shy',
-      'Location › {Town} Gate', 'Item › {Town} Ring', 'Effect › {Town} Poison', 'Trait › {Town} Brave', 'World Option › {Town} Flag', 'Stat › {Town} Grit',
+      'Location › {Town} Gate', 'Item › {Town} Ring', 'Effect › {Town} Poison', 'Placeholder › Town', 'Trait › {Town} Brave', 'World Option › {Town} Flag', 'Stat › {Town} Grit',
       'Script › {Town} Bell', 'Tool › {Town} Roll', 'Dictionary › {Town} Lore', 'Dictionary Entry › {Town} Lore › {Town} pact',
       'World › World Details', 'Items › Equipment',
     ]);
     expect(sections.flat().map((section) => index.sourceOf(section)?.name)).toEqual([
-      '{Town} Mara', '{Town} Trust', '{Town} Shy', '{Town} Gate', '{Town} Ring', '{Town} Poison', '{Town} Brave', '{Town} Flag', '{Town} Grit', '{Town} Bell', '{Town} Roll', '{Town} Lore', '{Town} pact',
+      '{Town} Mara', '{Town} Trust', '{Town} Shy', '{Town} Gate', '{Town} Ring', '{Town} Poison', 'Town', '{Town} Brave', '{Town} Flag', '{Town} Grit', '{Town} Bell', '{Town} Roll', '{Town} Lore', '{Town} pact',
       'World Details', 'Equipment',
     ]);
   });
@@ -218,7 +218,7 @@ describe('a name that holds a placeholder', () => {
     expect(sections.flat().map((section) => section.markdown).join('\n')).not.toMatch(/\{\{|ph:/);
     // The two shared pages have fixed titles.
     const named = sections.flat().filter((section) => !['details', 'equipment'].includes(index.sourceOf(section)!.worldKind));
-    expect(named.map((section) => section.markdown.split('\n')[0]).every((title) => title.startsWith('# {Town} '))).toBe(true);
+    expect(named.map((section) => section.markdown.split('\n')[0]).filter((title) => !title.startsWith('# {Town} '))).toEqual(['# Town']);
     expect(pageOf(input, 'stat', 'trust')[0]).toContain('Stat of {Town} Mara');
     expect(pageOf(input, 'trait', 'brave')[0]).toContain('- {Town} Grit: +5');
     expect(pageOf(input, 'item', 'ring')[0]).toContain('When Empty: Becomes {Town} Ring');

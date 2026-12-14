@@ -240,6 +240,7 @@ describe('a rename in each slice the index compares', () => {
     slots: { slots: first(input.slots) },
     traitGroups: { traitGroups: first(input.traitGroups) },
     statGroups: { statGroups: first(input.statGroups) },
+    placeholderGroups: { placeholderGroups: [{ id: 'blueprints', name: renamed, parentId: null }] },
     placements: { placements: [{ ...input.placements![0], quantity: 7 }] },
   };
   // A placement has no name of its own, so its edit is its count.
@@ -255,8 +256,8 @@ describe('a rename in each slice the index compares', () => {
     expect(textOf(input)).not.toContain(shown);
     const edited = { ...input, ...edit };
     expect(worldIndexOf(edited)).not.toBe(before);
-    // No page prints the name of an entity, stat, item or effect group.
-    if (!['entityGroups', 'statGroups', 'itemGroups', 'effectGroups'].includes(slice)) expect(textOf(edited)).toContain(shown);
+    // No page prints the name of an entity, stat, item, effect or placeholder group.
+    if (!['entityGroups', 'statGroups', 'itemGroups', 'effectGroups', 'placeholderGroups'].includes(slice)) expect(textOf(edited)).toContain(shown);
   });
 });
 

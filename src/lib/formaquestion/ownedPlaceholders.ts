@@ -7,7 +7,7 @@ import { qualifiedPlaceholderName, sharedWeightOriginal } from '@/lib/placeholde
 import type { Placeholder, PlaceholderValue } from '@/types';
 import { rowText, type RowTable } from './worldKinds/fieldTable';
 import type { PageContext } from './worldKinds/pageContext';
-import { skip, temporarySkip } from './worldKinds/skips';
+import { skip } from './worldKinds/skips';
 
 /** The most values one placeholder's line lists. */
 export const OWNED_VALUE_CAP = 20;
@@ -27,15 +27,20 @@ export function valueText(value: string, text: (value: string) => string): strin
   return `"${chars.length > OWNED_VALUE_CHARS ? `${chars.slice(0, OWNED_VALUE_CHARS).join('').trimEnd()} …` : line}"`;
 }
 
+/** Each set of weights a parent lays over a shared placeholder that still has the values weighed. */
+export function sharedWeightSets(parent: Placeholder, byId: ReadonlyMap<string, Placeholder>): { original: Placeholder; weights: Record<string, number> }[] {
+  return Object.entries(parent.sharedWeights ?? {}).flatMap(([key, weights]) => {
+    const original = sharedWeightOriginal(parent, byId, key);
+    return original?.values?.some((value) => value.id in weights) ? [{ original, weights }] : [];
+  });
+}
+
 /** The ids of the placeholders whose draw weights a parent overrides. An owner's Copy draws under the weights set on its Blueprint. */
 export function parentWeightedIds(placeholders: readonly Placeholder[]): ReadonlySet<string> {
   const byId = new Map(placeholders.map((placeholder) => [placeholder.id, placeholder]));
   const ids = new Set<string>();
   for (const parent of placeholders) {
-    for (const [key, weights] of Object.entries(parent.sharedWeights ?? {})) {
-      const original = sharedWeightOriginal(parent, byId, key);
-      if (original?.values?.some((value) => value.id in weights)) ids.add(original.id);
-    }
+    for (const { original } of sharedWeightSets(parent, byId)) ids.add(original.id);
   }
   for (const { id, blueprintId } of placeholders) if (blueprintId && ids.has(blueprintId)) ids.add(id);
   return ids;
@@ -44,16 +49,26 @@ export function parentWeightedIds(placeholders: readonly Placeholder[]): Readonl
 const VALUE_FIELDS: RowTable<PlaceholderValue> = {
   id: skip('An id'),
   text: (value, page) => valueText(value.text, page.text),
-  pins: temporarySkip('12', 'What each value pins'),
+  pins: skip('The Placeholder page gives what each value pins'),
 };
 
 const weightedByParent = (placeholder: Placeholder, page: PageContext): boolean => placeholderIsChoice(placeholder) && page.parentWeighted.has(placeholder.id);
+
+// A Copy of a nested placeholder stores no parent, so its own name is bare.
+function nestedOriginal({ blueprintId, name }: Placeholder, page: PageContext): string | undefined {
+  const original = blueprintId ? page.placeholderName(blueprintId) : undefined;
+  return original && original !== name ? `copy of ${original}` : undefined;
+}
 
 const PLACEHOLDER_FIELDS: RowTable<Placeholder> = {
   id: skip('An id'),
   name: (placeholder, page) => page.text(qualifiedPlaceholderName(page.placeholders, placeholder.id) ?? placeholder.name),
   ownerId: { in: 'name' },
-  roll: (placeholder, page) => `(${placeholderKindNoun(placeholder)}${weightedByParent(placeholder, page) ? ', weights set by its parent' : ''}):`,
+  roll: (placeholder, page) => `(${[
+    placeholderKindNoun(placeholder),
+    nestedOriginal(placeholder, page),
+    weightedByParent(placeholder, page) && 'weights set by its parent',
+  ].filter(Boolean).join(', ')}):`,
   values: (placeholder, page) => {
     const weighted = placeholderIsChoice(placeholder) && !weightedByParent(placeholder, page);
     const all = placeholder.values ?? [];
@@ -65,8 +80,8 @@ const PLACEHOLDER_FIELDS: RowTable<Placeholder> = {
   weights: { in: 'values' },
   // `page.placeholders` holds each Copy with the values it reads.
   valueOverrides: { in: 'values' },
-  sharedWeights: temporarySkip('12', 'The weights a parent sets on a shared placeholder'),
-  blueprintId: temporarySkip('12', 'The Blueprint link'),
+  sharedWeights: skip('The Placeholder page gives them'),
+  blueprintId: { in: 'roll' },
   groupId: skip('The editor folder it sits in'),
 };
 

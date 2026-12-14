@@ -89,6 +89,7 @@ describe('the open item of a World Editor panel', () => {
     option: [/^Options/, 'Secret', { id: 'secret', name: 'Secret' }],
     tool: [/^Tools/, 'surf', { id: 'surf', name: 'surf' }],
     script: [/^Scripts/, 'Weather Roll', { id: 'weather', name: 'Weather Roll' }],
+    placeholder: [/^Placeholders/, 'Order', { id: 'ph-order', name: 'Order' }],
   };
   it.each(Object.entries(PANELS).map(([kind, [tab, label, name]]) => [kind, tab, label, { kind, ...name }] as const))('is the %s its panel shows', (_, tab, label, expected) => {
     open();

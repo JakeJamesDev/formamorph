@@ -237,6 +237,9 @@ src/lib/formaquestion/worldKinds/optionKind.ts
 src/lib/formaquestion/worldKinds/pageContext.ts
 src/lib/formaquestion/worldKinds/pageText.ts
 src/lib/formaquestion/worldKinds/pinLines.ts
+src/lib/formaquestion/worldKinds/placeholderFields.ts
+src/lib/formaquestion/worldKinds/placeholderKind.ts
+src/lib/formaquestion/worldKinds/placeholderPins.ts
 src/lib/formaquestion/worldKinds/places.ts
 src/lib/formaquestion/worldKinds/promptFields.ts
 src/lib/formaquestion/worldKinds/promptKind.ts
@@ -638,6 +641,7 @@ src/views/findFocus.ts
 src/views/itemPanelTabs.ts
 src/views/locationPanelTabs.ts
 src/views/overviewPanelTabs.ts
+src/views/placeholderPanelTabs.ts
 src/views/statPanelTabs.ts
 src/views/tabLabels.ts
 src/views/traitPanelTabs.ts

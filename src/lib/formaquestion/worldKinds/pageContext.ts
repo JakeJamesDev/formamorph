@@ -1,6 +1,8 @@
 /** What a page builder reads besides its own item: the world, its names and its text reader. */
 import { withEffectiveCopies } from '@/lib/blueprints';
-import { allPlaceholders } from '@/lib/placeholderHomes';
+import { allPlaceholders, placeholderOwners, type PlaceholderOwners } from '@/lib/placeholderHomes';
+import type { PinEditorWorld } from '@/lib/placeholderPins';
+import { qualifiedPlaceholderName } from '@/lib/placeholderTree';
 import { chipText } from '@/lib/placeholders';
 import { PLAYER_START } from '@/lib/playerStart';
 import type { BodyPick, Entity, Placeholder, Stat, Trait } from '@/types';
@@ -50,6 +52,14 @@ export interface PageContext {
   text(value: string | undefined): string;
   /** Every placeholder of the world, each Copy with the values it reads. */
   placeholders: readonly Placeholder[];
+  /** The entity, item or dictionary that holds each scoped placeholder. */
+  placeholderOwners: PlaceholderOwners;
+  /** A placeholder's path, such as "Look › Eyes". */
+  placeholderName(id: string): string;
+  /** The path, with the owner of a scoped one: "Eyes of Mara". */
+  placeholderLabel(id: string): string;
+  /** The world as the pin sources read it, every Copy with the values it reads. */
+  pinWorld: PinEditorWorld;
   /** The ids of the placeholders whose draw weights a parent overrides. */
   parentWeighted: ReadonlySet<string>;
   /** The finished page of one item. */
@@ -73,6 +83,8 @@ export function pageContextOf(world: WorldIndexInput): PageContext {
   const placeholders = placeholdersOf(world);
   const text = textReader(placeholders);
   const locationName = (id: string) => world.locations.find((location) => location.id === id)?.name ?? id;
+  const owners = placeholderOwners(world);
+  const placeholderName = (id: string) => qualifiedPlaceholderName(placeholders, id) ?? 'A missing placeholder';
   return {
     world,
     statName: (id, own = []) => ([...own, ...world.stats].find((stat) => stat.id === id)
@@ -87,6 +99,13 @@ export function pageContextOf(world: WorldIndexInput): PageContext {
     text,
     placeholders,
     parentWeighted: parentWeightedIds(placeholders),
+    placeholderOwners: owners,
+    placeholderName,
+    placeholderLabel: (id) => `${placeholderName(id)}${owners.has(id) ? ` of ${owners.get(id)!.name}` : ''}`,
+    pinWorld: {
+      traits: world.traits, traitGroups: world.traitGroups, entities: world.entities, locations: world.locations, stats: world.stats,
+      statGroups: world.statGroups, options: world.options, placeholders, placeholderGroups: world.placeholderGroups, placeholderOwners: owners,
+    },
     // Chips become names here, so no page, title or source name can hold a token. Placeholder lines convert first, to cut by shown length.
     page: (worldKind, { id, name, trail = [], kindLine, body }) => {
       const title = `# ${name}`;

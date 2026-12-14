@@ -7,6 +7,7 @@ import { Tip } from '@/components/ui/tooltip';
 import { BlueprintFooter, EditBlueprintButton, FieldReset, LabelRow } from '@/components/editor/BlueprintReset';
 import PlaceholderField, { PlaceholderNameField } from '@/components/prompt/PlaceholderField';
 import { usePlaceholderStore } from '@/contexts/PlaceholderStoreContext';
+import { focusOn, useHelpFocus } from '@/lib/formaquestion/helpFocus';
 import {
   copyValueState, effectiveCopy, removeCopyValue, resetCopyOverrides, resetCopyValue, setCopyValueText, setCopyValueWeight,
 } from '@/lib/blueprints';
@@ -78,6 +79,7 @@ export function PlaceholderCopyEditor({ copy, blueprint, ownerName }: { copy: Pl
   const { t } = useTranslation('editor');
   const { placeholders, updatePlaceholder } = usePlaceholderStore();
   const effective = effectiveCopy(copy, blueprint);
+  useHelpFocus(focusOn('placeholder', effective, placeholders));
   const weighable = placeholderIsChoice(effective);
   const weightOf = (value: PlaceholderValue) => placeholderWeight(effective, value);
 

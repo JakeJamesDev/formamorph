@@ -32,7 +32,10 @@ const index = createDocsIndex({
 
 const stat = (id: string, name: string, description: string): Stat =>
   ({ id, name, type: 'number', description, min: 0, max: 100, value: 10, regen: 0, descriptors: [] });
-const mara: Entity = { id: 'mara', name: 'Mara', playerDescription: 'A widow with a lantern.', stats: [stat('rage', 'Rage', 'How angry she is.')] };
+const mara: Entity = {
+  id: 'mara', name: 'Mara', playerDescription: 'A widow with a lantern.', stats: [stat('rage', 'Rage', 'How angry she is.')],
+  placeholders: [{ id: 'ph-mood', name: 'Mood', values: phValues(['Calm', 'Sharp']) }],
+};
 const bram: Entity = { id: 'bram', name: 'Bram', playerDescription: 'A smith with one eye.' };
 const chip = encodePlaceholderToken({ id: 'ph-order', mode: 'world', placementId: 'p1' });
 
@@ -108,9 +111,11 @@ describe('a question that does not name the open item', () => {
     prompt: [focusOn('prompt', { id: 'narration', name: 'Narration Prompt' }), editor('worldEditor.overview', 'worldEditorOverview.prompts'), 'Speak in fog.'],
     details: [DETAILS_FOCUS, editor('worldEditor.overview', 'worldEditorOverview.details'), 'World Name: Sedge'],
     equipment: [EQUIPMENT_FOCUS, editor('worldEditor.items'), '**Slots:** none'],
+    placeholder: [focusOn('placeholder', { id: 'ph-order', name: 'Order' }), editor('worldEditor.placeholders', 'worldEditorPlaceholder.details'), '"Ash" (weight 1)'],
   };
   it.each([
     ...Object.entries(KINDS).map(([kind, open]) => [kind, ...open] as const),
+    ['owned placeholder', focusOn('placeholder', { id: 'ph-mood', name: 'Mood' }), editor('worldEditor.entities', 'worldEditorEntity.placeholders', 'worldEditorPlaceholder.details'), 'Placeholder of Mara'],
     ['entity stat', focusOn('stat', { id: 'rage', name: 'Rage' }), editor('worldEditor.entities', 'worldEditorEntity.stats', 'worldEditorStat.details'), 'How angry she is.'],
     ['entity on the Openings tab', MARA.focus, editor('worldEditor.openings'), 'A widow with a lantern.'],
     ['location on the Openings tab', focusOn('location', { id: 'harbor', name: 'Harbor Steps' }), editor('worldEditor.openings'), 'Wet stone by the tide.'],
