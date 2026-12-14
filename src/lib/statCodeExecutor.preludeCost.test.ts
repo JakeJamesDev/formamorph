@@ -27,14 +27,14 @@ const timeMs = async (code: string, dictionaries: readonly SandboxDictionary[]):
 
 const median = (times: number[]) => [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)];
 
-/** The median time of each world's `return 1;` run, the worlds taking turns so a load spike hits both. */
-async function medianPair(worlds: readonly (readonly SandboxDictionary[])[], runs = 11): Promise<number[]> {
+/** The fastest time of each world's `return 1;` run, the worlds taking turns so a load spike hits both. Load only adds time. */
+async function fastestPair(worlds: readonly (readonly SandboxDictionary[])[], runs = 11): Promise<number[]> {
   for (const world of worlds) await timeMs('return 1;', world);
   const times = worlds.map((): number[] => []);
   for (let run = 0; run < runs; run++) {
     for (const [at, world] of worlds.entries()) times[at].push(await timeMs('return 1;', world));
   }
-  return times.map(median);
+  return times.map((runTimes) => Math.min(...runTimes));
 }
 
 const text = (seed: number, length: number) => `${seed} `.repeat(length).slice(0, length);
@@ -78,7 +78,7 @@ function largeWorld(): { options: StatCodeRunOptions; owner: SandboxEntity } {
   };
 }
 
-/** The median time of an owner-scoped Script on each world, the worlds taking turns so a load spike hits both. */
+/** The fastest time of an owner-scoped Script on each world, the worlds taking turns so a load spike hits both. Load only adds time. */
 async function ownerScopedPair(worlds: readonly StatCodeRunOptions[], runs = 11): Promise<number[]> {
   const code = 'return self.value + Object.keys(owner.placeholders).length + owner.placeholders["Trait 0"].text.length;';
   const once = async (options: StatCodeRunOptions) => {
@@ -92,7 +92,7 @@ async function ownerScopedPair(worlds: readonly StatCodeRunOptions[], runs = 11)
   for (let run = 0; run < runs; run++) {
     for (const [at, world] of worlds.entries()) times[at].push(await once(world));
   }
-  return times.map(median);
+  return times.map((runTimes) => Math.min(...runTimes));
 }
 
 describe('the prelude cost (Q37, Q48)', () => {
@@ -106,7 +106,7 @@ describe('the prelude cost (Q37, Q48)', () => {
 
   it('keeps a run that reads no entry near the empty world’s cost', async () => {
     const book = bigBook(10_000);
-    const [empty, full] = await medianPair([[], [book]]);
+    const [empty, full] = await fastestPair([[], [book]]);
     const readEntries = () => timeMs('return Object.keys(dictionaries.Lore.entries).length;', [book]);
     const reading = median([await readEntries(), await readEntries(), await readEntries()]);
     console.info(`return 1: empty world ${empty.toFixed(1)} ms, 10,000 entries of 1 KB ${full.toFixed(1)} ms; reading one book’s entries ${reading.toFixed(1)} ms`);

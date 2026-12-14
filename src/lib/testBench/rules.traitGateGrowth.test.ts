@@ -28,23 +28,28 @@ function scaled(n: number): RuleWorld {
 // The first gate rule builds the whole gate report, which every gate rule reads.
 const gateRule = RULES.find((r) => r.id === 'trait-group-min-unreachable')!;
 
-/** The median time of `runs` gate reports, each on a fresh world, after one warm-up. */
-function medianMs(n: number, runs: number): number {
-  gateRule.check(scaled(n));
-  const times: number[] = [];
-  for (let i = 0; i < runs; i++) {
-    const world = scaled(n);
-    const started = performance.now();
-    gateRule.check(world);
-    times.push(performance.now() - started);
+/** The time of one gate report on a fresh world of `n` copies. */
+function reportMs(n: number): number {
+  const world = scaled(n);
+  const started = performance.now();
+  gateRule.check(world);
+  return performance.now() - started;
+}
+
+/** Each size's fastest report. Load only adds time, and the sizes take turns so a busy spell hits both. */
+function fastestMs(sizes: readonly number[], runs = 5): number[] {
+  for (const n of sizes) reportMs(n);
+  const best = sizes.map(() => Infinity);
+  for (let run = 0; run < runs; run++) {
+    for (const [at, n] of sizes.entries()) best[at] = Math.min(best[at], reportMs(n));
   }
-  return times.sort((a, b) => a - b)[Math.floor(runs / 2)];
+  return best;
 }
 
 describe('trait gate report growth', () => {
   it('grows about linearly with held traits', () => {
-    const four = medianMs(4, 3);
-    const eight = medianMs(8, 3);
+    const [four, eight] = fastestMs([4, 8]);
+    console.info(`trait gate report: 4x ${four.toFixed(1)} ms, 8x ${eight.toFixed(1)} ms, ratio ${(eight / four).toFixed(2)}`);
     // Doubling the copies quadruples held traits; a quadratic cascade order grows the report about 10×.
     expect(eight / four).toBeLessThan(6);
   }, 120_000);
