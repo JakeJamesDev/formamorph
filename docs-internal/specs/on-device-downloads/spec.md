@@ -124,6 +124,7 @@ interface DownloadItem {
   phase: DownloadPhase;
   progress: { loaded: number; total: number } | null; // null: running, size not known yet
   error: string | null;
+  updates?: boolean;           // files of an earlier version are on the device
   size: { bytes: number; where: 'device' | 'download' } | null;
   arrived?: number;            // bytes of a stopped download that the next one continues from
   storedBytes: number;         // Delete is on while there are any, whatever the phase or the support

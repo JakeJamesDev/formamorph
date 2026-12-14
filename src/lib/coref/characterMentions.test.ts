@@ -373,6 +373,52 @@ describe('Character Mentions on the device', () => {
       expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'big', version: 1, work: null });
     });
 
+    it.each([
+      ['uses the small model when the next version is too slow', 10_000, false],
+      ['keeps the present model when the next version does not start', 50, true],
+    ])('tests the speed of the version after a canceled one: %s', async (_then, probeMs, broken) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const first = rig({ gpu: true });
+      first.server.publish('big', 1);
+      first.server.publish('small', 1);
+      expect((await first.enable('auto')).model).toBe('big');
+      first.server.publish('big', 2);
+      first.server.hold.add(graph('big', 2));
+      const canceled = rig({ gpu: true }, first);
+      canceled.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      await runs(canceled, 'update');
+      canceled.controller.skipUpdate();
+      await idle(canceled);
+      await vi.waitFor(() => expect(canceled.caches.urls()).toEqual(urlsOf('big', 1)));
+      await quiet();
+
+      first.server.publish('big', 3);
+      const next = rig({ gpu: true, probeMs }, first);
+      const { load } = next.host;
+      const open = load.getMockImplementation()!;
+      if (broken) {
+        load.mockImplementation((files, device) => (
+          new TextDecoder().decode(files.graphB).startsWith('big3') ? Promise.reject(new Error('Out of memory')) : open(files, device)
+        ));
+      }
+      next.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      const model = broken ? 'big' : 'small';
+      await vi.waitFor(() => expect(first.server.requests).toContain(graph('big', 3)));
+      await idle(next);
+      await vi.waitFor(() => expect(next.caches.urls()).toEqual(urlsOf(model, 1)));
+      expect(next.controller.getState()).toMatchObject({ model, version: 1, error: null });
+
+      // The verdict holds in the next session.
+      await quiet();
+      first.server.requests.length = 0;
+      const later = rig({ gpu: true }, first);
+      later.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      await idle(later);
+      await quiet();
+      expect(first.server.requests).toEqual([`${ORIGIN}manifest.json`]);
+      warn.mockRestore();
+    });
+
     it('still tries the big model on Auto after a canceled update of the small one', async () => {
       const r = await onDevice('small', { gpu: true });
       r.server.publish('small', 2);
@@ -1343,6 +1389,25 @@ describe('Character Mentions on the device', () => {
       expect(errors.every((error) => error === null)).toBe(true);
       expect(r.held()).toBe(state.status === 'off' ? null : 'big');
       if (state.status === 'off') expect(r.caches.urls()).toEqual([]);
+    });
+
+    it('times the big model alone when a passage finishes during the speed test', async () => {
+      const r = rig({ gpu: true, readMs: 10_000 });
+      r.server.publish('small', 1);
+      r.server.publish('big', 1);
+      await r.enable('big');
+      const resolve = r.host.resolve.getMockImplementation()!;
+      let reading: ReturnType<typeof read> | undefined;
+      r.host.resolve.mockImplementationOnce((...args) => {
+        queueMicrotask(() => { reading = read(r); });
+        return resolve(...args);
+      });
+      r.controller.forgetProbe();
+      r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      await vi.waitFor(() => expect(reading).toBeDefined());
+      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', work: null }));
+      expect(r.controller.getState().model).toBe('big');
+      expect(await reading).toMatchObject({ model: 'big' });
     });
 
     it('does not blame the speed test for a crash that came before it', async () => {

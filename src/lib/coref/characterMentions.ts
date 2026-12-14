@@ -349,10 +349,14 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
     const testSpeed = async (big: CorefManifestEntry): Promise<SpeedTest> => {
       try {
         if (!holds(big)) await load(big);
-        await deps.host.resolve(PROBE_PASSAGE); // the first run compiles the graphs
+        // The first run compiles the graphs. Both wait in line together, so no passage runs between them and counts as Big's time.
+        const compiled = deps.host.resolve(PROBE_PASSAGE);
+        const timed = deps.host.resolve(PROBE_PASSAGE, signal);
+        timed.catch(() => {});
+        await compiled;
         check();
         const start = deps.now();
-        await deps.host.resolve(PROBE_PASSAGE);
+        await timed;
         check();
         return deps.now() - start < PROBE_LIMIT_MS ? 'fast' : 'slow';
       } catch (error) {
@@ -391,7 +395,10 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
         return choice === 'auto' ? undefined : entry;
       };
       const broken = choice === 'auto' && probe?.broken !== undefined && list.big?.version === probe.broken;
-      const offer = { ...list, big: broken ? present! : offered(list.big), small: offered(list.small) };
+      const big = broken ? present! : offered(list.big);
+      // A big version the player did not cancel needs the small one to fall back on.
+      const small = offered(list.small) ?? (big && !same(present, big) ? list.small : undefined);
+      const offer = { ...list, big, small };
       const { entry, probe: mustProbe } = firstPick(offer, choice, gpu, probe);
       let target = entry;
       wanted = target;

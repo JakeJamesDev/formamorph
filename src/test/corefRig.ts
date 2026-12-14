@@ -134,7 +134,7 @@ type ModelName = 'big' | 'small';
 class FakeCorefWorker {
   model: ModelName | null = null;
   private listeners = new Map<string, (event: unknown) => void>();
-  constructor(private device: { refuses: Set<ModelName>; crashes: Set<ModelName>; onProbe: () => void }) {}
+  constructor(private device: { refuses: Set<ModelName>; crashes: Set<ModelName>; onRead: (text: string) => void }) {}
   addEventListener(type: string, listener: (event: unknown) => void) { this.listeners.set(type, listener); }
   terminate() { this.listeners.clear(); }
   crash() { this.listeners.get('error')?.({ message: 'Uncaught RuntimeError: memory access out of bounds' }); }
@@ -145,7 +145,7 @@ class FakeCorefWorker {
       if (request.cmd === 'resolve') {
         if (!this.model) return fail('No coref model is loaded');
         if (this.device.crashes.has(this.model)) return this.crash();
-        if (request.text === PROBE_PASSAGE) this.device.onProbe();
+        this.device.onRead(request.text!);
         return answer({ type: 'success', result: [] });
       }
       this.model = null;
@@ -172,6 +172,8 @@ export interface CorefRig {
   gpu: boolean;
   /** How long one probe run takes on the faked device. */
   probeMs: number;
+  /** How long one read of any other passage takes. */
+  readMs: number;
   /** The models this device cannot start. */
   refuses: Set<ModelName>;
   /** The models that crash this device's worker when they read. */
@@ -182,7 +184,7 @@ export interface CorefRig {
   crash: () => void;
 }
 
-export function corefRig(partial: Partial<Pick<CorefRig, 'gpu' | 'probeMs'>> = {}, shared?: Pick<CorefRig, 'server' | 'caches' | 'storage'>) {
+export function corefRig(partial: Partial<Pick<CorefRig, 'gpu' | 'probeMs' | 'readMs'>> = {}, shared?: Pick<CorefRig, 'server' | 'caches' | 'storage'>) {
   const server = shared?.server ?? new FakeServer();
   const caches = shared?.caches ?? new FakeCaches();
   const storage = shared?.storage ?? new MemoryStorage();
@@ -191,11 +193,11 @@ export function corefRig(partial: Partial<Pick<CorefRig, 'gpu' | 'probeMs'>> = {
   const crashes = new Set<ModelName>();
   let worker: FakeCorefWorker | null = null;
   const client = createCorefClient(createWorkerClient(() => {
-    worker = new FakeCorefWorker({ refuses, crashes, onProbe: () => { clock += r.probeMs; } });
+    worker = new FakeCorefWorker({ refuses, crashes, onRead: (text) => { clock += text === PROBE_PASSAGE ? r.probeMs : r.readMs; } });
     return worker as unknown as Worker;
   }));
   const r: CorefRig = {
-    server, caches, storage, gpu: partial.gpu ?? true, probeMs: partial.probeMs ?? 50, refuses, crashes,
+    server, caches, storage, gpu: partial.gpu ?? true, probeMs: partial.probeMs ?? 50, readMs: partial.readMs ?? 0, refuses, crashes,
     held: () => (client.isLoaded() ? worker!.model : null),
     crash: () => worker?.crash(),
     host: {
