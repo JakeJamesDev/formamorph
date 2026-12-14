@@ -703,7 +703,8 @@
     "deleteToolEveryPreset": "Delete “{{name}}” from every preset? This can't be undone."
   },
   "cudaEngineRow": {
-    "driverTooOld": "Your NVIDIA driver is too old for CUDA. Update it to version {{version}} or later. <ext>Get the Latest Driver</ext>",
+    "driverTooOld": "Your NVIDIA driver is too old for CUDA. Update it to version {{version}} or later.",
+    "latestDriver": "Get the Latest Driver",
     "cardTooOld": "Your {{card}} is too old for CUDA.",
     "cardTooOldUnnamed": "Your graphics card is too old for CUDA.",
     "driverUnreadable": "Couldn’t read your NVIDIA driver details, so CUDA isn’t available.",
@@ -752,6 +753,7 @@
     "nothingOnDevice": "Nothing on this device",
     "deleteTitle": "Delete {{name}}?",
     "deleteDescription": "{{frees}} {{afterDelete}}",
+    "deleteDescriptionWithWarning": "{{frees}} {{warning}} {{afterDelete}}",
     "turnsOffAndFrees": "This turns off {{settings}} and frees {{size}}.",
     "frees": "This frees {{size}}.",
     "deleteFailed": "Could not delete {{name}}",
@@ -771,6 +773,11 @@
       "name": "Text to Speech",
       "description": "Reads the narration aloud",
       "afterDelete": "The voice model downloads again when you next use Text to Speech."
+    },
+    "nvidiaEngine": {
+      "name": "CUDA Engine",
+      "description": "Runs the built-in engine faster on NVIDIA graphics cards",
+      "afterDelete": "Without CUDA, the built-in engine uses Vulkan."
     },
     "linkedImages": {
       "name": "Linked Images",

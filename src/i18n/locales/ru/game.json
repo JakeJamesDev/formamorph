@@ -740,7 +740,8 @@
     "deleteToolEveryPreset": "Удалить «{{name}}» из всех пресетов? Это нельзя отменить."
   },
   "cudaEngineRow": {
-    "driverTooOld": "Ваш драйвер NVIDIA слишком старый для CUDA. Обновите его до версии {{version}} или новее. <ext>Скачать последний драйвер</ext>",
+    "driverTooOld": "Ваш драйвер NVIDIA слишком старый для CUDA. Обновите его до версии {{version}} или новее.",
+    "latestDriver": "Скачать последний драйвер",
     "cardTooOld": "Ваша {{card}} слишком старая для CUDA.",
     "cardTooOldUnnamed": "Ваша видеокарта слишком старая для CUDA.",
     "driverUnreadable": "Не удалось прочитать данные драйвера NVIDIA, поэтому CUDA недоступна.",

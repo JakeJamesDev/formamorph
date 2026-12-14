@@ -157,7 +157,8 @@ interface DownloadItem {
 **Text to Speech**
 
 - Its download moves out of the Text to Speech window into the shared module. It then goes on when the window closes. The window still shows its own progress.
-- A new pin lists its files and their sizes. The list's Download puts those files in the cache the voice library reads, without starting the voice model. Generating speech opens them from there.
+- A new pin lists its files and their sizes. The list's Download stores those files without starting the voice model, and generating speech opens them from there. The weights are stored in 64 MB parts behind a custom library cache, because a private Chromium window refuses one cache entry of 256 MB or more.
+- A browser that can't store the files shows a failed download. Leaving the game frees the loaded voice model.
 - Files saved at the present addresses stay valid, so a player who has the model downloads nothing again.
 - Download also gets the default voice, so speech works offline after it. A voice that does not arrive does not fail the download, and a missing voice does not change the ready state. Other voices arrive at their first use.
 - When the window's download ends while the game is open, the voice model starts, also with the window closed. After the player leaves the game, the download still finishes, but the model does not start.
@@ -170,7 +171,15 @@ interface DownloadItem {
 **NVIDIA engine files**
 
 - The row reads the same status as the engine panel and calls the same download, cancel and remove. It asks the same question when the engine runs.
-- It shows where the files can run, or where files are already installed.
+- It shows where the files can run, or where files are already installed. Partial files count as files, and the panel's Remove then shows too.
+- When files exist but the app finds no NVIDIA card, for example after a card swap or with a broken driver, the row shows with the reason and Delete. The engine panel stays hidden, as today.
+- The row never appears or goes away while the list is open, because it would move Linked Images. After Delete on an unsupported card, it stays until the list closes.
+- The row is named **CUDA Engine**, and its description says that it is for NVIDIA cards. It sits between Text to Speech and Linked Images.
+- Its sizes use the engine panel's format, so the two show the same number. When installed, the row shows the unpacked size, and the confirmation gives that as the space freed. After Cancel, the size line says how much is downloaded, as in the panel.
+- While the app checks and installs the files, the status line says so and the first slot is empty. The circle stays full.
+- The reason and the errors use the panel's texts. The link to a newer driver and Retry CUDA stay in the panel only.
+- After an app update that needs new files, the app replaces them by itself, and the engine uses Vulkan meanwhile. The row says so. A failed replacement is not quiet: the row shows the error and Retry, and the circle shows the failure. A canceled replacement stays skipped for that version, as today.
+- As landed, the module's item can't be absent, can't show a step after the transfer, and can't add a line to the Delete confirmation that depends on the moment. This row needs all three, so its ticket adds them to the item shape as optional parts. The rules that all items share stay as they are.
 - Cancel keeps the partial files, and the next download continues from them. For every other item, Cancel deletes the partial files.
 
 **Linked Images**

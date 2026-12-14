@@ -4,7 +4,7 @@
  * items share live here.
  */
 
-export type DownloadId = 'characterMentions' | 'textToSpeech' | 'linkedImages';
+export type DownloadId = 'characterMentions' | 'textToSpeech' | 'nvidiaEngine' | 'linkedImages';
 export type DownloadPhase = 'absent' | 'downloading' | 'ready' | 'failed';
 
 /** What an adapter reads from its client. */
@@ -15,12 +15,22 @@ export interface DownloadReading {
   error: string | null;
   /** The size the row shows, and whether it is on the device or still to download. Null when not known. */
   size: { bytes: number; where: 'device' | 'download' } | null;
+  /** Bytes of a stopped download that the next one continues from. */
+  arrived?: number;
   /** Every byte of this item on the device, parts included. Delete is on while there are any. */
   storedBytes: number;
   /** Why this device can't use the item. */
   unsupported: string | null;
   /** Names the files in use, for an item that can download others beside them. A download that ends with the same files finished nothing. */
   inUse?: string | null;
+  /** Nothing here concerns this device, so a list that opens leaves the item out. */
+  hidden?: boolean;
+  /** What the item does now that the transfer is over, in place of the progress. It can't be canceled. */
+  step?: string | null;
+  /** Says more than the item's own description while nothing is downloaded. */
+  notice?: string | null;
+  /** What else Delete does at this moment. */
+  deleteWarning?: string | null;
 }
 
 /** One item as a view reads it. */
@@ -194,7 +204,7 @@ export function createDownloads(adapters: readonly DownloadAdapter[]): Downloads
     },
     cancel(id) {
       const found = find(id);
-      if (found?.item.phase !== 'downloading') return;
+      if (found?.item.phase !== 'downloading' || found.item.step) return;
       found.adapter.waiting?.().forEach((use) => use.turnOff());
       found.adapter.stop?.();
     },

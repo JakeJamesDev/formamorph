@@ -51,7 +51,7 @@ test('no control moves between any two states', async ({ page }) => {
   expect(before.action).not.toBeNull();
   expect(before.rest.length).toBeGreaterThan(5);
   const actions: Record<(typeof DOWNLOAD_SAMPLES)[number], string | null> = {
-    absent: 'Download', preparing: 'Cancel', progress: 'Cancel', update: 'Cancel', ready: null, failed: 'Retry',
+    absent: 'Download', preparing: 'Cancel', progress: 'Cancel', installing: null, update: 'Cancel', ready: null, failed: 'Retry',
     longError: 'Retry', unsupported: 'Download', unsupportedWithFiles: 'Download',
   };
   for (const sample of DOWNLOAD_SAMPLES) {
@@ -241,5 +241,89 @@ test.describe('the voice model', () => {
     // The line wraps on a narrow screen, so the whole text shows.
     expect(await error.evaluate((p) => p.scrollHeight - p.clientHeight)).toBeLessThanOrEqual(1);
     expect(await load.boundingBox()).toEqual(before);
+  });
+});
+
+// The desktop app on Windows has one more row. Its state comes from the main process, which the test plays.
+test.describe('the CUDA engine', () => {
+  type Status = Record<string, unknown>;
+  const BASE = { nvidia: true, support: { supported: true }, downloadBytes: 597_095_257, storedBytes: 0 };
+  const ABSENT = { ...BASE, state: 'not-installed', partialBytes: 0 };
+  const running = (received: number, phase: string) => ({ ...BASE, state: 'downloading', received, total: BASE.downloadBytes, phase, storedBytes: received });
+  const INSTALLED = { ...BASE, state: 'installed', tag: 'b9', storedBytes: 779_369_069 };
+  const OLD_DRIVER = { supported: false, reason: 'driver-too-old', driverFloor: 580, cardName: 'NVIDIA GeForce RTX 3060' };
+
+  async function openDesktop(page: Page, first: Status) {
+    await page.addInitScript((status) => {
+      const listeners = new Set<(s: unknown) => void>();
+      let now: unknown = status;
+      const engine = { status: 'stopped', modelPath: null, modelId: null, port: null, error: null };
+      Object.assign(window, {
+        __pushCuda(next: unknown) { now = next; listeners.forEach((listener) => listener(next)); },
+        formamorphDesktop: {
+          fetch: async () => ({ ok: false, status: 503, body: '' }),
+          cuda: {
+            status: async () => now, install: async () => now, cancel: async () => true, remove: async () => now, retry: async () => now,
+            onStatus(listener: (s: unknown) => void) { listeners.add(listener); return () => listeners.delete(listener); },
+          },
+          llm: {
+            status: async () => engine, onStatus: () => () => {}, setOptions: async () => engine, setContextOverflow: async () => engine,
+            listModels: async () => [], listInstalled: async () => [], listPartials: async () => [],
+            listDevices: async () => ({ backend: null, devices: [], autoPick: null }),
+          },
+        },
+      });
+    }, first);
+    await openApp(page);
+  }
+  const push = (page: Page, status: Status) =>
+    page.evaluate((next) => { (window as unknown as { __pushCuda: (s: unknown) => void }).__pushCuda(next); }, status);
+  const openList = (page: Page) => gotoDev(page, 'mainMenu', { modal: 'settings', tab: 'data', subtab: 'downloads', mode: 'simple' });
+
+  test('no state of its row moves a control', async ({ page }) => {
+    await openDesktop(page, ABSENT);
+    await openList(page);
+    await expect(list(page).getByRole('button', { name: 'Download CUDA Engine' })).toBeVisible();
+    const before = await settledPositions(page, 'CUDA Engine');
+    expect(before.action).not.toBeNull();
+    const failed = (error: Status) => ({ ...ABSENT, partialBytes: 2e8, storedBytes: 2e8, error });
+    const states: [Status, RegExp, string | null][] = [
+      [running(2e8, 'download'), /^200 MB of 597 MB$/, 'Cancel'],
+      [running(BASE.downloadBytes, 'verify'), /^Checking the files/, null],
+      [running(BASE.downloadBytes, 'unpack'), /^Installing/, null],
+      [INSTALLED, /^779 MB on this device$/, null],
+      [{ ...ABSENT, partialBytes: 2e8, storedBytes: 2e8 }, /^200 MB of 597 MB downloaded$/, 'Download'],
+      [{ ...ABSENT, state: 'stale', tag: 'b8', storedBytes: 779e6 }, /^CUDA needs new files/, 'Download'],
+      [failed({ kind: 'no-space', neededBytes: 1_363_265_321, freeBytes: 8e8 }), /^Not enough free space/, 'Retry'],
+      [failed({ kind: 'digest', asset: 'a.zip' }), /^The download was damaged/, 'Retry'],
+      [failed({ kind: 'failed', message: 'HTTP 503' }), /^The download failed \(HTTP 503\)/, 'Retry'],
+      [{ ...INSTALLED, support: OLD_DRIVER }, /^Your NVIDIA driver is too old/, 'Download'],
+      // Deleted on a card that can't use it: the row stays, so the rows under it stay too.
+      [{ ...BASE, support: OLD_DRIVER, state: 'unsupported' }, /^Your NVIDIA driver is too old/, 'Download'],
+    ];
+    for (const [status, text, action] of states) {
+      await push(page, status);
+      await expect(list(page).getByText(text), String(text)).toBeVisible();
+      const now = await positions(page, 'CUDA Engine');
+      expect(now.rest, String(text)).toEqual(before.rest);
+      expect(now.action, String(text)).toBe(action && before.action);
+      if (action) await expect(list(page).getByRole('button', { name: new RegExp(`^${action} CUDA Engine`) })).toBeVisible();
+    }
+    await expect(list(page).getByRole('button', { name: 'Delete CUDA Engine' })).toBeDisabled();
+  });
+
+  test('a list that is open when the card is found keeps its rows', async ({ page }) => {
+    await openDesktop(page, { ...BASE, nvidia: false, support: { supported: false, reason: 'no-nvidia-card' }, state: 'unsupported' });
+    await openList(page);
+    await expect(list(page).getByRole('button', { name: 'Delete Linked Images' })).toBeVisible();
+    const before = await settledPositions(page);
+    await push(page, ABSENT);
+    await page.waitForTimeout(200);
+    expect(await positions(page)).toEqual(before);
+    await page.keyboard.press('Escape');
+    await expect(list(page)).toHaveCount(0);
+    await gotoDev(page, 'mainMenu'); // the same route twice opens nothing
+    await openList(page);
+    await expect(list(page).getByRole('button', { name: 'Download CUDA Engine' })).toBeVisible();
   });
 });

@@ -11,7 +11,7 @@ import type { CudaInstallError, CudaStatus, EngineBackendChoice, EngineDeviceLis
 
 type CudaBridge = NonNullable<NonNullable<Window['formamorphDesktop']>['cuda']>;
 
-const CUDA_BASE = { nvidia: true, support: { supported: true as const }, downloadBytes: 592_528_572 };
+const CUDA_BASE = { nvidia: true, support: { supported: true as const }, downloadBytes: 592_528_572, storedBytes: 0 };
 const notInstalled = (over: { partialBytes?: number; error?: CudaInstallError } = {}): CudaStatus =>
   ({ ...CUDA_BASE, state: 'not-installed', partialBytes: 0, ...over });
 
@@ -461,7 +461,7 @@ describe('local model CUDA row', () => {
 
   it('offers Remove beside the reason when an unsupported machine still holds a CUDA folder, then shows the reason alone', async () => {
     const unsupported = { ...CUDA_BASE, support: { supported: false as const, reason: 'driver-too-old' as const, driverFloor: 580, cardName: DISCRETE } };
-    const { bridge, calls, push } = cudaBridge({ ...unsupported, state: 'unsupported', hasFiles: true });
+    const { bridge, calls, push } = cudaBridge({ ...unsupported, state: 'unsupported', storedBytes: 200_000_000 });
     stubDesktop({ devices: [DISCRETE], cuda: bridge, engine: readyEngine({ status: 'stopped' }) });
     openPanel();
 

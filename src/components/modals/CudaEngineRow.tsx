@@ -1,23 +1,25 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { i18n } from '@/i18n/instance';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Hint, FieldError } from '@/components/ui/typography';
 import { Row } from '@/components/SettingsRows';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { rowCopy } from './settingsRowCopy';
+import { cudaErrorText, cudaPartialText, cudaProgressText, cudaRemoveWarning, cudaStepText, cudaUnsupportedReason, cudaUpdatingText, engineRuns } from '@/lib/cudaEngine';
 import { formatModelSize } from '@/lib/localModels';
 import { useMountedRef } from '@/lib/useMountedRef';
-import type { CudaInstallError, CudaStatus, CudaSupport, LocalLlmState } from '@/lib/imageGen/desktop';
+import type { CudaStatus, CudaSupport, LocalLlmState } from '@/lib/imageGen/desktop';
 
 export const CUDA_EULA_URL = 'https://docs.nvidia.com/cuda/eula/index.html';
 export const NVIDIA_DRIVERS_URL = 'https://www.nvidia.com/en-us/drivers/';
 
 const LINK = 'text-primary hover:underline';
 
-/** The `<ext>` tag of a catalog sentence. */
-const externalLink = (href: string) => <a href={href} target="_blank" rel="noopener noreferrer" className={LINK} />;
+/** A link out, also as the `<ext>` tag of a catalog sentence. */
+function ExternalLink({ href, children }: { href: string; children?: ReactNode }) {
+  return <a href={href} target="_blank" rel="noopener noreferrer" className={LINK}>{children}</a>;
+}
 
 /** Live CUDA install status: read once on mount, then from pushed changes. Null off desktop. */
 export function useCudaStatus(): CudaStatus | null {
@@ -35,48 +37,14 @@ export function useCudaStatus(): CudaStatus | null {
 
 function UnsupportedReason({ support }: { support: CudaSupport | null }) {
   const { t } = useTranslation('game');
-  if (support && !support.supported && support.reason === 'driver-too-old') {
-    return (
-      <Hint>
-        <Trans
-          t={t}
-          i18nKey={($) => $.game.cudaEngineRow.driverTooOld}
-          values={{ version: support.driverFloor }}
-          components={{ ext: externalLink(NVIDIA_DRIVERS_URL) }}
-        />
-      </Hint>
-    );
-  }
-  if (support && !support.supported && support.reason === 'card-too-old') {
-    return (
-      <Hint>
-        {support.cardName != null
-          ? t(($) => $.game.cudaEngineRow.cardTooOld, { card: support.cardName })
-          : t(($) => $.game.cudaEngineRow.cardTooOldUnnamed)}
-      </Hint>
-    );
-  }
-  return <Hint>{t(($) => $.game.cudaEngineRow.driverUnreadable)}</Hint>;
-}
-
-function InstallError({ error }: { error: CudaInstallError }) {
-  const { t } = useTranslation('game');
-  if (error.kind === 'no-space') {
-    return (
-      <FieldError>
-        {t(($) => $.game.cudaEngineRow.noSpace, { needed: formatModelSize(error.neededBytes), free: formatModelSize(error.freeBytes) })}
-      </FieldError>
-    );
-  }
-  if (error.kind === 'digest') return <FieldError>{t(($) => $.game.cudaEngineRow.damaged)}</FieldError>;
-  return <FieldError>{t(($) => $.game.cudaEngineRow.downloadFailed, { message: error.message })}</FieldError>;
-}
-
-function phaseText(phase: 'verify' | 'unpack'): string {
-  switch (phase) {
-    case 'verify': return i18n.t(($) => $.game.cudaEngineRow.verifying);
-    case 'unpack': return i18n.t(($) => $.game.cudaEngineRow.installing);
-  }
+  return (
+    <Hint>
+      {cudaUnsupportedReason(support)}
+      {support && !support.supported && support.reason === 'driver-too-old' && (
+        <> <ExternalLink href={NVIDIA_DRIVERS_URL}>{t(($) => $.game.cudaEngineRow.latestDriver)}</ExternalLink></>
+      )}
+    </Hint>
+  );
 }
 
 /**
@@ -96,15 +64,14 @@ export function CudaEngineRow({ engine, status }: { engine: LocalLlmState; statu
     setBusy(true);
     try { await call(); } catch { /* the pushed status shows the result */ } finally { if (mounted.current) setBusy(false); }
   };
-  const engineRuns = engine.status === 'ready' || engine.status === 'loading';
-  const onRemove = () => (engineRuns ? setConfirmRemove(true) : void run(bridge.remove));
+  const onRemove = () => (engineRuns(engine) ? setConfirmRemove(true) : void run(bridge.remove));
 
   let body: ReactNode;
   if (status.state === 'unsupported') {
     body = (
       <div className="grid gap-2">
         <UnsupportedReason support={status.support} />
-        {status.hasFiles && (
+        {status.storedBytes > 0 && (
           <div className="flex items-center gap-3">
             <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onRemove}>{t(($) => $.game.cudaEngineRow.remove)}</Button>
           </div>
@@ -118,15 +85,13 @@ export function CudaEngineRow({ engine, status }: { engine: LocalLlmState; statu
         <Progress value={status.phase === 'download' ? pct : 100} aria-label={t(($) => $.game.cudaEngineRow.downloadLabel)} />
         <div className="flex items-center justify-between gap-3">
           <Hint>
-            {status.phase === 'download'
-              ? t(($) => $.game.cudaEngineRow.downloadProgress, { received: formatModelSize(status.received), total: formatModelSize(status.total) })
-              : phaseText(status.phase)}
+            {cudaStepText(status.phase) ?? cudaProgressText(status.received, status.total)}
           </Hint>
           {status.phase === 'download' && (
             <Button type="button" variant="outline" size="sm" onClick={() => void bridge.cancel()}>{t(($) => $.shared.buttons.cancel)}</Button>
           )}
         </div>
-        {status.replacing && <Hint>{t(($) => $.game.cudaEngineRow.updating)}</Hint>}
+        {status.replacing && <Hint>{cudaUpdatingText()}</Hint>}
       </div>
     );
   } else if (status.state === 'installed') {
@@ -156,10 +121,10 @@ export function CudaEngineRow({ engine, status }: { engine: LocalLlmState; statu
               ? t(($) => $.game.cudaEngineRow.resumeDownload)
               : t(($) => $.game.cudaEngineRow.download, { size: formatModelSize(status.downloadBytes) })}
           </Button>
-          {resume && <Hint>{t(($) => $.game.cudaEngineRow.partialDownloaded, { received: formatModelSize(status.partialBytes), total: formatModelSize(status.downloadBytes) })}</Hint>}
+          {resume && <Hint>{cudaPartialText(status.partialBytes, status.downloadBytes)}</Hint>}
         </div>
-        {status.state === 'stale' && <Hint>{t(($) => $.game.cudaEngineRow.updating)}</Hint>}
-        {status.error && <InstallError error={status.error} />}
+        {status.state === 'stale' && <Hint>{cudaUpdatingText()}</Hint>}
+        {status.error && <FieldError>{cudaErrorText(status.error)}</FieldError>}
       </div>
     );
   }
@@ -172,14 +137,14 @@ export function CudaEngineRow({ engine, status }: { engine: LocalLlmState; statu
         {body}
         <Hint>{description}</Hint>
         <Hint>
-          <Trans t={t} i18nKey={($) => $.game.cudaEngineRow.license} components={{ ext: externalLink(CUDA_EULA_URL) }} />
+          <Trans t={t} i18nKey={($) => $.game.cudaEngineRow.license} components={{ ext: <ExternalLink href={CUDA_EULA_URL} /> }} />
         </Hint>
       </div>
       <ConfirmDialog
         open={confirmRemove}
         onOpenChange={setConfirmRemove}
         title={t(($) => $.game.cudaEngineRow.removeTitle)}
-        description={t(($) => $.game.cudaEngineRow.removeDescription)}
+        description={cudaRemoveWarning()}
         confirmLabel={t(($) => $.game.cudaEngineRow.remove)}
         destructive
         onConfirm={() => void run(bridge.remove)}

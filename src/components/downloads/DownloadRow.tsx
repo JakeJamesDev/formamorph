@@ -11,7 +11,8 @@ import { Tip } from '@/components/ui/tooltip';
 import { Hint, Meta } from '@/components/ui/typography';
 import { formatList } from '@/i18n/formatLocale';
 import type { DownloadItem } from '@/lib/downloads/downloads';
-import { downloadCopy, downloadError, downloadSize, sizeLine } from './downloadCopy';
+import { cn } from '@/lib/utils';
+import { downloadCopy, sizeLine } from './downloadCopy';
 
 export interface DownloadActions {
   onDownload: () => void;
@@ -64,17 +65,19 @@ const BLANK = '\u00a0';
 export function DownloadStatus({ item }: { item: DownloadItem }) {
   const { t } = useTranslation('game');
   const [room, setRoom] = useState<HTMLElement | null>(null);
-  const { name, description, messages } = downloadCopy(item.id);
+  const { name, description, messages, failure, amount, longestSize = BLANK } = downloadCopy(item.id);
   const status = () => {
-    if (item.phase === 'downloading') return <ModelDownloadBar label={t(($) => $.game.downloads.progressLabel, { name })} progress={item.progress} />;
-    if (item.phase === 'failed') return <HeldError text={downloadError(item.error ?? '')} room={room} />;
-    return <Hint as="div">{item.unsupported ?? description}</Hint>;
+    if (item.phase === 'downloading' && !item.step) {
+      return <ModelDownloadBar label={t(($) => $.game.downloads.progressLabel, { name })} progress={item.progress} amount={amount} />;
+    }
+    if (item.phase === 'failed') return <HeldError text={failure(item.error ?? '')} room={room} />;
+    return <Hint as="div">{item.unsupported ?? item.step ?? item.notice ?? description}</Hint>;
   };
   return (
     <div className="grid min-w-0 [&>*]:col-start-1 [&>*]:row-start-1 [&>*]:min-w-0">
       <div aria-hidden className="invisible">
         <div ref={setRoom}><HeldLine reserve={[description, ...messages]}>{null}</HeldLine></div>
-        <Meta as="div" className={SIZE_LINE}>{BLANK}</Meta>
+        <Meta as="div" data-text={longestSize} className={cn(SIZE_LINE, 'before:content-[attr(data-text)]')} />
       </div>
       <div>
         {status()}
@@ -100,7 +103,7 @@ export function DownloadAction({ item, onDownload, onCancel, marksDone }: {
     cancel: t(($) => $.shared.buttons.cancel),
     retry: t(($) => $.game.downloads.retry),
   };
-  const action = !item.canDownload || item.phase === 'ready' ? null
+  const action = !item.canDownload || item.phase === 'ready' || item.step ? null
     : item.phase === 'downloading' ? { label: labels.cancel, name: t(($) => $.game.downloads.cancelNamed, { name }), run: onCancel }
       : item.phase === 'failed' ? { label: labels.retry, name: t(($) => $.game.downloads.retryNamed, { name }), run: onDownload }
         : { label: labels.download, name: t(($) => $.game.downloads.downloadNamed, { name }), run: onDownload };
@@ -127,8 +130,8 @@ export function DownloadAction({ item, onDownload, onCancel, marksDone }: {
 /** The action slot, and Delete in its own. */
 export function DownloadControls({ item, onDownload, onCancel, onDelete }: { item: DownloadItem } & DownloadActions) {
   const { t } = useTranslation('game');
-  const { name, afterDelete } = downloadCopy(item.id);
-  const size = downloadSize(item.storedBytes);
+  const { name, afterDelete, size: sizeText } = downloadCopy(item.id);
+  const size = sizeText(item.storedBytes);
   const frees = item.usedBy.length > 0
     ? t(($) => $.game.downloads.turnsOffAndFrees, { settings: formatList(item.usedBy, 'conjunction'), size })
     : t(($) => $.game.downloads.frees, { size });
@@ -138,7 +141,9 @@ export function DownloadControls({ item, onDownload, onCancel, onDelete }: { ite
       <ConfirmDialog
         destructive
         title={t(($) => $.game.downloads.deleteTitle, { name })}
-        description={t(($) => $.game.downloads.deleteDescription, { frees, afterDelete })}
+        description={item.deleteWarning
+          ? t(($) => $.game.downloads.deleteDescriptionWithWarning, { frees, warning: item.deleteWarning, afterDelete })
+          : t(($) => $.game.downloads.deleteDescription, { frees, afterDelete })}
         confirmLabel={t(($) => $.game.downloads.delete)}
         onConfirm={onDelete}
       >

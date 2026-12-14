@@ -3,19 +3,23 @@
  * on a timer, so every state can be reached by the row's own buttons, and nothing leaves the page.
  */
 import { i18n } from '@/i18n/instance';
+import { cudaStepText, cudaUpdatingText } from '@/lib/cudaEngine';
 import { createDownloads, type DownloadAdapter, type DownloadId, type DownloadReading, type Downloads } from './downloads';
 
 /* eslint-disable no-restricted-syntax -- sample state ids and errors, never in a build */
 export const DOWNLOAD_SAMPLES = [
-  'absent', 'preparing', 'progress', 'update', 'ready', 'failed', 'longError', 'unsupported', 'unsupportedWithFiles',
+  'absent', 'preparing', 'progress', 'installing', 'update', 'ready', 'failed', 'longError', 'unsupported', 'unsupportedWithFiles',
 ] as const;
 /** Samples where two items matter, for the circle. `ending` runs both by itself, and the smaller one ends first. */
 export const CIRCLE_SAMPLES = ['two', 'ending', 'failedBeside'] as const;
-export type DownloadSample = (typeof DOWNLOAD_SAMPLES)[number] | (typeof CIRCLE_SAMPLES)[number];
+/** Samples of an item whose stopped download continues, and whose older files can need a replacement. */
+export const ENGINE_SAMPLES = ['stopped', 'outdated'] as const;
+const ALL_SAMPLES = [...DOWNLOAD_SAMPLES, ...CIRCLE_SAMPLES, ...ENGINE_SAMPLES];
+export type DownloadSample = (typeof ALL_SAMPLES)[number];
 
 /** The sample a dev route names: `downloads=<sample>`, or `fixture=downloads-<sample>`. */
 export function downloadSampleOf({ downloads, fixture }: { downloads?: string; fixture?: string }): DownloadSample | undefined {
-  return [...DOWNLOAD_SAMPLES, ...CIRCLE_SAMPLES].find((sample) => downloads === sample || fixture === `downloads-${sample}`);
+  return ALL_SAMPLES.find((sample) => downloads === sample || fixture === `downloads-${sample}`);
 }
 
 const MB = 1048576;
@@ -44,6 +48,9 @@ function sampleReading(sample: DownloadSample): DownloadReading {
     case 'ending': return EMPTY;
     case 'preparing': return { ...EMPTY, phase: 'downloading' };
     case 'progress': case 'two': return runningAt(61 * MB, TOTAL);
+    case 'installing': return { ...runningAt(TOTAL, TOTAL), step: cudaStepText('unpack') };
+    case 'stopped': return { ...EMPTY, arrived: 61 * MB, storedBytes: 61 * MB };
+    case 'outdated': return { ...EMPTY, notice: cudaUpdatingText(), storedBytes: TOTAL };
     case 'update': return {
       ...READY, phase: 'downloading', progress: { loaded: 120 * MB, total: 520 * MB }, storedBytes: TOTAL + 120 * MB,
       // eslint-disable-next-line i18next/no-literal-string -- a version id
@@ -96,7 +103,9 @@ function sampleItem(id: DownloadId, total: number, first: DownloadReading, name?
 
 /** A module whose first item starts in `sample`. */
 export function sampleDownloads(sample: DownloadSample): Downloads {
-  const mentions = sampleItem('characterMentions', TOTAL, sampleReading(sample), () => i18n.t(($) => $.game.settingsCopy.copy.characterMentions.label));
+  const first = ENGINE_SAMPLES.some((each) => each === sample)
+    ? sampleItem('nvidiaEngine', TOTAL, sampleReading(sample))
+    : sampleItem('characterMentions', TOTAL, sampleReading(sample), () => i18n.t(($) => $.game.settingsCopy.copy.characterMentions.label));
   const twoItems = CIRCLE_SAMPLES.some((each) => each === sample);
   const images = sampleItem('linkedImages', IMAGES, twoItems ? runningAt(12 * MB, IMAGES) : readyOf(IMAGES));
   const { start, stop, ...onlyDeletes } = images;
@@ -108,7 +117,7 @@ export function sampleDownloads(sample: DownloadSample): Downloads {
       return { ...reading, size: { bytes: reading.storedBytes, where: 'device' } };
     },
   };
-  const source = createDownloads([mentions, second]);
-  if (sample === 'ending') { mentions.start(); images.start(); }
+  const source = createDownloads([first, second]);
+  if (sample === 'ending') { first.start(); images.start(); }
   return source;
 }

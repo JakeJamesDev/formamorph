@@ -717,7 +717,8 @@
     "deleteToolEveryPreset": "¿Quieres eliminar “{{name}}” de todos los presets? No se puede deshacer."
   },
   "cudaEngineRow": {
-    "driverTooOld": "Tu controlador de NVIDIA es demasiado antiguo para CUDA. Actualízalo a la versión {{version}} o posterior. <ext>Obtener el controlador más reciente</ext>",
+    "driverTooOld": "Tu controlador de NVIDIA es demasiado antiguo para CUDA. Actualízalo a la versión {{version}} o posterior.",
+    "latestDriver": "Obtener el controlador más reciente",
     "cardTooOld": "Tu {{card}} es demasiado antigua para CUDA.",
     "cardTooOldUnnamed": "Tu tarjeta gráfica es demasiado antigua para CUDA.",
     "driverUnreadable": "No se pudieron leer los datos de tu controlador de NVIDIA, así que CUDA no está disponible.",

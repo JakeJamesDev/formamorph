@@ -247,25 +247,90 @@ describe('CUDA install', () => {
     expect(state.requests).toEqual([]);
   });
 
-  it('an unsupported machine with a stale folder reads hasFiles, and Remove clears it', async () => {
+  const UNSUPPORTED = { nvidia: true, support: { supported: false, reason: 'driver-too-old', driverFloor: 580 } };
+  /** Bytes of every file under the engines folder, or a folder in it, read from disk. */
+  const bytesOnDisk = (folder = '') => fs.readdirSync(path.join(tmp, 'engines', folder), { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile()).reduce((n, e) => n + fs.statSync(path.join(e.parentPath, e.name)).size, 0);
+
+  it('an unsupported machine counts a stale folder, and Remove clears it', async () => {
     const old = path.join(tmp, 'engines', 'llama-server-cuda-b7');
     fs.mkdirSync(old, { recursive: true });
     fs.writeFileSync(path.join(old, 'cuda-install.json'), JSON.stringify({ tag: 'b7', digests: [] }));
     const { fetchImpl } = await zipServer();
-    const verdict = { supported: false, reason: 'driver-too-old', driverFloor: 580 };
-    const cuda = makeInstall({ fetchImpl, probe: () => ({ nvidia: true, support: verdict }) });
-    expect(await cuda.status()).toMatchObject({ state: 'unsupported', hasFiles: true });
-    const after = await cuda.remove();
-    expect(after.state).toBe('unsupported');
-    expect(after.hasFiles).toBeUndefined();
+    const cuda = makeInstall({ fetchImpl, probe: () => UNSUPPORTED });
+    expect(await cuda.status()).toMatchObject({ state: 'unsupported', storedBytes: bytesOnDisk() });
+    expect(await cuda.remove()).toMatchObject({ state: 'unsupported', storedBytes: 0 });
     expect(fs.existsSync(old)).toBe(false);
   });
 
-  it('an unsupported machine with no CUDA folder reads no hasFiles', async () => {
+  it('an unsupported machine counts the partials of a canceled download, and nothing without files', async () => {
+    const held = await zipServer({ holdName: NAMES[1], holdFrom: CHUNK * 2 });
+    const cuda = makeInstall({ fetchImpl: held.fetchImpl });
+    expect((await cuda.status()).storedBytes).toBe(0);
+    const first = cuda.install();
+    const part = path.join(tmp, 'engines', 'staging', TAG, `${NAMES[1]}.part`);
+    await until(() => held.state.held.length > 0 && modelDownload.receivedBytes(part) === CHUNK * 2);
+    expect(await cuda.status()).toMatchObject({ state: 'downloading', storedBytes: bytesOnDisk('staging') });
+    cuda.cancel();
+    const { partialBytes, storedBytes } = await first;
+    held.release();
+    // A partial takes its full size on disk before its bytes arrive.
+    expect(storedBytes).toBe(bytesOnDisk('staging'));
+    expect(storedBytes).toBeGreaterThan(partialBytes);
+
+    const rolledBack = makeInstall({ fetchImpl: held.fetchImpl, probe: () => UNSUPPORTED });
+    expect(await rolledBack.status()).toMatchObject({ state: 'unsupported', storedBytes });
+    expect((await rolledBack.remove()).storedBytes).toBe(0);
+  });
+
+  it('a download canceled before any part arrived leaves bytes to remove', async () => {
+    const held = await zipServer({ holdName: NAMES[0], holdFrom: 0 });
+    const cuda = makeInstall({ fetchImpl: held.fetchImpl });
+    const first = cuda.install();
+    await until(() => held.state.held.length > 0);
+    cuda.cancel();
+    const status = await first;
+    held.release();
+    expect(status).toMatchObject({ state: 'not-installed', partialBytes: 0, storedBytes: bytesOnDisk('staging') });
+    expect(status.storedBytes).toBeGreaterThan(0);
+  });
+
+  it('a removal that fails reports what is left', async () => {
     const { fetchImpl } = await zipServer();
-    const verdict = { supported: false, reason: 'driver-too-old', driverFloor: 580 };
-    const cuda = makeInstall({ fetchImpl, probe: () => ({ nvidia: true, support: verdict }) });
-    expect((await cuda.status()).hasFiles).toBeUndefined();
+    const statuses = [];
+    const cuda = makeInstall({ fetchImpl, statuses });
+    await cuda.install();
+    const reported = statuses.length;
+    const remove = vi.spyOn(fs, 'rmSync').mockImplementation(() => { throw new Error('EBUSY'); });
+    await expect(cuda.remove()).rejects.toThrow('EBUSY');
+    remove.mockRestore();
+    expect(statuses).toHaveLength(reported + 1);
+    expect(statuses.at(-1)).toMatchObject({ state: 'installed', storedBytes: bytesOnDisk() });
+  });
+
+  it('a status read while old folders are deleted is corrected after', async () => {
+    for (const tag of ['b5', 'b6', 'b7']) {
+      const old = path.join(tmp, 'engines', `llama-server-cuda-${tag}`);
+      fs.mkdirSync(old, { recursive: true });
+      fs.writeFileSync(path.join(old, 'cuda-install.json'), JSON.stringify({ tag, digests: [] }));
+    }
+    const { fetchImpl } = await zipServer();
+    const statuses = [];
+    const cuda = makeInstall({ fetchImpl, statuses, probe: () => UNSUPPORTED });
+    const pruned = cuda.prune();
+    const early = await cuda.status();
+    await pruned;
+    expect(early.storedBytes).toBeGreaterThan(bytesOnDisk());
+    expect(statuses.at(-1)).toMatchObject({ storedBytes: bytesOnDisk() });
+  });
+
+  it('counts the installed folder, and an installed machine keeps its support verdict', async () => {
+    const { fetchImpl } = await zipServer();
+    const statuses = [];
+    await makeInstall({ fetchImpl, statuses }).install();
+    expect(statuses.at(-1)).toMatchObject({ state: 'installed', storedBytes: bytesOnDisk() });
+    const rolledBack = await makeInstall({ fetchImpl, probe: () => UNSUPPORTED }).status();
+    expect(rolledBack).toMatchObject({ state: 'installed', support: UNSUPPORTED.support, storedBytes: bytesOnDisk() });
   });
 
   it('reads stale for an older tag\'s folder', async () => {
@@ -469,13 +534,24 @@ describe('CUDA replace after a pin bump', () => {
     const { pin, files } = release('b9');
     const { fetchImpl } = await zipServer({ files });
     let runs = true;
-    const cuda = makeInstall({ fetchImpl, pin, engineRunning: () => runs });
+    const statuses = [];
+    const cuda = makeInstall({ fetchImpl, pin, engineRunning: () => runs, statuses });
+    const reads = vi.spyOn(fs, 'readdirSync');
     expect((await cuda.startup()).state).toBe('installed');
+    // Each progress report carries the size, and only the start and the end of the install count the folders.
+    const counts = reads.mock.calls.filter(([dir]) => dir === path.join(tmp, 'engines', 'llama-server-cuda-b7')).length;
+    expect(statuses.length).toBeGreaterThan(counts);
+    expect(counts).toBeLessThanOrEqual(3);
     expect(folders()).toEqual(['llama-server-cuda-b7', 'llama-server-cuda-b8', 'llama-server-cuda-b9']);
 
+    const { storedBytes } = statuses.at(-1);
     runs = false;
     await cuda.prune(); // main calls this when the engine reports a stop
     expect(folders()).toEqual(['llama-server-cuda-b8', 'llama-server-cuda-b9']);
+    expect(statuses.at(-1).storedBytes).toBeLessThan(storedBytes);
+    const reported = statuses.length;
+    await cuda.prune();
+    expect(statuses).toHaveLength(reported);
 
     // An old folder left from an earlier run, found at the next app start.
     const leftover = path.join(tmp, 'engines', 'llama-server-cuda-b6');

@@ -16,7 +16,7 @@ vi.mock('./VRMViewer', async () => {
 
 type CudaBridge = NonNullable<NonNullable<Window['formamorphDesktop']>['cuda']>;
 
-const BASE = { nvidia: true, support: { supported: true as const }, downloadBytes: 592_528_572 };
+const BASE = { nvidia: true, support: { supported: true as const }, downloadBytes: 592_528_572, storedBytes: 0 };
 const NOT_INSTALLED: CudaStatus = { ...BASE, state: 'not-installed', partialBytes: 0 };
 
 const engine = (status: LocalLlmState['status']): LocalLlmState => ({

@@ -92,7 +92,7 @@ A round download button shows while something downloads. Its ring fills as the f
 The button goes away when the last download ends. If a download fails, the button shows a red dot and a warning icon until you open it and close it. In a game on mobile, they stay until you select **Downloads**. The reason stays in the list.
 
 ## How to Delete a Download
-<!-- keywords: free up space, remove model, disk full, too big, uninstall model, clear images, offline copies, megabytes, delete files, remove voices, delete text to speech -->
+<!-- keywords: free up space, remove model, disk full, too big, uninstall model, clear images, offline copies, megabytes, delete files, remove voices, delete text to speech, remove cuda, uninstall cuda, nvidia files -->
 <!-- route: settings.data#downloads -->
 
 1. Open **Settings**.
@@ -265,7 +265,7 @@ See [When Each Memory Happened](Memory#when-each-memory-happened).
 **Advanced.** **Concurrent Requests** sends the choices, the stat updates and the location change at the same time. Requests between turns, like memory summaries, also run together. Turns are faster on endpoints that handle parallel requests. Turn it off if a local model with little memory slows down under the load. Each request then waits for the one before it.
 
 ## Data
-<!-- keywords: clear cache, free up space, tutorial again, show tips again, wipe downloaded pictures, guided tour, auto saving toggle, housekeeping, delete model, download size -->
+<!-- keywords: clear cache, free up space, tutorial again, show tips again, wipe downloaded pictures, guided tour, auto saving toggle, housekeeping, delete model, download size, cuda engine, nvidia files -->
 <!-- route: settings.data -->
 
 Downloads, backup, saves, the Authoring Tour, and reset buttons.
@@ -278,6 +278,7 @@ Each row shows one download and its size.
 |---|---|
 | **Character Mentions** | The model that links each name and pronoun in the story to its entity. It works only when **AI Language** is English. |
 | **Text to Speech** | The voice model that [reads a turn aloud](How-to-Play#how-to-read-a-turn-aloud), and the voices you've used. It needs a browser with WebGPU. |
+| **CUDA Engine** | The version of [the desktop engine](Connect-Your-Own-AI#the-desktop-engine) for NVIDIA cards. The row shows only in the Windows desktop app, on a PC with an NVIDIA card or with files left from one. |
 | **Linked Images** | Copies of the images your worlds link to, so they show offline. The app saves them as you see them. |
 
 - **Download** gets the files. A setting that uses them turns on.
@@ -288,6 +289,13 @@ Each row shows one download and its size.
 Linked images download again when you are online and see them. The voice model downloads again when you next use **Text to Speech**.
 
 Without WebGPU, the **Text to Speech** row gives the reason and **Download** is off. You can still delete files that are there.
+
+**CUDA Engine** differs from the other rows:
+
+- **Cancel** keeps the part that arrived. The next **Download** continues from it. The trash button deletes that part too.
+- After the files arrive, the row shows that they are checked and installed. You can't cancel those steps.
+- If the app finds no NVIDIA card, or your card or its driver is too old for CUDA, the row shows only while files are left. It gives the reason, and you can delete them.
+- Deleting the files stops the engine and unloads your model. You can load the model again afterward, and it then runs on Vulkan.
 
 While something downloads, you can see its progress from the main menu and from a game too. See [How to Follow a Download](#how-to-follow-a-download).
 

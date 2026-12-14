@@ -164,13 +164,15 @@ How you set the variable depends on your system:
 | Linux | Run `systemctl edit ollama.service`, add `Environment="OLLAMA_ORIGINS=*"` under `[Service]`, then run `systemctl daemon-reload` and `systemctl restart ollama` |
 
 ## The Desktop Engine
-<!-- keywords: installed models list, vram tiers, 8gb card, fits my gpu, embedded runtime, model manager, no separate server, browser has none -->
+<!-- keywords: installed models list, cuda, nvidia, faster engine, vulkan, vram tiers, 8gb card, fits my gpu, embedded runtime, model manager, no separate server, browser has none -->
 
 The desktop app has the AI engine built in, so there is nothing extra to install.
 
 > ⚠️ **The model still runs on your hardware.** The desktop app removes the separate server install. It does not change which models your PC can run. That depends on your GPU and its memory.
 
 The **Local model** dialog has three views: **Installed**, **Recommended** and **Options**. **Recommended** groups models as **≤4 GB**, **≤8 GB**, **≤16 GB** and **No Limit**.
+
+On Windows with an NVIDIA card, the CUDA engine runs your model faster. Download it from the **CUDA** row of the engine's settings, under Settings → **Endpoints** → **Text**. The same download is **CUDA Engine** in Settings → **Data** → [**Downloads**](Settings#downloads), where you can see its size and delete it.
 
 The desktop app also connects to a local server or a hosted service. The steps are the same as above. The browser and Android builds have no **Built-In Engine**.
 

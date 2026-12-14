@@ -49,6 +49,17 @@ async function discard(enginesDir, name) {
   await tryRemove(aside);
 }
 
+/** Bytes of every file under `dir`, apart from the `skipped` paths. */
+function bytesUnder(dir, skipped) {
+  let entries = [];
+  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return 0; }
+  return entries.reduce((n, e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return n + bytesUnder(p, skipped);
+    return skipped.includes(p) ? n : n + sizeOf(p);
+  }, 0);
+}
+
 function readMarker(dir) {
   try { return JSON.parse(fs.readFileSync(path.join(dir, MARKER), 'utf8')); } catch { return null; }
 }
@@ -94,6 +105,8 @@ function createCudaInstall({
   let canceled = false;
   let lastError = null;
   let pruning = null; // the delete pass in progress; a second call joins it
+  let folderBytes = null; // `countFolders()` until files change: a status goes out on every progress report
+  let reportedFolderBytes = null; // the count in the last status
 
   const machine = () => (facts ??= Promise.resolve(probe()).catch(() => ({ nvidia: false, support: null })));
 
@@ -111,6 +124,22 @@ function createCudaInstall({
   }
 
   const listEngines = () => { try { return fs.readdirSync(enginesDir); } catch { return []; } };
+
+  /** This pin's own zips and partials. They grow as a download runs, so each status reads them. */
+  const transferFiles = assets.flatMap((a) => [zipPath(a), partPath(a), sidecarPathFor(partPath(a))]);
+
+  /** Bytes that Remove frees, apart from `transferFiles`. */
+  function countFolders() {
+    return listEngines()
+      .filter((n) => n.startsWith(FOLDER_PREFIX) || n === STAGING)
+      .reduce((n, name) => n + bytesUnder(path.join(enginesDir, name), transferFiles), 0);
+  }
+
+  /** Every byte that Remove frees. A partial holds its full size on disk from the start of its download. */
+  function storedBytes() {
+    reportedFolderBytes = folderBytes ??= countFolders();
+    return transferFiles.reduce((n, file) => n + sizeOf(file), reportedFolderBytes);
+  }
 
   /** Other tags' folders whose marker names their tag, newest build first. */
   function otherTags() {
@@ -179,15 +208,20 @@ function createCudaInstall({
       // Only a newer pin clears it; a rollback keeps the cancel for the roll-forward.
       const canceled = canceledTag();
       if (canceled && buildOf(pin.tag) > buildOf(canceled)) clearCancel();
+      folderBytes = countFolders();
+      if (reportedFolderBytes !== null && reportedFolderBytes !== folderBytes) await emit();
     })().catch(() => { /* retried at the next prune */ }).finally(() => { pruning = null; });
     return pruning;
   }
 
   /** The current status. `refresh` reads the machine facts again, so a driver update shows without a restart. */
   async function status({ refresh = false } = {}) {
-    if (refresh && !job) facts = null;
+    if (refresh && !job) {
+      facts = null;
+      folderBytes = null;
+    }
     const { nvidia, support, drivers = null } = await machine();
-    const base = { nvidia, support, downloadBytes };
+    const base = { nvidia, support, downloadBytes, storedBytes: storedBytes() };
     if (job) {
       // eslint-disable-next-line i18next/no-literal-string -- CUDA install state ids the page maps to its own text
       return { ...base, state: 'downloading', received: job.received, total: job.total, phase: job.phase, ...(job.replacing ? { replacing: true } : {}) };
@@ -196,7 +230,7 @@ function createCudaInstall({
     // eslint-disable-next-line i18next/no-literal-string -- CUDA install state ids the page maps to its own text
     if (tag) return { ...base, state: 'installed', tag, ...(failedFor(drivers) ? { failedLastTime: true } : {}) };
     // eslint-disable-next-line i18next/no-literal-string -- CUDA install state ids the page maps to its own text
-    if (!support?.supported) return { ...base, state: 'unsupported', ...(staleTag() ? { hasFiles: true } : {}) };
+    if (!support?.supported) return { ...base, state: 'unsupported' };
     const partialBytes = sumOf(onDisk);
     const rest = { partialBytes, ...(lastError ? { error: lastError } : {}) };
     const stale = staleTag();
@@ -267,6 +301,7 @@ function createCudaInstall({
       if (err?.message !== DOWNLOAD_PAUSED) lastError = { kind: 'failed', message: String(err?.message ?? err) };
     } finally {
       job = null;
+      folderBytes = null;
     }
     await emit();
     return status();
@@ -312,9 +347,16 @@ function createCudaInstall({
     await stopEngine();
     let names = [];
     try { names = fs.readdirSync(enginesDir); } catch { /* nothing installed */ }
-    for (const n of names) {
-      if (n.startsWith(FOLDER_PREFIX) || n === STAGING) fs.rmSync(path.join(enginesDir, n), { recursive: true, force: true });
+    try {
+      for (const n of names) {
+        if (n.startsWith(FOLDER_PREFIX) || n === STAGING) fs.rmSync(path.join(enginesDir, n), { recursive: true, force: true });
+      }
+    } catch (err) {
+      folderBytes = null;
+      await emit();
+      throw err;
     }
+    folderBytes = null;
     clearCancel();
     clearFailure();
     lastError = null;

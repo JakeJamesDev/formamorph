@@ -7,6 +7,9 @@ import { sampleDownloads, type DownloadSample } from '@/lib/downloads/downloadSa
 const STATES: readonly { sample: DownloadSample; caption: string }[] = [
   { sample: 'preparing', caption: 'The size is not known yet' },
   { sample: 'progress', caption: 'A first download' },
+  { sample: 'installing', caption: 'A step after the transfer, which cannot be canceled' },
+  { sample: 'stopped', caption: 'Stopped, and the next download continues' },
+  { sample: 'outdated', caption: 'Older files that this version cannot use' },
   { sample: 'update', caption: 'A newer version downloads beside the one in use' },
   { sample: 'ready', caption: 'On the device' },
   { sample: 'failed', caption: 'A known error, with files that arrived' },

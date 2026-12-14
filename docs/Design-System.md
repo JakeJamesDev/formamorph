@@ -1348,12 +1348,17 @@ One flat bar that shows the parts of one whole: what fills a disk, or what fills
 | Downloading | Progress | **Cancel** | On once a file arrived |
 | Failed | Error | **Retry** | On once a file arrived |
 | On the device | Description | None | On |
+| A step after the transfer | What the step does, such as "Installing…" | None | On |
+| Stopped, and the next download continues | Description; the size line says how much arrived | **Download** | On |
+| Older files that this version can't use | Says that new files are needed | **Download** | On |
 | An update downloads | Progress; the size line stays on the version in use | **Cancel** | On |
 | Not for this device | The reason | **Download**, off | On while files are left |
 
 - 📌 **Nothing moves.** A state change never moves a control in the list or under it. **Cancel** takes the place of **Download**, so a second click undoes the first.
 - ✂️ **Long errors.** The line has room for every error the app words itself. A longer one is cut there, and its full text opens on hover, on focus, and on a tap.
-- 🗑️ **Delete asks first.** The dialog names the settings that turn off and the space it frees. **Cancel** on a download does not ask.
+- 🗑️ **Delete asks first.** The dialog names the settings that turn off and the space it frees. It also says what else stops at that moment, such as a running engine. **Cancel** on a download does not ask.
+- 🙈 **A row for some devices.** An item can be hidden where it is no use. The list chooses its rows as it opens, so a row never comes or goes under the pointer.
+- 📏 **One wording per item.** An item that has a panel elsewhere uses that panel's units and errors.
 
 ### Production mapping
 

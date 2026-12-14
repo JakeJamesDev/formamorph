@@ -14910,7 +14910,7 @@
     },
     "cudaEngineRow.driverTooOld": {
       "state": "draft",
-      "hash": "6d5a2f9d789eefc8"
+      "hash": "89d9b8875529202b"
     },
     "cudaEngineRow.driverUnreadable": {
       "state": "draft",
@@ -14927,6 +14927,10 @@
     "cudaEngineRow.installing": {
       "state": "draft",
       "hash": "530bcc355f0a3cd6"
+    },
+    "cudaEngineRow.latestDriver": {
+      "state": "draft",
+      "hash": "a7065074c572e954"
     },
     "cudaEngineRow.license": {
       "state": "draft",

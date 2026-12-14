@@ -694,7 +694,8 @@
     "deleteToolEveryPreset": "„{{name}}“ aus jeder Voreinstellung löschen? Das kann nicht rückgängig gemacht werden."
   },
   "cudaEngineRow": {
-    "driverTooOld": "Dein NVIDIA-Treiber ist zu alt für CUDA. Aktualisiere ihn auf Version {{version}} oder neuer. <ext>Neuesten Treiber holen</ext>",
+    "driverTooOld": "Dein NVIDIA-Treiber ist zu alt für CUDA. Aktualisiere ihn auf Version {{version}} oder neuer.",
+    "latestDriver": "Neuesten Treiber holen",
     "cardTooOld": "Deine Grafikkarte {{card}} ist zu alt für CUDA.",
     "cardTooOldUnnamed": "Deine Grafikkarte ist zu alt für CUDA.",
     "driverUnreadable": "Die Details deines NVIDIA-Treibers konnten nicht gelesen werden, daher ist CUDA nicht verfügbar.",

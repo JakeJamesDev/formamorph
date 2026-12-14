@@ -13,6 +13,7 @@ import { characterMentionsDownload } from './characterMentionsDownload';
 import { createDownloads, type DownloadActivity, type DownloadItem, type Downloads } from './downloads';
 import { downloadSampleOf, sampleDownloads } from './downloadSamples';
 import { linkedImagesDownload } from './linkedImagesDownload';
+import { nvidiaEngineDownload } from './nvidiaEngineDownload';
 import { textToSpeechDownload } from './textToSpeechDownload';
 
 /** The settings the items read, as the app root last published them. */
@@ -41,6 +42,7 @@ export function downloads(): Downloads {
       },
     }),
     textToSpeechDownload(voiceModel()),
+    nvidiaEngineDownload(window.formamorphDesktop),
     linkedImagesDownload({ bytes: cachedImageBytes, clear: clearCachedImages }),
   ]);
   return instance;
