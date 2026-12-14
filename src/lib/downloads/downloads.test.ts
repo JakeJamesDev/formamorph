@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { CharacterMentionsSettings } from '@/lib/coref/characterMentions';
+import { CorefModelLostError } from '@/lib/coref/corefClient';
 import { COREF_ORIGIN, corefRig, urlsOf, type CorefRig } from '@/test/corefRig';
 import { characterMentionsDownload } from './characterMentionsDownload';
 import { createDownloads, type DownloadAdapter, type DownloadId, type DownloadReading } from './downloads';
@@ -334,11 +335,81 @@ describe('Character Mentions in the downloads list', () => {
       r.server.corrupt.add(graph('big', 1));
       r.change({ choice: 'big' });
       await r.phase('failed');
+      expect(r.item()).toMatchObject({ error: expect.stringMatching(/checksum/), size: { bytes: sizeOf(r, 'small', 1), where: 'device' } });
+      expect(r.module.getActivity()).toMatchObject({ shown: true, failed: true });
+      expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'small' });
       expect(r.settings()).toMatchObject({ enabled: true, choice: 'big' });
       expect(r.caches.urls()).toEqual(expect.arrayContaining(urlsOf('small', 1)));
       r.server.corrupt.clear();
       r.module.download('characterMentions');
       await r.until(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'big' }));
+    });
+  });
+
+  describe('a model that is on the device but does not start', () => {
+    /** Every phase and circle the player saw while `act` ran. */
+    const seen = (r: ReturnType<typeof session>) => {
+      const phases = new Set<string>();
+      let circle = false;
+      r.module.subscribe(() => {
+        phases.add(r.item().phase);
+        circle ||= r.module.getActivity().shown;
+      });
+      return { phases, circle: () => circle };
+    };
+
+    it('is ready with Delete after its download, with nothing in the circle, and Delete removes it', async () => {
+      const r = session();
+      r.server.publish('small', 1);
+      r.refuses.add('small');
+      r.module.download('characterMentions');
+      await r.until(() => expect(r.controller.getState()).toMatchObject({ status: 'error', failed: 'start' }));
+      const bytes = sizeOf(r, 'small', 1);
+      await r.until(() => expect(r.item()).toMatchObject({
+        phase: 'ready', error: null, finished: true, storedBytes: bytes, size: { bytes, where: 'device' },
+      }));
+      expect(r.module.getActivity()).toMatchObject({ shown: false, failed: false });
+      await r.module.remove('characterMentions');
+      expect(r.settings().enabled).toBe(false);
+      expect(r.item()).toMatchObject({ phase: 'absent', storedBytes: 0 });
+    });
+
+    it('shows no download and no failure at the start of a session', async () => {
+      const first = session();
+      first.server.publish('small', 1);
+      first.refuses.add('small');
+      first.module.download('characterMentions');
+      await first.until(() => expect(first.controller.getState().failed).toBe('start'));
+      const r = session(first.settings(), undefined, first.device);
+      const shown = seen(r);
+      r.refuses.add('small');
+      await r.until(() => expect(r.controller.getState().failed).toBe('start'));
+      await r.until(() => expect(r.item().storedBytes).toBeGreaterThan(0));
+      expect([...shown.phases]).toEqual(['ready']);
+      expect(shown.circle()).toBe(false);
+    });
+
+    it('shows no failure after the browser lost it during a game', async () => {
+      const r = await ready();
+      const shown = seen(r);
+      r.host.resolve.mockRejectedValueOnce(new CorefModelLostError());
+      r.refuses.add('small');
+      expect(await r.controller.readPassage('Mira left.', [], {})).toBeNull();
+      expect(r.controller.getState()).toMatchObject({ status: 'error', failed: 'start' });
+      await quiet();
+      expect([...shown.phases]).toEqual(['ready']);
+      expect(shown.circle()).toBe(false);
+    });
+
+    it('is ready when a new model does not start and the earlier one reads on', async () => {
+      const r = await ready('small', { gpu: true });
+      r.refuses.add('big');
+      r.change({ choice: 'big' });
+      await r.until(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'small', failed: 'start' }));
+      await r.until(() => expect(r.item()).toMatchObject({
+        phase: 'ready', error: null, storedBytes: sizeOf(r, 'small', 1) + sizeOf(r, 'big', 1), size: { bytes: sizeOf(r, 'small', 1), where: 'device' },
+      }));
+      expect(r.module.getActivity().shown).toBe(false);
     });
   });
 

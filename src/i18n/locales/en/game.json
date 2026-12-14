@@ -805,6 +805,7 @@
   },
   "characterMentionsRows": {
     "downloadFailed": "Model download failed: {{error}}",
+    "startFailed": "Couldn't start the model: {{error}}",
     "retry": "Retry",
     "downloadSize": "{{megabytes, number}} MB download"
   },
@@ -2810,6 +2811,7 @@
     "needsNewer": "This model needs a newer version of Formamorph",
     "checksumMismatch": "A downloaded file did not match its checksum",
     "fileMissing": "A model file is missing from the cache",
+    "modelStopped": "The model stopped responding",
     "downloadFailed": "Could not download a model file (error {{status}})"
   },
   "imageGen": {

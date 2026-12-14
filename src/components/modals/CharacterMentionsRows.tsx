@@ -1,14 +1,16 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckRow, Row, OptionSwitcher } from '@/components/SettingsRows';
-import { Button } from '@/components/ui/button';
+import { CheckRow, HeldLine, RetryLink, Row, OptionSwitcher } from '@/components/SettingsRows';
+import { HeldError } from '@/components/downloads/DownloadRow';
 import { ModelDownloadBar, toMegabytes } from '@/components/formaquestion/ModelDownloadBar';
-import { FieldError, Meta } from '@/components/ui/typography';
+import { Hint, Meta } from '@/components/ui/typography';
 import { settingsCopy, settingsNotes, settingsOptions, type SettingOptionCopy } from '@/components/modals/settingsCopy';
 import { optionRowCopy, rowCopy } from '@/components/modals/settingsRowCopy';
 import type { CharacterMentionsModel } from '@/contexts/settingsDefaults';
 import { isEnglishLanguage } from '@/lib/languages';
 import { characterMentions, useCharacterMentionsState } from '@/lib/coref/characterMentionsApp';
 import { usePlannedDownloadSize } from '@/lib/coref/usePlannedDownloadSize';
+import { useMentionsErrorText } from '@/lib/coref/useMentionsErrorText';
 import { useContributeAccess } from '@/lib/coref/useContributeAccess';
 import { contributesNow } from '@/lib/coref/correctionContribution';
 import { markContributeAsked } from '@/lib/firstTimeFlowStore';
@@ -16,19 +18,31 @@ import type { DisplaySettingsSource } from './settingsSource';
 
 const MODEL_OPTIONS: readonly SettingOptionCopy<CharacterMentionsModel>[] = settingsOptions().characterMentionsModel;
 
-/** A failed model download, with Retry. */
-export function MentionsDownloadError({ error }: { error: string | null }) {
+/**
+ * The toggle's description line. The progress of the player's own download, or the error with Retry, takes its
+ * place, so no row below moves. A newer version's download is quiet here.
+ */
+function MentionsHint({ description, live }: { description: string; live: boolean }) {
   const { t } = useTranslation('game');
+  const { status, work, progress } = useCharacterMentionsState();
+  const error = useMentionsErrorText();
+  const [room, setRoom] = useState<HTMLElement | null>(null);
+  const starting = status === 'downloading' || work === 'switch' || work === 'open';
   return (
-    <div className="flex items-center gap-2">
-      <FieldError as="span">{t(($) => $.game.characterMentionsRows.downloadFailed, { error: error ?? '' })}</FieldError>
-      <Button variant="outline" size="sm" onClick={() => characterMentions().retry()}>{t(($) => $.game.characterMentionsRows.retry)}</Button>
+    <div className="grid min-w-0 items-start [&>*]:col-start-1 [&>*]:row-start-1 [&>*]:min-w-0">
+      <div ref={setRoom} aria-hidden className="invisible"><HeldLine reserve={[description]}>{null}</HeldLine></div>
+      {live && error !== null ? (
+        <div className="flex items-center gap-2 [&>*:first-child]:min-w-0">
+          <HeldError text={error} room={room} />
+          <RetryLink label={t(($) => $.game.characterMentionsRows.retry)} onClick={() => characterMentions().retry()} />
+        </div>
+      ) : live && starting ? <ModelDownloadBar progress={progress} /> : <Hint as="div">{description}</Hint>}
     </div>
   );
 }
 
-/** The Character Mentions toggle, its download rows, the model choice, and Contribute Corrections (Q64), which shows
- *  only while the feature is on and the player is signed in. */
+/** The Character Mentions toggle with its model's progress or error, the model choice, and Contribute Corrections
+ *  (Q64), which shows only while the feature is on and the player is signed in. */
 export function CharacterMentionsRows({ source, advanced }: {
   source: Pick<DisplaySettingsSource,
     | 'characterMentions' | 'setCharacterMentions' | 'characterMentionsModel' | 'setCharacterMentionsModel' | 'language'
@@ -40,7 +54,6 @@ export function CharacterMentionsRows({ source, advanced }: {
   const contributor = useContributeAccess();
   const { access, accountId } = contributor;
   const english = isEnglishLanguage(language);
-  const { status, progress, error } = useCharacterMentionsState();
   const size = usePlannedDownloadSize(choice, !enabled && english);
 
   const pickModel = (next: CharacterMentionsModel) => {
@@ -54,6 +67,7 @@ export function CharacterMentionsRows({ source, advanced }: {
     : !enabled && size !== null
       ? <Meta>{t(($) => $.game.characterMentionsRows.downloadSize, { megabytes: toMegabytes(size) })}</Meta>
       : undefined;
+  const copy = rowCopy('characterMentions');
   const selected = MODEL_OPTIONS.find((o) => o.value === choice);
 
   return (
@@ -64,18 +78,9 @@ export function CharacterMentionsRows({ source, advanced }: {
         disabled={!english}
         onChange={setCharacterMentions}
         below={below}
-        {...rowCopy('characterMentions')}
+        {...copy}
+        hint={<MentionsHint description={copy.hint} live={enabled && english} />}
       />
-      {enabled && english && status === 'downloading' && (
-        <Row>
-          <ModelDownloadBar progress={progress} />
-        </Row>
-      )}
-      {enabled && english && status === 'error' && (
-        <Row>
-          <MentionsDownloadError error={error} />
-        </Row>
-      )}
       {advanced && english && (
         <Row top {...optionRowCopy('characterMentionsModel', selected)}>
           <div>

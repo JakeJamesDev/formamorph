@@ -28,20 +28,26 @@ export const PROBE_LIMIT_MS = 300;
 export type CharacterMentionsStatus = 'off' | 'downloading' | 'ready' | 'error';
 
 /**
- * What the controller does beside its status. `open` reads the model that is already on the device. `first`,
+ * What the controller does beside its status. `open` starts a model that is already on the device. `first`,
  * `update` and `switch` download: the only model, a newer version of the present one, or the one the player
- * picked instead of it. The present model reads passages during an update and a switch.
+ * picked instead of it. While the status is ready, the present model reads passages during all of them.
  */
 export type CharacterMentionsWork = 'open' | 'first' | 'update' | 'switch';
+
+/** What failed: the `download`, or the `start` of a model whose files are all on the device. */
+export type CharacterMentionsFailure = 'download' | 'start';
 
 export interface CharacterMentionsState {
   status: CharacterMentionsStatus;
   work: CharacterMentionsWork | null;
-  /** The choice that a canceled switch returns to; null in every other work, and once the new model is in. */
+  /** The choice before a running or failed switch, also while no model reads. Null once the new model is in. */
   returnTo: CorefModelChoice | null;
   /** Bytes of the running download; null while preparing or between downloads. */
   progress: CorefDownloadProgress | null;
+  /** The last failure. With the status ready, a switch failed and the earlier model reads on. */
   error: string | null;
+  /** Set with `error`. */
+  failed: CharacterMentionsFailure | null;
   /** The model that reads passages once ready. */
   model: CorefModelId | null;
   version: number | null;
@@ -65,10 +71,12 @@ export interface CharacterMentionsDeps {
   storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 }
 
-/** What this device keeps between sessions: the loaded entry, the probe verdict and the versions not to download. */
+/** What this device keeps between sessions: the loaded entry, the probe verdict, the versions not to download, and
+ *  the entry that arrived but did not start. */
 const ACTIVE_KEY = 'FORMAMORPH_corefActive';
 const PROBE_KEY = 'FORMAMORPH_corefProbe';
 const SKIPPED_KEY = 'FORMAMORPH_corefSkipped';
+const UNSTARTED_KEY = 'FORMAMORPH_corefUnstarted';
 
 interface ProbeRecord {
   bigVersion: number;
@@ -101,7 +109,8 @@ export interface CharacterMentions {
   deleteFiles(): Promise<void>;
   /** The bytes of every model file on the device, parts of an unfinished download included. */
   storedBytes(): Promise<number>;
-  /** Forget the probe verdict, so the next Auto sync probes again. */
+  /** Forget the probe verdict, so the next Auto sync probes again. A switch from Auto keeps it, so going back
+   *  downloads nothing. */
   forgetProbe(): void;
   /** The download size of what Auto or the choice would fetch first, in bytes; null when the manifest is unreachable. */
   plannedSize(choice: CorefModelChoice): Promise<number | null>;
@@ -111,7 +120,7 @@ export interface CharacterMentions {
 }
 
 const off: CharacterMentionsState = {
-  status: 'off', work: null, returnTo: null, progress: null, error: null, model: null, version: null, size: null,
+  status: 'off', work: null, returnTo: null, progress: null, error: null, failed: null, model: null, version: null, size: null,
 };
 
 const readyState = (entry: CorefManifestEntry): CharacterMentionsState => ({
@@ -119,6 +128,8 @@ const readyState = (entry: CorefManifestEntry): CharacterMentionsState => ({
 });
 
 class Superseded extends Error {}
+
+const same = (a: CorefManifestEntry | null, b: CorefManifestEntry) => a?.model === b.model && a.version === b.version;
 
 /** The entry a choice downloads first, and whether the probe must run on it (Q40). */
 function firstPick(list: CorefManifest, choice: CorefModelChoice, gpu: boolean, probe: ProbeRecord | null): { entry: CorefManifestEntry; probe: boolean } {
@@ -143,7 +154,10 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
   let generation = 0;
   let abort: AbortController | null = null;
   let last: CharacterMentionsSettings | null = null;
+  // The model that reads passages. Each load makes a new object, so a read can tell that its model is gone.
   let loaded: CorefManifestEntry | null = null;
+  // False from the start of a load until it succeeds: a failed one leaves the host empty.
+  let intact = false;
   let manifestCache: Promise<CorefManifest> | null = null;
   // The last choice whose model was on the device, for a switch the player cancels.
   let settledChoice: CorefModelChoice | null = null;
@@ -197,6 +211,40 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
     await deps.host.dispose().catch(() => {});
   };
 
+  /** Puts the model into the host, in place of any other. `start` runs right before. */
+  const loadIntoHost = async (entry: CorefManifestEntry, gpu: boolean, start?: () => void) => {
+    const files = await readEntryFiles(entry, deps.store);
+    start?.();
+    intact = false;
+    await deps.host.load(files, gpu ? 'webgpu' : 'wasm');
+    loaded = { ...entry };
+    intact = true;
+    if (same(readJson<CorefManifestEntry>(UNSTARTED_KEY), entry)) remove(UNSTARTED_KEY);
+  };
+
+  /** The model that arrived for this choice but did not start. */
+  const unstartedFor = (choice: CorefModelChoice): CorefManifestEntry | null => {
+    const entry = readJson<CorefManifestEntry>(UNSTARTED_KEY);
+    return entry && (choice === 'auto' || choice === entry.model) ? entry : null;
+  };
+
+  const messageOf = (error: unknown) => {
+    if (error instanceof CorefModelLostError) return i18n.t(($) => $.game.characterMentions.modelStopped);
+    return error instanceof Error ? error.message : String(error);
+  };
+
+  type Failure = Pick<CharacterMentionsState, 'error' | 'failed'>;
+
+  /** What to show for an error while `entry` was on its way in. */
+  const failureOf = async (error: unknown, entry: CorefManifestEntry | null): Promise<Failure> => ({
+    error: messageOf(error),
+    failed: entry && (await isEntryCached(entry, deps.store).catch(() => false)) ? 'start' : 'download',
+  });
+
+  /** Shows the failure with no model to read passages. */
+  const showStopped = (failure: Failure, returnTo: CorefModelChoice | null) =>
+    set({ ...off, status: 'error', returnTo, ...failure });
+
   const run = async (gen: number, choice: CorefModelChoice) => {
     const signal = abort?.signal;
     const check = () => {
@@ -205,13 +253,10 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
     const gpu = await deps.hasWebGpu();
     check();
     const load = async (entry: CorefManifestEntry) => {
-      const files = await readEntryFiles(entry, deps.store);
-      check();
-      await deps.host.load(files, gpu ? 'webgpu' : 'wasm');
-      loaded = entry;
+      await loadIntoHost(entry, gpu, check);
       check();
     };
-    const same = (a: CorefManifestEntry | null, b: CorefManifestEntry) => a?.model === b.model && a.version === b.version;
+    const holds = (entry: CorefManifestEntry) => intact && same(loaded, entry);
 
     // Start from the cache, so a session opens without the network.
     const active = readJson<CorefManifestEntry>(ACTIVE_KEY);
@@ -225,28 +270,41 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
     const picks = (by: CorefModelChoice, model: CorefModelId) => by === model || (by === 'auto' && autoModel === model);
     // The present model reads on while another one downloads.
     const cached = present && picks(choice, present.model) ? present : null;
-    if (present && !same(loaded, present)) {
+    const earlier = present && (settledChoice && picks(settledChoice, present.model) ? settledChoice : present.model);
+    const returnTo = cached ? null : earlier;
+    const stop = async (error: unknown, entry: CorefManifestEntry | null) => {
+      const failure = await failureOf(error, entry);
+      check();
+      showStopped(failure, returnTo);
+    };
+    if (present && !holds(present)) {
       try {
         await load(present);
       } catch (error) {
         check();
         // Only the model the choice names has to open.
-        if (cached) throw error;
+        if (cached) return stop(error, cached);
         present = null;
       }
     }
+    // Its files are here, so nothing shows as a download until one starts.
+    let unstarted = unstartedFor(choice);
+    if (unstarted && !(await isEntryCached(unstarted, deps.store))) unstarted = null;
+    check();
     if (present) {
       if (cached) settledChoice = choice;
-      const returnTo = settledChoice && picks(settledChoice, present.model) ? settledChoice : present.model;
-      set({ ...readyState(present), ...(!cached && { work: 'switch', returnTo }) });
+      set({ ...readyState(present), ...(!cached && { work: unstarted ? 'open' : 'switch', returnTo }) });
       if (cached && dropPartial) await pruneCache(cached, deps.store).catch(() => {});
       check();
     } else {
-      set({ ...off, status: 'downloading', work: 'first' });
+      set({ ...off, status: 'downloading', work: unstarted ? 'open' : 'first', returnTo });
     }
     dropPartial = false;
     const fetchEntry = async (entry: CorefManifestEntry) => {
-      if (cached) set({ work: 'update' });
+      const arrived = await isEntryCached(entry, deps.store);
+      check();
+      if (arrived) return;
+      set({ work: cached ? 'update' : present ? 'switch' : 'first' });
       await downloadEntry(entry, deps.store, (progress) => {
         if (gen === generation) set({ progress });
       }, signal);
@@ -255,9 +313,15 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
       set({ progress: null });
     };
 
+    // The model on its way in.
+    let wanted: CorefManifestEntry | null = null;
     try {
       manifestCache = null;
-      const list = await manifest(signal);
+      const list = await manifest(signal).catch((error: unknown): CorefManifest => {
+        // Without a connection, the pick is among the models whose files are here.
+        if (!unstarted) throw error;
+        return { ...(present && { [present.model]: present }), [unstarted.model]: unstarted };
+      });
       check();
       // In place of a version the player canceled: the present one, or nothing for Auto to pick.
       const offered = (entry?: CorefManifestEntry) => {
@@ -268,12 +332,13 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
       const offer = { ...list, big: offered(list.big), small: offered(list.small) };
       const { entry, probe: mustProbe } = firstPick(offer, choice, gpu, probe);
       let target = entry;
+      wanted = target;
       offers = [target, ...(mustProbe ? [offer.small!] : [])].filter((each) => !same(present, each));
       let verdict: ProbeRecord | null = null;
       if (mustProbe) {
         // The probe needs the big model on the device (Q40).
         if (!same(present, target)) await fetchEntry(target);
-        if (!same(loaded, target)) await load(target);
+        if (!holds(target)) await load(target);
         await deps.host.resolve(PROBE_PASSAGE); // the first run compiles the graphs
         check();
         const start = deps.now();
@@ -284,26 +349,38 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
         // An update stores its verdict once it is in: a canceled one leaves Auto on the present model.
         if (!cached) writeJson(PROBE_KEY, verdict);
         if (!passed) target = offer.small!;
+        wanted = target;
       }
-      if (!same(loaded, target) || !(present && same(present, target))) {
+      if (!holds(target) || !(present && same(present, target))) {
         await fetchEntry(target);
-        if (!same(loaded, target)) await load(target);
+        if (!holds(target)) await load(target);
       }
       // The new model is in, so Cancel has nothing to return to.
       set({ returnTo: null });
       if (verdict) writeJson(PROBE_KEY, verdict);
       writeJson(ACTIVE_KEY, target);
       settledChoice = choice;
-      await pruneCache(target, deps.store);
+      // Files that stay are the next run's to delete. The new model works.
+      await pruneCache(target, deps.store).catch(() => { dropPartial = true; });
       check();
       set(readyState(target));
     } catch (error) {
+      if (error instanceof CorefModelLostError) intact = false;
       check();
-      if (!cached) throw error;
-      // A failed update, or no network, keeps the cached model reading (US52).
-      console.warn('Character Mentions kept the cached model', error);
-      if (!same(loaded, cached)) await load(cached);
-      set(readyState(cached));
+      const failure = await failureOf(error, wanted);
+      check();
+      if (!cached && wanted && failure.failed === 'start') writeJson(UNSTARTED_KEY, wanted);
+      if (!present) return showStopped(failure, returnTo);
+      console.warn('Character Mentions kept the present model', error);
+      if (!holds(present)) {
+        try {
+          await load(present);
+        } catch (lost) {
+          return stop(lost, present);
+        }
+      }
+      // A failed update, or no network, is quiet (US52). A failed switch is the player's to try again.
+      set({ ...readyState(present), ...(!cached && { returnTo, ...failure }) });
     }
   };
 
@@ -312,6 +389,7 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
     await pruneCache(null, deps.store);
     remove(ACTIVE_KEY);
     remove(SKIPPED_KEY);
+    remove(UNSTARTED_KEY);
     settledChoice = null;
   };
 
@@ -324,7 +402,7 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
     if (!settings.enabled || settings.blocked) {
       set(off);
       // Turning it off deletes the files; a delete an earlier session never finished runs at this start.
-      const removeFiles = !settings.enabled && (!!previous?.enabled || readJson(ACTIVE_KEY) !== null);
+      const removeFiles = !settings.enabled && (!!previous?.enabled || readJson(ACTIVE_KEY) !== null || readJson(UNSTARTED_KEY) !== null);
       queue = queue.then(async () => {
         if (gen !== generation) return;
         await unload();
@@ -332,26 +410,38 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
       });
       return;
     }
-    if (state.work === 'switch' && previous?.choice !== settings.choice) dropPartial = true;
-    if (state.status === 'ready') set({ work: null, returnTo: null, progress: null });
-    else set({ ...off, status: 'downloading', work: readJson(ACTIVE_KEY) ? 'open' : 'first' });
+    const again = previous?.choice === settings.choice;
+    if (state.returnTo !== null && !again) dropPartial = true;
+    const returnTo = again ? state.returnTo : null;
+    if (state.status === 'ready') {
+      // eslint-disable-next-line i18next/no-literal-string -- work ids
+      const retried = state.failed === 'start' ? 'open' : 'switch';
+      set({ work: again && state.failed ? retried : null, returnTo, progress: null, error: null, failed: null });
+    } else {
+      const onDevice = readJson(ACTIVE_KEY) ?? unstartedFor(settings.choice);
+      set({ ...off, status: 'downloading', work: onDevice ? 'open' : 'first', returnTo });
+    }
     queue = queue.then(() => run(gen, settings.choice)).catch((error: unknown) => {
       if (gen !== generation || error instanceof Superseded) return;
-      set({ ...off, status: 'error', error: error instanceof Error ? error.message : String(error) });
+      showStopped({ error: messageOf(error), failed: 'download' }, null);
     });
   };
 
   // Every read that lost the model waits on the same reload.
   let recovering: Promise<void> | null = null;
   const recover = (lost: CorefManifestEntry): Promise<void> => {
+    const gen = generation;
     recovering ??= queue = queue.then(async () => {
-      // A sync that ran first may have switched the model or turned the feature off.
-      if (loaded !== lost || !last?.enabled || last.blocked) return;
+      // A sync that ran first may have switched the model, stopped on an error, or turned the feature off.
+      if (loaded !== lost || state.status === 'error' || !last?.enabled || last.blocked) return;
+      intact = false;
       try {
-        await deps.host.load(await readEntryFiles(lost, deps.store), (await deps.hasWebGpu()) ? 'webgpu' : 'wasm');
+        await loadIntoHost(lost, await deps.hasWebGpu());
       } catch (error) {
-        loaded = null;
-        set({ ...off, status: 'error', error: error instanceof Error ? error.message : String(error) });
+        const failure = await failureOf(error, lost);
+        // The sync that came in between loads the model itself.
+        if (gen !== generation) return;
+        showStopped(failure, state.returnTo);
       }
     }).finally(() => { recovering = null; });
     return recovering;
@@ -389,7 +479,7 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
       return storedBytes(deps.store);
     },
     forgetProbe() {
-      remove(PROBE_KEY);
+      if (state.returnTo !== 'auto') remove(PROBE_KEY);
     },
     async plannedSize(choice) {
       try {
@@ -406,7 +496,7 @@ export function createCharacterMentions(deps: CharacterMentionsDeps): CharacterM
       const resolved = await deps.host.resolve(text, signal).catch(async (error: unknown) => {
         if (!(error instanceof CorefModelLostError)) throw error;
         await recover(asked);
-        return state.status === 'ready' && loaded ? deps.host.resolve(text, signal) : null;
+        return state.status === 'ready' && intact ? deps.host.resolve(text, signal) : null;
       });
       // A read that waited behind a model switch was made by the new model.
       const entry = loaded;

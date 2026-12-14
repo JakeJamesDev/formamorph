@@ -35,7 +35,7 @@ vi.mock('@/lib/vramClass', async (orig) => ({
 // The Character Mentions controller's state; the download itself is `characterMentions.test.ts`'s concern.
 const mentions = vi.hoisted(() => ({ state: null as CharacterMentionsState | null }));
 vi.mock('@/lib/coref/characterMentionsApp', () => ({
-  useCharacterMentionsState: () => mentions.state ?? { status: 'off', work: null, returnTo: null, progress: null, error: null, model: null, version: null, size: null },
+  useCharacterMentionsState: () => mentions.state ?? { status: 'off', work: null, returnTo: null, progress: null, error: null, failed: null, model: null, version: null, size: null },
 }));
 
 // Who may contribute corrections at this device.
@@ -327,7 +327,7 @@ describe('useMentionsStoryCard', () => {
     return { ...view, update: (count: number, done: boolean, other = false) => view.rerender(tree(count, done, other)) };
   };
   const download = (status: CharacterMentionsState['status']) => {
-    mentions.state = { status, work: null, returnTo: null, progress: null, error: null, model: null, version: null, size: null };
+    mentions.state = { status, work: null, returnTo: null, progress: null, error: null, failed: null, model: null, version: null, size: null };
   };
 
   it('shows once at 3 settled turns, writes its seen record, and sends no funnel step', () => {

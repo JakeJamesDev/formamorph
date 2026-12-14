@@ -1,6 +1,7 @@
 /** A Character Mentions controller over a fake model server, cache, storage and host. The real code runs between them. */
 import { vi, expect, type Mock } from 'vitest';
 import { createCharacterMentions, type CharacterMentionsDeps, type CorefHostPort, type CorefModelChoice } from '@/lib/coref/characterMentions';
+import { CorefModelLostError } from '@/lib/coref/corefClient';
 import { COREF_CACHE_NAME, sha256Hex, type CorefStoreDeps } from '@/lib/coref/corefModelStore';
 import { PROBE_PASSAGE } from '@/lib/coref/probePassage';
 
@@ -138,6 +139,10 @@ export interface CorefRig {
   gpu: boolean;
   /** How long one probe run takes on the faked device. */
   probeMs: number;
+  /** The models this device cannot start. */
+  refuses: Set<'big' | 'small'>;
+  /** The model the host holds. A load that fails leaves none, as the worker does. */
+  held: () => 'big' | 'small' | null;
 }
 
 export function corefRig(partial: Partial<Pick<CorefRig, 'gpu' | 'probeMs'>> = {}, shared?: Pick<CorefRig, 'server' | 'caches' | 'storage'>) {
@@ -145,15 +150,23 @@ export function corefRig(partial: Partial<Pick<CorefRig, 'gpu' | 'probeMs'>> = {
   const caches = shared?.caches ?? new FakeCaches();
   const storage = shared?.storage ?? new MemoryStorage();
   let clock = 0;
+  let held: 'big' | 'small' | null = null;
+  const refuses = new Set<'big' | 'small'>();
   const r: CorefRig = {
-    server, caches, storage, gpu: partial.gpu ?? true, probeMs: partial.probeMs ?? 50,
+    server, caches, storage, gpu: partial.gpu ?? true, probeMs: partial.probeMs ?? 50, refuses, held: () => held,
     host: {
-      load: vi.fn<CorefHostPort['load']>(async () => {}),
+      load: vi.fn<CorefHostPort['load']>(async ({ config }) => {
+        const model = config.architecture === 'lingmess' ? 'big' : 'small';
+        held = null;
+        if (refuses.has(model)) throw new Error('Out of memory');
+        held = model;
+      }),
       resolve: vi.fn<CorefHostPort['resolve']>(async (text: string) => {
+        if (!held) throw new CorefModelLostError();
         if (text === PROBE_PASSAGE) clock += r.probeMs;
         return [];
       }),
-      dispose: vi.fn<CorefHostPort['dispose']>(async () => {}),
+      dispose: vi.fn<CorefHostPort['dispose']>(async () => { held = null; }),
     },
   };
   // Small parts, so the 2 KB graph splits across cache entries as a 370 MB one does.

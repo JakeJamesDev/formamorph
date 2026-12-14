@@ -5,7 +5,7 @@ import type { CharacterMentionsModel } from '@/contexts/settingsDefaults';
 import type { Contributor } from '@/lib/coref/correctionContribution';
 
 const fake = vi.hoisted(() => ({
-  state: { status: 'off', work: null, returnTo: null, progress: null, error: null, model: null, version: null, size: null } as CharacterMentionsState,
+  state: { status: 'off', work: null, returnTo: null, progress: null, error: null, failed: null, model: null, version: null, size: null } as CharacterMentionsState,
   plannedSize: vi.fn(async () => 143 * 1048576 as number | null),
   retry: vi.fn(),
   forgetProbe: vi.fn(),
@@ -40,7 +40,7 @@ function mount(over: Partial<{ characterMentions: boolean; language: string; mod
 }
 
 beforeEach(() => {
-  fake.state = { status: 'off', work: null, returnTo: null, progress: null, error: null, model: null, version: null, size: null };
+  fake.state = { status: 'off', work: null, returnTo: null, progress: null, error: null, failed: null, model: null, version: null, size: null };
   viewer.contributor = { access: 'signedOut', accountId: null };
   localStorage.clear();
   vi.clearAllMocks();
@@ -71,11 +71,34 @@ describe('the Character Mentions settings rows', () => {
   });
 
   it('shows the error row, and Retry runs the download again', () => {
-    fake.state = { ...fake.state, status: 'error', error: 'A downloaded file did not match its checksum' };
+    fake.state = { ...fake.state, status: 'error', error: 'A downloaded file did not match its checksum', failed: 'download' };
     mount({ characterMentions: true });
     expect(screen.getByText(/Model download failed: A downloaded file did not match its checksum/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(fake.retry).toHaveBeenCalled();
+  });
+
+  it('shows the error of a failed change while the earlier model reads, in place of the description', () => {
+    fake.state = { ...fake.state, status: 'ready', model: 'small', error: 'offline', failed: 'download' };
+    mount({ characterMentions: true, model: 'big' });
+    expect(screen.getByText('Model download failed: offline')).toBeTruthy();
+    expect(screen.queryByText('Links each name and pronoun in the narration to its entity')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(fake.retry).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call a model that does not start a failed download', () => {
+    fake.state = { ...fake.state, status: 'error', error: 'Out of memory', failed: 'start' };
+    mount({ characterMentions: true });
+    expect(screen.getByText("Couldn't start the model: Out of memory")).toBeTruthy();
+    expect(screen.queryByText(/download failed/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+  });
+
+  it.each([['switch', true], ['open', true], ['update', false]] as const)('while the present model reads, a running %s shows its bar: %s', (work, bar) => {
+    fake.state = { ...fake.state, status: 'ready', model: 'small', work };
+    mount({ characterMentions: true });
+    expect(screen.queryByRole('progressbar') !== null).toBe(bar);
   });
 
   it('offers the model choice in advanced mode only, and picking Auto again forgets the probe', async () => {

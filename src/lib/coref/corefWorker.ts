@@ -75,10 +75,17 @@ async function load(req: Extract<CorefWorkerRequest, { cmd: 'load' }>): Promise<
       ? { preferredOutputLocation: Object.fromEntries(outputs.map((o) => [o, 'gpu-buffer' as const])) }
       : {}),
   });
-  const graphA = await ort.InferenceSession.create(new Uint8Array(req.graphA), options(PASSTHROUGH[req.config.architecture]));
-  const graphB = await ort.InferenceSession.create(new Uint8Array(req.graphB), options([]));
-  sessions = [graphA, graphB];
-  host = createCorefHost(req.config, req.tokenizer, { a: graphRun(graphA), b: graphRun(graphB) });
+  try {
+    const graphA = await ort.InferenceSession.create(new Uint8Array(req.graphA), options(PASSTHROUGH[req.config.architecture]));
+    sessions.push(graphA);
+    const graphB = await ort.InferenceSession.create(new Uint8Array(req.graphB), options([]));
+    sessions.push(graphB);
+    host = createCorefHost(req.config, req.tokenizer, { a: graphRun(graphA), b: graphRun(graphB) });
+  } catch (error) {
+    // The graph that did start frees its memory for the model that loads next.
+    await dispose().catch(() => {});
+    throw error;
+  }
 }
 
 async function dispose(): Promise<void> {

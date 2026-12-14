@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { ModelDownloadBar, toMegabytes } from '@/components/formaquestion/ModelDownloadBar';
 import { ContributeQuestion } from '@/components/game/ContributeQuestion';
-import { MentionsDownloadError } from '@/components/modals/CharacterMentionsRows';
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/typography';
 import { useSettings } from '@/contexts/SettingsContext';
-import { useCharacterMentionsState } from '@/lib/coref/characterMentionsApp';
+import { characterMentions, useCharacterMentionsState } from '@/lib/coref/characterMentionsApp';
+import { useMentionsErrorText } from '@/lib/coref/useMentionsErrorText';
 import { usePlannedDownloadSize } from '@/lib/coref/usePlannedDownloadSize';
 import { MentionsPreviewButton } from './MentionsPreview';
 import { StoryCard } from './StoryCard';
@@ -22,7 +24,8 @@ export function MentionsStoryCard({ accepted, onTurnOn, onNotNow, asking = false
 }) {
   const { t } = useTranslation('game');
   const { characterMentionsModel: choice } = useSettings();
-  const { status, progress, error } = useCharacterMentionsState();
+  const { status, progress } = useCharacterMentionsState();
+  const error = useMentionsErrorText();
   const size = usePlannedDownloadSize(choice, true);
 
   return (
@@ -41,8 +44,12 @@ export function MentionsStoryCard({ accepted, onTurnOn, onNotNow, asking = false
     >
       {accepted && (
         <div className="mt-2 space-y-3">
-          {status === 'error' ? <MentionsDownloadError error={error} />
-            : status !== 'ready' && <ModelDownloadBar progress={progress} />}
+          {status === 'error' ? (
+            <div className="flex items-center gap-2">
+              <FieldError as="span">{error}</FieldError>
+              <Button variant="outline" size="sm" onClick={() => characterMentions().retry()}>{t(($) => $.game.characterMentionsRows.retry)}</Button>
+            </div>
+          ) : status !== 'ready' && <ModelDownloadBar progress={progress} />}
           {/* A failed download offers Not Now instead; the first correction asks then. */}
           {asking && onAnswer && status !== 'error' && <ContributeQuestion onAnswer={onAnswer} />}
         </div>

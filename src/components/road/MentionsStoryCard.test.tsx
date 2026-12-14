@@ -4,7 +4,7 @@ import { SettingsProvider } from '@/contexts/SettingsContext';
 import type { CharacterMentionsState } from '@/lib/coref/characterMentions';
 
 const fake = vi.hoisted(() => ({
-  state: { status: 'off', work: null, returnTo: null, progress: null, error: null, model: null, version: null, size: null } as CharacterMentionsState,
+  state: { status: 'off', work: null, returnTo: null, progress: null, error: null, failed: null, model: null, version: null, size: null } as CharacterMentionsState,
   plannedSize: vi.fn(async () => 143 * 1048576 as number | null),
   retry: vi.fn(),
 }));
@@ -29,7 +29,7 @@ const mount = (accepted: boolean, asking = false) => {
 
 beforeEach(() => {
   localStorage.clear();
-  fake.state = { status: 'off', work: null, returnTo: null, progress: null, error: null, model: null, version: null, size: null };
+  fake.state = { status: 'off', work: null, returnTo: null, progress: null, error: null, failed: null, model: null, version: null, size: null };
   vi.clearAllMocks();
 });
 afterEach(cleanup);
@@ -53,12 +53,20 @@ describe('the Character Mentions card', () => {
   });
 
   it('shows a failed download with Retry and Not Now', () => {
-    fake.state = { ...fake.state, status: 'error', error: 'offline' };
+    fake.state = { ...fake.state, status: 'error', error: 'offline', failed: 'download' };
     const { card } = mount(true);
     expect(within(card()).getByText(/Model download failed: offline/)).toBeTruthy();
     fireEvent.click(within(card()).getByRole('button', { name: 'Retry' }));
     expect(fake.retry).toHaveBeenCalledTimes(1);
     expect(within(card()).getByRole('button', { name: 'Not Now' })).toBeTruthy();
+  });
+
+  it('does not call a model that does not start a failed download', () => {
+    fake.state = { ...fake.state, status: 'error', error: 'Out of memory', failed: 'start' };
+    const { card } = mount(true);
+    expect(within(card()).getByText("Couldn't start the model: Out of memory")).toBeTruthy();
+    fireEvent.click(within(card()).getByRole('button', { name: 'Retry' }));
+    expect(fake.retry).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the passage out of the card: Show Me in Morphie’s place opens it in a dialog (Q65)', () => {
@@ -81,7 +89,7 @@ describe('the Character Mentions card', () => {
   });
 
   it('asks nothing under a failed download, which offers Not Now', () => {
-    fake.state = { ...fake.state, status: 'error', error: 'offline' };
+    fake.state = { ...fake.state, status: 'error', error: 'offline', failed: 'download' };
     const { card } = mount(true, true);
     expect(within(card()).queryByTestId('contribute-question')).toBeNull();
     expect(within(card()).getByRole('button', { name: 'Not Now' })).toBeTruthy();

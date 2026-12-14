@@ -15,8 +15,8 @@ export interface CharacterMentionsDownloadSettings {
   subscribe: (listener: () => void) => void;
 }
 
-/** Whether a model reads now, or opens from the device to do so. */
-const isUsable = (state: CharacterMentionsState) => state.status === 'ready' || state.work === 'open';
+/** Whether a model reads now, opens from the device to do so, or is on the device but does not start. */
+const isPresent = (state: CharacterMentionsState) => state.status === 'ready' || state.work === 'open' || state.failed === 'start';
 
 /** How often a running download looks again at what is on the device. */
 const STORED_INTERVAL_MS = 1000;
@@ -78,9 +78,9 @@ export function characterMentionsDownload({ controller, settings }: {
 
   const phaseOf = (state: CharacterMentionsState): DownloadPhase => {
     if (state.work === 'first' || state.work === 'update' || state.work === 'switch') return 'downloading';
-    if (state.status === 'error') return 'failed';
+    if (state.failed === 'download') return 'failed';
     // The browser can clear a cache by itself, and then nothing is ready.
-    if (isUsable(state) && stored !== 0) return 'ready';
+    if (isPresent(state) && stored !== 0) return 'ready';
     return 'absent';
   };
 
@@ -88,21 +88,24 @@ export function characterMentionsDownload({ controller, settings }: {
     const state = controller.getState();
     const { blocked, choice: chosen } = settings.get();
     const plannedBytes = planned?.choice === chosen ? planned.bytes : null;
-    const usable = isUsable(state);
+    const present = isPresent(state);
     const onDevice = stored ?? state.size ?? 0;
     const phase = phaseOf(state);
     const download = state.work === 'first' ? total ?? plannedBytes : plannedBytes;
-    const size: DownloadReading['size'] = phase === 'ready' || (phase === 'downloading' && usable) || (blocked && onDevice > 0)
+    const size: DownloadReading['size'] = (phase !== 'absent' && present) || (blocked && onDevice > 0)
       ? { bytes: state.size ?? onDevice, where: 'device' }
       : download === null ? null : { bytes: download, where: 'download' };
     return {
       phase,
       progress: phase === 'downloading' ? state.progress : null,
-      error: state.error,
+      // A model that is here but does not start shows its error in Settings, not here.
+      error: phase === 'failed' ? state.error : null,
       size,
       storedBytes: onDevice,
       unsupported: blocked ? i18n.t(($) => $.game.settingsCopy.notes.characterMentionsEnglishOnly) : null,
-      inUse: state.model && `${state.model} ${state.version}`,
+      // A model that arrived but does not start still ended its download.
+      // eslint-disable-next-line i18next/no-literal-string -- a version id
+      inUse: state.failed === 'start' ? 'unstarted' : state.model && `${state.model} ${state.version}`,
     };
   };
 

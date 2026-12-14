@@ -170,7 +170,11 @@ interface DownloadItem {
 - A canceled version stays skipped (Q16) until a newer one comes out, or the player deletes and downloads the model.
 - A failed update is quiet: the row stays ready with no error and no Retry, and the circle shows no failure. The next session tries again. Otherwise an offline player would see a failure at every start.
 - When the player changes Mentions Model, the present model keeps working until the new one is ready. Cancel returns to the earlier choice (Q17), or to the model in use when the earlier choice is not known. After a failure the present model keeps working, the setting keeps the new choice, and the error and Retry show (Q18).
-- When all files of the model are on the device but it does not start, the row is ready and the circle shows no failure (Q19). The row in Settings and the main menu's story card show the error and Retry.
+- When that earlier choice was Auto, selecting Auto during the change or after its failure keeps the result of the speed test, as Cancel does. Nothing downloads. In every other case, selecting Auto tests again.
+- A failed change that is still open is tried again in each new session, and a failure shows again in Settings, the list and the circle. Only a failed update is quiet.
+- Retry after a failed change downloads the rest of the files. When the player returns to the model in use, the app deletes the files of the other one.
+- In Settings, the progress bar, and the error with Retry, take the place of the toggle's description, in the held line that the semantic rows use. Nothing below moves. A change of model shows its progress there too. An update does not.
+- When all files of the model are on the device but it does not start, the row is ready and the circle shows no failure (Q19). The row in Settings and the in-game card that offers Character Mentions show the error and Retry. While an earlier model reads, that card shows no error.
 - The row does not name the large or the small model. It shows the size of the model in use. With no model in use, it shows the size of the one that downloads. The progress always shows the download that runs.
 
 **Text to Speech**

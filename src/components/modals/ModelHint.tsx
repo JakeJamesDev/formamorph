@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { ModelDownloadBar, toMegabytes } from '@/components/formaquestion/ModelDownloadBar';
-import { HeldLine } from '@/components/SettingsRows';
+import { HeldLine, RetryLink } from '@/components/SettingsRows';
 import { TruncatedText } from '@/components/TruncatedText';
 import { Hint } from '@/components/ui/typography';
 import { EMBEDDING_MODEL_BYTES } from '@/lib/embeddingModelFiles';
@@ -35,13 +35,7 @@ export function ModelHint({ row, model, description, showsSize = true, reason = 
       <HeldLine reserve={reserve}>
         <div className="flex items-center gap-2 text-helper">
           <TruncatedText className="text-destructive" text={t(($) => $.settings.outputSettingsSection.downloadFailed, { error: model.error })} />
-          <button
-            type="button"
-            onClick={() => model.start(row)}
-            className="relative shrink-0 rounded-sm text-primary underline underline-offset-2 outline-none before:absolute before:-inset-y-2 before:inset-x-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-          >
-            {t(($) => $.settings.outputSettingsSection.retry)}
-          </button>
+          <RetryLink label={t(($) => $.settings.outputSettingsSection.retry)} onClick={() => model.start(row)} />
         </div>
       </HeldLine>
     );

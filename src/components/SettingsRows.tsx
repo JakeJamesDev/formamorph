@@ -81,6 +81,19 @@ export function SectionHeading({ id, title, action }: { id: string; title: strin
   );
 }
 
+/** Retry beside an error in a setting's held line. */
+export function RetryLink({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="relative shrink-0 rounded-sm text-helper text-primary underline underline-offset-2 outline-none before:absolute before:-inset-y-2 before:inset-x-0 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+    >
+      {label}
+    </button>
+  );
+}
+
 /**
  * A description line whose content can change to other text, a progress bar or an error while the rows below
  * stay in place. It is always as tall as the tallest text in `reserve`, so content that is not in `reserve`

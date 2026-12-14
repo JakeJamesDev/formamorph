@@ -82,6 +82,8 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Semantic Lore and the choice of relevant memories now work from your first action after you open a story.** Before, they started only after that first turn, so the AI got the newest memories instead of the ones that fit.
     - **The on-device model's download progress and Retry now show in the setting you turned on.** Each setting that uses the model also shows its size until you have it. With Semantic Search on and the model missing, opening Formaquestion now downloads it.
     - **The AI still gets the memories most relevant to your action after you edit one.** Before, one edited memory switched that choice off for the whole story, so the newest memories went in.
+  - **Settings:**
+    - **Character Mentions keeps working with your earlier model when a change of Mentions Model fails.** The setting gives the reason, with Retry beside it. If a model downloads but can't start, the message now says so instead of calling it a failed download.
   - **A purchase with no price in the story now costs the item's worth, not a price the AI made up.** A made-up price above your money stopped the purchase. The check reads English stories only.
   - **Choices now know about a character who came with you when the story moved you to a new place.** The choices request read where everyone stood before the move, so it left companions out on that turn.
   - **The story now moves you only when your character leaves their location, not when someone mentions another place.** A short yes-or-no question goes to the AI after the narration. Only a yes asks where you went. It covers **Move Automatically** and the **Move to…?** offer.
