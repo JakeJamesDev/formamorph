@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatMessage, Entity } from '@/types';
 import { serializeTurnContent, recentSceneTurns } from '@/lib/turnDigest';
+import { dueDiaries, dueDiscoveries } from '@/lib/backgroundPassQueue/backgroundPassQueue';
 import { computePresence, introducedIds, metCheck, strangersInPlay } from '@/lib/presence';
 import { bracketedNarration, knownNameFor, memoryNarrationFor, readingNamesFor, readingParticipants } from './mentionMemory';
 import { narrationHash, type MentionReadingMap } from './mentionReadings';
@@ -143,5 +144,28 @@ describe('knownNameFor', () => {
     const text = view?.('t1', STRANGER)?.text;
     expect(text).toBe('The door creaks. She [a hooded woman] slips inside and shakes the rain from her [a hooded woman] hood.');
     expect(text).not.toContain('Sabine');
+  });
+});
+
+describe('a reading of a turn that hid an entity', () => {
+  const history: ChatMessage[] = [
+    { role: 'user', content: 'wait' },
+    { role: 'assistant', content: serializeTurnContent({ narration: STRANGER, choices: [], stat_changes: [], turnId: 't1', entities: [], hiddenEntityIds: ['hooded'] }) },
+  ];
+  const readings: MentionReadingMap = { t1: entry(STRANGER, STRANGER_READING) };
+  const names = readingNamesFor(true, readings, CAST)!;
+  const discovering = readingNamesFor(true, readings, CAST, {})!;
+
+  it('adds it to no scene turn', () => {
+    expect(recentSceneTurns(history, 3, names)[0].participants).toEqual([]);
+  });
+
+  it.each([['the diary', names], ['the discover', discovering]])('gives %s pass nothing for it', (_pass, readingNames) => {
+    expect(dueDiaries(history, readingNames)).toEqual([]);
+    expect(dueDiscoveries(history, [], readingNames)).toEqual([]);
+  });
+
+  it('adds an entity the turn did not hide', () => {
+    expect(names('t1', STRANGER, [], ['odile'])).toEqual(['Sabine Thorne']);
   });
 });

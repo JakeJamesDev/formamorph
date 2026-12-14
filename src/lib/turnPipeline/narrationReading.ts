@@ -5,6 +5,7 @@ import { extractCharacterCandidates, collectCandidateEvidence, type CandidateExc
 import { buildSceneList, type DirectorCastMember } from "../stagedPlanning";
 import { selectReachableVisitors } from "../runtimeCharacters";
 import { nearbyPlaces } from "../locationGraph";
+import { hiddenNameCheck } from "../entityHides";
 import { pullUnique, type PositionBook } from "../positionEngine";
 import { withPlayerAt, type PositionWorld } from "../positionPlay";
 import type { TurnPassSubject } from "./turnPlan";
@@ -25,6 +26,8 @@ export interface NarrationReadingInput {
   sceneCast: DirectorCastMember[] | null;
   /** This narration's Mention Reading; its prose links only add participants (Q21). */
   mentionReading?: MentionReading | null;
+  /** Whom the player hid when the narration was requested: named or not, they take no part in the turn. */
+  hiddenEntityIds?: readonly string[];
 }
 
 export interface NarrationReading {
@@ -53,6 +56,7 @@ export interface NarrationReading {
  */
 export function readNarration(input: NarrationReadingInput): NarrationReading {
   const { narration, priorNarration, entities, directorCandidates, adHocCandidates, exclusions, sceneCast, mentionReading } = input;
+  const isHidden = hiddenNameCheck(input.hiddenEntityIds, entities);
 
   const prose = stripQuotedSpeech(narration);
   const narratedNames = extractCharacterCandidates(prose, exclusions, collectCandidateEvidence(priorNarration));
@@ -64,7 +68,7 @@ export function readNarration(input: NarrationReadingInput): NarrationReading {
       ...narratedNames,
       ...readingParticipants(narration, mentionReading, entities),
     ]),
-  ];
+  ].filter((name) => !isHidden(name));
 
   // Presence is the planner's cast (so a merely-mentioned character never shows); a name reveals once it has
   // appeared in the narration. With no planner it falls back to the narration parse. Narration-only names join
@@ -76,7 +80,7 @@ export function readNarration(input: NarrationReadingInput): NarrationReading {
   const visibleEntities = [
     ...sceneList,
     ...narratedNames.filter((name) => !sceneNames.has(name.toLowerCase())).map((name) => ({ name, revealed: true })),
-  ];
+  ].filter((row) => !isHidden(row.name));
 
   return { prose, narratedNames, participants, visibleEntities };
 }
@@ -89,6 +93,8 @@ export interface EditedNarrationInput {
   exclusions: CandidateExclusions;
   /** The edited page's scene list before the edit; it stands in for the planner cast, which no turn stores. */
   previousScene: SceneEntity[];
+  /** The edited turn's `hiddenEntityIds`. */
+  hiddenEntityIds?: readonly string[];
 }
 
 /**
@@ -105,7 +111,9 @@ export function readEditedNarration(input: EditedNarrationInput): { participants
     sceneCast: null,
   });
   const revealedIn = `${input.priorNarration}\n${input.narration}`;
+  const isHidden = hiddenNameCheck(input.hiddenEntityIds, input.entities);
   const kept = previousScene
+    .filter((se) => !isHidden(se.name))
     .filter((se) => matchNamesLoose(prose, se.alias ? [se.name, se.alias] : [se.name]).length > 0)
     .map((se) => ({ ...se, revealed: se.revealed || matchNames(revealedIn, [se.name]).length > 0 }));
   const keptNames = new Set(kept.map((se) => se.name.toLowerCase()));

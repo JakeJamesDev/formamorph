@@ -1,6 +1,6 @@
 # 03: Hidden in the Story
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: 01
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
@@ -21,9 +21,43 @@ Spec: Q2, D3; "The position engine" (refusals), "Ending a hide", "Probe".
 
 ## Acceptance criteria
 
-- [ ] An action that names a hidden entity ends the hide, and that turn's narration request lists the entity as here
-- [ ] Lowercase names match, and an unmet entity matches by its shown label
-- [ ] A failed and a canceled turn restore the hide
-- [ ] Narration that names a hidden entity leaves it hidden and records no participant; showing it afterward keeps its row in Also Here
-- [ ] A narration pull and a narration follow are refused for a hidden entity
-- [ ] The probe numbers for both arms are in the ticket
+- [x] An action that names a hidden entity ends the hide, and that turn's narration request lists the entity as here (`GameViewer.hides.test.tsx`)
+- [x] Lowercase names match, and an unmet entity matches by its shown label (`entityHides.test.ts`, `GameViewer.hides.test.tsx`)
+- [x] A failed and a canceled turn restore the hide (`GameViewer.hides.test.tsx`)
+- [x] Narration that names a hidden entity leaves it hidden and records no participant; showing it afterward keeps its row in Also Here (`GameViewer.hides.test.tsx`)
+- [x] A narration pull and a narration follow are refused for a hidden entity (pull: `GameViewer.hides.test.tsx`; follow: `entityHides.test.ts`, never asked whether it moves)
+- [x] The probe numbers for both arms are in the ticket (below)
+
+## Probe
+
+Cloud default, 12 runs per arm per action, three actions, no action naming the hidden entity. The metric is "the passage names her". Probe: `testing/baseline/harness/hidden-return-probe.cli.ts`. No prompt text changed.
+
+| History | Action | Nobody hidden | Hidden |
+|---|---|---|---|
+| Ends on the entity | warm hands | 2/12 | 2/12 |
+| Ends on the entity | ask about the tide | 11/12 | 12/12 |
+| Ends on the entity | ask about her work | 12/12 | 12/12 |
+| Ends on the entity | **total** | **25/36** | **26/36** |
+| Three turns without the entity | warm hands | 7/12 | 5/12 |
+| Three turns without the entity | ask about the tide | 12/12 | 2/12 |
+| Three turns without the entity | ask about her work | 12/12 | 12/12 |
+| Three turns without the entity | **total** | **31/36** | **19/36** |
+
+- The second history is the closest the panel allows, since an entity from the last three turns is In Scene and has no eye.
+- A judge on the same model scored passages where she speaks as absent, so the metric is a regex.
+- The run records are in `.scratch/hide-entities-03/frames/probe-runs/`.
+
+## Landed
+
+**Save shape (additive).** A stored turn gets an optional `hiddenEntityIds` (spec D13). Old saves read as nobody hidden. No version bump.
+
+**Review.** The page-one path records no hidden ids, since no hide exists at game start. A participant name resolves to an entity as elsewhere in the app: exact first, then whole word.
+
+**Not verified**
+
+- Nothing unticked.
+
+**For you**
+
+- The narrator still brings a hidden entity back when your action touches what it was doing (table above). Decide whether that warrants a prompt change.
+- Play a turn with someone hidden and judge whether the mention bothers you.

@@ -11,6 +11,7 @@ import {
 } from '@/lib/characterCandidates';
 import { entitiesInProse, type MentionReading } from './mentionReading';
 import { narrationHash, turnMentionReading, type MentionReadingMap } from './mentionReadings';
+import { hiddenNameCheck } from '@/lib/entityHides';
 
 /** Names of the cast entities a reading links in the prose, outside quoted speech. */
 export function readingParticipants(
@@ -28,9 +29,9 @@ export interface StoredTurn {
 }
 
 /** A stored turn's extra participants from its reading; empty when there is none. `prior` is the turns before
- *  it, oldest first. */
+ *  it, oldest first. `hiddenIds` is the turn's `hiddenEntityIds`, none of whom the reading adds. */
 export interface ReadingNames {
-  (turnId: string, narration: string, prior?: readonly StoredTurn[]): readonly string[];
+  (turnId: string, narration: string, prior?: readonly StoredTurn[], hiddenIds?: readonly string[]): readonly string[];
   /** The name each pooled spelling counts under once the turn is read (Q73). */
   spellings?(turnId: string, narration: string, prior: readonly StoredTurn[]): ReadonlyMap<string, string>;
 }
@@ -46,19 +47,23 @@ export function readingNamesFor(
   discovery?: CandidateExclusions,
 ): ReadingNames | undefined {
   if (!enabled) return undefined;
-  const participants = (turnId: string, narration: string) =>
+  const unhidden = (names: string[], hiddenIds: readonly string[] | undefined) => {
+    const isHidden = hiddenNameCheck(hiddenIds, entities);
+    return names.filter((name) => !isHidden(name));
+  };
+  const linkedIn = (turnId: string, narration: string) =>
     readingParticipants(narration, turnMentionReading(readings, turnId, narration), entities);
-  if (!discovery) return participants;
+  if (!discovery) return (turnId, narration, _prior, hiddenIds) => unhidden(linkedIn(turnId, narration), hiddenIds);
   const passes = new WeakMap<readonly StoredTurn[], DiscoveryPass>();
   const judged = (turnId: string, narration: string, prior: readonly StoredTurn[]) => {
     let pass = passes.get(prior);
     if (!pass) passes.set(prior, pass = discoveryPass(readings, discovery));
     return pass.at(prior, { turnId, narration });
   };
-  const names: ReadingNames = (turnId, narration, prior = []) => {
-    const linked = participants(turnId, narration);
+  const names: ReadingNames = (turnId, narration, prior = [], hiddenIds) => {
+    const linked = linkedIn(turnId, narration);
     const found = judged(turnId, narration, prior).found.names;
-    return [...linked, ...found.filter((name) => !linked.some((known) => sameCharacterName(known, name)))];
+    return unhidden([...linked, ...found.filter((name) => !linked.some((known) => sameCharacterName(known, name)))], hiddenIds);
   };
   names.spellings = (turnId, narration, prior) => judged(turnId, narration, prior).links;
   return names;

@@ -53,6 +53,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Hide Entities:**
     - **Hide an entity under Also Here in the Entities tab with its new eye button.** The AI, the map and scripts then treat it as not at your location. Select the button again to show it. It also shows again when you leave the location.
     - **A hidden entity keeps to its routine, so it can walk off while you stay.** It then shows as usual where it goes. A script that moves it or makes it follow you also shows it again.
+    - **Name a hidden entity in your action to show it again.** The same turn treats it as here. The story naming it keeps it hidden and out of the scene.
   - **The wiki and help window now list what a rewind puts back and what it keeps.** The How to Play page covers stats, World Options, items, memories, your own edits and script changes.
   - **Settings → Prompts now has a Movement group, with a new Player Move: Check prompt you can edit.** Location Change is now Player Move: Action, Narrated Move is Player Move: Narration, and Entity Location is Entity Move. The new prompt asks if the narration took you out of your location. Clear it to skip that question.
   - **The narrator now reads where each character is: here, nearby, elsewhere, or away.** The default narration prompt lists everyone in one Entities block with that line. In Custom Prompts, the Entities chip adds a **Roster** scope and a **Presence** option. The Test Bench's **AI Context** tab shows the block as **Entity Roster**.
@@ -82,6 +83,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The narrated move probe now has a town of 25 places and an arm with the yes-or-no check.** Run `location-narrated-probe.cli.ts` with `--arms narrated,checked` to compare them. The Probe Viewer shows each reply.
   - **The new diary use probe checks whether characters act on older diary entries that don't fit the action.** Run `diary-use-probe.cli.ts` to compare the newest five entries with three newest plus the two closest older ones. The Probe Viewer shows each reply.
   - **The app, the help vector build and the probes now load the embedding model through one module, `src/lib/embedder.ts`.** Each call says whether its texts are queries or documents. Seven `.mjs` probes now run with `npx vite-node`, and the diary use probe picks entries with the app's model.
+  - **A probe now measures how often narration brings back a hidden entity.** `testing/baseline/harness/hidden-return-probe.cli.ts` compares a hidden arm with a control.
 
 #### 🔧 Fixed
 

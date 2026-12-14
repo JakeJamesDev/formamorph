@@ -3,6 +3,7 @@ import { useGameplay } from '@/contexts/GameplayContext';
 import { narrationOf } from '@/lib/aiResponse';
 import type { CandidateExclusions } from '@/lib/characterCandidates';
 import { normalizeVisibleEntities } from '@/lib/sceneEntities';
+import { parseTurnContent } from '@/lib/turnDigest';
 import { pageAssistantIndex, placeSnapshot } from '@/lib/turnHistory';
 import { readEditedNarration } from '@/lib/turnPipeline/narrationReading';
 import type { Entity } from '@/types';
@@ -15,15 +16,17 @@ import type { Entity } from '@/types';
 export function useNarrationRescan({ entities, exclusions }: { entities: Entity[]; exclusions: CandidateExclusions }) {
   const { fullMessageHistory, gameStates, setGameStates, visibleEntities, setVisibleEntities, totalPages } = useGameplay();
   return useCallback((page: number, narration: string): string[] => {
+    const assistant = pageAssistantIndex(page, 2);
+    const hiddenEntityIds = parseTurnContent(fullMessageHistory[assistant]?.content ?? '')?.hiddenEntityIds;
     const priorNarration = fullMessageHistory
-      .slice(0, pageAssistantIndex(page, 2))
+      .slice(0, assistant)
       .filter((m) => m.role === 'assistant')
       .map((m) => narrationOf(m.content) ?? '')
       .join('\n');
     const latest = page === totalPages;
     const idx = page - 1;
     const previousScene = latest ? visibleEntities : normalizeVisibleEntities(gameStates[idx]?.visibleEntities);
-    const reading = readEditedNarration({ narration, priorNarration, entities, exclusions, previousScene });
+    const reading = readEditedNarration({ narration, priorNarration, entities, exclusions, previousScene, hiddenEntityIds });
     // A page with no captured snapshot is left without one.
     setGameStates((prev) => (idx < prev.length
       ? placeSnapshot(prev, idx, { ...prev[idx], visibleEntities: reading.visibleEntities })

@@ -420,3 +420,26 @@ describe('readNarration with a Mention Reading', () => {
     expect(read(NARRATION).participants).not.toContain('Professor Serana');
   });
 });
+
+describe('an entity hidden when the narration was requested', () => {
+  const sailor: Entity = { id: 'sailor', name: 'Old Sailor' };
+  const input = {
+    narration: 'The Old Sailor waves from the pier.', priorNarration: '', entities: [sailor], directorCandidates: [],
+    adHocCandidates: [], exclusions: {}, sceneCast: null,
+  };
+
+  it('takes no part and joins no scene list, though the narration names it', () => {
+    expect(readNarration(input).participants).toContain('Old Sailor');
+    const hidden = readNarration({ ...input, hiddenEntityIds: ['sailor'] });
+    expect(hidden.participants).toEqual([]);
+    expect(hidden.visibleEntities).toEqual([]);
+  });
+
+  it('stays out of an edited narration, the scene row it had before included', () => {
+    const edited = readEditedNarration({
+      narration: input.narration, priorNarration: '', entities: [sailor], exclusions: {},
+      previousScene: [{ name: 'Old Sailor', revealed: true }], hiddenEntityIds: ['sailor'],
+    });
+    expect(edited).toEqual({ participants: [], visibleEntities: [] });
+  });
+});

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Entity, EntityHides, GameLocation, WorldOverview } from '@/types';
-import { hidesAfterUndo, withHide, withStateHides } from '@/lib/entityHides';
+import { hidesAfterUndo, namedHidden, withHide, withStateHides } from '@/lib/entityHides';
 import { shownGenerics } from '@/lib/entityPlaces';
 import { presentEntityIds } from '@/lib/entityPresence';
 import { castCourses } from '@/lib/entityKind';
@@ -178,5 +178,31 @@ describe('the hide record', () => {
   it('is no field in a state when nobody is hidden', () => {
     const state = withStateHides({ entityHides: { keeper: 'hall' } } as never, {});
     expect('entityHides' in state).toBe(false);
+  });
+});
+
+describe('a Hide the action names', () => {
+  const emily: Entity = { id: 'emily', name: 'Emily Foster', strangerName: 'a hooded woman' };
+  const bram: Entity = { id: 'bram', name: 'Bram' };
+  const cast = [emily, bram];
+  const named = (action: string, labels: Record<string, string> = {}, hides: EntityHides = { emily: 'hall', bram: 'hall' }) =>
+    namedHidden(action, hides, 'hall', cast, labels);
+
+  it.each([
+    ['the name in lowercase', 'i ask bram about the tide', ['bram']],
+    ['one distinctive word of the name', 'i wave at emily', ['emily']],
+    ['the Stranger Name with another article', 'i greet the hooded woman', ['emily']],
+    ['nobody', 'i look around', []],
+  ])('ends for %s', (_case, action, ids) => {
+    expect(named(action)).toEqual(ids);
+  });
+
+  it('ends for the story alias the row shows, beside the true name', () => {
+    expect(named('i follow the tall diver', { emily: 'a tall diver' })).toEqual(['emily']);
+    expect(named('i follow emily foster', { emily: 'a tall diver' })).toEqual(['emily']);
+  });
+
+  it('is left alone when the entity is hidden elsewhere or not at all', () => {
+    expect(named('bram, emily', {}, { bram: 'yard' })).toEqual([]);
   });
 });

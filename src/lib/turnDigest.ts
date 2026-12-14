@@ -160,7 +160,7 @@ export function recentSceneTurns(history: ChatMessage[], turns: number, readingN
     if (!parsed) continue;
     const stored = parsed.entities ?? [];
     const added = readingNames && parsed.turnId
-      ? readingNames(parsed.turnId, parsed.narration ?? '').filter((name) => !stored.some((s) => sameCharacterName(s, name)))
+      ? readingNames(parsed.turnId, parsed.narration ?? '', undefined, parsed.hiddenEntityIds).filter((name) => !stored.some((s) => sameCharacterName(s, name)))
       : [];
     const participants = added.length ? [...stored, ...added] : stored;
     out.push({ participants, ...(parsed.locationId ? { locationId: parsed.locationId } : {}) });

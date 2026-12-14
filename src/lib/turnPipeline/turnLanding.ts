@@ -328,9 +328,13 @@ export async function landTurn<S>(
   const endWorld = (hours: number) => port.positionWorldAt(storyMinute(context.gameTime + hours, commit.clock.calendar), moveFrom);
   /** The book the turn's moves start from: on the opening turn, placed again for the hour it measured. */
   const startBook = (book: FollowerState, hours: number) => (commit.isOpeningTurn ? reseatForOpening(book, endWorld(hours)) : book);
+  // Whom the player hid as the narration was asked for, which naming does not call over, even once the Hide has ended.
+  const callable = entities.filter((entity) => !commit.turn.hiddenEntityIds?.includes(entity.id));
   /** `book` with the characters the prose names called over to `location`. */
   const calledOver = (book: FollowerState, location: GameLocation | null | undefined, world: PositionWorld) =>
-    (location && input.prose ? selectVisitorAdditions({ prose: input.prose, entities, allEntities, location, book, world }) : book);
+    (location && input.prose
+      ? selectVisitorAdditions({ prose: input.prose, entities: callable, allEntities, location, book, world })
+      : book);
   /** Where everyone stands for the pass: after the turn's moves, with the characters the prose calls over (Q100). */
   const ownerPositions = () => {
     const world = endWorld(commit.turnHours);

@@ -274,7 +274,7 @@ function participantTurns(history: ChatMessage[], readingNames?: ReadingNames) {
       return pooled !== undefined && sameNameSpelling(name, pooled) ? pooled : name;
     };
     const stored = [...new Set((turn.entities ?? []).map(pooledAs))];
-    const added = readingNames?.(turn.turnId, narration, prior).filter((name) => !stored.some((s) => sameCharacterName(s, name))) ?? [];
+    const added = readingNames?.(turn.turnId, narration, prior, turn.hiddenEntityIds).filter((name) => !stored.some((s) => sameCharacterName(s, name))) ?? [];
     prior.push({ turnId: turn.turnId, narration });
     const names = added.length ? [...stored, ...added] : stored;
     if (!names.length) continue;

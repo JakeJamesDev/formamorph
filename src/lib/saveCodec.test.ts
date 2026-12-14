@@ -1,3 +1,5 @@
+import { serializeTurnContent, parseTurnContent } from '@/lib/turnDigest';
+import type { AITurnResult } from '@/types';
 import { describe, expect, it } from 'vitest';
 import { mapLiveSnapshots, mapSentSnapshots, type ActionSnapshot, type ItemEditFacts } from '@/lib/actionList';
 import { autosaveName } from '@/lib/autosave';
@@ -365,6 +367,16 @@ describe('the Save Codec reports what a load did as notices', () => {
 });
 
 describe('the Save Codec round-trips a playthrough', () => {
+  it('keeps the hidden ids of a stored turn, and reads a turn without them as nobody hidden', async () => {
+    const turn = (turnId: string, extra: Partial<AITurnResult>) =>
+      ({ role: 'assistant' as const, content: serializeTurnContent({ narration: 'Tide.', choices: [], stat_changes: [], turnId, ...extra }) });
+    const fullMessageHistory = [turn('t-old', {}), turn('t-new', { hiddenEntityIds: ['keeper'] })];
+    const { record } = writtenParts({ ...FULL_PLAYTHROUGH, fullMessageHistory }, { ...manual, id: 'full', name: 'Full' });
+    const { playthrough } = await decodeSave(record, saveWorldOf(BASE_WORLD, true), noFlatten);
+    const read = playthrough?.state.fullMessageHistory?.map((message) => parseTurnContent(message.content)?.hiddenEntityIds);
+    expect(read).toEqual([undefined, ['keeper']]);
+  });
+
   it('writes a playthrough that sets every field, decodes it, and reads back what it wrote', async () => {
     const { record, snapshot, rollbackStates, perSave } = writtenParts(FULL_PLAYTHROUGH, { ...manual, id: 'full', name: 'Full', includeSceneImages: true });
     const saveWorld = saveWorldOf(BASE_WORLD, true);

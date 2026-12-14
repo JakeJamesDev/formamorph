@@ -1,7 +1,8 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
-import { capabilityCheckReply, isCapabilityCheck, sseReply, sseResponse } from '@/test/aiTextFixtures';
+import { capabilityCheckReply, isCapabilityCheck, sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
+import { parseTurnContent } from '@/lib/turnDigest';
 import { resetMoveTurnStorage } from '@/test/moveTurns';
 import { oneRoutine } from '@/test/routines';
 import { useGameplay } from '@/contexts/GameplayContext';
@@ -18,7 +19,7 @@ vi.mock('react-toastify', () => ({
 }));
 
 const unique = (id: string, name: string): Entity =>
-  ({ id, name, kind: 'unique', routines: oneRoutine([{ id: `${id}-start`, place: 'harbor', weight: 1, schedule: [] }], []) });
+  ({ id, name, kind: 'unique', routines: oneRoutine([{ id: `${id}-start`, place: 'harbor', weight: 1, schedule: [] }], ['market']) });
 const crows: Entity = {
   id: 'crows', name: 'Crows', kind: 'generic', routines: oneRoutine([{ id: 'flock', place: 'harbor', weight: 1, schedule: [] }]),
 };
@@ -39,6 +40,13 @@ let play: ReturnType<typeof useGameplay>;
 const Probe = () => { play = useGameplay(); return null; };
 
 let narrationFails = false;
+let narrationHangs = false;
+/** The narrator streams its sentence and never closes. */
+let narrationStaysOpen = false;
+/** Where the story takes the player, in a turn that asks. */
+let storyMoves: string | null = null;
+/** Where the router takes the player, before the narration. */
+let routerMoves: string | null = null;
 const narrated: string[] = [];
 let narration = '';
 function stubEndpoint() {
@@ -50,7 +58,23 @@ function stubEndpoint() {
     if (system.includes('You are the narrator stage')) {
       narrated.push(system);
       if (narrationFails) return new Response('upstream down', { status: 500 });
+      if (narrationHangs) {
+        return new Promise<Response>((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+        });
+      }
+      if (narrationStaysOpen) {
+        return new Response(new ReadableStream({
+          start(stream) {
+            stream.enqueue(new TextEncoder().encode(sseFrame({ content: `${narration} ` })));
+            init.signal?.addEventListener('abort', () => stream.error(new DOMException('Aborted', 'AbortError')));
+          },
+        }), { headers: { 'Content-Type': 'text/event-stream' } });
+      }
     }
+    if (system.includes('You are the location router')) return sseResponse(sseReply(routerMoves ?? 'NONE'));
+    if (storyMoves && system.includes('answer one question about the player character')) return sseResponse(sseReply('Yes'));
+    if (storyMoves && system.includes('You keep track of where the player character is')) return sseResponse(sseReply(storyMoves));
     return sseResponse(sseReply(narration));
   }));
 }
@@ -69,6 +93,8 @@ async function playTurn(action: string) {
   await waitFor(() => expect(closedTurns(play.fullMessageHistory)).toBe(before + 1));
   await idle();
 }
+/** The latest turn as the history stores it. */
+const storedTurn = () => parseTurnContent(play.fullMessageHistory.at(-1)!.content)!;
 const openEntities = async () => { fireEvent.mouseDown(await screen.findByRole('tab', { name: /Entities/ })); };
 const toggle = async (name: string) => { fireEvent.click(await screen.findByRole('button', { name })); };
 
@@ -93,6 +119,10 @@ async function start() {
 beforeEach(async () => {
   await resetMoveTurnStorage();
   narrationFails = false;
+  narrationHangs = false;
+  narrationStaysOpen = false;
+  storyMoves = null;
+  routerMoves = null;
   narrated.length = 0;
   narration = 'The tide turns under the pier.';
 });
@@ -122,6 +152,62 @@ describe('an entity the player hides in a game', () => {
     expect(play.metEntities).toContain('odo');
   });
 
+  it('takes no part in a turn whose narration names it, and shows again in Also Here', async () => {
+    await start();
+    await toggle('Hide Hesk');
+    narration = 'Hesk mends a net beside Bram.';
+    await playTurn('I look around.');
+    expect(storedTurn().entities).toEqual(['Bram']);
+    expect(storedTurn().hiddenEntityIds).toEqual(['hesk']);
+    expect(play.visibleEntities.map((row) => row.name)).not.toContain('Hesk');
+    expect(play.entityHides).toEqual({ hesk: 'harbor' });
+    await toggle('Show Hesk');
+    // An In Scene row has no eye.
+    expect(await screen.findByRole('button', { name: 'Hide Hesk' })).toBeInTheDocument();
+    // Saving an edit reads the turn again, with the Hides it ran with.
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(storedTurn().entities).toEqual(['Bram']);
+  });
+
+  it('takes no part when the story moves the player away in the turn that names it', async () => {
+    await start();
+    await toggle('Hide Hesk');
+    narration = 'You leave Hesk behind and reach the market.';
+    storyMoves = 'Market';
+    await playTurn('I head off.');
+    expect(play.currentLocation?.id).toBe('market');
+    expect(play.entityHides).toEqual({});
+    expect(storedTurn().entities).not.toContain('Hesk');
+    expect(storedTurn().hiddenEntityIds).toEqual(['hesk']);
+    // Naming it does not call it after the player either.
+    expect(play.entityPositions.hesk).toBe('harbor');
+  });
+
+  it('is no longer hidden for a narration written after the router took the player away', async () => {
+    await start();
+    await toggle('Hide Hesk');
+    narration = 'You reach the market and think of Hesk.';
+    routerMoves = 'Market';
+    await playTurn('I head to the market.');
+    expect(play.currentLocation?.id).toBe('market');
+    expect(storedTurn().hiddenEntityIds).toBeUndefined();
+  });
+
+  it('gets no scene row while the narration that names it streams', async () => {
+    await start();
+    await toggle('Hide Hesk');
+    narration = 'Hesk mends a net beside Bram.';
+    narrationStaysOpen = true;
+    send('I look around.');
+    await waitFor(() => expect(play.visibleEntities.map((row) => row.name)).toContain('Bram'));
+    expect(play.visibleEntities.map((row) => row.name)).not.toContain('Hesk');
+    fireEvent.click(screen.getByRole('button', { name: /Stop/ }));
+    await waitFor(() => expect(play.isWaitingForAI).toBe(false));
+  });
+
   it('leaves a Generic entity no copy at the place in a script', async () => {
     await start();
     const count = () => play.globalStats.find((s) => s.id === 'perched')?.value;
@@ -141,6 +227,45 @@ describe('an entity the player hides in a game', () => {
     await waitFor(() => expect(play.isWaitingForAI).toBe(false));
     expect(play.entityHides).toEqual({ hesk: 'harbor' });
     expect(await screen.findByRole('button', { name: 'Show Hesk' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['by name', 'Hide Hesk', 'i ask hesk about the tide.', 'Hesk'],
+    ['by the label its row shows', 'Hide a tall diver', 'i wave to the tall diver.', 'Odo'],
+  ])('is in the narration request of a turn whose action names it %s', async (_how, eye, action, name) => {
+    await start();
+    await toggle(eye);
+    await playTurn(action);
+    expect(narrated.at(-1)).toContain(name);
+    expect(play.entityHides).toEqual({});
+  });
+
+  it.each([
+    ['fails', () => { narrationFails = true; }],
+    ['is canceled', () => { narrationHangs = true; }],
+  ])('is hidden again when a turn that names it %s', async (_how, breakTurn) => {
+    await start();
+    await toggle('Hide Hesk');
+    breakTurn();
+    const requests = narrated.length;
+    send('I call to Hesk.');
+    await waitFor(() => expect(narrated.length).toBeGreaterThan(requests));
+    expect(narrated.at(-1)).toContain('Hesk');
+    if (narrationHangs) fireEvent.click(await screen.findByRole('button', { name: /Stop/ }));
+    await waitFor(() => expect(play.entityHides).toEqual({ hesk: 'harbor' }));
+    expect(play.isWaitingForAI).toBe(false);
+  });
+
+  it('is shown again by the re-roll of a turn whose action named it', async () => {
+    await start();
+    await toggle('Hide Hesk');
+    await playTurn('I call to Hesk.');
+    const requests = narrated.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Regenerate Narration' }));
+    await waitFor(() => expect(narrated.length).toBeGreaterThan(requests));
+    await idle();
+    expect(narrated.at(-1)).toContain('Hesk');
+    expect(play.entityHides).toEqual({});
   });
 
   it('is hidden again by a re-roll of the turn it was hidden for', async () => {

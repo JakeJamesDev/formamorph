@@ -1,4 +1,6 @@
-import type { EntityHides, GameState } from '@/types';
+import type { Entity, EntityHides, GameState } from '@/types';
+import { findEntityMatches, resolveEntityByName } from '@/lib/entityMatch';
+import type { StrangerLabels } from '@/lib/locationContext';
 import type { PositionBook } from '@/lib/positionEngine';
 import type { PositionWorld } from '@/lib/positionPlay';
 
@@ -6,6 +8,9 @@ import type { PositionWorld } from '@/lib/positionPlay';
  * Hides: the entities the player treats as Away, each at one place. A book keeps every true place beside its Hides.
  * The mask is in Entity Places, where Position is answered.
  */
+
+/** A player's action is lowercase as often as not. */
+const ACTION_MATCH = { requireCapital: false };
 
 /** Nobody hidden. */
 export const NO_HIDES: Readonly<EntityHides> = {};
@@ -34,6 +39,30 @@ function standsAt({ positions, generics }: PositionBook, world: PositionWorld, i
 export function withoutEndedHides(book: PositionBook, world: PositionWorld): PositionBook {
   const kept = Object.entries(book.hides).filter(([id, place]) => place === world.scene.playerAt && standsAt(book, world, id, place));
   return kept.length === Object.keys(book.hides).length ? book : { ...book, hides: Object.fromEntries(kept) };
+}
+
+/** The entities hidden at `place` that `action` names: the player naming one ends its Hide. `labels` holds what each
+ *  unmet stranger's row shows, which may be a story alias the matcher does not know. */
+export function namedHidden(
+  action: string, hides: Readonly<EntityHides>, place: string, entities: readonly Entity[], labels: StrangerLabels,
+): string[] {
+  const hidden = entities.filter((e) => hides[e.id] === place);
+  if (!hidden.length) return [];
+  // The label stands in as a Stranger Name, so it matches as one does.
+  const labeled = hidden.flatMap((e) => (labels[e.id] ? [{ ...e, strangerName: labels[e.id] }] : []));
+  const named = new Set([...findEntityMatches(action, hidden, ACTION_MATCH), ...findEntityMatches(action, labeled, ACTION_MATCH)]
+    .map((match) => match.entityId));
+  return hidden.flatMap((e) => (named.has(e.id) ? [e.id] : []));
+}
+
+/** Whether a participant name is one of the entities in `hiddenIds`, which narration naming does not bring into a
+ *  turn. */
+export function hiddenNameCheck(
+  hiddenIds: readonly string[] | undefined, entities: readonly Pick<Entity, 'id' | 'name'>[],
+): (name: string) => boolean {
+  if (!hiddenIds?.length) return () => false;
+  const ids = new Set(hiddenIds);
+  return (name) => ids.has(resolveEntityByName(name, entities)?.id ?? '');
 }
 
 type HideState = Pick<GameState, 'locationId' | 'entityHides'>;

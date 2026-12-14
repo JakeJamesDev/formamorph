@@ -201,6 +201,9 @@ export interface AITurnResult {
   /** Names of the entities that took part in this turn (from the narration parse, plus staged ad-hoc
    *  characters confirmed by the narration). Drives the choices filter and participation rehydration. */
   entities?: string[];
+  /** The ids of the entities the player hid when this turn's narration was requested, which the narration naming
+   *  does not make participants. Absent when none were, and on saves written before the field. */
+  hiddenEntityIds?: string[];
   /** How much the story turns on this turn, 1-3, as judged once by the memory selector when the digest
    *  aged in. Ranks the digest band so a pivotal moment outbids a topical one. The scale is model-
    *  relative, so consumers rank-normalize it rather than reading it directly. Absent on pre-weight

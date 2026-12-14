@@ -36,6 +36,8 @@ export interface TurnDiscovery {
 export interface TurnCommitContext {
   /** Who took part, from the narration parse — stored on the turn and read back by the choices filter. */
   participants: string[];
+  /** Whom the player hid when the narration was requested. */
+  hiddenEntityIds?: readonly string[];
   /** Where the turn took place, after any auto-resolved move. */
   locationId?: string;
   /** The name of that location. A router reply naming it is a suggestion to stay put, so nothing is offered. */
@@ -214,6 +216,7 @@ export function computeTurnCommit({ result, plan, context }: TurnCommitInput): T
     ...(statAsks ? { statAsks } : {}),
     turnId: material.turnId,
     entities: context.participants,
+    ...(context.hiddenEntityIds?.length ? { hiddenEntityIds: [...context.hiddenEntityIds] } : {}),
     ...(context.locationId !== undefined ? { locationId: context.locationId } : {}),
     ...(context.notes ? { notes: context.notes } : {}),
     ...(context.reasoning.text ? { reasoning: context.reasoning } : {}),

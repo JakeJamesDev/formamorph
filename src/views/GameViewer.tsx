@@ -148,7 +148,7 @@ import { putSaveRecord } from "../components/modals/dbUtils";
 import WorldStorageService from "../services/WorldStorageService";
 import { MenuModal } from "../components/modals/MenuModal";
 import WorldEditor, { type EditorExit } from "./WorldEditor";
-import type { CharacterData, ChatMessage, ChatRole, ImageAttachment, AIRequestType, AITurnResult, GameLocation, Dictionary, DictionaryEntry, Entity, EntityStatValues, GameState, SaveRecord, World, PlayerStat, Trait, PersonaRef, OwnedTraitPicks, OwnedTraitStates, InventoryOwner, InventoryPassOp, ItemInstance, RuntimeItem, BodyPick, ValuedWorldOption, WorldOptionValueOf, WorldOptionValues, WeatherKind } from "@/types";
+import type { CharacterData, ChatMessage, ChatRole, ImageAttachment, AIRequestType, AITurnResult, GameLocation, Dictionary, DictionaryEntry, Entity, EntityHides, EntityStatValues, GameState, SaveRecord, World, PlayerStat, Trait, PersonaRef, OwnedTraitPicks, OwnedTraitStates, InventoryOwner, InventoryPassOp, ItemInstance, RuntimeItem, BodyPick, ValuedWorldOption, WorldOptionValueOf, WorldOptionValues, WeatherKind } from "@/types";
 import { UnsavedChangesDialog } from "../components/UnsavedChangesDialog";
 import { estimateHistoryChars, estimateTokens } from "../lib/memoryUtils";
 import { narrationOf, storyText, stripReasoningLive, extractReasoning, extractReasoningLive } from "../lib/aiResponse";
@@ -264,7 +264,7 @@ import {
   type EntityMoveOffer, type FollowerState,
 } from "../lib/entityFollowing";
 import { positionsIn } from "../lib/entityPlaces";
-import { hidesAfterUndo, withStateHides } from "../lib/entityHides";
+import { hiddenNameCheck, hidesAfterUndo, namedHidden, withHide, withStateHides } from "../lib/entityHides";
 import { classifyTurnError, type TurnErrorKind } from "../lib/turnPipeline/turnErrors";
 import { emptyTurnMaterial, type TurnMaterial, type TurnPassSubject, type TurnPlan, type TurnPlanInput, type TurnPrompts, type TurnSettings, type TurnWeatherInput } from "../lib/turnPipeline/turnPlan";
 import { parseTurns, buildVerbatimHistory, buildBandedHistory, extractKeywords, historyReserve, type BandCounts, type TakeScene } from "../lib/turnBanding";
@@ -424,6 +424,10 @@ interface PendingTurn {
   regenerate?: boolean;
   /** A Chat regenerate's sent list, which the resent turn records again (Q55). */
   resentList?: SentActionList<ActionSnapshot>;
+  /** A deferred send's images. */
+  attachments?: ImageAttachment[];
+  /** The Hides from before the action's names ended some, which a turn that never lands puts back. */
+  hidesBefore?: Readonly<EntityHides>;
 }
 
 /** What one playthrough remembers about its openings. Session state only, so a save never carries it. */
@@ -1492,7 +1496,7 @@ const GameViewer = ({
   // This turn's scene-list inputs, read by the narration's scene-list listener (which lives at component
   // scope, not inside the turn function): the planner cast (null in Off/Inline) and the prior-narration
   // reveal corpus. Set just before the narration request each turn.
-  const sceneListCtxRef = useRef<{ cast: DirectorCastMember[] | null; prior: string }>({ cast: null, prior: "" });
+  const sceneListCtxRef = useRef<{ cast: DirectorCastMember[] | null; prior: string; hidden?: readonly string[] }>({ cast: null, prior: "" });
   const userTurnAddedRef = useRef(false); // whether this turn's user message has been appended to history yet
   const currentTurnIdRef = useRef(""); // stable id for the in-progress turn, stamped into its assistant JSON
   // The turn a `player.tell` belongs to while a sent turn runs; between turns a tell joins the latest one (Q53).
@@ -1505,6 +1509,7 @@ const GameViewer = ({
   const unlandedListRef = useRef<{
     turnId: string; list: ListedAction<ActionSnapshot>[]; sent: SentActionMap<ActionSnapshot>;
     box: { text: string; images: ImageAttachment[] } | null;
+    hides?: Readonly<EntityHides>;
   } | null>(null);
   // The sent turn whose landing clears Redo. Apart from `unlandedListRef`, which a load that then fails also empties.
   const redoTurnRef = useRef<string | null>(null);
@@ -1690,6 +1695,7 @@ const GameViewer = ({
     if (unlanded && !survivingTurnIds(fullMessageHistory).has(unlanded.turnId)) {
       setActionList(unlanded.list);
       setSentActions(unlanded.sent);
+      if (unlanded.hides) setEntityHides(unlanded.hides);
       // Anything typed or attached during the wait wins over the unsent turn's own.
       const box = unlanded.box;
       if (box) {
@@ -1706,7 +1712,7 @@ const GameViewer = ({
     setMentionCorrections((prev) => pruneByNarration(prev, fullMessageHistory));
     setSentActions((prev) => pruneTurnMap(prev, fullMessageHistory));
     setMemoryNotes((prev) => pruneNamedMemories(pruneScriptPins(prev, fullMessageHistory), fullMessageHistory));
-  }, [isWaitingForAI, fullMessageHistory, setActionAttachments, setScriptTells, setMentionReadings, setMentionCorrections, setSentActions, setMemoryNotes, setActionList, setItemRedos, setPlayerInput, setPendingAttachments]);
+  }, [isWaitingForAI, fullMessageHistory, setEntityHides, setActionAttachments, setScriptTells, setMentionReadings, setMentionCorrections, setSentActions, setMemoryNotes, setActionList, setItemRedos, setPlayerInput, setPendingAttachments]);
   const characterMentionsState = useCharacterMentionsState();
   const personaId = persona?.entity.id;
   const mentionPlayer = useMemo(() => (personaId ? { id: personaId, names: playerNames } : undefined), [personaId, playerNames]);
@@ -4114,7 +4120,7 @@ const GameViewer = ({
    */
   const sendGameAction = async (
     action: string,
-    { writtenNarration, attachments, resentAttachments, resentList, regenerate = false, script }: {
+    { writtenNarration, attachments, resentAttachments, resentList, regenerate = false, script, hidesBefore }: {
       writtenNarration?: string;
       /** The re-sent turn's list, recorded in place of the live one. */
       resentList?: SentActionList<ActionSnapshot>;
@@ -4125,8 +4131,19 @@ const GameViewer = ({
       resentAttachments?: ImageAttachment[];
       /** Plays the turn on canned narration and choices streams, with no other pass. */
       script?: TurnScript;
+      /** Set on the send that follows the action's own names ending Hides. */
+      hidesBefore?: Readonly<EntityHides>;
     } = {},
   ) => {
+    // A named entity is shown first, and the turn is sent once that renders, so everything it builds reads them here.
+    const named = currentLocation && !script
+      ? namedHidden(action, entityHides, currentLocation.id, allEntities, strangerLabelsOf(allEntities)) : [];
+    if (named.length) {
+      setEntityHides(named.reduce((hides, id) => withHide(hides, id, null), entityHides));
+      pendingTurnRef.current = { action, writtenNarration, attachments, resentAttachments, resentList, regenerate, hidesBefore: entityHides };
+      setPendingTurnNonce((n) => n + 1);
+      return;
+    }
     setUserPage(null); // taking an action resumes following, so the player sees their new turn land
     stopCommandPreview(); // a real turn supersedes any command preview
     // On the opening turn, snapshot the pre-game state so page 1 can be regenerated later.
@@ -4221,6 +4238,8 @@ const GameViewer = ({
     // Placed for now, so a character met since the last commit has its engine state before it is asked or pulled.
     const moveStart = placeAll(liveFollowerState(), positionWorldAt(storyNow, currentLocation?.id));
     const moveFrom = currentLocation?.id;
+    // Whom the player hid when the narration was requested: they take no part in the turn, wherever it ends.
+    let hiddenAtNarration: string[] = [];
     let entityIntents = NO_ENTITY_MOVES;
     // The join the narration is written over: followers already beside the player. Null when it moves nobody.
     let turnJoin: FollowerState | null = null;
@@ -4272,7 +4291,7 @@ const GameViewer = ({
       const liveAtSend = resentList ? reopenSent(resentList)?.list ?? [] : actionList;
       // A written page one was never the player's text, and a scripted turn's action is canned.
       const box = plan.writtenNarration === null && !script ? { text: action, images: resentAttachments ?? attachments ?? [] } : null;
-      unlandedListRef.current = { turnId, list: liveAtSend, sent: sentActions, box };
+      unlandedListRef.current = { turnId, list: liveAtSend, sent: sentActions, box, hides: hidesBefore };
       redoTurnRef.current = turnId;
       setActionList((list) => closeList(list).live);
       setSentActions((map) => recordSent(map, turnId, sentEntries, tellsActionList && !script, sentState));
@@ -4493,6 +4512,7 @@ const GameViewer = ({
           adHocCandidates,
           exclusions: { ...characterExclusions, suppressed: suppressedCharacterNames },
           sceneCast,
+          hiddenEntityIds: hiddenAtNarration,
         });
         turnParticipants = reading.participants;
         turnNarration = narration;
@@ -4636,7 +4656,10 @@ const GameViewer = ({
           if (event.stage === "narration") {
             // Hand the streaming narration (inside sendAiRequest) this turn's scene-list inputs so it can
             // keep the Entities tab live per sentence.
-            sceneListCtxRef.current = { cast: sceneCast, prior: priorNarration };
+            // As the prompt reads them. A move before this request has ended the Hides at the place left.
+            hiddenAtNarration = Object.entries(sceneBox()?.hides ?? moveStart.hides)
+              .flatMap(([id, place]) => (place === turnLocation?.id ? [id] : []));
+            sceneListCtxRef.current = { cast: sceneCast, prior: priorNarration, hidden: hiddenAtNarration };
             if (!ctxStale) return;
             ctxStale = false;
             // A Planning On Call write landed after the prompt was built, so the narration reads it (Q44, Q52).
@@ -4843,6 +4866,7 @@ const GameViewer = ({
         codeWrites: turnWorldWrites,
         heldNames: [...entities.map((entity) => entity.name), ...suppressedCharacterNames],
         diaryNames,
+        hiddenEntityIds: hiddenAtNarration,
         toolCalls: worldToolTurn.calls(),
       };
       const commit = computeTurnCommit({ result, plan, context: commitContext });
@@ -4901,7 +4925,9 @@ const GameViewer = ({
     if (pendingTurnNonce === 0) return;
     const pending = pendingTurnRef.current;
     pendingTurnRef.current = null;
-    if (pending !== null) sendGameAction(pending.action, { writtenNarration: pending.writtenNarration, resentAttachments: pending.resentAttachments, resentList: pending.resentList, regenerate: pending.regenerate });
+    if (pending === null) return;
+    const { action, ...options } = pending;
+    sendGameAction(action, options);
     // sendGameAction is deliberately not a dependency — we want this render's (post-restore) closure.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- needs this render's closure
   }, [pendingTurnNonce]);
@@ -5575,8 +5601,10 @@ const GameViewer = ({
    */
   const sceneListListener: NarrationListener = (event) => {
     if (event.type !== "display" || !event.boundary) return;
-    const { cast, prior } = sceneListCtxRef.current;
-    setVisibleEntities((previous) => buildSceneList({ cast, entities: allEntities, narrationSoFar: event.text, priorNarration: prior, previous }));
+    const { cast, prior, hidden } = sceneListCtxRef.current;
+    const isHidden = hiddenNameCheck(hidden, allEntities);
+    setVisibleEntities((previous) => buildSceneList({ cast, entities: allEntities, narrationSoFar: event.text, priorNarration: prior, previous })
+      .filter((row) => !isHidden(row.name)));
   };
 
   /** The in-progress assistant message in history. The turn commits the final text when it finishes. */
