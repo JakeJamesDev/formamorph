@@ -100,6 +100,7 @@ export function characterMentionsDownload({ controller, settings }: {
       progress: phase === 'downloading' ? state.progress : null,
       // A model that is here but does not start shows its error in Settings, not here.
       error: phase === 'failed' ? state.error : null,
+      updates: state.work === 'update',
       size,
       storedBytes: onDevice,
       unsupported: blocked ? i18n.t(($) => $.game.settingsCopy.notes.characterMentionsEnglishOnly) : null,

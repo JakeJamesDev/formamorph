@@ -121,6 +121,23 @@ for (const place of ['mainMenu', 'gameViewer'] as const) {
   });
 }
 
+test('the popover row of an update is as tall as the row of any other download', async ({ page }) => {
+  await open(page, 'mainMenu');
+  const rowIn = async (sample: string) => {
+    await show(page, 'mainMenu', sample);
+    await circle(page).click();
+    const row = popover(page).getByRole('group', { name: 'Character Mentions' });
+    await expect(row.getByText('Updating to a new version')).toHaveCount(sample === 'update' ? 1 : 0);
+    await page.waitForTimeout(400); // the popover's zoom
+    const boxes = [await row.boundingBox(), await row.getByRole('button').boundingBox()];
+    expect(boxes).not.toContain(null);
+    await page.keyboard.press('Escape');
+    return boxes;
+  };
+  const progress = await rowIn('progress');
+  expect(await rowIn('update')).toEqual(progress);
+});
+
 test('the story at Full Height keeps its width beside a collapsed right side', async ({ page }) => {
   test.skip(isMobile(), 'Story widths are desktop only');
   await open(page, 'gameViewer', { FORMAMORPH_gamePanelRightCollapsed: 'true', FORMAMORPH_gamePanelStoryWidth: 'fullHeight' });

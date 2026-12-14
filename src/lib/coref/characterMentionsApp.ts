@@ -6,7 +6,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { useSettings } from '@/contexts/SettingsContext';
 import { isEnglishLanguage } from '@/lib/languages';
 import { hasWebGpu } from '@/lib/webGpu';
-import { disposeCoref, loadCorefModel, resolveCoreference } from './corefClient';
+import { disposeCoref, isCorefLoaded, loadCorefModel, resolveCoreference } from './corefClient';
 import { browserStoreDeps } from './corefModelStore';
 import { createCharacterMentions, type CharacterMentions, type CharacterMentionsState } from './characterMentions';
 
@@ -20,7 +20,7 @@ export function characterMentions(): CharacterMentions {
   instance ??= createCharacterMentions({
     manifestUrl: COREF_MANIFEST_URL,
     store: browserStoreDeps(),
-    host: { load: loadCorefModel, resolve: resolveCoreference, dispose: disposeCoref },
+    host: { load: loadCorefModel, resolve: resolveCoreference, dispose: disposeCoref, isLoaded: isCorefLoaded },
     hasWebGpu,
     now: () => performance.now(),
     storage: localStorage,

@@ -44,6 +44,8 @@ export interface VoiceModelState {
   complete: boolean;
   /** Bytes of the model, its voices and the older official files on the device. */
   storedBytes: number;
+  /** Whether files of an earlier model are on the device. */
+  earlierFiles: boolean;
   /** Whether this device can run the model. Null until checked. */
   supported: boolean | null;
   /** Whether a model is loaded and can speak. */
@@ -103,7 +105,7 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 export function createVoiceModel(deps: VoiceModelDeps): VoiceModel {
   const listeners = new Set<() => void>();
   let state: VoiceModelState = {
-    download: 'idle', progress: null, error: null, complete: false, storedBytes: 0, supported: null, loaded: false,
+    download: 'idle', progress: null, error: null, complete: false, storedBytes: 0, earlierFiles: false, supported: null, loaded: false,
   };
   const set = (next: Partial<VoiceModelState>) => {
     state = { ...state, ...next };
@@ -149,12 +151,16 @@ export function createVoiceModel(deps: VoiceModelDeps): VoiceModel {
     return Number(hit.headers.get('content-length')) || (await hit.blob()).size;
   }
 
-  async function readDevice(): Promise<Pick<VoiceModelState, 'complete' | 'storedBytes'>> {
-    const [complete, sizes] = await Promise.all([
+  async function readDevice(): Promise<Pick<VoiceModelState, 'complete' | 'storedBytes' | 'earlierFiles'>> {
+    const [complete, files] = await Promise.all([
       isComplete(),
-      ownKeys().then((keys) => Promise.all(keys.map(({ cache, url }) => sizeOf(cache, url)))).catch(() => []),
+      ownKeys().then((keys) => Promise.all(keys.map(async ({ cache, url }) => ({ url, size: await sizeOf(cache, url) })))).catch(() => []),
     ]);
-    return { complete, storedBytes: sizes.reduce((sum, size) => sum + size, 0) };
+    return {
+      complete,
+      storedBytes: files.reduce((sum, { size }) => sum + size, 0),
+      earlierFiles: files.some(({ url }) => OFFICIAL_FILE_URLS.includes(url)),
+    };
   }
 
   async function readStored() {

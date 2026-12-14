@@ -1,6 +1,6 @@
 # 07: Mentions Model Recovery
 
-Status: ready-for-agent
+Status: ready-for-human
 Source: found while building ticket 06, 2026-12-14: a crash of the model's worker shows nothing, the speed test shows as a download, and Auto does not fall back to the small model
 Blocked by: 06
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
@@ -42,21 +42,44 @@ Spec: "Character Mentions" under "The items"; rulings Q18 to Q20. All three prob
 
 ## Acceptance criteria
 
-- [ ] After a worker crash during a read, the model loads again one time and that read lands.
-- [ ] After a worker crash with no read running, the next read loads the model again and lands.
-- [ ] When the model is lost again after its reload, by a crash or a hang, Settings shows the error and Retry, and Retry brings the model back.
-- [ ] A new choice, turning the setting off, or Delete during the reload after a crash wins.
-- [ ] A change from Big to Auto shows no download in the list or the circle when the test passes. When the test fails, the small model's download shows from its start.
-- [ ] On Auto, a large model that does not start, and one that hangs or crashes in the test, each end with the small model working and no error. With the small model already on the device, nothing more downloads.
-- [ ] The next session does not download or test that version of the large model. A newer version, and selecting Auto again, do.
-- [ ] A failed download of the large model on Auto shows the error and Retry, with no fallback.
-- [ ] A large model that worked before and does not start shows the error and Retry, with no fallback.
-- [ ] A newer large version that does not start leaves the present one working, with no error.
-- [ ] An update of Character Mentions says that it is a new version, in the list and the popover. A first download and a change of Mentions Model do not.
-- [ ] The Semantic Model and Text to Speech say it only when files of an earlier model are on the device.
-- [ ] With the new text, the row keeps its height and its buttons stay in place, at 1280 and 390 wide.
-- [ ] Frames, dark and light, 1280 and 390 wide: `.scratch/frames/update-row.png`, `.scratch/frames/update-popover.png`.
-- [ ] The guide pages and help topics that describe Auto agree with the new behavior.
-- [ ] Changelog fragment, folded into ticket 06's entry where the subject is the same.
+- [x] After a worker crash during a read, the model loads again one time and that read lands.
+- [x] After a worker crash with no read running, the next read loads the model again and lands.
+- [x] When the model is lost again after its reload, by a crash or a hang, Settings shows the error and Retry, and Retry brings the model back.
+- [x] A new choice, turning the setting off, or Delete during the reload after a crash wins.
+- [x] A change from Big to Auto shows no download in the list or the circle when the test passes. When the test fails, the small model's download shows from its start.
+- [x] On Auto, a large model that does not start, and one that hangs or crashes in the test, each end with the small model working and no error. With the small model already on the device, nothing more downloads.
+- [x] The next session does not download or test that version of the large model. A newer version, and selecting Auto again, do.
+- [x] A failed download of the large model on Auto shows the error and Retry, with no fallback.
+- [x] A large model that worked before and does not start shows the error and Retry, with no fallback.
+- [x] A newer large version that does not start leaves the present one working, with no error.
+- [x] An update of Character Mentions says that it is a new version, in the list and the popover. A first download and a change of Mentions Model do not.
+- [x] The Semantic Model and Text to Speech say it only when files of an earlier model are on the device.
+- [x] With the new text, the row keeps its height and its buttons stay in place, at 1280 and 390 wide.
+- [x] Frames, dark and light, 1280 and 390 wide: `.scratch/frames/update-row.png`, `.scratch/frames/update-popover.png`.
+- [x] The guide pages and help topics that describe Auto agree with the new behavior.
+- [x] Changelog fragment, folded into ticket 06's entry where the subject is the same. It is an entry of its own beside ticket 06's: the subject differs, and a fragment always lands as a new entry.
 
 For you: with Mentions Model on Big, select Auto. Check that the Downloads list and the circle stay calm during the speed test. In the update frames, check that the text is clear.
+
+## Landed
+
+Frames, dark and light, 1280 and 390 wide: `.scratch/on-device-downloads-07/frames/update-row.png`, `update-popover.png`.
+
+- The controller runs over the real worker client, with a made-up worker and model server. The tests play a crash during a read and between two reads, a second loss, a new choice, turning it off and Delete.
+- After a crash while a model downloads, the present model loads again at once, one time per download. Reads do not wait for the download.
+- On Auto, a large model that does not start, hangs, crashes or fails to read in the speed test ends with the small model and no error. The next session leaves that version alone, also after Delete.
+- A newer large version that does not work leaves the decision to the one on the device. One that passed before stays with no new test. Any other is tested, and the small model comes when it is too slow.
+- When the small model then fails too, its own error shows, and Retry shows its download at once.
+- In a real browser, at 1280 and 390 wide, no control moves between the states of the row, and the popover row of an update is as tall as any other.
+- The update text is "Updating to a new version". It takes a line of its own where the row is narrow.
+
+**Not verified**
+
+- A real crash of the model's worker, and a real large model that does not start. The tests use made-up models.
+- The desktop and Android apps. They run the same code.
+- An error of the graphics card that the worker reports as an ordinary failed read. The worker still runs then, so the app does not count the model as lost.
+- A model load that never ends. No time limit covers it.
+
+**For you**
+
+- with Mentions Model on Big, select Auto. Check that the Downloads list and the circle stay calm during the speed test. In the update frames, check that the text is clear.

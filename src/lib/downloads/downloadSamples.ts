@@ -52,7 +52,7 @@ function sampleReading(sample: DownloadSample): DownloadReading {
     case 'stopped': return { ...EMPTY, arrived: 61 * MB, storedBytes: 61 * MB };
     case 'outdated': return { ...EMPTY, notice: cudaUpdatingText(), storedBytes: TOTAL };
     case 'update': return {
-      ...READY, phase: 'downloading', progress: { loaded: 120 * MB, total: 520 * MB }, storedBytes: TOTAL + 120 * MB,
+      ...READY, phase: 'downloading', progress: { loaded: 120 * MB, total: 520 * MB }, storedBytes: TOTAL + 120 * MB, updates: true,
       // eslint-disable-next-line i18next/no-literal-string -- a version id
       inUse: 'earlier',
     };

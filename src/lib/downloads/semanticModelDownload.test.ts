@@ -66,6 +66,20 @@ const EVERY_SETTING = { memoryPriority: 0.5, sceneRecall: true, semanticLore: tr
 const EVERY_NAME = ['Memory Priority', 'Scene Recall', 'Semantic Lore', 'Diary Priority', 'Semantic Search'];
 
 describe('Download in the list', () => {
+  it.each([
+    ['an update when files of the earlier model are here', [RETIRED_MODEL_URLS[0]], true],
+    ['a first download beside another model', [VOICE], false],
+  ])('is %s', async (_name, cached, updates) => {
+    device.cached = [...cached];
+    const s = session();
+    s.download();
+    await loads(1);
+    await quiet();
+    expect(s.item()).toMatchObject({ phase: 'downloading', updates });
+    device.finish();
+    await s.phase('ready');
+  });
+
   it('gets the model, changes no setting and keeps no model in memory', async () => {
     const s = session();
     const before = s.settings();

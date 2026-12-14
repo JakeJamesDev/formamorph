@@ -1,9 +1,10 @@
-/** A Character Mentions controller over a fake model server, cache, storage and host. The real code runs between them. */
+/** A Character Mentions controller over a fake model server, cache, storage and worker. The real code runs between them. */
 import { vi, expect, type Mock } from 'vitest';
 import { createCharacterMentions, type CharacterMentionsDeps, type CorefHostPort, type CorefModelChoice } from '@/lib/coref/characterMentions';
-import { CorefModelLostError } from '@/lib/coref/corefClient';
+import { createCorefClient } from '@/lib/coref/corefClient';
 import { COREF_CACHE_NAME, sha256Hex, type CorefStoreDeps } from '@/lib/coref/corefModelStore';
 import { PROBE_PASSAGE } from '@/lib/coref/probePassage';
+import { createWorkerClient } from '@/lib/createWorkerClient';
 
 export const COREF_ORIGIN = 'https://assets.test/coref/';
 const enc = (text: string) => new TextEncoder().encode(text);
@@ -127,6 +128,37 @@ class MemoryStorage {
   removeItem = (k: string) => void this.data.delete(k);
 }
 
+type ModelName = 'big' | 'small';
+
+/** The device's coref worker: it holds one model, and a crash ends it with no answer to the request it was on. */
+class FakeCorefWorker {
+  model: ModelName | null = null;
+  private listeners = new Map<string, (event: unknown) => void>();
+  constructor(private device: { refuses: Set<ModelName>; crashes: Set<ModelName>; onProbe: () => void }) {}
+  addEventListener(type: string, listener: (event: unknown) => void) { this.listeners.set(type, listener); }
+  terminate() { this.listeners.clear(); }
+  crash() { this.listeners.get('error')?.({ message: 'Uncaught RuntimeError: memory access out of bounds' }); }
+  postMessage(request: { id: string; cmd: string; text?: string; config?: { architecture: string } }) {
+    queueMicrotask(() => {
+      const answer = (data: object) => this.listeners.get('message')?.({ data: { id: request.id, ...data } });
+      const fail = (message: string) => answer({ type: 'error', error: { name: 'Error', message } });
+      if (request.cmd === 'resolve') {
+        if (!this.model) return fail('No coref model is loaded');
+        if (this.device.crashes.has(this.model)) return this.crash();
+        if (request.text === PROBE_PASSAGE) this.device.onProbe();
+        return answer({ type: 'success', result: [] });
+      }
+      this.model = null;
+      if (request.cmd === 'load') {
+        const model = request.config!.architecture === 'lingmess' ? 'big' : 'small';
+        if (this.device.refuses.has(model)) return fail('Out of memory');
+        this.model = model;
+      }
+      answer({ type: 'success', result: true });
+    });
+  }
+}
+
 export interface CorefRig {
   server: FakeServer;
   caches: FakeCaches;
@@ -135,14 +167,19 @@ export interface CorefRig {
     load: Mock<CorefHostPort['load']>;
     resolve: Mock<CorefHostPort['resolve']>;
     dispose: Mock<CorefHostPort['dispose']>;
+    isLoaded: CorefHostPort['isLoaded'];
   };
   gpu: boolean;
   /** How long one probe run takes on the faked device. */
   probeMs: number;
   /** The models this device cannot start. */
-  refuses: Set<'big' | 'small'>;
+  refuses: Set<ModelName>;
+  /** The models that crash this device's worker when they read. */
+  crashes: Set<ModelName>;
   /** The model the host holds. A load that fails leaves none, as the worker does. */
-  held: () => 'big' | 'small' | null;
+  held: () => ModelName | null;
+  /** Crashes the worker, with the model in it. */
+  crash: () => void;
 }
 
 export function corefRig(partial: Partial<Pick<CorefRig, 'gpu' | 'probeMs'>> = {}, shared?: Pick<CorefRig, 'server' | 'caches' | 'storage'>) {
@@ -150,23 +187,22 @@ export function corefRig(partial: Partial<Pick<CorefRig, 'gpu' | 'probeMs'>> = {
   const caches = shared?.caches ?? new FakeCaches();
   const storage = shared?.storage ?? new MemoryStorage();
   let clock = 0;
-  let held: 'big' | 'small' | null = null;
-  const refuses = new Set<'big' | 'small'>();
+  const refuses = new Set<ModelName>();
+  const crashes = new Set<ModelName>();
+  let worker: FakeCorefWorker | null = null;
+  const client = createCorefClient(createWorkerClient(() => {
+    worker = new FakeCorefWorker({ refuses, crashes, onProbe: () => { clock += r.probeMs; } });
+    return worker as unknown as Worker;
+  }));
   const r: CorefRig = {
-    server, caches, storage, gpu: partial.gpu ?? true, probeMs: partial.probeMs ?? 50, refuses, held: () => held,
+    server, caches, storage, gpu: partial.gpu ?? true, probeMs: partial.probeMs ?? 50, refuses, crashes,
+    held: () => (client.isLoaded() ? worker!.model : null),
+    crash: () => worker?.crash(),
     host: {
-      load: vi.fn<CorefHostPort['load']>(async ({ config }) => {
-        const model = config.architecture === 'lingmess' ? 'big' : 'small';
-        held = null;
-        if (refuses.has(model)) throw new Error('Out of memory');
-        held = model;
-      }),
-      resolve: vi.fn<CorefHostPort['resolve']>(async (text: string) => {
-        if (!held) throw new CorefModelLostError();
-        if (text === PROBE_PASSAGE) clock += r.probeMs;
-        return [];
-      }),
-      dispose: vi.fn<CorefHostPort['dispose']>(async () => { held = null; }),
+      load: vi.fn<CorefHostPort['load']>(client.load),
+      resolve: vi.fn<CorefHostPort['resolve']>(client.resolve),
+      dispose: vi.fn<CorefHostPort['dispose']>(client.dispose),
+      isLoaded: client.isLoaded,
     },
   };
   // Small parts, so the 2 KB graph splits across cache entries as a 370 MB one does.

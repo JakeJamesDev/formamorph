@@ -125,7 +125,7 @@ describe('Text to Speech in the downloads list', () => {
     await quiet();
     expect(r.item()).toEqual({
       id: 'textToSpeech', phase: 'absent', progress: null, error: null, size: { bytes: TOTAL, where: 'download' },
-      storedBytes: 0, unsupported: null, canDownload: true, usedBy: [], finished: false,
+      updates: false, storedBytes: 0, unsupported: null, canDownload: true, usedBy: [], finished: false,
     });
     expect(r.hub.requests).toEqual([]);
   });
@@ -225,6 +225,18 @@ describe('Text to Speech in the downloads list', () => {
     expect(r.caches.urls()).toEqual([EMBEDDING]);
     expect(r.caches.urls(VOICE_CACHE_NAME)).toEqual([]);
     expect(r.item()).toMatchObject({ phase: 'absent', storedBytes: 0, size: { bytes: TOTAL, where: 'download' } });
+  });
+
+  it.each([
+    ['an update when official files of an earlier build are here', MODEL_CACHE_NAME, OFFICIAL_FILE_URLS, true],
+    ['a first download beside a saved voice', VOICE_CACHE_NAME, [voiceUrl('am_adam')], false],
+  ])('is %s', async (_name, cache, files, updates) => {
+    const r = rig();
+    r.caches.seed(cache, files, 10);
+    r.module.refresh();
+    await halfway(r);
+    await r.until(() => expect(r.item().storedBytes).toBeGreaterThan(10));
+    expect(r.item()).toMatchObject({ phase: 'downloading', updates });
   });
 
   it('counts the official files of an earlier build, so a player can delete them', async () => {

@@ -110,6 +110,12 @@ describe('the downloads list', () => {
     expect(screen.getByText('147 MB on this device')).toBeInTheDocument();
   });
 
+  it.each([['update', true], ['progress', false]] as const)('says for %s that a new version downloads: %s', (sample, says) => {
+    open(sample);
+    expect(screen.getByRole('progressbar', { name: 'Character Mentions Download' })).toBeInTheDocument();
+    expect(screen.queryByText('Updating to a new version') !== null).toBe(says);
+  });
+
   it('holds the same room in every state', () => {
     const held = (sample: DownloadSample) => {
       const { container, unmount } = render(<TooltipProvider><DownloadsList source={sampleDownloads(sample)} /></TooltipProvider>);

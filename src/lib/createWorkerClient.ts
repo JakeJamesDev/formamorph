@@ -136,5 +136,8 @@ export function createWorkerClient(createWorker: () => Worker) {
     }
   };
 
-  return { run, terminate };
+  /** Whether the worker of the last request still lives. An `error` or a timeout stops it, and what it held is gone. */
+  const isRunning = () => workerInstance !== null;
+
+  return { run, terminate, isRunning };
 }

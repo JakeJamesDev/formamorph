@@ -68,7 +68,14 @@ export function DownloadStatus({ item }: { item: DownloadItem }) {
   const { name, description, messages, failure, amount, longestSize = BLANK } = downloadCopy(item.id);
   const status = () => {
     if (item.phase === 'downloading' && !item.step) {
-      return <ModelDownloadBar label={t(($) => $.game.downloads.progressLabel, { name })} progress={item.progress} amount={amount} />;
+      return (
+        <ModelDownloadBar
+          label={t(($) => $.game.downloads.progressLabel, { name })}
+          progress={item.progress}
+          amount={amount}
+          note={item.updates ? t(($) => $.game.downloads.updating) : undefined}
+        />
+      );
     }
     if (item.phase === 'failed') return <HeldError text={failure(item.error ?? '')} room={room} />;
     return <Hint as="div">{item.unsupported ?? item.step ?? item.notice ?? description}</Hint>;

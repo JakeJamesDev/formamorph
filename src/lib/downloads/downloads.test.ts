@@ -83,7 +83,7 @@ describe('Character Mentions in the downloads list', () => {
     r.module.download('characterMentions');
     expect(r.settings().enabled).toBe(true);
     await r.until(() => expect(r.item().progress?.loaded).toBeGreaterThan(0));
-    expect(r.item()).toMatchObject({ phase: 'downloading', progress: { total: sizeOf(r, 'small', 1) } });
+    expect(r.item()).toMatchObject({ phase: 'downloading', progress: { total: sizeOf(r, 'small', 1) }, updates: false });
     r.server.hold.clear();
     await r.phase('ready');
     await r.until(() => expect(r.item().storedBytes).toBe(sizeOf(r, 'small', 1)));
@@ -250,6 +250,7 @@ describe('Character Mentions in the downloads list', () => {
       const r = await updating();
       expect(r.item()).toMatchObject({ phase: 'downloading', size: { bytes: sizeOf(r, 'small', 1), where: 'device' } });
       expect(r.item().progress?.total).toBe(sizeOf(r, 'small', 2));
+      expect(r.item().updates).toBe(true);
       r.server.hold.clear();
       await r.until(() => expect(r.controller.getState().version).toBe(2));
     });
@@ -308,7 +309,7 @@ describe('Character Mentions in the downloads list', () => {
 
     it('returns Mentions Model to the earlier choice on Cancel and keeps Character Mentions on', async () => {
       const r = await switching();
-      expect(r.item().size).toEqual({ bytes: sizeOf(r, 'small', 1), where: 'device' });
+      expect(r.item()).toMatchObject({ size: { bytes: sizeOf(r, 'small', 1), where: 'device' }, updates: false });
       r.module.cancel('characterMentions');
       expect(r.settings()).toMatchObject({ enabled: true, choice: 'small' });
       await r.phase('ready');
@@ -346,17 +347,60 @@ describe('Character Mentions in the downloads list', () => {
     });
   });
 
-  describe('a model that is on the device but does not start', () => {
-    /** Every phase and circle the player saw while `act` ran. */
-    const seen = (r: ReturnType<typeof session>) => {
-      const phases = new Set<string>();
-      let circle = false;
+  /** Every phase and circle the player saw from now on. */
+  const seen = (r: ReturnType<typeof session>) => {
+    const phases = new Set<string>();
+    let circle = false;
+    r.module.subscribe(() => {
+      phases.add(r.item().phase);
+      circle ||= r.module.getActivity().shown;
+    });
+    return { phases, circle: () => circle };
+  };
+
+  describe('the speed test of Auto', () => {
+    it('shows no download when the model in use passes', async () => {
+      const r = await ready('big', { gpu: true });
+      const shown = seen(r);
+      r.change({ choice: 'auto' });
+      await r.until(() => expect(r.host.resolve).toHaveBeenCalledTimes(2));
+      await r.until(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'big', work: null }));
+      expect([...shown.phases]).toEqual(['ready']);
+      expect(shown.circle()).toBe(false);
+    });
+
+    it('shows the download of the small model from its start when the model in use is too slow, and Cancel returns to Big', async () => {
+      const r = await ready('big', { gpu: true, probeMs: 900 });
+      r.server.hold.add(graph('small', 1));
+      let testRunsBefore: number | null = null;
       r.module.subscribe(() => {
-        phases.add(r.item().phase);
-        circle ||= r.module.getActivity().shown;
+        if (r.module.getActivity().shown) testRunsBefore ??= r.host.resolve.mock.calls.length;
       });
-      return { phases, circle: () => circle };
-    };
+      r.change({ choice: 'auto' });
+      await r.until(() => expect(r.item().progress?.loaded).toBeGreaterThan(0));
+      expect(r.item()).toMatchObject({ phase: 'downloading', progress: { total: sizeOf(r, 'small', 1) }, updates: false });
+      // The circle waited for both runs of the test.
+      expect(testRunsBefore).toBe(2);
+      r.module.cancel('characterMentions');
+      expect(r.settings()).toMatchObject({ enabled: true, choice: 'big' });
+      await r.phase('ready');
+    });
+
+    it('shows no failure when the large model arrives but does not start', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const r = await ready('small', { gpu: true });
+      r.refuses.add('big');
+      const shown = seen(r);
+      r.change({ choice: 'auto' });
+      await r.until(() => expect(shown.phases).toContain('downloading'));
+      await r.until(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'small', work: null }));
+      expect([...shown.phases].sort()).toEqual(['downloading', 'ready']);
+      expect(r.item()).toMatchObject({ phase: 'ready', error: null, finished: false });
+      expect(r.module.getActivity()).toMatchObject({ shown: false, failed: false });
+    });
+  });
+
+  describe('a model that is on the device but does not start', () => {
 
     it('is ready with Delete after its download, with nothing in the circle, and Delete removes it', async () => {
       const r = session();

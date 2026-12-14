@@ -8,7 +8,7 @@ export function textToSpeechDownload(voice: VoiceModel): DownloadAdapter {
   return {
     id: 'textToSpeech',
     read() {
-      const { download, progress, error, complete, storedBytes, supported } = voice.getState();
+      const { download, progress, error, complete, storedBytes, earlierFiles, supported } = voice.getState();
       const unsupported = supported === false ? i18n.t(($) => $.game.tts.noWebGpu) : null;
       const phase: DownloadPhase = download === 'running' ? 'downloading' : download === 'failed' ? 'failed' : complete ? 'ready' : 'absent';
       const here = phase === 'ready' || (unsupported !== null && storedBytes > 0);
@@ -16,6 +16,7 @@ export function textToSpeechDownload(voice: VoiceModel): DownloadAdapter {
         phase,
         progress,
         error,
+        updates: earlierFiles,
         size: here ? { bytes: storedBytes, where: 'device' } : { bytes: KOKORO_MODEL_BYTES, where: 'download' },
         storedBytes,
         unsupported,

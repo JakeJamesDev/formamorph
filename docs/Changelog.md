@@ -87,6 +87,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The AI still gets the memories most relevant to your action after you edit one.** Before, one edited memory switched that choice off for the whole story, so the newest memories went in.
   - **Settings:**
     - **Character Mentions keeps working with your earlier model when a change of Mentions Model fails.** The setting gives the reason, with Retry beside it. If a model downloads but can't start, the message now says so instead of calling it a failed download.
+    - **Character Mentions now loads its model again after a crash during a story.** It then reads the same passage once more. With Mentions Model on Auto, it now uses Small when Big can't run on your device, instead of showing an error.
   - **A purchase with no price in the story now costs the item's worth, not a price the AI made up.** A made-up price above your money stopped the purchase. The check reads English stories only.
   - **Choices now know about a character who came with you when the story moved you to a new place.** The choices request read where everyone stood before the move, so it left companions out on that turn.
   - **The story now moves you only when your character leaves their location, not when someone mentions another place.** A short yes-or-no question goes to the AI after the narration. Only a yes asks where you went. It covers **Move Automatically** and the **Move to…?** offer.

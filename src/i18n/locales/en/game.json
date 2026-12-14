@@ -758,6 +758,7 @@
     "delete": "Delete",
     "deleteNamed": "Delete {{name}}",
     "progressLabel": "{{name}} Download",
+    "updating": "Updating to a new version",
     "failed": "Download failed: {{error}}",
     "megabytes": "{{megabytes, number}} MB",
     "sizeToDownload": "{{size}} download",

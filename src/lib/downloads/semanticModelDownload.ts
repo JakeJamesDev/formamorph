@@ -36,7 +36,7 @@ export function semanticModelDownload({ settings, search }: { settings: Semantic
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach((listener) => listener());
   /** What the last look found. Null until the first one ends. */
-  let device: { complete: boolean; bytes: number } | null = null;
+  let device: { complete: boolean; bytes: number; retired: boolean } | null = null;
   /** The client's state as the row shows it. The end of a download waits for a look at the device. */
   let shown = embeddingModelState();
   /** The model came for the list's own request, but its files did not stay. */
@@ -50,7 +50,7 @@ export function semanticModelDownload({ settings, search }: { settings: Semantic
     const turn = ++latest;
     readAt = Date.now();
     const [model, retired] = await Promise.all([storedFiles(EMBEDDING_MODEL_URLS), storedFiles(RETIRED_MODEL_URLS)]);
-    const found = { complete: model.count === EMBEDDING_MODEL_URLS.length, bytes: model.bytes + retired.bytes };
+    const found = { complete: model.count === EMBEDDING_MODEL_URLS.length, bytes: model.bytes + retired.bytes, retired: retired.count > 0 };
     if (turn === latest) {
       device = found;
       shown = embeddingModelState();
@@ -121,6 +121,7 @@ export function semanticModelDownload({ settings, search }: { settings: Semantic
           : null,
         error: phase === 'failed' ? shown.error ?? i18n.t(($) => $.game.downloads.semanticModel.notStored) : null,
         size: phase === 'ready' ? { bytes: storedBytes, where: 'device' } : { bytes: EMBEDDING_MODEL_BYTES, where: 'download' },
+        updates: device?.retired ?? false,
         storedBytes,
         unsupported: null,
       };

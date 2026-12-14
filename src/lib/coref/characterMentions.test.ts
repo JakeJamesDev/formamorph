@@ -5,6 +5,15 @@ import { CorefModelLostError } from './corefClient';
 import { sha256Hex } from './corefModelStore';
 import { PROBE_PASSAGE } from './probePassage';
 
+/** Makes the host's next load that is not planned yet fail, for `model`. */
+function refuseOnce(r: ReturnType<typeof rig>, model: 'big' | 'small') {
+  const load = r.host.load.getMockImplementation()!;
+  r.host.load.mockImplementationOnce((...args) => {
+    r.refuses.add(model);
+    return load(...args).finally(() => r.refuses.delete(model));
+  });
+}
+
 /** A run that only checks the manifest ends without a state change, so wait for its quiet. */
 const quiet = () => new Promise((resolve) => { setTimeout(resolve, 20); });
 
@@ -615,7 +624,7 @@ describe('Character Mentions on the device', () => {
     ] as const)('lets %s win while the earlier model loads again', async (_name, act, state, held) => {
       const r = await onSmall();
       // The new model fails to start, and the load after it is the earlier model's.
-      r.host.load.mockRejectedValueOnce(new Error('Out of memory'));
+      refuseOnce(r, 'big');
       const reload = holdLoad(r);
       r.controller.sync(on('big'));
       await reload.reached();
@@ -658,7 +667,7 @@ describe('Character Mentions on the device', () => {
       r.refuses.add('big').add('small');
       r.controller.sync(on('big'));
       await until(r, { status: 'error', returnTo: 'auto' });
-      r.host.load.mockRejectedValueOnce(new Error('Out of memory'));
+      refuseOnce(r, 'big');
       const second = holdLoad(r);
       r.controller.retry();
       await second.reached();
@@ -672,19 +681,6 @@ describe('Character Mentions on the device', () => {
       await until(r, { status: 'ready', model: 'small', error: null });
       await vi.waitFor(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
       expect(r.host.resolve).not.toHaveBeenCalled();
-    });
-
-    it.each(['small', 'big'] as const)('loads %s again when the speed test hangs, and says why', async (model) => {
-      const r = await onSmall('small', { gpu: true });
-      r.controller.sync(on(model));
-      await until(r, { status: 'ready', model, work: null });
-      // The client stops a worker that hangs, so the host holds nothing after it.
-      r.host.resolve.mockImplementationOnce(async () => { await r.host.dispose(); throw new CorefModelLostError(); });
-      r.controller.forgetProbe();
-      r.controller.sync(on('auto'));
-      await until(r, { status: 'ready', model, failed: 'start', error: 'The model stopped responding' });
-      expect(r.held()).toBe(model);
-      expect(await reads(r)).toMatchObject({ model });
     });
 
     it('calls a later failure a download again, once the model has started', async () => {
@@ -721,12 +717,13 @@ describe('Character Mentions on the device', () => {
     ] as const)('tests the speed for Auto without a connection: %s', async (_name, probeMs, model) => {
       const r = await onSmall('small', { gpu: true, probeMs });
       r.refuses.add('big');
-      r.controller.forgetProbe();
-      r.controller.sync(on('auto'));
+      r.controller.sync(on('big'));
       await until(r, { failed: 'start' });
       r.refuses.clear();
       r.server.manifest = async () => { throw new Error('offline'); };
-      r.controller.retry();
+      r.controller.forgetProbe();
+      r.controller.sync(on('auto'));
+      await vi.waitFor(() => expect(r.host.resolve).toHaveBeenCalledWith(PROBE_PASSAGE));
       await until(r, { status: 'ready', model, error: null, work: null });
       await vi.waitFor(() => expect(r.caches.urls()).toEqual(urlsOf(model, 1)));
     });
@@ -749,6 +746,407 @@ describe('Character Mentions on the device', () => {
       await r.controller.deleteFiles();
       r.controller.sync(on('small'));
       expect(r.controller.getState().work).toBe('first');
+    });
+  });
+
+  describe('Auto and a large model that does not work', () => {
+    beforeEach(() => { vi.spyOn(console, 'warn').mockImplementation(() => {}); });
+    afterEach(() => { vi.restoreAllMocks(); });
+
+    type R = ReturnType<typeof rig>;
+    const AUTO = { enabled: true, choice: 'auto', blocked: false } as const;
+    const on = (choice: 'auto' | 'big' | 'small') => ({ ...AUTO, choice });
+    const until = (r: R, state: object) => vi.waitFor(() => expect(r.controller.getState()).toMatchObject(state));
+    const selectAuto = (r: R) => { r.controller.forgetProbe(); r.controller.sync(AUTO); };
+    const isFile = (model: string, version?: number) => (url: string) => url.includes(`/${model}/${version ?? ''}`);
+    const asked = (r: R, model: string, version?: number) => r.server.requests.some(isFile(model, version));
+    /** Each way the large model can fail once its files are here. The small one always works. */
+    const WAYS = [
+      ['does not start', (r: R) => { r.refuses.add('big'); }],
+      ['crashes in the speed test', (r: R) => { r.crashes.add('big'); }],
+      ['hangs in the speed test', (r: R) => {
+        const read = r.host.resolve.getMockImplementation()!;
+        r.host.resolve.mockImplementation(async (...args) => {
+          if (r.held() !== 'big') return read(...args);
+          // The client stops a worker that hangs, so the host holds nothing after it.
+          await r.host.dispose();
+          throw new CorefModelLostError();
+        });
+      }],
+      ['fails to read in the speed test', (r: R) => {
+        const read = r.host.resolve.getMockImplementation()!;
+        r.host.resolve.mockImplementation(async (...args) => {
+          if (r.held() === 'big') throw new Error('Not enough graphics memory');
+          return read(...args);
+        });
+      }],
+    ] as const;
+
+    /** Version 1 of the large model works on this device, and version 2 does not start. */
+    function refuseNewer(r: R) {
+      const load = r.host.load.getMockImplementation()!;
+      r.host.load.mockImplementation((...args) => {
+        if (new TextDecoder().decode(args[0].graphA).startsWith('big2')) r.refuses.add('big');
+        else r.refuses.clear();
+        return load(...args);
+      });
+    }
+
+    function published(device?: R) {
+      const r = rig({ gpu: true }, device);
+      if (!device) {
+        r.server.publish('big', 1);
+        r.server.publish('small', 1);
+      }
+      r.server.requests.length = 0;
+      return r;
+    }
+    /** Every error the player could have seen from now on. */
+    function errorsOf(r: R) {
+      const errors = new Set<string>();
+      r.controller.subscribe(() => {
+        const { error } = r.controller.getState();
+        if (error !== null) errors.add(error);
+      });
+      return errors;
+    }
+
+    describe.each(WAYS)('one that %s', (_way, breakBig) => {
+      it('ends the first download on the small model, with no error, and stays there in the next session', async () => {
+        const first = published();
+        breakBig(first);
+        const errors = errorsOf(first);
+        first.controller.sync(AUTO);
+        await until(first, { status: 'ready', model: 'small', work: null });
+        expect([...errors]).toEqual([]);
+        expect(first.held()).toBe('small');
+        expect(first.caches.urls()).toEqual(urlsOf('small', 1));
+
+        const r = published(first);
+        r.controller.sync(AUTO);
+        await until(r, { status: 'ready', model: 'small', work: null });
+        await quiet();
+        expect(r.server.requests).toEqual([`${ORIGIN}manifest.json`]);
+        expect(r.host.resolve).not.toHaveBeenCalled();
+      });
+
+      it('goes back to the small model on the device, and downloads nothing more', async () => {
+        const r = published();
+        await r.enable('small');
+        breakBig(r);
+        r.server.requests.length = 0;
+        const errors = errorsOf(r);
+        selectAuto(r);
+        await vi.waitFor(() => expect(asked(r, 'big')).toBe(true));
+        await until(r, { status: 'ready', model: 'small', work: null });
+        expect([...errors]).toEqual([]);
+        expect(asked(r, 'small')).toBe(false);
+        expect(r.caches.urls()).toEqual(urlsOf('small', 1));
+        expect(await r.controller.readPassage('Mira left.', [], {})).toMatchObject({ model: 'small' });
+      });
+
+      it('falls back from a large model the player used under Big', async () => {
+        const r = published();
+        await r.enable('big');
+        breakBig(r);
+        // It has to start again.
+        r.crash();
+        const errors = errorsOf(r);
+        selectAuto(r);
+        await until(r, { status: 'ready', model: 'small', work: null });
+        expect([...errors]).toEqual([]);
+        expect(r.caches.urls()).toEqual(urlsOf('small', 1));
+      });
+
+      it('keeps the large model that passed when a newer version does not work, and leaves that version alone', async () => {
+        const first = published();
+        expect((await first.enable('auto')).model).toBe('big');
+        first.server.publish('big', 2);
+        const r = published(first);
+        const load = r.host.load.getMockImplementation()!;
+        // Version 1 works on this device and version 2 does not.
+        r.host.load.mockImplementation(async (...args) => {
+          const newer = new TextDecoder().decode(args[0].graphA).startsWith('big2');
+          r.refuses.clear();
+          r.crashes.clear();
+          r.host.resolve.mockImplementation(reads);
+          if (newer) breakBig(r);
+          await load(...args);
+        });
+        const reads = r.host.resolve.getMockImplementation()!;
+        const errors = errorsOf(r);
+        r.controller.sync(AUTO);
+        await vi.waitFor(() => expect(asked(r, 'big', 2)).toBe(true));
+        await until(r, { status: 'ready', model: 'big', version: 1, work: null });
+        await vi.waitFor(() => expect(r.caches.urls()).toEqual(urlsOf('big', 1)));
+        expect([...errors]).toEqual([]);
+        expect(await r.controller.readPassage('Mira left.', [], {})).toMatchObject({ model: 'big', version: 1 });
+        expect(asked(r, 'small')).toBe(false);
+
+        const next = published(r);
+        next.controller.sync(AUTO);
+        await until(next, { status: 'ready', model: 'big', version: 1, work: null });
+        await quiet();
+        expect(next.server.requests).toEqual([`${ORIGIN}manifest.json`]);
+
+        // This time version 2 works.
+        selectAuto(next);
+        await until(next, { status: 'ready', model: 'big', version: 2, work: null });
+      });
+    });
+
+    it('tries a newer large version, and the same one when the player selects Auto again', async () => {
+      const r = published();
+      r.refuses.add('big');
+      await r.enable('auto');
+      expect(r.controller.getState().model).toBe('small');
+      r.refuses.clear();
+      r.controller.sync(on('small'));
+      await until(r, { status: 'ready', model: 'small', work: null });
+      selectAuto(r);
+      await until(r, { status: 'ready', model: 'big', version: 1, work: null });
+
+      const other = published();
+      other.refuses.add('big');
+      await other.enable('auto');
+      other.server.publish('big', 2);
+      const next = published(other);
+      next.controller.sync(AUTO);
+      await until(next, { status: 'ready', model: 'big', version: 2, work: null });
+    });
+
+    it('shows the error of a failed download of the large model, and does not touch the small one', async () => {
+      const r = published();
+      r.server.corrupt.add(`${ORIGIN}big/1/graph_b.onnx`);
+      r.controller.sync(AUTO);
+      await until(r, { status: 'error', failed: 'download', error: expect.stringMatching(/checksum/) });
+      expect(asked(r, 'small')).toBe(false);
+      r.server.corrupt.clear();
+      r.controller.retry();
+      await until(r, { status: 'ready', model: 'big', error: null });
+    });
+
+    it.each([
+      ['opens', async (r: R) => {
+        r.refuses.add('big');
+        r.controller.sync(AUTO);
+      }],
+      ['loads again after a crash', async (r: R) => {
+        await r.enable('auto');
+        r.refuses.add('big');
+        r.crash();
+        expect(await r.controller.readPassage('Mira left.', [], {})).toBeNull();
+      }],
+    ])('shows the error when a large model that passed no longer %s', async (_when, act) => {
+      const first = published();
+      expect((await first.enable('auto')).model).toBe('big');
+      const r = published(first);
+      await act(r);
+      await until(r, { status: 'error', failed: 'start', error: 'Out of memory' });
+      await quiet();
+      expect(asked(r, 'small')).toBe(false);
+      r.refuses.clear();
+      r.controller.retry();
+      await until(r, { status: 'ready', model: 'big', error: null });
+    });
+
+    it.each([
+      ['download', (r: R) => r.server.corrupt.add(`${ORIGIN}small/1/graph_b.onnx`), (r: R) => r.server.corrupt.clear()],
+      ['start', (r: R) => r.refuses.add('small'), (r: R) => r.refuses.delete('small')],
+    ] as const)('shows the error when the small model then fails its %s, and Retry leaves the large one alone', async (failed, breakSmall, repair) => {
+      const r = published();
+      r.refuses.add('big');
+      breakSmall(r);
+      r.controller.sync(AUTO);
+      await until(r, { status: 'error', failed });
+      repair(r);
+      r.server.requests.length = 0;
+      r.host.load.mockClear();
+      r.controller.retry();
+      await until(r, { status: 'ready', model: 'small', error: null });
+      expect(asked(r, 'big')).toBe(false);
+      expect(r.host.load).toHaveBeenCalledTimes(1);
+    });
+
+    it('remembers a large update that does not start when the small update after it fails', async () => {
+      const first = published();
+      first.refuses.add('big');
+      await first.enable('auto');
+      first.server.publish('big', 2);
+      first.server.publish('small', 2);
+      first.server.corrupt.add(`${ORIGIN}small/2/graph_b.onnx`);
+      const r = published(first);
+      r.refuses.add('big');
+      r.controller.sync(AUTO);
+      await vi.waitFor(() => expect(asked(r, 'small', 2)).toBe(true));
+      await until(r, { status: 'ready', model: 'small', version: 1, work: null, error: null });
+      const next = published(r);
+      next.server.corrupt.clear();
+      next.controller.sync(AUTO);
+      await until(next, { status: 'ready', model: 'small', version: 2, work: null });
+      expect(asked(next, 'big')).toBe(false);
+    });
+
+    it('decides by the large model on the device when a newer one does not start as the player selects Auto', async () => {
+      const r = published();
+      await r.enable('big');
+      r.server.publish('big', 2);
+      refuseOnce(r, 'big');
+      selectAuto(r);
+      await vi.waitFor(() => expect(asked(r, 'big', 2)).toBe(true));
+      await until(r, { status: 'ready', model: 'big', version: 1, work: null });
+      // The speed test ran on version 1, which the next session opens with no other test.
+      expect(r.host.resolve).toHaveBeenCalledWith(PROBE_PASSAGE);
+      const next = published(r);
+      next.controller.sync(AUTO);
+      await until(next, { status: 'ready', model: 'big', version: 1, work: null });
+      await quiet();
+      expect(next.server.requests).toEqual([`${ORIGIN}manifest.json`]);
+      expect(next.host.resolve).not.toHaveBeenCalled();
+    });
+
+    it('keeps the large model that passed, also when the device is slow as a newer one does not start', async () => {
+      const first = published();
+      await first.enable('auto');
+      first.server.publish('big', 2);
+      const r = rig({ gpu: true, probeMs: PROBE_LIMIT_MS }, first);
+      r.server.requests.length = 0;
+      refuseNewer(r);
+      r.controller.sync(AUTO);
+      await vi.waitFor(() => expect(asked(r, 'big', 2)).toBe(true));
+      await until(r, { status: 'ready', model: 'big', version: 1, work: null });
+      await quiet();
+      expect(r.held()).toBe('big');
+      expect(asked(r, 'small')).toBe(false);
+    });
+
+    it('does not blame the large model when the browser clears its files in the speed test', async () => {
+      const r = published();
+      r.crashes.add('big');
+      const read = r.host.resolve.getMockImplementation()!;
+      r.host.resolve.mockImplementationOnce(async (...args) => {
+        await r.caches.delete();
+        return read(...args);
+      });
+      r.controller.sync(AUTO);
+      await until(r, { status: 'error' });
+      expect(asked(r, 'small')).toBe(false);
+      r.crashes.clear();
+      r.controller.retry();
+      await until(r, { status: 'ready', model: 'big', error: null });
+    });
+
+    it('leaves a newer version that does not start alone, also when the one on the device is too slow', async () => {
+      const r = rig({ gpu: true, probeMs: PROBE_LIMIT_MS });
+      r.server.publish('big', 1);
+      r.server.publish('small', 1);
+      await r.enable('big');
+      r.server.publish('big', 2);
+      refuseOnce(r, 'big');
+      selectAuto(r);
+      await until(r, { status: 'ready', model: 'small', work: null });
+      const next = published(r);
+      next.controller.sync(AUTO);
+      await until(next, { status: 'ready', model: 'small', work: null });
+      await quiet();
+      expect(next.server.requests).toEqual([`${ORIGIN}manifest.json`]);
+    });
+
+    it('leaves a newer version that does not start alone after the player deletes the files', async () => {
+      const first = published();
+      await first.enable('auto');
+      first.server.publish('big', 2);
+      const r = published(first);
+      refuseNewer(r);
+      r.controller.sync(AUTO);
+      await vi.waitFor(() => expect(asked(r, 'big', 2)).toBe(true));
+      await until(r, { status: 'ready', version: 1, work: null });
+      await r.controller.deleteFiles();
+      r.server.requests.length = 0;
+      const planned = await r.controller.plannedSize('auto');
+      const state = await r.enable('auto');
+      expect(asked(r, 'big')).toBe(false);
+      expect(state).toMatchObject({ model: 'small', size: planned });
+    });
+
+    describe('when the small model then fails to download', () => {
+      async function failed(crashesFirst = false) {
+        const r = published();
+        await r.enable('big');
+        if (crashesFirst) {
+          const read = r.host.resolve.getMockImplementation()!;
+          r.host.resolve.mockImplementationOnce((...args) => {
+            r.crash();
+            r.refuses.add('big');
+            return read(...args);
+          });
+        } else {
+          r.refuses.add('big');
+          r.crash();
+        }
+        r.server.corrupt.add(`${ORIGIN}small/1/graph_b.onnx`);
+        selectAuto(r);
+        await until(r, { failed: 'download' });
+        await quiet();
+        return r;
+      }
+
+      it.each([
+        ['does not start', false],
+        ['crashes in the speed test and does not start again', true],
+      ])('shows that failure, not the one of a large model that %s', async (_how, crashesFirst) => {
+        const r = await failed(crashesFirst);
+        expect(r.controller.getState()).toMatchObject({ status: 'error', failed: 'download', returnTo: 'big', error: expect.stringMatching(/checksum/) });
+      });
+
+      it('answers Retry with a download at once', async () => {
+        const r = await failed();
+        r.server.corrupt.clear();
+        const works = new Set<string | null>();
+        r.controller.subscribe(() => works.add(r.controller.getState().work));
+        r.controller.retry();
+        await until(r, { status: 'ready', model: 'small', error: null });
+        expect([...works]).toEqual(['first', null]);
+      });
+    });
+  });
+
+  describe('a speed test beside the model in use', () => {
+    it('is no download when every file is on the device', async () => {
+      const r = rig({ gpu: true });
+      r.server.publish('big', 1);
+      r.server.publish('small', 1);
+      await r.enable('big');
+      const works = new Set<string | null>();
+      r.controller.subscribe(() => works.add(r.controller.getState().work));
+      r.controller.forgetProbe();
+      r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      await vi.waitFor(() => expect(r.host.resolve).toHaveBeenCalledWith(PROBE_PASSAGE));
+      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'big', work: null, returnTo: null }));
+      expect([...works]).toEqual([null, 'open']);
+    });
+
+    it('is no download after Retry found every file on the device', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const r = rig({ gpu: true });
+      r.server.publish('big', 1);
+      r.server.publish('small', 1);
+      await r.enable('big');
+      const { manifest } = r.server;
+      r.server.manifest = async () => { throw new Error('offline'); };
+      r.controller.forgetProbe();
+      r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      await vi.waitFor(() => expect(r.controller.getState().failed).toBe('download'));
+      r.server.manifest = manifest;
+      const atTest: unknown[] = [];
+      const read = r.host.resolve.getMockImplementation()!;
+      r.host.resolve.mockImplementation(async (...args) => { atTest.push(r.controller.getState().work); return read(...args); });
+      r.controller.retry();
+      // Retry answers at once, while the app still reads the model list.
+      expect(r.controller.getState().work).toBe('switch');
+      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ model: 'big', work: null, error: null }));
+      expect(atTest).toEqual(['open', 'open']);
+      warn.mockRestore();
     });
   });
 
@@ -852,6 +1250,178 @@ describe('Character Mentions on the device', () => {
     const result = await r.controller.readPassage('Mira nodded. She left.', [], {});
     expect(result?.clusters).toEqual([[[0, 4], [13, 16]]]);
     expect(result?.reading.mentions.some((m) => m.end - m.start > 4)).toBe(false);
+  });
+
+  describe('a crash of the worker', () => {
+    type R = ReturnType<typeof rig>;
+    const read = (r: R) => r.controller.readPassage('Mira left.', [], {});
+    async function onSmall() {
+      const r = rig({ gpu: false });
+      r.server.publish('small', 1);
+      r.server.publish('big', 1);
+      await r.enable('small');
+      r.host.load.mockClear();
+      return r;
+    }
+    const LOSSES = [
+      ['a crash', (r: R) => {
+        const resolve = r.host.resolve.getMockImplementation()!;
+        return async (...args: Parameters<typeof resolve>) => {
+          r.crashes.add('small');
+          return resolve(...args).finally(() => r.crashes.clear());
+        };
+      }],
+      // The client stops a worker that hangs, so the host holds nothing after it.
+      ['a hang', (r: R) => async (): Promise<never> => { await r.host.dispose(); throw new CorefModelLostError(); }],
+    ] as const;
+
+    it.each(LOSSES)('loads the model once after %s during a read, and that read lands', async (_name, loss) => {
+      const r = await onSmall();
+      r.host.resolve.mockImplementationOnce(loss(r));
+      expect(await read(r)).toMatchObject({ model: 'small', version: 1 });
+      expect(r.host.load).toHaveBeenCalledTimes(1);
+      expect(r.controller.getState()).toMatchObject({ status: 'ready', error: null });
+    });
+
+    it('loads the model for the next read after a crash between two reads', async () => {
+      const r = await onSmall();
+      await read(r);
+      r.crash();
+      expect(await read(r)).toMatchObject({ model: 'small', version: 1 });
+      expect(r.host.load).toHaveBeenCalledTimes(1);
+    });
+
+    it('changes nothing when a read fails and the worker still holds the model', async () => {
+      const r = await onSmall();
+      r.host.resolve.mockRejectedValueOnce(new Error('The passage is too long'));
+      await expect(read(r)).rejects.toThrow('The passage is too long');
+      expect(r.controller.getState()).toMatchObject({ status: 'ready', error: null });
+      expect(await read(r)).toMatchObject({ model: 'small' });
+      expect(r.host.load).not.toHaveBeenCalled();
+    });
+
+    it.each(LOSSES)('stops with the error when %s takes the model from the same read again, and Retry brings it back', async (_name, loss) => {
+      const r = await onSmall();
+      r.host.resolve.mockImplementationOnce(loss(r)).mockImplementationOnce(loss(r));
+      expect(await read(r)).toBeNull();
+      expect(r.controller.getState()).toMatchObject({ status: 'error', failed: 'start', error: 'The model stopped responding', model: null });
+      // No later passage loads it again.
+      expect(await read(r)).toBeNull();
+      expect(r.host.load).toHaveBeenCalledTimes(1);
+      r.controller.retry();
+      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'small', error: null }));
+      expect(await read(r)).toMatchObject({ model: 'small' });
+    });
+
+    it('stops once for two reads that lose the model again', async () => {
+      const r = await onSmall();
+      r.crashes.add('small');
+      expect(await Promise.all([read(r), read(r)])).toEqual([null, null]);
+      await quiet();
+      expect(r.controller.getState()).toMatchObject({ status: 'error', failed: 'start' });
+      expect(r.host.load).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['a new choice', (r: R): void => r.controller.sync({ enabled: true, choice: 'big', blocked: false }), { status: 'ready', model: 'big', work: null }],
+      ['turning it off', (r: R): void => r.controller.sync({ enabled: false, choice: 'small', blocked: false }), { status: 'off' }],
+      ['Delete', (r: R): void => void r.controller.deleteFiles(), { status: 'off' }],
+    ] as const)('lets %s win while the model loads again, also when it crashes once more', async (_name, act, state) => {
+      const r = await onSmall();
+      const errors: (string | null)[] = [];
+      r.controller.subscribe(() => errors.push(r.controller.getState().error));
+      const load = r.host.load.getMockImplementation()!;
+      r.host.load.mockImplementationOnce(async (...args) => {
+        act(r);
+        return load(...args);
+      });
+      r.crashes.add('small');
+      expect(await read(r)).toBeNull();
+      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject(state));
+      await quiet();
+      expect(r.controller.getState()).toMatchObject({ ...state, error: null });
+      expect(errors.every((error) => error === null)).toBe(true);
+      expect(r.held()).toBe(state.status === 'off' ? null : 'big');
+      if (state.status === 'off') expect(r.caches.urls()).toEqual([]);
+    });
+
+    it('does not blame the speed test for a crash that came before it', async () => {
+      const r = rig({ gpu: true });
+      r.server.publish('small', 1);
+      r.server.publish('big', 1);
+      await r.enable('big');
+      r.crash();
+      r.controller.forgetProbe();
+      r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      await vi.waitFor(() => expect(r.host.resolve).toHaveBeenCalledWith(PROBE_PASSAGE));
+      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'big', work: null }));
+    });
+
+    describe('while an update downloads', () => {
+      async function updating() {
+        const r = await onSmall();
+        r.server.publish('small', 2);
+        const held = `${ORIGIN}small/2/graph_b.onnx`;
+        r.server.hold.add(held);
+        const next = rig({ gpu: false }, r);
+        next.controller.sync({ enabled: true, choice: 'small', blocked: false });
+        await vi.waitFor(() => expect(next.controller.getState().work).toBe('update'));
+        await vi.waitFor(() => expect(next.server.requests).toContain(held));
+        next.host.load.mockClear();
+        return { r: next, release: () => next.server.hold.clear() };
+      }
+      const updated = (r: R) => vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', version: 2, work: null, error: null }));
+
+      it('loads the present model again without a wait for the download', async () => {
+        const { r, release } = await updating();
+        r.crash();
+        expect(await Promise.all([read(r), read(r)])).toMatchObject([{ version: 1 }, { version: 1 }]);
+        expect(r.host.load).toHaveBeenCalledTimes(1);
+        expect(r.controller.getState()).toMatchObject({ status: 'ready', work: 'update' });
+        release();
+        await updated(r);
+        expect(await read(r)).toMatchObject({ version: 2 });
+      });
+
+      it('shows no error when the present model does not load again, and the update takes its place', async () => {
+        const { r, release } = await updating();
+        refuseOnce(r, 'small');
+        r.crash();
+        expect(await read(r)).toBeNull();
+        expect(r.controller.getState()).toMatchObject({ status: 'ready', work: 'update', error: null });
+        release();
+        await updated(r);
+        expect(await read(r)).toMatchObject({ version: 2 });
+      });
+
+      it('loads a model that crashes on each read only once more before the download ends', async () => {
+        const { r, release } = await updating();
+        r.crashes.add('small');
+        expect(await read(r)).toBeNull();
+        const later = read(r);
+        await quiet();
+        expect(r.host.load).toHaveBeenCalledTimes(1);
+        r.crashes.clear();
+        release();
+        await updated(r);
+        expect(await later).toMatchObject({ version: 2 });
+      });
+
+      it('waits for the load before it turns off', async () => {
+        const { r } = await updating();
+        r.crash();
+        const load = r.host.load.getMockImplementation()!;
+        r.host.load.mockImplementationOnce(async (...args) => {
+          void r.controller.deleteFiles();
+          await quiet();
+          return load(...args);
+        });
+        await read(r);
+        await vi.waitFor(() => expect(r.caches.urls()).toEqual([]));
+        expect(r.held()).toBeNull();
+        expect(r.controller.getState().status).toBe('off');
+      });
+    });
   });
 
   describe('a lost model', () => {

@@ -13,6 +13,8 @@ export interface DownloadReading {
   /** Null while the size of a running download is not known, and while none runs. */
   progress: { loaded: number; total: number } | null;
   error: string | null;
+  /** Files of an earlier version are on the device, so a download is an update. */
+  updates?: boolean;
   /** The size the row shows, and whether it is on the device or still to download. Null when not known. */
   size: { bytes: number; where: 'device' | 'download' } | null;
   /** Bytes of a stopped download that the next one continues from. */

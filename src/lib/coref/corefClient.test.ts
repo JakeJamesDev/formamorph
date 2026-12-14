@@ -9,12 +9,22 @@ const files = () => ({ config: {}, tokenizer: {}, graphA: new ArrayBuffer(1), gr
 class GpuWorker {
   static all: GpuWorker[] = [];
   listener: (event: MessageEvent) => void = () => {};
+  onError: (event: { message: string }) => void = () => {};
+  model = false;
   commands: string[] = [];
   busy = false;
   hung = false;
   terminated = false;
   constructor() { GpuWorker.all.push(this); }
-  addEventListener(type: string, listener: (event: MessageEvent) => void) { if (type === 'message') this.listener = listener; }
+  addEventListener(type: string, listener: (event: MessageEvent) => void) {
+    if (type === 'message') this.listener = listener;
+    if (type === 'error') this.onError = listener as unknown as GpuWorker['onError'];
+  }
+  /** An uncaught error, after which the browser's next worker starts with no model. */
+  crash() {
+    this.hung = true;
+    this.onError({ message: 'Uncaught RuntimeError: memory access out of bounds' });
+  }
   terminate() { this.terminated = true; }
   postMessage({ id, cmd, text }: { id: string; cmd: string; text?: string }) {
     this.commands.push(text ?? cmd);
@@ -27,7 +37,13 @@ class GpuWorker {
     this.busy = true;
     setTimeout(() => {
       this.busy = false;
-      if (!this.hung) this.listener({ data: { type: 'success', id, result: cmd === 'resolve' ? [[[0, text!.length]]] : true } } as MessageEvent);
+      if (this.hung) return;
+      if (cmd === 'load') this.model = true;
+      if (cmd === 'resolve' && !this.model) {
+        this.listener({ data: { type: 'error', id, error: { message: 'No coref model is loaded' } } } as MessageEvent);
+        return;
+      }
+      this.listener({ data: { type: 'success', id, result: cmd === 'resolve' ? [[[0, text!.length]]] : true } } as MessageEvent);
     }, RUN_MS);
   }
 }
@@ -77,6 +93,38 @@ describe('the coref client', () => {
     await vi.advanceTimersByTimeAsync(2 * RUN_MS);
     expect((await again)[1]).toEqual([[[0, 3]]]);
     expect(GpuWorker.all).toHaveLength(2);
+  });
+
+  it.each(['during a read', 'between two reads'])('reports the model lost after a crash %s until a load, then reads again', async (when) => {
+    const coref = client();
+    const loaded = coref.load(files(), 'webgpu');
+    await vi.advanceTimersByTimeAsync(RUN_MS);
+    await loaded;
+    expect(coref.isLoaded()).toBe(true);
+    if (when === 'between two reads') GpuWorker.all[0].crash();
+    const reads = ['one', 'two'].map((text) => expect(coref.resolve(text)).rejects.toBeInstanceOf(CorefModelLostError));
+    await vi.advanceTimersByTimeAsync(RUN_MS / 2);
+    if (when === 'during a read') GpuWorker.all[0].crash();
+    await vi.advanceTimersByTimeAsync(2 * RUN_MS);
+    await Promise.all(reads);
+    expect(coref.isLoaded()).toBe(false);
+
+    const again = Promise.all([coref.load(files(), 'webgpu'), coref.resolve('two')]);
+    await vi.advanceTimersByTimeAsync(2 * RUN_MS);
+    expect((await again)[1]).toEqual([[[0, 3]]]);
+    expect(GpuWorker.all).toHaveLength(2);
+  });
+
+  it('passes on the error of a read that fails while the worker lives, and keeps the model', async () => {
+    const coref = client();
+    const loaded = coref.load(files(), 'webgpu');
+    await vi.advanceTimersByTimeAsync(RUN_MS);
+    await loaded;
+    GpuWorker.all[0].model = false;
+    const read = expect(coref.resolve('one')).rejects.toThrow('No coref model is loaded');
+    await vi.advanceTimersByTimeAsync(RUN_MS);
+    await read;
+    expect(coref.isLoaded()).toBe(true);
   });
 
   it('stops a hung worker on dispose', async () => {

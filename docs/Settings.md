@@ -285,7 +285,9 @@ Each row shows one download and its size.
 - **Download** gets the files. A setting that uses them turns on. **Semantic Model** is the exception: its download turns nothing on.
 - **Cancel** stops the download and deletes the part that arrived. If nothing was downloaded before, the setting turns off again. If you already had an older version or another model, you keep it.
 - **Retry** shows when a download fails. The row gives the reason. If you already had another model, it stays in use.
+- While a newer version downloads, the row says **Updating to a new version**.
 - If **Character Mentions** downloads but its model can't start, its row here shows no error. The setting in the **Display** tab gives the reason and has its own **Retry**.
+- With **Mentions Model** on **Auto**, **Character Mentions** uses **Small** when **Big** can't run on your device or runs too slowly. You see no error. **Auto** tries **Big** again when a newer version comes out, or when you select **Auto** again.
 - The trash button deletes the files after you confirm. A setting that uses them turns off. Your worlds and saves do not change.
 
 Linked images download again when you are online and see them. The voice model downloads again when you next use **Text to Speech**. The Semantic Model downloads again when you turn on a setting that uses it.

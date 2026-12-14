@@ -1351,7 +1351,7 @@ One flat bar that shows the parts of one whole: what fills a disk, or what fills
 | A step after the transfer | What the step does, such as "Installing…" | None | On |
 | Stopped, and the next download continues | Description; the size line says how much arrived | **Download** | On |
 | Older files that this version can't use | Says that new files are needed | **Download** | On |
-| An update downloads | Progress; the size line stays on the version in use | **Cancel** | On |
+| An update downloads | “Updating to a new version” before the progress. It takes a line of its own where the row is narrow. The size line stays on the version in use, if there is one. | **Cancel** | On |
 | Not for this device | The reason | **Download**, off | On while files are left |
 
 - 📌 **Nothing moves.** A state change never moves a control in the list or under it. **Cancel** takes the place of **Download**, so a second click undoes the first.
@@ -1399,7 +1399,7 @@ Open `#dev?modal=designSystem&tab=download-row` for every state. `#dev?modal=set
 | State | Circle | Popover row |
 | --- | --- | --- |
 | Nothing downloads | None | None |
-| Downloading | Ring and percent in its name | Progress and **Cancel** |
+| Downloading | Ring and percent in its name | Progress and **Cancel**. An update says so, as in the list. |
 | Finished | Goes away with the last download, or when its popover closes | **Done** |
 | Canceled | As above | Description, and **Download** when nothing is on the device |
 | Failed | Dot and warning icon until the popover was opened and closed. In a mobile game, until the **Downloads** row was selected. | Error and **Retry** |
