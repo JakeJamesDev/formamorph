@@ -13,6 +13,7 @@ export function worldKindLabel(kind: WorldItemKind): string {
     case 'script': return i18n.t(($) => $.help.worldKinds.script);
     case 'tool': return i18n.t(($) => $.help.worldKinds.tool);
     case 'dictionary': return i18n.t(($) => $.help.worldKinds.dictionary);
+    case 'book': return i18n.t(($) => $.help.worldKinds.book);
     case 'prompt': return i18n.t(($) => $.help.worldKinds.prompt);
     case 'option': return i18n.t(($) => $.help.worldKinds.option);
   }

@@ -82,6 +82,7 @@ describe('the open item of a World Editor panel', () => {
     location: [/^Locations/, 'Harbor Steps', { id: 'harbor', name: 'Harbor Steps' }],
     // It has only keywords.
     dictionary: [/^Dictionary/, 'ashen pact', { id: 'pact', name: '' }],
+    book: [/^Dictionary/, 'Lore', { id: 'book', name: 'Lore' }],
     item: [/^Items/, 'Sword', { id: 'sword', name: 'Sword' }],
     effect: [/^Effects/, 'Venom', { id: 'venom', name: 'Venom' }],
     option: [/^Options/, 'Secret', { id: 'secret', name: 'Secret' }],

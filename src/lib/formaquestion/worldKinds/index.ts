@@ -1,6 +1,7 @@
 /** The kind registry: every kind of world item, in pick-list order. A new kind fails typecheck until it has its record. */
 import type { HelpFocusKind } from '../helpFocus';
 import type { WorldItemKind } from '../helpWorldSource';
+import { bookKind } from './bookKind';
 import { dictionaryKind } from './dictionaryKind';
 import { effectKind } from './effectKind';
 import { entityKind } from './entityKind';
@@ -24,6 +25,7 @@ export const WORLD_KINDS: { [K in WorldItemKind]: WorldKind<K extends HelpFocusK
   stat: statKind,
   script: scriptKind,
   tool: toolKind,
+  book: bookKind,
   dictionary: dictionaryKind,
   prompt: promptKind,
 };

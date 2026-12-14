@@ -28,7 +28,7 @@ describe('the world lists', () => {
     const index = buildWorldIndex(input);
     return index.docs.contents().map((page) => index.sourceOf(page)!.worldKind);
   };
-  const paged = Object.entries(WORLD_LISTS).flatMap(([list, entry]) => ('page' in entry ? [[list as keyof World & keyof WorldIndexInput, entry.page as WorldItemKind] as const] : []));
+  const paged = Object.entries(WORLD_LISTS).flatMap(([list, entry]) => ('page' in entry ? [entry.page].flat().map((kind) => [list as keyof World & keyof WorldIndexInput, kind as WorldItemKind] as const) : []));
 
   it.each(paged)('%s gives the %s pages', (list, kind) => {
     expect(pagesOf(WORLD)).toContain(kind);
@@ -50,7 +50,7 @@ describe('the tab ledgers of the editors', () => {
   // The strips that show no single item. A panel that starts to report one leaves this list.
   const NO_ITEM = [
     'worldEditor', 'worldEditorLocations', 'worldEditorBench', 'worldEditorHistory', 'worldEditorTour', 'entityEditor', 'dictionaryEditor',
-    'worldEditorBook', 'worldEditorPlaceholder', 'worldEditorOverview',
+    'worldEditorPlaceholder', 'worldEditorOverview',
   ];
 
   it('are each a panel of one kind, or a strip with no open item', () => {

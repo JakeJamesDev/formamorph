@@ -87,6 +87,7 @@ describe('a world source opened from Formaquestion', () => {
     item: [source('item', 'i1', 'Sword'), /Items/, 'Sword'],
     effect: [source('effect', 'x1', 'Sea Chill'), /Effects/, 'Sea Chill'],
     dictionary: [source('dictionary', 'e1', 'Ashen Pact'), /Dictionar/, 'Ashen Pact'],
+    book: [source('book', 'b1', 'Fen Lore'), /Dictionar/, 'Fen Lore'],
     option: [source('option', 'o2', 'Magic Level'), /Options/, 'Magic Level'],
     script: [source('script', 'w1', 'Dawn Bell'), /Scripts/, 'Dawn Bell'],
     tool: [source('tool', 'roll', 'roll_fate'), /Tools/, 'roll_fate'],

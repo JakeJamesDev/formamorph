@@ -775,6 +775,7 @@
     "script": "Script",
     "tool": "Tool",
     "dictionary": "Dictionary Entry",
+    "book": "Dictionary",
     "prompt": "World Prompt",
     "option": "World Option"
   },

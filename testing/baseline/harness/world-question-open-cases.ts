@@ -27,11 +27,11 @@ export const EXTRA_GROUPS = ['app', 'other-item'] as const;
 export type OpenGroup = (typeof FACT_GROUPS)[number] | (typeof EXTRA_GROUPS)[number];
 
 /** Each kind of item an editor panel shows. */
-export type OpenItemKind = 'stat' | 'trait' | 'entity' | 'location' | 'dictionary' | 'item' | 'effect' | 'placeholder' | 'option' | 'tool' | 'script';
+export type OpenItemKind = 'stat' | 'trait' | 'entity' | 'location' | 'dictionary' | 'book' | 'item' | 'effect' | 'placeholder' | 'option' | 'tool' | 'script';
 
 /** The focus kind the app reports for each item kind; null while its panel reports none. */
 export const FOCUS_KIND_OF: Readonly<Record<OpenItemKind, HelpFocusKind | null>> = {
-  stat: 'stat', trait: 'trait', entity: 'entity', location: 'location', dictionary: 'dictionary',
+  stat: 'stat', trait: 'trait', entity: 'entity', location: 'location', dictionary: 'dictionary', book: 'book',
   item: 'item', option: 'option', tool: 'tool', script: 'script', effect: 'effect', placeholder: null,
 };
 
@@ -82,6 +82,7 @@ export function openItemsOf(world: World, kind: OpenItemKind): readonly { id: st
     case 'entity': return world.entities;
     case 'location': return world.locations;
     case 'dictionary': return world.dictionaries.flatMap((book) => book.entries);
+    case 'book': return world.dictionaries;
     case 'item': return world.items ?? [];
     case 'effect': return world.effects ?? [];
     case 'placeholder': return allPlaceholders(world);

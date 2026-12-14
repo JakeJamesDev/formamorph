@@ -4,12 +4,13 @@ import editorCatalog from '@/i18n/locales/en/editor.json';
 import { QUOTE_SWATCHES } from '@/lib/coref/speakerPalette';
 import { blankItem } from '@/lib/items';
 import type {
-  Connection, DictionaryEntry, Effect, Entity, EntityRoutine, GameLocation, Tool, ToolHandler, Trait, TraitRequirementRow, WorldOption,
+  Connection, Dictionary, DictionaryEntry, Effect, Entity, EntityRoutine, GameLocation, Tool, ToolHandler, Trait, TraitRequirementRow, WorldOption,
   WorldOverview,
   EffectModifierRow, Item, TraitRow,
 } from '@/types';
 import type { WorldItemKind } from '../helpWorldSource';
 import { buildWorldIndex } from '../worldIndex';
+import { BOOK_ENTRY_CAP, BOOK_FIELDS } from './bookFields';
 import { ENTRY_FIELDS } from './dictionaryFields';
 import { EFFECT_FIELDS, STACK_WORDS } from './effectFields';
 import { ENTITY_FIELDS, quoteColorName } from './entityFields';
@@ -88,6 +89,11 @@ const VENOM: Required<Effect> = {
   ],
   hidden: true, tags: ['poison', 'curse'], tellNarrator: false, scripts: [{ id: 't', timing: 'eachTurn', name: 'Sting', code: 'return 2;' }],
   groupId: 'ills', order: 1,
+};
+
+const BOOK: Required<Dictionary> = {
+  id: 'b', name: 'Lore', description: 'Tides and oaths.', enabled: false, tags: ['sea'], thumbnail: null, entries: [],
+  placeholders: [{ id: 'moon', name: 'Moon', values: [{ id: 'v1', text: 'full' }] }], sharedPlaceholders: [], link: undefined as unknown as Required<Dictionary>['link'],
 };
 
 const overview = (patch: Partial<WorldOverview> = {}): WorldOverview =>
@@ -305,24 +311,56 @@ describe('a filled trait', () => {
 });
 
 describe('a filled dictionary entry', () => {
+  const entryPage = (entry: DictionaryEntry, book: Partial<Dictionary> = {}) =>
+    pageOf(world({ dictionaries: [{ id: 'b', name: 'Lore', entries: [entry], ...book }] }), 'dictionary', 'tide');
+
   it('reads tab by tab', () => {
-    expect(pageOf(world({ dictionaries: [{ id: 'b', name: 'Lore', enabled: false, entries: [ENTRY] }] }), 'dictionary', 'tide')).toMatchInlineSnapshot(`
-      "# Tide
+    expect(entryPage(ENTRY, { enabled: false })).toBe([
+      '# Tide', '', 'Entry in Lore', '',
+      '### Details', 'Off · Whole Words: on · Case-Sensitive: on · Book off', '',
+      '**Trigger Keywords:** tide, ebb', '', '**Value:** The tide turns at noon.', '',
+      '### Matching', 'Always Inject: on · Regex: on · Recursive: on · Scan Depth: 3 · Position: Background · Require All: on · Exclude: on', '',
+      '**Secondary Keywords:** moon',
+    ].join('\n'));
+  });
 
-      Entry in Lore
+  it('states each setting left at its default, and no secondary switch without secondary keywords', () => {
+    const page = entryPage({ id: 'tide', name: 'Tide', key: ['tide'], value: 'Noon.' });
+    expect(page).toContain('### Details\nWhole Words: off · Case-Sensitive: off\n');
+    expect(page.split('### Matching\n')[1]).toBe('Always Inject: off · Regex: off · Recursive: off · Scan Depth: All history · Position: Foreground');
+  });
 
-      ### Details
-      Off · Book off
+  it('states a secondary switch that is off', () => {
+    expect(entryPage({ ...ENTRY, secondaryAll: false, secondaryExclude: false })).toContain('Require All: off · Exclude: off');
+  });
+});
 
-      **Trigger Keywords:** tide, ebb
+describe('a filled dictionary', () => {
+  const dictionaryPage = (book: Dictionary) => pageOf(world({ dictionaries: [book] }), 'book', book.id);
+  const entries = (count: number): DictionaryEntry[] => Array.from({ length: count }, (_, at) => ({ id: `e${at}`, name: `Entry ${at}`, key: [], value: '' }));
 
-      **Value:** The tide turns at noon.
+  it('reads tab by tab, an entry by its first keyword and marked when off', () => {
+    expect(dictionaryPage({ ...BOOK, entries: [...entries(1), { id: 'k', name: '', key: ['ashen pact'], value: '', enabled: false }] })).toBe([
+      '# Lore', '', 'Dictionary', '',
+      '### Details', 'Off', '', '**Description:** Tides and oaths.', '',
+      '**Entries:**', '- Entry 0', '- ashen pact (off)', '',
+      '### Placeholders', '- Moon (Variable): "full"',
+    ].join('\n'));
+  });
 
-      ### Matching
-      Always Inject
+  it('says None for no entries and no placeholders, and nothing for no description', () => {
+    expect(dictionaryPage({ id: 'b', name: 'Lore', entries: [] })).toBe('# Lore\n\nDictionary\n\n### Details\n**Entries:** None\n\n### Placeholders\nNone');
+  });
 
-      **Secondary Keywords:** moon"
-    `);
+  it.each([
+    [BOOK_ENTRY_CAP, undefined],
+    [BOOK_ENTRY_CAP + 1, 'and 1 more entry'],
+    [BOOK_ENTRY_CAP + 3, 'and 3 more entries'],
+  ])('cuts %i entry names with a count', (count, line) => {
+    const page = dictionaryPage({ id: 'b', name: 'Lore', entries: entries(count) });
+    expect(page).toContain(`- Entry ${BOOK_ENTRY_CAP - 1}\n`);
+    expect(page).not.toContain(`- Entry ${BOOK_ENTRY_CAP}\n`);
+    expect(/- (and \d+ more [a-z]+)/.exec(page)?.[1]).toBe(line);
   });
 });
 
@@ -594,6 +632,11 @@ const ENTRY_CHANGES: { [K in keyof Required<DictionaryEntry>]: DictionaryEntry[K
 
 type AnyTable = FieldTable<Record<string, unknown>, string>;
 type Needs = Record<string, object>;
+const BOOK_CHANGES: { [K in keyof Required<Dictionary>]: Dictionary[K] } = {
+  id: 'other', name: 'Other', description: 'Other.', enabled: true, tags: [], thumbnail: undefined, entries: [ENTRY], placeholders: [],
+  sharedPlaceholders: undefined, link: undefined,
+};
+
 const asTable = (table: unknown) => table as AnyTable;
 
 // The page reads from the item's own stored values, so a field that is read only in one state says so in `needs`.
@@ -625,6 +668,11 @@ describe.each([
   {
     kind: 'dictionary entry', table: asTable(ENTRY_FIELDS), filled: ENTRY as object, changes: ENTRY_CHANGES as object,
     page: (value: object) => pageOf(world({ dictionaries: [{ id: 'b', name: 'Lore', entries: [value as DictionaryEntry] }] }), 'dictionary', (value as DictionaryEntry).id),
+    needs: {} as Needs,
+  },
+  {
+    kind: 'dictionary', table: asTable(BOOK_FIELDS), filled: BOOK as object, changes: BOOK_CHANGES as object,
+    page: (value: object) => pageOf(world({ dictionaries: [value as Dictionary] }), 'book', (value as Dictionary).id),
     needs: {} as Needs,
   },
 ])('the $kind table', ({ table, filled, changes, page, needs, whole = () => page(filled) }) => {

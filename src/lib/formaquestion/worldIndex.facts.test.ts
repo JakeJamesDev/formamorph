@@ -204,10 +204,10 @@ describe('a name that holds a placeholder', () => {
     expect(lines).toEqual([
       'Entity › {Town} Mara', 'Stat › {Town} Mara › {Town} Trust', 'Trait › {Town} Mara › {Town} Shy',
       'Location › {Town} Gate', 'Item › {Town} Ring', 'Effect › {Town} Poison', 'Trait › {Town} Brave', 'World Option › {Town} Flag', 'Stat › {Town} Grit',
-      'Script › {Town} Bell', 'Tool › {Town} Roll', 'Dictionary Entry › {Town} Lore › {Town} pact',
+      'Script › {Town} Bell', 'Tool › {Town} Roll', 'Dictionary › {Town} Lore', 'Dictionary Entry › {Town} Lore › {Town} pact',
     ]);
     expect(sections.flat().map((section) => index.sourceOf(section)?.name)).toEqual([
-      '{Town} Mara', '{Town} Trust', '{Town} Shy', '{Town} Gate', '{Town} Ring', '{Town} Poison', '{Town} Brave', '{Town} Flag', '{Town} Grit', '{Town} Bell', '{Town} Roll', '{Town} pact',
+      '{Town} Mara', '{Town} Trust', '{Town} Shy', '{Town} Gate', '{Town} Ring', '{Town} Poison', '{Town} Brave', '{Town} Flag', '{Town} Grit', '{Town} Bell', '{Town} Roll', '{Town} Lore', '{Town} pact',
     ]);
   });
 

@@ -16,7 +16,8 @@ export const OWNED_PLACEHOLDER_CAP = 30;
 /** The most characters one value shows. */
 export const OWNED_VALUE_CHARS = 160;
 
-const more = (count: number, noun: string): string => `and ${count} more ${noun}${count === 1 ? '' : 's'}`;
+/** The line that ends a cut list. */
+export const more = (count: number, noun: string, plural = `${noun}s`): string => `and ${count} more ${count === 1 ? noun : plural}`;
 
 /** One value on one line, its chips as names, cut to size. */
 function valueText(value: string, text: (value: string) => string): string {

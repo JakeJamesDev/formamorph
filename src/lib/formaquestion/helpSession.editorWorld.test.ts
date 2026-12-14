@@ -203,7 +203,7 @@ describe('the world pool sources', () => {
     const worldPick = pickBodies(picks).find((body) => body.startsWith('The sections are the parts of the world open in the World Editor, one on each line.\n\n'));
     expect(worldPick).toBe([
       'The sections are the parts of the world open in the World Editor, one on each line.',
-      '<sections>\nEntity › Mara\nDictionary Entry › Lore › Ashen Pact\n</sections>',
+      '<sections>\nEntity › Mara\nDictionary › Lore\nDictionary Entry › Lore › Ashen Pact\n</sections>',
       `Question: ${question}`,
       'Reply with the lines of the sections that answer the question, the best one first.',
     ].join('\n\n'));

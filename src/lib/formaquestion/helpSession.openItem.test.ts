@@ -44,7 +44,7 @@ const sedge = (entities: Entity[] = [mara, bram]): WorldIndexInput => ({
   entities,
   items: [{ ...blankItem('sword', 'Sword'), playerDescription: 'Notched along the edge.' }],
   effects: [{ id: 'chill', name: 'Chill', description: 'Cold to the bone.', duration: { kind: 'permanent' }, modifiers: [] }],
-  dictionaries: [{ id: 'book', name: 'Lore', entries: [{ id: 'pact', name: '', key: ['ashen pact'], value: 'An oath sworn in smoke.' }] }],
+  dictionaries: [{ id: 'book', name: 'Lore', entries: [{ id: 'pact', name: '', key: ['ashen pact'], value: 'An oath sworn in smoke.' }] }, { id: 'almanac', name: 'Almanac', description: 'Weather kept by the ferrymen.', entries: [] }],
   options: [{ id: 'pace', name: 'Pace', playerDescription: 'How fast days pass.', type: 'boolean', shownToPlayer: true, midGame: false, default: false }],
   scripts: [{ id: 'weather', name: 'Weather Roll', timing: 'after', code: 'stats.Warmth.value = 2;' }],
   tools: [{ id: 'surf', name: 'surf', description: 'Rides the tide.', params: [], emptyResult: '{}', offeredTo: ['narration'], handler: { kind: 'template', body: 'Yes.' } }],
@@ -98,6 +98,7 @@ describe('a question that does not name the open item', () => {
     location: [focusOn('location', { id: 'harbor', name: 'Harbor Steps' }), editor('worldEditor.locations', 'worldEditorLocation.details'), 'Wet stone by the tide.'],
     // An entry with only keywords has no name of its own.
     dictionary: [focusOn('dictionary', { id: 'pact', name: '' }), editor('worldEditor.dictionary', 'worldEditorEntry.details'), 'An oath sworn in smoke.'],
+    book: [focusOn('book', { id: 'almanac', name: 'Almanac' }), editor('worldEditor.dictionary', 'worldEditorBook.details'), 'Weather kept by the ferrymen.'],
     item: [focusOn('item', { id: 'sword', name: 'Sword' }), editor('worldEditor.items', 'worldEditorItem.profile'), 'Notched along the edge.'],
     effect: [focusOn('effect', { id: 'chill', name: 'Chill' }), editor('worldEditor.effects', 'worldEditorEffect.profile'), 'Cold to the bone.'],
     option: [focusOn('option', { id: 'pace', name: 'Pace' }), editor('worldEditor.options'), 'How fast days pass.'],
@@ -143,6 +144,13 @@ describe('a question that does not name the open item', () => {
 });
 
 describe('the open item beside the search', () => {
+  it('is the entry open inside a dictionary, and its page names the dictionary', async () => {
+    const focus = focusOn('dictionary', { id: 'pact', name: '' });
+    const { worldSections, worldSources } = await ask(THIS, { focus, surface: editor('worldEditor.dictionary', 'worldEditorEntry.details') });
+    expect(worldSections.at(-1)).toContain('Entry in Lore');
+    expect(worldSources[0]).toMatchObject({ worldKind: 'dictionary', id: 'pact' });
+  });
+
   it('goes once when the question names it too', async () => {
     const { worldSections, worldSources } = await ask('Who is Mara, the widow with a lantern?', MARA);
     expect(worldSections.filter((section) => section.includes('A widow with a lantern.'))).toHaveLength(1);

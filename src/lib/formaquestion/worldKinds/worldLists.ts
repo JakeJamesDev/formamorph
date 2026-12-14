@@ -7,7 +7,7 @@ import type { WorldItemKind } from '../helpWorldSource';
 import { isSkip, skip, temporarySkip, type Skip } from './skips';
 
 /** A list whose items have pages of this kind. */
-interface PagedList { page: WorldItemKind }
+interface PagedList { page: WorldItemKind | readonly WorldItemKind[] }
 /** A list other pages read, with the page it still lacks. */
 interface ReadList { readFor: string; gap?: Skip }
 
@@ -27,7 +27,7 @@ export const WORLD_LISTS = {
   traits: { page: 'trait' },
   traitGroups: temporarySkip('11', 'The group and its pick limits on its traits’ pages'),
   statUpdates: skip('A legacy list no editor tab shows'),
-  dictionaries: { page: 'dictionary', gap: temporarySkip('08', 'The Dictionary Book page') },
+  dictionaries: { page: ['book', 'dictionary'] },
   placeholders: { readFor: 'the chips in world text', gap: temporarySkip('12', 'The Placeholder page') },
   scripts: { page: 'script' },
   tools: { page: 'tool' },

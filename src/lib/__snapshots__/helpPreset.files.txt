@@ -204,6 +204,8 @@ src/lib/formaquestion/playerView.ts
 src/lib/formaquestion/storySoFar.ts
 src/lib/formaquestion/windowBox.ts
 src/lib/formaquestion/worldIndex.ts
+src/lib/formaquestion/worldKinds/bookFields.ts
+src/lib/formaquestion/worldKinds/bookKind.ts
 src/lib/formaquestion/worldKinds/dictionaryFields.ts
 src/lib/formaquestion/worldKinds/dictionaryKind.ts
 src/lib/formaquestion/worldKinds/effectFields.ts
@@ -609,6 +611,7 @@ src/types/policies.ts
 src/types/supporter.ts
 src/types/users.ts
 src/types/world.ts
+src/views/dictionaryBookPanelTabs.ts
 src/views/dictionaryPanelTabs.ts
 src/views/effectPanelTabs.ts
 src/views/entityPanelTabs.ts
