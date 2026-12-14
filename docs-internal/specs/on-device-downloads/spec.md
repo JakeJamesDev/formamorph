@@ -1,10 +1,10 @@
 # Spec: On-Device Downloads
 
 Status: ready-for-agent
-Status note: Opened again on 2026-12-14 for ticket 06, from the close review. Tickets 01 to 05 closed on 2026-12-14, last landing 1072064b6. Review: spec text corrected, one gap fixed in 537129585. 2 gaps deferred to the backlog. Gates green on 2026-12-14.
+Status note: Opened again on 2026-12-14 for ticket 06, from the close review, and ticket 07, found while building 06. Tickets 01 to 05 closed on 2026-12-14, last landing 1072064b6. Review: spec text corrected, one gap fixed in 537129585. 2 gaps deferred to the backlog. Gates green on 2026-12-14.
 Spec session: on-device-downloads — spec
 
-Rulings are Q1 to Q19, listed under Rulings below. The prototype and its verdict are under Further Notes.
+Rulings are Q1 to Q21, listed under Rulings below. The prototype and its verdict are under Further Notes.
 
 ## Problem Statement
 
@@ -41,6 +41,8 @@ A player cannot see in one place what is on the device or how large it is. Some 
 | Q17 | Canceling a change of Mentions Model while the earlier model still works returns the setting to the earlier choice. Character Mentions stays on. |
 | Q18 | After a failed change of Mentions Model, the earlier model keeps working. The setting keeps the new choice, and the error and Retry show. |
 | Q19 | A Character Mentions model that is on the device but does not start follows the Semantic Model's rule: the row is ready and the circle shows no failure. Settings shows the error and Retry. |
+| Q20 | On Auto, a large model that has arrived but does not start, or that hangs or crashes in the speed test, counts as too slow. Auto uses the small model and shows no error. It tries the large one again for a newer version or when the player selects Auto again. A large model that worked before does not fall back. |
+| Q21 | While an update downloads, its row in the list and the popover says that it is a new version. |
 
 The user confirmed these points together with the rulings: the list shows in Simple and Advanced. A failed download leaves the setting on. Delete works during a game and takes effect at once. On mobile, descriptions and errors wrap. In a mobile game, the ring sits on the ⋯ button, and that menu gets a Downloads row.
 
@@ -166,6 +168,9 @@ interface DownloadItem {
 
 - Turning the setting off already stops the download and deletes the files. Download and Cancel in the list use that setting. Delete turns the setting off, then waits for the controller's result, so a failed delete can show its error. Delete also removes files that are left while the setting is off.
 - With the Auto choice, the app can download the large model, find it too slow and download the small one. That stays one row, and it shows the download that runs.
+- A large model that arrived for Auto but does not start, or hangs or crashes in the speed test, counts as too slow (Q20). A failed download does not. When a newer version does not start, the present large model keeps working and nothing shows.
+- The speed test is not a download. The list and the circle show one only when a file download starts.
+- A crash of the model's worker counts as a lost model, like a hang: the app loads the model again for the next read. If the same read loses it again, the error and Retry show.
 - A newer version downloads while the present model still works. The circle and the row show it. No feature waits for it, so Cancel and a failure keep the present model and leave the setting on.
 - A canceled version stays skipped (Q16) until a newer one comes out, or the player deletes and downloads the model.
 - A failed update is quiet: the row stays ready with no error and no Retry, and the circle shows no failure. The next session tries again. Otherwise an offline player would see a failure at every start.
@@ -226,6 +231,7 @@ interface DownloadItem {
 
 - It is a Downloads section on the Data tab, in both modes. It is the first section there, above Backup. Linked Images is the last row.
 - Each row holds its name, its size, one status line and two fixed slots. The status line shows the description, the progress, the error or the reason. The first slot is Download, Cancel or Retry, and is empty when the item is ready. The second is Delete.
+- While an update downloads, the status line also says that it is a new version (Q21). For Character Mentions, that is every newer version, but not a change of Mentions Model. For the Semantic Model and Text to Speech, it is a download while files of an earlier model are on the device. The CUDA Engine keeps its own line.
 - The status line keeps its height through all states, with the same held line as the semantic rows. No state moves a control. On mobile, the text wraps and the line reserves room for its longest text: the description, the reasons and the app's own errors. A longer error from the browser is cut at that height. Its full text opens on hover, on focus and on tap.
 - Cancel becomes Retry or Download in the same slot when the state changes. A second click in the same place then undoes the first one: Download starts and Cancel stops the same download. Settings that Cancel turned off stay off (Q6). A download that ends by itself empties the slot, so a late click on Cancel does nothing.
 
