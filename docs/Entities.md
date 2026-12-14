@@ -39,6 +39,8 @@ A stranger shows under the name you know. Its entry opens [The Stranger Dialog](
 A hidden entry stays in the list with its name dimmed. The AI no longer reads the entity as being at your location, and the map leaves it out. The entity keeps its stats, its traits and its memories.
 
 - 🚪 **It ends when you leave.** When you come back on a later turn, the entity shows as usual. If you go back before you send an action, the entity stays hidden.
+- 🚶 **It ends when the entity leaves.** A hidden entity keeps to its routine, so it can walk off while you stay. It then shows as usual where it goes.
+- 📜 **A script can end it.** A script that moves the entity, or makes it follow you, shows it again.
 - 👥 **It covers every copy here.** When several copies of an entity are at your location, the button hides them all. Copies at other locations stay.
 - 🎬 **Some entries have no button.** You can't hide an entity under **In Scene**, an entity that follows you, or your persona.
 - ⏳ **Wait for the turn.** The button is off while a turn runs, and earlier pages don't show it.

@@ -1,4 +1,5 @@
-import type { Connection, DiscoveredEntity, Entity, EntityPositions, GameLocation } from "@/types";
+import type { Connection, DiscoveredEntity, Entity, EntityHides, EntityPositions, GameLocation } from "@/types";
+import { withHide } from "@/lib/entityHides";
 import { effectiveDestinations } from "@/lib/locationGraph";
 import type { EntityCodeWrite } from "@/lib/statCodeExecutor";
 import { daypart, MINUTES_PER_DAY } from "@/lib/gameClock";
@@ -294,10 +295,14 @@ export function joinEntityMoves(state: FollowerState, move: PlayerMove, intents:
   return moveWithPlayer(left, intents, move.to, world);
 }
 
+/** `hides` after a write of `kind` on `entityId`: a move or a follow ends its Hide. */
+const afterWrite = (hides: Readonly<EntityHides>, kind: EntityCodeWrite["kind"], entityId: string): Readonly<EntityHides> =>
+  ((kind === "move" || kind === "follow") && hides[entityId] !== undefined ? withHide(hides, entityId, null) : hides);
+
 /**
  * `state` with code's entity writes applied in call order, the player standing at `playerAt`. `move` ends a
  * follow or a wait and holds the character there; `follow` makes any Unique entity follow, past Strict and
- * Traversable; `unfollow` is Part ways. A Generic entity takes none of them.
+ * Traversable; `unfollow` is Part ways. A move or a follow ends the entity's Hide. A Generic entity takes none of them.
  */
 export function applyEntityCodeWrites(
   state: FollowerState, writes: readonly EntityCodeWrite[] | undefined, playerAt: string | undefined, world: PositionWorld,
@@ -307,6 +312,8 @@ export function applyEntityCodeWrites(
   for (const write of writes ?? []) {
     const routine = world.uniques.get(write.entity);
     if (!routine) continue;
+    const hides = afterWrite(next.hides, write.kind, routine.id);
+    if (hides !== next.hides) next = { ...next, hides };
     switch (write.kind) {
       case "move":
         next = moveUniqueByScript(partWays(next, routine.id), routine, write.location, scene);
@@ -330,24 +337,29 @@ export interface ChainPositions {
   positions: EntityPositions;
   followers: readonly string[];
   waiting: readonly string[];
+  hides: Readonly<EntityHides>;
 }
 
 /** `state` with code's entity writes laid over for the next script of the chain to read. `unique` says which
- *  ids take them. */
+ *  ids take them; `runs` says which have a Routine, whose Hide a write can end. */
 export function chainEntityWrites(
   state: ChainPositions, writes: readonly EntityCodeWrite[] | undefined, playerAt: string | undefined, unique: (id: string) => boolean,
+  runs: (id: string) => boolean = unique,
 ): ChainPositions {
   let next = state;
   for (const write of writes ?? []) {
     const { entity } = write;
     if (write.kind === "meet" || !unique(entity)) continue;
     const without = (ids: readonly string[]) => ids.filter((id) => id !== entity);
+    const hides = runs(entity) ? afterWrite(next.hides, write.kind, entity) : next.hides;
+    if (hides !== next.hides) next = { ...next, hides };
     if (write.kind === "move") {
-      next = { positions: placeAt(next.positions, [entity], write.location), followers: without(next.followers), waiting: without(next.waiting) };
+      next = { ...next, positions: placeAt(next.positions, [entity], write.location), followers: without(next.followers), waiting: without(next.waiting) };
     } else if (write.kind === "unfollow") {
       next = { ...next, followers: without(next.followers), waiting: without(next.waiting) };
     } else {
       next = {
+        ...next,
         positions: playerAt ? placeAt(next.positions, [entity], playerAt) : next.positions,
         followers: next.followers.includes(entity) ? next.followers : [...next.followers, entity],
         waiting: without(next.waiting),

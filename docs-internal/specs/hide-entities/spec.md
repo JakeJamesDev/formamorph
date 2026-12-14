@@ -38,6 +38,11 @@ Filled in by this spec, not asked. Each follows from a ruling or from existing b
 - **D6** (ticket 01) A hide or show made between turns is also written to the current page's snapshot, as a manual stat edit is. A reroll of the next turn keeps it, and the page shows the hides as the player left them.
 - **D7** (ticket 01) Undoing an Action List entry keeps the live hides when the player stays at the same location. Undoing a travel brings back the hides from before it. Walking back on the map before sending is the same undo: no turn passed, so the player never left in the story and Q1 does not apply.
 - **D8** (ticket 01) The eye never changes the entity view. A hidden entity still counts for the view's fallback pick. The view sits above the list, so a change there could remove it and move the eye away from the cursor.
+- **D9** (ticket 03) Naming uses the app's matching for player actions over the entities hidden here, plus the story alias a stranger's row shows. The show happens at send, before the Before the AI scripts, so they read the entity as here.
+- **D10** (ticket 03) D3 covers the stored participants and the live scene list, so that turn gives a hidden entity no diary, stat request, choices entry or scene image. Hidden means hidden when the narration request was sent, even if the entity leaves in the same turn. An edit of a stored narration applies D3 with the hides its turn ran with, not with eye clicks made afterward.
+- **D11** (ticket 02) After an engine step, a hide stays only while a body stands there that did not leave in that step: it stayed, or it walked in. A body that left and came back does not keep the hide on by itself.
+- **D12** (ticket 02) A narration call's hold still counts while hidden. A called-over entity on Wander or Patrol leaves on the first step after the hold ends. On a Stay row there is no hold, so it leaves on the next step.
+- **D13** (ticket 03, approved by the user) A stored turn keeps the ids hidden when its narration request was sent, in an optional field that is omitted when empty. Every later read of that turn's participants uses it for D3 and D10: the commit, the Mention Reading merges and an edit of the narration. An old save reads as nobody hidden. This is a second additive save-shape change.
 
 ## User Stories
 
@@ -94,7 +99,7 @@ Filled in by this spec, not asked. Each follows from a ruling or from existing b
 
 - Today an entity at the player's location never moves until the player leaves. That rule does not apply to a hidden entity.
 - The replay also stops when an entity stands at the player's location. For a hidden entity, the replay runs through that location until it first leaves. If it walks back within the same step, it stops there and is visible, since its departure ended the hide.
-- An overdue move happens on the next engine step. An entity that narration called over and the player then hid goes back to its **Schedule** the same way.
+- An overdue move happens on the next engine step. An entity that narration called over and the player then hid goes back to its **Schedule** once its hold ends (D12).
 - Idle times, holds and Patrol stops keep their current meaning.
 - An entity with no kind has no Routine, so only the player leaving, naming it or the eye ends its hide.
 - Narration can neither call a hidden entity over nor start its follow, the same refusal an Away row gives. It gets no location request; ticket 01 owns that part with the other direct readers of a stored position.

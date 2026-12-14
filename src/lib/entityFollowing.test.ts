@@ -5,10 +5,12 @@ import {
   joinEntityMoves, movedPositions, NO_ENTITY_MOVES, type FollowerState,
 } from './entityFollowing';
 import { defaultEntityLocationPrompt } from '@/components/game/GamePrompts';
+import { withWorldWrites } from './chainedWorld';
 import { castCourses } from './entityKind';
 import { storyMinute } from './gameClock';
 import { positionWorld } from './positionPlay';
 import type { EntityCodeWrite } from './statCodeExecutor';
+import type { SandboxState } from './statCodeTurn';
 import { startsOf } from '@/lib/entityKind';
 import { oneRoutine } from '@/test/routines';
 
@@ -216,10 +218,33 @@ describe("a script's entity writes", () => {
 
   it('lays the writes over the chain for the next script, Generic entities untouched', () => {
     const next = chainEntityWrites(
-      { positions: { corvin: 'keep' }, followers: [], waiting: ['corvin'] },
+      { positions: { corvin: 'keep' }, followers: [], waiting: ['corvin'], hides: {} },
       [{ entity: 'corvin', kind: 'follow' }, { entity: 'moths', kind: 'follow' }], 'inn', (id) => id !== 'moths',
     );
-    expect(next).toEqual({ positions: { corvin: 'inn' }, followers: ['corvin'], waiting: [] });
+    expect(next).toEqual({ positions: { corvin: 'inn' }, followers: ['corvin'], waiting: [], hides: {} });
+  });
+
+  it('keeps the Hide of an entity with no kind, which the commit moves nowhere', () => {
+    const statue: Entity = { id: 'statue', name: 'statue', locations: ['inn'] };
+    const write = { entity: 'statue', kind: 'move', location: 'inn' } as const;
+    const before = { ...state(AT_INN), hides: { statue: 'inn' } };
+    expect(writes(before, write).hides).toEqual({ statue: 'inn' });
+    // Only the fields the chain reads for an entity write.
+    const read = { hides: before.hides, ownerTraits: { entities: [statue] } } as unknown as SandboxState;
+    expect(withWorldWrites(read, { entities: [write] }).hides).toEqual({ statue: 'inn' });
+  });
+
+  it.each([
+    ["a move to the player's place", { entity: 'corvin', kind: 'move', location: 'inn' }, {}],
+    ['a follow', { entity: 'corvin', kind: 'follow' }, {}],
+    ['a move elsewhere', { entity: 'corvin', kind: 'move', location: 'keep' }, {}],
+    ['an unfollow', { entity: 'corvin', kind: 'unfollow' }, { corvin: 'inn' }],
+  ] as const)('ends a Hide on %s, for the commit and for the next script', (_name, write, hides) => {
+    const before = { ...state(AT_INN), hides: { corvin: 'inn' } };
+    expect(writes(before, write).hides).toEqual(hides);
+    // Only the fields the chain reads for an entity write.
+    const read = { positions: AT_INN, followers: [], waiting: [], hides: before.hides, ownerTraits: { entities: CAST } };
+    expect(withWorldWrites(read as unknown as SandboxState, { entities: [write] }).hides).toEqual(hides);
   });
 });
 

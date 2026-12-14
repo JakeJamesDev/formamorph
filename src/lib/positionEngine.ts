@@ -211,10 +211,12 @@ function pickWander(places: readonly WanderPlace[], current: string | undefined,
 const nextStop = (stops: readonly LiveStop[], last: number | undefined): LiveStop =>
   (last === undefined ? undefined : stops.find((s) => s.index > last)) ?? stops[0];
 
-/** One Unique entity's position and state while the engine works on it. */
+/** One body's position and state while the engine works on it. */
 interface Body {
   pos: string | undefined;
   st: UniqueState;
+  /** Set when a hidden body left the player's place in this step. */
+  left?: boolean;
 }
 
 /** The row starts at `t`. Patrol begins at stop 1; Wander keeps a place of its own or picks one. */
@@ -324,7 +326,7 @@ function followAfterSwap(
 
 function advanceOne(
   course: Course, saved: UniqueState | undefined, savedPos: string | undefined,
-  scene: PositionScene, random: () => number, connected: ConnectedCache,
+  scene: PositionScene, random: () => number, connected: ConnectedCache, hiddenHere: boolean,
 ): Body | undefined {
   const { now, playerAt } = scene;
   const rolls = keptRolls(course, saved);
@@ -380,7 +382,8 @@ function advanceOne(
     body.st = { ...body.st, follow: undefined };
   }
 
-  if (!fresh && playerAt !== undefined && body.pos === playerAt) return pause(); // nobody leaves mid-scene
+  const hidden = hiddenHere && body.pos === playerAt;
+  if (!fresh && !hidden && playerAt !== undefined && body.pos === playerAt) return pause(); // nobody leaves mid-scene
 
   const hold = body.st.hold;
   if (hold) {
@@ -390,17 +393,23 @@ function advanceOne(
     body.st = { ...body.st, hold: undefined };
   }
 
-  replay(body, start, reach, cursor, scene, random);
-  return pause();
+  const left = replay(body, start, reach, cursor, scene, random, hidden);
+  return { ...pause(), left };
 }
 
-/** Every row edge and idle of `start` replayed in clock order from `cursor` up to now (Q83). */
-function replay(body: Body, start: EntityStart, reach: ReadonlySet<string>, cursor: number, scene: PositionScene, random: () => number): void {
+/** Every row edge and idle of `start` replayed in clock order from `cursor` up to now (Q83). It stops at the player's
+ *  place; a `hidden` body runs on through it until it first leaves. True when a hidden body left. */
+function replay(
+  body: Body, start: EntityStart, reach: ReadonlySet<string>, cursor: number, scene: PositionScene, random: () => number, hidden: boolean,
+): boolean {
   const live = (t: number) => liveRow(start, rowAt(start, t), reach);
   const first = live(cursor);
   if (first.rowId !== body.st.rowId) enterRow(body, first, cursor, random);
   else if (!body.pos || !placesOf(first.action).includes(body.pos)) stepRow(body, first, cursor, random);
-  while (body.pos === undefined || body.pos !== scene.playerAt) {
+  let left = false;
+  for (;;) {
+    if (hidden && body.pos !== scene.playerAt) left = true;
+    if (body.pos !== undefined && body.pos === scene.playerAt && (!hidden || left)) break;
     const t = Math.max(cursor, Math.min(nextBoundary(start, cursor), body.st.idleEnd ?? Infinity));
     if (!(t <= scene.now)) break;
     cursor = t;
@@ -408,31 +417,41 @@ function replay(body: Body, start: EntityStart, reach: ReadonlySet<string>, curs
     if (row.rowId !== body.st.rowId) enterRow(body, row, t, random);
     else if (body.st.idleEnd !== undefined && body.st.idleEnd <= t) stepRow(body, row, t, random);
   }
+  return left;
 }
 
 /** One Generic Entity Instance placed for now: a new one begins at its Start's place, and one at the player's place
- *  stays until the player leaves. */
+ *  stays until the player leaves, unless it is hidden there. */
 function advanceGenericEntityInstance(
   start: EntityStart, saved: GenericEntityInstanceState | undefined, scene: PositionScene, random: () => number, connected: ConnectedCache,
-): GenericEntityInstanceState {
+  hiddenHere: boolean,
+): { state: GenericEntityInstanceState; left: boolean } {
   const { now, playerAt } = scene;
   const body: Body = saved
     ? { pos: saved.position, st: { startId: start.id, rowId: saved.rowId, lastRun: saved.lastRun, idleEnd: saved.idleEnd, stop: saved.stop } }
     : { pos: start.place, st: { startId: start.id, lastRun: now } };
-  if (!(saved && playerAt !== undefined && body.pos === playerAt)) {
-    replay(body, start, connected(start.place), Math.min(body.st.lastRun, now), scene, random);
-  }
+  const stoodHere = !!saved && playerAt !== undefined && body.pos === playerAt;
+  const hidden = stoodHere && hiddenHere;
+  const left = !stoodHere || hidden
+    ? replay(body, start, connected(start.place), Math.min(body.st.lastRun, now), scene, random, hidden)
+    : false;
   const { rowId, idleEnd, stop } = body.st;
-  return tidy({ position: body.pos, rowId, lastRun: now, idleEnd, stop });
+  return { state: tidy({ position: body.pos, rowId, lastRun: now, idleEnd, stop }), left };
 }
 
 /** Every Generic Entity Instance of `routine`, one per Start. A record whose Start is gone is dropped, so an off
  *  Routine's instances leave and come back fresh (Q5, Q11). */
 function advanceGeneric(
   routine: PlayedRoutine, saved: Readonly<Record<string, GenericEntityInstanceState>> | undefined, scene: PositionScene, random: () => number,
-  connected: ConnectedCache,
-): Record<string, GenericEntityInstanceState> {
-  return Object.fromEntries(routine.starts.map((start) => [start.id, advanceGenericEntityInstance(start, saved?.[start.id], scene, random, connected)]));
+  connected: ConnectedCache, hiddenHere: boolean,
+): { instances: Record<string, GenericEntityInstanceState>; stillHidden: boolean } {
+  const copies = routine.starts.map((start) => ({
+    id: start.id, ...advanceGenericEntityInstance(start, saved?.[start.id], scene, random, connected, hiddenHere),
+  }));
+  return {
+    instances: Object.fromEntries(copies.map((copy) => [copy.id, copy.state])),
+    stillHidden: copies.some((copy) => !copy.left && copy.state.position === scene.playerAt),
+  };
 }
 
 /** Strips undefined fields, so a saved state carries only what it holds. */
@@ -446,7 +465,8 @@ function tidy<T extends object>(st: T): T {
  * Every course in `courses` placed for `scene.now`. A Unique entity: each Routine's Start rolled on first sight, a
  * swap to the applying Routine's kept roll, the schedule replayed since the last run, followers led to the player or
  * left waiting, holds and waits released. A Generic entity: each Start of the applying Routine's Generic Entity
- * Instance replayed the same way. Characters outside `courses` keep their positions.
+ * Instance replayed the same way. Characters outside `courses` keep their positions. A Hide at the player's place ends
+ * once no body that stayed or walked in stands there.
  */
 export function advancePositions(
   courses: readonly Course[], book: PositionBook, scene: PositionScene, random: () => number,
@@ -455,17 +475,21 @@ export function advancePositions(
   const uniques = { ...book.uniques };
   const generics = { ...book.generics };
   const connected = connectedCache(scene);
+  const departed = new Set<string>();
   for (const authored of courses) {
     const course = resolveCourse(authored, scene);
     const { id } = course;
+    const hiddenHere = scene.playerAt !== undefined && book.hides[id] === scene.playerAt;
     if (course.generic) {
       const leg = playedRoutineFrom(course, course.routines.find((r) => r.id === course.applying));
-      const entityInstances = advanceGeneric(leg, book.generics[id], scene, random, connected);
-      if (Object.keys(entityInstances).length) generics[id] = entityInstances;
+      const { instances, stillHidden } = advanceGeneric(leg, book.generics[id], scene, random, connected, hiddenHere);
+      if (Object.keys(instances).length) generics[id] = instances;
       else delete generics[id];
+      if (hiddenHere && !stillHidden) departed.add(id);
       continue;
     }
-    const body = advanceOne(course, book.uniques[id], book.positions[id], scene, random, connected);
+    const body = advanceOne(course, book.uniques[id], book.positions[id], scene, random, connected, hiddenHere);
+    if (body?.left) departed.add(id);
     if (!body) {
       delete uniques[id];
       delete positions[id];
@@ -475,7 +499,10 @@ export function advancePositions(
     else positions[id] = body.pos;
     uniques[id] = tidy(body.st);
   }
-  return { positions, uniques, generics, hides: book.hides };
+  const hides = departed.size
+    ? Object.fromEntries(Object.entries(book.hides).filter(([id]) => !departed.has(id)))
+    : book.hides;
+  return { positions, uniques, generics, hides };
 }
 
 /** The places each Generic entity's Generic Entity Instances stand at, deduped, by Generic entity id. */
@@ -574,7 +601,7 @@ function holdFor(
 
 /** A narration pull brings `course` to `to`. Refused for a follower, a waiting character, a Strict row and a
  *  place not allowed (Q26, Q36). On a Stay row it needs no hold: nobody moves at the player location, so it
- *  goes back once the player leaves (Q40). */
+ *  goes back once the player leaves (Q40), or on the next step while hidden. */
 export function pullUnique(book: PositionBook, course: Course, to: string, scene: PositionScene): PositionBook {
   const st = book.uniques[course.id];
   if (!st || st.follow || isKeptOffNow(course, st, scene.now) || !allowedPlaces(course, st, scene).has(to)) return book;

@@ -1,7 +1,7 @@
 import type { SandboxMemory, WorldWrites } from './statCodeExecutor';
 import type { SandboxState } from './statCodeTurn';
 import { chainEntityWrites } from './entityFollowing';
-import { isGeneric } from './entityKind';
+import { isGeneric, isUnique } from './entityKind';
 import { sameCharacterName } from './entityMatch';
 import { dayAndHour, daypart, FLAT_HOURS_PER_TURN } from './gameClock';
 import { startsMet } from './presence';
@@ -107,11 +107,12 @@ export function withWorldWrites(state: SandboxState, writes: WorldWrites | undef
 
   if (writes.entities?.length) {
     const generics = new Set((next.ownerTraits.entities ?? []).filter(isGeneric).map((entity) => entity.id));
+    const noKind = new Set((next.ownerTraits.entities ?? []).filter((entity) => !isUnique(entity) && !isGeneric(entity)).map((entity) => entity.id));
     const moved = chainEntityWrites(
-      { positions: next.positions ?? {}, followers: next.followers ?? [], waiting: next.waiting ?? [] },
-      writes.entities, next.places?.location?.id, (id) => !generics.has(id),
+      { positions: next.positions ?? {}, followers: next.followers ?? [], waiting: next.waiting ?? [], hides: next.hides ?? {} },
+      writes.entities, next.places?.location?.id, (id) => !generics.has(id), (id) => !generics.has(id) && !noKind.has(id),
     );
-    next = { ...next, positions: moved.positions, followers: moved.followers, waiting: moved.waiting };
+    next = { ...next, positions: moved.positions, followers: moved.followers, waiting: moved.waiting, hides: moved.hides };
     const meets = writes.entities.flatMap((write) => (write.kind === 'meet' ? [write.entity] : []));
     if (meets.length) {
       const { ownerTraits } = next;

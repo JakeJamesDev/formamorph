@@ -669,6 +669,7 @@ How the calls apply:
 
 - **The writes apply when the turn ends**, after the player's move, the followers and the AI's entity answers. So a script's write wins over the AI's answer. Which scripts read a write before then depends on the timing. See [Where Each Timing Reads Entities](#where-each-timing-reads-entities).
 - **Calls apply in call order**, across every script of the turn. The last call on an entity wins.
+- **`move()` and `follow()` show an entity the player hid.** The write ends the player's hide, and later scripts of the turn read the entity's location again.
 - **Three targets stop the script with an error:** a location your world does not have, the persona (which moves with the player), and an unknown entity name.
 - **A When a Trait Switches script that runs outside a turn applies none of them.**
 - **In suggest mode, a script's write wins over a waiting "come along".** The AI can ask an entity to come along, and that entity waits for **Go**. A write on the entity ends its wait.
