@@ -1,6 +1,7 @@
 # Spec: On-Device Downloads
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-14, tickets 01 to 05, last landing 1072064b6. Review: spec text corrected, one gap fixed in 537129585. 4 gaps deferred to the backlog. Gates green on 2026-12-14.
 Spec session: on-device-downloads — spec
 
 Rulings are Q1 to Q17, listed under Rulings below. The prototype and its verdict are under Further Notes.
@@ -109,7 +110,7 @@ The user confirmed these points together with the rulings: the list shows in Sim
 - Progress and errors live in memory. What is on the device is read from the caches, not from a stored flag. A browser can clear a cache by itself, and then the row goes back to Download.
 - The module does not start anything by itself. The features start their downloads as today.
 
-The shape each item gives, trimmed from the prototype's store and adjusted to the rulings:
+The shape each item gives, as landed:
 
 ```ts
 type DownloadId = 'semanticModel' | 'characterMentions' | 'textToSpeech' | 'nvidiaEngine' | 'linkedImages';
@@ -119,9 +120,17 @@ interface DownloadItem {
   phase: DownloadPhase;
   progress: { loaded: number; total: number } | null; // null: running, size not known yet
   error: string | null;
-  bytes: number | null;        // download size while absent, size on the device when ready
-  hasFiles: boolean;           // Delete is on, whatever the phase or the support
+  size: { bytes: number; where: 'device' | 'download' } | null;
+  arrived?: number;            // bytes of a stopped download that the next one continues from
+  storedBytes: number;         // Delete is on while there are any, whatever the phase or the support
   unsupported: string | null;  // the reason, shown in the description line
+  inUse?: string | null;       // the files in use, for an item that can download others beside them
+  hidden?: boolean;            // a list that opens leaves the item out
+  step?: string | null;        // what runs after the transfer; it can't be canceled
+  notice?: string | null;
+  deleteWarning?: string | null;
+  finished: boolean;           // the last download got its files in
+  canDownload: boolean;
   usedBy: string[];            // names of the active settings that Delete turns off
 }
 ```
@@ -170,7 +179,8 @@ interface DownloadItem {
 - Download also gets the default voice, so speech works offline after it. A voice that does not arrive does not fail the download, and a missing voice does not change the ready state. Other voices arrive at their first use.
 - When the window's download ends while the game is open, the voice model starts, also with the window closed. After the player leaves the game, the download still finishes, but the model does not start.
 - A failed download shows its error in the window above Load Model, with no toast, and moves no control. A model that fails to start keeps its toast.
-- A player who is offline with only the older official files still gets speech from them. That failed download is quiet: no error on the row, and no circle. A failed Download from the list shows its error.
+- A player who is offline with only the older official files still gets speech from them. That failed download is quiet: no error on the row, and no circle. A failed Download from the list shows its error, also when a game joined it.
+- Retry in the list after a failure gets the files but does not start the voice model. The player selects Load Model.
 - Cancel removes only the files of the present model. The older official files and the saved voices stay.
 - Delete removes the model, the saved voices and the older official files that a past build can have left. It frees a loaded voice model and stops a generation in progress. Audio that already exists plays to its end.
 - Without WebGPU the row is disabled, with the reason that the Text to Speech window gives.
@@ -186,7 +196,9 @@ interface DownloadItem {
 - While the app checks and installs the files, the status line says so and the first slot is empty. The circle stays full.
 - The reason and the errors use the panel's texts. The link to a newer driver and Retry CUDA stay in the panel only.
 - After an app update that needs new files, the app replaces them by itself, and the engine uses Vulkan meanwhile. The row says so. A failed replacement is not quiet: the row shows the error and Retry, and the circle shows the failure. A canceled replacement stays skipped for that version, as today.
-- As landed, the module's item can't be absent, can't show a step after the transfer, and can't add a line to the Delete confirmation that depends on the moment. This row needs all three, so its ticket adds them to the item shape as optional parts. The rules that all items share stay as they are.
+- `hidden`, `step`, `notice` and `deleteWarning` are in the item shape for this row.
+- A partial download takes its full size on disk from its start, so Delete frees that size even after an early Cancel.
+- The list picks its rows when it opens. If the card check ends later, the row shows at the next opening.
 - Cancel keeps the partial files, and the next download continues from them. For every other item, Cancel deletes the partial files.
 
 **Linked Images**
@@ -218,7 +230,8 @@ interface DownloadItem {
 - In the main menu it is the leftmost item of the footer's right group. In the game it is the leftmost item of the button row. Nothing sits to its left, so it moves nothing when it comes or goes.
 - The popover lists what runs and what failed. A row that ends stays until the popover closes. Only a finished download is marked as done. A canceled or deleted one shows its description and Download in the same slot. After a canceled update or model change, the row shows its description and an empty slot. If the popover is open when the last download ends, the circle stays until it closes.
 - Opening and closing the popover marks the failures as seen. A new failure shows the circle again.
-- Manage Downloads opens Settings at the Downloads section.
+- Manage Downloads opens Settings at the Downloads section. It is always beside the circle, so a new row moves nothing. In the game it is therefore at the top of the popover.
+- Beside a collapsed right side, the Full Height story is 48 px narrower at all times, so it does not move when the circle comes. At Reading Width with both sides collapsed at 1280, the circle is over the end of the context bar and covers no button.
 - In a mobile game, the ring is drawn on the ⋯ button. Its menu gets a Downloads row at the top, which opens the list. The menu decides when it opens whether to show the row, and keeps that answer while it is open. Selecting the row marks the failures as seen, because the list shows them. Opening and closing the menu alone does not.
 
 ### Copy, docs and references
@@ -271,4 +284,9 @@ A live check covers what these cannot: one real download and delete of each mode
 **Risks to settle first while building.**
 
 - The voice library downloads its files itself today. Check early that it opens files that the app put in the cache, with no request to the network.
-- Check that a canceled Semantic Model download really stops the transfer, and not only its display.
+- Check that a canceled Semantic Model download really stops the transfer, and not only its display. Settled in ticket 05: at most 1.5 MB more arrived after a cancel at the real host.
+
+**Not settled by this spec.** Both work as they did before this effort, and both are in the backlog.
+
+- A failed change of Mentions Model stops Character Mentions until Retry, although the earlier model's files stay.
+- A Character Mentions model that is on the device but does not start shows as a failed download, in the list and in the circle.
