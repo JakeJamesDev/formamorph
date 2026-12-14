@@ -13,27 +13,12 @@ import { ListDetailFirstRow } from '@/components/ui/list-detail';
 import { Hint } from '@/components/ui/typography';
 import { WorldInput } from '@/components/editor/WorldField';
 import { fieldFrame } from '@/lib/historyField';
+import { PICK_PRESETS, pickPresetOf, type PickPreset } from '@/lib/pickCount';
 import { GroupAiHeadingField } from '@/components/editor/GroupAiHeadingField';
 
 /** The ⓘ body beside Pick Count. */
 // eslint-disable-next-line react-refresh/only-export-components -- the ⓘ copy stays beside its field; a reload costs nothing here
 export const pickCountInfo = (): string => i18n.t(($) => $.editor.groupManager.pickCountInfo);
-
-type PickPreset = 'any' | 'exactlyOne' | 'upToOne' | 'custom';
-
-const PRESETS: Record<Exclude<PickPreset, 'custom'>, Pick<TraitGroup, 'minPicks' | 'maxPicks'>> = {
-  any: { minPicks: undefined, maxPicks: undefined },
-  exactlyOne: { minPicks: 1, maxPicks: 1 },
-  upToOne: { minPicks: undefined, maxPicks: 1 },
-};
-
-/** The preset a group's counts match; custom when none does. */
-function presetOf({ minPicks, maxPicks }: TraitGroup): PickPreset {
-  const min = minPicks ?? 0;
-  if (maxPicks === undefined) return min === 0 ? 'any' : 'custom';
-  if (maxPicks === 1) return min === 0 ? 'upToOne' : min === 1 ? 'exactlyOne' : 'custom';
-  return 'custom';
-}
 
 /** A count field's value: blank is absent, anything else a whole number of at least 0. */
 const countOf = (text: string): number | undefined =>
@@ -62,7 +47,7 @@ const GroupManager = ({ group, ownerId, readOnly = false, detailsHeader, details
   const [customFor, setCustomFor] = useState<string | null>(null);
 
   if (!editingGroup) return null;
-  const preset: PickPreset = customFor === editingGroup.id ? 'custom' : presetOf(editingGroup);
+  const preset: PickPreset = customFor === editingGroup.id ? 'custom' : pickPresetOf(editingGroup);
   const blueprints = editingGroup.system === 'blueprints';
 
   const nameField = (
@@ -134,7 +119,7 @@ const GroupManager = ({ group, ownerId, readOnly = false, detailsHeader, details
           onValueChange={(value) => {
             const next = value as PickPreset;
             setCustomFor(next === 'custom' ? editingGroup.id : null);
-            if (next !== 'custom') apply(PRESETS[next]);
+            if (next !== 'custom') apply(PICK_PRESETS[next]);
           }}
         >
           <SelectTrigger id={`pick-count-${editingGroup.id}`} {...fieldFrame('pickCount')}>

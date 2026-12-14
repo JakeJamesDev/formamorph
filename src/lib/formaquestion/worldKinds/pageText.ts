@@ -13,6 +13,9 @@ export const field = (label: string, value: string | undefined): string | undefi
 /** The facts line: the parts that hold a value, joined. */
 export const facts = (...parts: (string | false | undefined | null)[]): string => parts.filter(Boolean).join(' · ');
 
+/** A switch with both states said, so "off" does not read as "not listed". */
+export const onOff = (label: string, on: boolean | undefined): string => `${label}: ${on ? 'on' : 'off'}`;
+
 /** A bullet per row, or nothing for no rows. */
 export const bullets = (rows: readonly string[]): string | undefined => (rows.length > 0 ? rows.map((row) => `- ${row}`).join('\n') : undefined);
 

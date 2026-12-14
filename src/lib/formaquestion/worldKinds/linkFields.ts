@@ -4,16 +4,15 @@ import { rowAmountShown, rowPerText } from '@/lib/regenUnits';
 import { statBroughtIds, statLinkState, statOriginalOf } from '@/lib/statLinks';
 import { linkedTraits } from '@/lib/traitLinks';
 import type { BlueprintOverrides, Entity, Stat, StatLink, StatLinkFields, TraitLink, TraitLinkFields } from '@/types';
+import { colorBindingsText, morphBindingsText } from './appearanceText';
+import { bandsText } from './descriptorText';
 import { variantText } from './fieldTable';
 import type { PageContext } from './pageContext';
-import { bullets } from './pageText';
+import { bullets, onOff } from './pageText';
 import { pinsText } from './pinLines';
 import { scriptsText } from './scriptFields';
-import { temporarySkip, type Skip } from './skips';
 import { regenRow } from './statFields';
 import { MODE_WORDS, traitRowFields } from './traitFields';
-
-const onOff = (label: string, on: boolean): string => `${label}: ${on ? 'on' : 'off'}`;
 
 /** The rows of a list under their label, or "none". */
 const listUnder = (label: string, rows: string | undefined): string => (rows ? `${label}:\n${rows}` : `${label}: none`);
@@ -37,20 +36,20 @@ const TRAIT_CHANGES: TraitChanges = {
   scripts: (scripts, _link, page) => listUnder('Scripts', scriptsText(scripts, page) || undefined),
 };
 
-/** A changed field whose content another ticket prints: the line names it until then. */
-interface NamedOnly { changed: string; content: Skip }
-const named = (changed: string, content: Skip): NamedOnly => ({ changed, content });
-const BINDINGS = temporarySkip('11', 'The content of a link’s morph and color bindings');
-const DESCRIPTORS = named('Descriptors', temporarySkip('11', 'The content of a link’s descriptors and their threshold unit'));
-
 interface LinkedStat { entity: Entity; statId: string; fields: StatLinkFields }
-type StatChanges = { [K in keyof StatLinkFields]: Change<StatLinkFields[K], LinkedStat> | NamedOnly };
+type StatChanges = { [K in keyof StatLinkFields]: Change<StatLinkFields[K], LinkedStat> };
 
 /** Regen and its unit are one field on screen, so either override prints the one line. */
 const regenText = (_value: unknown, { fields }: LinkedStat): string => {
   const row = regenRow(fields);
   return `Regen: ${rowAmountShown(row)}${rowPerText(row)}`;
 };
+
+/** Bands and their unit are one list on screen, so either override prints it. */
+const changedBands = (_value: unknown, { fields }: LinkedStat, page: PageContext): string => listUnder('Descriptors', bandsText(fields, page));
+
+/** A changed Appearance list under the tab's own label, or "none" for a link that clears it. */
+const changedList = (label: string, text: string | undefined): string => text?.replace(/^\*\*(.+?):\*\*/, '$1:') ?? `${label}: none`;
 
 const STAT_CHANGES: StatChanges = {
   type: (type) => `Type: ${type}`,
@@ -60,11 +59,11 @@ const STAT_CHANGES: StatChanges = {
   value: (value) => `Base Value: ${value}`,
   regen: regenText,
   regenUnit: regenText,
-  descriptors: DESCRIPTORS,
-  thresholdUnit: DESCRIPTORS,
+  descriptors: changedBands,
+  thresholdUnit: changedBands,
   scripts: (scripts, _link, page) => listUnder('Scripts', scriptsText(scripts, page) || undefined),
-  morphBindings: named('Morph Bindings', BINDINGS),
-  colorBindings: named('Color Bindings', BINDINGS),
+  morphBindings: (bindings) => changedList('Sliders', morphBindingsText(bindings)),
+  colorBindings: (bindings) => changedList('Colors', colorBindingsText(bindings)),
   enabledWhen: (rows, { entity, statId }, page) => `Enabled: ${page.conditions.rows(page.conditions.statHost(statId, entity), rows)}`,
   hidden: (on) => onOff('Hidden', on),
   noIncrease: (on) => onOff("Don't Increase", on),
@@ -77,23 +76,15 @@ const STAT_CHANGES: StatChanges = {
 const changeItem = (text: string): string => `  - ${text.replace(/\n/g, '\n    ')}`;
 
 /** The changes of one linked record as printed, in the table's order. */
-function changeLines<F, L>(
-  table: { [K in keyof F]: Change<F[K], L> | NamedOnly }, overrides: BlueprintOverrides<F> | undefined, link: L, page: PageContext,
-): string[] {
+function changeLines<F, L>(table: { [K in keyof F]: Change<F[K], L> }, overrides: BlueprintOverrides<F> | undefined, link: L, page: PageContext): string[] {
   const set = (overrides ?? {}) as Record<string, { value: unknown } | undefined>;
-  const namedOnly: string[] = [];
-  const lines: string[] = [];
   // Each entry takes its own field's value, which TypeScript cannot follow over the keys.
-  for (const [field, entry] of Object.entries(table) as [string, Change<unknown, L> | NamedOnly][]) {
+  const changed = (Object.entries(table) as [string, Change<unknown, L>][]).flatMap(([field, print]) => {
     const override = set[field];
-    if (!override) continue;
-    if (typeof entry === 'function') lines.push(entry(override.value, link, page));
-    else namedOnly.push(entry.changed);
-  }
+    return override ? [print(override.value, link, page)] : [];
+  });
   // Two fields can share one line, such as Regen and its unit.
-  const shown = [...new Set(lines)];
-  if (namedOnly.length) shown.push(`changed: ${[...new Set(namedOnly)].join(', ')}`);
-  return shown.map(changeItem);
+  return [...new Set(changed)].map(changeItem);
 }
 
 const linkItem = (name: string, changes: readonly string[]): string => (changes.length ? `- ${name}:\n${changes.join('\n')}` : `- ${name}: no changes`);

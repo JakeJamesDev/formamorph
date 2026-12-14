@@ -22,7 +22,7 @@ import type { PageContext } from './pageContext';
 import { field } from './pageText';
 import { placesWorldOf } from './places';
 import { startingItemsText } from './startingItems';
-import { skip, temporarySkip } from './skips';
+import { skip } from './skips';
 
 const ID = skip('An id');
 
@@ -164,11 +164,11 @@ export const ENTITY_FIELDS: FieldTable<Entity, EntityPanelTab> = {
     // A persona holds only its Start Locations, so the Presence tab has no On Map for it.
     onMap: fact('presence', 'On Map', (entity) => (holdsStartList(entity) ? undefined : ON_MAP_WORDS[onMapOf(entity)])),
     traits: rows('traits', traitsText),
-    traitGroups: temporarySkip('11', 'The entity’s own trait groups'),
+    traitGroups: skip('The pages of its own traits hold each group'),
     traitLinks: { in: 'traits' },
     traitPlacement: skip('Its node’s place in the Traits tree'),
     stats: rows('stats', statsText),
-    statGroups: temporarySkip('11', 'The entity’s own stat groups'),
+    statGroups: skip('The pages of its own stats hold each group'),
     statLinks: { in: 'stats' },
     statPlacement: skip('Its node’s place in the Stats tree'),
     placeholders: rows('placeholders', (entity, page) => ownedPlaceholderLines(entity.placeholders, page)),

@@ -9,7 +9,7 @@ import type { PageContext } from './pageContext';
 import { bullets, signed } from './pageText';
 import { scriptsText } from './scriptFields';
 import { skip } from './skips';
-import { usedByText } from './usedBy';
+import { parenthetical, usedByText } from './usedBy';
 
 const ID = skip('An id');
 
@@ -36,11 +36,6 @@ function stackText({ stackMode, maxCopies }: Effect): string {
 
 const applies = (effectId: string) => <R extends TraitRow | ItemModifierRow>(row: R): row is R & EffectModifierRow =>
   row.kind === 'effect' && row.effectId === effectId;
-
-const parenthetical = (...parts: (string | undefined)[]): string => {
-  const shown = parts.filter(Boolean).join(', ');
-  return shown ? ` (${shown})` : '';
-};
 
 const itemGivers = (effectId: string, items: readonly Item[]): string[] => items.flatMap((item) =>
   item.modifiers.filter(applies(effectId)).map((row) =>

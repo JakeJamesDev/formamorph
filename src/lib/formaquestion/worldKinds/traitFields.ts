@@ -2,12 +2,17 @@
 import { FACET_LABEL } from '@/lib/inventory/effects';
 import { TRAIT_PANEL_TABS, type TraitPanelTab } from '@/views/traitPanelTabs';
 import type { Stat, Trait, TraitMode, TraitRow } from '@/types';
+import { colorPinsText, morphPinsText } from './appearanceText';
 import { block, flag, rows, text, variantText, word, type FieldTable, type VariantTables } from './fieldTable';
+import { traitGroupText } from './groupText';
 import { bodyWord, effectWord, powerWord, traitWord } from './modifierText';
 import type { PageContext } from './pageContext';
 import { bullets, signed } from './pageText';
+import { pinsText } from './pinLines';
 import { scriptsText } from './scriptFields';
-import { skip, temporarySkip } from './skips';
+import { skip } from './skips';
+import { traitUsers } from './traitUsers';
+import { usedByText } from './usedBy';
 
 const ID = skip('An id');
 const UNREAD_SPAN = skip('A trait row ignores its duration');
@@ -42,11 +47,9 @@ function rowsText(trait: Trait, page: PageContext): string | undefined {
 /** The words of a trait's mode; Optional is the default, which its own page leaves unsaid. */
 export const MODE_WORDS: Record<TraitMode | 'optional', string> = { alwaysOn: 'Always on', hidden: 'Hidden', optional: 'Optional' };
 
-const PINS = temporarySkip('11', 'The Placeholder pins');
-
 export const TRAIT_FIELDS: FieldTable<Trait, TraitPanelTab> = {
   tabs: TRAIT_PANEL_TABS,
-  noFacts: { appearance: temporarySkip('11', 'The morph and color pins'), pins: PINS },
+  noFacts: {},
   fields: {
     id: ID,
     name: 'title',
@@ -57,12 +60,13 @@ export const TRAIT_FIELDS: FieldTable<Trait, TraitPanelTab> = {
     mode: word('availability', ({ mode }) => (mode ? MODE_WORDS[mode] : undefined)),
     requires: block('availability', (trait, page) =>
       `**Requires:** ${page.conditions.rows(page.conditions.traitHost(trait.id, page.entityHolding(trait)), trait.requires)}`),
-    groupId: temporarySkip('11', 'The group and its pick limits'),
+    groupId: block('availability', traitGroupText),
     modifiers: rows('stats', rowsText),
-    morphPins: temporarySkip('11', 'The morph pins'),
-    colorPins: temporarySkip('11', 'The color pins'),
-    placeholderPins: PINS,
+    morphPins: block('appearance', (trait) => morphPinsText(trait.morphPins)),
+    colorPins: block('appearance', (trait) => colorPinsText(trait.colorPins)),
+    placeholderPins: block('pins', (trait, page) => `**Placeholder Pins:**${pinsText(trait.placeholderPins, page)}`),
     scripts: block('scripts', (trait, page) => scriptsText(trait.scripts, page)),
     order: skip('Sibling order in the editor’s list'),
   },
+  also: [block('details', (trait, page) => usedByText(traitUsers(trait, page), 'No Condition, row or link names it.'))],
 };

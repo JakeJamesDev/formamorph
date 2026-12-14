@@ -15,7 +15,7 @@ const STAT: Required<Stat> = {
   id: 'grit', name: 'Grit', type: 'number', description: 'How long you hold on.', min: 0, max: 80, starting: 40, value: 55, regen: 2, regenUnit: 'days',
   descriptors: [{ id: 'd1', threshold: 0, description: 'Shaking.' }, { id: 'd2', threshold: 50, description: 'Steady.' }],
   thresholdUnit: 'percent', scripts: [{ id: 's1', name: 'Brace', timing: 'before', code: 'return 1;', order: 0 }],
-  morphBindings: [], colorBindings: [], enabledWhen: CONDITION, hidden: true,
+  morphBindings: [{ name: 'Fat', by: 0.5 }], colorBindings: [{ channel: 'skin', color: '#ff0000' }], enabledWhen: CONDITION, hidden: true,
   noIncrease: true, noIncreaseMax: true, noDecrease: true, noDecreaseMax: true, groupId: 'body', order: 3,
 };
 
@@ -40,7 +40,7 @@ const ITEM: Required<Item> = {
 
 const world = (patch: Partial<WorldIndexInput> = {}): WorldIndexInput => ({
   worldOverview: { name: 'Sedge', description: '', author: '', thumbnail: null, bgm: null, systemPrompt: '', tags: [] },
-  stats: [STAT], locations: [], entities: [], traits: [{ id: 'brave', name: 'Brave', modifiers: [] }], dictionaries: [], items: [ITEM],
+  stats: [STAT], statGroups: [{ id: 'body', name: 'Body', parentId: null }], locations: [], entities: [], traits: [{ id: 'brave', name: 'Brave', modifiers: [] }], dictionaries: [], items: [ITEM],
   effects: [{ id: 'venom', name: 'Venom', description: '', duration: { kind: 'permanent' }, modifiers: [] }],
   bodies: [{ id: 'tall', name: 'Tall', entries: [], backdrop: { kind: 'plain' }, aspect: 1 }],
   currencies: [{ id: 'goats', name: 'Goats', backing: { kind: 'name' } }],
@@ -53,10 +53,12 @@ const statPage = (stat: Stat) => sectionsOf(world({ stats: [stat] }), 'stat', st
 const itemPage = (item: Item) => sectionsOf(world({ items: [item] }), 'item', item.id).join('\n\n');
 
 const DETAILS = [
-  '### Details', 'Type: number · Min: 0 · Max: 80 · Base Value: 40 · Regen: 48 per day · Hidden', '',
+  '### Details', 'Type: number · Min: 0 · Max: 80 · Base Value: 40 · Regen: 48 per day · Hidden · Don\'t Increase: on · Don\'t Increase Max: on · Don\'t Decrease: on · Don\'t Decrease Max: on', '',
   '**Description:** How long you hold on.', '',
   '**Enabled:** Brave is active', '',
-  '### Descriptors', '- From 0: Shaking.', '- From 50: Steady.', '',
+  '**Group:** Body', '', '**Members:** Grit', '',
+  '### Appearance', '**Sliders:**', '- Fat: Change By 0.5', '', '**Colors:**', '- Skin: Target Color #ff0000', '',
+  '### Descriptors', '- From 0%: Shaking.', '- From 50%: Steady.', '', '**Placeholder Pins:** none', '',
   '### Scripts', '**Script Brace (before):**', '```js', 'return 1;', '```',
 ];
 
@@ -66,7 +68,7 @@ describe('a filled stat', () => {
   });
 
   it('names the entity that owns it above its tabs', () => {
-    const input = world({ stats: [], entities: [{ id: 'mara', name: 'Mara', stats: [STAT] }] });
+    const input = world({ stats: [], entities: [{ id: 'mara', name: 'Mara', stats: [STAT], statGroups: [{ id: 'body', name: 'Body', parentId: null }] }] });
     expect(sectionsOf(input, 'stat', 'grit')).toEqual([['# Grit', '', 'Stat of Mara', '', ...DETAILS].join('\n')]);
   });
 

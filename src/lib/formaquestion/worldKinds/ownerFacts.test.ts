@@ -99,7 +99,7 @@ describe('a linked trait', () => {
 });
 
 describe('a linked stat', () => {
-  it('reads each value the link changes, and names what has no lines yet', () => {
+  it('reads each value the link changes, and prints each cleared list as none', () => {
     const page = entityPage({
       statLinks: [statLink('grit', {
         grit: {
@@ -118,14 +118,16 @@ describe('a linked stat', () => {
       '  - Max: 9',
       '  - Base Value: 4',
       '  - Regen: 1152 per day',
+      '  - Descriptors: none',
       '  - Scripts: none',
+      '  - Sliders: none',
+      '  - Colors: none',
       '  - Enabled: none',
       '  - Hidden: off',
       "  - Don't Increase: on",
       "  - Don't Increase Max: on",
       "  - Don't Decrease: off",
       "  - Don't Decrease Max: off",
-      '  - changed: Descriptors, Morph Bindings, Color Bindings',
     ].join('\n'));
   });
 

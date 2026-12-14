@@ -76,7 +76,8 @@ const PATHS: Connection[] = [
 
 const BRAVE: Required<Trait> = {
   id: 'brave', name: 'Brave', playerDescription: 'You stand firm.', aiDescription: 'They do not flinch.', groupId: 'nerve', isDefault: true, order: 1,
-  playerToggle: true, placeholderPins: [], requires: [{ all: [{ kind: 'playingAs', id: 'mara' }] }], mode: 'alwaysOn', morphPins: [], colorPins: [],
+  playerToggle: true, placeholderPins: [PIN], requires: [{ all: [{ kind: 'playingAs', id: 'mara' }] }], mode: 'alwaysOn', morphPins: [{ name: 'Fat', value: 0.5 }],
+  colorPins: [{ channel: 'hair', color: '#112233' }],
   scripts: [{ id: 's', timing: 'before', code: 'return 1;' }],
   modifiers: [
     { id: 'm1', kind: 'stat', statId: 'grit', facet: 'value', amount: 5 },
@@ -122,6 +123,7 @@ const world = (patch: Partial<WorldIndexInput> = {}): WorldIndexInput => ({
     { id: 'nerve', name: 'Nerve', type: 'number', min: 0, max: 100, regen: 0, description: '', descriptors: [], groupId: 'bp' },
   ],
   statGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+  traitGroups: [{ id: 'nerve', name: 'Nerves', parentId: null }],
   bodies: [{ id: 'tall', name: 'Tall', entries: [], backdrop: { kind: 'plain' }, aspect: 1 }],
   placeholders: [{ id: 'sky', name: 'Sky', values: [{ id: 'v1', text: 'full' }] }],
   locations: PLACES, connections: PATHS, entities: [MARA], traits: [BRAVE], effects: [VENOM],
@@ -395,10 +397,25 @@ describe('a filled trait', () => {
 
       **AI Description:** They do not flinch.
 
+      **Used by:**
+      - Entity Mara (links it)
+      - Entity Mara (Enabled)
+      - Entity Mara (Routine 1, Requires)
+      - Entity Mara (Visibility Rule of Image 1)
+      - Location North Gate (Enabled)
+      - Location North Gate (Unlocked)
+      - Location North Gate (Visibility Rule of Image 1)
+
       ### Availability
       On by default · Player can switch it · Always on
 
       **Requires:** the player is Mara
+
+      **Group:** Nerves
+
+      Pick Count: Any
+
+      **Members:** Brave
 
       ### Modifiers
       - Grit: +5
@@ -406,6 +423,17 @@ describe('a filled trait', () => {
       - Trait calm
       - Effect Venom
       - Body None
+
+      ### Appearance
+      **Sliders:**
+      - Fat: Set To 0.5
+
+      **Colors:**
+      - Hair: Set To #112233
+
+      ### Pins
+      **Placeholder Pins:**
+      - Sky = "full"
 
       ### Scripts
       **Script (before):**
@@ -429,6 +457,10 @@ describe('a filled trait', () => {
 
       Trait of Ana
 
+      ### Details
+      **Used by:**
+      No Condition, row or link names it.
+
       ### Availability
       Hidden
 
@@ -436,7 +468,10 @@ describe('a filled trait', () => {
 
       ### Modifiers
       - Her Grit: +1
-      - Max Grit: +2"
+      - Max Grit: +2
+
+      ### Pins
+      **Placeholder Pins:** none"
     `);
   });
 
@@ -446,11 +481,18 @@ describe('a filled trait', () => {
 
       Trait
 
+      ### Details
+      **Used by:**
+      - Effect Venom (gives it)
+
       ### Availability
       **Requires:** none
 
       ### Modifiers
-      None"
+      None
+
+      ### Pins
+      **Placeholder Pins:** none"
     `);
   });
 });
@@ -801,7 +843,8 @@ describe.each([
   },
   {
     kind: 'trait', table: asTable(TRAIT_FIELDS), filled: BRAVE as object, changes: TRAIT_CHANGES as object,
-    page: (value: object) => pageOf(world({ traits: [value as Trait] }), 'trait', (value as Trait).id),
+    // No links or givers: the used-by block finds them by id, and its own tests cover that.
+    page: (value: object) => pageOf(world({ traits: [value as Trait], entities: [], effects: [], locations: [], connections: [] }), 'trait', (value as Trait).id),
     needs: {} as Needs,
   },
   {

@@ -159,11 +159,11 @@ describe('a stat’s regen', () => {
     ['weeks', -3 / 168, 'Regen: -3 per week'],
     [undefined, 5, 'Regen: 5 per hour'],
   ])('set in %s reads as the author set it', (regenUnit, regen, shown) => {
-    expect(page(regen, regenUnit)).toEqual([`# Grit\n\nStat\n\n### Details\nType: number · Min: 0 · Max: 100 · Base Value: 40 · ${shown}\n\n**Description:** How long you hold on.\n\n**Enabled:** none`]);
+    expect(page(regen, regenUnit)).toEqual([`# Grit\n\nStat\n\n### Details\nType: number · Min: 0 · Max: 100 · Base Value: 40 · ${shown} · Don't Increase: off · Don't Increase Max: off · Don't Decrease: off · Don't Decrease Max: off\n\n**Description:** How long you hold on.\n\n**Enabled:** none`]);
   });
 
   it('prints nothing for a stat with none', () => {
-    expect(page(0)).toEqual(['# Grit\n\nStat\n\n### Details\nType: number · Min: 0 · Max: 100 · Base Value: 40\n\n**Description:** How long you hold on.\n\n**Enabled:** none']);
+    expect(page(0)).toEqual(['# Grit\n\nStat\n\n### Details\nType: number · Min: 0 · Max: 100 · Base Value: 40 · Don\'t Increase: off · Don\'t Increase Max: off · Don\'t Decrease: off · Don\'t Decrease Max: off\n\n**Description:** How long you hold on.\n\n**Enabled:** none']);
   });
 });
 

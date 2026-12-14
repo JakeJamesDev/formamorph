@@ -187,6 +187,10 @@ Today the compiler accepts a World Option source link that does nothing, and a p
 - The request holds one line for the open tab: what the list is, then the names. The line is in the world block, inside its character budget. It takes no section and is not a source.
 - A long list is cut at a fixed size and ends with the count of names left out.
 - Some tabs show one shared page: Overview and Openings show World details, and Equipment and Currencies show Equipment. There that page is pinned as if it were the open item, and it is a source.
+  - The selected thing decides first. On Openings, a selected location or entity pins its own page, opened at its Openings tab. World details holds only the world's own openings, so it is pinned for This World only.
+  - On Overview > Custom Prompts, the selected prompt's page is pinned. A prompt with no text has no page, so World details is pinned there.
+  - The World details source opens Overview > Details. The Equipment source opens Items > Equipment Settings.
+- **Name lines:** each name is a row that the tab shows, and an owned row names its owner, as "Courage (Mara)". The Dictionary tab names each book with its count of entries. The Scripts tab names every script row with its owner. The Media tab sends nothing (Q4).
 - A tab with no list of its own sends nothing extra.
 
 ### Page layout (Q2, Q5, Q7)
@@ -204,6 +208,9 @@ Today the compiler accepts a World Option source link that does nothing, and a p
   - A Blueprint Copy prints the values and weights it reads. A nested placeholder prints its path.
   - Where a parent sets its own weights on a shared placeholder, the owner's line says so and prints no weights. The Placeholder page gives them.
 - **Used by:** Placeholder pages list each Pin source. Effect pages list the items and traits that give them. Trait pages list every Condition that names them, and each item and trait row that gives them. Long lists are cut with a count.
+  - The Placeholder page lists its Pin sources under a Pins heading, because the editor's Pins tab shows them. It has no separate "Used by" block. Each line gives the value that the source pins. An empty list says "Nothing pins it."
+  - A Blueprint Copy's page also lists the pins on its Blueprint that the game can lay on that owner's Copy, marked "on the Blueprint", with the value as the Copy reads it. The game's own binding decides which ones reach it.
+  - The Placeholder page prints every value in full. Only the Pin source list is cut, at 30.
   - It is a bold "Used by:" block at the end of the page's first tab, or at the end of the page when the kind has no tabs. It gets no heading, because it is not an editor tab.
   - One line per row that uses the thing: the user, its owner, and how, such as "Item Ring (While Equipped, at power 2)". The cut is 30 lines, then "and N more".
   - An empty list says which users the page looked for, such as "No item or trait gives it." A script can also apply an effect, so a plain "None" would claim too much.
@@ -231,7 +238,12 @@ The inventory lists each missing fact with its tab. All of it is in scope, with 
 - **Stat regen:** shown in the chosen unit, converted as the editor does.
 - **Item stacking:** shown both ways, from the app's own stacking rule. An absent value stacks, and an item with two or more uses never does.
 - **A stat's limits for the AI:** printed with the editor's labels, such as "Don't Increase: on". The stat page (ticket 11) uses the same words as a stat link's line (ticket 10).
-- **Descriptor threshold:** shown with its unit, percentage or points.
+  - On the stat page each limit prints both ways, on or off, and only the limits that the editor shows for that stat type.
+- **Descriptor threshold:** shown in the editor's words, "From 50%:" or "From 50 of 100:".
+- **Empty pins and bindings:** Placeholder Pins print "none". Morph and color bindings or pins print nothing when empty.
+- **Group block:** a bold "Group:" block, for the direct group only, because pick limits count only the traits placed directly in it. On a trait it goes on the Availability tab, beside the requirements. On a stat it goes on Details.
+  - It holds the group's Player-Facing Description (traits), AI-Facing Description, "AI Heading: off" when hidden, Pick Count in the editor's words (traits), and the direct members, linked ones included, cut at 30. The Blueprints group prints its name only.
+- **Trait "used by":** every Condition that names the trait, on any host. Every item, trait and effect row that gives it. Every entity that links it. Every Preset row that sets it. A Condition on its group does not count. An empty list says "No Condition, row or link names it."
 - **World Option:** what each value does is on the editor's page only. The in-game view gains nothing.
 - **A field that the inventory misses:** print it when the author can set it in the World Editor and it is not media or layout. So an entity's quote color, a World Tool script's reply and stacking, and an enum parameter's allowed values print, in the editor's page only. Data kept only for export or import is a permanent skip, such as a dictionary entry's priority and token budget. So is the world's author, which is a credit.
 - **Kinds with no tab strip** (World Option, World Tool, world script, world prompt) get no tab heading.

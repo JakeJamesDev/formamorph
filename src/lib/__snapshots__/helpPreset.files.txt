@@ -204,9 +204,11 @@ src/lib/formaquestion/playerView.ts
 src/lib/formaquestion/storySoFar.ts
 src/lib/formaquestion/windowBox.ts
 src/lib/formaquestion/worldIndex.ts
+src/lib/formaquestion/worldKinds/appearanceText.ts
 src/lib/formaquestion/worldKinds/bookFields.ts
 src/lib/formaquestion/worldKinds/bookKind.ts
 src/lib/formaquestion/worldKinds/conditionFields.ts
+src/lib/formaquestion/worldKinds/descriptorText.ts
 src/lib/formaquestion/worldKinds/dictionaryFields.ts
 src/lib/formaquestion/worldKinds/dictionaryKind.ts
 src/lib/formaquestion/worldKinds/effectFields.ts
@@ -214,6 +216,7 @@ src/lib/formaquestion/worldKinds/effectKind.ts
 src/lib/formaquestion/worldKinds/entityFields.ts
 src/lib/formaquestion/worldKinds/entityKind.ts
 src/lib/formaquestion/worldKinds/fieldTable.ts
+src/lib/formaquestion/worldKinds/groupText.ts
 src/lib/formaquestion/worldKinds/imageRules.ts
 src/lib/formaquestion/worldKinds/index.ts
 src/lib/formaquestion/worldKinds/itemFields.ts
@@ -242,6 +245,7 @@ src/lib/formaquestion/worldKinds/toolFields.ts
 src/lib/formaquestion/worldKinds/toolKind.ts
 src/lib/formaquestion/worldKinds/traitFields.ts
 src/lib/formaquestion/worldKinds/traitKind.ts
+src/lib/formaquestion/worldKinds/traitUsers.ts
 src/lib/formaquestion/worldKinds/usedBy.ts
 src/lib/formaquestion/worldKinds/worldKind.ts
 src/lib/formaquestion/worldKinds/worldLists.ts
@@ -378,6 +382,7 @@ src/lib/owners.ts
 src/lib/persona.ts
 src/lib/personaContext.ts
 src/lib/personaPick.ts
+src/lib/pickCount.ts
 src/lib/placeholderArt.ts
 src/lib/placeholderBlueprints.ts
 src/lib/placeholderGroups.ts

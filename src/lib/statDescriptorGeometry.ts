@@ -108,12 +108,12 @@ const COMPACT_TAG_FLOOR = 10000;
 
 /** The tag every threshold input wears: `%` for percent thresholds, `of <max>` for raw ones — compacted
  *  (`of 101k`) once the ceiling reaches five digits; the exact number stays in the row's covers caption. */
-export function thresholdUnitTag(stat: BandedStat): string {
+export function thresholdUnitTag(stat: BandedStat, lng?: string): string {
   if (thresholdUnitOf(stat) === 'percent') return '%';
   const max = round2(statMax(stat));
   return max >= COMPACT_TAG_FLOOR
-    ? i18n.t(($) => $.game.statDescriptorGeometry.ofCompact, { max: formatNumber(max, { notation: 'compact', maximumFractionDigits: 1 }).toLowerCase() })
-    : i18n.t(($) => $.game.statDescriptorGeometry.ofMax, { max });
+    ? i18n.t(($) => $.game.statDescriptorGeometry.ofCompact, { lng, max: formatNumber(max, { notation: 'compact', maximumFractionDigits: 1 }, lng).toLowerCase() })
+    : i18n.t(($) => $.game.statDescriptorGeometry.ofMax, { lng, max });
 }
 
 /** The right inset that keeps a typed value clear of its tag, in rem. */
@@ -142,8 +142,8 @@ export function describeInThresholdUnits(stat: BandedStat, value: number): strin
 }
 
 /** A stored threshold spelled the same way, for talking about the number the author typed. */
-export function describeThreshold(stat: BandedStat, threshold: number): string {
-  return thresholdUnitOf(stat) === 'percent' ? `${round2(threshold)}%` : `${round2(threshold)} ${thresholdUnitTag(stat)}`;
+export function describeThreshold(stat: BandedStat, threshold: number, lng?: string): string {
+  return thresholdUnitOf(stat) === 'percent' ? `${round2(threshold)}%` : `${round2(threshold)} ${thresholdUnitTag(stat, lng)}`;
 }
 
 /** Whether a stored threshold lands outside what the stat can ever hold, under its own unit. */
