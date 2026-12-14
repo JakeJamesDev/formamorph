@@ -52,7 +52,7 @@ Nothing a Script can observe changes: the same reads return the same values, the
 | Q20 | Q19's line: fills call `Object`, `JSON`, `Reflect`, `Array.isArray`, `Proxy` and `Array.prototype` methods only through references captured before user code, and use index loops instead of array iteration or spread. Accessors a Script adds to `Object.prototype` or `Array.prototype` are out of scope. Fills prefer literals or null-prototype objects over assignment where that costs nothing. The Q19 parity case restores the originals before it returns, so the run-end readers stay outside it, and it is pinned against the eager executor at e6dbe16c6 (ticket 03 ruling). |
 | Q21 | World-sized lookup tables (the items prelude's entity and location target tables, the currencies prelude's party tables) each move into one deferred host slot, read on the first verb call that needs a target. `location` (the current place) stays eager like `self`; only `locations` entries are lazy (ticket 03 ruling). |
 | Q22 | The bench bars are ratios from one measuring window: owner-scoped ≤ 1.25 × no-world in the after row, and full-world after ≤ 1.10 × eager full-world (e6dbe16c6) run in the same window. This replaces "01's before row" in Q6, because machine load moves absolute times (ticket 03 ruling). |
-| Q10 | The gated prelude-cost test bounds an owner-scoped Script on a large world at 2× the empty world's cost. The 25% bar is checked by the bench at landing and recorded in the ticket's Landed section. |
+| Q10 | The gated prelude-cost test bounds an owner-scoped Script on a large world at 1.5× the empty world's cost (2× until 2026-12-13; loading every map up front passed it at 1.6–1.9×). The 25% bar is checked by the bench at landing and recorded in the ticket's Landed section. |
 
 ## User Stories
 
@@ -101,7 +101,7 @@ Nothing a Script can observe changes: the same reads return the same values, the
 - A good test calls `executeStatCode` and asserts on its result or on `hostCalls`. It never inspects the program text or the prelude's internals (Q9).
 - **Parity suite (ticket 1).** A table of Scripts over one world rich in every map, each run through `executeStatCode`, with each result pinned. It covers reads of every map, writes through lazily reachable entries, read-only writes, unknown names, listings, identity checks, cross-map reads, an item event, a read-only Tool run and an async `player` run. It is proven green at the spec's base commit in a detached worktree before any change (Q5). Prior art: `e2e/library-drag-parity.spec.ts` and the parity-against-history recipe.
 - **Laziness tests.** With `countingSandbox` from `@/test/hostCalls`: a Script reading only `self` makes no host-read call; reading one entity makes one; reading it twice still makes one; a listing makes one per map. Prior art: `statCodeExecutor.heavyText.test.ts`.
-- **Cost test.** The prelude-cost test gains an owner-scoped case on a large world, bounded at 2× the empty world (Q10). Prior art: `statCodeExecutor.preludeCost.test.ts`.
+- **Cost test.** The prelude-cost test gains an owner-scoped case on a large world, bounded at 1.5× the empty world (Q10). Prior art: `statCodeExecutor.preludeCost.test.ts`.
 - **Guards bite.** Each new test fails when its behavior is reverted (an eager load, a missing row in a reader).
 - Existing `statCodeExecutor.*.test.ts`, `scriptSandbox.test.ts` and the sandbox snapshot tests stay green, unchanged except for the host-call counts Q18 allows.
 

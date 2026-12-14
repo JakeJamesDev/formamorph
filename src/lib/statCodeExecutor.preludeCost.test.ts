@@ -96,12 +96,13 @@ async function ownerScopedPair(worlds: readonly StatCodeRunOptions[], runs = 11)
 }
 
 describe('the prelude cost (Q37, Q48)', () => {
-  it('keeps an owner-scoped Script on a large world within twice the empty world’s cost (Q10)', async () => {
+  it('keeps an owner-scoped Script on a large world within 1.5 times the empty world’s cost (Q10)', async () => {
     const { options, owner } = largeWorld();
     const ownerStat = owner.stats!.stats[0];
     const [empty, large] = await ownerScopedPair([{ owner: { ...owner, placeholders: undefined, stats: { stats: [ownerStat] } } }, { ...options, owner }]);
     console.info(`owner-scoped: empty world ${empty.toFixed(1)} ms, large world ${large.toFixed(1)} ms`);
-    expect(large).toBeLessThanOrEqual(2 * empty);
+    // Loading every map up front runs 1.6x to 1.9x.
+    expect(large).toBeLessThanOrEqual(1.5 * empty);
   });
 
   it('keeps a run that reads no entry near the empty world’s cost', async () => {
