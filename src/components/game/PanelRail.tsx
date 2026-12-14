@@ -222,9 +222,12 @@ export function useHeaderWidthVar() {
   }, []);
 }
 
-/** How far the header's buttons reach in from the view's right edge, with a gap before the story. */
+/**
+ * How far the header's buttons reach in from the view's right edge, with a gap before the story. It holds room for
+ * the Downloads circle (`DownloadsCircle`) at all times, so the story stays still when the circle comes or goes.
+ */
 // eslint-disable-next-line no-restricted-syntax -- a CSS length
-const HEADER_REACH = 'calc(0.5rem + var(--window-buttons-width, 0px) + var(--game-header-width, 0px) + 0.5rem)';
+const HEADER_REACH = 'calc(0.5rem + var(--window-buttons-width, 0px) + var(--game-header-width, 0px) + 3rem + 0.5rem)';
 
 /**
  * Holds the narration. At Reading Width it stays centered on the game view as the sides change: padding on

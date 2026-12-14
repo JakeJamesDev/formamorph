@@ -3,17 +3,19 @@
  * on a timer, so every state can be reached by the row's own buttons, and nothing leaves the page.
  */
 import { i18n } from '@/i18n/instance';
-import { createDownloads, type DownloadAdapter, type DownloadReading, type Downloads } from './downloads';
+import { createDownloads, type DownloadAdapter, type DownloadId, type DownloadReading, type Downloads } from './downloads';
 
 /* eslint-disable no-restricted-syntax -- sample state ids and errors, never in a build */
 export const DOWNLOAD_SAMPLES = [
   'absent', 'preparing', 'progress', 'update', 'ready', 'failed', 'longError', 'unsupported', 'unsupportedWithFiles',
 ] as const;
-export type DownloadSample = (typeof DOWNLOAD_SAMPLES)[number];
+/** Samples where two items matter, for the circle. `ending` runs both by itself, and the smaller one ends first. */
+export const CIRCLE_SAMPLES = ['two', 'ending', 'failedBeside'] as const;
+export type DownloadSample = (typeof DOWNLOAD_SAMPLES)[number] | (typeof CIRCLE_SAMPLES)[number];
 
-/** The `fixture=downloads-<sample>` dev route's sample, or undefined. */
-export function downloadSampleOf(fixture: string | undefined): DownloadSample | undefined {
-  return DOWNLOAD_SAMPLES.find((sample) => fixture === `downloads-${sample}`);
+/** The sample a dev route names: `downloads=<sample>`, or `fixture=downloads-<sample>`. */
+export function downloadSampleOf({ downloads, fixture }: { downloads?: string; fixture?: string }): DownloadSample | undefined {
+  return [...DOWNLOAD_SAMPLES, ...CIRCLE_SAMPLES].find((sample) => downloads === sample || fixture === `downloads-${sample}`);
 }
 
 const MB = 1048576;
@@ -21,11 +23,15 @@ const TOTAL = 147 * MB;
 const IMAGES = 38 * MB;
 const TICK_MS = 250;
 
-const EMPTY: DownloadReading = {
-  phase: 'absent', progress: null, error: null, size: { bytes: TOTAL, where: 'download' }, storedBytes: 0, unsupported: null,
-};
-const READY: DownloadReading = { ...EMPTY, phase: 'ready', size: { bytes: TOTAL, where: 'device' }, storedBytes: TOTAL };
-const at = (loaded: number): DownloadReading => ({ ...EMPTY, phase: 'downloading', progress: { loaded, total: TOTAL }, storedBytes: loaded });
+const emptyOf = (total: number): DownloadReading => ({
+  phase: 'absent', progress: null, error: null, size: { bytes: total, where: 'download' }, storedBytes: 0, unsupported: null,
+});
+const readyOf = (total: number): DownloadReading => ({ ...emptyOf(total), phase: 'ready', size: { bytes: total, where: 'device' }, storedBytes: total });
+const runningAt = (loaded: number, total: number): DownloadReading => ({
+  ...emptyOf(total), phase: 'downloading', progress: { loaded, total }, storedBytes: loaded,
+});
+const EMPTY = emptyOf(TOTAL);
+const READY = readyOf(TOTAL);
 
 const LONG_ERROR = 'The connection to the server closed before the file could finish. The browser reports: '
   + 'net::ERR_HTTP2_PROTOCOL_ERROR while reading coref-small/model-00002-of-00005.onnx.part, '
@@ -35,21 +41,25 @@ function sampleReading(sample: DownloadSample): DownloadReading {
   const unsupported = i18n.t(($) => $.game.settingsCopy.notes.characterMentionsEnglishOnly);
   switch (sample) {
     case 'absent': return EMPTY;
+    case 'ending': return EMPTY;
     case 'preparing': return { ...EMPTY, phase: 'downloading' };
-    case 'progress': return at(61 * MB);
-    case 'update': return { ...READY, phase: 'downloading', progress: { loaded: 120 * MB, total: 520 * MB }, storedBytes: TOTAL + 120 * MB };
+    case 'progress': case 'two': return runningAt(61 * MB, TOTAL);
+    case 'update': return {
+      ...READY, phase: 'downloading', progress: { loaded: 120 * MB, total: 520 * MB }, storedBytes: TOTAL + 120 * MB,
+      // eslint-disable-next-line i18next/no-literal-string -- a version id
+      inUse: 'earlier',
+    };
     case 'ready': return READY;
-    case 'failed': return { ...EMPTY, phase: 'failed', error: i18n.t(($) => $.game.characterMentions.checksumMismatch), storedBytes: 61 * MB };
+    case 'failed': case 'failedBeside': return { ...EMPTY, phase: 'failed', error: i18n.t(($) => $.game.characterMentions.checksumMismatch), storedBytes: 61 * MB };
     case 'longError': return { ...EMPTY, phase: 'failed', error: LONG_ERROR };
     case 'unsupported': return { ...EMPTY, unsupported };
     case 'unsupportedWithFiles': return { ...READY, unsupported };
   }
 }
 
-/** A module whose first item starts in `sample`. */
-export function sampleDownloads(sample: DownloadSample): Downloads {
-  let reading = sampleReading(sample);
-  let images = IMAGES;
+/** One made-up item. Its download runs on a timer. */
+function sampleItem(id: DownloadId, total: number, first: DownloadReading, name?: () => string) {
+  let reading = first;
   let timer: ReturnType<typeof setInterval> | undefined;
   const listeners = new Set<() => void>();
   const show = (next: DownloadReading) => {
@@ -57,42 +67,48 @@ export function sampleDownloads(sample: DownloadSample): Downloads {
     listeners.forEach((listener) => listener());
   };
   const stopTimer = () => clearInterval(timer);
-  const label = () => i18n.t(($) => $.game.settingsCopy.copy.characterMentions.label);
-  const mentions: DownloadAdapter = {
-    id: 'characterMentions',
+  return {
+    id,
     read: () => reading,
     subscribe: (listener) => { listeners.add(listener); },
     refresh: async () => {},
-    uses: () => (reading.storedBytes > 0 && !reading.unsupported ? [{ name: label(), turnOff: () => {} }] : []),
+    uses: () => (name && reading.storedBytes > 0 && !reading.unsupported ? [{ name: name(), turnOff: () => {} }] : []),
     start() {
       let loaded = 0;
-      show({ ...EMPTY, phase: 'downloading' });
+      show({ ...emptyOf(total), phase: 'downloading' });
       timer = setInterval(() => {
         loaded += 7 * MB;
-        if (loaded < TOTAL) { show(at(loaded)); return; }
+        if (loaded < total) { show(runningAt(loaded, total)); return; }
         stopTimer();
-        show(READY);
+        show(readyOf(total));
       }, TICK_MS);
     },
     stop() {
       stopTimer();
-      show(reading.size?.where === 'device' ? READY : EMPTY);
+      show(reading.size?.where === 'device' ? { ...readyOf(total), inUse: reading.inUse } : emptyOf(total));
     },
     async remove() {
       stopTimer();
-      show({ ...EMPTY, unsupported: reading.unsupported });
+      show({ ...emptyOf(total), unsupported: reading.unsupported });
+    },
+  } satisfies DownloadAdapter;
+}
+
+/** A module whose first item starts in `sample`. */
+export function sampleDownloads(sample: DownloadSample): Downloads {
+  const mentions = sampleItem('characterMentions', TOTAL, sampleReading(sample), () => i18n.t(($) => $.game.settingsCopy.copy.characterMentions.label));
+  const twoItems = CIRCLE_SAMPLES.some((each) => each === sample);
+  const images = sampleItem('linkedImages', IMAGES, twoItems ? runningAt(12 * MB, IMAGES) : readyOf(IMAGES));
+  const { start, stop, ...onlyDeletes } = images;
+  // Linked Images arrive by themselves, so their row has no download outside the circle's samples.
+  const second: DownloadAdapter = twoItems ? { ...onlyDeletes, start, stop } : {
+    ...onlyDeletes,
+    read: () => {
+      const reading = images.read();
+      return { ...reading, size: { bytes: reading.storedBytes, where: 'device' } };
     },
   };
-  const linked: DownloadAdapter = {
-    id: 'linkedImages',
-    read: () => ({ ...EMPTY, phase: images ? 'ready' : 'absent', size: { bytes: images, where: 'device' }, storedBytes: images }),
-    subscribe: (listener) => { listeners.add(listener); },
-    refresh: async () => {},
-    uses: () => [],
-    async remove() {
-      images = 0;
-      show(reading);
-    },
-  };
-  return createDownloads([mentions, linked]);
+  const source = createDownloads([mentions, second]);
+  if (sample === 'ending') { mentions.start(); images.start(); }
+  return source;
 }

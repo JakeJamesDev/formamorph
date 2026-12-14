@@ -73,6 +73,24 @@ The line under the control says what the picked mode does. **Native** adds no th
 
 Each deleted bundled world comes back at its latest version. Worlds you still have stay as they are.
 
+## How to Follow a Download
+<!-- keywords: download progress, how long, percent, circle, ring, download button, still downloading, stuck, stop download, cancel, download failed, red dot, warning, retry, where is my download -->
+<!-- route: settings.data#downloads -->
+
+A round download button shows while something downloads. Its ring fills as the files arrive. Two downloads at once share one ring.
+
+| Where you are | Where the button is |
+|---|---|
+| The main menu | Bottom right, left of the links. On mobile, left of the **⋯** button |
+| A game | Top right, left of **Save Game** |
+| A game on mobile | The ring shows on the **More Actions** (`...`) button. Open it and select **Downloads** |
+
+1. Select the button to see each download and how far it is.
+2. Select **Cancel** to stop a download, or **Retry** to start a failed one again.
+3. Select **Manage Downloads** to open the full list in **Settings**.
+
+The button goes away when the last download ends. If a download fails, the button shows a red dot and a warning icon until you open it and close it. In a game on mobile, they stay until you select **Downloads**. The reason stays in the list.
+
 ## How to Delete a Download
 <!-- keywords: free up space, remove model, disk full, too big, uninstall model, clear images, offline copies, megabytes, delete files -->
 <!-- route: settings.data#downloads -->
@@ -267,6 +285,8 @@ Each row shows one download and its size.
 - The trash button deletes the files after you confirm. A setting that uses them turns off. Your worlds and saves do not change.
 
 Linked images download again when you are online and see them.
+
+While something downloads, you can see its progress from the main menu and from a game too. See [How to Follow a Download](#how-to-follow-a-download).
 
 ### Backup
 

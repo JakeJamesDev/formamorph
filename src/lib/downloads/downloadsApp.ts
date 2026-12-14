@@ -1,15 +1,15 @@
 /** The app's one downloads module, wired to its clients and the settings, and the hooks that read it. */
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettings } from '@/contexts/SettingsContext';
 import { DEFAULT_CHARACTER_MENTIONS_MODEL } from '@/contexts/settingsDefaults';
 import type { CharacterMentionsSettings, CorefModelChoice } from '@/lib/coref/characterMentions';
 import { characterMentions } from '@/lib/coref/characterMentionsApp';
-import { useDevRoute } from '@/lib/devRouter';
+import { useDevRoute, type DevRoute } from '@/lib/devRouter';
 import { isEnglishLanguage } from '@/lib/languages';
 import { cachedImageBytes, clearCachedImages } from '@/lib/remoteImageCache';
 import { characterMentionsDownload } from './characterMentionsDownload';
-import { createDownloads, type Downloads, type DownloadItem } from './downloads';
+import { createDownloads, type DownloadActivity, type DownloadItem, type Downloads } from './downloads';
 import { downloadSampleOf, sampleDownloads } from './downloadSamples';
 import { linkedImagesDownload } from './linkedImagesDownload';
 
@@ -43,16 +43,36 @@ export function downloads(): Downloads {
   return instance;
 }
 
-/** The module a view reads. DEV dev-router: `fixture=downloads-<sample>` gives one over made-up items. */
+/** DEV: one sample module per route, so the circle and the list show the same items. */
+const samples = new WeakMap<DevRoute, Downloads>();
+
+/** The module a view reads. DEV dev-router: `downloads=<sample>` gives one over made-up items. */
 export function useDownloadsSource(): Downloads {
   const route = useDevRoute();
-  const sample = import.meta.env.DEV ? downloadSampleOf(route?.fixture) : undefined;
-  return useMemo(() => (sample ? sampleDownloads(sample) : downloads()), [sample]);
+  return useMemo(() => {
+    const sample = import.meta.env.DEV && route ? downloadSampleOf(route) : undefined;
+    if (!route || !sample) return downloads();
+    const source = samples.get(route) ?? sampleDownloads(sample);
+    samples.set(route, source);
+    return source;
+  }, [route]);
 }
 
 /** The items of `source`, live. */
 export function useDownloadItems(source: Downloads): readonly DownloadItem[] {
   return useSyncExternalStore(source.subscribe, source.getItems);
+}
+
+/** What the circle shows of `source`, live. It draws again only when that changes. */
+export function useDownloadActivity(source: Downloads): DownloadActivity {
+  return useSyncExternalStore(source.subscribe, source.getActivity);
+}
+
+/** Opens Settings at the list of downloads, over any view. */
+export function useOpenDownloads(): () => void {
+  const { requestSurface } = useSettings();
+  // eslint-disable-next-line i18next/no-literal-string -- a surface target
+  return useCallback(() => requestSurface({ id: 'settings.data', target: 'downloads' }), [requestSurface]);
 }
 
 /** Gives the module the settings its items read and set. Mounted once, at the app root. */

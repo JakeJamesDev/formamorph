@@ -102,6 +102,7 @@ export function characterMentionsDownload({ controller, settings }: {
       size,
       storedBytes: onDevice,
       unsupported: blocked ? i18n.t(($) => $.game.settingsCopy.notes.characterMentionsEnglishOnly) : null,
+      inUse: state.model && `${state.model} ${state.version}`,
     };
   };
 

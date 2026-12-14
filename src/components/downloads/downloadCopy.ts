@@ -1,6 +1,6 @@
 import { MB, toMegabytes } from '@/components/formaquestion/ModelDownloadBar';
 import { i18n } from '@/i18n/instance';
-import type { DownloadId, DownloadItem } from '@/lib/downloads/downloads';
+import type { DownloadActivity, DownloadId, DownloadItem } from '@/lib/downloads/downloads';
 import { formatBytes } from '@/lib/imageOptim';
 
 /** A download's size, in whole megabytes from one up, as the progress beside it counts. */
@@ -55,6 +55,19 @@ export function downloadCopy(id: DownloadId): DownloadCopy {
       messages: [],
     };
   }
+}
+
+/** What the circle is, with the progress or the failure. Null gives its name alone. */
+export function activityName(activity: DownloadActivity | null): string {
+  if (!activity?.shown) return i18n.t(($) => $.game.downloads.title);
+  const { downloading, failed, percent } = activity;
+  if (!downloading) return i18n.t(($) => $.game.downloads.circle.failed);
+  if (percent === null) {
+    return failed ? i18n.t(($) => $.game.downloads.circle.preparingFailed) : i18n.t(($) => $.game.downloads.circle.preparing);
+  }
+  return failed
+    ? i18n.t(($) => $.game.downloads.circle.progressFailed, { percent })
+    : i18n.t(($) => $.game.downloads.circle.progress, { percent });
 }
 
 /** The line under the status: how large the item is, and where those bytes are. Empty while not known. */

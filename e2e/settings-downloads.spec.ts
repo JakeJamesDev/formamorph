@@ -49,7 +49,7 @@ test('no control moves between any two states', async ({ page }) => {
   const before = await settledPositions(page);
   expect(before.action).not.toBeNull();
   expect(before.rest.length).toBeGreaterThan(5);
-  const actions: Record<DownloadSample, string | null> = {
+  const actions: Record<(typeof DOWNLOAD_SAMPLES)[number], string | null> = {
     absent: 'Download', preparing: 'Cancel', progress: 'Cancel', update: 'Cancel', ready: null, failed: 'Retry',
     longError: 'Retry', unsupported: 'Download', unsupportedWithFiles: 'Download',
   };

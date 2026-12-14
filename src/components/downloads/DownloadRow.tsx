@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Check } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ModelDownloadBar } from '@/components/formaquestion/ModelDownloadBar';
 import { HeldLine, Row } from '@/components/SettingsRows';
@@ -84,37 +85,56 @@ export function DownloadStatus({ item }: { item: DownloadItem }) {
 }
 
 /**
- * Download, Cancel and Retry share one slot, which is empty when nothing is left to do. Delete has its own.
- * The slot is as wide as its longest label in the language of the app, so no state moves a control.
+ * Download, Cancel and Retry share one slot, which is empty when nothing is left to do. The slot is as wide as
+ * its longest label in the language of the app, so no state moves a control. `marksDone` shows in it that the
+ * files of the last download are in.
  */
-export function DownloadControls({ item, onDownload, onCancel, onDelete }: { item: DownloadItem } & DownloadActions) {
+export function DownloadAction({ item, onDownload, onCancel, marksDone }: {
+  item: DownloadItem;
+  marksDone?: boolean;
+} & Omit<DownloadActions, 'onDelete'>) {
   const { t } = useTranslation(['game', 'shared']);
-  const { name, afterDelete } = downloadCopy(item.id);
+  const { name } = downloadCopy(item.id);
   const labels = {
     download: t(($) => $.game.downloads.download),
     cancel: t(($) => $.shared.buttons.cancel),
     retry: t(($) => $.game.downloads.retry),
   };
-  const size = downloadSize(item.storedBytes);
-  const frees = item.usedBy.length > 0
-    ? t(($) => $.game.downloads.turnsOffAndFrees, { settings: formatList(item.usedBy, 'conjunction'), size })
-    : t(($) => $.game.downloads.frees, { size });
   const action = !item.canDownload || item.phase === 'ready' ? null
     : item.phase === 'downloading' ? { label: labels.cancel, name: t(($) => $.game.downloads.cancelNamed, { name }), run: onCancel }
       : item.phase === 'failed' ? { label: labels.retry, name: t(($) => $.game.downloads.retryNamed, { name }), run: onDownload }
         : { label: labels.download, name: t(($) => $.game.downloads.downloadNamed, { name }), run: onDownload };
   return (
+    <div className="grid shrink-0 items-center [&>*]:col-start-1 [&>*]:row-start-1">
+      {Object.values(labels).map((label) => (
+        <span key={label} aria-hidden data-text={label} className="invisible h-0 border px-3 text-label font-medium before:content-[attr(data-text)]" />
+      ))}
+      {action && (
+        <Button variant="outline" size="sm" className="w-full" aria-label={action.name} disabled={item.unsupported !== null} onClick={action.run}>
+          {action.label}
+        </Button>
+      )}
+      {marksDone && item.finished && (
+        <Meta as="div" className="flex items-center justify-center gap-1">
+          <Check className="h-4 w-4 shrink-0" aria-hidden />
+          {t(($) => $.game.downloads.done)}
+        </Meta>
+      )}
+    </div>
+  );
+}
+
+/** The action slot, and Delete in its own. */
+export function DownloadControls({ item, onDownload, onCancel, onDelete }: { item: DownloadItem } & DownloadActions) {
+  const { t } = useTranslation('game');
+  const { name, afterDelete } = downloadCopy(item.id);
+  const size = downloadSize(item.storedBytes);
+  const frees = item.usedBy.length > 0
+    ? t(($) => $.game.downloads.turnsOffAndFrees, { settings: formatList(item.usedBy, 'conjunction'), size })
+    : t(($) => $.game.downloads.frees, { size });
+  return (
     <div className="flex shrink-0 items-center gap-1">
-      <div className="grid [&>*]:col-start-1 [&>*]:row-start-1">
-        {Object.values(labels).map((label) => (
-          <span key={label} aria-hidden data-text={label} className="invisible h-0 border px-3 text-label font-medium before:content-[attr(data-text)]" />
-        ))}
-        {action && (
-          <Button variant="outline" size="sm" className="w-full" aria-label={action.name} disabled={item.unsupported !== null} onClick={action.run}>
-            {action.label}
-          </Button>
-        )}
-      </div>
+      <DownloadAction item={item} onDownload={onDownload} onCancel={onCancel} />
       <ConfirmDialog
         destructive
         title={t(($) => $.game.downloads.deleteTitle, { name })}

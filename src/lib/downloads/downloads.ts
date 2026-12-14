@@ -19,11 +19,15 @@ export interface DownloadReading {
   storedBytes: number;
   /** Why this device can't use the item. */
   unsupported: string | null;
+  /** Names the files in use, for an item that can download others beside them. A download that ends with the same files finished nothing. */
+  inUse?: string | null;
 }
 
 /** One item as a view reads it. */
 export interface DownloadItem extends DownloadReading {
   id: DownloadId;
+  /** The last download got its files in, and they are still ready. False after a canceled or a failed one. */
+  finished: boolean;
   /** False for an item that only fills by itself. */
   canDownload: boolean;
   /** The names of the active settings that Delete turns off. */
@@ -55,8 +59,23 @@ export interface DownloadAdapter {
   stop?: () => void;
 }
 
+/** What the circle shows of every item together. */
+export interface DownloadActivity {
+  /** Something downloads, or a failure waits to be seen. */
+  shown: boolean;
+  downloading: boolean;
+  /** A download failed and the player has not seen it. */
+  failed: boolean;
+  /** Whole percent of the running downloads together. Null while no size is known, and while none runs. */
+  percent: number | null;
+}
+
 export interface Downloads {
   getItems: () => readonly DownloadItem[];
+  /** The same object until something in it changes. */
+  getActivity: () => DownloadActivity;
+  /** The player saw every failure there is. The items keep their error. */
+  markFailuresSeen: () => void;
   subscribe: (listener: () => void) => () => void;
   /** Reads every item's files again, for a view that opens. */
   refresh: () => void;
@@ -66,7 +85,7 @@ export interface Downloads {
   remove: (id: DownloadId) => Promise<void>;
 }
 
-function itemOf(adapter: DownloadAdapter): DownloadItem {
+function itemOf(adapter: DownloadAdapter): Omit<DownloadItem, 'finished'> {
   const reading = adapter.read();
   return {
     ...reading,
@@ -77,14 +96,76 @@ function itemOf(adapter: DownloadAdapter): DownloadItem {
   };
 }
 
+/** What the module remembers of one item between two readings. */
+interface Course {
+  phase: DownloadPhase;
+  /** The files in use when the running download started. */
+  before: string | null;
+  finished: boolean;
+  /** Its part of the combined progress, until the last download ends. */
+  share: { loaded: number; total: number } | null;
+  unseenFailure: boolean;
+}
+
+const NEW_COURSE: Course = { phase: 'absent', before: null, finished: false, share: null, unseenFailure: false };
+
+function nextCourse(course: Course, { phase, progress, inUse }: DownloadReading): Course {
+  const ran = course.phase === 'downloading';
+  if (phase === 'downloading') {
+    return {
+      ...course,
+      phase,
+      before: ran ? course.before : inUse ?? null,
+      finished: false,
+      // A complete transfer keeps its share while its files load. A cut one starts over.
+      share: progress ?? (ran && course.share?.loaded === course.share?.total ? course.share : null),
+      unseenFailure: false,
+    };
+  }
+  const finished = phase === 'ready' && (ran ? inUse === undefined || inUse !== course.before : course.finished);
+  const { share } = course;
+  return {
+    ...course,
+    phase,
+    finished,
+    share: finished && share ? { loaded: share.total, total: share.total } : null,
+    unseenFailure: phase === 'failed' && (course.unseenFailure || course.phase !== 'failed'),
+  };
+}
+
+function activityOf(courses: readonly Course[]): DownloadActivity {
+  const downloading = courses.some((course) => course.phase === 'downloading');
+  const failed = courses.some((course) => course.unseenFailure);
+  const sum = (part: 'loaded' | 'total') => courses.reduce((all, { share }) => all + (share?.[part] ?? 0), 0);
+  const total = downloading ? sum('total') : 0;
+  return { shown: downloading || failed, downloading, failed, percent: total > 0 ? Math.floor((sum('loaded') / total) * 100) : null };
+}
+
 export function createDownloads(adapters: readonly DownloadAdapter[]): Downloads {
   const listeners = new Set<() => void>();
-  let items = adapters.map(itemOf);
-  const reread = () => {
-    items = adapters.map(itemOf);
-    listeners.forEach((listener) => listener());
+  let courses = adapters.map(() => NEW_COURSE);
+  let items: readonly DownloadItem[] = [];
+  let activity = activityOf(courses);
+
+  const readActivity = () => {
+    const now = activityOf(courses);
+    const same = now.downloading === activity.downloading && now.failed === activity.failed && now.percent === activity.percent;
+    if (!same) activity = now;
   };
-  adapters.forEach((adapter) => adapter.subscribe(reread));
+  const readItems = () => {
+    const read = adapters.map(itemOf);
+    courses = courses.map((course, i) => nextCourse(course, read[i]));
+    // The next downloads count from zero.
+    if (!courses.some((course) => course.phase === 'downloading')) courses = courses.map((course) => ({ ...course, share: null }));
+    items = read.map((item, i) => ({ ...item, finished: courses[i].finished }));
+    readActivity();
+  };
+  const notify = () => listeners.forEach((listener) => listener());
+  readItems();
+  adapters.forEach((adapter) => adapter.subscribe(() => {
+    readItems();
+    notify();
+  }));
 
   const find = (id: DownloadId) => {
     const adapter = adapters.find((a) => a.id === id);
@@ -93,6 +174,12 @@ export function createDownloads(adapters: readonly DownloadAdapter[]): Downloads
 
   return {
     getItems: () => items,
+    getActivity: () => activity,
+    markFailuresSeen() {
+      courses = courses.map((course) => ({ ...course, unseenFailure: false }));
+      readActivity();
+      notify();
+    },
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

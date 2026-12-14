@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tip } from "@/components/ui/tooltip";
 import { TwoSegmentButton } from "@/components/ui/two-segment-button";
-import { MoreHorizontal, Save, FolderOpen, SquarePen, ScrollText, Settings, MessageSquarePlus, DoorOpen, Minimize2, type LucideIcon } from "lucide-react";
+import { Download, MoreHorizontal, Save, FolderOpen, SquarePen, ScrollText, Settings, MessageSquarePlus, DoorOpen, Minimize2, type LucideIcon } from "lucide-react";
 import { getAllSaveRecords } from './dbUtils';
 import { useDevRoute } from '../../lib/devRouter';
 import { LoadGameDialog } from './LoadGameDialog';
@@ -15,11 +15,34 @@ import { useGameplay } from '../../contexts/GameplayContext';
 import { useClosingSnapshot } from '@/lib/useClosingSnapshot';
 import { sceneImageWeight } from '@/lib/sceneImages';
 import { formatBytes } from '@/lib/imageOptim';
+import { cn } from '@/lib/utils';
 import type { WorldOverview, SaveRecord } from "@/types";
 import { Hint } from '@/components/ui/typography';
 import { leaveWindowFullScreen, useWindowFullScreen } from '@/lib/windowChrome';
+import { activityName } from '@/components/downloads/downloadCopy';
+import { DownloadRing } from '@/components/downloads/DownloadRing';
+import { DownloadsCircle } from '@/components/downloads/DownloadsCircle';
+import { useDownloadActivity, useDownloadsSource, useOpenDownloads } from '@/lib/downloads/downloadsApp';
 
 const ROUND_BUTTON = 'flex items-center justify-center rounded-full w-10 h-10 p-0';
+
+/** The ⋯ button. `ring` draws the downloads on it, where the row has no circle. */
+const MoreActionsTrigger = ({ ring }: { ring: boolean }) => {
+  const { t } = useTranslation('game');
+  const activity = useDownloadActivity(useDownloadsSource());
+  const label = t(($) => $.game.menuModal.moreActions);
+  const shown = ring && activity.shown;
+  return (
+    <Tip tip={shown ? t(($) => $.game.menuModal.moreActionsDownloads, { downloads: activityName(activity) }) : label}>
+      <PopoverTrigger asChild pressOpen>
+        <Button className={cn(ROUND_BUTTON, 'relative')}>
+          <MoreHorizontal className="h-5 w-5" />
+          {shown && <DownloadRing inside warns activity={activity} />}
+        </Button>
+      </PopoverTrigger>
+    </Tip>
+  );
+};
 
 export const MenuModal = ({ directActions = false, onSettingsClick, onReportBug, onSave, onLoad, worldOverview, worldId, onExit, onEditWorld, onShowAiContext }: {
   /** Save, Load and Settings sit in the row as buttons, and the menu holds the rest. */
@@ -47,6 +70,14 @@ export const MenuModal = ({ directActions = false, onSettingsClick, onReportBug,
 
   const fullScreen = useWindowFullScreen();
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const downloads = useDownloadsSource();
+  const openDownloads = useOpenDownloads();
+  // Set as the menu opens, so a download that starts or ends moves no row under the pointer.
+  const [downloadsRow, setDownloadsRow] = React.useState(false);
+  const openMenu = (open: boolean) => {
+    if (open) setDownloadsRow(downloads.getActivity().shown);
+    setMenuOpen(open);
+  };
   const [showSaveDialog, setShowSaveDialog] = React.useState(false);
   const [showLoadDialog, setShowLoadDialog] = React.useState(false);
   const devRoute = useDevRoute();
@@ -104,6 +135,8 @@ export const MenuModal = ({ directActions = false, onSettingsClick, onReportBug,
 
   // `direct` items are row buttons when `directActions` is set, so the menu leaves them out.
   const menuItems: { icon: LucideIcon; label: string; run: () => void; direct?: boolean; shown?: boolean }[] = [
+    // The list shows the error and Retry, so a failure is seen there.
+    { icon: Download, label: t(($) => $.game.downloads.title), run: () => { downloads.markFailuresSeen(); openDownloads(); }, direct: true, shown: downloadsRow },
     { icon: Save, label: t(($) => $.game.menuModal.saveGame), run: () => setShowSaveDialog(true), direct: true },
     { icon: FolderOpen, label: t(($) => $.game.menuModal.loadGame), run: () => setShowLoadDialog(true), direct: true },
     { icon: SquarePen, label: t(($) => $.game.menuModal.editWorld), run: onEditWorld },
@@ -120,6 +153,7 @@ export const MenuModal = ({ directActions = false, onSettingsClick, onReportBug,
     <>
       {directActions && (
         <>
+          <DownloadsCircle place="game" />
           <TwoSegmentButton
             segments={[
               { label: t(($) => $.game.menuModal.saveGame), icon: Save, onClick: () => setShowSaveDialog(true) },
@@ -133,14 +167,8 @@ export const MenuModal = ({ directActions = false, onSettingsClick, onReportBug,
           </Tip>
         </>
       )}
-      <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-        <Tip tip={t(($) => $.game.menuModal.moreActions)}>
-          <PopoverTrigger asChild pressOpen>
-            <Button className={ROUND_BUTTON}>
-              <MoreHorizontal className="h-5 w-5" />
-            </Button>
-          </PopoverTrigger>
-        </Tip>
+      <Popover open={menuOpen} onOpenChange={openMenu}>
+        <MoreActionsTrigger ring={!directActions} />
         {/* Wide enough for `Exit to Main Menu` plus its icon with room to spare — at w-48 it had 14px. */}
         <PopoverContent align="end" className="w-60 p-1">
           <div className="flex flex-col">

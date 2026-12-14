@@ -56,7 +56,7 @@ The user confirmed these points together with the rulings: the list shows in Sim
 9. As a player, I want Character Mentions to be one row with the model my device uses, so that I don't have to compare two models there.
 10. As a player on Windows with an NVIDIA card, I want the NVIDIA engine files in the list, so that I see my largest download too.
 11. As a player without such a card, I want no row for those files, so that the list shows only what concerns me.
-12. As a player whose browser can't run Text to Speech, I want the row to say why, so that I don't download 326 MB for nothing.
+12. As a player whose browser can't run Text to Speech, I want the row to say why, so that I don't download 310 MB for nothing.
 13. As a player whose device lost support, I want to delete the files anyway, so that I get the space back.
 
 ### Deleting
@@ -132,7 +132,7 @@ interface DownloadItem {
 |---|---|---|---|
 | Semantic Model | 23 MB, from the model's pin | Every active semantic setting, and Semantic Search in the help window | Nothing |
 | Character Mentions | 147 MB or 520 MB, from its manifest | Character Mentions | Character Mentions |
-| Text to Speech | About 326 MB, from a pin | Nothing | Nothing |
+| Text to Speech | About 310 MB, from a pin | Nothing | Nothing |
 | NVIDIA engine files | 597 MB, from the engine's pin | Nothing; the engine uses its other build | Nothing |
 | Linked Images | What the cache holds, up to 100 MB | Nothing | No Download |
 
@@ -159,7 +159,12 @@ interface DownloadItem {
 - Its download moves out of the Text to Speech window into the shared module. It then goes on when the window closes. The window still shows its own progress.
 - A new pin lists its files and their sizes. The list's Download puts those files in the cache the voice library reads, without starting the voice model. Generating speech opens them from there.
 - Files saved at the present addresses stay valid, so a player who has the model downloads nothing again.
-- Delete removes the model, the saved voices and the older official files that a past build can have left. It frees a loaded voice model and stops a generation in progress.
+- Download also gets the default voice, so speech works offline after it. A voice that does not arrive does not fail the download, and a missing voice does not change the ready state. Other voices arrive at their first use.
+- When the window's download ends while the game is open, the voice model starts, also with the window closed. After the player leaves the game, the download still finishes, but the model does not start.
+- A failed download shows its error in the window above Load Model, with no toast, and moves no control. A model that fails to start keeps its toast.
+- A player who is offline with only the older official files still gets speech from them. That failed download is quiet: no error on the row, and no circle. A failed Download from the list shows its error.
+- Cancel removes only the files of the present model. The older official files and the saved voices stay.
+- Delete removes the model, the saved voices and the older official files that a past build can have left. It frees a loaded voice model and stops a generation in progress. Audio that already exists plays to its end.
 - Without WebGPU the row is disabled, with the reason that the Text to Speech window gives.
 
 **NVIDIA engine files**
@@ -192,12 +197,13 @@ interface DownloadItem {
 ### The circle and the popover
 
 - The circle shows while an item downloads, and after a failure that the player has not seen. A failure adds a red dot and a warning icon, so color is not the only sign.
-- With more than one download, the ring shows their combined progress.
+- With more than one download, the ring shows their combined progress. A finished download counts as full until the last one ends, so the ring does not jump back. A canceled or failed one leaves the count.
+- A seen failure adds no dot and no icon while another download runs. The popover still lists it with Retry.
 - In the main menu it is the leftmost item of the footer's right group. In the game it is the leftmost item of the button row. Nothing sits to its left, so it moves nothing when it comes or goes.
-- The popover lists what runs and what failed. A row that ends stays, marked as done, until the popover closes. If the popover is open when the last download ends, the circle stays until it closes.
+- The popover lists what runs and what failed. A row that ends stays until the popover closes. Only a finished download is marked as done. A canceled or deleted one shows its description and Download in the same slot. After a canceled update or model change, the row shows its description and an empty slot. If the popover is open when the last download ends, the circle stays until it closes.
 - Opening and closing the popover marks the failures as seen. A new failure shows the circle again.
 - Manage Downloads opens Settings at the Downloads section.
-- In a mobile game, the ring is drawn on the ⋯ button. Its menu gets a Downloads row at the top, which opens the list. The menu decides when it opens whether to show the row, and keeps that answer while it is open.
+- In a mobile game, the ring is drawn on the ⋯ button. Its menu gets a Downloads row at the top, which opens the list. The menu decides when it opens whether to show the row, and keeps that answer while it is open. Selecting the row marks the failures as seen, because the list shows them. Opening and closing the menu alone does not.
 
 ### Copy, docs and references
 

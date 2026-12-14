@@ -369,6 +369,7 @@
     "exitFullScreen": "Exit Full Screen",
     "exitToMainMenu": "Exit to Main Menu",
     "moreActions": "More Actions",
+    "moreActionsDownloads": "More Actions ({{downloads}})",
     "saveNamePlaceholder": "Enter save name",
     "save": "Save",
     "saveSceneImages_one": "Save the {{count, number}} scene image too",
@@ -754,6 +755,15 @@
     "turnsOffAndFrees": "This turns off {{settings}} and frees {{size}}.",
     "frees": "This frees {{size}}.",
     "deleteFailed": "Could not delete {{name}}",
+    "done": "Done",
+    "circle": {
+      "preparing": "Downloads: preparing",
+      "progress": "Downloads: {{percent, number}}%",
+      "failed": "Downloads: a download failed",
+      "preparingFailed": "Downloads: preparing, and a download failed",
+      "progressFailed": "Downloads: {{percent, number}}%, and a download failed",
+      "manage": "Manage Downloads"
+    },
     "characterMentions": {
       "afterDelete": "You can download it again at any time."
     },

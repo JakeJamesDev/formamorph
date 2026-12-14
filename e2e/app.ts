@@ -4,7 +4,7 @@ import { AGE_GATE_VERSION } from '../src/lib/ageGate';
 
 /** Dev-router surface installed by `src/lib/devRouter.ts` (DEV builds only). */
 export interface DevRouter {
-  goto(view?: string, opts?: { modal?: string; tab?: string; subtab?: string; surface?: string; bench?: string; fixture?: string; mode?: string; fullscreen?: boolean }): void;
+  goto(view?: string, opts?: { modal?: string; tab?: string; subtab?: string; surface?: string; bench?: string; fixture?: string; downloads?: string; mode?: string; fullscreen?: boolean }): void;
   listWorlds(): Promise<{ id: string; name: string }[]>;
   editWorld(id: string): Promise<void>;
   /** Take Me There for a surface id. */
@@ -71,7 +71,7 @@ export async function openApp(
 export async function gotoDev(
   page: Page,
   view: string,
-  opts?: { modal?: string; tab?: string; subtab?: string; surface?: string; fixture?: string; mode?: string; fullscreen?: boolean },
+  opts?: { modal?: string; tab?: string; subtab?: string; surface?: string; fixture?: string; downloads?: string; mode?: string; fullscreen?: boolean },
 ): Promise<void> {
   await page.evaluate(
     ([v, o]) => (window as unknown as { __fmDev: DevRouter }).__fmDev.goto(v as string, o as Parameters<DevRouter['goto']>[1]),

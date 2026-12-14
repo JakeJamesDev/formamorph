@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { CharacterMentionsSettings } from '@/lib/coref/characterMentions';
 import { COREF_ORIGIN, corefRig, urlsOf, type CorefRig } from '@/test/corefRig';
 import { characterMentionsDownload } from './characterMentionsDownload';
-import { createDownloads } from './downloads';
+import { createDownloads, type DownloadAdapter, type DownloadId, type DownloadReading } from './downloads';
 import { linkedImagesDownload } from './linkedImagesDownload';
 
 type Device = Pick<CorefRig, 'server' | 'caches' | 'storage'>;
@@ -367,6 +367,174 @@ describe('Character Mentions in the downloads list', () => {
     await quiet();
     expect(r.settings().enabled).toBe(false);
     expect(r.modelRequests()).toEqual([]);
+  });
+});
+
+describe('the circle', () => {
+  const HIDDEN = { shown: false, downloading: false, failed: false, percent: null };
+
+  it.each([
+    ['the list', (r: ReturnType<typeof session>) => r.module.download('characterMentions')],
+    ['the setting', (r: ReturnType<typeof session>) => r.change({ enabled: true })],
+  ])('shows while a download from %s runs, and goes away when it ends', async (_, start) => {
+    const r = session();
+    r.server.publish('small', 1);
+    r.server.hold.add(graph('small', 1));
+    expect(r.module.getActivity()).toEqual(HIDDEN);
+    start(r);
+    expect(r.module.getActivity()).toEqual({ shown: true, downloading: true, failed: false, percent: null });
+    await r.until(() => expect(r.module.getActivity().percent).toBeGreaterThan(0));
+    r.server.hold.clear();
+    await r.phase('ready');
+    expect(r.module.getActivity()).toEqual(HIDDEN);
+    expect(r.item().finished).toBe(true);
+  });
+
+  /** A next session that finds version 2 by itself. */
+  async function nextVersion(prepare: (server: Device['server']) => void) {
+    const first = await ready();
+    first.server.publish('small', 2);
+    prepare(first.server);
+    return session(first.settings(), undefined, first.device);
+  }
+
+  it('shows for an update that starts by itself, and counts it as finished only when it is in', async () => {
+    const r = await nextVersion((server) => server.hold.add(graph('small', 2)));
+    await r.until(() => expect(r.module.getActivity().downloading).toBe(true));
+    expect(r.item().finished).toBe(false);
+    r.server.hold.clear();
+    await r.until(() => expect(r.module.getActivity().shown).toBe(false));
+    expect(r.controller.getState().version).toBe(2);
+    expect(r.item().finished).toBe(true);
+  });
+
+  it('shows no failure and nothing finished after an update that fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const r = await nextVersion((server) => server.corrupt.add(graph('small', 2)));
+    const seen: { downloading: boolean; failed: boolean }[] = [];
+    r.module.subscribe(() => seen.push(r.module.getActivity()));
+    await r.until(() => expect(seen.some((each) => each.downloading)).toBe(true));
+    await r.until(() => expect(r.module.getActivity()).toEqual(HIDDEN));
+    await r.settled();
+    expect(seen.some((each) => each.failed)).toBe(false);
+    expect(r.item()).toMatchObject({ phase: 'ready', finished: false });
+  });
+
+  it('counts a canceled update as not finished', async () => {
+    const r = await nextVersion((server) => server.hold.add(graph('small', 2)));
+    await r.until(() => expect(r.item().progress?.loaded).toBeGreaterThan(0));
+    r.module.cancel('characterMentions');
+    await r.phase('ready');
+    expect(r.module.getActivity()).toEqual(HIDDEN);
+    expect(r.item().finished).toBe(false);
+  });
+
+  it('keeps a failure until it was seen, keeps the error in the list, and shows a new failure again', async () => {
+    const r = session();
+    r.server.publish('small', 1);
+    r.server.corrupt.add(graph('small', 1));
+    r.module.download('characterMentions');
+    await r.phase('failed');
+    const failed = { shown: true, downloading: false, failed: true, percent: null };
+    expect(r.module.getActivity()).toEqual(failed);
+    r.module.refresh();
+    await quiet();
+    expect(r.module.getActivity()).toEqual(failed);
+
+    r.module.markFailuresSeen();
+    expect(r.module.getActivity()).toEqual(HIDDEN);
+    r.module.refresh();
+    await quiet();
+    expect(r.module.getActivity()).toEqual(HIDDEN);
+    expect(r.item()).toMatchObject({ phase: 'failed', error: expect.stringMatching(/checksum/) });
+
+    r.module.download('characterMentions');
+    expect(r.module.getActivity()).toMatchObject({ downloading: true, failed: false });
+    await r.phase('failed');
+    expect(r.module.getActivity()).toEqual(failed);
+  });
+
+  const PART: DownloadReading = { phase: 'downloading', progress: null, error: null, size: null, storedBytes: 0, unsupported: null };
+  const at = (loaded: number, total: number): DownloadReading => ({ ...PART, progress: { loaded, total } });
+  const ended = (phase: 'ready' | 'absent' | 'failed'): DownloadReading => ({ ...PART, phase });
+
+  /** Two items whose clients say what the test gives them. */
+  function two() {
+    const item = (id: DownloadId) => {
+      let reading = ended('absent');
+      let notify = () => {};
+      const adapter: DownloadAdapter = {
+        id, read: () => reading, subscribe: (listener) => { notify = listener; },
+        refresh: async () => {}, uses: () => [], remove: async () => {}, start: () => {},
+      };
+      return { adapter, show: (next: DownloadReading) => { reading = next; notify(); } };
+    };
+    const [a, b] = [item('characterMentions'), item('linkedImages')];
+    const module = createDownloads([a.adapter, b.adapter]);
+    return { module, a, b, percent: () => module.getActivity().percent };
+  }
+
+  it('combines two downloads by size, and counts a finished one as full until the last one ends', () => {
+    const { a, b, module, percent } = two();
+    a.show(at(50, 100));
+    expect(percent()).toBe(50);
+    b.show(at(0, 300));
+    expect(percent()).toBe(12);
+    a.show(ended('ready'));
+    expect(percent()).toBe(25);
+    b.show(at(150, 300));
+    expect(percent()).toBe(62);
+    b.show(ended('ready'));
+    expect(module.getActivity()).toEqual(HIDDEN);
+    // The next download starts at zero.
+    b.show(at(0, 300));
+    expect(percent()).toBe(0);
+  });
+
+  it.each(['absent', 'failed'] as const)('drops a download that ends as %s from the count', (phase) => {
+    const { a, b, percent } = two();
+    a.show(at(90, 100));
+    b.show(at(30, 300));
+    a.show(ended(phase));
+    expect(percent()).toBe(10);
+  });
+
+  it('keeps the progress while the files of a finished transfer load', () => {
+    const { a, percent } = two();
+    a.show(at(100, 100));
+    a.show(PART);
+    expect(percent()).toBe(100);
+  });
+
+  it('starts over when the player changes the model during a first download', async () => {
+    const r = session();
+    r.server.publish('small', 1);
+    r.server.publish('big', 1);
+    r.server.hold.add(graph('small', 1));
+    r.change({ enabled: true, choice: 'small' });
+    await r.until(() => expect(r.module.getActivity().percent).toBeGreaterThan(0));
+    r.change({ choice: 'big' });
+    expect(r.module.getActivity()).toEqual({ shown: true, downloading: true, failed: false, percent: null });
+  });
+
+  it('shows a running download beside a seen failure without the failure', () => {
+    const { a, b, module } = two();
+    a.show(ended('failed'));
+    b.show(at(30, 300));
+    expect(module.getActivity()).toEqual({ shown: true, downloading: true, failed: true, percent: 10 });
+    module.markFailuresSeen();
+    expect(module.getActivity()).toEqual({ shown: true, downloading: true, failed: false, percent: 10 });
+    expect(module.getItems()[0].phase).toBe('failed');
+  });
+
+  it('forgets that a download finished once its files are gone', () => {
+    const { a, module } = two();
+    a.show(at(1, 2));
+    a.show(ended('ready'));
+    expect(module.getItems()[0].finished).toBe(true);
+    a.show(ended('absent'));
+    a.show(ended('ready'));
+    expect(module.getItems()[0].finished).toBe(false);
   });
 });
 

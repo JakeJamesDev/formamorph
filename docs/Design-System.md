@@ -66,6 +66,7 @@ After a click, a second click in the same place repeats the action on the next i
 | Checkbox plus description | `CheckRow` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
 | Description that changes to other text, progress, or an error: a line that keeps its height | `HeldLine` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx), as in [`ModelHint.tsx`](../src/components/modals/ModelHint.tsx) |
 | A file the app downloads to the device | `DownloadRow`; see [Pattern: Download Row](#pattern-download-row) |
+| Progress of everything that downloads, beside other buttons | `DownloadsCircle`; see [Pattern: Downloads Circle](#pattern-downloads-circle) |
 | Segmented desktop / select mobile | `OptionSwitcher` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
 | Number with a minimum and a maximum: a slider plus its current value | `ValueSlider` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
 | One amount divided between two choices: a slider with a named count at each end | `PrioritySlider` in [`PrioritySlider.tsx`](../src/components/modals/PrioritySlider.tsx), on `Slider` with `fill={false}` |
@@ -1365,6 +1366,54 @@ One flat bar that shows the parts of one whole: what fills a disk, or what fills
 | Isolated reference | [`DownloadRowReference.tsx`](../src/components/design-system/DownloadRowReference.tsx) |
 
 Open `#dev?modal=designSystem&tab=download-row` for every state. `#dev?modal=settings&tab=data&subtab=downloads` shows the list in Settings.
+
+## Pattern: Downloads Circle
+
+**Purpose:** Show that something downloads, or that a download failed, on the screens where the player spends time. It leads to the full list.
+
+### Placement
+
+| Place | Where it is | Look |
+| --- | --- | --- |
+| Main menu | Left of the social links, bottom right. On mobile, left of the **⋯** button. | `secondary`, 48px |
+| Game, desktop | Left of **Save Game**, top right | `default`, 40px, with the ring inside its edge |
+| Game, mobile | No circle. The ring is on the **⋯** button, and its menu starts with a **Downloads** row. | The **⋯** button as it is |
+
+### Composition
+
+| Part | Treatment |
+| --- | --- |
+| Ring | One ring for everything that downloads. A finished download counts as full until the last one ends. The ring is empty while no size is known. |
+| Icon | `Download`. It is `TriangleAlert` after a failure the player has not seen. |
+| Dot | Red, for the same failure. On the **⋯** button, which keeps its icon, the dot holds the warning icon. |
+| Popover | The status, the size and the action slot of a [Download Row](#pattern-download-row) for each download, under its name, then **Manage Downloads**. There is no delete. |
+
+### State reference
+
+| State | Circle | Popover row |
+| --- | --- | --- |
+| Nothing downloads | None | None |
+| Downloading | Ring and percent in its name | Progress and **Cancel** |
+| Finished | Goes away with the last download, or when its popover closes | **Done** |
+| Canceled | As above | Description, and **Download** when nothing is on the device |
+| Failed | Dot and warning icon until the popover was opened and closed. In a mobile game, until the **Downloads** row was selected. | Error and **Retry** |
+
+- 📌 **Nothing moves.** The circle takes no room in the row it stands beside, so no button moves when it comes or goes. In a game, the story keeps clear of its place at all times.
+- 🔼 **The popover grows away from the circle.** **Manage Downloads** is beside the circle, and a new row takes the far end. A row that ends stays until the popover closes.
+- 📋 **An open menu keeps its rows.** The **Downloads** row of the **⋯** menu is decided when the menu opens.
+- 🗣️ **Access.** The circle's name says what it is and the progress or the failure, such as "Downloads: 39%".
+
+### Production mapping
+
+| Need | Component |
+| --- | --- |
+| The circle and its popover | `DownloadsCircle` in [`DownloadsCircle.tsx`](../src/components/downloads/DownloadsCircle.tsx) |
+| The ring and the dot | [`DownloadRing.tsx`](../src/components/downloads/DownloadRing.tsx) |
+| The row and the ring of the **⋯** menu | [`MenuModal.tsx`](../src/components/modals/MenuModal.tsx) |
+| What the circle shows, and what the player has seen | `getActivity` and `markFailuresSeen` in [`downloads.ts`](../src/lib/downloads/downloads.ts) |
+| Isolated reference | [`DownloadsCircleReference.tsx`](../src/components/design-system/DownloadsCircleReference.tsx) |
+
+Open `#dev?modal=designSystem&tab=downloads-circle` for every state. `#dev?view=mainMenu&downloads=two` shows it in place; `view=gameViewer` shows it in a game.
 
 ## Pattern: Header Line
 

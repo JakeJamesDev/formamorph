@@ -254,7 +254,7 @@ See [The AI Context Inspector](#the-ai-context-inspector) for the search and the
 | The left panel | The **Entities**, **Notes**, **Memory** and **Logs** tabs. The entity view shows the selected entity's Avatar, 3D model or image. See [In the Game](Avatars#in-the-game). |
 | The right panel | Your persona, the in-game date and time, and the **Stats**, **Traits**, **Inventory**, **Location** and **World Options** tabs |
 | Top of the left panel | **Exit to Main Menu**, the music button and the entity view's toggle |
-| Top right | **Save Game**, **Load Game**, **Settings** and **More Actions** (`...`) |
+| Top right | **Save Game**, **Load Game**, **Settings** and **More Actions** (`...`). A round download button shows left of them while something downloads. See [How to Follow a Download](Settings#how-to-follow-a-download). |
 | Bottom left | **Hide UI**, which hides the panels so only the story shows |
 
 On mobile, three tabs at the top switch between **Story** (the left panel), **Game** (the story) and **Status** (the right panel). The **Story** tab also has a **View** tab that holds the entity view. The top-right buttons and **Exit to Main Menu** move into **More Actions** (`...`). **Hide UI** and the music button don't show.
@@ -455,6 +455,7 @@ The dialog opens on the tab you used last.
 | **Save Game** | Saves your progress under a name | Top right |
 | **Load Game** | Opens a saved game | Top right |
 | **Settings** | Opens **Settings** | Top right |
+| **Downloads** | Opens the list of downloads in **Settings**. Shows on mobile while something downloads, or after a download fails. | **More Actions** |
 | **Edit World** | Opens the World Editor on this world | **More Actions** (`...`), top right |
 | **AI Context** | Opens the AI Context inspector | **More Actions** |
 | **Send Feedback** | Sends a bug report or a suggestion. Shows when you are logged in to Community Creations. | **More Actions** |

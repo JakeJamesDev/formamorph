@@ -122,6 +122,7 @@ import { TutorialPopover } from "@/components/TutorialPopover";
 import { HELP_TAB_TUTORIAL_ID, useTutorial } from "@/lib/tutorials";
 import { setMenuCornerSlot } from "@/lib/menuCornerSlot";
 import { useHelpLauncher } from "@/lib/formaquestion/helpLauncher";
+import { DownloadsCircle } from "@/components/downloads/DownloadsCircle";
 import { UserAvatar } from "@/components/UserAvatar";
 import { UserName } from "@/components/UserName";
 import { badgeKind, UNREAD_MARK_STYLES } from "@/lib/unreadSeverity";
@@ -1894,74 +1895,77 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
         </div>
 
         {/* Right: social links inline on desktop; an overflow menu (version + socials + credit) on mobile. */}
-        <div className="flex-1 flex items-center justify-end gap-3">
-          {isMobile ? (
-            <Popover>
-              <PopoverTrigger asChild pressOpen>
-                <button
-                  className="p-3 bg-secondary text-secondary-foreground rounded-full shadow-lg hover:bg-secondary/80 transition-colors"
-                  aria-label={t(($) => $.game.mainMenu.more)}
-                >
-                  <MoreHorizontal className="h-6 w-6" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="end" side="top" className="w-56 flex flex-col gap-1">
-                {!canUpdate && <WhatsNewVersionButton />}
+        <div className="flex-1 flex items-center justify-end">
+          <div className="relative flex items-center gap-3">
+            <DownloadsCircle place="menu" />
+            {isMobile ? (
+              <Popover>
+                <PopoverTrigger asChild pressOpen>
+                  <button
+                    className="p-3 bg-secondary text-secondary-foreground rounded-full shadow-lg hover:bg-secondary/80 transition-colors"
+                    aria-label={t(($) => $.game.mainMenu.more)}
+                  >
+                    <MoreHorizontal className="h-6 w-6" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent align="end" side="top" className="w-56 flex flex-col gap-1">
+                  {!canUpdate && <WhatsNewVersionButton />}
+                  <a
+                    href="https://www.patreon.com/JakeJamesNSFW"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 rounded px-2 py-1.5 text-label hover:bg-accent"
+                  >
+                    <PatreonIcon className="h-4 w-4" /> Patreon
+                  </a>
+                  <a
+                    href="https://github.com/JakeJamesDev/formamorph"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 rounded px-2 py-1.5 text-label hover:bg-accent"
+                  >
+                    <GithubIcon className="h-4 w-4" /> {fixedEnglish('GitHub')}
+                  </a>
+                  <a
+                    href="https://github.com/FieryLionite/formamorph"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded px-2 py-1.5 text-meta text-muted-foreground hover:bg-accent"
+                  >
+                    {t(($) => $.game.mainMenu.basedOnPlain, { project: fixedEnglish('Formamorph'), author: fixedEnglish('FieryLionite') })}
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setShowCredits(true)}
+                    className="rounded px-2 py-1.5 text-left text-meta text-muted-foreground hover:bg-accent"
+                  >
+                    {t(($) => $.game.mainMenu.credits)}
+                  </button>
+                </PopoverContent>
+              </Popover>
+            ) : (
+              <>
                 <a
                   href="https://www.patreon.com/JakeJamesNSFW"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 rounded px-2 py-1.5 text-label hover:bg-accent"
+                  className="p-3 bg-secondary text-secondary-foreground rounded-full shadow-lg hover:bg-secondary/80 transition-colors"
+                  aria-label="Patreon"
                 >
-                  <PatreonIcon className="h-4 w-4" /> Patreon
+                  <PatreonIcon className="h-6 w-6" />
                 </a>
                 <a
                   href="https://github.com/JakeJamesDev/formamorph"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 rounded px-2 py-1.5 text-label hover:bg-accent"
+                  className="p-3 bg-secondary text-secondary-foreground rounded-full shadow-lg hover:bg-secondary/80 transition-colors"
+                  aria-label={t(($) => $.game.mainMenu.githubRepository)}
                 >
-                  <GithubIcon className="h-4 w-4" /> {fixedEnglish('GitHub')}
+                  <GithubIcon className="h-6 w-6" />
                 </a>
-                <a
-                  href="https://github.com/FieryLionite/formamorph"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded px-2 py-1.5 text-meta text-muted-foreground hover:bg-accent"
-                >
-                  {t(($) => $.game.mainMenu.basedOnPlain, { project: fixedEnglish('Formamorph'), author: fixedEnglish('FieryLionite') })}
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setShowCredits(true)}
-                  className="rounded px-2 py-1.5 text-left text-meta text-muted-foreground hover:bg-accent"
-                >
-                  {t(($) => $.game.mainMenu.credits)}
-                </button>
-              </PopoverContent>
-            </Popover>
-          ) : (
-            <>
-              <a
-                href="https://www.patreon.com/JakeJamesNSFW"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-3 bg-secondary text-secondary-foreground rounded-full shadow-lg hover:bg-secondary/80 transition-colors"
-                aria-label="Patreon"
-              >
-                <PatreonIcon className="h-6 w-6" />
-              </a>
-              <a
-                href="https://github.com/JakeJamesDev/formamorph"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-3 bg-secondary text-secondary-foreground rounded-full shadow-lg hover:bg-secondary/80 transition-colors"
-                aria-label={t(($) => $.game.mainMenu.githubRepository)}
-              >
-                <GithubIcon className="h-6 w-6" />
-              </a>
-            </>
-          )}
+              </>
+            )}
+          </div>
         </div>
       </footer>
 

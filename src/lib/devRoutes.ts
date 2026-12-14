@@ -154,6 +154,8 @@ export const DEV_MODAL_TABS = {
   // `tab=display&fixture=contribute` shows Contribute Corrections for a signed-in, attested player (Character Mentions on).
   // `tab=data&subtab=downloads` lands on the Downloads section. `fixture=downloads-<sample>` fills it with a made-up
   // item whose download runs on a timer; `DOWNLOAD_SAMPLES` names the samples (`#dev?modal=settings&tab=data&subtab=downloads&fixture=downloads-progress`).
+  // `downloads=<sample>` gives any view the same items, and the circle over them; `CIRCLE_SAMPLES` adds samples with two
+  // items (`#dev?view=mainMenu&downloads=two`).
   settings: ['display', 'output', 'prompts', 'tools', 'endpoints', 'data'],
   // Settings → Tools opens a New Tool draft on its edit tab with `subtab=…`
   // (`#dev?modal=settings&tab=tools&subtab=handler`). The Tools tab is Advanced only.
