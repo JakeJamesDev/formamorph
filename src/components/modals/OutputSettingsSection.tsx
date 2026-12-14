@@ -1,10 +1,10 @@
-import { useState, type ComponentProps } from 'react';
+import { useRef, useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
 import { TURN_TIME_UNITS, joinTurnHours, splitTurnHours, type TurnTimeUnit } from '@/lib/gameClock';
-import { CONTINUE_CHOICE_MODES, MAX_RELEVANT_DIARY_ENTRIES, MIN_NEWEST_DIARY_ENTRIES, type ContinueChoiceMode } from '@/contexts/settingsDefaults';
-import { Row, CheckRow, Section, SubGroup, OptionSwitcher, CheckboxOptionGroup, LimitRow, ValueSlider } from '@/components/SettingsRows';
+import { CONTINUE_CHOICE_MODES, MIN_DIARY_ENTRY_LIMIT, type ContinueChoiceMode } from '@/contexts/settingsDefaults';
+import { Row, CheckRow, Section, SubGroup, OptionSwitcher, CheckboxOptionGroup, LimitRow } from '@/components/SettingsRows';
 import { Hint } from '@/components/ui/typography';
 import { settingsCopy, settingsOptions, reasoningEffortHelp, reasoningNotes, toolsNotes, type SettingOptionCopy } from '@/components/modals/settingsCopy';
 import { rowCopy, optionRowCopy } from '@/components/modals/settingsRowCopy';
@@ -17,11 +17,17 @@ import { ReasoningSwitch } from './ReasoningSwitch';
 import { CapabilityRecheck } from './CapabilityRecheck';
 import { addsEmbeddingModelNeed, embeddingModelNeeds, needsEmbeddingModel, rowsNeedingModel, type EmbeddingModelSettings } from '@/lib/embeddingModelNeeds';
 import type { EmbeddingModelRow } from '@/lib/embeddingModelState';
+import { highestRelevant } from '@/lib/entrySplit';
 import { ModelHint } from './ModelHint';
+import { PrioritySlider } from './PrioritySlider';
 import type { OutputSettingsSource } from './settingsSource';
 
 // Narrows each option's `value` to the setting's union, so a drifted option fails to compile.
 const THINKING_OPTIONS: readonly SettingOptionCopy<ThinkingMode>[] = settingsOptions().thinking;
+
+/** The settings that give the model a use by going on, and the limits that do it by their number. */
+type ModelSwitch = { [K in keyof EmbeddingModelSettings]: EmbeddingModelSettings[K] extends boolean ? K : never }[keyof EmbeddingModelSettings];
+type ModelLimit = 'diaryEntryLimit';
 
 /** The Settings Output tab body: what the AI produces each turn, and what it carries forward. */
 export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }: {
@@ -54,9 +60,9 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
     semanticLore, setSemanticLore,
     describeCharacters, setDescribeCharacters,
     characterDiaries, setCharacterDiaries,
-    limitNewestDiaryEntries, setLimitNewestDiaryEntries,
-    newestDiaryEntries, setNewestDiaryEntries,
-    relevantDiaryEntries, setRelevantDiaryEntries,
+    limitDiaryEntries, setLimitDiaryEntries,
+    diaryEntryLimit, setDiaryEntryLimit,
+    diaryPriority, setDiaryPriority,
     continueChoiceMode, setContinueChoiceMode,
     concurrentTurnRequests, setConcurrentTurnRequests,
     imageAttachments, setImageAttachments,
@@ -67,37 +73,67 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
   const activeToolsSupported = toolsSupported(reasoningCapability);
   // Both capability rows carry it in every state: a stale yes sends what the model rejects.
   const capabilityRecheck = <CapabilityRecheck model={capabilityModelName} onRecheck={() => recheckCapability()} />;
+  // Lets go of the model when its last use ends. A parent going off also ends the use of the rows it feeds.
+  const endModelUse = (before: EmbeddingModelSettings, after: EmbeddingModelSettings) => {
+    const needs = embeddingModelNeeds(after);
+    const needing = rowsNeedingModel(needs);
+    for (const row of Object.keys(needing) as EmbeddingModelRow[]) if (!needing[row]) embeddingModel.leave(row);
+    if (needsEmbeddingModel(embeddingModelNeeds(before)) && !needsEmbeddingModel(needs)) embeddingModel.dispose();
+  };
+  const addsModelUse = (change: Partial<EmbeddingModelSettings>) =>
+    addsEmbeddingModelNeed(embeddingModelNeeds(source), embeddingModelNeeds({ ...source, ...change }));
   // Loads the model when a change in this row gives it a use, and lets go of it when the last use ends.
   const changeModelUse = (row: EmbeddingModelRow, change: Partial<EmbeddingModelSettings>) => {
-    const before = embeddingModelNeeds(source);
-    const after = embeddingModelNeeds({ ...source, ...change });
-    if (addsEmbeddingModelNeed(before, after)) {
-      embeddingModel.start(row);
-      return;
-    }
-    // A parent going off also ends the use of the rows it feeds.
-    const needing = rowsNeedingModel(after);
-    for (const other of Object.keys(needing) as EmbeddingModelRow[]) if (!needing[other]) embeddingModel.leave(other);
-    if (needsEmbeddingModel(before) && !needsEmbeddingModel(after)) embeddingModel.dispose();
+    if (addsModelUse(change)) embeddingModel.start(row);
+    else endModelUse(source, { ...source, ...change });
   };
-  const modelToggle = (row: EmbeddingModelRow, key: Exclude<keyof EmbeddingModelSettings, 'relevantDiaryEntries'>, store: (on: boolean) => void) => (on: boolean) => {
+  const modelToggle = (row: EmbeddingModelRow, key: ModelSwitch, store: (on: boolean) => void) => (on: boolean) => {
     store(on);
     changeModelUse(row, { [key]: on });
   };
-  // The drag has stored its values by now, so the release decides from the count alone.
-  const releaseRelevantEntries = (count: number) => {
-    if (count > 0) embeddingModel.start('relevantEntries');
-    else embeddingModel.leave('relevantEntries');
+  // A number on the way to a longer one can end the model's use for a moment, so only leaving the field lets go of
+  // it. This holds the settings to compare with then: the last typed ones that started the model, or the ones before.
+  const settingsBeforeLimit = useRef<EmbeddingModelSettings | null>(null);
+  const modelLimit = (row: EmbeddingModelRow, key: ModelLimit, store: (limit: number) => void) => ({
+    onValueChange: (limit: number) => {
+      store(limit);
+      if (addsModelUse({ [key]: limit })) {
+        embeddingModel.start(row);
+        settingsBeforeLimit.current = { ...source, [key]: limit };
+      }
+      settingsBeforeLimit.current ??= source;
+    },
+    onValueCommit: () => {
+      if (settingsBeforeLimit.current) endModelUse(settingsBeforeLimit.current, source);
+      settingsBeforeLimit.current = null;
+    },
+  });
+  const changeThinkingMode = (next: ThinkingMode) => {
+    setThinkingMode(next);
+    // This row has no line for a download, so the row that gets its use back shows it.
+    changeModelUse('diaryPriority', { thinkingMode: next });
+  };
+  // A release away from Newest starts the download again after a failure, also where the use is not new.
+  const releaseDiaryPriority = (share: number) => {
+    setDiaryPriority(share);
+    if (embeddingModelNeeds({ ...source, diaryPriority: share }).diaryPriority) embeddingModel.start('diaryPriority');
+    else endModelUse(source, { ...source, diaryPriority: share });
   };
   const modelRow = (row: EmbeddingModelRow, options?: Pick<ComponentProps<typeof ModelHint>, 'showsSize' | 'reason' | 'reasons'>) => ({
     ...rowCopy(row),
     hint: <ModelHint row={row} model={embeddingModel} description={settingsCopy()[row].description} {...options} />,
   });
   const needsSummaries = t(($) => $.settings.copy.sceneRecall.needsMemorySummaries);
-  // Why Relevant Entries can add nothing, shown in place of its description.
-  const needsLimit = t(($) => $.settings.copy.relevantEntries.needsLimit);
-  const needsSemanticMemory = t(($) => $.settings.copy.relevantEntries.needsSemanticMemory);
-  const relevantOff = !limitNewestDiaryEntries ? needsLimit : !semanticMemory ? needsSemanticMemory : null;
+  const diaryLimitNeedsDiaries = t(($) => $.settings.copy.limitDiaryEntries.needsCharacterDiaries);
+  // Why Diary Priority has no effect, shown in place of its description.
+  const diaryPriorityReasons = {
+    diaries: t(($) => $.settings.copy.diaryPriority.needsCharacterDiaries),
+    limit: t(($) => $.settings.copy.diaryPriority.needsLimit),
+    tooLow: t(($) => $.settings.copy.diaryPriority.limitTooLow),
+  };
+  const diaryPriorityOff = !characterDiaries ? diaryPriorityReasons.diaries
+    : !limitDiaryEntries ? diaryPriorityReasons.limit
+      : highestRelevant('diaryEntries', diaryEntryLimit) === 0 ? diaryPriorityReasons.tooLow : null;
 
   return (
     <div className="grid gap-6 py-4">
@@ -137,7 +173,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
         {...optionRowCopy('thinking', THINKING_OPTIONS.find((o) => o.value === thinkingMode))}
       >
         <div>
-          <OptionSwitcher value={thinkingMode} onChange={(v) => setThinkingMode(v as ThinkingMode)} options={THINKING_OPTIONS} />
+          <OptionSwitcher value={thinkingMode} onChange={(v) => changeThinkingMode(v as ThinkingMode)} options={THINKING_OPTIONS} />
           {/* Stacked like Paragraph Limit so switching thinking modes doesn't reflow the layout. */}
           <div className="grid mt-2">
             {THINKING_OPTIONS.map((o) => (
@@ -317,37 +353,30 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
           onChange={modelToggle('characterDiaries', 'characterDiaries', setCharacterDiaries)}
           {...modelRow('characterDiaries', { showsSize: false })}
         />
-        {characterDiaries && (
-          <SubGroup>
-          <LimitRow
-            id="limitNewestDiaryEntries"
-            limited={limitNewestDiaryEntries}
-            onLimitedChange={setLimitNewestDiaryEntries}
-            value={newestDiaryEntries}
-            onValueChange={setNewestDiaryEntries}
-            min={MIN_NEWEST_DIARY_ENTRIES}
-            {...rowCopy('newestEntries')}
+        <SubGroup>
+        <LimitRow
+          id="limitDiaryEntries"
+          limited={limitDiaryEntries}
+          onLimitedChange={modelToggle('limitDiaryEntries', 'limitDiaryEntries', setLimitDiaryEntries)}
+          value={diaryEntryLimit}
+          {...modelLimit('limitDiaryEntries', 'diaryEntryLimit', setDiaryEntryLimit)}
+          min={MIN_DIARY_ENTRY_LIMIT}
+          disabled={!characterDiaries}
+          {...modelRow('limitDiaryEntries', {
+            showsSize: false, reason: characterDiaries ? null : diaryLimitNeedsDiaries, reasons: [diaryLimitNeedsDiaries],
+          })}
+        />
+        <Row muted={!!diaryPriorityOff} {...modelRow('diaryPriority', { reason: diaryPriorityOff, reasons: Object.values(diaryPriorityReasons) })}>
+          <PrioritySlider
+            kind="diaryEntries"
+            label={settingsCopy().diaryPriority.label}
+            limit={limitDiaryEntries ? diaryEntryLimit : null}
+            share={diaryPriority}
+            onRelease={releaseDiaryPriority}
+            disabled={!!diaryPriorityOff}
           />
-          <Row
-            htmlFor="relevantDiaryEntries"
-            muted={!!relevantOff}
-            {...modelRow('relevantEntries', { reason: relevantOff, reasons: [needsLimit, needsSemanticMemory] })}
-          >
-            <ValueSlider
-              id="relevantDiaryEntries"
-              ariaLabel={rowCopy('relevantEntries').label}
-              value={relevantDiaryEntries}
-              min={0}
-              max={MAX_RELEVANT_DIARY_ENTRIES}
-              step={1}
-              onChange={setRelevantDiaryEntries}
-              onCommit={releaseRelevantEntries}
-              format={String}
-              disabled={!!relevantOff}
-            />
-          </Row>
-          </SubGroup>
-        )}
+        </Row>
+        </SubGroup>
         </>
       )}
       </Section>

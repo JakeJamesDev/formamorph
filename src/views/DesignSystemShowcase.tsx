@@ -39,7 +39,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { FieldError, Hint, Meta } from '@/components/ui/typography';
 import { FONT_OPTIONS, SYSTEM_FONT_STACK, fontSizeAdjust } from '@/contexts/settingsDefaults';
 import type { ParagraphLimit } from '@/lib/outputLength';
-import { settingsOptions } from '@/components/modals/settingsCopy';
+import { PrioritySlider } from '@/components/modals/PrioritySlider';
+import { settingsCopy, settingsOptions } from '@/components/modals/settingsCopy';
 import { optionRowCopy, rowCopy } from '@/components/modals/settingsRowCopy';
 import { DisplaySettingsSection } from '@/components/modals/DisplaySettingsSection';
 import { OutputSettingsSection } from '@/components/modals/OutputSettingsSection';
@@ -150,6 +151,7 @@ function StateReference() {
   const invalidContext = Number(contextWindow) > 65536;
   const [modelName, setModelName] = useState('Silver Siren 12B');
   const [paragraphLimit, setParagraphLimit] = useState<ParagraphLimit>('auto');
+  const [priority, setPriority] = useState(0.5);
   const [dialogueColor, setDialogueColor] = useState(REFERENCE_COLOR);
 
   return (
@@ -170,6 +172,9 @@ function StateReference() {
               onChange={setParagraphLimit}
               options={settingsOptions().paragraphLimit}
             />
+          </Row>
+          <Row {...rowCopy('diaryPriority')}>
+            <PrioritySlider kind="diaryEntries" label={settingsCopy().diaryPriority.label} limit={5} share={priority} onRelease={setPriority} />
           </Row>
           <Row label="Color" htmlFor="reference-color" hint="Accepts 6-digit hex values only">
             <ColorPicker

@@ -1,4 +1,6 @@
+import type { ThinkingMode } from '@/contexts/SettingsContext';
 import type { EmbeddingModelRow } from './embeddingModelState';
+import { splitLimit } from './entrySplit';
 
 /** The stored settings that decide what the embedding model is for. */
 export interface EmbeddingModelSettings {
@@ -6,29 +8,29 @@ export interface EmbeddingModelSettings {
   semanticMemory: boolean;
   sceneRecall: boolean;
   semanticLore: boolean;
+  thinkingMode: ThinkingMode;
   characterDiaries: boolean;
-  limitNewestDiaryEntries: boolean;
-  relevantDiaryEntries: number;
+  limitDiaryEntries: boolean;
+  diaryEntryLimit: number;
+  diaryPriority: number;
 }
 
 /** What the settings use the embedding model for. A use counts only while its setting has an effect. */
 export interface EmbeddingModelNeeds {
   memories: boolean;
   sceneRecall: boolean;
-  diaries: boolean;
-  relevantEntries: boolean;
+  diaryPriority: boolean;
   lore: boolean;
 }
 
 /** The one answer to "does an active setting need the model". The indexer, the model's release and the Settings rows read it. */
 export function embeddingModelNeeds(settings: EmbeddingModelSettings): EmbeddingModelNeeds {
-  const memories = settings.semanticMemory && settings.memoryDigests;
-  const diaries = settings.semanticMemory && settings.characterDiaries;
   return {
-    memories,
+    memories: settings.semanticMemory && settings.memoryDigests,
     sceneRecall: settings.memoryDigests && settings.sceneRecall,
-    diaries,
-    relevantEntries: diaries && settings.limitNewestDiaryEntries && settings.relevantDiaryEntries > 0,
+    // Only the Staged character pass reads a diary.
+    diaryPriority: settings.thinkingMode === 'staged' && settings.characterDiaries && settings.limitDiaryEntries
+      && splitLimit('diaryEntries', settings.diaryEntryLimit, settings.diaryPriority).relevant > 0,
     lore: settings.semanticLore,
   };
 }
@@ -36,11 +38,12 @@ export function embeddingModelNeeds(settings: EmbeddingModelSettings): Embedding
 /** Which Settings rows have a use for the model. A row with none shows no download. */
 export const rowsNeedingModel = (needs: EmbeddingModelNeeds): Record<EmbeddingModelRow, boolean> => ({
   memorySummaries: needs.memories || needs.sceneRecall,
-  semanticMemory: needs.memories || needs.diaries,
+  semanticMemory: needs.memories,
   sceneRecall: needs.sceneRecall,
   semanticLore: needs.lore,
-  characterDiaries: needs.diaries,
-  relevantEntries: needs.relevantEntries,
+  characterDiaries: needs.diaryPriority,
+  limitDiaryEntries: needs.diaryPriority,
+  diaryPriority: needs.diaryPriority,
 });
 
 export const needsEmbeddingModel = (needs: EmbeddingModelNeeds): boolean => Object.values(needs).some(Boolean);

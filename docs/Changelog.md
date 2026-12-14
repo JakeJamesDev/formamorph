@@ -29,7 +29,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **In the World Editor, you can ask Formaquestion to check the placeholders of an item or an entity.** It reads each one's type, values and weights. It also now reads Regen in the unit you chose, and whether an item stacks.
     - **In the World Editor, Formaquestion now answers "What does this do?" about the item you have open.** Your AI always gets an open entity, location, item, trait, stat, dictionary entry, World Option, World Tool or world script, even one with no name. With **Use the Open Screen** off, it goes only when it matches your question.
   - **Character Diaries:**
-    - **You can now choose how many recent diary entries each character reads, and how many older ones to add.** **Limit Newest Entries** starts at 5. Turn it off to send the whole diary. **Relevant Entries** replaces Diary Recall and picks the older entries closest to your action.
+    - **You can now limit how many diary entries each character reads, and choose between the newest and the most relevant.** In **Settings → Output**, **Limit Diary Entries** starts at 5. Drag **Diary Priority** toward **Most Relevant** to send older entries closest to your action. It replaces Diary Recall and no longer needs **Semantic Memory**.
   - **Memory Settings:**
     - **Scene Recall now works without Semantic Memory, and it can find a scene whose memory the AI didn't get.** It needs Memory Summaries and the on-device model. In a full context, the scene takes the place of some memories. If it was on without Semantic Memory, where it did nothing, it is now off.
   - **Semantic Memory:**

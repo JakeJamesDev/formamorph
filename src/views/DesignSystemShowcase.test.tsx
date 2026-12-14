@@ -166,6 +166,17 @@ describe('settings design reference', () => {
     expect(selected).toHaveLength(1);
     expect(within(paragraphLimit).getByRole('radio', { name: /^Auto/ })).toHaveAttribute('data-state', 'on');
   });
+
+  it('shows the two-ended slider, which keeps its value in the reference', async () => {
+    renderShowcase();
+
+    const priority = within(screen.getByRole('region', { name: 'Control States' })).getByRole('slider', { name: 'Diary Priority' });
+    expect(priority).toHaveAttribute('aria-valuetext', 'Newest 3, Most Relevant 2');
+    priority.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(priority).toHaveAttribute('aria-valuetext', 'Newest 2, Most Relevant 3');
+    expect(localStorage.getItem('FORMAMORPH_diaryPriority')).toBeNull();
+  });
 });
 
 describe('markdown editing reference', () => {

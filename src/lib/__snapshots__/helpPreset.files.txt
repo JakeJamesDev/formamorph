@@ -161,6 +161,7 @@ src/lib/entityStatSeed.ts
 src/lib/entityStats.ts
 src/lib/entityTexts.ts
 src/lib/entityVrmCarry.ts
+src/lib/entrySplit.ts
 src/lib/errorDetails.ts
 src/lib/extraParams.ts
 src/lib/featureFlags.ts

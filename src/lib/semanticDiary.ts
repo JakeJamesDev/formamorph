@@ -25,7 +25,7 @@ export interface RelevantDiary {
 export interface DiarySelection {
   /** How many of the newest entries to keep. Infinity keeps the whole diary. */
   newest: number;
-  /** Null while Semantic Memory is off: only the newest entries go in. */
+  /** Null to send the newest entries only. */
   relevant: RelevantDiary | null;
 }
 

@@ -132,6 +132,20 @@ describe('the model download that a session starts', () => {
     expect(isEmbeddingModelReady()).toBe(true);
   });
 
+  it.each([
+    ['starts for Diary Priority away from Newest', { diaryPriority: '0.5' }, 1],
+    ['does not start for Diary Priority at Newest', { diaryPriority: '0' }, 0],
+    ['does not start for a share with no effect without a limit', { diaryPriority: '0.5', limitDiaryEntries: 'false' }, 0],
+    ['does not start for a share with no effect outside Staged Thinking', { diaryPriority: '0.5', thinkingMode: 'off' }, 0],
+  ])('%s', async (_, stored, count) => {
+    const settings = { semanticLore: 'false', thinkingMode: 'staged', characterDiaries: 'true', ...stored };
+    Object.entries(settings).forEach(([key, value]) => localStorage.setItem(`FORMAMORPH_${key}`, value));
+    await play();
+    act(() => addTurn('t1'));
+    await idle();
+    expect(device.loads()).toBe(count);
+  });
+
   it('never starts with every semantic feature off', async () => {
     localStorage.setItem('FORMAMORPH_semanticLore', 'false');
     await play();

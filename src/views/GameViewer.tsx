@@ -164,6 +164,7 @@ import {
   type ParsedDirector,
 } from "../lib/stagedPlanning";
 import { selectDiary } from "../lib/semanticDiary";
+import { splitLimit } from "../lib/entrySplit";
 import { findEntityByCharacterName, materializeDiscoveredEntity, discoveredAsEntities, cleanDiscoveredDescription, pruneDiscoveredToHistory, pickedAtStart, INITIAL_SOURCE_TURN_ID } from "../lib/runtimeCharacters";
 import { positionedCast, presentEntityIds, presentInState, type Standings } from "../lib/entityPresence";
 import { castCourses, withoutRoutinePlace } from "../lib/entityKind";
@@ -738,9 +739,9 @@ const GameViewer = ({
     semanticMemory,
     semanticLore,
     sceneRecall,
-    limitNewestDiaryEntries,
-    newestDiaryEntries,
-    relevantDiaryEntries,
+    limitDiaryEntries,
+    diaryEntryLimit,
+    diaryPriority,
     semanticBandCap,
     timeContext,
     aiClock,
@@ -3151,7 +3152,7 @@ const GameViewer = ({
   }, [stripMedia, fullMessageHistory, contextWindow, reserveTokens, historyMargin, memoryDigests, semanticMemory, sceneRecall, semanticBandCap, dictionary, allEntities, narrationVerbatimTurns, getMilestoneDrop, recapUserPrompt, rehydrateUserPrompt, currentLocation, parseEffectiveTurns, effectiveNotes, timeContext, gameTime, calendar, nowLinePrompt, setContextMemoryIds, setRehydratedMemoryIds]);
 
   const modelNeeds = embeddingModelNeeds({
-    memoryDigests, semanticMemory, sceneRecall, semanticLore, characterDiaries, limitNewestDiaryEntries, relevantDiaryEntries,
+    memoryDigests, semanticMemory, sceneRecall, semanticLore, thinkingMode, characterDiaries, limitDiaryEntries, diaryEntryLimit, diaryPriority,
   });
   const needsModel = needsEmbeddingModel(modelNeeds);
   // The recall Tool searches the memories, so with Memory Summaries off it has none to index. It uses a model on the
@@ -3162,7 +3163,7 @@ const GameViewer = ({
   );
   useRecallModel(recallSearches);
   const indexesMemories = modelNeeds.memories || modelNeeds.sceneRecall || recallSearches;
-  const indexesDiaries = modelNeeds.diaries || (recallSearches && characterDiaries);
+  const indexesDiaries = modelNeeds.diaryPriority || (recallSearches && characterDiaries);
   const indexesLore = modelNeeds.lore;
 
   /** A search text's embedding; null when the model is not loaded, the text is empty or the worker stalls. */
@@ -4451,9 +4452,12 @@ const GameViewer = ({
       /** One character's own diary, as their motivation pass is fed it. */
       const diaryFor = (name: string): string[] => {
         if (!characterDiaries) return [];
+        const { newest, relevant } = limitDiaryEntries
+          ? splitLimit('diaryEntries', diaryEntryLimit, diaryPriority)
+          : { newest: Infinity, relevant: 0 };
         return selectDiary(collectCharacterDiary(fullMessageHistory, name, -1, turnTextEditsRef.current), {
-          newest: limitNewestDiaryEntries ? newestDiaryEntries : Infinity,
-          relevant: semanticMemory ? { queryVec: actionVec, vectorsByKey: embedVectorsRef.current, count: relevantDiaryEntries } : null,
+          newest,
+          relevant: { queryVec: actionVec, vectorsByKey: embedVectorsRef.current, count: relevant },
         });
       };
 

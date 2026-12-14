@@ -4,7 +4,7 @@ import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { serializeTurnContent } from '@/lib/turnDigest';
-import { embedTexts } from '@/lib/embeddingWorkerClient';
+import { embedTexts, isEmbeddingModelReady, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import { putVector } from '@/lib/embeddingCache';
 import { vectorKey } from '@/lib/memoryRelevance';
 import { presetStoreCodec, type PromptPresetStore } from '@/lib/promptPresets';
@@ -21,7 +21,7 @@ vi.mock('react-toastify', () => ({
 }));
 vi.mock('@/lib/embeddingWorkerClient', async (importOriginal) => ({
   ...await importOriginal<typeof import('@/lib/embeddingWorkerClient')>(),
-  isEmbeddingModelReady: () => true,
+  isEmbeddingModelReady: vi.fn(() => true),
   loadEmbeddingModel: vi.fn(async () => {}),
   embedTexts: vi.fn(),
 }));
@@ -112,49 +112,58 @@ const store = (settings: Record<string, string>) =>
 beforeEach(() => {
   localStorage.clear();
   vi.mocked(putVector).mockClear();
+  vi.mocked(isEmbeddingModelReady).mockReset().mockReturnValue(true);
+  vi.mocked(loadEmbeddingModel).mockReset().mockResolvedValue(undefined);
   vi.mocked(embedTexts).mockReset().mockImplementation(async (texts) => texts.map(vectorOf));
   const prompts: PromptPresetStore = { activeId: 'mine', presets: [{ id: 'mine', name: 'Mine', values: PROMPTS as never, style: 'markdown' }] };
   store({
     endpointUrl: ENDPOINT, modelName: 'm', thinkingMode: 'staged',
-    characterDiaries: 'true', semanticMemory: 'true',
+    characterDiaries: 'true', semanticMemory: 'false',
     promptPresets: presetStoreCodec.serialize(prompts),
   });
 });
 
 describe('the diary entries a character is sent', () => {
   it('are the newest five on a fresh install', async () => {
-    expect(await entriesSent()).toEqual([6, 7, 8, 9, 10]);
+    expect(await entriesSent({ embedded: false })).toEqual([6, 7, 8, 9, 10]);
   });
 
-  it('are the chosen number of newest ones plus the chosen number closest to the action', async () => {
-    store({ newestDiaryEntries: '2', relevantDiaryEntries: '4' });
-    expect(await entriesSent()).toEqual([1, 2, 3, 4, 9, 10]);
-  });
-
-  it('are all of them with the limit off', async () => {
-    store({ limitNewestDiaryEntries: 'false', newestDiaryEntries: '2', relevantDiaryEntries: '1' });
-    expect(await entriesSent()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  });
-
-  it('keep what Diary Recall sent for an install that had it on', async () => {
-    store({ semanticDiaries: 'true' });
+  it('are the newest ones plus the older ones closest to the action, with Semantic Memory off', async () => {
+    store({ diaryPriority: '0.5' });
     expect(await entriesSent()).toEqual([1, 2, 8, 9, 10]);
   });
 
-  it('fill the same total with newer entries when the action has no vector', async () => {
-    store({ newestDiaryEntries: '3', relevantDiaryEntries: '4' });
+  it('keep the newest one at the Most Relevant end of a larger limit', async () => {
+    store({ diaryEntryLimit: '7', diaryPriority: '1' });
+    expect(await entriesSent()).toEqual([1, 2, 3, 4, 5, 6, 10]);
+  });
+
+  it('are all of them with the limit off', async () => {
+    store({ limitDiaryEntries: 'false', diaryEntryLimit: '3', diaryPriority: '0.5' });
+    expect(await entriesSent({ embedded: false })).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  it('keep what Diary Recall sent for an install that had it on', async () => {
+    store({ semanticDiaries: 'true', semanticMemory: 'true' });
+    expect(await entriesSent()).toEqual([1, 2, 8, 9, 10]);
+  });
+
+  it('are the newest five when the action has no vector', async () => {
+    store({ diaryPriority: '0.5' });
     vi.mocked(embedTexts).mockImplementation(async (texts) => {
       if (texts.includes(ACTION)) throw new Error('timed out');
       return texts.map(vectorOf);
     });
-    expect(await entriesSent()).toEqual([4, 5, 6, 7, 8, 9, 10]);
+    expect(await entriesSent()).toEqual([6, 7, 8, 9, 10]);
   });
 
-  it('are the newest ones only with Semantic Memory off', async () => {
-    // Semantic Lore still embeds the action, so a missing vector is not what stops the relevant ones.
-    store({ semanticMemory: 'false', semanticLore: 'true', newestDiaryEntries: '3', relevantDiaryEntries: '4' });
-    expect(await entriesSent({ embedded: false })).toEqual([8, 9, 10]);
-    expect(embedTexts).toHaveBeenCalledWith([ACTION], 'query', expect.any(Number));
+  it('are the newest five while the model is missing', async () => {
+    vi.mocked(isEmbeddingModelReady).mockReturnValue(false);
+    vi.mocked(loadEmbeddingModel).mockReturnValue(new Promise(() => {}));
+    store({ diaryPriority: '0.5' });
+    expect(await entriesSent({ embedded: false })).toEqual([6, 7, 8, 9, 10]);
+    expect(loadEmbeddingModel).toHaveBeenCalled();
+    expect(embedTexts).not.toHaveBeenCalled();
   });
 });
 
@@ -163,7 +172,7 @@ it('the Recall Tool finds a diary entry by meaning with Character Diaries and Se
     activeId: 'mine', presets: [{ id: 'mine', name: 'Mine', values: PROMPTS as never, style: 'markdown', enabledTools: { recall: true } }],
   };
   store({
-    memoryDigests: 'true', toolsEnabled: 'true', promptPresets: presetStoreCodec.serialize(prompts),
+    memoryDigests: 'true', semanticMemory: 'true', toolsEnabled: 'true', promptPresets: presetStoreCodec.serialize(prompts),
     reasoningSupport: JSON.stringify({
       [`${ENDPOINT}|m`]: { ...UNKNOWN_REASONING_CAPABILITY, reasons: false, levels: [], tools: true, sources: { reasons: 'native', levels: 'native', tools: 'native' } },
     }),

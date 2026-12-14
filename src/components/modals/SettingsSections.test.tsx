@@ -1,7 +1,7 @@
 // Storage is real (in-memory): the live settings seed the source, and the tests read what persists.
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
 import { ThemeProvider, useTheme } from '@/components/theme-provider';
@@ -225,77 +225,103 @@ describe('Output section', () => {
     expect(screen.getByRole('combobox', { name: 'Time Unit' }).textContent).toBe('Days');
   });
 
-  describe('the diary entry counts', () => {
-    const DIARIES = { thinkingMode: 'staged', memoryDigests: true, characterDiaries: true } as const;
-    const limit = () => screen.queryByRole('checkbox', { name: 'Limit Newest Entries' });
-    const newest = () => screen.getByRole('spinbutton', { name: 'Limit Newest Entries' }) as HTMLInputElement;
-    const slider = () => screen.getByRole('slider', { name: 'Relevant Entries' });
+  describe('the diary limit and priority', () => {
+    const DIARIES = { thinkingMode: 'staged', characterDiaries: true } as const;
+    const limit = () => screen.queryByRole('checkbox', { name: 'Limit Diary Entries' });
+    const count = () => screen.getByRole('spinbutton', { name: 'Limit Diary Entries' }) as HTMLInputElement;
+    const slider = () => screen.getByRole('slider', { name: 'Diary Priority' });
+    const split = () => slider().getAttribute('aria-valuetext');
     const stored = (key: string) => localStorage.getItem(`FORMAMORPH_${key}`);
+    const enterLimit = async (user: ReturnType<typeof userEvent.setup>, value: string) => {
+      await user.clear(count());
+      await user.type(count(), value);
+      await user.tab();
+    };
 
-    it('show only with Character Diaries on, at five newest and no relevant entries', async () => {
+    it('show in Staged Thinking only, at five entries and all newest', async () => {
       const user = userEvent.setup();
-      mount('output', { thinkingMode: 'staged', semanticMemory: true });
+      mount('output', { thinkingMode: 'off' });
       expect(limit()).toBeNull();
+      expect(screen.queryByRole('slider', { name: 'Diary Priority' })).toBeNull();
+      cleanup();
+      mount('output', { thinkingMode: 'staged' });
       await user.click(screen.getByRole('checkbox', { name: 'Character Diaries' }));
       expect(limit()).toBeChecked();
-      expect(newest().value).toBe('5');
-      expect(slider()).toHaveAttribute('aria-valuenow', '0');
+      expect(count().value).toBe('5');
+      expect(split()).toBe('Newest 5, Most Relevant 0');
     });
 
     it('turn the limit off and back on without losing its number', async () => {
       const user = userEvent.setup();
-      mount('output', { ...DIARIES, semanticMemory: true });
-      await user.clear(newest());
-      await user.type(newest(), '12');
+      mount('output', DIARIES);
+      await enterLimit(user, '12');
       await user.click(limit()!);
-      expect(newest()).toBeDisabled();
-      expect(stored('limitNewestDiaryEntries')).toBe('false');
+      expect(count()).toBeDisabled();
+      expect(stored('limitDiaryEntries')).toBe('false');
       await user.click(limit()!);
-      expect(newest()).toBeEnabled();
-      expect(newest().value).toBe('12');
+      expect(count()).toBeEnabled();
+      expect(count().value).toBe('12');
     });
 
-    it('run Relevant Entries from 0 to 5', async () => {
+    it('keep the balance of the split when the limit changes, and the stored share with it', async () => {
+      localStorage.setItem('FORMAMORPH_diaryPriority', '0.5');
       const user = userEvent.setup();
-      mount('output', { ...DIARIES, semanticMemory: true });
-      slider().focus();
-      await user.keyboard('{ArrowRight}');
-      expect(stored('relevantDiaryEntries')).toBe('1');
-      await user.keyboard('{ArrowRight}'.repeat(9));
-      expect(stored('relevantDiaryEntries')).toBe('5');
-      await user.keyboard('{ArrowLeft}'.repeat(9));
-      expect(stored('relevantDiaryEntries')).toBe('0');
+      mount('output', DIARIES);
+      expect(split()).toBe('Newest 3, Most Relevant 2');
+      await enterLimit(user, '10');
+      expect(split()).toBe('Newest 6, Most Relevant 4');
+      await enterLimit(user, '5');
+      expect(split()).toBe('Newest 3, Most Relevant 2');
+      expect(stored('diaryPriority')).toBe('0.5');
     });
 
     it.each([
-      ['Semantic Memory is off', { semanticMemory: false }, 'Needs Semantic Memory, in the Memory section'],
-      ['the newest entries have no limit', { semanticMemory: true, limitNewestDiaryEntries: false }, 'Adds nothing while Limit Newest Entries is off'],
-    ])('shut Relevant Entries with the reason while %s, and keep its number', (_, overrides, reason) => {
-      localStorage.setItem('FORMAMORPH_relevantDiaryEntries', '3');
-      mount('output', { ...DIARIES, ...overrides });
+      ['Character Diaries is off', { characterDiaries: false }, 'Needs “Character Diaries”', 'Newest 3, Most Relevant 2'],
+      ['there is no limit', { limitDiaryEntries: false }, 'Every entry goes in while “Limit Diary Entries” is off', 'Newest, Most Relevant'],
+      ['the limit is 1', { diaryEntryLimit: 1 }, 'A limit of 1 sends only the newest entry', 'Newest 1, Most Relevant 0'],
+    ])('disable Diary Priority with the reason while %s, and keep its share', (_, overrides, reason, counts) => {
+      localStorage.setItem('FORMAMORPH_diaryPriority', '0.5');
+      const view = mount('output', { ...DIARIES, ...overrides });
       expect(slider()).toHaveAttribute('data-disabled');
-      expect(slider()).toHaveAttribute('aria-valuenow', '3');
-      expect(screen.getByText(reason)).toBeInTheDocument();
-      expect(screen.queryByText('Adds older diary entries that fit your action')).toBeNull();
+      expect(split()).toBe(counts);
+      expect(within(slider().closest<HTMLElement>('.gap-x-4')!).getByText(reason)).toBeInTheDocument();
+      view.unmount();
+      mount('output', DIARIES);
+      expect(slider()).not.toHaveAttribute('data-disabled');
+      expect(split()).toBe('Newest 3, Most Relevant 2');
+    });
+
+    it('disable the limit with the reason while Character Diaries is off, and keep its number', () => {
+      localStorage.setItem('FORMAMORPH_diaryEntryLimit', '8');
+      mount('output', { thinkingMode: 'staged', characterDiaries: false });
+      expect(limit()).toBeDisabled();
+      expect(limit()).toBeChecked();
+      expect(count()).toBeDisabled();
+      expect(count().value).toBe('8');
     });
 
     it('clamp stored numbers to the range', () => {
-      localStorage.setItem('FORMAMORPH_newestDiaryEntries', '0');
-      localStorage.setItem('FORMAMORPH_relevantDiaryEntries', '40');
-      mount('output', { ...DIARIES, semanticMemory: true });
-      expect(newest().value).toBe('1');
-      expect(slider()).toHaveAttribute('aria-valuenow', '5');
+      localStorage.setItem('FORMAMORPH_diaryEntryLimit', '0');
+      const view = mount('output', DIARIES);
+      expect(count().value).toBe('1');
+      view.unmount();
+      localStorage.setItem('FORMAMORPH_diaryEntryLimit', '5');
+      localStorage.setItem('FORMAMORPH_diaryPriority', '40');
+      mount('output', DIARIES);
+      expect(split()).toBe('Newest 1, Most Relevant 4');
     });
 
+    const RECALL = { semanticDiaries: 'true', semanticMemory: 'true', characterDiaries: 'true' };
     it.each([
-      [{ semanticDiaries: 'true', semanticMemory: 'true' }, '3', '2'],
-      // Diary Recall sent the newest five without Semantic Memory.
-      [{ semanticDiaries: 'true', semanticMemory: 'false' }, '5', '0'],
-      [{ semanticDiaries: 'false', semanticMemory: 'true' }, '5', '0'],
-    ])('start an install with %o at %s newest and %s relevant entries', (old, newestCount, relevantCount) => {
+      [RECALL, '0.5'],
+      [{ ...RECALL, semanticMemory: 'false' }, '0'],
+      [{ ...RECALL, characterDiaries: 'false' }, '0'],
+      [{ ...RECALL, semanticDiaries: 'false' }, '0'],
+      [{}, '0'],
+    ])('start an install with %o at a limit of 5 and a share of %s', (old, share) => {
       Object.entries(old).forEach(([key, value]) => localStorage.setItem(`FORMAMORPH_${key}`, value));
       mount('output');
-      expect([stored('newestDiaryEntries'), stored('relevantDiaryEntries')]).toEqual([newestCount, relevantCount]);
+      expect([stored('limitDiaryEntries'), stored('diaryEntryLimit'), stored('diaryPriority')]).toEqual(['true', '5', share]);
     });
   });
 

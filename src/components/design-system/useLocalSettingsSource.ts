@@ -34,7 +34,7 @@ type LocalSettingsValues = Pick<SettingsSource,
   | 'thinkingMode' | 'limitActiveCharacters' | 'activeCharacterLimit' | 'nativeReasoning' | 'toolsEnabled'
   | 'memoryDigests' | 'semanticMemory' | 'semanticBandCap' | 'sceneRecall'
   | 'timeContext' | 'aiClock' | 'fixedTurnHours' | 'semanticLore' | 'describeCharacters' | 'characterDiaries'
-  | 'limitNewestDiaryEntries' | 'newestDiaryEntries' | 'relevantDiaryEntries'
+  | 'limitDiaryEntries' | 'diaryEntryLimit' | 'diaryPriority'
   | 'continueChoiceMode' | 'concurrentTurnRequests' | 'imageAttachments'
 > & { quoteColorLight: string | null; quoteColorDark: string | null };
 
@@ -102,9 +102,9 @@ export const LOCAL_SETTINGS_DEFAULTS: LocalSettingsValues = {
   semanticLore: HIDDEN_SETTING_DEFAULTS.semanticLore,
   describeCharacters: HIDDEN_SETTING_DEFAULTS.describeCharacters,
   characterDiaries: HIDDEN_SETTING_DEFAULTS.characterDiaries,
-  limitNewestDiaryEntries: HIDDEN_SETTING_DEFAULTS.limitNewestDiaryEntries,
-  newestDiaryEntries: HIDDEN_SETTING_DEFAULTS.newestDiaryEntries,
-  relevantDiaryEntries: HIDDEN_SETTING_DEFAULTS.relevantDiaryEntries,
+  limitDiaryEntries: HIDDEN_SETTING_DEFAULTS.limitDiaryEntries,
+  diaryEntryLimit: HIDDEN_SETTING_DEFAULTS.diaryEntryLimit,
+  diaryPriority: HIDDEN_SETTING_DEFAULTS.diaryPriority,
   continueChoiceMode: DEFAULT_CONTINUE_CHOICE,
   concurrentTurnRequests: HIDDEN_SETTING_DEFAULTS.concurrentTurnRequests,
   imageAttachments: DEFAULT_IMAGE_ATTACHMENTS,
@@ -196,9 +196,9 @@ export function useLocalSettingsSource(report: (status: string) => void): Settin
       setSemanticLore: set('semanticLore'),
       setDescribeCharacters: set('describeCharacters'),
       setCharacterDiaries: set('characterDiaries'),
-      setLimitNewestDiaryEntries: set('limitNewestDiaryEntries'),
-      setNewestDiaryEntries: set('newestDiaryEntries'),
-      setRelevantDiaryEntries: set('relevantDiaryEntries'),
+      setLimitDiaryEntries: set('limitDiaryEntries'),
+      setDiaryEntryLimit: set('diaryEntryLimit'),
+      setDiaryPriority: set('diaryPriority'),
       setContinueChoiceMode: set('continueChoiceMode'),
       setConcurrentTurnRequests: set('concurrentTurnRequests'),
       setImageAttachments: set('imageAttachments'),

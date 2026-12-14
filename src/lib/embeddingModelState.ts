@@ -11,7 +11,7 @@ export interface EmbeddingLoadProgress {
 }
 
 /** A row in Settings that can start the model's download. */
-export type EmbeddingModelRow = 'memorySummaries' | 'semanticMemory' | 'sceneRecall' | 'semanticLore' | 'characterDiaries' | 'relevantEntries';
+export type EmbeddingModelRow = 'memorySummaries' | 'semanticMemory' | 'sceneRecall' | 'semanticLore' | 'characterDiaries' | 'limitDiaryEntries' | 'diaryPriority';
 
 export interface EmbeddingModelState {
   /** The model is loaded and takes texts. */

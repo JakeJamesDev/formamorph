@@ -6,8 +6,11 @@ import { useGestureStart } from "@/components/ui/gesture-group"
 
 const Slider = React.forwardRef<
   React.ElementRef<typeof SliderPrimitive.Root>,
-  React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root>
->(({ className, "aria-label": ariaLabel, "aria-valuetext": ariaValueText, onPointerDown, ...props }, ref) => {
+  React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root> & {
+    /** Colors the track up to the thumb. False for a slider between two choices, where neither end is zero. */
+    fill?: boolean
+  }
+>(({ className, fill = true, "aria-label": ariaLabel, "aria-valuetext": ariaValueText, onPointerDown, ...props }, ref) => {
   const startGesture = useGestureStart()
   return (
     <SliderPrimitive.Root
@@ -20,7 +23,7 @@ const Slider = React.forwardRef<
       {...props}>
       <SliderPrimitive.Track
         className="relative h-2 w-full grow overflow-hidden rounded-full bg-secondary">
-        <SliderPrimitive.Range className="absolute h-full bg-primary" />
+        {fill && <SliderPrimitive.Range className="absolute h-full bg-primary" />}
       </SliderPrimitive.Track>
       {/* The label goes on the thumb: that is the element carrying role="slider", not the root. */}
       <SliderPrimitive.Thumb

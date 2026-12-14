@@ -51,6 +51,8 @@ After a click, a second click in the same place repeats the action on the next i
 - Put a short description below its control or beside a checkbox. Keep necessary detail behind the information control.
 - Use several suitable widget types. Do not convert every setting into the same control for visual uniformity.
 - Use the responsive option switcher for mutually exclusive choices: segmented options at `sm` and wider, a select below `sm`.
+- Use the two-ended slider where one amount divides between two choices. Name both choices above the track, each with its count. The thumb moves toward the choice that gets more, and the track has no fill, because neither end is zero.
+- A slider whose value starts a download reports it when the drag ends, never during it.
 - Inside a dense control, a short pick-many set can use the [segmented multi-select](#pattern-segmented-multi-select). A long or grouped one uses the [grouped pick list](#pattern-grouped-pick-list-in-a-chip).
 - Keep long values inside the control column. A select whose options are app text sizes its trigger to the widest option; one whose options are player content truncates.
 
@@ -66,6 +68,7 @@ After a click, a second click in the same place repeats the action on the next i
 | A file the app downloads to the device | `DownloadRow`; see [Pattern: Download Row](#pattern-download-row) |
 | Segmented desktop / select mobile | `OptionSwitcher` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
 | Number with a minimum and a maximum: a slider plus its current value | `ValueSlider` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
+| One amount divided between two choices: a slider with a named count at each end | `PrioritySlider` in [`PrioritySlider.tsx`](../src/components/modals/PrioritySlider.tsx), on `Slider` with `fill={false}` |
 | Number with no maximum that can be off: a checkbox plus its limit | `LimitRow` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
 | Optional detail | `HintInfo` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx); in an editor panel, `InfoLabel` in [`InfoLabel.tsx`](../src/components/editor/InfoLabel.tsx) sets it beside the field's label |
 | Inputs and choices | `Input`, `Checkbox`, `Slider`, `Select`, and `ToggleGroup` in [`src/components/ui`](../src/components/ui) |

@@ -216,10 +216,10 @@ All of these are in [Settings](Settings#memory) → **Output**, in **Advanced** 
 | **Time Per Turn** | Time | 1 hour | The story time each turn adds, from minutes to weeks. 0 holds the clock still. Shows when **Measured Clock** is off. |
 | **Time in Memory** | Time | Off | Tells the AI when each memory happened. Shows when **Memory Summaries** is on. |
 | **Character Diaries** | Characters | Off | Each entity present writes a first-person diary entry as turns age out. Its recent entries shape its motivation. Shows in the Staged Thinking mode only. |
-| **Limit Newest Entries** | Characters | On, 5 | How many of its newest diary entries each entity reads, at least 1. Off sends the whole diary, which uses more tokens as the story grows. Shows when **Character Diaries** is on. |
-| **Relevant Entries** | Characters | 0 | How many older diary entries go in with the newest, from 0 to 5. It picks the ones closest to your action. Needs **Semantic Memory** and **Limit Newest Entries** on. |
+| **Limit Diary Entries** | Characters | On, 5 | How many entries of its own diary each entity reads, at least 1. Off sends the whole diary, which uses more tokens as the story grows. Needs **Character Diaries** on. |
+| **Diary Priority** | Characters | All newest | Splits the limit between the newest entries and the older ones closest to your action. Each end shows its count. The newest entry always goes in. Away from **Newest**, it runs the same on-device model as **Semantic Memory**, and newer entries go in until the model is ready. Needs a limit of 2 or more. |
 
-**Semantic Lore**, in the **Lore** section, uses the same on-device model as **Semantic Memory** and **Scene Recall**. See [Lore](Settings#lore).
+**Semantic Lore**, in the **Lore** section, uses the same on-device model as **Semantic Memory**, **Scene Recall** and **Diary Priority**. See [Lore](Settings#lore).
 
 **Milestone Select** is a prompt, not a setting. Between turns, it decides which summarized turns stay in long-term memory. Edit it under Settings → **Prompts** → **Milestone Select**, in **Advanced** mode. Its tab shows while **Memory Summaries** is on.
 

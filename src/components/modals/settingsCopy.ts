@@ -287,15 +287,15 @@ export const settingsCopy = () => ({
     get description() { return i18n.t(($) => $.settings.copy.characterDiaries.description); },
     get info() { return i18n.t(($) => $.settings.copy.characterDiaries.info); },
   },
-  newestEntries: {
-    get label() { return i18n.t(($) => $.settings.copy.newestEntries.label); },
-    get description() { return i18n.t(($) => $.settings.copy.newestEntries.description); },
-    get info() { return i18n.t(($) => $.settings.copy.newestEntries.info); },
+  limitDiaryEntries: {
+    get label() { return i18n.t(($) => $.settings.copy.limitDiaryEntries.label); },
+    get description() { return i18n.t(($) => $.settings.copy.limitDiaryEntries.description); },
+    get info() { return i18n.t(($) => $.settings.copy.limitDiaryEntries.info); },
   },
-  relevantEntries: {
-    get label() { return i18n.t(($) => $.settings.copy.relevantEntries.label); },
-    get description() { return i18n.t(($) => $.settings.copy.relevantEntries.description); },
-    get info() { return i18n.t(($) => $.settings.copy.relevantEntries.info); },
+  diaryPriority: {
+    get label() { return i18n.t(($) => $.settings.copy.diaryPriority.label); },
+    get description() { return i18n.t(($) => $.settings.copy.diaryPriority.description); },
+    get info() { return i18n.t(($) => $.settings.copy.diaryPriority.info); },
   },
 
   // ── Output · Choices ────────────────────────────────────────────────────────

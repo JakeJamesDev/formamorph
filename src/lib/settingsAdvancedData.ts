@@ -13,8 +13,8 @@
  * modules — the ComfyUI workflow graph and the active prompt preset.
  */
 import {
-  DEFAULT_NEWEST_DIARY_ENTRIES,
-  DEFAULT_RELEVANT_DIARY_ENTRIES,
+  DEFAULT_DIARY_ENTRY_LIMIT,
+  DEFAULT_DIARY_PRIORITY,
   DEFAULT_MAX_TOKENS,
   DEFAULT_TOOLS_ENABLED,
   DEFAULT_IMAGE_PORTRAIT_WIDTH, DEFAULT_IMAGE_PORTRAIT_HEIGHT,
@@ -46,9 +46,9 @@ export interface SettingsAdvancedInput {
   semanticLore: boolean;
   // Output → Characters
   characterDiaries: boolean;
-  limitNewestDiaryEntries: boolean;
-  newestDiaryEntries: number;
-  relevantDiaryEntries: number;
+  limitDiaryEntries: boolean;
+  diaryEntryLimit: number;
+  diaryPriority: number;
   /** Its shipped default is seeded from `characterDiaries`, so it is compared against that, not a constant. */
   describeCharacters: boolean;
   // Output → Performance
@@ -92,9 +92,9 @@ export const HIDDEN_SETTING_DEFAULTS = {
   fixedTurnHours: FLAT_HOURS_PER_TURN,
   semanticLore: false,
   characterDiaries: false,
-  limitNewestDiaryEntries: true,
-  newestDiaryEntries: DEFAULT_NEWEST_DIARY_ENTRIES,
-  relevantDiaryEntries: DEFAULT_RELEVANT_DIARY_ENTRIES,
+  limitDiaryEntries: true,
+  diaryEntryLimit: DEFAULT_DIARY_ENTRY_LIMIT,
+  diaryPriority: DEFAULT_DIARY_PRIORITY,
   describeCharacters: false,
   concurrentTurnRequests: true,
   showReasoning: true,
@@ -125,7 +125,7 @@ type SectionField =
   | 'reasoningEffort' | 'limitActiveCharacters' | 'activeCharacterLimit' | 'toolsEnabled'
   | 'memoryDigests' | 'semanticMemory' | 'semanticBandCap' | 'sceneRecall' | 'timeContext' | 'aiClock' | 'fixedTurnHours'
   | 'semanticLore' | 'describeCharacters' | 'characterDiaries'
-  | 'limitNewestDiaryEntries' | 'newestDiaryEntries' | 'relevantDiaryEntries' | 'concurrentTurnRequests';
+  | 'limitDiaryEntries' | 'diaryEntryLimit' | 'diaryPriority' | 'concurrentTurnRequests';
 
 /**
  * The Display and Output fields the marker compares. Native Reasoning and Tools are left out where the
@@ -145,8 +145,8 @@ export function sectionHiddenFields(
     // Time Per Turn has a row only while Measured Clock is off.
     ...(s.aiClock ? {} : { fixedTurnHours: s.fixedTurnHours }),
     semanticLore: s.semanticLore, describeCharacters: s.describeCharacters,
-    characterDiaries: s.characterDiaries, limitNewestDiaryEntries: s.limitNewestDiaryEntries,
-    newestDiaryEntries: s.newestDiaryEntries, relevantDiaryEntries: s.relevantDiaryEntries,
+    characterDiaries: s.characterDiaries, limitDiaryEntries: s.limitDiaryEntries,
+    diaryEntryLimit: s.diaryEntryLimit, diaryPriority: s.diaryPriority,
     concurrentTurnRequests: s.concurrentTurnRequests,
   };
 }

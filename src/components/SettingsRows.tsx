@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 // All build on the same two-column `grid grid-cols-[minmax(0,1fr)_minmax(0,3fr)]` (a fixed 1:3 with a 0
 // floor so a wide control can't squeeze the label column; stacked to one column below `sm`) with a
 // right-aligned label on wider screens.
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { FlaskConical, Info, Sparkles } from 'lucide-react';
 import { Streamdown } from 'streamdown';
 import remarkGfm from 'remark-gfm';
@@ -308,31 +308,46 @@ export function ValueSlider({ id, value, onChange, onCommit, min, max, step, for
 
 /**
  * An optional limit: a checkbox that turns it on, and its number. The number keeps its value while the limit is
- * off. For a setting with no maximum; one with both limits uses `ValueSlider`.
+ * off. For a setting with no maximum; one with both limits uses `ValueSlider`. `disabled` is for a setting with
+ * no effect now, and the hint then gives the reason.
  */
-export function LimitRow({ id, label, hint, info, limited, onLimitedChange, value, onValueChange, min }: {
-  id: string; label: string; hint: string; info?: ReactNode;
+export function LimitRow({ id, label, hint, info, limited, onLimitedChange, value, onValueChange, onValueCommit, min, disabled }: {
+  id: string; label: string; hint: ReactNode; info?: ReactNode;
   limited: boolean; onLimitedChange: (limited: boolean) => void;
   value: number; onValueChange: (value: number) => void; min: number;
+  /** The player left the number field, or closed the row while typing. Until then, the value can be one on the way to a longer number. */
+  onValueCommit?: () => void;
+  disabled?: boolean;
 }) {
   // The text as typed, which may be blank or under `min` on the way to a longer number. Leaving the field drops it.
   const [draft, setDraft] = useState<string | null>(null);
+  const typing = useRef(false);
+  const commit = useRef(() => {});
+  useEffect(() => {
+    commit.current = () => {
+      if (typing.current) onValueCommit?.();
+      typing.current = false;
+    };
+  });
+  // A field that unmounts with the focus gets no blur.
+  useEffect(() => () => commit.current(), []);
   return (
-    <Row htmlFor={id} label={label} hint={hint} info={info}>
+    <Row htmlFor={id} label={label} hint={hint} info={info} muted={disabled}>
       <div className="flex items-center gap-3">
-        <Checkbox id={id} checked={limited} onCheckedChange={(v) => onLimitedChange(v === true)} />
+        <Checkbox id={id} checked={limited} disabled={disabled} onCheckedChange={(v) => onLimitedChange(v === true)} />
         <Input
           type="number"
           aria-label={label}
           min={min}
           value={draft ?? value}
-          disabled={!limited}
+          disabled={disabled || !limited}
           onChange={(e) => {
             setDraft(e.target.value);
+            typing.current = true;
             const typed = parseInt(e.target.value);
             if (!Number.isNaN(typed)) onValueChange(Math.max(min, typed));
           }}
-          onBlur={() => setDraft(null)}
+          onBlur={() => { setDraft(null); commit.current(); }}
           className="w-20"
         />
       </div>

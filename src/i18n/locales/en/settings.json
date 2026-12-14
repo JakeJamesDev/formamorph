@@ -203,17 +203,19 @@
       "description": "Gives each character a diary that shapes their motivation",
       "info": "After each turn, each character present writes a **first-person diary entry**. A character's recent entries feed its motivation.\n\nRuns one extra request per character present. Edit its prompt under **Prompts → Diary**."
     },
-    "newestEntries": {
-      "label": "Limit Newest Entries",
-      "description": "Caps how many recent diary entries each character reads",
-      "info": "A character reads its own diary before it decides what to do.\n\n- Each entry adds text to the request of every character in the scene\n- Without a limit, a character reads its **whole diary**. It uses more tokens as the story grows"
+    "limitDiaryEntries": {
+      "label": "Limit Diary Entries",
+      "description": "Limits how many diary entries each character reads",
+      "info": "A character reads its own diary before it decides what to do.\n\n- Each entry adds text to the request of every character in the scene\n- Without a limit, a character reads its **whole diary**. It uses more tokens as the story grows.\n- **Diary Priority** sets which entries go in",
+      "needsCharacterDiaries": "Needs “Character Diaries”"
     },
-    "relevantEntries": {
-      "label": "Relevant Entries",
-      "description": "Adds older diary entries that fit your action",
-      "info": "The newest entries always go in. These come from the rest of the diary, so an old rival remembers the last time you drew a blade.\n\n- **0** adds none\n- Skips an entry that nearly repeats another and takes the next closest\n- Uses the **Semantic Memory** model",
-      "needsSemanticMemory": "Needs Semantic Memory, in the Memory section",
-      "needsLimit": "Adds nothing while Limit Newest Entries is off"
+    "diaryPriority": {
+      "label": "Diary Priority",
+      "description": "Splits the limit between the newest and the most relevant entries",
+      "info": "The most relevant entries are the older ones closest to your action, so an old rival remembers the last time you drew a blade.\n\n- Drag toward **Most Relevant** to send more of them. The newest entry always goes in.\n- Skips an entry that nearly repeats another and takes the next closest\n- Runs a small model **on your device**. Newer entries go in until it's ready.\n- At the **Newest** end, it needs no model",
+      "needsCharacterDiaries": "Needs “Character Diaries”",
+      "needsLimit": "Every entry goes in while “Limit Diary Entries” is off",
+      "limitTooLow": "A limit of 1 sends only the newest entry"
     },
     "continueTheStory": {
       "label": "Continue the Story",
@@ -777,6 +779,15 @@
     "days_other": "Days",
     "weeks_one": "Week",
     "weeks_other": "Weeks"
+  },
+  "prioritySlider": {
+    "newest": "Newest",
+    "newestCount": "Newest {{entries, number}}",
+    "newestPercent": "Newest {{percent, number}}%",
+    "relevant": "Most Relevant",
+    "relevantCount": "Most Relevant {{entries, number}}",
+    "relevantPercent": "Most Relevant {{percent, number}}%",
+    "spoken": "{{newest}}, {{relevant}}"
   },
   "presetOptionName": {
     "supporterPreset": "Supporter preset"

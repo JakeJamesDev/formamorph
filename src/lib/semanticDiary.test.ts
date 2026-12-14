@@ -89,7 +89,7 @@ describe('selectDiary', () => {
     expect(select(entries, v, 2, query, 2)).toEqual(['a', 'c', 'd', 'e']);
   });
 
-  it('adds no older entry at a count of 0, or with Semantic Memory off', () => {
+  it('adds no older entry at a count of 0, or with nothing to rank by', () => {
     const entries = ['close', 'x', 'r1', 'r2', 'r3'];
     expect(select(entries, vectors([['close', vec(1, 0, 0, 0)]]), 0)).toEqual(['r1', 'r2', 'r3']);
     expect(selectDiary(entries, { newest: 3, relevant: null })).toEqual(['r1', 'r2', 'r3']);

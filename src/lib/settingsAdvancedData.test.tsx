@@ -32,9 +32,9 @@ describe('settingsUseAdvancedValues', () => {
     ['semantic lore on', { semanticLore: true }],
     ['character descriptions on', { describeCharacters: true }],
     ['diaries on', { characterDiaries: true }],
-    ['no limit on the newest diary entries', { limitNewestDiaryEntries: false }],
-    ['a different number of newest diary entries', { newestDiaryEntries: 8 }],
-    ['relevant diary entries on', { relevantDiaryEntries: 2 }],
+    ['no limit on the diary entries', { limitDiaryEntries: false }],
+    ['a different diary limit', { diaryEntryLimit: 8 }],
+    ['diary priority away from newest', { diaryPriority: 0.5 }],
     ['concurrent requests off', { concurrentTurnRequests: false }],
     ['reasoning hidden', { showReasoning: false }],
     ['silent requests shown', { showSilentRequests: true }],
@@ -71,9 +71,9 @@ describe('settingsUseAdvancedValues', () => {
     expect(fields(true)).not.toHaveProperty('fixedTurnHours');
   });
 
-  it('compares the diary entry counts from the Output section', () => {
-    const counts = { limitNewestDiaryEntries: false, newestDiaryEntries: 8, relevantDiaryEntries: 2 };
-    expect(sectionHiddenFields({ ...untouched, ...counts, reasoningCapability: null })).toMatchObject(counts);
+  it('compares the diary limit and priority from the Output section', () => {
+    const diaries = { limitDiaryEntries: false, diaryEntryLimit: 8, diaryPriority: 0.5 };
+    expect(sectionHiddenFields({ ...untouched, ...diaries, reasoningCapability: null })).toMatchObject(diaries);
   });
 
   // Context Window is filled in on connect, so it says nothing about what the player chose.
@@ -96,7 +96,7 @@ describe('the hidden-field defaults match the live ones', () => {
   it.each(([
     'paragraphLimit', 'markdownOutput', 'stripLinksAndImages', 'reasoningEffort', 'limitActiveCharacters', 'activeCharacterLimit',
     'memoryDigests', 'semanticMemory', 'semanticBandCap', 'sceneRecall', 'timeContext', 'aiClock',
-    'fixedTurnHours', 'semanticLore', 'characterDiaries', 'describeCharacters', 'limitNewestDiaryEntries', 'newestDiaryEntries', 'relevantDiaryEntries', 'concurrentTurnRequests',
+    'fixedTurnHours', 'semanticLore', 'characterDiaries', 'describeCharacters', 'limitDiaryEntries', 'diaryEntryLimit', 'diaryPriority', 'concurrentTurnRequests',
     'showReasoning', 'showSilentRequests', 'maxTokens', 'imagePortraitWidth', 'imagePortraitHeight',
     'imageLandscapeWidth', 'imageLandscapeHeight', 'imageInvokeBoard', 'imageInvokeEncoder', 'imageInvokeVae',
   ] as (keyof SettingsAdvancedInput)[]))('%s', (key) => {

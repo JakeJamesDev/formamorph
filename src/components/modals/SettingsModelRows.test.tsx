@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
 import { ThemeProvider, useTheme } from '@/components/theme-provider';
 import { disposeEmbeddingModel, isEmbeddingModelReady, loadEmbeddingModel, openCachedEmbeddingModel } from '@/lib/embeddingWorkerClient';
+import { grabSlider } from '@/test/dragSlider';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
 import { OutputSettingsSection } from './OutputSettingsSection';
 import { useEmbeddingDownload } from './useEmbeddingDownload';
@@ -35,7 +36,13 @@ function mount(stored: Record<string, string | boolean | number> = {}) {
 
 const box = (name: string) => screen.getByRole('checkbox', { name });
 const row = (name: string) => within(box(name).closest<HTMLElement>('.grid')!);
-const sliderRow = () => within(screen.getByRole('slider', { name: 'Relevant Entries' }).closest<HTMLElement>('.grid')!);
+const slider = () => screen.getByRole('slider', { name: 'Diary Priority' });
+const sliderRow = () => within(slider().closest<HTMLElement>('.gap-x-4')!);
+const limitRow = () => within(box('Limit Diary Entries').closest<HTMLElement>('.gap-x-4')!);
+const limitField = () => screen.getByRole('spinbutton', { name: 'Limit Diary Entries' });
+const pressKey = async (key: string) => { slider().focus(); await userEvent.keyboard(`{${key}}`); };
+/** Staged Thinking with diaries on, the only place Diary Priority has an effect. */
+const DIARIES = { thinkingMode: 'staged', characterDiaries: true };
 const toggle = (name: string) => act(async () => { fireEvent.click(box(name)); });
 const loads = (count: number) => waitFor(() => expect(device.loads()).toBe(count));
 const report = (loaded: number, total: number) => act(async () => device.report(loaded, total));
@@ -150,18 +157,74 @@ describe('a row that starts the model download', () => {
     expect(device.loads()).toBe(1);
   });
 
-  it('can be Relevant Entries, released above 0 and not at 0', async () => {
-    mount({ semanticMemory: true, thinkingMode: 'staged', characterDiaries: true });
-    const slider = screen.getByRole('slider', { name: 'Relevant Entries' });
-    slider.focus();
-    await userEvent.keyboard('{ArrowLeft}');
+  it('can be Diary Priority, away from Newest and not at it', async () => {
+    mount(DIARIES);
+    await pressKey('ArrowLeft');
     await idle();
     expect(device.loads()).toBe(0);
-    await userEvent.keyboard('{ArrowRight}');
+    await pressKey('ArrowRight');
     await loads(1);
     expect(sliderRow().getByRole('progressbar')).toBeInTheDocument();
-    await userEvent.keyboard('{ArrowLeft}');
+    expect(screen.getAllByRole('progressbar')).toHaveLength(1);
+    await pressKey('ArrowLeft');
     expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('is Diary Priority when a drag ends away from Newest, and not during the drag or after one that comes back', async () => {
+    mount(DIARIES);
+    const back = grabSlider(slider());
+    back.press(0);
+    back.move(0.75);
+    await idle();
+    expect(localStorage.getItem('FORMAMORPH_diaryPriority')).toBe('0');
+    back.move(0);
+    back.release(0);
+    await idle();
+    expect(device.loads()).toBe(0);
+
+    const away = grabSlider(slider());
+    away.press(0);
+    away.move(0.5);
+    await idle();
+    expect(device.loads()).toBe(0);
+    await act(async () => { away.release(0.5); });
+    await loads(1);
+    expect(localStorage.getItem('FORMAMORPH_diaryPriority')).toBe('0.5');
+    expect(sliderRow().getByRole('progressbar')).toBeInTheDocument();
+  });
+
+  it('is Diary Priority again at its next release after a failure', async () => {
+    mount({ ...DIARIES, diaryPriority: 0.5 });
+    await pressKey('ArrowRight');
+    await loads(1);
+    await fail('network down');
+    expect(sliderRow().getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+    await pressKey('ArrowRight');
+    await loads(2);
+  });
+
+  it('can be Limit Diary Entries, turned on above a stored share', async () => {
+    mount({ ...DIARIES, limitDiaryEntries: false, diaryPriority: 0.5 });
+    await toggle('Limit Diary Entries');
+    await loads(1);
+    expect(limitRow().getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getAllByRole('progressbar')).toHaveLength(1);
+  });
+
+  it('can be the number of Limit Diary Entries, once it leaves room for a stored share', async () => {
+    mount({ ...DIARIES, diaryEntryLimit: 1, diaryPriority: 0.5 });
+    await userEvent.type(limitField(), '2'); // 12
+    await loads(1);
+    expect(limitRow().getByRole('progressbar')).toBeInTheDocument();
+  });
+
+  it('is in Diary Priority when Staged Thinking goes on above a stored share', async () => {
+    mount({ thinkingMode: 'off', characterDiaries: true, diaryPriority: 0.5 });
+    await idle();
+    expect(device.loads()).toBe(0);
+    await act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'Staged' })); });
+    await loads(1);
+    expect(sliderRow().getByRole('progressbar')).toBeInTheDocument();
   });
 
   it('can be Scene Recall with every other semantic setting off', async () => {
@@ -176,7 +239,7 @@ describe('a row that starts the model download', () => {
   it.each([
     ['Memory Summaries', 'Semantic Memory', { semanticMemory: true, memoryDigests: false }],
     ['Memory Summaries', 'Scene Recall', { sceneRecall: true, memoryDigests: false }],
-    ['Character Diaries', 'Semantic Memory', { semanticMemory: true, memoryDigests: false, thinkingMode: 'staged', characterDiaries: false }],
+    ['Character Diaries', 'Diary Priority', { ...DIARIES, characterDiaries: false, diaryPriority: 0.5 }],
   ])('can be %s, above a stored %s', async (name, _, stored) => {
     mount(stored);
     expect(row(name).queryByText(SIZE)).toBeNull();
@@ -189,7 +252,7 @@ describe('a row that starts the model download', () => {
   it.each([
     ['Memory Summaries', 'Semantic Memory', { semanticMemory: true, memoryDigests: false }],
     ['Memory Summaries', 'Scene Recall', { sceneRecall: true, memoryDigests: false }],
-    ['Character Diaries', 'Semantic Memory', { semanticMemory: true, thinkingMode: 'staged', characterDiaries: false }],
+    ['Character Diaries', 'Limit Diary Entries', { ...DIARIES, characterDiaries: false, diaryPriority: 0.5 }],
   ])('clears %s once %s, which gave it the use, goes off', async (name, user, stored) => {
     mount(stored);
     await toggle(name);
@@ -210,9 +273,12 @@ describe('a row that starts the model download', () => {
     expect(row('Memory Summaries').getByRole('progressbar')).toBeInTheDocument();
   });
 
-  it('is not Memory Summaries while no setting below it is on', async () => {
-    mount({ memoryDigests: false });
-    await toggle('Memory Summaries');
+  it.each([
+    ['Memory Summaries', 'no setting below it is on', { memoryDigests: false }],
+    ['Character Diaries', 'Diary Priority is at Newest, also with Semantic Memory on', { ...DIARIES, characterDiaries: false, semanticMemory: true, memoryDigests: false }],
+  ])('is not %s while %s', async (name, _, stored) => {
+    mount(stored);
+    await toggle(name);
     await idle();
     expect(device.loads()).toBe(0);
   });
@@ -252,7 +318,7 @@ describe('a download that no row started', () => {
 
 describe('the download size', () => {
   it('shows in each row that can download while the model is missing, and goes when it arrives', async () => {
-    mount({ semanticMemory: true, thinkingMode: 'staged', characterDiaries: true });
+    mount(DIARIES);
     await waitFor(() => expect(row('Semantic Lore').getByText(SIZE)).toBeInTheDocument());
     expect(row('Semantic Memory').getByText(SIZE)).toBeInTheDocument();
     expect(row('Scene Recall').getByText(SIZE)).toBeInTheDocument();
@@ -341,6 +407,55 @@ describe('the release of the model', () => {
     await toggle('Semantic Lore');
     await waitFor(() => expect(isEmbeddingModelReady()).toBe(true));
     await toggle('Semantic Lore');
+    await waitFor(() => expect(isEmbeddingModelReady()).toBe(false));
+  });
+
+  it.each([
+    ['the limit goes off', () => toggle('Limit Diary Entries')],
+    ['Character Diaries goes off', () => toggle('Character Diaries')],
+    ['Diary Priority goes back to Newest', () => pressKey('Home')],
+    ['Staged Thinking goes off', () => act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'Native' })); })],
+  ])('follows Diary Priority when %s', async (_, change) => {
+    mount({ ...DIARIES, diaryPriority: 0.5 });
+    await loadEmbeddingModel('game');
+    await change();
+    await waitFor(() => expect(isEmbeddingModelReady()).toBe(false));
+  });
+
+  it('waits until the player leaves a limit that is too low, not for a number on the way to another', async () => {
+    mount({ ...DIARIES, diaryPriority: 0.5 });
+    await loadEmbeddingModel('game');
+    await userEvent.clear(limitField());
+    await userEvent.type(limitField(), '1');
+    await idle();
+    expect(isEmbeddingModelReady()).toBe(true);
+    await userEvent.type(limitField(), '2'); // 12
+    await userEvent.tab();
+    await idle();
+    expect(isEmbeddingModelReady()).toBe(true);
+    expect(device.loads()).toBe(1);
+
+    await userEvent.clear(limitField());
+    await userEvent.type(limitField(), '1');
+    await userEvent.tab();
+    await waitFor(() => expect(isEmbeddingModelReady()).toBe(false));
+  });
+
+  it('happens for a limit that is too low when Settings closes in the middle of typing it', async () => {
+    mount({ ...DIARIES, diaryPriority: 0.5 });
+    await loadEmbeddingModel('game');
+    await userEvent.clear(limitField());
+    await userEvent.type(limitField(), '1');
+    act(() => showSettings(false));
+    await waitFor(() => expect(isEmbeddingModelReady()).toBe(false));
+  });
+
+  it('happens for a limit that had room for the share only while the player typed', async () => {
+    mount({ ...DIARIES, diaryEntryLimit: 1, diaryPriority: 0.5 });
+    await userEvent.type(limitField(), '2'); // 12
+    await waitFor(() => expect(isEmbeddingModelReady()).toBe(true));
+    await userEvent.keyboard('{Backspace}');
+    await userEvent.tab();
     await waitFor(() => expect(isEmbeddingModelReady()).toBe(false));
   });
 

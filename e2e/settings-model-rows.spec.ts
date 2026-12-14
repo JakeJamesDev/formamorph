@@ -4,7 +4,7 @@ import { gotoDev, openApp } from './app';
 // Settings › Output, the rows that can download the on-device model. Their description changes to progress, then
 // to an error or back, and no control may move when it does. Only a real layout shows that.
 const MB = 1048576;
-const ROWS = ['memorySummaries', 'semanticMemory', 'sceneRecall', 'semanticLore', 'characterDiaries', 'relevantEntries'];
+const ROWS = ['memorySummaries', 'semanticMemory', 'sceneRecall', 'semanticLore', 'characterDiaries', 'limitDiaryEntries', 'diaryPriority'];
 const STATES = {
   preparing: { downloading: true, rows: ROWS },
   progress: { downloading: true, progress: { loaded: 9 * MB, total: 23 * MB }, rows: ROWS },
@@ -19,14 +19,15 @@ const show = (page: Page, state: object) => page.evaluate(`import('/src/lib/embe
 
 const controls = (page: Page) => page.getByRole('dialog').evaluate((dialog) =>
   [...dialog.querySelectorAll('[role=checkbox],[role=slider],input,h3')].map((control) => {
-    const { x, y } = control.getBoundingClientRect();
+    // A slider's place is its track. The thumb shows the value.
+    const { x, y } = (control.matches('[role=slider]') ? control.closest('[aria-disabled]')! : control).getBoundingClientRect();
     return `${control.id || control.textContent} ${x.toFixed(1)} ${y.toFixed(1)}`;
   }));
 
 test('no control moves while a row shows the size, the progress, an error or nothing', async ({ page }) => {
   await openApp(page, {
     FORMAMORPH_memoryDigests: true, FORMAMORPH_semanticMemory: true, FORMAMORPH_semanticLore: true,
-    FORMAMORPH_thinkingMode: 'staged', FORMAMORPH_characterDiaries: true, FORMAMORPH_relevantDiaryEntries: 2,
+    FORMAMORPH_thinkingMode: 'staged', FORMAMORPH_characterDiaries: true, FORMAMORPH_diaryPriority: 0.5,
   });
   await gotoDev(page, 'mainMenu', { modal: 'settings', tab: 'output', mode: 'advanced' });
   const dialog = page.getByRole('dialog');
@@ -48,11 +49,21 @@ test('no control moves while a row shows the size, the progress, an error or not
     expect(await controls(page), name).toEqual(before);
   }
 
-  // Relevant Entries gives the reason it has no effect, in the same line.
-  const limit = page.getByRole('checkbox', { name: 'Limit Newest Entries' });
-  await limit.scrollIntoViewIfNeeded(); // a click scrolls, so the scroll comes before this baseline
+  // Diary Priority gives each reason it has no effect in the same line, and its row stays with Character Diaries off.
+  const diaries = page.getByRole('checkbox', { name: 'Character Diaries' });
+  const limit = page.getByRole('checkbox', { name: 'Limit Diary Entries' });
+  const count = page.getByRole('spinbutton', { name: 'Limit Diary Entries' });
+  await page.getByRole('slider', { name: 'Diary Priority' }).scrollIntoViewIfNeeded(); // the actions below would scroll, so this comes before the baseline
+  await diaries.scrollIntoViewIfNeeded();
   const scrolled = await controls(page);
-  await limit.click();
-  await expect(dialog.getByText('Adds nothing while Limit Newest Entries is off')).toBeVisible();
-  expect(await controls(page), 'reason').toEqual(scrolled);
+  const reason = async (text: string, act: () => Promise<void>, undo: () => Promise<void>) => {
+    await act();
+    await expect(dialog.getByText(text).last()).toBeVisible();
+    expect(await controls(page), text).toEqual(scrolled);
+    await undo();
+    expect(await controls(page), `after ${text}`).toEqual(scrolled);
+  };
+  await reason('Every entry goes in while “Limit Diary Entries” is off', () => limit.click(), () => limit.click());
+  await reason('A limit of 1 sends only the newest entry', () => count.fill('1'), () => count.fill('5'));
+  await reason('Needs “Character Diaries”', () => diaries.click(), () => diaries.click());
 });

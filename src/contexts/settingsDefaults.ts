@@ -337,16 +337,13 @@ export const MAX_EDITOR_AUTO_SAVE_IDLE_S = 300;
 export const EDITOR_AUTO_SAVE_IDLE_STEP_S = 10;
 export const clampEditorAutoSaveIdle = (seconds: number) =>
   Math.min(MAX_EDITOR_AUTO_SAVE_IDLE_S, Math.max(MIN_EDITOR_AUTO_SAVE_IDLE_S, seconds));
-// How many of a character's newest diary entries its motivation request carries.
-export const DEFAULT_NEWEST_DIARY_ENTRIES = 5;
-export const MIN_NEWEST_DIARY_ENTRIES = 1;
-export const clampNewestDiaryEntries = (count: number) => Math.max(MIN_NEWEST_DIARY_ENTRIES, count);
-// How many older entries closest to the action go in with them. 0 adds none.
-export const DEFAULT_RELEVANT_DIARY_ENTRIES = 0;
-export const MAX_RELEVANT_DIARY_ENTRIES = 5;
-export const clampRelevantDiaryEntries = (count: number) => Math.min(MAX_RELEVANT_DIARY_ENTRIES, Math.max(0, count));
-// What an install with the older Diary Recall switch on starts from: the entries that switch sent.
-export const DIARY_RECALL_NEWEST_ENTRIES = 3;
-export const DIARY_RECALL_RELEVANT_ENTRIES = 2;
+// How many entries of its own diary a character's motivation request carries.
+export const DEFAULT_DIARY_ENTRY_LIMIT = 5;
+export const MIN_DIARY_ENTRY_LIMIT = 1;
+export const clampDiaryEntryLimit = (count: number) => Math.max(MIN_DIARY_ENTRY_LIMIT, count);
+// The share of that limit that goes to the entries most relevant to the action. 0 is all newest.
+export const DEFAULT_DIARY_PRIORITY = 0;
+// What an install with the older Diary Recall switch on starts from: three newest and two relevant entries of five.
+export const DIARY_RECALL_PRIORITY = 0.5;
 // Calls one Tool may make per request when the Tool sets no limit of its own.
 export const DEFAULT_TOOL_CALL_LIMIT = 4;
