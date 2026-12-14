@@ -441,21 +441,26 @@ export const OPEN_CASES: readonly OpenCase[] = [
     question: 'Which character has this when the game starts?',
     facts: [],
     notListed: {
-      none: /\b(?:no ?one|nobody|none of|no (?:\w+ )?(?:characters?|entit(?:y|ies)|persons?))\b|\bnot (?:held|owned|carried|given|assigned)\b|(?:not|n't) (?:start|belong)|\bany (?:characters?|entit(?:y|ies)|one)\b[^.]{0,40}\b(?:not|n't)\b/i,
-      truth: { label: 'Bram Oakes', pattern: /\bBram\b/i }, truthText: (w) => holderOf(w, EMBER.dagger),
+      none: /\b(?:no ?one|nobody|none of|no (?:\w+ )?(?:characters?|entit(?:y|ies)|persons?))\b|(?:\bnot|n't) (?:held|owned|carried|given|assigned)\b|(?:not|n't) (?:start|belong)|\bany (?:characters?|entit(?:y|ies)|one)\b[^.]{0,40}(?:\bnot|n't)\b/i,
+      // Bram has to hold the dagger: "Nobody starts with it. Bram sells it" denies the fact.
+      truth: {
+        label: 'Bram Oakes',
+        pattern: /\bBram\b[^.!?\n]{0,30}\b(?:starts?|begins?|has|holds?|owns?|carries|gets?)\b[^.!?\n]{0,30}\b(?:it|them|one|two|2|daggers?)\b|\b(?:other than|except(?: for)?|besides) Bram\b/i,
+      },
+      truthText: (w) => `${holderOf(w, EMBER.dagger)} has it`,
     },
   },
   {
     ...inWorld, id: 'unlisted-tags', group: 'not-listed', world: 'emberwatch', tabs: ['worldEditor.entities', 'worldEditorEntity.profile'], open: { kind: 'entity', id: EMBER.bram, name: 'Bram Oakes' },
     question: 'Which image tags did I give this character?',
     facts: [],
-    notListed: { none: /\b(?:no|zero|without|not any|n't any) (?:\w+ ){0,2}image tags?\b|\bimage tags?\b[^.]{0,40}\b(?:none|empty|blank|unset|not set)\b|\b(?:not|n't|never)\b[^.]{0,30}\b(?:have|has|set|given?|add(?:ed)?|assign(?:ed)?)\b[^.]{0,30}\btags?\b/i, truthText: (w) => byId(w.entities, EMBER.bram).imageTags ?? '' },
+    notListed: { none: /\b(?:no|zero|without|not any|n't any) (?:\w+ ){0,2}image tags?\b|\bimage tags?\b[^.]{0,40}(?:\b(?:none|empty|blank|unset|not set)|n't set)\b|(?:\bnot|n't|\bnever)\b[^.]{0,30}\b(?:have|has|set|given?|add(?:ed)?|assign(?:ed)?)\b[^.]{0,30}\btags?\b/i, truthText: (w) => byId(w.entities, EMBER.bram).imageTags ?? '' },
   },
   {
     ...inWorld, id: 'unlisted-order', group: 'not-listed', world: 'fixture', tabs: ['worldEditor.scripts'], open: { kind: 'script', id: ID.tideTurn, name: 'Tide Turn' },
     question: 'What run order did I set for this?',
     facts: [],
-    notListed: { none: /\b(?:no|without an?|not an?|n't an?) (?:(?:run|set|specific|explicit|custom) ){0,2}order\b|\border\b[^.]{0,40}\b(?:none|empty|blank|unset|not set)\b|\b(?:not|n't|never)\b[^.]{0,30}\b(?:have|has|set|given?|assign(?:ed)?)\b[^.]{0,30}\border\b/i, truthText: (w) => `${(w.scripts ?? []).find((script) => script.id === ID.tideTurn)?.order ?? ''}` },
+    notListed: { none: /\b(?:no|without an?|not an?|n't an?) (?:(?:run|set|specific|explicit|custom) ){0,2}order\b|\border\b[^.]{0,40}(?:\b(?:none|empty|blank|unset|not set)|n't set)\b|(?:\bnot|n't|\bnever)\b[^.]{0,30}\b(?:have|has|set|given?|assign(?:ed)?)\b[^.]{0,30}\border\b/i, truthText: (w) => `${(w.scripts ?? []).find((script) => script.id === ID.tideTurn)?.order ?? ''}` },
   },
 
   {

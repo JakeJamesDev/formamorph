@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HELP_PICK_SYSTEM_PROMPT } from '@/lib/formaquestion/helpPrompt';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
-import { CONTROL_PASSES, controlBodies, packControl, readControl, sendControl, type AnswerBody } from './world-question-control';
+import { CONTROL_PASSES, controlBodies, packControl, readControl, sendControl, withRules, type AnswerBody } from './world-question-control';
 import { captureAnswerBody } from './world-question-open-ask';
 import { OPEN_CASES } from './world-question-open-cases';
 
@@ -65,6 +65,13 @@ describe('a packed control', () => {
     const file = packControl({ one: [bodyOf('a')] }, 'c'.repeat(40), 'm');
     file.texts[0] = 'Other rules.';
     expect(() => controlBodies(file, 'one')).toThrow('not the one that was saved');
+  });
+});
+
+describe('a request with other rules', () => {
+  it('changes the rules text alone, also for rules with a replacement pattern in them', () => {
+    const body = bodyOf('a');
+    expect(withRules(body, 'Rules.', 'Pay $& or $1.')).toEqual({ ...body, messages: [{ role: 'system', content: 'Pay $& or $1.' }, body.messages[1]] });
   });
 });
 

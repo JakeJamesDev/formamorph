@@ -5,24 +5,29 @@
 //   control  the answer requests the app sent before the World Editor gaps effort (world-question-control.json);
 //            run N sends saved pass N, and only the model, streaming and reasoning can differ from the saved request
 //
+// With --old-rules, the control is instead `oldRules`: the shipped arm's own request, sent again with the World
+// Editor rules of another commit. The two requests differ in the rules text alone.
+//
 // The cases and keys are in world-question-open-cases.ts, and the bar is in world-question-bar.ts. A "not listed"
 // answer passes unless it claims "none", so the report prints each one in full: an invented value also passes.
 // A failed question is asked once more, then counts as wrong.
 //
 // Usage: npm run probe:world-open --
 //          [--endpoint URL] [--model default] [--token T] [--runs 5] [--parallel 4] [--only id|group,...] [--arms a,b] [--show]
-//          [--rescore testing/baseline/runs/world-question-open/<run>]  scores an earlier batch again, asking nothing
+//          [--old-rules <commit>]  compares the World Editor rules with that commit's; takes any number of runs
+//          [--rescore <run folder>,...]  scores earlier batches again as one, asking nothing
 //          [--save-control]  saves the control from this build; it refuses when the file exists or the app differs from main
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pct, pool, type ProbeTarget } from './help-probe-shared';
-import { BAR_RUNS, barVerdict, GROUP_BAR, POOLED_BAR, type OpenArm, type Tally } from './world-question-bar';
-import { CONTROL_FILE, CONTROL_PASSES, controlBodies, packControl, readControl, sendControl, type AnswerBody } from './world-question-control';
+import { DEFAULT_WORLD_EDITOR_RULES } from '@/lib/formaquestion/helpWorldRules';
+import { BAR_RUNS, barVerdict, GROUP_BAR, POOLED_BAR, rulesVerdict, type BarRow, type OpenArm, type RulesRow, type Tally } from './world-question-bar';
+import { CONTROL_FILE, CONTROL_PASSES, controlBodies, packControl, readControl, sendControl, withRules, type AnswerBody } from './world-question-control';
 import { openRun } from './runRecord.mjs';
 import { askOpenCase, captureAnswerBody, shownAnswer } from './world-question-open-ask';
 import { EXTRA_GROUPS, OPEN_CASES, type OpenCase } from './world-question-open-cases';
-import { plainAnswer, scoreWorldAnswer } from './world-question-score';
+import { outOfSightSentences, plainAnswer, scoreWorldAnswer } from './world-question-score';
 
 const args = process.argv.slice(2);
 const argVal = (flag: string, fallback: string) => {
@@ -43,10 +48,15 @@ const parallel = Number(argVal('--parallel', '4'));
 const only = argVal('--only', '').split(',').filter(Boolean);
 const armList = argVal('--arms', '').split(',').filter(Boolean);
 const rescore = argVal('--rescore', '');
-const ARMS = (['shipped', 'control'] as const).filter((arm) => !armList.length || armList.includes(arm));
+const oldRulesCommit = argVal('--old-rules', '');
+type ProbeArm = OpenArm | RulesRow['arm'];
+/** The arm the shipped one is read against. */
+const COMPARED_ARM: ProbeArm = oldRulesCommit ? 'oldRules' : 'control';
+if (oldRulesCommit && armList.length) fail('--old-rules always runs both arms, so it takes no --arms');
+const ARMS = (['shipped', COMPARED_ARM] as const).filter((arm) => !armList.length || armList.includes(arm));
 const cases = OPEN_CASES.filter((c) => !only.length || only.includes(c.id) || only.includes(c.group));
 if (!cases.length) fail('--only names no case and no group');
-if (!(runs >= 1 && runs <= CONTROL_PASSES)) fail(`--runs takes 1 to ${CONTROL_PASSES}: the control holds ${CONTROL_PASSES} passes`);
+if (!(runs >= 1 && (oldRulesCommit || runs <= CONTROL_PASSES))) fail(`--runs takes 1 to ${CONTROL_PASSES}: the control holds ${CONTROL_PASSES} passes`);
 
 /** `attempt`, and once more when it throws. */
 async function twice<T>(attempt: () => Promise<T>): Promise<T> {
@@ -79,9 +89,17 @@ async function saveControl(): Promise<void> {
   console.log(`saved ${bodies.length} requests (${file.bodies.length} different, ${file.texts.length} texts) from ${commit}`);
 }
 
+/** The World Editor rules of another commit. The rules module imports nothing and holds no types, so it loads as it is. */
+async function rulesAt(commit: string): Promise<string> {
+  const source = git('show', `${commit}:src/lib/formaquestion/helpWorldRules.ts`);
+  const { DEFAULT_WORLD_EDITOR_RULES: rules } = await import(/* @vite-ignore */ `data:text/javascript,${encodeURIComponent(source)}`) as { DEFAULT_WORLD_EDITOR_RULES: string };
+  if (rules === DEFAULT_WORLD_EDITOR_RULES) fail(`the World Editor rules at ${commit} are the ones of this build`);
+  return rules;
+}
+
 interface Row {
   caseId: string;
-  arm: OpenArm;
+  arm: ProbeArm;
   run: number;
   answer: string | null;
   error?: string;
@@ -89,15 +107,16 @@ interface Row {
 
 /** One line of a run's records file, as --rescore reads it back. */
 interface RunRecord {
-  arm: OpenArm;
+  arm: ProbeArm;
   input: { case: string; run: number };
   output: string;
   error?: string;
 }
 
-const ARM_TEXT: Record<OpenArm, string> = {
+const ARM_TEXT: Record<ProbeArm, string> = {
   shipped: 'The app\'s help session as it is now, with the case\'s screen and open item',
   control: 'The answer requests saved before the World Editor gaps effort',
+  oldRules: `The shipped arm's request with the World Editor rules of ${oldRulesCommit}`,
 };
 
 /** Opens the run's record folder, which the probe viewer reads. */
@@ -120,39 +139,50 @@ const factSpans = (c: OpenCase, answer: string, missing: readonly string[]) => c
 
 async function runBatch(records: ReturnType<typeof openRecords>): Promise<Row[]> {
   const control = ARMS.includes('control') ? readControl() : null;
-  const ask = async (c: OpenCase, arm: OpenArm, run: number, onSend: (body: AnswerBody) => void): Promise<string> => {
-    if (arm === 'shipped') return askOpenCase(c, target, onSend);
-    const body = controlBodies(control!, c.id)[run - 1];
-    onSend(body);
-    return shownAnswer(await sendControl(target, body));
+  const oldRules = oldRulesCommit ? await rulesAt(oldRulesCommit) : '';
+  /** Asks once in one arm, writes the record, and returns the row with the request it sent. */
+  const record = async (c: OpenCase, arm: ProbeArm, run: number, ask: (onSend: (body: AnswerBody) => void) => Promise<string>): Promise<{ row: Row; sent?: AnswerBody }> => {
+    let row: Row;
+    let sent = undefined as AnswerBody | undefined;
+    try {
+      row = { caseId: c.id, arm, run, answer: await twice(() => ask((body) => { sent = body; })) };
+    } catch (error) {
+      row = { caseId: c.id, arm, run, answer: null, error: error instanceof Error ? error.message : String(error) };
+    }
+    const score = scoreOf(c, row);
+    records.write({
+      case: `${c.id} r${run}`, arm, input: { case: c.id, group: c.group, question: c.question, run }, request: { messages: sent?.messages ?? [] },
+      output: row.answer ?? '', ...(row.error && { error: row.error }),
+      metrics: { correct: score?.correct ? 1 : 0, factShare: score?.factShare ?? 0 },
+      evidence: row.answer === null || !score ? [] : factSpans(c, row.answer, score.missing),
+    });
+    console.log(`  ${run} ${c.id.padEnd(18)} ${arm.padEnd(8)} ${verdictText(c, row)}`);
+    return { row, sent };
   };
-  const jobs: (() => Promise<Row>)[] = [];
+  /** Sends a request as it is. */
+  const resend = (body: () => AnswerBody) => async (onSend: (body: AnswerBody) => void): Promise<string> => {
+    const request = body();
+    onSend(request);
+    return shownAnswer(await sendControl(target, request));
+  };
+  const shipped = (c: OpenCase, run: number) => record(c, 'shipped', run, (onSend) => askOpenCase(c, target, onSend));
+  const jobs: (() => Promise<Row[]>)[] = [];
   for (let run = 1; run <= runs; run++) {
     for (const c of cases) {
-      for (const arm of ARMS) {
+      if (oldRulesCommit) {
         jobs.push(async () => {
-          let row: Row;
-          let messages: AnswerBody['messages'] = [];
-          try {
-            const answer = await twice(() => ask(c, arm, run, (body) => { messages = body.messages; }));
-            row = { caseId: c.id, arm, run, answer };
-          } catch (error) {
-            row = { caseId: c.id, arm, run, answer: null, error: error instanceof Error ? error.message : String(error) };
-          }
-          const score = scoreOf(c, row);
-          records.write({
-            case: `${c.id} r${run}`, arm, input: { case: c.id, group: c.group, question: c.question, run }, request: { messages },
-            output: row.answer ?? '', ...(row.error && { error: row.error }),
-            metrics: { correct: score?.correct ? 1 : 0, factShare: score?.factShare ?? 0 },
-            evidence: row.answer === null || !score ? [] : factSpans(c, row.answer, score.missing),
-          });
-          console.log(`  ${run} ${c.id.padEnd(18)} ${arm.padEnd(8)} ${verdictText(c, row)}`);
-          return row;
+          const { row, sent } = await shipped(c, run);
+          // With no answer from the shipped arm there is no request to resend, so the old rules are not asked.
+          if (!sent) return [row];
+          return [row, (await record(c, 'oldRules', run, resend(() => withRules(sent, DEFAULT_WORLD_EDITOR_RULES, oldRules)))).row];
         });
+        continue;
       }
+      if (ARMS.includes('shipped')) jobs.push(async () => [(await shipped(c, run)).row]);
+      if (control) jobs.push(async () => [(await record(c, 'control', run, resend(() => controlBodies(control, c.id)[run - 1]))).row]);
     }
   }
-  return pool(jobs, parallel);
+  return (await pool(jobs, parallel)).flat();
 }
 
 const scoreOf = (c: OpenCase, row: Row) => (row.answer === null ? null : scoreWorldAnswer(plainAnswer(row.answer), c));
@@ -165,17 +195,12 @@ function verdictText(c: OpenCase, row: Row): string {
 
 const caseOf = (id: string) => OPEN_CASES.find((c) => c.id === id)!;
 
-function report(rows: readonly Row[]): void {
-  const scored = rows.map((row) => ({ ...row, group: caseOf(row.caseId).group, correct: scoreOf(caseOf(row.caseId), row)?.correct ?? false }));
-  const cell = ({ correct, n }: Tally) => (n ? `${pct(correct, n)} ${`${correct}/${n}`.padStart(7)}` : '   –       –');
-  const of = (id: string, arm: OpenArm): Tally => {
-    const set = scored.filter((row) => row.caseId === id && row.arm === arm);
-    return { correct: set.filter((row) => row.correct).length, n: set.length };
-  };
+type Cell = (tally: Tally) => string;
 
-  console.log(`\n${'case'.padEnd(18)} ${'group'.padEnd(15)} ${'shipped'.padStart(12)} ${'control'.padStart(12)}`);
-  for (const c of cases) console.log(`${c.id.padEnd(18)} ${c.group.padEnd(15)} ${cell(of(c.id, 'shipped'))} ${cell(of(c.id, 'control'))}`);
+/** An answer that opens with the model's thinking, which the default cloud model sends as text. */
+const LEAKED_THINKING = /^\s*thought\b/i;
 
+function reportBar(scored: readonly BarRow[], cell: Cell, failures: string): void {
   const verdict = barVerdict(scored);
   console.log(`\nGROUPS (bar: ${GROUP_BAR}% in each fact group; ${EXTRA_GROUPS.join(' and ')} no lower than the control)`);
   for (const { group, shipped, control, pass } of verdict.groups) {
@@ -183,9 +208,38 @@ function report(rows: readonly Row[]): void {
   }
   console.log(`\nPOOLED (bar: ${POOLED_BAR}% of the fact groups' answers)\n${'all'.padEnd(15)} ${cell(verdict.pooled)}  ${verdict.pooledPass ? 'pass' : 'FAIL'}`);
 
-  const failures = ARMS.map((arm) => `${arm} ${rows.filter((row) => row.arm === arm && row.answer === null).length}`).join(', ');
   const outcome = verdict.complete ? (verdict.pass ? 'PASS' : 'FAIL') : `no verdict: the bar needs ${BAR_RUNS} runs of every question in both arms`;
   console.log(`\nBAR ${outcome} · failed requests: ${failures}`);
+}
+
+/** The rules comparison: each group beside its control, then each sentence that says a fact is out of sight where the case keys a fact. */
+function reportRules(scored: readonly (Row & RulesRow)[], cell: Cell, failures: string): void {
+  console.log(`\nGROUPS (bar: ${GROUP_BAR}% for not-listed; every other group no lower than the old rules)`);
+  for (const { group, shipped, oldRules, pass } of rulesVerdict(scored)) console.log(`${group.padEnd(15)} ${cell(shipped)} ${cell(oldRules)}  ${pass ? 'pass' : 'FAIL'}`);
+  const leaked = (arm: RulesRow['arm']) => scored.filter((row) => row.arm === arm && LEAKED_THINKING.test(row.answer ?? '')).length;
+  console.log(`\nfailed requests: ${failures}\nleaked thinking: shipped ${leaked('shipped')}, oldRules ${leaked('oldRules')}`);
+
+  console.log('\nSAYS OUT OF SIGHT in the groups with keyed facts (read each one against the page)');
+  for (const row of scored) {
+    const said = row.group === 'not-listed' || row.answer === null ? [] : outOfSightSentences(plainAnswer(row.answer));
+    if (said.length) console.log(`${row.arm.padEnd(8)} ${row.caseId} r${row.run} ${row.correct ? 'correct' : 'MISS'}: ${said.join(' / ')}`);
+  }
+}
+
+function report(rows: readonly Row[], comparedArm: ProbeArm): void {
+  const scored = rows.map((row) => ({ ...row, group: caseOf(row.caseId).group, correct: scoreOf(caseOf(row.caseId), row)?.correct ?? false }));
+  const cell = ({ correct, n }: Tally) => (n ? `${pct(correct, n)} ${`${correct}/${n}`.padStart(7)}` : '   –       –');
+  const of = (id: string, arm: ProbeArm): Tally => {
+    const set = scored.filter((row) => row.caseId === id && row.arm === arm);
+    return { correct: set.filter((row) => row.correct).length, n: set.length };
+  };
+
+  console.log(`\n${'case'.padEnd(18)} ${'group'.padEnd(15)} ${'shipped'.padStart(12)} ${comparedArm.padStart(12)}`);
+  for (const c of cases) console.log(`${c.id.padEnd(18)} ${c.group.padEnd(15)} ${cell(of(c.id, 'shipped'))} ${cell(of(c.id, comparedArm))}`);
+
+  const failures = ['shipped', comparedArm].map((arm) => `${arm} ${rows.filter((row) => row.arm === arm && row.answer === null).length}`).join(', ');
+  if (comparedArm === 'oldRules') reportRules(scored as readonly (Row & RulesRow)[], cell, failures);
+  else reportBar(scored as readonly BarRow[], cell, failures);
 
   const notListed = rows.filter((row) => caseOf(row.caseId).notListed);
   if (notListed.length) console.log('\nNOT LISTED, every answer in full (for reading, unscored)');
@@ -198,12 +252,17 @@ function report(rows: readonly Row[]): void {
 if (args.includes('--save-control')) {
   await saveControl();
 } else if (rescore) {
-  const rows = readFileSync(path.join(rescore, 'records.jsonl'), 'utf8').split('\n').filter(Boolean).map((line): Row => {
+  const dirs = rescore.split(',');
+  // The arm texts name the old rules' commit, so runs against different commits do not match either.
+  const armSets = new Set(dirs.map((dir) => JSON.stringify((JSON.parse(readFileSync(path.join(dir, 'run.json'), 'utf8')) as { arms: unknown }).arms)));
+  if (armSets.size > 1) fail('--rescore pools only runs with the same arms');
+  const rows = dirs.flatMap((dir) => readFileSync(path.join(dir, 'records.jsonl'), 'utf8').split('\n').filter(Boolean)).map((line): Row => {
     const { arm, input, output, error } = JSON.parse(line) as RunRecord;
     return { caseId: input.case, arm, run: input.run, answer: error ? null : output, error };
   });
+  const comparedArm = rows.some((row) => row.arm === 'oldRules') ? 'oldRules' : 'control';
   console.log(`world-question-open · rescored ${rescore}`);
-  report(rows.filter((row) => ARMS.includes(row.arm) && cases.some((c) => c.id === row.caseId)));
+  report(rows.filter((row) => (!armList.length || armList.includes(row.arm)) && cases.some((c) => c.id === row.caseId)), comparedArm);
 } else {
   const modelRoot = await fetch(new URL('/v1/models', target.endpoint))
     .then(async (res) => ((await res.json()) as { data?: { id: string; root?: string }[] }).data?.find((m) => m.id === target.model)?.root ?? '?')
@@ -213,6 +272,6 @@ if (args.includes('--save-control')) {
   const started = Date.now();
   const rows = await runBatch(records);
   console.log(`${rows.length} questions in ${((Date.now() - started) / 1000).toFixed(0)}s`);
-  report(rows);
+  report(rows, COMPARED_ARM);
   console.log(`\nrun: ${path.relative(process.cwd(), records.dir)} (npm run probe-viewer)`);
 }

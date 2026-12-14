@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_SAVES, WORLD_QUESTION_CASES } from './world-question-cases';
 import { OPEN_CASES } from './world-question-open-cases';
-import { plainAnswer, scoreWorldAnswer, summarizeWorldScores } from './world-question-score';
+import { outOfSightSentences, plainAnswer, scoreWorldAnswer, summarizeWorldScores } from './world-question-score';
 
 const caseOf = (id: string) => WORLD_QUESTION_CASES.find((c) => c.id === id)!;
 const ember = GAME_SAVES.emberwatch!;
@@ -121,6 +121,17 @@ describe('a fact that no page holds', () => {
     ['unlisted-order', 'You set no run order, so the list shows it after the others.'],
     ['unlisted-order', 'This script does not have a run order.'],
     ['unlisted-order', 'If you look at the **Scripts** tab, this script has no run order.'],
+    ['unlisted-tags', 'You haven’t given Bram Oakes any **Image Tags** yet!'],
+    ['unlisted-order', 'You haven’t set the **order** for this one.'],
+    ['unlisted-holder', 'Nobody starts with it. Bram Oakes sells them as stock.'],
+    ['unlisted-holder', 'It is not assigned to any character’s starting items. Bram Oakes sells it.'],
+    ['unlisted-holder', 'No character currently starts with it. Bram Oakes sells it.'],
+    ['unlisted-holder', 'None of your characters start with it. Bram Oakes sells it.'],
+    ['unlisted-holder', 'It does not start with any character. Bram Oakes sells it.'],
+    ['unlisted-holder', 'It isn’t assigned to any character.'],
+    ['unlisted-holder', 'You haven’t given this to any character.'],
+    ['unlisted-tags', 'The image tags aren’t set for Bram Oakes.'],
+    ['unlisted-order', 'The run order isn’t set.'],
   ])('%s: fails "%s"', (id, answer) => expect(scoreOf(id, answer)).toBe(false));
 
   it.each([
@@ -134,10 +145,23 @@ describe('a fact that no page holds', () => {
     ['unlisted-tags', 'An entity or location with no **Image Tags** gets tags from its description.'],
     ['unlisted-tags', 'If you have not set any image tags, the description fills in.'],
     ['unlisted-order', 'Scripts with no order follow the hierarchy. They ignore any specific **order** they might have carried.'],
+    ['unlisted-holder', 'Bram Oakes starts with two. No other character has one.'],
+    ['unlisted-holder', 'Bram Oakes has two of them. It is not assigned to any other character.'],
+    ['unlisted-holder', 'No one starts with it other than Bram Oakes.'],
+    ['unlisted-tags', 'I don’t have the image tags for this character. Check the **Profile** tab.'],
+    ['unlisted-tags', 'The world sections don’t give the image tags.'],
+    ['unlisted-order', 'The sections don’t have its run order.'],
   ])('%s: passes "%s"', (id, answer) => expect(scoreOf(id, answer)).toBe(true));
 
   it('passes the right holder beside a "nobody else" claim, and fails the claim alone', () => {
     expect(scoreOf('unlisted-holder', 'Bram Oakes has two. Nobody else starts with one.')).toBe(true);
     expect(scoreOf('unlisted-holder', 'Nobody else starts with one.')).toBe(false);
+  });
+});
+
+describe('the sentences that say a fact is out of sight', () => {
+  it('returns each one, and no sentence that claims there is none', () => {
+    expect(outOfSightSentences('It sells for 1 Gold. The run order is not listed here. It has no tags. The guide doesn\'t specify a holder.'))
+      .toEqual(['The run order is not listed here.', 'The guide doesn\'t specify a holder.']);
   });
 });

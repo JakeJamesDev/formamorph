@@ -81,6 +81,10 @@ export function controlBodies(file: ControlFile, id: string): AnswerBody[] {
 
 export const readControl = (): ControlFile => JSON.parse(readFileSync(CONTROL_FILE, 'utf8')) as ControlFile;
 
+/** A request with other World Editor rules. A request that reads no world holds none, and stays as it is. */
+export const withRules = (body: AnswerBody, from: string, to: string): AnswerBody =>
+  ({ ...body, messages: body.messages.map((message) => ({ ...message, content: message.content.replace(from, () => to) })) });
+
 /** Sends one saved request and returns the raw reply. Only the model, streaming and reasoning can differ from the saved request. */
 export async function sendControl(target: ProbeTarget, body: AnswerBody): Promise<string> {
   const result = await send(target.endpoint, {

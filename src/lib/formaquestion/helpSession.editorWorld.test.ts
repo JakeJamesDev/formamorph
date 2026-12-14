@@ -76,6 +76,14 @@ describe('a question in the World Editor', () => {
     expect(userMessage(answers).endsWith(DEFAULT_WORLD_EDITOR_RULES)).toBe(true);
   });
 
+  it('sends an edited preset\'s own rules in place of the built-in ones', async () => {
+    const copy = duplicateHelpPreset(EMPTY_HELP_PRESET_STORE, DEFAULT_HELP_PRESET_ID, 'p-1', 'Mine');
+    const { fetchImpl, answers } = endpoint();
+    await ask(fetchImpl, { world: editorWorld(() => sedge()) }, { presets: editHelpPrompt(copy, 'p-1', 'worldEditor', 'Keep it short.') });
+    expect(userMessage(answers).endsWith('\n\nKeep it short.')).toBe(true);
+    expect(userMessage(answers)).not.toContain(DEFAULT_WORLD_EDITOR_RULES);
+  });
+
   it('lists the item among the sources and in the trace', async () => {
     const { fetchImpl } = endpoint();
     const events = await ask(fetchImpl, { world: editorWorld(() => sedge()) });

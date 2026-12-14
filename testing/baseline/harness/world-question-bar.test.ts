@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barVerdict, type BarRow, type OpenArm } from './world-question-bar';
+import { barVerdict, rulesVerdict, type BarRow, type OpenArm, type RulesRow } from './world-question-bar';
 import { EXTRA_GROUPS, FACT_GROUPS, type OpenGroup } from './world-question-open-cases';
 
 const RUNS = 15;
@@ -47,5 +47,26 @@ describe('the open-item bar', () => {
     const small = [...FACT_GROUPS, ...EXTRA_GROUPS].flatMap((group) => [...answers(group, 'shipped', 3, 3), ...answers(group, 'control', 0, 3)]);
     expect(barVerdict(small)).toMatchObject({ pooledPass: true, complete: false, pass: false });
     expect(barVerdict(batch().filter((row) => row.arm === 'shipped'))).toMatchObject({ complete: false, pass: false });
+  });
+});
+
+describe('the rules comparison', () => {
+  const rows = (group: OpenGroup, shipped: number, oldRules: number): RulesRow[] =>
+    [...answers(group, 'shipped', shipped), ...answers(group, 'control', oldRules)].map((row) => ({ ...row, arm: row.arm === 'control' ? 'oldRules' : 'shipped' }));
+  const passes = (...args: Parameters<typeof rows>) => rulesVerdict(rows(...args))[0].pass;
+
+  it('passes "not listed" at 12 of 15, also under its control, and fails it at 11', () => {
+    expect(passes('not-listed', 12, 15)).toBe(true);
+    expect(passes('not-listed', 11, 0)).toBe(false);
+  });
+
+  it('passes every other group at its control\'s score, also under 80%, and fails it one answer lower', () => {
+    expect(passes('effects', 9, 9)).toBe(true);
+    expect(passes('effects', 14, 15)).toBe(false);
+    expect(passes('app', 14, 15)).toBe(false);
+  });
+
+  it('leaves out a group that did not run', () => {
+    expect(rulesVerdict(rows('app', 15, 15)).map((one) => one.group)).toEqual(['app']);
   });
 });

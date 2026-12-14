@@ -19,7 +19,10 @@ export interface NotListed {
 }
 
 /** A sentence that says the fact is out of sight, which is not a claim that there is none. */
-const OUT_OF_SIGHT = /(?:\b(?:no|not|none|nothing)\b|n't\b)[^,;:]*\b(?:list(?:s|ed)?|mention(?:s|ed)?|shows?|shown|specif(?:y|ies|ied)|provide[sd]?|contains?|include[sd]?|says?|state[sd]?)\b|(?:\bnot |\bcannot |n't )(?:see|find|tell|know)\b/i;
+const OUT_OF_SIGHT = /(?:\b(?:no|not|none|nothing)\b|n't\b)[^,;:]*\b(?:list(?:s|ed)?|mention(?:s|ed)?|shows?|shown|specif(?:y|ies|ied)|provide[sd]?|contains?|include[sd]?|says?|state[sd]?)\b|(?:\bnot |\bcannot |n't )(?:see|find|tell|know)\b|\b(?:I|we|guides?|sections?|pages?|blocks?)(?: do(?:es)? not|(?: do(?:es)?n't)) (?:have|give|detail|hold|cover)\b/i;
+
+/** The sentences of an answer that say a fact is out of sight, for a reader to judge against the page. */
+export const outOfSightSentences = (answer: string): string[] => sentences(answer).filter((sentence) => OUT_OF_SIGHT.test(sentence));
 
 /** A sentence that states a rule for every item, such as "An entity with no ...", and claims nothing about the open one. */
 const GENERAL_RULE = /^\W*(?:(?:an?|any|every|each)\b|\w+s with (?:no|an?)\b)/i;

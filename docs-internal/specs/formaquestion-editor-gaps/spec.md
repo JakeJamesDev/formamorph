@@ -26,7 +26,7 @@ Formaquestion knows what the author has on screen.
 - With no item open, the names on the open tab go.
 - Each page holds the facts the author can set, under the same tab names the author sees.
 - Placeholders, effects, openings and the other missing parts get a page, or a place on their owner's page.
-- A page says "none" where the author set nothing, and the model knows that a fact it cannot find is "not listed", not "none".
+- A page says "none" where the author set nothing. No rule tells the model that a missing fact is "not listed" (N1).
 - The library's entity and dictionary editors work the same way.
 
 In play, nothing changes: Formaquestion still reads the Player View only (ADR-0014).
@@ -49,6 +49,7 @@ Settled with the user on 2026-12-11, in the grill and after an adversarial revie
 | Q10 | The library's entity and dictionary editors are in scope |
 | Q11 | Tests: the help request, the world pages, the world-question probe, and one check per panel that it reports its open item |
 | Q12 | A later change to the World Editor must not make this stale again. The gates enforce it, so nobody has to remember it |
+| N1 | 2026-12-14, after ticket 15's tests: no "not listed" rule ships. The World Editor rules keep their text |
 | D1 | The open item's page is sent whole. A page over the section size limit sends the open tab's part first |
 | D2 | The open item takes one of the five world sections |
 | D3 | Read the World off sends none of this, the library editors included |
@@ -122,7 +123,7 @@ Settled with the user on 2026-12-11, in the grill and after an adversarial revie
 ### Trust
 
 43. As an author, I want a rename to reach the next answer, so that I never see an old name.
-44. As an author, I want Formaquestion to say "not listed" when it cannot see a fact, so that it does not invent "none".
+44. *(Dropped, N1.)* As an author, I want Formaquestion to say "not listed" when it cannot see a fact, so that it does not invent "none".
 45. As an author, I want each source link to open the right item on the right tab, so that one click takes me there.
 46. As a player in a game, I want Formaquestion to know no more than before, so that hidden facts stay hidden.
 47. As a player who turned Read the World or Open Screen off, I want nothing sent that the switch covers, so that the switches mean what they say.
@@ -287,15 +288,16 @@ The inventory lists each missing fact with its tab. All of it is in scope, with 
 - The World Editor rules open with a line that says the world is open in the World Editor. For a library editor, the app sends a line that says the block holds one library item in its place, never both. If the player edited the rules, the app's line goes last and says that it decides.
 - The code test and Formaquestion Tools read the same one-item world.
 
-### The "not listed" rule
+### The "not listed" rule (dropped, N1)
 
-- The World Editor rules gain one rule: a fact that the sections do not hold is not listed, so say that and name the tab to check. "None" on a page means that the author set nothing.
-- The answer takes the tab's name from the sections. When no section names the tab, it says only that the fact is not listed, and guesses no tab.
-- It lands last, after the facts are in, and ships with probe numbers (`probe` skill).
-  - The probe runs every group, because the rule can make the model say "not listed" about a fact that the page holds. The control sends the same request with the old rules text.
-  - A group that scores below its control runs again in both arms, 10 more runs per question. The pooled 15 runs decide.
-  - A person or the ticket's agent reads every "not listed" answer, and counts the right tabs and the invented values.
-- A player's edited preset keeps its own text. Only the built-in default changes.
+Ticket 15 tested a rule that tells the model to call a missing fact "not listed". The user ruled that no rule ships. The full numbers are in the ticket.
+
+- **Default cloud model, 15 runs per question, shortest text against the old rules:**
+  - It says that a missing fact is not given in 9 of 45 answers, against 3 of 45. Chance can explain that gain.
+  - The other groups with a page scored 572 of 630, against 574.
+  - "Does this stack?" was right in 9 of 15, against 15 of 15. The misses denied or skipped a fact that the page holds.
+- **MeroMero 31B, 10 runs per question:** 29 of 30 answers falsely say that the author set nothing, with the rule and without it. The stacking question was right in 10 of 10 both ways.
+- So a missing fact can still read as "none". Only a page that holds the fact can stop that.
 
 ### Copy and docs
 
@@ -335,6 +337,7 @@ A good test here reads what goes out: the request body or the page text. It does
   - Three different questions per group, five runs each: 15 runs per group and 210 in all.
   - The tab list and World details groups set the open tab and no item. No question contains its own answer.
   - The "not listed" group passes when the answer does not claim "none" for a fact the page leaves out. Its facts are an item's starting holders, an entity's image tags and world script run order. The report prints this group's answers in full, unscored, because text matching cannot find an invented value.
+    - A pass here means only that no answer claims a false "none". It does not mean that the answer says "not listed".
   - Two more groups run with an item open: questions about the app, and questions about another item. They stay out of the 210. They must not score below the control arm.
   - The control arm sends request bodies saved from the build before this effort, in the same batch. The first ticket saves them, before any page changes. It saves five passes per question, because the AI pick changes between runs, and run N sends pass N. Only the transport may differ from the saved body: model name, streaming and reasoning.
   - The probe sends a failed request again. One that still fails counts as wrong in both arms, and the report gives the failure count beside the verdict.
@@ -370,5 +373,5 @@ A good test here reads what goes out: the request body or the page text. It does
   2. **Make it durable.** The kind registry and the field tables. Move the pages to them with exact-text tests.
   3. **Add the missing facts** to the pages that exist.
   4. **Add the new pages,** with the focus of effects, placeholders and dictionary books.
-  5. **Add the tab's name list, then the "not listed" rule.**
+  5. **Add the tab's name list.** The "not listed" rule was tested here and dropped (N1).
   6. **Library editors,** then the final probe.

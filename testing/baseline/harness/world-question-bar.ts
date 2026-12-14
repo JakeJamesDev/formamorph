@@ -19,6 +19,13 @@ export interface BarRow {
   correct: boolean;
 }
 
+/** One scored answer of a rules comparison. `oldRules` sends the shipped request with earlier World Editor rules. */
+export interface RulesRow {
+  group: OpenGroup;
+  arm: 'shipped' | 'oldRules';
+  correct: boolean;
+}
+
 export interface Tally {
   correct: number;
   n: number;
@@ -41,7 +48,7 @@ export interface BarVerdict {
   pass: boolean;
 }
 
-const tally = (rows: readonly BarRow[]): Tally => ({ correct: rows.filter((row) => row.correct).length, n: rows.length });
+const tally = (rows: readonly { correct: boolean }[]): Tally => ({ correct: rows.filter((row) => row.correct).length, n: rows.length });
 const reaches = ({ correct, n }: Tally, percent: number): boolean => n > 0 && correct * 100 >= percent * n;
 /** True when `shipped` has the same share of correct answers as `control`, or more. */
 const holdsAgainst = (shipped: Tally, control: Tally): boolean => shipped.n > 0 && control.n > 0 && shipped.correct * control.n >= control.correct * shipped.n;
@@ -58,4 +65,22 @@ export function barVerdict(rows: readonly BarRow[]): BarVerdict {
   const pooledPass = reaches(pooled, POOLED_BAR);
   const complete = groups.every(({ shipped, control }) => shipped.n >= BAR_GROUP_ANSWERS && control.n >= BAR_GROUP_ANSWERS);
   return { pooled, pooledPass, groups, complete, pass: complete && pooledPass && groups.every((group) => group.pass) };
+}
+
+export interface RulesGroupVerdict {
+  group: OpenGroup;
+  shipped: Tally;
+  oldRules: Tally;
+  pass: boolean;
+}
+
+/** New World Editor rules against earlier ones: "not listed" reaches the group bar, and every other group holds its control's share. */
+export function rulesVerdict(rows: readonly RulesRow[]): RulesGroupVerdict[] {
+  return [...FACT_GROUPS, ...EXTRA_GROUPS].flatMap((group) => {
+    const of = (arm: RulesRow['arm']) => tally(rows.filter((row) => row.group === group && row.arm === arm));
+    const shipped = of('shipped');
+    const oldRules = of('oldRules');
+    if (!shipped.n && !oldRules.n) return [];
+    return [{ group, shipped, oldRules, pass: group === 'not-listed' ? reaches(shipped, GROUP_BAR) : holdsAgainst(shipped, oldRules) }];
+  });
 }
