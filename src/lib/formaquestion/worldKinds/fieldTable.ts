@@ -19,7 +19,19 @@ export interface FieldTable<T, Tab extends string> {
   /** The tabs no field prints under. */
   noFacts: Partial<Record<Tab, Skip>>;
   fields: { [K in keyof T]-?: Printed<T, Tab> | PrintedIn<Exclude<keyof T, K>> | 'title' | Skip };
+  /** What the page reads from other lists of the world, so no field of the type holds it. */
+  also?: readonly Printed<T, Tab>[];
 }
+
+/** The tab of a table whose panel has no tab strip, so its page has no headings. */
+export const UNTABBED = 'page';
+export type PlainTable<T> = Pick<FieldTable<T, typeof UNTABBED>, 'fields' | 'also'>;
+
+/** Words of their own in the facts line. */
+export const word = <T, Tab extends string>(tab: Tab, print: Print<T>): Printed<T, Tab> => ({ tab, place: 'facts', print });
+
+/** A block below the facts line, exactly as printed. */
+export const block = <T, Tab extends string>(tab: Tab, print: Print<T>): Printed<T, Tab> => ({ tab, place: 'body', print });
 
 /** "Label: value" in the facts line. */
 export const fact = <T, Tab extends string>(tab: Tab, label: string, print: (value: T, page: PageContext) => string | number | undefined): Printed<T, Tab> =>
@@ -37,19 +49,27 @@ export const text = <T, Tab extends string>(tab: Tab, label: string, print: (val
 export const rows = <T, Tab extends string>(tab: Tab, print: Print<T>): Printed<T, Tab> =>
   ({ tab, place: 'body', print: (value, page) => belowTabs(print(value, page) ?? '') });
 
-/** Scripts, whose lines never change. */
-export const code = <T, Tab extends string>(tab: Tab, print: Print<T>): Printed<T, Tab> => ({ tab, place: 'body', print });
-
 /** The entries of the table that print under a tab. */
-export const printedFields = <T, Tab extends string>({ fields }: FieldTable<T, Tab>): Printed<T, Tab>[] =>
-  Object.values<unknown>(fields).filter((entry): entry is Printed<T, Tab> => typeof entry === 'object' && entry !== null && 'print' in entry);
+export const printedFields = <T, Tab extends string>({ fields, also = [] }: Pick<FieldTable<T, Tab>, 'fields' | 'also'>): Printed<T, Tab>[] => [
+  ...Object.values<unknown>(fields).filter((entry): entry is Printed<T, Tab> => typeof entry === 'object' && entry !== null && 'print' in entry),
+  ...also,
+];
+
+/** The facts line, then the blocks below it. */
+function placed<T, Tab extends string>(entries: readonly Printed<T, Tab>[], value: T, page: PageContext, lead?: string): string {
+  const shown = (place: Printed<T, Tab>['place']) => entries.filter((entry) => entry.place === place).map((entry) => entry.print(value, page));
+  return lines(facts(lead, ...shown('facts')), ...shown('body'));
+}
+
+/** The item's facts on a page with no tabs, after `lead` in the facts line. */
+export const plainFacts = <T>(table: PlainTable<T>, value: T, page: PageContext, lead?: string): string =>
+  placed(printedFields(table), value, page, lead);
 
 /** The item's facts under the editor's tabs, in the editor's order. A tab with no facts gets no heading. */
 export function tabbedFacts<T, Tab extends string>(table: FieldTable<T, Tab>, value: T, page: PageContext): string {
   const printed = printedFields(table);
   return lines(...table.tabs.map((tab) => {
-    const shown = (place: Printed<T, Tab>['place']) => printed.filter((entry) => entry.tab === tab.value && entry.place === place).map((entry) => entry.print(value, page));
-    const body = lines(facts(...shown('facts')), ...shown('body'));
+    const body = placed(printed.filter((entry) => entry.tab === tab.value), value, page);
     return body && underTab(tab.label, body);
   }));
 }
@@ -67,7 +87,7 @@ export function rowText<T>(table: RowTable<T>, row: T, page: PageContext, betwee
 export type VariantTables<U extends { kind: string }> = { [K in U['kind']]: RowTable<Extract<U, { kind: K }>> };
 
 /** One row of a type with variants, by its variant's table. */
-export function variantText<U extends { kind: string }>(tables: VariantTables<U>, row: U, page: PageContext): string {
+export function variantText<U extends { kind: string }>(tables: VariantTables<U>, row: U, page: PageContext, between?: string): string {
   // The row's own kind picks its table, which TypeScript cannot follow over a union.
-  return rowText(tables[row.kind as U['kind']] as unknown as RowTable<U>, row, page);
+  return rowText(tables[row.kind as U['kind']] as unknown as RowTable<U>, row, page, between);
 }

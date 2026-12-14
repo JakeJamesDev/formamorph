@@ -4,7 +4,7 @@ import { itemStackable, stateWord, WHEN_EMPTY_PROMPT_LABEL, whenEmptyOf } from '
 import { ITEM_PANEL_TABS, type ItemPanelTab } from '@/views/itemPanelTabs';
 import type { Item, ItemWhenEmpty } from '@/types';
 import { ownedPlaceholderLines } from '../ownedPlaceholders';
-import { code, fact, flag, rows, text, variantText, type FieldTable, type VariantTables } from './fieldTable';
+import { block, fact, flag, rows, text, variantText, type FieldTable, type VariantTables } from './fieldTable';
 import { itemModifierText } from './itemModifierFields';
 import { bullets } from './pageText';
 import { scriptsText } from './scriptFields';
@@ -50,7 +50,7 @@ export const ITEM_FIELDS: FieldTable<Item, ItemPanelTab> = {
     slotRule: temporarySkip('07', 'The slots it equips into'),
     modifiers: rows('effects', (item, page) => bullets(item.modifiers.map((row) => itemModifierText(row, page))) ?? 'None'),
     equipRequires: REQUIREMENTS,
-    scripts: code('scripts', (item, page) => scriptsText(item.scripts, page)),
+    scripts: block('scripts', (item, page) => scriptsText(item.scripts, page)),
     placeholders: rows('placeholders', (item, page) => ownedPlaceholderLines(item.placeholders, page)),
     groupId: skip('The editor folder it sits in'),
     order: skip('Sibling order in the editor’s list'),

@@ -2,7 +2,7 @@
 import { rowAmountShown, rowPerText } from '@/lib/regenUnits';
 import { STAT_PANEL_TABS, type StatPanelTab } from '@/views/statPanelTabs';
 import type { Stat, StatDescriptor } from '@/types';
-import { code, fact, flag, rows, rowText, text, type FieldTable, type RowTable } from './fieldTable';
+import { block, fact, flag, rows, rowText, text, type FieldTable, type RowTable } from './fieldTable';
 import { bullets } from './pageText';
 import { scriptsText } from './scriptFields';
 import { skip, temporarySkip } from './skips';
@@ -44,7 +44,7 @@ export const STAT_FIELDS: FieldTable<Stat, StatPanelTab> = {
     // Live editor state can hold a stat with no descriptors yet.
     descriptors: rows('descriptors', (stat, page) => bullets((stat.descriptors ?? []).map((band) => rowText(DESCRIPTOR_FIELDS, band, page)))),
     thresholdUnit: temporarySkip('11', 'The unit of a descriptor’s threshold'),
-    scripts: code('code', (stat, page) => scriptsText(stat.scripts, page)),
+    scripts: block('code', (stat, page) => scriptsText(stat.scripts, page)),
     groupId: temporarySkip('11', 'The group of the stat'),
     order: skip('Sibling order in the editor’s list'),
   },

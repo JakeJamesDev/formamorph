@@ -138,7 +138,7 @@ describe('the World Index', () => {
   it('maps every part of a long item back to it', () => {
     const long = world({ entities: [{ ...mara, playerDescription: Array.from({ length: 400 }, (_, at) => `Sentence ${at} about the gate.`).join('\n\n') }] });
     const index = buildWorldIndex(long);
-    const parts = index.docs.get([index.docs.contents().find((page) => page.page.startsWith('world-entity-'))!.sections[0].id]);
+    const parts = index.sectionsOf({ kind: 'world', worldKind: 'entity', id: 'mara', name: 'Mara' });
     expect(parts.length).toBeGreaterThan(1);
     expect(parts.every((part) => index.sourceOf(part)?.id === 'mara')).toBe(true);
   });
@@ -328,7 +328,7 @@ describe('routines and Connections in the World Index', () => {
     expect(md).toContain('Unique');
     expect(md).toContain('- North Gate, 75% chance');
     expect(md).toContain("- Player's Starting Location, 25% chance, Follows the Player");
-    expect(md).toContain('patrols North Gate, Old Mill (Locked)');
+    expect(md).toContain('patrols North Gate (idle 60 min), Old Mill (idle 60 min) (Locked)');
     expect(md).toContain('The rest of the day: stays at North Gate');
     expect(md).toContain('**Can Also Go:** Only Old Mill');
   });

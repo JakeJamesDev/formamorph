@@ -8,7 +8,7 @@ import { blankItem } from '@/lib/items';
 import { sseReply, sseResponse, textSnapshot, textTarget } from '@/test/aiTextFixtures';
 import { isIntentRequest, isPickRequest, NO_PICK, openWorld } from '@/test/helpFixtures';
 import { phValues } from '@/test/placeholderValues';
-import type { Entity, Item, Stat } from '@/types';
+import type { Entity, Item, Stat, Tool } from '@/types';
 import { GENERAL_KNOWLEDGE_MARKER } from './generalKnowledge';
 import { focusOn, type HelpFocus, type HelpFocusKind } from './helpFocus';
 import { askHelp, HELP_WORLD_CHAR_BUDGET, HELP_WORLD_SECTION_LIMIT, type EarlierExchange, type HelpEvent, type HelpQuestion } from './helpSession';
@@ -347,18 +347,15 @@ describe('an open item whose page is too long for one section', () => {
     });
   });
 
-  it('keeps the start of a page that has text outside its tabs, and says that some is missing', async () => {
-    const mara: Entity = { id: 'mara', name: 'Mara', aiDescription: long('Verse', 200) };
-    const askMara = (tab: string) => ask(THIS, {
-      focus: focusOn('entity', mara), surface: editor('worldEditor.entities', `worldEditorEntity.${tab}`), world: editorWorld(() => ({ ...sedge(), entities: [mara] })),
-    });
-    for (const tab of ['placeholders', 'profile']) {
-      const page = pinOf(await askMara(tab));
-      expect(page.startsWith('# Mara\n\n')).toBe(true);
-      expect(page).toContain('Verse 90 of');
-      expect(page.split('\n\n').at(-1)).toMatch(/^Not shown here: the rest of the page(?:, Placeholders)?\.$/);
-      expect(page.length).toBeLessThanOrEqual(SECTION_CHAR_LIMIT);
-    }
+  it('keeps the start of a page with no tabs, and says that some is missing', async () => {
+    const tool: Tool = { id: 'lore', name: 'Lore', description: long('Verse', 200), params: [], handler: { kind: 'template', body: 'x' }, emptyResult: '', offeredTo: [] };
+    const page = pinOf(await ask(THIS, {
+      focus: focusOn('tool', tool), surface: editor('worldEditor.tools'), world: editorWorld(() => ({ ...sedge(), tools: [tool] })),
+    }));
+    expect(page.startsWith('# Lore\n\nWorld Tool')).toBe(true);
+    expect(page).toContain('Verse 90 of');
+    expect(page.split('\n\n').at(-1)).toBe('Not shown here: the rest of the page.');
+    expect(page.length).toBeLessThanOrEqual(SECTION_CHAR_LIMIT);
   });
 
   it('starts at the top on a tab with no facts', async () => {

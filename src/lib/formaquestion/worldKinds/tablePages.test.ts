@@ -1,0 +1,616 @@
+// The exact text of each page the field tables render, one filled fixture per type and variant.
+import { describe, expect, it } from 'vitest';
+import editorCatalog from '@/i18n/locales/en/editor.json';
+import { QUOTE_SWATCHES } from '@/lib/coref/speakerPalette';
+import type {
+  Connection, DictionaryEntry, Entity, EntityRoutine, GameLocation, Tool, ToolHandler, Trait, TraitRequirementRow, WorldOption,
+  WorldOverview,
+} from '@/types';
+import type { WorldItemKind } from '../helpWorldSource';
+import { buildWorldIndex } from '../worldIndex';
+import { ENTRY_FIELDS } from './dictionaryFields';
+import { ENTITY_FIELDS, quoteColorName } from './entityFields';
+import { printedFields, type FieldTable } from './fieldTable';
+import { LOCATION_FIELDS } from './locationFields';
+import { isSkip } from './skips';
+import { TRAIT_FIELDS } from './traitFields';
+import type { WorldIndexInput } from './worldLists';
+
+const CONDITION: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'brave' }] }];
+
+const ROUTINE: Required<EntityRoutine> = {
+  id: 'r1', name: 'Routine 1', requires: CONDITION, traversable: ['quay'],
+  starts: [
+    {
+      id: 's1', place: 'gate', weight: 3, schedule: [
+        { id: 'a', time: { start: 1200, end: 240 }, strict: true, action: { kind: 'patrol', stops: [{ place: 'gate', idle: 5 }, { place: 'mill', idle: 10 }] } },
+        { id: 'b', time: { start: 300, end: 360 }, action: { kind: 'wander', places: [{ place: 'mill', weight: 2 }, { place: 'quay', weight: 1 }], idle: 15 } },
+        { id: 'c', time: { start: 360, end: 420 }, action: { kind: 'away' } },
+        { id: 'd', time: 'allDay', action: { kind: 'stay', place: 'gate' } },
+      ],
+    },
+    { id: 's2', place: 'quay', weight: 1, schedule: [], beginsFollowing: true },
+  ],
+};
+
+const MARA: Required<Entity> = {
+  id: 'mara', name: 'Mara', aliases: ['Em'], pronouns: 'she/her', quoteColor: 'teal', persona: true, personaOnly: true, customPersona: false,
+  body: { kind: 'none' }, type: 'Keeper', strangerName: 'A Figure', strangerDescription: 'A shape at the gate.',
+  playerDescription: 'A widow.', aiDescription: 'She keeps the gate.', aiSummary: 'The gatekeeper.', images: [], tags: ['guard'], imageTags: 'woman',
+  sound: { name: 'bell', data: 'data:,x', type: 'audio/wav' }, model: { name: 'mara', data: 'data:,x', type: 'audio/wav' }, vrmPick: { kind: 'library', id: 'v' },
+  locations: [], enabledWhen: CONDITION, kind: 'unique', routines: [ROUTINE], knownIn: ['mill'], onMap: 'never',
+  relationships: [{ targetId: 'bram', label: 'brother' }], groupId: 'folk', order: 2, placeholders: [], openings: [], openingWeights: {},
+  traits: [], traitGroups: [], traitLinks: [], traitPlacement: { groupId: null, order: 1 }, stats: [], statGroups: [], statLinks: [],
+  statPlacement: { groupId: null, order: 1 }, sharedPlaceholders: [], blueprints: [], locationRefs: [], link: undefined as unknown as Required<Entity>['link'],
+};
+
+const GATE: Required<GameLocation> = {
+  id: 'gate', name: 'North Gate', playerDescription: 'A tall gate.', aiDescription: 'The gate creaks.', aiSummary: 'A gate.', description: 'Old text.',
+  images: [], imageTags: 'gate', ambientSound: { name: 'wind', data: 'data:,x', type: 'audio/wav' }, isStarting: true, parentId: 'mill', sheltered: true,
+  enabledWhen: CONDITION, unlockedWhen: CONDITION, lockedText: 'Barred.', canvasPosition: { x: 1, y: 2 }, placeholderPins: [], openings: [], openingWeights: {},
+};
+
+const PLACES: GameLocation[] = [GATE, { id: 'mill', name: 'Old Mill' }, { id: 'quay', name: 'Quay' }];
+
+const PATHS: Connection[] = [
+  { id: 'c1', a: 'gate', b: 'quay', aToB: { hint: 'down the steps' }, bToA: { hint: 'up the steps' } },
+  { id: 'c2', a: 'mill', b: 'gate', aToB: { hint: 'along the race' }, distance: 'far' },
+];
+
+const BRAVE: Required<Trait> = {
+  id: 'brave', name: 'Brave', playerDescription: 'You stand firm.', aiDescription: 'They do not flinch.', groupId: 'nerve', isDefault: true, order: 1,
+  playerToggle: true, placeholderPins: [], requires: CONDITION, mode: 'alwaysOn', morphPins: [], colorPins: [],
+  scripts: [{ id: 's', timing: 'before', code: 'return 1;' }],
+  modifiers: [
+    { id: 'm1', kind: 'stat', statId: 'grit', facet: 'value', amount: 5 },
+    { id: 'm2', kind: 'stat', statId: 'grit', facet: 'regen', amount: -2, regenUnit: 'days', duration: { kind: 'time', hours: 1 } },
+    { id: 'm3', kind: 'trait', traitId: 'brave' },
+    { id: 'm4', kind: 'effect', effectId: 'venom' },
+    { id: 'm5', kind: 'body', pick: { kind: 'none' } },
+  ],
+};
+
+const ENTRY: Required<DictionaryEntry> = {
+  id: 'tide', name: 'Tide', key: ['tide', 'ebb'], value: 'The tide turns at noon.', enabled: false, constant: true, secondaryKeys: ['moon'],
+  secondaryAll: true, secondaryExclude: true, useRegex: true, matchWholeWords: true, caseSensitive: true, recursive: true, position: 'before',
+  scanDepth: 3, priority: 1, tokenBudget: 100, extensions: { a: 1 },
+};
+
+const overview = (patch: Partial<WorldOverview> = {}): WorldOverview =>
+  ({ name: 'Sedge', description: '', author: '', thumbnail: null, bgm: null, systemPrompt: '', tags: [], ...patch });
+
+const world = (patch: Partial<WorldIndexInput> = {}): WorldIndexInput => ({
+  worldOverview: overview(), stats: [{ id: 'grit', name: 'Grit', type: 'number', min: 0, max: 10, regen: 0, description: '', descriptors: [] }],
+  locations: PLACES, connections: PATHS, entities: [MARA], traits: [BRAVE],
+  dictionaries: [{ id: 'b', name: 'Lore', entries: [ENTRY] }], ...patch,
+});
+
+const pageOf = (input: WorldIndexInput, worldKind: WorldItemKind, id: string): string =>
+  buildWorldIndex(input).sectionsOf({ kind: 'world', worldKind, id, name: id }).map((section) => section.markdown).join('\n\n');
+
+describe('a filled entity', () => {
+  it('reads a Unique one tab by tab', () => {
+    expect(pageOf(world(), 'entity', 'mara')).toMatchInlineSnapshot(`
+      "# Mara
+
+      Entity
+
+      ### Profile
+      Persona · Type: Keeper · Pronouns: she/her · Aliases: Em · Quote Color: Teal
+
+      **Tags:** guard
+
+      ### Descriptions
+      **Player Description:** A widow.
+
+      **AI Description:** She keeps the gate.
+
+      **AI Summary:** The gatekeeper.
+
+      ### Presence
+      Unique
+
+      **Can Be At:**
+      - North Gate: begins here (75%); patrols here (20:00 – 04:00); stays here (The rest of the day)
+      - Quay: begins here (25%); wanders here (05:00 – 06:00); can be led here
+
+      **Known In:** Old Mill
+
+      **Starts:**
+      - North Gate, 75% chance
+        - 20:00 – 04:00: patrols North Gate (idle 5 min), Old Mill (idle 10 min) (Locked)
+        - 05:00 – 06:00: wanders Old Mill (weight 2), Quay (weight 1) · idle 15 min
+        - 06:00 – 07:00: is away
+        - The rest of the day: stays at North Gate
+      - Quay, 25% chance, Follows the Player
+
+      **Can Also Go:** Only Quay
+
+      ### Placeholders
+      None"
+    `);
+  });
+
+  it('reads a Generic one', () => {
+    expect(pageOf(world({ entities: [{ ...MARA, kind: 'generic' }] }), 'entity', 'mara')).toMatchInlineSnapshot(`
+      "# Mara
+
+      Entity
+
+      ### Profile
+      Persona · Type: Keeper · Pronouns: she/her · Aliases: Em · Quote Color: Teal
+
+      **Tags:** guard
+
+      ### Descriptions
+      **Player Description:** A widow.
+
+      **AI Description:** She keeps the gate.
+
+      **AI Summary:** The gatekeeper.
+
+      ### Presence
+      Generic
+
+      **Can Be At:**
+      - North Gate: begins here; patrols here (20:00 – 04:00); stays here (The rest of the day)
+      - Quay: begins here; wanders here (05:00 – 06:00)
+
+      **Known In:** Old Mill
+
+      **Starts:**
+      - North Gate
+        - 20:00 – 04:00: patrols North Gate (idle 5 min), Old Mill (idle 10 min)
+        - 05:00 – 06:00: wanders Old Mill (weight 2), Quay (weight 1) · idle 15 min
+        - 06:00 – 07:00: is away
+        - The rest of the day: stays at North Gate
+      - Quay
+
+      ### Placeholders
+      None"
+    `);
+  });
+
+  it('reads one with no kind by its locations, with no Quote Color of its own', () => {
+    const plain: Entity = { id: 'bram', name: 'Bram', locations: ['mill'], knownIn: 'nowhere', quoteColor: 'not-a-swatch' };
+    expect(pageOf(world({ entities: [plain] }), 'entity', 'bram')).toMatchInlineSnapshot(`
+      "# Bram
+
+      Entity
+
+      ### Presence
+      **Locations:** Old Mill
+
+      **Known In:** nowhere
+
+      ### Placeholders
+      None"
+    `);
+  });
+
+  it('names each Quote Color as the editor does', () => {
+    const named = editorCatalog.entityFields.quoteSwatches;
+    expect(QUOTE_SWATCHES.map(quoteColorName)).toEqual(QUOTE_SWATCHES.map((key) => named[key]));
+  });
+});
+
+describe('a filled location', () => {
+  it('reads tab by tab, each Connection from its own end', () => {
+    expect(pageOf(world(), 'location', 'gate')).toMatchInlineSnapshot(`
+      "# North Gate
+
+      Location
+
+      ### Details
+      Starting Location · Inside: Old Mill
+
+      **Player Description:** A tall gate.
+
+      **AI Description:** The gate creaks.
+
+      **AI Summary:** A gate.
+
+      ### Presence
+      **Entities Here:**
+      - Mara: begins here (75%); patrols here (20:00 – 04:00); stays here (The rest of the day)
+
+      ### Connections
+      **Connections:**
+      - Quay: Travel Both Ways, Distance Nearby
+        - Travel Hint to Quay: down the steps
+        - Travel Hint to North Gate: up the steps
+      - Old Mill: Travel To Here, Distance Far
+        - Travel Hint to North Gate: along the race"
+    `);
+  });
+});
+
+describe('a filled trait', () => {
+  it('reads tab by tab, with its stat rows', () => {
+    expect(pageOf(world(), 'trait', 'brave')).toMatchInlineSnapshot(`
+      "# Brave
+
+      Trait
+
+      ### Details
+      **Player Description:** You stand firm.
+
+      **AI Description:** They do not flinch.
+
+      ### Availability
+      On by default · Player can switch it · Always on
+
+      ### Modifiers
+      - Grit: +5
+      - Grit Regen: -48 per day
+
+      ### Scripts
+      **Script (before):**
+      \`\`\`js
+      return 1;
+      \`\`\`"
+    `);
+  });
+
+  it('names its owner, and reads a row’s stat from the owner unless the row names the global one', () => {
+    const own = { id: 'grit', name: 'Her Grit', type: 'number', min: 0, max: 10, regen: 0, description: '', descriptors: [] } as const;
+    const trait: Trait = {
+      id: 'firm', name: 'Firm', mode: 'hidden', modifiers: [
+        { id: 'm1', kind: 'stat', statId: 'grit', facet: 'value', amount: 1 },
+        { id: 'm2', kind: 'stat', statId: 'grit', facet: 'max', amount: 2, target: 'global' },
+      ],
+    };
+    const owner: Entity = { id: 'ana', name: 'Ana', stats: [{ ...own, descriptors: [] }], traits: [trait] };
+    expect(pageOf(world({ entities: [owner] }), 'trait', 'firm')).toMatchInlineSnapshot(`
+      "# Firm
+
+      Trait of Ana
+
+      ### Availability
+      Hidden
+
+      ### Modifiers
+      - Her Grit: +1
+      - Max Grit: +2"
+    `);
+  });
+
+  it('says None with no rows', () => {
+    expect(pageOf(world({ traits: [{ id: 'calm', name: 'Calm', modifiers: [] }] }), 'trait', 'calm')).toMatchInlineSnapshot(`
+      "# Calm
+
+      Trait
+
+      ### Modifiers
+      None"
+    `);
+  });
+});
+
+describe('a filled dictionary entry', () => {
+  it('reads tab by tab', () => {
+    expect(pageOf(world({ dictionaries: [{ id: 'b', name: 'Lore', enabled: false, entries: [ENTRY] }] }), 'dictionary', 'tide')).toMatchInlineSnapshot(`
+      "# Tide
+
+      Entry in Lore
+
+      ### Details
+      Off · Book off
+
+      **Trigger Keywords:** tide, ebb
+
+      **Value:** The tide turns at noon.
+
+      ### Matching
+      Always Inject
+
+      **Secondary Keywords:** moon"
+    `);
+  });
+});
+
+const option = <T extends WorldOption>(value: T) => pageOf(world({ options: [value] }), 'option', value.id);
+const base = { shownToPlayer: false, midGame: true, playerDescription: 'How hard it is.' };
+
+describe('a World Option of each type', () => {
+  it('choice', () => {
+    expect(option({
+      id: 'o', name: 'Harshness', type: 'choice', ...base, default: 'hard',
+      values: [{ id: 'soft', name: 'Soft' }, { id: 'hard', name: 'Hard' }],
+    })).toMatchInlineSnapshot(`
+      "# Harshness
+
+      World Option (choice) · Hidden · Player can change it in play
+
+      **Player Description:** How hard it is.
+
+      **Values:**
+      - Soft
+      - Hard (default)"
+    `);
+  });
+
+  it('boolean', () => {
+    expect(option({ id: 'o', name: 'Night', type: 'boolean', ...base, default: true })).toMatchInlineSnapshot(`
+      "# Night
+
+      World Option (boolean) · Hidden · Player can change it in play
+
+      **Player Description:** How hard it is.
+
+      **Default:** On"
+    `);
+  });
+
+  it('number', () => {
+    expect(option({ id: 'o', name: 'Days', type: 'number', ...base, min: 1, max: 9, step: 2, default: 3 })).toMatchInlineSnapshot(`
+      "# Days
+
+      World Option (number) · Hidden · Player can change it in play
+
+      **Player Description:** How hard it is.
+
+      **Range:** 1 to 9, default 3"
+    `);
+  });
+
+  it('preset', () => {
+    expect(option({
+      id: 'o', name: 'Start', type: 'preset', mode: 'snapshot', playerDescription: 'A quick setup.',
+      values: [{ id: 'v', name: 'Ranger', description: 'Lives outside.', rows: [{ kind: 'location', locationId: 'mill' }] }, { id: 'w', name: 'None', description: '', rows: [] }],
+    })).toMatchInlineSnapshot(`
+      "# Start
+
+      World Option (preset) · Resets unset Options and traits to the defaults
+
+      **Player Description:** A quick setup.
+
+      **Values:**
+      - Ranger: Lives outside.
+      - None"
+    `);
+  });
+});
+
+const TOOL: Tool = {
+  id: 't', name: 'lookup_lore', description: 'Reads lore.', offeredTo: ['narration'], callLimit: 2, emptyResult: 'Nothing.', intents: ['World'],
+  params: [
+    { name: 'topic', type: 'enum', description: 'What to read', required: true, options: ['tide', 'gate'] },
+    { name: 'note', type: 'string', description: '', required: false, options: [] },
+  ],
+  handler: { kind: 'lookup', source: 'dictionary', param: 'topic', returns: 'full' },
+};
+const tool = (handler: ToolHandler) => pageOf(world({ tools: [{ ...TOOL, handler }] }), 'tool', 't');
+
+describe('a World Tool of each handler', () => {
+  it('lookup, with its parameters', () => {
+    expect(tool(TOOL.handler)).toMatchInlineSnapshot(`
+      "# lookup_lore
+
+      World Tool · Offered To: narration · Call Limit: 2
+
+      **Description:** Reads lore.
+
+      **Parameters:**
+      - topic (enum, required): What to read
+        - Allowed Values: tide, gate
+      - note (string)
+
+      **Looks Up:** dictionary by topic, full text
+
+      **Empty Result:** Nothing."
+    `);
+  });
+
+  it('template', () => {
+    expect(tool({ kind: 'template', body: 'The {topic}.' })).toMatchInlineSnapshot(`
+      "# lookup_lore
+
+      World Tool · Offered To: narration · Call Limit: 2
+
+      **Description:** Reads lore.
+
+      **Parameters:**
+      - topic (enum, required): What to read
+        - Allowed Values: tide, gate
+      - note (string)
+
+      **Template:**
+      \`\`\`js
+      The {topic}.
+      \`\`\`
+
+      **Empty Result:** Nothing."
+    `);
+  });
+
+  it('script at the call, which has no Reply or Stack Calls', () => {
+    expect(tool({ kind: 'script', code: 'return 1;', reply: 'Unused.', stack: true })).toMatchInlineSnapshot(`
+      "# lookup_lore
+
+      World Tool · Offered To: narration · Call Limit: 2
+
+      **Description:** Reads lore.
+
+      **Parameters:**
+      - topic (enum, required): What to read
+        - Allowed Values: tide, gate
+      - note (string)
+
+      **Script (call):**
+      \`\`\`js
+      return 1;
+      \`\`\`
+
+      **Empty Result:** Nothing."
+    `);
+  });
+
+  it('script after the call, with a blank Reply read as the default', () => {
+    expect(tool({ kind: 'script', code: 'return 1;', timing: 'after', reply: ' ' })).toMatchInlineSnapshot(`
+      "# lookup_lore
+
+      World Tool · Offered To: narration · Call Limit: 2
+
+      **Description:** Reads lore.
+
+      **Parameters:**
+      - topic (enum, required): What to read
+        - Allowed Values: tide, gate
+      - note (string)
+
+      **Script (after):**
+      \`\`\`js
+      return 1;
+      \`\`\`
+
+      **Reply:** Done.
+
+      **Stack Calls:** Off
+
+      **Empty Result:** Nothing."
+    `);
+  });
+
+  it('script on each sentence, with its Reply and Stack Calls', () => {
+    expect(tool({ kind: 'script', code: 'return 1;', timing: 'output', reply: 'Armed.', stack: true })).toMatchInlineSnapshot(`
+      "# lookup_lore
+
+      World Tool · Offered To: narration · Call Limit: 2
+
+      **Description:** Reads lore.
+
+      **Parameters:**
+      - topic (enum, required): What to read
+        - Allowed Values: tide, gate
+      - note (string)
+
+      **Script (output):**
+      \`\`\`js
+      return 1;
+      \`\`\`
+
+      **Reply:** Armed.
+
+      **Stack Calls:** On
+
+      **Empty Result:** Nothing."
+    `);
+  });
+});
+
+describe('the world’s own script and prompts', () => {
+  it('reads a world script', () => {
+    expect(pageOf(world({ scripts: [{ id: 'w', timing: 'before', code: 'return 2;' }] }), 'script', 'w')).toMatchInlineSnapshot(`
+      "# World Script (before)
+
+      World Script · Timing: before
+
+      \`\`\`js
+      return 2;
+      \`\`\`"
+    `);
+  });
+
+  it('gives each prompt a page, a switched-off one marked', () => {
+    const input = world({
+      worldOverview: overview({
+        systemPrompt: 'A salt marsh.',
+        promptOverrides: { systemPrompt: 'Narrate slowly.', choicesPrompt: 'Three choices.', choicesPromptEnabled: false, statUpdatesPrompt: 'Count.' },
+      }),
+    });
+    expect(['systemPrompt', 'narration', 'choices', 'statUpdates'].map((id) => pageOf(input, 'prompt', id))).toMatchInlineSnapshot(`
+      [
+        "# AI-Facing Description
+
+      World Prompt
+
+      A salt marsh.",
+        "# Narration Prompt
+
+      World Prompt
+
+      Narrate slowly.",
+        "# Choices Prompt
+
+      World Prompt · Not applied
+
+      Three choices.",
+        "# Stat Updates Prompt
+
+      World Prompt
+
+      Count.",
+      ]
+    `);
+  });
+});
+
+/** For each field, a change the page must show, unless the table skips the field. */
+const ENTITY_CHANGES: { [K in keyof Required<Entity>]: Entity[K] } = {
+  id: 'ana', name: 'Ana', aliases: ['An'], pronouns: 'he/him', quoteColor: 'pink', persona: false, personaOnly: false, customPersona: true,
+  body: undefined, type: 'Cook', strangerName: 'Someone', strangerDescription: 'A blur.', playerDescription: 'A cook.', aiDescription: 'They cook.',
+  aiSummary: 'The cook.', images: undefined, tags: ['cook'], imageTags: 'man', sound: undefined, model: undefined, vrmPick: undefined,
+  locations: ['quay'], enabledWhen: [], kind: 'generic', routines: [{ ...ROUTINE, traversable: 'anywhere' }], knownIn: 'nowhere', onMap: 'always',
+  relationships: [], groupId: null, order: 3, placeholders: [{ id: 'p', name: 'Hue', values: [{ id: 'v', text: 'red' }] }], openings: undefined,
+  openingWeights: undefined, traits: [BRAVE], traitGroups: undefined, traitLinks: undefined, traitPlacement: undefined, stats: undefined,
+  statGroups: undefined, statLinks: undefined, statPlacement: undefined, sharedPlaceholders: undefined, blueprints: undefined, locationRefs: undefined, link: undefined,
+};
+const LOCATION_CHANGES: { [K in keyof Required<GameLocation>]: GameLocation[K] } = {
+  id: 'hall', name: 'Hall', playerDescription: 'A hall.', aiDescription: 'It echoes.', aiSummary: 'A hall.', description: 'Older text.', images: undefined,
+  imageTags: 'hall', ambientSound: undefined, isStarting: false, parentId: 'quay', sheltered: undefined, enabledWhen: [], unlockedWhen: [], lockedText: 'Shut.',
+  canvasPosition: undefined, placeholderPins: undefined, openings: undefined, openingWeights: undefined,
+};
+const TRAIT_CHANGES: { [K in keyof Required<Trait>]: Trait[K] } = {
+  id: 'bold', name: 'Bold', playerDescription: 'Bold.', aiDescription: 'Bold.', modifiers: [], groupId: null, isDefault: false, order: 2, playerToggle: false,
+  placeholderPins: undefined, requires: [], mode: 'hidden', scripts: [], morphPins: undefined, colorPins: undefined,
+};
+const ENTRY_CHANGES: { [K in keyof Required<DictionaryEntry>]: DictionaryEntry[K] } = {
+  id: 'flood', name: 'Flood', key: ['flood'], value: 'It floods.', enabled: true, constant: false, secondaryKeys: ['rain'], secondaryAll: false,
+  secondaryExclude: false, useRegex: false, matchWholeWords: false, caseSensitive: false, recursive: false, position: 'after', scanDepth: 9,
+  priority: 2, tokenBudget: 1, extensions: undefined,
+};
+
+type AnyTable = FieldTable<Record<string, unknown>, string>;
+type Needs = Record<string, object>;
+const asTable = (table: unknown) => table as AnyTable;
+
+// The page reads from the item's own stored values, so a field that is read only in one state says so in `needs`.
+describe.each([
+  {
+    kind: 'entity', table: asTable(ENTITY_FIELDS), filled: MARA as object, changes: ENTITY_CHANGES as object,
+    page: (value: object) => pageOf(world({ entities: [value as Entity] }), 'entity', (value as Entity).id),
+    needs: { locations: { kind: undefined, routines: undefined } } as Needs,
+  },
+  {
+    kind: 'location', table: asTable(LOCATION_FIELDS), filled: GATE as object, changes: LOCATION_CHANGES as object,
+    // No Connections or entities here: both find the location by id, and the exact text above covers them.
+    page: (value: object) => pageOf(world({ locations: [value as GameLocation, ...PLACES.slice(1)], connections: [], entities: [] }), 'location', (value as GameLocation).id),
+    needs: { description: { playerDescription: undefined } } as Needs,
+    // The headings come from the whole world, Connections and entities included.
+    whole: () => pageOf(world(), 'location', 'gate'),
+  },
+  {
+    kind: 'trait', table: asTable(TRAIT_FIELDS), filled: BRAVE as object, changes: TRAIT_CHANGES as object,
+    page: (value: object) => pageOf(world({ traits: [value as Trait] }), 'trait', (value as Trait).id),
+    needs: {} as Needs,
+  },
+  {
+    kind: 'dictionary entry', table: asTable(ENTRY_FIELDS), filled: ENTRY as object, changes: ENTRY_CHANGES as object,
+    page: (value: object) => pageOf(world({ dictionaries: [{ id: 'b', name: 'Lore', entries: [value as DictionaryEntry] }] }), 'dictionary', (value as DictionaryEntry).id),
+    needs: {} as Needs,
+  },
+])('the $kind table', ({ table, filled, changes, page, needs, whole = () => page(filled) }) => {
+  it.each(Object.keys(table.fields))('prints or skips %s as it says', (name) => {
+    const before = { ...filled, ...needs[name] };
+    const changed = page({ ...before, [name]: (changes as Record<string, unknown>)[name] }) !== page(before);
+    expect(changed).toBe(!isSkip(table.fields[name]));
+  });
+
+  it('has facts or a reason for every editor tab, and a heading for each tab with facts', () => {
+    const printed = new Set(printedFields(table).map((entry) => entry.tab));
+    expect([...new Set([...printed, ...Object.keys(table.noFacts)])].sort()).toEqual(table.tabs.map((tab) => tab.value).sort());
+    const headings = [...whole().matchAll(/^### (.+)$/gm)].map(([, label]) => label);
+    expect(headings).toEqual(table.tabs.filter((tab) => printed.has(tab.value)).map((tab) => tab.label));
+  });
+});
