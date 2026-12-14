@@ -3,6 +3,7 @@
  * history and the AI Context trace carry it the same way they carry a section.
  */
 import type { DocSection } from '@/lib/docs/docsIndex';
+import type { HelpFocus } from './helpFocus';
 
 /** The kinds of world item a source can name. */
 export type WorldItemKind = 'entity' | 'location' | 'item' | 'trait' | 'stat' | 'script' | 'tool' | 'dictionary' | 'prompt' | 'option';
@@ -14,6 +15,9 @@ export interface WorldSource {
   /** The name a player sees. */
   name: string;
 }
+
+/** The focus as the world item its page comes from. */
+export const focusSource = ({ kind, id, name }: HelpFocus): WorldSource => ({ kind: 'world', worldKind: kind, id, name });
 
 /** What an answer lists as its source: a guide section or a world item. */
 export type AnswerSource = DocSection | WorldSource;

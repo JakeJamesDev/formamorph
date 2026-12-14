@@ -4,6 +4,7 @@ import { BookOpen, Search } from 'lucide-react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { helpFocus, type HelpFocus } from '@/lib/formaquestion/helpFocus';
+import { skip } from '@/lib/formaquestion/worldKinds/skips';
 import { surfaceRegistry } from '@/lib/surface/surfaceRegistry';
 import { renderReporting as render } from '@/test/surfaceReporter';
 import { Dialog, DialogContent, DialogTitle } from './dialog';
@@ -137,7 +138,7 @@ describe('the shared tab strips', () => {
     function Panel({ tabs, value }: { tabs: readonly (typeof TABS)[number][]; value: 'details' | 'code' }) {
       return (
         <SurfaceLayer id="worldEditor">
-          <PanelTabs tabs={tabs} value={value} onValueChange={() => {}} stripLabel="Stat Fields" surfaceTabs="worldEditorStat">
+          <PanelTabs tabs={tabs} value={value} onValueChange={() => {}} stripLabel="Stat Fields" surfaceTabs="worldEditorStat" focus={skip('No item')}>
             <PanelTabContent value="details">Details body</PanelTabContent>
             <PanelTabContent value="code">Code body</PanelTabContent>
           </PanelTabs>

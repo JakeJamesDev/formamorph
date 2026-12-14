@@ -13,7 +13,7 @@ import { askHelp, HELP_SECTION_LIMIT, HELP_WORLD_CHAR_BUDGET, type HelpEvent, ty
 import { helpSettingsOf, type HelpSettingsChange } from './helpSettings';
 import type { OpenWorld } from './helpWorld';
 import type { HelpTrace } from './helpTrace';
-import type { WorldIndexInput } from './worldIndex';
+import type { WorldIndexInput } from './worldKinds/worldLists';
 
 const index = createDocsIndex({
   pages: {

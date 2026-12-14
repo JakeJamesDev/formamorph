@@ -1,10 +1,13 @@
 /**
- * The Placeholders block of an owner's page in the World Index: one line per placeholder the owner holds, with its
+ * The Placeholders tab of an owner's page in the World Index: one line per placeholder the owner holds, with its
  * kind, its values and a Wildcard's draw weights. Fixed English, as every page.
  */
 import { placeholderIsChoice, placeholderKindNoun, placeholderValueLine, placeholderWeight } from '@/lib/placeholders';
 import { qualifiedPlaceholderName, sharedWeightOriginal } from '@/lib/placeholderTree';
-import type { Placeholder } from '@/types';
+import type { Placeholder, PlaceholderValue } from '@/types';
+import { rowText, type RowTable } from './worldKinds/fieldTable';
+import type { PageContext } from './worldKinds/pageContext';
+import { skip, temporarySkip } from './worldKinds/skips';
 
 /** The most values one placeholder's line lists. */
 export const OWNED_VALUE_CAP = 20;
@@ -12,9 +15,6 @@ export const OWNED_VALUE_CAP = 20;
 export const OWNED_PLACEHOLDER_CAP = 30;
 /** The most characters one value shows. */
 export const OWNED_VALUE_CHARS = 160;
-
-// Level 3: the search index splits a page at `#` and `##`, and one item stays one section.
-const HEADING = '### Placeholders';
 
 const more = (count: number, noun: string): string => `and ${count} more ${noun}${count === 1 ? '' : 's'}`;
 
@@ -40,30 +40,41 @@ export function parentWeightedIds(placeholders: readonly Placeholder[]): Readonl
   return ids;
 }
 
-/**
- * The owner's Placeholders block.
- *
- * @param owned - The placeholders the owner holds
- * @param world - Every placeholder of the world, each Copy with the values it reads
- * @param parentWeighted - {@link parentWeightedIds} of `world`
- * @param text - The page's text reader: a chip as `{Name}`
- */
-export function ownedPlaceholdersBlock(
-  owned: readonly Placeholder[] | undefined, world: readonly Placeholder[], parentWeighted: ReadonlySet<string>, text: (value: string) => string,
-): string {
-  if (!owned?.length) return `${HEADING}\nNone`;
-  const ids = new Set(owned.map((placeholder) => placeholder.id));
-  const effective = world.filter((placeholder) => ids.has(placeholder.id));
-  const rows = effective.slice(0, OWNED_PLACEHOLDER_CAP).map((placeholder) => {
-    const byParent = placeholderIsChoice(placeholder) && parentWeighted.has(placeholder.id);
-    const weighted = placeholderIsChoice(placeholder) && !byParent;
+const VALUE_FIELDS: RowTable<PlaceholderValue> = {
+  id: skip('An id'),
+  text: (value, page) => valueText(value.text, page.text),
+  pins: temporarySkip('12', 'What each value pins'),
+};
+
+const weightedByParent = (placeholder: Placeholder, page: PageContext): boolean => placeholderIsChoice(placeholder) && page.parentWeighted.has(placeholder.id);
+
+const PLACEHOLDER_FIELDS: RowTable<Placeholder> = {
+  id: skip('An id'),
+  name: (placeholder, page) => page.text(qualifiedPlaceholderName(page.placeholders, placeholder.id) ?? placeholder.name),
+  ownerId: { in: 'name' },
+  roll: (placeholder, page) => `(${placeholderKindNoun(placeholder)}${weightedByParent(placeholder, page) ? ', weights set by its parent' : ''}):`,
+  values: (placeholder, page) => {
+    const weighted = placeholderIsChoice(placeholder) && !weightedByParent(placeholder, page);
     const all = placeholder.values ?? [];
-    const values = all.slice(0, OWNED_VALUE_CAP)
-      .map((value) => `${valueText(value.text, text)}${weighted ? ` (weight ${placeholderWeight(placeholder, value)})` : ''}`);
-    if (all.length > OWNED_VALUE_CAP) values.push(more(all.length - OWNED_VALUE_CAP, 'value'));
-    const kind = `${placeholderKindNoun(placeholder)}${byParent ? ', weights set by its parent' : ''}`;
-    return `- ${text(qualifiedPlaceholderName(world, placeholder.id) ?? placeholder.name)} (${kind}): ${values.join(', ') || 'no values'}`;
-  });
+    const shown = all.slice(0, OWNED_VALUE_CAP)
+      .map((value) => `${rowText(VALUE_FIELDS, value, page)}${weighted ? ` (weight ${placeholderWeight(placeholder, value)})` : ''}`);
+    if (all.length > OWNED_VALUE_CAP) shown.push(more(all.length - OWNED_VALUE_CAP, 'value'));
+    return shown.join(', ') || 'no values';
+  },
+  weights: { in: 'values' },
+  // `page.placeholders` holds each Copy with the values it reads.
+  valueOverrides: { in: 'values' },
+  sharedWeights: temporarySkip('12', 'The weights a parent sets on a shared placeholder'),
+  blueprintId: temporarySkip('12', 'The Blueprint link'),
+  groupId: skip('The editor folder it sits in'),
+};
+
+/** A line per placeholder the owner holds, or "None". */
+export function ownedPlaceholderLines(owned: readonly Placeholder[] | undefined, page: PageContext): string {
+  if (!owned?.length) return 'None';
+  const ids = new Set(owned.map((placeholder) => placeholder.id));
+  const effective = page.placeholders.filter((placeholder) => ids.has(placeholder.id));
+  const rows = effective.slice(0, OWNED_PLACEHOLDER_CAP).map((placeholder) => `- ${rowText(PLACEHOLDER_FIELDS, placeholder, page)}`);
   if (effective.length > rows.length) rows.push(`- ${more(effective.length - rows.length, 'placeholder')}`);
-  return `${HEADING}\n${rows.join('\n')}`;
+  return rows.join('\n');
 }

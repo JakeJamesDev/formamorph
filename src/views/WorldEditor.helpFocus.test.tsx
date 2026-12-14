@@ -4,7 +4,7 @@ import { benchEditorWorld, entityFieldsTab, openEditorTab, renderWorldEditorBenc
 import { selectRowOf } from '@/test/selectRow';
 import { SurfaceLayer, SurfaceReporterContext } from '@/components/ui/surface';
 import { surfaceRegistry } from '@/lib/surface/surfaceRegistry';
-import { helpFocus } from '@/lib/formaquestion/helpFocus';
+import { helpFocus, type HelpFocus, type HelpFocusKind } from '@/lib/formaquestion/helpFocus';
 import { openFocus } from '@/lib/formaquestion/surfaceHint';
 import { blankItem } from '@/lib/items';
 import { encodePlaceholderToken } from '@/lib/placeholders';
@@ -73,17 +73,21 @@ const showScripts = (view: string) => fireEvent.click(within(screen.getByRole('r
 beforeEach(() => { localStorage.clear(); });
 
 describe('the open item of a World Editor panel', () => {
-  it.each([
-    ['a stat', /^Stats/, 'Warmth', { kind: 'stat', id: 'warmth', name: 'Warmth' }],
-    ['a trait whose name holds a chip', /^Traits/, /Knight of/, { kind: 'trait', id: 'knight', name: `Knight of ${chip}`, shownName: 'Knight of {Order}' }],
-    ['an entity', /^Entities/, 'Odd Wick', { kind: 'entity', id: 'resident', name: 'Odd Wick' }],
-    ['a location', /^Locations/, 'Harbor Steps', { kind: 'location', id: 'harbor', name: 'Harbor Steps' }],
-    ['a dictionary entry with only keywords', /^Dictionary/, 'ashen pact', { kind: 'entry', id: 'pact', name: '' }],
-    ['an item', /^Items/, 'Sword', { kind: 'item', id: 'sword', name: 'Sword' }],
-    ['a World Option', /^Options/, 'Secret', { kind: 'option', id: 'secret', name: 'Secret' }],
-    ['a World Tool', /^Tools/, 'surf', { kind: 'tool', id: 'surf', name: 'surf' }],
-    ['a world script', /^Scripts/, 'Weather Roll', { kind: 'script', id: 'weather', name: 'Weather Roll' }],
-  ])('is %s', (_, tab, label, expected) => {
+  // One panel per focus kind: a new kind with no case here fails typecheck.
+  const PANELS: Record<HelpFocusKind, [tab: RegExp, label: string | RegExp, name: Omit<HelpFocus, 'kind'>]> = {
+    stat: [/^Stats/, 'Warmth', { id: 'warmth', name: 'Warmth' }],
+    // Its name holds a chip.
+    trait: [/^Traits/, /Knight of/, { id: 'knight', name: `Knight of ${chip}`, shownName: 'Knight of {Order}' }],
+    entity: [/^Entities/, 'Odd Wick', { id: 'resident', name: 'Odd Wick' }],
+    location: [/^Locations/, 'Harbor Steps', { id: 'harbor', name: 'Harbor Steps' }],
+    // It has only keywords.
+    dictionary: [/^Dictionary/, 'ashen pact', { id: 'pact', name: '' }],
+    item: [/^Items/, 'Sword', { id: 'sword', name: 'Sword' }],
+    option: [/^Options/, 'Secret', { id: 'secret', name: 'Secret' }],
+    tool: [/^Tools/, 'surf', { id: 'surf', name: 'surf' }],
+    script: [/^Scripts/, 'Weather Roll', { id: 'weather', name: 'Weather Roll' }],
+  };
+  it.each(Object.entries(PANELS).map(([kind, [tab, label, name]]) => [kind, tab, label, { kind, ...name }] as const))('is the %s its panel shows', (_, tab, label, expected) => {
     open();
     openEditorTab(tab);
     expect(openItem()).toBeUndefined();

@@ -17,7 +17,7 @@ import { helpSettingsOf, type HelpSettingsChange } from './helpSettings';
 import type { OpenWorld } from './helpWorld';
 import { buildPlayerView } from './playerView';
 import { storySoFar } from './storySoFar';
-import type { WorldIndexInput } from './worldIndex';
+import type { WorldIndexInput } from './worldKinds/worldLists';
 
 /** A change laid over the full plan, so a test sees that the body follows the plan. */
 const change = vi.hoisted(() => ({ plan: null as Partial<HelpRequestPlan> | null }));

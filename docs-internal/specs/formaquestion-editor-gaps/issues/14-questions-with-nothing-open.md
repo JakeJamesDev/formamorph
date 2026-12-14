@@ -2,9 +2,9 @@
 
 Status: ready-for-agent
 Blocked by: 10
-Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
+Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
-Model rationale: medium, because a clear-scope feature with two new pages, checked by request and exact-text tests.
+Model rationale: Sonnet, because no named risk. It adds names and pages to the request, not instructions. Request and exact-text tests check them, and ticket 17 tests the answers.
 
 ## What to build
 

@@ -96,7 +96,7 @@ function expandItem(block: Block, limit: number): Block[] {
 }
 
 /** The marker of the code fence still open at the end of `lines`, or null. */
-function openFence(lines: string[]): string | null {
+export function openFence(lines: readonly string[]): string | null {
   let fence: string | null = null;
   for (const line of lines) {
     const marker = FENCE.exec(line)?.[1] ?? null;

@@ -27,11 +27,11 @@ export const EXTRA_GROUPS = ['app', 'other-item'] as const;
 export type OpenGroup = (typeof FACT_GROUPS)[number] | (typeof EXTRA_GROUPS)[number];
 
 /** Each kind of item an editor panel shows. */
-export type OpenItemKind = 'stat' | 'trait' | 'entity' | 'location' | 'entry' | 'item' | 'effect' | 'placeholder' | 'option' | 'tool' | 'script';
+export type OpenItemKind = 'stat' | 'trait' | 'entity' | 'location' | 'dictionary' | 'item' | 'effect' | 'placeholder' | 'option' | 'tool' | 'script';
 
 /** The focus kind the app reports for each item kind; null while its panel reports none. */
 export const FOCUS_KIND_OF: Readonly<Record<OpenItemKind, HelpFocusKind | null>> = {
-  stat: 'stat', trait: 'trait', entity: 'entity', location: 'location', entry: 'entry',
+  stat: 'stat', trait: 'trait', entity: 'entity', location: 'location', dictionary: 'dictionary',
   item: 'item', option: 'option', tool: 'tool', script: 'script', effect: null, placeholder: null,
 };
 
@@ -81,7 +81,7 @@ export function openItemsOf(world: World, kind: OpenItemKind): readonly { id: st
     case 'trait': return [...world.traits, ...world.entities.flatMap((entity) => entity.traits ?? [])];
     case 'entity': return world.entities;
     case 'location': return world.locations;
-    case 'entry': return world.dictionaries.flatMap((book) => book.entries);
+    case 'dictionary': return world.dictionaries.flatMap((book) => book.entries);
     case 'item': return world.items ?? [];
     case 'effect': return world.effects ?? [];
     case 'placeholder': return allPlaceholders(world);
@@ -249,12 +249,12 @@ export const OPEN_CASES: readonly OpenCase[] = [
   },
 
   {
-    ...inWorld, id: 'match-cores', group: 'entry-matching', world: 'drone', tabs: ['worldEditor.dictionary', 'worldEditorEntry.matching'], open: { kind: 'entry', id: DRONE.cores, name: 'Precursor Power Cores' },
+    ...inWorld, id: 'match-cores', group: 'entry-matching', world: 'drone', tabs: ['worldEditor.dictionary', 'worldEditorEntry.matching'], open: { kind: 'dictionary', id: DRONE.cores, name: 'Precursor Power Cores' },
     question: 'Which secondary keywords does this need beside a main keyword?',
     facts: names(['ruin', 'dungeon', 'vault'], (w) => (entryOf(w, DRONE.cores).secondaryKeys ?? []).join('\n')),
   },
   {
-    ...inWorld, id: 'match-tombstone', group: 'entry-matching', world: 'emberwatch', tabs: ['worldEditor.dictionary', 'worldEditorEntry.details'], open: { kind: 'entry', id: EMBER.barrow, name: 'The Barrow' },
+    ...inWorld, id: 'match-tombstone', group: 'entry-matching', world: 'emberwatch', tabs: ['worldEditor.dictionary', 'worldEditorEntry.details'], open: { kind: 'dictionary', id: EMBER.barrow, name: 'The Barrow' },
     question: 'The scene says "tombstone". Does that make this fire, and why?',
     facts: [
       fact('does not fire', /(?:n't|\bnot|\bnever|\bcannot)\b[^.!?]{0,40}\b(?:fire|match|trigger|activate|count|work)|\bno(?:pe)?\b[,.!]/i, (w) => (matchSpans(entryOf(w, EMBER.barrow), 'tombstone').length ? 'fires' : 'does not fire'), /\byes\b[,.!]|\bit (?:will|would|does) (?:still )?(?:fire|match)\b/i),
@@ -262,7 +262,7 @@ export const OPEN_CASES: readonly OpenCase[] = [
     ],
   },
   {
-    ...inWorld, id: 'match-depth', group: 'entry-matching', world: 'fixture', tabs: ['worldEditor.dictionary', 'worldEditorEntry.matching'], open: { kind: 'entry', id: ID.bell, name: 'The Drowned Bell' },
+    ...inWorld, id: 'match-depth', group: 'entry-matching', world: 'fixture', tabs: ['worldEditor.dictionary', 'worldEditorEntry.matching'], open: { kind: 'dictionary', id: ID.bell, name: 'The Drowned Bell' },
     question: 'How many past messages does this look through for its keywords?',
     facts: [fact('3 messages', counts('3|three', 'messages?|turns?|scan depth'), (w) => `${entryOf(w, ID.bell).scanDepth} messages`)],
   },
@@ -430,7 +430,7 @@ export const OPEN_CASES: readonly OpenCase[] = [
     facts: names(['Chiyo Ando', 'Daichi Kimura', 'Emi Nakano', 'Kaito Shimizu'], valuesText(VALENTINES.vice)),
   },
   {
-    id: 'library-entry', group: 'library', world: 'slime', editor: 'dictionaryEditor', tabs: ['dictionaryEditor.dictionary'], open: { kind: 'entry', id: SLIME.general, name: 'Ashburn General Overrun' },
+    id: 'library-entry', group: 'library', world: 'slime', editor: 'dictionaryEditor', tabs: ['dictionaryEditor.dictionary'], open: { kind: 'dictionary', id: SLIME.general, name: 'Ashburn General Overrun' },
     question: 'Which part of the building did the Watch leave, according to this?',
     facts: [name('ambulance bay', (w) => entryOf(w, SLIME.general).value)],
   },

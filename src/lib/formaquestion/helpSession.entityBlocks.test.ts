@@ -6,7 +6,7 @@ import { ENTITY_RIDER, entityAddNote } from './entityBlock';
 import { askHelp, type HelpEvent, type HelpQuestion } from './helpSession';
 import { helpSettingsOf, type HelpSettingsChange } from './helpSettings';
 import type { OpenWorld } from './helpWorld';
-import type { WorldIndexInput } from './worldIndex';
+import type { WorldIndexInput } from './worldKinds/worldLists';
 
 /** The entity rider and the add note: what an entity block's request side puts in the answer request. */
 

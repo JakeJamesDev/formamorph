@@ -3,6 +3,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import { ChevronDown, Dices, Eye, EyeOff, Plus, Trash2 } from 'lucide-react';
 import { CollapseAllButton } from '@/components/CollapseAllButton';
+import { temporarySkip } from '@/lib/formaquestion/worldKinds/skips';
 import { useCardCollapse } from '@/lib/cardCollapse';
 import { useEditingDraft } from '@/lib/useEditingDraft';
 import { randomUUID } from '@/lib/uuid';
@@ -368,6 +369,7 @@ const PlaceholderManager = ({ placeholder, rowId, share, tab, onTabChange }: {
       onValueChange={onTabChange}
       stripLabel={t(($) => $.editor.placeholderManager.fieldsStripLabel)}
       surfaceTabs="worldEditorPlaceholder"
+      focus={temporarySkip('12', 'The Placeholder page')}
     >
       <PanelTabContent value="details">
         {locked && (

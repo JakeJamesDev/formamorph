@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Hint } from '@/components/ui/typography';
 import { PanelTabContent, PanelTabs } from '@/components/ui/panel-tabs';
+import { temporarySkip } from '@/lib/formaquestion/worldKinds/skips';
 import { useEditorMode } from '@/lib/editorMode';
 import {
   dictionaryBookPanelTabsFor, dictionaryBookTabForField, type DictionaryBookPanelTab,
@@ -52,7 +53,7 @@ const DictionaryBookManager = ({
   );
 
   return (
-    <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel={t(($) => $.editor.dictionaryBookManager.fieldsStrip)} surfaceTabs="worldEditorBook">
+    <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel={t(($) => $.editor.dictionaryBookManager.fieldsStrip)} surfaceTabs="worldEditorBook" focus={temporarySkip('08', 'The Dictionary Book page')}>
       <PanelTabContent value="details">{detailsPanel}</PanelTabContent>
       <PanelTabContent value="placeholders" fill>
         <ScopedPlaceholdersSection

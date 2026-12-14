@@ -4,7 +4,7 @@
  * print them, so a layout is judged on whether the model answers from a page that holds the answer.
  */
 import { DEFAULT_WORLD_EDITOR_RULES } from '@/lib/formaquestion/helpWorldRules';
-import { worldTextOf } from '@/lib/formaquestion/worldIndex';
+import { worldTextOf } from '@/lib/formaquestion/worldKinds/pageContext';
 import { scoreWorldAnswer } from './world-question-score';
 import type { World } from '@/types';
 import { openCaseWorld, type OpenCase } from './world-question-open-cases';
@@ -83,7 +83,7 @@ export function partsOf(c: OpenCase, message: string, pinned: string | null): Re
   const written = FACT_LINES[c.id];
   const lines = typeof written === 'function' ? written(openCaseWorld(c.world), c) : written;
   const title = c.open ? c.open.name : TAB_TITLES[c.id];
-  const kind = pinned !== null ? /kind="([^"]+)"/.exec(worldSections.at(-1)!)![1] : c.open?.kind === 'entry' ? 'dictionary' : c.open?.kind ?? 'tab';
+  const kind = pinned !== null ? /kind="([^"]+)"/.exec(worldSections.at(-1)!)![1] : c.open?.kind ?? 'tab';
   const markdown = pinned !== null ? [pinned, ...(lines ? [lines] : [])].join('\n\n') : lines ? `# ${title}\n\n${lines}` : null;
   // A library editor sends no world block today, so its stand-in brings the world grounding along.
   const noWorld = blockOf(message, 'world') === null;

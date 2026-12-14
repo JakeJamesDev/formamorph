@@ -2,9 +2,9 @@
 
 Status: ready-for-agent
 Blocked by: 09, 10
-Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
+Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
-Model rationale: medium, because a clear-scope feature over a union type. The in-game view must not gain it, and tests check that.
+Model rationale: Sonnet, because no named risk. It reuses the lines of tickets 09 and 10, and tests check that the in-game view does not change.
 
 ## What to build
 

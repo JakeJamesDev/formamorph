@@ -4,7 +4,8 @@ import { benchEditorWorld, entityFieldsTab, renderWorldEditorBench } from '@/tes
 import { clearTourRecord, reloadTourProgress, writeTourRecord } from '@/lib/authoringTour/progress';
 import { readEditorMode } from '@/lib/editorMode';
 import { helpWorld } from '@/lib/formaquestion/helpWorld';
-import type { WorldSource } from '@/lib/formaquestion/helpWorldSource';
+import type { WorldItemKind, WorldSource } from '@/lib/formaquestion/helpWorldSource';
+import { blankItem } from '@/lib/items';
 import type { World } from '@/types';
 
 /** A Formaquestion world source opens its item in the World Editor. */
@@ -31,6 +32,7 @@ const stat = (id: string, name: string) => ({ id, name, type: 'number', descript
 const WORLD: World = benchEditorWorld({
   stats: [stat('s1', 'Warmth')],
   traits: [{ id: 't1', name: 'Brave', modifiers: [] }],
+  items: [blankItem('i1', 'Sword')],
   options: [
     { id: 'o1', name: 'Harsh Winter', type: 'boolean', shownToPlayer: true, midGame: false, default: false },
     { id: 'o2', name: 'Magic Level', type: 'boolean', shownToPlayer: true, midGame: false, default: false },
@@ -75,13 +77,19 @@ describe('a world source opened from Formaquestion', () => {
     expect(open?.world?.().entities.map((entity) => entity.name)).toEqual(['Odd Wick', 'Mara']);
   });
 
-  it.each<[string, WorldSource, RegExp, string]>([
-    ['a stat', source('stat', 's1', 'Warmth'), /Stats/, 'Warmth'],
-    ['a trait', source('trait', 't1', 'Brave'), /Traits/, 'Brave'],
-    ['an entity', source('entity', 'mara', 'Mara'), /Entities/, 'Mara'],
-    ['a dictionary entry', source('dictionary', 'e1', 'Ashen Pact'), /Dictionar/, 'Ashen Pact'],
-    ['a World Option', source('option', 'o2', 'Magic Level'), /Options/, 'Magic Level'],
-  ])('selects and reveals %s', async (_, item, tab, name) => {
+  // One case per kind: a new kind with no case here fails typecheck. The prompts, with no row to select, follow below.
+  const ROWS: Record<Exclude<WorldItemKind, 'prompt'>, [WorldSource, RegExp, string]> = {
+    stat: [source('stat', 's1', 'Warmth'), /Stats/, 'Warmth'],
+    trait: [source('trait', 't1', 'Brave'), /Traits/, 'Brave'],
+    entity: [source('entity', 'mara', 'Mara'), /Entities/, 'Mara'],
+    location: [source('location', 'harbor', 'Harbor Steps'), /Locations/, 'Harbor Steps'],
+    item: [source('item', 'i1', 'Sword'), /Items/, 'Sword'],
+    dictionary: [source('dictionary', 'e1', 'Ashen Pact'), /Dictionar/, 'Ashen Pact'],
+    option: [source('option', 'o2', 'Magic Level'), /Options/, 'Magic Level'],
+    script: [source('script', 'w1', 'Dawn Bell'), /Scripts/, 'Dawn Bell'],
+    tool: [source('tool', 'roll', 'roll_fate'), /Tools/, 'roll_fate'],
+  };
+  it.each(Object.entries(ROWS).map(([kind, row]) => [kind, ...row] as const))('selects and reveals a source of kind %s', async (_, item, tab, name) => {
     renderWorldEditorBench(WORLD, 'advanced');
     act(() => helpWorld.get()!.open!(item));
     expect(sectionTab(tab)).toHaveAttribute('aria-selected', 'true');

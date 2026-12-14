@@ -2,9 +2,9 @@
 
 Status: ready-for-agent
 Blocked by: 07, 09
-Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
+Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
-Model rationale: medium, because many fields, each with a clear source and an exact-text test.
+Model rationale: Sonnet, because no named risk. Many fields, but each has a clear source and an exact-text test.
 
 ## What to build
 

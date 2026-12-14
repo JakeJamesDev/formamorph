@@ -7,6 +7,7 @@ import { ListDetailBack, ListDetailBackProvider } from '@/components/ui/list-det
 import { useListDetailBack } from '@/components/ui/listDetailBack';
 import type { SurfaceLedgerName } from '@/components/ui/surface';
 import { useHelpFocus, type HelpFocus } from '@/lib/formaquestion/helpFocus';
+import type { Skip } from '@/lib/formaquestion/worldKinds/skips';
 import { cn } from '@/lib/utils';
 
 /** Set by a host to its side and bottom padding, so a tab body scrolls to the panel's edges. */
@@ -37,6 +38,16 @@ export function PanelTabsList({ tabs, value, stripLabel, leading }: {
   return leading ? <div className="flex items-center gap-1">{leading}{strip}</div> : strip;
 }
 
+/** A panel with a tab ledger states the item it shows for Formaquestion, or why it shows none. */
+type PanelReport =
+  | {
+    /** The tab ledger the panel reports its shown tab under. */
+    surfaceTabs?: SurfaceLedgerName;
+    /** Registered only with `surfaceTabs`, so a panel nested in another stays under its host's focus. */
+    focus: HelpFocus | Skip;
+  }
+  | { surfaceTabs?: undefined; focus?: undefined };
+
 /**
  * An editor detail panel's tabs: the strip is a fixed header row, and each `PanelTabContent` scrolls
  * below it. The panel takes the height its host gives it. One tab is no choice, so it gets no strip, and a
@@ -47,12 +58,8 @@ export function PanelTabs<T extends string>({ tabs, value, onValueChange, stripL
   value: T;
   onValueChange: (value: T) => void;
   stripLabel: string;
-  /** The tab ledger the panel reports its shown tab under. */
-  surfaceTabs?: SurfaceLedgerName;
-  /** The item the panel shows, for Formaquestion. Registered only with `surfaceTabs`, so a panel nested in another stays under its host's focus. */
-  focus?: HelpFocus;
   children: ReactNode;
-}) {
+} & PanelReport) {
   useHelpFocus(surfaceTabs ? focus : undefined);
   const shown = tabs.some((t) => t.value === value) ? value : tabs[0].value;
   const back = useListDetailBack();

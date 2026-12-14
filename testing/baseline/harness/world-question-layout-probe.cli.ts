@@ -10,7 +10,7 @@
 //          --check builds each page, checks that it holds the case's facts, and asks nothing
 import path from 'node:path';
 import { worldIndexOf } from '@/lib/formaquestion/worldIndex';
-import { focusSource } from '@/lib/formaquestion/focusKinds';
+import { focusSource } from '@/lib/formaquestion/helpWorldSource';
 import { pct, pool, type ProbeTarget } from './help-probe-shared';
 import { openRun } from './runRecord.mjs';
 import { POOLED_BAR } from './world-question-bar';

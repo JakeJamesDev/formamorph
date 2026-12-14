@@ -16,7 +16,7 @@ import { askHelp, type HelpEvent, type HelpQuestion } from './helpSession';
 import { helpSettingsOf, type HelpSettingsChange } from './helpSettings';
 import type { HelpTrace } from './helpTrace';
 import type { OpenWorld } from './helpWorld';
-import type { WorldIndexInput } from './worldIndex';
+import type { WorldIndexInput } from './worldKinds/worldLists';
 import { defaultMascotRig } from './mascot';
 import { DEFAULT_MASCOT_NAME } from './mascotPresets';
 

@@ -4,7 +4,8 @@
  */
 import { inTreeOrder } from '@/lib/statCodeTraits';
 import { ENTITY_BLOCK_LANGUAGE, type EntityDraft } from './entityBlock';
-import { worldTextOf, type WorldIndexInput } from './worldIndex';
+import { worldTextOf } from './worldKinds/pageContext';
+import type { WorldIndexInput } from './worldKinds/worldLists';
 
 /** How many of the world's entities the Create request shows as samples. */
 export const CREATE_SAMPLE_COUNT = 2;

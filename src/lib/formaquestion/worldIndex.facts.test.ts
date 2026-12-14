@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import type { Entity, Item, Placeholder, RegenUnit, Stat } from '@/types';
 import type { WorldItemKind } from './helpWorldSource';
-import { buildWorldIndex, type WorldIndexInput } from './worldIndex';
+import { buildWorldIndex } from './worldIndex';
+import type { WorldIndexInput } from './worldKinds/worldLists';
 
 // The exact text of the facts an owner's page states: its placeholders, regen, stacking, and names with chips.
 
@@ -39,10 +40,11 @@ describe('an owner’s placeholders', () => {
     const input = world({ items: [filled], stats: [stat()], currencies: [{ id: 'goats', name: 'Goats', backing: { kind: 'name' } }] });
     expect(pageOf(input, 'item', 'ring')).toEqual([[
       '# Ring of {Gem}', '',
-      'Value: 10 Goats · Stackable · Bound', '',
-      '**Player Description:** Set with {Gem}.', '',
-      '**Effects:**', '- While Equipped: Grit (value) +5', '',
-      '**Script (before):**', '```js', "say('{Gem}');", '```', '',
+      'Item', '',
+      '### Descriptions', '**Player Description:** Set with {Gem}.', '',
+      '### Properties', 'Value: 10 Goats · Stackable · Bound', '',
+      '### Modifiers', '- While Equipped: Grit (value) +5', '',
+      '### Scripts', '**Script (before):**', '```js', "say('{Gem}');", '```', '',
       '### Placeholders',
       '- Gem (Wildcard): "ruby" (weight 3), "opal" (weight 1), "glass" (weight 0)',
       '- Band (Object): "gold", "a {Gem} inlay"',
@@ -52,7 +54,7 @@ describe('an owner’s placeholders', () => {
   });
 
   it('prints None for an item and an entity with no placeholders', () => {
-    const none = '# Ring\n\nStackable\n\n### Placeholders\nNone';
+    const none = '# Ring\n\nItem\n\n### Properties\nStackable\n\n### Modifiers\nNone\n\n### Placeholders\nNone';
     expect(pageOf(world({ items: [ring()] }), 'item', 'ring')).toEqual([none]);
     expect(pageOf(world({ items: [ring({ placeholders: [] })] }), 'item', 'ring')).toEqual([none]);
     expect(pageOf(world({ entities: [{ id: 'mara', name: 'Mara' }] }), 'entity', 'mara')).toEqual(['# Mara\n\n### Placeholders\nNone']);
@@ -156,11 +158,11 @@ describe('a stat’s regen', () => {
     ['weeks', -3 / 168, 'Regen: -3 per week'],
     [undefined, 5, 'Regen: 5 per hour'],
   ])('set in %s reads as the author set it', (regenUnit, regen, shown) => {
-    expect(page(regen, regenUnit)).toEqual([`# Grit\n\nType: number · Min: 0 · Max: 100 · Base Value: 40 · ${shown}\n\n**Description:** How long you hold on.`]);
+    expect(page(regen, regenUnit)).toEqual([`# Grit\n\nStat\n\n### Details\nType: number · Min: 0 · Max: 100 · Base Value: 40 · ${shown}\n\n**Description:** How long you hold on.`]);
   });
 
   it('prints nothing for a stat with none', () => {
-    expect(page(0)).toEqual(['# Grit\n\nType: number · Min: 0 · Max: 100 · Base Value: 40\n\n**Description:** How long you hold on.']);
+    expect(page(0)).toEqual(['# Grit\n\nStat\n\n### Details\nType: number · Min: 0 · Max: 100 · Base Value: 40\n\n**Description:** How long you hold on.']);
   });
 });
 
@@ -173,7 +175,7 @@ describe('an item’s stacking', () => {
     ['two uses and stacking on', { uses: 2, stackable: true }, 'Not stackable · Uses: 2'],
   ])('with %s', (_name, patch, shown) => {
     const [page] = pageOf(world({ items: [ring(patch)] }), 'item', 'ring');
-    expect(page.split('\n')[2].split(' · When Empty')[0]).toBe(shown);
+    expect(page.split('### Properties\n')[1].split('\n')[0].split(' · When Empty')[0]).toBe(shown);
   });
 });
 

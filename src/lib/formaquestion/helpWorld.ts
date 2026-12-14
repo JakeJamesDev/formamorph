@@ -11,7 +11,8 @@ import type { DictionaryEntry, SupporterCopyMarker } from '@/types';
 import type { EntityDraft } from './entityBlock';
 import type { GameWorldInput } from './gameWorld';
 import type { WorldSource } from './helpWorldSource';
-import { worldIndexOf, type WorldIndexInput } from './worldIndex';
+import { worldIndexOf } from './worldIndex';
+import type { WorldIndexInput } from './worldKinds/worldLists';
 
 /** What a Tool reads. In game, `fired` fills each dictionary book's script entries with the question's fired entries. */
 export type ToolSnapshotSource = (fired?: readonly DictionaryEntry[]) => ToolSnapshot;

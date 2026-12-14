@@ -6,8 +6,11 @@
 import { useEffect, useState } from 'react';
 import { chipText } from '@/lib/placeholders';
 import type { Placeholder } from '@/types';
+import type { WorldItemKind } from './helpWorldSource';
+import { isSkip, type Skip } from './worldKinds/skips';
 
-export type HelpFocusKind = 'stat' | 'trait' | 'entity' | 'location' | 'entry' | 'item' | 'option' | 'tool' | 'script';
+/** The kinds an editor panel reports as its open item. */
+export type HelpFocusKind = Exclude<WorldItemKind, 'prompt'>;
 
 /** One selected item. */
 export interface HelpFocus {
@@ -49,12 +52,12 @@ export const helpFocus = createHelpFocusRegistry();
 let lastPlace = 0;
 
 /**
- * Registers `focus` while the caller is mounted and passes one. A rename registers the new name. The place is
+ * Registers `focus` while the caller is mounted and passes an item. A rename registers the new name. The place is
  * taken in the first render, where a parent runs before its children, so a nested panel stays above its host.
  */
-export function useHelpFocus(focus: HelpFocus | undefined): void {
+export function useHelpFocus(focus: HelpFocus | Skip | undefined): void {
   const [place] = useState(() => ++lastPlace);
-  const { kind, id, name = '', shownName } = focus ?? {};
+  const { kind, id, name = '', shownName } = focus && !isSkip(focus) ? focus : {};
   useEffect(
     () => (kind && id !== undefined ? helpFocus.register({ kind, id, name, ...(shownName !== undefined && { shownName }) }, place) : undefined),
     [kind, id, name, shownName, place],

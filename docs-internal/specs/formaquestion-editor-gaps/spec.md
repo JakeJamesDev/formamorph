@@ -162,9 +162,11 @@ Today the compiler accepts a World Option source link that does nothing, and a p
 - **Focus kinds:** the focus gains item, effect, placeholder, dictionary book, World Option, World Tool and world script. Each panel that shows one of these reports it through the shared panel tabs, as the stat panel does. A panel without shared tabs registers its focus directly.
 - **Unnamed items count.** The focus registers by kind and id. Its shown name comes from the item's page, such as a dictionary entry's first keyword.
 - Each focus kind maps to one world source kind, in the kind registry.
-- **Pin:** when the plan sends the world block and a focus is open in an editor, the focused item's page goes first. Search results fill the rest. The same item never appears twice. The in-game lore block already works this way.
+- **Pin:** when the plan sends the world block and a focus is open in an editor, the focused item's page always goes. It sits last in the world block and first among the world sources. Search results fill the rest. The same item never appears twice. The in-game lore block already works this way.
 - **Space:** the pinned page counts against the world block's character budget and takes one of its five sections. The budget does not change.
-- **Long pages:** a page over the section size limit splits. The part that holds the open tab's heading is then the pinned part, and it carries the item's name.
+- **Long pages:** a page over the section size limit splits. The pin then starts with the open tab's part. The other parts follow in page order while the pin stays inside the limit. With no heading for the open tab, the pin starts at the top.
+  - A pin that leaves parts out ends with one line that names their tabs, so that a missing fact does not read as "none".
+  - In the editor, each later part of a split page starts with the item's name, for a search result too.
 - **Nested items:** the innermost open item is the focus, as today. Its page names its owner. The owner's page is not pinned too.
 - **Switches:** the focus counts only while Open Screen is on, as today. So the pin and the tab list need both Open Screen and Read the World.
 - **Intents:** the pin follows the plan. Chat and Create send no world block, so they send no pin.
@@ -172,14 +174,10 @@ Today the compiler accepts a World Option source link that does nothing, and a p
 - **App questions stay app questions:**
   - On a Help Intent, the pinned source does not count when the app decides if an answer is general knowledge. On every other Intent it counts, because the answer can rest on it alone. With Sort Questions off there is no Intent, so it does not count.
   - A follow-up's topic is the first source that is neither the screen's lead nor the pin, then the lead, then the pin.
-- **Request layout (ticket 02 settles it, before more pages are built):**
-  - Ticket 01 gave the model each question's true facts at the start of the world block. It answered 45 of 90, and recited the guide for the rest. With the facts in a short prompt and no guide, it answered 123 of 135. So facts on a page are not enough.
-  - Ticket 02 runs the same test with the pinned page in different places, and with fewer guide sections beside it. The current layout is the control in the same batch. It keeps the layout that answers the most questions and does not lower the app question group.
-  - Layout changes come first. A change to the prompt's words needs its own arm in the probe.
-  - This applies only when a page is pinned. Requests with no pin, and all in-game requests, stay byte-equal.
-  - The 90% covers every fact group except "not listed". The report splits the cases with a real page from the cases with a stand-in page, because a page of facts alone is easier to answer from.
-  - Fewer guide sections go out only when the Intent is not Help, so app questions keep their guide. If item questions sorted as Help still fail then, the ticket brings its numbers to the spec session.
-  - If no layout reaches 90% with the facts given, ticket 02 brings its numbers to the spec session before it lands.
+- **Request layout (settled by ticket 02's probe):** the pinned page goes last in the world block, and every guide section stays.
+  - With the facts given, the model answered 186 of 195 there and 181 of 195 with the page first. App, "not listed" and another-item questions got 15 of 15 in both.
+  - Fewer guide sections took the app questions to 0 of 15, so do not cut the guide.
+  - Requests with no pin, and all in-game requests, stay byte-equal.
 - **Scripts tab:** a script that a stat, trait, item or World Tool owns has no page, so its owner is the open item.
 - The screen line never holds a raw chip token, with a pin or without one.
 
@@ -195,6 +193,8 @@ Today the compiler accepts a World Option source link that does nothing, and a p
 - A page starts with the item's name, its kind and its owner. Each editor tab with facts then has one heading with that tab's name, in the editor's tab order.
 - **Tab headings sit below the level where the search index splits a page.** A page stays one section until it passes the size limit, and only then splits at its tabs. A higher heading would turn one item into many sections, and they would fill all five places.
 - Tab headings come from the editor's tab definitions, in fixed English, so a renamed tab renames the heading.
+- A heading inside authored text moves down below the tab headings, so it never splits a page. Its words do not change.
+- The kind line reads "Item", or "Stat of Mara" for an owned one.
 - **"None":** a page prints it for placeholders, requirements, enabled and unlock conditions, pins, modifiers and starting items. Other empty fields print nothing.
 - Conditions read in the editor's words for Requirement Rows, through the formatter the app has, in fixed English. No second formatter.
 - Ids, tokens and field names never show. Chips read as `{Name}`, never as a Roll, in page titles and source names too.

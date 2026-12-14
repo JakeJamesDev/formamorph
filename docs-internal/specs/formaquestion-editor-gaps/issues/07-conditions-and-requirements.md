@@ -2,9 +2,9 @@
 
 Status: ready-for-agent
 Blocked by: 06
-Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
+Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
-Model rationale: medium, because a clear-scope feature through the formatter the app already has, checked by exact text.
+Model rationale: Sonnet, because no named risk. It prints conditions through the formatter the app already has, and exact-text tests check each line.
 
 ## What to build
 

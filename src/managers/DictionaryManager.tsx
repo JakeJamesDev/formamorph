@@ -180,7 +180,7 @@ const DictionaryManager = ({ entry, placeholders = [], ownerId, tab, onTabChange
 
 
   return (
-    <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel={t(($) => $.editor.dictionaryManager.fieldsStrip)} surfaceTabs={surfaceTabs} focus={focusOn('entry', entry, placeholders)}>
+    <PanelTabs tabs={tabs} value={tab} onValueChange={onTabChange} stripLabel={t(($) => $.editor.dictionaryManager.fieldsStrip)} surfaceTabs={surfaceTabs} focus={focusOn('dictionary', entry, placeholders)}>
       {tabs.map((item) => (
         <PanelTabContent key={item.value} value={item.value}>{panels[item.value]}</PanelTabContent>
       ))}

@@ -1,7 +1,7 @@
 import { i18n } from '@/i18n/instance';
 import type { WorldItemKind } from '@/lib/formaquestion/helpWorldSource';
 
-/** A world item kind as the player reads it under an answer; `WORLD_KIND_NAMES` keeps the prompt's English. */
+/** A world item kind as the player reads it under an answer; the kind registry keeps the prompt's English. */
 export function worldKindLabel(kind: WorldItemKind): string {
   switch (kind) {
     case 'entity': return i18n.t(($) => $.help.worldKinds.entity);

@@ -2,9 +2,9 @@
 
 Status: ready-for-agent
 Blocked by: 05
-Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
+Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
-Model rationale: medium, because long pattern work that copies ticket 05's item and stat tables. The union types need care, so it stays on Opus.
+Model rationale: Sonnet, because no named risk. It copies ticket 05's item and stat tables. The union types are the hard part, and the typecheck proofs and exact-text tests show a miss.
 
 ## What to build
 

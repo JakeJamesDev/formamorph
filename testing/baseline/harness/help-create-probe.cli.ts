@@ -37,7 +37,7 @@ import { DEFAULT_HELP_OPTIONS, type HelpPresetStore } from '@/lib/formaquestion/
 import { askHelp, type EarlierExchange } from '@/lib/formaquestion/helpSession';
 import { helpSettingsOf, type HelpSettings } from '@/lib/formaquestion/helpSettings';
 import type { OpenWorld } from '@/lib/formaquestion/helpWorld';
-import type { WorldIndexInput } from '@/lib/formaquestion/worldIndex';
+import type { WorldIndexInput } from '@/lib/formaquestion/worldKinds/worldLists';
 import { defaultMascotRig } from '@/lib/formaquestion/mascot';
 import { DEFAULT_MASCOT_NAME } from '@/lib/formaquestion/mascotPresets';
 import type { Surface } from '@/lib/surface/surfaceRegistry';

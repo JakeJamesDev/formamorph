@@ -28,6 +28,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **Formaquestion:**
     - **In the World Editor, you can ask Formaquestion to check the placeholders of an item or an entity.** It reads each one's type, values and weights. It also now reads Regen in the unit you chose, and whether an item stacks.
     - **In the World Editor, Formaquestion now answers "What does this do?" about the item you have open.** Your AI always gets an open entity, location, item, trait, stat, dictionary entry, World Option, World Tool or world script, even one with no name. With **Use the Open Screen** off, it goes only when it matches your question.
+    - **In the World Editor, Formaquestion sends a long item's or stat's open tab first.** Your AI then gets each other tab that fits, and the names of the tabs left out. Item and stat facts now read under the tab names you see.
   - **Memory Settings:**
     - **You can now limit how many memories the AI reads, and choose between the newest and the most relevant.** In **Settings → Output**, **Limit Memories** and **Memory Priority** replace Semantic Memory and Memory Cap, and keep your choices. When a story outgrows the context window, the opening now stays in and the next oldest memories leave.
     - **You can now limit how many diary entries each character reads, and choose between the newest and the most relevant.** In **Settings → Output**, **Limit Diary Entries** starts at 5. Drag **Diary Priority** left to send more of the older entries closest to your action. It replaces Diary Recall.

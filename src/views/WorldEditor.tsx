@@ -29,6 +29,7 @@ import {
 import { randomUUID } from '@/lib/uuid';
 import type { EntityDraft } from '@/lib/formaquestion/entityBlock';
 import { chipsFromText } from '@/lib/formaquestion/worldIndex';
+import { WORLD_KINDS } from '@/lib/formaquestion/worldKinds';
 import {
   TOUR_STEPS, replayTourSteps, tourStepIndex, type TourItems, type TourStep,
 } from '@/lib/authoringTour/steps';
@@ -695,42 +696,19 @@ const WorldEditorInner = ({
     }
   }, [navigateToBenchItem]);
   // A Formaquestion world source opens its item; an entity's own stat or trait opens on the entity.
-  const openWorldSource = useCallback(({ worldKind, id }: WorldSource) => {
-    const entities = getWorldData().entities;
+  const openWorldSource = useCallback(({ worldKind, id }: WorldSource) => WORLD_KINDS[worldKind].open(id, {
+    entities: () => getWorldData().entities,
     // A source on a tab Simple hides is a request for Advanced, for this visit only. The tour keeps Simple.
-    const showAdvanced = () => { if (!touring) setMode('advanced', { store: false }); };
-    switch (worldKind) {
-      case 'stat': {
-        const entityId = entities.find((entity) => entity.stats?.some((stat) => stat.id === id))?.id;
-        if (entityId) showAdvanced();
-        return openCodeCardItem({ kind: 'stat', statId: id, entityId });
-      }
-      case 'trait': {
-        const entityId = entities.find((entity) => entity.traits?.some((trait) => trait.id === id))?.id;
-        if (entityId) showAdvanced();
-        return openCodeCardItem({ kind: 'trait', traitId: id, entityId });
-      }
-      case 'entity': return navigateToBenchItem('entities', id);
-      case 'location': return navigateToBenchItem('locations', id);
-      case 'item': return navigateToBenchItem('items', id);
-      case 'dictionary': return navigateToBenchItem('dictionary', id);
-      case 'script':
-        showAdvanced();
-        return navigateToBenchItem('scripts', scriptEntryKey({ kind: 'world' }, id));
-      case 'tool':
-        showAdvanced();
-        return navigateToBenchItem('tools', id);
-      case 'option': return navigateToBenchItem('options', id);
-      case 'prompt': {
-        // The AI-Facing Description is a Details field; every other prompt sits on Custom Prompts.
-        const place = overviewPlaceFor(id, overviewPlace.kind);
-        if (place.tab === 'prompts') showAdvanced();
-        setOverviewPlace(place);
-        // eslint-disable-next-line i18next/no-literal-string -- a tab id, not text
-        return setActiveTab('overview');
-      }
-    }
-  }, [getWorldData, openCodeCardItem, navigateToBenchItem, setMode, touring, overviewPlace.kind]);
+    showAdvanced: () => { if (!touring) setMode('advanced', { store: false }); },
+    select: navigateToBenchItem,
+    selectOwned: (kind, entityId, ownedId) => openCodeCardItem(kind === 'stat' ? { kind, statId: ownedId, entityId } : { kind, traitId: ownedId, entityId }),
+    overviewPlace,
+    showOverview: (place) => {
+      setOverviewPlace(place);
+      // eslint-disable-next-line i18next/no-literal-string -- a tab id, not text
+      setActiveTab('overview');
+    },
+  }), [getWorldData, openCodeCardItem, navigateToBenchItem, setMode, touring, overviewPlace]);
   // An entity card's Add: a blank entity at the root with the block's two fields, shown on the Entities tab.
   const addEntityDraft = useCallback(({ name, aiDescription }: EntityDraft) => {
     const world = getWorldData();

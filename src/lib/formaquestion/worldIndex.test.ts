@@ -6,7 +6,9 @@ import { PLAYER_START } from '@/lib/playerStart';
 import { buildPlayerView } from './playerView';
 import { playerViewPages } from './gameWorld';
 import { playerViewWorld } from './playerViewWorld';
-import { buildWorldIndex, chipsFromText, PLAYER_START_LABEL, worldIndexOf, worldTextOf, type WorldIndexInput, type WorldIndexSlice } from './worldIndex';
+import { buildWorldIndex, chipsFromText, worldIndexOf, worldIndexOfPages } from './worldIndex';
+import { PLAYER_START_LABEL, worldTextOf } from './worldKinds/pageContext';
+import type { WorldIndexInput, WorldIndexSlice } from './worldKinds/worldLists';
 import { playerStartLabel } from '@/lib/locationCanvas';
 import { withFirstTraversable, withFirstStarts } from '@/lib/entityKind';
 import { oneRoutine, withoutTraversable } from '@/test/routines';
@@ -122,7 +124,7 @@ describe('the World Index', () => {
     const item = (patch: Partial<Item>): Item => ({ id: 'draught', name: 'Healing Draught', modifiers: [], equipRequires: [], ...patch });
     const section = (one: Item) => buildWorldIndex(world({ items: [one] })).docs.search('draught', 1)[0].markdown;
     expect(section(item({ uses: 1, whenEmpty: { kind: 'changesState', state: 'drained' }, state: ' sealed ' })))
-      .toContain('Uses: 1 · When Empty: Changes State to drained · State: sealed');
+      .toContain('Uses: 1 · State: sealed · When Empty: Changes State to drained');
     expect(section(item({ state: '  ' }))).not.toContain('State');
   });
 
@@ -139,6 +141,38 @@ describe('the World Index', () => {
     const parts = index.docs.get([index.docs.contents().find((page) => page.page.startsWith('world-entity-'))!.sections[0].id]);
     expect(parts.length).toBeGreaterThan(1);
     expect(parts.every((part) => index.sourceOf(part)?.id === 'mara')).toBe(true);
+  });
+
+  describe('an item page over the section size limit', () => {
+    const long = (word: string) => Array.from({ length: 60 }, (_, at) => `${word} ${at} of a long account of the sword.`).join('\n\n');
+    const sword: Item = {
+      id: 'sword', name: 'Sword', playerDescription: long('Chapter'), aiDescription: long('Verse'), modifiers: [], equipRequires: [],
+      scripts: [{ id: 's1', name: 'Swing', timing: 'used', code: `# swing\n${'swingTheSword();\n'.repeat(200)}` }],
+    };
+    const index = buildWorldIndex(world({ items: [sword] }));
+    const inBlock = index.docs.search('sword chapter verse swing placeholders', 20).filter((part) => index.sourceOf(part)?.id === 'sword');
+
+    it('splits at its tabs', () => {
+      expect([...new Set(index.sectionsOf({ kind: 'world', worldKind: 'item', id: 'sword', name: 'Sword' }).map((part) => part.heading))])
+        .toEqual(['Sword', 'Descriptions', 'Properties', 'Modifiers', 'Scripts', 'Placeholders']);
+    });
+
+    it('names the item on every part the search or a pick sends', () => {
+      const at = index.pickList().lines.indexOf('Item › Sword');
+      const picked = index.pickList().sections[at];
+      expect(picked.length).toBeGreaterThan(5);
+      expect(inBlock.length).toBeGreaterThan(1);
+      for (const part of [...picked, ...inBlock]) {
+        expect(part.markdown.startsWith('# Sword\n')).toBe(true);
+        expect(part.markdown.match(/^# Sword$/gm)).toHaveLength(1);
+      }
+    });
+
+    it('leaves the parts of an in-game page as they are', () => {
+      const page = { source: { kind: 'world', worldKind: 'item', id: 'sword', name: 'Sword' } as const, trail: [], markdown: `# Sword\n\n${long('Chapter')}\n\n### Scripts\n${long('Verse')}\n\n${long('Line')}` };
+      const [, ...later] = worldIndexOfPages([page]).pickList().sections[0];
+      expect(later.some((part) => part.markdown.startsWith('### Scripts'))).toBe(true);
+    });
   });
 
   it('reuses the index while no slice changed, and rebuilds when one did', () => {

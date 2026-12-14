@@ -2,9 +2,9 @@
 
 Status: ready-for-agent
 Blocked by: 09, 10
-Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
+Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: medium
-Model rationale: medium, because a new page that copies ticket 09's effect page, with a wider list of pin sources.
+Model rationale: Sonnet, because no named risk. It copies ticket 09's effect page, and a gate fails when a kind of Pin source is missing.
 
 ## What to build
 

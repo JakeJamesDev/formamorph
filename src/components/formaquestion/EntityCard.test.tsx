@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDocsIndex } from '@/lib/docs/docsIndex';
 import { helpWorld, type OpenWorld } from '@/lib/formaquestion/helpWorld';
-import type { WorldIndexInput } from '@/lib/formaquestion/worldIndex';
+import type { WorldIndexInput } from '@/lib/formaquestion/worldKinds/worldLists';
 import { openSseReply, sseFrame, sseReply } from '@/test/aiTextFixtures';
 import { helpAi } from '@/test/helpAiFixture';
 import { openWorld, storeFramedWindow, stubHelpStream } from '@/test/helpFixtures';

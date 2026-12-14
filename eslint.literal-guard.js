@@ -46,7 +46,8 @@ export const VENDORED = ['src/components/game/statusGlyphs/animate-ui/**']
 /** Formaquestion's prompt text, tool descriptions and tool results: only the model reads them (spec Q7, Q15). */
 const HELP_PROMPT_COPY = [
   'src/lib/formaquestion/{helpPrompt,helpCodeRider,helpWorldRules,helpIntent,helpPicks,helpRoll,helpFace,helpCodeTest}.ts',
-  'src/lib/formaquestion/{docsLookup,gameWorld,storySoFar,helpCreate,surfaceHint,generalKnowledge,entityBlock,worldIndex,ownedPlaceholders}.ts',
+  'src/lib/formaquestion/{docsLookup,gameWorld,storySoFar,helpCreate,surfaceHint,generalKnowledge,entityBlock,openItemPage,ownedPlaceholders}.ts',
+  'src/lib/formaquestion/worldKinds/*.ts',
 ]
 
 /**
@@ -172,6 +173,8 @@ const TESTS = ['**/*.test.*', '**/*.spec.*', 'src/test/**', ...TEST_SUPPORT]
 const DEVELOPER_CALLEES = [
   // Translation and the one marked helper for fixed English (src/lib/fixedEnglish.ts).
   't', 'i18n(ext)?\\.\\w+', 'useTranslation', 'getFixedT', 'fixedEnglish',
+  // Why a panel reports no open item to Formaquestion, for developers (src/lib/formaquestion/worldKinds/skips.ts).
+  'temporarySkip',
   // Logging and thrown developer errors.
   // The built-in error classes only: an error class of our own is checked, since a player can read its message.
   'console\\.\\w+', 'log(ger)?\\.\\w+', 'debug', '(Type|Range|Syntax|Reference|Aggregate)?Error', 'assert\\w*', 'invariant',

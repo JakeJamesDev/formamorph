@@ -8,7 +8,9 @@ import { applySemanticLore, selectSemanticLore } from '@/lib/semanticDictionary'
 import type { PlayerView } from './playerView';
 import type { StorySoFar } from './storySoFar';
 import type { WorldSource } from './helpWorldSource';
-import { entryName, lines, worldIndexOfPages, type WorldIndex, type WorldPage } from './worldIndex';
+import { worldIndexOfPages, type WorldIndex } from './worldIndex';
+import type { WorldPage } from './worldKinds/pageContext';
+import { entryName, lines } from './worldKinds/pageText';
 
 /** The game's world for one question, as the open-world registration hands it over. */
 export interface GameWorldInput {

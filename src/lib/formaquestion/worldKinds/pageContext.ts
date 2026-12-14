@@ -1,0 +1,94 @@
+/** What a page builder reads besides its own item: the world, its names and its text reader. */
+import { withEffectiveCopies } from '@/lib/blueprints';
+import { allPlaceholders } from '@/lib/placeholderHomes';
+import { chipText } from '@/lib/placeholders';
+import { PLAYER_START } from '@/lib/playerStart';
+import type { BodyPick, Placeholder, Stat } from '@/types';
+import type { WorldItemKind, WorldSource } from '../helpWorldSource';
+import { parentWeightedIds } from '../ownedPlaceholders';
+import { lines } from './pageText';
+import type { WorldIndexInput } from './worldLists';
+
+/** The help prompt's copy of the editor's name for `PLAYER_START`; a test pins it to the English catalog text. */
+export const PLAYER_START_LABEL = "Player's Starting Location";
+
+/** One item's page of a World Index. */
+export interface WorldPage {
+  source: WorldSource;
+  /** The owner names above the item in its pick line. */
+  trail: string[];
+  markdown: string;
+  /** The top of the page above its first tab: the title, the kind and the owner. Absent on a page with no tabs. */
+  top?: string;
+}
+
+/** A page as its kind writes it, chips as tokens. */
+export interface PageDraft {
+  id: string;
+  name: string;
+  trail?: string[];
+  /** The kind and owner line under the title, on a page that groups its facts under tabs. */
+  kindLine?: string;
+  /** The page under its title and kind line. */
+  body: string;
+}
+
+export interface PageContext {
+  world: WorldIndexInput;
+  statName(id: string, own?: readonly Stat[]): string;
+  traitName(id: string): string;
+  effectName(id: string): string;
+  bodyName(pick: BodyPick | undefined): string;
+  locationName(id: string): string;
+  /** A location's name, or the Routine tab's name for the Start place that resolves to where the player begins. */
+  placeName(id: string): string;
+  /** Authored text with its chips as names. */
+  text(value: string | undefined): string;
+  /** Every placeholder of the world, each Copy with the values it reads. */
+  placeholders: readonly Placeholder[];
+  /** The ids of the placeholders whose draw weights a parent overrides. */
+  parentWeighted: ReadonlySet<string>;
+  /** The finished page of one item. */
+  page(worldKind: WorldItemKind, draft: PageDraft): WorldPage;
+}
+
+// Each field is named, not spread: the fields are optional there, so a spread would hide a slice the input lacks.
+// Each Copy reads through its Blueprint, so its line holds the values the game uses.
+const placeholdersOf = ({ placeholders, entities, entityGroups, items, dictionaries }: WorldIndexInput) =>
+  withEffectiveCopies(allPlaceholders({ placeholders, entities, entityGroups, items, dictionaries }));
+
+type TextReader = PageContext['text'];
+
+// Live editor state can hold a part with no name yet.
+const textReader = (placeholders: readonly Placeholder[]): TextReader => (value) => chipText(value ?? '', placeholders);
+
+/** The world's text reader: placeholders as their chips, as the World Index shows them. */
+export const worldTextOf = (world: WorldIndexInput): TextReader => textReader(placeholdersOf(world));
+
+export function pageContextOf(world: WorldIndexInput): PageContext {
+  const placeholders = placeholdersOf(world);
+  const text = textReader(placeholders);
+  const locationName = (id: string) => world.locations.find((location) => location.id === id)?.name ?? id;
+  return {
+    world,
+    statName: (id, own = []) => [...own, ...world.stats].find((stat) => stat.id === id)?.name ?? id,
+    traitName: (id) => world.traits.find((trait) => trait.id === id)?.name ?? world.entities.flatMap((entity) => entity.traits ?? []).find((trait) => trait.id === id)?.name ?? id,
+    effectName: (id) => world.effects?.find((effect) => effect.id === id)?.name ?? id,
+    bodyName: (pick) => (!pick ? 'not set' : pick.kind === 'none' ? 'None' : world.bodies?.find((body) => body.id === pick.id)?.name ?? pick.id),
+    locationName,
+    placeName: (id) => (id === PLAYER_START ? PLAYER_START_LABEL : locationName(id)),
+    text,
+    placeholders,
+    parentWeighted: parentWeightedIds(placeholders),
+    // Chips become names here, so no page, title or source name can hold a token. Placeholder lines convert first, to cut by shown length.
+    page: (worldKind, { id, name, trail = [], kindLine, body }) => {
+      const title = `# ${name}`;
+      return {
+        source: { kind: 'world', worldKind, id, name: text(name) },
+        trail: trail.map(text),
+        markdown: text(lines(title, kindLine, body)),
+        ...(kindLine && { top: text(lines(title, kindLine)) }),
+      };
+    },
+  };
+}

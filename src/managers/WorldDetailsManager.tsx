@@ -27,6 +27,7 @@ import {
 } from "@/lib/worldPrompt";
 import type { OverviewPanelTab, OverviewPlace } from '@/views/overviewPanelTabs';
 import type { FieldReveal } from '@/views/useHistoryReveal';
+import { temporarySkip } from '@/lib/formaquestion/worldKinds/skips';
 import { fieldFrame, fieldPath } from '@/lib/historyField';
 import type { FocusFieldHint } from "@/types";
 
@@ -358,6 +359,7 @@ const WorldDetailsManager = ({ focusField, fieldReveal, place, onPlaceChange, ta
       onValueChange={(tab) => onPlaceChange((held) => ({ ...held, tab }))}
       stripLabel={t(($) => $.editor.worldDetailsManager.overviewFields)}
       surfaceTabs="worldEditorOverview"
+      focus={temporarySkip('14', 'The World details page')}
     >
       <PanelTabContent value="details">
         <PromptField

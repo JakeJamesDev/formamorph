@@ -11,7 +11,7 @@ import { extractReasoningLive, stripReasoningLive } from '@/lib/aiResponse';
 import { snapshotToolExecutor } from '@/lib/tools/toolOffer';
 import { isTool, type OfferedFunction } from '@/lib/tools/toolSchema';
 import { emptyToolSnapshot } from '@/lib/tools/toolSnapshot';
-import { CHANGELOG_PAGE, SECTION_CHAR_LIMIT, type DocSection, type DocsIndex } from '@/lib/docs/docsIndex';
+import { CHANGELOG_PAGE, type DocSection, type DocsIndex } from '@/lib/docs/docsIndex';
 import { sectionWithId } from '@/lib/docs/docsReader';
 import { toDebugEndpoint } from '@/lib/promptEndpoints';
 import { resolvePromptReasoning, resolvePromptReasoningSetting, toolsSupported, type PromptReasoningSetting } from '@/lib/reasoningEffort';
@@ -50,7 +50,7 @@ import {
 import { requestStatsOf } from '@/lib/aiContext/requestStats';
 import { isWorldSource, sourceKey, type AnswerSource, type WorldSource } from './helpWorldSource';
 import { worldIndexOf, type WorldIndex } from './worldIndex';
-import { focusSource } from './focusKinds';
+import { openItemPage, withoutJoined, type OpenItemPage } from './openItemPage';
 import type { HelpFocus } from './helpFocus';
 import type { CodeTestOwner } from './helpCodeTestRun';
 import type { OpenWorld, WorldLean } from './helpWorld';
@@ -503,47 +503,13 @@ function gameWorldSections(index: WorldIndex, fired: readonly DictionaryEntry[],
   return fillWithin([], [...lore, ...rows], HELP_WORLD_CHAR_BUDGET, HELP_WORLD_SECTION_LIMIT);
 }
 
-/** The page of the open item in the editor's world. */
-interface OpenItemPage {
-  source: WorldSource;
-  /** The page as one section, or its start for a page over the section size limit. */
-  section: DocSection;
-  /** The ids of the page's later sections that `section` holds too. */
-  joined: ReadonlySet<string>;
-}
-
-/** The page's sections joined from the first one on, while they fit one section. Authored `#` lines split a page that fits. */
-function joinedPage([first, ...rest]: readonly DocSection[]): Pick<OpenItemPage, 'section' | 'joined'> {
-  const joined = new Set<string>();
-  let markdown = first.markdown;
-  for (const section of rest) {
-    const longer = `${markdown}\n\n${section.markdown}`;
-    if (longer.length > SECTION_CHAR_LIMIT) break;
-    markdown = longer;
-    joined.add(section.id);
-  }
-  return { section: { ...first, markdown }, joined };
-}
-
-/** The search without the sections the open item's page already holds. */
-function withoutJoined(index: DocsIndex, { joined }: OpenItemPage): DocsIndex {
-  return joined.size === 0 ? index : {
-    ...index,
-    search: (query, limit, favor, options) =>
-      index.search(query, limit === undefined ? undefined : limit + joined.size, favor, options).filter(({ id }) => !joined.has(id)).slice(0, limit),
-  };
-}
-
 /**
  * The page of the open item while Read the World is on. None in game, and for an item the world does not hold.
  * None in a library editor either: its draft can share ids with the world under it.
  */
-function openItemPage(world: OpenWorld | undefined, surface: Surface | null | undefined, focus: HelpFocus | undefined, settings: HelpSettings): OpenItemPage | undefined {
-  if (!focus || (surface?.dialog ?? surface?.screen) !== 'worldEditor' || !settings.readWorld || world?.lean !== 'editor' || !world.world) return undefined;
-  const index = worldIndexOf(world.world());
-  const sections = index.sectionsOf(focusSource(focus));
-  const source = sections.length > 0 ? index.sourceOf(sections[0]) : undefined;
-  return source && { source, ...joinedPage(sections) };
+function pinnedItem(world: OpenWorld | undefined, surface: Surface | null | undefined, focus: HelpFocus | undefined, settings: HelpSettings): OpenItemPage | undefined {
+  if (!focus || !surface || (surface.dialog ?? surface.screen) !== 'worldEditor' || !settings.readWorld || world?.lean !== 'editor' || !world.world) return undefined;
+  return openItemPage(worldIndexOf(world.world()), surface, focus);
 }
 
 /** The items the sections belong to, once each, in order. */
@@ -599,7 +565,7 @@ export async function* askHelp({
   // The Code tab and the focus count only while the open screen does.
   const openSurface = settings.openScreen ? surface : null;
   const shownFocus = openFocus(openSurface, focus);
-  const openItem = openItemPage(world, openSurface, shownFocus, settings);
+  const openItem = pinnedItem(world, openSurface, shownFocus, settings);
   // Outside the game the request says the item's name as the author reads it, never as a stored chip token.
   const namedFocus = shownFocus && { kind: shownFocus.kind, name: openItem?.source.name ?? (world?.lean === 'game' ? shownFocus.name : shownFocus.shownName ?? shownFocus.name) };
   const hint = settings.openScreen ? surfaceHint(surface, index, namedFocus) : null;

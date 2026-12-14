@@ -8,16 +8,15 @@ import { blankItem } from '@/lib/items';
 import { sseReply, sseResponse, textSnapshot, textTarget } from '@/test/aiTextFixtures';
 import { isIntentRequest, isPickRequest, NO_PICK, openWorld } from '@/test/helpFixtures';
 import { phValues } from '@/test/placeholderValues';
-import type { Entity, Stat } from '@/types';
-import { focusSource } from './focusKinds';
+import type { Entity, Item, Stat } from '@/types';
 import { GENERAL_KNOWLEDGE_MARKER } from './generalKnowledge';
-import { focusOn, type HelpFocus } from './helpFocus';
+import { focusOn, type HelpFocus, type HelpFocusKind } from './helpFocus';
 import { askHelp, HELP_WORLD_CHAR_BUDGET, HELP_WORLD_SECTION_LIMIT, type EarlierExchange, type HelpEvent, type HelpQuestion } from './helpSession';
 import { helpSettingsOf, type HelpSettingsChange } from './helpSettings';
 import type { HelpTrace } from './helpTrace';
 import type { OpenWorld } from './helpWorld';
-import { isWorldSource } from './helpWorldSource';
-import type { WorldIndexInput } from './worldIndex';
+import { focusSource, isWorldSource } from './helpWorldSource';
+import type { WorldIndexInput } from './worldKinds/worldLists';
 
 const index = createDocsIndex({
   pages: {
@@ -90,17 +89,22 @@ async function ask(question: string, over: Partial<HelpQuestion> = {}, settings:
 }
 
 describe('a question that does not name the open item', () => {
+  // One case per focus kind: a new kind with no case here fails typecheck.
+  const KINDS: Record<HelpFocusKind, readonly [HelpFocus, Surface, string]> = {
+    stat: [focusOn('stat', { id: 'warmth', name: 'Warmth' }), editor('worldEditor.stats', 'worldEditorStat.details'), 'Falls in the cold.'],
+    trait: [focusOn('trait', { id: 'knight', name: `Knight of ${chip}` }), editor('worldEditor.traits', 'worldEditorTrait.details'), 'Sworn to the fen.'],
+    entity: [MARA.focus, MARA.surface, 'A widow with a lantern.'],
+    location: [focusOn('location', { id: 'harbor', name: 'Harbor Steps' }), editor('worldEditor.locations', 'worldEditorLocation.details'), 'Wet stone by the tide.'],
+    // An entry with only keywords has no name of its own.
+    dictionary: [focusOn('dictionary', { id: 'pact', name: '' }), editor('worldEditor.dictionary', 'worldEditorEntry.details'), 'An oath sworn in smoke.'],
+    item: [focusOn('item', { id: 'sword', name: 'Sword' }), editor('worldEditor.items', 'worldEditorItem.profile'), 'Notched along the edge.'],
+    option: [focusOn('option', { id: 'pace', name: 'Pace' }), editor('worldEditor.options'), 'How fast days pass.'],
+    tool: [focusOn('tool', { id: 'surf', name: 'surf' }), editor('worldEditor.tools'), 'Rides the tide.'],
+    script: [focusOn('script', { id: 'weather', name: 'Weather Roll' }), editor('worldEditor.scripts'), 'stats.Warmth.value = 2;'],
+  };
   it.each([
-    ['stat', focusOn('stat', { id: 'warmth', name: 'Warmth' }), editor('worldEditor.stats', 'worldEditorStat.details'), 'Falls in the cold.'],
+    ...Object.entries(KINDS).map(([kind, open]) => [kind, ...open] as const),
     ['entity stat', focusOn('stat', { id: 'rage', name: 'Rage' }), editor('worldEditor.entities', 'worldEditorEntity.stats', 'worldEditorStat.details'), 'How angry she is.'],
-    ['trait', focusOn('trait', { id: 'knight', name: `Knight of ${chip}` }), editor('worldEditor.traits', 'worldEditorTrait.details'), 'Sworn to the fen.'],
-    ['entity', MARA.focus, MARA.surface, 'A widow with a lantern.'],
-    ['location', focusOn('location', { id: 'harbor', name: 'Harbor Steps' }), editor('worldEditor.locations', 'worldEditorLocation.details'), 'Wet stone by the tide.'],
-    ['dictionary entry with only keywords', focusOn('entry', { id: 'pact', name: '' }), editor('worldEditor.dictionary', 'worldEditorEntry.details'), 'An oath sworn in smoke.'],
-    ['item', focusOn('item', { id: 'sword', name: 'Sword' }), editor('worldEditor.items', 'worldEditorItem.profile'), 'Notched along the edge.'],
-    ['World Option', focusOn('option', { id: 'pace', name: 'Pace' }), editor('worldEditor.options'), 'How fast days pass.'],
-    ['World Tool', focusOn('tool', { id: 'surf', name: 'surf' }), editor('worldEditor.tools'), 'Rides the tide.'],
-    ['world script', focusOn('script', { id: 'weather', name: 'Weather Roll' }), editor('worldEditor.scripts'), 'stats.Warmth.value = 2;'],
   ] as const)('sends its page next to the question and lists it as the first world source: %s', async (_, focus, surface, text) => {
     const { worldSections, worldSources, done } = await ask(THIS, { focus, surface });
     const { worldKind, id } = focusSource(focus);
@@ -117,7 +121,7 @@ describe('a question that does not name the open item', () => {
   });
 
   it('sends it with every search source off from a screen the guide explains', async () => {
-    const focus = focusOn('entry', { id: 'pact', name: '' });
+    const focus = focusOn('dictionary', { id: 'pact', name: '' });
     const { worldSections, guide } = await ask(THIS, { focus, surface: editor('worldEditor.dictionary', 'worldEditorEntry.details') }, { sources: NO_SEARCH });
     expect(worldSections).toHaveLength(1);
     expect(worldSections.at(-1)).toContain('An oath sworn in smoke.');
@@ -176,7 +180,7 @@ describe('the name of the open item in the request', () => {
   });
 
   it('takes the name of the page for an item with no name of its own', async () => {
-    const { message } = await ask(THIS, { focus: focusOn('entry', { id: 'pact', name: '' }), surface: editor('worldEditor.dictionary', 'worldEditorEntry.details') });
+    const { message } = await ask(THIS, { focus: focusOn('dictionary', { id: 'pact', name: '' }), surface: editor('worldEditor.dictionary', 'worldEditorEntry.details') });
     expect(message).toContain('of the dictionary entry ashen pact.');
   });
 
@@ -282,6 +286,109 @@ describe('an open item whose text holds its own headings', () => {
   });
 });
 
+describe('an open item whose page is too long for one section', () => {
+  const long = (word: string, count = 80) => Array.from({ length: count }, (_, at) => `${word} ${at} of a long account of the sword.`).join('\n\n');
+  const sword = (patch: Partial<Item> = {}): Item => ({
+    ...blankItem('sword', 'Sword'), unidentifiedName: 'Old Blade', playerDescription: long('Chapter'), aiDescription: long('Verse'),
+    scripts: [{ id: 's1', name: 'Swing', timing: 'used', code: 'swingTheSword();' }], ...patch,
+  });
+  const askOn = (tab: string, item = sword(), question = THIS) =>
+    ask(question, { focus: focusOn('item', item), surface: editor(...tab.split(' ')), world: editorWorld(() => ({ ...sedge(), items: [item] })) });
+  /** The pinned page, without its `<section>` tags. */
+  const pinOf = ({ worldSections }: Awaited<ReturnType<typeof ask>>) => worldSections.at(-1)!.replace(/^<section[^>]*>\n?|\n?<\/section>$/g, '');
+  const headingsOf = (page: string) => [...page.matchAll(/^### (.+)$/gm)].map(([, label]) => label);
+
+  it.each([
+    ['the Scripts tab', 'worldEditor.items worldEditorItem.scripts', 'Scripts', 'swingTheSword();'],
+    ['the Modifiers tab', 'worldEditor.items worldEditorItem.effects', 'Modifiers', 'None'],
+    ['its script on the Scripts screen', 'worldEditor.scripts', 'Scripts', 'swingTheSword();'],
+  ])('starts with the part of %s, under the name of the item', async (_, tab, heading, text) => {
+    const page = pinOf(await askOn(tab));
+    expect(page.startsWith(`# Sword\n\nItem\n\n### ${heading}\n`)).toBe(true);
+    expect(page.split('\n\n### ')[1]).toContain(text);
+  });
+
+  it('adds each other tab that fits in page order, and names the ones it leaves out', async () => {
+    const page = pinOf(await askOn('worldEditorItem.scripts'));
+    expect(headingsOf(page)).toEqual(['Scripts', 'Profile', 'Properties', 'Modifiers', 'Placeholders']);
+    expect(page.split('\n\n').at(-1)).toBe('Not shown here: Descriptions.');
+    expect(page.length).toBeLessThanOrEqual(SECTION_CHAR_LIMIT);
+  });
+
+  it('sends the start of an open tab that does not fit, then the tabs that do', async () => {
+    const page = pinOf(await askOn('worldEditorItem.descriptions'));
+    expect(page.startsWith('# Sword\n\nItem\n\n### Descriptions\n\n**Player Description:** Chapter 0 of')).toBe(true);
+    expect(page).not.toContain('Verse 79 of');
+    expect(page.split('\n\n').at(-1)).toMatch(/^Not shown here: (?:.+, )?the rest of Descriptions(?:, .+)?\.$/);
+    expect(page.length).toBeLessThanOrEqual(SECTION_CHAR_LIMIT);
+  });
+
+  describe('whose text has its own headings', () => {
+    const paragraphs = (word: string, length: number) => `${word} `.repeat(Math.ceil(length / (word.length + 1))).trim();
+    const story = (script: number) => sword({
+      playerDescription: `Short intro.\n\n## Forge\n\n${paragraphs('ember', 2900)}\n\n## Curse\n\n${paragraphs('hex', 4200)}`, aiDescription: '',
+      scripts: [{ id: 's1', timing: 'used', code: 'swing();\n'.repeat(script / 9) }],
+    });
+
+    it('names the tab whose later part it leaves out', async () => {
+      const page = pinOf(await askOn('worldEditorItem.scripts', story(2500)));
+      expect(page.startsWith('# Sword\n\nItem\n\n### Scripts\n')).toBe(true);
+      expect(page).toContain('Short intro.');
+      expect(page).not.toContain('hex');
+      expect(page.split('\n\n').at(-1)).toBe('Not shown here: the rest of Descriptions.');
+    });
+
+    it('sends the parts of the open tab together, before any other tab', async () => {
+      const page = pinOf(await askOn('worldEditorItem.descriptions', story(2500)));
+      expect(page.startsWith('# Sword\n\nItem\n\n### Descriptions\n**Player Description:** Short intro.\n\n##### Forge\n\nember')).toBe(true);
+      expect(page.indexOf('ember')).toBeLessThan(page.indexOf('### Profile'));
+      expect(page.split('\n\n').at(-1)).toBe('Not shown here: the rest of Descriptions.');
+      expect(page.length).toBeLessThanOrEqual(SECTION_CHAR_LIMIT);
+    });
+  });
+
+  it('keeps the start of a page that has text outside its tabs, and says that some is missing', async () => {
+    const mara: Entity = { id: 'mara', name: 'Mara', aiDescription: long('Verse', 200) };
+    const askMara = (tab: string) => ask(THIS, {
+      focus: focusOn('entity', mara), surface: editor('worldEditor.entities', `worldEditorEntity.${tab}`), world: editorWorld(() => ({ ...sedge(), entities: [mara] })),
+    });
+    for (const tab of ['placeholders', 'profile']) {
+      const page = pinOf(await askMara(tab));
+      expect(page.startsWith('# Mara\n\n')).toBe(true);
+      expect(page).toContain('Verse 90 of');
+      expect(page.split('\n\n').at(-1)).toMatch(/^Not shown here: the rest of the page(?:, Placeholders)?\.$/);
+      expect(page.length).toBeLessThanOrEqual(SECTION_CHAR_LIMIT);
+    }
+  });
+
+  it('starts at the top on a tab with no facts', async () => {
+    expect(headingsOf(pinOf(await askOn('worldEditorItem.requirements')))[0]).toBe('Profile');
+  });
+
+  it('stays inside the size of one section when the open tab alone fills it', async () => {
+    const page = pinOf(await askOn('worldEditorItem.scripts', sword({ scripts: [{ id: 's1', timing: 'used', code: 'swingTheSword();\n'.repeat(600) }, { id: 's2', timing: 'used', code: 'sheathe();' }] })));
+    expect(page.startsWith('# Sword\n\nItem\n\n### Scripts\n')).toBe(true);
+    expect(page).toContain('swingTheSword();');
+    expect(page.split('\n\n').at(-1)).toBe('Not shown here: Profile, Descriptions, Properties, Modifiers, the rest of Scripts, Placeholders.');
+    expect(page.length).toBeLessThanOrEqual(SECTION_CHAR_LIMIT);
+  });
+
+  it('sends a left-out part the question finds, under the name of the item, and no part twice', async () => {
+    const { worldSections, worldSources } = await askOn('worldEditorItem.scripts', sword(), 'What does Verse 79 of the sword say?');
+    const verse = worldSections.filter((section) => section.includes('Verse 79 of'));
+    expect(verse).toHaveLength(1);
+    expect(verse[0]).toContain('\n# Sword\n\n### Descriptions\n');
+    expect(worldSections.join().match(/swingTheSword/g)).toHaveLength(1);
+    expect(worldSources.map((source) => source.id).filter((id) => id === 'sword')).toHaveLength(1);
+  });
+
+  it('goes whole in the editor’s order, with no closing line, while it fits', async () => {
+    const page = pinOf(await askOn('worldEditorItem.scripts', sword({ aiDescription: '' })));
+    expect(headingsOf(page)).toEqual(['Profile', 'Descriptions', 'Properties', 'Modifiers', 'Scripts', 'Placeholders']);
+    expect(page).not.toContain('Not shown here');
+  });
+});
+
 describe('an open item with an awkward name', () => {
   it.each([['no name', ''], ['a name that reads like a split page', 'Spare Part 2 Seller'], ['a name that ends like one', 'Spare Part 2']])('is sent with %s', async (_, name) => {
     const odd: Entity = { ...mara, name };
@@ -310,7 +417,7 @@ describe('a question that sends no open item', () => {
   });
 
   it('names no unnamed item whose page stays home', async () => {
-    const open = { focus: focusOn('entry', { id: 'pact', name: '' }), surface: editor('worldEditor.dictionary', 'worldEditorEntry.details') };
+    const open = { focus: focusOn('dictionary', { id: 'pact', name: '' }), surface: editor('worldEditor.dictionary', 'worldEditorEntry.details') };
     expect((await ask(THIS, open)).message).toContain('of the dictionary entry ashen pact.');
     expect((await ask(THIS, open, { readWorld: false })).message).not.toContain('ashen pact');
   });

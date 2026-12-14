@@ -8,7 +8,8 @@ import { semanticRanking, worldSemanticRanking, type HelpEmbedder } from './help
 import { askHelp, type HelpEvent } from './helpSession';
 import { helpSettingsOf } from './helpSettings';
 import { encodeVector, sectionTexts, type SectionVectorsFile } from './sectionVectors';
-import { buildWorldIndex, type WorldIndexInput } from './worldIndex';
+import { buildWorldIndex } from './worldIndex';
+import type { WorldIndexInput } from './worldKinds/worldLists';
 
 const index = createDocsIndex({
   pages: {

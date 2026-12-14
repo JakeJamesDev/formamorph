@@ -262,7 +262,7 @@ describe('the literal guard across the surfaces', () => {
     'src/components/prompt/DevChipOptions.tsx',
     'src/lib/chipValues/sampleScene.ts',
     'src/lib/formaquestion/helpPrompt.ts',
-    'src/lib/formaquestion/worldIndex.ts',
+    'src/lib/formaquestion/worldKinds/statKind.ts',
     'src/components/menu/EventsTab.tsx',
     'src/components/menu/PodiumDialog.tsx',
     'src/components/menu/MentionsTab.tsx',
