@@ -1,6 +1,6 @@
 # 01: Download in the Row You Use
 
-Status: ready-for-human
+Status: done
 Status note: The LEAF switch that this ticket waited for landed as fa260bab13 (2026-12-13).
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

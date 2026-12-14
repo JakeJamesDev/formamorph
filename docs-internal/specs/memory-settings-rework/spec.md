@@ -1,8 +1,8 @@
 # Spec: Memory Settings Rework
 
-Status: ready-for-agent
+Status: done
 Spec session: memory-settings-rework — spec
-Status note: Build this after `docs-internal/specs/embedder-upgrade/issues/05-switch-to-leaf.md` lands, or rebase onto it. Both edit memory ranking, the embedding loader and the semantic rows. The two efforts ship in the same release if both are ready. Neither waits for the other.
+Status note: Closed 2026-12-13. Tickets 01–05, last landing 3d756b080. Review: one gap fixed before the close (153c65356) and spec text corrected. Closed red: `src/App.screenFocus.shell.test.tsx` and `src/components/prompt/CodeArea.test.tsx`, which both pass alone.
 
 Every ruling is settled with the user (2026-12-13). In this spec, **the model** is the on-device embedding model, whichever one the app ships. A **memory** is one past turn's digest. A **kept** memory is one that milestone selection did not let go.
 
@@ -151,20 +151,19 @@ The present selection stays: the newest ones, plus the closest older ones, witho
 - Scenes are chosen and their space is reserved before memories are trimmed. The budget is the smaller of two: a quarter of the available context, as today, or the space left after the verbatim turns and the protected memories.
 - A scene that is too large is skipped, and the next qualifying scene gets the place. The minimum and the margin are computed before this size check. Only a sent scene starts a cooldown or blocks its near-duplicates.
 - A recalled turn leaves the memories before the limit applies. So it appears once, and it does not count toward the limit. Protection goes by position in the memories that are left, so a recalled opening or newest memory passes its place to the next one.
-- Until ticket 05 protects the opening for everyone, ticket 02 protects the opening and the newest 2 on every turn while Scene Recall is on.
 - The Recall prompt line in the prompt editor shows when Memory Summaries and Scene Recall are on.
 
 ### The model
 
 - **Who may download it:** Memory Priority or Diary Priority away from all Newest while it has an effect, Scene Recall, and Semantic Lore. "Has an effect" means that the row is enabled and visible. Only Staged thinking reads diaries, so Diary Priority has no effect in the other modes. A switch to Staged above a stored share starts the download, and the Diary Priority row shows it.
-- A slider starts the download on release, never during a drag. Every path that makes one of these settings active starts it, including a limit or a parent setting turned on above a stored share. The progress then shows in the row the player used. So Memory Summaries and Character Diaries can show it too, but their descriptions never give the size. Turning such a parent off releases the model when nothing else needs it.
+- A slider starts the download on release, never during a drag. A typed limit passes through other numbers ("12" through "1"), so it releases the model only when the player leaves the field or closes Settings. Every path that makes one of these settings active starts it, including a limit or a parent setting turned on above a stored share. The progress then shows in the row the player used. So Memory Summaries and Character Diaries can show it too, but their descriptions never give the size. Turning such a parent off releases the model when nothing else needs it. The Memory Summaries checkbox in How to Play does the same as its Settings row, and its download shows in that row.
 - A session that starts with one of these settings active and the model missing still downloads it quietly, as today. Until Q17's plan, Settings shows no progress and no Retry for that download. The player can turn the setting off and on to try again.
 - **Who may only open it:** the recall Tool and the character rewrite. They use the existing call that opens a cached model and never downloads.
 - The background indexer runs when a setting above is active, or when the recall Tool is on offer and the model is on the device. For the recall Tool, it indexes memories, and diary entries while Character Diaries is on. It notices a model that arrives in the middle of a session, also from the help window.
 - The recall Tool is on offer in play when Tools, recall and Memory Summaries are on, a prompt it is offered to has an endpoint that takes Tools, and no World Tool of that name replaces it. The help window has no recall Tool. A memory that is not indexed yet matches by words, and no answer waits for the index. Try It in Settings uses what is ready and opens nothing.
 - The indexer embeds the text that play ranks. For a memory that the player rewrote, that is the player's text.
 - A cached model is not opened for a session in which nothing can use it.
-- The character rewrite is rare, so it opens the cached model itself and embeds that character's missing memories before it ranks. One 10-second bound covers the open, the memories and the query. Finished vectors stay stored. On a miss it uses the source that Semantic Memory off gives today: the diary while Character Diaries is on, then summaries while Memory Summaries is on, then prose.
+- The character rewrite is rare, so it opens the cached model itself and embeds that character's missing memories before it ranks. One 10-second bound covers the open, the memories and the query. Finished vectors stay stored. On a miss it uses the source that Semantic Memory off gives today: the diary while Character Diaries is on, then summaries while Memory Summaries is on, then prose. The settings pick where that order starts. A source with nothing for the character passes to the next one, whatever the settings.
 - The game releases its hold on the model when nothing in the game uses it. The help window's hold is separate and stays.
 
 ### The rows
@@ -173,7 +172,7 @@ The present selection stays: the newest ones, plus the closest older ones, witho
 - The shared download line below the semantic checkboxes goes away. Progress, or an error with Retry, takes the place of the description line in the row used. If the player uses two rows during one download, both show it. The choice of row survives closing and reopening Settings, until the download ends. After a failure, every row that showed the download shows the error, and a Retry in one shows the new try in all of them. The error stays until a download succeeds, the player turns that setting off, or a download starts by itself. In the last case the row goes back to its description (Q17).
 - The line keeps a fixed height, so a download, an error, a reason or the size text moves no control. The project's rule on a second click in the same place applies.
 - The four rows that can download give the size until the model is on the device. The size comes from the model's pin, not from typed text.
-- The slider uses the shared slider. It shows Newest and its count at one end, and Most Relevant and its count at the other. Newest is at the left end and Most Relevant at the right end. The thumb moves toward the end that the player wants more of, so all Newest is the left end (user, 2026-12-13). The prototype works the other way, as a divider. The track has no fill that shows the counts as lengths. Its spoken value gives both counts. This two-ended slider is a new visual pattern. The user approved it as prototype variant A, so it gets a Design System entry and a showcase example.
+- The slider uses the shared slider. It shows Newest and its count at one end, and Most Relevant and its count at the other. Newest is at the left end and Most Relevant at the right end. The thumb divides the track, as in the prototype, and each side is as long as its share. So all Newest puts the thumb at the right end, and a drag to the left adds relevant entries. The entries that always go in stop the thumb before the left end. Newest takes the theme's quote color, and Most Relevant takes the text color. The thumb is the normal one of every slider. The user chose the divider and the colors on 2026-12-13, after they dragged mocks of both directions. This replaces an earlier answer of the same day. Its spoken value gives both counts. This two-ended slider is a new visual pattern. The user approved it as prototype variant A, so it gets a Design System entry and a showcase example.
 - Final copy is written from `docs/Writing-Guide.md`, not from this spec. "Kept" already means "not let go" in the guide, so labels do not use "keep".
 
 ### Stored settings
