@@ -1,7 +1,7 @@
 /** How a trait reads on its page. */
 import { FACET_LABEL } from '@/lib/inventory/effects';
 import { TRAIT_PANEL_TABS, type TraitPanelTab } from '@/views/traitPanelTabs';
-import type { Trait, TraitRow } from '@/types';
+import type { Stat, Trait, TraitMode, TraitRow } from '@/types';
 import { block, flag, rows, text, variantText, word, type FieldTable, type VariantTables } from './fieldTable';
 import { bodyWord, effectWord, powerWord, traitWord } from './modifierText';
 import type { PageContext } from './pageContext';
@@ -15,12 +15,13 @@ const UNREAD_SPAN = skip('A trait row ignores its duration');
 /** The stats of the entity that owns the trait; a trait's id is unique across the world. */
 const ownStats = (trait: string, { world }: PageContext) => world.entities.find((entity) => entity.traits?.some((own) => own.id === trait))?.stats;
 
-const traitRowFields = (trait: string): VariantTables<TraitRow> => ({
+/** One Modifier row's table. `own` are the stats of the entity that holds the trait. */
+export const traitRowFields = (own: readonly Stat[] | undefined): VariantTables<TraitRow> => ({
   stat: {
     id: ID,
     kind: { in: 'statId' },
     // The owner's own stat of the id wins, unless the row names the global one.
-    statId: (row, page) => `${FACET_LABEL[row.facet](page.statName(row.statId, row.target === 'global' ? [] : ownStats(trait, page)))}:`,
+    statId: (row, page) => `${FACET_LABEL[row.facet](page.statName(row.statId, row.target === 'global' ? [] : own))}:`,
     facet: { in: 'statId' },
     target: { in: 'statId' },
     amount: signed,
@@ -34,9 +35,12 @@ const traitRowFields = (trait: string): VariantTables<TraitRow> => ({
 
 function rowsText(trait: Trait, page: PageContext): string | undefined {
   if (!trait.modifiers?.length) return 'None';
-  const table = traitRowFields(trait.id);
+  const table = traitRowFields(ownStats(trait.id, page));
   return bullets(trait.modifiers.map((row) => variantText(table, row, page)).filter(Boolean));
 }
+
+/** The words of a trait's mode; Optional is the default, which its own page leaves unsaid. */
+export const MODE_WORDS: Record<TraitMode | 'optional', string> = { alwaysOn: 'Always on', hidden: 'Hidden', optional: 'Optional' };
 
 const PINS = temporarySkip('11', 'The Placeholder pins');
 
@@ -50,7 +54,7 @@ export const TRAIT_FIELDS: FieldTable<Trait, TraitPanelTab> = {
     aiDescription: text('details', 'AI Description', (trait) => trait.aiDescription),
     isDefault: flag('availability', 'On by default', (trait) => trait.isDefault),
     playerToggle: flag('availability', 'Player can switch it', (trait) => trait.playerToggle),
-    mode: word('availability', ({ mode }) => (mode === 'alwaysOn' ? 'Always on' : mode === 'hidden' ? 'Hidden' : undefined)),
+    mode: word('availability', ({ mode }) => (mode ? MODE_WORDS[mode] : undefined)),
     requires: block('availability', (trait, page) =>
       `**Requires:** ${page.conditions.rows(page.conditions.traitHost(trait.id, page.entityHolding(trait)), trait.requires)}`),
     groupId: temporarySkip('11', 'The group and its pick limits'),

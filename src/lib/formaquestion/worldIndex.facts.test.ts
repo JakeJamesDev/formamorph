@@ -58,7 +58,7 @@ describe('an owner’s placeholders', () => {
     const none = '# Ring\n\nItem\n\n### Properties\nStackable · Slots: none\n\n### Modifiers\nNone\n\n### Requirements\n**Equip Requirements:** none\n\n### Placeholders\nNone';
     expect(pageOf(world({ items: [ring()] }), 'item', 'ring')).toEqual([none]);
     expect(pageOf(world({ items: [ring({ placeholders: [] })] }), 'item', 'ring')).toEqual([none]);
-    expect(pageOf(world({ entities: [{ id: 'mara', name: 'Mara' }] }), 'entity', 'mara')).toEqual(['# Mara\n\nEntity\n\n### Presence\n**Enabled:** none\n\n### Placeholders\nNone']);
+    expect(pageOf(world({ entities: [{ id: 'mara', name: 'Mara' }] }), 'entity', 'mara')).toEqual(['# Mara\n\nEntity\n\n### Profile\nPersona: Cast\n\n### Items\n**Starting Items:** none\n\n### Presence\nOn Map: Always\n\n**Enabled:** none\n\n### Placeholders\nNone']);
   });
 
   it('lists an entity’s placeholders, a nested one by its path', () => {
@@ -69,7 +69,7 @@ describe('an owner’s placeholders', () => {
       ],
     };
     expect(pageOf(world({ entities: [entity] }), 'entity', 'mara')).toEqual([
-      '# Mara\n\nEntity\n\n### Presence\n**Enabled:** none\n\n### Placeholders\n- Kin (Object): "{Name}", "a cousin"\n- Kin › Name (Variable): "Oda"',
+      '# Mara\n\nEntity\n\n### Profile\nPersona: Cast\n\n### Items\n**Starting Items:** none\n\n### Presence\nOn Map: Always\n\n**Enabled:** none\n\n### Placeholders\n- Kin (Object): "{Name}", "a cousin"\n- Kin › Name (Variable): "Oda"',
     ]);
   });
 
@@ -80,7 +80,7 @@ describe('an owner’s placeholders', () => {
       valueOverrides: { v2: { weight: { value: 5, blueprint: 1 } }, v3: { removed: true } },
     };
     expect(pageOf(world({ placeholders: [garb], entities: [{ id: 'mara', name: 'Mara', placeholders: [copy] }] }), 'entity', 'mara')).toEqual([
-      '# Mara\n\nEntity\n\n### Presence\n**Enabled:** none\n\n### Placeholders\n- Garb (Wildcard): "robe" (weight 2), "mail" (weight 5), "apron" (weight 1)',
+      '# Mara\n\nEntity\n\n### Profile\nPersona: Cast\n\n### Items\n**Starting Items:** none\n\n### Presence\nOn Map: Always\n\n**Enabled:** none\n\n### Placeholders\n- Garb (Wildcard): "robe" (weight 2), "mail" (weight 5), "apron" (weight 1)',
     ]);
   });
 
@@ -126,8 +126,8 @@ describe('an owner’s placeholders', () => {
       const copy: Placeholder = { id: 'copy', name: 'Hue', blueprintId: 'hue', values: [] };
       const mara: Entity = { id: 'mara', name: 'Mara', placeholders: [copy] };
       const maraOf = (parent: Placeholder) => pageOf(world({ placeholders: [parent, hue], entities: [mara] }), 'entity', 'mara')[0];
-      expect(maraOf(gem())).toBe(`# Mara\n\nEntity\n\n### Presence\n**Enabled:** none\n\n### Placeholders\n${own}`);
-      expect(maraOf(gem({ held: { r: 0 } }))).toBe(`# Mara\n\nEntity\n\n### Presence\n**Enabled:** none\n\n### Placeholders\n${byParent}`);
+      expect(maraOf(gem())).toBe(`# Mara\n\nEntity\n\n### Profile\nPersona: Cast\n\n### Items\n**Starting Items:** none\n\n### Presence\nOn Map: Always\n\n**Enabled:** none\n\n### Placeholders\n${own}`);
+      expect(maraOf(gem({ held: { r: 0 } }))).toBe(`# Mara\n\nEntity\n\n### Profile\nPersona: Cast\n\n### Items\n**Starting Items:** none\n\n### Presence\nOn Map: Always\n\n**Enabled:** none\n\n### Placeholders\n${byParent}`);
     });
 
     it('ignores weights on a value the parent no longer has', () => {

@@ -15,7 +15,7 @@ const DESCRIPTOR_FIELDS: RowTable<StatDescriptor> = {
 };
 
 /** A stat's own regen as a Regen row, so both read in their unit alike. */
-const regenRow = ({ regen, regenUnit }: Stat) => ({ facet: 'regen' as const, amount: regen, regenUnit });
+export const regenRow = ({ regen, regenUnit }: Pick<Stat, 'regen' | 'regenUnit'>) => ({ facet: 'regen' as const, amount: regen, regenUnit });
 
 const AI_LIMIT = temporarySkip('11', 'The limits on what the AI can change');
 

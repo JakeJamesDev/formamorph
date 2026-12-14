@@ -20,7 +20,7 @@ export const OWNED_VALUE_CHARS = 160;
 export const more = (count: number, noun: string, plural = `${noun}s`): string => `and ${count} more ${count === 1 ? noun : plural}`;
 
 /** One value on one line, its chips as names, cut to size. */
-function valueText(value: string, text: (value: string) => string): string {
+export function valueText(value: string, text: (value: string) => string): string {
   const line = placeholderValueLine(text(value));
   // By code point, so a cut never splits an emoji.
   const chars = [...line];

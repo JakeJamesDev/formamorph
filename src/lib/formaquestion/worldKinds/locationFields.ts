@@ -1,16 +1,21 @@
 /** How a location reads on its page, its Connections included. */
 import { PANEL_TRAVEL_LABELS, travelLabelText } from '@/components/editor/connectionTravel';
 import { locationLinks } from '@/lib/imageVisibility';
-import { followedLocationName, hasEnabledGate, hasLockGate } from '@/lib/inPlayGates';
+import { followedLocationName, gatedLocationAbove, hasEnabledGate, hasLockGate } from '@/lib/inPlayGates';
 import { isFar, isTwoWay } from '@/lib/locationGraph';
 import { presenceLines } from '@/lib/locationPresenceReasons';
+import { hasWeather } from '@/lib/weather';
 import { LOCATION_PANEL_TABS, type LocationPanelTab } from '@/views/locationPanelTabs';
 import type { Connection, ConnectionLeg, GameLocation } from '@/types';
-import { block, fact, flag, rowText, text, type FieldTable, type RowTable } from './fieldTable';
+import { block, fact, flag, rows, rowText, text, word, type FieldTable, type RowTable } from './fieldTable';
 import { imageRules } from './imageRules';
+import { openingsText } from './openingFields';
 import type { PageContext } from './pageContext';
+import { authoredField } from './pageText';
+import { pinsText } from './pinLines';
+import { startingItemsText } from './startingItems';
 import { placesWorldOf } from './places';
-import { skip, temporarySkip } from './skips';
+import { skip } from './skips';
 
 const ID = skip('An id');
 
@@ -63,16 +68,21 @@ function gateText(location: GameLocation, page: PageContext, key: 'enabledWhen' 
   const text = page.conditions.rows({ kind: 'persona' }, rows);
   return above ? `${text} (${rows?.length ? 'also needs' : 'follows'} ${above})` : text;
 }
-const OPENINGS = temporarySkip('10', 'The openings and their weights');
-const PINS = temporarySkip('10', 'The Placeholder pins');
+
+/** Its own Locked Text, else whose text shows: in play, the nearest lock above holds the player with its own text. */
+function lockedTextField(location: GameLocation, page: PageContext): string | undefined {
+  const own = authoredField('Locked Text', location.lockedText);
+  if (own) return own;
+  const above = gatedLocationAbove(page.world.locations, location.id, hasLockGate);
+  if (!above?.lockedText?.trim()) return undefined;
+  const name = above.name.trim() || UNNAMED_LOCATION_LABEL;
+  // With its own rows closed, play shows its own lock line, so the text above shows only while that lock alone is closed.
+  return `**Locked Text:** none (shows ${name}'s text while ${location.unlockedWhen?.length ? 'only ' : ''}${name} is locked)`;
+}
 
 export const LOCATION_FIELDS: FieldTable<GameLocation, LocationPanelTab> = {
   tabs: LOCATION_PANEL_TABS,
-  noFacts: {
-    items: temporarySkip('10', 'The starting items'),
-    pins: PINS,
-    openings: OPENINGS,
-  },
+  noFacts: {},
   fields: {
     id: ID,
     name: 'title',
@@ -82,13 +92,16 @@ export const LOCATION_FIELDS: FieldTable<GameLocation, LocationPanelTab> = {
     description: { in: 'playerDescription' },
     aiDescription: text('details', 'AI Description', (location) => location.aiDescription),
     aiSummary: text('details', 'AI Summary', (location) => location.aiSummary),
-    sheltered: temporarySkip('10', 'Sheltered'),
+    // The editor shows the checkbox only while the world has weather besides Clear.
+    sheltered: word('details', (location, page) =>
+      (hasWeather(page.world.worldOverview?.weather) ? (location.sheltered ? 'Sheltered' : 'Not sheltered') : undefined)),
     enabledWhen: block('presence', (location, page) => `**Enabled:** ${gateText(location, page, 'enabledWhen', hasEnabledGate)}`),
     unlockedWhen: block('presence', (location, page) => `**Unlocked:** ${gateText(location, page, 'unlockedWhen', hasLockGate)}`),
-    lockedText: text('presence', 'Locked Text', (location) => location.lockedText),
-    placeholderPins: PINS,
-    openings: OPENINGS,
-    openingWeights: OPENINGS,
+    lockedText: block('presence', lockedTextField),
+    placeholderPins: block('pins', (location, page) => `**Placeholder Pins:**${pinsText(location.placeholderPins, page)}`),
+    // A location has no Self rows.
+    openings: rows('openings', (location, page) => openingsText(location, false, page)),
+    openingWeights: { in: 'openings' },
     images: block('media', (location, page) => imageRules(locationLinks(location), { kind: 'persona' }, page)),
     imageTags: skip('Media: image tags'),
     ambientSound: skip('Media: the sound'),
@@ -96,6 +109,7 @@ export const LOCATION_FIELDS: FieldTable<GameLocation, LocationPanelTab> = {
   },
   also: [
     block('presence', entitiesHere),
+    block('items', (location, page) => startingItemsText({ kind: 'location', id: location.id }, page)),
     block('connections', connectionsBlock),
   ],
 };

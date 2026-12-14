@@ -217,12 +217,20 @@ The inventory lists each missing fact with its tab. All of it is in scope, with 
 - **Item:** who starts with the item goes on the owner's page, not the item's (Q7). The item page gains its own fields only.
 - **Routines:** every Routine of an entity prints, in order, with its name and conditions (ticket 07). Until then, only the first one prints.
 - **Location conditions:** the Enabled and Unlocked gates of a location above also apply to the locations inside it. So a page names the nearest location above that has the gate: "Enabled: none (follows Old Mill)". A location with rows of its own prints them and then names it too, such as "also needs Old Mill".
+  - **Blank Locked Text** (ticket 10): in play, the text of the nearest lock above shows. So when the location above that the Unlocked line names has a text, the page says so: "Locked Text: none (shows Old Mill's text while Old Mill is locked)". A location with Unlocked rows of its own shows its own lock line while its own lock is closed, so its page says "while only Old Mill is locked".
+- **Own and Linked:** an entity's Traits and Stats tabs list "Own:" with names only, because each has its own page. "Linked:" has one line per link with only what the link changes, or "no changes". A linked group has one line per changed member.
+  - A changed value prints in the words that its own page uses, description and script code included. Changed descriptors and morph and color bindings wait for ticket 11, which owns those lines, as a temporary skip.
+- **Openings:** one block each: name (or "Opening N"), kind, time, weather, weight, "Self", "Never Draws", then the full text. An unset time or weather reads "World Default". Weather prints while the world's weather can change, as in the editor. No chance percentage.
+- **Starting items:** name, count, and Hidden, Equipped and the slot when set. The player's own starting items are edited on Equipment, so they go on the Equipment page (ticket 14).
+- **Sheltered:** prints both ways, "Sheltered" or "Not sheltered", while the editor shows its checkbox.
+- **Persona role:** always prints, in the editor's words: Cast, Playable, Persona-Only or Custom Persona.
 - **Slot rule:** an item with no slots prints "Slots: none", because it cannot be equipped.
 - **Entry matching:** each setting prints both ways, on or off, because an author who asks why an entry does not fire must see "off" too. This covers Always Inject, Regex, Recursive, Whole Words, Case-Sensitive, Position (Background or Foreground) and Scan Depth ("All history" or a number). Require All and Exclude print only when the entry has secondary keywords.
   - Whole Words and Case-Sensitive print under Details, where the editor shows them (Q2). Position has no control in the panel, so it prints under Matching.
 - **Dictionary page:** its kind reads "Dictionary", the editor's word. It lists 50 entry names, then "and N more entries", and marks an entry that is off. An empty list prints "None".
 - **Stat regen:** shown in the chosen unit, converted as the editor does.
 - **Item stacking:** shown both ways, from the app's own stacking rule. An absent value stacks, and an item with two or more uses never does.
+- **A stat's limits for the AI:** printed with the editor's labels, such as "Don't Increase: on". The stat page (ticket 11) uses the same words as a stat link's line (ticket 10).
 - **Descriptor threshold:** shown with its unit, percentage or points.
 - **World Option:** what each value does is on the editor's page only. The in-game view gains nothing.
 - **A field that the inventory misses:** print it when the author can set it in the World Editor and it is not media or layout. So an entity's quote color, a World Tool script's reply and stacking, and an enum parameter's allowed values print, in the editor's page only. Data kept only for export or import is a permanent skip, such as a dictionary entry's priority and token budget. So is the world's author, which is a credit.
@@ -236,7 +244,7 @@ The inventory lists each missing fact with its tab. All of it is in scope, with 
 | Effect | Description, duration, stacking, rows, tags, scripts, hidden, whether the narrator hears of it, used by |
 | World details | Name, description, tags, both readmes, allowed weather, start persona, default time, the world's own openings |
 | Dictionary book | Description, owned placeholders, entry names |
-| Equipment | Every body with its slots and capacity, and every currency with what backs it |
+| Equipment | Every body with its slots and capacity, every currency with what backs it, and the player's starting items |
 
 - **No page of their own:** an entity's or location's openings go on its page. A stat or trait group's AI description, pick limits and members go on its members' pages.
 - The World details page does not repeat the world prompts, which have their own pages.

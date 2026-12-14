@@ -6,7 +6,7 @@ import { blankItem } from '@/lib/items';
 import type {
   Connection, Dictionary, DictionaryEntry, Effect, Entity, EntityRoutine, GameLocation, Tool, ToolHandler, Trait, TraitRequirementRow, WorldOption,
   WorldOverview,
-  EffectModifierRow, Item, TraitRow,
+  EffectModifierRow, Item, Opening, Stat, TraitRow,
 } from '@/types';
 import type { WorldItemKind } from '../helpWorldSource';
 import { buildWorldIndex } from '../worldIndex';
@@ -39,21 +39,32 @@ const ROUTINE: Required<EntityRoutine> = {
   ],
 };
 
+const OPENINGS: Opening[] = [
+  { id: 'op1', name: 'gate_night', text: 'The gate is shut.\n\nYou knock.', kind: 'narration', time: 'night', weather: 'rain' },
+  { id: 'op2', text: 'I wait by the wall.', kind: 'action', self: true },
+];
+const PIN = { placeholderId: 'sky', value: 'old spelling', valueId: 'v1' };
+const HERS = { id: 'hers', name: 'Hers', modifiers: [] };
+const KEEPS: Stat = { id: 'resolve', name: 'Resolve', type: 'number', min: 0, max: 5, regen: 0, description: '', descriptors: [] };
+
 const MARA: Required<Entity> = {
-  id: 'mara', name: 'Mara', aliases: ['Em'], pronouns: 'she/her', quoteColor: 'teal', persona: true, personaOnly: true, customPersona: false,
+  id: 'mara', name: 'Mara', aliases: ['Em'], pronouns: 'she/her', quoteColor: 'teal', persona: true, personaOnly: false, customPersona: false,
   body: { kind: 'none' }, type: 'Keeper', strangerName: 'A Figure', strangerDescription: 'A shape at the gate.',
   playerDescription: 'A widow.', aiDescription: 'She keeps the gate.', aiSummary: 'The gatekeeper.', images: RULED, tags: ['guard'], imageTags: 'woman',
-  sound: { name: 'bell', data: 'data:,x', type: 'audio/wav' }, model: { name: 'mara', data: 'data:,x', type: 'audio/wav' }, vrmPick: { kind: 'library', id: 'v' },
+  sound: { name: 'bell', data: 'data:,x', type: 'audio/wav' }, model: { name: 'mara', data: 'data:,x', type: 'audio/wav' }, vrmPick: { kind: 'world', id: 'v' },
   locations: [], enabledWhen: CONDITION, kind: 'unique', routines: [ROUTINE], knownIn: ['mill'], onMap: 'never',
-  relationships: [{ targetId: 'bram', label: 'brother' }], groupId: 'folk', order: 2, placeholders: [], openings: [], openingWeights: {},
-  traits: [], traitGroups: [], traitLinks: [], traitPlacement: { groupId: null, order: 1 }, stats: [], statGroups: [], statLinks: [],
+  relationships: [{ targetId: 'bram', label: 'brother' }], groupId: 'folk', order: 2, placeholders: [], openings: OPENINGS, openingWeights: { op1: 3 },
+  traits: [HERS], traitGroups: [], traitLinks: [{ id: 'l1', originalId: 'brave', kind: 'trait', originalName: 'Brave', groupId: null }],
+  traitPlacement: { groupId: null, order: 1 }, stats: [KEEPS], statGroups: [],
+  statLinks: [{ id: 'l2', originalId: 'nerve', kind: 'stat', originalName: 'Nerve', groupId: null }],
   statPlacement: { groupId: null, order: 1 }, sharedPlaceholders: [], blueprints: [], locationRefs: [], link: undefined as unknown as Required<Entity>['link'],
 };
 
 const GATE: Required<GameLocation> = {
   id: 'gate', name: 'North Gate', playerDescription: 'A tall gate.', aiDescription: 'The gate creaks.', aiSummary: 'A gate.', description: 'Old text.',
   images: RULED, imageTags: 'gate', ambientSound: { name: 'wind', data: 'data:,x', type: 'audio/wav' }, isStarting: true, parentId: 'mill', sheltered: true,
-  enabledWhen: CONDITION, unlockedWhen: CONDITION, lockedText: 'Barred.', canvasPosition: { x: 1, y: 2 }, placeholderPins: [], openings: [], openingWeights: {},
+  enabledWhen: CONDITION, unlockedWhen: CONDITION, lockedText: 'Barred.', canvasPosition: { x: 1, y: 2 }, placeholderPins: [PIN],
+  openings: OPENINGS.slice(0, 1), openingWeights: { op1: 2 },
 };
 
 const PLACES: GameLocation[] = [GATE, { id: 'mill', name: 'Old Mill' }, { id: 'quay', name: 'Quay' }];
@@ -99,10 +110,20 @@ const BOOK: Required<Dictionary> = {
 };
 
 const overview = (patch: Partial<WorldOverview> = {}): WorldOverview =>
-  ({ name: 'Sedge', description: '', author: '', thumbnail: null, bgm: null, systemPrompt: '', tags: [], ...patch });
+  ({
+    name: 'Sedge', description: '', author: '', thumbnail: null, bgm: null, systemPrompt: '', tags: [], weather: { allowed: ['clear', 'rain'] },
+    vrmStore: { v: { name: 'Mara Rig' } } as unknown as WorldOverview['vrmStore'], ...patch,
+  });
 
 const world = (patch: Partial<WorldIndexInput> = {}): WorldIndexInput => ({
-  worldOverview: overview(), stats: [{ id: 'grit', name: 'Grit', type: 'number', min: 0, max: 10, regen: 0, description: '', descriptors: [] }],
+  worldOverview: overview(),
+  stats: [
+    { id: 'grit', name: 'Grit', type: 'number', min: 0, max: 10, regen: 0, description: '', descriptors: [] },
+    { id: 'nerve', name: 'Nerve', type: 'number', min: 0, max: 100, regen: 0, description: '', descriptors: [], groupId: 'bp' },
+  ],
+  statGroups: [{ id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' }],
+  bodies: [{ id: 'tall', name: 'Tall', entries: [], backdrop: { kind: 'plain' }, aspect: 1 }],
+  placeholders: [{ id: 'sky', name: 'Sky', values: [{ id: 'v1', text: 'full' }] }],
   locations: PLACES, connections: PATHS, entities: [MARA], traits: [BRAVE], effects: [VENOM],
   dictionaries: [{ id: 'b', name: 'Lore', entries: [ENTRY] }], ...patch,
 });
@@ -118,12 +139,15 @@ describe('a filled entity', () => {
       Entity
 
       ### Profile
-      Persona · Type: Keeper · Pronouns: she/her · Aliases: Em · Quote Color: Teal
+      Persona: Playable · Type: Keeper · Pronouns: she/her · Aliases: Em · Quote Color: Teal · Stranger Name: A Figure · Avatar: Mara Rig
 
       **Tags:** guard
 
+      **Relationships:**
+      - Unknown Entity’s Role: brother
+
       **Visibility Rules:**
-      - Image 1: Brave is active
+      - Image 1: Mara has Brave
 
       ### Descriptions
       **Player Description:** A widow.
@@ -132,10 +156,17 @@ describe('a filled entity', () => {
 
       **AI Summary:** The gatekeeper.
 
-      ### Presence
-      Unique
+      **Stranger Description:** A shape at the gate.
 
-      **Enabled:** Brave is active
+      ### Items
+      Body: None
+
+      **Starting Items:** none
+
+      ### Presence
+      Unique · On Map: Never
+
+      **Enabled:** Mara has Brave
 
       **Can Be At:**
       - North Gate: begins here (75%); patrols here (20:00 – 04:00); stays here (The rest of the day)
@@ -145,7 +176,7 @@ describe('a filled entity', () => {
 
       **Routine:** Routine 1
 
-      **Requires:** Brave is active
+      **Requires:** Mara has Brave
 
       **Starts:**
       - North Gate, 75% chance
@@ -157,8 +188,29 @@ describe('a filled entity', () => {
 
       **Can Also Go:** Only Quay
 
+      ### Traits
+      **Own:** Hers
+
+      **Linked:**
+      - Brave: no changes
+
+      ### Stats
+      **Own:** Resolve
+
+      **Linked:**
+      - Nerve: no changes
+
       ### Placeholders
-      None"
+      None
+
+      ### Openings
+      **gate_night** · Narration · Time: Night · Weather: Rain · Weight: 3
+      The gate is shut.
+
+      You knock.
+
+      **Opening 2** · Player Action · Time: World Default · Weather: World Default · Weight: 1 · Self
+      I wait by the wall."
     `);
   });
 
@@ -169,12 +221,15 @@ describe('a filled entity', () => {
       Entity
 
       ### Profile
-      Persona · Type: Keeper · Pronouns: she/her · Aliases: Em · Quote Color: Teal
+      Persona: Playable · Type: Keeper · Pronouns: she/her · Aliases: Em · Quote Color: Teal · Stranger Name: A Figure · Avatar: Mara Rig
 
       **Tags:** guard
 
+      **Relationships:**
+      - Unknown Entity’s Role: brother
+
       **Visibility Rules:**
-      - Image 1: Brave is active
+      - Image 1: Mara has Brave
 
       ### Descriptions
       **Player Description:** A widow.
@@ -183,10 +238,17 @@ describe('a filled entity', () => {
 
       **AI Summary:** The gatekeeper.
 
-      ### Presence
-      Generic
+      **Stranger Description:** A shape at the gate.
 
-      **Enabled:** Brave is active
+      ### Items
+      Body: None
+
+      **Starting Items:** none
+
+      ### Presence
+      Generic · On Map: Never
+
+      **Enabled:** Mara has Brave
 
       **Can Be At:**
       - North Gate: begins here; patrols here (20:00 – 04:00); stays here (The rest of the day)
@@ -196,7 +258,7 @@ describe('a filled entity', () => {
 
       **Routine:** Routine 1
 
-      **Requires:** Brave is active
+      **Requires:** Mara has Brave
 
       **Starts:**
       - North Gate
@@ -206,8 +268,29 @@ describe('a filled entity', () => {
         - The rest of the day: stays at North Gate
       - Quay
 
+      ### Traits
+      **Own:** Hers
+
+      **Linked:**
+      - Brave: no changes
+
+      ### Stats
+      **Own:** Resolve
+
+      **Linked:**
+      - Nerve: no changes
+
       ### Placeholders
-      None"
+      None
+
+      ### Openings
+      **gate_night** · Narration · Time: Night · Weather: Rain · Weight: 3
+      The gate is shut.
+
+      You knock.
+
+      **Opening 2** · Player Action · Time: World Default · Weather: World Default · Weight: 1 · Self
+      I wait by the wall."
     `);
   });
 
@@ -218,7 +301,17 @@ describe('a filled entity', () => {
 
       Entity
 
+      ### Profile
+      Persona: Cast
+
+      ### Items
+      Body: Default (Tall)
+
+      **Starting Items:** none
+
       ### Presence
+      On Map: Always
+
       **Enabled:** none
 
       **Locations:** Old Mill
@@ -244,7 +337,7 @@ describe('a filled location', () => {
       Location
 
       ### Details
-      Starting Location · Inside: Old Mill
+      Starting Location · Inside: Old Mill · Sheltered
 
       **Player Description:** A tall gate.
 
@@ -270,9 +363,22 @@ describe('a filled location', () => {
       - Old Mill: Travel To Here, Distance Far
         - Travel Hint to North Gate: along the race
 
+      ### Items
+      **Starting Items:** none
+
       ### Media
       **Visibility Rules:**
-      - Image 1: Brave is active"
+      - Image 1: Brave is active
+
+      ### Pins
+      **Placeholder Pins:**
+      - Sky = "full"
+
+      ### Openings
+      **gate_night** · Narration · Time: Night · Weather: Rain · Weight: 2
+      The gate is shut.
+
+      You knock."
     `);
   });
 });
@@ -642,7 +748,7 @@ describe('the world’s own script and prompts', () => {
 
 /** For each field, a change the page must show, unless the table skips the field. */
 const ENTITY_CHANGES: { [K in keyof Required<Entity>]: Entity[K] } = {
-  id: 'ana', name: 'Ana', aliases: ['An'], pronouns: 'he/him', quoteColor: 'pink', persona: false, personaOnly: false, customPersona: true,
+  id: 'ana', name: 'Ana', aliases: ['An'], pronouns: 'he/him', quoteColor: 'pink', persona: false, personaOnly: true, customPersona: true,
   body: undefined, type: 'Cook', strangerName: 'Someone', strangerDescription: 'A blur.', playerDescription: 'A cook.', aiDescription: 'They cook.',
   aiSummary: 'The cook.', images: undefined, tags: ['cook'], imageTags: 'man', sound: undefined, model: undefined, vrmPick: undefined,
   locations: ['quay'], enabledWhen: [], kind: 'generic', routines: [{ ...ROUTINE, traversable: 'anywhere' }], knownIn: 'nowhere', onMap: 'always',

@@ -38,7 +38,7 @@ export const WORLD_LISTS = {
   effects: { page: 'effect' },
   slots: { readFor: 'the names in an item’s Slot Rule', gap: temporarySkip('14', 'The Equipment page') },
   bodies: { readFor: 'the names in Modifier rows', gap: temporarySkip('14', 'The Equipment page') },
-  placements: temporarySkip('10', 'The starting items on their owner’s page'),
+  placements: { readFor: 'the starting items on an owner’s page', gap: temporarySkip('14', 'The player’s starting items on the Equipment page') },
   options: { page: 'option' },
 } satisfies Record<keyof World, (PagedList & { gap?: Skip }) | ReadList | Skip>;
 

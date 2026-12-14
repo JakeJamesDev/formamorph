@@ -213,6 +213,7 @@ describe('a rename in each slice the index compares', () => {
     statGroups: [{ id: 'body', name: 'Body', parentId: null }],
     placeholders: [{ id: 'ph-town', name: 'Town', values: [{ id: 'v1', text: 'Ashford' }] }],
     connections: [{ id: 'c1', a: 'gate', b: 'gate', aToB: { hint: 'by ferry' } }],
+    placements: [{ id: 'p1', where: { kind: 'location', id: 'gate' }, quantity: 2, source: { kind: 'item', itemId: 'draught' } }],
     options: [{ id: 'flag', name: 'Flag', type: 'boolean', shownToPlayer: true, midGame: false, default: false }],
   });
   const first = <T extends { name?: string }>(list: T[] | undefined): T[] => list!.map((one, at) => (at === 0 ? { ...one, name: renamed } : one));
@@ -237,7 +238,10 @@ describe('a rename in each slice the index compares', () => {
     slots: { slots: first(input.slots) },
     traitGroups: { traitGroups: first(input.traitGroups) },
     statGroups: { statGroups: first(input.statGroups) },
+    placements: { placements: [{ ...input.placements![0], quantity: 7 }] },
   };
+  // A placement has no name of its own, so its edit is its count.
+  const shownBy: Partial<Record<WorldIndexSlice, string>> = { placements: 'Healing Draught: 7' };
   const textOf = (one: WorldIndexInput) => {
     const { lines, sections } = worldIndexOf(one).pickList();
     return [...lines, ...sections.flat().map((section) => section.markdown)].join('\n');
@@ -245,11 +249,12 @@ describe('a rename in each slice the index compares', () => {
 
   it.each(Object.entries(edits))('%s gives a new index with the new name', (slice, edit) => {
     const before = worldIndexOf(input);
-    expect(textOf(input)).not.toContain(renamed);
+    const shown = shownBy[slice as WorldIndexSlice] ?? renamed;
+    expect(textOf(input)).not.toContain(shown);
     const edited = { ...input, ...edit };
     expect(worldIndexOf(edited)).not.toBe(before);
     // No page prints the name of an entity group or a stat group.
-    if (slice !== 'entityGroups' && slice !== 'statGroups') expect(textOf(edited)).toContain(renamed);
+    if (slice !== 'entityGroups' && slice !== 'statGroups') expect(textOf(edited)).toContain(shown);
   });
 });
 

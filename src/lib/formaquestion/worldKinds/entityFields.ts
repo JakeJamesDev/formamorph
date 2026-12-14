@@ -1,19 +1,27 @@
 /** How an entity reads on its page. */
+import { bodyName } from '@/lib/bodies';
 import { isQuoteSwatch } from '@/lib/coref/speakerPalette';
+import { holdsStartList, personaRole, type PersonaRole } from '@/lib/customPersona';
 import { isGeneric, isUnique } from '@/lib/entityKind';
 import { galleryLinks } from '@/lib/entityImages';
 import { presenceOf } from '@/lib/entityPlaces';
+import { YOU_TARGET } from '@/lib/entityRelationships';
 import { presenceLines, timeText } from '@/lib/locationPresenceReasons';
+import { onMapOf } from '@/lib/onMap';
+import { canOwnSelfOpenings } from '@/lib/openings';
 import { chancePercent } from '@/lib/routineTime';
 import { ENTITY_PANEL_TABS, type EntityPanelTab } from '@/views/entityPanelTabs';
-import type { Entity, EntityRoutine, EntityStart, PatrolStop, ScheduleAction, ScheduleRow, WanderPlace } from '@/types';
+import type { Entity, EntityRoutine, EntityStart, OnMap, PatrolStop, ScheduleAction, ScheduleRow, WanderPlace } from '@/types';
 import { ownedPlaceholderLines } from '../ownedPlaceholders';
 import { entityHost } from './conditionFields';
-import { block, fact, flag, rows, rowText, text, variantText, word, type FieldTable, type RowTable, type VariantTables } from './fieldTable';
+import { block, fact, rows, rowText, text, variantText, word, type FieldTable, type RowTable, type VariantTables } from './fieldTable';
 import { imageRules } from './imageRules';
+import { statsText, traitsText } from './linkFields';
+import { openingsText } from './openingFields';
 import type { PageContext } from './pageContext';
 import { field } from './pageText';
 import { placesWorldOf } from './places';
+import { startingItemsText } from './startingItems';
 import { skip, temporarySkip } from './skips';
 
 const ID = skip('An id');
@@ -94,38 +102,57 @@ function placesField(entity: Entity, page: PageContext): string | undefined {
 // The swatch's editor name is its key with a capital; a test pins that to the English catalog.
 export const quoteColorName = (key: string): string => `${key[0].toUpperCase()}${key.slice(1)}`;
 
-const OWN_PAGE = skip('Each has its own page');
-const PROFILE = temporarySkip('10', 'The Profile facts');
-const OPENINGS = temporarySkip('10', 'The openings and their weights');
+// The editor's words for the Persona roles and On Map; a test pins them to the English catalog.
+export const PERSONA_ROLE_WORDS: Record<PersonaRole, string> = { cast: 'Cast', playable: 'Playable', only: 'Persona-Only', custom: 'Custom Persona' };
+export const ON_MAP_WORDS: Record<OnMap, string> = { always: 'Always', onceMet: 'Once Met', whenNearby: 'When Nearby', never: 'Never' };
+
+// A pick the World Editor cannot show reads as its blank choice, which prints nothing.
+function avatarName({ vrmPick }: Entity, { world }: PageContext): string | undefined {
+  if (vrmPick?.kind === 'default') return "User's Default";
+  const stored = vrmPick?.kind === 'world' ? world.worldOverview?.vrmStore?.[vrmPick.id] : undefined;
+  return stored && (stored.name || 'Unnamed');
+}
+
+/** The Body the entity equips into, as the Items tab's select shows it; nothing while the world has no Body. */
+function bodyPickName({ body }: Entity, { world }: PageContext): string | undefined {
+  const bodies = world.bodies ?? [];
+  if (!bodies.length) return undefined;
+  if (body?.kind === 'none') return 'None';
+  const picked = body && bodies.find((candidate) => candidate.id === body.id);
+  const nameOf = (candidate: (typeof bodies)[number]) => bodyName(candidate) ?? 'Unnamed Body';
+  return picked ? nameOf(picked) : `Default (${nameOf(bodies[0])})`;
+}
+
+function relationshipsText({ relationships }: Entity, page: PageContext): string | undefined {
+  const target = (id: string) => (id === YOU_TARGET ? 'Persona' : page.world.entities.find((entity) => entity.id === id)?.name ?? 'Unknown Entity');
+  const lines = (relationships ?? []).map(({ targetId, label }) => `- ${target(targetId)}’s Role${label.trim() ? `: ${label.trim()}` : ''}`);
+  return lines.length ? `**Relationships:**\n${lines.join('\n')}` : undefined;
+}
+
 const OFF_WORLD = skip('Carried only off-world, between a library and a world');
 
 export const ENTITY_FIELDS: FieldTable<Entity, EntityPanelTab> = {
   tabs: ENTITY_PANEL_TABS,
-  noFacts: {
-    items: temporarySkip('10', 'The Body and starting items'),
-    traits: temporarySkip('10', 'The linked traits'),
-    stats: temporarySkip('10', 'The linked stats'),
-    openings: OPENINGS,
-  },
+  noFacts: {},
   fields: {
     id: ID,
     name: 'title',
-    persona: flag('profile', 'Persona', (entity) => entity.persona),
+    persona: fact('profile', 'Persona', (entity) => PERSONA_ROLE_WORDS[personaRole(entity)]),
     type: fact('profile', 'Type', (entity) => entity.type || undefined),
     pronouns: fact('profile', 'Pronouns', (entity) => entity.pronouns || undefined),
     aliases: fact('profile', 'Aliases', (entity) => entity.aliases?.join(', ') || undefined),
     quoteColor: fact('profile', 'Quote Color', ({ quoteColor }) => (isQuoteSwatch(quoteColor) ? quoteColorName(quoteColor) : undefined)),
     tags: block('profile', (entity) => field('Tags', entity.tags?.join(', '))),
-    strangerName: PROFILE,
-    relationships: PROFILE,
-    vrmPick: temporarySkip('10', 'The Avatar pick'),
-    personaOnly: temporarySkip('10', 'The persona role'),
-    customPersona: temporarySkip('10', 'The persona role'),
+    strangerName: fact('profile', 'Stranger Name', (entity) => entity.strangerName?.trim() || undefined),
+    relationships: block('profile', relationshipsText),
+    vrmPick: fact('profile', 'Avatar', avatarName),
+    personaOnly: { in: 'persona' },
+    customPersona: { in: 'persona' },
     playerDescription: text('descriptions', 'Player Description', (entity) => entity.playerDescription),
     aiDescription: text('descriptions', 'AI Description', (entity) => entity.aiDescription),
     aiSummary: text('descriptions', 'AI Summary', (entity) => entity.aiSummary),
-    strangerDescription: temporarySkip('10', 'The Stranger Description'),
-    body: temporarySkip('10', 'The Body'),
+    strangerDescription: text('descriptions', 'Stranger Description', (entity) => entity.strangerDescription),
+    body: fact('items', 'Body', bodyPickName),
     kind: word('presence', (entity) => (isUnique(entity) ? 'Unique' : isGeneric(entity) ? 'Generic' : undefined)),
     enabledWhen: block('presence', (entity, page) => `**Enabled:** ${page.conditions.rows(entityHost(entity), entity.enabledWhen)}`),
     // The table's entry for the field; the places themselves come from Entity Places.
@@ -134,18 +161,19 @@ export const ENTITY_FIELDS: FieldTable<Entity, EntityPanelTab> = {
     knownIn: block('presence', ({ knownIn }, page) =>
       (Array.isArray(knownIn) ? field('Known In', knownIn.map(page.locationName).join(', ')) : knownIn === 'nowhere' ? '**Known In:** nowhere' : undefined)),
     routines: rows('presence', routinesBlock),
-    onMap: temporarySkip('10', 'When it shows on the map'),
-    traits: OWN_PAGE,
+    // A persona holds only its Start Locations, so the Presence tab has no On Map for it.
+    onMap: fact('presence', 'On Map', (entity) => (holdsStartList(entity) ? undefined : ON_MAP_WORDS[onMapOf(entity)])),
+    traits: rows('traits', traitsText),
     traitGroups: temporarySkip('11', 'The entity’s own trait groups'),
-    traitLinks: temporarySkip('10', 'The linked traits'),
+    traitLinks: { in: 'traits' },
     traitPlacement: skip('Its node’s place in the Traits tree'),
-    stats: OWN_PAGE,
+    stats: rows('stats', statsText),
     statGroups: temporarySkip('11', 'The entity’s own stat groups'),
-    statLinks: temporarySkip('10', 'The linked stats'),
+    statLinks: { in: 'stats' },
     statPlacement: skip('Its node’s place in the Stats tree'),
     placeholders: rows('placeholders', (entity, page) => ownedPlaceholderLines(entity.placeholders, page)),
-    openings: OPENINGS,
-    openingWeights: OPENINGS,
+    openings: rows('openings', (entity, page) => openingsText(entity, canOwnSelfOpenings(entity), page)),
+    openingWeights: { in: 'openings' },
     images: block('profile', (entity, page) => imageRules(galleryLinks(entity), entityHost(entity), page)),
     imageTags: skip('Media: image tags'),
     sound: skip('Media: the sound'),
@@ -157,4 +185,5 @@ export const ENTITY_FIELDS: FieldTable<Entity, EntityPanelTab> = {
     groupId: skip('The editor folder it sits in'),
     order: skip('Sibling order in the editor’s list'),
   },
+  also: [block('items', (entity, page) => startingItemsText({ kind: 'entity', id: entity.id }, page))],
 };
