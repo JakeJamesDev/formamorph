@@ -93,7 +93,7 @@ const short = (entity: Entity) => entity.name.split(' ').at(-1)!;
 /** The book with everyone placed for `playerAt`, Albus following there. */
 function bookAt(playerAt: string) {
   const w = positionWorld(castRoutines(entities), NOW, playerAt, world.locations, connections, () => 0);
-  const rolled = placeAll({ positions: { [sylvie.id]: tavern.id, [corvin.id]: tavern.id, [albus.id]: tavern.id }, uniques: {} }, w);
+  const rolled = placeAll({ positions: { [sylvie.id]: tavern.id, [corvin.id]: tavern.id, [albus.id]: tavern.id }, uniques: {}, hides: {} }, w);
   // Blackwell's Wander may roll him anywhere on it; the keep scenes stand him at the keep.
   const placed = { ...rolled, positions: { ...rolled.positions, [blackwell.id]: keep.id } };
   const follows = playerAt === tavern.id ? { [albus.id]: { ...placed.uniques[albus.id], follow: { mode: 'following' as const } } } : {};

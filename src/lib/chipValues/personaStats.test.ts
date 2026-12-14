@@ -32,7 +32,7 @@ const travelerOwner = { id: 'traveler', name: 'Traveler', stats: [ownHealth, cal
 
 const scene = (over: Partial<ChipScene> = {}): ChipScene => ({
   overview: 'A quiet stretch of coast.',
-  placesOf: positionsIn({ positions: {}, generics: {} }),
+  placesOf: positionsIn({ positions: {}, generics: {}, hides: {} }),
   stats: [health],
   traits: [],
   traitGroups: [],

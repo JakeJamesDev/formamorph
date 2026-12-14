@@ -264,6 +264,7 @@ import {
   type EntityMoveOffer, type FollowerState,
 } from "../lib/entityFollowing";
 import { positionsIn } from "../lib/entityPlaces";
+import { hidesAfterUndo, withStateHides } from "../lib/entityHides";
 import { classifyTurnError, type TurnErrorKind } from "../lib/turnPipeline/turnErrors";
 import { emptyTurnMaterial, type TurnMaterial, type TurnPassSubject, type TurnPlan, type TurnPlanInput, type TurnPrompts, type TurnSettings, type TurnWeatherInput } from "../lib/turnPipeline/turnPlan";
 import { parseTurns, buildVerbatimHistory, buildBandedHistory, extractKeywords, historyReserve, type BandCounts, type TakeScene } from "../lib/turnBanding";
@@ -849,7 +850,9 @@ const GameViewer = ({
     uniqueStates,
     setUniqueStates,
     genericStates,
+    entityHides,
     setGenericStates,
+    setEntityHides,
     currentBook,
     applyFollowerState,
     placeCast,
@@ -1175,8 +1178,8 @@ const GameViewer = ({
   );
   // Where the cast stands now, runtime characters included.
   const liveStandings = useMemo<Standings>(
-    () => ({ positions: { ...runtimePositions(discoveredEntities), ...entityPositions }, generics: genericStates }),
-    [discoveredEntities, entityPositions, genericStates],
+    () => ({ positions: { ...runtimePositions(discoveredEntities), ...entityPositions }, generics: genericStates, hides: entityHides }),
+    [discoveredEntities, entityPositions, genericStates, entityHides],
   );
   // The names a script's diary lines land under, by entity id.
   const diaryNames = useMemo(
@@ -4323,7 +4326,7 @@ const GameViewer = ({
       /** The world the turn's prompts read: the code view, with the followers at the player's side. */
       const sceneBox = (): SceneWrites | null => {
         if (!turnJoin) return codeView;
-        return { ...(codeView ?? {}), positions: turnJoin.positions, uniques: turnJoin.uniques, generics: turnJoin.generics };
+        return { ...(codeView ?? {}), positions: turnJoin.positions, uniques: turnJoin.uniques, generics: turnJoin.generics, hides: turnJoin.hides };
       };
       // An On Call write since the narration's context values were built, which later prompts must read (Q52).
       let narrationBuilt = false;
@@ -6399,13 +6402,14 @@ const GameViewer = ({
   const restoreActionSnapshot = useCallback(({ state, persona: ref }: ActionSnapshot) => {
     const live = saveCurrentGameState();
     const handWritten = { characterData: live.characterData, playerNotes: live.playerNotes, gameplayText: live.gameplayText };
-    if (!loadGameState({ ...state, ...handWritten }, locations, { keepLiveHistory: true })) return;
+    const hides = hidesAfterUndo(live, state, snapshotBook(state), positionWorldAt(storyNow, state.locationId));
+    if (!loadGameState(withStateHides({ ...state, ...handWritten }, hides), locations, { keepLiveHistory: true })) return;
     // Item script runs still in flight belong to the undone action.
     itemRunGenerationRef.current += 1;
     liveItemsRef.current = heldItemsOf({ instances: state.itemInstances ?? [], ledger: state.itemEffects ?? {}, modifiers: withoutTraitCopies(state.modifiers), bodies: state.bodies ?? {} });
     setTraitCascade(null);
     if (ref ? !(personaRef && samePersonaRef(ref, personaRef)) : personaRef) setPersonaRef(ref ?? undefined);
-  }, [saveCurrentGameState, loadGameState, locations, personaRef, setPersonaRef]);
+  }, [saveCurrentGameState, loadGameState, locations, personaRef, setPersonaRef, positionWorldAt, storyNow]);
   /** Undoes the newest entry when `facts` exactly reverses it (Q17). True when it did. */
   const reverseListedAction = useCallback((facts: ListedActionFacts) => {
     const reversal = reversalOf(actionList, facts);
@@ -6936,6 +6940,7 @@ const GameViewer = ({
       setEntityPositions(startPositions);
       setUniqueStates(startBook.uniques);
       setGenericStates(startBook.generics);
+      setEntityHides(startBook.hides);
       setOpeningPlacement(placementOf(startBook));
       setMetEntities([]);
       setStrangerAliases({});
@@ -7291,7 +7296,7 @@ const GameViewer = ({
     const view = {
       entities: buildPlayerViewEntities({
         world: mentionWorld,
-        current: { discoveredEntities, entityPositions, genericStates, uniqueStates, locationId: currentLocationId, metEntities: [...metEntities], strangerAliases },
+        current: { discoveredEntities, entityPositions, genericStates, entityHides, uniqueStates, locationId: currentLocationId, metEntities: [...metEntities], strangerAliases },
         savedVisible, currentVisible: visibleEntities, persona: persona?.entity ?? null, resolve: resolvePH, isEntityOn: inPlay.isEntityOn,
         gate: liveGate, media: worldOverview.mediaList, mediaOverrides: mentionMediaOverrides,
       }),
@@ -7303,7 +7308,7 @@ const GameViewer = ({
       }),
       pickBase: pickListBase(view, presenceById, metEntities),
     };
-  }, [settings.characterMentions, mentionWorld, discoveredEntities, entityPositions, genericStates, uniqueStates, currentLocationId, metEntities,
+  }, [settings.characterMentions, mentionWorld, discoveredEntities, entityPositions, genericStates, entityHides, uniqueStates, currentLocationId, metEntities,
     strangerAliases, savedVisible, visibleEntities, persona, resolvePH, inPlay, liveGate, worldOverview.mediaList, mentionMediaOverrides, presenceById, resolveEntityText]);
   const steadyCardRows = useKeepEqualMap(cardRows, shallowEqualRow);
   const shownQuoteColors = useKeepEqualMap(useMemo(() => cardColors(quoteColors, steadyCardRows), [quoteColors, steadyCardRows]));

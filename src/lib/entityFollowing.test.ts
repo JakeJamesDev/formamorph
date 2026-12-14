@@ -43,7 +43,7 @@ const state = (positions: Record<string, string>, follow: string[] = []): Follow
     startId: startsOf(e)[0].id, lastRun: NOON, ...(e.id === 'tess' && { rowId: 'w', idleEnd: NOON + 600 }),
     ...(follow.includes(e.id) && { follow: { mode: 'following' as const } }),
   }])) as UniqueStates,
-  generics: {},
+  generics: {}, hides: {},
 });
 const AT_INN = { corvin: 'inn', wenna: 'inn', tess: 'inn', clerk: 'inn', albus: 'keep' };
 
@@ -68,7 +68,7 @@ describe('who gets an entity location request', () => {
     const asked = (follow: boolean) => entityMoveSubjects([nell], {
       positions: { nell: 'inn' },
       uniques: { nell: { startId: 'at-inn', lastRun: NOON, rowId: 'gone', ...(follow && { follow: { mode: 'following' as const } }) } },
-      generics: {},
+      generics: {}, hides: {},
     }, 'inn', world('inn', [nell])).map((e) => e.id);
     expect(asked(false)).toEqual([]);
     expect(asked(true)).toEqual(['nell']);

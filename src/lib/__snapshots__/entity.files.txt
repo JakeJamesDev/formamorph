@@ -142,6 +142,7 @@ src/lib/entityCard.ts
 src/lib/entityFile.ts
 src/lib/entityFollowing.ts
 src/lib/entityGroupTree.ts
+src/lib/entityHides.ts
 src/lib/entityImages.ts
 src/lib/entityKind.ts
 src/lib/entityLook.ts

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Entity } from '@/types';
 import { castCourses } from './entityKind';
 import { idsAt, samplePlacement } from './entityPlaces';
-import { EMPTY_BOOK } from './positionEngine';
+import { EMPTY_BOOK, type PositionBook } from './positionEngine';
 import { placeAll, positionWorld, reconcileBook, reseatForOpening } from './positionPlay';
 
 import { herd, yardLocations as locations } from '@/test/entityKindFixture';
@@ -43,6 +43,14 @@ describe('a Generic entity in play', () => {
     const book = reconcileBook(saved, world(300));
     expect(where(book)).toEqual({ grazer: 'barn', sleeper: 'barn' });
     expect('lost' in book.generics).toBe(false);
+  });
+
+  it('keeps the hide of a disabled entity where the player loads, and drops one at another place', () => {
+    const at = (hides: PositionBook['hides']) => reconcileBook(
+      { ...EMPTY_BOOK, generics: { herd: { sleeper: { position: 'barn', lastRun: 300 } } }, hides }, world(300, 'barn'), [], new Set(['herd']),
+    ).hides;
+    expect(at({ herd: 'barn' })).toEqual({ herd: 'barn' });
+    expect(at({ herd: 'field' })).toEqual({});
   });
 
   it('drops the single position and state of a Unique entity the world has since made a Generic entity', () => {

@@ -44,7 +44,7 @@ const ownedStats = {
 
 const scene = (over: Partial<ChipScene> = {}): ChipScene => ({
   overview: 'A river town.',
-  placesOf: positionsIn({ positions: {}, generics: {} }),
+  placesOf: positionsIn({ positions: {}, generics: {}, hides: {} }),
   stats: [health],
   traits: [],
   traitGroups: [],

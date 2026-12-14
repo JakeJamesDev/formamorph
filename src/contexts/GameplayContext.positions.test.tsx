@@ -76,7 +76,7 @@ describe('entity positions in the save', () => {
   it('rolls one Start per Unique entity for a new game, saves it, and keeps it on load', async () => {
     const live = mount();
     // A draw at the top of the range takes each entity's last Start.
-    const book = placeAll({ positions: {}, uniques: {}, generics: {} }, positionWorld(castCourses(WORLD), OPENING, 'keep', LOCATIONS, [], () => 0.99));
+    const book = placeAll({ positions: {}, uniques: {}, generics: {}, hides: {} }, positionWorld(castCourses(WORLD), OPENING, 'keep', LOCATIONS, [], () => 0.99));
     expect(book.uniques.merchant.startId).toBe('at-tower');
     await act(async () => {
       live().setEntityPositions(book.positions);
@@ -251,6 +251,79 @@ describe('entity positions in the save', () => {
     await save(live, 'save-persona');
     await load(live, 'save-persona');
     expect('merchant' in live().entityPositions || 'merchant' in live().uniqueStates).toBe(false);
+  });
+});
+
+describe('the hides in the save', () => {
+  /** Two entities in the keep with the player there, the guard hidden through the panel's own write. */
+  const hideTheGuard = async () => {
+    const live = mount();
+    await act(async () => {
+      live().setCurrentLocation(keep);
+      live().setEntityPositions({ merchant: 'keep', guard: 'keep' });
+      live().setUniqueStates({ merchant: { startId: 'at-keep', lastRun: OPENING }, guard: { startId: 'post', lastRun: OPENING } });
+    });
+    await act(async () => { live().setEntityHidden('guard', true); });
+    return live;
+  };
+
+  it('come back with a saved game', async () => {
+    const live = await hideTheGuard();
+    expect(live().entityHides).toEqual({ guard: 'keep' });
+    await save(live, 'save-hides');
+    await act(async () => { live().setEntityHidden('guard', false); });
+    expect(live().entityHides).toEqual({});
+    await load(live, 'save-hides');
+    expect(live().entityHides).toEqual({ guard: 'keep' });
+  });
+
+  it('are empty after loading a save from before them, whoever was hidden', async () => {
+    const live = await hideTheGuard();
+    await save(live, 'save-no-hides');
+    const record = await getSaveRecord('save-no-hides') as SaveRecord;
+    const { entityHides: hides, ...current } = record.currentState;
+    expect(hides).toEqual({ guard: 'keep' });
+    await putSaveRecord({ ...record, currentState: current });
+    await load(live, 'save-no-hides');
+    expect(live().entityHides).toEqual({});
+  });
+
+  it('write no field while nobody is hidden', async () => {
+    const live = await hideTheGuard();
+    await act(async () => { live().setEntityHidden('guard', false); });
+    expect('entityHides' in live().saveCurrentGameState()).toBe(false);
+  });
+
+  it('end when the player leaves, and stay ended on the way back', async () => {
+    const live = await hideTheGuard();
+    const go = (to: string) => act(async () => { live().placeCast(positionWorld(castCourses([merchant, guard]), OPENING, to, LOCATIONS, [])); });
+    await go('keep');
+    expect(live().entityHides).toEqual({ guard: 'keep' });
+    await go('tower');
+    await go('keep');
+    expect(live().entityHides).toEqual({});
+  });
+
+  it('return to the ones a snapshot holds, on a rewind', async () => {
+    const live = await hideTheGuard();
+    const before = live().saveCurrentGameState();
+    await act(async () => { live().setEntityHidden('guard', false); live().setEntityHidden('merchant', true); });
+    await act(async () => { live().loadGameState(before, LOCATIONS, { keepLiveHistory: true }); });
+    expect(live().entityHides).toEqual({ guard: 'keep' });
+  });
+
+  it("go into the current page's snapshot, and never into one taken elsewhere", async () => {
+    const live = await hideTheGuard();
+    const here = live().saveCurrentGameState();
+    const set = async (locationId: string) => {
+      await act(async () => { live().setGameStates([{ ...here, locationId }]); });
+      await act(async () => { live().setEntityHidden('merchant', true); });
+      return live().gameStates[0].entityHides;
+    };
+    expect(await set('tower')).toEqual({ guard: 'keep' });
+    expect(await set('keep')).toEqual({ guard: 'keep', merchant: 'keep' });
+    await act(async () => { live().setEntityHidden('guard', false); });
+    expect(live().gameStates[0].entityHides).toEqual({ merchant: 'keep' });
   });
 });
 

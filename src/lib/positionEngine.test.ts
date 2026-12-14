@@ -46,7 +46,7 @@ const one = oneRoutineCourse;
 const routine = (schedule: ScheduleRow[], place = 'inn', traversable: Traversable = []): Routine =>
   one({ id: 'mara', starts: [{ id: 's1', place, weight: 1, schedule }], traversable });
 
-const EMPTY: PositionBook = { positions: {}, uniques: {}, generics: {} };
+const EMPTY: PositionBook = { positions: {}, uniques: {}, generics: {}, hides: {} };
 const scene = (now: number, playerAt?: string): PositionScene => ({ locations, connections, now, playerAt });
 
 /** Drives one character through engine calls; `pos` reads where it stands. */
@@ -823,7 +823,7 @@ describe('Routines', () => {
   });
 
   it('reads a v3.7.0 state, which holds one startId, as the first Routine\'s roll', () => {
-    const saved: PositionBook = { positions: { mara: 'market' }, uniques: { mara: { startId: 'stall', lastRun: at(1, 8) } }, generics: {} };
+    const saved: PositionBook = { positions: { mara: 'market' }, uniques: { mara: { startId: 'stall', lastRun: at(1, 8) } }, generics: {}, hides: {} };
     const read = step('day', saved, at(1, 9), seeded(4));
     expect(read.uniques.mara).toMatchObject({ startId: 'stall', routineId: 'day' });
     expect(read.positions.mara).toBe('market');
@@ -832,7 +832,7 @@ describe('Routines', () => {
   });
 
   it('keeps a one-Routine save\'s roll after the author puts a new Routine first (Q34)', () => {
-    const saved: PositionBook = { positions: { mara: 'gate' }, uniques: { mara: { startId: 'post', lastRun: at(1, 20) } }, generics: {} };
+    const saved: PositionBook = { positions: { mara: 'gate' }, uniques: { mara: { startId: 'post', lastRun: at(1, 20) } }, generics: {}, hides: {} };
     // `() => 0` re-rolls night onto the tavern, so a lost roll shows.
     const read = step('night', saved, at(1, 21), () => 0);
     expect(read.uniques.mara).toMatchObject({ startId: 'post', routineId: 'night', rolls: { day: 'forge' } });
@@ -849,7 +849,7 @@ describe('Routines', () => {
     // `() => 0` rolls each Routine's first Start.
     const load = (routines: Course['routines'], startId: string, applying: string) => advancePositions(
       [{ id: 'kit', routines, applying }],
-      { positions: { kit: 'smithy' }, uniques: { kit: { startId, lastRun: at(1, 8) } }, generics: {} }, s, () => 0,
+      { positions: { kit: 'smithy' }, uniques: { kit: { startId, lastRun: at(1, 8) } }, generics: {}, hides: {} }, s, () => 0,
     ).uniques.kit;
     // The saved Start is gone, so the entity rolls again onto the Begins Following Start.
     const rerolled = load([beside], 'gone', 'beside');

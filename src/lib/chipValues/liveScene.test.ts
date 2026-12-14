@@ -47,7 +47,7 @@ const gatesOf = (
 
 const sources = (over: Partial<LiveSceneSources> = {}): LiveSceneSources => ({
   overview: 'A working harbor.',
-  standings: { positions: {}, generics: {} },
+  standings: { positions: {}, generics: {}, hides: {} },
   stats: [grit],
   statPlacement: { groups: [], authored: [grit] },
   traits: [seaLegs],

@@ -6,7 +6,7 @@ import { scriptBookDifference, snapshotBook, withScriptBook } from './scriptBook
 const BASE: FollowerState = {
   positions: { asha: 'hut', bram: 'village' },
   uniques: { asha: { startId: 's1', lastRun: 10, idleEnd: 40, stop: 1 }, bram: { startId: 's2', lastRun: 10, follow: { mode: 'following' } } },
-  generics: { gull: { one: { position: 'well', lastRun: 10 }, two: { position: 'hut', lastRun: 10 } } },
+  generics: { gull: { one: { position: 'well', lastRun: 10 }, two: { position: 'hut', lastRun: 10 } } }, hides: {},
 };
 
 describe('a script book as its difference from a snapshot', () => {
@@ -23,13 +23,22 @@ describe('a script book as its difference from a snapshot', () => {
     const book: FollowerState = {
       positions: { bram: 'well', cora: 'hut' },
       uniques: { bram: { startId: 's2', lastRun: 10 }, cora: { startId: 's3', lastRun: 10 } },
-      generics: { gull: { one: { position: 'well', lastRun: 10 }, two: { lastRun: 10 } }, crow: { one: { position: 'hut', lastRun: 10 } } },
+      generics: { gull: { one: { position: 'well', lastRun: 10 }, two: { lastRun: 10 } }, crow: { one: { position: 'hut', lastRun: 10 } } }, hides: {},
     };
     const difference = scriptBookDifference(book, BASE);
     expect(difference?.positions).toEqual({ asha: null, bram: 'well', cora: 'hut' });
     expect(difference?.uniques).toMatchObject({ asha: null, cora: { startId: 's3' } });
     const saved = JSON.parse(JSON.stringify(difference)) as typeof difference;
     expect(withScriptBook(BASE, saved)).toEqual(book);
+  });
+
+  it('holds a hide made and a hide ended since the snapshot, and reads the snapshot with its own', () => {
+    const base = { ...BASE, hides: { asha: 'hut', gull: 'well' } };
+    const book = { ...BASE, hides: { gull: 'well', bram: 'village' } };
+    const difference = scriptBookDifference(book, base);
+    expect(difference).toEqual({ hides: { asha: null, bram: 'village' } });
+    expect(withScriptBook(base, difference).hides).toEqual(book.hides);
+    expect(snapshotBook({ entityHides: base.hides }).hides).toEqual(base.hides);
   });
 
   it('tells a hold and a wait apart from none', () => {

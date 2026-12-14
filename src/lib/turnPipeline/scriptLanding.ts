@@ -19,6 +19,7 @@ import { appliedStatDeltas, applyRegen, sumDeltas } from '@/lib/statChanges';
 import { starvationLoss, type PlayedSideStats } from '@/lib/starvation';
 import type { OwnerId } from '@/lib/scope';
 import { resolveStatNames, resolveStatText } from '@/lib/resolveWorldNames';
+import { shownGenerics } from '@/lib/entityPlaces';
 import { sandboxMediaOf } from '@/lib/sandboxMedia';
 import { personaEntityId, withMediaWrites } from '@/lib/mediaOverrides';
 import { withLoreWrites } from '@/lib/loreToggles';
@@ -202,7 +203,7 @@ export interface PlaythroughRead extends RunReads {
   /** Live-only: the playthrough's opening. */
   opening: SandboxState['opening'];
   /** Live-only: the places the run reads. */
-  places: Pick<SandboxState, 'positions' | 'genericPositions' | 'followers' | 'waiting' | 'routineNow'>;
+  places: Pick<SandboxState, 'positions' | 'genericPositions' | 'hides' | 'followers' | 'waiting' | 'routineNow'>;
   /** Live-only: the generic states the media read. */
   generics: Parameters<typeof sandboxMediaOf>[0]['generics'];
   /** Live-only: the story time the Effects read. */
@@ -442,7 +443,7 @@ export function assembleScriptRun(world: AuthoredData, read: PlaythroughRead, in
       list: world.mediaList, overrides: baseMedia, entities: world.entities.world,
       personaId: personaEntityId(read.persona),
       locations: world.locations, items: world.items ?? [], itemInstances: itemsNow.instances, music: world.music,
-      generics: read.generics,
+      generics: read.generics && shownGenerics({ generics: read.generics, hides: read.places.hides ?? {} }),
       gate: () => traitGateInput(
         { traits: [...held.acquired], disabledTraitIds: [...held.disabledTraitIds], ownedTraits: held.ownedTraits, stats, entityStats: entityBase },
         { ...runWorld, itemInstances: itemsNow.instances },

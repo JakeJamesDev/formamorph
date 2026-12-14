@@ -49,7 +49,7 @@ const input = (extra: Partial<PlayerViewInput> = {}): PlayerViewInput => ({
 
 const MET = ['mira', 'wolf', 'shade', 'kessa'];
 const presence = computePresence({
-  entities: CAST, runtime: [], positions: {}, generics: {}, followers: [], locationId: null, locations: [], connections: [],
+  entities: CAST, runtime: [], positions: {}, generics: {}, hides: {}, followers: [], locationId: null, locations: [], connections: [],
   persona: null, met: MET, strangerAliases: {}, turns: [],
 }).byId;
 

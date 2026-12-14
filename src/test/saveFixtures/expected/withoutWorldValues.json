@@ -55,6 +55,7 @@
     "entityPositions": {},
     "uniqueStates": {},
     "genericStates": {},
+    "entityHides": {},
     "metEntities": [],
     "seededOwnerIds": null,
     "playedLibraryPersonaIds": [],

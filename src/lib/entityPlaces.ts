@@ -1,8 +1,9 @@
-import type { Connection, Entity, EntityStart, GameLocation } from "@/types";
+import type { Connection, Entity, EntityHides, EntityStart, GameLocation, GenericStates } from "@/types";
 import { PLAYER_START } from "@/lib/playerStart";
 import { everyStart, isGeneric, isUnique, routinePlaces, ungatedPick, type RoutinePick } from "@/lib/entityKind";
 import type { Standings } from "@/lib/entityPresence";
 import { startingLocationIds } from "@/lib/locationGraph";
+import { NO_HIDES } from "@/lib/entityHides";
 import { placesOf, startReach } from "@/lib/positionEngine";
 import { openingBook } from "@/lib/positionPlay";
 
@@ -36,21 +37,40 @@ const membership = (entity: PlacedEntity): string[] => [...(entity.locations ?? 
 
 /** Where `entity` stands in `standings`: a Unique entity at its one place, a Generic entity at each place a Generic
  *  Entity Instance stands, once. An entity with a kind and no Position stands nowhere (Q10). An entity with no kind
- *  stands at its own Position when it has one, a runtime character's included, else at its membership. */
-export function positionOf(entity: PlacedEntity, { positions, generics }: Standings): string[] {
+ *  stands at its own Position when it has one, a runtime character's included, else at its membership. An entity the
+ *  player hides at a place does not stand there. */
+export function positionOf(entity: PlacedEntity, { positions, generics, hides }: Standings): string[] {
   const entityInstances = generics[entity.id];
-  return positionAmong(entity, positions, entityInstances ? { [entity.id]: Object.values(entityInstances).flatMap((g) => g.position ?? []) } : {});
+  return positionAmong(
+    entity, positions, entityInstances ? { [entity.id]: Object.values(entityInstances).flatMap((g) => g.position ?? []) } : {}, hides,
+  );
+}
+
+/** Whether the player hides `entity` at `place` while a body of it stands there. */
+export const isHiddenAt = (entity: PlacedEntity, standings: Standings, place: string): boolean =>
+  standings.hides[entity.id] === place && positionOf(entity, { ...standings, hides: NO_HIDES }).includes(place);
+
+/** The Generic Entity Instances in `standings`, each hidden one with no place. */
+export function shownGenerics({ generics, hides }: Pick<Standings, "generics" | "hides">): GenericStates {
+  const out: GenericStates = { ...generics };
+  for (const [id, hiddenAt] of Object.entries(hides)) {
+    if (!out[id]) continue;
+    out[id] = Object.fromEntries(Object.entries(out[id]).map(([startId, { position, ...state }]) =>
+      [startId, position === undefined || position === hiddenAt ? state : { ...state, position }]));
+  }
+  return out;
 }
 
 /** `positionOf` over a reader that keeps only the places each Generic entity's Generic Entity Instances stand at. */
 export function positionAmong(
   entity: PlacedEntity, positions: Readonly<Record<string, string>>, genericPlaces: Readonly<Record<string, readonly string[]>>,
+  hides: Readonly<EntityHides>,
 ): string[] {
   const at = positions[entity.id];
-  if (at !== undefined) return [at];
   const places = genericPlaces[entity.id];
-  if (places) return unique(places);
-  return hasKind(entity) ? [] : membership(entity);
+  const stands = at !== undefined ? [at] : places ? unique(places) : hasKind(entity) ? [] : membership(entity);
+  const hiddenAt = hides[entity.id];
+  return hiddenAt === undefined ? stands : stands.filter((place) => place !== hiddenAt);
 }
 
 /** The Position answer over `standings`. */

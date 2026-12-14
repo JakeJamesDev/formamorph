@@ -42,6 +42,28 @@ describe('EntityListRow outside a running game', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it('hides and shows from the eye without opening the row', () => {
+    const onClick = vi.fn();
+    const onToggleHidden = vi.fn();
+    const row = (hidden: boolean, hideLocked = false) =>
+      <EntityListRow label="Hesk" hidden={hidden} hideLocked={hideLocked} onClick={onClick} onToggleHidden={onToggleHidden} onRemove={vi.fn()} />;
+    const { rerender } = render(row(false));
+    const eye = screen.getByRole('button', { name: 'Hide Hesk', pressed: false });
+    fireEvent.click(eye);
+    rerender(row(true));
+    expect(screen.getByRole('button', { name: 'Show Hesk', pressed: true })).toBe(eye);
+    fireEvent.click(eye);
+    expect(onToggleHidden).toHaveBeenCalledTimes(2);
+    rerender(row(true, true));
+    expect(eye).toBeDisabled();
+    // The browser gives a click on a disabled button to what holds it.
+    fireEvent.click(eye.parentElement!);
+    expect(onToggleHidden).toHaveBeenCalledTimes(2);
+    expect(onClick).not.toHaveBeenCalled();
+    // Remove keeps the end of the row.
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Hesk', 'Show Hesk', 'Remove Hesk']);
+  });
+
   it('marks a follower, and no one else', () => {
     render(<><EntityListRow label="Bram" following /><EntityListRow label="Hesk" /></>);
     expect(screen.getAllByRole('img', { name: 'Following you' })).toHaveLength(1);

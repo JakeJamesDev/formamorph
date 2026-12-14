@@ -1,6 +1,6 @@
 # 01: Hide Button
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -26,14 +26,29 @@ Spec: Q1 (player leaves), Q3–Q7, D1 (a late copy is hidden), D4, D5; "The stor
 
 ## Acceptance criteria
 
-- [ ] A hidden entity is missing from the here roster, nearby, the AI's scene values, the map's cast and script input. One shared case list covers a Unique, a Generic, a runtime and a no-kind entity
-- [ ] A hidden entity is still met, known, and listed where a context needs no location
-- [ ] Hiding a Generic entity hides every copy at that location, a later arrival included, and no copy elsewhere
-- [ ] The eye hides and shows, its label and pressed state change, and the row keeps its index
-- [ ] No eye on In Scene, follower and persona rows; disabled during a turn; absent on an earlier page; a click opens no popup
-- [ ] The hide ends when the player leaves, and the entity is visible on return
-- [ ] A save round trip keeps hides, an old save loads with none, and a rewind and a reroll restore the earlier ones
-- [ ] In the preview, two clicks at the same point hide and then show the entity
-- [ ] Frames of a hidden row, unselected and selected: `.scratch/frames/hidden-row-dark.png` and `.scratch/frames/hidden-row-light.png` at 1440 wide, `.scratch/frames/hidden-row-mobile.png` at 390 wide
+- [x] A hidden entity is missing from the here roster, nearby, the AI's scene values, the map's cast and script input. One shared case list covers a Unique, a Generic, a runtime and a no-kind entity. *`entityHides.test.ts`: one case list of the four kinds against every reader; `GameViewer.hides.test.tsx` reads the live narration request and a script; the agreement suite runs a third book with hides.*
+- [x] A hidden entity is still met, known, and listed where a context needs no location. *`entityHides.test.ts`, the met, known and placeless readers of the same case list.*
+- [x] Hiding a Generic entity hides every copy at that location, a later arrival included, and no copy elsewhere. *`entityHides.test.ts`, the Generic cases, with a late copy and a copy elsewhere.*
+- [x] The eye hides and shows, its label and pressed state change, and the row keeps its index. *`EntityListRow.test.tsx` and `GamePanels.test.tsx`, "the eye".*
+- [x] No eye on In Scene, follower and persona rows; disabled during a turn; absent on an earlier page; a click opens no popup. *`GamePanels.test.tsx`, "the eye".*
+- [x] The hide ends when the player leaves, and the entity is visible on return. *`GameplayContext.positions.test.tsx`, travel out and back; `GameViewer.hides.test.tsx`, a return after a turn elsewhere shows it, and a trip canceled before sending keeps the hide (D7).*
+- [x] A save round trip keeps hides, an old save loads with none, and a rewind and a reroll restore the earlier ones. *`saveCodec.test.ts`, the save fixtures, and `GameViewer.hides.test.tsx` for a failed turn, a rewind, a narration re-roll and a stats re-roll.*
+- [x] In the preview, two clicks at the same point hide and then show the entity. *Port 5249, the `entityPresence` fixture: the button under the point read Hide, Show, Hide. No dialog opened and the row order held.*
+- [x] Frames of a hidden row, unselected and selected: `.scratch/frames/hidden-row-dark.png` and `.scratch/frames/hidden-row-light.png` at 1440 wide, `.scratch/frames/hidden-row-mobile.png` at 390 wide. *all three stored.*
 
 For you: whether the muted row and the eye read clearly at a glance, in the Entities tab.
+
+## Landed
+
+Frames: `.scratch/hide-entities-01/frames/hidden-row-dark.png`, `.scratch/hide-entities-01/frames/hidden-row-light.png`, `.scratch/hide-entities-01/frames/hidden-row-mobile.png`.
+
+⚠️ Additive save-shape change: a state gains `entityHides`, and a stored turn's `scriptBook` gains `hides`. An old save loads with no hides.
+
+Known limit: a hide of a runtime character the player then removes stays in the save until the player leaves. Nothing reads it.
+
+**Not verified**:
+
+- Two masks have no test that fails without them, because no input shows a difference: the `sceneBox` hides in `GameViewer.tsx`, where the live standings hold the same hides, and the hides in `turnOneRead.ts`, where nobody can be hidden yet.
+- The eye on a real touch device. The mobile frame is a 390-wide browser.
+
+**For you**: whether the muted row and the eye read clearly at a glance, in the Entities tab.

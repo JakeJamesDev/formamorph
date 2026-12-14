@@ -5,6 +5,7 @@ import { daypart, MINUTES_PER_DAY } from "@/lib/gameClock";
 import {
   allowedPlaces, isKeptOffNow, moveUniqueByScript, partWays, startFollowing, startWaiting, waitUntil, type PositionBook, type WaitLength,
 } from "@/lib/positionEngine";
+import { positionOf } from "@/lib/entityPlaces";
 import { followerIds, placeAll, withPlayerAt, type PositionWorld } from "@/lib/positionPlay";
 import { fixedEnglish } from "@/lib/fixedEnglish";
 
@@ -117,7 +118,7 @@ export function entityMoveSubjects(
     if (following.has(entity.id)) return true;
     const routine = world.uniques.get(entity.id);
     const st = state.uniques[entity.id];
-    if (!routine || !st || st.follow || state.positions[entity.id] !== playerLocationId) return false;
+    if (!routine || !st || st.follow || !positionOf(entity, state).includes(playerLocationId)) return false;
     if (runtimeIds.has(entity.id) && !cast.inScene.has(entity.id)) return false;
     return !isKeptOffNow(routine, st, scene.now);
   });

@@ -27,6 +27,7 @@ const following = (ids: string[], positions: Record<string, string>) => ({
   positions: { ...play.entityPositions, ...positions },
   uniques: { ...play.uniqueStates, ...Object.fromEntries(ids.map((id) => [id, { ...play.uniqueStates[id], follow: { mode: 'following' as const } }])) },
   generics: play.genericStates,
+  hides: play.entityHides,
 });
 
 const worldWith = (over: Partial<World> = {}): World => ({

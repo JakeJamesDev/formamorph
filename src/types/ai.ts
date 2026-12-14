@@ -1,5 +1,5 @@
 import type { WorldMetadata } from './world';
-import type { EntityPositions, GenericStates, InventoryOwner, InventoryPassOp, UniqueStates } from './gameplay';
+import type { EntityHides, EntityPositions, GenericStates, InventoryOwner, InventoryPassOp, UniqueStates } from './gameplay';
 import type { TurnScriptMemory } from '@/lib/scriptMemory';
 import type { ReplayedTrigger, SavedScriptWrites } from '@/lib/statCodeTurn';
 
@@ -271,6 +271,7 @@ export interface SavedScriptBook {
   positions?: { [id: string]: EntityPositions[string] | null };
   uniques?: { [id: string]: UniqueStates[string] | null };
   generics?: { [id: string]: GenericStates[string] | null };
+  hides?: { [id: string]: EntityHides[string] | null };
 }
 
 /** One Script World Tool call a turn made. */

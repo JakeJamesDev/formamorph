@@ -55,7 +55,7 @@ const lore: DictionaryEntry[] = [
 
 const scene = (over: Partial<ChipScene> = {}): ChipScene => ({
   overview: 'A quiet stretch of coast.',
-  placesOf: positionsIn({ positions: {}, generics: {} }),
+  placesOf: positionsIn({ positions: {}, generics: {}, hides: {} }),
   stats: [health],
   traits: [saltborn, lightSleeper],
   traitGroups,

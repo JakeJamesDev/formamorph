@@ -23,7 +23,7 @@ const herald: Entity = { id: 'herald', name: 'Herald', knownIn: ['old-town'], ai
 
 const scene = (entities: Entity[], over: Partial<ChipScene> = {}): ChipScene => ({
   overview: '', stats: [], traits: [], traitGroups: [], persona: null,
-  placesOf: positionsIn({ positions: {}, generics: {} }),
+  placesOf: positionsIn({ positions: {}, generics: {}, hides: {} }),
   location: northGate, locations, connections: [], entities,
   presentIds: ['guard'], inSceneIds: ['guard'], lore: [], notes: '', time: null,
   resolve: (text) => text,

@@ -3,7 +3,7 @@ import { idsAt, positionsIn } from '@/lib/entityPlaces';
 import { renderEntityRoster, type RosterOpts } from '@/lib/locationContext';
 
 /** Where each test entity stands with no live positions: an entity with no kind at its own list. */
-export const AS_LISTED = positionsIn({ positions: {}, generics: {} });
+export const AS_LISTED = positionsIn({ positions: {}, generics: {}, hides: {} });
 
 /** The ids of `entities` at `place` with no live positions. */
 export const idsAsListed = (place: string | null | undefined, entities: readonly Entity[]): string[] => idsAt(place, entities, AS_LISTED);

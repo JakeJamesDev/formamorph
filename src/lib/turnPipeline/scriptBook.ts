@@ -32,8 +32,9 @@ export function scriptBookDifference(book: FollowerState, base: FollowerState): 
   const positions = differing(book.positions, base.positions, (a, b) => a === b);
   const uniques = differing(book.uniques, base.uniques, (a, b) => scriptReadKey(a) === scriptReadKey(b));
   const generics = differing(book.generics, base.generics, (a, b) => !differing(a, b, (x, y) => scriptReadKey(x) === scriptReadKey(y)));
-  return positions || uniques || generics
-    ? { ...(positions ? { positions } : {}), ...(uniques ? { uniques } : {}), ...(generics ? { generics } : {}) }
+  const hides = differing(book.hides, base.hides, (a, b) => a === b);
+  return positions || uniques || generics || hides
+    ? { ...(positions ? { positions } : {}), ...(uniques ? { uniques } : {}), ...(generics ? { generics } : {}), ...(hides ? { hides } : {}) }
     : undefined;
 }
 
@@ -42,14 +43,20 @@ export const withScriptBook = (base: FollowerState, saved: SavedScriptBook | und
   positions: withDifference(base.positions, saved.positions),
   uniques: withDifference(base.uniques, saved.uniques),
   generics: withDifference(base.generics, saved.generics),
+  hides: withDifference(base.hides, saved.hides),
 } : base);
 
+/** `saved` for a page whose hide of `entityId` is about to change from `was`, so the turn's scripts still read `was`. */
+export const withHideRead = (saved: SavedScriptBook | undefined, entityId: string, was: string | undefined): SavedScriptBook =>
+  (saved?.hides && entityId in saved.hides ? saved : { ...saved, hides: { ...saved?.hides, [entityId]: was ?? null } });
+
 /** The book a snapshot holds. The characters `turnId` discovered are left out: they joined after its scripts read it. */
-export function snapshotBook(state: Pick<GameState, 'entityPositions' | 'uniqueStates' | 'genericStates' | 'discoveredEntities'>, turnId?: string): FollowerState {
+export function snapshotBook(state: Pick<GameState, 'entityPositions' | 'uniqueStates' | 'genericStates' | 'entityHides' | 'discoveredEntities'>, turnId?: string): FollowerState {
   const runtime = (state.discoveredEntities ?? []).filter((d) => turnId === undefined || d.sourceTurnId !== turnId);
   return {
     positions: { ...runtimePositions(runtime), ...state.entityPositions },
     uniques: state.uniqueStates ?? {},
     generics: state.genericStates ?? {},
+    hides: state.entityHides ?? {},
   };
 }

@@ -112,6 +112,7 @@
       }
     },
     "genericStates": {},
+    "entityHides": {},
     "metEntities": [],
     "seededOwnerIds": null,
     "playedLibraryPersonaIds": [],

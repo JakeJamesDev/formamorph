@@ -1,6 +1,6 @@
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import type {
-  CascadeOffTraitIds, CodeBounds, CodePins, Connection, Currency, Dictionary, Effect, ModifierLedger, Entity, EntityPositions, EntityStatValues, GameLocation, Item, ItemInstance, LoreToggles,
+  CascadeOffTraitIds, CodeBounds, CodePins, Connection, Currency, Dictionary, Effect, ModifierLedger, Entity, EntityHides, EntityPositions, EntityStatValues, GameLocation, Item, ItemInstance, LoreToggles,
   OwnedTraitStates, Placeholder, Placement, PersonaRef, PlayerStat, RuntimeItem, Script, Slot, Trait,
 } from '@/types';
 import { i18n } from '@/i18n/instance';
@@ -92,6 +92,8 @@ export interface SandboxState {
   positions?: Readonly<EntityPositions>;
   /** The places each Generic entity's Generic Entity Instances stand at, by entity id. Absent ⇒ a Generic entity stands nowhere. */
   genericPositions?: Readonly<Record<string, readonly string[]>>;
+  /** The entities the player hides, each with the place it then does not stand at. Absent ⇒ none. */
+  hides?: Readonly<EntityHides>;
   /** The ids of the entities following the player. Absent ⇒ none. */
   followers?: readonly string[];
   /** The ids of the followers left waiting. Absent ⇒ none. */

@@ -266,7 +266,13 @@ With **Measured Clock** off, every turn costs the same **Time Per Turn**, so the
     wikiAnchor: '-entities-in-game',
     body: `The entities at your location that haven't taken part in the story in the last 3 turns.
 
-When the story shows one, it moves to **In Scene**. An entity moves back here after 3 turns without taking part.`,
+When the story shows one, it moves to **In Scene**. An entity moves back here after 3 turns without taking part.
+
+**Hiding an entity**
+
+Select the **Hide** button (eye icon) beside an entry to hide that entity for now. The entry's name dims, and the AI no longer reads the entity as being at your location. Select the button again to show the entity.
+
+When you leave the location, the entity shows again by itself.`,
   },
   // For a player mid-story wondering who a name in their scene list is.
   'game.entities.inScene': {

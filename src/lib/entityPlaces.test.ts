@@ -155,18 +155,18 @@ describe('Position', () => {
   const book = placeAll(EMPTY_BOOK, positionWorld(castCourses(CAST), NOON, 'town', LOCATIONS, [ROAD], () => 0, 'town'));
 
   it('puts a Unique entity at its one place', () => {
-    expect(positionOf(MARA, { positions: { mara: 'well' }, generics: {} })).toEqual(['well']);
+    expect(positionOf(MARA, { positions: { mara: 'well' }, generics: {}, hides: {} })).toEqual(['well']);
     expect(positionOf(GUIDE, book)).toEqual([book.positions.guide]);
   });
 
   it('puts a Generic entity at each place a Generic Entity Instance stands, once', () => {
     const generics = { crows: { c1: { position: 'well', lastRun: 0 }, c2: { position: 'well', lastRun: 0 } } };
-    expect(positionOf(CROWS, { positions: {}, generics })).toEqual(['well']);
+    expect(positionOf(CROWS, { positions: {}, generics, hides: {} })).toEqual(['well']);
   });
 
   it('puts an entity with a kind and no Position nowhere', () => {
-    expect(positionOf(MARA, { positions: {}, generics: {} })).toEqual([]);
-    expect(positionOf(CROWS, { positions: {}, generics: {} })).toEqual([]);
+    expect(positionOf(MARA, { positions: {}, generics: {}, hides: {} })).toEqual([]);
+    expect(positionOf(CROWS, { positions: {}, generics: {}, hides: {} })).toEqual([]);
   });
 
   it('reads an entity with no kind from its membership', () => {
@@ -177,14 +177,14 @@ describe('Position', () => {
     const records = [{ entity: { id: 'stranger', name: 'Stranger' }, locationId: 'market', sourceTurnId: 't' }];
     const [runtime] = discoveredAsEntities(records);
     // Its saved anchor, under the book's positions (Q41).
-    const at = (book: Record<string, string>) => positionOf(runtime, { positions: { ...runtimePositions(records), ...book }, generics: {} });
+    const at = (book: Record<string, string>) => positionOf(runtime, { positions: { ...runtimePositions(records), ...book }, generics: {}, hides: {} });
     expect(at({})).toEqual(['market']);
     expect(at({ stranger: 'forest' })).toEqual(['forest']);
-    expect(positionOf(runtime, { positions: {}, generics: {} })).toEqual([]);
+    expect(positionOf(runtime, { positions: {}, generics: {}, hides: {} })).toEqual([]);
   });
 
   it('inverts in cast order', () => {
-    const standings = { positions: { mara: 'well', guide: 'town' }, generics: { crows: { c1: { position: 'well', lastRun: 0 } } } };
+    const standings = { positions: { mara: 'well', guide: 'town' }, generics: { crows: { c1: { position: 'well', lastRun: 0 } } }, hides: {} };
     expect(idsAt('well', CAST, positionsIn(standings))).toEqual(['mara', 'crows', 'statue']);
     expect(idsAtAny(['town', 'forest'], CAST, positionsIn(standings))).toEqual(['guide', 'statue']);
   });

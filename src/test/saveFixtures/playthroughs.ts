@@ -9,7 +9,7 @@ import type { TellMap } from '@/lib/scriptTells';
 import type { TurnTextEdits } from '@/lib/turnTextEdits';
 import type { AppliedTraitValues } from '@/lib/traitRuntime';
 import type {
-  BodyRuntime, CascadeOffTraitIds, CharacterData, ChatMessage, CodePins, Dictionary, DiscoveredEntity, EntityPositions,
+  BodyRuntime, CascadeOffTraitIds, CharacterData, ChatMessage, CodePins, Dictionary, DiscoveredEntity, EntityHides, EntityPositions,
   EntityStatValues, EntityVisualPreference, GameLocation, GameState, GenericStates, ImageAttachment, ItemEffectLedger, ItemInstance,
   LogEntry, LoreToggles, MediaOverrides, ModifierLedger, OpeningPlacement, OwnedTraitStates, PersonaRef, PlaceholderRolls,
   PlayerStat, RuntimeItem, SceneEntity, Trait, UniqueStates, WeatherKind, WorldOptionValues,
@@ -29,6 +29,7 @@ export interface Playthrough {
   entityPositions?: EntityPositions;
   uniqueStates?: UniqueStates;
   genericStates?: GenericStates;
+  entityHides?: EntityHides;
   metEntities?: string[];
   seededOwnerIds?: string[];
   playedLibraryPersonaIds?: string[];
@@ -112,6 +113,7 @@ export const FULL_PLAYTHROUGH: Required<Playthrough> = {
   entityPositions: { wren: 'pier', bram: 'cellar', mara: 'cellar' },
   uniqueStates: { wren: { startId: 'at-pier', lastRun: 420 }, bram: { startId: 'at-cellar', lastRun: 420 }, mara: { startId: 'at-pier', lastRun: 120 } },
   genericStates: { crowd: { 'crowd-start': { position: 'pier', lastRun: 420 } } },
+  entityHides: { crowd: 'pier' },
   metEntities: ['wren'],
   seededOwnerIds: ['wren', 'bram'],
   playedLibraryPersonaIds: ['library-heron'],

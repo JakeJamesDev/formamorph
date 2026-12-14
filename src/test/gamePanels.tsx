@@ -194,7 +194,7 @@ function seedTurns(gameplay: Gameplay, turns: TurnFixture[], page: number, stats
   const history = turnHistory(turns);
   gameplay.setFullMessageHistory(history);
   // Each turn's snapshot holds where the cast stood, as a real one does.
-  const standing = { entityPositions: book.positions, uniqueStates: book.uniques, genericStates: book.generics };
+  const standing = { entityPositions: book.positions, uniqueStates: book.uniques, genericStates: book.generics, entityHides: book.hides };
   gameplay.setGameStates(turns.map((turn) => ({ ...standing, ...snapshotFixture(turn, stats) })));
   // GameViewer shows the viewed page's pair; the panels read this rather than slicing the history themselves.
   gameplay.setDisplayedMessages(history.slice((page - 1) * 2, page * 2));
@@ -211,6 +211,7 @@ function placeAtOpening(gameplay: Gameplay, world: World): PositionBook {
   gameplay.setEntityPositions(book.positions);
   gameplay.setUniqueStates(book.uniques);
   gameplay.setGenericStates(book.generics);
+  gameplay.setEntityHides(book.hides);
   return book;
 }
 

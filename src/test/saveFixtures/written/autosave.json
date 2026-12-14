@@ -115,6 +115,9 @@
         }
       }
     },
+    "entityHides": {
+      "crowd": "pier"
+    },
     "metEntities": [
       "wren"
     ],
@@ -376,6 +379,9 @@
           }
         }
       },
+      "entityHides": {
+        "crowd": "pier"
+      },
       "metEntities": [
         "wren"
       ],
@@ -635,6 +641,9 @@
             "lastRun": 420
           }
         }
+      },
+      "entityHides": {
+        "crowd": "pier"
       },
       "metEntities": [
         "wren"
@@ -997,6 +1006,9 @@
               }
             }
           },
+          "entityHides": {
+            "crowd": "pier"
+          },
           "metEntities": [
             "wren"
           ],
@@ -1276,6 +1288,9 @@
                       "lastRun": 420
                     }
                   }
+                },
+                "entityHides": {
+                  "crowd": "pier"
                 },
                 "metEntities": [
                   "wren"
@@ -1561,6 +1576,9 @@
                   "lastRun": 420
                 }
               }
+            },
+            "entityHides": {
+              "crowd": "pier"
             },
             "metEntities": [
               "wren"

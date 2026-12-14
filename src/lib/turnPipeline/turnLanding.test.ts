@@ -527,7 +527,7 @@ describe('landTurn — the cast and the places a turn\'s scripts read', () => {
   const bram: Entity = { id: 'bram', name: 'Bram', kind: 'unique', routines: oneRoutine([{ id: 'hall', place: HALL.id, weight: 1, schedule: [] }], 'anywhere') } as Entity;
   const courses = castCourses([bram], [], ungatedPick);
   const START: FollowerState = {
-    positions: { bram: PIER.id }, uniques: { bram: { startId: 'hall', lastRun: 600, follow: { mode: 'following' } } }, generics: {},
+    positions: { bram: PIER.id }, uniques: { bram: { startId: 'hall', lastRun: 600, follow: { mode: 'following' } } }, generics: {}, hides: {},
   };
   const SENT_BACK: StatCodeLanding = {
     gateStats: scoped({}),

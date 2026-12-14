@@ -1,8 +1,9 @@
 import { PLAYER_START } from "@/lib/playerStart";
 import type {
-  Connection, DiscoveredEntity, EntityPositions, EntityStart, FollowState, GenericStates, UniqueState, UniqueStates, PatrolStop, PositionHold,
+  Connection, DiscoveredEntity, EntityHides, EntityPositions, EntityStart, FollowState, GenericStates, UniqueState, UniqueStates, PatrolStop, PositionHold,
   GenericEntityInstanceState, ScheduleAction, ScheduleRange, ScheduleRow, Traversable, WanderPlace,
 } from "@/types";
+import { NO_HIDES } from "@/lib/entityHides";
 import { reachableFrom, type LocationLink } from "@/lib/locationGraph";
 import { MINUTES_PER_DAY, nextDaypartEdge } from "@/lib/gameClock";
 
@@ -81,15 +82,17 @@ export interface PositionScene extends PlaceGraph {
   playerStart?: string;
 }
 
-/** Where each Unique entity stands with its engine state, and each Generic entity's Generic Entity Instances. */
+/** Where each Unique entity stands with its engine state, each Generic entity's Generic Entity Instances, and whom the
+ *  player hides. Places are the true ones: a Hide masks them where Position is answered. */
 export interface PositionBook {
   positions: EntityPositions;
   uniques: UniqueStates;
   generics: GenericStates;
+  hides: Readonly<EntityHides>;
 }
 
 /** A book with nobody placed yet. */
-export const EMPTY_BOOK: PositionBook = { positions: {}, uniques: {}, generics: {} };
+export const EMPTY_BOOK: PositionBook = { positions: {}, uniques: {}, generics: {}, hides: NO_HIDES };
 
 /** The wait lengths a follower can be given (Q8). */
 export type WaitLength = "hour" | "thisDaypart" | "nextDaypart";
@@ -472,7 +475,7 @@ export function advancePositions(
     else positions[id] = body.pos;
     uniques[id] = tidy(body.st);
   }
-  return { positions, uniques, generics };
+  return { positions, uniques, generics, hides: book.hides };
 }
 
 /** The places each Generic entity's Generic Entity Instances stand at, deduped, by Generic entity id. */

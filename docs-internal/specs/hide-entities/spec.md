@@ -35,6 +35,9 @@ Filled in by this spec, not asked. Each follows from a ruling or from existing b
 - **D3** A hidden entity that narration names is not recorded as taking part in that turn. Otherwise showing it again would jump its row to In Scene, away from the cursor.
 - **D4** The eye button is disabled while a turn runs, and is absent when the player views an earlier page.
 - **D5** Hides are part of the turn's saved state. A rewind or a reroll restores them as they were at that point.
+- **D6** (ticket 01) A hide or show made between turns is also written to the current page's snapshot, as a manual stat edit is. A reroll of the next turn keeps it, and the page shows the hides as the player left them.
+- **D7** (ticket 01) Undoing an Action List entry keeps the live hides when the player stays at the same location. Undoing a travel brings back the hides from before it. Walking back on the map before sending is the same undo: no turn passed, so the player never left in the story and Q1 does not apply.
+- **D8** (ticket 01) The eye never changes the entity view. A hidden entity still counts for the view's fallback pick. The view sits above the list, so a change there could remove it and move the eye away from the cursor.
 
 ## User Stories
 
@@ -94,7 +97,7 @@ Filled in by this spec, not asked. Each follows from a ruling or from existing b
 - An overdue move happens on the next engine step. An entity that narration called over and the player then hid goes back to its **Schedule** the same way.
 - Idle times, holds and Patrol stops keep their current meaning.
 - An entity with no kind has no Routine, so only the player leaving, naming it or the eye ends its hide.
-- Narration can neither call a hidden entity over nor start its follow, the same refusal an Away row gives. It gets no location request.
+- Narration can neither call a hidden entity over nor start its follow, the same refusal an Away row gives. It gets no location request; ticket 01 owns that part with the other direct readers of a stored position.
 
 **Ending a hide**
 
@@ -115,7 +118,7 @@ Filled in by this spec, not asked. Each follows from a ruling or from existing b
 
 **Glossary**
 
-- The first ticket adds the term for a hidden entity. The **Away** entry lists "hidden" as a word to avoid, so the new entry must state the difference: Away is authored in a Schedule, a hide is the player's and is temporary.
+- The first ticket adds the term **Hide**: the player's temporary choice to treat an entity at one location as Away. The **Away** entry lists "hidden" as a word to avoid, so the new entry must state the difference: Away is authored in a Schedule, a hide is the player's and is temporary.
 
 ## Testing Decisions
 

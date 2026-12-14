@@ -33,7 +33,7 @@ const sailor: Entity = {
 const ghost: Entity = { id: "ghost", name: "Ghost" }; // placed nowhere
 const cast = [alice, bartender, gull, ghost];
 
-const NOBODY: Standings = { positions: {}, generics: {} };
+const NOBODY: Standings = { positions: {}, generics: {}, hides: {} };
 const at = (place: string | null | undefined, entities: Entity[], standings = NOBODY) => idsAt(place, entities, positionsIn(standings));
 
 describe("the rosters with nobody placed", () => {
@@ -157,19 +157,19 @@ describe("placedIn", () => {
 describe("the rosters in play read Position", () => {
   it("list a Generic entity once at each place its Generic Entity Instances stand, and nowhere else it lists", () => {
     const generics = { "bar-keep": { "bar-keep-1": { position: "docks", lastRun: 0 }, "bar-keep-2": { position: "docks", lastRun: 0 } } };
-    expect(at("bar", cast, { positions: {}, generics })).toEqual(["alice"]);
-    expect(at("docks", cast, { positions: {}, generics })).toEqual(["bar-keep", "gull"]);
+    expect(at("bar", cast, { positions: {}, generics, hides: {} })).toEqual(["alice"]);
+    expect(at("docks", cast, { positions: {}, generics, hides: {} })).toEqual(["bar-keep", "gull"]);
   });
 
   it("put a positioned entity at its position only", () => {
-    const standings = { positions: { "bar-keep": "docks" }, generics: {} };
+    const standings = { positions: { "bar-keep": "docks" }, generics: {}, hides: {} };
     expect(at("bar", cast, standings)).toEqual(["alice"]);
     expect(at("docks", cast, standings)).toEqual(["bar-keep", "gull"]);
     expect(idsAtAny(["bar"], cast, positionsIn(standings))).toEqual(["alice"]);
   });
 
   it("keep an entity without a position at every location it lists", () => {
-    const standings = { positions: { gull: "bar" }, generics: {} };
+    const standings = { positions: { gull: "bar" }, generics: {}, hides: {} };
     expect(at("bar", cast, standings)).toEqual(["alice", "bar-keep", "gull"]);
     expect(at("docks", cast, standings)).toEqual(["bar-keep"]);
   });
@@ -177,7 +177,7 @@ describe("the rosters in play read Position", () => {
   // A list a world stored before kinds owned their routine (Q10).
   const stale: Entity = { id: "stale", name: "Stale", kind: "unique", routines: oneRoutine([]), locations: ["bar", "docks"] };
   it("stand an entity with a kind, a stale stored list and no Position nowhere, through every roster", () => {
-    const standings = { positions: { "bar-keep": "docks" }, generics: {} };
+    const standings = { positions: { "bar-keep": "docks" }, generics: {}, hides: {} };
     const withStale = [...cast, stale];
     for (const place of ["bar", "docks"]) {
       expect(at(place, withStale, standings)).not.toContain("stale");

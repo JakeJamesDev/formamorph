@@ -227,9 +227,11 @@ interface PlayLookup {
 
 /** The fields `entity` adds from play: its text resolved, where it stands, whether it follows, and its routine. */
 function playFields(
-  entity: Entity, { positions, genericPositions, followers, waiting, routineNow }: Pick<SandboxState, 'positions' | 'genericPositions' | 'followers' | 'waiting' | 'routineNow'>,
+  entity: Entity,
+  { positions, genericPositions, hides, followers, waiting, routineNow }: Pick<SandboxState, 'positions' | 'genericPositions' | 'hides' | 'followers' | 'waiting' | 'routineNow'>,
   resolve: ResolveText, { runtime, placeName }: PlayLookup,
 ): Partial<CodeEntity> {
+  const standsAt = positionAmong(entity, positions ?? {}, genericPositions ?? {}, hides ?? {});
   const at = positions?.[entity.id];
   const routine = routineNow?.[entity.id];
   // A runtime character runs as a Unique entity (Q56, Q224).
@@ -245,8 +247,8 @@ function playFields(
     description: resolve(entity.aiDescription ?? '', entity), summary: resolve(entity.aiSummary ?? '', entity),
     aliases: (entity.aliases ?? []).map((alias) => resolve(alias, entity)),
     pronouns: resolve(entity.pronouns ?? '', entity),
-    ...(at ? { locationId: at } : {}),
-    locationIds: positionAmong(entity, positions ?? {}, genericPositions ?? {}),
+    ...(at && standsAt.includes(at) ? { locationId: at } : {}),
+    locationIds: standsAt,
     ...(followers?.includes(entity.id) ? { following: true } : {}),
     ...(waiting?.includes(entity.id) ? { waiting: true } : {}),
   };

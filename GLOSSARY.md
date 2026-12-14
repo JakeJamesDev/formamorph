@@ -190,8 +190,12 @@ _Avoid_: locked, busy
 The places a **Unique** entity may go beyond its **Schedule**, or Anywhere, set per **Routine**. Pulls and follows reach only the places its **Start**'s Schedule uses, in any row, plus the applying Routine's list. An empty list means Schedule places only.
 _Avoid_: range, Can Follow
 
+**Hide**:
+The player's temporary choice to treat an entity at one location as **Away**. It covers every copy of a **Generic** entity there. The entity keeps its true place, which only the position engine, the save and the Hide itself read; every other reader finds no **Position** there. A **Generic** entity's picture still follows the copy that stands there. It ends when the player shows the entity, when the player leaves, or when no body of the entity is left there. **Away** is authored in a **Schedule**; a Hide is the player's, and it is saved with the turn.
+_Avoid_: Away (authored in a **Schedule**), Remove (deletes a runtime character), hidden entity (a stranger)
+
 **Look Around**:
-Everyone here the player would see if they looked around: **In Scene** first, then the quiet ones, each under their label. It feeds the Entities tab.
+Everyone here the player would see if they looked around: **In Scene** first, then the quiet ones and the ones the player hides, in cast order, each under their label. It feeds the Entities tab.
 _Avoid_: scene list, roster
 
 **Item**:

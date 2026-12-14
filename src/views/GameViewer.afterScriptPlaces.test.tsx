@@ -106,7 +106,7 @@ async function walkToTheWell(
       bram: { ...play.uniqueStates.bram, follow: { mode: 'following' as const } },
       maela: { ...play.uniqueStates.maela, follow: { mode: 'following' as const } },
     },
-    generics: play.genericStates,
+    generics: play.genericStates, hides: {},
   }));
 
   // The player walks to the well with Bram, Maela waits, and the reply calls Asha over from the hut.

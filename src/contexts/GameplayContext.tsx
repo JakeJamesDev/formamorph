@@ -36,6 +36,8 @@ import { pageAssistantIndex, pageNextActionIndex, placeSnapshot } from '../lib/t
 import { isWeatherKind } from '@/lib/weather';
 import { appliedValuesOf, withTraitCopies } from '../lib/traitCopies';
 import { backfillEntityStats, entityStatDeltas, withEntityStatValue } from '../lib/entityStats';
+import { NO_HIDES, withHide, withStateHides } from '../lib/entityHides';
+import { withHideRead } from '../lib/turnPipeline/scriptBook';
 import { movedPositions, runtimePositions, withRuntimePositions, type FollowerState } from '../lib/entityFollowing';
 import { followerIds, placeAll, waitingIds, type PositionWorld } from '../lib/positionPlay';
 import { deltasOf, useStatDeltas } from '../lib/useStatDeltas';
@@ -65,6 +67,7 @@ import type {
   GenericStates,
   EntityStatChanges,
   EntityStatValues,
+  EntityHides,
   EntityPositions,
   OpeningPlacement,
   ImageAttachment,
@@ -96,6 +99,7 @@ import type {
   OwnedTraitStates,
   WorldVrmStore,
   SupporterCopyMarker,
+  AITurnResult,
 } from '@/types';
 import type { OpeningKey } from '../lib/drawnOpening';
 import WorldStorageService from '../services/WorldStorageService';
@@ -201,6 +205,13 @@ function useProvideGameplay() {
     genericStatesRef.current = next;
     setGenericStatesState(next);
   }, []);
+  // Whom the player hides, each with where. Snapshotted per turn too.
+  const [entityHides, setHidesState] = useState<Readonly<EntityHides>>(NO_HIDES);
+  const entityHidesRef = useRef<Readonly<EntityHides>>(NO_HIDES);
+  const setEntityHides = useCallback((next: Readonly<EntityHides>) => {
+    entityHidesRef.current = next;
+    setHidesState(next);
+  }, []);
   const entityFollowers = useMemo(() => followerIds(uniqueStates), [uniqueStates]);
   const entityWaiting = useMemo(() => waitingIds(uniqueStates), [uniqueStates]);
   /** The followers as the latest write left them, ahead of the render. */
@@ -239,17 +250,19 @@ function useProvideGameplay() {
     positions: { ...runtimePositions(discoveredRef.current), ...entityPositionsRef.current },
     uniques: uniqueStatesRef.current,
     generics: genericStatesRef.current,
+    hides: entityHidesRef.current,
   }), []);
   /** Puts a book in place: its engine state, and the positions that differ from the live ones. */
   const applyFollowerState = useCallback((state: FollowerState) => {
     const live = currentBook();
     setUniqueStates(state.uniques);
     if (state.generics !== live.generics) setGenericStates(state.generics);
+    if (state.hides !== live.hides) setEntityHides(state.hides);
     const moved = movedPositions(state.positions, live.positions);
     const gone = Object.keys(live.positions).filter((id) => !(id in state.positions) && !runtimeIdsRef.current.has(id));
     if (gone.length) setEntityPositions((positions) => Object.fromEntries(Object.entries(positions).filter(([id]) => !gone.includes(id))));
     if (Object.keys(moved).length) placeMoved(moved);
-  }, [currentBook, setUniqueStates, setGenericStates, setEntityPositions, placeMoved]);
+  }, [currentBook, setUniqueStates, setGenericStates, setEntityHides, setEntityPositions, placeMoved]);
   /** Every Unique entity placed by the engine for `world`: the clock moved or the player did. */
   const placeCast = useCallback((world: PositionWorld) => {
     applyFollowerState(placeAll(currentBook(), world));
@@ -475,11 +488,11 @@ function useProvideGameplay() {
 
   const snapshotThisRender = useCallback((): GameState => buildStateSnapshot({
     globalStats, globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats, entityStatChanges,
-    entityPositions, uniqueStates, genericStates, metEntities, seededOwnerIds, playedLibraryPersonaIds, strangerAliases, codePins,
+    entityPositions, uniqueStates, genericStates, entityHides, metEntities, seededOwnerIds, playedLibraryPersonaIds, strangerAliases, codePins,
     loreToggles, mediaOverrides, worldOptionValues, itemInstances, runtimeItems, itemEffects, modifiers, bodies, visibleEntities,
     discoveredEntities, suppressedCharacterNames, logEntries, currentLocation, gameTime, startHour, weather, playerStartLocationId,
     openingPlacement, fullMessageHistory, characterData, choices, isGameStarted, playerNotes,
-  }, { timestamp: new Date().toISOString(), gameplayText: getGameplayText(), currentPage }), [globalStats, globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats, entityPositions, uniqueStates, genericStates, metEntities, seededOwnerIds, playedLibraryPersonaIds, strangerAliases, entityStatChanges, codePins, loreToggles, mediaOverrides, worldOptionValues, itemInstances, runtimeItems, itemEffects, modifiers, bodies, visibleEntities, discoveredEntities, suppressedCharacterNames, logEntries,
+  }, { timestamp: new Date().toISOString(), gameplayText: getGameplayText(), currentPage }), [globalStats, globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats, entityPositions, uniqueStates, genericStates, entityHides, metEntities, seededOwnerIds, playedLibraryPersonaIds, strangerAliases, entityStatChanges, codePins, loreToggles, mediaOverrides, worldOptionValues, itemInstances, runtimeItems, itemEffects, modifiers, bodies, visibleEntities, discoveredEntities, suppressedCharacterNames, logEntries,
       currentLocation, gameTime, startHour, weather, playerStartLocationId, openingPlacement, fullMessageHistory, characterData, choices, isGameStarted, playerNotes, currentPage]);
   /** Snapshot the live gameplay state through the Save Codec.
    *
@@ -502,6 +515,7 @@ function useProvideGameplay() {
       setEntityPositions(gameState.entityPositions ?? {});
       setUniqueStates(gameState.uniqueStates ?? {});
       setGenericStates(gameState.genericStates ?? {});
+      setEntityHides(gameState.entityHides ?? NO_HIDES);
       setMetEntities(gameState.metEntities ?? []);
       setSeededOwnerIds(gameState.seededOwnerIds ?? null);
       setPlayedLibraryPersonaIds(gameState.playedLibraryPersonaIds ?? []);
@@ -569,7 +583,7 @@ function useProvideGameplay() {
       addSystemLogEntry(loadStateFailed);
       return false;
     }
-  }, [addSystemLogEntry, resetEntityStats, clearStatDeltas, setEntityPositions, setUniqueStates, setGenericStates]);
+  }, [addSystemLogEntry, resetEntityStats, clearStatDeltas, setEntityPositions, setUniqueStates, setGenericStates, setEntityHides]);
 
   /** Persist the current turn to IndexedDB as a flat envelope (`currentState` + `stateHistory` +
    *  `APP_VERSION`), stamping `worldName`/`worldId` for per-world folders. A fresh `id` creates a new save;
@@ -872,11 +886,9 @@ function useProvideGameplay() {
   const viewNotes = viewedSnapshot
     ? (viewedTurn?.notes ?? viewedSnapshot.playerNotes ?? '')
     : playerNotes;
-  // Route a notes edit to the right place: the live scratchpad on the current page, else patch the viewed
-  // turn's assistant message so the edit sticks to that turn only.
-  const setViewNotes = useCallback((text: string) => {
-    if (currentPage >= totalPages) { setPlayerNotes(text); return; }
-    const idx = pageAssistantIndex(currentPage, messagesPerPage);
+  // Rewrites one page's stored turn.
+  const patchPageTurn = useCallback((page: number, patch: (turn: AITurnResult) => AITurnResult) => {
+    const idx = pageAssistantIndex(page, messagesPerPage);
     setFullMessageHistory((prev) => {
       const msg = prev[idx];
       if (!msg || msg.role !== 'assistant') return prev;
@@ -884,10 +896,16 @@ function useProvideGameplay() {
       const parsed = parseTurnContent(msg.content);
       if (!parsed) return prev;
       const next = [...prev];
-      next[idx] = { ...msg, content: serializeTurnContent({ ...parsed, notes: text }) };
+      next[idx] = { ...msg, content: serializeTurnContent(patch(parsed)) };
       return next;
     });
-  }, [currentPage, totalPages, messagesPerPage]);
+  }, [messagesPerPage]);
+  // Route a notes edit to the right place: the live scratchpad on the current page, else patch the viewed
+  // turn's assistant message so the edit sticks to that turn only.
+  const setViewNotes = useCallback((text: string) => {
+    if (currentPage >= totalPages) { setPlayerNotes(text); return; }
+    patchPageTurn(currentPage, (turn) => ({ ...turn, notes: text }));
+  }, [currentPage, totalPages, patchPageTurn]);
 
   // A manual stat edit (the in-game slider) is authoritative post-turn state, so it must also update the
   // current page's snapshot — the mechanical baseline a later regenerate of the *next* turn restores from
@@ -913,6 +931,23 @@ function useProvideGameplay() {
       ? placeSnapshot(prev, idx, { ...prev[idx], entityStats: withEntityStatValue(prev[idx].entityStats, ownerId, statId, value) })
       : prev));
   }, [currentPage, entityStatChanges]);
+
+  /** Hides `entityId` where the player stands, or shows it. The page's snapshot takes it too, so a re-roll of the next
+   *  turn keeps it, and the page's own turn keeps the Hide its scripts read. A page snapshotted somewhere else is left
+   *  alone. */
+  const setEntityHidden = useCallback((entityId: string, hidden: boolean) => {
+    const at = currentLocation?.id;
+    if (!at) return;
+    setEntityHides(withHide(entityHidesRef.current, entityId, hidden ? at : null));
+    const idx = currentPage - 1;
+    const page = gameStates[idx];
+    if (page?.locationId !== at) return;
+    setGameStates((prev) => (prev[idx]
+      ? placeSnapshot(prev, idx, withStateHides(prev[idx], withHide(prev[idx].entityHides ?? NO_HIDES, entityId, hidden ? at : null)))
+      : prev));
+    const was = page.entityHides?.[entityId];
+    patchPageTurn(currentPage, (turn) => ({ ...turn, scriptBook: withHideRead(turn.scriptBook, entityId, was) }));
+  }, [currentLocation, currentPage, gameStates, patchPageTurn, setEntityHides]);
 
   // An undone manual edit puts the old value back into the current page's snapshot, which the edit patched.
   const revertManualStatEditPage = useCallback((ownerId: string | null, statId: string, value: number) => {
@@ -992,6 +1027,9 @@ function useProvideGameplay() {
     setUniqueStates,
     genericStates,
     setGenericStates,
+    entityHides,
+    setEntityHides,
+    setEntityHidden,
     currentBook,
     applyFollowerState,
     placeCast,

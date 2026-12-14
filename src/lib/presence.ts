@@ -1,6 +1,6 @@
-import type { Connection, Entity, EntityPositions, GameLocation, GenericStates } from '@/types';
+import type { Connection, Entity, EntityHides, EntityPositions, GameLocation, GenericStates } from '@/types';
 import { ancestors, parentLookup } from './ancestors';
-import { positionsIn } from './entityPlaces';
+import { isHiddenAt, positionsIn } from './entityPlaces';
 import { findNameMatches } from './entityMatch';
 import type { StrangerLabels } from './locationContext';
 import { startPlacesOf } from './entityPlaces';
@@ -32,6 +32,8 @@ export interface PresenceInput {
   positions: Readonly<EntityPositions>;
   /** Where each Generic entity's Generic Entity Instances stand. */
   generics: Readonly<GenericStates>;
+  /** Whom the player hides, each with where. */
+  hides: Readonly<EntityHides>;
   followers: readonly string[];
   locationId: string | null | undefined;
   locations: readonly Pick<GameLocation, 'id' | 'parentId' | 'isStarting'>[];
@@ -48,9 +50,11 @@ export interface PresenceInput {
 
 export interface EntityPresence {
   entity: Entity;
-  /** Where it stands. */
+  /** Where it stands. It stands nowhere the player hides it. */
   position: string[];
   where: Where;
+  /** The player hides it here. */
+  hidden: boolean;
   met: boolean;
   /** Whether the player knows the entity's name: met, or unmet with no Stranger Name. */
   known: boolean;
@@ -61,7 +65,7 @@ export interface EntityPresence {
 
 export interface Presence {
   byId: ReadonlyMap<string, EntityPresence>;
-  /** Everyone here with a label: In Scene first, then the quiet ones. */
+  /** Everyone here with a label: In Scene first, then the quiet ones and the hidden ones together in cast order. */
   lookAround: EntityPresence[];
   /** Everyone here with a label who took part lately. */
   inScene: EntityPresence[];
@@ -230,10 +234,11 @@ export function computePresence(input: PresenceInput): Presence {
     const met = isMet(entity);
     const known = met || !hidesName(entity);
     const label = known ? entity.name : strangerLabel(entity, input.strangerAliases);
-    byId.set(entity.id, { entity, position, where, met, known, inScene: where === 'here' && recentIds.has(entity.id), label });
+    const hidden = !!locationId && isHiddenAt(entity, input, locationId);
+    byId.set(entity.id, { entity, position, where, hidden, met, known, inScene: where === 'here' && recentIds.has(entity.id), label });
   }
   const all = [...byId.values()];
-  const shown = all.filter((p) => p.where === 'here' && p.label !== null);
+  const shown = all.filter((p) => (p.where === 'here' || p.hidden) && p.label !== null);
   const inScene = shown.filter((p) => p.inScene);
   return {
     byId,

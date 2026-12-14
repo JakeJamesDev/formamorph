@@ -36,6 +36,7 @@ const presence = (over: Partial<PresenceInput> = {}) => computePresence({
   runtime: [],
   positions: {},
   generics: {},
+  hides: {},
   followers: [],
   locationId: 'hall',
   locations: LOCATIONS,

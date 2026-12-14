@@ -28,5 +28,6 @@ export const SAVE_TYPE_DECISIONS: readonly SaveTypeDecision[] = [
   { hash: 'c9f19248f1cb2b67', decision: 'additive', note: 'Item delete: an Action List entry may be a `delete` of an Item Instance at a place, which is never told.' },
   { hash: 'c8db3c8369bcc49e', decision: 'additive', note: 'Runtime item slots: a runtime item may carry an Either of `slotRule`; a load drops any other rule.' },
   { hash: '7ade5fa03aef0d2b', decision: 'additive', note: 'Runtime item edit: an Action List entry may be an `edit` of a runtime item, with its changed fields before and after, which is never told.' },
+  { hash: 'd43a9e7417b20a17', decision: 'additive', note: 'Hide: a state gains `entityHides`, the entities the player hides, each with its location, and a stored turn\'s `scriptBook` gains `hides`; absent reads as none.' },
 ];
 /* eslint-enable no-restricted-syntax */

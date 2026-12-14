@@ -294,7 +294,17 @@ describe('playerViewWorld', () => {
     });
 
     it('places a met entity at its one Position', () => {
-      expect(cutAt({ warden: 'hall' }).livePlaces).toEqual({ positions: { warden: 'hall' }, genericPositions: {} });
+      expect(cutAt({ warden: 'hall' }).livePlaces).toEqual({ positions: { warden: 'hall' }, genericPositions: {}, hides: {} });
+    });
+
+    it('carries the hide of a met entity at a met place, and no other', () => {
+      const base = reach();
+      const hidden = (entityHides: Record<string, string>) => playerViewWorld(
+        { ...world, entities: [routined, STRANGER] }, { ...base, current: { ...base.current, entityPositions: { warden: 'hall' }, entityHides } },
+      ).livePlaces;
+      expect(hidden({ warden: 'hall' })).toEqual({ positions: {}, genericPositions: {}, hides: { warden: 'hall' } });
+      expect(hidden({ stranger: 'gate' })?.hides).toEqual({});
+      expect(hidden({ warden: 'vault' })?.hides).toEqual({});
     });
 
     it('places it nowhere when its Position is a place the player has not met, or when it has none', () => {

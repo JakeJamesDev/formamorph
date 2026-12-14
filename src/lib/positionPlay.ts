@@ -4,6 +4,7 @@ import {
 } from "@/lib/positionEngine";
 import type { SandboxState } from "@/lib/statCodeTurn";
 import { castCourses, ungatedPick, type RoutinePick } from "@/lib/entityKind";
+import { withoutEndedHides } from "@/lib/entityHides";
 import { storyMinute } from "@/lib/gameClock";
 
 /**
@@ -65,18 +66,18 @@ export function routineReadings(world: PositionWorld, uniques: Readonly<UniqueSt
 }
 
 /** What a script reads of `book` placed in `world`: each Unique entity's place and routine, each Generic entity's
- *  Generic Entity Instance positions, and who follows or waits. */
+ *  Generic Entity Instance positions, whom the player hides, and who follows or waits. */
 export const scriptPlaces = (
   book: PositionBook, world: PositionWorld,
-): Pick<SandboxState, "positions" | "genericPositions" | "followers" | "waiting" | "routineNow"> => ({
-  positions: book.positions, genericPositions: genericPlaces(book.generics), followers: followerIds(book.uniques), waiting: waitingIds(book.uniques),
+): Pick<SandboxState, "positions" | "genericPositions" | "hides" | "followers" | "waiting" | "routineNow"> => ({
+  positions: book.positions, genericPositions: genericPlaces(book.generics), hides: book.hides, followers: followerIds(book.uniques), waiting: waitingIds(book.uniques),
   routineNow: routineReadings(world, book.uniques),
 });
 
 /** Every Unique entity and every Generic Entity Instance placed for `world.scene`: the engine's one step. A disabled
- *  entity stays where it is and its clock pauses, so it resumes there (Q23, Q38). */
+ *  entity stays where it is and its clock pauses, so it resumes there (Q23, Q38). Ended Hides are dropped. */
 export const placeAll = (book: PositionBook, world: PositionWorld): PositionBook =>
-  paused(advancePositions([...world.uniques.values(), ...world.generics.values()], book, world.scene, world.random), world);
+  withoutEndedHides(paused(advancePositions([...world.uniques.values(), ...world.generics.values()], book, world.scene, world.random), world), world);
 
 /** `book` with each disabled entity's engine times moved up to `world.scene.now`, so no time passes for it. */
 function paused(book: PositionBook, world: PositionWorld): PositionBook {
@@ -120,7 +121,7 @@ export function reconcileBook(
     const start = uniques[id] ? undefined : world.uniques.get(id)?.routines[0]?.starts.find((s) => s.place === at);
     if (start) uniques[id] = { startId: start.id, lastRun: world.scene.now };
   }
-  const placed = placeAll({ positions, uniques, generics }, world);
+  const placed = placeAll({ positions, uniques, generics, hides: book.hides }, world);
   const joining = legacyFollowers.filter((id) => world.uniques.has(id) && !placed.uniques[id]?.follow);
   if (!joining.length) return placed;
   const following = { ...placed.uniques };
@@ -136,7 +137,7 @@ export function reconcileBook(
 /** `book` without the entries of `ids`. */
 function withoutIds(book: PositionBook, ids: ReadonlySet<string>): PositionBook {
   const drop = <T>(record: Readonly<Record<string, T>>) => Object.fromEntries(Object.entries(record).filter(([id]) => !ids.has(id)));
-  return { positions: drop(book.positions), uniques: drop(book.uniques), generics: drop(book.generics) };
+  return { positions: drop(book.positions), uniques: drop(book.uniques), generics: drop(book.generics), hides: drop(book.hides) };
 }
 
 /** `placed` with each of `held`'s stored entries from `stored` put back as they were, at a place that still exists. */
@@ -155,7 +156,8 @@ function withHeld(placed: PositionBook, stored: PositionBook, held: ReadonlySet<
     if (at !== undefined) positions[id] = at;
     if (stored.uniques[id]) uniques[id] = stored.uniques[id];
   }
-  return { positions, uniques, generics };
+  const heldHides = Object.fromEntries(Object.entries(stored.hides).filter(([id]) => held.has(id)));
+  return withoutEndedHides({ positions, uniques, generics, hides: { ...placed.hides, ...heldHides } }, world);
 }
 
 /**
@@ -186,7 +188,7 @@ export function reseatForOpening(book: PositionBook, world: PositionWorld): Posi
     generics[id] = Object.fromEntries(Object.entries(entityInstances).flatMap(([startId, p]) =>
       (playerAt !== undefined && p.position === playerAt ? [[startId, { ...p, lastRun: now }]] : [])));
   }
-  return placeAll({ positions, uniques, generics }, world);
+  return placeAll({ positions, uniques, generics, hides: book.hides }, world);
 }
 
 /** The book a new game at `playerAt` opens with at the start of the story, each Unique entity from the first Start

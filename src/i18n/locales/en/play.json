@@ -93,6 +93,8 @@
   },
   "entityList": {
     "following": "Following you",
+    "hide": "Hide {{name}}",
+    "show": "Show {{name}}",
     "remove": "Remove {{name}}"
   },
   "item": {

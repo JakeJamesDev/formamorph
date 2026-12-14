@@ -57,7 +57,7 @@ describe('a stored save under Entity Places', () => {
     const discovered = stored.discoveredEntities ?? [];
     const cast = [...world.entities, ...discoveredAsEntities(discovered)];
     // The oracle: the cast where the stored positions put it.
-    const standingsBefore = { positions: { ...runtimePositions(discovered), ...(stored.entityPositions ?? {}) }, generics: stored.genericStates ?? {} };
+    const standingsBefore = { positions: { ...runtimePositions(discovered), ...(stored.entityPositions ?? {}) }, generics: stored.genericStates ?? {}, hides: {} };
     const before = world.locations.map((l) => idsAt(l.id, cast, positionsIn(standingsBefore)));
 
     const live = mount();
@@ -66,7 +66,7 @@ describe('a stored save under Entity Places', () => {
     const loaded = live();
     const castAfter = [...world.entities, ...discoveredAsEntities(loaded.discoveredEntities)];
     const placesOf = positionsIn({
-      positions: { ...runtimePositions(loaded.discoveredEntities), ...loaded.entityPositions }, generics: loaded.genericStates,
+      positions: { ...runtimePositions(loaded.discoveredEntities), ...loaded.entityPositions }, generics: loaded.genericStates, hides: {},
     });
     const after = world.locations.map((l) => idsAt(l.id, castAfter, placesOf));
 
@@ -93,7 +93,7 @@ describe('a runtime character through a save and a load (Q41)', () => {
     expect(loaded).toEqual([met]);
     const cast = discoveredAsEntities(loaded);
     expect(cast.map((e) => 'locations' in e)).toEqual([false]);
-    const placesOf = positionsIn({ positions: { ...runtimePositions(loaded), ...live().entityPositions }, generics: live().genericStates });
+    const placesOf = positionsIn({ positions: { ...runtimePositions(loaded), ...live().entityPositions }, generics: live().genericStates, hides: {} });
     expect(PLACES.map((l) => idsAt(l.id, cast, placesOf))).toEqual([[], ['sailor']]);
   });
 });
@@ -130,7 +130,7 @@ describe('the opening placement in the save (Q24)', () => {
     expect(live().openingPlacement).toEqual(placementOf(rolled));
     expect(owners(openingPlacesOf(live().openingPlacement, cast, world, 'dock'))).toEqual(['ferryman']);
     // Where he stands now leaves him out of the dock's pool.
-    expect(owners(positionsIn({ positions: live().entityPositions, generics: {} }))).toEqual([]);
+    expect(owners(positionsIn({ positions: live().entityPositions, generics: {}, hides: {} }))).toEqual([]);
   });
 
   it('loads a save without the field, whose redraw reads the Sample Placement at the page-one start', async () => {

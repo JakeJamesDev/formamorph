@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import type {
-  Effect, ModifierLedger, Connection, Currency, Entity, EntityPositions, GameLocation, GenericStates, InventoryOwner, UniqueStates, Item, ItemInstance, Placement, RuntimeItem, OwnedTraitStates, Placeholder, PlayerStat, Trait, TraitGroup,
+  Effect, ModifierLedger, Connection, Currency, Entity, EntityHides, EntityPositions, GameLocation, GenericStates, InventoryOwner, UniqueStates, Item, ItemInstance, Placement, RuntimeItem, OwnedTraitStates, Placeholder, PlayerStat, Trait, TraitGroup,
   WeatherKind,
 } from '@/types';
 import { movementStates } from '../movementTag';
@@ -114,6 +114,8 @@ export interface SceneWrites {
   uniques?: Readonly<UniqueStates>;
   /** Where the turn's moves left each Generic entity's Generic Entity Instances, over the live ones. */
   generics?: Readonly<GenericStates>;
+  /** Whom the turn's moves left hidden, over the live ones. */
+  hides?: Readonly<EntityHides>;
   /** The authored cast with names and Stranger Names under the box's pins, over the live entries by id. */
   entities?: readonly Entity[];
   /** The stranger labels read from `entities`. */
@@ -139,6 +141,7 @@ export function liveChipScene(
   const placesOf = positionsIn({
     positions: box?.positions ? { ...sources.standings.positions, ...box.positions } : sources.standings.positions,
     generics: box?.generics ?? sources.standings.generics,
+    hides: box?.hides ?? sources.standings.hides,
   });
   // The box's cast replaces the live entries by id; a runtime character keeps its own.
   const boxCastById = box?.entities && new Map(box.entities.map((e) => [e.id, e]));

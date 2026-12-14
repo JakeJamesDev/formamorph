@@ -302,6 +302,67 @@ describe('LeftPanel', () => {
     expect(screen.getAllByRole('img', { name: 'Following you' })).toHaveLength(1);
   });
 
+  describe('the eye', () => {
+    const eyes = () => screen.queryAllByRole('button', { name: /^(Hide|Show) (?!Entity View)/ }).map((b) => b.getAttribute('aria-label'));
+    const CAST = [{ id: 'e1', name: 'Hesk' }, { id: 'e2', name: 'Bram' }, { id: 'e3', name: 'Mara' }, { id: 'e4', name: 'Odo' }];
+    /** Mara takes part, Odo follows, and Hesk and Bram are quiet. */
+    const stage = (over: { page?: number } = {}) => {
+      const world = LOOK_WORLD(CAST);
+      const view = renderLeftPanel({ entities: world.entities as never }, {
+        world: { ...world, entities: [...world.entities, { id: 'me', name: 'Kate', persona: true, locations: [HERE_ID] }] } as never,
+        turns: [{ narration: 'Mara waves.', entities: ['Mara'], locationId: HERE_ID }, { narration: 'Mara nods.', entities: ['Mara'], locationId: HERE_ID }],
+        ...over,
+        seed: (gameplay) => {
+          stageYard(gameplay);
+          gameplay.setPersonaRef({ source: 'world', entityId: 'me' });
+          gameplay.setUniqueStates({ e4: { startId: 's', lastRun: 0, follow: { mode: 'following' } } });
+        },
+      });
+      openEntitiesTab();
+      return view;
+    };
+
+    it('hides and shows a quiet entity in its place, and opens nothing', () => {
+      const view = stage();
+      const before = rowNames();
+      expect(eyes()).toEqual(['Hide Hesk', 'Hide Bram']);
+      fireEvent.click(screen.getByRole('button', { name: 'Hide Hesk' }));
+      expect(view.gameplay().entityHides).toEqual({ e1: HERE_ID });
+      expect(rowNames()).toEqual(before);
+      expect(eyes()).toEqual(['Show Hesk', 'Hide Bram']);
+      fireEvent.click(screen.getByRole('button', { name: 'Show Hesk' }));
+      expect(view.gameplay().entityHides).toEqual({});
+      expect(rowNames()).toEqual(before);
+      expect(view.gameplay().selectedEntityId).toBeUndefined();
+      expect(view.props.onEntityClick).not.toHaveBeenCalled();
+    });
+
+    it('is on no In Scene, follower or persona row', () => {
+      stage();
+      expect(rowNames()).toEqual(expect.arrayContaining(['Kate', 'Mara', 'Odo']));
+      expect(eyes().filter((label) => /Kate|Mara|Odo/.test(label ?? ''))).toEqual([]);
+    });
+
+    it('is off while a turn runs', () => {
+      const view = stage();
+      act(() => view.gameplay().setIsWaitingForAI(true));
+      expect(screen.getByRole('button', { name: 'Hide Hesk' })).toBeDisabled();
+      act(() => view.gameplay().setIsWaitingForAI(false));
+      expect(screen.getByRole('button', { name: 'Hide Hesk' })).toBeEnabled();
+    });
+
+    it('is gone on an earlier page', () => {
+      const view = stage({ page: 1 });
+      act(() => view.gameplay().setGameStates((states) => states.map((s, i) => (i === 0 ? { ...s, entityHides: { e1: HERE_ID } } : s))));
+      expect(rowNames()).toEqual(expect.arrayContaining(['Hesk', 'Bram']));
+      expect(eyes()).toEqual([]);
+      // The page shows whom it had hidden, though nobody is hidden now.
+      expect(view.gameplay().entityHides).toEqual({});
+      expect(screen.getByText('Hesk')).toHaveClass('text-muted-foreground');
+      expect(screen.getByText('Bram')).not.toHaveClass('text-muted-foreground');
+    });
+  });
+
   describe('a stranger', () => {
     const SYLVIE = { id: 'e1', name: 'Sylvie Thornwhistle', strangerName: 'a hooded figure', strangerDescription: 'Face hidden.' };
     const WORLD = LOOK_WORLD([SYLVIE, { id: 'e2', name: 'Bram' }]);

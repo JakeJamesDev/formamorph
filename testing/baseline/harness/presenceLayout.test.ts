@@ -34,7 +34,7 @@ const positions = { ana: 'square', ben: 'square', cal: 'forge', ivy: 'tavern', d
 const scene = (over: Partial<ChipScene> = {}): ChipScene => ({
   overview: '', stats: [], traits: [], traitGroups: [], persona: null,
   location: square, locations: [square, forge, tavern, chapel], connections, entities: cast,
-  presentIds: ['ana', 'ben'], inSceneIds: ['ana'], placesOf: positionsIn({ positions, generics: {} }),
+  presentIds: ['ana', 'ben'], inSceneIds: ['ana'], placesOf: positionsIn({ positions, generics: {}, hides: {} }),
   lore: [], notes: '', time: null, resolve: (t) => t,
   movement: { ben: { follow: 'waiting', strict: false }, cal: { strict: true } },
   ...over,

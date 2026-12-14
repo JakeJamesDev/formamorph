@@ -98,9 +98,13 @@ const { baker: _baker, ...placedButBaker } = BOOK.positions;
 const { gulls: _gulls, ...genericsButGulls } = BOOK.generics;
 const UNPLACED: PositionBook = { ...BOOK, positions: placedButBaker, generics: genericsButGulls };
 
+// The player hides three of them, each where a body of it stands.
+const HIDDEN: PositionBook = { ...BOOK, hides: { baker: BOOK.positions.baker, gulls: 'square', sailor: 'docks' } };
+
 const BOOKS = [
   { name: 'everyone placed', book: BOOK },
   { name: 'the baker and the gulls with no Position', book: UNPLACED },
+  { name: 'the baker, the gulls and the sailor hidden', book: HIDDEN },
 ];
 
 const liveSources = (standings: Standings): LiveSceneSources => ({
@@ -154,7 +158,7 @@ const READERS: Reader[] = [
   {
     name: 'the live chip scene under a turn box',
     answer: position,
-    read: (place, book) => liveChipScene(liveSources(EMPTY_BOOK), place, { positions: book.positions, generics: book.generics }).presentIds,
+    read: (place, book) => liveChipScene(liveSources(EMPTY_BOOK), place, book).presentIds,
   },
   {
     name: "the game view's scene roster for choices and re-rolls",
@@ -200,8 +204,9 @@ const READERS: Reader[] = [
     }).pool),
   },
   {
+    // It reads who stood there when the game opened, so a hide made since is no part of its answer.
     name: 'the page-one redraw',
-    answer: authoredPosition,
+    answer: (_place, book) => ({ cast: CAST, placesOf: positionsIn({ ...book, hides: {} }) }),
     read: (place, book) => entityOwners(openingPool({
       overview: OVERVIEW, entities: WITH_OPENINGS, locations: LOCATIONS, startingLocationId: place.id,
       placesOf: openingPlacesOf(placementOf(book), WITH_OPENINGS, WORLD, place.id),
@@ -441,7 +446,7 @@ describe("Morphie's readers agree with Entity Places", () => {
   // only these fields of a snapshot, so the rest stay unset.
   const current = (book: PositionBook) => ({
     metEntities: CAST.map((entity) => entity.id), locationId: 'square', visibleEntities: [], globalStats: [], globalTraits: [],
-    disabledTraitIds: [], itemInstances: [], entityPositions: book.positions, genericStates: book.generics,
+    disabledTraitIds: [], itemInstances: [], entityPositions: book.positions, genericStates: book.generics, entityHides: book.hides,
   } as unknown as GameState);
   const view: PlayerView = {
     entities: CAST.map((entity) => ({ kind: 'entity', id: entity.id, name: entity.name, description: '' })),
@@ -464,7 +469,7 @@ describe("Morphie's readers agree with Entity Places", () => {
     it.each(LOCATIONS)('at $id read Position', (place) => {
       // A script run reads each met instance's places from the view's live places, as the sandbox snapshot does.
       const { entities, livePlaces } = cut(book);
-      const placesOf: PlacesOf = (entity) => positionAmong(entity, livePlaces?.positions ?? {}, livePlaces?.genericPositions ?? {});
+      const placesOf: PlacesOf = (entity) => positionAmong(entity, livePlaces?.positions ?? {}, livePlaces?.genericPositions ?? {}, livePlaces?.hides ?? {});
       expect(idsAt(place.id, entities, placesOf)).toEqual(idsAt(place.id, CAST, positionsIn(book)));
     });
   });

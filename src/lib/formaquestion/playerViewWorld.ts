@@ -2,7 +2,7 @@
  * The Player View as a Formaquestion Tool and the code test read it in game (Q20): the Tool Snapshot's scene,
  * memory and script state, and the code test's world, cut down to what the player has met, in player text.
  */
-import type { Connection, DictionaryEntry, Entity, GameLocation, GameState, Item, ItemInstance, PlayerStat, Stat, Trait, TraitGroup } from '@/types';
+import type { Connection, DictionaryEntry, Entity, EntityHides, GameLocation, GameState, Item, ItemInstance, PlayerStat, Stat, Trait, TraitGroup } from '@/types';
 import type { ChipScene } from '@/lib/chipValues/chipScene';
 import type { SandboxState, StatePlaces } from '@/lib/statCodeTurn';
 import type { StatCodeOwners } from '@/lib/statCodeTraits';
@@ -111,9 +111,14 @@ function playerEntity(met: Met, entity: Entity, row: PlayerViewEntity, targets: 
   };
 }
 
+/** The Hides of met entities at met places. */
+const metHides = (met: Met, hides: Readonly<EntityHides>): EntityHides =>
+  Object.fromEntries(Object.entries(hides).filter(([id, place]) => met.entities.has(id) && met.locations.has(place)));
+
 /** Where met entities stand now, at met places only: the Position the player knows. */
-function metLivePlaces(met: Met): Required<Pick<LivePlaces, 'positions' | 'genericPositions'>> {
-  const standings = { positions: met.current.entityPositions ?? {}, generics: met.current.genericStates ?? {} };
+function metLivePlaces(met: Met): Required<Pick<LivePlaces, 'positions' | 'genericPositions' | 'hides'>> {
+  const hides = metHides(met, met.current.entityHides ?? {});
+  const standings = { positions: met.current.entityPositions ?? {}, generics: met.current.genericStates ?? {}, hides };
   const positions: Record<string, string> = {};
   const genericPositions: Record<string, string[]> = {};
   for (const id of met.entities.keys()) {
@@ -121,7 +126,7 @@ function metLivePlaces(met: Met): Required<Pick<LivePlaces, 'positions' | 'gener
     if (standings.generics[id]) genericPositions[id] = known;
     else if (known.length) positions[id] = known[0];
   }
-  return { positions, genericPositions };
+  return { positions, genericPositions, hides };
 }
 
 /** The met ones of `things`, each rebuilt from its Player View row. */
@@ -342,6 +347,7 @@ export function playerViewState(state: SandboxState, reach: PlayerViewReach, fir
       genericPositions: Object.fromEntries(Object.entries(state.genericPositions).flatMap(([id, places]) =>
         (met.entities.has(id) ? [[id, places.filter((place) => met.locations.has(place))]] : []))),
     }),
+    ...(state.hides && { hides: metHides(met, state.hides) }),
     ...(state.followers && { followers: state.followers.filter((id) => met.entities.has(id)) }),
     ...(state.itemInstances && { itemInstances: shownInstances(met, state.itemInstances) }),
     ...(state.items && { items: playerItems(met, state.items) }),

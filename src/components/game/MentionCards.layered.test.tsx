@@ -39,7 +39,7 @@ const input = (extra: Partial<PlayerViewInput> = {}): PlayerViewInput => ({
   resolve: (text) => text, media: MEDIA, ...extra,
 });
 const presence = computePresence({
-  entities: [ROOK], runtime: [], positions: {}, generics: {}, followers: [], locationId: null, locations: [], connections: [],
+  entities: [ROOK], runtime: [], positions: {}, generics: {}, hides: {}, followers: [], locationId: null, locations: [], connections: [],
   persona: null, met: ['rook'], strangerAliases: {}, turns: [],
 }).byId;
 const rows = (night: boolean) => mentionCardRows(buildPlayerView(input({ gate: gate(night) })), presence);

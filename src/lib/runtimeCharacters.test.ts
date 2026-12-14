@@ -40,8 +40,8 @@ describe('selectReachableVisitors', () => {
   });
 
   it('reads a moved position over the listed locations', () => {
-    expect(selectReachableVisitors(['Sarah'], ['b'], authored, [], { positions: { sarah: 'c' }, generics: {} })).toEqual([]);
-    expect(selectReachableVisitors(['Alice'], ['b'], authored, [], { positions: { alice: 'b' }, generics: {} })).toEqual([alice]);
+    expect(selectReachableVisitors(['Sarah'], ['b'], authored, [], { positions: { sarah: 'c' }, generics: {}, hides: {} })).toEqual([]);
+    expect(selectReachableVisitors(['Alice'], ['b'], authored, [], { positions: { alice: 'b' }, generics: {}, hides: {} })).toEqual([alice]);
   });
 });
 
@@ -185,7 +185,7 @@ describe('discoveredAsEntities', () => {
   ];
   // Where the cast stands: each runtime character at its anchor, under the book's positions (Q41).
   const placesOf = (records: readonly DiscoveredEntity[], book: Record<string, string> = {}) =>
-    positionsIn({ positions: { ...runtimePositions(records), ...book }, generics: {} });
+    positionsIn({ positions: { ...runtimePositions(records), ...book }, generics: {}, hides: {} });
 
   it('gives each runtime character no list of places', () => {
     expect(discoveredAsEntities(discovered).map((e) => 'locations' in e)).toEqual([false, false]);

@@ -120,7 +120,7 @@ export function turnOneRead(world: TurnOneWorld, timing: RunTiming, { persona, o
     opening: sandboxOpeningOf(resolveDrawnOpening(opening, sources), (text, owner) => (owner
       ? resolveEntityFor(pinSet, owner, text) : resolveFor(pinSet.world, text))),
     places: {
-      positions: opened.positions, genericPositions: opened.genericPositions, followers: opened.followers, waiting: opened.waiting, routineNow: opened.routineNow,
+      positions: opened.positions, genericPositions: opened.genericPositions, hides: opened.hides, followers: opened.followers, waiting: opened.waiting, routineNow: opened.routineNow,
     },
     generics: book.generics, effectNow: 0, discovered: [], worldOptionValues: optionValues, persona: ref,
     optionsNow: () => optionValues, gatedWorld, pinsFor,

@@ -9,7 +9,7 @@ type RosterInput = Omit<Partial<PresenceInput>, 'connections'> & Pick<PresenceIn
 /** The Map roster the game builds for a state where the player stands at `at`. */
 export function mapRosterOf(input: RosterInput, at: string | null): MapRoster {
   const presence = computePresence({
-    entities: [], runtime: [], positions: {}, generics: {}, followers: [], persona: null, met: [],
+    entities: [], runtime: [], positions: {}, generics: {}, hides: {}, followers: [], persona: null, met: [],
     strangerAliases: {}, turns: [], ...input, locationId: at,
   });
   return mapRoster(presence.byId.values(), mapReach(at, input.locations, input.connections));

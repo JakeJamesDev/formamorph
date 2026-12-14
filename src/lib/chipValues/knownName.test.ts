@@ -18,7 +18,7 @@ const cast = [veiled, regular, smith];
 
 const sources: LiveSceneSources = {
   overview: '', stats: [], statPlacement: { groups: [], authored: [] }, traits: [], traitGroups: [],
-  standings: { positions: {}, generics: {} },
+  standings: { positions: {}, generics: {}, hides: {} },
   resolve: (text) => text, resolveTrait: (_t, text) => text, resolveEntity: (_e, text) => text,
   persona: null, location: inn, locations: [inn, smithy], connections,
   entities: cast, allEntities: cast, participants: [], notes: '', time: null, placeholders: [],

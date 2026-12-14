@@ -109,7 +109,7 @@ export interface PlayerViewInput {
 
 /** The state the entity rows read; a game state satisfies it. */
 export type PlayerViewEntityState = Pick<GameState,
-  'discoveredEntities' | 'entityPositions' | 'genericStates' | 'uniqueStates' | 'locationId' | 'metEntities' | 'strangerAliases'>;
+  'discoveredEntities' | 'entityPositions' | 'genericStates' | 'entityHides' | 'uniqueStates' | 'locationId' | 'metEntities' | 'strangerAliases'>;
 
 /** Everything the entity rows read, and nothing else: no history, choices, log, page or notes. */
 export interface PlayerViewEntitiesInput {
@@ -186,7 +186,7 @@ function knownIds(
   const runtime = discovered.filter((d) => !worldIds.has(d.entity.id) && poolIds.has(d.entity.id));
   const { known } = computePresence({
     entities: authored, runtime: discoveredAsEntities(runtime), positions: { ...runtimePositions(runtime), ...current.entityPositions },
-    generics: current.genericStates ?? {},
+    generics: current.genericStates ?? {}, hides: current.entityHides ?? {},
     followers: followerIds(current.uniqueStates ?? {}), locationId: current.locationId, locations: world.locations,
     connections: world.connections ?? [], persona, met: current.metEntities ?? [],
     strangerAliases: current.strangerAliases ?? {}, turns: [],

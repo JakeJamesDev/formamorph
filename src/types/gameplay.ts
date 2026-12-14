@@ -70,6 +70,9 @@ export type EntityStatValues = Record<string, PlayerStat[]>;
 /** Unique entity id → the location id it stands at during the game. A Generic entity's places come from `GenericStates`. */
 export type EntityPositions = Record<string, string>;
 
+/** Entity id → the location id where the player hides it. A Generic entity's entry covers every body there. */
+export type EntityHides = Record<string, string>;
+
 /** Where the cast stood when the game opened: each Unique entity's place, and the places each Generic entity's
  *  Generic Entity Instances stood at. */
 export interface OpeningPlacement {
@@ -562,6 +565,8 @@ export interface GameState {
   uniqueStates?: UniqueStates;
   /** The position engine's state per Generic entity, one record per Start. Absent ⇒ none. */
   genericStates?: GenericStates;
+  /** The entities the player hides, each with where. Absent ⇒ none. */
+  entityHides?: EntityHides;
   /** The ids of the entities the player has met, in the order they met. Absent ⇒ none. */
   metEntities?: string[];
   /** The owners whose start has been given: played or in the cast at New Game, or played since. Absent ⇒ a save from

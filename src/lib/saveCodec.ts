@@ -39,7 +39,7 @@ import {
 import { isWeatherKind, savedWeather } from './weather';
 import type {
   BodyRuntime, CascadeOffTraitIds, CharacterData, ChatMessage, Choice, CodePins, Connection, Dictionary, DiscoveredEntity, Effect, Entity,
-  EntityPositions, EntityStatChanges, EntityStatValues, EntityVisualPreference, GameLocation, GameState, GenericStates, ImageAttachment, Item,
+  EntityHides, EntityPositions, EntityStatChanges, EntityStatValues, EntityVisualPreference, GameLocation, GameState, GenericStates, ImageAttachment, Item,
   ItemEffectLedger, ItemInstance, LogEntry, LoreToggles, MediaOverrides, ModifierLedger, OpeningPlacement, OwnedTraitStates, PersonaRef,
   PlaceholderRolls, PlayerStat, RuntimeItem, SaveObject, SaveRecord, SceneEntity, Stat, StatGroup, SupporterCopyMarker, Trait, UniqueStates,
   WeatherKind, WorldOptionValues, WorldVrmStore,
@@ -58,6 +58,7 @@ export interface PlaythroughValues {
   entityPositions: EntityPositions;
   uniqueStates: UniqueStates;
   genericStates: GenericStates;
+  entityHides: Readonly<EntityHides>;
   metEntities: readonly string[];
   seededOwnerIds: readonly string[] | null;
   playedLibraryPersonaIds: readonly string[];
@@ -145,6 +146,7 @@ export function buildStateSnapshot(v: PlaythroughValues, at: SnapshotMoment): Ga
     ...(Object.keys(v.entityPositions).length ? { entityPositions: v.entityPositions } : {}),
     ...(Object.keys(v.uniqueStates).length ? { uniqueStates: v.uniqueStates } : {}),
     ...(Object.keys(v.genericStates).length ? { genericStates: v.genericStates } : {}),
+    ...(Object.keys(v.entityHides).length ? { entityHides: v.entityHides } : {}),
     ...(v.metEntities.length ? { metEntities: [...v.metEntities] } : {}),
     ...(v.seededOwnerIds ? { seededOwnerIds: [...v.seededOwnerIds] } : {}),
     ...(v.playedLibraryPersonaIds.length ? { playedLibraryPersonaIds: [...v.playedLibraryPersonaIds] } : {}),
@@ -384,19 +386,20 @@ function withPlacedCast(state: GameState, world: SaveWorld, cast: readonly Routi
   const book = reconcileBook(
     {
       positions: { ...runtimePositions(discovered), ...(state.entityPositions ?? {}) },
-      uniques: state.uniqueStates ?? {}, generics: state.genericStates ?? {},
+      uniques: state.uniqueStates ?? {}, generics: state.genericStates ?? {}, hides: state.entityHides ?? {},
     },
     positioned, legacy ?? [], held,
   );
   const runtimeIds = new Set(discovered.map((d) => d.entity.id));
   const positions = Object.fromEntries(Object.entries(book.positions).filter(([id]) => !runtimeIds.has(id)));
-  const { entityPositions: _p, uniqueStates: _u, genericStates: _g, ...base } = rest;
+  const { entityPositions: _p, uniqueStates: _u, genericStates: _g, entityHides: _h, ...base } = rest;
   return {
     ...base,
     ...(playerStart !== undefined && { playerStartLocationId: playerStart }),
     ...(Object.keys(positions).length && { entityPositions: positions }),
     ...(Object.keys(book.uniques).length && { uniqueStates: book.uniques }),
     ...(Object.keys(book.generics).length && { genericStates: book.generics }),
+    ...(Object.keys(book.hides).length && { entityHides: book.hides }),
     discoveredEntities: withRuntimePositions([...discovered], book.positions),
   };
 }

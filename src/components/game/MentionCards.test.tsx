@@ -47,7 +47,7 @@ const VIEW = buildPlayerView({
   history: [], persona: ASH, resolve: (text) => text,
 });
 const PRESENCE = computePresence({
-  entities: CAST, runtime: [], positions: {}, generics: {}, followers: [], locationId: null, locations: [], connections: [],
+  entities: CAST, runtime: [], positions: {}, generics: {}, hides: {}, followers: [], locationId: null, locations: [], connections: [],
   persona: ASH, met: ['mira', 'kessa'], strangerAliases: { courier: 'the courier' }, turns: [],
 }).byId;
 const ROWS = mentionCardRows(VIEW, PRESENCE);

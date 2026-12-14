@@ -1,4 +1,4 @@
-import type { ContentLocationRef, Entity, EntityKind, EntityPositions, GameLocation, GameState, GenericStates, PersonaRef } from "@/types";
+import type { ContentLocationRef, Entity, EntityHides, EntityKind, EntityPositions, GameLocation, GameState, GenericStates, PersonaRef } from "@/types";
 import { runtimePositions } from "@/lib/entityFollowing";
 import { ancestors, parentLookup } from "@/lib/ancestors";
 import { isGeneric, placesReturned, startsOf, withGenericStart, withoutRoutinePlace, withRoutineMapped, withRoutineReturned } from "@/lib/entityKind";
@@ -93,10 +93,12 @@ export const startsAt = (entity: Entity, locationId: string) => startsOf(entity)
 export const withStartHere = (entity: Entity, locationId: string): Entity =>
   isGeneric(entity) ? withGenericStart(entity, locationId, randomUUID) : withNewStart(entity, locationId, randomUUID);
 
-/** Where entities stand in play: each Unique entity's position, and each Generic entity's Generic Entity Instances. */
+/** Where entities stand in play: each Unique entity's position, each Generic entity's Generic Entity Instances, and
+ *  whom the player hides. */
 export interface Standings {
   positions: Readonly<EntityPositions>;
   generics: Readonly<GenericStates>;
+  hides: Readonly<EntityHides>;
 }
 
 /** The ids of the entities whose Position is `locationId`. Pass the discovered entities in `entities` too, so the
@@ -106,13 +108,14 @@ export const presentEntityIds = (
 ): string[] => idsAt(locationId, entities, positionsIn(standings));
 
 /** The saved fields that place the cast. */
-export type StandingState = Pick<GameState, 'locationId' | 'entityPositions' | 'genericStates' | 'discoveredEntities'>;
+export type StandingState = Pick<GameState, 'locationId' | 'entityPositions' | 'genericStates' | 'entityHides' | 'discoveredEntities'>;
 
 /** The ids at the location `state` stood at, by its own positions. A state with no location reads `fallbackLocationId`. */
 export const presentInState = (entities: Entity[], state: StandingState, fallbackLocationId?: string): string[] =>
   presentEntityIds(entities, {
     positions: { ...runtimePositions(state.discoveredEntities ?? []), ...state.entityPositions },
     generics: state.genericStates ?? {},
+    hides: state.entityHides ?? {},
   }, state.locationId ?? fallbackLocationId);
 
 /** The entities that can hold a position under `persona`: the cast, as `inCast` reads it. */

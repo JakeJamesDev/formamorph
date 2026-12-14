@@ -95,7 +95,7 @@ async function playTurns() {
   act(() => play.applyFollowerState({
     positions: { ...play.entityPositions, bram: 'harbor' },
     uniques: { ...play.uniqueStates, bram: { ...play.uniqueStates.bram, follow: { mode: 'following' as const } } },
-    generics: play.genericStates,
+    generics: play.genericStates, hides: {},
   }));
   const sent = stubEndpoint();
   await playMoveTurn(() => play, 'I wave to Bram.');

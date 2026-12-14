@@ -223,7 +223,7 @@ export function authoringFoldOf(world: OpeningFoldWorld, picks?: OpeningPicks, p
 }
 
 /** What a script reads of where the cast stands in a live game. */
-export type LivePlaces = Pick<SandboxState, 'positions' | 'genericPositions' | 'followers' | 'waiting' | 'routineNow'>;
+export type LivePlaces = Pick<SandboxState, 'positions' | 'genericPositions' | 'hides' | 'followers' | 'waiting' | 'routineNow'>;
 
 /** A script run's state outside a turn: the live places, or the Sample Placement while nobody is placed (Q10). */
 export function standaloneStateOf(world: OpeningFoldWorld, persona: OpeningPersona | undefined, live: LivePlaces): SandboxState {

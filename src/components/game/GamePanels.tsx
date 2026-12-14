@@ -217,6 +217,8 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
     // Shared with the stat panel's entity picker.
     selectedEntityId,
     setSelectedEntityId,
+    setEntityHidden,
+    isWaitingForAI,
   } = useGameplay();
   // The discovered character awaiting delete confirmation, or null.
   const [pendingRemoval, setPendingRemoval] = useState<string | null>(null);
@@ -302,17 +304,21 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
 
   const inSceneRows = lookAround.filter((row) => row.inScene);
   const alsoHereRows = lookAround.filter((row) => !row.inScene);
-  const lookAroundRow = (row: EntityPresence) => (
-    <EntityListRow
+  const lookAroundRow = (row: EntityPresence) => {
+    const following = entityFollowers.includes(row.entity.id);
+    return <EntityListRow
       key={row.entity.id}
       label={row.label ?? ''}
-      following={entityFollowers.includes(row.entity.id)}
+      following={following}
+      hidden={row.hidden}
+      hideLocked={isWaitingForAI}
       selected={row.entity.id === selectedRowId}
       onClick={() => handleLookAroundClick(row)}
       // Runtime characters are the story's; authored ones belong to the world and never delete from play.
       onRemove={row.met && !authoredIds.has(row.entity.id) ? () => setPendingRemoval(row.entity.name) : undefined}
-    />
-  );
+      onToggleHidden={row.inScene || following || isViewingPast ? undefined : () => setEntityHidden(row.entity.id, !row.hidden)}
+    />;
+  };
 
   // In landscape the view lives on top, not in a tab; leave the "model" tab.
   React.useEffect(() => {

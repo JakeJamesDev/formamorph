@@ -47,7 +47,7 @@ const chip = (base: string, ...ids: string[]) => {
 
 const scene = (over: Partial<ChipScene> = {}): ChipScene => ({
   overview: 'A quiet coast.',
-  placesOf: positionsIn({ positions: {}, generics: {} }),
+  placesOf: positionsIn({ positions: {}, generics: {}, hides: {} }),
   stats: [],
   traits: [],
   traitGroups: [],

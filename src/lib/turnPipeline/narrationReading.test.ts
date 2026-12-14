@@ -124,7 +124,7 @@ describe('selectVisitorAdditions', () => {
   const pull = (prose: string, cast: Entity[], over: PullOptions = {}) => {
     const location = over.location ?? here;
     const positionsWorld = positionWorld(castCourses(cast), NOON, location.id, world, over.connections ?? [ferryRoad], () => 0);
-    const placed = placeAll({ positions: {}, uniques: {}, generics: {} }, positionsWorld);
+    const placed = placeAll({ positions: {}, uniques: {}, generics: {}, hides: {} }, positionsWorld);
     const seated = { ...placed, positions: { ...placed.positions, ...over.positions } };
     const book = over.before ? over.before(seated, positionsWorld) : seated;
     const after = selectVisitorAdditions({

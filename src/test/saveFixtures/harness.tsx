@@ -66,6 +66,7 @@ export async function play(live: () => Live, p: Playthrough): Promise<void> {
     if (p.entityPositions) g.setEntityPositions(p.entityPositions);
     if (p.uniqueStates) g.setUniqueStates(p.uniqueStates);
     if (p.genericStates) g.setGenericStates(p.genericStates);
+    if (p.entityHides) g.setEntityHides(p.entityHides);
     if (p.metEntities) g.setMetEntities(p.metEntities);
     if (p.seededOwnerIds) g.setSeededOwnerIds(p.seededOwnerIds);
     if (p.playedLibraryPersonaIds) g.setPlayedLibraryPersonaIds(p.playedLibraryPersonaIds);

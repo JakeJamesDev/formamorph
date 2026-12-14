@@ -58,7 +58,7 @@ describe('In Scene from a reading', () => {
   ];
   const readings: MentionReadingMap = { t1: entry(STRANGER, STRANGER_READING) };
   const presenceWith = (names?: ReturnType<typeof readingNamesFor>) => computePresence({
-    entities: CAST, runtime: [], positions: {}, generics: {}, followers: [], locationId: 'mill',
+    entities: CAST, runtime: [], positions: {}, generics: {}, hides: {}, followers: [], locationId: 'mill',
     locations: [{ id: 'mill', parentId: null }], connections: [], persona: null, met: [], strangerAliases: {},
     turns: recentSceneTurns(history, 3, names),
   });

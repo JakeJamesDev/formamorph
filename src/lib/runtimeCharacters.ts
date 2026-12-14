@@ -97,7 +97,7 @@ export function selectReachableVisitors(
   nearby: readonly string[],
   authoredEntities: Entity[],
   presentIds: string[],
-  standings: Standings = { positions: {}, generics: {} },
+  standings: Standings = { positions: {}, generics: {}, hides: {} },
 ): Entity[] {
   const reachableIds = new Set(idsAtAny(nearby, authoredEntities, positionsIn(standings)));
   const present = new Set(presentIds);

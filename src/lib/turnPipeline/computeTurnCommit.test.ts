@@ -618,7 +618,7 @@ describe('computeTurnCommit — entity movement', () => {
       ...((id === 'blackwell' || id === 'hale') && { rowId: 'w', idleEnd: NOON + 600 }),
       ...(followers.includes(id) && { follow: { mode: 'following' as const } }),
     }])),
-    generics: {},
+    generics: {}, hides: {},
   });
   /** The world with only the characters `state` holds, so the engine places no one else. */
   const holding = (state: FollowerState) => ({
@@ -683,7 +683,7 @@ describe('computeTurnCommit — entity movement', () => {
     };
     const applying = (routine: string | null) => positionWorld(castCourses([rook], [], () => routine), NOON, 'inn', PLACES, [], () => 0);
     const state = (follow: UniqueState['follow'], at = 'inn'): FollowerState => ({
-      positions: { rook: at }, generics: {},
+      positions: { rook: at }, generics: {}, hides: {},
       uniques: { rook: { startId: 's-inn', routineId: 'inn', rolls: { pier: 's-pier' }, lastRun: NOON, ...(follow && { follow }) } },
     });
     const following = state({ mode: 'following' });

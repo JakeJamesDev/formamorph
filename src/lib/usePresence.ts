@@ -8,6 +8,7 @@ import { computePresence, IN_SCENE_TURNS, type Presence } from '@/lib/presence';
 import type { StrangerLabels } from '@/lib/locationContext';
 import { discoveredAsEntities } from '@/lib/runtimeCharacters';
 import { followerIds } from '@/lib/positionPlay';
+import { NO_HIDES } from '@/lib/entityHides';
 import { runtimePositions, type FollowerState } from '@/lib/entityFollowing';
 import { recentSceneTurns } from '@/lib/turnDigest';
 import { pageAssistantIndex } from '@/lib/turnHistory';
@@ -26,7 +27,7 @@ export function usePresence(viewedPage?: number): Presence {
   const { entities: cast, locations, connections, persona, currentLocation, inPlay } = useResolvedWorld();
   const {
     gameStates, fullMessageHistory, totalPages, discoveredEntities,
-    entityPositions, genericStates, entityFollowers, metEntities, strangerAliases, correctedReadings,
+    entityPositions, genericStates, entityHides, entityFollowers, metEntities, strangerAliases, correctedReadings,
   } = useGameplay();
   const { characterMentions } = useSettings();
 
@@ -43,6 +44,7 @@ export function usePresence(viewedPage?: number): Presence {
   const livePositions = snapshot ? (snapshot.entityPositions ?? NO_POSITIONS) : entityPositions;
   const positions = useMemo(() => ({ ...runtimePositions(runtimeSource), ...livePositions }), [runtimeSource, livePositions]);
   const generics = snapshot ? (snapshot.genericStates ?? NO_GENERICS) : genericStates;
+  const hides = snapshot ? (snapshot.entityHides ?? NO_HIDES) : entityHides;
   const followers = useMemo(
     () => (snapshot ? followerIds(snapshot.uniqueStates ?? {}) : entityFollowers), [snapshot, entityFollowers],
   );
@@ -61,9 +63,9 @@ export function usePresence(viewedPage?: number): Presence {
   const sceneTurns = useContentKeyed(recentSceneTurns(history, IN_SCENE_TURNS, readingNames));
 
   return useMemo(() => computePresence({
-    entities: cast, runtime, positions, generics, followers, locationId, locations, connections,
+    entities: cast, runtime, positions, generics, hides, followers, locationId, locations, connections,
     persona: personaEntity, met, strangerAliases: aliases, turns: sceneTurns,
-  }), [cast, runtime, positions, generics, followers, locationId, locations, connections, personaEntity, met, aliases, sceneTurns]);
+  }), [cast, runtime, positions, generics, hides, followers, locationId, locations, connections, personaEntity, met, aliases, sceneTurns]);
 }
 
 /**
@@ -79,7 +81,7 @@ export function useInSceneBeforeTurn(): (locationId: string | undefined, book: F
     const before = fullMessageHistory.slice(0, Math.max(0, fullMessageHistory.findLastIndex((m) => m.role === 'assistant')));
     const readingNames = readingNamesFor(characterMentions, correctedReadings, [...cast, ...runtime]);
     return computePresence({
-      entities: cast, runtime, positions: book.positions, generics: book.generics, followers: followerIds(book.uniques),
+      entities: cast, runtime, positions: book.positions, generics: book.generics, hides: book.hides, followers: followerIds(book.uniques),
       locationId, locations, connections, persona: persona?.entity ?? null, met: metEntities, strangerAliases,
       turns: recentSceneTurns(before, IN_SCENE_TURNS, readingNames),
     }).inScene.map(({ entity }) => entity.id);
