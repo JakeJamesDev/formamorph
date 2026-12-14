@@ -20,6 +20,8 @@ export interface WorldIndex {
   sourceOf(section: Pick<DocSection, 'page'>): WorldSource | undefined;
   /** One pick-list line per item, with that item's sections. */
   pickList(): { lines: string[]; sections: DocSection[][] };
+  /** The items of one kind, each with the owner names above it, in page order. */
+  rows(kind: WorldSource['worldKind']): { name: string; trail: readonly string[] }[];
   /** Every section of the item's page as the page holds it, in page order; empty when the index has no such item. */
   sectionsOf(source: WorldSource): DocSection[];
   /** The top of the item's page, which each part of the page belongs under: the title, and above any tabs the kind and owner. */
@@ -99,6 +101,7 @@ export function worldIndexOfPages(pages: readonly WorldPage[], { titleParts = fa
   return {
     docs,
     sourceOf: (section) => byPage.get(section.page)?.source,
+    rows: (kind) => [...byPage.values()].filter(({ source }) => source.worldKind === kind).map(({ source, trail }) => ({ name: source.name, trail })),
     pickList: () => (picks ??= {
       lines: pageNames.map((key) => {
         const { source, trail } = byPage.get(key)!;

@@ -13,6 +13,8 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { WorldInput } from '@/components/editor/WorldField';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useCardCollapse } from '@/lib/cardCollapse';
+import { useHelpFocus } from '@/lib/formaquestion/helpFocus';
+import { EQUIPMENT_FOCUS } from '@/lib/formaquestion/sharedFocus';
 import { currencyStatGroups, type CurrencyStatGroup } from '@/lib/currency/statGroups';
 import { currencyUsedBy } from '@/lib/currencyDeletes';
 import { fieldFrame } from '@/lib/historyField';
@@ -46,6 +48,8 @@ const kindLabel = (kind: CurrencyBacking['kind']): string => {
 /** The Items tab's Currencies entry: the world's money, in order. The first is the one a new item takes. */
 const CurrenciesEditor = () => {
   const { t } = useTranslation(['editor', 'shared']);
+  // The Currencies share the Equipment page.
+  useHelpFocus(EQUIPMENT_FOCUS);
   const { currencies, setCurrencies, updateCurrency, removeCurrency, stats, statGroups, entities, placeholders, items, itemGroups } = useGameData();
   const tabOrder = useMemo(() => itemsInTabOrder(itemGroups, items), [itemGroups, items]);
   const groups = useMemo(() => currencyStatGroups({ stats, statGroups, entities }), [stats, statGroups, entities]);

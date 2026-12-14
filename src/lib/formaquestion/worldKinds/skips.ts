@@ -1,7 +1,7 @@
 /** Why Formaquestion leaves an authored fact, a tab, a list or a panel's item out. */
 
 /** The tickets of the Formaquestion Editor Gaps effort that still owe facts. A ticket that lands leaves the list, so a skip it left behind fails typecheck. */
-export type GapTicket = '12' | '13' | '14';
+export type GapTicket = '12' | '13';
 
 export interface Skip {
   skipped: string;

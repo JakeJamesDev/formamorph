@@ -10,7 +10,7 @@ import type { WorldItemKind } from './helpWorldSource';
 import { isSkip, type Skip } from './worldKinds/skips';
 
 /** The kinds an editor panel reports as its open item. */
-export type HelpFocusKind = Exclude<WorldItemKind, 'prompt'>;
+export type HelpFocusKind = WorldItemKind;
 
 /** One selected item. */
 export interface HelpFocus {

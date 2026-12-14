@@ -1245,6 +1245,7 @@ const WorldEditorInner = ({
     onSelect: selectOpeningsOwner,
     search,
     collapse: collapseFor('openings'),
+    shown: activeTab === 'openings',
     defaultToWorld: !isMobile,
     onOpenEntity: (id) => navigateToBenchItem('entities', id, 'openings'),
     onOpenLocation: (id) => { navigateToBenchItem('locations', id); setLocationTab('openings'); },

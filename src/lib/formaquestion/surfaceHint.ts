@@ -38,7 +38,11 @@ export function openPageTab(surface: Surface, focus: NamedFocus): string | undef
 }
 
 /** The focus in player words, such as "stat Courage". The kind alone for an item with no name. */
-export const focusWords = ({ kind, name }: NamedFocus): string => (name.trim() ? `${WORLD_KINDS[kind].focus.noun} ${name}` : WORLD_KINDS[kind].focus.noun);
+export function focusWords({ kind, name }: NamedFocus): string {
+  const { noun } = WORLD_KINDS[kind].focus;
+  if (noun === null) return '';
+  return name.trim() ? `${noun} ${name}` : noun;
+}
 
 /**
  * The open screen or dialog, then the open tabs, by label. The screen is left out under a dialog. The open tab
@@ -47,7 +51,8 @@ export const focusWords = ({ kind, name }: NamedFocus): string => (name.trim() ?
 export function surfaceWords(surface: Surface, focus?: NamedFocus): string {
   const first = surface.dialog ? `${surfaceLabel(surface.dialog)} dialog` : surface.screen ? `${surfaceLabel(surface.screen)} screen` : '';
   const focusAt = focusTabAt(surface, focus);
-  const tabs = surface.tabs.map((tab, at) => `${surfaceLabel(tab)} tab${focus?.name.trim() && at === focusAt ? ` of the ${focusWords(focus)}` : ''}`);
+  const words = focus?.name.trim() ? focusWords(focus) : '';
+  const tabs = surface.tabs.map((tab, at) => `${surfaceLabel(tab)} tab${words && at === focusAt ? ` of the ${words}` : ''}`);
   return [first, ...tabs].filter(Boolean).join(', ');
 }
 

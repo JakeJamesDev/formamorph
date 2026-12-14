@@ -14,6 +14,8 @@ import { ListDetailBack } from '@/components/ui/list-detail';
 import { Tip } from '@/components/ui/tooltip';
 import { Hint } from '@/components/ui/typography';
 import { useGameData } from '@/contexts/GameDataContext';
+import { focusOn, useHelpFocus, type HelpFocus } from '@/lib/formaquestion/helpFocus';
+import { DETAILS_FOCUS } from '@/lib/formaquestion/sharedFocus';
 import { treeGuides } from '@/components/treeGuides';
 import { EntityIcon, GroupIcon, LocationIcon, WorldIcon } from '@/lib/elementIcons';
 import { matchesListSearch, type ListSearchNames } from '@/lib/listSearch';
@@ -71,12 +73,14 @@ function noStartTip(kind: Exclude<OwnerKind, 'world'>): string {
  * keeps an owner whose name or opening text matches. A parent folds its rows away; a search has its own folds.
  * Neither moves the selection.
  */
-export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse, defaultToWorld, onOpenEntity, onOpenLocation }: {
+export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse, shown, defaultToWorld, onOpenEntity, onOpenLocation }: {
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   search: ListSearch;
   /** The owner list's folded groups, held by the World Editor for the visit. */
   collapse: TreeCollapse;
+  /** The Openings tab is the open one. */
+  shown: boolean;
   /** Holds This World while nothing is selected: the desktop split always has a pane to fill. */
   defaultToWorld: boolean;
   /** Opens that entity's Openings tab. */
@@ -140,6 +144,14 @@ export function useWorldOpeningsEditor({ selectedId, onSelect, search, collapse,
     return { ...was, collapsed: next };
   });
   const held = heldKey ? owners.get(heldKey) : undefined;
+  // A location or entity is the open item here; This World, or no selection, is the World details.
+  const heldFocus = (): HelpFocus | undefined => {
+    if (!held) return undefined;
+    const { location, entity } = held.group;
+    if (location) return focusOn('location', location, placeholders);
+    return entity ? focusOn('entity', entity, placeholders) : DETAILS_FOCUS;
+  };
+  useHelpFocus(shown ? heldFocus() : undefined);
 
   const displayName = (owner: OpeningsTabOwner) => (owner.kind === 'world'
     ? t(($) => $.editor.useWorldOpeningsEditor.thisWorld)

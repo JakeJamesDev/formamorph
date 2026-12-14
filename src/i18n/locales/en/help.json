@@ -777,7 +777,9 @@
     "dictionary": "Dictionary Entry",
     "book": "Dictionary",
     "prompt": "World Prompt",
-    "option": "World Option"
+    "option": "World Option",
+    "details": "World",
+    "equipment": "Items"
   },
   "presetFile": {
     "presetFileFallback": "preset",

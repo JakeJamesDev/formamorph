@@ -169,16 +169,13 @@ export function screenLine(where: string): string {
   return `The player asks from this screen: ${where}. The words "here" and "this" in the question mean it. The first guide section explains it.`;
 }
 
-/** A world section as the world block holds it: its item's kind and its text, heading included. */
-export interface WorldBlockSection {
-  kind: WorldItemKind;
-  markdown: string;
-}
+/** A part of the world block: an item's section, heading included, or the line of names on the open tab. */
+export type WorldBlockSection = { kind: WorldItemKind; markdown: string } | { line: string };
 
 /** The world block, or none when the request reads no world. A search that missed still sends it empty. */
 function worldBlock(world: readonly WorldBlockSection[] | undefined): string[] {
   if (!world) return [];
-  return [`<world>\n${world.map(({ kind, markdown }) => `<section kind="${kind}">\n${markdown}\n</section>`).join('\n\n')}\n</world>`];
+  return [`<world>\n${world.map((part) => ('line' in part ? part.line : `<section kind="${part.kind}">\n${part.markdown}\n</section>`)).join('\n\n')}\n</world>`];
 }
 
 /** The story block of a game request, or none. A story with no turns yet still sends it empty. */

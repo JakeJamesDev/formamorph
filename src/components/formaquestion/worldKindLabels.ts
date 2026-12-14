@@ -16,5 +16,7 @@ export function worldKindLabel(kind: WorldItemKind): string {
     case 'book': return i18n.t(($) => $.help.worldKinds.book);
     case 'prompt': return i18n.t(($) => $.help.worldKinds.prompt);
     case 'option': return i18n.t(($) => $.help.worldKinds.option);
+    case 'details': return i18n.t(($) => $.help.worldKinds.details);
+    case 'equipment': return i18n.t(($) => $.help.worldKinds.equipment);
   }
 }

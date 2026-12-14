@@ -16,6 +16,7 @@ import { helpSettingsOf, type HelpSettingsChange } from './helpSettings';
 import type { HelpTrace } from './helpTrace';
 import type { OpenWorld } from './helpWorld';
 import { focusSource, isWorldSource } from './helpWorldSource';
+import { DETAILS_FOCUS, EQUIPMENT_FOCUS } from './sharedFocus';
 import type { WorldIndexInput } from './worldKinds/worldLists';
 
 const index = createDocsIndex({
@@ -36,7 +37,7 @@ const bram: Entity = { id: 'bram', name: 'Bram', playerDescription: 'A smith wit
 const chip = encodePlaceholderToken({ id: 'ph-order', mode: 'world', placementId: 'p1' });
 
 const sedge = (entities: Entity[] = [mara, bram]): WorldIndexInput => ({
-  worldOverview: { name: 'Sedge', description: '', author: '', thumbnail: null, bgm: null, systemPrompt: '', tags: [] },
+  worldOverview: { name: 'Sedge', description: '', author: '', thumbnail: null, bgm: null, systemPrompt: '', tags: [], promptOverrides: { systemPrompt: 'Speak in fog.' } },
   placeholders: [{ id: 'ph-order', name: 'Order', values: phValues(['Ash', 'Salt']) }],
   stats: [stat('warmth', 'Warmth', 'Falls in the cold.')],
   locations: [{ id: 'harbor', name: 'Harbor Steps', playerDescription: 'Wet stone by the tide.' }],
@@ -104,10 +105,15 @@ describe('a question that does not name the open item', () => {
     option: [focusOn('option', { id: 'pace', name: 'Pace' }), editor('worldEditor.options'), 'How fast days pass.'],
     tool: [focusOn('tool', { id: 'surf', name: 'surf' }), editor('worldEditor.tools'), 'Rides the tide.'],
     script: [focusOn('script', { id: 'weather', name: 'Weather Roll' }), editor('worldEditor.scripts'), 'stats.Warmth.value = 2;'],
+    prompt: [focusOn('prompt', { id: 'narration', name: 'Narration Prompt' }), editor('worldEditor.overview', 'worldEditorOverview.prompts'), 'Speak in fog.'],
+    details: [DETAILS_FOCUS, editor('worldEditor.overview', 'worldEditorOverview.details'), 'World Name: Sedge'],
+    equipment: [EQUIPMENT_FOCUS, editor('worldEditor.items'), '**Slots:** none'],
   };
   it.each([
     ...Object.entries(KINDS).map(([kind, open]) => [kind, ...open] as const),
     ['entity stat', focusOn('stat', { id: 'rage', name: 'Rage' }), editor('worldEditor.entities', 'worldEditorEntity.stats', 'worldEditorStat.details'), 'How angry she is.'],
+    ['entity on the Openings tab', MARA.focus, editor('worldEditor.openings'), 'A widow with a lantern.'],
+    ['location on the Openings tab', focusOn('location', { id: 'harbor', name: 'Harbor Steps' }), editor('worldEditor.openings'), 'Wet stone by the tide.'],
   ] as const)('sends its page next to the question and lists it as the first world source: %s', async (_, focus, surface, text) => {
     const { worldSections, worldSources, done } = await ask(THIS, { focus, surface });
     const { worldKind, id } = focusSource(focus);

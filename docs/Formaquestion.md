@@ -53,6 +53,10 @@ The AI gets your earlier questions and its answers, so you do not have to say th
 In the World Editor, your AI gets the parts of your world that match your question, together with the guide sections. It can explain entities, locations, items, traits, stats and their code, scripts, World Tools, dictionary entries and the world prompts. It reads your edits before you save them. Placeholders show as you wrote them, not as a roll.
 
 - The item you have open always goes, with or without its name in your question. This works for an entity, location, item, trait, stat, dictionary entry, World Option, World Tool or world script. For an entity's own stat or trait, that stat or trait goes. On the **Scripts** tab, the owner of the script goes, unless the owner is an Effect.
+- On the **Overview** tab, your world's details always go. On **Custom Prompts**, the prompt you have selected goes instead, once it has text of its own.
+- On the **Openings** tab, the location or entity you select goes, or your world's details for **This World**.
+- On **Equipment Settings** and **Currencies**, your slots, Bodies, currencies and **Persona Items** always go.
+- With no item open, your AI gets the names on the open tab, so you can ask "What items do I have?". A long list is cut, with a count of the rest. The **Media** tab sends no names.
 - Something very long doesn't fit whole. For an item or a stat, the tab you have open goes first, then each other tab that fits. For anything else, the start goes. The parts left out go when they match your question.
 - To send your open item only when it matches your question, turn off **Use the Open Screen** in Formaquestion Settings → **General**.
 - The world sections have a size limit of their own, so they never push a guide section out of the request.

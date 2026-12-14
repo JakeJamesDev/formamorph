@@ -16,7 +16,7 @@ const FOLDERS = skip('Editor folders: names the author sorts by, which the game 
 export const WORLD_LISTS = {
   id: skip('An id'),
   version: skip('The format stamp of the file'),
-  worldOverview: { page: 'prompt', gap: temporarySkip('14', 'The World details page') },
+  worldOverview: { page: ['details', 'prompt'] },
   stats: { page: 'stat' },
   statGroups: { readFor: 'the Blueprint stats in Conditions, and the group on its stats’ pages' },
   locations: { page: 'location' },
@@ -32,13 +32,13 @@ export const WORLD_LISTS = {
   scripts: { page: 'script' },
   tools: { page: 'tool' },
   items: { page: 'item' },
-  itemGroups: FOLDERS,
-  effectGroups: FOLDERS,
-  currencies: { readFor: 'an item’s Value', gap: temporarySkip('14', 'The Equipment page') },
+  itemGroups: { readFor: 'the row order of the Scripts tab' },
+  effectGroups: { readFor: 'the row order of the Scripts tab' },
+  currencies: { page: 'equipment' },
   effects: { page: 'effect' },
-  slots: { readFor: 'the names in an item’s Slot Rule', gap: temporarySkip('14', 'The Equipment page') },
-  bodies: { readFor: 'the names in Modifier rows', gap: temporarySkip('14', 'The Equipment page') },
-  placements: { readFor: 'the starting items on an owner’s page', gap: temporarySkip('14', 'The player’s starting items on the Equipment page') },
+  slots: { page: 'equipment' },
+  bodies: { page: 'equipment' },
+  placements: { page: 'equipment' },
   options: { page: 'option' },
 } satisfies Record<keyof World, (PagedList & { gap?: Skip }) | ReadList | Skip>;
 

@@ -51,6 +51,7 @@ import { requestStatsOf } from '@/lib/aiContext/requestStats';
 import { isWorldSource, sourceKey, type AnswerSource, type WorldSource } from './helpWorldSource';
 import { worldIndexOf, type WorldIndex } from './worldIndex';
 import { openItemPage, withoutJoined, type OpenItemPage } from './openItemPage';
+import { tabListLine } from './tabList';
 import type { HelpFocus } from './helpFocus';
 import type { CodeTestOwner } from './helpCodeTestRun';
 import type { OpenWorld, WorldLean } from './helpWorld';
@@ -512,6 +513,13 @@ function pinnedItem(world: OpenWorld | undefined, surface: Surface | null | unde
   return openItemPage(worldIndexOf(world.world()), surface, focus);
 }
 
+/** The names on the editor's open tab while Read the World is on. None in game or in a library editor. */
+function openTabList(world: OpenWorld | undefined, surface: Surface | null | undefined, settings: HelpSettings): string | undefined {
+  if (!surface || (surface.dialog ?? surface.screen) !== 'worldEditor' || !settings.readWorld || world?.lean !== 'editor' || !world.world) return undefined;
+  const live = world.world();
+  return tabListLine(live, worldIndexOf(live), surface);
+}
+
 /** The items the sections belong to, once each, in order. */
 function worldSourcesOf(index: WorldIndex, sections: readonly DocSection[]): WorldSource[] {
   const items = new Map<string, WorldSource>();
@@ -566,6 +574,7 @@ export async function* askHelp({
   const openSurface = settings.openScreen ? surface : null;
   const shownFocus = openFocus(openSurface, focus);
   const openItem = pinnedItem(world, openSurface, shownFocus, settings);
+  const tabList = openItem ? undefined : openTabList(world, openSurface, settings);
   // Outside the game the request says the item's name as the author reads it, never as a stored chip token.
   const namedFocus = shownFocus && { kind: shownFocus.kind, name: openItem?.source.name ?? (world?.lean === 'game' ? shownFocus.name : shownFocus.shownName ?? shownFocus.name) };
   const hint = settings.openScreen ? surfaceHint(surface, index, namedFocus) : null;
@@ -577,7 +586,7 @@ export async function* askHelp({
   const planInput = {
     question, settings, surface: openSurface, hint, quickReference, takesFunctions: toolsSupported(answerTarget.reasoning),
     inEditor: world?.lean === 'editor' && world.world !== undefined,
-    openItem: openItem !== undefined,
+    unasked: openItem !== undefined || tabList !== undefined,
     createTakesFunctions: toolsSupported(createSnapshot.resolveTarget('help').reasoning),
   };
   const kept = keptHistory(history, settings.historyLength);
@@ -625,12 +634,16 @@ export async function* askHelp({
   const shownIndex = plan.world ? worldIndex : undefined;
   const shownGame = plan.world ? game : undefined;
   const pin = shownIndex && openItem;
-  // On a Help question, or one with no Intent, the open item's page does not back the answer: it was sent unasked.
-  const uncountedPin = pin !== undefined && (intent === null || intent.intent === 'Help');
+  const listed = shownIndex && tabList;
+  // On a Help question, or one with no Intent, what was sent unasked does not back the answer.
+  const uncounted = intent === null || intent.intent === 'Help';
+  const uncountedPin = pin !== undefined && uncounted;
   // With nothing else sent, the question is as bare as with no item open.
-  const unbacked = bare || (uncountedPin && !plan.guide);
+  const unbacked = bare || (uncounted && (pin !== undefined || listed !== undefined) && !plan.guide);
+  // The names are no source, and an answer can rest on them alone.
+  const listBacks = listed !== undefined && !uncounted ? 1 : 0;
   // The world pool fills its own budget, so a full world block never pushes out a guide section.
-  const ranked = shownIndex && searches.world ? helpSections(pin ? withoutJoined(searches.world, pin) : searches.world, question, { history: kept, budget: HELP_WORLD_CHAR_BUDGET, limit: HELP_WORLD_SECTION_LIMIT, pinned: pin ? [pin.section] : [] }) : [];
+  const ranked = shownIndex && searches.world ? helpSections(pin ? withoutJoined(searches.world, pin) : searches.world, question, { history: kept, budget: HELP_WORLD_CHAR_BUDGET - (listed?.length ?? 0), limit: HELP_WORLD_SECTION_LIMIT, pinned: pin ? [pin.section] : [] }) : [];
   const worldInPrompt = shownGame && shownIndex ? gameWorldSections(shownIndex, shownGame.fired, ranked) : ranked;
   // The open item's page goes last, nearest the question, where the model answers from it best (`probe:world-layout`).
   const blockOrder = pin ? [...worldInPrompt.filter(({ id }) => id !== pin.section.id), pin.section] : worldInPrompt;
@@ -638,6 +651,8 @@ export async function* askHelp({
     const source = shownIndex.sourceOf(section);
     return source ? [{ kind: source.worldKind, markdown: section.markdown }] : [];
   });
+  // The names go last, where the open item's page would.
+  if (listed) worldBlock?.push({ line: listed });
   const worldSources = shownIndex ? worldSourcesOf(shownIndex, worldInPrompt) : [];
   const lookup = plan.lookup
     ? createDocsLookup(index, { budget: HELP_LOOKUP_CHAR_BUDGET, searchLimit: HELP_SECTION_LIMIT, held: inPrompt })
@@ -717,7 +732,7 @@ export async function* askHelp({
     || (shownIndex !== undefined && isHelpPromptEdited(prompts, worldRulesKey));
   const traceOf = (result?: AiStreamResult): HelpTrace => ({
     surface: surface ? surfaceWords(surface) : null,
-    focus: namedFocus ? focusWords(namedFocus) : null,
+    focus: (namedFocus && focusWords(namedFocus)) || null,
     openScreen: settings.openScreen,
     ...(lead && { lead: traceSection(lead) }),
     preset: activeHelpPreset(settings.presets).name,
@@ -772,7 +787,7 @@ export async function* askHelp({
       if (!answer.text && !stopped) {
         throw new Error(`The model sent an empty answer (finish reason: ${event.result.finishReason ?? 'none'})`);
       }
-      const flagged = !unbacked && isGeneralKnowledge(answer.marked, sources.length - (uncountedPin ? 1 : 0));
+      const flagged = !unbacked && isGeneralKnowledge(answer.marked, sources.length - (uncountedPin ? 1 : 0) + listBacks);
       const nearest = flagged ? helpSections(search, question, { history: kept }) : [];
       yield { type: 'done', text: answer.text, sources, lead, ...(pin && { pin: pin.source }), stopped, flagged, nearest, reasoning: reasoningNow() };
     }

@@ -201,6 +201,7 @@ src/lib/formaquestion/mascotRigEdits.ts
 src/lib/formaquestion/mascotTransition.ts
 src/lib/formaquestion/ownedPlaceholders.ts
 src/lib/formaquestion/playerView.ts
+src/lib/formaquestion/sharedPages.ts
 src/lib/formaquestion/storySoFar.ts
 src/lib/formaquestion/windowBox.ts
 src/lib/formaquestion/worldIndex.ts
@@ -215,6 +216,8 @@ src/lib/formaquestion/worldKinds/effectFields.ts
 src/lib/formaquestion/worldKinds/effectKind.ts
 src/lib/formaquestion/worldKinds/entityFields.ts
 src/lib/formaquestion/worldKinds/entityKind.ts
+src/lib/formaquestion/worldKinds/equipmentFields.ts
+src/lib/formaquestion/worldKinds/equipmentKind.ts
 src/lib/formaquestion/worldKinds/fieldTable.ts
 src/lib/formaquestion/worldKinds/groupText.ts
 src/lib/formaquestion/worldKinds/imageRules.ts
@@ -247,6 +250,8 @@ src/lib/formaquestion/worldKinds/traitFields.ts
 src/lib/formaquestion/worldKinds/traitKind.ts
 src/lib/formaquestion/worldKinds/traitUsers.ts
 src/lib/formaquestion/worldKinds/usedBy.ts
+src/lib/formaquestion/worldKinds/worldDetailsFields.ts
+src/lib/formaquestion/worldKinds/worldDetailsKind.ts
 src/lib/formaquestion/worldKinds/worldKind.ts
 src/lib/formaquestion/worldKinds/worldLists.ts
 src/lib/gameClock.ts
@@ -633,3 +638,4 @@ src/views/overviewPanelTabs.ts
 src/views/statPanelTabs.ts
 src/views/tabLabels.ts
 src/views/traitPanelTabs.ts
+src/views/worldEditorTabs.ts

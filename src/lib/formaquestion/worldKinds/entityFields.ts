@@ -14,6 +14,7 @@ import { ENTITY_PANEL_TABS, type EntityPanelTab } from '@/views/entityPanelTabs'
 import type { Entity, EntityRoutine, EntityStart, OnMap, PatrolStop, ScheduleAction, ScheduleRow, WanderPlace } from '@/types';
 import { ownedPlaceholderLines } from '../ownedPlaceholders';
 import { entityHost } from './conditionFields';
+import { UNNAMED_BODY_LABEL } from './equipmentFields';
 import { block, fact, rows, rowText, text, variantText, word, type FieldTable, type RowTable, type VariantTables } from './fieldTable';
 import { imageRules } from './imageRules';
 import { statsText, traitsText } from './linkFields';
@@ -119,7 +120,7 @@ function bodyPickName({ body }: Entity, { world }: PageContext): string | undefi
   if (!bodies.length) return undefined;
   if (body?.kind === 'none') return 'None';
   const picked = body && bodies.find((candidate) => candidate.id === body.id);
-  const nameOf = (candidate: (typeof bodies)[number]) => bodyName(candidate) ?? 'Unnamed Body';
+  const nameOf = (candidate: (typeof bodies)[number]) => bodyName(candidate) ?? UNNAMED_BODY_LABEL;
   return picked ? nameOf(picked) : `Default (${nameOf(bodies[0])})`;
 }
 

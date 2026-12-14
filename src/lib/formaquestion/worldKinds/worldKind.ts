@@ -7,8 +7,8 @@ import type { PageContext, WorldPage } from './pageContext';
 
 /** Where the editor shows one item of a kind. */
 export interface FocusPlaces {
-  /** The kind in a sentence: "stat Courage". */
-  noun: string;
+  /** The kind in a sentence: "stat Courage". None for a shared page, which the screen line does not name. */
+  noun: string | null;
   /** The tab ledgers of the panels that show one item. */
   ledgers: readonly SurfaceLedgerName[];
   /** The tabs that show one item with no tab strip of its own, each with the tab of the item's page it shows, if any. */
@@ -37,12 +37,11 @@ export const openOwned = (kind: 'stat' | 'trait') => (id: string, editor: Editor
   editor.selectOwned(kind, owner.id, id);
 };
 
-export interface WorldKind<Focus extends FocusPlaces | null = FocusPlaces | null> {
+export interface WorldKind<Focus extends FocusPlaces = FocusPlaces> {
   /** The type name in a pick line and a source link. */
   name: string;
   /** The item panel's tabs, in the editor's order. Empty for a kind whose panel has no tabs. */
   tabs: readonly { value: string; label: string }[];
-  /** None for a kind no panel reports as its open item. */
   focus: Focus;
   /** The pages of the world's items of the kind, in pick-list order. An entity's own stats and traits follow the entity. */
   pages(page: PageContext): WorldPage[];

@@ -43,6 +43,7 @@ const WORLD: World = benchEditorWorld({
   traits: [{ id: 'brave', name: 'Brave', modifiers: [], scripts: [{ id: 's-brave', timing: 'after', code: 'return 1;', name: 'Rally' }] }, { id: 'knight', name: `Knight of ${chip}`, modifiers: [] }],
   entities: [{
     id: 'resident', name: 'Odd Wick', locations: ['harbor'],
+    openings: [{ id: 'o-wick', text: 'The lamp is lit.', kind: 'narration' }],
     stats: [stat('rage', 'Rage', { scripts: [{ id: 's-rage', timing: 'after', code: 'return 2;', name: 'Temper' }] })],
     traits: [{ id: 'feral', name: 'Feral', modifiers: [] }],
   }],
@@ -57,7 +58,7 @@ const WORLD: World = benchEditorWorld({
   }],
 } as Partial<World>);
 
-const open = (mode: EditorMode = 'advanced') => renderWorldEditorBench(WORLD, mode, {}, (tree) => (
+const open = (mode: EditorMode = 'advanced', world: World = WORLD) => renderWorldEditorBench(world, mode, {}, (tree) => (
   <SurfaceReporterContext.Provider value={surfaceRegistry}><SurfaceLayer id="worldEditor">{tree}</SurfaceLayer></SurfaceReporterContext.Provider>
 ));
 
@@ -74,7 +75,7 @@ beforeEach(() => { localStorage.clear(); });
 
 describe('the open item of a World Editor panel', () => {
   // One panel per focus kind: a new kind with no case here fails typecheck.
-  const PANELS: Record<HelpFocusKind, [tab: RegExp, label: string | RegExp, name: Omit<HelpFocus, 'kind'>]> = {
+  const PANELS: Record<Exclude<HelpFocusKind, 'prompt' | 'details' | 'equipment'>, [tab: RegExp, label: string | RegExp, name: Omit<HelpFocus, 'kind'>]> = {
     stat: [/^Stats/, 'Warmth', { id: 'warmth', name: 'Warmth' }],
     // Its name holds a chip.
     trait: [/^Traits/, /Knight of/, { id: 'knight', name: `Knight of ${chip}`, shownName: 'Knight of {Order}' }],
@@ -140,5 +141,40 @@ describe('the open item of a World Editor panel', () => {
     openEditorTab(/^Options/);
     expect(openItem()).toBeUndefined();
     expect(within(document.body).queryByRole('tablist', { name: 'Stat Fields' })).toBeNull();
+  });
+});
+
+/** The panels with no item of their own: each reports the shared page, or what is selected on it. */
+describe('the open item on a shared page', () => {
+  const DETAILS = { kind: 'details', id: 'details', name: 'World Details' };
+  const EQUIPMENT = { kind: 'equipment', id: 'equipment', name: 'Equipment' };
+
+  it('is the World details on the Overview, and a custom prompt once it has text', () => {
+    open('advanced', { ...WORLD, worldOverview: { ...WORLD.worldOverview, promptOverrides: { systemPrompt: 'Speak in fog.' } } });
+    openEditorTab(/^Overview/);
+    expect(openItem()).toEqual(DETAILS);
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Custom Prompts' }));
+    expect(openItem()).toEqual({ kind: 'prompt', id: 'narration', name: 'Narration Prompt' });
+    // The Choices prompt has no text, so it has no page.
+    fireEvent.click(screen.getByRole('button', { name: /^Choices/ }));
+    expect(openItem()).toEqual(DETAILS);
+  });
+
+  it('is the World details for This World on the Openings tab, and the selected owner otherwise', () => {
+    open();
+    openEditorTab(/^Openings/);
+    expect(openItem()).toEqual(DETAILS);
+    select('Odd Wick');
+    expect(openItem()).toEqual({ kind: 'entity', id: 'resident', name: 'Odd Wick' });
+    openEditorTab(/^Stats/);
+    expect(openItem()).toBeUndefined();
+  });
+
+  it.each(['Equipment Settings', 'Currencies'])('is the Equipment on %s', (row) => {
+    open();
+    openEditorTab(/^Items/);
+    expect(openItem()).toBeUndefined();
+    select(row);
+    expect(openItem()).toEqual(EQUIPMENT);
   });
 });

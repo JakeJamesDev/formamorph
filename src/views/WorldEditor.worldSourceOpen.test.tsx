@@ -78,8 +78,8 @@ describe('a world source opened from Formaquestion', () => {
     expect(open?.world?.().entities.map((entity) => entity.name)).toEqual(['Odd Wick', 'Mara']);
   });
 
-  // One case per kind: a new kind with no case here fails typecheck. The prompts, with no row to select, follow below.
-  const ROWS: Record<Exclude<WorldItemKind, 'prompt'>, [WorldSource, RegExp, string]> = {
+  // One case per kind: a new kind with no case here fails typecheck. The prompts and the World details, with no row to select, follow below.
+  const ROWS: Record<Exclude<WorldItemKind, 'prompt' | 'details'>, [WorldSource, RegExp, string]> = {
     stat: [source('stat', 's1', 'Warmth'), /Stats/, 'Warmth'],
     trait: [source('trait', 't1', 'Brave'), /Traits/, 'Brave'],
     entity: [source('entity', 'mara', 'Mara'), /Entities/, 'Mara'],
@@ -91,6 +91,7 @@ describe('a world source opened from Formaquestion', () => {
     option: [source('option', 'o2', 'Magic Level'), /Options/, 'Magic Level'],
     script: [source('script', 'w1', 'Dawn Bell'), /Scripts/, 'Dawn Bell'],
     tool: [source('tool', 'roll', 'roll_fate'), /Tools/, 'roll_fate'],
+    equipment: [source('equipment', 'equipment', 'Equipment'), /Items/, 'Equipment Settings'],
   };
   it.each(Object.entries(ROWS).map(([kind, row]) => [kind, ...row] as const))('selects and reveals a source of kind %s', async (_, item, tab, name) => {
     renderWorldEditorBench(WORLD, 'advanced');
@@ -112,6 +113,15 @@ describe('a world source opened from Formaquestion', () => {
     expect(sectionTab(/Overview/)).toHaveAttribute('aria-selected', 'true');
     expect(customPromptsTab()).toHaveAttribute('aria-selected', 'true');
     expect(shownPrompt()).toBe(row);
+  });
+
+  it.each(['advanced', 'simple'] as const)('opens the World details on Overview > Details, and leaves %s mode', (mode) => {
+    renderWorldEditorBench(WORLD, mode);
+    act(() => helpWorld.get()!.open!(source('stat', 's1', 'Warmth')));
+    act(() => helpWorld.get()!.open!(source('details', 'details', 'World Details')));
+    expect(sectionTab(/Overview/)).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Narrate the fen.')).toBeInTheDocument();
+    expect(shownMode()).toBe(mode);
   });
 
   it('opens the AI-Facing Description on Details', () => {

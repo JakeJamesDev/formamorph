@@ -6,6 +6,7 @@ import type { Entity, GameLocation, Placeholder, WorldOverview } from '@/types';
 import { OPENING_SCENE_CUE } from '@/components/game/GamePrompts';
 import { useListSearch } from '@/components/listToolbarHooks';
 import { useTreeCollapseStore } from '@/components/treeCollapse';
+import type { HelpFocus } from '@/lib/formaquestion/helpFocus';
 import { useWorldOpeningsEditor } from './useWorldOpeningsEditor';
 
 /**
@@ -49,14 +50,21 @@ vi.mock('@/components/prompt/PlaceholderField', () => ({
   },
 }));
 
+// The open item the tab reports to Formaquestion, as of the last render.
+const reported = vi.hoisted(() => ({ focus: undefined as HelpFocus | undefined }));
+vi.mock('@/lib/formaquestion/helpFocus', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/formaquestion/helpFocus')>()),
+  useHelpFocus: (focus: HelpFocus | undefined) => { reported.focus = focus; },
+}));
+
 type OpenItem = (id: string) => void;
-const Harness = ({ onOpenEntity, onOpenLocation }: { onOpenEntity: OpenItem; onOpenLocation: OpenItem }) => {
+const Harness = ({ onOpenEntity, onOpenLocation, defaultToWorld = true }: { onOpenEntity: OpenItem; onOpenLocation: OpenItem; defaultToWorld?: boolean }) => {
   const [, setTick] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   world.rerender = () => setTick((n) => n + 1);
   const search = useListSearch();
   const collapse = useTreeCollapseStore().stateFor('openings');
-  const parts = useWorldOpeningsEditor({ selectedId: selected, onSelect: setSelected, search, collapse, defaultToWorld: true, onOpenEntity, onOpenLocation });
+  const parts = useWorldOpeningsEditor({ selectedId: selected, onSelect: setSelected, search, collapse, shown: true, defaultToWorld, onOpenEntity, onOpenLocation });
   return (
     <>
       {parts.toolbar()}
@@ -95,6 +103,14 @@ beforeEach(() => {
 });
 
 describe("This World's openings", () => {
+  it('reports the World details to Formaquestion only while This World is selected', async () => {
+    const user = userEvent.setup();
+    render(<Harness onOpenEntity={() => {}} onOpenLocation={() => {}} defaultToWorld={false} />);
+    expect(reported.focus).toBeUndefined();
+    await select(user, 'This World');
+    expect(reported.focus).toMatchObject({ kind: 'details' });
+  });
+
   it('opens on This World, and browsing writes nothing', () => {
     const before = world.overview;
     open();

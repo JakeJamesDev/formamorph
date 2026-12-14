@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { EQUIPMENT_SOURCE_ID } from '@/lib/formaquestion/sharedPages';
 import { Coins, Copy, FilePlus, FolderPlus, Shield, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
@@ -27,8 +28,7 @@ import CurrenciesEditor from './CurrenciesEditor';
 import EquipmentEditor from './EquipmentEditor';
 
 /** The selection id of the pinned Equipment Settings entry; item ids are UUIDs, so it never meets one. */
-// eslint-disable-next-line no-restricted-syntax -- selection id, not text
-export const EQUIPMENT_ID = 'equipment';
+export const EQUIPMENT_ID = EQUIPMENT_SOURCE_ID;
 /** The selection id of the pinned Currencies entry. */
 // eslint-disable-next-line no-restricted-syntax -- selection id, not text
 export const CURRENCIES_ID = 'currencies';

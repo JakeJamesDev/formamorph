@@ -347,6 +347,8 @@ A good test here reads what goes out: the request body or the page text. It does
 ## Further Notes
 
 - **Size:** the largest page in the bundled worlds is under 3,000 characters today, so a split page will be rare there. Pages will grow, so measure again before the close.
+- **Gaps for the triage before ticket 15:**
+  - The trait "used by" list (ticket 11) has its own list of the places that hold Conditions. A new place fails the typecheck in its own field table, but nothing fails for this list. The trait page would then leave out a user in silence, against Q12.
 - **Pick limit:** the AI pick request for the world is skipped above 400 items. Larger worlds use keyword and semantic search alone. This is why openings, bodies, currencies and groups get no page each. Report how many pages each bundled world gains.
 - **Build order:**
   1. **Fix the report.** Save the control bodies. Then the open item for every kind that has a page today, owned placeholders on the owner's page, the wrong facts, names with chips, freshness and source links.
