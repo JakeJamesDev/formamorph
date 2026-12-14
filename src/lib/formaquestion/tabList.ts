@@ -3,9 +3,12 @@
  * states its list or why it has none, so a new tab fails typecheck until it does.
  */
 import { placeholderOwners } from '@/lib/placeholderHomes';
+import { entityStatRows } from '@/lib/statLinks';
 import type { Surface } from '@/lib/surface/surfaceRegistry';
+import { entityRootTraitTree } from '@/lib/traitTree';
 import { effectScriptEntries, itemScriptEntries, toolScriptEntries, worldScriptEntries, type ScriptEntry } from '@/lib/worldScripts';
 import { WORLD_EDITOR_TABS, type WorldEditorTabId } from '@/views/worldEditorTabs';
+import type { Entity } from '@/types';
 import type { WorldItemKind } from './helpWorldSource';
 import type { WorldIndex } from './worldIndex';
 import { pageContextOf, type PageContext } from './worldKinds/pageContext';
@@ -33,6 +36,25 @@ const owned = (name: string, owner: string | undefined): string => (owner ? `${n
 /** The rows that are pages of one kind, each owned one with its owner. */
 const pagesOf = (kind: WorldItemKind) => ({ index }: TabSource): string[] =>
   index.rows(kind).map(({ name, trail }) => owned(name.trim() || 'Unnamed', trail.at(-1)));
+
+/** The rows of one kind that an entity links, as its tab draws them: a linked group by what it brings. */
+const linkedRowNames = (rowsOf: (source: TabSource, entity: Entity) => { name: string }[]) => (source: TabSource): string[] =>
+  source.world.entities.flatMap((entity) => rowsOf(source, entity)
+    .map(({ name }) => `${source.page.text(name).trim() || 'Unnamed'} (${source.page.text(entity.name)}, linked)`));
+
+const linkedTraitNames = linkedRowNames(({ world }, entity) => {
+  const tree = entityRootTraitTree(entity, { traits: world.traits, traitGroups: world.traitGroups ?? [] });
+  return tree.traits.filter(({ id }) => tree.linkRows.has(id));
+});
+
+const linkedStatNames = linkedRowNames(({ world }, entity) => {
+  const rows = entityStatRows({ stats: world.stats, statGroups: world.statGroups ?? [] }, entity);
+  return rows.stats.filter(({ id }) => rows.linked.has(id));
+});
+
+/** The pages of one kind, then the rows that entities link. */
+const pagesAndLinks = (kind: WorldItemKind, links: (source: TabSource) => string[]) => (source: TabSource): string[] =>
+  [...pagesOf(kind)(source), ...links(source)];
 
 function placeholderNames({ world, page }: TabSource): string[] {
   const owners = placeholderOwners(world);
@@ -67,8 +89,8 @@ const TAB_LISTS: Record<WorldEditorTabId, TabList | Skip> = {
   entities: { noun: 'entities', names: pagesOf('entity') },
   locations: { noun: 'locations', names: pagesOf('location') },
   items: { noun: 'items', names: pagesOf('item') },
-  traits: { noun: 'traits', names: pagesOf('trait') },
-  stats: { noun: 'stats', names: pagesOf('stat') },
+  traits: { noun: 'traits', names: pagesAndLinks('trait', linkedTraitNames) },
+  stats: { noun: 'stats', names: pagesAndLinks('stat', linkedStatNames) },
   effects: { noun: 'effects', names: pagesOf('effect') },
   dictionary: { noun: 'books', names: bookNames },
   placeholders: { noun: 'placeholders', names: placeholderNames },

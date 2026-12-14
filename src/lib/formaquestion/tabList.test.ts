@@ -69,6 +69,39 @@ describe('the list line of each tab', () => {
     }
   });
 
+  describe('the rows an entity links', () => {
+    const blueprints = { id: 'bp', name: 'Blueprints', parentId: null, system: 'blueprints' as const };
+    const group = { id: 'temper', name: 'Temper', parentId: 'bp' };
+    const link = (originalId: string, kind: 'stat' | 'trait' | 'group', originalName: string) =>
+      ({ id: `l-${originalId}`, originalId, kind, originalName, groupId: null, order: 0 });
+
+    it('names each linked stat with its entity, a linked group by the stats it brings', () => {
+      const input = world({
+        statGroups: [blueprints, group],
+        stats: [stat('trust', 'Trust', { groupId: 'bp' }), stat('rage', 'Rage', { groupId: 'temper' }), stat('calm', 'Calm', { groupId: 'temper' })],
+        entities: [{
+          id: 'mara', name: 'Mara', stats: [stat('courage', 'Courage')],
+          statLinks: [link('trust', 'stat', 'Trust'), link('temper', 'group', 'Temper'), link('gone', 'stat', 'Faith')] as never,
+        }],
+      });
+      expect(lineFor('stats', input)).toBe('The Stats tab lists these stats: Courage (Mara), Trust, Rage, Calm, '
+        + 'Rage (Mara, linked), Calm (Mara, linked), Trust (Mara, linked), Faith (Mara, linked).');
+    });
+
+    it('names each linked trait with its entity, a linked group by the traits it brings', () => {
+      const input = world({
+        traitGroups: [blueprints, group],
+        traits: [
+          { id: 'bold', name: 'Bold', groupId: 'bp', modifiers: [] }, { id: 'hot', name: 'Hot', groupId: 'temper', modifiers: [] },
+          { id: 'cold', name: 'Cold', groupId: 'temper', modifiers: [] },
+        ],
+        entities: [{ id: 'mara', name: 'Mara', traitLinks: [link('bold', 'trait', 'Bold'), link('temper', 'group', 'Temper'), link('gone', 'trait', 'Faith')] as never }],
+      });
+      expect(lineFor('traits', input)).toBe('The Traits tab lists these traits: Bold, Hot, Cold, '
+        + 'Bold (Mara, linked), Hot (Mara, linked), Cold (Mara, linked), Faith (Mara, linked).');
+    });
+  });
+
   it('says an empty tab lists none', () => {
     expect(lineFor('effects', world({ effects: [] }))).toBe('The Effects tab lists no effects.');
   });

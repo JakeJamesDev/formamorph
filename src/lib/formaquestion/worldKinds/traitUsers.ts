@@ -60,6 +60,7 @@ export function traitUsers({ id }: Pick<Trait, 'id'>, page: PageContext): string
     condition(user, location.unlockedWhen, 'Unlocked');
     images(user, location.images ?? []);
   });
+  images('Map Background', world.worldOverview?.mapBackground?.images ?? []);
   (world.items ?? []).forEach((item) => {
     const user = `Item ${item.name}`;
     condition(user, item.equipRequires, 'Equip Requirements');

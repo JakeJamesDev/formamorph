@@ -290,7 +290,11 @@ The inventory lists each missing fact with its tab. All of it is in scope, with 
 ### The "not listed" rule
 
 - The World Editor rules gain one rule: a fact that the sections do not hold is not listed, so say that and name the tab to check. "None" on a page means that the author set nothing.
+- The answer takes the tab's name from the sections. When no section names the tab, it says only that the fact is not listed, and guesses no tab.
 - It lands last, after the facts are in, and ships with probe numbers (`probe` skill).
+  - The probe runs every group, because the rule can make the model say "not listed" about a fact that the page holds. The control sends the same request with the old rules text.
+  - A group that scores below its control runs again in both arms, 10 more runs per question. The pooled 15 runs decide.
+  - A person or the ticket's agent reads every "not listed" answer, and counts the right tabs and the invented values.
 - A player's edited preset keeps its own text. Only the built-in default changes.
 
 ### Copy and docs
@@ -351,11 +355,13 @@ A good test here reads what goes out: the request body or the page text. It does
 ## Further Notes
 
 - **Size:** the largest page in the bundled worlds is under 3,000 characters today, so a split page will be rare there. Pages will grow, so measure again before the close.
-- **Gaps for the triage before ticket 15:**
+- **Gaps found by the landed tickets:** the user ruled that ticket 19 fixes the first three. The location under two locks stays as it is, because it is rare. A linked row in a name list reads "Courage (Mara, linked)".
   - The trait "used by" list (ticket 11) has its own list of the places that hold Conditions. A new place fails the typecheck in its own field table, but nothing fails for this list. The trait page would then leave out a user in silence, against Q12.
   - The tab name lists (ticket 14) leave out linked Blueprint rows, which the Stats and Traits tabs show under an entity.
   - The 50 ms rebuild target has little room. On the largest bundled world, ticket 14 measured 19 to 47 ms alone and 61 to 64 ms under parallel gates, where the test failed.
     - The Preset check (ticket 13) adds about 12 ms for one Preset of four values on that world. No bundled world has a Preset, so the test does not see this cost. A large world with two or more Presets goes over 50 ms. The rebuild runs after a pause in editing, so the author can see a short stall.
+    - With the Placeholder pages in, ticket 12 measured about 26 ms alone. The test failed again beside the full gates.
+  - A location under two locks (ticket 10): while the nearer lock is open, the game shows the farther lock's text. The page names only the nearer one.
 - **Pick limit:** the AI pick request for the world is skipped above 400 items. Larger worlds use keyword and semantic search alone. This is why openings, bodies, currencies and groups get no page each. Report how many pages each bundled world gains.
 - **Build order:**
   1. **Fix the report.** Save the control bodies. Then the open item for every kind that has a page today, owned placeholders on the owner's page, the wrong facts, names with chips, freshness and source links.

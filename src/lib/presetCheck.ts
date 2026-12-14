@@ -55,12 +55,8 @@ function targetExists(row: PresetRow, world: PresetCheckWorld, trees: PresetTrai
   }
 }
 
-/**
- * Each Preset value's rows that cannot apply, by value id; a value whose rows all apply is left out. Every value
- * applies to the setup a new game opens on: the defaults, under the persona preselected with nothing remembered and
- * at its start place (Q39). From there a snapshot and an overlay reach the same target, so one apply checks both.
- */
-export function checkPreset(preset: PresetWorldOption, world: PresetCheckWorld): Map<string, PresetRowIssue[]> {
+/** The setup a new game opens on, which every Preset of one world is checked against. */
+function presetSetupOf(world: PresetCheckWorld) {
   const entryWorld: EntryTraitWorld = { ...world, library: [] };
   const places: PresetPlaces = {
     worldEntities: world.entities,
@@ -79,8 +75,21 @@ export function checkPreset(preset: PresetWorldOption, world: PresetCheckWorld):
   const start = withPersonaPick(defaults, persona, {
     worldEntities: world.entities, locations: world.locations.filter((l) => open.has(l.id)),
   });
+  return { entryWorld, places, start, trees: presetTraitTrees(world) };
+}
 
-  const trees = presetTraitTrees(world);
+const presetSetups = new WeakMap<PresetCheckWorld, ReturnType<typeof presetSetupOf>>();
+
+/**
+ * Each Preset value's rows that cannot apply, by value id; a value whose rows all apply is left out. Every value
+ * applies to the setup a new game opens on: the defaults, under the persona preselected with nothing remembered and
+ * at its start place (Q39). From there a snapshot and an overlay reach the same target, so one apply checks both.
+ * Presets checked against the same `world` object share that setup.
+ */
+export function checkPreset(preset: PresetWorldOption, world: PresetCheckWorld): Map<string, PresetRowIssue[]> {
+  const setup = presetSetups.get(world) ?? presetSetupOf(world);
+  presetSetups.set(world, setup);
+  const { entryWorld, places, start, trees } = setup;
   const out = new Map<string, PresetRowIssue[]>();
   for (const value of preset.values) {
     const skipped = new Set(applyPreset(start, entryWorld, preset, value.id, places)?.notice.skipped);

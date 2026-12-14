@@ -85,30 +85,32 @@ function seededInstances(world: EntryTraitWorld, persona: PersonaRef, optionValu
   return startingInstances({ ...world, entities: [...world.entities, ...world.library], optionValues }, persona, () => `seed-${n++}`);
 }
 
-const setupStats = new WeakMap<EntryTraitWorld, Map<string, SetupStatsOf>>();
-
-/** Persona and Option value pairs a world keeps setup stats for; an older pair rebuilds when asked again. */
+/** Persona and Option value pairs a world keeps a setup for; an older pair rebuilds when asked again. */
 const KEPT_SETUPS = 8;
 
-/** The stats a new game under `persona` and `optionValues` starts with per set of picks, kept per world. */
-function entryStatsOf(world: EntryTraitWorld, persona: PersonaRef, optionValues?: WorldOptionValues): SetupStatsOf {
-  const kept = setupStats.get(world) ?? new Map<string, SetupStatsOf>();
-  setupStats.set(world, kept);
-  const key = JSON.stringify([persona, optionValues ?? {}]);
-  const hit = kept.get(key);
-  if (hit) return hit;
-  const statsOf = setupStatsOf(world, persona, world.library, optionValues);
-  const oldest = kept.size >= KEPT_SETUPS ? kept.keys().next().value : undefined;
-  if (oldest !== undefined) kept.delete(oldest);
-  kept.set(key, statsOf);
-  return statsOf;
+/** `build` kept per world, persona and Option values. A world is never edited in place. */
+function keptPerSetup<T>(build: (world: EntryTraitWorld, persona: PersonaRef, optionValues?: WorldOptionValues) => T) {
+  const worlds = new WeakMap<EntryTraitWorld, Map<string, T>>();
+  return (world: EntryTraitWorld, persona: PersonaRef, optionValues?: WorldOptionValues): T => {
+    const kept = worlds.get(world) ?? new Map<string, T>();
+    worlds.set(world, kept);
+    const key = JSON.stringify([persona, optionValues ?? null]);
+    const hit = kept.get(key);
+    if (hit !== undefined) return hit;
+    const made = build(world, persona, optionValues);
+    const oldest = kept.size >= KEPT_SETUPS ? kept.keys().next().value : undefined;
+    if (oldest !== undefined) kept.delete(oldest);
+    kept.set(key, made);
+    return made;
+  };
 }
+
+/** The stats a new game under `persona` and `optionValues` starts with per set of picks. */
+const entryStatsOf = keptPerSetup((world, persona, optionValues) => setupStatsOf(world, persona, world.library, optionValues));
 
 /** The gate input over every present owner under `persona` and `optionValues`, without the active sets. Stat
  *  Conditions read the stats the picks start the game with (Q26). */
-const entryGateBase = (
-  world: EntryTraitWorld, persona: PersonaRef, optionValues?: WorldOptionValues,
-): Omit<GateInput, 'active'> & { statsOf: SetupStatsOf } => {
+const entryGateBase = keptPerSetup((world, persona, optionValues): Omit<GateInput, 'active'> & { statsOf: SetupStatsOf } => {
   const statsOf = entryStatsOf(world, persona, optionValues);
   return {
     ...resolveOwners(world, persona, world.library).gate,
@@ -120,7 +122,7 @@ const entryGateBase = (
     reader: 'player',
     ...(world.items ? { worldItems: world.items, itemInstances: seededInstances(world, persona, optionValues) } : {}),
   };
-};
+});
 
 /** Global scope's tree and every present entity owner under `persona`: the world's entities, then the library
  *  entities. */

@@ -123,11 +123,19 @@ const presetRowFields = (trees: PresetTraitTrees): VariantTables<PresetRow> => (
   },
 });
 
-const presetCheckWorld = ({ world }: PageContext): PresetCheckWorld => ({
-  worldOverview: world.worldOverview, entities: world.entities, locations: world.locations, traits: world.traits,
-  traitGroups: world.traitGroups ?? [], stats: world.stats, statGroups: world.statGroups ?? [], items: world.items ?? [],
-  placements: world.placements ?? [], slots: world.slots ?? [], bodies: world.bodies ?? [], options: world.options ?? [],
-});
+const checkWorlds = new WeakMap<PageContext, PresetCheckWorld>();
+
+/** One object per build, so the check prepares its setup once for every Preset. */
+function presetCheckWorld(page: PageContext): PresetCheckWorld {
+  const { world } = page;
+  const checked = checkWorlds.get(page) ?? {
+    worldOverview: world.worldOverview, entities: world.entities, locations: world.locations, traits: world.traits,
+    traitGroups: world.traitGroups ?? [], stats: world.stats, statGroups: world.statGroups ?? [], items: world.items ?? [],
+    placements: world.placements ?? [], slots: world.slots ?? [], bodies: world.bodies ?? [], options: world.options ?? [],
+  };
+  checkWorlds.set(page, checked);
+  return checked;
+}
 
 /** The Preset's values, each row marked where the editor warns that it cannot apply. */
 function presetValuesText(option: PresetWorldOption, page: PageContext): string {
