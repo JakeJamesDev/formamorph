@@ -8,12 +8,17 @@
 // weighted back to the pool they were drawn from; `gold` cases come from the stat and item case files. Toss-up
 // labels are printed and never scored. An unreadable reply lets every call through.
 //
+// `--lists` crosses each arm with what it reads about the stats: `meanings`, `names` alone, or `none`. With more
+// than one, the report compares each list with the first, paired by case.
+//
 // Usage: npx vite-node testing/baseline/harness/change-gate-probe.cli.ts --
-//          [--endpoint URL] [--model ID] [--runs 5] [--pool 4] [--arms verdict,evidence,balanced] [--only id,id] [--show] [--cases FILE]
+//          [--endpoint URL] [--model ID] [--runs 5] [--pool 4] [--arms verdict,evidence,balanced] [--lists meanings,names,none] [--fields stats,items]
+//          [--only id,id] [--show] [--cases FILE]
 import { readFileSync } from 'node:fs';
 import { responseFormat } from '@/lib/aiRequest/responseSchema';
-import { gateSchema, gateSystemPrompt, gateUserPrompt, type GateArm } from './change-gate-prompt';
+import { gateSchema, gateSystemPrompt, gateUserPrompt, type GateArm, type StatList } from './change-gate-prompt';
 import { GATE_FIELDS, letsThrough, parseGateReply, tallyGate, type GateField, type Want } from './change-gate-score';
+import { pairedDiff } from './focus-classifier-score';
 import { openRun } from './runRecord.mjs';
 
 const args = process.argv.slice(2);
@@ -25,7 +30,12 @@ const endpoint = argVal('--endpoint', 'https://api.lyonade.net/v1/chat/completio
 const model = argVal('--model', 'default');
 const runs = Number(argVal('--runs', '5'));
 const pool = Number(argVal('--pool', '4'));
-const arms = argVal('--arms', 'verdict,evidence,balanced').split(',') as GateArm[];
+const lists = argVal('--lists', 'meanings').split(',') as StatList[];
+interface Arm { id: string; wording: GateArm; list: StatList }
+const arms = (argVal('--arms', 'verdict,evidence,balanced').split(',') as GateArm[]).flatMap((wording) => lists.map((list): Arm => (
+  { id: list === 'meanings' ? wording : `${wording}-${list}`, wording, list }
+)));
+const fields = GATE_FIELDS.filter((field) => argVal('--fields', 'stats,items').split(',').includes(field));
 const only = argVal('--only', '').split(',').filter(Boolean);
 
 type Stratum = 'idle' | 'moved' | 'item';
@@ -34,11 +44,11 @@ interface Case {
   want: { stats: Want; items?: Want }; recordedPass?: { stats: boolean; items?: boolean };
 }
 const file = JSON.parse(readFileSync(argVal('--cases', 'testing/baseline/change-gate-cases.json'), 'utf8')) as { pool: Record<Stratum, number>; cases: Case[] };
-const cases = file.cases.filter((c) => !only.length || only.includes(c.id));
+const cases = file.cases.filter((c) => (!only.length || only.includes(c.id)) && (c.source === 'recorded' || fields.some((field) => c.want[field] && c.want[field] !== 'either')));
 const drawn = (stratum: Stratum) => file.cases.filter((c) => c.stratum === stratum).length;
 /** How many pool turns one recorded case stands for. */
 const weightOf = (c: Case) => (c.stratum ? file.pool[c.stratum] / drawn(c.stratum) : 1);
-const askedOf = (c: Case) => GATE_FIELDS.filter((field) => c.want[field]);
+const askedOf = (c: Case) => fields.filter((field) => c.want[field]);
 
 interface Reply { text: string; promptTokens: number; completionTokens: number; ms: number }
 async function send(messages: object[], schema: ReturnType<typeof gateSchema>): Promise<Reply> {
@@ -60,31 +70,31 @@ async function send(messages: object[], schema: ReturnType<typeof gateSchema>): 
   }
 }
 
-interface Row { arm: GateArm; c: Case; field: GateField; want: Want; runs: boolean }
+interface Row { arm: string; c: Case; field: GateField; want: Want; runs: boolean }
 const rows: Row[] = [];
-const replies: Array<Reply & { arm: GateArm; readable: boolean }> = [];
+const replies: Array<Reply & { arm: string; readable: boolean }> = [];
 let failed = 0;
 
 const record = openRun({
-  probe: 'change-gate', endpoint, model, runs, arms: arms.map((id) => ({ id, label: id })),
+  probe: 'change-gate', endpoint, model, runs, arms: arms.map(({ id }) => ({ id, label: id })),
   metrics: [
     { id: 'right', label: 'Right', explain: 'Share of the scored answers that match the label.', better: 'higher', primary: true },
     { id: 'missed', label: 'Missed', explain: 'A real change the gate would have skipped.', better: 'lower' },
     { id: 'ms', label: 'Time (ms)', explain: 'Time for the whole reply.', better: 'lower' },
   ],
-}, { prompts: Object.fromEntries(arms.map((arm) => [arm, gateSystemPrompt(arm, GATE_FIELDS)])) });
-const jobs = Array.from({ length: runs }, (_, run) => cases.flatMap((c) => arms.map((arm) => ({ run, c, arm })))).flat();
+}, { prompts: Object.fromEntries(arms.map(({ id, wording, list }) => [id, gateSystemPrompt(wording, fields, list)])) });
+const jobs = Array.from({ length: runs }, (_, run) => cases.flatMap((c) => arms.map((arm) => ({ run, c, ...arm })))).flat();
 console.log(`run ${record.id}\nmodel ${model} · ${cases.length} cases · runs ${runs} · ${jobs.length} requests`);
 
 const started = Date.now();
 let next = 0;
 await Promise.all(Array.from({ length: pool }, async () => {
   while (next < jobs.length) {
-    const { run, c, arm } = jobs[next++];
+    const { run, c, id: arm, wording, list } = jobs[next++];
     const asked = askedOf(c);
-    const messages = [{ role: 'system', content: gateSystemPrompt(arm, asked) }, { role: 'user', content: gateUserPrompt(c) }];
+    const messages = [{ role: 'system', content: gateSystemPrompt(wording, asked, list) }, { role: 'user', content: gateUserPrompt(c, list) }];
     try {
-      const reply = await send(messages, gateSchema(arm, asked));
+      const reply = await send(messages, gateSchema(wording, asked));
       const answer = parseGateReply(reply.text, asked);
       replies.push({ ...reply, arm, readable: answer !== null });
       const mine = asked.map((field): Row => ({ arm, c, field, want: c.want[field] as Want, runs: letsThrough(answer, field) }));
@@ -110,10 +120,10 @@ await Promise.all(Array.from({ length: pool }, async () => {
 
 const pct = (n: number, of: number) => (of ? `${((100 * n) / of).toFixed(1)}%` : 'n/a');
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
-for (const arm of arms) {
+for (const { id: arm } of arms) {
   const mine = replies.filter((r) => r.arm === arm);
   console.log(`\n=== ${arm} · unreadable ${mine.filter((r) => !r.readable).length}/${mine.length} · median ${median(mine.map((r) => r.promptTokens))} in, ${median(mine.map((r) => r.completionTokens))} out, ${median(mine.map((r) => r.ms)).toFixed(0)} ms`);
-  for (const field of GATE_FIELDS) {
+  for (const field of fields) {
     const of = rows.filter((r) => r.arm === arm && r.field === field);
     for (const source of ['gold', 'recorded'] as const) {
       const t = tallyGate(of.filter((r) => r.c.source === source));
@@ -126,6 +136,22 @@ for (const arm of arms) {
       const own = of.filter((r) => r.c === c);
       const wrong = own.filter((r) => r.want !== 'either' && r.runs !== (r.want === 'yes'));
       if (wrong.length) console.log(`    ${wrong[0].want === 'yes' ? 'MISSED ' : 'ran idle'} ${c.id} ${wrong.length}/${own.length}`);
+    }
+  }
+}
+/** Each scored case's share of right answers under one arm. */
+const rightShare = (arm: string, field: GateField, c: Case) => {
+  const own = rows.filter((r) => r.arm === arm && r.field === field && r.c === c);
+  return own.filter((r) => r.runs === (r.want === 'yes')).length / own.length;
+};
+for (const base of arms.filter((arm) => lists.length > 1 && arm.list === lists[0])) {
+  for (const other of arms.filter((arm) => arm.wording === base.wording && arm !== base)) {
+    for (const field of fields) {
+      for (const [want, label] of [['yes', 'changes caught'], ['no', 'idle turns skipped']] as const) {
+        const own = cases.filter((c) => c.want[field] === want && [base, other].every((arm) => rows.some((r) => r.arm === arm.id && r.field === field && r.c === c)));
+        const { mean, low, high } = pairedDiff(own.map((c) => rightShare(base.id, field, c)), own.map((c) => rightShare(other.id, field, c)));
+        console.log(`\n${other.id} − ${base.id} · ${field} ${label}: ${(100 * mean).toFixed(1)} points [${(100 * low).toFixed(1)}, ${(100 * high).toFixed(1)}] over ${own.length} cases`);
+      }
     }
   }
 }
