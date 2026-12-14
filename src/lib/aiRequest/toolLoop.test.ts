@@ -956,6 +956,41 @@ describe('streamAiToolLoop: a request with a response schema', () => {
     expect(doneOf(events).content).toBe(REPLY);
   });
 
+  const confirmSpec = (): ToolRequestSpec => ({ ...schemaSpec(), sparseReply: true, confirmNonzero: true });
+
+  it('asks again under the schema when a reply to confirm holds a change, and keeps the second answer', async () => {
+    const still = '{"Global Stats": {"Gold": 0}}';
+    const transport = scripted([proseFrames(REPLY), proseFrames(still)]);
+
+    const events = await run(transport, {}, confirmSpec());
+
+    expect(transport.sent).toHaveLength(2);
+    expect(transport.sent[1].tools).toBeUndefined();
+    expect(transport.sent[1].response_format).toEqual(confirmSpec().body.response_format);
+    expect(doneOf(events).content).toBe(still);
+    expect(deltasOf(events).join('')).toBe(still);
+  });
+
+  it.each(['{}', '{"Global Stats": {"Gold": 0}}'])('keeps %s, which holds no change to confirm', async (reply) => {
+    const transport = scripted([proseFrames(reply)]);
+
+    const events = await run(transport, {}, confirmSpec());
+
+    expect(transport.sent).toHaveLength(1);
+    expect(doneOf(events).content).toBe(reply);
+  });
+
+  it('still runs a call first, and confirms the changes after it with the result in view', async () => {
+    const transport = scripted([callFrames(['get_entity', { name: 'Bram' }]), proseFrames(REPLY), proseFrames(REPLY)]);
+
+    const events = await run(transport, {}, confirmSpec());
+
+    expect(transport.sent).toHaveLength(3);
+    expect(transport.sent[2].tools).toBeUndefined();
+    expect(toolMessagesOf(transport.sent[2])[0].content).toContain(BRAM_FACT);
+    expect(doneOf(events).content).toBe(REPLY);
+  });
+
   it('sends the schema itself when no Tool is offered', async () => {
     const transport = scripted([proseFrames(REPLY)]);
 

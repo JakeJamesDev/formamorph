@@ -121,6 +121,8 @@ export interface AiRequestSpec<TMessage extends WireMessage = RequestMessage, TT
   tools?: readonly TTool[];
   /** Set when the call's schema accepts a reply that leaves out keys. */
   sparseReply?: true;
+  /** Set when a reply written without the schema must be asked again under it once it holds a nonzero number. */
+  confirmNonzero?: true;
   /** The effort literal this request carried, whichever field the dialect spelled it in. Absent where it
    *  carried none. Read by the observation, which asks what was in force rather than which key held it. */
   reasoningLevel?: ReasoningEffortField;
@@ -361,6 +363,7 @@ export function buildAiRequestSpec<TTool extends OfferedFunction = OfferedFuncti
     ...(reasoning.answerCap !== undefined && { answerCap: reasoning.answerCap }),
     ...(offeredTools(call, target) && { tools: call.tools }),
     ...(call.responseSchema?.sparse && { sparseReply: true as const }),
+    ...(call.responseSchema?.confirmNonzero && { confirmNonzero: true as const }),
     ...(reasoning.level !== null && { reasoningLevel: reasoning.level }),
     ...(reasoning.room && { thinkingRoom: reasoning.room }),
     ...(internalCapFor(snapshot, call) !== null

@@ -201,6 +201,8 @@ export function statRequestSchema(snapshot: StatRequestSnapshot): ResponseSchema
     name: 'stat_changes',
     // A reply without a stat's keys reads as no change to it.
     sparse: true,
+    // Without the schema's 0 per stat, the model invents changes on turns that moved none (stat-invention-probe).
+    confirmNonzero: true,
     schema: fixedObject(Object.fromEntries([...owners].map(([key, stats]) => [key, fixedObject(stats)]))),
   };
 }

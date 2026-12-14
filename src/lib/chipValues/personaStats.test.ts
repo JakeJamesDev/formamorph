@@ -227,6 +227,7 @@ describe('the stat request with a played persona that owns stats', () => {
     `);
     expect(statRequestSchema(request)).toMatchInlineSnapshot(`
       {
+        "confirmNonzero": true,
         "name": "stat_changes",
         "schema": {
           "additionalProperties": false,

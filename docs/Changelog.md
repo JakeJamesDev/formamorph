@@ -79,6 +79,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The new open-item probe asks Formaquestion 48 questions about the World Editor, against requests saved before the editor changes.** Run `npm run probe:world-open` for a score per group and the pass bar. Every help probe works again: they now start with the English text.
     - **The open-item probe can compare Formaquestion's World Editor rules with those of an earlier commit.** Run `npm run probe:world-open -- --old-rules <commit>`. Both arms send the same request, apart from the rules. `--rescore` takes several runs and scores them as one.
   - **The change gate probe tests whether one short AI call can spot turns that change no stat or item.** Run `npx vite-node testing/baseline/harness/change-gate-probe.cli.ts`. It scores 211 labeled turns for changes caught and idle turns skipped. Nothing in play uses the gate yet.
+  - **The stat invention probe counts how often the AI changes a stat on a turn that moved none.** Run `npx vite-node testing/baseline/harness/stat-invention-probe.cli.ts`. It also scores real changes caught and Script Tool calls, so a fix for one can't hide a loss in another.
   - **Equip, Body changes and the AI's inventory list now read a slot on items the AI creates.** A save keeps a valid slot and drops a malformed one.
   - **The choices context probe compares the shipped choices prompt with the fuller one it replaced.** `choices-context-probe.cli.ts` replays captured turns and scores format, talk, gestures and names. The Probe Viewer shows each reply.
   - **The narrated move probe now has a town of 25 places and an arm with the yes-or-no check.** Run `location-narrated-probe.cli.ts` with `--arms narrated,checked` to compare them. The Probe Viewer shows each reply.
@@ -107,6 +108,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **New games now offer starting locations that need the world's starting time or weather.** Before, a world that starts at night left out a location open only at night, and offered one open only in the morning.
   - **The "Can't apply" warning on a Preset value in the World Editor now follows the world's starting time and weather.** Before, a world that starts at night got a wrong warning on a trait that needs night.
   - **Character Mentions no longer stops naming characters and coloring quotes after you stop a reply.** Before, pressing Stop and then Regenerate could break it until you reloaded the app.
+  - **Stats no longer change on quiet turns in worlds where the AI has a Tool for stats, such as Emberwatch.** Before, Renown went up by 1 or 2 on about half of the turns where nothing earned it. Now a second request checks each change the AI reports.
 - **🛠️ Developer tooling**
   - **The affected-test gate no longer runs the full suite when a ticket edits UI text.** It runs the tests of the sources that name the changed keys, plus the catalog tooling tests.
   - **The affected-test and lint gates no longer run on everything when `package.json` gains only an npm script.** A dependency, module type or override change still runs everything.

@@ -354,7 +354,9 @@ async function promptsAt(ref: string): Promise<{ system: string; user: string; t
   }
 }
 // Arms A to E derive from the text pass's prompts as they stood before the owner blocks, under the names they were written against.
-const { text: { system: defaultStatUpdatesPrompt, user: defaultStatUpdatesUserPrompt } } = await promptsAt('62e87af3c');
+const TEXT_ARMS: readonly Arm[] = ['control', 'A', 'A2', 'A3', 'B', 'C', 'C2', 'C3', 'D', 'E', 'C3P'];
+const textPrompts = arms.some((arm) => TEXT_ARMS.includes(arm)) ? (await promptsAt('62e87af3c')).text : { system: '', user: '' };
+const { system: defaultStatUpdatesPrompt, user: defaultStatUpdatesUserPrompt } = textPrompts;
 const s0Prompts = arms.includes('S0') || arms.includes('OB0') ? await promptsAt(argVal('--s0-ref', 'HEAD')) : undefined;
 const s0Bound = args.includes('--s0-bound') ? Number(argVal('--s0-bound', '20')) : undefined;
 const bounded = (node: ResponseSchemaNode, n: number): ResponseSchemaNode => (node.type === 'integer'

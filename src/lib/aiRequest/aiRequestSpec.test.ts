@@ -1337,6 +1337,12 @@ describe('response schema — sent until the record says the endpoint refuses it
     expect(spec.body.response_format).toEqual({ type: 'json_schema', json_schema: { name: 'stat_changes', strict: true, schema: schema.schema } });
   });
 
+  it("carries the schema's sparse and confirm rules beside the body, only where the schema sets them", () => {
+    const build = (responseSchema: ResponseSchema) => buildAiRequestSpec(snapshot(external()), call({ requestType: 'statUpdates', responseSchema }));
+    expect(build({ ...schema, sparse: true, confirmNonzero: true })).toMatchObject({ sparseReply: true, confirmNonzero: true });
+    expect(build(schema)).not.toHaveProperty('confirmNonzero');
+  });
+
   it('sends no response format to an endpoint that refused one, or for a call without a schema', () => {
     const refused = external({ reasoning: { ...accepts(), structuredOutput: false } });
     expect(buildAiRequestSpec(snapshot(refused), call({ responseSchema: schema })).body).not.toHaveProperty('response_format');

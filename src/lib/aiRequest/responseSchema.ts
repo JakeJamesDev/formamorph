@@ -15,6 +15,8 @@ export interface ResponseSchema {
   schema: ResponseSchemaNode;
   /** A reply that leaves out object keys still reads. The server is still asked for every key. */
   sparse?: true;
+  /** A reply written without the schema stands only when every number in it is 0; any other is asked again under the schema. */
+  confirmNonzero?: true;
 }
 
 /** The chat-completions `response_format` that carries a schema. */
@@ -47,6 +49,13 @@ function followsNode(value: unknown, node: ResponseSchemaNode, sparse: boolean):
 export function followsResponseSchema(text: string, schema: ResponseSchemaNode, sparse = false): boolean {
   const parsed = parseJsonReply(text);
   return parsed !== undefined && followsNode(parsed, schema, sparse);
+}
+
+/** Whether a JSON reply holds a number other than 0 at any depth. */
+export function holdsNonzero(text: string): boolean {
+  const nonzero = (value: unknown): boolean => (typeof value === 'number' ? value !== 0
+    : value !== null && typeof value === 'object' && Object.values(value).some(nonzero));
+  return nonzero(parseJsonReply(text));
 }
 
 /** A schema request the endpoint refused with a client error, before a text-pass answer proves the schema was why. */

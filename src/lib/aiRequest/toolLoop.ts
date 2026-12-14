@@ -7,7 +7,7 @@ import { answerStart, stripReasoning, stripToolCallMarkers } from '@/lib/aiRespo
 import { trimToLastSentence } from '@/lib/outputLength';
 import type { OverWindow } from '@/lib/hostedAi/hostedPromptCount';
 import type { AiRequestBody, AiRequestSpec } from './aiRequestSpec';
-import { followsResponseSchema } from './responseSchema';
+import { followsResponseSchema, holdsNonzero } from './responseSchema';
 import {
   ABORTED_FINISH_REASON, cutThoughtFailure, LENGTH_FINISH_REASON, streamAiRequest,
   type AiReasoningField, type AiStreamEvent, type AiStreamOptions, type AiStreamOutput, type AiStreamResult, type AiStreamSpec, type AiToolCall,
@@ -35,7 +35,8 @@ const sumOutput = (rounds: readonly AiStreamOutput[]): AiStreamOutput => ({
  *
  * A strict response schema forbids a call, so a request that carries one offers its Tools without it and holds
  * each such round whole. A reply from that round that breaks the schema is dropped, and one more round sends
- * the schema without Tools; a sparse schema lets that reply leave out keys. A round that offered Tools and made
+ * the schema without Tools; a sparse schema lets that reply leave out keys. Under `confirmNonzero`, a reply that
+ * holds a nonzero number is dropped the same way, and the schema round's reply stands. A round that offered Tools and made
  * no call loses any stray tool-call marker from its content. A round that offered Tools and was cut inside a thought written into its content is
  * dropped the same way, since the offer is what drew that thought.
  *
@@ -298,8 +299,10 @@ export async function* streamAiToolLoop<TTool extends OfferedFunction = Tool>(
     const spilled = offering && isCutThought(result) && answerStart(result.content) === null;
     if (isCutThought(result) && !spilled) throw cutThoughtFailure(roundSpec);
     const content = offering ? stripToolCallMarkers(result.content) : result.content;
-    if (spilled || (offering && schemaFormat && result.toolCalls.length === 0
-      && !followsResponseSchema(stripReasoning(content), schemaFormat.json_schema.schema, !!spec.sparseReply))) {
+    const askUnderSchema = offering && schemaFormat && result.toolCalls.length === 0
+      && (!followsResponseSchema(stripReasoning(content), schemaFormat.json_schema.schema, !!spec.sparseReply)
+        || (!!spec.confirmNonzero && holdsNonzero(stripReasoning(content))));
+    if (spilled || askUnderSchema) {
       if (options.captureRounds) {
         yield {
           type: 'toolRound',
