@@ -731,6 +731,23 @@ describe('a world persona at world entry', () => {
     expect(onStartGame.mock.calls[0][3]).not.toBe('hill');
   });
 
+  it('offers a starting location that is on only at the time the world starts', async () => {
+    const record = world();
+    record.data.worldOverview = { ...record.data.worldOverview as object, defaultTime: 'night' };
+    const onlyAt = (daypart: 'night' | 'morning') => [{ all: [{ kind: 'time' as const, dayparts: [daypart] }] }];
+    record.data.locations = [
+      { id: 'harbor', name: 'Harbor', isStarting: true },
+      { id: 'hill', name: 'Hill', isStarting: true, enabledWhen: onlyAt('night') },
+      { id: 'market', name: 'Market', isStarting: true, enabledWhen: onlyAt('morning') },
+    ];
+    await WorldStorageService.storeWorld(record);
+    renderEnterWorld();
+    await enter();
+    fireEvent.click(screen.getByRole('button', { name: 'Starting Location' }));
+    expect(screen.getByRole('radio', { name: 'Hill' })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Market' })).not.toBeInTheDocument();
+  });
+
   it('opens the step on a remembered world persona with its location selected', async () => {
     rememberWorldPersona('entry-world', keeperRef);
     const onStartGame = vi.fn();

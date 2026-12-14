@@ -7,12 +7,13 @@ import {
   evaluateGates, gatePick, hasRoutineGate, lockGateOnScreen, worldHasGates, type GateVerdicts, type InPlaySource, type InPlayState,
 } from '@/lib/inPlayGates';
 import { setupStatsOf } from '@/lib/setupGateStats';
+import { startRead } from '@/lib/openings';
 import { inPlayOwners } from '@/lib/ownedTraitsInPlay';
 import { gateLine } from '@/lib/traitGateLine';
 import type { StatGatesOff } from '@/lib/traitEffects';
 import { settleDefaults, worldGateInput, type GateActive, type GateInput } from '@/lib/traitGates';
 import type {
-  Connection, DiscoveredEntity, Entity, GameLocation, PersonaRef, Stat, StatGroup, Trait, TraitGroup, WorldOption, WorldOptionValues,
+  Connection, DiscoveredEntity, Entity, GameLocation, PersonaRef, Stat, StatGroup, Trait, TraitGroup, WorldOption, WorldOptionValues, WorldOverview,
 } from '@/types';
 
 /** What the player reads on a locked location: the author's Locked text, still to resolve, or the lock line. */
@@ -112,6 +113,8 @@ export function inPlayWorldData<W extends { entities: Entity[]; locations: GameL
 type StartWorld = {
   entities: Entity[]; locations: GameLocation[]; connections?: Connection[];
   traits?: Trait[]; traitGroups?: TraitGroup[]; stats?: Stat[]; statGroups?: StatGroup[]; options?: WorldOption[];
+  /** Whose Default Time and Default Weather the gates read (Q31). A required key, so no caller leaves it out. */
+  worldOverview: WorldOverview | null | undefined;
   /** The Test Bench's Opening pick, which an Opening Condition reads. Absent ⇒ none. */
   benchOpening?: OpeningKey | null;
 };
@@ -126,11 +129,12 @@ export function startGateInput(
   const persona: PersonaRef = playedEntityId ? { source, entityId: playedEntityId } : { source: 'none' };
   const traits = world.traits ?? [];
   const traitGroups = world.traitGroups ?? [];
-  const statsOf = setupStatsOf(world, persona, library, optionValues);
+  const statsOf = setupStatsOf({ ...world, overview: world.worldOverview }, persona, library, optionValues);
   const base = {
     ...worldGateInput({ traits, groups: traitGroups, entities: [...world.entities, ...library] }, persona),
     ...inPlayOwners({ traits, traitGroups, entities: world.entities }, persona, library),
     statsOf,
+    ...startRead(null, world.worldOverview),
     ...(world.options ? { worldOptions: world.options } : {}),
     ...(optionValues ? { optionValues } : {}),
     ...(world.benchOpening ? { opening: world.benchOpening } : {}),

@@ -210,7 +210,7 @@ describe('Sample Placement', () => {
   });
 
   it('uses the first Routine whose gate holds at the authored start (Q18)', () => {
-    const world = { entities: [TWO_ROUTINES, ASH], locations: LOCATIONS };
+    const world = { entities: [TWO_ROUTINES, ASH], locations: LOCATIONS, worldOverview: undefined };
     const placed = (playing: string | null) => samplePlacement([TWO_ROUTINES], WORLD, 'town', startRoutinePick(world, playing))(TWO_ROUTINES);
     expect(placed('ash')).toEqual(['market']);
     expect(placed(null)).toEqual(['town']);

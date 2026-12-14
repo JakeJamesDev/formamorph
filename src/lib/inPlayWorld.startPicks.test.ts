@@ -17,7 +17,7 @@ const partner = (id: string, pick: string): Entity =>
   ({ id, name: id, kind: 'unique', locations: ['field'], enabledWhen: [{ all: [sadiePick(pick)] }] });
 const world = {
   entities: [sadie, partner('mudsdale', 'female'), partner('rapidash', 'futa')],
-  locations: [field], traits: [female, futa], traitGroups: [sex],
+  locations: [field], traits: [female, futa], traitGroups: [sex], worldOverview: undefined,
 };
 const on = (picks?: Parameters<typeof inPlayWorldOf>[3]) => inPlayWorldOf(world, null, undefined, picks).entities.map((e) => e.id);
 
@@ -54,7 +54,7 @@ describe('the start gates read the picks a new game starts with', () => {
         { id: 'fallback', name: 'Fallback', starts: [{ id: 's2', place: 'field', weight: 1, schedule: [] }] },
       ],
     };
-    const gated = { entities: [walker], locations: [field], stats: [strength] };
+    const gated = { entities: [walker], locations: [field], stats: [strength], worldOverview: undefined };
     const pick = (ids: string[]) => startRoutinePick(gated, 'lib', undefined, scoped([], { lib: ids }), [lib])(walker);
     expect(pick([])).toBe('fallback');
     expect(pick(['brawn'])).toBe('strong');

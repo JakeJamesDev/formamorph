@@ -435,10 +435,10 @@ const EnterWorldFlow = forwardRef<EnterWorldFlowHandle, EnterWorldFlowProps>(fun
   const openStartIds = useCallback((draft: EntryDraft) => startLocationIdsOpen(
     {
       entities: worldEntities, locations: rawLocations, traits: rawTraits, traitGroups: rawTraitGroups,
-      stats: rawStats, statGroups: rawStatGroups, options: worldOptions,
+      stats: rawStats, statGroups: rawStatGroups, options: worldOptions, worldOverview,
     },
     playedEntityIdOf(draft.persona, worldEntities), draft.optionValues, scoped(draft.traitIds, draft.ownedTraitIds), libraryCast,
-  ), [worldEntities, rawLocations, rawTraits, rawTraitGroups, rawStats, rawStatGroups, worldOptions, libraryCast]);
+  ), [worldEntities, rawLocations, rawTraits, rawTraitGroups, rawStats, rawStatGroups, worldOptions, worldOverview, libraryCast]);
   const startLocations = useMemo(() => {
     const open = openStartIds(entryDraft);
     return open.size === locations.length ? locations : locations.filter((l) => open.has(l.id));

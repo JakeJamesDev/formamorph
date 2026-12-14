@@ -5,7 +5,8 @@ import { gateOf, gateStates, settle, switchTrait } from './traitGates';
 import { scoped, type OwnerId } from './scope';
 import { optionRows, traitRows } from '@/test/traitRows';
 import type {
-  ChoiceWorldOption, Entity, GameLocation, PresetWorldOption, Stat, StatChange, StatRequirement, Trait, WorldOptionValues,
+  ChoiceWorldOption, Daypart, Entity, GameLocation, PresetWorldOption, Stat, StatChange, StatRequirement, Trait, WeatherKind, WorldOptionValues,
+  WorldOverview,
 } from '@/types';
 
 /** Setup gates read the stats the picks start the game with (Q26, Q31). */
@@ -153,17 +154,42 @@ describe('library entity defaults at setup', () => {
 describe('Starting Location gates at setup', () => {
   it("count the picks' stat effects", () => {
     const vault: GameLocation = { id: 'vault', name: 'Vault', isStarting: true, enabledWhen: [{ all: [needs(7)] }] };
-    const world = { entities: [], locations: [vault], traits: [bodybuilder], stats: [strength()] };
+    const world = { entities: [], locations: [vault], traits: [bodybuilder], stats: [strength()], worldOverview: undefined };
     expect([...startLocationIdsOpen(world, null, undefined, scoped([]))]).toEqual([]);
     expect([...startLocationIdsOpen(world, null, undefined, scoped(['bodybuilder']))]).toEqual(['vault']);
   });
 
   it("count a library persona's picks", () => {
     const vault: GameLocation = { id: 'vault', name: 'Vault', isStarting: true, enabledWhen: [{ all: [needs(7)] }] };
-    const world = { entities: [], locations: [vault], traits: [], stats: [strength()] };
+    const world = { entities: [], locations: [vault], traits: [], stats: [strength()], worldOverview: undefined };
     const lib: Entity = { id: 'lib', name: 'Lib', traits: [bodybuilder] };
     const open = (ids: string[]) => [...startLocationIdsOpen(world, 'lib', undefined, scoped([], { lib: ids }), [lib])];
     expect(open([])).toEqual([]);
     expect(open(['bodybuilder'])).toEqual(['vault']);
+  });
+
+  it('read the time and weather the world starts in, through an Enabled gate and a Lock gate', () => {
+    const place = (id: string, gates: Partial<GameLocation>): GameLocation => ({ id, name: id, isStarting: true, ...gates });
+    const at = (daypart: Daypart) => [{ all: [{ kind: 'time' as const, dayparts: [daypart] }] }];
+    const under = (kind: WeatherKind) => [{ all: [{ kind: 'weather' as const, kinds: [kind] }] }];
+    const world = {
+      entities: [],
+      locations: [
+        place('nightClub', { enabledWhen: at('night') }), place('bakery', { enabledWhen: at('morning') }),
+        place('rainShelter', { unlockedWhen: under('rain') }), place('sunDeck', { unlockedWhen: under('clear') }),
+      ],
+    };
+    const openIn = (overview: Partial<WorldOverview>) => [...startLocationIdsOpen({ ...world, worldOverview: overview as WorldOverview }, null)];
+    expect(openIn({ defaultTime: 'night', weather: { allowed: ['rain', 'snow'], defaultWeather: 'rain' } })).toEqual(['nightClub', 'rainShelter']);
+    expect(openIn({})).toEqual(['bakery', 'sunDeck']);
+  });
+
+  it('count a trait whose own Condition reads the start time', () => {
+    const vault: GameLocation = { id: 'vault', name: 'Vault', isStarting: true, enabledWhen: [{ all: [{ kind: 'trait', id: 'owl' }] }] };
+    const owl: Trait = { id: 'owl', name: 'Owl', modifiers: [], isDefault: true, requires: [{ all: [{ kind: 'time', dayparts: ['night'] }] }] };
+    const openAt = (defaultTime: Daypart) =>
+      [...startLocationIdsOpen({ entities: [], locations: [vault], traits: [owl], worldOverview: { defaultTime } as WorldOverview }, null)];
+    expect(openAt('night')).toEqual(['vault']);
+    expect(openAt('morning')).toEqual([]);
   });
 });

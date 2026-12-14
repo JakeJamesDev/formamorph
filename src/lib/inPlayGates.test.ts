@@ -110,7 +110,7 @@ describe('the resolver at a world\'s start', () => {
         enabledWhen: gate({ kind: 'stat', id: 'trust', operator: '>=', value: 3, unit: 'raw' }) }],
       locations: [], connections: [],
     };
-    const view = resolveInPlayWorld(world, { playedEntityId: null, gate: startGateInput(world, null) });
+    const view = resolveInPlayWorld(world, { playedEntityId: null, gate: startGateInput({ ...world, worldOverview: undefined }, null) });
     expect(view.entities).toEqual([]);
   });
 });

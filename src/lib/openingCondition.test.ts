@@ -121,7 +121,7 @@ describe('the Opening Condition outside play', () => {
 
   it('drives the Test Bench readout of who is in play', () => {
     const guard = { id: 'guard', name: 'Guard', description: '', locations: [], enabledWhen: [{ all: [onOpening([AMBUSH])] }] } as Entity;
-    const bench = { entities: [guard], locations: [] as GameLocation[] };
+    const bench = { entities: [guard], locations: [] as GameLocation[], worldOverview: undefined };
     const onstage = (benchOpening: OpeningKey | null) => inPlayWorldOf({ ...bench, benchOpening }, null).entities.map((e) => e.id);
     expect(onstage(AMBUSH)).toEqual(['guard']);
     expect(onstage(QUIET)).toEqual([]);

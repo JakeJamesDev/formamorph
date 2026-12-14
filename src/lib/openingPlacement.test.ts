@@ -22,7 +22,7 @@ const VELA: Entity = {
 
 describe('openingPlacesOf', () => {
   const cast = [VELA];
-  const pickOf = (playing: string | null) => startRoutinePick({ entities: [VELA, ASH], locations: LOCATIONS }, playing);
+  const pickOf = (playing: string | null) => startRoutinePick({ entities: [VELA, ASH], locations: LOCATIONS, worldOverview: undefined }, playing);
 
   it('places a save with no stored placement from the Routine whose gate holds at the start', () => {
     expect(openingPlacesOf(undefined, cast, WORLD, 'town', pickOf(null))(VELA)).toEqual(['forest']);

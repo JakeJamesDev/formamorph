@@ -154,7 +154,7 @@ describe('the router\'s walk under the travel gate (Q54)', () => {
 describe('the new-game start pick (Q12, Q55)', () => {
   const world = (gate: boolean) => ({
     entities: [{ id: 'ash', name: 'Ash' }], locations: [{ ...oldTown, isStarting: true }, square, { ...docks, isStarting: false }],
-    options: [{ ...GATE, default: gate }],
+    options: [{ ...GATE, default: gate }], worldOverview: undefined,
   });
   const startOf = (gate: boolean) => {
     const open = startLocationIdsOpen(world(gate), 'ash');

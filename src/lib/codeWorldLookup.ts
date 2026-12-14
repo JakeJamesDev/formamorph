@@ -241,6 +241,7 @@ function cardIndex(owners: CodeOwners, world: CodeCardWorld) {
     const pick = startRoutinePick({
       entities: [...world.entities], locations: [...locations], traits: [...world.traits], traitGroups: [...world.traitGroups],
       stats: [...world.stats ?? []], statGroups: [...world.statGroups ?? []], options: [...world.options ?? []],
+      worldOverview: world.worldOverview,
     });
     const placesOf = samplePlacement(cast, { locations, connections: world.connections ?? [] }, sampleStart(locations)?.id, pick);
     return (sample = { cast, placesOf });

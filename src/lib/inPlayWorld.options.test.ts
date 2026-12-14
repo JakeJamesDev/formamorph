@@ -6,7 +6,7 @@ const LIT: WorldOption = { id: 'lit', name: 'Lanterns Lit', type: 'boolean', sho
 // The lamplighter is on only while the lanterns are lit.
 const lamplighter: Entity = { id: 'lamp', name: 'Lamplighter', locations: ['harbor'], enabledWhen: [{ all: [{ kind: 'option', id: 'lit' }] }] };
 const harbor: GameLocation = { id: 'harbor', name: 'Harbor' };
-const world = { entities: [lamplighter], locations: [harbor], options: [LIT] };
+const world = { entities: [lamplighter], locations: [harbor], options: [LIT], worldOverview: undefined };
 
 describe('an Enabled gate on a World Option, outside play (Q25)', () => {
   it('reads the default with no picks, and the Test Bench pick when given one', () => {

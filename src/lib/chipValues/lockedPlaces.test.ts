@@ -24,7 +24,7 @@ function chips(open: boolean) {
   const authored = world;
   const inPlay = resolveInPlayWorld(
     { entities: authored.entities ?? [], locations: authored.locations ?? [], connections: [] },
-    { playerAt: 'square', gate: startGateInput({ entities: [], locations: authored.locations ?? [], options: [gateOption(open)] }, null) },
+    { playerAt: 'square', gate: startGateInput({ entities: [], locations: authored.locations ?? [], options: [gateOption(open)], worldOverview: undefined }, null) },
   );
   const scene = authoredChipScene(authored, { location: square });
   return chipValues({ ...scene, canEnter: (id) => inPlay.canEnter('square', id) });
