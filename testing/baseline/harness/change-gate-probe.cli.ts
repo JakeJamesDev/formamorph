@@ -61,7 +61,7 @@ async function send(messages: object[], schema: ReturnType<typeof gateSchema>): 
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model, max_tokens: 160, temperature: 0, repetition_penalty: 1, reasoning_effort: 'none', stream: false,
+        model, max_tokens: 160, temperature: 0, repetition_penalty: 1, repeat_penalty: 1, reasoning_effort: 'none', stream: false,
         response_format: responseFormat(schema), messages,
       }),
     });
