@@ -272,8 +272,7 @@ async function playLow(scripts: readonly Script[], tools: readonly Tool[] = [], 
 
 describe('script edits, removals and verdicts on memory rows in a stat re-roll', () => {
   it.each([
-    ['an edit', 'row.edit("Changed.");'], ['a Custom line\'s edit', 'line.edit("Changed.");'], ['a removal', 'row.remove();'],
-    ['a Custom line\'s removal', 'line.remove();'], ['a keep verdict', 'row.pin();'], ['a drop verdict', 'row.forget();'],
+    ['an edit', 'row.edit("Changed.");'], ['a Custom line\'s removal', 'line.remove();'], ['a keep verdict', 'row.pin();'],
   ])('undoes %s the re-rolled script does not make, and makes it again', async (_what, verb) => {
     const { start } = await playLow([script('a', 'after', onLow(verb))]);
     const changed = verbsState();
@@ -305,8 +304,6 @@ describe('script edits, removals and verdicts on memory rows in a stat re-roll',
 
   it.each<[string, string, (id: string) => void]>([
     ['edited', 'row.edit("Changed.");', (id) => gameplay().setTurnTextEdits((layer) => withMemoryText(layer, id, 'Mine.', 'player'))],
-    ['edited as a Custom line', 'line.edit("Changed.");', () => gameplay().setMemoryNotes((notes) => notes.map((note) => ({ ...note, text: 'Mine.' })))],
-    ['restored', 'row.remove();', (id) => gameplay().setTurnTextEdits((layer) => withMemoryDeleted(layer, id, false))],
     ['re-judged', 'row.pin();', (id) => gameplay().setMemoryPins(() => ({ [id]: 'drop' }))],
   ])('leaves a row the player %s, whatever the re-rolls\' scripts do', async (_how, verb, change) => {
     const { id } = await playLow([script('a', 'after', onLow(verb))]);

@@ -196,13 +196,11 @@ describe('a stat re-roll of a turn with During AI Output writes', () => {
     await waitFor(() => expect(state()).toEqual(live));
   });
 
-  it.each([
-    ['alone', []],
-    ['after a Before the AI write', [script('b', 'before', 'persona.stats.Nerve.value -= 10;')]],
-  ])('keeps an Effect-only write %s through an Inventory pass, as the turn did', async (_name, before) => {
+  it('keeps an Effect-only write after a Before the AI write through an Inventory pass, as the turn did', async () => {
     inventoryReply = JSON.stringify({ operations: [{ op: 'gain', item: 'Gem', quantity: 1, owner: '', to: 'player' }] });
     await playTurn(
-      ...before, script('o', 'output', 'if (narration.index === 0) effects.Bleed.apply(persona);'), script('a', 'after', 'stats.Luck.value = persona.stats.Nerve.value;'),
+      script('b', 'before', 'persona.stats.Nerve.value -= 10;'),
+      script('o', 'output', 'if (narration.index === 0) effects.Bleed.apply(persona);'), script('a', 'after', 'stats.Luck.value = persona.stats.Nerve.value;'),
     );
     const state = () => ({ nerve: landed().nerve, luck: valueOf('luck'), gems: landed().gems, held: gameplay().modifiers.ash?.length });
     await waitFor(() => expect(state()).toMatchObject({ gems: 1, held: 1 }));

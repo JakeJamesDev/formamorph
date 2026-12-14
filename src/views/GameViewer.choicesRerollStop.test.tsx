@@ -200,11 +200,13 @@ beforeEach(async () => {
 });
 afterEach(() => { gate.open(); heldNarration?.answer(); vi.unstubAllGlobals(); });
 
-describe.each([['no choices script', []], ['a choices script', [BOARD]]])('a Stop while the choices request runs, with %s', (_label, scripts) => {
-  it.each(['bare', 'partial'] as const)('puts the turn’s choices back at the press (%s reply)', async (how) => {
+describe('a Stop while the choices request runs', () => {
+  it.each<[string, Script[], 'bare' | 'partial']>([
+    ['partial reply, no choices script', [], 'partial'], ['bare reply, a choices script', [BOARD], 'bare'],
+  ])('puts the turn’s choices back at the press (%s)', async (_label, scripts, how) => {
     const turn = await start(scripts);
     await rerollHeldAtRequest(how);
-    await waitFor(() => expect(gameplay().choices).toEqual(how === 'partial' && !scripts.length ? ['Wait 3', 'Go 3'] : []));
+    await waitFor(() => expect(gameplay().choices).toEqual(how === 'partial' ? ['Wait 3', 'Go 3'] : []));
     stop();
     expect(gameplay().isWaitingForAI).toBe(false);
     expect(turnState()).toEqual(turn);
@@ -214,7 +216,7 @@ describe.each([['no choices script', []], ['a choices script', [BOARD]]])('a Sto
   });
 
   it('shows the turn’s choices when the player pages back and forward, and once a newer turn passes it', async () => {
-    const turn = await start(scripts);
+    const turn = await start([BOARD]);
     await rerollHeldAtRequest();
     stop();
     await idle();

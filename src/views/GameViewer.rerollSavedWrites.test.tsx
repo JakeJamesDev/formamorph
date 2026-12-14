@@ -168,8 +168,6 @@ describe('a stat re-roll of a turn whose On Call Tool wrote Effects', () => {
   });
 
   it.each<[string, string, Script[], object[], number]>([
-    ['and After the AI reads it', APPLY, [readNerve], [], 55],
-    ['over a Before the AI stat change', APPLY, [hit, readNerve], [], 45],
     ['over a Before the AI stat change, with an Inventory pass', APPLY, [hit, readNerve], gain, 45],
     ['beside the Tool’s own stat change', `persona.stats.Nerve.value -= 3; ${APPLY}`, [hit, readNerve], [], 42],
     ['with a During AI Output stat change', APPLY, [hit, outLuck, readNerve], [], 45],

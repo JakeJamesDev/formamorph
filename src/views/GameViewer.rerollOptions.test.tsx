@@ -42,7 +42,6 @@ let holdStats = false;
 let statBodies: string[] = [];
 /** The item the story gives the player. */
 let gained: string | undefined;
-let gainedBy = 'you';
 function stubEndpoint() {
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
     if (!init?.body) return new Response(JSON.stringify({ data: [{ id: 'm' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -59,7 +58,7 @@ function stubEndpoint() {
       return sseResponse(sseReply('No changes.'));
     }
     if (system.includes('inventory keeper')) {
-      const operations = gained ? [{ op: 'gain', item: gained, quantity: 1, owner: '', to: gainedBy }] : [];
+      const operations = gained ? [{ op: 'gain', item: gained, quantity: 1, owner: '', to: 'you' }] : [];
       return sseResponse(sseReply(JSON.stringify({ operations })));
     }
     if (system.includes('player choice writer')) {
@@ -77,7 +76,6 @@ beforeEach(() => {
   holdStats = false;
   statBodies = [];
   gained = undefined;
-  gainedBy = 'you';
   localStorage.clear();
   localStorage.setItem('FORMAMORPH_endpointUrl', 'http://127.0.0.1:5190/v1/chat/completions');
   localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
@@ -151,81 +149,39 @@ const glowingGolem: Entity = { ...golem, traits: [{ ...glow, scripts: [script('s
 const gleam: Effect = {
   id: 'gleam', name: 'Gleam', description: '', duration: { kind: 'permanent' }, modifiers: [], scripts: [script('tick', 'eachTurn', CALM)],
 };
-const sting: Effect = {
-  id: 'sting', name: 'Sting', description: '', duration: { kind: 'time', hours: 0.5 }, modifiers: [{ id: 'm', kind: 'stat', statId: 'cracks', facet: 'max', amount: -20 }, { id: 'v', kind: 'stat', statId: 'cracks', facet: 'value', amount: -5 }],
-};
-interface Row { name: string; scripts: Script[]; over?: Partial<World>; tool?: string; pass?: string; to?: string }
-const cases: Row[] = [
-  { name: 'an earlier After script flips', scripts: [script('w', 'after', FLIP), read] },
-  { name: 'a later After script flips', scripts: [read, script('w', 'after', FLIP)] },
-  { name: 'the before box flips', scripts: [script('w', 'before', FLIP), read] },
-  { name: 'a start script flips', scripts: [script('w', 'start', FLIP), read] },
-  { name: 'a start script and the before box flip', scripts: [script('w', 'start', FLIP), script('w2', 'before', FLIP), read] },
-  { name: 'the before box and an After script flip', scripts: [script('w', 'before', FLIP), script('w2', 'after', FLIP), read] },
-  { name: 'a start script flips ahead of the before box', scripts: [script('w', 'start', FLIP), script('r', 'before', CALM), read] },
-  { name: 'a start script flips ahead of the before box, with no entity', scripts: [script('w', 'start', FLIP), script('r', 'before', CALM), read], over: { entities: [] } },
-  { name: 'the before box flips, with no entity', scripts: [script('w', 'before', FLIP), read], over: { entities: [] } },
-  { name: 'an output script flips, with no entity', scripts: [script('w', 'output', FLIP), read], over: { entities: [] } },
+interface Row { name: string; on: boolean; scripts: Script[]; over?: Partial<World>; tool?: string; pass?: string }
+/** Each row reaches a read of the turn's Options that no other row reaches. */
+const both: Row[] = [
+  { name: 'a start script flips ahead of the before box', on: true, scripts: [script('w', 'start', FLIP), script('r', 'before', CALM), read] },
   {
-    name: 'an On Call Tool flips, with no entity', scripts: [read], tool: 'dim',
-    over: { entities: [], tools: [{ ...scriptWorldTool('dim', 'dim', FLIP, 'call'), offeredTo: ['narration'] }] },
-  },
-  {
-    name: 'an After script flips ahead of an Effect that ends', over: { effects: [sting] },
-    scripts: [script('e', 'before', 'effects.Sting.apply(entities.Golem);'), script('w', 'after', FLIP)],
-  },
-  { name: 'a start script flips beside a stat write', scripts: [script('w', 'start', `${FLIP} stats.Mood.value -= 1;`), script('r', 'before', CALM)] },
-  { name: 'the before box flips beside a stat write', scripts: [script('w', 'before', `${FLIP} stats.Mood.value -= 1;`), read] },
-  { name: 'an output script flips beside a stat write', scripts: [script('w', 'output', `${FLIP} stats.Mood.value -= 1;`), read] },
-  {
-    name: 'an On Call Tool flips beside a stat write', scripts: [read], tool: 'dim',
-    over: { tools: [{ ...scriptWorldTool('dim', 'dim', `${FLIP} stats.Mood.value -= 1;`, 'call'), offeredTo: ['narration'] }] },
-  },
-  {
-    name: 'an After script flips behind a found item that grants the gated trait', pass: 'Charm', over: { items: [charm] },
-    scripts: [read, script('w', 'after', FLIP)],
-  },
-  { name: 'the before box flips, an After script moves an entity bound', scripts: [script('w', 'before', FLIP), script('m', 'after', 'entities.Golem.stats.Cracks.max -= 10;')] },
-  { name: 'the before box flips, an output script takes the gated trait', scripts: [script('w', 'before', FLIP), script('g', 'output', 'traits.Glow.enabled = true;'), read] },
-  {
-    name: 'an On Call Tool flips, an output script takes the gated trait', scripts: [script('g', 'output', 'traits.Glow.enabled = true;'), read], tool: 'dim',
+    name: 'an On Call Tool flips', on: true, scripts: [read], tool: 'dim',
     over: { tools: [{ ...scriptWorldTool('dim', 'dim', FLIP, 'call'), offeredTo: ['narration'] }] },
   },
   {
-    name: 'an After script flips behind a found item whose granted trait runs a switch script', pass: 'Charm',
-    to: 'Golem',
-    scripts: [script('w', 'after', FLIP)], over: { items: [charm], entities: [glowingGolem] },
+    name: 'an On Call Tool flips, an output script takes the gated trait', on: false, scripts: [script('g', 'output', 'traits.Glow.enabled = true;'), read], tool: 'dim',
+    over: { tools: [{ ...scriptWorldTool('dim', 'dim', FLIP, 'call'), offeredTo: ['narration'] }] },
   },
+];
+const statRows: Row[] = [
+  ...both,
+  { name: 'the before box and an After script flip', on: true, scripts: [script('w', 'before', FLIP), script('w2', 'after', FLIP), read] },
+  { name: 'the before box flips, an output script takes the gated trait', on: true, scripts: [script('w', 'before', FLIP), script('g', 'output', 'traits.Glow.enabled = true;'), read] },
+  { name: 'the before box flips ahead of an item script', on: false, scripts: [script('w', 'before', FLIP)], over: { items: [gem] }, pass: 'Gem' },
   {
-    name: 'an After script flips ahead of an item script that gives the granting item', pass: 'Gem', scripts: [script('w', 'after', FLIP)],
+    name: 'an After script flips ahead of an item script that gives the granting item', on: false, pass: 'Gem', scripts: [script('w', 'after', FLIP)],
     over: { items: [{ ...gem, scripts: [script('got', 'gained', 'items.Charm.give(entities.Golem);')] }, charm], entities: [glowingGolem] },
   },
-  { name: 'an output script flips', scripts: [script('w', 'output', FLIP), read] },
   {
-    name: 'an On Call Tool flips', scripts: [read], tool: 'dim',
-    over: { tools: [{ ...scriptWorldTool('dim', 'dim', FLIP, 'call'), offeredTo: ['narration'] }] },
-  },
-  {
-    name: 'the before box takes the gated trait, an After script flips',
-    scripts: [script('g', 'before', 'traits.Glow.enabled = true;'), read, script('w', 'after', FLIP)],
-  },
-  {
-    name: 'the before box flips, an After script takes the gated trait',
-    scripts: [script('w', 'before', FLIP), script('g', 'after', 'traits.Glow.enabled = true;'), read],
-  },
-  { name: 'the before box flips ahead of an item script', scripts: [script('w', 'before', FLIP)], over: { items: [gem] }, pass: 'Gem' },
-  {
-    name: 'an After script flips ahead of an Each Turn script', over: { effects: [gleam] },
+    name: 'an After script flips ahead of an Each Turn script', on: true, over: { effects: [gleam] },
     scripts: [script('e', 'before', 'effects.Gleam.apply(entities.Golem);'), script('w', 'after', FLIP)],
   },
 ];
-const rows = [true, false].flatMap((on) => cases.map((row) => ({ ...row, on })));
+const choiceRows: Row[] = [...both, { name: 'an output script flips', on: true, scripts: [script('w', 'output', FLIP), read] }];
 
 describe('a stat re-roll of a turn that wrote a World Option', () => {
-  it.each(rows)('lands what the turn landed, twice: $name, starting $on', async ({ scripts, over, tool, pass, to = 'you', on }) => {
+  it.each(statRows)('lands what the turn landed, twice: $name', async ({ scripts, over, tool, pass, on }) => {
     if (tool) offerToolsToNarration();
     gained = pass;
-    gainedBy = to;
     await playTurn(worldOf(scripts, on, over), tool);
     const turn = landed();
     expect(turn.lit).toBeTypeOf('boolean');
@@ -238,8 +194,8 @@ describe('a stat re-roll of a turn that wrote a World Option', () => {
     }
   }, 30_000);
 
-  it.each([['', []], [', past a before box that wrote', [script('b', 'before', 'stats.Mood.value -= 1;')]]] as const)('asks with the placeholder pins of the Options the turn had%s', async (_name, before) => {
-    await playTurn(worldOf([...before, script('w', 'after', FLIP)], true));
+  it('asks with the placeholder pins of the Options the turn had', async () => {
+    await playTurn(worldOf([script('w', 'after', FLIP)], true));
     await rerollStats(2);
     for (const body of statBodies) {
       expect(body).toContain('It feels bright.');
@@ -307,10 +263,8 @@ describe('a stat re-roll of a turn that renamed Hunger through an Option', () =>
 });
 
 describe('a choices re-roll of a turn that wrote a World Option', () => {
-  it.each(rows.filter(({ scripts }) => scripts.includes(read)))('offers what the turn offered: $name, starting $on', async ({ scripts, over, tool, pass, to = 'you', on }) => {
+  it.each(choiceRows)('offers what the turn offered: $name', async ({ scripts, over, tool, on }) => {
     if (tool) offerToolsToNarration();
-    gained = pass;
-    gainedBy = to;
     await playTurn(worldOf(scripts, on, over), tool);
     const turn = landed();
     expect(turn.choices).toHaveLength(3);

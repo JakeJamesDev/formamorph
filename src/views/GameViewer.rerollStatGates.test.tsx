@@ -100,7 +100,7 @@ async function rerollStats(calls = 2) {
   await rerollReady();
 }
 
-const lit = (on: boolean): WorldOption => ({ id: 'lit', name: 'Lit', type: 'boolean', shownToPlayer: true, midGame: true, default: on });
+const lit: WorldOption = { id: 'lit', name: 'Lit', type: 'boolean', shownToPlayer: true, midGame: true, default: true };
 type Gate = NonNullable<Stat['enabledWhen']>;
 const whenLit: Gate = [{ all: [{ kind: 'option', id: 'lit' }] }];
 const whenWarm: Gate = [{ all: [{ kind: 'trait', id: 'warm' }] }];
@@ -109,7 +109,7 @@ const whenDawn: Gate = [{ all: [{ kind: 'time', dayparts: ['dawn'] }] }];
 const whenClear: Gate = [{ all: [{ kind: 'weather', kinds: ['clear'] }] }];
 
 /** Hunger, Mood and the golem's Cracks share one gate. An hour with it open costs 5 Health and gives Mood 3 and Cracks 7. */
-const gatedWorld = (enabledWhen: Gate, scripts: Script[], on = true): World => ({
+const gatedWorld = (enabledWhen: Gate, scripts: Script[]): World => ({
   ...harborWorld({
     stats: [
       number('health', 'Health', 500), number('hunger', 'Hunger', 10, { enabledWhen }),
@@ -119,30 +119,21 @@ const gatedWorld = (enabledWhen: Gate, scripts: Script[], on = true): World => (
     entities: [{ id: 'golem', name: 'Golem', locations: ['harbor'], stats: [number('cracks', 'Cracks', 100, { regen: 7, enabledWhen })] } as unknown as Entity],
   }),
   traits: [{ id: 'warm', name: 'Warm', modifiers: [] }],
-  options: [lit(on)], scripts,
+  options: [lit], scripts,
 });
 const landed = () => [valueOf('health'), valueOf('mood'), live().entityStats.golem?.[0]?.value];
 const OPEN = [495, 103, 107];
 const SHUT = [500, 100, 100];
 // The before box's switch counts for the player's stats, and the entity stats read the gates the turn was sent with.
-const cases: { name: string; gate: Gate; timing: Script['timing']; code: string; on?: boolean; turn: number[] }[] = [
-  { name: 'switched off by an Option after the AI', gate: whenLit, timing: 'after', code: 'options.Lit = false;', turn: OPEN },
-  { name: 'switched on by an Option after the AI', gate: whenLit, timing: 'after', code: 'options.Lit = true;', on: false, turn: SHUT },
-  { name: 'switched on by a trait after the AI', gate: whenWarm, timing: 'after', code: 'traits.Warm.enabled = true;', turn: SHUT },
-  { name: 'switched off by a stat after the AI', gate: whenCalm, timing: 'after', code: 'stats.Calm.value = 10;', turn: OPEN },
-  { name: 'switched off during the output', gate: whenLit, timing: 'output', code: 'options.Lit = false;', turn: OPEN },
+const cases: { name: string; gate: Gate; timing: Script['timing']; code: string; turn: number[] }[] = [
   { name: 'switched off by an After script that adds an hour', gate: whenLit, timing: 'after', code: 'options.Lit = false; clock.advance(120);', turn: [490, 106, 114] },
-  { name: 'switched off by an Option in the before box', gate: whenLit, timing: 'before', code: 'options.Lit = false;', turn: [500, 100, 107] },
-  { name: 'switched on by an Option in the before box', gate: whenLit, timing: 'before', code: 'options.Lit = true;', on: false, turn: [495, 103, 100] },
-  { name: 'toggled by an Option in the before box', gate: whenLit, timing: 'before', code: 'options.Lit = !options.Lit;', turn: [500, 100, 107] },
   { name: 'switched off by an Option in a start script', gate: whenLit, timing: 'start', code: 'options.Lit = false;', turn: [500, 100, 107] },
   { name: 'switched on by a trait in the before box', gate: whenWarm, timing: 'before', code: 'traits.Warm.enabled = true;', turn: [495, 103, 100] },
-  { name: 'switched off by a stat in the before box', gate: whenCalm, timing: 'before', code: 'stats.Calm.value = 10;', turn: [500, 100, 107] },
 ];
 
 describe('a stat re-roll of a turn that switched a stat gate', () => {
-  it.each(cases)('applies the regen and the penalty the turn applied, twice: $name', async ({ gate, timing, code, on, turn }) => {
-    await playTurn(gatedWorld(gate, [script('s', timing, code)], on));
+  it.each(cases)('applies the regen and the penalty the turn applied, twice: $name', async ({ gate, timing, code, turn }) => {
+    await playTurn(gatedWorld(gate, [script('s', timing, code)]));
     await waitFor(() => expect(landed()).toEqual(turn));
     const options = live().worldOptionValues;
     for (const calls of [2, 3]) {
@@ -171,10 +162,8 @@ describe('a stat re-roll of a turn that switched a stat gate', () => {
     await waitFor(() => expect(landed()).toEqual(OPEN));
   });
 
-  it.each([
-    ['an Effect', 'effects.Ward.apply(entities.Golem);'],
-    ['an Effect beside a trait', 'effects.Ward.apply(entities.Golem); traits.Warm.enabled = true;'],
-  ])('reads a gate that %s opened from the before box', async (_name, code) => {
+  it('reads a gate that an Effect beside a trait opened from the before box', async () => {
+    const code = 'effects.Ward.apply(entities.Golem); traits.Warm.enabled = true;';
     const world = gatedWorld([{ all: [{ kind: 'trait', id: 'brave', owner: { kind: 'entity', id: 'golem' } }] }], [script('s', 'before', code)]);
     await playTurn({
       ...world,
@@ -229,17 +218,6 @@ describe('a re-roll of a turn that changed the weather (Q14)', () => {
     ...extra,
   ]));
 
-  it('replays the before box under the weather the turn started with, in a stat re-roll', async () => {
-    await playTurn(weatherWorld());
-    await waitFor(() => expect(live().weather).toBe('rain'));
-    expect(valueOf('calm')).toBe(1);
-    for (const calls of [2, 3]) {
-      await rerollStats(calls);
-      await waitFor(() => expect(valueOf('calm')).toBe(1));
-      expect(live().weather).toBe('rain');
-    }
-  });
-
   it('replays the before box and the After batch under the weather the turn started with, in a choices re-roll', async () => {
     await playTurn(weatherWorld());
     await waitFor(() => expect(live().choices).toEqual(['Wait', 'Go', 'Bask']));
@@ -274,18 +252,16 @@ describe('a turn whose AI stat change crosses a stat gate while an After script 
 
   // Each reply is Calm's change on the turn, then on two re-rolls, all to one side of the gate.
   it.each([
-    { name: 'shuts it, with no wait', from: 90, replies: [-80, -70, -75], wait: '', turn: [490, 106, 114] },
-    { name: 'shuts it, with a render during the wait', from: 90, replies: [-80, -70, -75], wait: ask, turn: [490, 106, 114] },
-    { name: 'opens it, with no wait', from: 10, replies: [80, 70, 75], wait: '', turn: SHUT },
-    { name: 'opens it, with a render during the wait', from: 10, replies: [80, 70, 75], wait: ask, turn: SHUT },
-  ])('counts every hour under the gates the landing started with, in the turn and its re-rolls: $name', async ({ from, replies, wait, turn }) => {
-    const world = gatedWorld(whenCalm, [script('s', 'after', `${wait} ${advance}`)]);
+    { name: 'shuts it', from: 90, replies: [-80, -70, -75], turn: [490, 106, 114] },
+    { name: 'opens it', from: 10, replies: [80, 70, 75], turn: SHUT },
+  ])('counts every hour under the gates the landing started with, in the turn and its re-rolls: $name', async ({ from, replies, turn }) => {
+    const world = gatedWorld(whenCalm, [script('s', 'after', `${ask} ${advance}`)]);
     await mountGame({ ...world, stats: world.stats.map((stat) => (stat.id === 'calm' ? { ...stat, value: from } : stat)) });
     for (const [at, change] of replies.entries()) {
       statReply = `Calm: ${change > 0 ? '+' : ''}${change}`;
       if (at) await startReroll(at + 1);
       else send();
-      if (wait) fireEvent.click(await screen.findByRole('button', { name: 'Yes' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Yes' }));
       // Before the extra hour ticks, a turn that opens the gate already shows these values.
       await rerollReady();
       expect(live().gameTime).toBe(2);

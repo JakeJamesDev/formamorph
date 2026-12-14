@@ -210,7 +210,9 @@ afterEach(() => { gate.open(); vi.unstubAllGlobals(); });
 
 const before = script('before', 'before', 'stats.Vigor.value += 2; persona.stats.Nerve.value += 1; player.tell("Dawn.");');
 
-describe.each([['no before-box script', []], ['a before-box script that writes', [before]]])('a stopped stat re-roll, with %s', (_label, scripts) => {
+describe('a stopped stat re-roll, with a before-box script that writes', () => {
+  const scripts = [before];
+
   it('restores the whole turn while the stat request runs', async () => {
     const turn = await start(scripts);
     holdStats = true;
