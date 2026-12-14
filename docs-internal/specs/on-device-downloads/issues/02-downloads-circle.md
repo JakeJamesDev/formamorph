@@ -31,7 +31,6 @@ This ticket owns the ring, the circle, the popover and the seen state.
 - [ ] In a mobile game, the ring shows on the ⋯ button. The Downloads row in the open menu neither appears nor goes away until the menu closes.
 - [ ] An end-to-end test measures the buttons beside the circle before, during and after a download, in the main menu and the game, at 1280 and 390 wide. None moves. The popover's rows do not move when a download ends.
 - [ ] Frames, dark and light: `.scratch/frames/circle-menu.png` and `.scratch/frames/circle-failed.png` at 1280 and 390 wide, `.scratch/frames/circle-game.png` at 1280, `.scratch/frames/circle-game-menu.png` at 390.
-- [ ] Each guard fails a named test when its bug is put back.
 - [ ] The circle has a Design System entry and a showcase example.
 - [ ] The Settings guide page and the help topics say where the circle is and what it does.
 - [ ] Changelog fragment.

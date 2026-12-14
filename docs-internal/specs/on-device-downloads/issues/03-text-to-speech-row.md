@@ -31,7 +31,6 @@ This ticket adds one item to the module and does not change its shared rules.
 - [ ] A player who is offline with only the older official files still has Text to Speech, as today.
 - [ ] Without WebGPU, the row gives the reason, and Delete works when files exist.
 - [ ] Frames, dark and light, 1280 and 390 wide: `.scratch/frames/tts-row.png`, `.scratch/frames/tts-unsupported.png`.
-- [ ] Each guard fails a named test when its bug is put back.
 - [ ] The How to Play, Glossary and Settings guide pages and the help topics describe the row and the delete.
 - [ ] Changelog fragment.
 

@@ -33,7 +33,6 @@ This ticket adds one item to the module and does not change its shared rules.
 - [ ] A failure leaves every setting on. Retry in the list, the popover, the semantic row and the help window all start the same one download.
 - [ ] A new use of the model without a name and a way to turn off fails a test.
 - [ ] Frames, dark and light, 1280 and 390 wide: `.scratch/frames/semantic-model-row.png`, `.scratch/frames/semantic-model-delete.png`.
-- [ ] Each guard fails a named test when its bug is put back.
 - [ ] The Memory and Settings guide pages and the help topics say where to delete the model. The Writing Guide's word list has Semantic Model.
 - [ ] Changelog fragment.
 

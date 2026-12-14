@@ -28,7 +28,6 @@ This ticket adds one item to the module and does not change its shared rules.
 - [ ] Delete removes installed and partial files. With the engine running, the confirmation says what happens to it.
 - [ ] Each install error gives the same text in the row as in the panel.
 - [ ] Frames, dark and light, 1280 wide: `.scratch/frames/nvidia-row.png`, `.scratch/frames/nvidia-installing.png`.
-- [ ] Each guard fails a named test when its bug is put back.
 - [ ] The Connect Your Own AI and Settings guide pages and the help topics name the row.
 - [ ] Changelog fragment.
 

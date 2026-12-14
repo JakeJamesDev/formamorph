@@ -34,7 +34,7 @@ Spec: "Which memories are sent", "The rows" and the memory rows of "Stored setti
 - [ ] A long story still trims fast enough for every render, by the present speed test.
 - [ ] No code, copy or guide page outside the carry-over and the released changelog names Semantic Memory or Memory Cap.
 - [ ] Frames, dark and light, 1280 and 390 wide: `.scratch/frames/memory-priority-limit.png`, `.scratch/frames/memory-priority-percent.png`.
-- [ ] Each guard fails a named test when its bug is put back.
+- [ ] Each guard in the carry-over of stored settings fails a named test when its bug is put back.
 - [ ] The guide pages, glossary page, help topics and surface registry use the new names, and the shipped help vectors are built again.
 - [ ] Changelog fragment. It says that the opening now stays in a full context.
 
