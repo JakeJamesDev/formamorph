@@ -16,7 +16,8 @@ export const BUILD_INFO = 'typecheck.tsbuildinfo';
  */
 export const SEED = 'typecheck.seed.tsbuildinfo';
 
-const tsc = path.join(path.dirname(createRequire(import.meta.url).resolve('typescript/package.json')), 'bin', 'tsc');
+/** TypeScript 7, the fast native compiler. The plain `typescript` package stays on 6, whose API the lint rules need. */
+const tsc = path.join(path.dirname(createRequire(import.meta.url).resolve('@typescript/native/package.json')), 'bin', 'tsc');
 
 /** TypeScript stores absolute paths across drives, so a build-info file only carries over on one drive. */
 export const sameDrive = (a, b) => path.parse(path.resolve(a)).root.toLowerCase() === path.parse(path.resolve(b)).root.toLowerCase();
