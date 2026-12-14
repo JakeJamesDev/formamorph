@@ -17,7 +17,7 @@ export interface RelevantDiary {
   /** The action's vector. Null when it has none: the model is loading, or the embed timed out. */
   queryVec: Float32Array | null;
   vectorsByKey: Map<string, Float32Array>;
-  /** How many older entries to add. */
+  /** How many older entries to add. 0 sends the newest entries only. */
   count: number;
 }
 
@@ -25,8 +25,7 @@ export interface RelevantDiary {
 export interface DiarySelection {
   /** How many of the newest entries to keep. Infinity keeps the whole diary. */
   newest: number;
-  /** Null to send the newest entries only. */
-  relevant: RelevantDiary | null;
+  relevant: RelevantDiary;
 }
 
 /** The diary entries a character carries into its motivation pass: the `newest` ones, plus the `relevant`
@@ -34,9 +33,9 @@ export interface DiarySelection {
  *  rank, the newest entries fill the same total. `entries` must be chronological, as collectCharacterDiary
  *  returns them. */
 export function selectDiary(entries: string[], { newest, relevant }: DiarySelection): string[] {
-  const total = newest + (relevant?.count ?? 0);
+  const total = newest + relevant.count;
   if (entries.length <= total) return entries;
-  if (!relevant?.count) return entries.slice(-newest);
+  if (!relevant.count) return entries.slice(-newest);
   const { queryVec, vectorsByKey, count } = relevant;
   const recentStart = entries.length - newest;
   const recent = entries.slice(recentStart);

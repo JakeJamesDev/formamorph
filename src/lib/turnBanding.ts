@@ -456,7 +456,7 @@ export function buildBandedHistory(args: {
   /** Last turn's band membership (`BandResult.bandTurnIds`). Members rank as if scored STICKY_BONUS×
    *  higher, so the band drifts instead of being re-drawn every turn. Null/absent/empty = no hysteresis. */
   stickyIds?: ReadonlySet<string> | null;
-  /** Semantic rehydration (roadmap step 2): the scenes to restore to full text for this action, best first
+  /** Semantic rehydration: the scenes to restore to full text for this action, best first
    *  (lib/semanticRehydration). Any kept memory can be one. Their space is reserved before the band is
    *  trimmed: at most `rehydrateCap` tokens and `maxRehydrations` scenes, and never the space the protected
    *  memories need. They leave the digest band and ride as ONE framed remembered-scene exchange after the

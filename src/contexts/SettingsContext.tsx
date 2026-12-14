@@ -469,7 +469,7 @@ function useProvideSettings() {
   // independent of memoryDigests — lore has no digest dependency. Default off.
   const [semanticLore, setSemanticLore] = usePersistentState<boolean>(`${APP_ID}_semanticLore`, false, boolCodec);
   // Scene Recall: when the action returns to an old scene, that turn's full narration rides back as a framed
-  // remembered-scene exchange (roadmap step 2 — near-duplicate and temporal-framing guards). Requires
+  // remembered-scene exchange (near-duplicate and temporal-framing guards). Requires
   // memoryDigests and the embedding model. Default off.
   const [recalledScenes] = useState(hadSceneRecall);
   const [sceneRecall, setSceneRecall] = usePersistentState<boolean>(`${APP_ID}_sceneRecall`, recalledScenes, boolCodec);

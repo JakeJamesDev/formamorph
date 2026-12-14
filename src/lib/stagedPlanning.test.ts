@@ -504,7 +504,7 @@ describe('runStagedPlanning', () => {
     concurrentCharacters: false,
     fullMessageHistory: [],
     turnTextEdits: undefined,
-    diarySelection: { newest: 5, relevant: null },
+    diarySelection: { newest: 5, relevant: { queryVec: null, vectorsByKey: new Map(), count: 0 } },
     caps: { director: 100, character: 100, storyboard: 100 },
     activeCharacterCap: 3,
     directorPrompt: defaultDirectorPrompt,

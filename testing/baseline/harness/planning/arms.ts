@@ -18,7 +18,7 @@ import { passesInStage, planTurn } from '@/lib/turnPipeline/planTurn';
 import { TURN_PASS_CAPS } from '@/lib/turnPipeline/turnPasses';
 import { emptyTurnMaterial, type TurnMaterial, type TurnPlanInput, type TurnPrompts, type TurnStage } from '@/lib/turnPipeline/turnPlan';
 import type { Message } from '../retrievalScore';
-import { CONTEXT_WINDOW, isCreatureOrGroup, worldLore, type PlanningCase } from './cases';
+import { CONTEXT_WINDOW, isCreatureOrGroup, VERBATIM_TURNS, worldLore, type PlanningCase } from './cases';
 import { NARRATION_PARAMS, PLANNER_PARAMS, type HostedReply } from './hosted';
 import {
   DIRECTION_CLOSING, DIRECTION_PROMPT, FIRST_BEAT, FORMAT_LINE, indexBlock, NEW_CLOSING, NEW_PLANNER_PROMPT, offerDirective, recordsDirective, REWRITTEN_CLOSING,
@@ -29,8 +29,6 @@ import { BEATS_LABEL, isNewPlanner, type CallCost, type HiddenName, type PickedR
 
 /** The app's default for how many recent turns the planner reads word for word. */
 const PLANNER_VERBATIM_TURNS = 1;
-/** The app's default for how many recent turns the narration reads word for word. */
-const NARRATION_VERBATIM_TURNS = 4;
 /** The reply cap of every prompt the probe writes itself, high enough to measure how long the replies run. */
 export const NEW_PLANNER_CAP = 1024;
 /** What the app keeps free of a window beside the reply. */
@@ -58,7 +56,7 @@ export function turnMaterial({ turn, scene, band, off }: PlanningCase): TurnMate
   const history = off.slice(1, -1) as TurnMaterial['trimmedHistory'];
   const planner = buildPlannerBand({
     turns: band, template: defaultThinkingPrompt, ctx, contextWindow: CONTEXT_WINDOW, verbatimFloor: PLANNER_VERBATIM_TURNS, milestoneDrop: null,
-    recapPrompt: defaultRecapUserPrompt, relevanceScores: null, memoryLimit: null, memoryPriority: 0, memoryFloor: NARRATION_VERBATIM_TURNS, stickyIds: null, notes: [], stripMedia: true,
+    recapPrompt: defaultRecapUserPrompt, relevanceScores: null, memoryLimit: null, memoryPriority: 0, memoryFloor: VERBATIM_TURNS, stickyIds: null, notes: [], stripMedia: true,
     fallbackLastStory: String(history.findLast((m) => m.role === 'assistant')?.content ?? ''),
   });
   return {

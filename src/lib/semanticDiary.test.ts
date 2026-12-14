@@ -92,12 +92,12 @@ describe('selectDiary', () => {
   it('adds no older entry at a count of 0, or with nothing to rank by', () => {
     const entries = ['close', 'x', 'r1', 'r2', 'r3'];
     expect(select(entries, vectors([['close', vec(1, 0, 0, 0)]]), 0)).toEqual(['r1', 'r2', 'r3']);
-    expect(selectDiary(entries, { newest: 3, relevant: null })).toEqual(['r1', 'r2', 'r3']);
+    expect(select(entries, vectors([]), 0, null)).toEqual(['r1', 'r2', 'r3']);
   });
 
   it('returns the whole diary with no limit on the newest entries', () => {
     const entries = Array.from({ length: 40 }, (_, i) => `entry ${i}`);
-    expect(selectDiary(entries, { newest: Infinity, relevant: null })).toEqual(entries);
+    expect(select(entries, vectors([]), 0, null, Infinity)).toEqual(entries);
     expect(select(entries, vectors([['entry 0', vec(1, 0, 0, 0)]]), 2, query, Infinity)).toEqual(entries);
   });
 });
