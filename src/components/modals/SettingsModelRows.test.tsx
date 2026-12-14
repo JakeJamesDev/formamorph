@@ -163,35 +163,35 @@ describe('a row that starts the model download', () => {
     ['Memory Priority', { limitMemories: true }],
   ])('can be %s, away from Newest and not at it, with %o', async (name, stored) => {
     mount({ ...DIARIES, ...stored });
-    await pressKey('ArrowLeft', name);
+    await pressKey('ArrowRight', name);
     await idle();
     expect(device.loads()).toBe(0);
-    await pressKey('ArrowRight', name);
+    await pressKey('ArrowLeft', name);
     await loads(1);
     expect(sliderRow(name).getByRole('progressbar')).toBeInTheDocument();
     expect(screen.getAllByRole('progressbar')).toHaveLength(1);
-    await pressKey('ArrowLeft', name);
+    await pressKey('ArrowRight', name);
     expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
   it('is Diary Priority when a drag ends away from Newest, and not during the drag or after one that comes back', async () => {
     mount(DIARIES);
     const back = grabSlider(slider());
-    back.press(0);
-    back.move(0.75);
+    back.press(1);
+    back.move(0.4);
     await idle();
     expect(localStorage.getItem('FORMAMORPH_diaryPriority')).toBe('0');
-    back.move(0);
-    back.release(0);
+    back.move(1);
+    back.release(1);
     await idle();
     expect(device.loads()).toBe(0);
 
     const away = grabSlider(slider());
-    away.press(0);
-    away.move(0.5);
+    away.press(1);
+    away.move(0.6);
     await idle();
     expect(device.loads()).toBe(0);
-    await act(async () => { away.release(0.5); });
+    await act(async () => { away.release(0.6); });
     await loads(1);
     expect(localStorage.getItem('FORMAMORPH_diaryPriority')).toBe('0.5');
     expect(sliderRow().getByRole('progressbar')).toBeInTheDocument();
@@ -199,11 +199,11 @@ describe('a row that starts the model download', () => {
 
   it('is Diary Priority again at its next release after a failure', async () => {
     mount({ ...DIARIES, diaryPriority: 0.5 });
-    await pressKey('ArrowRight');
+    await pressKey('ArrowLeft');
     await loads(1);
     await fail('network down');
     expect(sliderRow().getByRole('button', { name: 'Retry' })).toBeInTheDocument();
-    await pressKey('ArrowRight');
+    await pressKey('ArrowLeft');
     await loads(2);
   });
 
@@ -400,19 +400,19 @@ describe('the release of the model', () => {
   it('waits for the last setting that uses it', async () => {
     mount();
     await toggle('Semantic Lore');
-    await pressKey('ArrowRight', 'Memory Priority');
+    await pressKey('ArrowLeft', 'Memory Priority');
     await waitFor(() => expect(isEmbeddingModelReady()).toBe(true));
     await toggle('Semantic Lore');
     await idle();
     expect(isEmbeddingModelReady()).toBe(true);
-    await pressKey('Home', 'Memory Priority');
+    await pressKey('End', 'Memory Priority');
     await waitFor(() => expect(isEmbeddingModelReady()).toBe(false));
   });
 
   it('waits for Scene Recall after Memory Priority goes back to Newest', async () => {
     mount({ memoryPriority: 0.5, sceneRecall: true });
     await loadEmbeddingModel('game');
-    await pressKey('Home', 'Memory Priority');
+    await pressKey('End', 'Memory Priority');
     await idle();
     expect(isEmbeddingModelReady()).toBe(true);
     await toggle('Scene Recall');
@@ -437,7 +437,7 @@ describe('the release of the model', () => {
   it.each([
     ['the limit goes off', () => toggle('Limit Diary Entries')],
     ['Character Diaries goes off', () => toggle('Character Diaries')],
-    ['Diary Priority goes back to Newest', () => pressKey('Home')],
+    ['Diary Priority goes back to Newest', () => pressKey('End')],
     ['Staged Thinking goes off', () => act(async () => { fireEvent.click(screen.getByRole('radio', { name: 'Native' })); })],
   ])('follows Diary Priority when %s', async (_, change) => {
     mount({ ...DIARIES, diaryPriority: 0.5 });

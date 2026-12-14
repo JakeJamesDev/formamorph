@@ -166,7 +166,7 @@
     "memoryPriority": {
       "label": "Memory Priority",
       "description": "Splits memories between newest and most relevant, and always sends the opening",
-      "info": "The most relevant memories are the older ones closest to your action, so the AI remembers an old promise when you meet that person again.\n\n- Drag toward **Most Relevant** to send more of them. The newest two memories always go in.\n- Without a limit, the split matters once memories no longer all fit\n- Runs a small model **on your device**. Newer memories go in until it's ready.\n- At the **Newest** end, it needs no model",
+      "info": "The most relevant memories are the older ones closest to your action, so the AI remembers an old promise when you meet that person again.\n\n- Drag **left** to send more of them. The newest two memories always go in.\n- Without a limit, the split matters once memories no longer all fit\n- Runs a small model **on your device**. Newer memories go in until it's ready.\n- When it's all **Newest**, it needs no model",
       "needsMemorySummaries": "Needs “Memory Summaries”",
       "limitTooLow": "A limit of 3 sends only the opening and the newest two"
     },
@@ -215,7 +215,7 @@
     "diaryPriority": {
       "label": "Diary Priority",
       "description": "Splits the limit between the newest and the most relevant entries",
-      "info": "The most relevant entries are the older ones closest to your action, so an old rival remembers the last time you drew a blade.\n\n- Drag toward **Most Relevant** to send more of them. The newest entry always goes in.\n- Skips an entry that nearly repeats another and takes the next closest\n- Runs a small model **on your device**. Newer entries go in until it's ready.\n- At the **Newest** end, it needs no model",
+      "info": "The most relevant entries are the older ones closest to your action, so an old rival remembers the last time you drew a blade.\n\n- Drag **left** to send more of them. The newest entry always goes in.\n- Skips an entry that nearly repeats another and takes the next closest\n- Runs a small model **on your device**. Newer entries go in until it's ready.\n- When it's all **Newest**, it needs no model",
       "needsCharacterDiaries": "Needs “Character Diaries”",
       "needsLimit": "Every entry goes in while “Limit Diary Entries” is off",
       "limitTooLow": "A limit of 1 sends only the newest entry"

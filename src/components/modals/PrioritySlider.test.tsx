@@ -36,29 +36,52 @@ describe('the ends of the slider', () => {
   });
 });
 
+describe('the divided bar', () => {
+  const newestSide = () => slider().closest('[data-orientation][aria-disabled]')!.querySelector<HTMLElement>('.bg-dialogue')!.style.right;
+
+  it.each([
+    ['all newest', { share: 0 }, '0%'],
+    ['an even split of the share', { share: 0.5 }, '40%'],
+    ['the most relevant entries that a limit allows', { share: 1 }, '80%'],
+    ['a share without a limit', { kind: 'memories' as const, limit: null, share: 0.3 }, '30%'],
+    ['only relevant entries', { kind: 'memories' as const, limit: null, share: 1 }, '100%'],
+  ])('gives each side the length of what it sends with %s', (_, props, relevantSide) => {
+    mount(props);
+    expect(newestSide()).toBe(relevantSide);
+  });
+});
+
 describe('the slider by keyboard', () => {
   it('moves one entry at a time, and says both counts', async () => {
     const onRelease = mount();
-    await press('ArrowRight');
+    await press('ArrowLeft');
     expect(onRelease).toHaveBeenLastCalledWith(0.25);
     ends('Newest 4', 'Most Relevant 1');
-    await press('End');
-    ends('Newest 1', 'Most Relevant 4');
     await press('Home');
+    ends('Newest 1', 'Most Relevant 4');
+    await press('End');
     ends('Newest 5', 'Most Relevant 0');
     expect(onRelease).toHaveBeenCalledTimes(3);
   });
 
+  it('stops at the newest entries that always go in', async () => {
+    const onRelease = mount({ share: 0.9 });
+    await press('ArrowLeft');
+    await press('Home');
+    expect(onRelease).not.toHaveBeenCalled();
+    ends('Newest 1', 'Most Relevant 4');
+  });
+
   it('moves in tenths without a limit', async () => {
     const onRelease = mount({ kind: 'memories', limit: null });
-    await press('ArrowRight');
+    await press('ArrowLeft');
     expect(onRelease).toHaveBeenLastCalledWith(0.1);
     ends('Newest 90%', 'Most Relevant 10%');
   });
 
   it('does nothing while the slider is disabled', async () => {
     const onRelease = mount({ share: 0.5, disabled: true });
-    await press('ArrowRight');
+    await press('ArrowLeft');
     expect(onRelease).not.toHaveBeenCalled();
     ends('Newest 3', 'Most Relevant 2');
   });
@@ -68,13 +91,13 @@ describe('a drag', () => {
   it('shows its counts on the way, and reports the share only when it ends', () => {
     const onRelease = mount();
     const held = grabSlider(slider());
-    held.press(0);
-    held.move(0.5);
+    held.press(1);
+    held.move(0.6);
     ends('Newest 3', 'Most Relevant 2');
-    held.move(1);
+    held.move(0);
     ends('Newest 1', 'Most Relevant 4');
     expect(onRelease).not.toHaveBeenCalled();
-    held.release(1);
+    held.release(0);
     expect(onRelease.mock.calls).toEqual([[1]]);
     ends('Newest 1', 'Most Relevant 4');
   });
@@ -82,10 +105,10 @@ describe('a drag', () => {
   it('reports nothing when it comes back before it ends', () => {
     const onRelease = mount();
     const held = grabSlider(slider());
-    held.press(0);
-    held.move(0.75);
-    held.move(0);
-    held.release(0);
+    held.press(1);
+    held.move(0.2);
+    held.move(1);
+    held.release(1);
     expect(onRelease).not.toHaveBeenCalled();
     ends('Newest 5', 'Most Relevant 0');
   });
@@ -93,9 +116,9 @@ describe('a drag', () => {
   it('that the browser cancels goes back to the stored split', () => {
     const onRelease = mount({ share: 0.5 });
     const held = grabSlider(slider());
-    held.press(0.5);
-    held.move(1);
-    held.cancel(1);
+    held.press(0.6);
+    held.move(0);
+    held.cancel(0);
     expect(onRelease).not.toHaveBeenCalled();
     ends('Newest 3', 'Most Relevant 2');
   });

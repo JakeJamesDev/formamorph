@@ -68,6 +68,21 @@ describe('the speaker palette', () => {
     expect(failures).toEqual([]);
   });
 
+  it.each(['light', 'dark'] as const)('leaves the quote color readable and apart from the text color in every %s theme', (mode) => {
+    const failures: string[] = [];
+    for (const { name, vars } of themes(mode)) {
+      const [quote, text] = [toRgb(vars.dialogue), toRgb(vars.foreground)];
+      for (const surface of SURFACES) {
+        const ratio = contrast(quote, toRgb(vars[surface]));
+        if (ratio < TEXT_CONTRAST) failures.push(`${name}/${surface}: ${ratio.toFixed(2)}`);
+      }
+      // The two sides of a divided slider take these colors.
+      const apart = Math.hypot(...quote.map((channel, i) => channel - text[i]));
+      if (apart < 0.25) failures.push(`${name}: ${apart.toFixed(2)} from the text color`);
+    }
+    expect(failures).toEqual([]);
+  });
+
   it('defines one token per swatch in each mode, and no more', () => {
     for (const selector of [':root', '.dark']) {
       const tokens = Object.keys(varsOf(selector)).filter((name) => /^speaker-\d+$/.test(name)).sort();

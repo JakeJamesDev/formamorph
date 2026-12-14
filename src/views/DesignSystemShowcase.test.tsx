@@ -173,7 +173,7 @@ describe('settings design reference', () => {
     const priority = within(screen.getByRole('region', { name: 'Control States' })).getByRole('slider', { name: 'Diary Priority' });
     expect(priority).toHaveAttribute('aria-valuetext', 'Newest 3, Most Relevant 2');
     priority.focus();
-    await userEvent.keyboard('{ArrowRight}');
+    await userEvent.keyboard('{ArrowLeft}');
     expect(priority).toHaveAttribute('aria-valuetext', 'Newest 2, Most Relevant 3');
     expect(localStorage.getItem('FORMAMORPH_diaryPriority')).toBeNull();
   });

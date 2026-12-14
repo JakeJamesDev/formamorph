@@ -8,8 +8,8 @@ import { cn } from '@/lib/utils';
 const SHARE_STEPS = 10;
 
 /**
- * A slider between Newest and Most Relevant, with what each end sends above it. The thumb goes toward the end
- * that the player wants more of. With a limit, it moves one entry at a time.
+ * A bar that the thumb divides between Newest and Most Relevant, with what each side sends above it. A longer side
+ * sends more, so a drag to the right adds newest entries. With a limit, the thumb moves one entry at a time.
  */
 export function PrioritySlider({ kind, label, limit, share, onRelease, disabled }: {
   kind: EntryKind;
@@ -30,8 +30,12 @@ export function PrioritySlider({ kind, label, limit, share, onRelease, disabled 
   const endDrag = () => { dragging.current = false; setDrag(null); };
 
   const shown = drag ?? share;
-  const steps = limit === null ? SHARE_STEPS : highestRelevant(kind, limit);
   const split = limit === null ? null : splitLimit(kind, limit, shown);
+  const highest = limit === null ? SHARE_STEPS : highestRelevant(kind, limit);
+  const total = split ? split.newest + split.relevant : SHARE_STEPS;
+  const newestAt = (at: number) => total - (limit === null ? at * SHARE_STEPS : splitLimit(kind, limit, at).relevant);
+  // The newest entries that always go in stop the thumb before the left end.
+  const shareAt = (newest: number) => (highest === 0 ? share : Math.min(highest, total - newest) / highest);
   const ends = endLabels();
 
   function endLabels(): { newest: string; relevant: string } {
@@ -55,24 +59,23 @@ export function PrioritySlider({ kind, label, limit, share, onRelease, disabled 
   return (
     <div className={cn('grid gap-1', disabled && 'cursor-not-allowed opacity-50')}>
       <div className="flex justify-between gap-3 text-label tabular-nums">
-        <span>{ends.newest}</span>
+        <span className="text-dialogue">{ends.newest}</span>
         <span className="text-right">{ends.relevant}</span>
       </div>
       <Slider
         aria-label={label}
         aria-valuetext={t(($) => $.settings.prioritySlider.spoken, ends)}
-        fill={false}
-        value={[split ? split.relevant : shown * steps]}
+        divided
+        value={[newestAt(shown)]}
         min={0}
-        // A limit with nothing to divide keeps the thumb at Newest on a track that has an end.
-        max={Math.max(1, steps)}
+        max={total}
         step={1}
         disabled={disabled}
         onPointerDown={() => { dragging.current = true; }}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        onValueChange={([value]) => { if (dragging.current) setDrag(value / steps); }}
-        onValueCommit={([value]) => onRelease(value / steps)}
+        onValueChange={([value]) => { if (dragging.current) setDrag(shareAt(value)); }}
+        onValueCommit={([value]) => { const next = shareAt(value); if (newestAt(next) !== newestAt(share)) onRelease(next); }}
       />
     </div>
   );

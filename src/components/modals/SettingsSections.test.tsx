@@ -363,7 +363,7 @@ describe('Output section', () => {
       const user = userEvent.setup();
       mount('output');
       slider().focus();
-      await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+      await user.keyboard('{ArrowLeft}{ArrowLeft}{ArrowLeft}');
       expect(split()).toBe('Newest 70%, Most Relevant 30%');
       expect(stored('memoryPriority')).toBe('0.3');
     });
