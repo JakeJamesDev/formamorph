@@ -8,15 +8,17 @@
 // weighted back to the pool they were drawn from; `gold` cases come from the stat and item case files. Toss-up
 // labels are printed and never scored. An unreadable reply lets every call through.
 //
-// `--lists` crosses each arm with what it reads about the stats: `meanings`, `names` alone, or `none`. With more
-// than one, the report compares each list with the first, paired by case.
+// `--lists` crosses each arm with what it reads about the stats: `meanings`, `names` alone, or `none`.
+// `--second` crosses them with a second question whose answer is ignored: `items`, `scene`, `scene-first`, or `alone`
+// for no second question. The report compares each arm with the first one of its wording, paired by case.
 //
 // Usage: npx vite-node testing/baseline/harness/change-gate-probe.cli.ts --
-//          [--endpoint URL] [--model ID] [--runs 5] [--pool 4] [--arms verdict,evidence,balanced] [--lists meanings,names,none] [--fields stats,items]
+//          [--endpoint URL] [--model ID] [--runs 5] [--pool 4] [--arms verdict,evidence,balanced] [--lists meanings,names,none] [--second alone,items,scene,scene-first]
+//          [--fields stats,items]
 //          [--only id,id] [--show] [--cases FILE]
 import { readFileSync } from 'node:fs';
 import { responseFormat } from '@/lib/aiRequest/responseSchema';
-import { gateSchema, gateSystemPrompt, gateUserPrompt, type GateArm, type StatList } from './change-gate-prompt';
+import { gateSchema, gateSystemPrompt, gateUserPrompt, type GateArm, type SecondQuestion, type StatList } from './change-gate-prompt';
 import { GATE_FIELDS, letsThrough, parseGateReply, tallyGate, type GateField, type Want } from './change-gate-score';
 import { pairedDiff } from './focus-classifier-score';
 import { openRun } from './runRecord.mjs';
@@ -31,10 +33,11 @@ const model = argVal('--model', 'default');
 const runs = Number(argVal('--runs', '5'));
 const pool = Number(argVal('--pool', '4'));
 const lists = argVal('--lists', 'meanings').split(',') as StatList[];
-interface Arm { id: string; wording: GateArm; list: StatList }
-const arms = (argVal('--arms', 'verdict,evidence,balanced').split(',') as GateArm[]).flatMap((wording) => lists.map((list): Arm => (
-  { id: list === 'meanings' ? wording : `${wording}-${list}`, wording, list }
-)));
+const seconds = argVal('--second', 'alone').split(',') as SecondQuestion[];
+interface Arm { id: string; wording: GateArm; list: StatList; second: SecondQuestion }
+const arms = (argVal('--arms', 'verdict,evidence,balanced').split(',') as GateArm[]).flatMap((wording) => lists.flatMap((list) => seconds.map((second): Arm => (
+  { id: [wording, ...(list === 'meanings' ? [] : [list]), ...(second === 'alone' ? [] : [second])].join('-'), wording, list, second }
+))));
 const fields = GATE_FIELDS.filter((field) => argVal('--fields', 'stats,items').split(',').includes(field));
 const only = argVal('--only', '').split(',').filter(Boolean);
 
@@ -82,7 +85,7 @@ const record = openRun({
     { id: 'missed', label: 'Missed', explain: 'A real change the gate would have skipped.', better: 'lower' },
     { id: 'ms', label: 'Time (ms)', explain: 'Time for the whole reply.', better: 'lower' },
   ],
-}, { prompts: Object.fromEntries(arms.map(({ id, wording, list }) => [id, gateSystemPrompt(wording, fields, list)])) });
+}, { prompts: Object.fromEntries(arms.map(({ id, wording, list, second }) => [id, gateSystemPrompt(wording, fields, list, second)])) });
 const jobs = Array.from({ length: runs }, (_, run) => cases.flatMap((c) => arms.map((arm) => ({ run, c, ...arm })))).flat();
 console.log(`run ${record.id}\nmodel ${model} · ${cases.length} cases · runs ${runs} · ${jobs.length} requests`);
 
@@ -90,11 +93,11 @@ const started = Date.now();
 let next = 0;
 await Promise.all(Array.from({ length: pool }, async () => {
   while (next < jobs.length) {
-    const { run, c, id: arm, wording, list } = jobs[next++];
+    const { run, c, id: arm, wording, list, second } = jobs[next++];
     const asked = askedOf(c);
-    const messages = [{ role: 'system', content: gateSystemPrompt(wording, asked, list) }, { role: 'user', content: gateUserPrompt(c, list) }];
+    const messages = [{ role: 'system', content: gateSystemPrompt(wording, asked, list, second) }, { role: 'user', content: gateUserPrompt(c, list) }];
     try {
-      const reply = await send(messages, gateSchema(wording, asked));
+      const reply = await send(messages, gateSchema(wording, asked, second));
       const answer = parseGateReply(reply.text, asked);
       replies.push({ ...reply, arm, readable: answer !== null });
       const mine = asked.map((field): Row => ({ arm, c, field, want: c.want[field] as Want, runs: letsThrough(answer, field) }));
@@ -144,7 +147,7 @@ const rightShare = (arm: string, field: GateField, c: Case) => {
   const own = rows.filter((r) => r.arm === arm && r.field === field && r.c === c);
   return own.filter((r) => r.runs === (r.want === 'yes')).length / own.length;
 };
-for (const base of arms.filter((arm) => lists.length > 1 && arm.list === lists[0])) {
+for (const base of arms.filter((arm, i) => arms.findIndex((other) => other.wording === arm.wording) === i)) {
   for (const other of arms.filter((arm) => arm.wording === base.wording && arm !== base)) {
     for (const field of fields) {
       for (const [want, label] of [['yes', 'changes caught'], ['no', 'idle turns skipped']] as const) {
