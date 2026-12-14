@@ -98,6 +98,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **A purchase with no price in the story now costs the item's worth, not a price the AI made up.** A made-up price above your money stopped the purchase. The check reads English stories only.
   - **Choices now know about a character who came with you when the story moved you to a new place.** The choices request read where everyone stood before the move, so it left companions out on that turn.
   - **The story now moves you only when your character leaves their location, not when someone mentions another place.** A short yes-or-no question goes to the AI after the narration. Only a yes asks where you went. It covers **Move Automatically** and the **Move to…?** offer.
+  - **The "Can't apply" warning on a Preset value in the World Editor now follows the world's starting time and weather.** Before, a world that starts at night got a wrong warning on a trait that needs night.
   - **Character Mentions no longer stops naming characters and coloring quotes after you stop a reply.** Before, pressing Stop and then Regenerate could break it until you reloaded the app.
 - **🛠️ Developer tooling**
   - **The affected-test gate no longer runs the full suite when a ticket edits UI text.** It runs the tests of the sources that name the changed keys, plus the catalog tooling tests.

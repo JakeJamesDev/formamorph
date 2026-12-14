@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { checkPreset, type PresetCheckWorld } from './presetCheck';
-import type { Entity, GameLocation, PresetRow, PresetWorldOption, Trait, TraitGroup, WorldOption, WorldOverview } from '@/types';
+import type { Entity, GameLocation, PresetRow, PresetWorldOption, Trait, TraitGroup, TraitRequirement, WorldOption, WorldOverview } from '@/types';
 
 const person = (id: string, extra: Partial<Entity> = {}): Entity =>
   ({ id, name: id, playerDescription: '', aiDescription: '', aiSummary: '', ...extra });
@@ -99,5 +99,18 @@ describe('checkPreset', () => {
     // The keep is offered only while the knight plays, and the knight is the Starting Persona.
     expect(issuesOf([at('keep')])).toEqual([{ row: at('keep'), deleted: false }]);
     expect(issuesOf([at('keep')], { startPersona: { source: 'world', entityId: 'knight' } })).toEqual([]);
+  });
+
+  it('reads Conditions on the time and weather the world starts in', () => {
+    const needs = (id: string, condition: TraitRequirement): Trait => ({ id, name: id, modifiers: [], requires: [{ all: [condition] }] });
+    const world = {
+      ...worldOf({ defaultTime: 'night', weather: { allowed: ['rain', 'snow'], defaultWeather: 'rain' } }),
+      traits: [
+        needs('owl', { kind: 'time', dayparts: ['night'] }), needs('lark', { kind: 'time', dayparts: ['morning'] }),
+        needs('frog', { kind: 'weather', kinds: ['rain'] }), needs('lizard', { kind: 'weather', kinds: ['clear'] }),
+      ],
+    };
+    const rows = [on('owl'), on('lark'), on('frog'), on('lizard')];
+    expect(checkPreset(presetOf(rows), world).get('v0')).toEqual([{ row: rows[1], deleted: false }, { row: rows[3], deleted: false }]);
   });
 });

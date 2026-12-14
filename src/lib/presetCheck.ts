@@ -57,7 +57,7 @@ function targetExists(row: PresetRow, world: PresetCheckWorld, trees: PresetTrai
 
 /** The setup a new game opens on, which every Preset of one world is checked against. */
 function presetSetupOf(world: PresetCheckWorld) {
-  const entryWorld: EntryTraitWorld = { ...world, library: [] };
+  const entryWorld: EntryTraitWorld = { ...world, overview: world.worldOverview, library: [] };
   const places: PresetPlaces = {
     worldEntities: world.entities,
     locations: world.locations,

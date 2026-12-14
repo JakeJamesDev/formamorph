@@ -362,6 +362,8 @@ A good test here reads what goes out: the request body or the page text. It does
     - The Preset check (ticket 13) adds about 12 ms for one Preset of four values on that world. No bundled world has a Preset, so the test does not see this cost. A large world with two or more Presets goes over 50 ms. The rebuild runs after a pause in editing, so the author can see a short stall.
     - With the Placeholder pages in, ticket 12 measured about 26 ms alone. The test failed again beside the full gates.
   - A location under two locks (ticket 10): while the nearer lock is open, the game shows the farther lock's text. The page names only the nearer one.
+- **Preset check, found by ticket 19 and fixed outside the tickets:** the editor's Preset check now reads the world's start time and weather for a trait row's Conditions. The Preset page uses the same check.
+- **Start places ignore the start time and weather (open, found with that fix):** `startLocationIdsOpen` gates each place against the default morning and clear weather. In a world that starts at night, a starting place that needs night is not offered, and one that needs morning is. The setup screen, the new game's start place and a Preset's location row all use it.
 - **Pick limit:** the AI pick request for the world is skipped above 400 items. Larger worlds use keyword and semantic search alone. This is why openings, bodies, currencies and groups get no page each. Report how many pages each bundled world gains.
 - **Build order:**
   1. **Fix the report.** Save the control bodies. Then the open item for every kind that has a page today, owned placeholders on the owner's page, the wrong facts, names with chips, freshness and source links.
