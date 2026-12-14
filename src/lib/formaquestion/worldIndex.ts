@@ -4,6 +4,7 @@
  */
 import { BUILTIN_PLACEHOLDERS } from '@/lib/builtinPlaceholders';
 import { createDocsIndex, type DocSection, type DocsIndex } from '@/lib/docs/docsIndex';
+import { WORLD_CUT_MARKER } from '@/lib/docs/sectionParts';
 import { encodePlaceholderToken } from '@/lib/placeholders';
 import { randomUUID } from '@/lib/uuid';
 import { isLaterPart } from './docsLookup';
@@ -87,6 +88,7 @@ export function worldIndexOfPages(pages: readonly WorldPage[], { titleParts = fa
     pages: Object.fromEntries([...byPage].map(([key, page]) => [key, page.markdown])),
     sidebar: pageNames.map((key) => `[${key}](${key})`).join('\n'),
     hubDemotion: false,
+    cutMarker: WORLD_CUT_MARKER,
   });
   const docs = titleParts ? withPartTitles(parts, (key) => firstLine(byPage.get(key)!.markdown)) : parts;
   let picks: ReturnType<WorldIndex['pickList']> | undefined;

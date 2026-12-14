@@ -167,6 +167,7 @@ Today the compiler accepts a World Option source link that does nothing, and a p
 - **Long pages:** a page over the section size limit splits. The pin then starts with the open tab's part. The other parts follow in page order while the pin stays inside the limit. With no heading for the open tab, the pin starts at the top.
   - A pin that leaves parts out ends with one line that names their tabs, so that a missing fact does not read as "none".
   - In the editor, each later part of a split page starts with the item's name, for a search result too.
+- **Long paragraphs (ticket 18):** a paragraph over the section limit splits into parts and is never dropped. It splits at the last line break or sentence end inside the limit, else at the last space. No part holds only a heading. A block of world text that is still cut ends with "Cut for length", with no wiki page. This is the one change to in-game requests, and only where a block was cut before.
 - **Nested items:** the innermost open item is the focus, as today. Its page names its owner. The owner's page is not pinned too.
 - **Switches:** the focus counts only while Open Screen is on, as today. So the pin and the tab list need both Open Screen and Read the World.
 - **Intents:** the pin follows the plan. Chat and Create send no world block, so they send no pin.
@@ -214,6 +215,8 @@ The inventory lists each missing fact with its tab. All of it is in scope, with 
 - **Item stacking:** shown both ways, from the app's own stacking rule. An absent value stacks, and an item with two or more uses never does.
 - **Descriptor threshold:** shown with its unit, percentage or points.
 - **World Option:** what each value does is on the editor's page only. The in-game view gains nothing.
+- **A field that the inventory misses:** print it when the author can set it in the World Editor and it is not media or layout. So an entity's quote color, a World Tool script's reply and stacking, and an enum parameter's allowed values print, in the editor's page only. Data kept only for export or import is a permanent skip, such as a dictionary entry's priority and token budget. So is the world's author, which is a credit.
+- **Kinds with no tab strip** (World Option, World Tool, world script, world prompt) get no tab heading.
 
 ### New pages
 
@@ -276,7 +279,7 @@ A good test here reads what goes out: the request body or the page text. It does
   - No item open: names and the cut count. Overview: World details.
   - Read the World off, Open Screen off, Chat and Create: no pin and no list.
   - Library editor: live draft in the body, Create refused, the one-item line in place of the World Editor line.
-  - In game: the body is byte-equal to the one before this effort, with a focus set and without.
+  - In game: the body is byte-equal to the one before this effort, with a focus set and without. The one exception is a block that was cut for length (ticket 18).
   - Prior art: the focus, editor world, game world and intent files of the help session tests.
 - **The world pages (the World Index builder):**
   - Exact text from filled fixtures, one per type and variant. A test that only checks that the page changed would pass on the wrong regen and stacking facts of today.

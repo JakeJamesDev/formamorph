@@ -444,7 +444,7 @@ describe('Docs Index section size', () => {
   });
 
   it('cuts a single block over the limit, with a marker', () => {
-    const page = ['# Big', '', '## Wall', '', filler(1500)].join('\n');
+    const page = ['# Big', '', '## Wall', '', '```', filler(1500), '```'].join('\n');
     const [wall] = createDocsIndex({ pages: { Big: page } }).get(['Big#wall']);
     expect(wall.markdown.length).toBeLessThanOrEqual(SECTION_CHAR_LIMIT);
     expect(wall.markdown.endsWith(SECTION_CUT_MARKER)).toBe(true);

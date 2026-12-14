@@ -1,6 +1,6 @@
 /** The open item's page as the one world section a help request pins: whole while it fits, the open tab's part first when it does not. */
 import { SECTION_CHAR_LIMIT, type DocSection, type DocsIndex } from '@/lib/docs/docsIndex';
-import { sectionParts } from '@/lib/docs/sectionParts';
+import { sectionParts, WORLD_CUT_MARKER } from '@/lib/docs/sectionParts';
 import type { Surface } from '@/lib/surface/surfaceRegistry';
 import type { HelpFocus } from './helpFocus';
 import { focusSource, type WorldSource } from './helpWorldSource';
@@ -68,23 +68,31 @@ function pinnedSection(top: string, sections: readonly DocSection[], tabs: reado
   const isOpen = ({ tab }: PagePart) => allInTabs && tab === openTab;
   const ordered = [...filled.filter(isOpen), ...filled.filter((part) => !isOpen(part))];
   const [start, ...others] = ordered;
-  const withParts = (shown: readonly PagePart[]) =>
-    joinParts(top, ...shown.map(({ body }) => body), leftOutLine(shown, filled.filter((part) => !shown.includes(part))));
+  /** Whether the first part split, so the closing line names its rest too. */
+  let split = false;
+  const withParts = (shown: readonly PagePart[]) => {
+    const leftOut = filled.filter((part) => (part === start ? split : !shown.includes(part)));
+    return joinParts(top, ...shown.map(({ body }) => body), leftOutLine(shown, leftOut));
+  };
   const fits = (shown: readonly PagePart[]) => withParts(shown).length <= SECTION_CHAR_LIMIT;
-  if (fits([start])) {
-    const shown = [start];
-    const cutOff = new Set<string | undefined>();
-    for (const part of others) {
-      // A tab's later part makes no sense without the one before it.
-      if (!cutOff.has(part.tab) && fits([...shown, part])) shown.push(part);
-      else cutOff.add(part.tab);
-    }
-    return pinned(start, shown, withParts(shown));
+  const cutOff = new Set<string | undefined>();
+  let head = start;
+  if (!fits([start])) {
+    // The first part fills a section alone, so it gives up room for the top and the closing line.
+    const closing = leftOutLine([start], filled);
+    const room = SECTION_CHAR_LIMIT - joinParts(top, 'x', closing).length;
+    const [first, ...more] = sectionParts(start.body, start.tab !== undefined, room, WORLD_CUT_MARKER);
+    head = { ...start, body: first };
+    split = more.length > 0;
+    cutOff.add(start.tab);
   }
-  // The first part fills a section alone, so it gives up room for the top and the closing line.
-  const closing = leftOutLine([start], filled);
-  const [cut] = sectionParts(start.body, start.tab !== undefined, SECTION_CHAR_LIMIT - joinParts(top, 'x', closing).length);
-  return pinned(start, [start], joinParts(top, cut, closing));
+  const shown = [head];
+  for (const part of others) {
+    // A tab's later part makes no sense without the one before it.
+    if (!cutOff.has(part.tab) && fits([...shown, part])) shown.push(part);
+    else cutOff.add(part.tab);
+  }
+  return pinned(start, shown, withParts(shown));
 }
 
 /** The open item's page in `index`, or none for an item the world does not hold. */

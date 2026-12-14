@@ -108,7 +108,7 @@ function takeTagLines(text: string): { text: string; keywords: string[]; route?:
  * Splits one page into sections at `#` and `##`. A section over the limit splits at its sub-headings, and
  * a section with none splits into parts at block boundaries.
  */
-function splitPage(page: string, markdown: string): SplitSection[] {
+function splitPage(page: string, markdown: string, cutMarker: string | undefined): SplitSection[] {
   const lines = markdown.split(/\r?\n/);
   const headings = docHeadings(markdown);
   const sections: SplitSection[] = [];
@@ -129,7 +129,7 @@ function splitPage(page: string, markdown: string): SplitSection[] {
     const baseId = docTargetId({ page, anchor: heading?.anchor });
     const name = heading ? plainText(heading.text) : page;
     const { text, keywords, route, target } = takeTagLines(source);
-    const parts = sectionParts(text, heading !== null, SECTION_CHAR_LIMIT);
+    const parts = sectionParts(text, heading !== null, SECTION_CHAR_LIMIT, cutMarker);
     parts.forEach((part, k) => {
       sections.push({
         id: k === 0 ? baseId : `${baseId}-part-${k + 1}`,
@@ -329,10 +329,12 @@ export interface DocsIndexInput {
   hubDemotion?: boolean;
   /** Whether a query word with no exact match finds partial words and close spellings. On unless `false`; off is the exact-match ranking, for a probe's control. */
   fuzzy?: boolean;
+  /** The line that ends a cut block. The guide's line unless set. */
+  cutMarker?: string;
 }
 
 /** Builds a Docs Index over the given pages. */
-export function createDocsIndex({ pages, sidebar = '', fillerWords = true, hubDemotion = true, fuzzy = true }: DocsIndexInput): DocsIndex {
+export function createDocsIndex({ pages, sidebar = '', fillerWords = true, hubDemotion = true, fuzzy = true, cutMarker }: DocsIndexInput): DocsIndex {
   const filler = fillerWords ? FILLER_WORDS : NO_WORDS;
   /** Every indexed word with its stem, for partial-word and close-spelling expansion. */
   const vocabulary = new Map<string, string>();
@@ -345,7 +347,7 @@ export function createDocsIndex({ pages, sidebar = '', fillerWords = true, hubDe
   const order = sidebarOrder(sidebar);
   const rank = (page: string) => (order.includes(page) ? order.indexOf(page) : order.length);
   const pageNames = Object.keys(pages).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-  const byPage = new Map(pageNames.map((page) => [page, splitPage(page, pages[page])]));
+  const byPage = new Map(pageNames.map((page) => [page, splitPage(page, pages[page], cutMarker)]));
   const all = [...byPage.values()].flat();
   const byId = new Map(all.map((section) => [section.id, section]));
   const releases = releasesOf(byPage.get(CHANGELOG_PAGE) ?? []);

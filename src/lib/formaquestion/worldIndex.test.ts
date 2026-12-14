@@ -173,6 +173,12 @@ describe('the World Index', () => {
       const [, ...later] = worldIndexOfPages([page]).pickList().sections[0];
       expect(later.some((part) => part.markdown.startsWith('### Scripts'))).toBe(true);
     });
+
+    it('names no wiki page under a block it cuts', () => {
+      const page = { source: { kind: 'world', worldKind: 'item', id: 'sword', name: 'Sword' } as const, trail: [], markdown: `# Sword\n\n\`\`\`\n${'x'.repeat(7000)}\n\`\`\`` };
+      const [part] = worldIndexOfPages([page]).pickList().sections[0];
+      expect(part.markdown.endsWith('*[Cut for length.]*')).toBe(true);
+    });
   });
 
   it('reuses the index while no slice changed, and rebuilds when one did', () => {

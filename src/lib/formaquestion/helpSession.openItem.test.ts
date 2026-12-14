@@ -369,7 +369,9 @@ describe('an open item whose page is too long for one section', () => {
     const page = pinOf(await askOn('worldEditorItem.scripts', sword({ scripts: [{ id: 's1', timing: 'used', code: 'swingTheSword();\n'.repeat(600) }, { id: 's2', timing: 'used', code: 'sheathe();' }] })));
     expect(page.startsWith('# Sword\n\nItem\n\n### Scripts\n')).toBe(true);
     expect(page).toContain('swingTheSword();');
-    expect(page.split('\n\n').at(-1)).toBe('Not shown here: Profile, Descriptions, Properties, Modifiers, the rest of Scripts, Placeholders.');
+    // The cut block leaves room for the one-line Modifiers tab.
+    expect(headingsOf(page)).toEqual(['Scripts', 'Modifiers']);
+    expect(page.split('\n\n').at(-1)).toBe('Not shown here: Profile, Descriptions, Properties, the rest of Scripts, Placeholders.');
     expect(page.length).toBeLessThanOrEqual(SECTION_CHAR_LIMIT);
   });
 
@@ -380,6 +382,32 @@ describe('an open item whose page is too long for one section', () => {
     expect(verse[0]).toContain('\n# Sword\n\n### Descriptions\n');
     expect(worldSections.join().match(/swingTheSword/g)).toHaveLength(1);
     expect(worldSources.map((source) => source.id).filter((id) => id === 'sword')).toHaveLength(1);
+  });
+
+  describe('because of one long paragraph', () => {
+    const run = (word: string, count: number) => Array.from({ length: count }, (_, at) => `${word}${at}`).join(' ');
+
+    it('sends the start of the paragraph, and says that the rest of its tab is not shown', async () => {
+      const page = pinOf(await askOn('worldEditorItem.descriptions', sword({ playerDescription: run('oak', 2000), aiDescription: '' })));
+      expect(page).toContain('**Player Description:** oak0 oak1 oak2');
+      expect(page).not.toContain('Cut for length');
+      expect(page).toMatch(/Not shown here: (?:.+, )?the rest of Descriptions(?:, .+)?\.$/);
+      expect(page.length).toBeLessThanOrEqual(SECTION_CHAR_LIMIT);
+    });
+
+    it('still adds the smaller tabs that fit after it', async () => {
+      const page = pinOf(await askOn('worldEditorItem.descriptions', sword({ playerDescription: `It is old. ${run('oak', 2000)}`, aiDescription: '' })));
+      expect(page).toContain('**Player Description:** It is old.');
+      expect(headingsOf(page)).toEqual(['Descriptions', 'Profile', 'Properties', 'Modifiers', 'Scripts', 'Placeholders']);
+      expect(page).toMatch(/Not shown here: the rest of Descriptions\.$/);
+    });
+  });
+
+  it('names no wiki page under a cut block of the item', async () => {
+    const script = { id: 's1', name: 'Swing', timing: 'used' as const, code: 'swingTheSword();\n'.repeat(600) };
+    const { message } = await askOn('worldEditorItem.scripts', sword({ scripts: [script] }));
+    expect(message).toContain('*[Cut for length.]*');
+    expect(message).not.toContain('wiki page');
   });
 
   it('goes whole in the editor’s order, with no closing line, while it fits', async () => {
