@@ -93,7 +93,7 @@ export function EntityListRow({ label, you, following, hidden = false, hideLocke
                 <Button
                   variant="ghost"
                   size="icon"
-                  className={cn('h-6 w-6', chrome, selected && 'focus-visible:ring-primary-foreground')}
+                  className={cn('h-6 w-6 border-transparent', chrome, selected && 'focus-visible:ring-primary-foreground')}
                   aria-pressed={hidden}
                   disabled={hideLocked}
                   onClick={onToggleHidden}
@@ -108,7 +108,7 @@ export function EntityListRow({ label, you, following, hidden = false, hideLocke
               <Button
                 variant="ghost"
                 size="icon"
-                className={cn('h-6 w-6', chrome, DESTRUCTIVE_ROW_ACTION_HOVER)}
+                className={cn('h-6 w-6 border-transparent', chrome, DESTRUCTIVE_ROW_ACTION_HOVER)}
                 onClick={(e) => { e.stopPropagation(); onRemove(); }}
               >
                 <Trash2 className="h-3.5 w-3.5" />
