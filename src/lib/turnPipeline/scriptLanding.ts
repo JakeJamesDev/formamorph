@@ -694,6 +694,8 @@ export interface ScriptLandingPort {
   barDeltas: (changes: Record<string, number>) => void;
   /** The share of the runs before the AI, which the commit lays over the bars again. */
   beforeBoxShare: Update<Record<string, number>>;
+  /** Waits until `readTraitState` holds every write landed so far. */
+  awaitLandedWrites: () => Promise<void>;
   // Stop inputs: a run that ends after one fired lands nothing.
   mounted: () => boolean;
   playSignal: () => { readonly aborted: boolean };
@@ -717,12 +719,27 @@ export function landStatEvents(port: Pick<ScriptLandingPort, 'log' | 'callouts'>
   port.callouts(events ?? []);
 }
 
+/** The live state with what `run` changed on it, which a run's item and Effect settles commit whole. */
+function liveWithRun(run: ScriptAssembly, result: StatCodeTurnResult, live: TraitRuntimeState): TraitRuntimeState {
+  const { writtenBy, held, inForce, ownersUnder, traits } = run;
+  return {
+    ...(result.traits ? codeStateOver(writtenBy(result), live, traits) : live),
+    stats: overlayStatCodeResult(live.stats, result, inForce),
+    entityStats: withOwnerCodeResults(live.entityStats ?? {}, result.owners, ownersUnder(result.traits?.ownedTraits ?? held.ownedTraits ?? {})),
+  };
+}
+
+/** Waits for the writes `result`'s item, Effect and Body settles build on, when it has any. */
+export async function awaitSettleBase(port: Pick<ScriptLandingPort, 'awaitLandedWrites'>, { worldWrites }: StatCodeTurnResult): Promise<void> {
+  if (worldWrites?.inventory?.length || worldWrites?.effects?.length || baseWritesOf(worldWrites)) await port.awaitLandedWrites();
+}
+
 /** Lands what `run`'s chain left through `port`, in the one order a run's writes land. */
 export function landScriptRun(
   port: ScriptLandingPort, run: ScriptAssembly, ran: StatCodeTurnResult,
   { totals = port.startTotals() }: { mode: ScriptLandingMode; totals?: ActionTotals },
 ): LandedScriptRun {
-  const { writtenBy, stats, held, inForce, basePins, baseLore, baseMedia, ownersUnder, traits, resolvePH } = run;
+  const { writtenBy, stats, held, inForce, basePins, baseLore, baseMedia, ownersUnder, resolvePH } = run;
   let result = ran;
   landStatEvents(port, result.statEvents, resolvePH);
   const baseWrites = baseWritesOf(result.worldWrites);
@@ -731,15 +748,17 @@ export function landScriptRun(
   const inventory = result.worldWrites?.inventory;
   if (inventory?.length && result.items) {
     // The stats and traits apply below, and the settle reads them already.
-    port.landInventory(inventory, result.items, totals, codeStateOver(writtenBy(result), port.readTraitState(), traits), baseWrites);
+    port.landInventory(inventory, result.items, totals, liveWithRun(run, result, port.readTraitState()), baseWrites);
     result = { ...result, worldWrites: withoutInventory(result.worldWrites) };
   }
   // A script's Effect writes land here, once, through the Effect settle.
   const effectWrites = result.worldWrites?.effects;
   if (effectWrites?.length) {
-    port.landEffects(effectWrites, totals, codeStateOver(writtenBy(result), port.readTraitState(), traits));
+    port.landEffects(effectWrites, totals, liveWithRun(run, result, port.readTraitState()));
     result = { ...result, worldWrites: withoutEffects(result.worldWrites) };
   }
+  // A settle that committed holds the run's stats and traits, which laid again would undo what it moved.
+  const committed = port.readTraitState() !== traitsBefore;
   // A script's Body writes apply here, once, and settle at once (Q56). They apply after the inventory writes the
   // chain checked under them, or this settle would fire the chain's unequips again.
   if (baseWrites) {
@@ -755,10 +774,10 @@ export function landScriptRun(
   port.optionValues((prev) => withOptionWrites(prev, optionWrites));
   // Onto the latest values, as the player's stats below: the regen tick can apply while the run awaits.
   const ownersInForce = ownersUnder(result.traits?.ownedTraits ?? held.ownedTraits ?? {});
-  port.entityStats((prev) => withOwnerCodeResults(prev, owners, ownersInForce));
+  if (!committed) port.entityStats((prev) => withOwnerCodeResults(prev, owners, ownersInForce));
   port.codePins((prev) => withPinWrites(prev, pinWrites));
   if (result.traits) {
-    port.traits(result.traits);
+    if (!committed) port.traits(result.traits);
     for (const line of result.traits.log) port.log(line);
   }
   const landed = { written: writtenBy(result), gateStats: result.gateStats, world: result.worldWrites, choices: result.choices, settled, optionWrites };
@@ -767,7 +786,7 @@ export function landScriptRun(
   const codeChanges = appliedStatDeltas(stats, resolveStatNames(result.stats, resolvePH));
   // Onto the LATEST stats: the run read the pre-`await` baseline, and anything applied meanwhile must survive.
   const final = result;
-  port.stats((prev) => overlayStatCodeResult(prev, final, inForce));
+  if (!committed) port.stats((prev) => overlayStatCodeResult(prev, final, inForce));
   // Into the live delta feedback, so a code stat's bar animates as the history view's diff shows it.
   port.barDeltas(codeChanges);
   // The commit resets the bar deltas mid-turn, so the share of the runs before the AI is laid over that again.
@@ -785,7 +804,12 @@ export async function runScriptRun(port: ScriptLandingPort, run: ScriptAssembly,
   const play = port.playSignal();
   try {
     const result = await (SCRIPT_MODE_STEPS[mode].assembledOnly || how.mode !== 'replay' ? runStatCodeTurn(run.turn) : executeReplayRun(run, how.input));
-    return !port.mounted() || play.aborted || signal?.aborted ? null : landScriptRun(port, run, result, { mode });
+    await awaitSettleBase(port, result);
+    if (!port.mounted() || play.aborted || signal?.aborted) return null;
+    const landed = landScriptRun(port, run, result, { mode });
+    // The next run reads the state its settles committed.
+    await awaitSettleBase(port, result);
+    return landed;
   } catch (error) {
     console.error("Error processing stat code:", error);
     return null;

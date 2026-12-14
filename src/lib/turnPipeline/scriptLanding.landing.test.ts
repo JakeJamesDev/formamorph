@@ -118,6 +118,37 @@ describe('the live landing', () => {
     expect(fake.steps()).toEqual([]);
   });
 
+  it('settles an Effect over a change that landed while it waited for the render, and commits each stat once', async () => {
+    const run = assembleScriptRun(world(script('after', 'stats.Strength.value = 9; traits.Bold.enabled = true; effects.Poisoned.apply(persona);')), livePlaythrough([strength(6)], []), inputOf('after'));
+    const settled = { stats: [strength(11), health(4)], traits: [], disabledTraitIds: [], appliedValues: {}, cascadeOffTraitIds: {}, ownedTraits: {}, entityStats: {} };
+    const fake = fakeScriptLandingPort({ stats: [strength(6), health(10)], settles: { landEffects: settled } });
+    let waits = 0;
+    await runScriptRun({
+      ...fake.port,
+      awaitLandedWrites: async () => { waits += 1; if (waits === 1) fake.state.traitState = { ...fake.state.traitState, stats: [strength(6), health(4)] }; },
+    }, run, { mode: 'live' });
+    const base = JSON.stringify(fake.calls.find((c) => c.name === 'landEffects')?.args);
+    expect(base).toContain(JSON.stringify(health(4)));
+    expect(base).toContain(JSON.stringify(strength(9)));
+    expect(base).toContain('"id":"bold"');
+    // The settle committed the script's 9 with the Effect's 2 on top, so a second write of 9 would undo the Effect.
+    expect(fake.steps().filter((step) => ['stats', 'entityStats', 'traits'].includes(step))).toEqual([]);
+    expect(waits).toBe(2);
+  });
+
+  it.each(['the play signal fires', 'the re-roll’s signal fires', 'the view unmounts'])('lands nothing when %s while it waits for the render', async (how) => {
+    const run = assembleScriptRun(world(script('after', EVERY_WRITE)), livePlaythrough([strength(6)], [worn]), inputOf('after'));
+    const play = new AbortController();
+    const reroll = new AbortController();
+    let mounted = true;
+    const fake = fakeScriptLandingPort({ play: play.signal, mounted: () => mounted });
+    const awaitLandedWrites = async () => {
+      if (how.includes('play')) play.abort(); else if (how.includes('re-roll')) reroll.abort(); else mounted = false;
+    };
+    expect(await runScriptRun({ ...fake.port, awaitLandedWrites }, run, { mode: 'live', signal: reroll.signal })).toBeNull();
+    expect(fake.steps()).toEqual([]);
+  });
+
   it('lands the stats onto the latest values, so a change made while the run executes survives', async () => {
     const run = assembleScriptRun(world(script('after', 'stats.Strength.value = 9;')), livePlaythrough([strength(6)], []), inputOf('after'));
     const fake = fakeScriptLandingPort({ stats: [strength(6), health(10)] });

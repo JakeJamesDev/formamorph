@@ -10,7 +10,7 @@ import type { OnCallOutcome, OnCallRunner } from './worldToolTurn';
 /** One run's turn, and how its result applies to live state. */
 export interface OnCallRun {
   turn: StatCodeTurn;
-  land: (result: StatCodeTurnResult) => void;
+  land: (result: StatCodeTurnResult) => void | Promise<void>;
 }
 
 /** Runs each On Call script over a fresh `prepare`; a failed script applies no write (Q3). */
@@ -23,7 +23,7 @@ export function onCallRunner(prepare: () => OnCallRun): OnCallRunner {
     if ('error' in reply) {
       return { reply: { text: JSON.stringify({ error: `The script failed: ${reply.error.split('\n')[0]}` }), failure: 'script' } };
     }
-    land(result);
+    await land(result);
     const { triggerWrites: writes } = result;
     return { reply: { text: reply.text?.trim() ? reply.text : tool.emptyResult }, ...(writes ? { writes } : {}) };
   };

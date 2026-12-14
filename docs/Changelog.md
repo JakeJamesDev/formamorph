@@ -109,6 +109,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The "Can't apply" warning on a Preset value in the World Editor now follows the world's starting time and weather.** Before, a world that starts at night got a wrong warning on a trait that needs night.
   - **Character Mentions no longer stops naming characters and coloring quotes after you stop a reply.** Before, pressing Stop and then Regenerate could break it until you reloaded the app.
   - **Stats no longer change on quiet turns in worlds where the AI has a Tool for stats, such as Emberwatch.** Before, Renown went up by 1 or 2 on about half of the turns where nothing earned it. Now a second request checks each change the AI reports.
+  - **A script that applies an Effect or changes an item no longer undoes the turn's other stat changes.** Before, an **After the AI** script that applied an Effect dropped the AI's stat changes and the regen of that turn. Stop now also takes back what a script changed if you press it while scripts run.
 - **🛠️ Developer tooling**
   - **The affected-test gate no longer runs the full suite when a ticket edits UI text.** It runs the tests of the sources that name the changed keys, plus the catalog tooling tests.
   - **The affected-test and lint gates no longer run on everything when `package.json` gains only an npm script.** A dependency, module type or override change still runs everything.

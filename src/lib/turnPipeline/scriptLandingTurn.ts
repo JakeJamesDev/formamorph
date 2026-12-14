@@ -19,7 +19,7 @@ import type { ItemScriptEvent } from '@/lib/inventory';
 import type { EffectTickCopy } from './turnEffects';
 import { runEffectTickRuns, runItemEventRuns, type BetweenTurnsPort } from './scriptLandingBetweenTurns';
 import {
-  executeReplayRun, landScriptRun, runScriptRun, type LandedScriptRun, type ScriptAssembly, type ScriptLandingPort, type ScriptRunInput,
+  awaitSettleBase, executeReplayRun, landScriptRun, runScriptRun, type LandedScriptRun, type ScriptAssembly, type ScriptLandingPort, type ScriptRunInput,
   type TurnCodeState,
 } from './scriptLanding';
 import type { EntityStatValues, PlayerStat } from '@/types';
@@ -146,6 +146,7 @@ export function turnScripts(input: TurnScriptsInput): TurnScripts<TurnCodeState>
     const held = live.takeOutputRun();
     const play = port.playSignal();
     const result = await held?.landing();
+    if (result) await awaitSettleBase(port, result);
     // The On Call runs landed after the run opened, so the run's writes go on over theirs.
     const onCalled = live.readOnCallState();
     if (!held || !result || !port.mounted() || play.aborted) return { written: onCalled };

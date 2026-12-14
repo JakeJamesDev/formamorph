@@ -45,7 +45,7 @@ export interface FakeScriptPort {
   steps(): string[];
 }
 
-const READS = new Set<keyof TurnScriptsPort>(['readTraitState', 'startTotals', 'mounted', 'playSignal', 'readStats', 'readEntityStats']);
+const READS = new Set<keyof TurnScriptsPort>(['readTraitState', 'startTotals', 'mounted', 'playSignal', 'readStats', 'readEntityStats', 'awaitLandedWrites']);
 
 export function fakeScriptLandingPort(options: FakeScriptPortOptions = {}): FakeScriptPort {
   const calls: ScriptLandingCall[] = [];
@@ -79,6 +79,7 @@ export function fakeScriptLandingPort(options: FakeScriptPortOptions = {}): Fake
     stats: (update) => { record('stats', []); state.stats = update(state.stats); },
     barDeltas: (changes) => record('barDeltas', [changes]),
     beforeBoxShare: (update) => { record('beforeBoxShare', []); state.beforeBoxShare = update(state.beforeBoxShare); },
+    awaitLandedWrites: async () => { record('awaitLandedWrites', []); },
     mounted: () => (record('mounted', []), options.mounted?.() ?? true),
     playSignal: () => (record('playSignal', []), play),
   };

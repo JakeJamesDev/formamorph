@@ -109,6 +109,16 @@ describe('the live During AI Output landing', () => {
     holdBeforeBoxUndo: () => calls.push('holdBeforeBoxUndo'),
   });
 
+  it('settles the held run’s item write over the changes that were still waiting for their render', async () => {
+    const fake = fakeTurnScriptsPort({ stats: [strength(6)] });
+    const landing = turnScripts({
+      port: { ...fake.port, awaitLandedWrites: async () => { fake.state.traitState = { ...fake.state.traitState, stats: [strength(3)] }; } },
+      betweenTurns: NO_BETWEEN_TURNS, mode: 'live', live: source(heldRun('items.Gem.give(persona);'), []), resolvePH: (text) => text, assemblerOver: () => () => null,
+    });
+    await landing.landOutputRun();
+    expect(fake.calls.find((call) => call.name === 'landInventory')?.args[3]).toMatchObject({ stats: [strength(3)] });
+  });
+
   it('lands the held run once and holds its writes for the before box’s undo', async () => {
     const calls: string[] = [];
     const { fake, landing } = landingOver([], source(heldRun('stats.Strength.value = 7;'), calls));

@@ -54,7 +54,7 @@ import {
   sameInstances, settleBodyWrites, type BetweenTurnsPort, type ItemCommit, type SwitchRunPort,
 } from "@/lib/turnPipeline/scriptLandingBetweenTurns";
 import {
-  applyScriptOps as applyScriptInventoryOps, assembleScriptRun, codeStateOf, codeStateOver, executeReplayRun, heldItemsOf, landScriptRun, replayQuietly,
+  applyScriptOps as applyScriptInventoryOps, assembleScriptRun, awaitSettleBase, codeStateOf, codeStateOver, executeReplayRun, heldItemsOf, landScriptRun, replayQuietly,
   castAtStart, runScriptRun, withReplayView, worldHolding,
   type HeldItems, type LandedScriptRun, type QuietReplayInput, type QuietReplayRun, type ReplayRunInput, type ReplayView, type ScriptLandingMode, type ScriptLandingPort, type InventoryReads, type PlaythroughRead, type PreTurnCodeState, type QuietReplay, type RunReads, type AuthoredData, type ScriptAssembly, type TurnCodeState,
 } from "@/lib/turnPipeline/scriptLanding";
@@ -4319,11 +4319,13 @@ const GameViewer = ({
       turnMemoriesRef.current = scriptMemoriesRef.current;
       turnReadRef.current = { action: scriptActionFor(planInput), number: closedTurns(fullMessageHistory) + 1, id: turnId, ...EMPTY_REPLY };
       if (isOpeningTurn) setOpeningTurnAction(turnReadRef.current.action);
-      const { written: beforeBox, world: beforeWorld } = await runBeforeAI(
-        rawGlobalStatsRef.current, { deltaHours: 0, elapsedHours: gameTime, calendar }, undefined, isOpeningTurn && newPlaythroughRef.current,
+      // Held while the runs land, so a Stop between them puts back what landed.
+      beforeBoxUndoRef.current = preBox;
+      const { written: beforeBox, world: beforeWorld, settled: beforeSettled } = await runBeforeAI(
+        rawGlobalStatsRef.current, { deltaHours: 0, elapsedHours: gameTime, calendar }, undefined, isOpeningTurn && newPlaythroughRef.current, { signal },
       );
-      // A loaded save took the turn's place.
-      if (play.aborted) return;
+      // A loaded save took the turn's place, or the player stopped it.
+      if (play.aborted || signal.aborted) return;
       turnWorldWrites = beforeWorld;
       // A move before the AI lands before routing, so the narration is written where code put the turn.
       const beforeTarget = beforeWorld?.location === undefined ? undefined : locations.find((loc) => loc.id === beforeWorld.location);
@@ -4333,7 +4335,7 @@ const GameViewer = ({
       }
       // Any code move beats the router and the suggest pass, so neither request is sent.
       if (beforeWorld?.location !== undefined) plan = scripted(planTurn({ ...planInput, destinationCount: 0, locationCount: 0 }));
-      beforeBoxUndoRef.current = beforeBox ? preBox : null;
+      beforeBoxUndoRef.current = beforeBox || beforeSettled ? preBox : null;
       turnPreBoxRef.current = preBox;
       turnBeforeBoxRef.current = beforeBox;
       outputRunRef.current = null;
@@ -4578,9 +4580,10 @@ const GameViewer = ({
         return {
           // Its tells keep the On Call timing, so a re-roll, which lays its writes on with no run, keeps them (Q33).
           turn: { ...prepared.turn, prompts: playPrompts('call') },
-          land: (result) => {
-            if (play.aborted) return;
-            const { written, world } = prepared.finish(result);
+          land: async (result) => {
+            await awaitSettleBase(scriptLandingPort, result);
+            if (play.aborted || signal.aborted) return;
+            const { written, world, settled } = prepared.finish(result);
             outputRunRef.current?.run.onCallLanded(result);
             // Scene writes join the before box's (Q44): a move sets where later prompts and Tool calls stand.
             turnWorldWrites = mergeWorldWrites(turnWorldWrites, world);
@@ -4592,16 +4595,16 @@ const GameViewer = ({
             }
             // An advance moves the time later prompts, Tool calls and scripts read (Q45); any write, what a user Tool reads.
             if (target || world?.minutes !== undefined || written) executeTool = turnToolExecutor();
-            if (written) {
-              if (!beforeBoxUndoRef.current) beforeBoxUndoRef.current = turnPreBoxRef.current;
-              onCallStateRef.current = written;
+            if ((written || settled) && !beforeBoxUndoRef.current) beforeBoxUndoRef.current = turnPreBoxRef.current;
+            if (written) onCallStateRef.current = written;
+            if (written || world) {
+              const clock = advancedClock(gameTime, turnWorldWrites);
+              turnClockRef.current = clock ?? null;
+              codeView = turnCodeView(onCallStateRef.current ?? turnBeforeBoxRef.current, clock);
+              lore = turnLore(onCallStateRef.current ?? turnBeforeBoxRef.current, codeView);
+              if (narrationBuilt) ctxStale = planCtxStale = true;
             }
-            if (!written && !world) return;
-            const clock = advancedClock(gameTime, turnWorldWrites);
-            turnClockRef.current = clock ?? null;
-            codeView = turnCodeView(onCallStateRef.current ?? turnBeforeBoxRef.current, clock);
-            lore = turnLore(onCallStateRef.current ?? turnBeforeBoxRef.current, codeView);
-            if (narrationBuilt) ctxStale = planCtxStale = true;
+            await awaitSettleBase(scriptLandingPort, result);
           },
         };
       });
@@ -5086,11 +5089,12 @@ const GameViewer = ({
       stats: setGlobalStats,
       barDeltas: (changes) => addStatDeltas(null, changes),
       beforeBoxShare: (update) => { beforeBoxDeltasRef.current = update(beforeBoxDeltasRef.current); },
+      awaitLandedWrites,
       mounted: () => mounted.current,
       playSignal,
     };
   }, [startActionTotals, addLogEntry, announceCallouts, setLoreToggles, setMediaOverrides, setWorldOptionValues, setEntityStats, setCodePins,
-    setGlobalTraits, setDisabledTraitIds, setAppliedTraitValues, setCascadeOffTraitIds, setOwnedTraits, recordOwned, setGlobalStats, addStatDeltas, mounted, playSignal]);
+    setGlobalTraits, setDisabledTraitIds, setAppliedTraitValues, setCascadeOffTraitIds, setOwnedTraits, recordOwned, setGlobalStats, addStatDeltas, awaitLandedWrites, mounted, playSignal]);
 
   // Set up one timing's scripts over this turn, regen included: the run's turn, and `finish`, which folds the
   // result into live state and the delta feedback. A re-roll passes the pre-turn state, so code reads
