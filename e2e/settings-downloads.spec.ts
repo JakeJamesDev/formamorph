@@ -175,6 +175,23 @@ test.describe('the voice model', () => {
 
   const openList = (page: Page) => gotoDev(page, 'mainMenu', { modal: 'settings', tab: 'data', subtab: 'downloads', mode: 'simple' });
 
+  test('its row holds no room for the WebGPU reason on a device with a graphics card', async ({ page }, { project }) => {
+    await openWithVoiceHost(page, (route) => route.abort());
+    await openList(page);
+    await expect(list(page).getByRole('button', { name: 'Download Text to Speech' })).toBeEnabled();
+    await settledPositions(page, 'Text to Speech');
+    const rows = await list(page).evaluate((section) => [...section.querySelectorAll('button[aria-label^="Delete "]')].map((button) => {
+      const row = button.closest('.grid')!;
+      const middle = (element: Element) => { const { top, height } = element.getBoundingClientRect(); return top + height / 2; };
+      const lines = row.querySelector('[data-download-lines]')!;
+      return { name: button.getAttribute('aria-label'), height: row.getBoundingClientRect().height, off: Math.abs(middle(lines) - middle(button)) };
+    }));
+    expect(rows.map(({ name }) => name)).toContain('Delete Text to Speech');
+    for (const { name, off } of rows) expect(off, name!).toBeLessThan(1);
+    // A mobile screen wraps the errors that each row does hold room for.
+    if (project.name !== 'mobile') expect(new Set(rows.map(({ height }) => Math.round(height))).size).toBe(1);
+  });
+
   test('its row downloads, cancels and shows a failure without moving a control', async ({ page }) => {
     let answer: (() => void) | undefined;
     const held = new Promise<void>((resolve) => { answer = resolve; });
@@ -297,9 +314,6 @@ test.describe('the CUDA engine', () => {
       [failed({ kind: 'no-space', neededBytes: 1_363_265_321, freeBytes: 8e8 }), /^Not enough free space/, 'Retry'],
       [failed({ kind: 'digest', asset: 'a.zip' }), /^The download was damaged/, 'Retry'],
       [failed({ kind: 'failed', message: 'HTTP 503' }), /^The download failed \(HTTP 503\)/, 'Retry'],
-      [{ ...INSTALLED, support: OLD_DRIVER }, /^Your NVIDIA driver is too old/, 'Download'],
-      // Deleted on a card that can't use it: the row stays, so the rows under it stay too.
-      [{ ...BASE, support: OLD_DRIVER, state: 'unsupported' }, /^Your NVIDIA driver is too old/, 'Download'],
     ];
     for (const [status, text, action] of states) {
       await push(page, status);
@@ -309,7 +323,16 @@ test.describe('the CUDA engine', () => {
       expect(now.action, String(text)).toBe(action && before.action);
       if (action) await expect(list(page).getByRole('button', { name: new RegExp(`^${action} CUDA Engine`) })).toBeVisible();
     }
+  });
+
+  test('Delete on a card that cannot use the files moves no row', async ({ page }) => {
+    await openDesktop(page, { ...INSTALLED, support: OLD_DRIVER });
+    await openList(page);
+    await expect(list(page).getByText(/^Your NVIDIA driver is too old/)).toBeVisible();
+    const before = await settledPositions(page, 'CUDA Engine');
+    await push(page, { ...BASE, support: OLD_DRIVER, state: 'unsupported' });
     await expect(list(page).getByRole('button', { name: 'Delete CUDA Engine' })).toBeDisabled();
+    expect(await positions(page, 'CUDA Engine')).toEqual(before);
   });
 
   test('a list that is open when the card is found keeps its rows', async ({ page }) => {

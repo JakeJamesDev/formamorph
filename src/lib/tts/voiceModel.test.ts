@@ -272,6 +272,11 @@ describe('Text to Speech in the downloads list', () => {
     await r.phase('absent');
   });
 
+  it('knows that WebGPU is missing before a list opens', async () => {
+    const r = rig({ gpu: false });
+    await r.until(() => expect(r.item().unsupported).toMatch(/doesn't support WebGPU/));
+  });
+
   it('gives the reason without WebGPU, downloads nothing, and still deletes files', async () => {
     const caches = new FakeCaches();
     caches.seed(MODEL_CACHE_NAME, OFFICIAL_FILE_URLS, 500);

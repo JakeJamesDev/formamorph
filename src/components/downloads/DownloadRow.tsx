@@ -60,9 +60,10 @@ const BLANK = '\u00a0';
 
 /**
  * What the download does, its progress, its error, or why this device can't use it, with the size under it. One
- * height in every state: an invisible copy of the tallest text holds it.
+ * height while a download starts, runs, ends or fails: an invisible copy of the tallest text holds it. `centered`
+ * puts the lines in the middle of that height, for a row that centers its label and its buttons.
  */
-export function DownloadStatus({ item }: { item: DownloadItem }) {
+export function DownloadStatus({ item, centered }: { item: DownloadItem; centered?: boolean }) {
   const { t } = useTranslation('game');
   const [room, setRoom] = useState<HTMLElement | null>(null);
   const { name, description, messages, failure, amount, longestSize = BLANK } = downloadCopy(item.id);
@@ -86,7 +87,7 @@ export function DownloadStatus({ item }: { item: DownloadItem }) {
         <div ref={setRoom}><HeldLine reserve={[description, ...messages]}>{null}</HeldLine></div>
         <Meta as="div" data-text={longestSize} className={cn(SIZE_LINE, 'before:content-[attr(data-text)]')} />
       </div>
-      <div>
+      <div data-download-lines className={cn(centered && 'self-center')}>
         {status()}
         <Meta as="div" className={SIZE_LINE}>{sizeLine(item) || BLANK}</Meta>
       </div>
@@ -165,7 +166,7 @@ export function DownloadRow({ item, ...actions }: { item: DownloadItem } & Downl
   return (
     <Row label={downloadCopy(item.id).name}>
       <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1"><DownloadStatus item={item} /></div>
+        <div className="min-w-0 flex-1"><DownloadStatus item={item} centered /></div>
         <DownloadControls item={item} {...actions} />
       </div>
     </Row>

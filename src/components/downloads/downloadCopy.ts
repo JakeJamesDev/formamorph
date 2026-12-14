@@ -1,7 +1,7 @@
 import { MB, toMegabytes } from '@/components/formaquestion/ModelDownloadBar';
 import { i18n } from '@/i18n/instance';
 import type { DownloadActivity, DownloadId, DownloadItem } from '@/lib/downloads/downloads';
-import { cudaErrorText, cudaPartialText, cudaProgressText, cudaStepText, cudaUnsupportedReason, cudaUpdatingText } from '@/lib/cudaEngine';
+import { cudaErrorText, cudaPartialText, cudaProgressText, cudaStepText, cudaUpdatingText } from '@/lib/cudaEngine';
 import { formatBytes } from '@/lib/imageOptim';
 import { formatModelSize } from '@/lib/localModels';
 
@@ -17,7 +17,8 @@ export interface DownloadCopy {
   description: string;
   /** What Delete leaves as it is, and how the files come back. */
   afterDelete: string;
-  /** The errors and reasons the app words itself, so the row can hold room for the longest. */
+  /** What can take the description's place while the list is open, so the row can hold room for the longest. A
+   *  reason why this device can't use the item is not one: it doesn't come or go while the list is open. */
   messages: readonly string[];
   /** The status line after a failure, from the item's `error`: a bare cause, or a sentence that stands alone. */
   failure: (error: string) => string;
@@ -57,7 +58,6 @@ function mentionsMessages(): string[] {
 const voiceMessages = (): string[] => [
   downloadError(i18n.t(($) => $.game.tts.fileIncomplete)),
   downloadError(i18n.t(($) => $.game.characterMentions.downloadFailed, { status: SAMPLE_STATUS })),
-  i18n.t(($) => $.game.tts.noWebGpu),
 ];
 
 /* eslint-disable no-restricted-syntax, i18next/no-literal-string -- sample values the longest known messages are measured with */
@@ -68,9 +68,6 @@ const cudaMessages = (): string[] => [
   cudaErrorText({ kind: 'no-space', neededBytes: 1_400_000_000, freeBytes: 800_000_000 }),
   cudaErrorText({ kind: 'digest', asset: '' }),
   cudaErrorText({ kind: 'failed', message: `HTTP ${SAMPLE_STATUS}` }),
-  cudaUnsupportedReason(null),
-  cudaUnsupportedReason({ supported: false, reason: 'driver-too-old', driverFloor: 580 }),
-  cudaUnsupportedReason({ supported: false, reason: 'card-too-old', cardName: 'NVIDIA GeForce GTX 1080' }),
 ].filter((text) => text !== null);
 /* eslint-enable no-restricted-syntax, i18next/no-literal-string */
 
@@ -93,7 +90,7 @@ export function downloadCopy(id: DownloadId): DownloadCopy {
       name: i18n.t(($) => $.game.settingsCopy.copy.characterMentions.label),
       description: i18n.t(($) => $.game.settingsCopy.copy.characterMentions.description),
       afterDelete: i18n.t(($) => $.game.downloads.characterMentions.afterDelete),
-      messages: [...mentionsMessages(), i18n.t(($) => $.game.settingsCopy.notes.characterMentionsEnglishOnly)],
+      messages: mentionsMessages(),
     };
     case 'textToSpeech': return {
       ...LIST_WORDS,

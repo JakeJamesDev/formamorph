@@ -64,6 +64,8 @@ export interface VoiceModelDeps {
 export interface VoiceModel {
   getState: () => VoiceModelState;
   subscribe: (listener: () => void) => () => void;
+  /** Finds out whether this device can run the model. */
+  checkSupport: () => Promise<void>;
   /** Reads again what is on the device, and whether the device can run it. */
   refresh: () => Promise<void>;
   /** Downloads the files this device lacks, and the default voice. Does nothing while a download runs. */
@@ -161,6 +163,10 @@ export function createVoiceModel(deps: VoiceModelDeps): VoiceModel {
       storedBytes: files.reduce((sum, { size }) => sum + size, 0),
       earlierFiles: files.some(({ url }) => OFFICIAL_FILE_URLS.includes(url)),
     };
+  }
+
+  async function checkSupport() {
+    set({ supported: await deps.hasWebGpu() });
   }
 
   async function readStored() {
@@ -318,8 +324,9 @@ export function createVoiceModel(deps: VoiceModelDeps): VoiceModel {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    checkSupport,
     async refresh() {
-      await Promise.all([readStored(), deps.hasWebGpu().then((supported) => set({ supported }))]);
+      await Promise.all([readStored(), checkSupport()]);
     },
     download() { begin().listed = true; },
     cancel() {

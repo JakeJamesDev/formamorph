@@ -1335,7 +1335,7 @@ One flat bar that shows the parts of one whole: what fills a disk, or what fills
 | Part | Treatment |
 | --- | --- |
 | Label | The name, in the label column of the [Aligned Settings Stack](#pattern-aligned-settings-stack). |
-| Status line | What the download does. Progress, an error, or the reason this device can't use it takes its place. It keeps the height of its tallest text. |
+| Status line | What the download does. Progress, an error, or the reason this device can't use it takes its place. It keeps the height of the tallest text that can show while the list is open, and centers shorter text in it. A device reason doesn't come or go, so only a row that shows one makes room for it. |
 | Size line | The size to download, or the size on this device. It keeps its height while the size is not known. |
 | Action slot | One button: **Download**, **Cancel** or **Retry**. It is as wide as the longest of the three, and the slot is empty when nothing is left to do. |
 | Delete slot | `QuietTrashButton`. It is off while no file is on the device. |

@@ -125,7 +125,7 @@ describe('the downloads list', () => {
     };
     const absent = held('absent');
     expect(absent).toEqual(expect.arrayContaining([
-      'Links each name and pronoun in the narration to its entity', 'Works only when “AI Language” is English',
+      'Links each name and pronoun in the narration to its entity',
       'Download failed: A downloaded file did not match its checksum', 'Download', 'Cancel', 'Retry',
     ]));
     for (const sample of DOWNLOAD_SAMPLES) expect(held(sample), sample).toEqual(absent);

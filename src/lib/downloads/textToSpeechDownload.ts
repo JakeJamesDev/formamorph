@@ -5,6 +5,8 @@ import type { VoiceModel } from '@/lib/tts/voiceModel';
 import type { DownloadAdapter, DownloadPhase } from './downloads';
 
 export function textToSpeechDownload(voice: VoiceModel): DownloadAdapter {
+  // The answer is in before a list opens, so its row doesn't grow to the reason under the pointer.
+  void voice.checkSupport();
   return {
     id: 'textToSpeech',
     read() {
