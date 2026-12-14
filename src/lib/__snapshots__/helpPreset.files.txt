@@ -125,6 +125,7 @@ src/lib/devRouter.ts
 src/lib/devRoutes.ts
 src/lib/dictionaryFile.ts
 src/lib/dictionaryScan.ts
+src/lib/dictionarySelection.ts
 src/lib/dictionaryUtils.ts
 src/lib/docs/docsChecks.ts
 src/lib/docs/docsIndex.ts
@@ -162,6 +163,7 @@ src/lib/entityStatSeed.ts
 src/lib/entityStats.ts
 src/lib/entityTexts.ts
 src/lib/entityVrmCarry.ts
+src/lib/entryDraft.ts
 src/lib/entrySplit.ts
 src/lib/errorDetails.ts
 src/lib/extraParams.ts
@@ -404,6 +406,7 @@ src/lib/portableTraits.ts
 src/lib/positionEngine.ts
 src/lib/positionPlay.ts
 src/lib/presence.ts
+src/lib/presetCheck.ts
 src/lib/previewTint.ts
 src/lib/probeBackoff.ts
 src/lib/probeMemo.ts

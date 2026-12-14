@@ -445,7 +445,7 @@ describe('routines and Connections in the World Index', () => {
 
     it('lists an Option with its player text and value names, the default marked', () => {
       expect(page('style')).toContain('How the chat reads.');
-      expect(page('style')).toMatch(/- Chat\n- Plain \(default\)/);
+      expect(page('style')).toContain('- Chat: no Placeholder Pins, stat changes or Starting Items\n- Plain (default): no Placeholder Pins, stat changes or Starting Items');
       expect(page('style')).toContain('Player can change it in play');
       expect(hits(withOptions, 'how the chat reads')).toContainEqual({ kind: 'world', worldKind: 'option', id: 'style', name: 'Style' });
     });

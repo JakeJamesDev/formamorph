@@ -191,6 +191,7 @@ Today the compiler accepts a World Option source link that does nothing, and a p
   - On Overview > Custom Prompts, the selected prompt's page is pinned. A prompt with no text has no page, so World details is pinned there.
   - The World details source opens Overview > Details. The Equipment source opens Items > Equipment Settings.
 - **Name lines:** each name is a row that the tab shows, and an owned row names its owner, as "Courage (Mara)". The Dictionary tab names each book with its count of entries. The Scripts tab names every script row with its owner. The Media tab sends nothing (Q4).
+  - The names count as backing, so an answer from the list is not marked General Knowledge.
 - A tab with no list of its own sends nothing extra.
 
 ### Page layout (Q2, Q5, Q7)
@@ -245,6 +246,9 @@ The inventory lists each missing fact with its tab. All of it is in scope, with 
   - It holds the group's Player-Facing Description (traits), AI-Facing Description, "AI Heading: off" when hidden, Pick Count in the editor's words (traits), and the direct members, linked ones included, cut at 30. The Blueprints group prints its name only.
 - **Trait "used by":** every Condition that names the trait, on any host. Every item, trait and effect row that gives it. Every entity that links it. Every Preset row that sets it. A Condition on its group does not count. An empty list says "No Condition, row or link names it."
 - **World Option:** what each value does is on the editor's page only. The in-game view gains nothing.
+  - A value or an On or Off state with any effect prints all three parts: Placeholder Pins, stat changes and Starting Items, each "none" when empty. One with no effects prints one line: "no Placeholder Pins, stat changes or Starting Items". A plain "none" would claim too much, because a Condition or script can read the value.
+  - A number Option always prints its step, 1 when unset.
+  - A Preset row that the editor warns about is marked, from the editor's own check. A row with a deleted target reads "a deleted trait" and gets no second mark.
 - **A field that the inventory misses:** print it when the author can set it in the World Editor and it is not media or layout. So an entity's quote color, a World Tool script's reply and stacking, and an enum parameter's allowed values print, in the editor's page only. Data kept only for export or import is a permanent skip, such as a dictionary entry's priority and token budget. So is the world's author, which is a credit.
 - **Kinds with no tab strip** (World Option, World Tool, world script, world prompt) get no tab heading.
 
@@ -349,6 +353,8 @@ A good test here reads what goes out: the request body or the page text. It does
 - **Size:** the largest page in the bundled worlds is under 3,000 characters today, so a split page will be rare there. Pages will grow, so measure again before the close.
 - **Gaps for the triage before ticket 15:**
   - The trait "used by" list (ticket 11) has its own list of the places that hold Conditions. A new place fails the typecheck in its own field table, but nothing fails for this list. The trait page would then leave out a user in silence, against Q12.
+  - The tab name lists (ticket 14) leave out linked Blueprint rows, which the Stats and Traits tabs show under an entity.
+  - The 50 ms rebuild target has little room. On the largest bundled world, ticket 14 measured 19 to 47 ms alone and 61 to 64 ms under parallel gates, where the test failed.
 - **Pick limit:** the AI pick request for the world is skipped above 400 items. Larger worlds use keyword and semantic search alone. This is why openings, bodies, currencies and groups get no page each. Report how many pages each bundled world gains.
 - **Build order:**
   1. **Fix the report.** Save the control bodies. Then the open item for every kind that has a page today, owned placeholders on the owner's page, the wrong facts, names with chips, freshness and source links.

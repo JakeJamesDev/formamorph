@@ -12,6 +12,7 @@ import type { WorldItemKind } from '../helpWorldSource';
 import { buildWorldIndex } from '../worldIndex';
 import { BOOK_ENTRY_CAP, BOOK_FIELDS } from './bookFields';
 import { ENTRY_FIELDS } from './dictionaryFields';
+import { DELETED, valueName } from './optionFields';
 import { EFFECT_FIELDS, STACK_WORDS } from './effectFields';
 import { ENTITY_FIELDS, quoteColorName } from './entityFields';
 import { printedFields, type FieldTable } from './fieldTable';
@@ -554,12 +555,37 @@ describe('a filled dictionary', () => {
 const option = <T extends WorldOption>(value: T) => pageOf(world({ options: [value] }), 'option', value.id);
 const base = { shownToPlayer: false, midGame: true, playerDescription: 'How hard it is.' };
 
+const ROPE = blankItem('rope');
+const FILLED = {
+  items: [{ ...ROPE, name: 'Rope', slotRule: { mode: 'either' as const, slotIds: ['hand', 'back'] } }],
+  slots: [{ id: 'hand', name: 'Hand' }, { id: 'back', name: 'Back' }],
+};
+
 describe('a World Option of each type', () => {
-  it('choice', () => {
-    expect(option({
-      id: 'o', name: 'Harshness', type: 'choice', ...base, default: 'hard',
-      values: [{ id: 'soft', name: 'Soft' }, { id: 'hard', name: 'Hard' }],
-    })).toMatchInlineSnapshot(`
+  it('choice: each value with its pins, stat changes and Starting Items, or one line when it has none', () => {
+    expect(pageOf(world({
+      ...FILLED,
+      options: [{
+        id: 'o', name: 'Harshness', type: 'choice', ...base, default: 'hard',
+        values: [
+          { id: 'soft', name: 'Soft', modifiers: [], placeholderPins: [], placements: [] },
+          {
+            id: 'hard', name: 'Hard', placeholderPins: [PIN],
+            modifiers: [
+              { id: 'm1', kind: 'stat', statId: 'grit', facet: 'value', amount: 5 },
+              { id: 'm2', kind: 'stat', statId: 'grit', facet: 'regen', amount: -2, regenUnit: 'days' },
+              { id: 'm3', kind: 'stat', statId: 'resolve', ownerId: 'mara', facet: 'max', amount: 3 },
+            ],
+            placements: [
+              { id: 'p1', where: { kind: 'you' }, quantity: 2, source: { kind: 'item', itemId: 'rope' } },
+              { id: 'p2', where: { kind: 'entity', id: 'mara' }, quantity: 1, hidden: true, equipped: true, slotId: 'back', source: { kind: 'item', itemId: 'rope' } },
+              { id: 'p3', where: { kind: 'location', id: 'mill' }, quantity: 1, source: { kind: 'item', itemId: 'gone' } },
+            ],
+          },
+          { id: 'mild', name: 'Mild', placeholderPins: [PIN] },
+        ],
+      }],
+    }), 'option', 'o')).toMatchInlineSnapshot(`
       "# Harshness
 
       World Option (choice) · Hidden · Player can change it in play
@@ -567,40 +593,145 @@ describe('a World Option of each type', () => {
       **Player Description:** How hard it is.
 
       **Values:**
-      - Soft
-      - Hard (default)"
+      - Soft: no Placeholder Pins, stat changes or Starting Items
+      - Hard (default)
+        - Placeholder Pins:
+          - Sky = "full"
+        - Stat Changes:
+          - Grit Starting Value: +5
+          - Grit Regen: -48 per day
+          - Max Resolve of Mara: +3
+        - Starting Items:
+          - Rope: 2 (Recipient: You)
+          - Rope: 1 (Recipient: Mara, Hidden, Equipped, Slot: Back)
+          - Unnamed Item: 1 (Recipient: Old Mill)
+      - Mild
+        - Placeholder Pins:
+          - Sky = "full"
+        - Stat Changes: none
+        - Starting Items: none"
     `);
   });
 
-  it('boolean', () => {
-    expect(option({ id: 'o', name: 'Night', type: 'boolean', ...base, default: true })).toMatchInlineSnapshot(`
+  it('boolean: both states, the empty one on one line', () => {
+    expect(option({
+      id: 'o', name: 'Night', type: 'boolean', ...base, default: true,
+      onModifiers: [{ id: 'm1', kind: 'stat', statId: 'grit', facet: 'min', amount: 1 }],
+    })).toMatchInlineSnapshot(`
       "# Night
 
       World Option (boolean) · Hidden · Player can change it in play
 
       **Player Description:** How hard it is.
 
-      **Default:** On"
+      **Default:** On
+
+      **Values:**
+      - On
+        - Placeholder Pins: none
+        - Stat Changes:
+          - Min Grit: +1
+        - Starting Items: none
+      - Off: no Placeholder Pins, stat changes or Starting Items"
     `);
   });
 
-  it('number', () => {
-    expect(option({ id: 'o', name: 'Days', type: 'number', ...base, min: 1, max: 9, step: 2, default: 3 })).toMatchInlineSnapshot(`
+  it('boolean: pins and Starting Items of the Off state', () => {
+    expect(pageOf(world({
+      ...FILLED,
+      options: [{
+        id: 'o', name: 'Night', type: 'boolean', ...base, default: false,
+        offPins: [PIN],
+        offPlacements: [{ id: 'p1', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'rope' } }],
+      }],
+    }), 'option', 'o')).toMatchInlineSnapshot(`
+      "# Night
+
+      World Option (boolean) · Hidden · Player can change it in play
+
+      **Player Description:** How hard it is.
+
+      **Default:** Off
+
+      **Values:**
+      - On: no Placeholder Pins, stat changes or Starting Items
+      - Off
+        - Placeholder Pins:
+          - Sky = "full"
+        - Stat Changes: none
+        - Starting Items:
+          - Rope: 1 (Recipient: You)"
+    `);
+  });
+
+  it('number: the step, 1 when unset', () => {
+    const days = { id: 'o', name: 'Days', type: 'number' as const, ...base, min: 1, max: 9, default: 3 };
+    expect(option({ ...days, step: 2 })).toMatchInlineSnapshot(`
       "# Days
 
       World Option (number) · Hidden · Player can change it in play
 
       **Player Description:** How hard it is.
 
-      **Range:** 1 to 9, default 3"
+      **Range:** 1 to 9, step 2, default 3"
     `);
+    expect(option(days)).toContain('**Range:** 1 to 9, step 1, default 3');
   });
 
-  it('preset', () => {
+  it('uses the editor\u2019s words for an unnamed value and a deleted target', () => {
+    const words = editorCatalog.useWorldOptionsAdapter;
+    expect(DELETED).toEqual(words.deletedOne);
+    const unnamed = { name: '' };
+    expect(valueName(unnamed, [unnamed])).toBe(words.valueNumbered.replace('{{number}}', '1'));
+  });
+
+  it('names an unnamed value, the editor\u2019s step and default, and no id for a recipient that is gone', () => {
     expect(option({
-      id: 'o', name: 'Start', type: 'preset', mode: 'snapshot', playerDescription: 'A quick setup.',
-      values: [{ id: 'v', name: 'Ranger', description: 'Lives outside.', rows: [{ kind: 'location', locationId: 'mill' }] }, { id: 'w', name: 'None', description: '', rows: [] }],
-    })).toMatchInlineSnapshot(`
+      id: 'o', name: 'Harshness', type: 'choice', ...base, default: 'b',
+      values: [{ id: 'a', name: 'Soft' }, { id: 'b', name: '' }],
+    })).toContain('- Value 2 (default): no Placeholder Pins');
+    expect(option({ id: 'o', name: 'Days', type: 'number', ...base, min: 0, max: 10, step: 1.6, default: 3 }))
+      .toContain('**Range:** 0 to 10, step 2, default 4');
+    expect(option({
+      id: 'o', name: 'Night', type: 'boolean', ...base, default: false,
+      onPlacements: [{ id: 'p1', where: { kind: 'entity', id: 'gone-entity' }, quantity: 1, source: { kind: 'item', itemId: 'gone' } }],
+    })).toContain('- Unnamed Item: 1 (Recipient: not set)');
+  });
+
+  it('preset: each row by name, marked where it cannot apply', () => {
+    expect(pageOf(world({
+      options: [
+        { id: 'size', name: 'Size', type: 'choice', shownToPlayer: true, midGame: false, default: 'small', values: [{ id: 'small', name: 'Small' }, { id: 'big', name: 'Big' }] },
+        { id: 'night', name: 'Night', type: 'boolean', shownToPlayer: false, midGame: false, default: false },
+        {
+          id: 'o', name: 'Start', type: 'preset', mode: 'snapshot', playerDescription: 'A quick setup.',
+          values: [
+            {
+              id: 'v', name: 'Ranger', description: 'Lives outside.',
+              rows: [
+                { kind: 'option', optionId: 'size', value: 'big' },
+                { kind: 'option', optionId: 'night', value: true },
+                { kind: 'trait', traitId: 'brave', on: true },
+                { kind: 'trait', traitId: 'hers', ownerId: 'mara', on: false },
+                { kind: 'persona', entityId: 'mara' },
+                { kind: 'location', locationId: 'mill' },
+              ],
+            },
+            {
+              id: 'w', name: 'Broken', description: '',
+              rows: [
+                { kind: 'option', optionId: 'gone', value: 'x' },
+                { kind: 'option', optionId: 'size', value: 'gone' },
+                { kind: 'trait', traitId: 'gone', on: true },
+                { kind: 'persona', entityId: 'gone' },
+                { kind: 'location', locationId: 'gone' },
+              ],
+            },
+            { id: 'x', name: 'Empty', description: '', rows: [] },
+          ],
+        },
+      ],
+    }), 'option', 'o')).toMatchInlineSnapshot(`
       "# Start
 
       World Option (preset) · Resets unset Options and traits to the defaults
@@ -609,7 +740,19 @@ describe('a World Option of each type', () => {
 
       **Values:**
       - Ranger: Lives outside.
-      - None"
+        - Size: Big
+        - Night: On (can't apply)
+        - Trait Brave: On (can't apply)
+        - Trait Hers of Mara: Off
+        - Persona: Mara
+        - Starting Location: Old Mill (can't apply)
+      - Broken
+        - a deleted Option
+        - Size (can't apply)
+        - a deleted trait
+        - a deleted persona
+        - a deleted location
+      - Empty"
     `);
   });
 });
