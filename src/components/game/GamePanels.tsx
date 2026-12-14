@@ -1,6 +1,7 @@
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { changeModelUse, embeddingModelControls } from '@/lib/embeddingModelUse';
 import { useRequestKey } from '@/lib/surface/useRequestKey';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { useGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
@@ -749,7 +750,13 @@ export const MiddlePanel = ({
     correctedReadings,
   } = useGameplay();
   const gameplayText = useGameplayText();
-  const { ttsHighlight, choicesEnabled, setChoicesEnabled, continueChoiceMode, statUpdatesEnabled, revealSpec, revealEasing, showReasoning, memoryDigests, setMemoryDigests, characterMentions } = useSettings();
+  const settings = useSettings();
+  const { ttsHighlight, choicesEnabled, setChoicesEnabled, continueChoiceMode, statUpdatesEnabled, revealSpec, revealEasing, showReasoning, memoryDigests, setMemoryDigests, characterMentions } = settings;
+  // The same change as the Settings row: it also starts or frees the embedding model.
+  const changeMemorySummaries = (on: boolean) => {
+    setMemoryDigests(on);
+    changeModelUse(embeddingModelControls, 'memorySummaries', settings, { memoryDigests: on });
+  };
   const imageAttachments = useImageAttachments();
   // On mobile the focused field takes Help's and the ring's room; Send stays.
   const isMobileWidth = useIsMobile();
@@ -1359,7 +1366,7 @@ export const MiddlePanel = ({
                   ),
                   'Memory & Notes': (
                     <label className="flex items-center gap-3 rounded-md border p-3 text-label flex-shrink-0 cursor-pointer">
-                      <Checkbox checked={memoryDigests} onCheckedChange={(c: boolean | 'indeterminate') => setMemoryDigests(c === true)} />
+                      <Checkbox checked={memoryDigests} onCheckedChange={(c: boolean | 'indeterminate') => changeMemorySummaries(c === true)} />
                       <span>
                         <span className="font-medium">{t(($) => $.play.panels.memorySummaries)}</span>
                         <Hint as="span" className="ml-2">{t(($) => $.play.panels.memorySummariesHint)}</Hint>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
@@ -156,6 +157,58 @@ describe('the model download that a session starts', () => {
     act(() => addTurn('t1'));
     await idle();
     expect(device.loads()).toBe(0);
+  });
+});
+
+describe('Memory Summaries in How to Play', () => {
+  const openHelp = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'About How to Play' }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Memory & Notes' }));
+  };
+  const summaries = () => screen.getByRole('checkbox', { name: /^Memory Summaries/ });
+  const settle = (done: () => void) => act(async () => done());
+
+  beforeEach(() => {
+    localStorage.setItem('FORMAMORPH_semanticLore', 'false');
+    localStorage.setItem('FORMAMORPH_sceneRecall', 'true');
+  });
+
+  it('opens the model again after Settings let go of it', async () => {
+    await play();
+    await loads(1);
+    await settle(() => device.finish());
+    openSettings();
+    fireEvent.click(summaries());
+    await waitFor(() => expect(isEmbeddingModelReady()).toBe(false));
+    act(() => showSettings(false));
+
+    await openHelp();
+    fireEvent.click(summaries());
+    await waitFor(() => expect(isEmbeddingModelReady()).toBe(true));
+    expect(device.loads()).toBe(2);
+  });
+
+  it('frees the model when it ends the last use', async () => {
+    await play();
+    await loads(1);
+    await settle(() => device.finish());
+    await openHelp();
+    fireEvent.click(summaries());
+    await waitFor(() => expect(isEmbeddingModelReady()).toBe(false));
+  });
+
+  it('shows the download it starts in the Memory Summaries row of Settings', async () => {
+    localStorage.setItem('FORMAMORPH_memoryDigests', 'false');
+    await play();
+    await idle();
+    expect(device.loads()).toBe(0);
+    await openHelp();
+    fireEvent.click(summaries());
+    await loads(1);
+    await userEvent.keyboard('{Escape}');
+    openSettings();
+    await settle(() => device.report(5 * MB, 20 * MB));
+    expect(screen.getByText('5 / 20 MB')).toBeInTheDocument();
   });
 });
 

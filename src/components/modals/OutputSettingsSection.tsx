@@ -15,8 +15,9 @@ import type { SettingsMode } from '@/lib/settingsMode';
 import { targetAttribute } from '@/lib/surface/surfaceTargets';
 import { ReasoningSwitch } from './ReasoningSwitch';
 import { CapabilityRecheck } from './CapabilityRecheck';
-import { addsEmbeddingModelNeed, embeddingModelNeeds, needsEmbeddingModel, rowsNeedingModel, type EmbeddingModelSettings } from '@/lib/embeddingModelNeeds';
+import { addsEmbeddingModelNeed, embeddingModelNeeds, type EmbeddingModelSettings } from '@/lib/embeddingModelNeeds';
 import type { EmbeddingModelRow } from '@/lib/embeddingModelState';
+import { changeModelUse, endModelUse } from '@/lib/embeddingModelUse';
 import { highestRelevant } from '@/lib/entrySplit';
 import { ModelHint } from './ModelHint';
 import { PrioritySlider } from './PrioritySlider';
@@ -74,23 +75,11 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
   const activeToolsSupported = toolsSupported(reasoningCapability);
   // Both capability rows carry it in every state: a stale yes sends what the model rejects.
   const capabilityRecheck = <CapabilityRecheck model={capabilityModelName} onRecheck={() => recheckCapability()} />;
-  // Lets go of the model when its last use ends. A parent going off also ends the use of the rows it feeds.
-  const endModelUse = (before: EmbeddingModelSettings, after: EmbeddingModelSettings) => {
-    const needs = embeddingModelNeeds(after);
-    const needing = rowsNeedingModel(needs);
-    for (const row of Object.keys(needing) as EmbeddingModelRow[]) if (!needing[row]) embeddingModel.leave(row);
-    if (needsEmbeddingModel(embeddingModelNeeds(before)) && !needsEmbeddingModel(needs)) embeddingModel.dispose();
-  };
   const addsModelUse = (change: Partial<EmbeddingModelSettings>) =>
     addsEmbeddingModelNeed(embeddingModelNeeds(source), embeddingModelNeeds({ ...source, ...change }));
-  // Loads the model when a change in this row gives it a use, and lets go of it when the last use ends.
-  const changeModelUse = (row: EmbeddingModelRow, change: Partial<EmbeddingModelSettings>) => {
-    if (addsModelUse(change)) embeddingModel.start(row);
-    else endModelUse(source, { ...source, ...change });
-  };
   const modelToggle = (row: EmbeddingModelRow, key: ModelSwitch, store: (on: boolean) => void) => (on: boolean) => {
     store(on);
-    changeModelUse(row, { [key]: on });
+    changeModelUse(embeddingModel, row, source, { [key]: on });
   };
   // A number on the way to a longer one can end the model's use for a moment, so only leaving the field lets go of
   // it. This holds the settings to compare with then: the last typed ones that started the model, or the ones before.
@@ -105,20 +94,20 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
       settingsBeforeLimit.current ??= source;
     },
     onValueCommit: () => {
-      if (settingsBeforeLimit.current) endModelUse(settingsBeforeLimit.current, source);
+      if (settingsBeforeLimit.current) endModelUse(embeddingModel, settingsBeforeLimit.current, source);
       settingsBeforeLimit.current = null;
     },
   });
   const changeThinkingMode = (next: ThinkingMode) => {
     setThinkingMode(next);
     // This row has no line for a download, so the row that gets its use back shows it.
-    changeModelUse('diaryPriority', { thinkingMode: next });
+    changeModelUse(embeddingModel, 'diaryPriority', source, { thinkingMode: next });
   };
   // A release away from Newest starts the download again after a failure, also where the use is not new.
   const releasePriority = (key: 'memoryPriority' | 'diaryPriority', store: (share: number) => void) => (share: number) => {
     store(share);
     if (embeddingModelNeeds({ ...source, [key]: share })[key]) embeddingModel.start(key);
-    else endModelUse(source, { ...source, [key]: share });
+    else endModelUse(embeddingModel, source, { ...source, [key]: share });
   };
   const modelRow = (row: EmbeddingModelRow, options?: Pick<ComponentProps<typeof ModelHint>, 'showsSize' | 'reason' | 'reasons'>) => ({
     ...rowCopy(row),
