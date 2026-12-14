@@ -578,6 +578,12 @@
       "localCuda": {
         "label": "CUDA",
         "description": "Скачивает CUDA-версию движка для вашей видеокарты NVIDIA"
+      },
+      "sceneRecall": {
+        "label": "Вспоминание сцен"
+      },
+      "semanticLore": {
+        "label": "Семантический лор"
       }
     },
     "notes": {
@@ -3192,7 +3198,8 @@
     },
     "newLayer": "Новый слой",
     "supporterFallbackName": "Маскот спонсора",
-    "numberedMascotName": "{{name}} {{n}}"
+    "numberedMascotName": "{{name}} {{n}}",
+    "semanticSearch": "Смысловой поиск"
   },
   "statTemplates": {
     "notJson": "Этот файл — не корректный JSON.",

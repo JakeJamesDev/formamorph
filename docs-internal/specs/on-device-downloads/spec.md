@@ -138,11 +138,18 @@ interface DownloadItem {
 
 **Semantic Model**
 
-- "Every active semantic setting" comes from the one shared answer to "does an active setting need the model", which the memory-settings-rework effort owns. Today these are Semantic Memory and Semantic Lore. After that effort they are Memory Priority, Diary Priority, Scene Recall and Semantic Lore. Off means all Newest for the two priorities.
+- "Every active semantic setting" comes from the one shared answer to "does an active setting need the model", which the memory-settings-rework effort gave. They are Memory Priority, Diary Priority, Scene Recall and Semantic Lore. Off means all Newest for the two priorities. The module that effort added in `153c65356` starts and frees the model when a setting changes, for Settings and for How to Play. Delete and Cancel work with it, not around it.
 - Each entry in that answer also says how it turns off and which name the player sees. A test fails when a new use has neither.
 - The recall Tool and the character rewrite only open a cached model. Delete does not touch their settings, and they fall back as they do today.
 - Delete first ends the load and every hold on the model, then removes the files by their addresses. The browser cache holds other models too, so Delete never clears the whole cache.
 - A download started from the list frees the model from memory when nothing else holds it.
+- A use waits when it asked for the model in this session and its setting is still on. It keeps waiting after a failure, whoever selects Retry, so Cancel then turns it off. The semantic rows that showed the error also show the new try.
+- When the first Turn On of Semantic Search fails, the switch stays off, also after a Retry from the list or the circle succeeds (Q6).
+- The help window turns Semantic Search on by itself when the model is on the device and the player has not answered its offer, as today. That includes a model from the list. After Delete or Cancel turned Semantic Search off, a later Download leaves it off.
+- The Test Bench can also load the model. Delete and Cancel end its hold. The confirmation does not name it and nothing switches it off, because its toggle is not a stored setting.
+- Files of the earlier model count as files of this item. Delete removes them, and the sizes include them. Cancel leaves them.
+- When all files are on the device but the model does not start, the row is ready and the circle shows no failure. The semantic row or the help window that asked shows the error and Retry.
+- When the browser can't store the files, the features run from memory for the session, as today. A download that the list asked for fails with the reason, also when it joined a load that a feature started. One that only a feature started shows no failure, and the row goes back to Download.
 
 **Character Mentions**
 
@@ -259,7 +266,7 @@ A live check covers what these cannot: one real download and delete of each mode
 
 **Prototype.** The question was where players see, follow and delete downloads: a Settings tab (A), a circle with a popover (B), or both (C). The user picked C. It is on branch `prototype/download-display`, commits `b1034d55f` and `dad9f4ade`, with simulated downloads. Start the launch entry `prototype-download-display`, then open `http://localhost:5264/?variant=C&scenario=active#dev?modal=settings&tab=data`. The other scenarios are `new`, `failed` and `ready`. Where the prototype differs, this spec is right. It still has the storage bar and color labels that Q13 dropped, and older names.
 
-**Order with other work.** The memory-settings-rework effort is in progress. Its first ticket landed in `c1f6b07b5` and gave this effort the shared answer on who needs the model, and the held status line. Its later tickets change which settings are semantic. That effort's Q17 left the display of downloads that start by themselves to this spec: the circle and the list show them, and the semantic rows in Settings still do not.
+**Order with other work.** All tickets of the memory-settings-rework effort have landed. It gave this effort the shared answer on who needs the model, and the held status line. That effort's Q17 left the display of downloads that start by themselves to this spec: the circle and the list show them, and the semantic rows in Settings still do not.
 
 **Risks to settle first while building.**
 

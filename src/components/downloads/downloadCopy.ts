@@ -81,6 +81,13 @@ export function downloadError(error: string): string {
 
 export function downloadCopy(id: DownloadId): DownloadCopy {
   switch (id) {
+    case 'semanticModel': return {
+      ...LIST_WORDS,
+      name: i18n.t(($) => $.game.downloads.semanticModel.name),
+      description: i18n.t(($) => $.game.downloads.semanticModel.description),
+      afterDelete: i18n.t(($) => $.game.downloads.semanticModel.afterDelete),
+      messages: [downloadError(i18n.t(($) => $.game.downloads.semanticModel.notStored))],
+    };
     case 'characterMentions': return {
       ...LIST_WORDS,
       name: i18n.t(($) => $.game.settingsCopy.copy.characterMentions.label),

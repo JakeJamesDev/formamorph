@@ -543,6 +543,18 @@
       "localCuda": {
         "label": "CUDA",
         "description": "Downloads the CUDA version of the engine for your NVIDIA card"
+      },
+      "memoryPriority": {
+        "label": "Memory Priority"
+      },
+      "sceneRecall": {
+        "label": "Scene Recall"
+      },
+      "semanticLore": {
+        "label": "Semantic Lore"
+      },
+      "diaryPriority": {
+        "label": "Diary Priority"
       }
     },
     "notes": {
@@ -765,6 +777,12 @@
       "preparingFailed": "Downloads: preparing, and a download failed",
       "progressFailed": "Downloads: {{percent, number}}%, and a download failed",
       "manage": "Manage Downloads"
+    },
+    "semanticModel": {
+      "name": "Semantic Model",
+      "description": "Finds memories, lore and help sections by meaning",
+      "afterDelete": "You can download it again at any time.",
+      "notStored": "Could not store the files on this device"
     },
     "characterMentions": {
       "afterDelete": "You can download it again at any time."
@@ -3159,7 +3177,8 @@
     },
     "newLayer": "New Layer",
     "supporterFallbackName": "Supporter Mascot",
-    "numberedMascotName": "{{name}} {{n}}"
+    "numberedMascotName": "{{name}} {{n}}",
+    "semanticSearch": "Semantic Search"
   },
   "statTemplates": {
     "notJson": "That file isn’t valid JSON.",

@@ -20,7 +20,8 @@ vi.mock('react-toastify', () => ({
 }));
 // The bundled-engine panel talks to Electron IPC, and the embedding model is a worker download.
 vi.mock('@/components/modals/LocalModelPanel', () => ({ LocalModelPanel: () => null }));
-vi.mock('@/lib/embeddingWorkerClient', () => ({
+vi.mock('@/lib/embeddingWorkerClient', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/lib/embeddingWorkerClient')>(),
   loadEmbeddingModel: () => Promise.resolve(),
   disposeEmbeddingModel: () => {},
   useEmbeddingModelReady: () => false,

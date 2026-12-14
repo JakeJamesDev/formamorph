@@ -327,3 +327,85 @@ test.describe('the CUDA engine', () => {
     await expect(list(page).getByRole('button', { name: 'Download CUDA Engine' })).toBeVisible();
   });
 });
+
+// The model of the semantic features. The game, the help window and the list wait for one download.
+test.describe('the Semantic Model', () => {
+  const VOICE_FILE = 'https://huggingface.co/voice/resolve/abc/onnx/model.onnx';
+  const openList = (page: Page) => gotoDev(page, 'mainMenu', { modal: 'settings', tab: 'data', subtab: 'downloads', mode: 'advanced' });
+  const cached = (page: Page) => page.evaluate(async () => (await (await caches.open('transformers-cache')).keys()).map(({ url }) => url));
+  const saved = (page: Page, key: string) => page.evaluate((name) => localStorage.getItem(`FORMAMORPH_${name}`), key);
+
+  test('its row downloads, cancels and shows a failure without moving a control or changing a setting', async ({ page }) => {
+    let answer: (() => void) | undefined;
+    const held = new Promise<void>((resolve) => { answer = resolve; });
+    await page.route(/huggingface\.co/, async (route) => {
+      await held;
+      await route.fulfill({ status: 503, body: '' }).catch(() => {}); // a canceled request takes no answer
+    });
+    await openApp(page, { FORMAMORPH_semanticLore: true });
+    await openList(page);
+    const button = (action: string) => list(page).getByRole('button', { name: new RegExp(`^${action} Semantic Model`) });
+    await expect(button('Download')).toBeEnabled();
+    const before = await settledPositions(page, 'Semantic Model');
+    expect(before.action).not.toBeNull();
+
+    await button('Download').click();
+    await expect(button('Cancel')).toBeVisible();
+    expect(await positions(page, 'Semantic Model')).toEqual(before);
+    await button('Cancel').click();
+    await expect(button('Download')).toBeVisible();
+    expect(await positions(page, 'Semantic Model')).toEqual(before);
+
+    await button('Download').click();
+    answer!();
+    await expect(button('Retry')).toBeVisible();
+    await expect(list(page).getByText(/^Download failed: /)).toBeVisible();
+    expect(await positions(page, 'Semantic Model')).toEqual(before);
+    // No game asked for the model, so nothing waited for the canceled download.
+    expect(await saved(page, 'semanticLore')).toBe('true');
+  });
+
+  test('its Delete names what turns off, removes only its files, and the next session downloads nothing', async ({ page }) => {
+    const requests: string[] = [];
+    await page.context().route(/huggingface\.co/, async (route) => {
+      requests.push(route.request().url());
+      await route.abort();
+    });
+    await openApp(page, {
+      FORMAMORPH_semanticLore: true, FORMAMORPH_memoryDigests: true, FORMAMORPH_memoryPriority: 0.5,
+      FORMAMORPH_helpSettings: { semanticOffer: 'decided', sources: { semantic: true } },
+    });
+    const FILES = await page.evaluate(`import('/src/lib/embeddingModelFiles.ts').then((m) => m.EMBEDDING_MODEL_URLS)`) as string[];
+    expect(FILES).toHaveLength(5);
+    await page.evaluate(async (urls) => {
+      const cache = await caches.open('transformers-cache');
+      await Promise.all(urls.map((url) => cache.put(url, new Response(new Uint8Array(1048576)))));
+    }, [...FILES, VOICE_FILE]);
+    await openList(page);
+    const size = `${FILES.length} MB`;
+    await expect(list(page).getByText(`${size} on this device`)).toBeVisible();
+    const before = await settledPositions(page, 'Semantic Model');
+    expect(before.action).toBeNull();
+
+    await list(page).getByRole('button', { name: 'Delete Semantic Model' }).click();
+    const confirm = page.getByRole('alertdialog', { name: 'Delete Semantic Model?' });
+    await expect(confirm).toContainText(`This turns off Memory Priority, Semantic Lore, and Semantic Search and frees ${size}.`);
+    await confirm.getByRole('button', { name: 'Delete' }).click();
+    await expect(list(page).getByRole('button', { name: 'Download Semantic Model' })).toBeVisible();
+    expect((await settledPositions(page, 'Semantic Model')).rest).toEqual(before.rest);
+    expect(await cached(page)).toEqual([VOICE_FILE]);
+    expect(await saved(page, 'semanticLore')).toBe('false');
+    expect(await saved(page, 'memoryPriority')).toBe('0');
+    expect(JSON.parse((await saved(page, 'helpSettings'))!)).toMatchObject({ sources: { semantic: false } });
+
+    // A second page starts from what is saved. A reload would write the settings of `openApp` again.
+    const next = await page.context().newPage();
+    await page.close();
+    await next.goto('/');
+    await next.waitForFunction(() => '__fmDev' in window);
+    await gotoDev(next, 'gameViewer', {});
+    await expect(next.getByPlaceholder(/Type your action/)).toBeVisible();
+    await next.waitForTimeout(500);
+    expect(requests.filter((url) => FILES.includes(url))).toEqual([]);
+  });
+});

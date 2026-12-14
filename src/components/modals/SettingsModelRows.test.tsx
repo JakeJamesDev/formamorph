@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettingsProvider, useSettings } from '@/contexts/SettingsContext';
 import { ThemeProvider, useTheme } from '@/components/theme-provider';
 import { disposeEmbeddingModel, isEmbeddingModelReady, loadEmbeddingModel, openCachedEmbeddingModel } from '@/lib/embeddingWorkerClient';
+import { downloads, useDownloadsSync } from '@/lib/downloads/downloadsApp';
 import { grabSlider } from '@/test/dragSlider';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
 import { OutputSettingsSection } from './OutputSettingsSection';
@@ -23,6 +24,7 @@ function Output() {
   return <OutputSettingsSection source={source} mode="advanced" nativeReasoningRuledOut={false} />;
 }
 function Settings() {
+  useDownloadsSync();
   const [open, setOpen] = useState(true);
   showSettings = setOpen;
   return open ? <Output /> : null;
@@ -337,6 +339,40 @@ describe('a download that no row started', () => {
     await fail('network down again');
     await quiet;
     expect(screen.queryByText(/download failed/)).toBeNull();
+  });
+});
+
+describe('the Downloads list', () => {
+  it('shows its Retry in the row that failed, as one download', async () => {
+    mount();
+    await toggle('Semantic Lore');
+    await loads(1);
+    await fail('network down');
+    expect(row('Semantic Lore').getByText(/download failed/)).toBeInTheDocument();
+    act(() => downloads().download('semanticModel'));
+    await loads(2);
+    await report(5 * MB, 20 * MB);
+    expect(row('Semantic Lore').getByText('5 / 20 MB')).toBeInTheDocument();
+    await finish();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('deletes the model: the settings that use it go off, and the rows show its size again', async () => {
+    device = stubEmbeddingDevice({ cached: true });
+    mount({ ...DIARIES, memoryPriority: 0.5, diaryPriority: 0.5, sceneRecall: true });
+    await toggle('Semantic Lore');
+    await waitFor(() => expect(isEmbeddingModelReady()).toBe(true));
+    await idle();
+    expect(screen.queryByText(SIZE)).toBeNull();
+    expect(downloads().getItems()[0].usedBy).toEqual(['Memory Priority', 'Scene Recall', 'Semantic Lore', 'Diary Priority']);
+    await act(() => downloads().remove('semanticModel'));
+    expect(box('Semantic Lore')).not.toBeChecked();
+    expect(box('Scene Recall')).not.toBeChecked();
+    expect(localStorage.getItem('FORMAMORPH_memoryPriority')).toBe('0');
+    expect(localStorage.getItem('FORMAMORPH_diaryPriority')).toBe('0');
+    await waitFor(() => expect(screen.getAllByText(SIZE)).toHaveLength(4));
+    expect(device.cached).toEqual([]);
+    expect(device.loads()).toBe(1);
   });
 });
 

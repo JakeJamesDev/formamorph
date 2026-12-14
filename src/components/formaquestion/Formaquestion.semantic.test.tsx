@@ -8,6 +8,7 @@ import { helpAi } from '@/test/helpAiFixture';
 import { openHelpSettings, stubHelpStream } from '@/test/helpFixtures';
 import { renderReporting } from '@/test/surfaceReporter';
 import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } from '@/test/fakeEmbeddingWorker';
+import { downloads } from '@/lib/downloads/downloadsApp';
 import { EMBEDDING_MODEL_FILES, embeddingFileUrl } from '@/lib/embeddingModelFiles';
 import { disposeEmbeddingModel, isEmbeddingModelReady, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import type { HelpAi } from './useHelpAi';
@@ -141,6 +142,43 @@ describe('the Semantic Search switch', () => {
     await act(() => new Promise<void>((resolve) => { setTimeout(resolve, 30); }));
     expect(semanticBox(dialog)).toHaveAttribute('aria-checked', 'false');
     expect(model.loads()).toBe(0);
+  });
+
+  it('goes off with nothing to retry when the Downloads list cancels its download, and a later one from the list leaves it off', async () => {
+    const { dialog } = await openSettings();
+    await userEvent.click(semanticBox(dialog));
+    await loads(1);
+    await report(5 * MB, 20 * MB);
+    await act(async () => downloads().cancel('semanticModel'));
+    await waitFor(() => expect(semanticBox(dialog)).toHaveAttribute('aria-checked', 'false'));
+    expect(within(dialog).queryByRole('progressbar')).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'Retry' })).toBeNull();
+
+    await act(async () => downloads().download('semanticModel'));
+    await loads(2);
+    // The switch does not wait for this one, so its failure is not shown here.
+    await fail('network down');
+    expect(within(dialog).queryByRole('button', { name: 'Retry' })).toBeNull();
+    act(() => downloads().download('semanticModel'));
+    await loads(3);
+    await finish();
+    await waitFor(() => expect(isEmbeddingModelReady()).toBe(false));
+    expect(storedSemantic()).not.toBe(true);
+    expect(semanticBox(dialog)).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('is named and turned off by Delete in the Downloads list', async () => {
+    const { dialog } = await openSettings();
+    await userEvent.click(semanticBox(dialog));
+    await loads(1);
+    await finish();
+    await waitFor(() => expect(storedSemantic()).toBe(true));
+    expect(downloads().getItems()[0].usedBy).toEqual(['Semantic Search']);
+    await act(() => downloads().remove('semanticModel'));
+    expect(storedSemantic()).toBe(false);
+    expect(semanticBox(dialog)).toHaveAttribute('aria-checked', 'false');
+    expect(model.cached).toEqual([]);
+    expect(model.loads()).toBe(1);
   });
 
   it('answers a question sent during the download from the other sources', async () => {

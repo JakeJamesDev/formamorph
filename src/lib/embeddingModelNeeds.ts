@@ -1,4 +1,5 @@
 import type { ThinkingMode } from '@/contexts/SettingsContext';
+import { i18n } from '@/i18n/instance';
 import type { EmbeddingModelRow } from './embeddingModelState';
 import { splitLimit } from './entrySplit';
 
@@ -37,6 +38,30 @@ export function embeddingModelNeeds(settings: EmbeddingModelSettings): Embedding
       && splitLimit('diaryEntries', settings.diaryEntryLimit, settings.diaryPriority).relevant > 0,
     lore: settings.semanticLore,
   };
+}
+
+/** A change of settings that ends uses of the model. */
+export type EmbeddingModelOff = Partial<Pick<EmbeddingModelSettings, 'memoryPriority' | 'sceneRecall' | 'semanticLore' | 'diaryPriority'>>;
+
+/** One use of the model, for the download that all of them share. */
+export interface EmbeddingModelUse {
+  /** The name the player sees in Settings. */
+  name: () => string;
+  /** What ends this use and no other. */
+  off: EmbeddingModelOff;
+}
+
+/** Every use, in the order of the Settings page. At 0, a priority sends only the newest. */
+export const EMBEDDING_MODEL_USES: Record<keyof EmbeddingModelNeeds, EmbeddingModelUse> = {
+  memoryPriority: { name: () => i18n.t(($) => $.game.settingsCopy.copy.memoryPriority.label), off: { memoryPriority: 0 } },
+  sceneRecall: { name: () => i18n.t(($) => $.game.settingsCopy.copy.sceneRecall.label), off: { sceneRecall: false } },
+  lore: { name: () => i18n.t(($) => $.game.settingsCopy.copy.semanticLore.label), off: { semanticLore: false } },
+  diaryPriority: { name: () => i18n.t(($) => $.game.settingsCopy.copy.diaryPriority.label), off: { diaryPriority: 0 } },
+};
+
+export function activeEmbeddingModelUses(settings: EmbeddingModelSettings): EmbeddingModelUse[] {
+  const needs = embeddingModelNeeds(settings);
+  return (Object.keys(EMBEDDING_MODEL_USES) as (keyof EmbeddingModelNeeds)[]).filter((need) => needs[need]).map((need) => EMBEDDING_MODEL_USES[need]);
 }
 
 /** Which Settings rows have a use for the model. A row with none shows no download. */

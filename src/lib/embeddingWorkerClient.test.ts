@@ -26,6 +26,20 @@ afterEach(async () => {
 const loadsPosted = (count: number) => vi.waitFor(() => expect(device.loads()).toBe(count));
 
 describe('embedTexts', () => {
+  beforeEach(async () => {
+    device.cached = ALL_FILES;
+    await loadEmbeddingModel('game');
+    device.posted = [];
+  });
+
+  it('asks no worker when the model is gone, because the worker would download it', async () => {
+    await disposeEmbeddingModel('game');
+    device.posted = [];
+    await expect(embedTexts(['hello'], 'query')).rejects.toThrow();
+    expect(device.posted).toEqual([]);
+    expect(device.workers()).toBe(1);
+  });
+
   it('rejects after the bound when the worker never answers, and leaves no timer', async () => {
     vi.useFakeTimers();
     device.silentOn = 'embed';

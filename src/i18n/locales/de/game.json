@@ -534,6 +534,12 @@
       "localCuda": {
         "label": "CUDA",
         "description": "Lädt die CUDA-Version der Engine für deine NVIDIA-Grafikkarte herunter"
+      },
+      "sceneRecall": {
+        "label": "Szenenabruf"
+      },
+      "semanticLore": {
+        "label": "Semantische Lore"
       }
     },
     "notes": {
@@ -3096,7 +3102,8 @@
     },
     "newLayer": "Neue Ebene",
     "supporterFallbackName": "Unterstützer-Maskottchen",
-    "numberedMascotName": "{{name}} {{n}}"
+    "numberedMascotName": "{{name}} {{n}}",
+    "semanticSearch": "Semantische Suche"
   },
   "statTemplates": {
     "notJson": "Diese Datei ist kein gültiges JSON.",

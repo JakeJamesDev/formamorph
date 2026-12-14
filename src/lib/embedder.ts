@@ -39,7 +39,13 @@ async function readWeights(onProgress?: OnProgress): Promise<Uint8Array> {
   const url = embeddingFileUrl(EMBEDDING_WEIGHTS_FILE);
   const cache = await browserModelCache();
   const held = await cache?.match(url);
-  if (held) return new Uint8Array(await held.arrayBuffer());
+  const report = (loaded: number, total: number) =>
+    onProgress?.({ status: 'progress', name: EMBEDDING_MODEL_ID, file: EMBEDDING_WEIGHTS_FILE, progress: (loaded / total) * 100, loaded, total });
+  if (held) {
+    const bytes = new Uint8Array(await held.arrayBuffer());
+    report(bytes.length, bytes.length);
+    return bytes;
+  }
 
   const response = await fetch(url);
   if (!response.ok || !response.body) throw new Error(`Could not load file: "${url}" (${response.status})`);
@@ -50,8 +56,7 @@ async function readWeights(onProgress?: OnProgress): Promise<Uint8Array> {
   for (let read = await reader.read(); !read.done; read = await reader.read()) {
     chunks.push(read.value);
     loaded += read.value.length;
-    const total = Math.max(size, loaded);
-    onProgress?.({ status: 'progress', name: EMBEDDING_MODEL_ID, file: EMBEDDING_WEIGHTS_FILE, progress: (loaded / total) * 100, loaded, total });
+    report(loaded, Math.max(size, loaded));
   }
   // A short file in the cache would fail every later load.
   if (loaded < size) throw new Error(`Could not load file: "${url}" (${loaded} of ${size} bytes)`);

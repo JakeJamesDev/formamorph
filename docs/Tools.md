@@ -195,7 +195,7 @@ Each built-in Tool is offered to **Narration** by default. Each one is off until
 
 The lookup Tools return an empty `matches` list when nothing matches. Matching ignores letter case.
 
-**recall** matches by words. With the on-device model already downloaded, it also matches by meaning, so *an old debt* can find *You promised Morrow a coin*. **recall** never downloads the model itself. Turn on [Scene Recall](Memory#memory-settings) once to download it. Diary entries match by meaning while **Character Diaries** is on. **recall** finds nothing while **Memory Summaries** is off.
+**recall** matches by words. With the on-device model already downloaded, it also matches by meaning, so *an old debt* can find *You promised Morrow a coin*. **recall** never downloads the model itself. Turn on [Scene Recall](Memory#memory-settings) once to download it, or use the **Semantic Model** row in [Downloads](Settings#downloads). Diary entries match by meaning while **Character Diaries** is on. **recall** finds nothing while **Memory Summaries** is off.
 
 ## The Tool Editor
 <!-- keywords: naming rules, boolean, enum dropdown, string or integer, canned response, nothing found message, time limit, what code can access, three behavior kinds -->

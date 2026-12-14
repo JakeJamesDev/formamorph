@@ -14,6 +14,8 @@ export interface FakeEmbeddingDevice {
   cached: string[];
   /** Answer no load by itself, even one whose files are all cached. */
   holdLoads: boolean;
+  /** The browser keeps no file of a finished load, as a full disk would. */
+  keepsNothing: boolean;
   /** A command the worker never answers, as a wedged worker would. */
   silentOn: string | null;
   /** The vector the worker gives a text. */
@@ -82,6 +84,7 @@ export function stubEmbeddingDevice({ cached = false }: { cached?: boolean } = {
     posted: [],
     cached: cached ? [...ALL_FILES] : [],
     holdLoads: false,
+    keepsNothing: false,
     silentOn: null,
     vectorOf: () => new Float32Array(2),
     openCache: vi.fn(async (_name: string) => ({
@@ -99,7 +102,7 @@ export function stubEmbeddingDevice({ cached = false }: { cached?: boolean } = {
       reply({ type: 'progress', file, loaded, total });
     },
     finish: () => {
-      device.cached = [...new Set([...device.cached, ...ALL_FILES])];
+      if (!device.keepsNothing) device.cached = [...new Set([...device.cached, ...ALL_FILES])];
       settle({ type: 'success', result: true });
     },
     fail: (message) => settle({ type: 'error', error: { message } }),
@@ -112,6 +115,6 @@ export function stubEmbeddingDevice({ cached = false }: { cached?: boolean } = {
 
 /** Ends any load, frees the model and clears the shared state, so the next test starts from nothing. */
 export async function resetEmbeddingModel() {
-  await Promise.all((['game', 'recall', 'rewrite', 'help', 'testBench'] as const).map(disposeEmbeddingModel));
+  await Promise.all((['game', 'recall', 'rewrite', 'help', 'testBench', 'downloads'] as const).map(disposeEmbeddingModel));
   publishEmbeddingModelState(IDLE_EMBEDDING_MODEL);
 }

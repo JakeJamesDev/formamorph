@@ -7,6 +7,7 @@ import { resetEmbeddingModel, stubEmbeddingDevice, type FakeEmbeddingDevice } fr
 import { SettingsModal } from '@/components/modals/SettingsModal';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { deleteModelVectors } from '@/lib/embeddingCache';
+import { downloads } from '@/lib/downloads/downloadsApp';
 import { disposeEmbeddingModel, isEmbeddingModelReady, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import { EMBEDDING_MODEL_ID } from '@/lib/memoryRelevance';
 import { serializeTurnContent } from '@/lib/turnDigest';
@@ -107,6 +108,23 @@ describe('the model download that a session starts', () => {
     await resetEmbeddingModel();
     await play();
     await loads(1);
+  });
+
+  it('shows in the Downloads list and the circle, and its Retry there gives the model to play', async () => {
+    await play();
+    await loads(1);
+    await act(async () => device.report(5 * MB, 20 * MB));
+    expect(downloads().getItems()[0]).toMatchObject({ id: 'semanticModel', phase: 'downloading' });
+    expect(downloads().getActivity()).toMatchObject({ shown: true, downloading: true });
+    await fail('network down');
+    await waitFor(() => expect(downloads().getItems()[0].phase).toBe('failed'));
+    act(() => downloads().download('semanticModel'));
+    await loads(2);
+    await act(async () => device.finish());
+    await waitFor(() => expect(downloads().getItems()[0].phase).toBe('ready'));
+    await idle();
+    // The list lets go of the model as its download ends.
+    expect(isEmbeddingModelReady()).toBe(true);
   });
 
   it('goes on when Settings closes during it', async () => {

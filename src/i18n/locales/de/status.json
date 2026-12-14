@@ -16456,6 +16456,10 @@
       "state": "draft",
       "hash": "5d086a5ecc88ac4e"
     },
+    "formaquestion.semanticSearch": {
+      "state": "draft",
+      "hash": "3dd5e0592f44354e"
+    },
     "formaquestion.stage.checking": {
       "state": "draft",
       "hash": "d4b45247c2f4a19c"
@@ -23984,6 +23988,14 @@
       "state": "draft",
       "hash": "ab78d989ee72589c"
     },
+    "settingsCopy.copy.sceneRecall.label": {
+      "state": "draft",
+      "hash": "c872ff5fcb92ab25"
+    },
+    "settingsCopy.copy.semanticLore.label": {
+      "state": "draft",
+      "hash": "681d414e0cfd3504"
+    },
     "settingsCopy.notes.characterMentionsEnglishOnly": {
       "state": "draft",
       "hash": "958dc07a9bb3be03"
@@ -30210,10 +30222,6 @@
       "state": "draft",
       "hash": "7c9e89d0b5e4b302"
     },
-    "settings.general.semantic.label": {
-      "state": "draft",
-      "hash": "3dd5e0592f44354e"
-    },
     "settings.general.sortQuestions.hint": {
       "state": "draft",
       "hash": "493878366a9e4051"
@@ -34516,10 +34524,6 @@
       "state": "draft",
       "hash": "10fee09c1803778a"
     },
-    "copy.sceneRecall.label": {
-      "state": "draft",
-      "hash": "c872ff5fcb92ab25"
-    },
     "copy.seasonalScenes.description": {
       "state": "draft",
       "hash": "b91d593636f86a61"
@@ -34535,10 +34539,6 @@
     "copy.semanticLore.info": {
       "state": "draft",
       "hash": "ebf3db24376e82e2"
-    },
-    "copy.semanticLore.label": {
-      "state": "draft",
-      "hash": "681d414e0cfd3504"
     },
     "copy.showReasoning.description": {
       "state": "draft",

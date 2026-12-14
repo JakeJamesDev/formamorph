@@ -10,6 +10,7 @@ import {
 import { withMemoryText, type TurnTextEdits } from '@/lib/turnTextEdits';
 import { SettingsModal } from '@/components/modals/SettingsModal';
 import { deleteModelVectors } from '@/lib/embeddingCache';
+import { downloads, useDownloadsSync } from '@/lib/downloads/downloadsApp';
 import { disposeEmbeddingModel, isEmbeddingModelReady, loadEmbeddingModel } from '@/lib/embeddingWorkerClient';
 import { EMBEDDING_MODEL_ID } from '@/lib/memoryRelevance';
 
@@ -51,6 +52,7 @@ let device: FakeEmbeddingDevice;
 const story = storySeed(HISTORY, 'intro');
 let showSettings: (open: boolean) => void;
 function SettingsBeside() {
+  useDownloadsSync(); // as the app root does
   const [open, setOpen] = useState(false);
   showSettings = setOpen;
   return open ? <SettingsModal isOpen onOpenChange={setOpen} initialTab="output" forcedMode="advanced" /> : null;
@@ -86,11 +88,12 @@ async function enter(edits?: TurnTextEdits) {
   return view;
 }
 
-/** Plays one turn and returns what recall gave the narrator. */
-async function recallReply(): Promise<string> {
+/** Plays one turn and returns what recall gave the narrator. `during` runs after the action is sent. */
+async function recallReply(during?: () => Promise<void>): Promise<string> {
   const before = toolReplies.length;
   fireEvent.change(screen.getByPlaceholderText(/Type your action/), { target: { value: 'I look around.' } });
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  await during?.();
   await waitFor(() => expect(toolReplies).toHaveLength(before + 1));
   await waitFor(() => expect(screen.getAllByRole('button', { name: 'Regenerate Stats' }).at(-1)).toBeEnabled());
   return toolReplies[before];
@@ -115,6 +118,42 @@ afterEach(async () => {
   device.silentOn = null;
   await resetEmbeddingModel();
   vi.unstubAllGlobals();
+});
+
+describe('the Downloads list during a game', () => {
+  it('gives its download to the recall Tool, which keeps the model in memory', async () => {
+    device.cached = [];
+    await enter();
+    await idle();
+    expect(device.loads()).toBe(0);
+    act(() => downloads().download('semanticModel'));
+    await waitFor(() => expect(device.loads()).toBe(1));
+    await act(async () => device.finish());
+    await indexed(DIGEST);
+    expect(isEmbeddingModelReady()).toBe(true);
+    expect(await recallReply()).toContain(DIGEST);
+  });
+
+  it('deletes the model in the middle of a turn: the turn finishes, the setting is off, and recall matches by words', async () => {
+    storeSettings({ semanticLore: 'true' });
+    await enter();
+    await indexed(DIGEST);
+    // The turn now waits for the vector of its action.
+    device.silentOn = 'embed';
+    const asked = device.posted.length;
+    const reply = await recallReply(async () => {
+      await waitFor(() => expect(device.posted.slice(asked).map(({ cmd }) => cmd)).toContain('embed'));
+      expect(downloads().getItems()[0].usedBy).toEqual(['Semantic Lore']);
+      await act(() => downloads().remove('semanticModel'));
+      device.silentOn = null;
+    });
+    expect(reply).toContain(WORDED);
+    expect(reply).not.toContain(DIGEST);
+    expect(localStorage.getItem('FORMAMORPH_semanticLore')).toBe('false');
+    expect(device.cached).toEqual([]);
+    expect(await recallReply()).toContain(WORDED);
+    expect(device.loads()).toBe(1);
+  });
 });
 
 describe('the recall Tool with every semantic setting off', () => {

@@ -154,7 +154,6 @@
       "info": "Neuere Züge bleiben wortgetreu; ältere schrumpfen zu einer Zusammenfassung, die die KI weiterhin liest.\n\nFührt pro Zug eine zusätzliche Anfrage aus. Bearbeite ihren Prompt unter **Prompts → Zusammenfassungen**."
     },
     "sceneRecall": {
-      "label": "Szenenabruf",
       "description": "Ruft eine ganze frühere Szene ab, wenn deine Aktion zu ihr zurückkehrt",
       "info": "Kehr zu jemandem zurück, dem du etwas versprochen hast, und die KI liest diese Szene wortgetreu erneut. Die Szene ist als Vergangenheit markiert.\n\n- Höchstens **zwei Szenen** pro Zug\n- Nie Beinahe-Duplikate voneinander oder von neueren Zügen\n- Findet jede behaltene Erinnerung, auch eine, die in diesem Zug nicht dabei ist\n- Führt ein kleines Modell **auf deinem Gerät** aus"
     },
@@ -174,7 +173,6 @@
       "info": "Stellt die Uhr jeden Zug um so viel vor. Standard ist 1 Stunde.\n\n- Gib eine Menge ein und wähle dann Minuten, Stunden, Tage oder Wochen\n- Gib 0 ein, um die Uhr anzuhalten, damit kurze Szenen nicht Tage vorauslaufen\n- Speist die Uhr im Panel **Protokoll**, die Regeneration von Statuswerten und **Zeit in Erinnerungen**"
     },
     "semanticLore": {
-      "label": "Semantische Lore",
       "description": "Aktiviert Wörterbucheinträge nach Bedeutung und nach Schlüsselwort",
       "info": "Schreib *„der verfallene Turm“*, und ein Eintrag *Altes Leuchtfeuer* kann sich ohne eines seiner Schlüsselwörter aktivieren.\n\n- Die Aktivierung per Schlüsselwort bleibt unverändert; dies **fügt** nur Einträge hinzu\n- Nutzt dasselbe Modell auf dem Gerät wie **Szenenabruf**"
     },

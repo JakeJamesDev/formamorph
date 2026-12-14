@@ -279,7 +279,7 @@ import { buildRelevanceScores, EMBED_BOUND_MS, vectorKey } from "../lib/memoryRe
 import { entryVectorKey, entryEmbedText } from "../lib/semanticDictionary";
 import { selectSemanticRehydrations } from "../lib/semanticRehydration";
 import { freeUnsentScenes, planHistoryRecall, type HistoryPicks } from "../lib/historyRecall";
-import { embedTexts, isEmbeddingModelReady, loadEmbeddingModel, useEmbeddingModelReady } from "../lib/embeddingWorkerClient";
+import { embedTexts, isEmbeddingModelReady, loadEmbeddingModel, useEmbeddingModelReady, useHoldLoadedModel } from "../lib/embeddingWorkerClient";
 import { embedForRewrite, fillVectors } from "../lib/embeddingIndex";
 import { useRecallModel } from "../lib/tools/useRecallModel";
 import { embeddingModelNeeds, needsEmbeddingModel } from "../lib/embeddingModelNeeds";
@@ -3166,6 +3166,7 @@ const GameViewer = ({
     [memoryDigests, allTools, enabledTools, toolsEnabled, worldTools, resolveEndpointForKind],
   );
   useRecallModel(recallSearches);
+  useHoldLoadedModel('game', needsModel);
   const indexesMemories = modelNeeds.memoryPriority || modelNeeds.sceneRecall || recallSearches;
   const indexesDiaries = modelNeeds.diaryPriority || (recallSearches && characterDiaries);
   const indexesLore = modelNeeds.lore;
@@ -6173,7 +6174,6 @@ const GameViewer = ({
       }
       return;
     }
-    if (needsModel) void loadEmbeddingModel('game'); // holds a model that someone else loaded
     const wanted = new Map<string, string>(); // vector key → text to embed
     if (indexesMemories) {
       for (const { summary } of parseEffectiveTurns(fullMessageHistory)) {

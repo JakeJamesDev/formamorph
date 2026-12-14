@@ -53,7 +53,8 @@ function change(next: HelpSettingsChange) {
   for (const listener of listeners) listener();
 }
 
-function subscribe(listener: () => void): () => void {
+/** Tells `listener` of each change, also one that another tab made. */
+export function subscribeHelpSettings(listener: () => void): () => void {
   listeners.add(listener);
   window.addEventListener('storage', listener);
   return () => {
@@ -75,5 +76,5 @@ export const changeHelpSettings = change;
 
 /** The Formaquestion settings on this device, shared by every user of the hook, and a change to them. */
 export function useHelpSettings() {
-  return [useSyncExternalStore(subscribe, snapshot), change] as const;
+  return [useSyncExternalStore(subscribeHelpSettings, snapshot), change] as const;
 }

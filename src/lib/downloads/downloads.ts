@@ -4,7 +4,7 @@
  * items share live here.
  */
 
-export type DownloadId = 'characterMentions' | 'textToSpeech' | 'nvidiaEngine' | 'linkedImages';
+export type DownloadId = 'semanticModel' | 'characterMentions' | 'textToSpeech' | 'nvidiaEngine' | 'linkedImages';
 export type DownloadPhase = 'absent' | 'downloading' | 'ready' | 'failed';
 
 /** What an adapter reads from its client. */

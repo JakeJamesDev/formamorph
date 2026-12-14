@@ -18,7 +18,8 @@ import { endpointTabForRoute } from './settingsTabs';
 // The bundled-engine panel talks to Electron IPC, and the embedding model is a worker download. Neither
 // runs in jsdom, and neither is what these tests are about.
 vi.mock('@/components/modals/LocalModelPanel', () => ({ LocalModelPanel: () => null }));
-vi.mock('@/lib/embeddingWorkerClient', () => ({
+vi.mock('@/lib/embeddingWorkerClient', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/lib/embeddingWorkerClient')>(),
   loadEmbeddingModel: () => Promise.resolve(),
   disposeEmbeddingModel: () => {},
 }));

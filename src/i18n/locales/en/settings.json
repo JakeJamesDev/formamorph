@@ -164,14 +164,12 @@
       "needsMemorySummaries": "Needs “Memory Summaries”"
     },
     "memoryPriority": {
-      "label": "Memory Priority",
       "description": "Splits memories between newest and most relevant, and always sends the opening",
       "info": "The most relevant memories are the older ones closest to your action, so the AI remembers an old promise when you meet that person again.\n\n- Drag **left** to send more of them. The newest two memories always go in.\n- Without a limit, the split matters once memories no longer all fit\n- Runs a small model **on your device**. Newer memories go in until it's ready.\n- When it's all **Newest**, it needs no model",
       "needsMemorySummaries": "Needs “Memory Summaries”",
       "limitTooLow": "A limit of 3 sends only the opening and the newest two"
     },
     "sceneRecall": {
-      "label": "Scene Recall",
       "description": "Recalls a full past scene when your action returns to it",
       "info": "Return to someone you made a promise to, and the AI rereads that scene word for word. The scene is marked as the past.\n\n- At most **two scenes** per turn\n- Never near-duplicates of each other or of recent turns\n- Finds any kept memory, even one left out this turn\n- Runs a small model **on your device**",
       "needsMemorySummaries": "Needs “Memory Summaries”"
@@ -192,7 +190,6 @@
       "info": "Moves the clock this far each turn. The default is 1 hour.\n\n- Enter an amount, then pick minutes, hours, days or weeks\n- Enter 0 to hold the clock still, so short scenes don't run days ahead\n- Feeds the **Log** panel's clock, stat regeneration, and **Time in Memory**"
     },
     "semanticLore": {
-      "label": "Semantic Lore",
       "description": "Activates dictionary entries by meaning as well as by keyword",
       "info": "Write *\"the ruined tower\"* and an *Old Beacon* entry can activate with none of its keywords present.\n\n- Keyword activation is unchanged; this only **adds** entries\n- Uses the same on-device model as **Scene Recall**"
     },
@@ -213,7 +210,6 @@
       "needsCharacterDiaries": "Needs “Character Diaries”"
     },
     "diaryPriority": {
-      "label": "Diary Priority",
       "description": "Splits the limit between the newest and the most relevant entries",
       "info": "The most relevant entries are the older ones closest to your action, so an old rival remembers the last time you drew a blade.\n\n- Drag **left** to send more of them. The newest entry always goes in.\n- Skips an entry that nearly repeats another and takes the next closest\n- Runs a small model **on your device**. Newer entries go in until it's ready.\n- When it's all **Newest**, it needs no model",
       "needsCharacterDiaries": "Needs “Character Diaries”",

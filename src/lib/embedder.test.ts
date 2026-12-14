@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AutoModel, AutoTokenizer, env } from '@huggingface/transformers';
 import { loadEmbedder, type EmbedRole } from './embedder';
 import modelPin from './embeddingModelPin.json';
@@ -25,6 +25,24 @@ vi.mock('@huggingface/transformers', () => ({
 }));
 
 beforeEach(() => { vi.clearAllMocks(); });
+
+describe('the second weights file in the browser', () => {
+  afterEach(() => {
+    env.useFSCache = true;
+    vi.unstubAllGlobals();
+  });
+
+  it('counts as arrived when the browser cache holds it, so the progress of a resumed download is true', async () => {
+    env.useFSCache = false;
+    const request = vi.fn();
+    vi.stubGlobal('fetch', request);
+    vi.stubGlobal('caches', { open: async () => ({ match: async () => new Response(new Uint8Array(300)) }) });
+    const onProgress = vi.fn();
+    await loadEmbedder({ onProgress });
+    expect(onProgress).toHaveBeenCalledWith(expect.objectContaining({ status: 'progress', file: 'onnx/model_quantized.onnx_data', loaded: 300, total: 300 }));
+    expect(request).not.toHaveBeenCalled();
+  });
+});
 
 describe('loadEmbedder', () => {
   it('gives each text the sentence output, scaled to length 1, in its own buffer', async () => {

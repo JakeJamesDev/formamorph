@@ -60,7 +60,6 @@
         "hint": "Le pide a tu IA que elija primero las secciones de la guía. Agrega una solicitud."
       },
       "semantic": {
-        "label": "Búsqueda semántica",
         "hint": "Encuentra secciones de la guía por su significado. Descarga un modelo pequeño una sola vez."
       },
       "sortQuestions": {

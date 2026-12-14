@@ -202,7 +202,7 @@ The three forms a memory can be in:
 > Nothing is marked until a turn has run. A save you just loaded shows no accents. Memories under the **Recent** divider are never marked, because they always go to the AI word for word.
 
 ## Memory Settings
-<!-- keywords: embeddings, rag, vector search, max count, limit number, defaults, configuration, diary, options list, small model download -->
+<!-- keywords: embeddings, rag, vector search, max count, limit number, defaults, configuration, diary, options list, small model download, delete memory model, remove semantic model -->
 
 All of these are in [Settings](Settings#memory) → **Output**, in **Advanced** mode.
 
@@ -220,6 +220,8 @@ All of these are in [Settings](Settings#memory) → **Output**, in **Advanced** 
 | **Diary Priority** | Characters | All newest | Splits the limit between the newest entries and the older ones closest to your action. Drag left to send more of the older ones. Each side shows its count. The newest entry always goes in. Unless it's all newest, it runs the same on-device model as **Memory Priority**, and newer entries go in until the model is ready. Needs a limit of 2 or more. |
 
 **Semantic Lore**, in the **Lore** section, uses the same on-device model as **Memory Priority**, **Scene Recall** and **Diary Priority**. See [Lore](Settings#lore).
+
+The model is called **Semantic Model** in Settings → **Data** → [**Downloads**](Settings#downloads). You can download it there before you play. To free the space again, see [How to Delete a Download](Settings#how-to-delete-a-download). Deleting the model turns off each of these settings, and your memories stay.
 
 **Milestone Select** is a prompt, not a setting. Between turns, it decides which summarized turns stay in long-term memory. Edit it under Settings → **Prompts** → **Milestone Select**, in **Advanced** mode. Its tab shows while **Memory Summaries** is on.
 

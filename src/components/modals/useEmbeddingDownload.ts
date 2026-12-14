@@ -9,15 +9,16 @@ export interface EmbeddingDownload extends EmbeddingModelState, EmbeddingModelCo
   missing: boolean;
 }
 
-/** Reads the browser cache again whenever a download ends, whoever started it. */
-function useModelMissing({ ready, downloading, error }: EmbeddingModelState): boolean {
+/** Reads the browser cache again whenever a download ends or the files go, whoever did it. */
+function useModelMissing(state: EmbeddingModelState): boolean {
+  const { ready, downloading } = state;
   const [cached, setCached] = useState(true);
   useEffect(() => {
     if (downloading) return;
     let live = true;
     void isEmbeddingModelCached().then((found) => { if (live) setCached(found); });
     return () => { live = false; };
-  }, [ready, downloading, error]);
+  }, [state, downloading]);
   return downloading || (!ready && !cached);
 }
 

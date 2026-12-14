@@ -60,7 +60,6 @@
         "hint": "Asks your AI to choose guide sections first. Adds one request."
       },
       "semantic": {
-        "label": "Semantic Search",
         "hint": "Finds guide sections by meaning. Downloads a small model once."
       },
       "sortQuestions": {

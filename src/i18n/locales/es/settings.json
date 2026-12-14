@@ -154,7 +154,6 @@
       "info": "Los turnos recientes se conservan palabra por palabra; los antiguos se reducen a un resumen que la IA sigue leyendo.\n\nEjecuta una solicitud extra por turno. Edita su prompt en **Prompts → Resúmenes**."
     },
     "sceneRecall": {
-      "label": "Recuerdo de escenas",
       "description": "Recupera una escena pasada completa cuando tu acción vuelve a ella",
       "info": "Vuelve con alguien a quien le hiciste una promesa y la IA relee esa escena palabra por palabra. La escena se marca como pasado.\n\n- Como máximo **dos escenas** por turno\n- Nunca casi duplicadas entre sí ni de turnos recientes\n- Encuentra cualquier memoria conservada, incluso una que quedó fuera este turno\n- Ejecuta un modelo pequeño **en tu dispositivo**"
     },
@@ -174,7 +173,6 @@
       "info": "Avanza el reloj esta cantidad en cada turno. El valor predeterminado es 1 hora.\n\n- Ingresa una cantidad y luego elige minutos, horas, días o semanas\n- Ingresa 0 para detener el reloj, así las escenas cortas no avanzan días\n- Alimenta el reloj del panel **Registro**, la regeneración de estadísticas y **Tiempo en la memoria**"
     },
     "semanticLore": {
-      "label": "Lore semántico",
       "description": "Activa entradas del diccionario por significado además de por palabra clave",
       "info": "Escribe *“la torre en ruinas”* y una entrada *Faro antiguo* puede activarse sin que aparezca ninguna de sus palabras clave.\n\n- La activación por palabra clave no cambia; esto solo **agrega** entradas\n- Usa el mismo modelo en el dispositivo que **Recuerdo de escenas**"
     },

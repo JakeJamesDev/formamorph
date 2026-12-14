@@ -60,7 +60,6 @@
         "hint": "Lässt deine KI zuerst Handbuchabschnitte auswählen. Fügt eine Anfrage hinzu."
       },
       "semantic": {
-        "label": "Semantische Suche",
         "hint": "Findet Handbuchabschnitte nach Bedeutung. Lädt einmalig ein kleines Modell herunter."
       },
       "sortQuestions": {

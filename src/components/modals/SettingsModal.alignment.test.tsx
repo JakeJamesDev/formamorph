@@ -19,7 +19,8 @@ import { SETTINGS_TABS, type SettingsTabId } from './settingsTabs';
  */
 
 vi.mock('@/components/modals/LocalModelPanel', () => ({ LocalModelPanel: () => null }));
-vi.mock('@/lib/embeddingWorkerClient', () => ({
+vi.mock('@/lib/embeddingWorkerClient', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/lib/embeddingWorkerClient')>(),
   loadEmbeddingModel: () => Promise.resolve(),
   disposeEmbeddingModel: () => {},
 }));

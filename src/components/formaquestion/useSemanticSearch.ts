@@ -83,8 +83,10 @@ export function useSemanticSearch(settings: HelpSettings, change: (next: HelpSet
         setFromCard(false);
       } catch {
         if (!current()) return;
-        setAttempt('failed');
-        setFromCard(viaCard);
+        // Cancel and Delete in the Downloads list end a load with no error, so there is nothing to retry.
+        const failed = embeddingModelState().error !== null;
+        setAttempt(failed ? 'failed' : 'none');
+        setFromCard(failed && viaCard);
       }
     })();
   }, [change, mounted]);

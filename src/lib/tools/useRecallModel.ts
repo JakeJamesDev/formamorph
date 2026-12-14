@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
-import { loadEmbeddingModel, openCachedEmbeddingModel, releaseEmbeddingModel, useEmbeddingModelReady } from '@/lib/embeddingWorkerClient';
+import { openCachedEmbeddingModel, releaseEmbeddingModel, useHoldLoadedModel } from '@/lib/embeddingWorkerClient';
 
 /** Holds the embedding model for the recall Tool while `searches`: opened once from the browser cache, or loaded by
  *  someone else at any time. Never downloads. */
 export function useRecallModel(searches: boolean): void {
-  const ready = useEmbeddingModelReady();
+  useHoldLoadedModel('recall', searches);
   useEffect(() => {
     if (!searches) return;
     const stop = new AbortController();
@@ -14,7 +14,4 @@ export function useRecallModel(searches: boolean): void {
       void releaseEmbeddingModel('recall');
     };
   }, [searches]);
-  useEffect(() => {
-    if (searches && ready) void loadEmbeddingModel('recall'); // holds a model that someone else loaded
-  }, [searches, ready]);
 }

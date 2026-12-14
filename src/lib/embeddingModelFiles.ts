@@ -23,14 +23,41 @@ export const embeddingFileUrl = (file: string): string => `https://huggingface.c
 /** The browser cache transformers.js fills. The voice model's files are in it too. */
 export const MODEL_CACHE_NAME = 'transformers-cache';
 
+/** The addresses of every model file. */
+export const EMBEDDING_MODEL_URLS: readonly string[] = EMBEDDING_MODEL_FILES.map(embeddingFileUrl);
+
 /** Whether every model file is in the browser cache, so a load downloads nothing. */
 export async function isEmbeddingModelCached(): Promise<boolean> {
   if (typeof caches === 'undefined') return false;
   try {
     const cache = await caches.open(MODEL_CACHE_NAME);
-    const hits = await Promise.all(EMBEDDING_MODEL_FILES.map((file) => cache.match(embeddingFileUrl(file))));
+    const hits = await Promise.all(EMBEDDING_MODEL_URLS.map((url) => cache.match(url)));
     return hits.every((hit) => hit !== undefined);
   } catch {
     return false;
   }
+}
+
+/** How many of these files the browser cache holds, and their bytes. None where it can't be read. */
+export async function storedFiles(urls: readonly string[]): Promise<{ count: number; bytes: number }> {
+  if (typeof caches === 'undefined') return { count: 0, bytes: 0 };
+  try {
+    const cache = await caches.open(MODEL_CACHE_NAME);
+    const sizes = await Promise.all(urls.map(async (url) => {
+      const hit = await cache.match(url);
+      return hit && (await hit.blob()).size;
+    }));
+    const held = sizes.filter((size) => size !== undefined);
+    return { count: held.length, bytes: held.reduce((sum, size) => sum + size, 0) };
+  } catch {
+    return { count: 0, bytes: 0 };
+  }
+}
+
+/** Removes these files from the browser cache, and only them: other models are in it too. True when any was there. */
+export async function deleteStoredFiles(urls: readonly string[]): Promise<boolean> {
+  if (typeof caches === 'undefined') return false;
+  const cache = await caches.open(MODEL_CACHE_NAME);
+  const gone = await Promise.all(urls.map((url) => cache.delete(url)));
+  return gone.includes(true);
 }

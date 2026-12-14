@@ -92,7 +92,7 @@ A round download button shows while something downloads. Its ring fills as the f
 The button goes away when the last download ends. If a download fails, the button shows a red dot and a warning icon until you open it and close it. In a game on mobile, they stay until you select **Downloads**. The reason stays in the list.
 
 ## How to Delete a Download
-<!-- keywords: free up space, remove model, disk full, too big, uninstall model, clear images, offline copies, megabytes, delete files, remove voices, delete text to speech, remove cuda, uninstall cuda, nvidia files -->
+<!-- keywords: free up space, remove model, disk full, too big, uninstall model, clear images, offline copies, megabytes, delete files, remove voices, delete text to speech, remove cuda, uninstall cuda, nvidia files, delete semantic model, remove semantic search model, delete embedding model -->
 <!-- route: settings.data#downloads -->
 
 1. Open **Settings**.
@@ -100,7 +100,7 @@ The button goes away when the last download ends. If a download fails, the butto
 3. In the **Downloads** section, select the trash button at the end of the row. The button is off when nothing is on this device.
 4. Select **Delete**. The dialog says how much space you get back.
 
-If a setting uses the download, it turns off too. Deleting **Text to Speech** also stops any audio it is making.
+If a setting uses the download, it turns off too. The dialog for **Semantic Model** names each one. Deleting **Text to Speech** also stops any audio it is making.
 
 ---
 
@@ -223,7 +223,7 @@ Turn on **Show Reasoning** to read what a mode wrote.
 
 **Advanced.** **Memory Summaries**, **Limit Memories**, **Memory Priority** and **Scene Recall** decide what the AI keeps from older turns. [Memory Settings](Memory#memory-settings) lists each one with its default. To stop memories, see [How to Turn Memory Off](Memory#how-to-turn-memory-off).
 
-**Memory Priority**, **Scene Recall**, **Semantic Lore** and **Diary Priority** share one on-device model, downloaded once (about 23 MB). The row you used shows the progress, or **Retry** if it fails. A download that starts by itself doesn't show here.
+**Memory Priority**, **Scene Recall**, **Semantic Lore** and **Diary Priority** share the **Semantic Model**, downloaded once (about 23 MB). The row you used shows the progress, or **Retry** if it fails. A download that starts by itself shows in [Downloads](#downloads).
 
 ### Time
 
@@ -276,19 +276,25 @@ Each row shows one download and its size.
 
 | Row | What it is |
 |---|---|
+| **Semantic Model** | The model that finds memories, lore and help sections by meaning. **Memory Priority**, **Scene Recall**, **Semantic Lore**, **Diary Priority** and [Semantic Search](Formaquestion-Settings#how-to-turn-on-semantic-search) share it. |
 | **Character Mentions** | The model that links each name and pronoun in the story to its entity. It works only when **AI Language** is English. |
 | **Text to Speech** | The voice model that [reads a turn aloud](How-to-Play#how-to-read-a-turn-aloud), and the voices you've used. It needs a browser with WebGPU. |
 | **CUDA Engine** | The version of [the desktop engine](Connect-Your-Own-AI#the-desktop-engine) for NVIDIA cards. The row shows only in the Windows desktop app, on a PC with an NVIDIA card or with files left from one. |
 | **Linked Images** | Copies of the images your worlds link to, so they show offline. The app saves them as you see them. |
 
-- **Download** gets the files. A setting that uses them turns on.
+- **Download** gets the files. A setting that uses them turns on. **Semantic Model** is the exception: its download turns nothing on.
 - **Cancel** stops the download and deletes the part that arrived. If nothing was downloaded before, the setting turns off again. If you already had an older version or another model, you keep it.
 - **Retry** shows when a download fails. The row gives the reason.
 - The trash button deletes the files after you confirm. A setting that uses them turns off. Your worlds and saves do not change.
 
-Linked images download again when you are online and see them. The voice model downloads again when you next use **Text to Speech**.
+Linked images download again when you are online and see them. The voice model downloads again when you next use **Text to Speech**. The Semantic Model downloads again when you turn on a setting that uses it.
 
 Without WebGPU, the **Text to Speech** row gives the reason and **Download** is off. You can still delete files that are there.
+
+**Semantic Model** has many uses, so its **Cancel** and trash button differ:
+
+- **Cancel** turns off only what waits for the model: the memory and lore settings that use it, **Semantic Search**, or both. If only this list asked for the download, nothing turns off.
+- The trash button turns off every setting that uses the model. You can delete it during a game. The turn in progress finishes.
 
 **CUDA Engine** differs from the other rows:
 

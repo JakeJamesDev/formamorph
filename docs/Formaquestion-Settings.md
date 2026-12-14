@@ -72,7 +72,7 @@ The sorting request goes out at the same time as the **AI Search** request. It r
 - **Sorting Endpoint** on the **Endpoint** tab sets where the sorting request goes. See [Endpoint](#endpoint).
 
 ## How to Turn On Semantic Search
-<!-- keywords: search by meaning, meaning search, embedding, download search model, better matches, similar words, find sections by idea, small model download, smarter search, retry download, download failed, downloads again, downloads by itself, model missing, recommended, offer, card, turn on, no thanks, dismiss -->
+<!-- keywords: search by meaning, meaning search, embedding, download search model, better matches, similar words, find sections by idea, small model download, smarter search, retry download, download failed, downloads again, downloads by itself, model missing, recommended, offer, card, turn on, no thanks, dismiss, delete search model, remove model -->
 <!-- route: formaquestionSettings.general#semantic-search -->
 
 1. Select **Turn On** on the **Semantic Search** card at the top of the window. See [The Semantic Search Card](Formaquestion#the-semantic-search-card).
@@ -92,6 +92,8 @@ With **Semantic Search** on, the model can be missing from your device. For exam
 | A download that starts by itself | The checkbox stays selected, and the row shows the error. Select **Retry**, or open Formaquestion again later. It tries once each time you open Formaquestion. |
 
 Until the model is ready, questions use the other sources.
+
+The game uses the same model. To delete it, use the **Semantic Model** row in [Downloads](Settings#how-to-delete-a-download). **Semantic Search** then turns off.
 
 ## How to Write Your Own Help Prompt
 <!-- keywords: change how answers read, custom prompt, edit the help prompt, answer style, shorter answers, tone of help, duplicate default, rewrite instructions, reset prompt, compare to default, prompt chips -->

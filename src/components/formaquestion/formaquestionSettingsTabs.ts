@@ -96,7 +96,7 @@ export const GENERAL_COPY = {
     get hint() { return i18n.t(($) => $.help.settings.general.aiPicks.hint); },
   },
   semantic: {
-    get label() { return i18n.t(($) => $.help.settings.general.semantic.label); },
+    get label() { return i18n.t(($) => $.game.formaquestion.semanticSearch); },
     get hint() { return i18n.t(($) => $.help.settings.general.semantic.hint); },
   },
   sortQuestions: {

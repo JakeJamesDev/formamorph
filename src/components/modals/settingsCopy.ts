@@ -244,12 +244,12 @@ export const settingsCopy = () => ({
     get info() { return i18n.t(($) => $.settings.copy.limitMemories.info); },
   },
   memoryPriority: {
-    get label() { return i18n.t(($) => $.settings.copy.memoryPriority.label); },
+    get label() { return i18n.t(($) => $.game.settingsCopy.copy.memoryPriority.label); },
     get description() { return i18n.t(($) => $.settings.copy.memoryPriority.description); },
     get info() { return i18n.t(($) => $.settings.copy.memoryPriority.info); },
   },
   sceneRecall: {
-    get label() { return i18n.t(($) => $.settings.copy.sceneRecall.label); },
+    get label() { return i18n.t(($) => $.game.settingsCopy.copy.sceneRecall.label); },
     get description() { return i18n.t(($) => $.settings.copy.sceneRecall.description); },
     get info() { return i18n.t(($) => $.settings.copy.sceneRecall.info); },
   },
@@ -271,7 +271,7 @@ export const settingsCopy = () => ({
     get info() { return i18n.t(($) => $.settings.copy.timePerTurn.info); },
   },
   semanticLore: {
-    get label() { return i18n.t(($) => $.settings.copy.semanticLore.label); },
+    get label() { return i18n.t(($) => $.game.settingsCopy.copy.semanticLore.label); },
     get description() { return i18n.t(($) => $.settings.copy.semanticLore.description); },
     get info() { return i18n.t(($) => $.settings.copy.semanticLore.info); },
   },
@@ -293,7 +293,7 @@ export const settingsCopy = () => ({
     get info() { return i18n.t(($) => $.settings.copy.limitDiaryEntries.info); },
   },
   diaryPriority: {
-    get label() { return i18n.t(($) => $.settings.copy.diaryPriority.label); },
+    get label() { return i18n.t(($) => $.game.settingsCopy.copy.diaryPriority.label); },
     get description() { return i18n.t(($) => $.settings.copy.diaryPriority.description); },
     get info() { return i18n.t(($) => $.settings.copy.diaryPriority.info); },
   },
