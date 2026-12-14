@@ -16,6 +16,8 @@ import {
   DEFAULT_DIARY_ENTRY_LIMIT,
   DEFAULT_DIARY_PRIORITY,
   DEFAULT_MAX_TOKENS,
+  DEFAULT_MEMORY_LIMIT,
+  DEFAULT_MEMORY_PRIORITY,
   DEFAULT_TOOLS_ENABLED,
   DEFAULT_IMAGE_PORTRAIT_WIDTH, DEFAULT_IMAGE_PORTRAIT_HEIGHT,
   DEFAULT_IMAGE_LANDSCAPE_WIDTH, DEFAULT_IMAGE_LANDSCAPE_HEIGHT,
@@ -37,8 +39,9 @@ export interface SettingsAdvancedInput {
   toolsEnabled: boolean;
   // Output → Memory
   memoryDigests: boolean;
-  semanticMemory: boolean;
-  semanticBandCap: number;
+  limitMemories: boolean;
+  memoryLimit: number;
+  memoryPriority: number;
   sceneRecall: boolean;
   timeContext: boolean;
   aiClock: boolean;
@@ -84,8 +87,9 @@ export const HIDDEN_SETTING_DEFAULTS = {
   activeCharacterLimit: 5,
   toolsEnabled: DEFAULT_TOOLS_ENABLED,
   memoryDigests: true,
-  semanticMemory: false,
-  semanticBandCap: 12,
+  limitMemories: false,
+  memoryLimit: DEFAULT_MEMORY_LIMIT,
+  memoryPriority: DEFAULT_MEMORY_PRIORITY,
   sceneRecall: false,
   timeContext: false,
   aiClock: false,
@@ -123,7 +127,7 @@ export function settingsUseAdvancedValues(s: Partial<SettingsAdvancedInput>): bo
 type SectionField =
   | 'paragraphLimit' | 'markdownOutput' | 'stripLinksAndImages' | 'showReasoning' | 'showSilentRequests'
   | 'reasoningEffort' | 'limitActiveCharacters' | 'activeCharacterLimit' | 'toolsEnabled'
-  | 'memoryDigests' | 'semanticMemory' | 'semanticBandCap' | 'sceneRecall' | 'timeContext' | 'aiClock' | 'fixedTurnHours'
+  | 'memoryDigests' | 'limitMemories' | 'memoryLimit' | 'memoryPriority' | 'sceneRecall' | 'timeContext' | 'aiClock' | 'fixedTurnHours'
   | 'semanticLore' | 'describeCharacters' | 'characterDiaries'
   | 'limitDiaryEntries' | 'diaryEntryLimit' | 'diaryPriority' | 'concurrentTurnRequests';
 
@@ -140,8 +144,8 @@ export function sectionHiddenFields(
     ...(reasoningRuledOut(s.reasoningCapability) ? {} : { reasoningEffort: s.reasoningEffort }),
     limitActiveCharacters: s.limitActiveCharacters, activeCharacterLimit: s.activeCharacterLimit,
     ...(toolsSupported(s.reasoningCapability) ? { toolsEnabled: s.toolsEnabled } : {}),
-    memoryDigests: s.memoryDigests, semanticMemory: s.semanticMemory, semanticBandCap: s.semanticBandCap,
-    sceneRecall: s.sceneRecall, timeContext: s.timeContext, aiClock: s.aiClock,
+    memoryDigests: s.memoryDigests, limitMemories: s.limitMemories, memoryLimit: s.memoryLimit,
+    memoryPriority: s.memoryPriority, sceneRecall: s.sceneRecall, timeContext: s.timeContext, aiClock: s.aiClock,
     // Time Per Turn has a row only while Measured Clock is off.
     ...(s.aiClock ? {} : { fixedTurnHours: s.fixedTurnHours }),
     semanticLore: s.semanticLore, describeCharacters: s.describeCharacters,

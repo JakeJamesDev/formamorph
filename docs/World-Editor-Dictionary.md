@@ -100,7 +100,7 @@ Two checkboxes change the **Secondary Keywords** test:
 
 - **It only adds entries.** Keyword activation doesn't change.
 - **It compares entries with your action.** It skips **Always Inject** entries.
-- **It uses the same on-device model as Semantic Memory.** The model is about 23 MB, and it downloads the first time you turn the setting on.
+- **It uses the same on-device model as Scene Recall.** The model is about 23 MB, and it downloads the first time you turn the setting on.
 
 ## Background and Foreground
 <!-- keywords: position in prompt, insertion order, before or after, top or bottom, move between sections, nothing is sent, placement -->

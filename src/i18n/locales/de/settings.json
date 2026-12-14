@@ -153,16 +153,6 @@
       "description": "Verdichtet ältere Züge, damit lange Geschichten stimmig bleiben",
       "info": "Neuere Züge bleiben wortgetreu; ältere schrumpfen zu einer Zusammenfassung, die die KI weiterhin liest.\n\nFührt pro Zug eine zusätzliche Anfrage aus. Bearbeite ihren Prompt unter **Prompts → Zusammenfassungen**."
     },
-    "semanticMemory": {
-      "label": "Semantische Erinnerung",
-      "description": "Behält die Erinnerungen, die für deine Aktion am relevantesten sind",
-      "info": "Wenn nicht mehr alle Erinnerungen passen, behält es die für deine **aktuelle Aktion relevantesten**, statt die ältesten zu verwerfen.\n\n- Führt ein kleines Modell **auf deinem Gerät** aus\n- Lädt das Modell einmal herunter, wenn du es einschaltest\n- Nichts von deiner Geschichte verlässt dein Gerät"
-    },
-    "memoryCap": {
-      "label": "Erinnerungslimit",
-      "description": "Begrenzt, wie viele Erinnerungen die KI pro Zug erhält",
-      "info": "Nur die relevantesten Erinnerungen bleiben, auch wenn mehr passen würden.\n\n- Kleinere, schärfere Prompts bei langen Geschichten\n- Der Einstieg der Geschichte und die neuesten Erinnerungen bleiben immer\n- Aus behält alles, was passt"
-    },
     "sceneRecall": {
       "label": "Szenenabruf",
       "description": "Ruft eine ganze frühere Szene ab, wenn deine Aktion zu ihr zurückkehrt",
@@ -186,7 +176,7 @@
     "semanticLore": {
       "label": "Semantische Lore",
       "description": "Aktiviert Wörterbucheinträge nach Bedeutung und nach Schlüsselwort",
-      "info": "Schreib *„der verfallene Turm“*, und ein Eintrag *Altes Leuchtfeuer* kann sich ohne eines seiner Schlüsselwörter aktivieren.\n\n- Die Aktivierung per Schlüsselwort bleibt unverändert; dies **fügt** nur Einträge hinzu\n- Nutzt dasselbe Modell auf dem Gerät wie **Semantische Erinnerung**"
+      "info": "Schreib *„der verfallene Turm“*, und ein Eintrag *Altes Leuchtfeuer* kann sich ohne eines seiner Schlüsselwörter aktivieren.\n\n- Die Aktivierung per Schlüsselwort bleibt unverändert; dies **fügt** nur Einträge hinzu\n- Nutzt dasselbe Modell auf dem Gerät wie **Szenenabruf**"
     },
     "describeNewCharacters": {
       "label": "Neue Charaktere beschreiben",

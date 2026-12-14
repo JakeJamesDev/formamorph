@@ -1,5 +1,5 @@
 /**
- * Persistent cache of digest embedding vectors for semantic memory, in its own IndexedDB database
+ * Persistent cache of digest embedding vectors for the settings that match by meaning, in its own IndexedDB database
  * (never a new store on an existing DB). Keyed by model id + content hash of the digest text
  * (lib/memoryRelevance.vectorKey), so an edited or regenerated digest is a cache miss that simply
  * re-embeds, and a model swap invalidates everything without a migration. Vectors are derived data —

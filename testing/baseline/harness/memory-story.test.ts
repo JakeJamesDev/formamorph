@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MEMORY_CAP, assertStory, bandTurn, loadScript, storyRequest, systemPromptOf, type StoryScript } from './memory-story';
+import { DEFAULT_MEMORY_LIMIT } from '@/contexts/settingsDefaults';
+import { assertStory, bandTurn, loadScript, storyRequest, systemPromptOf, type StoryScript } from './memory-story';
 import { chainsNeeded, paired, report, signFlip, t975, tally, type ReplayRow } from './memory-story-report';
 
 const story: StoryScript = loadScript('facts');
@@ -16,9 +17,9 @@ describe('the trimming arms', () => {
     expect(at(20_000, { trimming: 'new' })).toEqual(at(20_000));
   });
 
-  it('old drops the opening first; new keeps it and drops the next oldest', () => {
+  it('both keep the opening and drop the next oldest', () => {
     const window = windowFor(20);
-    expect(at(window).bandIds).toEqual(ids(16, 35));
+    expect(at(window).bandIds).toEqual(['t0', ...ids(17, 35)]);
     expect(at(window)).toMatchObject({ eligible: 36, trimmed: 16 });
     expect(at(window, { trimming: 'new' }).bandIds).toEqual(['t0', ...ids(17, 35)]);
   });
@@ -40,14 +41,14 @@ describe('the trimming arms', () => {
   });
 });
 
-describe('the Semantic Memory arms', () => {
+describe('the Memory Priority arms', () => {
   /** Memories 5, 10 and 15 match the question best, in that order; the rest score low, older lower. */
   const scores = new Map(turns.map((t, i) => [t.turnId!, i === 5 ? 0.9 : i === 10 ? 0.8 : i === 15 ? 0.7 : i / 1000]));
   const band = (options: Parameters<typeof at>[1]) => at(20_000, options).bandIds;
 
-  it('keep the default Memory Cap: the opening, the newest two, then the best scores', () => {
+  it('keep the default limit: the opening, the newest two, then the best scores', () => {
     const ids = band({ ranking: { scores } });
-    expect(ids).toHaveLength(MEMORY_CAP);
+    expect(ids).toHaveLength(DEFAULT_MEMORY_LIMIT);
     expect(ids).toEqual(['t0', 't5', 't10', 't15', 't28', 't29', 't30', 't31', 't32', 't33', 't34', 't35']);
     expect(at(20_000, { ranking: { scores } })).toMatchObject({ eligible: 36, trimmed: 24 });
   });

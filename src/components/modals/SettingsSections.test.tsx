@@ -175,7 +175,7 @@ describe('Output section', () => {
   it('loads and disposes the embedding model through the source only', async () => {
     const user = userEvent.setup();
     const embeddingModel = idleDownload();
-    mount('output', { embeddingModel, memoryDigests: true, semanticMemory: false, semanticLore: false });
+    mount('output', { embeddingModel, memoryDigests: true, semanticLore: false });
     await user.click(screen.getByRole('checkbox', { name: 'Semantic Lore' }));
     expect(embeddingModel.start).toHaveBeenCalledTimes(1);
     expect(loadEmbeddingModel).not.toHaveBeenCalled();
@@ -184,7 +184,7 @@ describe('Output section', () => {
   it('disposes through the source when the last semantic feature turns off', async () => {
     const user = userEvent.setup();
     const embeddingModel = idleDownload();
-    mount('output', { embeddingModel, memoryDigests: true, semanticMemory: false, semanticLore: true });
+    mount('output', { embeddingModel, memoryDigests: true, semanticLore: true });
     await user.click(screen.getByRole('checkbox', { name: 'Semantic Lore' }));
     expect(embeddingModel.dispose).toHaveBeenCalledTimes(1);
     expect(disposeEmbeddingModel).not.toHaveBeenCalled();
@@ -325,15 +325,110 @@ describe('Output section', () => {
     });
   });
 
-  it('keeps Memory Cap at 12 when it is turned back on', async () => {
-    const user = userEvent.setup();
-    mount('output', { memoryDigests: true, semanticMemory: true });
-    const cap = screen.getByRole('checkbox', { name: 'Memory Cap' });
-    await user.click(cap);
-    expect(localStorage.getItem('FORMAMORPH_semanticBandCap')).toBe('0');
-    expect(screen.getByRole('spinbutton', { name: 'Memory Cap' })).toBeDisabled();
-    await user.click(cap);
-    expect(localStorage.getItem('FORMAMORPH_semanticBandCap')).toBe('12');
+  describe('the memory limit and priority', () => {
+    const limit = () => screen.getByRole('checkbox', { name: 'Limit Memories' });
+    const count = () => screen.getByRole('spinbutton', { name: 'Limit Memories' }) as HTMLInputElement;
+    const slider = () => screen.getByRole('slider', { name: 'Memory Priority' });
+    const split = () => slider().getAttribute('aria-valuetext');
+    const reasonShown = (control: HTMLElement) => within(control.closest<HTMLElement>('.gap-x-4')!);
+    const stored = (key: string) => localStorage.getItem(`FORMAMORPH_${key}`);
+    const install = (keys: Record<string, string>) =>
+      Object.entries(keys).forEach(([key, value]) => localStorage.setItem(`FORMAMORPH_${key}`, value));
+
+    it('start with no limit and all newest, and the limit at 12 when it goes on', async () => {
+      const user = userEvent.setup();
+      mount('output');
+      expect(limit()).not.toBeChecked();
+      expect(count()).toBeDisabled();
+      expect(split()).toBe('Newest 100%, Most Relevant 0%');
+      await user.click(limit());
+      expect(count()).toBeEnabled();
+      expect(count().value).toBe('12');
+      expect(split()).toBe('Newest 11, Most Relevant 0');
+    });
+
+    it('keep the number and the share through no limit', async () => {
+      install({ limitMemories: 'true', memoryLimit: '20', memoryPriority: '0.5' });
+      const user = userEvent.setup();
+      mount('output');
+      expect(split()).toBe('Newest 11, Most Relevant 8');
+      await user.click(limit());
+      expect(split()).toBe('Newest 50%, Most Relevant 50%');
+      await user.click(limit());
+      expect(count().value).toBe('20');
+      expect(split()).toBe('Newest 11, Most Relevant 8');
+    });
+
+    it('move in steps of 10% without a limit', async () => {
+      const user = userEvent.setup();
+      mount('output');
+      slider().focus();
+      await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+      expect(split()).toBe('Newest 70%, Most Relevant 30%');
+      expect(stored('memoryPriority')).toBe('0.3');
+    });
+
+    it.each([
+      ['Memory Summaries is off', { memoryDigests: false }, 'Needs “Memory Summaries”'],
+      ['the limit is 3', { limitMemories: true, memoryLimit: 3 }, 'A limit of 3 sends only the opening and the newest two'],
+    ])('disable Memory Priority with the reason while %s, and keep its share', (_, overrides, reason) => {
+      install({ memoryPriority: '0.5' });
+      const view = mount('output', overrides);
+      expect(slider()).toHaveAttribute('data-disabled');
+      expect(reasonShown(slider()).getByText(reason)).toBeInTheDocument();
+      view.unmount();
+      mount('output');
+      expect(slider()).not.toHaveAttribute('data-disabled');
+      expect(split()).toBe('Newest 50%, Most Relevant 50%');
+    });
+
+    it('disable the limit with the reason while Memory Summaries is off, and keep its number', () => {
+      install({ limitMemories: 'true', memoryLimit: '8' });
+      mount('output', { memoryDigests: false });
+      expect(limit()).toBeDisabled();
+      expect(limit()).toBeChecked();
+      expect(count()).toBeDisabled();
+      expect(count().value).toBe('8');
+      expect(reasonShown(limit()).getByText('Needs “Memory Summaries”')).toBeInTheDocument();
+    });
+
+    it('clamp stored numbers to the range', () => {
+      install({ limitMemories: 'true', memoryLimit: '1', memoryPriority: '40' });
+      const view = mount('output');
+      expect(count().value).toBe('3');
+      view.unmount();
+      install({ memoryLimit: '12' });
+      mount('output');
+      expect(split()).toBe('Newest 2, Most Relevant 9');
+    });
+
+    // The keys v3.11.1 wrote. It stored a cap of 12 on every install.
+    const RANKED = { semanticMemory: 'true', memoryDigests: 'true', semanticBandCap: '12' };
+    it.each([
+      ['ranking and its cap', RANKED, 'true', '12', '1'],
+      ['another cap', { ...RANKED, semanticBandCap: '20' }, 'true', '20', '1'],
+      ['a cap under the lowest limit', { ...RANKED, semanticBandCap: '1' }, 'true', '3', '1'],
+      ['a cap that cannot be read', { ...RANKED, semanticBandCap: 'x' }, 'true', '12', '1'],
+      ['ranking and no cap', { ...RANKED, semanticBandCap: '0' }, 'false', '12', '1'],
+      ['Semantic Memory off', { ...RANKED, semanticMemory: 'false', semanticBandCap: '20' }, 'false', '12', '0'],
+      ['Memory Summaries off', { ...RANKED, memoryDigests: 'false', semanticBandCap: '20' }, 'false', '12', '0'],
+      ['only the stored cap', { semanticBandCap: '12' }, 'false', '12', '0'],
+      ['nothing stored', {}, 'false', '12', '0'],
+      // The player's own choices in the new keys come before the older keys.
+      ['new keys beside the older ones', { ...RANKED, limitMemories: 'false', memoryLimit: '30', memoryPriority: '0.2' }, 'false', '30', '0.2'],
+    ])('start an install with %s: %o at limit %s, %s, share %s', (_, old, limited, number, share) => {
+      install(old);
+      mount('output');
+      expect([stored('limitMemories'), stored('memoryLimit'), stored('memoryPriority')]).toEqual([limited, number, share]);
+    });
+
+    it('show 12 when an install with a cap that did nothing turns the limit on', async () => {
+      install({ ...RANKED, semanticMemory: 'false', semanticBandCap: '20' });
+      const user = userEvent.setup();
+      mount('output');
+      await user.click(limit());
+      expect(count().value).toBe('12');
+    });
   });
 
   it.each([

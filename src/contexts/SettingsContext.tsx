@@ -5,7 +5,7 @@ import { readHostedDevice, writeHostedDevice } from '@/lib/hostedAi/hostedAllowa
 import { isHostedChatUrl } from '@/lib/hostedAi/hostedUrls';
 import { PROMPT_TEXT_DEFAULTS } from '../components/game/GamePrompts';
 import { EXPERIMENTAL_PROMPT_VALUES } from '../components/game/ExperimentalPrompts';
-import { DEFAULT_DIARY_ENTRY_LIMIT, DEFAULT_DIARY_PRIORITY, DIARY_RECALL_PRIORITY, clampDiaryEntryLimit, DEFAULT_EDITOR_AUTO_SAVE_IDLE_S, clampEditorAutoSaveIdle, DEFAULT_ENDPOINT, DEFAULT_API_TOKEN, DEFAULT_MODEL_NAME, DEFAULT_MAX_TOKENS, DEFAULT_CONTEXT_WINDOW, DEFAULT_LOCAL_CONTEXT_SIZE, DEFAULT_LOCAL_GPU_LAYERS, DEFAULT_LOCAL_FLASH_ATTENTION, DEFAULT_LOCAL_UNIFIED_KV_CACHE, DEFAULT_LOCAL_K_CACHE_TYPE, DEFAULT_LOCAL_V_CACHE_TYPE, DEFAULT_LOCAL_KV_CACHE_IN_RAM, LOCAL_CACHE_TYPES, DEFAULT_LOCAL_CONTEXT_OVERFLOW, LOCAL_CONTEXT_OVERFLOW_POLICIES, DEFAULT_LOCAL_PARALLEL_REQUESTS, DEFAULT_LOCAL_GPU_DEVICE, DEFAULT_LOCAL_ENGINE_BACKEND, LOCAL_ENGINE_BACKENDS, DEFAULT_LOCAL_AUTO_LOAD, DEFAULT_GEN_TEMPERATURE, DEFAULT_GEN_TOP_P, DEFAULT_GEN_REPETITION_PENALTY, DEFAULT_GEN_TOP_K, DEFAULT_GEN_MIN_P, DEFAULT_THEME_COLOR, BASE_THEME_COLOR, THEME_COLORS, DEFAULT_FONT, DEFAULT_FONT_TUNINGS, FONT_OPTIONS, SYSTEM_FONT_STACK, DEFAULT_NARRATION_FONT, DEFAULT_NARRATION_SCALE, DEFAULT_NARRATION_LINE_HEIGHT, DEFAULT_QUOTE_COLOR, DEFAULT_QUOTE_ITALIC, DEFAULT_QUOTE_COLOR_LIGHT, DEFAULT_QUOTE_COLOR_DARK, DEFAULT_CHARACTER_MENTIONS, DEFAULT_CHARACTER_MENTIONS_MODEL, DEFAULT_CONTRIBUTE_CORRECTIONS, CHARACTER_MENTIONS_MODELS, type CharacterMentionsModel, NARRATION_FONT_OPTIONS, fontStack, fontSizeAdjust, DEFAULT_UPDATE_CHANNEL, DEFAULT_SCENE_IMAGE_AUTO, DEFAULT_WEATHER_BACKGROUND, DEFAULT_WEATHER_FOREGROUND, DEFAULT_SEASONAL_SCENES, DEFAULT_MUSIC_VOLUME, DEFAULT_CONTINUE_CHOICE, DEFAULT_IMAGE_ATTACHMENTS, CONTINUE_CHOICE_MODES, DEFAULT_NARRATION_LAYOUT, NARRATION_LAYOUTS, DEFAULT_TOOLS_ENABLED, DEFAULT_EDITOR_AUTO_SAVE, DEFAULT_DAILY_SEND_ENABLED, type LocalCacheType, type LocalContextOverflow, type LocalEngineBackend, type ContinueChoiceMode, type NarrationLayout, type ThemeColor, type FontChoice, type NarrationFont, type UpdateChannel } from './settingsDefaults';
+import { DEFAULT_MEMORY_LIMIT, DEFAULT_MEMORY_PRIORITY, clampMemoryLimit, DEFAULT_DIARY_ENTRY_LIMIT, DEFAULT_DIARY_PRIORITY, DIARY_RECALL_PRIORITY, clampDiaryEntryLimit, DEFAULT_EDITOR_AUTO_SAVE_IDLE_S, clampEditorAutoSaveIdle, DEFAULT_ENDPOINT, DEFAULT_API_TOKEN, DEFAULT_MODEL_NAME, DEFAULT_MAX_TOKENS, DEFAULT_CONTEXT_WINDOW, DEFAULT_LOCAL_CONTEXT_SIZE, DEFAULT_LOCAL_GPU_LAYERS, DEFAULT_LOCAL_FLASH_ATTENTION, DEFAULT_LOCAL_UNIFIED_KV_CACHE, DEFAULT_LOCAL_K_CACHE_TYPE, DEFAULT_LOCAL_V_CACHE_TYPE, DEFAULT_LOCAL_KV_CACHE_IN_RAM, LOCAL_CACHE_TYPES, DEFAULT_LOCAL_CONTEXT_OVERFLOW, LOCAL_CONTEXT_OVERFLOW_POLICIES, DEFAULT_LOCAL_PARALLEL_REQUESTS, DEFAULT_LOCAL_GPU_DEVICE, DEFAULT_LOCAL_ENGINE_BACKEND, LOCAL_ENGINE_BACKENDS, DEFAULT_LOCAL_AUTO_LOAD, DEFAULT_GEN_TEMPERATURE, DEFAULT_GEN_TOP_P, DEFAULT_GEN_REPETITION_PENALTY, DEFAULT_GEN_TOP_K, DEFAULT_GEN_MIN_P, DEFAULT_THEME_COLOR, BASE_THEME_COLOR, THEME_COLORS, DEFAULT_FONT, DEFAULT_FONT_TUNINGS, FONT_OPTIONS, SYSTEM_FONT_STACK, DEFAULT_NARRATION_FONT, DEFAULT_NARRATION_SCALE, DEFAULT_NARRATION_LINE_HEIGHT, DEFAULT_QUOTE_COLOR, DEFAULT_QUOTE_ITALIC, DEFAULT_QUOTE_COLOR_LIGHT, DEFAULT_QUOTE_COLOR_DARK, DEFAULT_CHARACTER_MENTIONS, DEFAULT_CHARACTER_MENTIONS_MODEL, DEFAULT_CONTRIBUTE_CORRECTIONS, CHARACTER_MENTIONS_MODELS, type CharacterMentionsModel, NARRATION_FONT_OPTIONS, fontStack, fontSizeAdjust, DEFAULT_UPDATE_CHANNEL, DEFAULT_SCENE_IMAGE_AUTO, DEFAULT_WEATHER_BACKGROUND, DEFAULT_WEATHER_FOREGROUND, DEFAULT_SEASONAL_SCENES, DEFAULT_MUSIC_VOLUME, DEFAULT_CONTINUE_CHOICE, DEFAULT_IMAGE_ATTACHMENTS, CONTINUE_CHOICE_MODES, DEFAULT_NARRATION_LAYOUT, NARRATION_LAYOUTS, DEFAULT_TOOLS_ENABLED, DEFAULT_EDITOR_AUTO_SAVE, DEFAULT_DAILY_SEND_ENABLED, type LocalCacheType, type LocalContextOverflow, type LocalEngineBackend, type ContinueChoiceMode, type NarrationLayout, type ThemeColor, type FontChoice, type NarrationFont, type UpdateChannel } from './settingsDefaults';
 import { isDesktop, setDesktopComfyEndpoint } from '../lib/imageGen/desktop';
 import { resolveImageEndpoint, type ImageProviderId } from '../lib/imageGen';
 import { useLocalLlmStatus } from '../lib/useLocalLlmStatus';
@@ -209,9 +209,19 @@ const clampedIntCodec = (clamp: (value: number) => number) => ({
   parse: (raw: string): number => clamp(intCodec.parse(raw)),
   serialize: intCodec.serialize,
 });
+const memoryLimitCodec = clampedIntCodec(clampMemoryLimit);
 const diaryEntryLimitCodec = clampedIntCodec(clampDiaryEntryLimit);
 const shareCodec = { parse: (raw: string): number => clampShare(floatCodec.parse(raw)), serialize: floatCodec.serialize };
 const storedOn = (...keys: string[]) => keys.every((key) => localStorage.getItem(`${APP_ID}_${key}`) === 'true');
+/** The memory settings that keep what the older Semantic Memory and Memory Cap sent. Semantic Memory also needed Memory
+ *  Summaries, and without both the cap did nothing. A cap of 0 was no cap. */
+function memorySettingsFromOlder(): { limited: boolean; limit: number; priority: number } {
+  const ranked = storedOn('semanticMemory', 'memoryDigests');
+  const cap = parseInt(localStorage.getItem(`${APP_ID}_semanticBandCap`) ?? '');
+  const storedCap = Number.isNaN(cap) ? DEFAULT_MEMORY_LIMIT : cap;
+  const limited = ranked && storedCap > 0;
+  return { limited, limit: limited ? clampMemoryLimit(storedCap) : DEFAULT_MEMORY_LIMIT, priority: ranked ? 1 : DEFAULT_MEMORY_PRIORITY };
+}
 /** Whether the older Diary Recall switch was stored as on and working; it needed Semantic Memory and Character Diaries. */
 const hadDiaryRecall = () => storedOn('semanticDiaries', 'semanticMemory', 'characterDiaries');
 /** Whether Scene Recall's older key was stored as on and working; it needed Semantic Memory and Memory Summaries. */
@@ -447,14 +457,16 @@ function useProvideSettings() {
   // context. Note the persistent-state hook writes the default on first run, so this flip only reaches
   // installs that have never opened the app — existing stores keep their recorded value.
   const [memoryDigests, setMemoryDigests] = usePersistentState<boolean>(`${APP_ID}_memoryDigests`, true, boolCodec);
-  // EXPERIMENTAL semantic memory: trim the digest band by relevance to the current action (local
-  // embedding model in a worker) instead of oldest-first. Default off — enabling downloads the ~23 MB
-  // model, and the context change needs probe evidence before it can default on. Everything fails open
-  // to oldest-first while the model is absent, so a stale-on toggle can never lose memories.
-  const [semanticMemory, setSemanticMemory] = usePersistentState<boolean>(`${APP_ID}_semanticMemory`, false, boolCodec);
+  // Which memories a request holds: up to the limit, or as many as fit with the limit off. memoryPriority is the share
+  // that goes to the ones most relevant to the action (lib/entrySplit.ts). The defaults come once from the older keys,
+  // so an install that had Semantic Memory on keeps the memories it sent.
+  const [olderMemory] = useState(memorySettingsFromOlder);
+  const [limitMemories, setLimitMemories] = usePersistentState<boolean>(`${APP_ID}_limitMemories`, olderMemory.limited, boolCodec);
+  const [memoryLimit, setMemoryLimit] = usePersistentState<number>(`${APP_ID}_memoryLimit`, olderMemory.limit, memoryLimitCodec);
+  const [memoryPriority, setMemoryPriority] = usePersistentState<number>(`${APP_ID}_memoryPriority`, olderMemory.priority, shareCodec);
   // EXPERIMENTAL semantic lore: dictionary entries also activate on meaning-similarity to the player's
-  // action (additive over keyword matching, never replacing it). Shares the local embedding model with
-  // semanticMemory but is independent of memoryDigests — lore has no digest dependency. Default off.
+  // action (additive over keyword matching, never replacing it). Uses the local embedding model, and is
+  // independent of memoryDigests — lore has no digest dependency. Default off.
   const [semanticLore, setSemanticLore] = usePersistentState<boolean>(`${APP_ID}_semanticLore`, false, boolCodec);
   // Scene Recall: when the action returns to an old scene, that turn's full narration rides back as a framed
   // remembered-scene exchange (roadmap step 2 — near-duplicate and temporal-framing guards). Requires
@@ -468,12 +480,6 @@ function useProvideSettings() {
   const [limitDiaryEntries, setLimitDiaryEntries] = usePersistentState<boolean>(`${APP_ID}_limitDiaryEntries`, true, boolCodec);
   const [diaryEntryLimit, setDiaryEntryLimit] = usePersistentState<number>(`${APP_ID}_diaryEntryLimit`, DEFAULT_DIARY_ENTRY_LIMIT, diaryEntryLimitCodec);
   const [diaryPriority, setDiaryPriority] = usePersistentState<number>(`${APP_ID}_diaryPriority`, hadRecall ? DIARY_RECALL_PRIORITY : DEFAULT_DIARY_PRIORITY, shareCodec);
-  // Memory cap (roadmap T5, default on since the 50-turn A/B): with semanticMemory on, the digest
-  // band keeps at most this many memories every turn — the most relevant ones — even when more
-  // would fit. 0 = no cap (the band carries everything that fits, trimming only under budget
-  // pressure). usePersistentState stores the default on first mount, so the flip reaches fresh
-  // installs only — existing installs keep their stored value.
-  const [semanticBandCap, setSemanticBandCap] = usePersistentState<number>(`${APP_ID}_semanticBandCap`, 12, intCodec);
   // EXPERIMENTAL in-world time labels: each remembered moment carries when it happened ("Day 3, evening —
   // two days ago") and the recap's now-line states the present, so the model reads when before what.
   // Default off — it changes the digest band's text, which needs probe evidence before defaulting on
@@ -1871,8 +1877,12 @@ function useProvideSettings() {
     setStreamNarrationAudio,
     memoryDigests,
     setMemoryDigests,
-    semanticMemory,
-    setSemanticMemory,
+    limitMemories,
+    setLimitMemories,
+    memoryLimit,
+    setMemoryLimit,
+    memoryPriority,
+    setMemoryPriority,
     semanticLore,
     setSemanticLore,
     sceneRecall,
@@ -1883,8 +1893,6 @@ function useProvideSettings() {
     setDiaryEntryLimit,
     diaryPriority,
     setDiaryPriority,
-    semanticBandCap,
-    setSemanticBandCap,
     timeContext,
     setTimeContext,
     aiClock,

@@ -1,5 +1,5 @@
 /**
- * Web Worker hosting the semantic-memory embedding model (transformers.js, WASM backend). Keeps model
+ * Web Worker hosting the embedding model (transformers.js, WASM backend). Keeps model
  * download + inference off the main thread. Protocol matches the other workers'
  * `{ type: 'success' | 'error', id, ... }` shape, plus `{ type: 'progress', id, ... }` events streamed
  * during model download so the Settings toggle can show a real progress bar.

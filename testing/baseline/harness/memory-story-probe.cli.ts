@@ -9,7 +9,7 @@
 //   big    one selection over the whole story at its end (replay only)
 // `+new` on an arm (keep+new, today+new) trims the way the candidate does: unpinned memories leave first, oldest first,
 // then the oldest pins, and the opening last. An arm without it trims as the app does today.
-// `+sem` ranks the arm's memories as Semantic Memory does, at the default Memory Cap, with last turn's band carried over.
+// `+sem` ranks the arm's memories as Memory Priority does at the Most Relevant end, at the default Limit Memories, with last turn's band carried over.
 // `+semw` adds the weights that the selector stored. Replay only: keep+sem, keep+semw, today+semw.
 //
 // Scripts:
@@ -299,7 +299,7 @@ async function replay(): Promise<void> {
     const sticky = new Map<string, ReadonlySet<string>>();
     const vectors = new Map<string, Float32Array>();
     if (embed) for (const { summary } of turns) vectors.set(vectorKey(summary.trim()), await embed(summary.trim(), 'document'));
-    /** `query` is what Semantic Memory ranks by: the player's words, without the probe's frame. */
+    /** `query` is what Memory Priority ranks by: the player's words, without the probe's frame. */
     const requestOf = async (arm: string, action: string, query: string, window: number) => {
       const mem = mems.get(selectorOf(arm))!;
       const options: ArmOptions = { window, trimming: trimmingOf(arm), keepAll: baseOf(arm) === 'keep' };

@@ -238,15 +238,15 @@ export const settingsCopy = () => ({
     get description() { return i18n.t(($) => $.settings.copy.memorySummaries.description); },
     get info() { return i18n.t(($) => $.settings.copy.memorySummaries.info); },
   },
-  semanticMemory: {
-    get label() { return i18n.t(($) => $.settings.copy.semanticMemory.label); },
-    get description() { return i18n.t(($) => $.settings.copy.semanticMemory.description); },
-    get info() { return i18n.t(($) => $.settings.copy.semanticMemory.info); },
+  limitMemories: {
+    get label() { return i18n.t(($) => $.settings.copy.limitMemories.label); },
+    get description() { return i18n.t(($) => $.settings.copy.limitMemories.description); },
+    get info() { return i18n.t(($) => $.settings.copy.limitMemories.info); },
   },
-  memoryCap: {
-    get label() { return i18n.t(($) => $.settings.copy.memoryCap.label); },
-    get description() { return i18n.t(($) => $.settings.copy.memoryCap.description); },
-    get info() { return i18n.t(($) => $.settings.copy.memoryCap.info); },
+  memoryPriority: {
+    get label() { return i18n.t(($) => $.settings.copy.memoryPriority.label); },
+    get description() { return i18n.t(($) => $.settings.copy.memoryPriority.description); },
+    get info() { return i18n.t(($) => $.settings.copy.memoryPriority.info); },
   },
   sceneRecall: {
     get label() { return i18n.t(($) => $.settings.copy.sceneRecall.label); },

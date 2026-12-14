@@ -135,7 +135,9 @@ The same rule covers the limit and the space. It replaces the separate oldest-fi
 - Relevance keeps its present parts: similarity, age, importance, the bonus for last turn's memories, and the base that the LEAF ticket adds.
 - If any candidate has no score, the turn uses the newest for the relevant part too. The limit still applies. A partly indexed story is never half-ranked.
 - **One behavior change for every player:** with all Newest, the opening now survives a full context. Today the oldest memory goes first, opening included (Q2).
-- Planning's recap uses the same limit and share as Narration.
+- Planning's recap applies the same limit and share to the same memories as Narration: the turns older than Narration's verbatim turns. The turns between Planning's verbatim turns and those also ride as summaries, outside the limit, and they leave a full context last. A turn that Planning has verbatim does not ride again.
+- Planning gets no recalled scene, so it applies the limit to all memories, the scene's own included.
+- The help window's story in play uses no limit and no share. The opening stays there too, also in its last cut by characters.
 - Milestone selection runs first, as today. The verbatim turns are not memories and do not count.
 
 ### Which diary entries are sent

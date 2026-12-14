@@ -1,5 +1,6 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { clampShare, highestRelevant, splitLimit, type EntryKind } from './entrySplit';
+import { clampShare, highestRelevant, memoryKeepOrder, splitLimit, type EntryKind } from './entrySplit';
 
 const counts = (kind: EntryKind, limit: number, share: number) => {
   const { newest, relevant } = splitLimit(kind, limit, share);
@@ -53,4 +54,41 @@ it('gives each step of the slider its own count, at every limit', () => {
 
 it('puts a stored share outside its range at the nearest end', () => {
   expect([7, -1, 0.5].map(clampShare)).toEqual([1, 0, 0.5]);
+});
+
+describe('the order in which memories are kept', () => {
+  const stories = fc.record({
+    // Few distinct scores, so ties are common.
+    scores: fc.array(fc.integer({ min: 0, max: 5 }), { maxLength: 30 }),
+    share: fc.oneof(fc.constantFrom(0, 0.5, 1), fc.double({ min: 0, max: 1, noNaN: true })),
+  });
+
+  it('gives each total its own split of the newest and the most relevant, inside the next larger total', () => {
+    fc.assert(fc.property(stories, ({ scores, share }) => {
+      const count = scores.length;
+      const order = memoryKeepOrder(count, share, (i) => scores[i]);
+      expect([...order].sort((a, b) => a - b)).toEqual(scores.map((_, i) => i));
+      for (let total = 3; total <= count; total++) {
+        const { newest, relevant } = splitLimit('memories', total, share);
+        const kept = new Set(order.slice(0, total));
+        expect(kept).toContain(0);
+        for (let i = count - newest; i < count; i++) expect(kept).toContain(i);
+        const older = scores.map((_, i) => i).slice(1, count - newest);
+        const chosen = older.filter((i) => kept.has(i));
+        expect(chosen).toHaveLength(relevant);
+        // Nothing left out beats a chosen one. The newer of two equal scores goes in.
+        for (const i of chosen) {
+          for (const j of older.filter((other) => !kept.has(other))) expect(scores[i] > scores[j] || (scores[i] === scores[j] && i > j)).toBe(true);
+        }
+      }
+    }));
+  });
+
+  it('drops the oldest first below three', () => {
+    expect([0, 1, 2, 3].map((count) => memoryKeepOrder(count, 1, () => 0))).toEqual([[], [0], [1, 0], [2, 1, 0]]);
+  });
+
+  it('gives every place to the newest without scores', () => {
+    expect(memoryKeepOrder(6, 1, null)).toEqual([5, 4, 0, 3, 2, 1]);
+  });
 });

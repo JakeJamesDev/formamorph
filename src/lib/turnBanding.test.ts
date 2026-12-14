@@ -321,11 +321,11 @@ describe('buildBandedHistory', () => {
   });
 });
 
-describe('buildBandedHistory relevance-ranked trimming', () => {
+describe('buildBandedHistory trimming at the Most Relevant end', () => {
   const RECAP = 'Recap the story so far.';
   // verbatimFloor 0 keeps the whole budget for the band; each ~400-char digest costs ~100 tokens and
   // contextWindow 620 (margin 256) leaves room for three of the five.
-  const base = { contextWindow: 620, promptTokens: 0, maxTokens: 0, verbatimFloor: 0, rehydrateCap: 0, actionEntities: [] as string[], keywords: [] as string[], recapPrompt: RECAP };
+  const base = { memoryPriority: 1, contextWindow: 620, promptTokens: 0, maxTokens: 0, verbatimFloor: 0, rehydrateCap: 0, actionEntities: [] as string[], keywords: [] as string[], recapPrompt: RECAP };
   const digest = (tag: string) => `${tag} ${'x'.repeat(392)}`;
   const fiveTurns = () =>
     parseTurns([
@@ -358,20 +358,28 @@ describe('buildBandedHistory relevance-ranked trimming', () => {
     expect(survivors(recap)).toEqual(['D1', 'D4', 'D5']);
   });
 
-  it('falls back to oldest-first when the score map misses any band turn', () => {
+  it('takes the newest around the opening when one memory has no score', () => {
     const { recap, counts } = buildBandedHistory({
       ...base, turns: fiveTurns(),
-      relevanceScores: scores({ t1: 0.9, t2: 0.9, t3: 0.9, t4: 0.9 }), // t5 missing
+      contextWindow: 720, // room for four
+      relevanceScores: scores({ t1: 0.9, t2: 0.9, t3: 0.1, t4: 0.9 }), // t5 missing
     });
-    expect(survivors(recap)).toEqual(['D3', 'D4', 'D5']);
+    expect(survivors(recap)).toEqual(['D1', 'D3', 'D4', 'D5']);
     expect(counts.turnsRelevanceDropped).toBe(0);
   });
 
-  it('produces the oldest-first result when scores are absent — the off path', () => {
-    const unscored = buildBandedHistory({ ...base, turns: fiveTurns() });
-    const nullScored = buildBandedHistory({ ...base, turns: fiveTurns(), relevanceScores: null });
-    expect(unscored).toEqual(nullScored);
-    expect(survivors(unscored.recap)).toEqual(['D3', 'D4', 'D5']);
+  it('ignores the scores at all Newest: the opening stays and the next oldest leave', () => {
+    const { recap, counts } = buildBandedHistory({
+      ...base, contextWindow: 720, memoryPriority: 0, turns: fiveTurns(),
+      relevanceScores: scores({ t1: 0, t2: 0.9, t3: 0.1, t4: 0.2, t5: 0.2 }),
+    });
+    expect(survivors(recap)).toEqual(['D1', 'D3', 'D4', 'D5']);
+    expect(counts.turnsRelevanceDropped).toBe(0);
+  });
+
+  it('drops the opening, then the older one, when the space is too small for the protected memories', () => {
+    const fits = (contextWindow: number) => survivors(buildBandedHistory({ ...base, contextWindow, turns: fiveTurns() }).recap);
+    expect([620, 500, 400, 300].map(fits)).toEqual([['D1', 'D4', 'D5'], ['D4', 'D5'], ['D5'], []]);
   });
 
   it('applies milestone drops first, then ranks the survivors — scores for dropped turns not required', () => {
@@ -396,49 +404,59 @@ describe('buildBandedHistory relevance-ranked trimming', () => {
   });
 });
 
-describe('buildBandedHistory always-on band cap', () => {
+describe('buildBandedHistory memory limit', () => {
   const RECAP = 'Recap the story so far.';
-  // Wide window: nothing is budget-trimmed, so any drop comes from the cap alone.
+  // Wide window: nothing is budget-trimmed, so any drop comes from the limit alone.
   const base = { contextWindow: 1_000_000, promptTokens: 0, maxTokens: 0, verbatimFloor: 0, rehydrateCap: 0, actionEntities: [] as string[], keywords: [] as string[], recapPrompt: RECAP };
-  const sixTurns = () =>
-    parseTurns(Array.from({ length: 6 }, (_, i) => pair(`a${i + 1}`, { turnId: `t${i + 1}`, narration: `g${i + 1}`, summary: `D${i + 1}` })).flat());
+  const turnsOf = (count: number) =>
+    parseTurns(Array.from({ length: count }, (_, i) => pair(`a${i + 1}`, { turnId: `t${i + 1}`, narration: `g${i + 1}`, summary: `D${i + 1}` })).flat());
   const scores = (map: Record<string, number>) => new Map(Object.entries(map));
-  const survivors = (recap: string) => ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'].filter((d) => new RegExp(`${d}\\b`).test(recap));
+  const SIX = scores({ t1: 0.0, t2: 0.9, t3: 0.1, t4: 0.2, t5: 0.0, t6: 0.0 });
 
-  it('trims a fitting band down to the K most relevant, ends protected', () => {
-    const { recap, counts } = buildBandedHistory({
-      ...base, turns: sixTurns(), bandCap: 4,
-      relevanceScores: scores({ t1: 0.0, t2: 0.9, t3: 0.1, t4: 0.2, t5: 0.0, t6: 0.0 }),
-    });
-    // 6 → 4: t3 and t4 (lowest eligible) go; t1 (opening) and t5/t6 (newest two) are immune.
-    expect(survivors(recap)).toEqual(['D1', 'D2', 'D5', 'D6']);
+  it('sends the opening and the newest of the rest at all Newest, with no scores', () => {
+    const { bandTurnIds, counts } = buildBandedHistory({ ...base, turns: turnsOf(20), memoryLimit: 12 });
+    expect(bandTurnIds).toEqual(['t1', ...Array.from({ length: 11 }, (_, i) => `t${i + 10}`)]);
+    expect(counts.turnsRelevanceDropped).toBe(0);
+  });
+
+  it('sends the opening, the newest and the closest of the rest at a middle split, in story order', () => {
+    const relevanceScores = new Map(turnsOf(20).map((t, i) => [t.turnId!, i === 3 ? 0.9 : i === 6 ? 0.8 : i === 18 ? 1 : 0.1]));
+    // 7 of 20 at a half: the opening, 2 + 2 newest, and 2 relevant ones.
+    const { bandTurnIds } = buildBandedHistory({ ...base, turns: turnsOf(20), memoryLimit: 7, memoryPriority: 0.5, relevanceScores });
+    expect(bandTurnIds).toEqual(['t1', 't4', 't7', 't17', 't18', 't19', 't20']);
+  });
+
+  it('sends the most relevant at the other end, with the opening and the newest two always in', () => {
+    const { bandTurnIds, counts } = buildBandedHistory({ ...base, turns: turnsOf(6), memoryLimit: 4, memoryPriority: 1, relevanceScores: SIX });
+    expect(bandTurnIds).toEqual(['t1', 't2', 't5', 't6']);
     expect(counts.turnsRelevanceDropped).toBe(2);
     expect(counts.turnsBanded).toBe(4);
+    expect(buildBandedHistory({ ...base, turns: turnsOf(6), memoryLimit: 3, memoryPriority: 1, relevanceScores: SIX }).bandTurnIds).toEqual(['t1', 't5', 't6']);
   });
 
-  it('does nothing without scores, at cap 0, or when the band is already within the cap', () => {
-    const unscored = buildBandedHistory({ ...base, turns: sixTurns(), bandCap: 3 });
-    expect(survivors(unscored.recap)).toHaveLength(6); // no scores → cap never blind-trims by age
-    const uncapped = buildBandedHistory({ ...base, turns: sixTurns(), bandCap: 0, relevanceScores: scores({ t1: 1, t2: 1, t3: 1, t4: 1, t5: 1, t6: 1 }) });
-    expect(survivors(uncapped.recap)).toHaveLength(6);
-    const within = buildBandedHistory({ ...base, turns: sixTurns(), bandCap: 10, relevanceScores: scores({ t1: 1, t2: 1, t3: 1, t4: 1, t5: 1, t6: 1 }) });
-    expect(within.counts.turnsRelevanceDropped).toBe(0);
+  it('holds without scores at the other end, with the newest in the relevant places', () => {
+    const limited = { ...base, turns: turnsOf(6), memoryLimit: 4, memoryPriority: 1 };
+    expect(buildBandedHistory(limited).bandTurnIds).toEqual(['t1', 't4', 't5', 't6']);
+    const partial = new Map(SIX);
+    partial.delete('t3');
+    expect(buildBandedHistory({ ...limited, relevanceScores: partial }).bandTurnIds).toEqual(['t1', 't4', 't5', 't6']);
   });
 
-  it('clamps a too-small cap to the protected floor (opening + newest two)', () => {
-    const { recap } = buildBandedHistory({
-      ...base, turns: sixTurns(), bandCap: 1,
-      relevanceScores: scores({ t1: 0, t2: 0, t3: 0, t4: 0, t5: 0, t6: 0 }),
-    });
-    expect(survivors(recap)).toEqual(['D1', 'D5', 'D6']); // floor of 3, never fewer
+  it('takes nothing away with no limit, or from fewer memories than it allows', () => {
+    for (const memoryLimit of [null, 6, 10]) {
+      const { bandTurnIds, counts } = buildBandedHistory({ ...base, turns: turnsOf(6), memoryLimit, memoryPriority: 1, relevanceScores: SIX });
+      expect(bandTurnIds).toHaveLength(6);
+      expect(counts.turnsRelevanceDropped).toBe(0);
+    }
   });
 
-  it('reports the surviving band ids so the caller can feed them back as sticky', () => {
-    const { bandTurnIds } = buildBandedHistory({
-      ...base, turns: sixTurns(), bandCap: 4,
-      relevanceScores: scores({ t1: 0.0, t2: 0.9, t3: 0.1, t4: 0.2, t5: 0.0, t6: 0.0 }),
-    });
-    expect(bandTurnIds).toEqual(['t1', 't2', 't5', 't6']);
+  it('does not count the summaries of the turns in memoryFloor, which leave after the memories', () => {
+    const planner = { ...base, turns: turnsOf(12), verbatimFloor: 1, memoryFloor: 4, memoryLimit: 4 };
+    const narration = buildBandedHistory({ ...base, turns: turnsOf(12), verbatimFloor: 4, memoryLimit: 4 }).bandTurnIds;
+    expect(narration).toEqual(['t1', 't6', 't7', 't8']);
+    expect(buildBandedHistory(planner).bandTurnIds).toEqual([...narration, 't9', 't10', 't11']);
+    const long = turnsOf(12).map((t) => ({ ...t, summary: `${t.summary} ${'x'.repeat(392)}` }));
+    expect(buildBandedHistory({ ...planner, turns: long, contextWindow: 650 }).bandTurnIds).toEqual(['t9', 't10', 't11']);
   });
 });
 
@@ -469,7 +487,7 @@ describe('importanceFactors', () => {
 
 describe('buildBandedHistory importance ranking', () => {
   const RECAP = 'Recap the story so far.';
-  const base = { contextWindow: 1_000_000, promptTokens: 0, maxTokens: 0, verbatimFloor: 0, rehydrateCap: 0, actionEntities: [] as string[], keywords: [] as string[], recapPrompt: RECAP };
+  const base = { memoryPriority: 1, contextWindow: 1_000_000, promptTokens: 0, maxTokens: 0, verbatimFloor: 0, rehydrateCap: 0, actionEntities: [] as string[], keywords: [] as string[], recapPrompt: RECAP };
   const scores = (map: Record<string, number>) => new Map(Object.entries(map));
   const turnsWith = (importance: Record<string, number | undefined>) =>
     parseTurns(Array.from({ length: 6 }, (_, i) => pair(`a${i + 1}`, {
@@ -479,7 +497,7 @@ describe('buildBandedHistory importance ranking', () => {
   it('keeps the pivotal memory over the slightly more topical one', () => {
     // t4 is marginally more relevant (0.40 vs 0.36) but rated 1; t3 is rated 3. This is the
     // turn-96 shape from the findings doc: a comfort scene out-matching the arc it belongs to.
-    const args = { ...base, bandCap: 4, relevanceScores: scores({ t1: 0.9, t2: 0.0, t3: 0.36, t4: 0.40, t5: 0.9, t6: 0.9 }) };
+    const args = { ...base, memoryLimit: 4, relevanceScores: scores({ t1: 0.9, t2: 0.0, t3: 0.36, t4: 0.40, t5: 0.9, t6: 0.9 }) };
     const { bandTurnIds } = buildBandedHistory({ ...args, turns: turnsWith({ t3: 3, t4: 1 }) });
     expect(bandTurnIds).toContain('t3');
     expect(bandTurnIds).not.toContain('t4');
@@ -491,7 +509,7 @@ describe('buildBandedHistory importance ranking', () => {
 
   it('does not let importance override a large relevance gap', () => {
     const { bandTurnIds } = buildBandedHistory({
-      ...base, bandCap: 4, turns: turnsWith({ t3: 3, t4: 1 }),
+      ...base, memoryLimit: 4, turns: turnsWith({ t3: 3, t4: 1 }),
       relevanceScores: scores({ t1: 0.9, t2: 0.0, t3: 0.10, t4: 0.90, t5: 0.9, t6: 0.9 }),
     });
     expect(bandTurnIds).toContain('t4');
@@ -506,14 +524,14 @@ describe('buildBandedHistory importance ranking', () => {
     const similarity = (id?: string) => (id === 't3' || id === 't4' ? RELEVANCE_BASE - 0.2 : 0.9);
     const vectors = new Map(turns.map((t) => [vectorKey(t.summary!), Float32Array.of(similarity(t.turnId))]));
     const relevanceScores = buildRelevanceScores(turns, Float32Array.of(1), vectors);
-    const { bandTurnIds } = buildBandedHistory({ ...base, bandCap: 5, turns, relevanceScores });
+    const { bandTurnIds } = buildBandedHistory({ ...base, memoryLimit: 5, turns, relevanceScores });
     expect(bandTurnIds).toEqual(['t1', 't2', 't4', 't5', 't6']);
   });
 });
 
 describe('buildBandedHistory sticky band membership', () => {
   const RECAP = 'Recap the story so far.';
-  const base = { contextWindow: 1_000_000, promptTokens: 0, maxTokens: 0, verbatimFloor: 0, rehydrateCap: 0, actionEntities: [] as string[], keywords: [] as string[], recapPrompt: RECAP };
+  const base = { memoryPriority: 1, contextWindow: 1_000_000, promptTokens: 0, maxTokens: 0, verbatimFloor: 0, rehydrateCap: 0, actionEntities: [] as string[], keywords: [] as string[], recapPrompt: RECAP };
   const sixTurns = () =>
     parseTurns(Array.from({ length: 6 }, (_, i) => pair(`a${i + 1}`, { turnId: `t${i + 1}`, narration: `g${i + 1}`, summary: `D${i + 1}` })).flat());
   const scores = (map: Record<string, number>) => new Map(Object.entries(map));
@@ -522,7 +540,7 @@ describe('buildBandedHistory sticky band membership', () => {
   // incumbent must hold. This is the churn the feature exists to stop: without hysteresis the band
   // flips on a margin this small every turn (measured 57% of free slots/turn on a real session).
   const contested = {
-    ...base, turns: sixTurns(), bandCap: 4,
+    ...base, turns: sixTurns(), memoryLimit: 4,
     relevanceScores: scores({ t1: 0.9, t2: 0.0, t3: 0.35, t4: 0.40, t5: 0.9, t6: 0.9 }),
   };
 
@@ -541,23 +559,22 @@ describe('buildBandedHistory sticky band membership', () => {
   it('still evicts an incumbent a challenger beats by more than the margin', () => {
     // 0.9 vs 0.35 × 1.25 = 0.4375 — a real improvement, not noise.
     const { bandTurnIds } = buildBandedHistory({
-      ...base, turns: sixTurns(), bandCap: 4, stickyIds: new Set(['t3']),
+      ...base, turns: sixTurns(), memoryLimit: 4, stickyIds: new Set(['t3']),
       relevanceScores: scores({ t1: 0.9, t2: 0.0, t3: 0.35, t4: 0.9, t5: 0.9, t6: 0.9 }),
     });
     expect(bandTurnIds).toContain('t4');
     expect(bandTurnIds).not.toContain('t3');
   });
 
-  it('never lets stickiness override the protected ends or act unscored', () => {
+  it('never lets stickiness override the protected ends, or act without scores', () => {
     // t2 sticky and top-scored cannot save t1/t5/t6 from being protected regardless.
     const { bandTurnIds } = buildBandedHistory({
-      ...base, turns: sixTurns(), bandCap: 1, stickyIds: new Set(['t2']),
+      ...base, turns: sixTurns(), memoryLimit: 3, stickyIds: new Set(['t2']),
       relevanceScores: scores({ t1: 0, t2: 0.9, t3: 0, t4: 0, t5: 0, t6: 0 }),
     });
     expect(bandTurnIds).toEqual(['t1', 't5', 't6']);
-    // Unscored: hysteresis has nothing to rank, so the band is untouched.
-    const unscored = buildBandedHistory({ ...base, turns: sixTurns(), bandCap: 3, stickyIds: new Set(['t3']) });
-    expect(unscored.bandTurnIds).toHaveLength(6);
+    const unscored = buildBandedHistory({ ...base, turns: sixTurns(), memoryLimit: 4, stickyIds: new Set(['t3']) });
+    expect(unscored.bandTurnIds).toEqual(['t1', 't4', 't5', 't6']);
   });
 });
 
@@ -629,7 +646,7 @@ describe('buildBandedHistory semantic rehydration', () => {
       pair(`a${i + 1}`, { turnId: `t${i + 1}`, narration: `${scene}${i + 1}`, summary: `memory ${i + 1} ${'m'.repeat(400)}` })).flat());
     const WINDOW = 1100;
     const BUDGET = WINDOW - 256; // the margin
-    const tight = { ...base, contextWindow: WINDOW, protectEnds: true };
+    const tight = { ...base, contextWindow: WINDOW, memoryPriority: 1 };
 
     it.each([
       ['oldest first', null],
@@ -642,13 +659,6 @@ describe('buildBandedHistory semantic rehydration', () => {
       expect(bandTurnIds.slice(-2)).toEqual(['t9', 't10']);
       expect(bandTurnIds.length).toBeLessThan(without.bandTurnIds.length);
       expect(tokens).toBeLessThanOrEqual(BUDGET);
-    });
-
-    it('keeps the opening on a turn that recalls nothing, and lets it go first with Scene Recall off', () => {
-      expect(buildBandedHistory({ ...tight, turns: story() }).bandTurnIds[0]).toBe('t1');
-      const off = buildBandedHistory({ ...tight, turns: story(), protectEnds: false }).bandTurnIds;
-      expect(off).not.toContain('t1');
-      expect(off.at(-1)).toBe('t10');
     });
 
     it('never takes the space of the protected memories, also below the scene cap', () => {
@@ -683,21 +693,16 @@ describe('buildBandedHistory semantic rehydration', () => {
     expect(rehydratedTurnIds).toEqual(['t2']);
   });
 
-  it('does not count a recalled scene toward the memory cap', () => {
+  it('does not count a recalled scene toward the memory limit', () => {
     const turns = parseTurns(Array.from({ length: 9 }, (_, i) => pair(`a${i + 1}`, { turnId: `t${i + 1}`, narration: `scene ${i + 1}`, summary: `s${i + 1}` })).flat());
     const relevanceScores = new Map(turns.map((t, i) => [t.turnId!, 1 - i / 100]));
-    // The cap leaves t6 out, and then recall brings it back whole.
-    expect(buildBandedHistory({ ...base, turns, relevanceScores, bandCap: 5 }).bandTurnIds).toEqual(['t1', 't2', 't3', 't7', 't8']);
-    const { bandTurnIds, rehydratedTurnIds } = buildBandedHistory({ ...base, turns, relevanceScores, bandCap: 5, semanticRehydrate: ['t6'] });
+    // The limit leaves t6 out, and then recall brings it back whole.
+    expect(buildBandedHistory({ ...base, turns, relevanceScores, memoryLimit: 5, memoryPriority: 1 }).bandTurnIds).toEqual(['t1', 't2', 't3', 't7', 't8']);
+    const { bandTurnIds, rehydratedTurnIds } = buildBandedHistory({ ...base, turns, relevanceScores, memoryLimit: 5, memoryPriority: 1, semanticRehydrate: ['t6'] });
     expect(rehydratedTurnIds).toEqual(['t6']);
     expect(bandTurnIds).toEqual(['t1', 't2', 't3', 't7', 't8']);
-    const held = buildBandedHistory({ ...base, turns, relevanceScores, bandCap: 5, semanticRehydrate: ['t2'] });
+    const held = buildBandedHistory({ ...base, turns, relevanceScores, memoryLimit: 5, memoryPriority: 1, semanticRehydrate: ['t2'] });
     expect(held.bandTurnIds).toEqual(['t1', 't3', 't4', 't7', 't8']);
-  });
-
-  it('waits with the cap until the memories have scores, also with the ends protected', () => {
-    const turns = parseTurns(Array.from({ length: 9 }, (_, i) => pair(`a${i + 1}`, { turnId: `t${i + 1}`, summary: `s${i + 1}` })).flat());
-    expect(buildBandedHistory({ ...base, turns, bandCap: 5, protectEnds: true }).bandTurnIds).toHaveLength(8);
   });
 });
 
@@ -925,7 +930,7 @@ describe('bandCostTracker', () => {
     let current = [...turns];
     const tracker = bandCostTracker(current, RECAP, nowLine, [...withNotes], withStamp);
     expect(tracker.cost()).toBe(bandExchangeCost(current, RECAP, nowLine, [...withNotes], withStamp));
-    // Drop from the front and the middle in turn, as the oldest-first and ranked trims do.
+    // Drop from the front and the middle in turn, as the trims at either end do.
     for (let step = 0; current.length > 0; step++) {
       const at = step % 2 ? Math.floor(current.length / 2) : 0;
       tracker.remove(current[at]);
@@ -945,11 +950,12 @@ describe('bandCostTracker', () => {
     expect(tracker.cost()).toBe(bandExchangeCost(current, RECAP, undefined, [], undefined));
   });
 
-  it('keeps trimming a long band fast enough to run on every render', () => {
+  it.each([0, 0.5, 1])('keeps trimming a long band fast enough to run on every render, at a share of %d', (memoryPriority) => {
     const long = Array.from({ length: 3000 }, (_, i) => bandTurn(i, { summary: `summary of turn ${i} `.repeat(4) }));
+    const relevanceScores = new Map(long.map((t, i) => [t.turnId!, (i * 7919) % 3001]));
     const timeMs = (contextWindow: number) => {
       const started = performance.now();
-      buildBandedHistory({ turns: long, contextWindow, promptTokens: 0, maxTokens: 0, verbatimFloor: 2, rehydrateCap: 0, keywords: [], actionEntities: [], recapPrompt: RECAP });
+      buildBandedHistory({ turns: long, contextWindow, promptTokens: 0, maxTokens: 0, verbatimFloor: 2, rehydrateCap: 0, keywords: [], actionEntities: [], recapPrompt: RECAP, memoryPriority, relevanceScores });
       return performance.now() - started;
     };
     const median = (times: number[]) => [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)];

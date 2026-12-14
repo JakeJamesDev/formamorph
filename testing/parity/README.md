@@ -85,7 +85,7 @@ Absent, deliberately:
 - **`sceneTags`** — needs an image server.
 - **`discoverEntity`** — fires only when the narration invents an entity; this script's narration
   happened not to.
-- **Semantic memory / lore / rehydration** — off by default, and they add an embeddings worker rather
+- **Memory Priority, Diary Priority, Semantic Lore and Scene Recall** — off by default, and they add an embeddings worker rather
   than requests at this seam.
 
 `src/lib/turnPipeline/parityFixture.test.ts` asserts that coverage list, so losing a pass in a

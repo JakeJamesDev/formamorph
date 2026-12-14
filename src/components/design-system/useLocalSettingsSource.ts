@@ -32,7 +32,7 @@ type LocalSettingsValues = Pick<SettingsSource,
   | 'revealBlur' | 'revealBlurAmount' | 'revealEasing' | 'revealMinDuration' | 'revealMinStagger'
   | 'choicesEnabled' | 'statUpdatesEnabled' | 'locationChangeEnabled' | 'locationAutoApply' | 'entityMovement'
   | 'thinkingMode' | 'limitActiveCharacters' | 'activeCharacterLimit' | 'nativeReasoning' | 'toolsEnabled'
-  | 'memoryDigests' | 'semanticMemory' | 'semanticBandCap' | 'sceneRecall'
+  | 'memoryDigests' | 'limitMemories' | 'memoryLimit' | 'memoryPriority' | 'sceneRecall'
   | 'timeContext' | 'aiClock' | 'fixedTurnHours' | 'semanticLore' | 'describeCharacters' | 'characterDiaries'
   | 'limitDiaryEntries' | 'diaryEntryLimit' | 'diaryPriority'
   | 'continueChoiceMode' | 'concurrentTurnRequests' | 'imageAttachments'
@@ -93,8 +93,9 @@ export const LOCAL_SETTINGS_DEFAULTS: LocalSettingsValues = {
   nativeReasoning: DEFAULT_REASONING_SETTING,
   toolsEnabled: HIDDEN_SETTING_DEFAULTS.toolsEnabled,
   memoryDigests: HIDDEN_SETTING_DEFAULTS.memoryDigests,
-  semanticMemory: HIDDEN_SETTING_DEFAULTS.semanticMemory,
-  semanticBandCap: HIDDEN_SETTING_DEFAULTS.semanticBandCap,
+  limitMemories: HIDDEN_SETTING_DEFAULTS.limitMemories,
+  memoryLimit: HIDDEN_SETTING_DEFAULTS.memoryLimit,
+  memoryPriority: HIDDEN_SETTING_DEFAULTS.memoryPriority,
   sceneRecall: HIDDEN_SETTING_DEFAULTS.sceneRecall,
   timeContext: HIDDEN_SETTING_DEFAULTS.timeContext,
   aiClock: HIDDEN_SETTING_DEFAULTS.aiClock,
@@ -187,8 +188,9 @@ export function useLocalSettingsSource(report: (status: string) => void): Settin
       setNativeReasoning: set('nativeReasoning'),
       setToolsEnabled: set('toolsEnabled'),
       setMemoryDigests: set('memoryDigests'),
-      setSemanticMemory: set('semanticMemory'),
-      setSemanticBandCap: set('semanticBandCap'),
+      setLimitMemories: set('limitMemories'),
+      setMemoryLimit: set('memoryLimit'),
+      setMemoryPriority: set('memoryPriority'),
       setSceneRecall: set('sceneRecall'),
       setTimeContext: set('timeContext'),
       setAiClock: set('aiClock'),

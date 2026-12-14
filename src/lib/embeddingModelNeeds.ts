@@ -5,7 +5,9 @@ import { splitLimit } from './entrySplit';
 /** The stored settings that decide what the embedding model is for. */
 export interface EmbeddingModelSettings {
   memoryDigests: boolean;
-  semanticMemory: boolean;
+  limitMemories: boolean;
+  memoryLimit: number;
+  memoryPriority: number;
   sceneRecall: boolean;
   semanticLore: boolean;
   thinkingMode: ThinkingMode;
@@ -17,7 +19,7 @@ export interface EmbeddingModelSettings {
 
 /** What the settings use the embedding model for. A use counts only while its setting has an effect. */
 export interface EmbeddingModelNeeds {
-  memories: boolean;
+  memoryPriority: boolean;
   sceneRecall: boolean;
   diaryPriority: boolean;
   lore: boolean;
@@ -26,7 +28,9 @@ export interface EmbeddingModelNeeds {
 /** The one answer to "does an active setting need the model". The indexer, the model's release and the Settings rows read it. */
 export function embeddingModelNeeds(settings: EmbeddingModelSettings): EmbeddingModelNeeds {
   return {
-    memories: settings.semanticMemory && settings.memoryDigests,
+    memoryPriority: settings.memoryDigests && (settings.limitMemories
+      ? splitLimit('memories', settings.memoryLimit, settings.memoryPriority).relevant > 0
+      : settings.memoryPriority > 0),
     sceneRecall: settings.memoryDigests && settings.sceneRecall,
     // Only the Staged character pass reads a diary.
     diaryPriority: settings.thinkingMode === 'staged' && settings.characterDiaries && settings.limitDiaryEntries
@@ -37,8 +41,9 @@ export function embeddingModelNeeds(settings: EmbeddingModelSettings): Embedding
 
 /** Which Settings rows have a use for the model. A row with none shows no download. */
 export const rowsNeedingModel = (needs: EmbeddingModelNeeds): Record<EmbeddingModelRow, boolean> => ({
-  memorySummaries: needs.memories || needs.sceneRecall,
-  semanticMemory: needs.memories,
+  memorySummaries: needs.memoryPriority || needs.sceneRecall,
+  limitMemories: needs.memoryPriority,
+  memoryPriority: needs.memoryPriority,
   sceneRecall: needs.sceneRecall,
   semanticLore: needs.lore,
   characterDiaries: needs.diaryPriority,

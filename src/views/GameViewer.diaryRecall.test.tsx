@@ -118,7 +118,7 @@ beforeEach(() => {
   const prompts: PromptPresetStore = { activeId: 'mine', presets: [{ id: 'mine', name: 'Mine', values: PROMPTS as never, style: 'markdown' }] };
   store({
     endpointUrl: ENDPOINT, modelName: 'm', thinkingMode: 'staged',
-    characterDiaries: 'true', semanticMemory: 'false',
+    characterDiaries: 'true',
     promptPresets: presetStoreCodec.serialize(prompts),
   });
 });
@@ -128,7 +128,7 @@ describe('the diary entries a character is sent', () => {
     expect(await entriesSent({ embedded: false })).toEqual([6, 7, 8, 9, 10]);
   });
 
-  it('are the newest ones plus the older ones closest to the action, with Semantic Memory off', async () => {
+  it('are the newest ones plus the older ones closest to the action, with Memory Priority at Newest', async () => {
     store({ diaryPriority: '0.5' });
     expect(await entriesSent()).toEqual([1, 2, 8, 9, 10]);
   });
@@ -167,12 +167,12 @@ describe('the diary entries a character is sent', () => {
   });
 });
 
-it('the Recall Tool finds a diary entry by meaning with Character Diaries and Semantic Memory on', async () => {
+it('the Recall Tool finds a diary entry by meaning with Character Diaries on', async () => {
   const prompts: PromptPresetStore = {
     activeId: 'mine', presets: [{ id: 'mine', name: 'Mine', values: PROMPTS as never, style: 'markdown', enabledTools: { recall: true } }],
   };
   store({
-    memoryDigests: 'true', semanticMemory: 'true', toolsEnabled: 'true', promptPresets: presetStoreCodec.serialize(prompts),
+    memoryDigests: 'true', toolsEnabled: 'true', promptPresets: presetStoreCodec.serialize(prompts),
     reasoningSupport: JSON.stringify({
       [`${ENDPOINT}|m`]: { ...UNKNOWN_REASONING_CAPABILITY, reasons: false, levels: [], tools: true, sources: { reasons: 'native', levels: 'native', tools: 'native' } },
     }),

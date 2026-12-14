@@ -119,7 +119,7 @@ describe('settings design reference', () => {
     renderShowcase();
 
     const status = screen.getByRole('status');
-    for (const label of [settingsCopy().semanticLore.label, settingsCopy().semanticMemory.label]) {
+    for (const label of [settingsCopy().semanticLore.label, settingsCopy().sceneRecall.label]) {
       await user.click(screen.getByRole('checkbox', { name: label }));
       expect(status).toHaveTextContent('The reference skipped the embedding model download.');
       await user.click(screen.getByRole('checkbox', { name: label }));

@@ -63,7 +63,8 @@ The words Formamorph uses, and what each one means. Each term links the page tha
 | [Memory Summaries](Memory#memory-settings) | The setting that condenses older turns into memories |
 | [Let Go](Memory#why-memory-exists) | A memory the story judged not worth sending. It stays in the list, struck through. |
 | [Pinned Memory](Memory#how-to-pin-or-forget-a-memory) | A memory you made the story keep. **Forget This Memory** does the opposite. |
-| [Semantic Memory](Memory#memory-settings) | Sends the memories most related to your action, not only the newest |
+| [Limit Memories](Memory#memory-settings) | The setting for the most memories one turn sends to the AI |
+| [Memory Priority](Memory#memory-settings) | Splits the memories sent between the newest ones and the older ones closest to your action |
 | [Scene Recall](Memory#memory-settings) | Sends a past scene word for word when your action goes back to it |
 | [Measured Clock](Memory#when-each-memory-happened) | Lets each turn's events set how much story time passes. Without it, each turn takes the **Time Per Turn** setting, one hour by default. |
 | [Character Diaries](Memory#memory-settings) | First-person diary entries that each entity present writes. They shape its motivation. |

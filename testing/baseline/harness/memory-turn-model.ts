@@ -253,7 +253,7 @@ export async function buildTurn(world: World, c: Config, n: number): Promise<Tur
   const lastStory = [...band.messages].reverse().find((m) => m.role === 'assistant')?.content ?? '';
   const planner = c.precall ? buildPlannerBand({
     turns: past, template: defaultThinkingPrompt, ctx: world.ctx, contextWindow: c.window, verbatimFloor: 1, milestoneDrop: drop,
-    recapPrompt: defaultRecapUserPrompt, relevanceScores: null, bandCap: 0, stickyIds: null, notes: [], fallbackLastStory: lastStory, stripMedia: true,
+    recapPrompt: defaultRecapUserPrompt, relevanceScores: null, memoryLimit: null, memoryPriority: 0, memoryFloor: FLOOR, stickyIds: null, notes: [], fallbackLastStory: lastStory, stripMedia: true,
   }) : null;
 
   const reply = (request: TurnPassRequest): string => {

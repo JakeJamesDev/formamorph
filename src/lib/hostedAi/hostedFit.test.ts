@@ -243,7 +243,7 @@ describe('a thinking call over the Formamorph AI window', () => {
     const turns = parseTurns(longGame(14));
     const input: PlannerBandInput = {
       turns, template: 'Plan the turn.', ctx: {}, contextWindow: 1_000_000, verbatimFloor: 1, milestoneDrop: null, recapPrompt: 'What happened?',
-      relevanceScores: null, bandCap: 0, stickyIds: null, notes: [], fallbackLastStory: '', hosted: true,
+      relevanceScores: null, memoryLimit: null, memoryPriority: 0, memoryFloor: 0, stickyIds: null, notes: [], fallbackLastStory: '', hosted: true,
     };
     const band = buildPlannerBand(input);
     const material: TurnMaterial = {
@@ -254,7 +254,7 @@ describe('a thinking call over the Formamorph AI window', () => {
     };
     const request = pass('thinking').buildRequest(testInput({}, { thinkingMode: 'precall' }), material);
     const full = estimateOf(request.systemPrompt, request.messages as ChatMessage[]);
-    // Over by a few digests: the oldest go, the newest turn stays.
+    // Over by a few digests: the opening and the newest stay, and the next oldest go.
     const window = full - 40;
     const { session, fetchImpl, chatBodies } = await sessionOn(window, [reply('Cast: Bram.')]);
 
@@ -266,7 +266,8 @@ describe('a thinking call over the Formamorph AI window', () => {
     const sentText = chatBodies[0].messages.at(-1)!.content;
     expect(sentText).toContain(ACTION);
     expect(sentText).toContain('Turn 13:');
-    expect(sentText).not.toContain('Turn 1:');
+    expect(sentText).toContain('Turn 1:');
+    expect(sentText).not.toContain('Turn 2:');
   });
 });
 

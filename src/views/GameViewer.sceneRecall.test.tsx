@@ -11,7 +11,7 @@ import { estimateTokens } from '@/lib/memoryUtils';
 import { presetStoreCodec, type PromptPresetStore } from '@/lib/promptPresets';
 import type { ChatMessage, PlayerStat } from '@/types';
 
-/** What Scene Recall puts in the narration request, with the stored settings of a player. */
+/** Which memories and scenes a turn's requests hold, with the stored settings of a player. */
 
 vi.hoisted(() => { vi.stubEnv('VITE_DEFAULT_ENDPOINT', ''); });
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
@@ -70,26 +70,28 @@ function Seed() {
 
 type Message = { role: string; content: string };
 
-/** The scripted endpoint. Returns the messages of every narration request. */
+/** The scripted endpoint. Returns the messages of every narration request and every Planning request. */
 function stubEndpoint() {
   const narrations: Message[][] = [];
+  const plans: Message[][] = [];
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
     if (!init?.body) return new Response(JSON.stringify({ data: [{ id: 'm' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     const { messages } = JSON.parse(init.body as string) as { messages: Message[] };
     if (messages[0].content.startsWith('NARRATOR')) narrations.push(messages);
+    if (messages[0].content.startsWith('PLANNER')) plans.push(messages);
     return sseResponse(sseReply('The tide turns.'));
   }));
-  return narrations;
+  return { narrations, plans };
 }
 
 const store = (settings: Record<string, string>) =>
   Object.entries(settings).forEach(([key, value]) => localStorage.setItem(`FORMAMORPH_${key}`, value));
 
-/** Plays one turn and returns what its narration request holds of the old turns. */
+/** Plays one turn and returns what its narration request holds of the old turns, and the memories in its Planning request. */
 async function play({ memory, indexed = true }: { memory?: Parameters<typeof seed>[0]; indexed?: boolean } = {}) {
   renderGameViewer(harborWorld({ stats: [vigor] }), { inGameplay: <Seed /> });
   const box = await screen.findByPlaceholderText(/Type your action/);
-  const narrations = stubEndpoint();
+  const { narrations, plans } = stubEndpoint();
   act(() => seed(memory));
   if (indexed) await waitFor(() => numbers.forEach((n) => expect(putVector).toHaveBeenCalledWith(vectorKey(memory?.rewrite?.includes(n) ? REWRITE : digest(n)), expect.anything())));
   fireEvent.change(box, { target: { value: ACTION } });
@@ -103,6 +105,7 @@ async function play({ memory, indexed = true }: { memory?: Parameters<typeof see
   return {
     scenes: recall < 0 ? [] : found(messages[recall + 1].content, 'Scene'),
     memories: recap < 0 ? [] : found(messages[recap + 1].content, 'Memory'),
+    planned: plans.map((plan) => found(plan.at(-1)!.content, 'Memory')),
     tokens: estimateTokens(JSON.stringify(messages).length),
   };
 }
@@ -119,7 +122,7 @@ beforeEach(() => {
   vi.mocked(embedTexts).mockReset().mockImplementation(async (texts) => texts.map(vectorOf));
   const prompts: PromptPresetStore = {
     activeId: 'mine',
-    presets: [{ id: 'mine', name: 'Mine', values: { systemPrompt: 'NARRATOR', recapUserPrompt: 'RECAP', rehydrateUserPrompt: 'RECALL' } as never, style: 'markdown' }],
+    presets: [{ id: 'mine', name: 'Mine', values: { systemPrompt: 'NARRATOR', thinkingPrompt: 'PLANNER', recapUserPrompt: 'RECAP', rehydrateUserPrompt: 'RECALL' } as never, style: 'markdown' }],
   };
   contextOf(32000);
   store({ thinkingMode: 'off', promptPresets: presetStoreCodec.serialize(prompts) });
@@ -143,8 +146,8 @@ describe('the narration request with Scene Recall on', () => {
     expect(memories).toEqual(OLDER.filter((n) => n !== TARGET));
   });
 
-  it('holds a scene whose memory the cap left out, beside as many memories as the cap allows', async () => {
-    store({ semanticMemory: 'true', semanticBandCap: '3' });
+  it('holds a scene whose memory the limit left out, beside as many memories as the limit allows', async () => {
+    store({ limitMemories: 'true', memoryLimit: '3' });
     const { scenes, memories } = await play();
     expect(scenes).toEqual([TARGET]);
     expect(memories).toEqual([1, ...OLDER.slice(-2)]);
@@ -171,21 +174,22 @@ describe('the narration request with Scene Recall on', () => {
 });
 
 describe('the narration request without Scene Recall', () => {
-  it('holds no scene while Semantic Memory is on', async () => {
-    store({ semanticMemory: 'true', semanticBandCap: '0' });
+  it('holds no scene while Memory Priority is at Most Relevant', async () => {
+    store({ memoryPriority: '1' });
     expect(await play()).toMatchObject({ scenes: [], memories: OLDER });
   });
 
   it('ranks the memories by meaning, also with one that the player wrote again', async () => {
-    store({ semanticMemory: 'true', semanticBandCap: '4' });
+    store({ limitMemories: 'true', memoryLimit: '4', memoryPriority: '1' });
     expect(await play({ memory: { rewrite: [TARGET] } })).toMatchObject({ scenes: [], memories: [1, TARGET, ...OLDER.slice(-2)] });
   });
 
-  it('holds only the newest memories in a full context', async () => {
+  it('holds the opening and the newest memories in a full context', async () => {
     contextOf(FULL);
     const { scenes, memories } = await play({ indexed: false });
     expect(scenes).toEqual([]);
-    expect(memories).toEqual(OLDER.slice(-memories.length));
+    expect(memories).toEqual([1, ...OLDER.slice(1 - memories.length)]);
+    expect(memories.length).toBeLessThan(OLDER.length);
     expect(memories).not.toContain(TARGET);
   });
 
@@ -194,5 +198,40 @@ describe('the narration request without Scene Recall', () => {
     expect(await play({ indexed: false })).toMatchObject({ scenes: [], memories: [] });
     expect(loadEmbeddingModel).not.toHaveBeenCalled();
     expect(embedTexts).not.toHaveBeenCalled();
+  });
+});
+
+describe('Limit Memories and Memory Priority', () => {
+  it('send the opening and the newest of the rest at Newest, with no model', async () => {
+    store({ limitMemories: 'true', memoryLimit: '5' });
+    expect(await play({ indexed: false })).toMatchObject({ memories: [1, ...OLDER.slice(-4)] });
+    expect(loadEmbeddingModel).not.toHaveBeenCalled();
+    expect(embedTexts).not.toHaveBeenCalled();
+  });
+
+  it('send the closest memory too at a middle split', async () => {
+    store({ limitMemories: 'true', memoryLimit: '5', memoryPriority: '0.5' });
+    expect(await play()).toMatchObject({ memories: [1, TARGET, ...OLDER.slice(-3)] });
+  });
+
+  it('keep the limit, with the newest, when the action has no vector', async () => {
+    store({ limitMemories: 'true', memoryLimit: '5', memoryPriority: '0.5' });
+    vi.mocked(embedTexts).mockImplementation(async (texts) => {
+      if (texts.includes(ACTION)) throw new Error('timed out');
+      return texts.map(vectorOf);
+    });
+    expect(await play()).toMatchObject({ memories: [1, ...OLDER.slice(-4)] });
+  });
+
+  it('keep every memory that fits while Limit Memories is off, whatever number it has', async () => {
+    store({ memoryLimit: '5' });
+    expect(await play({ indexed: false })).toMatchObject({ memories: OLDER });
+  });
+
+  it('give Planning the same memories, and the summaries of the turns that narration has word for word', async () => {
+    store({ limitMemories: 'true', memoryLimit: '5', memoryPriority: '0.5', thinkingMode: 'precall' });
+    const { memories, planned } = await play();
+    expect(memories).toEqual([1, TARGET, ...OLDER.slice(-3)]);
+    expect(planned).toEqual([[...memories, 13, 14, 15]]);
   });
 });

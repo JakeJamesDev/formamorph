@@ -34172,18 +34172,6 @@
       "state": "draft",
       "hash": "7e7c5932e92d564f"
     },
-    "copy.memoryCap.description": {
-      "state": "draft",
-      "hash": "0755cc5de2950037"
-    },
-    "copy.memoryCap.info": {
-      "state": "draft",
-      "hash": "99affb751fd159b8"
-    },
-    "copy.memoryCap.label": {
-      "state": "draft",
-      "hash": "a71a342ab05677ad"
-    },
     "copy.memorySummaries.description": {
       "state": "draft",
       "hash": "20f256127dfaef76"
@@ -34514,23 +34502,11 @@
     },
     "copy.semanticLore.info": {
       "state": "draft",
-      "hash": "2a86a75bf623388b"
+      "hash": "ebf3db24376e82e2"
     },
     "copy.semanticLore.label": {
       "state": "draft",
       "hash": "681d414e0cfd3504"
-    },
-    "copy.semanticMemory.description": {
-      "state": "draft",
-      "hash": "bb58b5cbe43fcbfa"
-    },
-    "copy.semanticMemory.info": {
-      "state": "draft",
-      "hash": "8a4bd5bd6489a00f"
-    },
-    "copy.semanticMemory.label": {
-      "state": "draft",
-      "hash": "1b1c4d581d7d8147"
     },
     "copy.showReasoning.description": {
       "state": "draft",

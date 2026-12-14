@@ -18,7 +18,11 @@ export interface PlannerBandInput {
   milestoneDrop: Set<string> | null;
   recapPrompt: string;
   relevanceScores: Map<string, number> | null;
-  bandCap: number;
+  /** Narration's memory settings. The planner applies them to the same memories. */
+  memoryLimit: number | null;
+  memoryPriority: number;
+  /** Narration's verbatim floor, which sets where its memories end. */
+  memoryFloor: number;
   /** The incumbent band, read-only here — only the live narration call advances the sticky set. */
   stickyIds: Set<string> | null;
   notes: MemoryNote[];
@@ -41,7 +45,8 @@ export interface PlannerBand {
 
 /**
  * The precall planner's own history band. Planning needs the least context: the immediate turn verbatim,
- * everything older summarized — so the band rebuilds with no rehydration at all, and the caller's floor.
+ * everything older summarized — so the band rebuilds with no rehydration at all, and the caller's floor. A scene
+ * that narration recalls stays one of the memories here.
  * The drop set is window-exact regardless of this stage's narrower floor, so it is the same filtered memory
  * narration sees.
  */
@@ -60,7 +65,9 @@ export function buildPlannerBand(input: PlannerBandInput): PlannerBand {
     milestoneDrop: input.milestoneDrop,
     recapPrompt: input.recapPrompt,
     relevanceScores: input.relevanceScores,
-    bandCap: input.bandCap,
+    memoryLimit: input.memoryLimit,
+    memoryPriority: input.memoryPriority,
+    memoryFloor: input.memoryFloor,
     stickyIds: input.stickyIds,
     notes: input.notes,
     stripMedia: input.stripMedia,

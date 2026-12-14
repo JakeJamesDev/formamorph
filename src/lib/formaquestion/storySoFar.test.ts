@@ -33,4 +33,14 @@ describe('the story so far', () => {
     expect(cut.memories).toBe(second);
     expect(cut.text.length).toBeLessThan(full.length);
   });
+
+  it('keeps the opening memory and drops the next oldest while more than three are left', () => {
+    const memory = (n: number) => `Memory ${n}. ${'The road goes on. '.repeat(40)}`.trim();
+    const history = Array.from({ length: 6 }, (_, i) => [user('a'), narrated('One.', { turnId: `t${i + 1}`, ...(i < 5 ? { summary: memory(i + 1) } : {}) })]).flat();
+    const full = story(history).text;
+    const kept = (budget: number) => [...story(history, budget).memories.matchAll(/Memory (\d)/g)].map((m) => m[1]);
+    // The banding's own overhead is under 200 characters.
+    expect(kept(full.length + 200)).toEqual(['1', '2', '3', '4', '5']);
+    expect(kept(full.length - 1)).toEqual(['1', '3', '4', '5']);
+  });
 });

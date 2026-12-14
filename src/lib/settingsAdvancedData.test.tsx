@@ -23,8 +23,9 @@ describe('settingsUseAdvancedValues', () => {
     ['the character limit lifted', { limitActiveCharacters: false }],
     ['a different character limit', { activeCharacterLimit: 3 }],
     ['memory summaries off', { memoryDigests: false }],
-    ['semantic memory on', { semanticMemory: true }],
-    ['a different memory cap', { semanticBandCap: 20 }],
+    ['a memory limit', { limitMemories: true }],
+    ['a different memory limit', { memoryLimit: 20 }],
+    ['relevant memories', { memoryPriority: 0.5 }],
     ['scene recall on', { sceneRecall: true }],
     ['time in memory on', { timeContext: true }],
     ['the measured clock on', { aiClock: true }],
@@ -95,7 +96,7 @@ function freshSettings() {
 describe('the hidden-field defaults match the live ones', () => {
   it.each(([
     'paragraphLimit', 'markdownOutput', 'stripLinksAndImages', 'reasoningEffort', 'limitActiveCharacters', 'activeCharacterLimit',
-    'memoryDigests', 'semanticMemory', 'semanticBandCap', 'sceneRecall', 'timeContext', 'aiClock',
+    'memoryDigests', 'limitMemories', 'memoryLimit', 'memoryPriority', 'sceneRecall', 'timeContext', 'aiClock',
     'fixedTurnHours', 'semanticLore', 'characterDiaries', 'describeCharacters', 'limitDiaryEntries', 'diaryEntryLimit', 'diaryPriority', 'concurrentTurnRequests',
     'showReasoning', 'showSilentRequests', 'maxTokens', 'imagePortraitWidth', 'imagePortraitHeight',
     'imageLandscapeWidth', 'imageLandscapeHeight', 'imageInvokeBoard', 'imageInvokeEncoder', 'imageInvokeVae',

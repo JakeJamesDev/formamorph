@@ -60,7 +60,7 @@ beforeEach(() => {
   vi.mocked(putVector).mockClear();
   vi.mocked(embedTexts).mockReset().mockImplementation(async (texts) => texts.map(() => new Float32Array([1, 0])));
   storeSettings({
-    endpointUrl: ENDPOINT, modelName: MODEL, thinkingMode: 'off', toolsEnabled: 'true', characterDiaries: 'true', semanticMemory: 'true',
+    endpointUrl: ENDPOINT, modelName: MODEL, thinkingMode: 'off', toolsEnabled: 'true', characterDiaries: 'true', memoryPriority: '1',
     reasoningSupport: endpointTakesTools(true), promptPresets: presetWithRecall(true),
   });
 });

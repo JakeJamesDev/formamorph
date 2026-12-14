@@ -178,7 +178,7 @@ A character acts on its diary. Change an entry, and the character acts on your v
 Being **kept** and being **sent** are different things.
 
 - *Kept* is a standing verdict: the story judged this memory worth carrying, or you pinned it.
-- *Sent* is about one turn. With **Semantic Memory** on, the game ranks the kept memories against what you just did. Only the most relevant ones go to the AI.
+- *Sent* is about one turn. **Limit Memories**, or a full context, can leave some kept memories out. **Memory Priority** sets whether the newest ones go to the AI or the ones closest to what you just did. The story's opening and the newest two leave last.
 
 A long story keeps far more memories than any single turn sends.
 
@@ -209,17 +209,17 @@ All of these are in [Settings](Settings#memory) → **Output**, in **Advanced** 
 | Setting | Section | Default | What It Does |
 |---|---|---|---|
 | **Memory Summaries** | Memory | On | Condenses older turns into memories. One extra request per turn. |
-| **Semantic Memory** | Memory | Off | Keeps the memories most relevant to your action, not only the newest. Runs a small model on your device, a one-time download of about 23 MB. Shows when **Memory Summaries** is on. |
-| **Memory Cap** | Memory | On, 12 | Sends at most this many memories each turn, at least 3. The story opening and the newest memories always stay. Shows when **Semantic Memory** is on. |
-| **Scene Recall** | Memory | Off | Sends a past scene word for word when your action goes back to it. At most two scenes per turn. It can find any kept memory, even one left out this turn. In a full context, the scene goes in and some memories stay out. Runs the same on-device model as **Semantic Memory**. Needs **Memory Summaries** on. |
+| **Limit Memories** | Memory | Off, 12 when turned on | Sends at most this many memories each turn, at least 3. Off sends as many as fit. A scene that **Scene Recall** sends doesn't count. Needs **Memory Summaries** on. |
+| **Memory Priority** | Memory | All newest | Splits the memories between the newest ones and the older ones closest to your action. With a limit, each end shows its count. Without one, each end shows a percentage. The story's opening and the newest two go in first. Away from **Newest**, it runs a small model on your device, a one-time download of about 23 MB. Newer memories go in until the model is ready. Needs **Memory Summaries** on, and a limit of 4 or more if there is one. |
+| **Scene Recall** | Memory | Off | Sends a past scene word for word when your action goes back to it. At most two scenes per turn. It can find any kept memory, even one left out this turn. In a full context, the scene goes in and some memories stay out. Runs the same on-device model as **Memory Priority**. Needs **Memory Summaries** on. |
 | **Measured Clock** | Time | Off | Measures how much story time each turn takes. See [When Each Memory Happened](#when-each-memory-happened). |
 | **Time Per Turn** | Time | 1 hour | The story time each turn adds, from minutes to weeks. 0 holds the clock still. Shows when **Measured Clock** is off. |
 | **Time in Memory** | Time | Off | Tells the AI when each memory happened. Shows when **Memory Summaries** is on. |
 | **Character Diaries** | Characters | Off | Each entity present writes a first-person diary entry as turns age out. Its recent entries shape its motivation. Shows in the Staged Thinking mode only. |
 | **Limit Diary Entries** | Characters | On, 5 | How many entries of its own diary each entity reads, at least 1. Off sends the whole diary, which uses more tokens as the story grows. Needs **Character Diaries** on. |
-| **Diary Priority** | Characters | All newest | Splits the limit between the newest entries and the older ones closest to your action. Each end shows its count. The newest entry always goes in. Away from **Newest**, it runs the same on-device model as **Semantic Memory**, and newer entries go in until the model is ready. Needs a limit of 2 or more. |
+| **Diary Priority** | Characters | All newest | Splits the limit between the newest entries and the older ones closest to your action. Each end shows its count. The newest entry always goes in. Away from **Newest**, it runs the same on-device model as **Memory Priority**, and newer entries go in until the model is ready. Needs a limit of 2 or more. |
 
-**Semantic Lore**, in the **Lore** section, uses the same on-device model as **Semantic Memory**, **Scene Recall** and **Diary Priority**. See [Lore](Settings#lore).
+**Semantic Lore**, in the **Lore** section, uses the same on-device model as **Memory Priority**, **Scene Recall** and **Diary Priority**. See [Lore](Settings#lore).
 
 **Milestone Select** is a prompt, not a setting. Between turns, it decides which summarized turns stay in long-term memory. Edit it under Settings → **Prompts** → **Milestone Select**, in **Advanced** mode. Its tab shows while **Memory Summaries** is on.
 

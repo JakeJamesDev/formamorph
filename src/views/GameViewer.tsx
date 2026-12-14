@@ -736,13 +736,14 @@ const GameViewer = ({
     noteSchemaRejected,
     thinkingPrompt,
     memoryDigests,
-    semanticMemory,
+    limitMemories,
+    memoryLimit: storedMemoryLimit,
+    memoryPriority,
     semanticLore,
     sceneRecall,
     limitDiaryEntries,
     diaryEntryLimit,
     diaryPriority,
-    semanticBandCap,
     timeContext,
     aiClock,
     fixedTurnHours,
@@ -1527,7 +1528,7 @@ const GameViewer = ({
   const embedModelKickedRef = useRef(false); // one background model (re)load attempt per session
   const embeddingModelReady = useEmbeddingModelReady(); // re-runs the drainer when a load ends
   // The last turn's relevance scores + action vector, reused by the context meter so its counts mirror
-  // what actually rode (a null-scored meter run would otherwise report ranked drops as oldest-first
+  // what actually rode (a null-scored meter run would count the newest memories instead of the ranked ones
   // and show no recalled scenes).
   const lastRelevanceScoresRef = useRef<Map<string, number> | null>(null);
   const lastActionVecRef = useRef<Float32Array | null>(null);
@@ -3068,6 +3069,9 @@ const GameViewer = ({
   const narrationAnswerCap = narrationCaps.answerCap;
   const { maxTokens: reserveTokens, margin: historyMargin } = historyReserve(narrationEndpoint.hosted === true, outputReserve(narrationCaps.reserve));
 
+  // Which memories Narration and Planning send. Null is as many as fit.
+  const memoryLimit = limitMemories ? storedMemoryLimit : null;
+
   const getTrimmedMessageHistory = useCallback((
     promptTokens = 0, action = "", relevanceScores: Map<string, number> | null = null, actionVec: Float32Array | null = null, liveRecall = false,
     turnView: HistoryTurnView = {},
@@ -3118,9 +3122,9 @@ const GameViewer = ({
         recapPrompt: recapUserPrompt,
         nowLine,
         relevanceScores,
-        bandCap: semanticMemory ? semanticBandCap : 0,
+        memoryLimit,
+        memoryPriority,
         stickyIds: recall.stickyIds,
-        protectEnds: sceneRecall,
         semanticRehydrate: recall.scenes,
         rehydratePrompt: rehydrateUserPrompt,
         notes: effectiveNotes,
@@ -3149,10 +3153,10 @@ const GameViewer = ({
     return buildVerbatimHistory(turns, contextWindow, promptTokens, reserveTokens, effectiveNotes, recapUserPrompt, stripMedia, {
       margin: historyMargin, budgetCap: turnView.budgetCap,
     });
-  }, [stripMedia, fullMessageHistory, contextWindow, reserveTokens, historyMargin, memoryDigests, semanticMemory, sceneRecall, semanticBandCap, dictionary, allEntities, narrationVerbatimTurns, getMilestoneDrop, recapUserPrompt, rehydrateUserPrompt, currentLocation, parseEffectiveTurns, effectiveNotes, timeContext, gameTime, calendar, nowLinePrompt, setContextMemoryIds, setRehydratedMemoryIds]);
+  }, [stripMedia, fullMessageHistory, contextWindow, reserveTokens, historyMargin, memoryDigests, memoryLimit, memoryPriority, sceneRecall, dictionary, allEntities, narrationVerbatimTurns, getMilestoneDrop, recapUserPrompt, rehydrateUserPrompt, currentLocation, parseEffectiveTurns, effectiveNotes, timeContext, gameTime, calendar, nowLinePrompt, setContextMemoryIds, setRehydratedMemoryIds]);
 
   const modelNeeds = embeddingModelNeeds({
-    memoryDigests, semanticMemory, sceneRecall, semanticLore, thinkingMode, characterDiaries, limitDiaryEntries, diaryEntryLimit, diaryPriority,
+    memoryDigests, limitMemories, memoryLimit: storedMemoryLimit, memoryPriority, sceneRecall, semanticLore, thinkingMode, characterDiaries, limitDiaryEntries, diaryEntryLimit, diaryPriority,
   });
   const needsModel = needsEmbeddingModel(modelNeeds);
   // The recall Tool searches the memories, so with Memory Summaries off it has none to index. It uses a model on the
@@ -3162,7 +3166,7 @@ const GameViewer = ({
     [memoryDigests, allTools, enabledTools, toolsEnabled, worldTools, resolveEndpointForKind],
   );
   useRecallModel(recallSearches);
-  const indexesMemories = modelNeeds.memories || modelNeeds.sceneRecall || recallSearches;
+  const indexesMemories = modelNeeds.memoryPriority || modelNeeds.sceneRecall || recallSearches;
   const indexesDiaries = modelNeeds.diaryPriority || (recallSearches && characterDiaries);
   const indexesLore = modelNeeds.lore;
 
@@ -3190,14 +3194,14 @@ const GameViewer = ({
     [needsModel, embedQuery],
   );
 
-  // Semantic memory: score every digest against the current action so band trimming can drop the least
-  // relevant memory instead of the oldest. Null on ANY miss (feature off, no action vector, a digest
-  // not yet embedded) — banding then falls back to oldest-first; a degraded score set must never
-  // silently change which memories ride.
+  // Memory Priority: score every digest against the current action, so the band can keep the most relevant
+  // ones beside the newest. Null on ANY miss (all newest, no action vector, a digest not yet embedded) —
+  // banding then takes the newest; a degraded score set must never silently change which memories ride.
+  const ranksMemories = modelNeeds.memoryPriority;
   const computeRelevanceScores = useCallback((actionVec: Float32Array | null): Map<string, number> | null => {
-    if (!actionVec || !semanticMemory || !memoryDigests) return null;
+    if (!actionVec || !ranksMemories) return null;
     return buildRelevanceScores(parseEffectiveTurns(fullMessageHistory), actionVec, embedVectorsRef.current);
-  }, [semanticMemory, memoryDigests, fullMessageHistory, parseEffectiveTurns]);
+  }, [ranksMemories, fullMessageHistory, parseEffectiveTurns]);
 
   // Drive body morphs from the viewed stats (live on the latest page, the paged turn's when viewing the
   // past): each stat's bound sliders track its value (min→max → 0→1 influence), so the avatar re-morphs to
@@ -4424,7 +4428,9 @@ const GameViewer = ({
           milestoneDrop: getMilestoneDrop(plannerTurns),
           recapPrompt: recapUserPrompt,
           relevanceScores,
-          bandCap: semanticMemory ? semanticBandCap : 0,
+          memoryLimit,
+          memoryPriority,
+          memoryFloor: narrationVerbatimTurns,
           stickyIds: lastBandIdsRef.current,
           notes: effectiveNotes,
           fallbackLastStory: lastStory,
@@ -6154,7 +6160,7 @@ const GameViewer = ({
   // turn digests, diary entries and dictionary entries — so scoring is a sync lookup.
   // Cache-first (IndexedDB, hash-keyed so save/world switches just repopulate), then batch-embeds the
   // rest in the worker. Runs off the LLM path entirely — it only serializes against itself. Until an
-  // item is covered it simply can't score (band: fail open to oldest-first; lore: entry can't fire).
+  // item is covered it simply can't score (band: the newest go in; lore: entry can't fire).
   useEffect(() => {
     if (!(needsModel || recallSearches) || embedDrainingRef.current) return;
     if (!isEmbeddingModelReady()) {

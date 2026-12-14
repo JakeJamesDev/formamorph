@@ -1,6 +1,6 @@
 /**
  * The semantic search source: ranks guide sections by meaning. The section vectors ship with the app, and
- * the question is embedded on the device with the semantic-memory model.
+ * the question is embedded on the device with the embedding model.
  */
 import type { Embedder } from '@/lib/embedder';
 import { embedTexts, openCachedEmbeddingModel } from '@/lib/embeddingWorkerClient';

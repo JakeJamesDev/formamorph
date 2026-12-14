@@ -1,5 +1,5 @@
 /**
- * Singleton client for the semantic-memory embedding worker. Same request/response contract as
+ * Singleton client for the embedding worker. Same request/response contract as
  * createWorkerClient (ids, failAll on worker error) extended with download-progress events, which
  * the shared factory has no channel for — progress messages invoke the request's callback without
  * settling its promise.

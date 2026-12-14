@@ -153,16 +153,6 @@
       "description": "Condensa los turnos antiguos para que las historias largas sigan siendo coherentes",
       "info": "Los turnos recientes se conservan palabra por palabra; los antiguos se reducen a un resumen que la IA sigue leyendo.\n\nEjecuta una solicitud extra por turno. Edita su prompt en **Prompts → Resúmenes**."
     },
-    "semanticMemory": {
-      "label": "Memoria semántica",
-      "description": "Conserva las memorias más relevantes para tu acción",
-      "info": "Cuando ya no caben todas las memorias, conserva las más **relevantes para tu acción actual** en lugar de descartar las más antiguas.\n\n- Ejecuta un modelo pequeño **en tu dispositivo**\n- Descarga el modelo una sola vez, cuando la activas\n- Nada de tu historia sale de tu dispositivo"
-    },
-    "memoryCap": {
-      "label": "Límite de memorias",
-      "description": "Limita cuántas memorias recibe la IA en cada turno",
-      "info": "Solo se conservan las memorias más relevantes, aunque quepan más.\n\n- Prompts más pequeños y precisos en historias largas\n- El comienzo de la historia y las memorias más nuevas siempre se conservan\n- Desactivado conserva todo lo que cabe"
-    },
     "sceneRecall": {
       "label": "Recuerdo de escenas",
       "description": "Recupera una escena pasada completa cuando tu acción vuelve a ella",
@@ -186,7 +176,7 @@
     "semanticLore": {
       "label": "Lore semántico",
       "description": "Activa entradas del diccionario por significado además de por palabra clave",
-      "info": "Escribe *“la torre en ruinas”* y una entrada *Faro antiguo* puede activarse sin que aparezca ninguna de sus palabras clave.\n\n- La activación por palabra clave no cambia; esto solo **agrega** entradas\n- Usa el mismo modelo en el dispositivo que **Memoria semántica**"
+      "info": "Escribe *“la torre en ruinas”* y una entrada *Faro antiguo* puede activarse sin que aparezca ninguna de sus palabras clave.\n\n- La activación por palabra clave no cambia; esto solo **agrega** entradas\n- Usa el mismo modelo en el dispositivo que **Recuerdo de escenas**"
     },
     "describeNewCharacters": {
       "label": "Describir personajes nuevos",

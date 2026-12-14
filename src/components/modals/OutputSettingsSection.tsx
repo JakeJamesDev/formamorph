@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { i18n } from '@/i18n/instance';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
 import { TURN_TIME_UNITS, joinTurnHours, splitTurnHours, type TurnTimeUnit } from '@/lib/gameClock';
-import { CONTINUE_CHOICE_MODES, MIN_DIARY_ENTRY_LIMIT, type ContinueChoiceMode } from '@/contexts/settingsDefaults';
+import { CONTINUE_CHOICE_MODES, MIN_DIARY_ENTRY_LIMIT, MIN_MEMORY_LIMIT, type ContinueChoiceMode } from '@/contexts/settingsDefaults';
 import { Row, CheckRow, Section, SubGroup, OptionSwitcher, CheckboxOptionGroup, LimitRow } from '@/components/SettingsRows';
 import { Hint } from '@/components/ui/typography';
 import { settingsCopy, settingsOptions, reasoningEffortHelp, reasoningNotes, toolsNotes, type SettingOptionCopy } from '@/components/modals/settingsCopy';
@@ -27,7 +27,7 @@ const THINKING_OPTIONS: readonly SettingOptionCopy<ThinkingMode>[] = settingsOpt
 
 /** The settings that give the model a use by going on, and the limits that do it by their number. */
 type ModelSwitch = { [K in keyof EmbeddingModelSettings]: EmbeddingModelSettings[K] extends boolean ? K : never }[keyof EmbeddingModelSettings];
-type ModelLimit = 'diaryEntryLimit';
+type ModelLimit = 'memoryLimit' | 'diaryEntryLimit';
 
 /** The Settings Output tab body: what the AI produces each turn, and what it carries forward. */
 export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }: {
@@ -51,8 +51,9 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
     capabilityModelName, recheckCapability,
     toolsEnabled, setToolsEnabled,
     memoryDigests, setMemoryDigests,
-    semanticMemory, setSemanticMemory,
-    semanticBandCap, setSemanticBandCap,
+    limitMemories, setLimitMemories,
+    memoryLimit, setMemoryLimit,
+    memoryPriority, setMemoryPriority,
     sceneRecall, setSceneRecall,
     timeContext, setTimeContext,
     aiClock, setAiClock,
@@ -114,16 +115,24 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
     changeModelUse('diaryPriority', { thinkingMode: next });
   };
   // A release away from Newest starts the download again after a failure, also where the use is not new.
-  const releaseDiaryPriority = (share: number) => {
-    setDiaryPriority(share);
-    if (embeddingModelNeeds({ ...source, diaryPriority: share }).diaryPriority) embeddingModel.start('diaryPriority');
-    else endModelUse(source, { ...source, diaryPriority: share });
+  const releasePriority = (key: 'memoryPriority' | 'diaryPriority', store: (share: number) => void) => (share: number) => {
+    store(share);
+    if (embeddingModelNeeds({ ...source, [key]: share })[key]) embeddingModel.start(key);
+    else endModelUse(source, { ...source, [key]: share });
   };
   const modelRow = (row: EmbeddingModelRow, options?: Pick<ComponentProps<typeof ModelHint>, 'showsSize' | 'reason' | 'reasons'>) => ({
     ...rowCopy(row),
     hint: <ModelHint row={row} model={embeddingModel} description={settingsCopy()[row].description} {...options} />,
   });
-  const needsSummaries = t(($) => $.settings.copy.sceneRecall.needsMemorySummaries);
+  const limitNeedsSummaries = t(($) => $.settings.copy.limitMemories.needsMemorySummaries);
+  const sceneNeedsSummaries = t(($) => $.settings.copy.sceneRecall.needsMemorySummaries);
+  // Why Memory Priority has no effect, shown in place of its description.
+  const memoryPriorityReasons = {
+    summaries: t(($) => $.settings.copy.memoryPriority.needsMemorySummaries),
+    tooLow: t(($) => $.settings.copy.memoryPriority.limitTooLow),
+  };
+  const memoryPriorityOff = !memoryDigests ? memoryPriorityReasons.summaries
+    : limitMemories && highestRelevant('memories', memoryLimit) === 0 ? memoryPriorityReasons.tooLow : null;
   const diaryLimitNeedsDiaries = t(($) => $.settings.copy.limitDiaryEntries.needsCharacterDiaries);
   // Why Diary Priority has no effect, shown in place of its description.
   const diaryPriorityReasons = {
@@ -272,36 +281,36 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
         onChange={modelToggle('memorySummaries', 'memoryDigests', setMemoryDigests)}
         {...modelRow('memorySummaries', { showsSize: false })}
       />
-      {memoryDigests && (
-        <SubGroup>
-        <CheckRow
-          htmlFor="semanticMemory"
-          checked={semanticMemory}
-          onChange={modelToggle('semanticMemory', 'semanticMemory', setSemanticMemory)}
-          {...modelRow('semanticMemory')}
+      <SubGroup>
+      <LimitRow
+        id="limitMemories"
+        limited={limitMemories}
+        onLimitedChange={modelToggle('limitMemories', 'limitMemories', setLimitMemories)}
+        value={memoryLimit}
+        {...modelLimit('limitMemories', 'memoryLimit', setMemoryLimit)}
+        min={MIN_MEMORY_LIMIT}
+        disabled={!memoryDigests}
+        {...modelRow('limitMemories', {
+          showsSize: false, reason: memoryDigests ? null : limitNeedsSummaries, reasons: [limitNeedsSummaries],
+        })}
+      />
+      <Row muted={!!memoryPriorityOff} {...modelRow('memoryPriority', { reason: memoryPriorityOff, reasons: Object.values(memoryPriorityReasons) })}>
+        <PrioritySlider
+          kind="memories"
+          label={settingsCopy().memoryPriority.label}
+          limit={limitMemories ? memoryLimit : null}
+          share={memoryPriority}
+          onRelease={releasePriority('memoryPriority', setMemoryPriority)}
+          disabled={!!memoryPriorityOff}
         />
-        {semanticMemory && (
-          <SubGroup>
-          {/* A stored 0 is no cap, so turning it back on starts from the default. */}
-          <LimitRow
-            id="memoryCap"
-            limited={semanticBandCap > 0}
-            onLimitedChange={(limited) => setSemanticBandCap(limited ? 12 : 0)}
-            value={semanticBandCap > 0 ? semanticBandCap : 12}
-            onValueChange={setSemanticBandCap}
-            min={3}
-            {...rowCopy('memoryCap')}
-          />
-          </SubGroup>
-        )}
-        </SubGroup>
-      )}
+      </Row>
+      </SubGroup>
       <CheckRow
         htmlFor="sceneRecall"
         checked={sceneRecall}
         onChange={modelToggle('sceneRecall', 'sceneRecall', setSceneRecall)}
         disabled={!memoryDigests}
-        {...modelRow('sceneRecall', { reason: memoryDigests ? null : needsSummaries, reasons: [needsSummaries] })}
+        {...modelRow('sceneRecall', { reason: memoryDigests ? null : sceneNeedsSummaries, reasons: [sceneNeedsSummaries] })}
       />
       </Section>
 
@@ -325,7 +334,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
       {!aiClock && <TimePerTurnRow hours={fixedTurnHours} onChange={setFixedTurnHours} />}
       </Section>
 
-      {/* Semantic Lore acts on the dictionary. It shares Semantic Memory's on-device model. */}
+      {/* Semantic Lore acts on the dictionary. It shares the on-device model of Memory Priority and Scene Recall. */}
       <Section title={t(($) => $.settings.outputSettingsSection.loreTitle)} hint={t(($) => $.settings.outputSettingsSection.loreHint)}>
       <CheckRow
         htmlFor="semanticLore"
@@ -372,7 +381,7 @@ export function OutputSettingsSection({ source, mode, nativeReasoningRuledOut }:
             label={settingsCopy().diaryPriority.label}
             limit={limitDiaryEntries ? diaryEntryLimit : null}
             share={diaryPriority}
-            onRelease={releaseDiaryPriority}
+            onRelease={releasePriority('diaryPriority', setDiaryPriority)}
             disabled={!!diaryPriorityOff}
           />
         </Row>

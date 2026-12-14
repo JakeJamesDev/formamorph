@@ -36,11 +36,11 @@ function mount(stored: Record<string, string | boolean | number> = {}) {
 
 const box = (name: string) => screen.getByRole('checkbox', { name });
 const row = (name: string) => within(box(name).closest<HTMLElement>('.grid')!);
-const slider = () => screen.getByRole('slider', { name: 'Diary Priority' });
-const sliderRow = () => within(slider().closest<HTMLElement>('.gap-x-4')!);
-const limitRow = () => within(box('Limit Diary Entries').closest<HTMLElement>('.gap-x-4')!);
-const limitField = () => screen.getByRole('spinbutton', { name: 'Limit Diary Entries' });
-const pressKey = async (key: string) => { slider().focus(); await userEvent.keyboard(`{${key}}`); };
+const slider = (name = 'Diary Priority') => screen.getByRole('slider', { name });
+const sliderRow = (name?: string) => within(slider(name).closest<HTMLElement>('.gap-x-4')!);
+const limitRow = (name = 'Limit Diary Entries') => within(box(name).closest<HTMLElement>('.gap-x-4')!);
+const limitField = (name = 'Limit Diary Entries') => screen.getByRole('spinbutton', { name });
+const pressKey = async (key: string, name?: string) => { slider(name).focus(); await userEvent.keyboard(`{${key}}`); };
 /** Staged Thinking with diaries on, the only place Diary Priority has an effect. */
 const DIARIES = { thinkingMode: 'staged', characterDiaries: true };
 const toggle = (name: string) => act(async () => { fireEvent.click(box(name)); });
@@ -69,7 +69,7 @@ describe('a row that starts the model download', () => {
     await report(5 * MB, 20 * MB);
     expect(row('Semantic Lore').getByText('5 / 20 MB')).toBeInTheDocument();
     expect(screen.getAllByRole('progressbar')).toHaveLength(1);
-    expect(box('Semantic Memory')).not.toBeChecked();
+    expect(box('Scene Recall')).not.toBeChecked();
 
     await finish();
     expect(screen.queryByRole('progressbar')).toBeNull();
@@ -99,9 +99,9 @@ describe('a row that starts the model download', () => {
     mount();
     await toggle('Semantic Lore');
     await loads(1);
-    await toggle('Semantic Memory');
+    await toggle('Scene Recall');
     await report(5 * MB, 20 * MB);
-    for (const name of ['Semantic Lore', 'Semantic Memory']) expect(row(name).getByText('5 / 20 MB'), name).toBeInTheDocument();
+    for (const name of ['Semantic Lore', 'Scene Recall']) expect(row(name).getByText('5 / 20 MB'), name).toBeInTheDocument();
     expect(device.loads()).toBe(1);
   });
 
@@ -109,12 +109,12 @@ describe('a row that starts the model download', () => {
     mount();
     await toggle('Semantic Lore');
     await loads(1);
-    await toggle('Semantic Memory');
+    await toggle('Scene Recall');
     await fail('network down');
     expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(2);
-    await userEvent.click(row('Semantic Memory').getByRole('button', { name: 'Retry' }));
+    await userEvent.click(row('Scene Recall').getByRole('button', { name: 'Retry' }));
     await loads(2);
-    for (const name of ['Semantic Lore', 'Semantic Memory']) expect(row(name).getByRole('progressbar'), name).toBeInTheDocument();
+    for (const name of ['Semantic Lore', 'Scene Recall']) expect(row(name).getByRole('progressbar'), name).toBeInTheDocument();
   });
 
   it('keeps the progress, and later the error, when Settings closes and opens again', async () => {
@@ -136,7 +136,7 @@ describe('a row that starts the model download', () => {
     mount();
     await toggle('Semantic Lore');
     await loads(1);
-    await toggle('Semantic Memory');
+    await toggle('Scene Recall');
     await toggle('Semantic Lore');
     expect(row('Semantic Lore').queryByRole('progressbar')).toBeNull();
     await fail('network down');
@@ -146,8 +146,8 @@ describe('a row that starts the model download', () => {
     expect(row('Semantic Lore').getByRole('progressbar')).toBeInTheDocument();
   });
 
-  it('can be Scene Recall, while Semantic Memory waits quietly', async () => {
-    mount({ semanticMemory: true });
+  it('can be Scene Recall, while Memory Priority waits quietly', async () => {
+    mount({ memoryPriority: 0.5 });
     void loadEmbeddingModel('game').catch(() => {});
     await loads(1);
     expect(screen.queryByRole('progressbar')).toBeNull();
@@ -157,16 +157,20 @@ describe('a row that starts the model download', () => {
     expect(device.loads()).toBe(1);
   });
 
-  it('can be Diary Priority, away from Newest and not at it', async () => {
-    mount(DIARIES);
-    await pressKey('ArrowLeft');
+  it.each([
+    ['Diary Priority', {}],
+    ['Memory Priority', {}],
+    ['Memory Priority', { limitMemories: true }],
+  ])('can be %s, away from Newest and not at it, with %o', async (name, stored) => {
+    mount({ ...DIARIES, ...stored });
+    await pressKey('ArrowLeft', name);
     await idle();
     expect(device.loads()).toBe(0);
-    await pressKey('ArrowRight');
+    await pressKey('ArrowRight', name);
     await loads(1);
-    expect(sliderRow().getByRole('progressbar')).toBeInTheDocument();
+    expect(sliderRow(name).getByRole('progressbar')).toBeInTheDocument();
     expect(screen.getAllByRole('progressbar')).toHaveLength(1);
-    await pressKey('ArrowLeft');
+    await pressKey('ArrowLeft', name);
     expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
@@ -218,6 +222,26 @@ describe('a row that starts the model download', () => {
     expect(limitRow().getByRole('progressbar')).toBeInTheDocument();
   });
 
+  it('can be Limit Memories, when its number or no limit leaves room for a stored share', async () => {
+    const TIGHT = { limitMemories: true, memoryLimit: 3, memoryPriority: 0.5 };
+    mount(TIGHT);
+    await idle();
+    expect(device.loads()).toBe(0);
+    await userEvent.type(limitField('Limit Memories'), '2'); // 32
+    await loads(1);
+    expect(limitRow('Limit Memories').getByRole('progressbar')).toBeInTheDocument();
+    cleanup();
+    await resetEmbeddingModel();
+    localStorage.clear();
+    device = stubEmbeddingDevice();
+
+    mount(TIGHT);
+    await toggle('Limit Memories');
+    await loads(1);
+    expect(limitRow('Limit Memories').getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.getAllByRole('progressbar')).toHaveLength(1);
+  });
+
   it('is in Diary Priority when Staged Thinking goes on above a stored share', async () => {
     mount({ thinkingMode: 'off', characterDiaries: true, diaryPriority: 0.5 });
     await idle();
@@ -233,11 +257,10 @@ describe('a row that starts the model download', () => {
     await loads(1);
     expect(row('Scene Recall').getByRole('progressbar')).toBeInTheDocument();
     expect(screen.getAllByRole('progressbar')).toHaveLength(1);
-    expect(box('Semantic Memory')).not.toBeChecked();
   });
 
   it.each([
-    ['Memory Summaries', 'Semantic Memory', { semanticMemory: true, memoryDigests: false }],
+    ['Memory Summaries', 'Memory Priority', { memoryPriority: 0.5, memoryDigests: false }],
     ['Memory Summaries', 'Scene Recall', { sceneRecall: true, memoryDigests: false }],
     ['Character Diaries', 'Diary Priority', { ...DIARIES, characterDiaries: false, diaryPriority: 0.5 }],
   ])('can be %s, above a stored %s', async (name, _, stored) => {
@@ -250,7 +273,8 @@ describe('a row that starts the model download', () => {
   });
 
   it.each([
-    ['Memory Summaries', 'Semantic Memory', { semanticMemory: true, memoryDigests: false }],
+    // A share of 0.1 rounds to no relevant memory at a limit of 4, so turning the limit on ends the use.
+    ['Memory Summaries', 'Limit Memories', { memoryLimit: 4, memoryPriority: 0.1, memoryDigests: false }],
     ['Memory Summaries', 'Scene Recall', { sceneRecall: true, memoryDigests: false }],
     ['Character Diaries', 'Limit Diary Entries', { ...DIARIES, characterDiaries: false, diaryPriority: 0.5 }],
   ])('clears %s once %s, which gave it the use, goes off', async (name, user, stored) => {
@@ -275,7 +299,7 @@ describe('a row that starts the model download', () => {
 
   it.each([
     ['Memory Summaries', 'no setting below it is on', { memoryDigests: false }],
-    ['Character Diaries', 'Diary Priority is at Newest, also with Semantic Memory on', { ...DIARIES, characterDiaries: false, semanticMemory: true, memoryDigests: false }],
+    ['Character Diaries', 'Diary Priority is at Newest, also with Memory Priority away from it', { ...DIARIES, characterDiaries: false, memoryPriority: 0.5, memoryDigests: false }],
   ])('is not %s while %s', async (name, _, stored) => {
     mount(stored);
     await toggle(name);
@@ -291,11 +315,11 @@ describe('the Scene Recall row', () => {
     await toggle('Memory Summaries');
     expect(box('Scene Recall')).toBeDisabled();
     expect(box('Scene Recall')).toBeChecked();
-    expect(row('Scene Recall').getByText('Needs Memory Summaries')).toBeInTheDocument();
+    expect(row('Scene Recall').getByText('Needs “Memory Summaries”')).toBeInTheDocument();
     await toggle('Memory Summaries');
     expect(box('Scene Recall')).toBeEnabled();
     expect(box('Scene Recall')).toBeChecked();
-    expect(row('Scene Recall').queryByText('Needs Memory Summaries', { ignore: '[aria-hidden] *' })).toBeNull();
+    expect(row('Scene Recall').queryByText('Needs “Memory Summaries”', { ignore: '[aria-hidden] *' })).toBeNull();
   });
 });
 
@@ -320,7 +344,7 @@ describe('the download size', () => {
   it('shows in each row that can download while the model is missing, and goes when it arrives', async () => {
     mount(DIARIES);
     await waitFor(() => expect(row('Semantic Lore').getByText(SIZE)).toBeInTheDocument());
-    expect(row('Semantic Memory').getByText(SIZE)).toBeInTheDocument();
+    expect(sliderRow('Memory Priority').getByText(SIZE)).toBeInTheDocument();
     expect(row('Scene Recall').getByText(SIZE)).toBeInTheDocument();
     expect(sliderRow().getByText(SIZE)).toBeInTheDocument();
     expect(screen.getAllByText(SIZE)).toHaveLength(4);
@@ -376,34 +400,34 @@ describe('the release of the model', () => {
   it('waits for the last setting that uses it', async () => {
     mount();
     await toggle('Semantic Lore');
-    await toggle('Semantic Memory');
+    await pressKey('ArrowRight', 'Memory Priority');
     await waitFor(() => expect(isEmbeddingModelReady()).toBe(true));
     await toggle('Semantic Lore');
     await idle();
     expect(isEmbeddingModelReady()).toBe(true);
-    await toggle('Semantic Memory');
+    await pressKey('Home', 'Memory Priority');
     await waitFor(() => expect(isEmbeddingModelReady()).toBe(false));
   });
 
-  it('waits for Scene Recall after Semantic Memory goes off', async () => {
-    mount({ semanticMemory: true, sceneRecall: true });
+  it('waits for Scene Recall after Memory Priority goes back to Newest', async () => {
+    mount({ memoryPriority: 0.5, sceneRecall: true });
     await loadEmbeddingModel('game');
-    await toggle('Semantic Memory');
+    await pressKey('Home', 'Memory Priority');
     await idle();
     expect(isEmbeddingModelReady()).toBe(true);
     await toggle('Scene Recall');
     await waitFor(() => expect(isEmbeddingModelReady()).toBe(false));
   });
 
-  it.each(['semanticMemory', 'sceneRecall'])('follows Memory Summaries, which %s needs', async (key) => {
-    mount({ [key]: true });
+  it.each<Record<string, boolean | number>>([{ memoryPriority: 0.5 }, { sceneRecall: true }])('follows Memory Summaries, which %o needs', async (stored) => {
+    mount(stored);
     await loadEmbeddingModel('game');
     await toggle('Memory Summaries');
     await waitFor(() => expect(isEmbeddingModelReady()).toBe(false));
   });
 
-  it('does not wait for a Semantic Memory that has no effect', async () => {
-    mount({ semanticMemory: true, memoryDigests: false });
+  it.each<Record<string, boolean | number>>([{ memoryDigests: false }, { limitMemories: true, memoryLimit: 3 }])('does not wait for a Memory Priority that has no effect, with %o', async (stored) => {
+    mount({ memoryPriority: 0.5, ...stored });
     await toggle('Semantic Lore');
     await waitFor(() => expect(isEmbeddingModelReady()).toBe(true));
     await toggle('Semantic Lore');

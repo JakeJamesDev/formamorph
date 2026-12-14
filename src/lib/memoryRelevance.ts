@@ -3,8 +3,8 @@ import { contentHash } from './contentHash';
 import modelPin from './embeddingModelPin.json';
 
 /**
- * Pure scoring core of semantic memory: ranks digest-band memories by relevance to the current action
- * so budget trimming can drop the least relevant instead of the oldest. Kept free of worker/IndexedDB
+ * Pure scoring core of Memory Priority: scores digest-band memories by relevance to the current action, so
+ * the band can keep the most relevant ones beside the newest. Kept free of worker/IndexedDB
  * imports so the math is unit-testable; embedder.ts makes the vectors and embeddingCache keeps them.
  */
 
@@ -55,7 +55,7 @@ export function relevanceScore(cos: number, ageTurns: number): number {
 /** Score every digest-carrying turn against the current-action vector, keyed by turnId. Age is the
  *  turn's distance (in digest-carrying turns) from the newest one. Returns null when any digest lacks
  *  a cached vector or a turnId — all-or-nothing, so every consuming stage either ranks the identical
- *  set or falls back to oldest-first together. */
+ *  set or takes the newest together. */
 export function buildRelevanceScores(
   turns: BandTurn[],
   queryVec: Float32Array,

@@ -29,6 +29,8 @@ import { BEATS_LABEL, isNewPlanner, type CallCost, type HiddenName, type PickedR
 
 /** The app's default for how many recent turns the planner reads word for word. */
 const PLANNER_VERBATIM_TURNS = 1;
+/** The app's default for how many recent turns the narration reads word for word. */
+const NARRATION_VERBATIM_TURNS = 4;
 /** The reply cap of every prompt the probe writes itself, high enough to measure how long the replies run. */
 export const NEW_PLANNER_CAP = 1024;
 /** What the app keeps free of a window beside the reply. */
@@ -56,7 +58,7 @@ export function turnMaterial({ turn, scene, band, off }: PlanningCase): TurnMate
   const history = off.slice(1, -1) as TurnMaterial['trimmedHistory'];
   const planner = buildPlannerBand({
     turns: band, template: defaultThinkingPrompt, ctx, contextWindow: CONTEXT_WINDOW, verbatimFloor: PLANNER_VERBATIM_TURNS, milestoneDrop: null,
-    recapPrompt: defaultRecapUserPrompt, relevanceScores: null, bandCap: 0, stickyIds: null, notes: [], stripMedia: true,
+    recapPrompt: defaultRecapUserPrompt, relevanceScores: null, memoryLimit: null, memoryPriority: 0, memoryFloor: NARRATION_VERBATIM_TURNS, stickyIds: null, notes: [], stripMedia: true,
     fallbackLastStory: String(history.findLast((m) => m.role === 'assistant')?.content ?? ''),
   });
   return {

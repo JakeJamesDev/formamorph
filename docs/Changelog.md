@@ -32,6 +32,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **You can now limit how many diary entries each character reads, and choose between the newest and the most relevant.** In **Settings → Output**, **Limit Diary Entries** starts at 5. Drag **Diary Priority** toward **Most Relevant** to send older entries closest to your action. It replaces Diary Recall and no longer needs **Semantic Memory**.
   - **Memory Settings:**
     - **Scene Recall now works without Semantic Memory, and it can find a scene whose memory the AI didn't get.** It needs Memory Summaries and the on-device model. In a full context, the scene takes the place of some memories. If it was on without Semantic Memory, where it did nothing, it is now off.
+    - **You can now limit how many memories the AI reads, and choose between the newest and the most relevant.** In **Settings → Output**, **Limit Memories** and **Memory Priority** replace Semantic Memory and Memory Cap, and keep your choices. When a story outgrows the context window, the opening now stays in and the next oldest memories leave.
   - **Semantic Memory:**
     - **The recall Tool and Regenerate for an invented entity's description now find memories by meaning with Semantic Memory off.** They use the Semantic Memory model already on your device. Without it, recall matches by words, and Regenerate uses the diary, newest memories or newest turns. Recall finds diary entries by meaning while Character Diaries is on.
   - **Downloads:**

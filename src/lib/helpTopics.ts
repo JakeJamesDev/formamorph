@@ -239,7 +239,7 @@ Turn **Character Diaries** off, and the diaries your save already has still show
 
 Memories under the **Recent** line still go to the AI word for word. A pin on one of them matters only after it ages out.
 
-**Kept isn't the same as sent.** A kept memory is one the story judged worth carrying, or one you pinned. With **Semantic Memory** on, only the kept memories most relevant to your action go to the AI.
+**Kept isn't the same as sent.** A kept memory is one the story judged worth carrying, or one you pinned. **Limit Memories**, or a full context, can leave some of them out. **Memory Priority** sets whether the newest ones go to the AI or the ones most relevant to your action.
 
 | Row | Means |
 |---|---|

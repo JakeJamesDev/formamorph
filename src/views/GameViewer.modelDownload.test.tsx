@@ -137,6 +137,10 @@ describe('the model download that a session starts', () => {
     ['does not start for Diary Priority at Newest', { diaryPriority: '0' }, 0],
     ['does not start for a share with no effect without a limit', { diaryPriority: '0.5', limitDiaryEntries: 'false' }, 0],
     ['does not start for a share with no effect outside Staged Thinking', { diaryPriority: '0.5', thinkingMode: 'off' }, 0],
+    ['starts for Memory Priority away from Newest', { memoryPriority: '0.5' }, 1],
+    ['does not start for Memory Priority at Newest', { memoryPriority: '0', limitMemories: 'true' }, 0],
+    ['does not start for a share with no effect at a limit of 3', { memoryPriority: '1', limitMemories: 'true', memoryLimit: '3' }, 0],
+    ['does not start for Memory Priority with Memory Summaries off', { memoryPriority: '1', memoryDigests: 'false' }, 0],
   ])('%s', async (_, stored, count) => {
     const settings = { semanticLore: 'false', thinkingMode: 'staged', characterDiaries: 'true', ...stored };
     Object.entries(settings).forEach(([key, value]) => localStorage.setItem(`FORMAMORPH_${key}`, value));
@@ -162,7 +166,7 @@ describe('the memories of a resumed story', () => {
     // A vector that an earlier test stored would need no embedding.
     await deleteModelVectors(EMBEDDING_MODEL_ID);
     localStorage.setItem('FORMAMORPH_semanticLore', 'false');
-    localStorage.setItem('FORMAMORPH_semanticMemory', 'true');
+    localStorage.setItem('FORMAMORPH_memoryPriority', '1');
   });
 
   it('are embedded when the model is ready, with no change to the story', async () => {
@@ -189,7 +193,7 @@ describe('the memories of a resumed story', () => {
 });
 
 describe('a download that the help window started, in Settings', () => {
-  it('shows no progress and no error while Semantic Memory and Semantic Lore are off', async () => {
+  it('shows no progress and no error while no setting needs the model', async () => {
     localStorage.setItem('FORMAMORPH_semanticLore', 'false');
     await play();
     openSettings();

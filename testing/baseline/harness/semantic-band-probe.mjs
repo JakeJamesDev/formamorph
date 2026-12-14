@@ -1,14 +1,14 @@
-// Semantic-band probe — A/Bs the two digest-band trim strategies (A = oldest-first, the shipped default;
-// B = relevance-ranked, the Semantic Memory toggle) on a fixed 28-digest story with planted old facts
+// Semantic-band probe — A/Bs the two digest-band trim strategies (A = all newest, the shipped default;
+// B = the Most Relevant end of Memory Priority) on a fixed 28-digest story with planted old facts
 // (../semantic-band-cases.json). Two stages:
 //   1. TRIM (deterministic, no LLM): embeds digests + each case's query with the same model the app
-//      uses, replicates buildBandedHistory's drop loops, and reports which digests survive each
+//      uses, drops in the app's own order (memoryKeepOrder), and reports which digests survive each
 //      strategy under a budget squeeze. This is the causal layer — B "wins" a case by keeping the
 //      planted digest that A discards.
 //   2. RECALL (LLM): sends the real narration system prompt + each strategy's recap band and counts
 //      mustRecall token hits in the prose. Tokens never appear in the action text, so a hit proves the
 //      band carried the memory. Run on both test targets.
-// Scoring constants (half-life) and prompts are grabbed from src at runtime so the probe can't drift.
+// Scoring constants, the keep order and prompts come from src so the probe can't drift.
 //
 // Usage:
 //   npx vite-node testing/baseline/harness/semantic-band-probe.mjs -- --stage trim [--budget 340]
@@ -18,6 +18,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadEmbedder } from "@/lib/embedder";
+import { memoryKeepOrder, PROTECTED } from "@/lib/entrySplit";
 import { EMBEDDING_MODEL_ID, relevanceScore, RELEVANCE_HALF_LIFE_TURNS as HALF_LIFE } from "@/lib/memoryRelevance";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -31,14 +32,14 @@ const model = argVal("--model", "default");
 const only = argVal("--only");
 const runs = Number(argVal("--runs", "3"));
 const budget = Number(argVal("--budget", "340")); // band token budget; default forces ~8 of 28 digests out
-const cap = Number(argVal("--cap", "0")); // always-on top-K cap (step 3); 0 = off. Pair with a huge --budget to isolate it.
+const cap = Number(argVal("--cap", "0")); // Limit Memories for arm B; 0 = off. Pair with a huge --budget to isolate it.
 const maxTokens = Number(argVal("--max", "400"));
 const token = argVal("--token", process.env.PROBE_TOKEN || "");
 
 const fixture = JSON.parse(await readFile(path.resolve(HARNESS_DIR, "../semantic-band-cases.json"), "utf8"));
 const { world, playerTrait, location, digests, cases } = fixture;
 
-// --- grab real prompt text + scoring constants from src (no drift) ---
+// --- grab real prompt text from src (no drift) ---
 const promptsSrc = await readFile(path.join(REPO_ROOT, "src/components/game/GamePrompts.ts"), "utf8");
 const grab = (name) => {
   const at = promptsSrc.indexOf(name + " = `");
@@ -50,8 +51,6 @@ const grab = (name) => {
 };
 const SYS = grab("defaultSystemPrompt");
 const RECAP = grab("defaultRecapUserPrompt");
-const bandingSrc = await readFile(path.join(REPO_ROOT, "src/lib/turnBanding.ts"), "utf8");
-const RECENT_IMMUNE = Number(bandingSrc.match(/RANKED_RECENT_IMMUNE = (\d+)/)[1]);
 
 // --- replicate the app's band math (turnBanding.ts) ---
 const estimateTokens = (chars) => Math.ceil(Math.max(0, chars) / 4);
@@ -70,34 +69,18 @@ const nowLineFor = (c) => {
   return `Now you are at ${location}${present}; the scene is already underway.`;
 };
 
-// A: production oldest-first (bandTurns.slice(1) until it fits).
-const trimOldest = (items, nowLine) => {
-  let band = [...items];
-  while (bandCost(band.map((i) => i.text), nowLine) > budget && band.length > 0) band = band.slice(1);
-  return band;
-};
-// B: production ranked drop — index 0 and the newest RECENT_IMMUNE are protected; the middle competes;
-// an all-protected band falls back to oldest-first (mirrors buildBandedHistory exactly).
-const trimRanked = (items, scores, nowLine) => {
-  let band = [...items];
-  const dropLowest = () => {
-    const lastEligible = band.length - 1 - RECENT_IMMUNE;
-    if (lastEligible < 1) return false;
-    let lowest = 1;
-    for (let i = 2; i <= lastEligible; i++) if (scores.get(band[i].idx) < scores.get(band[lowest].idx)) lowest = i;
-    band = band.slice(0, lowest).concat(band.slice(lowest + 1));
-    return true;
-  };
-  while (bandCost(band.map((i) => i.text), nowLine) > budget && band.length > 0) {
-    if (!dropLowest()) band = band.slice(1);
+// The largest set of the app's keep order that is within the limit and the budget.
+const trim = (items, share, scoreAt, limit, nowLine) => {
+  const order = memoryKeepOrder(items.length, share, scoreAt);
+  const total = limit > 0 ? Math.min(limit, order.length) : order.length;
+  for (let n = total; n > 0; n--) {
+    const band = order.slice(0, n).sort((a, b) => a - b).map((i) => items[i]);
+    if (bandCost(band.map((i) => i.text), nowLine) <= budget) return band;
   }
-  // Always-on top-K cap (step 3), mirroring buildBandedHistory: protected-ends floor applies.
-  if (cap > 0) {
-    const floor = Math.max(cap, 1 + RECENT_IMMUNE);
-    while (band.length > floor && dropLowest()) { /* trimmed */ }
-  }
-  return band;
+  return [];
 };
+const trimOldest = (items, nowLine) => trim(items, 0, null, 0, nowLine);
+const trimRanked = (items, scores, nowLine) => trim(items, 1, (i) => scores.get(items[i].idx), cap, nowLine);
 
 // --- embeddings (same model id as the app; node caches under ~/.cache/huggingface) ---
 console.log(`Loading ${EMBEDDING_MODEL_ID} (q8, first run downloads ~23 MB)…`);
@@ -143,11 +126,11 @@ if (stage === "trim") {
       console.log(`  target #${c.targetIndex} "${digests[c.targetIndex].slice(0, 60)}…"`);
       console.log(`  survives: A=${aKeep ? "KEPT" : "dropped"}  B=${bKeep ? "KEPT" : "dropped"}  ${!aKeep && bKeep ? "→ B WIN" : aKeep && bKeep ? "(both keep — squeeze harder?)" : bKeep ? "" : "→ B MISS"}`);
     } else {
-      // Control: the recency guard's contract — the newest RECENT_IMMUNE digests always survive in B.
-      const guarded = items.slice(-RECENT_IMMUNE).map((i) => i.idx);
+      // Control: the recency guard's contract — the newest PROTECTED.memories.newest digests always survive in B.
+      const guarded = items.slice(-PROTECTED.memories.newest).map((i) => i.idx);
       controlOk = guarded.every((i) => bIdx.has(i));
       const newest6 = items.slice(-6).filter((i) => bIdx.has(i.idx)).length;
-      console.log(`  control: guarded newest ${RECENT_IMMUNE} survive in B = ${controlOk ? "YES" : "NO — guard broken"} · newest 6 kept: ${newest6}/6`);
+      console.log(`  control: guarded newest ${PROTECTED.memories.newest} survive in B = ${controlOk ? "YES" : "NO — guard broken"} · newest 6 kept: ${newest6}/6`);
     }
     console.log(`  opening #0: A=${aIdx.has(0) ? "kept" : "DROPPED"}  B=${bIdx.has(0) ? "kept (immune)" : "DROPPED (bug!)"}`);
   }
@@ -215,5 +198,5 @@ if (stage === "recall") {
     }
   }
   const pct = (t) => (t.total ? `${t.hits}/${t.total} (${Math.round((100 * t.hits) / t.total)}%)` : "n/a");
-  console.log(`\nRecall — A oldest-first: ${pct(tally.A)} · B ranked: ${pct(tally.B)}`);
+  console.log(`\nRecall — A all newest: ${pct(tally.A)} · B ranked: ${pct(tally.B)}`);
 }

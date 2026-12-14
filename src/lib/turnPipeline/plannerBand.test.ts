@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildPlannerBand, type PlannerBandInput } from './plannerBand';
-import type { BandTurn } from '../turnBanding';
+import { buildBandedHistory, type BandTurn } from '../turnBanding';
 
 const turn = (i: number, summary?: string): BandTurn => ({
   index: i,
@@ -19,7 +19,9 @@ const base = (over: Partial<PlannerBandInput> = {}): PlannerBandInput => ({
   milestoneDrop: null,
   recapPrompt: 'What has happened so far:',
   relevanceScores: null,
-  bandCap: 0,
+  memoryLimit: null,
+  memoryPriority: 0,
+  memoryFloor: 1,
   stickyIds: null,
   notes: [],
   fallbackLastStory: 'NARRATION FROM THE WIDER WINDOW',
@@ -64,9 +66,28 @@ describe('buildPlannerBand', () => {
     const narrow = buildPlannerBand(base({ turns, contextWindow: 1000 }));
     const digests = ({ recap }: { recap: string }) => (recap.match(/Digest \d+:/g) ?? []).length;
     expect(digests(wide)).toBeGreaterThan(digests(narrow));
-    // Unscored, the budget loop drops from the oldest, so what survives is the recent tail.
+    // The opening and the recent tail stay, and the next oldest leave.
     expect(narrow.recap).toContain('Digest 19:');
-    expect(narrow.recap).not.toContain('Digest 1:');
+    expect(narrow.recap).toContain('Digest 1:');
+    expect(narrow.recap).not.toContain('Digest 2:');
+  });
+
+  it('holds the memories narration sends, then the summaries of the turns narration has word for word', () => {
+    const turns = Array.from({ length: 20 }, (_, i) => ({ ...turn(i + 1, `Digest ${i + 1}:`), importance: 1 + (i % 3) }));
+    const relevanceScores = new Map(turns.map((t) => [t.turnId!, ((t.index * 7) % 11) / 11]));
+    const settings = { relevanceScores, memoryLimit: 8, memoryPriority: 0.6, recapPrompt: 'What has happened so far:' };
+    const narration = buildBandedHistory({
+      turns, contextWindow: 32000, promptTokens: 0, maxTokens: 0, verbatimFloor: 4, keywords: [], actionEntities: [], rehydrateCap: 0, ...settings,
+    }).bandTurnIds;
+    expect(narration).toHaveLength(8);
+    // In play, Planning reads the memories narration just sent as last turn's.
+    const { recap } = buildPlannerBand(base({ turns, contextWindow: 32000, memoryFloor: 4, stickyIds: new Set(narration), ...settings }));
+    const digests = (text: string) => [...text.matchAll(/Digest (\d+):/g)].map((m) => `t${m[1]}`);
+    expect(digests(recap)).toEqual([...narration, 't17', 't18', 't19']);
+    // With more turns word for word than narration, the ones it has that way leave the recap and nothing takes their place.
+    const wide = buildPlannerBand(base({ turns, contextWindow: 32000, memoryFloor: 4, verbatimFloor: 6, stickyIds: new Set(narration), ...settings }));
+    expect(narration).toEqual(expect.arrayContaining(['t15', 't16']));
+    expect(digests(wide.recap)).toEqual(narration.filter((id) => id !== 't15' && id !== 't16'));
   });
 
   it('plans from plain text when the world strips links and images', () => {
