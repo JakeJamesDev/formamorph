@@ -1,6 +1,6 @@
 # 06: Character Mentions Failures
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-14: a failed change of Mentions Model stops Character Mentions, and a model that does not start shows as a failed download
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

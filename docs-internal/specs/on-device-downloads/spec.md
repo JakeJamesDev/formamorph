@@ -1,7 +1,7 @@
 # Spec: On-Device Downloads
 
-Status: ready-for-agent
-Status note: Opened again on 2026-12-14 for ticket 06, from the close review, and ticket 07, found while building 06. Tickets 01 to 05 closed on 2026-12-14, last landing 1072064b6. Review: spec text corrected, one gap fixed in 537129585. 2 gaps deferred to the backlog. Gates green on 2026-12-14.
+Status: done
+Status note: Closed on 2026-12-14, tickets 01 to 07, last landing 95308b184. Review of 06 and 07: two Auto gaps fixed in a0c9f0a12, 4 gaps deferred to the backlog. The review of 01 to 05 fixed one gap in 537129585. Lint is green. Closed red: src/App.screenFocus.shell.test.tsx and eslint.rules.test.ts failed in the full run and pass alone.
 Spec session: on-device-downloads — spec
 
 Rulings are Q1 to Q21, listed under Rulings below. The prototype and its verdict are under Further Notes.

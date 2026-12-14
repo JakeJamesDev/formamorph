@@ -1,6 +1,6 @@
 # 07: Mentions Model Recovery
 
-Status: ready-for-human
+Status: done
 Source: found while building ticket 06, 2026-12-14: a crash of the model's worker shows nothing, the speed test shows as a download, and Auto does not fall back to the small model
 Blocked by: 06
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
