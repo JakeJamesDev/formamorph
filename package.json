@@ -16,7 +16,7 @@
     "build:site": "vite build --config vite.site.config.js",
     "build:landing": "node landing/generate.mjs --out landing-dist",
     "lint": "eslint .",
-    "typecheck": "node scripts/typecheck.mjs",
+    "typecheck": "node node_modules/@typescript/native/bin/tsc --noEmit",
     "test": "node scripts/runTests.mjs run",
     "test:watch": "vitest",
     "test:ledger": "node scripts/testLedger.mjs",
