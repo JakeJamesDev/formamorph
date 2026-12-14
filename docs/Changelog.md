@@ -72,6 +72,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **The planning probe compares five planning setups, from Thinking off to a planner that reads an index of the world.** `npm run probe:planning -- smoke` plans and narrates five turns under each one. Its report lists incomplete replies and the cost of each setup.
   - **Formaquestion:**
     - **The new open-item probe asks Formaquestion 48 questions about the World Editor, against requests saved before the editor changes.** Run `npm run probe:world-open` for a score per group and the pass bar. Every help probe works again: they now start with the English text.
+  - **The change gate probe tests whether one short AI call can spot turns that change no stat or item.** Run `npx vite-node testing/baseline/harness/change-gate-probe.cli.ts`. It scores 211 labeled turns for changes caught and idle turns skipped. Nothing in play uses the gate yet.
   - **Equip, Body changes and the AI's inventory list now read a slot on items the AI creates.** A save keeps a valid slot and drops a malformed one.
   - **The choices context probe compares the shipped choices prompt with the fuller one it replaced.** `choices-context-probe.cli.ts` replays captured turns and scores format, talk, gestures and names. The Probe Viewer shows each reply.
   - **The narrated move probe now has a town of 25 places and an arm with the yes-or-no check.** Run `location-narrated-probe.cli.ts` with `--arms narrated,checked` to compare them. The Probe Viewer shows each reply.
