@@ -34,7 +34,7 @@ export const STAT_FIELDS: FieldTable<Stat, StatPanelTab> = {
     regenUnit: { in: 'regen' },
     hidden: flag('details', 'Hidden', (stat) => stat.hidden),
     description: text('details', 'Description', (stat) => stat.description),
-    enabledWhen: temporarySkip('07', 'The Enabled conditions'),
+    enabledWhen: block('details', (stat, page) => `**Enabled:** ${page.conditions.rows(page.conditions.statHost(stat.id, page.entityHolding(stat)), stat.enabledWhen)}`),
     noIncrease: AI_LIMIT,
     noIncreaseMax: AI_LIMIT,
     noDecrease: AI_LIMIT,

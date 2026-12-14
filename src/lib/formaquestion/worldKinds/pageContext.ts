@@ -3,9 +3,10 @@ import { withEffectiveCopies } from '@/lib/blueprints';
 import { allPlaceholders } from '@/lib/placeholderHomes';
 import { chipText } from '@/lib/placeholders';
 import { PLAYER_START } from '@/lib/playerStart';
-import type { BodyPick, Placeholder, Stat } from '@/types';
+import type { BodyPick, Entity, Placeholder, Stat, Trait } from '@/types';
 import type { WorldItemKind, WorldSource } from '../helpWorldSource';
 import { parentWeightedIds } from '../ownedPlaceholders';
+import { conditionLines, type ConditionLines } from './conditionFields';
 import { lines } from './pageText';
 import type { WorldIndexInput } from './worldLists';
 
@@ -39,6 +40,9 @@ export interface PageContext {
   traitName(id: string): string;
   effectName(id: string): string;
   bodyName(pick: BodyPick | undefined): string;
+  conditions: ConditionLines;
+  /** The entity that owns this trait or stat; undefined for a world one. */
+  entityHolding(owned: Trait | Stat): Entity | undefined;
   locationName(id: string): string;
   /** A location's name, or the Routine tab's name for the Start place that resolves to where the player begins. */
   placeName(id: string): string;
@@ -77,6 +81,8 @@ export function pageContextOf(world: WorldIndexInput): PageContext {
     effectName: (id) => world.effects?.find((effect) => effect.id === id)?.name ?? id,
     bodyName: (pick) => (!pick ? 'not set' : pick.kind === 'none' ? 'None' : world.bodies?.find((body) => body.id === pick.id)?.name ?? pick.id),
     locationName,
+    conditions: conditionLines(world),
+    entityHolding: (owned) => world.entities.find((entity) => [...(entity.traits ?? []), ...(entity.stats ?? [])].some((held) => held === owned)),
     placeName: (id) => (id === PLAYER_START ? PLAYER_START_LABEL : locationName(id)),
     text,
     placeholders,

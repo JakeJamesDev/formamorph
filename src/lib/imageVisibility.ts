@@ -130,7 +130,7 @@ export const visibleItemImage = (
   withPictureOverride(galleryLinks(item), media, (rows) => itemRuleStates(input, instance, rows), override)[0]?.data;
 
 /** The links a location's gallery stores, the pre-gallery background included. */
-const locationLinks = (location: LocationImageBearing): GalleryLink[] =>
+export const locationLinks = (location: LocationImageBearing): GalleryLink[] =>
   galleryLinks(Array.isArray(location.images) ? { images: location.images } : { image: location.backgroundImage ?? undefined });
 
 /** The location's pictures visible in play, in author order, after a script's override. An unresolved Condition never

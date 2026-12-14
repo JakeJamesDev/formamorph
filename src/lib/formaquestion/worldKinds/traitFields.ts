@@ -51,7 +51,8 @@ export const TRAIT_FIELDS: FieldTable<Trait, TraitPanelTab> = {
     isDefault: flag('availability', 'On by default', (trait) => trait.isDefault),
     playerToggle: flag('availability', 'Player can switch it', (trait) => trait.playerToggle),
     mode: word('availability', ({ mode }) => (mode === 'alwaysOn' ? 'Always on' : mode === 'hidden' ? 'Hidden' : undefined)),
-    requires: temporarySkip('07', 'The requirements'),
+    requires: block('availability', (trait, page) =>
+      `**Requires:** ${page.conditions.rows(page.conditions.traitHost(trait.id, page.entityHolding(trait)), trait.requires)}`),
     groupId: temporarySkip('11', 'The group and its pick limits'),
     modifiers: rows('stats', rowsText),
     morphPins: temporarySkip('11', 'The morph pins'),

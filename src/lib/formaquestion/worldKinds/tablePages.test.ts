@@ -22,6 +22,8 @@ import type { WorldIndexInput } from './worldLists';
 
 const CONDITION: TraitRequirementRow[] = [{ all: [{ kind: 'trait', id: 'brave' }] }];
 
+const RULED = [{ data: 'data:,p', requires: CONDITION }];
+
 const ROUTINE: Required<EntityRoutine> = {
   id: 'r1', name: 'Routine 1', requires: CONDITION, traversable: ['quay'],
   starts: [
@@ -40,7 +42,7 @@ const ROUTINE: Required<EntityRoutine> = {
 const MARA: Required<Entity> = {
   id: 'mara', name: 'Mara', aliases: ['Em'], pronouns: 'she/her', quoteColor: 'teal', persona: true, personaOnly: true, customPersona: false,
   body: { kind: 'none' }, type: 'Keeper', strangerName: 'A Figure', strangerDescription: 'A shape at the gate.',
-  playerDescription: 'A widow.', aiDescription: 'She keeps the gate.', aiSummary: 'The gatekeeper.', images: [], tags: ['guard'], imageTags: 'woman',
+  playerDescription: 'A widow.', aiDescription: 'She keeps the gate.', aiSummary: 'The gatekeeper.', images: RULED, tags: ['guard'], imageTags: 'woman',
   sound: { name: 'bell', data: 'data:,x', type: 'audio/wav' }, model: { name: 'mara', data: 'data:,x', type: 'audio/wav' }, vrmPick: { kind: 'library', id: 'v' },
   locations: [], enabledWhen: CONDITION, kind: 'unique', routines: [ROUTINE], knownIn: ['mill'], onMap: 'never',
   relationships: [{ targetId: 'bram', label: 'brother' }], groupId: 'folk', order: 2, placeholders: [], openings: [], openingWeights: {},
@@ -50,7 +52,7 @@ const MARA: Required<Entity> = {
 
 const GATE: Required<GameLocation> = {
   id: 'gate', name: 'North Gate', playerDescription: 'A tall gate.', aiDescription: 'The gate creaks.', aiSummary: 'A gate.', description: 'Old text.',
-  images: [], imageTags: 'gate', ambientSound: { name: 'wind', data: 'data:,x', type: 'audio/wav' }, isStarting: true, parentId: 'mill', sheltered: true,
+  images: RULED, imageTags: 'gate', ambientSound: { name: 'wind', data: 'data:,x', type: 'audio/wav' }, isStarting: true, parentId: 'mill', sheltered: true,
   enabledWhen: CONDITION, unlockedWhen: CONDITION, lockedText: 'Barred.', canvasPosition: { x: 1, y: 2 }, placeholderPins: [], openings: [], openingWeights: {},
 };
 
@@ -63,7 +65,7 @@ const PATHS: Connection[] = [
 
 const BRAVE: Required<Trait> = {
   id: 'brave', name: 'Brave', playerDescription: 'You stand firm.', aiDescription: 'They do not flinch.', groupId: 'nerve', isDefault: true, order: 1,
-  playerToggle: true, placeholderPins: [], requires: CONDITION, mode: 'alwaysOn', morphPins: [], colorPins: [],
+  playerToggle: true, placeholderPins: [], requires: [{ all: [{ kind: 'playingAs', id: 'mara' }] }], mode: 'alwaysOn', morphPins: [], colorPins: [],
   scripts: [{ id: 's', timing: 'before', code: 'return 1;' }],
   modifiers: [
     { id: 'm1', kind: 'stat', statId: 'grit', facet: 'value', amount: 5 },
@@ -120,6 +122,9 @@ describe('a filled entity', () => {
 
       **Tags:** guard
 
+      **Visibility Rules:**
+      - Image 1: Brave is active
+
       ### Descriptions
       **Player Description:** A widow.
 
@@ -130,11 +135,17 @@ describe('a filled entity', () => {
       ### Presence
       Unique
 
+      **Enabled:** Brave is active
+
       **Can Be At:**
       - North Gate: begins here (75%); patrols here (20:00 – 04:00); stays here (The rest of the day)
       - Quay: begins here (25%); wanders here (05:00 – 06:00); can be led here
 
       **Known In:** Old Mill
+
+      **Routine:** Routine 1
+
+      **Requires:** Brave is active
 
       **Starts:**
       - North Gate, 75% chance
@@ -162,6 +173,9 @@ describe('a filled entity', () => {
 
       **Tags:** guard
 
+      **Visibility Rules:**
+      - Image 1: Brave is active
+
       ### Descriptions
       **Player Description:** A widow.
 
@@ -172,11 +186,17 @@ describe('a filled entity', () => {
       ### Presence
       Generic
 
+      **Enabled:** Brave is active
+
       **Can Be At:**
       - North Gate: begins here; patrols here (20:00 – 04:00); stays here (The rest of the day)
       - Quay: begins here; wanders here (05:00 – 06:00)
 
       **Known In:** Old Mill
+
+      **Routine:** Routine 1
+
+      **Requires:** Brave is active
 
       **Starts:**
       - North Gate
@@ -199,6 +219,8 @@ describe('a filled entity', () => {
       Entity
 
       ### Presence
+      **Enabled:** none
+
       **Locations:** Old Mill
 
       **Known In:** nowhere
@@ -231,6 +253,12 @@ describe('a filled location', () => {
       **AI Summary:** A gate.
 
       ### Presence
+      **Enabled:** Brave is active
+
+      **Unlocked:** Brave is active
+
+      **Locked Text:** Barred.
+
       **Entities Here:**
       - Mara: begins here (75%); patrols here (20:00 – 04:00); stays here (The rest of the day)
 
@@ -240,7 +268,11 @@ describe('a filled location', () => {
         - Travel Hint to Quay: down the steps
         - Travel Hint to North Gate: up the steps
       - Old Mill: Travel To Here, Distance Far
-        - Travel Hint to North Gate: along the race"
+        - Travel Hint to North Gate: along the race
+
+      ### Media
+      **Visibility Rules:**
+      - Image 1: Brave is active"
     `);
   });
 });
@@ -259,6 +291,8 @@ describe('a filled trait', () => {
 
       ### Availability
       On by default · Player can switch it · Always on
+
+      **Requires:** the player is Mara
 
       ### Modifiers
       - Grit: +5
@@ -292,6 +326,8 @@ describe('a filled trait', () => {
       ### Availability
       Hidden
 
+      **Requires:** none
+
       ### Modifiers
       - Her Grit: +1
       - Max Grit: +2"
@@ -303,6 +339,9 @@ describe('a filled trait', () => {
       "# Calm
 
       Trait
+
+      ### Availability
+      **Requires:** none
 
       ### Modifiers
       None"
@@ -608,7 +647,7 @@ const ENTITY_CHANGES: { [K in keyof Required<Entity>]: Entity[K] } = {
   aiSummary: 'The cook.', images: undefined, tags: ['cook'], imageTags: 'man', sound: undefined, model: undefined, vrmPick: undefined,
   locations: ['quay'], enabledWhen: [], kind: 'generic', routines: [{ ...ROUTINE, traversable: 'anywhere' }], knownIn: 'nowhere', onMap: 'always',
   relationships: [], groupId: null, order: 3, placeholders: [{ id: 'p', name: 'Hue', values: [{ id: 'v', text: 'red' }] }], openings: undefined,
-  openingWeights: undefined, traits: [BRAVE], traitGroups: undefined, traitLinks: undefined, traitPlacement: undefined, stats: undefined,
+  openingWeights: undefined, traits: [{ ...BRAVE, id: 'own', name: 'Own' }], traitGroups: undefined, traitLinks: undefined, traitPlacement: undefined, stats: undefined,
   statGroups: undefined, statLinks: undefined, statPlacement: undefined, sharedPlaceholders: undefined, blueprints: undefined, locationRefs: undefined, link: undefined,
 };
 const LOCATION_CHANGES: { [K in keyof Required<GameLocation>]: GameLocation[K] } = {

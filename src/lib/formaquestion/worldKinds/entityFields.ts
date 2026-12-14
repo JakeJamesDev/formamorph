@@ -1,13 +1,16 @@
 /** How an entity reads on its page. */
 import { isQuoteSwatch } from '@/lib/coref/speakerPalette';
 import { isGeneric, isUnique } from '@/lib/entityKind';
+import { galleryLinks } from '@/lib/entityImages';
 import { presenceOf } from '@/lib/entityPlaces';
 import { presenceLines, timeText } from '@/lib/locationPresenceReasons';
 import { chancePercent } from '@/lib/routineTime';
 import { ENTITY_PANEL_TABS, type EntityPanelTab } from '@/views/entityPanelTabs';
 import type { Entity, EntityRoutine, EntityStart, PatrolStop, ScheduleAction, ScheduleRow, WanderPlace } from '@/types';
 import { ownedPlaceholderLines } from '../ownedPlaceholders';
+import { entityHost } from './conditionFields';
 import { block, fact, flag, rows, rowText, text, variantText, word, type FieldTable, type RowTable, type VariantTables } from './fieldTable';
+import { imageRules } from './imageRules';
 import type { PageContext } from './pageContext';
 import { field } from './pageText';
 import { placesWorldOf } from './places';
@@ -56,10 +59,14 @@ function startsBlock(entity: Entity, starts: readonly EntityStart[], page: PageC
   return `**Starts:**\n${starts.map((start) => rowText(table, start, page, '')).join('\n')}`;
 }
 
-const routineFields = (entity: Entity): RowTable<EntityRoutine> => ({
+// The Routine tab's name for a blank one; a test pins it to the English catalog.
+export const routineDefaultName = (position: number): string => `Routine ${position}`;
+
+const routineFields = (entity: Entity, index: number): RowTable<EntityRoutine> => ({
   id: ID,
-  name: temporarySkip('07', 'The Routine names, and each Routine after the first'),
-  requires: temporarySkip('07', 'The Routine conditions'),
+  // A blank name reads as the Routine tab's default.
+  name: ({ id, name }) => (id ? field('Routine', name.trim() || routineDefaultName(index + 1)) : undefined),
+  requires: ({ id, requires }, page) => (id ? `**Requires:** ${page.conditions.rows(entityHost(entity), requires)}` : undefined),
   starts: ({ starts }, page) => startsBlock(entity, starts, page),
   traversable: ({ traversable = [] }, page) => {
     if (!isUnique(entity)) return undefined;
@@ -68,8 +75,11 @@ const routineFields = (entity: Entity): RowTable<EntityRoutine> => ({
   },
 });
 
-// An entity with no Routine yet reads as one blank Routine, as the Presence tab shows it.
+// An entity with no Routine yet reads as one blank Routine, as the Presence tab shows it, with no name or Requires.
 const NO_ROUTINE: EntityRoutine = { id: '', name: '', starts: [] };
+const routinesBlock = (entity: Entity, page: PageContext): string =>
+  (entity.routines?.length ? entity.routines : [NO_ROUTINE])
+    .map((routine, index) => rowText(routineFields(entity, index), routine, page, '\n\n')).join('\n\n');
 
 // Each place the entity can be by its Presence, with the Presence tab's reasons; Anywhere stays on Can Also Go.
 function placesField(entity: Entity, page: PageContext): string | undefined {
@@ -117,13 +127,13 @@ export const ENTITY_FIELDS: FieldTable<Entity, EntityPanelTab> = {
     strangerDescription: temporarySkip('10', 'The Stranger Description'),
     body: temporarySkip('10', 'The Body'),
     kind: word('presence', (entity) => (isUnique(entity) ? 'Unique' : isGeneric(entity) ? 'Generic' : undefined)),
+    enabledWhen: block('presence', (entity, page) => `**Enabled:** ${page.conditions.rows(entityHost(entity), entity.enabledWhen)}`),
     // The table's entry for the field; the places themselves come from Entity Places.
     // eslint-disable-next-line formamorph/no-raw-entity-places
     locations: rows('presence', placesField),
     knownIn: block('presence', ({ knownIn }, page) =>
       (Array.isArray(knownIn) ? field('Known In', knownIn.map(page.locationName).join(', ')) : knownIn === 'nowhere' ? '**Known In:** nowhere' : undefined)),
-    routines: rows('presence', (entity, page) => rowText(routineFields(entity), entity.routines?.[0] ?? NO_ROUTINE, page, '\n\n')),
-    enabledWhen: temporarySkip('07', 'The Enabled conditions'),
+    routines: rows('presence', routinesBlock),
     onMap: temporarySkip('10', 'When it shows on the map'),
     traits: OWN_PAGE,
     traitGroups: temporarySkip('11', 'The entity’s own trait groups'),
@@ -136,7 +146,7 @@ export const ENTITY_FIELDS: FieldTable<Entity, EntityPanelTab> = {
     placeholders: rows('placeholders', (entity, page) => ownedPlaceholderLines(entity.placeholders, page)),
     openings: OPENINGS,
     openingWeights: OPENINGS,
-    images: temporarySkip('07', 'The images with a Visibility rule'),
+    images: block('profile', (entity, page) => imageRules(galleryLinks(entity), entityHost(entity), page)),
     imageTags: skip('Media: image tags'),
     sound: skip('Media: the sound'),
     model: skip('Media: the model'),

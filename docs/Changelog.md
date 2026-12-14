@@ -32,6 +32,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **In the World Editor, Formaquestion now reads entity, location, trait and dictionary entry facts under your tab names.** It also now gets Quote Color, wander weights, idle times, allowed parameter values and a World Tool's Reply and Stack Calls.
     - **Formaquestion now reads Effects and answers what gives them.** It also reads every Modifier on traits and how long an item's Effect lasts.
     - **Ask Formaquestion why a dictionary entry doesn't activate, or what a dictionary holds.** It reads the entry's matching settings, and the open dictionary's description, placeholders and entry names.
+    - **In the World Editor, you can ask Formaquestion why something is locked, hidden, off or not equippable.** It reads what each rule needs, an item's slots, locked text and every Routine.
   - **Memory Settings:**
     - **You can now limit how many memories the AI reads, and choose between the newest and the most relevant.** In **Settings → Output**, **Limit Memories** and **Memory Priority** replace Semantic Memory and Memory Cap, and keep your choices. When a story outgrows the context window, the opening now stays in and the next oldest memories leave.
     - **You can now limit how many diary entries each character reads, and choose between the newest and the most relevant.** In **Settings → Output**, **Limit Diary Entries** starts at 5. Drag **Diary Priority** left to send more of the older entries closest to your action. It replaces Diary Recall.

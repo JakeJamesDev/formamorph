@@ -320,7 +320,7 @@ describe('an open item whose page is too long for one section', () => {
 
   it('adds each other tab that fits in page order, and names the ones it leaves out', async () => {
     const page = pinOf(await askOn('worldEditorItem.scripts'));
-    expect(headingsOf(page)).toEqual(['Scripts', 'Profile', 'Properties', 'Modifiers', 'Placeholders']);
+    expect(headingsOf(page)).toEqual(['Scripts', 'Profile', 'Properties', 'Modifiers', 'Requirements', 'Placeholders']);
     expect(page.split('\n\n').at(-1)).toBe('Not shown here: Descriptions.');
     expect(page.length).toBeLessThanOrEqual(SECTION_CHAR_LIMIT);
   });
@@ -369,7 +369,7 @@ describe('an open item whose page is too long for one section', () => {
   });
 
   it('starts at the top on a tab with no facts', async () => {
-    expect(headingsOf(pinOf(await askOn('worldEditorItem.requirements')))[0]).toBe('Profile');
+    expect(headingsOf(pinOf(await askOn('worldEditorItem.scripts', sword({ scripts: [] }))))[0]).toBe('Profile');
   });
 
   it('stays inside the size of one section when the open tab alone fills it', async () => {
@@ -378,7 +378,7 @@ describe('an open item whose page is too long for one section', () => {
     expect(page).toContain('swingTheSword();');
     // The cut block leaves room for the one-line Modifiers tab.
     expect(headingsOf(page)).toEqual(['Scripts', 'Modifiers']);
-    expect(page.split('\n\n').at(-1)).toBe('Not shown here: Profile, Descriptions, Properties, the rest of Scripts, Placeholders.');
+    expect(page.split('\n\n').at(-1)).toBe('Not shown here: Profile, Descriptions, Properties, Requirements, the rest of Scripts, Placeholders.');
     expect(page.length).toBeLessThanOrEqual(SECTION_CHAR_LIMIT);
   });
 
@@ -405,7 +405,7 @@ describe('an open item whose page is too long for one section', () => {
     it('still adds the smaller tabs that fit after it', async () => {
       const page = pinOf(await askOn('worldEditorItem.descriptions', sword({ playerDescription: `It is old. ${run('oak', 2000)}`, aiDescription: '' })));
       expect(page).toContain('**Player Description:** It is old.');
-      expect(headingsOf(page)).toEqual(['Descriptions', 'Profile', 'Properties', 'Modifiers', 'Scripts', 'Placeholders']);
+      expect(headingsOf(page)).toEqual(['Descriptions', 'Profile', 'Properties', 'Modifiers', 'Requirements', 'Scripts', 'Placeholders']);
       expect(page).toMatch(/Not shown here: the rest of Descriptions\.$/);
     });
   });
@@ -419,7 +419,7 @@ describe('an open item whose page is too long for one section', () => {
 
   it('goes whole in the editor’s order, with no closing line, while it fits', async () => {
     const page = pinOf(await askOn('worldEditorItem.scripts', sword({ aiDescription: '' })));
-    expect(headingsOf(page)).toEqual(['Profile', 'Descriptions', 'Properties', 'Modifiers', 'Scripts', 'Placeholders']);
+    expect(headingsOf(page)).toEqual(['Profile', 'Descriptions', 'Properties', 'Modifiers', 'Requirements', 'Scripts', 'Placeholders']);
     expect(page).not.toContain('Not shown here');
   });
 });

@@ -154,7 +154,7 @@ describe('the World Index', () => {
 
     it('splits at its tabs', () => {
       expect([...new Set(index.sectionsOf({ kind: 'world', worldKind: 'item', id: 'sword', name: 'Sword' }).map((part) => part.heading))])
-        .toEqual(['Sword', 'Descriptions', 'Properties', 'Modifiers', 'Scripts', 'Placeholders']);
+        .toEqual(['Sword', 'Descriptions', 'Properties', 'Modifiers', 'Requirements', 'Scripts', 'Placeholders']);
     });
 
     it('names the item on every part the search or a pick sends', () => {
@@ -194,7 +194,8 @@ describe('the World Index', () => {
 describe('a rename in each slice the index compares', () => {
   const renamed = 'Quillon';
   const draught: Item = {
-    id: 'draught', name: 'Healing Draught', value: 10, currencyId: 'goats', equipRequires: [],
+    id: 'draught', name: 'Healing Draught', value: 10, currencyId: 'goats', slotRule: { mode: 'either', slotIds: ['hand'] },
+    equipRequires: [{ all: [{ kind: 'group', id: 'nerve' }] }],
     modifiers: [
       { id: 'm1', kind: 'effect', when: 'used', effectId: 'poison' },
       { id: 'm2', kind: 'body', when: 'equipped', pick: { kind: 'body', id: 'tall' } },
@@ -207,6 +208,9 @@ describe('a rename in each slice the index compares', () => {
     effects: [{ id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, modifiers: [] }],
     bodies: [{ id: 'tall', name: 'Tall', entries: [], backdrop: { kind: 'plain' }, aspect: 1 }],
     currencies: [{ id: 'goats', name: 'Goats', backing: { kind: 'name' } }],
+    slots: [{ id: 'hand', name: 'Hand' }],
+    traitGroups: [{ id: 'nerve', name: 'Nerve', parentId: null }],
+    statGroups: [{ id: 'body', name: 'Body', parentId: null }],
     placeholders: [{ id: 'ph-town', name: 'Town', values: [{ id: 'v1', text: 'Ashford' }] }],
     connections: [{ id: 'c1', a: 'gate', b: 'gate', aToB: { hint: 'by ferry' } }],
     options: [{ id: 'flag', name: 'Flag', type: 'boolean', shownToPlayer: true, midGame: false, default: false }],
@@ -230,6 +234,9 @@ describe('a rename in each slice the index compares', () => {
     placeholders: { placeholders: first(input.placeholders) },
     connections: { connections: [{ ...input.connections![0], aToB: { hint: renamed } }] },
     options: { options: first(input.options) },
+    slots: { slots: first(input.slots) },
+    traitGroups: { traitGroups: first(input.traitGroups) },
+    statGroups: { statGroups: first(input.statGroups) },
   };
   const textOf = (one: WorldIndexInput) => {
     const { lines, sections } = worldIndexOf(one).pickList();
@@ -241,8 +248,8 @@ describe('a rename in each slice the index compares', () => {
     expect(textOf(input)).not.toContain(renamed);
     const edited = { ...input, ...edit };
     expect(worldIndexOf(edited)).not.toBe(before);
-    // No page prints an entity group's name.
-    if (slice !== 'entityGroups') expect(textOf(edited)).toContain(renamed);
+    // No page prints the name of an entity group or a stat group.
+    if (slice !== 'entityGroups' && slice !== 'statGroups') expect(textOf(edited)).toContain(renamed);
   });
 });
 

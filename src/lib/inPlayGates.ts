@@ -3,6 +3,7 @@ import { ancestors, parentLookup } from './ancestors';
 import { applyingRoutine, type RoutinePick } from './entityKind';
 import { presenceOf } from './entityPlaces';
 import { locationRuleStates } from './imageVisibility';
+import { unnamedLocation } from './locationCanvas';
 import { parentIndex } from './locationGraph';
 import { conditionsOf } from './requirementRows';
 import type { OwnerId } from './scope';
@@ -77,6 +78,14 @@ export function gatedLocationAbove(
     if (location && hasGate(location)) return location;
   }
   return undefined;
+}
+
+/** What to call the location above `id` whose `hasGate` gate also holds it, or undefined. `label` reads its authored name. */
+export function followedLocationName(
+  locations: readonly GameLocation[], id: string, hasGate: (location: GameLocation) => boolean, label: (name: string) => string,
+): string | undefined {
+  const above = gatedLocationAbove(locations, id, hasGate);
+  return above && (label(above.name).trim() || unnamedLocation());
 }
 
 /** Whether any of the entity's Routines carries a Requires row. */

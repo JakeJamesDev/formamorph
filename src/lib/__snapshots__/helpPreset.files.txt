@@ -206,6 +206,7 @@ src/lib/formaquestion/windowBox.ts
 src/lib/formaquestion/worldIndex.ts
 src/lib/formaquestion/worldKinds/bookFields.ts
 src/lib/formaquestion/worldKinds/bookKind.ts
+src/lib/formaquestion/worldKinds/conditionFields.ts
 src/lib/formaquestion/worldKinds/dictionaryFields.ts
 src/lib/formaquestion/worldKinds/dictionaryKind.ts
 src/lib/formaquestion/worldKinds/effectFields.ts
@@ -213,6 +214,7 @@ src/lib/formaquestion/worldKinds/effectKind.ts
 src/lib/formaquestion/worldKinds/entityFields.ts
 src/lib/formaquestion/worldKinds/entityKind.ts
 src/lib/formaquestion/worldKinds/fieldTable.ts
+src/lib/formaquestion/worldKinds/imageRules.ts
 src/lib/formaquestion/worldKinds/index.ts
 src/lib/formaquestion/worldKinds/itemFields.ts
 src/lib/formaquestion/worldKinds/itemKind.ts

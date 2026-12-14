@@ -31,7 +31,7 @@ const ROWS: ItemModifierRow[] = [
 
 const ITEM: Required<Item> = {
   id: 'blade', name: 'Fen Blade', playerDescription: 'A blade that hums.', aiDescription: 'It hums near water.', aiSummary: 'A humming blade.',
-  unidentifiedName: 'Old Blade', unidentifiedDescription: 'A dull blade.', images: [], imageTags: 'sword', icon: 'sword',
+  unidentifiedName: 'Old Blade', unidentifiedDescription: 'A dull blade.', images: [{ data: 'data:,p', requires: CONDITION }], imageTags: 'sword', icon: 'sword',
   placeholders: [{ id: 'rune', name: 'Rune', values: [{ id: 'v1', text: 'Tide' }] }],
   value: 10, currencyId: 'goats', stackable: true, uses: 1, whenEmpty: { kind: 'changesState', state: 'spent' }, state: 'sealed', bound: true,
   slotRule: { mode: 'either', slotIds: ['hand'] }, modifiers: ROWS, equipRequires: CONDITION,
@@ -44,6 +44,7 @@ const world = (patch: Partial<WorldIndexInput> = {}): WorldIndexInput => ({
   effects: [{ id: 'venom', name: 'Venom', description: '', duration: { kind: 'permanent' }, modifiers: [] }],
   bodies: [{ id: 'tall', name: 'Tall', entries: [], backdrop: { kind: 'plain' }, aspect: 1 }],
   currencies: [{ id: 'goats', name: 'Goats', backing: { kind: 'name' } }],
+  slots: [{ id: 'hand', name: 'Hand' }],
   ...patch,
 });
 const sectionsOf = (input: WorldIndexInput, worldKind: 'stat' | 'item', id: string) =>
@@ -54,6 +55,7 @@ const itemPage = (item: Item) => sectionsOf(world({ items: [item] }), 'item', it
 const DETAILS = [
   '### Details', 'Type: number · Min: 0 · Max: 80 · Base Value: 40 · Regen: 48 per day · Hidden', '',
   '**Description:** How long you hold on.', '',
+  '**Enabled:** Brave is active', '',
   '### Descriptors', '- From 0: Shaking.', '- From 50: Steady.', '',
   '### Scripts', '**Script Brace (before):**', '```js', 'return 1;', '```',
 ];
@@ -80,9 +82,10 @@ describe('a filled item', () => {
       '# Fen Blade', '',
       'Item', '',
       '### Profile', '**Unidentified Name:** Old Blade', '',
+      '**Visibility Rules:**', '- Image 1: the item\'s owner has Brave', '',
       '### Descriptions', '**Player Description:** A blade that hums.', '', '**Unidentified Description:** A dull blade.', '',
       '**AI Description:** It hums near water.', '', '**AI Summary:** A humming blade.', '',
-      '### Properties', 'Value: 10 Goats · Stackable · Uses: 1 · State: sealed · When Empty: Changes State to spent · Bound', '',
+      '### Properties', 'Value: 10 Goats · Stackable · Uses: 1 · State: sealed · When Empty: Changes State to spent · Bound · Slots: Hand', '',
       '### Modifiers',
       '- While Equipped: Grit (value) +5',
       '- After Use: Grit (regen) -48 per day for 8 hours',
@@ -91,6 +94,7 @@ describe('a filled item', () => {
       '- While Owned: Body Tall',
       '- While Owned: Body None',
       '- While Owned: Body not set', '',
+      '### Requirements', '**Equip Requirements:** the item\'s owner has Brave', '',
       '### Scripts', '**Script Swing (used):**', '```js', 'hum();', '```', '', '**Script (equipped):**', '```js', 'grip();', '```', '',
       '### Placeholders', '- Rune (Variable): "Tide"',
     ].join('\n')]);
@@ -108,7 +112,7 @@ describe('a filled item', () => {
 
   it('says None under Modifiers and Placeholders when it has none', () => {
     const page = itemPage({ id: 'ring', name: 'Ring', modifiers: [], equipRequires: [] });
-    expect(page).toBe('# Ring\n\nItem\n\n### Properties\nStackable\n\n### Modifiers\nNone\n\n### Placeholders\nNone');
+    expect(page).toBe('# Ring\n\nItem\n\n### Properties\nStackable · Slots: none\n\n### Modifiers\nNone\n\n### Requirements\n**Equip Requirements:** none\n\n### Placeholders\nNone');
   });
 });
 
@@ -169,7 +173,7 @@ describe('authored text with its own headings', () => {
     const long = { ...page, aiDescription: 'It hums near water.\n\n'.repeat(400) };
     const index = buildWorldIndex(world({ items: [long] }));
     expect(new Set(index.sectionsOf({ kind: 'world', worldKind: 'item', id: 'blade', name: 'Fen Blade' }).map((section) => section.heading)))
-      .toEqual(new Set(['Fen Blade', ...ITEM_FIELDS.tabs.map((tab) => tab.label).filter((label) => label !== 'Requirements')]));
+      .toEqual(new Set(['Fen Blade', ...ITEM_FIELDS.tabs.map((tab) => tab.label)]));
     expect(itemPage(page)).toContain('```\n# a comment\n```\n\n**Unidentified Description:**');
   });
 
