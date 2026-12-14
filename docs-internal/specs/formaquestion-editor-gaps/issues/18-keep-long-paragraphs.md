@@ -1,0 +1,29 @@
+# 18: Keep Long Paragraphs
+
+Status: ready-for-agent
+Blocked by: None (can start immediately)
+Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
+Reasoning effort: medium
+Model rationale: Sonnet, because no named risk. The bug has a known cause and a test can reproduce it, and exact-text tests check the fix.
+
+## What to build
+
+An author or a player asks about text that holds one very long paragraph, and Formaquestion reads the paragraph. Today, a paragraph over the section limit (6,000 characters) with no line break reaches the AI as only the "Cut for length" note. The cut goes to the last line break, which is the one above the paragraph.
+
+- **Split, do not cut:** a paragraph over the limit splits into parts, as other long blocks do. It splits at the last sentence end inside the limit, else at the last space, else at the limit. So search can find each part.
+- **Same for one long line** in a list item.
+- **Code blocks and table rows** that do not fit are still cut. The cut never drops the whole block while part of it fits.
+- **Cut note:** it names the wiki page, which is wrong for world text. World text gets a note that names no wiki page. Guide text keeps its note.
+- This changes in-game requests too, but only where a block was cut before. The user approved that.
+
+Spec: Long paragraphs.
+
+## Acceptance criteria
+
+- [ ] A test first shows the bug: one long paragraph under a heading gives only the note. After the fix, the parts together hold every word of the paragraph
+- [ ] Each part stays inside the limit and keeps its heading line
+- [ ] Text with no spaces, a long list line, a long code block and a long table row each have a test
+- [ ] With an item open whose description is one long paragraph, the request body holds the start of that paragraph
+- [ ] A cut block of world text has a note that names no wiki page
+- [ ] The bundled guide's sections do not change, and request bodies with no cut block stay byte-equal, in game and in the editor
+- [ ] A changelog fragment with the topic Formaquestion says what was fixed
