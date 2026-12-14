@@ -89,6 +89,8 @@ interface Run {
   abort: AbortController;
   /** The window that waits to start the model, until it aborts. */
   starter: AbortSignal | null;
+  /** The downloads list asked for it, so a failure always shows. */
+  listed: boolean;
   error: string | null;
   end: Promise<DownloadEnd>;
 }
@@ -222,13 +224,13 @@ export function createVoiceModel(deps: VoiceModelDeps): VoiceModel {
     // A cancel or a delete has already set the state.
     if (signal.aborted) return 'stopped';
     run = null;
-    set({ ...device, progress: null, ...(end === 'failed' ? { download: 'failed', error: current.error } : { download: 'idle', error: null }) });
+    set({ ...device, progress: null, ...(end === 'failed' || (end === 'official' && current.listed) ? { download: 'failed', error: current.error } : { download: 'idle', error: null }) });
     return end;
   }
 
   function begin(): Run {
     if (run) return run;
-    const current: Run = { abort: new AbortController(), starter: null, error: null, end: Promise.resolve('stopped') };
+    const current: Run = { abort: new AbortController(), starter: null, listed: false, error: null, end: Promise.resolve('stopped') };
     run = current;
     set({ download: 'running', progress: null, error: null });
     current.end = transfer(current, clearing);
@@ -313,7 +315,7 @@ export function createVoiceModel(deps: VoiceModelDeps): VoiceModel {
     async refresh() {
       await Promise.all([readStored(), deps.hasWebGpu().then((supported) => set({ supported }))]);
     },
-    download() { begin(); },
+    download() { begin().listed = true; },
     cancel() {
       if (!run) return;
       const stopped = stop();

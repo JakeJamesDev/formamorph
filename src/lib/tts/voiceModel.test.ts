@@ -430,6 +430,18 @@ describe('starting the model', () => {
       await r.phase('failed');
     });
 
+    it('shows the failure of a download from the list that a window joined, and starts the official model', async () => {
+      const r = offline();
+      r.hub.offline = false;
+      await halfway(r);
+      const started = r.start();
+      await quiet(); // the window joins the download
+      r.hub.drop.add(WEIGHTS);
+      await started;
+      expect(r.voice.getState().loaded).toBe(true);
+      expect(r.item()).toMatchObject({ phase: 'failed', error: 'network error' });
+    });
+
     it('shows the failure of a download whose window left the game', async () => {
       const r = offline();
       r.hub.offline = false;
