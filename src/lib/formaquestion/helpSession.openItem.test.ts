@@ -43,6 +43,7 @@ const sedge = (entities: Entity[] = [mara, bram]): WorldIndexInput => ({
   traits: [{ id: 'knight', name: `Knight of ${chip}`, playerDescription: 'Sworn to the fen.', modifiers: [] }],
   entities,
   items: [{ ...blankItem('sword', 'Sword'), playerDescription: 'Notched along the edge.' }],
+  effects: [{ id: 'chill', name: 'Chill', description: 'Cold to the bone.', duration: { kind: 'permanent' }, modifiers: [] }],
   dictionaries: [{ id: 'book', name: 'Lore', entries: [{ id: 'pact', name: '', key: ['ashen pact'], value: 'An oath sworn in smoke.' }] }],
   options: [{ id: 'pace', name: 'Pace', playerDescription: 'How fast days pass.', type: 'boolean', shownToPlayer: true, midGame: false, default: false }],
   scripts: [{ id: 'weather', name: 'Weather Roll', timing: 'after', code: 'stats.Warmth.value = 2;' }],
@@ -98,6 +99,7 @@ describe('a question that does not name the open item', () => {
     // An entry with only keywords has no name of its own.
     dictionary: [focusOn('dictionary', { id: 'pact', name: '' }), editor('worldEditor.dictionary', 'worldEditorEntry.details'), 'An oath sworn in smoke.'],
     item: [focusOn('item', { id: 'sword', name: 'Sword' }), editor('worldEditor.items', 'worldEditorItem.profile'), 'Notched along the edge.'],
+    effect: [focusOn('effect', { id: 'chill', name: 'Chill' }), editor('worldEditor.effects', 'worldEditorEffect.profile'), 'Cold to the bone.'],
     option: [focusOn('option', { id: 'pace', name: 'Pace' }), editor('worldEditor.options'), 'How fast days pass.'],
     tool: [focusOn('tool', { id: 'surf', name: 'surf' }), editor('worldEditor.tools'), 'Rides the tide.'],
     script: [focusOn('script', { id: 'weather', name: 'Weather Roll' }), editor('worldEditor.scripts'), 'stats.Warmth.value = 2;'],

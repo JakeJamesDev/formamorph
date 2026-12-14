@@ -18,7 +18,6 @@ import { WorldToolCodeArea } from '@/components/modals/ToolEditor';
 import { fieldFrame } from '@/lib/historyField';
 import { useCodeUseReveal } from '@/lib/codeUseReveal';
 import { focusOn, useHelpFocus, type HelpFocus } from '@/lib/formaquestion/helpFocus';
-import { temporarySkip, type Skip } from '@/lib/formaquestion/worldKinds/skips';
 import { registerScriptInsert, reportScriptInsert } from '@/lib/formaquestion/scriptInsert';
 import { newScript } from '@/lib/scriptRows';
 import {
@@ -189,14 +188,14 @@ export function useScriptWrites() {
 }
 
 /** The item a script's box shows, for Formaquestion: the world script, or what holds any other. A linked row is its Blueprint. */
-function scriptFocus({ home, script, ownerName: name }: ScriptEntry, placeholders: readonly Placeholder[]): HelpFocus | Skip {
+function scriptFocus({ home, script, ownerName: name }: ScriptEntry, placeholders: readonly Placeholder[]): HelpFocus {
   switch (home.kind) {
     case 'world': return focusOn('script', script, placeholders);
     case 'stat': case 'entity': case 'link': return focusOn('stat', { id: home.statId, name }, placeholders);
     case 'trait': case 'entityTrait': case 'traitLink': return focusOn('trait', { id: home.traitId, name }, placeholders);
     case 'item': return focusOn('item', { id: home.itemId, name }, placeholders);
     case 'tool': return focusOn('tool', { id: home.toolId, name }, placeholders);
-    case 'effect': return temporarySkip('09', 'The Effect page');
+    case 'effect': return focusOn('effect', { id: home.effectId, name }, placeholders);
   }
 }
 

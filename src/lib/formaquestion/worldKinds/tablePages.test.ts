@@ -2,13 +2,16 @@
 import { describe, expect, it } from 'vitest';
 import editorCatalog from '@/i18n/locales/en/editor.json';
 import { QUOTE_SWATCHES } from '@/lib/coref/speakerPalette';
+import { blankItem } from '@/lib/items';
 import type {
-  Connection, DictionaryEntry, Entity, EntityRoutine, GameLocation, Tool, ToolHandler, Trait, TraitRequirementRow, WorldOption,
+  Connection, DictionaryEntry, Effect, Entity, EntityRoutine, GameLocation, Tool, ToolHandler, Trait, TraitRequirementRow, WorldOption,
   WorldOverview,
+  EffectModifierRow, Item, TraitRow,
 } from '@/types';
 import type { WorldItemKind } from '../helpWorldSource';
 import { buildWorldIndex } from '../worldIndex';
 import { ENTRY_FIELDS } from './dictionaryFields';
+import { EFFECT_FIELDS, STACK_WORDS } from './effectFields';
 import { ENTITY_FIELDS, quoteColorName } from './entityFields';
 import { printedFields, type FieldTable } from './fieldTable';
 import { LOCATION_FIELDS } from './locationFields';
@@ -64,7 +67,7 @@ const BRAVE: Required<Trait> = {
   modifiers: [
     { id: 'm1', kind: 'stat', statId: 'grit', facet: 'value', amount: 5 },
     { id: 'm2', kind: 'stat', statId: 'grit', facet: 'regen', amount: -2, regenUnit: 'days', duration: { kind: 'time', hours: 1 } },
-    { id: 'm3', kind: 'trait', traitId: 'brave' },
+    { id: 'm3', kind: 'trait', traitId: 'calm' },
     { id: 'm4', kind: 'effect', effectId: 'venom' },
     { id: 'm5', kind: 'body', pick: { kind: 'none' } },
   ],
@@ -76,12 +79,23 @@ const ENTRY: Required<DictionaryEntry> = {
   scanDepth: 3, priority: 1, tokenBudget: 100, extensions: { a: 1 },
 };
 
+const VENOM: Required<Effect> = {
+  id: 'venom', name: 'Venom', description: 'Burns the blood.', duration: { kind: 'time', hours: 8 }, stackMode: 'stack', maxCopies: 3, perSource: true,
+  modifiers: [
+    { id: 'e1', kind: 'stat', statId: 'grit', facet: 'regen', amount: -2, regenUnit: 'days' },
+    { id: 'e2', kind: 'trait', traitId: 'calm' },
+    { id: 'e3', kind: 'body', pick: { kind: 'none' } },
+  ],
+  hidden: true, tags: ['poison', 'curse'], tellNarrator: false, scripts: [{ id: 't', timing: 'eachTurn', name: 'Sting', code: 'return 2;' }],
+  groupId: 'ills', order: 1,
+};
+
 const overview = (patch: Partial<WorldOverview> = {}): WorldOverview =>
   ({ name: 'Sedge', description: '', author: '', thumbnail: null, bgm: null, systemPrompt: '', tags: [], ...patch });
 
 const world = (patch: Partial<WorldIndexInput> = {}): WorldIndexInput => ({
   worldOverview: overview(), stats: [{ id: 'grit', name: 'Grit', type: 'number', min: 0, max: 10, regen: 0, description: '', descriptors: [] }],
-  locations: PLACES, connections: PATHS, entities: [MARA], traits: [BRAVE],
+  locations: PLACES, connections: PATHS, entities: [MARA], traits: [BRAVE], effects: [VENOM],
   dictionaries: [{ id: 'b', name: 'Lore', entries: [ENTRY] }], ...patch,
 });
 
@@ -243,6 +257,9 @@ describe('a filled trait', () => {
       ### Modifiers
       - Grit: +5
       - Grit Regen: -48 per day
+      - Trait calm
+      - Effect Venom
+      - Body None
 
       ### Scripts
       **Script (before):**
@@ -565,6 +582,10 @@ const TRAIT_CHANGES: { [K in keyof Required<Trait>]: Trait[K] } = {
   id: 'bold', name: 'Bold', playerDescription: 'Bold.', aiDescription: 'Bold.', modifiers: [], groupId: null, isDefault: false, order: 2, playerToggle: false,
   placeholderPins: undefined, requires: [], mode: 'hidden', scripts: [], morphPins: undefined, colorPins: undefined,
 };
+const EFFECT_CHANGES: { [K in keyof Required<Effect>]: Effect[K] } = {
+  id: 'ache', name: 'Ache', description: 'It aches.', duration: { kind: 'instant' }, stackMode: 'extend', maxCopies: 9, perSource: undefined,
+  modifiers: [], hidden: undefined, tags: ['ache'], tellNarrator: undefined, scripts: [], groupId: null, order: 2,
+};
 const ENTRY_CHANGES: { [K in keyof Required<DictionaryEntry>]: DictionaryEntry[K] } = {
   id: 'flood', name: 'Flood', key: ['flood'], value: 'It floods.', enabled: true, constant: false, secondaryKeys: ['rain'], secondaryAll: false,
   secondaryExclude: false, useRegex: false, matchWholeWords: false, caseSensitive: false, recursive: false, position: 'after', scanDepth: 9,
@@ -596,6 +617,12 @@ describe.each([
     needs: {} as Needs,
   },
   {
+    kind: 'effect', table: asTable(EFFECT_FIELDS), filled: VENOM as object, changes: EFFECT_CHANGES as object,
+    // Nothing gives it: the used-by block finds givers by id, and its own tests cover that.
+    page: (value: object) => pageOf(world({ effects: [value as Effect], traits: [], entities: [] }), 'effect', (value as Effect).id),
+    needs: {} as Needs,
+  },
+  {
     kind: 'dictionary entry', table: asTable(ENTRY_FIELDS), filled: ENTRY as object, changes: ENTRY_CHANGES as object,
     page: (value: object) => pageOf(world({ dictionaries: [{ id: 'b', name: 'Lore', entries: [value as DictionaryEntry] }] }), 'dictionary', (value as DictionaryEntry).id),
     needs: {} as Needs,
@@ -612,5 +639,107 @@ describe.each([
     expect([...new Set([...printed, ...Object.keys(table.noFacts)])].sort()).toEqual(table.tabs.map((tab) => tab.value).sort());
     const headings = [...whole().matchAll(/^### (.+)$/gm)].map(([, label]) => label);
     expect(headings).toEqual(table.tabs.filter((tab) => printed.has(tab.value)).map((tab) => tab.label));
+  });
+});
+
+describe('the Effect page', () => {
+  const page = (effect: Partial<Effect> = {}, patch: Partial<WorldIndexInput> = {}) =>
+    pageOf(world({ entities: [], traits: [], effects: [{ ...VENOM, ...effect }], ...patch }), 'effect', 'venom');
+  const gives = (power?: number): TraitRow => ({ id: 'g', kind: 'effect', effectId: 'venom', ...(power !== undefined && { power }) });
+  const trait = (name: string, modifiers: TraitRow[] = [gives()]): Trait => ({ id: name.toLowerCase(), name, modifiers });
+  const ring = (modifiers: Item['modifiers'], name = 'Ring'): Item => ({ ...blankItem(name.toLowerCase(), name), modifiers });
+
+  it('reads a filled one tab by tab', () => {
+    expect(page({}, { traits: [{ id: 'calm', name: 'Calm', modifiers: [] }] })).toMatchInlineSnapshot(`
+      "# Venom
+
+      Effect
+
+      ### Profile
+      Tags: poison, curse · Hidden · Tell the AI: off · Duration: 8 hours · When Applied Again: Stack, up to 3 copies · Separate by Source
+
+      **Description:** Burns the blood.
+
+      **Used by:**
+      No item or trait gives it.
+
+      ### Modifiers
+      - Grit Regen: -48 per day
+      - Trait Calm
+      - Body None
+
+      ### Scripts
+      **Script Sting (eachTurn):**
+      \`\`\`js
+      return 2;
+      \`\`\`"
+    `);
+  });
+
+  it('reads a plain one, told and visible, with nothing that gives it', () => {
+    const plain = { description: '', stackMode: undefined, maxCopies: undefined, perSource: undefined, modifiers: [], hidden: undefined, tags: undefined, tellNarrator: undefined, scripts: undefined };
+    expect(page({ ...plain, duration: { kind: 'permanent' } })).toMatchInlineSnapshot(`
+      "# Venom
+
+      Effect
+
+      ### Profile
+      Tell the AI: on · Duration: Until Removed · When Applied Again: Refresh
+
+      **Used by:**
+      No item or trait gives it.
+
+      ### Modifiers
+      None"
+    `);
+  });
+
+  it('lists each item row and trait row that gives it, with its owner', () => {
+    const shown = page({}, {
+      items: [
+        ring([{ ...gives(2), when: 'equipped' }, { id: 'u', kind: 'effect', effectId: 'venom', when: 'used', duration: { kind: 'time', hours: 2 } }]),
+        ring([{ id: 'o', kind: 'effect', effectId: 'other', when: 'used' }], 'Blade'),
+      ],
+      traits: [trait('Cursed', [gives(3)])],
+      entities: [{
+        ...MARA, traits: [trait('Sick')],
+        traitLinks: [{ id: 'l', originalId: 'cursed', kind: 'trait', originalName: 'Cursed', groupId: null, overrides: { cursed: { modifiers: { value: [gives(5)], blueprint: [] } } } }],
+      }],
+    });
+    expect(shown.split('**Used by:**\n')[1].split('\n\n')[0].split('\n')).toEqual([
+      '- Item Ring (While Equipped, at power 2)',
+      '- Item Ring (After Use, for 2 hours)',
+      '- Trait Cursed (at power 3)',
+      '- Trait Sick of Mara',
+      '- Trait Cursed, linked on Mara (at power 5)',
+    ]);
+  });
+
+  it('names the stack modes as the editor does', () => {
+    const { refresh, extend, stack } = editorCatalog.effectManager.stackModes;
+    expect(STACK_WORDS).toEqual({ refresh, extend, stack });
+  });
+
+  it('cuts a long list with a count', () => {
+    const traits = Array.from({ length: 32 }, (_, i) => trait(`T${i + 1}`));
+    const shown = page({}, { traits });
+    expect(shown).toContain('- Trait T30\n- and 2 more');
+    expect(shown).not.toContain('- Trait T31');
+  });
+});
+
+describe('an item row that applies an Effect', () => {
+  const rowsOf = (row: Partial<EffectModifierRow> & { when: Item['modifiers'][number]['when'] }) =>
+    pageOf(world({ items: [{ ...blankItem('ring', 'Ring'), modifiers: [{ id: 'm', kind: 'effect', effectId: 'venom', ...row }] }] }), 'item', 'ring')
+      .split('### Modifiers\n')[1].split('\n')[0];
+
+  it.each([
+    ['used', undefined, '- After Use: Effect Venom for 8 hours'],
+    ['firstObtain', { kind: 'permanent' }, '- On First Obtain: Effect Venom until removed'],
+    ['used', { kind: 'instant' }, '- After Use: Effect Venom instantly'],
+    ['equipped', { kind: 'permanent' }, '- While Equipped: Effect Venom'],
+    ['owned', undefined, '- While Owned: Effect Venom'],
+  ] as const)('%s with %j reads how long it lasts', (when, duration, line) => {
+    expect(rowsOf({ when, ...(duration && { duration }) })).toBe(line);
   });
 });

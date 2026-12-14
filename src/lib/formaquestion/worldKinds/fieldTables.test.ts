@@ -87,7 +87,7 @@ describe('a filled item', () => {
       '- While Equipped: Grit (value) +5',
       '- After Use: Grit (regen) -48 per day for 8 hours',
       '- On First Obtain: Trait Brave for 1 hour',
-      '- After Use: Effect Venom at power 2',
+      '- After Use: Effect Venom at power 2 until removed',
       '- While Owned: Body Tall',
       '- While Owned: Body None',
       '- While Owned: Body not set', '',

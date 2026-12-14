@@ -33,6 +33,7 @@ const WORLD: World = benchEditorWorld({
   stats: [stat('s1', 'Warmth')],
   traits: [{ id: 't1', name: 'Brave', modifiers: [] }],
   items: [blankItem('i1', 'Sword')],
+  effects: [{ id: 'x1', name: 'Sea Chill', description: '', duration: { kind: 'permanent' }, modifiers: [] }],
   options: [
     { id: 'o1', name: 'Harsh Winter', type: 'boolean', shownToPlayer: true, midGame: false, default: false },
     { id: 'o2', name: 'Magic Level', type: 'boolean', shownToPlayer: true, midGame: false, default: false },
@@ -84,6 +85,7 @@ describe('a world source opened from Formaquestion', () => {
     entity: [source('entity', 'mara', 'Mara'), /Entities/, 'Mara'],
     location: [source('location', 'harbor', 'Harbor Steps'), /Locations/, 'Harbor Steps'],
     item: [source('item', 'i1', 'Sword'), /Items/, 'Sword'],
+    effect: [source('effect', 'x1', 'Sea Chill'), /Effects/, 'Sea Chill'],
     dictionary: [source('dictionary', 'e1', 'Ashen Pact'), /Dictionar/, 'Ashen Pact'],
     option: [source('option', 'o2', 'Magic Level'), /Options/, 'Magic Level'],
     script: [source('script', 'w1', 'Dawn Bell'), /Scripts/, 'Dawn Bell'],

@@ -83,6 +83,7 @@ describe('the open item of a World Editor panel', () => {
     // It has only keywords.
     dictionary: [/^Dictionary/, 'ashen pact', { id: 'pact', name: '' }],
     item: [/^Items/, 'Sword', { id: 'sword', name: 'Sword' }],
+    effect: [/^Effects/, 'Venom', { id: 'venom', name: 'Venom' }],
     option: [/^Options/, 'Secret', { id: 'secret', name: 'Secret' }],
     tool: [/^Tools/, 'surf', { id: 'surf', name: 'surf' }],
     script: [/^Scripts/, 'Weather Roll', { id: 'weather', name: 'Weather Roll' }],
@@ -101,20 +102,13 @@ describe('the open item of a World Editor panel', () => {
     ['trait', '', 'Rally', { kind: 'trait', id: 'brave' }],
     ['item', 'Items', 'Swing', { kind: 'item', id: 'sword' }],
     ['World Tool', '', 'surf', { kind: 'tool', id: 'surf' }],
+    ['Effect', 'Each Turn', 'Tick', { kind: 'effect', id: 'venom' }],
   ])('is the owner of a script on the Scripts tab: %s', (_, view, label, expected) => {
     open();
     openEditorTab(/^Scripts/);
     if (view) showScripts(view);
     select(label);
     expect(openItem()).toMatchObject(expected);
-  });
-
-  it('is nothing for an Effect script, whose owner has no page', () => {
-    open();
-    openEditorTab(/^Scripts/);
-    showScripts('Each Turn');
-    select('Tick');
-    expect(openItem()).toBeUndefined();
   });
 
   it("is an entity's own stat or trait while one is open, and the entity again after", () => {

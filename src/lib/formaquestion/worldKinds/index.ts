@@ -2,6 +2,7 @@
 import type { HelpFocusKind } from '../helpFocus';
 import type { WorldItemKind } from '../helpWorldSource';
 import { dictionaryKind } from './dictionaryKind';
+import { effectKind } from './effectKind';
 import { entityKind } from './entityKind';
 import { itemKind } from './itemKind';
 import { locationKind } from './locationKind';
@@ -17,6 +18,7 @@ export const WORLD_KINDS: { [K in WorldItemKind]: WorldKind<K extends HelpFocusK
   entity: entityKind,
   location: locationKind,
   item: itemKind,
+  effect: effectKind,
   trait: traitKind,
   option: optionKind,
   stat: statKind,

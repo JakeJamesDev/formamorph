@@ -12,7 +12,7 @@ An author asks how far the AI can move a stat, what a threshold means, why a tra
 
 - **Stat:** the four limits on what the AI can change, each descriptor's threshold with its unit, Placeholder pins on a descriptor, and morph and color bindings.
 - **Trait:** morph and color pins, Placeholder pins, and "used by": each Condition that names the trait, and each item and trait row that gives it.
-- **Groups:** a stat's or trait's page holds its group's AI description, pick limits and members. A group gets no page.
+- **Groups:** a stat's or trait's page holds its group's AI description, pick limits and members. A group gets no page. This includes the groups that an entity owns.
 
 Spec: Q7; New pages (no page of their own); stories 30 to 33, 35.
 

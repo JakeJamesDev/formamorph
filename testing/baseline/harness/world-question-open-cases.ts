@@ -32,7 +32,7 @@ export type OpenItemKind = 'stat' | 'trait' | 'entity' | 'location' | 'dictionar
 /** The focus kind the app reports for each item kind; null while its panel reports none. */
 export const FOCUS_KIND_OF: Readonly<Record<OpenItemKind, HelpFocusKind | null>> = {
   stat: 'stat', trait: 'trait', entity: 'entity', location: 'location', dictionary: 'dictionary',
-  item: 'item', option: 'option', tool: 'tool', script: 'script', effect: null, placeholder: null,
+  item: 'item', option: 'option', tool: 'tool', script: 'script', effect: 'effect', placeholder: null,
 };
 
 /** One open item, with its name as the world stores it. */

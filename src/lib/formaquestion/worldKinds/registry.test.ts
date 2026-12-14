@@ -19,6 +19,7 @@ const WORLD: WorldIndexInput = {
   scripts: [{ id: 'bell', name: 'Bell', timing: 'start', code: 'ringBell();' }],
   tools: [{ id: 'roll', name: 'roll', description: '', params: [], emptyResult: '', offeredTo: [], handler: { kind: 'template', body: 'Fate.' } }],
   items: [blankItem('ring', 'Ring')],
+  effects: [{ id: 'chill', name: 'Chill', description: '', duration: { kind: 'permanent' }, modifiers: [] }],
   options: [{ id: 'flag', name: 'Flag', type: 'boolean', shownToPlayer: true, midGame: false, default: false }],
 };
 
@@ -49,7 +50,7 @@ describe('the tab ledgers of the editors', () => {
   // The strips that show no single item. A panel that starts to report one leaves this list.
   const NO_ITEM = [
     'worldEditor', 'worldEditorLocations', 'worldEditorBench', 'worldEditorHistory', 'worldEditorTour', 'entityEditor', 'dictionaryEditor',
-    'worldEditorEffect', 'worldEditorBook', 'worldEditorPlaceholder', 'worldEditorOverview',
+    'worldEditorBook', 'worldEditorPlaceholder', 'worldEditorOverview',
   ];
 
   it('are each a panel of one kind, or a strip with no open item', () => {

@@ -71,7 +71,8 @@ export function pageContextOf(world: WorldIndexInput): PageContext {
   const locationName = (id: string) => world.locations.find((location) => location.id === id)?.name ?? id;
   return {
     world,
-    statName: (id, own = []) => [...own, ...world.stats].find((stat) => stat.id === id)?.name ?? id,
+    statName: (id, own = []) => ([...own, ...world.stats].find((stat) => stat.id === id)
+      ?? world.entities.flatMap((entity) => entity.stats ?? []).find((stat) => stat.id === id))?.name ?? id,
     traitName: (id) => world.traits.find((trait) => trait.id === id)?.name ?? world.entities.flatMap((entity) => entity.traits ?? []).find((trait) => trait.id === id)?.name ?? id,
     effectName: (id) => world.effects?.find((effect) => effect.id === id)?.name ?? id,
     bodyName: (pick) => (!pick ? 'not set' : pick.kind === 'none' ? 'None' : world.bodies?.find((body) => body.id === pick.id)?.name ?? pick.id),

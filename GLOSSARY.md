@@ -65,7 +65,7 @@ The **Formaquestion** request that gives a question its **Intent** before the an
 _Avoid_: router, sorter
 
 **World Index**:
-The open world's authored parts as sections in the **Docs Index** shape, one page per item: **entities**, locations, **items**, traits, stats with their code, world scripts, **World Tools**, dictionary entries and the world prompts. In text, **Placeholders** read as their authored chips; an **entity** or **item** page also lists its own, with their values and weights. **Formaquestion** ranks it with the same sources as the guide, as a second pool. Built from the World Editor's live world, and rebuilt when a slice changes.
+The open world's authored parts as sections in the **Docs Index** shape, one page per item: **entities**, locations, **items**, **Effects**, traits, stats with their code, world scripts, **World Tools**, dictionary entries and the world prompts. In text, **Placeholders** read as their authored chips; an **entity** or **item** page also lists its own, with their values and weights. **Formaquestion** ranks it with the same sources as the guide, as a second pool. Built from the World Editor's live world, and rebuilt when a slice changes.
 _Avoid_: world search index, lore index
 
 **Player View**:

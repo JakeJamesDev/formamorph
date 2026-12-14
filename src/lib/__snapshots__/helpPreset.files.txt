@@ -206,6 +206,8 @@ src/lib/formaquestion/windowBox.ts
 src/lib/formaquestion/worldIndex.ts
 src/lib/formaquestion/worldKinds/dictionaryFields.ts
 src/lib/formaquestion/worldKinds/dictionaryKind.ts
+src/lib/formaquestion/worldKinds/effectFields.ts
+src/lib/formaquestion/worldKinds/effectKind.ts
 src/lib/formaquestion/worldKinds/entityFields.ts
 src/lib/formaquestion/worldKinds/entityKind.ts
 src/lib/formaquestion/worldKinds/fieldTable.ts
@@ -215,6 +217,7 @@ src/lib/formaquestion/worldKinds/itemKind.ts
 src/lib/formaquestion/worldKinds/itemModifierFields.ts
 src/lib/formaquestion/worldKinds/locationFields.ts
 src/lib/formaquestion/worldKinds/locationKind.ts
+src/lib/formaquestion/worldKinds/modifierText.ts
 src/lib/formaquestion/worldKinds/optionFields.ts
 src/lib/formaquestion/worldKinds/optionKind.ts
 src/lib/formaquestion/worldKinds/pageContext.ts
@@ -231,6 +234,7 @@ src/lib/formaquestion/worldKinds/toolFields.ts
 src/lib/formaquestion/worldKinds/toolKind.ts
 src/lib/formaquestion/worldKinds/traitFields.ts
 src/lib/formaquestion/worldKinds/traitKind.ts
+src/lib/formaquestion/worldKinds/usedBy.ts
 src/lib/formaquestion/worldKinds/worldKind.ts
 src/lib/formaquestion/worldKinds/worldLists.ts
 src/lib/gameClock.ts
@@ -606,6 +610,7 @@ src/types/supporter.ts
 src/types/users.ts
 src/types/world.ts
 src/views/dictionaryPanelTabs.ts
+src/views/effectPanelTabs.ts
 src/views/entityPanelTabs.ts
 src/views/findFocus.ts
 src/views/itemPanelTabs.ts

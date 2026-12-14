@@ -204,13 +204,23 @@ Today the compiler accepts a World Option source link that does nothing, and a p
   - A Blueprint Copy prints the values and weights it reads. A nested placeholder prints its path.
   - Where a parent sets its own weights on a shared placeholder, the owner's line says so and prints no weights. The Placeholder page gives them.
 - **Used by:** Placeholder pages list each Pin source. Effect pages list the items and traits that give them. Trait pages list every Condition that names them, and each item and trait row that gives them. Long lists are cut with a count.
-- **Images:** an image with a Visibility rule gets one line with its name or position, and the rule.
+  - It is a bold "Used by:" block at the end of the page's first tab, or at the end of the page when the kind has no tabs. It gets no heading, because it is not an editor tab.
+  - One line per row that uses the thing: the user, its owner, and how, such as "Item Ring (While Equipped, at power 2)". The cut is 30 lines, then "and N more".
+  - An empty list says which users the page looked for, such as "No item or trait gives it." A script can also apply an effect, so a plain "None" would claim too much.
+- **Effect row on an item:** under After Use and First Obtain, it prints the duration the game uses: the row's own, else the effect's. While Equipped and While Owned rows print none.
+- **Images:** an image with a Visibility rule gets one line with its name or position, and the rule. This covers gallery pictures, with a Layered Image in a gallery as one picture. The rules on a Layered Image's Variants live on the Media List, so they do not print (Q4).
 
 ### Facts to add
 
 The inventory lists each missing fact with its tab. All of it is in scope, with these notes:
 
 - **Item:** who starts with the item goes on the owner's page, not the item's (Q7). The item page gains its own fields only.
+- **Routines:** every Routine of an entity prints, in order, with its name and conditions (ticket 07). Until then, only the first one prints.
+- **Location conditions:** the Enabled and Unlocked gates of a location above also apply to the locations inside it. So a page names the nearest location above that has the gate: "Enabled: none (follows Old Mill)". A location with rows of its own prints them and then names it too, such as "also needs Old Mill".
+- **Slot rule:** an item with no slots prints "Slots: none", because it cannot be equipped.
+- **Entry matching:** each setting prints both ways, on or off, because an author who asks why an entry does not fire must see "off" too. This covers Always Inject, Regex, Recursive, Whole Words, Case-Sensitive, Position (Background or Foreground) and Scan Depth ("All history" or a number). Require All and Exclude print only when the entry has secondary keywords.
+  - Whole Words and Case-Sensitive print under Details, where the editor shows them (Q2). Position has no control in the panel, so it prints under Matching.
+- **Dictionary page:** its kind reads "Dictionary", the editor's word. It lists 50 entry names, then "and N more entries", and marks an entry that is off. An empty list prints "None".
 - **Stat regen:** shown in the chosen unit, converted as the editor does.
 - **Item stacking:** shown both ways, from the app's own stacking rule. An absent value stacks, and an item with two or more uses never does.
 - **Descriptor threshold:** shown with its unit, percentage or points.

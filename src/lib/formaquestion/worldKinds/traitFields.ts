@@ -3,13 +3,13 @@ import { FACET_LABEL } from '@/lib/inventory/effects';
 import { TRAIT_PANEL_TABS, type TraitPanelTab } from '@/views/traitPanelTabs';
 import type { Trait, TraitRow } from '@/types';
 import { block, flag, rows, text, variantText, word, type FieldTable, type VariantTables } from './fieldTable';
+import { bodyWord, effectWord, powerWord, traitWord } from './modifierText';
 import type { PageContext } from './pageContext';
 import { bullets, signed } from './pageText';
 import { scriptsText } from './scriptFields';
 import { skip, temporarySkip } from './skips';
 
 const ID = skip('An id');
-const ROW = temporarySkip('09', 'The trait, effect and body rows');
 const UNREAD_SPAN = skip('A trait row ignores its duration');
 
 /** The stats of the entity that owns the trait; a trait's id is unique across the world. */
@@ -27,9 +27,9 @@ const traitRowFields = (trait: string): VariantTables<TraitRow> => ({
     regenUnit: { in: 'amount' },
     duration: UNREAD_SPAN,
   },
-  trait: { id: ID, kind: ROW, traitId: ROW, duration: UNREAD_SPAN },
-  effect: { id: ID, kind: ROW, effectId: ROW, power: ROW, duration: UNREAD_SPAN },
-  body: { id: ID, kind: ROW, pick: ROW, duration: UNREAD_SPAN },
+  trait: { id: ID, kind: { in: 'traitId' }, traitId: traitWord, duration: UNREAD_SPAN },
+  effect: { id: ID, kind: { in: 'effectId' }, effectId: effectWord, power: powerWord, duration: UNREAD_SPAN },
+  body: { id: ID, kind: { in: 'pick' }, pick: bodyWord, duration: UNREAD_SPAN },
 });
 
 function rowsText(trait: Trait, page: PageContext): string | undefined {

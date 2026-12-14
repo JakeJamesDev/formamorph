@@ -769,6 +769,7 @@
     "entity": "Entity",
     "location": "Location",
     "item": "Item",
+    "effect": "Effect",
     "trait": "Trait",
     "stat": "Stat",
     "script": "Script",

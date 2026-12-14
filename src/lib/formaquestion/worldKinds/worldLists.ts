@@ -35,7 +35,7 @@ export const WORLD_LISTS = {
   itemGroups: FOLDERS,
   effectGroups: FOLDERS,
   currencies: { readFor: 'an item’s Value', gap: temporarySkip('14', 'The Equipment page') },
-  effects: { readFor: 'the names in Modifier rows', gap: temporarySkip('09', 'The Effect page') },
+  effects: { page: 'effect' },
   slots: temporarySkip('14', 'The Equipment page'),
   bodies: { readFor: 'the names in Modifier rows', gap: temporarySkip('14', 'The Equipment page') },
   placements: temporarySkip('10', 'The starting items on their owner’s page'),
