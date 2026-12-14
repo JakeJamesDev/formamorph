@@ -68,10 +68,21 @@ The line under the control says what the picked mode does. **Native** adds no th
 1. Open **Settings**.
 2. In the mode select next to the title, select **Advanced**.
 3. Open the **Data** tab.
-4. In the **Storage** section, select **Restore Default Worlds**. The button is off when you have deleted none of the bundled worlds.
+4. In the **Reset** section, select **Restore Default Worlds**. The button is off when you have deleted none of the bundled worlds.
 5. Select **Confirm** in **Restore Default Worlds**.
 
 Each deleted bundled world comes back at its latest version. Worlds you still have stay as they are.
+
+## How to Delete a Download
+<!-- keywords: free up space, remove model, disk full, too big, uninstall model, clear images, offline copies, megabytes, delete files -->
+<!-- route: settings.data#downloads -->
+
+1. Open **Settings**.
+2. Open the **Data** tab.
+3. In the **Downloads** section, select the trash button at the end of the row. The button is off when nothing is on this device.
+4. Select **Delete**. The dialog says how much space you get back.
+
+If a setting uses the download, it turns off too.
 
 ---
 
@@ -236,10 +247,26 @@ See [When Each Memory Happened](Memory#when-each-memory-happened).
 **Advanced.** **Concurrent Requests** sends the choices, the stat updates and the location change at the same time. Requests between turns, like memory summaries, also run together. Turns are faster on endpoints that handle parallel requests. Turn it off if a local model with little memory slows down under the load. Each request then waits for the one before it.
 
 ## Data
-<!-- keywords: clear cache, free up space, tutorial again, show tips again, wipe downloaded pictures, guided tour, auto saving toggle, housekeeping -->
+<!-- keywords: clear cache, free up space, tutorial again, show tips again, wipe downloaded pictures, guided tour, auto saving toggle, housekeeping, delete model, download size -->
 <!-- route: settings.data -->
 
-Backup, saves, the Authoring Tour, and stored data.
+Downloads, backup, saves, the Authoring Tour, and reset buttons.
+
+### Downloads
+
+Each row shows one download and its size.
+
+| Row | What it is |
+|---|---|
+| **Character Mentions** | The model that links each name and pronoun in the story to its entity. It works only when **AI Language** is English. |
+| **Linked Images** | Copies of the images your worlds link to, so they show offline. The app saves them as you see them. |
+
+- **Download** gets the files and turns on the setting that uses them.
+- **Cancel** stops the download and deletes the part that arrived. If nothing was downloaded before, the setting turns off again. If you already had an older version or another model, you keep it.
+- **Retry** shows when a download fails. The row gives the reason.
+- The trash button deletes the files after you confirm. A setting that uses them turns off. Your worlds and saves do not change.
+
+Linked images download again when you are online and see them.
 
 ### Backup
 
@@ -269,14 +296,13 @@ When you lower it, a red warning shows while Settings is open. Each world delete
 
 **Start Authoring Tour** opens the World Editor on a new world and shows an example for each step. Your other worlds do not change. This button shows only when you open Settings from the main menu. See [The Authoring Tour](WorldEditor#the-authoring-tour).
 
-### Storage
+### Reset
 
 **Advanced.** Each button asks you to confirm, and each is off when it has nothing to do.
 
 | Button | What it does |
 |---|---|
 | **Restore Default Worlds** | Brings back the bundled worlds you deleted. See [How to Restore Default Worlds](#how-to-restore-default-worlds). |
-| **Clear Cached Images** | Deletes the copies of linked images on this device. The app downloads them again when you are online. Your worlds and saves do not change. |
 | **Reset Tutorials** | Shows the one-time tutorial notes again |
 
 ## Related

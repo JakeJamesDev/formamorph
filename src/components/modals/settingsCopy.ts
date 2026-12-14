@@ -692,7 +692,6 @@ export const settingsButtons = () => ({
   get resetSizeSpacing() { return i18n.t(($) => $.settings.buttons.resetSizeSpacing); },
   get resetToTheme() { return i18n.t(($) => $.settings.buttons.resetToTheme); },
   get restoreDefaultWorlds() { return i18n.t(($) => $.settings.buttons.restoreDefaultWorlds); },
-  get clearCachedImages() { return i18n.t(($) => $.settings.buttons.clearCachedImages); },
   get resetTutorials() { return i18n.t(($) => $.settings.buttons.resetTutorials); },
   get startAuthoringTour() { return i18n.t(($) => $.settings.buttons.startAuthoringTour); },
   get backUp() { return i18n.t(($) => $.settings.buttons.backUp); },
@@ -725,10 +724,6 @@ export const settingsConfirms = () => ({
   restoreDefaultWorlds: {
     get title() { return i18n.t(($) => $.settings.confirms.restoreDefaultWorlds.title); },
     get description() { return i18n.t(($) => $.settings.confirms.restoreDefaultWorlds.description); },
-  },
-  clearCachedImages: {
-    get title() { return i18n.t(($) => $.settings.confirms.clearCachedImages.title); },
-    get description() { return i18n.t(($) => $.settings.confirms.clearCachedImages.description); },
   },
   resetTutorials: {
     get title() { return i18n.t(($) => $.settings.confirms.resetTutorials.title); },

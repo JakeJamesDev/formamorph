@@ -593,7 +593,6 @@
     "resetSizeSpacing": "Reset Size & Spacing",
     "resetToTheme": "Reset to Theme",
     "restoreDefaultWorlds": "Restore Default Worlds",
-    "clearCachedImages": "Clear Cached Images",
     "resetTutorials": "Reset Tutorials",
     "startAuthoringTour": "Start Authoring Tour",
     "backUp": "Back Up",
@@ -620,10 +619,6 @@
     "restoreDefaultWorlds": {
       "title": "Restore Default Worlds",
       "description": "Bring back the bundled worlds you've deleted? The worlds you still have stay as they are, and nothing you made or imported changes."
-    },
-    "clearCachedImages": {
-      "title": "Clear Cached Images",
-      "description": "Delete the downloaded copies of images that worlds link to rather than store? They'll be downloaded again next time you're online. Nothing in your worlds or saves is affected."
     },
     "resetTutorials": {
       "title": "Reset Tutorials",
@@ -814,8 +809,6 @@
     "sectionsLabel": "Settings Sections",
     "presetLabel": "Preset",
     "addNewPreset": "Add New Preset…",
-    "cachedImagesCleared": "Cached images cleared",
-    "clearCachedImagesFailed": "Could not clear the cached images",
     "defaultWorldsPartlyRestored": "Some default worlds failed to restore: {{worlds}}",
     "defaultWorldsRestored": "Default worlds restored",
     "restoreDefaultWorldsFailed": "Could not restore the default worlds",
@@ -833,7 +826,7 @@
     "backupTitle": "Backup",
     "savesTitle": "Saves",
     "authoringTitle": "Authoring",
-    "storageTitle": "Storage",
+    "resetTitle": "Reset",
     "privacyTitle": "Privacy",
     "providerComfyui": "ComfyUI",
     "providerInvokeai": "InvokeAI",
@@ -870,8 +863,6 @@
     "noDeletedDefaultWorlds": "You haven't deleted any of the bundled worlds.",
     "recreatesDeletedWorlds_one": "Re-creates {{count, number}} deleted bundled world at their latest version.",
     "recreatesDeletedWorlds_other": "Re-creates {{count, number}} deleted bundled worlds at their latest version.",
-    "noCachedImages": "No linked images have been cached yet.",
-    "cachedImagesSize": "{{size}} of linked images kept on this device so they work offline.",
     "noDismissedTutorials": "No tutorials have been dismissed yet.",
     "bringsBackTutorials_one": "Brings back {{count, number}} dismissed tutorial.",
     "bringsBackTutorials_other": "Brings back {{count, number}} dismissed tutorials."

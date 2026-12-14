@@ -3,7 +3,7 @@
 Status: ready-for-agent
 Spec session: on-device-downloads — spec
 
-Rulings are Q1 to Q15, listed under Rulings below. The prototype and its verdict are under Further Notes.
+Rulings are Q1 to Q17, listed under Rulings below. The prototype and its verdict are under Further Notes.
 
 ## Problem Statement
 
@@ -36,6 +36,8 @@ A player cannot see in one place what is on the device or how large it is. Some 
 | Q13 | No storage bar, no color labels and no total. Each row shows its own size. |
 | Q14 | The images row is named **Linked Images**. |
 | Q15 | The tests go to one new seam: a single downloads module that holds the state, size and actions of every row. |
+| Q16 | Canceling a newer version of the Character Mentions model skips that version. The app does not download it again by itself. |
+| Q17 | Canceling a change of Mentions Model while the earlier model still works returns the setting to the earlier choice. Character Mentions stays on. |
 
 The user confirmed these points together with the rulings: the list shows in Simple and Advanced. A failed download leaves the setting on. Delete works during a game and takes effect at once. On mobile, descriptions and errors wrap. In a mobile game, the ring sits on the ⋯ button, and that menu gets a Downloads row.
 
@@ -144,9 +146,13 @@ interface DownloadItem {
 
 **Character Mentions**
 
-- Turning the setting off already stops the download and deletes the files. Delete, Cancel and Download in the list set that setting, and do nothing else.
+- Turning the setting off already stops the download and deletes the files. Download and Cancel in the list use that setting. Delete turns the setting off, then waits for the controller's result, so a failed delete can show its error. Delete also removes files that are left while the setting is off.
 - With the Auto choice, the app can download the large model, find it too slow and download the small one. That stays one row, and it shows the download that runs.
 - A newer version downloads while the present model still works. The circle and the row show it. No feature waits for it, so Cancel and a failure keep the present model and leave the setting on.
+- A canceled version stays skipped (Q16) until a newer one comes out, or the player deletes and downloads the model.
+- A failed update is quiet: the row stays ready with no error and no Retry, and the circle shows no failure. The next session tries again. Otherwise an offline player would see a failure at every start.
+- When the player changes Mentions Model, the present model keeps working until the new one is ready. Cancel returns to the earlier choice (Q17), or to the model in use when the earlier choice is not known. A failure shows the error and Retry, as today, and keeps the earlier model's files.
+- The row does not name the large or the small model. It shows the size of the model in use. With no model in use, it shows the size of the one that downloads. The progress always shows the download that runs.
 
 **Text to Speech**
 
@@ -178,9 +184,9 @@ interface DownloadItem {
 
 ### The list
 
-- It is a Downloads section on the Data tab, in both modes. Linked Images is the last row.
+- It is a Downloads section on the Data tab, in both modes. It is the first section there, above Backup. Linked Images is the last row.
 - Each row holds its name, its size, one status line and two fixed slots. The status line shows the description, the progress, the error or the reason. The first slot is Download, Cancel or Retry, and is empty when the item is ready. The second is Delete.
-- The status line keeps its height through all states, with the same held line as the semantic rows. No state moves a control. On mobile, the text wraps and the line reserves room for its longest text.
+- The status line keeps its height through all states, with the same held line as the semantic rows. No state moves a control. On mobile, the text wraps and the line reserves room for its longest text: the description, the reasons and the app's own errors. A longer error from the browser is cut at that height. Its full text opens on hover, on focus and on tap.
 - Cancel becomes Retry or Download in the same slot when the state changes. A second click in the same place then undoes the first one: Download starts and Cancel stops the same download. Settings that Cancel turned off stay off (Q6). A download that ends by itself empties the slot, so a late click on Cancel does nothing.
 
 ### The circle and the popover

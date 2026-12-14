@@ -56,7 +56,7 @@ These entries preserve established concepts. A familiar word is not automaticall
 | activate, match, inject | Verbs for the entry mechanism. A keyword matches a message; a match activates the entry; an activated entry's Value is injected into the prompt. | [World Editor docs](WorldEditor) |
 | setting, font, dialog, file | Respectively a configuration option, typeface choice, interface container, and stored data object. | Settings copy |
 | model, token, reasoning | AI system, unit used by that system, and its reasoning output/process. Do not equate reasoning visibility with reasoning effort. | Settings copy |
-| cached images | Downloaded image copies in the remote-image cache, not embedded world images. | [remoteImageCache.ts](../src/lib/remoteImageCache.ts) |
+| Linked Images (in Downloads) | The copies of linked images on this device, so they show offline. Never write "cached images": that was the old name. | [downloadCopy.ts](../src/components/downloads/downloadCopy.ts) |
 | embedded image, linked image | An embedded image is stored in the world file. A linked image is stored as its URL only. | [entityImages.ts](../src/lib/entityImages.ts) |
 | publish, Publish Size, publish limit | Publishing sends a world, entity, dictionary, or avatar to Community Creations. Publish Size is the byte size of the content that publishing sends. The publish limit is the largest Publish Size the server accepts for that kind. | [publishLimits.ts](../src/lib/publishLimits.ts) |
 | script, code box | A script is one box of JavaScript with a timing, on a stat, a trait or the world. A code box is the editor that holds it. Never write "stat code" for it: that was the old name. | [ScriptBox.tsx](../src/managers/ScriptBox.tsx) |

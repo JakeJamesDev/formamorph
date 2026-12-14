@@ -1,6 +1,6 @@
 # 01: Downloads List in Settings
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
@@ -22,20 +22,34 @@ This ticket owns the module, the item shape, the row, the Delete confirmation an
 
 ## Acceptance criteria
 
-- [ ] The Downloads section shows in Simple and Advanced. Reset shows in Advanced only, with its two buttons.
-- [ ] Download on Character Mentions turns the setting on, and the row goes through progress to ready.
-- [ ] Delete on Character Mentions asks first, names Character Mentions and the space freed, then turns the setting off and removes the files. A new session downloads nothing.
-- [ ] Cancel turns Character Mentions off and leaves no files.
-- [ ] A failure shows the error and Retry, and the setting stays on. Delete is on when files arrived before the failure.
-- [ ] A canceled or failed update keeps the present model, the setting and the ready state.
-- [ ] The row shows the model this device uses with its size, also while the Auto choice downloads a second model.
-- [ ] A device that can't use an item shows the reason and a disabled Download. Delete works when files exist.
-- [ ] Linked Images shows the size of the cached copies. Delete empties the cache after a confirmation, and it is off when the cache is empty.
-- [ ] An end-to-end test measures the controls in the list before and after each state, at 1280 and 390 wide. No state change moves one.
-- [ ] Frames, dark and light, 1280 and 390 wide: `.scratch/frames/downloads-list.png`, `.scratch/frames/downloads-progress.png`, `.scratch/frames/downloads-error.png`, `.scratch/frames/downloads-delete.png`.
-- [ ] Each guard fails a named test when its bug is put back.
-- [ ] A dev route opens Settings at the section.
-- [ ] The Settings guide page, the Character Mentions help, the help topics, the surface registry and the Writing Guide's row on cached images match the new names.
-- [ ] Changelog fragment.
+- [x] The Downloads section shows in Simple and Advanced. Reset shows in Advanced only, with its two buttons. → `SettingsModal.mode.test.tsx`, "keeps Downloads first…".
+- [x] Download on Character Mentions turns the setting on, and the row goes through progress to ready. → `downloads.test.ts`, "turns the setting on with Download…".
+- [x] Delete on Character Mentions asks first, names Character Mentions and the space freed, then turns the setting off and removes the files. A new session downloads nothing. → `downloads.test.ts`, "turns the setting off and removes the files with Delete…"; `DownloadRow.test.tsx`, "asks before Delete…".
+- [x] Cancel turns Character Mentions off and leaves no files. → `downloads.test.ts`, "turns the setting off with Cancel…". Cancel of an update or a model switch keeps the setting on (Q16, Q17).
+- [x] A failure shows the error and Retry, and the setting stays on. Delete is on when files arrived before the failure. → `downloads.test.ts`, "keeps the setting on after a failure…".
+- [x] A canceled or failed update keeps the present model, the setting and the ready state. → `downloads.test.ts`, "a newer version"; `characterMentions.test.ts`, "cancels an Auto update of both models at once…".
+- [x] The row shows the model this device uses with its size, also while the Auto choice downloads a second model. → `downloads.test.ts`, "shows the model in use, with its size…".
+- [x] A device that can't use an item shows the reason and a disabled Download. Delete works when files exist. → `downloads.test.ts`, "gives the reason on a device that cannot use it…".
+- [x] Linked Images shows the size of the cached copies. Delete empties the cache after a confirmation, and it is off when the cache is empty. → `downloads.test.ts`, "Linked Images in the downloads list"; `DownloadRow.test.tsx`.
+- [x] An end-to-end test measures the controls in the list before and after each state, at 1280 and 390 wide. No state change moves one. → `e2e/settings-downloads.spec.ts`, 8 of 8 passed.
+- [x] Frames, dark and light, 1280 and 390 wide: `.scratch/frames/downloads-list.png`, `.scratch/frames/downloads-progress.png`, `.scratch/frames/downloads-error.png`, `.scratch/frames/downloads-delete.png`. → Kept in `.scratch/on-device-downloads-01/frames/`.
+- [x] Each guard fails a named test when its bug is put back. → 37 bugs put back, 37 caught by a named test.
+- [x] A dev route opens Settings at the section. → `#dev?modal=settings&tab=data&subtab=downloads`; `SettingsModal.landing.test.tsx`, "lands on a section of Data…".
+- [x] The Settings guide page, the Character Mentions help, the help topics, the surface registry and the Writing Guide's row on cached images match the new names. → `docsCoverage.test.ts` and `surfaceLabels.test.ts` pass.
+- [x] Changelog fragment. → `docs-internal/changelog.d/on-device-downloads-01.md`, folded in at the landing.
 
 For you: Settings › Data › Downloads. Download and delete Character Mentions once, and check that the rows are easy to read in both modes and on mobile.
+
+## Landed
+
+Frames, dark and light, 1280 and 390 wide: `.scratch/on-device-downloads-01/frames/downloads-list.png`, `downloads-progress.png`, `downloads-error.png`, `downloads-delete.png`.
+
+**Not verified**
+
+- A download of the real model files. Every test uses a fake model server.
+- The list in the desktop app and the Android app.
+- A failed model switch stops Character Mentions until Retry. The first model's files stay. This is how it worked before this ticket; the spec does not say whether the first model must read on after the failure.
+
+**For you**
+
+- Settings › Data › Downloads. Download and delete Character Mentions once, and check that the rows are easy to read in both modes and on mobile.

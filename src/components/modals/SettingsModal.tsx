@@ -9,7 +9,7 @@ import LlmSetupGuide from '@/components/modals/LlmSetupGuide';
 import { ENGINE_LANDING_ROUTE, ENGINE_LANDING_TAB, endpointTabForRoute, endpointTabsFor, settingsTabGroupsFor, settingsTabLabel, settingsTabsFor, type SettingsTabId } from '@/components/modals/settingsTabs';
 import { SETTINGS_DIALOG_SIZE } from '@/components/modals/settingsDialogSize';
 import { SurfaceTab } from '@/components/ui/surface';
-import { findTargetRow, targetAttribute, type TargetAttribute } from '@/lib/surface/surfaceTargets';
+import { findTargetRow, routeText, targetAttribute, type TargetAttribute } from '@/lib/surface/surfaceTargets';
 import { BackupRestoreButtons, type BackupStart } from '@/components/menu/BackupRestoreDialog';
 import { useLanding } from '@/lib/surface/useLanding';
 import { ToolsTab } from '@/components/modals/ToolsTab';
@@ -96,8 +96,7 @@ import { toast } from 'react-toastify';
 import { toastError } from '@/lib/linkToast';
 import WorldStorageService from '@/services/WorldStorageService';
 import EntityStorageService from '@/services/EntityStorageService';
-import { cachedImageBytes, clearCachedImages } from '@/lib/remoteImageCache';
-import { formatBytes } from '@/lib/imageOptim';
+import { DownloadsSection } from '@/components/downloads/DownloadsSection';
 import { DEFAULT_WORLDS, readDeletedDefaultWorlds, clearDeletedDefaultWorlds } from '@/lib/defaultWorlds';
 import { bundledWorlds } from '@/lib/bundledWorldText';
 import { PresetNameDialog } from './PresetNameDialog';
@@ -344,28 +343,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
   // may have deleted a world since it last rendered.
   const [deletedDefaultCount, setDeletedDefaultCount] = useState(0);
   useEffect(() => { if (isOpen) setDeletedDefaultCount(readDeletedDefaultWorlds().size); }, [isOpen]);
-  // Same reasoning for the linked-image cache: it grows during the game, so re-measure on open rather than once.
-  const [cachedBytes, setCachedBytes] = useState(0);
   const seenTutorialCount = useSeenTutorialCount();
-  // The read outlives a quick close, so the cleanup drops the late answer rather than writing to a gone modal.
-  useEffect(() => {
-    if (!isOpen) return;
-    let live = true;
-    cachedImageBytes()
-      .then((bytes) => { if (live) setCachedBytes(bytes); })
-      .catch(() => { if (live) setCachedBytes(0); });
-    return () => { live = false; };
-  }, [isOpen]);
-
-  const clearImageCache = async () => {
-    try {
-      await clearCachedImages();
-      setCachedBytes(0);
-      toast.success(t(($) => $.settings.settingsModal.cachedImagesCleared));
-    } catch (error) {
-      toastError(error, { headline: t(($) => $.settings.settingsModal.clearCachedImagesFailed) });
-    }
-  };
 
   const restoreDefaultWorlds = async () => {
     clearDeletedDefaultWorlds();
@@ -397,6 +375,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
     (route: string) => (dialogRef.current ? findTargetRow(dialogRef.current, route) : null),
   );
   useEffect(() => { if (initialTarget) landTarget(initialTarget); }, [initialTarget, requestKey, landTarget]);
+  // DEV dev-router: `tab=data&subtab=<target>` lands on that section of Data.
+  useEffect(() => {
+    if (import.meta.env.DEV && initialTab === 'data' && initialPromptTab) landTarget(routeText('settings.data', initialPromptTab));
+  }, [initialTab, initialPromptTab, requestKey, landTarget]);
   const settings = useSettings();
   const imageAttachmentsOn = useImageAttachments();
   const {
@@ -2240,6 +2222,10 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
           <TabsContent value="data" className="px-2 flex-1 min-h-0 data-[state=active]:flex flex-col">
             <ScrollArea landingRoom className="flex-1 min-h-0">
             <div className="grid gap-6 py-4">
+              <div {...targetAttribute('settings.data', 'downloads')}>
+                <DownloadsSection />
+              </div>
+
               {onOpenBackup && (
               <Section title={t(($) => $.settings.settingsModal.backupTitle)}>
               <Row {...rowCopy('backupRestore')}>
@@ -2309,7 +2295,7 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
               {/* Housekeeping rather than settings — every one is a "put it back" a normal player never
                   needs, so Simple keeps the whole section out of the way. */}
               {advanced && (
-              <Section title={t(($) => $.settings.settingsModal.storageTitle)}>
+              <Section title={t(($) => $.settings.settingsModal.resetTitle)}>
               <Row>
                 <div>
                   <ConfirmDialog
@@ -2324,23 +2310,6 @@ export const SettingsModal = ({ isOpen, onOpenChange, previewValues, toolWorld, 
                     {deletedDefaultCount === 0
                       ? t(($) => $.settings.settingsModal.noDeletedDefaultWorlds)
                       : t(($) => $.settings.settingsModal.recreatesDeletedWorlds, { count: deletedDefaultCount })}
-                  </Hint>
-                </div>
-              </Row>
-              <Row>
-                <div>
-                  <ConfirmDialog
-                    {...settingsConfirms().clearCachedImages}
-                    onConfirm={clearImageCache}
-                  >
-                    <Button variant="outline" size="sm" disabled={cachedBytes === 0}>
-                      {settingsButtons().clearCachedImages}
-                    </Button>
-                  </ConfirmDialog>
-                  <Hint className="mt-1">
-                    {cachedBytes === 0
-                      ? t(($) => $.settings.settingsModal.noCachedImages)
-                      : t(($) => $.settings.settingsModal.cachedImagesSize, { size: formatBytes(cachedBytes) })}
                   </Hint>
                 </div>
               </Row>

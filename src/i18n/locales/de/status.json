@@ -33252,10 +33252,6 @@
       "state": "draft",
       "hash": "f30a05a746dbd183"
     },
-    "buttons.clearCachedImages": {
-      "state": "draft",
-      "hash": "46f7b189de56d6ca"
-    },
     "buttons.howToGetThis": {
       "state": "draft",
       "hash": "b81d25cb5485360d"
@@ -33387,14 +33383,6 @@
     "comfyWorkflowGuide.tokensTitle": {
       "state": "draft",
       "hash": "a039dfb9628b53dd"
-    },
-    "confirms.clearCachedImages.description": {
-      "state": "draft",
-      "hash": "33231fc6529d7bd9"
-    },
-    "confirms.clearCachedImages.title": {
-      "state": "draft",
-      "hash": "46f7b189de56d6ca"
     },
     "confirms.resetAiEndpoint.description": {
       "state": "draft",
@@ -35676,21 +35664,9 @@
       "state": "draft",
       "hash": "63fe5153d3048ab3"
     },
-    "settingsModal.cachedImagesCleared": {
-      "state": "draft",
-      "hash": "c8c9f06311efd134"
-    },
-    "settingsModal.cachedImagesSize": {
-      "state": "draft",
-      "hash": "60ef76a531460f88"
-    },
     "settingsModal.cfgScale": {
       "state": "draft",
       "hash": "9a34624b5e02b951"
-    },
-    "settingsModal.clearCachedImagesFailed": {
-      "state": "draft",
-      "hash": "27841712567f841b"
     },
     "settingsModal.connectionTitle": {
       "state": "draft",
@@ -35763,10 +35739,6 @@
     "settingsModal.negativePromptPlaceholder": {
       "state": "draft",
       "hash": "6fc404ee9dbf16cd"
-    },
-    "settingsModal.noCachedImages": {
-      "state": "draft",
-      "hash": "863cfb9860a655db"
     },
     "settingsModal.noDeletedDefaultWorlds": {
       "state": "draft",
@@ -35875,10 +35847,6 @@
     "settingsModal.steps": {
       "state": "draft",
       "hash": "1de3df70ddf4faab"
-    },
-    "settingsModal.storageTitle": {
-      "state": "draft",
-      "hash": "a69c4dece144a46e"
     },
     "settingsModal.tagPromptHint": {
       "state": "draft",

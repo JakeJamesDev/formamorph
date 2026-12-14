@@ -576,7 +576,6 @@
     "resetSizeSpacing": "Restablecer tamaño y espaciado",
     "resetToTheme": "Restablecer al tema",
     "restoreDefaultWorlds": "Restaurar los mundos predeterminados",
-    "clearCachedImages": "Borrar imágenes en caché",
     "resetTutorials": "Restablecer tutoriales",
     "startAuthoringTour": "Iniciar el recorrido de creación",
     "backUp": "Crear copia de seguridad",
@@ -603,10 +602,6 @@
     "restoreDefaultWorlds": {
       "title": "Restaurar los mundos predeterminados",
       "description": "¿Quieres recuperar los mundos incluidos que eliminaste? Los mundos que todavía tienes se quedan como están, y nada de lo que creaste o importaste cambia."
-    },
-    "clearCachedImages": {
-      "title": "Borrar imágenes en caché",
-      "description": "¿Quieres eliminar las copias descargadas de las imágenes que los mundos enlazan en lugar de guardar? Se volverán a descargar la próxima vez que estés en línea. Nada de tus mundos ni de tus partidas guardadas se ve afectado."
     },
     "resetTutorials": {
       "title": "Restablecer tutoriales",
@@ -801,8 +796,6 @@
     "sectionsLabel": "Secciones de configuración",
     "presetLabel": "Preset",
     "addNewPreset": "Agregar un preset nuevo…",
-    "cachedImagesCleared": "Se borraron las imágenes en caché",
-    "clearCachedImagesFailed": "No se pudieron borrar las imágenes en caché",
     "defaultWorldsPartlyRestored": "Algunos mundos predeterminados no se pudieron restaurar: {{worlds}}",
     "defaultWorldsRestored": "Se restauraron los mundos predeterminados",
     "restoreDefaultWorldsFailed": "No se pudieron restaurar los mundos predeterminados",
@@ -820,7 +813,6 @@
     "backupTitle": "Copia de seguridad",
     "savesTitle": "Partidas guardadas",
     "authoringTitle": "Creación",
-    "storageTitle": "Almacenamiento",
     "privacyTitle": "Privacidad",
     "providerComfyui": "ComfyUI",
     "providerInvokeai": "InvokeAI",
@@ -858,8 +850,6 @@
     "recreatesDeletedWorlds_one": "Vuelve a crear {{count, number}} mundo incluido eliminado en su última versión.",
     "recreatesDeletedWorlds_many": "Vuelve a crear {{count, number}} mundos incluidos eliminados en su última versión.",
     "recreatesDeletedWorlds_other": "Vuelve a crear {{count, number}} mundos incluidos eliminados en su última versión.",
-    "noCachedImages": "Todavía no se ha guardado en caché ninguna imagen enlazada.",
-    "cachedImagesSize": "{{size}} de imágenes enlazadas guardadas en este dispositivo para que funcionen sin conexión.",
     "noDismissedTutorials": "Todavía no se ha descartado ningún tutorial.",
     "bringsBackTutorials_one": "Recupera {{count, number}} tutorial descartado.",
     "bringsBackTutorials_many": "Recupera {{count, number}} tutoriales descartados.",

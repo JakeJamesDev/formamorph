@@ -63,6 +63,7 @@ After a click, a second click in the same place repeats the action on the next i
 | Label/control alignment | `Row` and `RowLabel` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
 | Checkbox plus description | `CheckRow` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
 | Description that changes to other text, progress, or an error: a line that keeps its height | `HeldLine` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx), as in [`ModelHint.tsx`](../src/components/modals/ModelHint.tsx) |
+| A file the app downloads to the device | `DownloadRow`; see [Pattern: Download Row](#pattern-download-row) |
 | Segmented desktop / select mobile | `OptionSwitcher` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
 | Number with a minimum and a maximum: a slider plus its current value | `ValueSlider` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
 | Number with no maximum that can be off: a checkbox plus its limit | `LimitRow` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx) |
@@ -1320,6 +1321,47 @@ One flat bar that shows the parts of one whole: what fills a disk, or what fills
 | The bar and its legend | `SegmentedBar` in [`segmented-bar.tsx`](../src/components/ui/segmented-bar.tsx) |
 | A disk's or the R2 buckets' segments | [`storageReport.ts`](../src/lib/storageReport.ts) |
 | Isolated reference | [`SegmentedBarReference.tsx`](../src/components/design-system/SegmentedBarReference.tsx) |
+
+## Pattern: Download Row
+
+**Purpose:** Show one thing the app downloads to the device, with its size, and let the player get it, stop it, or delete it.
+
+### Composition
+
+| Part | Treatment |
+| --- | --- |
+| Label | The name, in the label column of the [Aligned Settings Stack](#pattern-aligned-settings-stack). |
+| Status line | What the download does. Progress, an error, or the reason this device can't use it takes its place. It keeps the height of its tallest text. |
+| Size line | The size to download, or the size on this device. It keeps its height while the size is not known. |
+| Action slot | One button: **Download**, **Cancel** or **Retry**. It is as wide as the longest of the three, and the slot is empty when nothing is left to do. |
+| Delete slot | `QuietTrashButton`. It is off while no file is on the device. |
+
+### State reference
+
+| State | Status line | Action | Delete |
+| --- | --- | --- | --- |
+| Not downloaded | Description | **Download** | Off |
+| Downloading | Progress | **Cancel** | On once a file arrived |
+| Failed | Error | **Retry** | On once a file arrived |
+| On the device | Description | None | On |
+| An update downloads | Progress; the size line stays on the version in use | **Cancel** | On |
+| Not for this device | The reason | **Download**, off | On while files are left |
+
+- 📌 **Nothing moves.** A state change never moves a control in the list or under it. **Cancel** takes the place of **Download**, so a second click undoes the first.
+- ✂️ **Long errors.** The line has room for every error the app words itself. A longer one is cut there, and its full text opens on hover, on focus, and on a tap.
+- 🗑️ **Delete asks first.** The dialog names the settings that turn off and the space it frees. **Cancel** on a download does not ask.
+
+### Production mapping
+
+| Need | Component |
+| --- | --- |
+| The row, and its status line and buttons on their own | `DownloadRow`, `DownloadStatus` and `DownloadControls` in [`DownloadRow.tsx`](../src/components/downloads/DownloadRow.tsx) |
+| A row per item | [`DownloadsList.tsx`](../src/components/downloads/DownloadsList.tsx) |
+| The words of each item | [`downloadCopy.ts`](../src/components/downloads/downloadCopy.ts) |
+| State and actions | [`downloads.ts`](../src/lib/downloads/downloads.ts), with one adapter file per item beside it |
+| Isolated reference | [`DownloadRowReference.tsx`](../src/components/design-system/DownloadRowReference.tsx) |
+
+Open `#dev?modal=designSystem&tab=download-row` for every state. `#dev?modal=settings&tab=data&subtab=downloads` shows the list in Settings.
 
 ## Pattern: Header Line
 

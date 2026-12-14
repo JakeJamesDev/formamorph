@@ -576,7 +576,6 @@
     "resetSizeSpacing": "Größe & Abstand zurücksetzen",
     "resetToTheme": "Auf Design zurücksetzen",
     "restoreDefaultWorlds": "Standardwelten wiederherstellen",
-    "clearCachedImages": "Zwischengespeicherte Bilder löschen",
     "resetTutorials": "Tutorials zurücksetzen",
     "startAuthoringTour": "Autoren-Rundgang starten",
     "backUp": "Sichern",
@@ -603,10 +602,6 @@
     "restoreDefaultWorlds": {
       "title": "Standardwelten wiederherstellen",
       "description": "Die mitgelieferten Welten zurückholen, die du gelöscht hast? Die Welten, die du noch hast, bleiben, wie sie sind, und nichts, was du erstellt oder importiert hast, ändert sich."
-    },
-    "clearCachedImages": {
-      "title": "Zwischengespeicherte Bilder löschen",
-      "description": "Die heruntergeladenen Kopien von Bildern löschen, die Welten verlinken statt speichern? Sie werden erneut heruntergeladen, wenn du das nächste Mal online bist. Deine Welten und Spielstände sind nicht betroffen."
     },
     "resetTutorials": {
       "title": "Tutorials zurücksetzen",
@@ -796,8 +791,6 @@
     "sectionsLabel": "Einstellungsbereiche",
     "presetLabel": "Voreinstellung",
     "addNewPreset": "Neue Voreinstellung hinzufügen…",
-    "cachedImagesCleared": "Zwischengespeicherte Bilder gelöscht",
-    "clearCachedImagesFailed": "Die zwischengespeicherten Bilder konnten nicht gelöscht werden",
     "defaultWorldsPartlyRestored": "Einige Standardwelten konnten nicht wiederhergestellt werden: {{worlds}}",
     "defaultWorldsRestored": "Standardwelten wiederhergestellt",
     "restoreDefaultWorldsFailed": "Die Standardwelten konnten nicht wiederhergestellt werden",
@@ -815,7 +808,6 @@
     "backupTitle": "Sicherung",
     "savesTitle": "Spielstände",
     "authoringTitle": "Weltenbau",
-    "storageTitle": "Speicher",
     "privacyTitle": "Datenschutz",
     "providerComfyui": "ComfyUI",
     "providerInvokeai": "InvokeAI",
@@ -852,8 +844,6 @@
     "noDeletedDefaultWorlds": "Du hast keine der mitgelieferten Welten gelöscht.",
     "recreatesDeletedWorlds_one": "Stellt {{count, number}} gelöschte mitgelieferte Welt in ihrer neuesten Version wieder her.",
     "recreatesDeletedWorlds_other": "Stellt {{count, number}} gelöschte mitgelieferte Welten in ihrer neuesten Version wieder her.",
-    "noCachedImages": "Es wurden noch keine verlinkten Bilder zwischengespeichert.",
-    "cachedImagesSize": "{{size}} an verlinkten Bildern auf diesem Gerät gespeichert, damit sie offline funktionieren.",
     "noDismissedTutorials": "Du hast noch keine Tutorials geschlossen.",
     "bringsBackTutorials_one": "Holt {{count, number}} geschlossenes Tutorial zurück.",
     "bringsBackTutorials_other": "Holt {{count, number}} geschlossene Tutorials zurück."

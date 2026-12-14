@@ -12,7 +12,7 @@ export const SURFACE_TARGETS = {
   export: ['story-format'],
   'settings.display': ['narration-layout', 'narration-font', 'quote-color', 'scene-images'],
   'settings.output': ['thinking-mode', 'choices', 'settings-mode'],
-  'settings.data': ['settings-mode', 'start-authoring-tour', 'start-backup', 'start-restore'],
+  'settings.data': ['settings-mode', 'downloads', 'start-authoring-tour', 'start-backup', 'start-restore'],
   'settingsEndpoints.text': ['text-preset', 'endpoint-url'],
   'settingsEndpoints.engine': ['context-size'],
   mainMenu: ['app-version'],

@@ -1,0 +1,414 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { CharacterMentionsSettings } from '@/lib/coref/characterMentions';
+import { COREF_ORIGIN, corefRig, urlsOf, type CorefRig } from '@/test/corefRig';
+import { characterMentionsDownload } from './characterMentionsDownload';
+import { createDownloads } from './downloads';
+import { linkedImagesDownload } from './linkedImagesDownload';
+
+type Device = Pick<CorefRig, 'server' | 'caches' | 'storage'>;
+
+/** What the player saved, which the next session starts with. */
+type Saved = Omit<CharacterMentionsSettings, 'blocked'> & { blocked?: boolean };
+
+/** One session of the app: the real module, adapters and controller over a fake network and cache. */
+function session(saved: Saved = { enabled: false, choice: 'small' }, partial: Partial<Pick<CorefRig, 'gpu' | 'probeMs'>> = { gpu: false }, device?: Device) {
+  const rig = corefRig(partial, device);
+  let settings: CharacterMentionsSettings = { blocked: false, ...saved };
+  let images = 5000;
+  const imageCache = { bytes: vi.fn(async () => images), clear: vi.fn(async () => { images = 0; }) };
+  const listeners = new Set<() => void>();
+  const change = (next: Partial<CharacterMentionsSettings>) => {
+    settings = { ...settings, ...next };
+    rig.controller.sync(settings);
+    listeners.forEach((listener) => listener());
+  };
+  const module = createDownloads([
+    characterMentionsDownload({
+      controller: rig.controller,
+      settings: {
+        get: () => settings,
+        setEnabled: (enabled) => change({ enabled }),
+        setChoice: (choice) => change({ choice }),
+        subscribe: (listener) => { listeners.add(listener); },
+      },
+    }),
+    linkedImagesDownload(imageCache),
+  ]);
+  const item = () => module.getItems()[0];
+  // The app root publishes the saved settings at the start, and the list reads the device as it opens.
+  change({});
+  module.refresh();
+  const until = (check: () => void) => vi.waitFor(check, { interval: 2 });
+  const phase = (name: string) => until(() => expect(item().phase).toBe(name));
+  return {
+    ...rig, module, item, images: () => module.getItems()[1], imageCache, change, until, phase,
+    settings: () => settings,
+    device: { server: rig.server, caches: rig.caches, storage: rig.storage },
+    modelRequests: () => rig.server.requests.filter((url) => !url.endsWith('manifest.json')),
+  };
+}
+
+const graph = (model: string, version: number) => `${COREF_ORIGIN}${model}/${version}/graph_a.onnx`;
+const sizeOf = (r: Device, model: string, version: number) =>
+  urlsOf(model, version).reduce((sum, url) => sum + r.server.files.get(url)!.length, 0);
+/** Long enough for a run that has nothing to download to end. */
+const quiet = () => new Promise((resolve) => { setTimeout(resolve, 20); });
+
+/** A session that published and downloaded one model. */
+async function ready(choice: 'small' | 'big' | 'auto' = 'small', partial?: Partial<Pick<CorefRig, 'gpu' | 'probeMs'>>) {
+  const r = session({ enabled: false, choice }, partial);
+  r.server.publish('small', 1);
+  r.server.publish('big', 1);
+  r.module.download('characterMentions');
+  await r.phase('ready');
+  await r.until(() => expect(r.item().storedBytes).toBeGreaterThan(0));
+  return r;
+}
+
+describe('Character Mentions in the downloads list', () => {
+  it('shows the size to download before anything is on the device', async () => {
+    const before = corefRig();
+    before.server.publish('small', 1);
+    const r = session(undefined, undefined, before);
+    await r.until(() => expect(r.item().size).toEqual({ bytes: sizeOf(r, 'small', 1), where: 'download' }));
+    expect(r.item()).toMatchObject({ phase: 'absent', canDownload: true, storedBytes: 0, usedBy: [], error: null, unsupported: null });
+    expect(r.modelRequests()).toEqual([]);
+  });
+
+  it('turns the setting on with Download, reports progress, and ends ready with the size on the device', async () => {
+    const r = session();
+    r.server.publish('small', 1);
+    r.server.hold.add(graph('small', 1));
+    r.module.download('characterMentions');
+    expect(r.settings().enabled).toBe(true);
+    await r.until(() => expect(r.item().progress?.loaded).toBeGreaterThan(0));
+    expect(r.item()).toMatchObject({ phase: 'downloading', progress: { total: sizeOf(r, 'small', 1) } });
+    r.server.hold.clear();
+    await r.phase('ready');
+    await r.until(() => expect(r.item().storedBytes).toBe(sizeOf(r, 'small', 1)));
+    expect(r.item()).toMatchObject({ progress: null, size: { bytes: sizeOf(r, 'small', 1), where: 'device' }, usedBy: ['Character Mentions'] });
+  });
+
+  it('turns the setting off with Cancel and leaves no files, and the next session downloads nothing', async () => {
+    const r = session();
+    r.server.publish('small', 1);
+    // The first file is in and the second stops halfway.
+    r.server.hold.add(`${COREF_ORIGIN}small/1/graph_b.onnx`);
+    r.module.download('characterMentions');
+    await r.until(() => expect(r.caches.urls()).not.toEqual([]));
+    r.module.refresh();
+    await r.until(() => expect(r.item().storedBytes).toBeGreaterThan(0));
+    r.module.cancel('characterMentions');
+    expect(r.settings().enabled).toBe(false);
+    await r.until(() => expect(r.item()).toMatchObject({ phase: 'absent', progress: null, storedBytes: 0 }));
+    expect(r.caches.urls()).toEqual([]);
+
+    r.server.requests = [];
+    const next = session(r.settings(), undefined, r.device);
+    await quiet();
+    expect(next.item().phase).toBe('absent');
+    expect(next.modelRequests()).toEqual([]);
+  });
+
+  it('keeps the size to download after an early Cancel and after a lost connection', async () => {
+    const device = corefRig();
+    device.server.publish('small', 1);
+    const r = session(undefined, undefined, device);
+    const size = { bytes: sizeOf(r, 'small', 1), where: 'download' };
+    await r.until(() => expect(r.item().size).toEqual(size));
+    r.module.download('characterMentions');
+    r.module.cancel('characterMentions');
+    await quiet();
+    expect(r.item()).toMatchObject({ phase: 'absent', size });
+
+    const manifest = r.server.manifest;
+    r.server.manifest = async () => { throw new Error('offline'); };
+    r.module.download('characterMentions');
+    await r.phase('failed');
+    await quiet();
+    expect(r.item().size).toEqual(size);
+    r.server.manifest = manifest;
+  });
+
+  it('shows the size when Cancel came before it was known', async () => {
+    const device = corefRig();
+    device.server.publish('small', 1);
+    const { manifest } = device.server;
+    device.server.manifest = async () => { throw new Error('offline'); };
+    const r = session(undefined, undefined, device);
+    await quiet();
+    expect(r.item().size).toBeNull();
+    device.server.manifest = async function slow(this: typeof device.server) {
+      await quiet();
+      return manifest.call(this);
+    };
+    device.server.requests = [];
+    r.module.download('characterMentions');
+    // The size read asks first. Cancel aborts the second request, which the download made.
+    await r.until(() => expect(device.server.requests).toHaveLength(2));
+    r.module.cancel('characterMentions');
+    await r.until(() => expect(r.item().size).toEqual({ bytes: sizeOf(r, 'small', 1), where: 'download' }));
+  });
+
+  it('keeps the setting on after a failure, can delete what arrived, and downloads on Retry', async () => {
+    const r = session();
+    r.server.publish('small', 1);
+    r.server.corrupt.add(`${COREF_ORIGIN}small/1/host-config.json`);
+    r.module.download('characterMentions');
+    await r.phase('failed');
+    expect(r.settings().enabled).toBe(true);
+    expect(r.item().error).toMatch(/checksum/);
+    await r.until(() => expect(r.item().storedBytes).toBeGreaterThan(0));
+    r.server.corrupt.clear();
+    r.module.download('characterMentions');
+    await r.phase('ready');
+    expect(r.item().error).toBeNull();
+  });
+
+  it('deletes the files of a failed download', async () => {
+    const r = session();
+    r.server.publish('small', 1);
+    r.server.corrupt.add(`${COREF_ORIGIN}small/1/host-config.json`);
+    r.module.download('characterMentions');
+    await r.phase('failed');
+    await r.module.remove('characterMentions');
+    expect(r.caches.urls()).toEqual([]);
+    expect(r.item()).toMatchObject({ phase: 'absent', error: null, storedBytes: 0 });
+  });
+
+  it('turns the setting off and removes the files with Delete, and the next session downloads nothing', async () => {
+    const r = await ready();
+    await r.module.remove('characterMentions');
+    expect(r.settings().enabled).toBe(false);
+    expect(r.caches.urls()).toEqual([]);
+    expect(r.item()).toMatchObject({ phase: 'absent', storedBytes: 0, usedBy: [], size: { bytes: sizeOf(r, 'small', 1), where: 'download' } });
+
+    r.server.requests = [];
+    const next = session(r.settings(), undefined, r.device);
+    await quiet();
+    expect(next.item().phase).toBe('absent');
+    expect(next.modelRequests()).toEqual([]);
+  });
+
+  it('turns the setting off before the files go, so nothing downloads them again', async () => {
+    const r = await ready();
+    const onAtDelete: boolean[] = [];
+    const open = r.caches.delete.bind(r.caches);
+    r.caches.delete = async () => { onAtDelete.push(r.settings().enabled); return open(); };
+    await r.module.remove('characterMentions');
+    expect(onAtDelete.length).toBeGreaterThan(0);
+    expect(onAtDelete).not.toContain(true);
+  });
+
+  it('reports a delete that fails and keeps showing the files', async () => {
+    const r = await ready();
+    const blocked = vi.spyOn(r.caches, 'delete').mockRejectedValue(new Error('The cache is busy'));
+    await expect(r.module.remove('characterMentions')).rejects.toThrow('The cache is busy');
+    expect(r.settings().enabled).toBe(false);
+    expect(r.item()).toMatchObject({ phase: 'absent', storedBytes: sizeOf(r, 'small', 1) });
+    blocked.mockRestore();
+    // The files are still there with the setting off, and Delete still removes them.
+    await r.module.remove('characterMentions');
+    expect(r.caches.urls()).toEqual([]);
+    expect(r.item().storedBytes).toBe(0);
+  });
+
+  it('opens a model that is on the device without showing a download', async () => {
+    const first = await ready();
+    const next = session(first.settings(), undefined, first.device);
+    const seen = new Set<string>();
+    next.module.subscribe(() => seen.add(next.item().phase));
+    await next.settled();
+    await quiet();
+    expect([...seen]).toEqual(['ready']);
+  });
+
+  it('has nothing to delete after the browser cleared the cache, and can download again', async () => {
+    const r = await ready();
+    r.caches.entries.clear();
+    r.module.refresh();
+    await r.phase('absent');
+    expect(r.item().storedBytes).toBe(0);
+    r.module.download('characterMentions');
+    await r.phase('ready');
+    await r.until(() => expect(r.item().storedBytes).toBe(sizeOf(r, 'small', 1)));
+  });
+
+  describe('a newer version', () => {
+    /** A next session that meets version 2 and stops halfway through it. */
+    async function updating() {
+      const first = await ready();
+      first.server.publish('small', 2);
+      first.server.hold.add(graph('small', 2));
+      const r = session(first.settings(), undefined, first.device);
+      await r.until(() => expect(r.item().progress?.loaded).toBeGreaterThan(0));
+      return r;
+    }
+
+    it('keeps the size of the model in use while the new one downloads', async () => {
+      const r = await updating();
+      expect(r.item()).toMatchObject({ phase: 'downloading', size: { bytes: sizeOf(r, 'small', 1), where: 'device' } });
+      expect(r.item().progress?.total).toBe(sizeOf(r, 'small', 2));
+      r.server.hold.clear();
+      await r.until(() => expect(r.controller.getState().version).toBe(2));
+    });
+
+    it('keeps the model, the setting and the ready state when the player cancels it', async () => {
+      const r = await updating();
+      r.module.cancel('characterMentions');
+      await r.phase('ready');
+      await r.until(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
+      expect(r.settings().enabled).toBe(true);
+      expect(r.controller.getState()).toMatchObject({ status: 'ready', version: 1 });
+      expect(r.item().error).toBeNull();
+
+      r.server.requests = [];
+      const next = session(r.settings(), undefined, r.device);
+      await next.phase('ready');
+      await quiet();
+      expect(next.modelRequests()).toEqual([]);
+    });
+
+    it('downloads the next version after a canceled one', async () => {
+      const r = await updating();
+      r.module.cancel('characterMentions');
+      await r.phase('ready');
+      await r.until(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
+      r.server.publish('small', 3);
+      const next = session(r.settings(), undefined, r.device);
+      await next.until(() => expect(next.controller.getState().version).toBe(3));
+    });
+
+    it('says nothing when the update fails, and tries again in the next session', async () => {
+      const first = await ready();
+      first.server.publish('small', 2);
+      first.server.corrupt.add(graph('small', 2));
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const r = session(first.settings(), undefined, first.device);
+      await r.until(() => expect(r.modelRequests()).toContain(graph('small', 2)));
+      await r.phase('ready');
+      await r.settled();
+      expect(r.item().error).toBeNull();
+      expect(r.settings().enabled).toBe(true);
+      r.server.corrupt.clear();
+      const next = session(r.settings(), undefined, r.device);
+      await next.until(() => expect(next.controller.getState().version).toBe(2));
+    });
+  });
+
+  describe('a switch to the other model', () => {
+    async function switching() {
+      const r = await ready('small', { gpu: true });
+      r.server.hold.add(graph('big', 1));
+      r.change({ choice: 'big' });
+      await r.until(() => expect(r.item().progress?.loaded).toBeGreaterThan(0));
+      return r;
+    }
+
+    it('returns Mentions Model to the earlier choice on Cancel and keeps Character Mentions on', async () => {
+      const r = await switching();
+      expect(r.item().size).toEqual({ bytes: sizeOf(r, 'small', 1), where: 'device' });
+      r.module.cancel('characterMentions');
+      expect(r.settings()).toMatchObject({ enabled: true, choice: 'small' });
+      await r.phase('ready');
+      await r.until(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
+
+      r.server.requests = [];
+      const next = session(r.settings(), { gpu: true }, r.device);
+      await next.phase('ready');
+      await quiet();
+      expect(next.modelRequests()).toEqual([]);
+    });
+
+    it('names the model in use when the earlier choice is not known', async () => {
+      const first = await switching();
+      // The player closed the app in the middle of the switch.
+      const r = session(first.settings(), { gpu: true }, first.device);
+      await r.until(() => expect(r.item().progress?.loaded).toBeGreaterThan(0));
+      r.module.cancel('characterMentions');
+      expect(r.settings()).toMatchObject({ enabled: true, choice: 'small' });
+    });
+
+    it('shows the error and Retry when the switch fails, with the first model still on the device', async () => {
+      const r = await ready('small', { gpu: true });
+      r.server.corrupt.add(graph('big', 1));
+      r.change({ choice: 'big' });
+      await r.phase('failed');
+      expect(r.settings()).toMatchObject({ enabled: true, choice: 'big' });
+      expect(r.caches.urls()).toEqual(expect.arrayContaining(urlsOf('small', 1)));
+      r.server.corrupt.clear();
+      r.module.download('characterMentions');
+      await r.until(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'big' }));
+    });
+  });
+
+  it('shows the model in use, with its size, while Auto downloads the other one', async () => {
+    // The probe found the big model slow, so Auto took the small one.
+    const first = await ready('auto', { gpu: true, probeMs: 900 });
+    expect(first.controller.getState().model).toBe('small');
+    first.server.publish('big', 2);
+    first.server.hold.add(graph('big', 2));
+    const r = session(first.settings(), { gpu: true }, first.device);
+    await r.until(() => expect(r.item().progress?.loaded).toBeGreaterThan(0));
+    expect(r.item()).toMatchObject({ phase: 'downloading', size: { bytes: sizeOf(r, 'small', 1), where: 'device' } });
+    expect(r.item().progress?.total).toBe(sizeOf(r, 'big', 2));
+  });
+
+  it('gives the reason on a device that cannot use it, downloads nothing, and still deletes files', async () => {
+    const first = await ready();
+    const r = session({ ...first.settings(), blocked: true }, undefined, first.device);
+    await r.until(() => expect(r.item().storedBytes).toBeGreaterThan(0));
+    expect(r.item()).toMatchObject({ phase: 'absent', unsupported: 'Works only when “AI Language” is English' });
+    r.server.requests = [];
+    await r.module.remove('characterMentions');
+    expect(r.caches.urls()).toEqual([]);
+    expect(r.item().unsupported).not.toBeNull();
+    r.module.download('characterMentions');
+    await quiet();
+    expect(r.settings().enabled).toBe(false);
+    expect(r.modelRequests()).toEqual([]);
+  });
+});
+
+describe('an item this device cannot use', () => {
+  it('shows no progress or error, and starts nothing, whatever its client says', () => {
+    const start = vi.fn();
+    const module = createDownloads([{
+      id: 'characterMentions',
+      read: () => ({
+        phase: 'failed', progress: { loaded: 1, total: 2 }, error: 'Broken', size: null, storedBytes: 0, unsupported: 'Not on this device',
+      }),
+      subscribe: () => {}, refresh: async () => {}, uses: () => [], remove: async () => {}, start,
+    }]);
+    expect(module.getItems()[0]).toMatchObject({ phase: 'absent', progress: null, error: null, unsupported: 'Not on this device' });
+    module.download('characterMentions');
+    expect(start).not.toHaveBeenCalled();
+  });
+});
+
+describe('Linked Images in the downloads list', () => {
+  it('shows the size of the copies and deletes them', async () => {
+    const r = session();
+    await r.until(() => expect(r.images().size).toEqual({ bytes: 5000, where: 'device' }));
+    expect(r.images()).toMatchObject({ phase: 'ready', canDownload: false, storedBytes: 5000, usedBy: [] });
+    await r.module.remove('linkedImages');
+    expect(r.imageCache.clear).toHaveBeenCalledOnce();
+    expect(r.images()).toMatchObject({ phase: 'absent', storedBytes: 0, size: { bytes: 0 } });
+  });
+
+  it('reports a delete that fails and keeps showing the copies', async () => {
+    const r = session();
+    await r.until(() => expect(r.images().storedBytes).toBe(5000));
+    r.imageCache.clear.mockRejectedValueOnce(new Error('The database is locked'));
+    await expect(r.module.remove('linkedImages')).rejects.toThrow('The database is locked');
+    expect(r.images()).toMatchObject({ phase: 'ready', storedBytes: 5000 });
+  });
+
+  it('reads the cache again when a view opens', async () => {
+    const r = session();
+    await r.until(() => expect(r.images().storedBytes).toBe(5000));
+    r.imageCache.bytes.mockResolvedValue(9000);
+    r.module.refresh();
+    await r.until(() => expect(r.images().storedBytes).toBe(9000));
+  });
+});

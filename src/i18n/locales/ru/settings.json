@@ -576,7 +576,6 @@
     "resetSizeSpacing": "Сбросить размер и интервал",
     "resetToTheme": "Сбросить к теме",
     "restoreDefaultWorlds": "Восстановить стандартные миры",
-    "clearCachedImages": "Очистить кэш изображений",
     "resetTutorials": "Сбросить подсказки",
     "startAuthoringTour": "Начать тур по созданию мира",
     "backUp": "Создать копию",
@@ -603,10 +602,6 @@
     "restoreDefaultWorlds": {
       "title": "Восстановить стандартные миры",
       "description": "Вернуть удалённые встроенные миры? Оставшиеся миры не изменятся, а всё, что вы создали или импортировали, останется как есть."
-    },
-    "clearCachedImages": {
-      "title": "Очистить кэш изображений",
-      "description": "Удалить скачанные копии изображений, на которые миры ссылаются, а не хранят? Они скачаются снова, когда вы будете в сети. Ваши миры и сохранения не затрагиваются."
     },
     "resetTutorials": {
       "title": "Сбросить подсказки",
@@ -806,8 +801,6 @@
     "sectionsLabel": "Разделы настроек",
     "presetLabel": "Пресет",
     "addNewPreset": "Добавить пресет…",
-    "cachedImagesCleared": "Кэш изображений очищен",
-    "clearCachedImagesFailed": "Не удалось очистить кэш изображений",
     "defaultWorldsPartlyRestored": "Не удалось восстановить некоторые стандартные миры: {{worlds}}",
     "defaultWorldsRestored": "Стандартные миры восстановлены",
     "restoreDefaultWorldsFailed": "Не удалось восстановить стандартные миры",
@@ -825,7 +818,6 @@
     "backupTitle": "Резервная копия",
     "savesTitle": "Сохранения",
     "authoringTitle": "Создание миров",
-    "storageTitle": "Хранилище",
     "privacyTitle": "Конфиденциальность",
     "providerComfyui": "ComfyUI",
     "providerInvokeai": "InvokeAI",
@@ -864,8 +856,6 @@
     "recreatesDeletedWorlds_few": "Заново создаёт {{count, number}} удалённых встроенных мира в последней версии.",
     "recreatesDeletedWorlds_many": "Заново создаёт {{count, number}} удалённых встроенных миров в последней версии.",
     "recreatesDeletedWorlds_other": "Заново создаёт {{count, number}} удалённого встроенного мира в последней версии.",
-    "noCachedImages": "Связанные изображения ещё не кэшировались.",
-    "cachedImagesSize": "{{size}} связанных изображений хранится на этом устройстве, чтобы они работали офлайн.",
     "noDismissedTutorials": "Вы ещё не скрывали обучающие подсказки.",
     "bringsBackTutorials_one": "Возвращает {{count, number}} скрытую подсказку.",
     "bringsBackTutorials_few": "Возвращает {{count, number}} скрытые подсказки.",

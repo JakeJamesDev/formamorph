@@ -200,7 +200,7 @@ A file that is not a Formamorph backup shows *This file is not a Formamorph back
 | Worlds, with their images | Settings, prompt presets and Tools |
 | Saves | Avatars |
 | Library entities | Downloaded AI models |
-| Library dictionaries | Cached images and other caches |
+| Library dictionaries | Copies of linked images, and other caches |
 | | The order of the **Load Game** list |
 
 To move an avatar, open it on the library's **Avatars** tab and select the **Export** button.

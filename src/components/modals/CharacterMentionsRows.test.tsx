@@ -5,7 +5,7 @@ import type { CharacterMentionsModel } from '@/contexts/settingsDefaults';
 import type { Contributor } from '@/lib/coref/correctionContribution';
 
 const fake = vi.hoisted(() => ({
-  state: { status: 'off', progress: null, error: null, model: null, version: null } as CharacterMentionsState,
+  state: { status: 'off', work: null, returnTo: null, progress: null, error: null, model: null, version: null, size: null } as CharacterMentionsState,
   plannedSize: vi.fn(async () => 143 * 1048576 as number | null),
   retry: vi.fn(),
   forgetProbe: vi.fn(),
@@ -40,7 +40,7 @@ function mount(over: Partial<{ characterMentions: boolean; language: string; mod
 }
 
 beforeEach(() => {
-  fake.state = { status: 'off', progress: null, error: null, model: null, version: null };
+  fake.state = { status: 'off', work: null, returnTo: null, progress: null, error: null, model: null, version: null, size: null };
   viewer.contributor = { access: 'signedOut', accountId: null };
   localStorage.clear();
   vi.clearAllMocks();

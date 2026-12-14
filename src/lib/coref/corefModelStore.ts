@@ -167,6 +167,17 @@ export async function isEntryCached(entry: CorefManifestEntry, deps: CorefStoreD
   return true;
 }
 
+/** The bytes of every cached part, whatever model or version it belongs to. */
+export async function storedBytes(deps: CorefStoreDeps): Promise<number> {
+  const cache = await deps.caches.open(COREF_CACHE_NAME);
+  let total = 0;
+  for (const request of await cache.keys()) {
+    const hit = await cache.match(request);
+    total += Number(hit?.headers.get('content-length') ?? 0);
+  }
+  return total;
+}
+
 /** Delete every cached file except those of `keep`. */
 export async function pruneCache(keep: CorefManifestEntry | null, deps: CorefStoreDeps): Promise<void> {
   if (!keep) {

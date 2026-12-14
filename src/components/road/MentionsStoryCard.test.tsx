@@ -4,7 +4,7 @@ import { SettingsProvider } from '@/contexts/SettingsContext';
 import type { CharacterMentionsState } from '@/lib/coref/characterMentions';
 
 const fake = vi.hoisted(() => ({
-  state: { status: 'off', progress: null, error: null, model: null, version: null } as CharacterMentionsState,
+  state: { status: 'off', work: null, returnTo: null, progress: null, error: null, model: null, version: null, size: null } as CharacterMentionsState,
   plannedSize: vi.fn(async () => 143 * 1048576 as number | null),
   retry: vi.fn(),
 }));
@@ -29,7 +29,7 @@ const mount = (accepted: boolean, asking = false) => {
 
 beforeEach(() => {
   localStorage.clear();
-  fake.state = { status: 'off', progress: null, error: null, model: null, version: null };
+  fake.state = { status: 'off', work: null, returnTo: null, progress: null, error: null, model: null, version: null, size: null };
   vi.clearAllMocks();
 });
 afterEach(cleanup);

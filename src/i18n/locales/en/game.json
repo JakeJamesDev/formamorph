@@ -528,7 +528,7 @@
       "characterMentions": {
         "label": "Character Mentions",
         "description": "Links each name and pronoun in the narration to its entity",
-        "info": "Tells who “she”, “he” or “the courier” is in each passage once it finishes.\n\n- Runs a model **on your device**\n- One-time download when you turn it on\n- English stories only\n- Turning it off deletes the download"
+        "info": "Tells who “she”, “he” or “the courier” is in each passage once it finishes.\n\n- Runs a model **on your device**\n- One-time download when you turn it on\n- English stories only\n- Turning it off deletes the download\n- Its size and **Delete** are under **Data** › **Downloads**"
       },
       "characterMentionsModel": {
         "label": "Mentions Model",
@@ -733,6 +733,35 @@
     "didntAnswer": "Didn't answer",
     "notChecked": "Not checked",
     "recheck": "Recheck"
+  },
+  "downloads": {
+    "title": "Downloads",
+    "download": "Download",
+    "downloadNamed": "Download {{name}}",
+    "cancelNamed": "Cancel {{name}} Download",
+    "retry": "Retry",
+    "retryNamed": "Retry {{name}} Download",
+    "delete": "Delete",
+    "deleteNamed": "Delete {{name}}",
+    "progressLabel": "{{name}} Download",
+    "failed": "Download failed: {{error}}",
+    "megabytes": "{{megabytes, number}} MB",
+    "sizeToDownload": "{{size}} download",
+    "sizeOnDevice": "{{size}} on this device",
+    "nothingOnDevice": "Nothing on this device",
+    "deleteTitle": "Delete {{name}}?",
+    "deleteDescription": "{{frees}} {{afterDelete}}",
+    "turnsOffAndFrees": "This turns off {{settings}} and frees {{size}}.",
+    "frees": "This frees {{size}}.",
+    "deleteFailed": "Could not delete {{name}}",
+    "characterMentions": {
+      "afterDelete": "You can download it again at any time."
+    },
+    "linkedImages": {
+      "name": "Linked Images",
+      "description": "Keeps copies of your worlds’ linked images so they show offline",
+      "afterDelete": "Your worlds and saves don’t change. The images download again when you’re online."
+    }
   },
   "characterMentionsRows": {
     "downloadFailed": "Model download failed: {{error}}",

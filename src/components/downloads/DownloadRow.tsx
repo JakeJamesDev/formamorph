@@ -1,0 +1,141 @@
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { ModelDownloadBar } from '@/components/formaquestion/ModelDownloadBar';
+import { HeldLine, Row } from '@/components/SettingsRows';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { QuietTrashButton } from '@/components/ui/quiet-trash-button';
+import { Tip } from '@/components/ui/tooltip';
+import { Hint, Meta } from '@/components/ui/typography';
+import { formatList } from '@/i18n/formatLocale';
+import type { DownloadItem } from '@/lib/downloads/downloads';
+import { downloadCopy, downloadError, downloadSize, sizeLine } from './downloadCopy';
+
+export interface DownloadActions {
+  onDownload: () => void;
+  onCancel: () => void;
+  onDelete: () => void;
+}
+
+/** An error cut at the height of `room`. Its full text then opens on hover, on focus and on a tap. */
+function HeldError({ text, room }: { text: string; room: RefObject<HTMLDivElement | null> }) {
+  const line = useRef<HTMLParagraphElement>(null);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const [box, p] = [room.current, line.current];
+    if (!box || !p) return;
+    const measure = () => {
+      const fits = Math.max(1, Math.floor(box.clientHeight / (parseFloat(getComputedStyle(p).lineHeight) || 1)));
+      p.style.webkitLineClamp = String(fits);
+      setCut(p.scrollHeight > p.clientHeight + 1);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [room, text]);
+  return (
+    <div className="relative">
+      <p ref={line} aria-hidden={cut || undefined} className="line-clamp-1 break-words text-helper text-destructive">{text}</p>
+      {cut && (
+        <Popover>
+          <Tip tip={text}>
+            <PopoverTrigger asChild>
+              <button type="button" className="absolute inset-0 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" />
+            </PopoverTrigger>
+          </Tip>
+          <PopoverContent className="w-80 max-w-[calc(100vw-2rem)] break-words text-helper">{text}</PopoverContent>
+        </Popover>
+      )}
+    </div>
+  );
+}
+
+const SIZE_LINE = 'mt-0.5 tabular-nums';
+/** Keeps a line's height while it has no text. */
+const BLANK = '\u00a0';
+
+/**
+ * What the download does, its progress, its error, or why this device can't use it, with the size under it. One
+ * height in every state: an invisible copy of the tallest text holds it.
+ */
+export function DownloadStatus({ item }: { item: DownloadItem }) {
+  const { t } = useTranslation('game');
+  const room = useRef<HTMLDivElement>(null);
+  const { name, description, messages } = downloadCopy(item.id);
+  const status = () => {
+    if (item.phase === 'downloading') return <ModelDownloadBar label={t(($) => $.game.downloads.progressLabel, { name })} progress={item.progress} />;
+    if (item.phase === 'failed') return <HeldError text={downloadError(item.error ?? '')} room={room} />;
+    return <Hint as="div">{item.unsupported ?? description}</Hint>;
+  };
+  return (
+    <div className="grid min-w-0 [&>*]:col-start-1 [&>*]:row-start-1 [&>*]:min-w-0">
+      <div aria-hidden className="invisible">
+        <div ref={room}><HeldLine reserve={[description, ...messages]}>{null}</HeldLine></div>
+        <Meta as="div" className={SIZE_LINE}>{BLANK}</Meta>
+      </div>
+      <div>
+        {status()}
+        <Meta as="div" className={SIZE_LINE}>{sizeLine(item) || BLANK}</Meta>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Download, Cancel and Retry share one slot, which is empty when nothing is left to do. Delete has its own.
+ * The slot is as wide as its longest label in the language of the app, so no state moves a control.
+ */
+export function DownloadControls({ item, onDownload, onCancel, onDelete }: { item: DownloadItem } & DownloadActions) {
+  const { t } = useTranslation(['game', 'shared']);
+  const { name, afterDelete } = downloadCopy(item.id);
+  const labels = {
+    download: t(($) => $.game.downloads.download),
+    cancel: t(($) => $.shared.buttons.cancel),
+    retry: t(($) => $.game.downloads.retry),
+  };
+  const size = downloadSize(item.storedBytes);
+  const frees = item.usedBy.length > 0
+    ? t(($) => $.game.downloads.turnsOffAndFrees, { settings: formatList(item.usedBy, 'conjunction'), size })
+    : t(($) => $.game.downloads.frees, { size });
+  const action = !item.canDownload || item.phase === 'ready' ? null
+    : item.phase === 'downloading' ? { label: labels.cancel, name: t(($) => $.game.downloads.cancelNamed, { name }), run: onCancel }
+      : item.phase === 'failed' ? { label: labels.retry, name: t(($) => $.game.downloads.retryNamed, { name }), run: onDownload }
+        : { label: labels.download, name: t(($) => $.game.downloads.downloadNamed, { name }), run: onDownload };
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      <div className="grid [&>*]:col-start-1 [&>*]:row-start-1">
+        {Object.values(labels).map((label) => (
+          <span key={label} aria-hidden data-text={label} className="invisible h-0 border px-3 text-label font-medium before:content-[attr(data-text)]" />
+        ))}
+        {action && (
+          <Button variant="outline" size="sm" className="w-full" aria-label={action.name} disabled={item.unsupported !== null} onClick={action.run}>
+            {action.label}
+          </Button>
+        )}
+      </div>
+      <ConfirmDialog
+        destructive
+        title={t(($) => $.game.downloads.deleteTitle, { name })}
+        description={t(($) => $.game.downloads.deleteDescription, { frees, afterDelete })}
+        confirmLabel={t(($) => $.game.downloads.delete)}
+        onConfirm={onDelete}
+      >
+        <QuietTrashButton label={t(($) => $.game.downloads.deleteNamed, { name })} disabled={item.storedBytes === 0} />
+      </ConfirmDialog>
+    </div>
+  );
+}
+
+/** One download in the list: its name, its status line, its size, and the two slots of its actions. */
+export function DownloadRow({ item, ...actions }: { item: DownloadItem } & DownloadActions) {
+  return (
+    <Row label={downloadCopy(item.id).name}>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1"><DownloadStatus item={item} /></div>
+        <DownloadControls item={item} {...actions} />
+      </div>
+    </Row>
+  );
+}

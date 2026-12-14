@@ -232,22 +232,26 @@ describe('settings mode', () => {
     expect(modeSelect()).not.toHaveAccessibleDescription();
   });
 
-  it('keeps Autosave on Data in Simple, and hides only its Storage housekeeping', async () => {
+  it('keeps Downloads first and Autosave on Data in Simple, and hides only Reset', async () => {
     const user = userEvent.setup();
+    const groups = () => within(screen.getByRole('tabpanel', { name: 'Data' })).getAllByRole('group').map((group) => group.getAttribute('aria-labelledby'))
+      .map((id) => document.getElementById(id ?? '')?.textContent);
     const { unmount } = openSettings('simple');
     await user.click(screen.getByRole('tab', { name: 'Data' }));
-    expect(screen.queryByRole('button', { name: 'Restore Default Worlds' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Clear Cached Images' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Reset Tutorials' })).toBeNull();
+    expect(groups()[0]).toBe('Downloads');
+    expect(groups()).not.toContain('Reset');
+    const downloads = screen.getByRole('group', { name: 'Downloads' });
+    expect(within(downloads).getByRole('button', { name: 'Download Character Mentions' })).toBeTruthy();
+    expect(within(downloads).getByRole('button', { name: 'Delete Linked Images' })).toBeTruthy();
     // Autosave is a setting, not a put-it-back, so it stays.
     expect(within(screen.getByRole('group', { name: 'Saves' })).getByText('Autosave')).toBeTruthy();
     unmount();
 
     openSettings('advanced');
     await user.click(screen.getByRole('tab', { name: 'Data' }));
-    expect(screen.getByRole('button', { name: 'Restore Default Worlds' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Clear Cached Images' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Reset Tutorials' })).toBeTruthy();
+    expect(groups()[0]).toBe('Downloads');
+    expect(within(screen.getByRole('group', { name: 'Reset' })).getAllByRole('button').map((button) => button.textContent))
+      .toEqual(['Restore Default Worlds', 'Reset Tutorials']);
   });
 
   // The reading controls moved off their own tab; Simple must still reach every one of them.

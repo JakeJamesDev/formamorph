@@ -1,166 +1,9 @@
-import { describe, expect, it, vi, type Mock } from 'vitest';
-import { createCharacterMentions, PROBE_LIMIT_MS, type CharacterMentionsDeps, type CorefHostPort, type CorefModelChoice } from './characterMentions';
+import { describe, expect, it, vi } from 'vitest';
+import { COREF_ORIGIN as ORIGIN, corefRig as rig, urlsOf, type CorefRig as Rig } from '@/test/corefRig';
+import { createCharacterMentions, PROBE_LIMIT_MS } from './characterMentions';
 import { CorefModelLostError } from './corefClient';
-import { COREF_CACHE_NAME, sha256Hex, type CorefStoreDeps } from './corefModelStore';
+import { sha256Hex } from './corefModelStore';
 import { PROBE_PASSAGE } from './probePassage';
-
-const ORIGIN = 'https://assets.test/coref/';
-const enc = (text: string) => new TextEncoder().encode(text);
-
-/** One published version's four files, with distinct bytes per model and version. */
-function filesOf(model: string, version: number) {
-  const hostConfig = JSON.stringify({
-    architecture: model === 'big' ? 'lingmess' : 'fcoref', top_lambda: 0.4, max_span_length: 30, max_segment_len: 512, graphContract: 1,
-  });
-  return {
-    graph_a: enc(`${model}${version}-graph-a-${'x'.repeat(2000)}`),
-    graph_b: enc(`${model}${version}-graph-b`),
-    tokenizer: enc(JSON.stringify({ model: { vocab: {}, merges: [] }, added_tokens: [] })),
-    hostConfig: enc(hostConfig),
-  };
-}
-
-const NAMES = { graph_a: 'graph_a.onnx', graph_b: 'graph_b.onnx', tokenizer: 'tokenizer.json', hostConfig: 'host-config.json' } as const;
-
-/** A server holding manifest versions and their files. `corrupt` serves the listed file with other bytes. */
-class FakeServer {
-  files = new Map<string, Uint8Array>();
-  versions: Record<string, number> = {};
-  corrupt = new Set<string>();
-  requests: string[] = [];
-
-  publish(model: 'big' | 'small', version: number) {
-    for (const [key, bytes] of Object.entries(filesOf(model, version))) {
-      this.files.set(`${ORIGIN}${model}/${version}/${NAMES[key as keyof typeof NAMES]}`, bytes);
-    }
-    this.versions[model] = version;
-  }
-
-  async manifest() {
-    const models: Record<string, unknown> = {};
-    for (const [model, version] of Object.entries(this.versions)) {
-      const files: Record<string, unknown> = {};
-      for (const [key, name] of Object.entries(NAMES)) {
-        const url = `${ORIGIN}${model}/${version}/${name}`;
-        const bytes = this.files.get(url)!;
-        files[key] = { url, size: bytes.length, sha256: await sha256Hex(new Uint8Array(bytes)) };
-      }
-      models[model] = { version, architecture: model === 'big' ? 'lingmess' : 'fcoref', minHostVersion: 1, scores: {}, files };
-    }
-    return { format: 1, models };
-  }
-
-  fetch = async (url: string): Promise<Response> => {
-    this.requests.push(url);
-    if (url === `${ORIGIN}manifest.json`) return new Response(JSON.stringify(await this.manifest()));
-    const bytes = this.files.get(url);
-    if (!bytes) return new Response('missing', { status: 404 });
-    const body = this.corrupt.has(url) ? bytes.map((b) => b ^ 1) : bytes;
-    // Two chunks, so progress reports mid-file.
-    const half = Math.floor(body.length / 2);
-    return new Response(new ReadableStream({
-      start(controller) {
-        controller.enqueue(body.slice(0, half));
-        controller.enqueue(body.slice(half));
-        controller.close();
-      },
-    }));
-  };
-}
-
-/** CacheStorage with one cache, in memory. */
-class FakeCaches {
-  entries = new Map<string, { bytes: ArrayBuffer; headers: Headers }>();
-  async open(name: string) {
-    expect(name).toBe(COREF_CACHE_NAME);
-    const entries = this.entries;
-    const key = (r: RequestInfo | URL) => (typeof r === 'string' ? r : r instanceof URL ? r.href : r.url);
-    return {
-      async match(r: RequestInfo | URL) {
-        const hit = entries.get(key(r));
-        return hit ? new Response(hit.bytes.slice(0), { headers: hit.headers }) : undefined;
-      },
-      async put(r: RequestInfo | URL, response: Response) {
-        entries.set(key(r), { bytes: await response.arrayBuffer(), headers: new Headers(response.headers) });
-      },
-      async keys() {
-        return [...entries.keys()].map((url) => ({ url }) as Request);
-      },
-      async delete(r: RequestInfo | URL) {
-        return entries.delete(key(r));
-      },
-    } as unknown as Cache;
-  }
-  async delete() {
-    const had = this.entries.size > 0;
-    this.entries.clear();
-    return had;
-  }
-  /** The cached files, by base URL. */
-  urls() {
-    return [...new Set([...this.entries.keys()].map((k) => k.replace(/\?fm-part=\d+$/, '')))].sort();
-  }
-  parts(url: string) {
-    return [...this.entries.keys()].filter((k) => k.startsWith(`${url}?fm-part=`)).length;
-  }
-}
-
-class MemoryStorage {
-  data = new Map<string, string>();
-  getItem = (k: string) => this.data.get(k) ?? null;
-  setItem = (k: string, v: string) => void this.data.set(k, v);
-  removeItem = (k: string) => void this.data.delete(k);
-}
-
-interface Rig {
-  server: FakeServer;
-  caches: FakeCaches;
-  storage: MemoryStorage;
-  host: {
-    load: Mock<CorefHostPort['load']>;
-    resolve: Mock<CorefHostPort['resolve']>;
-    dispose: Mock<CorefHostPort['dispose']>;
-  };
-  gpu: boolean;
-  /** How long one probe run takes on the faked device. */
-  probeMs: number;
-}
-
-function rig(partial: Partial<Pick<Rig, 'gpu' | 'probeMs'>> = {}, shared?: Pick<Rig, 'server' | 'caches' | 'storage'>) {
-  const server = shared?.server ?? new FakeServer();
-  const caches = shared?.caches ?? new FakeCaches();
-  const storage = shared?.storage ?? new MemoryStorage();
-  let clock = 0;
-  const r: Rig = {
-    server, caches, storage, gpu: partial.gpu ?? true, probeMs: partial.probeMs ?? 50,
-    host: {
-      load: vi.fn<CorefHostPort['load']>(async () => {}),
-      resolve: vi.fn<CorefHostPort['resolve']>(async (text: string) => {
-        if (text === PROBE_PASSAGE) clock += r.probeMs;
-        return [];
-      }),
-      dispose: vi.fn<CorefHostPort['dispose']>(async () => {}),
-    },
-  };
-  // Small parts, so the 2 KB graph splits across cache entries as a 370 MB one does.
-  const store: CorefStoreDeps = { fetch: server.fetch, caches: caches as unknown as CacheStorage, sha256: sha256Hex, partBytes: 512 };
-  const deps: CharacterMentionsDeps = {
-    manifestUrl: `${ORIGIN}manifest.json`, store, host: r.host, hasWebGpu: async () => r.gpu, now: () => clock, storage,
-  };
-  const controller = createCharacterMentions(deps);
-  const settled = () => vi.waitFor(() => {
-    const { status } = controller.getState();
-    if (status !== 'ready' && status !== 'error') throw new Error(`still ${status}`);
-  });
-  const enable = async (choice: CorefModelChoice = 'auto') => {
-    controller.sync({ enabled: true, choice, blocked: false });
-    await settled();
-    return controller.getState();
-  };
-  return { ...r, controller, enable, settled };
-}
-
-const urlsOf = (model: string, version: number) => Object.values(NAMES).map((n) => `${ORIGIN}${model}/${version}/${n}`).sort();
 
 describe('Character Mentions on the device', () => {
   it('downloads, verifies and caches the chosen model, with progress in bytes', async () => {
@@ -303,7 +146,8 @@ describe('Character Mentions on the device', () => {
       const states: string[] = [];
       next.controller.subscribe(() => {
         const { status, version } = next.controller.getState();
-        if (status === 'ready') states.push(`ready ${version}`);
+        // The update reports its progress while version 1 reads on.
+        if (status === 'ready' && states.at(-1) !== `ready ${version}`) states.push(`ready ${version}`);
       });
       next.controller.sync({ enabled: true, choice: 'small', blocked: false });
       await vi.waitFor(() => expect(next.controller.getState().version).toBe(2));
@@ -360,6 +204,275 @@ describe('Character Mentions on the device', () => {
       });
       store.sync({ enabled: true, choice: 'small', blocked: false });
       await vi.waitFor(() => expect(store.getState()).toMatchObject({ status: 'ready', model: 'small', version: 1 }));
+    });
+  });
+
+  describe('what runs beside the status', () => {
+    const graph = (model: string, version: number) => `${ORIGIN}${model}/${version}/graph_a.onnx`;
+    const onDevice = async (model: 'big' | 'small', partial: Partial<Pick<Rig, 'gpu' | 'probeMs'>> = { gpu: false }) => {
+      const r = rig(partial);
+      r.server.publish('big', 1);
+      r.server.publish('small', 1);
+      await r.enable(model);
+      return r;
+    };
+    const runs = (r: ReturnType<typeof rig>, work: string) => vi.waitFor(() => {
+      const state = r.controller.getState();
+      expect(state.work).toBe(work);
+      expect(state.progress?.loaded).toBeGreaterThan(0);
+    });
+    const idle = (r: ReturnType<typeof rig>) => vi.waitFor(() =>
+      expect(r.controller.getState()).toMatchObject({ status: 'ready', work: null, progress: null }));
+    /** A run that only checks the manifest ends without a state change, so wait for its quiet. */
+    const quiet = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+    it('tells a first download from opening the model on the device', async () => {
+      const r = rig({ gpu: false });
+      r.server.publish('small', 1);
+      r.controller.sync({ enabled: true, choice: 'small', blocked: false });
+      expect(r.controller.getState()).toMatchObject({ status: 'downloading', work: 'first' });
+      await r.settled();
+      expect(r.controller.getState().size).toBe(await r.controller.storedBytes());
+
+      const next = rig({ gpu: false }, r);
+      next.controller.sync({ enabled: true, choice: 'small', blocked: false });
+      expect(next.controller.getState()).toMatchObject({ status: 'downloading', work: 'open' });
+      await idle(next);
+    });
+
+    it('keeps the present model after a canceled update, and skips that version until a newer one', async () => {
+      const first = await onDevice('small');
+      first.server.publish('small', 2);
+      first.server.hold.add(graph('small', 2));
+      const r = rig({ gpu: false }, first);
+      r.controller.sync({ enabled: true, choice: 'small', blocked: false });
+      await runs(r, 'update');
+      expect(r.controller.getState()).toMatchObject({ status: 'ready', version: 1 });
+      r.controller.skipUpdate();
+      await idle(r);
+      await vi.waitFor(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
+      expect(await r.controller.readPassage('Mira left.', [], {})).toMatchObject({ version: 1 });
+
+      first.server.hold.clear();
+      await quiet();
+      first.server.requests.length = 0;
+      const later = rig({ gpu: false }, first);
+      later.controller.sync({ enabled: true, choice: 'small', blocked: false });
+      await idle(later);
+      await quiet();
+      expect(first.server.requests).toEqual([`${ORIGIN}manifest.json`]);
+
+      first.server.publish('small', 3);
+      const newest = rig({ gpu: false }, first);
+      newest.controller.sync({ enabled: true, choice: 'small', blocked: false });
+      await vi.waitFor(() => expect(newest.controller.getState().version).toBe(3));
+    });
+
+    it('deletes the files of a canceled update without a connection', async () => {
+      const first = await onDevice('small');
+      first.server.publish('small', 2);
+      // The first file arrives whole; the second one hangs.
+      first.server.hold.add(`${ORIGIN}small/2/graph_b.onnx`);
+      const r = rig({ gpu: false }, first);
+      r.controller.sync({ enabled: true, choice: 'small', blocked: false });
+      await vi.waitFor(() => expect(r.caches.urls()).toContain(graph('small', 2)));
+      first.server.files.clear();
+      first.server.versions = {};
+      r.controller.skipUpdate();
+      await vi.waitFor(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
+    });
+
+    it('keeps Auto on the present model when its update is canceled after a slow probe', async () => {
+      const first = await onDevice('small');
+      first.controller.sync({ enabled: false, choice: 'auto', blocked: false });
+      const fast = rig({ gpu: true, probeMs: 1 }, first);
+      expect((await fast.enable('auto')).model).toBe('big');
+      first.server.publish('big', 2);
+      first.server.hold.add(graph('small', 1));
+      const r = rig({ gpu: true, probeMs: 10_000 }, first);
+      r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      await vi.waitFor(() => expect(first.server.requests.filter((u) => u === graph('small', 1)).length).toBeGreaterThan(1));
+      r.controller.skipUpdate();
+      await idle(r);
+      first.server.hold.clear();
+
+      await quiet();
+      first.server.requests.length = 0;
+      const later = rig({ gpu: true, probeMs: 10_000 }, first);
+      later.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      await idle(later);
+      await quiet();
+      expect(later.controller.getState()).toMatchObject({ model: 'big', version: 1 });
+      expect(first.server.requests).toEqual([`${ORIGIN}manifest.json`]);
+    });
+
+    it.each([
+      ['while the big model downloads', 50, graph('big', 2)],
+      ['after a slow probe', 10_000, graph('small', 2)],
+    ])('cancels an Auto update of both models at once, %s', async (_when, probeMs, held) => {
+      const first = await onDevice('small');
+      first.controller.sync({ enabled: false, choice: 'auto', blocked: false });
+      const slow = rig({ gpu: true, probeMs: 10_000 }, first);
+      expect((await slow.enable('auto')).model).toBe('small');
+      first.server.publish('big', 2);
+      first.server.publish('small', 2);
+      first.server.hold.add(held);
+      const r = rig({ gpu: true, probeMs }, first);
+      r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      await vi.waitFor(() => expect(first.server.requests).toContain(held));
+      await runs(r, 'update');
+      first.server.requests.length = 0;
+      r.controller.skipUpdate();
+      await idle(r);
+      await quiet();
+      expect(first.server.requests).toEqual([`${ORIGIN}manifest.json`]);
+      expect(r.controller.getState()).toMatchObject({ status: 'ready', work: null, model: 'small', version: 1 });
+    });
+
+    it('keeps a canceled version away when the player picks Auto again', async () => {
+      const first = await onDevice('big', { gpu: true });
+      first.server.publish('big', 2);
+      first.server.hold.add(graph('big', 2));
+      const r = rig({ gpu: true }, first);
+      r.controller.sync({ enabled: true, choice: 'big', blocked: false });
+      await runs(r, 'update');
+      r.controller.skipUpdate();
+      await idle(r);
+      await quiet();
+      first.server.requests.length = 0;
+      r.controller.forgetProbe();
+      r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      await quiet();
+      await idle(r);
+      expect(r.controller.getState()).toMatchObject({ model: 'big', version: 1 });
+      expect(first.server.requests).toEqual([`${ORIGIN}manifest.json`]);
+    });
+
+    it('keeps reading on Auto without a connection after the player canceled the big model', async () => {
+      const r = await onDevice('big', { gpu: true });
+      r.server.publish('big', 2);
+      r.server.hold.add(graph('big', 2));
+      r.controller.retry();
+      await runs(r, 'update');
+      r.controller.skipUpdate();
+      await idle(r);
+      await quiet();
+      r.server.manifest = async () => { throw new Error('offline'); };
+      r.controller.forgetProbe();
+      r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      await quiet();
+      expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'big', version: 1, work: null });
+    });
+
+    it('still tries the big model on Auto after a canceled update of the small one', async () => {
+      const r = await onDevice('small', { gpu: true });
+      r.server.publish('small', 2);
+      r.server.hold.add(graph('small', 2));
+      r.controller.retry();
+      await runs(r, 'update');
+      r.controller.skipUpdate();
+      await idle(r);
+      r.controller.forgetProbe();
+      r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'big', work: null }));
+    });
+
+    it('cannot cancel a switch once the new model is in', async () => {
+      const r = await onDevice('small');
+      const seen: unknown[] = [];
+      const works = r.storage.setItem;
+      r.storage.setItem = (key, value) => {
+        works(key, value);
+        if (key === 'FORMAMORPH_corefActive') seen.push(r.controller.getState().returnTo);
+      };
+      r.controller.sync({ enabled: true, choice: 'big', blocked: false });
+      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ model: 'big', work: null }));
+      expect(seen).toEqual([null]);
+    });
+
+    it('reads on with the present model during a switch, and returns to the earlier choice', async () => {
+      const r = await onDevice('small');
+      // Auto settles on Small without WebGPU, with no download.
+      r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      await quiet();
+      r.server.hold.add(graph('big', 1));
+      r.controller.sync({ enabled: true, choice: 'big', blocked: false });
+      await runs(r, 'switch');
+      expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'small', returnTo: 'auto' });
+      expect(await r.controller.readPassage('Mira left.', [], {})).toMatchObject({ model: 'small' });
+
+      r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      await idle(r);
+      await vi.waitFor(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
+      expect(r.controller.getState()).toMatchObject({ model: 'small', returnTo: null });
+    });
+
+    it('returns to the model in use when a new session does not know the earlier choice', async () => {
+      const first = await onDevice('small');
+      first.server.hold.add(graph('big', 1));
+      const r = rig({ gpu: false }, first);
+      r.controller.sync({ enabled: true, choice: 'big', blocked: false });
+      await runs(r, 'switch');
+      expect(r.controller.getState()).toMatchObject({ status: 'ready', model: 'small', returnTo: 'small' });
+    });
+
+    it('never returns to an Auto that would download again', async () => {
+      const r = await onDevice('small', { gpu: true, probeMs: 10_000 });
+      r.server.hold.add(graph('big', 1));
+      r.controller.forgetProbe();
+      r.controller.sync({ enabled: true, choice: 'auto', blocked: false });
+      await runs(r, 'switch');
+      r.controller.sync({ enabled: true, choice: 'big', blocked: false });
+      await runs(r, 'switch');
+      expect(r.controller.getState().returnTo).toBe('small');
+    });
+
+    it('shows a failed switch as an error, and keeps the present files', async () => {
+      const r = await onDevice('small');
+      r.server.corrupt.add(graph('big', 1));
+      r.controller.sync({ enabled: true, choice: 'big', blocked: false });
+      await vi.waitFor(() => expect(r.controller.getState()).toMatchObject({ status: 'error', work: null }));
+      expect(r.caches.urls()).toEqual(expect.arrayContaining(urlsOf('small', 1)));
+    });
+
+    it('downloads again after the browser cleared the cache', async () => {
+      const r = await onDevice('small');
+      r.caches.entries.clear();
+      r.controller.retry();
+      await vi.waitFor(() => expect(r.caches.urls()).toEqual(urlsOf('small', 1)));
+      await idle(r);
+    });
+  });
+
+  describe('deleting the files', () => {
+    it('deletes with the setting on, off, or never read, and forgets the skipped version', async () => {
+      const r = rig({ gpu: false });
+      r.server.publish('small', 1);
+      await r.enable('small');
+      r.storage.setItem('FORMAMORPH_corefSkipped', JSON.stringify({ small: 2 }));
+      await r.controller.deleteFiles();
+      expect(r.controller.getState().status).toBe('off');
+      expect(await r.controller.storedBytes()).toBe(0);
+      expect(r.storage.getItem('FORMAMORPH_corefSkipped')).toBeNull();
+
+      r.caches.entries.set('https://left.over/file?fm-part=0', { bytes: new ArrayBuffer(8), headers: new Headers({ 'content-length': '8' }) });
+      expect(await r.controller.storedBytes()).toBe(8);
+      await r.controller.deleteFiles();
+      expect(await r.controller.storedBytes()).toBe(0);
+    });
+
+    it('reports a failed delete, and the next session finishes it', async () => {
+      const r = rig({ gpu: false });
+      r.server.publish('small', 1);
+      await r.enable('small');
+      const works = r.caches.delete;
+      r.caches.delete = async () => { throw new Error('The cache is locked'); };
+      await expect(r.controller.deleteFiles()).rejects.toThrow('The cache is locked');
+      expect(await r.controller.storedBytes()).toBeGreaterThan(0);
+      r.caches.delete = works;
+      const next = rig({ gpu: false }, r);
+      next.controller.sync({ enabled: false, choice: 'small', blocked: false });
+      await vi.waitFor(() => expect(next.caches.urls()).toEqual([]));
     });
   });
 

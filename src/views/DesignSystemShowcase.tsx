@@ -75,6 +75,7 @@ import { WindowCornerReference } from '@/components/design-system/WindowCornerRe
 import { AllowanceRingReference } from '@/components/design-system/AllowanceRingReference';
 import { HereMarkReference } from '@/components/design-system/HereMarkReference';
 import { UsageReportReference } from '@/components/design-system/UsageReportReference';
+import { DownloadRowReference } from '@/components/design-system/DownloadRowReference';
 import { SegmentedBarReference } from '@/components/design-system/SegmentedBarReference';
 import { SurfaceAppBarReference } from '@/components/design-system/SurfaceAppBarReference';
 import { HistoryControlsReference } from '@/components/design-system/HistoryControlsReference';
@@ -424,6 +425,12 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
     label: 'Segmented Bar',
     description: 'Parts of one whole on a flat track, with marks and a legend',
     Component: SegmentedBarReference,
+  },
+  {
+    id: 'download-row',
+    label: 'Download Row',
+    description: 'A download’s state, size, and its two held buttons',
+    Component: DownloadRowReference,
   },
   {
     id: 'surface-app-bar',

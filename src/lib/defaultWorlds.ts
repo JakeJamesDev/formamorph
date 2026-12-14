@@ -78,7 +78,7 @@ export function readDeletedDefaultWorlds(): Set<string> {
 
 /**
  * Record that the player deleted a default world, so the seeder leaves it alone from now on — including when
- * the bundled copy later changes. Undone only by `clearDeletedDefaultWorlds` (Settings → Data → Storage).
+ * the bundled copy later changes. Undone only by `clearDeletedDefaultWorlds` (Settings → Data → Reset).
  */
 export function tombstoneDefaultWorld(id: string): void {
   if (!isDefaultWorldId(id)) return;
@@ -104,7 +104,7 @@ export function forgetDeletedDefaultWorld(id: string): void {
 }
 
 /** Forget every deletion, so the next seed pass re-creates the missing defaults. The escape hatch behind
- *  Settings → Data → Storage → Restore Default Worlds. */
+ *  Settings → Data → Reset → Restore Default Worlds. */
 export function clearDeletedDefaultWorlds(): void {
   try {
     localStorage.removeItem(DELETED_DEFAULTS_KEY);

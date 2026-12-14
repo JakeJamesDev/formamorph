@@ -61,6 +61,12 @@ describe('Settings Take Me There landing', () => {
     expect(document.activeElement?.getAttribute('role')).toMatch(/radio|combobox/);
   });
 
+  it('lands on a section of Data that the dev route names', async () => {
+    render(tree({ initialTab: 'data', initialPromptTab: 'downloads', requestKey: 'a' }));
+    await waitFor(() => expect(scrolled).toContain(rowOf('settings.data#downloads')));
+    expect(rowOf('settings.data#downloads')!.contains(document.activeElement)).toBe(true);
+  });
+
   it('pulses the row once, and the ring leaves when the animation ends', async () => {
     render(tree({ initialTab: 'display', initialTarget: LAYOUT, requestKey: 'a' }));
     await waitFor(() => expect(ringOn(rowOf(LAYOUT), LANDING_PULSE_CLASS)).toBe(true));
