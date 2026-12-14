@@ -29,11 +29,7 @@ const Slider = React.forwardRef<
       <SliderPrimitive.Thumb
         aria-label={ariaLabel}
         aria-valuetext={ariaValueText}
-        className={cn(
-          "block h-5 w-5 rounded-full border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
-          // The border is the gap between the sides. The ring goes outside it, because inside it would match the thumb.
-          divided ? "border-background bg-foreground" : "border-primary bg-background focus-visible:ring-inset",
-        )} />
+        className="block h-5 w-5 rounded-full border-2 border-primary bg-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50" />
     </SliderPrimitive.Root>
   )
 })
