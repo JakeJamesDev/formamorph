@@ -121,6 +121,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The affected-test gate no longer runs the full suite when a ticket edits UI text.** It runs the tests of the sources that name the changed keys, plus the catalog tooling tests.
   - **Screen tests run about 5% faster.** The test setup now reuses one computed style for all reads in the same step, instead of computing it again for each property.
   - **The affected-test and lint gates no longer run on everything when `package.json` gains only an npm script.** A dependency, module type or override change still runs everything.
+  - **Vite no longer leaves a dependency cache behind for each finished worktree and port.** Each Vite start now deletes cache folders in `node_modules/.vite` that nothing used for 7 days. Before, about 180 GB built up in three weeks.
 
 ---
 

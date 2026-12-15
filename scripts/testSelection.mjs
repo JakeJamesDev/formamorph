@@ -157,6 +157,8 @@ export const GRAPH_COVERED = {
   'scripts/remoteOrtRuntime.mjs': 'reads only the onnxruntime-web package.json; a change to it runs the full suite',
   'scripts/stashSourceMaps.mjs': 'moves only the maps under the folders its caller names; a change to it runs the full suite',
   'scripts/stashSourceMaps.test.mjs': 'reads only its own temp folder',
+  'scripts/pruneViteCaches.mjs': 'reads only the cache folder its caller names; a change to it runs the full suite',
+  'scripts/pruneViteCaches.test.mjs': 'reads only its own temp folders',
   'scripts/buildWiki.mjs': 'reads only the folders its caller names',
   'scripts/buildWiki.test.mjs': 'reads its own temp folder and docs/, which a path trigger covers',
   'scripts/mapStack.mjs': 'reads only the maps folder and stack file its caller names',
