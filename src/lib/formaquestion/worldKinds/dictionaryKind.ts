@@ -8,7 +8,7 @@ import type { FocusPlaces, WorldKind } from './worldKind';
 export const dictionaryKind: WorldKind<FocusPlaces> = {
   name: 'Dictionary Entry',
   tabs: DICTIONARY_PANEL_TABS,
-  focus: { noun: 'dictionary entry', ledgers: ['worldEditorEntry'], tabs: {} },
+  focus: { noun: 'dictionary entry', ledgers: ['worldEditorEntry', 'dictionaryEditorEntry'], tabs: {} },
   pages: (page) => page.world.dictionaries.flatMap((book) => book.entries.map((entry) =>
     page.page('dictionary', { id: entry.id, name: entryName(entry), trail: [book.name], kindLine: `Entry in ${book.name}`, body: tabbedFacts(ENTRY_FIELDS, entry, page) }))),
   open: (id, editor) => editor.select('dictionary', id),

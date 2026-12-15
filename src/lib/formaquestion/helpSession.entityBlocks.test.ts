@@ -18,7 +18,8 @@ const sedge = (): WorldIndexInput => ({
   entities: [{ id: 'mara', name: 'Mara', playerDescription: '', aiDescription: 'She keeps the gate.' }],
 });
 
-const editorWorld = (): OpenWorld => ({ ...openWorld(), lean: 'editor', world: sedge });
+// A World Editor registers its Add, which makes it a home for a new entity.
+const editorWorld = (): OpenWorld => ({ ...openWorld(), lean: 'editor', world: sedge, addEntity: () => {} });
 
 type FetchSpy = ReturnType<typeof vi.fn<(url: string, init: RequestInit) => Promise<Response>>>;
 

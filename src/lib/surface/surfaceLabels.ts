@@ -148,6 +148,7 @@ const ENTRIES: [string, string][] = [
   ...tabsOf('entityEditor', ENTITY_EDITOR_TABS),
   ...tabsOf('entityEditorEntity', ENTITY_EDITOR_SUBTABS),
   ...tabsOf('dictionaryEditor', DICTIONARY_EDITOR_TABS),
+  ...tabsOf('dictionaryEditorEntry', DICTIONARY_PANEL_TABS),
   ...tabsOf('formaquestion', FORMAQUESTION_TABS),
   ...tabsOf('formaquestionSettings', FORMAQUESTION_SETTINGS_TABS),
   ...tabsOf('mainMenu', [

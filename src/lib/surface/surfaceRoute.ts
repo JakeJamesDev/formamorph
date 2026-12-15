@@ -170,6 +170,7 @@ const LEDGERS: Record<TabKey, LedgerRoute> = {
   entityEditor: { ancestor: 'entityEditor' },
   entityEditorEntity: { ancestor: 'entityEditor' },
   dictionaryEditor: { ancestor: 'dictionaryEditor' },
+  dictionaryEditorEntry: { ancestor: 'dictionaryEditor' },
 
   community: { parent: 'community' },
   publish: { ancestor: 'publish' },

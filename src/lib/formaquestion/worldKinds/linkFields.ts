@@ -7,7 +7,7 @@ import type { BlueprintOverrides, Entity, Stat, StatLink, StatLinkFields, TraitL
 import { colorBindingsText, morphBindingsText } from './appearanceText';
 import { bandsText } from './descriptorText';
 import { variantText } from './fieldTable';
-import type { PageContext } from './pageContext';
+import { NOT_IN_LIBRARY_ITEM, type PageContext } from './pageContext';
 import { bullets, onOff } from './pageText';
 import { pinsText } from './pinLines';
 import { scriptsText } from './scriptFields';
@@ -98,12 +98,13 @@ function linkLines(original: { kind: 'group' | 'trait' | 'stat'; item: { id: str
   return changed.map(({ member, lines }) => linkItem(`${member.name} (in ${original.item.name})`, lines));
 }
 
-const missing = ({ originalName }: TraitLink | StatLink): string[] => [`- ${originalName}: not in this world`];
+const missing = ({ originalName }: TraitLink | StatLink, page: PageContext): string[] =>
+  [`- ${originalName}: ${page.library ? NOT_IN_LIBRARY_ITEM : 'not in this world'}`];
 
 function traitLinkLines(entity: Entity, link: TraitLink, page: PageContext): string[] {
   const world = { traits: page.world.traits, traitGroups: page.world.traitGroups ?? [] };
   const original = originalOf(world, link.originalId);
-  if (!original) return missing(link);
+  if (!original) return missing(link, page);
   return linkLines(original, original.kind === 'group' ? linkedTraits(world, link, original.item.id) : [], ({ id }) =>
     changeLines(TRAIT_CHANGES, link.overrides?.[id], { entity, traitId: id }, page));
 }
@@ -111,7 +112,7 @@ function traitLinkLines(entity: Entity, link: TraitLink, page: PageContext): str
 function statLinkLines(entity: Entity, link: StatLink, page: PageContext): string[] {
   const world = { stats: page.world.stats, statGroups: page.world.statGroups ?? [] };
   const original = statOriginalOf(world, link.originalId);
-  if (!original) return missing(link);
+  if (!original) return missing(link, page);
   const brought = new Set(statBroughtIds(world, link.originalId));
   const statOf = new Map<string, Stat>(world.stats.map((stat) => [stat.id, stat]));
   return linkLines(original, world.stats.filter((stat) => brought.has(stat.id)), ({ id }) => {

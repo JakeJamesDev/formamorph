@@ -8,9 +8,11 @@ import { PLAYER_START } from '@/lib/playerStart';
 import type { BodyPick, Entity, Placeholder, Stat, Trait } from '@/types';
 import type { WorldItemKind, WorldSource } from '../helpWorldSource';
 import { parentWeightedIds } from '../ownedPlaceholders';
-import { conditionLines, type ConditionLines } from './conditionFields';
+import { conditionLines, NOT_IN_LIBRARY_ITEM, type ConditionLines } from './conditionFields';
 import { lines } from './pageText';
 import type { WorldIndexInput } from './worldLists';
+
+export { NOT_IN_LIBRARY_ITEM };
 
 /** The help prompt's copy of the editor's name for `PLAYER_START`; a test pins it to the English catalog text. */
 export const PLAYER_START_LABEL = "Player's Starting Location";
@@ -36,8 +38,16 @@ export interface PageDraft {
   body: string;
 }
 
+/** How a World Index reads its world. */
+export interface PageOptions {
+  /** The world is a library editor's one-item world: a part outside it reads as not in this library item. */
+  library?: boolean;
+}
+
 export interface PageContext {
   world: WorldIndexInput;
+  /** True in a library editor's one-item world. */
+  library: boolean;
   statName(id: string, own?: readonly Stat[]): string;
   traitName(id: string): string;
   effectName(id: string): string;
@@ -79,21 +89,24 @@ const textReader = (placeholders: readonly Placeholder[]): TextReader => (value)
 /** The world's text reader: placeholders as their chips, as the World Index shows them. */
 export const worldTextOf = (world: WorldIndexInput): TextReader => textReader(placeholdersOf(world));
 
-export function pageContextOf(world: WorldIndexInput): PageContext {
+export function pageContextOf(world: WorldIndexInput, { library = false }: PageOptions = {}): PageContext {
   const placeholders = placeholdersOf(world);
   const text = textReader(placeholders);
-  const locationName = (id: string) => world.locations.find((location) => location.id === id)?.name ?? id;
+  // A part the world does not hold reads as its id in a world, and by kind outside a library item.
+  const absent = (part: string, id: string) => (library ? `${part} ${NOT_IN_LIBRARY_ITEM}` : id);
+  const locationName = (id: string) => world.locations.find((location) => location.id === id)?.name ?? absent('a location', id);
   const owners = placeholderOwners(world);
   const placeholderName = (id: string) => qualifiedPlaceholderName(placeholders, id) ?? 'A missing placeholder';
   return {
     world,
+    library,
     statName: (id, own = []) => ([...own, ...world.stats].find((stat) => stat.id === id)
-      ?? world.entities.flatMap((entity) => entity.stats ?? []).find((stat) => stat.id === id))?.name ?? id,
-    traitName: (id) => world.traits.find((trait) => trait.id === id)?.name ?? world.entities.flatMap((entity) => entity.traits ?? []).find((trait) => trait.id === id)?.name ?? id,
-    effectName: (id) => world.effects?.find((effect) => effect.id === id)?.name ?? id,
-    bodyName: (pick) => (!pick ? 'not set' : pick.kind === 'none' ? 'None' : world.bodies?.find((body) => body.id === pick.id)?.name ?? pick.id),
+      ?? world.entities.flatMap((entity) => entity.stats ?? []).find((stat) => stat.id === id))?.name ?? absent('a stat', id),
+    traitName: (id) => world.traits.find((trait) => trait.id === id)?.name ?? world.entities.flatMap((entity) => entity.traits ?? []).find((trait) => trait.id === id)?.name ?? absent('a trait', id),
+    effectName: (id) => world.effects?.find((effect) => effect.id === id)?.name ?? absent('an effect', id),
+    bodyName: (pick) => (!pick ? 'not set' : pick.kind === 'none' ? 'None' : world.bodies?.find((body) => body.id === pick.id)?.name ?? absent('a body', pick.id)),
     locationName,
-    conditions: conditionLines(world),
+    conditions: conditionLines(world, { library }),
     entityHolding: (owned) => world.entities.find((entity) => [...(entity.traits ?? []), ...(entity.stats ?? [])].some((held) => held === owned)),
     placeName: (id) => (id === PLAYER_START ? PLAYER_START_LABEL : locationName(id)),
     text,

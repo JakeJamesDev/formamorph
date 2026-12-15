@@ -118,6 +118,7 @@ import { ModelDetailsModal } from "@/components/modals/ModelDetailsModal";
 import { AdminPanelDialog } from "@/components/menu/AdminPanelDialog";
 import { ENTITY_EDITOR_SUBTABS, ENTITY_EDITOR_TABS } from "@/views/entityPanelTabs";
 import { DICTIONARY_EDITOR_TABS } from '@/views/dictionaryEditorTabs';
+import { DICTIONARY_PANEL_TABS } from '@/views/dictionaryPanelTabs';
 import { TutorialPopover } from "@/components/TutorialPopover";
 import { HELP_TAB_TUTORIAL_ID, useTutorial } from "@/lib/tutorials";
 import { setMenuCornerSlot } from "@/lib/menuCornerSlot";
@@ -473,7 +474,11 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
         void import('@/lib/devPaneSamples').then(({ devGalleryEntity }) => setDraftEntity(devGalleryEntity(randomUUID())));
       } else setDraftEntity({ id: randomUUID(), name: i18n.t(($) => $.game.mainMenu.newEntityName) });
     }
-    if (devRoute?.modal === 'dictionaryEditor') setDraftDictionary({ id: randomUUID(), name: i18n.t(($) => $.game.mainMenu.newDictionaryName), enabled: true, entries: [] });
+    if (devRoute?.modal === 'dictionaryEditor') {
+      // A `subtab=…` lands on the entry panel, so the draft gets one entry to select.
+      const entries = devRoute.subtab ? [{ id: randomUUID(), name: '', key: [], value: '' }] : [];
+      setDraftDictionary({ id: randomUUID(), name: i18n.t(($) => $.game.mainMenu.newDictionaryName), enabled: true, entries });
+    }
     // The publish dialog names itself from a payload, so it opens on a canned world rather than on
     // whatever the library happens to hold — it is reachable on an empty profile that way.
     if (devRoute?.modal === 'publish') {
@@ -2274,6 +2279,7 @@ const MainMenu = ({ onLoadSaveGame, onReplayIntro }: MainMenuProps) => {
       <DictionaryEditorModal
         dictionaryId={editingDictionaryId}
         initialTab={devRoute?.modal === 'dictionaryEditor' ? DICTIONARY_EDITOR_TABS.find((t) => t.value === devRoute.tab)?.value : undefined}
+        initialEntryTab={devRoute?.modal === 'dictionaryEditor' ? DICTIONARY_PANEL_TABS.find((t) => t.value === devRoute.subtab)?.value : undefined}
         draft={draftDictionary}
         onClose={() => { setEditingDictionaryId(null); setDraftDictionary(null); refreshDictionaries(); }}
         onPublish={isAuthenticated ? (book, details) => {

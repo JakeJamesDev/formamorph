@@ -50,6 +50,7 @@ Settled with the user on 2026-12-11, in the grill and after an adversarial revie
 | Q11 | Tests: the help request, the world pages, the world-question probe, and one check per panel that it reports its open item |
 | Q12 | A later change to the World Editor must not make this stale again. The gates enforce it, so nobody has to remember it |
 | N1 | 2026-12-14, after ticket 15's tests: no "not listed" rule ships. The World Editor rules keep their text |
+| N2 | 2026-12-14: an item's page lists who and what holds it at the start (ticket 20). This changes Q7 for starting holders only. Evidence: MeroMero said no one starts with an item in 29 of 30 answers when only the owner's page held the fact |
 | D1 | The open item's page is sent whole. A page over the section size limit sends the open tab's part first |
 | D2 | The open item takes one of the five world sections |
 | D3 | Read the World off sends none of this, the library editors included |
@@ -223,7 +224,7 @@ Today the compiler accepts a World Option source link that does nothing, and a p
 
 The inventory lists each missing fact with its tab. All of it is in scope, with these notes:
 
-- **Item:** who starts with the item goes on the owner's page, not the item's (Q7). The item page gains its own fields only.
+- **Item:** who starts with the item goes on the owner's page. Since N2, the item's page also lists its starting holders, in a bold "Starting holders:" block (ticket 20).
 - **Routines:** every Routine of an entity prints, in order, with its name and conditions (ticket 07). Until then, only the first one prints.
 - **Location conditions:** the Enabled and Unlocked gates of a location above also apply to the locations inside it. So a page names the nearest location above that has the gate: "Enabled: none (follows Old Mill)". A location with rows of its own prints them and then names it too, such as "also needs Old Mill".
   - **Blank Locked Text** (ticket 10): in play, the text of the nearest lock above shows. So when the location above that the Unlocked line names has a text, the page says so: "Locked Text: none (shows Old Mill's text while Old Mill is locked)". A location with Unlocked rows of its own shows its own lock line while its own lock is closed, so its page says "while only Old Mill is locked".
@@ -285,8 +286,12 @@ The inventory lists each missing fact with its tab. All of it is in scope, with 
 - **Same pages:** the same page builders run on the one-item world. A link or condition that names something outside the draft reads as "not in this library item".
 - **Create stays off.** A library editor cannot take a new entity, so it is not a World Editor for the Create plan. That check reads whether the registration can add an entity, not the lean.
 - **Supporter Copy:** the registration passes the library item's marker, unread while it loads, so the trace export rule holds there too.
+  - A loaded library Supporter Copy blocks the trace export too, with the reason its content export gives (ticket 16). The trace holds the item's page, so allowing it would export the content that the entry rule blocks. The game's own AI Context export reads only world markers, so it does not change.
 - The World Editor rules open with a line that says the world is open in the World Editor. For a library editor, the app sends a line that says the block holds one library item in its place, never both. If the player edited the rules, the app's line goes last and says that it decides.
 - The code test and Formaquestion Tools read the same one-item world.
+- **Open item (ticket 16):** the draft entity or book is the open item whenever no nested stat, trait or entry is open, so its page always goes. No tab name line is sent.
+- **Source links (ticket 16):** a source in a library editor is a plain name and opens nothing. It never opens the World Editor behind it.
+- **Missing names (ticket 16):** "- Brave: not in this library item" for a link, "Brave (not in this library item)" for a Condition, "a stat not in this library item" for an id with no name. World Editor pages do not change.
 
 ### The "not listed" rule (dropped, N1)
 
@@ -336,7 +341,7 @@ A good test here reads what goes out: the request body or the page text. It does
   - Fact groups: open item, placeholders, conditions, entry matching, modifiers, effects, openings, World details, World Options, used by, corrected facts, tab list, library editors, and "not listed".
   - Three different questions per group, five runs each: 15 runs per group and 210 in all.
   - The tab list and World details groups set the open tab and no item. No question contains its own answer.
-  - The "not listed" group passes when the answer does not claim "none" for a fact the page leaves out. Its facts are an item's starting holders, an entity's image tags and world script run order. The report prints this group's answers in full, unscored, because text matching cannot find an invented value.
+  - The "not listed" group passes when the answer does not claim "none" for a fact the page leaves out. Its facts are an entity's image tags, world script run order, and a third that ticket 20 picks. The item holder question leaves this group when the item page gains it (N2). It runs beside the app and other-item groups, outside the 210, so every group keeps three questions (Q8). The report prints this group's answers in full, unscored, because text matching cannot find an invented value.
     - A pass here means only that no answer claims a false "none". It does not mean that the answer says "not listed".
   - Two more groups run with an item open: questions about the app, and questions about another item. They stay out of the 210. They must not score below the control arm.
   - The control arm sends request bodies saved from the build before this effort, in the same batch. The first ticket saves them, before any page changes. It saves five passes per question, because the AI pick changes between runs, and run N sends pass N. Only the transport may differ from the saved body: model name, streaming and reasoning.

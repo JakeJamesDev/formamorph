@@ -5,7 +5,7 @@ import { editorGateInput } from '@/lib/owners';
 import { statBlueprintIds } from '@/lib/statLinks';
 import { openingPickGroups } from '@/lib/testBench/openingPick';
 import { ruleText } from '@/lib/traitGateLine';
-import { clauseText, conditionClauses, isBlueprintTrait, type ClauseHost } from '@/lib/traitGates';
+import { clauseText, conditionClauses, isBlueprintTrait, type ClauseHost, type ClausePart } from '@/lib/traitGates';
 import type { Entity, TraitRequirement, TraitRequirementRow } from '@/types';
 import { skip, type Skip } from './skips';
 import type { WorldIndexInput } from './worldLists';
@@ -62,8 +62,14 @@ function gateOf(world: WorldIndexInput) {
   );
 }
 
-/** The Condition lines of one world. The gate index is built at the first rule read. */
-export function conditionLines(world: WorldIndexInput): ConditionLines {
+/** How a page names a part that a library item's one-item world does not hold. */
+export const NOT_IN_LIBRARY_ITEM = 'not in this library item';
+
+/** A clause part the world does not hold, marked as outside the library item. */
+const outsideItem = (part: ClausePart): ClausePart => (part.broken ? { ...part, text: `${part.text} (${NOT_IN_LIBRARY_ITEM})` } : part);
+
+/** The Condition lines of one world. The gate index is built at the first rule read. In a library item, a part the item does not hold says so. */
+export function conditionLines(world: WorldIndexInput, { library = false }: { library?: boolean } = {}): ConditionLines {
   let built: { gate: ReturnType<typeof gateOf>; clausesOf: ReturnType<typeof conditionClauses> } | undefined;
   const read = () => {
     if (!built) {
@@ -76,7 +82,8 @@ export function conditionLines(world: WorldIndexInput): ConditionLines {
     rows(host, rows) {
       if (!rows?.length) return 'none';
       const { clausesOf } = read();
-      const clauses = rows.map((row) => row.all.map((req) => clauseText(clausesOf(req, { host, locale: FIXED_FORMAT_LOCALE }))));
+      const partsOf = (req: TraitRequirement) => clausesOf(req, { host, locale: FIXED_FORMAT_LOCALE });
+      const clauses = rows.map((row) => row.all.map((req) => clauseText(library ? partsOf(req).map(outsideItem) : partsOf(req))));
       return ruleText(clauses, FIXED_FORMAT_LOCALE);
     },
     traitHost(traitId, owner) {

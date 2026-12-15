@@ -9,7 +9,12 @@ const NAME = 'Dictionary';
 export const bookKind: WorldKind<FocusPlaces> = {
   name: NAME,
   tabs: DICTIONARY_BOOK_PANEL_TABS,
-  focus: { noun: 'dictionary', ledgers: ['worldEditorBook'], tabs: {} },
+  // The library editor's own tabs show its one book.
+  focus: {
+    noun: 'dictionary',
+    ledgers: ['worldEditorBook'],
+    tabs: { 'dictionaryEditor.overview': 'details', 'dictionaryEditor.dictionary': null, 'dictionaryEditor.placeholders': 'placeholders' },
+  },
   pages: (page) => page.world.dictionaries.map((book) =>
     page.page('book', { id: book.id, name: book.name || NAME, kindLine: NAME, body: tabbedFacts(BOOK_FIELDS, book, page) })),
   open: (id, editor) => editor.select('dictionary', id),

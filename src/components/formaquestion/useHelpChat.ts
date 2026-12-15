@@ -41,6 +41,8 @@ export interface HelpExchange {
   status: HelpStatus;
   /** The screen's world lean when the question was sent; absent when no world was open. Its world sources follow it. */
   lean?: WorldLean;
+  /** Asked in a library editor: its world sources stay names that open nothing. */
+  library?: true;
   /** Why the trace can't be exported: set when the question was asked while a Supporter Copy was open. */
   exportBlock?: string;
   /** The docs sections that reached the model. */
@@ -120,7 +122,7 @@ export function useHelpChat(index: DocsIndex | null, ai: HelpAi, settings: HelpS
     const change = (fields: Partial<HelpExchange>) => {
       if (mountedRef.current) setExchanges((all) => all.map((entry) => (entry.id === id ? { ...entry, ...fields } : entry)));
     };
-    setExchanges((all) => [...all, { id, question, images, answer: '', reasoning: '', status: 'writing', lean: world?.lean, ...(exportBlock && { exportBlock }), sources: [], flagged: false, nearest: [] }]);
+    setExchanges((all) => [...all, { id, question, images, answer: '', reasoning: '', status: 'writing', lean: world?.lean, ...(world?.library && { library: true }), ...(exportBlock && { exportBlock }), sources: [], flagged: false, nearest: [] }]);
 
     void (async () => {
       try {

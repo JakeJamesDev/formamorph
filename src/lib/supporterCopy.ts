@@ -52,8 +52,10 @@ function worldReason(action: NamedAction): string | null {
 
 function entryReason(action: NamedAction): string | null {
   switch (action) {
+    // A library editor's AI Context trace holds the item's whole page.
     case 'exportEntity':
     case 'exportDictionary':
+    case 'exportAiContext':
       return i18n.t(($) => $.shared.supporterCopy.entry.exportContent);
     case 'duplicate': return i18n.t(($) => $.shared.supporterCopy.entry.duplicate);
     case 'publish': return i18n.t(($) => $.shared.supporterCopy.entry.publish);
@@ -61,7 +63,6 @@ function entryReason(action: NamedAction): string | null {
     case 'backup': return i18n.t(($) => $.shared.supporterCopy.entry.backup);
     case 'exportWorld':
     case 'exportSave':
-    case 'exportAiContext':
     case 'crashExport':
     case 'optimizeImages':
     case 'saveToLibrary':

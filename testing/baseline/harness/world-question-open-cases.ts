@@ -431,7 +431,7 @@ export const OPEN_CASES: readonly OpenCase[] = [
     facts: names(['Chiyo Ando', 'Daichi Kimura', 'Emi Nakano', 'Kaito Shimizu'], valuesText(VALENTINES.vice)),
   },
   {
-    id: 'library-entry', group: 'library', world: 'slime', editor: 'dictionaryEditor', tabs: ['dictionaryEditor.dictionary'], open: { kind: 'dictionary', id: SLIME.general, name: 'Ashburn General Overrun' },
+    id: 'library-entry', group: 'library', world: 'slime', editor: 'dictionaryEditor', tabs: ['dictionaryEditor.dictionary', 'dictionaryEditorEntry.details'], open: { kind: 'dictionary', id: SLIME.general, name: 'Ashburn General Overrun' },
     question: 'Which part of the building did the Watch leave, according to this?',
     facts: [name('ambulance bay', (w) => entryOf(w, SLIME.general).value)],
   },

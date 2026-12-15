@@ -43,10 +43,10 @@ Your AI writes the answer from the guide sections that match your question. To e
 The AI gets your earlier questions and its answers, so you do not have to say the topic again. To start again on a new topic, select **Clear Conversation** in the **More Actions** menu.
 
 ## How to Ask About Your World
-<!-- keywords: my world, explain my world, what does this do, open item, selected item, why does my tool not fire, my script, my stat code, my entity, lorebook entry, world prompt, unsaved edits, world sources, read the world -->
+<!-- keywords: my world, explain my world, what does this do, open item, selected item, why does my tool not fire, my script, my stat code, my entity, lorebook entry, world prompt, unsaved edits, world sources, read the world, library entity, library dictionary, entity editor, dictionary editor -->
 <!-- route: formaquestion.ask#question-field -->
 
-1. Open a world in the World Editor.
+1. Open a world in the World Editor, or edit an entity or a dictionary in your library.
 2. Open Formaquestion and ask about a part of your world, such as "What does my Dawn Bell script do?". To ask about the item you have open, ask "What does this do?".
 3. To open a part that the answer used, select its name under **Sources**.
 
@@ -58,6 +58,7 @@ In the World Editor, your AI gets the parts of your world that match your questi
 - On **Equipment Settings** and **Currencies**, your slots, Bodies, currencies and **Persona Items** always go.
 - With no item open, your AI gets the names on the open tab, so you can ask "What items do I have?". A long list is cut, with a count of the rest. The **Media** tab sends no names.
 - Something very long doesn't fit whole. For an item or a stat, the tab you have open goes first, then each other tab that fits. For anything else, the start goes. The parts left out go when they match your question.
+- When you edit an entity or a dictionary in your library, it goes the same way, with your edits before you save them. An entity's own stat or trait, or the entry you select, goes in its place. Your AI reads only that entity or dictionary. When it names a part that lives in a world, such as a linked trait, your AI knows that part is not there. Its sources show as names and open nothing.
 - To send your open item only when it matches your question, turn off **Use the Open Screen** in Formaquestion Settings → **General**.
 - The world sections have a size limit of their own, so they never push a guide section out of the request.
 - To keep your world out of help requests, turn off **Read the World** in Formaquestion Settings → **General**. A question then sends the guide alone.

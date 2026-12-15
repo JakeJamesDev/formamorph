@@ -162,6 +162,26 @@ describe('useHelpChat', () => {
     }
   });
 
+  it('marks an exchange asked in a library editor, and only that one', async () => {
+    stubHelpStream(sseReply('It holds the line.'));
+    const { result } = renderHook(() => useHelpChat(index, ai, DEFAULT_HELP_SETTINGS));
+    const leaveEditor = helpWorld.register({ ...openWorld(), lean: 'editor' });
+    try {
+      act(() => { result.current.ask('What does this do?'); });
+      await waitFor(() => expect(result.current.busy).toBe(false));
+      const leaveLibrary = helpWorld.register({ ...openWorld(), lean: 'editor', library: true });
+      try {
+        act(() => { result.current.ask('And this?'); });
+        await waitFor(() => expect(result.current.busy).toBe(false));
+      } finally {
+        leaveLibrary();
+      }
+    } finally {
+      leaveEditor();
+    }
+    expect(result.current.exchanges.map((exchange) => exchange.library)).toEqual([undefined, true]);
+  });
+
   it('shows a flagged answer without its marker, and sends the marker back with it on a follow-up', async () => {
     const fetchSpy = stubHelpStream(sseReply(`${GENERAL_KNOWLEDGE_MARKER}\nLight scatters.`));
     const { result } = renderHook(() => useHelpChat(index, ai, DEFAULT_HELP_SETTINGS));

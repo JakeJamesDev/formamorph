@@ -91,6 +91,19 @@ describe('a world source in an answer', () => {
     }
   });
 
+  it('stays a plain name for a library editor answer once the World Editor under it reads again', () => {
+    const open = vi.fn();
+    const leave = helpWorld.register({ ...openWorld(), lean: 'editor', open });
+    try {
+      render(<Answer guide={guide} exchange={{ ...exchange('editor'), library: true }} settings={helpSettingsOf()} onSettingsChange={() => {}} onOpen={() => {}} onGo={() => {}} />);
+      const sources = screen.getByRole('group', { name: 'Sources' });
+      expect(within(sources).getByText('Mira')).toBeInTheDocument();
+      expect(within(sources).queryByRole('button', { name: /Mira/ })).toBeNull();
+    } finally {
+      leave();
+    }
+  });
+
   it('is listed in AI Context with its kind and name', () => {
     render(<FormaquestionAiContext open onOpenChange={() => {}} exchanges={[exchange()]} />);
     const dialog = screen.getByRole('dialog', { name: 'AI Context' });

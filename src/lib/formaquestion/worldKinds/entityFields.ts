@@ -19,7 +19,7 @@ import { block, fact, rows, rowText, text, variantText, word, type FieldTable, t
 import { imageRules } from './imageRules';
 import { statsText, traitsText } from './linkFields';
 import { openingsText } from './openingFields';
-import type { PageContext } from './pageContext';
+import { NOT_IN_LIBRARY_ITEM, type PageContext } from './pageContext';
 import { field } from './pageText';
 import { placesWorldOf } from './places';
 import { startingItemsText } from './startingItems';
@@ -125,7 +125,7 @@ function bodyPickName({ body }: Entity, { world }: PageContext): string | undefi
 }
 
 function relationshipsText({ relationships }: Entity, page: PageContext): string | undefined {
-  const target = (id: string) => (id === YOU_TARGET ? 'Persona' : page.world.entities.find((entity) => entity.id === id)?.name ?? 'Unknown Entity');
+  const target = (id: string) => (id === YOU_TARGET ? 'Persona' : page.world.entities.find((entity) => entity.id === id)?.name ?? (page.library ? `An entity ${NOT_IN_LIBRARY_ITEM}` : 'Unknown Entity'));
   const lines = (relationships ?? []).map(({ targetId, label }) => `- ${target(targetId)}’s Role${label.trim() ? `: ${label.trim()}` : ''}`);
   return lines.length ? `**Relationships:**\n${lines.join('\n')}` : undefined;
 }

@@ -268,6 +268,8 @@ export const SURFACE_MAP: Partial<Record<SurfaceId, Required<DocTarget>>> = {
   'dictionaryEditor.overview': { page: 'World-Editor-Dictionary', anchor: 'in-the-library' },
   'dictionaryEditor.dictionary': { page: 'World-Editor-Dictionary', anchor: 'in-the-library' },
   'dictionaryEditor.placeholders': ENTITY_OWNED_PLACEHOLDERS,
+  'dictionaryEditorEntry.details': { page: 'World-Editor-Dictionary', anchor: 'details' },
+  'dictionaryEditorEntry.matching': { page: 'World-Editor-Dictionary', anchor: 'matching' },
 
   'worldEditorBench.issues': { page: 'Test-Bench', anchor: 'issues' },
   'worldEditorBench.triggers': { page: 'Test-Bench', anchor: 'triggers' },

@@ -10,7 +10,7 @@ import { randomUUID } from '@/lib/uuid';
 import { isLaterPart } from './docsLookup';
 import { sourceKey, type WorldSource } from './helpWorldSource';
 import { WORLD_KINDS } from './worldKinds';
-import { pageContextOf, worldTextOf, type WorldPage } from './worldKinds/pageContext';
+import { pageContextOf, worldTextOf, type PageOptions, type WorldPage } from './worldKinds/pageContext';
 import { WORLD_INDEX_SLICES, type WorldIndexInput } from './worldKinds/worldLists';
 
 export interface WorldIndex {
@@ -54,10 +54,15 @@ export function entityNamesOf(world: WorldIndexInput): string[] {
   return world.entities.map((entity) => text(entity.name));
 }
 
-/** The editor's index of `world`: every page of every kind. */
-export function buildWorldIndex(world: WorldIndexInput): WorldIndex {
-  const context = pageContextOf(world);
-  return worldIndexOfPages(Object.values(WORLD_KINDS).flatMap((kind) => kind.pages(context)), { titleParts: true });
+/** The kinds a library item's page or its parts can be: an entity with its own stats and traits, a book and its entries, and their placeholders. */
+// eslint-disable-next-line no-restricted-syntax -- kind ids
+const LIBRARY_ITEM_KINDS: ReadonlySet<WorldSource['worldKind']> = new Set(['entity', 'stat', 'trait', 'book', 'dictionary', 'placeholder']);
+
+/** The editor's index of `world`: every page of every kind. A library item's one-item world has no world-wide pages. */
+export function buildWorldIndex(world: WorldIndexInput, options?: PageOptions): WorldIndex {
+  const context = pageContextOf(world, options);
+  const pages = Object.values(WORLD_KINDS).flatMap((kind) => kind.pages(context));
+  return worldIndexOfPages(options?.library ? pages.filter(({ source }) => LIBRARY_ITEM_KINDS.has(source.worldKind)) : pages, { titleParts: true });
 }
 
 const firstLine = (markdown: string): string => markdown.split('\n', 1)[0];
@@ -122,12 +127,12 @@ export function worldIndexOfPages(pages: readonly WorldPage[], { titleParts = fa
 }
 
 /** The slices one index was built from, so an unchanged world reuses it. */
-let last: { input: WorldIndexInput; index: WorldIndex } | undefined;
+let last: { input: WorldIndexInput; library: boolean; index: WorldIndex } | undefined;
 
 /** The index of `world`, rebuilt only when one of its slices changed identity. */
-export function worldIndexOf(world: WorldIndexInput): WorldIndex {
-  if (last && WORLD_INDEX_SLICES.every((slice) => last!.input[slice] === world[slice])) return last.index;
-  const index = buildWorldIndex(world);
-  last = { input: world, index };
+export function worldIndexOf(world: WorldIndexInput, { library = false }: PageOptions = {}): WorldIndex {
+  if (last && last.library === library && WORLD_INDEX_SLICES.every((slice) => last!.input[slice] === world[slice])) return last.index;
+  const index = buildWorldIndex(world, { library });
+  last = { input: world, library, index };
   return index;
 }

@@ -4,6 +4,8 @@ import { toast } from 'react-toastify';
 import { i18n, type LazyNamespace } from '@/i18n/instance';
 import { LazyNamespaceGate } from '@/i18n/LazyNamespaces';
 import { toastError } from '@/lib/linkToast';
+import { focusOn } from '@/lib/formaquestion/helpFocus';
+import { LibraryHelpWorld } from '@/lib/formaquestion/libraryWorld';
 import { ListEditor } from '@/components/ListEditor';
 import type { ListEditorAdapter } from '@/components/listEditorHooks';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -90,6 +92,7 @@ function LibraryEntriesEditor({ selectedId, onSelect, entryTab, onEntryTabChange
             placeholders={bookPlaceholders}
             tab={entryTab}
             onTabChange={onEntryTabChange}
+            surfaceTabs="dictionaryEditorEntry"
           />
         ) : (
           <Hint>{t(($) => $.game.dictionaryEditor.selectEntry)}</Hint>
@@ -131,10 +134,11 @@ function LibraryEntriesEditor({ selectedId, onSelect, entryTab, onEntryTabChange
  * in) hands the book up to the publish dialog.
  */
 // eslint-disable-next-line no-restricted-syntax -- tab id
-const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initialTab = 'dictionary' }: {
+const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initialTab = 'dictionary', initialEntryTab = 'details' }: {
   dictionaryId: string | null;
   draft?: Dictionary | null;
   initialTab?: DictionaryEditorTab;
+  initialEntryTab?: DictionaryPanelTab;
   onClose: () => void;
   onPublish?: (book: Dictionary, libraryDetails?: LibraryDetails) => void;
 }) => {
@@ -151,7 +155,7 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
   const [tab, setTab] = useState<DictionaryEditorTab>(initialTab);
   // The entry panel's own tabs. The modal has no editor slot, so it holds the choice itself for as long as
   // it is open: the tab survives selecting another entry and resets with the next open.
-  const [entryTab, setEntryTab] = useState<DictionaryPanelTab>('details');
+  const [entryTab, setEntryTab] = useState<DictionaryPanelTab>(initialEntryTab);
   const baselineRef = useRef('');
   // Reuses cached serialization for unedited entries on each keystroke; matches the JSON.stringify baseline.
   const stringifyCache = useRef(new WeakMap<object, string>());
@@ -174,7 +178,9 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
     };
     setMarker(undefined);
     if (draft) { seed(draft); return; }
-    if (dictionaryId === null) { resetTreeCollapse(); setBook(null); return; }
+    // No book while the next one loads: the store still holds the last one, which the help must not read.
+    setBook(null);
+    if (dictionaryId === null) { resetTreeCollapse(); return; }
     let cancelled = false;
     Promise.all([DictionaryStorageService.getDictionaryData(dictionaryId), DictionaryStorageService.getDictionaryMetadata()])
       .then(([b, records]) => {
@@ -192,7 +198,7 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
   }, [dictionaryId, draft, setDictionaries, resetTreeCollapse]);
 
   // The modal stays mounted between opens, so the tabs are reset here rather than by unmounting.
-  useEffect(() => { setTab(initialTab); setEntryTab('details'); }, [dictionaryId, draft, initialTab]);
+  useEffect(() => { setTab(initialTab); setEntryTab(initialEntryTab); }, [dictionaryId, draft, initialTab, initialEntryTab]);
 
   const hasUnsavedChanges = book != null && (canonicalStringify(dictionaries, stringifyCache.current) !== baselineRef.current
     || canon(libraryDetails) !== detailsBaselineRef.current);
@@ -248,6 +254,10 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
     }
   };
 
+  // A loaded book's marker is unread until it loads.
+  const helpMarker = draft ? null : book ? marker ?? null : undefined;
+  const helpBook = book ? dictionaries[0] ?? null : null;
+
   const exportBlock = supporterCopyBlock({ supporterCopy: marker }, 'exportDictionary');
   const publishBlock = supporterCopyBlock({ supporterCopy: marker }, 'publish');
 
@@ -269,6 +279,7 @@ const DictionaryEditorModal = ({ dictionaryId, draft, onClose, onPublish, initia
     <PlacementLettersProvider letters={letters}>
     {/* Around the whole body, so no field reads the world's placeholder store. */}
     <PlaceholderStoreProvider value={phStore}>
+      {isOpen && <LibraryHelpWorld book={helpBook} focus={helpBook ? focusOn('book', helpBook, bookPlaceholders) : undefined} marker={helpMarker} />}
       <EditorModalShell
         surface="dictionaryEditor"
         surfaceTabs="dictionaryEditor"

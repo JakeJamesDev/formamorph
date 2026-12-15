@@ -24,7 +24,7 @@ import type { Guide } from '@/lib/formaquestion/guide';
 import { helpRevealSpec, helpRevealTiming } from '@/lib/formaquestion/helpReveal';
 import { isScriptFence } from '@/lib/formaquestion/scriptInsert';
 import { isWorldSource, sourceKey, type AnswerSource, type WorldSource } from '@/lib/formaquestion/helpWorldSource';
-import { useHelpWorld, type WorldLean } from '@/lib/formaquestion/helpWorld';
+import { useHelpWorld } from '@/lib/formaquestion/helpWorld';
 import { worldKindLabel } from './worldKindLabels';
 import type { HelpSettings, HelpSettingsChange } from '@/lib/formaquestion/helpSettings';
 import { revealActive, revealAnimName, revealVars } from '@/lib/narrationRevealConfig';
@@ -140,10 +140,13 @@ function AskTheCommunity({ question }: { question: string }) {
   );
 }
 
-/** A world source under an answer: a link to its item for an editor answer while the open world opens items, else its name alone (Q17). */
-function WorldSourceName({ source, lean }: { source: WorldSource; lean?: WorldLean }) {
+/** Whether an answer's world sources may link to their items: a World Editor answer's may, a game or library editor answer's never. */
+const linksWorldSources = (exchange: HelpExchange) => exchange.lean === 'editor' && !exchange.library;
+
+/** A world source under an answer: a link to its item for a World Editor answer while the open world opens items, else its name alone (Q17). */
+function WorldSourceName({ source, links }: { source: WorldSource; links: boolean }) {
   const registered = useHelpWorld();
-  const open = lean === 'editor' ? registered?.open : undefined;
+  const open = links ? registered?.open : undefined;
   const kind = worldKindLabel(source.worldKind);
   // An item with no name shows its kind alone.
   const name = source.name.trim();
@@ -164,18 +167,18 @@ function WorldSourceName({ source, lean }: { source: WorldSource; lean?: WorldLe
 }
 
 /** The source links of an answer, wrapped. */
-function SourceLinks({ guide, sources, lean, onOpen }: { guide: Guide; sources: readonly AnswerSource[]; lean?: WorldLean; onOpen: (id: string) => void }) {
+function SourceLinks({ guide, sources, links, onOpen }: { guide: Guide; sources: readonly AnswerSource[]; links: boolean; onOpen: (id: string) => void }) {
   return (
     <div className="flex flex-wrap gap-1">
       {sources.map((source) => (isWorldSource(source)
-        ? <WorldSourceName key={sourceKey(source)} source={source} lean={lean} />
+        ? <WorldSourceName key={sourceKey(source)} source={source} links={links} />
         : <SourceLink key={source.id} guide={guide} section={source} onOpen={onOpen} />))}
     </div>
   );
 }
 
 /** The answer's sources, or a flagged answer's nearest sections, in a popover from a button (Q22). A link closes it. */
-function SourcesPopover({ guide, label, sources, lean, onOpen }: { guide: Guide; label: string; sources: readonly AnswerSource[]; lean?: WorldLean; onOpen: (id: string) => void }) {
+function SourcesPopover({ guide, label, sources, links, onOpen }: { guide: Guide; label: string; sources: readonly AnswerSource[]; links: boolean; onOpen: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -188,7 +191,7 @@ function SourcesPopover({ guide, label, sources, lean, onOpen }: { guide: Guide;
       </PopoverTrigger>
       {/* Inline, so it stays in the window's layer above every dialog. */}
       <PopoverContent portal={false} side="top" align="start" aria-label={label} className="pointer-events-auto w-80 p-2">
-        <SourceLinks guide={guide} sources={sources} lean={lean} onOpen={(id) => { setOpen(false); onOpen(id); }} />
+        <SourceLinks guide={guide} sources={sources} links={links} onOpen={(id) => { setOpen(false); onOpen(id); }} />
       </PopoverContent>
     </Popover>
   );
@@ -215,7 +218,7 @@ export function AnswerToggles({ guide, exchange, folds, who, onOpen, onGo }: {
           onToggle={folds.thinking.toggle}
         />
       )}
-      {listed.length > 0 && <SourcesPopover guide={guide} label={listLabel} sources={listed} lean={exchange.lean} onOpen={onOpen} />}
+      {listed.length > 0 && <SourcesPopover guide={guide} label={listLabel} sources={listed} links={linksWorldSources(exchange)} onOpen={onOpen} />}
       {listed.length > 0 && route && <TakeMeThere onClick={() => onGo(route)} />}
       {asksCommunity(exchange) && <AskTheCommunity question={exchange.question} />}
     </>
@@ -294,7 +297,7 @@ export function AnswerBody({ guide, exchange, settings, onOpen, onGo, folds, tog
             {sourced && route && <TakeMeThere onClick={() => onGo(route)} />}
             {asksCommunity(exchange) && <AskTheCommunity question={question} />}
           </div>
-          {sourced && fold.open && <SourceLinks guide={guide} sources={listed} lean={exchange.lean} onOpen={onOpen} />}
+          {sourced && fold.open && <SourceLinks guide={guide} sources={listed} links={linksWorldSources(exchange)} onOpen={onOpen} />}
         </div>
       )}
     </div>

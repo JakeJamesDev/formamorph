@@ -244,6 +244,9 @@ export const DEV_MODAL_TABS = {
   dictionaryEditor: ['overview', 'dictionary', 'placeholders'],
   // Its Entity tab's sub-tabs, reached with `subtab=…` (`#dev?modal=entityEditor&tab=entity&subtab=openings`).
   entityEditorEntity: ['profile', 'descriptions', 'openings'],
+  // The library dictionary editor's entry panel, reached with `subtab=…` on its Dictionary tab
+  // (`#dev?modal=dictionaryEditor&tab=dictionary&subtab=matching`). A subtab seeds the blank draft with one entry.
+  dictionaryEditorEntry: ['details', 'matching'],
   // The World Editor's location panel does the same over the Locations tab
   // (`#dev?modal=worldEditor&tab=locations&subtab=presence`). It shares that tab's `subtab=…` slot with the
   // List/Canvas switch above, which is why no value may appear in both lists. `pins` is Advanced only.

@@ -15,6 +15,7 @@ import { CHANGELOG_PAGE, type DocSection, type DocsIndex } from '@/lib/docs/docs
 import { sectionWithId } from '@/lib/docs/docsReader';
 import { toDebugEndpoint } from '@/lib/promptEndpoints';
 import { resolvePromptReasoning, resolvePromptReasoningSetting, toolsSupported, type PromptReasoningSetting } from '@/lib/reasoningEffort';
+import type { SurfaceId } from '@/lib/docs/surfaceMap';
 import type { Surface } from '@/lib/surface/surfaceRegistry';
 import { withImageParts } from '@/lib/aiRequest/imageParts';
 import type { ImageAttachment, RequestMessage } from '@/types';
@@ -48,6 +49,7 @@ import {
   type HelpRequestTrace, type HelpSearchRecord, type HelpSource, type HelpTrace,
 } from './helpTrace';
 import { requestStatsOf } from '@/lib/aiContext/requestStats';
+import { libraryItemRules } from './helpWorldRules';
 import { isWorldSource, sourceKey, type AnswerSource, type WorldSource } from './helpWorldSource';
 import { worldIndexOf, type WorldIndex } from './worldIndex';
 import { openItemPage, withoutJoined, type OpenItemPage } from './openItemPage';
@@ -488,7 +490,7 @@ interface WorldRead {
 
 /** The editor's live world, or in game the Player View with the lore the question's context fires. */
 async function readWorld(world: OpenWorld | undefined, question: string, embedder: HelpEmbedder): Promise<WorldRead | undefined> {
-  if (world?.lean === 'editor' && world.world) return { index: worldIndexOf(world.world()) };
+  if (world?.lean === 'editor' && world.world) return { index: worldIndexOf(world.world(), { library: world.library }) };
   if (world?.lean !== 'game' || !world.game) return undefined;
   const input = world.game();
   const fired = firedLore(input, question, input.loreVectors?.size ? await questionVector(question, embedder) : null);
@@ -504,18 +506,26 @@ function gameWorldSections(index: WorldIndex, fired: readonly DictionaryEntry[],
   return fillWithin([], [...lore, ...rows], HELP_WORLD_CHAR_BUDGET, HELP_WORLD_SECTION_LIMIT);
 }
 
-/**
- * The page of the open item while Read the World is on. None in game, and for an item the world does not hold.
- * None in a library editor either: its draft can share ids with the world under it.
- */
+/** The library editors that show a library item's one-item world. */
+const LIBRARY_EDITORS: ReadonlySet<SurfaceId> = new Set(['entityEditor', 'dictionaryEditor']);
+
+type ReadableWorld = OpenWorld & Required<Pick<OpenWorld, 'world'>>;
+
+/** Whether the open world is the editor the surface shows: a World Editor's on the World Editor, a library item's in its library editor. */
+const readsOpenEditor = (world: OpenWorld | undefined, surface: Surface): world is ReadableWorld => {
+  const open = surface.dialog ?? surface.screen;
+  return world?.lean === 'editor' && world.world !== undefined && (world.library ? open !== null && LIBRARY_EDITORS.has(open) : open === 'worldEditor');
+};
+
+/** The page of the open item while Read the World is on. None in game, and for an item the world does not hold. */
 function pinnedItem(world: OpenWorld | undefined, surface: Surface | null | undefined, focus: HelpFocus | undefined, settings: HelpSettings): OpenItemPage | undefined {
-  if (!focus || !surface || (surface.dialog ?? surface.screen) !== 'worldEditor' || !settings.readWorld || world?.lean !== 'editor' || !world.world) return undefined;
-  return openItemPage(worldIndexOf(world.world()), surface, focus);
+  if (!focus || !surface || !settings.readWorld || !readsOpenEditor(world, surface)) return undefined;
+  return openItemPage(worldIndexOf(world.world(), { library: world.library }), surface, focus);
 }
 
-/** The names on the editor's open tab while Read the World is on. None in game or in a library editor. */
+/** The names on the World Editor's open tab while Read the World is on. None in game or in a library editor. */
 function openTabList(world: OpenWorld | undefined, surface: Surface | null | undefined, settings: HelpSettings): string | undefined {
-  if (!surface || (surface.dialog ?? surface.screen) !== 'worldEditor' || !settings.readWorld || world?.lean !== 'editor' || !world.world) return undefined;
+  if (!surface || !settings.readWorld || world?.library || !readsOpenEditor(world, surface)) return undefined;
   const live = world.world();
   return tabListLine(live, worldIndexOf(live), surface);
 }
@@ -585,7 +595,8 @@ export async function* askHelp({
   const createSnapshot = helpSnapshot(snapshot, routes.create, settings.reasoning, settings.reasoningBudget);
   const planInput = {
     question, settings, surface: openSurface, hint, quickReference, takesFunctions: toolsSupported(answerTarget.reasoning),
-    inEditor: world?.lean === 'editor' && world.world !== undefined,
+    // Only a World Editor can take a new entity, so only its world gets the Create plan.
+    inEditor: world?.addEntity !== undefined,
     unasked: openItem !== undefined || tabList !== undefined,
     createTakesFunctions: toolsSupported(createSnapshot.resolveTarget('help').reasoning),
   };
@@ -665,6 +676,8 @@ export async function* askHelp({
   const riderWithHome = home ? withRiderLine(prompts.code, home) : prompts.code;
   const rider = codeTest ? withRiderLine(riderWithHome, CODE_TEST_RIDER_LINE) : riderWithHome;
   const worldRulesKey = shownGame ? 'worldGame' : 'worldEditor';
+  // A library editor's one-item world names itself in place of the World Editor's world.
+  const worldRules = !shownGame && world?.library ? libraryItemRules(prompts.worldEditor, isHelpPromptEdited(prompts, 'worldEditor')) : prompts[worldRulesKey];
   // The note of the entities added since the last question rides last, whatever the plan.
   const riders = added.length ? [...plan.riders, entityAddNote(added)] : plan.riders;
   /** The question's message around the story so far. */
@@ -676,7 +689,7 @@ export async function* askHelp({
       : lookup ? helpLookupUserMessage(question, inPrompt, where, worldBlock, story) : helpUserMessage(question, inPrompt, where, worldBlock, story, plan.guide);
     const withCode = plan.code !== null ? withCodeRider(turnMessage, rider) : turnMessage;
     // The world rules ride after the code rider the same way, and the plan's riders after them.
-    const withWorldRules = shownIndex ? withCodeRider(withCode, prompts[worldRulesKey]) : withCode;
+    const withWorldRules = shownIndex ? withCodeRider(withCode, worldRules) : withCode;
     return riders.reduce((message, line) => withCodeRider(message, line), withWorldRules);
   };
   // The prompt the request runs on, with its option block.

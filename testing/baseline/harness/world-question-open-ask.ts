@@ -7,16 +7,32 @@ import { askHelp } from '@/lib/formaquestion/helpSession';
 import { DEFAULT_HELP_SETTINGS } from '@/lib/formaquestion/helpSettings';
 import type { HelpTrace } from '@/lib/formaquestion/helpTrace';
 import type { OpenWorld } from '@/lib/formaquestion/helpWorld';
+import { libraryWorldOf, type LibraryItem } from '@/lib/formaquestion/libraryWorld';
+import { toLibraryItem } from '@/lib/librarySources';
+import { allPlaceholders } from '@/lib/placeholderHomes';
+import type { World } from '@/types';
 import { emptyToolSnapshot } from '@/lib/tools/toolSnapshot';
 import { noUsage, probeSnapshot, sessionFetch, type ProbeTarget } from './help-probe-shared';
 import type { AnswerBody } from './world-question-control';
 import { focusOf, openCaseWorld, surfaceOf, type OpenCase } from './world-question-open-cases';
 
-/** The world the app has open for the case. A library editor opens from the main menu, where no world is open. */
-function openWorldOf(c: OpenCase): OpenWorld | undefined {
-  if (c.editor !== 'worldEditor') return undefined;
+/** The library item a library editor case has open: the world's copy saved to the library, under its world id. */
+function libraryItemOf(c: OpenCase, world: World): LibraryItem {
+  const available = allPlaceholders(world);
+  if (c.editor === 'entityEditor') {
+    const entity = world.entities.find(({ id }) => id === c.open?.id)!;
+    return { kind: 'entity', entity: { ...toLibraryItem(entity, available, world.locations), id: entity.id } };
+  }
+  const book = world.dictionaries.find(({ entries }) => entries.some(({ id }) => id === c.open?.id))!;
+  return { kind: 'dictionary', book: { ...toLibraryItem(book, available), id: book.id } };
+}
+
+/** The world the app has open for the case: the World Editor's world, or a library editor's one-item world. */
+function openWorldOf(c: OpenCase): OpenWorld {
   const world = openCaseWorld(c.world);
-  return { lean: 'editor', snapshot: emptyToolSnapshot, authored: () => world, world: () => world };
+  if (c.editor === 'worldEditor') return { lean: 'editor', snapshot: emptyToolSnapshot, authored: () => world, world: () => world };
+  const library = libraryWorldOf(libraryItemOf(c, world));
+  return { lean: 'editor', library: true, snapshot: emptyToolSnapshot, authored: () => library, world: () => library };
 }
 
 const isPick = (body: AnswerBody) => String(body.messages[0]?.content).startsWith(HELP_PICK_SYSTEM_PROMPT);

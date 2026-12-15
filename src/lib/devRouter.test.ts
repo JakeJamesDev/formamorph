@@ -227,6 +227,7 @@ describe('dev-router coverage guard', () => {
 
   it('ledger lists exactly the tabs the dictionary entry panel switches between', () => {
     expect([...DEV_MODAL_TABS.worldEditorEntry]).toEqual(DICTIONARY_PANEL_TABS.map((t) => t.value));
+    expect([...DEV_MODAL_TABS.dictionaryEditorEntry]).toEqual(DICTIONARY_PANEL_TABS.map((t) => t.value));
   });
 
   it('ledger lists exactly the tabs the dictionary book panel switches between', () => {

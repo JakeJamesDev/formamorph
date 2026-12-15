@@ -4,6 +4,7 @@ import { toast } from 'react-toastify';
 import { i18n, type LazyNamespace } from '@/i18n/instance';
 import { LazyNamespaceGate } from '@/i18n/LazyNamespaces';
 import { focusOn } from '@/lib/formaquestion/helpFocus';
+import { LibraryHelpWorld } from '@/lib/formaquestion/libraryWorld';
 import { toastError } from '@/lib/linkToast';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import EditorModalShell from './EditorModalShell';
@@ -111,7 +112,9 @@ const EntityEditorModal = ({
     setMarker(undefined);
     detailsBaselineRef.current = canon(undefined);
     if (draft) { resetTreeCollapse(); setEntity(draft); baselineRef.current = canon(draft); return; }
-    if (entityId === null) { resetTreeCollapse(); setEntity(null); return; }
+    // No entity while the next one loads, so the help never reads the last one without its marker.
+    setEntity(null);
+    if (entityId === null) { resetTreeCollapse(); return; }
     let cancelled = false;
     Promise.all([EntityStorageService.getEntityData(entityId), EntityStorageService.getEntityMetadata()])
       .then(([e, records]) => {
@@ -200,6 +203,9 @@ const EntityEditorModal = ({
     }
   };
 
+  // A loaded item's marker is unread until it loads.
+  const helpMarker = draft ? null : entity ? marker ?? null : undefined;
+
   const exportBlock = supporterCopyBlock({ supporterCopy: marker }, 'exportEntity');
   const publishBlock = supporterCopyBlock({ supporterCopy: marker }, 'publish');
 
@@ -223,6 +229,7 @@ const EntityEditorModal = ({
     {/* Around the whole body, so no field reads the world's placeholder store. */}
     <PlaceholderStoreProvider value={phStore}>
     <RuleSourceContext.Provider value={ruleSource}>
+      {isOpen && <LibraryHelpWorld entity={entity} focus={entity ? focusOn('entity', entity, pool) : undefined} marker={helpMarker} />}
       <EditorModalShell
         surface="entityEditor"
         surfaceTabs="entityEditor"
