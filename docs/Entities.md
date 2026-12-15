@@ -41,7 +41,7 @@ A hidden entry stays in the list with its name dimmed. The AI no longer reads th
 - 🚪 **It ends when you leave.** When you come back on a later turn, the entity shows as usual. If you go back before you send an action, the entity stays hidden.
 - 🚶 **It ends when the entity leaves.** A hidden entity keeps to its routine, so it can walk off while you stay. It then shows as usual where it goes.
 - 📜 **A script can end it.** A script that moves the entity, or makes it follow you, shows it again.
-- 🗣️ **It ends when you name the entity.** An action that names it shows it again before the AI replies. For someone you haven't met, the label on the entry works too.
+- 🗣️ **It ends when you name the entity.** An action that names it shows it again before the AI replies. For an entity you haven't met, the label on the entry works too.
 - 📖 **The story can't end it.** The AI may still mention a hidden entity that the story showed before. The entry stays hidden, and the turn doesn't count it as part of the scene.
 - 👥 **It covers every copy here.** When several copies of an entity are at your location, the button hides them all. Copies at other locations stay.
 - 🎬 **Some entries have no button.** You can't hide an entity under **In Scene**, an entity that follows you, or your persona.

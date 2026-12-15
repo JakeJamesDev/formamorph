@@ -1495,7 +1495,7 @@ const GameViewer = ({
   const ttsModalRef = useRef<TTSModalHandle>(null);
   // This turn's scene-list inputs, read by the narration's scene-list listener (which lives at component
   // scope, not inside the turn function): the planner cast (null in Off/Inline) and the prior-narration
-  // reveal corpus. Set just before the narration request each turn.
+  // reveal corpus, and the ids hidden at the turn's place. Set just before the narration request each turn.
   const sceneListCtxRef = useRef<{ cast: DirectorCastMember[] | null; prior: string; hidden?: readonly string[] }>({ cast: null, prior: "" });
   const userTurnAddedRef = useRef(false); // whether this turn's user message has been appended to history yet
   const currentTurnIdRef = useRef(""); // stable id for the in-progress turn, stamped into its assistant JSON
@@ -1505,7 +1505,7 @@ const GameViewer = ({
   const [liveTurnId, setLiveTurnId] = useState<string | undefined>(undefined);
   // The running reply's During AI Output images: on screen as it reveals, saved only when the reply lands (Q4).
   const [liveShows, setLiveShows] = useState<readonly ScriptImageTell[]>(NO_SHOWS);
-  // The sent turn's live list, sent lists and box contents from before its send, which come back if the turn never lands.
+  // The sent turn's live list, sent lists, box contents and Hides from before its send, which come back if the turn never lands.
   const unlandedListRef = useRef<{
     turnId: string; list: ListedAction<ActionSnapshot>[]; sent: SentActionMap<ActionSnapshot>;
     box: { text: string; images: ImageAttachment[] } | null;
@@ -4663,11 +4663,11 @@ const GameViewer = ({
             return assembleNarration();
           }
           if (event.stage === "narration") {
-            // Hand the streaming narration (inside sendAiRequest) this turn's scene-list inputs so it can
-            // keep the Entities tab live per sentence.
-            // As the prompt reads them. A move before this request has ended the Hides at the place left.
+            // The Hides as the prompt reads them. A move before this request has ended the Hides at the place left.
             hiddenAtNarration = Object.entries(sceneBox()?.hides ?? moveStart.hides)
               .flatMap(([id, place]) => (place === turnLocation?.id ? [id] : []));
+            // Hand the streaming narration (inside sendAiRequest) this turn's scene-list inputs so it can
+            // keep the Entities tab live per sentence.
             sceneListCtxRef.current = { cast: sceneCast, prior: priorNarration, hidden: hiddenAtNarration };
             if (!ctxStale) return;
             ctxStale = false;

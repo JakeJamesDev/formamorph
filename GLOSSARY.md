@@ -191,7 +191,7 @@ The places a **Unique** entity may go beyond its **Schedule**, or Anywhere, set 
 _Avoid_: range, Can Follow
 
 **Hide**:
-The player's temporary choice to treat an entity at one location as **Away**. It covers every copy of a **Generic** entity there. The entity keeps its true place, which only the position engine, the save and the Hide itself read; every other reader finds no **Position** there. A **Generic** entity's picture still follows the copy that stands there. The entity's **Routine** runs on. It ends when the player shows the entity, when the player leaves, when no body of the entity is left there, or when a **script** moves it or makes it follow. **Away** is authored in a **Schedule**; a Hide is the player's, and it is saved with the turn.
+The player's temporary choice to treat an entity at one location as **Away**. It covers every copy of a **Generic** entity there. The entity keeps its true place, which only the position engine, the save and the Hide itself read; every other reader finds no **Position** there. A **Generic** entity's picture still follows the copy that stands there. The entity's **Routine** runs on. It ends when the player shows the entity or names it in an action, when the player leaves, when no body of the entity is left there, or when a **script** moves it or makes it follow. **Away** is authored in a **Schedule**; a Hide is the player's, and it is saved with the turn.
 _Avoid_: Away (authored in a **Schedule**), Remove (deletes a runtime character), hidden entity (a stranger)
 
 **Look Around**:
