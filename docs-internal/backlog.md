@@ -419,3 +419,34 @@ One line per gap, newest last:
 - 2026-12-14 · on-device-downloads · Q20 · a graphics card error that comes back as an ordinary failed read does not load the Character Mentions model again.
 - 2026-12-14 · on-device-downloads · Q20 · a load of the Character Mentions model that never ends has no time limit, so nothing reports it.
 - 2026-12-14 · on-device-downloads · Q19 · a model that loads again after a crash and then crashes on the same passage shows "Couldn't start the model", although it did start.
+- 2026-12-14 · hide-entities · src/lib/entityHides.ts:55 · a ConditionalExpression mutant survives: false
+- 2026-12-14 · hide-entities · src/lib/entityHides.ts:57 · an ArrayDeclaration mutant survives: ["Stryker was here"]
+- 2026-12-14 · hide-entities · src/lib/entityHides.ts:13 · 2 mutants survive: ObjectLiteral ({}), BooleanLiteral (true)
+- 2026-12-14 · hide-entities · src/lib/entityHides.ts:46 · a ConditionalExpression mutant survives: false
+- 2026-12-14 · hide-entities · src/lib/positionPlay.ts:159 · a MethodExpression mutant survives: Object.entries(stored.hides)
+- 2026-12-14 · hide-entities · src/lib/entityFollowing.ts:122 · a LogicalOperator mutant survives: !routine && !st
+- 2026-12-14 · hide-entities · src/lib/entityFollowing.ts:300 · a ConditionalExpression mutant survives: true
+- 2026-12-14 · hide-entities · src/lib/entityFollowing.ts:316 · a ConditionalExpression mutant survives: true
+- 2026-12-14 · hide-entities · src/lib/entityFollowing.ts:355 · a ConditionalExpression mutant survives: true
+- 2026-12-14 · hide-entities · src/lib/entityFollowing.ts:357 · an ArrayDeclaration mutant survives: []
+- 2026-12-14 · hide-entities · src/lib/entityFollowing.ts:299 · an ArrowFunction mutant survives: () => undefined
+- 2026-12-14 · hide-entities · src/lib/turnPipeline/scriptBook.ts:35 · a ConditionalExpression mutant survives: true
+- 2026-12-14 · hide-entities · src/lib/turnPipeline/scriptBook.ts:50 · an ArrowFunction mutant survives: () => undefined
+- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:385 · a ConditionalExpression mutant survives: false
+- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:409 · a BooleanLiteral mutant survives: true
+- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:411 · 3 mutants survive: ConditionalExpression (true), ConditionalExpression (false), LogicalOperator (hidden || body.pos !== scene.playerAt)
+- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:412 · a ConditionalExpression mutant survives: true
+- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:433 · a ConditionalExpression mutant survives: true
+- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:434 · a ConditionalExpression mutant survives: false
+- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:437 · a BooleanLiteral mutant survives: true
+- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:436 · a MethodExpression mutant survives: Math.max(body.st.lastRun, now)
+- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:453 · 8 mutants survive: ArrowFunction (() => undefined), MethodExpression (copies.every(copy => !copy.left && copy.state.position === scene.playerAt)), ConditionalExpression (true), ConditionalExpression (false), LogicalOperator (!copy.left || copy.state.position === scene.playerAt), BooleanLiteral (copy.left), ConditionalExpression (true), EqualityOperator (copy.state.position !== scene.playerAt)
+- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:482 · 3 mutants survive: ConditionalExpression (false), ConditionalExpression (true), EqualityOperator (scene.playerAt === undefined)
+- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:488 · 3 mutants survive: ConditionalExpression (true), ConditionalExpression (false), LogicalOperator (hiddenHere || !stillHidden)
+- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:492 · 2 mutants survive: ConditionalExpression (true), ConditionalExpression (false)
+- 2026-12-14 · hide-entities · src/lib/positionEngine.ts:95 · an ObjectLiteral mutant survives: {}
+- 2026-12-14 · hide-entities · src/lib/coref/mentionMemory.ts:66 · 3 mutants survive: ArrowFunction (() => undefined), ArrayDeclaration ([]), MethodExpression (found)
+- 2026-12-14 · hide-entities · src/lib/coref/mentionMemory.ts:56 · 3 mutants survive: BooleanLiteral (discovery), ConditionalExpression (true), ConditionalExpression (false)
+- 2026-12-14 · hide-entities · src/lib/presence.ts:237 · 3 mutants survive: ConditionalExpression (false), BooleanLiteral (!locationId), BooleanLiteral (locationId)
+- 2026-12-14 · hide-entities · src/lib/openingPlacement.ts:9 · an ArrowFunction mutant survives: () => undefined
+- 2026-12-14 · hide-entities · D9 · a choices reroll that reruns scripts has no test that it reads a named entity as here; Regenerate Stats has one.

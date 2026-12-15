@@ -1,6 +1,7 @@
 # Spec: Hide Entities
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-14. Tickets 01–04 done, last landing 7011bf78e. Review: three gaps fixed by ticket 04; gap round clean. 1 gap deferred to the backlog. Gates green on 2026-12-14.
 Spec session: hide-entities — spec
 
 ## Problem Statement

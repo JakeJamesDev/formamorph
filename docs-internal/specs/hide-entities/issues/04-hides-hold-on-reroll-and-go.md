@@ -1,6 +1,6 @@
 # 04: Hides Hold on Rerolls and Go
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-14: Regenerate forgets the hide that a naming action ended (D5; "A turn that fails or is canceled restores the hides it started with")
 Source: close review 2026-12-14: Regenerate Stats, or a choices reroll that reruns scripts, reads a named entity as still hidden (D9)
 Source: close review 2026-12-14: Go brings a hidden entity along as a follower (Solution: "the rest of the game treats the entity as Away")
