@@ -53,7 +53,7 @@
 // Usage: npx vite-node testing/baseline/harness/entity-stats-probe.cli.ts --
 //          [--endpoint URL] [--model ID] [--runs 6] [--pool 3] [--arms control,A,B,C] [--only storm-crowd]
 //          [--ws free|pattern|xgrammar|outlines|lmfe] [--s0-ref REF] [--sheet sedge|familiar] [--cases FILE]
-//          [--world sedge|rampage|slime] [--show] [--dump]
+//          [--world sedge|rampage|slime] [--show] [--dump] [--no-think] [--prompts-file FILE]
 // --sheet familiar swaps every owner's stats for Fear, Morale, Energy and Trust (entity-stats-familiar-cases.json).
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -358,6 +358,15 @@ const TEXT_ARMS: readonly Arm[] = ['control', 'A', 'A2', 'A3', 'B', 'C', 'C2', '
 const textPrompts = arms.some((arm) => TEXT_ARMS.includes(arm)) ? (await promptsAt('62e87af3c')).text : { system: '', user: '' };
 const { system: defaultStatUpdatesPrompt, user: defaultStatUpdatesUserPrompt } = textPrompts;
 const s0Prompts = arms.includes('S0') || arms.includes('OB0') ? await promptsAt(argVal('--s0-ref', 'HEAD')) : undefined;
+// --prompts-file <json>: one extra arm per key, each S with its own system (and optional user) template.
+const customPrompts: Record<string, { system: string; user: string }> = Object.fromEntries(
+  Object.entries(JSON.parse(args.includes('--prompts-file') ? readFileSync(argVal('--prompts-file', ''), 'utf8') : '{}') as Record<string, { system: string; user?: string }>)
+    .map(([key, p]) => {
+      if ((ALL_ARMS as readonly string[]).includes(key)) throw new Error(`--prompts-file arm ${key} shadows a built-in arm`);
+      return [key, { system: p.system, user: p.user ?? SHIPPED_PROMPTS.user }];
+    }),
+);
+const isCustom = (arm: string): boolean => Object.hasOwn(customPrompts, arm);
 const s0Bound = args.includes('--s0-bound') ? Number(argVal('--s0-bound', '20')) : undefined;
 const bounded = (node: ResponseSchemaNode, n: number): ResponseSchemaNode => (node.type === 'integer'
   ? { type: 'integer', minimum: -n, maximum: n }
@@ -588,6 +597,7 @@ function leanCall(arm: LeanArm, owners: Owner[], narration: string): Call {
 function callsFor(arm: Arm, owners: Owner[], narration: string): Call[] {
   if (isLean(arm)) return [leanCall(arm, owners, narration)];
   if (arm === 'S') return [shippedCall(owners, narration)];
+  if (isCustom(arm)) return [shippedCall(owners, narration, customPrompts[arm])];
   if (arm === 'OB') return [shippedCall(owners, narration, SHIPPED_PROMPTS, { persona: true })];
   if (arm === 'SB') return [baseLayoutCall(owners, narration, undefined, basePrompts!)];
   if (arm === 'S0') return [s0Bounded(shippedCall(owners, narration, s0Prompts))];
@@ -714,7 +724,9 @@ function requestFor(call: Call, seed: number) {
     maxTokensOverride: call.maxTokens,
     ...(call.schema && { responseSchema: { name: 'stat_changes', schema: call.schema as ResponseSchemaNode } }),
   });
-  return { spec, body: { ...spec.body, seed, stream: false, ...(call.schema && WHITESPACE[whitespace]) } };
+  // --no-think: an endpoint whose reasoning record resolves unknown (a llama-server router) gets no off switch otherwise.
+  const noThink = args.includes('--no-think') ? { reasoning_effort: 'none' } : {};
+  return { spec, body: { ...spec.body, seed, stream: false, ...noThink, ...(call.schema && WHITESPACE[whitespace]) } };
 }
 
 interface Reply { raw: string; capHit: boolean; promptTokens: number; completionTokens: number }
@@ -757,7 +769,7 @@ function parse(arm: Arm, owners: Owner[], calls: Call[], replies: Reply[]): Pars
   if (arm === 'LV') return parseJsonReply(readingsToChanges(replies[0].raw, owners), owners);
   if (arm === 'C' || arm === 'C2' || arm === 'C3' || arm === 'D' || isLean(arm)) return parseJsonReply(replies[0].raw, owners);
   if (arm === 'C3P') return parseJsonReply(replies[0].raw, [playerOwner]);
-  if (arm === 'S' || arm === 'OB' || arm === 'SB' || arm === 'S0' || arm === 'OB0' || arm === 'SU' || arm === 'SN' || arm === 'SG' || arm === 'SGB' || arm === 'SGO' || arm === 'SH' || arm === 'SP' || isWording(arm) || isScale(arm) || isFraming(arm) || isAblation(arm)) return parsePlainLines(replies[0].raw, playerOwner, calls[0].snapshot, (id) => (id === null || id === PERSONA_ID || id === PLAYER_ID ? playerOwner.key : id));
+  if (arm === 'S' || arm === 'OB' || arm === 'SB' || arm === 'S0' || arm === 'OB0' || arm === 'SU' || arm === 'SN' || arm === 'SG' || arm === 'SGB' || arm === 'SGO' || arm === 'SH' || arm === 'SP' || isCustom(arm) || isWording(arm) || isScale(arm) || isFraming(arm) || isAblation(arm)) return parsePlainLines(replies[0].raw, playerOwner, calls[0].snapshot, (id) => (id === null || id === PERSONA_ID || id === PLAYER_ID ? playerOwner.key : id));
   const parts = calls.flatMap((call, i) => (call.owner ? [parsePlainLines(replies[i].raw, call.owner, call.snapshot)] : []));
   return {
     changes: parts.flatMap((p) => p.changes), invalid: parts.reduce((n, p) => n + p.invalid, 0), unreadable: false,
