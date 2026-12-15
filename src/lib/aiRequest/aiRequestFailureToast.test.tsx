@@ -77,6 +77,28 @@ describe('toastAiRequestFailure', () => {
   });
 });
 
+describe('toastAiRequestFailure for a refused token', () => {
+  it('names the API Token and offers the connection guide on a 401', async () => {
+    const error = await rejection(401, { message: 'Missing Authentication header' });
+    const openGuide = vi.fn();
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, openGuide));
+
+    await screen.findByText("Your AI server didn't accept your “API Token”.");
+    fireEvent.click(screen.getByRole('button', { name: 'Fix connection →' }));
+    expect(openGuide).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a 403 a plain failure, since moderation refusals use it too', async () => {
+    const error = await rejection(403, { message: 'Input was flagged' });
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn()));
+
+    await screen.findByText('Failed to process AI request');
+    expect(screen.queryByRole('button', { name: 'Fix connection →' })).toBeNull();
+  });
+});
+
 describe('rejected endpoint override after a stream failure', () => {
   it('still disables the override and names the server reason', async () => {
     const error = await rejection(400, { message: 'top_p is not supported', param: 'top_p' });
