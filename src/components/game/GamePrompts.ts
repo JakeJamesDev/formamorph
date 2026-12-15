@@ -125,7 +125,7 @@ Now write my options - one per line, each a single action I take.`;
 
 export const defaultStatUpdatesUserPrompt = `Narration: <NARRATION>
 
-Give each character's stats their change from this narration: 0 for every value and maximum it did not move. A clear shift in how a character regards the player moves that character's own stat.`;
+Give each character's stats their change from this narration: 0 for every value and maximum it did not move. A clear shift in how an In Scene character regards the player moves a stat in that character's own block, and leaves the Player Character block as it was.`;
 
 /** The text pass's user message: what a built-in preset falls back to on an endpoint that refuses the schema. */
 export const textStatUpdatesUserPrompt = `Narration: <NARRATION>

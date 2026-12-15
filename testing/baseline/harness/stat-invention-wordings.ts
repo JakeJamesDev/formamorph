@@ -7,7 +7,15 @@ export interface Wording { swaps?: Swap[]; rider?: (owners: Record<string, strin
 const statList = (owners: Record<string, string[]>) => Object.entries(owners)
   .map(([owner, stats]) => `- ${owner}: ${stats.join(', ')}`).join('\n');
 
+const REGARD = 'A clear shift in how a character regards the player moves that character\'s own stat.';
+
 export const STAT_WORDINGS: Record<string, Wording> = {
+  // Drops the regard rule, to test it as the cause of Renown on talk turns.
+  noRegard: { swaps: [{ side: 'user', from: ` ${REGARD}`, to: '' }] },
+  // Keeps a regard change in the regarding character's own block.
+  regardInScene: { swaps: [{ side: 'user', from: REGARD, to: 'A clear shift in how an In Scene character regards the player moves a stat in that character\'s own block.' }] },
+  // Also stops real player changes in other worlds (Slime's Assimilation and Panic).
+  regardOwnBlock: { swaps: [{ side: 'user', from: REGARD, to: 'A clear shift in how an In Scene character regards the player moves a stat in that character\'s own block, and leaves the Player Character block as it was.' }] },
   // Stops nearly every invented change on the cloud model, and loses calls a turn earns.
   statsOnly: { rider: (owners) => `\n\nWrite each of these stats under its character, the ones at 0 too:\n${statList(owners)}` },
   // Keeps every call a turn earns, and the calls it doesn't earn double.
