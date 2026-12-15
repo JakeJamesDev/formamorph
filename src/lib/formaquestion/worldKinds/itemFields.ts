@@ -7,6 +7,7 @@ import type { Item, ItemWhenEmpty } from '@/types';
 import { ownedPlaceholderLines } from '../ownedPlaceholders';
 import { block, fact, flag, rows, text, variantText, type FieldTable, type VariantTables } from './fieldTable';
 import { imageRules } from './imageRules';
+import { startingHoldersText } from './itemHolders';
 import { itemModifierText } from './itemModifierFields';
 import type { PageContext } from './pageContext';
 import { bullets } from './pageText';
@@ -66,4 +67,5 @@ export const ITEM_FIELDS: FieldTable<Item, ItemPanelTab> = {
     groupId: skip('The editor folder it sits in'),
     order: skip('Sibling order in the editor’s list'),
   },
+  also: [block('profile', startingHoldersText)],
 };

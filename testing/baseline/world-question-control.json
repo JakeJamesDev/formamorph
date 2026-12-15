@@ -330,7 +330,12 @@
   "<section kind=\"entity\">\n# Hana Sakuragi\n\nUnique · Type: Person · Pronouns: she/her · Aliases: Hana, President\n\n**Player Description:** President of your (unauthorized) fan club. Organized, relentless, and holding the biggest ribboned box you've ever seen.\n\n**AI Description:** Hana Sakuragi, president of the player's unauthorized fan club. She runs the chase like a military operation: group chats, lookouts, pincer moves. Her vice president, {Vice President}, runs the second floor for her. She carries an enormous handmade chocolate and means to deliver it in person. She keeps after the player until the chocolate is in their hands. Polite, relentless and sincerely smitten.\n\n**AI Summary:** Hana Sakuragi: fan club president coordinating the chase, carrying a huge handmade chocolate.\n\n**Can Be At:**\n- Classroom 2-B: begins here\n\n**Starts:**\n- Classroom 2-B\n\n**Can Also Go:** Only Listed Locations, none added\n</section>",
   "<section kind=\"dictionary\">\n# The Fan Club\n\nEntry in The Ashburn Almanac\n\n**Trigger Keywords:** fan club, admirers, swarm\n\n**Value:** The player's fan club is unauthorized but better organized than most official clubs: a group chat with lookout rotations, corridor assignments, and a pinned map of the player's known routes. Hana Sakuragi runs it.\n</section>",
   "<section kind=\"entity\">\n# Coach Daizen\n\nUnique · Type: Person · Pronouns: he/him · Aliases: Coach, Daizen\n\n**Player Description:** The PE teacher. Believes the chocolate rule builds character, and patrols like it's a tournament final.\n\n**AI Description:** Coach Daizen, the PE teacher and self-appointed enforcer of the chocolate rule. He patrols the school exits with a whistle and calls escape attempts unsportsmanlike conduct. He means well: he can be distracted, out-argued or out-run, and he respects a truly athletic play.\n\n**AI Summary:** Coach Daizen: whistle-carrying PE teacher guarding the exits.\n\n**Can Be At:**\n- Front Gate: begins here; patrols here (All day); can be led here\n- Bus Loop: patrols here (All day); can be led here\n- Courtyard: patrols here (All day); can be led here\n- Gymnasium: patrols here (All day); can be led here\n\n**Starts:**\n- Front Gate\n  - All day: patrols Front Gate, Bus Loop, Courtyard, Gymnasium\n\n**Can Also Go:** Only Courtyard, Front Gate, Gymnasium, Bus Loop\n</section>",
-  "\n</world>\n\nThe player asks from this screen: World Editor dialog, Entities tab, Descriptions tab of the entity Coach Daizen. The words \"here\" and \"this\" in the question mean it. The first guide section explains it.\n\nQuestion: Who is Hana Sakuragi?\n\nAnswer the question from the guide and world sections above.\n\nThe message also holds sections of the world the player has open in the World Editor. The player is building or studying this world.\n\n- Explain how the world works: what each part does, when it runs, and how the parts connect.\n- Take each fact about the world from the world sections, and each fact about the app from the guide sections.\n- When the question is about a script, a stat's code or a Tool, say what its code does, step by step.\n- Write each name from the world as the world writes it."
+  "\n</world>\n\nThe player asks from this screen: World Editor dialog, Entities tab, Descriptions tab of the entity Coach Daizen. The words \"here\" and \"this\" in the question mean it. The first guide section explains it.\n\nQuestion: Who is Hana Sakuragi?\n\nAnswer the question from the guide and world sections above.\n\nThe message also holds sections of the world the player has open in the World Editor. The player is building or studying this world.\n\n- Explain how the world works: what each part does, when it runs, and how the parts connect.\n- Take each fact about the world from the world sections, and each fact about the app from the guide sections.\n- When the question is about a script, a stat's code or a Tool, say what its code does, step by step.\n- Write each name from the world as the world writes it.",
+  "<section page=\"World Editor Overview\">\n## How to Set the World's Images\n\n1. Open the **Overview** tab.\n2. Under **Thumbnail**, select the frame (**Click to upload image**) and pick a file. You can also drop a file on the frame.\n3. To link an image, paste its address into **Or paste an image URL** and select **Use this image URL**. See [Upload or link](#upload-or-link).\n4. To make one, select **Generate with AI**. It shows when [image generation](Image-Generation#how-to-turn-on-image-generation) is on in Settings.\n5. Select **Save**.\n\nEach location's background is on its **Media** tab. See [World Editor: Locations](World-Editor-Locations#media). Each entity's image is on its **Profile** tab.\n</section>",
+  "<section page=\"World Editor Entities\">\n## In the library\n\nOpen an entity in the library's **Entities** tab, and its editor has four tabs.\n\n| Tab | What it holds |\n|---|---|\n| **Entity** | **Author** and **Tags** in a column on the left. On the right, the **Profile**, **Descriptions** and **Openings** tabs, with the World Editor's fields except **Relationships** and the stranger fields. Its **Avatar** dropdown lists your Avatar library. |\n| **Traits** | The entity's own [traits](World-Editor-Traits#entity-traits), across the full width. |\n| **Stats** | The entity's own [stats](#entity-stats), across the full width. The stats, groups and links save with the entity's card. A link brings nothing until the world you add the entity to has its Blueprint. |\n| **Placeholders** | The entity's own [placeholders](World-Editor-Placeholders), across the full width. |\n\nThe editor opens on **Entity** at **Profile**. The author and tags stay in view on all three of its tabs. On mobile, they show at the top of **Profile** only.\n\nThe library editor has no Simple or Advanced mode, so it always shows every tab and field it has. It has no **Items** tab. Its **Persona** control has two choices, **Cast** and **Playable**.\n</section>",
+  "<section kind=\"entity\">\n# Mara Venn\n\nUnique · Type: Person · Pronouns: she/her · Aliases: Mara\n\n**Player Description:** A young widow who sells bread from a stall in the square, in a black mourning shawl. She asks every stranger with a sword the same question.\n\n**AI Description:** A young widow who sells bread from a stall in Ashford Square. Her husband, {Lost Sentry}, was the sentry the night watch lost at the wall, and his body was never found. She believes he walks with the barrow dead, and she wants someone to find him and lay him to rest. She gives bread to anyone who promises to look.\n\n**AI Summary:** The widow of the lost sentry, who wants his body found and laid to rest.\n\n**Can Be At:**\n- Ashford Square: begins here\n\n**Starts:**\n- Ashford Square\n\n**Can Also Go:** Only Listed Locations, none added\n</section>",
+  "<section kind=\"trait\">\n# Wizard\n\n**Player Description:** A scholar of the arcane. Spells from study, not prayer.\n\n**AI Description:** {Entity Name} is a wizard: a scholar of the arcane who casts spells learned from study, and who guards a spellbook above all other possessions. {Entity Name} wears {Class Garb}.\n\n**Modifiers:**\n- Max Mana: +30\n</section>",
+  "\n</world>\n\nThe player asks from this screen: World Editor dialog, Overview tab, Details tab. The words \"here\" and \"this\" in the question mean it. The first guide section explains it.\n\nQuestion: Who is credited as the author of this world?\n\nAnswer the question from the guide and world sections above.\n\nThe message also holds sections of the world the player has open in the World Editor. The player is building or studying this world.\n\n- Explain how the world works: what each part does, when it runs, and how the parts connect.\n- Take each fact about the world from the world sections, and each fact about the app from the guide sections.\n- When the question is about a script, a stat's code or a Tool, say what its code does, step by step.\n- Write each name from the world as the world writes it."
  ],
  "bodies": [
   {
@@ -4302,6 +4307,51 @@
     "repetition_penalty": 1,
     "repeat_penalty": 1
    }
+  },
+  {
+   "sha256": "163ed09c94240045dfeced3e9348add42c5ff3d9f1c80b586222f5d730e0170e",
+   "body": {
+    "model": "default",
+    "messages": [
+     {
+      "role": "system",
+      "content": [
+       0
+      ]
+     },
+     {
+      "role": "user",
+      "content": [
+       1,
+       174,
+       3,
+       175,
+       3,
+       329,
+       3,
+       181,
+       3,
+       330,
+       8,
+       9,
+       3,
+       32,
+       3,
+       118,
+       3,
+       331,
+       3,
+       332,
+       333
+      ]
+     }
+    ],
+    "max_tokens": 800,
+    "stream": true,
+    "temperature": 0.2,
+    "repetition_penalty": 1,
+    "repeat_penalty": 1
+   }
   }
  ],
  "cases": {
@@ -4578,7 +4628,7 @@
    73,
    73
   ],
-  "unlisted-holder": [
+  "holder-dagger": [
    75,
    75,
    75,
@@ -4640,6 +4690,13 @@
    88,
    88,
    88
+  ],
+  "unlisted-author": [
+   90,
+   90,
+   90,
+   90,
+   90
   ]
  }
 }

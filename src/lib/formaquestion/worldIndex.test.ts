@@ -154,7 +154,7 @@ describe('the World Index', () => {
 
     it('splits at its tabs', () => {
       expect([...new Set(index.sectionsOf({ kind: 'world', worldKind: 'item', id: 'sword', name: 'Sword' }).map((part) => part.heading))])
-        .toEqual(['Sword', 'Descriptions', 'Properties', 'Modifiers', 'Requirements', 'Scripts', 'Placeholders']);
+        .toEqual(['Sword', 'Profile', 'Descriptions', 'Properties', 'Modifiers', 'Requirements', 'Scripts', 'Placeholders']);
     });
 
     it('names the item on every part the search or a pick sends', () => {

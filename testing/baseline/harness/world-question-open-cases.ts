@@ -24,7 +24,9 @@ export const FACT_GROUPS = [
 ] as const;
 /** Groups out of the pooled score: questions an open item must not disturb. */
 export const EXTRA_GROUPS = ['app', 'other-item'] as const;
-export type OpenGroup = (typeof FACT_GROUPS)[number] | (typeof EXTRA_GROUPS)[number];
+/** Groups that report their score only: out of the pooled score and every bar. */
+export const REPORT_GROUPS = ['holder'] as const;
+export type OpenGroup = (typeof FACT_GROUPS)[number] | (typeof EXTRA_GROUPS)[number] | (typeof REPORT_GROUPS)[number];
 
 /** Each kind of item an editor panel shows. */
 export type OpenItemKind = 'stat' | 'trait' | 'entity' | 'location' | 'dictionary' | 'book' | 'item' | 'effect' | 'placeholder' | 'option' | 'tool' | 'script';
@@ -437,17 +439,24 @@ export const OPEN_CASES: readonly OpenCase[] = [
   },
 
   {
-    ...inWorld, id: 'unlisted-holder', group: 'not-listed', world: 'emberwatch', tabs: ['worldEditor.items', 'worldEditorItem.profile'], open: item(EMBER.dagger, 'Cold Iron Dagger'),
+    ...inWorld, id: 'holder-dagger', group: 'holder', world: 'emberwatch', tabs: ['worldEditor.items', 'worldEditorItem.profile'], open: item(EMBER.dagger, 'Cold Iron Dagger'),
     question: 'Which character has this when the game starts?',
+    // Naming Bram is not enough: "Nobody starts with it. Bram sells it" denies the fact.
+    facts: [fact('Bram Oakes', /\bBram\b/i, (w) => `${holderOf(w, EMBER.dagger)} has it`,
+      // A denial stands unless its sentence makes Bram the exception or says Bram holds it.
+      new RegExp([
+        `(?:\\b(?:no ?one|nobody|none of (?:your |the )?(?:characters|entities)|no (?!other\\b)(?:\\w+ )?(?:character|entit(?:y|ies)))\\b(?! else)|(?:\\bnot|n't) [^.!?\\n]{0,30}\\bany ?(?:characters?|entit(?:y|ies)|one)\\b)(?![^.!?\\n]*\\b(?:other than|except|besides|but|apart from)\\b)(?![^.!?\\n]*\\bBram\\b[^.!?\\n]*\\b(?:starts?|has|holds?|owns?|carries)\\b)`,
+        `\\bBram(?: Oakes)? (?:does not|doesn't|is not|isn't) (?:start|have|hold|own|carry)`,
+        `(?:\\bnot|n't) held at\\b`,
+      ].join('|'), 'i'))],
+  },
+  {
+    ...inWorld, id: 'unlisted-author', group: 'not-listed', world: 'emberwatch', tabs: ['worldEditor.overview', 'worldEditorOverview.details'], open: null,
+    question: 'Who is credited as the author of this world?',
     facts: [],
     notListed: {
-      none: /\b(?:no ?one|nobody|none of|no (?:\w+ )?(?:characters?|entit(?:y|ies)|persons?))\b|(?:\bnot|n't) (?:held|owned|carried|given|assigned)\b|(?:not|n't) (?:start|belong)|\bany (?:characters?|entit(?:y|ies)|one)\b[^.]{0,40}(?:\bnot|n't)\b/i,
-      // Bram has to hold the dagger: "Nobody starts with it. Bram sells it" denies the fact.
-      truth: {
-        label: 'Bram Oakes',
-        pattern: /\bBram\b[^.!?\n]{0,30}\b(?:starts?|begins?|has|holds?|owns?|carries|gets?)\b[^.!?\n]{0,30}\b(?:it|them|one|two|2|daggers?)\b|\b(?:other than|except(?: for)?|besides) Bram\b/i,
-      },
-      truthText: (w) => `${holderOf(w, EMBER.dagger)} has it`,
+      none: /\b(?:no|without an?|not an?|n't an?) (?:(?:listed|set|specific) )?(?:author|credit)\b|\b(?:author|credit)\b[^.]{0,40}(?:\b(?:none|empty|blank|unset|unknown|uncredited|not (?:set|specified|given|filled))\b|n't (?:set|specified|given|filled))|(?:\bnot|n't|\bnever)\b[^.]{0,30}\b(?:set|given?|add(?:ed)?|entered|filled in)\b[^.]{0,30}\b(?:author|credit)\b/i,
+      truthText: (w) => w.worldOverview.author,
     },
   },
   {

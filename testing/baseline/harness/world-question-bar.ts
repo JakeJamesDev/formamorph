@@ -1,6 +1,6 @@
 /**
  * The bar of the open-item cases. All fact-group runs together reach 90%, each fact group reaches 80%, and an
- * extra group scores no lower than its control. A failed request counts as a wrong answer.
+ * extra group scores no lower than its control. A report group counts in neither. A failed request counts as a wrong answer.
  */
 import { EXTRA_GROUPS, FACT_GROUPS, type OpenGroup } from './world-question-open-cases';
 
@@ -53,6 +53,7 @@ const reaches = ({ correct, n }: Tally, percent: number): boolean => n > 0 && co
 /** True when `shipped` has the same share of correct answers as `control`, or more. */
 const holdsAgainst = (shipped: Tally, control: Tally): boolean => shipped.n > 0 && control.n > 0 && shipped.correct * control.n >= control.correct * shipped.n;
 
+const isFact = (group: OpenGroup): boolean => (FACT_GROUPS as readonly OpenGroup[]).includes(group);
 const isExtra = (group: OpenGroup): boolean => (EXTRA_GROUPS as readonly OpenGroup[]).includes(group);
 
 export function barVerdict(rows: readonly BarRow[]): BarVerdict {
@@ -61,7 +62,7 @@ export function barVerdict(rows: readonly BarRow[]): BarVerdict {
     const control = tally(rows.filter((row) => row.group === group && row.arm === 'control'));
     return { group, shipped, control, pass: isExtra(group) ? holdsAgainst(shipped, control) : reaches(shipped, GROUP_BAR) };
   });
-  const pooled = tally(rows.filter((row) => row.arm === 'shipped' && !isExtra(row.group)));
+  const pooled = tally(rows.filter((row) => row.arm === 'shipped' && isFact(row.group)));
   const pooledPass = reaches(pooled, POOLED_BAR);
   const complete = groups.every(({ shipped, control }) => shipped.n >= BAR_GROUP_ANSWERS && control.n >= BAR_GROUP_ANSWERS);
   return { pooled, pooledPass, groups, complete, pass: complete && pooledPass && groups.every((group) => group.pass) };

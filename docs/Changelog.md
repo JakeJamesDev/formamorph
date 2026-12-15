@@ -40,6 +40,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **In the World Editor, you can ask Formaquestion why a placeholder always shows one value.** It reads each placeholder's type, values and weights, and what pins it.
     - **In the World Editor, you can ask Formaquestion which stats and traits your entities link.** On the **Stats** or **Traits** tab, with nothing open, it names each linked one with its entity. For a trait, it also finds **Map Background** Visibility rules.
     - **Ask Formaquestion about the entity or dictionary you edit in your library.** It reads your unsaved edits, the open stat, trait or entry, and the placeholders the item carries, as it does in the World Editor.
+    - **Ask Formaquestion who has an item when the game starts.** It names each holder, the count, and any World Option that places the item.
   - **Memory Settings:**
     - **You can now limit how many memories the AI reads, and choose between the newest and the most relevant.** In **Settings → Output**, **Limit Memories** and **Memory Priority** replace Semantic Memory and Memory Cap, and keep your choices. When a story outgrows the context window, the opening now stays in and the next oldest memories leave.
     - **You can now limit how many diary entries each character reads, and choose between the newest and the most relevant.** In **Settings → Output**, **Limit Diary Entries** starts at 5. Drag **Diary Priority** left to send more of the older entries closest to your action. It replaces Diary Recall.

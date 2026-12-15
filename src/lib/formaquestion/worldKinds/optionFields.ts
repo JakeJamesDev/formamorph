@@ -12,10 +12,10 @@ import type { PageContext } from './pageContext';
 import { field, signed } from './pageText';
 import { pinLine } from './pinLines';
 import { skip } from './skips';
-import { placementLine } from './startingItems';
+import { holderName, placementLine } from './startingItems';
 
 const ID = skip('An id');
-const onOffWord = (on: boolean): string => (on ? 'On' : 'Off');
+export const onOffWord = (on: boolean): string => (on ? 'On' : 'Off');
 
 /** The editor's name for a value: its own, else "Value N" by its place. */
 export const valueName = (value: { name: string }, values: readonly { name: string }[]): string =>
@@ -43,9 +43,7 @@ const STAT_CHANGE_FIELDS: RowTable<OptionModifierRow> = {
 /** A starting item with who gets it. */
 const startingItem = (placement: Placement, page: PageContext): string => {
   const { where } = placement;
-  const recipient = where.kind === 'you' ? 'You'
-    : (where.kind === 'entity' ? page.world.entities : page.world.locations).find((host) => host.id === where.id)?.name ?? 'not set';
-  return placementLine(placement, where, page, `Recipient: ${recipient}`);
+  return placementLine(placement, where, page, `Recipient: ${holderName(where, page) ?? 'not set'}`);
 };
 
 interface Effects {
@@ -190,8 +188,8 @@ export const OPTION_FIELDS: { [K in WorldOption['type']]: PlainTable<OptionOf<K>
       playerDescription: description(),
       default: block(UNTABBED, (option) => `**Default:** ${onOffWord(option.default)}`),
       onPins: block(UNTABBED, (option, page) => `**Values:**\n${[
-        valueText('On', { pins: option.onPins, modifiers: option.onModifiers, placements: option.onPlacements }, page),
-        valueText('Off', { pins: option.offPins, modifiers: option.offModifiers, placements: option.offPlacements }, page),
+        valueText(onOffWord(true), { pins: option.onPins, modifiers: option.onModifiers, placements: option.onPlacements }, page),
+        valueText(onOffWord(false), { pins: option.offPins, modifiers: option.offModifiers, placements: option.offPlacements }, page),
       ].join('\n')}`),
       offPins: { in: 'onPins' },
       onModifiers: { in: 'onPins' },

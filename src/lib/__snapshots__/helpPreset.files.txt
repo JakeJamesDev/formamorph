@@ -226,6 +226,7 @@ src/lib/formaquestion/worldKinds/groupText.ts
 src/lib/formaquestion/worldKinds/imageRules.ts
 src/lib/formaquestion/worldKinds/index.ts
 src/lib/formaquestion/worldKinds/itemFields.ts
+src/lib/formaquestion/worldKinds/itemHolders.ts
 src/lib/formaquestion/worldKinds/itemKind.ts
 src/lib/formaquestion/worldKinds/itemModifierFields.ts
 src/lib/formaquestion/worldKinds/linkFields.ts

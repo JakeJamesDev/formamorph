@@ -4,7 +4,7 @@ import editorCatalog from '@/i18n/locales/en/editor.json';
 import gameCatalog from '@/i18n/locales/en/game.json';
 import type { Entity, GameLocation, Placement, WorldOverview } from '@/types';
 import type { WorldItemKind } from '../helpWorldSource';
-import { buildWorldIndex } from '../worldIndex';
+import { buildWorldIndex, worldIndexOf } from '../worldIndex';
 import { ON_MAP_WORDS, PERSONA_ROLE_WORDS } from './entityFields';
 import { OPENING_KIND_WORDS, WORLD_DEFAULT_WORD } from './openingFields';
 import { UNNAMED_ITEM_LABEL } from './startingItems';
@@ -164,10 +164,65 @@ describe('the starting items on an owner’s page', () => {
     const placements = [placed({ kind: 'location', id: 'mill' }, { equipped: true, slotId: 'right' })];
     expect(tabOf(locationPage({}, { placements }), 'Items')).toBe('**Starting Items:**\n- Ring: 1');
   });
+});
 
-  it('leaves the item’s own page without its owners', () => {
-    const input = world({ entities: [{ id: 'mara', name: 'Mara' }], placements: [placed(onMara, { quantity: 4 })] });
-    expect(pageOf(input, 'item', 'ring')).not.toContain('Mara');
+describe('the starting holders on an item’s page', () => {
+  const placed = (id: string, where: Placement['where'], patch: Partial<Placement> = {}, itemId = 'ring'): Placement =>
+    ({ id, where, quantity: 1, source: { kind: 'item', itemId }, ...patch });
+  const onMara = { kind: 'entity' as const, id: 'mara' };
+  const you = { kind: 'you' as const };
+  const mara = { id: 'mara', name: 'Mara' };
+  /** The block's lines, from the end of the Profile tab. */
+  const holdersOf = (input: WorldIndexInput) => tabOf(pageOf(input, 'item', 'ring'), 'Profile').split('**Starting holders:**\n')[1];
+
+  it('lists each holder with its count and marks, then each World Option value that places the item', () => {
+    const input = world({
+      entities: [mara],
+      placements: [
+        placed('a', you, { quantity: 3, hidden: true }),
+        placed('b', onMara, { quantity: 2, equipped: true, slotId: 'right' }),
+        placed('c', { kind: 'location', id: 'mill' }, { equipped: true }),
+        placed('other', you, { quantity: 9 }, 'rope'),
+        placed('lost', { kind: 'entity', id: 'gone' }),
+      ],
+      options: [
+        {
+          id: 'size', name: 'Size', type: 'choice', shownToPlayer: true, midGame: false, playerDescription: '', default: 'big',
+          values: [{ id: 'small', name: 'Small' }, { id: 'big', name: '', placements: [placed('d', you, { quantity: 5 }), placed('e', onMara, {}, 'rope')] }],
+        },
+        {
+          id: 'torch', name: 'Torches', type: 'boolean', shownToPlayer: true, midGame: false, playerDescription: '', default: false,
+          onPlacements: [placed('f', onMara, { hidden: true })], offPlacements: [placed('g', { kind: 'location', id: 'mill' })],
+        },
+      ],
+    });
+    expect(holdersOf(input)).toBe([
+      '- You: 3 (Hidden)',
+      '- Mara: 2 (Equipped, Slot: Right Hand)',
+      '- Old Mill: 1',
+      '- You: 5 (World Option Size: Value 2)',
+      '- Mara: 1 (World Option Torches: On, Hidden)',
+      '- Old Mill: 1 (World Option Torches: Off)',
+    ].join('\n'));
+  });
+
+  it('says that nothing holds it at the start', () => {
+    expect(holdersOf(world({ placements: [placed('other', you, {}, 'rope')] }))).toBe('Nothing holds it at the start.');
+  });
+
+  it('cuts a long list with a count', () => {
+    const placements = Array.from({ length: 33 }, (_, at) => placed(`p${at}`, you, { quantity: at + 1 }));
+    const lines = holdersOf(world({ placements }))!.split('\n');
+    expect(lines).toHaveLength(31);
+    expect(lines.slice(-2)).toEqual(['- You: 30', '- and 3 more']);
+  });
+
+  it('reads a holder’s new name on the next index', () => {
+    const read = (input: WorldIndexInput) =>
+      worldIndexOf(input).sectionsOf({ kind: 'world', worldKind: 'item', id: 'ring', name: 'ring' }).map((section) => section.markdown).join('\n');
+    const before = world({ entities: [mara], placements: [placed('a', onMara)] });
+    expect(read(before)).toContain('- Mara: 1');
+    expect(read({ ...before, entities: [{ ...mara, name: 'Mira' }] })).toContain('- Mira: 1');
   });
 });
 

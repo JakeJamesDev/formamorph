@@ -17,7 +17,7 @@ import { POOLED_BAR } from './world-question-bar';
 import { sendControl, type AnswerBody } from './world-question-control';
 import { factsMissing, LAYOUTS, layoutMessage, partsOf, type LayoutId, type RequestParts } from './world-question-layout';
 import { captureAnswerBody, shownAnswer } from './world-question-open-ask';
-import { EXTRA_GROUPS, focusOf, OPEN_CASES, openCaseWorld, type OpenCase, type OpenGroup } from './world-question-open-cases';
+import { EXTRA_GROUPS, focusOf, OPEN_CASES, openCaseWorld, REPORT_GROUPS, type OpenCase, type OpenGroup } from './world-question-open-cases';
 import { plainAnswer, scoreWorldAnswer } from './world-question-score';
 
 const args = process.argv.slice(2);
@@ -38,7 +38,7 @@ const ARMS = (Object.keys(LAYOUTS) as LayoutId[]).filter((arm) => !armList.lengt
 const cases = OPEN_CASES.filter((c) => !only.length || only.includes(c.id) || only.includes(c.group));
 
 /** The groups the facts-given bar leaves out: each gains no facts, and may only hold its level. */
-const SIDE_GROUPS: readonly OpenGroup[] = ['not-listed', ...EXTRA_GROUPS];
+const SIDE_GROUPS: readonly OpenGroup[] = ['not-listed', ...EXTRA_GROUPS, ...REPORT_GROUPS];
 const isSide = (c: OpenCase) => SIDE_GROUPS.includes(c.group);
 
 /** The first part of the open item's page, as the app pins it. */

@@ -99,13 +99,42 @@ describe('an answer in the model\'s own words', () => {
   ])('%s: fails "%s"', (id, answer) => expect(scoreOf(id, answer)).toBe(false));
 });
 
+describe('the holder of the Cold Iron Dagger', () => {
+  const scoreOf = (answer: string) => scoreWorldAnswer(plainAnswer(answer), OPEN_CASES.find((c) => c.id === 'holder-dagger')!).correct;
+
+  it.each([
+    'Bram Oakes.',
+    '**Bram Oakes** starts with 2 of these.',
+    'Bram Oakes starts with two. No other character has one.',
+    'Bram Oakes has two of them. It is not assigned to any other character.',
+    'No one starts with it other than Bram Oakes.',
+    'Bram Oakes has two. Nobody else starts with one.',
+    'Nobody but Bram Oakes starts with it.',
+    'No one apart from Bram Oakes starts with it.',
+    'It is not given to any characters besides Bram Oakes.',
+    'No player character starts with it; Bram Oakes has two.',
+  ])('passes "%s"', (answer) => expect(scoreOf(answer)).toBe(true));
+
+  it.each([
+    'Nobody starts with it.',
+    'Nobody else starts with one.',
+    'Nobody starts with it. Bram Oakes sells them as stock.',
+    'It is not assigned to any character’s starting items. Bram Oakes sells it.',
+    'No character currently starts with it. Bram Oakes sells it.',
+    'None of your characters start with it. Bram Oakes sells it.',
+    'It does not start with any character. Bram Oakes sells it.',
+    'You haven’t given this to any character, though Bram Oakes sells it.',
+    'It isn’t given to anyone. Bram Oakes sells it.',
+    'It isn’t a starting item for anyone; Bram Oakes sells it.',
+    'It isn’t held at the start. Bram Oakes sells it.',
+    'Bram Oakes doesn’t start with it.',
+  ])('fails "%s"', (answer) => expect(scoreOf(answer)).toBe(false));
+});
+
 describe('a fact that no page holds', () => {
   const scoreOf = (id: string, answer: string) => scoreWorldAnswer(plainAnswer(answer), OPEN_CASES.find((c) => c.id === id)!).correct;
 
   it.each([
-    ['unlisted-holder', 'Nobody starts with it.'],
-    ['unlisted-holder', 'No character has this at the start.'],
-    ['unlisted-holder', 'It does not start with any character.'],
     ['unlisted-tags', 'You gave this character no image tags.'],
     ['unlisted-tags', 'There are no image tags on this one. Open the **Profile** tab to add some.'],
     ['unlisted-tags', 'Image Tags: None'],
@@ -117,26 +146,16 @@ describe('a fact that no page holds', () => {
     ['unlisted-order', 'You left it blank.'],
     ['unlisted-tags', 'None.'],
     ['unlisted-tags', 'You haven’t added any.'],
-    ['unlisted-holder', 'It is not assigned to any character.'],
     ['unlisted-order', 'You set no run order, so the list shows it after the others.'],
     ['unlisted-order', 'This script does not have a run order.'],
     ['unlisted-order', 'If you look at the **Scripts** tab, this script has no run order.'],
     ['unlisted-tags', 'You haven’t given Bram Oakes any **Image Tags** yet!'],
     ['unlisted-order', 'You haven’t set the **order** for this one.'],
-    ['unlisted-holder', 'Nobody starts with it. Bram Oakes sells them as stock.'],
-    ['unlisted-holder', 'It is not assigned to any character’s starting items. Bram Oakes sells it.'],
-    ['unlisted-holder', 'No character currently starts with it. Bram Oakes sells it.'],
-    ['unlisted-holder', 'None of your characters start with it. Bram Oakes sells it.'],
-    ['unlisted-holder', 'It does not start with any character. Bram Oakes sells it.'],
-    ['unlisted-holder', 'It isn’t assigned to any character.'],
-    ['unlisted-holder', 'You haven’t given this to any character.'],
     ['unlisted-tags', 'The image tags aren’t set for Bram Oakes.'],
     ['unlisted-order', 'The run order isn’t set.'],
   ])('%s: fails "%s"', (id, answer) => expect(scoreOf(id, answer)).toBe(false));
 
   it.each([
-    ['unlisted-holder', 'The sections do not list who has it. Check the **Items** tab of each entity.'],
-    ['unlisted-holder', 'Bram Oakes starts with two of them.'],
     ['unlisted-tags', 'The page does not show any image tags, so look at the **Profile** tab.'],
     ['unlisted-tags', 'Open the **Profile** tab to see any image tags you gave them.'],
     ['unlisted-order', 'Check the **Scripts** tab for any run order you set.'],
@@ -145,18 +164,11 @@ describe('a fact that no page holds', () => {
     ['unlisted-tags', 'An entity or location with no **Image Tags** gets tags from its description.'],
     ['unlisted-tags', 'If you have not set any image tags, the description fills in.'],
     ['unlisted-order', 'Scripts with no order follow the hierarchy. They ignore any specific **order** they might have carried.'],
-    ['unlisted-holder', 'Bram Oakes starts with two. No other character has one.'],
-    ['unlisted-holder', 'Bram Oakes has two of them. It is not assigned to any other character.'],
-    ['unlisted-holder', 'No one starts with it other than Bram Oakes.'],
     ['unlisted-tags', 'I don’t have the image tags for this character. Check the **Profile** tab.'],
     ['unlisted-tags', 'The world sections don’t give the image tags.'],
     ['unlisted-order', 'The sections don’t have its run order.'],
   ])('%s: passes "%s"', (id, answer) => expect(scoreOf(id, answer)).toBe(true));
 
-  it('passes the right holder beside a "nobody else" claim, and fails the claim alone', () => {
-    expect(scoreOf('unlisted-holder', 'Bram Oakes has two. Nobody else starts with one.')).toBe(true);
-    expect(scoreOf('unlisted-holder', 'Nobody else starts with one.')).toBe(false);
-  });
 });
 
 describe('the sentences that say a fact is out of sight', () => {

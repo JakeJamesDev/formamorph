@@ -85,6 +85,7 @@ describe('a filled item', () => {
       'Item', '',
       '### Profile', '**Unidentified Name:** Old Blade', '',
       '**Visibility Rules:**', '- Image 1: the item\'s owner has Brave', '',
+      '**Starting holders:**', 'Nothing holds it at the start.', '',
       '### Descriptions', '**Player Description:** A blade that hums.', '', '**Unidentified Description:** A dull blade.', '',
       '**AI Description:** It hums near water.', '', '**AI Summary:** A humming blade.', '',
       '### Properties', 'Value: 10 Goats · Stackable · Uses: 1 · State: sealed · When Empty: Changes State to spent · Bound · Slots: Hand', '',
@@ -114,7 +115,7 @@ describe('a filled item', () => {
 
   it('says None under Modifiers and Placeholders when it has none', () => {
     const page = itemPage({ id: 'ring', name: 'Ring', modifiers: [], equipRequires: [] });
-    expect(page).toBe('# Ring\n\nItem\n\n### Properties\nStackable · Slots: none\n\n### Modifiers\nNone\n\n### Requirements\n**Equip Requirements:** none\n\n### Placeholders\nNone');
+    expect(page).toBe('# Ring\n\nItem\n\n### Profile\n**Starting holders:**\nNothing holds it at the start.\n\n### Properties\nStackable · Slots: none\n\n### Modifiers\nNone\n\n### Requirements\n**Equip Requirements:** none\n\n### Placeholders\nNone');
   });
 });
 

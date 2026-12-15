@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { SURFACE_IDS } from '@/lib/docs/surfaceMap';
 import { allPlaceholders } from '@/lib/placeholderHomes';
 import {
-  EXTRA_GROUPS, FACT_GROUPS, FOCUS_KIND_OF, focusOf, OPEN_CASES, openCaseWorld, openItemsOf, type OpenCase,
+  EXTRA_GROUPS, FACT_GROUPS, FOCUS_KIND_OF, focusOf, OPEN_CASES, openCaseWorld, openItemsOf, REPORT_GROUPS, type OpenCase,
 } from './world-question-open-cases';
 
 const withItem = OPEN_CASES.filter((c) => c.open !== null);
@@ -21,6 +21,7 @@ describe('the open-item cases', () => {
       expect(new Set(questions).size, group).toBe(3);
       expect(questions, group).toHaveLength(3);
     }
+    for (const group of REPORT_GROUPS) expect(OPEN_CASES.filter((c) => c.group === group), group).not.toEqual([]);
     expect(FACT_GROUPS).toHaveLength(14);
     expect(new Set(OPEN_CASES.map((c) => c.id)).size).toBe(OPEN_CASES.length);
   });

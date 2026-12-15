@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { barVerdict, rulesVerdict, type BarRow, type OpenArm, type RulesRow } from './world-question-bar';
-import { EXTRA_GROUPS, FACT_GROUPS, type OpenGroup } from './world-question-open-cases';
+import { EXTRA_GROUPS, FACT_GROUPS, REPORT_GROUPS, type OpenGroup } from './world-question-open-cases';
 
 const RUNS = 15;
 const answers = (group: OpenGroup, arm: OpenArm, correct: number, n = RUNS): BarRow[] =>
@@ -41,6 +41,13 @@ describe('the open-item bar', () => {
   it('keeps the extra groups out of the pooled score, and a fact group\'s control out of its verdict', () => {
     expect(barVerdict(batch({ app: 0, 'other-item': 0 })).pooled).toEqual({ correct: 210, n: 210 });
     expect(groupOf(batch({ effects: 12 }, { effects: 15 }), 'effects').pass).toBe(true);
+  });
+
+  it.each(REPORT_GROUPS)('counts %s in no score and no bar', (group) => {
+    const verdict = barVerdict([...batch(), ...answers(group, 'shipped', 0), ...answers(group, 'control', RUNS)]);
+    expect(verdict.pooled).toEqual({ correct: 210, n: 210 });
+    expect(verdict.pass).toBe(true);
+    expect(verdict.groups.map((one) => one.group)).not.toContain(group);
   });
 
   it('gives no pass to a batch that is too small, or that has no control', () => {

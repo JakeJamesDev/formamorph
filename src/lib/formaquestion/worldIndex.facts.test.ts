@@ -41,6 +41,7 @@ describe('an owner’s placeholders', () => {
     expect(pageOf(input, 'item', 'ring')).toEqual([[
       '# Ring of {Gem}', '',
       'Item', '',
+      '### Profile', '**Starting holders:**', 'Nothing holds it at the start.', '',
       '### Descriptions', '**Player Description:** Set with {Gem}.', '',
       '### Properties', 'Value: 10 Goats · Stackable · Bound · Slots: none', '',
       '### Modifiers', '- While Equipped: Grit (value) +5', '',
@@ -55,7 +56,7 @@ describe('an owner’s placeholders', () => {
   });
 
   it('prints None for an item and an entity with no placeholders', () => {
-    const none = '# Ring\n\nItem\n\n### Properties\nStackable · Slots: none\n\n### Modifiers\nNone\n\n### Requirements\n**Equip Requirements:** none\n\n### Placeholders\nNone';
+    const none = '# Ring\n\nItem\n\n### Profile\n**Starting holders:**\nNothing holds it at the start.\n\n### Properties\nStackable · Slots: none\n\n### Modifiers\nNone\n\n### Requirements\n**Equip Requirements:** none\n\n### Placeholders\nNone';
     expect(pageOf(world({ items: [ring()] }), 'item', 'ring')).toEqual([none]);
     expect(pageOf(world({ items: [ring({ placeholders: [] })] }), 'item', 'ring')).toEqual([none]);
     expect(pageOf(world({ entities: [{ id: 'mara', name: 'Mara' }] }), 'entity', 'mara')).toEqual(['# Mara\n\nEntity\n\n### Profile\nPersona: Cast\n\n### Items\n**Starting Items:** none\n\n### Presence\nOn Map: Always\n\n**Enabled:** none\n\n### Placeholders\nNone']);
