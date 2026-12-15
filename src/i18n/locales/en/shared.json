@@ -142,6 +142,7 @@
       "avatar": "Formamorph cannot save the player avatar."
     },
     "invalidWorldFile": "This isn't a valid world file.",
+    "backupFile": "That's a backup file. Restore it in Settings, on the Data tab.",
     "invalidDictionaryFile": "This isn't a valid dictionary file.",
     "cannotReadFile": "Formamorph cannot read this file.",
     "couldNotImportLorebook": "Couldn't import the lorebook in {{fileName}}.",

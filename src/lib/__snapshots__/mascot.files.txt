@@ -48,6 +48,7 @@ src/lib/auditActions.ts
 src/lib/autosave.ts
 src/lib/avatar.ts
 src/lib/avatarLook.ts
+src/lib/backupFileKind.ts
 src/lib/backupIndex.ts
 src/lib/backupRestore.ts
 src/lib/backupScan.ts

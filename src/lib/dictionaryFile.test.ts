@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import type { BackupBundle } from './backup';
 import { buildDictionaryFile, parseDictionaryFile, parseDictionaryImport, DICTIONARY_FILE_KIND } from './dictionaryFile';
 import { APP_VERSION } from './version';
 import { READABLE_FORMATS } from './contentFormat';
@@ -153,6 +154,11 @@ describe('parseDictionaryImport', () => {
   it('throws a targeted message for a world or save file', () => {
     expect(() => parseDictionaryImport({ formamorphKind: 'world' })).toThrow(/Worlds tab/);
     expect(() => parseDictionaryImport({ formamorphKind: 'save' })).toThrow(/save file/);
+  });
+
+  it('points a backup to Restore', () => {
+    const backup: BackupBundle = { formamorphBackup: 1, appVersion: '3.11.1', exportedAt: '2026-09-10T12:00:00.000Z', data: { worlds: [], saves: [], entities: [], dictionaries: [] } };
+    expect(() => parseDictionaryImport(backup)).toThrow("That's a backup file. Restore it in Settings, on the Data tab.");
   });
 
   it('throws a generic message for anything unrecognized', () => {

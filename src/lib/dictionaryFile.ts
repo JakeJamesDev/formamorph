@@ -2,6 +2,7 @@ import { i18n } from '@/i18n/instance';
 import { randomUUID } from "@/lib/uuid";
 import type { Dictionary, DictionaryEntry, Placeholder, LibraryDetails } from '@/types';
 import { WrittenImportError } from './writtenImportError';
+import { backupFileMessage, isBackupFile } from './backupFileKind';
 import { assertReadable, stampFields } from './contentFormat';
 import { WORLD_FILE_KIND, SAVE_FILE_KIND, migrateLibraryDictionary } from './version';
 import { importLorebook } from './lorebookImport';
@@ -139,6 +140,7 @@ export function parseDictionaryImport(raw: unknown, fallbackName?: string): { bo
     if (kind === DICTIONARY_FILE_KIND) return { book: parseDictionaryFile(raw), report: emptyImportReport() };
     if (kind === WORLD_FILE_KIND) throw new WrittenImportError(i18n.t(($) => $.game.dictionaryFile.worldFile));
     if (kind === SAVE_FILE_KIND) throw new WrittenImportError(i18n.t(($) => $.game.dictionaryFile.saveFile));
+    if (isBackupFile(raw)) throw new WrittenImportError(backupFileMessage());
   }
   const lorebook = importLorebook(raw, { fallbackName });
   if (lorebook) return lorebook;

@@ -12,6 +12,7 @@ import { rowRegenUnit } from './regenUnits';
 import { remintOpeningIds } from './openings';
 import { readOpeningKey } from './drawnOpening';
 import { WrittenImportError } from './writtenImportError';
+import { backupFileMessage, isBackupFile } from './backupFileKind';
 import { assertReadable, stampFields } from './contentFormat';
 import { WORLD_FILE_KIND, SAVE_FILE_KIND, migrateLibraryEntity } from './version';
 import { DICTIONARY_FILE_KIND } from './dictionaryFile';
@@ -583,6 +584,11 @@ export async function importEntityCard(file: File): Promise<Entity> {
  * Image cards use their pixels as the portrait; JSON cards keep their avatar URL. A Formamorph card adopts its
  * Avatar into the Avatar library, unless `deferVrm` asks for its fields back in `vrm` for `adoptCardVrm` later.
  */
+/** Whether `text` parses to a backup; read only after the card read failed. */
+function isBackupText(text: string): boolean {
+  try { return isBackupFile(JSON.parse(text)); } catch { return false; }
+}
+
 export async function importCharacterFile(
   file: File,
   { deferVrm = false }: { deferVrm?: boolean } = {},
@@ -592,8 +598,9 @@ export async function importCharacterFile(
   report: ImportReport; bookReport: ImportReport;
 }> {
   if (file.type === 'application/json' || /\.json$/i.test(file.name)) {
-    const tavern = readTavernJson(await file.text());
-    if (!tavern) throw new WrittenImportError(i18n.t(($) => $.game.entityFile.notTavernJson));
+    const text = await file.text();
+    const tavern = readTavernJson(text);
+    if (!tavern) throw new WrittenImportError(isBackupText(text) ? backupFileMessage() : i18n.t(($) => $.game.entityFile.notTavernJson));
     return { ...tavern, links: {} };
   }
   const bytes = new Uint8Array(await file.arrayBuffer());

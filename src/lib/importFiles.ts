@@ -7,6 +7,7 @@ import { filesFrom } from '@/lib/filesFrom';
 import { linkToast } from '@/lib/linkToast';
 import { diskWriteCause, isDiskWriteError, isQuotaError } from '@/lib/saveFailureToast';
 import { NEWER_CONTENT_ERROR, newerContentMessage } from '@/lib/contentFormat';
+import { BACKUP_FILE_ERROR, backupFileMessage } from '@/lib/backupFileKind';
 import { importReportDetails, importReportNames, isEmptyImportReport, type ImportReport } from '@/lib/importReport';
 
 /**
@@ -98,6 +99,7 @@ export function worldFileCause(error: unknown): string {
   const { name } = (error ?? {}) as { name?: unknown };
   // A worker's error arrives as a plain Error that keeps only its name; the world parse gates worlds only.
   if (name === NEWER_CONTENT_ERROR) return newerContentMessage('world');
+  if (name === BACKUP_FILE_ERROR) return backupFileMessage();
   return name === 'SyntaxError' || name === 'InvalidWorldDataError'
     ? i18n.t(($) => $.shared.import.invalidWorldFile)
     : i18n.t(($) => $.shared.import.cannotReadFile);

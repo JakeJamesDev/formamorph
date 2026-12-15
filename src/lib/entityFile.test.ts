@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import type { BackupBundle } from './backup';
 import { buildEntityCardData, parseEntityCardData, importCharacterFile, ENTITY_FILE_KIND } from './entityFile';
 import { readLibraryDetails } from './contentAuthor';
 import { embedEntityCard, readEntityCard } from './entityCard';
@@ -20,6 +21,14 @@ const entity: Entity = {
   model: { data: 'data:model', type: 'model/gltf-binary' },
   sound: { data: 'data:sound', type: 'audio/mpeg' },
 };
+
+describe('importing a JSON entity file', () => {
+  it('points a backup to Restore', async () => {
+    const backup: BackupBundle = { formamorphBackup: 1, appVersion: '3.11.1', exportedAt: '2026-09-10T12:00:00.000Z', data: { worlds: [], saves: [], entities: [], dictionaries: [] } };
+    const file = new File([JSON.stringify(backup)], 'formamorph-backup-2026-09-10.json', { type: 'application/json' });
+    await expect(importCharacterFile(file)).rejects.toThrow("That's a backup file. Restore it in Settings, on the Data tab.");
+  });
+});
 
 describe('entity author credits', () => {
   it('keeps a pen name through the card container in library metadata only', async () => {

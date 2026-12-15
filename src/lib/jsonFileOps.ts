@@ -7,6 +7,7 @@ import type { PublishPayload } from './publishPayload';
 import { migrateWorld } from './version';
 import { assertReadable } from './contentFormat';
 import { indexBackup } from './backupIndex';
+import { backupFileError, isBackupFile } from './backupFileKind';
 import { restoreBackup, type RestoreRequest } from './backupRestore';
 
 export type JsonFileOp =
@@ -64,7 +65,11 @@ export function runJsonFileOp(request: JsonFileOp, onProgress?: (progress: unkno
     case 'parse':
       return JSON.parse(request.text);
     case 'parseWorld':
-      return request.file.text().then((text) => migrateWorld(assertReadable('world', JSON.parse(text))));
+      return request.file.text().then((text) => {
+        const raw: unknown = JSON.parse(text);
+        if (isBackupFile(raw)) throw backupFileError();
+        return migrateWorld(assertReadable('world', raw));
+      });
     case 'measure':
       return measurePublishBytes(request.value);
     case 'publishBody':
