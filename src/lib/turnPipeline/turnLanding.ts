@@ -310,8 +310,8 @@ export interface ClockEditInput {
 
 /**
  * Lands a clock edit, the Turn Landing's third mode: time passes without a turn. Forward, it runs time with
- * regen, the nightfall rule, character placement at the new minute, Effect expiry and settle in full.
- * Named skips: the During AI Output writes, the Inventory pass, stat deltas, stat code, every script timing,
+ * regen, the nightfall rule, character placement at the new minute, Effect expiry and settle in full. Backward,
+ * a correction (Q6), it moves the clock alone and runs placement, settle and the nightfall rule. Named skips: the During AI Output writes, the Inventory pass, stat deltas, stat code, every script timing,
  * Each Turn Effect ticks (Q12), copy retiming, the stored turn, script memory and pins, the turn's read record,
  * bar deltas, item events, followers' turn moves, the before box's undo reset and the turn snapshot. False when
  * the player left.
@@ -324,6 +324,7 @@ export async function landClockEdit<S>(input: ClockEditInput, port: TurnLandingP
   port.setEffectTime(to);
   try {
     if (hours > 0) port.passTime(hours, thresholdStats, port.readStatGates());
+    else port.moveClock(hours);
     // Weather changes only by the nightfall rule (Q8).
     const before = port.readWeather();
     const after = afterNightfall(before, isDaylight(to, calendar));

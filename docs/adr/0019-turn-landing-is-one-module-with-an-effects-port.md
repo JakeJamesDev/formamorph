@@ -16,7 +16,7 @@ The order is the logic, and the view held it twice. The live turn had one copy. 
 
 The **Turn Landing** is one module outside React. It owns every step from the During AI Output writes to the armed snapshot.
 
-- **Three modes.** The live turn and the stat re-roll run the same order. The module names each step the stat re-roll skips. The clock edit runs time, the nightfall rule, placement, Effect expiry and settle, and names every other step as a skip, the snapshot included.
+- **Three modes.** The live turn and the stat re-roll run the same order. The module names each step the stat re-roll skips. The clock edit runs time, the nightfall rule, placement, Effect expiry and settle, and names every other step as a skip, the snapshot included. A backward clock edit is a correction: it moves the clock without regen or Effect expiry.
 - **One effects port.** The view passes one object of trusted callbacks. The module decides when each runs; the view decides what each does to React state.
 - **Edges stay in the view.** The move offer, the reveal hold, the turn count and the scene image are presentation timing. The choices re-roll is a separate short flow.
 

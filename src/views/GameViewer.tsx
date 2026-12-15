@@ -272,7 +272,7 @@ import { anatomyRegions, toAnatomyBlocks, type AnatomyRun } from "../lib/request
 import {
   markFindHits, markFraction, parseFindTerms, planFindHits, type FindMarked,
 } from "@/lib/findMarks";
-import { buildStamper, daypartAt, hoursByPosition, sameStoryMinute, storyMinute, waitCeiling } from "../lib/gameClock";
+import { buildStamper, clampClockEdit, daypartAt, hoursByPosition, sameStoryMinute, storyMinute } from "../lib/gameClock";
 import { agedMilestoneCandidates, resolveMilestoneDrop } from "../lib/milestoneMemory";
 import { applyMemoryOverrides, activeNotes, type MemoryNote } from "../lib/memoryOverrides";
 import { buildMemoryLedger, closedTurns, scriptMemories } from "../lib/memoryView";
@@ -4179,6 +4179,7 @@ const GameViewer = ({
       writtenNarration,
       attachments: resentAttachments ?? attachments,
       toldActions: told,
+      calendar,
       // eslint-disable-next-line i18next/no-literal-string -- a setting value, not text
       settings: script ? { ...turnSettings(), thinkingMode: "off" as const, choicesEnabled: true } : turnSettings(),
       prompts: turnPrompts(),
@@ -6478,12 +6479,14 @@ const GameViewer = ({
 
   /** The start of the newest list entry when it is a clock edit, which the next edit merges into. */
   const mergedClockFrom = mergingClockFrom(actionList);
-  /** Moves the story clock forward to `target` at once and lists the edit (Q4, Q5). */
-  const waitUntil = (target: number) => {
+  /** Moves the story clock to `target` at once, forward or back, and lists the edit (Q4, Q5, Q6). */
+  const setClockTo = (target: number) => {
     if (isWaitingForAI || isViewingPast || listBusy) return;
     const from = gameTime;
-    const to = Math.min(target, waitCeiling(from, mergedClockFrom));
-    if (to <= from || sameStoryMinute(from, to, calendar)) return;
+    const to = clampClockEdit(target, from, mergedClockFrom);
+    if (sameStoryMinute(from, to, calendar)) return;
+    // Back to the merged entry's starting minute: restore its first snapshot instead of landing (Q13).
+    if (reverseListedAction({ kind: 'clock', from, to })) return;
     const snapshot = takeActionSnapshot();
     trackPanelRun(landClockEdit({
       from, to, calendar, thresholdStats: playedSideFor(globalStats, entityStats, resolveEntityText), location: currentLocation ?? null, book: currentBook(),
@@ -7508,7 +7511,7 @@ const GameViewer = ({
       onToggleTrait={toggleTrait}
       onChangeWorldOption={changeWorldOption}
       actionsBusy={listBusy}
-      onWait={isGameStarted ? waitUntil : undefined}
+      onSetClock={isGameStarted ? setClockTo : undefined}
       mergedClockFrom={mergedClockFrom}
       inventorySettle={inventorySettle}
       onPersonaChange={changePersona}

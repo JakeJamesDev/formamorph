@@ -292,8 +292,19 @@ export function untilDaypart(part: Daypart, elapsed: number, calendar?: WorldCal
   return elapsedAtMinute(at > now ? at : at + MINUTES_PER_DAY, calendar);
 }
 
+/** Elapsed story hours at `hour:minute` on 1-based `day`, never before the opening. */
+export const elapsedAtDayTime = (day: number, hour: number, minute: number, calendar?: WorldCalendar): number =>
+  elapsedAtMinute((day - 1) * MINUTES_PER_DAY + hour * 60 + minute, calendar);
+
 /** The latest a wait from `now` may reach: one year past `now`, or past `mergedFrom`, the start of the entry it merges into. */
 export const waitCeiling = (now: number, mergedFrom?: number): number => Math.min(now, mergedFrom ?? now) + MAX_TURN_HOURS;
+
+/** The earliest a clock edit from `now` may reach: the opening, and no more than a year before `now` or `mergedFrom`. */
+export const clockFloor = (now: number, mergedFrom?: number): number => Math.max(0, Math.max(now, mergedFrom ?? now) - MAX_TURN_HOURS);
+
+/** `target` held between `clockFloor` and `waitCeiling`: where a clock edit from `now` may go. */
+export const clampClockEdit = (target: number, now: number, mergedFrom?: number): number =>
+  Math.min(waitCeiling(now, mergedFrom), Math.max(clockFloor(now, mergedFrom), target));
 
 /** The daypart after `elapsed` story hours, read off the rounded minute the clock stamp and scripts share. */
 export const daypartAt = (elapsed: number, calendar?: WorldCalendar): Daypart => clockReading(elapsed, calendar).daypart;

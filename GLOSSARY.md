@@ -227,7 +227,7 @@ The player's panel actions since the last turn, newest last, shown in a tray abo
 _Avoid_: action queue, pending actions, history
 
 **Listed Action**:
-One entry in the **Action List**: a panel action's facts, a hidden flag, a count of back-to-back repeats, and the game state from just before each repeat. Undo restores that state. An action that exactly reverses the newest entry undoes it instead of adding one. The clock kind records a story clock edit by its `from` and `to`; back-to-back clock edits merge into one entry.
+One entry in the **Action List**: a panel action's facts, a hidden flag, a count of back-to-back repeats, and the game state from just before each repeat. Undo restores that state. An action that exactly reverses the newest entry undoes it instead of adding one. The clock kind records a story clock edit by its `from` and `to`; back-to-back clock edits merge into one entry, and a merge back to the entry's starting minute undoes it.
 _Avoid_: action log entry, pending action
 
 **Use**:

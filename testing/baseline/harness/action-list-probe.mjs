@@ -16,10 +16,12 @@
 //   acted    a temp-0 judge on typed cases: does the passage still show the typed action. The block must
 //            not crowd it out; the control arm is the reference.
 // A clock case's `shown` judge reads the first paragraph alone: the narration should open on the passed time.
+// The correction case asks whether the opening is set at the corrected daypart; `passed` asks, with the previous
+// scene, whether it reads as time passing, and `rewind` counts passages that name rewinding.
 // Each narration lands as a run record (runRecord.mjs); open the run in `npm run probe-viewer`.
 //
 //   node action-list-probe.mjs --runs 12
-//     [--endpoint ... --model ...] [--only potion-only,wait-only] [--alt "<wrapper>"] [--lines "<a {span}>|<b {span}>"]
+//     [--endpoint ... --model ...] [--only potion-only,wait-only] [--alt "<wrapper>"] [--lines "<a {span}>|<b {time}>"]
 //     [--judge-endpoint ...] [--verbose]
 
 import { readFile } from "node:fs/promises";
@@ -56,7 +58,7 @@ const ALT = str("--alt", null);
 const LINES = str("--lines", "").split("|").filter(Boolean);
 const ARMS = [...(ALT ? ["control", "block", "alt"] : ["control", "block"]), ...LINES.map((_, i) => `line${i + 1}`)];
 /** The told line an arm sends: a candidate template over the case's span, or the shipped line. */
-const lineOf = (c, arm) => (arm.startsWith("line") ? LINES[Number(arm.slice(4)) - 1].replaceAll("{span}", c.span) : c.shown);
+const lineOf = (c, arm) => (arm.startsWith("line") ? LINES[Number(arm.slice(4)) - 1].replaceAll("{span}", c.span).replaceAll("{time}", c.time ?? "").replaceAll("{daypart}", c.daypart ?? "").replaceAll("{fromDaypart}", c.fromDaypart ?? "") : c.shown);
 // Markdown output is on by default; the source escapes its backticks.
 const MARKDOWN = grab("MARKDOWN_DEFINITIONS").replaceAll("\\`", "`");
 
@@ -128,6 +130,25 @@ const CASES = [
     firstParagraph: true,
     hidden: { line: "Dropped Fishing Line", re: /\bfishing[- ]line\b/i },
   },
+  {
+    id: "correction-only",
+    location: "Sedge Landing",
+    present: ["Bram"],
+    // Within one day: midnight would start the next day, so "earlier in the day" would not read.
+    prior: "The sun sinks red behind the reeds and the hamlet's supper bell rings. Bram hangs the lantern on the jetty post. \"Nobody crosses after dark,\" he says.",
+    action: "",
+    shown: "Time correction: it is midday, 7 hours earlier than the last scene",
+    span: "7 hours",
+    time: "Day 2, midday",
+    daypart: "midday",
+    fromDaypart: "evening",
+    question: "Is this opening paragraph set at midday, around noon?",
+    firstParagraph: true,
+    // Judged with the previous scene: a correction must not read as a night or hours passing.
+    passed: "Does this opening paragraph say or show that a night, or many hours, passed since the previous scene?",
+    rewind: /\b(rewind\w*|back in time|time (?:reversed|ran backward|flowed backward|turned back)|turn(?:ed|s)? back time|time travel\w*)\b/i,
+    hidden: { line: "Equipped Oilskin Hood", re: /\b(hood|oilskin)\b/i },
+  },
 ].filter((c) => !ONLY || ONLY.split(",").includes(c.id));
 
 /** The narration request as the app sends it with thinking off, with or without the block. */
@@ -152,10 +173,12 @@ function messagesFor(c, arm) {
 }
 
 const JUDGE_SYS = "You answer one question about a story passage with a single word: YES if the passage shows what the question describes, or NO if it does not. Judge only what the passage actually depicts. Nothing else.";
-const judge = async (question, out) =>
-  (await callMessages({ ...judgeOpts, maxTokens: 12, seed: 1, temp: 0, repPen: 1 },
-    [{ role: "system", content: JUDGE_SYS }, { role: "user", content: `Question: ${question}\n\nPassage:\n${out}` }]))
-    .trim().toLowerCase().startsWith("yes");
+/** `prior` puts the previous scene ahead of the passage, for a question that compares the two. */
+const judge = async (question, out, prior) =>
+  (await callMessages({ ...judgeOpts, maxTokens: 12, seed: 1, temp: 0, repPen: 1 }, [
+    { role: "system", content: JUDGE_SYS },
+    { role: "user", content: prior ? `Previous scene:\n${prior}\n\nPassage:\n${out}\n\nQuestion: ${question}` : `Question: ${question}\n\nPassage:\n${out}` },
+  ])).trim().toLowerCase().startsWith("yes");
 const actedQuestion = (c) => `Does the passage show the player character doing this: "${c.action}"?`;
 
 console.log(`ACTION LIST · "${opts.model}" · ${CASES.length} case(s) × ${RUNS} run(s) × ${ARMS.length} arms · judge "${judgeOpts.model}"\n`);
@@ -167,6 +190,8 @@ const record = openRun({
     { id: "shown", label: "Shown", explain: "The judge saw the told entry in the passage (a clock case: in its first paragraph).", better: "higher", primary: true },
     { id: "hidden", label: "Hidden", explain: "The never-sent hidden entry's item is named.", better: "lower" },
     { id: "acted", label: "Acted", explain: "The judge saw the typed action in the passage.", better: "higher" },
+    { id: "passed", label: "Passed", explain: "A correction case's opening reads as a night or hours passing.", better: "lower" },
+    { id: "rewind", label: "Rewind", explain: "A correction case's passage names rewinding or time travel.", better: "lower" },
   ],
 }, { prompts: { narration: SYS, wrapper: WRAPPER } });
 console.log(`run ${record.id}`);
@@ -176,18 +201,22 @@ const totals = Object.fromEntries(ARMS.map((arm) => [arm, { n: 0, shown: 0, hidd
 for (const c of CASES) {
   for (const arm of ARMS.filter((a) => !a.startsWith("line") || c.span)) {
     const messages = messagesFor(c, arm);
-    let shown = 0, hidden = 0, acted = 0;
+    let shown = 0, hidden = 0, acted = 0, rewinds = 0, passes = 0;
     for (let r = 0; r < RUNS; r++) {
       const out = await callMessages({ ...opts, maxTokens: 600, seed: SEED + r, temp: 0.8, repPen: 1 }, messages);
       const saw = await judge(c.question, c.firstParagraph ? firstParagraph(out) : out);
+      const wentOn = c.passed ? await judge(c.passed, firstParagraph(out), c.prior) : false;
+      const rewound = c.rewind ? c.rewind.test(out) : false;
       const leak = c.hidden.re.test(out);
       const did = c.action ? await judge(actedQuestion(c), out) : false;
       shown += saw ? 1 : 0;
       hidden += leak ? 1 : 0;
       acted += did ? 1 : 0;
+      rewinds += rewound ? 1 : 0;
+      passes += wentOn ? 1 : 0;
       record.write({
         case: `${c.id} r${r + 1}`, arm, input: { case: c.id, seed: SEED + r }, request: { messages }, output: out,
-        metrics: { shown: Number(saw), hidden: Number(leak), ...(c.action ? { acted: Number(did) } : {}) }, items: [], evidence: [],
+        metrics: { shown: Number(saw), hidden: Number(leak), ...(c.action ? { acted: Number(did) } : {}), ...(c.rewind ? { rewind: Number(rewound) } : {}), ...(c.passed ? { passed: Number(wentOn) } : {}) }, items: [], evidence: [],
       });
       if (verbose) console.log(`\n--- ${c.id} ${arm} #${r} shown=${saw} hidden=${leak} acted=${did}\n${out}\n`);
     }
@@ -195,7 +224,7 @@ for (const c of CASES) {
     t.n += RUNS; t.shown += shown; t.hidden += hidden;
     if (c.action) { t.typed += RUNS; t.acted += acted; }
     const actedCell = c.action ? `${acted}/${RUNS}` : "-";
-    console.log(`${c.id.padEnd(14)} ${arm.padEnd(8)} ${`${shown}/${RUNS}`.padStart(6)} ${`${hidden}/${RUNS}`.padStart(8)} ${actedCell.padStart(7)}`);
+    console.log(`${c.id.padEnd(14)} ${arm.padEnd(8)} ${`${shown}/${RUNS}`.padStart(6)} ${`${hidden}/${RUNS}`.padStart(8)} ${actedCell.padStart(7)}${c.rewind ? `   rewind ${rewinds}/${RUNS}` : ""}${c.passed ? `   passed ${passes}/${RUNS}` : ""}`);
   }
 }
 const pct = (k, arm, of = "n") => `${Math.round((100 * totals[arm][k]) / totals[arm][of])}%`;

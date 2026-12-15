@@ -7,7 +7,7 @@ import type { GameState, ItemRef, PersonaRef } from '@/types';
 import { i18n } from '@/i18n/instance';
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import { booleanValueLabel } from '@/lib/worldOptions';
-import { formatSpan } from '@/lib/gameClock';
+import { daypartAt, formatSpan, sameStoryMinute, type WorldCalendar } from '@/lib/gameClock';
 
 /** The item an action acted on: `key` is the authored or runtime item, `name` its display name when it ran (Q30). */
 export interface ActionItem {
@@ -145,6 +145,8 @@ function reverses(newest: ListedActionFacts, next: ListedActionFacts): boolean {
   }
   if (newest.kind === 'travel' && next.kind === 'travel') return newest.from !== null && newest.from.id === next.to.id;
   if (newest.kind === 'persona' && next.kind === 'persona') return newest.from.id === next.to.id;
+  // A clock edit back to the merged entry's starting minute is a round trip (Q13). Start hours are whole, so any calendar compares alike.
+  if (newest.kind === 'clock' && next.kind === 'clock') return sameStoryMinute(newest.from, next.to);
   if (reverseKind[newest.kind] !== next.kind) return false;
   if ((newest.kind === 'equip' || newest.kind === 'unequip') && (next.kind === 'equip' || next.kind === 'unequip')) {
     return newest.resultId !== undefined && newest.resultId === next.instanceId;
@@ -239,8 +241,8 @@ export const toldActions = <S>(list: ActionList<S>): ToldAction[] =>
   list.filter((entry) => !entry.hidden && !neverTold(entry.facts.kind)).map(({ facts, count }) => ({ facts, count }));
 
 /** The told entries' lines, one per entry, as the narration request carries them under the wrapper (Q19). */
-export const toldLines = (told: readonly ToldAction[]): string =>
-  told.map((entry) => `- ${toldLine(entry)}`).join('\n');
+export const toldLines = (told: readonly ToldAction[], calendar?: WorldCalendar): string =>
+  told.map((entry) => `- ${toldLine(entry, calendar)}`).join('\n');
 
 /** A sent entry. Only the newest turn's record keeps its snapshots (Q34). */
 export type SentAction<S> = Omit<ListedAction<S>, 'snapshots'> & { snapshots?: S[] };
@@ -377,7 +379,7 @@ export function listCounts<S>(list: ActionList<S>): { shown: number; hidden: num
 const counted = (quantity: number, name: string) => (quantity > 1 ? fixedEnglish(`${quantity}× ${name}`) : name);
 
 /** The entry's line as the narration request tells it (Q7). A repeat adds ×N. */
-function toldLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>): string {
+function toldLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>, calendar?: WorldCalendar): string {
   const { facts } = entry;
   const ownerPrefix = facts.kind === 'stat' || facts.kind === 'trait' ? (facts.owner ? fixedEnglish(`${facts.owner.name}’s `) : '') : '';
   const text = (() => {
@@ -395,7 +397,10 @@ function toldLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>): string
       case 'travel': return fixedEnglish(`Traveled to ${facts.to.name}`);
       case 'persona': return fixedEnglish(`Switched persona to ${facts.to.name ?? fixedEnglish('None')}`);
       case 'option': return `${facts.option.name} ${facts.from.name} → ${facts.to.name}`;
-      case 'clock': return fixedEnglish(`${spanWords(facts.to - facts.from)} passed`);
+      case 'clock': return facts.to >= facts.from
+        ? fixedEnglish(`${spanWords(facts.to - facts.from)} passed`)
+        // A backward net change is a correction (Q6). The daypart word names the new time without a clock numeral.
+        : fixedEnglish(`Time correction: it is ${daypartAt(facts.to, calendar)}, ${spanWords(facts.to - facts.from)} earlier than the last scene`);
     }
   })();
   return entry.count > 1 ? `${text} ×${entry.count}` : text;
@@ -463,7 +468,10 @@ export function entryLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>)
         from: booleanValueLabel(facts.from.id) ?? facts.from.name,
         to: booleanValueLabel(facts.to.id) ?? facts.to.name,
       });
-      case 'clock': return i18n.t(($) => $.game.actionList.waited, { span: formatSpan(facts.to - facts.from) });
+      case 'clock': {
+        const span = formatSpan(facts.to - facts.from);
+        return facts.to >= facts.from ? i18n.t(($) => $.game.actionList.waited, { span }) : i18n.t(($) => $.game.actionList.setBack, { span });
+      }
     }
   })();
   return entry.count > 1 ? i18n.t(($) => $.game.actionList.repeated, { line: text, times: entry.count }) : text;

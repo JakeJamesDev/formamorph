@@ -113,3 +113,36 @@ describe('a clock edit forward', () => {
     expect((await wait(18)).left).toBe(false);
   });
 });
+
+describe('a clock edit backward, a correction (Q6)', () => {
+  // Day 2 08:00 back to day 1 22:00: night.
+  const back = (options: FakePortOptions = {}, over: Partial<ClockEditInput> = {}) => wait(14, options, { from: 24, ...over });
+
+  it('moves the clock alone: no regen and no expiry, so ended Effects stay ended and live ones keep their end', async () => {
+    const fake = await back({ copies: { hero: [copy('c1', 30)] } });
+    expect(fake.calls.filter((call) => call.name === 'moveClock').map((call) => call.args)).toEqual([[-10]]);
+    expect(fake.steps()).not.toContain('passTime');
+    expect(fake.steps()).not.toContain('landEffectExpiry');
+    expect(fake.steps()).not.toContain('runEffectTicks');
+  });
+
+  it('applies the nightfall rule at the earlier time', async () => {
+    const fake = await back({ weather: 'brightSun' });
+    expect(fake.argsOf('landWeather')).toEqual([expect.objectContaining({ to: 'clear' }), 'clear']);
+  });
+
+  it('places characters and reads the world at the earlier minute, then settles', async () => {
+    const fake = await back();
+    expect(fake.argsOf('positionWorldAt')).toEqual([storyMinute(14), PIER.id]);
+    expect(fake.steps()).toContain('placeFollowers');
+    expect(fake.argsOf('settle')?.[0]).toBeNull();
+    expect(fake.calls.filter((call) => call.name === 'setEffectTime').map((call) => call.args[0])).toEqual([14, null]);
+  });
+
+  it('makes no call for any named skip', async () => {
+    const fake = await back({ copies: { hero: [copy('c1', 30)] }, weather: 'brightSun' });
+    const called = new Set(fake.steps());
+    // Moving the clock is the correction itself.
+    expect(NAMED_SKIPS.filter((step) => step !== 'moveClock' && called.has(step))).toEqual([]);
+  });
+});

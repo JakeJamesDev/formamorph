@@ -3302,6 +3302,7 @@
     "personaNone": "Switched persona to None",
     "option": "{{option}} {{from}} → {{to}}",
     "waited": "Waited {{span}}",
+    "setBack": "Set the clock back {{span}}",
     "repeated": "{{line}} ×{{times, number}}"
   },
   "componentUpdateRun": {

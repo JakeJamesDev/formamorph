@@ -15,12 +15,12 @@ const opens = () => {
 
 describe('the status panel clock', () => {
   it('waits on the latest page between turns', () => {
-    const onWait = vi.fn();
-    renderRightPanel({ onWait }, { turns: TURNS });
+    const onSetClock = vi.fn();
+    renderRightPanel({ onSetClock }, { turns: TURNS });
     expect(opens()).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Add 1 h' }));
     fireEvent.click(screen.getByRole('button', { name: 'Wait' }));
-    expect(onWait).toHaveBeenCalledTimes(1);
+    expect(onSetClock).toHaveBeenCalledTimes(1);
   });
 
   const locked: [string, Parameters<typeof renderRightPanel>[0], PanelHarnessOptions][] = [
@@ -29,7 +29,7 @@ describe('the status panel clock', () => {
     ['while a panel action runs', { actionsBusy: true }, { turns: TURNS }],
   ];
   it.each(locked)('is locked %s', (_name, props, options) => {
-    renderRightPanel({ onWait: vi.fn(), ...props }, options);
+    renderRightPanel({ onSetClock: vi.fn(), ...props }, options);
     expect(opens()).toBe(false);
     expect(clock().getAttribute('aria-disabled')).toBe('true');
   });

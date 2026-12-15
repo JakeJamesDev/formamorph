@@ -1427,7 +1427,7 @@ const entityItems = (options: StatPanelOption[]) =>
 
 export const RightPanel = ({
   onLocationClick, onToggleTrait, onChangeWorldOption, onPersonaChange, traitCascade, onDismissTraitCascade, onRegenerateStats, sceneImageJob,
-  inventorySettle, actionsBusy = false, onWait, mergedClockFrom, collapsed, placement = 'docked', railOpen, railDots, onShownTab, onRailOpen, onRailClose,
+  inventorySettle, actionsBusy = false, onSetClock, mergedClockFrom, collapsed, placement = 'docked', railOpen, railDots, onShownTab, onRailOpen, onRailClose,
 }: {
   /** Desktop: shows the panel's rail in place of the panel. */
   collapsed?: boolean;
@@ -1448,8 +1448,8 @@ export const RightPanel = ({
   onToggleTrait: (traitId: string, enabled: boolean, ownerId: OwnerId, ownerName: string | null) => void;
   /** Script runs of an earlier panel action still go, so a listed action waits. */
   actionsBusy?: boolean;
-  /** Move the story clock forward to `target`; owned by GameViewer, which lands and lists the edit. Absent ⇒ the clock is locked. */
-  onWait?: (target: number) => void;
+  /** Move the story clock to `target`, forward or back; owned by GameViewer, which lands and lists the edit. Absent ⇒ the clock is locked. */
+  onSetClock?: (target: number) => void;
   /** The start of the clock entry the next edit merges into. */
   mergedClockFrom?: number;
   /** Set a mid-game World Option; owned by GameViewer, which lists the change. */
@@ -1779,8 +1779,8 @@ export const RightPanel = ({
           gameTime={gameTime}
           calendar={calendar}
           mergedFrom={mergedClockFrom}
-          disabled={isViewingPast || actionsBlocked || !onWait}
-          onWait={(target) => onWait?.(target)}
+          disabled={isViewingPast || actionsBlocked || !onSetClock}
+          onSetClock={(target) => onSetClock?.(target)}
           tip={showsWeather ? `${clockLabel(gameTime, calendar)} · ${clockWeatherText(weather, !!displayLocation?.sheltered)}` : clockLabel(gameTime, calendar)}
           label={<>
             {showsWeather && React.createElement(skyWeatherIcon(weather, isDaylight(gameTime, calendar)), { className: 'h-4 w-4 shrink-0', 'aria-hidden': true })}

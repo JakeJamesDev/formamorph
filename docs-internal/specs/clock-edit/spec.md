@@ -96,6 +96,9 @@ Settled with the user on 2026-12-15: Q1–Q11 in the grill after the prototype, 
 
 - **Trigger.** The status panel's clock label becomes the popover trigger. It keeps the weather icon, the daypart label and the existing tooltip. Disabled under Q3's locks, and until the opening turn lands: the opening-hour pass sets the start hour then.
 - **Popover.** Two tabs, Wait and Set Time, as variant D of the prototype. Set Time reuses the themed time columns from `DateTimeField`; the field module exports them. Wait keeps a stacked target; Set Time keeps a day and a time. Confirm commits the draft of the tab on screen. The preview line and the confirm button read that draft.
+- **Set Time reach.** The minute column steps by 5, as in the date-time field. The draft keeps the current minute until the player picks one. On the opening day, hours before the opening are disabled, and stepping down to that day clamps the draft to the opening minute.
+- **Correction probe.** The case stays inside one day (a sunset scene, corrected to midday). A temp-0 judge asks whether the first paragraph is set at the corrected daypart and whether it says time passed. A pass needs the daypart right and no passing. The bar is the same as for the wait line, confirmed on a fresh batch. "Passed" and rewind words stay near 0. The earlier "earlier than the previous scene" question failed: a judge cannot tell a correction from the next day.
+- **Correction line.** The line names the target daypart and the span, so the told lines read the world calendar. A line that says "clock" makes the narrator invent clocks.
 - **Equality is by story minute.** Every "no change" test (the disabled confirm, the merge back to a starting time) compares story minutes, never raw elapsed hours.
 - **Target math** (pure, in the clock module):
   - Day and time ↔ elapsed hours, on the rounded minute the clock already reads. Clamp at zero elapsed hours (the opening).

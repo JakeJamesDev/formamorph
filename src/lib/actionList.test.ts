@@ -537,6 +537,30 @@ describe('clock edits in the Action List', () => {
     expect(lines(play([wait(10, 11), use, wait(11, 12)]).list)).toEqual(['Waited 1 h', 'Used Healing Potion', 'Waited 1 h']);
   });
 
+  it('restores the first snapshot and leaves the list when a merged edit returns to its starting minute (Q13)', () => {
+    expect(play([wait(10, 14), wait(14, 10)])).toEqual({ list: [], restored: ['s0'] });
+    expect(play([wait(10, 11), wait(11, 13), wait(13, 10 + 1 / 200)])).toEqual({ list: [], restored: ['s0'] });
+    // A minute short of the start is still a change.
+    expect(play([wait(10, 14), wait(14, 10 + 1 / 60)]).list).toHaveLength(1);
+  });
+
+  it('lists a backward net change as setting the clock back, and keeps the sign through a merge', () => {
+    expect(lines(play([wait(10, 7)]).list)).toEqual(['Set the clock back 3 h']);
+    const { list } = play([wait(10, 14), wait(14, 8)]);
+    expect(list[0].facts).toEqual(wait(10, 8));
+    expect(lines(list)).toEqual(['Set the clock back 2 h']);
+    expect(clockOffsetOf(list)).toBe(-2);
+  });
+
+  it('tells a backward net change as a correction naming the new daypart, read on the world calendar', () => {
+    // 10 elapsed hours from an 08:00 opening is 18:00; 3 hours back is 15:00.
+    expect(toldLines(toldActions(play([wait(10, 7)]).list))).toBe('- Time correction: it is afternoon, 3 hours earlier than the last scene');
+    // Opening at 20:00, 18 elapsed hours is 14:00; back to 2 elapsed hours is 22:00.
+    expect(toldLines(toldActions(play([wait(18, 2)]).list), { startHour: 20 })).toBe('- Time correction: it is night, 16 hours earlier than the last scene');
+    // A forward net change still tells time passing.
+    expect(toldLines(toldActions(play([wait(10, 7), wait(7, 12)]).list))).toBe('- 2 hours passed');
+  });
+
   it('names the clock the next edit merges into, only when the newest entry is a clock edit', () => {
     expect(mergingClockFrom(play([wait(10, 11)]).list)).toBe(10);
     expect(mergingClockFrom(play([wait(10, 11), use]).list)).toBeUndefined();

@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
+  clockFloor,
+  elapsedAtDayTime,
   elapsedAtMinute,
   sameStoryMinute,
   untilDaypart,
@@ -433,5 +435,19 @@ describe('clock edit targets', () => {
   it('caps a wait one year past the start of the entry it merges into', () => {
     expect(waitCeiling(10)).toBe(10 + MAX_TURN_HOURS);
     expect(waitCeiling(30, 10)).toBe(10 + MAX_TURN_HOURS);
+  });
+
+  it('turns a day and time into elapsed hours and back, clamped at the opening', () => {
+    const elapsed = elapsedAtDayTime(3, 17, 25);
+    expect(clockReading(elapsed)).toMatchObject({ day: 3, hour: 17, minute: 25 });
+    // Day 1 opens at 08:00, so 05:00 that day is the opening.
+    expect(elapsedAtDayTime(1, 5, 0)).toBe(0);
+    expect(elapsedAtDayTime(1, 8, 0, { startHour: 6 })).toBe(2);
+  });
+
+  it('floors a correction at the opening and a year before the later of now and the merged entry', () => {
+    expect(clockFloor(10)).toBe(0);
+    expect(clockFloor(MAX_TURN_HOURS + 30)).toBe(30);
+    expect(clockFloor(MAX_TURN_HOURS + 30, MAX_TURN_HOURS + 50)).toBe(50);
   });
 });

@@ -665,7 +665,7 @@ export const narrationPass: TurnPassRecord<string> = {
               ? [{ text: '\n\n', glue: true }, { text: input.prompts.oocDirective, source: 'direction' as const }]
               : []),
             // The told panel actions (Q19), then the player's own Effects.
-            ...listPieces(input.prompts.actionList, input.toldActions?.length ? toldLines(input.toldActions) : '', 'action-list', 'listed-actions'),
+            ...listPieces(input.prompts.actionList, input.toldActions?.length ? toldLines(input.toldActions, input.calendar) : '', 'action-list', 'listed-actions'),
             ...listPieces(input.prompts.effects, material.playerEffects ?? '', 'effects', 'held-effects'),
           ]
         : [{ text: actionText, contextLabel: 'action' }];

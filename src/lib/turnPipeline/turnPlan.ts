@@ -1,3 +1,4 @@
+import type { WorldCalendar } from '@/lib/gameClock';
 import type { AIRequestType, ChatMessage, Entity, GameLocation, ImageAttachment, RequestMessage, WeatherKind } from '@/types';
 import type { AnatomyRun, RequestAnatomy } from '@/lib/requestAnatomy';
 import type { ThinkingMode } from '@/contexts/SettingsContext';
@@ -164,6 +165,8 @@ export interface TurnPlanInput {
   attachments?: ImageAttachment[];
   /** The panel actions this send tells the AI: shown entries only, oldest first. Absent ⇒ none. */
   toldActions?: ToldAction[];
+  /** The world's calendar, which a told clock correction reads its daypart from. */
+  calendar?: WorldCalendar;
   settings: TurnSettings;
   prompts: TurnPrompts;
 }

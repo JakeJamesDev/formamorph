@@ -6,8 +6,9 @@ import { useGameplay } from '@/contexts/GameplayContext';
 import { presetStoreCodec, type PromptPresetStore } from '@/lib/promptPresets';
 import { parseTurnContent } from '@/lib/turnDigest';
 import { parseTurns } from '@/lib/turnBanding';
-import { hoursByPosition } from '@/lib/gameClock';
-import type { PlayerStat, Trait, World } from '@/types';
+import { clockReading, elapsedAtDayTime, hoursByPosition } from '@/lib/gameClock';
+import { setDeviceRegionForTests } from '@/i18n/formatLocale';
+import type { Effect, Entity, Item, Placement, PlayerStat, Trait, World } from '@/types';
 
 /** A wait from the status panel clock lands at once, lists, undoes, and reaches the next turn (Q4, Q5, Q7). */
 
@@ -129,5 +130,87 @@ describe('a wait from the clock', () => {
     expect(turn?.clockOffset).toBe(span);
     // The turn's log time matches the live clock, the wait included.
     expect(hoursByPosition(parseTurns(history))(history.length - 1)).toBe(gameplay().gameTime);
+  });
+});
+
+describe('a Set Time from the clock', () => {
+  /** Sets the clock to `hour:minute` on the current day through the Set Time tab. */
+  async function setTime(hour: number, minute: number) {
+    const clock = screen.getByRole('button', { name: /^Change Story Time/ });
+    await waitFor(() => expect(clock.getAttribute('aria-disabled')).toBeNull());
+    fireEvent.mouseDown(clock);
+    fireEvent.click(clock);
+    const popover = await screen.findByRole('dialog');
+    const tab = within(popover).getByRole('tab', { name: 'Set Time' });
+    fireEvent.mouseDown(tab);
+    fireEvent.click(tab);
+    const columns = popover.querySelectorAll<HTMLElement>('[data-time-column]');
+    fireEvent.click(within(columns[0]).getByRole('button', { name: String(hour).padStart(2, '0') }));
+    fireEvent.click(within(columns[1]).getByRole('button', { name: String(minute).padStart(2, '0') }));
+    fireEvent.click(within(popover).getByRole('button', { name: 'Set Time' }));
+  }
+
+  beforeEach(() => { setDeviceRegionForTests('de-DE'); });
+
+  it('sets the clock back as a correction: no regen, a set-back row, and a negative offset on the next turn', async () => {
+    renderGameViewer(world, { inGameplay: <Probe /> });
+    const narration = stubEndpoint();
+    await playTurn('I look around.');
+    const before = { time: gameplay().gameTime, rest: valueOf('rest') };
+    const { hour } = clockReading(before.time);
+
+    await setTime(hour - 1, 0);
+    const to = elapsedAtDayTime(1, hour - 1, 0);
+    await waitFor(() => expect(gameplay().gameTime).toBe(to));
+    expect(valueOf('rest')).toBe(before.rest);
+    expect(rows()).toEqual(['Set the clock back 1 h']);
+
+    await playTurn('I wait.');
+    // 09:00 back to 08:00, the opening.
+    expect(narration[1]).toContain('- Time correction: it is morning, 1 hour earlier than the last scene');
+    const history = gameplay().fullMessageHistory;
+    expect(parseTurnContent(history[history.length - 1].content)?.clockOffset).toBe(to - before.time);
+  });
+
+  it('restores the pre-edit state and drops the entry when an edit returns to the starting minute (Q13)', async () => {
+    renderGameViewer(world, { inGameplay: <Probe /> });
+    stubEndpoint();
+    await playTurn('I look around.');
+    const start = gameplay().gameTime;
+    const before = { rest: valueOf('rest'), mark: valueOf('mark') };
+    const { hour, minute } = clockReading(start);
+
+    await waitUntilNight();
+    await waitFor(() => expect(gameplay().gameTime).toBe(12));
+    await waitFor(() => expect(valueOf('mark')).toBe(1));
+    expect(valueOf('rest')).not.toBe(before.rest);
+
+    await setTime(hour, minute);
+    await waitFor(() => expect(gameplay().gameTime).toBe(start));
+    expect(valueOf('rest')).toBe(before.rest);
+    expect(valueOf('mark')).toBe(before.mark);
+    expect(tray()).toBeNull();
+  });
+
+  it('brings back an Effect the wait ended when the edit returns to the starting minute (Q13)', async () => {
+    const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true, traits: [], stats: [] };
+    const steady: Effect = { id: 'steady', name: 'Steady', description: '', duration: { kind: 'time', hours: 2 }, modifiers: [] };
+    const tonic: Item = { id: 'tonic', name: 'Tonic', uses: 1, equipRequires: [], modifiers: [{ id: 'a', kind: 'effect', effectId: 'steady', when: 'used' }] };
+    const placements: Placement[] = [{ id: 'p-tonic', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'tonic' } }];
+    renderGameViewer({ ...world, entities: [ash], items: [tonic], effects: [steady], placements }, {
+      inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } },
+    });
+    stubEndpoint();
+    await playTurn('I look around.');
+    gameplay().setActiveTab('inventory');
+    fireEvent.click(await screen.findByRole('button', { name: 'Use Tonic' }));
+    await waitFor(() => expect(gameplay().modifiers.ash).toHaveLength(1));
+    const { hour, minute } = clockReading(gameplay().gameTime);
+
+    await waitUntilNight();
+    await waitFor(() => expect(gameplay().modifiers.ash ?? []).toHaveLength(0));
+    await setTime(hour, minute);
+    await waitFor(() => expect(gameplay().modifiers.ash).toHaveLength(1));
+    expect(rows()).toEqual(['Used Tonic']);
   });
 });
