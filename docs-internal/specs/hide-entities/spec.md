@@ -160,6 +160,7 @@ Good tests here check what the player, the AI and scripts can observe. They don'
 **Probe**
 
 - Measure how often narration brings back a hidden entity that appeared in recent story text. Run it on the cloud default, 5–12 runs per arm, with a control in each batch. This spec changes no prompt text. If the rate is a problem, bring the numbers to the user before any prompt change.
+- Follow-up, 2026-12-14: listing the hidden entity on the roster as Away makes it worse. With three turns since she appeared, 12 runs per cell, narration put her in the scene 29/36 with the Away line, 13/36 with no line, and 29/36 with nobody hidden. The action about the tide went from 0/12 to 12/12. A hidden entity stays off the roster. Run `hidden-return/2026-12-14T21-50-46-549Z`.
 
 **UI check**
 

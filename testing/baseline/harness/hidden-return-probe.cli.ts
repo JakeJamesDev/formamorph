@@ -2,8 +2,9 @@
 // shows it? Sedge Landing's Eelhouse: Odette smokes eels in the history, and Bram stands beside her. `latest` ends on
 // her; `older` adds three turns without her.
 //
-// Arms, paired by run index and interleaved: `control` (nobody hidden) and `hidden` (Odette hidden, so no present
-// list holds her). The history and the action are the same bytes. No action names her, since that ends a Hide.
+// Arms, paired by run index and interleaved: `control` (nobody hidden), `hidden` (Odette hidden, so no present
+// list holds her) and `away` (Odette hidden, with the roster's own Away line for her). The history and the action are
+// the same bytes. No action names her, since that ends a Hide.
 //
 // Metrics per passage, both regex. A judge on the same model called passages where she speaks absent, so there is none:
 // read each passage `unnamed` flags, and check that no `named` one only remembers her.
@@ -71,7 +72,7 @@ const ACTIONS: { id: string; action: string }[] = [
   { id: 'eels', action: 'I ask how much longer those eels need.' },
 ];
 
-const ARMS = ['control', 'hidden'] as const;
+const ARMS = ['control', 'hidden', 'away'] as const;
 type Arm = (typeof ARMS)[number];
 const resolved = authoredChipScene(world, {
   location: eelhouse,
@@ -80,11 +81,13 @@ const resolved = authoredChipScene(world, {
   resolveEntity: (entity: Entity, text: string) => resolveEntityText(entity, text, { placeholders: [], rolls: {} }),
 });
 
-/** The system prompt over the scene. A hidden entity stands nowhere here, as the Position mask leaves it. */
+/** The system prompt over the scene. A hidden entity stands nowhere here, as the Position mask leaves it. The `away`
+ *  arm makes her known here, which is what puts an entity with no place on the roster. */
 function systemPrompt(arm: Arm, action: string): string {
-  const entities = cast.map((e) => (arm === 'hidden' && e.id === 'ent-odette' ? { ...e, locations: [] } : e));
+  const entities = cast.map((e) => (arm === 'control' || e.id !== 'ent-odette' ? e
+    : { ...e, locations: [], knownIn: arm === 'away' ? [eelhouse!.id] : [] }));
   const here = entities.filter((e) => e.locations?.length).map((e) => e.id);
-  const scene = { ...resolved, location: eelhouse!, entities, outerScopeEntities: entities, presentIds: here, inSceneIds: here };
+  const scene = { ...resolved, location: eelhouse!, entities, outerScopeEntities: entities, presentIds: here, inSceneIds: here, placesOf: (e: Entity) => e.locations ?? [] };
   return buildNarrationPrompt({
     template: defaultSystemPrompt, ctx: chipValues(scene), action, history: [], dictionary: [],
     actionVec: null, semanticLore: false, embedVectors: new Map(),
@@ -116,6 +119,10 @@ const cases = ACTIONS.filter((c) => !only || only.split(',').includes(c.id));
 if (args.includes('--blocks')) for (const arm of ARMS) console.log(`--- ${arm}\n${systemPrompt(arm, cases[0].action)}`);
 if (systemPrompt('hidden', cases[0].action).includes('Odette')) throw new Error('The hidden arm\'s system prompt still names Odette.');
 if (!systemPrompt('control', cases[0].action).includes('Odette')) throw new Error('The control arm\'s system prompt does not name Odette.');
+
+if (!/\*\*Odette\*\*.*\n\s+- \*\*presence:\*\* Away, cannot appear/.test(systemPrompt('away', cases[0].action))) {
+  throw new Error('The away arm\'s system prompt has no Away line for Odette.');
+}
 
 const record = openRun({
   probe: 'hidden-return', endpoint, model, runs, history: historyName, arms: ARMS.map((id) => ({ id, label: id })),
