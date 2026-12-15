@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TURN_PASSES, TURN_PASS_CAPS, sceneTagsPass, SCENE_TAGS_EMPTY_CAST, milestoneSelectPass, statItemEffectsLine, statPassOmits } from './turnPasses';
 import { INVENTORY_JSON_FORMAT, INVENTORY_TEXT_FORMAT, inventoryPassSchema } from '@/lib/inventory/pass';
-import { defaultMilestoneSelectUserPrompt, defaultMoveCheckPrompt, defaultMoveCheckUserPrompt } from '@/components/game/GamePrompts';
+import { defaultMilestoneSelectUserPrompt, defaultMoveCheckPrompt, defaultMoveCheckUserPrompt, defaultOpeningTimeUserPrompt } from '@/components/game/GamePrompts';
 import {
   INLINE_THINKING_DIRECTIVE, OPENING_SCENE_CUE, planDirective, defaultChoicesPrompt,
   defaultStatUpdatesPrompt, defaultStatUpdatesUserPrompt,
@@ -552,6 +552,16 @@ describe('turn pass requests', () => {
         { thinkingMode: 'off' },
       );
       expect(message).toBe(`Player: ${worldCue}`);
+    });
+
+    it('gives the opening-time pass the authored opening action, and nothing for a cue with no time', () => {
+      const opening = { isGameStarted: false, prompts: { ...TEST_PROMPTS, openingTimeUser: defaultOpeningTimeUserPrompt } };
+      const authored = lastMessage('openingTime', { action: 'Two hours past noon, I reach the gate. [keep it tense]' }, opening);
+      expect(authored).toMatch(/How the Story Opens\s+Two hours past noon, I reach the gate\./i);
+      expect(authored).not.toContain('[keep it tense]');
+      for (const action of ['START GAME', OPENING_SCENE_CUE]) {
+        expect([action, lastMessage('openingTime', { action }, opening)]).not.toContainEqual(expect.stringMatching(/How the Story Opens/i));
+      }
     });
   });
 

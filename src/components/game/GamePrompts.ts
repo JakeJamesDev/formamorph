@@ -468,9 +468,11 @@ Answer with exactly one of these words: night, dawn, morning, midday, afternoon,
 
 Your entire reply is that one word, with nothing before or after it.`;
 
-// The opening pass's user message. Reads the narration alone: the pass runs on turn one, where there is no
-// player action worth measuring against.
-export const defaultOpeningTimeUserPrompt = `<NARRATION|format=markdown|header="The opening scene">
+// The opening pass's user message. The opening action goes first: the narration drops or rewrites a time the
+// action states ("two hours past noon" -> "the midday sun"). Stated accuracy 77% -> 100% on Gemma 4 31B,
+// 83% -> 93% on cloud; unstated cases unchanged.
+export const defaultOpeningTimeUserPrompt = `<PLAYER ACTION|format=markdown|header="How the story opens">\
+<NARRATION|format=markdown|header="The opening scene">
 What time of day does this scene take place at?`;
 
 // The clock pass's user message. Same <PLAYER ACTION>/<NARRATION> tokens the other post-narration

@@ -440,9 +440,7 @@ export const PROMPT_KIND_USER_VARIABLES: Partial<Record<PromptKind, PromptVariab
   milestone: [REMEMBERED_MOMENTS, NEW_MOMENTS],
   director: [PLAYER_ACTION, NARRATION],
   timepassed: [PLAYER_ACTION, NARRATION],
-  // The opening pass runs on turn one, where the player's action is "start the game" — only the narration
-  // carries any time signal, so the action chip is deliberately not offered.
-  timeopening: [NARRATION],
+  timeopening: [PLAYER_ACTION, NARRATION],
   weather: [PLAYER_ACTION, NARRATION],
   // The tag pass reads the prose of this turn and who the composer put in frame. The player's action is
   // deliberately absent: what was attempted is not what the picture shows.

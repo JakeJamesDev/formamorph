@@ -890,6 +890,13 @@ const timePassedPass: TurnPassRecord<ClockReading | null> = {
   parseResponse: (raw) => parseClockReply(raw),
 };
 
+/** The opening action the opening-time pass reads, where a stated time often lives after the narration drops
+ *  it. Empty for the stand-in, a written page one, and the generic cue, which carry no time. */
+const openingActionFor = (input: TurnPlanInput, material: TurnMaterial): string => {
+  const action = stripOocDirectives(material.action).trim();
+  return action === OPENING_STAND_IN || action === input.prompts.openingCue.trim() ? '' : action;
+};
+
 /**
  * What time of day the story starts at. Opening turn only: it reads the scene the world was written to
  * open on, and a retroactive answer would re-date every memory stamp already written.
@@ -903,7 +910,7 @@ const openingTimePass: TurnPassRecord<number | null> = {
   buildRequest: (input, material) => labeledRequest(
     { type: 'openingTime', maxTokens: TURN_PASS_CAPS.openingTime, ...silentOn(material) },
     systemTiled(input.prompts.openingTime, material.ctx),
-    userTiled(input.prompts.openingTimeUser, { '<NARRATION>': material.narration }),
+    userTiled(input.prompts.openingTimeUser, { '<PLAYER ACTION>': openingActionFor(input, material), '<NARRATION>': material.narration }),
   ),
   parseResponse: (raw) => parseOpeningDaypart(raw),
 };
