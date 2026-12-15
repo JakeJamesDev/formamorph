@@ -391,6 +391,7 @@
       "movedTo": "Moved to location: {{location}}",
       "startingIn": "Starting in location: {{location}}",
       "stoppedAi": "You stopped the AI.",
+      "notLandedAgain": "Removed “{{action}}” from “Since Last Turn” because it couldn't happen again after “Regenerate Stats”.",
       "sceneTagsFailed": "Scene tags failed",
       "sceneImageFailed": "Scene image failed",
       "unequippedNoFit_one": "Unequipped {{count, number}} item that no longer fits",

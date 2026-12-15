@@ -2,15 +2,16 @@ import { resolveSound, type SoundValue } from '@/lib/mediaSounds';
 import { randomUUID } from "@/lib/uuid";
 import { idLog, openingFold, openingPersonaOf, standaloneStateOf } from '@/lib/openingState';
 import {
-  applyInventoryPass, passOwners, equipRequirement, settleInventory, settleTraitsWithItems, statEffectItems, bodyPicksInPlay, type ItemUse, type InventoryOp, type ItemScriptEvent,
+  applyInventoryOps, applyInventoryPass, passOwners, equipRequirement, settleInventory, settleTraitsWithItems, statEffectItems, bodyPicksInPlay, type ItemUse, type InventoryOp, type ItemScriptEvent,
 } from '@/lib/inventory';
 import { inPlayWorldData, playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/inPlayWorld';
 import { useStatGatesOffAt, useViewedStatGatesOff } from '@/lib/useInPlayWorld';
 import { gatePick } from '@/lib/inPlayGates';
 import { playedEntityIds, scoped } from '@/lib/scope';
-import type { InventoryPanelSettle, PanelActionList } from '@/components/game/useInventoryPanel';
+import { instancesChanged, panelOpOf, ranFacts, type InventoryPanelSettle, type PanelActionList } from '@/components/game/useInventoryPanel';
+import { setRuntimeItem } from '@/lib/inventory/edit';
 import { ActionListTray } from '@/components/game/ActionListTray';
-import { addAction, clockOffsetOf, closeList, mergingClockFrom, listCounts, recordSent, relandClockEntries, reopenSent, reversalOf, toggleHidden, toldActions, undoNewest, type ActionSnapshot, type ListedAction, type ListedActionFacts, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
+import { actionItemKey, addAction, clockOffsetOf, closeList, entryLine, mergingClockFrom, listCounts, recordSent, relandEntries, reopenSent, reversalOf, toggleHidden, toldActions, undoNewest, type ActionSnapshot, type ListedAction, type ListedActionFacts, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
 import { useNarrationLayout } from '@/lib/useNarrationLayout';
 import { activeOwnedTraitIds, ownerPins, inPlayOwners, laterDiscovered, libraryUnder, allOwnerTrees } from '@/lib/ownedTraitsInPlay';
 import { recordOwnedModifiers, withOwnedRecorded, withPlayedLibraryPersonas, worldWithRecords, type RecordOwned } from '@/lib/ownedTraitState';
@@ -338,7 +339,7 @@ import { cascadeReason, type CascadeReason } from "@/lib/cascadeReason";
 import { savedTraits } from "../lib/statCodeTraits";
 import { statLiveUnder, type TurnStatGates } from "../lib/statGates";
 import { liveSnapshotOf, type LiveSnapshot } from "../lib/globalSaveFields";
-import { NO_WORLD_OPTION_VALUES, optionValue, optionValueRef, withOptionWrites } from "../lib/worldOptions";
+import { NO_WORLD_OPTION_VALUES, midGameOptions, optionValue, optionValueOfRef, optionValueRef, withOptionWrites } from "../lib/worldOptions";
 import { parseKeywords, locateMatches, type EntryActivation, type MatchHit, type MatchRule } from "../lib/dictionaryUtils";
 import { highlightSegments, HIGHLIGHT_PALETTE, type HighlightRule, type HighlightSegment } from "../lib/highlightUtils";
 import { useIsMobile } from "../lib/useIsMobile";
@@ -981,6 +982,8 @@ const GameViewer = ({
     itemRedos,
     setItemRedos,
     revertManualStatEditPage,
+    commitManualStatEdit,
+    commitManualEntityStatEdit,
     sentActions,
     setSentActions,
     scriptTells,
@@ -2905,8 +2908,8 @@ const GameViewer = ({
           },
           writeStoredTurn: patchLatestTurn,
           setClock: setGameTime,
-          // The page keeps the turn's weather and cast; the live clock entries land them again after it.
-          armSnapshot: () => armTurnSnapshot(withoutClockWorld),
+          // The page keeps the turn's location, weather and cast; the live entries land them again after it.
+          armSnapshot: () => armTurnSnapshot(withoutListWorld),
           // The turn's earlier writes went above, so the replay's join what the player kept.
           landScriptPins: (id, pins) => {
             const anchor = fullMessageHistoryRef.current.length;
@@ -2917,10 +2920,10 @@ const GameViewer = ({
             addNamedWrites(now, deletedIdsRef.current, id, writes, fullMessageHistoryRef.current.length)),
         }, scripts) !== null;
         if (landed) {
-          // The turn stands, so a Stop from here leaves it, and the clock entries land again between turns.
+          // The turn stands, so a Stop from here leaves it, and the live entries land again between turns.
           if (rerollRef.current === reroll) rerollRef.current = null;
           clearRerollReads();
-          await relandLiveClock(playSignal());
+          await relandLiveList(playSignal());
         }
       } finally {
         // A Stop restored at the press, and can have a newer turn after it by now.
@@ -6450,6 +6453,11 @@ const GameViewer = ({
     setPanelRuns((n) => n + 1);
     void run.finally(() => { if (mounted.current) setPanelRuns((n) => n - 1); });
   }, [mounted]);
+  /** Tracks each of `runs`; resolves when all have. */
+  const trackPanelRuns = useCallback((...runs: (Promise<unknown> | undefined)[]) => {
+    runs.forEach(trackPanelRun);
+    return Promise.all(runs);
+  }, [trackPanelRun]);
   const takeActionSnapshot = useCallback((): ActionSnapshot => ({ state: saveCurrentGameState(), persona: personaRef ?? null }), [saveCurrentGameState, personaRef]);
   /** Restores the state from before a listed action (Q6). What the player wrote by hand since stays (Q29). */
   const restoreActionSnapshot = useCallback(({ state, persona: ref }: ActionSnapshot) => {
@@ -6494,18 +6502,6 @@ const GameViewer = ({
   const landClockAt = (from: number, to: number, play?: AbortSignal) => landClockEdit({
     from, to, calendar, thresholdStats: playedSideFor(globalStats, entityStats, resolveEntityText), location: currentLocation ?? null, book: currentBook(),
   }, turnLandingPort(() => [], runtimeItems, undefined, play));
-  /** Lays the weather and the cast of `state` on the live game: where they stood before a clock edit landed them. */
-  const layClockWorld = (state: GameState) => {
-    weatherRef.current = state.weather ?? 'clear';
-    setWeather(weatherRef.current);
-    applyFollowerState(snapshotBook(state));
-  };
-  const clockReland = {
-    list: actionList, now: gameTime, calendar, land: landClockAt, lay: layClockWorld, snapshot: takeActionSnapshot,
-  };
-  // The latest render's, which a re-roll reads after each of its landings renders.
-  const clockRelandRef = useRef(clockReland);
-  clockRelandRef.current = clockReland;
   /** Moves the story clock to `target` at once, forward or back, and lists the edit (Q4, Q5, Q6). */
   const setClockTo = (target: number) => {
     if (isWaitingForAI || isViewingPast || listBusy) return;
@@ -6518,44 +6514,22 @@ const GameViewer = ({
     trackPanelRun(landClockAt(from, to));
     addListedAction({ kind: 'clock', from, to }, snapshot);
   };
-  /** Lands the live clock entries again from the re-rolled turn's end, after its page snapshot renders (Q14). */
-  const relandLiveClock = (play: AbortSignal) => {
-    const left = () => play.aborted || !mounted.current;
-    const run = (async () => {
-      // The page snapshot's effect is declared before this wait's, so the page commits first.
-      await awaitLandedWrites();
-      const { list, now, calendar: at, lay } = clockRelandRef.current;
-      const before = beforeLiveClock(list);
-      if (!before || left()) return;
-      lay(before);
-      const relanded = await relandClockEntries(list, now, {
-        snapshot: async () => {
-          await awaitLandedWrites();
-          return clockRelandRef.current.snapshot();
-        },
-        land: async (from, to) => !left() && clockRelandRef.current.land(from, to, play),
-      }, at);
-      if (relanded && !left()) setActionList(relanded);
-    })();
-    // The list and the send wait for it, a Stop included.
-    trackPanelRun(run);
-    return run;
-  };
-  /** The state before the first live clock entry. */
-  const beforeLiveClock = (list: typeof actionList) => list.find((entry) => entry.facts.kind === 'clock')?.snapshots[0]?.state;
-  /** `live` with the weather and cast from before the live clock entries: a stat re-roll's page (Q14). */
-  const withoutClockWorld = (live: GameState): GameState => {
-    const before = beforeLiveClock(clockRelandRef.current.list);
-    if (!before) return live;
-    const { weather, entityPositions, uniqueStates, genericStates, entityHides } = before;
-    return { ...live, weather, entityPositions, uniqueStates, genericStates, entityHides };
-  };
-  /** `live` as a choice re-roll's page keeps it: the state before the live clock entries, with the turn and the
-   *  player's own text as they stand now (Q14). */
-  const withoutLiveClock = (live: GameState): GameState => {
-    const before = beforeLiveClock(clockRelandRef.current.list);
-    return before ? { ...before, ...handWrittenOf(live), fullMessageHistory: live.fullMessageHistory, choices: live.choices } : live;
-  };
+  /** Switches a trait and settles. The runs it started; null when the switch changes nothing. */
+  const switchTraitNow = useCallback((traitId: string, enabled: boolean, ownerId: OwnerId, name: string) => {
+    const world = gatedWorld();
+    const switched = switchPlayerTrait(traitState, traitId, enabled, world, traitName, ownerId);
+    if (!switched) return null;
+    const items = settleWithItems(switched.state, world, traitName);
+    const result = {
+      ...items, log: [...switched.log, ...items.log], cascade: [...switched.cascade, ...items.cascade],
+      cascadeNames: [...switched.cascadeNames, ...items.cascadeNames],
+    };
+    const totals = startActionTotals();
+    return trackPanelRuns(
+      runCommittedEvents(switchRunPort, commitGatedTraits(result, { kind: 'name', name }), totals),
+      fireSwitchScripts(traitState, result.state, world, totals, { toggled: { traitId, enabled, ownerId } }),
+    );
+  }, [traitState, gatedWorld, traitName, commitGatedTraits, fireSwitchScripts, settleWithItems, startActionTotals, trackPanelRuns, switchRunPort]);
 
   /**
    * Switch a trait on or off mid-play, acquiring it first if the player doesn't have it yet. Every trait the
@@ -6572,22 +6546,27 @@ const GameViewer = ({
         kind: 'trait', trait: { id: traitId, name }, owner: ownerId === null ? null : { id: ownerId, name: ownerName ?? ownerId }, enabled,
       };
       if (reverseListedAction(facts)) return;
-      const switched = switchPlayerTrait(traitState, traitId, enabled, world, traitName, ownerId);
-      if (!switched) return;
       const snapshot = takeActionSnapshot();
-      const items = settleWithItems(switched.state, world, traitName);
-      const result = {
-        ...items, log: [...switched.log, ...items.log], cascade: [...switched.cascade, ...items.cascade],
-        cascadeNames: [...switched.cascadeNames, ...items.cascadeNames],
-      };
-      const totals = startActionTotals();
-      trackPanelRun(runCommittedEvents(switchRunPort, commitGatedTraits(result, { kind: 'name', name }), totals));
-      trackPanelRun(fireSwitchScripts(traitState, result.state, world, totals, { toggled: { traitId, enabled, ownerId } }));
-      addListedAction(facts, snapshot);
+      if (switchTraitNow(traitId, enabled, ownerId, name)) addListedAction(facts, snapshot);
     },
-    [isWaitingForAI, listBusy, traitState, gatedWorld, traitName, commitGatedTraits, fireSwitchScripts, settleWithItems, startActionTotals,
-      reverseListedAction, takeActionSnapshot, trackPanelRun, addListedAction, switchRunPort],
+    [isWaitingForAI, listBusy, gatedWorld, traitName, switchTraitNow, reverseListedAction, takeActionSnapshot, addListedAction],
   );
+
+  /** Sets an Option and settles the gates on it at once, as after a trait toggle (Q41). The runs it started. */
+  const setOptionNow = useCallback((option: ValuedWorldOption, value: WorldOptionValueOf) => {
+    const values = { ...worldOptionValues, [option.id]: value };
+    setWorldOptionValues(values);
+    const world = { ...gatedWorld(), optionValues: values };
+    const result = settleWithItems(traitState, world, traitName);
+    const totals = startActionTotals();
+    return trackPanelRuns(
+      runCommittedEvents(switchRunPort, commitGatedTraits(result, { kind: 'name', name: option.name }), totals),
+      fireSwitchScripts(traitState, result.state, world, totals),
+    );
+  }, [
+    worldOptionValues, traitState, gatedWorld, traitName, settleWithItems, commitGatedTraits, fireSwitchScripts, switchRunPort,
+    startActionTotals, trackPanelRuns, setWorldOptionValues,
+  ]);
 
   /** Set a mid-game World Option between turns. It applies at once and lists as a hidden action (Q41, Q42). */
   const changeWorldOption = useCallback((option: ValuedWorldOption, value: WorldOptionValueOf) => {
@@ -6598,19 +6577,9 @@ const GameViewer = ({
       kind: 'option', option: { id: option.id, name: option.name }, from: optionValueRef(option, from), to: optionValueRef(option, value),
     };
     const snapshot = takeActionSnapshot();
-    const values = { ...worldOptionValues, [option.id]: value };
-    setWorldOptionValues(values);
-    // Gates on the Option settle at once, as after a trait toggle (Q41).
-    const world = { ...gatedWorld(), optionValues: values };
-    const result = settleWithItems(traitState, world, traitName);
-    const totals = startActionTotals();
-    trackPanelRun(runCommittedEvents(switchRunPort, commitGatedTraits(result, { kind: 'name', name: option.name }), totals));
-    trackPanelRun(fireSwitchScripts(traitState, result.state, world, totals));
+    void setOptionNow(option, value);
     addListedAction(facts, snapshot);
-  }, [
-    isWaitingForAI, listBusy, worldOptionValues, traitState, gatedWorld, traitName, settleWithItems, commitGatedTraits, fireSwitchScripts, switchRunPort,
-    startActionTotals, trackPanelRun, addListedAction, takeActionSnapshot, setWorldOptionValues,
-  ]);
+  }, [isWaitingForAI, listBusy, worldOptionValues, setOptionNow, addListedAction, takeActionSnapshot]);
 
   const applyScriptOps = useCallback(
     (instances: readonly ItemInstance[], ops: readonly InventoryOp[], over?: TraitRuntimeState, replay?: Pick<QuietReplay, "items" | "optionValues">, baseWrites?: Record<string, BodyPick>) =>
@@ -6827,15 +6796,15 @@ const GameViewer = ({
 
   /** Hand the possessions over and give a first-played owner its start, move the stats onto the new persona, whose
    *  linked stat traits replace the old one's, then settle the traits under it, which can open or close "playing as"
-   *  gates. */
+   *  gates. `seeded` overrides the owners that had their start. The runs it started. */
   const settlePersonaTraits = useCallback(
-    (ref: PersonaRef, name: string | null, from: TraitWorld) => {
+    (ref: PersonaRef, name: string | null, from: TraitWorld, seeded: readonly string[] | null = seededOwnerIds) => {
       const gatesTo = gatedWorld(ref);
       const was = from.persona ?? { source: 'none' as const };
       const handed = handOverPersona(
         {
           instances: itemInstances, ownedTraits,
-          seededOwnerIds: seededOwnerIds ?? fallbackSeededOwners(authoredEntities, was, ownedTraits),
+          seededOwnerIds: seeded ?? fallbackSeededOwners(authoredEntities, was, ownedTraits),
         },
         was, ref,
         {
@@ -6855,10 +6824,12 @@ const GameViewer = ({
         setItemInstances([...handed.instances]);
       }
       const totals = startActionTotals();
-      trackPanelRun(runCommittedEvents(switchRunPort, commitGatedTraits({ ...settled, log: [...moved.log, ...settled.log] }, cascadeReason(name, 'personaChange')), totals));
-      trackPanelRun(fireSwitchScripts(traitState, settled.state, to, totals, { fromWorld: from }));
+      return trackPanelRuns(
+        runCommittedEvents(switchRunPort, commitGatedTraits({ ...settled, log: [...moved.log, ...settled.log] }, cascadeReason(name, 'personaChange')), totals),
+        fireSwitchScripts(traitState, settled.state, to, totals, { fromWorld: from }),
+      );
     },
-    [traitState, gatedWorld, traitName, commitGatedTraits, fireSwitchScripts, settleWithItems, startActionTotals, trackPanelRun, switchRunPort,
+    [traitState, gatedWorld, traitName, commitGatedTraits, fireSwitchScripts, settleWithItems, startActionTotals, trackPanelRuns, switchRunPort,
       itemInstances, ownedTraits, seededOwnerIds, setSeededOwnerIds, playedLibraryPersonaIds, setPlayedLibraryPersonaIds, authoredEntities, authoredLocations, inventoryWorld, worldPlacements, worldOptions, optionsRead,
       itemEffects, modifierCopies, bodies, setItemInstances],
   );
@@ -6927,6 +6898,140 @@ const GameViewer = ({
     },
     [isWaitingForAI, listBusy, currentLocation, resolvePH, reverseListedAction, takeActionSnapshot, changeLocation, addListedAction],
   );
+
+  /** Lays the location, weather and cast of `state` on the live game: where they stood before the live entries. */
+  const layListWorld = (state: GameState) => {
+    const location = locations.find((loc) => loc.id === state.locationId);
+    if (location) {
+      currentLocationRef.current = location;
+      setCurrentLocation(location);
+    }
+    weatherRef.current = state.weather ?? 'clear';
+    setWeather(weatherRef.current);
+    applyFollowerState(snapshotBook(state));
+  };
+  /** Runs the panel op that does what `facts` did over the live Item Instances, and commits what it leaves. */
+  const landPanelOpAgain = async (facts: ListedActionFacts): Promise<ListedActionFacts | 'unlanded'> => {
+    const instances = liveItemsRef.current.instances;
+    const op = panelOpOf(facts, instances);
+    if (!op) return 'unlanded';
+    const result = applyInventoryOps(instances, [op], {
+      world: { ...inventoryWorld, modifierPicks: bodyPicks, basePicks: bodies.base }, source: 'panel', newId: randomUUID, persona: personaRef,
+      runtimeItems: liveRuntimeItemsRef.current, requirement: inventorySettle.requirement,
+      presence: { locationId: currentLocation?.id, entityIds: new Set(presentIdsAt(currentLocation)) },
+    });
+    if (!instancesChanged(instances, result.instances)) return 'unlanded';
+    await runPanelCommit(betweenTurnsPort, startActionTotals(), result.events, result.instances, instances, result.diagnostics, result.itemUses);
+    return ranFacts(facts, instances, result.instances);
+  };
+  /**
+   * Lands one repeat of a live entry again over the live game (Q16): its facts as it landed now. `persona` is the
+   * persona the entry moved to.
+   */
+  const landEntryAgain = async ({ facts, snapshots }: ListedAction<ActionSnapshot>, persona: PersonaRef): Promise<ListedActionFacts | 'unlanded'> => {
+    switch (facts.kind) {
+      case 'stat': {
+        if (!facts.owner) {
+          const held = rawGlobalStats.find((s) => s.id === facts.stat.id);
+          if (!held) return 'unlanded';
+          if (held.value !== facts.to) commitManualStatEdit(rawGlobalStats.map((s) => (s === held ? { ...s, value: facts.to } : s)));
+          return { ...facts, from: held.value };
+        }
+        const from = entityStats[facts.owner.id]?.find((s) => s.id === facts.stat.id)?.value;
+        if (from === undefined) return 'unlanded';
+        if (from !== facts.to) commitManualEntityStatEdit(facts.owner.id, facts.stat.id, facts.to);
+        return { ...facts, from };
+      }
+      case 'trait': {
+        const runs = switchTraitNow(facts.trait.id, facts.enabled, facts.owner?.id ?? null, facts.trait.name);
+        if (!runs) return 'unlanded';
+        await runs;
+        return facts;
+      }
+      case 'option': {
+        const option = midGameOptions(worldOptions).find((o) => o.id === facts.option.id);
+        const value = option ? optionValueOfRef(option, facts.to.id) : null;
+        if (!option || value === null) return 'unlanded';
+        const from = optionValue(option, worldOptionValues);
+        if (from !== value) await setOptionNow(option, value);
+        return { ...facts, from: optionValueRef(option, from) };
+      }
+      case 'travel': {
+        const to = locations.find((loc) => loc.id === facts.to.id);
+        if (!to || to.id === currentLocation?.id || !inPlay.canEnter(currentLocation?.id, to.id)) return 'unlanded';
+        changeLocation(to);
+        return { ...facts, from: currentLocation ? { id: currentLocation.id, name: resolvePH(currentLocation.name) } : null };
+      }
+      case 'persona': {
+        // The re-roll laid the pre-turn stats, traits and items, so the handover runs again from the persona before it.
+        const before = snapshots[0];
+        if (!before) return 'unlanded';
+        await settlePersonaTraits(persona, facts.to.name, gatedWorld(before.persona ?? { source: 'none' }), before.state.seededOwnerIds ?? null);
+        return facts;
+      }
+      case 'edit': {
+        const item = liveRuntimeItemsRef.current.find((r) => actionItemKey({ kind: 'runtime', runtimeItemId: r.id }) === facts.item.key);
+        if (!item) return 'unlanded';
+        const edited = setRuntimeItem(item, { description: facts.description?.to, slotIds: facts.slotIds?.to });
+        if (!edited) return facts;
+        liveRuntimeItemsRef.current = liveRuntimeItemsRef.current.map((r) => (r.id === item.id ? edited.item : r));
+        setRuntimeItems(liveRuntimeItemsRef.current);
+        return { kind: 'edit', item: facts.item, ...edited.fields };
+      }
+      default:
+        return landPanelOpAgain(facts);
+    }
+  };
+  const listReland = {
+    list: actionList, now: gameTime, calendar, persona: personaRef, landClock: landClockAt, land: landEntryAgain, lay: layListWorld, snapshot: takeActionSnapshot,
+  };
+  // The latest render's, which a re-roll reads after each of its landings renders.
+  const listRelandRef = useRef(listReland);
+  listRelandRef.current = listReland;
+  /** Lands every live entry again on the re-rolled turn, after its page snapshot renders (Q14, Q16). */
+  const relandLiveList = (play: AbortSignal) => {
+    const left = () => play.aborted || !mounted.current;
+    const run = (async () => {
+      // The page snapshot's effect is declared before this wait's, so the page commits first.
+      await awaitLandedWrites();
+      const { list, now, calendar: at, lay, persona: live } = listRelandRef.current;
+      const before = beforeLiveList(list);
+      if (!before || left()) return;
+      // Each entry's persona after it: the next entry's before, or the live one for the last.
+      const personaAfter = new Map(list.map((entry, i) =>
+        [entry.id, (i + 1 < list.length ? list[i + 1].snapshots[0]?.persona : live) ?? { source: 'none' as const }]));
+      lay(before);
+      const relanded = await relandEntries(list, now, {
+        // The re-roll leaves the persona as it is now, so each snapshot takes the persona from before its entry.
+        snapshot: async (entry) => {
+          await awaitLandedWrites();
+          return { ...listRelandRef.current.snapshot(), persona: entry.snapshots[0]?.persona ?? null };
+        },
+        landClock: async (from, to) => !left() && listRelandRef.current.landClock(from, to, play),
+        land: async (entry) => (left() ? 'left' : listRelandRef.current.land(entry, personaAfter.get(entry.id)!)),
+        dropped: (entry) => addSystemLogEntry(i18n.t(($) => $.play.gameView.log.notLandedAgain, { action: entryLine({ ...entry, count: 1 }) })),
+      }, at);
+      if (relanded && !left()) setActionList(relanded);
+    })();
+    // The list and the send wait for it, a Stop included.
+    trackPanelRun(run);
+    return run;
+  };
+  /** The state before the first live entry. */
+  const beforeLiveList = (list: typeof actionList) => list[0]?.snapshots[0]?.state;
+  /** `live` with the location, weather and cast from before the live entries: a stat re-roll's page (Q16). */
+  const withoutListWorld = (live: GameState): GameState => {
+    const before = beforeLiveList(listRelandRef.current.list);
+    if (!before) return live;
+    const { locationId, weather, entityPositions, uniqueStates, genericStates, entityHides } = before;
+    return { ...live, locationId, weather, entityPositions, uniqueStates, genericStates, entityHides };
+  };
+  /** `live` as a choice re-roll's page keeps it: the state before the live clock entries, with the turn and the
+   *  player's own text as they stand now (Q14). */
+  const withoutLiveClock = (live: GameState): GameState => {
+    const before = listRelandRef.current.list.find((entry) => entry.facts.kind === 'clock')?.snapshots[0]?.state;
+    return before ? { ...before, ...handWrittenOf(live), fullMessageHistory: live.fullMessageHistory, choices: live.choices } : live;
+  };
 
   const isInitialized = useRef(false);
 

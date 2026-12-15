@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import type { Placement, PlaceholderPin, Trait, WorldOption } from '@/types';
+import type { Placement, PlaceholderPin, Trait, ValuedWorldOption, WorldOption } from '@/types';
 import { phValues } from '@/test/placeholderValues';
 import {
   addPinAt, collectPinLayers, collectPins, commitPinSource, pinsTargeting, removePinAt,
 } from './placeholderPins';
 import { encodePlaceholderToken, resolvePlaceholders } from './placeholders';
 import {
-  BOOLEAN_OFF, BOOLEAN_ON, acceptsValue, midGameOptions, optionDefault, optionPinLists, optionPlacements, optionValue, shownOptions, snapNumber, withOptionPlacements, withOptionType,
+  BOOLEAN_OFF, BOOLEAN_ON, acceptsValue, midGameOptions, optionDefault, optionPinLists, optionPlacements, optionValue, optionValueOfRef, optionValueRef, shownOptions, snapNumber, withOptionPlacements, withOptionType,
 } from './worldOptions';
 
 const pin = (placeholderId: string, value: string): PlaceholderPin => ({ placeholderId, value });
@@ -153,6 +153,20 @@ describe('a Preset Option', () => {
     expect(withOptionType(preset, 'boolean', () => 'x')).toEqual({
       id: 'o-style', name: 'Style', type: 'boolean', default: false, shownToPlayer: true, midGame: false, playerDescription: 'How it reads',
     });
+  });
+});
+
+describe('an Option value named in a Listed Action', () => {
+  it('reads back the value its ref named, and null for one the Option no longer accepts', () => {
+    const mood: ValuedWorldOption = { id: 'mood', name: 'Mood', type: 'choice', shownToPlayer: true, midGame: true, default: 'calm', values: [{ id: 'calm', name: 'Calm' }, { id: 'grim', name: 'Grim' }] };
+    const gore: ValuedWorldOption = { id: 'gore', name: 'Gore', type: 'boolean', shownToPlayer: true, midGame: true, default: false };
+    const depth: ValuedWorldOption = { id: 'depth', name: 'Depth', type: 'number', shownToPlayer: true, midGame: true, default: 2, min: 1, max: 5 };
+    for (const [option, value] of [[mood, 'grim'], [gore, true], [gore, false], [depth, 4]] as const) {
+      expect(optionValueOfRef(option, optionValueRef(option, value).id)).toBe(value);
+    }
+    expect(optionValueOfRef(mood, 'gone')).toBeNull();
+    expect(optionValueOfRef(depth, '9')).toBeNull();
+    expect(optionValueOfRef(gore, 'calm')).toBeNull();
   });
 });
 

@@ -442,35 +442,51 @@ export function mergingClockFrom<S>(list: ActionList<S>): number | undefined {
 export const clockOffsetOf = <S>(list: readonly Pick<ListedAction<S>, 'facts'>[]): number =>
   list.reduce((sum, { facts }) => (facts.kind === 'clock' ? sum + facts.to - facts.from : sum), 0);
 
-/** How a re-roll lands the list's clock entries again. */
-export interface ClockRelanding<S> {
-  /** The state before the next landing, once the previous one has rendered. */
-  snapshot(): Promise<S>;
+/** How a stat re-roll lands the list's entries again. */
+export interface ListRelanding<S> {
+  /** The state before `entry`'s next landing, once the previous one has rendered. */
+  snapshot(entry: ListedAction<S>): Promise<S>;
   /** Lands one clock edit. False when the player left. */
-  land(from: number, to: number): Promise<boolean>;
+  landClock(from: number, to: number): Promise<boolean>;
+  /** Lands one repeat of any other entry: its facts as it landed now. */
+  land(entry: ListedAction<S>): Promise<ListedActionFacts | 'unlanded' | 'left'>;
+  /** An entry with one or more repeats that could not land again. */
+  dropped(entry: ListedAction<S>): void;
 }
 
 /**
- * `list` after its clock entries land again in order from `end`, the re-rolled turn's end (Q14). Each keeps its place,
- * hidden flag and span, clamped at the opening, and its snapshot becomes the state before its new landing. An entry
- * that comes out at the same minute lands nothing. Null when the player left.
+ * `list` after every entry lands again in order on top of the re-rolled turn (Q16). Each keeps its place and hidden
+ * flag, and its snapshots become the states before its new landings. Clock entries chain their spans from `end`, the
+ * re-rolled turn's end, clamped at the opening (Q14); one that comes out at the same minute lands nothing. A repeat
+ * that cannot land leaves the count, and an entry with none left leaves the list. Null when the player left.
  */
-export async function relandClockEntries<S>(
-  list: ActionList<S>, end: number, steps: ClockRelanding<S>, calendar?: WorldCalendar,
+export async function relandEntries<S>(
+  list: ActionList<S>, end: number, steps: ListRelanding<S>, calendar?: WorldCalendar,
 ): Promise<ListedAction<S>[] | null> {
   const next: ListedAction<S>[] = [];
   let now = end;
   for (const entry of list) {
-    if (entry.facts.kind !== 'clock') {
-      next.push(entry);
+    if (entry.facts.kind === 'clock') {
+      const from = now;
+      const to = clampClockEdit(from + entry.facts.to - entry.facts.from, from);
+      const snapshot = await steps.snapshot(entry);
+      if (!sameStoryMinute(from, to, calendar) && !await steps.landClock(from, to)) return null;
+      next.push({ ...entry, facts: { kind: 'clock', from, to }, snapshots: [snapshot] });
+      now = to;
       continue;
     }
-    const from = now;
-    const to = clampClockEdit(from + entry.facts.to - entry.facts.from, from);
-    const snapshot = await steps.snapshot();
-    if (!sameStoryMinute(from, to, calendar) && !await steps.land(from, to)) return null;
-    next.push({ ...entry, facts: { kind: 'clock', from, to }, snapshots: [snapshot] });
-    now = to;
+    let facts: ListedActionFacts | null = null;
+    const snapshots: S[] = [];
+    for (let repeat = 0; repeat < entry.count; repeat++) {
+      const snapshot = await steps.snapshot(entry);
+      const landed = await steps.land(entry);
+      if (landed === 'left') return null;
+      if (landed === 'unlanded') continue;
+      facts = landed;
+      snapshots.push(snapshot);
+    }
+    if (snapshots.length < entry.count) steps.dropped(entry);
+    if (facts) next.push({ ...entry, facts, count: snapshots.length, snapshots });
   }
   return next;
 }

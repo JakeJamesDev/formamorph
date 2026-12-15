@@ -215,6 +215,13 @@ export function optionValueRef(option: ValuedWorldOption, value: WorldOptionValu
   }
 }
 
+/** The value `optionValueRef` named by `id`; null when `option` no longer accepts it. */
+export function optionValueOfRef(option: ValuedWorldOption, id: string): WorldOptionValueOf | null {
+  if (option.type === 'boolean') return id === BOOLEAN_ON || id === BOOLEAN_OFF ? id === BOOLEAN_ON : null;
+  const value = option.type === 'number' ? Number(id) : id;
+  return acceptsValue(option, value) ? value : null;
+}
+
 /** A Boolean Option value's id as a screen shows it, or undefined for any other id. */
 export function booleanValueLabel(id: string): string | undefined {
   if (id === BOOLEAN_ON) return i18n.t(($) => $.game.worldOptions.on);

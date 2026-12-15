@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addAction, clockOffsetOf, closeList, entryLine, mergingClockFrom, isActionSnapshot, listCounts, mapLiveSnapshots, mapSentSnapshots, recordSent, reopenSent, restoreLive, restoreSent,
-  relandClockEntries, reversalOf, toggleHidden, toldActions, toldLines, undoNewest, type ActionList, type ItemEditFacts, type ListedActionFacts,
+  relandEntries, reversalOf, toggleHidden, toldActions, toldLines, undoNewest, type ActionList, type ItemEditFacts, type ListedActionFacts,
 } from './actionList';
 
 const potion = { key: 'item:potion', name: 'Healing Potion' };
@@ -611,31 +611,56 @@ describe('clock edits in the Action List', () => {
   });
 });
 
-describe('clock entries landing again after a re-roll (Q14)', () => {
+describe('live entries landing again after a stat re-roll (Q14, Q16)', () => {
   const clock = (from: number, to: number): ListedActionFacts => ({ kind: 'clock', from, to });
-  /** Re-lands `list` from `end`, recording each landing; snapshot `r<i>` is the state before the i-th. */
-  async function reland(list: ActionList<string>, end: number, leaveAt = Infinity) {
-    const landed: [number, number][] = [];
+  const grit = (from: number, to: number): ListedActionFacts => ({ kind: 'stat', stat: { id: 'grit', name: 'Grit' }, from, to });
+  type Outcome = ListedActionFacts | 'unlanded';
+  /**
+   * Re-lands `list` from `end`, recording each landing in order; snapshot `r<i>` is the state before the i-th. `outcome`
+   * answers each non-clock landing, landing the facts as they were by default.
+   */
+  async function reland(list: ActionList<string>, end: number, leaveAt = Infinity, outcome: (facts: ListedActionFacts, n: number) => Outcome = (f) => f) {
+    const landed: (string | [number, number])[] = [];
+    const dropped: string[] = [];
     let taken = 0;
-    const next = await relandClockEntries(list, end, {
+    const leave = () => landed.length >= leaveAt;
+    const next = await relandEntries(list, end, {
       snapshot: async () => `r${taken++}`,
-      land: async (from, to) => {
+      landClock: async (from, to) => {
         landed.push([from, to]);
-        return landed.length < leaveAt;
+        return !leave();
       },
+      land: async (entry) => {
+        landed.push(entry.facts.kind);
+        return leave() ? 'left' : outcome(entry.facts, landed.length);
+      },
+      dropped: (entry) => dropped.push(entry.id),
     });
-    return { next, landed };
+    return { next, landed, dropped };
   }
 
-  it('lands each clock entry again in list order, chained from the end, and leaves other entries as they were', async () => {
-    const list = toggleHidden(play([clock(10, 18), use, clock(18, 20)]).list, 'e2');
-    const { next, landed } = await reland(list, 12);
-    expect(landed).toEqual([[12, 20], [20, 22]]);
+  it('lands every entry again in list order, clock spans chained from the end, each with its new facts and snapshot', async () => {
+    const list = toggleHidden(play([clock(10, 18), grit(53, 60), clock(18, 20), use]).list, 'e2');
+    const { next, landed } = await reland(list, 12, Infinity, (facts) => (facts.kind === 'stat' ? grit(57, 60) : facts));
+    expect(landed).toEqual([[12, 20], 'stat', [20, 22], 'use']);
     expect(next).toEqual([
       { ...list[0], facts: clock(12, 20), snapshots: ['r0'] },
-      list[1],
-      { ...list[2], facts: clock(20, 22), snapshots: ['r1'], hidden: true },
+      { ...list[1], facts: grit(57, 60), snapshots: ['r1'] },
+      { ...list[2], facts: clock(20, 22), snapshots: ['r2'], hidden: true },
+      { ...list[3], snapshots: ['r3'] },
     ]);
+  });
+
+  it('drops an entry that cannot land again, and the repeats of a collapsed entry that cannot, naming each entry once', async () => {
+    const list = play([equip, drop(), drop(), drop(), use]).list;
+    expect(list[1].count).toBe(3);
+    // Only the first drop finds an arrow, and the potion is gone.
+    const { next, dropped } = await reland(list, 0, Infinity, (facts, n) => (facts.kind === 'use' || n === 3 || n === 4 ? 'unlanded' : facts));
+    expect(next).toEqual([
+      { ...list[0], snapshots: ['r0'] },
+      { ...list[1], count: 1, snapshots: ['r1'] },
+    ]);
+    expect(dropped).toEqual([list[1].id, list[2].id]);
   });
 
   it('clamps a backward entry at the opening and lands it as a correction', async () => {
@@ -646,7 +671,7 @@ describe('clock entries landing again after a re-roll (Q14)', () => {
 
   it('keeps an entry that comes out at the same minute, landing nothing', async () => {
     const { next, landed } = await reland(play([clock(10, 6), use]).list, 0);
-    expect(landed).toEqual([]);
+    expect(landed).toEqual(['use']);
     expect(next?.map((entry) => entry.facts)).toEqual([clock(0, 0), use]);
     expect(next?.[0].snapshots).toEqual(['r0']);
   });

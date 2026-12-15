@@ -188,7 +188,8 @@ describe('Regenerate Stats (Q33, Q34)', () => {
     await waitFor(() => expect(entries()).toEqual(gemShown));
   });
 
-  it('drops a between-turns panel equip’s entries with the equip, which the re-roll rolls back (Q35)', async () => {
+  // Clock Edit Q16 replaces Q35's roll-back: the re-roll lands the equip again, which tells once more.
+  it('keeps a between-turns panel equip through a re-roll, its entry shown once (Q35, Clock Edit Q16)', async () => {
     const helm: Item = {
       id: 'helm', name: 'Helm', slotRule: { mode: 'either', slotIds: ['head'] }, modifiers: [], equipRequires: [],
       scripts: [{ id: 'on', timing: 'equipped', code: 'player.tell("The helm fits.");' }],
@@ -204,9 +205,9 @@ describe('Regenerate Stats (Q33, Q34)', () => {
 
     act(() => gameplay().setActiveTab('stats'));
     await reroll(calls);
-    expect(entries()).toEqual([]);
+    await waitFor(() => expect(entries()).toEqual([{ text: 'The helm fits.', timing: 'equipped' }]));
     act(() => gameplay().setActiveTab('inventory'));
-    expect(await screen.findByRole('button', { name: 'Equip Helm' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Unequip Helm' })).toBeInTheDocument();
   });
 
   describe('a switch the turn’s settle makes (Q36)', () => {
