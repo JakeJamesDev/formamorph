@@ -10,7 +10,7 @@ import { gatePick } from '@/lib/inPlayGates';
 import { playedEntityIds, scoped } from '@/lib/scope';
 import type { InventoryPanelSettle, PanelActionList } from '@/components/game/useInventoryPanel';
 import { ActionListTray } from '@/components/game/ActionListTray';
-import { addAction, clockOffsetOf, closeList, mergingClockFrom, listCounts, recordSent, reopenSent, reversalOf, toggleHidden, toldActions, undoNewest, type ActionSnapshot, type ListedAction, type ListedActionFacts, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
+import { addAction, clockOffsetOf, closeList, mergingClockFrom, listCounts, recordSent, relandClockEntries, reopenSent, reversalOf, toggleHidden, toldActions, undoNewest, type ActionSnapshot, type ListedAction, type ListedActionFacts, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
 import { useNarrationLayout } from '@/lib/useNarrationLayout';
 import { activeOwnedTraitIds, ownerPins, inPlayOwners, laterDiscovered, libraryUnder, allOwnerTrees } from '@/lib/ownedTraitsInPlay';
 import { recordOwnedModifiers, withOwnedRecorded, withPlayedLibraryPersonas, worldWithRecords, type RecordOwned } from '@/lib/ownedTraitState';
@@ -611,6 +611,9 @@ const SCRIPTED_PASSES = new Set(['narration', 'choices']);
 const isQuestionOpen = () => scriptPrompts.pending().some(({ request }) => !isNotice(request));
 // A replayed On Call run's host: asks go to the line; tells, shows and toasts stay as the turn recorded them (Q33).
 const replayedCallPrompts = tellHost(scriptPrompts, 'call', () => {}, () => {});
+
+/** What the player wrote by hand in `state`, which a restored snapshot keeps from the live game. */
+const handWrittenOf = ({ characterData, playerNotes, gameplayText }: GameState) => ({ characterData, playerNotes, gameplayText });
 
 /** Calls `render` only while mounted, so a closed dialog's body costs the parent's render nothing. */
 function RenderMounted({ render }: { render: () => React.ReactNode }) {
@@ -2754,7 +2757,7 @@ const GameViewer = ({
       }
       if (!shown) return;
       patchLatestTurn({ ...shown, scriptBook: bookDifference });
-      armTurnSnapshot();
+      armTurnSnapshot(withoutLiveClock);
     });
   };
 
@@ -2902,6 +2905,8 @@ const GameViewer = ({
           },
           writeStoredTurn: patchLatestTurn,
           setClock: setGameTime,
+          // The page keeps the turn's weather and cast; the live clock entries land them again after it.
+          armSnapshot: () => armTurnSnapshot(withoutClockWorld),
           // The turn's earlier writes went above, so the replay's join what the player kept.
           landScriptPins: (id, pins) => {
             const anchor = fullMessageHistoryRef.current.length;
@@ -2911,6 +2916,12 @@ const GameViewer = ({
           landNamedWrites: (id, writes) => setMemoryNotes((now) =>
             addNamedWrites(now, deletedIdsRef.current, id, writes, fullMessageHistoryRef.current.length)),
         }, scripts) !== null;
+        if (landed) {
+          // The turn stands, so a Stop from here leaves it, and the clock entries land again between turns.
+          if (rerollRef.current === reroll) rerollRef.current = null;
+          clearRerollReads();
+          await relandLiveClock(playSignal());
+        }
       } finally {
         // A Stop restored at the press, and can have a newer turn after it by now.
         if (!landed && rerollRef.current === reroll) reroll.restore();
@@ -6443,7 +6454,7 @@ const GameViewer = ({
   /** Restores the state from before a listed action (Q6). What the player wrote by hand since stays (Q29). */
   const restoreActionSnapshot = useCallback(({ state, persona: ref }: ActionSnapshot) => {
     const live = saveCurrentGameState();
-    const handWritten = { characterData: live.characterData, playerNotes: live.playerNotes, gameplayText: live.gameplayText };
+    const handWritten = handWrittenOf(live);
     const hides = hidesAfterUndo(live, state, snapshotBook(state), positionWorldAt(storyNow, state.locationId));
     if (!loadGameState(withStateHides({ ...state, ...handWritten }, hides), locations, { keepLiveHistory: true })) return;
     // Item script runs still in flight belong to the undone action.
@@ -6479,6 +6490,22 @@ const GameViewer = ({
 
   /** The start of the newest list entry when it is a clock edit, which the next edit merges into. */
   const mergedClockFrom = mergingClockFrom(actionList);
+  /** Lands a clock edit from `from` to `to` over the live game. */
+  const landClockAt = (from: number, to: number, play?: AbortSignal) => landClockEdit({
+    from, to, calendar, thresholdStats: playedSideFor(globalStats, entityStats, resolveEntityText), location: currentLocation ?? null, book: currentBook(),
+  }, turnLandingPort(() => [], runtimeItems, undefined, play));
+  /** Lays the weather and the cast of `state` on the live game: where they stood before a clock edit landed them. */
+  const layClockWorld = (state: GameState) => {
+    weatherRef.current = state.weather ?? 'clear';
+    setWeather(weatherRef.current);
+    applyFollowerState(snapshotBook(state));
+  };
+  const clockReland = {
+    list: actionList, now: gameTime, calendar, land: landClockAt, lay: layClockWorld, snapshot: takeActionSnapshot,
+  };
+  // The latest render's, which a re-roll reads after each of its landings renders.
+  const clockRelandRef = useRef(clockReland);
+  clockRelandRef.current = clockReland;
   /** Moves the story clock to `target` at once, forward or back, and lists the edit (Q4, Q5, Q6). */
   const setClockTo = (target: number) => {
     if (isWaitingForAI || isViewingPast || listBusy) return;
@@ -6488,10 +6515,46 @@ const GameViewer = ({
     // Back to the merged entry's starting minute: restore its first snapshot instead of landing (Q13).
     if (reverseListedAction({ kind: 'clock', from, to })) return;
     const snapshot = takeActionSnapshot();
-    trackPanelRun(landClockEdit({
-      from, to, calendar, thresholdStats: playedSideFor(globalStats, entityStats, resolveEntityText), location: currentLocation ?? null, book: currentBook(),
-    }, turnLandingPort(() => [], runtimeItems)));
+    trackPanelRun(landClockAt(from, to));
     addListedAction({ kind: 'clock', from, to }, snapshot);
+  };
+  /** Lands the live clock entries again from the re-rolled turn's end, after its page snapshot renders (Q14). */
+  const relandLiveClock = (play: AbortSignal) => {
+    const left = () => play.aborted || !mounted.current;
+    const run = (async () => {
+      // The page snapshot's effect is declared before this wait's, so the page commits first.
+      await awaitLandedWrites();
+      const { list, now, calendar: at, lay } = clockRelandRef.current;
+      const before = beforeLiveClock(list);
+      if (!before || left()) return;
+      lay(before);
+      const relanded = await relandClockEntries(list, now, {
+        snapshot: async () => {
+          await awaitLandedWrites();
+          return clockRelandRef.current.snapshot();
+        },
+        land: async (from, to) => !left() && clockRelandRef.current.land(from, to, play),
+      }, at);
+      if (relanded && !left()) setActionList(relanded);
+    })();
+    // The list and the send wait for it, a Stop included.
+    trackPanelRun(run);
+    return run;
+  };
+  /** The state before the first live clock entry. */
+  const beforeLiveClock = (list: typeof actionList) => list.find((entry) => entry.facts.kind === 'clock')?.snapshots[0]?.state;
+  /** `live` with the weather and cast from before the live clock entries: a stat re-roll's page (Q14). */
+  const withoutClockWorld = (live: GameState): GameState => {
+    const before = beforeLiveClock(clockRelandRef.current.list);
+    if (!before) return live;
+    const { weather, entityPositions, uniqueStates, genericStates, entityHides } = before;
+    return { ...live, weather, entityPositions, uniqueStates, genericStates, entityHides };
+  };
+  /** `live` as a choice re-roll's page keeps it: the state before the live clock entries, with the turn and the
+   *  player's own text as they stand now (Q14). */
+  const withoutLiveClock = (live: GameState): GameState => {
+    const before = beforeLiveClock(clockRelandRef.current.list);
+    return before ? { ...before, ...handWrittenOf(live), fullMessageHistory: live.fullMessageHistory, choices: live.choices } : live;
   };
 
   /**

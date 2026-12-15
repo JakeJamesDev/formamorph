@@ -7,7 +7,7 @@ import type { GameState, ItemRef, PersonaRef } from '@/types';
 import { i18n } from '@/i18n/instance';
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import { booleanValueLabel } from '@/lib/worldOptions';
-import { daypartAt, formatSpan, sameStoryMinute, type WorldCalendar } from '@/lib/gameClock';
+import { clampClockEdit, daypartAt, formatSpan, sameStoryMinute, type WorldCalendar } from '@/lib/gameClock';
 
 /** The item an action acted on: `key` is the authored or runtime item, `name` its display name when it ran (Q30). */
 export interface ActionItem {
@@ -425,6 +425,39 @@ export function mergingClockFrom<S>(list: ActionList<S>): number | undefined {
 /** The net clock change a turn's sent list carries: every clock entry's span, hidden ones included. */
 export const clockOffsetOf = <S>(list: readonly Pick<ListedAction<S>, 'facts'>[]): number =>
   list.reduce((sum, { facts }) => (facts.kind === 'clock' ? sum + facts.to - facts.from : sum), 0);
+
+/** How a re-roll lands the list's clock entries again. */
+export interface ClockRelanding<S> {
+  /** The state before the next landing, once the previous one has rendered. */
+  snapshot(): Promise<S>;
+  /** Lands one clock edit. False when the player left. */
+  land(from: number, to: number): Promise<boolean>;
+}
+
+/**
+ * `list` after its clock entries land again in order from `end`, the re-rolled turn's end (Q14). Each keeps its place,
+ * hidden flag and span, clamped at the opening, and its snapshot becomes the state before its new landing. An entry
+ * that comes out at the same minute lands nothing. Null when the player left.
+ */
+export async function relandClockEntries<S>(
+  list: ActionList<S>, end: number, steps: ClockRelanding<S>, calendar?: WorldCalendar,
+): Promise<ListedAction<S>[] | null> {
+  const next: ListedAction<S>[] = [];
+  let now = end;
+  for (const entry of list) {
+    if (entry.facts.kind !== 'clock') {
+      next.push(entry);
+      continue;
+    }
+    const from = now;
+    const to = clampClockEdit(from + entry.facts.to - entry.facts.from, from);
+    const snapshot = await steps.snapshot();
+    if (!sameStoryMinute(from, to, calendar) && !await steps.land(from, to)) return null;
+    next.push({ ...entry, facts: { kind: 'clock', from, to }, snapshots: [snapshot] });
+    now = to;
+  }
+  return next;
+}
 
 /** An item with its quantity, as a line shows it. */
 const countedLabel = (quantity: number, name: string): string =>

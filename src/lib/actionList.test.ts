@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addAction, clockOffsetOf, closeList, entryLine, mergingClockFrom, isActionSnapshot, listCounts, mapLiveSnapshots, mapSentSnapshots, recordSent, reopenSent, restoreLive, restoreSent,
-  reversalOf, toggleHidden, toldActions, toldLines, undoNewest, type ActionList, type ItemEditFacts, type ListedActionFacts,
+  relandClockEntries, reversalOf, toggleHidden, toldActions, toldLines, undoNewest, type ActionList, type ItemEditFacts, type ListedActionFacts,
 } from './actionList';
 
 const potion = { key: 'item:potion', name: 'Healing Potion' };
@@ -582,5 +582,50 @@ describe('clock edits in the Action List', () => {
       const sent = restoreSent({ t1: { told: true, entries: [list[0], entry] } });
       expect(sent.t1.entries.map((e) => e.facts.kind)).toEqual(['use']);
     }
+  });
+});
+
+describe('clock entries landing again after a re-roll (Q14)', () => {
+  const clock = (from: number, to: number): ListedActionFacts => ({ kind: 'clock', from, to });
+  /** Re-lands `list` from `end`, recording each landing; snapshot `r<i>` is the state before the i-th. */
+  async function reland(list: ActionList<string>, end: number, leaveAt = Infinity) {
+    const landed: [number, number][] = [];
+    let taken = 0;
+    const next = await relandClockEntries(list, end, {
+      snapshot: async () => `r${taken++}`,
+      land: async (from, to) => {
+        landed.push([from, to]);
+        return landed.length < leaveAt;
+      },
+    });
+    return { next, landed };
+  }
+
+  it('lands each clock entry again in list order, chained from the end, and leaves other entries as they were', async () => {
+    const list = toggleHidden(play([clock(10, 18), use, clock(18, 20)]).list, 'e2');
+    const { next, landed } = await reland(list, 12);
+    expect(landed).toEqual([[12, 20], [20, 22]]);
+    expect(next).toEqual([
+      { ...list[0], facts: clock(12, 20), snapshots: ['r0'] },
+      list[1],
+      { ...list[2], facts: clock(20, 22), snapshots: ['r1'], hidden: true },
+    ]);
+  });
+
+  it('clamps a backward entry at the opening and lands it as a correction', async () => {
+    const { next, landed } = await reland(play([clock(10, 4)]).list, 3);
+    expect(landed).toEqual([[3, 0]]);
+    expect(next?.[0].facts).toEqual(clock(3, 0));
+  });
+
+  it('keeps an entry that comes out at the same minute, landing nothing', async () => {
+    const { next, landed } = await reland(play([clock(10, 6), use]).list, 0);
+    expect(landed).toEqual([]);
+    expect(next?.map((entry) => entry.facts)).toEqual([clock(0, 0), use]);
+    expect(next?.[0].snapshots).toEqual(['r0']);
+  });
+
+  it('stops when the player leaves', async () => {
+    expect((await reland(play([clock(10, 12), use, clock(12, 13)]).list, 10, 1)).next).toBeNull();
   });
 });

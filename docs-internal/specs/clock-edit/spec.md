@@ -120,6 +120,10 @@ Settled with the user on 2026-12-15: Q1–Q11 in the grill after the prototype, 
 - **Re-roll start and end.** A stat or choice re-roll reads the turn's start from the state at its send, and its end as that start plus the narrated duration, never from the live clock. A stat re-roll writes the live clock to that end; a choice re-roll writes no clock. The stat re-roll's AI request reads the replayed run's advanced clock, as the live turn does. The choice re-roll's AI request reads the live clock on purpose: choices offer the player's next action, which happens after any clock edits.
 - **Offset home.** The offset is an optional number beside the narrated duration on the stored turn result; absent reads zero. It sits on the turn that absorbs the edits, the first turn sent after them.
 - **Re-roll with a live clock entry** (Q14). The re-roll restores the turn, then lands the live clock entries again in order, from the re-rolled turn's end. The entries keep their place on the list, and each entry's Undo snapshot becomes the state before its new landing.
+  - Each entry lands again with its own span, chained from the re-rolled end, and gets new `from` and `to`. A backward one clamps at the opening. A same-minute result stays on the list and lands nothing.
+  - The page snapshot commits first and holds the turn without the waits; the re-landing runs after it.
+  - A choice re-roll undoes no state, so nothing lands again. Its page snapshot arms from the first live clock entry's before snapshot, so the stored page never holds a wait.
+  - Only clock entries land again. Other live kinds after the turn keep today's re-roll behavior.
 - **Regenerate.** A regenerate of a turn that sent a clock entry restores that entry's after state, as for every Listed Action.
 - **Reach** (Q15). The clock entry reaches the narrator through the Action List chip, which only the thinking-off prompt carries today.
 - **Export shape.** Saves gain the clock Listed Action kind in the live and sent Action List, and a per-turn clock offset beside the narrated duration. Both are additive; no world shape changes.

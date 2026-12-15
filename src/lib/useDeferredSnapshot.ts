@@ -10,14 +10,14 @@ import { useEffect, useRef, useState } from "react";
  * narration) still snapshots them.
  *
  * `takeSnapshot` and `commit` are read through refs, so the effect fires only on the post-commit signal,
- * never merely because those callbacks were re-created on render.
+ * never merely because those callbacks were re-created on render. `adjust` changes the snapshot taken.
  */
 export function useDeferredSnapshot<S>(
   watch: unknown,
   takeSnapshot: () => S,
   commit: (snapshot: S) => void,
-): { arm: () => void } {
-  const armedRef = useRef(false);
+): { arm: (adjust?: (snapshot: S) => S) => void } {
+  const armedRef = useRef<false | ((snapshot: S) => S)>(false);
   const [armedNonce, setArmedNonce] = useState(0);
   const takeRef = useRef(takeSnapshot);
   const commitRef = useRef(commit);
@@ -25,10 +25,11 @@ export function useDeferredSnapshot<S>(
   commitRef.current = commit;
 
   useEffect(() => {
-    if (!armedRef.current) return;
+    const adjust = armedRef.current;
+    if (!adjust) return;
     armedRef.current = false;
-    commitRef.current(takeRef.current());
+    commitRef.current(adjust(takeRef.current()));
   }, [watch, armedNonce]);
 
-  return { arm: () => { armedRef.current = true; setArmedNonce((n) => n + 1); } };
+  return { arm: (adjust = (snapshot: S) => snapshot) => { armedRef.current = adjust; setArmedNonce((n) => n + 1); } };
 }

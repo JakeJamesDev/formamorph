@@ -55,6 +55,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Name a hidden entity in your action to show it again.** The same turn treats it as here. The story naming it keeps it hidden and out of the scene.
   - **Story Clock:**
     - **Set the story clock to an exact day and time from the clock's new Set Time tab.** Setting it back fixes a wrong clock without regen or ending Effects. Setting it back to where it started undoes the change.
+    - **Regenerate Stats and Regenerate Choices now keep a clock change you made after the turn.** The time passes again after the new stats, so regen counts it once. Undo still reverses it.
   - **The wiki and help window now list what a rewind puts back and what it keeps.** The How to Play page covers stats, World Options, items, memories, your own edits and script changes.
   - **Settings → Prompts now has a Movement group, with a new Player Move: Check prompt you can edit.** Location Change is now Player Move: Action, Narrated Move is Player Move: Narration, and Entity Location is Entity Move. The new prompt asks if the narration took you out of your location. Clear it to skip that question.
   - **The narrator now reads where each character is: here, nearby, elsewhere, or away.** The default narration prompt lists everyone in one Entities block with that line. In Custom Prompts, the Entities chip adds a **Roster** scope and a **Presence** option. The Test Bench's **AI Context** tab shows the block as **Entity Roster**.

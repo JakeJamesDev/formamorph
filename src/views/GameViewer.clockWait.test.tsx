@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseReply, sseResponse } from '@/test/aiTextFixtures';
@@ -212,5 +212,88 @@ describe('a Set Time from the clock', () => {
     await setTime(hour, minute);
     await waitFor(() => expect(gameplay().modifiers.ash).toHaveLength(1));
     expect(rows()).toEqual(['Used Tonic']);
+  });
+});
+
+describe('a live clock entry through a re-roll of the latest turn (Q14)', () => {
+  // The stat tracker's change, one per call: the turn's roll, then each re-roll's.
+  const grit = stat({ id: 'grit', name: 'Grit', value: 50 });
+  const rerollWorld: World = { ...harborWorld({ stats: [rest, mark, grit] }), traits: [nocturne] };
+
+  function stubRolls(rolls: readonly string[]) {
+    let asked = 0;
+    let drawn = 0;
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      if (!init?.body) return new Response(JSON.stringify({ data: [{ id: MODEL }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      const body = JSON.parse(init.body as string) as { messages: { role: string; content: string }[] };
+      const system = body.messages.find((m) => m.role === 'system')?.content ?? '';
+      if (system.startsWith('NARRATOR')) return sseResponse(sseReply('The night passes.'));
+      if (system.includes('stat tracker')) return sseResponse(sseReply(rolls[Math.min(asked++, rolls.length - 1)]));
+      // The turn's choices, then each re-roll's.
+      if (system.includes('player choice writer')) return sseResponse(sseReply(drawn++ ? '1. Sleep\n2. Watch' : '1. Wait\n2. Go'));
+      return sseResponse(sseReply('1. Wait\n2. Go'));
+    }));
+  }
+  /** The latest page's stored state. */
+  const page = () => gameplay().gameStates.at(-1)!;
+  const gritOf = (stats: readonly PlayerStat[] | undefined) => stats?.find((s) => s.id === 'grit')?.value;
+
+  async function reroll(name: 'Regenerate Stats' | 'Regenerate Choices') {
+    fireEvent.click(screen.getByRole('button', { name }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Regenerate Stats' })).toBeEnabled());
+  }
+
+  it('a stat re-roll lands the wait again on the re-rolled end: regen once for both spans, the page without the wait, Undo to the new roll', async () => {
+    renderGameViewer(rerollWorld, { inGameplay: <Probe /> });
+    stubRolls(['Grit: +3', 'Grit: +7']);
+    await playTurn('I look around.');
+    const end = gameplay().gameTime;
+    const turn = { rest: valueOf('rest')!, grit: valueOf('grit')! };
+    expect(turn.grit).toBe(53);
+    // The sun the turn's weather pass would set; nightfall clears it.
+    act(() => gameplay().setWeather('brightSun'));
+
+    await waitUntilNight();
+    await waitFor(() => expect(valueOf('mark')).toBe(1));
+    expect(gameplay().weather).toBe('clear');
+    await reroll('Regenerate Stats');
+
+    await waitFor(() => expect(valueOf('grit')).toBe(57));
+    expect(gameplay().gameTime).toBe(12);
+    expect(valueOf('rest')).toBe(turn.rest + 12 - end);
+    // The daypart flip's switch fired again in the new landing.
+    expect(valueOf('mark')).toBe(1);
+    expect(rows()).toEqual([`Waited ${12 - end} h`]);
+    await waitFor(() => expect(page().gameTime).toBe(end));
+    expect(gritOf(page().globalStats)).toBe(57);
+    expect(page().weather).toBe('brightSun');
+    expect(gameplay().weather).toBe('clear');
+
+    const undo = within(tray() as HTMLElement).getByRole('button', { name: 'Undo' });
+    await waitFor(() => expect(undo).toBeEnabled());
+    fireEvent.click(undo);
+    await waitFor(() => expect(gameplay().gameTime).toBe(end));
+    expect(valueOf('grit')).toBe(57);
+    expect(valueOf('rest')).toBe(turn.rest);
+    expect(valueOf('mark')).toBe(0);
+    expect(gameplay().weather).toBe('brightSun');
+  });
+
+  it('a choice re-roll keeps the wait as it landed, and stores the page with the new choices and without the wait', async () => {
+    renderGameViewer(rerollWorld, { inGameplay: <Probe /> });
+    stubRolls(['Grit: +3']);
+    await playTurn('I look around.');
+    const end = gameplay().gameTime;
+    const turnRest = valueOf('rest')!;
+    await waitUntilNight();
+    await waitFor(() => expect(valueOf('mark')).toBe(1));
+
+    await reroll('Regenerate Choices');
+    await waitFor(() => expect(page().choices).toEqual(['Sleep', 'Watch']));
+    expect(gameplay().gameTime).toBe(12);
+    expect(valueOf('rest')).toBe(turnRest + 12 - end);
+    expect(page().gameTime).toBe(end);
+    expect(page().globalStats.find((s) => s.id === 'rest')?.value).toBe(turnRest);
+    expect(rows()).toEqual([`Waited ${12 - end} h`]);
   });
 });
