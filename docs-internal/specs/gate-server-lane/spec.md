@@ -39,6 +39,10 @@ The lane is visible and switchable on the fmctl control page, and it can also be
 | Q13 | Prepare's gates stay on the main PC. Spec review evidence: prepare checks main between gates, can rebase and restart in place, and refuses a gate that changed tracked files. A once-synced server copy breaks all three. |
 | Q14 | The ignored `.env*` files never go to the server. Server runs test like CI. |
 | Q15 | Four tickets: 01 → 02 → 03, and 04 after 02. All of them edit the gate runner or the server claim script. |
+| Q17 | Ticket 01's interim shapes, replaced by 02 and 03: one reused scratch checkout per repo on the server, reset with git's own checkout and clean (its files are copies of local ones, so this is reuse, not a delete); `node_modules` linked from the measurement clone when the lockfile matches, else one kept `npm ci`; a transport failure re-joins the local queue at the back; a busy claim is retried every 10 s while the run waits, an unreachable server is not. |
+| Q18 | Ticket 02: arrival order for the server holds within a repo; across repos the first run to ask a free claim gets it. A run re-queued after an outage stays local for the rest of its life. A stream that ends after the last gate's exit frame is complete, not an outage. A runner heartbeat (5 s) lets the server kill a silent run's group after 30 s; no sshd change. |
+| Q19 | Ticket 04: Off is the file `/srv/gate-lane/ctl/off` (dir fmctl:ben 2775). The server checks it before the lock and answers a new `F` frame; the runner then waits for the local lane, logs no outage, and prints one line. A held claim finishes (Q12). Ticket 03 adds the `F` frame in `gate_lane.py` and `ticket_gates.py`; 04 owns fmctl only. The tile shows the server flag only, never a repo's `remoteLane.on`. |
+| Q20 | Ticket 03: self-runs pass `--project`, so `affectedTests.mjs` skips the record and no self-run narrows today. 03 builds the per-ticket worktree and the kept record and proves narrowing with a record-reading test gate plus one manual full-gate server run; making self-runs narrow is a follow-up in the formamorph repo. A server worktree goes to `/srv/trash` when its `ticket/*` branch is gone locally (each run sends the list) or after 7 idle days. The node_modules cache key hashes the lockfile, `patches/` and the server's Node version; an unlinked entry idle 7 days goes to trash. The Q17 interim shapes (measurement-clone link, `work/<repo>`, `stamps/`) go to trash on deploy. |
 | Q16 | The tickets are built as plain sessions in `~/.claude`, not through `/implement`: that repo has no ticket config. Each session edits and commits there directly. The server-side scripts keep their source in `~/.claude` and are deployed to server-pc by the ticket that changes them. |
 
 ## User Stories
@@ -103,13 +107,13 @@ The lane is visible and switchable on the fmctl control page, and it can also be
 
 **Server setup**
 
-- **Linux node_modules cache.** One installed `node_modules` per lockfile hash, linked into each ticket worktree. A new hash runs `npm ci` once. Node matches the main PC's version (24.18.0 installed 2026-12-15).
-- **Cleanup.** A ticket's server worktree is moved to the server trash after the ticket lands or when it has been idle for a set time. No permanent deletes.
+- **Linux node_modules cache.** One installed `node_modules` per key (lockfile, `patches/` and the server's Node version, Q20), linked into each ticket worktree. A new key runs `npm ci` once. Node matches the main PC's version (24.18.0 installed 2026-12-15).
+- **Cleanup.** A ticket's server worktree moves to `/srv/trash` when its `ticket/*` branch is gone locally or after 7 idle days. An install no worktree links to moves there after 7 idle days. No permanent deletes.
 
 **Config and fmctl**
 
 - The repo's ticket config gains a `remoteLane` entry (host, on/off). No entry or off means local only (Q11).
-- fmctl gains a gate-lane tile and an Off/On button (Q10, Q11). The tile reads the claim and a small status file the run writes (repo, branch, start time). The button writes an Off flag that the claim call reads. Off during a run shows "stopping" until the claim drops (Q12). The gate switch and the GPU switch are independent.
+- fmctl gains a gate-lane tile and an Off/On button (Q10, Q11). The tile probes the claim lock with a shared non-blocking lock and reads the claim's status file (repo, branch, start time) only while the claim is held. The button creates or removes the Off flag `/srv/gate-lane/ctl/off` (Q19). fmctl's source lives in `~/.claude/fmctl/`. Off during a run shows "stopping" until the claim drops (Q12). The gate switch and the GPU switch are independent.
 - Vitest keeps its half-the-threads worker setting, which gives 12 workers on the server.
 - The gate-run log gains `host` per run, and `outage` (with the lane it left) for a re-queued run. `wait` covers the whole time to the lane that finished it.
 
@@ -129,11 +133,11 @@ The lane is visible and switchable on the fmctl control page, and it can also be
   - The local runner is killed during a server run → the claim drops and the next run can take the server.
   - Two repos → one server run at a time.
   - Uncommitted and untracked files reach the server worktree. Ignored files do not.
-  - Two consecutive server runs → the second narrows from the server's record.
+  - Two consecutive server runs → the second narrows from the server's record. Proven with a record-reading gate and a manual full-gate run, since self-runs skip the record today (Q20).
   - The gate note comes back to the local path.
 - Each guard is proven by a mutation that removes it and makes a test fail (test-bar).
 - Existing tests and mutation tables that copy lock lines or wait wording (the prepare and landing verify tables and their tests) are updated with the change, not deleted.
-- fmctl has no automated tests today. The tile's state endpoint and the Off flag get new tests against a temp state directory.
+- fmctl's tile state endpoint and the Off flag have tests against a temp state directory.
 - The fake runs on Windows, so the Linux shell, the Linux `node_modules` cache and the process-group kill are not reached by the seam. One manual check on server-pc covers them before landing: a real self-run, a killed runner, and an Off press mid-run.
 - Prior art: the existing prepare, landing and cross-repo hook tests, which build temp repos and run the CLIs with fake gate commands.
 
@@ -154,3 +158,6 @@ The lane is visible and switchable on the fmctl control page, and it can also be
 - Per run, a server result arrives about 2.5 minutes later than a local full suite. The gain comes from no queue wait and a free main-PC CPU, not from faster runs.
 - With Q13, the server takes only self-runs, which use the review gate list. Prepare's full gate list stays local.
 - A spec review (2026-12-15) found the prepare, record, lock-scope, queue-head, cross-repo, orphan and test-table gaps folded in above.
+- formamorph's `.env` is tracked, so it rides in every bundle as committed history. It holds only the public `VITE_API_URL_*` values. Q14 covers the ignored `.env*` files.
+- Ticket 03 fixed an empty bundle from ticket 01: a new ticket whose HEAD was an ancestor of refs the server held sent nothing.
+- The lane was turned on for formamorph on 2026-12-15 (`remoteLane` in its ticket config).
