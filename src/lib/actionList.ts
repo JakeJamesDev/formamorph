@@ -234,11 +234,17 @@ export function closeList<S>(list: ActionList<S>): { sent: ListedAction<S>[]; li
 export interface ToldAction {
   facts: ListedActionFacts;
   count: number;
+  /** A clock entry's last-scene time in elapsed hours: the first clock entry's `from`, hidden ones included (Q17). */
+  scene?: number;
 }
 
 /** The entries a send tells the AI: the shown ones of a told kind, in list order. */
-export const toldActions = <S>(list: ActionList<S>): ToldAction[] =>
-  list.filter((entry) => !entry.hidden && !neverTold(entry.facts.kind)).map(({ facts, count }) => ({ facts, count }));
+export function toldActions<S>(list: ActionList<S>): ToldAction[] {
+  const first = list.find((entry) => entry.facts.kind === 'clock')?.facts;
+  const scene = first?.kind === 'clock' ? first.from : undefined;
+  return list.filter((entry) => !entry.hidden && !neverTold(entry.facts.kind))
+    .map(({ facts, count }) => (facts.kind === 'clock' && scene !== undefined ? { facts, count, scene } : { facts, count }));
+}
 
 /** The told entries' lines, one per entry, as the narration request carries them under the wrapper (Q19). */
 export const toldLines = (told: readonly ToldAction[], calendar?: WorldCalendar): string =>
@@ -379,7 +385,7 @@ export function listCounts<S>(list: ActionList<S>): { shown: number; hidden: num
 const counted = (quantity: number, name: string) => (quantity > 1 ? fixedEnglish(`${quantity}× ${name}`) : name);
 
 /** The entry's line as the narration request tells it (Q7). A repeat adds ×N. */
-function toldLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>, calendar?: WorldCalendar): string {
+function toldLine(entry: ToldAction, calendar?: WorldCalendar): string {
   const { facts } = entry;
   const ownerPrefix = facts.kind === 'stat' || facts.kind === 'trait' ? (facts.owner ? fixedEnglish(`${facts.owner.name}’s `) : '') : '';
   const text = (() => {
@@ -399,11 +405,21 @@ function toldLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>, calenda
       case 'option': return `${facts.option.name} ${facts.from.name} → ${facts.to.name}`;
       case 'clock': return facts.to >= facts.from
         ? fixedEnglish(`${spanWords(facts.to - facts.from)} passed`)
-        // A backward net change is a correction (Q6). The daypart word names the new time without a clock numeral.
-        : fixedEnglish(`Time correction: it is ${daypartAt(facts.to, calendar)}, ${spanWords(facts.to - facts.from)} earlier than the last scene`);
+        : correctionLine(facts.to, facts.to - (entry.scene ?? facts.from), calendar);
     }
   })();
   return entry.count > 1 ? `${text} ×${entry.count}` : text;
+}
+
+/**
+ * A backward edit's line (Q6): the new daypart, and `net`, the signed distance from the last scene (Q17). The daypart word
+ * names the new time without a clock numeral.
+ */
+function correctionLine(to: number, net: number, calendar?: WorldCalendar): string {
+  const now = daypartAt(to, calendar);
+  const minutes = Math.round(net * 60);
+  if (minutes === 0) return fixedEnglish(`Time correction: it is ${now}, the same time as the last scene`);
+  return fixedEnglish(`Time correction: it is ${now}, ${spanWords(net)} ${minutes < 0 ? fixedEnglish('earlier') : fixedEnglish('later')} than the last scene`);
 }
 
 /** A span of story hours in words, to the minute: `1 day and 4 hours`, `15 minutes`. */

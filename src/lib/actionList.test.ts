@@ -561,6 +561,32 @@ describe('clock edits in the Action List', () => {
     expect(toldLines(toldActions(play([wait(10, 7), wait(7, 12)]).list))).toBe('- 2 hours passed');
   });
 
+  describe('a correction measures from the last scene, not the previous clock entry (Q17)', () => {
+    // An 08:00 opening: 12 elapsed hours is 20:00.
+    const told = (list: ActionList<string>) => toldLines(toldActions(list)).split('\n');
+
+    it('tells the second of two stacked corrections its full distance from the last scene', () => {
+      expect(told(play([wait(12, 10), use, wait(10, 7)]).list)).toEqual([
+        '- Time correction: it is evening, 2 hours earlier than the last scene',
+        '- Used Healing Potion',
+        '- Time correction: it is afternoon, 5 hours earlier than the last scene',
+      ]);
+    });
+
+    it('tells a correction whose net change is forward as later, and keeps per-entry wait spans', () => {
+      expect(told(play([wait(7, 9), use, wait(9, 10), use, wait(10, 8)]).list)).toEqual([
+        '- 2 hours passed', '- Used Healing Potion', '- 1 hour passed', '- Used Healing Potion',
+        '- Time correction: it is afternoon, 1 hour later than the last scene',
+      ]);
+      expect(told(play([wait(7, 9), use, wait(9, 7)]).list).at(-1)).toBe('- Time correction: it is afternoon, the same time as the last scene');
+    });
+
+    it('measures from a hidden clock entry too, since it moved the clock', () => {
+      const list = toggleHidden(play([wait(12, 14), use, wait(14, 10)]).list, 'e0');
+      expect(told(list)).toEqual(['- Used Healing Potion', '- Time correction: it is evening, 2 hours earlier than the last scene']);
+    });
+  });
+
   it('names the clock the next edit merges into, only when the newest entry is a clock edit', () => {
     expect(mergingClockFrom(play([wait(10, 11)]).list)).toBe(10);
     expect(mergingClockFrom(play([wait(10, 11), use]).list)).toBeUndefined();

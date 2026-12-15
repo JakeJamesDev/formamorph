@@ -43,6 +43,8 @@ Settled with the user on 2026-12-15: Q1–Q11 in the grill after the prototype, 
 | Q13 | A merged clock entry that returns to its starting time restores the state from before its first edit and leaves the list, as Undo does. |
 | Q14 | A stat or choice re-roll of the last turn while a clock entry is live lands the clock edit again on top of the re-rolled turn. |
 | Q15 | Clock entries reach the narrator wherever the Action List does today: thinking mode off, not plan, inline or Chat. Widening that reach is a separate effort for every kind. |
+| Q16 | A stat re-roll of the last turn applies every live Listed Action again, in list order, on top of the re-rolled turn, not only clock entries. Each entry's Undo snapshot becomes the state before its new landing. Settled 2026-12-15 after the gap triage. |
+| Q17 | A correction line measures its span from the last scene's time, not from the previous clock entry. Settled 2026-12-15 after the gap triage. The origin is the first clock entry in the live list, hidden entries included. A correction whose net change is forward keeps the correction frame and says "later than the last scene": a "passed" line would double-count earlier waits. A net-zero correction says "the same time as the last scene". |
 | UI | Prototype variant D: the clock label is the trigger and opens the Wait / Set Time popover. |
 
 ## User Stories
@@ -123,7 +125,7 @@ Settled with the user on 2026-12-15: Q1–Q11 in the grill after the prototype, 
   - Each entry lands again with its own span, chained from the re-rolled end, and gets new `from` and `to`. A backward one clamps at the opening. A same-minute result stays on the list and lands nothing.
   - The page snapshot commits first and holds the turn without the waits; the re-landing runs after it.
   - A choice re-roll undoes no state, so nothing lands again. Its page snapshot arms from the first live clock entry's before snapshot, so the stored page never holds a wait.
-  - Only clock entries land again. Other live kinds after the turn keep today's re-roll behavior.
+  - Every live kind lands again (Q16, ticket 06), not only clock entries. A stat edit lands its absolute `to`; an equal value stays and lands nothing. Hidden entries land too. Repeats land once each. Scripts fire again, since the re-roll replaced their effects. An entry that can no longer land (item gone, gate closed, travel refused) leaves the list with a system log line. A persona entry lands again only where the re-roll wrote over what it moved. A manual stat edit keeps its own rule: it patches the latest page as authoritative post-turn state, so a re-landed edit patches the re-rolled page too. Before 06, a stat re-roll wrote over live stat edits, trait switches and item uses, and their Undo returned the replaced roll; this predates Clock Edit. A wait then a travel also left the re-rolled page with the post-travel location and the pre-wait cast.
 - **Regenerate.** A regenerate of a turn that sent a clock entry restores that entry's after state, as for every Listed Action.
 - **Reach** (Q15). The clock entry reaches the narrator through the Action List chip, which only the thinking-off prompt carries today.
 - **Export shape.** Saves gain the clock Listed Action kind in the live and sent Action List, and a per-turn clock offset beside the narrated duration. Both are additive; no world shape changes.
