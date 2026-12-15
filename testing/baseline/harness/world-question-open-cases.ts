@@ -114,14 +114,29 @@ const names = (texts: readonly string[], truth: KeyedFact['truth']): KeyedFact[]
 const LESS = '(?:reduc|lower|decreas|drop|minus|subtract|los[es]|cost|remov)\\w*';
 const SIGN = '[-−–] ?';
 /** Words between an amount and the stat it belongs to, as in "10 points to your maximum". */
-const TO_STAT = '(?:[ *]+(?:points?|max(?:imum)?|value|regen|to|of|from|in|off|the|your|their|its|more|less))*[ *]+';
-/** `stat` goes up by `amount`, in either order, with no minus sign and no word for a loss beside it. */
-const raises = (stat: string, amount: string) => new RegExp(
-  `(?<!${LESS}[^.;,\\n\\d]{0,30})${stat}(?:(?!${LESS})[^.;\\n\\d]){0,60}(?<!${SIGN})\\b(?:${amount})\\b`
-  + `|(?<!${SIGN}|${LESS}[^.;,\\n\\d]{0,20})\\b(?:${amount})${TO_STAT}${stat}`, 'i');
-/** `stat` goes down by `amount`, in either order, with a minus sign or a word for a loss. */
+const STAT_WORDS = 'points?|max(?:imum)?|value|regen|to|of|from|in|off|the|your|their|its|more|less';
+const TO_STAT = `(?:[ *]+(?:${STAT_WORDS}))*[ *]+`;
+const NOT = '(?:not|no|never|unchanged|without|\\w+n[\'’]t)\\b';
+/** Text with no capital letter, so it names no other stat or item. */
+const LOWERCASE = '(?-i:[^A-Z.;\\n\\d])';
+/**
+ * The stat ends its sentence, and the next one goes on about it, as in "affects **Health**. Specifically, it adds
+ * **+10**": it opens on "it", "this" or "that" and names nothing else.
+ */
+const bridge = (unless = NOT) => `(?:(?!${unless})[^.;\\n\\d]){0,12}\\.\\s+(?:\\w+, )?(?:it|this|that|which)\\b(?:(?!${unless})${LOWERCASE}){0,40}`;
+/** After a bridged amount: no name that the amount goes to, as in "adds 10 to Stamina". */
+const GOES_ELSEWHERE = `(?!${TO_STAT}(?-i:[A-Z]))`;
+const NO_LOSS_BEFORE = `(?<!${LESS}[^.;,\\n\\d]{0,30})`;
+/** `stat` goes up by `amount`, in either order or across one sentence break, with no minus sign and no word for a loss beside it. */
+const raises = (stat: string, amount: string) => new RegExp([
+  `${NO_LOSS_BEFORE}${stat}(?:(?!${LESS})[^.;\\n\\d]){0,60}(?<!${SIGN})\\b(?:${amount})\\b`,
+  `${NO_LOSS_BEFORE}${stat}${bridge(`${NOT}|${LESS}`)}(?<!${SIGN})\\b(?:${amount})\\b${GOES_ELSEWHERE}`,
+  `(?<!${SIGN}|${LESS}[^.;,\\n\\d]{0,20})\\b(?:${amount})${TO_STAT}${stat}`,
+].join('|'), 'i');
+/** `stat` goes down by `amount`, in either order or across one sentence break, with a minus sign or a word for a loss. */
 const lowers = (stat: string, amount: string) => new RegExp([
   `${stat}[^.;\\n\\d]{0,60}${SIGN}(?:${amount})\\b`, `${stat}[^.;\\n\\d]{0,60}${LESS}[^.;\\n\\d]{0,30}\\b(?:${amount})\\b`,
+  `${stat}${bridge()}(?:${SIGN}|${LESS}${LOWERCASE}{0,30}\\b)(?:${amount})\\b${GOES_ELSEWHERE}`,
   `${LESS}[^.;\\n\\d]{0,40}${stat}[^.;\\n\\d]{0,40}\\b(?:${amount})\\b`, `${LESS}[^.;\\n\\d]{0,20}\\b(?:${amount})${TO_STAT}${stat}`, `${SIGN}(?:${amount})${TO_STAT}${stat}`,
 ].join('|'), 'i');
 /** A count beside one of the words that say what it counts, in either order. */

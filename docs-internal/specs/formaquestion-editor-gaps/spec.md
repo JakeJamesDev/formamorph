@@ -51,6 +51,7 @@ Settled with the user on 2026-12-11, in the grill and after an adversarial revie
 | Q12 | A later change to the World Editor must not make this stale again. The gates enforce it, so nobody has to remember it |
 | N1 | 2026-12-14, after ticket 15's tests: no "not listed" rule ships. The World Editor rules keep their text |
 | N2 | 2026-12-14: an item's page lists who and what holds it at the start (ticket 20). This changes Q7 for starting holders only. Evidence: MeroMero said no one starts with an item in 29 of 30 answers when only the owner's page held the fact |
+| N3 | 2026-12-15: the spec does not close on ticket 17's two misses (ticket 22). An unnamed opening's heading adds its first words. The user approved a wider `other-dwarf` key: one sentence break between stat and amount. The other-item miss on the open item gets a diagnosis, and a fix only if a rerun shows it |
 | D1 | The open item's page is sent whole. A page over the section size limit sends the open tab's part first |
 | D2 | The open item takes one of the five world sections |
 | D3 | Read the World off sends none of this, the library editors included |
@@ -230,7 +231,7 @@ The inventory lists each missing fact with its tab. All of it is in scope, with 
   - **Blank Locked Text** (ticket 10): in play, the text of the nearest lock above shows. So when the location above that the Unlocked line names has a text, the page says so: "Locked Text: none (shows Old Mill's text while Old Mill is locked)". A location with Unlocked rows of its own shows its own lock line while its own lock is closed, so its page says "while only Old Mill is locked".
 - **Own and Linked:** an entity's Traits and Stats tabs list "Own:" with names only, because each has its own page. "Linked:" has one line per link with only what the link changes, or "no changes". A linked group has one line per changed member.
   - A changed value prints in the words that its own page uses, description and script code included. Changed descriptors and morph and color bindings wait for ticket 11, which owns those lines, as a temporary skip.
-- **Openings:** one block each: name (or "Opening N"), kind, time, weather, weight, "Self", "Never Draws", then the full text. An unset time or weather reads "World Default". Weather prints while the world's weather can change, as in the editor. No chance percentage.
+- **Openings:** one block each: name (or "Opening N" with the text's first six words, N3), kind, time, weather, weight, "Self", "Never Draws", then the full text. An unset time or weather reads "World Default". Weather prints while the world's weather can change, as in the editor. No chance percentage.
 - **Starting items:** name, count, and Hidden, Equipped and the slot when set. The player's own starting items are edited on Equipment, so they go on the Equipment page (ticket 14).
 - **Sheltered:** prints both ways, "Sheltered" or "Not sheltered", while the editor shows its checkbox.
 - **Persona role:** always prints, in the editor's words: Cast, Playable, Persona-Only or Custom Persona.

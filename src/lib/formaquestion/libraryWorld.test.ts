@@ -75,7 +75,7 @@ describe('the tabs and fields a library editor hides', () => {
   };
 
   const description = '**Player Description:** A ferryman.';
-  const opening = '### Openings\n**Opening 1** · Narration · Time: World Default · Weight: 1\nThe ferry waits.';
+  const opening = '### Openings\n**Opening 1** ("The ferry waits.") · Narration · Time: World Default · Weight: 1\nThe ferry waits.';
 
   it('leaves the world-only tabs and fields off a library entity page', () => {
     expect(textOf(ivo, 'entity', 'ivo', true)).toBe(

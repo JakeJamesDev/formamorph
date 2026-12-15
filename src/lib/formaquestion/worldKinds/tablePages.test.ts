@@ -212,7 +212,7 @@ describe('a filled entity', () => {
 
       You knock.
 
-      **Opening 2** · Player Action · Time: World Default · Weather: World Default · Weight: 1 · Self
+      **Opening 2** ("I wait by the wall.") · Player Action · Time: World Default · Weather: World Default · Weight: 1 · Self
       I wait by the wall."
     `);
   });
@@ -292,7 +292,7 @@ describe('a filled entity', () => {
 
       You knock.
 
-      **Opening 2** · Player Action · Time: World Default · Weather: World Default · Weight: 1 · Self
+      **Opening 2** ("I wait by the wall.") · Player Action · Time: World Default · Weather: World Default · Weight: 1 · Self
       I wait by the wall."
     `);
   });

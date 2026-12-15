@@ -99,6 +99,36 @@ describe('an answer in the model\'s own words', () => {
   ])('%s: fails "%s"', (id, answer) => expect(scoreOf(id, answer)).toBe(false));
 });
 
+describe('a stat and its amount across one sentence break', () => {
+  const scoreOf = (id: string, answer: string) => scoreWorldAnswer(plainAnswer(answer), OPEN_CASES.find((c) => c.id === id)!).correct;
+  const DWARF = 'The Dwarf trait affects the **Max Health** stat. Specifically, it adds **+10** to it.';
+
+  it.each([
+    ['other-dwarf', DWARF],
+    ['other-dwarf', 'It changes **Health**. It adds 10 points.'],
+    ['other-dwarf', 'It changes **Health**. It gives a flat +10 bonus.'],
+    ['mod-ring', 'It affects **Health**. It adds **+10**. It also affects **Faith**. It removes **10**.'],
+    ['mod-ring', 'It raises Health by 10. It changes Faith as well. It is **-10**.'],
+  ])('%s: passes "%s"', (id, answer) => expect(scoreOf(id, answer)).toBe(true));
+
+  it.each([
+    ['other-dwarf', DWARF.replace('Max Health', 'Max Stamina')],
+    ['other-dwarf', DWARF.replace('+10', '+5')],
+    ['other-dwarf', DWARF.replace('+10', '-10')],
+    ['other-dwarf', DWARF.replace('adds', 'removes')],
+    ['other-dwarf', 'It does not change Health. It adds 10 to Stamina.'],
+    ['other-dwarf', 'It adds +5 to Health. It also adds 10 to Stamina.'],
+    ['other-dwarf', 'Health is unchanged. Stamina gets +10.'],
+    ['other-dwarf', 'Health: no. Stamina: +10.'],
+    ['other-dwarf', 'It affects Health. Stamina gets +10.'],
+    ['other-dwarf', 'It affects Health. It gives Stamina +10.'],
+    ['mod-ring', 'Health +10. Faith is affected. Stamina is -10.'],
+    ['mod-ring', 'Health +10. Faith is affected. It lowers Stamina by 10.'],
+    ['mod-ring', 'It raises Health by 10. It changes Faith as well. It is **+10**.'],
+    ['mod-ring', 'It raises Health by 10. It changes Faith as well. It is **-20**.'],
+  ])('%s: fails "%s"', (id, answer) => expect(scoreOf(id, answer)).toBe(false));
+});
+
 describe('the holder of the Cold Iron Dagger', () => {
   const scoreOf = (answer: string) => scoreWorldAnswer(plainAnswer(answer), OPEN_CASES.find((c) => c.id === 'holder-dagger')!).correct;
 
