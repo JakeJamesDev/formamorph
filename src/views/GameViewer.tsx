@@ -7009,7 +7009,7 @@ const GameViewer = ({
         },
         landClock: async (from, to) => !left() && listRelandRef.current.landClock(from, to, play),
         land: async (entry) => (left() ? 'left' : listRelandRef.current.land(entry, personaAfter.get(entry.id)!)),
-        dropped: (entry) => addSystemLogEntry(i18n.t(($) => $.play.gameView.log.notLandedAgain, { action: entryLine({ ...entry, count: 1 }) })),
+        dropped: (entry) => !left() && addSystemLogEntry(i18n.t(($) => $.play.gameView.log.notLandedAgain, { action: entryLine({ ...entry, count: 1 }) })),
       }, at);
       if (relanded && !left()) setActionList(relanded);
     })();
