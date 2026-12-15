@@ -1,6 +1,7 @@
 # Spec: Formaquestion Editor Gaps
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-15, tickets 01–22, last landing 177854710. Review: spec text corrected, and one item-page label fixed (f72013a9d). Closed with world-options at 9/15 under the Q8 bar, by the user's call. 3 gaps deferred to the backlog. Lint green on 2026-12-15; test red on one tooling test under load (scripts/selectionReplay.test.mjs), green alone.
 Spec session: formaquestion-editor-gaps — spec
 
 Evidence, field by field with tab names: [inventory.md](inventory.md). It is the checklist for every page in this spec.
@@ -226,11 +227,11 @@ Today the compiler accepts a World Option source link that does nothing, and a p
 The inventory lists each missing fact with its tab. All of it is in scope, with these notes:
 
 - **Item:** who starts with the item goes on the owner's page. Since N2, the item's page also lists its starting holders, in a bold "Starting holders:" block (ticket 20).
-- **Routines:** every Routine of an entity prints, in order, with its name and conditions (ticket 07). Until then, only the first one prints.
+- **Routines:** every Routine of an entity prints, in order, with its name and conditions (ticket 07).
 - **Location conditions:** the Enabled and Unlocked gates of a location above also apply to the locations inside it. So a page names the nearest location above that has the gate: "Enabled: none (follows Old Mill)". A location with rows of its own prints them and then names it too, such as "also needs Old Mill".
   - **Blank Locked Text** (ticket 10): in play, the text of the nearest lock above shows. So when the location above that the Unlocked line names has a text, the page says so: "Locked Text: none (shows Old Mill's text while Old Mill is locked)". A location with Unlocked rows of its own shows its own lock line while its own lock is closed, so its page says "while only Old Mill is locked".
 - **Own and Linked:** an entity's Traits and Stats tabs list "Own:" with names only, because each has its own page. "Linked:" has one line per link with only what the link changes, or "no changes". A linked group has one line per changed member.
-  - A changed value prints in the words that its own page uses, description and script code included. Changed descriptors and morph and color bindings wait for ticket 11, which owns those lines, as a temporary skip.
+  - A changed value prints in the words that its own page uses, description and script code included. Changed descriptors and morph and color bindings print too (ticket 11).
 - **Openings:** one block each: name (or "Opening N" with the text's first six words, N3), kind, time, weather, weight, "Self", "Never Draws", then the full text. An unset time or weather reads "World Default". Weather prints while the world's weather can change, as in the editor. No chance percentage.
 - **Starting items:** name, count, and Hidden, Equipped and the slot when set. The player's own starting items are edited on Equipment, so they go on the Equipment page (ticket 14).
 - **Sheltered:** prints both ways, "Sheltered" or "Not sheltered", while the editor shows its checkbox.
@@ -364,12 +365,12 @@ A good test here reads what goes out: the request body or the page text. It does
 
 ## Further Notes
 
-- **Size:** the largest page in the bundled worlds is under 3,000 characters today, so a split page will be rare there. Pages will grow, so measure again before the close.
-- **Gaps found by the landed tickets:** the user ruled that ticket 19 fixes the first three. The location under two locks stays as it is, because it is rare. A linked row in a name list reads "Courage (Mara, linked)".
+- **Size:** ticket 17 measured again at the close. The largest page is Emberwatch's World Details at 14,379 characters, the only page over 6,000. The largest item page is 3,063.
+- **Gaps found by the landed tickets:** the user ruled that ticket 19 fixes the first three, and it did. Below, each as it was found. The location under two locks stays as it is, because it is rare. A linked row in a name list reads "Courage (Mara, linked)".
   - The trait "used by" list (ticket 11) has its own list of the places that hold Conditions. A new place fails the typecheck in its own field table, but nothing fails for this list. The trait page would then leave out a user in silence, against Q12.
   - The tab name lists (ticket 14) leave out linked Blueprint rows, which the Stats and Traits tabs show under an entity.
   - The 50 ms rebuild target has little room. On the largest bundled world, ticket 14 measured 19 to 47 ms alone and 61 to 64 ms under parallel gates, where the test failed.
-    - The Preset check (ticket 13) adds about 12 ms for one Preset of four values on that world. No bundled world has a Preset, so the test does not see this cost. A large world with two or more Presets goes over 50 ms. The rebuild runs after a pause in editing, so the author can see a short stall.
+    - The Preset check (ticket 13) adds about 12 ms for one Preset of four values on that world. No bundled world has a Preset, so the test does not see this cost. Ticket 19 cut the check to about 4.5 ms for three Presets, and the rebuild test now adds three Presets.
     - With the Placeholder pages in, ticket 12 measured about 26 ms alone. The test failed again beside the full gates.
   - A location under two locks (ticket 10): while the nearer lock is open, the game shows the farther lock's text. The page names only the nearer one.
 - **Preset check, found by ticket 19 and fixed outside the tickets:** the editor's Preset check now reads the world's start time and weather for a trait row's Conditions. The Preset page uses the same check.

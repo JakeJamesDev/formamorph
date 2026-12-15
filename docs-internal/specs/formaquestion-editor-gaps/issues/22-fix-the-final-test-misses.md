@@ -1,6 +1,6 @@
 # 22: Fix the Final Test Misses
 
-Status: ready-for-human
+Status: done
 Base: 27c30f5aa
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

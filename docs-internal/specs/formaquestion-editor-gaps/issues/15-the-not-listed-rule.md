@@ -1,6 +1,6 @@
 # 15: The "Not Listed" Rule
 
-Status: ready-for-human
+Status: done
 Blocked by: 07, 08, 09, 10, 11, 12, 13, 14
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
