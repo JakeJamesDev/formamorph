@@ -3,7 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 import { createSelectionWorld, INCLUSION_DESCRIPTION, SELECTION_CASES } from './narration-selection-fixture';
-import { createProbeTransport, LM_STUDIO_PROBE_ENDPOINT, prepareNarrationToolCallCase, runNarrationToolCallTrial, type ProbeTrialEvidence } from './narration-tool-call-probe';
+import { createProbeTransport, LOCAL_PROBE_ENDPOINT, prepareNarrationToolCallCase, runNarrationToolCallTrial, type ProbeTrialEvidence } from './narration-tool-call-probe';
+import { loadedModelMetadata } from './localEndpoint.mjs';
 
 // Gemma 4 opens thinking with this token (model chat_template.jinja).
 const CHANNEL_OPEN = '<|channel>thought\n';
@@ -53,12 +54,9 @@ const started = performance.now();
 const save = () => writeFileSync(path, JSON.stringify({ sourceRevision, model, modelMetadata, prefills: PREFILLS, channelOpen: CHANNEL_OPEN,
   entityOrder, cases: SELECTION_CASES, seeds, prepared, plannedTrials: jobs.length, durationMs: performance.now() - started, trials }, null, 2) + '\n');
 if (live) {
-  const response = await fetch('http://127.0.0.1:1234/api/v1/models', { signal: AbortSignal.timeout(10_000) });
-  if (!response.ok) throw new Error(`Inventory HTTP ${response.status}`);
-  const inventory = await response.json() as { models: Array<{ loaded_instances: Array<{ id: string }> }> };
-  modelMetadata = inventory.models.find((item) => item.loaded_instances.some(({ id }) => id === model));
+  modelMetadata = await loadedModelMetadata(LOCAL_PROBE_ENDPOINT, model);
   if (!modelMetadata) throw new Error(`Model is not loaded: ${model}`);
-  const transport = createProbeTransport({ endpoint: LM_STUDIO_PROBE_ENDPOINT });
+  const transport = createProbeTransport({ endpoint: LOCAL_PROBE_ENDPOINT });
   save();
   for (const [index, job] of jobs.entries()) {
     const trial = await runNarrationToolCallTrial({ ...job.input, transport });

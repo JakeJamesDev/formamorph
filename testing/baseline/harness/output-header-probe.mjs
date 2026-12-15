@@ -22,7 +22,7 @@
 //
 // Usage:
 //   node output-header-probe.mjs                                   # cloud default endpoint, 12 runs/case/arm
-//   node output-header-probe.mjs --endpoint http://127.0.0.1:1234/v1/chat/completions \
+//   node output-header-probe.mjs --endpoint http://192.168.1.102:8080/v1/chat/completions \
 //                                --model cydonia-24b-v4.3@q4_k_m --runs 3 --concurrency 1
 
 import { readFile } from "node:fs/promises";

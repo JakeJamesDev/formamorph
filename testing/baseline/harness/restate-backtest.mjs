@@ -18,6 +18,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { DEFECTS, CONTROL_SPANS } from "./restate-cases.mjs";
+import { LOCAL_CHAT_ENDPOINT } from "./localEndpoint.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -32,7 +33,7 @@ const TURN = parseInt(argVal("--turn", "10"), 10);
 
 const ENDPOINTS = {
   cloud: { url: "https://api.lyonade.net/v1/chat/completions", model: "default", extra: { reasoning_effort: "none" } },
-  local: { url: "http://127.0.0.1:1234/v1/chat/completions", model: "cydonia-24b-v4.3@q4_k_m", extra: {} },
+  local: { url: LOCAL_CHAT_ENDPOINT, model: "cydonia-24b-v4.3@q4_k_m", extra: {} },
 };
 const EP = ENDPOINTS[TARGET];
 if (!EP) throw new Error(`--model must be one of ${Object.keys(ENDPOINTS).join("|")}`);

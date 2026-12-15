@@ -3,8 +3,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { migrateWorld } from '@/lib/version';
 import {
-  LM_STUDIO_PROBE_ENDPOINT,
-  LM_STUDIO_PROBE_SEED,
+  LOCAL_PROBE_ENDPOINT,
+  LOCAL_PROBE_SEED,
   MINIMAL_TOOL_ACTION,
   createProbeTransport,
   prepareNarrationToolCallReview,
@@ -17,10 +17,10 @@ const root = process.cwd();
 const localRequestTimeoutMs = 180_000;
 const args = process.argv.slice(2);
 const cloud = args.length === 1 && args[0] === '--cloud';
-const localModel = args[0] === '--lm-studio' && args.length === 2 ? args[1].trim() : '';
+const localModel = args[0] === '--local' && args.length === 2 ? args[1].trim() : '';
 const minimalModel = args[0] === '--minimal-tools' && args.length === 2 ? args[1].trim() : '';
 if (args.length && !cloud && !localModel && !minimalModel) {
-  throw new Error('Use --cloud, --lm-studio <model>, or --minimal-tools <model>.');
+  throw new Error('Use --cloud, --local <model>, or --minimal-tools <model>.');
 }
 
 const sourceRevision = execFileSync('git', [
@@ -31,7 +31,7 @@ const world = migrateWorld(JSON.parse(readFileSync(fixturePath, 'utf8')));
 async function runMinimalBatch() {
   const started = performance.now();
   const trials: ProbeTrialEvidence[] = [];
-  const transport = createProbeTransport({ endpoint: LM_STUDIO_PROBE_ENDPOINT });
+  const transport = createProbeTransport({ endpoint: LOCAL_PROBE_ENDPOINT });
   for (let run = 1; run <= 2; run++) {
     const trial = await runNarrationToolCallTrial({
       caseId: `minimal-${run}`,
@@ -40,7 +40,7 @@ async function runMinimalBatch() {
       world,
       transport,
       model: minimalModel,
-      seed: LM_STUDIO_PROBE_SEED,
+      seed: LOCAL_PROBE_SEED,
       promptMode: 'minimal',
       nineCharacterCallIds: true,
       requestTimeoutMs: localRequestTimeoutMs,
@@ -55,28 +55,28 @@ const evidence = minimalModel
   ? {
       kind: 'narration-tool-call-minimal-batch',
       sourceRevision,
-      endpoint: LM_STUDIO_PROBE_ENDPOINT,
+      endpoint: LOCAL_PROBE_ENDPOINT,
       model: minimalModel,
       requestTimeoutMs: localRequestTimeoutMs,
-      seed: LM_STUDIO_PROBE_SEED,
+      seed: LOCAL_PROBE_SEED,
       batch: await runMinimalBatch(),
     }
   : localModel
   ? {
-      kind: 'narration-tool-call-lm-studio-batch',
+      kind: 'narration-tool-call-local-batch',
       sourceRevision,
-      endpoint: LM_STUDIO_PROBE_ENDPOINT,
+      endpoint: LOCAL_PROBE_ENDPOINT,
       model: localModel,
       requestTimeoutMs: localRequestTimeoutMs,
-      seed: LM_STUDIO_PROBE_SEED,
+      seed: LOCAL_PROBE_SEED,
       batch: await runNarrationToolCallBatch({
         sourceRevision,
         world,
         model: localModel,
         nineCharacterCallIds: true,
         requestTimeoutMs: localRequestTimeoutMs,
-        seed: LM_STUDIO_PROBE_SEED,
-        transport: createProbeTransport({ endpoint: LM_STUDIO_PROBE_ENDPOINT }),
+        seed: LOCAL_PROBE_SEED,
+        transport: createProbeTransport({ endpoint: LOCAL_PROBE_ENDPOINT }),
       }),
     }
   : cloud
@@ -95,7 +95,7 @@ const evidence = minimalModel
 const outputDir = path.join(root, 'testing', 'baseline', 'runs', 'narration-tool-call-probe');
 mkdirSync(outputDir, { recursive: true });
 const stamp = new Date().toISOString().replaceAll(':', '-').replaceAll('.', '-');
-const outputKind = minimalModel ? 'minimal-batch' : localModel ? 'lm-studio-batch' : cloud ? 'cloud-batch' : 'preparation';
+const outputKind = minimalModel ? 'minimal-batch' : localModel ? 'local-batch' : cloud ? 'cloud-batch' : 'preparation';
 const outputPath = path.join(outputDir, `${outputKind}-${stamp}.json`);
 writeFileSync(outputPath, `${JSON.stringify(evidence, null, 2)}\n`, 'utf8');
 

@@ -7,6 +7,7 @@ import { renderPromptTemplate } from '@/lib/promptTemplate';
 import { scannedEntries } from '@/lib/testBench/triggers';
 import { buildNarrationPrompt } from '@/lib/turnPipeline/narrationPrompt';
 import type { Entity, World } from '@/types';
+import { LOCAL_CHAT_ENDPOINT } from './localEndpoint.mjs';
 
 export const MAIN_ACTION =
   'I greet the ferryman and the woman by the firepit, asking them to tell me a little about themselves.';
@@ -15,8 +16,8 @@ export const CONTROL_ACTION =
   'I crouch at the edge of the dock and study the pale water beneath it.';
 
 export const CLOUD_PROBE_ENDPOINT = 'https://api.lyonade.net/v1/chat/completions';
-export const LM_STUDIO_PROBE_ENDPOINT = 'http://127.0.0.1:1234/v1/chat/completions';
-export const LM_STUDIO_PROBE_SEED = 424242;
+export const LOCAL_PROBE_ENDPOINT = LOCAL_CHAT_ENDPOINT;
+export const LOCAL_PROBE_SEED = 424242;
 export const MINIMAL_TOOL_ACTION = 'Look up Bram, then write one sentence about him using his full description.';
 const MINIMAL_TOOL_SYSTEM = 'Use the available function tools to complete the task. First call request_info for the requested entity. After receiving its description, call write with one sentence that uses a specific fact from that description.';
 

@@ -6,18 +6,19 @@
 // Metrics per run: THINK (a complete <think>...</think> emitted), bullets (count inside it), NARR (prose after
 // the close tag), LEAK (a bullet/label bled into the narration the player would see). Aggregate = emit rate.
 //
-// Usage:  node inline-probe.mjs --endpoint http://localhost:11434/v1/chat/completions --model silver-siren --runs 2
+// Usage:  node inline-probe.mjs --endpoint http://192.168.1.102:8080/v1/chat/completions --model silver-siren --runs 2
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { LOCAL_CHAT_ENDPOINT } from "./localEndpoint.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
 
 const args = process.argv.slice(2);
 const argVal = (f, d = null) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d; };
-const endpoint = argVal("--endpoint", "http://localhost:11434/v1/chat/completions");
+const endpoint = argVal("--endpoint", LOCAL_CHAT_ENDPOINT);
 const model = argVal("--model", "default");
 const only = argVal("--only");
 const runs = Number(argVal("--runs", "2"));

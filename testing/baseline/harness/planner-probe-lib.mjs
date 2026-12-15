@@ -11,6 +11,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { LOCAL_CHAT_ENDPOINT } from "./localEndpoint.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -19,7 +20,7 @@ export function parseArgs(argv, defaults = {}) {
   const args = argv.slice(2);
   const val = (f, d = null) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : d; };
   return {
-    endpoint: val("--endpoint", "http://127.0.0.1:1234/v1/chat/completions"),
+    endpoint: val("--endpoint", LOCAL_CHAT_ENDPOINT),
     model: val("--model", "cydonia-24b-v4.3@q4_k_m"),
     runs: Number(val("--runs", defaults.runs ?? "3")),
     maxTokens: Number(val("--max", "256")),

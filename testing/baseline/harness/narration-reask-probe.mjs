@@ -20,6 +20,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { callMessages, FREEZE_RE, QUOTE_RE } from "./planner-probe-lib.mjs";
+import { LOCAL_CHAT_ENDPOINT } from "./localEndpoint.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HARNESS_DIR, "../../..");
@@ -38,7 +39,7 @@ const repPen = numArg("--reppen", 1);
 const seed = numArg("--seed", 7);
 const controls = new Set((strArg("--control", "") || "").split(",").filter(Boolean).map(Number));
 const model = strArg("--model", "cydonia-24b-v4.3@q4_k_m");
-const endpoint = strArg("--endpoint", "http://127.0.0.1:1234/v1/chat/completions");
+const endpoint = strArg("--endpoint", LOCAL_CHAT_ENDPOINT);
 const maxTokens = numArg("--max", 600);
 
 // The B arm's edits, selected by --fix. Each pair asserts its target exists so a drifted export or

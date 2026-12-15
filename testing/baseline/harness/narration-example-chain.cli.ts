@@ -4,7 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { isDeepStrictEqual } from 'node:util';
 import { CONTINUATION_EXAMPLE, SELECTION_EXAMPLE } from './narration-continuation-example';
 import { createSelectionWorld, SELECTION_CASES, APPEARANCE_DESCRIPTION } from './narration-selection-fixture';
-import { createProbeTransport, LM_STUDIO_PROBE_ENDPOINT, runNarrationToolCallTrial, type ProbeTrialEvidence } from './narration-tool-call-probe';
+import { createProbeTransport, LOCAL_PROBE_ENDPOINT, runNarrationToolCallTrial, type ProbeTrialEvidence } from './narration-tool-call-probe';
+import { loadedModelMetadata } from './localEndpoint.mjs';
 
 const args = process.argv.slice(2);
 if (args.length > 1 || args.some(arg => arg !== '--run')) throw new Error('Use [--run].');
@@ -22,12 +23,9 @@ const started = performance.now();
 let modelMetadata: unknown = null;
 const save = () => writeFileSync(path, JSON.stringify({ sourceRevision, model: baseline.model, modelMetadata, seeds, cases, world, examples, durationMs: performance.now() - started, trials }, null, 2) + '\n');
 if (live) {
-  const response = await fetch('http://127.0.0.1:1234/api/v1/models', { signal: AbortSignal.timeout(10_000) });
-  if (!response.ok) throw new Error(`Inventory HTTP ${response.status}`);
-  const inventory = await response.json() as { models: Array<{ loaded_instances: Array<{ id: string }> }> };
-  modelMetadata = inventory.models.find(m => m.loaded_instances.some(i => i.id === baseline.model));
+  modelMetadata = await loadedModelMetadata(LOCAL_PROBE_ENDPOINT, baseline.model);
   if (!modelMetadata || !isDeepStrictEqual(modelMetadata, baseline.modelMetadata)) throw new Error('Loaded model metadata differs.');
-  const transport = createProbeTransport({ endpoint: LM_STUDIO_PROBE_ENDPOINT });
+  const transport = createProbeTransport({ endpoint: LOCAL_PROBE_ENDPOINT });
   save();
   for (const seed of seeds) {
     const histories: Record<'A' | 'B', Array<{ role: 'user' | 'assistant'; content: string }>> = { A: [], B: [] };
