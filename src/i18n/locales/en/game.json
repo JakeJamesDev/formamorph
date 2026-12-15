@@ -2728,6 +2728,7 @@
     "hostedStopped": "Formamorph AI stopped the reply",
     "noBody": "Response has no body to stream",
     "unreachable": "Couldn't reach your AI server.",
+    "serverDown": "Your AI server isn't responding. Try again later.",
     "tokenRefused": "Your AI server didn't accept your “API Token”.",
     "fixConnection": "Fix connection →",
     "failed": "Failed to process AI request",

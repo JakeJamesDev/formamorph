@@ -99,6 +99,46 @@ describe('toastAiRequestFailure for a refused token', () => {
   });
 });
 
+describe('toastAiRequestFailure for a server that is down', () => {
+  /** A gateway's reply: Cloudflare sends an HTML page for a tunnel error, plain text for an origin one. */
+  const gatewayFailure = (status: number, body: string, type: string) =>
+    streamFailure(async () => new Response(body, { status, headers: { 'Content-Type': type } }));
+  const TUNNEL_PAGE = '<html><head><title>Cloudflare Tunnel error | example.test | Cloudflare</title></head><body>Ray ID: <strong>a6a68c1309810b56</strong></body></html>';
+
+  it.each([
+    [530, TUNNEL_PAGE, 'text/html'],
+    [502, 'error code: 502', 'text/plain'],
+    [503, 'Service Unavailable', 'text/plain'],
+    [504, 'Gateway Timeout', 'text/plain'],
+    [520, 'error code: 520', 'text/plain'],
+  ])('says the server is not responding on a %i and keeps the reply in Error Details', async (status, body, type) => {
+    const error = await gatewayFailure(status, body, type);
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn()));
+
+    await screen.findByText("Your AI server isn't responding. Try again later.");
+    fireEvent.click(screen.getByRole('button', { name: 'View Details →' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Error Details' });
+    expect(dialog.textContent).toContain(`Status: ${status}`);
+  });
+
+  it('keeps a 503 the server words itself a plain failure, since the server is up', async () => {
+    const error = await rejection(503, { message: 'Loading model' });
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn()));
+
+    await screen.findByText('Failed to process AI request');
+  });
+
+  it.each([500, 501, 505, 519, 531])('keeps a %i a plain failure', async (status) => {
+    const error = await gatewayFailure(status, 'error', 'text/plain');
+    render(<ThemedToastContainer />);
+    act(() => toastAiRequestFailure(error, vi.fn()));
+
+    await screen.findByText('Failed to process AI request');
+  });
+});
+
 describe('rejected endpoint override after a stream failure', () => {
   it('still disables the override and names the server reason', async () => {
     const error = await rejection(400, { message: 'top_p is not supported', param: 'top_p' });
