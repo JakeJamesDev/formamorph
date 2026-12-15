@@ -44,7 +44,7 @@ describe('an owner’s placeholders', () => {
       '### Profile', '**Starting holders:**', 'Nothing holds it at the start.', '',
       '### Descriptions', '**Player Description:** Set with {Gem}.', '',
       '### Properties', 'Value: 10 Goats · Stackable · Bound · Slots: none', '',
-      '### Modifiers', '- While Equipped: Grit (value) +5', '',
+      '### Modifiers', '- While Equipped: Grit +5', '',
       '### Requirements', '**Equip Requirements:** none', '',
       '### Scripts', '**Script (before):**', '```js', "say('{Gem}');", '```', '',
       '### Placeholders',

@@ -1,4 +1,5 @@
 /** How an item's Modifier rows read: one table per kind of row. */
+import { FACET_LABEL } from '@/lib/inventory/effects';
 import { ITEM_WHEN_PROMPT_LABEL } from '@/lib/items';
 import type { ItemModifierRow, PlainRowDuration } from '@/types';
 import { variantText, type VariantTables } from './fieldTable';
@@ -18,8 +19,8 @@ const ITEM_MODIFIER_FIELDS: VariantTables<ItemModifierRow> = {
     id: ID,
     when,
     kind: { in: 'statId' },
-    statId: (row, page) => page.statName(row.statId),
-    facet: (row) => `(${row.facet})`,
+    statId: (row, page) => FACET_LABEL[row.facet](page.statName(row.statId)),
+    facet: { in: 'statId' },
     amount: signed,
     regenUnit: { in: 'amount' },
     duration: span,
@@ -52,5 +53,5 @@ const ITEM_MODIFIER_FIELDS: VariantTables<ItemModifierRow> = {
   },
 };
 
-/** One row: "While Equipped: Health (value) +30". */
+/** One row: "While Equipped: Max Health +30". */
 export const itemModifierText = (row: ItemModifierRow, page: PageContext): string => variantText(ITEM_MODIFIER_FIELDS, row, page);
