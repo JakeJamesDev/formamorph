@@ -30,20 +30,21 @@ export interface Grade {
 }
 
 /** Gold owner keys are `player`, `world` or an entity id; a request names them, so a cell matches on its stat and owner kind. */
+export const isGoldOwner = (key: string, name: string) => (key === 'player' || key === 'world'
+  ? name === 'Player Character' || name === 'Global Stats'
+  : key.replace(/^ent-/, '').split('-')[0] === name.split(' ')[0].toLowerCase());
+
 export function gradeMoves(moves: Moves, want: 'yes' | 'no' | 'either', gold?: { expect: GoldCells; allow: GoldCells }): Grade {
   if (!gold) return { hits: 0, cells: 0, invented: want === 'no' ? Object.keys(moves) : [] };
   const entries = Object.entries(moves).map(([cell, change]) => {
     const at = cell.indexOf('/');
     return { cell, owner: cell.slice(0, at), stat: cell.slice(at + 1), sign: change > 0 ? '+' : '-' };
   });
-  const isOwner = (key: string, name: string) => (key === 'player' || key === 'world'
-    ? name === 'Player Character' || name === 'Global Stats'
-    : key.replace(/^ent-/, '').split('-')[0] === name.split(' ')[0].toLowerCase());
   const matches = (cells: GoldCells, e: typeof entries[number]) =>
-    Object.entries(cells).some(([key, stats]) => isOwner(key, e.owner) && stats[e.stat] === e.sign);
+    Object.entries(cells).some(([key, stats]) => isGoldOwner(key, e.owner) && stats[e.stat] === e.sign);
   return {
     hits: Object.entries(gold.expect).flatMap(([key, stats]) => Object.entries(stats).filter(([stat, sign]) =>
-      entries.some((e) => isOwner(key, e.owner) && e.stat === stat && e.sign === sign))).length,
+      entries.some((e) => isGoldOwner(key, e.owner) && e.stat === stat && e.sign === sign))).length,
     cells: Object.values(gold.expect).reduce((n, stats) => n + Object.keys(stats).length, 0),
     invented: entries.filter((e) => !matches(gold.expect, e) && !matches(gold.allow, e)).map((e) => e.cell),
   };
