@@ -158,6 +158,18 @@
     "notListed": "Not Listed",
     "notCharacter": "Not a Character"
   },
+  "clockWait": {
+    "trigger": "Change Story Time, {{time}}",
+    "add": "+{{span}}",
+    "addLabel": "Add {{span}}",
+    "until": "Until",
+    "untilLabel": "Until {{daypart}}",
+    "reset": "Reset",
+    "cancel": "Cancel",
+    "confirm": "Wait",
+    "preview": "{{time}} · {{daypart}} · {{change}}",
+    "noChange": "No change"
+  },
   "personaRow": {
     "none": "None",
     "change": "Change",

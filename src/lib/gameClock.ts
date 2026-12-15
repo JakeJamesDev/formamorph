@@ -276,6 +276,25 @@ export function nextDaypartEdge(minute: number): number {
 export const storyMinute = (elapsed: number, calendar?: WorldCalendar): number =>
   Math.round((Math.max(0, elapsed) + resolve(calendar).startHour) * 60);
 
+/** Elapsed story hours at story minute `minute`, never before the opening. */
+export const elapsedAtMinute = (minute: number, calendar?: WorldCalendar): number =>
+  Math.max(0, (minute - storyMinute(0, calendar)) / 60);
+
+/** Whether two clock readings fall on the same story minute. */
+export const sameStoryMinute = (a: number, b: number, calendar?: WorldCalendar): boolean =>
+  storyMinute(a, calendar) === storyMinute(b, calendar);
+
+/** The next start of `part` strictly after `elapsed`, as elapsed hours. */
+export function untilDaypart(part: Daypart, elapsed: number, calendar?: WorldCalendar): number {
+  const now = storyMinute(elapsed, calendar);
+  const dayStart = Math.floor(now / MINUTES_PER_DAY) * MINUTES_PER_DAY;
+  const at = dayStart + DAYPART_START_MINUTE[part];
+  return elapsedAtMinute(at > now ? at : at + MINUTES_PER_DAY, calendar);
+}
+
+/** The latest a wait from `now` may reach: one year past `now`, or past `mergedFrom`, the start of the entry it merges into. */
+export const waitCeiling = (now: number, mergedFrom?: number): number => Math.min(now, mergedFrom ?? now) + MAX_TURN_HOURS;
+
 /** The daypart after `elapsed` story hours, read off the rounded minute the clock stamp and scripts share. */
 export const daypartAt = (elapsed: number, calendar?: WorldCalendar): Daypart => clockReading(elapsed, calendar).daypart;
 
@@ -469,14 +488,22 @@ const isWhole = (n: number) => Math.abs(n - Math.round(n)) < 1e-6;
 
 /** A span of story hours as its two largest parts, rounded up to the minute: "1 h 20 min", "2 d 3 h". */
 export function formatTimeLeft(hours: number): string {
-  const minutes = Math.max(1, Math.ceil(hours * 60 - 1e-6));
-  const parts: [number, (n: number) => string][] = [
+  const parts = timeParts(Math.max(1, Math.ceil(hours * 60 - 1e-6)));
+  const first = parts.findIndex(([n]) => n > 0);
+  return parts.slice(first, first + 2).filter(([n]) => n > 0).map(([n, unit]) => unit(n)).join(' ');
+}
+
+/** A span of story hours in every unit, to the minute: `1 d 4 h 15 min`. */
+export function formatSpan(hours: number): string {
+  return timeParts(Math.round(Math.abs(hours) * 60)).filter(([n]) => n > 0).map(([n, unit]) => unit(n)).join(' ');
+}
+
+function timeParts(minutes: number): [number, (n: number) => string][] {
+  return [
     [Math.floor(minutes / 1440), (days) => i18n.t(($) => $.game.gameClock.timeLeft.days, { days })],
     [Math.floor((minutes % 1440) / 60), (hours) => i18n.t(($) => $.game.gameClock.timeLeft.hours, { hours })],
     [minutes % 60, (mins) => i18n.t(($) => $.game.gameClock.timeLeft.minutes, { minutes: mins })],
   ];
-  const first = parts.findIndex(([n]) => n > 0);
-  return parts.slice(first, first + 2).filter(([n]) => n > 0).map(([n, unit]) => unit(n)).join(' ');
 }
 
 /** Hours as an amount in the largest unit that holds it whole. Zero reads as hours. */

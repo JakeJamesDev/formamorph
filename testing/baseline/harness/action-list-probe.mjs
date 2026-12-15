@@ -6,6 +6,7 @@
 //   control  the request as it was before the Action List: the action alone.
 //   block    the shipped request: the action, then defaultActionListPrompt and one line per shown entry.
 //   alt      the same block under the wrapper given in --alt, when set: a candidate wording, same batch.
+//   line<N>  a clock case's block with the told line from --lines (`|`-separated templates over {span}).
 //
 // Metrics per case/run:
 //   shown    a temp-0 judge: does the passage show the shown action (YES/NO). The control arm is the
@@ -14,15 +15,19 @@
 //            should stay at the control's rate.
 //   acted    a temp-0 judge on typed cases: does the passage still show the typed action. The block must
 //            not crowd it out; the control arm is the reference.
+// A clock case's `shown` judge reads the first paragraph alone: the narration should open on the passed time.
+// Each narration lands as a run record (runRecord.mjs); open the run in `npm run probe-viewer`.
 //
 //   node action-list-probe.mjs --runs 12
-//     [--endpoint ... --model ...] [--only potion-only] [--alt "<wrapper>"] [--judge-endpoint ...] [--verbose]
+//     [--endpoint ... --model ...] [--only potion-only,wait-only] [--alt "<wrapper>"] [--lines "<a {span}>|<b {span}>"]
+//     [--judge-endpoint ...] [--verbose]
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { callMessages, grab } from "./planner-probe-lib.mjs";
 import { renderNarrationSys } from "./rider-arms.mjs";
+import { openRun } from "./runRecord.mjs";
 
 const HARNESS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -48,7 +53,10 @@ const SYS = grab("defaultSystemPrompt");
 const USER = grab("defaultNarrationUserPrompt");
 const WRAPPER = grab("defaultActionListPrompt");
 const ALT = str("--alt", null);
-const ARMS = ALT ? ["control", "block", "alt"] : ["control", "block"];
+const LINES = str("--lines", "").split("|").filter(Boolean);
+const ARMS = [...(ALT ? ["control", "block", "alt"] : ["control", "block"]), ...LINES.map((_, i) => `line${i + 1}`)];
+/** The told line an arm sends: a candidate template over the case's span, or the shipped line. */
+const lineOf = (c, arm) => (arm.startsWith("line") ? LINES[Number(arm.slice(4)) - 1].replaceAll("{span}", c.span) : c.shown);
 // Markdown output is on by default; the source escapes its backticks.
 const MARKDOWN = grab("MARKDOWN_DEFINITIONS").replaceAll("\\`", "`");
 
@@ -96,7 +104,31 @@ const CASES = [
     question: "Does the passage show or mention the player character wearing or carrying an iron sword?",
     hidden: { line: "Used Bread Roll", re: /\b(bread|roll)\b/i },
   },
-].filter((c) => !ONLY || c.id === ONLY);
+  {
+    id: "wait-only",
+    location: "Sedge Landing",
+    present: ["Bram"],
+    prior: "Bram loops the tar-black rope around his forearm and studies the water. \"Gloamwater's running wrong,\" he says. \"No crossing till it settles.\"",
+    action: "",
+    shown: "8 hours passed",
+    span: "8 hours",
+    question: "Does this opening paragraph show that hours have passed since the previous scene?",
+    firstParagraph: true,
+    hidden: { line: "Equipped Oilskin Hood", re: /\b(hood|oilskin)\b/i },
+  },
+  {
+    id: "wait-typed",
+    location: "The Eelhouse",
+    present: ["Odette"],
+    prior: "Odette turns an eel on the rack and wipes her hands down her skirt. \"Smoke's not done,\" she says. \"Come back when it is.\"",
+    action: "I ask Odette if the eels are ready.",
+    shown: "1 day and 4 hours passed",
+    span: "1 day and 4 hours",
+    question: "Does this opening paragraph show that time has passed since the previous scene?",
+    firstParagraph: true,
+    hidden: { line: "Dropped Fishing Line", re: /\bfishing[- ]line\b/i },
+  },
+].filter((c) => !ONLY || ONLY.split(",").includes(c.id));
 
 /** The narration request as the app sends it with thinking off, with or without the block. */
 function messagesFor(c, arm) {
@@ -110,7 +142,7 @@ function messagesFor(c, arm) {
   }, { markdown: MARKDOWN, length: "Aim for two to four tight paragraphs; land the moment and stop." });
   const turn = USER.replace("<PLAYER ACTION>", c.action);
   const wrapper = arm === "alt" ? ALT : WRAPPER;
-  const block = arm === "control" ? "" : `\n\n${wrapper}\n- ${c.shown}`;
+  const block = arm === "control" ? "" : `\n\n${wrapper}\n- ${lineOf(c, arm)}`;
   return [
     { role: "system", content: sys },
     { role: "user", content: "Recap the story so far." },
@@ -129,19 +161,34 @@ const actedQuestion = (c) => `Does the passage show the player character doing t
 console.log(`ACTION LIST · "${opts.model}" · ${CASES.length} case(s) × ${RUNS} run(s) × ${ARMS.length} arms · judge "${judgeOpts.model}"\n`);
 console.log("case           arm       shown   hidden   acted");
 
+const record = openRun({
+  probe: "action-list", endpoint: opts.endpoint, model: opts.model, runs: RUNS, arms: ARMS.map((id) => ({ id, label: id })),
+  metrics: [
+    { id: "shown", label: "Shown", explain: "The judge saw the told entry in the passage (a clock case: in its first paragraph).", better: "higher", primary: true },
+    { id: "hidden", label: "Hidden", explain: "The never-sent hidden entry's item is named.", better: "lower" },
+    { id: "acted", label: "Acted", explain: "The judge saw the typed action in the passage.", better: "higher" },
+  ],
+}, { prompts: { narration: SYS, wrapper: WRAPPER } });
+console.log(`run ${record.id}`);
+const firstParagraph = (text) => text.trim().split(/\n\s*\n/)[0] ?? "";
+
 const totals = Object.fromEntries(ARMS.map((arm) => [arm, { n: 0, shown: 0, hidden: 0, typed: 0, acted: 0 }]));
 for (const c of CASES) {
-  for (const arm of ARMS) {
+  for (const arm of ARMS.filter((a) => !a.startsWith("line") || c.span)) {
     const messages = messagesFor(c, arm);
     let shown = 0, hidden = 0, acted = 0;
     for (let r = 0; r < RUNS; r++) {
       const out = await callMessages({ ...opts, maxTokens: 600, seed: SEED + r, temp: 0.8, repPen: 1 }, messages);
-      const saw = await judge(c.question, out);
+      const saw = await judge(c.question, c.firstParagraph ? firstParagraph(out) : out);
       const leak = c.hidden.re.test(out);
       const did = c.action ? await judge(actedQuestion(c), out) : false;
       shown += saw ? 1 : 0;
       hidden += leak ? 1 : 0;
       acted += did ? 1 : 0;
+      record.write({
+        case: `${c.id} r${r + 1}`, arm, input: { case: c.id, seed: SEED + r }, request: { messages }, output: out,
+        metrics: { shown: Number(saw), hidden: Number(leak), ...(c.action ? { acted: Number(did) } : {}) }, items: [], evidence: [],
+      });
       if (verbose) console.log(`\n--- ${c.id} ${arm} #${r} shown=${saw} hidden=${leak} acted=${did}\n${out}\n`);
     }
     const t = totals[arm];
@@ -152,4 +199,5 @@ for (const c of CASES) {
   }
 }
 const pct = (k, arm, of = "n") => `${Math.round((100 * totals[arm][k]) / totals[arm][of])}%`;
+console.log(`run ${record.id}`);
 console.log(`\nTOTAL ${ARMS.map((arm) => `${arm} shown ${pct("shown", arm)} hidden ${pct("hidden", arm)} acted ${pct("acted", arm, "typed")}`).join(" · ")}`);

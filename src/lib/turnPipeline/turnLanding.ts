@@ -11,7 +11,7 @@ import { memoryPart, remadeMemory, turnScriptMemory, type PlayerChanges } from '
 import { mergeWorldWrites } from '@/lib/worldWrites';
 import { retimeCopies } from '@/lib/modifierSettle';
 import { FLAT_HOURS_PER_TURN, storyMinute, type WorldCalendar } from '@/lib/gameClock';
-import { landedWeatherChange, type WeatherChange } from '@/lib/weather';
+import { afterNightfall, isDaylight, landedWeatherChange, type WeatherChange } from '@/lib/weather';
 import { placeAll, reseatForOpening, withPlayerAt, type PositionWorld } from '@/lib/positionPlay';
 import { EMPTY_BOOK } from '@/lib/positionEngine';
 import { NO_ENTITY_MOVES, type EntityMoveOffer, type FollowerState } from '@/lib/entityFollowing';
@@ -40,7 +40,8 @@ export interface ScriptBook {
  * script runs go through the Script Landing.
  */
 export interface TurnLandingPort<S> {
-  setEffectTime(at: number): void;
+  /** Null once the landing ends: applications start at the live clock again. */
+  setEffectTime(at: number | null): void;
   /** What the Effect step reads, the live copies included. */
   readEffects(): TurnEffects;
   readEffectCopies(): ModifierLedger | undefined;
@@ -292,6 +293,51 @@ export function statRerollInput<S>(
     entityMove: { start: EMPTY_BOOK, from: at.startLocationId, applied: EMPTY_BOOK },
     prose: '', entities: [], allEntities: [], locations: [],
   };
+}
+
+/** A clock edit to land: the clock moves from `from` to `to`, in elapsed story hours. */
+export interface ClockEditInput {
+  from: number;
+  to: number;
+  calendar: WorldCalendar | undefined;
+  /** The played side's stats before the edit, which the starvation check reads. */
+  thresholdStats: PlayedSideStats;
+  /** Where the player stands, which the edit does not change. */
+  location: GameLocation | null;
+  /** Where tracked entities stand before the edit. */
+  book: FollowerState;
+}
+
+/**
+ * Lands a clock edit, the Turn Landing's third mode: time passes without a turn. Forward, it runs time with
+ * regen, the nightfall rule, character placement at the new minute, Effect expiry and settle in full.
+ * Named skips: the During AI Output writes, the Inventory pass, stat deltas, stat code, every script timing,
+ * Each Turn Effect ticks (Q12), copy retiming, the stored turn, script memory and pins, the turn's read record,
+ * bar deltas, item events, followers' turn moves, the before box's undo reset and the turn snapshot. False when
+ * the player left.
+ */
+export async function landClockEdit<S>(input: ClockEditInput, port: TurnLandingPort<S>): Promise<boolean> {
+  const { from, to, calendar, thresholdStats, location } = input;
+  const hours = to - from;
+  // Ahead of every write, so the expiry below reads the copies held before the edit.
+  const effects = port.readEffects();
+  port.setEffectTime(to);
+  try {
+    if (hours > 0) port.passTime(hours, thresholdStats, port.readStatGates());
+    // Weather changes only by the nightfall rule (Q8).
+    const before = port.readWeather();
+    const after = afterNightfall(before, isDaylight(to, calendar));
+    if (after !== before) {
+      port.landWeather(landedWeatherChange({ before, after, from: location, to: location, isOpeningTurn: false, nightfall: true }), after);
+    }
+    const world = port.positionWorldAt(storyMinute(to, calendar), location?.id);
+    port.placeFollowers(placeAll(input.book, withPlayerAt(world, location?.id)));
+    if (hours > 0) port.landEffectExpiry(turnEffectsAt(effects, to).expiry, to);
+    await port.settle(null, port.startActionTotals());
+  } finally {
+    port.setEffectTime(null);
+  }
+  return !port.hasLeft();
 }
 
 /** Lands one turn. Null when the player left, or a Stop ended a stat re-roll. */

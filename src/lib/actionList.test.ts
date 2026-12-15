@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addAction, closeList, entryLine, isActionSnapshot, listCounts, mapLiveSnapshots, mapSentSnapshots, recordSent, reopenSent, restoreLive, restoreSent,
+  addAction, clockOffsetOf, closeList, entryLine, mergingClockFrom, isActionSnapshot, listCounts, mapLiveSnapshots, mapSentSnapshots, recordSent, reopenSent, restoreLive, restoreSent,
   reversalOf, toggleHidden, toldActions, toldLines, undoNewest, type ActionList, type ItemEditFacts, type ListedActionFacts,
 } from './actionList';
 
@@ -505,5 +505,58 @@ describe('the line on screen and the line the AI is told', () => {
   ];
   it.each(facts.flatMap((f, i) => [1, 3].map((count) => [`${i}: ${f.kind} ×${count}`, { facts: f, count }] as const)))('%s', (_name, entry) => {
     expect(toldLines([entry])).toBe(`- ${entryLine(entry)}`);
+  });
+});
+
+describe('clock edits in the Action List', () => {
+  const wait = (from: number, to: number): ListedActionFacts => ({ kind: 'clock', from, to });
+
+  it('arrives shown, with the waited span in both lines', () => {
+    const { list } = play([wait(10, 18)]);
+    expect(list[0].hidden).toBe(false);
+    expect(lines(list)).toEqual(['Waited 8 h']);
+    expect(toldLines(toldActions(list))).toBe('- 8 hours passed');
+    expect(toldLines(toldActions(play([wait(10, 35.25)]).list))).toBe('- 1 day, 1 hour and 15 minutes passed');
+    expect(toldLines(toldActions(play([wait(10, 11)]).list))).toBe('- 1 hour passed');
+  });
+
+  it('merges back-to-back edits into the newest clock entry, from its first clock and first snapshot', () => {
+    const { list } = play([wait(10, 11), wait(11, 13)]);
+    expect(list).toEqual([{ id: 'e0', facts: wait(10, 13), count: 1, hidden: false, snapshots: ['s0'] }]);
+    expect(undoNewest(list)).toEqual({ list: [], restore: 's0' });
+  });
+
+  it('keeps a hidden entry hidden through a merge, and tells the AI nothing of it', () => {
+    const hidden = toggleHidden(play([wait(10, 11)]).list, 'e0');
+    const { list } = play([wait(11, 13)], hidden);
+    expect(list[0].hidden).toBe(true);
+    expect(toldActions(list)).toEqual([]);
+  });
+
+  it('starts a new entry after another action', () => {
+    expect(lines(play([wait(10, 11), use, wait(11, 12)]).list)).toEqual(['Waited 1 h', 'Used Healing Potion', 'Waited 1 h']);
+  });
+
+  it('names the clock the next edit merges into, only when the newest entry is a clock edit', () => {
+    expect(mergingClockFrom(play([wait(10, 11)]).list)).toBe(10);
+    expect(mergingClockFrom(play([wait(10, 11), use]).list)).toBeUndefined();
+    expect(mergingClockFrom([])).toBeUndefined();
+  });
+
+  it('sums the clock change a sent list carries, hidden entries included', () => {
+    const list = toggleHidden(play([wait(10, 11), use, wait(11, 14.5)]).list, 'e0');
+    expect(clockOffsetOf(list)).toBe(4.5);
+    expect(clockOffsetOf(play([use]).list)).toBe(0);
+  });
+
+  it('reads a saved clock entry back, and rejects one whose clock is not a finite number', () => {
+    const isWord = (v: unknown): v is string => typeof v === 'string';
+    const list = play([use, wait(10, 18)]).list;
+    expect(restoreLive(JSON.parse(JSON.stringify(list)), isWord)).toEqual(list);
+    const broken = [{ ...list[1], facts: { kind: 'clock', from: 10, to: 'later' } }, { ...list[1], facts: { kind: 'clock', from: null, to: 18 } }];
+    for (const entry of broken) {
+      const sent = restoreSent({ t1: { told: true, entries: [list[0], entry] } });
+      expect(sent.t1.entries.map((e) => e.facts.kind)).toEqual(['use']);
+    }
   });
 });

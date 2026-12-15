@@ -3301,6 +3301,7 @@
     "persona": "Switched persona to {{persona}}",
     "personaNone": "Switched persona to None",
     "option": "{{option}} {{from}} → {{to}}",
+    "waited": "Waited {{span}}",
     "repeated": "{{line}} ×{{times, number}}"
   },
   "componentUpdateRun": {

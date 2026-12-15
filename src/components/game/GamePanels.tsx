@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { changeModelUse, embeddingModelControls } from '@/lib/embeddingModelUse';
 import { useRequestKey } from '@/lib/surface/useRequestKey';
 import { useGameplay } from '@/contexts/GameplayContext';
+import { ClockWait } from './ClockWait';
 import { useGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
 import { withoutTurnText } from '@/lib/turnTextEdits';
 import { turnCardTriggers } from './MentionCards';
@@ -1426,7 +1427,7 @@ const entityItems = (options: StatPanelOption[]) =>
 
 export const RightPanel = ({
   onLocationClick, onToggleTrait, onChangeWorldOption, onPersonaChange, traitCascade, onDismissTraitCascade, onRegenerateStats, sceneImageJob,
-  inventorySettle, actionsBusy = false, collapsed, placement = 'docked', railOpen, railDots, onShownTab, onRailOpen, onRailClose,
+  inventorySettle, actionsBusy = false, onWait, mergedClockFrom, collapsed, placement = 'docked', railOpen, railDots, onShownTab, onRailOpen, onRailClose,
 }: {
   /** Desktop: shows the panel's rail in place of the panel. */
   collapsed?: boolean;
@@ -1447,6 +1448,10 @@ export const RightPanel = ({
   onToggleTrait: (traitId: string, enabled: boolean, ownerId: OwnerId, ownerName: string | null) => void;
   /** Script runs of an earlier panel action still go, so a listed action waits. */
   actionsBusy?: boolean;
+  /** Move the story clock forward to `target`; owned by GameViewer, which lands and lists the edit. Absent ⇒ the clock is locked. */
+  onWait?: (target: number) => void;
+  /** The start of the clock entry the next edit merges into. */
+  mergedClockFrom?: number;
   /** Set a mid-game World Option; owned by GameViewer, which lists the change. */
   onChangeWorldOption: (option: ValuedWorldOption, value: WorldOptionValueOf) => void;
   /** Settle the traits after the player picks another persona. `name` is that persona's; null for None. */
@@ -1770,12 +1775,18 @@ export const RightPanel = ({
       <CardContent className="flex flex-col h-full overflow-hidden p-4 sm:p-1">
       <div className="mb-4 sm:mb-1 flex-shrink-0 flex flex-col gap-2">
         {/* The daypart is what the prose is written around; the exact clock waits in the tip. */}
-        <Tip tip={showsWeather ? `${clockLabel(gameTime, calendar)} · ${clockWeatherText(weather, !!displayLocation?.sheltered)}` : clockLabel(gameTime, calendar)} labelsChild={false}>
-          <p tabIndex={0} className="self-center flex items-center gap-1.5 rounded-sm text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+        <ClockWait
+          gameTime={gameTime}
+          calendar={calendar}
+          mergedFrom={mergedClockFrom}
+          disabled={isViewingPast || actionsBlocked || !onWait}
+          onWait={(target) => onWait?.(target)}
+          tip={showsWeather ? `${clockLabel(gameTime, calendar)} · ${clockWeatherText(weather, !!displayLocation?.sheltered)}` : clockLabel(gameTime, calendar)}
+          label={<>
             {showsWeather && React.createElement(skyWeatherIcon(weather, isDaylight(gameTime, calendar)), { className: 'h-4 w-4 shrink-0', 'aria-hidden': true })}
             {absoluteLabel(gameTime, calendar)}
-          </p>
-        </Tip>
+          </>}
+        />
         <PersonaRow onChange={onPersonaChange} disabled={actionsBlocked} />
       </div>
 

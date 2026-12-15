@@ -53,6 +53,8 @@ export interface TurnCommitContext {
   playerInFrame?: boolean;
   /** Story hours elapsed before this turn. */
   gameTime: number;
+  /** The net clock edits since the previous turn's end, signed. Absent ⇒ none. */
+  clockOffset?: number;
   /** Story hours a turn costs while Measured Clock is off: the player's Time Per Turn. Defaults to the flat
    *  hour. */
   fixedTurnHours?: number;
@@ -224,6 +226,7 @@ export function computeTurnCommit({ result, plan, context }: TurnCommitInput): T
     ...(summary ? { summary } : {}),
     // A turn without a stored delta reads back as the flat hour, so only a time that differs is stored.
     ...(measuredHours !== null || turnHours !== FLAT_HOURS_PER_TURN ? { timeDelta: turnHours } : {}),
+    ...(context.clockOffset ? { clockOffset: context.clockOffset } : {}),
     ...(Object.keys(diaries).length ? { diaries } : {}),
     ...(context.toolCalls?.length ? { toolCalls: [...context.toolCalls] } : {}),
     ...(inventoryOps.length ? { inventoryOps } : {}),

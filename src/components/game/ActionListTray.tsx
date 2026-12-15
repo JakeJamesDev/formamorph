@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useId, useState } from 'react';
-import { ChevronRight, Eye, EyeOff, ListChecks, SlidersHorizontal, Undo2, type LucideIcon } from 'lucide-react';
+import { ChevronRight, Clock, Eye, EyeOff, ListChecks, SlidersHorizontal, Undo2, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tip } from '@/components/ui/tooltip';
 import { Meta } from '@/components/ui/typography';
@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 /** Each entry wears the icon of the panel tab it came from (Q27). */
 const SOURCE_ICON: Record<ListedActionKind, LucideIcon> = {
   use: ItemIcon, equip: ItemIcon, unequip: ItemIcon, give: ItemIcon, drop: ItemIcon, pickup: ItemIcon, delete: ItemIcon, edit: ItemIcon, stat: StatIcon,
-  trait: TraitIcon, travel: LocationIcon, persona: PersonaIcon, option: SlidersHorizontal,
+  trait: TraitIcon, travel: LocationIcon, persona: PersonaIcon, option: SlidersHorizontal, clock: Clock,
 };
 
 function RowButton({ tip, icon: Icon, disabled, onClick }: { tip: string; icon: LucideIcon; disabled: boolean; onClick: () => void }) {

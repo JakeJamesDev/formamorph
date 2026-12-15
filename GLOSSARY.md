@@ -227,7 +227,7 @@ The player's panel actions since the last turn, newest last, shown in a tray abo
 _Avoid_: action queue, pending actions, history
 
 **Listed Action**:
-One entry in the **Action List**: a panel action's facts, a hidden flag, a count of back-to-back repeats, and the game state from just before each repeat. Undo restores that state. An action that exactly reverses the newest entry undoes it instead of adding one.
+One entry in the **Action List**: a panel action's facts, a hidden flag, a count of back-to-back repeats, and the game state from just before each repeat. Undo restores that state. An action that exactly reverses the newest entry undoes it instead of adding one. The clock kind records a story clock edit by its `from` and `to`; back-to-back clock edits merge into one entry.
 _Avoid_: action log entry, pending action
 
 **Use**:
@@ -552,7 +552,7 @@ The computed state delta a finished turn applies — history, clock, stats, disc
 _Avoid_: turn state, commit object
 
 **Turn Landing**:
-The ordered application of a **Turn Commit** to the game: output-script writes, the Inventory pass, stat changes and stat code, time, follower placement, the stored turn, script memory, the Effect step, settle, item events, the snapshot. One module with two modes, the live turn and the stat re-roll.
+The ordered application of a **Turn Commit** to the game: output-script writes, the Inventory pass, stat changes and stat code, time, follower placement, the stored turn, script memory, the Effect step, settle, item events, the snapshot. One module with three modes: the live turn, the stat re-roll, and the clock edit, which lands a change to the story clock without a turn.
 _Avoid_: apply step, turn apply, commit handler
 
 **Save Codec**:

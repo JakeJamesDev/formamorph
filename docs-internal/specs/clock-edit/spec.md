@@ -94,7 +94,7 @@ Settled with the user on 2026-12-15: Q1–Q11 in the grill after the prototype, 
 
 ## Implementation Decisions
 
-- **Trigger.** The status panel's clock label becomes the popover trigger. It keeps the weather icon, the daypart label and the existing tooltip. Disabled under Q3's locks.
+- **Trigger.** The status panel's clock label becomes the popover trigger. It keeps the weather icon, the daypart label and the existing tooltip. Disabled under Q3's locks, and until the opening turn lands: the opening-hour pass sets the start hour then.
 - **Popover.** Two tabs, Wait and Set Time, as variant D of the prototype. Set Time reuses the themed time columns from `DateTimeField`; the field module exports them. Wait keeps a stacked target; Set Time keeps a day and a time. Confirm commits the draft of the tab on screen. The preview line and the confirm button read that draft.
 - **Equality is by story minute.** Every "no change" test (the disabled confirm, the merge back to a starting time) compares story minutes, never raw elapsed hours.
 - **Target math** (pure, in the clock module):
@@ -110,7 +110,9 @@ Settled with the user on 2026-12-15: Q1–Q11 in the grill after the prototype, 
   - The told line reads time passing for a forward net change and a correction for a backward one. The exact text needs probe numbers (prompt-writing guide).
   - Back-to-back edits merge into the newest clock entry. A merge whose `to` is the entry's `from` minute restores the entry's first snapshot and removes it (Q13).
   - Undo restores the snapshot from before the edit, which brings back what the landing changed.
-  - The saved-list validator checks finite numeric `from` and `to` for the clock kind, so one entry cannot fail the whole list on load.
+  - The saved-list validators check finite numeric `from` and `to` for the clock kind. A sent list drops a malformed entry alone. The live list drops whole on any malformed entry, as for every kind (Action List Q49: each snapshot assumes the entries after it).
+  - A clock entry arrives shown. The next turn's offset is the sum of `to − from` over the clock entries it was sent with, hidden entries included.
+  - The told line's probe bar (user, 2026-12-15): cloud default model, thinking off, 10 runs per arm in one batch. It passes if at least 8 of 10 wait narrations acknowledge the passed time in the first paragraph, and the no-entry control is clearly lower.
 - **Stamps** (Q7, Q11). A turn's narrated duration stays the field regen, stat code, Each Turn ticks and re-rolls read. The clock offset a turn absorbs (the net clock edits since the previous turn's end) is stored beside it, signed. The stamp math reads narrated duration plus offset. Its doc comment drops "monotonic".
 - **Re-roll start and end.** A stat or choice re-roll reads the turn's start from the state at its send, and its end as that start plus the narrated duration, never from the live clock. A stat re-roll writes the live clock to that end; a choice re-roll writes no clock. The stat re-roll's AI request reads the replayed run's advanced clock, as the live turn does. The choice re-roll's AI request reads the live clock on purpose: choices offer the player's next action, which happens after any clock edits.
 - **Offset home.** The offset is an optional number beside the narrated duration on the stored turn result; absent reads zero. It sits on the turn that absorbs the edits, the first turn sent after them.

@@ -7,6 +7,7 @@ import type { GameState, ItemRef, PersonaRef } from '@/types';
 import { i18n } from '@/i18n/instance';
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import { booleanValueLabel } from '@/lib/worldOptions';
+import { formatSpan } from '@/lib/gameClock';
 
 /** The item an action acted on: `key` is the authored or runtime item, `name` its display name when it ran (Q30). */
 export interface ActionItem {
@@ -65,7 +66,9 @@ export type ListedActionFacts =
   | { kind: 'travel'; from: ActionRef | null; to: ActionRef }
   | { kind: 'persona'; from: PersonaFact; to: PersonaFact }
   /** A mid-game World Option change. `from` and `to` name the values by id and display name. */
-  | { kind: 'option'; option: ActionRef; from: ActionRef; to: ActionRef };
+  | { kind: 'option'; option: ActionRef; from: ActionRef; to: ActionRef }
+  /** A story clock edit: `from` and `to` are the clock before and after, in elapsed story hours. */
+  | { kind: 'clock'; from: number; to: number };
 
 /** A persona: `id` matches exactly when the persona does; `name` is null for None without a name. */
 export interface PersonaFact {
@@ -191,6 +194,11 @@ export function addAction<S>(list: ActionList<S>, facts: ListedActionFacts, snap
     }
     return facts.from.id === facts.to.id ? [...list] : [...list, { id, facts, count: 1, hidden: true, snapshots: [snapshot] }];
   }
+  // A clock edit merges into the newest clock entry, which keeps its first `from`, snapshot and hidden flag.
+  if (facts.kind === 'clock') {
+    if (newest?.facts.kind === 'clock') return [...list.slice(0, -1), { ...newest, facts: { ...newest.facts, to: facts.to } }];
+    return [...list, { id, facts, count: 1, hidden: false, snapshots: [snapshot] }];
+  }
   if (facts.kind === 'stat') {
     if (newest && sameStat(newest.facts, facts)) {
       const rest = list.slice(0, -1);
@@ -279,7 +287,7 @@ export function reopenSent<S>(sent: SentActionList<S> | undefined): { list: List
 
 /** Every kind a saved entry may carry; a new kind fails to compile until it is added here. */
 const KINDS: Record<ListedActionKind, true> = {
-  use: true, equip: true, unequip: true, give: true, drop: true, pickup: true, delete: true, edit: true, stat: true, trait: true, travel: true, persona: true, option: true,
+  use: true, equip: true, unequip: true, give: true, drop: true, pickup: true, delete: true, edit: true, stat: true, trait: true, travel: true, persona: true, option: true, clock: true,
 };
 
 const isText = (value: unknown): value is string => typeof value === 'string';
@@ -297,6 +305,7 @@ const namesSubject = (facts: ListedActionFacts): boolean => {
     case 'option': return typeof facts.option?.name === 'string' && typeof facts.to?.id === 'string' && typeof facts.from?.id === 'string';
     // A later edit merges into the fields.
     case 'edit': return typeof facts.item?.name === 'string' && isFieldEdit(facts.description, isText) && isFieldEdit(facts.slotIds, isTextList);
+    case 'clock': return Number.isFinite(facts.from) && Number.isFinite(facts.to);
     default: return typeof facts.item?.name === 'string';
   }
 };
@@ -386,10 +395,31 @@ function toldLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>): string
       case 'travel': return fixedEnglish(`Traveled to ${facts.to.name}`);
       case 'persona': return fixedEnglish(`Switched persona to ${facts.to.name ?? fixedEnglish('None')}`);
       case 'option': return `${facts.option.name} ${facts.from.name} → ${facts.to.name}`;
+      case 'clock': return fixedEnglish(`${spanWords(facts.to - facts.from)} passed`);
     }
   })();
   return entry.count > 1 ? `${text} ×${entry.count}` : text;
 }
+
+/** A span of story hours in words, to the minute: `1 day and 4 hours`, `15 minutes`. */
+function spanWords(hours: number): string {
+  const total = Math.round(Math.abs(hours) * 60);
+  const parts: [number, string][] = [
+    [Math.floor(total / 1440), fixedEnglish('day')], [Math.floor((total % 1440) / 60), fixedEnglish('hour')], [total % 60, fixedEnglish('minute')],
+  ];
+  const named = parts.filter(([n]) => n > 0).map(([n, unit]) => fixedEnglish(`${n} ${unit}${n === 1 ? '' : 's'}`));
+  return named.length > 1 ? fixedEnglish(`${named.slice(0, -1).join(', ')} and ${named.at(-1)}`) : named[0] ?? fixedEnglish('0 minutes');
+}
+
+/** The `from` of the newest entry when it is a clock edit, which the next clock edit merges into. */
+export function mergingClockFrom<S>(list: ActionList<S>): number | undefined {
+  const facts = list.at(-1)?.facts;
+  return facts?.kind === 'clock' ? facts.from : undefined;
+}
+
+/** The net clock change a turn's sent list carries: every clock entry's span, hidden ones included. */
+export const clockOffsetOf = <S>(list: readonly Pick<ListedAction<S>, 'facts'>[]): number =>
+  list.reduce((sum, { facts }) => (facts.kind === 'clock' ? sum + facts.to - facts.from : sum), 0);
 
 /** An item with its quantity, as a line shows it. */
 const countedLabel = (quantity: number, name: string): string =>
@@ -433,6 +463,7 @@ export function entryLine(entry: Pick<ListedAction<unknown>, 'facts' | 'count'>)
         from: booleanValueLabel(facts.from.id) ?? facts.from.name,
         to: booleanValueLabel(facts.to.id) ?? facts.to.name,
       });
+      case 'clock': return i18n.t(($) => $.game.actionList.waited, { span: formatSpan(facts.to - facts.from) });
     }
   })();
   return entry.count > 1 ? i18n.t(($) => $.game.actionList.repeated, { line: text, times: entry.count }) : text;

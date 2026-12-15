@@ -99,6 +99,33 @@ describe('the Action List in a game', () => {
     expect(tray()).toBeNull();
   });
 
+  it('ends a timed Effect with a wait past it, and undoing the wait brings the Effect back', async () => {
+    await start();
+    // A loaded save that has played its opening turn.
+    act(() => gameplay().setIsGameStarted(true));
+    fireEvent.click(screen.getByRole('button', { name: 'Use Tonic' }));
+    await waitFor(() => expect(nerve()).toBe(55));
+    const before = gameplay().gameTime;
+
+    const clock = screen.getByRole('button', { name: /^Change Story Time/ });
+    await waitFor(() => expect(clock.getAttribute('aria-disabled')).toBeNull());
+    fireEvent.click(clock);
+    const popover = await screen.findByRole('dialog');
+    fireEvent.click(within(popover).getByRole('button', { name: 'Add 4 h' }));
+    fireEvent.click(within(popover).getByRole('button', { name: 'Wait' }));
+    await waitFor(() => expect(nerve()).toBe(50));
+    expect(isBrave()).toBe(false);
+    expect(gameplay().gameTime).toBe(before + 4);
+
+    const undo = within(tray() as HTMLElement).getByRole('button', { name: 'Undo' });
+    await waitFor(() => expect(undo).toBeEnabled());
+    fireEvent.click(undo);
+    await waitFor(() => expect(nerve()).toBe(55));
+    expect(isBrave()).toBe(true);
+    expect(gameplay().gameTime).toBe(before);
+    expect(rows()).toEqual(['Used Tonic']);
+  });
+
   it('collapses three uses into one row and undoes one at a time', async () => {
     await start();
     for (let i = 0; i < 3; i += 1) {

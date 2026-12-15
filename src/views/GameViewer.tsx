@@ -10,7 +10,7 @@ import { gatePick } from '@/lib/inPlayGates';
 import { playedEntityIds, scoped } from '@/lib/scope';
 import type { InventoryPanelSettle, PanelActionList } from '@/components/game/useInventoryPanel';
 import { ActionListTray } from '@/components/game/ActionListTray';
-import { addAction, closeList, listCounts, recordSent, reopenSent, reversalOf, toggleHidden, toldActions, undoNewest, type ActionSnapshot, type ListedAction, type ListedActionFacts, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
+import { addAction, clockOffsetOf, closeList, mergingClockFrom, listCounts, recordSent, reopenSent, reversalOf, toggleHidden, toldActions, undoNewest, type ActionSnapshot, type ListedAction, type ListedActionFacts, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
 import { useNarrationLayout } from '@/lib/useNarrationLayout';
 import { activeOwnedTraitIds, ownerPins, inPlayOwners, laterDiscovered, libraryUnder, allOwnerTrees } from '@/lib/ownedTraitsInPlay';
 import { recordOwnedModifiers, withOwnedRecorded, withPlayedLibraryPersonas, worldWithRecords, type RecordOwned } from '@/lib/ownedTraitState';
@@ -245,7 +245,7 @@ import { budgetFit } from "@/lib/hostedAi/hostedFit";
 import { readNarration, presentSceneEntities, splitParticipants } from "../lib/turnPipeline/narrationReading";
 import { aiChoicesOf, choicesPatch, startedTurn, turnReply } from "../lib/turnPipeline/storedTurn";
 import { scriptBookDifference, snapshotBook, withScriptBook } from "../lib/turnPipeline/scriptBook";
-import { codeHoursOf, landTurn, statRerollInput, type ScriptBook, type TurnLandingPort } from "../lib/turnPipeline/turnLanding";
+import { codeHoursOf, landClockEdit, landTurn, statRerollInput, type ScriptBook, type TurnLandingPort } from "../lib/turnPipeline/turnLanding";
 import { askedOver, turnScripts, type LiveOutputSource, type ReplayedOutputSource, type TurnScripts } from "../lib/turnPipeline/scriptLandingTurn";
 import { planTurn, planHasPass } from "../lib/turnPipeline/planTurn";
 import { runTurn, type TurnAdvance, type TurnRequestAdapter } from "../lib/turnPipeline/turnRunner";
@@ -272,7 +272,7 @@ import { anatomyRegions, toAnatomyBlocks, type AnatomyRun } from "../lib/request
 import {
   markFindHits, markFraction, parseFindTerms, planFindHits, type FindMarked,
 } from "@/lib/findMarks";
-import { buildStamper, daypartAt, hoursByPosition, storyMinute } from "../lib/gameClock";
+import { buildStamper, daypartAt, hoursByPosition, sameStoryMinute, storyMinute, waitCeiling } from "../lib/gameClock";
 import { agedMilestoneCandidates, resolveMilestoneDrop } from "../lib/milestoneMemory";
 import { applyMemoryOverrides, activeNotes, type MemoryNote } from "../lib/memoryOverrides";
 import { buildMemoryLedger, closedTurns, scriptMemories } from "../lib/memoryView";
@@ -4872,6 +4872,7 @@ const GameViewer = ({
         reasoning: turnReasoningRef.current,
         playerInFrame,
         gameTime,
+        clockOffset: clockOffsetOf(sentEntries),
         fixedTurnHours,
         calendar,
         codeWrites: turnWorldWrites,
@@ -6475,6 +6476,21 @@ const GameViewer = ({
     if (facts.kind === 'edit') setItemRedos((now) => withUndoneEdit(now, facts));
   }, [actionList, setActionList, setItemRedos, restoreActionSnapshot, revertManualStatEditPage]);
 
+  /** The start of the newest list entry when it is a clock edit, which the next edit merges into. */
+  const mergedClockFrom = mergingClockFrom(actionList);
+  /** Moves the story clock forward to `target` at once and lists the edit (Q4, Q5). */
+  const waitUntil = (target: number) => {
+    if (isWaitingForAI || isViewingPast || listBusy) return;
+    const from = gameTime;
+    const to = Math.min(target, waitCeiling(from, mergedClockFrom));
+    if (to <= from || sameStoryMinute(from, to, calendar)) return;
+    const snapshot = takeActionSnapshot();
+    trackPanelRun(landClockEdit({
+      from, to, calendar, thresholdStats: playedSideFor(globalStats, entityStats, resolveEntityText), location: currentLocation ?? null, book: currentBook(),
+    }, turnLandingPort(() => [], runtimeItems)));
+    addListedAction({ kind: 'clock', from, to }, snapshot);
+  };
+
   /**
    * Switch a trait on or off mid-play, acquiring it first if the player doesn't have it yet. Every trait the
    * author marked switchable is available whenever its gate holds; everything the trait does beyond its stat changes (AI
@@ -7492,6 +7508,8 @@ const GameViewer = ({
       onToggleTrait={toggleTrait}
       onChangeWorldOption={changeWorldOption}
       actionsBusy={listBusy}
+      onWait={isGameStarted ? waitUntil : undefined}
+      mergedClockFrom={mergedClockFrom}
       inventorySettle={inventorySettle}
       onPersonaChange={changePersona}
       traitCascade={traitCascade}

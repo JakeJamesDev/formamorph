@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
+  elapsedAtMinute,
+  sameStoryMinute,
+  untilDaypart,
+  waitCeiling,
   parseClockReading,
   readingHours,
   splitTurnHours,
@@ -23,6 +27,7 @@ import {
   DEFAULT_START_HOUR,
   nextDaypartEdge,
   storyMinute,
+  clockReading,
 } from './gameClock';
 
 /** The hours an unanchored text reply costs: the parser and the resolver the turn commit runs. */
@@ -388,5 +393,45 @@ describe('formatTimeLeft', () => {
     expect(formatTimeLeft(51)).toBe('2 d 3 h');
     expect(formatTimeLeft(24.5)).toBe('1 d');
     expect(formatTimeLeft(0.001)).toBe('1 min');
+  });
+});
+
+describe('clock edit targets', () => {
+  // The clock opens at 08:00 on day 1; 10 elapsed hours read 18:00.
+  it('finds the next start of each daypart strictly after the target', () => {
+    const at = (elapsed: number) => clockReading(elapsed);
+    expect(at(untilDaypart('night', 10))).toMatchObject({ day: 1, hour: 20, minute: 0 });
+    expect(at(untilDaypart('dawn', 10))).toMatchObject({ day: 2, hour: 6, minute: 0 });
+    expect(at(untilDaypart('morning', 10))).toMatchObject({ day: 2, hour: 8 });
+    expect(at(untilDaypart('midday', 10))).toMatchObject({ day: 2, hour: 11 });
+    expect(at(untilDaypart('afternoon', 10))).toMatchObject({ day: 2, hour: 13 });
+    // Until the current daypart is its next start, a day on.
+    expect(at(untilDaypart('evening', 10))).toMatchObject({ day: 2, hour: 17 });
+  });
+
+  it('steps a full day when the target already stands on the start, so "until" twice means two', () => {
+    const once = untilDaypart('morning', 10);
+    expect(clockReading(untilDaypart('morning', once))).toMatchObject({ day: 3, hour: 8 });
+    expect(untilDaypart('morning', once) - once).toBe(24);
+  });
+
+  it('reads the minute the clock shows, so a sub-minute remainder does not count as before the start', () => {
+    // 07:59:59.6 rounds to 08:00, which is morning already.
+    expect(clockReading(untilDaypart('morning', -1 / 9000 + 24))).toMatchObject({ day: 3, hour: 8 });
+  });
+
+  it('turns a story minute back into elapsed hours, never before the opening', () => {
+    expect(elapsedAtMinute(storyMinute(37.5))).toBe(37.5);
+    expect(elapsedAtMinute(0)).toBe(0);
+  });
+
+  it('compares clock readings by story minute', () => {
+    expect(sameStoryMinute(10, 10 + 1 / 200)).toBe(true);
+    expect(sameStoryMinute(10, 10 + 1 / 60)).toBe(false);
+  });
+
+  it('caps a wait one year past the start of the entry it merges into', () => {
+    expect(waitCeiling(10)).toBe(10 + MAX_TURN_HOURS);
+    expect(waitCeiling(30, 10)).toBe(10 + MAX_TURN_HOURS);
   });
 });

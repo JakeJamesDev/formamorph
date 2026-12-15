@@ -447,6 +447,31 @@ describe('an item edit on the Action List of a save', () => {
   });
 });
 
+describe('a clock edit on the Action List of a save', () => {
+  const clock = { kind: 'clock', from: 10, to: 18 } as const;
+  const load = async (live: unknown, sent: unknown) => {
+    const { record } = writtenParts(FULL_PLAYTHROUGH, { ...manual, id: 'clock', name: 'Clock' });
+    const actionList = record.actionList!.map((entry) => ({ ...entry, facts: live }));
+    const sentActions = Object.fromEntries(Object.entries(record.sentActions!).map(([id, s]) => [id, {
+      ...s, entries: [...s.entries.map((entry) => ({ ...entry, facts: clock })), ...s.entries.map((entry) => ({ ...entry, id: `${entry.id}-bad`, facts: sent }))],
+    }]));
+    const { playthrough } = await decodeSave(decode<SaveRecord>(encode({ ...record, actionList, sentActions } as SaveRecord)), saveWorldOf(BASE_WORLD, true), noFlatten);
+    return {
+      live: playthrough?.perSave.actionList.map((e) => e.facts),
+      sent: Object.values(playthrough?.perSave.sentActions ?? {}).flatMap((s) => s.entries.map((e) => e.facts)),
+    };
+  };
+
+  it('survives a save and a load, live and sent', async () => {
+    expect(await load(clock, clock)).toEqual({ live: [clock], sent: [clock, clock] });
+  });
+
+  it('drops a malformed clock entry alone from a sent list, and the whole live list (Q49)', async () => {
+    const malformed = { kind: 'clock', from: 10, to: 'later' };
+    expect(await load(malformed, malformed)).toEqual({ live: [], sent: [clock] });
+  });
+});
+
 describe('the Save Codec shapes an imported save file', () => {
   it('migrates a flat envelope, keeps its name and stamps the app version', () => {
     const shaped = importedSaveShape(NUMERIC_ENVELOPE_RECORD);
