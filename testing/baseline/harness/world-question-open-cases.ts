@@ -7,6 +7,7 @@ import { bundledDocsIndex } from '@/lib/docs/bundledDocsIndex';
 import { sectionWithId } from '@/lib/docs/docsReader';
 import type { SurfaceId } from '@/lib/docs/surfaceMap';
 import type { HelpFocus, HelpFocusKind } from '@/lib/formaquestion/helpFocus';
+import { DETAILS_FOCUS } from '@/lib/formaquestion/sharedFocus';
 import { itemStackable } from '@/lib/items';
 import { allPlaceholders } from '@/lib/placeholderHomes';
 import { regenPer } from '@/lib/regenUnits';
@@ -70,10 +71,14 @@ export const openCaseWorld = (id: OpenCase['world']): World => (id === 'fixture'
 
 export const surfaceOf = (c: OpenCase): Surface => ({ screen: 'mainMenu', dialog: c.editor, tabs: c.tabs });
 
-/** The focus the app registers for the case's open item. */
+/** The World Editor tabs whose panel pins World Details while no item is selected. */
+const DETAILS_TABS: readonly SurfaceId[] = ['worldEditor.overview', 'worldEditor.openings'];
+
+/** The focus the app registers for the case: its open item, else the shared page its tab pins. */
 export function focusOf(c: OpenCase): HelpFocus | undefined {
-  const kind = c.open && FOCUS_KIND_OF[c.open.kind];
-  return c.open && kind ? { kind, id: c.open.id, name: c.open.name } : undefined;
+  if (!c.open) return c.editor === 'worldEditor' && DETAILS_TABS.includes(c.tabs[0]) ? DETAILS_FOCUS : undefined;
+  const kind = FOCUS_KIND_OF[c.open.kind];
+  return { kind, id: c.open.id, name: c.open.name };
 }
 
 /** Every item of one kind a world holds, an owner's own included. */

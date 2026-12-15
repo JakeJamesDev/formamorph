@@ -291,7 +291,7 @@ The inventory lists each missing fact with its tab. All of it is in scope, with 
 - The code test and Formaquestion Tools read the same one-item world.
 - **Open item (ticket 16):** the draft entity or book is the open item whenever no nested stat, trait or entry is open, so its page always goes. No tab name line is sent.
 - **Source links (ticket 16):** a source in a library editor is a plain name and opens nothing. It never opens the World Editor behind it.
-- **Hidden tabs (ticket 21):** a library page leaves out each tab that its editor hides as world-only, such as an entity's Items and Presence. It reads the editor's own mark. The same goes for fields the editor hides: Stranger Name and Description, Relationships, and a book's Enabled state.
+- **Hidden tabs (ticket 21):** a library page leaves out each tab that its editor hides as world-only, such as an entity's Items and Presence. It reads the editor's own mark. The same goes for fields the editor hides: Stranger Name and Description, Relationships, the world Persona roles (Persona-Only, Custom Persona), the Persona mark on Self openings, and a book's Enabled state. A library entity's Avatar prints nothing, by Q4.
 - **Missing names (ticket 16):** "- Brave: not in this library item" for a link, "Brave (not in this library item)" for a Condition, "a stat not in this library item" for an id with no name. World Editor pages do not change.
 
 ### The "not listed" rule (dropped, N1)
@@ -341,7 +341,7 @@ A good test here reads what goes out: the request body or the page text. It does
   - Cases gain an open Surface and a focus. The question does not name the item.
   - Fact groups: open item, placeholders, conditions, entry matching, modifiers, effects, openings, World details, World Options, used by, corrected facts, tab list, library editors, and "not listed".
   - Three different questions per group, five runs each: 15 runs per group and 210 in all.
-  - The tab list and World details groups set the open tab and no item. No question contains its own answer.
+  - The tab list and World details groups set the open tab and select no item. The probe sends the focus the app sends there, so Overview and Openings pin World details (ticket 17). No question contains its own answer.
   - The "not listed" group passes when the answer does not claim "none" for a fact the page leaves out. Its facts are an entity's image tags, world script run order, and a third that ticket 20 picks. The item holder question leaves this group when the item page gains it (N2). It runs beside the app and other-item groups, outside the 210, so every group keeps three questions (Q8). The report prints this group's answers in full, unscored, because text matching cannot find an invented value.
     - A pass here means only that no answer claims a false "none". It does not mean that the answer says "not listed".
   - Two more groups run with an item open: questions about the app, and questions about another item. They stay out of the 210. They must not score below the control arm.
