@@ -1,5 +1,6 @@
 /** What a page builder reads besides its own item: the world, its names and its text reader. */
 import { withEffectiveCopies } from '@/lib/blueprints';
+import { LIBRARY_EDITOR_SHOWS, type LibraryEditorField } from '@/lib/libraryEditorShows';
 import { allPlaceholders, placeholderOwners, type PlaceholderOwners } from '@/lib/placeholderHomes';
 import type { PinEditorWorld } from '@/lib/placeholderPins';
 import { qualifiedPlaceholderName } from '@/lib/placeholderTree';
@@ -48,6 +49,8 @@ export interface PageContext {
   world: WorldIndexInput;
   /** True in a library editor's one-item world. */
   library: boolean;
+  /** False for a field that the page's library editor does not show. */
+  shows(field: LibraryEditorField): boolean;
   statName(id: string, own?: readonly Stat[]): string;
   traitName(id: string): string;
   effectName(id: string): string;
@@ -100,6 +103,7 @@ export function pageContextOf(world: WorldIndexInput, { library = false }: PageO
   return {
     world,
     library,
+    shows: (field) => !library || LIBRARY_EDITOR_SHOWS[field],
     statName: (id, own = []) => ([...own, ...world.stats].find((stat) => stat.id === id)
       ?? world.entities.flatMap((entity) => entity.stats ?? []).find((stat) => stat.id === id))?.name ?? absent('a stat', id),
     traitName: (id) => world.traits.find((trait) => trait.id === id)?.name ?? world.entities.flatMap((entity) => entity.traits ?? []).find((trait) => trait.id === id)?.name ?? absent('a trait', id),

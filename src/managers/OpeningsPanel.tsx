@@ -19,7 +19,7 @@ import { ListSearchToolbar } from '@/components/ListToolbar';
 import { useListSearch } from '@/components/listToolbarHooks';
 import {
   addOpening, DEFAULT_OPENING, moveOpening, openingLabel, openingNameTaken, ownerOpeningRows, removeOpening,
-  setOpeningKind, setOpeningName, setOpeningSelf, setOpeningText, setOpeningTime, setOpeningWeather, setOpeningWeight, canOwnSelfOpenings, type EditorOpeningRow, type OpeningOwner,
+  setOpeningKind, setOpeningName, setOpeningSelf, setOpeningText, setOpeningTime, setOpeningWeather, setOpeningWeight, canOwnSelfOpenings, libraryOpenings, type EditorOpeningRow, type OpeningOwner,
   type OpeningsEditorView,
 } from '@/lib/openings';
 import { matchesListSearch, type ListSearchNames } from '@/lib/listSearch';
@@ -121,9 +121,7 @@ export function EntityOpenings({ entity, library = false, onChange, placeholders
 }) {
   const { t } = useTranslation('editor');
   const search = useListSearch();
-  const showSelf = library ? !!entity.persona : canOwnSelfOpenings(entity);
-  // A library entity's marks mean nothing until a world holds it.
-  const worldOwner = library ? { ...entity, customPersona: false, personaOnly: false } : entity;
+  const { owner, showSelf } = library ? libraryOpenings(entity) : { owner: entity, showSelf: canOwnSelfOpenings(entity) };
   return (
     <div className="space-y-2">
       <ListSearchToolbar
@@ -134,7 +132,7 @@ export function EntityOpenings({ entity, library = false, onChange, placeholders
       />
       <OpeningsList
         owner={entity}
-        rows={ownerOpeningRows(worldOwner, showSelf)}
+        rows={ownerOpeningRows(owner, showSelf)}
         onChange={onChange}
         placeholders={placeholders}
         ownerId={entity.id}

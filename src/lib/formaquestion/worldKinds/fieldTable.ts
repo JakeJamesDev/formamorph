@@ -14,8 +14,8 @@ interface Printed<T, Tab extends string> { tab: Tab; place: 'facts' | 'body'; pr
 /** The field prints inside the line of another one. */
 interface PrintedIn<Field> { in: Field }
 export interface FieldTable<T, Tab extends string> {
-  /** The editor's own tab definitions: they give the headings and their order. */
-  tabs: readonly { value: Tab; label: string }[];
+  /** The editor's own tab definitions: they give the headings and their order. A library editor hides each `worldOnly` one. */
+  tabs: readonly { value: Tab; label: string; worldOnly?: boolean }[];
   /** The tabs no field prints under. */
   noFacts: Partial<Record<Tab, Skip>>;
   fields: { [K in keyof T]-?: Printed<T, Tab> | PrintedIn<Exclude<keyof T, K>> | 'title' | Skip };
@@ -65,10 +65,11 @@ function placed<T, Tab extends string>(entries: readonly Printed<T, Tab>[], valu
 export const plainFacts = <T>(table: PlainTable<T>, value: T, page: PageContext, lead?: string): string =>
   placed(printedFields(table), value, page, lead);
 
-/** The item's facts under the editor's tabs, in the editor's order. A tab with no facts gets no heading. */
+/** The item's facts under the editor's tabs, in the editor's order. A tab with no facts, or one the editor hides, gets no heading. */
 export function tabbedFacts<T, Tab extends string>(table: FieldTable<T, Tab>, value: T, page: PageContext): string {
   const printed = printedFields(table);
-  return lines(...table.tabs.map((tab) => {
+  const shown = table.tabs.filter((tab) => !(page.library && tab.worldOnly));
+  return lines(...shown.map((tab) => {
     const body = placed(printed.filter((entry) => entry.tab === tab.value), value, page);
     return body && underTab(tab.label, body);
   }));

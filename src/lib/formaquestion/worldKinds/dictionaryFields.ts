@@ -41,5 +41,5 @@ export const ENTRY_FIELDS: FieldTable<DictionaryEntry, DictionaryPanelTab> = {
     tokenBudget: EXPORT_ONLY,
     extensions: EXPORT_ONLY,
   },
-  also: [word('details', (entry, { world }) => (world.dictionaries.find((book) => book.entries.includes(entry))?.enabled === false ? 'Book off' : undefined))],
+  also: [word('details', (entry, page) => (page.shows('bookEnabled') && page.world.dictionaries.find((book) => book.entries.includes(entry))?.enabled === false ? 'Book off' : undefined))],
 };

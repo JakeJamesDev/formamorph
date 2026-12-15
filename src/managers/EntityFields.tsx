@@ -38,6 +38,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { QUOTE_SWATCHES, isQuoteSwatch, swatchColor, type QuoteSwatch } from '@/lib/coref/speakerPalette';
 import { SelectOptions } from "@/components/SelectOptions";
 import { useGameDataOptional } from '@/contexts/GameDataContext';
+import { LIBRARY_EDITOR_SHOWS, type LIBRARY_PERSONA_ROLES } from '@/lib/libraryEditorShows';
 import { useWorldHistoryStep } from '@/contexts/worldRecorder';
 import { fieldFrame } from '@/lib/historyField';
 import { SplitNameField, SplitNameRow } from '@/components/editor/SplitNameRow';
@@ -93,7 +94,7 @@ export const EntityIdentityFields = ({ value, onChange, placeholders = [], owner
             />
           </SplitNameField>
         )}
-        partner={advanced && home === 'world' ? (
+        partner={advanced && (home === 'world' || LIBRARY_EDITOR_SHOWS.strangerName) ? (
           <SplitNameField historyField="strangerName" label={t(($) => $.editor.entityFields.strangerName)} helpTopicId="worldEditor.strangerName">
             <PlaceholderNameField
               value={value.strangerName ?? ''}
@@ -200,11 +201,11 @@ const EntityQuoteColorField = ({ value, onChange }: Pick<EntityFieldGroupProps, 
   );
 };
 
-/** What the player reads before meeting the entity, for `afterPlayer` on the Descriptions tab. World Editor and Advanced only. */
+/** What the player reads before meeting the entity, for `afterPlayer` on the Descriptions tab. Advanced only; see `LIBRARY_EDITOR_SHOWS`. */
 export const EntityStrangerDescriptionField = ({ value, onChange, placeholders = [], ownerId, home }: EntityFieldGroupProps & { home: EntityHome }) => {
   const { t } = useTranslation('editor');
   const { advanced } = useEditorMode();
-  if (!advanced || home !== 'world') return null;
+  if (!advanced || (home !== 'world' && !LIBRARY_EDITOR_SHOWS.strangerDescription)) return null;
   return (
     <PlaceholderField
       label={t(($) => $.editor.entityFields.strangerDescription)}
@@ -224,7 +225,8 @@ export const EntityStrangerDescriptionField = ({ value, onChange, placeholders =
 /** Where an entity lives, which decides what its Persona mark means. */
 export type EntityHome = 'world' | 'library';
 
-const PERSONA_ROLES: Record<EntityHome, { value: PersonaRole; readonly label: string; readonly hint: string }[]> = {
+type RoleChoice<Role extends PersonaRole> = { value: Role; readonly label: string; readonly hint: string };
+const PERSONA_ROLES: { world: RoleChoice<PersonaRole>[]; library: RoleChoice<(typeof LIBRARY_PERSONA_ROLES)[number]>[] } = {
   world: [
     { value: 'cast', get label() { return i18n.t(($) => $.editor.entityFields.roles.world.castLabel); }, get hint() { return i18n.t(($) => $.editor.entityFields.roles.world.castHint); } },
     { value: 'playable', get label() { return i18n.t(($) => $.editor.entityFields.roles.world.playableLabel); }, get hint() { return i18n.t(($) => $.editor.entityFields.roles.world.playableHint); } },
@@ -583,7 +585,7 @@ export const LibraryEntityVrmPickField = ({ value, onChange }: EntityFieldGroupP
 
 /**
  * The Profile tab of both entity editors: the picture beside the short identity fields and its tags, then the
- * Persona mark, `locations` (World Editor only), the Avatar and the model at full width. The Stranger Name sits beside Name.
+ * Persona mark, `locations` (see `LIBRARY_EDITOR_SHOWS.relationships`), the Avatar and the model at full width. The Stranger Name sits beside Name.
  * `columnsClassName` sets when the header splits into two columns, since each host's pane widens differently.
  */
 export const EntityProfileFields = ({ columnsClassName, nameHandlers, locations, home, customPersonaEntityName, ...props }: EntityFieldGroupProps & {

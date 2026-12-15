@@ -8,7 +8,8 @@ import { presenceOf } from '@/lib/entityPlaces';
 import { YOU_TARGET } from '@/lib/entityRelationships';
 import { presenceLines, timeText } from '@/lib/locationPresenceReasons';
 import { onMapOf } from '@/lib/onMap';
-import { canOwnSelfOpenings } from '@/lib/openings';
+import { LIBRARY_PERSONA_ROLES } from '@/lib/libraryEditorShows';
+import { canOwnSelfOpenings, libraryOpenings } from '@/lib/openings';
 import { chancePercent } from '@/lib/routineTime';
 import { ENTITY_PANEL_TABS, type EntityPanelTab } from '@/views/entityPanelTabs';
 import type { Entity, EntityRoutine, EntityStart, OnMap, PatrolStop, ScheduleAction, ScheduleRow, WanderPlace } from '@/types';
@@ -19,8 +20,8 @@ import { block, fact, rows, rowText, text, variantText, word, type FieldTable, t
 import { imageRules } from './imageRules';
 import { statsText, traitsText } from './linkFields';
 import { openingsText } from './openingFields';
-import { NOT_IN_LIBRARY_ITEM, type PageContext } from './pageContext';
-import { field } from './pageText';
+import type { PageContext } from './pageContext';
+import { authoredField, field } from './pageText';
 import { placesWorldOf } from './places';
 import { startingItemsText } from './startingItems';
 import { skip } from './skips';
@@ -125,7 +126,7 @@ function bodyPickName({ body }: Entity, { world }: PageContext): string | undefi
 }
 
 function relationshipsText({ relationships }: Entity, page: PageContext): string | undefined {
-  const target = (id: string) => (id === YOU_TARGET ? 'Persona' : page.world.entities.find((entity) => entity.id === id)?.name ?? (page.library ? `An entity ${NOT_IN_LIBRARY_ITEM}` : 'Unknown Entity'));
+  const target = (id: string) => (id === YOU_TARGET ? 'Persona' : page.world.entities.find((entity) => entity.id === id)?.name ?? 'Unknown Entity');
   const lines = (relationships ?? []).map(({ targetId, label }) => `- ${target(targetId)}’s Role${label.trim() ? `: ${label.trim()}` : ''}`);
   return lines.length ? `**Relationships:**\n${lines.join('\n')}` : undefined;
 }
@@ -138,21 +139,24 @@ export const ENTITY_FIELDS: FieldTable<Entity, EntityPanelTab> = {
   fields: {
     id: ID,
     name: 'title',
-    persona: fact('profile', 'Persona', (entity) => PERSONA_ROLE_WORDS[personaRole(entity)]),
+    persona: fact('profile', 'Persona', (entity, page) => {
+      const role = personaRole(entity);
+      return page.library && !(LIBRARY_PERSONA_ROLES as readonly PersonaRole[]).includes(role) ? undefined : PERSONA_ROLE_WORDS[role];
+    }),
     type: fact('profile', 'Type', (entity) => entity.type || undefined),
     pronouns: fact('profile', 'Pronouns', (entity) => entity.pronouns || undefined),
     aliases: fact('profile', 'Aliases', (entity) => entity.aliases?.join(', ') || undefined),
     quoteColor: fact('profile', 'Quote Color', ({ quoteColor }) => (isQuoteSwatch(quoteColor) ? quoteColorName(quoteColor) : undefined)),
     tags: block('profile', (entity) => field('Tags', entity.tags?.join(', '))),
-    strangerName: fact('profile', 'Stranger Name', (entity) => entity.strangerName?.trim() || undefined),
-    relationships: block('profile', relationshipsText),
+    strangerName: fact('profile', 'Stranger Name', (entity, page) => (page.shows('strangerName') && entity.strangerName?.trim()) || undefined),
+    relationships: block('profile', (entity, page) => (page.shows('relationships') ? relationshipsText(entity, page) : undefined)),
     vrmPick: fact('profile', 'Avatar', avatarName),
     personaOnly: { in: 'persona' },
     customPersona: { in: 'persona' },
     playerDescription: text('descriptions', 'Player Description', (entity) => entity.playerDescription),
     aiDescription: text('descriptions', 'AI Description', (entity) => entity.aiDescription),
     aiSummary: text('descriptions', 'AI Summary', (entity) => entity.aiSummary),
-    strangerDescription: text('descriptions', 'Stranger Description', (entity) => entity.strangerDescription),
+    strangerDescription: block('descriptions', (entity, page) => (page.shows('strangerDescription') ? authoredField('Stranger Description', entity.strangerDescription) : undefined)),
     body: fact('items', 'Body', bodyPickName),
     kind: word('presence', (entity) => (isUnique(entity) ? 'Unique' : isGeneric(entity) ? 'Generic' : undefined)),
     enabledWhen: block('presence', (entity, page) => `**Enabled:** ${page.conditions.rows(entityHost(entity), entity.enabledWhen)}`),
@@ -173,7 +177,10 @@ export const ENTITY_FIELDS: FieldTable<Entity, EntityPanelTab> = {
     statLinks: { in: 'stats' },
     statPlacement: skip('Its node’s place in the Stats tree'),
     placeholders: rows('placeholders', (entity, page) => ownedPlaceholderLines(entity.placeholders, page)),
-    openings: rows('openings', (entity, page) => openingsText(entity, canOwnSelfOpenings(entity), page)),
+    openings: rows('openings', (entity, page) => {
+      const { owner, showSelf } = page.library ? libraryOpenings(entity) : { owner: entity, showSelf: canOwnSelfOpenings(entity) };
+      return openingsText(owner, showSelf, page);
+    }),
     openingWeights: { in: 'openings' },
     images: block('profile', (entity, page) => imageRules(galleryLinks(entity), entityHost(entity), page)),
     imageTags: skip('Media: image tags'),

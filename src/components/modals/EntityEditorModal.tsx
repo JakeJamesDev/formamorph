@@ -10,7 +10,9 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import EditorModalShell from './EditorModalShell';
 import { FieldColumn } from './FieldColumn';
 import { DETAIL_PALETTE_CLASS, LIBRARY_EDITOR_CONTENT_CLASS } from './libraryEditorLayout';
-import { EntityDescriptionFields, EntityProfileFields } from '@/managers/EntityFields';
+import { EntityDescriptionFields, EntityProfileFields, EntityStrangerDescriptionField } from '@/managers/EntityFields';
+import EntityRelationshipsField from '@/managers/EntityRelationshipsField';
+import { LIBRARY_EDITOR_SHOWS } from '@/lib/libraryEditorShows';
 import { EntityOpenings } from '@/managers/OpeningsPanel';
 import {
   ENTITY_EDITOR_SUBTABS, ENTITY_EDITOR_TABS, entityEditorTabForField, entityEditorTabLabel, entityPanelTabLabel,
@@ -286,10 +288,25 @@ const EntityEditorModal = ({
                       // Two columns need ~570px, which the field column has from `lg`.
                       // eslint-disable-next-line i18next/no-literal-string -- class list
                       columnsClassName="lg:grid-cols-[18rem_minmax(0,1fr)]"
+                      locations={LIBRARY_EDITOR_SHOWS.relationships && (
+                        <EntityRelationshipsField
+                          entity={entity}
+                          entities={[entity]}
+                          labelOf={(e) => labelPlaceholders(e.name, pool, { letters })}
+                          placeholders={pool}
+                          // eslint-disable-next-line i18next/no-literal-string -- entity field key, not text
+                          onChange={(relationships) => handleChange('relationships', relationships)}
+                        />
+                      )}
                     />
                   </PanelTabContent>
                   <PanelTabContent value="descriptions">
-                    <EntityDescriptionFields value={entity} onChange={handleChange} placeholders={pool} />
+                    <EntityDescriptionFields
+                      value={entity}
+                      onChange={handleChange}
+                      placeholders={pool}
+                      afterPlayer={<EntityStrangerDescriptionField value={entity} onChange={handleChange} placeholders={pool} home="library" />}
+                    />
                   </PanelTabContent>
                   <PanelTabContent value="openings">
                     <EntityOpenings

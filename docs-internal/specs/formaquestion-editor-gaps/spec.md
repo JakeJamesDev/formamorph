@@ -291,6 +291,7 @@ The inventory lists each missing fact with its tab. All of it is in scope, with 
 - The code test and Formaquestion Tools read the same one-item world.
 - **Open item (ticket 16):** the draft entity or book is the open item whenever no nested stat, trait or entry is open, so its page always goes. No tab name line is sent.
 - **Source links (ticket 16):** a source in a library editor is a plain name and opens nothing. It never opens the World Editor behind it.
+- **Hidden tabs (ticket 21):** a library page leaves out each tab that its editor hides as world-only, such as an entity's Items and Presence. It reads the editor's own mark. The same goes for fields the editor hides: Stranger Name and Description, Relationships, and a book's Enabled state.
 - **Missing names (ticket 16):** "- Brave: not in this library item" for a link, "Brave (not in this library item)" for a Condition, "a stat not in this library item" for an id with no name. World Editor pages do not change.
 
 ### The "not listed" rule (dropped, N1)

@@ -1,7 +1,7 @@
 # 17: Final AI Test
 
 Status: ready-for-agent
-Blocked by: 16, 18, 19, 20
+Blocked by: 16, 18, 19, 20, 21
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
 Model rationale: high, because it has a `For you:` line, it can change prompt text or page text, and the result rests on a drifting model.

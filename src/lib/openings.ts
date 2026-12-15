@@ -90,6 +90,10 @@ export function hasAuthoredOpenings(owner: MaybeOwner): boolean {
  *  has any. */
 export const canOwnSelfOpenings = (owner: MaybeOwner): boolean => !!owner?.persona || !!owner?.customPersona;
 
+/** A library entity's openings as its editor shows them: its world marks mean nothing, and Self rows need the Persona mark. */
+export const libraryOpenings = <T extends OpeningOwner & { customPersona?: boolean; personaOnly?: boolean }>(entity: T) =>
+  ({ owner: { ...entity, customPersona: false, personaOnly: false }, showSelf: !!entity.persona });
+
 /** Whether a world entity's Others rows can never come up, picked or not: played, it is the player; unpicked,
  *  it is absent. A library entity's marks mean nothing, so never ask this of one. */
 export const othersNeverDraw = (owner: MaybeOwner): boolean => !!owner && playsOnlyWhenPicked(owner);

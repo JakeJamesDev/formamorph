@@ -328,6 +328,7 @@ src/lib/layeredFlatten.ts
 src/lib/layeredImages.ts
 src/lib/legacyVrm.ts
 src/lib/letterMask.ts
+src/lib/libraryEditorShows.ts
 src/lib/libraryGateInput.ts
 src/lib/libraryMedia.ts
 src/lib/libraryPlaceholders.ts
