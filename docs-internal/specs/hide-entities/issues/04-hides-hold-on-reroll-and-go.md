@@ -1,6 +1,6 @@
 # 04: Hides Hold on Rerolls and Go
 
-Status: needs-triage
+Status: ready-for-human
 Source: close review 2026-12-14: Regenerate forgets the hide that a naming action ended (D5; "A turn that fails or is canceled restores the hides it started with")
 Source: close review 2026-12-14: Regenerate Stats, or a choices reroll that reruns scripts, reads a named entity as still hidden (D9)
 Source: close review 2026-12-14: Go brings a hidden entity along as a follower (Solution: "the rest of the game treats the entity as Away")
@@ -22,8 +22,21 @@ Spec: Q2, D5, D9; "Solution", "Ending a hide".
 
 ## Acceptance criteria
 
-- [ ] With a non-empty Action List, Regenerate after a naming action restores the hides from before that action, then shows the named entity again (`GameViewer.hides.test.tsx`)
-- [ ] In Chat, a cancel after a naming action restores the hide (`GameViewer.hides.test.tsx`)
-- [ ] Regenerate Stats after a naming action runs scripts with the named entity as here (`GameViewer.hides.test.tsx`)
-- [ ] Go leaves a hidden entity behind even when it was offered as a follower before the hide
-- [ ] Each new test fails when its fix is reverted
+- [x] With a non-empty Action List, Regenerate after a naming action restores the hides from before that action, then shows the named entity again (`GameViewer.hides.test.tsx`): "Regenerate reopens the list"
+- [x] In Chat, a cancel after a naming action restores the hide (`GameViewer.hides.test.tsx`): "a Chat regenerate … is canceled"
+- [x] Regenerate Stats after a naming action runs scripts with the named entity as here (`GameViewer.hides.test.tsx`): the two "stats re-roll" cases and the opening-turn test
+- [x] Go leaves a hidden entity behind even when it was offered as a follower before the hide: `GameViewer.multiHopMoves.test.tsx`, "leaves behind on Go"
+- [x] Each new test fails when its fix is reverted: each fix reverted in turn, its test went red
+
+## Landed
+
+The opening turn had the same two gaps as later turns. This ticket fixes them too.
+
+**Not verified**
+
+- The choices reroll that reruns scripts has no test of its own. It reads the same script view as Regenerate Stats.
+- No browser check. No rendered element changed.
+
+**For you**
+
+- Nothing that needs a player's judgment.

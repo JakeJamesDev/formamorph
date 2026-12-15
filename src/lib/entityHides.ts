@@ -21,6 +21,11 @@ export function withHide(hides: Readonly<EntityHides>, entityId: string, place: 
   return place === null ? rest : { ...rest, [entityId]: place };
 }
 
+/** `hides` with every one of `entityIds` shown. */
+export function withShown(hides: Readonly<EntityHides>, entityIds: readonly string[]): Readonly<EntityHides> {
+  return entityIds.reduce((next, id) => withHide(next, id, null), hides);
+}
+
 /** `state` holding `hides`, with no field when nobody is hidden. */
 export function withStateHides(state: GameState, hides: Readonly<EntityHides>): GameState {
   const { entityHides: _was, ...rest } = state;

@@ -264,7 +264,7 @@ import {
   type EntityMoveOffer, type FollowerState,
 } from "../lib/entityFollowing";
 import { positionsIn } from "../lib/entityPlaces";
-import { hiddenNameCheck, hidesAfterUndo, namedHidden, withHide, withStateHides } from "../lib/entityHides";
+import { hiddenNameCheck, hidesAfterUndo, namedHidden, withShown, withStateHides } from "../lib/entityHides";
 import { classifyTurnError, type TurnErrorKind } from "../lib/turnPipeline/turnErrors";
 import { emptyTurnMaterial, type TurnMaterial, type TurnPassSubject, type TurnPlan, type TurnPlanInput, type TurnPrompts, type TurnSettings, type TurnWeatherInput } from "../lib/turnPipeline/turnPlan";
 import { parseTurns, buildVerbatimHistory, buildBandedHistory, extractKeywords, historyReserve, type BandCounts, type TakeScene } from "../lib/turnBanding";
@@ -2403,10 +2403,14 @@ const GameViewer = ({
   };
 
   /** Where the latest turn's scripts stood and the cast they read (Q13): at its start, and from its Inventory pass on. */
-  const turnScriptView = (prev: AITurnResult, page: number, preTurnState: GameState, turnHours: number) => {
+  const turnScriptView = (prev: AITurnResult, action: string, page: number, preTurnState: GameState, turnHours: number) => {
     const startId = prev.startLocationId ?? prev.locationId ?? currentLocation?.id;
     const startNow = storyMinute(gameTime - turnHours, calendar);
-    const preTurnBook = snapshotBook(preTurnState);
+    const held = snapshotBook(preTurnState);
+    // The action's names end Hides before the turn's scripts run, so a re-roll shows them too (D9).
+    const labels = strangerLabelsOf(allEntities, preTurnState.metEntities ?? [], preTurnState.strangerAliases ?? {});
+    const preTurnBook = startId
+      ? { ...held, hides: withShown(held.hides, namedHidden(rerolledAction(action), held.hides, startId, allEntities, labels)) } : held;
     const placeOf = (id: string | undefined) => locations.find((loc) => loc.id === id) ?? null;
     return {
       startLocation: placeOf(startId),
@@ -2627,7 +2631,7 @@ const GameViewer = ({
     const frame: ReplayFrame = {};
     // Effects read the turn's start through the replay, then its first end, as in the live turn.
     setReplayFrame(frame, { effectTime: gameTime - turnHours });
-    const view = turnScriptView(prev, page, preTurnState, turnHours);
+    const view = turnScriptView(prev, action, page, preTurnState, turnHours);
     // A turn saved before the record reads the live memory.
     const start = turnMemoryStart(prev);
     if (start) {
@@ -2831,7 +2835,7 @@ const GameViewer = ({
         // effects (Q39): its On Call writes land as saved, with no script run (Q41), its After calls fire again.
         // The before box's Effect applications start at the turn's start, as they did live; the rest at its end (R31).
         setReplayFrame(frame, { effectTime: gameTime - turnHours });
-        const view = turnScriptView(prev, page, preTurnState, turnHours);
+        const view = turnScriptView(prev, action, page, preTurnState, turnHours);
         const replay = await replayToAfter("land", {
           prev, action, page, preTurnState, preTurn, view, turnHours, afterChoices: aiChoicesOf(prev), signal, frame,
         });
@@ -3405,9 +3409,9 @@ const GameViewer = ({
   // The world as this turn's passes read it, over what its code wrote and React has not rendered yet, at the
   // time its clock advances reached. Null when code moved nothing, which leaves every pass on the memoized reads.
   // The stranger labels of an authored cast plus the discovered characters, against the live met list.
-  const strangerLabelsOf = useCallback((cast: Entity[]) => labelsInPlay(
-    [...cast, ...discoveredAsEntities(discoveredInPlay)], metEntities, persona?.entity ?? null, locations,
-    new Set(discoveredInPlay.map((d) => d.entity.id)), strangerAliases,
+  const strangerLabelsOf = useCallback((cast: Entity[], met = metEntities, aliases = strangerAliases) => labelsInPlay(
+    [...cast, ...discoveredAsEntities(discoveredInPlay)], met, persona?.entity ?? null, locations,
+    new Set(discoveredInPlay.map((d) => d.entity.id)), aliases,
   ), [discoveredInPlay, metEntities, persona, locations, strangerAliases]);
 
   const turnCodeView = useCallback((over: TurnCodeState | null, elapsed?: number, optionValues?: WorldOptionValues): SceneWrites | null => {
@@ -4139,18 +4143,20 @@ const GameViewer = ({
     const named = currentLocation && !script
       ? namedHidden(action, entityHides, currentLocation.id, allEntities, strangerLabelsOf(allEntities)) : [];
     if (named.length) {
-      setEntityHides(named.reduce((hides, id) => withHide(hides, id, null), entityHides));
+      setEntityHides(withShown(entityHides, named));
       pendingTurnRef.current = { action, writtenNarration, attachments, resentAttachments, resentList, regenerate, hidesBefore: entityHides };
       setPendingTurnNonce((n) => n + 1);
       return;
     }
     setUserPage(null); // taking an action resumes following, so the player sees their new turn land
     stopCommandPreview(); // a real turn supersedes any command preview
+    // A state kept for a restore holds the Hides from before the action's names ended some.
+    const stateAtSend = () => (hidesBefore ? withStateHides(saveCurrentGameState(), hidesBefore) : saveCurrentGameState());
     // On the opening turn, snapshot the pre-game state so page 1 can be regenerated later.
-    if (fullMessageHistory.length === 0) initialStateRef.current = saveCurrentGameState();
+    if (fullMessageHistory.length === 0) initialStateRef.current = stateAtSend();
     // The state after the list's newest entry, which a regenerate of this turn restores (Q52).
     const sentState: ActionSnapshot | undefined =
-      resentList?.after ?? (actionList.length ? { state: saveCurrentGameState(), persona: personaRef ?? null } : undefined);
+      resentList?.after ?? (actionList.length ? { state: stateAtSend(), persona: personaRef ?? null } : undefined);
     const sentEntries = resentList?.entries ?? actionList;
 
     // Places a move can reach from here. Nowhere to go means nothing to route: the router's reply is matched
@@ -7254,8 +7260,10 @@ const GameViewer = ({
           }
           const offer = entityOfferRef.current;
           entityOfferRef.current = NO_ENTITY_OFFER;
-          if (hasEntityOffer(offer)) {
-            applyFollowerState(moveWithPlayer(liveFollowerState(), offer, suggestedLocation.id, positionWorldAt(storyNow, suggestedLocation.id)));
+          // A hidden entity stays behind, as an Away one does.
+          const comeAlong = offer.comeAlong.filter((id) => entityHides[id] === undefined);
+          if (hasEntityOffer({ comeAlong })) {
+            applyFollowerState(moveWithPlayer(liveFollowerState(), { comeAlong }, suggestedLocation.id, positionWorldAt(storyNow, suggestedLocation.id)));
           }
           setSuggestedLocation(null);
         }}

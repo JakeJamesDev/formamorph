@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { capabilityCheckReply, isCapabilityCheck, sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
 import { parseTurnContent } from '@/lib/turnDigest';
@@ -7,6 +7,7 @@ import { resetMoveTurnStorage } from '@/test/moveTurns';
 import { oneRoutine } from '@/test/routines';
 import { useGameplay } from '@/contexts/GameplayContext';
 import { closedTurns } from '@/lib/memoryView';
+import { stubChatLayout } from '@/test/gamePanels';
 import type { Entity, Item, PlayerStat, World } from '@/types';
 
 /** A hide in the live game: what the next request holds, and what a failed turn, a re-roll, a rewind and an undo leave. */
@@ -25,13 +26,15 @@ const crows: Entity = {
 };
 const perched: PlayerStat = { id: 'perched', name: 'Perched', type: 'number', description: '', min: 0, max: 9, value: 0, regen: 0, descriptors: [] };
 const found: PlayerStat = { ...perched, id: 'found', name: 'Found' };
+const lamp: PlayerStat = { ...perched, id: 'lamp', name: 'Lamp' };
 const tonic: Item = { id: 'tonic', name: 'Tonic', modifiers: [], equipRequires: [], uses: 1 };
 const world = {
-  ...harborWorld({ stats: [perched, found], entities: [unique('hesk', 'Hesk'), unique('bram', 'Bram'), { ...unique('odo', 'Odo'), strangerName: 'a tall diver' }, crows] }),
+  ...harborWorld({ stats: [perched, found, lamp], entities: [unique('hesk', 'Hesk'), unique('bram', 'Bram'), { ...unique('odo', 'Odo'), strangerName: 'a tall diver' }, crows] }),
   locations: [{ id: 'harbor', name: 'Harbor', isStarting: true }, { id: 'market', name: 'Market' }],
   connections: [{ id: 'quay', a: 'harbor', b: 'market', aToB: {}, bToA: {} }],
   scripts: [
     { id: 'count', timing: 'before', code: 'stats.Perched.value = entities.Crows.instances.filter((crow) => crow.location).length;' },
+    { id: 'light', timing: 'before', code: 'stats.Lamp.value = entities.Odo.location ? 1 : 2;' },
     { id: 'find', timing: 'after', code: 'stats.Found.value = entities.Hesk.location ? 1 : 2;' }],
   items: [tonic], placements: [{ id: 'p1', where: { kind: 'you' }, quantity: 3, source: { kind: 'item', itemId: 'tonic' } }],
 } as unknown as World;
@@ -123,6 +126,7 @@ beforeEach(async () => {
   narrationStaysOpen = false;
   storyMoves = null;
   routerMoves = null;
+  localStorage.removeItem('FORMAMORPH_narrationLayout');
   narrated.length = 0;
   narration = 'The tide turns under the pier.';
 });
@@ -266,6 +270,83 @@ describe('an entity the player hides in a game', () => {
     await idle();
     expect(narrated.at(-1)).toContain('Hesk');
     expect(play.entityHides).toEqual({});
+  });
+
+  /** Hides Hesk with a listed action pending, so the next send keeps the state it was sent from. */
+  async function hideWithAListedAction() {
+    act(() => play.setActiveTab('inventory'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Use Tonic' }));
+    await waitFor(() => expect(play.actionList).toHaveLength(1));
+    await openEntities();
+    await toggle('Hide Hesk');
+  }
+  const regenerate = () => fireEvent.click(screen.getAllByRole('button', { name: 'Regenerate Narration' }).at(-1)!);
+
+  it('is hidden again when Regenerate reopens the list of a turn that named it, and shown by the next send', async () => {
+    await start();
+    await hideWithAListedAction();
+    await playTurn('I call to Hesk.');
+    regenerate();
+    await waitFor(() => expect(play.actionList).toHaveLength(1));
+    expect(play.entityHides).toEqual({ hesk: 'harbor' });
+    await playTurn('I call to Hesk.');
+    expect(narrated.at(-1)).toContain('Hesk');
+    expect(play.entityHides).toEqual({});
+  });
+
+  it('is hidden again when a Chat regenerate of the turn that named it is canceled', async () => {
+    localStorage.setItem('FORMAMORPH_narrationLayout', 'chat');
+    const scrollTo = HTMLElement.prototype.scrollTo;
+    HTMLElement.prototype.scrollTo = () => {};
+    onTestFinished(stubChatLayout());
+    onTestFinished(() => { HTMLElement.prototype.scrollTo = scrollTo; });
+    await start();
+    await hideWithAListedAction();
+    await playTurn('I call to Hesk.');
+    narrationHangs = true;
+    const requests = narrated.length;
+    regenerate();
+    await waitFor(() => expect(narrated.length).toBeGreaterThan(requests));
+    expect(narrated.at(-1)).toContain('Hesk');
+    fireEvent.click(await screen.findByRole('button', { name: /Stop/ }));
+    await waitFor(() => expect(play.entityHides).toEqual({ hesk: 'harbor' }));
+  });
+
+  it.each([
+    ['by name', 'Hide Crows', 'I shoo the crows.', 'perched', {}],
+    // The turn's narration meets him, so the live rows no longer show the alias.
+    ['by a story alias, met in that turn', 'Hide the lamp man', 'I call to the lamp man.', 'lamp', { odo: 'the lamp man' }],
+  ])('reads as here in a stats re-roll of a turn that named it %s', async (_how, eye, action, stat, aliases) => {
+    await start();
+    act(() => play.setStrangerAliases(aliases));
+    await playTurn('I wait.');
+    await toggle(eye);
+    narration = 'Odo lifts a lamp.';
+    await playTurn(action);
+    const read = () => play.globalStats.find((s) => s.id === stat)?.value;
+    expect(read()).toBe(1);
+    const snapshot = play.gameStates.at(-1);
+    fireEvent.click(await screen.findByRole('button', { name: 'Regenerate Stats' }));
+    await waitFor(() => expect(play.gameStates.at(-1)).not.toBe(snapshot));
+    await idle();
+    expect(read()).toBe(1);
+  });
+
+  it('is here to a re-roll of the opening turn that named it, and hidden again by its regenerate', async () => {
+    renderGameViewer(world, { inGameplay: <Probe /> });
+    await screen.findByPlaceholderText(/Type your action/);
+    stubEndpoint();
+    await openEntities();
+    await toggle('Hide Crows');
+    await playTurn('I shoo the crows.');
+    const count = () => play.globalStats.find((s) => s.id === 'perched')?.value;
+    const snapshot = play.gameStates.at(-1);
+    fireEvent.click(await screen.findByRole('button', { name: 'Regenerate Stats' }));
+    await waitFor(() => expect(play.gameStates.at(-1)).not.toBe(snapshot));
+    await idle();
+    expect(count()).toBe(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Regenerate Narration' }));
+    await waitFor(() => expect(play.entityHides).toEqual({ crows: 'harbor' }));
   });
 
   it('is hidden again by a re-roll of the turn it was hidden for', async () => {

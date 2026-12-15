@@ -178,6 +178,22 @@ describe('a move of more than one step in Suggest mode', () => {
     expect(play.entityPositions.bram).toBe('store');
   });
 
+  it('leaves behind on Go a character the player hid after the offer', async () => {
+    localStorage.setItem('FORMAMORPH_locationAutoApply', 'false');
+    await openInBarn();
+    stubEndpoint('You walk down the lane into town and step into the store.', { narrated: 'Store', entities: { Maela: 'Come along' } });
+    await playTurn('I walk to the store in town.');
+    await screen.findByText(/Move to/);
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Entities/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Hide Maela' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Go' }));
+
+    await waitFor(() => expect(play.currentLocation?.id).toBe('store'));
+    expect(play.entityPositions.maela).toBe('barn');
+    expect(play.entityFollowers).toEqual([]);
+  });
+
   it('brings the character who agreed to come along when Go is clicked before the turn finishes', async () => {
     localStorage.setItem('FORMAMORPH_locationAutoApply', 'false');
     // The offer shows while the narration still reveals.

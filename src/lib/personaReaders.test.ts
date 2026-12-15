@@ -68,7 +68,7 @@ describe('entity readers in play', () => {
     { reader: 'placeholder pins in view', source: read('src/lib/usePlaceholderResolver.ts'), pattern: /world: \{ traits, traitGroups, entities: inPlay\.runningEntities \}/ },
     { reader: 'following, runtime characters', source: viewer, pattern: /\{ runtime: discoveredInPlay, inScene: runtimeInScene \}/ },
     { reader: 'opening pool, picked characters', source: viewer, pattern: /picked: pickedAtStart\(discoveredInPlay\)/ },
-    { reader: 'stranger labels, runtime characters', source: viewer, pattern: /\.\.\.discoveredAsEntities\(discoveredInPlay\)\], metEntities/ },
+    { reader: 'stranger labels, runtime characters', source: viewer, pattern: /\.\.\.discoveredAsEntities\(discoveredInPlay\)\], met,/ },
     { reader: 'Test Bench AI context', source: testBench, pattern: /buildAiContext\(benchPlay,/ },
     { reader: 'Test Bench gated world', source: testBench, pattern: /inPlayWorldOf\(lensWorld, lensPersonaId, lensOptionValues, lensStartPicks\(lensWorld, benchLens\.lens\)\)/ },
     { reader: 'Test Bench opening', source: testBench, pattern: /openingLens = useMemo\([\s\S]*?buildLens\(benchWorld,[\s\S]*?inPlayWorldOf\(benchWorld,[\s\S]*?buildOpening\(openingPlay, openingLens,/ },
