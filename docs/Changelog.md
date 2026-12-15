@@ -54,6 +54,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **A hidden entity keeps to its routine, so it can walk off while you stay.** It then shows as usual where it goes. A script that moves it or makes it follow you also shows it again.
     - **Name a hidden entity in your action to show it again.** The same turn treats it as here. The story naming it keeps it hidden and out of the scene.
   - **Story Clock:**
+    - **Select the status panel's clock to wait an hour, a day, or until a time of day.** Time passes at once: stats regen, characters move, and Effects that run out end. The wait shows in the tray above the action box, and Undo reverses it.
     - **Set the story clock to an exact day and time from the clock's new Set Time tab.** Setting it back fixes a wrong clock without regen or ending Effects. Setting it back to where it started undoes the change.
     - **Regenerate Stats and Regenerate Choices now keep a clock change you made after the turn.** The time passes again after the new stats, so regen counts it once. Undo still reverses it.
   - **The wiki and help window now list what a rewind puts back and what it keeps.** The How to Play page covers stats, World Options, items, memories, your own edits and script changes.
@@ -61,7 +62,6 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **The narrator now reads where each character is: here, nearby, elsewhere, or away.** The default narration prompt lists everyone in one Entities block with that line. In Custom Prompts, the Entities chip adds a **Roster** scope and a **Presence** option. The Test Bench's **AI Context** tab shows the block as **Entity Roster**.
   - **The choices request now sends less of your world, so it costs less in worlds with many characters and places.** It lists who is here, plus anyone related to them or you, or named in the latest action or narration. Other places go by name. In Custom Prompts, this is the Entities chip's new **Involved** scope.
   - **A new on-device model finds the right memory and lore more often.** Memory Priority, Diary Priority, Scene Recall, Semantic Lore and Semantic Search use it. It downloads once, about 23 MB. In the Test Bench, **Semantic** stays off for a world until you play it once with **Semantic Lore** on.
-  - **Select the status panel's clock to wait an hour, a day, or until a time of day.** Time passes at once: stats regen, characters move, and Effects that run out end. The wait shows in the tray above the action box, and Undo reverses it.
 - **🛠️ Developer tooling**
   - **Probe Viewer:**
     - **Probes can now write a run record that the Probe Viewer page shows.** Run `npm run probe-viewer` to list runs and see each case's arms, metric tooltips, request sections and measured token counts.
@@ -108,6 +108,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
     - **Character Mentions now loads its model again after a crash during a story.** It then reads the same passage once more. On Auto, it now uses Small when Big can't run on your device, instead of showing an error. A passage read during the speed test no longer makes Big look slow.
   - **In Game:**
     - **Regenerate Stats now keeps the stat edits, trait switches, item actions and travel you made after the turn.** Before, it undid them, and Undo brought back the old stats. Each change now happens again after the new stats, in order. One that can't happen again leaves Since Last Turn, and the log names it.
+    - **A new story now starts at the time of day its opening action names, such as "two hours past noon".** Before, the AI read the time from the first page alone, and that page often left the time out or changed it.
   - **A purchase with no price in the story now costs the item's worth, not a price the AI made up.** A made-up price above your money stopped the purchase. The check reads English stories only.
   - **Choices now know about a character who came with you when the story moved you to a new place.** The choices request read where everyone stood before the move, so it left companions out on that turn.
   - **The story now moves you only when your character leaves their location, not when someone mentions another place.** A short yes-or-no question goes to the AI after the narration. Only a yes asks where you went. It covers **Move Automatically** and the **Move to…?** offer.

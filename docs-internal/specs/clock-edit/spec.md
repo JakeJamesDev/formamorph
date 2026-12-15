@@ -1,6 +1,7 @@
 # Spec: Clock Edit
 
-Status: ready-for-agent
+Status: done
+Status note: Closed 2026-12-15. Tickets 01–06; last landing 235b1cd42. Review: one unmount check fixed in 51939a445; 2 gaps and 24 mutant-survivor lines deferred to the backlog. Lint green; test gate red once on scripts/selectionReplay.test.mjs under full-suite load, green alone.
 Spec session: clock-edit — spec
 
 Prototype: branch `prototype/clock-edit` (worktree `.claude/worktrees/prototype-clock-edit`, launch entry `prototype-clock-edit`, port 5361). Variant D won: `?variant=D#dev?view=gameViewer&fixture=whiteRoom`.

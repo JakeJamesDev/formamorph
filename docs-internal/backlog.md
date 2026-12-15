@@ -540,3 +540,29 @@ One line per gap, newest last:
 - 2026-12-15 · formaquestion-editor-gaps · src/lib/formaquestion/tabList.ts:111 · 3 mutants survive: ConditionalExpression (true), EqualityOperator (count >= 0), EqualityOperator (written(count).length >= HELP_TAB_LIST_C)
 - 2026-12-15 · formaquestion-editor-gaps · src/lib/formaquestion/tabList.ts:117 · 2 mutants survive: OptionalChaining (surface.tabs.find(tab => tab.startsWith(), StringLiteral ("")
 - 2026-12-15 · formaquestion-editor-gaps · src/lib/formaquestion/tabList.ts:118 · 3 mutants survive: ConditionalExpression (true), LogicalOperator (open !== undefined || open in TAB_LISTS)
+- 2026-12-15 · clock-edit · Q16 and the choice re-roll's page rule · A choice re-roll arms the page from before the first live clock entry, so a manual stat edit after that entry drops out of the stored page; the live state and Undo are right.
+- 2026-12-15 · clock-edit · "A same-minute result stays on the list and lands nothing" · Such an entry tells the narrator "0 minutes passed" and the list shows "Waited" with an empty span.
+- 2026-12-15 · clock-edit · src/lib/actionList.ts:149 · 3 mutants survive: ConditionalExpression (true), LogicalOperator (newest.kind === 'clock' || next.kind === 'clock'), ConditionalExpression (true)
+- 2026-12-15 · clock-edit · src/lib/actionList.ts:243 · 1 mutant survives: ConditionalExpression (true)
+- 2026-12-15 · clock-edit · src/lib/actionList.ts:246 · 4 mutants survive: ConditionalExpression (true), LogicalOperator (facts.kind === 'clock' || scene !== undefined), ConditionalExpression (true), …
+- 2026-12-15 · clock-edit · src/lib/actionList.ts:250 · 1 mutant survives: ArrowFunction (() => undefined)
+- 2026-12-15 · clock-edit · src/lib/actionList.ts:298 · 14 mutants survive: BooleanLiteral (false), BooleanLiteral (false), BooleanLiteral (false), …
+- 2026-12-15 · clock-edit · src/lib/actionList.ts:406 · 1 mutant survives: EqualityOperator (facts.to > facts.from)
+- 2026-12-15 · clock-edit · src/lib/actionList.ts:422 · 1 mutant survives: EqualityOperator (minutes <= 0)
+- 2026-12-15 · clock-edit · src/lib/actionList.ts:442 · 1 mutant survives: ArrowFunction (() => undefined)
+- 2026-12-15 · clock-edit · src/lib/actionList.ts:483 · 2 mutants survive: ConditionalExpression (false), StringLiteral ("")
+- 2026-12-15 · clock-edit · src/lib/actionList.ts:538 · 1 mutant survives: EqualityOperator (facts.to > facts.from)
+- 2026-12-15 · clock-edit · src/lib/gameClock.ts:280 · 1 mutant survives: ArrowFunction (() => undefined)
+- 2026-12-15 · clock-edit · src/lib/gameClock.ts:284 · 1 mutant survives: ArrowFunction (() => undefined)
+- 2026-12-15 · clock-edit · src/lib/gameClock.ts:296 · 1 mutant survives: ArrowFunction (() => undefined)
+- 2026-12-15 · clock-edit · src/lib/gameClock.ts:300 · 1 mutant survives: ArrowFunction (() => undefined)
+- 2026-12-15 · clock-edit · src/lib/gameClock.ts:303 · 1 mutant survives: ArrowFunction (() => undefined)
+- 2026-12-15 · clock-edit · src/lib/gameClock.ts:306 · 1 mutant survives: ArrowFunction (() => undefined)
+- 2026-12-15 · clock-edit · src/lib/turnPipeline/turnLanding.ts:246 · 1 mutant survives: ArrowFunction (() => undefined)
+- 2026-12-15 · clock-edit · src/lib/turnPipeline/turnLanding.ts:266 · 5 mutants survive: ArrayDeclaration (["Stryker was here"]), ArrayDeclaration (["Stryker was here"]), StringLiteral ("Stryker was here!"), …
+- 2026-12-15 · clock-edit · src/lib/turnPipeline/turnLanding.ts:326 · 1 mutant survives: EqualityOperator (hours >= 0)
+- 2026-12-15 · clock-edit · src/lib/turnPipeline/turnLanding.ts:332 · 2 mutants survive: BooleanLiteral (true), BooleanLiteral (false)
+- 2026-12-15 · clock-edit · src/lib/turnPipeline/turnLanding.ts:334 · 1 mutant survives: OptionalChaining (location.id)
+- 2026-12-15 · clock-edit · src/lib/turnPipeline/turnLanding.ts:335 · 1 mutant survives: OptionalChaining (location.id)
+- 2026-12-15 · clock-edit · src/lib/turnPipeline/turnLanding.ts:336 · 1 mutant survives: EqualityOperator (hours >= 0)
+- 2026-12-15 · clock-edit · src/lib/useDeferredSnapshot.ts:34 · 2 mutants survive: ArithmeticOperator (n - 1), ArrowFunction (() => undefined)
