@@ -230,6 +230,16 @@ describe('Re-Roll Choices in a world that scripts them', () => {
     expect(live().gameTime).toBe(4);
   });
 
+  it('reruns over the turn\'s start as sent when the live clock moved since, and leaves the live clock', async () => {
+    await enter(worldWith([after('at', 'turn.choices.push(`At ${clock.elapsedHours}`);')]));
+    await send('I walk the pier.');
+    await waitFor(() => expect(live().choices).toEqual([...AI, 'At 1']));
+    act(() => live().setGameTime(7));
+    await rerollChoices();
+    await waitFor(() => expect(live().choices).toEqual([...REDRAWN, 'At 1']));
+    expect(live().gameTime).toBe(7);
+  });
+
   it('reruns a script that reads an Effect at the time left it read in the turn', async () => {
     const ward: Effect = { id: 'ward', name: 'Ward', description: '', duration: { kind: 'time', hours: 6 }, modifiers: [] };
     const ash: Entity = { id: 'ash', name: 'Ash', persona: true, personaOnly: true, traits: [], stats: [] };

@@ -307,7 +307,21 @@ describe('hoursByPosition', () => {
     expect(at(5)).toBe(8.75);
   });
 
-  it('charges the flat hour for a turn with no measurement, staying monotonic', () => {
+  it('moves the turn that absorbed a clock edit and every later one by its offset', () => {
+    const at = hoursByPosition([{ index: 1, timeDelta: 0.5 }, { index: 3, timeDelta: 8, clockOffset: 4 }, { index: 5, timeDelta: 0.25 }]);
+    expect(at(1)).toBe(0.5);
+    expect(at(3)).toBe(12.5);
+    expect(at(5)).toBe(12.75);
+  });
+
+  it('puts a turn after a backward correction before the turn ahead of it', () => {
+    const at = hoursByPosition([{ index: 1, timeDelta: 10 }, { index: 3, timeDelta: 1, clockOffset: -6 }, { index: 5, timeDelta: 1 }]);
+    expect(at(3)).toBe(5);
+    expect(at(3)).toBeLessThan(at(1));
+    expect(at(5)).toBe(6);
+  });
+
+  it('charges the flat hour for a turn with no measurement', () => {
     const at = hoursByPosition([{ index: 1, timeDelta: 2 }, { index: 3 }, { index: 5, timeDelta: 1 }]);
     expect(at(3)).toBe(2 + FLAT_HOURS_PER_TURN);
     expect(at(5)).toBe(3 + FLAT_HOURS_PER_TURN);

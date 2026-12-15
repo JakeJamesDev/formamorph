@@ -53,7 +53,7 @@ function memoryGame(notes: MemoryNote[] = [], met: readonly string[] = []) {
       const scriptMet = record.meets ?? [];
       game.met = game.met.filter((id) => !scriptMet.includes(id));
       return land(() => fakeTurnLandingPort({ met: game.met, statRun: ran(after), ...options }), true, (fake) => landTurn(statRerollInput(turn, {
-        signal: new AbortController().signal, location: null, gameTime: 11, calendar: undefined, startLocationId: undefined, thresholdStats: { global: [], played: [] }, replayedWorld: before,
+        signal: new AbortController().signal, location: null, sentAt: 10, calendar: undefined, startLocationId: undefined, thresholdStats: { global: [], played: [] }, replayedWorld: before,
         saved: { base: { label: 'replayed' }, owners: [], gates: OPEN_GATES, book: EMPTY_BOOK, bookDifference: undefined, playerChanges: changes },
       }), fake.port, fake.scripts));
     },
@@ -171,7 +171,7 @@ describe('script memory in a stat re-roll', () => {
     const { scriptMemory: _gone, ...old } = game.turn!;
     const fake = fakeTurnLandingPort({ statRun: ran({ pins: ['New.'], memory: ['New line.'], entities: [meet('mara')] }) });
     await landTurn(statRerollInput(old, {
-      signal: new AbortController().signal, location: null, gameTime: 11, calendar: undefined, startLocationId: undefined, thresholdStats: { global: [], played: [] }, replayedWorld: { pins: ['x'] },
+      signal: new AbortController().signal, location: null, sentAt: 10, calendar: undefined, startLocationId: undefined, thresholdStats: { global: [], played: [] }, replayedWorld: { pins: ['x'] },
       saved: { base: { label: 'replayed' }, owners: [], gates: OPEN_GATES, book: EMPTY_BOOK, bookDifference: undefined },
     }), fake.port, fake.scripts);
     for (const step of ['landScriptPins', 'landNamedWrites', 'landMeets', 'landMemoryWrites'] as const) expect(fake.steps()).not.toContain(step);
@@ -215,14 +215,17 @@ describe('a replayed script\'s scene writes', () => {
 
   it('change no hours, Effect end, weather, place, offer or discovery', async () => {
     const { game, live, reroll } = memoryGame();
-    await live({ after: { minutes: 120 } });
+    const landed = await live({ after: { minutes: 120 } });
     const hours = { timeDelta: game.turn?.timeDelta, before: game.turn?.timeDeltaBeforeCode };
     const fake = await reroll({ before: SCENE, after: SCENE });
     expect(fake.argsOf('landScriptPins')).toEqual(['turn-1', ['A', 'A']]);
     expect({ timeDelta: game.turn?.timeDelta, before: game.turn?.timeDeltaBeforeCode }).toEqual(hours);
-    expect(fake.calls.filter((call) => call.name === 'setEffectTime').map((call) => call.args[0])).toEqual([10, 11]);
-    expect(fake.calls.find((call) => call.name === 'landEffectExpiry')?.args[1]).toBe(11);
-    expect(fake.argsOf('runEffectTicks')?.slice(1, 3)).toEqual([2, 11]);
+    // The Effect step lands at the times the live turn did: sent at 10, one hour before code, two after.
+    const effectTimes = (at: typeof fake) => at.calls.filter((call) => call.name === 'setEffectTime').map((call) => call.args[0]);
+    expect(effectTimes(fake)).toEqual(effectTimes(landed));
+    expect(effectTimes(fake)).toEqual([11, 12]);
+    expect(fake.calls.find((call) => call.name === 'landEffectExpiry')?.args[1]).toBe(12);
+    expect(fake.argsOf('runEffectTicks')?.slice(1, 3)).toEqual(landed.argsOf('runEffectTicks')?.slice(1, 3));
     for (const step of [
       'passTime', 'moveClock', 'readWeather', 'landWeather', 'moveByCode', 'takeEarlyGo', 'offerEntityMoves', 'placeFollowers', 'landDiscoveries', 'clearMoveOffer',
     ] as const) expect(fake.steps(), step).not.toContain(step);

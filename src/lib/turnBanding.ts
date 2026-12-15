@@ -40,6 +40,7 @@ export interface BandTurn {
   entities?: string[]; // participants recorded on this turn (drives entity-based rehydration)
   importance?: number; // 1-3, the selector's write-time judgment; model-relative, so ranked not read
   timeDelta?: number; // in-world hours this turn consumed (lib/gameClock); absent = the flat hour
+  clockOffset?: number; // signed clock edits this turn absorbed; absent = none
 }
 
 /** Per-layer token spend and turn tallies for one banding run, for the debug/telemetry view.
@@ -275,6 +276,7 @@ export function parseTurns(history: ChatMessage[]): BandTurn[] {
       entities: parsed.entities,
       importance: parsed.importance,
       timeDelta: parsed.timeDelta,
+      clockOffset: parsed.clockOffset,
     });
   }
   return turns;

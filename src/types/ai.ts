@@ -235,6 +235,9 @@ export interface AITurnResult {
    *  moved the clock, which a re-roll charges. Absent when it equals `timeDelta`, and on saves written before
    *  the field; absent reads as `timeDelta`. */
   timeDeltaBeforeCode?: number;
+  /** The net clock edits since the previous turn's end, signed, which the stamps add to `timeDelta`. Regen, stat
+   *  code and re-rolls read `timeDelta` alone. Absent reads as zero. */
+  clockOffset?: number;
   /** The booru tag line this turn's scene images were generated from, kept so the player's edits survive a
    *  reload and a saved scene stays reproducible without carrying its pixels. Absent until a scene image is
    *  made. The images themselves are deliberately NOT here — see lib/sceneImages. */

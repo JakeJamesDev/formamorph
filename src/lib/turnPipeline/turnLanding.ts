@@ -105,6 +105,8 @@ export interface TurnLandingPort<S> {
 export interface StatRerollLandingPort<S> extends TurnLandingPort<S> {
   /** The request over the state the Inventory pass left. */
   requestStats(base: S | null): Promise<StatResponse>;
+  /** Sets the live clock to `elapsedHours`. */
+  setClock(elapsedHours: number): void;
 }
 
 /**
@@ -239,13 +241,18 @@ export interface TurnLanded {
   location: GameLocation | null | undefined;
 }
 
+/** The hours a saved turn's After the AI code ran with, before its scripts moved the clock. */
+export const codeHoursOf = (turn: AITurnResult): number => turn.timeDeltaBeforeCode ?? turn.timeDelta ?? FLAT_HOURS_PER_TURN;
+
 /** The landing input of a stat re-roll over a saved turn. */
 export function statRerollInput<S>(
   turn: AITurnResult,
   at: Pick<StatRerollLandingInput<S>, 'signal' | 'location' | 'thresholdStats'> & {
     /** Where the player stood when the turn was sent. */
     startLocationId: string | undefined;
-    gameTime: number; calendar: WorldCalendar | undefined; saved: Omit<SavedTurnLanding<S>, 'landed' | 'outputWrites'>;
+    /** The clock as the turn was sent, read from the state at send. */
+    sentAt: number;
+    calendar: WorldCalendar | undefined; saved: Omit<SavedTurnLanding<S>, 'landed' | 'outputWrites'>;
     diaryNames?: Readonly<Record<string, string>>;
     /** What the replayed runs before the AI wrote. */
     replayedWorld?: WorldWrites;
@@ -253,9 +260,9 @@ export function statRerollInput<S>(
 ): StatRerollLandingInput<S> {
   // The turn's own measured duration; an unmeasured turn stores none.
   const landedHours = turn.timeDelta ?? FLAT_HOURS_PER_TURN;
-  const turnHours = turn.timeDeltaBeforeCode ?? landedHours;
+  const turnHours = codeHoursOf(turn);
   const context: TurnCommitContext = {
-    participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: at.gameTime - landedHours, calendar: at.calendar,
+    participants: [], knownDiscoveredNames: [], notes: '', reasoning: { text: '', ms: 0 }, gameTime: at.sentAt, calendar: at.calendar,
     ...(at.diaryNames ? { diaryNames: at.diaryNames } : {}),
   };
   // The turn's own script lines go, and the landing makes them again.
@@ -265,15 +272,14 @@ export function statRerollInput<S>(
   const before = at.saved.playerChanges ? memoryPart(mergeWorldWrites(at.replayedWorld, turn.scriptMemory?.kept)) : undefined;
   return {
     mode: 'statReroll',
-    // Only the latest turn is re-rolled, so the clock already stands at its end.
-    saved: { ...at.saved, outputWrites: turn.outputWrites ?? [], landed: { turnHours: landedHours, clock: { deltaHours: landedHours, elapsedHours: at.gameTime, calendar: at.calendar } } },
+    saved: { ...at.saved, outputWrites: turn.outputWrites ?? [], landed: { turnHours: landedHours, clock: { deltaHours: landedHours, elapsedHours: at.sentAt + landedHours, calendar: at.calendar } } },
     signal: at.signal,
     location: at.location,
     thresholdStats: at.thresholdStats,
     commit: withCodeWrites({
       turn: { ...remade, choices: aiChoicesOf(turn) },
       turnHours,
-      clock: { deltaHours: turnHours, elapsedHours: at.gameTime + (turnHours - landedHours), calendar: at.calendar },
+      clock: { deltaHours: turnHours, elapsedHours: at.sentAt + turnHours, calendar: at.calendar },
       inventoryOps: turn.inventoryOps ?? [],
       statResponse: null, statChanges: [], statMaxChanges: {}, suggestedLocation: null, isOpeningTurn: false, openingHour: null,
       discoveries: [], codeMove: null, codeWrites: null, entityMoves: NO_ENTITY_MOVES, weather: null, passWeather: null,
@@ -300,6 +306,8 @@ export async function landTurn<S>(
   // From here every Effect application starts at the turn's end (R31), retimed once the final end is known (R32).
   const endOf = (landing: TurnCommit) => landing.clock.elapsedHours ?? context.gameTime + landing.turnHours;
   const provisionalEnd = endOf(commit);
+  // A re-roll's clock ends where the turn did, whatever moved the live clock since.
+  if (saved && 'setClock' in port) port.setClock(endOf({ ...commit, ...saved.landed }));
   // Ahead of every write below, so a copy one of them applies neither ends nor ticks this turn (Q21).
   const effects = port.readEffects();
   port.setEffectTime(provisionalEnd);

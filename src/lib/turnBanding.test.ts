@@ -58,6 +58,10 @@ describe('parseTurns', () => {
     expect(parseTurns(pair('a2', { turnId: 't2', narration: 'g2' }))[0].timeDelta).toBeUndefined();
   });
 
+  it('carries the signed clock offset through, for the stamps', () => {
+    expect(parseTurns(pair('a1', { turnId: 't1', narration: 'g1', timeDelta: 1, clockOffset: -3 }))[0].clockOffset).toBe(-3);
+  });
+
   it('skips unparseable assistant turns', () => {
     const history = [user('a1'), { role: 'assistant', content: 'not json {' } as ChatMessage];
     expect(parseTurns(history)).toEqual([]);

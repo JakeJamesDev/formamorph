@@ -237,6 +237,20 @@ describe('a stopped stat re-roll, with a before-box script that writes', () => {
     expect(turnState()).toEqual(turn);
   });
 
+  it('puts back a live clock that moved after the turn, which the re-roll had set to the turn\'s end', async () => {
+    await start(scripts);
+    const end = gameplay().gameTime;
+    act(() => gameplay().setGameTime(end + 5));
+    const turn = turnState();
+    await rerollHeldAt('after');
+    expect(gameplay().gameTime).toBe(end);
+    stop();
+    await idle();
+    expect(turnState()).toEqual(turn);
+    await letGo();
+    expect(turnState()).toEqual(turn);
+  });
+
   it('restores the whole turn when the stat request fails', async () => {
     const turn = await start(scripts);
     failStats = true;

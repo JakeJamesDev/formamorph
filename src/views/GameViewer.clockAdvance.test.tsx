@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { harborWorld, renderGameViewer } from '@/test/gameViewer';
 import { sseFrame, sseReply, sseResponse } from '@/test/aiTextFixtures';
@@ -22,6 +22,7 @@ const MODEL = 'm';
 // The narration prompt names the time and the location, so a request shows what it was built at.
 const NARRATOR = 'NARRATOR. It is <TIME>. You are at <LOCATION|name>.';
 const CHOOSER = 'CHOOSER. It is <TIME>.';
+const STAT_TRACKER = 'You are the stat tracker. It is <TIME>.';
 
 const stat = (over: Partial<PlayerStat> & Pick<PlayerStat, 'id' | 'name' | 'value'>): PlayerStat =>
   ({ type: 'number', description: '', min: 0, max: 1000, regen: 0, descriptors: [], ...over });
@@ -50,11 +51,18 @@ function Probe() {
   stats = play.globalStats;
   return null;
 }
+let setClock: (hours: number) => void = () => {};
+/** `Probe` that also takes the live clock's setter, to move the clock between turns. */
+function ClockProbe() {
+  const play = useGameplay();
+  setClock = play.setGameTime;
+  return <Probe />;
+}
 const valueOf = (id: string) => stats.find((s) => s.id === id)?.value;
 
 /** What each request sent, by kind. The request offered the Tools calls `calls` in order, one per round. */
 function stubEndpoint({ calls = [] as string[] } = {}) {
-  const sent = { narration: [] as string[], choices: [] as string[], toolReplies: [] as string[], toolCalls: 0 };
+  const sent = { narration: [] as string[], choices: [] as string[], stats: [] as string[], toolReplies: [] as string[], toolCalls: 0 };
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
     if (!init?.body) return new Response(JSON.stringify({ data: [{ id: MODEL }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     const body = JSON.parse(init.body as string) as { messages: { role: string; content: string }[]; tools?: unknown[] };
@@ -72,7 +80,10 @@ function stubEndpoint({ calls = [] as string[] } = {}) {
     }
     if (replies.length) sent.toolReplies = replies;
     if (system.startsWith('NARRATOR')) return sseResponse(sseReply('The night passes.'));
-    if (system.includes('stat tracker')) return sseResponse(sseReply('No changes'));
+    if (system.includes('stat tracker')) {
+      sent.stats.push(system);
+      return sseResponse(sseReply('No changes'));
+    }
     if (system.startsWith('CHOOSER')) {
       sent.choices.push(system);
       return sseResponse(sseReply('1. Wait\n2. Go'));
@@ -99,7 +110,7 @@ beforeEach(() => {
   }));
   const prompts: PromptPresetStore = {
     activeId: 'mine',
-    presets: [{ id: 'mine', name: 'Mine', values: { systemPrompt: NARRATOR, choicesPrompt: CHOOSER } as never, style: 'markdown' }],
+    presets: [{ id: 'mine', name: 'Mine', values: { systemPrompt: NARRATOR, choicesPrompt: CHOOSER, statUpdatesPrompt: STAT_TRACKER } as never, style: 'markdown' }],
   };
   localStorage.setItem('FORMAMORPH_promptPresets', presetStoreCodec.serialize(prompts));
 });
@@ -202,6 +213,28 @@ describe('a clock advance mid-turn', () => {
     expect(narrationSystem(sent.narration[2])).toBe(narrationSystem(sent.narration[1]));
     expect(gameTime).toBe(8);
     expect(valueOf('end')).toBe(8);
+  });
+
+  it('lands a stat re-roll from the turn\'s start as sent when the live clock moved since', async () => {
+    localStorage.setItem('FORMAMORPH_thinkingMode', 'off');
+    renderGameViewer(world({ scripts: [before('clock.advance(240);')] }), { inGameplay: <ClockProbe /> });
+    const sent = stubEndpoint();
+    await playTurn('I wait.');
+    await waitFor(() => expect(gameTime).toBe(4));
+    expect(valueOf('end')).toBe(4);
+    expect(valueOf('rest')).toBe(4);
+    // The stat request read the turn's start plus the before box's advance: 12:00.
+    expect(sent.stats[0]).toContain('It is Day 1, midday.');
+    act(() => setClock(10));
+    await waitFor(() => expect(gameTime).toBe(10));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Regenerate Stats' }));
+    // The clock goes back to the turn's end, the code reads that end, and regen ticks the turn's hours once.
+    await waitFor(() => expect(gameTime).toBe(4));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Regenerate Stats' })).toBeEnabled());
+    expect(valueOf('end')).toBe(4);
+    expect(valueOf('rest')).toBe(4);
+    expect(sent.stats[1]).toBe(sent.stats[0]);
   });
 
   it('writes the narration at the place a Planning On Call move put the turn', async () => {

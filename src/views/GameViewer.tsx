@@ -245,7 +245,7 @@ import { budgetFit } from "@/lib/hostedAi/hostedFit";
 import { readNarration, presentSceneEntities, splitParticipants } from "../lib/turnPipeline/narrationReading";
 import { aiChoicesOf, choicesPatch, startedTurn, turnReply } from "../lib/turnPipeline/storedTurn";
 import { scriptBookDifference, snapshotBook, withScriptBook } from "../lib/turnPipeline/scriptBook";
-import { landTurn, statRerollInput, type ScriptBook, type TurnLandingPort } from "../lib/turnPipeline/turnLanding";
+import { codeHoursOf, landTurn, statRerollInput, type ScriptBook, type TurnLandingPort } from "../lib/turnPipeline/turnLanding";
 import { askedOver, turnScripts, type LiveOutputSource, type ReplayedOutputSource, type TurnScripts } from "../lib/turnPipeline/scriptLandingTurn";
 import { planTurn, planHasPass } from "../lib/turnPipeline/planTurn";
 import { runTurn, type TurnAdvance, type TurnRequestAdapter } from "../lib/turnPipeline/turnRunner";
@@ -272,7 +272,7 @@ import { anatomyRegions, toAnatomyBlocks, type AnatomyRun } from "../lib/request
 import {
   markFindHits, markFraction, parseFindTerms, planFindHits, type FindMarked,
 } from "@/lib/findMarks";
-import { buildStamper, daypartAt, hoursByPosition, FLAT_HOURS_PER_TURN, storyMinute } from "../lib/gameClock";
+import { buildStamper, daypartAt, hoursByPosition, storyMinute } from "../lib/gameClock";
 import { agedMilestoneCandidates, resolveMilestoneDrop } from "../lib/milestoneMemory";
 import { applyMemoryOverrides, activeNotes, type MemoryNote } from "../lib/memoryOverrides";
 import { buildMemoryLedger, closedTurns, scriptMemories } from "../lib/memoryView";
@@ -2403,9 +2403,11 @@ const GameViewer = ({
   };
 
   /** Where the latest turn's scripts stood and the cast they read (Q13): at its start, and from its Inventory pass on. */
-  const turnScriptView = (prev: AITurnResult, action: string, page: number, preTurnState: GameState, turnHours: number) => {
+  const turnScriptView = (prev: AITurnResult, action: string, page: number, preTurnState: GameState) => {
     const startId = prev.startLocationId ?? prev.locationId ?? currentLocation?.id;
-    const startNow = storyMinute(gameTime - turnHours, calendar);
+    // The turn's start is the clock at send, whatever moved the live clock since.
+    const sentAt = preTurnState.gameTime;
+    const startNow = storyMinute(sentAt, calendar);
     const held = snapshotBook(preTurnState);
     // The action's names end Hides before the turn's scripts run, so a re-roll shows them too (D9).
     const labels = strangerLabelsOf(allEntities, preTurnState.metEntities ?? [], preTurnState.strangerAliases ?? {});
@@ -2413,6 +2415,7 @@ const GameViewer = ({
       ? { ...held, hides: withShown(held.hides, namedHidden(rerolledAction(action), held.hides, startId, allEntities, labels)) } : held;
     const placeOf = (id: string | undefined) => locations.find((loc) => loc.id === id) ?? null;
     return {
+      sentAt,
       startLocation: placeOf(startId),
       // A Go since the page before moved the player and whoever followed.
       startBook: preTurnState.locationId === startId ? preTurnBook : placeAll(preTurnBook, positionWorldAt(startNow, startId)),
@@ -2432,9 +2435,9 @@ const GameViewer = ({
    */
   const replayToAfter = async (
     landing: "land" | "quiet",
-    { prev, action, page, preTurnState, preTurn, view, turnHours, afterChoices, signal, quietItems, frame }: {
+    { prev, action, page, preTurnState, preTurn, view, afterChoices, signal, quietItems, frame }: {
       prev: AITurnResult; action: string; page: number; preTurnState: GameState; preTurn: LiveSnapshot; view: ReturnType<typeof turnScriptView>;
-      turnHours: number; afterChoices: readonly string[]; signal?: AbortSignal; quietItems?: HeldItems; frame: ReplayFrame;
+      afterChoices: readonly string[]; signal?: AbortSignal; quietItems?: HeldItems; frame: ReplayFrame;
     },
   ): Promise<{
     base: TurnCodeState; afterTriggers: ReturnType<typeof replayedToolEffects>["afterTriggers"];
@@ -2507,7 +2510,7 @@ const GameViewer = ({
       // Every run before the discoveries step read the cast the turn started with (Q15).
       discoveredIds: (preTurnState.discoveredEntities ?? []).map((d) => d.entity.id),
     });
-    const clock = { deltaHours: 0, elapsedHours: gameTime - turnHours, calendar };
+    const clock = { deltaHours: 0, elapsedHours: view.sentAt, calendar };
     const stats = preTurn.globalStats ?? [];
     const opening = page === 1 && newPlaythroughRef.current;
     const prepareSent = (over: TurnCodeState, sentStats: PlayerStat[], timing: RunTiming) => prepareStatCode(
@@ -2579,7 +2582,7 @@ const GameViewer = ({
     const { outputWrites } = prev;
     if (landing === "quiet" && outputWrites?.length) {
       // Their Effects start at the turn's first end, as they did live; the stat re-roll's land inside the landing.
-      setReplayFrame(frame, { effectTime: gameTime + ((prev.timeDeltaBeforeCode ?? turnHours) - turnHours) });
+      setReplayFrame(frame, { effectTime: view.sentAt + codeHoursOf(prev) });
       const outputs = prepareTurnStartCode(
         outputBase, 'output', { source: 'preTurn', replayView: replayViewOf(frame), items, gates, optionValues: outputOptions },
         clock.elapsedHours + quietMinutes / 60,
@@ -2624,14 +2627,13 @@ const GameViewer = ({
     const preTurnState = preTurnStateOf(page);
     if (!preTurnState?.globalStats) return { ran: false };
     const preTurn = liveSnapshotOf(preTurnState);
-    const turnHours = prev.timeDelta ?? FLAT_HOURS_PER_TURN;
     // The batch is charged what the live one was, before its own clock writes.
-    const codeHours = prev.timeDeltaBeforeCode ?? turnHours;
+    const codeHours = codeHoursOf(prev);
     const preTurnItems = heldItemsOf({ instances: preTurnState.itemInstances ?? [], ledger: preTurnState.itemEffects ?? {}, modifiers: withoutTraitCopies(preTurnState.modifiers), bodies: preTurnState.bodies ?? {} });
     const frame: ReplayFrame = {};
+    const view = turnScriptView(prev, action, page, preTurnState);
     // Effects read the turn's start through the replay, then its first end, as in the live turn.
-    setReplayFrame(frame, { effectTime: gameTime - turnHours });
-    const view = turnScriptView(prev, action, page, preTurnState, turnHours);
+    setReplayFrame(frame, { effectTime: view.sentAt });
     // A turn saved before the record reads the live memory.
     const start = turnMemoryStart(prev);
     if (start) {
@@ -2640,10 +2642,10 @@ const GameViewer = ({
       setReplayFrame(frame, { memories: start.memories });
     }
     const replay = await replayToAfter("quiet", {
-      prev, action, page, preTurnState, preTurn, view, turnHours, afterChoices: drawn, quietItems: preTurnItems, signal, frame,
+      prev, action, page, preTurnState, preTurn, view, afterChoices: drawn, quietItems: preTurnItems, signal, frame,
     });
     if (!replay) return { ran: false };
-    const codeEnd = gameTime + (codeHours - turnHours);
+    const codeEnd = view.sentAt + codeHours;
     setReplayFrame(frame, {
       effectTime: codeEnd, book: { book: view.book, now: view.startLocation ? storyMinute(codeEnd, calendar) : view.startNow },
     });
@@ -2767,9 +2769,6 @@ const GameViewer = ({
     const { prev, action } = target;
     void runPartialRegen(async (controller) => {
       const { signal } = controller;
-      // The turn's own duration (unmeasured turns store nothing and fall back to the flat hour). `gameTime`
-      // already includes this turn, since only the latest is ever re-rolled, so this gives the turn's start.
-      const turnHours = prev.timeDelta ?? FLAT_HOURS_PER_TURN;
       const turnId = latestTurnId(fullMessageHistoryRef.current);
       // What the turn's scripts wrote to memory goes, and the replay makes it again.
       const remade = turnMemoryStart(prev);
@@ -2830,14 +2829,14 @@ const GameViewer = ({
           setReplayFrame(frame, { memories: remade.memories });
         }
         // Page one of a fresh game restores the pre-start state, so the start scripts run again first.
-        // A stat re-roll keeps the turn's location, clock and cast, so only the memory of the replay's world writes lands.
+        // A stat re-roll keeps the turn's location and cast, so only the memory of the replay's world writes lands.
         // The replay reads the turn's own page and the AI's own choices (Q18), and replays the turn's Tool
         // effects (Q39): its On Call writes land as saved, with no script run (Q41), its After calls fire again.
         // The before box's Effect applications start at the turn's start, as they did live; the rest at its end (R31).
-        setReplayFrame(frame, { effectTime: gameTime - turnHours });
-        const view = turnScriptView(prev, action, page, preTurnState, turnHours);
+        const view = turnScriptView(prev, action, page, preTurnState);
+        setReplayFrame(frame, { effectTime: view.sentAt });
         const replay = await replayToAfter("land", {
-          prev, action, page, preTurnState, preTurn, view, turnHours, afterChoices: aiChoicesOf(prev), signal, frame,
+          prev, action, page, preTurnState, preTurn, view, afterChoices: aiChoicesOf(prev), signal, frame,
         });
         if (!replay) return;
         const { afterTriggers, gates } = replay;
@@ -2854,10 +2853,9 @@ const GameViewer = ({
           replayed: {
             awaitLandedWrites,
             assembleOutput: () => {
-              const start = gameTime - turnHours;
               return prepareTurnStartCode(replay.outputBase, 'output', {
                 source: 'preTurn', replayView: replayViewOf(frame, { effectTime: true }), gates, optionValues: replay.outputOptions,
-              }, advancedClock(start, replay.world) ?? start)?.assembly ?? null;
+              }, advancedClock(view.sentAt, replay.world) ?? view.sentAt)?.assembly ?? null;
             },
             prompts: replayedCallPrompts,
             // The memory part is on the turn's record, and a re-roll keeps the scene.
@@ -2868,7 +2866,7 @@ const GameViewer = ({
           },
         });
         landed = await landTurn(statRerollInput(prev, {
-          signal, gameTime, calendar, thresholdStats: thresholdStatsOf(preTurn, view.startLocation?.id, optionValues), startLocationId: view.startLocation?.id,
+          signal, sentAt: view.sentAt, calendar, thresholdStats: thresholdStatsOf(preTurn, view.startLocation?.id, optionValues), startLocationId: view.startLocation?.id,
           // The turn's Inventory pass replays as saved, at the place and presence it landed at (Q53, Q62).
           location: locations.find((loc) => loc.id === prev.inventoryLocationId) ?? null,
           saved: {
@@ -2884,7 +2882,8 @@ const GameViewer = ({
           requestStats: async (base) => {
             // The request reads the state ahead of the output writes and the runs' settles, as the turn's own did (Q42).
             const asked = replay.outputBase;
-            const codeView = turnCodeView(asked, undefined, optionValues && replay.optionValues);
+            // It reads the clock the live request did: the turn's start plus the runs' advances.
+            const codeView = turnCodeView(asked, advancedClock(view.sentAt, replay.world) ?? view.sentAt, optionValues && replay.optionValues);
             const askPins = optionValues && pinsFor(codePins, { optionValues: replay.optionValues }).world;
             const resolve = askPins ? (text: string) => resolveFor(askPins, text) : resolvePH;
             const askedStats = resolveStatNames(asked.globalStats ?? [], resolve);
@@ -2902,6 +2901,7 @@ const GameViewer = ({
               : { requestId: snapshot.id, updates: [], diagnostics: [] };
           },
           writeStoredTurn: patchLatestTurn,
+          setClock: setGameTime,
           // The turn's earlier writes went above, so the replay's join what the player kept.
           landScriptPins: (id, pins) => {
             const anchor = fullMessageHistoryRef.current.length;
@@ -2958,6 +2958,7 @@ const GameViewer = ({
     heldWrites: heldWritesRef.current,
     met: metEntities,
     notes: resetNotes && { then: memoryNotes, reset: resetNotes },
+    clock: gameTime,
     turnId,
     // Only what the re-roll writes, so a background pass that added to the turn meanwhile keeps its part.
     stored: {
@@ -2968,10 +2969,11 @@ const GameViewer = ({
   const restoreTurn = (turn: ReturnType<typeof captureTurn>, memory: RerollMemory) => {
     const {
       stats: globalStatsThen, code, ownerStats, ownerBaseline, optionValues, items, runtime, redos, tells, bars, boxBars, shownChoices, cascade,
-      heldWrites, met, notes, turnId, stored, ...missed
+      heldWrites, met, notes, clock, turnId, stored, ...missed
     } = turn;
     // A field the capture gains must be put back below.
     missed satisfies Record<string, never>;
+    setGameTime(clock);
     setGlobalStats(globalStatsThen);
     layCodeState(code);
     setEntityStats(ownerStats);

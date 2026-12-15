@@ -224,8 +224,7 @@ export function buildMemoryLedger(args: {
   }
 
   if (clock) {
-    // Same resolver the AI-facing stamp uses, so the two can't disagree. A turn with no measured delta
-    // charges the flat hour, which keeps a history that straddles the setting monotonic.
+    // Same resolver the AI-facing stamp uses, so the two can't disagree.
     const hoursAt = hoursByPosition(rawTurns);
     for (const row of rows) row.stamp = stampPlainLabel(hoursAt(row.pos), clock.nowHours, clock.calendar);
   }

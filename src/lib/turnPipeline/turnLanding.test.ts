@@ -216,7 +216,7 @@ describe('landTurn — stat re-roll mode', () => {
   it('lands its steps in the live order, and makes no call for a skipped step', async () => {
     const fake = await landReroll();
     expect(fake.steps()).toEqual([
-      'readEffects', 'setEffectTime', 'landOutputRun', 'readAfterTriggers', 'setScriptBook', 'startActionTotals', 'landInventoryPass', 'resetBarDeltas',
+      'setClock', 'readEffects', 'setEffectTime', 'landOutputRun', 'readAfterTriggers', 'setScriptBook', 'startActionTotals', 'landInventoryPass', 'resetBarDeltas',
       'requestStats', 'applyStatChanges', 'tickRegen', 'statCode:wait',
       'patchTurnRead', 'choicesEnabled', 'showChoices',
       'tickRegen', 'setEffectTime', 'readEffectCopies', 'setEffectCopies',
@@ -320,6 +320,7 @@ describe('landTurn — parity of the two modes', () => {
   const ONLY_IN_ONE_MODE: Record<string, { live?: string[]; reroll?: string[] }> = {
     'opening steps (Q26)': { live: ['choicesHeldForScripts', 'readTurnSeq', 'showChoices', 'patchTurnRead', 'seedOpeningHour'] },
     'stat request (Q26)': { reroll: ['requestStats'] },
+    'live clock to the turn\'s end': { reroll: ['setClock'] },
     'choices landing (Q26, Script Run Order Q18)': { live: ['readTurnSeq', 'showChoices'], reroll: ['choicesEnabled', 'showChoices'] },
     'saved owners (Q53, Q62)': { live: ['inventoryOwnersAt'] },
     'clock advance': { live: ['passTime', 'passTime'], reroll: ['tickRegen', 'tickRegen'] },
@@ -402,11 +403,11 @@ describe('landTurn — parity of the two modes', () => {
     statRun: StatCodeLanding, strip = (turn: AITurnResult) => turn, rerun = statRun, output?: FakePortOptions['output'],
   ) => {
     const live = fakeTurnLandingPort(fullOptions({ statRun, ...(output && { output }) }));
-    const landed = await landLive(fullInput(fullCommit()), live.port, live.scripts);
+    await landLive(fullInput(fullCommit()), live.port, live.scripts);
     const stored = storedTurnOf(live.argsOf('writeStoredTurn'));
     const reroll = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED, statRun: rerun, copiesDuringStatCode: APPLIED }));
     const rerolled = await landTurn(statRerollInput(strip(stored), {
-      signal: new AbortController().signal, location: PIER, gameTime: 10 + landed.final.turnHours, calendar: undefined, thresholdStats: PRE_TURN_STATS,
+      signal: new AbortController().signal, location: PIER, sentAt: 10, calendar: undefined, thresholdStats: PRE_TURN_STATS,
       startLocationId: PIER.id,
       saved: {
         base: { label: 'replayed' }, owners: stored.inventoryOwners ?? [], gates: OPEN_GATES, book: EMPTY_BOOK,
@@ -445,6 +446,14 @@ describe('landTurn — parity of the two modes', () => {
   });
 
   const hoursOf = (fake: FakePort, name: 'passTime' | 'tickRegen') => argsOfEvery(fake, name).map(([hours]) => hours);
+
+  it('sets a re-roll\'s live clock to the turn\'s start plus its stored hours, ahead of its stat code', async () => {
+    const { live, reroll } = await landedThenRerolled(STAT_RUN);
+    // Sent at 10, stored at 2 hours: the live clock lands at 12, whatever it read before.
+    expect(argsOfEvery(reroll, 'setClock')).toEqual([[12]]);
+    expect(reroll.steps().indexOf('setClock')).toBeLessThan(reroll.steps().indexOf('applyStatChanges'));
+    expect(live.steps()).not.toContain('setClock');
+  });
 
   it('charges a re-roll of a turn whose script added time the live hours, in the same steps', async () => {
     const { live, reroll, stored, rerolled } = await landedThenRerolled(STAT_RUN);
@@ -550,7 +559,7 @@ describe('landTurn — the cast and the places a turn\'s scripts read', () => {
     const landed = live.argsOf('placeFollowers')?.[0] as FollowerState;
     const reroll = withCast(fakeTurnLandingPort({ statRun, statResponse: REROLLED }));
     await landTurn(statRerollInput(stored, {
-      signal: new AbortController().signal, location: HALL, gameTime: 10 + (stored.timeDelta ?? 1), calendar: undefined, thresholdStats: PRE_TURN_STATS,
+      signal: new AbortController().signal, location: HALL, sentAt: 10, calendar: undefined, thresholdStats: PRE_TURN_STATS,
       startLocationId: stored.startLocationId ?? stored.locationId,
       saved: {
         base: { label: 'replayed' }, owners: [], gates: OPEN_GATES,
@@ -633,12 +642,12 @@ describe('landTurn — the stat gates (Q36)', () => {
 
   it('passes both modes the gates the turn landed under, to the stat step and every regen tick', async () => {
     const live = fakeTurnLandingPort(fullOptions({ gates: TURNS }));
-    const landed = await landLive(fullInput(fullCommit()), live.port, live.scripts);
+    await landLive(fullInput(fullCommit()), live.port, live.scripts);
     const stored = storedTurnOf(live.argsOf('writeStoredTurn'));
     // The live gates moved with the turn.
     const reroll = fakeTurnLandingPort(fullOptions({ statResponse: REROLLED, gates: OPEN_GATES }));
     await landTurn(statRerollInput(stored, {
-      signal: new AbortController().signal, location: PIER, gameTime: 10 + landed.final.turnHours, calendar: undefined, thresholdStats: PRE_TURN_STATS,
+      signal: new AbortController().signal, location: PIER, sentAt: 10, calendar: undefined, thresholdStats: PRE_TURN_STATS,
       startLocationId: PIER.id,
       saved: { base: { label: 'replayed' }, owners: [], gates: TURNS, book: EMPTY_BOOK, bookDifference: undefined },
     }), reroll.port, reroll.scripts);

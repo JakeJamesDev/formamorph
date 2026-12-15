@@ -421,17 +421,16 @@ export function formatStamp(then: number, now: number, calendar?: WorldCalendar)
 }
 
 /**
- * Elapsed hours at each message position, accumulated from the per-turn deltas the clock pass stored.
- * A turn with no recorded delta (pre-feature save, clock off, or a failed measurement) charges the flat
- * hour, so a partly-measured history stays monotonic instead of collapsing. The returned resolver reads
- * the elapsed total as of the last turn at or before `pos`, which places a note anchored between turns
- * on the turn that just closed — the same rule `flatHoursAt` encodes.
+ * Elapsed hours at each message position, accumulated from each turn's narrated duration plus its signed
+ * clock offset. A turn with no recorded duration (pre-feature save, clock off, or a failed measurement)
+ * charges the flat hour. The resolver reads the total as of the last turn at or before `pos`, the rule
+ * `flatHoursAt` encodes.
  */
-export function hoursByPosition(turns: Array<{ index: number; timeDelta?: number }>): (pos: number) => number {
+export function hoursByPosition(turns: Array<{ index: number; timeDelta?: number; clockOffset?: number }>): (pos: number) => number {
   const marks: Array<{ index: number; hours: number }> = [];
   let acc = 0;
   for (const t of [...turns].sort((a, b) => a.index - b.index)) {
-    acc += t.timeDelta ?? FLAT_HOURS_PER_TURN;
+    acc += (t.timeDelta ?? FLAT_HOURS_PER_TURN) + (t.clockOffset ?? 0);
     marks.push({ index: t.index, hours: acc });
   }
   return (pos) => {

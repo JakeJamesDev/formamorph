@@ -131,6 +131,7 @@ export function fakeTurnLandingPort(options: FakePortOptions = {}): FakePort {
     tickRegen: (...args) => record('tickRegen', args, undefined),
     choicesEnabled: () => record('choicesEnabled', [], options.choicesEnabled ?? true),
     moveClock: (...args) => record('moveClock', args, undefined),
+    setClock: (...args) => record('setClock', args, undefined),
     releaseHeldChoices: (...args) => record('releaseHeldChoices', args, undefined),
     clearMoveOffer: (...args) => record('clearMoveOffer', args, undefined),
     setEffectCopies: (...args) => {
