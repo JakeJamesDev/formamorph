@@ -4,7 +4,8 @@ import { useGameplay } from '@/contexts/GameplayContext';
 import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { usePlaceholderSession } from '@/contexts/PlaceholderSessionContext';
 import { resolveEntityText, resolvePlaceholders, type ResolveOptions } from '@/lib/placeholders';
-import { activeOwnedTraitIds, addedCharacters, ownerPins, inPlayLibrary, pinBlueprintsOf, type PinSet } from '@/lib/ownedTraitsInPlay';
+import { addedCharacters, inPlayLibrary, type PinSet } from '@/lib/ownedTraitsInPlay';
+import { heldPinSet, pinBlueprintsFrom } from '@/lib/playPins';
 import { inAuthoredOrder, traitOrderIndex } from '@/lib/traitEffects';
 import { usePersonaName } from '@/lib/useResolvedWorld';
 import { useInPlayWorld } from '@/lib/useInPlayWorld';
@@ -46,32 +47,31 @@ function useViewPins(): { opts: ResolveOptions; pinSet: PinSet } {
   const personaRef = usePlaythroughSlice('personaRef');
   const discoveredEntities = usePlaythroughSlice('discoveredEntities');
   const blueprints = useMemo(
-    () => pinBlueprintsOf({ stats, statGroups, placeholders: worldPlaceholders, placeholderGroups }),
+    () => pinBlueprintsFrom({ stats, statGroups, worldPlaceholders, placeholderGroups }),
     [stats, statGroups, worldPlaceholders, placeholderGroups],
   );
   const inPlay = useInPlayWorld();
-  const pinSet = useMemo(() => ownerPins({
-    world: { traits, traitGroups, entities: inPlay.runningEntities },
-    persona: personaRef,
-    library: inPlay.entitiesOn(inPlayLibrary({ traits, traitGroups, entities }, libraryPersona, addedCharacters(discoveredEntities))),
-    globalTraits: inAuthoredOrder(viewTraits, traitOrderIndex(traits, traitGroups)),
-    disabledTraitIds: viewDisabledTraitIds,
-    owned: activeOwnedTraitIds(viewOwnedTraits),
-    sharedPlaceholders: worldPlaceholders,
-    entityStats: viewEntityStats,
+  const pinSet = useMemo(() => heldPinSet(
+    { traits, traitGroups, locations, stats, statGroups, worldPlaceholders, placeholderGroups, options },
+    inPlay,
+    inPlay.entitiesOn(inPlayLibrary({ traits, traitGroups, entities }, libraryPersona, addedCharacters(discoveredEntities))),
+    {
+      persona: personaRef,
+      globalTraits: inAuthoredOrder(viewTraits, traitOrderIndex(traits, traitGroups)),
+      disabledTraitIds: viewDisabledTraitIds,
+      ownedTraits: viewOwnedTraits,
+      entityStats: viewEntityStats,
+      optionValues: viewWorldOptionValues,
+      locationId: viewLocationId,
+      stats: viewStats,
+      codePins: viewCodePins,
+    },
+    { placeholders, rolls: placeholderRolls },
     blueprints,
-    optionStats: { options, optionValues: viewWorldOptionValues },
-    statGatesOff: inPlay.offStats,
-  }, {
-    location: locations.find((l) => l.id === viewLocationId),
-    stats: viewStats,
-    placeholders,
-    rolls: placeholderRolls,
-    codePins: viewCodePins,
-  }), [
+  ), [
     viewTraits, viewDisabledTraitIds, viewOwnedTraits, traits, traitGroups, entities, inPlay, worldPlaceholders, personaRef,
     libraryPersona, discoveredEntities, locations, viewLocationId, viewStats, placeholders, placeholderRolls, viewCodePins,
-    viewEntityStats, blueprints, options, viewWorldOptionValues,
+    viewEntityStats, blueprints, options, viewWorldOptionValues, stats, statGroups, placeholderGroups,
   ]);
   const pins = pinSet.world;
   const name = usePersonaName(placeholderRolls, pins);

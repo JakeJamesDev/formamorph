@@ -16,6 +16,7 @@ describe('entity readers in play', () => {
   const viewer = read('src/views/GameViewer.tsx');
   const panels = read('src/components/game/GamePanels.tsx');
   const liveScene = read('src/lib/chipValues/liveScene.ts');
+  const playReads = read('src/lib/playReads.ts');
 
   it('builds the game view cast from the resolved world, plus the discovered characters that are in play', () => {
     expect(destructuredFrom(viewer, 'useResolvedWorld')).toEqual(['entities']);
@@ -30,8 +31,9 @@ describe('entity readers in play', () => {
     { reader: 'roster chip', source: liveScene, pattern: /entities: allEntities,/ },
     { reader: 'roster chip, sublocations and reachable', source: liveScene, pattern: /outerScopeEntities: ownText\(underBox\(sources\.entities\)\),/ },
     // A before box hands the scene its own cast and the labels read from it; the live labels read the same way.
-    { reader: 'before box cast', source: viewer, pattern: /const boxCast = entitiesFor\(overPins\);[\s\S]*?entities: boxCast,\s*strangerLabels: strangerLabelsOf\(boxCast\),/ },
-    { reader: 'live stranger labels', source: viewer, pattern: /const strangerLabels = useMemo\(\(\) => strangerLabelsOf\(entities\),/ },
+    { reader: 'before box cast', source: playReads, pattern: /const boxCast = resolvePersona\(state\.personaRef, playNamesOf\(overPins, at\)\.cast\(on\.entities\), \[\]\)\.cast;[\s\S]*?entities: boxCast,\s*strangerLabels: strangerLabels\(boxCast\),/ },
+    { reader: 'live stranger labels', source: viewer, pattern: /const strangerLabels = useMemo\(\s*\(\) => strangerLabelsIn\(entities, / },
+    { reader: 'stranger labels over the store', source: playReads, pattern: /strangerLabelsIn\(of \?\? held\.entities, / },
     { reader: 'roster chip, live view hands the adapter both casts', source: viewer, pattern: /entities,\s*allEntities,\s*standings: liveStandings,\s*participants,/ },
     { reader: 'prose parse for participation', source: viewer, pattern: /readNarration\(\{[^}]*entities: allEntities,/ },
     { reader: 'participation fan-out', source: viewer, pattern: /splitParticipants\(turnParticipants, liveScene\(null, codeView\)\.entities,/ },
@@ -65,10 +67,12 @@ describe('entity readers in play', () => {
     { reader: "Tool script's standalone state", source: viewer, pattern: /toolScriptSourceRef\.current = \(base\) => \{\s*const world = getInPlayWorldData\(\);/ },
     { reader: 'script entities, runtime characters', source: viewer, pattern: /discovered: laterDiscovered\(discoveredInPlay\)/ },
     { reader: 'script and pin entities, authored', source: read('src/lib/useResolvedWorld.ts'), pattern: /codeEntities = useMemo\(\(\) => \(\{ world: inPlay\.runningEntities, library: libraryOn \}\)/ },
-    { reader: 'placeholder pins in view', source: read('src/lib/usePlaceholderResolver.ts'), pattern: /world: \{ traits, traitGroups, entities: inPlay\.runningEntities \}/ },
+    { reader: 'pins', source: read('src/lib/playPins.ts'), pattern: /world: \{ traits: world\.traits, traitGroups: world\.traitGroups, entities: inPlay\.runningEntities \}/ },
+    { reader: 'placeholder pins in view', source: read('src/lib/usePlaceholderResolver.ts'), pattern: /heldPinSet\(\s*\{[^}]*\},\s*inPlay,/ },
     { reader: 'following, runtime characters', source: viewer, pattern: /\{ runtime: discoveredInPlay, inScene: runtimeInScene \}/ },
     { reader: 'opening pool, picked characters', source: viewer, pattern: /picked: pickedAtStart\(discoveredInPlay\)/ },
-    { reader: 'stranger labels, runtime characters', source: viewer, pattern: /\.\.\.discoveredAsEntities\(discoveredInPlay\)\], met,/ },
+    { reader: 'stranger labels, runtime characters', source: viewer, pattern: /strangerLabelsIn\(entities, discoveredInPlay, / },
+    { reader: 'stranger labels over the store, runtime characters', source: playReads, pattern: /const discovered = \(on: InPlayWorld = inPlay\(\)\) => on\.discoveredOn\(state\.discoveredEntities\);[\s\S]*?strangerLabelsIn\([^,]+, discovered\(on\), / },
     { reader: 'Test Bench AI context', source: testBench, pattern: /buildAiContext\(benchPlay,/ },
     { reader: 'Test Bench gated world', source: testBench, pattern: /inPlayWorldOf\(lensWorld, lensPersonaId, lensOptionValues, lensStartPicks\(lensWorld, benchLens\.lens\)\)/ },
     { reader: 'Test Bench opening', source: testBench, pattern: /openingLens = useMemo\([\s\S]*?buildLens\(benchWorld,[\s\S]*?inPlayWorldOf\(benchWorld,[\s\S]*?buildOpening\(openingPlay, openingLens,/ },

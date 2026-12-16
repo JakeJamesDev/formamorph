@@ -21,11 +21,26 @@ import { recordOwnedModifiers, worldWithRecords } from '@/lib/ownedTraitState';
 import { playGateInput } from '@/lib/statGates';
 import { customPersonaEntity } from '@/lib/blueprints';
 import { resolvePersona, withPersonaEntry, worldEntitiesOf, type ResolvedPersona } from '@/lib/persona';
-import { metCheck } from '@/lib/presence';
+import { IN_SCENE_TURNS, metCheck } from '@/lib/presence';
 import { buildMemoryLedger, scriptMemories } from '@/lib/memoryView';
-import { activeStatEnabled, inAuthoredOrder, refreshChosenTraits, statsOffFor, traitOrderIndex } from '@/lib/traitEffects';
+import { activeStatEnabled, enabledStats, inAuthoredOrder, refreshChosenTraits, statsOffFor, traitOrderIndex } from '@/lib/traitEffects';
 import { entityStatTraitsInForce, heldGlobalTraits, statTraitsInForce, type TraitRuntimeState, type TraitWorld } from '@/lib/traitRuntime';
-import { heldItemsOf, worldHolding, type HeldItems, type InventoryReads } from '@/lib/turnPipeline/scriptLanding';
+import {
+  heldItemsOf, worldHolding, type HeldItems, type InventoryReads, type PinOver, type TurnCodeState,
+} from '@/lib/turnPipeline/scriptLanding';
+import { savedTraits } from '@/lib/statCodeTraits';
+import { heldPinSet, heldUnder, personaNameOf, pinResolversOf, playNamesOf, type PinSession, type PinWorld, type PlayNames } from '@/lib/playPins';
+import {
+  activeUnderTraits, chipTimeOf, chipWeatherOf, correctedReadingsOf, inSceneIdsOf, liveMomentOf, momentBeforeTurn, presenceAt, sceneMovementOf,
+  sharedPlaceholdersOf, strangerLabelsIn, type PresenceCast, type SceneSwitches,
+} from '@/lib/playScene';
+import { liveChipScene, type LiveSceneSources, type SceneWrites } from '@/lib/chipValues/liveScene';
+import { recentParticipants } from '@/lib/turnDigest';
+import { playthroughPlaceholderSet } from '@/lib/statCodeTurn';
+import { libraryBooksInPlay } from '@/lib/dictionarySelection';
+import type { FollowerState } from '@/lib/entityFollowing';
+import type { StrangerLabels } from '@/lib/locationContext';
+import type { PlaceholderOwners } from '@/lib/placeholderHomes';
 import { resolveConnectionHints, resolveLocationNames, resolveStatNames } from '@/lib/resolveWorldNames';
 import type { PlaythroughState } from '@/lib/playthroughState';
 import type { SliceAccess } from '@/lib/sliceStore';
@@ -33,50 +48,47 @@ import type { SandboxMemory } from '@/lib/statCodeExecutor';
 import type { MemoryFields } from '@/lib/memoryUndo';
 import type { GateInput } from '@/lib/traitGates';
 import type {
-  Body, ChatMessage, Connection, Daypart, DiscoveredEntity, Effect, Entity, EntityStatValues, GameLocation, Item, OwnedTraitStates, PersonaRef,
-  Slot, Stat, StatGroup, Trait, TraitGroup, WeatherKind, WorldOption, WorldOptionValues, WorldOverview,
+  Body, ChatMessage, CodePins, Connection, Currency, Daypart, DiscoveredEntity, Dictionary, Effect, Entity, EntityStatValues, GameLocation,
+  Item, OwnedTraitStates, PersonaRef, Placement, Placeholder, Slot, Stat, Trait, TraitGroup, WeatherKind, WorldOptionValues,
+  WorldOverview,
 } from '@/types';
 
 /** The store state a read takes: a snapshot, or `playStateOf` over a draft. */
 export type PlayState = Readonly<PlaythroughState>;
 
 /** The authored world the reads take, under its GameData names. */
-export interface PlayWorld {
-  traits: Trait[];
-  traitGroups: TraitGroup[];
-  locations: GameLocation[];
+export interface PlayWorld extends PinWorld {
   connections: Connection[];
   playEntities: Entity[];
   playStats: Stat[];
-  statGroups: StatGroup[];
   items: Item[];
   slots?: Slot[];
   bodies?: Body[];
   effects?: Effect[];
-  options: WorldOption[];
+  currencies?: Currency[];
+  placements?: Placement[];
+  /** Every placeholder: the world's and each entity's, item's and book's. */
+  placeholders: Placeholder[];
+  placeholderOwners: PlaceholderOwners;
+  dictionaries: Dictionary[];
   worldOverview: WorldOverview | null | undefined;
 }
 
-/** Resolves authored chips for play, under the pins the caller holds. */
-export interface PlayNames {
-  cast(entities: Entity[]): Entity[];
-  entities(entities: Entity[]): Entity[];
-  ownedTraits(entities: Entity[]): Entity[];
-  traits(traits: Trait[]): Trait[];
-  traitGroups(groups: TraitGroup[]): TraitGroup[];
-  traitName(trait: Trait): string;
-  text(text: string): string;
-}
+export type { PlayNames } from '@/lib/playPins';
 
 /** What a read needs that the store and the authored world do not hold. */
 export interface PlayContext {
   /** The loaded library persona, bound to this world. */
   libraryPersona: Entity | null;
-  names: PlayNames;
+  /** The placeholder session's set and rolls, which pins and names resolve under. */
+  session: PinSession;
   /** The Options a Running Turn was sent with, and the store value they were sent over. */
   sentOptions?: { sent: WorldOptionValues; over: WorldOptionValues };
   /** The narration verbatim-turns setting, which memory states read. */
   verbatimTurns: number;
+  /** The Character Mentions setting, whose readings join the turns presence reads. */
+  characterMentions: boolean;
+  switches: SceneSwitches;
 }
 
 /** The store's state read through `access` at each use, so a draft's write shows at once. */
@@ -210,10 +222,9 @@ export interface PlayCast {
 }
 
 export function playCastOf(
-  state: Pick<PlayState, 'personaRef' | 'discoveredEntities'>, world: PlayWorld, context: Pick<PlayContext, 'libraryPersona' | 'names'>,
+  state: Pick<PlayState, 'personaRef' | 'discoveredEntities'>, world: PlayWorld, libraryPersona: Entity | null, names: PlayNames,
   inPlay: InPlayWorld,
 ): PlayCast {
-  const { names, libraryPersona } = context;
   const worldEntities = names.cast(inPlay.entities);
   const libraryEntities = libraryPersona ? names.entities([libraryPersona]) : [];
   const { persona, cast } = resolvePersona(state.personaRef, worldEntities, libraryEntities);
@@ -380,24 +391,58 @@ export const positionWorldFrom = (
   ...(offEntityIds.size ? { off: offEntityIds } : {}),
 });
 
+/** The placeholders stat code reads: the world's, each in-play book's, and the session's rolls. */
+export const statCodePlaceholdersOf = (
+  world: Pick<PlayWorld, 'placeholders' | 'placeholderOwners' | 'dictionaries'>, runtimeDictionaries: PlayState['runtimeDictionaries'],
+  rolls: PinSession['rolls'],
+) => playthroughPlaceholderSet({
+  placeholders: world.placeholders, owners: world.placeholderOwners, dictionaries: world.dictionaries,
+  libraryDictionaries: libraryBooksInPlay(runtimeDictionaries, world.dictionaries), runtimeDictionaries, rolls,
+});
+
 // --- Composed -------------------------------------------------------------------------------------------
 
 /** Every derived read over one state. Each call reads the state afresh, so a draft's write shows at once. */
 export function createPlayReads(state: PlayState, world: PlayWorld, context: PlayContext) {
-  const { names } = context;
+  const { session } = context;
   const calendar = () => calendarOf(state.startHour);
   const optionValues = () => sentOptionsOr(state.worldOptionValues, context.sentOptions);
   const opening = () => playOpeningOf(state.drawnOpening, state.discoveredEntities, context.libraryPersona, world);
   const inPlay = () => inPlayOf(state, world, context);
-  const cast = (on: InPlayWorld = inPlay()) => playCastOf(state, world, context, on);
-  const chosenTraits = () => refreshChosenTraits(state.globalTraits, names.traits(world.traits));
-  const traitState = () => traitStateFrom(state, resolveStatNames(state.globalStats, names.text), chosenTraits());
-  const gatedWorld = (ref: PersonaRef | undefined = state.personaRef, on: InPlayWorld = inPlay(), held: PlayCast = cast(on)) =>
-    gatedWorldFrom({
+  const libraryOn = (on: InPlayWorld) => on.entitiesOn(gateLibraryOf(world, context.libraryPersona, state.discoveredEntities));
+  /** The pin set under `codePins`, with `over` in place of the store's pin-carrying values. */
+  const pinSetOver = (codePins: CodePins, over: PinOver = {}, on: InPlayWorld = inPlay()) => heldPinSet(world, on, libraryOn(on), heldUnder({
+    persona: state.personaRef, globalTraits: state.globalTraits, disabledTraitIds: state.disabledTraitIds, ownedTraits: state.ownedTraits,
+    entityStats: state.entityStats, optionValues: state.worldOptionValues, locationId: state.currentLocation?.id, stats: state.globalStats,
+  }, over, codePins, world), session);
+  /** The pins in force now, which every name resolves under. */
+  const pinSet = (on: InPlayWorld = inPlay()) => pinSetOver(state.codePins, {}, on);
+  /** The pins under other Code Pins or values; the Options default to the ones a run reads. */
+  const pinsFor = (codePins: CodePins, over: PinOver = {}) =>
+    pinSetOver(codePins, { ...over, optionValues: over.optionValues ?? optionValues() });
+  const resolvers = (on: InPlayWorld = inPlay()) => {
+    const set = pinSet(on);
+    const personaName = personaNameOf(state.personaRef, world.playEntities, context.libraryPersona, session, set.world);
+    return { pinSet: set, ...pinResolversOf(set, personaName, session) };
+  };
+  const namesOf = (on: InPlayWorld = inPlay()) => {
+    const at = resolvers(on);
+    return playNamesOf(at.pinSet, at);
+  };
+  const cast = (on: InPlayWorld = inPlay(), names: PlayNames = namesOf(on)) => playCastOf(state, world, context.libraryPersona, names, on);
+  const chosenTraits = (names: PlayNames = namesOf()) => refreshChosenTraits(state.globalTraits, names.traits(world.traits));
+  const traitState = () => {
+    const names = namesOf();
+    return traitStateFrom(state, resolveStatNames(state.globalStats, names.text), chosenTraits(names));
+  };
+  const gatedWorld = (ref: PersonaRef | undefined = state.personaRef, on: InPlayWorld = inPlay(), held?: PlayCast) => {
+    const names = namesOf(on);
+    return gatedWorldFrom({
       ref, personaRef: state.personaRef, world, traitGroups: names.traitGroups(world.traitGroups),
       daypart: daypartAt(state.gameTime, calendar()), weather: state.weather, opening: opening(), itemInstances: state.itemInstances,
-      optionValues: optionValues(), offStats: on.offStats, ownedTraits: state.ownedTraits, ...held,
+      optionValues: optionValues(), offStats: on.offStats, ownedTraits: state.ownedTraits, ...(held ?? cast(on, names)),
     });
+  };
   const discovered = (on: InPlayWorld = inPlay()) => on.discoveredOn(state.discoveredEntities);
   const allEntities = () => {
     const on = inPlay();
@@ -405,20 +450,27 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
   };
   const liveItems = () => liveItemsOf(state);
   const inventoryWorld = (held: PlayCast = cast()) => inventoryWorldOf(world, held.entities, held.worldPersonas, held.customPersona);
-  const settleWorldOf = (gated: TraitWorld, nameOf: (trait: Trait) => string = names.traitName, previousPersona?: PersonaRef) => {
-    const held = cast();
-    return settleWorldFrom(world, gated, held.traitEntities, nameOf, names.text, inventoryWorld(held), previousPersona);
+  const settleWorldOf = (gated: TraitWorld, nameOf?: (trait: Trait) => string, previousPersona?: PersonaRef) => {
+    const on = inPlay();
+    const names = namesOf(on);
+    const held = cast(on, names);
+    return settleWorldFrom(world, gated, held.traitEntities, nameOf ?? names.traitName, names.text, inventoryWorld(held), previousPersona);
   };
+  /** The resolved places presence and the scene read. */
+  const placesOf = (on: InPlayWorld, names: PlayNames) => ({
+    locations: resolveLocationNames(on.locations, names.text), connections: resolveConnectionHints(on.connections, names.text),
+  });
   const metIds = (met: readonly string[] = state.metEntities) => {
     const on = inPlay();
-    const held = cast(on);
+    const names = namesOf(on);
+    const held = cast(on, names);
     const runtime = discovered(on);
-    const isMet = metTestOf(met, held.persona, resolveLocationNames(on.locations, names.text), runtime);
+    const isMet = metTestOf(met, held.persona, placesOf(on, names).locations, runtime);
     return castWithDiscovered(held.entities, runtime).filter(isMet).map((entity) => entity.id);
   };
   /** What a run's inventory step reads at each write. `effectTime` is the story time an application starts at. */
   const inventoryReads = (effectTime: () => number | null): InventoryReads => ({
-    get traits() { return names.traits(world.traits); },
+    get traits() { return namesOf().traits(world.traits); },
     get world() { return inventoryWorld(); },
     get persona() { return state.personaRef; },
     get gameTime() { return state.gameTime; },
@@ -426,14 +478,130 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
     liveRuntimeItems: () => state.runtimeItems, effectTime,
   });
   const everyOwnerTree = () => {
-    const held = cast();
+    const on = inPlay();
+    const names = namesOf(on);
+    const held = cast(on, names);
     return allOwnerTrees(
       { traits: world.traits, traitGroups: names.traitGroups(world.traitGroups), entities: held.traitEntities }, held.traitLibrary,
     );
   };
+  /** The cast and places presence resolves against. */
+  const presenceCast = (on: InPlayWorld, names: PlayNames): PresenceCast => {
+    const held = cast(on, names);
+    return { entities: held.entities, persona: held.persona?.entity ?? null, ...placesOf(on, names) };
+  };
+  const readings = () => correctedReadingsOf(state.mentionReadings, state.mentionCorrections);
+  const presence = () => {
+    const on = inPlay();
+    return presenceAt(presenceCast(on, namesOf(on)), on, liveMomentOf(state), context.characterMentions, readings());
+  };
+  /** Who was in scene when the latest turn was sent, with the player at `locationId` and the cast placed as `book`. */
+  const inSceneBeforeTurn = (locationId: string | undefined, book: FollowerState) => {
+    const on = inPlay();
+    return inSceneIdsOf(presenceAt(
+      presenceCast(on, namesOf(on)), on, momentBeforeTurn(state, locationId, book), context.characterMentions, readings(),
+    ));
+  };
+  /** The stranger labels of `of` (the cast in play when absent) plus the discovered characters. */
+  const strangerLabels = (
+    of?: Entity[], met: readonly string[] = state.metEntities, aliases: StrangerLabels = state.strangerAliases,
+  ) => {
+    const on = inPlay();
+    const names = namesOf(on);
+    const held = cast(on, names);
+    return strangerLabelsIn(of ?? held.entities, discovered(on), met, held.persona?.entity ?? null, placesOf(on, names).locations, aliases);
+  };
+  /** The world under a running turn's code writes `over`, at `elapsed` story hours; null when there is neither. */
+  const sceneWrites = (over: TurnCodeState | null, elapsed?: number, options?: WorldOptionValues): SceneWrites | null => {
+    if (!over) return elapsed === undefined ? null : { elapsed };
+    const on = inPlay();
+    const at = resolvers(on);
+    const overPins = pinSetOver(over.codePins ?? {}, {
+      optionValues: options ?? optionValues(), traits: over.globalTraits, disabledTraitIds: over.disabledTraitIds,
+      ownedTraits: over.ownedTraits, stats: over.globalStats, entityStats: over.entityStats,
+    }, on);
+    const resolve = (text: string) => at.resolveFor(overPins.world, text);
+    const held = savedTraits(over, playNamesOf(at.pinSet, at).traits(world.traits));
+    const boxCast = resolvePersona(state.personaRef, playNamesOf(overPins, at).cast(on.entities), []).cast;
+    return {
+      ...activeUnderTraits(
+        resolveStatNames(over.globalStats, resolve), held.acquired, held.disabledTraitIds, traitOrderIndex(world.traits, world.traitGroups),
+        statsOffFor(on.offStats, null),
+      ),
+      ownedTraits: over.ownedTraits ?? {},
+      entityStats: over.entityStats,
+      resolve,
+      resolveTrait: (trait, text, owner) => at.resolveTraitFor(overPins, trait, text, owner),
+      resolveEntity: (entity, text) => at.resolveEntityFor(overPins, entity, text),
+      entities: boxCast,
+      strangerLabels: strangerLabels(boxCast),
+      ...(elapsed === undefined ? {} : { elapsed }),
+    };
+  };
+  /** The playthrough as the live Chip Scene reads it. */
+  const chipSceneSources = (): LiveSceneSources => {
+    const on = inPlay();
+    const at = resolvers(on);
+    const names = playNamesOf(at.pinSet, at);
+    const held = cast(on, names);
+    const gated = gatedWorld(state.personaRef, on, held);
+    const globalStats = resolveStatNames(state.globalStats, names.text);
+    const traitState = traitStateFrom(state, globalStats, chosenTraits(names));
+    const { locations, connections } = placesOf(on, names);
+    const runtime = discovered(on);
+    const bodies = inventoryWorld(held);
+    const bodyPicks = bodyPicksInPlay(state.bodies, traitState, gated, { items: world.items, effects: world.effects });
+    return {
+      overview: world.worldOverview?.systemPrompt || '',
+      stats: enabledStats(globalStats, activeStatEnabled(globalStats, statsOffFor(on.offStats, null))),
+      statPlacement: { groups: world.statGroups, authored: world.playStats },
+      traits: activeTraitsFrom(traitState.traits, state.disabledTraitIds, traitOrderIndex(world.traits, world.traitGroups), gated),
+      traitGroups: names.traitGroups(world.traitGroups),
+      ownedTraits: state.ownedTraits,
+      global: gated.global,
+      owners: gated.owners,
+      entityStats: state.entityStats,
+      statGatesOff: on.offStats,
+      playedEntities: personaEntities(held.persona?.entity, held.traitEntities, state.personaRef),
+      resolve: at.resolvePH,
+      resolveTrait: at.resolveTraitText,
+      resolveEntity: at.resolveEntityText,
+      persona: held.persona,
+      location: state.currentLocation ? locations.find((l) => l.id === state.currentLocation?.id) ?? state.currentLocation : null,
+      locations,
+      connections,
+      canEnter: on.canEnter,
+      entities: held.entities,
+      allEntities: castWithDiscovered(held.entities, runtime),
+      standings: standingsOf(state),
+      participants: recentParticipants(state.fullMessageHistory, IN_SCENE_TURNS),
+      notes: state.playerNotes,
+      time: chipTimeOf(state, calendar(), context.switches),
+      weather: chipWeatherOf(state, world.worldOverview, context.switches),
+      placeholders: sharedPlaceholdersOf(world.placeholders, world.placeholderOwners),
+      items: world.items,
+      itemInstances: state.itemInstances,
+      runtimeItems: state.runtimeItems,
+      effects: world.effects,
+      modifierLedger: state.modifiers,
+      gameTime: state.gameTime,
+      currencies: world.currencies,
+      placements: world.placements,
+      strangerLabels: strangerLabelsIn(held.entities, runtime, state.metEntities, held.persona?.entity ?? null, locations, state.strangerAliases),
+      equipment: { world: { ...bodies, modifierPicks: bodyPicks, basePicks: state.bodies.base }, persona: state.personaRef },
+      movement: sceneMovementOf(
+        routinesOf(world.locations, on.isLocationOn, held.codeEntities.world, state.personaRef, runtime, on.routinePick),
+        state.uniqueStates, state.gameTime, calendar(),
+      ),
+    };
+  };
   return {
     calendar, optionValues, opening, inPlay, cast, chosenTraits, traitState, gatedWorld, discovered, allEntities, liveItems,
     inventoryWorld, settleWorldOf, inventoryReads, metIds, everyOwnerTree,
+    pinSet, pinsFor, resolvers, names: namesOf, presence, inSceneBeforeTurn, strangerLabels, chipSceneSources, sceneWrites,
+    chipScene: (location?: GameLocation | null, box?: SceneWrites | null) => liveChipScene(chipSceneSources(), location, box),
+    /** The world's placeholders and books as every run reads them, short of the pins each run reads at its base. */
+    statCodePlaceholders: () => statCodePlaceholdersOf(world, state.runtimeDictionaries, session.rolls),
     recordOwned: <S extends OwnedTraitStates | undefined>(owned: S): S => recordOwnedModifiers(owned, everyOwnerTree()),
     scriptMemories: (history: ChatMessage[] = state.fullMessageHistory, fields?: MemoryFields) => scriptMemoriesFrom(
       history, fields ?? { pins: state.memoryPins, textEdits: state.turnTextEdits, notes: state.memoryNotes }, state,
@@ -464,13 +632,12 @@ export function createPlayReads(state: PlayState, world: PlayWorld, context: Pla
     standings: () => standingsOf(state),
     positionWorld: (now: number, playerAt: string | undefined) => {
       const on = inPlay();
+      const names = namesOf(on);
       const routines = routinesOf(
-        world.locations, on.isLocationOn, cast(on).codeEntities.world, state.personaRef, discovered(on), on.routinePick,
+        world.locations, on.isLocationOn, cast(on, names).codeEntities.world, state.personaRef, discovered(on), on.routinePick,
       );
-      return positionWorldFrom(
-        routines, now, playerAt, resolveLocationNames(on.locations, names.text), resolveConnectionHints(on.connections, names.text),
-        state.playerStartLocationId, on.offEntityIds,
-      );
+      const { locations, connections } = placesOf(on, names);
+      return positionWorldFrom(routines, now, playerAt, locations, connections, state.playerStartLocationId, on.offEntityIds);
     },
   };
 }

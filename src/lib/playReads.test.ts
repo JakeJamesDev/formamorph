@@ -1,24 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { createPlayReads, playStateOf, type PlayContext, type PlayNames, type PlayWorld } from './playReads';
+import { createPlayReads, playStateOf, type PlayContext, type PlayWorld } from './playReads';
 import { createPlaythroughStore, emptyPlaythrough } from './playthroughState';
-import type { ChatMessage, Entity, GameLocation, ItemInstance, PersonaRef, PlayerStat, OwnedTraitStates, Stat, Trait } from '@/types';
+import type { ChatMessage, Entity, GameLocation, ItemInstance, PersonaRef, Placeholder, PlayerStat, OwnedTraitStates, Stat, Trait } from '@/types';
+import { phValues } from '@/test/placeholderValues';
 import type { TurnTextEdits } from './turnTextEdits';
 
-const same = <T>(value: T): T => value;
-/** A placeholder chip the names resolve, so a test sees whether a read resolved. */
+/** A placeholder chip the session rolled to Ada, so a test sees whether a read resolved. */
 const HERO = '{{ph:hero:world:p1}}';
-const fill = (text: string) => text.replace(HERO, 'Ada');
-const names: PlayNames = {
-  cast: (list) => list.map((e) => ({ ...e, name: fill(e.name) })),
-  entities: (list) => list.map((e) => ({ ...e, name: fill(e.name) })),
-  ownedTraits: same, traits: (list) => list.map((t) => ({ ...t, name: fill(t.name) })), traitGroups: same,
-  traitName: (t) => t.name, text: fill,
-};
+const hero: Placeholder = { id: 'hero', name: 'hero', values: phValues(['Ada', 'Bea']) };
 
 const brave: Trait = { id: 'brave', name: `${HERO} the Brave`, modifiers: [] };
 const calm: Trait = { id: 'calm', name: 'Calm', modifiers: [] };
 const harbor: GameLocation = { id: 'harbor', name: 'Harbor', isStarting: true };
-const market: GameLocation = { id: 'market', name: 'Market' };
+/** Pins the hero to Bea while the player stands here. */
+const market: GameLocation = { id: 'market', name: 'Market', placeholderPins: [{ placeholderId: 'hero', value: 'Bea' }] };
 const mira: Entity = { id: 'mira', name: HERO, locations: ['harbor'], persona: true };
 /** On only while the player holds Brave. */
 const guard: Entity = {
@@ -33,8 +28,12 @@ const world: PlayWorld = {
   traits: [brave, calm], traitGroups: [], locations: [harbor, market], connections: [],
   playEntities: [mira, guard, tam, elder], playStats: [], statGroups: [], options: [],
   items: [{ id: 'ring', name: 'Ring', modifiers: [], equipRequires: [] }], worldOverview: null,
+  stats: [], worldPlaceholders: [hero], placeholderGroups: [], placeholders: [hero], placeholderOwners: new Map(), dictionaries: [],
 };
-const context: PlayContext = { libraryPersona: null, names, verbatimTurns: 1 };
+const context: PlayContext = {
+  libraryPersona: null, session: { placeholders: [hero], rolls: { world: { hero: 'Ada' } } }, verbatimTurns: 1, characterMentions: false,
+  switches: { timeContext: false, aiClock: false, startWeatherSet: false },
+};
 
 const hp: PlayerStat = { id: 'hp', name: 'HP', type: 'number', value: 5, min: 0, max: 10, regen: 0, description: '', descriptors: [] };
 const turn = (turnId: string, summary: string): ChatMessage[] => [
@@ -208,6 +207,80 @@ describe('the owned trait reads', () => {
     const picked = createPlayReads({ ...stored(), globalTraits: [swift], bodies }, { ...world, traits: [swift] }, context);
     expect(JSON.stringify(picked.bodyPicks())).toContain('"cat"');
     expect(JSON.stringify(reads().bodyPicks())).not.toContain('"cat"');
+  });
+});
+
+describe('pins, presence and the scene', () => {
+  /** A latest turn that names Tam as taking part. */
+  const namingTam = (): ChatMessage[] => [
+    ...turn('t1', 'first memory'),
+    { role: 'user', content: 'act t2' },
+    { role: 'assistant', content: JSON.stringify({ turnId: 't2', narration: 'Tam waves.', summary: 'wave', entities: ['Tam'] }) },
+  ];
+  const inScene = (at: ReturnType<typeof createPlayReads>) => at.presence().inScene.map(({ entity }) => entity.id);
+
+  it('reads who is present, the scene and the pins from a draft that moves the player', () => {
+    const store = createPlaythroughStore({ ...stored(), fullMessageHistory: namingTam() });
+    const draft = store.draft();
+    const over = createPlayReads(playStateOf(draft, emptyPlaythrough()), world, context);
+    draft.set('currentLocation', market);
+
+    expect(inScene(over)).toEqual(['tam']);
+    expect(over.chipScene().presentIds).toEqual(expect.arrayContaining(['tam', 'elder']));
+    expect(over.chipScene().presentIds).not.toContain('guard');
+    expect(over.pinSet().world.hero).toBe('Bea');
+    expect(over.chipScene().playerName).toBe('Bea');
+
+    const committed = createPlayReads(store.snapshot(), world, context);
+    expect(inScene(committed)).toEqual([]);
+    expect(committed.chipScene().presentIds).toContain('guard');
+    expect(committed.pinSet().world.hero).toBeUndefined();
+    expect(committed.chipScene().playerName).toBe('Ada');
+  });
+
+  it('reads who was in scene before the latest turn from the story before it', () => {
+    const at = reads({ fullMessageHistory: namingTam(), currentLocation: market });
+    expect(inScene(at)).toEqual(['tam']);
+    expect(at.inSceneBeforeTurn('market', { positions: {}, uniques: {}, generics: {}, hides: {} })).toEqual([]);
+  });
+
+  it("reads a running turn's code writes: its pins, its traits and its cast's labels", () => {
+    const at = reads();
+    expect(at.sceneWrites(null)).toBeNull();
+    expect(at.sceneWrites(null, 3)).toEqual({ elapsed: 3 });
+
+    const box = at.sceneWrites({
+      globalStats: [hp], codePins: { hero: 'Bea' }, loreToggles: {}, mediaOverrides: {}, globalTraits: [brave], disabledTraitIds: [],
+      appliedTraitValues: {}, cascadeOffTraitIds: {}, ownedTraits: {}, entityStats: {},
+    }, 2);
+    expect(box?.resolve?.(HERO)).toBe('Bea');
+    expect(box?.activeTraits?.map((trait) => trait.id)).toEqual(['brave']);
+    expect(box?.strangerLabels).toEqual({ guard: 'a stranger', tam: 'a trader' });
+    expect(box?.elapsed).toBe(2);
+    expect(at.chipScene().resolve(HERO)).toBe('Ada');
+  });
+
+  it('labels each unmet stranger until the player meets them', () => {
+    expect(reads().strangerLabels()).toEqual({ guard: 'a stranger', tam: 'a trader' });
+    expect(reads({ metEntities: ['tam'] }).strangerLabels()).toEqual({ guard: 'a stranger' });
+  });
+
+  it('pins under the values a caller passes, over the stored ones', () => {
+    expect(reads().pinsFor({}, { locationId: 'market' }).world.hero).toBe('Bea');
+    expect(reads().pinsFor({}).world.hero).toBeUndefined();
+  });
+
+  it('shows the clock only with Time Context on and the opening hour measured', () => {
+    const clocked = { ...context, switches: { timeContext: true, aiClock: true, startWeatherSet: false } };
+    expect(reads({ startHour: null, isGameStarted: false }, clocked).chipScene().time).toBeNull();
+    expect(reads({ startHour: 8, gameTime: 3 }, clocked).chipScene().time).toMatchObject({ elapsed: 3 });
+    expect(reads({ startHour: 8 }).chipScene().time).toBeNull();
+  });
+
+  it('lists only the stored books a run reads as in play, with the session’s rolls', () => {
+    const set = reads({ runtimeDictionaries: [{ id: 'off', name: 'Off', enabled: false }, { id: 'on', name: 'On' }] as never }).statCodePlaceholders();
+    expect([...(set.inPlayDictionaryIds ?? [])]).toEqual(['on']);
+    expect(set.rolls).toEqual({ world: { hero: 'Ada' } });
   });
 });
 

@@ -77,6 +77,7 @@ src/lib/chainedWorld.ts
 src/lib/characterCandidates.ts
 src/lib/chipValues/chipScene.ts
 src/lib/chipValues/chipValues.ts
+src/lib/chipValues/liveScene.ts
 src/lib/choices.ts
 src/lib/clientIdentity.ts
 src/lib/clipboard.ts
@@ -125,6 +126,7 @@ src/lib/devRouter.ts
 src/lib/devRoutes.ts
 src/lib/dictionaryFile.ts
 src/lib/dictionaryScan.ts
+src/lib/dictionarySelection.ts
 src/lib/dictionaryUtils.ts
 src/lib/docs/docsChecks.ts
 src/lib/docs/docsLinks.ts
@@ -310,7 +312,9 @@ src/lib/placeholderPins.ts
 src/lib/placeholderTree.ts
 src/lib/placeholders.ts
 src/lib/placementLetters.ts
+src/lib/playPins.ts
 src/lib/playReads.ts
+src/lib/playScene.ts
 src/lib/playerStart.ts
 src/lib/playthroughState.ts
 src/lib/portableLayered.ts

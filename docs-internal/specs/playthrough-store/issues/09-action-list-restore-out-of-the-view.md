@@ -11,6 +11,7 @@ Model rationale: Save-shape risk: a Listed Action's state is the saved projectio
 - [ ] The handler table and restore live in a module over the store; the view passes no state closures to them.
 - [ ] Tests show undo of each Listed Action kind keeps each named kept slice and every per-save value.
 - [ ] Tests cover first land, re-land and undo for each kind without a mount.
+- [ ] The Action List Runner has no render wait (`awaitRender` over `useLandedWrites`). If no other user of the hook remains, the hook is deleted (Q28).
 - [ ] Ticket 01's byte tests pass unchanged.
 
 For you: Nothing a player sees changes.

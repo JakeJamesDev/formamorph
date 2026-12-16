@@ -9,8 +9,12 @@ import { useStatGatesOffAt, useViewedStatGatesOff } from '@/lib/useInPlayWorld';
 import {
   activeTraitsFrom, entityInForceIn, entityOwnersUnder, entityStatsOffUnder, gatedWorldFrom, inForceUnder, inventoryWorldOf, libraryInWorld,
   metTestOf, castWithDiscovered, positionWorldFrom, routinesOf, scriptMemoriesFrom, sentOptionsOr, settleWorldFrom, standingsOf,
-  traitStateFrom, createPlayReads, type PlayState, type PlayWorld,
+  traitStateFrom, createPlayReads, statCodePlaceholdersOf, type PlayState, type PlayWorld,
 } from '@/lib/playReads';
+import {
+  activeUnderTraits, chipTimeOf, chipWeatherOf, inSceneIdsOf, sceneMovementOf, sharedPlaceholdersOf, strangerLabelsIn,
+} from '@/lib/playScene';
+import { usePlaythroughRenderState } from '@/contexts/usePlaythroughSlice';
 import { landed, storeLandTarget } from '@/lib/turnPipeline/landTarget';
 import { landOnLatestTurn } from '@/lib/turnPipeline/latestTurnLanding';
 import { gatePick } from '@/lib/inPlayGates';
@@ -26,9 +30,9 @@ import { recordOwnedModifiers, withOwnedRecorded, withPlayedLibraryPersonas, wor
 import { personaKey, samePersonaRef } from '@/lib/personaPick';
 import { fallbackSeededOwners, handOverPersona, openingSeededOwners } from '@/lib/personaHandOver';
 import { mapReach, mapRoster } from '@/lib/mapRoster';
-import { useInSceneBeforeTurn, usePresence } from '@/lib/usePresence';
+import { usePresence } from '@/lib/usePresence';
 import {
-  IN_SCENE_TURNS, hasStrangerFace, introducedIds, labelsInPlay, strangersInPlay, sceneAfterMove, strangerAliasesFromCast, withMet,
+  IN_SCENE_TURNS, hasStrangerFace, introducedIds, strangersInPlay, sceneAfterMove, strangerAliasesFromCast, withMet,
 } from '@/lib/presence';
 import { libraryBooksInPlay } from '@/lib/dictionarySelection';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo, useSyncExternalStore, lazy, Suspense } from "react";
@@ -54,7 +58,7 @@ import { fieldsWith, notesWith, pinsWith, textEditsWith, withRowChanges, writeMe
 import { deletedMemoryIds } from "@/lib/turnTextEdits";
 import { buildDiaries, readEntryCount } from "@/lib/diaryView";
 import {
-  actionTotals, type ActionTotals, playthroughPlaceholderSet,
+  actionTotals, type ActionTotals,
   type ScriptTrigger, type StatCodeTurn, type StatCodeTurnResult,
 } from "@/lib/statCodeTurn";
 import {
@@ -198,7 +202,9 @@ import { rewriteSentences } from "../lib/aiRequest/narrationRewrite";
 import { pageOneLocationId, pageOneNarration, parseTurnContent, pruneTurnMap, survivingTurnIds, recentParticipants, collectCharacterDiary, parsedTurnById, turnDiaries, turnMemory } from "../lib/turnDigest";
 import { farDestinationNames, walkableDestinationEntries } from "../lib/locationContext";
 import { chipValues, entityStatsField, playerEffectLines } from "../lib/chipValues/chipValues";
-import { inventoryOwnersIn, sceneRosterValues, useLiveChipScene, type SceneWrites } from "../lib/chipValues/liveScene";
+import {
+  inventoryOwnersIn, liveChipScene, sceneRosterValues, useLiveChipScene, type LiveSceneSources, type SceneWrites,
+} from "../lib/chipValues/liveScene";
 import { buildToolSnapshot, type ToolScriptSource, type ToolMemorySource } from "../lib/tools/toolSnapshot";
 import { toolCallStatus } from "../lib/tools/toolCallStatus";
 import { recallOnOffer, snapshotToolExecutor, toolsOfferedTo } from "../lib/tools/toolOffer";
@@ -212,7 +218,7 @@ import { storySoFar } from "../lib/formaquestion/storySoFar";
 import {
   playerViewMemory, playerViewScene, playerViewScript, playerViewWorld, type PlayerViewReach,
 } from "../lib/formaquestion/playerViewWorld";
-import type { ChipSceneTime, SceneMention } from "../lib/chipValues/chipScene";
+import type { SceneMention } from "../lib/chipValues/chipScene";
 import { useResolvedWorld } from "@/lib/useResolvedWorld";
 import { useLiveGateInput } from "@/lib/useViewedGateInput";
 import type { GateInput } from "@/lib/traitGates";
@@ -340,7 +346,7 @@ import {
 } from "../lib/traitEffects";
 import { usePlaceholderSession } from "../contexts/PlaceholderSessionContext";
 import {
-  activeTraits as traitsInForce, startingTraitLog,
+  startingTraitLog,
   switchPersonaStats, switchPlayerTrait, traitForceScope, traitGateInput, traitNameIn,
   type CausedSwitch, type GatedTraitResult, type TraitRuntimeState, type TraitWorld,
 } from "../lib/traitRuntime";
@@ -351,7 +357,6 @@ import { useTurnSettle } from "../lib/useTurnSettle";
 import { useLandedWrites } from "../lib/useLandedWrites";
 import type { TraitCascade } from "../components/game/SetupTraitList";
 import { cascadeReason, type CascadeReason } from "@/lib/cascadeReason";
-import { savedTraits } from "../lib/statCodeTraits";
 import { statLiveUnder, type TurnStatGates } from "../lib/statGates";
 import { NO_WORLD_OPTION_VALUES, midGameOptions, optionValue, optionValueOfRef, optionValueRef } from "../lib/worldOptions";
 import { parseKeywords, locateMatches, type EntryActivation, type MatchHit, type MatchRule } from "../lib/dictionaryUtils";
@@ -500,21 +505,6 @@ interface PreparedStatCode {
   runAndLand: (signal?: AbortSignal) => Promise<LandedScriptRun | null>;
 }
 
-/** The traits in force on one slice of saved trait state, and the stats live under the stat gates. The live
- *  pair is derived in two steps because `statEnabled` is read on its own; a paged-back turn and a turn's own
- *  before-box pass both want the pair in one go. */
-const activeUnderTraits = (
-  stats: PlayerStat[],
-  acquired: readonly Trait[],
-  disabledTraitIds: readonly string[],
-  traitOrder: Parameters<typeof inAuthoredOrder>[1],
-  /** The global stats whose Enabled gate fails. */
-  off: ReadonlySet<string>,
-): Required<Pick<SceneWrites, 'activeStats' | 'activeTraits'>> => ({
-  activeTraits: inAuthoredOrder(traitsInForce(acquired, disabledTraitIds), traitOrder),
-  activeStats: enabledStats(stats, activeStatEnabled(stats, off)),
-});
-
 // The lore chip, whose blocks play fills per turn instead of from the scene.
 // eslint-disable-next-line no-restricted-syntax -- a prompt token id, not text
 const DICTIONARY_VARIABLE = variableForToken('<DICTIONARY>')!;
@@ -618,6 +608,8 @@ const GameViewer = ({
     connections: authoredConnections,
     dictionaries,
     placeholders: worldPlaceholders,
+    worldPlaceholders: worldLevelPlaceholders,
+    placeholderGroups,
     placeholderOwners,
     worldScripts,
     stats: worldStats,
@@ -919,7 +911,6 @@ const GameViewer = ({
     suppressedCharacterNames,
     setRuntimeDictionaries,
     runtimeDictionaries,
-    libraryDictionaries,
     playthroughDictionaries,
     memoryPins,
     setMemoryPins,
@@ -1026,23 +1017,37 @@ const GameViewer = ({
   // values above stay untouched for roll priming, which has to see the chips it is rolling for.
   const {
     entities, locations, connections, stats, traits, traitGroups, dictionary, globalStats, viewStats,
-    currentLocation, traitOrder, pins, pinsFor: resolvedPinsFor, resolvePH, resolveFor, resolveWith, resolveOpening, resolveTraitText,
-    resolveTraitFor, resolveEntityText, resolveEntityFor, entitiesFor, playerNames, persona, traitEntities, traitLibrary, codeEntities,
-    presentEntitiesUnder, worldPersonas, customPersona: resolvedCustomPersona, pinBlueprints, inPlay, playNames,
+    currentLocation, traitOrder, pins, resolvePH, resolveWith, resolveOpening, resolveTraitText,
+    resolveEntityText, playerNames, persona, traitEntities, traitLibrary, codeEntities,
+    presentEntitiesUnder, worldPersonas, customPersona: resolvedCustomPersona, pinBlueprints, inPlay,
   } = useResolvedWorld();
+  // The session's rolls for the init effect's pins, and its Placeholder Set with the library's lists.
+  const {
+    rolls: sessionRolls, placeholders, setPersona: setSessionPersona, setLibraryAdditions: setSessionLibraryAdditions,
+  } = usePlaceholderSession();
   // The authored world the pure play reads take, which a run and a land step read the store through.
   const playWorld = useMemo<PlayWorld>(() => ({
     traits: authoredTraits, traitGroups: worldTraitGroups, locations: authoredLocations, connections: authoredConnections,
     playEntities: authoredEntities, playStats: authoredStats, statGroups: authoredStatGroups, items: worldItems, slots: worldSlots,
-    bodies: worldBodies, effects: worldEffects, options: worldOptions, worldOverview,
+    bodies: worldBodies, effects: worldEffects, options: worldOptions, worldOverview, stats: worldStats, worldPlaceholders: worldLevelPlaceholders,
+    placeholderGroups, placeholders: worldPlaceholders, placeholderOwners, dictionaries, currencies: worldCurrencies, placements: worldPlacements,
   }), [
     authoredTraits, worldTraitGroups, authoredLocations, authoredConnections, authoredEntities, authoredStats, authoredStatGroups, worldItems,
-    worldSlots, worldBodies, worldEffects, worldOptions, worldOverview,
+    worldSlots, worldBodies, worldEffects, worldOptions, worldOverview, worldStats, worldLevelPlaceholders, placeholderGroups, worldPlaceholders,
+    placeholderOwners, dictionaries, worldCurrencies, worldPlacements,
   ]);
+  const playSession = useMemo(() => ({ placeholders, rolls: sessionRolls }), [placeholders, sessionRolls]);
+  const sceneSwitches = useMemo(() => ({ timeContext, aiClock, startWeatherSet }), [timeContext, aiClock, startWeatherSet]);
   /** The derived reads over `state`. A run of a turn reads the Options the turn was sent with (Q44). */
   const playReadsOf = useCallback((state: PlayState) => createPlayReads(state, playWorld, {
-    libraryPersona, names: playNames, sentOptions: runningTurnRef.current?.reads.options ?? undefined, verbatimTurns: narrationVerbatimTurns,
-  }), [playWorld, libraryPersona, playNames, narrationVerbatimTurns]);
+    libraryPersona, session: playSession, verbatimTurns: narrationVerbatimTurns, characterMentions: settings.characterMentions, switches: sceneSwitches,
+    // Read at each use, so reads kept from a render see the turn running now.
+    get sentOptions() { return runningTurnRef.current?.reads.options ?? undefined; },
+  }), [playWorld, libraryPersona, playSession, narrationVerbatimTurns, settings.characterMentions, sceneSwitches]);
+  // The derived reads over the state this render holds, which pins, presence and the scene read (Q12).
+  const renderState = usePlaythroughRenderState();
+  const heldReads = useMemo(() => playReadsOf(renderState), [playReadsOf, renderState]);
+  const heldPins = useMemo(() => heldReads.resolvers(), [heldReads]);
   /** The derived reads over the store as it stands. */
   const playReadsNow = () => playReadsOf(playStore.snapshot());
   /** The trait state and code writes the store holds now. */
@@ -1070,10 +1075,6 @@ const GameViewer = ({
     scripts: worldScripts, stats: worldStats, statGroups: authoredStatGroups, traits: authoredTraits, traitGroups: worldTraitGroups,
     entities: codeEntities.world, placeholders: worldPlaceholders,
   }), [worldScripts, worldStats, authoredStatGroups, authoredTraits, worldTraitGroups, codeEntities, worldPlaceholders]);
-  // The session's rolls for the init effect's pins, and its Placeholder Set with the library's lists.
-  const {
-    rolls: sessionRolls, placeholders, setPersona: setSessionPersona, setLibraryAdditions: setSessionLibraryAdditions,
-  } = usePlaceholderSession();
 
   // --- Active traits and what they switch on ------------------------------------------------------------
   // A chosen trait the player has switched off contributes nothing: no AI text, no stat toggle, no pin. Its
@@ -1096,10 +1097,7 @@ const GameViewer = ({
   const optionsRead = useCallback(
     () => sentOptionsOr(worldOptionValues, runningTurnRef.current?.reads.options), [worldOptionValues],
   );
-  const pinsFor = useCallback<typeof resolvedPinsFor>(
-    (codePins, over = {}) => resolvedPinsFor(codePins, { ...over, optionValues: over.optionValues ?? optionsRead() }),
-    [resolvedPinsFor, optionsRead],
-  );
+  const { pinsFor } = heldReads;
   /** The authored world every owner's trait gates read: the traits, the groups, who the player is, each
    *  present owner's tree under that persona, and the story clock's daypart. */
   const gatedWorld = useCallback(
@@ -1160,7 +1158,7 @@ const GameViewer = ({
   // The Map's live roster: every entity where it stands, named or unknown by what the player has heard.
   const presence = usePresence();
   const { byId: presenceById } = presence;
-  const inSceneBeforeTurn = useInSceneBeforeTurn();
+  const { inSceneBeforeTurn } = heldReads;
   const mapReachSet = useMemo(
     () => mapReach(currentLocation?.id, locations, connections),
     [currentLocation?.id, locations, connections],
@@ -2355,9 +2353,9 @@ const GameViewer = ({
       inventoryPassOver(ops, location, owners, base, from, world, [], gates)?.moved ?? null,
     playedSideFor,
     pinsFor,
-    resolvePH,
-    resolveFor,
-    resolveEntityFor,
+    resolvePH: heldPins.resolvePH,
+    resolveFor: heldPins.resolveFor,
+    resolveEntityFor: heldPins.resolveEntityFor,
     reroll: {
       read: {
         stats: () => rawGlobalStats,
@@ -2432,7 +2430,7 @@ const GameViewer = ({
         statRequest: async ({ prev, action, asked, owners, clock, optionValues, gates, signal }) => {
           const codeView = turnCodeView(asked, clock, optionValues);
           const askPins = optionValues && pinsFor(codePins, { optionValues }).world;
-          const resolve = askPins ? (text: string) => resolveFor(askPins, text) : resolvePH;
+          const resolve = askPins ? (text: string) => heldPins.resolveFor(askPins, text) : heldPins.resolvePH;
           const askedStats = resolveStatNames(asked.globalStats ?? [], resolve);
           const snapshot = statRequestFor(
             enabledStats(askedStats, activeStatEnabled(askedStats, gates.player)),
@@ -2973,38 +2971,9 @@ const GameViewer = ({
     [applyRegenTick, setGameTime],
   );
 
-  // The world as this turn's passes read it, over what its code wrote and React has not rendered yet, at the
-  // time its clock advances reached. Null when code moved nothing, which leaves every pass on the memoized reads.
-  // The stranger labels of an authored cast plus the discovered characters, against the live met list.
-  const strangerLabelsOf = useCallback((cast: Entity[], met = metEntities, aliases = strangerAliases) => labelsInPlay(
-    [...cast, ...discoveredAsEntities(discoveredInPlay)], met, persona?.entity ?? null, locations,
-    new Set(discoveredInPlay.map((d) => d.entity.id)), aliases,
-  ), [discoveredInPlay, metEntities, persona, locations, strangerAliases]);
-
-  const turnCodeView = useCallback((over: TurnCodeState | null, elapsed?: number, optionValues?: WorldOptionValues): SceneWrites | null => {
-    if (!over) return elapsed === undefined ? null : { elapsed };
-    const overPins = pinsFor(over.codePins ?? {}, {
-      optionValues,
-      traits: over.globalTraits, disabledTraitIds: over.disabledTraitIds, ownedTraits: over.ownedTraits, stats: over.globalStats,
-      entityStats: over.entityStats,
-    });
-    const resolve = (text: string) => resolveFor(overPins.world, text);
-    const held = savedTraits(over, traits);
-    const boxCast = entitiesFor(overPins);
-    return {
-      ...activeUnderTraits(
-        resolveStatNames(over.globalStats, resolve), held.acquired, held.disabledTraitIds, traitOrder, statsOffFor(inPlay.offStats, null),
-      ),
-      ownedTraits: over.ownedTraits ?? {},
-      entityStats: over.entityStats,
-      resolve,
-      resolveTrait: (trait, text, owner) => resolveTraitFor(overPins, trait, text, owner),
-      resolveEntity: (entity, text) => resolveEntityFor(overPins, entity, text),
-      entities: boxCast,
-      strangerLabels: strangerLabelsOf(boxCast),
-      ...(elapsed === undefined ? {} : { elapsed }),
-    };
-  }, [pinsFor, resolveFor, resolveTraitFor, resolveEntityFor, entitiesFor, strangerLabelsOf, traits, traitOrder, inPlay.offStats]);
+  // The stranger labels of a cast plus the discovered characters, and the world a turn's passes read under what its
+  // code wrote, at the time its clock advances reached.
+  const { strangerLabels: strangerLabelsOf, sceneWrites: turnCodeView } = heldReads;
 
   // The lore a running turn's prompts read under its code's lore writes; the live entries when they changed none.
   const turnLore = useCallback((over: TurnCodeState | null, view: SceneWrites | null): DictionaryEntry[] => {
@@ -3020,26 +2989,19 @@ const GameViewer = ({
   // forever, but `isGameStarted` is true by then, so it is never treated as pending.
   const openingHourPending = aiClock && startHour === null && !isGameStarted;
 
-  // The story clock as the Time chip reads it. Off ⇒ none, so an affixed placement (the now-line's) simply
-  // vanishes and the setting needs no special case anywhere else. Also withheld until the opening hour is
-  // known: on the opening turn the clock would read the untested 08:00 default, and the opening-time pass is
-  // about to ask the model what time it is from that very narration. Telling it first would make the answer
-  // a restatement of the guess.
-  const chipTime = useMemo<ChipSceneTime | null>(
-    () => (timeContext && !openingHourPending ? { elapsed: gameTime, calendar } : null),
-    [timeContext, openingHourPending, gameTime, calendar],
+  // The Time and Weather chips, which an unmeasured opening hour and an unset opening weather withhold.
+  const chipTime = useMemo(
+    () => chipTimeOf({ gameTime, startHour, isGameStarted }, calendar, sceneSwitches),
+    [gameTime, startHour, isGameStarted, calendar, sceneSwitches],
   );
-  // The World Weather as the Weather chip reads it: none in a Clear-only world, and none on page one while the
-  // Weather Pass is about to read it, so its answer is no restatement.
-  const chipWeather = weatherOn && (isGameStarted || startWeatherSet) ? weather : null;
-  // Kept while the names hold, so a streamed sentence leaves the live scene and its readers alone.
+  const chipWeather = chipWeatherOf({ weather, isGameStarted }, worldOverview, sceneSwitches);
+  // Kept while the names hold, so a streamed sentence leaves the on-screen scene and its readers alone.
   const participants = useKeepEqualList(useMemo(
     () => recentParticipants(fullMessageHistory, IN_SCENE_TURNS),
     [fullMessageHistory],
   ));
-  // The world's shared placeholders: the combined list minus the ones an entity or a book owns.
   const sharedPlaceholders = useMemo(
-    () => worldPlaceholders.filter((p) => !placeholderOwners.has(p.id)),
+    () => sharedPlaceholdersOf(worldPlaceholders, placeholderOwners),
     [worldPlaceholders, placeholderOwners],
   );
   // The author's groups place the global stats, so a save made before a regrouping follows it.
@@ -3054,15 +3016,17 @@ const GameViewer = ({
   }, [gatedWorld]);
   // Every roster lists an unmet stranger under its true name with its label beside it. This reads the live
   // met list; the turn start reads its own, as the turn begins.
-  const strangerLabels = useMemo(() => strangerLabelsOf(entities), [strangerLabelsOf, entities]);
-  // What the Entities chip's Movement tags read: every Unique entity's routine and follow state, now.
-  const sceneMovement = useMemo(
-    () => ({ routines, uniques: uniqueStates, now: storyNow }),
-    [routines, uniqueStates, storyNow],
+  const strangerLabels = useMemo(
+    () => strangerLabelsIn(entities, discoveredInPlay, metEntities, persona?.entity ?? null, locations, strangerAliases),
+    [entities, discoveredInPlay, metEntities, persona, locations, strangerAliases],
   );
-  // The playthrough as a Chip Scene: the live adapter. A turn's location and a before box in flight each
-  // yield their own scene.
-  const liveScene = useLiveChipScene({
+  const sceneMovement = useMemo(
+    () => sceneMovementOf(routines, uniqueStates, gameTime, calendar),
+    [routines, uniqueStates, gameTime, calendar],
+  );
+  // The playthrough as a Chip Scene for what the screen shows: the Settings preview and the tools. Memoized step by
+  // step, so a streamed sentence leaves it alone.
+  const sceneOnScreen = useLiveChipScene({
     overview: worldOverview.systemPrompt || "",
     stats: activeStats,
     statPlacement: globalStatPlacement,
@@ -3102,8 +3066,16 @@ const GameViewer = ({
     equipment: sceneEquipment,
     movement: sceneMovement,
   });
+  // The Chip Scene a turn, a run and a landing read, at a turn's location and under a before box in flight.
+  // The held state never changes, so its scene sources are built once, at the first read.
+  const liveScene = useMemo(() => {
+    let sources: LiveSceneSources | null = null;
+    return (location?: GameLocation | null, box?: SceneWrites | null) => liveChipScene(sources ??= heldReads.chipSceneSources(), location, box);
+  }, [heldReads]);
 
-  const contextValues = useCallback((
+  /** The prompt chip values of the scene `sceneAt` builds. */
+  const sceneValues = useCallback((
+    sceneAt: typeof liveScene,
     locationOverride?: GameLocation | null,
     /** The world under a before box's writes; absent, every value reads live state. */
     box?: SceneWrites | null,
@@ -3112,7 +3084,7 @@ const GameViewer = ({
     /** The turn's action and last narration, which the narration's roster scans for names. */
     mention?: SceneMention,
   ): TokenValues => {
-    const live = liveScene(locationOverride, box);
+    const live = sceneAt(locationOverride, box);
     const base = mention ? { ...live, mention } : live;
     const scene = statRequest ? keyedScene(base, statRequest) : base;
     // Lore activates per turn inside the narration prompt builder, so the scene-level lore blocks are
@@ -3120,7 +3092,13 @@ const GameViewer = ({
     const values = omitValues(chipValues(scene), (key) => variableForToken(key) === DICTIONARY_VARIABLE);
     // The placeholder chips this world's own custom prompts place, keyed by token. A preset places none.
     return layerValues(values, worldPromptChipValues(worldOverview, declinedWorldPrompts, scene.resolve));
-  }, [liveScene, worldOverview, declinedWorldPrompts]);
+  }, [worldOverview, declinedWorldPrompts]);
+  /** The prompt chip values a turn, a run and a landing read. */
+  const contextValues = useCallback(
+    (locationOverride?: GameLocation | null, box?: SceneWrites | null, statRequest?: StatRequestSnapshot, mention?: SceneMention) =>
+      sceneValues(liveScene, locationOverride, box, statRequest, mention),
+    [sceneValues, liveScene],
+  );
   contextValuesRef.current = contextValues;
 
   // Scene-roster override for the entity chips: choices and re-roll prompts see who is in the scene, and whom `mention` names.
@@ -3136,7 +3114,7 @@ const GameViewer = ({
   // (action / narration / speaking character) are assembled fresh per request, so there is nothing live to
   // show between turns — those fall through to the shared pool's samples rather than to a second set of
   // placeholder strings kept here, so the two copies can't disagree.
-  const promptPreviewValues = useMemo<TokenValues>(() => contextValues(), [contextValues]);
+  const promptPreviewValues = useMemo<TokenValues>(() => sceneValues(sceneOnScreen), [sceneValues, sceneOnScreen]);
   // Recall searches the committed history as the narration prompt's memory reads it; digests off, no memory.
   // Its meaning match reads the drainer's vectors, and needs no setting.
   const toolMemorySource = useCallback(
@@ -3176,8 +3154,8 @@ const GameViewer = ({
   }, [betweenTurnsRead]);
   // Settings → Tools runs Try It on the playthrough, read as a Tool call in play reads it.
   const toolWorld = useCallback(
-    () => buildToolSnapshot(liveScene(), withLoreToggles(playthroughDictionaries, loreToggles), toolMemorySource(), betweenTurnsScript()),
-    [liveScene, playthroughDictionaries, loreToggles, toolMemorySource, betweenTurnsScript],
+    () => buildToolSnapshot(sceneOnScreen(), withLoreToggles(playthroughDictionaries, loreToggles), toolMemorySource(), betweenTurnsScript()),
+    [sceneOnScreen, playthroughDictionaries, loreToggles, toolMemorySource, betweenTurnsScript],
   );
   useSettingsExtras({ previewValues: promptPreviewValues, toolWorld });
   // The authored world minus what the gates turn off, for every in-play reader of `getWorldData`.
@@ -3198,10 +3176,10 @@ const GameViewer = ({
     const memory = toolMemorySource();
     const script = betweenTurnsScript();
     return buildToolSnapshot(
-      playerViewScene(liveScene(), reach), withLoreToggles(playthroughDictionaries, loreToggles),
+      playerViewScene(sceneOnScreen(), reach), withLoreToggles(playthroughDictionaries, loreToggles),
       memory && playerViewMemory(memory), script && playerViewScript(script, reach, new Set(fired?.map((entry) => entry.id))),
     );
-  }, [playerViewReach, toolMemorySource, betweenTurnsScript, liveScene, playthroughDictionaries, loreToggles]);
+  }, [playerViewReach, toolMemorySource, betweenTurnsScript, sceneOnScreen, playthroughDictionaries, loreToggles]);
   const helpAuthoredWorld = useCallback(() => playerViewWorld(getInPlayWorldData(), playerViewReach()), [getInPlayWorldData, playerViewReach]);
   // The game lean reads the Player View, the story so far as the narration builds it, and the narration's lore (Q9, Q15).
   const helpGameWorld = useCallback((): GameWorldInput => {
@@ -3462,7 +3440,7 @@ const GameViewer = ({
       )?.assembly ?? null;
     },
     signal,
-    resolvePH,
+    resolvePH: heldPins.resolvePH,
     ...('live' in output ? { mode: 'live', live: output.live } : { mode: 'replay', replayed: output.replayed }),
   });
 
@@ -4535,7 +4513,7 @@ const GameViewer = ({
       const landed = run(step.state.entityStats);
       step.set('modifiers', landed.ledger);
       step.set('entityStats', landed.entityStats);
-      for (const line of effectLog(landed, resolvePH)) addLogEntry(line);
+      for (const line of effectLog(landed, heldPins.resolvePH)) addLogEntry(line);
     });
   };
   // The totals of one between-turn action. Its root makes them and hands them to every pass it starts; nothing keeps them.
@@ -4567,9 +4545,9 @@ const GameViewer = ({
   ), [milestoneSelection, narrationVerbatimTurns, contextMemoryIds, rehydratedMemoryIds, calendar]);
 
   // The world's list and books; the run joins the library entities' and library books' pools itself.
-  const statCodePlaceholders = useMemo(() => playthroughPlaceholderSet({
-    placeholders: worldPlaceholders, owners: placeholderOwners, dictionaries, libraryDictionaries, runtimeDictionaries, rolls: sessionRolls,
-  }), [worldPlaceholders, placeholderOwners, dictionaries, libraryDictionaries, runtimeDictionaries, sessionRolls]);
+  const statCodePlaceholders = useMemo(
+    () => statCodePlaceholdersOf(playWorld, runtimeDictionaries, sessionRolls), [playWorld, runtimeDictionaries, sessionRolls],
+  );
 
   // The authored slice every run reads.
   const authoredScriptData = useMemo<AuthoredData>(() => ({
@@ -4592,14 +4570,16 @@ const GameViewer = ({
     const turnReads = runningTurnRef.current?.reads;
     const state = playStore.snapshot();
     const reads = playReadsOf(state);
+    // Pins, presence and notes read the state this render holds (Q12).
+    const { pinSet: viewPinSet, ...heldResolvers } = heldPins;
     const read = playthroughReadOf(state, reads, {
-      pins, location: turnReads?.location ?? currentLocation,
-      inSceneIds: turnReads?.scene ?? presence.inScene.map(({ entity }) => entity.id),
-      memories: turnReads?.memories ?? reads.scriptMemories(), notes: liveScene().notes, turn: currentTurnRead(),
+      pins: viewPinSet.world, location: turnReads?.location ?? currentLocation,
+      inSceneIds: turnReads?.scene ?? inSceneIdsOf(heldReads.presence()),
+      memories: turnReads?.memories ?? reads.scriptMemories(), notes: renderState.playerNotes, turn: currentTurnRead(),
       opening: scriptOpeningRef.current(), places: scriptPlacesNow(),
       generics: (turnReads?.book?.book ?? currentBook()).generics, effectNow: effectTimeRef.current ?? gameTime,
       discovered: laterDiscovered(discoveredInPlay),
-      pinsFor, resolvePH, resolveFor, resolveEntityText, resolveEntityFor, resolveTraitText, prompts: playPrompts,
+      pinsFor: heldReads.pinsFor, ...heldResolvers, prompts: playPrompts,
     }, {
       source, ...(preTurn && { base: preTurn }), ...(traitWorld && { worldOverride: traitWorld }), items, gates, optionValues, latestOptions, pinsAt,
     }, () => effectTimeRef.current);
@@ -4610,8 +4590,8 @@ const GameViewer = ({
       inForceOn: (held, values, options) => inForceUnder(held, values, gatedWorld(), options), entityInForceUnder, entityOwnersOf,
       libraryIn: (world) => libraryInWorld(codeEntities.library, personaRef, world),
     }, replayView);
-  }, [playStore, playReadsOf, pins, currentBook, resolvePH, resolveFor, pinsFor, resolveTraitText, liveScene, presence, currentLocation,
-    discoveredInPlay, scriptPlacesNow, resolveEntityText, resolveEntityFor, playPrompts, gameTime, currentTurnRead, metIdsOf, worldOptionValues,
+  }, [playStore, playReadsOf, heldReads, heldPins, renderState, currentBook, currentLocation,
+    discoveredInPlay, scriptPlacesNow, playPrompts, gameTime, currentTurnRead, metIdsOf, worldOptionValues,
     personaRef, optionsRead, gatedWorld, entityInForceUnder, entityOwnersOf, codeEntities]);
 
 
@@ -4633,7 +4613,7 @@ const GameViewer = ({
       const played = holderId === 'you' || (!!personaRef && playedEntityIds(personaRef, traitEntities).includes(holderId));
       return played ? { kind: 'you' } : { kind: 'entity', id: holderId };
     },
-    resolvePH,
+    resolvePH: heldPins.resolvePH,
     itemRunGeneration: () => itemRunGenerationRef.current,
     runningTurn: () => runningTurnRef.current,
     diaryNames,
@@ -5470,7 +5450,7 @@ const GameViewer = ({
 
   /** A stat request snapshot over the player's live `stats`, the played entities' live stats and the live stats
    *  of the `present` entities in `values`, marked for the text pass when its endpoint has refused the schema. */
-  const statRequestFor = (stats: readonly PlayerStat[], present: readonly Entity[], values: EntityStatValues, statsOff = inPlay.offStats, resolve = resolvePH): StatRequestSnapshot => {
+  const statRequestFor = (stats: readonly PlayerStat[], present: readonly Entity[], values: EntityStatValues, statsOff = inPlay.offStats, resolve = heldPins.resolvePH): StatRequestSnapshot => {
     const offOf = (ownerId: string) => statsOffFor(statsOff, ownerId);
     const playedOwners = personaStatOwners(
       playedEntities, values, (owned) => resolveStatNames(owned, resolve), offOf,
@@ -5999,7 +5979,7 @@ const GameViewer = ({
   /** The present items whose stat effects the game applies, which the stat request names (Q53). */
   const statItemNames = (location: GameLocation | null): string[] =>
     statEffectItems(itemInstances, worldItems, { locationId: location?.id, entityIds: liveScene(location, null).presentIds })
-      .map((item) => resolvePH(item.name));
+      .map((item) => heldPins.resolvePH(item.name));
 
   /** The trait state the turn's stat commit starts from: `base`'s fields over the live state. */
   const traitStateOver = (base: TurnCodeState | null): TraitRuntimeState => codeStateOver(base, playReadsNow().traitState(), traits);
@@ -6041,7 +6021,7 @@ const GameViewer = ({
       items: worldItems, runtimeItems: from.runtimeItems, playerNames: [...new Set([...playerNames, ...playedNames(playedEntities)])],
       // Rebuilt live from the ids, so a re-roll's stored owners match by Alias too (Q18).
       owners: passOwners(owners, allEntities, strangerAliasesRef.current),
-      location: location && { id: location.id, name: location.name }, resolve: resolvePH, told, story,
+      location: location && { id: location.id, name: location.name }, resolve: heldPins.resolvePH, told, story,
       money: {
         currencies: worldCurrencies, placements: worldPlacements,
         stats: { globalStats: traitsBefore.stats, entityStats: entityStatsBefore },
@@ -6207,7 +6187,7 @@ const GameViewer = ({
       runtimeItems: playStore.get('runtimeItems'),
       requirement: equipRequirement({ traits: traitState, ledger: itemEffects, modifiers: modifierCopies, now: gameTime }, settleWorldOf(gatedWorld())),
       // The In Scene set the panel shows (Q18).
-      presence: { locationId: currentLocation?.id, entityIds: new Set(presence.inScene.map((p) => p.entity.id)) },
+      presence: { locationId: currentLocation?.id, entityIds: new Set(inSceneIdsOf(heldReads.presence())) },
     }),
     commit: (result, previous) => runPanelCommit(
       scriptLanding, startActionTotals(), result.events, result.instances, previous, result.diagnostics, result.itemUses,
