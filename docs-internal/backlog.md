@@ -585,3 +585,6 @@ One line per gap, newest last:
 - 2026-12-16 · turn-replay · src/lib/turnPipeline/turnReplay.ts:397-404 · 22 mutants survive setReplayFrame (LogicalOperator, ConditionalExpression, StringLiteral).
 - 2026-12-16 · turn-replay · src/lib/turnPipeline/turnReplay.ts:342-514 · 53 mutants survive withStatReroll, turnScriptView, turnMemoryStart, thresholdStatsOf and replayStartGates.
 - 2026-12-16 · turn-replay · src/lib/turnPipeline/turnReplay.ts:295-718 · 10 mutants survive captureTurn, restoreTurn, underChoicesSetting, turnOptionValues, turnCast, startRun and landReplayRun.
+- 2026-12-16 · running-turn · R10 · A thrown derivation failure ends the Running Turn as dropped, not discarded, so stats the before box moved stay; the same as before the record.
+- 2026-12-16 · running-turn · src/lib/turnPipeline/runningTurn.ts:78,88,89,111 · Three ObjectLiteral mutants ({} in place of the record's groups) and one ArrowFunction mutant survive.
+- 2026-12-16 · running-turn · src/lib/turnPipeline/scriptLandingBetweenTurns.ts:222,253 · ConditionalExpression and LogicalOperator mutants survive the item-run and Each Turn discard checks.
