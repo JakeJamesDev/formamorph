@@ -31,15 +31,7 @@ vi.mock('@/contexts/GameplayContext', async () => {
   mocks.resetStore = playthrough.reset;
   return {
     usePlaythroughStore: playthrough.usePlaythroughStore,
-    useGameplay: () => ({
-      fullMessageHistory: state.history,
-      memoryPins: {}, setMemoryPins: vi.fn(),
-      milestoneSelection: undefined,
-      turnTextEdits: state.textEdits, setTurnTextEdits: vi.fn(),
-      memoryNotes: [], setMemoryNotes: vi.fn(),
-      gameTime: 0, calendar: undefined,
-      contextMemoryIds: [], rehydratedMemoryIds: [],
-    }),
+    useGameplay: () => ({ calendar: undefined }),
   };
 });
 vi.mock('@/contexts/SettingsContext', () => ({

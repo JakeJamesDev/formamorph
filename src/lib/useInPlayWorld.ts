@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { evaluateGates, offStatsOf, sameVerdicts, statGateHolders, type GateVerdicts } from '@/lib/inPlayGates';
 import type { StatGatesOff } from '@/lib/traitEffects';
 import { inPlayWorldFrom, playedEntityIdOf, type InPlayWorld } from '@/lib/inPlayWorld';
@@ -25,8 +26,9 @@ export function useViewedStatGatesOff(live: StatGatesOff): StatGatesOff {
   const { traits, traitGroups, playEntities, items, options, playStats } = useGameData();
   const {
     isViewingPast, viewTraits, viewDisabledTraitIds, viewOwnedTraits, viewStats, viewEntityStats, viewWorldOptionValues, viewItemInstances,
-    viewGameTime, viewWeather, calendar, personaRef,
+    viewGameTime, viewWeather, calendar,
   } = useGameplay();
+  const personaRef = usePlaythroughSlice('personaRef');
   const opening = usePlayOpening();
   const holders = useMemo(() => statGateHolders(playStats, playEntities), [playStats, playEntities]);
   return useMemo(() => {
@@ -44,7 +46,8 @@ export function useViewedStatGatesOff(live: StatGatesOff): StatGatesOff {
 /** The entities in play beyond the world's own, and every holder with a gated stat. */
 function useGateCast() {
   const { playEntities, traits, traitGroups, playStats } = useGameData();
-  const { libraryPersona, discoveredEntities } = useGameplay();
+  const { libraryPersona } = useGameplay();
+  const discoveredEntities = usePlaythroughSlice('discoveredEntities');
   const library = useMemo(
     () => gateLibraryOf({ traits, traitGroups, playEntities }, libraryPersona, discoveredEntities),
     [traits, traitGroups, playEntities, libraryPersona, discoveredEntities],
@@ -57,7 +60,7 @@ function useGateCast() {
 /** Reads the live playthrough's stat gates at a moment of the caller's own. */
 export function useStatGatesOffAt(): (moment: GateMoment) => StatGatesOff {
   const { traits, traitGroups, playEntities, items, options } = useGameData();
-  const { personaRef } = useGameplay();
+  const personaRef = usePlaythroughSlice('personaRef');
   const opening = usePlayOpening();
   const { library, others, statHolders } = useGateCast();
   return useCallback((moment) => offStatsOf(statHolders, playGateInput(moment, {
@@ -68,10 +71,18 @@ export function useStatGatesOffAt(): (moment: GateMoment) => StatGatesOff {
 /** The In-Play World for the playthrough in state: the one place a hook below GameViewer takes entity and location verdicts from. */
 export function useInPlayWorld(): InPlayWorld {
   const { locations, connections, playEntities, traits, traitGroups, items, options } = useGameData();
-  const {
-    personaRef, globalStats, globalTraits, disabledTraitIds, ownedTraits, entityStats,
-    gameTime, calendar, itemInstances, worldOptionValues, currentLocation, weather,
-  } = useGameplay();
+  const { calendar } = useGameplay();
+  const personaRef = usePlaythroughSlice('personaRef');
+  const globalStats = usePlaythroughSlice('globalStats');
+  const globalTraits = usePlaythroughSlice('globalTraits');
+  const disabledTraitIds = usePlaythroughSlice('disabledTraitIds');
+  const ownedTraits = usePlaythroughSlice('ownedTraits');
+  const entityStats = usePlaythroughSlice('entityStats');
+  const gameTime = usePlaythroughSlice('gameTime');
+  const itemInstances = usePlaythroughSlice('itemInstances');
+  const worldOptionValues = usePlaythroughSlice('worldOptionValues');
+  const currentLocation = usePlaythroughSlice('currentLocation');
+  const weather = usePlaythroughSlice('weather');
   const playerAt = currentLocation?.id ?? null;
   const playedEntityId = playedEntityIdOf(personaRef, playEntities);
   const { library, others, statHolders } = useGateCast();

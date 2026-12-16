@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef } from 'react';
 import type { DiscoveredEntity, GenericStates } from '@/types';
 import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useSettings } from '@/contexts/SettingsContext';
 import { readingNamesFor } from '@/lib/coref/mentionMemory';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
@@ -25,10 +26,15 @@ const NO_ALIASES: StrangerLabels = {};
  */
 export function usePresence(viewedPage?: number): Presence {
   const { entities: cast, locations, connections, persona, currentLocation, inPlay } = useResolvedWorld();
-  const {
-    gameStates, fullMessageHistory, totalPages, discoveredEntities,
-    entityPositions, genericStates, entityHides, entityFollowers, metEntities, strangerAliases, correctedReadings,
-  } = useGameplay();
+  const { totalPages, entityFollowers, correctedReadings } = useGameplay();
+  const gameStates = usePlaythroughSlice('gameStates');
+  const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
+  const discoveredEntities = usePlaythroughSlice('discoveredEntities');
+  const entityPositions = usePlaythroughSlice('entityPositions');
+  const genericStates = usePlaythroughSlice('genericStates');
+  const entityHides = usePlaythroughSlice('entityHides');
+  const metEntities = usePlaythroughSlice('metEntities');
+  const strangerAliases = usePlaythroughSlice('strangerAliases');
   const { characterMentions } = useSettings();
 
   const snapshot = viewedPage !== undefined && viewedPage < totalPages ? (gameStates[viewedPage - 1] ?? null) : null;
@@ -74,7 +80,11 @@ export function usePresence(viewedPage?: number): Presence {
  */
 export function useInSceneBeforeTurn(): (locationId: string | undefined, book: FollowerState) => string[] {
   const { entities: cast, locations, connections, persona, inPlay } = useResolvedWorld();
-  const { fullMessageHistory, discoveredEntities, metEntities, strangerAliases, correctedReadings } = useGameplay();
+  const { correctedReadings } = useGameplay();
+  const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
+  const discoveredEntities = usePlaythroughSlice('discoveredEntities');
+  const metEntities = usePlaythroughSlice('metEntities');
+  const strangerAliases = usePlaythroughSlice('strangerAliases');
   const { characterMentions } = useSettings();
   return useCallback((locationId, book) => {
     const runtime = discoveredAsEntities(inPlay.discoveredOn(discoveredEntities));

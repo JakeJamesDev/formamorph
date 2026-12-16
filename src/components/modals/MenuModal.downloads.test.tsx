@@ -12,7 +12,13 @@ vi.mock('@/lib/downloads/downloadsApp', async (original) => ({
   useDownloadsSource: () => app.source!,
   useOpenDownloads: () => app.open,
 }));
-vi.mock('@/contexts/GameplayContext', () => ({ useGameplay: () => ({ lastSaveName: '', sceneImages: [] }) }));
+vi.mock('@/contexts/GameplayContext', async () => {
+  const { seededPlaythroughStore } = await import('@/test/seededPlaythroughStore');
+  return {
+    usePlaythroughStore: seededPlaythroughStore(() => ({})).usePlaythroughStore,
+    useGameplay: () => ({ lastSaveName: '' }),
+  };
+});
 
 function mount(sample: DownloadSample, directActions = false) {
   const source = app.source = sampleDownloads(sample);

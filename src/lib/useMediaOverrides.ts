@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useGameplayOptional } from '@/contexts/GameplayContext';
+import { usePlaythroughSliceOptional } from '@/contexts/usePlaythroughSlice';
 import { mediaOverrideReader, personaEntityId, type MediaOverrideReader } from './mediaOverrides';
 import { useMediaList } from './useMediaList';
 
@@ -10,7 +11,7 @@ export function useViewedMediaOverrides(): MediaOverrideReader {
   const overrides = play?.viewMediaOverrides;
   const genericStates = play?.viewGenericStates;
   const locationId = play?.viewLocationId;
-  const personaId = personaEntityId(play?.personaRef);
+  const personaId = personaEntityId(usePlaythroughSliceOptional('personaRef'));
   return useMemo(
     () => mediaOverrideReader(overrides, media, { genericStates, locationId, personaId }),
     [overrides, media, genericStates, locationId, personaId],

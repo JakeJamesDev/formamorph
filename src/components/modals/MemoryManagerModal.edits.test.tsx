@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { useState } from 'react';
 import { serializeTurnContent } from '@/lib/turnDigest';
 import type { TurnTextEdits } from '@/lib/turnTextEdits';
 import { MemoryManagerModal } from './MemoryManagerModal';
@@ -17,23 +16,19 @@ const history = [
 const seed = vi.hoisted(() => ({ textEdits: {} as TurnTextEdits }));
 const snapshot = vi.hoisted(() => ({ textEdits: {} as TurnTextEdits, pins: {} as Record<string, string> }));
 
-vi.mock('@/contexts/GameplayContext', () => ({
-  useGameplay: () => {
-    const [turnTextEdits, setTurnTextEdits] = useState(seed.textEdits);
-    const [memoryPins, setMemoryPins] = useState({});
-    const [memoryNotes, setMemoryNotes] = useState([]);
-    Object.assign(snapshot, { textEdits: turnTextEdits, pins: memoryPins });
-    return {
-      fullMessageHistory: history,
-      memoryPins, setMemoryPins,
-      milestoneSelection: undefined,
-      turnTextEdits, setTurnTextEdits,
-      memoryNotes, setMemoryNotes,
-      gameTime: 0, calendar: undefined,
-      contextMemoryIds: [], rehydratedMemoryIds: [],
-    };
-  },
-}));
+const mocks = vi.hoisted(() => ({ resetStore: () => {} }));
+
+vi.mock('@/contexts/GameplayContext', async () => {
+  const { seededPlaythroughStore } = await import('@/test/seededPlaythroughStore');
+  const playthrough = seededPlaythroughStore(() => ({ fullMessageHistory: history, turnTextEdits: seed.textEdits }), {
+    onState: (at) => { Object.assign(snapshot, { textEdits: at.turnTextEdits, pins: at.memoryPins }); },
+  });
+  mocks.resetStore = playthrough.reset;
+  return {
+    usePlaythroughStore: playthrough.usePlaythroughStore,
+    useGameplay: () => ({ calendar: undefined }),
+  };
+});
 vi.mock('@/contexts/SettingsContext', () => ({
   useSettings: () => ({ memoryDigests: true, narrationVerbatimTurns: 0, aiClock: false }),
 }));
@@ -41,6 +36,7 @@ vi.mock('@/components/HelpButton', () => ({ HelpButton: () => null }));
 
 afterEach(() => {
   cleanup();
+  mocks.resetStore();
   seed.textEdits = {};
 });
 

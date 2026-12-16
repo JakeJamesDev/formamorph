@@ -14,9 +14,11 @@ const contexts = vi.hoisted(() => ({
 vi.mock('@/contexts/GameDataContext', () => ({
   useGameData: () => ({ entities: contexts.entities, worldOverview: {} }),
 }));
-vi.mock('@/contexts/GameplayContext', () => ({
-  useGameplay: () => ({ characterData: null, setCharacterData: contexts.setCharacterData }),
-}));
+vi.mock('@/contexts/GameplayContext', async () => {
+  const { seededPlaythroughStore } = await import('@/test/seededPlaythroughStore');
+  const { usePlaythroughStore } = seededPlaythroughStore(() => ({}), { setters: { characterData: (update) => contexts.setCharacterData(update) } });
+  return { usePlaythroughStore };
+});
 
 /** The hook after one save load, on a world with `entities`; returns what it seeded. */
 const seededOn = (entities: Partial<Entity>[]) => {

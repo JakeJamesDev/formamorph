@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { usePlaceholderSession } from '@/contexts/PlaceholderSessionContext';
 import { resolveEntityText, resolvePlaceholders, type ResolveOptions } from '@/lib/placeholders';
 import { activeOwnedTraitIds, addedCharacters, ownerPins, inPlayLibrary, pinBlueprintsOf, type PinSet } from '@/lib/ownedTraitsInPlay';
@@ -40,8 +41,10 @@ function useViewPins(): { opts: ResolveOptions; pinSet: PinSet } {
   // force on that turn, not whatever the player has toggled or walked into since.
   const {
     placeholderRolls, viewTraits, viewDisabledTraitIds, viewOwnedTraits, viewStats, viewLocationId, viewCodePins,
-    personaRef, libraryPersona, discoveredEntities, viewEntityStats, viewWorldOptionValues,
+    libraryPersona, viewEntityStats, viewWorldOptionValues,
   } = useGameplay();
+  const personaRef = usePlaythroughSlice('personaRef');
+  const discoveredEntities = usePlaythroughSlice('discoveredEntities');
   const blueprints = useMemo(
     () => pinBlueprintsOf({ stats, statGroups, placeholders: worldPlaceholders, placeholderGroups }),
     [stats, statGroups, worldPlaceholders, placeholderGroups],

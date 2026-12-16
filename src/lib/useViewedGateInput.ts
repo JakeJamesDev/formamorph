@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useGameDataOptional } from '@/contexts/GameDataContext';
 import { useResolvedWorld } from './useResolvedWorld';
 import { inPlayOwners } from './ownedTraitsInPlay';
@@ -16,7 +17,9 @@ type TurnGateState = Omit<GateStatState, 'stats' | 'traits'> & { traits: Trait[]
 
 /** Every owner's traits, stats and clock in one turn, as the gate module reads them. */
 function useGateInput({ traits: chosen, disabledTraitIds, ownedTraits, appliedValues, stats: statsKey, entityStats, gameTime, weather, optionValues }: TurnGateState): GateInput {
-  const { personaRef, calendar, itemInstances } = useGameplay();
+  const { calendar } = useGameplay();
+  const personaRef = usePlaythroughSlice('personaRef');
+  const itemInstances = usePlaythroughSlice('itemInstances');
   const gameData = useGameDataOptional();
   const worldItems = gameData?.items;
   const worldOptions = gameData?.options;
@@ -47,9 +50,16 @@ export function useViewedGateInput(): GateInput {
 
 /** The gate input of the current turn, whatever page is on screen. */
 export function useLiveGateInput(): GateInput {
-  const play = useGameplay();
+  const globalTraits = usePlaythroughSlice('globalTraits');
+  const disabledTraitIds = usePlaythroughSlice('disabledTraitIds');
+  const ownedTraits = usePlaythroughSlice('ownedTraits');
+  const appliedTraitValues = usePlaythroughSlice('appliedTraitValues');
+  const entityStats = usePlaythroughSlice('entityStats');
+  const gameTime = usePlaythroughSlice('gameTime');
+  const weather = usePlaythroughSlice('weather');
+  const worldOptionValues = usePlaythroughSlice('worldOptionValues');
   return useGateInput({
-    traits: play.globalTraits, disabledTraitIds: play.disabledTraitIds, ownedTraits: play.ownedTraits, appliedValues: play.appliedTraitValues,
-    stats: 'globalStats', entityStats: play.entityStats, gameTime: play.gameTime, weather: play.weather, optionValues: play.worldOptionValues,
+    traits: globalTraits, disabledTraitIds, ownedTraits, appliedValues: appliedTraitValues,
+    stats: 'globalStats', entityStats, gameTime, weather, optionValues: worldOptionValues,
   });
 }

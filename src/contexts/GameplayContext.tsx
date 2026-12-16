@@ -1013,6 +1013,10 @@ export const usePlaythroughStore = (): PlaythroughStore => {
   return store;
 };
 
+/** The mounted game's Playthrough Store, or null outside a `GameplayProvider`. */
+// eslint-disable-next-line react-refresh/only-export-components -- the hook ships beside its provider
+export const usePlaythroughStoreOptional = () => useContext(PlaythroughStoreContext);
+
 /** Provides the live gameplay state (see `useGameplay`) and its store; terminates the save-conversion worker on unmount. */
 export const GameplayProvider = ({ children }: { children: ReactNode }) => {
   const store = useOwnPlaythroughStore();

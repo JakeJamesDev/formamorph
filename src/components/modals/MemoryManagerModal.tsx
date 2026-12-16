@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useSettings } from '@/contexts/SettingsContext';
 import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, memorySentTip, clearPinLabel, type MemoryRow, type MemoryFilter } from '@/lib/memoryView';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, dialogTitleControl } from '@/components/ui/dialog';
@@ -88,15 +89,16 @@ export const MemoryManagerModal = ({
   /** Re-run the diary pass for one turn and name, as `onRegenerate` does for a memory. */
   onRegenerateDiary?: (turnId: string, name: string, signal: AbortSignal) => Promise<string | null | undefined>;
 }) => {
-  const {
-    fullMessageHistory,
-    memoryPins, setMemoryPins,
-    milestoneSelection,
-    turnTextEdits, setTurnTextEdits,
-    memoryNotes, setMemoryNotes,
-    gameTime, calendar,
-    contextMemoryIds, rehydratedMemoryIds,
-  } = useGameplay();
+  const { calendar } = useGameplay();
+  const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
+  const memoryPins = usePlaythroughSlice('memoryPins');
+  const milestoneSelection = usePlaythroughSlice('milestoneSelection');
+  const turnTextEdits = usePlaythroughSlice('turnTextEdits');
+  const memoryNotes = usePlaythroughSlice('memoryNotes');
+  const gameTime = usePlaythroughSlice('gameTime');
+  const contextMemoryIds = usePlaythroughSlice('contextMemoryIds');
+  const rehydratedMemoryIds = usePlaythroughSlice('rehydratedMemoryIds');
+  const { memoryPins: setMemoryPins, turnTextEdits: setTurnTextEdits, memoryNotes: setMemoryNotes } = usePlaythroughStore().setters;
   const { memoryDigests, narrationVerbatimTurns, aiClock, characterDiaries } = useSettings();
   const isMobile = useIsMobile();
   const { t } = useTranslation(['game', 'shared']);

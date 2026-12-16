@@ -11,15 +11,17 @@ const state = vi.hoisted(() => ({
   index: {} as IndexMap, health: 50, overrides: {} as MediaOverrides, generics: {} as GenericStates, here: undefined as string | undefined,
 }));
 
-vi.mock('@/contexts/GameplayContext', () => {
+vi.mock('@/contexts/GameplayContext', async () => {
+  const { seededPlaythroughStore } = await import('@/test/seededPlaythroughStore');
+  const { usePlaythroughStore } = seededPlaythroughStore(() => ({ personaRef: { source: 'none' } }));
   const play = () => ({
     entityImageIndex: state.index,
     setEntityImageIndex: (update: IndexMap | ((prev: IndexMap) => IndexMap)) => {
       state.index = typeof update === 'function' ? update(state.index) : update;
     },
-    viewMediaOverrides: state.overrides, viewGenericStates: state.generics, viewLocationId: state.here, personaRef: { source: 'none' },
+    viewMediaOverrides: state.overrides, viewGenericStates: state.generics, viewLocationId: state.here,
   });
-  return { useGameplay: play, useGameplayOptional: play };
+  return { useGameplay: play, useGameplayOptional: play, usePlaythroughStoreOptional: usePlaythroughStore };
 });
 
 // The world's Media List: the pictures a script can name.

@@ -11,33 +11,19 @@ const HISTORY: ChatMessage[] = [
   ...diaryTurn('t2', { summary: 'Sable slept.', diaries: { bram: 'nothing notable' } }),
 ];
 
-// The layer lives in a store the mocked context subscribes to, so each write re-renders the window as the app does.
-const store = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const s = {
-    layer: {} as TurnTextEdits,
-    setLayer: (update: (prev: TurnTextEdits) => TurnTextEdits) => {
-      s.layer = update(s.layer);
-      listeners.forEach((l) => l());
-    },
-    subscribe: (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; },
-  };
-  return s;
-});
+/** The layer the window wrote, and the seed of the next window. */
+const store = vi.hoisted(() => ({ layer: {} as TurnTextEdits }));
+const mocks = vi.hoisted(() => ({ resetStore: () => {} }));
 
 vi.mock('@/contexts/GameplayContext', async () => {
-  const { useSyncExternalStore } = await import('react');
+  const { seededPlaythroughStore } = await import('@/test/seededPlaythroughStore');
+  const playthrough = seededPlaythroughStore(() => ({ fullMessageHistory: HISTORY, turnTextEdits: store.layer }), {
+    onState: (at) => { store.layer = at.turnTextEdits; },
+  });
+  mocks.resetStore = playthrough.reset;
   return {
-    useGameplay: () => ({
-      fullMessageHistory: HISTORY,
-      memoryPins: {}, setMemoryPins: vi.fn(),
-      milestoneSelection: undefined,
-      turnTextEdits: useSyncExternalStore(store.subscribe, () => store.layer),
-      setTurnTextEdits: store.setLayer,
-      memoryNotes: [], setMemoryNotes: vi.fn(),
-      gameTime: 0, calendar: undefined,
-      contextMemoryIds: [], rehydratedMemoryIds: [],
-    }),
+    usePlaythroughStore: playthrough.usePlaythroughStore,
+    useGameplay: () => ({ calendar: undefined }),
   };
 });
 vi.mock('@/contexts/SettingsContext', () => ({
@@ -47,7 +33,10 @@ vi.mock('@/components/HelpButton', () => ({ HelpButton: () => null }));
 vi.mock('react-toastify', () => ({ toast: { error: vi.fn() } }));
 
 beforeEach(() => { store.layer = {}; });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  mocks.resetStore();
+});
 
 type Regenerate = (turnId: string, name: string, signal: AbortSignal) => Promise<string | null | undefined>;
 const open = (props: { initialDiary?: string; onRegenerateDiary?: Regenerate; onRegenerate?: (id: string, s: AbortSignal) => Promise<string | null | undefined> } = {}) =>

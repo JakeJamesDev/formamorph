@@ -14,21 +14,20 @@ const bridge: MemoryNote = { id: 'n1', text: 'The bridge is out.', anchorTurn: 0
 
 /** The save fields the modal reads, and what its setters last wrote. */
 const state = { notes: [] as MemoryNote[], textEdits: {} as TurnTextEdits };
-const apply = <T,>(prev: T, next: T | ((at: T) => T)): T => (typeof next === 'function' ? (next as (at: T) => T)(prev) : next);
 
-vi.mock('@/contexts/GameplayContext', () => ({
-  useGameplay: () => ({
-    fullMessageHistory: [],
-    memoryPins: {}, setMemoryPins: vi.fn(),
-    milestoneSelection: undefined,
-    turnTextEdits: state.textEdits,
-    setTurnTextEdits: (next: TurnTextEdits | ((at: TurnTextEdits) => TurnTextEdits)) => { state.textEdits = apply(state.textEdits, next); },
-    memoryNotes: state.notes, setMemoryNotes: (next: MemoryNote[] | ((at: MemoryNote[]) => MemoryNote[])) => { state.notes = apply(state.notes, next); },
-    isWaitingForAI: false,
-    gameTime: 0, calendar: undefined,
-    contextMemoryIds: [], rehydratedMemoryIds: [],
-  }),
-}));
+const mocks = vi.hoisted(() => ({ resetStore: () => {} }));
+
+vi.mock('@/contexts/GameplayContext', async () => {
+  const { seededPlaythroughStore } = await import('@/test/seededPlaythroughStore');
+  const playthrough = seededPlaythroughStore(() => ({ memoryNotes: state.notes, turnTextEdits: state.textEdits }), {
+    onState: (at) => { state.notes = at.memoryNotes; state.textEdits = at.turnTextEdits; },
+  });
+  mocks.resetStore = playthrough.reset;
+  return {
+    usePlaythroughStore: playthrough.usePlaythroughStore,
+    useGameplay: () => ({ calendar: undefined }),
+  };
+});
 vi.mock('@/contexts/SettingsContext', () => ({
   useSettings: () => ({ memoryDigests: true, narrationVerbatimTurns: 2, aiClock: false }),
 }));
@@ -38,7 +37,10 @@ beforeEach(() => {
   state.notes = [nursery, bridge];
   state.textEdits = {};
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  mocks.resetStore();
+});
 
 /** The row that holds `text`: the block its text and its badges share. */
 const rowOf = (text: string) => screen.getByText(text).parentElement!.parentElement!;

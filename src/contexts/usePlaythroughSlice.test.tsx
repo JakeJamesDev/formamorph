@@ -2,11 +2,11 @@
 import 'fake-indexeddb/auto';
 import { useLayoutEffect } from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, act, screen } from '@testing-library/react';
+import { render, act, screen, cleanup } from '@testing-library/react';
 import { GameplayProvider, usePlaythroughStore } from './GameplayContext';
 import { GameDataProvider } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
-import { usePlaythroughSlice } from './usePlaythroughSlice';
+import { usePlaythroughSlice, usePlaythroughSliceOptional } from './usePlaythroughSlice';
 import type { PlaythroughStore } from '@/lib/playthroughState';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
@@ -42,6 +42,16 @@ describe('usePlaythroughSlice', () => {
     act(() => { store().set('weather', 'storm'); });
     act(() => { store().set('playerNotes', 'A note.'); });
     expect(renders).toBe(settled);
+  });
+
+  it('reads the store in a game and undefined outside one', () => {
+    const Clock = () => <output>{usePlaythroughSliceOptional('gameTime') ?? 'no game'}</output>;
+    render(<Clock />);
+    expect(screen.getByRole('status')).toHaveTextContent('no game');
+    cleanup();
+    const store = mount(<Clock />);
+    act(() => { store().set('gameTime', 3); });
+    expect(screen.getByRole('status')).toHaveTextContent('3');
   });
 
   it('shows a write made before it subscribed', () => {

@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { usePlaceholderSession } from '@/contexts/PlaceholderSessionContext';
 import { resolveOwnerText, resolveEntityText as resolveEntityCore, resolvePlaceholders } from '@/lib/placeholders';
 import {
@@ -259,7 +260,8 @@ const NO_PIN_SET: PinSet = { world: NO_PINS, of: () => NO_PINS, bind: (trait) =>
 export function usePersonaName(rolls: PlaceholderRolls, pins: Record<string, string>): string | null {
   const { entities } = useGameData();
   const { placeholders } = usePlaceholderSession();
-  const { personaRef, libraryPersona } = useGameplay();
+  const { libraryPersona } = useGameplay();
+  const personaRef = usePlaythroughSlice('personaRef');
   // Read from the authored entities, because the resolved ones render the chip this name feeds.
   return useMemo(() => {
     const found = resolvePersona(personaRef, entities, libraryPersona ? [libraryPersona] : []).persona;
@@ -273,11 +275,17 @@ export function useResolvedWorld(): ResolvedWorld {
     worldPlaceholders, stats: authoredStats, statGroups, placeholderGroups, options: worldOptions,
   } = useGameData();
   const { rolls, placeholders } = usePlaceholderSession();
-  const {
-    globalStats: rawGlobalStats, viewStats: rawViewStats, runtimeDictionary: rawDictionary,
-    currentLocation: storedLocation, globalTraits, disabledTraitIds, ownedTraits, codePins,
-    personaRef, libraryPersona, personaPending, discoveredEntities, entityStats, worldOptionValues,
-  } = useGameplay();
+  const { viewStats: rawViewStats, runtimeDictionary: rawDictionary, libraryPersona, personaPending } = useGameplay();
+  const rawGlobalStats = usePlaythroughSlice('globalStats');
+  const storedLocation = usePlaythroughSlice('currentLocation');
+  const globalTraits = usePlaythroughSlice('globalTraits');
+  const disabledTraitIds = usePlaythroughSlice('disabledTraitIds');
+  const ownedTraits = usePlaythroughSlice('ownedTraits');
+  const codePins = usePlaythroughSlice('codePins');
+  const personaRef = usePlaythroughSlice('personaRef');
+  const discoveredEntities = usePlaythroughSlice('discoveredEntities');
+  const entityStats = usePlaythroughSlice('entityStats');
+  const worldOptionValues = usePlaythroughSlice('worldOptionValues');
   const pinBlueprints = useMemo(
     () => pinBlueprintsOf({ stats: authoredStats, statGroups, placeholders: worldPlaceholders, placeholderGroups }),
     [authoredStats, statGroups, worldPlaceholders, placeholderGroups],

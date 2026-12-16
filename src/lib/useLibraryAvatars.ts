@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import ModelStorageService from '@/services/ModelStorageService';
 import { useGameData } from '@/contexts/GameDataContext';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughStore } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { seededCharacterData } from '@/lib/legacyVrm';
 import { playedVrmPick, playVrmContext, resolvePlayedVrm } from '@/lib/vrmResolver';
 import type { ResolvedPersona } from '@/lib/persona';
@@ -34,7 +35,8 @@ const NO_LIBRARY: ReadonlySet<string> = new Set();
  */
 export function useSeedAvatarOnSaveLoad(loads: number, ready: boolean, persona: ResolvedPersona | null): void {
   const { entities, worldOverview } = useGameData();
-  const { characterData, setCharacterData } = useGameplay();
+  const characterData = usePlaythroughSlice('characterData');
+  const { characterData: setCharacterData } = usePlaythroughStore().setters;
   const seededLoads = useRef(loads);
   useEffect(() => {
     if (!ready || loads === seededLoads.current) return;

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
 import { serializeTurnContent } from '@/lib/turnDigest';
 import type { MemoryNote } from '@/lib/memoryOverrides';
 import type { TurnTextEdits } from '@/lib/turnTextEdits';
@@ -25,23 +24,19 @@ const seed = vi.hoisted(() => ({
 }));
 const snapshot = vi.hoisted(() => ({ notes: [] as MemoryNote[], textEdits: {} as object, pins: {} as object }));
 
-vi.mock('@/contexts/GameplayContext', () => ({
-  useGameplay: () => {
-    const [memoryNotes, setMemoryNotes] = useState(seed.notes);
-    const [turnTextEdits, setTurnTextEdits] = useState(seed.textEdits);
-    const [memoryPins, setMemoryPins] = useState(seed.pins);
-    Object.assign(snapshot, { notes: memoryNotes, textEdits: turnTextEdits, pins: memoryPins });
-    return {
-      fullMessageHistory: history,
-      memoryPins, setMemoryPins,
-      milestoneSelection: undefined,
-      turnTextEdits, setTurnTextEdits,
-      memoryNotes, setMemoryNotes,
-      gameTime: 0, calendar: undefined,
-      contextMemoryIds: [], rehydratedMemoryIds: [],
-    };
-  },
-}));
+const mocks = vi.hoisted(() => ({ resetStore: () => {} }));
+
+vi.mock('@/contexts/GameplayContext', async () => {
+  const { seededPlaythroughStore } = await import('@/test/seededPlaythroughStore');
+  const playthrough = seededPlaythroughStore(() => ({ fullMessageHistory: history, memoryNotes: seed.notes, turnTextEdits: seed.textEdits, memoryPins: seed.pins }), {
+    onState: (at) => { Object.assign(snapshot, { notes: at.memoryNotes, textEdits: at.turnTextEdits, pins: at.memoryPins }); },
+  });
+  mocks.resetStore = playthrough.reset;
+  return {
+    usePlaythroughStore: playthrough.usePlaythroughStore,
+    useGameplay: () => ({ calendar: undefined }),
+  };
+});
 vi.mock('@/contexts/SettingsContext', () => ({
   useSettings: () => ({ memoryDigests: true, narrationVerbatimTurns: 0, aiClock: false }),
 }));
@@ -49,6 +44,7 @@ vi.mock('@/components/HelpButton', () => ({ HelpButton: () => null }));
 
 afterEach(() => {
   cleanup();
+  mocks.resetStore();
   seed.textEdits = {};
 });
 

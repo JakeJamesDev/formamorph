@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'react-toastify';
 import { serializeTurnContent } from '@/lib/turnDigest';
 import { withoutMemoryText, type TurnTextEdits } from '@/lib/turnTextEdits';
+import type { PlaythroughStore } from '@/lib/playthroughState';
 import { MemoryManagerModal } from './MemoryManagerModal';
 
 const turn = (id: string, summary: string) => ({
@@ -19,18 +20,24 @@ const ctx = vi.hoisted(() => ({
   setPins: undefined as unknown as (u: unknown) => void,
 }));
 
-vi.mock('@/contexts/GameplayContext', () => ({
-  useGameplay: () => ({
-    fullMessageHistory: ctx.history,
-    memoryPins: {}, setMemoryPins: ctx.setPins,
-    milestoneSelection: undefined,
-    turnTextEdits: ctx.layer, setTurnTextEdits: ctx.setLayer,
-    memoryNotes: [], setMemoryNotes: vi.fn(),
-    isWaitingForAI: true,
-    gameTime: 0, calendar: undefined,
-    contextMemoryIds: [], rehydratedMemoryIds: [],
-  }),
+const mocks = vi.hoisted(() => ({
+  resetStore: () => {},
+  store: undefined as unknown as () => PlaythroughStore,
 }));
+
+vi.mock('@/contexts/GameplayContext', async () => {
+  const { seededPlaythroughStore } = await import('@/test/seededPlaythroughStore');
+  const playthrough = seededPlaythroughStore(
+    () => ({ fullMessageHistory: ctx.history, turnTextEdits: ctx.layer, isWaitingForAI: true }),
+    { setters: { turnTextEdits: (update) => ctx.setLayer(update as (prev: TurnTextEdits) => TurnTextEdits), memoryPins: (update) => ctx.setPins(update) } },
+  );
+  mocks.resetStore = playthrough.reset;
+  mocks.store = playthrough.usePlaythroughStore;
+  return {
+    usePlaythroughStore: playthrough.usePlaythroughStore,
+    useGameplay: () => ({ calendar: undefined }),
+  };
+});
 vi.mock('@/contexts/SettingsContext', () => ({
   useSettings: () => ({ memoryDigests: true, narrationVerbatimTurns: 0, aiClock: false }),
 }));
@@ -40,12 +47,16 @@ vi.mock('react-toastify', () => ({ toast: { error: vi.fn() } }));
 beforeEach(() => {
   ctx.history = [{ role: 'user', content: 'Go to the dock.' }, turn('t1', 'The party reached the dock.')];
   ctx.layer = {};
-  ctx.setLayer = vi.fn((update) => { ctx.layer = update(ctx.layer); });
+  ctx.setLayer = vi.fn((update) => {
+    ctx.layer = update(ctx.layer);
+    mocks.store().set('turnTextEdits', ctx.layer);
+  });
   ctx.setPins = vi.fn();
 });
 
 afterEach(() => {
   cleanup();
+  mocks.resetStore();
   vi.mocked(toast.error).mockClear();
 });
 
@@ -171,11 +182,13 @@ describe('the regenerate preview', () => {
     await user.click(rewriteButton());
     await screen.findByText('They docked at dusk.');
     ctx.history = [];
+    act(() => mocks.store().set('fullMessageHistory', ctx.history));
     view.rerender(<MemoryManagerModal isOpen onOpenChange={() => {}} onRegenerate={async () => 'x'} />);
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Keep' })).toBeNull());
     expect(ctx.setLayer).not.toHaveBeenCalled();
     // A stale preview must not come back when the same turn id returns (a re-roll lands under the old id).
     ctx.history = [{ role: 'user', content: 'Go to the dock.' }, turn('t1', 'The party reached the dock.')];
+    act(() => mocks.store().set('fullMessageHistory', ctx.history));
     view.rerender(<MemoryManagerModal isOpen onOpenChange={() => {}} onRegenerate={async () => 'x'} />);
     expect(screen.queryByRole('button', { name: 'Keep' })).toBeNull();
     expect(screen.getByText('The party reached the dock.')).toBeTruthy();
