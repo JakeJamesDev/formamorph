@@ -48,7 +48,7 @@ import type {
   RuntimeItem, WeatherKind, WorldOptionValues,
 } from '@/types';
 
-/** What a replay's runs read in place of the turn refs (Q26). */
+/** The turn's values a replay's runs read in place of the live ones (Q26). */
 interface ReplayFrame {
   location?: GameLocation | null;
   scene?: string[];
