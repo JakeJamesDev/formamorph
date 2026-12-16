@@ -1,9 +1,9 @@
 /**
  * A fake of the Turn Replay's read port over one small world, and that world: three stats whose values record which
- * runs ran, in which order. The Script Landing under it is the recording fake.
+ * runs ran, in which order. The Script Landing under it lands on its own store.
  */
 import { withReplayView } from '@/lib/turnPipeline/scriptLanding';
-import { fakeScriptLandingPort } from '@/lib/turnPipeline/scriptLandingFakePort';
+import { fakeScriptLanding } from '@/test/scriptLandingFake';
 import type { TurnReplayPort } from '@/lib/turnPipeline/turnReplay';
 import { playedSideOf } from '@/lib/starvation';
 import { positionWorld } from '@/lib/positionPlay';
@@ -39,12 +39,13 @@ export const preTurnState = {
 
 // Each cast below stands for a value no run in these tests reads past the fields given.
 export function fakeReplayPort(scripts: Script[] = WORLD, over: Partial<TurnReplayPort> = {}) {
-  const landing = fakeScriptLandingPort({ stats: STATS });
+  const landing = fakeScriptLanding({ stats: STATS });
   const playthrough = livePlaythrough(STATS, []);
   const reads: string[] = [];
   const inventoryPasses: unknown[] = [];
   const port: TurnReplayPort = {
-    script: landing.port,
+    script: landing.landing,
+    awaitLandedWrites: async () => {},
     read: (preTurn, { replayView, ...runReads }) => {
       reads.push(runReads.source ?? 'live');
       return withReplayView({ ...playthrough, ...runReads, source: 'preTurn', base: preTurn, latestOptions: runReads.latestOptions ?? runReads.optionValues }, replayView);

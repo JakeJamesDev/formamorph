@@ -406,6 +406,16 @@ describe('a load sets the store whole', () => {
     expect(keptLive(next)).toEqual(['contextMemoryIds', 'isWaitingForAI', 'rehydratedMemoryIds']);
   });
 
+  it('drops the writes a run held for the running turn, so none lands on the loaded game', async () => {
+    const { playthrough, locations } = await loadedFull();
+    const held: PlaythroughState = {
+      ...emptyPlaythrough(), heldWrites: { pins: ['a pin from the old game'] }, heldChanges: { pins: [], untouched: [], names: ['oath'], rows: [] },
+    };
+    const next = loadedStoreState(held, playthrough, locations);
+    expect(next.heldWrites).toBeUndefined();
+    expect(next.heldChanges).toBeUndefined();
+  });
+
   it('keeps the live dictionaries and location when the save holds no dictionaries and the world lacks its location', async () => {
     const { playthrough, locations } = await loadedFull();
     const bare = { ...playthrough, state: { ...playthrough.state, locationId: 'gone' }, perSave: { ...playthrough.perSave, runtimeDictionaries: null } };

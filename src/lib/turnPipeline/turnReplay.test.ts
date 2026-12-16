@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { rerunChoiceScripts, type TurnReplayPort } from './turnReplay';
-import { fakeReplayPort, mark, nerve, script, STATS, trace, turnWith, WORLD } from '@/test/turnReplayFixture';
+import { fakeReplayPort, mark, nerve, script, trace, turnWith, WORLD } from '@/test/turnReplayFixture';
 
 const rerun = (port: TurnReplayPort, prev = turnWith(), signal = new AbortController().signal, page = 1) =>
   rerunChoiceScripts(port, { prev, action: 'wait', drawn: ['Swim', 'Turn back'], page, signal });
@@ -28,12 +28,13 @@ describe('the scripted choices rerun', () => {
     expect(loaded).toMatchObject({ choices: ['Trace 13', 'Nerve 2', 'Mark 6'] });
   });
 
-  it('writes nothing through the port, though its runs write stats', async () => {
+  it('lands nothing, though its runs write stats', async () => {
     const { port, landing } = fakeReplayPort();
+    const before = landing.state();
     await rerun(port, turnWith({ scriptMemory: undefined, inventoryOps: [] }));
     expect(landing.steps()).toEqual([]);
-    expect(landing.state.stats).toEqual(STATS);
-    expect(landing.state.optionValues).toEqual({});
+    expect(landing.lands()).toBe(0);
+    expect(landing.state()).toBe(before);
   });
 
   it('gates the runs after an On Call write under the Options that write left', async () => {

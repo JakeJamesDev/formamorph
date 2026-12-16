@@ -15,6 +15,8 @@ import type { MemoryPinMap } from '@/lib/milestoneMemory';
 import type { MemoryNote } from '@/lib/memoryOverrides';
 import type { TurnTextEdits } from '@/lib/turnTextEdits';
 import type { OpeningKey } from '@/lib/drawnOpening';
+import type { WorldWrites } from '@/lib/statCodeExecutor';
+import type { PlayerChanges } from '@/lib/scriptMemory';
 import type {
   BodyRuntime, CascadeOffTraitIds, CharacterData, ChatMessage, Choice, CodePins, Dictionary, DiscoveredEntity, EntityHides,
   EntityPositions, EntityStatValues, EntityVisualPreference, GameLocation, GameState, GenericStates, ItemEffectLedger, ItemInstance,
@@ -129,6 +131,10 @@ export interface PlaythroughState {
   /** The item edits undone from the Action List, which the item's popup can redo. */
   itemRedos: ItemRedos;
   isWaitingForAI: boolean;
+  /** The writes of runs that ended while a turn ran, which land on the latest turn once it ends. */
+  heldWrites: WorldWrites | undefined;
+  /** What the player changed under the stat re-roll the held writes came from. */
+  heldChanges: PlayerChanges | undefined;
 }
 
 /** A new playthrough's state, before a start or a load writes it. */
@@ -195,6 +201,8 @@ export const emptyPlaythrough = (): PlaythroughState => ({
   entityStatBaseline: {},
   itemRedos: NO_ITEM_REDOS,
   isWaitingForAI: false,
+  heldWrites: undefined,
+  heldChanges: undefined,
 });
 
 export type PlaythroughStore = SliceStore<PlaythroughState>;

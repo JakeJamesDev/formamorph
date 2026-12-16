@@ -3,23 +3,24 @@
  * (No DOM needed; node keeps the QuickJS WASM engine loading through its filesystem path.)
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { assembleScriptRun, type HeldItems } from './scriptLanding';
-import {
-  fireSwitchRuns, runEffectTickRuns, runItemEventRuns, runPanelCommit, type BetweenTurnsPort, type ItemCommit,
-} from './scriptLandingBetweenTurns';
-import { authoredData, bold, held, instance, items, livePlaythrough, strength } from '@/test/scriptLandingFixture';
-import { actionTotals, ITEM_EVENT_DEPTH } from '@/lib/statCodeTurn';
+import { assembleScriptRun, landScriptRun, type ScriptRunInput } from './scriptLanding';
+import { fireSwitchRuns, landBetweenTurnsRun, runEffectTickRuns, runItemEventRuns, runPanelCommit } from './scriptLandingBetweenTurns';
+import { fakeScriptLanding, type FakeLanding, type FakeLandingOptions } from '@/test/scriptLandingFake';
+import { authoredData, bold, held, instance, items, livePlaythrough, stat, strength, worn } from '@/test/scriptLandingFixture';
+import { liveItemsOf } from '@/lib/playReads';
+import { actionTotals, ITEM_EVENT_DEPTH, runStatCodeTurn } from '@/lib/statCodeTurn';
 import { discardRunningTurn, endRunningTurn, startRunningTurn } from './runningTurn';
 import type { ItemScriptEvent } from '@/lib/inventory';
 import type { TraitRuntimeState } from '@/lib/traitRuntime';
-import type { Effect, Item, ItemInstance, ItemScriptTiming, ModifierCopy, Trait } from '@/types';
+import type { Effect, Item, ItemScriptTiming, ModifierCopy, Script, Trait } from '@/types';
 
+const health = (value: number) => stat({ id: 'health', name: 'Health', value });
 const gemInstance = instance('c-gem', 'gem');
-const event = (timing: ItemScriptTiming, instanceId = gemInstance.id): ItemScriptEvent =>
-  ({ timing, itemId: 'gem', instanceId, where: { kind: 'you' }, quantity: 1, by: 'story' });
-/** The fixture's items with `scripts` on the gem. */
-const scriptedItems = (scripts: [ItemScriptTiming, string][]): Item[] =>
-  items.map((item) => (item.id === 'gem' ? { ...item, scripts: scripts.map(([timing, code], i) => ({ id: `${timing}${i}`, timing, code })) } : item));
+const event = (timing: ItemScriptTiming, itemId = 'gem', instanceId = gemInstance.id): ItemScriptEvent =>
+  ({ timing, itemId, instanceId, where: { kind: 'you' }, quantity: 1, by: 'story' });
+/** The fixture's items with `scripts` on `itemId`. */
+const scriptedItems = (scripts: [ItemScriptTiming, string][], itemId = 'gem', base: Item[] = items): Item[] =>
+  base.map((item) => (item.id === itemId ? { ...item, scripts: scripts.map(([timing, code], i) => ({ id: `${timing}${i}`, timing, code })) } : item));
 
 /** The gem's Used script: it gives a gem and raises Strength. */
 const gemUse = () => scriptedItems([['used', 'items.Gem.give(persona); stats.Strength.value += 1;']]);
@@ -29,78 +30,36 @@ const poison: Effect = {
   scripts: [{ id: 'tick', timing: 'eachTurn', code: 'stats.Strength.value += 1;' }],
 };
 const poisonCopy: ModifierCopy = { copyId: 'a', origin: { kind: 'effect', effectId: 'poison' }, startedAt: 0, values: {} };
+/** Bold held only at Strength 5 or more. */
+const needsFive = [{ all: [{ kind: 'stat' as const, id: 'strength', operator: '>=' as const, value: 5, unit: 'raw' as const }] }];
 
 const traitsOf = (strengthValue: number, traits: Trait[] = []): TraitRuntimeState => ({
   stats: [strength(strengthValue)], traits, disabledTraitIds: [], appliedValues: {}, cascadeOffTraitIds: {}, ownedTraits: {}, entityStats: {},
 });
 
-interface FakeOptions {
-  items?: Item[];
-  effects?: Effect[];
-  traits?: Trait[];
-  instances?: readonly ItemInstance[];
-  /** The automatic unequips each Item Instance commit's settle finds, in commit order. Absent ⇒ none. */
-  unequips?: (commit: number) => readonly ItemScriptEvent[];
-  modifierCopies?: HeldItems['modifierCopies'];
-}
-
-/** A recording between-turns port over the fixture's live playthrough, with the real sandbox behind `assemble`. */
-function fakeBetweenTurns(options: FakeOptions = {}) {
-  const state = { traitState: traitsOf(6, options.traits), instances: options.instances ?? [gemInstance] };
-  const steps: string[] = [];
-  const log: string[] = [];
-  const committedTraits: TraitRuntimeState[] = [];
-  let commits = 0;
+/** A between-turns landing over its own store from Strength 6 with a gem, with the real sandbox behind `assemble`. */
+function betweenTurns(options: FakeLandingOptions = {}): FakeLanding {
   const world = authoredData([], { items: options.items ?? items, traits: options.traits ?? [bold], effects: options.effects });
-  const itemsNow = (): HeldItems => ({ ...held(state.instances), modifierCopies: options.modifierCopies ?? {} });
-  const port: BetweenTurnsPort = {
-    readTraitState: () => state.traitState,
-    readCode: () => ({ codePins: {}, loreToggles: {}, mediaOverrides: {} }),
-    clock: () => ({ elapsedHours: 0 }),
-    turnRead: () => ({ action: 'wait', number: 1, narration: '', choices: [] }),
-    assemble: (stats, base, timing, clock, traitWorld) => {
-      const read = livePlaythrough(stats, state.instances);
-      return assembleScriptRun(
-        world, { ...read, source: 'liveBase', base, ...(traitWorld && { worldOverride: traitWorld }), liveItems: itemsNow() },
-        { before: stats, afterAsks: stats, asks: [], clock, timing },
-      );
+  let fake: FakeLanding | null = null;
+  const made = fakeScriptLanding({
+    stats: [strength(6)], instances: [gemInstance], ...options,
+    context: {
+      assemble: (stats, base, timing, clock, traitWorld) => {
+        const state = fake!.state();
+        const read = livePlaythrough(stats, state.itemInstances);
+        return assembleScriptRun(
+          world, { ...read, source: 'liveBase', base, ...(traitWorld && { worldOverride: traitWorld }), liveItems: liveItemsOf(state) },
+          { before: stats, afterAsks: stats, asks: [], clock, timing },
+        );
+      },
+      ...options.context,
     },
-    commitTraitState: (next) => { steps.push('commitTraitState'); committedTraits.push(next); state.traitState = next; },
-    log: (line) => { steps.push('log'); log.push(line); },
-    callouts: () => steps.push('callouts'),
-    codePins: () => steps.push('codePins'),
-    loreToggles: () => steps.push('loreToggles'),
-    mediaOverrides: () => steps.push('mediaOverrides'),
-    optionValues: () => steps.push('optionValues'),
-    barDeltas: () => steps.push('barDeltas'),
-    turnRunning: () => false,
-    reroll: () => null,
-    landOnLatestTurn: () => steps.push('landOnLatestTurn'),
-    mounted: () => true,
-    playSignal: () => ({ aborted: false }),
-    latest: () => port,
-    readItems: itemsNow,
-    items: options.items ?? items,
-    effects: options.effects,
-    holderOf: () => ({ kind: 'you' }),
-    resolvePH: (text) => text,
-    latestGatedWorld: () => livePlaythrough(state.traitState.stats, state.instances).gatedWorld(),
-    itemRunGeneration: () => 0,
-    runningTurn: () => null,
-    awaitLandedWrites: async () => { steps.push('awaitLandedWrites'); },
-    applyScriptOps: (instances) => ({ instances: [...instances], events: [], diagnostics: [], itemUses: [], skipped: 0 }),
-    commitItemInstances: (instances, _previous, lines, _itemUses, live = state.traitState): ItemCommit => {
-      commits += 1;
-      steps.push('commitItemInstances');
-      log.push(...lines);
-      state.instances = instances;
-      return { events: options.unequips?.(commits) ?? [], from: live, to: live, world: livePlaythrough(live.stats, instances).gatedWorld() };
-    },
-    commitGatedTraits: () => [],
-    settleLive: () => null,
-  };
-  return { port, state, steps, log, committedTraits, commits: () => commits };
+  });
+  fake = made;
+  return made;
 }
+const strengthOf = (fake: FakeLanding) => fake.state().globalStats.find((s) => s.id === 'strength')?.value;
+const gemsOf = (fake: FakeLanding) => fake.state().itemInstances.filter((c) => c.item.kind === 'item' && c.item.itemId === 'gem');
 
 // The sandbox reports a failing script on the console; a test asserts the result instead.
 beforeEach(() => {
@@ -110,98 +69,186 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('item events between turns', () => {
-  it('follows an item event through its nested runs to the depth cap: past it the write lands and no run fires', async () => {
-    // Each run gives a gem, and each commit's settle unequips the gem again, which fires the next level.
-    const fake = fakeBetweenTurns({
-      items: scriptedItems([['unequipped', 'items.Gem.give(persona); stats.Strength.value += 1;']]),
-      unequips: () => [event('unequipped')],
-    });
-    await runItemEventRuns(fake.port, [event('unequipped')], actionTotals(() => {}));
-    // One run and one landed commit per level up to the cap.
-    expect(fake.commits()).toBe(ITEM_EVENT_DEPTH);
-    expect(fake.committedTraits.map((traits) => traits.stats[0].value)).toEqual(Array.from({ length: ITEM_EVENT_DEPTH }, (_, level) => 7 + level));
-    // The last commit's unequip reaches the next level, where it fires nothing.
-    expect(fake.log).toContain(`Item scripts nested past ${ITEM_EVENT_DEPTH} levels; When Unequipped of Gem did not run`);
-    expect(fake.state.instances.filter((c) => c.item.kind === 'item' && c.item.itemId === 'gem')).toHaveLength(1 + ITEM_EVENT_DEPTH);
+  /** The gem's Used script gives a gem and turns the player into a Serpent, which holds no sword; the sword's When
+   *  Unequipped adds 10 Strength. */
+  const unequipChain = () => scriptedItems(
+    [['unequipped', 'stats.Strength.value += 10;']], 'sword',
+    scriptedItems([['used', 'items.Gem.give(persona); persona.body = "Serpent";']]),
+  );
+
+  it('runs the unequip a run’s own Body write causes in its chain, and lands both in one land step', async () => {
+    const fake = betweenTurns({ items: unequipChain(), instances: [gemInstance, worn] });
+    await runItemEventRuns(fake.landing, [event('used')], actionTotals(() => {}));
+    expect(fake.state().itemInstances.find((c) => c.id === worn.id)?.equipped).toBeUndefined();
+    expect(gemsOf(fake)).toHaveLength(2);
+    expect(strengthOf(fake)).toBe(16);
+    expect(fake.lands()).toBe(1);
+  });
+
+  it('fires an unequip only the commit finds one level deeper, and waits for it', async () => {
+    const items2 = scriptedItems([['unequipped', 'stats.Strength.value += 10;']], 'sword', scriptedItems([['used', 'items.Gem.give(persona);']]));
+    // A turn runs, so the trait settle waits for its commit and only the Item Instance commit settles now.
+    const fake = betweenTurns({ items: items2, instances: [gemInstance, worn], context: { turnRunning: () => true } });
+    const running = runItemEventRuns(fake.landing, [event('used')], actionTotals(() => {}));
+    // Strength drops under the sword's need while the run executes, so its chain kept the sword on.
+    fake.store.set('globalStats', [strength(3)]);
+    await running;
+    expect(fake.state().itemInstances.find((c) => c.id === worn.id)?.equipped).toBeUndefined();
+    expect(gemsOf(fake)).toHaveLength(2);
+    expect(strengthOf(fake)).toBe(13);
+    expect(fake.lands()).toBe(2);
+  });
+
+  it('lands the write at the depth cap and fires nothing past it', async () => {
+    const fake = betweenTurns({ items: unequipChain(), instances: [gemInstance, worn] });
+    await runItemEventRuns(fake.landing, [event('used')], actionTotals(() => {}), ITEM_EVENT_DEPTH);
+    expect(gemsOf(fake)).toHaveLength(2);
+    expect(fake.state().itemInstances.find((c) => c.id === worn.id)?.equipped).toBeUndefined();
+    expect(strengthOf(fake)).toBe(6);
+    expect(fake.log).toContain(`Item scripts nested past ${ITEM_EVENT_DEPTH} levels; When Unequipped of Strong Sword did not run`);
   });
 });
 
 describe('switch runs between turns', () => {
   it('lands only what the run changed onto state that moved while it ran', async () => {
     const scripted: Trait = { ...bold, scripts: [{ id: 'sw', timing: 'switch', code: 'stats.Strength.value = 9;' }] };
-    const fake = fakeBetweenTurns({ traits: [scripted] });
-    const from = traitsOf(6);
+    const fake = betweenTurns({ traits: [scripted], state: { globalTraits: [scripted] } });
     const to = traitsOf(6, [scripted]);
-    fake.state.traitState = to;
-    const world = livePlaythrough(to.stats, fake.state.instances).gatedWorld();
-    const running = fireSwitchRuns(fake.port, from, to, { ...world, traits: [scripted] }, actionTotals(() => {}));
+    const world = livePlaythrough(to.stats, fake.state().itemInstances).gatedWorld();
+    const running = fireSwitchRuns(fake.landing, traitsOf(6), to, { ...world, traits: [scripted] }, actionTotals(() => {}));
     // Play moves on while the run executes: another write lands a second stat.
-    const moved = { ...to, stats: [strength(6), { ...strength(2), id: 'health', name: 'Health' }] };
-    fake.state.traitState = moved;
+    fake.store.set('globalStats', [strength(6), health(2)]);
     await running;
-    const landed = fake.committedTraits.at(-1);
-    expect(landed?.stats.map((s) => [s.id, s.value])).toEqual([['strength', 9], ['health', 2]]);
-    expect(fake.steps).toContain('landOnLatestTurn');
+    expect(fake.state().globalStats.map((s) => [s.id, s.value])).toEqual([['strength', 9], ['health', 2]]);
+    expect(fake.lands()).toBe(1);
   });
 
-  it('lands a switch run’s inventory write through one Item Instance commit', async () => {
+  it('lands a switch run’s inventory write in its one land step', async () => {
     const scripted: Trait = { ...bold, scripts: [{ id: 'sw', timing: 'switch', code: 'items.Gem.give(persona);' }] };
-    const fake = fakeBetweenTurns({ traits: [scripted] });
+    const fake = betweenTurns({ traits: [scripted], state: { globalTraits: [scripted] } });
     const to = traitsOf(6, [scripted]);
-    fake.state.traitState = to;
-    const world = livePlaythrough(to.stats, fake.state.instances).gatedWorld();
-    await fireSwitchRuns(fake.port, traitsOf(6), to, { ...world, traits: [scripted] }, actionTotals(() => {}));
-    expect(fake.commits()).toBe(1);
-    expect(fake.state.instances).toHaveLength(2);
+    const world = livePlaythrough(to.stats, fake.state().itemInstances).gatedWorld();
+    await fireSwitchRuns(fake.landing, traitsOf(6), to, { ...world, traits: [scripted] }, actionTotals(() => {}));
+    expect(fake.lands()).toBe(1);
+    expect(gemsOf(fake)).toHaveLength(2);
+  });
+});
+
+describe('a switch run’s world writes', () => {
+  // Bold pins a line naming the Strength its run reads.
+  const pinning: Trait = { ...bold, scripts: [{ id: 'sw', timing: 'switch', code: 'memories.pin("at " + stats.Strength.value);' }] };
+  /** Switches Bold on at Strength 6, then, with `twice`, off at Strength 7. */
+  const fire = async (turnRunning: boolean, twice: boolean) => {
+    const fake = betweenTurns({
+      traits: [pinning],
+      state: { globalTraits: [pinning], fullMessageHistory: [{ role: 'user', content: 'I wait.' }, { role: 'assistant', content: JSON.stringify({ turnId: 't1', narration: '', choices: [] }) }] },
+      context: { turnRunning: () => turnRunning },
+    });
+    const landed = () => fake.state().memoryNotes.map(({ text }) => text);
+    const world = { ...livePlaythrough([strength(6)], fake.state().itemInstances).gatedWorld(), traits: [pinning] };
+    await fireSwitchRuns(fake.landing, traitsOf(6), traitsOf(6, [pinning]), world, actionTotals(() => {}));
+    if (twice) await fireSwitchRuns(fake.landing, traitsOf(7, [pinning]), traitsOf(7), world, actionTotals(() => {}));
+    return { fake, landed };
+  };
+
+  it('holds them for the running turn, merging a second run’s into the first’s', async () => {
+    const { fake, landed } = await fire(true, true);
+    expect(fake.state().heldWrites?.pins).toEqual(['at 6', 'at 7']);
+    expect(landed()).toEqual([]);
+  });
+
+  it('lands them on the latest turn when no turn runs, holding nothing', async () => {
+    const { fake, landed } = await fire(false, false);
+    expect(landed()).toEqual(['at 6']);
+    expect(fake.state().heldWrites).toBeUndefined();
+  });
+});
+
+describe('two runs between turns', () => {
+  const script = (code: string): Script => ({ id: code, timing: 'after', code });
+  const input: ScriptRunInput = {
+    before: [strength(6), health(10)], afterAsks: [strength(6), health(10)], asks: [], clock: { deltaHours: 0, elapsedHours: 0 }, timing: 'after',
+  };
+  /** Each run read the same state; one raises Strength, the other sets Health. */
+  const ranBoth = async () => Promise.all(['stats.Strength.value += 1;', 'stats.Health.value = 1;'].map(async (code) => {
+    const world = authoredData([script(code)], { stats: [strength(0), health(0)] });
+    const run = assembleScriptRun(world, { ...livePlaythrough([strength(6), health(10)], []), source: 'liveBase' }, input);
+    return { run, result: (await runStatCodeTurn(run.turn))! };
+  }));
+
+  it.each([['first', [0, 1]], ['second', [1, 0]]])('land both writes when the %s finishes first', async (_, order) => {
+    const runs = await ranBoth();
+    const fake = betweenTurns({ stats: [strength(6), health(10)], instances: [] });
+    for (const i of order) {
+      const { run, result } = runs[i];
+      fake.landing.target.land((step) => { landBetweenTurnsRun(fake.landing, step, run, result, actionTotals(() => {})); });
+    }
+    expect(fake.state().globalStats.map((s) => [s.id, s.value])).toEqual([['strength', 7], ['health', 1]]);
+    expect(fake.lands()).toBe(2);
+  });
+});
+
+describe('a detached run', () => {
+  it('lands onto the latest state when it finishes after the run that started it landed', async () => {
+    // The parent's write drops Strength under Bold's need; the settle switches Bold off, which starts Bold's switch run.
+    const gated: Trait = { ...bold, requires: needsFive, scripts: [{ id: 'sw', timing: 'switch', code: 'stats.Health.value = 1;' }] };
+    const fake = betweenTurns({ traits: [gated], stats: [strength(6), health(10)], instances: [worn], state: { globalTraits: [gated] } });
+    const parentWorld = { ...authoredData([{ id: 'p', timing: 'after', code: 'stats.Strength.value = 2; items.Gem.give(persona);' }], { stats: [strength(0), health(0)] }), traits: [gated] };
+    const parent = assembleScriptRun(parentWorld, livePlaythrough([strength(6), health(10)], [worn]), {
+      before: [strength(6), health(10)], afterAsks: [strength(6), health(10)], asks: [], clock: { deltaHours: 0, elapsedHours: 0 }, timing: 'after',
+    });
+    landScriptRun(fake.landing, parent, (await runStatCodeTurn(parent.turn))!, { mode: 'live' });
+    expect(fake.state().disabledTraitIds).toEqual(['bold']);
+    expect(fake.lands()).toBe(1);
+    // Play moves on after the parent landed, while the switch run executes.
+    fake.store.set('globalStats', (prev) => prev.map((s) => (s.id === 'strength' ? strength(4) : s)));
+    await vi.waitFor(() => expect(fake.lands()).toBe(2));
+    expect(fake.state().globalStats.map((s) => [s.id, s.value])).toEqual([['strength', 4], ['health', 1]]);
+    expect(gemsOf(fake)).toHaveLength(1);
   });
 });
 
 describe('a stop between turns', () => {
   it('lands nothing from an item run that ends after play stopped', async () => {
-    const fake = fakeBetweenTurns({ items: scriptedItems([['used', 'items.Gem.give(persona); stats.Strength.value += 1;']]) });
     const play = { aborted: false };
-    fake.port.playSignal = () => play;
-    const running = runItemEventRuns(fake.port, [event('used')], actionTotals(() => {}));
+    const fake = betweenTurns({ items: gemUse(), play });
+    const before = fake.state();
+    const running = runItemEventRuns(fake.landing, [event('used')], actionTotals(() => {}));
     play.aborted = true;
     await running;
-    expect(fake.commits()).toBe(0);
-    expect(fake.committedTraits).toEqual([]);
+    expect(fake.lands()).toBe(0);
+    expect(fake.state()).toBe(before);
   });
 });
 
 describe('a run started under a Running Turn', () => {
-
   it('lands nothing once the turn it started under is discarded, though a newer turn runs by then', async () => {
-    const fake = fakeBetweenTurns({ items: gemUse() });
-    const turn = startRunningTurn('live');
-    fake.port.runningTurn = () => turn;
-    const running = runItemEventRuns(fake.port, [event('used')], actionTotals(() => {}));
+    let turn = startRunningTurn('live');
+    const fake = betweenTurns({ items: gemUse(), context: { runningTurn: () => turn } });
+    const running = runItemEventRuns(fake.landing, [event('used')], actionTotals(() => {}));
     discardRunningTurn(turn);
-    fake.port.runningTurn = () => startRunningTurn('live');
+    turn = startRunningTurn('live');
     await running;
-    expect(fake.commits()).toBe(0);
-    expect(fake.committedTraits).toEqual([]);
+    expect(fake.lands()).toBe(0);
   });
 
   it('lands its writes when the turn it started under landed meanwhile', async () => {
-    const fake = fakeBetweenTurns({ items: gemUse() });
     const turn = startRunningTurn('live');
-    fake.port.runningTurn = () => turn;
-    const running = runItemEventRuns(fake.port, [event('used')], actionTotals(() => {}));
+    const fake = betweenTurns({ items: gemUse(), context: { runningTurn: () => turn } });
+    const running = runItemEventRuns(fake.landing, [event('used')], actionTotals(() => {}));
     endRunningTurn(turn, 'landed');
     await running;
-    expect(fake.commits()).toBe(1);
-    expect(fake.committedTraits.at(-1)?.stats[0].value).toBe(7);
+    expect(fake.lands()).toBe(1);
+    expect(strengthOf(fake)).toBe(7);
   });
 
   it('ticks no Each Turn script once the turn it started under is discarded', async () => {
-    const fake = fakeBetweenTurns({ effects: [poison], modifierCopies: { you: [poisonCopy] } });
     const turn = startRunningTurn('live');
-    fake.port.runningTurn = () => turn;
-    const running = runEffectTickRuns(fake.port, [{ holderId: 'you', copyId: 'a', effectId: 'poison' }], 1, 1, actionTotals(() => {}));
+    const fake = betweenTurns({ effects: [poison], state: { modifiers: { you: [poisonCopy] } }, context: { runningTurn: () => turn } });
+    const running = runEffectTickRuns(fake.landing, [{ holderId: 'you', copyId: 'a', effectId: 'poison' }], 1, 1, actionTotals(() => {}));
     discardRunningTurn(turn);
     await running;
-    expect(fake.committedTraits).toEqual([]);
+    expect(fake.lands()).toBe(0);
   });
 });
 
@@ -214,48 +261,41 @@ describe('a run started with no Running Turn', () => {
   };
 
   it('lands nothing from an item run once a later turn is discarded', async () => {
-    const fake = fakeBetweenTurns({ items: gemUse() });
-    const running = runItemEventRuns(fake.port, [event('used')], actionTotals(() => {}));
+    const fake = betweenTurns({ items: gemUse() });
+    const running = runItemEventRuns(fake.landing, [event('used')], actionTotals(() => {}));
     discardRunningTurn(laterTurn());
     await running;
-    expect(fake.commits()).toBe(0);
-    expect(fake.committedTraits).toEqual([]);
+    expect(fake.lands()).toBe(0);
   });
 
   it('ticks no Each Turn script once a later turn is discarded', async () => {
-    const fake = fakeBetweenTurns({ effects: [poison], modifierCopies: { you: [poisonCopy] } });
-    const running = runEffectTickRuns(fake.port, [{ holderId: 'you', copyId: 'a', effectId: 'poison' }], 1, 1, actionTotals(() => {}));
+    const fake = betweenTurns({ effects: [poison], state: { modifiers: { you: [poisonCopy] } } });
+    const running = runEffectTickRuns(fake.landing, [{ holderId: 'you', copyId: 'a', effectId: 'poison' }], 1, 1, actionTotals(() => {}));
     discardRunningTurn(laterTurn());
     await running;
-    expect(fake.committedTraits).toEqual([]);
+    expect(fake.lands()).toBe(0);
   });
 });
 
 describe('an undone listed action', () => {
   it('lands nothing from an item run it started', async () => {
-    const fake = fakeBetweenTurns({ items: gemUse() });
     let generation = 0;
-    fake.port.itemRunGeneration = () => generation;
-    const running = runItemEventRuns(fake.port, [event('used')], actionTotals(() => {}));
+    const fake = betweenTurns({ items: gemUse(), context: { itemRunGeneration: () => generation } });
+    const running = runItemEventRuns(fake.landing, [event('used')], actionTotals(() => {}));
     generation += 1;
     await running;
-    expect(fake.commits()).toBe(0);
-    expect(fake.committedTraits).toEqual([]);
+    expect(fake.lands()).toBe(0);
   });
 });
 
 describe('Effect ticks between turns', () => {
-  it('waits for the landed writes between two ticks, not before the first', async () => {
+  it('runs the second tick over the first tick’s writes, with no render between them', async () => {
     const copy = (copyId: string): ModifierCopy => ({ ...poisonCopy, copyId });
-    const fake = fakeBetweenTurns({ effects: [poison], modifierCopies: { you: [copy('a'), copy('b')] } });
+    const fake = betweenTurns({ effects: [poison], state: { modifiers: { you: [copy('a'), copy('b')] } } });
     const tick = (copyId: string) => ({ holderId: 'you', copyId, effectId: 'poison' });
-    await runEffectTickRuns(fake.port, [tick('a'), tick('b')], 1, 1, actionTotals(() => {}));
-    const lands = fake.steps.flatMap((step, i) => (step === 'commitTraitState' ? [i] : []));
-    expect(lands).toHaveLength(2);
-    const wait = fake.steps.indexOf('awaitLandedWrites');
-    expect(fake.steps.filter((step) => step === 'awaitLandedWrites')).toHaveLength(1);
-    expect(wait).toBeGreaterThan(lands[0]);
-    expect(wait).toBeLessThan(lands[1]);
+    await runEffectTickRuns(fake.landing, [tick('a'), tick('b')], 1, 1, actionTotals(() => {}));
+    expect(fake.lands()).toBe(2);
+    expect(strengthOf(fake)).toBe(8);
   });
 
   it('hands a tick the hours it covers as minutes', async () => {
@@ -264,26 +304,36 @@ describe('Effect ticks between turns', () => {
       scripts: [{ id: 'tick', timing: 'eachTurn', code: 'stats.Strength.value += args.minutes === 180 ? 7 : 1;' }],
     };
     const copy: ModifierCopy = { copyId: 'a', origin: { kind: 'effect', effectId: 'rest' }, startedAt: 0, values: {} };
-    const fake = fakeBetweenTurns({ effects: [rest], modifierCopies: { you: [copy] } });
-    await runEffectTickRuns(fake.port, [{ holderId: 'you', copyId: 'a', effectId: 'rest' }], 3, 3, actionTotals(() => {}));
-    expect(fake.committedTraits.at(-1)?.stats[0].value).toBe(13);
+    const fake = betweenTurns({ effects: [rest], state: { modifiers: { you: [copy] } } });
+    await runEffectTickRuns(fake.landing, [{ holderId: 'you', copyId: 'a', effectId: 'rest' }], 3, 3, actionTotals(() => {}));
+    expect(strengthOf(fake)).toBe(13);
   });
 });
 
 describe('the inventory panel commit', () => {
   it('runs the panel’s own events', async () => {
-    const fake = fakeBetweenTurns({ items: scriptedItems([['used', 'stats.Strength.value += 1;']]) });
-    await runPanelCommit(fake.port, actionTotals(() => {}), [event('used')], [gemInstance], [gemInstance], [], []);
-    expect(fake.commits()).toBe(1);
-    expect(fake.committedTraits.at(-1)?.stats[0].value).toBe(7);
+    const fake = betweenTurns({ items: scriptedItems([['used', 'stats.Strength.value += 1;']]) });
+    await runPanelCommit(fake.landing, actionTotals(() => {}), [event('used')], [gemInstance], [gemInstance], [], []);
+    expect(fake.lands()).toBe(2);
+    expect(strengthOf(fake)).toBe(7);
   });
 
   it('runs the automatic unequips its settle found, as nested events', async () => {
-    const fake = fakeBetweenTurns({
-      items: scriptedItems([['unequipped', 'stats.Strength.value += 1;']]),
-      unequips: (commit) => (commit === 1 ? [event('unequipped')] : []),
-    });
-    await runPanelCommit(fake.port, actionTotals(() => {}), [], [gemInstance], [gemInstance], [], []);
-    expect(fake.committedTraits.at(-1)?.stats[0].value).toBe(7);
+    // At Strength 3 the worn sword's need of 5 fails, so the commit's settle takes it off.
+    const fake = betweenTurns({ stats: [strength(3)], instances: [worn], items: scriptedItems([['unequipped', 'stats.Strength.value += 1;']], 'sword') });
+    await runPanelCommit(fake.landing, actionTotals(() => {}), [], [worn], [worn], [], []);
+    expect(fake.state().itemInstances[0].equipped).toBeUndefined();
+    expect(strengthOf(fake)).toBe(4);
+  });
+
+  it('runs those unequips once its land step, queued behind an open draft, landed', async () => {
+    const fake = betweenTurns({ stats: [strength(3)], instances: [worn], items: scriptedItems([['unequipped', 'stats.Strength.value += 1;']], 'sword') });
+    const draft = fake.store.draft();
+    const running = runPanelCommit(fake.landing, actionTotals(() => {}), [], [worn], [worn], [], []);
+    expect(fake.state().itemInstances[0].equipped).toBeDefined();
+    draft.commit();
+    await running;
+    expect(fake.state().itemInstances[0].equipped).toBeUndefined();
+    expect(strengthOf(fake)).toBe(4);
   });
 });

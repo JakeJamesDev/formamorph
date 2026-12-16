@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { assembleScriptRun, replayQuietly, runScriptRun, type PlaythroughRead, type ScriptRunInput, type TurnCodeState } from './scriptLanding';
 import { authoredData, held, livePlaythrough, strength } from '@/test/scriptLandingFixture';
-import { fakeScriptLandingPort } from './scriptLandingFakePort';
+import { fakeScriptLanding } from '@/test/scriptLandingFake';
 import { phValues } from '@/test/placeholderValues';
 import type { RunTiming } from '@/lib/statCodeTiming';
 import type { CodePins, Dictionary, Placeholder } from '@/types';
@@ -51,7 +51,7 @@ const readWith = (livePins: CodePins, source: PlaythroughRead['source'], base: T
 
 const choicesOf = async (read: PlaythroughRead, over: TurnCodeState) => {
   const run = assembleScriptRun(world, read, inputAt('after'));
-  return (await replayQuietly(fakeScriptLandingPort().port, run, { over, choicesOnly: true }))?.result.choices;
+  return (await replayQuietly(fakeScriptLanding().landing, run, { over, choicesOnly: true }))?.result.choices;
 };
 
 beforeEach(() => {
@@ -64,7 +64,7 @@ describe("a live run's text pins (Q34, Q35)", () => {
   it("resolves the After batch's text under the pin the before box left, while the render still holds the roll", async () => {
     // The before box runs and lands; React has not committed its pin, so the render still reads the roll.
     const box = assembleScriptRun(world, readWith({}, 'live', turnStart), inputAt('before'));
-    const left = (await runScriptRun(fakeScriptLandingPort().port, box, { mode: 'live' }))?.written;
+    const left = (await runScriptRun(fakeScriptLanding().landing, box, { mode: 'live' }))?.written;
     if (!left) throw new Error('the before box left no state');
     expect(left.codePins).toEqual({ mood: 'calm' });
     expect(await choicesOf(readWith({}, 'live', left), left)).toEqual(['The gate is calm.']);

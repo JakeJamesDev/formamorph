@@ -36,7 +36,7 @@ import type { InventorySettleWorld } from '@/lib/inventory/settle';
 import {
   assembleScriptRun, castAtStart, executeReplayRun, heldItemsOf, landScriptRun, replayQuietly, runScriptRun, worldHolding,
   type AuthoredData, type HeldItems, type PlaythroughRead, type PreTurnCodeState, type QuietReplayInput, type ReplayView, type RunReads,
-  type ScriptAssembly, type ScriptLandingPort, type ScriptRunInput, type TurnCodeState,
+  type ScriptAssembly, type ScriptLanding, type ScriptRunInput, type TurnCodeState,
 } from './scriptLanding';
 import { askedOver, type ReplayedOutputSource, type TurnScripts } from './scriptLandingTurn';
 import { aiChoicesOf, turnReply } from './storedTurn';
@@ -73,8 +73,10 @@ export type ChoicesRerun = { ran: false } | { ran: true; changed: false } | { ra
 
 /** The trusted callbacks a replay reads the playthrough through (ADR-0021). */
 export interface TurnReplayPort {
-  /** The Script Landing's port. The quiet replay reads the trait state through it and commits nothing. */
-  script: ScriptLandingPort;
+  /** What the Script Landing lands through. The quiet replay reads the trait state through it and commits nothing. */
+  script: ScriptLanding;
+  /** Resolves once the writes the reset queued have rendered. */
+  awaitLandedWrites: () => Promise<void>;
   /** A fresh playthrough read for one run, over `preTurn`. */
   read: (preTurn: PreTurnCodeState, reads: ReplayRunReads) => PlaythroughRead;
   authored: () => AuthoredData;
@@ -799,7 +801,7 @@ async function replayLandedToAfter(
   let onCalled: TurnCodeState | null = null;
   for (const write of onCallWrites) {
     // A settle reads the live state, so a landed run waits until it holds what the reset and the runs so far queued.
-    await port.script.awaitLandedWrites();
+    await port.awaitLandedWrites();
     if (signal.aborted) return null;
     const over: TurnCodeState = onCalled ?? written ?? land.liveCode();
     const call = assembleReplayRun(port, over, {
@@ -817,7 +819,7 @@ async function replayLandedToAfter(
     outputOptions = withOptionWrites(outputOptions, landed.optionWrites);
   }
   const overCode = onCalled !== null;
-  await port.script.awaitLandedWrites();
+  await port.awaitLandedWrites();
   if (signal.aborted) return null;
   // The output run opened over what the runs wrote, ahead of their settles.
   const outputBase: TurnCodeState = onCalled ?? written ?? preTurn;
@@ -928,10 +930,13 @@ async function landStatReroll(
     // An output run or an Inventory pass that moved anything leaves another base.
     ...(optionValues && !replay.overCode && { latestOptions: (over) => (over === replay.base ? replay.optionValues : undefined) }),
   }, {
-    awaitLandedWrites: port.script.awaitLandedWrites,
-    assembleOutput: () => assembleReplayRun(port, replay.outputBase, {
-      source: 'preTurn', replayView: replayViewOf(port, frame, { effectTime: true }), gates, optionValues: replay.outputOptions,
-    }, startRun(replay.outputBase, replay.outputBase.globalStats ?? land.liveCode().globalStats ?? [], 'output', { deltaHours: 0, elapsedHours: advanced, calendar })),
+    // The run reads what the reset and the replay queued once a render holds it.
+    assembleOutput: async () => {
+      await port.awaitLandedWrites();
+      return assembleReplayRun(port, replay.outputBase, {
+        source: 'preTurn', replayView: replayViewOf(port, frame, { effectTime: true }), gates, optionValues: replay.outputOptions,
+      }, startRun(replay.outputBase, replay.outputBase.globalStats ?? land.liveCode().globalStats ?? [], 'output', { deltaHours: 0, elapsedHours: advanced, calendar }));
+    },
     prompts: land.callPrompts,
     // The memory part is on the turn's record, and a re-roll keeps the scene.
     landed: (finished, over) => {

@@ -9,7 +9,7 @@ import {
 } from '@/lib/ownedTraitsInPlay';
 import { traitScopedPins } from '@/lib/placeholderPins';
 import { resolvePersona, type ResolvedPersona } from '@/lib/persona';
-import { presentEntitiesUnderOf, traitEntitiesOf } from '@/lib/playReads';
+import { presentEntitiesUnderOf, traitEntitiesOf, type PlayNames } from '@/lib/playReads';
 import { customPersonaEntity } from '@/lib/blueprints';
 import type { InPlayGateView, InPlayWorld } from '@/lib/inPlayWorld';
 import { useInPlayWorld } from '@/lib/useInPlayWorld';
@@ -72,6 +72,8 @@ export interface ResolvedWorld {
   traitOrder: ReturnType<typeof traitOrderIndex>;
   /** Every world entity, the played one included, with owned trait names resolved: the one Traits tree's. */
   traitEntities: Entity[];
+  /** The names the pure play reads resolve, under the pins this render holds. */
+  playNames: PlayNames;
   /** The library entities in the playthrough, resolved the same way; their nodes sit last in the tree. */
   traitLibrary: Entity[];
   /** Every present world entity under `ref`, the played one included, resolved: what a persona change reads
@@ -372,6 +374,15 @@ export function useResolvedWorld(): ResolvedWorld {
   const presentEntitiesUnder = useCallback(
     (ref: PersonaRef | undefined) => presentEntitiesUnderOf(ref, worldEntities, libraryEntities), [worldEntities, libraryEntities],
   );
+  const playNames = useMemo<PlayNames>(() => ({
+    cast: (list) => resolveCastNames(list, (text, e) => resolveFor(pinSet.of(e.id), text), (e, text) => resolveEntityFor(pinSet, e, text)),
+    entities: (list) => resolveEntityNames(list, resolveNameOf),
+    ownedTraits: resolveOwnedNames,
+    traits: (list) => resolveTraitNames(list, (t) => (text) => resolveTraitText(t, text)),
+    traitGroups: (list) => resolveTraitGroupNames(list, resolvePH),
+    traitName: (trait) => resolveTraitText(trait, trait.name),
+    text: resolvePH,
+  }), [resolveFor, resolveEntityFor, pinSet, resolveNameOf, resolveOwnedNames, resolveTraitText, resolvePH]);
 
   // Every write to gameplay's `currentLocation` is a member of `locations`, so its id is the durable part —
   // the object it stored is a snapshot of how the name read on arrival. Falls back to the stored copy for a
@@ -391,7 +402,7 @@ export function useResolvedWorld(): ResolvedWorld {
   return {
     entities, persona, playerNames, worldPersonas, customPersona, personaUnresolved: unresolved && !personaPending,
     locations, connections, stats, traits, traitGroups, dictionary, currentLocation,
-    globalStats, viewStats, traitOrder, traitEntities, traitLibrary, presentEntitiesUnder, codeEntities, pins, pinSet, pinsFor, pinBlueprints,
+    globalStats, viewStats, traitOrder, traitEntities, traitLibrary, presentEntitiesUnder, codeEntities, pins, pinSet, pinsFor, pinBlueprints, playNames,
     inPlay, resolvePH, resolveFor, resolveWith, resolveOpening, resolveTraitText, resolveTraitFor,
     resolveEntityText, resolveEntityFor, entitiesFor,
   };

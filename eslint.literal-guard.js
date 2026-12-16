@@ -159,7 +159,7 @@ export const ENGLISH_GUIDE = ['src/lib/helpTopics.ts', 'src/lib/docs/{docsChecks
 const TEST_SUPPORT = [
   'src/lib/storyPlanning/testScene.ts',
   'src/lib/actionListRunnerFakePort.ts',
-  'src/lib/turnPipeline/{turnTestInputs,parityTestInputs,turnLandingFakePort,scriptLandingFakePort,statRerollFakePort}.ts',
+  'src/lib/turnPipeline/{turnTestInputs,parityTestInputs,turnLandingFakePort,statRerollFakePort}.ts',
   'src/lib/surface/surfaceReportChecks.ts',
   'src/lib/componentTypeDecisions.ts',
   'site/test/**',

@@ -10,6 +10,8 @@ Model rationale: Concurrency risk: one draft held across awaits, the outside-wri
 
 Named change (Q10): during a stat re-roll the panels keep the state from before the re-roll until it commits.
 
+Named change (Q26, user ruling): a run reads code state from the store, so it sees an earlier run's code writes from the same turn at once. This applies in the live turn and in the re-roll. Remove the render-time code read that ticket 05 kept. The tests that asserted the old order (rerollOptions, rerollPlaces, rerollSavedWrites) get new expected values, and a changelog line names the change.
+
 Open question for the spec session first: do runs that start outside the replay during a re-roll read the draft or the committed store?
 
 - [ ] Tests show a Stop at each stage of a stat re-roll leaves the store equal to its state before the re-roll.

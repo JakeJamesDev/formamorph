@@ -82,15 +82,25 @@ function setup({ page = 1, prev: over = {}, preTurn = preTurnState, landing: lan
     onRead?.(reads);
     return read(...args);
   };
+  // The held playthrough's stats are the landing store's, so each run lands onto what the re-roll laid.
+  Object.defineProperty(live, 'stats', {
+    get: () => script.store.get('globalStats'), set: (value: PlayerStat[]) => script.store.set('globalStats', value), enumerable: true,
+  });
+  live.stats = liveAtStart(prev).stats;
+  const target = script.landing.target;
   port.script = {
-    ...script.port,
-    // Each run's stats commit lands on the held playthrough and joins the order.
-    stats: (update) => {
-      live.stats = update(live.stats);
-      order.push(`run ${values(live.stats)}`);
+    ...script.landing,
+    target: {
+      ...target,
+      // Each land that writes the stats joins the order.
+      land: (fn) => {
+        const written = target.land(fn);
+        if (written && 'globalStats' in written) order.push(`run ${values(live.stats)}`);
+        return written;
+      },
     },
-    awaitLandedWrites: async () => { whileRunsWait?.(); },
   };
+  port.awaitLandedWrites = async () => { whileRunsWait?.(); };
   const start = () => statReroll(port, { prev, action: 'wait', page, controller: new AbortController() });
   /** The Stop button: puts back whatever re-roll runs. */
   const stop = () => reroll.port.current()?.restore();

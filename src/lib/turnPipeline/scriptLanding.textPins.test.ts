@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { assembleScriptRun, replayQuietly, withReplayView, type PlaythroughRead, type ScriptRunInput, type TurnCodeState } from './scriptLanding';
 import { authoredData, held, livePlaythrough, strength } from '@/test/scriptLandingFixture';
-import { fakeScriptLandingPort } from './scriptLandingFakePort';
+import { fakeScriptLanding } from '@/test/scriptLandingFake';
 import { phValues } from '@/test/placeholderValues';
 import type { CodePins, Dictionary, Placeholder } from '@/types';
 
@@ -42,7 +42,7 @@ const readWith = (livePins: CodePins, source: PlaythroughRead['source']): Playth
 
 const choicesOf = async (read: PlaythroughRead) => {
   const run = assembleScriptRun(world, read, input);
-  return (await replayQuietly(fakeScriptLandingPort().port, run, { over: base, choicesOnly: true }))?.result.choices;
+  return (await replayQuietly(fakeScriptLanding().landing, run, { over: base, choicesOnly: true }))?.result.choices;
 };
 
 beforeEach(() => {

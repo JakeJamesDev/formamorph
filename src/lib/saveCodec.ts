@@ -285,8 +285,10 @@ export const KEPT_ON_LOAD = [
   'currentLocation',
 ] as const satisfies readonly (keyof PlaythroughState)[];
 
-/** Unsaved runtime state a load starts over. */
-const LOAD_RESETS: Pick<PlaythroughState, 'itemRedos'> = { itemRedos: NO_ITEM_REDOS };
+/** Unsaved runtime state a load starts over. Held writes belong to the playthrough they came from. */
+const LOAD_RESETS: Pick<PlaythroughState, 'itemRedos' | 'heldWrites' | 'heldChanges'> = {
+  itemRedos: NO_ITEM_REDOS, heldWrites: undefined, heldChanges: undefined,
+};
 
 /** The per-save slices a load sets, each at its default when the save holds none; the dictionaries apart. */
 const LOADED_PER_SAVE = [

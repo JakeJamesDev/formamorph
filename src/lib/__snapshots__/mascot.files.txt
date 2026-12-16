@@ -21,6 +21,7 @@ src/contexts/settingsDefaults.ts
 src/i18n/formatLocale.ts
 src/i18n/instance.ts
 src/i18n/uiLanguage.ts
+src/lib/actionAttachments.ts
 src/lib/actionList.ts
 src/lib/aiContext/requestRecord.ts
 src/lib/aiContext/requestStats.ts
@@ -70,6 +71,7 @@ src/lib/callerStack.ts
 src/lib/canonicalStringify.ts
 src/lib/canvasEdgePath.ts
 src/lib/carriedBinding.ts
+src/lib/cascadeReason.ts
 src/lib/catalogKinds.ts
 src/lib/chainedWorld.ts
 src/lib/characterCandidates.ts
@@ -93,6 +95,7 @@ src/lib/componentFileLinks.ts
 src/lib/componentFormat.ts
 src/lib/conditionClauseWords.ts
 src/lib/connectionEditing.ts
+src/lib/connectionError.ts
 src/lib/contentAuthor.ts
 src/lib/contentFormat.ts
 src/lib/contentHash.ts
@@ -212,6 +215,7 @@ src/lib/imageVisibility.ts
 src/lib/importReport.ts
 src/lib/inPlayGates.ts
 src/lib/inPlayWorld.ts
+src/lib/inventory/edit.ts
 src/lib/inventory/effects.ts
 src/lib/inventory/grants.ts
 src/lib/inventory/index.ts
@@ -270,6 +274,7 @@ src/lib/memoryOverrides.ts
 src/lib/memoryRelevance.ts
 src/lib/memoryUndo.ts
 src/lib/memoryUtils.ts
+src/lib/memoryView.ts
 src/lib/memoryWrites.ts
 src/lib/milestoneMemory.ts
 src/lib/modifierBreakdown.ts
@@ -307,7 +312,9 @@ src/lib/placeholderPins.ts
 src/lib/placeholderTree.ts
 src/lib/placeholders.ts
 src/lib/placementLetters.ts
+src/lib/playReads.ts
 src/lib/playerStart.ts
+src/lib/playthroughState.ts
 src/lib/portableLayered.ts
 src/lib/portableLinks.ts
 src/lib/portableStats.ts
@@ -360,6 +367,7 @@ src/lib/runtimeCharacters.ts
 src/lib/sandboxMedia.ts
 src/lib/sandboxSnapshot.ts
 src/lib/saveFormat.ts
+src/lib/sceneImages.ts
 src/lib/scope.ts
 src/lib/scriptMemory.ts
 src/lib/scriptMoney.ts
@@ -380,6 +388,7 @@ src/lib/servedModel.ts
 src/lib/serverAssets.ts
 src/lib/serverDate.ts
 src/lib/setupGateStats.ts
+src/lib/sliceStore.ts
 src/lib/smallKindFormat.ts
 src/lib/sourceChecks.ts
 src/lib/stagedPlanning.ts
@@ -428,6 +437,7 @@ src/lib/supporterScheduleEdit.ts
 src/lib/surface/outsideSurfaceRequest.ts
 src/lib/surface/surfaceRoute.ts
 src/lib/surface/surfaceTargets.ts
+src/lib/switchRunLanding.ts
 src/lib/tavernCard.ts
 src/lib/testBench/checkFailure.ts
 src/lib/testBench/lens.ts
@@ -454,6 +464,7 @@ src/lib/tools/toolSnapshot.ts
 src/lib/tools/toolTextMigration.ts
 src/lib/tools/toolValidation.ts
 src/lib/tools/worldToolSurface.ts
+src/lib/tools/worldToolTurn.ts
 src/lib/tools/worldTools.ts
 src/lib/traitChain.ts
 src/lib/traitCopies.ts
@@ -473,12 +484,28 @@ src/lib/ttsChunks.ts
 src/lib/turnBanding.ts
 src/lib/turnDigest.ts
 src/lib/turnHistory.ts
+src/lib/turnPipeline/computeTurnCommit.ts
+src/lib/turnPipeline/landTarget.ts
+src/lib/turnPipeline/latestTurnLanding.ts
 src/lib/turnPipeline/narrationPrompt.ts
+src/lib/turnPipeline/narrationReading.ts
 src/lib/turnPipeline/parityRecorder.ts
+src/lib/turnPipeline/playEffects.ts
+src/lib/turnPipeline/runningTurn.ts
+src/lib/turnPipeline/scriptBook.ts
 src/lib/turnPipeline/scriptLanding.ts
+src/lib/turnPipeline/scriptLandingBetweenTurns.ts
+src/lib/turnPipeline/scriptLandingTurn.ts
+src/lib/turnPipeline/scriptOps.ts
+src/lib/turnPipeline/storeSettle.ts
+src/lib/turnPipeline/storedTurn.ts
+src/lib/turnPipeline/turnEffects.ts
+src/lib/turnPipeline/turnErrors.ts
+src/lib/turnPipeline/turnLanding.ts
 src/lib/turnPipeline/turnOneRead.ts
 src/lib/turnPipeline/turnPasses.ts
 src/lib/turnPipeline/turnPlan.ts
+src/lib/turnPipeline/turnRunner.ts
 src/lib/turnTextEdits.ts
 src/lib/unreadableWorlds.ts
 src/lib/updates/updateBridge.ts

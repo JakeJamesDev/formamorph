@@ -99,6 +99,19 @@ describe('GameplayContext over the Playthrough Store', () => {
     expect(read().store.get('gameTime')).toBe(0);
   });
 
+  it('drops on a load the writes a run held for the turn that was running, so none lands on the loaded game', async () => {
+    const { read } = mount();
+    await act(async () => { await read().play.saveGame('slot', 'World', 'w1', 'held-load'); });
+    // A run between turns held its pin while a turn ran; the player loads before that turn ends.
+    act(() => {
+      read().store.set('heldWrites', { pins: ['a pin from the old game'] });
+      read().store.set('heldChanges', { pins: [], untouched: [], names: ['oath'], rows: [] });
+    });
+    await act(async () => { expect(await read().play.loadGame('held-load', [])).toBe(true); });
+    expect(read().store.get('heldWrites')).toBeUndefined();
+    expect(read().store.get('heldChanges')).toBeUndefined();
+  });
+
   it('refuses the store outside a provider', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => renderHook(() => usePlaythroughStore())).toThrow(/GameplayProvider/);
