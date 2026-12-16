@@ -167,6 +167,8 @@ An inactive stat isn't shown to the player or sent to the AI. Its Regen and code
 
 **Advanced mode only.** Four checkboxes stop the AI from changing a stat in one direction. Your world's own rules can still change it.
 
+A script still sees the change the AI asked for, as `delta.ai`, and can decide what to do with it. See [Reading This Turn](Scripts-Reference#reading-this-turn).
+
 | Checkbox | Stops the AI from |
 |---|---|
 | **Don't Increase** | Raising the value |
