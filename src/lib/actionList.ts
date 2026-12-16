@@ -448,8 +448,8 @@ export const clockOffsetOf = <S>(list: readonly Pick<ListedAction<S>, 'facts'>[]
 export interface ListRelanding<S> {
   /** The state before `entry`'s next landing, once the previous one has rendered. */
   snapshot(entry: ListedAction<S>): Promise<S>;
-  /** Lands one clock edit. False when the player left. */
-  landClock(from: number, to: number): Promise<boolean>;
+  /** Lands one clock edit for `entry`. False when the player left. */
+  landClock(from: number, to: number, entry: ListedAction<S>): Promise<boolean>;
   /** Lands one repeat of any other entry: its facts as it landed now. */
   land(entry: ListedAction<S>): Promise<ListedActionFacts | 'unlanded' | 'left'>;
   /** An entry with one or more repeats that could not land again. */
@@ -472,7 +472,7 @@ export async function relandEntries<S>(
       const from = now;
       const to = clampClockEdit(from + entry.facts.to - entry.facts.from, from);
       const snapshot = await steps.snapshot(entry);
-      if (!sameStoryMinute(from, to, calendar) && !await steps.landClock(from, to)) return null;
+      if (!sameStoryMinute(from, to, calendar) && !await steps.landClock(from, to, entry)) return null;
       next.push({ ...entry, facts: { kind: 'clock', from, to }, snapshots: [snapshot] });
       now = to;
       continue;

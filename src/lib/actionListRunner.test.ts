@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createActionListRunner, type ActionListRunner } from '@/lib/actionListRunner';
+import { createActionListRunner, type ActionListRunner, type Relanding } from '@/lib/actionListRunner';
 import { fakeRunnerPort, recordingHandler, type FakeRunnerPort } from '@/lib/actionListRunnerFakePort';
-import type { ListedActionFacts } from '@/lib/actionList';
+import { entryLine, type ListedAction, type ListedActionFacts, type ListedActionKind } from '@/lib/actionList';
+import { i18n } from '@/i18n/instance';
+import { personaKey } from '@/lib/personaPick';
+import type { GameState, PersonaRef } from '@/types';
 
 function deferred() {
   let resolve!: () => void;
@@ -143,16 +146,6 @@ describe('busy', () => {
     expect(runner.busy()).toBe(false);
   });
 
-  it('counts a tracked run with no guard', async () => {
-    const run = deferred();
-    const { fake, runner } = setup();
-    fake.flags.aiRuns = true;
-    runner.track(run.promise);
-    expect(runner.busy()).toBe(true);
-    run.resolve();
-    await settle();
-    expect(runner.busy()).toBe(false);
-  });
 });
 
 describe('two acts in one tick', () => {
@@ -253,5 +246,187 @@ describe('dispose', () => {
     expect(runner.act(KINDS[1].act)).toBe('refused');
     expect(runner.undo()).toBeNull();
     expect(fake.render()).toHaveLength(1);
+  });
+});
+
+describe('a re-land after a stat re-roll', () => {
+  const ASH: PersonaRef = { source: 'world', entityId: 'ash' };
+  const MIRA: PersonaRef = { source: 'world', entityId: 'mira' };
+  const BOLD: ListedActionFacts = { kind: 'trait', trait: { id: 'bold', name: 'Bold' }, owner: null, enabled: true };
+  const TO_MIRA: ListedActionFacts = { kind: 'persona', from: { id: personaKey(ASH), name: 'Ash' }, to: { id: personaKey(MIRA), name: 'Mira' } };
+  const TRAVEL: ListedActionFacts = { kind: 'travel', from: A, to: B };
+  /** Only the fields the re-land and the page reads touch. */
+  const state = (fields: Partial<GameState>) => fields as unknown as GameState;
+  const entry = (id: string, facts: ListedActionFacts, snapshots: string[]): ListedAction<string> =>
+    ({ id, facts, count: snapshots.length, hidden: false, snapshots });
+
+  type Landed = { kind: string; persona: string; signal: AbortSignal | undefined };
+  /**
+   * A Runner over `list`, its first snapshot at the harbor under Ash, the persona Mira live. Every kind lands
+   * through a handler that records the persona after it; `unlanded` kinds answer "unlanded", `runs` gate each land.
+   */
+  function relandSetup(list: ListedAction<string>[], options: { unlanded?: ListedActionKind[]; runs?: () => Promise<unknown> } = {}) {
+    const fake = fakeRunnerPort(list);
+    fake.render();
+    fake.states.b1 = state({ locationId: 'harbor', weather: 'rain' });
+    for (const id of ['b1', 'b2']) fake.personas[id] = ASH;
+    fake.personas.b3 = MIRA;
+    fake.game.persona = MIRA;
+    const landed: Landed[] = [];
+    for (const kind of ['clock', 'trait', 'option', 'travel', 'persona'] as const) {
+      fake.handlers[kind] = {
+        land: (facts: ListedActionFacts, again?: Relanding<string>) => {
+          fake.calls.push(`land:${kind}`);
+          landed.push({ kind, persona: again ? personaKey(again.persona) : 'first land', signal: again?.signal });
+          return options.unlanded?.includes(kind) ? 'unlanded' : { facts: facts as never, runs: options.runs?.() };
+        },
+        actOnly: () => { fake.calls.push(`actOnly:${kind}`); },
+      } as never;
+    }
+    const runner = createActionListRunner(() => fake.port);
+    return { fake, runner, landed };
+  }
+  const LIST = [entry('e1', BOLD, ['b1']), entry('e2', TO_MIRA, ['b2']), entry('e3', TRAVEL, ['b3'])];
+
+  it('lays the world from before the list, then lands each entry in order with the persona after it', async () => {
+    const { fake, runner, landed } = relandSetup(LIST);
+    await runner.reland(new AbortController().signal);
+    expect(fake.calls).toEqual([
+      'render', 'lay:harbor',
+      'render', `takeSnapshot:${personaKey(ASH)}`, 'land:trait',
+      'render', `takeSnapshot:${personaKey(ASH)}`, 'land:persona',
+      'render', `takeSnapshot:${personaKey(MIRA)}`, 'land:travel',
+      'write',
+    ]);
+    expect(landed.map((l) => [l.kind, l.persona])).toEqual([
+      ['trait', personaKey(ASH)], ['persona', personaKey(MIRA)], ['travel', personaKey(MIRA)],
+    ]);
+    expect(fake.render().map((e) => [e.id, e.facts, e.snapshots])).toEqual([['e1', BOLD, ['s1']], ['e2', TO_MIRA, ['s2']], ['e3', TRAVEL, ['s3']]]);
+  });
+
+  it('never runs an act-only extra', async () => {
+    const { fake, runner } = relandSetup(LIST);
+    await runner.reland(new AbortController().signal);
+    expect(fake.calls.filter((call) => call.startsWith('actOnly'))).toEqual([]);
+  });
+
+  it('drops an entry that cannot land again, with one log line for its repeats', async () => {
+    const { fake, runner } = relandSetup([entry('e1', BOLD, ['b1', 'b2']), entry('e2', TRAVEL, ['b3'])], { unlanded: ['trait'] });
+    await runner.reland(new AbortController().signal);
+    expect(fake.calls.filter((call) => call === 'land:trait')).toHaveLength(2);
+    expect(fake.calls.filter((call) => call.startsWith('log:'))).toEqual([`log:${i18n.t(($) => $.play.gameView.log.notLandedAgain, { action: entryLine({ facts: BOLD, count: 1 }) })}`]);
+    expect(fake.render().map((e) => e.facts)).toEqual([TRAVEL]);
+  });
+
+  it('chains a clock entry from the re-rolled turn’s end, through the clock handler with the stop signal', async () => {
+    const { fake, runner, landed } = relandSetup([entry('e1', { kind: 'clock', from: 8, to: 10 }, ['b1'])]);
+    fake.game.now = 20;
+    const play = new AbortController();
+    await runner.reland(play.signal);
+    expect(landed).toEqual([{ kind: 'clock', persona: personaKey(MIRA), signal: play.signal }]);
+    expect(fake.render().map((e) => e.facts)).toEqual([{ kind: 'clock', from: 20, to: 22 }]);
+  });
+
+  it('is busy while it runs, with no guard', async () => {
+    const run = deferred();
+    const { fake, runner } = relandSetup([entry('e1', BOLD, ['b1'])], { runs: () => run.promise });
+    fake.flags.aiRuns = true;
+    const done = runner.reland(new AbortController().signal);
+    expect(runner.busy()).toBe(true);
+    await settle();
+    expect(runner.busy()).toBe(true);
+    run.resolve();
+    await done;
+    await settle();
+    expect(runner.busy()).toBe(false);
+  });
+
+  const STOPS = [
+    ['the stop signal', (play: AbortController) => play.abort()],
+    ['the view leaving', (_: AbortController, fake: FakeRunnerPort) => { fake.flags.viewLeft = true; }],
+    ['dispose', (_: AbortController, __: FakeRunnerPort, runner: ActionListRunner) => runner.dispose()],
+  ] as const;
+
+  it.each(STOPS)('leaves the list as it was at %s during the last entry’s runs', async (_, stop) => {
+    const run = deferred();
+    const one = [entry('e1', BOLD, ['b1'])];
+    const { fake, runner } = relandSetup(one, { runs: () => run.promise });
+    const play = new AbortController();
+    const done = runner.reland(play.signal);
+    await settle();
+    stop(play, fake, runner);
+    run.resolve();
+    await done;
+    expect(fake.calls).not.toContain('write');
+    expect(fake.render()).toEqual(one);
+  });
+
+  it.each(STOPS)('logs no drop at %s during the runs of an entry’s last repeat after an unlanded one', async (_, stop) => {
+    const run = deferred();
+    const twice = [entry('e1', BOLD, ['b1', 'b2'])];
+    const { fake, runner } = relandSetup(twice);
+    let repeats = 0;
+    fake.handlers.trait = { land: (facts) => (++repeats === 1 ? 'unlanded' : { facts, runs: run.promise }) };
+    const play = new AbortController();
+    const done = runner.reland(play.signal);
+    await settle();
+    expect(repeats).toBe(2);
+    stop(play, fake, runner);
+    run.resolve();
+    await done;
+    expect(fake.calls.filter((call) => call.startsWith('log:'))).toEqual([]);
+  });
+
+  it.each(STOPS)('stops at %s, lands nothing more and leaves the list as it was', async (_, stop) => {
+    const run = deferred();
+    const { fake, runner } = relandSetup(LIST, { runs: () => run.promise });
+    const play = new AbortController();
+    const done = runner.reland(play.signal);
+    await settle();
+    expect(fake.calls.filter((call) => call.startsWith('land:'))).toEqual(['land:trait']);
+    stop(play, fake, runner);
+    run.resolve();
+    await done;
+    expect(fake.calls.filter((call) => call.startsWith('land:'))).toEqual(['land:trait']);
+    expect(fake.calls).not.toContain('write');
+    expect(fake.render()).toEqual(LIST);
+  });
+
+  it('lands nothing when the list is empty', async () => {
+    const { fake, runner } = relandSetup([]);
+    await runner.reland(new AbortController().signal);
+    expect(fake.calls).toEqual(['render']);
+  });
+});
+
+describe('the page reads', () => {
+  const state = (fields: Partial<GameState>) => fields as unknown as GameState;
+  const live = state({
+    locationId: 'market', entityPositions: { ash: 'market' }, gameTime: 30, playerNotes: 'mine', choices: ['Go'],
+    fullMessageHistory: [], gameplayText: 'typed',
+  });
+  const entry = (id: string, facts: ListedActionFacts, snapshot: string): ListedAction<string> =>
+    ({ id, facts, count: 1, hidden: false, snapshots: [snapshot] });
+  function pages(list: ListedAction<string>[]) {
+    const fake = fakeRunnerPort(list);
+    fake.render();
+    fake.states.b1 = state({ locationId: 'harbor', weather: 'rain', entityPositions: { ash: 'harbor' }, gameTime: 10, playerNotes: 'old' });
+    fake.states.b2 = state({ locationId: 'harbor', weather: 'fog', gameTime: 12, playerNotes: 'old' });
+    return createActionListRunner(() => fake.port);
+  }
+
+  it('gives a stat re-roll’s page the location, weather and cast from before the list, the rest live', () => {
+    const page = pages([entry('e1', { kind: 'travel', from: A, to: B }, 'b1'), entry('e2', { kind: 'clock', from: 10, to: 12 }, 'b2')]).statRerollPage(live);
+    expect(page).toMatchObject({ locationId: 'harbor', weather: 'rain', entityPositions: { ash: 'harbor' }, gameTime: 30, playerNotes: 'mine' });
+  });
+
+  it('gives a choices re-roll’s page the state before the first clock entry, with the turn and the hand-written text live', () => {
+    const page = pages([entry('e1', { kind: 'travel', from: A, to: B }, 'b1'), entry('e2', { kind: 'clock', from: 10, to: 12 }, 'b2')]).choicesRerollPage(live);
+    expect(page).toEqual({ ...state({ locationId: 'harbor', weather: 'fog', gameTime: 12 }), playerNotes: 'mine', gameplayText: 'typed', fullMessageHistory: [], choices: ['Go'] });
+  });
+
+  it('leave the live state as it is with no list, or no clock entry for the choices page', () => {
+    expect(pages([]).statRerollPage(live)).toBe(live);
+    expect(pages([entry('e1', { kind: 'travel', from: A, to: B }, 'b1')]).choicesRerollPage(live)).toBe(live);
   });
 });

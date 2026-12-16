@@ -9,11 +9,10 @@ import { useStatGatesOffAt, useViewedStatGatesOff } from '@/lib/useInPlayWorld';
 import { gatePick } from '@/lib/inPlayGates';
 import { playedEntityIds, scoped } from '@/lib/scope';
 import type { InventoryPanelSettle } from '@/components/game/useInventoryPanel';
-import { setRuntimeItem } from '@/lib/inventory/edit';
 import { ActionListTray } from '@/components/game/ActionListTray';
-import { createActionListRunner, createListCell, type ActionHandlers, type ActionInput, type ActionListRunner, type ActionListRunnerPort } from '@/lib/actionListRunner';
-import { inventoryHandler, inventoryHandlers, itemEditHandler, personaHandler, statEditHandler, type InventoryOpPort } from '@/lib/actionListHandlers';
-import { actionItemKey, clockOffsetOf, closeList, entryLine, mergingClockFrom, listCounts, recordSent, relandEntries, reopenSent, toggleHidden, toldActions, type ActionSnapshot, type ListedAction, type ListedActionFacts, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
+import { createActionListRunner, createListCell, handWrittenOf, type ActionHandlers, type ActionInput, type ActionListRunner, type ActionListRunnerPort } from '@/lib/actionListRunner';
+import { inventoryHandlers, itemEditHandler, personaHandler, statEditHandler, type InventoryOpPort } from '@/lib/actionListHandlers';
+import { clockOffsetOf, closeList, mergingClockFrom, listCounts, recordSent, reopenSent, toggleHidden, toldActions, type ActionSnapshot, type ListedAction, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
 import { useNarrationLayout } from '@/lib/useNarrationLayout';
 import { activeOwnedTraitIds, ownerPins, inPlayOwners, laterDiscovered, libraryUnder, allOwnerTrees } from '@/lib/ownedTraitsInPlay';
 import { recordOwnedModifiers, withOwnedRecorded, withPlayedLibraryPersonas, worldWithRecords, type RecordOwned } from '@/lib/ownedTraitState';
@@ -573,9 +572,6 @@ const SCRIPTED_PASSES = new Set(['narration', 'choices']);
 const isQuestionOpen = () => scriptPrompts.pending().some(({ request }) => !isNotice(request));
 // A replayed On Call run's host: asks go to the line; tells, shows and toasts stay as the turn recorded them (Q33).
 const replayedCallPrompts = tellHost(scriptPrompts, 'call', () => {}, () => {});
-
-/** What the player wrote by hand in `state`, which a restored snapshot keeps from the live game. */
-const handWrittenOf = ({ characterData, playerNotes, gameplayText }: GameState) => ({ characterData, playerNotes, gameplayText });
 
 /** Calls `render` only while mounted, so a closed dialog's body costs the parent's render nothing. */
 function RenderMounted({ render }: { render: () => React.ReactNode }) {
@@ -2446,12 +2442,12 @@ const GameViewer = ({
         },
         writeStoredTurn: patchLatestTurn,
         setClock: setGameTime,
-        armSnapshot: () => armTurnSnapshot(withoutListWorld),
+        armSnapshot: () => armTurnSnapshot((live) => listRunner?.statRerollPage(live) ?? live),
         holdNotes: (notes) => { memoryNotesRef.current = notes; },
         notes: setMemoryNotes,
         deletedIds: () => deletedIdsRef.current,
         diaryNames: () => diaryNames,
-        relandLiveList: () => relandLiveList(playSignal()),
+        relandLiveList: () => listRunner?.reland(playSignal()) ?? Promise.resolve(),
       },
       startRunningTurn: () => {
         const running = startRunningTurn('reroll');
@@ -2539,7 +2535,7 @@ const GameViewer = ({
       }
       if (!shown) return;
       patchLatestTurn({ ...shown, scriptBook: bookDifference });
-      armTurnSnapshot(withoutLiveClock);
+      armTurnSnapshot((live) => listRunner?.choicesRerollPage(live) ?? live);
     });
   };
 
@@ -6008,7 +6004,6 @@ const GameViewer = ({
   }, []);
   const subscribeListRunner = useCallback((listener: () => void) => listRunner?.subscribe(listener) ?? (() => {}), [listRunner]);
   const listBusy = useSyncExternalStore(subscribeListRunner, () => listRunner?.busy() ?? false);
-  const trackPanelRun = useCallback((run: Promise<unknown> | undefined) => listRunner?.track(run), [listRunner]);
   const takeActionSnapshot = useCallback((): ActionSnapshot => ({ state: saveCurrentGameState(), persona: personaRef ?? null }), [saveCurrentGameState, personaRef]);
   /** Restores the state from before a listed action (Q6). What the player wrote by hand since stays (Q29). */
   const restoreActionSnapshot = useCallback(({ state, persona: ref }: ActionSnapshot) => {
@@ -6417,7 +6412,7 @@ const GameViewer = ({
   };
   inventoryPortRef.current = inventoryPort;
   /** The Runner's handler for each kind that enters through it. */
-  const listHandlers: ActionHandlers = {
+  const listHandlers: ActionHandlers<ActionSnapshot> = {
     ...inventoryHandlers(inventoryPort),
     stat: statEditHandler({
       globalStats: () => rawGlobalStats, entityStats: () => entityStats,
@@ -6431,7 +6426,7 @@ const GameViewer = ({
       },
       undone: (facts) => setItemRedos((now) => withUndoneEdit(now, facts)),
     }),
-    clock: { land: (facts) => ({ facts, runs: landClockAt(facts.from, facts.to) }) },
+    clock: { land: (facts, again) => ({ facts, runs: landClockAt(facts.from, facts.to, again?.signal) }) },
     trait: {
       land: (facts) => {
         const runs = switchTraitNow(facts.trait.id, facts.enabled, facts.owner?.id ?? null, facts.trait.name);
@@ -6449,8 +6444,9 @@ const GameViewer = ({
     },
     persona: personaHandler({
       world: () => gatedWorld(),
+      worldBefore: ({ state, persona: held }: ActionSnapshot) => ({ from: gatedWorld(held ?? { source: 'none' }), seeded: state.seededOwnerIds ?? null }),
       set: setPersonaRef,
-      settle: (ref, name, from) => settlePersonaRef.current(ref, name, from),
+      settle: (ref, name, from, seeded) => settlePersonaRef.current(ref, name, from, seeded),
       clearRedos: () => setItemRedos(NO_ITEM_REDOS),
     }),
     travel: {
@@ -6468,137 +6464,28 @@ const GameViewer = ({
     writeList: listCell.write,
     aiRuns: () => isWaitingForAI,
     viewingPast: () => isViewingPast,
-    takeSnapshot: takeActionSnapshot,
+    viewLeft: () => !mounted.current,
+    takeSnapshot: (held) => (held === undefined ? takeActionSnapshot() : { ...takeActionSnapshot(), persona: held }),
     restoreSnapshot: restoreActionSnapshot,
+    stateOf: (snapshot) => snapshot.state,
+    personaOf: (snapshot) => snapshot.persona,
+    livePersona: () => personaRef ?? null,
     handlers: () => listHandlers,
     newId: randomUUID,
-  };
-
-  /** Lays the location, weather and cast of `state` on the live game: where they stood before the live entries. */
-  const layListWorld = (state: GameState) => {
-    const location = locations.find((loc) => loc.id === state.locationId);
-    if (location) {
-      currentLocationRef.current = location;
-      setCurrentLocation(location);
-    }
-    weatherRef.current = state.weather ?? 'clear';
-    setWeather(weatherRef.current);
-    applyFollowerState(snapshotBook(state));
-  };
-  /**
-   * Lands one repeat of a live entry again over the live game (Q16): its facts as it landed now. `persona` is the
-   * persona the entry moved to.
-   */
-  const landEntryAgain = async ({ facts, snapshots }: ListedAction<ActionSnapshot>, persona: PersonaRef): Promise<ListedActionFacts | 'unlanded'> => {
-    switch (facts.kind) {
-      case 'stat': {
-        if (!facts.owner) {
-          const held = rawGlobalStats.find((s) => s.id === facts.stat.id);
-          if (!held) return 'unlanded';
-          if (held.value !== facts.to) commitManualStatEdit(rawGlobalStats.map((s) => (s === held ? { ...s, value: facts.to } : s)));
-          return { ...facts, from: held.value };
-        }
-        const from = entityStats[facts.owner.id]?.find((s) => s.id === facts.stat.id)?.value;
-        if (from === undefined) return 'unlanded';
-        if (from !== facts.to) commitManualEntityStatEdit(facts.owner.id, facts.stat.id, facts.to);
-        return { ...facts, from };
+    clockNow: () => gameTime,
+    calendar: () => calendar,
+    layWorld: (state) => {
+      const location = locations.find((loc) => loc.id === state.locationId);
+      if (location) {
+        currentLocationRef.current = location;
+        setCurrentLocation(location);
       }
-      case 'trait': {
-        const runs = switchTraitNow(facts.trait.id, facts.enabled, facts.owner?.id ?? null, facts.trait.name);
-        if (!runs) return 'unlanded';
-        await runs;
-        return facts;
-      }
-      case 'option': {
-        const option = midGameOptions(worldOptions).find((o) => o.id === facts.option.id);
-        const value = option ? optionValueOfRef(option, facts.to.id) : null;
-        if (!option || value === null) return 'unlanded';
-        const from = optionValue(option, worldOptionValues);
-        if (from !== value) await setOptionNow(option, value);
-        return { ...facts, from: optionValueRef(option, from) };
-      }
-      case 'travel': {
-        const to = locations.find((loc) => loc.id === facts.to.id);
-        if (!to || to.id === currentLocation?.id || !inPlay.canEnter(currentLocation?.id, to.id)) return 'unlanded';
-        changeLocation(to);
-        return { ...facts, from: currentLocation ? { id: currentLocation.id, name: resolvePH(currentLocation.name) } : null };
-      }
-      case 'persona': {
-        // The re-roll laid the pre-turn stats, traits and items, so the handover runs again from the persona before it.
-        const before = snapshots[0];
-        if (!before) return 'unlanded';
-        await settlePersonaTraits(persona, facts.to.name, gatedWorld(before.persona ?? { source: 'none' }), before.state.seededOwnerIds ?? null);
-        return facts;
-      }
-      case 'edit': {
-        const item = liveRuntimeItemsRef.current.find((r) => actionItemKey({ kind: 'runtime', runtimeItemId: r.id }) === facts.item.key);
-        if (!item) return 'unlanded';
-        const edited = setRuntimeItem(item, { description: facts.description?.to, slotIds: facts.slotIds?.to });
-        if (!edited) return facts;
-        liveRuntimeItemsRef.current = liveRuntimeItemsRef.current.map((r) => (r.id === item.id ? edited.item : r));
-        setRuntimeItems(liveRuntimeItemsRef.current);
-        return { kind: 'edit', item: facts.item, ...edited.fields };
-      }
-      default: {
-        if (!('item' in facts)) return 'unlanded';
-        const port = inventoryPortRef.current;
-        if (!port) return 'unlanded';
-        const landing = inventoryHandler(port).land(facts);
-        if (landing === 'unlanded') return 'unlanded';
-        await landing.runs;
-        return landing.facts;
-      }
-    }
-  };
-  const listReland = {
-    list: actionList, now: gameTime, calendar, persona: personaRef, landClock: landClockAt, land: landEntryAgain, lay: layListWorld, snapshot: takeActionSnapshot,
-  };
-  // The latest render's, which a re-roll reads after each of its landings renders.
-  const listRelandRef = useRef(listReland);
-  listRelandRef.current = listReland;
-  /** Lands every live entry again on the re-rolled turn, after its page snapshot renders (Q14, Q16). */
-  const relandLiveList = (play: AbortSignal) => {
-    const left = () => play.aborted || !mounted.current;
-    const run = (async () => {
-      // The page snapshot's effect is declared before this wait's, so the page commits first.
-      await awaitLandedWrites();
-      const { list, now, calendar: at, lay, persona: live } = listRelandRef.current;
-      const before = beforeLiveList(list);
-      if (!before || left()) return;
-      // Each entry's persona after it: the next entry's before, or the live one for the last.
-      const personaAfter = new Map(list.map((entry, i) =>
-        [entry.id, (i + 1 < list.length ? list[i + 1].snapshots[0]?.persona : live) ?? { source: 'none' as const }]));
-      lay(before);
-      const relanded = await relandEntries(list, now, {
-        // The re-roll leaves the persona as it is now, so each snapshot takes the persona from before its entry.
-        snapshot: async (entry) => {
-          await awaitLandedWrites();
-          return { ...listRelandRef.current.snapshot(), persona: entry.snapshots[0]?.persona ?? null };
-        },
-        landClock: async (from, to) => !left() && listRelandRef.current.landClock(from, to, play),
-        land: async (entry) => (left() ? 'left' : listRelandRef.current.land(entry, personaAfter.get(entry.id)!)),
-        dropped: (entry) => !left() && addSystemLogEntry(i18n.t(($) => $.play.gameView.log.notLandedAgain, { action: entryLine({ ...entry, count: 1 }) })),
-      }, at);
-      if (relanded && !left()) setActionList(relanded);
-    })();
-    // The list and the send wait for it, a Stop included.
-    trackPanelRun(run);
-    return run;
-  };
-  /** The state before the first live entry. */
-  const beforeLiveList = (list: typeof actionList) => list[0]?.snapshots[0]?.state;
-  /** `live` with the location, weather and cast from before the live entries: a stat re-roll's page (Q16). */
-  const withoutListWorld = (live: GameState): GameState => {
-    const before = beforeLiveList(listRelandRef.current.list);
-    if (!before) return live;
-    const { locationId, weather, entityPositions, uniqueStates, genericStates, entityHides } = before;
-    return { ...live, locationId, weather, entityPositions, uniqueStates, genericStates, entityHides };
-  };
-  /** `live` as a choice re-roll's page keeps it: the state before the live clock entries, with the turn and the
-   *  player's own text as they stand now (Q14). */
-  const withoutLiveClock = (live: GameState): GameState => {
-    const before = listRelandRef.current.list.find((entry) => entry.facts.kind === 'clock')?.snapshots[0]?.state;
-    return before ? { ...before, ...handWrittenOf(live), fullMessageHistory: live.fullMessageHistory, choices: live.choices } : live;
+      weatherRef.current = state.weather ?? 'clear';
+      setWeather(weatherRef.current);
+      applyFollowerState(snapshotBook(state));
+    },
+    awaitRender: awaitLandedWrites,
+    log: addSystemLogEntry,
   };
 
   const isInitialized = useRef(false);

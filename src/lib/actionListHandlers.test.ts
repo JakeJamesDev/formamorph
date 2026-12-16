@@ -5,7 +5,7 @@ import { applyInventoryOps, type InventoryOp } from '@/lib/inventory';
 import { createActionListRunner } from '@/lib/actionListRunner';
 import { fakeRunnerPort } from '@/lib/actionListRunnerFakePort';
 import type { ListedActionFacts } from '@/lib/actionList';
-import type { EntityStatValues, Item, ItemInstance, PersonaRef, PlayerStat, RuntimeItem } from '@/types';
+import type { EntityStatValues, GameState, Item, ItemInstance, PersonaRef, PlayerStat, RuntimeItem } from '@/types';
 
 const stat = (id: string, value: number): PlayerStat => ({ id, name: id, type: 'number', description: '', min: 0, max: 100, value, regen: 0, descriptors: [] });
 
@@ -31,10 +31,13 @@ function setup({ stale = false } = {}) {
     undone,
   });
   const runner = createActionListRunner(() => fake.port);
+  for (const id of ['s1', 's2', 's3']) fake.states[id] = {} as GameState;
   // `listed` also renders the queued list writes, which the Runner's undo reads.
   const listed = () => fake.render().map((entry) => entry.facts);
   return {
-    runner, listed, revertPage, undone, commitGlobal, commitEntity,
+    runner, fake, listed, revertPage, undone, commitGlobal, commitEntity,
+    /** A re-roll moving Calm under the list. */
+    setCalm: (value: number) => { globals = [stat('calm', value)]; },
     calm: () => globals[0].value, nerve: () => entities.ash[0].value, items: () => items,
   };
 }
@@ -98,6 +101,29 @@ describe('a stat edit', () => {
     game.listed();
     game.runner.undo();
     expect(game.revertPage).toHaveBeenLastCalledWith('ash', 'nerve', 40);
+  });
+
+  it('re-lands a stat already at its target with no commit, and keeps its entry (Q21)', async () => {
+    const game = setup();
+    game.runner.act(calmTo(50, 70));
+    game.runner.act(nerveTo(40, 65));
+    game.listed();
+    game.commitGlobal.mockClear();
+    game.commitEntity.mockClear();
+    await game.runner.reland(new AbortController().signal);
+    expect(game.commitGlobal).not.toHaveBeenCalled();
+    expect(game.commitEntity).not.toHaveBeenCalled();
+    expect(game.listed()).toEqual([calmTo(70, 70), nerveTo(65, 65)]);
+  });
+
+  it('re-lands a stat the re-roll moved from the held value', async () => {
+    const game = setup();
+    game.runner.act(calmTo(50, 70));
+    game.listed();
+    game.setCalm(55);
+    await game.runner.reland(new AbortController().signal);
+    expect(game.calm()).toBe(70);
+    expect(game.listed()).toEqual([calmTo(55, 70)]);
   });
 });
 
@@ -234,17 +260,23 @@ describe('a persona change', () => {
   function setup() {
     let persona = ASH;
     let finish = () => {};
-    const settles = vi.fn((_ref: PersonaRef, _name: string | null, _from: string) =>
+    const settles = vi.fn((_ref: PersonaRef, _name: string | null, _from: string, _seeded?: readonly string[] | null) =>
       new Promise<void>((resolve) => { finish = resolve; }));
     const clearRedos = vi.fn();
     const fake = fakeRunnerPort();
-    fake.port.takeSnapshot = () => personaKey(persona);
+    const set = vi.fn((ref: PersonaRef) => { persona = ref; });
+    const refOf = (snapshot: string) => [ASH, MIRA, WREN].find((ref) => personaKey(ref) === snapshot) ?? null;
+    fake.port.takeSnapshot = (held) => personaKey(held === undefined ? persona : held ?? { source: 'none' });
+    fake.port.personaOf = refOf;
+    fake.port.livePersona = () => persona;
+    for (const ref of [ASH, MIRA, WREN]) fake.states[personaKey(ref)] = {} as GameState;
     fake.port.restoreSnapshot = (snapshot) => { persona = [ASH, MIRA, WREN].find((ref) => personaKey(ref) === snapshot) ?? persona; };
     fake.handlers.persona = personaHandler({
-      world: () => `world under ${personaKey(persona)}`, set: (ref) => { persona = ref; }, settle: settles, clearRedos,
+      world: () => `world under ${personaKey(persona)}`, set, settle: settles, clearRedos,
+      worldBefore: (snapshot) => ({ from: `world under ${snapshot}`, seeded: [`seeded at ${snapshot}`] }),
     });
     const runner = createActionListRunner(() => fake.port);
-    return { runner, fake, settles, clearRedos, persona: () => persona, finish: () => finish() };
+    return { runner, fake, settles, clearRedos, set, persona: () => persona, finish: () => finish() };
   }
 
   it('snapshots the old persona, then sets the new one and settles it from the old world', async () => {
@@ -314,5 +346,42 @@ describe('a persona change', () => {
     game.runner.dispose();
     game.runner.personaLoaded(personaKey(WREN));
     expect(game.settles).not.toHaveBeenCalled();
+  });
+
+  it('re-lands from the state before the entry onto the persona after it, with no set, no wait and no redo clear', async () => {
+    const game = setup();
+    game.runner.act(change(ASH, MIRA));
+    game.finish();
+    await settle();
+    game.fake.render();
+    game.set.mockClear();
+    game.settles.mockClear();
+    const done = game.runner.reland(new AbortController().signal);
+    await settle();
+    expect(game.settles).toHaveBeenCalledWith(MIRA, 'Mira', `world under ${personaKey(ASH)}`, [`seeded at ${personaKey(ASH)}`]);
+    game.finish();
+    await done;
+    expect(game.set).not.toHaveBeenCalled();
+    expect(game.clearRedos).toHaveBeenCalledTimes(1);
+    const { ref: _ref, ...facts } = change(ASH, MIRA);
+    expect(game.fake.render().map((entry) => entry.facts)).toEqual([facts]);
+  });
+
+  it('finishes re-landing a library persona that is no longer live, with no load to wait for', async () => {
+    const game = setup();
+    game.runner.act(change(ASH, WREN));
+    game.runner.personaLoaded(personaKey(WREN));
+    game.finish();
+    await settle();
+    game.fake.render();
+    game.runner.act(change(WREN, MIRA));
+    game.finish();
+    await settle();
+    game.fake.render();
+    game.settles.mockImplementation(() => Promise.resolve());
+    await game.runner.reland(new AbortController().signal);
+    expect(game.runner.busy()).toBe(false);
+    expect(game.settles).toHaveBeenCalledWith(WREN, 'Wren', `world under ${personaKey(ASH)}`, [`seeded at ${personaKey(ASH)}`]);
+    expect(game.fake.render()).toHaveLength(2);
   });
 });
