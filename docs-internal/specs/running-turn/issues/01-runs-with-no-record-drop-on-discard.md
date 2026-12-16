@@ -1,6 +1,6 @@
 # 01: Runs With No Record Drop on Discard
 
-Status: ready-for-human
+Status: done
 Source: close review 2026-12-16: an item or Each Turn run with no Running Turn lands over a later turn's discard (R3)
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

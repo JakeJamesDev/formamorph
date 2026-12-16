@@ -1,7 +1,7 @@
 # Spec: Running Turn
 
-Status: ready-for-human
-Status note: 2026-12-16 · from an architecture review. Blocks `turn-replay`. Revised after an adversarial review; R1, R2, R3 and R5 changed, and R8 to R10 are new. The owner approved the changes on 2026-12-16.
+Status: done
+Status note: 2026-12-16 · spec landing 10afd5998, ticket 01 · last landing 7695f38a9 · Review: one blocking gap fixed by ticket 01; spec text corrected. 3 gaps deferred to the backlog. Closed red: RemoteWorldDetailsModal.changelog.test.tsx, ourGlyphs.motion.test.tsx (both pass alone; outside this effort).
 
 ## Problem Statement
 
@@ -122,7 +122,7 @@ Players see no change.
 
 **Not verified**
 
-- A run started with no record (between turns, or under a turn that landed) that is still running when a later turn is discarded. Before, the discard's count bump dropped it. Now it lands over the put-back items (R3: only a discarded record silences a run). No test covers that case either way.
+- A run started with no record (between turns, or under a turn that landed) that is still running when a later turn is discarded. Ticket 01 (7695f38a9) restores the drop when that discard puts Item Instances back, with tests.
 
 **For you**
 

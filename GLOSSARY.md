@@ -560,7 +560,7 @@ The ordered application of a **Turn Commit** to the game: output-script writes, 
 _Avoid_: apply step, turn apply, commit handler
 
 **Running Turn**:
-The record of one turn in flight, from send until its **Turn Landing** ends or it is discarded: where its scripts read the place, cast, clock and memories, what a discard puts back, and the run state it carries from one run to the next. None exists between turns or during a choices re-roll, where runs read the live game. A stat re-roll runs as one; a clock edit does not. A run whose Running Turn was discarded writes nothing. The Effect time, the held writes and the choices hold are not part of it.
+The record of one turn in flight, from send until its **Turn Landing** ends or it is discarded: where its scripts read the place, cast, clock and memories, what a discard puts back, and the run state it carries from one run to the next. None exists between turns or during a choices re-roll, where runs read the live game. A stat re-roll runs as one; a clock edit does not. A run whose Running Turn was discarded writes nothing. So does a run with no Running Turn, or a landed one, once a later discard puts Item Instances back. The Effect time, the held writes and the choices hold are not part of it.
 _Avoid_: turn refs, current turn state
 
 **Turn Replay**:
