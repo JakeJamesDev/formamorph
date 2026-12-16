@@ -45,6 +45,73 @@ const envelope = (id: string, current: GameState, history: GameState[] = [curren
   messageHistory: [{ role: 'user', content: 'START GAME' }],
 });
 
+/** A turn of the 3.9.0 record's history. */
+const shippedTurn = (turnId: string, narration: string) => JSON.stringify({ narration, choices: ['Wait.'], stat_changes: [], turnId });
+
+/** A state as 3.9.0's saveGame wrote it, keys in its order: no Modifier ledger, the item rows' deltas in the item
+ *  ledger and on the stat, and the trait records under `appliedTraitValues`. */
+const shippedState = (gameTime: number, previousStateIndex: number | null = 0): Record<string, unknown> => ({
+  globalStats: [{ ...numberStat('grit', 'Grit', 45), max: 105, baseMin: 0, baseMax: 100, baseRegen: 0 }],
+  globalTraits: [{ id: 'steady', name: 'Steady', modifiers: [{ statId: 'grit', value: 5, type: 'max' }] }],
+  appliedTraitValues: { global: { steady: { grit: 5 } } },
+  ownedTraits: { wren: { chosen: ['brave'] } },
+  entityStats: { wren: [{ ...numberStat('calm', 'Calm', 58), max: 105, baseMin: 0, baseMax: 100, baseRegen: 0, itemDelta: { max: 5 } }] },
+  entityPositions: { wren: 'pier' },
+  metEntities: ['wren'],
+  strangerAliases: { bram: 'the cook' },
+  entityStatChanges: { wren: { calm: 2 } },
+  itemInstances: [{ id: 'lamp-1', item: { kind: 'item', itemId: 'lamp' }, where: { kind: 'entity', id: 'wren' }, quantity: 1, visibility: 'visible' }],
+  itemEffects: {
+    applied: { 'owned:wren:lamp': { ownerId: 'wren', itemId: 'lamp', timing: 'owned', values: {} } },
+    firstObtained: { wren: ['lamp'] },
+    timed: { 'wren:lamp:glow': { row: 'stat', ownerId: 'wren', itemId: 'lamp', rowId: 'glow', endsAt: gameTime + 1, values: { calm: 2 } } },
+  },
+  visibleEntities: [{ name: 'Wren', revealed: true }],
+  discoveredEntities: [],
+  suppressedCharacterNames: ['Stranger'],
+  logEntries: [{ text: 'You arrive at the pier.', gameTime: 0, repeat: 0, kind: 'world' }],
+  gameplayText: 'Wren sets down a lamp.',
+  locationId: 'pier',
+  gameTime,
+  startHour: 7,
+  weather: 'rain',
+  playerStartLocationId: 'pier',
+  characterData: null,
+  choices: ['Wait.', 'Leave.'],
+  isGameStarted: true,
+  timestamp: '2026-05-01T00:00:00.000Z',
+  worldName: null,
+  playerNotes: 'Ask Wren about the lamp.',
+  previousStateIndex,
+  stateVersion: 2,
+});
+
+const shippedSnapshot = () => ({ state: shippedState(89), persona: null });
+const shippedUse = () => ({
+  id: 'use-lamp', facts: { kind: 'use', item: { key: 'item:lamp', name: 'Lamp' }, instanceId: 'lamp-1' }, count: 1, hidden: false,
+  snapshots: [shippedSnapshot()],
+});
+
+/** A save as 3.9.0 wrote it, with a live Listed Action and the newest turn's sent list. 3.9.0 named the world on the
+ *  current state alone. The shape predates the save types, so it is cast through `unknown`. */
+export const SHIPPED_RECORD = {
+  id: 'shipped', name: 'Shipped', worldId: 'fixture-world',
+  messageHistory: [
+    { role: 'user', content: 'START GAME' },
+    { role: 'assistant', content: shippedTurn('turn-1', 'The pier creaks under the tide.') },
+    { role: 'user', content: 'I wait.' },
+    { role: 'assistant', content: shippedTurn('turn-2', 'Wren sets down a lamp.') },
+  ],
+  currentState: { ...shippedState(90), worldName: 'Sedge Landing' },
+  stateHistory: [shippedState(60, null), shippedState(90)],
+  version: '3.9.0',
+  dictionaries: [{ id: 'harbor', name: 'Harbor', entries: [] }],
+  memoryPins: { 'turn-1': 'keep' },
+  memoryNotes: [{ id: 'note-1', text: 'Wren owes a favor.', anchorTurn: 2 }],
+  sentActions: { 'turn-2': { told: true, entries: [shippedUse()], after: shippedSnapshot() } },
+  actionList: [shippedUse()],
+} as unknown as SaveRecord;
+
 /** A stored record and the world it loads against. */
 export interface WorldFitCase {
   record: SaveRecord;

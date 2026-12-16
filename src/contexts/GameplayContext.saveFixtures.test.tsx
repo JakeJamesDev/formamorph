@@ -3,19 +3,21 @@ import 'fake-indexeddb/auto';
 import type { ReactNode } from 'react';
 import { act, cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { deleteSaveRecord, getAllSaveRecords } from '@/components/modals/dbUtils';
+import { copySaveRecord, deleteSaveRecord, getAllSaveRecords, getSaveRecord } from '@/components/modals/dbUtils';
 import { withStoredFormat } from '@/lib/contentFormat';
 import { flattenNestedGameStates, type NestedState } from '@/lib/saveConversion';
 import { setGameplayText } from '@/lib/gameplayTextStore';
 import { APP_VERSION } from '@/lib/version';
-import type { SaveRecord } from '@/types';
+import type { SaveRecord, World } from '@/types';
 import {
-  CAPTURING, captureLoad, decode, encode, mountGameplay, openWorld, play, storedText, writeStored,
+  CAPTURING, captureLoad, decode, encode, loadStored, mountGameplay, openWorld, play, storedText, writeStored,
   type LoadedState, type ShownToast,
 } from '@/test/saveFixtures/harness';
 import { FULL_PLAYTHROUGH, ILLUSTRATED_PLAYTHROUGH, type Playthrough } from '@/test/saveFixtures/playthroughs';
-import { NESTED_RECORD, NUMERIC_ENVELOPE_RECORD, RAW_RECORD, SUPPORTER_COPY, WORLD_FIT_CASES } from '@/test/saveFixtures/records';
-import { BASE_WORLD } from '@/test/saveFixtures/worlds';
+import {
+  NESTED_RECORD, NUMERIC_ENVELOPE_RECORD, RAW_RECORD, SHIPPED_RECORD, SUPPORTER_COPY, WORLD_FIT_CASES,
+} from '@/test/saveFixtures/records';
+import { BASE_WORLD, loadArgsOf, SHIPPED_WORLD } from '@/test/saveFixtures/worlds';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 // Record ids count up from the start of each test, so a written record is the same on every run.
@@ -162,9 +164,60 @@ describe('each world fit, loaded through the provider', () => {
   });
 });
 
+/** The name both generations save under, unlike either input's, so a reload's log line never merges. */
+const RESAVED = 'Resaved';
+
+/** Loads `record` into a fresh provider, saves it over itself, and returns what storage holds. */
+async function loadAndSave(record: SaveRecord, world: World): Promise<SaveRecord> {
+  cleanup();
+  setGameplayText('');
+  const live = mountGameplay();
+  const args = loadArgsOf(await openWorld(live, world));
+  await copySaveRecord(record);
+  expect(await loadStored(live, record.id, args)).toBe(true);
+  let saved = false;
+  await act(async () => {
+    saved = await live().gameplay.saveGame(RESAVED, 'Sedge Landing', 'fixture-world', record.id, { includeSceneImages: true });
+  });
+  expect(saved).toBe(true);
+  return (await getSaveRecord(record.id))!;
+}
+
+/** `again` without the log line its load added, which must be the one thing its log has beyond `first`'s. */
+function withoutLoadLine(again: SaveRecord, first: SaveRecord): SaveRecord {
+  const log = again.currentState.logEntries;
+  expect(log).toHaveLength(first.currentState.logEntries.length + 1);
+  expect(log.at(-1)?.text).toBe(`Game loaded from "${RESAVED}"`);
+  return { ...again, currentState: { ...again.currentState, logEntries: log.slice(0, -1) } };
+}
+
+/** `record` as the text an export writes, its app version marked. An `undefined` property is not in it. */
+const exportText = (record: SaveRecord): string => `${JSON.stringify(asStored(record), null, 2)}\n`;
+
+/** Every key path `value` holds, sorted, the `undefined`-valued ones included. */
+const keyPaths = (value: unknown, at = ''): string[] => (value && typeof value === 'object'
+  ? Object.entries(value).flatMap(([key, child]) => [`${at}/${key}`, ...keyPaths(child, `${at}/${key}`)]).sort()
+  : []);
+
+describe('a save, loaded and saved again, keeps its bytes', () => {
+  it.each([
+    ['a 3.9.0 save', 'resaved-3.9.0', () => SHIPPED_RECORD, SHIPPED_WORLD],
+    ['a current save with Listed Actions and sent actions', 'resaved-current', () => writtenRecord('full'), BASE_WORLD],
+  ] as const)('%s', async (_case, golden, input, world) => {
+    const first = await loadAndSave(input(), world);
+    const path = `written/${golden}.json`;
+    if (CAPTURING) await writeStored(path, exportText(first));
+    expect(exportText(first)).toBe(storedText(path));
+    const again = withoutLoadLine(await loadAndSave(first, world), first);
+    expect(exportText(again)).toBe(exportText(first));
+    expect(keyPaths(again)).toEqual(keyPaths(first));
+  });
+});
+
 describe('the stored records', () => {
   const all = (): unknown[] => [
-    ...['full', 'empty', 'autosave', 'with-images', 'without-images'].map(writtenRecord),
+    ...['full', 'empty', 'autosave', 'with-images', 'without-images', 'resaved-3.9.0', 'resaved-current'].map(writtenRecord),
+    SHIPPED_RECORD,
     NESTED_RECORD, RAW_RECORD, NUMERIC_ENVELOPE_RECORD, ...Object.values(WORLD_FIT_CASES).map(({ record, world }) => [record, world]),
   ];
 

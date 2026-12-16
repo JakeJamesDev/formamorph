@@ -50,6 +50,19 @@ export const ADDED_STAT_WORLD = world('fixture-world', {
   entities: [{ ...WREN, stats: [stat('calm', 'Calm'), stat('nerve', 'Nerve')] }, BRAM, MARA],
 });
 
+/** The base world as 3.9.0 wrote it, with a timed, a held and a first-obtain row on the Lamp. */
+export const SHIPPED_WORLD = world('fixture-world', {
+  items: [{
+    id: 'lamp', name: 'Lamp', traitEffects: [], equipRequires: [],
+    statEffects: [
+      { id: 'glow', statId: 'calm', facet: 'value', timing: 'used', amount: 2, op: 'add', duration: { kind: 'time', hours: 1 } },
+      { id: 'hum', statId: 'calm', facet: 'max', timing: 'owned', amount: 5, op: 'add' },
+      { id: 'new', statId: 'calm', facet: 'value', timing: 'firstObtain', amount: 1, op: 'add' },
+    ],
+  // 3.9.0's item shape, which `Item` does not type.
+  }] as unknown as Item[],
+});
+
 /** The world's Avatar store from before per-entity Avatars. The file holds no model bytes. */
 const OLD_AVATAR_STORE: WorldVrmStore = { [LEGACY_VRM_ID]: { name: 'Wren', file: { data: 'data:model/vrm;base64,', type: 'model/vrm', name: 'Wren.vrm' } } };
 
