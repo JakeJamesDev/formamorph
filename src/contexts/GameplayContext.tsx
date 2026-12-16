@@ -2,6 +2,7 @@ import { randomUUID } from "@/lib/uuid";
 import {
   createContext, useContext, useState, useRef, useCallback, useEffect, useMemo, useLayoutEffect, type ReactNode, type SetStateAction,
 } from 'react';
+import { calendarOf } from '@/lib/playReads';
 import {
   createPlaythroughStore, NO_BODIES, NO_CODE_PINS, NO_ITEM_EFFECTS, NO_ITEM_INSTANCES, NO_MEDIA_OVERRIDES,
   type PlaythroughState, type PlaythroughStore,
@@ -167,7 +168,7 @@ function useProvideGameplay(store: PlaythroughStore) {
   // opening, which is what makes "never asked" and "asked before this feature existed" the same code path
   // as the shipped default rather than a special case at each call site.
   const calendar = useMemo<WorldCalendar | undefined>(
-    () => (startHour !== null ? { startHour } : undefined),
+    () => calendarOf(startHour),
     [startHour],
   );
   const entityFollowers = useMemo(() => followerIds(uniqueStates), [uniqueStates]);

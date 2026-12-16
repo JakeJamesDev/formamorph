@@ -6,6 +6,11 @@ import {
 } from '@/lib/inventory';
 import { inPlayWorldData, playedEntityIdOf, startLocationIdsOpen, startRoutinePick } from '@/lib/inPlayWorld';
 import { useStatGatesOffAt, useViewedStatGatesOff } from '@/lib/useInPlayWorld';
+import {
+  activeTraitsFrom, entityInForceIn, entityOwnersUnder, entityStatsOffUnder, gatedWorldFrom, inForceUnder, inventoryWorldOf, libraryInWorld,
+  liveItemsOf, metTestOf, castWithDiscovered, positionWorldFrom, routinesOf, scriptMemoriesFrom, sentOptionsOr, settleWorldFrom, standingsOf,
+  traitStateFrom,
+} from '@/lib/playReads';
 import { gatePick } from '@/lib/inPlayGates';
 import { playedEntityIds, scoped } from '@/lib/scope';
 import type { InventoryPanelSettle } from '@/components/game/useInventoryPanel';
@@ -14,14 +19,14 @@ import { createActionListRunner, createListCell, handWrittenOf, type ActionHandl
 import { inventoryHandlers, itemEditHandler, personaHandler, statEditHandler, type InventoryOpPort } from '@/lib/actionListHandlers';
 import { clockOffsetOf, closeList, mergingClockFrom, listCounts, recordSent, reopenSent, toggleHidden, toldActions, type ActionSnapshot, type ListedAction, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
 import { useNarrationLayout } from '@/lib/useNarrationLayout';
-import { activeOwnedTraitIds, ownerPins, inPlayOwners, laterDiscovered, libraryUnder, allOwnerTrees } from '@/lib/ownedTraitsInPlay';
+import { activeOwnedTraitIds, ownerPins, laterDiscovered, allOwnerTrees } from '@/lib/ownedTraitsInPlay';
 import { recordOwnedModifiers, withOwnedRecorded, withPlayedLibraryPersonas, worldWithRecords, type RecordOwned } from '@/lib/ownedTraitState';
 import { personaKey, samePersonaRef } from '@/lib/personaPick';
 import { fallbackSeededOwners, handOverPersona, openingSeededOwners } from '@/lib/personaHandOver';
 import { mapReach, mapRoster } from '@/lib/mapRoster';
 import { useInSceneBeforeTurn, usePresence } from '@/lib/usePresence';
 import {
-  IN_SCENE_TURNS, hasStrangerFace, introducedIds, labelsInPlay, metCheck, strangersInPlay, sceneAfterMove, strangerAliasesFromCast, withMet,
+  IN_SCENE_TURNS, hasStrangerFace, introducedIds, labelsInPlay, strangersInPlay, sceneAfterMove, strangerAliasesFromCast, withMet,
 } from '@/lib/presence';
 import { libraryBooksInPlay } from '@/lib/dictionarySelection';
 import React, { useState, useEffect, useLayoutEffect, useCallback, useRef, useMemo, useSyncExternalStore, lazy, Suspense } from "react";
@@ -57,12 +62,12 @@ import {
 } from "@/lib/turnPipeline/scriptLandingBetweenTurns";
 import {
   applyScriptOps as applyScriptInventoryOps, assembleScriptRun, awaitSettleBase, codeStateOf, codeStateOver, heldItemsOf, landScriptRun,
-  runScriptRun, withReplayView, worldHolding,
+  runScriptRun, withReplayView,
   type HeldItems, type LandedScriptRun, type ScriptLandingMode, type ScriptLandingPort, type InventoryReads, type PlaythroughRead, type PreTurnCodeState, type QuietReplay, type AuthoredData, type ScriptAssembly, type TurnCodeState,
 } from "@/lib/turnPipeline/scriptLanding";
 import { openOutputRun, type OutputRun } from "@/lib/outputRun";
 import {
-  entityStatOwners, personaEntities, personaStatOwners, statOwnerEntities,
+  personaEntities, personaStatOwners, statOwnerEntities,
   statRequestOwners, withEntityRegen,
 } from "@/lib/entityStats";
 import type { RunTiming } from "@/lib/statCodeTiming";
@@ -127,12 +132,12 @@ import { drawNewGameOpening } from "@/lib/newGameOpening";
 import { drawnOpeningKey, resolveDrawnOpening, sameOpeningKey, sandboxOpeningOf } from "@/lib/drawnOpening";
 import { usePlayOpening } from "@/lib/usePlayOpening";
 import { customPersonaEntity } from "@/lib/blueprints";
-import { bodyPickEntities, wearableSlots } from "@/lib/bodies";
+import { wearableSlots } from "@/lib/bodies";
 import { avatarLookTraits, playedLook } from "@/lib/avatarLook";
 import { playStatWorld } from "@/lib/statLinks";
 import { traitSourcesOn } from "@/lib/bodySources";
 import { statsInTreeOrder } from "@/lib/statGroupTree";
-import { playedNames, worldEntitiesOf, type PersonaPick } from "@/lib/persona";
+import { playedNames, type PersonaPick } from "@/lib/persona";
 import { resolveWorldPrompt, appliedWorldPrompt, worldPromptChipValues, useWorldPromptOptOut } from "@/lib/worldPrompt";
 import { statTextFor } from "@/lib/statTextPrompts";
 import { useWorldPromptPresets, resolveEffectivePreset } from "@/lib/worldPromptPreset";
@@ -169,7 +174,7 @@ import { selectDiary } from "../lib/semanticDiary";
 import { splitLimit } from "../lib/entrySplit";
 import { findEntityByCharacterName, materializeDiscoveredEntity, discoveredAsEntities, cleanDiscoveredDescription, pruneDiscoveredToHistory, pickedAtStart, INITIAL_SOURCE_TURN_ID } from "../lib/runtimeCharacters";
 import { positionedCast, presentEntityIds, presentInState, type Standings } from "../lib/entityPresence";
-import { castCourses, withoutRoutinePlace } from "../lib/entityKind";
+import { castCourses } from "../lib/entityKind";
 import { placeAll, positionWorld, scriptPlaces, type PositionWorld } from "../lib/positionPlay";
 import { EMPTY_BOOK } from "../lib/positionEngine";
 import { openingPlacesOf, placementOf } from "../lib/openingPlacement";
@@ -270,7 +275,7 @@ import {
 import type { TurnEffectStep } from "../lib/turnPipeline/turnEffects";
 import {
   entityMoveRequests, hasEntityOffer, joinEntityMoves, moveWithPlayer,
-  NO_ENTITY_MOVES, NO_ENTITY_OFFER, runtimePositions,
+  NO_ENTITY_MOVES, NO_ENTITY_OFFER,
   type EntityMoveOffer, type FollowerState,
 } from "../lib/entityFollowing";
 import { positionsIn } from "../lib/entityPlaces";
@@ -285,7 +290,7 @@ import {
 import { buildStamper, clampClockEdit, daypartAt, hoursByPosition, sameStoryMinute, storyMinute } from "../lib/gameClock";
 import { agedMilestoneCandidates, resolveMilestoneDrop } from "../lib/milestoneMemory";
 import { applyMemoryOverrides, activeNotes } from "../lib/memoryOverrides";
-import { buildMemoryLedger, closedTurns, scriptMemories } from "../lib/memoryView";
+import { closedTurns } from "../lib/memoryView";
 import { buildRelevanceScores, EMBED_BOUND_MS, vectorKey } from "../lib/memoryRelevance";
 import { entryVectorKey, entryEmbedText } from "../lib/semanticDictionary";
 import { selectSemanticRehydrations } from "../lib/semanticRehydration";
@@ -334,8 +339,8 @@ import {
 } from "../lib/traitEffects";
 import { usePlaceholderSession } from "../contexts/PlaceholderSessionContext";
 import {
-  activeTraits as traitsInForce, entityStatTraitsInForce, heldGlobalTraits, startingTraitLog,
-  statTraitsInForce, switchPersonaStats, switchPlayerTrait, traitForceScope, traitGateInput, traitNameIn,
+  activeTraits as traitsInForce, startingTraitLog,
+  switchPersonaStats, switchPlayerTrait, traitForceScope, traitGateInput, traitNameIn,
   type CausedSwitch, type GatedTraitResult, type TraitRuntimeState, type TraitWorld,
 } from "../lib/traitRuntime";
 import { mediaOverrideReader, personaEntityId, soundWithOverride } from "../lib/mediaOverrides";
@@ -1026,9 +1031,10 @@ const GameViewer = ({
   const liveGate = useLiveGateInput();
   usePersonaNotice();
   // The authored slice inventory operations read, with every entity whose Body pick play reads.
-  const inventoryWorld = useMemo(() => ({
-    items: worldItems, slots: worldSlots, bodies: worldBodies, entities: bodyPickEntities(entities, worldPersonas, resolvedCustomPersona),
-  }), [worldItems, worldSlots, worldBodies, entities, worldPersonas, resolvedCustomPersona]);
+  const inventoryWorld = useMemo(
+    () => inventoryWorldOf({ items: worldItems, slots: worldSlots, bodies: worldBodies }, entities, worldPersonas, resolvedCustomPersona),
+    [worldItems, worldSlots, worldBodies, entities, worldPersonas, resolvedCustomPersona],
+  );
   // Whether an After the AI script can change the choices, so a turn holds them until that batch lands (Q7, Q8).
   // The entities are every one whose scripts run: the played one and the picked library ones included.
   const worldScriptsChangeChoices = useMemo(() => scriptsChangeChoices({
@@ -1052,7 +1058,7 @@ const GameViewer = ({
   // The save froze each chosen trait as the world stood on turn 1; the world owns its authoring, so read it
   // back before anything derives from it.
   const chosenTraits = useMemo(() => refreshChosenTraits(globalTraits, traits), [globalTraits, traits]);
-  /** What the owner resolver reads: the authored world. */
+  /** What the owner resolver reads, which the trait tree's record takes. */
   const ownerWorld = useMemo(
     () => ({ traits: authoredTraits, traitGroups, entities: traitEntities }),
     [authoredTraits, traitGroups, traitEntities],
@@ -1063,10 +1069,9 @@ const GameViewer = ({
   const playOpening = usePlayOpening();
   /** The Options a run reads. Runs that close over a stat re-roll's render read the ones its turn was sent with, as the
    *  live turn's close over the send; a later render reads its own (Q44). */
-  const optionsRead = useCallback(() => {
-    const options = runningTurnRef.current?.reads.options;
-    return options?.over === worldOptionValues ? options.sent : worldOptionValues;
-  }, [worldOptionValues]);
+  const optionsRead = useCallback(
+    () => sentOptionsOr(worldOptionValues, runningTurnRef.current?.reads.options), [worldOptionValues],
+  );
   const pinsFor = useCallback<typeof resolvedPinsFor>(
     (codePins, over = {}) => resolvedPinsFor(codePins, { ...over, optionValues: over.optionValues ?? optionsRead() }),
     [resolvedPinsFor, optionsRead],
@@ -1074,25 +1079,19 @@ const GameViewer = ({
   /** The authored world every owner's trait gates read: the traits, the groups, who the player is, each
    *  present owner's tree under that persona, and the story clock's daypart. */
   const gatedWorld = useCallback(
-    (ref: PersonaRef | undefined = personaRef): TraitWorld => ({
-      traits: authoredTraits, groups: traitGroups, persona: ref ?? { source: 'none' }, daypart, weather, opening: playOpening,
-      items: worldItems, itemInstances: heldItemInstances, options: worldOptions, optionValues: optionsRead(),
-      statGatesOff: inPlay.offStats,
-      // A persona change reads this before its render, so its entities and library are the ones under `ref`.
-      entities: ref === personaRef ? worldEntitiesOf(entities, persona) : presentEntitiesUnder(ref),
-      ...inPlayOwners(ownerWorld, ref, libraryUnder(traitLibrary, personaRef, ref), ownedTraits),
+    (ref: PersonaRef | undefined = personaRef): TraitWorld => gatedWorldFrom({
+      ref, personaRef, world: { traits: authoredTraits, items: worldItems, options: worldOptions }, traitGroups, daypart, weather,
+      opening: playOpening, itemInstances: heldItemInstances, optionValues: optionsRead(), offStats: inPlay.offStats, entities, persona,
+      presentEntitiesUnder, traitEntities, traitLibrary, ownedTraits,
     }),
-    [authoredTraits, traitGroups, daypart, weather, playOpening, worldItems, heldItemInstances, worldOptions, optionsRead, inPlay.offStats, entities, persona, personaRef, ownerWorld, traitLibrary, presentEntitiesUnder, ownedTraits],
+    [authoredTraits, traitGroups, daypart, weather, playOpening, worldItems, heldItemInstances, worldOptions, optionsRead, inPlay.offStats, entities, persona, personaRef, traitEntities, traitLibrary, presentEntitiesUnder, ownedTraits],
   );
   const everyOwnerTree = useMemo(() => allOwnerTrees(ownerWorld, traitLibrary), [ownerWorld, traitLibrary]);
   /** Owned trait state as play commits it. */
   const recordOwned = useCallback<RecordOwned>((owned) => recordOwnedModifiers(owned, everyOwnerTree), [everyOwnerTree]);
   /** The gameplay slice the trait runtime reads and rewrites. */
   const traitState = useMemo<TraitRuntimeState>(
-    () => ({
-      stats: globalStats, traits: chosenTraits, disabledTraitIds, appliedValues: appliedTraitValues, cascadeOffTraitIds, ownedTraits,
-      entityStats,
-    }),
+    () => traitStateFrom({ disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats }, globalStats, chosenTraits),
     [globalStats, chosenTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats],
   );
   // The equip check, the panel and the prompts read each owner's Body in force, Body Modifiers included (Q13, Q54).
@@ -1106,14 +1105,14 @@ const GameViewer = ({
   );
   const sceneEquipment = useMemo(() => ({ world: inventoryWorldInForce, persona: personaRef }), [inventoryWorldInForce, personaRef]);
   // A Custom Persona pick lies dormant under a world persona, so only the held picks are active.
-  const activeTraits = useMemo(() => {
-    const off = new Set(disabledTraitIds);
-    return inAuthoredOrder(heldGlobalTraits(chosenTraits, gatedWorld()).filter((t) => !off.has(t.id)), traitOrder);
-  }, [chosenTraits, disabledTraitIds, traitOrder, gatedWorld]);
+  const activeTraits = useMemo(
+    () => activeTraitsFrom(chosenTraits, disabledTraitIds, traitOrder, gatedWorld()),
+    [chosenTraits, disabledTraitIds, traitOrder, gatedWorld],
+  );
   // The traits whose stat effects are in force: the active world traits, then every entity's global
   // rows. Bounds, stat toggles and stat code all read this set; the AI text reads `activeTraits`.
   const statTraits = useMemo(
-    () => statTraitsInForce({ traits: chosenTraits, disabledTraitIds, ownedTraits, entityStats }, gatedWorld()),
+    () => inForceUnder({ acquired: chosenTraits, disabledTraitIds, ownedTraits }, entityStats, gatedWorld()),
     [chosenTraits, disabledTraitIds, ownedTraits, entityStats, gatedWorld],
   );
   /** The stat traits in force on a saved slice, under the current persona. */
@@ -1121,10 +1120,7 @@ const GameViewer = ({
     (
       held: Pick<TraitRuntimeState, 'ownedTraits'> & { acquired: readonly Trait[]; disabledTraitIds: readonly string[] }, entityStats?: EntityStatValues,
       optionValues?: WorldOptionValues,
-    ) => statTraitsInForce(
-      { traits: held.acquired, disabledTraitIds: held.disabledTraitIds, ownedTraits: held.ownedTraits, entityStats },
-      worldHolding(gatedWorld(), undefined, optionValues),
-    ),
+    ) => inForceUnder(held, entityStats, gatedWorld(), optionValues),
     [gatedWorld],
   );
 
@@ -1133,10 +1129,7 @@ const GameViewer = ({
   // location it was invented at, so the location-scoped context rosters it like anyone else.
   // Discovered entities are minted at runtime from AI prose, so their names never carry chips.
   const discoveredInPlay = useMemo(() => inPlay.discoveredOn(discoveredEntities), [inPlay, discoveredEntities]);
-  const allEntities = useMemo(
-    () => [...entities, ...discoveredAsEntities(discoveredInPlay)],
-    [entities, discoveredInPlay],
-  );
+  const allEntities = useMemo(() => castWithDiscovered(entities, discoveredInPlay), [entities, discoveredInPlay]);
   const quoteColors = useMemo(
     () => speakerColors(
       [...authoredEntities, ...discoveredAsEntities(discoveredEntities)],
@@ -1146,7 +1139,7 @@ const GameViewer = ({
   );
   // Where the cast stands now, runtime characters included.
   const liveStandings = useMemo<Standings>(
-    () => ({ positions: { ...runtimePositions(discoveredEntities), ...entityPositions }, generics: genericStates, hides: entityHides }),
+    () => standingsOf({ discoveredEntities, entityPositions, genericStates, entityHides }),
     [discoveredEntities, entityPositions, genericStates, entityHides],
   );
   // The names a script's diary lines land under, by entity id.
@@ -1208,7 +1201,7 @@ const GameViewer = ({
   strangerAliasesRef.current = strangerAliases;
   /** The met test for a met-in-play list, with the start rule for the played persona. */
   const metCheckFor = useCallback(
-    (met: readonly string[]) => metCheck(met, persona?.entity ?? null, locations, new Set(discoveredInPlay.map((d) => d.entity.id))),
+    (met: readonly string[]) => metTestOf(met, persona, locations, discoveredInPlay),
     [persona, locations, discoveredInPlay],
   );
   /** The ids of everyone the player has met now: the met-in-play list plus the start rule. */
@@ -1736,18 +1729,19 @@ const GameViewer = ({
   // The story minute the clock reads now.
   const storyNow = storyMinute(gameTime, calendar);
   // Every course the engine positions, on its gated Routine; stranded entities run too, minus off places (Q2, Q52).
-  const routines = useMemo(() => {
-    const off = authoredLocations.filter((l) => !inPlay.isLocationOn(l.id)).map((l) => l.id);
-    const cast = positionedCast(codeEntities.world, personaRef);
-    return castCourses(off.length ? cast.map((e) => off.reduce(withoutRoutinePlace, e)) : cast, discoveredInPlay, inPlay.routinePick);
-  }, [authoredLocations, inPlay, codeEntities, personaRef, discoveredInPlay]);
+  const routines = useMemo(
+    () => routinesOf(authoredLocations, inPlay.isLocationOn, codeEntities.world, personaRef, discoveredInPlay, inPlay.routinePick),
+    [authoredLocations, inPlay, codeEntities, personaRef, discoveredInPlay],
+  );
   // The disabled entities, whose follows end at the next commit (Q9).
   const { offEntityIds } = inPlay;
   /** The position engine's view of the world at `now`, with the player at `playerAt`. */
-  const positionWorldAt = useCallback((now: number, playerAt: string | undefined): PositionWorld => ({
-    ...positionWorld(routines, now, playerAt, locations, connections, undefined, playerStartLocationId),
-    ...(offEntityIds.size ? { off: offEntityIds } : {}),
-  }), [routines, locations, connections, playerStartLocationId, offEntityIds]);
+  const positionWorldAt = useCallback(
+    (now: number, playerAt: string | undefined): PositionWorld => positionWorldFrom(
+      routines, now, playerAt, locations, connections, playerStartLocationId, offEntityIds,
+    ),
+    [routines, locations, connections, playerStartLocationId, offEntityIds],
+  );
   // AI progress feedback: which request is running, its streamed output estimate (null = indeterminate), and
   // whether the player may already type their next action (choices done, background requests still finishing).
   const [aiRequestType, setAiRequestType] = useState<AIRequestType | null>(null);
@@ -2826,15 +2820,12 @@ const GameViewer = ({
 
   /** Each entity's stat traits in force under `owned`, the owned trait state they read, in `world`, with `owned`'s rows. */
   const entityInForceUnder = useCallback(
-    (owned: OwnedTraitStates, world: TraitWorld = gatedWorld()) => {
-      const recorded = worldWithRecords(world, owned);
-      return (ownerId: string) => entityStatTraitsInForce(owned, recorded, ownerId);
-    },
+    (owned: OwnedTraitStates, world: TraitWorld = gatedWorld()) => entityInForceIn(owned, world),
     [gatedWorld],
   );
   /** Each entity's stats whose Enabled gate fails in `world`. */
   const entityStatsOffIn = useCallback(
-    (world: TraitWorld = gatedWorld()) => (ownerId: string) => statsOffFor(world.statGatesOff, ownerId),
+    (world: TraitWorld = gatedWorld()) => entityStatsOffUnder(world),
     [gatedWorld],
   );
   /** A loading save's entity stat traits in force, which its orphan drop re-derives bounds under. */
@@ -2845,18 +2836,14 @@ const GameViewer = ({
   const statEntities = useMemo(() => statOwnerEntities(codeEntities), [codeEntities]);
   /** The library in play under `world`'s persona, which a persona change's run reads before its render. */
   const libraryIn = useCallback(
-    (world: TraitWorld) => libraryUnder(codeEntities.library, personaRef, world.persona),
+    (world: TraitWorld) => libraryInWorld(codeEntities.library, personaRef, world),
     [codeEntities, personaRef],
   );
   /** The entity owners whose regen and code run over `values`: everyone in the playthrough, present or not.
    *  `world` is the one they hold under, the live one by default. */
   const entityOwnersOf = useCallback(
-    (values: EntityStatValues, world: TraitWorld = gatedWorld()) => {
-      const library = libraryIn(world);
-      const entities = library === codeEntities.library ? statEntities : statOwnerEntities({ world: codeEntities.world, library });
-      return entityStatOwners(values, entities, world.persona, entityStatsOffIn(world));
-    },
-    [statEntities, gatedWorld, libraryIn, codeEntities, entityStatsOffIn],
+    (values: EntityStatValues, world: TraitWorld = gatedWorld()) => entityOwnersUnder(values, world, codeEntities, statEntities, personaRef),
+    [statEntities, gatedWorld, codeEntities, personaRef],
   );
   // The latest committed entity stats, which the turn callbacks read as they read `rawGlobalStatsRef`.
   const entityStatsRef = useRef(entityStats);
@@ -4552,8 +4539,9 @@ const GameViewer = ({
   liveTraitStateRef.current = traitState;
   // The Item Instances, item effects and Body state play stands at, which a run reads and an item landing builds on.
   // A landing writes them at once, so the next landing before a render builds on it.
-  const liveItemsRef = useRef(heldItemsOf({ instances: itemInstances, ledger: itemEffects, modifiers: modifierCopies, bodies }));
-  liveItemsRef.current = heldItemsOf({ instances: itemInstances, ledger: itemEffects, modifiers: modifierCopies, bodies });
+  const heldItems = liveItemsOf({ itemInstances, itemEffects, modifiers: modifierCopies, bodies });
+  const liveItemsRef = useRef(heldItems);
+  liveItemsRef.current = heldItems;
   const liveRuntimeItemsRef = useRef(runtimeItems);
   liveRuntimeItemsRef.current = runtimeItems;
   const awaitLandedWrites = useLandedWrites();
@@ -4605,12 +4593,9 @@ const GameViewer = ({
     return scriptPlaces(turnBook?.book ?? currentBook(), positionWorldAt(turnBook?.now ?? storyNow, undefined));
   }, [currentBook, positionWorldAt, storyNow]);
   // The Memory panel's rows as a script's `memories` reads them, from the ledger the panel builds.
-  const scriptMemoriesOf = useCallback((history: ChatMessage[], { pins, textEdits, notes }: MemoryFields) => scriptMemories(buildMemoryLedger({
-    history, overrides: { textEdits, notes }, pins, selection: milestoneSelection,
-    verbatimFloor: narrationVerbatimTurns, context: { bandIds: contextMemoryIds, rehydratedIds: rehydratedMemoryIds },
-  }), history, calendar), [
-    milestoneSelection, narrationVerbatimTurns, contextMemoryIds, rehydratedMemoryIds, calendar,
-  ]);
+  const scriptMemoriesOf = useCallback((history: ChatMessage[], fields: MemoryFields) => scriptMemoriesFrom(
+    history, fields, { milestoneSelection, contextMemoryIds, rehydratedMemoryIds }, narrationVerbatimTurns, calendar,
+  ), [milestoneSelection, narrationVerbatimTurns, contextMemoryIds, rehydratedMemoryIds, calendar]);
   const scriptMemoryList = useMemo(
     () => scriptMemoriesOf(fullMessageHistory, { pins: memoryPins, textEdits: turnTextEdits, notes: memoryNotes }),
     [scriptMemoriesOf, fullMessageHistory, memoryPins, turnTextEdits, memoryNotes],
@@ -5921,10 +5906,9 @@ const GameViewer = ({
    *  The same state, and no `items`, when nothing moves. */
   const settleWorldOf = useCallback(
     // Every world entity, so a `you` owner finds the Custom Persona, which is never in the cast.
-    (world: TraitWorld, nameOf: (trait: Trait) => string = traitName, previousPersona?: PersonaRef) => ({
-      items: worldItems, effects: worldEffects, traits: world, entities: traitEntities, nameOf, resolve: resolvePH, bodies: inventoryWorld,
-      ...(previousPersona && { previousPersona }),
-    }),
+    (world: TraitWorld, nameOf: (trait: Trait) => string = traitName, previousPersona?: PersonaRef) => settleWorldFrom(
+      { items: worldItems, effects: worldEffects }, world, traitEntities, nameOf, resolvePH, inventoryWorld, previousPersona,
+    ),
     [worldItems, worldEffects, traitEntities, traitName, resolvePH, inventoryWorld],
   );
   // The turn's settle runs after the clock advances, so this is where timed effects end (Q40).

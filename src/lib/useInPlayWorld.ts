@@ -2,10 +2,10 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useGameplay } from '@/contexts/GameplayContext';
-import { evaluateGates, hasAnyGate, offStatsOf, sameVerdicts, statGateHolders, worldHasGates, type GateVerdicts, type InPlaySource } from '@/lib/inPlayGates';
+import { evaluateGates, offStatsOf, sameVerdicts, statGateHolders, type GateVerdicts } from '@/lib/inPlayGates';
 import type { StatGatesOff } from '@/lib/traitEffects';
 import { inPlayWorldFrom, playedEntityIdOf, type InPlayWorld } from '@/lib/inPlayWorld';
-import { addedCharacters, inPlayLibrary } from '@/lib/ownedTraitsInPlay';
+import { gateLibraryOf, gateOthersOf, inPlayGateOf, inPlaySourceOf, playIsGated, statHoldersOf } from '@/lib/playReads';
 import { playGateInput, type GateMoment } from '@/lib/statGates';
 import { daypartAt } from '@/lib/gameClock';
 import { usePlayOpening } from '@/lib/usePlayOpening';
@@ -46,15 +46,11 @@ function useGateCast() {
   const { playEntities, traits, traitGroups, playStats } = useGameData();
   const { libraryPersona, discoveredEntities } = useGameplay();
   const library = useMemo(
-    () => inPlayLibrary({ traits, traitGroups, entities: playEntities }, libraryPersona, addedCharacters(discoveredEntities)),
+    () => gateLibraryOf({ traits, traitGroups, playEntities }, libraryPersona, discoveredEntities),
     [traits, traitGroups, playEntities, libraryPersona, discoveredEntities],
   );
-  // The library entities, then the runtime characters, each gated by its own rows.
-  const others = useMemo(() => {
-    const libraryIds = new Set(library.map((e) => e.id));
-    return [...library, ...discoveredEntities.map((d) => d.entity).filter((e) => !libraryIds.has(e.id))];
-  }, [library, discoveredEntities]);
-  const statHolders = useMemo(() => statGateHolders(playStats, [...playEntities, ...others]), [playStats, playEntities, others]);
+  const others = useMemo(() => gateOthersOf(library, discoveredEntities), [library, discoveredEntities]);
+  const statHolders = useMemo(() => statHoldersOf({ playEntities, playStats }, others), [playStats, playEntities, others]);
   return { library, others, statHolders };
 }
 
@@ -79,20 +75,17 @@ export function useInPlayWorld(): InPlayWorld {
   const playerAt = currentLocation?.id ?? null;
   const playedEntityId = playedEntityIdOf(personaRef, playEntities);
   const { library, others, statHolders } = useGateCast();
-  const source = useMemo<InPlaySource>(
-    () => ({ entities: playEntities, locations, connections, others, ...(statHolders.length ? { statHolders } : {}) }),
+  const source = useMemo(
+    () => inPlaySourceOf({ playEntities, locations, connections }, { others, statHolders }),
     [playEntities, locations, connections, others, statHolders],
   );
-  const gated = useMemo(
-    () => worldHasGates(playEntities, locations) || others.some(hasAnyGate) || statHolders.length > 0,
-    [playEntities, locations, others, statHolders],
-  );
+  const gated = useMemo(() => playIsGated({ playEntities, locations }, { others, statHolders }), [playEntities, locations, others, statHolders]);
   const daypart = daypartAt(gameTime, calendar);
   const opening = usePlayOpening();
   // Every owner reads as committed, off ones frozen (Q47); built only when some entity, location or stat has a gate.
-  const gate = useMemo<GateInput | undefined>(() => (gated ? playGateInput(
-    { traits: globalTraits, disabledTraitIds, ownedTraits, stats: globalStats, entityStats, daypart, weather, itemInstances, optionValues: worldOptionValues },
-    { traits, traitGroups, entities: playEntities, items, options, persona: personaRef, opening, others, library },
+  const gate = useMemo<GateInput | undefined>(() => (gated ? inPlayGateOf(
+    { globalTraits, disabledTraitIds, ownedTraits, globalStats, entityStats, weather, itemInstances, worldOptionValues },
+    daypart, personaRef, opening, { traits, traitGroups, playEntities, items, options }, { others, library },
   ) : undefined), [
     gated, globalTraits, traits, disabledTraitIds, ownedTraits, globalStats, entityStats, traitGroups, playEntities, others, library,
     personaRef, daypart, weather, opening, items, itemInstances, options, worldOptionValues,

@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useGameDataOptional } from '@/contexts/GameDataContext';
 import { useGameplay } from '@/contexts/GameplayContext';
-import { liveOpeningKey, type OpeningKey } from '@/lib/drawnOpening';
+import type { OpeningKey } from '@/lib/drawnOpening';
+import { playOpeningOf } from '@/lib/playReads';
 import type { Entity, GameLocation } from '@/types';
 
 const NONE_LOCATIONS: GameLocation[] = [];
@@ -14,8 +15,8 @@ export function usePlayOpening(): OpeningKey | null {
   const locations = gameData?.locations ?? NONE_LOCATIONS;
   const playEntities = gameData?.playEntities ?? NONE_ENTITIES;
   const { drawnOpening, discoveredEntities, libraryPersona } = useGameplay();
-  return useMemo(() => liveOpeningKey(drawnOpening, {
-    overview: worldOverview, locations,
-    entities: [...playEntities, ...discoveredEntities.map((d) => d.entity), ...(libraryPersona ? [libraryPersona] : [])],
-  }), [drawnOpening, worldOverview, locations, playEntities, discoveredEntities, libraryPersona]);
+  return useMemo(
+    () => playOpeningOf(drawnOpening, discoveredEntities, libraryPersona, { worldOverview, locations, playEntities }),
+    [drawnOpening, worldOverview, locations, playEntities, discoveredEntities, libraryPersona],
+  );
 }

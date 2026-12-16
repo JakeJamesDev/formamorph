@@ -82,7 +82,7 @@ describe('the game view names a contribution from the resolved world', () => {
   it('passes the reading cast and the resolved persona', () => {
     expect(viewer).toMatch(/entities: allEntities,\s*persona: personaEntity,/);
     expect(viewer).toMatch(/const personaEntity = persona\?\.entity;/);
-    expect(viewer).toMatch(/const allEntities = useMemo\(\s*\(\) => \[\.\.\.entities, /);
+    expect(viewer).toMatch(/const allEntities = useMemo\(\s*\(\) => castWithDiscovered\(entities, /);
     expect(viewer).toMatch(/cast: allEntities,/);
   });
 });

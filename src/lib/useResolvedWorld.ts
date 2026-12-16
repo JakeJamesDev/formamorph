@@ -7,7 +7,8 @@ import {
   activeOwnedTraitIds, addedCharacters, inPlayLibrary, ownerPins, pinBlueprintsOf, type PinBlueprints, type PinSet,
 } from '@/lib/ownedTraitsInPlay';
 import { traitScopedPins } from '@/lib/placeholderPins';
-import { resolvePersona, withPersonaEntry, worldEntitiesOf, type ResolvedPersona } from '@/lib/persona';
+import { resolvePersona, type ResolvedPersona } from '@/lib/persona';
+import { presentEntitiesUnderOf, traitEntitiesOf } from '@/lib/playReads';
 import { customPersonaEntity } from '@/lib/blueprints';
 import type { InPlayGateView, InPlayWorld } from '@/lib/inPlayWorld';
 import { useInPlayWorld } from '@/lib/useInPlayWorld';
@@ -351,7 +352,7 @@ export function useResolvedWorld(): ResolvedWorld {
   // its Entity Name.
   const libraryName = libraryEntities[0]?.name;
   const traitEntities = useMemo(
-    () => resolveOwnedNames([...withPersonaEntry(worldEntities, personaRef, libraryName)]),
+    () => traitEntitiesOf(worldEntities, personaRef, libraryName, resolveOwnedNames),
     [resolveOwnedNames, worldEntities, personaRef, libraryName],
   );
   const traitLibrary = useMemo(
@@ -360,10 +361,9 @@ export function useResolvedWorld(): ResolvedWorld {
   );
   // Stranded entities stay in the code cast: their stats and scripts run (Q27).
   const codeEntities = useMemo(() => ({ world: inPlay.runningEntities, library: libraryOn }), [inPlay, libraryOn]);
-  const presentEntitiesUnder = useCallback((ref: PersonaRef | undefined) => {
-    const resolved = resolvePersona(ref, worldEntities, libraryEntities);
-    return worldEntitiesOf(resolved.cast, resolved.persona);
-  }, [worldEntities, libraryEntities]);
+  const presentEntitiesUnder = useCallback(
+    (ref: PersonaRef | undefined) => presentEntitiesUnderOf(ref, worldEntities, libraryEntities), [worldEntities, libraryEntities],
+  );
 
   // Every write to gameplay's `currentLocation` is a member of `locations`, so its id is the durable part —
   // the object it stored is a snapshot of how the name read on arrival. Falls back to the stored copy for a
