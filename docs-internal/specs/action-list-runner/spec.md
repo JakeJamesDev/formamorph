@@ -46,6 +46,8 @@ Players see two changes. Persona can no longer change while a past page is open 
 | Q16 | (ticket 02 question) A redo whose target equals the current item pops the stack and lists nothing. The form keeps that rule and never calls the Runner for it. The re-land's stat and edit cases stay in the view until ticket 05. |
 | Q17 | (ticket 03 question) The inventory facts that enter `act` carry the exact panel op as a transient field. The handler runs that op and returns clean facts; the listed entry never holds the field, so the save shape does not change. The re-land derives the op from the facts, as today. |
 | Q18 | (ticket 03 question) The inventory handler uses the panel's In Scene set on both lands. After a re-roll, a give to an entity that is no longer In Scene drops with the log line, like any entry that no longer lands. No changelog line. |
+| Q19 | (ticket 04 question; sharpens Q9) The persona handler's land captures the world under the old persona, sets the persona, and returns its facts. For a library target it returns a wait (the persona key and a `then` that settles through the newest render and answers the runs) instead of runs. The Runner counts the wait as busy; the view's one effect notifies the loaded key; a match runs `then`; dispose drops the wait. A library entity that never loads keeps busy on, as today. |
+| Q20 | (ticket 04 question) The persona input carries a transient persona ref, as Q17's op does; the listed entry never holds it. PersonaRow's button reads the same three inputs as the Runner's guard. The re-land's persona case stays in the view until 05; `track` keeps only the re-land caller. |
 
 ## User Stories
 

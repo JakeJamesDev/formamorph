@@ -27,6 +27,11 @@ const NoticeProbe = () => { usePersonaNotice(); return null; };
 // Remounts the probe on every notes edit, the way the mobile layout remounts a panel on a tab switch.
 const RemountingProbe = () => <NoticeProbe key={useGameplay().playerNotes} />;
 const row = () =>screen.getByTestId('persona-row');
+/** The row with the persona set as the view's Runner sets it. */
+const SettingRow = () => {
+  const { setPersonaRef } = useGameplay();
+  return <PersonaRow onChange={(ref) => { setPersonaRef(ref); return true; }} />;
+};
 const openPicker = async () => {
   await userEvent.click(within(row()).getByRole('button', { name: 'Change' }));
   return screen.findByRole('dialog');
@@ -131,6 +136,23 @@ describe('the persona row', () => {
     expect(onPersonaChange).toHaveBeenCalledWith({ source: 'library', entityId: 'l-wren' }, 'Wren');
   });
 
+  it('neither sets nor remembers a pick the game refuses', async () => {
+    await store(wren);
+    const h = renderInGame(<PersonaRow onChange={() => false} />);
+    await act(async () => { h.gameData().setWorldId('w-refused'); });
+
+    await pick(await openPicker(), 'Wren');
+
+    expect(h.gameplay().personaRef).toBeUndefined();
+    expect(readWorldPersona('w-refused')).toBeUndefined();
+  });
+
+  it('keeps Change off while a past page is open', () => {
+    const turns: TurnFixture[] = [{ narration: 'You meet Vos.', summary: 'The player met Vos.' }, { narration: 'Vos waves.', summary: 'Vos waved.' }];
+    renderRightPanel({}, { turns, page: 1 });
+    expect(within(row()).getByRole('button', { name: 'Change' })).toBeDisabled();
+  });
+
   it('leaves a persona already in play as a character out of the picker', async () => {
     await Promise.all([store(wren), store(ash)]);
     renderRightPanel({}, {
@@ -223,7 +245,7 @@ describe('world personas in the Change picker', () => {
 
   it('takes a picked world persona out of the cast, and a switch away returns it', async () => {
     await store(ash);
-    const h = renderInGame(<><PersonaRow onChange={vi.fn()} /><CastProbe /></>, { world });
+    const h = renderInGame(<><SettingRow /><CastProbe /></>, { world });
     expect(castNames()).toEqual(['Harbor Warden', 'Dock Clerk']);
 
     await pick(await openPicker(), 'Harbor Warden');

@@ -394,6 +394,13 @@ export function renderInGame(node: ReactNode, options: PanelHarnessOptions = {})
   return renderPanel({}, {}, options, () => node);
 }
 
+/** RightPanel whose persona change sets the persona, as the view's Action List Runner does, then reports to the spy. */
+// eslint-disable-next-line react-refresh/only-export-components -- test-only module; nothing is hot-reloaded
+const PersonaSettingRightPanel = ({ onPersonaChange, ...props }: RightPanelProps) => {
+  const { setPersonaRef } = useGameplay();
+  return <RightPanel {...props} onPersonaChange={(ref, name) => { setPersonaRef(ref); onPersonaChange(ref, name); return true; }} />;
+};
+
 /** Render the stats/traits/location panel over a staged playthrough. */
 export function renderRightPanel(
   overrides: Partial<RightPanelProps> = {},
@@ -409,7 +416,7 @@ export function renderRightPanel(
     onRegenerateStats: vi.fn(),
     sceneImageJob: null,
   };
-  return renderPanel(defaults, overrides, options, (props) => <RightPanel {...props} />);
+  return renderPanel(defaults, overrides, options, (props) => <PersonaSettingRightPanel {...props} />);
 }
 
 /**

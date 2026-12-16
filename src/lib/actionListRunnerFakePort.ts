@@ -12,7 +12,7 @@ export interface FakeRunnerPort {
   calls: string[];
   /** Applies the queued writes to the fake context and syncs the cell, as a render does. */
   render(): ListedAction<string>[];
-  flags: { aiRuns: boolean; viewingPast: boolean; waitsForPersona: boolean };
+  flags: { aiRuns: boolean; viewingPast: boolean };
   handlers: ActionHandlers;
 }
 
@@ -37,7 +37,7 @@ export function fakeRunnerPort(initial: ListedAction<string>[] = []): FakeRunner
   let context = initial;
   let queued: ListUpdate<string>[] = [];
   const cell = createListCell<string>((update) => { queued.push(update); }, context);
-  const flags = { aiRuns: false, viewingPast: false, waitsForPersona: false };
+  const flags = { aiRuns: false, viewingPast: false };
   const handlers: ActionHandlers = {};
   let snapshots = 0;
   let ids = 0;
@@ -46,7 +46,6 @@ export function fakeRunnerPort(initial: ListedAction<string>[] = []): FakeRunner
     writeList: (update) => { calls.push('write'); cell.write(update); },
     aiRuns: () => flags.aiRuns,
     viewingPast: () => flags.viewingPast,
-    waitsForPersona: () => flags.waitsForPersona,
     takeSnapshot: () => { calls.push('takeSnapshot'); snapshots += 1; return `s${snapshots}`; },
     restoreSnapshot: (snapshot) => { calls.push(`restore:${snapshot}`); },
     handlers: () => handlers,

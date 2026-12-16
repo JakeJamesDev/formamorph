@@ -1456,7 +1456,7 @@ export const RightPanel = ({
   /** Set a mid-game World Option; owned by GameViewer, which lists the change. */
   onChangeWorldOption: (option: ValuedWorldOption, value: WorldOptionValueOf) => void;
   /** Settle the traits after the player picks another persona. `name` is that persona's; null for None. */
-  onPersonaChange: (ref: PersonaRef, name: string | null) => void;
+  onPersonaChange: (ref: PersonaRef, name: string | null) => boolean;
   /** What the player's last trait switch or persona change turned off. */
   traitCascade: TraitCascade | null;
   onDismissTraitCascade: () => void;
@@ -1792,7 +1792,7 @@ export const RightPanel = ({
             {absoluteLabel(gameTime, calendar)}
           </>}
         />
-        <PersonaRow onChange={onPersonaChange} disabled={actionsBlocked} />
+        <PersonaRow onChange={onPersonaChange} disabled={actionsBlocked || isViewingPast} />
       </div>
 
       <Tabs value={shownTab} onValueChange={setActiveTab} className="w-full flex-grow flex flex-col overflow-hidden">

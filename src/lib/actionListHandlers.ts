@@ -8,7 +8,8 @@ import type { ActionHandler, ActionHandlers } from '@/lib/actionListRunner';
 import type { InventoryOp, InventoryResult } from '@/lib/inventory';
 import { setRuntimeItem } from '@/lib/inventory/edit';
 import { panelOpOf, ranFacts } from '@/lib/inventory/panelOp';
-import type { EntityStatValues, ItemInstance, PlayerStat, RuntimeItem } from '@/types';
+import { personaKey } from '@/lib/personaPick';
+import type { EntityStatValues, ItemInstance, PersonaRef, PlayerStat, RuntimeItem } from '@/types';
 
 export interface StatEditPort {
   globalStats(): PlayerStat[];
@@ -57,6 +58,28 @@ export const itemEditHandler = (port: ItemEditPort): ActionHandler<'edit'> => ({
     return { facts: { kind: 'edit', item: facts.item, ...edited.fields } };
   },
   undo: (facts) => port.undone(facts),
+});
+
+export interface PersonaPort<W> {
+  /** The world the traits hold under now, before the persona moves. */
+  world(): W;
+  set(ref: PersonaRef): void;
+  /** Settles the traits onto `ref` from `from`, through the newest render. The runs it started. */
+  settle(ref: PersonaRef, name: string | null, from: W): Promise<unknown>;
+  /** The act-only extra: a new persona clears every item redo. */
+  clearRedos(): void;
+}
+
+/** A first-land persona change: sets the persona, then settles at once or, for a library persona, once it loads (Q9). */
+export const personaHandler = <W>(port: PersonaPort<W>): ActionHandler<'persona'> => ({
+  land: ({ ref, ...facts }) => {
+    if (!ref) return 'unlanded';
+    const from = port.world();
+    port.set(ref);
+    const settle = () => port.settle(ref, facts.to.name, from);
+    return ref.source === 'library' ? { facts, awaits: { key: personaKey(ref), settle } } : { facts, runs: settle() };
+  },
+  actOnly: () => port.clearRedos(),
 });
 
 export interface InventoryOpPort {

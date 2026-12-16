@@ -12,8 +12,8 @@ import type { InventoryPanelSettle } from '@/components/game/useInventoryPanel';
 import { setRuntimeItem } from '@/lib/inventory/edit';
 import { ActionListTray } from '@/components/game/ActionListTray';
 import { createActionListRunner, createListCell, type ActionHandlers, type ActionInput, type ActionListRunner, type ActionListRunnerPort } from '@/lib/actionListRunner';
-import { inventoryHandler, inventoryHandlers, itemEditHandler, statEditHandler, type InventoryOpPort } from '@/lib/actionListHandlers';
-import { actionItemKey, addAction, clockOffsetOf, closeList, entryLine, mergingClockFrom, listCounts, recordSent, relandEntries, reopenSent, reversalOf, toggleHidden, toldActions, type ActionSnapshot, type ListedAction, type ListedActionFacts, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
+import { inventoryHandler, inventoryHandlers, itemEditHandler, personaHandler, statEditHandler, type InventoryOpPort } from '@/lib/actionListHandlers';
+import { actionItemKey, clockOffsetOf, closeList, entryLine, mergingClockFrom, listCounts, recordSent, relandEntries, reopenSent, toggleHidden, toldActions, type ActionSnapshot, type ListedAction, type ListedActionFacts, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
 import { useNarrationLayout } from '@/lib/useNarrationLayout';
 import { activeOwnedTraitIds, ownerPins, inPlayOwners, laterDiscovered, libraryUnder, allOwnerTrees } from '@/lib/ownedTraitsInPlay';
 import { recordOwnedModifiers, withOwnedRecorded, withPlayedLibraryPersonas, worldWithRecords, type RecordOwned } from '@/lib/ownedTraitState';
@@ -5993,9 +5993,6 @@ const GameViewer = ({
   // After the stat pass and stat code, so a lost requirement unequips this turn (Q123).
   const settleTurn = useTurnSettle(traitState, gatedWorld, traitName, commitTurnSettle, settleWithItems);
 
-  // A library persona settles once its entity loads, so the settle and the run read it (Q15). `from` is the
-  // world the traits still hold under.
-  const [waitingPersona, setWaitingPersona] = useState<{ ref: PersonaRef; name: string | null; from: TraitWorld } | null>(null);
   // The Action List Runner (ADR-0022): one per mounted view, reading this render's port.
   const [listCell] = useState(() => createListCell(setActionList, actionList));
   listCell.sync(actionList);
@@ -6010,14 +6007,8 @@ const GameViewer = ({
     return () => runner.dispose();
   }, []);
   const subscribeListRunner = useCallback((listener: () => void) => listRunner?.subscribe(listener) ?? (() => {}), [listRunner]);
-  const listRunnerBusy = useSyncExternalStore(subscribeListRunner, () => listRunner?.busy() ?? false);
-  const listBusy = listRunnerBusy || waitingPersona !== null;
+  const listBusy = useSyncExternalStore(subscribeListRunner, () => listRunner?.busy() ?? false);
   const trackPanelRun = useCallback((run: Promise<unknown> | undefined) => listRunner?.track(run), [listRunner]);
-  /** Tracks each of `runs`; resolves when all have. */
-  const trackPanelRuns = useCallback((...runs: (Promise<unknown> | undefined)[]) => {
-    runs.forEach(trackPanelRun);
-    return Promise.all(runs);
-  }, [trackPanelRun]);
   const takeActionSnapshot = useCallback((): ActionSnapshot => ({ state: saveCurrentGameState(), persona: personaRef ?? null }), [saveCurrentGameState, personaRef]);
   /** Restores the state from before a listed action (Q6). What the player wrote by hand since stays (Q29). */
   const restoreActionSnapshot = useCallback(({ state, persona: ref }: ActionSnapshot) => {
@@ -6031,17 +6022,6 @@ const GameViewer = ({
     setTraitCascade(null);
     if (ref ? !(personaRef && samePersonaRef(ref, personaRef)) : personaRef) setPersonaRef(ref ?? undefined);
   }, [saveCurrentGameState, loadGameState, locations, personaRef, setPersonaRef, positionWorldAt, storyNow]);
-  /** Undoes the newest entry when `facts` exactly reverses it (Q17). True when it did. */
-  const reverseListedAction = useCallback((facts: ListedActionFacts) => {
-    const reversal = reversalOf(actionList, facts);
-    if (!reversal) return false;
-    setActionList(reversal.list);
-    restoreActionSnapshot(reversal.restore);
-    return true;
-  }, [actionList, setActionList, restoreActionSnapshot]);
-  const addListedAction = useCallback((facts: ListedActionFacts, snapshot: ActionSnapshot) => {
-    setActionList((list) => addAction(list, facts, snapshot, randomUUID()));
-  }, [setActionList]);
   const undoNewestAction = useCallback(() => {
     listRunner?.undo();
   }, [listRunner]);
@@ -6361,40 +6341,31 @@ const GameViewer = ({
         setItemInstances([...handed.instances]);
       }
       const totals = startActionTotals();
-      return trackPanelRuns(
+      return Promise.all([
         runCommittedEvents(switchRunPort, commitGatedTraits({ ...settled, log: [...moved.log, ...settled.log] }, cascadeReason(name, 'personaChange')), totals),
         fireSwitchScripts(traitState, settled.state, to, totals, { fromWorld: from }),
-      );
+      ]);
     },
-    [traitState, gatedWorld, traitName, commitGatedTraits, fireSwitchScripts, settleWithItems, startActionTotals, trackPanelRuns, switchRunPort,
+    [traitState, gatedWorld, traitName, commitGatedTraits, fireSwitchScripts, settleWithItems, startActionTotals, switchRunPort,
       itemInstances, ownedTraits, seededOwnerIds, setSeededOwnerIds, playedLibraryPersonaIds, setPlayedLibraryPersonaIds, authoredEntities, authoredLocations, inventoryWorld, worldPlacements, worldOptions, optionsRead,
       itemEffects, modifierCopies, bodies, setItemInstances],
   );
-  /** Runs after PersonaRow set the new reference, so the live state and `personaRef` still read the old persona.
-   *  It cannot refuse, so PersonaRow's Change is the mid-turn block. */
+  // The newest render's, which a library persona's settle reads once it loads.
+  const settlePersonaRef = useRef(settlePersonaTraits);
+  settlePersonaRef.current = settlePersonaTraits;
+  /** A persona change from the panel, a listed action (Q4). True when the persona moved: it landed or reversed. */
   const changePersona = useCallback(
     (ref: PersonaRef, name: string | null) => {
-      const facts: ListedActionFacts = {
-        kind: 'persona', from: { id: personaKey(personaRef ?? { source: 'none' }), name: persona?.entity.name ?? null }, to: { id: personaKey(ref), name },
-      };
-      if (reverseListedAction(facts)) return;
-      addListedAction(facts, takeActionSnapshot());
-      setItemRedos(NO_ITEM_REDOS);
-      const from = waitingPersona?.from ?? gatedWorld();
-      if (ref.source === 'library') {
-        setWaitingPersona({ ref, name, from });
-        return;
-      }
-      setWaitingPersona(null);
-      settlePersonaTraits(ref, name, from);
+      const outcome = listRunner?.act({
+        kind: 'persona', from: { id: personaKey(personaRef ?? { source: 'none' }), name: persona?.entity.name ?? null }, to: { id: personaKey(ref), name }, ref,
+      });
+      return outcome === 'landed' || outcome === 'reversed';
     },
-    [personaRef, persona, reverseListedAction, addListedAction, setItemRedos, takeActionSnapshot, waitingPersona, gatedWorld, settlePersonaTraits],
+    [listRunner, personaRef, persona],
   );
   useEffect(() => {
-    if (!waitingPersona || personaPending || !personaRef || !samePersonaRef(personaRef, waitingPersona.ref)) return;
-    setWaitingPersona(null);
-    settlePersonaTraits(waitingPersona.ref, waitingPersona.name, waitingPersona.from);
-  }, [waitingPersona, personaPending, personaRef, settlePersonaTraits]);
+    if (!personaPending && personaRef) listRunner?.personaLoaded(personaKey(personaRef));
+  }, [listRunner, personaPending, personaRef]);
 
   const changeLocation = useCallback(
     (newLocation: GameLocation, options: { reportWeather?: boolean } = {}) => {
@@ -6476,6 +6447,12 @@ const GameViewer = ({
         return { facts: { ...facts, from: optionValueRef(option, from) }, runs: from !== value ? setOptionNow(option, value) : undefined };
       },
     },
+    persona: personaHandler({
+      world: () => gatedWorld(),
+      set: setPersonaRef,
+      settle: (ref, name, from) => settlePersonaRef.current(ref, name, from),
+      clearRedos: () => setItemRedos(NO_ITEM_REDOS),
+    }),
     travel: {
       land: (facts) => {
         const here = currentLocationRef.current;
@@ -6491,7 +6468,6 @@ const GameViewer = ({
     writeList: listCell.write,
     aiRuns: () => isWaitingForAI,
     viewingPast: () => isViewingPast,
-    waitsForPersona: () => waitingPersona !== null,
     takeSnapshot: takeActionSnapshot,
     restoreSnapshot: restoreActionSnapshot,
     handlers: () => listHandlers,

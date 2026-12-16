@@ -49,7 +49,7 @@ describe.each(ALL)('a $kind action through the Runner', ({ kind, act }) => {
     expect(entries(fake)).toEqual([{ facts: act, snapshots: ['s1'] }]);
   });
 
-  it.each([['the AI runs', 'aiRuns'], ['a past page is open', 'viewingPast'], ['a persona still loads', 'waitsForPersona']] as const)(
+  it.each([['the AI runs', 'aiRuns'], ['a past page is open', 'viewingPast']] as const)(
     'is refused while %s', (_, flag) => {
       const { fake, runner } = setup(kind);
       fake.flags[flag] = true;

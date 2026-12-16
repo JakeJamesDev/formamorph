@@ -5,21 +5,30 @@
 
 import { addAction, reversalOf, undoNewest, type ActionList, type ListedAction, type ListedActionFacts, type ListedActionKind } from '@/lib/actionList';
 import type { InventoryOp } from '@/lib/inventory';
+import type { PersonaRef } from '@/types';
 
 type FactsOf<K extends ListedActionKind> = Extract<ListedActionFacts, { kind: K }>;
 
-/** What enters `act`: the facts, plus the exact panel op of an inventory action. A handler never lists the op. */
-export type ActionInput = ListedActionFacts & { op?: InventoryOp };
+/** What only a first land knows: an inventory action's exact panel op, a persona action's reference. Never listed. */
+export interface FirstLandInput {
+  op?: InventoryOp;
+  ref?: PersonaRef;
+}
+
+/** What enters `act`. */
+export type ActionInput = ListedActionFacts & FirstLandInput;
 
 /** A landed action: its facts as they landed now and the runs it started. */
 export interface ActionLanding<K extends ListedActionKind = ListedActionKind> {
   facts: FactsOf<K>;
   runs?: Promise<unknown>;
+  /** Busy until `personaLoaded(key)`, then `settle` starts the runs. Dropped at dispose. */
+  awaits?: { key: string; settle(): Promise<unknown> | undefined };
 }
 
 /** One kind's landing. `land` decides "unlanded" before it starts any run. */
 export interface ActionHandler<K extends ListedActionKind> {
-  land(facts: FactsOf<K> & { op?: InventoryOp }): ActionLanding<K> | 'unlanded';
+  land(facts: FactsOf<K> & FirstLandInput): ActionLanding<K> | 'unlanded';
   /** Extra undo work for the kind. */
   undo?(facts: FactsOf<K>): void;
   /** The act-only extra: runs on a first land, never on a reverse. */
@@ -37,8 +46,6 @@ export interface ActionListRunnerPort<S> {
   writeList(update: ListUpdate<S>): void;
   aiRuns(): boolean;
   viewingPast(): boolean;
-  /** The view still waits for a library persona to load (Q11). */
-  waitsForPersona(): boolean;
   takeSnapshot(): S;
   /** Puts back the state from before an entry, keeping what the player wrote by hand since. */
   restoreSnapshot(snapshot: S): void;
@@ -56,8 +63,10 @@ export interface ActionListRunner {
   runUnlisted(start: () => Promise<unknown> | undefined): boolean;
   /** Counts `run` as busy with no guard, for sites not yet on the Runner (Q10). */
   track(run: Promise<unknown> | undefined): void;
-  /** Runs from an earlier action still go on. */
+  /** Runs from an earlier action still go on, or a landed persona still loads. */
   busy(): boolean;
+  /** The live persona `key` has loaded: ends a wait for it (Q9). */
+  personaLoaded(key: string): void;
   subscribe(listener: () => void): () => void;
   dispose(): void;
 }
@@ -69,24 +78,28 @@ function handlerFor<K extends ListedActionKind>(handlers: ActionHandlers, kind: 
 /** `portOf` answers the newest port at each call, so a Runner made once reads the newest render's. */
 export function createActionListRunner<S>(portOf: () => ActionListRunnerPort<S>): ActionListRunner {
   let runs = 0;
+  let waiting: ActionLanding['awaits'] | null = null;
   let disposed = false;
   const listeners = new Set<() => void>();
-  const notify = () => { for (const listener of [...listeners]) listener(); };
+  const busy = () => runs > 0 || waiting !== null;
+  /** Runs `change` and tells the listeners when busy flipped. */
+  const changing = (change: () => void) => {
+    const was = busy();
+    change();
+    if (busy() !== was) for (const listener of [...listeners]) listener();
+  };
 
   const track = (run: Promise<unknown> | undefined) => {
     if (!run || disposed) return;
-    runs += 1;
-    if (runs === 1) notify();
+    changing(() => { runs += 1; });
     const done = () => {
-      if (disposed) return;
-      runs -= 1;
-      if (runs === 0) notify();
+      if (!disposed) changing(() => { runs -= 1; });
     };
     void run.then(done, done);
   };
   const refused = () => {
     const port = portOf();
-    return disposed || runs > 0 || port.aiRuns() || port.viewingPast() || port.waitsForPersona();
+    return disposed || busy() || port.aiRuns() || port.viewingPast();
   };
 
   return {
@@ -108,6 +121,10 @@ export function createActionListRunner<S>(portOf: () => ActionListRunnerPort<S>)
       port.writeList((list) => addAction(list, landing.facts, snapshot, id));
       handler.actOnly?.(landing.facts);
       track(landing.runs);
+      if (landing.awaits) {
+        const awaits = landing.awaits;
+        changing(() => { waiting = awaits; });
+      }
       return 'landed';
     },
     undo() {
@@ -128,7 +145,14 @@ export function createActionListRunner<S>(portOf: () => ActionListRunnerPort<S>)
       return true;
     },
     track,
-    busy: () => runs > 0,
+    busy,
+    personaLoaded(key) {
+      const loaded = waiting;
+      if (disposed || loaded?.key !== key) return;
+      // The runs count before the wait ends, so busy never flickers off.
+      track(loaded.settle());
+      changing(() => { waiting = null; });
+    },
     subscribe(listener) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };
