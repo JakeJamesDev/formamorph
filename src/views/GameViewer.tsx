@@ -237,7 +237,7 @@ import {
   type BackgroundPassKind, type BackgroundPassQueue, type DiaryTarget, type DigestTarget,
 } from "../lib/backgroundPassQueue/backgroundPassQueue";
 import { describeItemRequest, withItemDescription } from "@/lib/inventory/describe";
-import { NO_ITEM_REDOS, withRuntimeItem, withUndoneEdit } from "@/lib/inventory/edit";
+import { NO_ITEM_REDOS, withRuntimeItem, withUndoneEdit } from '@/lib/inventory/edit';
 import { BackgroundPassStatus } from "../components/game/BackgroundPassStatus";
 import { RequestStatusRow } from "../components/game/RequestStatusRow";
 import { TOOL_GLYPH, WAITING_FOR_ANSWER_STATUS, requestLabel, requestStatus } from "../components/game/statusGlyphs/glyphMap";

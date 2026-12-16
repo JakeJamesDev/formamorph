@@ -229,7 +229,7 @@ export function createActionListRunner<S>(portOf: () => ActionListRunnerPort<S>)
       return true;
     },
     reland(signal) {
-      // The send waits on busy, a Stop included; the re-land runs inside the re-roll, so no guard.
+      // The re-land runs inside the re-roll, while the AI runs, so it skips the guard.
       const run = reland(signal);
       track(run);
       return run;

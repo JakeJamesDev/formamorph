@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ListedActionFacts } from '@/lib/actionList';
 import type { ItemInstance } from '@/types';
-import { panelOpOf } from './panelOp';
+import { panelOpOf, ranFacts } from './panelOp';
 
 /** A Listed Action becomes the panel op that does it again over a re-rolled inventory (Q16). */
 
@@ -42,5 +42,33 @@ describe('the panel op a listed action lands again as', () => {
     expect(panelOpOf(remove, [held, lying])).toEqual({ kind: 'lose', instanceId: 'a2', quantity: 2 });
     expect(panelOpOf({ ...drop, quantity: 4 }, [held])).toBeNull();
     expect(panelOpOf(pickup, [held])).toBeNull();
+  });
+});
+
+describe('the row a listed equip or unequip keeps', () => {
+  const worn = { slotId: 'hand', order: 1 };
+
+  it('keeps the instance itself when it moves whole', () => {
+    const facts: ListedActionFacts = { kind: 'equip', item: dagger, instanceId: 'd1' };
+    const after = [instance('d1', 'dagger', { equipped: worn })];
+    expect(ranFacts(facts, [instance('d1', 'dagger')], after)).toEqual({ ...facts, resultId: 'd1' });
+  });
+
+  it('keeps the instance split off a stack, not the stack left behind or one already worn', () => {
+    const facts: ListedActionFacts = { kind: 'equip', item: dagger, instanceId: 'd1' };
+    const before = [instance('d5', 'dagger', { equipped: worn }), instance('d1', 'dagger', { quantity: 2 })];
+    const after = [instance('d5', 'dagger', { equipped: worn }), instance('d1', 'dagger'), instance('d9', 'dagger', { equipped: worn })];
+    expect(ranFacts(facts, before, after)).toEqual({ ...facts, resultId: 'd9' });
+  });
+
+  it('keeps the stack an unequip merges into', () => {
+    const facts: ListedActionFacts = { kind: 'unequip', item: dagger, instanceId: 'd1' };
+    const before = [instance('d1', 'dagger', { equipped: worn }), instance('d2', 'dagger')];
+    expect(ranFacts(facts, before, [instance('d2', 'dagger', { quantity: 2 })])).toEqual({ ...facts, resultId: 'd2' });
+  });
+
+  it('leaves other kinds as they are', () => {
+    const facts: ListedActionFacts = { kind: 'use', item: tonic, instanceId: 't1' };
+    expect(ranFacts(facts, [], [])).toBe(facts);
   });
 });
