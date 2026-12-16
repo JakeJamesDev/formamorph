@@ -1,6 +1,7 @@
 # Spec: Playthrough Store
 
 Status: ready-for-agent
+Spec session: playthrough-store — spec
 Status note: 2026-12-16 · adversarial review and mediation folded in; Q1, Q5, Q9, Q10, Q11, Q12, Q14, Q15 and Q17 revised on its evidence.
 
 ## Problem Statement
