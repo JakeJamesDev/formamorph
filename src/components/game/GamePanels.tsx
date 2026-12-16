@@ -62,6 +62,7 @@ import { balanceRows } from '@/lib/currency';
 import { InventoryTab } from './InventoryTab';
 import { CollapsingTabsList } from '@/components/ui/collapsing-tabs-list';
 import { useInventoryPanel, type InventoryPanelSettle } from './useInventoryPanel';
+import { statEditHandler } from '@/lib/actionListHandlers';
 import type { StatFacts } from '@/lib/actionList';
 import { targetAttribute } from '@/lib/surface/surfaceTargets';
 import { pageTurnId, withoutAttachment, setTurnAttachments, turnAttachments } from '@/lib/actionAttachments';
@@ -1484,6 +1485,8 @@ export const RightPanel = ({
     setTraitsView,
     commitManualStatEdit,
     commitManualEntityStatEdit,
+    globalStats: heldGlobalStats,
+    entityStats: heldEntityStats,
     viewTraits: savedTraits,
     viewDisabledTraitIds,
     viewOwnedTraits,
@@ -1614,13 +1617,16 @@ export const RightPanel = ({
   const inventory = useInventoryPanel(inventorySettle, itemImageOf);
   // Listed actions wait while a turn or an earlier action's scripts run (Q13).
   const actionsBlocked = isWaitingForAI || actionsBusy;
-  // A manual stat edit lists after it runs (Q1); the controls wait while a turn or an item script runs (Q13).
-  const listedActions = inventorySettle?.actions;
+  // A manual stat edit lists (Q1); the controls wait while a turn or an item script runs (Q13).
   const statsLocked = isWaitingForAI || !!inventorySettle?.busy;
-  const listStatEdit = (facts: StatFacts, commit: () => void) => {
-    const before = listedActions?.snapshot();
-    commit();
-    if (before !== undefined) listedActions?.add(facts, before);
+  const listStatEdit = (facts: StatFacts) => {
+    if (inventorySettle?.act) inventorySettle.act(facts);
+    else {
+      statEditHandler({
+        globalStats: () => heldGlobalStats, entityStats: () => heldEntityStats,
+        commitGlobal: commitManualStatEdit, commitEntity: commitManualEntityStatEdit, revertPage: () => {},
+      }).land(facts);
+    }
   };
   const {
     options: entityOptions, shown: shownEntity, section: entitySection, players: playedOwners, showPicker: entitiesShowStats,
@@ -1732,7 +1738,6 @@ export const RightPanel = ({
           callout={isViewingPast ? undefined : { view: calloutOf(owner.entity.id, stat.id) }}
           onCommitValue={(value) => listStatEdit(
             { kind: 'stat', stat: { id: stat.id, name: stat.name }, owner: { id: owner.entity.id, name: owner.entity.name }, from: stat.value, to: value },
-            () => commitManualEntityStatEdit(owner.entity.id, stat.id, value),
           )}
         />
       )}
@@ -1811,7 +1816,7 @@ export const RightPanel = ({
                     nodes={playerLayout}
                     idOf={({ stat }) => stat.id}
                     nameOf={resolvePH}
-                    renderStat={({ stat, index }) => {
+                    renderStat={({ stat }) => {
                       const key = stat.name.toLowerCase();
                       return (
                         <StatRow
@@ -1826,14 +1831,7 @@ export const RightPanel = ({
                           avatarInUse={!!avatars.played}
                           breakdown={globalBreakdowns[stat.id] && { view: globalBreakdowns[stat.id] }}
                           callout={isViewingPast ? undefined : { view: calloutOf(GLOBAL_STATS_HOLDER, stat.id) }}
-                          onCommitValue={(value) => listStatEdit(
-                            { kind: 'stat', stat: { id: stat.id, name: stat.name }, from: stat.value, to: value },
-                            () => {
-                              const newStats = [...globalStats];
-                              newStats[index] = { ...stat, value };
-                              commitManualStatEdit(newStats);
-                            },
-                          )}
+                          onCommitValue={(value) => listStatEdit({ kind: 'stat', stat: { id: stat.id, name: stat.name }, from: stat.value, to: value })}
                         />
                       );
                     }}

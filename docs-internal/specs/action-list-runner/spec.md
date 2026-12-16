@@ -42,6 +42,8 @@ Players see two changes. Persona can no longer change while a past page is open 
 | Q12 | (ticket 01 question) The handler table is partial during the chain. The Runner's undo returns the undone entry's facts. In 01 only, the view runs the stat page revert and the item redo push from those facts. Ticket 02 moves them into the handler extras. |
 | Q13 | (ticket 01 question) Stat, item edit, inventory and persona keep the view's reverse/snapshot/add until 02–04 move them. In 01 only their busy read moves onto the Runner. |
 | Q14 | (ticket 01 question) The production list getter reads a ref. The adapter's setter applies the updater to that ref at once, then calls the context setter with the same updater. Each render syncs the ref from context, in render, not in an effect. The send side keeps writing context directly (Q1). |
+| Q15 | (ticket 02 question) `act` takes facts only; no options argument. A save and a redo of an item edit give the same facts, so the form keeps its redo-stack step (a save clears that item's stack, a redo pops it) and runs it from `act`'s outcome, as today's behavior is for each outcome. The re-land never reaches the form, so the step stays first-land only. The persona's redo clear stays an act-only extra (Q5). |
+| Q16 | (ticket 02 question) A redo whose target equals the current item pops the stack and lists nothing. The form keeps that rule and never calls the Runner for it. The re-land's stat and edit cases stay in the view until ticket 05. |
 
 ## User Stories
 

@@ -3,10 +3,13 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { bodyFixture } from '@/test/bodyFixture';
 import { renderInGame, renderRightPanel, type Gameplay, type TurnFixture } from '@/test/gamePanels';
-import type { ActionSnapshot, ListedActionFacts } from '@/lib/actionList';
+import type { ListedActionFacts } from '@/lib/actionList';
 import type { RuntimeItemTarget } from '@/lib/inventory/edit';
 import { EntityEquipped } from './EntityEquipped';
 import type { InventoryPanelSettle } from './useInventoryPanel';
+import { itemEditHandler } from '@/lib/actionListHandlers';
+import { withRuntimeItem } from '@/lib/inventory/edit';
+import type { ActOutcome } from '@/lib/actionListRunner';
 import type { Entity, GameLocation, Item, ItemInstance, RuntimeItem, Slot, World } from '@/types';
 
 vi.mock('@/views/VRMViewer', () => import('@/test/stubs/vrmViewer'));
@@ -32,15 +35,24 @@ const instance = (id: string, over: Partial<ItemInstance> = {}): ItemInstance =>
   ({ id, item: { kind: 'runtime', runtimeItemId: 'glove' }, where: you, quantity: 1, visibility: 'visible', ...over });
 const worn = { equipped: { slotId: 'hand', order: 1 } };
 
-/** A settle that records what the panel lists. */
-function recorder() {
-  const added: { facts: ListedActionFacts; snapshot: ActionSnapshot }[] = [];
-  // The panel only passes the snapshot on, so a marker stands in for its state.
-  const snapshot = { state: { marker: 'before' }, persona: null } as unknown as ActionSnapshot;
+/** A settle that records what the panel lists, landing each edit through the real handler. */
+function recorder(game: () => Gameplay, outcome: ActOutcome = 'landed') {
+  const added: ListedActionFacts[] = [];
+  const handler = itemEditHandler({
+    items: () => game().runtimeItems,
+    replace: (next) => game().setRuntimeItems((now) => withRuntimeItem(now, next)),
+    undone: () => {},
+  });
   const settle: InventoryPanelSettle = {
-    requirement: () => null, commit: vi.fn(), actions: { reverse: () => false, snapshot: () => snapshot, add: (facts, before) => added.push({ facts, snapshot: before }) },
+    requirement: () => null, commit: vi.fn(),
+    act: (facts) => {
+      if (outcome !== 'landed' || facts.kind !== 'edit') return outcome;
+      handler.land(facts);
+      added.push(facts);
+      return outcome;
+    },
   };
-  return { added, snapshot, settle };
+  return { added, settle };
 }
 
 const staged = (instances: ItemInstance[], item: RuntimeItem, over: { page?: number; world?: Partial<World> } = {}) => ({
@@ -53,9 +65,10 @@ const staged = (instances: ItemInstance[], item: RuntimeItem, over: { page?: num
     g.setMetEntities(['bram']);
   },
 });
-function panel(instances: ItemInstance[], item = glove(), over: Parameters<typeof staged>[2] = {}) {
-  const listed = recorder();
-  return { ...listed, h: renderRightPanel({ inventorySettle: listed.settle }, staged(instances, item, over)) };
+function panel(instances: ItemInstance[], item = glove(), over: Parameters<typeof staged>[2] = {}, outcome?: ActOutcome) {
+  const listed = recorder((): Gameplay => h.gameplay(), outcome);
+  const h: ReturnType<typeof renderRightPanel> = renderRightPanel({ inventorySettle: listed.settle }, staged(instances, item, over));
+  return { ...listed, h };
 }
 
 const dialog = () => within(screen.getByRole('dialog'));
@@ -105,7 +118,7 @@ describe('the edit pencil on an item popup', () => {
 
   it('is disabled on a past page', async () => {
     const past = { ...staged([instance('a')], glove(), { page: 1 }), turns: [{ ...turns[0], itemInstances: [instance('a')] }, turns[1]] };
-    renderRightPanel({ inventorySettle: recorder().settle }, past);
+    const h: ReturnType<typeof renderRightPanel> = renderRightPanel({ inventorySettle: recorder(() => h.gameplay()).settle }, past);
     expect((await openPopup()).getByRole('button', { name: 'Edit' })).toBeDisabled();
   });
 
@@ -119,16 +132,16 @@ describe('the edit pencil on an item popup', () => {
 });
 
 describe('saving an item edit', () => {
-  it('changes the description and the slot of every instance, as one entry over the state before it', async () => {
-    const { h, added, snapshot } = panel([instance('a'), instance('b', { where: here })]);
+  it('changes the description and the slot of every instance, as one edit', async () => {
+    const { h, added } = panel([instance('a'), instance('b', { where: here })]);
     await openForm();
     write(' Soft hide. ');
     await pickSlot('Head');
     await save();
     expect(h.gameplay().runtimeItems).toEqual([{ id: 'glove', name: 'Leather Glove', description: 'Soft hide.', slotRule: { mode: 'either', slotIds: ['head'] } }]);
-    expect(added).toEqual([{ facts: {
+    expect(added).toEqual([{
       kind: 'edit', item: { key: 'runtime:glove', name: 'Leather Glove' }, description: { from: 'Cracked hide.', to: 'Soft hide.' }, slotIds: { from: [], to: ['head'] },
-    }, snapshot }]);
+    }]);
     expect(dialog().getByText('Soft hide.')).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     expect(screen.getAllByText('Soft hide.')).toHaveLength(2);
@@ -166,7 +179,7 @@ describe('saving an item edit', () => {
     await pickSlot('Hand');
     await save();
     expect(h.gameplay().runtimeItems).toEqual([glove({ description: 'A brown glove.', ...fitsHand })]);
-    expect(added[0].facts).not.toHaveProperty('description');
+    expect(added[0]).not.toHaveProperty('description');
   });
 
   it('has no slot field in a world with no Bodies', async () => {
@@ -224,15 +237,15 @@ describe('Redo of an undone edit', () => {
   const undone = (h: ReturnType<typeof panel>['h'], ...edits: RuntimeItemTarget[]) =>
     act(() => h.gameplay().setItemRedos({ 'runtime:glove': edits, 'runtime:other': [{ description: 'Other.' }] }));
 
-  it('lists the edit over the state before it, and leaves the older undone edit to redo', async () => {
-    const { h, added, snapshot } = panel([instance('a')]);
+  it('lists the edit, and leaves the older undone edit to redo', async () => {
+    const { h, added } = panel([instance('a')]);
     undone(h, { description: 'Older.' }, { description: 'Soft hide.', slotIds: ['hand'] });
     await openPopup();
     await userEvent.click(redo()!);
     expect(h.gameplay().runtimeItems).toEqual([glove({ description: 'Soft hide.', ...fitsHand })]);
-    expect(added).toEqual([{ facts: {
+    expect(added).toEqual([{
       kind: 'edit', item: { key: 'runtime:glove', name: 'Leather Glove' }, description: { from: 'Cracked hide.', to: 'Soft hide.' }, slotIds: { from: [], to: ['hand'] },
-    }, snapshot }]);
+    }]);
     await userEvent.click(redo()!);
     expect(h.gameplay().runtimeItems[0].description).toBe('Older.');
     expect(redo()).toBeNull();
@@ -258,7 +271,7 @@ describe('Redo of an undone edit', () => {
     await openPopup();
     await userEvent.click(redo()!);
     expect(h.gameplay().runtimeItems).toEqual([glove()]);
-    expect(added.map((a) => a.facts)).toEqual([{ kind: 'edit', item: { key: 'runtime:glove', name: 'Leather Glove' }, slotIds: { from: ['gone'], to: [] } }]);
+    expect(added).toEqual([{ kind: 'edit', item: { key: 'runtime:glove', name: 'Leather Glove' }, slotIds: { from: ['gone'], to: [] } }]);
   });
 
   it('is refused for a slot change while any instance is equipped, with the slot lock’s tip', async () => {
@@ -269,6 +282,27 @@ describe('Redo of an undone edit', () => {
     expect(redo()!.closest('[aria-description]')).toHaveAttribute('aria-description', 'Locked while equipped by Bram');
     undone(h, { description: 'Soft hide.' });
     expect(redo()).toBeEnabled();
+  });
+
+  it('keeps the item and its undone edits when the Action List refuses', async () => {
+    const { h } = panel([instance('a')], glove(), {}, 'refused');
+    undone(h, { description: 'Soft hide.' });
+    await openPopup();
+    await userEvent.click(redo()!);
+    await userEvent.click(dialog().getByRole('button', { name: 'Edit' }));
+    write('Mine.');
+    await save();
+    expect(h.gameplay().runtimeItems).toEqual([glove()]);
+    expect(h.gameplay().itemRedos['runtime:glove']).toEqual([{ description: 'Soft hide.' }]);
+  });
+
+  it('drops an undone edit the item already matches, and lists nothing', async () => {
+    const { h, added } = panel([instance('a')]);
+    undone(h, { description: 'Cracked hide.' });
+    await openPopup();
+    await userEvent.click(redo()!);
+    expect(redo()).toBeNull();
+    expect(added).toEqual([]);
   });
 
   it('is disabled while a turn runs', async () => {
@@ -293,7 +327,7 @@ describe('a runtime item’s popup on another owner', () => {
     write('Mine.');
     await save();
     expect(h.gameplay().runtimeItems[0].description).toBe('Mine.');
-    expect(added.map((a) => a.facts.kind)).toEqual(['edit']);
+    expect(added.map((a) => a.kind)).toEqual(['edit']);
   });
 
   it('edits the item alone with no Action List to reach', async () => {

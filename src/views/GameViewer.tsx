@@ -12,6 +12,7 @@ import { instancesChanged, panelOpOf, ranFacts, type InventoryPanelSettle, type 
 import { setRuntimeItem } from '@/lib/inventory/edit';
 import { ActionListTray } from '@/components/game/ActionListTray';
 import { createActionListRunner, createListCell, type ActionHandlers, type ActionListRunner, type ActionListRunnerPort } from '@/lib/actionListRunner';
+import { itemEditHandler, statEditHandler } from '@/lib/actionListHandlers';
 import { actionItemKey, addAction, clockOffsetOf, closeList, entryLine, mergingClockFrom, listCounts, recordSent, relandEntries, reopenSent, reversalOf, toggleHidden, toldActions, type ActionSnapshot, type ListedAction, type ListedActionFacts, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
 import { useNarrationLayout } from '@/lib/useNarrationLayout';
 import { activeOwnedTraitIds, ownerPins, inPlayOwners, laterDiscovered, libraryUnder, allOwnerTrees } from '@/lib/ownedTraitsInPlay';
@@ -237,7 +238,7 @@ import {
   type BackgroundPassKind, type BackgroundPassQueue, type DiaryTarget, type DigestTarget,
 } from "../lib/backgroundPassQueue/backgroundPassQueue";
 import { describeItemRequest, withItemDescription } from "@/lib/inventory/describe";
-import { NO_ITEM_REDOS, withUndoneEdit } from "@/lib/inventory/edit";
+import { NO_ITEM_REDOS, withRuntimeItem, withUndoneEdit } from "@/lib/inventory/edit";
 import { BackgroundPassStatus } from "../components/game/BackgroundPassStatus";
 import { RequestStatusRow } from "../components/game/RequestStatusRow";
 import { TOOL_GLYPH, WAITING_FOR_ANSWER_STATUS, requestLabel, requestStatus } from "../components/game/statusGlyphs/glyphMap";
@@ -6046,11 +6047,9 @@ const GameViewer = ({
     [reverseListedAction, takeActionSnapshot, addListedAction],
   );
   const undoNewestAction = useCallback(() => {
-    const facts = listRunner?.undo();
-    // The stat and item edit undo extras (Q12).
-    if (facts?.kind === 'stat') revertManualStatEditPage(facts.owner?.id ?? null, facts.stat.id, facts.from);
-    if (facts?.kind === 'edit') setItemRedos((now) => withUndoneEdit(now, facts));
-  }, [listRunner, setItemRedos, revertManualStatEditPage]);
+    listRunner?.undo();
+  }, [listRunner]);
+  const actOnList = useCallback((facts: ListedActionFacts) => listRunner?.act(facts) ?? 'refused', [listRunner]);
 
   /** The start of the newest list entry when it is a clock edit, which the next edit merges into. */
   const mergedClockFrom = mergingClockFrom(actionList);
@@ -6218,12 +6217,13 @@ const GameViewer = ({
       modifierPicks: bodyPicks,
       basePicks: bodies.base,
       actions: panelActions,
+      act: actOnList,
       commit: (instances, previous, lines, itemUses, events) => {
         trackPanelRun(runPanelCommit(betweenTurnsPort, startActionTotals(), events, instances, previous, lines, itemUses));
       },
       busy: listBusy,
     };
-  }, [gatedWorld, settleWorldOf, traitState, itemEffects, modifierCopies, gameTime, betweenTurnsPort, bodyPicks, startActionTotals, panelActions, listBusy, trackPanelRun]);
+  }, [gatedWorld, settleWorldOf, traitState, itemEffects, modifierCopies, gameTime, betweenTurnsPort, bodyPicks, startActionTotals, panelActions, actOnList, listBusy, trackPanelRun]);
 
   /** The present items whose stat effects the game applies, which the stat request names (Q53). */
   const statItemNames = (location: GameLocation | null): string[] =>
@@ -6437,6 +6437,18 @@ const GameViewer = ({
   );
   /** The Runner's handler for each kind that enters through it. */
   const listHandlers: ActionHandlers = {
+    stat: statEditHandler({
+      globalStats: () => rawGlobalStats, entityStats: () => entityStats,
+      commitGlobal: commitManualStatEdit, commitEntity: commitManualEntityStatEdit, revertPage: revertManualStatEditPage,
+    }),
+    edit: itemEditHandler({
+      items: () => liveRuntimeItemsRef.current,
+      replace: (next) => {
+        liveRuntimeItemsRef.current = withRuntimeItem(liveRuntimeItemsRef.current, next);
+        setRuntimeItems((now) => withRuntimeItem(now, next));
+      },
+      undone: (facts) => setItemRedos((now) => withUndoneEdit(now, facts)),
+    }),
     clock: { land: (facts) => ({ facts, runs: landClockAt(facts.from, facts.to) }) },
     trait: {
       land: (facts) => {

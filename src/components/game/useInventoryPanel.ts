@@ -10,6 +10,7 @@ import { usePlaceholderResolver } from '@/lib/usePlaceholderResolver';
 import { randomUUID } from '@/lib/uuid';
 import { instanceName } from '@/lib/items';
 import { actionItemKey, type ActionSnapshot, type ListedActionFacts } from '@/lib/actionList';
+import type { ActionListRunner } from '@/lib/actionListRunner';
 import type { ItemInstance } from '@/types';
 import type { InventoryTabProps } from './InventoryTab';
 import { useRuntimeItemEditing } from './useRuntimeItemEditing';
@@ -30,6 +31,8 @@ export interface InventoryPanelSettle {
   basePicks?: BodyPicks;
   /** The Action List the panel's actions go to. Absent = not listed. */
   actions?: PanelActionList;
+  /** Lands a stat or item edit through the Action List Runner. Absent = not listed. */
+  act?: ActionListRunner['act'];
   /** Item scripts of an earlier action still run, so a new action would snapshot a state they have yet to write. */
   busy?: boolean;
 }
