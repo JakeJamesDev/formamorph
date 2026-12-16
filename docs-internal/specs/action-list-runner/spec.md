@@ -1,6 +1,7 @@
 # Spec: Action List Runner
 
 Status: ready-for-agent
+Spec session: action-list-runner — spec
 Status note: 2026-12-16 · adversarial review and mediation folded in; Q4, Q6, Q7 and Q9 revised on its evidence.
 
 ## Problem Statement
