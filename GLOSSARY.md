@@ -230,6 +230,10 @@ _Avoid_: action queue, pending actions, history
 One entry in the **Action List**: a panel action's facts, a hidden flag, a count of back-to-back repeats, and the game state from just before each repeat. Undo restores that state. An action that exactly reverses the newest entry undoes it instead of adding one. The clock kind records a story clock edit by its `from` and `to`; back-to-back clock edits merge into one entry, and a merge back to the entry's starting minute undoes it.
 _Avoid_: action log entry, pending action
 
+**Action List Runner**:
+The module every listed panel action enters through. It refuses an action while the AI runs, a past page is open, or an earlier action's runs go on. It undoes the newest entry when the action reverses it, lands the action through its kind's handler, and adds the **Listed Action**. After a stat re-roll it lands the live list again through the same handlers.
+_Avoid_: action list manager, panel action handler
+
 **Use**:
 The one action on an **Item Instance**: drink, read, blow, spend. It runs the **item**'s After Use effects and When Used scripts, then spends one of the instance's **Uses** when the item has them. An item can be used when it has Uses, After Use effects, an After Use Effect or a When Used script. A runtime item's use removes one.
 _Avoid_: consume, activate
