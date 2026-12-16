@@ -32,6 +32,8 @@ Players see no change.
 | Q9 | ADR-0021 records Q1–Q6, Q10 and Q12. |
 | Q10 | The module takes the Script Landing's playthrough read (ADR-0020) and adds only the reads a re-roll needs: the page snapshots, the sent lists and the pre-turn state. No second read shape. |
 | Q12 | (new: claim 10, approved 2026-12-16) The stat re-roll's changes to the Turn Landing's port are re-roll logic, and the module owns them. They are the Inventory pass base, the stat request's reads, the stored-turn patch, the clock, the snapshot, and the two memory-note joins. The view supplies the base Turn Landing port and plain callbacks. |
+| Q13 | (ticket 01 question) Between 01 and 03 the shared helpers live in the module and are exported for the view's stat re-roll: the turn's script view and cast, its memory at start, the threshold stats, the turn's Option values, and the replay frame. No copy stays in the view. Ticket 03 makes them internal. Until 03 the run order exists twice: land in the view, quiet in the module. |
+| Q14 | (ticket 01 question) The Inventory pass stays in the view, because the live turn uses it too. It reaches the module as a port callback that commits nothing. The module builds each run itself from a fresh playthrough read the port gives and the authored data. |
 
 ## User Stories
 
