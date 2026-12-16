@@ -43,7 +43,7 @@ import { addScriptPins, pruneScriptPins, withScriptPins } from "@/lib/scriptPins
 import { remadeNames, remadePins, remadeVerbs, withLaterMemory, withTurnMemoryBack, type PlayerChanges } from "@/lib/scriptMemory";
 import { addNamedWrites, pruneNamedMemories, withNamedWrites } from "@/lib/namedMemories";
 import { notesAfter, pinsAfter, textEditsAfter } from "@/lib/memoryWrites";
-import { fieldsWith, memoryRow, notesWith, pinsWith, stoppedRows, textEditsWith, withLeftRows, withRowChanges, writeMemory, type MemoryFields, type RerollMemory, type RowState } from "@/lib/memoryUndo";
+import { fieldsWith, notesWith, pinsWith, textEditsWith, withRowChanges, writeMemory, type MemoryFields, type RowState } from "@/lib/memoryUndo";
 import { deletedMemoryIds } from "@/lib/turnTextEdits";
 import { buildDiaries, readEntryCount } from "@/lib/diaryView";
 import {
@@ -246,9 +246,10 @@ import { budgetFit } from "@/lib/hostedAi/hostedFit";
 import { readNarration, presentSceneEntities, splitParticipants } from "../lib/turnPipeline/narrationReading";
 import { aiChoicesOf, choicesPatch, startedTurn, turnReply } from "../lib/turnPipeline/storedTurn";
 import {
-  replayStartGates, replayViewOf, rerunChoiceScripts, setReplayFrame, thresholdStatsOf, turnCast, turnMemoryStart, turnOptionValues,
+  replayStartGates, replayViewOf, rerunChoiceScripts, setReplayFrame, statReroll, thresholdStatsOf, turnCast, turnMemoryStart, turnOptionValues,
   turnScriptView, underChoicesSetting,
-  type ChoicesRerun, type ReplayFrame, type ReplayMarks, type ReplayRunReads, type TurnReplayPort, type TurnScriptView,
+  type ChoicesRerun, type ReplayFrame, type ReplayMarks, type ReplayRunReads, type StatRerollHandle, type TurnReplayPort,
+  type TurnScriptView,
 } from "../lib/turnPipeline/turnReplay";
 import { snapshotBook } from "../lib/turnPipeline/scriptBook";
 import { landClockEdit, landTurn, statRerollInput, type TurnLandingPort } from "../lib/turnPipeline/turnLanding";
@@ -284,7 +285,7 @@ import {
 } from "@/lib/findMarks";
 import { buildStamper, clampClockEdit, daypartAt, hoursByPosition, sameStoryMinute, storyMinute } from "../lib/gameClock";
 import { agedMilestoneCandidates, resolveMilestoneDrop } from "../lib/milestoneMemory";
-import { applyMemoryOverrides, activeNotes, type MemoryNote } from "../lib/memoryOverrides";
+import { applyMemoryOverrides, activeNotes } from "../lib/memoryOverrides";
 import { buildMemoryLedger, closedTurns, scriptMemories } from "../lib/memoryView";
 import { buildRelevanceScores, EMBED_BOUND_MS, vectorKey } from "../lib/memoryRelevance";
 import { entryVectorKey, entryEmbedText } from "../lib/semanticDictionary";
@@ -1493,7 +1494,7 @@ const GameViewer = ({
   // The sent turn whose landing clears Redo. Apart from `unlandedListRef`, which a load that then fails also empties.
   const redoTurnRef = useRef<string | null>(null);
   // The running stat re-roll, which a run it starts captures at that start: once its signal aborts, the run lands nothing.
-  const rerollRef = useRef<{ signal: AbortSignal; abandon: () => void; restore: () => void; changes?: PlayerChanges; memory: RerollMemory } | null>(null);
+  const rerollRef = useRef<StatRerollHandle | null>(null);
   // The running choices re-roll. It moves no state a script run depends on, so unlike `rerollRef` its Stop drops no run.
   const choicesRerollRef = useRef<{ abandon: () => void; restore: () => void } | null>(null);
   // The prompt host of one run: its tells keep the run's timing (Q54), a toast shows at once, asks go to the line.
@@ -2371,6 +2372,60 @@ const GameViewer = ({
     resolvePH,
     resolveFor,
     resolveEntityFor,
+    reroll: {
+      read: {
+        stats: () => rawGlobalStats,
+        code: () => ({ codePins, loreToggles, mediaOverrides, globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits }),
+        ownerStats: () => entityStats,
+        ownerBaseline: () => entityStatBaseline,
+        optionValues: () => worldOptionValues,
+        items: () => liveItemsRef.current,
+        runtimeItems: () => runtimeItems,
+        redos: () => itemRedos,
+        tells: (turnId) => turnTells(scriptTells, turnId),
+        bars: statDeltas.capture,
+        boxBars: () => beforeBoxDeltasRef.current,
+        choices: () => choices,
+        cascade: () => traitCascade,
+        heldWrites: () => heldWritesRef.current,
+        met: () => metEntities,
+        notes: () => memoryNotes,
+        clock: () => gameTime,
+      },
+      back: {
+        clock: setGameTime,
+        stats: setGlobalStats,
+        code: layCodeState,
+        ownerStats: setEntityStats,
+        ownerBaseline: setEntityStatBaseline,
+        optionValues: setWorldOptionValues,
+        items: layItems,
+        redos: setItemRedos,
+        tells: (turnId, tells) => setScriptTells((now) => setTurnTells(now, turnId, tells)),
+        bars: statDeltas.restore,
+        boxBars: (value) => { beforeBoxDeltasRef.current = value; },
+        choices: setChoices,
+        cascade: setTraitCascade,
+        heldWrites: (value) => {
+          heldWritesRef.current = value;
+          heldChangesRef.current = undefined;
+        },
+        met: setMetEntities,
+        memoryRows: layMemoryRows,
+        turnNotes: (then, reset, turnId) => setMemoryNotes((now) => withTurnMemoryBack(now, then, reset, turnId)),
+        storedTurn: patchLatestTurn,
+        clearEffectTime: () => { effectTimeRef.current = null; },
+      },
+      startRunningTurn: () => {
+        const running = startRunningTurn('reroll');
+        runningTurnRef.current = running;
+        return running;
+      },
+      endTurn,
+      discardTurn,
+      current: () => rerollRef.current,
+      hold: (handle) => { rerollRef.current = handle; },
+    },
   });
 
   // Where a stat re-roll's replay frame also lands.
@@ -2568,30 +2623,7 @@ const GameViewer = ({
       // What the turn's scripts wrote to memory goes, and the replay makes it again.
       const replayPort = turnReplayPort();
       const remade = turnMemoryStart(replayPort, prev);
-      const turn = captureTurn(turnId, prev, remade?.fields.notes);
-      const memoryThen = heldMemory();
-      const undone = (remade?.rows ?? []).map(({ id, row }) => ({ id, before: memoryRow(memoryThen, id), after: row }));
-      const memory: RerollMemory = { then: memoryThen, left: withLeftRows({}, undone, memoryThen) };
-      const reroll = {
-        signal, memory,
-        ...(remade && { changes: remade.changes }),
-        abandon: () => {
-          controller.abort();
-          rerollRef.current = null;
-          endTurn(running, 'dropped');
-        },
-        restore: () => {
-          discardTurn(running);
-          reroll.abandon();
-          restoreTurn(turn, reroll.memory);
-        },
-      };
-      rerollRef.current = reroll;
-      // The runs outside the replay read the re-rolled turn from this record, which the replay fills.
-      const running = startRunningTurn('reroll');
-      runningTurnRef.current = running;
-      let landed = false;
-      try {
+      const landed = await statReroll(replayPort, { prev, turnId, controller, remade }, async (_reroll, running) => {
         const frame: ReplayFrame = { record: running };
         // The turn's code writes go back to the pre-turn Code Pins and traits, so stat code re-makes them once.
         // Entity stats too: no ask resets them, so without this the replayed regen and code would stack.
@@ -2639,7 +2671,7 @@ const GameViewer = ({
         const replay = await replayToAfter(replayPort, {
           prev, action, page, preTurnState, preTurn, view, afterChoices: aiChoicesOf(prev), signal, frame,
         });
-        if (!replay) return;
+        if (!replay) return false;
         const { afterTriggers, gates } = replay;
         // The state the output writes left, once they landed.
         let outputLeft: TurnCodeState | null = null;
@@ -2666,7 +2698,7 @@ const GameViewer = ({
             },
           },
         });
-        landed = await landTurn(statRerollInput(prev, {
+        return await landTurn(statRerollInput(prev, {
           signal, sentAt: view.sentAt, calendar, thresholdStats: thresholdStatsOf(replayPort, preTurn, view.startLocation?.id, optionValues), startLocationId: view.startLocation?.id,
           // The turn's Inventory pass replays as saved, at the place and presence it landed at (Q53, Q62).
           location: locations.find((loc) => loc.id === prev.inventoryLocationId) ?? null,
@@ -2714,17 +2746,11 @@ const GameViewer = ({
           landNamedWrites: (id, writes) => setMemoryNotes((now) =>
             addNamedWrites(now, deletedIdsRef.current, id, writes, fullMessageHistoryRef.current.length)),
         }, scripts) !== null;
-        if (landed) {
-          // The turn stands, so a Stop from here leaves it, and the live entries land again between turns.
-          if (rerollRef.current === reroll) rerollRef.current = null;
-          endTurn(running, 'landed');
-          effectTimeRef.current = null;
-          await relandLiveList(playSignal());
-        }
-      } finally {
-        // A Stop restored at the press, and can have a newer turn after it by now.
-        if (!landed && rerollRef.current === reroll) reroll.restore();
-        if (rerollRef.current === reroll) rerollRef.current = null;
+      });
+      if (landed) {
+        // The turn stands, and the live entries land again between turns.
+        effectTimeRef.current = null;
+        await relandLiveList(playSignal());
       }
     });
   };
@@ -2748,62 +2774,6 @@ const GameViewer = ({
     setBodies(items.bodies);
     liveRuntimeItemsRef.current = runtime;
     setRuntimeItems(runtime);
-  };
-
-  /** Everything a stat re-roll can move on the latest turn, as it stands now. */
-  const captureTurn = (turnId: string | undefined, stored: AITurnResult, resetNotes?: MemoryNote[]) => ({
-    stats: rawGlobalStats,
-    code: { codePins, loreToggles, mediaOverrides, globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits },
-    ownerStats: entityStats,
-    ownerBaseline: entityStatBaseline,
-    optionValues: worldOptionValues,
-    items: liveItemsRef.current,
-    runtime: runtimeItems,
-    redos: itemRedos,
-    tells: turnTells(scriptTells, turnId),
-    bars: statDeltas.capture(),
-    boxBars: beforeBoxDeltasRef.current,
-    shownChoices: choices,
-    cascade: traitCascade,
-    heldWrites: heldWritesRef.current,
-    met: metEntities,
-    notes: resetNotes && { then: memoryNotes, reset: resetNotes },
-    clock: gameTime,
-    turnId,
-    // Only what the re-roll writes, so a background pass that added to the turn meanwhile keeps its part.
-    stored: {
-      stat_changes: stored.stat_changes, statAsks: stored.statAsks, choices: stored.choices, aiChoices: stored.aiChoices,
-      codeMemory: stored.codeMemory, codeDiaries: stored.codeDiaries, scriptMemory: stored.scriptMemory, scriptBook: stored.scriptBook,
-    },
-  });
-  const restoreTurn = (turn: ReturnType<typeof captureTurn>, memory: RerollMemory) => {
-    const {
-      stats: globalStatsThen, code, ownerStats, ownerBaseline, optionValues, items, runtime, redos, tells, bars, boxBars, shownChoices, cascade,
-      heldWrites, met, notes, clock, turnId, stored, ...missed
-    } = turn;
-    // A field the capture gains must be put back below.
-    missed satisfies Record<string, never>;
-    setGameTime(clock);
-    setGlobalStats(globalStatsThen);
-    layCodeState(code);
-    setEntityStats(ownerStats);
-    setEntityStatBaseline(ownerBaseline);
-    setWorldOptionValues(optionValues);
-    layItems(items, runtime);
-    setItemRedos(redos);
-    if (turnId) setScriptTells((now) => setTurnTells(now, turnId, tells));
-    statDeltas.restore(bars);
-    beforeBoxDeltasRef.current = boxBars;
-    setChoices(shownChoices);
-    setTraitCascade(cascade);
-    heldWritesRef.current = heldWrites;
-    heldChangesRef.current = undefined;
-    setMetEntities(met);
-    // The rows first, so a note the re-roll rewrote reads as its reset left it.
-    layMemoryRows(stoppedRows(heldMemory(), memory.then, memory.left));
-    if (notes && turnId) setMemoryNotes((now) => withTurnMemoryBack(now, notes.then, notes.reset, turnId));
-    patchLatestTurn(stored);
-    effectTimeRef.current = null;
   };
 
   const addMessageToHistory = useCallback((role: ChatRole, content: string) => {
@@ -3671,8 +3641,7 @@ const GameViewer = ({
     setTurnTextEdits((prev) => textEditsAfter(prev, verbs));
     setMemoryNotes((prev) => notesAfter(prev, verbs));
     if (!changes.length) return;
-    const reroll = rerollRef.current;
-    if (reroll) reroll.memory.left = withLeftRows(reroll.memory.left, changes, reroll.memory.then);
+    rerollRef.current?.takeRows(changes);
     setFullMessageHistory((prev) => {
       const at = prev.findLastIndex((message) => message.role === "assistant");
       const turn = at < 0 ? null : parseTurnContent(prev[at].content);

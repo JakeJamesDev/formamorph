@@ -65,6 +65,8 @@ function fakeReplayPort(scripts: Script[] = WORLD, over: Partial<TurnReplayPort>
     inventoryPass: (ops) => { inventoryPasses.push(ops); return null; },
     playedSideFor: (global, owned) => playedSideOf(global, owned, [], (_id, rows) => rows),
     pinsFor: playthrough.pinsFor, resolvePH: (text) => text, resolveFor: (_pins, text) => text, resolveEntityFor: (_p, _e, text) => text,
+    // The choices rerun never re-rolls stats.
+    reroll: {} as never,
     ...over,
   };
   return { port, landing, reads, inventoryPasses };

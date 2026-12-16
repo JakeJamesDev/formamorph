@@ -11,12 +11,17 @@ import { NO_WORLD_OPTION_VALUES, withOptionWrites } from '@/lib/worldOptions';
 import { worldWithRecords } from '@/lib/ownedTraitState';
 import { closedTurns } from '@/lib/memoryView';
 import { isScriptPinOf } from '@/lib/scriptPins';
-import { withoutScriptMemory } from '@/lib/scriptMemory';
-import { latestTurnId } from '@/lib/scriptTells';
+import { withoutScriptMemory, type PlayerChanges } from '@/lib/scriptMemory';
+import { latestTurnId, type ScriptTell } from '@/lib/scriptTells';
+import { memoryRow, stoppedRows, withLeftRows, type MemoryRowChange, type RerollMemory, type RowState } from '@/lib/memoryUndo';
+import type { ItemRedos } from '@/lib/inventory/edit';
+import type { StatDeltasCapture } from '@/lib/useStatDeltas';
+import type { MemoryNote } from '@/lib/memoryOverrides';
+import type { TraitCascade } from '@/components/game/SetupTraitList';
 import { resolveStatNames } from '@/lib/resolveWorldNames';
 import { replayedStatResponse } from '@/lib/statRequest';
 import { replayedToolEffects } from '@/lib/tools/worldToolTurn';
-import { EMPTY_REPLY, type SandboxMemory, type SandboxTurn, type StatClock } from '@/lib/statCodeExecutor';
+import { EMPTY_REPLY, type SandboxMemory, type SandboxTurn, type StatClock, type WorldWrites } from '@/lib/statCodeExecutor';
 import type { StatCodeTurnResult } from '@/lib/statCodeTurn';
 import type { RunTiming } from '@/lib/statCodeTiming';
 import type { PlayedSideStats } from '@/lib/starvation';
@@ -34,9 +39,9 @@ import { askedOver } from './scriptLandingTurn';
 import { turnReply } from './storedTurn';
 import { scriptBookDifference, snapshotBook, withScriptBook } from './scriptBook';
 import { codeHoursOf, type ScriptBook } from './turnLanding';
-import type { RunningTurn } from './runningTurn';
+import type { RunningTurn, RunningTurnEnd } from './runningTurn';
 import type {
-  AITurnResult, ChatMessage, Entity, GameLocation, GameState, InventoryOwner, InventoryPassOp, ItemInstance, PlayerStat,
+  AITurnResult, ChatMessage, Entity, EntityStatValues, GameLocation, GameState, InventoryOwner, InventoryPassOp, ItemInstance, PlayerStat,
   RuntimeItem, WeatherKind, WorldOptionValues,
 } from '@/types';
 
@@ -115,6 +120,182 @@ export interface TurnReplayPort {
   resolvePH: (text: string) => string;
   resolveFor: (pins: Record<string, string>, text: string) => string;
   resolveEntityFor: PlaythroughRead['resolveEntityFor'];
+  reroll: StatRerollPort;
+}
+
+/** The stat re-roll's reads of the live playthrough, its put-back setters in put-back order, its Running Turn and the
+ *  slot that holds the running re-roll (Q15). */
+export interface StatRerollPort {
+  read: {
+    stats: () => PlayerStat[];
+    code: () => RerollCode;
+    ownerStats: () => EntityStatValues;
+    ownerBaseline: () => EntityStatValues;
+    optionValues: () => WorldOptionValues;
+    items: () => HeldItems;
+    runtimeItems: () => readonly RuntimeItem[];
+    redos: () => ItemRedos;
+    tells: (turnId: string | undefined) => readonly ScriptTell[];
+    bars: () => StatDeltasCapture;
+    boxBars: () => Record<string, number>;
+    choices: () => string[];
+    cascade: () => TraitCascade | null;
+    heldWrites: () => WorldWrites | undefined;
+    met: () => readonly string[];
+    notes: () => MemoryNote[];
+    clock: () => number;
+  };
+  back: {
+    clock: (value: number) => void;
+    stats: (value: PlayerStat[]) => void;
+    code: (value: RerollCode) => void;
+    ownerStats: (value: EntityStatValues) => void;
+    ownerBaseline: (value: EntityStatValues) => void;
+    optionValues: (value: WorldOptionValues) => void;
+    items: (items: HeldItems, runtime: readonly RuntimeItem[]) => void;
+    redos: (value: ItemRedos) => void;
+    tells: (turnId: string, tells: readonly ScriptTell[]) => void;
+    bars: (value: StatDeltasCapture) => void;
+    boxBars: (value: Record<string, number>) => void;
+    choices: (value: string[]) => void;
+    cascade: (value: TraitCascade | null) => void;
+    /** Also drops the player's changes the held writes came with. */
+    heldWrites: (value: WorldWrites | undefined) => void;
+    met: (value: readonly string[]) => void;
+    memoryRows: (rows: readonly RowState[]) => void;
+    /** Puts the turn's notes back over the live ones: `then` as captured, `reset` as the re-roll laid them. */
+    turnNotes: (then: readonly MemoryNote[], reset: readonly MemoryNote[], turnId: string) => void;
+    storedTurn: (patch: Partial<AITurnResult>) => void;
+    /** Runs read the live clock again. */
+    clearEffectTime: () => void;
+  };
+  startRunningTurn: () => RunningTurn;
+  endTurn: (turn: RunningTurn, how: RunningTurnEnd) => void;
+  discardTurn: (turn: RunningTurn) => void;
+  /** The running stat re-roll, which the Stop button and the runs that start during it read. */
+  current: () => StatRerollHandle | null;
+  hold: (handle: StatRerollHandle | null) => void;
+}
+
+/** The trait, pin, lore and media state a stat re-roll captures. */
+export type RerollCode = Omit<PreTurnCodeState, 'entityStats'>;
+
+/** A running stat re-roll: what the Stop button and the runs that start during it reach. */
+export interface StatRerollHandle {
+  readonly signal: AbortSignal;
+  /** What the player changed of the turn's memory; the runs during the re-roll land their writes under it. */
+  readonly changes?: PlayerChanges;
+  /** Takes memory rows a write changed during the re-roll, so that the put-back covers them. */
+  takeRows: (changes: readonly MemoryRowChange[]) => void;
+  /** Stops the re-roll and leaves the game as it stands. */
+  abandon: () => void;
+  /** Stops the re-roll and puts the turn back as it stood at the start. */
+  restore: () => void;
+}
+
+/** Everything a stat re-roll can move on the latest turn, as it stands at the start. */
+function captureTurn(read: StatRerollPort['read'], turnId: string | undefined, stored: AITurnResult, resetNotes?: MemoryNote[]) {
+  return {
+    stats: read.stats(),
+    code: read.code(),
+    ownerStats: read.ownerStats(),
+    ownerBaseline: read.ownerBaseline(),
+    optionValues: read.optionValues(),
+    items: read.items(),
+    runtime: read.runtimeItems(),
+    redos: read.redos(),
+    tells: read.tells(turnId),
+    bars: read.bars(),
+    boxBars: read.boxBars(),
+    shownChoices: read.choices(),
+    cascade: read.cascade(),
+    heldWrites: read.heldWrites(),
+    met: read.met(),
+    notes: resetNotes && { then: read.notes(), reset: resetNotes },
+    clock: read.clock(),
+    turnId,
+    // Only what the re-roll writes, so a background pass that added to the turn meanwhile keeps its part.
+    stored: {
+      stat_changes: stored.stat_changes, statAsks: stored.statAsks, choices: stored.choices, aiChoices: stored.aiChoices,
+      codeMemory: stored.codeMemory, codeDiaries: stored.codeDiaries, scriptMemory: stored.scriptMemory, scriptBook: stored.scriptBook,
+    },
+  };
+}
+
+function restoreTurn(port: Pick<TurnReplayPort, 'heldMemory'>, back: StatRerollPort['back'], turn: ReturnType<typeof captureTurn>, memory: RerollMemory) {
+  const {
+    stats, code, ownerStats, ownerBaseline, optionValues, items, runtime, redos, tells, bars, boxBars, shownChoices, cascade,
+    heldWrites, met, notes, clock, turnId, stored, ...missed
+  } = turn;
+  // A field the capture gains must be put back below.
+  missed satisfies Record<string, never>;
+  back.clock(clock);
+  back.stats(stats);
+  back.code(code);
+  back.ownerStats(ownerStats);
+  back.ownerBaseline(ownerBaseline);
+  back.optionValues(optionValues);
+  back.items(items, runtime);
+  back.redos(redos);
+  if (turnId) back.tells(turnId, tells);
+  back.bars(bars);
+  back.boxBars(boxBars);
+  back.choices(shownChoices);
+  back.cascade(cascade);
+  back.heldWrites(heldWrites);
+  back.met(met);
+  // The rows first, so a note the re-roll rewrote reads as its reset left it.
+  back.memoryRows(stoppedRows(port.heldMemory(), memory.then, memory.left));
+  if (notes && turnId) back.turnNotes(notes.then, notes.reset, turnId);
+  back.storedTurn(stored);
+  back.clearEffectTime();
+}
+
+/** The stat re-roll of the latest turn: a `body` that lands nothing, or throws, puts the capture back. Answers whether it landed. */
+export async function statReroll(
+  port: Pick<TurnReplayPort, 'heldMemory' | 'reroll'>,
+  { prev, turnId, controller, remade }: {
+    prev: AITurnResult; turnId: string | undefined; controller: AbortController; remade: TurnMemoryStart | null;
+  },
+  body: (handle: StatRerollHandle, running: RunningTurn) => Promise<boolean>,
+): Promise<boolean> {
+  const { reroll } = port;
+  const turn = captureTurn(reroll.read, turnId, prev, remade?.fields.notes);
+  const memoryThen = port.heldMemory();
+  const undone = (remade?.rows ?? []).map(({ id, row }) => ({ id, before: memoryRow(memoryThen, id), after: row }));
+  const memory: RerollMemory = { then: memoryThen, left: withLeftRows({}, undone, memoryThen) };
+  // The runs outside the replay read the re-rolled turn from this record, which the replay fills.
+  const running = reroll.startRunningTurn();
+  const handle: StatRerollHandle = {
+    signal: controller.signal,
+    ...(remade && { changes: remade.changes }),
+    takeRows: (changes) => { memory.left = withLeftRows(memory.left, changes, memory.then); },
+    abandon: () => {
+      controller.abort();
+      reroll.hold(null);
+      reroll.endTurn(running, 'dropped');
+    },
+    restore: () => {
+      reroll.discardTurn(running);
+      handle.abandon();
+      restoreTurn(port, reroll.back, turn, memory);
+    },
+  };
+  reroll.hold(handle);
+  let landed = false;
+  try {
+    landed = await body(handle, running);
+    if (landed) {
+      // The turn stands, so a Stop from here leaves it.
+      if (reroll.current() === handle) reroll.hold(null);
+      reroll.endTurn(running, 'landed');
+    }
+  } finally {
+    // A Stop restored at the press, and can have a newer turn after it by now.
+    if (!landed && reroll.current() === handle) handle.restore();
+    if (reroll.current() === handle) reroll.hold(null);
+  }
+  return landed;
 }
 
 /** `turn` as a run reads it now: no choices while the player has them off (Q24). */
@@ -205,6 +386,8 @@ export function turnScriptView(
 }
 
 export type TurnScriptView = ReturnType<typeof turnScriptView>;
+
+export type TurnMemoryStart = NonNullable<ReturnType<typeof turnMemoryStart>>;
 
 /** The latest turn's memory without what its scripts wrote, and what the player changed of it. `memories` and `met` are
  *  what its scripts read at its start. Null for a turn saved before the record, which keeps its memory (Q17). */
