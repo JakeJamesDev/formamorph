@@ -588,3 +588,9 @@ One line per gap, newest last:
 - 2026-12-16 · running-turn · R10 · A thrown derivation failure ends the Running Turn as dropped, not discarded, so stats the before box moved stay; the same as before the record.
 - 2026-12-16 · running-turn · src/lib/turnPipeline/runningTurn.ts:78,91,92,105,120,123,126 · Three ObjectLiteral mutants ({} in place of the record's groups), three ArrowFunction mutants and one AssignmentOperator mutant (-= on the item put-back count) survive.
 - 2026-12-16 · running-turn · src/lib/turnPipeline/scriptLandingBetweenTurns.ts:222,253 · ConditionalExpression and LogicalOperator mutants survive the item-run and Each Turn discard checks.
+- 2026-12-16 · action-list-runner · Implementation Decisions, act's answer · `act` answers "landed" when the list drops the entry (equal ends, or a merge back to the start), so a caller cannot tell a listed action from a dropped one.
+- 2026-12-16 · action-list-runner · Q3 · The stat-edit lister and the item edit form keep a direct land with a stubbed port for mounts with no Runner (tests and dev mounts only).
+- 2026-12-16 · action-list-runner · src/lib/actionListRunner.ts:110,114,124,129,174,177,181,195,207,217,219,220,223,264,282 · 16 ConditionalExpression, StringLiteral, OptionalChaining, UnaryOperator, LogicalOperator, CallExpression, BlockStatement and ArrowFunction mutants survive in lines the effort changed.
+- 2026-12-16 · action-list-runner · src/lib/actionListHandlers.ts:24,32,35,37,51,53,55,56,82,86,90,109,113 · 14 ConditionalExpression, OptionalChaining, StringLiteral and ArrowFunction mutants survive in lines the effort changed.
+- 2026-12-16 · action-list-runner · src/lib/inventory/panelOp.ts:8,15,18,19,24,49,52 · 17 LogicalOperator, ConditionalExpression, StringLiteral and ArrowFunction mutants survive in lines the effort changed.
+- 2026-12-16 · action-list-runner · src/lib/inventory/edit.ts:29 · 1 ArrowFunction mutant survives in lines the effort changed.

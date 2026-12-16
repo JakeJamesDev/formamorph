@@ -1,6 +1,6 @@
 # 05: The Re-land Goes Through the Runner
 
-Status: ready-for-human
+Status: done
 Status note: The stat re-roll's Running Turn work (running-turn spec) may still be landing; check its tickets before the first edit.
 Blocked by: 04
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
