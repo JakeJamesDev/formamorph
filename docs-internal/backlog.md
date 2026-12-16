@@ -570,3 +570,6 @@ One line per gap, newest last:
 - 2026-12-15 · gate-server-lane · Q14 · untracked `.env*` files never reach the server, so a gate that reads one passes locally and fails or differs on the server.
 - 2026-12-15 · gate-server-lane · Q6 kill on disconnect · a killed gate reports exit -9 on one path and 137 on the other, so the log shows two codes for one cause.
 - 2026-12-15 · gate-server-lane · ticket 05 · the runner sends nothing while it builds the bundle, so a build over 30 s drops a healthy claim and re-queues the run locally (measured build: 9 s).
+- 2026-12-16 · quote-color-palette · Testing: arrow keys move focus · no test covers the Auto button's focus, its sample line, or its place outside the grid's single tab stop.
+- 2026-12-16 · quote-color-palette · Q11, Q15 · a solver rerun that adds a swatch writes placeholder keys (`new1`…) that a person must rename and catalog by hand.
+- 2026-12-16 · quote-color-palette · Q18 · the pin-only palette test reads the swatch name by splitting its failure text on `/`, and checks only that pin-only swatches fail Q7.

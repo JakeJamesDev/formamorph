@@ -1,7 +1,7 @@
 # Spec: Quote Color Palette
 
-Status: ready-for-agent
-Status note: 2026-12-16 · from a grill after prototype `prototype/quote-swatch-grid` (verdict B, the dot grid). Amends Character Mentions Q56. Revised after an agent review: Q13–Q17 are new. Q18 grows the auto palette.
+Status: done
+Status note: 2026-12-16 · tickets 01–02 · last landing be23e3caf · Review: spec text corrected. 3 gaps deferred to the backlog. · Gates green on 2026-12-16.
 
 ## Problem Statement
 
@@ -98,3 +98,4 @@ The palette grows to 32 swatches. A solver chooses every tone from measurable ru
 
 - The prototype is on branch `prototype/quote-swatch-grid` (commit `5c26235ad`). Launch it with the `prototype-quote-swatch-grid` launch entry on port 5362. Its 8 extra swatches were hand-picked and fail Q1, so it shows only the layout.
 - Measured in the grill: the shipped 20 bottom out at 0.031 (Red vs Coral), and the shipped auto 8 at 0.039.
+- The solver keeps the Q5 band as constants measured from the 3.9 palette, so a rerun does not drift with its own output. With Auto hovered, focused or picked, the sample line shows the word Auto, as in prototype B.

@@ -1,6 +1,6 @@
 # 01: Solved Palette
 
-Status: ready-for-human
+Status: done
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: high
 Model rationale: Color math across 8 themes and two modes, a script that rewrites CSS and TS, and a key reorder that shipped tests and the Formaquestion tables depend on.
