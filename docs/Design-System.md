@@ -74,6 +74,7 @@ After a click, a second click in the same place repeats the action on the next i
 | Optional detail | `HintInfo` in [`SettingsRows.tsx`](../src/components/SettingsRows.tsx); in an editor panel, `InfoLabel` in [`InfoLabel.tsx`](../src/components/editor/InfoLabel.tsx) sets it beside the field's label |
 | Inputs and choices | `Input`, `Checkbox`, `Slider`, `Select`, and `ToggleGroup` in [`src/components/ui`](../src/components/ui) |
 | Color | `ColorPicker` in [`color-picker.tsx`](../src/components/ui/color-picker.tsx); see [Pattern: Color Picker](#pattern-color-picker) |
+| Color from a fixed set | `QuoteColorPicker` in [`QuoteColorPicker.tsx`](../src/components/editor/QuoteColorPicker.tsx); see [Pattern: Dot Grid](#pattern-dot-grid) |
 | Display tab body | `DisplaySettingsSection` in [`DisplaySettingsSection.tsx`](../src/components/modals/DisplaySettingsSection.tsx) |
 | Output tab body | `OutputSettingsSection` in [`OutputSettingsSection.tsx`](../src/components/modals/OutputSettingsSection.tsx) |
 | What a section reads and writes | `SettingsSource` in [`settingsSource.ts`](../src/components/modals/settingsSource.ts) |
@@ -107,6 +108,35 @@ Open `#dev?modal=designSystem&tab=settings`.
 - 🔌 **No game dependency.** The picker takes optional `onPickStart` and `onPickEnd` callbacks. The Avatar viewers use them to hold the Avatar still while it is sampled.
 
 The **Control States** card in the showcase shows it. Open `#dev?modal=designSystem&tab=settings`. The eyedropper button shows there in a browser that has the interface.
+
+## Pattern: Dot Grid
+
+**Purpose:** Pick one color from a fixed set, and compare all of them at a glance. An entity's **Quote Color** uses it.
+
+Use [`QuoteColorPicker`](../src/components/editor/QuoteColorPicker.tsx). Use `ColorPicker` for a free color.
+
+### Composition
+
+- 🎛️ **Trigger.** It shows the dot and the picked name in its color. A checker dot stands for **Auto**.
+- 🔘 **Popover.** **Auto** sits on top, then the dots by hue in rows of eight, then a sample quote line.
+- 👀 **Sample.** The quote takes the color of the dot under the pointer or with keyboard focus, else the current pick. **Auto** has no one color, so its line is the word **Auto** in plain text. The line keeps one height.
+- ✅ **A pick closes the popover.** The trigger then shows the sample on touch screens.
+
+### Keyboard and focus
+
+- The dots are one `grid` with one tab stop. Each dot is a `gridcell` button with the color name.
+- Arrow keys move by row and column, and stop at the edges.
+- The popover opens with focus on the picked dot, or on **Auto**.
+
+### States
+
+| State | Treatment |
+| --- | --- |
+| Selected | A two-pixel ring in the text color around the dot. It stays visible under focus. |
+| Hover | The accent fill behind the dot. |
+| Focus | The accent fill and the shared inset focus ring. |
+
+Open `#dev?modal=designSystem&tab=dot-grid`.
 
 ## Pattern: Mode Select
 
@@ -1702,6 +1732,7 @@ Speaker Quote Colors give each character's quotes their own color, so the player
 
 - 🎨 **32 palette tokens, 21 for Auto.** `--speaker-0` to `--speaker-20` are the Auto colors, most distinct first. The other 11 are pin-only. One set for light mode and one for dark. They stay the same in every palette, so a character keeps one color when the player changes the palette.
 - 🔑 **A stable slot.** The entity's place in the cast picks the slot: world entities first, then runtime characters in the order they joined. The player takes no slot. A character keeps its color in every turn and after a reload, and the first 21 never share one. Reordering the world's entities changes the colors.
+- 🔘 **Picking.** An author pins any of the 32 in the entity's **Quote Color**, a [Dot Grid](#pattern-dot-grid).
 - 💬 **The whole quote.** The color covers the quote and its marks, across bold and italic inside it.
 - ⚪ **Unresolved quotes.** A quote with no speaker keeps the player's Quote Color, or the palette's dialogue color.
 

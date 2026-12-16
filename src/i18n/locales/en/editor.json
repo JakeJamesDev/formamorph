@@ -528,6 +528,7 @@
     "typePlaceholder": "Enter entity type",
     "quoteColor": "Quote Color",
     "quoteColorAuto": "Auto",
+    "quoteColorSample": "“This is how {{color}} looks.”",
     "quoteSwatches": {
       "amber": "Amber",
       "green": "Green",

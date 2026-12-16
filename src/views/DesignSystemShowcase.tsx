@@ -62,6 +62,7 @@ import { ContextMenuReferences } from '@/components/design-system/ContextMenuRef
 import { FooterActionOrderReference } from '@/components/design-system/FooterActionOrderReference';
 import { NarrationTurnReference } from '@/components/design-system/NarrationTurnReference';
 import { SpeakerQuotesReference } from '@/components/design-system/SpeakerQuotesReference';
+import { DotGridReference } from '@/components/design-system/DotGridReference';
 import { WhatsNewTilesReference } from '@/components/design-system/WhatsNewTilesReference';
 import { MentionCardsReference } from '@/components/design-system/MentionCardsReference';
 import { InlineScriptImageReference } from '@/components/design-system/InlineScriptImageReference';
@@ -473,6 +474,12 @@ const DESIGN_SYSTEM_REFERENCES: readonly ReferenceDefinition[] = [
     label: 'Speaker Quote Colors',
     description: 'Each speaker’s quotes in their own palette color',
     Component: SpeakerQuotesReference,
+  },
+  {
+    id: 'dot-grid',
+    label: 'Dot Grid',
+    description: 'One color from a grid of dots, with a sample line',
+    Component: DotGridReference,
   },
   {
     id: 'mention-cards',
