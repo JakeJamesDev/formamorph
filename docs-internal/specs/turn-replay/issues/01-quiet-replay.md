@@ -1,6 +1,6 @@
 # 01: Quiet Replay in Turn Replay
 
-Status: ready-for-human
+Status: done
 Status note: Waits for the running-turn spec to land. Do not start before it.
 Blocked by: None (can start immediately)
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)

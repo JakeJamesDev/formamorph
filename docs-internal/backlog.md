@@ -573,3 +573,15 @@ One line per gap, newest last:
 - 2026-12-16 · quote-color-palette · Testing: arrow keys move focus · no test covers the Auto button's focus, its sample line, or its place outside the grid's single tab stop.
 - 2026-12-16 · quote-color-palette · Q11, Q15 · a solver rerun that adds a swatch writes placeholder keys (`new1`…) that a person must rename and catalog by hand.
 - 2026-12-16 · quote-color-palette · Q18 · the pin-only palette test reads the swatch name by splitting its failure text on `/`, and checks only that pin-only swatches fail Q7.
+- 2026-12-16 · turn-replay · Q15 · No test fails when the stat re-roll's put-back restores turn notes before memory rows.
+- 2026-12-16 · turn-replay · Q16 · No test makes a land-replay On Call run throw, so the re-roll's failure put-back on that path rests on reading the code.
+- 2026-12-16 · turn-replay · running-turn R4 · The Turn Replay port types discard as void, so a put-back the discard returns during a stat re-roll is dropped; today the re-roll's own capture puts the same fields back.
+- 2026-12-16 · turn-replay · src/lib/turnPipeline/turnReplay.ts:925-960 · 37 mutants survive landStatReroll (ObjectLiteral, ConditionalExpression, LogicalOperator and others); 20 more have no module-test coverage.
+- 2026-12-16 · turn-replay · src/lib/turnPipeline/turnReplay.ts:557-648 · 52 mutants survive replayQuietlyToAfter (ObjectLiteral, ConditionalExpression, LogicalOperator, AssignmentOperator and others).
+- 2026-12-16 · turn-replay · src/lib/turnPipeline/turnReplay.ts:412-425 · 51 mutants survive replayViewOf (BlockStatement, ObjectLiteral, ConditionalExpression, LogicalOperator and others).
+- 2026-12-16 · turn-replay · src/lib/turnPipeline/turnReplay.ts:755-829 · 45 mutants survive replayLandedToAfter (ArrayDeclaration, ObjectLiteral, ConditionalExpression and others).
+- 2026-12-16 · turn-replay · src/lib/turnPipeline/turnReplay.ts:669-713 · 33 mutants survive rerunChoiceScripts (ArrayDeclaration, BlockStatement, ConditionalExpression and others).
+- 2026-12-16 · turn-replay · src/lib/turnPipeline/turnReplay.ts:842-901 · 29 mutants survive statReroll (BooleanLiteral, OptionalChaining, CallExpression and others).
+- 2026-12-16 · turn-replay · src/lib/turnPipeline/turnReplay.ts:397-404 · 22 mutants survive setReplayFrame (LogicalOperator, ConditionalExpression, StringLiteral).
+- 2026-12-16 · turn-replay · src/lib/turnPipeline/turnReplay.ts:342-514 · 53 mutants survive withStatReroll, turnScriptView, turnMemoryStart, thresholdStatsOf and replayStartGates.
+- 2026-12-16 · turn-replay · src/lib/turnPipeline/turnReplay.ts:295-718 · 10 mutants survive captureTurn, restoreTurn, underChoicesSetting, turnOptionValues, turnCast, startRun and landReplayRun.
