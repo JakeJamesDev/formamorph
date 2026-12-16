@@ -8,11 +8,11 @@ import { inPlayWorldData, playedEntityIdOf, startLocationIdsOpen, startRoutinePi
 import { useStatGatesOffAt, useViewedStatGatesOff } from '@/lib/useInPlayWorld';
 import { gatePick } from '@/lib/inPlayGates';
 import { playedEntityIds, scoped } from '@/lib/scope';
-import { instancesChanged, panelOpOf, ranFacts, type InventoryPanelSettle, type PanelActionList } from '@/components/game/useInventoryPanel';
+import type { InventoryPanelSettle } from '@/components/game/useInventoryPanel';
 import { setRuntimeItem } from '@/lib/inventory/edit';
 import { ActionListTray } from '@/components/game/ActionListTray';
-import { createActionListRunner, createListCell, type ActionHandlers, type ActionListRunner, type ActionListRunnerPort } from '@/lib/actionListRunner';
-import { itemEditHandler, statEditHandler } from '@/lib/actionListHandlers';
+import { createActionListRunner, createListCell, type ActionHandlers, type ActionInput, type ActionListRunner, type ActionListRunnerPort } from '@/lib/actionListRunner';
+import { inventoryHandler, inventoryHandlers, itemEditHandler, statEditHandler, type InventoryOpPort } from '@/lib/actionListHandlers';
 import { actionItemKey, addAction, clockOffsetOf, closeList, entryLine, mergingClockFrom, listCounts, recordSent, relandEntries, reopenSent, reversalOf, toggleHidden, toldActions, type ActionSnapshot, type ListedAction, type ListedActionFacts, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
 import { useNarrationLayout } from '@/lib/useNarrationLayout';
 import { activeOwnedTraitIds, ownerPins, inPlayOwners, laterDiscovered, libraryUnder, allOwnerTrees } from '@/lib/ownedTraitsInPlay';
@@ -6042,14 +6042,10 @@ const GameViewer = ({
   const addListedAction = useCallback((facts: ListedActionFacts, snapshot: ActionSnapshot) => {
     setActionList((list) => addAction(list, facts, snapshot, randomUUID()));
   }, [setActionList]);
-  const panelActions = useMemo<PanelActionList>(
-    () => ({ reverse: reverseListedAction, snapshot: takeActionSnapshot, add: addListedAction }),
-    [reverseListedAction, takeActionSnapshot, addListedAction],
-  );
   const undoNewestAction = useCallback(() => {
     listRunner?.undo();
   }, [listRunner]);
-  const actOnList = useCallback((facts: ListedActionFacts) => listRunner?.act(facts) ?? 'refused', [listRunner]);
+  const actOnList = useCallback((facts: ActionInput) => listRunner?.act(facts) ?? 'refused', [listRunner]);
 
   /** The start of the newest list entry when it is a clock edit, which the next edit merges into. */
   const mergedClockFrom = mergingClockFrom(actionList);
@@ -6207,23 +6203,21 @@ const GameViewer = ({
   }), [switchRunPort, worldItems, worldEffects, personaRef, traitEntities, resolvePH, awaitLandedWrites, applyScriptOps, commitItemInstances, commitGatedTraits, settleLive]);
   betweenTurnsPortRef.current = betweenTurnsPort;
 
-  /** A panel write's equip check and settle over the live state; the settle fires the switch scripts and the
-   *  item scripts run against the committed state. */
-  const inventorySettle = useMemo<InventoryPanelSettle>(() => {
-    const world = gatedWorld();
-    const settleWorld = settleWorldOf(world);
-    return {
-      requirement: equipRequirement({ traits: traitState, ledger: itemEffects, modifiers: modifierCopies, now: gameTime }, settleWorld),
-      modifierPicks: bodyPicks,
-      basePicks: bodies.base,
-      actions: panelActions,
-      act: actOnList,
-      commit: (instances, previous, lines, itemUses, events) => {
-        trackPanelRun(runPanelCommit(betweenTurnsPort, startActionTotals(), events, instances, previous, lines, itemUses));
-      },
-      busy: listBusy,
-    };
-  }, [gatedWorld, settleWorldOf, traitState, itemEffects, modifierCopies, gameTime, betweenTurnsPort, bodyPicks, startActionTotals, panelActions, actOnList, listBusy, trackPanelRun]);
+  // The newest render's, which a panel write reads when it runs.
+  const inventoryPortRef = useRef<InventoryOpPort | null>(null);
+  const runUnlistedOps = useCallback((ops: InventoryOp[]) => {
+    listRunner?.runUnlisted(() => {
+      const port = inventoryPortRef.current;
+      if (!port) return undefined;
+      const instances = port.instances();
+      return port.commit(port.apply(instances, ops), instances);
+    });
+  }, [listRunner]);
+  /** The panel's writes; the settle fires the switch scripts and the item scripts run against the committed state. */
+  const inventorySettle = useMemo<InventoryPanelSettle>(
+    () => ({ modifierPicks: bodyPicks, basePicks: bodies.base, act: actOnList, runUnlisted: runUnlistedOps, busy: listBusy }),
+    [bodyPicks, bodies.base, actOnList, runUnlistedOps, listBusy],
+  );
 
   /** The present items whose stat effects the game applies, which the stat request names (Q53). */
   const statItemNames = (location: GameLocation | null): string[] =>
@@ -6435,8 +6429,25 @@ const GameViewer = ({
     },
     [listRunner, placeFact, resolvePH],
   );
+  /** One apply, one world and one presence set for every panel inventory op, first land and re-land alike. */
+  const inventoryPort: InventoryOpPort = {
+    instances: () => liveItemsRef.current.instances,
+    apply: (instances, ops) => applyInventoryOps(instances, ops, {
+      world: { ...inventoryWorld, modifierPicks: bodyPicks, basePicks: bodies.base }, source: 'panel', newId: randomUUID, persona: personaRef,
+      runtimeItems: liveRuntimeItemsRef.current,
+      requirement: equipRequirement({ traits: traitState, ledger: itemEffects, modifiers: modifierCopies, now: gameTime }, settleWorldOf(gatedWorld())),
+      // The In Scene set the panel shows (Q18).
+      presence: { locationId: currentLocation?.id, entityIds: new Set(presence.inScene.map((p) => p.entity.id)) },
+    }),
+    commit: (result, previous) => runPanelCommit(
+      betweenTurnsPort, startActionTotals(), result.events, result.instances, previous, result.diagnostics, result.itemUses,
+    ),
+    log: (lines) => { for (const line of lines) addLogEntry(line); },
+  };
+  inventoryPortRef.current = inventoryPort;
   /** The Runner's handler for each kind that enters through it. */
   const listHandlers: ActionHandlers = {
+    ...inventoryHandlers(inventoryPort),
     stat: statEditHandler({
       globalStats: () => rawGlobalStats, entityStats: () => entityStats,
       commitGlobal: commitManualStatEdit, commitEntity: commitManualEntityStatEdit, revertPage: revertManualStatEditPage,
@@ -6498,20 +6509,6 @@ const GameViewer = ({
     setWeather(weatherRef.current);
     applyFollowerState(snapshotBook(state));
   };
-  /** Runs the panel op that does what `facts` did over the live Item Instances, and commits what it leaves. */
-  const landPanelOpAgain = async (facts: ListedActionFacts): Promise<ListedActionFacts | 'unlanded'> => {
-    const instances = liveItemsRef.current.instances;
-    const op = panelOpOf(facts, instances);
-    if (!op) return 'unlanded';
-    const result = applyInventoryOps(instances, [op], {
-      world: { ...inventoryWorld, modifierPicks: bodyPicks, basePicks: bodies.base }, source: 'panel', newId: randomUUID, persona: personaRef,
-      runtimeItems: liveRuntimeItemsRef.current, requirement: inventorySettle.requirement,
-      presence: { locationId: currentLocation?.id, entityIds: new Set(presentIdsAt(currentLocation)) },
-    });
-    if (!instancesChanged(instances, result.instances)) return 'unlanded';
-    await runPanelCommit(betweenTurnsPort, startActionTotals(), result.events, result.instances, instances, result.diagnostics, result.itemUses);
-    return ranFacts(facts, instances, result.instances);
-  };
   /**
    * Lands one repeat of a live entry again over the live game (Q16): its facts as it landed now. `persona` is the
    * persona the entry moved to.
@@ -6566,8 +6563,15 @@ const GameViewer = ({
         setRuntimeItems(liveRuntimeItemsRef.current);
         return { kind: 'edit', item: facts.item, ...edited.fields };
       }
-      default:
-        return landPanelOpAgain(facts);
+      default: {
+        if (!('item' in facts)) return 'unlanded';
+        const port = inventoryPortRef.current;
+        if (!port) return 'unlanded';
+        const landing = inventoryHandler(port).land(facts);
+        if (landing === 'unlanded') return 'unlanded';
+        await landing.runs;
+        return landing.facts;
+      }
     }
   };
   const listReland = {

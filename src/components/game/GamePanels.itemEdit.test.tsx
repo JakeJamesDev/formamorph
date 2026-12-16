@@ -44,7 +44,7 @@ function recorder(game: () => Gameplay, outcome: ActOutcome = 'landed') {
     undone: () => {},
   });
   const settle: InventoryPanelSettle = {
-    requirement: () => null, commit: vi.fn(),
+    runUnlisted: vi.fn(),
     act: (facts) => {
       if (outcome !== 'landed' || facts.kind !== 'edit') return outcome;
       handler.land(facts);

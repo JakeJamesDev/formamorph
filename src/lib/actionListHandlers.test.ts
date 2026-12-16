@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { itemEditHandler, statEditHandler } from '@/lib/actionListHandlers';
+import { inventoryHandlers, itemEditHandler, statEditHandler, type InventoryOpPort } from '@/lib/actionListHandlers';
+import { applyInventoryOps, type InventoryOp } from '@/lib/inventory';
 import { createActionListRunner } from '@/lib/actionListRunner';
 import { fakeRunnerPort } from '@/lib/actionListRunnerFakePort';
 import type { ListedActionFacts } from '@/lib/actionList';
-import type { EntityStatValues, PlayerStat, RuntimeItem } from '@/types';
+import type { EntityStatValues, Item, ItemInstance, PlayerStat, RuntimeItem } from '@/types';
 
 const stat = (id: string, value: number): PlayerStat => ({ id, name: id, type: 'number', description: '', min: 0, max: 100, value, regen: 0, descriptors: [] });
 
@@ -120,5 +121,99 @@ describe('an item edit', () => {
     game.listed();
     game.runner.undo();
     expect(game.undone).toHaveBeenCalledWith(describeGlove('Old.', 'New.'));
+  });
+});
+
+const goods: Item[] = [
+  { id: 'coin', name: 'Coin', modifiers: [], equipRequires: [] },
+  // Scripted with no Uses: a use changes no Item Instance.
+  { id: 'horn', name: 'Horn', modifiers: [], equipRequires: [], scripts: [{ id: 's', timing: 'used', code: '' }] },
+];
+const held = (id: string, itemId: string, quantity = 1): ItemInstance =>
+  ({ id, item: { kind: 'item', itemId }, where: { kind: 'you' }, quantity, visibility: 'visible' });
+const horn = { key: 'item:horn', name: 'Horn' };
+const coin = { key: 'item:coin', name: 'Coin' };
+const useHorn = { kind: 'use', item: horn, instanceId: 'h', op: { kind: 'use', instanceId: 'h' } } as const;
+
+/** The inventory handler on a Runner, over the real validator and a game that holds its own Item Instances. */
+function inventory(start: ItemInstance[]) {
+  let instances = start;
+  let ids = 0;
+  const applied: InventoryOp[] = [];
+  const port: InventoryOpPort = {
+    instances: () => instances,
+    apply: (from, ops) => {
+      applied.push(...ops);
+      return applyInventoryOps(from, ops, { world: { items: goods }, source: 'panel', newId: () => `n${(ids += 1)}`, runtimeItems: [] });
+    },
+    commit: vi.fn(async (result) => { instances = result.instances; }),
+    log: vi.fn(),
+  };
+  const fake = fakeRunnerPort();
+  Object.assign(fake.handlers, inventoryHandlers(port));
+  const runner = createActionListRunner(() => fake.port);
+  return { runner, fake, port, applied, entries: () => fake.render(), instances: () => instances };
+}
+/** Lets the Runner's run callbacks fire. */
+const settled = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+
+describe('an inventory op', () => {
+  it('runs the panel’s exact op, and lists its facts without it', () => {
+    const game = inventory([held('a', 'coin', 2), held('b', 'coin', 3)]);
+    const op = { kind: 'lose', instanceId: 'b', quantity: 1 } as const;
+    expect(game.runner.act({ kind: 'delete', item: coin, quantity: 1, place: 'yard', op })).toBe('landed');
+    expect(game.applied).toEqual([op]);
+    expect(game.entries().map((e) => e.facts)).toStrictEqual([{ kind: 'delete', item: coin, quantity: 1, place: 'yard' }]);
+  });
+
+  it('finds the op from the facts when none rides in, as a re-land does', () => {
+    const game = inventory([held('a', 'coin', 2)]);
+    game.runner.act({ kind: 'drop', item: coin, quantity: 2, place: 'yard' });
+    expect(game.applied).toEqual([{ kind: 'transfer', instanceId: 'a', to: { kind: 'location', id: 'yard' }, quantity: 2 }]);
+  });
+
+  it('lists a use that changes no Item Instance, and collapses its repeats', async () => {
+    const game = inventory([held('h', 'horn')]);
+    expect(game.runner.act(useHorn)).toBe('landed');
+    await settled();
+    game.entries();
+    expect(game.runner.act(useHorn)).toBe('landed');
+    expect(game.instances()).toEqual([held('h', 'horn')]);
+    expect(game.entries().map((e) => e.count)).toEqual([2]);
+  });
+
+  it('commits under the busy count', () => {
+    const game = inventory([held('h', 'horn')]);
+    game.runner.act(useHorn);
+    expect(game.port.commit).toHaveBeenCalled();
+    expect(game.runner.busy()).toBe(true);
+  });
+
+  it('is unlanded for a skipped op, which logs its line and commits nothing', () => {
+    const game = inventory([held('c', 'coin')]);
+    const facts = { kind: 'equip', item: coin, instanceId: 'c' } as const;
+    expect(game.runner.act({ ...facts, op: { kind: 'equip', instanceId: 'c' } })).toBe('unlanded');
+    expect(game.port.log).toHaveBeenCalledWith([expect.any(String)]);
+    expect(game.port.commit).not.toHaveBeenCalled();
+    expect(game.entries()).toEqual([]);
+  });
+
+  it('logs no skip line for a re-land, whose drop the re-land logs', () => {
+    const game = inventory([held('c', 'coin')]);
+    expect(game.runner.act({ kind: 'equip', item: coin, instanceId: 'c' })).toBe('unlanded');
+    expect(game.port.log).not.toHaveBeenCalled();
+  });
+
+  it('runs nothing when it reverses the newest entry', async () => {
+    const game = inventory([held('c', 'coin')]);
+    const yard = { kind: 'location', id: 'yard' } as const;
+    game.runner.act({ kind: 'drop', item: coin, quantity: 1, place: 'yard', op: { kind: 'transfer', instanceId: 'c', to: yard, quantity: 1 } });
+    await settled();
+    game.entries();
+    const op = { kind: 'transfer', instanceId: 'c', to: { kind: 'you' }, quantity: 1 } as const;
+    expect(game.runner.act({ kind: 'pickup', item: coin, quantity: 1, place: 'yard', op })).toBe('reversed');
+    expect(game.applied).toHaveLength(1);
+    expect(game.fake.calls).toContain('restore:s1');
+    expect(game.entries()).toEqual([]);
   });
 });

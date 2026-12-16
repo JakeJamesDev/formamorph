@@ -33,13 +33,18 @@ const helm: Item = {
   id: 'helm', name: 'Helm', slotRule: { mode: 'either', slotIds: ['head'] }, modifiers: [], equipRequires: [],
   scripts: [{ id: 'off', timing: 'unequipped', code: 'stats.Calm.value = 10;' }],
 };
+const horn: Item = {
+  id: 'horn', name: 'Horn', modifiers: [], equipRequires: [],
+  scripts: [{ id: 'blow', timing: 'used', code: 'stats.Calm.value = 70;' }],
+};
 const placements: Placement[] = [
   { id: 'p-tonic', where: { kind: 'you' }, quantity: 3, source: { kind: 'item', itemId: 'tonic' } },
+  { id: 'p-horn', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'horn' } },
   { id: 'p-helm', where: { kind: 'you' }, quantity: 1, source: { kind: 'item', itemId: 'helm' } },
 ];
 const world = ((): World => {
   const raw: Record<string, unknown> = {
-    ...harborWorld({ stats: [stat('calm', 'Calm')], entities: [ash] }), items: [tonic, helm], slots,
+    ...harborWorld({ stats: [stat('calm', 'Calm')], entities: [ash] }), items: [tonic, helm, horn], slots,
     bodies: [bodyFixture({ id: 'human', name: 'Humanoid', entries: [{ slotId: 'head' }] })], placements,
   };
   migrateTimedRows(raw);
@@ -62,7 +67,7 @@ const rows = () => within(tray() ?? document.body).queryAllByRole('listitem').ma
 async function start() {
   renderGameViewer(world, { inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } } });
   await screen.findByPlaceholderText(/Type your action/);
-  await waitFor(() => expect(gameplay().itemInstances).toHaveLength(2));
+  await waitFor(() => expect(gameplay().itemInstances).toHaveLength(3));
   gameplay().setActiveTab('inventory');
   await screen.findByRole('button', { name: 'Use Tonic' });
 }
@@ -124,6 +129,18 @@ describe('the Action List in a game', () => {
     expect(isBrave()).toBe(true);
     expect(gameplay().gameTime).toBe(before);
     expect(rows()).toEqual(['Used Tonic']);
+  });
+
+  it('lists a use of an item with no Uses, and undoing it puts back its script’s write', async () => {
+    await start();
+    fireEvent.click(screen.getByRole('button', { name: 'Use Horn' }));
+    await waitFor(() => expect(value('calm')).toBe(70));
+    expect(rows()).toEqual(['Used Horn']);
+    const undo = within(tray() as HTMLElement).getByRole('button', { name: 'Undo' });
+    await waitFor(() => expect(undo).toBeEnabled());
+    fireEvent.click(undo);
+    await waitFor(() => expect(value('calm')).toBe(50));
+    expect(tray()).toBeNull();
   });
 
   it('collapses three uses into one row and undoes one at a time', async () => {
@@ -247,7 +264,7 @@ describe('stat edits in the Action List', () => {
   async function editMode() {
     renderGameViewer(world, { inGameplay: <Probe />, initialPersona: { ref: { source: 'world', entityId: 'ash' } } });
     await screen.findByPlaceholderText(/Type your action/);
-    await waitFor(() => expect(gameplay().itemInstances).toHaveLength(2));
+    await waitFor(() => expect(gameplay().itemInstances).toHaveLength(3));
     // One turn's page snapshot, which a manual edit patches.
     act(() => gameplay().setGameStates([gameplay().saveCurrentGameState()]));
     gameplay().setActiveTab('stats');

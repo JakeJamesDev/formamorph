@@ -505,13 +505,11 @@ describe('RightPanel — Inventory tab', () => {
     expect(within(carried()).queryByText('Iron Helm')).not.toBeInTheDocument();
   });
 
-  it('uses one Tonic from a stack of three, and sends the use to the settle', async () => {
-    const commit = vi.fn();
-    renderRightPanel({ inventorySettle: { requirement: () => null, commit } }, stage([instance('t', 'tonic', { quantity: 3 })]));
+  it('sends a Use from a stack to the settle’s Runner', async () => {
+    const act = vi.fn(() => 'landed' as const);
+    renderRightPanel({ inventorySettle: { act, runUnlisted: vi.fn() } }, stage([instance('t', 'tonic', { quantity: 3 })]));
     await userEvent.click(await screen.findByRole('button', { name: 'Use Tonic' }));
-    const [instances, , , itemUses] = commit.mock.calls[0];
-    expect(instances.map((c: ItemInstance) => c.quantity)).toEqual([2]);
-    expect(itemUses).toEqual([{ itemId: 'tonic', where: you, hidden: false }]);
+    expect(act).toHaveBeenCalledWith(expect.objectContaining({ kind: 'use', op: { kind: 'use', instanceId: 't' } }));
   });
 
   it('spends a use on an equipped wand, and turns Use off at zero uses', async () => {
@@ -531,14 +529,14 @@ describe('RightPanel — Inventory tab', () => {
     expect(within(carried()).queryByText(/uses/)).not.toBeInTheDocument();
   });
 
-  it('shows an unidentified instance by its unidentified name everywhere in the tab, and sends the use unidentified (Q17)', async () => {
-    const commit = vi.fn();
-    renderRightPanel({ inventorySettle: { requirement: () => null, commit } }, stage([instance('r', 'ring', { state: { unidentified: true } })]));
+  it('shows an unidentified instance by its unidentified name everywhere in the tab, the listed use included (Q17)', async () => {
+    const act = vi.fn(() => 'landed' as const);
+    renderRightPanel({ inventorySettle: { act, runUnlisted: vi.fn() } }, stage([instance('r', 'ring', { state: { unidentified: true } })]));
     expect(await within(carried()).findByText('Plain Ring')).toBeInTheDocument();
     expect(screen.queryByText(/Ring of Curses/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Ring of Curses/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Use Plain Ring' }));
-    expect(commit.mock.calls[0][3]).toEqual([{ itemId: 'ring', where: you, hidden: false, unidentified: true }]);
+    expect(act).toHaveBeenCalledWith(expect.objectContaining({ item: { key: 'item:ring', name: 'Plain Ring' } }));
   });
 
   it('shows no uses line on a full Uses 1 stack, and No uses left on a spent instance (Q30)', async () => {

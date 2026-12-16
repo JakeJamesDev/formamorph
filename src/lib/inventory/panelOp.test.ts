@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ListedActionFacts } from '@/lib/actionList';
 import type { ItemInstance } from '@/types';
-import { panelOpOf } from './useInventoryPanel';
+import { panelOpOf } from './panelOp';
 
 /** A Listed Action becomes the panel op that does it again over a re-rolled inventory (Q16). */
 

@@ -209,6 +209,8 @@ export interface InventoryResult {
   itemUses: ItemUse[];
   /** One line per skipped operation (Q22). */
   diagnostics: string[];
+  /** How many of the operations were skipped. */
+  skipped: number;
   /** The events of authored items, in order. Runtime items have no scripts. */
   events: ItemScriptEvent[];
 }
@@ -556,11 +558,14 @@ export function applyInventoryOps(instances: readonly ItemInstance[], ops: reado
     }
   };
 
+  let skipped = 0;
   for (const op of ops) {
-    const skipped = one(op);
-    if (skipped) diagnostics.push(opSkipLine(call.source, skipped));
+    const skip = one(op);
+    if (!skip) continue;
+    skipped += 1;
+    diagnostics.push(opSkipLine(call.source, skip));
   }
-  return { instances: list, itemUses, diagnostics, events };
+  return { instances: list, itemUses, diagnostics, events, skipped };
 }
 
 /** What still exists for Item Instances to point at. */

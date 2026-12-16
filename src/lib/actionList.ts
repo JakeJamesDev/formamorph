@@ -21,6 +21,8 @@ export const actionItemKey = (ref: ItemRef): string => (ref.kind === 'item' ? `i
 
 type InventoryKind = 'use' | 'equip' | 'unequip' | 'give' | 'drop' | 'pickup';
 const inventoryKinds: readonly InventoryKind[] = ['use', 'equip', 'unequip', 'give', 'drop', 'pickup'];
+/** The kinds an inventory op lists as. */
+export type PanelOpKind = InventoryKind | 'delete';
 /** The facts of a panel action that moved or acted on items. */
 export type InventoryActionFacts = Extract<ListedActionFacts, { kind: InventoryKind }>;
 export type ToldInventoryAction = ToldAction & { facts: InventoryActionFacts };

@@ -111,6 +111,7 @@ _Unreleased — new work accumulates here until it earns a version bump. The nex
   - **In Game:**
     - **Regenerate Stats now keeps the stat edits, trait switches, item actions and travel you made after the turn.** Before, it undid them, and Undo brought back the old stats. Each change now happens again after the new stats, in order. One that can't happen again leaves Since Last Turn, and the log names it.
     - **A new story now starts at the time of day its opening action names, such as "two hours past noon".** Before, the AI read the time from the first page alone, and that page often left the time out or changed it.
+    - **You can now undo a use of an item that never runs out.** It joins Since Last Turn like any other use.
   - **A purchase with no price in the story now costs the item's worth, not a price the AI made up.** A made-up price above your money stopped the purchase. The check reads English stories only.
   - **Choices now know about a character who came with you when the story moved you to a new place.** The choices request read where everyone stood before the move, so it left companions out on that turn.
   - **The story now moves you only when your character leaves their location, not when someone mentions another place.** A short yes-or-no question goes to the AI after the narration. Only a yes asks where you went. It covers **Move Automatically** and the **Move to…?** offer.

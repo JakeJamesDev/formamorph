@@ -88,7 +88,7 @@ function fakeBetweenTurns(options: FakeOptions = {}) {
     itemRunGeneration: () => 0,
     runningTurn: () => null,
     awaitLandedWrites: async () => { steps.push('awaitLandedWrites'); },
-    applyScriptOps: (instances) => ({ instances: [...instances], events: [], diagnostics: [], itemUses: [] }),
+    applyScriptOps: (instances) => ({ instances: [...instances], events: [], diagnostics: [], itemUses: [], skipped: 0 }),
     commitItemInstances: (instances, _previous, lines, _itemUses, live = state.traitState): ItemCommit => {
       commits += 1;
       steps.push('commitItemInstances');

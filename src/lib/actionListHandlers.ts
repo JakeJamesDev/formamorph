@@ -3,10 +3,12 @@
  * the Runner; a panel with no Action List to reach lands through them directly.
  */
 
-import { actionItemKey, type ItemEditFacts, type StatFacts } from '@/lib/actionList';
-import type { ActionHandler } from '@/lib/actionListRunner';
+import { actionItemKey, type ItemEditFacts, type PanelOpKind, type StatFacts } from '@/lib/actionList';
+import type { ActionHandler, ActionHandlers } from '@/lib/actionListRunner';
+import type { InventoryOp, InventoryResult } from '@/lib/inventory';
 import { setRuntimeItem } from '@/lib/inventory/edit';
-import type { EntityStatValues, PlayerStat, RuntimeItem } from '@/types';
+import { panelOpOf, ranFacts } from '@/lib/inventory/panelOp';
+import type { EntityStatValues, ItemInstance, PlayerStat, RuntimeItem } from '@/types';
 
 export interface StatEditPort {
   globalStats(): PlayerStat[];
@@ -56,3 +58,36 @@ export const itemEditHandler = (port: ItemEditPort): ActionHandler<'edit'> => ({
   },
   undo: (facts) => port.undone(facts),
 });
+
+export interface InventoryOpPort {
+  instances(): readonly ItemInstance[];
+  /** The panel's ops over `instances`, with nothing committed. */
+  apply(instances: readonly ItemInstance[], ops: InventoryOp[]): InventoryResult;
+  /** Commits what `apply` left over `previous`; the item and switch runs it started. */
+  commit(result: InventoryResult, previous: readonly ItemInstance[]): Promise<unknown>;
+  log(lines: readonly string[]): void;
+}
+
+/** An inventory op. A first land runs the panel's exact op; a re-land finds the op that does what the facts did. */
+export const inventoryHandler = (port: InventoryOpPort): ActionHandler<PanelOpKind> => ({
+  land: ({ op: exact, ...facts }) => {
+    const instances = port.instances();
+    const op = exact ?? panelOpOf(facts, instances);
+    if (!op) return 'unlanded';
+    const result = port.apply(instances, [op]);
+    if (result.skipped) {
+      // The Runner's drop line covers a re-land.
+      if (exact) port.log(result.diagnostics);
+      return 'unlanded';
+    }
+    return { facts: ranFacts(facts, instances, result.instances), runs: port.commit(result, instances) };
+  },
+});
+
+/** The one inventory handler under each kind it lands. */
+export function inventoryHandlers(port: InventoryOpPort): Pick<ActionHandlers, PanelOpKind> {
+  const handler = inventoryHandler(port);
+  // The cast holds because `land` takes the union of every kind's facts.
+  const forKind = <K extends PanelOpKind>() => handler as unknown as ActionHandler<K>;
+  return { use: forKind(), equip: forKind(), unequip: forKind(), give: forKind(), drop: forKind(), pickup: forKind(), delete: forKind() };
+}

@@ -37,6 +37,11 @@ describe('unidentified Item Instances', () => {
     expect(instances.map((c) => [c.id, c.quantity, c.state])).toEqual([['a', 2, undefined], ['n0', 1, { unidentified: true }]]);
   });
 
+  it('records a use of an unidentified instance as unidentified (Q17)', () => {
+    const { itemUses } = applyInventoryOps([instance('a', 'ring', unknown)], [{ kind: 'use', instanceId: 'a' }], call({ world: { items: [{ ...ring, uses: 2 }] } }));
+    expect(itemUses).toEqual([{ itemId: 'ring', where: you, hidden: false, unidentified: true }]);
+  });
+
   it('keeps the flag through a transfer', () => {
     const { instances } = applyInventoryOps([instance('a', 'ring', unknown)], [{ kind: 'transfer', instanceId: 'a', to: cellar }], call());
     expect(instances).toEqual([instance('a', 'ring', { where: cellar, ...unknown })]);

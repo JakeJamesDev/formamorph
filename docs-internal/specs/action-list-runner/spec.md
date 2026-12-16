@@ -44,6 +44,8 @@ Players see two changes. Persona can no longer change while a past page is open 
 | Q14 | (ticket 01 question) The production list getter reads a ref. The adapter's setter applies the updater to that ref at once, then calls the context setter with the same updater. Each render syncs the ref from context, in render, not in an effect. The send side keeps writing context directly (Q1). |
 | Q15 | (ticket 02 question) `act` takes facts only; no options argument. A save and a redo of an item edit give the same facts, so the form keeps its redo-stack step (a save clears that item's stack, a redo pops it) and runs it from `act`'s outcome, as today's behavior is for each outcome. The re-land never reaches the form, so the step stays first-land only. The persona's redo clear stays an act-only extra (Q5). |
 | Q16 | (ticket 02 question) A redo whose target equals the current item pops the stack and lists nothing. The form keeps that rule and never calls the Runner for it. The re-land's stat and edit cases stay in the view until ticket 05. |
+| Q17 | (ticket 03 question) The inventory facts that enter `act` carry the exact panel op as a transient field. The handler runs that op and returns clean facts; the listed entry never holds the field, so the save shape does not change. The re-land derives the op from the facts, as today. |
+| Q18 | (ticket 03 question) The inventory handler uses the panel's In Scene set on both lands. After a re-roll, a give to an entity that is no longer In Scene drops with the log line, like any entry that no longer lands. No changelog line. |
 
 ## User Stories
 

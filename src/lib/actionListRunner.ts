@@ -4,8 +4,12 @@
  */
 
 import { addAction, reversalOf, undoNewest, type ActionList, type ListedAction, type ListedActionFacts, type ListedActionKind } from '@/lib/actionList';
+import type { InventoryOp } from '@/lib/inventory';
 
 type FactsOf<K extends ListedActionKind> = Extract<ListedActionFacts, { kind: K }>;
+
+/** What enters `act`: the facts, plus the exact panel op of an inventory action. A handler never lists the op. */
+export type ActionInput = ListedActionFacts & { op?: InventoryOp };
 
 /** A landed action: its facts as they landed now and the runs it started. */
 export interface ActionLanding<K extends ListedActionKind = ListedActionKind> {
@@ -15,7 +19,7 @@ export interface ActionLanding<K extends ListedActionKind = ListedActionKind> {
 
 /** One kind's landing. `land` decides "unlanded" before it starts any run. */
 export interface ActionHandler<K extends ListedActionKind> {
-  land(facts: FactsOf<K>): ActionLanding<K> | 'unlanded';
+  land(facts: FactsOf<K> & { op?: InventoryOp }): ActionLanding<K> | 'unlanded';
   /** Extra undo work for the kind. */
   undo?(facts: FactsOf<K>): void;
   /** The act-only extra: runs on a first land, never on a reverse. */
@@ -45,7 +49,7 @@ export interface ActionListRunnerPort<S> {
 export type ActOutcome = 'landed' | 'reversed' | 'unlanded' | 'refused';
 
 export interface ActionListRunner {
-  act(facts: ListedActionFacts): ActOutcome;
+  act(facts: ActionInput): ActOutcome;
   /** Undoes the newest entry: the facts it undid, or null when refused or the list is empty. */
   undo(): ListedActionFacts | null;
   /** Starts a panel write that never lists, under the guard and the busy count. False when refused. */
