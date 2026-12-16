@@ -567,6 +567,10 @@ _Avoid_: turn refs, current turn state
 The re-making of the latest turn's runs up to its After the AI batch, from its pre-turn state: the start scripts on a fresh game's first page, the before box, then each On Call write. It owns the stat re-roll, which replays, then calls the **Turn Landing** to land the During AI Output writes and the rest, and puts the turn back when the player stops it. The choices re-roll uses its quiet replay, which also runs the During AI Output writes and writes nothing to the game.
 _Avoid_: re-roll module, regen replay
 
+**Playthrough Store**:
+The module outside React that holds one playthrough's runtime state: every field a save records, plus the unsaved state the landings touch, such as the **Action List**. One exists for each mounted game; tests and the **Test Bench** make their own. A landing works on a draft of it and commits once; a Stop or a failure drops the draft. UI state, such as the open tab or the input box, is not part of it.
+_Avoid_: game state store, gameplay state (for this module)
+
 **Save Codec**:
 The module that turns playthrough state into a save record, and turns any stored save form back into playthrough state fitted to the open world. It reads and writes no storage, and it reports what a load did as notices.
 _Avoid_: save loader, save serializer

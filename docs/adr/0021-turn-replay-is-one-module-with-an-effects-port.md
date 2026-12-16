@@ -3,6 +3,8 @@
 **Date:** 2026-12-16
 **Extends:** ADR-0019, ADR-0020
 
+**Amended 2026-12-16:** The landing will work on a draft of the Playthrough Store and commit once, and the port will hold only effects outside the playthrough. This takes up the pure landing rejected below. See [ADR-0023](0023-playthrough-store-with-draft-landings.md).
+
 ## Context
 
 ADR-0019 and ADR-0020 moved the turn's landing order and each script run out of the view. The order a re-roll re-makes those runs stayed behind: the start scripts on a fresh game's first page, the before box, then each On Call write. The choices rerun also re-makes the During AI Output writes. In a stat re-roll the Turn Landing lands them (ADR-0019).

@@ -3,6 +3,8 @@
 **Date:** 2026-12-16
 **Extends:** ADR-0019. It also records the Action List's re-land after a stat re-roll, which ADR-0021 does not name.
 
+**Amended 2026-12-16:** The landing will work on a draft of the Playthrough Store and commit once, and the port will hold only effects outside the playthrough. The list moves into the store with the rest of the playthrough state (see "The Runner holds the list" below), and the handler table and restore move out of the view. See [ADR-0023](0023-playthrough-store-with-draft-landings.md).
+
 ## Context
 
 A panel action between turns runs one sequence: refuse while busy, undo the newest entry when the action reverses it, take a snapshot, land the action, add the **Listed Action**. The pure list operations live in their own module. The sequence does not.

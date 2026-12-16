@@ -6,6 +6,8 @@
 
 **Amended 2026-12-15:** A third mode, the clock edit, lands a player's change to the story clock without a turn.
 
+**Amended 2026-12-16:** The landing will work on a draft of the Playthrough Store and commit once, and the port will hold only effects outside the playthrough. This takes up the pure landing rejected below. See [ADR-0023](0023-playthrough-store-with-draft-landings.md).
+
 ## Context
 
 [ADR-0001](0001-turn-pipeline-seams.md) describes the view's apply step as thin setters over the Turn Commit. That step grew. It now orders about twenty steps: the Inventory pass before stat changes, time before the wait for stat code, follower placement before the stored turn, settle before item events, the snapshot last.

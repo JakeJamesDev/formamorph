@@ -3,6 +3,8 @@
 **Date:** 2026-12-05
 **Extends:** ADR-0019
 
+**Amended 2026-12-16:** The landing will work on a draft of the Playthrough Store and commit once, and the port will hold only effects outside the playthrough. This takes up the pure landing rejected below. See [ADR-0023](0023-playthrough-store-with-draft-landings.md).
+
 ## Context
 
 [ADR-0019](0019-turn-landing-is-one-module-with-an-effects-port.md) moved the turn's landing order out of the view. The script half stayed behind. The view still builds the state a Script Chain reads, and it still orders the writes a run leaves.
