@@ -555,6 +555,14 @@ _Avoid_: turn state, commit object
 The ordered application of a **Turn Commit** to the game: output-script writes, the Inventory pass, stat changes and stat code, time, follower placement, the stored turn, script memory, the Effect step, settle, item events, the snapshot. One module with three modes: the live turn, the stat re-roll, and the clock edit, which lands a change to the story clock without a turn.
 _Avoid_: apply step, turn apply, commit handler
 
+**Running Turn**:
+The record of one turn in flight, from send until its **Turn Landing** ends or it is discarded: where its scripts read the place, cast, clock and memories, what a discard puts back, and the run state it carries from one run to the next. None exists between turns or during a choices re-roll, where runs read the live game. A stat re-roll runs as one; a clock edit does not. A run whose Running Turn was discarded writes nothing. The Effect time, the held writes and the choices hold are not part of it.
+_Avoid_: turn refs, current turn state
+
+**Turn Replay**:
+The re-making of the latest turn's runs up to its After the AI batch, from its pre-turn state: the start scripts on a fresh game's first page, the before box, then each On Call write. It owns the stat re-roll, which replays, then calls the **Turn Landing** to land the During AI Output writes and the rest, and puts the turn back when the player stops it. The choices re-roll uses its quiet replay, which also runs the During AI Output writes and writes nothing to the game.
+_Avoid_: re-roll module, regen replay
+
 **Save Codec**:
 The module that turns playthrough state into a save record, and turns any stored save form back into playthrough state fitted to the open world. It reads and writes no storage, and it reports what a load did as notices.
 _Avoid_: save loader, save serializer
