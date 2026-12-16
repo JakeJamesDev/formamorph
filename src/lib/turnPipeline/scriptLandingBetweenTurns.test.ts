@@ -21,6 +21,15 @@ const event = (timing: ItemScriptTiming, instanceId = gemInstance.id): ItemScrip
 const scriptedItems = (scripts: [ItemScriptTiming, string][]): Item[] =>
   items.map((item) => (item.id === 'gem' ? { ...item, scripts: scripts.map(([timing, code], i) => ({ id: `${timing}${i}`, timing, code })) } : item));
 
+/** The gem's Used script: it gives a gem and raises Strength. */
+const gemUse = () => scriptedItems([['used', 'items.Gem.give(persona); stats.Strength.value += 1;']]);
+/** An Effect whose Each Turn script raises Strength, and one copy the player holds. */
+const poison: Effect = {
+  id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, modifiers: [],
+  scripts: [{ id: 'tick', timing: 'eachTurn', code: 'stats.Strength.value += 1;' }],
+};
+const poisonCopy: ModifierCopy = { copyId: 'a', origin: { kind: 'effect', effectId: 'poison' }, startedAt: 0, values: {} };
+
 const traitsOf = (strengthValue: number, traits: Trait[] = []): TraitRuntimeState => ({
   stats: [strength(strengthValue)], traits, disabledTraitIds: [], appliedValues: {}, cascadeOffTraitIds: {}, ownedTraits: {}, entityStats: {},
 });
@@ -161,7 +170,6 @@ describe('a stop between turns', () => {
 });
 
 describe('a run started under a Running Turn', () => {
-  const gemUse = () => scriptedItems([['used', 'items.Gem.give(persona); stats.Strength.value += 1;']]);
 
   it('lands nothing once the turn it started under is discarded, though a newer turn runs by then', async () => {
     const fake = fakeBetweenTurns({ items: gemUse() });
@@ -187,12 +195,7 @@ describe('a run started under a Running Turn', () => {
   });
 
   it('ticks no Each Turn script once the turn it started under is discarded', async () => {
-    const poison: Effect = {
-      id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, modifiers: [],
-      scripts: [{ id: 'tick', timing: 'eachTurn', code: 'stats.Strength.value += 1;' }],
-    };
-    const copy: ModifierCopy = { copyId: 'a', origin: { kind: 'effect', effectId: 'poison' }, startedAt: 0, values: {} };
-    const fake = fakeBetweenTurns({ effects: [poison], modifierCopies: { you: [copy] } });
+    const fake = fakeBetweenTurns({ effects: [poison], modifierCopies: { you: [poisonCopy] } });
     const turn = startRunningTurn('live');
     fake.port.runningTurn = () => turn;
     const running = runEffectTickRuns(fake.port, [{ holderId: 'you', copyId: 'a', effectId: 'poison' }], 1, 1, actionTotals(() => {}));
@@ -202,13 +205,48 @@ describe('a run started under a Running Turn', () => {
   });
 });
 
+describe('a run started with no Running Turn', () => {
+  /** A later turn whose discard puts its start items back, as a Stop before narration does. */
+  const laterTurn = () => {
+    const turn = startRunningTurn('live');
+    turn.undo.startItems = { ...held([gemInstance]), instances: [gemInstance] };
+    return turn;
+  };
+
+  it('lands nothing from an item run once a later turn is discarded', async () => {
+    const fake = fakeBetweenTurns({ items: gemUse() });
+    const running = runItemEventRuns(fake.port, [event('used')], actionTotals(() => {}));
+    discardRunningTurn(laterTurn());
+    await running;
+    expect(fake.commits()).toBe(0);
+    expect(fake.committedTraits).toEqual([]);
+  });
+
+  it('ticks no Each Turn script once a later turn is discarded', async () => {
+    const fake = fakeBetweenTurns({ effects: [poison], modifierCopies: { you: [poisonCopy] } });
+    const running = runEffectTickRuns(fake.port, [{ holderId: 'you', copyId: 'a', effectId: 'poison' }], 1, 1, actionTotals(() => {}));
+    discardRunningTurn(laterTurn());
+    await running;
+    expect(fake.committedTraits).toEqual([]);
+  });
+});
+
+describe('an undone listed action', () => {
+  it('lands nothing from an item run it started', async () => {
+    const fake = fakeBetweenTurns({ items: gemUse() });
+    let generation = 0;
+    fake.port.itemRunGeneration = () => generation;
+    const running = runItemEventRuns(fake.port, [event('used')], actionTotals(() => {}));
+    generation += 1;
+    await running;
+    expect(fake.commits()).toBe(0);
+    expect(fake.committedTraits).toEqual([]);
+  });
+});
+
 describe('Effect ticks between turns', () => {
   it('waits for the landed writes between two ticks, not before the first', async () => {
-    const poison: Effect = {
-      id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, modifiers: [],
-      scripts: [{ id: 'tick', timing: 'eachTurn', code: 'stats.Strength.value += 1;' }],
-    };
-    const copy = (copyId: string): ModifierCopy => ({ copyId, origin: { kind: 'effect', effectId: 'poison' }, startedAt: 0, values: {} });
+    const copy = (copyId: string): ModifierCopy => ({ ...poisonCopy, copyId });
     const fake = fakeBetweenTurns({ effects: [poison], modifierCopies: { you: [copy('a'), copy('b')] } });
     const tick = (copyId: string) => ({ holderId: 'you', copyId, effectId: 'poison' });
     await runEffectTickRuns(fake.port, [tick('a'), tick('b')], 1, 1, actionTotals(() => {}));

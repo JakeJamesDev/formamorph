@@ -80,6 +80,9 @@ export const NOTHING_BACK: TurnPutBack = { items: null, code: null };
 /** How each record ended; absent while it runs. */
 const ends = new WeakMap<RunningTurn, RunningTurnEnd | 'discarded'>();
 
+/** How many discards put back Item Instances so far; one count for the one game view. */
+let itemPutBacks = 0;
+
 /** A new record of `kind`, reading `reads` and live for the rest. */
 export function startRunningTurn(kind: RunningTurnKind, reads: Partial<TurnScriptReads> = {}): RunningTurn {
   return {
@@ -99,6 +102,7 @@ export function endRunningTurn(turn: RunningTurn, how: RunningTurnEnd): void {
 export function discardRunningTurn(turn: RunningTurn): TurnPutBack {
   if (ends.has(turn)) return NOTHING_BACK;
   ends.set(turn, 'discarded');
+  if (turn.undo.startItems) itemPutBacks += 1;
   return { items: turn.undo.startItems, code: turn.undo.beforeBoxUndo };
 }
 
@@ -106,6 +110,17 @@ export function discardRunningTurn(turn: RunningTurn): TurnPutBack {
 export function isDiscarded(turn: RunningTurn | null): boolean {
   return !!turn && ends.get(turn) === 'discarded';
 }
+
+/** What a run captures at its start: the record it runs under, or none, and the item put-backs so far. */
+export interface RunCapture {
+  readonly turn: RunningTurn | null;
+  readonly itemPutBacks: number;
+}
+
+export const captureRun = (turn: RunningTurn | null): RunCapture => ({ turn, itemPutBacks });
+
+/** Whether a captured run writes nothing: its record was discarded, or a discard put Item Instances back since it started. */
+export const runDropped = (run: RunCapture): boolean => isDiscarded(run.turn) || run.itemPutBacks !== itemPutBacks;
 
 /** The state a run over the turn's start reads: what the On Call runs left, else what the before box left. */
 export const turnCodeBase = (turn: RunningTurn): TurnCodeState | null => turn.carried.onCall ?? turn.undo.beforeBox;

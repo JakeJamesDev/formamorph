@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { GameLocation } from '@/types';
-import { discardRunningTurn, endRunningTurn, holdBeforeBoxUndo, isDiscarded, startRunningTurn, type TurnStartItems } from './runningTurn';
+import {
+  captureRun, discardRunningTurn, endRunningTurn, holdBeforeBoxUndo, isDiscarded, runDropped, startRunningTurn, type RunningTurn, type TurnStartItems,
+} from './runningTurn';
 import type { TurnCodeState } from './scriptLanding';
 
 const place = { id: 'dock', name: 'Dock' } as GameLocation;
@@ -75,5 +77,38 @@ describe('Running Turn', () => {
     discardRunningTurn(turn);
     endRunningTurn(turn, 'dropped');
     expect(isDiscarded(turn)).toBe(true);
+  });
+});
+
+describe('a run captured with no record, or under a landed one', () => {
+  const records: [string, () => RunningTurn | null][] = [
+    ['no record', () => null],
+    ['a landed record', () => {
+      const turn = liveWithUndo();
+      endRunningTurn(turn, 'landed');
+      return turn;
+    }],
+  ];
+
+  it.each(records)(
+    'with %s, is dropped by a later discard that puts items back', (_, recordOf) => {
+      const run = captureRun(recordOf());
+      discardRunningTurn(liveWithUndo());
+      expect(runDropped(run)).toBe(true);
+    },
+  );
+
+  it('still writes when a later turn lands, or a later discard puts no items back', () => {
+    const run = captureRun(null);
+    endRunningTurn(liveWithUndo(), 'landed');
+    discardRunningTurn(startRunningTurn('reroll'));
+    expect(runDropped(run)).toBe(false);
+  });
+
+  it('under its own record, is dropped by that record’s discard with no items', () => {
+    const turn = startRunningTurn('reroll');
+    const run = captureRun(turn);
+    discardRunningTurn(turn);
+    expect(runDropped(run)).toBe(true);
   });
 });
