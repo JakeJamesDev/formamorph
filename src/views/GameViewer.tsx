@@ -6362,8 +6362,14 @@ const GameViewer = ({
     if (!personaPending && personaRef) listRunner?.personaLoaded(personaKey(personaRef));
   }, [listRunner, personaPending, personaRef]);
 
+  /** The scene keeps only the followers' rows. */
+  const keepFollowerRows = useCallback(
+    () => setVisibleEntities((rows) => sceneAfterMove(rows, currentFollowers(), allEntities)),
+    [setVisibleEntities, currentFollowers, allEntities],
+  );
+  /** `followersLater`: the caller adds followers after the move, then calls `keepFollowerRows` itself. */
   const changeLocation = useCallback(
-    (newLocation: GameLocation, options: { reportWeather?: boolean } = {}) => {
+    (newLocation: GameLocation, options: { reportWeather?: boolean; followersLater?: boolean } = {}) => {
       if (options.reportWeather !== false) {
         reportWeather(landedWeatherChange({
           before: weatherRef.current, after: weatherRef.current, from: currentLocationRef.current, to: newLocation,
@@ -6373,8 +6379,7 @@ const GameViewer = ({
       currentLocationRef.current = newLocation;
       setCurrentLocation(newLocation);
       placeCast(positionWorldAt(storyNow, newLocation.id));
-      // Read in the updater, so followers a move offer adds after this call keep their rows.
-      setVisibleEntities((rows) => sceneAfterMove(rows, currentFollowers(), allEntities));
+      if (!options.followersLater) keepFollowerRows();
 
       if (newLocation.ambientSound) {
         setAmbientSound(newLocation.ambientSound);
@@ -6382,7 +6387,7 @@ const GameViewer = ({
         setAmbientSound(null);
       }
     },
-    [setCurrentLocation, placeCast, positionWorldAt, storyNow, setVisibleEntities, currentFollowers, allEntities, reportWeather, isGameStarted],
+    [setCurrentLocation, placeCast, positionWorldAt, storyNow, keepFollowerRows, reportWeather, isGameStarted],
   );
   /** A place as an action's facts name it. */
   const placeFact = useCallback((place: GameLocation | null) => (place ? { id: place.id, name: resolvePH(place.name) } : null), [resolvePH]);
@@ -6894,9 +6899,10 @@ const GameViewer = ({
             setSuggestedLocation(null);
             return;
           }
-          changeLocation(suggestedLocation);
+          changeLocation(suggestedLocation, { followersLater: true });
           addLogEntry(i18n.t(($) => $.play.gameView.log.movedTo, { location: suggestedLocation.name }));
           if (earlyGoRef.current.pending) {
+            keepFollowerRows();
             // The turn still commits; it joins its replies to this move.
             earlyGoRef.current = { pending: true, to: suggestedLocation };
             setSuggestedLocation(null);
@@ -6909,6 +6915,7 @@ const GameViewer = ({
           if (hasEntityOffer({ comeAlong })) {
             applyFollowerState(moveWithPlayer(liveFollowerState(), { comeAlong }, suggestedLocation.id, positionWorldAt(storyNow, suggestedLocation.id)));
           }
+          keepFollowerRows();
           setSuggestedLocation(null);
         }}
       >

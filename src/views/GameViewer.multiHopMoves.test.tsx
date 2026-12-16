@@ -178,6 +178,23 @@ describe('a move of more than one step in Suggest mode', () => {
     expect(play.entityPositions.bram).toBe('store');
   });
 
+  it('keeps the scene row of a character who comes along on Go', async () => {
+    localStorage.setItem('FORMAMORPH_locationAutoApply', 'false');
+    await openInBarn();
+    stubEndpoint('You walk down the lane into town and step into the store, Maela at your side.', {
+      narrated: 'Store', entities: { Maela: 'Come along' },
+    });
+    await playTurn('Maela, come with me to the store.');
+    await screen.findByText(/Move to/);
+    expect(play.visibleEntities.map((row) => row.name)).toContain('Maela');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Go' }));
+
+    await waitFor(() => expect(play.currentLocation?.id).toBe('store'));
+    expect(play.entityFollowers).toEqual(['maela']);
+    expect(play.visibleEntities.map((row) => row.name)).toEqual(['Maela']);
+  });
+
   it('leaves behind on Go a character the player hid after the offer', async () => {
     localStorage.setItem('FORMAMORPH_locationAutoApply', 'false');
     await openInBarn();
