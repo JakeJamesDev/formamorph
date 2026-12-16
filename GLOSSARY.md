@@ -568,7 +568,7 @@ The re-making of the latest turn's runs up to its After the AI batch, from its p
 _Avoid_: re-roll module, regen replay
 
 **Playthrough Store**:
-The module outside React that holds one playthrough's runtime state: every field a save records, plus the unsaved state the landings touch, such as the **Action List**. One exists for each mounted game; tests and the **Test Bench** make their own. A landing works on a draft of it and commits once; a Stop or a failure drops the draft. UI state, such as the open tab or the input box, is not part of it.
+The module outside React that holds one playthrough's runtime state: every field a save records, the **Action List** included, plus the unsaved state the landings touch. One exists for each mounted game; tests and the **Test Bench** make their own. Landings write it directly. The stat re-roll works on a draft of it and commits once; a Stop drops the draft. UI state, such as the open tab or the input box, is not part of it.
 _Avoid_: game state store, gameplay state (for this module)
 
 **Save Codec**:

@@ -1,4 +1,4 @@
-# ADR-0023 — The Playthrough Store holds play state, and landings commit a draft
+# ADR-0023 — The Playthrough Store holds play state, and landings write it directly
 
 **Date:** 2026-12-16
 **Extends:** ADR-0019, ADR-0020, ADR-0021, ADR-0022
@@ -16,21 +16,26 @@ ADRs 0019 to 0022 moved the landing order out of the game view into four modules
 
 The **Playthrough Store** is one module outside React. It holds one playthrough's runtime state as named slices. GameplayContext is a React view of it.
 
-- **Scope.** Every field a save records, plus the unsaved state the landings touch. UI state stays in React.
+- **Scope.** Every field a save records, the per-save values included (the Action List, sent actions, memory pins, scene images and the like). Also the unsaved state the landings touch: bar deltas, held writes, the trait cascade, the Effect time, the script book, the context memory ids. UI state stays in React.
 - **One per mounted game.** Tests and the Test Bench make their own. No module-level store.
-- **Draft landings.** Each unit that a Stop puts back opens a draft: each run between turns, each Before the AI run, the Turn Landing, and the whole stat re-roll. Steps read and write the draft. Commit applies it once. A Stop or a failure drops it.
-- **Outside writes wait.** A write to the store while a draft is open applies right after the draft commits or drops.
-- **Derived reads are pure.** The trait state, the gated world, live items, script memories and met entities are functions of the store state and the authored world. No landing waits for a render.
-- **Ports hold effects only.** Each landing takes the store or a draft, plus a port with effects outside the playthrough: AI requests, read-aloud, toasts, reveal timing, scene images, player prompts.
-- **Snapshots replace put-back.** The Running Turn takes a snapshot at send; a discard replaces the store from it. A Listed Action's state is a snapshot.
-- **The Save Codec reads and writes the store whole.** The saved bytes do not change.
+- **Writes apply at once.** A step reads an earlier step's write with no render between them.
+- **Three draft rules.**
+  - The whole stat re-roll holds one draft. A Stop, a failure or an abandon drops it.
+  - Each run's land step uses one short draft with no await inside it. Nested, detached and parallel runs each land through their own, onto the latest state.
+  - The live Turn Landing opens no draft. It writes the store step by step.
+- **Outside writes wait only for the stat re-roll.** They apply right after its draft commits or drops. A loaded save drops the open draft and its queue; it never waits.
+- **Derived reads are pure.** The trait state, the gated world, live items, script memories and met entities are functions of the store state, the authored world and a named play context: the persona and library, the Drawn Opening, the calendar, the sent Options, the verbatim-turns setting and the translator. No landing waits for a render.
+- **Ports hold effects only.** Each landing takes the store or a draft, plus a port with effects outside the playthrough: AI requests, read-aloud, toasts, reveal timing, scene image requests, player prompts.
+- **Put-back by record.** The Running Turn records each slice's value from before its runs first wrote it, and a discard puts back only those. A Listed Action keeps today's snapshot shape, a named projection of the store; undo restores it and keeps the named kept slices.
+- **The Save Codec reads and writes the store whole.** Snapshots loaded from a save are written back as loaded. The saved bytes do not change.
 
 ## Consequences
 
-- A test lands a run, a turn or a re-roll with a store, a recording port and the real sandbox, and asserts on the committed store.
-- A Stop needs no put-back order. Dropping the draft is the put-back.
-- A script's `player.ask` can hold a draft open for a long time. Outside writes wait for it.
-- Behavior stays as it was. The After the AI batch still reads stats from before the regen tick, and its writes compose with the tick.
+- A test lands a run, a turn or a re-roll with a store, a recording port and the real sandbox, and asserts on the store.
+- A Stop of the stat re-roll needs no put-back order. Dropping the draft is the put-back.
+- A script's `player.ask` in a stat re-roll can hold its draft open for a long time. Outside writes wait for it.
+- The After the AI batch is assembled from the stats before the regen tick and folds the tick in itself. The landing must keep that base, or regen applies twice.
+- One visible change: during a stat re-roll the panels keep the state from before the re-roll until it commits.
 - One mounted smoke test stays for each landing mode and each Listed Action kind.
 
 ## Alternatives rejected
@@ -41,6 +46,10 @@ The **Playthrough Store** is one module outside React. It holds one playthrough'
 
 **A draft for the whole Running Turn.** Panels would show no script writes until the turn lands. That is a visible change.
 
-**Replay the draft onto the latest state at commit.** Outside writes would show at once, but reads inside the draft could be stale, and a race could change the result.
+**A draft for the live Turn Landing.** A Stop never drops the live landing, so the draft puts nothing back. A script that waits on the player would hide stat changes, regen and the clock until it answers.
+
+**One draft for each run, one draft at a time.** Detached and parallel runs outlive their parent, so they would wait on each other or deadlock.
+
+**Discard by replacing the store from a snapshot at send.** It would erase what the player and background passes wrote during narration.
 
 **A store library.** A hand-rolled store over `useSyncExternalStore` is about a hundred lines and fits the save codec's slices. A library adds a dependency for no gain here.

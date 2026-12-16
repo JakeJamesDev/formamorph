@@ -6,7 +6,7 @@
 
 **Amended 2026-12-15:** A third mode, the clock edit, lands a player's change to the story clock without a turn.
 
-**Amended 2026-12-16:** The landing will work on a draft of the Playthrough Store and commit once, and the port will hold only effects outside the playthrough. This takes up the pure landing rejected below. See [ADR-0023](0023-playthrough-store-with-draft-landings.md).
+**Amended 2026-12-16:** The landing will write the Playthrough Store directly, and the port will hold only effects outside the playthrough. This takes up the pure landing rejected below. See [ADR-0023](0023-playthrough-store-with-draft-landings.md).
 
 ## Context
 

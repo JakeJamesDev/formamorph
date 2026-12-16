@@ -3,7 +3,7 @@
 **Date:** 2026-12-16
 **Extends:** ADR-0019. It also records the Action List's re-land after a stat re-roll, which ADR-0021 does not name.
 
-**Amended 2026-12-16:** The landing will work on a draft of the Playthrough Store and commit once, and the port will hold only effects outside the playthrough. The list moves into the store with the rest of the playthrough state (see "The Runner holds the list" below), and the handler table and restore move out of the view. See [ADR-0023](0023-playthrough-store-with-draft-landings.md).
+**Amended 2026-12-16:** The Runner will write the Playthrough Store directly, and its port will hold only effects outside the playthrough. The list moves into the store with the rest of the playthrough state (see "The Runner holds the list" below), and the handler table and restore move out of the view. See [ADR-0023](0023-playthrough-store-with-draft-landings.md).
 
 ## Context
 
@@ -23,7 +23,7 @@ The **Action List Runner** is one module outside React. It owns the panel side o
 
 - **Every listed panel action enters through it,** at all eight sites. A panel write that never lists (an inventory gain, several ops at once) goes through the same guard and busy count and adds no entry.
 - **One guard, no exceptions.** It refuses every kind while the AI runs, while a past page is open, or while it is busy. The Runner sets the persona after the snapshot, so persona is refused like any kind.
-- **One handler per kind.** The view passes a table. Each handler lands its kind and answers "unlanded" or the facts as landed with the runs it started. "Unlanded" means the action was skipped, decided before any run; a use that fires scripts lands and lists. A kind may add an undo extra and an act-only extra that runs on a first land, never on a reverse or a re-land. The first land and the re-land call the same handler.
+- **One handler per kind.** The view passes a table. Each handler lands its kind and answers "unlanded" or the facts as landed with the runs it started. A library persona's first land answers a wait in place of runs; the Runner settles it once the persona loads. A re-land passes the handler a re-land argument, so each kind keeps its own re-land rules. "Unlanded" means the action was skipped, decided before any run; a use that fires scripts lands and lists. A kind may add an undo extra and an act-only extra that runs on a first land, never on a reverse or a re-land. The first land and the re-land call the same handler.
 - **The entry joins at once.** The Runner stays busy until the entry's runs finish. It waits for a library persona's entity on a first land only; a re-land calls the persona handler at once.
 - **The list stays in GameplayContext.** The Runner reads it through a port getter and writes it through a setter that takes an updater, so two writes in one tick both land. It takes the snapshot in the same tick as the action.
 - **One Runner per mounted view.** Disposing it abandons its waits and ignores runs that finish later.

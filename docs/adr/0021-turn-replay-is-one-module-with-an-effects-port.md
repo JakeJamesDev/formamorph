@@ -3,7 +3,7 @@
 **Date:** 2026-12-16
 **Extends:** ADR-0019, ADR-0020
 
-**Amended 2026-12-16:** The landing will work on a draft of the Playthrough Store and commit once, and the port will hold only effects outside the playthrough. This takes up the pure landing rejected below. See [ADR-0023](0023-playthrough-store-with-draft-landings.md).
+**Amended 2026-12-16:** The stat re-roll will hold one draft of the Playthrough Store, and a Stop will drop it in place of the put-back. The port will hold only effects outside the playthrough. This takes up the pure replay rejected below. See [ADR-0023](0023-playthrough-store-with-draft-landings.md).
 
 ## Context
 
