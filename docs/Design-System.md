@@ -1700,8 +1700,8 @@ Speaker Quote Colors give each character's quotes their own color, so the player
 
 ### Composition
 
-- 🎨 **Eight palette tokens.** `--speaker-0` to `--speaker-7`: orange, green, violet, rose, teal, ochre, olive and indigo. One set for light mode and one for dark. They stay the same in every palette, so a character keeps one color when the player changes the palette.
-- 🔑 **A stable slot.** The entity's place in the cast picks the slot: world entities first, then runtime characters in the order they joined. The player takes no slot. A character keeps its color in every turn and after a reload, and the first eight never share one. Reordering the world's entities changes the colors.
+- 🎨 **32 palette tokens, 21 for Auto.** `--speaker-0` to `--speaker-20` are the Auto colors, most distinct first. The other 11 are pin-only. One set for light mode and one for dark. They stay the same in every palette, so a character keeps one color when the player changes the palette.
+- 🔑 **A stable slot.** The entity's place in the cast picks the slot: world entities first, then runtime characters in the order they joined. The player takes no slot. A character keeps its color in every turn and after a reload, and the first 21 never share one. Reordering the world's entities changes the colors.
 - 💬 **The whole quote.** The color covers the quote and its marks, across bold and italic inside it.
 - ⚪ **Unresolved quotes.** A quote with no speaker keeps the player's Quote Color, or the palette's dialogue color.
 

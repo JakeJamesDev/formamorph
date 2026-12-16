@@ -174,6 +174,18 @@ const quoteSwatchLabel = (key: QuoteSwatch): string => {
     case 'magenta': return i18n.t(($) => $.editor.entityFields.quoteSwatches.magenta);
     case 'pink': return i18n.t(($) => $.editor.entityFields.quoteSwatches.pink);
     case 'slate': return i18n.t(($) => $.editor.entityFields.quoteSwatches.slate);
+    case 'grass': return i18n.t(($) => $.editor.entityFields.quoteSwatches.grass);
+    case 'purple': return i18n.t(($) => $.editor.entityFields.quoteSwatches.purple);
+    case 'raspberry': return i18n.t(($) => $.editor.entityFields.quoteSwatches.raspberry);
+    case 'lavender': return i18n.t(($) => $.editor.entityFields.quoteSwatches.lavender);
+    case 'mulberry': return i18n.t(($) => $.editor.entityFields.quoteSwatches.mulberry);
+    case 'brick': return i18n.t(($) => $.editor.entityFields.quoteSwatches.brick);
+    case 'heather': return i18n.t(($) => $.editor.entityFields.quoteSwatches.heather);
+    case 'azure': return i18n.t(($) => $.editor.entityFields.quoteSwatches.azure);
+    case 'orchid': return i18n.t(($) => $.editor.entityFields.quoteSwatches.orchid);
+    case 'grape': return i18n.t(($) => $.editor.entityFields.quoteSwatches.grape);
+    case 'crimson': return i18n.t(($) => $.editor.entityFields.quoteSwatches.crimson);
+    case 'iris': return i18n.t(($) => $.editor.entityFields.quoteSwatches.iris);
   }
 };
 

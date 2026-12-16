@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PLAYER_QUOTE_COLOR, QUOTE_SWATCHES, SPEAKER_PALETTE_SIZE, slotColor, speakerColors, swatchColor } from './speakerPalette';
+import { PLAYER_QUOTE_COLOR, QUOTE_SWATCHES, QUOTE_SWATCH_HUE_ORDER, SPEAKER_PALETTE_SIZE, slotColor, speakerColors, swatchColor } from './speakerPalette';
 
 type Vars = Record<string, string>;
 type Block = { selectors: string[]; vars: Vars; body: string };
@@ -47,10 +47,49 @@ const contrast = (a: Rgb, b: Rgb) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
+/** A color's place in OKLab, where equal distances look about equally different. */
+function toOklab(rgb: Rgb): Rgb {
+  const [r, g, b] = rgb.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+const difference = (a: string, b: string) => {
+  const [x, y] = [toOklab(toRgb(a)), toOklab(toRgb(b))];
+  return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+};
+
+/** The smallest difference two speakers can be told apart by. */
+const APART = 0.045;
+
+/** Each pair of named tokens closer than {@link APART}. */
+const closePairs = (tokens: Vars) => Object.entries(tokens).flatMap(([name, token], i, all) =>
+  all.slice(i + 1)
+    .filter(([, other]) => difference(token, other) < APART)
+    .map(([otherName]) => `${name}/${otherName}`));
+
+/** Each named token closer than {@link APART} to any theme's `variable`. */
+const closeToThemes = (tokens: Vars, list: { name: string; vars: Vars }[], variable: string) => list.flatMap(({ name, vars }) =>
+  Object.entries(tokens)
+    .filter(([, token]) => difference(token, vars[variable]) < APART)
+    .map(([swatch]) => `${name}/${swatch}`));
+
+/** A mode's swatch tokens by key, for the first `count` swatches. */
+const swatches = (mode: 'light' | 'dark', count: number = QUOTE_SWATCHES.length): Vars => {
+  const palette = varsOf(mode === 'light' ? ':root' : '.dark');
+  return Object.fromEntries(QUOTE_SWATCHES.slice(0, count).map((key, i) => [key, palette[`speaker-${i}`]]));
+};
+
 /** Narration sits on the turn card; the page background shows around it. */
 const SURFACES = ['background', 'card'];
 const TEXT_CONTRAST = 4.5;
-/** Every token, the auto palette's eight and the pinnable rest. */
+/** Every token, the auto palette and the pin-only rest. */
 const SLOTS = QUOTE_SWATCHES.map((_, i) => i);
 
 describe('the speaker palette', () => {
@@ -90,6 +129,37 @@ describe('the speaker palette', () => {
     }
   });
 
+  it('holds 32 swatches', () => {
+    expect(QUOTE_SWATCHES).toHaveLength(32);
+    expect(new Set(QUOTE_SWATCHES).size).toBe(32);
+  });
+
+  it.each(['light', 'dark'] as const)('keeps every two swatches apart in %s mode', (mode) => {
+    expect(closePairs(swatches(mode))).toEqual([]);
+  });
+
+  it.each(['light', 'dark'] as const)('keeps every swatch apart from every %s theme text color', (mode) => {
+    expect(closeToThemes(swatches(mode), themes(mode), 'foreground')).toEqual([]);
+  });
+
+  it.each(['light', 'dark'] as const)('keeps every auto swatch apart from every %s theme quote color', (mode) => {
+    expect(closeToThemes(swatches(mode, SPEAKER_PALETTE_SIZE), themes(mode), 'dialogue')).toEqual([]);
+  });
+
+  it('puts every swatch that clears the theme quote colors in the auto palette', () => {
+    const nearQuote = (['light', 'dark'] as const)
+      .flatMap((mode) => closeToThemes(swatches(mode), themes(mode), 'dialogue'))
+      .map((failure) => failure.split('/')[2]);
+    expect(QUOTE_SWATCHES.slice(SPEAKER_PALETTE_SIZE).filter((key) => !nearQuote.includes(key))).toEqual([]);
+  });
+
+  it('lists every swatch once in hue order', () => {
+    expect([...QUOTE_SWATCH_HUE_ORDER].sort()).toEqual([...QUOTE_SWATCHES].sort());
+    const light = swatches('light');
+    const hues = QUOTE_SWATCH_HUE_ORDER.map((key) => parseFloat(light[key]));
+    expect(hues).toEqual([...hues].sort((a, b) => a - b));
+  });
+
   it("puts a speaker's color ahead of the player's own quote color, then the palette's", () => {
     const rule = blocks.find((block) => block.selectors.includes(':root[data-quote-color] .dialogue-quote'));
     expect(rule?.body).toMatch(/color:\s*var\(--quote-speaker,\s*var\(--dialogue-custom,\s*hsl\(var\(--dialogue\)\)\)\)/);
@@ -105,8 +175,8 @@ describe('the speaker palette', () => {
 describe('speaker colors', () => {
   const cast = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `entity-${i}` }));
 
-  it('gives the first eight cast members eight different colors', () => {
-    expect(new Set(speakerColors(cast(8)).values()).size).toBe(SPEAKER_PALETTE_SIZE);
+  it('gives the first 21 cast members 21 different colors', () => {
+    expect(new Set(speakerColors(cast(21)).values()).size).toBe(21);
   });
 
   it('keeps an entity on its color when a runtime character joins after the world cast', () => {
@@ -123,9 +193,15 @@ describe('speaker colors', () => {
     expect(speakerColors(cast(1), { id: 'player', quoteColor: 'slate' }).get('player')).toBe(swatchColor('slate'));
   });
 
+  it('still resolves the 20 keys released worlds store', () => {
+    const released = ['amber', 'green', 'violet', 'rose', 'ocean', 'gold', 'lime', 'indigo', 'red', 'coral',
+      'brown', 'olive', 'emerald', 'teal', 'sky', 'blue', 'plum', 'magenta', 'pink', 'slate'];
+    expect(released.filter((key) => !swatchColor(key))).toEqual([]);
+  });
+
   it('gives a pinned entity its swatch and keeps the auto slots of the rest', () => {
     const colors = speakerColors([{ id: 'a' }, { id: 'b', quoteColor: 'slate' }, { id: 'c' }]);
-    expect(colors.get('b')).toBe('hsl(var(--speaker-19))');
+    expect(colors.get('b')).toBe(`hsl(var(--speaker-${QUOTE_SWATCHES.indexOf('slate')}))`);
     expect(colors.get('c')).toBe(slotColor(2));
   });
 
@@ -134,15 +210,24 @@ describe('speaker colors', () => {
     expect(swatchColor(undefined)).toBeUndefined();
   });
 
-  it('wraps to the first color after eight', () => {
-    expect(speakerColors(cast(9)).get('entity-8')).toBe(slotColor(0));
+  it('wraps the 22nd cast member to the first color', () => {
+    expect(speakerColors(cast(22)).get('entity-21')).toBe(slotColor(0));
     expect(slotColor(0)).toBe('hsl(var(--speaker-0))');
   });
 });
 
-describe('the contrast check itself', () => {
+describe('the palette checks themselves', () => {
   it('fails a color too faint for the surface', () => {
     expect(contrast(toRgb('45 85% 60%'), toRgb('0 0% 100%'))).toBeLessThan(TEXT_CONTRAST);
+  });
+
+  it('fails two swatches too close to tell apart', () => {
+    expect(closePairs({ red: '0 70% 41%', brick: '0 70% 42%', blue: '228 70% 50%' })).toEqual(['red/brick']);
+  });
+
+  it('fails a swatch too close to a theme color', () => {
+    const theme = [{ name: 'light/test', vars: { dialogue: '212 72% 40%' } }];
+    expect(closeToThemes({ sky: '212 72% 41%', red: '0 70% 41%' }, theme, 'dialogue')).toEqual(['light/test/sky']);
   });
 
   it('reads every theme in both modes', () => {

@@ -614,52 +614,77 @@
 }
 
 /* Speaker quote colors, one set per mode in every palette. `.light` serves a pinned-light panel in the dark app.
-   0–7 are the auto palette; every token is a swatch an author can pin, in `QUOTE_SWATCHES` order. */
+   The first `SPEAKER_PALETTE_SIZE` are the auto palette; every token is a swatch an author can pin, in `QUOTE_SWATCHES` order.
+   `scripts/solveQuotePalette.mjs` writes the tokens. */
 :root,
 .light {
-  --speaker-0: 24 75% 34%;
-  --speaker-1: 145 65% 25%;
-  --speaker-2: 280 55% 44%;
-  --speaker-3: 340 65% 40%;
-  --speaker-4: 195 80% 27%;
-  --speaker-5: 45 85% 25%;
-  --speaker-6: 95 60% 26%;
-  --speaker-7: 250 55% 50%;
-  --speaker-8: 0 70% 41%;
-  --speaker-9: 12 75% 37%;
-  --speaker-10: 30 40% 33%;
-  --speaker-11: 62 60% 23%;
-  --speaker-12: 165 70% 24%;
-  --speaker-13: 182 75% 23%;
-  --speaker-14: 210 80% 36%;
-  --speaker-15: 228 70% 50%;
-  --speaker-16: 295 35% 40%;
-  --speaker-17: 310 65% 38%;
-  --speaker-18: 325 70% 39%;
-  --speaker-19: 215 22% 38%;
+  --speaker-0: 120 90% 26%;
+  --speaker-1: 278 90% 45%;
+  --speaker-2: 12 75% 37%;
+  --speaker-3: 182 75% 23%;
+  --speaker-4: 228 70% 50%;
+  --speaker-5: 46 80% 27%;
+  --speaker-6: 330 80% 33%;
+  --speaker-7: 308 90% 33%;
+  --speaker-8: 268 30% 39%;
+  --speaker-9: 4 40% 36%;
+  --speaker-10: 262 90% 54%;
+  --speaker-11: 282 80% 39%;
+  --speaker-12: 94 50% 30%;
+  --speaker-13: 30 40% 33%;
+  --speaker-14: 290 90% 39%;
+  --speaker-15: 62 60% 23%;
+  --speaker-16: 294 90% 30%;
+  --speaker-17: 28 90% 30%;
+  --speaker-18: 250 55% 50%;
+  --speaker-19: 356 90% 33%;
+  --speaker-20: 316 60% 33%;
+  --speaker-21: 145 65% 25%;
+  --speaker-22: 342 70% 39%;
+  --speaker-23: 196 80% 30%;
+  --speaker-24: 354 80% 42%;
+  --speaker-25: 162 50% 30%;
+  --speaker-26: 208 90% 33%;
+  --speaker-27: 295 35% 40%;
+  --speaker-28: 325 70% 39%;
+  --speaker-29: 215 22% 38%;
+  --speaker-30: 216 70% 45%;
+  --speaker-31: 258 90% 48%;
 }
 
 .dark {
-  --speaker-0: 24 85% 70%;
-  --speaker-1: 145 55% 62%;
-  --speaker-2: 280 75% 78%;
-  --speaker-3: 340 80% 76%;
-  --speaker-4: 195 70% 62%;
-  --speaker-5: 45 75% 62%;
-  --speaker-6: 95 50% 62%;
-  --speaker-7: 250 85% 78%;
-  --speaker-8: 0 85% 78%;
-  --speaker-9: 12 90% 74%;
-  --speaker-10: 30 45% 67%;
-  --speaker-11: 62 55% 47%;
-  --speaker-12: 165 55% 50%;
-  --speaker-13: 182 60% 49%;
-  --speaker-14: 210 85% 71%;
-  --speaker-15: 228 90% 79%;
-  --speaker-16: 295 45% 74%;
-  --speaker-17: 310 75% 75%;
-  --speaker-18: 325 85% 77%;
-  --speaker-19: 215 25% 71%;
+  --speaker-0: 120 90% 58%;
+  --speaker-1: 278 90% 72%;
+  --speaker-2: 12 90% 74%;
+  --speaker-3: 182 60% 49%;
+  --speaker-4: 228 90% 79%;
+  --speaker-5: 46 80% 61%;
+  --speaker-6: 330 80% 84%;
+  --speaker-7: 308 90% 74%;
+  --speaker-8: 268 30% 69%;
+  --speaker-9: 4 40% 68%;
+  --speaker-10: 262 90% 87%;
+  --speaker-11: 282 80% 76%;
+  --speaker-12: 94 50% 61%;
+  --speaker-13: 30 45% 67%;
+  --speaker-14: 290 90% 81%;
+  --speaker-15: 62 55% 47%;
+  --speaker-16: 294 90% 68%;
+  --speaker-17: 28 90% 68%;
+  --speaker-18: 250 85% 78%;
+  --speaker-19: 356 90% 71%;
+  --speaker-20: 316 60% 68%;
+  --speaker-21: 145 55% 62%;
+  --speaker-22: 342 70% 73%;
+  --speaker-23: 196 80% 66%;
+  --speaker-24: 354 80% 80%;
+  --speaker-25: 162 50% 52%;
+  --speaker-26: 208 90% 69%;
+  --speaker-27: 295 45% 74%;
+  --speaker-28: 325 85% 77%;
+  --speaker-29: 215 25% 71%;
+  --speaker-30: 216 70% 80%;
+  --speaker-31: 258 90% 82%;
 }
 
 /* Real italic only, no skew: a quote is often a whole sentence, and the skew's inline-block would stop it wrapping. */

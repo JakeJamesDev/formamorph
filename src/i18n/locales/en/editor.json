@@ -548,7 +548,19 @@
       "plum": "Plum",
       "magenta": "Magenta",
       "pink": "Pink",
-      "slate": "Slate"
+      "slate": "Slate",
+      "grass": "Grass",
+      "purple": "Purple",
+      "raspberry": "Raspberry",
+      "lavender": "Lavender",
+      "mulberry": "Mulberry",
+      "brick": "Brick",
+      "heather": "Heather",
+      "azure": "Azure",
+      "orchid": "Orchid",
+      "grape": "Grape",
+      "crimson": "Crimson",
+      "iris": "Iris"
     },
     "strangerDescription": "Stranger Description",
     "roles": {

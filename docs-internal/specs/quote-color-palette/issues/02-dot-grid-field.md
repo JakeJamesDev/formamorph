@@ -11,7 +11,7 @@ Model rationale: One shared component from a prototype, built on 01's key list a
 - [ ] The field test keeps "shows Auto", "shows the pinned swatch by name" and the Advanced-only case, with the new roles.
 - [ ] The field test: picking a dot stores the key, Auto clears it, arrow keys move by row and column, the sample takes the hovered dot's color and then the focused dot's, and each dot has its name.
 - [ ] The sample text follows the Writing Guide, and copy-sweep passes on the field.
-- [ ] The showcase has the dot grid, and the Design System doc describes 32 swatches, the auto 8, and the dot-grid pattern.
+- [ ] The showcase has the dot grid, and the Design System doc describes 32 swatches, the auto palette (spec Q18), and the dot-grid pattern.
 - [ ] Frames show the field in light and dark mode, with the popover open.
 - [ ] The changelog fragment states the new picker for authors.
 
