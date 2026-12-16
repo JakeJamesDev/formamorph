@@ -3,8 +3,8 @@ import {
   createContext, useContext, useState, useRef, useCallback, useEffect, useMemo, useLayoutEffect, type ReactNode, type SetStateAction,
 } from 'react';
 import {
-  createPlaythroughStore, NO_BODIES, NO_CODE_PINS, NO_ITEM_EFFECTS, NO_ITEM_INSTANCES, NO_MEDIA_OVERRIDES, NO_RUNTIME_ITEMS,
-  type PlaythroughStore,
+  createPlaythroughStore, NO_BODIES, NO_CODE_PINS, NO_ITEM_EFFECTS, NO_ITEM_INSTANCES, NO_MEDIA_OVERRIDES,
+  type PlaythroughState, type PlaythroughStore,
 } from '@/lib/playthroughState';
 import { putSaveRecord, getSaveRecord, getAllSaveRecords, deleteSaveRecord } from '../components/modals/dbUtils';
 import { autosaveName, autosavesToTrim } from '../lib/autosave';
@@ -15,11 +15,11 @@ import { convertSaveFile, terminateWorker } from '../lib/saveConversionWorkerUti
 import { useTtsPlayback } from '../lib/useTtsPlayback';
 import { useStableCallback } from '@/lib/useStableCallback';
 import {
-  buildSaveRecord, buildStateSnapshot, decodeSave, liveValuesOf, storedFormOf,
+  buildSaveRecord, buildStateSnapshot, decodeSave, KEPT_ON_TURN_RESTORE, loadedStoreState, perSaveOf, stateSlicesOf, storedFormOf,
   type DecodedSave, type FitEntity, type FlattenSave, type LoadNotice, type LoadedPlaythrough, type SaveWorld,
 } from '@/lib/saveCodec';
 import { offerContentUpdate } from '../lib/needsVersion';
-import { loreEntries, NO_LORE_TOGGLES, playthroughBooks } from '../lib/loreToggles';
+import { loreEntries, playthroughBooks } from '../lib/loreToggles';
 import { NO_WORLD_OPTION_VALUES } from '../lib/worldOptions';
 import { getGameplayText, setGameplayText } from '../lib/gameplayTextStore';
 import { turnActivity } from '../lib/turnActivity';
@@ -28,7 +28,6 @@ import { usePlaceholderSession } from './PlaceholderSessionContext';
 import { parseTurnContent, serializeTurnContent } from '../lib/turnDigest';
 import type { LookStats, LookTraits } from '../lib/avatarLook';
 import { correctedMentionReadings } from '../lib/coref/mentionCorrections';
-import { NO_ITEM_REDOS } from '../lib/inventory/edit';
 import { matchChoicesToAction, CONTINUE_CHOICE } from '../lib/choices';
 import { pageStatDeltas } from '../lib/statChanges';
 import { pageAssistantIndex, pageNextActionIndex, placeSnapshot } from '../lib/turnHistory';
@@ -108,6 +107,14 @@ const NO_GENERIC_STATES: GenericStates = {};
 
 const EMPTY_ENTITY_STATS: EntityStatValues = {};
 
+const MESSAGES_PER_PAGE = 2;
+const pageCount = (historyLength: number) => Math.max(1, Math.ceil(historyLength / MESSAGES_PER_PAGE));
+/** The page on show: the latest unless the player paged back to `userPage`, clamped so a shrunk history can't strand it. */
+const pageOn = (historyLength: number, userPage: number | null) => {
+  const total = pageCount(historyLength);
+  return userPage === null ? total : Math.min(Math.max(1, userPage), total);
+};
+
 /** The provider's store, for one mounted game; the state reads and writes go through it (ADR-0023). */
 function useOwnPlaythroughStore(): PlaythroughStore {
   const [store] = useState(() => createPlaythroughStore());
@@ -156,7 +163,6 @@ function useProvideGameplay(store: PlaythroughStore) {
     openingAction: setOpeningAction, drawnOpening: setDrawnOpening, choices: setChoices, isGameStarted: setIsGameStarted,
     isWaitingForAI: setIsWaitingForAI, fullMessageHistory: setFullMessageHistory, gameStates: setGameStates, playerNotes: setPlayerNotes,
   } = store.setters;
-  const set = store.setters;
   // The single object every clock reader passes to gameClock. Undefined while the story has no measured
   // opening, which is what makes "never asked" and "asked before this feature existed" the same code path
   // as the shipped default rather than a special case at each call site.
@@ -318,13 +324,10 @@ function useProvideGameplay(store: PlaythroughStore) {
   // The page the player has deliberately paged back to; null means "follow the latest turn".
   const [userPage, setUserPage] = useState<number | null>(null);
 
-  const messagesPerPage = 2;
-  const totalPages = Math.max(1, Math.ceil(fullMessageHistory.length / messagesPerPage));
-  // `currentPage` follows the latest turn unless the player has paged back (`userPage`). Deriving it —
-  // rather than syncing it through an effect — keeps it from lagging `totalPages` by a frame when a new
-  // turn is appended, which would transiently flag "viewing history" and flicker the panels. Clamped into
-  // range so a shrunk history (rollback) can't strand it past the end.
-  const currentPage = userPage === null ? totalPages : Math.min(Math.max(1, userPage), totalPages);
+  const messagesPerPage = MESSAGES_PER_PAGE;
+  const totalPages = pageCount(fullMessageHistory.length);
+  // Derived rather than synced through an effect, so it never lags `totalPages` by a frame when a turn is appended.
+  const currentPage = pageOn(fullMessageHistory.length, userPage);
 
   // Web Audio engine for progressive (gapless) TTS playback as sentences generate.
   const ttsPlayback = useTtsPlayback();
@@ -349,104 +352,54 @@ function useProvideGameplay(store: PlaythroughStore) {
 
   // Note: flattenNestedGameStates has been moved to a web worker to prevent UI freezing
 
-  const snapshotThisRender = useCallback((): GameState => buildStateSnapshot({
-    globalStats, globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats, entityStatChanges,
-    entityPositions, uniqueStates, genericStates, entityHides, metEntities, seededOwnerIds, playedLibraryPersonaIds, strangerAliases, codePins,
-    loreToggles, mediaOverrides, worldOptionValues, itemInstances, runtimeItems, itemEffects, modifiers, bodies, visibleEntities,
-    discoveredEntities, suppressedCharacterNames, logEntries, currentLocation, gameTime, startHour, weather, playerStartLocationId,
-    openingPlacement, fullMessageHistory, characterData, choices, isGameStarted, playerNotes,
-  }, { timestamp: new Date().toISOString(), gameplayText: getGameplayText(), currentPage }), [globalStats, globalTraits, disabledTraitIds, appliedTraitValues, cascadeOffTraitIds, ownedTraits, entityStats, entityPositions, uniqueStates, genericStates, entityHides, metEntities, seededOwnerIds, playedLibraryPersonaIds, strangerAliases, entityStatChanges, codePins, loreToggles, mediaOverrides, worldOptionValues, itemInstances, runtimeItems, itemEffects, modifiers, bodies, visibleEntities, discoveredEntities, suppressedCharacterNames, logEntries,
-      currentLocation, gameTime, startHour, weather, playerStartLocationId, openingPlacement, fullMessageHistory, characterData, choices, isGameStarted, playerNotes, currentPage]);
-  /** Snapshot the live gameplay state through the Save Codec.
+  /** The state snapshot of the store's state `s`, stamped now, on the page `s` shows. */
+  const snapshotOf = useStableCallback((s: Readonly<PlaythroughState>): GameState => buildStateSnapshot(s, {
+    timestamp: new Date().toISOString(), gameplayText: getGameplayText(), currentPage: pageOn(s.fullMessageHistory.length, userPage),
+  }));
+  /** Snapshot the store's latest state through the Save Codec.
    *
-   *  One identity for the session, reading the latest committed state. Call it on demand only: no eager memo
-   *  or effect may depend on it to follow state. */
-  const saveCurrentGameState = useStableCallback(snapshotThisRender);
+   *  One identity for the session. Call it on demand only: no eager memo or effect may depend on it to follow state. */
+  const saveCurrentGameState = useCallback(() => snapshotOf(store.snapshot()), [snapshotOf, store]);
 
-  /** Restore a `GameState` into the live gameplay state through the Save Codec's live values, resolving
-   *  `locationId` against `locations`. Returns false and toasts on failure. */
-  const loadGameState = useCallback((gameState: GameState, locations: GameLocation[], opts?: { keepLiveHistory?: boolean }) => {
-    try {
-      const live = liveValuesOf(gameState);
-      set.globalStats(live.globalStats);
-      set.globalTraits(gameState.globalTraits);
-      set.disabledTraitIds(gameState.disabledTraitIds ?? []);
-      set.appliedTraitValues(live.appliedTraitValues);
-      set.cascadeOffTraitIds(gameState.cascadeOffTraitIds ?? {});
-      set.ownedTraits(gameState.ownedTraits ?? {});
-      resetEntityStats(gameState.entityStats ?? {});
-      set.entityPositions(gameState.entityPositions ?? {});
-      set.uniqueStates(gameState.uniqueStates ?? {});
-      set.genericStates(gameState.genericStates ?? {});
-      set.entityHides(gameState.entityHides ?? NO_HIDES);
-      set.metEntities(gameState.metEntities ?? []);
-      set.seededOwnerIds(gameState.seededOwnerIds ?? null);
-      set.playedLibraryPersonaIds(gameState.playedLibraryPersonaIds ?? []);
-      set.strangerAliases(gameState.strangerAliases ?? {});
-      set.codePins(gameState.codePins ?? NO_CODE_PINS);
-      set.loreToggles(gameState.loreToggles ?? NO_LORE_TOGGLES);
-      set.mediaOverrides(gameState.mediaOverrides ?? NO_MEDIA_OVERRIDES);
-      set.worldOptionValues(gameState.worldOptionValues ?? NO_WORLD_OPTION_VALUES);
-      set.itemInstances(gameState.itemInstances ?? NO_ITEM_INSTANCES);
-      set.itemEffects(gameState.itemEffects ?? NO_ITEM_EFFECTS);
-      set.modifiers(live.modifiers);
-      set.bodies(gameState.bodies ?? NO_BODIES);
-      set.runtimeItems(gameState.runtimeItems ?? NO_RUNTIME_ITEMS);
-      set.visibleEntities(live.visibleEntities);
-      // Rollback / regenerate also keep the live discovered cast + suppressed names (they carry the
-      // player's edits and deletions, which land after the snapshot froze); the rewind handlers prune
-      // the cast to the surviving turns themselves.
-      if (!opts?.keepLiveHistory) {
-        // A loaded save is another playthrough: the old pick may name an entity this one never met.
-        setSelectedEntityId(undefined);
-        clearStatDeltas();
-        setLiveReasoning({ text: "", ms: 0, active: false });
-        set.discoveredEntities(gameState.discoveredEntities ?? []);
-        set.suppressedCharacterNames(gameState.suppressedCharacterNames ?? []);
-      }
-      set.logEntries(gameState.logEntries);
-      setGameplayText(gameState.gameplayText);
-      set.gameTime(gameState.gameTime);
-      set.startHour(gameState.startHour ?? null);
-      set.weather(live.weather);
-      set.playerStartLocationId(gameState.playerStartLocationId);
-      set.openingPlacement(gameState.openingPlacement);
-      // Rollback / regenerate keep the live narration + notes (they carry the player's post-turn edits) and
-      // rewind the flat history themselves; the snapshot's frozen copies would revert those edits.
-      if (!opts?.keepLiveHistory) {
-        set.fullMessageHistory(gameState.fullMessageHistory ?? []);
-      }
-      // The look is a viewing preference: rollback / regenerate keep the live one, a loaded save restores its own.
-      if (!opts?.keepLiveHistory) {
-        set.characterData(gameState.characterData);
-      }
-      set.choices(gameState.choices);
-      set.isGameStarted(gameState.isGameStarted);
+  /** Fails a restore: logs, toasts and returns false. */
+  const restoreFailed = useCallback((error: unknown) => {
+    console.error('Error loading game state:', error);
+    const loadStateFailed = i18n.t(($) => $.game.gameLog.loadStateFailed);
+    toastError(error, { headline: loadStateFailed });
+    addSystemLogEntry(loadStateFailed);
+    return false;
+  }, [addSystemLogEntry]);
 
-      if (!opts?.keepLiveHistory) set.playerNotes(live.playerNotes);
-
-      // Restore gameStates array for rollback feature
-      if (gameState.gameStates) {
-        set.gameStates(gameState.gameStates);
-      }
-
-      // Handle location separately since we need to find the full location object
-      if (gameState.locationId && locations) {
-        const fullLocation = locations.find(loc => loc.id === gameState.locationId);
-        if (fullLocation) {
-          set.currentLocation(fullLocation);
-        }
-      }
-
-      return true;
-    } catch (error) {
-      console.error('Error loading game state:', error);
-      const loadStateFailed = i18n.t(($) => $.game.gameLog.loadStateFailed);
-      toastError(error, { headline: loadStateFailed });
-      addSystemLogEntry(loadStateFailed);
-      return false;
+  /** What a restore does outside the store: the gameplay text, and for a loaded playthrough a fresh view. */
+  const afterRestore = useCallback((gameState: GameState, freshView: boolean) => {
+    if (freshView) {
+      // A loaded save is another playthrough: the old pick may name an entity this one never met.
+      setSelectedEntityId(undefined);
+      clearStatDeltas();
+      setLiveReasoning({ text: "", ms: 0, active: false });
     }
-  }, [addSystemLogEntry, resetEntityStats, clearStatDeltas, set]);
+    setGameplayText(gameState.gameplayText);
+  }, [clearStatDeltas]);
+
+  /** Restore a `GameState` into the store through the Save Codec's field list, resolving `locationId` against
+   *  `locations`. `keepLiveHistory` (rollback, regenerate, undo) keeps what the player wrote since the snapshot.
+   *  Returns false and toasts on failure. */
+  const loadGameState = useCallback((gameState: GameState, locations: GameLocation[], opts?: { keepLiveHistory?: boolean }) => {
+    let slices: Partial<PlaythroughState>;
+    try {
+      slices = stateSlicesOf(gameState, locations);
+    } catch (error) {
+      return restoreFailed(error);
+    }
+    const kept: ReadonlySet<keyof PlaythroughState> = new Set(opts?.keepLiveHistory ? KEPT_ON_TURN_RESTORE : []);
+    // A present key holds the slice's own value, so an `undefined` there is one the slice allows.
+    const write = <K extends keyof PlaythroughState>(key: K) => store.set(key, slices[key] as PlaythroughState[K]);
+    for (const key of Object.keys(slices) as (keyof PlaythroughState)[]) {
+      if (!kept.has(key)) write(key);
+    }
+    afterRestore(gameState, !opts?.keepLiveHistory);
+    return true;
+  }, [store, restoreFailed, afterRestore]);
 
   /** Persist the current turn to IndexedDB as a flat envelope (`currentState` + `stateHistory` +
    *  `APP_VERSION`), stamping `worldName`/`worldId` for per-world folders. A fresh `id` creates a new save;
@@ -469,20 +422,19 @@ function useProvideGameplay(store: PlaythroughStore) {
       }
       return { ok: false, error };
     };
+    const s = store.snapshot();
     let draft: SaveRecord;
     try {
-      const gameState = saveCurrentGameState();
-      draft = buildSaveRecord(gameState, gameStates, {
-        runtimeDictionaries, placeholderRolls, memoryPins, entityVisualPreference, personaRef, milestoneSelection, turnTextEdits, memoryNotes,
-        sceneImages, actionAttachments, scriptTells, mentionReadings, mentionCorrections, sentActions, actionList, openingAction, drawnOpening,
-      }, { id: saveId ?? randomUUID(), name: saveName, worldName, worldId, isAutosave, includeSceneImages: opts?.includeSceneImages ?? false });
+      draft = buildSaveRecord(snapshotOf(s), s.gameStates, perSaveOf(s, placeholderRolls), {
+        id: saveId ?? randomUUID(), name: saveName, worldName, worldId, isAutosave, includeSceneImages: opts?.includeSceneImages ?? false,
+      });
     } catch (error) {
       return () => Promise.resolve(failed(error));
     }
     const record = draft;
     // A save holds its world's books, so a save of a Supporter Copy keeps the marker after the world is gone.
     // The open world's answer stands only once read and only for that world; otherwise ask the store.
-    const carried = store.get('carriedSupporterCopy');
+    const carried = s.carriedSupporterCopy;
     const known = worldId === openWorldId && worldSupporterCopy !== undefined;
     return async () => {
       try {
@@ -500,7 +452,7 @@ function useProvideGameplay(store: PlaythroughStore) {
         return failed(error);
       }
     };
-  }, [saveCurrentGameState, gameStates, runtimeDictionaries, placeholderRolls, memoryPins, entityVisualPreference, personaRef, milestoneSelection, turnTextEdits, memoryNotes, sceneImages, actionAttachments, scriptTells, mentionReadings, mentionCorrections, sentActions, actionList, openingAction, drawnOpening, addSystemLogEntry, worldSupporterCopy, openWorldId, store]);
+  }, [snapshotOf, placeholderRolls, addSystemLogEntry, worldSupporterCopy, openWorldId, store]);
 
   const saveGame = useCallback(async (...args: Parameters<typeof prepareSave>) => (await prepareSave(...args)()).ok, [prepareSave]);
 
@@ -530,43 +482,23 @@ function useProvideGameplay(store: PlaythroughStore) {
     return run;
   }, [prepareSave]);
 
-  /** Restores a decoded save: the state first, then, when that succeeds, the rollback states and every per-save value. */
-  const applyLoaded = useCallback(({ state, rollbackStates, perSave }: LoadedPlaythrough, locations: GameLocation[]): boolean => {
-    if (!loadGameState(state, locations)) return false;
-    set.gameStates(rollbackStates);
-    const {
-      runtimeDictionaries: books, carriedSupporterCopy: marker, placeholderRolls: rolls, memoryPins: pins, entityVisualPreference: visuals,
-      entityImageIndex: imageIndex, locationImageIndex: locationIndex, personaRef: persona, milestoneSelection: selection, turnTextEdits: textEdits, memoryNotes: notes,
-      sceneImages: images, actionAttachments: attachments, scriptTells: tells, mentionReadings: readings, mentionCorrections: corrections,
-      sentActions: sent, openingAction: opening, drawnOpening: drawn, pendingAttachments: pending, actionList: listed, ...missed
-    } = perSave;
-    // A per-save value the decode gains must be set below.
-    missed satisfies Record<string, never>;
-    // A save that holds no dictionaries keeps the entry-seeded set.
-    if (books) set.runtimeDictionaries(books);
-    set.carriedSupporterCopy(marker);
+  /** Restores a decoded save: the store replaced whole, then the session's rolls and the view's per-save values. */
+  const applyLoaded = useCallback((playthrough: LoadedPlaythrough, locations: GameLocation[]): boolean => {
+    let next: PlaythroughState;
+    try {
+      next = loadedStoreState(store.snapshot(), playthrough, locations);
+    } catch (error) {
+      return restoreFailed(error);
+    }
+    store.replace(next);
+    afterRestore(playthrough.state, true);
+    const { placeholderRolls: rolls, entityImageIndex: imageIndex, locationImageIndex: locationIndex, pendingAttachments: pending } = playthrough.perSave;
     setPlaceholderRolls(rolls);
-    set.memoryPins(pins);
-    set.entityVisualPreference(visuals);
     setEntityImageIndex(imageIndex);
     setLocationImageIndex(locationIndex);
-    set.personaRef(persona);
-    set.milestoneSelection(selection);
-    set.turnTextEdits(textEdits);
-    set.memoryNotes(notes);
-    set.sceneImages(images);
-    set.actionAttachments(attachments);
-    set.scriptTells(tells);
-    set.mentionReadings(readings);
-    set.mentionCorrections(corrections);
-    set.sentActions(sent);
-    set.openingAction(opening);
-    set.drawnOpening(drawn);
     setPendingAttachments(pending);
-    set.actionList(listed);
-    set.itemRedos(NO_ITEM_REDOS);
     return true;
-  }, [loadGameState, setPlaceholderRolls, set]);
+  }, [store, restoreFailed, afterRestore, setPlaceholderRolls]);
 
   /** Shows what a load reported. */
   const showLoadNotice = useCallback((notice: LoadNotice) => {

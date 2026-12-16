@@ -5,7 +5,8 @@ import { render, act, renderHook } from '@testing-library/react';
 import { GameplayProvider, useGameplay, usePlaythroughStore } from './GameplayContext';
 import { GameDataProvider } from './GameDataContext';
 import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
-import type { PlaythroughStore } from '@/lib/playthroughState';
+import type { PlaythroughState, PlaythroughStore } from '@/lib/playthroughState';
+import { KEPT_ON_TURN_RESTORE } from '@/lib/saveCodec';
 
 vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
 
@@ -67,6 +68,35 @@ describe('GameplayContext over the Playthrough Store', () => {
     store.set('gameTime', 3);
     expect(listener).not.toHaveBeenCalled();
     expect(() => reroll.commit()).toThrow(/closed/);
+  });
+
+  it('a turn restore writes the snapshot back and keeps what the player wrote since; a load writes it all', () => {
+    const { read } = mount();
+    const snapshot = read().play.saveCurrentGameState();
+    // What the player wrote after the snapshot froze, one value per kept slice, plus a slice the restore owns.
+    const later: Partial<PlaythroughState> = {
+      discoveredEntities: [{ entity: { id: 'wren', name: 'Wren' } }] as PlaythroughState['discoveredEntities'],
+      suppressedCharacterNames: ['Moss'],
+      fullMessageHistory: [{ role: 'user', content: 'I wait.' }],
+      playerNotes: 'Later.',
+      characterData: { bodyMorphs: { height: 0.5 }, currentHairStyle: 'short', hairLength: 1 },
+    };
+    const writeLater = () => act(() => {
+      for (const [key, value] of Object.entries(later)) read().store.set(key as keyof PlaythroughState, value as never);
+      read().store.set('gameTime', 9);
+    });
+    const slicesNow = () => Object.fromEntries(KEPT_ON_TURN_RESTORE.map((key) => [key, read().store.get(key)]));
+
+    writeLater();
+    act(() => { expect(read().play.loadGameState(snapshot, [], { keepLiveHistory: true })).toBe(true); });
+    expect(Object.keys(later).sort()).toEqual([...KEPT_ON_TURN_RESTORE].sort());
+    expect(slicesNow()).toEqual(later);
+    expect(read().store.get('gameTime')).toBe(0);
+
+    writeLater();
+    act(() => { expect(read().play.loadGameState(snapshot, [])).toBe(true); });
+    expect(slicesNow()).toEqual({ discoveredEntities: [], suppressedCharacterNames: [], fullMessageHistory: [], playerNotes: '', characterData: null });
+    expect(read().store.get('gameTime')).toBe(0);
   });
 
   it('refuses the store outside a provider', () => {

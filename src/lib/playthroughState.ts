@@ -1,4 +1,3 @@
-import { NO_MODIFIERS } from '@/lib/saveCodec';
 import { NO_LORE_TOGGLES } from '@/lib/loreToggles';
 import { NO_WORLD_OPTION_VALUES } from '@/lib/worldOptions';
 import { NO_HIDES } from '@/lib/entityHides';
@@ -30,6 +29,8 @@ export const NO_ITEM_INSTANCES: readonly ItemInstance[] = [];
 export const NO_ITEM_EFFECTS: ItemEffectLedger = {};
 export const NO_BODIES: BodyRuntime = {};
 export const NO_RUNTIME_ITEMS: readonly RuntimeItem[] = [];
+/** The live Modifier ledger of a playthrough that holds none. */
+export const NO_MODIFIERS: ModifierLedger = {};
 
 /** One playthrough's runtime state as named slices. The spec's slice table classes each one. */
 export interface PlaythroughState {

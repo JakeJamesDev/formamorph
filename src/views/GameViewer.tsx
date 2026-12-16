@@ -4959,13 +4959,10 @@ const GameViewer = ({
       if (landingControllerRef.current !== controller) endTurn(running, 'kept');
       // Its Tool calls are kept too, so a re-roll replays the On Call writes the kept text was written with (Q43).
       const toolCalls = running?.carried.worldTools?.calls() ?? [];
-      const keepCalls = (history: readonly ChatMessage[]) => (toolCalls.length ? withLatestTurnPatched(history, { toolCalls }) : [...history]);
-      if (toolCalls.length) setFullMessageHistory(keepCalls);
-      // Event-handler context: saveCurrentGameState reads the latest committed state, and the kept
-      // narration already landed during streaming — so a synchronous snapshot here is fresh. Index it by
-      // its own history length to keep gameStates aligned (same rule as the normal post-turn save).
-      const saved = saveCurrentGameState();
-      const snapshot = { ...saved, isGameStarted: true, ...(saved.fullMessageHistory ? { fullMessageHistory: keepCalls(saved.fullMessageHistory) } : {}) };
+      if (toolCalls.length) setFullMessageHistory((history) => withLatestTurnPatched(history, { toolCalls }));
+      // The snapshot reads the store, which already holds the writes above. Indexed by its own history length,
+      // as the post-turn save is, to keep gameStates aligned.
+      const snapshot = saveCurrentGameState();
       const pageIndex = snapshotPageIndex(snapshot.fullMessageHistory?.length ?? 0, messagesPerPage);
       setGameStates((prev) => placeSnapshot(prev, pageIndex, snapshot));
     } else {

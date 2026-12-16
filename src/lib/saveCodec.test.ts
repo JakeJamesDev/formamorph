@@ -6,9 +6,10 @@ import { autosaveName } from '@/lib/autosave';
 import { READABLE_FORMATS, withStoredFormat } from '@/lib/contentFormat';
 import { entityStatDeltas } from '@/lib/entityStats';
 import {
-  buildSaveRecord, buildStateSnapshot, decodeSave, importedSaveShape, liveValuesOf,
-  type DecodedSave, type FlattenSave, type LiveStateValues, type PerSaveValues, type PlaythroughValues, type SaveWorld, type SaveWrite,
+  buildSaveRecord, buildStateSnapshot, decodeSave, importedSaveShape, KEPT_ON_LOAD, liveValuesOf, loadedStoreState, SNAPSHOT_SLICES, stateSlicesOf,
+  type DecodedSave, type FlattenSave, type LiveStateValues, type PerSaveValues, type SaveWorld, type SaveWrite,
 } from '@/lib/saveCodec';
+import { emptyPlaythrough, type PlaythroughState } from '@/lib/playthroughState';
 import { flattenNestedGameStates, type NestedState } from '@/lib/saveConversion';
 import { APP_VERSION, migrateLegacySaveState, migrateWorld, stripSnapshotHistory } from '@/lib/version';
 import type { LoadedState } from '@/test/saveFixtures/harness';
@@ -23,50 +24,13 @@ import type { GameState, LogEntry, PlayerStat, RuntimeItem, SaveRecord, World } 
 /** The written records' clock. */
 const WRITTEN_AT = '2026-06-01T12:00:00.000Z';
 
-/** `p`'s live values, each absent one at the provider's start value. */
-function liveValues(p: Playthrough): PlaythroughValues {
-  const entityStats = p.entityStats ?? p.entityStatBaseline ?? {};
+/** `p`'s store state, each absent slice at a new playthrough's value. */
+function liveValues(p: Playthrough): PlaythroughState {
+  const given = Object.fromEntries(SNAPSHOT_SLICES.filter((slice) => p[slice as keyof Playthrough] !== undefined)
+    .map((slice) => [slice, p[slice as keyof Playthrough]]));
   return {
-    globalStats: p.globalStats ?? [],
-    globalTraits: p.globalTraits ?? [],
-    disabledTraitIds: p.disabledTraitIds ?? [],
-    appliedTraitValues: p.appliedTraitValues ?? {},
-    cascadeOffTraitIds: p.cascadeOffTraitIds ?? {},
-    ownedTraits: p.ownedTraits ?? {},
-    entityStats,
-    entityStatChanges: entityStatDeltas(entityStats, p.entityStatBaseline ?? {}),
-    entityPositions: p.entityPositions ?? {},
-    uniqueStates: p.uniqueStates ?? {},
-    genericStates: p.genericStates ?? {},
-    entityHides: p.entityHides ?? {},
-    metEntities: p.metEntities ?? [],
-    seededOwnerIds: p.seededOwnerIds ?? null,
-    playedLibraryPersonaIds: p.playedLibraryPersonaIds ?? [],
-    strangerAliases: p.strangerAliases ?? {},
-    codePins: p.codePins ?? {},
-    loreToggles: p.loreToggles ?? {},
-    mediaOverrides: p.mediaOverrides ?? {},
-    worldOptionValues: p.worldOptionValues ?? {},
-    itemInstances: p.itemInstances ?? [],
-    runtimeItems: p.runtimeItems ?? [],
-    itemEffects: p.itemEffects ?? {},
-    modifiers: p.modifiers ?? {},
-    bodies: p.bodies ?? {},
-    visibleEntities: p.visibleEntities ?? [],
-    discoveredEntities: p.discoveredEntities ?? [],
-    suppressedCharacterNames: p.suppressedCharacterNames ?? [],
-    logEntries: p.logEntries ?? [],
-    currentLocation: p.currentLocation ?? null,
-    gameTime: p.gameTime ?? 0,
-    startHour: p.startHour ?? null,
-    weather: p.weather ?? 'clear',
-    playerStartLocationId: p.playerStartLocationId,
-    openingPlacement: p.openingPlacement,
-    fullMessageHistory: p.fullMessageHistory ?? [],
-    characterData: p.characterData ?? null,
-    choices: p.choices ?? [],
-    isGameStarted: p.isGameStarted ?? false,
-    playerNotes: p.playerNotes ?? '',
+    ...emptyPlaythrough(), ...given,
+    entityStats: p.entityStats ?? p.entityStatBaseline ?? {}, entityStatBaseline: p.entityStatBaseline ?? {},
   };
 }
 
@@ -385,23 +349,11 @@ describe('the Save Codec round-trips a playthrough', () => {
     expect(notices).toEqual([]);
 
     const { state } = playthrough;
-    const v = liveValuesOf(state);
-    const readBack: PlaythroughValues = {
-      globalStats: v.globalStats, globalTraits: state.globalTraits, disabledTraitIds: state.disabledTraitIds!,
-      appliedTraitValues: v.appliedTraitValues, cascadeOffTraitIds: state.cascadeOffTraitIds!, ownedTraits: state.ownedTraits!,
-      entityStats: state.entityStats!, entityStatChanges: state.entityStatChanges!, entityPositions: state.entityPositions!,
-      uniqueStates: state.uniqueStates!, genericStates: state.genericStates!, entityHides: state.entityHides!, metEntities: state.metEntities!,
-      seededOwnerIds: state.seededOwnerIds!, playedLibraryPersonaIds: state.playedLibraryPersonaIds!, strangerAliases: state.strangerAliases!,
-      codePins: state.codePins!, loreToggles: state.loreToggles!, mediaOverrides: state.mediaOverrides!, worldOptionValues: state.worldOptionValues!,
-      itemInstances: state.itemInstances!, runtimeItems: state.runtimeItems!, itemEffects: state.itemEffects!, modifiers: v.modifiers,
-      bodies: state.bodies!, visibleEntities: v.visibleEntities, discoveredEntities: state.discoveredEntities!,
-      suppressedCharacterNames: state.suppressedCharacterNames!, logEntries: state.logEntries,
-      currentLocation: saveWorld.locations.find((l) => l.id === state.locationId) ?? null, gameTime: state.gameTime,
-      startHour: state.startHour!, weather: v.weather, playerStartLocationId: state.playerStartLocationId,
-      openingPlacement: state.openingPlacement, fullMessageHistory: state.fullMessageHistory!, characterData: state.characterData,
-      choices: state.choices, isGameStarted: state.isGameStarted, playerNotes: v.playerNotes,
-    };
-    expect(readBack).toEqual(liveValues(FULL_PLAYTHROUGH));
+    const readBack = { ...emptyPlaythrough(), ...stateSlicesOf(state, saveWorld.locations) };
+    const expected = liveValues(FULL_PLAYTHROUGH);
+    // A load starts the turn's entity deltas over; the snapshot keeps the deltas it was saved with.
+    expect(readBack).toEqual({ ...expected, entityStatBaseline: expected.entityStats });
+    expect(state.entityStatChanges).toEqual(entityStatDeltas(expected.entityStats, expected.entityStatBaseline));
     expect(state.gameplayText).toBe(snapshot.gameplayText);
     expect(playthrough.rollbackStates).toEqual(rollbackStates.map(stripSnapshotHistory));
 
@@ -430,6 +382,40 @@ describe('the Save Codec round-trips a playthrough', () => {
     const loaded = [buckler, ...malformed.map(({ id, name }) => ({ id, name }))];
     expect(playthrough?.state.runtimeItems).toEqual(loaded);
     expect(playthrough?.rollbackStates.map((s) => s.runtimeItems)).toEqual([loaded, loaded]);
+  });
+});
+
+describe('a load sets the store whole', () => {
+  const storeSlices = Object.keys(emptyPlaythrough()).sort();
+  /** A live state whose every slice is a value no load writes. */
+  const live = Object.fromEntries(storeSlices.map((slice) => [slice, { live: slice }])) as unknown as PlaythroughState;
+  const loadedFull = async () => {
+    const saveWorld = saveWorldOf(BASE_WORLD, true);
+    const { playthrough } = await decodeSave(written(FULL_PLAYTHROUGH, { ...manual, id: 'full', name: 'Full' }), saveWorld, noFlatten);
+    if (!playthrough) throw new Error('the record did not decode');
+    return { playthrough, locations: saveWorld.locations };
+  };
+  /** The slices `next` left at the live state's values. */
+  const keptLive = (next: PlaythroughState) => storeSlices.filter((slice) => next[slice as keyof PlaythroughState] === live[slice as keyof PlaythroughState]);
+
+  it('sets every slice, and keeps live only the unsaved state a turn sets', async () => {
+    const { playthrough, locations } = await loadedFull();
+    const next = loadedStoreState(live, playthrough, locations);
+    // A new slice fails here until a save field, a per-save value, a load reset or KEPT_ON_LOAD classes it.
+    expect(Object.keys(next).sort()).toEqual(storeSlices);
+    expect(keptLive(next)).toEqual(['contextMemoryIds', 'isWaitingForAI', 'rehydratedMemoryIds']);
+  });
+
+  it('keeps the live dictionaries and location when the save holds no dictionaries and the world lacks its location', async () => {
+    const { playthrough, locations } = await loadedFull();
+    const bare = { ...playthrough, state: { ...playthrough.state, locationId: 'gone' }, perSave: { ...playthrough.perSave, runtimeDictionaries: null } };
+    expect(keptLive(loadedStoreState(live, bare, locations))).toEqual([...KEPT_ON_LOAD].sort());
+  });
+
+  it('loads from a saved state exactly the slices the field list names', () => {
+    const nested: GameState = { ...snapshotOf(FULL_PLAYTHROUGH), gameStates: [snapshotOf({})] };
+    const locations = FULL_PLAYTHROUGH.currentLocation ? [FULL_PLAYTHROUGH.currentLocation] : [];
+    expect(Object.keys(stateSlicesOf(nested, locations)).sort()).toEqual([...SNAPSHOT_SLICES].sort());
   });
 });
 

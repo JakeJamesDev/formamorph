@@ -8,7 +8,8 @@ import { withStoredFormat } from '@/lib/contentFormat';
 import { flattenNestedGameStates, type NestedState } from '@/lib/saveConversion';
 import { setGameplayText } from '@/lib/gameplayTextStore';
 import { APP_VERSION } from '@/lib/version';
-import type { SaveRecord, World } from '@/types';
+import { mapLiveSnapshots, mapSentSnapshots, type ActionSnapshot } from '@/lib/actionList';
+import type { GameState, SaveRecord, World } from '@/types';
 import {
   CAPTURING, captureLoad, decode, encode, loadStored, mountGameplay, openWorld, play, storedText, writeStored,
   type LoadedState, type ShownToast,
@@ -211,6 +212,25 @@ describe('a save, loaded and saved again, keeps its bytes', () => {
     const again = withoutLoadLine(await loadAndSave(first, world), first);
     expect(exportText(again)).toBe(exportText(first));
     expect(keyPaths(again)).toEqual(keyPaths(first));
+  });
+});
+
+describe('a loaded Listed Action or sent action snapshot (Q18)', () => {
+  it('is written back as loaded, not rebuilt from the store', async () => {
+    const stored = writtenRecord('resaved-current');
+    // No slice holds this field, so a snapshot rebuilt from the store would drop it.
+    const marked = (s: ActionSnapshot): ActionSnapshot => ({ ...s, state: { ...s.state, notAStoreSlice: 'as loaded' } as GameState });
+    const input = { ...stored, actionList: mapLiveSnapshots(stored.actionList!, marked), sentActions: mapSentSnapshots(stored.sentActions!, marked) };
+    // The load fit orders a snapshot's keys, so the stored record is one a load and save already wrote.
+    const record = await loadAndSave(input, BASE_WORLD);
+    const listed = JSON.stringify(record.actionList);
+    const sent = JSON.stringify(record.sentActions);
+    expect(listed).toContain('notAStoreSlice');
+    expect(sent).toContain('notAStoreSlice');
+
+    const resaved = await loadAndSave(record, BASE_WORLD);
+    expect(JSON.stringify(resaved.actionList)).toBe(listed);
+    expect(JSON.stringify(resaved.sentActions)).toBe(sent);
   });
 });
 
