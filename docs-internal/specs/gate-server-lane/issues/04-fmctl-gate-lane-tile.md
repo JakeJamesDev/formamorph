@@ -1,6 +1,6 @@
 # 04: fmctl Gate-Lane Tile and Off Button
 
-Status: ready-for-human
+Status: done
 Base: bb867e9 (~/.claude)
 Blocked by: 02
 Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)

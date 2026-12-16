@@ -1,6 +1,6 @@
 # 02: Queue Skip, Outage Re-queue and Kill on Disconnect
 
-Status: ready-for-human
+Status: done
 Base: b02c9ba020aea11157e333502b091d45bb97c301
 Blocked by: 01
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

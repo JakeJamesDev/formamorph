@@ -1,6 +1,7 @@
 # Spec: Gate Server Lane
 
-Status: ready-for-agent
+Status: done
+Status note: 2026-12-15 · tickets 01–07 · last landing 821a095 (~/.claude). Review: spec text corrected; 3 blocking gaps fixed by 05–07. 4 gaps deferred to the backlog. Gates green on 2026-12-15 (hook suites; no formamorph code landed).
 Spec session: gate-server-lane — spec
 
 ## Problem Statement
@@ -43,6 +44,7 @@ The lane is visible and switchable on the fmctl control page, and it can also be
 | Q18 | Ticket 02: arrival order for the server holds within a repo; across repos the first run to ask a free claim gets it. A run re-queued after an outage stays local for the rest of its life. A stream that ends after the last gate's exit frame is complete, not an outage. A runner heartbeat (5 s) lets the server kill a silent run's group after 30 s; no sshd change. |
 | Q19 | Ticket 04: Off is the file `/srv/gate-lane/ctl/off` (dir fmctl:ben 2775). The server checks it before the lock and answers a new `F` frame; the runner then waits for the local lane, logs no outage, and prints one line. A held claim finishes (Q12). Ticket 03 adds the `F` frame in `gate_lane.py` and `ticket_gates.py`; 04 owns fmctl only. The tile shows the server flag only, never a repo's `remoteLane.on`. |
 | Q20 | Ticket 03: self-runs pass `--project`, so `affectedTests.mjs` skips the record and no self-run narrows today. 03 builds the per-ticket worktree and the kept record and proves narrowing with a record-reading test gate plus one manual full-gate server run; making self-runs narrow is a follow-up in the formamorph repo. A server worktree goes to `/srv/trash` when its `ticket/*` branch is gone locally (each run sends the list) or after 7 idle days. The node_modules cache key hashes the lockfile, `patches/` and the server's Node version; an unlinked entry idle 7 days goes to trash. The Q17 interim shapes (measurement-clone link, `work/<repo>`, `stamps/`) go to trash on deploy. |
+| Q21 | Ticket 07: the server sends an `H` heartbeat frame every 5 s from the claim to the end; the runner counts 30 s with no frame after `C` as an outage (06's path). The runner learns `H` first and enforces the limit only when `C` carries `{"beat": 5}`, so an older server never causes a false outage. The claim answers within 15 s of ssh start or counts as down. |
 | Q16 | The tickets are built as plain sessions in `~/.claude`, not through `/implement`: that repo has no ticket config. Each session edits and commits there directly. The server-side scripts keep their source in `~/.claude` and are deployed to server-pc by the ticket that changes them. |
 
 ## User Stories
@@ -115,7 +117,7 @@ The lane is visible and switchable on the fmctl control page, and it can also be
 - The repo's ticket config gains a `remoteLane` entry (host, on/off). No entry or off means local only (Q11).
 - fmctl gains a gate-lane tile and an Off/On button (Q10, Q11). The tile probes the claim lock with a shared non-blocking lock and reads the claim's status file (repo, branch, start time) only while the claim is held. The button creates or removes the Off flag `/srv/gate-lane/ctl/off` (Q19). fmctl's source lives in `~/.claude/fmctl/`. Off during a run shows "stopping" until the claim drops (Q12). The gate switch and the GPU switch are independent.
 - Vitest keeps its half-the-threads worker setting, which gives 12 workers on the server.
-- The gate-run log gains `host` per run, and `outage` (with the lane it left) for a re-queued run. `wait` covers the whole time to the lane that finished it.
+- The gate-run log gains `host` per run, and `outage` (the server host) for a run the server lane failed: a re-queue mid-run, or an unreachable or broken claim (ticket 06). `wait` covers the whole time to the lane that finished it.
 
 ## Testing Decisions
 

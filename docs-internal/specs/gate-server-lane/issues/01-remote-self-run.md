@@ -1,6 +1,6 @@
 # 01: Remote Self-Run End to End
 
-Status: ready-for-human
+Status: done
 Base: a1697953ddfd1e4cc2f7abf3adbff0667f1a610a
 Blocked by: None (can start immediately)
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)

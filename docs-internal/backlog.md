@@ -566,3 +566,7 @@ One line per gap, newest last:
 - 2026-12-15 · clock-edit · src/lib/turnPipeline/turnLanding.ts:335 · 1 mutant survives: OptionalChaining (location.id)
 - 2026-12-15 · clock-edit · src/lib/turnPipeline/turnLanding.ts:336 · 1 mutant survives: EqualityOperator (hours >= 0)
 - 2026-12-15 · clock-edit · src/lib/useDeferredSnapshot.ts:34 · 2 mutants survive: ArithmeticOperator (n - 1), ArrowFunction (() => undefined)
+- 2026-12-15 · gate-server-lane · Q19 tile probe · fmctl's tile probe takes the claim lock briefly, so a self-run that claims at that moment can read the lane as busy.
+- 2026-12-15 · gate-server-lane · Q14 · untracked `.env*` files never reach the server, so a gate that reads one passes locally and fails or differs on the server.
+- 2026-12-15 · gate-server-lane · Q6 kill on disconnect · a killed gate reports exit -9 on one path and 137 on the other, so the log shows two codes for one cause.
+- 2026-12-15 · gate-server-lane · ticket 05 · the runner sends nothing while it builds the bundle, so a build over 30 s drops a healthy claim and re-queues the run locally (measured build: 9 s).
