@@ -142,15 +142,6 @@ describe('travel on the Action List', () => {
     expect(tray()).toBeNull();
   });
 
-  it('leaves no entry for a trip straight back', async () => {
-    await start();
-    await travelTo('Market');
-    await waitFor(() => expect(rows()).toEqual(['Traveled to Market']));
-    await travelTo('Harbor');
-    await waitFor(() => expect(gameplay().currentLocation?.id).toBe('harbor'));
-    expect(tray()).toBeNull();
-  });
-
   it('lists nothing when the player accepts the AI’s move suggestion', async () => {
     localStorage.setItem('FORMAMORPH_locationAutoApply', 'false');
     await start();

@@ -11,7 +11,8 @@ import { playedEntityIds, scoped } from '@/lib/scope';
 import { instancesChanged, panelOpOf, ranFacts, type InventoryPanelSettle, type PanelActionList } from '@/components/game/useInventoryPanel';
 import { setRuntimeItem } from '@/lib/inventory/edit';
 import { ActionListTray } from '@/components/game/ActionListTray';
-import { actionItemKey, addAction, clockOffsetOf, closeList, entryLine, mergingClockFrom, listCounts, recordSent, relandEntries, reopenSent, reversalOf, toggleHidden, toldActions, undoNewest, type ActionSnapshot, type ListedAction, type ListedActionFacts, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
+import { createActionListRunner, createListCell, type ActionHandlers, type ActionListRunner, type ActionListRunnerPort } from '@/lib/actionListRunner';
+import { actionItemKey, addAction, clockOffsetOf, closeList, entryLine, mergingClockFrom, listCounts, recordSent, relandEntries, reopenSent, reversalOf, toggleHidden, toldActions, type ActionSnapshot, type ListedAction, type ListedActionFacts, type SentActionList, type SentActionMap, type ToldAction } from '@/lib/actionList';
 import { useNarrationLayout } from '@/lib/useNarrationLayout';
 import { activeOwnedTraitIds, ownerPins, inPlayOwners, laterDiscovered, libraryUnder, allOwnerTrees } from '@/lib/ownedTraitsInPlay';
 import { recordOwnedModifiers, withOwnedRecorded, withPlayedLibraryPersonas, worldWithRecords, type RecordOwned } from '@/lib/ownedTraitState';
@@ -5994,14 +5995,23 @@ const GameViewer = ({
   // A library persona settles once its entity loads, so the settle and the run read it (Q15). `from` is the
   // world the traits still hold under.
   const [waitingPersona, setWaitingPersona] = useState<{ ref: PersonaRef; name: string | null; from: TraitWorld } | null>(null);
-  // Script runs a panel action started and still going; a listed action and undo wait for them.
-  const [panelRuns, setPanelRuns] = useState(0);
-  const listBusy = panelRuns > 0 || waitingPersona !== null;
-  const trackPanelRun = useCallback((run: Promise<unknown> | undefined) => {
-    if (!run) return;
-    setPanelRuns((n) => n + 1);
-    void run.finally(() => { if (mounted.current) setPanelRuns((n) => n - 1); });
-  }, [mounted]);
+  // The Action List Runner (ADR-0022): one per mounted view, reading this render's port.
+  const [listCell] = useState(() => createListCell(setActionList, actionList));
+  listCell.sync(actionList);
+  const listRunnerPortRef = useRef<ActionListRunnerPort<ActionSnapshot> | null>(null);
+  const [listRunner, setListRunner] = useState<ActionListRunner | null>(null);
+  useEffect(() => {
+    const runner = createActionListRunner(() => {
+      if (!listRunnerPortRef.current) throw new Error('The Action List Runner has no port');
+      return listRunnerPortRef.current;
+    });
+    setListRunner(runner);
+    return () => runner.dispose();
+  }, []);
+  const subscribeListRunner = useCallback((listener: () => void) => listRunner?.subscribe(listener) ?? (() => {}), [listRunner]);
+  const listRunnerBusy = useSyncExternalStore(subscribeListRunner, () => listRunner?.busy() ?? false);
+  const listBusy = listRunnerBusy || waitingPersona !== null;
+  const trackPanelRun = useCallback((run: Promise<unknown> | undefined) => listRunner?.track(run), [listRunner]);
   /** Tracks each of `runs`; resolves when all have. */
   const trackPanelRuns = useCallback((...runs: (Promise<unknown> | undefined)[]) => {
     runs.forEach(trackPanelRun);
@@ -6036,14 +6046,11 @@ const GameViewer = ({
     [reverseListedAction, takeActionSnapshot, addListedAction],
   );
   const undoNewestAction = useCallback(() => {
-    const undo = undoNewest(actionList);
-    if (!undo) return;
-    setActionList(undo.list);
-    restoreActionSnapshot(undo.restore);
-    const { facts } = actionList[actionList.length - 1];
-    if (facts.kind === 'stat') revertManualStatEditPage(facts.owner?.id ?? null, facts.stat.id, facts.from);
-    if (facts.kind === 'edit') setItemRedos((now) => withUndoneEdit(now, facts));
-  }, [actionList, setActionList, setItemRedos, restoreActionSnapshot, revertManualStatEditPage]);
+    const facts = listRunner?.undo();
+    // The stat and item edit undo extras (Q12).
+    if (facts?.kind === 'stat') revertManualStatEditPage(facts.owner?.id ?? null, facts.stat.id, facts.from);
+    if (facts?.kind === 'edit') setItemRedos((now) => withUndoneEdit(now, facts));
+  }, [listRunner, setItemRedos, revertManualStatEditPage]);
 
   /** The start of the newest list entry when it is a clock edit, which the next edit merges into. */
   const mergedClockFrom = mergingClockFrom(actionList);
@@ -6053,15 +6060,10 @@ const GameViewer = ({
   }, turnLandingPort(null, () => [], runtimeItems, undefined, play));
   /** Moves the story clock to `target` at once, forward or back, and lists the edit (Q4, Q5, Q6). */
   const setClockTo = (target: number) => {
-    if (isWaitingForAI || isViewingPast || listBusy) return;
     const from = gameTime;
     const to = clampClockEdit(target, from, mergedClockFrom);
     if (sameStoryMinute(from, to, calendar)) return;
-    // Back to the merged entry's starting minute: restore its first snapshot instead of landing (Q13).
-    if (reverseListedAction({ kind: 'clock', from, to })) return;
-    const snapshot = takeActionSnapshot();
-    trackPanelRun(landClockAt(from, to));
-    addListedAction({ kind: 'clock', from, to }, snapshot);
+    listRunner?.act({ kind: 'clock', from, to });
   };
   /** Switches a trait and settles. The runs it started; null when the switch changes nothing. */
   const switchTraitNow = useCallback((traitId: string, enabled: boolean, ownerId: OwnerId, name: string) => {
@@ -6074,11 +6076,11 @@ const GameViewer = ({
       cascadeNames: [...switched.cascadeNames, ...items.cascadeNames],
     };
     const totals = startActionTotals();
-    return trackPanelRuns(
+    return Promise.all([
       runCommittedEvents(switchRunPort, commitGatedTraits(result, { kind: 'name', name }), totals),
       fireSwitchScripts(traitState, result.state, world, totals, { toggled: { traitId, enabled, ownerId } }),
-    );
-  }, [traitState, gatedWorld, traitName, commitGatedTraits, fireSwitchScripts, settleWithItems, startActionTotals, trackPanelRuns, switchRunPort]);
+    ]);
+  }, [traitState, gatedWorld, traitName, commitGatedTraits, fireSwitchScripts, settleWithItems, startActionTotals, switchRunPort]);
 
   /**
    * Switch a trait on or off mid-play, acquiring it first if the player doesn't have it yet. Every trait the
@@ -6088,17 +6090,12 @@ const GameViewer = ({
    */
   const toggleTrait = useCallback(
     (traitId: string, enabled: boolean, ownerId: OwnerId, ownerName: string | null = null) => {
-      if (isWaitingForAI || listBusy) return;
-      const world = gatedWorld();
-      const name = traitNameIn(world, traitId, traitName, ownerId) ?? traitId;
-      const facts: ListedActionFacts = {
+      const name = traitNameIn(gatedWorld(), traitId, traitName, ownerId) ?? traitId;
+      listRunner?.act({
         kind: 'trait', trait: { id: traitId, name }, owner: ownerId === null ? null : { id: ownerId, name: ownerName ?? ownerId }, enabled,
-      };
-      if (reverseListedAction(facts)) return;
-      const snapshot = takeActionSnapshot();
-      if (switchTraitNow(traitId, enabled, ownerId, name)) addListedAction(facts, snapshot);
+      });
     },
-    [isWaitingForAI, listBusy, gatedWorld, traitName, switchTraitNow, reverseListedAction, takeActionSnapshot, addListedAction],
+    [listRunner, gatedWorld, traitName],
   );
 
   /** Sets an Option and settles the gates on it at once, as after a trait toggle (Q41). The runs it started. */
@@ -6108,27 +6105,23 @@ const GameViewer = ({
     const world = { ...gatedWorld(), optionValues: values };
     const result = settleWithItems(traitState, world, traitName);
     const totals = startActionTotals();
-    return trackPanelRuns(
+    return Promise.all([
       runCommittedEvents(switchRunPort, commitGatedTraits(result, { kind: 'name', name: option.name }), totals),
       fireSwitchScripts(traitState, result.state, world, totals),
-    );
+    ]);
   }, [
     worldOptionValues, traitState, gatedWorld, traitName, settleWithItems, commitGatedTraits, fireSwitchScripts, switchRunPort,
-    startActionTotals, trackPanelRuns, setWorldOptionValues,
+    startActionTotals, setWorldOptionValues,
   ]);
 
   /** Set a mid-game World Option between turns. It applies at once and lists as a hidden action (Q41, Q42). */
   const changeWorldOption = useCallback((option: ValuedWorldOption, value: WorldOptionValueOf) => {
-    if (isWaitingForAI || listBusy) return;
     const from = optionValue(option, worldOptionValues);
     if (from === value) return;
-    const facts: ListedActionFacts = {
+    listRunner?.act({
       kind: 'option', option: { id: option.id, name: option.name }, from: optionValueRef(option, from), to: optionValueRef(option, value),
-    };
-    const snapshot = takeActionSnapshot();
-    void setOptionNow(option, value);
-    addListedAction(facts, snapshot);
-  }, [isWaitingForAI, listBusy, worldOptionValues, setOptionNow, addListedAction, takeActionSnapshot]);
+    });
+  }, [listRunner, worldOptionValues]);
 
   const applyScriptOps = useCallback(
     (instances: readonly ItemInstance[], ops: readonly InventoryOp[], over?: TraitRuntimeState, replay?: Pick<QuietReplay, "items" | "optionValues">, baseWrites?: Record<string, BodyPick>) =>
@@ -6431,23 +6424,56 @@ const GameViewer = ({
     },
     [setCurrentLocation, placeCast, positionWorldAt, storyNow, setVisibleEntities, currentFollowers, allEntities, reportWeather, isGameStarted],
   );
+  /** A place as an action's facts name it. */
+  const placeFact = useCallback((place: GameLocation | null) => (place ? { id: place.id, name: resolvePH(place.name) } : null), [resolvePH]);
   /** The travel gate from where the player stands (Q3). */
   const canEnterFromHere = useCallback((id: string) => inPlay.canEnter(currentLocation?.id, id), [inPlay, currentLocation]);
   /** Travel through the map, a listed action (Q42). */
   const travel = useCallback(
     (to: GameLocation) => {
-      if (isWaitingForAI || listBusy) return;
-      const facts: ListedActionFacts = {
-        kind: 'travel', from: currentLocation ? { id: currentLocation.id, name: resolvePH(currentLocation.name) } : null,
-        to: { id: to.id, name: resolvePH(to.name) },
-      };
-      if (reverseListedAction(facts)) return;
-      const snapshot = takeActionSnapshot();
-      changeLocation(to);
-      addListedAction(facts, snapshot);
+      listRunner?.act({ kind: 'travel', from: placeFact(currentLocationRef.current), to: { id: to.id, name: resolvePH(to.name) } });
     },
-    [isWaitingForAI, listBusy, currentLocation, resolvePH, reverseListedAction, takeActionSnapshot, changeLocation, addListedAction],
+    [listRunner, placeFact, resolvePH],
   );
+  /** The Runner's handler for each kind that enters through it. */
+  const listHandlers: ActionHandlers = {
+    clock: { land: (facts) => ({ facts, runs: landClockAt(facts.from, facts.to) }) },
+    trait: {
+      land: (facts) => {
+        const runs = switchTraitNow(facts.trait.id, facts.enabled, facts.owner?.id ?? null, facts.trait.name);
+        return runs ? { facts, runs } : 'unlanded';
+      },
+    },
+    option: {
+      land: (facts) => {
+        const option = midGameOptions(worldOptions).find((o) => o.id === facts.option.id);
+        const value = option ? optionValueOfRef(option, facts.to.id) : null;
+        if (!option || value === null) return 'unlanded';
+        const from = optionValue(option, worldOptionValues);
+        return { facts: { ...facts, from: optionValueRef(option, from) }, runs: from !== value ? setOptionNow(option, value) : undefined };
+      },
+    },
+    travel: {
+      land: (facts) => {
+        const here = currentLocationRef.current;
+        const to = locations.find((loc) => loc.id === facts.to.id);
+        if (!to || to.id === here?.id || !inPlay.canEnter(here?.id, to.id)) return 'unlanded';
+        changeLocation(to);
+        return { facts: { ...facts, from: placeFact(here) } };
+      },
+    },
+  };
+  listRunnerPortRef.current = {
+    readList: listCell.read,
+    writeList: listCell.write,
+    aiRuns: () => isWaitingForAI,
+    viewingPast: () => isViewingPast,
+    waitsForPersona: () => waitingPersona !== null,
+    takeSnapshot: takeActionSnapshot,
+    restoreSnapshot: restoreActionSnapshot,
+    handlers: () => listHandlers,
+    newId: randomUUID,
+  };
 
   /** Lays the location, weather and cast of `state` on the live game: where they stood before the live entries. */
   const layListWorld = (state: GameState) => {

@@ -37,6 +37,11 @@ Players see two changes. Persona can no longer change while a past page is open 
 | Q7 | (revised after review) Protocol tests move to the Runner with a recording port. One mounted test stays for each kind, plus every mounted case that proves a port-side effect of restore. A restore module with unmounted tests is a later spec. |
 | Q8 | ADR-0022 records Q1–Q6 and Q9. The module is named **Action List Runner** in GLOSSARY.md. The pure list module stays as the Runner's internal seam. ADR-0022 records the in-view helper as a rejected alternative. |
 | Q9 | (revised after review) The Runner waits for a library persona's entity on a first land only, then calls the persona handler. A re-land calls the handler at once, as today. The view's wait state goes; its effect shrinks to one notify into the Runner. The busy count covers the wait. |
+| Q10 | (ticket 01 question) Until 05, the Runner has an interim `track(run)` that counts busy with no guard. Sites not yet moved (inventory commits, the persona settle, the re-land) call it. Ticket 03 and 04 move their callers off it; ticket 05 deletes it with the last caller. |
+| Q11 | (ticket 01 question) Until 04, the port has an interim guard read, "the view waits for a persona". The Runner's guard and the view's busy read both use it. Ticket 04 removes it. |
+| Q12 | (ticket 01 question) The handler table is partial during the chain. The Runner's undo returns the undone entry's facts. In 01 only, the view runs the stat page revert and the item redo push from those facts. Ticket 02 moves them into the handler extras. |
+| Q13 | (ticket 01 question) Stat, item edit, inventory and persona keep the view's reverse/snapshot/add until 02–04 move them. In 01 only their busy read moves onto the Runner. |
+| Q14 | (ticket 01 question) The production list getter reads a ref. The adapter's setter applies the updater to that ref at once, then calls the context setter with the same updater. Each render syncs the ref from context, in render, not in an effect. The send side keeps writing context directly (Q1). |
 
 ## User Stories
 
