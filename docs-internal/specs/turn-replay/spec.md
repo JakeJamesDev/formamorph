@@ -1,6 +1,7 @@
 # Spec: Turn Replay
 
 Status: ready-for-agent
+Spec session: turn-replay — spec
 Status note: 2026-12-16 · from an architecture review. Blocked by `running-turn`: do not start until it lands. Decisions recorded in ADR-0021. Revised after an adversarial review; Q2 and Q6 changed, and Q12 is new. The owner approved the changes on 2026-12-16.
 
 ## Problem Statement
