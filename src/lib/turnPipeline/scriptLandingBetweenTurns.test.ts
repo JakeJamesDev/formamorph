@@ -9,6 +9,7 @@ import {
 } from './scriptLandingBetweenTurns';
 import { authoredData, bold, held, instance, items, livePlaythrough, strength } from '@/test/scriptLandingFixture';
 import { actionTotals, ITEM_EVENT_DEPTH } from '@/lib/statCodeTurn';
+import { discardRunningTurn, endRunningTurn, startRunningTurn } from './runningTurn';
 import type { ItemScriptEvent } from '@/lib/inventory';
 import type { TraitRuntimeState } from '@/lib/traitRuntime';
 import type { Effect, Item, ItemInstance, ItemScriptTiming, ModifierCopy, Trait } from '@/types';
@@ -76,6 +77,7 @@ function fakeBetweenTurns(options: FakeOptions = {}) {
     resolvePH: (text) => text,
     latestGatedWorld: () => livePlaythrough(state.traitState.stats, state.instances).gatedWorld(),
     itemRunGeneration: () => 0,
+    runningTurn: () => null,
     awaitLandedWrites: async () => { steps.push('awaitLandedWrites'); },
     applyScriptOps: (instances) => ({ instances: [...instances], events: [], diagnostics: [], itemUses: [] }),
     commitItemInstances: (instances, _previous, lines, _itemUses, live = state.traitState): ItemCommit => {
@@ -154,6 +156,48 @@ describe('a stop between turns', () => {
     play.aborted = true;
     await running;
     expect(fake.commits()).toBe(0);
+    expect(fake.committedTraits).toEqual([]);
+  });
+});
+
+describe('a run started under a Running Turn', () => {
+  const gemUse = () => scriptedItems([['used', 'items.Gem.give(persona); stats.Strength.value += 1;']]);
+
+  it('lands nothing once the turn it started under is discarded, though a newer turn runs by then', async () => {
+    const fake = fakeBetweenTurns({ items: gemUse() });
+    const turn = startRunningTurn('live');
+    fake.port.runningTurn = () => turn;
+    const running = runItemEventRuns(fake.port, [event('used')], actionTotals(() => {}));
+    discardRunningTurn(turn);
+    fake.port.runningTurn = () => startRunningTurn('live');
+    await running;
+    expect(fake.commits()).toBe(0);
+    expect(fake.committedTraits).toEqual([]);
+  });
+
+  it('lands its writes when the turn it started under landed meanwhile', async () => {
+    const fake = fakeBetweenTurns({ items: gemUse() });
+    const turn = startRunningTurn('live');
+    fake.port.runningTurn = () => turn;
+    const running = runItemEventRuns(fake.port, [event('used')], actionTotals(() => {}));
+    endRunningTurn(turn, 'landed');
+    await running;
+    expect(fake.commits()).toBe(1);
+    expect(fake.committedTraits.at(-1)?.stats[0].value).toBe(7);
+  });
+
+  it('ticks no Each Turn script once the turn it started under is discarded', async () => {
+    const poison: Effect = {
+      id: 'poison', name: 'Poison', description: '', duration: { kind: 'permanent' }, modifiers: [],
+      scripts: [{ id: 'tick', timing: 'eachTurn', code: 'stats.Strength.value += 1;' }],
+    };
+    const copy: ModifierCopy = { copyId: 'a', origin: { kind: 'effect', effectId: 'poison' }, startedAt: 0, values: {} };
+    const fake = fakeBetweenTurns({ effects: [poison], modifierCopies: { you: [copy] } });
+    const turn = startRunningTurn('live');
+    fake.port.runningTurn = () => turn;
+    const running = runEffectTickRuns(fake.port, [{ holderId: 'you', copyId: 'a', effectId: 'poison' }], 1, 1, actionTotals(() => {}));
+    discardRunningTurn(turn);
+    await running;
     expect(fake.committedTraits).toEqual([]);
   });
 });

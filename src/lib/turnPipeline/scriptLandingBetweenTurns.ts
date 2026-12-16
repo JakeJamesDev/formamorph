@@ -23,6 +23,7 @@ import type { RunTiming } from '@/lib/statCodeTiming';
 import type { SandboxTurn, StatClock, WorldWrites } from '@/lib/statCodeExecutor';
 import type { PlayerChanges } from '@/lib/scriptMemory';
 import type { EffectTickCopy } from './turnEffects';
+import { isDiscarded, type RunningTurn } from './runningTurn';
 import { landStatEvents, type applyScriptOps, type HeldItems, type PreTurnCodeState, type ScriptAssembly, type ScriptLandingPort } from './scriptLanding';
 import type { BodyPick, Effect, Item, ItemInstance, PlayerStat } from '@/types';
 import type { CascadeReason } from '@/lib/cascadeReason';
@@ -78,8 +79,10 @@ export interface BetweenTurnsPort extends SwitchRunPort {
   resolvePH: (text: string) => string;
   /** The world the latest render gates traits under. */
   latestGatedWorld: () => TraitWorld;
-  /** Bumped when a turn is discarded, so the runs it started land nothing. */
+  /** Bumped when a listed action is undone, so the runs it started land nothing. */
   itemRunGeneration: () => number;
+  /** The turn in flight, which a run captures at its start: once it is discarded, the run lands nothing. */
+  runningTurn: () => RunningTurn | null;
   /** Waits until state holds every write landed so far. */
   awaitLandedWrites: () => Promise<void>;
   applyScriptOps: (
@@ -211,11 +214,12 @@ export async function runItemEventRuns(port: BetweenTurnsPort, events: readonly 
     const turn = uncausedTurn(port, run);
     const start = turn.state.itemInstances ?? [];
     const generation = port.itemRunGeneration();
+    const running = port.runningTurn();
     const reroll = port.reroll();
     const play = port.playSignal();
     const ran = await runItemScripts(turn, events, turn.inventory, { depth, totals });
     // A discarded turn takes the runs it started with it, and so does a stopped re-roll.
-    if (!port.mounted() || play.aborted || generation !== port.itemRunGeneration() || reroll?.signal.aborted) return;
+    if (!port.mounted() || play.aborted || generation !== port.itemRunGeneration() || isDiscarded(running) || reroll?.signal.aborted) return;
     // Body writes apply with the runs' inventory writes, which the chain checked under them.
     const moved = ran.instances !== start;
     const baseWrites = landRunResult(port, run, ran, moved, totals, reroll);
@@ -243,9 +247,10 @@ export const runCommittedEvents = (port: Pick<SwitchRunPort, 'latest'>, events: 
 export async function runEffectTickRuns(port: BetweenTurnsPort, ticks: readonly EffectTickCopy[], hours: number, now: number, totals: ActionTotals): Promise<void> {
   const byId = new Map((port.effects ?? []).map((effect) => [effect.id, effect]));
   const generation = port.itemRunGeneration();
+  const running = port.runningTurn();
   const reroll = port.reroll();
   const play = port.playSignal();
-  const dropped = () => !port.mounted() || play.aborted || generation !== port.itemRunGeneration() || !!reroll?.signal.aborted;
+  const dropped = () => !port.mounted() || play.aborted || generation !== port.itemRunGeneration() || isDiscarded(running) || !!reroll?.signal.aborted;
   for (const [index, tick] of ticks.entries()) {
     if (index > 0) await port.awaitLandedWrites();
     // A discarded turn takes the ticks it started with it, and so does a stopped re-roll.

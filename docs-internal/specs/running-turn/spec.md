@@ -1,6 +1,6 @@
 # Spec: Running Turn
 
-Status: ready-for-agent
+Status: ready-for-human
 Status note: 2026-12-16 · from an architecture review. Blocks `turn-replay`. Revised after an adversarial review; R1, R2, R3 and R5 changed, and R8 to R10 are new. The owner approved the changes on 2026-12-16.
 
 ## Problem Statement
@@ -33,7 +33,7 @@ Players see no change.
 | R4 | The record and its start and discard logic live in a small module in the turn pipeline. Discard returns what to put back; the view applies it. The view holds one ref to the current record. |
 | R5 | (revised: claims 2, 9) On success the record ends when the Turn Landing finishes, after the armed snapshot. The reveal hold, the choices hold, the held choices and the move offer stay presentation state in the view (ADR-0019). |
 | R6 | A clock edit starts no Running Turn. Its runs read the live game, as runs between turns do. It writes the Effect time as R8 states. |
-| R7 | All existing tests stay green unchanged. New unit tests cover the module. |
+| R7 | All existing tests stay green unchanged. New unit tests cover the module. A typed test fake may gain a stub for a new required port member, when no assertion or scenario changes (2026-12-16, build question). |
 | R8 | (new: claim 3, approved 2026-12-16) The Effect time is one value beside the record. The Turn Landing writes it in all three modes. The stat re-roll's replay writes it too. It is null at all other times, and a read then takes the live clock. |
 | R9 | (new: claim 4, approved 2026-12-16) The held writes and the held player changes stay one queue in the view. The queue fills while the game is busy: a live turn, a stat re-roll or a choices re-roll. It lands on the latest turn when the game is no longer busy. A stat re-roll saves and restores the queue (`turn-replay`, Q6). |
 | R10 | (new: claim 9, approved 2026-12-16) A record ends in one of four ways. Landed: R5. Discarded: a Stop that keeps no narration, or a failure; discard returns what the record still holds to put back. Kept: a Stop that keeps the turn's narration; nothing goes back. Dropped: a load or a leave; nothing goes back. A Stop during the Turn Landing does not end the record: the landing finishes, and the record ends as landed. |
@@ -96,3 +96,34 @@ Players see no change.
 - From the 2026-12-16 architecture review. The `turn-replay` spec depends on this one.
 - Line numbers are not recorded here; read the turn-scoped refs in the game view at the time of the build.
 - Open for the owner: today a run that starts during a choices re-roll reads the re-rolled turn. Under R2 it reads the live game.
+
+## Landed
+
+**Testing Decisions, as verified**
+
+- [x] Running Turn unit tests: `runningTurn.test.ts`, 10 tests, 100% statement, branch and line coverage of `runningTurn.ts`.
+- [x] Mounted tests green: `lateLanding`, `stoppedTurnList`, `rerollStop`, `choicesRerollStop`, `choicesWrite` and every `GameViewer.reroll*` file, plus `src/lib/turnPipeline`: 48 files, 981 tests. Two typed port fakes gained a `runningTurn: () => null` stub, with no assertion or scenario change (R7, ruled by the spec session).
+- [x] One guard bites. Three new tests in `scriptLandingBetweenTurns.test.ts` ("a run started under a Running Turn") each went red alone when its check was removed: the item-run `isDiscarded` check, the Each Turn `isDiscarded` check, and reading the record at landing instead of capturing it at start. Removing the module's "ended records hand back nothing" guard failed 4 module tests. Every source file was restored and verified by grep.
+
+**Late-run write sites and their outcomes**
+
+| Site | Check | Outcome |
+|---|---|---|
+| Item runs (`runItemEventRuns`) | item-run count bumped by a discard | Now `isDiscarded(captured record)`; the count stays for an undone listed action |
+| Each Turn ticks (`runEffectTickRuns`) | same | Same |
+| Replay's turn-read step (`replayToAfter`) | tested the turn-read ref to detect a Stop | Removed; the replay stops on its signal only (R2) |
+| Replay frame writes (`setReplayFrame`) | none | Writes the record and the Effect time only while its record is current |
+| `runPartialRegen` and live turn `finally` | busy check, controller release | Stays |
+| Turn end on screen (`turnSeqRef`) | turn number | Stays |
+| Re-roll handles (`rerollRef`, `choicesRerollRef`) | identity check | Stays |
+| Item runs, re-roll signal | `reroll.signal.aborted` | Stays |
+| Undone listed action (`restoreActionSnapshot`) | item-run count | Stays |
+| On Call landing, before box, landing steps | turn signal and play signal | Stays: a Stop that keeps the turn stops them too |
+
+**Not verified**
+
+- A run started with no record (between turns, or under a turn that landed) that is still running when a later turn is discarded. Before, the discard's count bump dropped it. Now it lands over the put-back items (R3: only a discarded record silences a run). No test covers that case either way.
+
+**For you**
+
+- Nothing for a player to judge: players see no change.

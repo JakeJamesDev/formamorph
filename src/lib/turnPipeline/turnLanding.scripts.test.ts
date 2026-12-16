@@ -31,7 +31,7 @@ describe('landTurn with the real Script Landing', () => {
     const landed = await landTurn(landingInput(commit), port, turnScripts({
       port: script.port,
       // No Effect ticks or item events come due this turn, so nothing reads it.
-      betweenTurns: { effects: [], items: [], itemRunGeneration: () => 0, reroll: () => null, playSignal: () => ({ aborted: false }) } as unknown as BetweenTurnsPort,
+      betweenTurns: { effects: [], items: [], itemRunGeneration: () => 0, runningTurn: () => null, reroll: () => null, playSignal: () => ({ aborted: false }) } as unknown as BetweenTurnsPort,
       assemblerOver: () => (input) => assembleScriptRun(world, livePlaythrough(input.before, [worn]), input),
       mode: 'live',
       // The reply opened no output run.
