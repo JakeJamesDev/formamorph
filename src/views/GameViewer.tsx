@@ -4730,7 +4730,8 @@ const GameViewer = ({
         const finish = (result: StatCodeTurnResult, totals: ActionTotals = startActionTotals()) => landScriptRun(scriptLandingPort, assembly, result, { mode, totals });
         return {
           turn, assembly, finish, writtenBy,
-          runAndLand: (signal) => runScriptRun(scriptLandingPort, assembly, { mode, signal }),        };
+          runAndLand: (signal) => runScriptRun(scriptLandingPort, assembly, { mode, signal }),
+        };
       } catch (error) {
         console.error("Error processing stat code:", error);
         return null;
