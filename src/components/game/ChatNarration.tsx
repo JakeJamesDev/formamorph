@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useSettings } from '@/contexts/SettingsContext';
 import { useGameplayText } from '@/lib/gameplayTextStore';
 import type { SpeakerColors } from '@/lib/quoteSegments';
@@ -107,7 +108,12 @@ export function ChatNarration({ parseAssistantMessage, liveTurnId, liveShows = N
   fadeUnderStrip?: boolean;
 }) {
   const { t } = useTranslation('play');
-  const { fullMessageHistory, isRevealingNarration, narrationSettled, isWaitingForAI, sceneImages, actionAttachments, scriptTells, correctedReadings, currentPage, totalPages, setUserPage } = useGameplay();
+  const { isRevealingNarration, narrationSettled, correctedReadings, currentPage, totalPages, setUserPage } = useGameplay();
+  const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
+  const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
+  const sceneImages = usePlaythroughSlice('sceneImages');
+  const actionAttachments = usePlaythroughSlice('actionAttachments');
+  const scriptTells = usePlaythroughSlice('scriptTells');
   const { revealSpec, showReasoning, characterMentions } = useSettings();
   const gameplayText = useGameplayText();
   const liveReasoning = useLiveReasoning();

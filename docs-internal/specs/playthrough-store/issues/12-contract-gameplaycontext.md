@@ -9,6 +9,7 @@ Model rationale: Default rule: deleting the old form once no caller remains, wit
 **What to build:** the contract step. GameplayContext loses its playthrough setters and values; it keeps UI state only. The game view's remaining ref mirrors of playthrough state go. One mounted smoke test stays for each landing mode and each Listed Action kind (Q7); other mounted tests whose subject moved are gone or moved. ADR-0023 and GLOSSARY.md match the code as built.
 
 - [ ] GameplayContext holds no playthrough state and no playthrough setters.
+- [ ] The derived values and playthrough calls that tickets 10 and 11 left on GameplayContext (Q24) read from the store through hooks, so no game panel re-renders on a slice it does not read.
 - [ ] The game view holds no ref mirror of a store slice.
 - [ ] One mounted smoke test exists for each landing mode and each Listed Action kind.
 - [ ] ADR-0023 and the Playthrough Store glossary entry match the built code.

@@ -1,7 +1,8 @@
 import { fixedEnglish } from '@/lib/fixedEnglish';
 import { useCallback, useMemo } from 'react';
 import { useGameDataOptional } from '@/contexts/GameDataContext';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { bodyInForce, bodyPickEntities, bodySlots, type BodyPicks } from '@/lib/bodies';
 import { applyInventoryOps, instancesAt, type InventoryOp } from '@/lib/inventory';
 import { usePresence } from '@/lib/usePresence';
@@ -63,9 +64,12 @@ export function useInventoryPanel(settle?: InventoryPanelSettle, imageOf?: Inven
   const items = data?.items ?? NONE;
   const slots = data?.slots ?? NONE;
   const bodies = data?.bodies ?? NONE;
-  const {
-    itemInstances, viewItemInstances, setItemInstances, runtimeItems, addLogEntry, isWaitingForAI, isViewingPast, personaRef,
-  } = useGameplay();
+  const { viewItemInstances, addLogEntry, isViewingPast } = useGameplay();
+  const itemInstances = usePlaythroughSlice('itemInstances');
+  const runtimeItems = usePlaythroughSlice('runtimeItems');
+  const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
+  const personaRef = usePlaythroughSlice('personaRef');
+  const { itemInstances: setItemInstances } = usePlaythroughStore().setters;
   const { currentLocation, persona, entities: cast, worldPersonas, customPersona } = useResolvedWorld();
   const entities = useMemo(() => bodyPickEntities(cast, worldPersonas, customPersona), [cast, worldPersonas, customPersona]);
   const modifierPicks = settle?.modifierPicks;

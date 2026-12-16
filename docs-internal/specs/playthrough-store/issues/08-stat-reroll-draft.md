@@ -1,7 +1,7 @@
 # 08: The Stat Re-roll Draft
 
 Status: ready-for-agent
-Blocked by: 06, 07
+Blocked by: 06, 07, 13
 Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
 Reasoning effort: high
 Model rationale: Concurrency risk: one draft held across awaits, the outside-write queue, and Stop at every stage (Q5, Q10a, Q11).

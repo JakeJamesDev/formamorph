@@ -3,7 +3,8 @@ import type { TFunction } from 'i18next';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { changeModelUse, embeddingModelControls } from '@/lib/embeddingModelUse';
 import { useRequestKey } from '@/lib/surface/useRequestKey';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { ClockWait } from './ClockWait';
 import { useGameplayText, setGameplayText } from '@/lib/gameplayTextStore';
 import { withoutTurnText } from '@/lib/turnTextEdits';
@@ -203,25 +204,27 @@ export const LeftPanel = ({ rowStart, rowEnd, entities, onEntityClick, onStrange
     // Aliased to the viewed-page values so paging back shows that turn's scene (they equal the live values
     // on the latest page).
     viewEntityFollowers: entityFollowers,
-    logEntries,
     calendar,
     logsEndRef,
     // Page-aware notes: live scratchpad on the current page, that turn's frozen notes on a past page (edit
     // routes to the right place). Notes stay editable on any page.
     viewNotes: playerNotes,
     setViewNotes: setPlayerNotes,
-    // Runtime-discovered cast: shown with a badge and removable, since the story invents these and an
-    // occasional wrong guess (a place read as a person) needs a way out.
-    setDiscoveredEntities,
-    setSuppressedCharacterNames,
-    setVisibleEntities,
     setIsEditMode,
     // Shared with the stat panel's entity picker.
     selectedEntityId,
     setSelectedEntityId,
     setEntityHidden,
-    isWaitingForAI,
   } = useGameplay();
+  const logEntries = usePlaythroughSlice('logEntries');
+  const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
+  // Runtime-discovered cast: shown with a badge and removable, since the story invents these and an
+  // occasional wrong guess (a place read as a person) needs a way out.
+  const {
+    discoveredEntities: setDiscoveredEntities,
+    suppressedCharacterNames: setSuppressedCharacterNames,
+    visibleEntities: setVisibleEntities,
+  } = usePlaythroughStore().setters;
   // The discovered character awaiting delete confirmation, or null.
   const [pendingRemoval, setPendingRemoval] = useState<string | null>(null);
   // Authored cast only — the panel receives authored + discovered together, and the two need telling
@@ -732,31 +735,33 @@ export const MiddlePanel = ({
     currentPage,
     playerInput,
     setPlayerInput,
-    isWaitingForAI,
     isRevealingNarration,
     narrationSettled,
     isFlashing,
     isEditMode,
     setIsEditMode,
     ttsPlayback,
-    setFullMessageHistory,
-    setTurnTextEdits,
-    globalStats,
     isViewingPast,
     viewChoices: choices,
-    choices: latestChoices,
-    fullMessageHistory,
     viewSelectedChoice,
     viewContinueUsed,
-    isGameStarted,
-    actionAttachments,
-    setActionAttachments,
-    sentActions,
     pendingAttachments,
     setPendingAttachments,
-    scriptTells,
     correctedReadings,
   } = useGameplay();
+  const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
+  const globalStats = usePlaythroughSlice('globalStats');
+  const latestChoices = usePlaythroughSlice('choices');
+  const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
+  const isGameStarted = usePlaythroughSlice('isGameStarted');
+  const actionAttachments = usePlaythroughSlice('actionAttachments');
+  const sentActions = usePlaythroughSlice('sentActions');
+  const scriptTells = usePlaythroughSlice('scriptTells');
+  const {
+    fullMessageHistory: setFullMessageHistory,
+    turnTextEdits: setTurnTextEdits,
+    actionAttachments: setActionAttachments,
+  } = usePlaythroughStore().setters;
   const gameplayText = useGameplayText();
   const settings = useSettings();
   const { ttsHighlight, choicesEnabled, setChoicesEnabled, continueChoiceMode, statUpdatesEnabled, revealSpec, revealEasing, showReasoning, memoryDigests, setMemoryDigests, characterMentions } = settings;
@@ -1475,7 +1480,6 @@ export const RightPanel = ({
     calendar,
     viewLocationId,
     isViewingPast,
-    isWaitingForAI,
     isRevealingNarration,
     currentPage,
     totalPages,
@@ -1485,8 +1489,6 @@ export const RightPanel = ({
     setTraitsView,
     commitManualStatEdit,
     commitManualEntityStatEdit,
-    globalStats: heldGlobalStats,
-    entityStats: heldEntityStats,
     viewTraits: savedTraits,
     viewDisabledTraitIds,
     viewOwnedTraits,
@@ -1495,11 +1497,14 @@ export const RightPanel = ({
     viewEntityStats,
     viewStatChanges,
     statDeltas,
-    personaRef,
     setSelectedEntityId,
     viewItemInstances: itemInstances,
     viewWorldOptionValues,
   } = useGameplay();
+  const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
+  const heldGlobalStats = usePlaythroughSlice('globalStats');
+  const heldEntityStats = usePlaythroughSlice('entityStats');
+  const personaRef = usePlaythroughSlice('personaRef');
   const worldItems = useGameDataOptional()?.items;
   const worldOptions = useGameDataOptional()?.options;
   const {

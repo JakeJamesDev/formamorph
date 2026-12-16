@@ -4,6 +4,7 @@ import { useGameDataOptional } from '@/contexts/GameDataContext';
 import { ItemRowArt } from '@/components/ItemIconArt';
 import { Meta } from '@/components/ui/typography';
 import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { visibleItemImage } from '@/lib/imageVisibility';
 import { instanceWorthFacts } from '@/lib/currency';
 import { instanceItemIcon } from '@/lib/itemIcons';
@@ -25,7 +26,9 @@ import { useRuntimeItemEditing, type ItemEditSettle } from './useRuntimeItemEdit
  */
 export function EntityEquipped({ entity, settle }: { entity: Entity; settle?: ItemEditSettle }) {
   const { t } = useTranslation('play');
-  const { viewItemInstances, personaRef, runtimeItems } = useGameplay();
+  const { viewItemInstances } = useGameplay();
+  const personaRef = usePlaythroughSlice('personaRef');
+  const runtimeItems = usePlaythroughSlice('runtimeItems');
   const data = useGameDataOptional();
   const resolveText = usePlaceholderResolver();
   const gateInput = useViewedGateInput();

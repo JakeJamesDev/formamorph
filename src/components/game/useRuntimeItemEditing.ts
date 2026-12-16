@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useGameDataOptional } from '@/contexts/GameDataContext';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { formatList } from '@/i18n/formatLocale';
 import { actionItemKey, type ItemEditFacts } from '@/lib/actionList';
 import { itemEditHandler } from '@/lib/actionListHandlers';
@@ -22,7 +23,12 @@ export type ItemEditSettle = Pick<InventoryPanelSettle, 'act' | 'busy'>;
 export function useRuntimeItemEditing(settle?: ItemEditSettle): (instance: ItemInstance) => ItemEditing | undefined {
   const { t } = useTranslation('play');
   const data = useGameDataOptional();
-  const { runtimeItems, setRuntimeItems, itemRedos, setItemRedos, itemInstances, isWaitingForAI, isViewingPast } = useGameplay();
+  const { isViewingPast } = useGameplay();
+  const runtimeItems = usePlaythroughSlice('runtimeItems');
+  const itemRedos = usePlaythroughSlice('itemRedos');
+  const itemInstances = usePlaythroughSlice('itemInstances');
+  const isWaitingForAI = usePlaythroughSlice('isWaitingForAI');
+  const { runtimeItems: setRuntimeItems, itemRedos: setItemRedos } = usePlaythroughStore().setters;
   const { byId } = usePresence();
   const resolveText = usePlaceholderResolver();
   const slots = data?.slots;

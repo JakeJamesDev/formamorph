@@ -9,7 +9,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { PersonaPicker, type PersonaOption } from './PersonaPicker';
 import { YouMark } from './YouMark';
 import { personaOption, worldEntitiesOf } from '@/lib/persona';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useGameData } from '@/contexts/GameDataContext';
 import { useResolvedWorld } from '@/lib/useResolvedWorld';
 import { useDevRoute } from '@/lib/devRouter';
@@ -30,7 +30,8 @@ export function PersonaRow({ onChange, disabled = false }: {
   disabled?: boolean;
 }) {
   const { t } = useTranslation(['play', 'shared']);
-  const { personaRef, discoveredEntities } = useGameplay();
+  const personaRef = usePlaythroughSlice('personaRef');
+  const discoveredEntities = usePlaythroughSlice('discoveredEntities');
   const { worldId, worldOverview } = useGameData();
   const { persona, entities: cast, worldPersonas, customPersona, resolveEntityText, inPlay } = useResolvedWorld();
   const [open, setOpen] = useState(false);

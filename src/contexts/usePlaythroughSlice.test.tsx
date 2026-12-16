@@ -1,0 +1,57 @@
+// The world store reads IndexedDB at mount.
+import 'fake-indexeddb/auto';
+import { useLayoutEffect } from 'react';
+import { describe, it, expect, vi } from 'vitest';
+import { render, act, screen } from '@testing-library/react';
+import { GameplayProvider, usePlaythroughStore } from './GameplayContext';
+import { GameDataProvider } from './GameDataContext';
+import { PlaceholderSessionProvider } from './PlaceholderSessionContext';
+import { usePlaythroughSlice } from './usePlaythroughSlice';
+import type { PlaythroughStore } from '@/lib/playthroughState';
+
+vi.mock('@/lib/useTtsPlayback', () => import('@/test/stubs/ttsPlayback'));
+
+/** Mounts `children` in one game and hands back its store. */
+const mount = (children: React.ReactNode) => {
+  let store: PlaythroughStore | null = null;
+  const Expose = () => { store = usePlaythroughStore(); return null; };
+  render(
+    <GameDataProvider>
+      <PlaceholderSessionProvider>
+        <GameplayProvider><Expose />{children}</GameplayProvider>
+      </PlaceholderSessionProvider>
+    </GameDataProvider>,
+  );
+  return () => {
+    if (!store) throw new Error('store not available');
+    return store as PlaythroughStore;
+  };
+};
+
+describe('usePlaythroughSlice', () => {
+  it('shows each write to its slice and ignores writes to the others', () => {
+    let renders = 0;
+    const Clock = () => {
+      renders++;
+      return <output>{usePlaythroughSlice('gameTime')}</output>;
+    };
+    const store = mount(<Clock />);
+    act(() => { store().set('gameTime', 7); });
+    expect(screen.getByRole('status')).toHaveTextContent('7');
+    const settled = renders;
+    act(() => { store().set('weather', 'storm'); });
+    act(() => { store().set('playerNotes', 'A note.'); });
+    expect(renders).toBe(settled);
+  });
+
+  it('shows a write made before it subscribed', () => {
+    const Writer = () => {
+      const { gameTime: setGameTime } = usePlaythroughStore().setters;
+      useLayoutEffect(() => { setGameTime(5); }, [setGameTime]);
+      return null;
+    };
+    const Clock = () => <><output>{usePlaythroughSlice('gameTime')}</output><Writer /></>;
+    mount(<Clock />);
+    expect(screen.getByRole('status')).toHaveTextContent('5');
+  });
+});

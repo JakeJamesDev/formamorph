@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { narrationOf } from '@/lib/aiResponse';
 import type { CandidateExclusions } from '@/lib/characterCandidates';
 import { normalizeVisibleEntities } from '@/lib/sceneEntities';
@@ -14,7 +15,11 @@ import type { Entity } from '@/types';
  * store. Discovered entities are left alone: a name the edit removed only leaves the list.
  */
 export function useNarrationRescan({ entities, exclusions }: { entities: Entity[]; exclusions: CandidateExclusions }) {
-  const { fullMessageHistory, gameStates, setGameStates, visibleEntities, setVisibleEntities, totalPages } = useGameplay();
+  const { totalPages } = useGameplay();
+  const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
+  const gameStates = usePlaythroughSlice('gameStates');
+  const visibleEntities = usePlaythroughSlice('visibleEntities');
+  const { gameStates: setGameStates, visibleEntities: setVisibleEntities } = usePlaythroughStore().setters;
   return useCallback((page: number, narration: string): string[] => {
     const assistant = pageAssistantIndex(page, 2);
     const hiddenEntityIds = parseTurnContent(fullMessageHistory[assistant]?.content ?? '')?.hiddenEntityIds;

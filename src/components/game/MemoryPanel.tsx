@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { useGameplay, usePlaythroughStore } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { useSettings } from '@/contexts/SettingsContext';
 import { buildMemoryLedger, matchesMemoryFilter, MEMORY_FILTER_LABELS, memorySentTip, clearPinLabel, type MemoryFilter } from '@/lib/memoryView';
 import { MemoryManagerModal } from '@/components/modals/MemoryManagerModal';
@@ -54,14 +55,16 @@ export const MemoryPanel = ({ onRegenerateMemory, onRegenerateDiary, memoriesReq
   onMemoriesOpened?: () => void;
 }) => {
   const { t } = useTranslation('play');
-  const {
-    fullMessageHistory,
-    memoryPins, setMemoryPins,
-    milestoneSelection,
-    turnTextEdits, memoryNotes,
-    gameTime, calendar,
-    contextMemoryIds, rehydratedMemoryIds,
-  } = useGameplay();
+  const { calendar } = useGameplay();
+  const fullMessageHistory = usePlaythroughSlice('fullMessageHistory');
+  const memoryPins = usePlaythroughSlice('memoryPins');
+  const milestoneSelection = usePlaythroughSlice('milestoneSelection');
+  const turnTextEdits = usePlaythroughSlice('turnTextEdits');
+  const memoryNotes = usePlaythroughSlice('memoryNotes');
+  const gameTime = usePlaythroughSlice('gameTime');
+  const contextMemoryIds = usePlaythroughSlice('contextMemoryIds');
+  const rehydratedMemoryIds = usePlaythroughSlice('rehydratedMemoryIds');
+  const { memoryPins: setMemoryPins } = usePlaythroughStore().setters;
   const { memoryDigests, narrationVerbatimTurns, aiClock } = useSettings();
   const [managerOpen, setManagerOpen] = useState(false);
   // A subset of the Manager's chips: the ones that answer "is this in the story right now", plus Custom.

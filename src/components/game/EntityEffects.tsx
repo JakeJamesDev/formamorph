@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { useGameplay } from '@/contexts/GameplayContext';
+import { usePlaythroughSlice } from '@/contexts/usePlaythroughSlice';
 import { playsAs } from '@/lib/owners';
 import { useEntityTextResolver } from '@/lib/usePlaceholderResolver';
 import type { Entity } from '@/types';
@@ -10,7 +10,7 @@ import { useModifierBreakdowns } from './useModifierBreakdowns';
 /** The held named Effects of an entity, or the player's when it is the played one. Draws nothing when it holds none. */
 export function EntityEffects({ entity }: { entity: Entity }) {
   const { t } = useTranslation('play');
-  const { personaRef } = useGameplay();
+  const personaRef = usePlaythroughSlice('personaRef');
   const resolveEntityText = useEntityTextResolver();
   const { effectRowsOf, playerHolders } = useModifierBreakdowns();
   const rows = effectRowsOf(playsAs(entity, personaRef) ? playerHolders : [entity.id], (text) => resolveEntityText(entity, text));
