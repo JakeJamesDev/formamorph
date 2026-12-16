@@ -10,19 +10,22 @@ import { liveSnapshotOf, type LiveSnapshot } from '@/lib/globalSaveFields';
 import { NO_WORLD_OPTION_VALUES, withOptionWrites } from '@/lib/worldOptions';
 import { worldWithRecords } from '@/lib/ownedTraitState';
 import { closedTurns } from '@/lib/memoryView';
-import { isScriptPinOf } from '@/lib/scriptPins';
+import { addScriptPins, isScriptPinOf } from '@/lib/scriptPins';
+import { addNamedWrites } from '@/lib/namedMemories';
+import { advancedClock, mergeWorldWrites } from '@/lib/worldWrites';
+import type { ScriptPromptHost } from '@/lib/scriptPrompts';
 import { withoutScriptMemory, type PlayerChanges } from '@/lib/scriptMemory';
-import { latestTurnId, type ScriptTell } from '@/lib/scriptTells';
+import { latestTurnId, REROLLED_TIMINGS, withoutTimings, type ScriptTell, type TellMap } from '@/lib/scriptTells';
 import { memoryRow, stoppedRows, withLeftRows, type MemoryRowChange, type RerollMemory, type RowState } from '@/lib/memoryUndo';
-import type { ItemRedos } from '@/lib/inventory/edit';
+import { NO_ITEM_REDOS, type ItemRedos } from '@/lib/inventory/edit';
 import type { StatDeltasCapture } from '@/lib/useStatDeltas';
 import type { MemoryNote } from '@/lib/memoryOverrides';
 import type { TraitCascade } from '@/components/game/SetupTraitList';
 import { resolveStatNames } from '@/lib/resolveWorldNames';
-import { replayedStatResponse } from '@/lib/statRequest';
+import { replayedStatResponse, type StatResponse } from '@/lib/statRequest';
 import { replayedToolEffects } from '@/lib/tools/worldToolTurn';
 import { EMPTY_REPLY, type SandboxMemory, type SandboxTurn, type StatClock, type WorldWrites } from '@/lib/statCodeExecutor';
-import type { StatCodeTurnResult } from '@/lib/statCodeTurn';
+import type { ScriptTrigger, StatCodeTurnResult } from '@/lib/statCodeTurn';
 import type { RunTiming } from '@/lib/statCodeTiming';
 import type { PlayedSideStats } from '@/lib/starvation';
 import type { MemoryFields } from '@/lib/memoryUndo';
@@ -31,14 +34,14 @@ import type { GateMoment, TurnStatGates } from '@/lib/statGates';
 import type { StatGatesOff } from '@/lib/traitEffects';
 import type { InventorySettleWorld } from '@/lib/inventory/settle';
 import {
-  assembleScriptRun, castAtStart, heldItemsOf, replayQuietly, worldHolding,
+  assembleScriptRun, castAtStart, executeReplayRun, heldItemsOf, landScriptRun, replayQuietly, runScriptRun, worldHolding,
   type AuthoredData, type HeldItems, type PlaythroughRead, type PreTurnCodeState, type QuietReplayInput, type ReplayView, type RunReads,
   type ScriptAssembly, type ScriptLandingPort, type ScriptRunInput, type TurnCodeState,
 } from './scriptLanding';
-import { askedOver } from './scriptLandingTurn';
-import { turnReply } from './storedTurn';
+import { askedOver, type ReplayedOutputSource, type TurnScripts } from './scriptLandingTurn';
+import { aiChoicesOf, turnReply } from './storedTurn';
 import { scriptBookDifference, snapshotBook, withScriptBook } from './scriptBook';
-import { codeHoursOf, type ScriptBook } from './turnLanding';
+import { codeHoursOf, landTurn, statRerollInput, type ScriptBook, type TurnLandingPort } from './turnLanding';
 import type { RunningTurn, RunningTurnEnd } from './runningTurn';
 import type {
   AITurnResult, ChatMessage, Entity, EntityStatValues, GameLocation, GameState, InventoryOwner, InventoryPassOp, ItemInstance, PlayerStat,
@@ -46,7 +49,7 @@ import type {
 } from '@/types';
 
 /** What a replay's runs read in place of the turn refs (Q26). */
-export interface ReplayFrame {
+interface ReplayFrame {
   location?: GameLocation | null;
   scene?: string[];
   book?: ScriptBook;
@@ -169,12 +172,86 @@ export interface StatRerollPort {
     /** Runs read the live clock again. */
     clearEffectTime: () => void;
   };
+  /** The setters that lay the pre-turn state under the replay. */
+  lay: {
+    code: (value: PreTurnCodeState) => void;
+    stats: (value: PlayerStat[]) => void;
+    /** Sets the entities' stats and their baseline. */
+    ownerStats: (value: EntityStatValues) => void;
+    items: (items: HeldItems, runtime: readonly RuntimeItem[]) => void;
+    redos: (value: ItemRedos) => void;
+    optionValues: (value: WorldOptionValues) => void;
+    /** Empties the bar deltas. */
+    emptyBars: () => void;
+    boxBars: (value: Record<string, number>) => void;
+    tells: (update: (now: TellMap) => TellMap) => void;
+    notes: (value: MemoryNote[]) => void;
+    memoryRows: (rows: readonly RowState[]) => void;
+    heldMemory: (fields: MemoryFields) => void;
+    /** Also sets what the runs read ahead of the render. */
+    met: (value: readonly string[]) => void;
+  };
+  /** What the replay's landed runs and the Turn Landing read and write. */
+  land: {
+    /** The code state the live game holds now, which a landed run starts from when no run before it wrote one. */
+    liveCode: () => TurnCodeState;
+    /** The answers an On Call run's prompts replay. */
+    callPrompts: ScriptPromptHost;
+    marks: ReplayMarks;
+    /** The base Turn Landing port over `running`. */
+    turnLanding: (
+      running: RunningTurn, afterTriggers: () => readonly ScriptTrigger[], runtimeItemsBefore: readonly RuntimeItem[], signal: AbortSignal,
+    ) => TurnLandingPort<TurnCodeState>;
+    /** The Script Landing the Turn Landing calls, over `reads`, with the saved output writes replayed through `replayed`. */
+    turnScripts: (reads: LandingRunReads, replayed: ReplayedOutputSource) => TurnScripts<TurnCodeState>;
+    /** Builds the stat request over `reads` and sends it. */
+    statRequest: (reads: RerollStatRequest) => Promise<StatResponse>;
+    /** Patches the stored turn. */
+    writeStoredTurn: (patch: Partial<AITurnResult>) => void;
+    setClock: (value: number) => void;
+    /** Arms the page snapshot, which keeps the turn's location, weather and cast. */
+    armSnapshot: () => void;
+    /** Sets the notes the runs read ahead of the render. */
+    holdNotes: (notes: MemoryNote[]) => void;
+    notes: (update: (now: MemoryNote[]) => MemoryNote[]) => void;
+    deletedIds: () => readonly string[];
+    diaryNames: () => Readonly<Record<string, string>> | undefined;
+    /** Lands the live list again between turns. */
+    relandLiveList: () => Promise<void>;
+  };
   startRunningTurn: () => RunningTurn;
   endTurn: (turn: RunningTurn, how: RunningTurnEnd) => void;
   discardTurn: (turn: RunningTurn) => void;
   /** The running stat re-roll, which the Stop button and the runs that start during it read. */
   current: () => StatRerollHandle | null;
   hold: (handle: StatRerollHandle | null) => void;
+}
+
+/** How the Turn Landing's script runs read. A stat re-roll's runs land nothing once `signal` aborts. */
+export interface LandingRunReads {
+  signal?: AbortSignal;
+  /** The After the AI batch's `latestOptions` over a base. */
+  latestOptions?: (base: TurnCodeState | null) => WorldOptionValues | undefined;
+  /** The script runs' read source. Absent ⇒ `live`. */
+  source?: RunReads['source'];
+  /** A stat re-roll's After the AI batch: its replay fields, read as it starts. */
+  replayView?: () => ReplayView;
+}
+
+/** What a stat re-roll's stat request reads (Q12). */
+export interface RerollStatRequest {
+  prev: AITurnResult;
+  action: string;
+  /** The state ahead of the output writes and the runs' settles, as the turn's own request read it (Q42). */
+  asked: TurnCodeState;
+  /** The entity stats the request asks about. */
+  owners: EntityStatValues;
+  /** The clock the live request read: the turn's start plus the runs' advances. */
+  clock: number;
+  /** The Options the replay left; absent for a turn saved before the record, which reads the live ones. */
+  optionValues?: WorldOptionValues;
+  gates: TurnStatGates;
+  signal: AbortSignal;
 }
 
 /** The trait, pin, lore and media state a stat re-roll captures. */
@@ -251,13 +328,13 @@ function restoreTurn(port: Pick<TurnReplayPort, 'heldMemory'>, back: StatRerollP
   back.clearEffectTime();
 }
 
-/** The stat re-roll of the latest turn: a `body` that lands nothing, or throws, puts the capture back. Answers whether it landed. */
-export async function statReroll(
+/** Runs `body` under a captured turn: a `body` that lands nothing, or throws, puts the capture back. Answers whether it landed. */
+async function withStatReroll(
   port: Pick<TurnReplayPort, 'heldMemory' | 'reroll'>,
   { prev, turnId, controller, remade }: {
     prev: AITurnResult; turnId: string | undefined; controller: AbortController; remade: TurnMemoryStart | null;
   },
-  body: (handle: StatRerollHandle, running: RunningTurn) => Promise<boolean>,
+  body: (running: RunningTurn) => Promise<boolean>,
 ): Promise<boolean> {
   const { reroll } = port;
   const turn = captureTurn(reroll.read, turnId, prev, remade?.fields.notes);
@@ -284,7 +361,7 @@ export async function statReroll(
   reroll.hold(handle);
   let landed = false;
   try {
-    landed = await body(handle, running);
+    landed = await body(running);
     if (landed) {
       // The turn stands, so a Stop from here leaves it.
       if (reroll.current() === handle) reroll.hold(null);
@@ -303,7 +380,7 @@ export const underChoicesSetting = (turn: SandboxTurn, choicesOn: boolean): Sand
 
 /** The World Option values a re-roll's scripts and gates read: those the turn was sent with. Undefined reads live, for a
  *  turn saved before the script memory record: its Options stay as they are (Q17, Q44). */
-export const turnOptionValues = (prev: AITurnResult, preTurnState: GameState): WorldOptionValues | undefined =>
+const turnOptionValues = (prev: AITurnResult, preTurnState: GameState): WorldOptionValues | undefined =>
   (prev.scriptMemory ? preTurnState.worldOptionValues ?? NO_WORLD_OPTION_VALUES : undefined);
 
 /** Where a frame's patch also lands: the stat re-roll's record and the Effect clock, while that re-roll runs. */
@@ -314,7 +391,7 @@ export interface ReplayMarks {
 
 /** Sets `patch` on a replay's frame, and on the stat re-roll's record, which the runs outside the replay read.
  *  Met ids stay the caller's. */
-export function setReplayFrame(frame: ReplayFrame, patch: Omit<ReplayFrame, 'met' | 'weather' | 'record'>, marks?: ReplayMarks): void {
+function setReplayFrame(frame: ReplayFrame, patch: Omit<ReplayFrame, 'met' | 'weather' | 'record'>, marks?: ReplayMarks): void {
   Object.assign(frame, patch);
   // A stopped or ended re-roll's replay writes nothing outside its frame.
   if (!marks || !frame.record || marks.runningTurn() !== frame.record) return;
@@ -329,7 +406,7 @@ export function setReplayFrame(frame: ReplayFrame, patch: Omit<ReplayFrame, 'met
 
 /** The read fields `frame` sets, less those `landingWrites` names: the Turn Landing writes them to the refs. Text
  *  resolves at the run's base. */
-export function replayViewOf(
+function replayViewOf(
   port: Pick<TurnReplayPort, 'currentLocation' | 'positionWorldAt' | 'choicesEnabled' | 'metIdsOf' | 'discovered'>,
   frame: ReplayFrame, landingWrites: { book?: boolean; effectTime?: boolean } = {},
 ): ReplayView {
@@ -359,7 +436,7 @@ export function turnCast(port: Pick<TurnReplayPort, 'liveState' | 'pageState'>, 
 }
 
 /** Where the latest turn's scripts stood and the cast they read (Q13): at its start, and from its Inventory pass on. */
-export function turnScriptView(
+function turnScriptView(
   port: Pick<TurnReplayPort, 'authored' | 'calendar' | 'cast' | 'currentLocation' | 'liveState' | 'pageState' | 'positionWorldAt' | 'rerolledAction' | 'strangerLabels'>,
   prev: AITurnResult, action: string, page: number, preTurnState: GameState,
 ) {
@@ -385,13 +462,13 @@ export function turnScriptView(
   };
 }
 
-export type TurnScriptView = ReturnType<typeof turnScriptView>;
+type TurnScriptView = ReturnType<typeof turnScriptView>;
 
-export type TurnMemoryStart = NonNullable<ReturnType<typeof turnMemoryStart>>;
+type TurnMemoryStart = NonNullable<ReturnType<typeof turnMemoryStart>>;
 
 /** The latest turn's memory without what its scripts wrote, and what the player changed of it. `memories` and `met` are
  *  what its scripts read at its start. Null for a turn saved before the record, which keeps its memory (Q17). */
-export function turnMemoryStart(
+function turnMemoryStart(
   port: Pick<TurnReplayPort, 'history' | 'heldMemory' | 'metEntities' | 'scriptMemories' | 'priorHistory'>, prev: AITurnResult,
 ) {
   const turnId = latestTurnId(port.history());
@@ -407,7 +484,7 @@ export function turnMemoryStart(
 }
 
 /** The played side's pre-turn stats a re-roll's starvation check reads, with names resolved under the pre-turn pins at `locationId`. */
-export function thresholdStatsOf(
+function thresholdStatsOf(
   port: Pick<TurnReplayPort, 'pinsFor' | 'resolveFor' | 'resolveEntityFor' | 'playedSideFor'>,
   preTurn: LiveSnapshot, locationId: string | undefined, optionValues: WorldOptionValues | undefined,
 ): PlayedSideStats {
@@ -423,7 +500,7 @@ export function thresholdStatsOf(
 }
 
 /** The Stat Enabled gates a replay's runs up to the After the AI batch read: those the turn was sent with (Q14, Q36). */
-export function replayStartGates(
+function replayStartGates(
   port: Pick<TurnReplayPort, 'statGatesOffAt'>, preTurnState: GameState, preTurn: LiveSnapshot, sentOptions: WorldOptionValues,
 ) {
   const weather: WeatherKind = preTurnState.weather ?? 'clear';
@@ -635,4 +712,263 @@ export async function rerunChoiceScripts(
   const ran = run && await replayQuietly(port.script, run, { over: base, choicesOnly: true });
   if (!ran) return { ran: false };
   return ran.result.choices ? { ran: true, changed: true, choices: ran.result.choices } : { ran: true, changed: false };
+}
+
+/** Runs `run` and lands it through the Script Landing; null when it failed or a stop input fired. */
+const landReplayRun = (port: TurnReplayPort, run: ScriptAssembly | null, signal: AbortSignal) =>
+  (run ? runScriptRun(port.script, run, { mode: 'replay', signal }) : Promise.resolve(null));
+
+/** What the land replay left for the Turn Landing. */
+interface LandedReplay {
+  /** What the turn's results start from: what the On Call runs wrote, else the live state, Effects included. */
+  base: TurnCodeState;
+  /** What the During AI Output writes land over, and the stat request reads: the runs' writes ahead of their settles. */
+  outputBase: TurnCodeState;
+  afterTriggers: ReturnType<typeof replayedToolEffects>['afterTriggers'];
+  /** The Stat Enabled gates the turn's results landed under (Q36). */
+  gates: TurnStatGates;
+  /** The World Option values the replay left. */
+  optionValues: WorldOptionValues;
+  /** The World Option values its During AI Output writes land under. */
+  outputOptions: WorldOptionValues;
+  /** An On Call run left code state, which the live batch started from in place of the live state. */
+  overCode: boolean;
+  /** What the runs before the AI wrote to the world. */
+  world?: WorldWrites;
+}
+
+/**
+ * The land replay up to the After the AI batch, for the stat re-roll: the start scripts on a fresh game's first page,
+ * the before box, then the turn's On Call writes, each landed on the game. The During AI Output writes are the Turn
+ * Landing's (ADR-0019). `signal` stops it (null then). Each run reads `frame`, which moves on as the live turn moved its refs.
+ */
+async function replayLandedToAfter(
+  port: TurnReplayPort,
+  { prev, action, page, preTurnState, preTurn, view, signal, frame }: {
+    prev: AITurnResult; action: string; page: number; preTurnState: GameState; preTurn: LiveSnapshot; view: TurnScriptView;
+    signal: AbortSignal; frame: ReplayFrame;
+  },
+): Promise<LandedReplay | null> {
+  const { land, read } = port.reroll;
+  const { marks } = land;
+  // Every run reads the Options the turn was sent with, as the live runs did; the gates count the runs' writes too (Q44).
+  const sentOptions = preTurnState.worldOptionValues ?? NO_WORLD_OPTION_VALUES;
+  let optionValues = sentOptions;
+  // The live output runs read the sent values and the On Call writes.
+  let outputOptions = sentOptions;
+  const { weather, sentGates, gatesOver } = replayStartGates(port, preTurnState, preTurn, sentOptions);
+  // The runs up to the After batch read the weather the turn started with, as its gates do (Q14).
+  frame.weather = weather;
+  const { startLocation } = view;
+  const pinsAt = startLocation?.id;
+  const history = port.history();
+  const rerolledId = latestTurnId(history);
+  setReplayFrame(frame, {
+    location: startLocation,
+    book: { book: view.startBook, now: view.startNow },
+    // Every run of the live turn read who was in scene as the turn was sent.
+    scene: port.inSceneBeforeTurn(pinsAt, view.startBook),
+    turn: { action: port.rerolledAction(action), number: closedTurns(history), ...(rerolledId && { id: rerolledId }), ...EMPTY_REPLY },
+    // Every run before the discoveries step read the cast the turn started with (Q15).
+    discoveredIds: (preTurnState.discoveredEntities ?? []).map((d) => d.entity.id),
+  }, marks);
+  const calendar = port.calendar();
+  const clock: StatClock = { deltaHours: 0, elapsedHours: view.sentAt, calendar };
+  const stats = preTurn.globalStats ?? [];
+  // The start scripts and the before box read the frame as it stands before either runs.
+  const sentView = replayViewOf(port, frame);
+  const sentRun = (over: TurnCodeState, sentStats: PlayerStat[], timing: RunTiming) => assembleReplayRun(
+    port, over, { source: 'preTurn', replayView: sentView, pinsAt, gates: sentGates, optionValues: sentOptions },
+    startRun(over, sentStats, timing, clock),
+  );
+  const opening = page === 1 && port.newPlaythrough();
+  const start = opening ? await landReplayRun(port, sentRun(preTurn, stats, 'start'), signal) : null;
+  if (signal.aborted) return null;
+  const started = start?.written ?? null;
+  const before = await landReplayRun(port, sentRun(started ?? preTurn, started?.globalStats ?? stats, 'before'), signal);
+  if (signal.aborted) return null;
+  const written = before?.written ?? started;
+  const world = mergeWorldWrites(start?.world, before?.world);
+  /** What the last landed run settled, which its `written` leaves out. */
+  let settled = before?.settled ?? (before?.written ? undefined : start?.settled);
+  optionValues = withOptionWrites(optionValues, [...start?.optionWrites ?? [], ...before?.optionWrites ?? []]);
+  // Past the before box, the batch reads the turn's own page and the AI's own choices (Q18).
+  if (frame.turn) setReplayFrame(frame, { turn: { ...frame.turn, ...turnReply(prev), choices: [...aiChoicesOf(prev)] } }, marks);
+  const { onCallWrites, afterTriggers } = replayedToolEffects(port.worldTools(), prev.toolCalls ?? []);
+  // Each call lands on its own, as it did live, so a later call's saved value lands over an earlier call's Effect.
+  let onCalled: TurnCodeState | null = null;
+  for (const write of onCallWrites) {
+    // A settle reads the live state, so a landed run waits until it holds what the reset and the runs so far queued.
+    await port.script.awaitLandedWrites();
+    if (signal.aborted) return null;
+    const over: TurnCodeState = onCalled ?? written ?? land.liveCode();
+    const call = assembleReplayRun(port, over, {
+      source: 'preTurn', replayView: replayViewOf(port, frame), pinsAt,
+      gates: gatesOver(settled ?? over, read.items().instances, optionValues), optionValues: outputOptions,
+    }, startRun(over, over.globalStats ?? stats, 'before', { deltaHours: 0, elapsedHours: port.runClock(), calendar }));
+    // Executed and landed apart, so a run that throws fails the re-roll as the live call did.
+    const called = call && await executeReplayRun(call, { prompts: land.callPrompts, replayed: [write], triggersOnly: true });
+    if (signal.aborted) return null;
+    if (!call || !called) continue;
+    const landed = landScriptRun(port.script, call, called, { mode: 'replay' });
+    settled = landed.settled ?? (landed.written ? undefined : settled);
+    onCalled = landed.written ?? onCalled;
+    optionValues = withOptionWrites(optionValues, landed.optionWrites);
+    outputOptions = withOptionWrites(outputOptions, landed.optionWrites);
+  }
+  const overCode = onCalled !== null;
+  await port.script.awaitLandedWrites();
+  if (signal.aborted) return null;
+  // The output run opened over what the runs wrote, ahead of their settles.
+  const outputBase: TurnCodeState = onCalled ?? written ?? preTurn;
+  // The turn's results started from what the calls wrote, else from the live state, Effects included.
+  const base: TurnCodeState = onCalled ?? land.liveCode();
+  setReplayFrame(frame, { location: view.location }, marks);
+  // The gates the turn landed under leave its During AI Output writes out (Q36).
+  const gates = gatesOver(settled ?? outputBase, read.items().instances, optionValues);
+  return { base, outputBase, afterTriggers, gates, optionValues, outputOptions, overCode, ...(world && { world }) };
+}
+
+/**
+ * The stat re-roll of the latest turn on `page`: lays the pre-turn state, replays the turn's runs up to its After the
+ * AI batch, lands the turn through the Turn Landing's stat re-roll mode, then lands the live list again. A Stop or a
+ * failure puts the turn back. Answers whether it landed.
+ */
+export async function statReroll(
+  port: TurnReplayPort,
+  { prev, action, page, controller }: { prev: AITurnResult; action: string; page: number; controller: AbortController },
+): Promise<boolean> {
+  const preTurnState = port.preTurnState(page);
+  const preTurnStats = preTurnState?.globalStats;
+  if (!preTurnState || !preTurnStats) return false;
+  const preTurn = liveSnapshotOf(preTurnState);
+  const { reroll } = port;
+  const { lay, land } = reroll;
+  const { signal } = controller;
+  const turnId = latestTurnId(port.history());
+  // What the turn's scripts wrote to memory goes, and the replay makes it again.
+  const remade = turnMemoryStart(port, prev);
+  const landed = await withStatReroll(port, { prev, turnId, controller, remade }, async (running) => {
+    const frame: ReplayFrame = { record: running };
+    // The turn's code writes go back to the pre-turn Code Pins and traits, so stat code re-makes them once.
+    // Entity stats too: no ask resets them, so without this the replayed regen and code would stack.
+    // The turn's item changes go back too; the replay below makes them again, its script writes included.
+    const preTurnItems = heldItemsOf({
+      instances: preTurnState.itemInstances ?? [], ledger: preTurnState.itemEffects ?? {}, modifiers: withoutTraitCopies(preTurnState.modifiers), bodies: preTurnState.bodies ?? {},
+    });
+    const preTurnRuntimeItems = preTurnState.runtimeItems ?? [];
+    lay.code(preTurn);
+    // The player's stats too, since the replay's settles commit the live state.
+    lay.stats(preTurnStats);
+    lay.ownerStats(preTurn.entityStats ?? {});
+    lay.items(preTurnItems, preTurnRuntimeItems);
+    lay.redos(NO_ITEM_REDOS);
+    // The replay's writes land over the Options the turn was sent with, so a toggle ends where the turn's did.
+    const optionValues = turnOptionValues(prev, preTurnState);
+    if (optionValues) {
+      running.reads.options = { over: reroll.read.optionValues(), sent: optionValues };
+      lay.optionValues(optionValues);
+    }
+    // The replay re-fills the bar deltas from empty.
+    lay.emptyBars();
+    // A re-roll replays the whole turn, so the before box runs again first, on the clock as it read at
+    // turn start. Its writes are the baseline the asks then land on, and the request reads them.
+    lay.boxBars({});
+    // The replay tells again, so its timings' tells give way to the new ones (Q54).
+    if (turnId) lay.tells((now) => withoutTimings(now, turnId, REROLLED_TIMINGS));
+    if (remade) {
+      lay.notes(remade.fields.notes);
+      lay.memoryRows(remade.rows);
+      lay.heldMemory(remade.fields);
+      // The replayed scripts read the memories and the met characters of the turn's start, ahead of the render.
+      lay.met(remade.met);
+      frame.met = remade.met;
+      setReplayFrame(frame, { memories: remade.memories }, land.marks);
+    }
+    // Page one of a fresh game restores the pre-start state, so the start scripts run again first.
+    // A stat re-roll keeps the turn's location and cast, so only the memory of the replay's world writes lands.
+    // The replay reads the turn's own page and the AI's own choices (Q18), and replays the turn's Tool
+    // effects (Q39): its On Call writes land as saved, with no script run (Q41), its After calls fire again.
+    // The before box's Effect applications start at the turn's start, as they did live; the rest at its end (R31).
+    const view = turnScriptView(port, prev, action, page, preTurnState);
+    setReplayFrame(frame, { effectTime: view.sentAt }, land.marks);
+    const replay = await replayLandedToAfter(port, { prev, action, page, preTurnState, preTurn, view, signal, frame });
+    if (!replay) return false;
+    return landStatReroll(port, { prev, action, running, frame, view, preTurn, preTurnRuntimeItems, optionValues, replay, signal, remade });
+  });
+  if (landed) {
+    // The turn stands, and the live entries land again between turns.
+    land.marks.effectTime(null);
+    await land.relandLiveList();
+  }
+  return landed;
+}
+
+/** Lands the replayed turn through the Turn Landing's stat re-roll mode, over the base port with the re-roll's changes (Q12). */
+async function landStatReroll(
+  port: TurnReplayPort,
+  { prev, action, running, frame, view, preTurn, preTurnRuntimeItems, optionValues, replay, signal, remade }: {
+    prev: AITurnResult; action: string; running: RunningTurn; frame: ReplayFrame; view: TurnScriptView; preTurn: LiveSnapshot;
+    preTurnRuntimeItems: readonly RuntimeItem[]; optionValues: WorldOptionValues | undefined; signal: AbortSignal;
+    replay: LandedReplay; remade: TurnMemoryStart | null;
+  },
+): Promise<boolean> {
+  const { land } = port.reroll;
+  const { afterTriggers, gates } = replay;
+  const calendar = port.calendar();
+  // The clock the runs before the AI left: the turn's start plus their advances.
+  const advanced = advancedClock(view.sentAt, replay.world) ?? view.sentAt;
+  // The state the output writes left, once they landed.
+  let outputLeft: TurnCodeState | null = null;
+  // What their settle left, when the writes themselves moved no stat or trait.
+  let outputSettled: TurnCodeState | null = null;
+  const base = land.turnLanding(running, () => afterTriggers, preTurnRuntimeItems, signal);
+  const scripts = land.turnScripts({
+    signal, source: 'preTurn', replayView: () => replayViewOf(port, frame, { book: true, effectTime: true }),
+    // An output run or an Inventory pass that moved anything leaves another base.
+    ...(optionValues && !replay.overCode && { latestOptions: (over) => (over === replay.base ? replay.optionValues : undefined) }),
+  }, {
+    awaitLandedWrites: port.script.awaitLandedWrites,
+    assembleOutput: () => assembleReplayRun(port, replay.outputBase, {
+      source: 'preTurn', replayView: replayViewOf(port, frame, { effectTime: true }), gates, optionValues: replay.outputOptions,
+    }, startRun(replay.outputBase, replay.outputBase.globalStats ?? land.liveCode().globalStats ?? [], 'output', { deltaHours: 0, elapsedHours: advanced, calendar })),
+    prompts: land.callPrompts,
+    // The memory part is on the turn's record, and a re-roll keeps the scene.
+    landed: (finished, over) => {
+      outputLeft = finished.written ?? over;
+      outputSettled = finished.written ? null : finished.settled ?? null;
+    },
+  });
+  return await landTurn(statRerollInput(prev, {
+    signal, sentAt: view.sentAt, calendar, thresholdStats: thresholdStatsOf(port, preTurn, view.startLocation?.id, optionValues),
+    startLocationId: view.startLocation?.id,
+    // The turn's Inventory pass replays as saved, at the place and presence it landed at (Q53, Q62).
+    location: port.authored().locations.find((loc) => loc.id === prev.inventoryLocationId) ?? null,
+    saved: {
+      base: replay.base, owners: prev.inventoryOwners ?? [], gates, book: view.book, bookDifference: view.bookDifference,
+      ...(remade && { playerChanges: remade.changes }),
+    },
+    diaryNames: land.diaryNames(), replayedWorld: replay.world,
+  }), {
+    ...base,
+    // The pass commits its base whole, so it starts from the settle too, as the live pass reads the live state.
+    landInventoryPass: (ops, location, owners, over, ...rest) =>
+      base.landInventoryPass(ops, location, owners, (over === outputLeft && outputSettled) || over, ...rest),
+    // The request reads the state ahead of the output writes and the runs' settles, as the turn's own did (Q42).
+    requestStats: (over) => land.statRequest({
+      prev, action, asked: replay.outputBase,
+      owners: (over === outputLeft || over === replay.base ? replay.outputBase.entityStats : over?.entityStats) ?? {},
+      clock: advanced, ...(optionValues && { optionValues: replay.optionValues }), gates, signal,
+    }),
+    writeStoredTurn: land.writeStoredTurn,
+    setClock: land.setClock,
+    armSnapshot: land.armSnapshot,
+    // The turn's earlier writes went at the reset, so the replay's join what the player kept.
+    landScriptPins: (id, pins) => {
+      const anchor = port.history().length;
+      land.holdNotes(addScriptPins(port.heldMemory().notes, id, pins, anchor));
+      land.notes((now) => addScriptPins(now, id, pins, anchor));
+    },
+    landNamedWrites: (id, writes) => land.notes((now) => addNamedWrites(now, land.deletedIds(), id, writes, port.history().length)),
+  }, scripts) !== null;
 }
