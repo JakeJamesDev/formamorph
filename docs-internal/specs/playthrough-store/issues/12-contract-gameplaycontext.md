@@ -2,9 +2,9 @@
 
 Status: ready-for-agent
 Blocked by: 06, 08, 09, 10, 11
-Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
-Reasoning effort: medium
-Model rationale: Default rule: deleting the old form once no caller remains, with the gates checking the whole result. No listed risk.
+Recommended model: Claude Opus 5.5 (`claude-opus-5-5`)
+Reasoning effort: high
+Model rationale: User ruling: the contract gained real moves (derived values and calls, Q24; runtime ids, follower writers and the Turn Landing helpers, Q33).
 
 **What to build:** the contract step. GameplayContext loses its playthrough setters and values; it keeps UI state only. The game view's remaining ref mirrors of playthrough state go. One mounted smoke test stays for each landing mode and each Listed Action kind (Q7); other mounted tests whose subject moved are gone or moved. ADR-0023 and GLOSSARY.md match the code as built.
 
