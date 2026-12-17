@@ -6,7 +6,9 @@ Recommended model: Claude Sonnet 5.5 (`claude-sonnet-5-5`)
 Reasoning effort: low
 Model rationale: No named risk: one entry in a closed list plus its test, copying the existing prompt types.
 
-Repo: FormamorphServer. Deploys before the client release that sends the Stat Pick.
+Repo: FormamorphServer
+
+Deploys before the client release that sends the Stat Pick.
 
 ## What to build
 
